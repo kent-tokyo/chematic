@@ -2214,6 +2214,36 @@ class Mol:
         """
         ...
 
+    def depict_data_matching(
+        self,
+        reference: Mol,
+        atom_map: Optional[list[tuple[int, int]]] = None,
+    ) -> dict:
+        """:meth:`depict_data` with the atoms matching ``reference`` held
+        where ``reference``'s own depiction has them.
+
+        RDKit's ``GenerateDepictionMatching2DStructure``: the rest of the
+        molecule grows outward from the held atoms, so a series can be drawn
+        in one orientation. ``atom_map`` lists ``(reference_atom,
+        self_atom)`` pairs; without it the first substructure match of
+        ``reference`` is used. Stereo wedges are chosen on the new
+        coordinates.
+
+        Raises:
+            ValueError: if ``reference`` does not match, an index is out of
+                range, or the template cannot be followed cleanly (several
+                fragments, held atoms not bonded together, a ring system
+                only partly held, a declared E/Z that would move a held
+                atom, or more clashes and crossings than the molecule's own
+                layout).
+
+        Example::
+
+            core = chematic.from_smiles("c1ccc2[nH]ccc2c1")
+            data = chematic.from_smiles("Cc1c[nH]c2ccccc12").depict_data_matching(core)
+        """
+        ...
+
     def _repr_svg_(self) -> str:
         """Jupyter auto-display hook — renders the molecule automatically in a cell.
 
@@ -5613,11 +5643,61 @@ def tanimoto_pharmacophore_3d(a: bytes, b: bytes) -> float:
     """
     ...
 
-def reaction_svg(reaction_smiles: str) -> str:
+def reaction_coords(
+    reaction_smiles: str, *, align_products: bool = True
+) -> dict[str, list[list[tuple[float, float]]]]:
+    """2D coordinates of each reaction component as :func:`reaction_svg` draws them.
+
+    Like RDKit's ``Compute2DCoordsForReaction``, but each product's kept
+    atoms sit where its mapped reactant has them when ``align_products``.
+    Returns ``{"reactants": [...], "agents": [...], "products": [...]}``,
+    one ``[(x, y), ...]`` per molecule, in :meth:`Mol.depict_data` units
+    (y down).
+
+    Raises:
+        ValueError: on invalid reaction SMILES.
+    """
+    ...
+
+def reaction_svg(
+    reaction_smiles: str,
+    *,
+    show_agents: bool = True,
+    show_atom_maps: bool = False,
+    highlight_by_reactant: bool = False,
+    reactant_colors: Optional[list[str]] = None,
+    highlight_reaction_center: bool = False,
+    reaction_center_color: Optional[str] = None,
+    align_products: bool = True,
+    dark: bool = False,
+    kekulize: bool = False,
+    background: Optional[str] = None,
+) -> str:
     """Render a reaction SMILES as an SVG diagram.
 
-    Returns an SVG string showing reactants → products with an arrow.
-    Equivalent to RDKit's ``Draw.ReactionToImage(rxn)``.
+    Reactants → products with ``+`` separators; the agents
+    (``reactants>agents>products``) are drawn smaller above the arrow, like
+    RDKit's ``Draw.ReactionToImage(rxn)``. With atom maps, each product is
+    drawn with its kept atoms where its main reactant has them
+    (``align_products``).
+
+    Args:
+        show_agents: draw the agents above the arrow.
+        show_atom_maps: write each mapped atom's map number beside it.
+        highlight_by_reactant: color each reactant's mapped atoms, and the
+            same atoms and their kept bonds in the products (RDKit's
+            ``highlightByReactant``).
+        reactant_colors: CSS colors for ``highlight_by_reactant``, cycled.
+        highlight_reaction_center: highlight bonds broken, formed or
+            changed (and their atoms, plus atoms whose element or charge
+            changes), from the atom maps.
+        reaction_center_color: CSS color of the reaction centre
+            (default ``"#FF4D4D"``).
+        align_products: draw products in their reactant's orientation.
+        dark: white bonds and labels for dark backgrounds.
+        kekulize: draw aromatic rings as alternating single/double bonds.
+        background: background color (default ``"white"``;
+            ``"transparent"`` for none).
 
     Raises:
         ValueError: on invalid reaction SMILES.
@@ -5625,6 +5705,11 @@ def reaction_svg(reaction_smiles: str) -> str:
     Example::
 
         svg = chematic.reaction_svg("CC(=O)Cl.[NH3]>>CC(=O)N.HCl")
+        svg = chematic.reaction_svg(
+            "[CH3:1][C:2](=[O:3])[OH:4].[OH:5][CH3:6]>[H+]>[CH3:1][C:2](=[O:3])[O:5][CH3:6].[OH2:4]",
+            highlight_by_reactant=True,
+            highlight_reaction_center=True,
+        )
     """
     ...
 

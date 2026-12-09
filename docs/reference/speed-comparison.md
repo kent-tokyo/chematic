@@ -1,9 +1,14 @@
 # Speed comparison
 
-On one million ChEMBL records, **chematic was the fastest of the three Python
-packages tested** for mixed SMARTS screening, Morgan fingerprints and topological
-polar surface area (TPSA). The largest difference was in screening. All three
-packages agreed on every one of the 100 million match decisions.
+**On one million ChEMBL molecules, chematic ran 100 SMARTS patterns about 21×
+as fast as RDKit, generated Morgan fingerprints about 8.6× as fast and
+calculated TPSA about 9.5× as fast.** It was the fastest of the three Python
+packages tested (chematic, RDKit and COSMolKit) on all three workloads, and all
+three packages agreed on every one of the 100 million match decisions.
+
+"Fastest" here means fastest among the packages and workloads measured on this
+page. It is not a ranking of whole toolkits, and some workloads below favor
+another tool.
 
 ## One million molecules
 
