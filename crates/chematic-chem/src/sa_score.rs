@@ -17,7 +17,7 @@
 //! Score encoding: i16 = (log10(fragment_frequency) × 1000) as i16.
 //! Fragments not in the table receive DEFAULT_LOG_FREQ = log10(1e-5) = -5.0.
 
-use crate::descriptors::{RingBundle, num_stereocenters, ring_bundle};
+use crate::descriptors::{RingBundle, num_stereocenters, sa_score_ring_values};
 use chematic_core::{AtomIdx, Molecule};
 use chematic_fp::morgan_fp_counts;
 use std::collections::HashMap;

@@ -8,6 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Performance
+
+- `sa_score` no longer builds the full ring descriptor bundle (rotatable
+  bonds, HBA, aromatic rings, ring families) for the three ring values it
+  reads; about 1.6x faster per molecule, scores bit-identical. This undoes
+  the slowdown introduced in 1.0.38.
+- Augmented ring set (used by aromaticity perception, aromatic ring counts,
+  ring descriptors and ETKDG ring classification): candidate XOR rings that
+  repeat a known ring or are not one simple cycle are rejected before the
+  cycle is rebuilt; about 3x faster, identical rings on 48.8k molecules.
+
 ## [1.3.4] - 2026-12-09
 
 ### Added

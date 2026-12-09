@@ -14,19 +14,24 @@ fn lookup_score(hash: u64) -> f64 {
 // Complexity corrections
 // ---------------------------------------------------------------------------
 
-fn complexity_penalty_with(mol: &Molecule, rb: &RingBundle) -> f64 {
+fn complexity_penalty_with(
+    mol: &Molecule,
+    ring_count: usize,
+    num_spiro_atoms: usize,
+    num_bridgehead_atoms: usize,
+) -> f64 {
     let n = mol.atom_count() as f64;
     if n == 0.0 {
         return 0.0;
     }
 
-    let spiro = rb.num_spiro_atoms as f64;
-    let bridge = rb.num_bridgehead_atoms as f64;
-    let rings = rb.ring_count as f64;
+    let spiro = num_spiro_atoms as f64;
+    let bridge = num_bridgehead_atoms as f64;
+    let rings = ring_count as f64;
     let stereo = num_stereocenters(mol) as f64;
 
-    // count_macrorings inlined using rb.ring_count to avoid a second find_sssr call.
-    let macro_count = if rb.ring_count > 0 && n / rings > 8.0 {
+    // count_macrorings inlined using ring_count to avoid a second find_sssr call.
+    let macro_count = if ring_count > 0 && n / rings > 8.0 {
         1.0
     } else {
         0.0
@@ -112,11 +117,29 @@ fn ring_bond_count(mol: &Molecule) -> usize {
 /// (`chematic_fp::morgan_fp_counts`), so the fragment table is directly
 /// compatible with ECFP4 lookups.
 pub fn sa_score(mol: &Molecule) -> f64 {
-    sa_score_with_bundle(mol, &ring_bundle(mol))
+    // Only three ring values enter the score; building the full
+    // `ring_bundle` (rotatable bonds, HBA, aromatic rings, ring families)
+    // here made the score about twice as slow.
+    let (ring_count, spiro, bridgehead) = sa_score_ring_values(mol);
+    sa_score_with_ring_values(mol, ring_count, spiro, bridgehead)
 }
 
 /// SA Score with pre-computed ring values from [`ring_bundle`] — avoids 4 redundant `find_sssr` calls.
 pub fn sa_score_with_bundle(mol: &Molecule, rb: &RingBundle) -> f64 {
+    sa_score_with_ring_values(
+        mol,
+        rb.ring_count,
+        rb.num_spiro_atoms,
+        rb.num_bridgehead_atoms,
+    )
+}
+
+fn sa_score_with_ring_values(
+    mol: &Molecule,
+    ring_count: usize,
+    num_spiro_atoms: usize,
+    num_bridgehead_atoms: usize,
+) -> f64 {
     let n = mol.atom_count();
     if n == 0 {
         return 10.0;
@@ -134,7 +157,7 @@ pub fn sa_score_with_bundle(mol: &Molecule, rb: &RingBundle) -> f64 {
         .sum();
     let fscore = total_score / total_frags as f64;
 
-    let cscore = complexity_penalty_with(mol, rb);
+    let cscore = complexity_penalty_with(mol, ring_count, num_spiro_atoms, num_bridgehead_atoms);
 
     let raw = fscore * 2.0 - cscore * 4.5;
     let sa = 1.0 + (-raw).max(0.0);
