@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
-      - run: python -m pip install 'maturin==1.13.3' 'rdkit==2026.9.3' 'numpy<3'
+      - run: python -m pip install --require-hashes -r .github/requirements/maturin-rdkit-2026.9.3.txt
       - name: Fetch USPTO-50k (ml-jku/mhn-react, pinned)
         run: |
           curl -fsSL -o uspto50k.csv.gz https://raw.githubusercontent.com/ml-jku/mhn-react/a3e0cc6fe3b8715f2e9b91352a0b66893b4aa560/data/USPTO_50k_MHN_prepro.csv.gz

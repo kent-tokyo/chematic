@@ -1,0 +1,4 @@
+maturin==1.13.3
+pytest<9
+pytest-asyncio>=0.23,<1
+numpy<3

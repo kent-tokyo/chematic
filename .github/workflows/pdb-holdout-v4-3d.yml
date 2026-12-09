@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
-      - run: python -m pip install 'rdkit==2026.9.3'
+      - run: python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
       - run: |
           python scripts/benchmarks/fetch_pdb_recent_ligands.py --since 2021-07-01 --until 2021-12-31 --limit 300 \
             --output "$DATASET" --manifest "$MANIFEST"
@@ -47,7 +47,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
-      - run: python -m pip install 'maturin==1.13.3'
+      - run: python -m pip install --require-hashes -r .github/requirements/maturin.txt
       - run: |
           maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
           git rev-parse HEAD > dist/source-sha.txt
@@ -74,7 +74,9 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: artifacts
-      - run: python -m pip install 'rdkit==2026.9.3' 'numpy<3' artifacts/wheel-head/chematic-*.whl
+      - run: |
+          python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
+          python -m pip install --no-deps artifacts/wheel-head/chematic-*.whl
       - run: |
           python scripts/benchmarks/bench_3d_pdb_recent.py artifacts/pdb-holdout-v4-dataset/"$DATASET" \
             --arms rdkit-v3,rdkit-v3-prune10,rdkit-v3-postmin10,rdkit-v3-postmin10-distance,chematic-compact10,chematic-compact10-distance \

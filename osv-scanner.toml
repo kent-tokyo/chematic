@@ -1,0 +1,12 @@
+# OSV-Scanner configuration for the root Cargo.lock (also read by the
+# OpenSSF Scorecard "Vulnerabilities" check). Only informational
+# "unmaintained" notices with no patched release are listed here; real
+# vulnerabilities must be fixed, not ignored. Review each entry when the
+# upstream dependency changes.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+reason = """chrono is flagged unmaintained (informational, no patched version). \
+It reaches chematic only through harumi -> lopdf (default `chrono-clock` \
+feature) behind chematic-depict's optional `pdf` feature; chematic never \
+calls chrono. Drop this entry once harumi builds lopdf without default features."""

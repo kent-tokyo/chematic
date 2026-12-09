@@ -45,7 +45,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
-      - run: python -m pip install 'maturin==1.13.3'
+      - run: python -m pip install --require-hashes -r .github/requirements/maturin.txt
       - run: |
           maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
           git rev-parse HEAD > dist/source-sha.txt
@@ -74,7 +74,9 @@ jobs:
         with:
           name: wheel-head
           path: wheel
-      - run: python -m pip install 'rdkit==2026.9.3' 'numpy<3' wheel/chematic-*.whl
+      - run: |
+          python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
+          python -m pip install --no-deps wheel/chematic-*.whl
       - name: Compare
         run: |
           python scripts/validation/mcs_rdkit_options_differential.py \

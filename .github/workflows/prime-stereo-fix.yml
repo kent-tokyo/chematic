@@ -37,7 +37,7 @@ jobs:
           cargo test --locked -p chematic-3d --lib constraint_set_cod_adjacent_marker_development_corpus -- --nocapture
       - name: Build Python candidate
         run: |
-          python -m pip install 'maturin==1.13.3' 'rdkit==2026.9.2' 'numpy<3'
+          python -m pip install --require-hashes -r .github/requirements/maturin-rdkit-2026.9.2.txt
           maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist/prime-stereo
           python -m pip install --force-reinstall --no-deps dist/prime-stereo/*.whl
       - name: Verify candidate stereo independently with RDKit
