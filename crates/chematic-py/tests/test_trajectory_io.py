@@ -53,3 +53,17 @@ def test_rejects_bad_arguments():
         chematic.read_trajectory(b"x", "dcd", dcd_cell_angles="radians")
     with pytest.raises(ValueError, match="positions"):
         chematic.write_trajectory([{"cell": None}], "xtc")
+
+
+def test_dcd_refuses_rotated_cell():
+    rotated = [{
+        "positions": [[0, 0, 0], [0, 8, 0]],
+        "cell": [[0, 10, 0], [-20, 0, 0], [0, 0, 30]],
+        "step": 0,
+        "time_ps": 0,
+    }]
+    with pytest.raises(ValueError, match="standard orientation"):
+        chematic.write_trajectory(rotated, "dcd")
+    for fmt in ("xtc", "trr"):
+        back = chematic.read_trajectory(chematic.write_trajectory(rotated, fmt), fmt)
+        close(back[0]["cell"], rotated[0]["cell"], 1e-4)
