@@ -95,6 +95,19 @@ def main():
     }
     Path(args.output).write_text(json.dumps({"summary": summary, "rows": rows[:50]}, indent=1))
     print(json.dumps(summary))
+    for r in rows[:3]:
+        diff = {}
+        for name in ("cli", "wasm"):
+            other = r[name]
+            if other == r["python"]:
+                continue
+            if "records" in other and "records" in r["python"]:
+                a, b = r["python"]["records"][0], other["records"][0]
+                diff[name] = {k: [str(a.get(k))[:300], str(b.get(k))[:300]] for k in set(a) | set(b)
+                              if a.get(k) != b.get(k)}
+            else:
+                diff[name] = str(other)[:300]
+        print(json.dumps({"row": r["row"], "smiles": r["smiles"], "differs_from_python": diff}))
     return 1 if rows else 0
 
 

@@ -51,6 +51,7 @@ jobs:
           git rev-parse HEAD | tee source-sha.txt
       - name: Checked MOL2, rdkit-js 10k rows 0-999
         run: |
+          set -o pipefail
           python scripts/validation/distributed_mol2_checked_parity.py \
             --smi validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi --start 0 --stop 1000 \
             --cli target/release/chematic --wasm-pkg crates/chematic-wasm/pkg-node \
