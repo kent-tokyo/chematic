@@ -73,9 +73,11 @@ The table and counts are a snapshot, not CI or acceptance guarantees.
 
 ## Open acceptance work
 
-- The 47 previously exposed Cleanup residuals were rechecked; 32 remain in a
-  broad chemical-difference category without independent adjudication. The
-  triage labels are not verified chemical root causes. [#1802](https://github.com/kent-tokyo/chematic/pull/1802)
+- The 32 Cleanup `chemical_difference` residuals were adjudicated on
+  2026-12-09 against RDKit 2026.09.3 with fixed conservation and fixed-point
+  criteria: 0 chematic defects, 8 non-conserving RDKit outputs, 16 RDKit
+  outputs that change on a second Cleanup, and 8 accepted charge-placement
+  divergences. No code change. [Record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/cleanup47-rdkit-2025-2026-12-09/README.md#adjudication-of-the-32-rows-2026-12-09)
 - The 210-reference 3D comparison and shared MMFF scorer remain exploratory.
   A later preregistered 100-structure stereochemistry selection screened
   specified tracked trees and the RDKit Book for known connectivity; it cannot

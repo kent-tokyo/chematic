@@ -301,3 +301,45 @@ python3 scripts/validation/audit_cleanup_rdkit_radicals.py \
   --rdkit-2026-wheel /path/to/rdkit-2026.3.6-cp313-cp313-macosx_11_0_arm64.whl \
   --rdkit-2026-site /path/to/rdkit2026/site --output /tmp/cleanup-radicals.json
 ```
+
+## Adjudication of the 32 rows (2026-12-09)
+
+`adjudication-rdkit-2026-09-3.json` closes the open review of the 32
+`chemical_difference` rows with fixed criteria instead of a chemical oracle.
+It was produced on Linux x86-64 from main `e7463d0f` using the Rust
+`cleanup_rdkit_dump` example (the Cleanup path the bindings call) and RDKit
+2026.09.3, the current parity comparator. For each row it checks:
+
+- whether each written SMILES, reparsed by RDKit, keeps the input formula and
+  net charge, and whether RDKit's in-memory product keeps the input formula;
+- whether a second Cleanup of each output returns the same string.
+
+| Verdict | Rows | Meaning |
+| --- | ---: | --- |
+| `chematic_defect` | 0 | Chematic output changes formula or charge, cannot be reparsed, or is not a fixed point |
+| `rdkit_output_not_conserving` | 8 | Chematic passes; RDKit's written or in-memory product changes formula or charge, or cannot be reparsed |
+| `rdkit_not_fixed_point` | 16 | Both conserve formula and charge; RDKit's own output changes on a second Cleanup, chematic's does not |
+| `accepted_policy_divergence` | 8 | Both pass every check and differ only in where a charge or hydrogen is placed |
+
+Decision: no Cleanup code change. Chematic's output passes every check in all
+32 rows. The eight RDKit non-conserving rows are the metal-hydride rows 2025
+and 2203 (RDKit's in-memory product drops the metal hydrogen), the fused
+O−/N+ rows 1497, 1630 and 2677 (RDKit cannot reparse its own output), and the
+radical rows 1471, 3849 and 4027 (RDKit's written SMILES gains one hydrogen on
+reparse). The eight accepted divergences
+(65, 83, 101, 809, 911, 1664, 2076, 2855) are carbanion placements after
+reionization or metal disconnection. For the five cyclic polyenide rows,
+chematic's standalone `reionize` gives RDKit's string; Cleanup differs because
+it rejects a proton transfer to an equally strong acid site, which keeps
+Cleanup idempotent. Neither placement is chemically preferred by these
+criteria, and changing the guard would alter hash-pinned standardization
+evidence, so the divergence is accepted and documented rather than aligned.
+
+These are exposed rows, not a holdout. The criteria are necessary conditions
+for a sound result, not proof of chemical correctness.
+
+```sh
+cargo build --release -p chematic-chem --example cleanup_rdkit_dump
+python3 scripts/validation/adjudicate_cleanup32.py \
+  --dump-bin target/release/examples/cleanup_rdkit_dump --output /tmp/adjudication.json
+```
