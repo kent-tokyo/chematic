@@ -527,7 +527,7 @@ fn fork_child_sign(mol: &Molecule, children: &[AtomIdx], i: usize, sign: f64) ->
                 -sign
             }
         }
-        _ if i % 2 == 0 => -1.0,
+        _ if i.is_multiple_of(2) => -1.0,
         _ => 1.0,
     }
 }
