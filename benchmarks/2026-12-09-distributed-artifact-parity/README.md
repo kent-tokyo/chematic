@@ -1,7 +1,7 @@
 # Checked MOL2 through the Python wheel, CLI and WASM package (2026-12-09)
 
 Workflow [`distributed-artifact-parity.yml`](../../.github/workflows/distributed-artifact-parity.yml),
-job [148093764021](https://github.com/kent-tokyo/chematic/actions/runs/48242887040/job/148093764021)
+job [148093764021](https://github.com/kent-tokyo/chematic/actions/runs/48242794666/job/148093764021)
 (PR #1833 commit 496a341f), Linux x86-64: wheel (maturin), CLI release
 binary and WASM package (wasm-pack, nodejs target) built from the same commit.
 Input: rdkit-js 10k rows 0-999, one SMILES each, default checked-MOL2
