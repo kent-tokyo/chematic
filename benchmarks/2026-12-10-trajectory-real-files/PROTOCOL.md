@@ -28,8 +28,9 @@ from real frames only:
   whole until the file exceeds 256 MiB (XTC and TRR frames are
   self-contained, so concatenation is a valid trajectory, as with
   `gmx trjcat`).
-- `big.dcd`: adk_dims.dcd frames written repeatedly by MDAnalysis'
-  `DCDWriter` until over 256 MiB.
+- `big.dcd`: adk_dims.dcd frames written repeatedly by mdtraj's
+  `DCDTrajectoryFile` until over 256 MiB (MDAnalysis' `DCDWriter` needs an
+  AtomGroup, which a topology-free run does not have).
 
 ## What is compared
 

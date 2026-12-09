@@ -13,7 +13,7 @@ use std::io::{Cursor, Read, Seek};
 
 use crate::Frame;
 use crate::bytes_io::TrajectoryFormat;
-use crate::dcd::{CellAngles, DcdError, DcdReader};
+use crate::dcd::{DcdCellConvention, DcdError, DcdReader};
 use crate::dcd_index::DcdIndex;
 use crate::trr::{TrrError, TrrReader};
 use crate::trr_index::TrrIndex;
@@ -55,7 +55,7 @@ fn dcd_error(e: DcdError) -> String {
 enum Sequential<R: Read> {
     Xtc(XtcReader<R>),
     Trr(TrrReader<R>),
-    Dcd(DcdReader<R>, CellAngles),
+    Dcd(DcdReader<R>, DcdCellConvention),
 }
 
 /// Frames in file order from any reader, one at a time.
@@ -69,8 +69,9 @@ impl<R: Read> FrameReader<R> {
         input: R,
         format: TrajectoryFormat,
         limits: StreamLimits,
-        dcd_angles: CellAngles,
+        dcd_angles: impl Into<DcdCellConvention>,
     ) -> Result<Self, String> {
+        let dcd_angles = dcd_angles.into();
         let StreamLimits {
             max_atoms,
             max_frames,
@@ -111,18 +112,18 @@ fn trr_frame(frame: Result<crate::trr::TrrFrame, TrrError>) -> Result<Frame, Str
 
 fn dcd_frame(
     frame: Result<crate::dcd::DcdFrame, DcdError>,
-    angles: CellAngles,
+    angles: DcdCellConvention,
 ) -> Result<Frame, String> {
     frame
         .map_err(dcd_error)?
-        .to_frame(angles)
+        .to_frame_with(angles)
         .map_err(dcd_error)
 }
 
 enum Index {
     Xtc(XtcIndex),
     Trr(TrrIndex),
-    Dcd(DcdIndex, CellAngles),
+    Dcd(DcdIndex, DcdCellConvention),
 }
 
 /// Random access by frame number on a seekable source. Opening scans the
@@ -141,8 +142,9 @@ impl<R: Read + Seek> IndexedTrajectory<R> {
         mut input: R,
         format: TrajectoryFormat,
         limits: StreamLimits,
-        dcd_angles: CellAngles,
+        dcd_angles: impl Into<DcdCellConvention>,
     ) -> Result<Self, String> {
+        let dcd_angles = dcd_angles.into();
         let StreamLimits {
             max_atoms,
             max_frames,
@@ -198,7 +200,7 @@ impl<R: Read + Seek> IndexedTrajectory<R> {
             Index::Dcd(i, angles) => i
                 .read_frame(&mut self.input, index)
                 .map_err(|e| format!("DCD: {e:?}"))?
-                .to_frame(*angles)
+                .to_frame_with(*angles)
                 .map_err(dcd_error),
         }
     }
@@ -238,7 +240,7 @@ struct DcdState {
 pub struct ChunkedReader {
     format: TrajectoryFormat,
     limits: StreamLimits,
-    dcd_angles: CellAngles,
+    dcd_angles: DcdCellConvention,
     buffer: Vec<u8>,
     start: usize,
     offset: u64,
@@ -250,11 +252,15 @@ pub struct ChunkedReader {
 }
 
 impl ChunkedReader {
-    pub fn new(format: TrajectoryFormat, limits: StreamLimits, dcd_angles: CellAngles) -> Self {
+    pub fn new(
+        format: TrajectoryFormat,
+        limits: StreamLimits,
+        dcd_angles: impl Into<DcdCellConvention>,
+    ) -> Self {
         Self {
             format,
             limits,
-            dcd_angles,
+            dcd_angles: dcd_angles.into(),
             buffer: Vec::new(),
             start: 0,
             offset: 0,
@@ -324,6 +330,7 @@ impl ChunkedReader {
                     self.retry_at = 0;
                 }
                 Ok(Attempt::Done) => return Ok(out),
+                Ok(Attempt::NeedMore) if last && self.dcd_may_end(pending) => return Ok(out),
                 Ok(Attempt::NeedMore) if !last => {
                     self.retry_at = pending.saturating_mul(2).max(pending + 1);
                     return Ok(out);
@@ -338,6 +345,15 @@ impl ChunkedReader {
                 }
             }
         }
+    }
+
+    /// A DCD may end at any frame boundary, and bytes after the declared
+    /// frame count that are not a complete frame are ignored (as
+    /// [`DcdReader`] does).
+    fn dcd_may_end(&self, pending: usize) -> bool {
+        self.dcd
+            .as_ref()
+            .is_some_and(|d| pending == 0 || self.frames >= d.declared)
     }
 
     fn format_name(&self) -> &'static str {
@@ -412,13 +428,10 @@ impl ChunkedReader {
                 Err(e) => Err(dcd_error(e)),
             };
         };
-        if self.frames == state.declared {
-            // Like DcdReader, bytes after the declared frames are ignored.
-            return Ok(Attempt::Done);
-        }
         if data.is_empty() {
             return Ok(Attempt::NeedMore);
         }
+        let past_declared = self.frames >= state.declared;
         let header_len = state.header.len() as u64;
         let source = Cursor::new(&state.header).chain(data);
         let mut r = DcdReader::new(source, u64::MAX, max_atoms, max_frames).map_err(dcd_error)?;
@@ -428,6 +441,9 @@ impl ChunkedReader {
                 Ok(Attempt::Frame(dcd_frame(Ok(f), self.dcd_angles)?, length))
             }
             Some(Err(DcdError::Truncated)) | None => Ok(Attempt::NeedMore),
+            // Like DcdReader: bytes after the declared count that are not a
+            // frame are ignored.
+            Some(Err(_)) if past_declared => Ok(Attempt::Done),
             Some(Err(e)) => Err(dcd_error(e)),
         }
     }
@@ -441,8 +457,9 @@ pub fn read_single_frame(
     format: TrajectoryFormat,
     dcd_header: Option<&[u8]>,
     max_atoms: usize,
-    dcd_angles: CellAngles,
+    dcd_angles: impl Into<DcdCellConvention>,
 ) -> Result<Frame, String> {
+    let dcd_angles = dcd_angles.into();
     let exact = |consumed: u64, total: u64| {
         if consumed == total {
             Ok(())

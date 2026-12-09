@@ -79,17 +79,93 @@ pub enum CellAngles {
     Cosines,
 }
 
+/// How to read the six DCD unit-cell numbers `[A, gamma, B, beta, alpha, C]`
+/// (or, for CHARMM c36 and later, the packed symmetric box matrix
+/// `[h11, h21, h22, h31, h32, h33]`). A record of six zeros means no cell
+/// under every convention, as in VMD's dcdplugin and MDAnalysis.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum DcdCellConvention {
+    /// Angles in degrees (NAMD 2.5 and earlier).
+    Degrees,
+    /// Angle cosines (CHARMM, NAMD > 2.5, VMD, MDAnalysis and chematic writers).
+    Cosines,
+    /// CHARMM's symmetric box matrix; rows `[h11, h21, h31]`,
+    /// `[h21, h22, h32]`, `[h31, h32, h33]` become the cell vectors.
+    CharmmShapeMatrix,
+    /// The VMD / MDAnalysis guess, per frame: cosines when the three angle
+    /// slots lie in [-1, 1]; the CHARMM box matrix when any number is
+    /// negative or an angle slot exceeds 180; degrees otherwise. A box
+    /// matrix with only positive entries and off-diagonals up to 180 is
+    /// indistinguishable from degrees and is read as degrees.
+    Auto,
+}
+
+impl From<CellAngles> for DcdCellConvention {
+    fn from(value: CellAngles) -> Self {
+        match value {
+            CellAngles::Degrees => Self::Degrees,
+            CellAngles::Cosines => Self::Cosines,
+        }
+    }
+}
+
+impl DcdCellConvention {
+    /// `"degrees"`, `"cosines"`, `"charmm-matrix"` or `"auto"`.
+    pub fn parse(name: &str) -> Option<Self> {
+        match name {
+            "degrees" => Some(Self::Degrees),
+            "cosines" => Some(Self::Cosines),
+            "charmm-matrix" => Some(Self::CharmmShapeMatrix),
+            "auto" => Some(Self::Auto),
+            _ => None,
+        }
+    }
+}
+
 impl DcdFrame {
     /// Convert `[A, gamma, B, beta, alpha, C]` to lattice vectors in Å.
     /// No convention is inferred from the values.
     pub fn cell_matrix(&self, convention: CellAngles) -> Result<Option<[[f64; 3]; 3]>, DcdError> {
+        self.cell_matrix_with(convention.into())
+    }
+
+    /// Cell vectors in Å under `convention`; `None` without a cell record or
+    /// for a record of six zeros.
+    pub fn cell_matrix_with(
+        &self,
+        convention: DcdCellConvention,
+    ) -> Result<Option<[[f64; 3]; 3]>, DcdError> {
         let Some(v) = self.raw_cell else {
             return Ok(None);
         };
+        if v.iter().all(|&x| x == 0.0) {
+            return Ok(None);
+        }
+        let convention = match convention {
+            DcdCellConvention::Auto if [v[1], v[3], v[4]].iter().all(|x| x.abs() <= 1.0) => {
+                DcdCellConvention::Cosines
+            }
+            DcdCellConvention::Auto
+                if v.iter().any(|&x| x < 0.0) || [v[1], v[3], v[4]].iter().any(|&x| x > 180.0) =>
+            {
+                DcdCellConvention::CharmmShapeMatrix
+            }
+            DcdCellConvention::Auto => DcdCellConvention::Degrees,
+            other => other,
+        };
+        if convention == DcdCellConvention::CharmmShapeMatrix {
+            let m = [[v[0], v[1], v[3]], [v[1], v[2], v[4]], [v[3], v[4], v[5]]];
+            chematic_crystal::Lattice::from_matrix(m)
+                .map_err(|_| DcdError::Invalid("cell geometry"))?;
+            return Ok(Some(m));
+        }
         let angle = |value: f64| -> Result<f64, DcdError> {
             match convention {
-                CellAngles::Degrees if (0.0..180.0).contains(&value) && value > 0.0 => Ok(value),
-                CellAngles::Cosines if (-1.0..=1.0).contains(&value) => {
+                DcdCellConvention::Degrees if (0.0..180.0).contains(&value) && value > 0.0 => {
+                    Ok(value)
+                }
+                DcdCellConvention::Cosines if (-1.0..=1.0).contains(&value) => {
                     Ok(value.acos().to_degrees())
                 }
                 _ => Err(DcdError::Invalid("cell angle")),
@@ -105,6 +181,17 @@ impl DcdFrame {
         )
         .map_err(|_| DcdError::Invalid("cell geometry"))?;
         Ok(Some(lattice.matrix()))
+    }
+    /// [`DcdFrame::to_frame`] with any [`DcdCellConvention`].
+    pub fn to_frame_with(&self, convention: DcdCellConvention) -> Result<crate::Frame, DcdError> {
+        Ok(crate::Frame {
+            positions: self.positions.clone(),
+            velocities: None,
+            forces: None,
+            cell: self.cell_matrix_with(convention)?,
+            time_ps: None,
+            step: None,
+        })
     }
     /// Project to a common frame using the caller's cell convention.
     pub fn to_frame(&self, convention: CellAngles) -> Result<crate::Frame, DcdError> {
@@ -123,6 +210,7 @@ pub struct DcdReader<R> {
     endian: DcdByteOrder,
     atoms: usize,
     frames: usize,
+    max_frames: usize,
     index: usize,
     has_cell: bool,
     header: DcdHeader,
@@ -154,6 +242,7 @@ impl<R: Read> DcdReader<R> {
             endian,
             atoms: 0,
             frames: 0,
+            max_frames,
             index: 0,
             has_cell: false,
             header: DcdHeader {
@@ -192,18 +281,19 @@ impl<R: Read> DcdReader<R> {
     }
 
     fn read_title_and_atoms(&mut self, max_atoms: usize) -> Result<(), DcdError> {
-        let title_size =
-            usize::try_from(self.int()?).map_err(|_| DcdError::Invalid("title size"))?;
-        if !(4..=1_000_004).contains(&title_size) || (title_size - 4) % 80 != 0 {
+        // The record holds NTITLE and NTITLE 80-byte lines. Like VMD's
+        // dcdplugin and MDAnalysis, the lines are read by NTITLE; the record
+        // length markers must agree with each other, not with NTITLE (some
+        // writers store a stale length).
+        let marker = self.int()?;
+        let title_count =
+            usize::try_from(self.int()?).map_err(|_| DcdError::Invalid("title record"))?;
+        if title_count > 12_500 {
             return Err(DcdError::Invalid("title size"));
         }
-        let mut title = vec![0; title_size];
+        let mut title = vec![0; title_count * 80];
         self.exact(&mut title)?;
-        let title_count = self.endian.i32(title[..4].try_into().unwrap());
-        if title_count < 0
-            || title_count as usize != (title_size - 4) / 80
-            || self.int()? != title_size as i32
-        {
+        if self.int()? != marker {
             return Err(DcdError::Invalid("title record"));
         }
         if self.int()? != 4 {
@@ -235,9 +325,36 @@ impl<R: Read> DcdReader<R> {
         self.exact(&mut b)?;
         Ok(self.endian.i32(b))
     }
-    fn frame(&mut self) -> Result<DcdFrame, DcdError> {
+    /// The first record marker of the next frame; `None` when the input
+    /// (or the byte budget) ends exactly here.
+    fn first_marker(&mut self) -> Result<Option<i32>, DcdError> {
+        if self.remaining == 0 {
+            return Ok(None);
+        }
+        if self.remaining < 4 {
+            return Err(DcdError::Limit);
+        }
+        let mut b = [0u8; 4];
+        let mut filled = 0;
+        while filled < 4 {
+            match self.inner.read(&mut b[filled..]) {
+                Ok(0) => break,
+                Ok(n) => filled += n,
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+                Err(e) => return Err(DcdError::Io(e)),
+            }
+        }
+        self.remaining -= filled as u64;
+        match filled {
+            0 => Ok(None),
+            4 => Ok(Some(self.endian.i32(b))),
+            _ => Err(DcdError::Truncated),
+        }
+    }
+    fn frame(&mut self, first: i32) -> Result<DcdFrame, DcdError> {
+        let mut pending = Some(first);
         let raw_cell = if self.has_cell {
-            if self.int()? != 48 {
+            if pending.take() != Some(48) {
                 return Err(DcdError::Invalid("cell marker"));
             }
             let mut data = [0; 48];
@@ -262,7 +379,11 @@ impl<R: Read> DcdReader<R> {
         }
         let mut positions = vec![[0.; 3]; self.atoms];
         for axis in 0..3 {
-            if self.int()? != size as i32 {
+            let marker = match pending.take() {
+                Some(m) => m,
+                None => self.int()?,
+            };
+            if marker != size as i32 {
                 return Err(DcdError::Invalid("coordinate marker"));
             }
             let mut bytes = vec![0; size];
@@ -293,16 +414,44 @@ fn read_error(e: io::Error) -> DcdError {
 }
 impl<R: Read> Iterator for DcdReader<R> {
     type Item = Result<DcdFrame, DcdError>;
+    /// Frames follow the header count where the data agree with it. As in
+    /// VMD's dcdplugin, MDAnalysis and mdtraj, the data decide otherwise:
+    /// input that ends cleanly at a frame boundary before the declared count
+    /// ends the trajectory, and complete frames after it are read. Bytes
+    /// after the declared count that do not form a complete frame are
+    /// ignored; a frame cut short before the declared count is
+    /// [`DcdError::Truncated`].
     fn next(&mut self) -> Option<Self::Item> {
-        if self.done || self.index == self.frames {
+        if self.done {
             return None;
         }
-        let result = self.frame();
-        if result.is_err() {
-            self.done = true;
-        } else {
-            self.index += 1;
+        let declared = self.index < self.frames;
+        let result = match self.first_marker() {
+            Ok(None) => {
+                self.done = true;
+                return None;
+            }
+            Ok(Some(marker)) if self.index < self.max_frames => self.frame(marker),
+            Ok(Some(_)) => Err(DcdError::Limit),
+            Err(e) => Err(e),
+        };
+        match result {
+            Ok(frame) => {
+                self.index += 1;
+                Some(Ok(frame))
+            }
+            Err(DcdError::Io(e)) => {
+                self.done = true;
+                Some(Err(DcdError::Io(e)))
+            }
+            Err(_) if !declared => {
+                self.done = true;
+                None
+            }
+            Err(e) => {
+                self.done = true;
+                Some(Err(e))
+            }
         }
-        Some(result)
     }
 }

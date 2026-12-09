@@ -73,6 +73,8 @@ def test_errors_and_context_manager(tmp_path):
         chematic.TrajectoryReader(tmp_path / "t.pdb")
     with pytest.raises(ValueError):
         chematic.TrajectoryReader(path, dcd_cell_angles="radians")
+    for angles in ("cosines", "degrees", "charmm-matrix", "auto"):
+        assert len(chematic.TrajectoryReader(path, dcd_cell_angles=angles)) == 4
     with pytest.raises(OSError):
         chematic.TrajectoryReader(tmp_path / "missing.xtc")
     bad = tmp_path / "bad.trr"

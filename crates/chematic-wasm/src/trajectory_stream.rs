@@ -7,7 +7,7 @@ use std::collections::VecDeque;
 
 use chematic_trajectory::Frame;
 use chematic_trajectory::bytes_io::TrajectoryFormat;
-use chematic_trajectory::dcd::CellAngles;
+use chematic_trajectory::dcd::DcdCellConvention;
 use chematic_trajectory::stream::{ChunkFrame, ChunkedReader, StreamLimits, read_single_frame};
 use wasm_bindgen::prelude::*;
 
@@ -15,18 +15,15 @@ use wasm_bindgen::prelude::*;
 /// f64 positions).
 const MAX_STREAM_ATOMS: usize = 2_000_000;
 
-fn parse(format: &str, dcd_cell_angles: &str) -> Result<(TrajectoryFormat, CellAngles), JsValue> {
+fn parse(
+    format: &str,
+    dcd_cell_angles: &str,
+) -> Result<(TrajectoryFormat, DcdCellConvention), JsValue> {
     let format = TrajectoryFormat::parse(format)
         .ok_or_else(|| JsValue::from_str("format must be 'xtc', 'trr' or 'dcd'"))?;
-    let angles = match dcd_cell_angles {
-        "cosines" => CellAngles::Cosines,
-        "degrees" => CellAngles::Degrees,
-        _ => {
-            return Err(JsValue::from_str(
-                "dcd_cell_angles must be 'cosines' or 'degrees'",
-            ));
-        }
-    };
+    let angles = DcdCellConvention::parse(dcd_cell_angles).ok_or_else(|| {
+        JsValue::from_str("dcd_cell_angles must be 'cosines', 'degrees', 'charmm-matrix' or 'auto'")
+    })?;
     Ok((format, angles))
 }
 
@@ -99,6 +96,7 @@ impl From<ChunkFrame> for TrajectoryStreamFrame {
 /// `push` per chunk, take frames with `next_frame` until it returns
 /// `undefined`, and call `finish` after the last chunk (it refuses a file
 /// that ends inside a frame). The file size is not limited.
+/// `dcd_cell_angles`: `"cosines"`, `"degrees"`, `"charmm-matrix"` or `"auto"`.
 #[wasm_bindgen]
 pub struct TrajectoryChunkReader {
     inner: ChunkedReader,

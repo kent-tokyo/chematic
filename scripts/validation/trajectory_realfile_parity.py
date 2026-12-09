@@ -56,9 +56,9 @@ def lengths_angles(cell):
 
 # --- readers: each yields dicts with positions, cell6 (or None), velocities, forces, time, step ---
 
-def chematic_frames(path, fmt):
+def chematic_frames(path, fmt, angles="cosines"):
     import chematic
-    for f in chematic.TrajectoryReader(path, fmt):
+    for f in chematic.TrajectoryReader(path, fmt, dcd_cell_angles=angles):
         yield chematic_view(f)
 
 
@@ -187,13 +187,12 @@ def indexed_check(path, fmt):
                 ok=bad == 0 and n == len(seq))
 
 
-def one_file(path, fmt, label):
-    row = dict(file=label, format=fmt, bytes=os.path.getsize(path))
+def comparisons(path, fmt, angles):
     try:
-        list(chematic_frames(path, fmt))
-        row["chematic"] = "read"
+        list(chematic_frames(path, fmt, angles))
+        status = "read"
     except Exception as e:  # noqa: BLE001 - recorded
-        row["chematic"] = f"refused: {e}"
+        status = f"refused: {e}"
     results = []
     for name, reader in (("MDAnalysis", mda_frames), ("mdtraj", mdtraj_frames)):
         try:
@@ -201,19 +200,27 @@ def one_file(path, fmt, label):
         except Exception as e:  # noqa: BLE001 - library refusal is recorded
             results.append(dict(against=name, refused=f"{type(e).__name__}: {e}"[:200], ok=None))
             continue
-        if row["chematic"] != "read":
+        if status != "read":
             results.append(dict(against=name, frames=len(ref), ok=False,
                                 failures=["chematic refused a file this library reads"]))
             continue
-        results.append(compare(chematic_frames(path, fmt), iter(ref), name))
-    row["comparisons"] = results
+        results.append(compare(chematic_frames(path, fmt, angles), iter(ref), name))
+    return status, results
+
+
+def one_file(path, fmt, label):
+    row = dict(file=label, format=fmt, bytes=os.path.getsize(path))
+    row["chematic"], row["comparisons"] = comparisons(path, fmt, "cosines")
     row["indexed"] = indexed_check(path, fmt) if row["chematic"] == "read" else None
-    row["ok"] = all(r["ok"] is not False for r in results) and (row["indexed"] or {}).get("ok", False)
+    row["ok"] = all(r["ok"] is not False for r in row["comparisons"]) and (row["indexed"] or {}).get("ok", False)
+    if fmt == "dcd" and not row["ok"]:
+        # Recorded beside the default: the VMD / MDAnalysis cell guess.
+        status, results = comparisons(path, fmt, "auto")
+        row["with_auto_cell"] = dict(chematic=status, comparisons=results)
     return row
 
 
 def build_big(work, datafiles):
-    from MDAnalysis.coordinates.DCD import DCDReader, DCDWriter
     out = {}
     for fmt, key in (("xtc", "XTC"), ("trr", "TRR")):
         src = getattr(datafiles, key)
@@ -224,13 +231,13 @@ def build_big(work, datafiles):
                 o.write(data)
         out[fmt] = dst
     dst = os.path.join(work, "big.dcd")
-    src = DCDReader(datafiles.DCD)
-    frame_bytes = src.n_atoms * 12 + 24 + 56
-    copies = BIG // (frame_bytes * src.n_frames) + 1
-    with DCDWriter(dst, src.n_atoms) as w:
+    from mdtraj.formats import DCDTrajectoryFile
+    with DCDTrajectoryFile(datafiles.DCD) as f:
+        xyz, lengths, angles = f.read()
+    copies = BIG // xyz.nbytes + 1
+    with DCDTrajectoryFile(dst, "w") as w:
         for _ in range(copies):
-            for ts in src:
-                w.write(ts)
+            w.write(xyz, cell_lengths=lengths, cell_angles=angles)
     out["dcd"] = dst
     return out
 

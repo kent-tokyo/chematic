@@ -63,5 +63,6 @@ test('truncated input and bad arguments are refused', () => {
   assert.throws(() => r.finish(), /ends inside a frame/);
   assert.throws(() => new w.TrajectoryChunkReader('pdb', 'cosines'));
   assert.throws(() => new w.TrajectoryChunkReader('dcd', 'radians'));
+  for (const angles of ['degrees', 'charmm-matrix', 'auto']) new w.TrajectoryChunkReader('dcd', angles).free();
   assert.throws(() => w.read_trajectory_frame(bytes, 'xtc', undefined, 'cosines'), /exactly one frame/);
 });

@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use chematic_trajectory::Frame;
 use chematic_trajectory::bytes_io::TrajectoryFormat;
-use chematic_trajectory::dcd::CellAngles;
+use chematic_trajectory::dcd::DcdCellConvention;
 use chematic_trajectory::stream::{FrameReader, IndexedTrajectory, StreamLimits};
 use ndarray::Array2;
 use numpy::IntoPyArray;
@@ -54,14 +54,12 @@ fn parse_format(format: Option<&str>, path: &Path) -> PyResult<TrajectoryFormat>
     })
 }
 
-fn parse_angles(name: &str) -> PyResult<CellAngles> {
-    match name {
-        "cosines" => Ok(CellAngles::Cosines),
-        "degrees" => Ok(CellAngles::Degrees),
-        _ => Err(PyValueError::new_err(
-            "dcd_cell_angles must be 'cosines' or 'degrees'",
-        )),
-    }
+fn parse_angles(name: &str) -> PyResult<DcdCellConvention> {
+    DcdCellConvention::parse(name).ok_or_else(|| {
+        PyValueError::new_err(
+            "dcd_cell_angles must be 'cosines', 'degrees', 'charmm-matrix' or 'auto'",
+        )
+    })
 }
 
 fn open(path: &Path) -> PyResult<BufReader<File>> {
@@ -77,12 +75,15 @@ fn open(path: &Path) -> PyResult<BufReader<File>> {
 /// to one frame at a time. ``for frame in reader`` reads frames in order
 /// without an index. Each frame is a dict of numpy arrays (see
 /// :func:`read_trajectory` for keys and units). ``format`` defaults to the
-/// file extension. The file must not change while the reader is in use.
+/// file extension. ``dcd_cell_angles``: ``"cosines"`` (default),
+/// ``"degrees"``, ``"charmm-matrix"`` (CHARMM c36 symmetric box) or
+/// ``"auto"`` (the VMD / MDAnalysis per-frame guess). The file must not
+/// change while the reader is in use.
 #[pyclass(name = "TrajectoryReader", unsendable)]
 pub struct PyTrajectoryReader {
     path: PathBuf,
     format: TrajectoryFormat,
-    angles: CellAngles,
+    angles: DcdCellConvention,
     index: Option<IndexedTrajectory<BufReader<File>>>,
 }
 

@@ -279,3 +279,47 @@ fn xtc_wide_coordinate_range_round_trips() {
         }
     }
 }
+
+#[test]
+fn chunked_dcd_follows_the_data_not_the_header_count() {
+    let bytes = write(&synthetic(12, 3, false), TrajectoryFormat::Dcd);
+    let declare = |n: i32| {
+        let mut b = bytes.clone();
+        b[8..12].copy_from_slice(&n.to_le_bytes());
+        b
+    };
+    let read = |b: &[u8], size: usize| -> Result<usize, String> {
+        let mut r = ChunkedReader::new(
+            TrajectoryFormat::Dcd,
+            StreamLimits::default(),
+            CellAngles::Cosines,
+        );
+        let mut n = 0;
+        for chunk in b.chunks(size) {
+            n += r.push(chunk)?.len();
+        }
+        Ok(n + r.finish()?.len())
+    };
+    for size in [5, 1 << 16] {
+        assert_eq!(read(&declare(7), size).unwrap(), 3, "overstated");
+        assert_eq!(read(&declare(1), size).unwrap(), 3, "understated");
+        let mut junk = declare(3);
+        junk.extend([0x11u8; 300]);
+        assert_eq!(read(&junk, size).unwrap(), 3, "junk after declared");
+        let cut = declare(3);
+        assert!(
+            read(&cut[..cut.len() - 5], size).is_err(),
+            "cut before declared"
+        );
+    }
+    // The sequential reader agrees.
+    let seq = FrameReader::new(
+        Cursor::new(declare(7)),
+        TrajectoryFormat::Dcd,
+        StreamLimits::default(),
+        chematic_trajectory::dcd::DcdCellConvention::Auto,
+    )
+    .unwrap()
+    .count();
+    assert_eq!(seq, 3);
+}
