@@ -10,6 +10,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- RDKit-compatible BRICS and RECAP (`chematic_rxn::fragmentation`): ports of
+  `BRICS.FindBRICSBonds`, `BreakBRICSBonds`, `BRICSDecompose`
+  (`minFragmentSize`, `keepNonLeafNodes`, `singlePass`, `onlyUseReactions`,
+  `returnMols`) and `Recap.RecapDecompose` with its parent/child hierarchy
+  (`GetLeaves`, `GetAllChildren`, `getUltimateParents`). Fragment SMILES carry
+  RDKit's `[n*]` labels; stereocentres keep their configuration when bonds
+  are cut. Python: `brics_decompose`, `find_brics_bonds`, `break_brics_bonds`,
+  `recap_decompose`, `RecapHierarchyNode`; WASM: `brics_decompose_json`,
+  `find_brics_bonds_json`, `break_brics_bonds`, `recap_decompose_json`.
+  The older `brics_fragments` / RECAP helpers are unchanged.
+- QED components: `qed_properties`, `qed_desirabilities`, `qed_weighted`,
+  `qed_from_properties` and the `QED_WEIGHT_MEAN/MAX/NONE` weights (Python:
+  `qed_properties`, `qed_desirabilities`, `qed_score(weights=..., properties=...)`,
+  `QEDproperties`; WASM: `qed_properties`, `qed_desirabilities`, `qed_weighted`).
+- RDKit graph queries: `rdkit_subgraphs_of_length` /
+  `rdkit_unique_subgraphs_of_length` (`FindAllSubgraphsOfLengthN`,
+  `FindUniqueSubgraphsOfLengthN`, same order and discriminators) and
+  `rdkit_canonical_rank_atoms` (`CanonicalRankAtoms` with `breakTies`,
+  `includeChirality`, `includeIsotopes`; `break_ties=False` gives symmetry
+  classes). Python `Mol` methods of the same names; WASM
+  `rdkit_subgraphs_of_length_json`, `rdkit_canonical_rank_atoms`.
+- PAINS family selection: `PainsFamily`, `pains_family`,
+  `pains_matches_detailed_in` (RDKit FilterCatalog `PAINS_A`/`B`/`C`);
+  Python `Mol.pains_alerts_detailed(families=["A", ...])`; WASM
+  `pains_matches_in_families_json`.
+- Exact Ipc: `ipc_exact_coefficients` (integer characteristic polynomial)
+  and `ipc_exact` (`(Ipc, AvgIpc)` without eigenvalue rounding); Python
+  functions of the same names.
 - Reaction drawings: agents (`reactants>agents>products`) drawn smaller above
   the arrow, which grows to fit them; optional atom-map numbers,
   per-reactant colors (RDKit's `highlightByReactant`) and a reaction-centre
@@ -35,6 +63,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- QED now reduces like RDKit 2026.09's C++ `calcQED` (plain sums, no 1e-10
+  floor), so scores equal RDKit 2026.09.3 bit for bit; earlier releases
+  followed the Python `sum()` of RDKit 2026.03 and could differ in the last
+  digit.
 - `depict_reaction_svg` / `reaction_svg` now draw a reaction's agents.
 - 2D layout: at a chain fork where one branch goes on and the other ends
   (an OH on a polyol carbon) the branch going on keeps the zigzag, so the

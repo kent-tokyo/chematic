@@ -53,6 +53,7 @@ mod square_planar_geometry;
 mod stereo_3d_diagnostics;
 mod stereo_cleanup;
 mod stereo_groups;
+mod subgraphs;
 mod tautomer_control;
 mod three_d;
 mod transformations;

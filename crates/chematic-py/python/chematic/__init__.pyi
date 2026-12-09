@@ -123,6 +123,17 @@ from ._xbs_read import XbsScene as XbsScene, read_xbs as read_xbs
 from ._xyz_atom_data import XyzAtomDataFrame as XyzAtomDataFrame, parse_xyz_atom_data as parse_xyz_atom_data
 
 from ._xsf import write_xsf_checked as write_xsf_checked
+from ._fragmentation import (
+    RecapHierarchyNode as RecapHierarchyNode,
+    brics_decompose as brics_decompose,
+    recap_decompose as recap_decompose,
+)
+from ._qed import (
+    QEDproperties as QEDproperties,
+    qed_desirabilities as qed_desirabilities,
+    qed_properties as qed_properties,
+    qed_score as qed_score,
+)
 from ._pdb_merge import (
     PdbMergeAtom as PdbMergeAtom,
     PdbMergeLoss as PdbMergeLoss,
@@ -1153,6 +1164,15 @@ class Mol:
         ...
     def rdkit_paths_of_length(self, length: int, *, use_bonds: bool = True, use_hs: bool = False, rooted_at_atom: Optional[int] = None, only_shortest_paths: bool = False, max_visits: int = 1_000_000, max_frontier: int = 100_000, max_results: int = 100_000, max_path_indices: int = 1_000_000) -> list[list[int]]:
         """Ordered RDKit paths in sanitized atom/bond numbering; budget exhaustion raises ValueError."""
+        ...
+    def rdkit_subgraphs_of_length(self, length: int, *, use_hs: bool = False, rooted_at_atom: Optional[int] = None) -> list[list[int]]:
+        """RDKit FindAllSubgraphsOfLengthN (bond indices of the sanitized RDKit model)."""
+        ...
+    def rdkit_unique_subgraphs_of_length(self, length: int, *, use_hs: bool = False, use_bo: bool = True, rooted_at_atom: Optional[int] = None) -> list[list[int]]:
+        """RDKit FindUniqueSubgraphsOfLengthN."""
+        ...
+    def rdkit_canonical_rank_atoms(self, *, break_ties: bool = True, include_chirality: bool = True, include_isotopes: bool = True) -> list[int]:
+        """RDKit CanonicalRankAtoms; ``break_ties=False`` gives symmetry classes."""
         ...
 
     def rdkit_atom_environment(self, radius: int, rooted_at_atom: int, *, use_hs: bool = False, enforce_size: bool = True, max_visits: int = 1_000_000, max_frontier: int = 100_000) -> dict[str, Any]:
@@ -8170,4 +8190,31 @@ def rdkit_shape_score(
     use_colors: bool = True,
 ) -> tuple[float, float]:
     """RDKit ``rdShapeAlign.ScoreMol`` without moving either molecule: (shape, colour) Tanimoto."""
+    ...
+
+
+def find_brics_bonds(mol: Mol) -> list[tuple[tuple[int, int], tuple[str, str]]]:
+    """``BRICS.FindBRICSBonds(mol)``: ``((a, b), (label_a, label_b))`` in RDKit's order."""
+    ...
+
+def break_brics_bonds(
+    mol: Mol, bonds: Optional[Sequence[tuple[tuple[int, int], tuple[str, str]]]] = None
+) -> Mol:
+    """``BRICS.BreakBRICSBonds``: cut the bonds (default: all BRICS bonds), capped with ``[n*]``."""
+    ...
+
+def brics_reaction_smarts() -> list[list[str]]:
+    """BRICS reaction SMARTS grouped as ``BRICS.smartsGps``."""
+    ...
+
+def recap_reaction_smarts() -> list[str]:
+    """The 12 RECAP reaction SMARTS (``Recap.reactionDefs``)."""
+    ...
+
+def ipc_exact_coefficients(mol: Mol) -> Optional[list[int]]:
+    """Exact integer characteristic-polynomial coefficients behind Ipc (leading first)."""
+    ...
+
+def ipc_exact(mol: Mol) -> Optional[tuple[float, float]]:
+    """``(Ipc, AvgIpc)`` from the exact integer characteristic polynomial."""
     ...

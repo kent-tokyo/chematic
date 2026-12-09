@@ -116,6 +116,95 @@ const ADS_PARAMS: [(f64, f64, f64, f64, f64, f64, f64); 8] = [
 // Order: MW, ALOGP, HBA, HBD, PSA, ROTB, AROM, ALERTS.
 const WEIGHTS_MEAN: [f64; 8] = [0.66, 0.46, 0.05, 0.61, 0.06, 0.65, 0.48, 0.95];
 
+/// `QED.WEIGHT_MEAN` (the default weights), in [`QedProperties`] order.
+pub const QED_WEIGHT_MEAN: [f64; 8] = WEIGHTS_MEAN;
+/// `QED.WEIGHT_MAX`.
+pub const QED_WEIGHT_MAX: [f64; 8] = [0.50, 0.25, 0.00, 0.50, 0.00, 0.50, 0.25, 1.00];
+/// `QED.WEIGHT_NONE` (unit weights).
+pub const QED_WEIGHT_NONE: [f64; 8] = [1.0; 8];
+
+/// The eight QED inputs, as `rdkit.Chem.QED.properties` returns them
+/// (`QEDproperties(MW, ALOGP, HBA, HBD, PSA, ROTB, AROM, ALERTS)`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct QedProperties {
+    /// Molecular weight.
+    pub mw: f64,
+    /// Crippen logP.
+    pub alogp: f64,
+    /// Hydrogen-bond acceptors (QED's acceptor SMARTS).
+    pub hba: f64,
+    /// Hydrogen-bond donors.
+    pub hbd: f64,
+    /// Topological polar surface area.
+    pub psa: f64,
+    /// Rotatable bonds.
+    pub rotb: f64,
+    /// Aromatic rings.
+    pub arom: f64,
+    /// Structural alerts.
+    pub alerts: f64,
+}
+
+impl QedProperties {
+    /// The values in `QEDproperties` field order.
+    pub fn to_array(&self) -> [f64; 8] {
+        [
+            self.mw,
+            self.alogp,
+            self.hba,
+            self.hbd,
+            self.psa,
+            self.rotb,
+            self.arom,
+            self.alerts,
+        ]
+    }
+
+    /// Build from values in `QEDproperties` field order.
+    pub fn from_array(v: [f64; 8]) -> Self {
+        Self {
+            mw: v[0],
+            alogp: v[1],
+            hba: v[2],
+            hbd: v[3],
+            psa: v[4],
+            rotb: v[5],
+            arom: v[6],
+            alerts: v[7],
+        }
+    }
+}
+
+/// `QED.properties(mol)`.
+pub fn qed_properties(mol: &Molecule) -> QedProperties {
+    QedProperties::from_array(qed_property_values(mol))
+}
+
+/// `QED.ads(x, adsParameters[i])` for each property: the eight
+/// desirabilities (unclamped) in [`QedProperties`] order.
+pub fn qed_desirabilities(props: &QedProperties) -> [f64; 8] {
+    let v = props.to_array();
+    std::array::from_fn(|i| {
+        let (a, b, c, d, e, f, dmax) = ADS_PARAMS[i];
+        ads(v[i], a, b, c, d, e, f, dmax)
+    })
+}
+
+/// `QED.qed(mol, w=weights)`: QED with custom weights in [`QedProperties`]
+/// order (e.g. [`QED_WEIGHT_MAX`], [`QED_WEIGHT_NONE`]).
+pub fn qed_weighted(mol: &Molecule, weights: &[f64; 8]) -> f64 {
+    if *weights == WEIGHTS_MEAN {
+        return qed(mol);
+    }
+    qed_from_properties(&qed_properties(mol), weights)
+}
+
+/// `QED.qed(None, w=weights, qedProperties=props)`: rescore precomputed
+/// properties.
+pub fn qed_from_properties(props: &QedProperties, weights: &[f64; 8]) -> f64 {
+    qed_compute_weighted(props.to_array(), weights)
+}
+
 // Structural alerts — Brenk 2008 / Bickerton 2012 (via RDKit QED.py).
 // Patterns that fail to parse (isotopes, disconnected, unsupported syntax)
 // are silently skipped at init time via filter_map.
@@ -366,7 +455,7 @@ fn qed_aromatic_ring_count(view: &Molecule) -> usize {
 
 /// The eight QED properties exactly as `rdkit.Chem.QED.properties` defines
 /// them, computed on the RDKit-perceived aromatic view of `mol`.
-fn qed_properties(mol: &Molecule) -> [f64; 8] {
+fn qed_property_values(mol: &Molecule) -> [f64; 8] {
     // QED.py computes every property on the same sanitized MolFromSmiles
     // molecule.  Using the parity view only for SMARTS-based properties made
     // the score depend on the input spelling: explicit H atoms, non-canonical
@@ -397,35 +486,21 @@ fn qed_properties(mol: &Molecule) -> [f64; 8] {
     })
 }
 
-/// CPython's built-in `sum()` over floats (3.12 and later): Neumaier's
-/// compensated summation. RDKit's QED reduces with `sum()`, so a naive sum
-/// differs from it in the last bits.
-fn python_float_sum(values: impl IntoIterator<Item = f64>) -> f64 {
-    let (mut sum, mut c) = (0.0_f64, 0.0_f64);
-    for x in values {
-        let t = sum + x;
-        if sum.abs() >= x.abs() {
-            c += (sum - t) + x;
-        } else {
-            c += (x - t) + sum;
-        }
-        sum = t;
-    }
-    if c != 0.0 && c.is_finite() {
-        sum + c
-    } else {
-        sum
-    }
+fn qed_compute(props: [f64; 8]) -> f64 {
+    qed_compute_weighted(props, &WEIGHTS_MEAN)
 }
 
-fn qed_compute(props: [f64; 8]) -> f64 {
-    // Same operations as RDKit's QED.qed: `sum(w * log(d))`, `exp(t / sum(w))`.
-    let t = python_float_sum(props.iter().enumerate().map(|(i, &pi)| {
+fn qed_compute_weighted(props: [f64; 8], weights: &[f64; 8]) -> f64 {
+    // RDKit 2026.09 `Descriptors::calcQED` (C++): plain left-to-right sums
+    // of `w * log(d)` and `w`, then `exp(t / wSum)`. Earlier releases
+    // reduced with Python's compensated `sum()` and clamped d at 1e-10.
+    let mut t = 0.0_f64;
+    let mut w_sum = 0.0_f64;
+    for (i, &pi) in props.iter().enumerate() {
         let (a, b, c, d, e, f, dmax) = ADS_PARAMS[i];
-        let d_i = ads(pi, a, b, c, d, e, f, dmax).max(1e-10);
-        WEIGHTS_MEAN[i] * d_i.ln()
-    }));
-    let w_sum = python_float_sum(WEIGHTS_MEAN);
+        t += weights[i] * ads(pi, a, b, c, d, e, f, dmax).ln();
+        w_sum += weights[i];
+    }
     (t / w_sum).exp()
 }
 
@@ -447,7 +522,7 @@ pub fn qed(mol: &Molecule) -> f64 {
     chematic_smiles::with_rdkit_model_scalar(
         mol,
         chematic_core::derived_cache::DerivedScalar::Qed,
-        |base| qed_compute(qed_properties(base)),
+        |base| qed_compute(qed_property_values(base)),
     )
 }
 
@@ -645,13 +720,13 @@ mod tests {
     fn qed_uses_one_sanitized_graph_for_every_property() {
         let explicit_h = mol("[H]OC(=O)C([H])([H])N([H])[H]");
         assert_properties_close(
-            qed_properties(&explicit_h),
+            qed_property_values(&explicit_h),
             [75.067, -0.970_3, 3.0, 2.0, 63.32, 1.0, 0.0, 0.0],
         );
 
         let macrocycle = mol("o1cccccccc1");
         assert_properties_close(
-            qed_properties(&macrocycle),
+            qed_property_values(&macrocycle),
             [120.151, 2.156_4, 1.0, 0.0, 9.23, 0.0, 0.0, 0.0],
         );
     }

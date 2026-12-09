@@ -194,6 +194,18 @@ pub fn rdkit_rank_mol_atoms_with_stereo_groups(
     bonds: &[RdkitRankBond],
     stereo_groups: &[(u8, Vec<u32>)],
 ) -> Vec<u32> {
+    rdkit_rank_mol_atoms_with_options(atoms, bonds, stereo_groups, true)
+}
+
+/// [`rdkit_rank_mol_atoms_with_stereo_groups`] with RDKit's `breakTies`
+/// option: `false` leaves symmetry-equivalent atoms with equal ranks
+/// (`Chem.CanonicalRankAtoms(mol, breakTies=False)`).
+pub fn rdkit_rank_mol_atoms_with_options(
+    atoms: &[RdkitRankAtom],
+    bonds: &[RdkitRankBond],
+    stereo_groups: &[(u8, Vec<u32>)],
+    break_ties: bool,
+) -> Vec<u32> {
     let n = atoms.len();
     let mut stereo_group_of = Vec::new();
     if !stereo_groups.is_empty() {
@@ -224,7 +236,7 @@ pub fn rdkit_rank_mol_atoms_with_stereo_groups(
             .collect(),
         atom_symbols: None,
         bond_symbols: None,
-        break_ties: true,
+        break_ties,
         special_chirality: true,
         in_play: None,
         stereo_group_of,

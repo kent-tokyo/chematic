@@ -58,9 +58,11 @@ mod nucleic_acid;
 mod periodic_spatial;
 mod pickle;
 mod pipeline_v2;
+mod qed_components;
 mod radius_graph;
 #[cfg(feature = "trajectory")]
 mod rdf;
+mod rdkit_fragmentation;
 mod reaction_template_set;
 mod reactions;
 mod reports;
