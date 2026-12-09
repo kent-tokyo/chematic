@@ -20,6 +20,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `recap_decompose`, `RecapHierarchyNode`; WASM: `brics_decompose_json`,
   `find_brics_bonds_json`, `break_brics_bonds`, `recap_decompose_json`.
   The older `brics_fragments` / RECAP helpers are unchanged.
+  `find_brics_bonds` / `break_brics_bonds` match on the RDKit-parity aromatic
+  view, so Kekulé-drawn rings are cut as in RDKit (the input is not
+  modified), and `break_brics_bonds` without explicit bonds uses
+  `FragmentOnBRICSBonds` labels (most specific rule first). NCI 4,991 rows:
+  0 differences from RDKit 2026.09.3 on both lanes (was 2,274 / 2,280).
 - QED components: `qed_properties`, `qed_desirabilities`, `qed_weighted`,
   `qed_from_properties` and the `QED_WEIGHT_MEAN/MAX/NONE` weights (Python:
   `qed_properties`, `qed_desirabilities`, `qed_score(weights=..., properties=...)`,
