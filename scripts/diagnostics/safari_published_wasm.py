@@ -22,6 +22,7 @@ import http.server
 import io
 import json
 import platform
+import ssl
 import subprocess
 import sys
 import tarfile
@@ -68,13 +69,23 @@ console.log(JSON.stringify(await runChecks(w)));
 """
 
 
+def tls_context():
+    # python.org builds on macOS ship without a CA bundle; fall back to the
+    # system bundle rather than disabling verification.
+    context = ssl.create_default_context()
+    if not context.cert_store_stats()["x509_ca"] and Path("/etc/ssl/cert.pem").exists():
+        context.load_verify_locations("/etc/ssl/cert.pem")
+    return context
+
+
 def fetch_package(version, workdir):
+    context = tls_context()
     meta_url = f"https://registry.npmjs.org/@kent-tokyo/chematic/{version}"
-    with urllib.request.urlopen(meta_url, timeout=60) as response:
+    with urllib.request.urlopen(meta_url, timeout=60, context=context) as response:
         meta = json.load(response)
     tarball = meta["dist"]["tarball"]
     integrity = meta["dist"]["integrity"]
-    with urllib.request.urlopen(tarball, timeout=300) as response:
+    with urllib.request.urlopen(tarball, timeout=300, context=context) as response:
         data = response.read()
     algorithm, expected = integrity.split("-", 1)
     actual = base64.b64encode(hashlib.new(algorithm, data).digest()).decode()
