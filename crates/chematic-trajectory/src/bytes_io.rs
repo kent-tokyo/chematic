@@ -12,9 +12,10 @@
 //! | DCD | f32 | lengths and angles only | no | no | header only |
 //!
 //! A frame carrying data the format cannot store is refused, never silently
-//! reduced. DCD keeps the cell as lengths and angle cosines, so a cell read
-//! back is the same lattice in the standard orientation (a along x, b in the
-//! xy plane).
+//! reduced. DCD keeps the cell as lengths and angle cosines and readers rebuild
+//! it in the standard orientation (a along +x, b in the xy plane), so a DCD
+//! write refuses a cell in any other orientation ([`DCD_CELL_ORIENTATION`]);
+//! XTC and TRR store the full cell matrix.
 
 use crate::Frame;
 use crate::dcd::{CellAngles, DcdFrame, DcdReader};
@@ -127,13 +128,33 @@ pub fn read_frames(
 }
 
 /// DCD unit-cell record `[A, cos gamma, B, cos beta, cos alpha, C]` of `cell`.
+///
+/// DCD stores only lengths and angles, so a reader rebuilds the cell in the
+/// standard orientation (a along +x, b in the xy plane with positive y, c with
+/// positive z). A cell in any other orientation is refused rather than
+/// rotated relative to the unchanged positions, which would change periodic
+/// distances.
 fn dcd_raw_cell(cell: &[[f64; 3]; 3]) -> Result<[f64; 6], String> {
     let lattice =
         chematic_crystal::Lattice::from_matrix(*cell).map_err(|e| format!("DCD cell: {e:?}"))?;
     let [a, b, c] = lattice.lengths();
+    // Standard orientation: lower-triangular matrix with a positive diagonal.
+    let tolerance = 1e-6 * a.max(b).max(c);
+    if [cell[0][1], cell[0][2], cell[1][2]]
+        .iter()
+        .any(|x| x.abs() > tolerance)
+        || (0..3).any(|i| cell[i][i] <= 0.)
+    {
+        return Err(DCD_CELL_ORIENTATION.into());
+    }
     let [alpha, beta, gamma] = lattice.angles_degrees().map(|x| x.to_radians().cos());
     Ok([a, gamma, b, beta, alpha, c])
 }
+
+/// Error returned when a DCD write would lose the cell orientation.
+pub const DCD_CELL_ORIENTATION: &str = "DCD: the cell is not in the standard orientation \
+(a along +x, b in the xy plane); DCD stores only cell lengths and angles, so periodic \
+distances would change. Write XTC or TRR to keep this cell";
 
 /// Write `frames` as one file. Every frame must have the same atom count and
 /// only data the format stores (see the module table).

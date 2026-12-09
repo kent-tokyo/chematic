@@ -37,3 +37,17 @@ test('XTC and DCD keep positions and cell, refuse forces', () => {
   assert.throws(() => w.read_trajectory_json(new Uint8Array([1, 2, 3]), 'pdb', 'cosines'));
   assert.throws(() => w.read_trajectory_json(new Uint8Array([1, 2, 3]), 'dcd', 'radians'));
 });
+
+test('DCD refuses a rotated cell; XTC and TRR keep it', () => {
+  const rotated = [{
+    positions: [[0, 0, 0], [0, 8, 0]],
+    cell: [[0, 10, 0], [-20, 0, 0], [0, 0, 30]],
+    step: 0,
+    time_ps: 0,
+  }];
+  assert.throws(() => w.write_trajectory(JSON.stringify(rotated), 'dcd'), /standard orientation/);
+  for (const fmt of ['xtc', 'trr']) {
+    const back = JSON.parse(w.read_trajectory_json(w.write_trajectory(JSON.stringify(rotated), fmt), fmt, 'cosines'));
+    close(rotated[0].cell, back[0].cell, 1e-4);
+  }
+});
