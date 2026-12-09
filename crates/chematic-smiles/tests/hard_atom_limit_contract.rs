@@ -16,8 +16,17 @@ fn hard_atom_limit_applies_to_chains_and_disconnected_fragments() {
             .err()
             .expect("hard atom limit");
         assert!(
-            matches!(error, SmilesError::InvalidBracketAtom { ref detail, .. } if detail.contains("maximum atom count 100000")),
+            matches!(
+                error,
+                SmilesError::ResourceLimit {
+                    resource: "atoms",
+                    limit: 100_000,
+                    ..
+                }
+            ),
             "{error}"
         );
+        // Unbracketed input must not be described as a bracket-atom error.
+        assert!(!error.to_string().contains("bracket"), "{error}");
     }
 }
