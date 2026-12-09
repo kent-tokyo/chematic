@@ -336,3 +336,44 @@ fn cell_conventions_and_zero_cell() {
     let f = h.to_frame_with(C::Auto).unwrap();
     assert_eq!(f.cell, Some(m));
 }
+
+/// Serves `data`, interrupts once, then fails with an I/O error.
+struct Flaky {
+    data: Vec<u8>,
+    at: usize,
+    interrupted: bool,
+}
+
+impl std::io::Read for Flaky {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.at < self.data.len() {
+            let n = buf.len().min(self.data.len() - self.at);
+            buf[..n].copy_from_slice(&self.data[self.at..self.at + n]);
+            self.at += n;
+            return Ok(n);
+        }
+        if !self.interrupted {
+            self.interrupted = true;
+            return Err(std::io::ErrorKind::Interrupted.into());
+        }
+        Err(std::io::Error::other("disk gone"))
+    }
+}
+
+#[test]
+fn io_errors_at_a_frame_boundary_are_reported() {
+    let bytes = dcd(2, 3, false, &[]);
+    let header = bytes.len() - 2 * frame_len(3, false);
+    for (cut, declared) in [(header, 2i32), (header + frame_len(3, false), 1)] {
+        let mut data = bytes[..cut].to_vec();
+        data[8..12].copy_from_slice(&declared.to_le_bytes());
+        let source = Flaky {
+            data,
+            at: 0,
+            interrupted: false,
+        };
+        let mut r = DcdReader::new(source, u64::MAX, 100, 10).unwrap();
+        let last = r.by_ref().last().unwrap();
+        assert!(matches!(last, Err(DcdError::Io(_))), "{last:?}");
+    }
+}
