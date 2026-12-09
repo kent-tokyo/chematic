@@ -84,7 +84,8 @@ pub use transform::{
     find_reaction_matches_with_limits, run_reactants, run_reactants_strict,
     run_reactants_strict_with_limits, run_reactants_traced_rdkit_2026_03_6,
     run_reactants_traced_rdkit_2026_03_6_detailed, run_reactants_traced_with_rejection_diagnostics,
-    run_reactants_with_diagnostics, run_reactants_with_limits,
+    run_reactants_unique_with_diagnostics, run_reactants_with_diagnostics,
+    run_reactants_with_limits,
 };
 #[cfg(test)]
 mod reaction_boundary_contract_tests;
