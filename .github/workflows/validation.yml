@@ -10,6 +10,9 @@ on:
 # A corpus URL is required for a meaningful run. The old scheduled run used
 # the empty default and completed without validating any molecules.
 
+permissions:
+  contents: read
+
 jobs:
   rdkit-parity:
     name: RDKit Parity Benchmark

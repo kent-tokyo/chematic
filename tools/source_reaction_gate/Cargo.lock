@@ -25,7 +25,7 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "chematic"
-version = "1.0.31"
+version = "1.3.4"
 dependencies = [
  "chematic-core",
  "chematic-rxn",
@@ -34,19 +34,20 @@ dependencies = [
 
 [[package]]
 name = "chematic-core"
-version = "1.0.31"
+version = "1.3.4"
 
 [[package]]
 name = "chematic-perception"
-version = "1.0.31"
+version = "1.3.4"
 dependencies = [
  "chematic-core",
  "rustc-hash",
+ "smallvec",
 ]
 
 [[package]]
 name = "chematic-rxn"
-version = "1.0.31"
+version = "1.3.4"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -59,7 +60,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-smarts"
-version = "1.0.31"
+version = "1.3.4"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -69,7 +70,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-smiles"
-version = "1.0.31"
+version = "1.3.4"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -242,9 +243,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.151"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",
