@@ -8,6 +8,10 @@ mod bounded_record;
 mod trajectory;
 #[cfg(feature = "trajectory")]
 pub use trajectory::*;
+#[cfg(feature = "trajectory")]
+mod trajectory_io;
+#[cfg(feature = "trajectory")]
+pub use trajectory_io::*;
 mod dlpoly_history;
 pub use dlpoly_history::*;
 mod qchem_input;

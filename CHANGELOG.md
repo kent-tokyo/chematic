@@ -10,6 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Whole-file XTC / TRR / DCD reading and writing in Python
+  (`read_trajectory`, `write_trajectory`), WASM (`read_trajectory_json`,
+  `write_trajectory`) and the CLI (`chematic trajectory-convert`, to and from
+  frame JSON), on `chematic_trajectory::bytes_io`. Frames carry positions and
+  cell (Å), velocities (Å/ps), forces (kJ/(mol Å)), step and time; data a
+  format cannot store is refused. Workflow `distributed-artifact-parity.yml`
+  checks that the wheel, CLI and WASM read the MDAnalysis fixtures alike and
+  write identical files.
 - MMFF94 distance-dependent dielectric (RDKit `SetMMFFDielectricModel(2)`):
   `RdkitMmffField::set_distance_dependent_dielectric`, matching RDKit
   2026.09.3 energy, gradient and minimization. `compact_conformer_ensemble`

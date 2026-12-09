@@ -17,6 +17,7 @@ mod hub_cli;
 mod lpmd;
 mod normalize_table;
 mod trajectory_cli;
+mod trajectory_json;
 mod unixyz;
 mod viewmol;
 
@@ -80,6 +81,8 @@ enum Command {
     },
     /// Stream XTC coordinates to Extended XYZ with caller-provided elements.
     TrajectoryXtcToExtxyz(trajectory_cli::Options),
+    /// Convert XTC / TRR / DCD to or from frame JSON (Å, Å/ps, kJ/(mol Å), ps).
+    TrajectoryConvert(trajectory_json::Options),
     /// Inspect or rewrite one bounded format-specific record without graph projection.
     FormatRecord {
         /// Format-specific record profile.

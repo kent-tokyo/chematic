@@ -1,0 +1,227 @@
+//! Whole-file XTC, TRR and DCD reading and writing on byte buffers, for
+//! bindings (Python, WASM) that hand over a complete file.
+//!
+//! Frames use the common [`Frame`] units: positions and cell vectors in Å,
+//! velocities in Å/ps, forces in kJ/(mol Å), time in ps. What each format
+//! stores:
+//!
+//! | | positions | cell | velocities | forces | step, time |
+//! |---|---|---|---|---|---|
+//! | XTC | quantized (`xtc_precision` per nm) or f32 | yes | no | no | yes |
+//! | TRR | f32 or f64 | yes | yes | yes | yes |
+//! | DCD | f32 | lengths and angles only | no | no | header only |
+//!
+//! A frame carrying data the format cannot store is refused, never silently
+//! reduced. DCD keeps the cell as lengths and angle cosines, so a cell read
+//! back is the same lattice in the standard orientation (a along x, b in the
+//! xy plane).
+
+use crate::Frame;
+use crate::dcd::{CellAngles, DcdFrame, DcdReader};
+use crate::dcd_write::{DcdWriteOptions, DcdWriter};
+use crate::trr::{TrrFrame, TrrReader};
+use crate::trr_write::{Precision, TrrWriter};
+use crate::xtc::XtcReader;
+use crate::xtc_write::{XtcWriteOptions, XtcWriter};
+
+/// A binary trajectory format handled by [`read_frames`] and [`write_frames`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrajectoryFormat {
+    Xtc,
+    Trr,
+    Dcd,
+}
+
+impl TrajectoryFormat {
+    /// `"xtc"`, `"trr"` or `"dcd"` (case-insensitive).
+    pub fn parse(name: &str) -> Option<Self> {
+        match name.to_ascii_lowercase().as_str() {
+            "xtc" => Some(Self::Xtc),
+            "trr" => Some(Self::Trr),
+            "dcd" => Some(Self::Dcd),
+            _ => None,
+        }
+    }
+}
+
+/// Resource limits for whole-buffer reading and writing.
+#[derive(Debug, Clone, Copy)]
+pub struct TrajectoryLimits {
+    pub max_bytes: u64,
+    pub max_atoms: usize,
+    pub max_frames: usize,
+}
+
+impl Default for TrajectoryLimits {
+    fn default() -> Self {
+        Self {
+            max_bytes: 256 * 1024 * 1024,
+            max_atoms: 1_000_000,
+            max_frames: 100_000,
+        }
+    }
+}
+
+/// Format-specific settings for [`write_frames`].
+#[derive(Debug, Clone, Copy)]
+pub struct TrajectoryWriteSettings {
+    /// XTC quantization units per nm (frames of 10 or more atoms).
+    pub xtc_precision: f32,
+    /// TRR in double precision.
+    pub trr_double: bool,
+    /// TRR `lambda` written with every frame.
+    pub trr_lambda: f64,
+    /// DCD header: first step, step stride and time step (AKMA units).
+    pub dcd_first_step: i32,
+    pub dcd_stride: i32,
+    pub dcd_delta_akma: f32,
+}
+
+impl Default for TrajectoryWriteSettings {
+    fn default() -> Self {
+        Self {
+            xtc_precision: 1000.0,
+            trr_double: false,
+            trr_lambda: 0.0,
+            dcd_first_step: 0,
+            dcd_stride: 1,
+            // 1 fs in AKMA time units (48.88821 fs).
+            dcd_delta_akma: 0.020_454_83,
+        }
+    }
+}
+
+/// Read every frame of `bytes`. DCD cell angles are read with `dcd_angles`
+/// (writers differ; chematic writes cosines).
+pub fn read_frames(
+    bytes: &[u8],
+    format: TrajectoryFormat,
+    limits: &TrajectoryLimits,
+    dcd_angles: CellAngles,
+) -> Result<Vec<Frame>, String> {
+    if bytes.len() as u64 > limits.max_bytes {
+        return Err("input exceeds the byte limit".into());
+    }
+    let (max_bytes, max_atoms, max_frames) =
+        (limits.max_bytes, limits.max_atoms, limits.max_frames);
+    match format {
+        TrajectoryFormat::Xtc => XtcReader::new(bytes, max_bytes, max_atoms, max_frames)
+            .map(|f| f.map_err(|e| format!("XTC: {e:?}")))
+            .collect(),
+        TrajectoryFormat::Trr => TrrReader::new(bytes, max_bytes, max_atoms, max_frames)
+            .map(|f| {
+                f.map_err(|e| format!("TRR: {e:?}"))?
+                    .to_frame()
+                    .ok_or_else(|| "TRR: frame without positions".to_string())
+            })
+            .collect(),
+        TrajectoryFormat::Dcd => DcdReader::new(bytes, max_bytes, max_atoms, max_frames)
+            .map_err(|e| format!("DCD: {e:?}"))?
+            .map(|f| {
+                f.map_err(|e| format!("DCD: {e:?}"))?
+                    .to_frame(dcd_angles)
+                    .map_err(|e| format!("DCD: {e:?}"))
+            })
+            .collect(),
+    }
+}
+
+/// DCD unit-cell record `[A, cos gamma, B, cos beta, cos alpha, C]` of `cell`.
+fn dcd_raw_cell(cell: &[[f64; 3]; 3]) -> Result<[f64; 6], String> {
+    let lattice =
+        chematic_crystal::Lattice::from_matrix(*cell).map_err(|e| format!("DCD cell: {e:?}"))?;
+    let [a, b, c] = lattice.lengths();
+    let [alpha, beta, gamma] = lattice.angles_degrees().map(|x| x.to_radians().cos());
+    Ok([a, gamma, b, beta, alpha, c])
+}
+
+/// Write `frames` as one file. Every frame must have the same atom count and
+/// only data the format stores (see the module table).
+pub fn write_frames(
+    frames: &[Frame],
+    format: TrajectoryFormat,
+    settings: &TrajectoryWriteSettings,
+    limits: &TrajectoryLimits,
+) -> Result<Vec<u8>, String> {
+    if frames.is_empty() {
+        return Err("no frames to write".into());
+    }
+    if frames.len() > limits.max_frames {
+        return Err("frame count exceeds the limit".into());
+    }
+    let frame_bytes = usize::try_from(limits.max_bytes).unwrap_or(usize::MAX);
+    match format {
+        TrajectoryFormat::Xtc => {
+            let options = XtcWriteOptions {
+                precision: settings.xtc_precision,
+                max_atoms: limits.max_atoms,
+                max_frames: limits.max_frames,
+                max_frame_bytes: frame_bytes,
+                max_total_bytes: limits.max_bytes,
+            };
+            let mut writer =
+                XtcWriter::new(Vec::new(), options).map_err(|e| format!("XTC: {e:?}"))?;
+            for frame in frames {
+                writer
+                    .write_frame(frame)
+                    .map_err(|e| format!("XTC: {e:?}"))?;
+            }
+            Ok(writer.into_inner())
+        }
+        TrajectoryFormat::Trr => {
+            let precision = if settings.trr_double {
+                Precision::Double
+            } else {
+                Precision::Single
+            };
+            let mut writer = TrrWriter::new(
+                Vec::new(),
+                precision,
+                limits.max_atoms,
+                limits.max_frames,
+                frame_bytes,
+                limits.max_bytes,
+            );
+            for frame in frames {
+                let trr = TrrFrame::from_frame(frame, settings.trr_lambda)
+                    .map_err(|e| format!("TRR: {e:?}"))?;
+                writer
+                    .write_frame(&trr)
+                    .map_err(|e| format!("TRR: {e:?}"))?;
+            }
+            Ok(writer.into_inner())
+        }
+        TrajectoryFormat::Dcd => {
+            if frames
+                .iter()
+                .any(|f| f.velocities.is_some() || f.forces.is_some())
+            {
+                return Err("DCD: velocities and forces are not stored in DCD".into());
+            }
+            let options = DcdWriteOptions {
+                atoms: frames[0].positions.len(),
+                expected_frames: frames.len(),
+                has_cell: frames[0].cell.is_some(),
+                first_step: settings.dcd_first_step,
+                stride: settings.dcd_stride,
+                delta_akma: settings.dcd_delta_akma,
+                max_atoms: limits.max_atoms,
+                max_frames: limits.max_frames,
+                max_frame_bytes: frame_bytes,
+            };
+            let mut writer =
+                DcdWriter::new(Vec::new(), options).map_err(|e| format!("DCD: {e:?}"))?;
+            for frame in frames {
+                let raw_cell = frame.cell.as_ref().map(dcd_raw_cell).transpose()?;
+                let dcd = DcdFrame {
+                    positions: frame.positions.clone(),
+                    raw_cell,
+                };
+                writer
+                    .write_frame(&dcd)
+                    .map_err(|e| format!("DCD: {e:?}"))?;
+            }
+            writer.finish().map_err(|e| format!("DCD: {e:?}"))
+        }
+    }
+}
