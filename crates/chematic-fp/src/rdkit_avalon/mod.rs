@@ -32,6 +32,7 @@ use chematic_core::Molecule;
 
 pub use convert::{RdkitAvalonError, avalon_molecule_from_rdkit_view};
 pub use molfile::read_molblock;
+pub use rings::AvalonRand;
 
 pub(crate) const SINGLE: i32 = 1;
 pub(crate) const DOUBLE: i32 = 2;
@@ -105,9 +106,28 @@ pub fn avalon_fp_bytes(mol: &AvalonMolecule, n_bits: usize, which_bits: u32) -> 
 /// RDKit's `GetAvalonFP(mol, nBits=n_bits)` (default `bitFlags`,
 /// `isQuery=False`) for a chematic molecule, as `n_bits / 8` bytes with
 /// bit `i` at byte `i / 8`, mask `1 << (i % 8)`.
+///
+/// Ties in the toolkit's ring perception are broken with the C library's
+/// `rand()`, so RDKit itself gives different bits on Linux, macOS and Windows
+/// for a few large fused ring systems. This uses [`AvalonRand::native`], the
+/// result of an RDKit build for the same platform; see
+/// [`rdkit_avalon_fp_with_rand`] to pick one.
 pub fn rdkit_avalon_fp(mol: &Molecule, n_bits: usize) -> Result<Vec<u8>, RdkitAvalonError> {
+    rdkit_avalon_fp_with_rand(mol, n_bits, AvalonRand::native())
+}
+
+/// [`rdkit_avalon_fp`] as an RDKit build that links the C library `rand`
+/// would compute it (for example [`AvalonRand::Glibc`] for the same bits on
+/// every platform as RDKit on Linux).
+pub fn rdkit_avalon_fp_with_rand(
+    mol: &Molecule,
+    n_bits: usize,
+    rand: AvalonRand,
+) -> Result<Vec<u8>, RdkitAvalonError> {
     let av = convert::avalon_molecule_from_molecule(mol)?;
-    Ok(avalon_fp_bytes(&av, n_bits, RDKIT_AVALON_DEFAULT_BIT_FLAGS))
+    Ok(rings::with_avalon_rand(rand, || {
+        avalon_fp_bytes(&av, n_bits, RDKIT_AVALON_DEFAULT_BIT_FLAGS)
+    }))
 }
 
 /// The on-bit indices of `bytes` (LSB-first within each byte).

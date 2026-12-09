@@ -1,0 +1,102 @@
+name: Cross-platform RDKit parity (Avalon, TFD)
+
+# Same-input comparison of chematic with the RDKit wheel of the same platform
+# on Linux, macOS and Windows:
+# - Avalon fingerprint (rdkit-js 10k, four spellings each): RDKit's Avalon
+#   ring perception breaks ties with the C library rand(), so its bits differ
+#   per platform; chematic's `native` choice must match the local RDKit.
+# - RDKit-compatible TFD matrix (rdkit-js candidates rows 1000-1999): pass
+#   = every entry within 1e-6 absolute; bit-identical counts are recorded.
+# See benchmarks/2026-12-09-cross-platform-rdkit-parity/.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - crates/chematic-fp/src/rdkit_avalon/**
+      - crates/chematic-3d/src/rdkit_tfd.rs
+      - scripts/validation/avalon_rdkit_parity.py
+      - scripts/validation/libc_rand_probe.py
+      - scripts/benchmarks/bench_rdkit_tfd.py
+      - .github/workflows/cross-platform-rdkit-parity.yml
+  schedule:
+    - cron: '17 3 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cross-platform-rdkit-parity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  parity:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'maturin==1.13.3' 'rdkit==2026.9.3' 'numpy<3'
+      - name: C library rand() after srand(1)
+        run: python scripts/validation/libc_rand_probe.py | tee probe.json
+      - name: Build the wheel under test
+        run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          git rev-parse HEAD | tee source-sha.txt
+          python -m pip install dist/chematic-*.whl
+      - name: Avalon, rdkit-js 10k (same string to both)
+        run: |
+          python scripts/validation/avalon_rdkit_parity.py \
+            --smi validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi \
+            --output avalon.json | tee avalon-summary.txt
+      - name: Avalon rows where the C library matters
+        if: always()
+        run: |
+          python - <<'PY' | tee avalon-rand-rows.txt
+          import json
+          import chematic
+          from rdkit import Chem
+          from rdkit.Avalon import pyAvalonTools
+          rows = [l.split()[0] for l in open("validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi") if l.strip()]
+          for i in (3837, 3976, 4004, 7573):
+              smi = rows[i]
+              rd = sorted(pyAvalonTools.GetAvalonFP(Chem.MolFromSmiles(smi), 2048).GetOnBits())
+              m = chematic.from_smiles(smi)
+              ch = {k: sorted(int(b) for b in m.rdkit_avalon_fp_numpy(2048, rand=k).nonzero()[0])
+                    for k in ("glibc", "apple", "msvc")}
+              print(json.dumps({"row": i, "smiles": smi, "rdkit": rd,
+                                "equal_to": [k for k, v in ch.items() if v == rd],
+                                "chematic_variants_distinct": len({tuple(v) for v in ch.values()})}))
+          PY
+      - name: TFD, rdkit-js candidates rows 1000-1999 (tolerance 1e-6)
+        run: |
+          python scripts/benchmarks/bench_rdkit_tfd.py \
+            --smi validation/benchmark_corpora/rdkit-js-browser-candidates-v1.smi \
+            --start 1000 --stop 2000 --tolerance 1e-6 --out tfd.json
+      - name: Summary
+        if: always()
+        run: |
+          { echo "## ${{ matrix.os }} @ $(cat source-sha.txt 2>/dev/null)";
+            echo '```'; cat probe.json avalon-summary.txt avalon-rand-rows.txt 2>/dev/null | cut -c1-400;
+            python -c "import json;d=json.load(open('tfd.json'));print(json.dumps({k:d[k] for k in ('platform','molecules','tolerance','settings','pass')}))" 2>/dev/null;
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: cross-platform-rdkit-parity-${{ runner.os }}
+          path: |
+            probe.json
+            avalon*.json
+            avalon*.txt
+            tfd.json
+            source-sha.txt

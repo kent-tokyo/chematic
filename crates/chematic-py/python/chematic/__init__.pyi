@@ -1977,7 +1977,7 @@ class Mol:
         """Topological torsion fingerprint as bytes (256 bytes = 2048 bits, LSB-first)."""
         ...
 
-    def rdkit_avalon_fp(self, n_bits: int = 2048) -> bytes:
+    def rdkit_avalon_fp(self, n_bits: int = 2048, rand: str = "native") -> bytes:
         """RDKit's Avalon fingerprint as ``n_bits // 8`` bytes (LSB-first),
         bit-identical to ``pyAvalonTools.GetAvalonFP(Chem.MolFromSmiles(s),
         nBits=n_bits)`` (default ``bitFlags``, ``isQuery=False``) for a molecule
@@ -2140,7 +2140,7 @@ class Mol:
         """Avalon-style fingerprint as a numpy bit vector."""
         ...
 
-    def rdkit_avalon_fp_numpy(self, n_bits: int = 2048) -> ndarray:
+    def rdkit_avalon_fp_numpy(self, n_bits: int = 2048, rand: str = "native") -> ndarray:
         """RDKit-compatible Avalon fingerprint as a numpy bit vector."""
         ...
 

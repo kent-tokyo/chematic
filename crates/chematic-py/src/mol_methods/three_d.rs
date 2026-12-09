@@ -772,27 +772,46 @@ impl Mol {
     /// 2.0.5-pre.3, the one RDKit 2026.03 builds) applied to the connection
     /// table RDKit's ``MolToMolBlock`` writes.
     ///
+    /// The toolkit breaks ring-perception ties with the C library's
+    /// ``rand()``, so RDKit gives different bits on Linux, macOS and Windows
+    /// for a few large fused ring systems (fullerene adducts). ``rand``
+    /// selects which RDKit build to match: ``"native"`` (default, an RDKit
+    /// wheel for this platform), ``"glibc"`` (Linux), ``"apple"`` (macOS) or
+    /// ``"msvc"`` (Windows).
+    ///
     /// Raises ``ValueError`` for molecules RDKit would reject or that the RDKit
     /// model does not cover.
-    #[pyo3(signature = (n_bits = 2048))]
-    fn rdkit_avalon_fp(&self, n_bits: usize) -> PyResult<Vec<u8>> {
-        chematic_fp::rdkit_avalon_fp(&self.inner, n_bits)
+    #[pyo3(signature = (n_bits = 2048, rand = "native"))]
+    fn rdkit_avalon_fp(&self, n_bits: usize, rand: &str) -> PyResult<Vec<u8>> {
+        let kind = match rand {
+            "native" => chematic_fp::AvalonRand::native(),
+            "glibc" => chematic_fp::AvalonRand::Glibc,
+            "apple" => chematic_fp::AvalonRand::Apple,
+            "msvc" => chematic_fp::AvalonRand::Msvc,
+            other => {
+                return Err(PyValueError::new_err(format!(
+                    "rand must be 'native', 'glibc', 'apple' or 'msvc', not {other:?}"
+                )));
+            }
+        };
+        chematic_fp::rdkit_avalon_fp_with_rand(&self.inner, n_bits, kind)
             .map_err(|e| PyValueError::new_err(e.to_string()))
     }
 
     /// RDKit-compatible Avalon fingerprint as a dense NumPy bit vector.
-    #[pyo3(signature = (n_bits = 2048))]
+    #[pyo3(signature = (n_bits = 2048, rand = "native"))]
     fn rdkit_avalon_fp_numpy<'py>(
         &self,
         py: Python<'py>,
         n_bits: usize,
+        rand: &str,
     ) -> PyResult<Bound<'py, PyArray1<u8>>> {
         if n_bits == 0 || !n_bits.is_multiple_of(8) {
             return Err(PyValueError::new_err(
                 "n_bits must be a positive multiple of 8",
             ));
         }
-        let packed = self.rdkit_avalon_fp(n_bits)?;
+        let packed = self.rdkit_avalon_fp(n_bits, rand)?;
         Ok(packed_fingerprint_to_numpy(py, &packed, n_bits))
     }
 

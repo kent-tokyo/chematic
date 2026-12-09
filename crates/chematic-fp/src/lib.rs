@@ -80,7 +80,7 @@ pub use rdkit_atom_pair::{
     RdkitAtomPairConfig, RdkitAtomPairError, RdkitAtomPairResult, rdkit_atom_pair_config,
     rdkit_atom_pair_counts, rdkit_atom_pair_fp, rdkit_atom_pair_sparse_counts,
 };
-pub use rdkit_avalon::{RdkitAvalonError, rdkit_avalon_fp};
+pub use rdkit_avalon::{AvalonRand, RdkitAvalonError, rdkit_avalon_fp, rdkit_avalon_fp_with_rand};
 pub use rdkit_layered::{
     RdkitLayeredConfig, RdkitLayeredError, RdkitLayeredResult, rdkit_layered_config,
     rdkit_layered_fp,
