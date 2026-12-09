@@ -1,0 +1,232 @@
+{
+ "protocol": "benchmarks/2026-12-09-3d-pdb-holdout-v4/PROTOCOL.md",
+ "seeds": {
+  "1": {
+   "molecules": 300,
+   "common": 300,
+   "arms": {
+    "chematic-compact10": {
+     "top1": 77,
+     "top5": 149,
+     "top10": 161,
+     "outcomes": {
+      "ok": 300
+     }
+    },
+    "chematic-compact10-distance": {
+     "top1": 85,
+     "top5": 161,
+     "top10": 172,
+     "outcomes": {
+      "ok": 300
+     }
+    },
+    "rdkit-v3": {
+     "top1": 93,
+     "top5": 156,
+     "top10": 173,
+     "outcomes": {
+      "ok": 300
+     }
+    },
+    "rdkit-v3-postmin10": {
+     "top1": 77,
+     "top5": 149,
+     "top10": 161,
+     "outcomes": {
+      "ok": 300
+     }
+    },
+    "rdkit-v3-postmin10-distance": {
+     "top1": 85,
+     "top5": 161,
+     "top10": 172,
+     "outcomes": {
+      "ok": 300
+     }
+    },
+    "rdkit-v3-prune10": {
+     "top1": 84,
+     "top5": 146,
+     "top10": 168,
+     "outcomes": {
+      "ok": 300
+     }
+    }
+   },
+   "same_recipe_identical": 300,
+   "timeouts": {
+    "chematic-compact10": 0,
+    "chematic-compact10-distance": 0,
+    "rdkit-v3": 0,
+    "rdkit-v3-postmin10": 0,
+    "rdkit-v3-postmin10-distance": 0,
+    "rdkit-v3-prune10": 0
+   }
+  },
+  "42": {
+   "molecules": 300,
+   "common": 300,
+   "arms": {
+    "chematic-compact10": {
+     "top1": 79,
+     "top5": 150,
+     "top10": 169,
+     "outcomes": {
+      "ok": 300
+     }
+    },
+    "chematic-compact10-distance": {
+     "top1": 80,
+     "top5": 160,
+     "top10": 175,
+     "outcomes": {
+      "ok": 300
+     }
+    },
+    "rdkit-v3": {
+     "top1": 99,
+     "top5": 147,
+     "top10": 163,
+     "outcomes": {
+      "ok": 300
+     }
+    },
+    "rdkit-v3-postmin10": {
+     "top1": 79,
+     "top5": 150,
+     "top10": 169,
+     "outcomes": {
+      "ok": 300
+     }
+    },
+    "rdkit-v3-postmin10-distance": {
+     "top1": 80,
+     "top5": 160,
+     "top10": 175,
+     "outcomes": {
+      "ok": 300
+     }
+    },
+    "rdkit-v3-prune10": {
+     "top1": 83,
+     "top5": 145,
+     "top10": 164,
+     "outcomes": {
+      "ok": 300
+     }
+    }
+   },
+   "same_recipe_identical": 300,
+   "timeouts": {
+    "chematic-compact10": 0,
+    "chematic-compact10-distance": 0,
+    "rdkit-v3": 0,
+    "rdkit-v3-postmin10": 0,
+    "rdkit-v3-postmin10-distance": 0,
+    "rdkit-v3-prune10": 0
+   }
+  },
+  "2026": {
+   "molecules": 300,
+   "common": 300,
+   "arms": {
+    "chematic-compact10": {
+     "top1": 84,
+     "top5": 149,
+     "top10": 170,
+     "outcomes": {
+      "ok": 300
+     }
+    },
+    "chematic-compact10-distance": {
+     "top1": 79,
+     "top5": 155,
+     "top10": 171,
+     "outcomes": {
+      "ok": 300
+     }
+    },
+    "rdkit-v3": {
+     "top1": 97,
+     "top5": 153,
+     "top10": 171,
+     "outcomes": {
+      "ok": 300
+     }
+    },
+    "rdkit-v3-postmin10": {
+     "top1": 84,
+     "top5": 149,
+     "top10": 170,
+     "outcomes": {
+      "ok": 300
+     }
+    },
+    "rdkit-v3-postmin10-distance": {
+     "top1": 79,
+     "top5": 155,
+     "top10": 171,
+     "outcomes": {
+      "ok": 300
+     }
+    },
+    "rdkit-v3-prune10": {
+     "top1": 87,
+     "top5": 143,
+     "top10": 161,
+     "outcomes": {
+      "ok": 300
+     }
+    }
+   },
+   "same_recipe_identical": 300,
+   "timeouts": {
+    "chematic-compact10": 0,
+    "chematic-compact10-distance": 0,
+    "rdkit-v3": 0,
+    "rdkit-v3-postmin10": 0,
+    "rdkit-v3-postmin10-distance": 0,
+    "rdkit-v3-prune10": 0
+   }
+  }
+ },
+ "totals": {
+  "chematic-compact10": {
+   "top1": 240,
+   "top5": 448,
+   "top10": 500
+  },
+  "chematic-compact10-distance": {
+   "top1": 244,
+   "top5": 476,
+   "top10": 518
+  },
+  "rdkit-v3": {
+   "top1": 289,
+   "top5": 456,
+   "top10": 507
+  },
+  "rdkit-v3-postmin10": {
+   "top1": 240,
+   "top5": 448,
+   "top10": 500
+  },
+  "rdkit-v3-postmin10-distance": {
+   "top1": 244,
+   "top5": 476,
+   "top10": 518
+  },
+  "rdkit-v3-prune10": {
+   "top1": 254,
+   "top5": 434,
+   "top10": 493
+  }
+ },
+ "verdict": {
+  "1_same_recipe_parity": true,
+  "2_distance_recipe_beats_constant_rdkit": false,
+  "3_no_chematic_timeouts": true
+ },
+ "pass": false
+}
