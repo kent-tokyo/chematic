@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Ligand-preparation diff against RDKit: `scripts/validation/ligand_prep_rdkit_diff.py`
+  compares parse, `AddHs` atom order, `EmbedMolecule(randomSeed)` coordinates,
+  stereo perceived from those coordinates, and Gasteiger charges (hydrogens
+  included) with RDKit on any SMILES list, through the Python wheel or the
+  Rust crates (`chematic-3d` example `ligand_prep_dump`), and exits non-zero on
+  a difference so a pipeline can gate on it. Guide:
+  `docs/use-cases/docking-ligand-prep.md`.
 - Whole-file XTC / TRR / DCD reading and writing in Python
   (`read_trajectory`, `write_trajectory`), WASM (`read_trajectory_json`,
   `write_trajectory`) and the CLI (`chematic trajectory-convert`, to and from
@@ -59,6 +66,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- An unbracketed SMILES over the 100,000-atom parser cap is now refused as
+  `SmilesError::ResourceLimit { resource: "atoms", .. }` instead of an
+  "invalid bracket atom" error.
+- The Python `gasteiger_charges` and `to_pdbqt` docs described heavy-atom-only
+  input and named a non-existent `chematic_ff.gasteiger_charges()`; they now
+  show the explicit-hydrogen docking path (polar hydrogens written as `HD`).
 - RDKit-compatible aromaticity: a non-aromatic ring with at least three
   non-carbon atoms is now checked as a candidate cycle even when a multiple
   bond elsewhere in the molecule rules out the all-single shortcut (PubChem
