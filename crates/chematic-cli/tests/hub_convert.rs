@@ -219,3 +219,54 @@ fn converts_binary_chemdraw_cdx_both_ways() {
     assert!(ok, "{err}");
     assert!(out.starts_with("C[C@H](N)C(=O)O"), "{out}");
 }
+
+#[test]
+fn checked_mol2_writes_the_same_json_report_as_the_library() {
+    // Trans-alkene + stereocentre: plain MOL2 keeps both, so `plain_mol2`.
+    let input = tmp("checked.smi", "C/C=C/C[C@H](N)O\n");
+    let (ok, out, err) = chematic(&[
+        "convert",
+        "--input-format",
+        "smiles",
+        "--output-format",
+        "mol2",
+        "--checked",
+        "-i",
+        input.to_str().unwrap(),
+    ]);
+    assert!(ok, "{err}");
+    let expected = chematic_mol::hub_convert_to_mol2_checked(
+        "C/C=C/C[C@H](N)O\n",
+        "smiles",
+        &chematic_mol::HubOptions {
+            max_input_bytes: 64 * 1024 * 1024,
+            ..chematic_mol::HubOptions::default()
+        },
+        &chematic_mol::HubMol2CheckOptions::default(),
+    )
+    .unwrap();
+    assert_eq!(out.trim_end(), serde_json::to_string(&expected).unwrap());
+    let report: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(report["mol2_records"], 1);
+    assert_eq!(report["records"][0]["format"], "mol2");
+}
+
+#[test]
+fn checked_needs_mol2_output() {
+    let input = tmp("checked-sdf.smi", "CCO\n");
+    let (ok, _, err) = chematic(&[
+        "convert",
+        "--input-format",
+        "smiles",
+        "--output-format",
+        "sdf",
+        "--checked",
+        "-i",
+        input.to_str().unwrap(),
+    ]);
+    assert!(!ok);
+    assert!(
+        err.contains("--checked needs --output-format mol2"),
+        "{err}"
+    );
+}

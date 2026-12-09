@@ -10,7 +10,9 @@
 //!
 //! The ring lists are singly linked, prepend-built lists in C; here they are
 //! `Vec`s holding the list in head-first order. `CombineRings` breaks ties
-//! with glibc's `rand()` after `srand(1)`, which [`GlibcRand`] reproduces.
+//! with the C library's `rand()` after `srand(1)`, so RDKit's result depends
+//! on the platform RDKit was built for; [`LibcRand`] reproduces glibc,
+//! macOS (Apple Libc) and the Microsoft C runtime.
 
 use super::{AROMATIC, AvalonMolecule, DOUBLE, SINGLE, TRIPLE};
 
@@ -127,6 +129,94 @@ impl GlibcRand {
     }
 }
 
+/// Pseudo-random sequence `rand()` returns after `srand(1)` in one C
+/// library. `CombineRings` uses it to break ties, so the Avalon ring set (and
+/// fingerprint) of a few large fused systems depends on it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AvalonRand {
+    /// glibc (`TYPE_3` additive feedback generator): Linux RDKit builds.
+    Glibc,
+    /// Apple Libc (Park-Miller minimal standard `do_rand`): macOS RDKit builds.
+    Apple,
+    /// Microsoft C runtime (LCG, `RAND_MAX` 32767): Windows RDKit builds.
+    Msvc,
+}
+
+impl AvalonRand {
+    /// The C library of the platform this crate is compiled for: the one an
+    /// RDKit build for the same platform calls (glibc elsewhere).
+    pub const fn native() -> Self {
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        let native = Self::Apple;
+        #[cfg(target_os = "windows")]
+        let native = Self::Msvc;
+        #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "windows")))]
+        let native = Self::Glibc;
+        native
+    }
+}
+
+thread_local! {
+    static AVALON_RAND: std::cell::Cell<AvalonRand> = const { std::cell::Cell::new(AvalonRand::native()) };
+}
+
+/// Runs `f` with `kind` as the `rand()` that `CombineRings` uses on this
+/// thread.
+pub(crate) fn with_avalon_rand<T>(kind: AvalonRand, f: impl FnOnce() -> T) -> T {
+    let previous = AVALON_RAND.with(|c| c.replace(kind));
+    struct Restore(AvalonRand);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            AVALON_RAND.with(|c| c.set(self.0));
+        }
+    }
+    let _restore = Restore(previous);
+    f()
+}
+
+/// `rand()` after `srand(1)` of the C library selected by [`AvalonRand`].
+pub(crate) enum LibcRand {
+    Glibc(GlibcRand),
+    /// Apple Libc state `next`.
+    Apple(u64),
+    /// MSVC `holdrand`.
+    Msvc(u32),
+}
+
+impl LibcRand {
+    pub(crate) fn seeded_1(kind: AvalonRand) -> Self {
+        match kind {
+            AvalonRand::Glibc => Self::Glibc(GlibcRand::new(1)),
+            // Apple Libc srand(seed): next = seed (checked on macOS 26 arm64).
+            AvalonRand::Apple => Self::Apple(1),
+            AvalonRand::Msvc => Self::Msvc(1),
+        }
+    }
+
+    pub(crate) fn rand(&mut self) -> i32 {
+        match self {
+            Self::Glibc(g) => g.rand(),
+            Self::Apple(next) => {
+                // Park-Miller minimal standard, Schrage's method.
+                let ctx = *next as i64;
+                let hi = ctx / 127_773;
+                let lo = ctx % 127_773;
+                let mut x = 16_807 * lo - 2_836 * hi;
+                if x < 0 {
+                    x += 0x7fff_ffff;
+                }
+                *next = x as u64;
+                // x % (RAND_MAX + 1) with RAND_MAX = 0x7fffffff.
+                x as i32
+            }
+            Self::Msvc(hold) => {
+                *hold = hold.wrapping_mul(214_013).wrapping_add(2_531_011);
+                ((*hold >> 16) & 0x7fff) as i32
+            }
+        }
+    }
+}
+
 /// `RingList`: basis rings of the graph `bonds` (pairs of 1-based atom
 /// numbers; pairs containing atom 0 are ignored), head first.
 pub(crate) fn ring_list(bonds: &[[u32; 2]]) -> Vec<RingNode> {
@@ -237,7 +327,7 @@ pub(crate) fn combine_rings(mut list: Vec<RingNode>) -> Vec<RingNode> {
     if list.is_empty() {
         return list;
     }
-    let mut rng = GlibcRand::new(1);
+    let mut rng = LibcRand::seeded_1(AVALON_RAND.with(|c| c.get()));
     let mut ntoggle = 0;
     loop {
         let mut changed = false;
@@ -747,7 +837,34 @@ pub(crate) fn perceive_dy_aromaticity(
 
 #[cfg(test)]
 mod tests {
-    use super::GlibcRand;
+    use super::{AvalonRand, GlibcRand, LibcRand, with_avalon_rand};
+
+    fn first(kind: AvalonRand) -> Vec<i32> {
+        let mut g = LibcRand::seeded_1(kind);
+        (0..5).map(|_| g.rand()).collect()
+    }
+
+    #[test]
+    fn libc_rand_sequences_after_srand_1() {
+        assert_eq!(
+            first(AvalonRand::Glibc),
+            vec![1804289383, 846930886, 1681692777, 1714636915, 1957747793]
+        );
+        assert_eq!(first(AvalonRand::Msvc), vec![41, 18467, 6334, 26500, 19169]);
+        assert_eq!(
+            first(AvalonRand::Apple),
+            vec![16807, 282475249, 1622650073, 984943658, 1144108930]
+        );
+    }
+
+    #[test]
+    fn with_avalon_rand_restores_previous() {
+        let before = super::AVALON_RAND.with(|c| c.get());
+        let inside = with_avalon_rand(AvalonRand::Msvc, || super::AVALON_RAND.with(|c| c.get()));
+        assert_eq!(inside, AvalonRand::Msvc);
+        assert_eq!(super::AVALON_RAND.with(|c| c.get()), before);
+        assert_eq!(before, AvalonRand::native());
+    }
 
     #[test]
     fn glibc_rand_matches_srand_1() {

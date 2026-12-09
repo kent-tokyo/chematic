@@ -7,7 +7,10 @@ Each molecule gets hydrogens (RDKit ``AddHs``) and five ETKDGv3 conformers
 (seed 0xF00D). chematic reads the RDKit MOL block of the molecule and the
 same conformer coordinates. ``TorsionFingerprints.GetTFDMatrix`` and
 ``Mol.rdkit_tfd_matrix`` are compared under four settings; a molecule
-matches a setting only if both refuse it, or every matrix entry is equal.
+matches a setting only if both refuse it, or every matrix entry is equal
+(``--tolerance 0``, the default) or within ``--tolerance`` (absolute). With
+a tolerance, the bit-identical count and the largest absolute difference
+are reported as well, so a cross-platform run records both.
 
 Usage:
   bench_rdkit_tfd.py --sdf FILE --out result.json
@@ -79,11 +82,14 @@ def main() -> int:
     ap.add_argument("--start", type=int, default=0)
     ap.add_argument("--stop", type=int, default=10**9)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--tolerance", type=float, default=0.0,
+                    help="absolute tolerance per matrix entry (default 0 = bit-identical)")
     args = ap.parse_args()
     if bool(args.sdf) == bool(args.smi):
         ap.error("give exactly one of --sdf / --smi")
     mols, skipped = load(args)
-    stats = {k: {"molecules": 0, "both_refused": 0, "differing": 0} for k in SETTINGS}
+    stats = {k: {"molecules": 0, "both_refused": 0, "bit_identical": 0, "within_tolerance": 0,
+                 "differing": 0, "max_abs_diff": 0.0} for k in SETTINGS}
     examples = []
     seconds = {"rdkit": 0.0, "chematic": 0.0}
     for i, (rmol, cmol, confs) in enumerate(mols):
@@ -102,13 +108,23 @@ def main() -> int:
             seconds["rdkit"] += t1 - t0
             seconds["chematic"] += t2 - t1
             stats[name]["molecules"] += 1
+            st = stats[name]
             if rerr and cerr:
-                stats[name]["both_refused"] += 1
-            elif rerr or cerr or got != exp:
-                stats[name]["differing"] += 1
-                if len(examples) < 50:
-                    examples.append({"molecule": i, "smiles": Chem.MolToSmiles(Chem.RemoveHs(rmol)),
-                                     "setting": name, "chematic": got or cerr, "rdkit": exp or rerr})
+                st["both_refused"] += 1
+                continue
+            if not (rerr or cerr) and len(got) == len(exp):
+                if got == exp:
+                    st["bit_identical"] += 1
+                    continue
+                dev = max(abs(a - b) for a, b in zip(got, exp))
+                st["max_abs_diff"] = max(st["max_abs_diff"], dev)
+                if dev <= args.tolerance:
+                    st["within_tolerance"] += 1
+                    continue
+            st["differing"] += 1
+            if len(examples) < 50:
+                examples.append({"molecule": i, "smiles": Chem.MolToSmiles(Chem.RemoveHs(rmol)),
+                                 "setting": name, "chematic": got or cerr, "rdkit": exp or rerr})
     result = {
         "protocol": "benchmarks/2026-12-08-rdkit-tfd/PROTOCOL.md",
         "input": args.sdf or f"{args.smi}[{args.start}:{args.stop}]",
@@ -117,6 +133,7 @@ def main() -> int:
         "platform": platform.platform(),
         "molecules": len(mols),
         "skipped_not_embedded": skipped,
+        "tolerance": args.tolerance,
         "settings": stats,
         "seconds": {k: round(v, 3) for k, v in seconds.items()},
         "examples": examples,
@@ -125,7 +142,7 @@ def main() -> int:
     with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(result, fh, indent=2)
         fh.write("\n")
-    print(json.dumps({k: result[k] for k in ("input", "molecules", "skipped_not_embedded", "settings", "seconds", "pass")}, indent=2))
+    print(json.dumps({k: result[k] for k in ("input", "molecules", "skipped_not_embedded", "tolerance", "settings", "seconds", "pass")}, indent=2))
     return 0 if result["pass"] else 1
 
 

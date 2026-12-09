@@ -5,6 +5,11 @@ rdkit-js 10k corpus (also on 1.3.1 and 1.3.2). This record classifies them.
 
 ## Finding
 
+**Update 2026-12-09:** this record holds for Linux. On macOS and Windows
+RDKit's Avalon bits also depend on the platform C library's `rand()`, which
+the toolkit uses to break ring ties; see
+[`../2026-12-09-cross-platform-rdkit-parity`](../2026-12-09-cross-platform-rdkit-parity/README.md).
+
 RDKit's Avalon fingerprint depends on atom order for 4 molecules of the 10k
 corpus: the three C60 fullerene adducts (rows 3837, 3976, 4004) and the
 protoporphyrin IX row 7573. The Kekulé structure RDKit writes for the

@@ -32,6 +32,7 @@ use chematic_core::Molecule;
 
 pub use convert::{RdkitAvalonError, avalon_molecule_from_rdkit_view};
 pub use molfile::read_molblock;
+pub use rings::AvalonRand;
 
 pub(crate) const SINGLE: i32 = 1;
 pub(crate) const DOUBLE: i32 = 2;
@@ -105,9 +106,28 @@ pub fn avalon_fp_bytes(mol: &AvalonMolecule, n_bits: usize, which_bits: u32) -> 
 /// RDKit's `GetAvalonFP(mol, nBits=n_bits)` (default `bitFlags`,
 /// `isQuery=False`) for a chematic molecule, as `n_bits / 8` bytes with
 /// bit `i` at byte `i / 8`, mask `1 << (i % 8)`.
+///
+/// Ties in the toolkit's ring perception are broken with the C library's
+/// `rand()`, so RDKit itself gives different bits on Linux, macOS and Windows
+/// for a few large fused ring systems. This uses [`AvalonRand::native`], the
+/// result of an RDKit build for the same platform; see
+/// [`rdkit_avalon_fp_with_rand`] to pick one.
 pub fn rdkit_avalon_fp(mol: &Molecule, n_bits: usize) -> Result<Vec<u8>, RdkitAvalonError> {
+    rdkit_avalon_fp_with_rand(mol, n_bits, AvalonRand::native())
+}
+
+/// [`rdkit_avalon_fp`] as an RDKit build that links the C library `rand`
+/// would compute it (for example [`AvalonRand::Glibc`] for the same bits on
+/// every platform as RDKit on Linux).
+pub fn rdkit_avalon_fp_with_rand(
+    mol: &Molecule,
+    n_bits: usize,
+    rand: AvalonRand,
+) -> Result<Vec<u8>, RdkitAvalonError> {
     let av = convert::avalon_molecule_from_molecule(mol)?;
-    Ok(avalon_fp_bytes(&av, n_bits, RDKIT_AVALON_DEFAULT_BIT_FLAGS))
+    Ok(rings::with_avalon_rand(rand, || {
+        avalon_fp_bytes(&av, n_bits, RDKIT_AVALON_DEFAULT_BIT_FLAGS)
+    }))
 }
 
 /// The on-bit indices of `bytes` (LSB-first within each byte).
@@ -126,6 +146,33 @@ pub fn on_bits(bytes: &[u8]) -> Vec<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// rdkit-js 10k row 4004 (fullerene adduct): RDKit 2026.09.3
+    /// `GetAvalonFP(mol, 2048)` from the PyPI wheels on Linux (glibc), macOS
+    /// arm64 (Apple Libc) and Windows (MSVC CRT), as (on-bit count, sum of
+    /// indices, sum of squared indices mod 1000003); workflow
+    /// `cross-platform-rdkit-parity.yml`.
+    #[test]
+    fn fullerene_adduct_matches_rdkit_of_each_platform() {
+        let mol = chematic_smiles::parse(
+            "COCCOCCOCCN1CC23C4=C5C6=C7c8c9c%10c%11c%12c%13c%14c(c2c2c%15c%16c%17c%18c%19c(c5c5c%20c%21c%22c%23c(c8C%22C65)c%10c5c%11c6c%13c8c(c%15%14)c%16c%10c%18c%11c(c%20%19)c%21c%13c%23c5c5c%13c%11c%10c8c65)C%17C42)C%12C9C73C1",
+        )
+        .unwrap();
+        for (kind, expected) in [
+            (AvalonRand::Glibc, (602, 605_600, 41_098)),
+            (AvalonRand::Apple, (623, 629_524, 318_620)),
+            (AvalonRand::Msvc, (666, 679_908, 56_380)),
+        ] {
+            let bits = on_bits(&rdkit_avalon_fp_with_rand(&mol, 2048, kind).unwrap());
+            let sum: usize = bits.iter().sum();
+            let sq = bits.iter().map(|&b| b * b).sum::<usize>() % 1_000_003;
+            assert_eq!((bits.len(), sum, sq), expected, "{kind:?}");
+        }
+        assert_eq!(
+            rdkit_avalon_fp(&mol, 2048).unwrap(),
+            rdkit_avalon_fp_with_rand(&mol, 2048, AvalonRand::native()).unwrap()
+        );
+    }
 
     /// `(name, SMILES, nBits, on-bits of RDKit 2026.03.1
     /// pyAvalonTools.GetAvalonFP(Chem.MolFromSmiles(SMILES), nBits))`.

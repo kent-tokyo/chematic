@@ -19,8 +19,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   put the first and first five conformers closer to crystal poses than the
   constant dielectric. See `benchmarks/2026-12-09-3d-pose-dielectric/`.
 
+- `rdkit_avalon_fp_with_rand` / `AvalonRand` (Rust) and `rand=` on
+  `Mol.rdkit_avalon_fp` / `rdkit_avalon_fp_numpy` (Python): the Avalon
+  toolkit breaks ring-perception ties with the C library's `rand()`, so
+  RDKit's Avalon bits differ between its Linux, macOS and Windows builds
+  for a few fullerene adducts. Choose `"glibc"`, `"apple"` or `"msvc"`.
+- CLI `chematic convert --output-format mol2 --checked`: the checked MOL2
+  conversion JSON (same result as Python `convert_to_mol2_checked` and WASM
+  `convert_to_mol2_checked_json`); workflow `distributed-artifact-parity.yml`
+  compares the three artifacts.
+- `bench_rdkit_tfd.py --tolerance` records bit-identical and within-tolerance
+  counts and the largest absolute difference.
+
 ### Changed
 
+- `rdkit_avalon_fp` (and Python `rdkit_avalon_fp`) now follows the C
+  library of the platform it is compiled for, like an RDKit build for that
+  platform: macOS and Windows results change for those few molecules
+  (Linux and WASM are unchanged, glibc).
 - MCS of three or more inputs searches connected subgraphs of the input
   with the fewest bonds and tests containment in the others (RDKit's
   approach) instead of mapping every input at once, unless

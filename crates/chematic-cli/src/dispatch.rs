@@ -378,6 +378,7 @@ fn run_conversion(command: Command) -> Result<(), String> {
             all_frames,
             no_bond_perception,
             pdb_explicit_connectivity,
+            checked,
         } => hub_cli::convert(hub_cli::ConvertArgs {
             input_format,
             output_format,
@@ -387,6 +388,7 @@ fn run_conversion(command: Command) -> Result<(), String> {
             all_frames,
             no_bond_perception,
             pdb_explicit_connectivity,
+            checked,
         }),
         Command::Formats { json } => {
             let text = if json {
