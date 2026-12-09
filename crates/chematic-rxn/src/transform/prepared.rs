@@ -418,7 +418,7 @@ impl PreparedReaction {
     ///
     /// A match is skipped when, for every reactant slot, one automorphism of
     /// that reactant maps an earlier match's atoms onto this match's atoms
-    /// (see [`chematic_smiles::MoleculeSymmetry`]: element, charge, isotope,
+    /// (see [`chematic_smiles::canonical_search::MoleculeSymmetry`]: element, charge, isotope,
     /// aromaticity, hydrogens, atom maps and bond orders are preserved and
     /// stereo-bearing atoms stay fixed). Such a match can only build the
     /// same product graphs, so the distinct product sets are unchanged while
@@ -437,7 +437,7 @@ impl PreparedReaction {
             Some(variants) => variants.iter().collect(),
             None => vec![self],
         };
-        let mut symmetry: Vec<Option<chematic_smiles::MoleculeSymmetry<'_>>> =
+        let mut symmetry: Vec<Option<chematic_smiles::canonical_search::MoleculeSymmetry<'_>>> =
             reactants.iter().map(|_| None).collect();
         let mut products = Vec::new();
         let mut diagnostics = ReactionTransformDiagnostics {
@@ -456,7 +456,9 @@ impl PreparedReaction {
                     // Built only once a second match needs comparing.
                     for (sym, mol) in symmetry.iter_mut().zip(reactants) {
                         if sym.is_none() {
-                            *sym = Some(chematic_smiles::MoleculeSymmetry::new(mol));
+                            *sym = Some(chematic_smiles::canonical_search::MoleculeSymmetry::new(
+                                mol,
+                            ));
                         }
                     }
                     let taus = taus.get_or_insert_with(|| symmetry::template_symmetries(variant));

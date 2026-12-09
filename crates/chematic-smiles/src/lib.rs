@@ -51,7 +51,6 @@ pub use canonical::{
     canonical_atom_order, canonical_smiles, canonical_smiles_stable_key,
     canonical_smiles_with_atom_order, equivalent_atom_classes, morgan_ranks,
 };
-pub use canonical_automorphism::MoleculeSymmetry;
 pub use canonical_partition::topological_equivalence_classes;
 pub use canonical_search::{
     CanonicalSearchStats, CanonicalizationError, CanonicalizationLimits,

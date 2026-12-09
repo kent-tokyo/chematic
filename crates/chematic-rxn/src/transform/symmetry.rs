@@ -2,7 +2,7 @@
 //!
 //! Two matches build the same product graphs when `b = σ ∘ a ∘ τ`, where
 //! `σ` is an automorphism of each reactant molecule
-//! ([`chematic_smiles::MoleculeSymmetry`]) and `τ` a symmetry of the
+//! ([`chematic_smiles::canonical_search::MoleculeSymmetry`]) and `τ` a symmetry of the
 //! reaction template itself: a permutation of reactant-template atoms that
 //! keeps every atom and bond query, and whose induced relabelling of atom
 //! maps extends to an automorphism of every product template. Only
@@ -10,7 +10,7 @@
 //! duplicate product set; nothing distinct is ever dropped.
 
 use super::*;
-use chematic_smiles::MoleculeSymmetry;
+use chematic_smiles::canonical_search::MoleculeSymmetry;
 
 /// Upper bound on template symmetries collected (the identity included).
 const MAX_TEMPLATE_SYMMETRIES: usize = 16;
