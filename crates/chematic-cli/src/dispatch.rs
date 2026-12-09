@@ -557,6 +557,8 @@ fn run_batch(command: Command) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    type Dispatcher = fn(Command) -> Result<(), String>;
+
     /// A command that only the top-level dispatcher handles.
     fn normalize() -> Command {
         Command::Normalize {
@@ -570,7 +572,7 @@ mod tests {
 
     #[test]
     fn grouped_dispatchers_refuse_commands_of_other_groups() {
-        let groups: [(fn(Command) -> Result<(), String>, &str); 7] = [
+        let groups: [(Dispatcher, &str); 7] = [
             (run_coordinate_records, "coordinate-record"),
             (run_structured_records, "structured-record"),
             (run_remaining_formats, "remaining-format"),
