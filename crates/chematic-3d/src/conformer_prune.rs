@@ -215,6 +215,59 @@ pub(crate) fn prune_with_fill(
     (kept, count)
 }
 
+/// Index of the conformer whose Boltzmann-weighted neighbourhood is largest:
+/// `score(i) = Σ_j exp(-(E_j - E_min) / kt)` over conformers `j` (including
+/// `i`) within `radius` Å symmetry-aware heavy-atom RMSD of `i`. Ties go to
+/// the lower energy, then the lower index. Neighbours whose weight is below
+/// 1e-12 are skipped. Energies must be finite; `None` for an empty input.
+pub(crate) fn boltzmann_basin_pick(
+    mol: &Molecule,
+    conformers: &[Vec<[f64; 3]>],
+    energies: &[f64],
+    kt: f64,
+    radius: f64,
+) -> Option<usize> {
+    debug_assert_eq!(conformers.len(), energies.len());
+    let lowest = energies.iter().copied().fold(f64::INFINITY, f64::min);
+    if conformers.is_empty() || !lowest.is_finite() {
+        return None;
+    }
+    let matches = self_matches(mol, true);
+    let weights: Vec<f64> = energies
+        .iter()
+        .map(|e| (-(e - lowest) / kt).exp())
+        .collect();
+    let heavy: Vec<Vec<[f64; 3]>> = conformers.iter().map(|c| points(c, &matches[0])).collect();
+    let near = |i: usize, j: usize| {
+        i == j
+            || matches.iter().any(|m| {
+                let probe = points(&conformers[j], m);
+                align_coords(&heavy[i], &probe).rmsd < radius
+            })
+    };
+    let significant: Vec<usize> = (0..conformers.len())
+        .filter(|&j| weights[j] > 1e-12)
+        .collect();
+    let mut best: Option<(f64, usize)> = None;
+    for i in 0..conformers.len() {
+        let score: f64 = significant
+            .iter()
+            .filter(|&&j| near(i, j))
+            .map(|&j| weights[j])
+            .sum();
+        let better = match best {
+            None => true,
+            Some((s, b)) => {
+                score > s || (score == s && energies[i].total_cmp(&energies[b]).is_lt())
+            }
+        };
+        if better {
+            best = Some((score, i));
+        }
+    }
+    best.map(|(_, i)| i)
+}
+
 /// Invalid input to energy-ranked conformer selection.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]

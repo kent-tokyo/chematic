@@ -789,6 +789,8 @@ from ._crystal_obj import ObjMeshExport, write_crystal_obj_checked
 from ._crystal_stl import StlMeshExport, write_crystal_stl_checked
 from ._parent_types import ParentStage, SuperParentReport
 from ._bond_fragment import BondFragmentation, FragmentAttachment, FragmentCutCounts, fragment_on_bonds_checked
+from ._fragmentation import RecapHierarchyNode, brics_decompose, recap_decompose
+from ._qed import QEDproperties, qed_desirabilities, qed_properties, qed_score
 from ._core_replacement import CoreAttachment, CoreReplacement, replace_core_checked
 from ._mcs_comparators import (
     McsAtomCompare,

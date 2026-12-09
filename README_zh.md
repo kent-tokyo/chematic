@@ -16,12 +16,24 @@
 chematic 是用 Rust 编写的化学信息学库，可用于分子结构的搜索、分析和绘制。
 Python、Rust、Node.js 和浏览器应用共用同一个 Rust 内核。
 
-在 [Python 性能测试](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)中，chematic 用 100 个 SMARTS 模式筛查 100 万条 ChEMBL 记录，速度约为 **RDKit 的 21 倍**。
+> **在 100 万条 ChEMBL 分子上运行 100 个 SMARTS 模式，chematic 约为 RDKit 的 21 倍速度。**
 
 其目标是**具备形式化规范并经独立验证的计算内核**：结果不仅与其他工具包的输出对比，
 还要用经机器检查的数学规范和独立的参考实现来检验。下文每项结论都注明其依据。[如何确认正确性](#如何确认正确性)
 
 [官方网站](https://chematic.io/) · [文档](https://kent-tokyo.github.io/chematic/) · [Playground](https://kent-tokyo.github.io/chematic/playground/)
+
+## 速度
+
+在以下 100 万分子规模的任务中，chematic 是**我们比较的三个 Python 包（chematic、RDKit、COSMolKit）中最快的**，三者结果完全一致：
+
+| 100 万条 ChEMBL SMILES（含解析） | chematic 1.3.1 | RDKit | COSMolKit 0.6.5 | 对比 RDKit |
+|---|---:|---:|---:|---:|
+| 100 个 SMARTS 模式（1 亿次匹配判定） | **18.6 秒** | 389.4 秒 | 399.3 秒 | **约 21 倍** |
+| Morgan 指纹（半径 2，2,048 位） | **9.0 秒** | 77.7 秒 | 63.4 秒 | **约 8.6 倍** |
+| TPSA | **6.0 秒** | 57.1 秒 | 53.9 秒 | **约 9.5 倍** |
+
+数值为在一台 Apple M4 上单线程、以全新进程多次运行已发布 wheel（RDKit 2026.9.3；TPSA 为 2025.09.3）的中位数。SMARTS 测试中，chematic 对每个分子用一次批量调用（`SmartsSet`）匹配全部 100 个模式，而 RDKit 和 COSMolKit 按模式逐个调用；三者均使用预编译模式。这些是特定任务和单台主机上的结果，并非整个工具包的排名；chematic 也并非处处更快，例如重复相似性查询在首次调用之后 FPSim2 更快。记录：[SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [全部速度对比](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
 ## 安装
 

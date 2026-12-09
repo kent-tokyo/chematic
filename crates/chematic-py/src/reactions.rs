@@ -613,8 +613,17 @@ fn batch_query_reactions<'py>(
 
 /// Render a reaction SMILES as an SVG diagram.
 ///
-/// Returns an SVG string showing reactants → products with an arrow.
-/// Equivalent to RDKit's ``Draw.ReactionToImage(rxn)``.
+/// Returns an SVG string showing reactants → products with an arrow and
+/// the agents (``reactants>agents>products``) drawn smaller above it, like
+/// RDKit's ``Draw.ReactionToImage(rxn)``. With atom maps, each product is
+/// drawn with its kept atoms where its main reactant has them.
+///
+/// Keyword options: ``show_agents`` (default ``True``), ``show_atom_maps``
+/// (write map numbers), ``highlight_by_reactant`` (RDKit's
+/// ``highlightByReactant``), ``reactant_colors`` (CSS colors, cycled),
+/// ``highlight_reaction_center`` (bonds broken, formed or changed and their
+/// atoms, from the maps), ``reaction_center_color``, ``align_products``
+/// (default ``True``), ``dark``, ``kekulize`` and ``background``.
 ///
 ///     svg = chematic.reaction_svg("CC(=O)Cl.[NH3]>>CC(=O)N.HCl")
 ///     with open("reaction.svg", "w") as f:
@@ -622,14 +631,103 @@ fn batch_query_reactions<'py>(
 ///
 /// Raises ``ValueError`` on invalid reaction SMILES.
 #[pyfunction]
-fn reaction_svg(reaction_smiles: &str) -> PyResult<String> {
+#[pyo3(signature = (
+    reaction_smiles,
+    *,
+    show_agents = true,
+    show_atom_maps = false,
+    highlight_by_reactant = false,
+    reactant_colors = None,
+    highlight_reaction_center = false,
+    reaction_center_color = None,
+    align_products = true,
+    dark = false,
+    kekulize = false,
+    background = None,
+))]
+#[allow(clippy::too_many_arguments)]
+fn reaction_svg(
+    reaction_smiles: &str,
+    show_agents: bool,
+    show_atom_maps: bool,
+    highlight_by_reactant: bool,
+    reactant_colors: Option<Vec<String>>,
+    highlight_reaction_center: bool,
+    reaction_center_color: Option<String>,
+    align_products: bool,
+    dark: bool,
+    kekulize: bool,
+    background: Option<String>,
+) -> PyResult<String> {
     let rxn = chematic_rxn::parse_reaction(reaction_smiles)
         .map_err(|e| PyValueError::new_err(e.to_string()))?;
-    Ok(chematic_depict::depict_reaction_svg_prepared(
+    let defaults = chematic_depict::ReactionDrawOptions::default();
+    let options = chematic_depict::ReactionDrawOptions {
+        render: chematic_depict::RenderOptions {
+            dark,
+            kekulize,
+            background: background.unwrap_or(defaults.render.background.clone()),
+            ..chematic_depict::RenderOptions::default()
+        },
+        show_agents,
+        show_atom_maps,
+        highlight_by_reactant,
+        reactant_colors: reactant_colors.unwrap_or_default(),
+        highlight_reaction_center,
+        reaction_center_color: reaction_center_color.unwrap_or(defaults.reaction_center_color),
+        align_products,
+        ..defaults
+    };
+    Ok(chematic_depict::depict_reaction_svg_with(
         &rxn,
-        &chematic_depict::RenderOptions::default(),
+        &options,
         &chematic_mol::stereo_depiction::depiction_with_stereo,
+        &restereo,
     ))
+}
+
+/// A product's stereo redrawn on new coordinates (wedges chosen for them).
+fn restereo(
+    mol: &chematic_core::Molecule,
+    layout: &chematic_depict::Layout,
+) -> Option<chematic_core::Molecule> {
+    chematic_mol::stereo_depiction::with_stereo_depiction_on(mol, layout, |d, _| Some(d.clone()))
+}
+
+/// 2D coordinates of each reaction component, as :func:`reaction_svg`
+/// draws them (RDKit's ``Compute2DCoordsForReaction``, but with each
+/// product drawn like its mapped reactant when ``align_products``).
+///
+/// Returns ``{"reactants": [...], "agents": [...], "products": [...]}``,
+/// each a list with one ``[(x, y), ...]`` per molecule, in
+/// :meth:`Mol.depict_data` units (y down).
+///
+/// Raises ``ValueError`` on invalid reaction SMILES.
+#[pyfunction]
+#[pyo3(signature = (reaction_smiles, *, align_products = true))]
+fn reaction_coords<'py>(
+    py: Python<'py>,
+    reaction_smiles: &str,
+    align_products: bool,
+) -> PyResult<Bound<'py, PyDict>> {
+    let rxn = chematic_rxn::parse_reaction(reaction_smiles)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let l = chematic_depict::reaction_layouts(
+        &rxn,
+        align_products,
+        &chematic_mol::stereo_depiction::depiction_with_stereo,
+        &restereo,
+    );
+    let xy = |ls: &[chematic_depict::Layout]| -> Vec<Vec<(f64, f64)>> {
+        ls.iter()
+            .map(|l| l.coords.iter().map(|p| (p.x, p.y)).collect())
+            .collect()
+    };
+    let d = PyDict::new(py);
+    d.set_item("reactants", xy(&l.reactants))?;
+    d.set_item("agents", xy(&l.agents))?;
+    d.set_item("products", xy(&l.products))?;
+    Ok(d)
 }
 
 /// Compute scaffold network statistics across a molecule library.
@@ -1296,6 +1394,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         query_reaction,
         batch_query_reactions,
         reaction_svg,
+        reaction_coords,
         scaffold_network_counts,
         run_smirks,
         run_smirks_checked,

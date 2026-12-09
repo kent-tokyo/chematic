@@ -29,6 +29,77 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   and FPSim2 on one runner and one ChEMBL 36 sample (parse, canonical
   SMILES, InChI, ECFP4, descriptors, substructure, SDF read/write,
   standardization, MCS, similarity, 4-thread batch APIs).
+- RDKit-compatible BRICS and RECAP (`chematic_rxn::fragmentation`): ports of
+  `BRICS.FindBRICSBonds`, `BreakBRICSBonds`, `BRICSDecompose`
+  (`minFragmentSize`, `keepNonLeafNodes`, `singlePass`, `onlyUseReactions`,
+  `returnMols`) and `Recap.RecapDecompose` with its parent/child hierarchy
+  (`GetLeaves`, `GetAllChildren`, `getUltimateParents`). Fragment SMILES carry
+  RDKit's `[n*]` labels; stereocentres keep their configuration when bonds
+  are cut. Python: `brics_decompose`, `find_brics_bonds`, `break_brics_bonds`,
+  `recap_decompose`, `RecapHierarchyNode`; WASM: `brics_decompose_json`,
+  `find_brics_bonds_json`, `break_brics_bonds`, `recap_decompose_json`.
+  The older `brics_fragments` / RECAP helpers are unchanged.
+- QED components: `qed_properties`, `qed_desirabilities`, `qed_weighted`,
+  `qed_from_properties` and the `QED_WEIGHT_MEAN/MAX/NONE` weights (Python:
+  `qed_properties`, `qed_desirabilities`, `qed_score(weights=..., properties=...)`,
+  `QEDproperties`; WASM: `qed_properties`, `qed_desirabilities`, `qed_weighted`).
+- RDKit graph queries: `rdkit_subgraphs_of_length` /
+  `rdkit_unique_subgraphs_of_length` (`FindAllSubgraphsOfLengthN`,
+  `FindUniqueSubgraphsOfLengthN`, same order and discriminators) and
+  `rdkit_canonical_rank_atoms` (`CanonicalRankAtoms` with `breakTies`,
+  `includeChirality`, `includeIsotopes`; `break_ties=False` gives symmetry
+  classes). Python `Mol` methods of the same names; WASM
+  `rdkit_subgraphs_of_length_json`, `rdkit_canonical_rank_atoms`.
+- PAINS family selection: `PainsFamily`, `pains_family`,
+  `pains_matches_detailed_in` (RDKit FilterCatalog `PAINS_A`/`B`/`C`);
+  Python `Mol.pains_alerts_detailed(families=["A", ...])`; WASM
+  `pains_matches_in_families_json`.
+- Exact Ipc: `ipc_exact_coefficients` (integer characteristic polynomial)
+  and `ipc_exact` (`(Ipc, AvgIpc)` without eigenvalue rounding); Python
+  functions of the same names.
+- Reaction drawings: agents (`reactants>agents>products`) drawn smaller above
+  the arrow, which grows to fit them; optional atom-map numbers,
+  per-reactant colors (RDKit's `highlightByReactant`) and a reaction-centre
+  highlight (bonds broken, formed or changed, from the atom maps). With atom
+  maps each product's kept atoms are drawn where its main reactant has them
+  (template layout; a product with wedges is redrawn on the new coordinates
+  only when no wedge is lost, otherwise turned as a whole), never with more
+  clashes or crossings than its own drawing. Rust
+  `ReactionDrawOptions`, `depict_reaction_svg_with`, `reaction_layouts`;
+  Python `reaction_svg(..., show_agents=, show_atom_maps=,
+  highlight_by_reactant=, reactant_colors=, highlight_reaction_center=,
+  reaction_center_color=, align_products=, dark=, kekulize=, background=)`
+  and `reaction_coords`; WASM `depict_reaction_svg_with_options`.
+- Template-matched 2D layout (RDKit's `GenerateDepictionMatching2DStructure`):
+  Rust `compute_layout_with_template`, Python `Mol.depict_data_matching`.
+- `scripts/benchmarks/reaction_depiction_quality.py`: reaction depiction
+  consistency and product drawing quality against RDKit and Indigo.
+- `compact_conformer_ensemble(first="basin")` (Rust
+  `compact_conformer_ensemble_with_selection` with `CompactFirst::BASIN`):
+  the first conformer is the candidate with the largest Boltzmann-weighted
+  neighbourhood (kT 1 kcal/mol, 1 Å) instead of the lowest-energy one. See
+  `benchmarks/2026-12-09-3d-top1-basin/`.
+
+### Changed
+
+- QED now reduces like RDKit 2026.09's C++ `calcQED` (plain sums, no 1e-10
+  floor), so scores equal RDKit 2026.09.3 bit for bit; earlier releases
+  followed the Python `sum()` of RDKit 2026.03 and could differ in the last
+  digit.
+- `depict_reaction_svg` / `reaction_svg` now draw a reaction's agents.
+- 2D layout: at a chain fork where one branch goes on and the other ends
+  (an OH on a polyol carbon) the branch going on keeps the zigzag, so the
+  chain no longer curls round into a ring shape; branch points left as
+  narrow forks (two bonds under 90° apart) are widened where that adds no
+  clash or crossing. On the rdkit-js 10k corpus, rows with a narrow fork
+  148 → 34 (RDKit 2026.09.3: 2, Indigo 1.49.0: 2); rows with a clash 3 → 3,
+  with a crossing 115 → 116. Some stereocentres are now drawn with a hash
+  where they had a wedge (same configuration).
+- Python `Mol.minimize_mmff94` now runs the RDKit-compatible MMFF94
+  optimizer (same result as RDKit `MMFFOptimizeMolecule`, 200 iterations)
+  when MMFF94 types every atom, instead of the older numeric-gradient
+  minimizer, which remains the fallback. About 1.5x RDKit's speed instead of
+  0.09x on drug-like molecules.
 
 ## [1.3.4] - 2026-12-09
 

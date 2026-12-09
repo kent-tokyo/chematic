@@ -25,6 +25,7 @@ use chematic_core::{AtomIdx, BondIdx, Molecule};
 
 mod alkene;
 mod coordination;
+mod forks;
 #[cfg(test)]
 mod issue_912_tests;
 mod sp_linear;
@@ -294,6 +295,8 @@ pub fn compute_layout(mol: &Molecule) -> Layout {
             }
         }
 
+        forks::widen_narrow_forks(mol, component_atoms, &mut placed);
+
         coordination::clear_ring_donors(mol, component_atoms, &comp_bonds, &rings, &mut placed);
 
         let component_facts: Vec<_> = facts
@@ -416,6 +419,9 @@ use chains::*;
 mod clashes;
 pub use clashes::detect_crossings;
 use clashes::*;
+mod template_fit;
+pub use template_fit::compute_layout_with_template;
+pub(crate) use template_fit::defect_count;
 // ---------------------------------------------------------------------------
 // Tests (unit)
 // ---------------------------------------------------------------------------

@@ -1194,6 +1194,30 @@ fn depict_reaction_svg_single_step() {
     assert!(svg.contains("<svg"));
 }
 
+#[test]
+fn reaction_svg_with_options_draws_agents_maps_and_highlights() {
+    use crate::mol_reactions::reaction_svg_with_options;
+    let rxn =
+        "[CH3:1][C:2](=[O:3])[OH:4].[OH:5][CH3:6]>[H+]>[CH3:1][C:2](=[O:3])[O:5][CH3:6].[OH2:4]";
+    let plain = reaction_svg_with_options(rxn, "").unwrap();
+    assert!(plain.contains("reaction-agent") && !plain.contains("atom-map"));
+    let svg = reaction_svg_with_options(
+        rxn,
+        r##"{"showAtomMaps":true,"highlightByReactant":true,"reactantColors":["#123456"],
+            "highlightReactionCenter":true,"reactionCenterColor":"#ABCDEF","showAgents":false,
+            "alignProducts":false,"dark":true,"kekulize":true,"background":"transparent"}"##,
+    )
+    .unwrap();
+    assert!(svg.contains("atom-map") && !svg.contains("reaction-agent"));
+    assert!(svg.contains("#123456") && svg.contains("#ABCDEF"));
+    assert!(
+        reaction_svg_with_options(rxn, r#"{"nope":1}"#)
+            .unwrap_err()
+            .contains("invalid")
+    );
+    assert!(reaction_svg_with_options("not a reaction", "").is_err());
+}
+
 // Error-path tested via the underlying parse_reaction (JsValue::from_str panics outside WASM).
 #[test]
 fn rxn_parse_missing_arrow_is_err() {
@@ -4208,11 +4232,13 @@ fn depict_data_json_draws_declared_ez_and_wedges() {
 
 #[test]
 fn svg_reaction_and_preflight_paths_draw_stereo() {
-    // A wedge is a filled polygon in the SVG.
-    assert!(parse("N[C@@H](C)C(=O)O").depict_svg().contains("<polygon"));
-    assert!(!parse("NC(C)C(=O)O").depict_svg().contains("<polygon"));
+    // A wedge is a filled polygon in the SVG, a hash seven thin lines.
+    let stereo =
+        |svg: &str| svg.contains("<polygon") || svg.matches("stroke-width=\"1.0\"").count() >= 7;
+    assert!(stereo(&parse("N[C@@H](C)C(=O)O").depict_svg()));
+    assert!(!stereo(&parse("NC(C)C(=O)O").depict_svg()));
     let rxn = depict_reaction_svg("N[C@@H](C)C(=O)O>>N[C@@H](C)C(=O)OC").unwrap();
-    assert!(rxn.contains("<polygon"));
+    assert!(stereo(&rxn));
     let report: serde_json::Value =
         serde_json::from_str(&preflight_smiles_json("N[C@@H](C)C(=O)O", 300, 200)).unwrap();
     assert!(report.get("error").is_none(), "{report}");

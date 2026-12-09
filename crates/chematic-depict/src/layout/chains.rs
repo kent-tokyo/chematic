@@ -474,8 +474,8 @@ pub(super) fn dfs_zigzag(
             } else {
                 2.0 * deflection
             };
-            for (i, nb) in unplaced.into_iter().enumerate().rev() {
-                let child_sign = if i % 2 == 0 { -1.0 } else { 1.0 };
+            for (i, nb) in unplaced.iter().copied().enumerate().rev() {
+                let child_sign = fork_child_sign(mol, &unplaced, i, sign);
                 stack.push((
                     nb,
                     atom,
@@ -508,6 +508,27 @@ pub(super) fn dfs_zigzag(
                 stack.push((nb, atom, dir + offset, -child_sign, 0.0));
             }
         }
+    }
+}
+
+/// The side (−1 or +1) of the chain direction that child `i` of a
+/// two-child fork goes to: alternating by position, except that when one
+/// child goes on and the other ends there (an OH on a polyol carbon), the
+/// one going on turns the way a plain chain would turn next (`sign`), so
+/// the zigzag alternates instead of curling the chain round onto itself one
+/// fork at a time.
+fn fork_child_sign(mol: &Molecule, children: &[AtomIdx], i: usize, sign: f64) -> f64 {
+    let goes_on = |a: AtomIdx| mol.degree(a) > 1;
+    match children {
+        [a, b] if goes_on(*a) != goes_on(*b) => {
+            if goes_on(children[i]) {
+                sign
+            } else {
+                -sign
+            }
+        }
+        _ if i.is_multiple_of(2) => -1.0,
+        _ => 1.0,
     }
 }
 

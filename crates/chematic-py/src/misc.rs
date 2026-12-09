@@ -586,6 +586,8 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::tautomer_pick::register(m)?;
     crate::cml_named::register(m)?;
     crate::substruct_edit::register(m)?;
+    crate::rdkit_fragmentation::register(m)?;
+    crate::qed_components::register(m)?;
     crate::substruct_library::register(m)?;
     crate::smarts_set::register(m)?;
     crate::reaction_template_set::register(m)?;

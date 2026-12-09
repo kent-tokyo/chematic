@@ -198,7 +198,8 @@ fn stl_meshes_every_atom_sphere() {
 
 #[test]
 fn png_and_paint_draw_the_depiction() {
-    let one = smiles("C[C@@H](N)C(=O)[O-] alanine");
+    // Its centre is drawn with a solid wedge (a polygon).
+    let one = smiles("C[C@H](N)C(=O)[O-] alanine");
     let png = hub_write_bytes("png", &one, &HubOptions::default()).unwrap();
     assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
     let two = smiles("C\nCC\n");

@@ -61,11 +61,12 @@ pub use error::SmilesError;
 pub use parser::{SmilesParseLimits, parse, parse_template, parse_with_limits};
 pub use random_smiles::{random_smiles, random_smiles_vect};
 pub use rdkit::{
-    InchiOutputAtom, InchiOutputStereo0D, OgbGraphFeatures, RDKIT_TAUTOMER_PICK_MAX_CANDIDATES,
-    RdkitAlignment, RdkitAtomEnvironment, RdkitAtomEnvironmentLimits, RdkitChemistryProblem,
-    RdkitCleanupEdits, RdkitHashFunction, RdkitLegacyStereo, RdkitMol2Molecule, RdkitMolBlock,
-    RdkitMolBlockAtom, RdkitMolBlockBond, RdkitMolView, RdkitPathLimits, RdkitPathParams,
-    RdkitPdbMolecule, RdkitSanitizedModel, RdkitSmilesError, RdkitSmilesParams,
+    InchiOutputAtom, InchiOutputStereo0D, OgbGraphFeatures, RDKIT_SUBGRAPH_RESULT_LIMIT,
+    RDKIT_TAUTOMER_PICK_MAX_CANDIDATES, RdkitAlignment, RdkitAtomEnvironment,
+    RdkitAtomEnvironmentLimits, RdkitChemistryProblem, RdkitCleanupEdits, RdkitHashFunction,
+    RdkitLegacyStereo, RdkitMol2Molecule, RdkitMolBlock, RdkitMolBlockAtom, RdkitMolBlockBond,
+    RdkitMolView, RdkitPathLimits, RdkitPathParams, RdkitPdbMolecule, RdkitRankParams,
+    RdkitSanitizedModel, RdkitSmilesError, RdkitSmilesParams, RdkitSubgraphParams,
     RdkitTautomerEnumeration, RdkitTautomerPick, RdkitTautomerPickError, RdkitTautomerProgress,
     RdkitTautomerStatus, RdkitViewAtom, RdkitViewBond, Transform3D, ogb_graph_features,
     ogb_graph_features_with_options, prepare_rdkit_scalar_model, rdkit_2d_coords,
@@ -73,7 +74,7 @@ pub use rdkit::{
     rdkit_adjacency_matrix_flat, rdkit_align_mol, rdkit_align_points, rdkit_all_conformer_best_rms,
     rdkit_all_conformer_best_rms_to_ref, rdkit_atom_environment,
     rdkit_atom_environment_with_limits, rdkit_atom_stereocenter_counts, rdkit_best_rms,
-    rdkit_calc_rms, rdkit_canonical_smiles, rdkit_canonical_tautomer,
+    rdkit_calc_rms, rdkit_canonical_rank_atoms, rdkit_canonical_smiles, rdkit_canonical_tautomer,
     rdkit_canonical_tautomer_keeping_hs, rdkit_chiral_centers, rdkit_cleanup_canonical_smiles,
     rdkit_cleanup_edits, rdkit_cleanup_smiles, rdkit_crippen_contribs,
     rdkit_crippen_contribs_no_hs, rdkit_crippen_logp_mr, rdkit_cx_smarts, rdkit_cx_smiles,
@@ -88,9 +89,9 @@ pub use rdkit::{
     rdkit_paths_of_length, rdkit_paths_of_length_with_limits, rdkit_pdb_block, rdkit_pick_tautomer,
     rdkit_random_smiles, rdkit_random_smiles_with, rdkit_reaction_to_smarts, rdkit_sanitized_model,
     rdkit_sanitized_molecule, rdkit_shortest_path, rdkit_smarts, rdkit_smarts_to_smarts,
-    rdkit_smiles, rdkit_stereoisomer_count, rdkit_stereoisomer_smiles, rdkit_tautomer_score,
-    register_rdkit_model_hook, with_rdkit_model_molecule, with_rdkit_model_scalar,
-    with_rdkit_model_scalar_shortcut,
+    rdkit_smiles, rdkit_stereoisomer_count, rdkit_stereoisomer_smiles, rdkit_subgraphs_of_length,
+    rdkit_tautomer_score, rdkit_unique_subgraphs_of_length, register_rdkit_model_hook,
+    with_rdkit_model_molecule, with_rdkit_model_scalar, with_rdkit_model_scalar_shortcut,
 };
 pub use rooted::{ROOTED_SMILES_MAX_ATOMS, RootedSmilesError, write_rooted_checked};
 pub use smi_file::{

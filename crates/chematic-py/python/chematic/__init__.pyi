@@ -123,6 +123,17 @@ from ._xbs_read import XbsScene as XbsScene, read_xbs as read_xbs
 from ._xyz_atom_data import XyzAtomDataFrame as XyzAtomDataFrame, parse_xyz_atom_data as parse_xyz_atom_data
 
 from ._xsf import write_xsf_checked as write_xsf_checked
+from ._fragmentation import (
+    RecapHierarchyNode as RecapHierarchyNode,
+    brics_decompose as brics_decompose,
+    recap_decompose as recap_decompose,
+)
+from ._qed import (
+    QEDproperties as QEDproperties,
+    qed_desirabilities as qed_desirabilities,
+    qed_properties as qed_properties,
+    qed_score as qed_score,
+)
 from ._pdb_merge import (
     PdbMergeAtom as PdbMergeAtom,
     PdbMergeLoss as PdbMergeLoss,
@@ -970,6 +981,7 @@ class Mol:
         energy_window: float | None = None,
         dielectric: Literal["constant", "distance"] = "constant",
         dielectric_constant: float | None = None,
+        first: Literal["energy", "basin"] = "energy",
     ) -> dict[str, Any]:
         """Embed ``candidates`` RDKit-compatible ETKDGv3 conformers, minimize
         them with MMFF94 (UFF when MMFF94 cannot type the molecule) and return
@@ -985,7 +997,10 @@ class Mol:
         distance-dependent dielectric (RDKit ``SetMMFFDielectricModel(2)``;
         ``dielectric_constant`` defaults to 4.0 there, 1.0 for ``"constant"``),
         which on recently released PDB ligands put the first conformers closer
-        to crystal poses. Energies use the chosen model."""
+        to crystal poses. Energies use the chosen model.
+        ``first="basin"`` puts first the candidate with the largest
+        Boltzmann-weighted neighbourhood (kT 1 kcal/mol, 1 Å RMSD) instead of
+        the lowest-energy one; the rest keep energy order."""
         ...
 
     def compact_conformer_ensemble_with_fill(
@@ -1149,6 +1164,15 @@ class Mol:
         ...
     def rdkit_paths_of_length(self, length: int, *, use_bonds: bool = True, use_hs: bool = False, rooted_at_atom: Optional[int] = None, only_shortest_paths: bool = False, max_visits: int = 1_000_000, max_frontier: int = 100_000, max_results: int = 100_000, max_path_indices: int = 1_000_000) -> list[list[int]]:
         """Ordered RDKit paths in sanitized atom/bond numbering; budget exhaustion raises ValueError."""
+        ...
+    def rdkit_subgraphs_of_length(self, length: int, *, use_hs: bool = False, rooted_at_atom: Optional[int] = None) -> list[list[int]]:
+        """RDKit FindAllSubgraphsOfLengthN (bond indices of the sanitized RDKit model)."""
+        ...
+    def rdkit_unique_subgraphs_of_length(self, length: int, *, use_hs: bool = False, use_bo: bool = True, rooted_at_atom: Optional[int] = None) -> list[list[int]]:
+        """RDKit FindUniqueSubgraphsOfLengthN."""
+        ...
+    def rdkit_canonical_rank_atoms(self, *, break_ties: bool = True, include_chirality: bool = True, include_isotopes: bool = True) -> list[int]:
+        """RDKit CanonicalRankAtoms; ``break_ties=False`` gives symmetry classes."""
         ...
 
     def rdkit_atom_environment(self, radius: int, rooted_at_atom: int, *, use_hs: bool = False, enforce_size: bool = True, max_visits: int = 1_000_000, max_frontier: int = 100_000) -> dict[str, Any]:
@@ -2211,6 +2235,36 @@ class Mol:
             data = mol.depict_data()
             for atom in data["atoms"]:
                 print(atom["element"], atom["x"], atom["y"])
+        """
+        ...
+
+    def depict_data_matching(
+        self,
+        reference: Mol,
+        atom_map: Optional[list[tuple[int, int]]] = None,
+    ) -> dict:
+        """:meth:`depict_data` with the atoms matching ``reference`` held
+        where ``reference``'s own depiction has them.
+
+        RDKit's ``GenerateDepictionMatching2DStructure``: the rest of the
+        molecule grows outward from the held atoms, so a series can be drawn
+        in one orientation. ``atom_map`` lists ``(reference_atom,
+        self_atom)`` pairs; without it the first substructure match of
+        ``reference`` is used. Stereo wedges are chosen on the new
+        coordinates.
+
+        Raises:
+            ValueError: if ``reference`` does not match, an index is out of
+                range, or the template cannot be followed cleanly (several
+                fragments, held atoms not bonded together, a ring system
+                only partly held, a declared E/Z that would move a held
+                atom, or more clashes and crossings than the molecule's own
+                layout).
+
+        Example::
+
+            core = chematic.from_smiles("c1ccc2[nH]ccc2c1")
+            data = chematic.from_smiles("Cc1c[nH]c2ccccc12").depict_data_matching(core)
         """
         ...
 
@@ -3424,6 +3478,8 @@ class Mol:
         """Minimize 3D coordinates with the MMFF94 force field.
 
         Complements :meth:`minimize_uff`. Returns minimized coords as ``[[x,y,z], ...]``.
+        When MMFF94 types every atom this equals RDKit ``MMFFOptimizeMolecule``
+        (200 iterations); otherwise an older generic minimizer is used.
 
         Example::
 
@@ -5611,11 +5667,61 @@ def tanimoto_pharmacophore_3d(a: bytes, b: bytes) -> float:
     """
     ...
 
-def reaction_svg(reaction_smiles: str) -> str:
+def reaction_coords(
+    reaction_smiles: str, *, align_products: bool = True
+) -> dict[str, list[list[tuple[float, float]]]]:
+    """2D coordinates of each reaction component as :func:`reaction_svg` draws them.
+
+    Like RDKit's ``Compute2DCoordsForReaction``, but each product's kept
+    atoms sit where its mapped reactant has them when ``align_products``.
+    Returns ``{"reactants": [...], "agents": [...], "products": [...]}``,
+    one ``[(x, y), ...]`` per molecule, in :meth:`Mol.depict_data` units
+    (y down).
+
+    Raises:
+        ValueError: on invalid reaction SMILES.
+    """
+    ...
+
+def reaction_svg(
+    reaction_smiles: str,
+    *,
+    show_agents: bool = True,
+    show_atom_maps: bool = False,
+    highlight_by_reactant: bool = False,
+    reactant_colors: Optional[list[str]] = None,
+    highlight_reaction_center: bool = False,
+    reaction_center_color: Optional[str] = None,
+    align_products: bool = True,
+    dark: bool = False,
+    kekulize: bool = False,
+    background: Optional[str] = None,
+) -> str:
     """Render a reaction SMILES as an SVG diagram.
 
-    Returns an SVG string showing reactants → products with an arrow.
-    Equivalent to RDKit's ``Draw.ReactionToImage(rxn)``.
+    Reactants → products with ``+`` separators; the agents
+    (``reactants>agents>products``) are drawn smaller above the arrow, like
+    RDKit's ``Draw.ReactionToImage(rxn)``. With atom maps, each product is
+    drawn with its kept atoms where its main reactant has them
+    (``align_products``).
+
+    Args:
+        show_agents: draw the agents above the arrow.
+        show_atom_maps: write each mapped atom's map number beside it.
+        highlight_by_reactant: color each reactant's mapped atoms, and the
+            same atoms and their kept bonds in the products (RDKit's
+            ``highlightByReactant``).
+        reactant_colors: CSS colors for ``highlight_by_reactant``, cycled.
+        highlight_reaction_center: highlight bonds broken, formed or
+            changed (and their atoms, plus atoms whose element or charge
+            changes), from the atom maps.
+        reaction_center_color: CSS color of the reaction centre
+            (default ``"#FF4D4D"``).
+        align_products: draw products in their reactant's orientation.
+        dark: white bonds and labels for dark backgrounds.
+        kekulize: draw aromatic rings as alternating single/double bonds.
+        background: background color (default ``"white"``;
+            ``"transparent"`` for none).
 
     Raises:
         ValueError: on invalid reaction SMILES.
@@ -5623,6 +5729,11 @@ def reaction_svg(reaction_smiles: str) -> str:
     Example::
 
         svg = chematic.reaction_svg("CC(=O)Cl.[NH3]>>CC(=O)N.HCl")
+        svg = chematic.reaction_svg(
+            "[CH3:1][C:2](=[O:3])[OH:4].[OH:5][CH3:6]>[H+]>[CH3:1][C:2](=[O:3])[O:5][CH3:6].[OH2:4]",
+            highlight_by_reactant=True,
+            highlight_reaction_center=True,
+        )
     """
     ...
 
@@ -8079,4 +8190,31 @@ def rdkit_shape_score(
     use_colors: bool = True,
 ) -> tuple[float, float]:
     """RDKit ``rdShapeAlign.ScoreMol`` without moving either molecule: (shape, colour) Tanimoto."""
+    ...
+
+
+def find_brics_bonds(mol: Mol) -> list[tuple[tuple[int, int], tuple[str, str]]]:
+    """``BRICS.FindBRICSBonds(mol)``: ``((a, b), (label_a, label_b))`` in RDKit's order."""
+    ...
+
+def break_brics_bonds(
+    mol: Mol, bonds: Optional[Sequence[tuple[tuple[int, int], tuple[str, str]]]] = None
+) -> Mol:
+    """``BRICS.BreakBRICSBonds``: cut the bonds (default: all BRICS bonds), capped with ``[n*]``."""
+    ...
+
+def brics_reaction_smarts() -> list[list[str]]:
+    """BRICS reaction SMARTS grouped as ``BRICS.smartsGps``."""
+    ...
+
+def recap_reaction_smarts() -> list[str]:
+    """The 12 RECAP reaction SMARTS (``Recap.reactionDefs``)."""
+    ...
+
+def ipc_exact_coefficients(mol: Mol) -> Optional[list[int]]:
+    """Exact integer characteristic-polynomial coefficients behind Ipc (leading first)."""
+    ...
+
+def ipc_exact(mol: Mol) -> Optional[tuple[float, float]]:
+    """``(Ipc, AvgIpc)`` from the exact integer characteristic polynomial."""
     ...

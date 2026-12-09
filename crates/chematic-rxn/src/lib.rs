@@ -25,6 +25,7 @@ pub mod balance;
 pub mod cx_reaction;
 pub mod document;
 pub mod enumerate;
+pub mod fragmentation;
 pub mod green;
 pub mod perf_counters;
 pub mod query;

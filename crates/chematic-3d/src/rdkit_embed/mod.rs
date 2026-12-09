@@ -84,10 +84,10 @@ pub use molecule::{
 };
 pub use molecule::{
     CompactConformer, CompactDielectric, CompactEnsemble, CompactEnsembleForceField,
-    CompactEnsembleOptions, CompactFilledEnsemble, UffTerminalRescueReport,
+    CompactEnsembleOptions, CompactFilledEnsemble, CompactFirst, UffTerminalRescueReport,
     compact_conformer_ensemble, compact_conformer_ensemble_with_dielectric,
     compact_conformer_ensemble_with_fill, compact_conformer_ensemble_with_fill_and_dielectric,
-    uff_terminal_angle_rescue,
+    compact_conformer_ensemble_with_selection, uff_terminal_angle_rescue,
 };
 
 #[cfg(test)]

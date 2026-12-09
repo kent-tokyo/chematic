@@ -1,0 +1,80 @@
+name: BRICS/RECAP vs RDKit (dev + unseen)
+
+# Pre-registered, see benchmarks/2026-12-09-brics-recap-rdkit-parity/PROTOCOL.md.
+# Runs on dispatch, when the protocol is committed, or on PRs labelled
+# 'evidence' that touch the fragmentation code.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - benchmarks/2026-12-09-brics-recap-rdkit-parity/PROTOCOL.md
+  pull_request:
+    types: [opened, reopened, synchronize, labeled]
+    paths:
+      - '.github/workflows/brics-recap-rdkit-parity.yml'
+      - 'crates/chematic-rxn/src/fragmentation.rs'
+      - 'scripts/validation/brics_recap_rdkit_parity.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brics-recap-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  parity:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'evidence')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {set: dev, corpus: validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi, shard: 0/4}
+          - {set: dev, corpus: validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi, shard: 1/4}
+          - {set: dev, corpus: validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi, shard: 2/4}
+          - {set: dev, corpus: validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi, shard: 3/4}
+          - {set: unseen, corpus: scripts/fixtures/nci_first_5k_smiles_only.smi, shard: 0/2}
+          - {set: unseen, corpus: scripts/fixtures/nci_first_5k_smiles_only.smi, shard: 1/2}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'rdkit==2026.9.3'
+      - name: Build chematic dump tool
+        run: |
+          cargo build --locked --release -p chematic-rxn --example fragmentation_dump
+          git rev-parse HEAD | tee source-sha.txt
+      - name: Compare
+        id: compare
+        run: |
+          python scripts/validation/brics_recap_rdkit_parity.py "${{ matrix.corpus }}" \
+            --shard "${{ matrix.shard }}" --show 20 --out result.json | tee summary.txt
+      - name: Summary
+        if: always()
+        run: |
+          { echo "## ${{ matrix.set }} ${{ matrix.shard }} @ $(cat source-sha.txt)"; echo '```';
+            cat summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          python - <<'PY'
+          import json
+          try:
+              d = json.load(open("result.json"))
+          except FileNotFoundError:
+              raise SystemExit
+          for lane, rows in d["examples"].items():
+              for row in rows:
+                  print(lane, json.dumps(row)[:1500])
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: brics-recap-${{ matrix.set }}-${{ strategy.job-index }}
+          path: |
+            result.json
+            summary.txt
+            source-sha.txt

@@ -359,6 +359,84 @@ pub fn try_ipc(mol: &Molecule) -> Result<f64, GraphDescriptorError> {
     }))
 }
 
+/// Exact integer coefficients of the characteristic polynomial
+/// `det(λI − A)` of RDKit's hydrogen-suppressed adjacency matrix, leading
+/// coefficient first (`[1, 0, −m, …]`), by the Faddeev–LeVerrier recursion
+/// in checked 128-bit integers. `None` above 1000 atoms or when a
+/// coefficient or intermediate value would overflow `i128`.
+pub fn ipc_exact_coefficients(mol: &Molecule) -> Option<Vec<i128>> {
+    if mol.atom_count() > 1000 {
+        return None;
+    }
+    chematic_smiles::with_rdkit_model_molecule(mol, exact_char_poly)
+}
+
+fn exact_char_poly(mol: &Molecule) -> Option<Vec<i128>> {
+    let n = mol.atom_count();
+    let mut nbrs: Vec<Vec<usize>> = vec![Vec::new(); n];
+    for (_, bond) in mol.bonds() {
+        let (i, j) = (bond.atom1.0 as usize, bond.atom2.0 as usize);
+        if i != j && !nbrs[i].contains(&j) {
+            nbrs[i].push(j);
+            nbrs[j].push(i);
+        }
+    }
+    // coeffs[k] multiplies λ^(n-k).
+    let mut coeffs: Vec<i128> = Vec::with_capacity(n + 1);
+    coeffs.push(1);
+    let mut m = vec![0i128; n * n];
+    let mut am = vec![0i128; n * n];
+    for k in 1..=n {
+        // M_k = A·M_{k-1} + c_{k-1}·I ; c_k = −tr(A·M_k)/k
+        let c_prev = coeffs[k - 1];
+        for i in 0..n {
+            for j in 0..n {
+                let mut v = 0i128;
+                for &nb in &nbrs[i] {
+                    v = v.checked_add(m[nb * n + j])?;
+                }
+                am[i * n + j] = v;
+            }
+        }
+        for i in 0..n {
+            am[i * n + i] = am[i * n + i].checked_add(c_prev)?;
+        }
+        std::mem::swap(&mut m, &mut am);
+        let mut trace = 0i128;
+        for i in 0..n {
+            for &nb in &nbrs[i] {
+                trace = trace.checked_add(m[nb * n + i])?;
+            }
+        }
+        coeffs.push(-(trace / k as i128));
+    }
+    Some(coeffs)
+}
+
+/// Ipc and AvgIpc from the exact integer characteristic polynomial
+/// ([`ipc_exact_coefficients`]): `(Σ|cᵢ| · H, H)` with `H` the base-2
+/// entropy of the `|cᵢ|`. Free of the eigenvalue rounding in [`try_ipc`];
+/// equal to RDKit's value up to that rounding. `None` where
+/// [`ipc_exact_coefficients`] is.
+pub fn ipc_exact(mol: &Molecule) -> Option<(f64, f64)> {
+    let coeffs = ipc_exact_coefficients(mol)?;
+    let total: i128 = coeffs
+        .iter()
+        .try_fold(0i128, |acc, c| acc.checked_add(c.abs()))?;
+    let total_f = total as f64;
+    let mut entropy = 0.0f64;
+    if total != 0 {
+        for c in &coeffs {
+            if *c != 0 {
+                let d = c.unsigned_abs() as f64 / total_f;
+                entropy += -d * d.ln();
+            }
+        }
+    }
+    entropy /= std::f64::consts::LN_2;
+    Some((total_f * entropy, entropy))
+}
+
 /// Legacy Ipc API.
 ///
 /// This preserves the historical `0.0` sentinel above 1000 atoms. New code
@@ -384,6 +462,18 @@ mod tests {
         assert_eq!(balaban_j(&mol("CCC")), 1.6329931618554523);
         assert_eq!(balaban_j(&mol("C")), 0.0);
         assert_eq!(balaban_j(&mol("CC(=O)Oc1ccccc1C(=O)O")), 3.0435273546341013);
+    }
+
+    #[test]
+    fn ipc_exact_coefficients_are_integer_char_poly() {
+        // Benzene: λ⁶ − 6λ⁴ + 9λ² − 4.
+        assert_eq!(
+            ipc_exact_coefficients(&mol("c1ccccc1")).unwrap(),
+            vec![1, 0, -6, 0, 9, 0, -4]
+        );
+        let (exact, _) = ipc_exact(&mol("c1ccccc1")).unwrap();
+        assert!((exact - 34.39946188043973).abs() < 1e-9);
+        assert_eq!(ipc_exact(&mol("C")).unwrap().0, 0.0);
     }
 
     #[test]

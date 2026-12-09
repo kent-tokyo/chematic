@@ -206,12 +206,22 @@ impl Mol {
     /// Minimize 3D coordinates with the MMFF94 force field.
     ///
     /// Complements :meth:`minimize_uff`. Returns minimized coords as
-    /// ``[[x,y,z], ...]``.
+    /// ``[[x,y,z], ...]``. When MMFF94 can type every atom this is RDKit's
+    /// ``MMFFOptimizeMolecule`` (RDKit-compatible MMFF94, BFGS, 200
+    /// iterations, inter-fragment interactions ignored); otherwise the older
+    /// generic MMFF94-like minimizer is used.
     ///
     ///     coords = mol.generate_3d()
     ///     minimized = mol.minimize_mmff94(coords)
     fn minimize_mmff94(&self, coords: Vec<[f64; 3]>) -> PyResult<Vec<Vec<f64>>> {
         let c3d = checked_coords3d(&self.inner, &coords)?;
+        if let Ok(field) =
+            chematic_ff::rdkit_mmff::RdkitMmffField::new(&self.inner, &coords, 100.0, true)
+        {
+            let mut pos = coords.as_flattened().to_vec();
+            field.optimize(&mut pos, 200);
+            return Ok(pos.chunks(3).map(<[f64]>::to_vec).collect());
+        }
         let out = chematic_3d::minimize_mmff94(&self.inner, c3d);
         Ok(out.points.iter().map(|p| vec![p.x, p.y, p.z]).collect())
     }
