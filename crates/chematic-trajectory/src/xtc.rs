@@ -24,6 +24,9 @@ pub struct XtcFrame {
     pub precision_per_nm: Option<f64>,
 }
 
+/// Atom count, step, time (ps) and cell (Å) of one frame.
+type FrameHeader = (usize, i32, f64, [[f64; 3]; 3]);
+
 pub struct XtcReader<R> {
     input: XdrReader<R>,
     max_atoms: usize,
@@ -47,7 +50,8 @@ impl<R: Read> XtcReader<R> {
     pub fn consumed(&self) -> u64 {
         self.input.consumed()
     }
-    fn frame(&mut self, magic: i32) -> Result<XtcFrame, XtcError> {
+    /// Validate the frame header through the coordinate count.
+    fn header(&mut self, magic: i32) -> Result<FrameHeader, XtcError> {
         if magic != 1995 {
             return Err(XtcError::Invalid("magic"));
         }
@@ -76,6 +80,10 @@ impl<R: Read> XtcReader<R> {
         if count != atoms {
             return Err(XtcError::Invalid("coordinate count"));
         }
+        Ok((atoms, step, time, cell))
+    }
+    fn frame(&mut self, magic: i32) -> Result<XtcFrame, XtcError> {
+        let (atoms, step, time, cell) = self.header(magic)?;
         if atoms > 9 {
             let (positions, precision) = compressed(&mut self.input, atoms)?;
             self.atoms = Some(atoms);
@@ -175,6 +183,19 @@ struct PackedHeader {
     payload: Vec<u8>,
 }
 fn read_packed_header<R: Read>(input: &mut XdrReader<R>) -> Result<PackedHeader, XtcError> {
+    let (precision, min, size, small) = packed_parameters(input)?;
+    let length = compressed_length(input)?;
+    let payload = input.opaque(length, MAX_PAYLOAD)?;
+    Ok(PackedHeader {
+        precision,
+        min,
+        size,
+        small,
+        payload,
+    })
+}
+type PackedParameters = (f64, [i64; 3], [u32; 3], usize);
+fn packed_parameters<R: Read>(input: &mut XdrReader<R>) -> Result<PackedParameters, XtcError> {
     let precision = input.real(4)?;
     if !precision.is_finite() || precision <= 0. {
         return Err(XtcError::Invalid("precision"));
@@ -199,19 +220,16 @@ fn read_packed_header<R: Read>(input: &mut XdrReader<R>) -> Result<PackedHeader,
     if !(9..MAGIC.len()).contains(&small) {
         return Err(XtcError::Invalid("small index"));
     }
+    Ok((precision, min, size, small))
+}
+const MAX_PAYLOAD: usize = 256 * 1024 * 1024;
+fn compressed_length<R: Read>(input: &mut XdrReader<R>) -> Result<usize, XtcError> {
     let length =
         usize::try_from(input.i32()?).map_err(|_| XtcError::Invalid("compressed length"))?;
-    if length as u64 > input.remaining_budget() || length > 256 * 1024 * 1024 {
+    if length as u64 > input.remaining_budget() || length > MAX_PAYLOAD {
         return Err(XtcError::Limit);
     }
-    let payload = input.opaque(length, 256 * 1024 * 1024)?;
-    Ok(PackedHeader {
-        precision,
-        min,
-        size,
-        small,
-        payload,
-    })
+    Ok(length)
 }
 
 fn compressed<R: Read>(
@@ -320,6 +338,43 @@ impl<R: Read> XtcReader<R> {
             self.frames += 1;
         }
         Some(result)
+    }
+}
+
+impl<R: Read + std::io::Seek> XtcReader<R> {
+    /// Advance one frame without decoding its coordinates. The header,
+    /// compressed-stream parameters, payload length and zero padding are
+    /// checked; the packed coordinate bitstream is skipped by seeking.
+    /// Callers stop at the first `None` or error.
+    pub(crate) fn skip_frame(&mut self) -> Option<Result<(), XtcError>> {
+        let magic = match self.input.first_i32() {
+            Ok(Some(v)) => v,
+            Ok(None) => return None,
+            Err(e) => return Some(Err(e.into())),
+        };
+        let result = if self.frames >= self.max_frames {
+            Err(XtcError::Limit)
+        } else {
+            self.skip_body(magic)
+        };
+        self.frames += 1;
+        Some(result)
+    }
+    fn skip_body(&mut self, magic: i32) -> Result<(), XtcError> {
+        let (atoms, ..) = self.header(magic)?;
+        if atoms > 9 {
+            packed_parameters(&mut self.input)?;
+            let length = compressed_length(&mut self.input)?;
+            self.input.skip_opaque(length)?;
+        } else {
+            for _ in 0..atoms * 3 {
+                if !self.input.real(4)?.is_finite() {
+                    return Err(XtcError::Invalid("coordinate"));
+                }
+            }
+        }
+        self.atoms = Some(atoms);
+        Ok(())
     }
 }
 

@@ -112,3 +112,27 @@ fn refuses_unknown_formats_and_bad_json() {
         .unwrap();
     assert!(!out.status.success());
 }
+
+#[test]
+fn dcd_refuses_a_rotated_cell_and_names_xtc_or_trr() {
+    let dir = std::env::temp_dir().join(format!("chematic-traj-cli-rot-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("rotated.json");
+    std::fs::write(
+        &input,
+        r#"[{"positions":[[0,0,0],[0,8,0]],"cell":[[0,10,0],[-20,0,0],[0,0,30]],"step":0,"time_ps":0}]"#,
+    )
+    .unwrap();
+    let output = dir.join("rotated.dcd");
+    let (ok, _, err) = convert(input.to_str().unwrap(), "json", "dcd", Some(&output));
+    assert!(
+        !ok && err.contains("standard orientation") && err.contains("XTC or TRR"),
+        "{err}"
+    );
+    assert!(!output.exists());
+    for format in ["xtc", "trr"] {
+        let path = dir.join(format!("rotated.{format}"));
+        let (ok, _, err) = convert(input.to_str().unwrap(), "json", format, Some(&path));
+        assert!(ok, "{format}: {err}");
+    }
+}

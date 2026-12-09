@@ -1,5 +1,5 @@
 //! Bounded XDR primitives for binary trajectory formats.
-use std::io::{self, Read};
+use std::io::{self, Read, Seek, SeekFrom};
 
 #[derive(Debug)]
 pub enum XdrError {
@@ -103,6 +103,31 @@ impl<R: Read> XdrReader<R> {
         }
         data.truncate(length);
         Ok(data)
+    }
+}
+
+impl<R: Read + Seek> XdrReader<R> {
+    /// Skip padded opaque data. The final word is read so that truncation and
+    /// non-zero padding are still detected; the rest is skipped by seeking.
+    pub fn skip_opaque(&mut self, length: usize) -> Result<(), XdrError> {
+        let padded = length.checked_add(3).ok_or(XdrError::Limit)? & !3;
+        if padded as u64 > self.remaining_budget() {
+            return Err(XdrError::Limit);
+        }
+        if padded == 0 {
+            return Ok(());
+        }
+        let jump = padded as u64 - 4;
+        self.inner
+            .seek(SeekFrom::Current(jump as i64))
+            .map_err(XdrError::Io)?;
+        self.consumed += jump;
+        let mut last = [0; 4];
+        self.exact(&mut last)?;
+        if last[4 - (padded - length)..].iter().any(|&b| b != 0) {
+            return Err(XdrError::Invalid);
+        }
+        Ok(())
     }
 }
 

@@ -61,6 +61,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Python and WASM builds from source take the surface and trajectory
   bindings as opt-in Cargo features (`surface`, `trajectory`); the published
   wheels and npm package include both.
+- `XtcIndex::scan` (Rust) builds an XTC seek index from frame headers and
+  compressed lengths without decoding coordinates: 0.045 s instead of 1.18 s
+  for a 105 MB, 50,000-atom file. Headers, padding, truncation and limits are
+  still checked; packed coordinates are validated when a frame is read.
+  `XtcIndex::build` keeps full up-front validation. Large-file cold/warm read
+  measurements against MDAnalysis and mdtraj are in
+  `validation/results/trajectory-scale-2026-12-09/`.
 - Whole-file XTC / TRR / DCD reading and writing in Python
   (`read_trajectory`, `write_trajectory`), WASM (`read_trajectory_json`,
   `write_trajectory`) and the CLI (`chematic trajectory-convert`, to and from
@@ -154,6 +161,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- DCD writing (Rust `write_frames`, Python `write_trajectory`, WASM
+  `write_trajectory`, CLI `trajectory-convert`) now refuses cells that are not
+  in the standard orientation (a along +x, b in the xy plane) instead of
+  silently rotating the cell, which changed periodic distances; use XTC or
+  TRR for such cells.
 - Reactions, `run_smirks_checked(..., rdkit_compat=True)`: products now
   match RDKit 2026.09.3 `RunReactants` on all 308,380 applications of the
   USPTO-50k train templates (retro on own and other products, forward on own
