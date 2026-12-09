@@ -17,6 +17,9 @@ afterwards, UFF if MMFF94 cannot type the molecule):
   and energy, then prune symmetry-aware heavy-atom RMSD to at most ten
 * ``chematic-compact10-distance`` ``compact_conformer_ensemble`` with MMFF94's
   distance-dependent dielectric (ε = 4r) for minimization and ranking
+* ``rdkit-v3-postmin10-distance`` (opt-in) ``rdkit-v3-postmin10`` with RDKit's
+  own MMFF94 set to the same dielectric (``SetMMFFDielectricModel(2)``,
+  constant 4): the RDKit counterpart of ``chematic-compact10-distance``
 * ``chematic-v4`` ``mol.etkdg_v4_aio_embed_seeds`` (seeds 42..), only when
   the installed wheel has it
 
@@ -40,7 +43,7 @@ SEED = 42
 ITERS = 500
 FF_UNSUPPORTED = "force-field-unsupported: neither MMFF94 nor UFF has complete parameters"
 ARMS = ("rdkit-v3", "rdkit-v4", "chematic", "chematic-v4", "chematic-quality10", "chematic-compact10",
-        "rdkit-v3-prune10", "chematic-compact10-distance")
+        "rdkit-v3-prune10", "chematic-compact10-distance", "rdkit-v3-postmin10-distance")
 
 
 def postmin_selection(mol, statuses, energies, limit=10, threshold=1.0):
@@ -90,10 +93,26 @@ def worker(arm, smiles, confs, seed=SEED, optimized_only=False):
             chosen = range(len(ids)) if indices is None else indices
             return [[list(mh.GetConformer(ids[i]).GetAtomPosition(a)) for a in range(heavy)] for i in chosen]
 
-        if not (optimized_only and arm == "rdkit-v3-postmin10"):
+        postmin = arm in ("rdkit-v3-postmin10", "rdkit-v3-postmin10-distance")
+        if not (optimized_only and postmin):
             out["embedded"] = grab()
         t = time.perf_counter()
-        if AllChem.MMFFHasAllMoleculeParams(mh):
+        if arm == "rdkit-v3-postmin10-distance" and AllChem.MMFFHasAllMoleculeParams(mh):
+            # Same recipe as chematic-compact10-distance: MMFF94 with the
+            # distance-dependent dielectric (model 2, epsilon 4) for
+            # minimization and ranking, then energy order and 1.0 Å pruning.
+            from rdkit.Chem import rdForceFieldHelpers as FH
+
+            props = FH.MMFFGetMoleculeProperties(mh)
+            props.SetMMFFDielectricModel(2)
+            props.SetMMFFDielectricConstant(4.0)
+            res = []
+            for cid in ids:
+                ff = FH.MMFFGetMoleculeForceField(mh, props, confId=cid)
+                status = ff.Minimize(maxIts=ITERS)
+                res.append((status, ff.CalcEnergy()))
+            out["ff"] = "MMFF94-distance"
+        elif AllChem.MMFFHasAllMoleculeParams(mh):
             res = AllChem.MMFFOptimizeMoleculeConfs(mh, maxIters=ITERS, numThreads=1)
             out["ff"] = "MMFF94"
         else:
@@ -104,7 +123,7 @@ def worker(arm, smiles, confs, seed=SEED, optimized_only=False):
         out["opt_s"] = time.perf_counter() - t
         out["status"] = [s for s, _ in res]
         out["energy"] = [e for _, e in res]
-        if arm == "rdkit-v3-postmin10":
+        if postmin:
             # Match the compact selection order after optimizing the same
             # number of unpruned candidates. Include selection in the cost.
             t = time.perf_counter()
