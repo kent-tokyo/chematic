@@ -5,10 +5,12 @@ For each SMILES: Python ``chematic.convert_to_mol2_checked(text, "smiles")``,
 ``chematic convert --input-format smiles --output-format mol2 --checked`` and
 WASM ``convert_to_mol2_checked_json`` (defaults: seed 42, 2 seeds, V2000
 fallback). A molecule ``matches`` when the three JSON results are equal
-(format, method, reason, text and counts), with decimal numbers in the record texts compared to
-1e-4 (Å): the WASM build's math library can differ from the native one in the
-last bits of 2D layout coordinates, which the MOL2 writer prints at full
-precision. Exact text equality is counted separately. As an outside check, each output
+(format, method, reason, identities, counts and every non-numeric token of
+the texts). Coordinates are not required to be bit-identical: the WASM build
+uses Rust's libm while native builds use the platform C library (as RDKit
+does), so 2D layout and 3D embedding coordinates can differ in the last bits,
+and minimization can amplify that. The largest numeric difference and the
+count of exactly equal texts are reported. As an outside check, each output
 record is read with RDKit and its canonical isomeric SMILES compared with
 RDKit's for the input (``rdkit_same``); this is informational.
 
@@ -31,6 +33,9 @@ RDLogger.DisableLog("rdApp.*")
 HERE = Path(__file__).resolve().parent
 
 
+DEV_BINS = (0.0, 1e-12, 1e-6, 1e-3, 1e-1, float("inf"))
+
+
 def _num(token):
     try:
         return float(token) if "." in token else None
@@ -38,38 +43,43 @@ def _num(token):
         return None
 
 
-def same_text(a, b, tol=1e-4):
-    """Texts equal token by token, decimal numbers within ``tol``."""
+def text_deviation(a, b):
+    """Largest difference between the decimal numbers of two texts that are
+    otherwise equal token by token, or None when they differ elsewhere."""
     if a == b:
-        return True
+        return 0.0
     if not isinstance(a, str) or not isinstance(b, str):
-        return False
+        return None
     ta, tb = a.split(), b.split()
     if len(ta) != len(tb):
-        return False
+        return None
+    dev = 0.0
     for x, y in zip(ta, tb):
         if x == y:
             continue
         fx, fy = _num(x), _num(y)
-        if fx is None or fy is None or abs(fx - fy) > tol:
-            return False
-    return True
+        if fx is None or fy is None:
+            return None
+        dev = max(dev, abs(fx - fy))
+    return dev
 
 
-def equivalent(a, b):
-    """Results equal, record and file texts compared with ``same_text``."""
+def deviation(a, b):
+    """None when results differ in anything but decimal numbers of the texts
+    (format, method, reason, identities, counts, atom/bond lines); otherwise
+    the largest numeric difference."""
     if a == b:
-        return True
+        return 0.0
     if set(a) != set(b) or "records" not in a or len(a["records"]) != len(b["records"]):
-        return False
-    if any(a[k] != b[k] for k in a if k not in ("records", "text")) or not same_text(a.get("text"), b.get("text")):
-        return False
+        return None
+    if any(a[k] != b[k] for k in a if k not in ("records", "text")):
+        return None
+    devs = [text_deviation(a.get("text"), b.get("text"))]
     for ra, rb in zip(a["records"], b["records"]):
         if set(ra) != set(rb) or any(ra[k] != rb[k] for k in ra if k != "text"):
-            return False
-        if not same_text(ra.get("text"), rb.get("text")):
-            return False
-    return True
+            return None
+        devs.append(text_deviation(ra.get("text"), rb.get("text")))
+    return None if None in devs else max(devs)
 
 
 def via_python(smiles):
@@ -120,11 +130,15 @@ def main():
     lines = [l.split()[0] for l in Path(args.smi).read_text().splitlines() if l.strip()]
     smiles = lines[args.start:args.stop]
     wasm = via_wasm(args.wasm_pkg, smiles)
-    rows, methods, rd, exact = [], Counter(), Counter(), 0
+    rows, methods, rd, exact, max_dev, coord_dev = [], Counter(), Counter(), 0, 0.0, Counter()
     for i, (s, w) in enumerate(zip(smiles, wasm)):
         py, cli = via_python(s), via_cli(args.cli, s)
         exact += py == cli == w
-        same = equivalent(py, cli) and equivalent(py, w)
+        dev = [deviation(py, cli), deviation(py, w)]
+        same = None not in dev
+        if same:
+            max_dev = max(max_dev, *dev)
+            coord_dev[min(k for k in DEV_BINS if k >= max(dev))] += 1
         rec = (py.get("records") or [{}])[0]
         methods[str(rec.get("method"))] += 1
         rdk = rdkit_same(s, py)
@@ -136,6 +150,8 @@ def main():
         "molecules": len(smiles),
         "surfaces_differ": len(rows),
         "surfaces_identical_text": exact,
+        "max_number_deviation": max_dev,
+        "molecules_by_max_deviation": {f"<={k:g}": coord_dev[k] for k in DEV_BINS},
         "methods": dict(methods),
         "rdkit_reads_back_same_smiles": dict(rd),
     }
