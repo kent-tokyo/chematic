@@ -62,6 +62,40 @@ impl XtcIndex {
             max_atoms,
         })
     }
+    /// Record offsets from frame headers without decoding coordinates, starting
+    /// at the current stream position. Headers, the atom count, compressed
+    /// stream parameters, payload lengths, padding and truncation are checked
+    /// as in [`XtcIndex::build`]; the packed coordinates of each frame are
+    /// decoded and validated only when [`XtcIndex::read_frame`] reads it.
+    /// Use [`XtcIndex::build`] when every frame must be proven decodable first.
+    pub fn scan<R: Read + Seek>(
+        input: &mut R,
+        max_bytes: u64,
+        max_atoms: usize,
+        max_frames: usize,
+    ) -> Result<Self, XtcIndexError> {
+        let start = input.stream_position()?;
+        let mut reader = XtcReader::new(input, max_bytes, max_atoms, max_frames);
+        let mut offsets = Vec::new();
+        loop {
+            let offset = start
+                .checked_add(reader.consumed())
+                .ok_or(XtcIndexError::InvalidOffset)?;
+            match reader.skip_frame() {
+                Some(Ok(())) => offsets.push(offset),
+                Some(Err(e)) => return Err(e.into()),
+                None => break,
+            }
+        }
+        let end = start
+            .checked_add(reader.consumed())
+            .ok_or(XtcIndexError::InvalidOffset)?;
+        Ok(Self {
+            offsets,
+            end,
+            max_atoms,
+        })
+    }
     pub fn len(&self) -> usize {
         self.offsets.len()
     }
