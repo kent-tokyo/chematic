@@ -468,6 +468,19 @@ pub fn render_svg_with_label_colors(
     opts: &RenderOptions,
     labels: &LabelColors,
 ) -> String {
+    render_svg_with_bond_colors(mol, layout, opts, labels, &[])
+}
+
+/// [`render_svg_with_label_colors`] where the bonds in `bond_colors` get a
+/// highlight underlay in their own color (drawn after the
+/// [`RenderOptions::highlight_bonds`] underlays).
+pub(crate) fn render_svg_with_bond_colors(
+    mol: &Molecule,
+    layout: &Layout,
+    opts: &RenderOptions,
+    labels: &LabelColors,
+    bond_colors: &[(BondIdx, String)],
+) -> String {
     // R4: cleaner than the uninit-borrow dance; kekulize failure silently falls back to aromatic.
     let maybe_kekule: Option<Molecule> = if opts.kekulize {
         kekulize(mol).ok().map(|kr| apply_kekule(mol, &kr))
@@ -516,12 +529,38 @@ pub fn render_svg_with_label_colors(
         ));
     }
 
+    write_colored_bond_underlays(mol, layout, bond_colors, &mut svg);
     write_bonds_highlighted(mol, layout, opts, ctx.bond_color, &mut svg);
 
     write_atom_labels_ctx(mol, layout, &ctx, &mut svg);
 
     svg.push_str("</svg>");
     svg
+}
+
+/// Highlight underlays for bonds with their own color.
+fn write_colored_bond_underlays(
+    mol: &Molecule,
+    layout: &Layout,
+    bond_colors: &[(BondIdx, String)],
+    out: &mut String,
+) {
+    for (bond_idx, color) in bond_colors {
+        if bond_idx.0 as usize >= mol.bond_count() {
+            continue;
+        }
+        let bond = mol.bond(*bond_idx);
+        let (p1, p2) = linear_carbon::bond_endpoints(mol, layout, bond.atom1, bond.atom2);
+        out.push_str(&format!(
+            "  <line class=\"bond-highlight\" x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\" \
+             stroke=\"{}\" stroke-width=\"8.0\" stroke-opacity=\"0.5\" stroke-linecap=\"round\" fill=\"none\"/>\n",
+            F2(p1.x),
+            F2(p1.y),
+            F2(p2.x),
+            F2(p2.y),
+            escape_xml(color),
+        ));
+    }
 }
 
 /// Render `mol` with embedded SMILES metadata in the SVG.

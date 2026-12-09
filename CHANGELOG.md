@@ -8,6 +8,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Reaction drawings: agents (`reactants>agents>products`) drawn smaller above
+  the arrow, which grows to fit them; optional atom-map numbers,
+  per-reactant colors (RDKit's `highlightByReactant`) and a reaction-centre
+  highlight (bonds broken, formed or changed, from the atom maps). With atom
+  maps each product's kept atoms are drawn where its main reactant has them
+  (template layout; a product with wedges is redrawn on the new coordinates
+  only when no wedge is lost, otherwise turned as a whole), never with more
+  clashes or crossings than its own drawing. Rust
+  `ReactionDrawOptions`, `depict_reaction_svg_with`, `reaction_layouts`;
+  Python `reaction_svg(..., show_agents=, show_atom_maps=,
+  highlight_by_reactant=, reactant_colors=, highlight_reaction_center=,
+  reaction_center_color=, align_products=, dark=, kekulize=, background=)`
+  and `reaction_coords`; WASM `depict_reaction_svg_with_options`.
+- Template-matched 2D layout (RDKit's `GenerateDepictionMatching2DStructure`):
+  Rust `compute_layout_with_template`, Python `Mol.depict_data_matching`.
+- `scripts/benchmarks/reaction_depiction_quality.py`: reaction depiction
+  consistency and product drawing quality against RDKit and Indigo.
+
+### Changed
+
+- `depict_reaction_svg` / `reaction_svg` now draw a reaction's agents.
+
 ## [1.3.4] - 2026-12-09
 
 ### Added
