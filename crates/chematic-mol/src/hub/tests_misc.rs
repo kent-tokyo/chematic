@@ -219,3 +219,12 @@ fn alchemy_types_open_babel_reads() {
     let so = "    2 ATOMS,     1 BONDS,     0 CHARGES\n    1 SO      0.0 0.0 0.0  0.0\n    2 C3      1.8 0.0 0.0  0.0\n    1     1     2  SINGLE\n";
     assert_eq!(hub_read("alc", so, &o).unwrap()[0].atomic_numbers, [16, 6]);
 }
+
+#[test]
+fn hub_convert_reports_an_unknown_output_format_before_reading() {
+    let err = hub_convert("not parsed", "smi", "xyzzy", &HubOptions::default()).unwrap_err();
+    assert!(
+        matches!(err, HubError::UnknownFormat(ref id) if id == "xyzzy"),
+        "{err}"
+    );
+}

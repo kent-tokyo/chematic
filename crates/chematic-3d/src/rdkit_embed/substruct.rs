@@ -419,6 +419,7 @@ mod tests {
             ("[N;H1]", 1),
             ("[*]!@[*]", 36),
             ("[C]=,#[*]", 2),
+            ("[#6]$[#6]", 0),
         ] {
             let query = chematic_smarts::parse_smarts(smarts).unwrap();
             assert_eq!(substruct_match(&target, &query).len(), expected, "{smarts}");

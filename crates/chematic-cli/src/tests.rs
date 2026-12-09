@@ -662,3 +662,15 @@ fn moljson_hydrogen_authority_survives_cli_conversion() {
         );
     }
 }
+
+#[test]
+fn convert_text_names_unsupported_formats() {
+    assert_eq!(
+        convert_text("C", "xyzzy", "smiles").unwrap_err(),
+        "unsupported input format: xyzzy"
+    );
+    assert_eq!(
+        convert_text("C", "smi", "xyzzy").unwrap_err(),
+        "unsupported output format: xyzzy"
+    );
+}
