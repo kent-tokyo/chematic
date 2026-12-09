@@ -35,7 +35,7 @@ jobs:
         with:
           python-version: '3.13'
       - name: Install pinned comparators and build tooling
-        run: python -m pip install 'maturin==1.13.3' 'numpy<3' 'rdkit==2026.9.1' 'cosmolkit==0.5.0'
+        run: python -m pip install --require-hashes -r .github/requirements/maturin-cosmolkit.txt
       - name: Build candidate and fetch the previous release
         shell: bash
         env:

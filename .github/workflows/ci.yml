@@ -207,7 +207,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install pinned external readers
-        run: python3 -m pip install 'epam.indigo==1.46.0' 'rdkit==2025.9.3'
+        run: python3 -m pip install --require-hashes -r .github/requirements/indigo-rdkit-2025.9.3.txt
       - name: Build current CLI
         run: cargo build --locked -p chematic-cli
       - name: Verify ordinary V3000 round trip
@@ -299,7 +299,7 @@ jobs:
       - name: Build CPython 3.14 wheel
         run: |
           python -m venv .venv
-          .venv/bin/pip install maturin 'pytest<9' 'pytest-asyncio>=0.23,<1' numpy --quiet
+          .venv/bin/pip install --quiet --require-hashes -r .github/requirements/maturin-pytest.txt
           .venv/bin/maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter .venv/bin/python --out dist/py314
           .venv/bin/pip install dist/py314/chematic-*-cp314-*.whl --quiet
           .venv/bin/python -c "import sys, importlib.metadata as m, chematic; print(sys.version, m.version('chematic'))"
@@ -336,7 +336,7 @@ jobs:
           VIRTUAL_ENV: ${{ github.workspace }}/.venv
         run: |
           python -m venv .venv
-          .venv/bin/pip install maturin 'pytest<9' 'pytest-asyncio>=0.23,<1' numpy --quiet
+          .venv/bin/pip install --quiet --require-hashes -r .github/requirements/maturin-pytest.txt
           .venv/bin/maturin develop --release -m crates/chematic-py/Cargo.toml
       - name: Rust unit tests (chematic-py)
         run: cargo test -p chematic-py --lib --no-default-features --quiet
@@ -384,7 +384,7 @@ jobs:
           .venv/bin/python scripts/validation/check_pdbqt_atom_data.py --output /tmp/pdbqt-atom-data.json
       - name: RDKit 2026 HBA parity from installed source wheel
         run: |
-          .venv/bin/pip install 'rdkit==2026.3.6' --quiet
+          .venv/bin/pip install --quiet --require-hashes -r .github/requirements/rdkit-2026.3.6.txt
           .venv/bin/maturin build --release -m crates/chematic-py/Cargo.toml --interpreter .venv/bin/python --out dist/hba-wheel
           .venv/bin/python scripts/checks/check_python_stubs.py --wheel "dist/hba-wheel/chematic-*.whl"
           .venv/bin/pip install --force-reinstall --no-deps dist/hba-wheel/chematic-*.whl
@@ -408,7 +408,7 @@ jobs:
           .venv/bin/python scripts/validation/a6_platform_gate.py --rows validation/results/a6-source-265-linux.jsonl --scored validation/results/a6-source-265-linux.scored.jsonl --scope source-linux-x86_64 --output validation/results/a6-source-265-linux.gate.json
       - name: RDKit 2026.09.1 R-group hydrogen columns from source wheel
         run: |
-          .venv/bin/pip install 'rdkit==2026.09.1' --quiet
+          .venv/bin/pip install --quiet --require-hashes -r .github/requirements/rdkit-2026.9.1.txt
           .venv/bin/python scripts/validation/rdkit_rgroup_hydrogen_gate.py --output validation/results/rdkit-rgroup-hydrogen-source-wheel-linux.json
       - name: Retain HBA source-wheel parity result
         if: always()
@@ -448,7 +448,7 @@ jobs:
       - name: Build source wheel and compare fixed A6 rows with the selected published release
         run: |
           python -m venv .venv
-          .venv/bin/pip install --index-url https://pypi.org/simple maturin numpy
+          .venv/bin/pip install --index-url https://pypi.org/simple --require-hashes -r .github/requirements/maturin-numpy.txt
           .venv/bin/maturin build --release -m crates/chematic-py/Cargo.toml --interpreter .venv/bin/python --out dist/a6-source-wheel
           .venv/bin/python scripts/checks/check_python_stubs.py --wheel "dist/a6-source-wheel/chematic-*.whl"
           .venv/bin/pip install --no-deps dist/a6-source-wheel/chematic-*.whl
@@ -494,7 +494,7 @@ jobs:
         run: |
           test "$(uname -m)" = arm64
           python3 -m venv .venv
-          .venv/bin/pip install maturin 'rdkit==2026.3.6' numpy --quiet
+          .venv/bin/pip install --quiet --require-hashes -r .github/requirements/maturin-rdkit-2026.3.6.txt
           .venv/bin/maturin build --release -m crates/chematic-py/Cargo.toml --interpreter .venv/bin/python --out dist/hba-wheel
           .venv/bin/python scripts/checks/check_python_stubs.py --wheel "dist/hba-wheel/chematic-*.whl"
           .venv/bin/pip install --no-deps dist/hba-wheel/chematic-*.whl
@@ -561,7 +561,7 @@ jobs:
       - name: Build the release-profile wheel
         run: |
           python -m venv .venv
-          .venv/Scripts/python -m pip install maturin --quiet
+          .venv/Scripts/python -m pip install --quiet --require-hashes -r .github/requirements/maturin.txt
           .venv/Scripts/maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter .venv/Scripts/python.exe --out dist/source-wheel
           .venv/Scripts/python scripts/checks/check_python_stubs.py --wheel "dist/source-wheel/chematic-*.whl"
       - name: Share the exact wheel with both Windows qualifications
@@ -591,7 +591,7 @@ jobs:
       - name: Install the wheel and pytest dependencies
         run: |
           python -m venv .venv
-          .venv/Scripts/python -m pip install 'pytest<9' 'pytest-asyncio>=0.23,<1' 'pytest-timeout==2.4.0' numpy 'rdkit==2026.3.6' --quiet
+          .venv/Scripts/python -m pip install --quiet --require-hashes -r .github/requirements/pytest-rdkit-2026.3.6.txt
           .venv/Scripts/python -m pip install --no-deps dist/source-wheel/chematic-*.whl
       - name: Run every Python binding test in bounded batches
         run: |
@@ -631,7 +631,7 @@ jobs:
       - name: Install the release-profile wheel
         run: |
           python -m venv .venv
-          .venv/Scripts/python -m pip install numpy 'rdkit==2026.3.6' --quiet
+          .venv/Scripts/python -m pip install --quiet --require-hashes -r .github/requirements/rdkit-2026.3.6.txt
           .venv/Scripts/python -m pip install --no-deps dist/source-wheel/chematic-*.whl
       - name: Reaction 83-row and SMARTS 310k gates
         run: |
@@ -835,12 +835,12 @@ jobs:
           python-version: "3.12"
       - name: Build and verify generated Parent reference
         run: |
-          pip install -r requirements-docs.txt
+          pip install --require-hashes -r .github/requirements/docs.txt
           mkdocs build --strict --site-dir _parent_docs_site
           python scripts/checks/check_parent_api_docs.py --site-dir _parent_docs_site
       - name: Validate CITATION.cff
         run: |
-          pip install cffconvert --quiet
+          pip install --quiet --require-hashes -r .github/requirements/cffconvert.txt
           cffconvert --validate
       - name: Validate benchmark index
         run: python3 scripts/checks/check_benchmark_index.py

@@ -40,12 +40,13 @@ jobs:
           python-version: '3.12'
       - name: Build the candidate wheel
         run: |
-          python -m pip install 'maturin==1.13.3'
+          python -m pip install --require-hashes -r .github/requirements/maturin.txt
           git rev-parse HEAD | tee candidate-source-commit.txt
           maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out candidate-wheel
           python -m pip download --only-binary=:all: --no-deps -d rdkit-wheel 'rdkit==2026.9.3'
           shasum -a 256 candidate-wheel/*.whl rdkit-wheel/*.whl | tee wheel-sha256.txt
-          python -m pip install candidate-wheel/*.whl rdkit-wheel/*.whl numpy
+          python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
+          python -m pip install --no-deps candidate-wheel/*.whl rdkit-wheel/*.whl
       - name: InChI profiles
         run: |
           python scripts/validation/published_inchi_profiles.py \
@@ -103,17 +104,17 @@ jobs:
           python-version: '3.12'
       - name: Build the candidate wheel
         run: |
-          python -m pip install 'maturin==1.13.3'
+          python -m pip install --require-hashes -r .github/requirements/maturin.txt
           git rev-parse HEAD | tee candidate-source-commit.txt
           maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out candidate-wheel
       - name: Install chematic and the pinned RDKit in separate environments
         run: |
           python -m venv chem-env
-          chem-env/bin/python -m pip install --disable-pip-version-check "json5==0.15.0" "numpy==2.0.2"
+          chem-env/bin/python -m pip install --disable-pip-version-check --require-hashes -r .github/requirements/json5-numpy.txt
           chem-env/bin/python -m pip install --disable-pip-version-check --no-deps candidate-wheel/chematic-*.whl
           python -m venv rdkit-env
           rdkit-env/bin/python scripts/release/install_pinned_rdkit.py
-          rdkit-env/bin/python -m pip install --disable-pip-version-check "json5==0.15.0"
+          rdkit-env/bin/python -m pip install --disable-pip-version-check --require-hashes -r .github/requirements/json5.txt
           rdkit-env/bin/python -c "from rdkit import rdBase; assert rdBase.rdkitVersion == '2026.03.6', rdBase.rdkitVersion"
       - name: Fetch the pinned BioTransformer rule tables
         run: python scripts/generators/fetch_biotransformer_rules.py --out-dir bt-rules

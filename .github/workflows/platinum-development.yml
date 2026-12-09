@@ -40,7 +40,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install comparison tools
-        run: python -m pip install 'maturin==1.13.3' 'rdkit==2026.9.2' 'numpy<3'
+        run: python -m pip install --require-hashes -r .github/requirements/maturin-rdkit-2026.9.2.txt
       - name: Build and install source wheel
         run: |
           maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist/platinum-wheel

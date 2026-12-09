@@ -1,0 +1,4 @@
+maturin==1.13.3
+FPSim2==0.7.5
+rdkit==2026.9.3
+numpy<3
