@@ -7,6 +7,20 @@ host, runtime, options, and timed boundary.
 Start with the [benchmark method](../docs/reference/benchmark.md). Use the
 [complete inventory](archive-index.md) only when you need a historical record.
 
+## Headline speed results
+
+| Question | Record | Result |
+|---|---|---|
+| How fast are 100 SMARTS patterns over one million ChEMBL molecules? | [Million SMARTS](2026-12-08-million-smarts/README.md) ([#1734](https://github.com/kent-tokyo/chematic/pull/1734)) | chematic 1.3.1 18.6 s, RDKit 2026.9.3 389.4 s (~21×), COSMolKit 0.6.5 399.3 s; batch `SmartsSet` call vs per-pattern calls |
+| How fast is Morgan radius-2 fingerprint generation over the same million SMILES? | [Million Morgan](2026-12-08-million-morgan/README.md) ([#1733](https://github.com/kent-tokyo/chematic/pull/1733)) | 9.0 s vs RDKit 77.7 s (~8.6×), COSMolKit 63.4 s |
+| How fast is TPSA over the same million SMILES? | [Million TPSA](2026-12-08-million-tpsa/README.md) ([#1732](https://github.com/kent-tokyo/chematic/pull/1732)) | 6.0 s vs RDKit 2025.09.3 57.1 s (~9.5×), COSMolKit 53.9 s |
+
+All three are single-thread runs on one Apple M4 with published wheels and
+identical outputs across packages. Quote them as "fastest of the three packages
+compared on these workloads", not as an overall toolkit ranking. The
+[speed comparison page](../docs/reference/speed-comparison.md) also lists
+workloads where another tool is faster.
+
 ## Current entry points
 
 One record per question, grouped by topic. Each record states its own corpus,
