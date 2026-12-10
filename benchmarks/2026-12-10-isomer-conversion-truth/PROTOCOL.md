@@ -1,0 +1,270 @@
+# Isomer identity and conversion preservation against tool-independent truth: pre-registered scoring specification (2026-12-10)
+
+Status: **registered, week 1 of the plan.** Written and committed before any
+truth data are fetched, before any referee code exists, and before any tool
+has been run on the sets below. Later edits are allowed only as dated
+amendments at the end of this file; an amendment made after a set has been
+scored cannot change how that set is scored.
+
+## Question
+
+On small molecules, does each toolkit
+
+1. treat the same molecule as the same (atom order, spelling and file format
+   must not change its identity),
+2. tell different isomers apart (enantiomers, diastereomers, E/Z isomers,
+   isotopologues, "unspecified" vs "specified"), and
+3. keep the structure when converting between formats (no stereo flip, no
+   stereo loss, no stereo invented where the source left it unspecified, no
+   change of constitution, charge or isotope)?
+
+The answer is graded against truth that **no compared toolkit produces**:
+the experimental/ideal 3D geometry and connectivity deposited in the wwPDB
+Chemical Component Dictionary (real-data set), construction rules (variants),
+and published standards or literature (hard cases). RDKit agreement is not
+truth.
+
+## Compared versions (fixed)
+
+| Tool | Version | Distribution | Binding |
+|---|---|---|---|
+| chematic | candidate frozen in week 6 (pilot: 1.3.4 and `main`) | PyPI wheel | Python |
+| RDKit | 2026.9.3 | PyPI `rdkit` | Python |
+| Open Babel | 3.2.1 | PyPI `openbabel` | Python (`openbabel.pybel`) |
+| CDK | 2.14.1 | `cdk-2.14.1.jar` from the CDK GitHub release, SHA-256 `9b7b9b6b64b7cb0aeb9475ac3584a7ce4226fd922a9ebe8ba3da7b7653af2985` | JPype |
+| OpenEye OEChem, ChemAxon | added only if a licence is provided before week 6; otherwise not reported | — | — |
+
+Runner: GitHub-hosted `ubuntu-24.04`, x86-64, Python 3.12. A claim about the
+WASM or Rust distributions requires repeating the final run with the
+published npm package or crate respectively; the PyPI result does not carry
+over.
+
+Each tool is driven by one adapter file (`scripts/validation/isomer_truth/adapters/<tool>.py`)
+using that tool's default settings and the documented call for each step
+(for example 2D layout before writing a drawing from SMILES:
+RDKit `Compute2DCoords`, Open Babel `gen2D`, CDK `StructureDiagramGenerator`,
+chematic default writer). No per-molecule options, retries or fallbacks.
+Adapter files are frozen by SHA-256 together with the chematic candidate;
+a change after freezing voids the run.
+
+## Truth
+
+### Referee
+
+Truth and grading come from a **referee**: a pure-Python implementation
+(standard library + `networkx` only; it imports no cheminformatics toolkit)
+that
+
+- reads and writes plain isomeric SMILES (OpenSMILES), MDL V2000 and V3000
+  (3D coordinates, 2D wedges/hashes, "either" bonds, `M  ISO`, `M  CHG`,
+  `MASS=`, `CHG=`, `CFG=`), CDXML, and CDX (read; CDX write only to create
+  inputs);
+- represents a molecule as a labelled graph (element, formal charge, isotope,
+  explicit H count, bond order) plus stereo elements: tetrahedral
+  (incl. N+, P, S, Se, Si and isotope-induced centres), double-bond E/Z
+  (incl. rings of 8 or more), allene and atropisomer axes; each element is
+  *specified* with a parity relative to its neighbour order, or *unspecified*;
+- decides identity by graph isomorphism that must also map every stereo
+  parity consistently (so meso forms and stereo made equivalent by symmetry
+  come out "same" without any perception rule);
+- defines an element as stereogenic when inverting it alone gives a
+  molecule that is not identical by the rule above.
+
+No aromaticity model, valence model or CIP rule is used for grading.
+Bond orders are compared after Kekulé/aromatic normalisation by the referee's
+own matching (an aromatic output must admit a Kekulé assignment equal to
+the truth's up to automorphism).
+
+Referee validation before any scoring (results committed with the referee):
+unit cases written by hand for every stereo element type; the 300 molecules
+of the CIP validation suite (Hanson et al. 2018) checked for identity of each
+molecule with itself under 10 random atom orders and with each single
+inversion; every case where the referee disagrees with **all** four tools is
+sent to human adjudication (below) and the referee is fixed or the case is
+excluded with its reason, before the final run.
+
+### Real-data set (target ~3,000 molecules)
+
+- Source: wwPDB CCD mmCIF (`components.cif`) entries, NON-POLYMER, first
+  released **2019-01-01 to 2020-12-31**. Every PDB window used by earlier
+  chematic holdouts (2021-01 onward) is excluded by construction.
+- Truth structure: CCD bonds (`chem_comp_bond`, value_order, aromatic flag),
+  formal charges, and the **ideal coordinates** for stereo parity. A
+  component is excluded (reason recorded) if its ideal and model coordinates
+  disagree on any stereo parity, if a stereogenic element is planar within
+  0.05 Å (signed-volume tolerance), if ideal coordinates are missing, or if
+  CCD `pdbx_stereo_config` (R/S/E/Z flags) contradicts the geometry on
+  stereogenicity (flags are used only as this consistency check, not as
+  labels).
+- Filters: organic elements (H, B, C, N, O, F, Si, P, S, Cl, Se, Br, I),
+  one fragment, 6-100 heavy atoms, at least 50 % of components keep a
+  stereogenic element (stratified sampling to this share; the rest are
+  stereo-free controls for false assignment).
+- Overlap screen against all development data (rdkit-js 10k, ChEMBL and
+  stress corpora, every committed holdout manifest, CIP corpora under
+  `validation/`): drop a component whose InChIKey connectivity block or
+  generic Bemis-Murcko scaffold appears in any of them. The screen uses
+  RDKit only to compute keys; the counts removed are reported.
+- Order: sha256 of the component id; take the first 3,000 survivors.
+  The final N is confirmed after the pilot (below) and before the final run.
+
+### Hard cases (target ~300)
+
+Categories, each with a minimum of 15 cases: bridgehead C and N (incl.
+Tröger's base), atropisomer axes (biaryl, amide), allenes and cumulenes,
+unspecified E/Z next to specified ones, E/Z in rings of 8-12 atoms,
+pseudo-asymmetric centres (r/s), meso and C2-symmetric diastereomers,
+isotope-induced stereocentres (D, 13C), heteroatom centres (sulfoxide,
+sulfonium, phosphine oxide, phosphonium, ammonium, silicon), stereo next to
+charge-separated groups, enhanced stereo groups (V3000 only), and molecules
+where the same constitution appears with two or more stereo spellings.
+Truth for each case is recorded with its basis (standard, literature DOI or
+construction rule). Cases come from the literature and construction, not
+from tool output and not from chematic development failures; their source
+list is fixed before any tool runs on them.
+
+### Development and pilot data
+
+Pilot: CCD components first released 2018-01-01 to 2018-12-31, same
+filters, 500 molecules. The pilot is used to debug the harness and to fix N
+and may be inspected; it is not part of any reported result. chematic fixes
+found in weeks 3-6 may use development and pilot data only.
+
+## Tasks and paths
+
+Every input is generated by the referee from truth (never by a compared
+tool). Each molecule is presented in **two atom orders**: the CCD order and
+one sha256-seeded random permutation. Drawings (2D MOL, CDXML, CDX) are made
+by projecting the ideal coordinates onto the plane of best fit and writing
+wedges from out-of-plane displacement (IUPAC 2006 conventions); the
+referee must read its own drawing back to the truth, otherwise the next
+projection axis is tried and the molecule is excluded for that format
+after three failures (reason recorded).
+
+### T1 Identity
+
+For each molecule M, the referee builds variants: (a) same molecule, new
+atom order and new SMILES spelling; (b) enantiomer (all specified elements
+inverted); (c) one-element epimer per stereogenic element (up to 3);
+(d) one E/Z flip per stereogenic double bond (up to 3); (e) one element
+made unspecified (up to 3); (f) one isotope change (13C on a referee-chosen
+atom). The truth label same/different comes from the referee identity rule
+(a meso enantiomer is "same").
+
+The tool decides "same" when its canonical isomeric SMILES strings are
+equal (primary; RDKit `MolToSmiles`, Open Babel `can`, CDK
+`SmiFlavor.Absolute`, chematic canonical isomeric SMILES). Standard InChI
+equality is reported as a secondary lane. Inputs: SMILES and 3D V2000.
+
+### T2 Conversion
+
+Grading: the referee reads the output and compares it with the truth.
+Paths (source -> target):
+
+| Path | chematic | RDKit | Open Babel | CDK |
+|---|---|---|---|---|
+| SMILES -> SMILES (canonical) | ✓ | ✓ | ✓ | ✓ |
+| SMILES -> V2000 (2D) | ✓ | ✓ | ✓ | ✓ |
+| SMILES -> V3000 (2D) | ✓ | ✓ | ✓ | ✓ |
+| V2000 2D -> SMILES | ✓ | ✓ | ✓ | ✓ |
+| V2000 3D -> SMILES | ✓ | ✓ | ✓ | ✓ |
+| V3000 2D -> SMILES | ✓ | ✓ | ✓ | ✓ |
+| V2000 2D -> V3000 | ✓ | ✓ | ✓ | ✓ |
+| V3000 2D -> V2000 | ✓ | ✓ | ✓ | ✓ |
+| SDF (multi-record V2000) -> SMILES | ✓ | ✓ | ✓ | ✓ |
+| CDXML -> SMILES | ✓ | ✓ | ✓ | — |
+| CDXML -> V2000 | ✓ | ✓ | ✓ | — |
+| V2000 2D -> CDXML | ✓ | ✓ | ✓ | — |
+| SMILES -> CDXML | ✓ | ✓ | ✓ | — |
+| CDX -> SMILES | ✓ | ✓ (`HasChemDrawCDXSupport`) | ✓ | — |
+| CDX -> V2000 | ✓ | ✓ | ✓ | — |
+
+Capability was checked on 2026-12-10 with the versions above: CDK 2.14.1
+has no ChemDraw reader or writer; Open Babel and RDKit read CDX but do not
+write it; Open Babel writes V3000 with output option `3`. CDX output is not
+scored (only chematic writes it). A tool's comparison with chematic uses
+only the paths both support ("pairwise common scope"); coverage is reported
+next to accuracy.
+
+Secondary (reported, not in the primary metric): **cross-reader matrix**,
+where each tool's output is also read by every other tool and graded by the
+referee, to find files that only their writer reads correctly.
+
+### What each format must preserve
+
+| Information | SMILES | V2000 | V3000 | CDXML / CDX |
+|---|---|---|---|---|
+| Constitution, charges, isotopes, explicit H | must | must | must | must |
+| Tetrahedral centres (incl. heteroatom, isotope-induced) | must | must | must | must |
+| Double-bond E/Z incl. rings >= 8 | must | must | must | must |
+| E/Z explicitly unspecified | absence | "either" bond (stereo 3) or crossed | `CFG=2` | either/crossed |
+| Allene axis | must (`@` on centre) | must | must | must |
+| Atropisomer axis | not expressible | must (wedges) | must | must |
+| Enhanced stereo groups (AND/OR/ABS) | not expressible | not expressible | must | not expressible |
+
+"Not expressible" items are removed from the accuracy denominator for that
+path and reported in a separate **diagnostic rate**: the share of such items
+where the tool signals the loss in a machine-readable way (exception,
+error return or structured diagnostic). Log text alone is counted as
+"logged" and shown separately. chematic must return a typed reason for
+every not-expressible item (a target of this plan, not a condition for
+others).
+
+### Outcome classes (per item)
+
+`correct`, `stereo_flip` (a specified element inverted),
+`stereo_loss` (a specified stereogenic element unspecified or missing),
+`false_assignment` (an element unspecified in truth comes out specified,
+including non-stereogenic wedges turned into configurations),
+`constitution_change` (graph, charge, isotope or H count differs),
+`refused_typed`, `failed` (exception or unreadable output),
+`timeout` (60 s per item). Only `correct` counts as correct. **Silent**
+errors are the first four classes without any error signal from the tool.
+
+## Metrics
+
+- **Primary**: item accuracy over every pre-declared item (molecule x atom
+  order x task/path) in the pairwise common scope on the real-data set.
+  Refusals of valid input, failures and timeouts count as wrong; answer rate
+  (`1 - refused - failed - timeout`) is shown next to it, together with
+  per-path and per-format results.
+- **Safety (hard cases)**: count of silent `stereo_flip`, `stereo_loss` and
+  `false_assignment` items.
+- **Comparison**: paired difference chematic minus tool on the same items,
+  95 % confidence interval by cluster bootstrap over molecules (10,000
+  resamples, seed 20261210, percentile interval).
+
+### Targets and claim rule (fixed now)
+
+- First pass for chematic: primary accuracy >= 99.5 % and zero silent flips,
+  losses and false assignments on hard cases.
+- The words "highest accuracy" may be used only when, for **every** compared
+  tool, the lower bound of the 95 % interval of the paired difference is
+  above zero, **and** a person outside the project has re-run the final
+  scoring with the published commands and obtained the same per-item
+  results. The claim must name the scope (small molecules, isomer identity
+  and conversion, the paths above) and the compared products and versions.
+
+## Human steps (cannot be done by the maintainers' tools)
+
+1. **Blind adjudication**: hard-case truth, and every item where the
+   referee disagrees with all tools, is reviewed by a person outside the
+   project with tool names removed (outputs relabelled A-D). Their
+   decision is final and recorded with their name or an anonymous id.
+2. **External re-run** of the final scoring (above).
+Until both are done, results are reported as "self-scored".
+
+## Final run (weeks 6-8)
+
+Freeze the chematic candidate (tag + PyPI wheel), adapters and referee by
+hash; fetch the real-data and hard-case sets in the workflow; run once;
+publish per-item outcomes, exclusion reasons and the reproduction command.
+If chematic is changed after the final run, the next score requires a new
+unused set (CCD 2017 window, then earlier).
+
+## Out of scope for this round
+
+Reactions, polymers/S-groups, coordination and organometallic stereo
+(square planar, octahedral), tautomer identity, CIP label strings (CIP
+labels are a regression lane on the CIP validation suite, not a scored
+metric here), MCS, search, standardisation, 3D generation (later rounds).
