@@ -36,6 +36,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- SMARTS mismatch explanation (`chematic_smarts::explain_substructure`,
+  `explain_smarts`): when a SMARTS query does not match, reports which
+  query-atom and query-bond conditions block it. Each atom expression is
+  split into its AND terms (element, aromaticity, bond order, H count,
+  charge, chirality and E/Z bonds, ring terms, isotope, D/X/d, valence,
+  hybridization, z/Z, recursive SMARTS); a query atom no target atom
+  satisfies gets a per-term census, and dropping one, two or three terms at
+  a time finds the smallest relaxations that match, with the values the
+  target has there and a matching alternative query (`[C]` on benzene ->
+  `[c]`). Recursive SMARTS are explained again at their root. Status is
+  `matched`, `explained`, `unexplained`, `unsupported` or `limit_exceeded`
+  (attempt limit and per-search visit budget). Every relaxed or alternative
+  SMARTS in a report was re-parsed and searched again before it is shown.
+  Plain-text summary and JSON. Ordinary matching is unchanged.
+- `chematic_smarts::query_to_smarts`: writes any parsed SMARTS query back
+  as SMARTS (all atom and bond primitives, `;`/`,`/`&`/`!` precedence,
+  tetrahedral parity, ring closures, atom maps).
+
 - New npm package `@kent-tokyo/chematic-lite` (crate `chematic-wasm-lite`,
   not on crates.io): a small browser build with SMILES parsing, canonical
   SMILES, SMARTS search (single pattern and `SmartsSet`), ECFP4/MACCS and

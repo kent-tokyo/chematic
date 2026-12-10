@@ -1,0 +1,230 @@
+use super::*;
+
+fn mol(smiles: &str) -> Molecule {
+    chematic_smiles::parse(smiles).unwrap()
+}
+
+fn explain(smiles: &str, smarts: &str) -> SubstructureExplanation {
+    explain_smarts(smarts, &mol(smiles), &ExplainConfig::default()).unwrap()
+}
+
+#[test]
+fn aliphatic_carbon_in_benzene() {
+    let r = explain("c1ccccc1", "[C]");
+    assert_eq!(r.status, ExplainStatus::Explained);
+    println!("{}", r.summary());
+    println!("{}", r.to_json());
+    assert_eq!(r.causes.len(), 1);
+    assert_eq!(r.causes[0].relaxed[0].kind, ConditionKind::Aromaticity);
+    assert_eq!(r.causes[0].alternative_smarts.as_deref(), Some("[c]"));
+}
+
+#[test]
+fn absent_element() {
+    let r = explain("c1ccccc1", "NO");
+    println!("{}", r.summary());
+    assert_eq!(r.status, ExplainStatus::Explained);
+}
+
+#[test]
+fn matched() {
+    let r = explain("CCO", "[OH]");
+    assert_eq!(r.status, ExplainStatus::Matched);
+    assert_eq!(r.matches, vec![vec![2]]);
+}
+
+#[test]
+fn bond_order_and_recursive() {
+    let r = explain("CC=O", "CC-O");
+    println!("{}", r.summary());
+    assert_eq!(r.causes[0].relaxed[0].kind, ConditionKind::BondOrder);
+    let r = explain("CCO", "[C;$(C=O)]");
+    println!("{}", r.summary());
+    assert!(r.causes[0].nested.is_some());
+}
+
+const FIXTURES: &str = include_str!("../../tests/data/explain_fixtures.tsv");
+
+fn perceived_matches(query: &QueryMolecule, target: &Molecule, config: &MatchConfig) -> bool {
+    !crate::find_match_atom_sets_perceived(query, target, config).is_empty()
+}
+
+/// Every printed relaxed / alternative SMARTS must re-parse and match the
+/// target; the status must agree with the ordinary matcher.
+#[test]
+fn fixed_fixtures() {
+    let mut failures = Vec::new();
+    let mut count = 0;
+    let mut causes = 0;
+    let mut unwritten = 0;
+    for line in FIXTURES.lines() {
+        if line.starts_with('#') || line.trim().is_empty() {
+            continue;
+        }
+        count += 1;
+        let cols: Vec<&str> = line.split('\t').collect();
+        let (smiles, smarts, status, kinds, chir) = (cols[0], cols[1], cols[2], cols[3], cols[4]);
+        let target = mol(smiles);
+        let config = ExplainConfig {
+            match_config: MatchConfig {
+                use_chirality: chir == "1",
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let r = explain_smarts(smarts, &target, &config).unwrap();
+        let query = parse_smarts(smarts).unwrap();
+        let matched = perceived_matches(&query, &target, &config.match_config);
+        if matched != (r.status == ExplainStatus::Matched) {
+            failures.push(format!(
+                "{smiles} {smarts}: matcher={matched} status={:?}",
+                r.status
+            ));
+        }
+        if r.status.as_str() != status {
+            failures.push(format!(
+                "{smiles} {smarts}: expected {status}, got {}\n{}",
+                r.status.as_str(),
+                r.summary()
+            ));
+            continue;
+        }
+        if kinds != "-" {
+            let found = r.causes.iter().any(|c| {
+                let mut ks: Vec<&str> = c.relaxed.iter().map(|x| x.kind.as_str()).collect();
+                ks.sort_unstable();
+                ks.dedup();
+                ks.join(",") == kinds
+            });
+            if !found {
+                failures.push(format!(
+                    "{smiles} {smarts}: no cause of kinds {kinds}\n{}",
+                    r.summary()
+                ));
+            }
+        }
+        for c in &r.causes {
+            causes += 1;
+            match &c.relaxed_smarts {
+                Some(s) => {
+                    let q = parse_smarts(s).unwrap();
+                    if !perceived_matches(&q, &target, &config.match_config) {
+                        failures.push(format!("{smiles} {smarts}: relaxed {s} does not match"));
+                    }
+                }
+                None => unwritten += 1,
+            }
+            if let Some(s) = &c.alternative_smarts {
+                let q = parse_smarts(s).unwrap();
+                if !perceived_matches(&q, &target, &config.match_config) {
+                    failures.push(format!("{smiles} {smarts}: alternative {s} does not match"));
+                }
+            }
+        }
+        // JSON is well formed.
+        let json: serde_json::Value = serde_json::from_str(&r.to_json()).unwrap();
+        assert_eq!(json["status"], r.status.as_str());
+    }
+    assert!(
+        failures.is_empty(),
+        "{} failures:\n{}",
+        failures.len(),
+        failures.join("\n---\n")
+    );
+    assert!(count >= 300, "only {count} fixtures");
+    eprintln!("{count} fixtures, {causes} causes, {unwritten} relaxed queries without SMARTS");
+}
+
+#[test]
+#[ignore]
+fn show_samples() {
+    for (s, q, c) in [
+        ("F/C=C/F", "F/C=C\\F", true),
+        ("F[C@](Cl)(Br)I", "F[C@@](Cl)(Br)I", true),
+        ("CCO", "[OX1-]", false),
+        ("c1ccncc1", "[$(n(C)C)]", false),
+        ("CCOC", "[#6][CX3](=O)[#6]", false),
+        ("COc1ccccc1", "[OX2H][cX3]:[c]", false),
+    ] {
+        let config = ExplainConfig {
+            match_config: MatchConfig {
+                use_chirality: c,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let r = explain_smarts(q, &mol(s), &config).unwrap();
+        println!("== {s} {q}\n{}", r.summary());
+    }
+}
+
+#[test]
+fn recursive_root_prefers_a_plausible_atom() {
+    let r = explain("c1ccncc1", "[$(n(C)C)]");
+    let cause = &r.causes[0];
+    assert_eq!(cause.mapping, vec![3], "{}", r.summary());
+    let nested = cause.nested.as_ref().unwrap();
+    assert!(nested.atom_diagnostics.iter().all(|d| d.query_atom != 0));
+}
+
+#[test]
+fn limits_are_reported() {
+    let config = ExplainConfig {
+        max_attempts: 2,
+        ..Default::default()
+    };
+    let r = explain_smarts("[CX3](=O)[OX2H1]", &mol("CCOC(C)=O"), &config).unwrap();
+    assert_eq!(r.status, ExplainStatus::LimitExceeded);
+    assert_eq!(r.limit, Some(LimitReason::Attempts));
+    assert!(r.summary().contains("attempt limit"));
+
+    let config = ExplainConfig {
+        attempt_visit_budget: 1,
+        ..Default::default()
+    };
+    let r = explain_smarts("CCCCCC", &mol("C1CCCCC1CCCCC"), &config).unwrap();
+    assert_eq!(r.status, ExplainStatus::LimitExceeded);
+    assert_eq!(r.limit, Some(LimitReason::VisitBudget));
+}
+
+#[test]
+fn empty_query_is_unsupported() {
+    let r = explain_substructure(&QueryMolecule::new(), &mol("C"), &ExplainConfig::default());
+    assert_eq!(r.status, ExplainStatus::Unsupported);
+    let r = SubstructureExplanation::unsupported("rdkit parity mode", 1, 1);
+    assert!(r.summary().contains("rdkit parity mode"));
+}
+
+#[test]
+fn query_larger_than_target_says_so() {
+    let r = explain("CC", "CCC");
+    assert_eq!(r.status, ExplainStatus::Unexplained);
+    assert!(
+        r.summary()
+            .contains("has 3 atoms but the target has only 2")
+    );
+}
+
+#[test]
+fn explanation_does_not_change_ordinary_matching() {
+    for line in FIXTURES.lines().filter(|l| !l.starts_with('#')) {
+        let cols: Vec<&str> = line.split('\t').collect();
+        let target = mol(cols[0]);
+        let query = parse_smarts(cols[1]).unwrap();
+        let before =
+            crate::find_match_atom_sets_perceived(&query, &target, &MatchConfig::default());
+        let _ = explain_substructure_perceived(&query, &target, &ExplainConfig::default());
+        let after = crate::find_match_atom_sets_perceived(&query, &target, &MatchConfig::default());
+        assert_eq!(before, after, "{line}");
+    }
+}
+
+#[test]
+fn highlight_marks_failed_atoms_and_bonds() {
+    let r = explain("CC=O", "CC-O");
+    let h = r.highlight();
+    assert_eq!(h.failed_bonds, vec![1]);
+    assert_eq!(h.matched_atoms, vec![0, 1, 2]);
+    let r = explain("c1ccccc1", "[C]");
+    assert_eq!(r.highlight().failed_atoms, vec![0]);
+}
