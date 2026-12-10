@@ -31,21 +31,21 @@
     "chematic-compact10-distance-basin": {
      "by_order": {
       "top1": {
-       "returned": 103
+       "returned": 104
       },
       "top5": {
-       "returned": 161
+       "returned": 168
       },
       "top10": {
-       "returned": 180
+       "returned": 184
       }
      },
-     "top1": 103,
-     "either_order_top1": 124,
-     "top5": 161,
-     "either_order_top5": 163,
-     "top10": 180,
-     "either_order_top10": 180,
+     "top1": 104,
+     "either_order_top1": 118,
+     "top5": 168,
+     "either_order_top5": 170,
+     "top10": 184,
+     "either_order_top10": 184,
      "outcomes": {
       "ok": 299,
       "force_field_unsupported": 1
@@ -195,21 +195,21 @@
     "chematic-compact10-distance-basin": {
      "by_order": {
       "top1": {
-       "returned": 107
+       "returned": 110
       },
       "top5": {
-       "returned": 166
+       "returned": 169
       },
       "top10": {
-       "returned": 183
+       "returned": 187
       }
      },
-     "top1": 107,
-     "either_order_top1": 120,
-     "top5": 166,
-     "either_order_top5": 166,
-     "top10": 183,
-     "either_order_top10": 183,
+     "top1": 110,
+     "either_order_top1": 115,
+     "top5": 169,
+     "either_order_top5": 169,
+     "top10": 187,
+     "either_order_top10": 187,
      "outcomes": {
       "ok": 299,
       "force_field_unsupported": 1
@@ -359,21 +359,21 @@
     "chematic-compact10-distance-basin": {
      "by_order": {
       "top1": {
-       "returned": 105
+       "returned": 107
       },
       "top5": {
-       "returned": 165
+       "returned": 169
       },
       "top10": {
-       "returned": 183
+       "returned": 187
       }
      },
-     "top1": 105,
-     "either_order_top1": 119,
-     "top5": 165,
-     "either_order_top5": 166,
-     "top10": 183,
-     "either_order_top10": 183,
+     "top1": 107,
+     "either_order_top1": 116,
+     "top5": 169,
+     "either_order_top5": 169,
+     "top10": 187,
+     "either_order_top10": 187,
      "outcomes": {
       "ok": 299,
       "force_field_unsupported": 1
@@ -501,9 +501,9 @@
    "top10": 558
   },
   "chematic-compact10-distance-basin": {
-   "top1": 315,
-   "top5": 492,
-   "top10": 546
+   "top1": 321,
+   "top5": 506,
+   "top10": 558
   },
   "rdkit-v3": {
    "top1": 278,
@@ -528,8 +528,8 @@
  },
  "verdict": {
   "1_top1_total_above_every_rdkit": true,
-  "2_top5_total_at_least_every_rdkit": false,
+  "2_top5_total_at_least_every_rdkit": true,
   "3_no_chematic_timeouts": true
  },
- "pass": false
+ "pass": true
 }
