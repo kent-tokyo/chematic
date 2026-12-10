@@ -46,7 +46,7 @@ jobs:
         run: |
           python scripts/validation/isomer_truth/run_truth.py --components components.cif.gz \
             --since 2018-01-01 --until 2018-12-31 --limit 500 \
-            --tools chematic rdkit openbabel cdk --out pilot --print-failures 400 | tee pilot.log
+            --tools chematic rdkit openbabel cdk --out pilot --print-failures 1500 | tee pilot.log
       - name: Summary
         if: always()
         run: |

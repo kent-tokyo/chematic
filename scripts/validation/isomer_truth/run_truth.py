@@ -92,6 +92,14 @@ def _fragments(mol):
     return parts
 
 
+def truth_smiles(truth):
+    from referee import smiles as RS
+    try:
+        return RS.write(truth)
+    except Exception as exc:  # noqa: BLE001
+        return f"unwritable: {exc}"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--components", required=True)
@@ -125,6 +133,7 @@ def main():
     stats = collections.defaultdict(collections.Counter)
     per_path = collections.defaultdict(collections.Counter)
     printed = 0
+    shown = set()
     with open(os.path.join(args.out, "items.jsonl"), "w") as fh:
         for _, name, truth, coords, _info in chosen:
             try:
@@ -147,9 +156,16 @@ def main():
                         fh.write(json.dumps(row) + "\n")
                         stats[tn][r["outcome"]] += 1
                         per_path[(tn, f"{src}->{dst}")][r["outcome"]] += 1
-                        if r["outcome"] != "correct" and printed < args.print_failures:
+                        sig = (tn, name, r["outcome"])
+                        if r["outcome"] not in ("correct", "excluded_input") \
+                                and printed < args.print_failures and sig not in shown:
+                            shown.add(sig)
                             printed += 1
-                            print("ITEM", json.dumps({k: v for k, v in row.items() if k != "output"}))
+                            show = dict(row)
+                            show["output"] = str(row.get("output", ""))[:1500]
+                            show["truth"] = truth_smiles(truth)
+                            show["input"] = str(inp.get(src, ""))[:1500]
+                            print("ITEM", json.dumps(show))
     head = (f"Window {args.since}..{args.until}, {len(chosen)} molecules "
             f"({sel['with_stereo']} with stereo), survivors {survivors}.")
     lines = ["# Isomer truth run", "", head, "",

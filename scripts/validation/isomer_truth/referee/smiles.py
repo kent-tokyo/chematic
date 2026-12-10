@@ -180,7 +180,7 @@ def parse(smiles: str) -> Mol:
         if a in bracket:
             at.hcount = bracket[a]
         if a in aromatic_atoms:
-            nb = sum(1 for k in mol.bonds if a in k)
+            nb = bond_sum(mol, a)  # aromatic bonds count 1 here
             hs = bracket.get(a, 0)
             if at.element in ("C", "B", "N", "P", "As"):
                 base = default_hcount(at.element, at.charge, 0)
