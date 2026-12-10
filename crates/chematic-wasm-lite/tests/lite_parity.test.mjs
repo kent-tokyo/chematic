@@ -24,10 +24,11 @@ const SMILES = [
   "CC(C)Cc1ccc(cc1)[C@@H](C)C(=O)O",
   "F/C=C/F",
   "[Na+].[O-]C(=O)c1ccccc1",
+  "[13CH3]C(=O)O",
 ];
 const SMARTS = [
   "[CX3](=O)[OX2H1]", "c1ccccc1", "[R2]", "[R2][R2]", "[$([NX3](=O)=O),$([NX3+](=O)[O-])]",
-  "[#7;R]", "[!#6;!#1]", "[C@H]", "a:a-[CH3]", "[r6;x3]",
+  "[#7;R]", "[!#6;!#1]", "[C@H]", "a:a-[CH3]", "[r6;x3]", "[13C]", "[12C]",
 ];
 
 for (const s of SMILES) {
@@ -46,7 +47,8 @@ for (const s of SMILES) {
   assert.equal(m.toSvg(), f.depict_svg(), s);
   for (const q of SMARTS) {
     const ours = m.substructureMatches(q).map((a) => [...a].sort((x, y) => x - y));
-    const theirs = JSON.parse(full.smarts_match_atoms(q, f));
+    // The lite package checks isotopes like RDKit (useIsotopes: true).
+    const theirs = JSON.parse(full.smarts_match_atoms_with_config(q, f, '{"useIsotopes":true}'));
     const key = (xs) => xs.map((a) => a.join(",")).sort();
     assert.deepEqual(key(ours), key(theirs), `${s} ${q}`);
     assert.equal(m.hasSubstructure(q), theirs.length > 0, `${s} ${q}`);
@@ -59,6 +61,8 @@ for (const s of SMILES) {
   const expected = SMARTS.flatMap((q, i) => (m.hasSubstructure(q) ? [i] : []));
   assert.deepEqual([...set.matches(m)], expected, s);
 }
+assert.equal(lite.parseSmiles("CC").hasSubstructure("[13C]"), false);
+assert.equal(lite.parseSmiles("[13CH4]").hasSubstructure("[13C]"), true);
 assert.throws(() => lite.parseSmiles("C1CC"));
 assert.throws(() => new lite.SmartsSet(["C", "[C"]), /pattern 1/);
 const a = lite.parseSmiles("CCO").ecfp4();

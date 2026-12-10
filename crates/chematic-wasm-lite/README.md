@@ -32,7 +32,7 @@ tanimoto(aspirin.ecfp4(), parseSmiles("Oc1ccccc1C(=O)O").ecfp4());
 | `parseSmiles(smiles)` | `Mol`; throws on invalid SMILES |
 | `mol.canonicalSmiles()`, `mol.formula()`, `mol.numAtoms()` | string / number |
 | `mol.molecularWeight()`, `mol.logP()`, `mol.tpsa()`, `mol.hbd()`, `mol.hba()`, `mol.rotatableBonds()` | number |
-| `mol.hasSubstructure(smarts)` | boolean (RDKit `HasSubstructMatch` semantics) |
+| `mol.hasSubstructure(smarts)` | boolean (RDKit `HasSubstructMatch` semantics, isotopes checked: `[13C]` does not match `C`) |
 | `mol.substructureMatches(smarts)` | array of `Uint32Array`, atom indices in query order |
 | `mol.ecfp4()`, `mol.maccs()` | packed bits (`Uint8Array`, 256 / 21 bytes) |
 | `mol.toSvg()` | SVG string |
