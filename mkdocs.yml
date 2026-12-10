@@ -101,6 +101,7 @@ nav:
     - mmCIF Structures and Selections: reference/mmcif-selection.md
     - mmCIF Local Environments: reference/mmcif-environment.md
     - mmCIF Selection Output: reference/mmcif-export.md
+    - mmCIF Ligand SDF and JSON: reference/mmcif-ligand-sdf-json.md
     - Language Bindings: reference/language-bindings.md
     - Reaction CXSMILES Atom Groups: reference/reaction-cxsmiles.md
     - Substructure Queries & Edits: reference/substructure-edits.md

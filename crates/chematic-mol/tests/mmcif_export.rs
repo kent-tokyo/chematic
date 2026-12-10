@@ -177,6 +177,7 @@ fn whole_chain_export_keeps_disulfides_and_cut_bonds_are_reported() {
         .unwrap();
     let half = crambin.export_selection(&cys3).unwrap();
     assert!(half.connections.is_empty());
+    assert!(half.loss_codes().contains(&"cut_connection"));
     assert!(half.losses.iter().any(
         |loss| matches!(loss, MmcifExportLoss::CutConnection { kind, .. } if kind == "disulf")
     ));
@@ -238,4 +239,132 @@ fn multi_model_exports_stay_mmcif_only() {
     ] {
         assert!(!loss.code().is_empty());
     }
+}
+
+const SYNTHETIC: &str = "data_syn
+_cell.length_a 10
+_cell.length_b 11
+_cell.length_c 12
+_cell.angle_alpha 90
+_cell.angle_beta 90
+_cell.angle_gamma 90
+_symmetry.space_group_name_H-M 'P 1'
+loop_
+_atom_site.group_PDB
+_atom_site.id
+_atom_site.type_symbol
+_atom_site.label_atom_id
+_atom_site.label_comp_id
+_atom_site.label_asym_id
+_atom_site.label_seq_id
+_atom_site.auth_seq_id
+_atom_site.Cartn_x
+_atom_site.Cartn_y
+_atom_site.Cartn_z
+_atom_site.extra_note
+HETATM 1 C C1 LIG A . 1 0 0 0 x
+HETATM 2 C C2 LIG A . 1 1.5 0 0 x
+HETATM 3 N N1 LIG A . 1 0 1.5 0 x
+loop_
+_struct_conn.id
+_struct_conn.conn_type_id
+_struct_conn.ptnr1_label_asym_id
+_struct_conn.ptnr1_auth_seq_id
+_struct_conn.ptnr1_label_atom_id
+_struct_conn.ptnr2_label_asym_id
+_struct_conn.ptnr2_auth_seq_id
+_struct_conn.ptnr2_label_atom_id
+_struct_conn.ptnr3_label_asym_id
+_struct_conn.ptnr3_auth_seq_id
+_struct_conn.ptnr3_label_atom_id
+three covale A 1 C1 A 1 C2 A 1 N1
+";
+
+#[test]
+fn reports_unhandled_columns_three_partner_links_and_keeps_cell() {
+    let structure = parse_mmcif_macromolecule(SYNTHETIC).unwrap();
+    let export = structure.export_selection(&structure.all_atoms()).unwrap();
+    assert!(export.connections.is_empty());
+    assert!(
+        export.losses.iter().any(
+            |loss| matches!(loss, MmcifExportLoss::UnwrittenConnection { id } if id == "three")
+        )
+    );
+    assert!(export.losses.iter().any(|loss| matches!(
+        loss,
+        MmcifExportLoss::UnhandledAtomSiteColumns(columns) if columns == &["_atom_site.extra_note"]
+    )));
+    let codes = export.loss_codes();
+    assert!(
+        codes.contains(&"unwritten_connection") && codes.contains(&"unhandled_atom_site_columns")
+    );
+    let text = export.to_mmcif("syn");
+    assert!(text.contains("_symmetry.space_group_name_H-M 'P 1'"));
+    let reread = parse_mmcif_macromolecule(&text).unwrap();
+    assert_eq!(
+        reread.structure().document().parsed.cell,
+        structure.structure().document().parsed.cell
+    );
+}
+
+#[test]
+fn duplicated_rows_from_two_copies_are_renumbered() {
+    use chematic_mol::{MmcifEnvironment, MmcifEnvironmentAtom, MmcifEnvironmentInstance};
+    let structure = parse_mmcif_macromolecule(SYNTHETIC).unwrap();
+    let atom = |instance, atom_index, x: f64| MmcifEnvironmentAtom {
+        instance,
+        atom_index,
+        coordinates: [x, 0.0, 0.0],
+        in_query: instance == 0,
+        distance_angstrom: 0.0,
+    };
+    let environment = MmcifEnvironment {
+        model_num: 1,
+        assembly_id: Some("1".into()),
+        operation_ids: vec!["1".into()],
+        instances: vec![
+            MmcifEnvironmentInstance {
+                label_asym_id: "A".into(),
+                operation_ids: vec!["1".into()],
+            },
+            MmcifEnvironmentInstance {
+                label_asym_id: "A".into(),
+                operation_ids: vec!["2".into()],
+            },
+        ],
+        atoms: vec![atom(0, 0, 0.0), atom(0, 1, 1.5), atom(1, 0, 5.0)],
+        residues: Vec::new(),
+        connections: Vec::new(),
+    };
+    let export = structure.export_environment(&environment).unwrap();
+    let serials: Vec<_> = export
+        .document
+        .parsed
+        .atoms
+        .iter()
+        .map(|a| a.serial)
+        .collect();
+    assert_eq!(serials, [1, 2, 3]);
+    assert!(export.loss_codes().contains(&"renumbered_serials"));
+    let chains: Vec<_> = export
+        .document
+        .residues
+        .iter()
+        .map(|r| r.identity.label_asym_id.clone().unwrap())
+        .collect();
+    assert_eq!(chains, ["A-1", "A-2"]);
+    assert_round_trip(&export);
+
+    let mut empty = environment.clone();
+    empty.atoms.clear();
+    assert!(matches!(
+        structure.export_environment(&empty),
+        Err(MmcifStructureError::EmptySelection)
+    ));
+    let mut bad = environment;
+    bad.atoms[0].atom_index = 99;
+    assert!(matches!(
+        structure.export_environment(&bad),
+        Err(MmcifStructureError::AtomIndex(99))
+    ));
 }

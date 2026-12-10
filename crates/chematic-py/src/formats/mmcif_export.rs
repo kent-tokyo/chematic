@@ -187,3 +187,43 @@ impl PyMmcifStructure {
         Ok(d)
     }
 }
+
+#[pymethods]
+impl PyMmcifStructure {
+    /// Write one observed CCD ligand residue as an SDF record with its
+    /// deposited coordinates. Unobserved hydrogens are left out; an
+    /// unobserved heavy atom raises ``ValueError``.
+    #[pyo3(signature = (residue_index, ccd_text, *, alt_id=None, allow_stereo_loss=false))]
+    fn ligand_sdf<'py>(
+        &self,
+        py: Python<'py>,
+        residue_index: usize,
+        ccd_text: &str,
+        alt_id: Option<&str>,
+        allow_stereo_loss: bool,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        let component = chematic_mol::parse_ccd_component(ccd_text)
+            .map_err(|error| structure_error(chematic_mol::MmcifStructureError::Ccd(error)))?;
+        let output = self
+            .inner
+            .structure()
+            .ligand_sdf(residue_index, &component, alt_id, allow_stereo_loss)
+            .map_err(structure_error)?;
+        let d = PyDict::new(py);
+        d.set_item("sdf", &output.sdf)?;
+        d.set_item("source_atom_indices", &output.source_atom_indices)?;
+        d.set_item("ccd_atom_ids", &output.ccd_atom_ids)?;
+        d.set_item("omitted_hydrogen_ids", &output.omitted_hydrogen_ids)?;
+        d.set_item("stereo_lost", output.stereo_lost)?;
+        d.set_item("covalent_connection_ids", &output.covalent_connection_ids)?;
+        d.set_item(
+            "mol",
+            crate::Mol {
+                num_rings_cache: Default::default(),
+                inner: Arc::new(output.molecule),
+                props: Default::default(),
+            },
+        )?;
+        Ok(d)
+    }
+}
