@@ -57,6 +57,8 @@ Python wheelはC/C++コンパイラを必要とせず、ブラウザではWebAss
 - SMARTSで指定した部分構造を探す。構造が似た分子を探すには、MorganフィンガープリントとTanimoto係数を使う。
 - 複数の分子から最大共通部分構造（MCS）を求める。
 - 分子と反応をSVGで描画し、ブラウザやレポートに表示する。
+- IUPACライブラリで標準InChIとInChIKeyを計算する（RustとPython。WASMは次版から）。
+- タンパク質・核酸・リガンドの複合体をmmCIFから読み込む。CCDによるリガンド抽出、配列、生物学的集合体、接触、重ね合わせ、ジスルフィド結合、金属配位、二次構造に対応する。選択・局所抽出・書き出しは[ロードマップ](ROADMAP.md#structural-biology-plan)で計画中。
 - MDトラジェクトリ（XTC、TRR、DCDなど）を読み書きし、RMSD、RMSF、動径分布関数を計算する。体積グリッド（Cube、MRC、XSF、DelPhi PHI）から等値面を抽出する。
 
 ## 正しさの確かめ方
@@ -113,6 +115,9 @@ SMILES/SMARTS、記述子、フィンガープリント、類似度・部分構�
 文書化済みのRust/Python/Node/WASMバインディングが安定対象です。3D、トラジェクトリ、体積表面、pKa/ADMET、
 IUPAC、Markush/polymer、CDXML編集、RDKit型APIは実験的または制限付きです。
 
+既定の動作はRDKit（現在は2026.09）に合わせます。chematic独自の手法は追加のオプトインとして提供し、
+実装前に必要性と保守コストを検討します。[ロードマップ](ROADMAP.md#direction)を参照してください。
+
 `canonical_smiles()`は汎用の同一性キーではありません。必要な場合は、文書化された範囲で
 安全側に停止する`canonical_smiles_stable_key()`を使用してください。
 
@@ -124,6 +129,7 @@ IUPAC、Markush/polymer、CDXML編集、RDKit型APIは実験的または制限�
 - [検証](docs/reference/validation.md)・[ベンチマーク方法](docs/reference/benchmark.md)
 - [形式とバインディング](docs/reference/format-capabilities.md)
 - [MCPサーバー](crates/chematic-mcp/README.md)
+- [ロードマップ](ROADMAP.md)・[アーキテクチャ](ARCHITECTURE.md)・[ガバナンス](GOVERNANCE.md)・[コントリビュート](CONTRIBUTING.md)
 
 ## 開発
 

@@ -56,6 +56,8 @@ The current release is **v1.3.4**. See [release notes](https://github.com/kent-t
 - Search for a substructure with SMARTS, or find similar molecules using Morgan fingerprints and Tanimoto similarity.
 - Find the maximum common substructure (MCS) of a set of molecules.
 - Draw molecules and reactions as SVG for web pages and reports.
+- Compute standard InChI and InChIKey with the IUPAC library (Rust and Python; WASM from the next release).
+- Read protein, nucleic-acid and ligand complexes from mmCIF: ligands via the CCD, sequences, biological assemblies, contacts, superposition, disulfides, metal coordination and secondary structure. Selection, local extraction and writing are planned in the [roadmap](ROADMAP.md#structural-biology-plan).
 - Read and write MD trajectories (XTC, TRR, DCD and others) and compute RMSD, RMSF and radial distribution functions; extract isosurfaces from volumetric grids (Cube, MRC, XSF, DelPhi PHI).
 
 ## How correctness is established
@@ -118,6 +120,10 @@ similarity and substructure search, common MOL/SDF I/O, and documented
 Rust/Python/Node/WASM bindings. 3D, trajectories, volumetric surfaces, pKa/ADMET, IUPAC, Markush/polymer,
 rich CDXML editing, and RDKit-style APIs remain experimental or bounded.
 
+Defaults follow RDKit (currently 2026.09). Methods of chematic's own are
+additive and opt-in, and each is scoped before it is built; see the
+[roadmap](ROADMAP.md#direction).
+
 `canonical_smiles()` is not a universal identity key. Use the fail-closed
 `canonical_smiles_stable_key()` only within its documented domain.
 
@@ -129,6 +135,7 @@ rich CDXML editing, and RDKit-style APIs remain experimental or bounded.
 - [Validation](docs/reference/validation.md) and [benchmark methodology](docs/reference/benchmark.md)
 - [Formats and bindings](docs/reference/format-capabilities.md)
 - [MCP server](crates/chematic-mcp/README.md)
+- [Roadmap](ROADMAP.md), [architecture](ARCHITECTURE.md), [governance](GOVERNANCE.md) and [contributing](CONTRIBUTING.md)
 
 ## Development
 

@@ -176,6 +176,41 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Python wheel / CLI and WASM placed it differently and read it back with
   different stereo (`[P@TB5]` vs `[P@TB2]` for `CNC(=N)NCCCC(N)[PH](=O)O`).
 
+### Validation
+
+- 3D holdout v6 (pre-registered, 300 PDB ligands released 2021H1, three
+  seeds, RDKit 2026.09.3): the basin first pick passed every rule (top-1 290
+  vs 282 energy first, top-5/top-10 equal at 479/520). The gain is about 1 %
+  and one seed is behind, so 3D stays reported as RDKit parity
+  (`benchmarks/2026-12-10-3d-pdb-holdout-v6/`).
+- Trajectory real files (pre-registered, 20 MDAnalysisTests XTC/TRR/DCD
+  files vs MDAnalysis 2.11.0 and mdtraj 1.11.2): 18 read alike by default;
+  the other two DCDs are refused until their cell convention is named, then
+  agree (`benchmarks/2026-12-10-trajectory-real-files/`).
+- The published 1.3.4 WASM package gives the same results as Node in Safari
+  on macOS (`validation/results/safari-published-wasm-2026-12-10/`).
+- Standard InChI in WASM: identical to the native build on 19,999 molecules
+  (`validation/results/wasm-standard-inchi-2026-12-10/`); the wheel, CLI and
+  WASM run the same lane in CI.
+
+### Security
+
+- Release workflow: the GitHub Release now carries a signed build-provenance
+  attestation (Sigstore bundle) for its metadata file.
+- CI: every PyPI install is hash-pinned, npm installs use lockfiles, the
+  committed demo WASM binary was removed (built in CI instead), and the
+  auxiliary lockfiles moved past RUSTSEC-2026-0649/0650/0659. None of this
+  changes the published crates or packages.
+
+### Documentation
+
+- `GOVERNANCE.md`, `ARCHITECTURE.md` and a pull-request template; the test
+  policy for contributions and the enforced 98.5 % coverage floor are stated
+  in `CONTRIBUTING.md`.
+- `ROADMAP.md` states the project direction (RDKit-compatible defaults,
+  original methods as scoped opt-in additions) and the structural-biology
+  plan (selection, local extraction and writing of mmCIF complexes).
+
 ## [1.3.4] - 2026-12-09
 
 ### Added
