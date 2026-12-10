@@ -10,6 +10,7 @@
 pub mod cache;
 pub(crate) mod clock;
 pub mod cx;
+pub mod explain;
 pub mod generic;
 pub(crate) mod hybridization;
 pub(crate) mod match_chirality;
@@ -23,11 +24,17 @@ pub mod perceived;
 pub mod query;
 pub mod rdkit_parity_match;
 pub mod rdkit_ring_model;
+pub mod smarts_writer;
 
 pub use cache::{SmartsCache, named_pattern};
 pub use cx::{
     BondRingCount, CxQueryAtomProp, CxRingQuery, CxSmarts, JointRingConstraint, parse_cxsmarts,
     parse_cxsmarts_ring_query,
+};
+pub use explain::{
+    AtomDiagnostic, Cause, Condition, ConditionKind, ConditionSite, ExplainConfig, ExplainStatus,
+    ExplanationHighlight, LimitReason, Observation, SubstructureExplanation, TermCensus,
+    explain_smarts, explain_substructure, explain_substructure_perceived,
 };
 pub use generic::{generic_label_query, query_from_molecule};
 pub use hybridization::{rdkit_bond_is_conjugated, rdkit_hybridization};
@@ -69,6 +76,9 @@ pub use rdkit_parity_match::{
 pub use rdkit_ring_model::{
     RdkitParityError, RdkitParityRingModel, RdkitRingModelBudget, build_rdkit_parity_ring_model,
     build_shared_symmetrized_ring_model,
+};
+pub use smarts_writer::{
+    SmartsWriteError, atom_query_to_smarts, bond_query_to_smarts, query_to_smarts,
 };
 
 #[cfg(test)]

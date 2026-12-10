@@ -40,7 +40,9 @@ fn match_config() -> chematic_smarts::MatchConfig {
     chematic_smarts::MatchConfig {
         max_matches: Some(MAX_MATCHES),
         use_chirality: false,
-        use_isotopes: false,
+        // As in RDKit (and chematic's Rust and Python APIs): an isotope in
+        // the query constrains the match, `[13C]` does not match `C`.
+        use_isotopes: true,
         uniquify: true,
         max_visit_budget: Some(MAX_SMARTS_VISITS),
     }

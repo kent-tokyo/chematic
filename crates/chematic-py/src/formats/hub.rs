@@ -31,8 +31,11 @@ fn hub_options(
 /// sum during coordinate-based bond inference; None uses the default 0.40 Å.
 /// With `pdb_explicit_connectivity=True`, use only PDB CONECT bonds under
 /// the strict single-model profile; unlisted pairs remain unbonded.
+/// `total_charge` sets the net charge of every structure read (overriding
+/// any charge the file records), so that bond perception from coordinates
+/// can place formal charges, e.g. `total_charge=1` for a pyridinium XYZ.
 #[pyfunction]
-#[pyo3(signature = (text, input_format, output_format, *, file_name=None, all_frames=false, perceive_bonds=true, bond_tolerance=None, pdb_explicit_connectivity=false))]
+#[pyo3(signature = (text, input_format, output_format, *, file_name=None, all_frames=false, perceive_bonds=true, bond_tolerance=None, pdb_explicit_connectivity=false, total_charge=None))]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn convert(
     text: &Bound<'_, PyAny>,
@@ -43,6 +46,7 @@ pub(super) fn convert(
     perceive_bonds: bool,
     bond_tolerance: Option<f64>,
     pdb_explicit_connectivity: bool,
+    total_charge: Option<i32>,
 ) -> PyResult<String> {
     let options = hub_options(
         all_frames,
@@ -67,7 +71,16 @@ pub(super) fn convert(
     } else {
         input_format
     };
-    chematic_mol::hub_convert(text, input, output_format, &options)
+    let Some(q) = total_charge else {
+        return chematic_mol::hub_convert(text, input, output_format, &options)
+            .map_err(|e| PyValueError::new_err(e.to_string()));
+    };
+    let mut structures = chematic_mol::hub_read(input, text, &options)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    for s in &mut structures {
+        s.charge = Some(q);
+    }
+    chematic_mol::hub_write(output_format, &structures, &options)
         .map_err(|e| PyValueError::new_err(e.to_string()))
 }
 
