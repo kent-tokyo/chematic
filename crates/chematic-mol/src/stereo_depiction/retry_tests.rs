@@ -23,3 +23,41 @@ fn coincident_layout_retry_recovers_tetrahedral_stereo() {
     assert_eq!(drawing.wedges.values().next().unwrap().start, AtomIdx(1));
     assert_ne!(drawing.coords, original);
 }
+
+/// A three-neighbour centre with an implicit H is never wedged on the stem
+/// of a T (the other two bonds drawn opposite each other): Open Babel and
+/// CDK read such a drawing as the enantiomer of what RDKit reads.
+#[test]
+fn implicit_h_centre_is_not_wedged_on_the_stem_of_a_t() {
+    for smiles in [
+        "O[C@@H]1[C@@H]2C[C@@H](CC[C@@H]2O)N(C(=O)NC=2C=CC=CC2)C1",
+        "CO[C@@H]1[C@@H]2C[C@H](N(C1)S(=O)(C)=O)CC[C@H]2O",
+        "[C@@H](NC(C)=O)(C(N1C[C@H](O)C[C@H]1C(NCC1=CC=C(C=2SC=NC2C)C=C1)=O)=S)C",
+    ] {
+        let mol = chematic_smiles::parse(smiles).unwrap();
+        let drawing = stereo_depiction(&mol, &[]);
+        assert!(drawing.unexpressed_centres.is_empty(), "{smiles}");
+        for (&bond, wedge) in &drawing.wedges {
+            let centre = wedge.start;
+            let b = mol.bond(bond);
+            let end = if b.atom1 == centre { b.atom2 } else { b.atom1 };
+            if mol.neighbors(centre).count() != 3
+                || chematic_core::implicit_hcount(&mol, centre) != 1
+            {
+                continue;
+            }
+            let c = drawing.coords[centre.0 as usize];
+            let plain: Vec<f64> = mol
+                .neighbors(centre)
+                .filter(|&(nb, _)| nb != end)
+                .map(|(nb, _)| {
+                    let p = drawing.coords[nb.0 as usize];
+                    (p.1 - c.1).atan2(p.0 - c.0)
+                })
+                .collect();
+            let d = (plain[0] - plain[1]).rem_euclid(std::f64::consts::TAU);
+            let between = d.min(std::f64::consts::TAU - d).to_degrees();
+            assert!(between < 165.0, "{smiles}: centre {centre:?} {between}");
+        }
+    }
+}

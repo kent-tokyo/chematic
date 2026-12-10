@@ -529,7 +529,7 @@ fn parse_property_block(
     Ok(updates)
 }
 
-fn ctfile_default_valence(element: Element, bond_sum: u8) -> Option<u8> {
+pub(crate) fn ctfile_default_valence(element: Element, bond_sum: u8) -> Option<u8> {
     let allowed: &[u8] = match element {
         Element::NA | Element::K => &[1],
         Element::SE => &[2, 4, 6],

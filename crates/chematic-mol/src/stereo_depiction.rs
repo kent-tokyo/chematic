@@ -15,6 +15,7 @@ use std::collections::HashMap;
 mod ez_marker;
 mod lone_pair;
 pub(crate) use ez_marker::marked_substituent;
+mod t_shape;
 mod unspecified;
 use unspecified::unspecified_double_bonds;
 
@@ -372,6 +373,9 @@ fn wedge_matches_with(
                 return None;
             }
         }
+    }
+    if t_shape::wedge_on_stem(mol, centre, wedged, &angles, min_separation_deg) {
+        return None;
     }
     // A lone-pair centre (three neighbours, no H) whose bonds all lie in
     // one half-plane is read differently by different toolkits; only use a

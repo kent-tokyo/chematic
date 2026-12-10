@@ -210,6 +210,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- SMILES written from a MOL/CDXML/CDX drawing: a wedge drawn from a
+  stereocentre to an alkene carbon is no longer printed as an E/Z `/` `\`
+  marker beside the direction perceived from the drawing. It could
+  contradict that direction, and readers then dropped or inverted the
+  double bond's E/Z. On the rdkit-js 10k corpus, SMILES → MOL/CDXML → SMILES
+  of the stereo molecules: 23 of 3,374 differed from RDKit, now 0.
+- MOL/CDXML/CDX drawings written from SMILES: a stereocentre with three
+  neighbours and an implicit H is no longer wedged on the stem of a T (its
+  other two bonds drawn opposite each other). Such a drawing does not decide
+  the configuration (IUPAC 2006 ST-1.2): Open Babel and CDK read the
+  enantiomer of what RDKit reads. One of the opposite bonds is wedged instead.
+- MOL V3000 reader: Se, As, Si, Sn, Na and K atoms without a `VAL=` field
+  now get their implicit hydrogens from the CTfile default valence, as the
+  V2000 reader already did (benzeneselenol `[SeH]c1ccccc1` read back as
+  `[Se]c1ccccc1`, a different molecule).
 - MOL V2000/V3000: a wiggly single bond (stereo 4 / `CFG=2`) is kept on
   read and written again instead of becoming a plain bond, and wedge
   selection never reuses it for a neighbouring stereocenter (as RDKit
