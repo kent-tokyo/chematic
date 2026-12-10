@@ -725,6 +725,12 @@ pub fn ring_bundle(mol: &Molecule) -> RingBundle {
 /// for their four substituents are all distinct, regardless of whether @/@@ is
 /// specified in the input SMILES.
 pub fn num_stereocenters(mol: &Molecule) -> usize {
+    // Building the RDKit model costs far more than the count itself, and
+    // most small molecules have no atom that either counting path could
+    // flag: skip both when no atom passes the cheap necessary test.
+    if !mol.atoms().any(|(idx, _)| may_be_atom_stereocenter(mol, idx)) {
+        return 0;
+    }
     // RDKit's count (`CalcNumAtomStereoCenters`) comes from its legacy
     // stereo perception, which e.g. leaves symmetric bridgehead amines
     // unflagged; use the port of it, falling back to the CIP-based
@@ -732,6 +738,69 @@ pub fn num_stereocenters(mol: &Molecule) -> usize {
     match chematic_smiles::rdkit_atom_stereocenter_counts(mol) {
         Ok((total, _)) => total,
         Err(_) => potential_stereocenter_indices(mol).len(),
+    }
+}
+
+fn is_multiple_bond(order: chematic_core::BondOrder) -> bool {
+    use chematic_core::BondOrder;
+    matches!(
+        order,
+        BondOrder::Double | BondOrder::Triple | BondOrder::Quadruple | BondOrder::Aromatic
+    )
+}
+
+/// Necessary condition for `idx` to be counted by [`num_stereocenters`],
+/// by the RDKit legacy-perception port and by the CIP fallback alike.
+/// `false` only for atoms both paths reject:
+///
+/// * fewer than three graph neighbours (except P/As, which RDKit also takes
+///   with two): RDKit needs three non-zero-order neighbours after removing
+///   hydrogens, the CIP path four branches (or three on a lone-pair P/S/Se,
+///   or a ring sp3 N);
+/// * a neutral carbon with three neighbours, no hydrogen and a multiple
+///   bond: RDKit takes a three-neighbour atom other than N/P/As/S/Se only
+///   with one hydrogen, the CIP path needs a fourth branch;
+/// * a neutral N with three neighbours and no hydrogen that is aromatic,
+///   bonded to an aromatic atom, or bonded to a carbon carrying `=O`/`=S`
+///   (amide-like): RDKit requires such an N to be sp3 with no conjugated
+///   bond, and the CIP path's ring-N rule requires non-aromatic N whose
+///   neighbours all have degree two and carry no `=O`/`=S`.
+fn may_be_atom_stereocenter(mol: &Molecule, idx: AtomIdx) -> bool {
+    let atom = mol.atom(idx);
+    let an = atom.element.atomic_number();
+    if atom.wildcard || matches!(an, 15 | 33) {
+        return true;
+    }
+    let degree = mol.neighbors(idx).count();
+    if degree >= 4 {
+        return true;
+    }
+    if degree < 3 {
+        return false;
+    }
+    let no_h = atom.charge == 0 && atom.hydrogen_count.unwrap_or(0) == 0;
+    if !no_h {
+        return true;
+    }
+    match an {
+        6 => !mol
+            .neighbors(idx)
+            .any(|(_, b)| is_multiple_bond(mol.bond(b).order)),
+        7 => {
+            if atom.aromatic {
+                return false;
+            }
+            !mol.neighbors(idx).any(|(nb, _)| {
+                let n = mol.atom(nb);
+                n.aromatic
+                    || (n.element.atomic_number() == 6
+                        && mol.neighbors(nb).any(|(o, b)| {
+                            mol.bond(b).order == chematic_core::BondOrder::Double
+                                && matches!(mol.atom(o).element.atomic_number(), 8 | 16)
+                        }))
+            })
+        }
+        _ => true,
     }
 }
 

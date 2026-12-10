@@ -19,6 +19,10 @@
 //! cannot change surviving output", for the full argument and its
 //! `canonical_smiles_exhaustive_oracle` cross-check.
 
+/// Exact automorphism queries on one molecule (the symmetry this search
+/// prunes by); see [`MoleculeSymmetry`].
+pub use crate::canonical_automorphism::MoleculeSymmetry;
+
 use chematic_core::{AtomIdx, Molecule};
 use smallvec::{SmallVec, smallvec};
 

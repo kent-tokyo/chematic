@@ -110,6 +110,17 @@ pub fn run_reactants_with_diagnostics(
     PreparedReaction::shared(smirks)?.run_reactants_with_diagnostics(reactants, limits)
 }
 
+/// [`run_reactants_with_diagnostics`] without building the product sets of
+/// matches that a symmetry of the reactants makes redundant; see
+/// [`PreparedReaction::run_reactants_unique_with_diagnostics`].
+pub fn run_reactants_unique_with_diagnostics(
+    smirks: &str,
+    reactants: &[&Molecule],
+    limits: &ReactionTransformLimits,
+) -> Result<ReactionTransformReport, TransformError> {
+    PreparedReaction::shared(smirks)?.run_reactants_unique_with_diagnostics(reactants, limits)
+}
+
 /// Apply a native-profile SMIRKS template and retain typed details for product
 /// sets rejected during sanitization.
 ///
@@ -531,6 +542,7 @@ use sanitization::*;
 mod stereo;
 use stereo::*;
 mod product;
+mod symmetry;
 use product::*;
 mod template_set;
 #[cfg(test)]

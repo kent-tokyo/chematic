@@ -42,8 +42,12 @@ jobs:
       - name: Wait for the version on this runner's PyPI index
         run: python scripts/release/wait_for_pypi_version.py "${{ inputs.version }}"
       - name: Install published wheel
-        run: >-
-          python -m pip install --disable-pip-version-check --only-binary=:all: "chematic==${{ inputs.version }}"
+        shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes -r .github/requirements/numpy.txt
+          python -m pip download --disable-pip-version-check --only-binary=:all: --no-deps \
+            -d published-wheel "chematic==${{ inputs.version }}"
+          python -m pip install --disable-pip-version-check --no-deps published-wheel/chematic-*.whl
       - name: Run published runtime smoke
         run: python scripts/release/release_package_smoke.py --version "${{ inputs.version }}" --output "release-package-smoke-${{ runner.os }}.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

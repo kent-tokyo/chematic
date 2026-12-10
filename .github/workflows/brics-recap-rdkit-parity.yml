@@ -45,7 +45,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
-      - run: python -m pip install 'rdkit==2026.9.3'
+      - run: python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
       - name: Build chematic dump tool
         run: |
           cargo build --locked --release -p chematic-rxn --example fragmentation_dump
