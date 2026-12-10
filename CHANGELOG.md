@@ -92,6 +92,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   neighbourhood (kT 1 kcal/mol, 1 Å) instead of the lowest-energy one. See
   `benchmarks/2026-12-09-3d-top1-basin/`.
 
+- Trajectory files of any size: `chematic_trajectory::stream` with
+  `FrameReader` (sequential, any reader), `IndexedTrajectory` (random access
+  by frame number, one offset per frame), `ChunkedReader` (frames from byte
+  chunks as they arrive) and `read_single_frame`; none has a byte limit.
+  Python `TrajectoryReader(path)` (`len`, `reader[i]`, slices, iteration;
+  frames as numpy arrays) and WASM `TrajectoryChunkReader` +
+  `read_trajectory_frame` (`Blob.stream()` / `Blob.slice()`), beyond the
+  256 MiB whole-buffer `read_trajectory`.
 - `chematic_smiles::rdkit::rdkit_num_atoms_approx_rings`: the RDKit atom
   count also for Kekulé inputs whose ring system makes RDKit fall back to its
   approximate ring finder (the 3 PubChem bis-strapped porphyrins that
@@ -100,6 +108,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- XTC decoding is about 2.4x faster (bit reader loads an 8-byte window;
+  packed integers use 64-bit arithmetic when they fit). Output is unchanged.
 - The pure-Rust, non-standard InChI (`chematic_inchi::inchi`, Python
   `Mol.inchi`, WASM `inchi_from_smiles` / `MolHandle.to_inchi`, MCP) now
   starts with the non-standard marker `InChI=1/` instead of `InChI=1S/`, and
@@ -107,7 +117,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   hash characters, so it cannot be mistaken for standard IUPAC output. The
   values never matched standard InChI/InChIKey (for example caffeine); use
   `standard_inchi` / `standard_inchikey` (native builds) for IUPAC output.
-
 - QED now reduces like RDKit 2026.09's C++ `calcQED` (plain sums, no 1e-10
   floor), so scores equal RDKit 2026.09.3 bit for bit; earlier releases
   followed the Python `sum()` of RDKit 2026.03 and could differ in the last

@@ -152,7 +152,8 @@ the chirality retained in `record.mol` from the CTAB wedge representation.
   RDKit 2026.09.3: Morgan (`Mol.rdkit_ecfp4()`, `Mol.rdkit_ecfp_config()`),
   FCFP (`Mol.rdkit_fcfp()`), Avalon, 3D descriptors, shape scores and TFD.
 - Read and write MD trajectories (XTC, TRR, DCD; `read_trajectory`,
-  `write_trajectory`), compute RMSD, RMSF and radial distribution functions,
+  `write_trajectory`; files of any size frame by frame or by frame number
+  with `TrajectoryReader(path)`), compute RMSD, RMSF and radial distribution functions,
   and extract isosurfaces from volumetric grids (`VolumetricGrid`:
   Cube, MRC, XSF, DelPhi PHI).
 

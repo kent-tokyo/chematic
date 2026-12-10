@@ -128,11 +128,24 @@ fn header_refusals() {
 fn title_and_atom_record_refusals() {
     let good = dcd(1, 2, false, &[]);
     let mut bad = good.clone();
+    // Opening and closing record lengths must agree.
     put(&mut bad, 92, 50);
+    assert!(matches!(open(&bad), Err(DcdError::Invalid("title record"))));
+    let mut bad = good.clone();
+    put(&mut bad, 96, 12_501);
     assert!(matches!(open(&bad), Err(DcdError::Invalid("title size"))));
     let mut bad = good.clone();
-    put(&mut bad, 96, 2);
+    put(&mut bad, 96, -1);
     assert!(matches!(open(&bad), Err(DcdError::Invalid("title record"))));
+    // A stale record length that both markers repeat is read by NTITLE
+    // (VMD, MDAnalysis).
+    let mut stale = good.clone();
+    put(&mut stale, 92, 50);
+    put(&mut stale, 180, 50);
+    assert!(open(&stale).is_ok());
+    let mut bad = good.clone();
+    put(&mut bad, 96, 2);
+    assert!(open(&bad).is_err());
     let mut bad = good.clone();
     put(&mut bad, 184, 8);
     assert!(matches!(open(&bad), Err(DcdError::Invalid("atom marker"))));
@@ -212,5 +225,155 @@ fn single_byte_corruption_and_truncation_never_panic() {
         if let Ok(r) = DcdReader::new(&data[..len], 4096, 100, 10) {
             let _ = r.count();
         }
+    }
+}
+
+/// Frame length in bytes for `dcd(.., atoms, cell, ..)`.
+fn frame_len(atoms: usize, cell: bool) -> usize {
+    3 * (8 + 4 * atoms) + if cell { 56 } else { 0 }
+}
+
+fn count(bytes: &[u8]) -> Result<usize, DcdError> {
+    open(bytes)?.try_fold(0, |n, f| f.map(|_| n + 1))
+}
+
+#[test]
+fn data_decide_the_frame_count_like_vmd() {
+    // Header claims 5 frames, the data hold 2 whole frames: clean end.
+    let short = dcd(2, 3, false, &[(0, 5)]);
+    assert_eq!(count(&short).unwrap(), 2);
+    // Header claims 1 frame, the data hold 3: all are read.
+    let long = dcd(3, 3, false, &[(0, 1)]);
+    assert_eq!(count(&long).unwrap(), 3);
+    // After the declared frames, an incomplete or invalid frame is ignored.
+    let mut tail = dcd(2, 3, false, &[(0, 2)]);
+    tail.extend_from_slice(&[1, 2, 3, 4, 5, 6, 7]);
+    assert_eq!(count(&tail).unwrap(), 2);
+    let mut tail = dcd(2, 3, false, &[(0, 2)]);
+    tail.extend_from_slice(&[9; 2]);
+    assert_eq!(count(&tail).unwrap(), 2);
+    // Before the declared count, a frame cut short is truncation.
+    let cut = dcd(2, 3, false, &[]);
+    let n = cut.len() - frame_len(3, false) / 2;
+    assert!(matches!(count(&cut[..n]), Err(DcdError::Truncated)));
+    let mut cut = dcd(2, 3, false, &[]);
+    cut.truncate(cut.len() - frame_len(3, false) + 2);
+    assert!(matches!(count(&cut), Err(DcdError::Truncated)));
+    // The frame limit still applies to frames past the declared count.
+    let long = dcd(3, 3, false, &[(0, 1)]);
+    let mut r = DcdReader::new(&long[..], long.len() as u64, 100, 2).unwrap();
+    assert!(r.next().unwrap().is_ok());
+    assert!(r.next().unwrap().is_ok());
+    assert!(r.next().is_none());
+    // An exhausted byte budget ends at a frame boundary; a budget ending
+    // inside the first marker is a limit.
+    let two = dcd(2, 3, false, &[]);
+    let end_of_first = two.len() - frame_len(3, false);
+    let mut r = DcdReader::new(&two[..], end_of_first as u64, 100, 10).unwrap();
+    assert!(r.next().unwrap().is_ok());
+    assert!(r.next().is_none());
+    let mut r = DcdReader::new(&two[..], end_of_first as u64 + 2, 100, 10).unwrap();
+    assert!(r.next().unwrap().is_ok());
+    assert!(matches!(r.next().unwrap(), Err(DcdError::Limit)));
+}
+
+fn with_cell(raw: [f64; 6]) -> DcdFrame {
+    DcdFrame {
+        positions: vec![[0.0; 3]],
+        raw_cell: Some(raw),
+    }
+}
+
+#[test]
+fn cell_conventions_and_zero_cell() {
+    use chematic_trajectory::dcd::DcdCellConvention as C;
+    let zero = with_cell([0.0; 6]);
+    for c in [C::Degrees, C::Cosines, C::CharmmShapeMatrix, C::Auto] {
+        assert!(zero.cell_matrix_with(c).unwrap().is_none());
+    }
+    assert!(zero.to_frame(CellAngles::Cosines).unwrap().cell.is_none());
+    let len = |v: [f64; 3]| (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
+    // Cosines (all angle slots in [-1, 1]).
+    let cos = with_cell([10.0, 0.0, 11.0, 0.0, 0.0, 12.0]);
+    let m = cos.cell_matrix_with(C::Auto).unwrap().unwrap();
+    assert_eq!(m, cos.cell_matrix_with(C::Cosines).unwrap().unwrap());
+    assert!((len(m[1]) - 11.0).abs() < 1e-12);
+    // Degrees.
+    let deg = with_cell([10.0, 90.0, 11.0, 90.0, 90.0, 12.0]);
+    assert_eq!(
+        deg.cell_matrix_with(C::Auto).unwrap(),
+        deg.cell_matrix_with(C::Degrees).unwrap()
+    );
+    // CHARMM c36 symmetric box matrix (a negative entry).
+    let raw = [30.8, 14.6, 31.8, 9.6, -2.6, 32.7];
+    let h = with_cell(raw);
+    let m = h.cell_matrix_with(C::Auto).unwrap().unwrap();
+    assert_eq!(
+        m,
+        h.cell_matrix_with(C::CharmmShapeMatrix).unwrap().unwrap()
+    );
+    assert_eq!(
+        m,
+        [[30.8, 14.6, 9.6], [14.6, 31.8, -2.6], [9.6, -2.6, 32.7]]
+    );
+    assert!(h.cell_matrix_with(C::Cosines).is_err());
+    // A slot over 180 also selects the box matrix.
+    let big = with_cell([200.0, 1.0, 200.0, 1.0, 190.0, 200.0]);
+    assert!(big.cell_matrix_with(C::Auto).unwrap().is_some());
+    // A degenerate box matrix is refused.
+    let flat = with_cell([1.0, 1.0, 1.0, 1.0, 1.0, -1.0]);
+    assert!(flat.cell_matrix_with(C::CharmmShapeMatrix).is_err());
+    for (name, c) in [
+        ("degrees", C::Degrees),
+        ("cosines", C::Cosines),
+        ("charmm-matrix", C::CharmmShapeMatrix),
+        ("auto", C::Auto),
+    ] {
+        assert_eq!(C::parse(name), Some(c));
+    }
+    assert_eq!(C::parse("radians"), None);
+    assert_eq!(C::from(CellAngles::Degrees), C::Degrees);
+    let f = h.to_frame_with(C::Auto).unwrap();
+    assert_eq!(f.cell, Some(m));
+}
+
+/// Serves `data`, interrupts once, then fails with an I/O error.
+struct Flaky {
+    data: Vec<u8>,
+    at: usize,
+    interrupted: bool,
+}
+
+impl std::io::Read for Flaky {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.at < self.data.len() {
+            let n = buf.len().min(self.data.len() - self.at);
+            buf[..n].copy_from_slice(&self.data[self.at..self.at + n]);
+            self.at += n;
+            return Ok(n);
+        }
+        if !self.interrupted {
+            self.interrupted = true;
+            return Err(std::io::ErrorKind::Interrupted.into());
+        }
+        Err(std::io::Error::other("disk gone"))
+    }
+}
+
+#[test]
+fn io_errors_at_a_frame_boundary_are_reported() {
+    let bytes = dcd(2, 3, false, &[]);
+    let header = bytes.len() - 2 * frame_len(3, false);
+    for (cut, declared) in [(header, 2i32), (header + frame_len(3, false), 1)] {
+        let mut data = bytes[..cut].to_vec();
+        data[8..12].copy_from_slice(&declared.to_le_bytes());
+        let source = Flaky {
+            data,
+            at: 0,
+            interrupted: false,
+        };
+        let mut r = DcdReader::new(source, u64::MAX, 100, 10).unwrap();
+        let last = r.by_ref().last().unwrap();
+        assert!(matches!(last, Err(DcdError::Io(_))), "{last:?}");
     }
 }
