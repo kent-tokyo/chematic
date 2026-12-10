@@ -31,6 +31,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- RDKit 2027.03 preview (opt-in): `chematic_smiles::rdkit::RdkitRelease`
+  with `with_rdkit_release`, `rdkit_smiles_for_release` and
+  `rdkit_canonical_smiles_for_release`. `Rdkit2027_03Preview` reproduces
+  behaviour merged on RDKit's development branch (commit 96606885):
+  sp2 sulfonium/selenonium centers keep their tetrahedral tags, and ring
+  stereo is ranked from current neighbour ranks so canonical SMILES
+  round-trip. The default stays RDKit 2026.09. A workflow builds RDKit at
+  that commit and compares (`rdkit-2027-03-preview-oracle.yml`).
 - `chematic_mol::cif_molecules` (Rust, feature `crystal`) and Python
   `chematic.cif_molecules(text)`: complete, symmetry-distinct molecules from a
   crystal CIF. Applies the symmetry operations listed in the file, bonds
@@ -196,6 +204,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- MOL V2000/V3000: a wiggly single bond (stereo 4 / `CFG=2`) is kept on
+  read and written again instead of becoming a plain bond, and wedge
+  selection never reuses it for a neighbouring stereocenter (as RDKit
+  2027.03 does).
 - `Molecule::fragments` / `fragments_with_source_atoms` (and Python
   `Mol.fragments`, `rdkit_largest_fragment`, fragment parents) rebuilt each
   fragment from bare atoms and bonds, dropping the chirality neighbour

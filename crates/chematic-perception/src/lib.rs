@@ -41,6 +41,7 @@ pub use rdkit_canon::{
     rdkit_canonical_kekule_with_rings, rdkit_rank_fragment_atoms,
     rdkit_rank_fragment_atoms_with_symbols, rdkit_rank_mol_atoms,
     rdkit_rank_mol_atoms_with_options, rdkit_rank_mol_atoms_with_stereo_groups,
+    with_rdkit_ring_stereo_current_ranks,
 };
 pub use rdkit_cleanup::{
     rdkit_sanitize_cleanup, rdkit_sanitize_cleanup_may_apply, rdkit_sanitize_cleanup_needed,
