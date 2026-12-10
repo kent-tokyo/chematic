@@ -8,8 +8,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Performance
+
+- `sa_score` no longer builds the full ring descriptor bundle (rotatable
+  bonds, HBA, aromatic rings, ring families) for the three ring values it
+  reads; about 1.6x faster per molecule, scores bit-identical. This undoes
+  the slowdown introduced in 1.0.38.
+- Augmented ring set (used by aromaticity perception, aromatic ring counts,
+  ring descriptors and ETKDG ring classification): candidate XOR rings that
+  repeat a known ring or are not one simple cycle are rejected before the
+  cycle is rebuilt; about 3x faster, identical rings on 48.8k molecules.
+- Python `MoleculeBatch.from_smiles` and `MoleculeBatch.rdkit_ecfp_config`
+  run in parallel (rayon; `RAYON_NUM_THREADS` caps the threads). Output
+  order and the first-failure error are unchanged.
+
 ### Added
 
+- `scripts/benchmarks/bench_toolkit_landscape.py` and the
+  `toolkit-landscape.yml` workflow: chematic, RDKit 2026.9.3, Open Babel
+  3.2.1, Indigo 1.49.0, CDK 2.14.1, FPSim2 and chemfp on one runner and one
+  ChEMBL 36 sample (parse, canonical SMILES, InChI, ECFP4, descriptors,
+  substructure, SDF read/write, standardization, MCS, similarity on 1M and
+  50k rows, 3D embed + MMFF, 4-thread batch APIs).
 - `run_reactants_unique_with_diagnostics` (and the `PreparedReaction`
   method): like `run_reactants_with_diagnostics`, but skips matches that a
   symmetry of the reactants and of the template makes redundant, so each

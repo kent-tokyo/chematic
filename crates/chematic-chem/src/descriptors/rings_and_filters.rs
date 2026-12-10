@@ -504,7 +504,18 @@ pub fn num_saturated_heterocycles(mol: &Molecule) -> usize {
 /// (e.g. tropane bridge, peroxide cages).
 /// Example: spiro[4.5]decane (`C1CCCCC11CCCC1`) has 1 spiro atom.
 fn num_spiro_atoms_from(mol: &Molecule, rings: &[Vec<AtomIdx>]) -> usize {
+    if rings.len() < 2 {
+        return 0;
+    }
+    // Only atoms on two or more rings can be spiro centres.
+    let mut ring_membership = vec![0u32; mol.atom_count()];
+    for ring in rings {
+        for atom in ring {
+            ring_membership[atom.0 as usize] += 1;
+        }
+    }
     mol.atoms()
+        .filter(|(idx, _)| ring_membership[idx.0 as usize] >= 2)
         .filter(|(idx, _)| {
             let member: Vec<_> = rings.iter().filter(|r| r.contains(idx)).collect();
             if member.len() < 2 {
@@ -621,6 +632,20 @@ pub struct RingBundle {
     pub rotatable_bond_count: usize,
     pub hba_count: usize,
     pub fraction_rotatable_bonds: f64,
+}
+
+/// The three ring values the SA score reads from a [`RingBundle`]
+/// (`ring_count`, `num_spiro_atoms`, `num_bridgehead_atoms`), computed
+/// without the rest of the bundle (rotatable bonds, HBA, aromatic rings,
+/// ring families), which the score never uses.
+pub(crate) fn sa_score_ring_values(mol: &Molecule) -> (usize, usize, usize) {
+    let ring_count = find_sssr(mol).rings().len();
+    let all_rings = all_ring_list(mol);
+    (
+        ring_count,
+        num_spiro_atoms_from(mol, &all_rings),
+        num_bridgehead_atoms_from(mol, &all_rings),
+    )
 }
 
 /// Compute all ring-derived descriptors with a single `find_sssr` call.
