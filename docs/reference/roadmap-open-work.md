@@ -90,8 +90,11 @@ broaden the supported domain.
   or measure energy and peak memory. Pre-registered PDB holdouts v3 to v5
   ([v5](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-09-3d-pdb-holdout-v5/README.md))
   show RDKit parity with the same distance dielectric. The opt-in basin first
-  pick leads at top-1 (315 vs 312 over three seeds) but not at top-5 (492 vs
-  505), so 3D is still reported as RDKit parity.
+  pick, which now only reorders the energy-first set, passed holdout
+  [v6](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-10-3d-pdb-holdout-v6/README.md)
+  (PDB 2021H1): top-1 290 vs 282, top-5/top-10 equal (479/520). The gain is
+  about 1 % and one seed of three is behind, so 3D is still reported as RDKit
+  parity.
 - 2D depiction: narrow forks (38 of 5,997 PubChem rows vs RDKit 2 and
   Indigo 4) are the remaining measure where chematic trails
   ([holdout](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-09-depiction-holdout/RESULTS.md)).
