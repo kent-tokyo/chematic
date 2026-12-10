@@ -562,3 +562,27 @@ fn hypervalent_mol2_keeps_the_tripos_graph() {
         assert_eq!(s[0].atom_count(), 6);
     }
 }
+
+#[test]
+fn lammps_atom_styles_from_the_atoms_comment() {
+    let o = HubOptions::default();
+    let head = "LAMMPS data\n\n2 atoms\n2 atom types\n\n0 10 xlo xhi\n0 10 ylo yhi\n0 10 zlo zhi\n\nMasses\n\n1 58.8\n2 1.008\n\n";
+    for (style, rows) in [
+        ("atomic", "1 1 0 0 0\n2 2 1.5 0 0\n"),
+        ("charge", "1 1 0.0 0 0 0\n2 2 0.0 1.5 0 0\n"),
+        ("molecular", "1 1 1 0 0 0\n2 1 2 1.5 0 0\n"),
+    ] {
+        let text = format!("{head}Atoms # {style}\n\n{rows}");
+        let v = hub_read("lmpdat", &text, &o).unwrap_or_else(|e| panic!("{style}: {e}"));
+        assert_eq!(v[0].atom_count(), 2, "{style}");
+    }
+}
+
+#[test]
+fn mopac_input_without_keywords_has_no_keyword_property() {
+    let o = HubOptions::default();
+    let text = "\nwater\n\nO 0.0 1 0.0 1 0.0 1\nH 0.96 1 0.0 1 0.0 1\nH -0.24 1 0.93 1 0.0 1\n";
+    let v = hub_read("mop", text, &o).unwrap();
+    assert_eq!(v[0].atom_count(), 3);
+    assert_eq!(v[0].property("mopac_keywords"), None);
+}

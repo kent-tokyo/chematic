@@ -155,3 +155,20 @@ fn mol2_zwitterion_pair_becomes_neutral_amidine() {
     super::mol2_charges::repair(&mut bare, &[]);
     assert!(bare.atoms().all(|(_, a)| a.charge == 0));
 }
+
+#[test]
+fn mol2_charge_repair_skips_centres_it_cannot_charge() {
+    let charges = |smiles: &str| {
+        let mut m = chematic_smiles::parse(smiles).unwrap();
+        super::mol2_charges::repair(&mut m, &[]);
+        m.atoms().map(|(_, a)| a.charge).collect::<Vec<_>>()
+    };
+    // A nitrile N-oxide drawn with an N-O single bond: four valences at N.
+    assert_eq!(charges("[H]C#NO"), [0, 0, 1, -1]);
+    // An oxygen on carbon is an alkoxide; carbon takes no charge.
+    assert_eq!(charges("[H]C([H])([H])O"), [0, 0, 0, 0, -1]);
+    // A sulfur at its normal valence after the oxide stays neutral.
+    assert_eq!(charges("[H]SO"), [0, 0, -1]);
+    // A lone amide anion has no cation partner to neutralise.
+    assert_eq!(charges("[H][N-]C([H])([H])[H]"), [0, -1, 0, 0, 0, 0]);
+}
