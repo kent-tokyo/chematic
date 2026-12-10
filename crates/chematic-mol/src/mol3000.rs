@@ -476,8 +476,7 @@ fn parse_v3000_bond_line(
     if kv_tokens.is_empty() {
         return Ok(());
     }
-    // CFG=2: "either" on a double bond, wiggly (unknown at atom 1) on a
-    // single bond.
+    // CFG=2: "either" on a double bond, wiggly (unknown at atom 1) on a single bond.
     if matches!(btype_raw, 1 | 2) && parse_kv(kv_tokens, "CFG") == Some("2") {
         explicitly_unspecified_ez.insert(bidx);
     }

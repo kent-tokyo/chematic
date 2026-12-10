@@ -31,6 +31,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- RDKit 2027.03 preview (opt-in): `chematic_smiles::rdkit::RdkitRelease`
+  with `with_rdkit_release`, `rdkit_smiles_for_release` and
+  `rdkit_canonical_smiles_for_release`. `Rdkit2027_03Preview` reproduces
+  behaviour merged on RDKit's development branch (commit 96606885):
+  sp2 sulfonium/selenonium centers keep their tetrahedral tags, and ring
+  stereo is ranked from current neighbour ranks so canonical SMILES
+  round-trip. The default stays RDKit 2026.09. A workflow builds RDKit at
+  that commit and compares (`rdkit-2027-03-preview-oracle.yml`).
 - Standard IUPAC InChI in WASM: the `native-inchi` feature of
   `chematic-inchi` now builds for `wasm32-unknown-unknown` (the InChI 1.07.5
   sources are compiled with clang against a bundled C library shim), and
@@ -156,6 +164,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   0.09x on drug-like molecules.
 
 ### Fixed
+
+- MOL V2000/V3000: a wiggly single bond (stereo 4 / `CFG=2`) is kept on
+  read and written again instead of becoming a plain bond, and wedge
+  selection never reuses it for a neighbouring stereocenter (as RDKit
+  2027.03 does).
 
 - MOL2 output of a 2D drawing: when the free angles around an atom tie
   (three neighbours 120° apart), the added hydrogen now always goes into the
