@@ -1111,3 +1111,134 @@ mod tests {
         }
     }
 }
+
+/// Search budget for one [`MoleculeSymmetry::maps_atoms`] query; running
+/// out answers `false` (no symmetry claimed).
+const MAPS_ATOMS_MAX_STEPS: usize = 20_000;
+
+/// Exact automorphism queries on one molecule, for callers that must decide
+/// whether two atom selections are related by a symmetry of the molecule
+/// (for example two reaction-template matches that can only give the same
+/// products).
+///
+/// The symmetry is the one canonical SMILES uses: an automorphism must
+/// preserve element, isotope, charge, aromaticity, the written hydrogen
+/// count, atom-map number and bond order, and it fixes every stereo-bearing
+/// atom (tetrahedral or other parity, `/` `\` double-bond ends) together with
+/// its direct neighbours, so two selections it relates also give the same
+/// stereo. This is finer than [`crate::topological_equivalence_classes`],
+/// whose cells may join atoms that no automorphism exchanges.
+///
+/// Answers are one-sided: `true` is always backed by a fully verified
+/// automorphism; `false` means no automorphism was found within a bounded
+/// search, which is the safe answer for de-duplication.
+pub struct MoleculeSymmetry<'a> {
+    graph: CanonicalColoredGraph<'a>,
+    partition: Partition,
+}
+
+impl<'a> MoleculeSymmetry<'a> {
+    /// Prepare automorphism queries on `mol`.
+    pub fn new(mol: &'a chematic_core::Molecule) -> Self {
+        let graph = CanonicalColoredGraph::new(mol);
+        let ranks = vec![0u64; mol.atom_count()];
+        let partition = crate::canonical_partition::exact_refine(
+            &graph,
+            crate::canonical_partition::initial_partition(&graph, &ranks),
+        );
+        Self { graph, partition }
+    }
+
+    /// Refined colour class of `atom`: atoms of different classes are never
+    /// exchanged by an automorphism (equal classes do not imply one).
+    pub fn class_of(&self, atom: AtomIdx) -> u32 {
+        self.partition.cell_of[atom.0 as usize]
+    }
+
+    /// Whether one automorphism maps every `from` atom to its `to` atom.
+    pub fn maps_atoms(&self, pairs: &[(AtomIdx, AtomIdx)]) -> bool {
+        let n = self.graph.n();
+        let mut image: SmallVec<[u32; 64]> = smallvec![UNMAPPED; n];
+        let mut preimage: SmallVec<[u32; 64]> = smallvec![UNMAPPED; n];
+        for &(from, to) in pairs {
+            let (f, t) = (from.0 as usize, to.0 as usize);
+            if f >= n || t >= n {
+                return false;
+            }
+            if image[f] == to.0 {
+                continue;
+            }
+            if image[f] != UNMAPPED
+                || preimage[t] != UNMAPPED
+                || self.partition.cell_of[f] != self.partition.cell_of[t]
+                || self.graph.vertex_color(from) != self.graph.vertex_color(to)
+                || !feasible(&self.graph, &image, &preimage, from.0, to.0)
+            {
+                return false;
+            }
+            image[f] = to.0;
+            preimage[t] = from.0;
+        }
+        let mut steps = 0usize;
+        extend_mapping(
+            &self.graph,
+            &self.partition,
+            &mut image,
+            &mut preimage,
+            &mut steps,
+            MAPS_ATOMS_MAX_STEPS,
+            None,
+        ) && verify_full_bijection(&self.graph, &image)
+    }
+}
+
+#[cfg(test)]
+mod molecule_symmetry_tests {
+    use super::*;
+    use crate::parser::parse;
+
+    fn a(i: u32) -> AtomIdx {
+        AtomIdx(i)
+    }
+
+    #[test]
+    fn pyrrolidine_alpha_carbons_swap_with_their_neighbours() {
+        // Amide N1 is atom 3; the ring alpha carbons are atoms 4 and 7.
+        let mol = parse("CC(=O)N1CCCC1").unwrap();
+        let sym = MoleculeSymmetry::new(&mol);
+        assert!(sym.maps_atoms(&[(a(4), a(7)), (a(7), a(4)), (a(3), a(3))]));
+        assert!(sym.maps_atoms(&[]));
+        assert_eq!(sym.class_of(a(4)), sym.class_of(a(7)));
+        // Not an automorphism: alpha carbon onto a beta carbon.
+        assert!(!sym.maps_atoms(&[(a(4), a(5))]));
+        // Inconsistent and out-of-range requests.
+        assert!(!sym.maps_atoms(&[(a(4), a(7)), (a(4), a(4))]));
+        assert!(!sym.maps_atoms(&[(a(4), a(7)), (a(5), a(7))]));
+        assert!(!sym.maps_atoms(&[(a(40), a(7))]));
+        // Repeating a pair is fine.
+        assert!(sym.maps_atoms(&[(a(4), a(7)), (a(4), a(7))]));
+        // Edge-inconsistent seeds: 4-3 bonded, 7-5 not.
+        assert!(!sym.maps_atoms(&[(a(4), a(7)), (a(3), a(5))]));
+    }
+
+    #[test]
+    fn same_wl_cell_different_orbits_is_not_a_symmetry() {
+        // Triangle + square joined: WL cells join atoms in different rings.
+        let mol = parse("C1CC1CCC2CCC2").unwrap();
+        let sym = MoleculeSymmetry::new(&mol);
+        assert!(!sym.maps_atoms(&[(a(0), a(7))]));
+        assert!(sym.maps_atoms(&[(a(0), a(1))]));
+    }
+
+    #[test]
+    fn stereo_centres_and_their_neighbours_stay_fixed() {
+        // Meso-like: the two stereo centres are mirror images, but the
+        // symmetry used here never moves a stereo atom.
+        let mol = parse("C[C@H](O)[C@@H](C)O").unwrap();
+        let sym = MoleculeSymmetry::new(&mol);
+        assert!(!sym.maps_atoms(&[(a(1), a(3))]));
+        assert!(!sym.maps_atoms(&[(a(0), a(4))]));
+        let plain = parse("CC(O)C(C)O").unwrap();
+        assert!(MoleculeSymmetry::new(&plain).maps_atoms(&[(a(1), a(3))]));
+    }
+}

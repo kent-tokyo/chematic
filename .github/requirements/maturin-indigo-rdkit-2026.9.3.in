@@ -1,0 +1,4 @@
+maturin==1.13.3
+rdkit==2026.9.3
+epam.indigo==1.49.0
+numpy<3

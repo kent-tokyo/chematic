@@ -222,8 +222,10 @@ jobs:
       - name: Install the published wheel, the pinned RDKit and the pinned tool
         run: |
           if [ "${{ matrix.artifact }}" = "sdist" ]; then
-            python -m pip install --disable-pip-version-check --no-deps --no-binary=chematic \
-              "chematic==${{ inputs.version }}"
+            python -m pip download --disable-pip-version-check --no-binary=:all: --no-deps \
+              -d published-sdist "chematic==${{ inputs.version }}"
+            python -m pip wheel --disable-pip-version-check --no-deps -w published-wheel published-sdist/chematic-*.tar.gz
+            python -m pip install --disable-pip-version-check --no-deps published-wheel/chematic-*.whl
           else
             python -m pip download --disable-pip-version-check --only-binary=:all: --no-deps \
               -d published-wheel "chematic==${{ inputs.version }}"
@@ -231,8 +233,20 @@ jobs:
           fi
           python scripts/release/install_pinned_rdkit.py
           commit=$(python -c "import json; print(json.load(open('validation/xsmarts_autoconf_expected.json'))['autoconf_commit'])")
-          python -m pip install --disable-pip-version-check \
+          python -m pip install --disable-pip-version-check --require-hashes -r .github/requirements/xsmarts-autoconf-deps.txt
+          python -m pip wheel --disable-pip-version-check --no-deps -w xsmarts-wheel \
             "xsmarts-autoconf @ git+https://github.com/swamidasslab/xsmarts-autoconf@${commit}"
+          python -m pip install --disable-pip-version-check --no-deps xsmarts-wheel/xsmarts_autoconf-*.whl
+          # A local-wheel install has no PEP 610 record; write the one a VCS install
+          # would, so the lane's pinned-commit provenance check still sees the commit.
+          python - "$commit" <<'PY'
+          import json, sys
+          from importlib.metadata import distribution
+          dist = distribution("xsmarts-autoconf")
+          path = dist._path / "direct_url.json"
+          path.write_text(json.dumps({"url": "https://github.com/swamidasslab/xsmarts-autoconf",
+                                      "vcs_info": {"vcs": "git", "commit_id": sys.argv[1]}}))
+          PY
       - name: Run the pinned autoconf lane
         run: |
           mkdir -p autoconf-${{ matrix.label }}

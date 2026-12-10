@@ -7,6 +7,7 @@
 [![Coverage](https://github.com/kent-tokyo/chematic/actions/workflows/coverage-status.yml/badge.svg?branch=main)](https://github.com/kent-tokyo/chematic/actions/workflows/coverage.yml)
 [![codecov](https://codecov.io/gh/kent-tokyo/chematic/branch/main/graph/badge.svg)](https://app.codecov.io/github/kent-tokyo/chematic)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/kent-tokyo/chematic/badge)](https://scorecard.dev/viewer/?uri=github.com/kent-tokyo/chematic)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17890/badge)](https://www.bestpractices.dev/projects/17890)
 [![PyPI](https://img.shields.io/pypi/v/chematic?logo=pypi)](https://pypi.org/project/chematic/)
 [![crates.io](https://img.shields.io/crates/v/chematic?logo=rust)](https://crates.io/crates/chematic)
 [![npm](https://img.shields.io/npm/v/@kent-tokyo/chematic?logo=npm)](https://www.npmjs.com/package/@kent-tokyo/chematic)
@@ -25,15 +26,15 @@ Python、Rust、Node.js 和浏览器应用共用同一个 Rust 内核。
 
 ## 速度
 
-在以下 100 万分子规模的任务中，chematic 是**我们比较的三个 Python 包（chematic、RDKit、COSMolKit）中最快的**，三者结果完全一致：
+在以下 100 万分子规模的任务中，chematic **远快于 RDKit**，两者结果完全一致：
 
-| 100 万条 ChEMBL SMILES（含解析） | chematic 1.3.1 | RDKit | COSMolKit 0.6.5 | 对比 RDKit |
-|---|---:|---:|---:|---:|
-| 100 个 SMARTS 模式（1 亿次匹配判定） | **18.6 秒** | 389.4 秒 | 399.3 秒 | **约 21 倍** |
-| Morgan 指纹（半径 2，2,048 位） | **9.0 秒** | 77.7 秒 | 63.4 秒 | **约 8.6 倍** |
-| TPSA | **6.0 秒** | 57.1 秒 | 53.9 秒 | **约 9.5 倍** |
+| 100 万条 ChEMBL SMILES（含解析） | chematic 1.3.1 | RDKit | 对比 RDKit |
+|---|---:|---:|---:|
+| 100 个 SMARTS 模式（1 亿次匹配判定） | **18.6 秒** | 389.4 秒 | **约 21 倍** |
+| Morgan 指纹（半径 2，2,048 位） | **9.0 秒** | 77.7 秒 | **约 8.6 倍** |
+| TPSA | **6.0 秒** | 57.1 秒 | **约 9.5 倍** |
 
-数值为在一台 Apple M4 上单线程、以全新进程多次运行已发布 wheel（RDKit 2026.9.3；TPSA 为 2025.09.3）的中位数。SMARTS 测试中，chematic 对每个分子用一次批量调用（`SmartsSet`）匹配全部 100 个模式，而 RDKit 和 COSMolKit 按模式逐个调用；三者均使用预编译模式。这些是特定任务和单台主机上的结果，并非整个工具包的排名；chematic 也并非处处更快，例如重复相似性查询在首次调用之后 FPSim2 更快。记录：[SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [全部速度对比](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
+数值为在一台 Apple M4 上单线程、以全新进程多次运行已发布 wheel（RDKit 2026.9.3；TPSA 为 2025.09.3）的中位数。SMARTS 测试中，chematic 对每个分子用一次批量调用（`SmartsSet`）匹配全部 100 个模式，而 RDKit 按模式逐个调用；两者均使用预编译模式。这些是特定任务和单台主机上的结果，并非整个工具包的排名；chematic 也并非处处更快，例如重复相似性查询在首次调用之后 FPSim2 更快。记录：[SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [全部速度对比](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
 ## 安装
 
@@ -54,7 +55,7 @@ npm install @kent-tokyo/chematic
 - 从 SMILES 或 SDF 读取分子，计算分子量、LogP 和拓扑极性表面积（TPSA）。
 - 用 SMARTS 搜索指定的子结构，或用 Morgan 指纹和 Tanimoto 系数查找结构相似的分子。
 - 求出多个分子的最大公共子结构（MCS）。
-- 将分子结构绘制为 SVG，用于网页和报告。
+- 将分子和反应绘制为 SVG，用于网页和报告。
 - 读写 MD 轨迹（XTC、TRR、DCD 等），计算 RMSD、RMSF 和径向分布函数；从体积网格（Cube、MRC、XSF、DelPhi PHI）提取等值面。
 
 ## 如何确认正确性
@@ -65,7 +66,7 @@ chematic 将保证强度分为三个层级，并为每项结论标明层级。
 |---|---|---|
 | **已证明** | 由 Lean 4 检查的定理，没有 `sorry`，只使用 Lean 的标准公理。 | Kekulé 赋值（图论部分）：检查器恰好判定该规范；参考搜索是可靠且完备的，**当且仅当**不存在赋值时才找不到。[formal/kekule](formal/kekule/README.md)<br>图编辑（参考模型）：删除原子或键以及重新编号后，每个原子、键、键方向和立体标记都仍位于同一实体上；恒等重排不改变任何内容，因此属性不会丢失。MCS 证书：嵌入检查器恰好判定该规范，且与 `G` 一样大的嵌入就是 `G` 本身。MCS 精确参考：对于默认的双输入目标，Lean 搜索枚举所有对应关系，且其最优值确实可达。SMARTS 预筛选：原子数和必需元素筛选不会排除真实匹配。阈值 MCS：三个成对最大值中的最大者是所有至少在一对中有效的候选的上界。MCS 可达性剪枝：按元素的上界不会剪掉有效的扩展。[formal/graph](formal/graph/README.md) |
 | **由已证明的检查器判定** | 用已证明的检查器在生成输入和真实分子上判定 Rust 的输出。 | Rust `kekulize` 在约 220 万个随机图和约 3.3 万个分子上：没有无效赋值，也没有错误拒绝。该过程还发现了 SMILES 解析器的一个缺陷（原子与自身闭环，`C11`），现已修复。每当 Rust 的 Kekulé 化代码变更时都会在 CI 中重新运行。<br>Rust 图编辑：约 95 万个编辑步骤逐字段与参考模型比较，没有不一致。Rust MCS：返回的查询必须能嵌入两个输入，不小于 Lean 已验证的任何公共子图，且交换输入或重新编号后大小不变。由此发现了一个真实缺陷（穷举 MCS 可能偏小且依赖输入顺序），已在 #1371 中修复（随 v1.2.9 发布）。对于不超过 6 个原子的输入，Rust 穷举 MCS 在两种输入顺序下都等于 Lean 的最优值（1,266 次比较）。<br>SMARTS 预筛选：4,106 个仅含原子的查询在两个 Rust 匹配 API 与 Lean 中给出相同的匹配结果。 |
-| **差分测试** | 在固定语料上与独立实现比较输出，并记录版本和 SHA-256。 | 已发布的 1.2.13 wheel 与 RDKit 2026.9.3：8 项描述符和指纹运算在 1,000 行上全部一致；在 6,000 行 ChEMBL/NCI 数据上，所有 SMARTS、分子查询、`useChirality`、`SubstructLibrary` 和 `TautomerQuery` 比较均一致。[v1.2.13 记录](benchmarks/2026-12-05-v1213-published-comparison.md) 在 `main` 上，考虑手性的子结构搜索与 RDKit 的 310,149 次有序比较中没有不一致。 |
+| **差分测试** | 在固定语料上与独立实现比较输出，并记录版本和 SHA-256。 | 已发布的 1.2.13 wheel 与 RDKit 2026.9.3：8 项描述符和指纹运算在 1,000 行上全部一致；在 6,000 行 ChEMBL/NCI 数据上，所有 SMARTS、分子查询、`useChirality`、`SubstructLibrary` 和 `TautomerQuery` 比较均一致。[v1.2.13 记录](benchmarks/2026-12-05-v1213-published-comparison.md) 在 `main` 上，考虑手性的子结构搜索与 RDKit 的 310,149 次有序比较中没有不一致。<br>在预先登记的未使用数据上与 RDKit 2026.09.3 比较：1,201 个新 PDB 组分的立体化学差异为零；带 FMCS 选项的 MCS 在 2,412 次比较中无不一致；2D 和反应绘图的碰撞与交叉少于 RDKit 和 Indigo。[最新结果](benchmarks/README.md#latest-results-against-rdkit) |
 
 超出文档范围时，API **安全失败**：返回类型化错误或诊断信息，而不是近似结果
 （例如 `rdkit_compat` 选项、`canonical_smiles_stable_key()` 和 CDXML 解析报告）。

@@ -744,9 +744,11 @@ impl Mol {
     }
 
     /// ``Chem.MolFromSmiles(s).GetNumAtoms()``: the number of atoms in
-    /// RDKit's molecule (after its hydrogen removal).
+    /// RDKit's molecule (after its hydrogen removal). Also answers for
+    /// Kekulé inputs whose ring system makes RDKit fall back to its
+    /// approximate ring finder; aromatic inputs there raise ``ValueError``.
     fn rdkit_num_atoms(&self) -> PyResult<usize> {
-        chematic_smiles::rdkit_num_atoms(&self.inner)
+        chematic_smiles::rdkit::rdkit_num_atoms_approx_rings(&self.inner)
             .map_err(|e| PyValueError::new_err(e.to_string()))
     }
 

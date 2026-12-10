@@ -35,6 +35,8 @@ fn res(r: Result<Vec<String>, chematic_rxn::fragmentation::FragmentationError>) 
 }
 
 fn main() {
+    // `--bonds-only`: FindBRICSBonds and BreakBRICSBonds lanes only.
+    let bonds_only = std::env::args().any(|a| a == "--bonds-only");
     for line in std::io::stdin().lock().lines() {
         let line = line.unwrap();
         let smi = line.split_whitespace().next().unwrap_or("").to_string();
@@ -58,6 +60,15 @@ fn main() {
                 .map(|s| vec![s])
                 .map_err(|e| chematic_rxn::fragmentation::FragmentationError::Smiles(e.to_string()))
         }));
+        if bonds_only {
+            println!(
+                "{{\"smiles\":{},\"find_bonds\":{},\"break\":{}}}",
+                q(&smi),
+                bonds_s,
+                broken
+            );
+            continue;
+        }
         let recap = recap_decompose(&mol, &RecapOptions::default());
         let (leaves, all) = match &recap {
             Ok(h) => (

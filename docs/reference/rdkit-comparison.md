@@ -11,7 +11,7 @@ support and refusal boundaries, see [compatibility scope](compatibility-scope.md
 ## v1.2.2 results
 
 The published Python comparison uses hash-verified wheels for chematic
-1.2.0–1.2.2, RDKit 2026.9.2 and COSMolKit 0.6.3 on one macOS arm64 host.
+1.2.0–1.2.2, RDKit 2026.9.2 on one macOS arm64 host.
 It covers descriptors, fingerprints and five MCS cases. The
 [benchmark report](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-21-v122-published-comparison.md)
 gives the timing boundaries and per-case output checks.

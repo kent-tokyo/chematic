@@ -193,7 +193,7 @@ See `examples/` directory:
 
 ## Validation
 
-Run `cargo test -p chematic-3d`. Long-running Experimental lanes and reproduction commands are documented in [`docs/v1.0-local-release-gate.md`](../../docs/v1.0-local-release-gate.md). Release history is maintained in the repository [`CHANGELOG.md`](../../CHANGELOG.md).
+Run `cargo test -p chematic-3d`. Long-running Experimental lanes and reproduction commands are documented in [`docs/reference/v1.0-local-release-gate.md`](../../docs/reference/v1.0-local-release-gate.md). Release history is maintained in the repository [`CHANGELOG.md`](../../CHANGELOG.md).
 
 ## License
 

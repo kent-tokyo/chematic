@@ -1,0 +1,8 @@
+{
+  "name": "chematic-ci-playwright",
+  "private": true,
+  "description": "Pinned Playwright for browser-compat.yml (installed with npm ci).",
+  "dependencies": {
+    "playwright": "1.55.0"
+  }
+}

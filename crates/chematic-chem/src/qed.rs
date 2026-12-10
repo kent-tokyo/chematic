@@ -739,4 +739,38 @@ mod tests {
             );
         }
     }
+    #[test]
+    fn qed_components_match_rdkit() {
+        // RDKit 2026.09.3 QED.properties / QED.ads / QED.qed(w=...) on aspirin.
+        let m = mol("CC(=O)Oc1ccccc1C(=O)O");
+        let props = qed_properties(&m);
+        let want = [180.159, 1.3101, 4.0, 1.0, 63.6, 2.0, 1.0, 2.0];
+        for (got, want) in props.to_array().iter().zip(want) {
+            assert!((got - want).abs() < 1e-6, "{got} vs {want}");
+        }
+        assert_eq!(QedProperties::from_array(props.to_array()), props);
+        let ads = qed_desirabilities(&props);
+        let want_ads = [
+            0.3364952810240248,
+            0.8465260365798467,
+            0.8865135467621258,
+            0.9865963916643575,
+            0.9764144050291651,
+            0.8703845517007683,
+            0.8273402484508139,
+            0.2413938814525898,
+        ];
+        for (got, want) in ads.iter().zip(want_ads) {
+            assert!((got - want).abs() < 1e-9, "{got} vs {want}");
+        }
+        let cases = [
+            (QED_WEIGHT_MEAN, 0.5501217966938848),
+            (QED_WEIGHT_MAX, 0.49146289874883387),
+            (QED_WEIGHT_NONE, 0.6734029196324833),
+        ];
+        for (w, want) in cases {
+            assert!((qed_weighted(&m, &w) - want).abs() < 1e-9);
+            assert!((qed_from_properties(&props, &w) - want).abs() < 1e-9);
+        }
+    }
 }

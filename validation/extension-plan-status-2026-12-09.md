@@ -99,8 +99,9 @@ The table and counts are a snapshot, not CI or acceptance guarantees.
   [#1798](https://github.com/kent-tokyo/chematic/pull/1798)
 - Local development WASM and the Playground were exercised in headless
   Chrome, Firefox and Playwright WebKit, including a 390×844 emulated viewport.
-  The published package, Safari application and physical devices remain
-  unverified. [#1780](https://github.com/kent-tokyo/chematic/pull/1780),
+  The published 1.3.4 package then matched Node exactly in the Safari 27.0.1
+  application on an Apple M4 Mac ([record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/safari-published-wasm-2026-12-10/README.md));
+  iOS and other physical devices remain unverified. [#1780](https://github.com/kent-tokyo/chematic/pull/1780),
   [#1820](https://github.com/kent-tokyo/chematic/pull/1820)
 - The optional Python/WASM dependency policy is implemented in a draft against
   a temporary integration snapshot; it still needs review and incorporation.

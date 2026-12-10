@@ -3,45 +3,50 @@
   "release": {
     "version": "1.3.4",
     "tag": "v1.3.4",
-    "commit": null
+    "commit": "b67155247ecd6ba042977c1cc1716719ea0072ac"
   },
+  "checked_at": "2026-12-09T20:34:53+00:00",
   "release_ready": false,
   "channels": [
     {
       "id": "github_release",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://github.com/kent-tokyo/chematic/releases/tag/v1.3.4",
-      "detail": "Pending publication and artifact verification."
+      "detail": "Published non-draft release with asset chematic-release-metadata-1.3.4.json naming the tag commit; annotated tag object 155f3606 identifies b67155247ecd6ba042977c1cc1716719ea0072ac. Release run 48303032149: crates.io stopped at the first new crate (chematic-trajectory) because the token lacked publish-new; after the owner replaced CARGO_REGISTRY_TOKEN, attempt 2 published the remaining six crates. macOS post-publish verify jobs were cancelled without a runner on attempts 2-4, so the workflow did not create the release; it was created from the owner's Mac with the same make_release_notes.py (--expect-version 1.3.4) notes and generate_release_metadata.py asset (https://github.com/kent-tokyo/chematic/actions/runs/48303032149).",
+      "observed_version": "1.3.4"
     },
     {
       "id": "npm",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://www.npmjs.com/package/@kent-tokyo/chematic/v/1.3.4",
-      "detail": "Pending publication and artifact verification."
+      "detail": "Registry gitHead matches the tag commit; tarball SHA-256 ae5fe9ee72910565d5823152ddb6f96c34fc7f4fb40ee161aad47a6ce1e0d41b and computed SHA-512 match registry integrity. See release-artifacts-v1.3.4-verification-2026-12-09.json.",
+      "observed_version": "1.3.4"
     },
     {
       "id": "pypi",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://pypi.org/project/chematic/1.3.4/",
-      "detail": "Pending publication and artifact verification."
+      "detail": "30 wheels (CPython 3.9-3.14 on five platforms) and 1 sdist; every downloaded file's SHA-256 matches the PyPI digest. Published-wheel chemistry and runtime checks passed on Linux and Windows; the macOS post-publish jobs did not get a runner. See release-artifacts-v1.3.4-verification-2026-12-09.json.",
+      "observed_version": "1.3.4"
     },
     {
       "id": "crates_io",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://crates.io/crates/chematic/1.3.4",
-      "detail": "Pending publication and artifact verification."
+      "detail": "22 published crates (first release of chematic-trajectory and chematic-surface) have SHA-256 matching the crates.io index checksum and .cargo_vcs_info.json naming the tag commit; none yanked. See release-artifacts-v1.3.4-verification-2026-12-09.json.",
+      "observed_version": "1.3.4"
     },
     {
       "id": "docs_rs",
       "status": "not_measured",
       "url": "https://docs.rs/chematic/1.3.4/chematic/",
-      "detail": "Pending publication and artifact verification."
+      "detail": "Not checked from the cloud host (no route to this channel); pending a browser check."
     },
     {
       "id": "site",
       "status": "not_measured",
       "url": "https://kent-tokyo.github.io/chematic/",
-      "detail": "Pending publication and artifact verification."
+      "detail": "Not checked from the cloud host (no route to this channel); pending a browser check."
     }
   ]
 }

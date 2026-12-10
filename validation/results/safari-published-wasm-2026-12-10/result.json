@@ -1,0 +1,120 @@
+{
+ "package": "@kent-tokyo/chematic@1.3.4",
+ "tarball": "https://registry.npmjs.org/@kent-tokyo/chematic/-/chematic-1.3.4.tgz",
+ "integrity": "sha512-v4kbyTS2pl2nSriE9arqXzx+U+dbeMg5a+fdnhivuBFZxHsnzf8rLJa3Fs0Ij10U9HQTLsZQdp5I/wQYWa1Gaw==",
+ "wasm_sha256": "c17a185bef2d51c6888d337bd4e793b1847e8551fba8121e81b4a221f8c7b788",
+ "js_sha256": "595aeb52aac41c4a02f517e7154644d2117e7beff5dbabeaba4727d6fdef04eb",
+ "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O (Apple M4, build 26A434)",
+ "safari_version": "27.0.1",
+ "node_version": "v24.5.0",
+ "browser": {
+  "ok": true,
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+  "init_ms": 82,
+  "checks_ms": 50,
+  "results": {
+   "benzene": {
+    "atoms": 6,
+    "formula": "C6H6",
+    "canonical": "c1ccccc1",
+    "weight": 78.11399999999999
+   },
+   "canonical_batch": "{\"accepted_count\":4,\"all_succeeded\":false,\"input_count\":5,\"operation\":\"canonicalize_smiles\",\"record_count\":5,\"records\":[{\"canonical_smiles\":\"C(C)O\",\"error\":null,\"error_stage\":null,\"input\":\"OCC\",\"input_index\":0,\"status\":\"accepted\"},{\"canonical_smiles\":\"C1=CC(O)=CC=C1\",\"error\":null,\"error_stage\":null,\"input\":\"C1=CC=CC=C1O\",\"input_index\":1,\"status\":\"accepted\"},{\"canonical_smiles\":\"[C@@H](C(O)=O)(C)N\",\"error\":null,\"error_stage\":null,\"input\":\"N[C@@H](C)C(=O)O\",\"input_index\":2,\"status\":\"accepted\"},{\"canonical_smiles\":\"C(=C/F)\\\\F\",\"error\":null,\"error_stage\":null,\"input\":\"F/C=C/F\",\"input_index\":3,\"status\":\"accepted\"},{\"error\":\"unexpected character at position 2\",\"error_stage\":\"parse\",\"input\":\"not a smiles\",\"input_index\":4,\"status\":\"rejected\"}],\"refused_count\":0,\"rejected_count\":1,\"schema_version\":1,\"skipped_count\":0,\"status\":\"complete\"}",
+   "caffeine_inchikey": "JOIXJCDIBOFYFZ-CNEWAXESAN-N",
+   "tanimoto_ecfp4": 0.45714285714285713,
+   "smarts_carboxyl": "[[10,11,12]]",
+   "etkdg_sha256": "579bfd3c0ce8f360aa4b53e9e1acea0da82f977a6c9998708b12cbb391e28fa4",
+   "svg_grid_sha256": "bfc22246f29c6e3bf699710a3c861a061fe5168aa5fec043b9e919cb31c393c6",
+   "trajectory": {
+    "xtc": {
+     "bytes": 248,
+     "sha256": "6c37d315ed01c6ed5a3c09fd52d69255f33b1dd9e34fe094cf4c41a9545b665f",
+     "frames": 2,
+     "last": [
+      17.5,
+      2.75,
+      -1
+     ]
+    },
+    "trr": {
+     "bytes": 528,
+     "sha256": "6ed91b762e60394f0868da83a66743169c9b20193e3312321f6307967b3837f5",
+     "frames": 2,
+     "last": [
+      17.5,
+      2.7500000596046448,
+      -1.0000000149011612
+     ]
+    },
+    "dcd": {
+     "bytes": 644,
+     "sha256": "dfadf2e6b3b50756c44b59e0883d4e2aa7771a85b3b277a91d8d08fba8e4c1ef",
+     "frames": 2,
+     "last": [
+      17.5,
+      2.75,
+      -1
+     ]
+    }
+   },
+   "dcd_rotated_cell": "refused",
+   "isosurface": {
+    "sha256": "31264eea220b427e9c662f87df572f3621be366e220003e54b3ac353b74eb6b8",
+    "metrics": "{\"area\":1.0,\"signed_volume\":null,\"vertex_normals\":[[-1.0,0.0,0.0],[-1.0,0.0,0.0],[-1.0,0.0,0.0],[-1.0,0.0,0.0]]}"
+   }
+  }
+ },
+ "node_reference": {
+  "benzene": {
+   "atoms": 6,
+   "formula": "C6H6",
+   "canonical": "c1ccccc1",
+   "weight": 78.11399999999999
+  },
+  "canonical_batch": "{\"accepted_count\":4,\"all_succeeded\":false,\"input_count\":5,\"operation\":\"canonicalize_smiles\",\"record_count\":5,\"records\":[{\"canonical_smiles\":\"C(C)O\",\"error\":null,\"error_stage\":null,\"input\":\"OCC\",\"input_index\":0,\"status\":\"accepted\"},{\"canonical_smiles\":\"C1=CC(O)=CC=C1\",\"error\":null,\"error_stage\":null,\"input\":\"C1=CC=CC=C1O\",\"input_index\":1,\"status\":\"accepted\"},{\"canonical_smiles\":\"[C@@H](C(O)=O)(C)N\",\"error\":null,\"error_stage\":null,\"input\":\"N[C@@H](C)C(=O)O\",\"input_index\":2,\"status\":\"accepted\"},{\"canonical_smiles\":\"C(=C/F)\\\\F\",\"error\":null,\"error_stage\":null,\"input\":\"F/C=C/F\",\"input_index\":3,\"status\":\"accepted\"},{\"error\":\"unexpected character at position 2\",\"error_stage\":\"parse\",\"input\":\"not a smiles\",\"input_index\":4,\"status\":\"rejected\"}],\"refused_count\":0,\"rejected_count\":1,\"schema_version\":1,\"skipped_count\":0,\"status\":\"complete\"}",
+  "caffeine_inchikey": "JOIXJCDIBOFYFZ-CNEWAXESAN-N",
+  "tanimoto_ecfp4": 0.45714285714285713,
+  "smarts_carboxyl": "[[10,11,12]]",
+  "etkdg_sha256": "579bfd3c0ce8f360aa4b53e9e1acea0da82f977a6c9998708b12cbb391e28fa4",
+  "svg_grid_sha256": "bfc22246f29c6e3bf699710a3c861a061fe5168aa5fec043b9e919cb31c393c6",
+  "trajectory": {
+   "xtc": {
+    "bytes": 248,
+    "sha256": "6c37d315ed01c6ed5a3c09fd52d69255f33b1dd9e34fe094cf4c41a9545b665f",
+    "frames": 2,
+    "last": [
+     17.5,
+     2.75,
+     -1
+    ]
+   },
+   "trr": {
+    "bytes": 528,
+    "sha256": "6ed91b762e60394f0868da83a66743169c9b20193e3312321f6307967b3837f5",
+    "frames": 2,
+    "last": [
+     17.5,
+     2.7500000596046448,
+     -1.0000000149011612
+    ]
+   },
+   "dcd": {
+    "bytes": 644,
+    "sha256": "dfadf2e6b3b50756c44b59e0883d4e2aa7771a85b3b277a91d8d08fba8e4c1ef",
+    "frames": 2,
+    "last": [
+     17.5,
+     2.75,
+     -1
+    ]
+   }
+  },
+  "dcd_rotated_cell": "refused",
+  "isosurface": {
+   "sha256": "31264eea220b427e9c662f87df572f3621be366e220003e54b3ac353b74eb6b8",
+   "metrics": "{\"area\":1.0,\"signed_volume\":null,\"vertex_normals\":[[-1.0,0.0,0.0],[-1.0,0.0,0.0],[-1.0,0.0,0.0],[-1.0,0.0,0.0]]}"
+  }
+ },
+ "mismatched_checks": [],
+ "pass": true
+}

@@ -17,7 +17,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::sync::OnceLock;
 
-use chematic_core::{Atom, AtomIdx, BondIdx, Molecule};
+use chematic_core::{Atom, AtomIdx, BondIdx, BondOrder, Molecule};
 use chematic_smarts::QueryMolecule;
 
 use crate::transform::{
@@ -192,6 +192,9 @@ struct BondMatcher {
     env2: &'static str,
     label1: String,
     label2: String,
+    /// The bond type `FragmentOnBRICSBonds` gives the dummy bonds (`=`
+    /// for L7, `-` otherwise).
+    order: BondOrder,
     query: QueryMolecule,
 }
 
@@ -229,6 +232,11 @@ fn brics_matchers() -> &'static BricsMatchers {
                         .0,
                     label1: strip_letters(g1),
                     label2: strip_letters(g2),
+                    order: if *bnd == "=" {
+                        BondOrder::Double
+                    } else {
+                        BondOrder::Single
+                    },
                     query: chematic_smarts::parse_smarts(&patt).expect("BRICS bond pattern"),
                 });
             }
@@ -248,7 +256,19 @@ pub struct BricsBond {
 }
 
 /// `BRICS.FindBRICSBonds(mol)` (deterministic order).
+///
+/// The patterns are matched on the RDKit-parity aromatic view of `mol`
+/// (what `Chem.MolFromSmiles` would hold), so a Kekulé-drawn ring is
+/// searched as aromatic, as in RDKit. `mol` itself is not modified and atom
+/// indices refer to it.
 pub fn find_brics_bonds(mol: &Molecule) -> Vec<BricsBond> {
+    chematic_perception::with_rdkit_parity_view(mol, |view| {
+        // A molecule RDKit cannot kekulize is matched as given.
+        find_brics_bonds_on(view.unwrap_or(mol))
+    })
+}
+
+fn find_brics_bonds_on(mol: &Molecule) -> Vec<BricsBond> {
     let m = brics_matchers();
     let one = chematic_smarts::MatchConfig {
         max_matches: Some(1),
@@ -293,59 +313,137 @@ fn label_isotope(label: &str) -> Result<u16, FragmentationError> {
         .ok_or_else(|| FragmentationError::InvalidLabel(label.to_string()))
 }
 
+/// One bond to cut: each end with its partner and the isotope label of the
+/// dummy that replaces the partner, in the order the dummies are appended.
+struct Cut {
+    ends: [(u32, u32, u16); 2],
+    order: BondOrder,
+}
+
 /// `BRICS.BreakBRICSBonds(mol, bonds)`: cut each bond and cap both ends
-/// with isotope-labelled dummy atoms. With `bonds = None`, every bond
-/// [`find_brics_bonds`] reports is cut. The result keeps all pieces in one
+/// with isotope-labelled dummy atoms. The result keeps all pieces in one
 /// (disconnected) molecule; dummy atoms are appended after the original
-/// atoms in bond order.
+/// atoms.
+///
+/// With `bonds = None` (or empty) this is RDKit's `FragmentOnBRICSBonds`,
+/// which is what `BreakBRICSBonds` calls then: it matches the BRICS bond
+/// types on the RDKit-parity aromatic view from the most specific rule to
+/// the most general one, so a bond matched by several rules gets the labels
+/// of the last rule in [`brics_reaction_smarts`] order (for example
+/// `[13*]` rather than `[4*]` on a ring carbon of a glycoside). These labels
+/// can differ from the ones [`find_brics_bonds`] reports. With explicit
+/// `bonds`, the given labels are used, each end's dummy is added in the
+/// given atom order and bonded with the original bond order, as in RDKit's
+/// Python code.
 pub fn break_brics_bonds(
     mol: &Molecule,
     bonds: Option<&[BricsBond]>,
 ) -> Result<Molecule, FragmentationError> {
-    let found;
-    let bonds = match bonds {
-        Some(b) if !b.is_empty() => b,
-        _ => {
-            found = find_brics_bonds(mol);
-            &found
-        }
+    let cuts = match bonds {
+        Some(b) if !b.is_empty() => explicit_cuts(mol, b)?,
+        _ => fragment_on_brics_cuts(mol),
     };
-    let mut cut: HashMap<(u32, u32), usize> = HashMap::new();
-    for (i, b) in bonds.iter().enumerate() {
-        let (x, y) = b.atoms;
-        if mol.bond_between(AtomIdx(x), AtomIdx(y)).is_none() {
-            return Err(FragmentationError::MissingBond(x, y));
-        }
-        label_isotope(&b.labels.0)?;
-        label_isotope(&b.labels.1)?;
-        cut.insert((x.min(y), x.max(y)), i);
-    }
-    let mut out = mol.clone();
-    let mut by_index: Vec<(usize, u32, u32)> = bonds
+    fragment_on_cuts(mol, &cuts)
+}
+
+fn explicit_cuts(mol: &Molecule, bonds: &[BricsBond]) -> Result<Vec<Cut>, FragmentationError> {
+    bonds
         .iter()
         .map(|b| {
-            let (bi, _) = mol
-                .bond_between(AtomIdx(b.atoms.0), AtomIdx(b.atoms.1))
-                .expect("checked");
-            (bi.0 as usize, b.atoms.0, b.atoms.1)
+            let (x, y) = b.atoms;
+            let (_, bond) = mol
+                .bond_between(AtomIdx(x), AtomIdx(y))
+                .ok_or(FragmentationError::MissingBond(x, y))?;
+            Ok(Cut {
+                ends: [
+                    (x, y, label_isotope(&b.labels.0)?),
+                    (y, x, label_isotope(&b.labels.1)?),
+                ],
+                order: bond.order,
+            })
         })
-        .collect();
-    by_index.sort_unstable_by_key(|e| std::cmp::Reverse(e.0));
-    by_index.dedup_by_key(|e| e.0);
-    for &(bi, _, _) in &by_index {
-        out.remove_bond(BondIdx(bi as u32));
+        .collect()
+}
+
+/// `MolFragmenter::fragmentOnBRICSBonds` (RDKit `MolFragmenter.cpp`).
+fn fragment_on_brics_cuts(mol: &Molecule) -> Vec<Cut> {
+    chematic_perception::with_rdkit_parity_view(mol, |view| {
+        let view = view.unwrap_or(mol);
+        let m = brics_matchers();
+        let one = chematic_smarts::MatchConfig {
+            max_matches: Some(1),
+            ..Default::default()
+        };
+        let present: HashMap<&str, bool> = m
+            .environs
+            .iter()
+            .map(|(k, q)| {
+                (
+                    *k,
+                    !chematic_smarts::find_matches_with_config(q, view, &one).is_empty(),
+                )
+            })
+            .collect();
+        let mut used: HashSet<BondIdx> = HashSet::new();
+        let mut cuts = Vec::new();
+        // "the bond definitions are organized (more or less) general ->
+        // specific, so loop over them backwards"; the first rule wins.
+        for b in m.bonds.iter().rev() {
+            if !present[b.env1] || !present[b.env2] {
+                continue;
+            }
+            // The view has the input's atoms and bonds.
+            let hits = chematic_smarts::find_matches(&b.query, view)
+                .into_iter()
+                .filter_map(|hit| {
+                    let (a0, a1) = (hit[&0].0, hit[&1].0);
+                    let (bi, bond) = mol.bond_between(AtomIdx(a0), AtomIdx(a1))?;
+                    Some((bi, bond, a0))
+                });
+            for (bi, bond, a0) in hits {
+                if !used.insert(bi) {
+                    continue;
+                }
+                let label = |atom: u32| {
+                    let l = if atom == a0 { &b.label1 } else { &b.label2 };
+                    l.parse::<u16>().expect("BRICS label")
+                };
+                let (begin, end) = (bond.atom1.0, bond.atom2.0);
+                // The first dummy replaces the begin atom on the end atom.
+                cuts.push(Cut {
+                    ends: [(end, begin, label(end)), (begin, end, label(begin))],
+                    order: b.order,
+                });
+            }
+        }
+        cuts
+    })
+}
+
+fn fragment_on_cuts(mol: &Molecule, cuts: &[Cut]) -> Result<Molecule, FragmentationError> {
+    let mut out = mol.clone();
+    let mut by_index: Vec<u32> = cuts
+        .iter()
+        .map(|c| {
+            let (x, y) = (c.ends[0].0, c.ends[0].1);
+            mol.bond_between(AtomIdx(x), AtomIdx(y))
+                .map(|(bi, _)| bi.0)
+                .ok_or(FragmentationError::MissingBond(x, y))
+        })
+        .collect::<Result<_, _>>()?;
+    by_index.sort_unstable_by_key(|&e| std::cmp::Reverse(e));
+    by_index.dedup();
+    for &bi in &by_index {
+        out.remove_bond(BondIdx(bi));
     }
     // FragmentOnBonds keeps each stereocentre's configuration: the dummy
     // takes the cut partner's place in the neighbour order.
-    for b in bonds {
-        let (x, y) = b.atoms;
-        let (_, bond) = mol.bond_between(AtomIdx(x), AtomIdx(y)).expect("checked");
-        let order = bond.order;
-        for ((end, partner), label) in [((x, y), &b.labels.0), ((y, x), &b.labels.1)] {
+    for cut in cuts {
+        for &(end, partner, isotope) in &cut.ends {
             let mut dummy = Atom::wildcard();
-            dummy.isotope = Some(label_isotope(label)?);
+            dummy.isotope = Some(isotope);
             let d = out.add_atom(dummy);
-            out.add_bond(AtomIdx(end), d, order)
+            out.add_bond(AtomIdx(end), d, cut.order)
                 .map_err(|e| FragmentationError::Reaction(e.to_string()))?;
             if let Some(neighbors) = out.stereo_neighbor_order(AtomIdx(end)) {
                 let replaced: Vec<u32> = neighbors
@@ -751,6 +849,80 @@ mod tests {
         );
     }
 
+    fn bonds_of(m: &Molecule) -> Vec<String> {
+        find_brics_bonds(m)
+            .iter()
+            .map(|b| format!("{},{},{},{}", b.atoms.0, b.atoms.1, b.labels.0, b.labels.1))
+            .collect()
+    }
+
+    fn broken(m: &Molecule, bonds: Option<&[BricsBond]>) -> String {
+        chematic_smiles::rdkit_canonical_smiles(&break_brics_bonds(m, bonds).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn kekule_rings_are_searched_as_aromatic() {
+        // RDKit 2026.09.3 values; NCI rows the evaluator reported missing.
+        let m = p("S(SC1=NC2=CC=CC=C2S1)C3=NC4=C(S3)C=CC=C4");
+        let kekule_atoms: Vec<_> = m.atoms().map(|(_, a)| a.aromatic).collect();
+        assert_eq!(bonds_of(&m), vec!["0,11,11,14", "1,2,11,14"]);
+        assert_eq!(
+            broken(&m, None),
+            "[11*]SS[11*].[14*]c1nc2ccccc2s1.[14*]c1nc2ccccc2s1"
+        );
+        // The input is not aromatized in place.
+        assert_eq!(
+            m.atoms().map(|(_, a)| a.aromatic).collect::<Vec<_>>(),
+            kekule_atoms
+        );
+
+        let m = p("CC(C)(C)C1=C(O)C=C(C(=C1)O)C(C)(C)C");
+        assert_eq!(bonds_of(&m), vec!["1,4,8,16", "12,8,8,16"]);
+        assert_eq!(
+            broken(&m, None),
+            "[16*]c1cc(O)c([16*])cc1O.[8*]C(C)(C)C.[8*]C(C)(C)C"
+        );
+        // Same answer as the aromatic spelling.
+        let aromatic = p("CC(C)(C)c1c(O)cc(c(c1)O)C(C)(C)C");
+        assert_eq!(bonds_of(&aromatic), bonds_of(&m));
+    }
+
+    #[test]
+    fn default_break_uses_fragment_on_brics_bonds_labels() {
+        // FindBRICSBonds labels the ring carbon [4*] for the ether bond, but
+        // FragmentOnBRICSBonds (most specific rule first) labels it [13*].
+        let m = p("CO[C]1(CO)OC[CH](O)[CH](O)[CH]1O");
+        assert_eq!(bonds_of(&m), vec!["1,2,3,4", "3,2,8,13"]);
+        assert_eq!(
+            broken(&m, None),
+            "[13*]C1([13*])OCC(O)C(O)C1O.[3*]OC.[8*]CO"
+        );
+        // Explicit bonds keep the labels they are given.
+        let found = find_brics_bonds(&m);
+        assert_eq!(
+            broken(&m, Some(&found)),
+            "[3*]OC.[4*]C1([13*])OCC(O)C(O)C1O.[8*]CO"
+        );
+    }
+
+    #[test]
+    fn explicit_bonds_are_checked() {
+        let m = p("CCCOCC");
+        let bad = |atoms, l: &str| BricsBond {
+            atoms,
+            labels: (l.to_string(), "4".to_string()),
+        };
+        assert_eq!(
+            break_brics_bonds(&m, Some(&[bad((0, 5), "3")])).err(),
+            Some(FragmentationError::MissingBond(0, 5))
+        );
+        assert_eq!(
+            break_brics_bonds(&m, Some(&[bad((3, 2), "17")])).err(),
+            Some(FragmentationError::InvalidLabel("17".to_string()))
+        );
+        assert_eq!(broken(&m, Some(&[bad((3, 2), "3")])), "[3*]OCC.[4*]CCC");
+    }
+
     #[test]
     fn recap_docstring_example() {
         let h =
@@ -759,5 +931,167 @@ mod tests {
         assert_eq!(leaves, vec!["*C1CC1", "*c1ccc(OC)cn1", "*c1ccccc1*"]);
         assert_eq!(h.root().children.len(), 4);
         assert_eq!(h.all_children(0).len(), 5);
+    }
+    #[test]
+    fn brics_options_match_rdkit() {
+        // RDKit 2026.09.3 BRICS.BRICSDecompose with each option.
+        let m = p("CCCOCc1cc(c2ncccc2)ccc1");
+        let single = BricsDecomposeOptions {
+            single_pass: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            brics_decompose(&m, &single).unwrap(),
+            vec![
+                "CCCOCc1cccc(-c2ccccn2)c1",
+                "[14*]c1ccccn1",
+                "[16*]c1cccc(-c2ccccn2)c1",
+                "[16*]c1cccc(COCCC)c1",
+                "[3*]OCCC",
+                "[3*]OCc1cccc(-c2ccccn2)c1",
+                "[4*]CCC",
+                "[4*]Cc1cccc(-c2ccccn2)c1",
+                "[8*]COCCC"
+            ]
+        );
+        let min = BricsDecomposeOptions {
+            min_fragment_size: 4,
+            ..Default::default()
+        };
+        assert_eq!(
+            brics_decompose(&m, &min).unwrap(),
+            vec!["[14*]c1ccccn1", "[3*]OCCC", "[4*]Cc1cccc([16*])c1"]
+        );
+        let only = BricsDecomposeOptions {
+            only_use_reactions: Some(vec![(0, 0)]),
+            ..Default::default()
+        };
+        assert_eq!(
+            brics_decompose(&m, &only).unwrap(),
+            vec!["CCCOCc1cccc(-c2ccccn2)c1"]
+        );
+        let mols = brics_decompose_molecules(&m, &BricsDecomposeOptions::default()).unwrap();
+        assert_eq!(mols.len(), 5);
+        for (smi, mol) in &mols {
+            assert_eq!(&chematic_smiles::rdkit_canonical_smiles(mol).unwrap(), smi);
+        }
+    }
+
+    #[test]
+    fn break_brics_bonds_explicit_and_errors() {
+        let m = p("CCCOCCC(=O)c1ccccc1");
+        let bonds = find_brics_bonds(&m);
+        let broken = break_brics_bonds(&m, Some(&bonds[2..])).unwrap();
+        assert_eq!(
+            chematic_smiles::rdkit_canonical_smiles(&broken).unwrap(),
+            "[16*]c1ccccc1.[6*]C(=O)CCOCCC"
+        );
+        // Chiral centre at the cut keeps its parity (RDKit 2026.09.3).
+        let chiral = p("CC[C@H](C)OCC");
+        let cut = break_brics_bonds(&chiral, None).unwrap();
+        assert_eq!(
+            chematic_smiles::rdkit_canonical_smiles(&cut).unwrap(),
+            "[3*]O[3*].[4*]CC.[4*][C@@H](C)CC"
+        );
+
+        let missing = [BricsBond {
+            atoms: (0, 5),
+            labels: ("3".into(), "4".into()),
+        }];
+        let err = break_brics_bonds(&m, Some(&missing)).err().unwrap();
+        assert_eq!(err, FragmentationError::MissingBond(0, 5));
+        assert_eq!(err.to_string(), "no bond between atoms 0 and 5");
+        for bad in ["0", "17", "x"] {
+            let b = [BricsBond {
+                atoms: (2, 3),
+                labels: (bad.into(), "4".into()),
+            }];
+            let err = break_brics_bonds(&m, Some(&b)).err().unwrap();
+            assert_eq!(err, FragmentationError::InvalidLabel(bad.into()));
+            assert!(err.to_string().contains("invalid BRICS label"));
+        }
+    }
+
+    #[test]
+    fn fragmentation_error_display() {
+        let cases = [
+            (
+                FragmentationError::Reaction("r".into()),
+                "fragmentation template failed: r",
+            ),
+            (
+                FragmentationError::Unsupported("u".into()),
+                "RDKit reaction semantics unsupported: u",
+            ),
+            (
+                FragmentationError::Smiles("s".into()),
+                "fragment SMILES failed: s",
+            ),
+            (
+                FragmentationError::Sanitization,
+                "a fragment failed RDKit sanitization",
+            ),
+        ];
+        for (e, msg) in cases {
+            assert_eq!(e.to_string(), msg);
+        }
+        let t = TransformError::ReactantCountMismatch {
+            expected: 1,
+            got: 2,
+        };
+        let msg = t.to_string();
+        assert_eq!(
+            FragmentationError::from(t),
+            FragmentationError::Reaction(msg)
+        );
+        let dyn_err: &dyn std::error::Error = &FragmentationError::Sanitization;
+        assert!(dyn_err.source().is_none());
+    }
+
+    #[test]
+    fn recap_options_and_navigation_match_rdkit() {
+        // RDKit 2026.09.3 Recap.RecapDecompose.
+        let m = p("C1CC1Oc1ccccc1-c1ncc(OC)cc1");
+        let h = recap_decompose(&m, &RecapOptions::default()).unwrap();
+        let root_smiles = h.root().smiles.clone();
+        assert_eq!(root_smiles, "COc1ccc(-c2ccccc2OC2CC2)nc1");
+        let children = h.all_children(0);
+        let expected_parents = [
+            ("*C1CC1", 2),
+            ("*c1ccccc1-c1ccc(OC)cn1", 1),
+            ("*c1ccccc1*", 2),
+            ("*c1ccc(OC)cn1", 2),
+            ("*c1ccccc1OC1CC1", 1),
+        ];
+        for (smi, n_parents) in expected_parents {
+            let idx = h.find(smi).unwrap();
+            assert_eq!(children[smi], idx);
+            assert_eq!(h.nodes[idx].parents.len(), n_parents, "{smi}");
+            assert_eq!(h.ultimate_parents(idx), vec![0], "{smi}");
+        }
+        assert_eq!(h.ultimate_parents(0), vec![0]);
+        assert_eq!(h.find("CCCC"), None);
+
+        let expected = vec!["*c1ccc(OC)cn1", "*c1ccccc1OC1CC1"];
+        let min = RecapOptions {
+            min_fragment_size: 4,
+            ..Default::default()
+        };
+        let got: Vec<_> = recap_decompose(&m, &min)
+            .unwrap()
+            .leaves(0)
+            .into_keys()
+            .collect();
+        assert_eq!(got, expected);
+        let only = RecapOptions {
+            only_use_reactions: Some(vec![9]),
+            ..Default::default()
+        };
+        let got: Vec<_> = recap_decompose(&m, &only)
+            .unwrap()
+            .leaves(0)
+            .into_keys()
+            .collect();
+        assert_eq!(got, expected);
     }
 }
