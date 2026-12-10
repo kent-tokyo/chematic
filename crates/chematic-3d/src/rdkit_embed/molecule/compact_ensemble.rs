@@ -343,6 +343,32 @@ fn check_fill(
     Ok(())
 }
 
+/// The basin pick only reorders the energy-ranked, pruned set: the conformer
+/// that stands for the most populated basin (the pick itself or the kept
+/// conformer that pruned it) moves to the front and the others keep their
+/// energy order. The returned set is the energy-first one, so top-k for k at
+/// or past its old position is unchanged.
+fn basin_to_front(
+    mh: &Molecule,
+    ranked: &[Vec<[f64; 3]>],
+    energies: &[f64],
+    kept: &mut Vec<usize>,
+    primary_count: usize,
+    (kt, radius): (f64, f64),
+    rms_threshold: f64,
+) {
+    if ranked.len() < 2 {
+        return;
+    }
+    let Some(pick) = boltzmann_basin_pick(mh, ranked, energies, kt, radius) else {
+        return;
+    };
+    if let Some(pos) = representative_of(mh, ranked, &kept[..primary_count], pick, rms_threshold) {
+        let rep = kept.remove(pos);
+        kept.insert(0, rep);
+    }
+}
+
 fn compact_inner(
     mh: &Molecule,
     embed: &RdkitEmbedOptions,
@@ -423,27 +449,18 @@ fn compact_inner(
         let count = kept.len();
         (kept, count)
     };
-    // The basin pick only reorders the energy-ranked, pruned set: the
-    // conformer that stands for the most populated basin (the pick itself or
-    // the kept conformer that pruned it) moves to the front and the others
-    // keep their energy order. The returned set is the energy-first one, so
-    // top-k for k >= its old position is unchanged.
-    if let CompactFirst::Basin { kt, radius } = first
-        && ranked.len() > 1
-    {
+    if let CompactFirst::Basin { kt, radius } = first {
         let energies: Vec<f64> = order.iter().map(|&i| optimized[i].2).collect();
-        if let Some(pick) = boltzmann_basin_pick(mh, &ranked, &energies, kt, radius)
-            && let Some(pos) = representative_of(
-                mh,
-                &ranked,
-                &kept[..primary_count],
-                pick,
-                options.rms_threshold,
-            )
-        {
-            let rep = kept.remove(pos);
-            kept.insert(0, rep);
-        }
+        let threshold = options.rms_threshold;
+        basin_to_front(
+            mh,
+            &ranked,
+            &energies,
+            &mut kept,
+            primary_count,
+            (kt, radius),
+            threshold,
+        );
     }
     let conformers = kept
         .into_iter()
