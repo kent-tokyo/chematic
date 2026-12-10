@@ -56,6 +56,8 @@ npm install @kent-tokyo/chematic
 - 用 SMARTS 搜索指定的子结构，或用 Morgan 指纹和 Tanimoto 系数查找结构相似的分子。
 - 求出多个分子的最大公共子结构（MCS）。
 - 将分子和反应绘制为 SVG，用于网页和报告。
+- 使用 IUPAC 库计算标准 InChI 和 InChIKey（Rust 和 Python；WASM 自下一版本起）。
+- 从 mmCIF 读取蛋白质、核酸和配体复合物：基于 CCD 的配体提取、序列、生物组装体、接触、叠合、二硫键、金属配位和二级结构。选择、局部提取和写出见[路线图](ROADMAP.md#structural-biology-plan)。
 - 读写 MD 轨迹（XTC、TRR、DCD 等），计算 RMSD、RMSF 和径向分布函数；从体积网格（Cube、MRC、XSF、DelPhi PHI）提取等值面。
 
 ## 如何确认正确性
@@ -108,6 +110,9 @@ SMILES/SMARTS、描述符、指纹、相似度和子结构搜索、常用 MOL/SD
 Rust/Python/Node/WASM 绑定属于稳定范围。3D、轨迹、体积表面、pKa/ADMET、IUPAC、Markush/polymer、
 复杂 CDXML 编辑和 RDKit 风格 API 仍为实验性或有边界的功能。
 
+默认行为与 RDKit（目前为 2026.09）一致。chematic 自有的方法以附加的可选模式提供，
+实现前先评估需求和维护成本；见[路线图](ROADMAP.md#direction)。
+
 `canonical_smiles()` 不是通用的身份键；需要时只应在文档化范围内使用 fail-closed 的
 `canonical_smiles_stable_key()`。
 
@@ -119,6 +124,7 @@ Rust/Python/Node/WASM 绑定属于稳定范围。3D、轨迹、体积表面、pK
 - [验证](docs/reference/validation.md) 与 [基准方法](docs/reference/benchmark.md)
 - [格式和绑定](docs/reference/format-capabilities.md)
 - [MCP 服务](crates/chematic-mcp/README.md)
+- [路线图](ROADMAP.md)、[架构](ARCHITECTURE.md)、[治理](GOVERNANCE.md) 与 [贡献指南](CONTRIBUTING.md)
 
 ## 开发
 
