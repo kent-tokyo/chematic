@@ -11,15 +11,15 @@ for package results.
 
 ## Speed
 
-chematic was the **fastest of the three Python packages we compared** (chematic, RDKit, COSMolKit) on each of these one-million-molecule workloads, and all three returned the same results:
+On each of these one-million-molecule workloads, chematic was **much faster than RDKit**, and both returned the same results:
 
-| One million ChEMBL SMILES, parsing included | chematic 1.3.1 | RDKit | COSMolKit 0.6.5 | vs RDKit |
-|---|---:|---:|---:|---:|
-| 100 SMARTS patterns (100 million match decisions) | **18.6 s** | 389.4 s | 399.3 s | **~21×** |
-| Morgan fingerprint, radius 2, 2,048 bits | **9.0 s** | 77.7 s | 63.4 s | **~8.6×** |
-| TPSA | **6.0 s** | 57.1 s | 53.9 s | **~9.5×** |
+| One million ChEMBL SMILES, parsing included | chematic 1.3.1 | RDKit | vs RDKit |
+|---|---:|---:|---:|
+| 100 SMARTS patterns (100 million match decisions) | **18.6 s** | 389.4 s | **~21×** |
+| Morgan fingerprint, radius 2, 2,048 bits | **9.0 s** | 77.7 s | **~8.6×** |
+| TPSA | **6.0 s** | 57.1 s | **~9.5×** |
 
-Medians of fresh-process runs on one Apple M4, single thread, using the published wheels (RDKit 2026.9.3; 2025.09.3 for TPSA). For SMARTS, chematic matched all 100 patterns per molecule with one batch call (`SmartsSet`), while RDKit and COSMolKit were called once per pattern; all used precompiled patterns. These are specific workloads on one host, not a ranking of whole toolkits, and chematic is not faster everywhere: for example, FPSim2 answers repeated similarity queries faster after its first call. Records: [SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [all speed comparisons](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
+Medians of fresh-process runs on one Apple M4, single thread, using the published wheels (RDKit 2026.9.3; 2025.09.3 for TPSA). For SMARTS, chematic matched all 100 patterns per molecule with one batch call (`SmartsSet`), while RDKit was called once per pattern; both used precompiled patterns. These are specific workloads on one host, not a ranking of whole toolkits, and chematic is not faster everywhere: for example, FPSim2 answers repeated similarity queries faster after its first call. Records: [SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [all speed comparisons](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
 ## Installation
 

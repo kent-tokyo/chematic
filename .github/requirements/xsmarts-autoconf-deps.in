@@ -1,0 +1,3 @@
+# Runtime deps of xsmarts-autoconf (installed itself as a --no-deps wheel built at the pinned commit)
+lark
+hypothesis

@@ -24,19 +24,18 @@ WebAssembly, without a chematic backend.</p>
 ## About 21× as fast as RDKit on one million molecules
 
 Screening one million ChEMBL molecules against 100 SMARTS patterns took
-**18.6 seconds** with chematic, 389.4 seconds with RDKit and 399.3 seconds with
-COSMolKit. chematic was the fastest of the three Python packages compared on
-each of these workloads, and all three returned the same results:
+**18.6 seconds** with chematic and 389.4 seconds with RDKit. chematic was much
+faster than RDKit on each of these workloads, and both returned the same results:
 
-| One million ChEMBL SMILES, parsing included | chematic 1.3.1 | RDKit | COSMolKit 0.6.5 | vs RDKit |
-|---|---:|---:|---:|---:|
-| 100 SMARTS patterns (100 million match decisions) | **18.6 s** | 389.4 s | 399.3 s | **~21×** |
-| Morgan fingerprint, radius 2, 2,048 bits | **9.0 s** | 77.7 s | 63.4 s | **~8.6×** |
-| TPSA | **6.0 s** | 57.1 s | 53.9 s | **~9.5×** |
+| One million ChEMBL SMILES, parsing included | chematic 1.3.1 | RDKit | vs RDKit |
+|---|---:|---:|---:|
+| 100 SMARTS patterns (100 million match decisions) | **18.6 s** | 389.4 s | **~21×** |
+| Morgan fingerprint, radius 2, 2,048 bits | **9.0 s** | 77.7 s | **~8.6×** |
+| TPSA | **6.0 s** | 57.1 s | **~9.5×** |
 
 Single thread on one Apple M4, published wheels (RDKit 2026.9.3; 2025.09.3 for
 TPSA). chematic matched the 100 patterns with one batch call per molecule;
-RDKit and COSMolKit were called once per pattern. These are specific workloads
+RDKit was called once per pattern. These are specific workloads
 on one host, not a ranking of whole toolkits.
 
 [Compare search, fingerprint and descriptor timings](reference/speed-comparison.md)

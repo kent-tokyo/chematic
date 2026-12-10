@@ -1309,6 +1309,45 @@ mod tests {
         assert_eq!(num_aliphatic_rings(&mol("c1ccccc1")), 0);
     }
 
+    /// The cheap pre-check in `num_stereocenters` must never change the
+    /// count: compare against the RDKit port (with its CIP fallback) run
+    /// unconditionally, over molecules that hit every pre-check branch.
+    #[test]
+    fn num_stereocenters_precheck_matches_full_perception() {
+        let full = |m: &Molecule| match chematic_smiles::rdkit_atom_stereocenter_counts(m) {
+            Ok((total, _)) => total,
+            Err(_) => potential_stereocenter_indices(m).len(),
+        };
+        let cases = [
+            "CCO",
+            "c1ccccc1C",
+            "CC(=O)Nc1ccccc1",
+            "CC(=O)N(C)C",
+            "Cn1ccnc1",
+            "CN(C)c1ccccc1",
+            "C=C(C)C",
+            "CC(C)(C)C",
+            "C[N+](C)(C)C",
+            "CC(C)N",
+            "CP(C)C",
+            "*C(C)C",
+            "[CH](=O)C",
+            "C[NH+](C)CC",
+            "CC(O)CC",
+            "CC(=O)N1CC1C",
+            "O=C1N2CCC1CC2",
+            "C1CN2CCC1CC2",
+            "CN1C2CCC1C=C2",
+            "CS(=O)CC",
+            "[2H]C(C)(O)Cl",
+            "OC(=O)C1CC1",
+        ];
+        for smi in cases {
+            let m = mol(smi);
+            assert_eq!(num_stereocenters(&m), full(&m), "{smi}");
+        }
+    }
+
     #[test]
     fn test_num_stereocenters_alanine() {
         // L-alanine: 1 R/S center

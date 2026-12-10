@@ -79,12 +79,13 @@ pub fn build_inchi_index(mol: &Molecule) -> HashMap<AtomIdx, usize> {
 /// Generate an InChI-like string for a molecule using the pure-Rust implementation.
 ///
 /// **Note**: this output is **not standard IUPAC InChI**. It uses a different canonical
-/// ordering and does not match the IUPAC reference library. For standard-compliant
+/// ordering and does not match the IUPAC reference library, so it starts with the
+/// non-standard marker `InChI=1/` rather than `InChI=1S/`. For standard-compliant
 /// InChI, enable the `native-inchi` feature and use [`standard_inchi`] instead.
 ///
 /// Layers: formula, /c, /h, /b, /t, /m, /s, /q, /i.
 pub fn inchi(mol: &Molecule) -> String {
-    let mut result = String::from("InChI=1S/");
+    let mut result = String::from("InChI=1/");
     let inchi_index = build_inchi_index(mol);
 
     // Formula layer (prefix)
@@ -234,14 +235,14 @@ mod tests {
     fn test_inchi_methane() {
         let mol = parse("C").expect("methane");
         let inchi_str = inchi(&mol);
-        assert!(inchi_str.starts_with("InChI=1S/CH4"));
+        assert!(inchi_str.starts_with("InChI=1/CH4"));
     }
 
     #[test]
     fn test_inchi_ethane() {
         let mol = parse("CC").expect("ethane");
         let inchi_str = inchi(&mol);
-        assert!(inchi_str.starts_with("InChI=1S/C2H6"));
+        assert!(inchi_str.starts_with("InChI=1/C2H6"));
     }
 
     #[test]
@@ -249,7 +250,7 @@ mod tests {
         let mol = parse("c1ccccc1").expect("benzene");
         let inchi_str = inchi(&mol);
         eprintln!("Benzene InChI: {}", inchi_str);
-        assert!(inchi_str.starts_with("InChI=1S/C6H6"));
+        assert!(inchi_str.starts_with("InChI=1/C6H6"));
         // Benzene's 6 ring atoms are fully symmetric, so no single numbering is
         // uniquely "correct" (see test_connectivity_benzene in layers/connection.rs)
         // -- just check a /c layer with a ring closure is present.
@@ -271,7 +272,7 @@ mod tests {
     fn test_inchi_ethanol() {
         let mol = parse("CCO").expect("ethanol");
         let inchi_str = inchi(&mol);
-        assert!(inchi_str.starts_with("InChI=1S/C2H6O"));
+        assert!(inchi_str.starts_with("InChI=1/C2H6O"));
     }
 
     #[test]
