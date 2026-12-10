@@ -1,0 +1,87 @@
+name: CIF molecules vs COD (unseen)
+
+# Pre-registered, see benchmarks/2026-12-10-cif-molecules-cod-holdout/PROTOCOL.md.
+# Runs on dispatch or on PRs labelled 'evidence' that touch the code.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled]
+    paths:
+      - '.github/workflows/cif-molecules-cod-holdout.yml'
+      - 'crates/chematic-mol/src/cif_molecules.rs'
+      - 'scripts/validation/cif_molecules_compare.py'
+      - 'scripts/validation/fetch_cod_cifs.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cif-molecules-cod-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  holdout:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'evidence')
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --require-hashes -r .github/requirements/toolkit-landscape.txt
+      - name: Build chematic dump tool
+        run: |
+          cargo build --locked --release -p chematic-mol --features crystal --example cif_molecules_dump
+          git rev-parse HEAD | tee source-sha.txt
+      - name: Fetch COD set
+        run: python scripts/validation/fetch_cod_cifs.py cod 4120000:4130000:20 7200000:7210000:20
+      - name: Run
+        run: |
+          find cod -name '*.cif' | sort > files.txt
+          # One process per file with a 120 s limit, so one slow file is
+          # recorded (as an error line) instead of stopping the run.
+          : > dump.jsonl
+          : > timing.tsv
+          while read -r f; do
+            start=$(date +%s.%N)
+            if out=$(timeout 120 target/release/examples/cif_molecules_dump "$f"); then
+              echo "$out" >> dump.jsonl
+            else
+              echo "{\"file\": \"$f\", \"error\": \"timeout-or-crash exit=$?\"}" >> dump.jsonl
+            fi
+            echo -e "$f\t$(echo "$(date +%s.%N) - $start" | bc)" >> timing.tsv
+          done < files.txt
+          wc -l files.txt dump.jsonl
+          sort -t$'\t' -k2 -g -r timing.tsv | head -15
+      - name: Compare
+        run: |
+          python scripts/validation/cif_molecules_compare.py dump.jsonl --obabel python \
+            --out result.json | tee summary.txt
+      - name: Summary
+        if: always()
+        run: |
+          { echo "## COD unseen @ $(cat source-sha.txt)"; echo '```'; cat summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          python - <<'PY'
+          import json
+          try:
+              d = json.load(open("result.json"))
+          except FileNotFoundError:
+              raise SystemExit
+          for row in d["files"]:
+              if any(k in row for k in ("error", "moiety_diff", "rdkit_invalid")):
+                  print(json.dumps(row)[:1500])
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: cif-molecules-cod
+          path: |
+            result.json
+            summary.txt
+            source-sha.txt
+            timing.tsv
+            cod/manifest.json

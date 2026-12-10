@@ -319,7 +319,12 @@ fn parse_bond_line(
             line: line_number,
             detail: format!("bond {bond_index}: {error}"),
         })?;
-    Ok((index, bond_type == 2 && stereo == 3))
+    // Stereo 3 on a double bond ("either") and 4 on a single bond (wiggly,
+    // configuration at `atom1` explicitly unknown) are kept as declared.
+    Ok((
+        index,
+        (bond_type == 2 && stereo == 3) || (bond_type == 1 && stereo == 4),
+    ))
 }
 
 fn parse_bond_block(
@@ -524,7 +529,7 @@ fn parse_property_block(
     Ok(updates)
 }
 
-fn ctfile_default_valence(element: Element, bond_sum: u8) -> Option<u8> {
+pub(crate) fn ctfile_default_valence(element: Element, bond_sum: u8) -> Option<u8> {
     let allowed: &[u8] = match element {
         Element::NA | Element::K => &[1],
         Element::SE => &[2, 4, 6],

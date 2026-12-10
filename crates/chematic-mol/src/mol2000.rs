@@ -1098,7 +1098,7 @@ fn parse_unsigned_ascii(field: &str) -> Option<usize> {
     saw_digit.then_some(value)
 }
 
-mod reader;
+pub(crate) mod reader;
 pub use reader::*;
 mod coordinates;
 pub use coordinates::parse_mol_with_coords_3d;

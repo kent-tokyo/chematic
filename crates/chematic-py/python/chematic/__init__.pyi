@@ -6667,6 +6667,52 @@ class CifSymmetryStatus:
 
     def __repr__(self) -> str: ...
 
+class CrystalMolecule:
+    """One symmetry-distinct molecule from ``cif_molecules``."""
+
+    @property
+    def mol(self) -> Mol: ...
+    coordinates: list[tuple[float, float, float]]
+    source_labels: list[str]
+    copies_in_cell: int
+
+    def __repr__(self) -> str: ...
+
+class CrystalExtendedComponent:
+    """A connected component that bonds to its own lattice translation
+    (chain, layer or framework)."""
+
+    dimensionality: int
+    source_labels: list[str]
+    atoms_in_cell: int
+
+    def __repr__(self) -> str: ...
+
+class CifMoleculeSet:
+    """Result of ``cif_molecules``."""
+
+    molecules: list[CrystalMolecule]
+    extended: list[CrystalExtendedComponent]
+    cell_atom_count: int
+    symmetry_operation_count: int
+    dropped_disorder_labels: list[str]
+    has_special_position_disorder: bool
+
+    def __repr__(self) -> str: ...
+
+def cif_molecules(
+    text: str, *, bond_tolerance: float = 0.4, disorder: str = "major"
+) -> CifMoleculeSet:
+    """Complete, symmetry-distinct molecules from a crystal CIF (text).
+
+    Applies the CIF's own symmetry operations, bonds atoms across cell
+    boundaries, keeps the major disorder part (``disorder="major"``, or
+    ``"all"``) and reports extended (polymeric/framework) components in
+    ``extended``. Raises ``ValueError`` for unreadable input or a non-P1
+    CIF that lists no symmetry operations.
+    """
+    ...
+
 class PeriodicNeighbor:
     """One periodic neighbor relationship from ``PeriodicStructure.neighbors()``."""
 
@@ -7305,6 +7351,111 @@ def mmcif_residue_contacts(text: str, residue_index: int, cutoff_angstrom: float
 def mmcif_to_pdb_checked(text: str, *, namespace: str = "auth", allow_metadata_loss: bool = False) -> dict[str, Any]:
     """Checked single-model PDB coordinate block with original source sidecar."""
     ...
+
+class MmcifSelection:
+    """A set of zero-based source ``_atom_site`` rows of one :class:`MmcifStructure`."""
+
+    @property
+    def atom_indices(self) -> list[int]: ...
+    @property
+    def residue_indices(self) -> list[int]: ...
+    def union(self, other: MmcifSelection) -> MmcifSelection: ...
+    def intersection(self, other: MmcifSelection) -> MmcifSelection: ...
+    def difference(self, other: MmcifSelection) -> MmcifSelection: ...
+    def __or__(self, other: MmcifSelection) -> MmcifSelection: ...
+    def __and__(self, other: MmcifSelection) -> MmcifSelection: ...
+    def __sub__(self, other: MmcifSelection) -> MmcifSelection: ...
+    def __len__(self) -> int: ...
+    def __bool__(self) -> bool: ...
+    def __contains__(self, atom_index: int) -> bool: ...
+    def __iter__(self) -> Iterator[int]: ...
+
+class MmcifStructure:
+    """A parsed mmCIF data block kept for repeated selection and analysis."""
+
+    @staticmethod
+    def from_text(
+        text: str,
+        *,
+        max_input_bytes: int | None = None,
+        max_atoms: int | None = None,
+        max_line_len: int | None = None,
+    ) -> MmcifStructure: ...
+    @property
+    def atom_count(self) -> int: ...
+    @property
+    def residue_count(self) -> int: ...
+    def model_numbers(self) -> list[int]: ...
+    def document(self) -> dict[str, Any]: ...
+    def molecule_kind(self, residue_index: int) -> Literal["polymer", "branched", "ligand", "water", "metal"]: ...
+    def polymer_type(self, residue_index: int) -> Literal["protein", "dna", "rna", "hybrid", "other"] | None: ...
+    def all(self) -> MmcifSelection: ...
+    def selection(self, atom_indices: Sequence[int]) -> MmcifSelection: ...
+    def select(
+        self,
+        *,
+        kind: str | Sequence[str] | None = None,
+        polymer_type: str | Sequence[str] | None = None,
+        chain: str | Sequence[str] | None = None,
+        label_chain: str | Sequence[str] | None = None,
+        residues: int | tuple[int, int] | None = None,
+        label_seq: int | tuple[int, int] | None = None,
+        component: str | Sequence[str] | None = None,
+        atom_name: str | Sequence[str] | None = None,
+        element: str | Sequence[str] | None = None,
+        model: int | None = None,
+        alt_id: str | None = None,
+        first_alt: bool = False,
+    ) -> MmcifSelection: ...
+    def contacts(
+        self, selection: MmcifSelection, cutoff: float = 4.0, *, among: MmcifSelection | None = None
+    ) -> list[MmcifResidueContact]: ...
+    def assembly_ids(self) -> list[str]: ...
+    def environments(
+        self,
+        selection: MmcifSelection,
+        cutoff: float = 4.0,
+        *,
+        model: int = 1,
+        assembly_id: str | None = None,
+        include_water: bool = True,
+        include_metals: bool = True,
+        whole_residues: bool = True,
+        among: MmcifSelection | None = None,
+        max_atoms: int | None = None,
+    ) -> list[dict[str, Any]]: ...
+    def to_mmcif(
+        self, target: MmcifSelection | dict[str, Any], *, data_block: str = "chematic"
+    ) -> dict[str, Any]: ...
+    def to_pdb(
+        self,
+        target: MmcifSelection | dict[str, Any],
+        *,
+        namespace: str = "auth",
+        allow_metadata_loss: bool = False,
+    ) -> dict[str, Any]: ...
+    def ligand_sdf(
+        self,
+        residue_index: int,
+        ccd_text: str,
+        *,
+        alt_id: str | None = None,
+        allow_stereo_loss: bool = False,
+    ) -> dict[str, Any]: ...
+    def to_json(self, selection: MmcifSelection) -> str: ...
+    def environments_json(
+        self,
+        selection: MmcifSelection,
+        cutoff: float = 4.0,
+        *,
+        model: int = 1,
+        assembly_id: str | None = None,
+        include_water: bool = True,
+        include_metals: bool = True,
+        whole_residues: bool = True,
+        among: MmcifSelection | None = None,
+        max_atoms: int | None = None,
+    ) -> str: ...
 
 
 def parse_gro(text: str, *, elements: Optional[Sequence[str]] = None, max_input_bytes: Optional[int] = None, max_atoms: Optional[int] = None, max_line_len: Optional[int] = None) -> dict[str, Any]:

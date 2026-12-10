@@ -768,19 +768,18 @@ fn test_parse_stereo_either_bond_code4_not_treated_as_wedge() {
     // it to `Bond::BondDir::UNKNOWN`, never a confident tag. Collapsing
     // it into `Up` (the pre-fix behavior) would fabricate a stereocenter
     // from a bond whose direction the file explicitly declares unknown,
-    // now that stereo perception actually reads `BondOrder::Up`. This is
-    // a documented, accepted lossy case: the "either" information itself
-    // is not preserved (round-trips as a plain, unmarked single bond),
-    // but it must never masquerade as a real wedge.
+    // now that stereo perception actually reads `BondOrder::Up`. The
+    // "unknown" declaration itself is preserved: it round-trips as stereo
+    // 4 again (RDKit 2027.03 behaviour, RDKit PR 9637).
     let mol_str = "\n\n\n  2  1  0  0  0  0            999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  4  0  0  0\nM  END\n";
     let (mol, _) = crate::parse_mol(mol_str).unwrap();
     let bond = mol.bond(chematic_core::BondIdx(0));
     assert_eq!(bond.order, chematic_core::BondOrder::Single);
 
-    // Round-trip: writes as stereo field 0, not a false wedge/hash.
+    // Round-trip: writes as stereo field 4 again, not a false wedge/hash.
     let (mol, meta) = crate::parse_mol(mol_str).unwrap();
     let written = write_mol(&mol, &meta);
-    assert!(written.contains("  1  2  1  0"), "{written}");
+    assert!(written.contains("  1  2  1  4"), "{written}");
 }
 
 #[test]

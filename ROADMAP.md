@@ -1,19 +1,25 @@
 # chematic roadmap
 
-> Release line: **v1.3.4**. The checked Cleanup API reports ambiguous metal transformations.
+> Release line: **v1.3.4**. Changes on `main` since then are listed under [Unreleased](CHANGELOG.md#unreleased) and go into the next patch release.
 
 chematic shares one Rust chemistry core across Rust, Python, Node and WASM. The priorities are correctness, explicit limits and reproducible evidence.
 
 ## Current position
 
 - Selected SMILES/SMARTS, descriptor, fingerprint, search and MOL/SDF paths are stable. pKa/ADMET, IUPAC, broad Markush/polymer support and rich CDXML editing remain bounded or experimental.
-- 3D (ETKDGv3, MMFF94, UFF) is active work with RDKit-compatible defaults: embedding, MMFF convergence and declared stereo match RDKit 2026.09.2 on the [3D-by-category record](benchmarks/2026-11-29-3d-categories-v128.md), and restraints, RMS pruning and core-constrained embedding follow RDKit's APIs. On pre-registered unseen PDB sets, chematic and RDKit 2026.09.3 with the same distance-dependent dielectric return the same ensembles ([holdout v4](benchmarks/2026-12-09-3d-pdb-holdout-v4/README.md)); against RDKit's default recipe chematic recovers more crystal poses at top-1, and the opt-in basin pick does not yet lead the same-recipe RDKit arm at top-5 ([holdout v5](benchmarks/2026-12-09-3d-pdb-holdout-v5/README.md)). Raw ETKDG coordinates are not bit-identical to RDKit for every molecule.
+- 3D (ETKDGv3, MMFF94, UFF) is active work with RDKit-compatible defaults: embedding, MMFF convergence and declared stereo match RDKit 2026.09.2 on the [3D-by-category record](benchmarks/2026-11-29-3d-categories-v128.md), and restraints, RMS pruning and core-constrained embedding follow RDKit's APIs. On pre-registered unseen PDB sets, chematic and RDKit 2026.09.3 with the same distance-dependent dielectric return the same ensembles ([holdout v4](benchmarks/2026-12-09-3d-pdb-holdout-v4/README.md)). The opt-in basin first pick now only reorders the energy-first set and passed [holdout v6](benchmarks/2026-12-10-3d-pdb-holdout-v6/README.md) (top-1 290 vs 282, top-5/top-10 equal); the gain is about 1 % and one seed of three is behind, so 3D is reported as RDKit parity. Raw ETKDG coordinates are not bit-identical to RDKit for every molecule.
 - 2D and reaction drawings passed a pre-registered holdout against RDKit and Indigo (fewer clashes and crossings on 5,997 PubChem molecules; consistent reactant/product layouts on 4,894 USPTO-50k reactions); narrow forks remain the one 2D measure where chematic trails ([record](benchmarks/2026-12-09-depiction-holdout/RESULTS.md)).
-- MCS with RDKit FMCS options has zero mismatches on a pre-registered unseen set; McSplit was evaluated and not adopted. The earlier frozen v2 holdout is historical candidate evidence.
+- MCS with RDKit FMCS options has zero mismatches on a pre-registered unseen set; McSplit was evaluated and not adopted. RDKit-compatible BRICS and RECAP match RDKit 2026.09.3 on 4,991 NCI rows, including Kekulé-drawn input. The earlier frozen v2 holdout is historical candidate evidence.
+- Identifiers: standard IUPAC InChI/InChIKey now also builds for WASM (same strings as native on 19,999 molecules). The pure-Rust InChI is marked non-standard (`InChI=1/`, key ending `NA`) from the next release; see the [InChI migration note](docs/reference/inchi-migration.md). Canonical SMILES of molecules with many symmetric E/Z units no longer explodes in time (one ChEMBL dendrimer 9 min to 4 ms, identical output).
 - Cross-format meaning preservation is checked by format-specific contracts. Unsupported or lossy conversions report refusal or explicit loss.
-- New in 1.3.4 and experimental: `chematic-trajectory` (XTC/TRR/DCD and other trajectory I/O, RMSD/RMSF, periodic geometry, RDF) and `chematic-surface` (volumetric grids and isosurfaces). Formats and analyses have explicit limits; large-file reads were measured against MDAnalysis and mdtraj on one host; published WASM on Safari and physical devices is not yet verified.
+- Experimental since 1.3.4: `chematic-trajectory` (XTC/TRR/DCD and other trajectory I/O, RMSD/RMSF, periodic geometry, RDF) and `chematic-surface` (volumetric grids and isosurfaces). Trajectory files of any size can now be streamed or indexed from Rust, Python and WASM; 18 of 20 MDAnalysisTests real files read like MDAnalysis and mdtraj by default (two DCDs need their cell convention named, [record](benchmarks/2026-12-10-trajectory-real-files/README.md)). The published 1.3.4 WASM package matched Node in Safari on macOS; iOS and other devices are unverified.
+- Structural biology (mmCIF): atoms, residues, chains, CCD ligands, registered sequences, biological assemblies, contacts, superposition/RMSD, disulfides, metal coordination and secondary structure are implemented. The [complex-structure plan](#structural-biology-plan) below extends this to selection, local extraction and writing.
 
 See [validation](docs/reference/validation.md), the [benchmark index](benchmarks/README.md) and the [open-work ledger](docs/reference/roadmap-open-work.md).
+
+## Direction
+
+chematic stays **RDKit-compatible by default**: default results follow a named RDKit release (currently 2026.09), and differences are recorded as defects or adjudicated divergences. Original methods are welcome but **additive and opt-in** (for example the basin first pick in 3D, and an RDKit 2027.03 preview profile that is in review). Each new capability is scoped before it is built: the need it serves, its maintenance cost and how it fits a cheminformatics library. Breadth for its own sake is not a goal.
 
 ## Priority order
 
@@ -33,6 +39,7 @@ See [validation](docs/reference/validation.md), the [benchmark index](benchmarks
 | P4 | Bindings, CLI, MCP, browser products | Active |
 | P5 | Cross-platform publication and hardening | Active |
 | P6 | Advanced chemistry breadth | Selective |
+| P7 | Structural biology: macromolecular complexes (mmCIF) | Active |
 
 ## Accuracy packages
 
@@ -45,6 +52,20 @@ See [validation](docs/reference/validation.md), the [benchmark index](benchmarks
 | A4 Workflows and interchange | Active |
 | A5 Independent adjudication | External |
 | A6 3D and force fields | Active |
+
+## Structural biology plan
+
+Goal: read a protein, nucleic-acid and ligand complex once, select the part that matters, analyse its surroundings and save it, within chematic alone.
+
+| Phase | Scope | State |
+|---|---|---|
+| 1 | Reusable structure object and one selection API for Rust and Python: molecule kind (polymer, branched, ligand, water, metal), polymer type, chain, residue range, component, atom name, element, model, alternate location; union, intersection and difference | In review |
+| 2 | Local environment extraction: atoms and residues within a distance, across biological-assembly copies, optional water and metals, with registered bonds, coordination and secondary structure attached | Next |
+| 3 | Writing selections: mmCIF and PDB for the complex or part of it, SDF for CCD-based ligands, JSON for atoms, residues, contacts and annotations; information lost to a format or to the selection boundary is reported | Planned |
+
+Each phase closes only when results equal the existing APIs on the same input, an independent all-pairs distance check agrees, and written files read back (also by an independent parser) with the same coordinates and identifiers.
+
+Next candidates, to be scoped one by one: crystal symmetry operations, modified amino acids and nucleotides, glycans and other branched entities, NMR multi-model statistics, backbone φ/ψ, solvent-accessible surface area (SASA), BinaryCIF, confidence annotations of predicted structures. Out of scope: structure prediction, production molecular dynamics, crystallographic refinement, cryo-EM image processing and a full molecular viewer.
 
 ## Evidence rules
 

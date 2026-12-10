@@ -1,0 +1,1 @@
+- [2026-12-10: Toolkit landscape on one million ChEMBL molecules (chematic, RDKit, Open Babel, Indigo, CDK, FPSim2, chemfp)](../2026-12-09-toolkit-landscape/README.md)

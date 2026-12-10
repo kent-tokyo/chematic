@@ -1012,3 +1012,67 @@ fn write_cdxml_without_coordinates_keeps_tetrahedral_stereo() {
         );
     }
 }
+
+/// A hashed wedge from a stereocentre to an alkene carbon (projection of a
+/// 3D conformer, PDB CCD 9B0 shape) must not be written as an E/Z `/`/`\`
+/// marker next to the direction perceived from the drawing: before, the
+/// SMILES carried contradictory markers and RDKit dropped the double bond's
+/// E/Z (the isomer-truth referee read it as the Z isomer).
+#[test]
+fn wedge_to_alkene_carbon_is_not_written_as_ez_marker() {
+    let cdxml = r#"<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE CDXML SYSTEM "http://www.cambridgesoft.com/xml/cdxml.dtd" >
+<CDXML BondLength="14.4"><page id="1"><fragment id="2">
+<n id="10" p="92.00 115.28"/>
+<n id="11" p="81.87 105.17"/>
+<n id="12" p="67.65 93.93"/>
+<n id="13" p="65.18 95.71"/>
+<n id="14" p="51.17 84.46"/>
+<n id="15" p="50.00 90.34" Element="8" NumHydrogens="1"/>
+<n id="16" p="53.93 64.50"/>
+<n id="17" p="69.12 56.17"/>
+<n id="18" p="88.18 57.23"/>
+<n id="19" p="92.87 50.00"/>
+<n id="20" p="88.65 62.95" Element="8" NumHydrogens="0"/>
+<n id="21" p="100.28 78.33"/>
+<n id="22" p="113.74 79.79" Element="8" NumHydrogens="0"/>
+<n id="23" p="95.87 92.60"/>
+<n id="24" p="90.71 83.24"/>
+<n id="25" p="104.35 70.57"/>
+<n id="26" p="75.11 84.65"/>
+<n id="27" p="71.10 74.57"/>
+<n id="28" p="54.95 76.71"/>
+<n id="29" p="51.13 66.33"/>
+<b id="30" B="11" E="10" Display="WedgeBegin"/>
+<b id="31" B="11" E="12"/>
+<b id="32" B="11" E="23"/>
+<b id="33" B="12" E="13" Order="2"/>
+<b id="34" B="13" E="14"/>
+<b id="35" B="14" E="15" Display="WedgeBegin"/>
+<b id="36" B="14" E="16"/>
+<b id="37" B="16" E="17"/>
+<b id="38" B="17" E="18"/>
+<b id="39" B="18" E="19"/>
+<b id="40" B="19" E="20"/>
+<b id="41" B="20" E="21"/>
+<b id="42" B="21" E="22" Order="2"/>
+<b id="43" B="21" E="23"/>
+<b id="44" B="23" E="24" Display="WedgedHashBegin"/>
+<b id="45" B="24" E="25"/>
+<b id="46" B="24" E="26" Order="2"/>
+<b id="47" B="26" E="27"/>
+<b id="48" B="27" E="28" Order="2"/>
+<b id="49" B="28" E="29"/>
+</fragment></page></CDXML>
+"#;
+    let (mol, _) = parse_cdxml(cdxml).unwrap();
+    let smiles = chematic_smiles::write(&mol);
+    let expected =
+        chematic_smiles::parse("C[C@H]1/C=C/[C@@H](O)CCCCOC(=O)[C@@H]1/C(C)=C/C=C/C").unwrap();
+    let back = chematic_smiles::parse(&smiles).unwrap();
+    assert_eq!(
+        chematic_smiles::canonical_smiles(&back),
+        chematic_smiles::canonical_smiles(&expected),
+        "{smiles}"
+    );
+}

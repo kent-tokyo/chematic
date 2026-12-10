@@ -2,6 +2,7 @@
 
 mod connections;
 mod contacts;
+mod ligand_sdf;
 pub mod polymer;
 
 use std::collections::HashMap;
@@ -16,6 +17,7 @@ use crate::ccd::tokens::{Token, tokenize};
 use crate::{CcdComponent, CcdError, CcdParseLimits};
 
 pub use contacts::MmcifResidueContact;
+pub use ligand_sdf::MmcifLigandSdf;
 
 #[derive(Debug)]
 #[non_exhaustive]
@@ -41,6 +43,14 @@ pub enum MmcifStructureError {
     SameChain,
     UnknownChain(String),
     InvalidAlignment(String),
+    /// A selection names a source atom row that the structure does not have.
+    AtomIndex(usize),
+    /// The operation needs at least one selected atom.
+    EmptySelection,
+    /// A ligand heavy atom has no deposited coordinates (CCD atom IDs).
+    UnobservedHeavyAtoms(Vec<String>),
+    /// The output writer refused the data.
+    Output(String),
 }
 
 impl std::fmt::Display for MmcifStructureError {
@@ -83,6 +93,12 @@ impl std::fmt::Display for MmcifStructureError {
             }
             Self::UnknownModel(model) => write!(f, "unknown mmCIF model {model}"),
             Self::InvalidCutoff => write!(f, "contact cutoff must be finite and positive"),
+            Self::AtomIndex(index) => write!(f, "mmCIF atom row {index} is out of range"),
+            Self::EmptySelection => write!(f, "the mmCIF atom selection is empty"),
+            Self::UnobservedHeavyAtoms(ids) => {
+                write!(f, "ligand heavy atoms have no coordinates: {ids:?}")
+            }
+            Self::Output(reason) => write!(f, "cannot write the structure: {reason}"),
         }
     }
 }

@@ -697,14 +697,27 @@ pub(crate) fn set_hybridization(mol: &mut Mol) {
     }
 }
 
+/// RDKit 2027.03 (RDKit PR 9950): `cleanupChirality` keeps the tag of an
+/// sp2 atom that `isAtomPotentialTetrahedralChalcogenCenter` accepts.
+fn keeps_sp2_chalcogen_tag(mol: &Mol, a: usize) -> bool {
+    let atom = &mol.atoms[a];
+    super::embed_view::rdkit_2027_03()
+        && atom.hybrid == Hybridization::Sp2
+        && matches!(atom.anum, 16 | 34)
+        && super::stereo::atom_nonzero_degree(mol, a) == 3
+        && mol.total_num_hs(a) == 0
+        && (atom.explicit_valence == 4 || (atom.explicit_valence == 3 && atom.charge == 1))
+}
+
 /// `cleanupChirality`.
 fn cleanup_chirality(mol: &mut Mol) {
     for a in 0..mol.atoms.len() {
         let td = mol.total_degree(a);
+        let keep_sp2 = keeps_sp2_chalcogen_tag(mol, a);
         let atom = &mut mol.atoms[a];
         match atom.chiral {
             ChiralTag::Cw | ChiralTag::Ccw => {
-                if atom.hybrid != Hybridization::Sp3 {
+                if atom.hybrid != Hybridization::Sp3 && !keep_sp2 {
                     atom.chiral = ChiralTag::Unspecified;
                 }
             }

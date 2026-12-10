@@ -126,12 +126,32 @@ pub(crate) fn suppress_standalone_wedge(
     order: BondOrder,
 ) -> BondOrder {
     if matches!(mol.bond(bidx).order, BondOrder::Up | BondOrder::Down)
-        && !flanks_marked_double_bond(mol, bidx)
+        && (!flanks_marked_double_bond(mol, bidx) || wedge_beside_stored_carrier(mol, bidx))
     {
         BondOrder::Single
     } else {
         order
     }
+}
+
+/// True when `bidx` is a drawn wedge (literal `Up`/`Down` order, no stored
+/// E/Z direction) at an alkene end whose E/Z is already carried by another
+/// substituent bond with a stored direction (a 2D reader's perception). The
+/// wedge then means tetrahedral stereo at its other atom; printing it as a
+/// `/`/`\\` token would add an unrelated E/Z marker that can contradict the
+/// stored carrier.
+fn wedge_beside_stored_carrier(mol: &Molecule, bidx: BondIdx) -> bool {
+    if mol.bond_direction(bidx).is_some() {
+        return false;
+    }
+    let bond = mol.bond(bidx);
+    [bond.atom1, bond.atom2].into_iter().any(|end| {
+        mol.neighbors(end)
+            .any(|(_, db)| db != bidx && mol.bond(db).order == BondOrder::Double)
+            && mol
+                .neighbors(end)
+                .any(|(_, sb)| sb != bidx && mol.bond_direction(sb).is_some())
+    })
 }
 
 /// The "raw" (atom1→atom2-relative, unreoriented) directional marker for

@@ -70,6 +70,8 @@ pub use chemdraw::{
 };
 pub mod cif;
 #[cfg(feature = "crystal")]
+pub mod cif_molecules;
+#[cfg(feature = "crystal")]
 mod cif_symmetry;
 pub mod cjson;
 pub mod cjson_output;
@@ -553,16 +555,20 @@ pub use mmcif::residues::{
 };
 
 pub use mmcif::structure::polymer::{
-    MmcifAlignedResidue, MmcifAlignmentAtomPair, MmcifAlignmentObservation, MmcifAlignmentOmission,
-    MmcifAlignmentOptions, MmcifChainAlignment, MmcifChainContact, MmcifChainInstance,
-    MmcifChainSelection, MmcifConnectionEndpoint, MmcifConnectionPartner, MmcifCoordinateSet,
-    MmcifDepositedConnection, MmcifMacromolecule, MmcifPolymerChain, MmcifPolymerPosition,
-    MmcifSecondaryStructureKind, MmcifSecondaryStructureRange, MmcifSequenceAlias,
-    parse_mmcif_macromolecule, parse_mmcif_macromolecule_with_limits,
+    MMCIF_ENVIRONMENT_JSON_SCHEMA, MmcifAlignedResidue, MmcifAlignmentAtomPair,
+    MmcifAlignmentObservation, MmcifAlignmentOmission, MmcifAlignmentOptions, MmcifAltLocFilter,
+    MmcifChainAlignment, MmcifChainContact, MmcifChainInstance, MmcifChainSelection,
+    MmcifConnectionEndpoint, MmcifConnectionPartner, MmcifCoordinateSet, MmcifDepositedConnection,
+    MmcifEnvironment, MmcifEnvironmentAtom, MmcifEnvironmentConnection, MmcifEnvironmentInstance,
+    MmcifEnvironmentOptions, MmcifEnvironmentResidue, MmcifExport, MmcifExportConnection,
+    MmcifExportLoss, MmcifMacromolecule, MmcifMoleculeKind, MmcifPolymerChain, MmcifPolymerKind,
+    MmcifPolymerPosition, MmcifSecondaryStructureKind, MmcifSecondaryStructureRange,
+    MmcifSelection, MmcifSelectionQuery, MmcifSequenceAlias, parse_mmcif_macromolecule,
+    parse_mmcif_macromolecule_with_limits,
 };
 pub use mmcif::structure::{
-    MmcifLigand, MmcifObservation, MmcifResidueContact, MmcifStructure, MmcifStructureError,
-    parse_mmcif_structure, parse_mmcif_structure_with_limits,
+    MmcifLigand, MmcifLigandSdf, MmcifObservation, MmcifResidueContact, MmcifStructure,
+    MmcifStructureError, parse_mmcif_structure, parse_mmcif_structure_with_limits,
 };
 pub use mmcif_pdb::{MmcifPdbError, MmcifPdbReport, PdbNamespace, write_mmcif_pdb_checked};
 

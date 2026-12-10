@@ -500,6 +500,16 @@ fn v2000_bond_type(order: BondOrder) -> u32 {
     }
 }
 
+/// V2000 stereo code of a bond declared unknown: 4 (wiggly, from `atom1`)
+/// on a single bond, 3 ("either") otherwise.
+fn unspecified_bond_stereo(order: BondOrder) -> u32 {
+    if matches!(order, BondOrder::Single | BondOrder::Up | BondOrder::Down) {
+        4
+    } else {
+        3
+    }
+}
+
 fn v2000_bond_stereo(
     bond_idx: BondIdx,
     bond: &chematic_core::BondEntry,
@@ -550,7 +560,11 @@ fn write_bond_rows(
             .and_then(|orders| orders.get(&bond_idx).copied())
             .unwrap_or(bond.order);
         let (atom1, atom2, stereo) = if mol.bond_stereo_is_unspecified(bond_idx) {
-            (bond.atom1.0 + 1, bond.atom2.0 + 1, 3)
+            (
+                bond.atom1.0 + 1,
+                bond.atom2.0 + 1,
+                unspecified_bond_stereo(order),
+            )
         } else {
             v2000_bond_stereo(bond_idx, bond, depiction, either)
         };
@@ -701,7 +715,7 @@ pub fn write_mol_with_conformer(
             BondOrder::Quadruple => 4,
         };
         let stereo = if mol.bond_stereo_is_unspecified(bond_idx) {
-            3
+            unspecified_bond_stereo(order)
         } else {
             0
         };

@@ -36,6 +36,8 @@ Python、Rust、Node.js 和浏览器应用共用同一个 Rust 内核。
 
 数值为在一台 Apple M4 上单线程、以全新进程多次运行已发布 wheel（RDKit 2026.9.3；TPSA 为 2025.09.3）的中位数。SMARTS 测试中，chematic 对每个分子用一次批量调用（`SmartsSet`）匹配全部 100 个模式，而 RDKit 按模式逐个调用；两者均使用预编译模式。这些是特定任务和单台主机上的结果，并非整个工具包的排名；chematic 也并非处处更快，例如重复相似性查询在首次调用之后 FPSim2 更快。记录：[SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [全部速度对比](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
+**与六个工具包对比。** 在一台 GitHub Linux x86-64 运行器上处理 100 万条 ChEMBL 分子，chematic 在 16 项操作中有 **14 项最快**（对比 RDKit、Open Babel、Indigo、CDK、FPSim2、chemfp）。与次快的工具包相比，解析快 2.5 倍、canonical SMILES 快 4.9 倍、InChI 快 4.3 倍、ECFP4 快 4.0 倍、SDF 读取快 2.7 倍、SDF 写出快 7.5 倍、MCS 快 14 倍、互变异构体标准化快 48 倍。4 线程时，ECFP4 比 RDKit 快 17 倍，SMARTS 快 26 倍。**相似性搜索则是 FPSim2 和 chemfp 更快**。本次测试中的 chematic 由源码构建，部分操作比较的是同一任务而非完全相同的输出。[六工具对比记录](https://github.com/kent-tokyo/chematic/pull/1887)
+
 ## 安装
 
 ```bash
@@ -56,6 +58,8 @@ npm install @kent-tokyo/chematic
 - 用 SMARTS 搜索指定的子结构，或用 Morgan 指纹和 Tanimoto 系数查找结构相似的分子。
 - 求出多个分子的最大公共子结构（MCS）。
 - 将分子和反应绘制为 SVG，用于网页和报告。
+- 使用 IUPAC 库计算标准 InChI 和 InChIKey（Rust 和 Python；WASM 自下一版本起）。
+- 从 mmCIF 读取蛋白质、核酸和配体复合物：基于 CCD 的配体提取、序列、生物组装体、接触、叠合、二硫键、金属配位和二级结构。选择、局部提取和写出见[路线图](ROADMAP.md#structural-biology-plan)。
 - 读写 MD 轨迹（XTC、TRR、DCD 等），计算 RMSD、RMSF 和径向分布函数；从体积网格（Cube、MRC、XSF、DelPhi PHI）提取等值面。
 
 ## 如何确认正确性
@@ -108,6 +112,9 @@ SMILES/SMARTS、描述符、指纹、相似度和子结构搜索、常用 MOL/SD
 Rust/Python/Node/WASM 绑定属于稳定范围。3D、轨迹、体积表面、pKa/ADMET、IUPAC、Markush/polymer、
 复杂 CDXML 编辑和 RDKit 风格 API 仍为实验性或有边界的功能。
 
+默认行为与 RDKit（目前为 2026.09）一致。chematic 自有的方法以附加的可选模式提供，
+实现前先评估需求和维护成本；见[路线图](ROADMAP.md#direction)。
+
 `canonical_smiles()` 不是通用的身份键；需要时只应在文档化范围内使用 fail-closed 的
 `canonical_smiles_stable_key()`。
 
@@ -119,6 +126,7 @@ Rust/Python/Node/WASM 绑定属于稳定范围。3D、轨迹、体积表面、pK
 - [验证](docs/reference/validation.md) 与 [基准方法](docs/reference/benchmark.md)
 - [格式和绑定](docs/reference/format-capabilities.md)
 - [MCP 服务](crates/chematic-mcp/README.md)
+- [路线图](ROADMAP.md)、[架构](ARCHITECTURE.md)、[治理](GOVERNANCE.md) 与 [贡献指南](CONTRIBUTING.md)
 
 ## 开发
 

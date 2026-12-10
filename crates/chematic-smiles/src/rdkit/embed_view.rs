@@ -15,6 +15,12 @@ use super::mol::{BondStereo, ChiralTag, Hybridization};
 #[path = "num_atoms.rs"]
 mod num_atoms;
 pub use num_atoms::rdkit_num_atoms_approx_rings;
+#[path = "next_release.rs"]
+mod next_release;
+pub(crate) use next_release::rdkit_2027_03;
+pub use next_release::{
+    RdkitRelease, rdkit_canonical_smiles_for_release, rdkit_smiles_for_release, with_rdkit_release,
+};
 #[path = "spacial_score.rs"]
 mod spacial_score;
 pub use spacial_score::{
