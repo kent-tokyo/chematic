@@ -182,6 +182,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- WASM: `smarts_match_atoms`, `smarts_match_atoms_with_chirality`,
+  `match_smarts_smiles` and `smarts_match_atoms_with_config` (when
+  `useIsotopes` is not given) now check isotopes in the query, as RDKit and
+  chematic's Rust and Python APIs already did: `[13C]` no longer matches an
+  unlabelled carbon. Pass `{"useIsotopes": false}` to
+  `smarts_match_atoms_with_config` for the previous behaviour.
+
 - XTC decoding is about 2.4x faster (bit reader loads an 8-byte window;
   packed integers use 64-bit arithmetic when they fit). Output is unchanged.
 - The pure-Rust, non-standard InChI (`chematic_inchi::inchi`, Python
