@@ -21,6 +21,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Python `MoleculeBatch.from_smiles` and `MoleculeBatch.rdkit_ecfp_config`
   run in parallel (rayon; `RAYON_NUM_THREADS` caps the threads). Output
   order and the first-failure error are unchanged.
+- Canonical SMILES: symmetric branches carrying literal `/`/`\` E/Z markers
+  are now recognised as equivalent during the tie-breaking search (the
+  mapping must carry every marker onto a marker read from the same end), so
+  each such pair no longer doubles the search. A ChEMBL phosphorus dendrimer
+  with 18 symmetric stereo alkene/imine units took about 9 minutes, now
+  4 ms. Output identical to the previous release on 58,916 corpus molecules
+  and 39,115 symmetric E/Z variants and random respellings.
 
 ### Added
 
