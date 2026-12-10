@@ -65,3 +65,23 @@ still read the output differently.
 The comparison engine was checked on all 10,000 corpus molecules against a
 random respelling, the canonical SMILES and a MOL round trip (0 false
 differences), and against a flipped stereocentre (0 missed).
+
+## Python and JavaScript
+
+```python
+import chematic
+
+diff = chematic.diff_molecules(chematic.from_smiles("C[C@H](N)O"), chematic.from_smiles("CC(N)O"))
+diff["worst"]  # "lost"
+
+result = chematic.convert_checked(open("in.sdf").read(), "sdf", "cdxml", policy="strict")
+result["accepted"], result["rejected"]
+for record in result["records"]:
+    if not record["accepted"]:
+        print(record["index"], record["title"], record["diff"]["worst"], record["error"])
+```
+
+WASM: `diff_molecules_json(sourceHandle, targetHandle)` and
+`convert_checked_json(text, inputFormat, outputFormat, policy, fileName,
+allFrames, perceiveBonds)` return the same documents as JSON (CDX output is
+not available in WASM).
