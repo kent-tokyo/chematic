@@ -237,6 +237,15 @@ def parse(smiles: str) -> Mol:
             ref.append(found)
         if ref[0] and ref[1]:
             mol.db[(u, v)] = (ref[0][0], ref[1][0], ref[0][1] * ref[1][1] == 1)
+    if mol.db:
+        # Marks around a double bond in a ring smaller than 8 do not declare
+        # E/Z (the ring fixes it); conjugated marks often reach such bonds.
+        from .geometry import ring_size_ok
+        from .model import ring_bond_size
+
+        sizes = ring_bond_size(mol)
+        for b in [b for b in mol.db if not ring_size_ok(sizes.get(b))]:
+            del mol.db[b]
     flags = mol.flags
     mol = fold_hydrogens(mol)
     mol.flags = flags

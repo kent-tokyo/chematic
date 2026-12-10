@@ -10,6 +10,8 @@ from referee import molfile as M
 from referee import smiles as S
 
 SAME = [
+    ("O[P@@H](OCC)=O", "O[P@H](OCC)=O"), ("[O-][P@@](C)(OCC)=O", "[O-][P@](C)(OCC)=O"),
+    ("C1/N=C/C=C1", "C1N=CC=C1"),
     ("F/C=C/F", "F/C=C/F"), ("C(\\F)=C/F", "F/C=C/F"),
     ("N[C@@H](C)C(=O)O", "C[C@H](N)C(=O)O"), ("N[C@@H](C)C(=O)O", "OC(=O)[C@@H](N)C"),
     ("c1ccccc1", "C1=CC=CC=C1"), ("c1ccc2[nH]ccc2c1", "C1=CC=C2NC=CC2=C1"),
@@ -23,13 +25,15 @@ SAME = [
     ("O=c1cccc[nH]1", "O=C1C=CC=CN1"),
 ]
 DIFFERENT = [
+    ("C[P@@](=O)(OC)c1ccccc1", "C[P@](=O)(OC)c1ccccc1"),
     ("F/C=C/F", "F/C=C\\F"), ("N[C@@H](C)C(=O)O", "N[C@H](C)C(=O)O"),
     ("C[C@H]1CC[C@@H](C)CC1", "C[C@H]1CC[C@H](C)CC1"),
     ("C[S@](=O)c1ccccc1", "C[S@@](=O)c1ccccc1"), ("N[C@@H](C)C(=O)O", "NC(C)C(=O)O"),
     ("[13CH3][C@@H](O)C", "C[C@@H](O)C"),
     ("CC1(C)[C@@H]2CC[C@@]1(C)C(=O)C2", "CC1(C)[C@H]2CC[C@]1(C)C(=O)C2"),  # camphor enantiomers
 ]
-ROUNDTRIP = ["N[C@@H](C)C(=O)O", "F/C=C/F", "CC/C=C(/C)C[C@@H](O)[C@H](Cl)CC/C=C\\C",
+ROUNDTRIP = ["C1(/C([O-])=C/C(/C)=C/C(C(=O)O)=O)=CC=CC=C1", "C(=C\\C=C\\C=C/C)/C",
+             "N[C@@H](C)C(=O)O", "F/C=C/F", "CC/C=C(/C)C[C@@H](O)[C@H](Cl)CC/C=C\\C",
              "O=C(O)[C@@H]1C[C@H](O)CN1", "C[C@]12CC[C@H]3[C@@H](CC=C4C[C@@H](O)CC[C@]34C)[C@@H]1CC[C@@H]2O"]
 
 

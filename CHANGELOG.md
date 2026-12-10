@@ -160,6 +160,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- SMILES written from a MOL/CDXML/CDX drawing: a wedge drawn from a
+  stereocentre to an alkene carbon is no longer printed as an E/Z `/` `\`
+  marker beside the direction perceived from the drawing. It could
+  contradict that direction, and readers then dropped or inverted the
+  double bond's E/Z. On the rdkit-js 10k corpus, SMILES → MOL/CDXML → SMILES
+  of the stereo molecules: 23 of 3,374 differed from RDKit, now 0.
 - MOL/CDXML/CDX drawings written from SMILES: a stereocentre with three
   neighbours and an implicit H is no longer wedged on the stem of a T (its
   other two bonds drawn opposite each other). Such a drawing does not decide

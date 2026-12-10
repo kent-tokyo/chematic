@@ -138,6 +138,8 @@ def specified_elements(mol: Mol) -> list:
 def cleanup(mol: Mol) -> Mol:
     """Drop specifications on non-stereogenic elements (fixed point)."""
     out = mol.copy()
+    for c in [c for c in out.tetra if _tautomeric_centre(out, c)]:
+        del out.tetra[c]
     g = constitution_graph(out)
     autos = list(mappings(out, out, g, g))
     changed = True
@@ -153,6 +155,30 @@ def cleanup(mol: Mol) -> Mol:
                 changed = True
                 break
     return cleanup_cages(out)
+
+
+CHALCOGENS = {"O", "S", "Se", "Te"}
+
+
+def _tautomeric_centre(mol: Mol, c: int) -> bool:
+    """P/As/S/Se centre with a terminal =X and a terminal -XH or -X(-)
+    (X a chalcogen): moving the H or the charge exchanges the two, so the
+    centre is not stereogenic (as in InChI's mobile-H layer); e.g. the
+    phosphinate O[P@@H](OR)=O."""
+    if mol.atoms[c].element not in {"P", "As", "S", "Se"}:
+        return False
+    adj = mol.adjacency()
+    double = mobile = False
+    for x in adj[c]:
+        at = mol.atoms[x]
+        if at.element not in CHALCOGENS or len(adj[x]) != 1 or at.isotope:
+            continue
+        o = mol.order(c, x)
+        if o == 2 and at.charge == 0:
+            double = True
+        elif o == 1 and (at.hcount or at.charge < 0):
+            mobile = True
+    return double and mobile
 
 
 def _bridgeheads(mol: Mol) -> dict:

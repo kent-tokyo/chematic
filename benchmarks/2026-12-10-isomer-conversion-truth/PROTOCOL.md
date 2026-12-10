@@ -329,3 +329,22 @@ Referee changes found with the 2018 pilot (inspectable by design):
 4. **Cages.** When inverting all bridgehead specifications of one ring
    system together gives the same molecule (1-substituted adamantane), they
    carry no stereo information and are dropped before comparison.
+
+## Amendment 3 (2026-12-10, after pilot run 3 only; no scored set fetched)
+
+Referee changes found with the 2018 pilot:
+
+1. **Conjugated E/Z in the referee's SMILES writer.** Single bonds between
+   two stereo double bonds now carry one mark that satisfies both, and every
+   marked bond next to a double bond is constrained. Before, inputs written
+   for conjugated dienes (HVS, 9B0, JRA) could encode a different isomer
+   from the truth.
+2. **Ring double bonds in SMILES.** `/` `\` marks around a double bond in a
+   ring smaller than 8 declare nothing (same rule as the geometry and
+   drawing readers); the SMILES reader now ignores them. Conjugated marks
+   reach such bonds (JRA, a pyrrole-derived pigment).
+3. **Mobile-H chalcogen centres.** A P, As, S or Se centre with a terminal
+   `=X` and a terminal `-XH` or `-X(-)` (X = O, S, Se, Te) is not
+   stereogenic: moving the H or the charge exchanges the two ligands (as in
+   InChI's mobile-H layer). Its specification is dropped before comparison
+   (FK4 `O[P@@H](OR)=O`; all four tools lost it).
