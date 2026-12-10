@@ -131,9 +131,25 @@ fn chemdraw_connection_tables() {
         "t\n2 1\n0 0 0 C\n1 0 0 C\n1 3 1 1\n",
         "t\n2 1\n0 0 0 C\n1 0 0 C\n1 2 7 7\n",
         "t\n1 1\n0 0 0 C\n1 1 1 1\n",
+        "t\n2 2\n0 0 0 C\n1 0 0 C\n1 2 1 1\n2 1 1 1\n",
     ] {
         assert!(hub_read("ct", bad, &o()).is_err(), "{bad:?}");
     }
+    // A triple bond in 3D: no drawing, so no E/Z from the geometry.
+    let v = hub_read(
+        "ct",
+        "hcn\n3 2\n0 0 0 H\n1.06 0 0.1 C\n2.2 0 0.2 N\n1 2 1 1\n2 3 3 3\n",
+        &o(),
+    )
+    .unwrap();
+    assert!(!v[0].two_dimensional);
+    assert_eq!(
+        hub_write("smi", &v, &o())
+            .unwrap()
+            .split_whitespace()
+            .next(),
+        Some("C#N")
+    );
 }
 
 #[test]
@@ -197,4 +213,34 @@ fn svg_depictions() {
             .unwrap()
             .starts_with("<svg")
     );
+}
+
+#[test]
+fn cml_reaction_attributes_nesting_and_titles() {
+    // `xid=` and `idx` are not the `id` attribute; the title comes from the
+    // later single-quoted id. A molecule outside the role lists is ignored.
+    let text = r#"<cml xmlns="http://www.xml-cml.org/schema">
+<reaction idx xid="no" id='r9'>
+<molecule><atomArray><atom id="a1" elementType="N"/></atomArray></molecule>
+<reactantList><reactant><molecule><atomArray><atom id="a1" elementType="O"/></atomArray></molecule></reactant></reactantList>
+<productList><product><molecule><atomArray><atom id="a1" elementType="S"/></atomArray></molecule></product></productList>
+</reaction></cml>"#;
+    let v = hub_read("cmlr", text, &o()).unwrap();
+    assert_eq!(roles(&v), ["reactant", "product"]);
+    assert_eq!(v[0].property("reaction_title"), Some("r9"));
+    // An unquoted id gives no title.
+    let unquoted = text.replace("idx xid=\"no\" id='r9'", "id=r9");
+    let v = hub_read("cmlr", &unquoted, &o()).unwrap();
+    assert_ne!(v[0].property("reaction_title"), Some("r9"));
+    // A component molecule holding two molecules is refused.
+    let nested = r#"<cml xmlns="http://www.xml-cml.org/schema">
+<reaction><reactantList><reactant><molecule id="outer">
+<molecule><atomArray><atom id="a1" elementType="O"/></atomArray></molecule>
+<molecule><atomArray><atom id="a1" elementType="N"/></atomArray></molecule>
+</molecule></reactant></reactantList></reaction></cml>"#;
+    assert!(hub_read("cmlr", nested, &o()).is_err());
+    // A title that is a valid XML name is written as the id.
+    let v = hub_read("rsmi", "CC>>CC step_1\n", &o()).unwrap();
+    let cmlr = hub_write("cmlr", &v, &o()).unwrap();
+    assert!(cmlr.contains("<reaction id=\"step_1\">"), "{cmlr}");
 }

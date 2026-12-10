@@ -123,11 +123,27 @@ mod tests {
     }
 
     #[test]
+    fn formats_special_values_and_alternate_forms() {
+        assert_eq!(format_double(f64::NAN, b'f', 6, false), "nan");
+        assert_eq!(format_double(f64::INFINITY, b'G', 6, false), "INF");
+        assert_eq!(format_double(f64::INFINITY, b'e', 6, false), "inf");
+        assert_eq!(format_double(2.0, b'f', 0, true), "2.");
+        assert_eq!(format_double(3.0, b'e', 0, true), "3.e+00");
+        assert_eq!(format_double(0.5, b'G', 3, false), "0.5");
+        assert_eq!(format_double(1.0e-7, b'G', 3, false), "1E-07");
+        assert_eq!(format_double(0.5, b'g', 3, true), "0.500");
+        assert_eq!(format_double(5.0, b'g', 1, false), "5");
+    }
+
+    #[test]
     fn finds_float_prefix() {
         for (s, n) in [
             ("1.5e3x", 5),
             ("-.5", 3),
             ("1e", 1),
+            ("2e+5", 4),
+            ("2e-x", 1),
+            ("NaN", 3),
             (".", 0),
             ("inf", 3),
             ("x", 0),
