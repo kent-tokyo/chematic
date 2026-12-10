@@ -41,23 +41,23 @@ jobs:
           candidate="$(python -c 'import json; print(json.load(open("validation/trust_holdouts/v2/manifest.json"))["candidate_frozen_commit"])')"
           git worktree add --detach "$RUNNER_TEMP/candidate" "$candidate"
           python -m pip install --require-hashes -r .github/requirements/maturin.txt
-          mkdir -p "$RUNNER_TEMP/wheel"
+          mkdir -p trust-wheel
           (
             cd "$RUNNER_TEMP/candidate"
             maturin build --locked --release --manifest-path crates/chematic-py/Cargo.toml \
-              --interpreter python --out "$RUNNER_TEMP/wheel"
+              --interpreter python --out "$GITHUB_WORKSPACE/trust-wheel"
             git diff --quiet
           )
       - name: Install the exact wheel and pinned oracle
         shell: bash
         run: |
           python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.1.txt
-          python -m pip install --no-deps "$RUNNER_TEMP"/wheel/chematic-*.whl
+          python -m pip install --no-deps trust-wheel/chematic-*.whl
       - name: Score every frozen row once
         shell: bash
         run: |
           candidate="$(python -c 'import json; print(json.load(open("validation/trust_holdouts/v2/manifest.json"))["candidate_frozen_commit"])')"
-          wheel="$(find "$RUNNER_TEMP/wheel" -name '*.whl' -print -quit)"
+          wheel="$(find trust-wheel -name '*.whl' -print -quit)"
           python scripts/validation/score_trust_holdouts.py \
             --holdout-version v2 \
             --candidate-commit "$candidate" \
