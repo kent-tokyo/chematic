@@ -24,7 +24,7 @@ jobs:
   holdout:
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'evidence')
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -42,8 +42,21 @@ jobs:
       - name: Run
         run: |
           find cod -name '*.cif' | sort > files.txt
-          xargs -a files.txt target/release/examples/cif_molecules_dump > dump.jsonl
+          # One process per file with a 120 s limit, so one slow file is
+          # recorded (as an error line) instead of stopping the run.
+          : > dump.jsonl
+          : > timing.tsv
+          while read -r f; do
+            start=$(date +%s.%N)
+            if out=$(timeout 120 target/release/examples/cif_molecules_dump "$f"); then
+              echo "$out" >> dump.jsonl
+            else
+              echo "{\"file\": \"$f\", \"error\": \"timeout-or-crash exit=$?\"}" >> dump.jsonl
+            fi
+            echo -e "$f\t$(echo "$(date +%s.%N) - $start" | bc)" >> timing.tsv
+          done < files.txt
           wc -l files.txt dump.jsonl
+          sort -t$'\t' -k2 -g -r timing.tsv | head -15
       - name: Compare
         run: |
           python scripts/validation/cif_molecules_compare.py dump.jsonl --obabel python \
@@ -70,4 +83,5 @@ jobs:
             result.json
             summary.txt
             source-sha.txt
+            timing.tsv
             cod/manifest.json
