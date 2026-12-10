@@ -25,15 +25,15 @@ claim below says which of these it rests on. [How correctness is established](#h
 
 ## Speed
 
-chematic was the **fastest of the three Python packages we compared** (chematic, RDKit, COSMolKit) on each of these one-million-molecule workloads, and all three returned the same results:
+On each of these one-million-molecule workloads, chematic was **much faster than RDKit**, and both returned the same results:
 
-| One million ChEMBL SMILES, parsing included | chematic 1.3.1 | RDKit | COSMolKit 0.6.5 | vs RDKit |
-|---|---:|---:|---:|---:|
-| 100 SMARTS patterns (100 million match decisions) | **18.6 s** | 389.4 s | 399.3 s | **~21×** |
-| Morgan fingerprint, radius 2, 2,048 bits | **9.0 s** | 77.7 s | 63.4 s | **~8.6×** |
-| TPSA | **6.0 s** | 57.1 s | 53.9 s | **~9.5×** |
+| One million ChEMBL SMILES, parsing included | chematic 1.3.1 | RDKit | vs RDKit |
+|---|---:|---:|---:|
+| 100 SMARTS patterns (100 million match decisions) | **18.6 s** | 389.4 s | **~21×** |
+| Morgan fingerprint, radius 2, 2,048 bits | **9.0 s** | 77.7 s | **~8.6×** |
+| TPSA | **6.0 s** | 57.1 s | **~9.5×** |
 
-Medians of fresh-process runs on one Apple M4, single thread, using the published wheels (RDKit 2026.9.3; 2025.09.3 for TPSA). For SMARTS, chematic matched all 100 patterns per molecule with one batch call (`SmartsSet`), while RDKit and COSMolKit were called once per pattern; all used precompiled patterns. These are specific workloads on one host, not a ranking of whole toolkits, and chematic is not faster everywhere: for example, FPSim2 answers repeated similarity queries faster after its first call. Records: [SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [all speed comparisons](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
+Medians of fresh-process runs on one Apple M4, single thread, using the published wheels (RDKit 2026.9.3; 2025.09.3 for TPSA). For SMARTS, chematic matched all 100 patterns per molecule with one batch call (`SmartsSet`), while RDKit was called once per pattern; both used precompiled patterns. These are specific workloads on one host, not a ranking of whole toolkits, and chematic is not faster everywhere: for example, FPSim2 answers repeated similarity queries faster after its first call. Records: [SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [all speed comparisons](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
 ## Install
 
@@ -54,7 +54,7 @@ The current release is **v1.3.4**. See [release notes](https://github.com/kent-t
 - Read molecules from SMILES or SDF and calculate molecular weight, LogP, and topological polar surface area (TPSA).
 - Search for a substructure with SMARTS, or find similar molecules using Morgan fingerprints and Tanimoto similarity.
 - Find the maximum common substructure (MCS) of a set of molecules.
-- Draw molecular structures as SVG for web pages and reports.
+- Draw molecules and reactions as SVG for web pages and reports.
 - Read and write MD trajectories (XTC, TRR, DCD and others) and compute RMSD, RMSF and radial distribution functions; extract isosurfaces from volumetric grids (Cube, MRC, XSF, DelPhi PHI).
 
 ## How correctness is established
@@ -65,7 +65,7 @@ chematic separates three levels of assurance and names the level for each claim.
 |---|---|---|
 | **Proved** | A theorem checked by Lean 4, with no `sorry` and only Lean's standard axioms. | Kekulé assignment (graph part): the checker decides exactly the specification, and the reference search is sound and complete, so it finds no assignment **iff** none exists. [formal/kekule](formal/kekule/README.md)<br>Graph edits (reference model): removing atoms or bonds and renumbering keep every atom, bond, bond direction and stereo mark on the same physical item, and the identity renumbering changes nothing, so metadata survives reordering. MCS certificates: the embedding checker decides the specification, and an embedding as large as `G` is `G` itself. Exact MCS reference: for the default two-input objective, the Lean search enumerates every correspondence and its optimum is attained. SMARTS screens: the atom-count and implied-element screens never reject a real match. Threshold MCS: the largest of the three pairwise maxima bounds every candidate valid in at least one pair. MCS reachability pruning: the per-element bound never cuts off a valid completion. [formal/graph](formal/graph/README.md) |
 | **Checked against the proof** | The Rust output is judged by the proved checker on generated and real inputs. | Rust `kekulize` on about 2.2 million random graphs and 33,000 molecules: no invalid assignment and no wrong refusal. The run also found a SMILES parser bug (ring closure to itself, `C11`), since fixed. It re-runs in CI whenever the Rust kekulizer changes.<br>Rust graph edits: about 950,000 edit steps compared field by field with the reference, 0 mismatches. Rust MCS: every returned query must embed into both inputs, reach every common subgraph Lean has verified, and keep its size when the inputs are swapped or renumbered. This found a real bug (an exhaustive MCS could be too small and depend on input order), fixed in #1371 for v1.2.9. On inputs of up to six atoms, Rust's exhaustive MCS equals the Lean optimum in both input orders (1,266 comparisons).<br>SMARTS screens: 4,106 atom-only queries give the same match result in both Rust matchers and in Lean. |
-| **Differentially tested** | Outputs compared with an independent implementation on pinned corpora, with versions and SHA-256 hashes recorded. | Published 1.2.13 wheel vs RDKit 2026.9.3: 1,000 of 1,000 rows agree for 8 descriptor and fingerprint operations, and every SMARTS, molecule-query, `useChirality`, `SubstructLibrary` and `TautomerQuery` comparison on 6,000 ChEMBL/NCI rows agrees. [v1.2.13 record](benchmarks/2026-12-05-v1213-published-comparison.md) On `main`, chirality-aware substructure search has 0 mismatches in 310,149 ordered comparisons with RDKit. |
+| **Differentially tested** | Outputs compared with an independent implementation on pinned corpora, with versions and SHA-256 hashes recorded. | Published 1.2.13 wheel vs RDKit 2026.9.3: 1,000 of 1,000 rows agree for 8 descriptor and fingerprint operations, and every SMARTS, molecule-query, `useChirality`, `SubstructLibrary` and `TautomerQuery` comparison on 6,000 ChEMBL/NCI rows agrees. [v1.2.13 record](benchmarks/2026-12-05-v1213-published-comparison.md) On `main`, chirality-aware substructure search has 0 mismatches in 310,149 ordered comparisons with RDKit.<br>Pre-registered unseen sets vs RDKit 2026.09.3: stereochemistry 0 differing molecules on 1,201 new PDB components; MCS with FMCS options 0 mismatches in 2,412 comparisons; 2D and reaction drawings with fewer clashes and crossings than RDKit and Indigo. [Latest results](benchmarks/README.md#latest-results-against-rdkit) |
 
 Outside a documented domain, APIs **fail closed**: they return a typed error or
 a diagnostic instead of an approximation (for example `rdkit_compat` options,

@@ -32,7 +32,7 @@ verified.
 | [CDXML bond meaning](cdxml-bond-meaning.md) | Quadruple class, dative class/direction and explicit unsupported-order refusal in an authored development packet | Complete CDXML/schema/query/stereo/source retention or speed |
 | [Local MolJSON graph input](moljson-graph-input.md) | 13 known-field graphs retain charges/isotopes/H/flags/connectivity/orders; 51 invalid or ambiguous graph inputs are refused | Upstream oxpig schema, stereo/source retention, general writer safety, speed or an Open Babel same-format score |
 
-The overview therefore reports Open Babel separately from RDKit and COSMolKit.
+The overview therefore reports Open Babel separately from RDKit.
 File-I/O results are not used to imply descriptor, fingerprint, reaction,
 force-field, or conformer-generation superiority.
 

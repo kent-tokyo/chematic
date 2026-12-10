@@ -83,8 +83,8 @@ Repository-local controls include:
 - an unsafe-surface allowlist isolating the optional native-InChI boundary.
 
 Reproduction commands and evidence boundaries are documented in
-[`docs/v1.0-local-release-gate.md`](docs/v1.0-local-release-gate.md),
-[`docs/security-surface.md`](docs/security-surface.md), and
+[`docs/reference/v1.0-local-release-gate.md`](docs/reference/v1.0-local-release-gate.md),
+[`docs/reference/security-surface.md`](docs/reference/security-surface.md), and
 [`docs/security-review/`](docs/security-review/). Independent non-maintainer
 review remains an external follow-up and is not claimed as completed.
 
@@ -100,8 +100,7 @@ review remains an external follow-up and is not claimed as completed.
 - Restrict or disable the PubChem-backed MCP tool when network access or data
   disclosure is not acceptable.
 
-Copyright and third-party notices are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
-Implementation and patent/FTO boundaries are in
-[`docs/implementation-provenance.md`](docs/implementation-provenance.md).
+Copyright and third-party notices are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
+and [`NOTICE`](NOTICE).
 
-Last updated: 2026-10-23.
+Last updated: 2026-12-10.
