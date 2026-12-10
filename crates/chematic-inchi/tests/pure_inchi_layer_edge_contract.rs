@@ -56,13 +56,24 @@ fn reaction_inchi_blocks_follow_component_roles() {
 /// unchanged because the hashes never read the prefix.
 #[test]
 fn pre_1_3_5_pure_rust_identifiers_map_to_current_ones() {
-    for smiles in ["Cn1cnc2c1c(=O)n(C)c(=O)n2C", "C[C@H](N)C(=O)O", "OC(=O)/C=C/C(=O)O", "[NH4+].[Cl-]"] {
+    for smiles in [
+        "Cn1cnc2c1c(=O)n(C)c(=O)n2C",
+        "C[C@H](N)C(=O)O",
+        "OC(=O)/C=C/C(=O)O",
+        "[NH4+].[Cl-]",
+    ] {
         let current = chematic_inchi::inchi(&parse(smiles));
-        let body = current.strip_prefix("InChI=1/").expect("non-standard marker");
+        let body = current
+            .strip_prefix("InChI=1/")
+            .expect("non-standard marker");
         let stored = format!("InChI=1S/{body}");
         assert_eq!(stored.replacen("InChI=1S/", "InChI=1/", 1), current);
         let key = chematic_inchi::inchi_key(&current);
-        assert_eq!(chematic_inchi::inchi_key(&stored), key, "prefix does not enter the hashes");
+        assert_eq!(
+            chematic_inchi::inchi_key(&stored),
+            key,
+            "prefix does not enter the hashes"
+        );
         assert_eq!(&key[23..25], "NA");
         // A pre-1.3.5 key had two more hash characters where `NA` now stands.
         let old_shaped = format!("{}ZZ-N", &key[..23]);
