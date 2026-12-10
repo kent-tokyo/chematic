@@ -4,6 +4,7 @@ mod alignment;
 mod assembly;
 mod deposited_connections;
 mod environment;
+mod export;
 mod interface;
 mod secondary_structure;
 mod selection;
@@ -28,6 +29,7 @@ pub use environment::{
     MmcifEnvironment, MmcifEnvironmentAtom, MmcifEnvironmentConnection, MmcifEnvironmentInstance,
     MmcifEnvironmentOptions, MmcifEnvironmentResidue,
 };
+pub use export::{MmcifExport, MmcifExportConnection, MmcifExportLoss};
 pub use interface::MmcifChainContact;
 pub use secondary_structure::{MmcifSecondaryStructureKind, MmcifSecondaryStructureRange};
 pub use selection::{

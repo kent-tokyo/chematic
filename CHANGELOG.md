@@ -48,6 +48,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   each result carries copy coordinates, nearest pairs, secondary-structure
   ranges and the deposited connections (bonds, disulfides, metal
   coordination) that it contains or cuts.
+- `MmcifStructure.to_mmcif` / `to_pdb` (Python) and
+  `MmcifMacromolecule::export_selection` / `export_environment` (Rust):
+  write a selection or an environment as mmCIF that keeps label and author
+  identifiers, alternate locations and connections between written atoms,
+  or as checked PDB records that refuse identifiers PDB cannot hold. A loss
+  report lists cut connections, partial residues, renamed assembly copies
+  and omitted metadata.
 
 - Standard IUPAC InChI in WASM: the `native-inchi` feature of
   `chematic-inchi` now builds for `wasm32-unknown-unknown` (the InChI 1.07.5

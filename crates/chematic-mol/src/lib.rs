@@ -558,10 +558,11 @@ pub use mmcif::structure::polymer::{
     MmcifChainInstance, MmcifChainSelection, MmcifConnectionEndpoint, MmcifConnectionPartner,
     MmcifCoordinateSet, MmcifDepositedConnection, MmcifEnvironment, MmcifEnvironmentAtom,
     MmcifEnvironmentConnection, MmcifEnvironmentInstance, MmcifEnvironmentOptions,
-    MmcifEnvironmentResidue, MmcifMacromolecule, MmcifMoleculeKind, MmcifPolymerChain,
-    MmcifPolymerKind, MmcifPolymerPosition, MmcifSecondaryStructureKind,
-    MmcifSecondaryStructureRange, MmcifSelection, MmcifSelectionQuery, MmcifSequenceAlias,
-    parse_mmcif_macromolecule, parse_mmcif_macromolecule_with_limits,
+    MmcifEnvironmentResidue, MmcifExport, MmcifExportConnection, MmcifExportLoss,
+    MmcifMacromolecule, MmcifMoleculeKind, MmcifPolymerChain, MmcifPolymerKind,
+    MmcifPolymerPosition, MmcifSecondaryStructureKind, MmcifSecondaryStructureRange,
+    MmcifSelection, MmcifSelectionQuery, MmcifSequenceAlias, parse_mmcif_macromolecule,
+    parse_mmcif_macromolecule_with_limits,
 };
 pub use mmcif::structure::{
     MmcifLigand, MmcifObservation, MmcifResidueContact, MmcifStructure, MmcifStructureError,

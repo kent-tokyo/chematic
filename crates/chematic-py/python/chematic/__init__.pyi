@@ -7378,6 +7378,16 @@ class MmcifStructure:
         among: MmcifSelection | None = None,
         max_atoms: int | None = None,
     ) -> list[dict[str, Any]]: ...
+    def to_mmcif(
+        self, target: MmcifSelection | dict[str, Any], *, data_block: str = "chematic"
+    ) -> dict[str, Any]: ...
+    def to_pdb(
+        self,
+        target: MmcifSelection | dict[str, Any],
+        *,
+        namespace: str = "auth",
+        allow_metadata_loss: bool = False,
+    ) -> dict[str, Any]: ...
 
 
 def parse_gro(text: str, *, elements: Optional[Sequence[str]] = None, max_input_bytes: Optional[int] = None, max_atoms: Optional[int] = None, max_line_len: Optional[int] = None) -> dict[str, Any]:
