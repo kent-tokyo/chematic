@@ -31,6 +31,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- New npm package `@kent-tokyo/chematic-lite` (crate `chematic-wasm-lite`,
+  not on crates.io): a small browser build with SMILES parsing, canonical
+  SMILES, SMARTS search (single pattern and `SmartsSet`), ECFP4/MACCS and
+  Tanimoto, common descriptors and 2D SVG depiction. Each function gives the
+  same result as the full package's (checked in CI). The `.wasm` is about
+  0.75 MB gzipped against 4.8 MB for the full package; on a 10 Mbps
+  connection in headless Chromium the first SMARTS result appears after
+  about 0.8 s instead of 3.9 s.
+
 - RDKit 2027.03 preview (opt-in): `chematic_smiles::rdkit::RdkitRelease`
   with `with_rdkit_release`, `rdkit_smiles_for_release` and
   `rdkit_canonical_smiles_for_release`. `Rdkit2027_03Preview` reproduces
