@@ -7364,6 +7364,20 @@ class MmcifStructure:
     def contacts(
         self, selection: MmcifSelection, cutoff: float = 4.0, *, among: MmcifSelection | None = None
     ) -> list[MmcifResidueContact]: ...
+    def assembly_ids(self) -> list[str]: ...
+    def environments(
+        self,
+        selection: MmcifSelection,
+        cutoff: float = 4.0,
+        *,
+        model: int = 1,
+        assembly_id: str | None = None,
+        include_water: bool = True,
+        include_metals: bool = True,
+        whole_residues: bool = True,
+        among: MmcifSelection | None = None,
+        max_atoms: int | None = None,
+    ) -> list[dict[str, Any]]: ...
 
 
 def parse_gro(text: str, *, elements: Optional[Sequence[str]] = None, max_input_bytes: Optional[int] = None, max_atoms: Optional[int] = None, max_line_len: Optional[int] = None) -> dict[str, Any]:
