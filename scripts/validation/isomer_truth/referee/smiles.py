@@ -16,6 +16,7 @@ from .model import (
     Mol,
     bond_sum,
     default_hcount,
+    fold_hydrogens,
     kekulize,
     key,
     perm_sign,
@@ -236,6 +237,9 @@ def parse(smiles: str) -> Mol:
             ref.append(found)
         if ref[0] and ref[1]:
             mol.db[(u, v)] = (ref[0][0], ref[1][0], ref[0][1] * ref[1][1] == 1)
+    flags = mol.flags
+    mol = fold_hydrogens(mol)
+    mol.flags = flags
     return mol
 
 

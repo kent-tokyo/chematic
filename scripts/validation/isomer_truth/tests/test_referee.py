@@ -17,6 +17,7 @@ SAME = [
     ("CC(C)[C@H](C)C", "CC(C)C(C)C"),
     ("O[C@H]1[C@@H](O)[C@@H](O)1", "O[C@@H]1[C@H](O)[C@H](O)1"),
     ("C[S@](=O)c1ccccc1", "O=[S@@](C)c1ccccc1"), ("[C@@H](F)(Cl)Br", "F[C@H](Cl)Br"),
+    ("O=C([C@@](C([H])([H])[H])([H])N([H])[H])O[H]", "N[C@@H](C)C(=O)O"),
 ]
 DIFFERENT = [
     ("F/C=C/F", "F/C=C\\F"), ("N[C@@H](C)C(=O)O", "N[C@H](C)C(=O)O"),
