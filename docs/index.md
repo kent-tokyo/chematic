@@ -38,6 +38,11 @@ TPSA). chematic matched the 100 patterns with one batch call per molecule;
 RDKit was called once per pattern. These are specific workloads
 on one host, not a ranking of whole toolkits.
 
+Against RDKit, Open Babel, Indigo, CDK, FPSim2 and chemfp on one GitHub Linux
+x86-64 runner, chematic was the fastest in 14 of 16 one-million-molecule
+operations, including parsing, canonical SMILES, InChI, ECFP4, SDF I/O, MCS and
+standardization. FPSim2 and chemfp were faster at similarity search.
+
 [Compare search, fingerprint and descriptor timings](reference/speed-comparison.md)
 
 ## Choose chematic when local execution and explicit boundaries matter

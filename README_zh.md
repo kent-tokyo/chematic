@@ -36,6 +36,8 @@ Python、Rust、Node.js 和浏览器应用共用同一个 Rust 内核。
 
 数值为在一台 Apple M4 上单线程、以全新进程多次运行已发布 wheel（RDKit 2026.9.3；TPSA 为 2025.09.3）的中位数。SMARTS 测试中，chematic 对每个分子用一次批量调用（`SmartsSet`）匹配全部 100 个模式，而 RDKit 按模式逐个调用；两者均使用预编译模式。这些是特定任务和单台主机上的结果，并非整个工具包的排名；chematic 也并非处处更快，例如重复相似性查询在首次调用之后 FPSim2 更快。记录：[SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [全部速度对比](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
+**与六个工具包对比。** 在一台 GitHub Linux x86-64 运行器上处理 100 万条 ChEMBL 分子，chematic 在 16 项操作中有 **14 项最快**（对比 RDKit、Open Babel、Indigo、CDK、FPSim2、chemfp）。与次快的工具包相比，解析快 2.5 倍、canonical SMILES 快 4.9 倍、InChI 快 4.3 倍、ECFP4 快 4.0 倍、SDF 读取快 2.7 倍、SDF 写出快 7.5 倍、MCS 快 14 倍、互变异构体标准化快 48 倍。4 线程时，ECFP4 比 RDKit 快 17 倍，SMARTS 快 26 倍。**相似性搜索则是 FPSim2 和 chemfp 更快**。本次测试中的 chematic 由源码构建，部分操作比较的是同一任务而非完全相同的输出。[六工具对比记录](https://github.com/kent-tokyo/chematic/pull/1887)
+
 ## 安装
 
 ```bash
