@@ -41,7 +41,7 @@ jobs:
       # 2026-12-10). Line counts are unchanged without it.
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG: "0"
-      COVERAGE_IGNORE_REGEX: '(/examples/|crates/(chematic-py|chematic-wasm)/|tools/gen_sa_table/|crates/chematic-3d/src/issue256_255_phase2_evaluation.rs|crates/chematic-3d/src/conformer_prune_bench.rs)'
+      COVERAGE_IGNORE_REGEX: '(/examples/|crates/(chematic-py|chematic-wasm|chematic-wasm-lite)/|tools/gen_sa_table/|crates/chematic-3d/src/issue256_255_phase2_evaluation.rs|crates/chematic-3d/src/conformer_prune_bench.rs)'
       CARGO_LLVM_COV_VERSION: "0.8.7"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -91,7 +91,7 @@ jobs:
           python3 scripts/checks/coverage_shard.py --shards 4 --shard "${{ matrix.shard }}" -- \
             --locked --workspace --lib --bins --tests \
             --features chematic-inchi/native-inchi,chematic-mol/native-inchi,chematic-chem/rdkit-sa-score-table \
-            --exclude chematic-py --exclude chematic-wasm --exclude gen-sa-table
+            --exclude chematic-py --exclude chematic-wasm --exclude chematic-wasm-lite --exclude gen-sa-table
       - name: Disk usage after build
         if: always()
         run: |
