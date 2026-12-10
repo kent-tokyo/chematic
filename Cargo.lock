@@ -642,6 +642,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "chematic-wasm-lite"
+version = "1.3.4"
+dependencies = [
+ "chematic-chem",
+ "chematic-core",
+ "chematic-depict",
+ "chematic-fp",
+ "chematic-mol",
+ "chematic-smarts",
+ "chematic-smiles",
+ "js-sys",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "chrono"
 version = "0.4.45"
 source = "registry+https://github.com/rust-lang/crates.io-index"
