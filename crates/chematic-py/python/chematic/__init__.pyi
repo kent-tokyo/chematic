@@ -2313,6 +2313,42 @@ class Mol:
         """
         ...
 
+    def explain_substructure(
+        self,
+        smarts: str,
+        use_chirality: bool = False,
+        *,
+        max_relaxed_conditions: int = 3,
+        max_attempts: int = 4096,
+        visit_budget: int = 1_000_000,
+    ) -> SubstructureExplanation:
+        """Explain why a SMARTS pattern does or does not match this molecule.
+
+        On a miss, reports the smallest sets of query conditions whose removal
+        makes the pattern match, with the values this molecule has there and
+        a verified matching alternative::
+
+            report = chematic.from_smiles("c1ccccc1").explain_substructure("[C]")
+            report.status   # "explained"
+            print(report.summary)
+
+        Raises ``ValueError`` for invalid SMARTS.
+        """
+        ...
+
+    def explain_substructure_svg(
+        self,
+        smarts: str,
+        use_chirality: bool = False,
+        *,
+        max_relaxed_conditions: int = 3,
+        max_attempts: int = 4096,
+        visit_budget: int = 1_000_000,
+    ) -> str:
+        """SVG for :meth:`explain_substructure`: failed atoms/bonds red,
+        the rest of the embedding green, atom indices shown."""
+        ...
+
     def find_matches(self, smarts: str) -> list[list[int]]:
         """Return atom-index lists for all SMARTS matches in this molecule.
 
@@ -6005,6 +6041,32 @@ class SubstructLibrary:
     ) -> list[int]: ...
     def count_matches(self, query: str | Mol, use_chirality: bool = False) -> int: ...
     def has_match(self, query: str | Mol, use_chirality: bool = False) -> bool: ...
+
+class SubstructureExplanation:
+    """Why a SMARTS query does or does not match (see :meth:`Mol.explain_substructure`)."""
+
+    @property
+    def status(self) -> str:
+        """``"matched"``, ``"explained"``, ``"unexplained"``, ``"unsupported"`` or ``"limit_exceeded"``."""
+        ...
+    @property
+    def matched(self) -> bool: ...
+    @property
+    def summary(self) -> str: ...
+    @property
+    def limit(self) -> str | None: ...
+    @property
+    def attempts(self) -> int: ...
+    @property
+    def matches(self) -> list[list[int]]: ...
+    @property
+    def failed_atoms(self) -> list[int]: ...
+    @property
+    def failed_bonds(self) -> list[int]: ...
+    @property
+    def causes(self) -> list[dict[str, Any]]: ...
+    def to_json(self) -> str: ...
+    def to_dict(self) -> dict[str, Any]: ...
 
 class SmartsSet:
     """SMARTS patterns compiled once and matched against many molecules

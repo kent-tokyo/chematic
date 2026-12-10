@@ -138,6 +138,7 @@ mod mol_3d;
 mod mol_depict;
 mod mol_descriptors;
 mod mol_edit;
+mod smarts_explain;
 pub use fragmentation::*;
 mod mol_fingerprints;
 mod mol_io;

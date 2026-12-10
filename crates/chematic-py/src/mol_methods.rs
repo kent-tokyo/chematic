@@ -33,6 +33,7 @@ mod coord_map_embed;
 mod core_replacement;
 mod descriptors;
 mod ensemble_checked;
+mod explain_substructure;
 mod extended;
 mod fingerprints;
 mod geometry_check;

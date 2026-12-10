@@ -674,3 +674,27 @@ fn convert_text_names_unsupported_formats() {
         "unsupported output format: xyzzy"
     );
 }
+
+#[test]
+fn substructure_explain_reports_the_blocking_condition() {
+    let json: serde_json::Value = serde_json::from_str(
+        &crate::smarts_explain_cli::substructure_explain_json("c1ccccc1", "[C]", false, false, 3)
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(json["match_count"], 0);
+    let explanation = &json["explanation"];
+    assert_eq!(explanation["status"], "explained");
+    assert_eq!(
+        explanation["causes"][0]["relaxed"][0]["kind"],
+        "aromaticity"
+    );
+    assert_eq!(explanation["causes"][0]["alternative_smarts"], "[c]");
+
+    let json: serde_json::Value = serde_json::from_str(
+        &crate::smarts_explain_cli::substructure_explain_json("CCO", "[OH]", false, true, 3)
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(json["explanation"]["status"], "unsupported");
+}
