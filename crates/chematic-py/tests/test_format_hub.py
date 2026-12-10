@@ -139,3 +139,33 @@ def test_cdx_bytes_to_cdxml_keeps_bridgehead_nitrogen(smiles):
         cdxml = chematic.convert(text, "cdx", "cdxml")
         back = chematic.convert(cdxml, "cdxml", "can").split()[0]
         assert chematic.from_smiles(back).smiles == want
+
+
+METHYLPYRIDINIUM_XYZ = """15
+methylpyridinium
+C -2.1682 0.0963 0.0460
+N -0.6980 0.0303 0.0051
+C 0.0201 1.1735 -0.0829
+C 1.4094 1.1347 -0.1126
+C 2.0580 -0.0915 -0.0457
+C 1.3067 -1.2554 0.0527
+C -0.0806 -1.1711 0.0793
+H -2.5805 -0.8113 -0.4024
+H -2.4629 0.1813 1.0948
+H -2.5042 0.9657 -0.5251
+H -0.5258 2.1117 -0.1273
+H 1.9842 2.0556 -0.1858
+H 3.1462 -0.1398 -0.0673
+H 1.8004 -2.2233 0.1101
+H -0.7048 -2.0565 0.1610
+"""
+
+
+def test_convert_total_charge_places_formal_charges():
+    expected = chematic.from_smiles("C[n+]1ccccc1").canonical_smiles()
+    charged = chematic.convert(METHYLPYRIDINIUM_XYZ, "xyz", "can", total_charge=1)
+    assert charged.split("\t")[0] == expected
+    neutral = chematic.convert(METHYLPYRIDINIUM_XYZ, "xyz", "can")
+    assert neutral.split("\t")[0] != expected
+    keyed = METHYLPYRIDINIUM_XYZ.replace("methylpyridinium", "methylpyridinium charge=1")
+    assert chematic.convert(keyed, "xyz", "can").split("\t")[0] == expected

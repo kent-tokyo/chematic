@@ -467,6 +467,7 @@ fn xyz(text: &str, o: &HubOptions) -> Result<Vec<HubStructure>, String> {
             let elements: Vec<Element> = f.atoms.iter().map(|a| a.element).collect();
             let pos = f.atoms.iter().map(|a| [a.x, a.y, a.z]).collect();
             let mut s = HubStructure::from_atoms(&elements, pos, f.comment.trim());
+            s.charge = xyz_comment_charge(&f.comment);
             if let Some(l) = f.lattice {
                 s.cell = Some([[l[0], l[1], l[2]], [l[3], l[4], l[5]], [l[6], l[7], l[8]]]);
             }
@@ -476,6 +477,18 @@ fn xyz(text: &str, o: &HubOptions) -> Result<Vec<HubStructure>, String> {
     // XYZ files are multi-molecule files, not trajectories: keep every frame.
     let _ = o;
     Ok(out)
+}
+
+/// Total charge from an XYZ comment line's `charge=<int>` (or
+/// `total_charge=`) key, as extended XYZ writers such as ASE record it.
+fn xyz_comment_charge(comment: &str) -> Option<i32> {
+    comment.split_whitespace().find_map(|token| {
+        let (key, value) = token.split_once('=')?;
+        let key = key.trim_matches('"');
+        (key.eq_ignore_ascii_case("charge") || key.eq_ignore_ascii_case("total_charge"))
+            .then(|| value.trim_matches('"').parse().ok())
+            .flatten()
+    })
 }
 
 fn tinker(text: &str) -> Result<Vec<HubStructure>, String> {
