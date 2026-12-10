@@ -162,10 +162,10 @@ H -0.7048 -2.0565 0.1610
 
 
 def test_convert_total_charge_places_formal_charges():
-    expected = chematic.from_smiles("C[n+]1ccccc1").canonical_smiles()
+    expected = chematic.convert("C[n+]1ccccc1", "smi", "can").split("\t")[0].strip()
     charged = chematic.convert(METHYLPYRIDINIUM_XYZ, "xyz", "can", total_charge=1)
-    assert charged.split("\t")[0] == expected
+    assert charged.split("\t")[0].strip() == expected
     neutral = chematic.convert(METHYLPYRIDINIUM_XYZ, "xyz", "can")
-    assert neutral.split("\t")[0] != expected
+    assert neutral.split("\t")[0].strip() != expected
     keyed = METHYLPYRIDINIUM_XYZ.replace("methylpyridinium", "methylpyridinium charge=1")
-    assert chematic.convert(keyed, "xyz", "can").split("\t")[0] == expected
+    assert chematic.convert(keyed, "xyz", "can").split("\t")[0].strip() == expected
