@@ -102,7 +102,7 @@ cargo test -p chematic-inchi --features native-inchi --lib --quiet
 
 The [Coverage workflow](https://github.com/kent-tokyo/chematic/actions/workflows/coverage.yml)
 measures Rust library, binary, and integration tests with `cargo-llvm-cov`.
-It enforces at least **96.7% line coverage**, uploads LCOV to
+It enforces at least **98.5% line coverage**, uploads LCOV to
 [Codecov](https://app.codecov.io/github/kent-tokyo/chematic), and retains LCOV
 and HTML reports as an Actions artifact. Documentation-only pull requests skip
 the heavy measurement while still completing the required check.
@@ -115,7 +115,7 @@ follow the commands in `.github/workflows/coverage.yml` rather than copying a
 versioned command into this guide.
 
 Codecov project and patch statuses remain informational. The repository's
-96.7% threshold is enforced directly by `cargo-llvm-cov`, so an upload or badge
+98.5% threshold is enforced directly by `cargo-llvm-cov`, so an upload or badge
 does not replace the local pass/fail result.
 
 ## Code style
@@ -137,13 +137,18 @@ does not replace the local pass/fail result.
 ## Pull requests
 
 - Keep PRs focused — one feature or fix per PR.
-- Include tests. New functions without tests will be asked to add them.
+- Include tests. Test policy: every new feature or public function needs automated tests, and every bug fix needs a regression test that fails without the fix. Pull requests without them are not merged.
 - Update `CHANGELOG.md` under `## [Unreleased]` with a brief description.
 - CI must pass (`cargo test --workspace --lib --quiet` + `cargo clippy --workspace -- -D warnings`).
 
 ## Reporting issues
 
 Use the [Bug report](.github/ISSUE_TEMPLATE/bug_report.md) template. A minimal SMILES reproduction is the most helpful thing you can provide.
+
+## Project structure and governance
+
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for how the crates fit together and
+[`GOVERNANCE.md`](GOVERNANCE.md) for roles and decision making.
 
 ## Questions
 
