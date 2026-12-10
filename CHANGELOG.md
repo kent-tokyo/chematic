@@ -36,6 +36,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `chematic_mol::chem_diff::diff_molecules`: compare two molecules aspect
+  by aspect (atoms, connectivity, bond orders, charges, hydrogens, isotopes,
+  tetrahedral and double-bond stereo, atom maps) with statuses
+  `preserved` / `normalized` / `inferred` / `unverified` / `lost` /
+  `changed`, independent of atom order and spelling.
+- `hub_convert_checked`: convert through the format hub and check every
+  record by writing it alone, reading it back and comparing it with the
+  source; `strict`, `allow_loss` and `report_only` policies, per-record
+  reasons, and title / data-field / coordinate reports.
 - New npm package `@kent-tokyo/chematic-lite` (crate `chematic-wasm-lite`,
   not on crates.io): a small browser build with SMILES parsing, canonical
   SMILES, SMARTS search (single pattern and `SmartsSet`), ECFP4/MACCS and
