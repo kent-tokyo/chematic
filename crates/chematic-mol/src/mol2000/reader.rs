@@ -319,7 +319,12 @@ fn parse_bond_line(
             line: line_number,
             detail: format!("bond {bond_index}: {error}"),
         })?;
-    Ok((index, bond_type == 2 && stereo == 3))
+    // Stereo 3 on a double bond ("either") and 4 on a single bond (wiggly,
+    // configuration at `atom1` explicitly unknown) are kept as declared.
+    Ok((
+        index,
+        (bond_type == 2 && stereo == 3) || (bond_type == 1 && stereo == 4),
+    ))
 }
 
 fn parse_bond_block(
