@@ -1,0 +1,24 @@
+name: COD inspect (temporary)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/cod-inspect-tmp.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Print consumed COD holdout files
+        run: |
+          for id in 4120060 4120960 4121440 4120260 4121180 4120360 4120600 4121720 4121640 4122340 4126360 4128720 4129420; do
+            curl -sSfL --retry 3 "https://www.crystallography.net/cod/$id.cif" -o "$id.cif" || continue
+            echo "=====BEGIN $id $(wc -c < $id.cif)"
+            if [ $(wc -c < $id.cif) -lt 400000 ]; then gzip -9c "$id.cif" | base64 -w0; else head -c 400000 "$id.cif" | gzip -9c | base64 -w0; fi
+            echo
+            echo "=====END $id"
+          done
