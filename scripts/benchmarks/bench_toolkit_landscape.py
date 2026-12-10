@@ -62,6 +62,9 @@ OPS = {
     "standardize": (100_000, "same-task: largest fragment + neutralize, canonical SMILES out (chematic; RDKit LargestFragmentChooser + Uncharger)"),
     "tautomer_standardize": (20_000, "same-task: chematic default standardize vs RDKit Cleanup + Uncharge + TautomerEnumerator.Canonicalize"),
     "mcs": (200, "same-task: MCS of consecutive ChEMBL pairs, 10 s timeout"),
+    "mcs_aligned": (200, "checked: same 200 pairs with RDKit FindMCS defaults on both sides (element compare, "
+                         "bond-order compare, bonds-first objective, 10 s timeout); completion status and MCS "
+                         "atom/bond counts compared per pair"),
     "similarity": (100, "checked: 100 queries, Tanimoto >= 0.7, Morgan r2 2048 over the corpus (hit counts compared)"),
     "similarity_50k": (100, "checked: 100 queries, Tanimoto >= 0.7, Morgan r2 2048 over the first 50,000 corpus rows (chemfp's free base-license limit); hit counts compared"),
     "embed_mmff": (500, "not-equivalent: add H + 3D embed (seed 42) + MMFF94 optimize; chematic rdkit_embed/rdkit_mmff_optimize, RDKit ETKDGv3 + MMFFOptimizeMolecule, Open Babel make3D (no quality check)"),
@@ -169,12 +172,20 @@ def adapter_chematic():
         return n
 
     def substructure_mt(smis, patterns):
-        mols = [m for m in chematic.bulk.parse(smis) if m is not None]
-        return [len(chematic.bulk.substructure_match(p, mols)) for p in patterns]
+        parsed = chematic.bulk.parse(smis)
+        keep = [i for i, m in enumerate(parsed) if m is not None]
+        mols = [parsed[i] for i in keep]
+        return [[keep[j] for j in chematic.bulk.substructure_match(p, mols)] for p in patterns]
 
     def mcs(m1, m2):
         r = chematic.find_mcs([m1, m2], timeout_ms=10_000)
         return None if r is None else r.atom_count
+
+    def mcs_aligned(m1, m2):
+        # RDKit FindMCS defaults: CompareElements, CompareOrder, bonds-first objective.
+        smarts, timed_out = chematic.find_mcs_smarts_checked(
+            [m1, m2], timeout_ms=10_000, bond_compare="order", bond_count_first=True)
+        return smarts, not timed_out
 
     def embed_mmff(m):
         mh = m.add_hydrogens()
@@ -205,6 +216,7 @@ def adapter_chematic():
         "standardize": lambda m: m.largest_fragment().neutralize().smiles,
         "tautomer_standardize": lambda m: m.standardize().smiles,
         "mcs": mcs,
+        "mcs_aligned": mcs_aligned,
         "similarity_build": similarity_build,
         "similarity_search": similarity_search,
         "ecfp4_mt": ecfp4_mt,
@@ -263,12 +275,19 @@ def adapter_rdkit():
     def substructure_mt(smis, patterns):
         holder = rdSubstructLibrary.CachedTrustedSmilesMolHolder()
         lib = rdSubstructLibrary.SubstructLibrary(holder)
-        for s in smis:
+        keep = []
+        for i, s in enumerate(smis):
             m = Chem.MolFromSmiles(s)
             if m is not None:
                 lib.AddMol(m)
-        return [len(lib.GetMatches(Chem.MolFromSmarts(p), numThreads=4, maxResults=10**9))
+                keep.append(i)
+        return [sorted(keep[j] for j in lib.GetMatches(Chem.MolFromSmarts(p), numThreads=4,
+                                                         maxResults=10**9))
                 for p in patterns]
+
+    def mcs_aligned(m1, m2):
+        r = rdFMCS.FindMCS([m1, m2], maximizeBonds=True, timeout=10)
+        return (r.smartsString or None), not r.canceled
 
     from rdkit.Chem import AllChem
 
@@ -295,6 +314,7 @@ def adapter_rdkit():
         "standardize": standardize,
         "tautomer_standardize": tautomer_standardize,
         "mcs": mcs,
+        "mcs_aligned": mcs_aligned,
         "similarity_build": similarity_build,
         "similarity_search": similarity_search,
         "ecfp4_mt": ecfp4_mt,
@@ -636,6 +656,24 @@ def run(a):
                       "failures": len(pairs) - len(times_ok), "atoms_sum": sum(times_ok),
                       "sizes_sha": sha(json.dumps(sizes))[:16], "truncated": False}
         log("mcs")
+    if want("mcs_aligned", "parse", "mcs_aligned"):
+        pairs = [(parse(x), parse(y)) for x, y in inputs["mcs_pairs"]]
+        rows = []
+        t_all = time.perf_counter()
+        for m1, m2 in pairs:
+            t0 = time.perf_counter()
+            try:
+                smarts, completed = tk["mcs_aligned"](m1, m2)
+                err = None
+            except Exception as e:
+                smarts, completed, err = None, False, type(e).__name__
+            rows.append({"smarts": smarts, "completed": completed, "error": err,
+                         "seconds": round(time.perf_counter() - t0, 5)})
+        dt = time.perf_counter() - t_all
+        rec["mcs_aligned"] = {"rows": len(pairs), "seconds": dt, "us_per_row": dt / max(len(pairs), 1) * 1e6,
+                              "completed": sum(r["completed"] for r in rows), "pairs": rows,
+                              "truncated": False}
+        log("mcs_aligned")
     if want("similarity", "similarity_build", "similarity_search"):
         t0 = time.perf_counter()
         index = tk["similarity_build"](smis)
@@ -684,8 +722,10 @@ def run(a):
     if want("substructure_mt", "substructure_mt"):
         part = smis[: OPS["substructure_mt"][0]]
         t0 = time.perf_counter()
-        hits = tk["substructure_mt"](part, SMARTS)
+        ids = tk["substructure_mt"](part, SMARTS)
         dt = time.perf_counter() - t0
+        hits = [len(x) for x in ids]
+        (out / f"hitids-{a.toolkit}-substructure_mt.json").write_text(json.dumps(ids))
         rec["substructure_mt"] = {"rows": len(part) * len(SMARTS), "seconds": dt,
                                   "us_per_row": dt / (len(part) * len(SMARTS)) * 1e6, "hits": hits,
                                   "threads": 4, "note": "includes parsing/library build", "truncated": False}
@@ -696,6 +736,75 @@ def run(a):
 # ---------------------------------------------------------------------------
 # report
 # ---------------------------------------------------------------------------
+
+def substructure_mt_id_diffs(out, cap=30):
+    """Row-level diff of the 4-thread SMARTS hits (ChEMBL id + SMILES) between toolkits."""
+    files = {p.name.split("-")[1]: json.loads(p.read_text())
+             for p in sorted(out.glob("hitids-*-substructure_mt.json"))}
+    if "chematic" not in files or len(files) < 2:
+        return []
+    corpus = [l.split() for l in (out / "corpus.smi").read_text().splitlines() if l.strip()]
+    lines, record = [], {}
+    for other in [t for t in files if t != "chematic"]:
+        for k, pat in enumerate(SMARTS):
+            a, b = set(files["chematic"][k]), set(files[other][k])
+            if a == b:
+                continue
+            only_c, only_o = sorted(a - b), sorted(b - a)
+            record[f"{other}:{pat}"] = {"only_chematic": [corpus[i] for i in only_c],
+                                        "only_" + other: [corpus[i] for i in only_o]}
+            lines.append(f"- substructure_mt `{pat}`: {len(only_c)} rows only chematic, "
+                         f"{len(only_o)} rows only {other}")
+            for tag, rows in (("chematic", only_c), (other, only_o)):
+                for i in rows[:cap]:
+                    lines.append(f"  - only {tag}: row {i} {' '.join(corpus[i][1:])} `{corpus[i][0]}`")
+    if not record:
+        lines.append("- substructure_mt hit rows: identical sets for every pattern")
+    (out / "substructure_mt-diffs.json").write_text(json.dumps(record, indent=1))
+    return lines
+
+
+def mcs_aligned_check(res, order, cap=20):
+    """Per-pair MCS agreement (atoms, bonds) on pairs both toolkits finished within the timeout."""
+    have = [t for t in order if "mcs_aligned" in res[t]["ops"]]
+    if "chematic" not in have or len(have) < 2:
+        return []
+    try:
+        from rdkit import Chem, RDLogger
+        RDLogger.DisableLog("rdApp.*")
+    except ImportError:
+        return ["- mcs_aligned: RDKit not importable in the report step; counts not compared"]
+
+    def size(smarts):
+        if not smarts:
+            return (0, 0)
+        q = Chem.MolFromSmarts(smarts)
+        return (-1, -1) if q is None else (q.GetNumAtoms(), q.GetNumBonds())
+
+    lines = []
+    ca = res["chematic"]["ops"]["mcs_aligned"]["pairs"]
+    for other in [t for t in have if t != "chematic"]:
+        ob = res[other]["ops"]["mcs_aligned"]["pairs"]
+        both = [i for i in range(min(len(ca), len(ob))) if ca[i]["completed"] and ob[i]["completed"]]
+        same = [i for i in both if size(ca[i]["smarts"]) == size(ob[i]["smarts"])]
+        t_c = sum(ca[i]["seconds"] for i in both)
+        t_o = sum(ob[i]["seconds"] for i in both)
+        ratio = f"{t_o / t_c:.1f}x" if t_c else "n/a"
+        lines.append(
+            f"- mcs_aligned vs {other}: completed chematic {sum(r['completed'] for r in ca)}/{len(ca)}, "
+            f"{other} {sum(r['completed'] for r in ob)}/{len(ob)}; both completed {len(both)}, "
+            f"same atom/bond counts {len(same)}/{len(both)}; time on both-completed pairs "
+            f"chematic {t_c:.2f} s, {other} {t_o:.2f} s ({ratio})")
+        diff = [i for i in both if i not in set(same)]
+        for i in diff[:cap]:
+            lines.append(f"  - pair {i}: chematic {size(ca[i]['smarts'])} vs {other} {size(ob[i]['smarts'])}")
+        only = [i for i in range(min(len(ca), len(ob))) if ca[i]["completed"] != ob[i]["completed"]]
+        for i in only[:cap]:
+            lines.append(f"  - pair {i}: completed chematic={ca[i]['completed']} ({ca[i]['seconds']:.2f} s) "
+                         f"{other}={ob[i]['completed']} ({ob[i]['seconds']:.2f} s); sizes "
+                         f"{size(ca[i]['smarts'])} vs {size(ob[i]['smarts'])}")
+    return lines
+
 
 def report(a):
     out = Path(a.out)
@@ -743,6 +852,8 @@ def report(a):
     if inchi:
         checks.append("- InChI output digest (same digest = identical strings for all rows done): "
                       + "; ".join(f"{t} {v}" for t, v in inchi.items()))
+    checks += substructure_mt_id_diffs(out)
+    checks += mcs_aligned_check(res, order)
     if checks:
         lines += ["", "Cross-checks:", ""] + checks
     (out / "table.md").write_text("\n".join(lines) + "\n")
