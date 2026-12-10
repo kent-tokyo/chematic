@@ -162,9 +162,9 @@ def main():
                             shown.add(sig)
                             printed += 1
                             show = dict(row)
-                            show["output"] = str(row.get("output", ""))[:1500]
+                            show["output"] = str(row.get("output", ""))[:8000]
                             show["truth"] = truth_smiles(truth)
-                            show["input"] = str(inp.get(src, ""))[:1500]
+                            show["input"] = str(inp.get(src, ""))[:8000]
                             print("ITEM", json.dumps(show))
     head = (f"Window {args.since}..{args.until}, {len(chosen)} molecules "
             f"({sel['with_stereo']} with stereo), survivors {survivors}.")

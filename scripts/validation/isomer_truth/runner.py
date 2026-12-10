@@ -92,5 +92,5 @@ def grade_path(adapter, truth, inputs, src, dst):
         if res["outcome"] == "stereo_loss" and "ambiguous_wedge" in res["flags"]:
             res["outcome"] = "ambiguous_drawing"
     if res["outcome"] != "correct":
-        res["output"] = text[:4000]
+        res["output"] = text[:8000]
     return res
