@@ -107,6 +107,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   minimizer, which remains the fallback. About 1.5x RDKit's speed instead of
   0.09x on drug-like molecules.
 
+### Fixed
+
+- MOL2 output of a 2D drawing: when the free angles around an atom tie
+  (three neighbours 120° apart), the added hydrogen now always goes into the
+  first gap. Before, the last bits of the platform's `atan2` decided, so the
+  Python wheel / CLI and WASM placed it differently and read it back with
+  different stereo (`[P@TB5]` vs `[P@TB2]` for `CNC(=N)NCCCC(N)[PH](=O)O`).
+
 ## [1.3.4] - 2026-12-09
 
 ### Added
