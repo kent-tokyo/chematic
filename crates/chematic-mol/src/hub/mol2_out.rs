@@ -181,6 +181,18 @@ fn bond_type(m: &Molecule, types: &[String], a: AtomIdx, b: AtomIdx, o: BondOrde
     }
 }
 
+/// Angles closer than this are the same direction for hydrogen placement.
+const ANGLE_TOLERANCE: f64 = 1e-9;
+
+/// A direction in [0, 2π), rounded so that results which differ only in the
+/// last bits between math libraries (glibc, macOS, Rust's libm in WASM) give
+/// the same key, and a direction just below 2π counts as 0.
+fn angle_key(angle: f64) -> f64 {
+    use std::f64::consts::TAU;
+    let a = (angle.rem_euclid(TAU) / ANGLE_TOLERANCE).round() * ANGLE_TOLERANCE;
+    if a >= TAU - ANGLE_TOLERANCE { 0.0 } else { a }
+}
+
 /// Puts the hydrogens from index `first` on in the plane of a drawing,
 /// 1 Å from their parent, each in the widest free angle around it.
 fn place_in_plane(m: &Molecule, first: usize, points: &mut [chematic_core::Point3]) {
@@ -196,7 +208,7 @@ fn place_in_plane(m: &Molecule, first: usize, points: &mut [chematic_core::Point
             .filter(|n| n.0 < first as u32 || n.0 < h.0)
             .map(|n| {
                 let q = points[n.0 as usize];
-                (q.y - p.y).atan2(q.x - p.x).rem_euclid(TAU)
+                angle_key((q.y - p.y).atan2(q.x - p.x))
             })
             .collect();
         angles.sort_by(f64::total_cmp);
@@ -208,8 +220,16 @@ fn place_in_plane(m: &Molecule, first: usize, points: &mut [chematic_core::Point
                     .iter()
                     .zip(angles.iter().cycle().skip(1))
                     .map(|(&x, &y)| (x, (y - x).rem_euclid(TAU)));
-                let (start, gap) =
-                    gaps.fold((0.0, -1.0), |best, g| if g.1 > best.1 { g } else { best });
+                // Equal gaps (a symmetric drawing) go to the first, smallest
+                // angle: only a clearly wider gap wins, so the last bits of
+                // the platform's atan2 never decide where the hydrogen goes.
+                let (start, gap) = gaps.fold((0.0, -1.0), |best, g| {
+                    if g.1 > best.1 + ANGLE_TOLERANCE {
+                        g
+                    } else {
+                        best
+                    }
+                });
                 start + if gap == 0.0 { TAU / 2.0 } else { gap / 2.0 }
             }
         };
@@ -278,4 +298,43 @@ pub(super) fn write(s: &HubStructure, o: &HubOptions) -> Result<String, String> 
         molecule: m,
     };
     Ok(crate::write_mol2_record(&record))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::angle_key;
+    use std::f64::consts::TAU;
+
+    #[test]
+    fn angle_keys_ignore_last_bit_noise() {
+        let third = TAU / 3.0;
+        assert_eq!(angle_key(third), angle_key(third + 4e-16));
+        assert_eq!(angle_key(-1e-15), 0.0);
+        assert_eq!(angle_key(TAU - 1e-12), 0.0);
+        assert!((angle_key(-third) - 2.0 * third).abs() < 1e-9);
+    }
+
+    #[test]
+    fn three_equal_gaps_put_the_hydrogen_in_the_first() {
+        // CNC(=N)NCCCC(N)[PH](=O)O: phosphorus has three neighbours 120
+        // degrees apart in the drawing, so all free angles tie. The
+        // hydrogen goes into the gap after the smallest angle on every
+        // platform (it used to depend on the platform's atan2).
+        let o = crate::HubOptions::default();
+        let s = crate::hub_read("smi", "CNC(=N)NCCCC(N)[PH](=O)O", &o).unwrap();
+        let text = crate::hub_write("mol2", &s, &o).unwrap();
+        let line = |name: &str| {
+            text.lines()
+                .find(|l| l.split_whitespace().nth(1) == Some(name))
+                .unwrap()
+                .split_whitespace()
+                .skip(2)
+                .take(2)
+                .map(|v| v.parse::<f64>().unwrap())
+                .collect::<Vec<_>>()
+        };
+        let (p, h) = (line("P11"), line("H29"));
+        assert!((h[0] - p[0] - 0.5).abs() < 1e-3, "{text}");
+        assert!((h[1] - p[1] - 0.866).abs() < 1e-3, "{text}");
+    }
 }
