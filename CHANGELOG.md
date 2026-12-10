@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Performance
 
+- x86-64 wheels and binaries built from this repository target x86-64-v2
+  (SSE4.2 and POPCNT; every x86-64 CPU since 2009). Bit counts now use the
+  hardware instruction: Tanimoto threshold search over 50,000 fingerprints
+  is about 3.6x faster. CPUs older than x86-64-v2 can no longer run the
+  published x86-64 wheels; building from the sdist still works there.
 - `sa_score` no longer builds the full ring descriptor bundle (rotatable
   bonds, HBA, aromatic rings, ring families) for the three ring values it
   reads; about 1.6x faster per molecule, scores bit-identical. This undoes
@@ -40,6 +45,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   and rejected records are written as their exact source text, runs can be
   checkpointed and resumed, and the CLI exits 0 / 1 / 2 / 3 for all
   accepted / some rejected / argument error / I/O error.
+- SMARTS mismatch explanation (`chematic_smarts::explain_substructure`,
+  `explain_smarts`): when a SMARTS query does not match, reports which
+  query-atom and query-bond conditions block it. Each atom expression is
+  split into its AND terms (element, aromaticity, bond order, H count,
+  charge, chirality and E/Z bonds, ring terms, isotope, D/X/d, valence,
+  hybridization, z/Z, recursive SMARTS); a query atom no target atom
+  satisfies gets a per-term census, and dropping one, two or three terms at
+  a time finds the smallest relaxations that match, with the values the
+  target has there and a matching alternative query (`[C]` on benzene ->
+  `[c]`). Recursive SMARTS are explained again at their root. Status is
+  `matched`, `explained`, `unexplained`, `unsupported` or `limit_exceeded`
+  (attempt limit and per-search visit budget). Every relaxed or alternative
+  SMARTS in a report was re-parsed and searched again before it is shown.
+  Plain-text summary and JSON. Ordinary matching is unchanged.
+- `chematic_smarts::query_to_smarts`: writes any parsed SMARTS query back
+  as SMARTS (all atom and bond primitives, `;`/`,`/`&`/`!` precedence,
+  tetrahedral parity, ring closures, atom maps).
+
 - New npm package `@kent-tokyo/chematic-lite` (crate `chematic-wasm-lite`,
   not on crates.io): a small browser build with SMILES parsing, canonical
   SMILES, SMARTS search (single pattern and `SmartsSet`), ECFP4/MACCS and
@@ -199,6 +222,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   inputs on such ring systems still raise.
 
 ### Changed
+
+- Bond perception from coordinates (format hub, e.g. `convert(xyz, "xyz",
+  "smi")`) places formal charges better. A stated total charge, from the new
+  Python `convert(..., total_charge=)` argument or an XYZ comment line's
+  `charge=<int>` / `total_charge=<int>` key, now also makes onium centres
+  (pyridinium, iminium, oxonium, sulfonium) when the charge is positive, and
+  the centre N of azides, diazo groups and isonitriles is written
+  charge-separated (`N=[N+]=[N-]`, `[C-]#[N+]`) instead of leaving a radical.
+  On RDKit ETKDG geometries of rdkit-js 10k rows 5000-6999 (not used while
+  developing), charged molecules given their total charge now come back as
+  the input structure in 213 of 224 cases (169 before; the rest are metal
+  complexes and a bicyclic disulfonium); neutral molecules are unchanged
+  (1,723 of 1,724).
 
 - XTC decoding is about 2.4x faster (bit reader loads an 8-byte window;
   packed integers use 64-bit arithmetic when they fit). Output is unchanged.

@@ -11,9 +11,14 @@
 //!    raising the bond order once per round, so conjugated systems get a
 //!    Kekulé structure and nitriles/alkynes reach triple bonds.
 //! 3. Leftovers: a hypervalent neighbor (S, P, halogens, …) moves to its next
-//!    normal valence; nitro-like N gets +1 with a −1 terminal O/S;
-//!    four-coordinate N gets +1 and four-coordinate B −1. Atoms still short
-//!    of valence keep no implicit hydrogens (radicals); hydrogens are never
+//!    normal valence; nitro-like N gets +1 with a −1 terminal O/S, and the
+//!    centre N of an azide, diazo group or isonitrile +1 with a −1 terminal
+//!    N/C; four-coordinate N gets +1 and four-coordinate B −1.
+//! 4. A stated total charge (from the file, or given by the caller): a
+//!    positive one makes onium centres (N, P, O, S) beside atoms still short
+//!    and matches again (pyridinium, iminium); a negative one goes to atoms
+//!    left one bond short, electronegative ones first. Atoms still short of
+//!    valence keep no implicit hydrogens (radicals); hydrogens are never
 //!    invented.
 //!
 //! When the format may omit hydrogens (PDB) and the structure has no
@@ -261,9 +266,21 @@ impl<'a> Perception<'a> {
                 self.target[j] = next as i32;
                 return true;
             }
-            if e.atomic_number() == 7 && self.charge[j] == 0 && self.degree[j] == 3 {
+            // Nitro-like N (degree 3), or the centre of an azide, diazo
+            // group or isonitrile (degree 2): +1, the terminal atom −1.
+            if e.atomic_number() == 7 && self.charge[j] == 0 && matches!(self.degree[j], 2 | 3) {
                 self.charge[j] = 1;
                 self.target[j] += 1;
+                if self.degree[j] == 2
+                    && self.charge[i] == 0
+                    && matches!(self.elements[i].map(|e| e.atomic_number()), Some(6 | 7))
+                {
+                    // The terminal partner takes the −1 now, so the next
+                    // matching makes N=N+=N- (or C-#N+) rather than a
+                    // triple bond beside a radical.
+                    self.charge[i] = -1;
+                    self.target[i] -= 1;
+                }
                 return true;
             }
         }
@@ -281,14 +298,88 @@ impl<'a> Perception<'a> {
         )
     }
 
-    /// A stated negative total charge goes to atoms left one bond short,
-    /// electronegative ones first.
+    /// Total charge minus the charge the structure carries now (the
+    /// terminal anions [`Self::build`] will add included).
+    fn charge_deficit(&self, q: i32) -> i32 {
+        let left = self.leftover();
+        let anions = (0..self.elements.len())
+            .filter(|&i| self.anion(i, &left))
+            .count() as i32;
+        q - self.charge.iter().map(|&c| c as i32).sum::<i32>() + anions
+    }
+
+    /// A stated positive total charge makes onium centres (N, P, O, S with
+    /// their valence filled, next to an atom that can take a multiple bond)
+    /// and assigns bond orders again: e.g. pyridinium and iminium N+. Each
+    /// round tries the candidates and keeps the one that leaves the least
+    /// valence unpaired; ties go to the centre with more heavy-atom
+    /// neighbours (a ring N before an exocyclic NH2, whose iminium form is
+    /// only another resonance structure).
+    fn add_cations(&mut self, q: i32) {
+        for _ in 0..self.elements.len() {
+            if self.charge_deficit(q) <= 0 {
+                return;
+            }
+            let unpaired = |left: &[i32]| left.iter().map(|&r| r.max(0)).sum::<i32>();
+            let before = unpaired(&self.leftover());
+            let mut candidates: Vec<usize> = (0..self.elements.len())
+                .filter(|&j| self.onium_candidate(j))
+                .collect();
+            candidates.sort_by_key(|&j| (std::cmp::Reverse(self.heavy_degree(j)), j));
+            candidates.truncate(MAX_ONIUM_TRIALS);
+            let saved = self.order.clone();
+            let mut best: Option<(i32, usize)> = None;
+            for &j in &candidates {
+                self.target[j] += 1;
+                self.assign();
+                let after = unpaired(&self.leftover());
+                self.target[j] -= 1;
+                if after < before && best.is_none_or(|(b, _)| after < b) {
+                    best = Some((after, j));
+                }
+            }
+            self.order = saved;
+            let Some((_, j)) = best else { return };
+            self.charge[j] = 1;
+            self.target[j] += 1;
+            self.assign();
+        }
+    }
+
+    fn heavy_degree(&self, j: usize) -> usize {
+        self.neighbors[j]
+            .iter()
+            .filter(|&&k| self.elements[k].is_some_and(|e| e.atomic_number() != 1))
+            .count()
+    }
+
+    fn onium_candidate(&self, j: usize) -> bool {
+        let Some(e) = self.elements[j] else {
+            return false;
+        };
+        let valence = match e.atomic_number() {
+            7 | 15 => 3,
+            8 | 16 => 2,
+            _ => return false,
+        };
+        !self.template[j]
+            && self.charge[j] == 0
+            && self.degree[j] == valence
+            && self.target[j] == valence as i32
+            && self.neighbors[j]
+                .iter()
+                .any(|&k| self.target[k] > self.degree[k] as i32)
+    }
+
+    /// A stated total charge: a positive one makes onium centres first (see
+    /// [`Self::add_cations`]); a negative one goes to atoms left one bond
+    /// short, electronegative ones first.
     fn distribute_charge(&mut self, total_charge: Option<i32>) {
         let Some(q) = total_charge else { return };
+        self.add_cations(q);
         let n = self.elements.len();
         let left = self.leftover();
-        let anions = (0..n).filter(|&i| self.anion(i, &left)).count() as i32;
-        let mut deficit = q - self.charge.iter().map(|&c| c as i32).sum::<i32>() + anions;
+        let mut deficit = self.charge_deficit(q);
         for z in [8u8, 16, 7, 6] {
             for i in 0..n {
                 if deficit >= 0 {
@@ -468,6 +559,9 @@ fn leftover(edges: &[(usize, usize)], order: &[u8], target: &[i32], n: usize) ->
     }
     (0..n).map(|i| target[i] - used[i]).collect()
 }
+
+/// Onium centres tried per added positive charge.
+const MAX_ONIUM_TRIALS: usize = 64;
 
 /// Bonds at most this fraction of the covalent radius sum are matched before
 /// longer ones.
