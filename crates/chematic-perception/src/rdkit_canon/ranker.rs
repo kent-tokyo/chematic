@@ -7,6 +7,29 @@ const STEREOTRANS: u32 = 5;
 /// RDKit `Bond::AROMATIC`.
 const BT_AROMATIC: u32 = 12;
 
+thread_local! {
+    static RING_STEREO_CURRENT_RANKS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn rdkit_ring_stereo_current_ranks() -> bool {
+    RING_STEREO_CURRENT_RANKS.with(std::cell::Cell::get)
+}
+
+/// Run `f` with RDKit 2027.03's ring-stereo neighbour ordering (RDKit PR
+/// 9877: a chiral ring neighbour's parity uses its bonds ordered by the
+/// current ranks) when `enabled`. The default (2026.09) uses the cached
+/// order. The previous setting is restored afterwards, also on panic.
+pub fn with_rdkit_ring_stereo_current_ranks<T>(enabled: bool, f: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            RING_STEREO_CURRENT_RANKS.with(|c| c.set(self.0));
+        }
+    }
+    let _restore = Restore(RING_STEREO_CURRENT_RANKS.with(|c| c.replace(enabled)));
+    f()
+}
+
 #[derive(Clone)]
 struct BondHolder {
     bond_type: u32,
@@ -289,7 +312,13 @@ impl Ranker<'_> {
         }
         self.atoms[i].nbr_epoch = self.epoch;
         let mut nbrs = std::mem::take(&mut self.atoms[i].bonds);
-        for nb in &mut nbrs {
+        self.rank_nbrs(&mut nbrs);
+        self.atoms[i].bonds = nbrs;
+    }
+
+    /// The body of `updateAtomNeighborIndex` on a neighbour list.
+    fn rank_nbrs(&self, nbrs: &mut [BondHolder]) {
+        for nb in nbrs.iter_mut() {
             nb.nbr_sym_class = self.atoms[nb.nbr_idx as usize].index;
         }
         for k in 1..nbrs.len() {
@@ -307,7 +336,6 @@ impl Ranker<'_> {
             }
             nbrs[j] = v;
         }
-        self.atoms[i].bonds = nbrs;
     }
 
     fn chiral_rank(&self, i: usize) -> u32 {
@@ -469,10 +497,20 @@ impl Ranker<'_> {
                         }
                     }
                 }
+                // RDKit 2027.03 (RDKit PR 9877) orders the chiral neighbour's
+                // bonds by the current ranks, as the tie detection above does.
+                let ranked;
+                let ordered = if !too_many && rdkit_ring_stereo_current_ranks() {
+                    let mut copy = self.atoms[n].bonds.clone();
+                    self.rank_nbrs(&mut copy);
+                    ranked = copy;
+                    &ranked
+                } else {
+                    &self.atoms[n].bonds
+                };
                 let mut probe = vec![atom_idx as u32];
                 probe.extend(
-                    self.atoms[n]
-                        .bonds
+                    ordered
                         .iter()
                         .map(|b| b.nbr_idx)
                         .filter(|&x| x as usize != atom_idx),

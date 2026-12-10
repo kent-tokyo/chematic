@@ -9,6 +9,9 @@
 //! * `cleanupChirality` keeps tetrahedral tags on three-coordinate sp2
 //!   sulfonium / selenonium centers (RDKit commit 96606885, RDKit PR 9950),
 //!   so `C[s@+]1cccc1C` and `C[s@@+]1cccc1C` stay distinct.
+//! * Canonical ranking orders a chiral ring neighbour's bonds by the current
+//!   ranks when it compares ring-stereo parities (RDKit commit 8a0c3378,
+//!   RDKit PR 9877), so canonical SMILES of ring stereo round-trip.
 //!
 //! The selection is scoped to one call: it never leaks into other calls or
 //! threads.
@@ -58,7 +61,8 @@ impl Drop for Restore {
 /// afterwards (also when `f` panics).
 pub fn with_rdkit_release<T>(release: RdkitRelease, f: impl FnOnce() -> T) -> T {
     let _restore = Restore(ACTIVE.with(|cell| cell.replace(release)));
-    f()
+    let next = release == RdkitRelease::Rdkit2027_03Preview;
+    chematic_perception::with_rdkit_ring_stereo_current_ranks(next, f)
 }
 
 /// [`rdkit_smiles`](crate::rdkit::rdkit_smiles) as `release` writes it.
@@ -139,5 +143,50 @@ mod tests {
         });
         assert!(result.is_err());
         assert_eq!(active_release(), RdkitRelease::Rdkit2026_09);
+    }
+}
+
+#[cfg(test)]
+mod ring_stereo_tests {
+    use super::*;
+
+    fn canon(smiles: &str, release: RdkitRelease) -> String {
+        let mol = crate::parse(smiles).unwrap();
+        rdkit_canonical_smiles_for_release(&mol, release).unwrap()
+    }
+
+    // RDKit catch_canon.cpp, Github #7759 cases that RDKit PR 9877 makes
+    // round-trip stable.
+    const CASES: &[&str] = &[
+        "[CH]1C[C@H]2C[C@H](C2)[C@]12CC2",
+        "[CH]1O[C@H]2C[C@H](C2)[C@]12CC2",
+        "[CH]1O[C@H]2CN(C2)[C@]12CC2",
+        "[CH]1[C@H]2C[C@H](C2)[C@]12CCC2",
+        "[CH]1[C@H]2C[C@H](C2)[C@@]12COC2",
+        "O=C1[C]2C[C@H](C2)[C@@]12CC2",
+        "O=C1[C@H]2C[C](C2)[C@@]12CC2",
+        "[O][C@]12C[C@H](C1)[C@@]1(CC1)C2",
+        "[CH2][C@]12C[C@H](C1)[C@]1(CC1)C2",
+        "[CH2][C@]12C[C@H](C1)[C@@]1(CC1)O2",
+        "[CH2][C@]1(C)[C@H]2[C@@H]3[C@@H](C)[C@H]2[C@@H]31",
+        "[CH2][C@]1(C)[C@H]2[C@@H]3[C@H](O)[C@H]2[C@@H]31",
+        "C[C@H]1[C@@H]2[C@@H]3[C@H]1[C@H]2[C@@]31[CH]C1",
+        "O[C@H]1[C@@H]2[C@@H]3[C@H]1[C@H]2[C@@]31[CH]C1",
+        "[O][C@H]1[C@@H]2[C@@H]3[C@H]1[C@H]2[C@]31CN1",
+    ];
+
+    #[test]
+    fn github_7759_cases_round_trip_with_the_preview() {
+        let mut unstable_current = 0;
+        for &smiles in CASES {
+            let next = canon(smiles, RdkitRelease::Rdkit2027_03Preview);
+            let again = canon(&next, RdkitRelease::Rdkit2027_03Preview);
+            assert_eq!(again, next, "{smiles}");
+            let cur = canon(smiles, RdkitRelease::Rdkit2026_09);
+            if canon(&cur, RdkitRelease::Rdkit2026_09) != cur {
+                unstable_current += 1;
+            }
+        }
+        eprintln!("2026.09 unstable: {unstable_current}/{}", CASES.len());
     }
 }
