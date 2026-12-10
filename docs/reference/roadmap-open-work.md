@@ -65,8 +65,9 @@ broaden the supported domain.
   ([record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/trajectory-scale-2026-12-09/README.md)):
   TRR and DCD were faster, XTC within the range of the two. A second host
   is still to be measured.
-- The published WASM package on Safari and physical devices is unverified;
-  local builds were exercised in headless Chrome, Firefox and WebKit.
+- The published WASM package (1.3.4) matched Node exactly in the Safari
+  application on macOS ([record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/safari-published-wasm-2026-12-10/README.md));
+  iOS Safari and other physical devices are unverified.
 - Formats, surface topology and DelPhi/MRC support have explicit subsets; no
   single test establishes full compatibility. MØD GML interchange stays
   conditional on a real workflow.
