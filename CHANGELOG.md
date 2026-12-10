@@ -97,9 +97,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   consistency and product drawing quality against RDKit and Indigo.
 - `compact_conformer_ensemble(first="basin")` (Rust
   `compact_conformer_ensemble_with_selection` with `CompactFirst::BASIN`):
-  the first conformer is the candidate with the largest Boltzmann-weighted
-  neighbourhood (kT 1 kcal/mol, 1 Å) instead of the lowest-energy one. See
-  `benchmarks/2026-12-09-3d-top1-basin/`.
+  the energy-first ensemble is reordered so that the conformer standing for
+  the largest Boltzmann-weighted neighbourhood (kT 1 kcal/mol, 1 Å; the pick
+  itself or the kept conformer that pruned it) comes first and the rest keep
+  energy order. The set of conformers is the energy-first one, so top-10 is
+  unchanged by construction. See `benchmarks/2026-12-09-3d-top1-basin/` and
+  `benchmarks/2026-12-10-3d-pdb-holdout-v6/`.
 
 - Trajectory files of any size: `chematic_trajectory::stream` with
   `FrameReader` (sequential, any reader), `IndexedTrajectory` (random access

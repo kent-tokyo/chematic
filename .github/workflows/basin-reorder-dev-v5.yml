@@ -1,0 +1,90 @@
+name: 3D basin reorder, development check on the consumed v5 set
+
+# Development check (not a holdout): re-runs only the two chematic arms of
+# PDB holdout v5 (2022H1, already consumed) with the current basin first pick
+# and judges them against the recorded v5 RDKit arms with the v6 rule.
+# Runs when this file or the compact ensemble code changes on a work branch.
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - .github/workflows/basin-reorder-dev-v5.yml
+      - crates/chematic-3d/src/rdkit_embed/molecule/compact_ensemble.rs
+      - crates/chematic-3d/src/conformer_prune.rs
+
+permissions:
+  contents: read
+
+env:
+  V5_BRANCH: bench/pdb-holdout-v5-results-48324667361
+  DATASET: validation/benchmark_corpora/pdb-ligands-2022h1-v5.sdf
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 1, 2026]
+        shard: [0, 1]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: |
+          git fetch --depth 1 origin "$V5_BRANCH"
+          git show "FETCH_HEAD:$DATASET" > v5.sdf
+      - run: |
+          python -m pip install --require-hashes -r .github/requirements/maturin-rdkit-2026.9.3.txt
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          python -m pip install --no-deps dist/chematic-*.whl
+      - run: |
+          python scripts/benchmarks/bench_3d_pdb_recent.py v5.sdf \
+            --arms chematic-compact10-distance,chematic-compact10-distance-basin \
+            --confs 50 --jobs 4 --timeout 300 --seed ${{ matrix.seed }} --shard ${{ matrix.shard }}/2 \
+            --output shard-${{ matrix.seed }}-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dev-shard-${{ matrix.seed }}-${{ matrix.shard }}
+          path: shard-${{ matrix.seed }}-${{ matrix.shard }}.json
+
+  judge:
+    needs: bench
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: artifacts
+      - name: Merge with the recorded v5 RDKit arms and judge with the v6 rule
+        run: |
+          set -o pipefail
+          git fetch --depth 1 origin "$V5_BRANCH"
+          git show FETCH_HEAD:benchmarks/2026-12-09-3d-pdb-holdout-v5/rows.json.gz > v5-rows.json.gz
+          python - v5-rows.json.gz artifacts/dev-shard-*/shard-*.json <<'EOF2'
+          import gzip, json, sys
+          old = json.load(gzip.open(sys.argv[1]))
+          new = {}
+          for p in sys.argv[2:]:
+              d = json.load(open(p))
+              for r in d["rows"]:
+                  new[(d["seed"], r["name"])] = r["arms"]
+          by_seed = {}
+          for r in old:
+              arms = {k: v for k, v in r["arms"].items() if k.startswith("rdkit")}
+              arms.update(new.get((r["seed"], r["name"]), {}))
+              by_seed.setdefault(r["seed"], []).append({**r, "arms": arms})
+          for s, rows in by_seed.items():
+              json.dump({"seed": s, "rows": rows}, open(f"merged-{s}.json", "w"))
+          EOF2
+          python scripts/benchmarks/judge_3d_pdb_holdout_v6.py merged-*.json --json dev-judge.json --markdown dev-judge.md
+          cat dev-judge.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dev-judge
+          path: dev-judge.*

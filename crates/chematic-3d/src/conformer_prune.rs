@@ -268,6 +268,34 @@ pub(crate) fn boltzmann_basin_pick(
     best.map(|(_, i)| i)
 }
 
+/// Position in `kept` of the conformer that stands for `target` after
+/// pruning: `target` itself when it was kept, otherwise the first kept
+/// conformer (in `kept` order) whose symmetry-aware heavy-atom RMS to `target`
+/// is below `threshold`, which is the one that pruned it. `None` when no kept
+/// conformer is that close (for example `target` fell beyond the size limit).
+pub(crate) fn representative_of(
+    mol: &Molecule,
+    conformers: &[Vec<[f64; 3]>],
+    kept: &[usize],
+    target: usize,
+    threshold: f64,
+) -> Option<usize> {
+    if let Some(pos) = kept.iter().position(|&k| k == target) {
+        return Some(pos);
+    }
+    if threshold.is_nan() || threshold <= 0.0 {
+        return None;
+    }
+    let matches = self_matches(mol, true);
+    let reference = points(&conformers[target], &matches[0]);
+    kept.iter().position(|&k| {
+        matches.iter().any(|m| {
+            let probe = points(&conformers[k], m);
+            align_coords(&reference, &probe).rmsd < threshold
+        })
+    })
+}
+
 /// Invalid input to energy-ranked conformer selection.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -361,6 +389,30 @@ mod tests {
 
     fn mol(smiles: &str) -> Molecule {
         chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap())
+    }
+
+    #[test]
+    fn representative_is_the_kept_conformer_that_pruned_the_target() {
+        let mh = mol("CCO");
+        let n = mh.atom_count();
+        let at = |dz: f64| -> Vec<[f64; 3]> {
+            (0..n)
+                .map(|i| {
+                    [
+                        i as f64 * 1.3,
+                        (i % 2) as f64,
+                        if i < 3 { i as f64 * dz } else { 0.0 },
+                    ]
+                })
+                .collect()
+        };
+        // 0 and 2 are far apart; 1 sits next to 2.
+        let coords = vec![at(3.0), at(0.01), at(0.0)];
+        let kept = vec![0, 2];
+        assert_eq!(representative_of(&mh, &coords, &kept, 2, 1.0), Some(1));
+        assert_eq!(representative_of(&mh, &coords, &kept, 1, 1.0), Some(1));
+        assert_eq!(representative_of(&mh, &coords, &[0], 1, 1.0), None);
+        assert_eq!(representative_of(&mh, &coords, &kept, 1, 0.0), None);
     }
 
     #[test]

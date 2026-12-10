@@ -1022,9 +1022,10 @@ class Mol:
         ``dielectric_constant`` defaults to 4.0 there, 1.0 for ``"constant"``),
         which on recently released PDB ligands put the first conformers closer
         to crystal poses. Energies use the chosen model.
-        ``first="basin"`` puts first the candidate with the largest
-        Boltzmann-weighted neighbourhood (kT 1 kcal/mol, 1 Å RMSD) instead of
-        the lowest-energy one; the rest keep energy order."""
+        ``first="basin"`` returns the same conformers as ``first="energy"``
+        but moves to the front the one standing for the largest
+        Boltzmann-weighted neighbourhood (kT 1 kcal/mol, 1 Å RMSD); the rest
+        keep energy order."""
         ...
 
     def compact_conformer_ensemble_with_fill(

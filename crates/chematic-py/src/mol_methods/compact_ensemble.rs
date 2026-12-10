@@ -57,9 +57,9 @@ impl Mol {
     /// released PDB ligands, put the first conformers closer to crystal poses
     /// than RDKit's default constant dielectric. Energies use the chosen model.
     ///
-    /// `first="basin"` puts first the candidate with the largest
-    /// Boltzmann-weighted neighbourhood (kT 1 kcal/mol, 1 Å) instead of the
-    /// lowest-energy one; the rest keep energy order.
+    /// `first="basin"` returns the same conformers as `first="energy"` but
+    /// moves to the front the one standing for the largest Boltzmann-weighted
+    /// neighbourhood (kT 1 kcal/mol, 1 Å); the rest keep energy order.
     #[pyo3(signature = (max_conformers = 10, *, candidates = 50, rms_threshold = 1.0,
                         random_seed = 42, max_iters = 500, energy_window = None,
                         dielectric = "constant", dielectric_constant = None,
