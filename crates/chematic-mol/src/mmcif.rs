@@ -780,7 +780,7 @@ fn parse_int(s: &str, column: &'static str) -> Result<i64, MmcifError> {
 
 /// Keep round-trip digits without expanding tiny/huge values into hundreds of
 /// characters. A shortest binary64 scientific token fits within 24 characters.
-fn numeric_token(value: f64) -> String {
+pub(crate) fn numeric_token(value: f64) -> String {
     let decimal = value.to_string();
     if decimal.len() <= 24 {
         decimal
@@ -793,7 +793,7 @@ fn numeric_token(value: f64) -> String {
 /// with a character that is otherwise syntactically significant). Prefers
 /// an unquoted token; falls back to single quotes, then double quotes if
 /// the value itself contains a single quote.
-fn quote_cif_value(s: &str) -> String {
+pub(crate) fn quote_cif_value(s: &str) -> String {
     if s.is_empty() {
         return ".".to_string();
     }
