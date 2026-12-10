@@ -6590,6 +6590,51 @@ def iter_sdf(path: _FileSystemPath) -> SdfIter:
     """
     ...
 
+class ValidatedSdfRecord:
+    """One record yielded by :func:`validate_sdf`."""
+
+    @property
+    def index(self) -> int: ...
+    @property
+    def line(self) -> int: ...
+    @property
+    def byte_offset(self) -> int: ...
+    @property
+    def raw(self) -> bytes: ...
+    @property
+    def name(self) -> str: ...
+    @property
+    def status(self) -> Literal["accepted", "accepted_with_warnings", "rejected"]: ...
+    @property
+    def accepted(self) -> bool: ...
+    @property
+    def issues(self) -> list[dict[str, Any]]: ...
+    @property
+    def record(self) -> Optional[SdfRecord]: ...
+
+class SdfValidator:
+    """Iterator returned by :func:`validate_sdf`."""
+
+    def __iter__(self) -> SdfValidator: ...
+    def __next__(self) -> ValidatedSdfRecord: ...
+    @property
+    def summary(self) -> dict[str, Any]: ...
+
+def validate_sdf(
+    path: _FileSystemPath,
+    *,
+    compression: Literal["plain", "gzip", "auto"] = "auto",
+    chemistry: bool = True,
+    max_record_bytes: Optional[int] = None,
+    keep_records: bool = False,
+) -> SdfValidator:
+    """Validate every record of an SDF file, streaming.
+
+    Each record carries its status, issue codes, line, byte offset and exact
+    source bytes; a bad record never stops the iteration.
+    """
+    ...
+
 def iter_sdf_checked(
     path: _FileSystemPath,
     *,

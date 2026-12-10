@@ -9,6 +9,7 @@ mod dataset;
 mod dataset_batch;
 mod dataset_selector;
 mod forward_sdf;
+mod sdf_validate;
 mod tdt;
 use dataset::PySdfDataset;
 use tdt::{PyTdtMolSupplier, PyTdtWriter};
@@ -1398,6 +1399,7 @@ fn register_classes(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PySdfRecordMetadata>()?;
     m.add_class::<PySdfDataset>()?;
     dataset_batch::register(m)?;
+    sdf_validate::register(m)?;
     m.add_class::<SdfIter>()?;
     m.add_class::<SdfFileIter>()?;
     m.add_class::<SdfCheckedIter>()?;
