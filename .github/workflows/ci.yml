@@ -801,6 +801,10 @@ jobs:
       - name: Build WASM (--target web)
         working-directory: crates/chematic-wasm
         run: wasm-pack build --target web --out-dir pkg-web --release -- --features surface,trajectory,standard-inchi
+      - name: Lite package matches the full package and stays small
+        run: |
+          (cd crates/chematic-wasm-lite && wasm-pack build --target nodejs --out-dir pkg-node --release)
+          node crates/chematic-wasm-lite/tests/lite_parity.test.mjs
       - name: Python and WASM declaration compatibility
         # The published package uses the web target. Node-target glue omits
         # initSync/InitInput declarations by design and is not the npm API.

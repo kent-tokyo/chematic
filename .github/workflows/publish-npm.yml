@@ -83,3 +83,45 @@ jobs:
         run: npm publish --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      # Small browser build (SMILES, SMARTS, fingerprints, descriptors, SVG),
+      # same version as the full package.
+      - name: Build lite WASM (--target web)
+        working-directory: crates/chematic-wasm-lite
+        run: wasm-pack build --target web --scope kent-tokyo --release -d pkg
+
+      - name: Optimize lite WASM for size
+        run: wasm-opt -Oz --strip-debug --strip-producers -o crates/chematic-wasm-lite/pkg/chematic_wasm_lite_bg.wasm crates/chematic-wasm-lite/pkg/chematic_wasm_lite_bg.wasm
+
+      - name: Rename lite package (@kent-tokyo/chematic-lite)
+        run: |
+          node -e "
+            const fs = require('fs');
+            const path = 'crates/chematic-wasm-lite/pkg/package.json';
+            const pkg = JSON.parse(fs.readFileSync(path, 'utf8'));
+            pkg.name = '@kent-tokyo/chematic-lite';
+            fs.writeFileSync(path, JSON.stringify(pkg, null, 2) + '\n');
+          "
+
+      - name: Check lite publication state
+        id: npm_lite_state
+        working-directory: crates/chematic-wasm-lite/pkg
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          package_name=$(node -p "require('./package.json').name")
+          package_version=$(node -p "require('./package.json').version")
+          if npm view "${package_name}@${package_version}" version >/dev/null 2>&1; then
+            echo "already_published=true" >> "$GITHUB_OUTPUT"
+            echo "${package_name}@${package_version} is already published; skipping."
+          else
+            echo "already_published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish lite package to npm
+        working-directory: crates/chematic-wasm-lite/pkg
+        if: steps.npm_lite_state.outputs.already_published != 'true'
+        run: npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

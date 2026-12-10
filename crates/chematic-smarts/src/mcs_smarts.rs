@@ -139,10 +139,24 @@ fn ring_label(number: usize, out: &mut String) {
 pub fn mcs_query_to_smarts(query: &QueryMolecule) -> Result<String, McsSmartsError> {
     validate_graph(query)?;
     let layout = forest_layout(query)?;
-    render_layout(query, &layout)
+    render_layout(
+        &layout,
+        &|atom_idx, out| {
+            if query.atoms[atom_idx].atom_map.is_some() {
+                return Err(McsSmartsError::UnsupportedAtomQuery);
+            }
+            out.push('[');
+            atom_expression(&query.atoms[atom_idx].query, out, &|| {
+                chirality_swapped(query, &layout, atom_idx)
+            })?;
+            out.push(']');
+            Ok(())
+        },
+        &|bond_idx, _from, out| bond_expression(&query.bonds[bond_idx].query, out),
+    )
 }
 
-fn validate_graph(query: &QueryMolecule) -> Result<(), McsSmartsError> {
+pub(crate) fn validate_graph(query: &QueryMolecule) -> Result<(), McsSmartsError> {
     let atom_count = query.atoms.len();
     if query.adj.len() != atom_count {
         return Err(McsSmartsError::InvalidGraph);
@@ -179,14 +193,25 @@ fn validate_graph(query: &QueryMolecule) -> Result<(), McsSmartsError> {
     Ok(())
 }
 
-struct Layout {
+pub(crate) struct Layout {
     parent: Vec<Option<usize>>,
     children: Vec<Vec<(usize, usize)>>,
     ring_marks: Vec<Vec<(usize, usize, bool)>>,
     roots: Vec<usize>,
 }
 
-fn forest_layout(query: &QueryMolecule) -> Result<Layout, McsSmartsError> {
+pub(crate) fn forest_layout(query: &QueryMolecule) -> Result<Layout, McsSmartsError> {
+    forest_layout_with(query, &|i| {
+        query_has_positive_h_count(&query.atoms[i].query)
+    })
+}
+
+/// [`forest_layout`] where atoms for which `defer_root` holds are only used
+/// as DFS roots after every other atom.
+pub(crate) fn forest_layout_with(
+    query: &QueryMolecule,
+    defer_root: &dyn Fn(usize) -> bool,
+) -> Result<Layout, McsSmartsError> {
     let atom_count = query.atoms.len();
     let mut parent = vec![None; atom_count];
     let mut children: Vec<Vec<(usize, usize)>> = vec![Vec::new(); atom_count];
@@ -199,10 +224,9 @@ fn forest_layout(query: &QueryMolecule) -> Result<Layout, McsSmartsError> {
 
     // With a preceding atom, a bracket H has the same parity convention
     // in the native and RDKit SMARTS readers.
-    let has_bracket_h = |i: usize| query_has_positive_h_count(&query.atoms[i].query);
     let root_candidates = (0..atom_count)
-        .filter(|&i| !has_bracket_h(i))
-        .chain((0..atom_count).filter(|&i| has_bracket_h(i)));
+        .filter(|&i| !defer_root(i))
+        .chain((0..atom_count).filter(|&i| defer_root(i)));
     for root in root_candidates {
         if visited[root] {
             continue;
@@ -247,7 +271,7 @@ fn forest_layout(query: &QueryMolecule) -> Result<Layout, McsSmartsError> {
     })
 }
 
-fn chirality_swapped(
+pub(crate) fn chirality_swapped(
     query: &QueryMolecule,
     layout: &Layout,
     atom: usize,
@@ -282,10 +306,20 @@ fn chirality_swapped(
     Ok(!even ^ hydrogen_swapped)
 }
 
-fn render_layout(query: &QueryMolecule, layout: &Layout) -> Result<String, McsSmartsError> {
+/// Writes the atom at an index (brackets included) into the output.
+pub(crate) type AtomWriter<'a> = dyn Fn(usize, &mut String) -> Result<(), McsSmartsError> + 'a;
+/// Writes a bond expression, given the bond index and the atom it is written from.
+pub(crate) type BondWriter<'a> =
+    dyn Fn(usize, usize, &mut String) -> Result<(), McsSmartsError> + 'a;
+
+pub(crate) fn render_layout(
+    layout: &Layout,
+    write_atom: &AtomWriter<'_>,
+    write_bond: &BondWriter<'_>,
+) -> Result<String, McsSmartsError> {
     enum Action {
         Atom(usize),
-        Bond(usize),
+        Bond(usize, usize),
         Open,
         Close,
     }
@@ -299,22 +333,12 @@ fn render_layout(query: &QueryMolecule, layout: &Layout) -> Result<String, McsSm
             match action {
                 Action::Open => out.push('('),
                 Action::Close => out.push(')'),
-                Action::Bond(bond_idx) => {
-                    bond_expression(&query.bonds[bond_idx].query, &mut out)?;
-                }
+                Action::Bond(bond_idx, from) => write_bond(bond_idx, from, &mut out)?,
                 Action::Atom(atom_idx) => {
-                    let atom = &query.atoms[atom_idx];
-                    if atom.atom_map.is_some() {
-                        return Err(McsSmartsError::UnsupportedAtomQuery);
-                    }
-                    out.push('[');
-                    atom_expression(&atom.query, &mut out, &|| {
-                        chirality_swapped(query, layout, atom_idx)
-                    })?;
-                    out.push(']');
+                    write_atom(atom_idx, &mut out)?;
                     for &(bond_idx, ring, opening) in &layout.ring_marks[atom_idx] {
                         if opening {
-                            bond_expression(&query.bonds[bond_idx].query, &mut out)?;
+                            write_bond(bond_idx, atom_idx, &mut out)?;
                         }
                         ring_label(ring, &mut out);
                     }
@@ -326,7 +350,7 @@ fn render_layout(query: &QueryMolecule, layout: &Layout) -> Result<String, McsSm
                             actions.push(Action::Close);
                         }
                         actions.push(Action::Atom(child));
-                        actions.push(Action::Bond(bond_idx));
+                        actions.push(Action::Bond(bond_idx, atom_idx));
                         if index != last {
                             actions.push(Action::Open);
                         }
