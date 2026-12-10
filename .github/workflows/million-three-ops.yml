@@ -1,0 +1,94 @@
+name: Million-row headline workloads (100 SMARTS, Morgan, TPSA)
+
+# Development evidence, not a merge gate. On one runner: this commit's
+# chematic wheel, the latest published chematic and RDKit run the three
+# streaming million-row workloads from the README speed table
+# (scripts/benchmarks/bench_million_*.py) on a 1M ChEMBL 36 sample. The two
+# chematic builds must produce byte-identical outputs and every output is
+# compared with RDKit's.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled]
+    paths:
+      - '.github/workflows/million-three-ops.yml'
+      - 'scripts/benchmarks/run_million_three_ops.py'
+  workflow_dispatch:
+    inputs:
+      blocks:
+        description: 'timed blocks per chematic arm'
+        default: '3'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: million-three-ops-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CHEMREPS_URL: https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/releases/chembl_36/chembl_36_chemreps.txt.gz
+  BLOCKS: ${{ github.event.inputs.blocks || '3' }}
+
+jobs:
+  bench:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'evidence')
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Install RDKit and maturin
+        run: python -m pip install --require-hashes -r .github/requirements/toolkit-landscape.txt
+      - name: Build chematic wheel from this commit
+        run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          python -m venv /tmp/head
+          /tmp/head/bin/python -m pip install --no-deps dist/chematic-*.whl
+          git rev-parse HEAD > source-sha.txt
+      - name: Install latest published chematic
+        run: |
+          python -m pip download --no-deps --only-binary :all: --python-version 3.12 -d published-wheel chematic
+          python -m venv /tmp/published
+          /tmp/published/bin/python -m pip install --no-deps published-wheel/chematic-*.whl
+      - name: Download ChEMBL 36 chemreps
+        run: |
+          for i in 1 2 3 4 5 6; do
+            curl -fsSL --retry 4 --retry-all-errors -C - -o /tmp/chemreps.txt.gz "$CHEMREPS_URL" && gzip -t /tmp/chemreps.txt.gz && break
+            echo "download attempt $i failed; resuming"
+            sleep 20
+          done
+          gzip -t /tmp/chemreps.txt.gz
+          gunzip /tmp/chemreps.txt.gz
+          sha256sum /tmp/chemreps.txt | tee chemreps-sha256.txt
+      - name: Prepare corpus and patterns
+        run: |
+          python scripts/benchmarks/bench_toolkit_landscape.py prepare --chemreps /tmp/chemreps.txt --out /tmp/land --n 1000000
+          cut -d' ' -f1 /tmp/land/corpus.smi > /tmp/million.smi
+          wc -l /tmp/million.smi
+          pains=$(python -c "import os, rdkit; print(os.path.join(os.path.dirname(rdkit.__file__), 'Data', 'Pains', 'wehi_pains.csv'))")
+          python scripts/benchmarks/extract_pains_100.py "$pains" /tmp/pains.json
+          lscpu > lscpu.txt
+      - name: Run
+        run: |
+          python scripts/benchmarks/run_million_three_ops.py --corpus /tmp/million.smi --patterns /tmp/pains.json \
+            --output-dir /tmp/m3 --arm head=/tmp/head/bin/python --arm published=/tmp/published/bin/python \
+            --rdkit-python "$(command -v python)" --blocks "$BLOCKS" --rdkit-blocks 1
+      - name: Compare with RDKit
+        if: always()
+        run: |
+          for op in tpsa morgan smarts; do
+            python scripts/benchmarks/compare_million_$op.py /tmp/m3/$op-rdkit.tsv /tmp/m3/$op-head.tsv | tee /tmp/m3/$op-rdkit-vs-head.json
+          done
+          cat /tmp/m3/table.md >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p results
+          cp /tmp/m3/*.json /tmp/m3/*.tsv.json /tmp/m3/table.md source-sha.txt chemreps-sha256.txt lscpu.txt results/ 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: million-three-ops
+          path: results/
