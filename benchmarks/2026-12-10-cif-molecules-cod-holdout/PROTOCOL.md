@@ -47,3 +47,12 @@ RDKit 2026.09.3 and Open Babel 3.2.1 (`.github/requirements/toolkit-landscape.tx
 
 Every miss is listed in the result record with its cause; nothing is tuned
 on this set before the result is recorded.
+
+## Amendment (2026-12-10, before any per-file result was seen)
+
+The first run (Actions run 48580374216, source 541cebc6's parent) downloaded
+all 1000 files, then one `cif_molecules_dump` process over all files ran for
+53 minutes until the job was cancelled; no output was read. Each file now
+runs in its own process with a 120 s limit. A file that exceeds it counts as
+a miss of expectation 1 ("no crash") and is reported with its name. The
+code under test is unchanged.
