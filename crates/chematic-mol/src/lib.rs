@@ -70,6 +70,8 @@ pub use chemdraw::{
 };
 pub mod cif;
 #[cfg(feature = "crystal")]
+pub mod cif_molecules;
+#[cfg(feature = "crystal")]
 mod cif_symmetry;
 pub mod cjson;
 pub mod cjson_output;
@@ -556,8 +558,10 @@ pub use mmcif::structure::polymer::{
     MmcifAlignedResidue, MmcifAlignmentAtomPair, MmcifAlignmentObservation, MmcifAlignmentOmission,
     MmcifAlignmentOptions, MmcifAltLocFilter, MmcifChainAlignment, MmcifChainContact,
     MmcifChainInstance, MmcifChainSelection, MmcifConnectionEndpoint, MmcifConnectionPartner,
-    MmcifCoordinateSet, MmcifDepositedConnection, MmcifMacromolecule, MmcifMoleculeKind,
-    MmcifPolymerChain, MmcifPolymerKind, MmcifPolymerPosition, MmcifSecondaryStructureKind,
+    MmcifCoordinateSet, MmcifDepositedConnection, MmcifEnvironment, MmcifEnvironmentAtom,
+    MmcifEnvironmentConnection, MmcifEnvironmentInstance, MmcifEnvironmentOptions,
+    MmcifEnvironmentResidue, MmcifMacromolecule, MmcifMoleculeKind, MmcifPolymerChain,
+    MmcifPolymerKind, MmcifPolymerPosition, MmcifSecondaryStructureKind,
     MmcifSecondaryStructureRange, MmcifSelection, MmcifSelectionQuery, MmcifSequenceAlias,
     parse_mmcif_macromolecule, parse_mmcif_macromolecule_with_limits,
 };

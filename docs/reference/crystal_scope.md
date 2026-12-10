@@ -42,6 +42,27 @@ living in this crate.
   INCAR/KPOINTS/POTCAR parsing. See `crates/chematic-crystal/src/poscar.rs`'s
   module docs for the full list of format-fidelity decisions.
 
+## Complete molecules from crystal CIFs (`chematic-mol`)
+
+`chematic_mol::cif_molecules` (feature `crystal`; Python
+`chematic.cif_molecules`) builds whole molecules from a small-molecule
+crystal CIF, outside `chematic-crystal`. It applies only the symmetry
+operations written in the file (a non-P1 CIF without them is refused),
+merges images on the same site (special positions, and rows a file already
+lists as symmetry-generated), keeps per disorder assembly the group with the
+largest summed occupancy (or every row), bonds atoms within covalent radius
+sum + 0.40 Å under periodic boundary conditions, and walks each connected
+component with lattice translations so every molecule is contiguous. A
+component that bonds to its own translation is reported as extended with its
+periodic dimensionality (1-3) instead of as a molecule. Symmetry copies
+(same multiset of asymmetric-unit rows) are reported once with their count
+per cell. Bond orders, charges and stereo come from the 3D coordinates
+through the conversion hub's perception, each molecule taken as neutral
+overall; an isolated halogen, alkali or alkaline-earth atom becomes an ion.
+Disorder about a special position (negative disorder group) is flagged, not
+resolved. Only the first data block is read.
+
+
 ## Out of scope (v0.1) -- do not assume these exist
 
 - Symmetry: no space-group determination, no symmetry-operation *search*

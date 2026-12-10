@@ -6667,6 +6667,52 @@ class CifSymmetryStatus:
 
     def __repr__(self) -> str: ...
 
+class CrystalMolecule:
+    """One symmetry-distinct molecule from ``cif_molecules``."""
+
+    @property
+    def mol(self) -> Mol: ...
+    coordinates: list[tuple[float, float, float]]
+    source_labels: list[str]
+    copies_in_cell: int
+
+    def __repr__(self) -> str: ...
+
+class CrystalExtendedComponent:
+    """A connected component that bonds to its own lattice translation
+    (chain, layer or framework)."""
+
+    dimensionality: int
+    source_labels: list[str]
+    atoms_in_cell: int
+
+    def __repr__(self) -> str: ...
+
+class CifMoleculeSet:
+    """Result of ``cif_molecules``."""
+
+    molecules: list[CrystalMolecule]
+    extended: list[CrystalExtendedComponent]
+    cell_atom_count: int
+    symmetry_operation_count: int
+    dropped_disorder_labels: list[str]
+    has_special_position_disorder: bool
+
+    def __repr__(self) -> str: ...
+
+def cif_molecules(
+    text: str, *, bond_tolerance: float = 0.4, disorder: str = "major"
+) -> CifMoleculeSet:
+    """Complete, symmetry-distinct molecules from a crystal CIF (text).
+
+    Applies the CIF's own symmetry operations, bonds atoms across cell
+    boundaries, keeps the major disorder part (``disorder="major"``, or
+    ``"all"``) and reports extended (polymeric/framework) components in
+    ``extended``. Raises ``ValueError`` for unreadable input or a non-P1
+    CIF that lists no symmetry operations.
+    """
+    ...
+
 class PeriodicNeighbor:
     """One periodic neighbor relationship from ``PeriodicStructure.neighbors()``."""
 
@@ -7364,6 +7410,20 @@ class MmcifStructure:
     def contacts(
         self, selection: MmcifSelection, cutoff: float = 4.0, *, among: MmcifSelection | None = None
     ) -> list[MmcifResidueContact]: ...
+    def assembly_ids(self) -> list[str]: ...
+    def environments(
+        self,
+        selection: MmcifSelection,
+        cutoff: float = 4.0,
+        *,
+        model: int = 1,
+        assembly_id: str | None = None,
+        include_water: bool = True,
+        include_metals: bool = True,
+        whole_residues: bool = True,
+        among: MmcifSelection | None = None,
+        max_atoms: int | None = None,
+    ) -> list[dict[str, Any]]: ...
 
 
 def parse_gro(text: str, *, elements: Optional[Sequence[str]] = None, max_input_bytes: Optional[int] = None, max_atoms: Optional[int] = None, max_line_len: Optional[int] = None) -> dict[str, Any]:

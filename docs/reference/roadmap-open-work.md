@@ -7,7 +7,16 @@ each published release and links the dated evidence.
 ## Release and compatibility
 
 - Compare the next release candidate's Rust, Python and WASM public APIs
-  against v1.3.4, including the [Cleanup contract](cleanup-migration.md).
+  against v1.3.4, including the [Cleanup contract](cleanup-migration.md) and
+  the non-standard marker of the pure-Rust InChI
+  ([InChI migration](inchi-migration.md)).
+- Standard InChI in WASM equals the native build on 19,999 molecules
+  ([record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/wasm-standard-inchi-2026-12-10/README.md));
+  the published npm package still has to be checked after the next release.
+- RDKit 2027.03 preview profile (opt-in, in review): keep the default on
+  RDKit 2026.09 and re-run the development-branch oracle when RDKit's branch
+  moves. Switch the default only after RDKit 2027.03 is released and the
+  published-wheel gates pass against it.
 - Qualify the exact release artifacts across Rust, Python and WASM. Preserve
   comparator versions and typed refusals when reporting results.
 
@@ -50,19 +59,43 @@ each published release and links the dated evidence.
 Closed issues remain represented by regression fixtures; closure does not
 broaden the supported domain.
 
-## Trajectories and surfaces (new in 1.3.4)
+## Trajectories and surfaces
 
+- Trajectory files of any size are read through streaming and indexed
+  readers (Rust, Python, WASM). On 20 MDAnalysisTests real files, 18 read
+  like MDAnalysis and mdtraj by default; the other two DCDs are refused until
+  their cell convention is named
+  ([record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-10-trajectory-real-files/README.md)).
+  Those files are now development data.
 - XTC, TRR and DCD reads were measured on 105-240 MB files, cold and warm
   cache, against MDAnalysis and mdtraj on one Linux host
-  ([record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/trajectory-scale-2026-12-09/README.md)):
-  TRR and DCD were faster, XTC within the range of the two. A second host
-  is still to be measured.
+  ([record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/trajectory-scale-2026-12-09/README.md)).
+  XTC decoding has since become about 2.4x faster; a second host is still to
+  be measured.
 - The published WASM package (1.3.4) matched Node exactly in the Safari
   application on macOS ([record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/safari-published-wasm-2026-12-10/README.md));
   iOS Safari and other physical devices are unverified.
 - Formats, surface topology and DelPhi/MRC support have explicit subsets; no
   single test establishes full compatibility. MØD GML interchange stays
   conditional on a real workflow.
+
+## Structural biology
+
+The phases and their closing rules are in the
+[roadmap](https://github.com/kent-tokyo/chematic/blob/main/ROADMAP.md#structural-biology-plan).
+
+- Phase 1 (structure object and selection API) is in review; Phase 2 (local
+  environment extraction with assemblies) and Phase 3 (mmCIF, PDB, SDF and
+  JSON writing with loss reports) are open.
+- Closing evidence still needed: 1STP tetramer with each biotin's
+  surroundings kept apart, 1AKE 4 Å contacts (50 residues) reproduced,
+  agreement with an independent all-pairs distance scan, assembly copies
+  traced back to source atom rows, and read-back of written files by an
+  independent parser.
+- Candidates after Phase 3 are scoped one at a time (need, maintenance cost,
+  fit) before any work starts: crystal symmetry, modified residues, glycans,
+  NMR multi-model statistics, φ/ψ, SASA, BinaryCIF, predicted-structure
+  confidence.
 
 ## Performance and memory
 
@@ -71,6 +104,13 @@ broaden the supported domain.
   Linux x86-64 and a Windows host, more toolkits (Indigo, CDK, Open Babel,
   chemfp/FPSim2, multithreaded RDKit), more operations (canonical SMILES,
   InChI, SDF I/O, MCS, 3D, standardization) and an independent re-run.
+- The `toolkit-landscape.yml` workflow runs chematic, RDKit 2026.9.3, Open
+  Babel 3.2.1, Indigo 1.49.0, CDK 2.14.1, FPSim2 and chemfp on one Linux
+  runner and one ChEMBL 36 sample, logging the slowest rows and peak memory.
+  A complete one-million-row run is still to be recorded; it found the
+  symmetric E/Z canonical-SMILES case (fixed) and one carbosilane dendrimer
+  that still takes about 7 s. Speed is stated against these named toolkits
+  only, never as an overall ranking.
 - Do not rank rows with unequal outputs, comparator failures, skips, or
   unsupported work. Preparation cost cannot be hidden at another boundary.
 

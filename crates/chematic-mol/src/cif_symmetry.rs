@@ -173,7 +173,7 @@ impl Rational {
         })
     }
 
-    fn to_f64(self) -> f64 {
+    pub(crate) fn to_f64(self) -> f64 {
         self.num as f64 / self.den as f64
     }
 
@@ -217,7 +217,7 @@ pub(crate) struct CifSymmetryOperation {
 
 const IDENTITY_ROTATION: [[i8; 3]; 3] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 
-fn is_identity(op: &CifSymmetryOperation) -> bool {
+pub(crate) fn is_identity(op: &CifSymmetryOperation) -> bool {
     op.rotation == IDENTITY_ROTATION && op.translation.iter().all(|t| t.mod1() == Rational::ZERO)
 }
 

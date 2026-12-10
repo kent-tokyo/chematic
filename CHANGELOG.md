@@ -39,6 +39,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   stereo is ranked from current neighbour ranks so canonical SMILES
   round-trip. The default stays RDKit 2026.09. A workflow builds RDKit at
   that commit and compares (`rdkit-2027-03-preview-oracle.yml`).
+- `chematic_mol::cif_molecules` (Rust, feature `crystal`) and Python
+  `chematic.cif_molecules(text)`: complete, symmetry-distinct molecules from a
+  crystal CIF. Applies the symmetry operations listed in the file, bonds
+  atoms across cell boundaries, keeps the major disorder part, merges
+  symmetry-generated rows that a file lists again, reports polymeric /
+  framework components separately with their dimensionality, and gives each
+  molecule its copies per cell. Development set (101 PyXtal/CrystaLattE
+  CIFs): moiety formulas equal in 31 of 32 checkable files (the other file's
+  moiety formula is wrong), Open Babel 3.1.1 in 24. A pre-registered COD
+  unseen-set check is in
+  `benchmarks/2026-12-10-cif-molecules-cod-holdout/PROTOCOL.md`.
 - `MmcifStructure` (Python) / `MmcifMacromolecule::select` (Rust): parse an
   mmCIF file once and select atoms by molecule kind (polymer, ligand,
   water, metal, branched), polymer type (protein, DNA, RNA), author or
@@ -48,6 +59,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   neighboring residue (same result as `mmcif_residue_contacts` for one
   residue). Reusing the parsed structure makes a repeated 1AKE ligand
   contact query about 10x faster than re-parsing.
+- `MmcifStructure.environments` (Python) / `MmcifMacromolecule::environments`
+  (Rust): a selection and the residues around it, in a deposited model or
+  a reconstructed biological assembly, with one result per copy of the
+  selection (each biotin of the 1STP tetramer separately). Waters and
+  metal ions can be left out, whole residues or only close atoms kept, and
+  each result carries copy coordinates, nearest pairs, secondary-structure
+  ranges and the deposited connections (bonds, disulfides, metal
+  coordination) that it contains or cuts.
 
 - Standard IUPAC InChI in WASM: the `native-inchi` feature of
   `chematic-inchi` now builds for `wasm32-unknown-unknown` (the InChI 1.07.5
@@ -182,12 +201,60 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   read and written again instead of becoming a plain bond, and wedge
   selection never reuses it for a neighbouring stereocenter (as RDKit
   2027.03 does).
+- `Molecule::fragments` / `fragments_with_source_atoms` (and Python
+  `Mol.fragments`, `rdkit_largest_fragment`, fragment parents) rebuilt each
+  fragment from bare atoms and bonds, dropping the chirality neighbour
+  order, double-bond directions, atropisomers and enhanced stereo groups:
+  ring stereocentres could come back inverted (986 of 4,999 ChEMBL
+  molecules changed canonical SMILES when split and rejoined). Fragments
+  are now cut out with the atom-deletion path, which remaps all stereo and
+  labels; splitting is also faster (10,001 fragments: 183 ms -> 26 ms).
+  Found by the new algebraic round-trip property tests
+  (`crates/chematic-chem/tests/algebraic_round_trip_laws.rs`: atom
+  reordering, SMILES write/re-parse, add/remove hydrogens and fragment
+  split/rejoin all leave the canonical SMILES unchanged, on ChEMBL 4,999
+  and NCI 5k).
 
 - MOL2 output of a 2D drawing: when the free angles around an atom tie
   (three neighbours 120° apart), the added hydrogen now always goes into the
   first gap. Before, the last bits of the platform's `atan2` decided, so the
   Python wheel / CLI and WASM placed it differently and read it back with
   different stereo (`[P@TB5]` vs `[P@TB2]` for `CNC(=N)NCCCC(N)[PH](=O)O`).
+
+### Validation
+
+- 3D holdout v6 (pre-registered, 300 PDB ligands released 2021H1, three
+  seeds, RDKit 2026.09.3): the basin first pick passed every rule (top-1 290
+  vs 282 energy first, top-5/top-10 equal at 479/520). The gain is about 1 %
+  and one seed is behind, so 3D stays reported as RDKit parity
+  (`benchmarks/2026-12-10-3d-pdb-holdout-v6/`).
+- Trajectory real files (pre-registered, 20 MDAnalysisTests XTC/TRR/DCD
+  files vs MDAnalysis 2.11.0 and mdtraj 1.11.2): 18 read alike by default;
+  the other two DCDs are refused until their cell convention is named, then
+  agree (`benchmarks/2026-12-10-trajectory-real-files/`).
+- The published 1.3.4 WASM package gives the same results as Node in Safari
+  on macOS (`validation/results/safari-published-wasm-2026-12-10/`).
+- Standard InChI in WASM: identical to the native build on 19,999 molecules
+  (`validation/results/wasm-standard-inchi-2026-12-10/`); the wheel, CLI and
+  WASM run the same lane in CI.
+
+### Security
+
+- Release workflow: the GitHub Release now carries a signed build-provenance
+  attestation (Sigstore bundle) for its metadata file.
+- CI: every PyPI install is hash-pinned, npm installs use lockfiles, the
+  committed demo WASM binary was removed (built in CI instead), and the
+  auxiliary lockfiles moved past RUSTSEC-2026-0649/0650/0659. None of this
+  changes the published crates or packages.
+
+### Documentation
+
+- `GOVERNANCE.md`, `ARCHITECTURE.md` and a pull-request template; the test
+  policy for contributions and the enforced 98.5 % coverage floor are stated
+  in `CONTRIBUTING.md`.
+- `ROADMAP.md` states the project direction (RDKit-compatible defaults,
+  original methods as scoped opt-in additions) and the structural-biology
+  plan (selection, local extraction and writing of mmCIF complexes).
 
 ## [1.3.4] - 2026-12-09
 

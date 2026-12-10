@@ -50,3 +50,7 @@ serde_json = { version = "1.0", features = ["float_roundtrip"] }
 # comment -- a version-pinned dev-dependency must resolve against the
 # registry at `cargo publish` time, which a forward reference can't satisfy.
 chematic-smarts = { path = "../chematic-smarts" }
+
+[[example]]
+name = "cif_molecules_dump"
+required-features = ["crystal"]
