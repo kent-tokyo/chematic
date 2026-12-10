@@ -18,12 +18,16 @@ SAME = [
     ("O[C@H]1[C@@H](O)[C@@H](O)1", "O[C@@H]1[C@H](O)[C@H](O)1"),
     ("C[S@](=O)c1ccccc1", "O=[S@@](C)c1ccccc1"), ("[C@@H](F)(Cl)Br", "F[C@H](Cl)Br"),
     ("O=C([C@@](C([H])([H])[H])([H])N([H])[H])O[H]", "N[C@@H](C)C(=O)O"),
+    # 1-substituted adamantane: bridgeheads carry no stereo information
+    ("OC1=CC=CC=C1[C@]23C[C@@H]4C[C@H](C2)C[C@@H](C4)C3", "Oc1ccccc1C12CC3CC(CC(C3)C1)C2"),
+    ("O=c1cccc[nH]1", "O=C1C=CC=CN1"),
 ]
 DIFFERENT = [
     ("F/C=C/F", "F/C=C\\F"), ("N[C@@H](C)C(=O)O", "N[C@H](C)C(=O)O"),
     ("C[C@H]1CC[C@@H](C)CC1", "C[C@H]1CC[C@H](C)CC1"),
     ("C[S@](=O)c1ccccc1", "C[S@@](=O)c1ccccc1"), ("N[C@@H](C)C(=O)O", "NC(C)C(=O)O"),
     ("[13CH3][C@@H](O)C", "C[C@@H](O)C"),
+    ("CC1(C)[C@@H]2CC[C@@]1(C)C(=O)C2", "CC1(C)[C@H]2CC[C@]1(C)C(=O)C2"),  # camphor enantiomers
 ]
 ROUNDTRIP = ["N[C@@H](C)C(=O)O", "F/C=C/F", "CC/C=C(/C)C[C@@H](O)[C@H](Cl)CC/C=C\\C",
              "O=C(O)[C@@H]1C[C@H](O)CN1", "C[C@]12CC[C@H]3[C@@H](CC=C4C[C@@H](O)CC[C@]34C)[C@@H]1CC[C@@H]2O"]

@@ -2,8 +2,9 @@
 
 Eligibility (fixed in PROTOCOL amendment 1; applies to truth built from 3D):
 
-* tetrahedral: any atom with 4 neighbours (explicit H included); with 3
-  neighbours: S, Se, Te, P, As (pyramidal, no slow-inversion question),
+* tetrahedral: any atom with 4 neighbours (explicit H included), or 3 single-bonded
+  neighbours plus one implicit H; with 3 neighbours and no H:
+  S, Se, Te, P, As (pyramidal, no slow-inversion question),
   N only in a 3-membered ring or as a bridgehead (another atom, not bonded
   to it, reachable by 3 vertex-disjoint paths).
 * double bond: order 2 between C/N/Si atoms, not in a ring smaller than 8,
@@ -49,16 +50,19 @@ def _bridgehead_n(mol, adj, c) -> bool:
 
 def eligible_tetra(mol, adj, rings, c) -> bool:
     nb = adj[c]
-    el = mol.atoms[c].element
+    at = mol.atoms[c]
     if len(nb) == 4:
         return True
     if len(nb) != 3:
         return False
-    if el in PYRAMIDAL_3:
+    single = all(mol.order(c, x) == 1 for x in nb)
+    if at.hcount == 1:
+        return single
+    if at.hcount:
+        return False
+    if at.element in PYRAMIDAL_3:
         return True
-    if el == "N" and mol.atoms[c].charge == 0:
-        if any(mol.order(c, x) != 1 for x in nb):
-            return False
+    if at.element == "N" and at.charge == 0 and single:
         if any(rings.get(key(c, x)) == 3 for x in nb):
             return True
         return _bridgehead_n(mol, adj, c)
@@ -130,12 +134,17 @@ def db_from_coords(mol, coords, ambiguous=None) -> dict:
     return out
 
 
+WEDGE_TOL = 0.05  # |signed volume| of the unit-vector drawing below this = ambiguous
+
+
 def centre_sign(nb, pts) -> int:
-    """Sign of a 2D wedge drawing; 0 when the drawing does not decide it."""
+    """Sign of a 2D wedge drawing; 0 when the drawing does not decide it
+    (IUPAC 2006 ST-1.2: e.g. a T-shaped centre with two in-plane bonds at
+    180 degrees, which toolkits read in opposite ways)."""
     p = [pts[x] for x in nb]
     if len(p) == 3:
         p.append(tuple(-sum(q[k] for q in p) for k in range(3)))
     v = sign4_points(p)
-    if abs(v) < 1e-3:
+    if abs(v) < WEDGE_TOL:
         return 0
     return 1 if v > 0 else -1

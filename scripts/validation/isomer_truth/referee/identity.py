@@ -152,6 +152,65 @@ def cleanup(mol: Mol) -> Mol:
                     del out.db[el[1]]
                 changed = True
                 break
+    return cleanup_cages(out)
+
+
+def _bridgeheads(mol: Mol) -> dict:
+    """Tetrahedral centres that are bridgeheads of a bridged ring system,
+    grouped by ring system: {group id: [centre, ...]}."""
+    from networkx.algorithms.connectivity import local_node_connectivity
+
+    rings = ring_bond_size(mol)
+    ring_adj = {i: [] for i in range(len(mol.atoms))}
+    for (a, b) in rings:
+        ring_adj[a].append(b)
+        ring_adj[b].append(a)
+    g = nx.Graph()
+    g.add_nodes_from(range(len(mol.atoms)))
+    g.add_edges_from(mol.bonds)
+    heads = []
+    for c in mol.tetra:
+        if len(ring_adj[c]) < 3:
+            continue
+        nbrs = set(mol.neighbors(c))
+        for x in range(len(mol.atoms)):
+            if x != c and x not in nbrs and len(ring_adj[x]) >= 3 \
+                    and local_node_connectivity(g, c, x) >= 3:
+                heads.append(c)
+                break
+    groups = {}
+    rg = nx.Graph()
+    rg.add_nodes_from(range(len(mol.atoms)))
+    rg.add_edges_from(rings)
+    comp = {}
+    for k, nodes in enumerate(nx.connected_components(rg)):
+        for n in nodes:
+            comp[n] = k
+    for c in heads:
+        groups.setdefault(comp[c], []).append(c)
+    return groups
+
+
+def cleanup_cages(mol: Mol) -> Mol:
+    """Drop a ring system's bridgehead specifications when inverting all of
+    them together gives the same molecule (e.g. 1-substituted adamantane:
+    single bridgeheads cannot invert, and the cage as a whole is achiral)."""
+    groups = _bridgeheads(mol)
+    if not groups:
+        return mol
+    out = mol.copy()
+    g = constitution_graph(out)
+    autos = list(mappings(out, out, g, g))
+    for members in groups.values():
+        if len(members) < 2:
+            continue
+        inv = out.copy()
+        for c in members:
+            n, s = inv.tetra[c]
+            inv.tetra[c] = (n, -s)
+        if any(stereo_equal(out, inv, m) for m in autos):
+            for c in members:
+                del out.tetra[c]
     return out
 
 

@@ -88,7 +88,9 @@ def grade_path(adapter, truth, inputs, src, dst):
         return {"outcome": "failed", "error": f"unreadable output: {exc}"[:200], "output": text[:2000]}
     res = I.grade(truth, out)
     if out.flags:
-        res["flags"] = [f[0] for f in out.flags]
+        res["flags"] = sorted({f[0] for f in out.flags})
+        if res["outcome"] == "stereo_loss" and "ambiguous_wedge" in res["flags"]:
+            res["outcome"] = "ambiguous_drawing"
     if res["outcome"] != "correct":
         res["output"] = text[:4000]
     return res

@@ -305,3 +305,27 @@ project's working copies.
    development container cannot reach wwPDB/RCSB), so the people fixing
    chematic do not see the scored components before the final run. The
    pilot set (2018) is fetched the same way and may be inspected.
+
+## Amendment 2 (2026-12-10, after the pilot only; no scored set fetched)
+
+Referee changes found with the 2018 pilot (inspectable by design):
+
+1. Aromatic SMILES atoms with an exocyclic double bond (`O=c1cccc[nH]1`)
+   were not kekulized; fixed (it had made 100+ RDKit/Open Babel SMILES
+   outputs unreadable).
+2. A wedge or hash whose narrow end is an atom that cannot be a
+   tetrahedral centre (for example an sp2 carbon) carries no meaning
+   (IUPAC 2006 ST-1) and is ignored; the same eligibility rule as for 3D
+   now applies to drawings (an atom with three single-bonded neighbours
+   and one implicit H is eligible).
+3. **Ambiguous drawings.** A wedged centre whose drawing has an unsigned
+   volume below 0.05 (unit bond vectors, wedge z = ±1; typically a
+   T-shaped centre with two plain bonds at 180°) is read as unspecified
+   and the item is reported as `ambiguous_drawing`, which is not correct.
+   Pilot evidence: 2D molfiles written by RDKit 2026.9.3 and chematic 1.3.4
+   for bridged bicyclic amines (pilot components JOG, JO7, DV5) are read
+   back correctly by RDKit and chematic but as the other enantiomer by Open
+   Babel 3.2.1 and CDK 2.14.1.
+4. **Cages.** When inverting all bridgehead specifications of one ring
+   system together gives the same molecule (1-substituted adamantane), they
+   carry no stereo information and are dropped before comparison.

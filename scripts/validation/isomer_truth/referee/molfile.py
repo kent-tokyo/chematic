@@ -217,22 +217,26 @@ def _parse_v3000(lines):
 
 
 def _stereo_2d(mol, coords, wedges, either_db, wavy_atoms):
-    from .geometry import centre_sign, ring_size_ok
+    from .geometry import centre_sign, eligible_tetra, ring_size_ok
+    from .model import ring_bond_size as _rbs
 
     adj = mol.adjacency()
+    rings_all = _rbs(mol, adj)
     centres = {}
     for (a, b), z in wedges.items():
         centres.setdefault(a, {})[b] = z
     for c, lifted in centres.items():
         nb = adj[c]
-        if len(nb) not in (3, 4):
-            continue
+        if len(nb) not in (3, 4) or not eligible_tetra(mol, adj, rings_all, c):
+            continue  # IUPAC ST-1: a wedge at a non-stereogenic-capable atom means nothing
         pts = {}
         for x in nb:
             dx, dy = coords[x][0] - coords[c][0], coords[x][1] - coords[c][1]
             r = math.hypot(dx, dy) or 1.0
             pts[x] = (dx / r, dy / r, float(lifted.get(x, 0)))
         sign = centre_sign(nb, pts)
+        if not sign:
+            mol.flags.append(("ambiguous_wedge", c))
         if sign:
             order = tuple(nb) if len(nb) == 4 else tuple(nb) + (-1,)
             mol.tetra[c] = (order, sign)
