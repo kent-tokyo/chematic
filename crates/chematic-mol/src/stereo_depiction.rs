@@ -891,6 +891,8 @@ fn place_wedges(
                     mol.bond(b).order,
                     BondOrder::Single | BondOrder::Up | BondOrder::Down
                 ) && !wedges.contains_key(&b)
+                    // A wiggly bond keeps its own "unknown" mark.
+                    && !mol.bond_stereo_is_unspecified(b)
             })
             .map(|(nb, b)| {
                 // Prefer a terminal, non-ring, non-stereocentre neighbour
