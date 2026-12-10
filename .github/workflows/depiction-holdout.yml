@@ -34,7 +34,8 @@ jobs:
         run: |
           curl -fsSL -o uspto50k.csv.gz https://raw.githubusercontent.com/ml-jku/mhn-react/a3e0cc6fe3b8715f2e9b91352a0b66893b4aa560/data/USPTO_50k_MHN_prepro.csv.gz
           echo 'be7a15e61a8c22cd2bf48be8ce710bbe98843a60a8cf7b3d2d1b667768253c23  uspto50k.csv.gz' | sha256sum -c -
-          sha=$(curl -fsSL https://api.github.com/repos/connorcoley/retrosim/commits/master | python -c 'import json,sys; print(json.load(sys.stdin)["sha"])')
+          curl -fsSL -o retrosim-commit.json https://api.github.com/repos/connorcoley/retrosim/commits/master
+          sha=$(python -c 'import json; print(json.load(open("retrosim-commit.json"))["sha"])')
           echo "retrosim $sha" | tee -a source-sha.txt
           curl -fsSL -o retrosim.csv "https://raw.githubusercontent.com/connorcoley/retrosim/$sha/retrosim/data/data_processed.csv"
           sha256sum retrosim.csv | tee -a source-sha.txt
