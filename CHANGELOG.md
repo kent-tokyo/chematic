@@ -31,6 +31,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `chematic_mol::cif_molecules` (Rust, feature `crystal`) and Python
+  `chematic.cif_molecules(text)`: complete, symmetry-distinct molecules from a
+  crystal CIF. Applies the symmetry operations listed in the file, bonds
+  atoms across cell boundaries, keeps the major disorder part, merges
+  symmetry-generated rows that a file lists again, reports polymeric /
+  framework components separately with their dimensionality, and gives each
+  molecule its copies per cell. Development set (101 PyXtal/CrystaLattE
+  CIFs): moiety formulas equal in 31 of 32 checkable files (the other file's
+  moiety formula is wrong), Open Babel 3.1.1 in 24. A pre-registered COD
+  unseen-set check is in
+  `benchmarks/2026-12-10-cif-molecules-cod-holdout/PROTOCOL.md`.
+
 - Standard IUPAC InChI in WASM: the `native-inchi` feature of
   `chematic-inchi` now builds for `wasm32-unknown-unknown` (the InChI 1.07.5
   sources are compiled with clang against a bundled C library shim), and
