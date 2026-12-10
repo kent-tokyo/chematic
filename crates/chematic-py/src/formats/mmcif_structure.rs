@@ -71,9 +71,17 @@ pub(super) fn mmcif_residue_contacts<'py>(
     alt_id: Option<&str>,
 ) -> PyResult<Vec<Bound<'py, PyDict>>> {
     let structure = read_structure(text).map_err(structure_error)?;
-    structure
+    let contacts = structure
         .residue_contacts(residue_index, alt_id, cutoff_angstrom)
-        .map_err(structure_error)?
+        .map_err(structure_error)?;
+    contact_dicts(py, contacts)
+}
+
+pub(super) fn contact_dicts(
+    py: Python<'_>,
+    contacts: Vec<chematic_mol::MmcifResidueContact>,
+) -> PyResult<Vec<Bound<'_, PyDict>>> {
+    contacts
         .into_iter()
         .map(|contact| {
             let result = PyDict::new(py);

@@ -31,6 +31,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `MmcifStructure` (Python) / `MmcifMacromolecule::select` (Rust): parse an
+  mmCIF file once and select atoms by molecule kind (polymer, ligand,
+  water, metal, branched), polymer type (protein, DNA, RNA), author or
+  label chain, residue range, component, atom name, element, model and
+  alternate location. Selections are sets of source atom rows with union,
+  intersection and difference, and `contacts` finds the nearest pair per
+  neighboring residue (same result as `mmcif_residue_contacts` for one
+  residue). Reusing the parsed structure makes a repeated 1AKE ligand
+  contact query about 10x faster than re-parsing.
+
 - Standard IUPAC InChI in WASM: the `native-inchi` feature of
   `chematic-inchi` now builds for `wasm32-unknown-unknown` (the InChI 1.07.5
   sources are compiled with clang against a bundled C library shim), and
