@@ -32,9 +32,10 @@ organometallics, solvates and disorder.
 | fewer fragments than the moiety | 3 |
 
 Only the first and last two rows are clear chematic errors; the salt and
-per-fraction rows follow conventions of the moiety field. The 73 RDKit
-failures are mostly metal complexes (dative bonds perceived as covalent
-bonds that exceed valence) and the same disorder fragments.
+per-fraction rows follow conventions of the moiety field. Of the 72 listed
+RDKit failures, 39 contain a metal or metalloid (bonds to the metal
+perceived as covalent bonds that exceed valence); the rest are mostly the
+same disorder fragments.
 
 The three files over the limit are large cells; the periodic bond search
 compares every atom pair.
