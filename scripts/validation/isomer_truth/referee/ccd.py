@@ -151,6 +151,7 @@ def build(block: dict):
             "type": items.get("_chem_comp.type")}
     mol.coords = ideal
     truth = cleanup(fold_hydrogens(mol.copy()))
+    full = mol.copy()  # with explicit H, for 3D inputs
     stereo_atoms_amb = [e for e in amb]
     if stereo_atoms_amb:
         # an eligible element too flat to read is only a problem if it
@@ -173,6 +174,7 @@ def build(block: dict):
     info["referee_only"] = sorted(ours - flagged)  # e.g. ring cis/trans, r/s
     if flagged - ours:
         return None, {**info, "excluded": "ccd_flags_disagree"}
+    truth.full = full
     return truth, info
 
 

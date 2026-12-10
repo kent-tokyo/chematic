@@ -41,7 +41,16 @@ def make_inputs(name, truth, coords3d):
                 break
         else:
             notes.append(f"{order}:smi_unwritable")
-        inp["mol3d"] = RM.write_v2000(mol, xyz)
+        full = getattr(truth, "full", None)
+        if full is not None:
+            fmol = full if order == "orig" else permuted(full, seed_of(name, "perm3d"))[0]
+            m3 = RM.write_v2000(fmol, fmol.coords)
+        else:
+            m3 = RM.write_v2000(mol, xyz)
+        if I.identical(RM.parse(m3), truth):
+            inp["mol3d"] = m3
+        else:
+            notes.append(f"{order}:mol3d_unreadable")
         for plane in range(3):
             c2, wedges = drawing(mol, xyz, plane)
             m2 = RM.write_v2000(mol, c2, wedges)

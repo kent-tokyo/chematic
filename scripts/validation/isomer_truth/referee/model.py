@@ -45,6 +45,7 @@ class Mol:
     db: dict = field(default_factory=dict)
     coords: list | None = None  # per-atom (x, y, z) when known
     flags: list = field(default_factory=list)  # reader notes, e.g. ambiguity
+    full: object = None  # unfolded molecule with explicit H (CCD truth only)
 
     def add_atom(self, atom: Atom) -> int:
         self.atoms.append(atom)
