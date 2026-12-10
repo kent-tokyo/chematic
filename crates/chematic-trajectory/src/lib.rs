@@ -17,6 +17,7 @@ pub mod periodic;
 pub mod periodic_contacts;
 pub mod periodic_geometry;
 pub mod rdf;
+pub mod stream;
 pub mod trr;
 pub mod trr_index;
 pub mod trr_write;

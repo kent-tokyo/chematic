@@ -76,14 +76,25 @@ impl PyMoleculeBatch {
     }
 
     /// Parse SMILES into a Rust-retained molecule batch.
+    ///
+    /// Parsing runs in parallel (rayon; ``RAYON_NUM_THREADS`` caps the
+    /// threads) and keeps input order. On failure the error names the first
+    /// invalid SMILES in input order, as with sequential parsing.
     #[staticmethod]
-    fn from_smiles(smiles: Vec<String>) -> PyResult<Self> {
-        let molecules = smiles
+    fn from_smiles(py: Python<'_>, smiles: Vec<String>) -> PyResult<Self> {
+        use rayon::prelude::*;
+        let parsed: Vec<Result<chematic_core::Molecule, String>> = py.detach(|| {
+            smiles
+                .par_iter()
+                .map(|text| chematic_smiles::parse(text).map_err(|e| e.to_string()))
+                .collect()
+        });
+        let molecules = parsed
             .into_iter()
-            .map(|text| {
-                chematic_smiles::parse(&text)
+            .map(|result| {
+                result
                     .map(Arc::new)
-                    .map_err(|e| crate::errors::malformed("smiles", e.to_string()))
+                    .map_err(|e| crate::errors::malformed("smiles", e))
             })
             .collect::<PyResult<Vec<_>>>()?;
         Ok(Self {
@@ -120,14 +131,18 @@ impl PyMoleculeBatch {
     ) -> PyResult<Vec<Vec<u8>>> {
         use crate::mol_methods::{python_rdkit_morgan_config, rdkit_morgan_bytes};
         let config = python_rdkit_morgan_config(radius, nbits, include_chirality)?;
+        // Parallel over molecules in input order; the error reported is the
+        // first failing molecule in input order.
+        use rayon::prelude::*;
         py.detach(|| {
-            self.molecules
-                .iter()
+            let rows: Vec<_> = self
+                .molecules
+                .par_iter()
+                .map(|mol| rdkit_morgan_bytes(mol, &config, count_simulation))
+                .collect();
+            rows.into_iter()
                 .enumerate()
-                .map(|(index, mol)| {
-                    rdkit_morgan_bytes(mol, &config, count_simulation)
-                        .map_err(|error| (index, error))
-                })
+                .map(|(index, row)| row.map_err(|error| (index, error)))
                 .collect::<Result<Vec<_>, _>>()
         })
         .map_err(|(index, error)| PyValueError::new_err(format!("molecule {index}: {error}")))

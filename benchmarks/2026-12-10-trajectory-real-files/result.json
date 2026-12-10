@@ -1,0 +1,1131 @@
+{
+ "protocol": "benchmarks/2026-12-10-trajectory-real-files/PROTOCOL.md",
+ "versions": {
+  "chematic": "1.3.4",
+  "MDAnalysis": "2.11.0",
+  "MDAnalysisTests": "2.11.0",
+  "mdtraj": "1.11.2",
+  "numpy": "2.5.3",
+  "python": "3.13.18"
+ },
+ "host": "Linux-6.18.44-fc-v1422-x86_64-with-glibc2.39",
+ "files": [
+  {
+   "file": "adk_oplsaa.xtc",
+   "format": "xtc",
+   "bytes": 1651716,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 10,
+     "worst": {
+      "positions": 1.4038085936363132e-05,
+      "cell_length": 7.505548367703341e-06,
+      "cell_angle": 1.8706988100802846e-06,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 10,
+     "worst": {
+      "positions": 1.4038085936363132e-05,
+      "cell_length": 3.814697265625e-06,
+      "cell_angle": 1.065719359871764e-06,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 10,
+    "sequential_frames": 10,
+    "reads": 10,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "file": "cobrotoxin.xtc",
+   "format": "xtc",
+   "bytes": 197736,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 3,
+     "worst": {
+      "positions": 6.713867186647349e-06,
+      "cell_length": 1.9073486328125e-06,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 3,
+     "worst": {
+      "positions": 6.713867186647349e-06,
+      "cell_length": 1.9073486328125e-06,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 3,
+    "sequential_frames": 3,
+    "reads": 3,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "file": "YiiP_lipids.xtc",
+   "format": "xtc",
+   "bytes": 822240,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 5,
+     "worst": {
+      "positions": 1.4038085936363132e-05,
+      "cell_length": 4.680167194237583e-06,
+      "cell_angle": 3.3203161535766412e-06,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 5,
+     "worst": {
+      "positions": 1.4038085936363132e-05,
+      "cell_length": 3.814697265625e-06,
+      "cell_angle": 1.4379941575271005e-06,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 5,
+    "sequential_frames": 5,
+    "reads": 5,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "file": "aux_edr.xtc",
+   "format": "xtc",
+   "bytes": 496328,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 4,
+     "worst": {
+      "positions": 9.155273431815658e-06,
+      "cell_length": 2.86102294921875e-06,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 4,
+     "worst": {
+      "positions": 9.155273431815658e-06,
+      "cell_length": 2.86102294921875e-06,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 4,
+    "sequential_frames": 4,
+    "reads": 4,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "file": "xyz_random_walk.xtc",
+   "format": "xtc",
+   "bytes": 57380,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 100,
+     "worst": {
+      "positions": 4.577636715907829e-06,
+      "cell_length": 0.0,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 100,
+     "worst": {
+      "positions": 4.577636715907829e-06,
+      "cell_length": 0.0,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 100,
+    "sequential_frames": 100,
+    "reads": 100,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "file": "xtc_test_only_10_frame_10_atoms.xtc",
+   "format": "xtc",
+   "bytes": 1040,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 10,
+     "worst": {
+      "positions": 7.62939453125e-06,
+      "cell_length": 0.0,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 10,
+     "worst": {
+      "positions": 7.62939453125e-06,
+      "cell_length": 0.0,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 10,
+    "sequential_frames": 10,
+    "reads": 10,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "file": "test.xtc",
+   "format": "xtc",
+   "bytes": 580,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 5,
+     "worst": {
+      "positions": 7.62939453125e-06,
+      "cell_length": 3.814697265625e-06,
+      "cell_angle": 3.3772779772789363e-06,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 5,
+     "worst": {
+      "positions": 7.62939453125e-06,
+      "cell_length": 3.814697265625e-06,
+      "cell_angle": 9.743801143713426e-07,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 5,
+    "sequential_frames": 5,
+    "reads": 5,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "file": "adk_oplsaa.trr",
+   "format": "trr",
+   "bytes": 11444640,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 10,
+     "worst": {
+      "positions": 3.814697265625e-06,
+      "cell_length": 7.505548367703341e-06,
+      "cell_angle": 1.8706988100802846e-06,
+      "velocities": 1.9073486328125e-06,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 10,
+     "worst": {
+      "positions": 3.814697265625e-06,
+      "cell_length": 3.814697265625e-06,
+      "cell_angle": 1.065719359871764e-06,
+      "velocities": 1.9073486328125e-06,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 10,
+    "sequential_frames": 10,
+    "reads": 10,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "file": "cobrotoxin.trr",
+   "format": "trr",
+   "bytes": 2093940,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 3,
+     "worst": {
+      "positions": 1.9073486328125e-06,
+      "cell_length": 1.9073486328125e-06,
+      "cell_angle": 0.0,
+      "velocities": 1.9073486328125e-06,
+      "forces": 1.8310546863631316e-05,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 3,
+     "worst": {
+      "positions": 1.9073486328125e-06,
+      "cell_length": 1.9073486328125e-06,
+      "cell_angle": 0.0,
+      "velocities": 1.9073486328125e-06,
+      "forces": 1.2207031261368684e-05,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 3,
+    "sequential_frames": 3,
+    "reads": 3,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "file": "trr_test_only_10_frame_10_atoms.trr",
+   "format": "trr",
+   "bytes": 4800,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 10,
+     "worst": {
+      "positions": 0.0,
+      "cell_length": 0.0,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 1.4305114737211966e-07,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 10,
+     "worst": {
+      "positions": 0.0,
+      "cell_length": 0.0,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 9.536743172944284e-08,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 10,
+    "sequential_frames": 10,
+    "reads": 10,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "file": "surface.trr",
+   "format": "trr",
+   "bytes": 1320,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 1,
+     "worst": {
+      "positions": 4.76837158203125e-07,
+      "cell_length": 9.5367431640625e-07,
+      "cell_angle": 9.804917482370001e-07,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 1,
+     "worst": {
+      "positions": 4.76837158203125e-07,
+      "cell_length": 9.5367431640625e-07,
+      "cell_angle": 6.328154000811992e-08,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 1,
+    "sequential_frames": 1,
+    "reads": 1,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "file": "test.trr",
+   "format": "trr",
+   "bytes": 1500,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 5,
+     "worst": {
+      "positions": 7.62939453125e-06,
+      "cell_length": 3.814697265625e-06,
+      "cell_angle": 3.3772779772789363e-06,
+      "velocities": 7.152557373046875e-07,
+      "forces": 7.152557368605983e-08,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 5,
+     "worst": {
+      "positions": 7.62939453125e-06,
+      "cell_length": 3.814697265625e-06,
+      "cell_angle": 9.743801143713426e-07,
+      "velocities": 7.152557373046875e-07,
+      "forces": 4.768371586472142e-08,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 5,
+    "sequential_frames": 5,
+    "reads": 5,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "file": "adk_dims.dcd",
+   "format": "dcd",
+   "bytes": 3931724,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 98,
+     "worst": {
+      "positions": 0.0,
+      "cell_length": 0.0,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 98,
+     "worst": {
+      "positions": 0.0,
+      "cell_length": 0.0,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 98,
+    "sequential_frames": 98,
+    "reads": 98,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "file": "adk_dims2.dcd",
+   "format": "dcd",
+   "bytes": 4097820,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 102,
+     "worst": {
+      "positions": 0.0,
+      "cell_length": 0.0,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 102,
+     "worst": {
+      "positions": 0.0,
+      "cell_length": 0.0,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 102,
+    "sequential_frames": 102,
+    "reads": 102,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "file": "adk_gbis_tmd-fast1_NAMD.dcd",
+   "format": "dcd",
+   "bytes": 4011876,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 100,
+     "worst": {
+      "positions": 0.0,
+      "cell_length": 0.0,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 100,
+     "worst": {
+      "positions": 0.0,
+      "cell_length": 0.0,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 100,
+    "sequential_frames": 100,
+    "reads": 100,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "file": "SiN_tric_namd.dcd",
+   "format": "dcd",
+   "bytes": 66896,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 1,
+     "worst": {
+      "positions": 0.0,
+      "cell_length": 0.0,
+      "cell_angle": 7.105427357601002e-15,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 1,
+     "worst": {
+      "positions": 0.0,
+      "cell_length": 0.0,
+      "cell_angle": 7.105427357601002e-15,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 1,
+    "sequential_frames": 1,
+    "reads": 1,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "file": "tip125_tric_C36.dcd",
+   "format": "dcd",
+   "bytes": 46396,
+   "chematic": "refused: DCD: Invalid(\"cell angle\")",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 10,
+     "ok": false,
+     "failures": [
+      "chematic refused a file this library reads"
+     ]
+    },
+    {
+     "against": "mdtraj",
+     "frames": 10,
+     "ok": false,
+     "failures": [
+      "chematic refused a file this library reads"
+     ]
+    }
+   ],
+   "indexed": null,
+   "ok": false,
+   "with_auto_cell": {
+    "chematic": "read",
+    "comparisons": [
+     {
+      "against": "MDAnalysis",
+      "frames": 10,
+      "worst": {
+       "positions": 0.0,
+       "cell_length": 1.8275968756142902e-06,
+       "cell_angle": 3.76227716003541e-06,
+       "velocities": 0.0,
+       "forces": 0.0,
+       "time": 0.0
+      },
+      "failures": [],
+      "ok": true
+     },
+     {
+      "against": "mdtraj",
+      "frames": 6,
+      "worst": {
+       "positions": 0.0,
+       "cell_length": 5.210546413778516,
+       "cell_angle": 93.93617318957682,
+       "velocities": 0.0,
+       "forces": 0.0,
+       "time": 0.0
+      },
+      "failures": [
+       "frame 0 cell [35.44603664520517, 35.06156057409421, 34.15850314448636, 91.32802294581766, 61.735207019527024, 44.40702702391767] vs [30.841835021972656, 31.780088424682617, 32.67008972167969, -2.6081502437591553, 9.626322746276855, 14.578634262084961]",
+       "frame 1 cell [34.65957368494012, 34.2268866772379, 33.09896582225968, 90.56206177005296, 61.791915594108886, 44.145487399022315] vs [30.199209213256836, 31.036033630371094, 31.686418533325195, -2.287245750427246, 9.288752555847168, 14.248257637023926]",
+       "frame 2 cell [34.52771541953165, 34.664219249445395, 33.538814418084456, 90.55859160203644, 63.112279039123464, 40.140435097462976] vs [29.46869468688965, 30.900745391845703, 32.18914794921875, -2.419036865234375, 9.102690696716309, 15.520960807800293]",
+       "frame 3 cell [34.437492237202456, 33.384318172360864, 34.02132721694783, 88.82456835960298, 64.98057189847674, 36.77396730782657] vs [29.321285247802734, 29.257883071899414, 32.91401672363281, -1.7894256114959717, 8.421175003051758, 15.977702140808105]",
+       "frame 4 cell [33.731290709044195, 32.47751766228313, 34.18961255051304, 89.88101529490467, 65.8903154511376, 36.10921248099523] vs [28.637752532958984, 28.272932052612305, 33.13810348510742, -2.0672426223754883, 8.156107902526855, 15.847932815551758]",
+       "frame 5 cell [33.78703490865156, 31.903165271618633, 34.98833051495815, 90.03091858124927, 66.12876505378107, 35.07141224796365] vs [28.576488494873047, 27.487131118774414, 33.94450759887695, -2.1535215377807617, 8.20464038848877, 16.050918579101562]"
+      ],
+      "ok": false
+     }
+    ]
+   }
+  },
+  {
+   "file": "ifabp_apo_100mM.dcd",
+   "format": "dcd",
+   "bytes": 745936,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 5,
+     "worst": {
+      "positions": 0.0,
+      "cell_length": 1.861572265227096e-06,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 5,
+     "worst": {
+      "positions": 0.0,
+      "cell_length": 1.861572265227096e-06,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 5,
+    "sequential_frames": 5,
+    "reads": 5,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "file": "watdyn.dcd",
+   "format": "dcd",
+   "bytes": 2876,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 10,
+     "worst": {
+      "positions": 0.0,
+      "cell_length": 0.0,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 10,
+     "worst": {
+      "positions": 0.0,
+      "cell_length": 0.0,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 10,
+    "sequential_frames": 10,
+    "reads": 10,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "file": "test.dcd",
+   "format": "dcd",
+   "bytes": 1056,
+   "chematic": "refused: DCD: Invalid(\"cell angle\")",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 5,
+     "ok": false,
+     "failures": [
+      "chematic refused a file this library reads"
+     ]
+    },
+    {
+     "against": "mdtraj",
+     "frames": 5,
+     "ok": false,
+     "failures": [
+      "chematic refused a file this library reads"
+     ]
+    }
+   ],
+   "indexed": null,
+   "ok": false,
+   "with_auto_cell": {
+    "chematic": "read",
+    "comparisons": [
+     {
+      "against": "MDAnalysis",
+      "frames": 5,
+      "worst": {
+       "positions": 0.0,
+       "cell_length": 1.4210854715202004e-14,
+       "cell_angle": 0.0,
+       "velocities": 0.0,
+       "forces": 0.0,
+       "time": 0.0
+      },
+      "failures": [],
+      "ok": true
+     },
+     {
+      "against": "mdtraj",
+      "frames": 5,
+      "worst": {
+       "positions": 0.0,
+       "cell_length": 1.4210854715202004e-14,
+       "cell_angle": 0.0,
+       "velocities": 0.0,
+       "forces": 0.0,
+       "time": 0.0
+      },
+      "failures": [],
+      "ok": true
+     }
+    ]
+   }
+  }
+ ],
+ "empty_dcd": {
+  "chematic": "refused: ValueError",
+  "MDAnalysis": "refused: OSError",
+  "mdtraj": "refused: OSError"
+ },
+ "big": [
+  {
+   "file": "big.xtc",
+   "format": "xtc",
+   "bytes": 269229708,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 1630,
+     "worst": {
+      "positions": 1.4038085936363132e-05,
+      "cell_length": 7.505548367703341e-06,
+      "cell_angle": 1.8706988100802846e-06,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 1630,
+     "worst": {
+      "positions": 1.4038085936363132e-05,
+      "cell_length": 3.814697265625e-06,
+      "cell_angle": 1.065719359871764e-06,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 1630,
+    "sequential_frames": 1630,
+    "reads": 200,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true,
+   "memory_and_time": [
+    {
+     "tool": "chematic",
+     "frames": 1630,
+     "sequential_s": 1.914,
+     "rss_growth_mib": 6.4
+    },
+    {
+     "tool": "MDAnalysis",
+     "frames": 1630,
+     "sequential_s": 2.089,
+     "rss_growth_mib": 4.0
+    },
+    {
+     "tool": "mdtraj",
+     "frames": 1630,
+     "sequential_s": 1.926,
+     "rss_growth_mib": 2.5
+    }
+   ]
+  },
+  {
+   "file": "big.trr",
+   "format": "trr",
+   "bytes": 274671360,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 240,
+     "worst": {
+      "positions": 3.814697265625e-06,
+      "cell_length": 7.505548367703341e-06,
+      "cell_angle": 1.8706988100802846e-06,
+      "velocities": 1.9073486328125e-06,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 240,
+     "worst": {
+      "positions": 3.814697265625e-06,
+      "cell_length": 3.814697265625e-06,
+      "cell_angle": 1.065719359871764e-06,
+      "velocities": 1.9073486328125e-06,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 240,
+    "sequential_frames": 240,
+    "reads": 200,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true,
+   "memory_and_time": [
+    {
+     "tool": "chematic",
+     "frames": 240,
+     "sequential_s": 0.914,
+     "rss_growth_mib": 9.2
+    },
+    {
+     "tool": "MDAnalysis",
+     "frames": 240,
+     "sequential_s": 1.469,
+     "rss_growth_mib": 5.0
+    },
+    {
+     "tool": "mdtraj",
+     "frames": 240,
+     "sequential_s": 1.363,
+     "rss_growth_mib": 4.6
+    }
+   ]
+  },
+  {
+   "file": "big.dcd",
+   "format": "dcd",
+   "bytes": 271264668,
+   "chematic": "read",
+   "comparisons": [
+    {
+     "against": "MDAnalysis",
+     "frames": 6762,
+     "worst": {
+      "positions": 0.0,
+      "cell_length": 0.0,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    },
+    {
+     "against": "mdtraj",
+     "frames": 6762,
+     "worst": {
+      "positions": 0.0,
+      "cell_length": 0.0,
+      "cell_angle": 0.0,
+      "velocities": 0.0,
+      "forces": 0.0,
+      "time": 0.0
+     },
+     "failures": [],
+     "ok": true
+    }
+   ],
+   "indexed": {
+    "frames": 6762,
+    "sequential_frames": 6762,
+    "reads": 200,
+    "mismatches": 0,
+    "ok": true
+   },
+   "ok": true,
+   "memory_and_time": [
+    {
+     "tool": "chematic",
+     "frames": 6762,
+     "sequential_s": 0.149,
+     "rss_growth_mib": 2.2
+    },
+    {
+     "tool": "MDAnalysis",
+     "frames": 6762,
+     "sequential_s": 0.256,
+     "rss_growth_mib": 0.5
+    },
+    {
+     "tool": "mdtraj",
+     "frames": 6762,
+     "sequential_s": 0.11,
+     "rss_growth_mib": 0.2
+    }
+   ]
+  }
+ ],
+ "passed": false
+}

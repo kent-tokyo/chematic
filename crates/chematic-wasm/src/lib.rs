@@ -12,6 +12,10 @@ pub use trajectory::*;
 mod trajectory_io;
 #[cfg(feature = "trajectory")]
 pub use trajectory_io::*;
+#[cfg(feature = "trajectory")]
+mod trajectory_stream;
+#[cfg(feature = "trajectory")]
+pub use trajectory_stream::*;
 mod dlpoly_history;
 pub use dlpoly_history::*;
 mod qchem_input;

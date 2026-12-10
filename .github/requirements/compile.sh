@@ -10,7 +10,7 @@ cd "$(dirname "$0")"
 for in_file in *.in; do
   name="${in_file%.in}"
   case "$name" in
-    maturin-fpsim2) python_floor=3.11 ;;   # FPSim2 0.7.5 needs >= 3.11
+    maturin-fpsim2|toolkit-landscape) python_floor=3.11 ;;   # FPSim2 0.7.5 needs >= 3.11
     docs) python_floor=3.10 ;;             # mkdocstrings 1.0.6 needs >= 3.10
     *) python_floor=3.9 ;;
   esac

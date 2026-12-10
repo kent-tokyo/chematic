@@ -8,6 +8,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Performance
+
+- `sa_score` no longer builds the full ring descriptor bundle (rotatable
+  bonds, HBA, aromatic rings, ring families) for the three ring values it
+  reads; about 1.6x faster per molecule, scores bit-identical. This undoes
+  the slowdown introduced in 1.0.38.
+- Augmented ring set (used by aromaticity perception, aromatic ring counts,
+  ring descriptors and ETKDG ring classification): candidate XOR rings that
+  repeat a known ring or are not one simple cycle are rejected before the
+  cycle is rebuilt; about 3x faster, identical rings on 48.8k molecules.
+- Python `MoleculeBatch.from_smiles` and `MoleculeBatch.rdkit_ecfp_config`
+  run in parallel (rayon; `RAYON_NUM_THREADS` caps the threads). Output
+  order and the first-failure error are unchanged.
+
 ### Added
 
 - Standard IUPAC InChI in WASM: the `native-inchi` feature of
@@ -19,6 +33,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `inchikey` output from `convert_formats`. Same strings as the native build on
   19,999 molecules; the WASM module grows by about 0.8 MB (0.3 MB gzipped).
 
+- `scripts/benchmarks/bench_toolkit_landscape.py` and the
+  `toolkit-landscape.yml` workflow: chematic, RDKit 2026.9.3, Open Babel
+  3.2.1, Indigo 1.49.0, CDK 2.14.1, FPSim2 and chemfp on one runner and one
+  ChEMBL 36 sample (parse, canonical SMILES, InChI, ECFP4, descriptors,
+  substructure, SDF read/write, standardization, MCS, similarity on 1M and
+  50k rows, 3D embed + MMFF, 4-thread batch APIs).
 - `run_reactants_unique_with_diagnostics` (and the `PreparedReaction`
   method): like `run_reactants_with_diagnostics`, but skips matches that a
   symmetry of the reactants and of the template makes redundant, so each
@@ -81,6 +101,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   neighbourhood (kT 1 kcal/mol, 1 Å) instead of the lowest-energy one. See
   `benchmarks/2026-12-09-3d-top1-basin/`.
 
+- Trajectory files of any size: `chematic_trajectory::stream` with
+  `FrameReader` (sequential, any reader), `IndexedTrajectory` (random access
+  by frame number, one offset per frame), `ChunkedReader` (frames from byte
+  chunks as they arrive) and `read_single_frame`; none has a byte limit.
+  Python `TrajectoryReader(path)` (`len`, `reader[i]`, slices, iteration;
+  frames as numpy arrays) and WASM `TrajectoryChunkReader` +
+  `read_trajectory_frame` (`Blob.stream()` / `Blob.slice()`), beyond the
+  256 MiB whole-buffer `read_trajectory`.
 - `chematic_smiles::rdkit::rdkit_num_atoms_approx_rings`: the RDKit atom
   count also for Kekulé inputs whose ring system makes RDKit fall back to its
   approximate ring finder (the 3 PubChem bis-strapped porphyrins that
@@ -89,6 +117,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- XTC decoding is about 2.4x faster (bit reader loads an 8-byte window;
+  packed integers use 64-bit arithmetic when they fit). Output is unchanged.
 - The pure-Rust, non-standard InChI (`chematic_inchi::inchi`, Python
   `Mol.inchi`, WASM `inchi_from_smiles` / `MolHandle.to_inchi`, MCP) now
   starts with the non-standard marker `InChI=1/` instead of `InChI=1S/`, and
@@ -96,7 +126,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   hash characters, so it cannot be mistaken for standard IUPAC output. The
   values never matched standard InChI/InChIKey (for example caffeine); use
   `standard_inchi` / `standard_inchikey` (native builds) for IUPAC output.
-
 - QED now reduces like RDKit 2026.09's C++ `calcQED` (plain sums, no 1e-10
   floor), so scores equal RDKit 2026.09.3 bit for bit; earlier releases
   followed the Python `sum()` of RDKit 2026.03 and could differ in the last
@@ -115,6 +144,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   when MMFF94 types every atom, instead of the older numeric-gradient
   minimizer, which remains the fallback. About 1.5x RDKit's speed instead of
   0.09x on drug-like molecules.
+
+### Fixed
+
+- MOL2 output of a 2D drawing: when the free angles around an atom tie
+  (three neighbours 120° apart), the added hydrogen now always goes into the
+  first gap. Before, the last bits of the platform's `atan2` decided, so the
+  Python wheel / CLI and WASM placed it differently and read it back with
+  different stereo (`[P@TB5]` vs `[P@TB2]` for `CNC(=N)NCCCC(N)[PH](=O)O`).
 
 ## [1.3.4] - 2026-12-09
 

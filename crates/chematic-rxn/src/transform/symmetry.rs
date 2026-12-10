@@ -416,4 +416,27 @@ mod tests {
         assert_eq!(report.products.len(), 1);
         assert_eq!(report.diagnostics.accepted_matches, 12);
     }
+    #[test]
+    fn directed_bond_detection_walks_compound_queries() {
+        use super::bond_query_is_directed;
+        use chematic_smarts::{BondPrimitive, BondQuery};
+        let up = || Box::new(BondQuery::Primitive(BondPrimitive::Up));
+        let single = || Box::new(BondQuery::Primitive(BondPrimitive::Single));
+        assert!(bond_query_is_directed(&BondQuery::Or(single(), up())));
+        assert!(bond_query_is_directed(&BondQuery::And(up(), single())));
+        assert!(bond_query_is_directed(&BondQuery::Not(up())));
+        assert!(!bond_query_is_directed(&BondQuery::Not(single())));
+        assert!(!bond_query_is_directed(&BondQuery::Any));
+        // Compound and implicit bond queries in a template.
+        compare("[C:1]-,=[C:2]-[Cl:3]>>[C:1]-,=[C:2]-[F:3]", &["ClCC(Cl)Cl"]);
+    }
+
+    #[test]
+    fn unmapped_product_atoms_need_backtracking() {
+        // Swapping :1/:3 is a query symmetry, but the unmapped methyl and
+        // ethyl make the product asymmetric: the automorphism search tries
+        // and undoes same-kind candidates before rejecting the swap.
+        let (full, uniq) = compare("[C:1]-[N:2]-[C:3]>>C[C:1]-[N:2]-[C:3]CC", &["CNC"]);
+        assert_eq!((full, uniq), (2, 1));
+    }
 }

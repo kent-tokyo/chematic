@@ -1,0 +1,7 @@
+maturin==1.13.3
+rdkit==2026.9.3
+openbabel==3.2.1
+epam.indigo==1.49.0
+jpype1==1.8.1
+FPSim2==0.7.5
+numpy<3
