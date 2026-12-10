@@ -1,0 +1,61 @@
+name: Isomer identity / conversion truth (pilot, CCD 2018)
+
+# Pilot of benchmarks/2026-12-10-isomer-conversion-truth/PROTOCOL.md:
+# CCD components with pdbx_initial_date in 2018, 500 molecules, published
+# chematic vs RDKit 2026.9.3, Open Babel 3.2.1 and CDK 2.14.1, graded by the
+# toolkit-free referee. The pilot may be inspected (it is not a scored set).
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/validation/isomer_truth/**
+      - .github/workflows/isomer-truth-pilot.yml
+      - .github/requirements/isomer-truth.txt
+
+permissions:
+  contents: read
+
+env:
+  CDK_URL: https://github.com/cdk/cdk/releases/download/cdk-2.14.1/cdk-2.14.1.jar
+  CDK_SHA256: 9b7b9b6b64b7cb0aeb9475ac3584a7ce4226fd922a9ebe8ba3da7b7653af2985
+  CDK_JAR: /tmp/cdk.jar
+
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Tools
+        run: |
+          python -m pip install --require-hashes -r .github/requirements/isomer-truth.txt
+          curl -fsSL --retry 4 -o "$CDK_JAR" "$CDK_URL"
+          echo "$CDK_SHA256  $CDK_JAR" | sha256sum -c -
+          java -version
+      - name: Referee unit tests
+        run: python -m unittest discover -s scripts/validation/isomer_truth/tests
+      - name: Fetch components.cif
+        run: |
+          curl -fsSL --retry 4 -o components.cif.gz https://files.wwpdb.org/pub/pdb/data/monomers/components.cif.gz
+          sha256sum components.cif.gz | tee components.sha256
+      - name: Pilot run
+        run: |
+          python scripts/validation/isomer_truth/run_truth.py --components components.cif.gz \
+            --since 2018-01-01 --until 2018-12-31 --limit 500 \
+            --tools chematic rdkit openbabel cdk --out pilot --print-failures 400 | tee pilot.log
+      - name: Summary
+        if: always()
+        run: |
+          { cat components.sha256; cat pilot/summary.md 2>/dev/null; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: isomer-truth-pilot
+          path: |
+            pilot/
+            pilot.log
+            components.sha256

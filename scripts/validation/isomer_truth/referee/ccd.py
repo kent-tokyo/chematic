@@ -149,6 +149,7 @@ def build(block: dict):
             "initial_date": items.get("_chem_comp.pdbx_initial_date"),
             "status": items.get("_chem_comp.pdbx_release_status"),
             "type": items.get("_chem_comp.type")}
+    mol.coords = ideal
     truth = cleanup(fold_hydrogens(mol.copy()))
     stereo_atoms_amb = [e for e in amb]
     if stereo_atoms_amb:
@@ -157,6 +158,7 @@ def build(block: dict):
         return None, {**info, "excluded": "ambiguous_geometry"}
     if all(m is not None for m in model):
         mm = mol.copy()
+        mm.coords = None
         mm.tetra = tetra_from_coords(mol, model)
         mm.db = db_from_coords(mol, model)
         other = cleanup(fold_hydrogens(mm))

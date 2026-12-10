@@ -94,5 +94,21 @@ class Ccd(unittest.TestCase):
         self.assertEqual(seen, 4)
 
 
+class Inputs(unittest.TestCase):
+    def test_generated_inputs_read_back(self):
+        import runner
+        from referee import ccd
+        from referee import cdxml as X
+        path = os.path.join(os.path.dirname(__file__), "fixtures", "mini_components.cif")
+        for name, lines in ccd.iter_blocks(path):
+            truth, _ = ccd.build(ccd.parse_block(lines))
+            inputs, notes = runner.make_inputs(name, truth, truth.coords)
+            self.assertEqual(notes, [], name)
+            for order, inp in inputs.items():
+                for fmt, text in inp.items():
+                    reader = {"smi": S.parse, "cdxml": X.parse}.get(fmt, M.parse)
+                    self.assertTrue(I.identical(truth, reader(text)), (name, order, fmt))
+
+
 if __name__ == "__main__":
     unittest.main()
