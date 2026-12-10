@@ -15,6 +15,8 @@ pub(super) struct Registration {
     pub(super) entities: HashMap<String, Entity>,
     pub(super) chains: HashMap<String, String>,
     pub(super) aliases: HashMap<String, HashMap<i64, Vec<MmcifSequenceAlias>>>,
+    /// `_entity.type` by entity ID (polymer, non-polymer, water, branched...).
+    pub(super) entity_types: HashMap<String, String>,
 }
 
 fn position(value: &str, category: &str) -> Result<i64, MmcifStructureError> {
@@ -44,33 +46,18 @@ pub(super) fn read(tokens: &[Token<'_>]) -> Result<Registration, MmcifStructureE
     let tables = tables::read(
         tokens,
         &[
+            "entity",
             "entity_poly",
             "entity_poly_seq",
             "struct_asym",
             "pdbx_poly_seq_scheme",
         ],
     )?;
+    if let Some(table) = tables.get("entity") {
+        read_entity_types(table, &mut data)?;
+    }
     if let Some(table) = tables.get("entity_poly") {
-        for row in table.rows("entity_poly") {
-            let entity = row.require("entity_id")?.to_owned();
-            let canonical_sequence = row
-                .get("pdbx_seq_one_letter_code_can")
-                .map(|value| value.chars().filter(|c| !c.is_whitespace()).collect());
-            if data
-                .entities
-                .insert(
-                    entity,
-                    Entity {
-                        polymer_type: row.get("type").map(str::to_owned),
-                        canonical_sequence,
-                        positions: BTreeMap::new(),
-                    },
-                )
-                .is_some()
-            {
-                return Err(tables::invalid("entity_poly", "duplicate entity"));
-            }
-        }
+        read_entity_poly(table, &mut data)?;
     }
     if let Some(table) = tables.get("entity_poly_seq") {
         for row in table.rows("entity_poly_seq") {
@@ -112,4 +99,44 @@ pub(super) fn read(tokens: &[Token<'_>]) -> Result<Registration, MmcifStructureE
         }
     }
     Ok(data)
+}
+
+fn read_entity_types(
+    table: &tables::Table<'_>,
+    data: &mut Registration,
+) -> Result<(), MmcifStructureError> {
+    for row in table.rows("entity") {
+        if let Some(kind) = row.get("type") {
+            data.entity_types
+                .insert(row.require("id")?.to_owned(), kind.to_ascii_lowercase());
+        }
+    }
+    Ok(())
+}
+
+fn read_entity_poly(
+    table: &tables::Table<'_>,
+    data: &mut Registration,
+) -> Result<(), MmcifStructureError> {
+    for row in table.rows("entity_poly") {
+        let entity = row.require("entity_id")?.to_owned();
+        let canonical_sequence = row
+            .get("pdbx_seq_one_letter_code_can")
+            .map(|value| value.chars().filter(|c| !c.is_whitespace()).collect());
+        if data
+            .entities
+            .insert(
+                entity,
+                Entity {
+                    polymer_type: row.get("type").map(str::to_owned),
+                    canonical_sequence,
+                    positions: BTreeMap::new(),
+                },
+            )
+            .is_some()
+        {
+            return Err(tables::invalid("entity_poly", "duplicate entity"));
+        }
+    }
+    Ok(())
 }

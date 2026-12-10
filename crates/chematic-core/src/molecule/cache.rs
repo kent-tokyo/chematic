@@ -29,7 +29,10 @@ impl Molecule {
     /// Split the molecule into its connected components.
     ///
     /// Returns a `Vec` of sub-molecules, one per component.  Atoms are
-    /// renumbered within each sub-molecule starting at index 0.
+    /// renumbered within each sub-molecule starting at index 0. Stereo
+    /// (chirality neighbour order, double-bond directions, atropisomers,
+    /// enhanced stereo groups), R labels and atom tags are remapped into
+    /// each fragment, as when the other atoms are deleted.
     /// [`Self::fragments_with_source_atoms`] also returns, per fragment, the
     /// original index of each renumbered atom.
     pub fn fragments(&self) -> Vec<Molecule> {
@@ -73,33 +76,63 @@ impl Molecule {
             comp_id += 1;
         }
 
-        (0..comp_id)
-            .map(|cid| {
-                let mut builder = MoleculeBuilder::new();
-                let mut old_to_new: std::collections::HashMap<AtomIdx, AtomIdx> =
-                    std::collections::HashMap::new();
-                let mut source: Vec<AtomIdx> = Vec::new();
-                for (aidx, atom) in self.atoms() {
-                    if component[aidx.0 as usize] == cid {
-                        let new_idx = builder.add_atom(atom.clone());
-                        builder
-                            .set_tag(new_idx, self.atom_tag(aidx).map(core::num::NonZeroU16::get));
-                        if let Some(label) = self.wildcard_label(aidx) {
-                            builder.set_wildcard_label(new_idx, label);
-                        }
-                        old_to_new.insert(aidx, new_idx);
-                        source.push(aidx);
-                    }
-                }
-                for (_, bond) in self.bonds() {
-                    if let (Some(&a1), Some(&a2)) =
-                        (old_to_new.get(&bond.atom1), old_to_new.get(&bond.atom2))
-                    {
-                        let _ = builder.add_bond(a1, a2, bond.order);
-                    }
-                }
-                (builder.build(), source)
-            })
-            .collect()
+        if comp_id == 1 {
+            return vec![(self.clone(), (0..n as u32).map(AtomIdx).collect())];
+        }
+        // Each fragment is cut out with `remove_atoms_mask`, the same path
+        // as atom deletion, so chirality neighbour order, bond directions,
+        // atropisomers, enhanced stereo groups, R labels and tags are
+        // remapped instead of dropped. Rebuilding a fragment from bare atoms
+        // and bonds lost the stereo neighbour order and could invert
+        // tetrahedral centres. Halving the component range keeps the cost
+        // at O(n log k) for k fragments rather than O(n k).
+        let source: Vec<AtomIdx> = (0..n as u32).map(AtomIdx).collect();
+        let mut out = Vec::with_capacity(comp_id);
+        split_components(self.clone(), component, source, 0, comp_id, &mut out);
+        out
+    }
+}
+
+/// Split `mol`, whose atoms belong to components `lo..hi` (`component[i]`
+/// for atom `i`, `source[i]` its index in the original molecule), into one
+/// molecule per component, appended to `out` in component order.
+fn split_components(
+    mol: Molecule,
+    component: Vec<usize>,
+    source: Vec<AtomIdx>,
+    lo: usize,
+    hi: usize,
+    out: &mut Vec<(Molecule, Vec<AtomIdx>)>,
+) {
+    if hi - lo == 1 {
+        out.push((mol, source));
+        return;
+    }
+    let mid = lo + (hi - lo) / 2;
+    let mut halves = Vec::with_capacity(2);
+    for (keep_lo, keep_hi) in [(lo, mid), (mid, hi)] {
+        let remove: Vec<bool> = component
+            .iter()
+            .map(|&c| !(keep_lo..keep_hi).contains(&c))
+            .collect();
+        let mut half = mol.clone();
+        half.remove_atoms_mask(&remove);
+        let kept = |values: &[usize]| -> Vec<usize> {
+            values
+                .iter()
+                .zip(&remove)
+                .filter_map(|(&v, &r)| (!r).then_some(v))
+                .collect()
+        };
+        let half_component = kept(&component);
+        let half_source: Vec<AtomIdx> = source
+            .iter()
+            .zip(&remove)
+            .filter_map(|(&a, &r)| (!r).then_some(a))
+            .collect();
+        halves.push((half, half_component, half_source, keep_lo, keep_hi));
+    }
+    for (half, half_component, half_source, keep_lo, keep_hi) in halves {
+        split_components(half, half_component, half_source, keep_lo, keep_hi, out);
     }
 }

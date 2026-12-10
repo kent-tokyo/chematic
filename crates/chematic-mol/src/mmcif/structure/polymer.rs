@@ -3,8 +3,10 @@
 mod alignment;
 mod assembly;
 mod deposited_connections;
+mod environment;
 mod interface;
 mod secondary_structure;
+mod selection;
 mod sequence;
 mod tables;
 
@@ -22,8 +24,15 @@ pub use assembly::{MmcifChainInstance, MmcifCoordinateSet};
 pub use deposited_connections::{
     MmcifConnectionEndpoint, MmcifConnectionPartner, MmcifDepositedConnection,
 };
+pub use environment::{
+    MmcifEnvironment, MmcifEnvironmentAtom, MmcifEnvironmentConnection, MmcifEnvironmentInstance,
+    MmcifEnvironmentOptions, MmcifEnvironmentResidue,
+};
 pub use interface::MmcifChainContact;
 pub use secondary_structure::{MmcifSecondaryStructureKind, MmcifSecondaryStructureRange};
+pub use selection::{
+    MmcifAltLocFilter, MmcifMoleculeKind, MmcifPolymerKind, MmcifSelection, MmcifSelectionQuery,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MmcifSequenceAlias {
