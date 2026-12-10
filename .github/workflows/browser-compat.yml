@@ -31,8 +31,47 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  build-wasm:
+    # demo/pkg/chematic_wasm_bg.wasm is not committed (OpenSSF Scorecard
+    # Binary-Artifacts). Build it from source the same way pages.yml does and
+    # share it with the browser jobs.
+    name: Build demo WASM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Cache Rust build artifacts
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target/
+          key: ${{ runner.os }}-cargo-wasm-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-wasm-
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --version 0.13.1 --locked
+      - name: Install binaryen (wasm-opt)
+        run: |
+          wget -q https://github.com/WebAssembly/binaryen/releases/download/version_119/binaryen-version_119-x86_64-linux.tar.gz
+          tar xzf binaryen-version_119-x86_64-linux.tar.gz
+          echo "$PWD/binaryen-version_119/bin" >> "$GITHUB_PATH"
+      - name: Build WASM (--target web)
+        working-directory: crates/chematic-wasm
+        run: wasm-pack build --target web --release -d ../../demo/pkg/ -- --features surface,trajectory,standard-inchi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: demo-pkg
+          path: demo/pkg/
+          if-no-files-found: error
+          retention-days: 3
+
   browser-smoke:
     name: ${{ matrix.browser }}
+    needs: build-wasm
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -41,6 +80,10 @@ jobs:
         browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: demo-pkg
+          path: demo/pkg/
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
@@ -52,7 +95,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-1.55.0-${{ matrix.browser }}
+          key: ${{ runner.os }}-playwright-1.65.2-${{ matrix.browser }}
       - name: Install browser
         run: npx playwright install --with-deps "${{ matrix.browser }}"
       - name: Serve demo
@@ -69,6 +112,7 @@ jobs:
 
   explorer-native-worker-parity:
     name: Explorer native-worker parity (${{ matrix.browser }})
+    needs: build-wasm
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -77,6 +121,10 @@ jobs:
         browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: demo-pkg
+          path: demo/pkg/
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22

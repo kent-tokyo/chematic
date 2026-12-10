@@ -43,7 +43,11 @@ Thumbs.db
 .vscode/
 *.iml
 
-# demo/pkg is committed directly (static WASM bundle for GitHub Pages)
+# demo/pkg: JS glue, .d.ts (API baseline) and package.json are committed; the
+# .wasm binary is built in CI (pages.yml, browser-compat.yml) and not committed
+# (OpenSSF Scorecard Binary-Artifacts). Local demo: (cd crates/chematic-wasm &&
+#   wasm-pack build --target web --release -d ../../demo/pkg/ -- --features surface,trajectory,standard-inchi)
+demo/pkg/chematic_wasm_bg.wasm
 # internal roadmap notes, not tracked
 tasks/todo.md
 ROADMAP.md
