@@ -160,6 +160,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- MOL/CDXML/CDX drawings written from SMILES: a stereocentre with three
+  neighbours and an implicit H is no longer wedged on the stem of a T (its
+  other two bonds drawn opposite each other). Such a drawing does not decide
+  the configuration (IUPAC 2006 ST-1.2): Open Babel and CDK read the
+  enantiomer of what RDKit reads. One of the opposite bonds is wedged instead.
 - MOL V3000 reader: Se, As, Si, Sn, Na and K atoms without a `VAL=` field
   now get their implicit hydrogens from the CTfile default valence, as the
   V2000 reader already did (benzeneselenol `[SeH]c1ccccc1` read back as

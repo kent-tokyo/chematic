@@ -373,6 +373,26 @@ fn wedge_matches_with(
             }
         }
     }
+    // A three-neighbour centre with an implicit H whose two plain bonds are
+    // drawn opposite each other (a T shape with the wedge on the stem) does
+    // not decide the configuration (IUPAC 2006 ST-1.2): Open Babel and CDK
+    // read the enantiomer of what RDKit reads. Wedge one of the opposite
+    // bonds instead.
+    if angles.len() == 3 && chematic_core::implicit_hcount(mol, centre) == 1 {
+        let plain: Vec<f64> = mol
+            .neighbors(centre)
+            .zip(&angles)
+            .filter(|&((nb, _), _)| nb != wedged)
+            .map(|(_, &a)| a)
+            .collect();
+        if let [a, b] = plain[..] {
+            let d = (a - b).rem_euclid(std::f64::consts::TAU);
+            let between = d.min(std::f64::consts::TAU - d);
+            if std::f64::consts::PI - between < min_separation_deg.to_radians() {
+                return None;
+            }
+        }
+    }
     // A lone-pair centre (three neighbours, no H) whose bonds all lie in
     // one half-plane is read differently by different toolkits; only use a
     // drawing that spreads them.
