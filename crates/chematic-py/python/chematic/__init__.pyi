@@ -6667,6 +6667,52 @@ class CifSymmetryStatus:
 
     def __repr__(self) -> str: ...
 
+class CrystalMolecule:
+    """One symmetry-distinct molecule from ``cif_molecules``."""
+
+    @property
+    def mol(self) -> Mol: ...
+    coordinates: list[tuple[float, float, float]]
+    source_labels: list[str]
+    copies_in_cell: int
+
+    def __repr__(self) -> str: ...
+
+class CrystalExtendedComponent:
+    """A connected component that bonds to its own lattice translation
+    (chain, layer or framework)."""
+
+    dimensionality: int
+    source_labels: list[str]
+    atoms_in_cell: int
+
+    def __repr__(self) -> str: ...
+
+class CifMoleculeSet:
+    """Result of ``cif_molecules``."""
+
+    molecules: list[CrystalMolecule]
+    extended: list[CrystalExtendedComponent]
+    cell_atom_count: int
+    symmetry_operation_count: int
+    dropped_disorder_labels: list[str]
+    has_special_position_disorder: bool
+
+    def __repr__(self) -> str: ...
+
+def cif_molecules(
+    text: str, *, bond_tolerance: float = 0.4, disorder: str = "major"
+) -> CifMoleculeSet:
+    """Complete, symmetry-distinct molecules from a crystal CIF (text).
+
+    Applies the CIF's own symmetry operations, bonds atoms across cell
+    boundaries, keeps the major disorder part (``disorder="major"``, or
+    ``"all"``) and reports extended (polymeric/framework) components in
+    ``extended``. Raises ``ValueError`` for unreadable input or a non-P1
+    CIF that lists no symmetry operations.
+    """
+    ...
+
 class PeriodicNeighbor:
     """One periodic neighbor relationship from ``PeriodicStructure.neighbors()``."""
 

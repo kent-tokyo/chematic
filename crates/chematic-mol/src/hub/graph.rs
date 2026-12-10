@@ -8,6 +8,8 @@ use super::{HubOptions, HubStructure};
 
 #[path = "bonds.rs"]
 mod bonds;
+#[cfg(feature = "crystal")]
+pub(crate) use bonds::{MIN_BOND, max_bonds};
 #[path = "residues.rs"]
 pub(in crate::hub) mod residues;
 use super::HubResidueAtom;
@@ -159,4 +161,29 @@ pub(super) fn coords3d(p: &[[f64; 3]]) -> chematic_core::Coords3D {
 
 pub(super) fn arrays(p: &[(f64, f64, f64)]) -> Vec<[f64; 3]> {
     p.iter().map(|&(x, y, z)| [x, y, z]).collect()
+}
+
+/// Bond orders, charges and stereo for one molecule given by 3D coordinates
+/// (the same perception the hub applies to coordinate-only formats). Used by
+/// [`crate::cif_molecules`] for molecules completed across cell boundaries.
+#[cfg(feature = "crystal")]
+pub(crate) fn perceive_3d(
+    elements: &[Element],
+    positions: &[[f64; 3]],
+    tolerance: f64,
+    may_omit_hydrogens: bool,
+    total_charge: Option<i32>,
+) -> Molecule {
+    let elements: Vec<Option<Element>> = elements.iter().map(|&e| Some(e)).collect();
+    let mut m = bonds::perceive(
+        &elements,
+        positions,
+        tolerance,
+        may_omit_hydrogens,
+        total_charge,
+        None,
+    );
+    crate::mol2_tripos::perceive_mol2_stereo_from_coordinates(&mut m, &tuples3(positions));
+    super::read_more::clear_invertible_nitrogens(&mut m);
+    m
 }

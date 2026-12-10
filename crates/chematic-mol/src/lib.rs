@@ -70,6 +70,8 @@ pub use chemdraw::{
 };
 pub mod cif;
 #[cfg(feature = "crystal")]
+pub mod cif_molecules;
+#[cfg(feature = "crystal")]
 mod cif_symmetry;
 pub mod cjson;
 pub mod cjson_output;

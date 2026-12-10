@@ -806,12 +806,168 @@ fn push_formula_count(symbol: &str, count: f64, out: &mut String) {
     }
 }
 
+/// One symmetry-distinct molecule from `cif_molecules`.
+#[pyclass(name = "CrystalMolecule", frozen)]
+pub struct PyCrystalMolecule {
+    mol: chematic_core::Molecule,
+    #[pyo3(get)]
+    coordinates: Vec<(f64, f64, f64)>,
+    #[pyo3(get)]
+    source_labels: Vec<String>,
+    #[pyo3(get)]
+    copies_in_cell: usize,
+}
+
+#[pymethods]
+impl PyCrystalMolecule {
+    /// The molecule (hydrogens as explicit atoms where the CIF lists them).
+    #[getter]
+    fn mol(&self) -> crate::Mol {
+        crate::Mol::bare(self.mol.clone())
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "CrystalMolecule(atoms={}, copies_in_cell={})",
+            self.mol.atom_count(),
+            self.copies_in_cell
+        )
+    }
+}
+
+/// A connected component that bonds to its own lattice translation.
+#[pyclass(name = "CrystalExtendedComponent", frozen)]
+pub struct PyCrystalExtendedComponent {
+    #[pyo3(get)]
+    dimensionality: u8,
+    #[pyo3(get)]
+    source_labels: Vec<String>,
+    #[pyo3(get)]
+    atoms_in_cell: usize,
+}
+
+#[pymethods]
+impl PyCrystalExtendedComponent {
+    fn __repr__(&self) -> String {
+        format!(
+            "CrystalExtendedComponent(dimensionality={}, atoms_in_cell={})",
+            self.dimensionality, self.atoms_in_cell
+        )
+    }
+}
+
+/// Result of `cif_molecules`.
+#[pyclass(name = "CifMoleculeSet", frozen)]
+pub struct PyCifMoleculeSet {
+    #[pyo3(get)]
+    molecules: Vec<Py<PyCrystalMolecule>>,
+    #[pyo3(get)]
+    extended: Vec<Py<PyCrystalExtendedComponent>>,
+    #[pyo3(get)]
+    cell_atom_count: usize,
+    #[pyo3(get)]
+    symmetry_operation_count: usize,
+    #[pyo3(get)]
+    dropped_disorder_labels: Vec<String>,
+    #[pyo3(get)]
+    has_special_position_disorder: bool,
+}
+
+#[pymethods]
+impl PyCifMoleculeSet {
+    fn __repr__(&self) -> String {
+        format!(
+            "CifMoleculeSet(molecules={}, extended={}, cell_atom_count={})",
+            self.molecules.len(),
+            self.extended.len(),
+            self.cell_atom_count
+        )
+    }
+}
+
+/// Complete, symmetry-distinct molecules from a crystal CIF (text).
+///
+/// Applies the CIF's own symmetry operations, bonds atoms across cell
+/// boundaries, keeps the major disorder part (`disorder="major"`, or
+/// `"all"`), and reports extended (polymeric/framework) components
+/// separately. See `chematic_mol::cif_molecules`.
+#[pyfunction]
+#[pyo3(signature = (text, *, bond_tolerance=0.4, disorder="major"))]
+fn cif_molecules(
+    py: Python<'_>,
+    text: &str,
+    bond_tolerance: f64,
+    disorder: &str,
+) -> PyResult<PyCifMoleculeSet> {
+    use chematic_mol::cif_molecules::{CifDisorderPolicy, CifMoleculeOptions};
+    if !(bond_tolerance.is_finite() && bond_tolerance >= 0.0) {
+        return Err(PyValueError::new_err(
+            "bond_tolerance must be finite and >= 0",
+        ));
+    }
+    let mut options = CifMoleculeOptions::default();
+    options.bond_tolerance = bond_tolerance;
+    options.disorder = match disorder {
+        "major" => CifDisorderPolicy::MajorPart,
+        "all" => CifDisorderPolicy::All,
+        other => {
+            return Err(PyValueError::new_err(format!(
+                "disorder must be 'major' or 'all', got {other:?}"
+            )));
+        }
+    };
+    let set = py
+        .detach(|| chematic_mol::cif_molecules::cif_molecules(text, &options))
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let molecules = set
+        .molecules
+        .into_iter()
+        .map(|m| {
+            Py::new(
+                py,
+                PyCrystalMolecule {
+                    mol: m.molecule,
+                    coordinates: m.coordinates.iter().map(|c| (c[0], c[1], c[2])).collect(),
+                    source_labels: m.source_labels,
+                    copies_in_cell: m.copies_in_cell,
+                },
+            )
+        })
+        .collect::<PyResult<Vec<_>>>()?;
+    let extended = set
+        .extended
+        .into_iter()
+        .map(|e| {
+            Py::new(
+                py,
+                PyCrystalExtendedComponent {
+                    dimensionality: e.dimensionality,
+                    source_labels: e.source_labels,
+                    atoms_in_cell: e.atoms_in_cell,
+                },
+            )
+        })
+        .collect::<PyResult<Vec<_>>>()?;
+    Ok(PyCifMoleculeSet {
+        molecules,
+        extended,
+        cell_atom_count: set.cell_atom_count,
+        symmetry_operation_count: set.symmetry_operation_count,
+        dropped_disorder_labels: set.dropped_disorder_labels,
+        has_special_position_disorder: set.has_special_position_disorder,
+    })
+}
+
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyLattice>()?;
     m.add_class::<PySite>()?;
     m.add_class::<PyPeriodicStructure>()?;
     m.add_class::<PyPeriodicNeighbor>()?;
     m.add_class::<PyCifSymmetryStatus>()?;
+    m.add_class::<PyCrystalMolecule>()?;
+    m.add_class::<PyCrystalExtendedComponent>()?;
+    m.add_class::<PyCifMoleculeSet>()?;
+    m.add_function(wrap_pyfunction!(cif_molecules, m)?)?;
     #[cfg(feature = "trajectory")]
     crate::periodic_spatial::register(m)?;
     #[cfg(feature = "trajectory")]

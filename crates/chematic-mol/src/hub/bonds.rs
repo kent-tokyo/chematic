@@ -28,11 +28,11 @@ use std::collections::HashMap;
 use chematic_core::{Atom, AtomIdx, BondOrder, Element, Molecule, MoleculeBuilder};
 
 const NONE: usize = usize::MAX;
-const MIN_BOND: f64 = 0.4;
+pub(crate) const MIN_BOND: f64 = 0.4;
 
 /// Largest number of bonds an element may form (Open Babel's element table
 /// values for the common elements; 6 otherwise).
-fn max_bonds(atomic_number: u8) -> usize {
+pub(crate) fn max_bonds(atomic_number: u8) -> usize {
     match atomic_number {
         1 => 1,
         2 | 10 | 18 | 36 | 54 | 86 => 0,
