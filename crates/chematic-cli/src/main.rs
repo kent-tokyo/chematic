@@ -7,6 +7,7 @@ use std::fs;
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
 
+mod checked_cli;
 mod conversion_format;
 mod dispatch;
 mod format_record;
@@ -314,39 +315,9 @@ enum Command {
         max_input_bytes: usize,
     },
     /// Convert common text formats; GJF/COM supports same-format source retention.
-    Convert {
-        /// Input format: smiles, mol, mol_v3000, mol2, cml, cjson, moljson, cdxml (checked
-        /// graph bridge; gjf/com for same-format source retention), any other ID listed by
-        /// `chematic formats` (Open Babel IDs such as xyz, pdb, g09, orca, nwo, tmol), or
-        /// `auto` to detect it from the input file name and content.
-        #[arg(long)]
-        input_format: String,
-        /// Output format: an ID accepted by --input-format, or any writable ID listed by
-        /// `chematic formats`; `auto` takes it from the output file name.
-        #[arg(long)]
-        output_format: String,
-        /// Keep every geometry of optimization/trajectory outputs instead of the last one.
-        #[arg(long)]
-        all_frames: bool,
-        /// Do not perceive bonds for coordinate-only input written to a graph format.
-        #[arg(long)]
-        no_bond_perception: bool,
-        /// Use only explicit PDB CONECT bonds; unlisted pairs stay unbonded.
-        #[arg(long)]
-        pdb_explicit_connectivity: bool,
-        /// MOL2 output only: read every record back, write the checked-conversion JSON.
-        #[arg(long)]
-        checked: bool,
-        /// Read from this file instead of stdin.
-        #[arg(short, long)]
-        input: Option<PathBuf>,
-        /// Write to this file instead of stdout.
-        #[arg(short, long)]
-        output: Option<PathBuf>,
-        /// Maximum input size in bytes.
-        #[arg(long, default_value_t = 64 * 1024 * 1024)]
-        max_input_bytes: usize,
-    },
+    Convert(hub_cli::ConvertCli),
+    /// Compare the molecules of two files record by record (exit 1 if any differ).
+    Diff(checked_cli::DiffArgs),
     /// List the formats `convert` reads and writes (Open Babel IDs and aliases).
     Formats {
         /// Emit JSON instead of a table.
