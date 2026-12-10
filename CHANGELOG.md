@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `run_reactants_unique_with_diagnostics` (and the `PreparedReaction`
+  method): like `run_reactants_with_diagnostics`, but skips matches that a
+  symmetry of the reactants and of the template makes redundant, so each
+  distinct product set is built once (the set of distinct products is
+  unchanged). `chematic_smiles::canonical_search::MoleculeSymmetry` exposes the exact
+  automorphism check it uses (#1856).
 - RDKit-compatible BRICS and RECAP (`chematic_rxn::fragmentation`): ports of
   `BRICS.FindBRICSBonds`, `BreakBRICSBonds`, `BRICSDecompose`
   (`minFragmentSize`, `keepNonLeafNodes`, `singlePass`, `onlyUseReactions`,

@@ -413,6 +413,76 @@ impl PreparedReaction {
         }))
     }
 
+    /// [`Self::run_reactants_with_diagnostics`] without the product sets of
+    /// matches that a symmetry of the reactants makes redundant.
+    ///
+    /// A match is skipped when, for every reactant slot, one automorphism of
+    /// that reactant maps an earlier match's atoms onto this match's atoms
+    /// (see [`chematic_smiles::canonical_search::MoleculeSymmetry`]: element, charge, isotope,
+    /// aromaticity, hydrogens, atom maps and bond orders are preserved and
+    /// stereo-bearing atoms stay fixed). Such a match can only build the
+    /// same product graphs, so the distinct product sets are unchanged while
+    /// fewer are constructed. Product sets keep the order of their first
+    /// match. `accepted_matches` still counts every match; `applied_products`
+    /// and `valence_rejected_matches` count only the matches that were not
+    /// skipped. Matches from different normalized template variants are
+    /// never compared.
+    pub fn run_reactants_unique_with_diagnostics(
+        &self,
+        reactants: &[&Molecule],
+        limits: &ReactionTransformLimits,
+    ) -> Result<ReactionTransformReport, TransformError> {
+        crate::perf_counters::record_run_reactants_call();
+        let variants: Vec<&PreparedReaction> = match &self.variants {
+            Some(variants) => variants.iter().collect(),
+            None => vec![self],
+        };
+        let mut symmetry: Vec<Option<chematic_smiles::canonical_search::MoleculeSymmetry<'_>>> =
+            reactants.iter().map(|_| None).collect();
+        let mut products = Vec::new();
+        let mut diagnostics = ReactionTransformDiagnostics {
+            accepted_matches: 0,
+            applied_products: 0,
+            valence_rejected_matches: 0,
+            truncated_matches: false,
+        };
+        for variant in variants {
+            let matches = find_matches_impl(variant, reactants, limits, None)?;
+            diagnostics.accepted_matches += matches.len();
+            let mut kept: Vec<&ReactionMatch> = Vec::new();
+            let mut taus: Option<Vec<symmetry::TemplateSymmetry>> = None;
+            for m in &matches {
+                if !kept.is_empty() {
+                    // Built only once a second match needs comparing.
+                    for (sym, mol) in symmetry.iter_mut().zip(reactants) {
+                        if sym.is_none() {
+                            *sym = Some(chematic_smiles::canonical_search::MoleculeSymmetry::new(
+                                mol,
+                            ));
+                        }
+                    }
+                    let taus = taus.get_or_insert_with(|| symmetry::template_symmetries(variant));
+                    if kept
+                        .iter()
+                        .any(|k| symmetry::matches_are_symmetric(&symmetry, taus, k, m))
+                    {
+                        continue;
+                    }
+                }
+                kept.push(m);
+                match apply_match_impl(variant, reactants, m, true) {
+                    Some(product_set) => products.push(product_set),
+                    None => diagnostics.valence_rejected_matches += 1,
+                }
+            }
+        }
+        diagnostics.applied_products = products.len();
+        Ok(ReactionTransformReport {
+            products,
+            diagnostics,
+        })
+    }
+
     /// Apply this compiled template and retain bounded accounting for filtered matches.
     pub fn run_reactants_with_diagnostics(
         &self,
