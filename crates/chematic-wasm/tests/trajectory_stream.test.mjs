@@ -37,8 +37,8 @@ test('chunked frames equal whole-file reading for every chunk size', () => {
         assert.equal(f.atom_count, 12);
         assert.deepEqual(Array.from(f.positions()), whole[i].positions.flat());
         assert.deepEqual(Array.from(f.cell()), whole[i].cell.flat());
-        assert.equal(f.step, whole[i].step);
-        assert.equal(f.time_ps, whole[i].time_ps);
+        assert.equal(f.step ?? null, whole[i].step);
+        assert.equal(f.time_ps ?? null, whole[i].time_ps);
         if (fmt === 'trr') {
           assert.deepEqual(Array.from(f.velocities()), whole[i].velocities.flat());
           assert.deepEqual(Array.from(f.forces()), whole[i].forces.flat());
