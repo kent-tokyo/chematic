@@ -113,7 +113,7 @@ impl MmcifPolymerKind {
 const WATER_COMPONENTS: [&str; 4] = ["HOH", "WAT", "DOD", "H2O"];
 
 impl MmcifMacromolecule {
-    pub(super) fn classify(
+    pub(crate) fn classify(
         &self,
         residue: &MmcifResidue,
     ) -> (MmcifMoleculeKind, Option<MmcifPolymerKind>) {

@@ -161,6 +161,7 @@ use pdb_conect::*;
 mod pdb_selection;
 use pdb_selection::*;
 mod mmcif_connections;
+mod mmcif_environment;
 mod mmcif_geometry;
 mod mmcif_residues;
 mod mmcif_secondary;

@@ -40,6 +40,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   neighboring residue (same result as `mmcif_residue_contacts` for one
   residue). Reusing the parsed structure makes a repeated 1AKE ligand
   contact query about 10x faster than re-parsing.
+- `MmcifStructure.environments` (Python) / `MmcifMacromolecule::environments`
+  (Rust): a selection and the residues around it, in a deposited model or
+  a reconstructed biological assembly, with one result per copy of the
+  selection (each biotin of the 1STP tetramer separately). Waters and
+  metal ions can be left out, whole residues or only close atoms kept, and
+  each result carries copy coordinates, nearest pairs, secondary-structure
+  ranges and the deposited connections (bonds, disulfides, metal
+  coordination) that it contains or cuts.
 
 - Standard IUPAC InChI in WASM: the `native-inchi` feature of
   `chematic-inchi` now builds for `wasm32-unknown-unknown` (the InChI 1.07.5
