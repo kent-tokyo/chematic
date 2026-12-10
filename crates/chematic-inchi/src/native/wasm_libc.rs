@@ -3,6 +3,10 @@
 //! allocation (through Rust's allocator), math (through `libm`), `strtod`
 //! (through Rust's correctly rounded parser), `clock`, and the printing of
 //! floating-point numbers. The rest lives in `wasm-libc/libc.c`.
+//!
+//! Every symbol carries a `chematic_wasm_` prefix (the shim headers map the C
+//! names onto them), so nothing here replaces a symbol that Rust's standard
+//! library or other crates link to.
 
 use std::alloc::{Layout, alloc, alloc_zeroed, dealloc, realloc as rust_realloc};
 use std::ffi::{c_char, c_int, c_void};
@@ -37,7 +41,7 @@ unsafe fn header(p: *mut c_void) -> (*mut u8, usize) {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn malloc(size: usize) -> *mut c_void {
+pub unsafe extern "C" fn chematic_wasm_malloc(size: usize) -> *mut c_void {
     match layout(size) {
         // SAFETY: the layout has a non-zero size.
         Some(l) => unsafe { finish(alloc(l), size) },
@@ -46,7 +50,7 @@ pub unsafe extern "C" fn malloc(size: usize) -> *mut c_void {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn calloc(n: usize, size: usize) -> *mut c_void {
+pub unsafe extern "C" fn chematic_wasm_calloc(n: usize, size: usize) -> *mut c_void {
     match n
         .checked_mul(size)
         .and_then(|total| Some((total, layout(total)?)))
@@ -58,7 +62,7 @@ pub unsafe extern "C" fn calloc(n: usize, size: usize) -> *mut c_void {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn free(p: *mut c_void) {
+pub unsafe extern "C" fn chematic_wasm_free(p: *mut c_void) {
     if p.is_null() {
         return;
     }
@@ -70,10 +74,10 @@ pub unsafe extern "C" fn free(p: *mut c_void) {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn realloc(p: *mut c_void, size: usize) -> *mut c_void {
+pub unsafe extern "C" fn chematic_wasm_realloc(p: *mut c_void, size: usize) -> *mut c_void {
     if p.is_null() {
         // SAFETY: plain allocation.
-        return unsafe { malloc(size) };
+        return unsafe { chematic_wasm_malloc(size) };
     }
     let Some(new) = layout(size) else {
         return std::ptr::null_mut();
@@ -88,7 +92,9 @@ pub unsafe extern "C" fn realloc(p: *mut c_void, size: usize) -> *mut c_void {
 
 macro_rules! math {
     ($($name:ident($($arg:ident),*)),* $(,)?) => {$(
-        #[unsafe(no_mangle)]
+        // Prefixed, so these never replace the math symbols Rust's own
+        // f64 methods link to (that would change chematic's 3D results).
+        #[unsafe(export_name = concat!("chematic_wasm_", stringify!($name)))]
         pub extern "C" fn $name($($arg: f64),*) -> f64 {
             libm::$name($($arg),*)
         }
@@ -118,14 +124,14 @@ math!(
 
 /// The InChI library times itself; no clock is needed for its results.
 #[unsafe(no_mangle)]
-pub extern "C" fn clock() -> std::ffi::c_long {
+pub extern "C" fn chematic_wasm_clock() -> std::ffi::c_long {
     0
 }
 
 /// # Safety
 /// `s` must be a NUL-terminated string; `end`, if not null, must be writable.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn strtod(s: *const c_char, end: *mut *mut c_char) -> f64 {
+pub unsafe extern "C" fn chematic_wasm_strtod(s: *const c_char, end: *mut *mut c_char) -> f64 {
     // SAFETY: the caller passes a C string.
     let bytes = unsafe { std::ffi::CStr::from_ptr(s) }.to_bytes();
     let space = bytes

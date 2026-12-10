@@ -4,6 +4,12 @@
 #define EXIT_SUCCESS 0
 #define EXIT_FAILURE 1
 #define RAND_MAX 2147483647
+/* Implemented in Rust (src/native/wasm_libc.rs) under prefixed names. */
+#define malloc chematic_wasm_malloc
+#define calloc chematic_wasm_calloc
+#define realloc chematic_wasm_realloc
+#define free chematic_wasm_free
+#define strtod chematic_wasm_strtod
 void *malloc(size_t n);
 void *calloc(size_t n, size_t size);
 void *realloc(void *p, size_t n);
