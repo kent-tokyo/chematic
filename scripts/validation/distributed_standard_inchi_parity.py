@@ -93,7 +93,10 @@ def via_cli(cli, smiles):
 def via_wasm(pkg, smiles):
     p = subprocess.run(["node", str(HERE / "standard_inchi_wasm_batch.cjs"), pkg],
                        input=json.dumps(smiles), capture_output=True, text=True, check=True)
-    return [{k: (ERR if isinstance(v, dict) else v) for k, v in r.items()} for r in json.loads(p.stdout)]
+    # inchi_from_smiles / inchikey_from_smiles report a parse error as a
+    # returned "error:..." string instead of throwing.
+    return [{k: (ERR if isinstance(v, dict) or v.startswith("error:") else v) for k, v in r.items()}
+            for r in json.loads(p.stdout)]
 
 
 def via_rdkit(smiles):
