@@ -1,0 +1,79 @@
+# Migrate stored InChI strings and keys (1.3.5)
+
+chematic has two InChI generators:
+
+| Generator | Output | Where |
+|---|---|---|
+| Standard IUPAC InChI 1.07.5 (vendored C library) | `InChI=1S/...`, key `...-...SA-N` | Rust `standard_inchi` / `standard_inchi_key` (`native-inchi`), Python `Mol.standard_inchi` / `standard_inchikey`, CLI `convert --output-format inchi|inchikey`, WASM `standard_inchi_from_smiles` / `standard_inchikey_from_smiles` / `MolHandle.to_standard_inchi` (new in 1.3.5) |
+| Pure-Rust approximation | `InChI=1/...`, key `...-...NA-N` | Rust `chematic_inchi::inchi` / `inchi_key`, Python `Mol.inchi` / `Mol.inchikey`, WASM `inchi_from_smiles` / `inchikey_from_smiles` / `MolHandle.to_inchi`, MCP tools |
+
+Up to 1.3.4 the pure-Rust approximation printed `InChI=1S/` and a key shaped
+like a standard one. Its values never matched IUPAC InChI (caffeine gave
+`JOIXJCDIBOFYFZ-...` instead of `RYYVLZVUVIJVGH-UHFFFAOYSA-N`). From 1.3.5 it
+is marked as non-standard. The standard generator is unchanged.
+
+## Am I affected?
+
+Only if you **stored** output of the pure-Rust APIs in the second row (for
+example `Mol.inchi` in Python, `inchi_from_smiles` in WASM, or MCP results)
+and later compare new output with it. Values from `standard_inchi`, the CLI or
+RDKit are not affected.
+
+## Option 1: switch to standard InChI (recommended)
+
+Regenerate the identifiers from the stored structures with the standard
+generator. They then match RDKit, PubChem and other toolkits.
+
+```python
+import chematic
+mol = chematic.from_smiles(smiles)
+inchi, key = mol.standard_inchi, mol.standard_inchikey  # wheels on PyPI include native-inchi
+```
+
+```js
+import init, { standard_inchi_from_smiles, standard_inchikey_from_smiles } from "@kent-tokyo/chematic";
+await init();
+const inchi = standard_inchi_from_smiles(smiles);   // throws if the library refuses the molecule
+const key = standard_inchikey_from_smiles(smiles);
+```
+
+Python `Mol.standard_inchi_rdkit_smiles_model` (and `standard_inchikey_rdkit_smiles_model`)
+first applies RDKit's SMILES sanitization, for inputs where RDKit's
+`MolToInchi` differs from the graph-preserving `standard_inchi`.
+
+## Option 2: keep the pure-Rust identifiers, rewrite stored values
+
+The hashes never read the prefix, so stored values convert without the
+structures:
+
+* InChI: replace the leading `InChI=1S/` with `InChI=1/`; the rest is equal.
+* Key: keep the first 23 characters (`XXXXXXXXXXXXXX-XXXXXXXX`), replace the
+  next two with `NA`, keep the final `-N`.
+
+```python
+def migrate_pure_rust_inchi(old: str) -> str:
+    return "InChI=1/" + old.removeprefix("InChI=1S/")
+
+def migrate_pure_rust_key(old: str) -> str:
+    return old[:23] + "NA" + old[25:]
+```
+
+Apply this only to columns you know came from the pure-Rust APIs: a stored
+`InChI=1S/` value cannot be told apart from a real standard InChI by its text.
+The rule is checked by the test
+`pre_1_3_5_pure_rust_identifiers_map_to_current_ones` in
+`crates/chematic-inchi/tests/pure_inchi_layer_edge_contract.rs`.
+
+## Reading InChI
+
+`parse_inchi`, Python `from_inchi` and the conversion hub read both
+`InChI=1S/` and `InChI=1/` strings.
+
+## Evidence
+
+Standard InChI and InChIKey from the Python wheel, the CLI and the WASM
+package built from the same commit are compared on 19,999 molecules by the
+`distributed-artifact-parity.yml` workflow
+(`scripts/validation/distributed_standard_inchi_parity.py`); the native and
+wasm32 builds of the library are compared in
+[validation/results/wasm-standard-inchi-2026-12-10](https://github.com/kent-tokyo/chematic/blob/main/validation/results/wasm-standard-inchi-2026-12-10/README.md).

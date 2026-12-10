@@ -1,9 +1,10 @@
 name: Distributed artifacts agree (Python wheel, CLI, WASM)
 
-# Checked MOL2 conversion through each distributed artifact built from this
-# commit: the Python wheel, the CLI release binary and the WASM package
-# (nodejs target) must return the same JSON for every molecule. RDKit
-# read-back of the returned record is recorded as an outside check.
+# Checked MOL2 conversion, standard InChI / InChIKey and trajectory I/O
+# through each distributed artifact built from this commit: the Python wheel,
+# the CLI release binary and the WASM package (nodejs target) must return the
+# same result for every molecule. RDKit read-back (MOL2) and RDKit
+# MolToInchi (InChI) are recorded as outside checks.
 
 on:
   workflow_dispatch:
@@ -22,6 +23,12 @@ on:
       - crates/chematic-cli/src/trajectory_json.rs
       - scripts/validation/distributed_trajectory_parity.py
       - scripts/validation/trajectory_wasm_io.cjs
+      - scripts/validation/distributed_standard_inchi_parity.py
+      - scripts/validation/standard_inchi_wasm_batch.cjs
+      - crates/chematic-inchi/src/**
+      - crates/chematic-inchi/wasm-libc/**
+      - crates/chematic-mol/src/hub/inchi.rs
+      - crates/chematic-wasm/src/mol_io/common_formats.rs
       - .github/workflows/distributed-artifact-parity.yml
   schedule:
     - cron: '41 3 * * 2'
@@ -62,6 +69,16 @@ jobs:
             --smi validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi --start 0 --stop 1000 \
             --cli target/release/chematic --wasm-pkg crates/chematic-wasm/pkg-node \
             --output mol2-checked.json | tee summary.txt
+      - name: Standard InChI / InChIKey, rdkit-js 10k + ChEMBL 4,999 + NCI 5k
+        if: always()
+        run: |
+          set -o pipefail
+          python scripts/validation/distributed_standard_inchi_parity.py \
+            --smi validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi \
+                  scripts/fixtures/chembl_accuracy_corpus_4999.smi \
+                  scripts/fixtures/nci_first_5k_smiles_only.smi \
+            --cli target/release/chematic --wasm-pkg crates/chematic-wasm/pkg-node \
+            --output standard-inchi.json | tee summary-inchi.txt
       - name: XTC / TRR / DCD read and write on all three
         if: always()
         run: |
@@ -72,13 +89,14 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          { echo '## Commit under test'; cat source-sha.txt; echo '```'; cat summary.txt summary-trajectory.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '## Commit under test'; cat source-sha.txt; echo '```'; cat summary.txt summary-inchi.txt summary-trajectory.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: distributed-artifact-parity
           path: |
             mol2-checked.json
+            standard-inchi.json
             trajectory.json
             summary*.txt
             source-sha.txt
