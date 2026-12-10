@@ -1,29 +1,28 @@
 # Governance
 
-chematic is a single-maintainer open-source project. This document records who
-decides what, how decisions are made, and how the project continues if the
-maintainer becomes unavailable.
+This document records who decides what in chematic, how decisions are made,
+and how the project continues if a maintainer becomes unavailable.
 
 ## Roles and responsibilities
 
 | Role | Who | Responsibilities |
 | --- | --- | --- |
-| Maintainer (lead) | [@kent-tokyo](https://github.com/kent-tokyo) | Sets direction and the [roadmap](ROADMAP.md); reviews and merges pull requests; owns releases, registry publishing (crates.io, PyPI, npm), the release signing key, and security response under [SECURITY.md](SECURITY.md). |
+| Maintainers | [@kent-tokyo](https://github.com/kent-tokyo) | Sets direction and the [roadmap](ROADMAP.md); reviews and merges pull requests; owns releases, registry publishing (crates.io, PyPI, npm), the release signing key, and security response under [SECURITY.md](SECURITY.md). |
 | Contributors | Anyone | Open issues, discussions and pull requests under [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). |
-| Automation | CI, Dependabot, Scorecard | Required checks (`CI gate`, `Test`, `Clippy`, `Format Check`, `Build Check`) must pass before a merge; dependency and supply-chain alerts are triaged by the maintainer. |
+| Automation | CI, Dependabot, Scorecard | Required checks (`CI gate`, `Test`, `Clippy`, `Format Check`, `Build Check`) must pass before a merge; dependency and supply-chain alerts are triaged by the maintainers. |
 
 ## Decision making
 
 - Day-to-day decisions (accepting a pull request, triaging an issue, choosing
-  an implementation) are made by the maintainer, in public, on the issue or
+  an implementation) are made by the maintainers, in public, on the issue or
   pull request.
 - Changes to public APIs, supported platforms, the MSRV, or the security
   boundary are recorded in [`CHANGELOG.md`](CHANGELOG.md) and, when they are
   breaking, follow Semantic Versioning with a new minor or major version.
 - Disagreements are discussed on the issue or in
   [Discussions](https://github.com/kent-tokyo/chematic/discussions). The
-  maintainer makes the final call and writes down the reason.
-- Code of Conduct reports are handled by the maintainer as described in
+  maintainers make the final call and writes down the reason.
+- Code of Conduct reports are handled by the maintainers as described in
   [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 
 ## Becoming a maintainer
@@ -43,11 +42,6 @@ Release signing-key handling and rotation are described in
 Under the dual MIT/Apache-2.0 license anyone may fork and continue the project
 at any time.
 
-Repository administration and registry publishing (crates.io, PyPI, npm) are
-currently held by the maintainer alone; no second person holds these rights
-yet.
+## Additional maintainers
 
-## Bus factor
-
-The bus factor is currently 1: one person maintains the project. The project
-welcomes additional maintainers (see above).
+The project welcomes additional maintainers; see "Becoming a maintainer" above.
