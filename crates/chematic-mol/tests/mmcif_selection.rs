@@ -404,10 +404,12 @@ _entity.type
 3 branched
 4 water
 5 non-polymer
+6 polymer
 loop_
 _entity_poly.entity_id
 _entity_poly.type
 1 'polydeoxyribonucleotide/polyribonucleotide hybrid'
+6 'peptide nucleic acid'
 loop_
 _atom_site.group_PDB
 _atom_site.id
@@ -426,6 +428,7 @@ HETATM 2 MG MG MG B 2 . 101 1.0 0.0 0.0
 HETATM 3 C C1 NAG C 3 . 201 2.0 0.0 0.0
 HETATM 4 O O XYZ D 4 . 301 3.0 0.0 0.0
 HETATM 5 O O HOH E 5 . 401 4.0 0.0 0.0
+ATOM 6 C C1 XXX F 6 1 1 5.0 0.0 0.0
 ";
     let structure = parse_mmcif_macromolecule(input).unwrap();
     let kinds: Vec<_> = (0..5)
@@ -445,4 +448,13 @@ HETATM 5 O O HOH E 5 . 401 4.0 0.0 0.0
         structure.polymer_kind(0).unwrap(),
         Some(MmcifPolymerKind::Hybrid)
     );
+    assert_eq!(
+        structure.polymer_kind(5).unwrap(),
+        Some(MmcifPolymerKind::Other)
+    );
+    let missing_id = input.replacen("_entity.id\n", "_entity.code\n", 1);
+    assert!(matches!(
+        parse_mmcif_macromolecule(&missing_id),
+        Err(MmcifStructureError::Syntax(_))
+    ));
 }

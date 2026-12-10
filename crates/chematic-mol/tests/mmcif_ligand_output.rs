@@ -257,3 +257,53 @@ fn environment_and_selection_json_spell_out_identifiers() {
         Err(MmcifStructureError::ResidueIndex(_))
     ));
 }
+
+#[test]
+fn non_organic_atoms_keep_dropped_hydrogens_as_explicit_counts() {
+    let input = "data_x
+loop_
+_atom_site.group_PDB
+_atom_site.id
+_atom_site.type_symbol
+_atom_site.label_atom_id
+_atom_site.label_comp_id
+_atom_site.label_asym_id
+_atom_site.auth_seq_id
+_atom_site.Cartn_x
+_atom_site.Cartn_y
+_atom_site.Cartn_z
+HETATM 1 SI SI1 SIH A 1 0 0 0
+";
+    let ccd = "data_SIH
+_chem_comp.id SIH
+loop_
+_chem_comp_atom.comp_id
+_chem_comp_atom.atom_id
+_chem_comp_atom.type_symbol
+_chem_comp_atom.charge
+SIH SI1 SI 0
+SIH H1 H 0
+SIH H2 H 0
+SIH H3 H 0
+SIH H4 H 0
+loop_
+_chem_comp_bond.comp_id
+_chem_comp_bond.atom_id_1
+_chem_comp_bond.atom_id_2
+_chem_comp_bond.value_order
+SIH SI1 H1 SING
+SIH SI1 H2 SING
+SIH SI1 H3 SING
+SIH SI1 H4 SING
+";
+    let structure = parse_mmcif_structure(input).unwrap();
+    let component = parse_ccd_component(ccd).unwrap();
+    let output = structure.ligand_sdf(0, &component, None, false).unwrap();
+    assert_eq!(output.omitted_hydrogen_ids, ["H1", "H2", "H3", "H4"]);
+    let (_, silicon) = output.molecule.atoms().next().unwrap();
+    assert_eq!(silicon.hydrogen_count, Some(4));
+    assert_eq!(
+        chematic_smiles::canonical_smiles(&output.molecule),
+        "[SiH4]"
+    );
+}
