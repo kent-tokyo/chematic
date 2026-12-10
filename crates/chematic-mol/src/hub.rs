@@ -36,7 +36,7 @@ mod dft;
 #[path = "hub/graph.rs"]
 mod graph;
 #[cfg(feature = "crystal")]
-pub(crate) use graph::{MIN_BOND, max_bonds, perceive_3d};
+pub(crate) use graph::{MIN_BOND, max_bonds, perceive_bonded_3d, stereo_from_3d};
 #[path = "hub/inchi.rs"]
 mod inchi;
 #[path = "hub/legacy.rs"]
