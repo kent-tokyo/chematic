@@ -7434,6 +7434,28 @@ class MmcifStructure:
         namespace: str = "auth",
         allow_metadata_loss: bool = False,
     ) -> dict[str, Any]: ...
+    def ligand_sdf(
+        self,
+        residue_index: int,
+        ccd_text: str,
+        *,
+        alt_id: str | None = None,
+        allow_stereo_loss: bool = False,
+    ) -> dict[str, Any]: ...
+    def to_json(self, selection: MmcifSelection) -> str: ...
+    def environments_json(
+        self,
+        selection: MmcifSelection,
+        cutoff: float = 4.0,
+        *,
+        model: int = 1,
+        assembly_id: str | None = None,
+        include_water: bool = True,
+        include_metals: bool = True,
+        whole_residues: bool = True,
+        among: MmcifSelection | None = None,
+        max_atoms: int | None = None,
+    ) -> str: ...
 
 
 def parse_gro(text: str, *, elements: Optional[Sequence[str]] = None, max_input_bytes: Optional[int] = None, max_atoms: Optional[int] = None, max_line_len: Optional[int] = None) -> dict[str, Any]:

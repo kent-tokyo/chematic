@@ -75,7 +75,7 @@ pub(super) fn build(
                 kind: structure.classify(record).0,
                 in_query: nearest.is_none(),
                 nearest: nearest.map(|(distance, q, n)| (q, n, distance)),
-                secondary_structure: secondary_structure(structure, residue),
+                secondary_structure: structure.secondary_structure_indices(residue),
             }
         })
         .collect();
@@ -117,21 +117,6 @@ fn environment_atoms(
         }
     }
     atoms
-}
-
-fn secondary_structure(structure: &MmcifMacromolecule, residue: usize) -> Vec<usize> {
-    let identity = &structure.structure.document().residues[residue].identity;
-    let (Some(chain), Some(position)) = (identity.label_asym_id.as_deref(), identity.label_seq_id)
-    else {
-        return Vec::new();
-    };
-    structure
-        .secondary_structure()
-        .iter()
-        .enumerate()
-        .filter(|(_, range)| range.contains(chain, position))
-        .map(|(index, _)| index)
-        .collect()
 }
 
 fn environment_connections(

@@ -106,9 +106,10 @@ fn read_entity_types(
     data: &mut Registration,
 ) -> Result<(), MmcifStructureError> {
     for row in table.rows("entity") {
+        let id = row.require("id")?;
         if let Some(kind) = row.get("type") {
             data.entity_types
-                .insert(row.require("id")?.to_owned(), kind.to_ascii_lowercase());
+                .insert(id.to_owned(), kind.to_ascii_lowercase());
         }
     }
     Ok(())

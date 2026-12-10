@@ -49,18 +49,17 @@ fn text(value: Option<&str>, missing: &str) -> String {
 pub(super) fn mmcif(export: &MmcifExport, data_block_name: &str) -> String {
     let document = &export.document;
     let mut out = format!("data_{data_block_name}\n#\n");
-    if let Some(cell) = &document.parsed.cell {
-        for (name, value) in [
+    for (name, value) in document.parsed.cell.iter().flat_map(|cell| {
+        [
             ("length_a", cell.a),
             ("length_b", cell.b),
             ("length_c", cell.c),
             ("angle_alpha", cell.alpha),
             ("angle_beta", cell.beta),
             ("angle_gamma", cell.gamma),
-        ] {
-            let _ = writeln!(out, "_cell.{name} {}", numeric_token(value));
-        }
-        out.push_str("#\n");
+        ]
+    }) {
+        let _ = writeln!(out, "_cell.{name} {}", numeric_token(value));
     }
     if let Some(group) = &document.parsed.space_group {
         let _ = writeln!(

@@ -160,6 +160,26 @@ fn separates_each_biotin_of_the_streptavidin_tetramer() {
             assert!(dist(atom.coordinates, expected) < 0.001);
         }
     }
+    // A query spanning two label chains keeps one copy per operation.
+    let pocket = structure
+        .select(&MmcifSelectionQuery::new().component("BTN"))
+        .unwrap()
+        .union(
+            &structure
+                .select(
+                    &MmcifSelectionQuery::new()
+                        .residues(43..=43)
+                        .label_chain("A"),
+                )
+                .unwrap(),
+        );
+    let paired = structure
+        .environments(&pocket, &MmcifEnvironmentOptions::new(4.0).assembly("1"))
+        .unwrap();
+    assert_eq!(paired.len(), 4);
+    for env in &paired {
+        assert_eq!(env.residues.iter().filter(|r| r.in_query).count(), 2);
+    }
     for i in 0..4 {
         for j in i + 1..4 {
             assert!(dist(query_centres[i], query_centres[j]) > 5.0);
