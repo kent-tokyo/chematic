@@ -196,6 +196,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Bond perception from coordinates (format hub, e.g. `convert(xyz, "xyz",
+  "smi")`) places formal charges better. A stated total charge, from the new
+  Python `convert(..., total_charge=)` argument or an XYZ comment line's
+  `charge=<int>` / `total_charge=<int>` key, now also makes onium centres
+  (pyridinium, iminium, oxonium, sulfonium) when the charge is positive, and
+  the centre N of azides, diazo groups and isonitriles is written
+  charge-separated (`N=[N+]=[N-]`, `[C-]#[N+]`) instead of leaving a radical.
+  On RDKit ETKDG geometries of rdkit-js 10k rows 5000-6999 (not used while
+  developing), charged molecules given their total charge now come back as
+  the input structure in 213 of 224 cases (169 before; the rest are metal
+  complexes and a bicyclic disulfonium); neutral molecules are unchanged
+  (1,723 of 1,724).
+
 - XTC decoding is about 2.4x faster (bit reader loads an 8-byte window;
   packed integers use 64-bit arithmetic when they fit). Output is unchanged.
 - The pure-Rust, non-standard InChI (`chematic_inchi::inchi`, Python
