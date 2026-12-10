@@ -10,7 +10,12 @@ from referee import molfile as RM
 from referee import smiles as RS
 from referee.generator import drawing, permuted
 
-READERS = {"smi": RS.parse, "mol": RM.parse, "mol3": RM.parse, "cdxml": RX.parse}
+
+def _smi(text):
+    return RS.parse(text.strip().split()[0])
+
+
+READERS = {"smi": _smi, "mol": RM.parse, "mol3": RM.parse, "cdxml": RX.parse}
 
 PATHS = [("smi", "smi"), ("smi", "mol"), ("smi", "mol3"), ("mol", "smi"), ("mol3d", "smi"),
          ("mol3", "smi"), ("mol", "mol3"), ("mol3", "mol"), ("cdxml", "smi"), ("cdxml", "mol"),

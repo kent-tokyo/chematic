@@ -201,7 +201,7 @@ class ChematicAdapter:
 
     def convert(self, src, data, dst):
         if src == "cdx":
-            return self.c.convert_format(data, "cdx", self.FMT[dst])
+            return self.c.convert(data, "cdx", {"smi": "smi", "mol": "mol", "cdxml": "cdxml"}[dst])
         return self.c.convert_format(data, self.FMT[src], self.FMT[dst])
 
     def canonical(self, src, data):

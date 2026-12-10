@@ -110,6 +110,14 @@ class Inputs(unittest.TestCase):
                     reader = {"smi": S.parse, "cdxml": X.parse}.get(fmt, M.parse)
                     self.assertTrue(I.identical(truth, reader(text)), (name, order, fmt))
 
+    def test_cdx_roundtrip(self):
+        from referee import ccd, cdx, generator
+        path = os.path.join(os.path.dirname(__file__), "fixtures", "mini_components.cif")
+        for name, lines in ccd.iter_blocks(path):
+            truth, _ = ccd.build(ccd.parse_block(lines))
+            c2, w = generator.drawing(truth, truth.coords, 0)
+            self.assertTrue(I.identical(truth, cdx.parse(cdx.write(truth, c2, w))), name)
+
 
 if __name__ == "__main__":
     unittest.main()
