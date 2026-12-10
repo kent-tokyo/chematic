@@ -7720,6 +7720,7 @@ def convert(
     perceive_bonds: bool = True,
     bond_tolerance: Optional[float] = None,
     pdb_explicit_connectivity: bool = False,
+    total_charge: Optional[int] = None,
 ) -> str:
     """Convert between any two registered formats, like ``obabel -i<in> -o<out>``.
 
@@ -7733,7 +7734,10 @@ def convert(
     Program outputs give their last geometry
     unless ``all_frames=True``. ``pdb_explicit_connectivity=True`` uses only
     PDB CONECT bonds, including an empty or partial list, and applies the
-    strict single-model PDB profile. A ChemDraw CDX file may be passed as raw
+    strict single-model PDB profile. ``total_charge`` sets the net charge of
+    every structure read, so that bond perception places formal charges
+    (e.g. ``total_charge=1`` for a pyridinium XYZ); an XYZ comment line's
+    ``charge=<int>`` key is read the same way. A ChemDraw CDX file may be passed as raw
     ``bytes`` with ``input_format="cdx"``; binary output (``cdx``) is returned
     base64-encoded. Refusals raise ValueError.
     """
