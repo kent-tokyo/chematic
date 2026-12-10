@@ -33,10 +33,12 @@ from __future__ import annotations
 import argparse
 import gzip
 import hashlib
+import heapq
 import json
 import os
 import platform
 import random
+import resource
 import sys
 import time
 from pathlib import Path
@@ -45,6 +47,9 @@ SEED = 20261209
 SMARTS = ["c1ccccc1", "[OH]c", "C(=O)N", "[#7;R]", "[CX3](=O)[OX2H1]",
           "[NX3;H2,H1;!$(NC=O)]", "c1ccc2ccccc2c1", "[#6]~[#7]~[#6]=[#8]"]
 # operation -> (row cap, equivalence note)
+# Batch APIs run on chunks so 1M molecules are never held at once (runner memory).
+MT_CHUNK = 100_000
+
 OPS = {
     "parse": (1_000_000, "same-task: SMILES -> molecule (each toolkit's own sanitization)"),
     "canonical_smiles": (1_000_000, "same-task: parse + canonical SMILES (spelling differs)"),
@@ -157,8 +162,11 @@ def adapter_chematic():
         return len(index.search_threshold(q, thr, k=len(index)))
 
     def ecfp4_mt(smis):
-        batch = chematic.MoleculeBatch.from_smiles(smis)
-        return len(batch.rdkit_ecfp_config(2, 2048))
+        n = 0
+        for i in range(0, len(smis), MT_CHUNK):
+            batch = chematic.MoleculeBatch.from_smiles(smis[i:i + MT_CHUNK])
+            n += len(batch.rdkit_ecfp_config(2, 2048))
+        return n
 
     def substructure_mt(smis, patterns):
         mols = [m for m in chematic.bulk.parse(smis) if m is not None]
@@ -246,8 +254,11 @@ def adapter_rdkit():
         return sum(1 for x in DataStructs.BulkTanimotoSimilarity(qfp, fps) if x >= thr)
 
     def ecfp4_mt(smis):
-        mols = [m for m in (Chem.MolFromSmiles(s) for s in smis) if m is not None]
-        return len(gen.GetFingerprints(mols, numThreads=4))
+        n = 0
+        for i in range(0, len(smis), MT_CHUNK):
+            mols = [m for m in (Chem.MolFromSmiles(s) for s in smis[i:i + MT_CHUNK]) if m is not None]
+            n += len(gen.GetFingerprints(mols, numThreads=4))
+        return n
 
     def substructure_mt(smis, patterns):
         holder = rdSubstructLibrary.CachedTrustedSmilesMolHolder()
@@ -490,12 +501,19 @@ def timed_rows(items, fn, budget, digest_of=None):
     h = hashlib.sha256()
     done = fails = 0
     extra = 0.0
+    slow = []  # min-heap of the 5 slowest rows: (seconds, index)
     t0 = time.perf_counter()
     for x in items:
+        ts = time.perf_counter()
         try:
             r = fn(x)
         except Exception:
             r = None
+        el = time.perf_counter() - ts
+        if len(slow) < 5:
+            heapq.heappush(slow, (el, done))
+        elif el > slow[0][0]:
+            heapq.heapreplace(slow, (el, done))
         done += 1
         if r is None:
             fails += 1
@@ -510,7 +528,10 @@ def timed_rows(items, fn, budget, digest_of=None):
             break
     dt = time.perf_counter() - t0
     return {"rows": done, "failures": fails, "seconds": dt, "us_per_row": dt / max(done, 1) * 1e6,
-            "truncated": done < len(items), "digest": h.hexdigest()[:16], "sum": extra}
+            "truncated": done < len(items), "digest": h.hexdigest()[:16], "sum": extra,
+            "slowest": [{"row": i, "seconds": round(s, 4),
+                         "input": items[i][:120] if isinstance(items[i], str) else None}
+                        for s, i in sorted(slow, reverse=True)]}
 
 
 def run(a):
@@ -535,8 +556,11 @@ def run(a):
 
     def log(op):
         r = rec[op]
+        r["max_rss_mb"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
         print(f"{a.toolkit:9s} {op:18s} rows={r.get('rows')} {r.get('us_per_row', 0):10.2f} us/row "
-              f"fail={r.get('failures')} trunc={r.get('truncated')}", flush=True)
+              f"fail={r.get('failures')} trunc={r.get('truncated')} rss={r['max_rss_mb']}MB", flush=True)
+        for s in r.get("slowest", [])[:3]:
+            print(f"    slow row {s['row']}: {s['seconds']:.3f} s  {s['input']}", flush=True)
         save()
 
     parse = tk.get("parse")

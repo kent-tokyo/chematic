@@ -20,6 +20,12 @@ on:
       budget:
         description: 'seconds per toolkit operation'
         default: '600'
+      toolkits:
+        description: 'space-separated toolkits to run (diagnostic runs)'
+        default: 'chematic rdkit openbabel indigo cdk fpsim2 chemfp'
+      only:
+        description: 'comma-separated operations (empty = all)'
+        default: ''
 
 permissions:
   contents: read
@@ -35,6 +41,8 @@ env:
   CDK_SHA256: 9b7b9b6b64b7cb0aeb9475ac3584a7ce4226fd922a9ebe8ba3da7b7653af2985
   ROWS: ${{ github.event.inputs.rows || '1000000' }}
   BUDGET: ${{ github.event.inputs.budget || '600' }}
+  TOOLKITS: ${{ github.event.inputs.toolkits || 'chematic rdkit openbabel indigo cdk fpsim2 chemfp' }}
+  ONLY: ${{ github.event.inputs.only || '' }}
 
 jobs:
   bench:
@@ -83,8 +91,9 @@ jobs:
           CHEMFP_OPENMP: '0'
         run: |
           lscpu | head -20 > lscpu.txt
-          for tk in chematic rdkit openbabel indigo cdk fpsim2 chemfp; do
-            python scripts/benchmarks/bench_toolkit_landscape.py run --toolkit "$tk" --out /tmp/land --budget "$BUDGET" 2> "/tmp/land/stderr-$tk.log" \
+          only=(); if [ -n "$ONLY" ]; then only=(--only "$ONLY"); fi
+          for tk in $TOOLKITS; do
+            python scripts/benchmarks/bench_toolkit_landscape.py run --toolkit "$tk" --out /tmp/land --budget "$BUDGET" "${only[@]}" 2> "/tmp/land/stderr-$tk.log" \
               || echo "toolkit $tk exited with $?" | tee -a /tmp/land/run-errors.txt
           done
       - name: Report
