@@ -760,4 +760,163 @@ mod tests {
         assert_eq!(h.root().children.len(), 4);
         assert_eq!(h.all_children(0).len(), 5);
     }
+    #[test]
+    fn brics_options_match_rdkit() {
+        // RDKit 2026.09.3 BRICS.BRICSDecompose with each option.
+        let m = p("CCCOCc1cc(c2ncccc2)ccc1");
+        let single = BricsDecomposeOptions {
+            single_pass: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            brics_decompose(&m, &single).unwrap(),
+            vec![
+                "CCCOCc1cccc(-c2ccccn2)c1",
+                "[14*]c1ccccn1",
+                "[16*]c1cccc(-c2ccccn2)c1",
+                "[16*]c1cccc(COCCC)c1",
+                "[3*]OCCC",
+                "[3*]OCc1cccc(-c2ccccn2)c1",
+                "[4*]CCC",
+                "[4*]Cc1cccc(-c2ccccn2)c1",
+                "[8*]COCCC"
+            ]
+        );
+        let min = BricsDecomposeOptions {
+            min_fragment_size: 4,
+            ..Default::default()
+        };
+        assert_eq!(
+            brics_decompose(&m, &min).unwrap(),
+            vec!["[14*]c1ccccn1", "[3*]OCCC", "[4*]Cc1cccc([16*])c1"]
+        );
+        let only = BricsDecomposeOptions {
+            only_use_reactions: Some(vec![(0, 0)]),
+            ..Default::default()
+        };
+        assert_eq!(
+            brics_decompose(&m, &only).unwrap(),
+            vec!["CCCOCc1cccc(-c2ccccn2)c1"]
+        );
+        let mols = brics_decompose_molecules(&m, &BricsDecomposeOptions::default()).unwrap();
+        assert_eq!(mols.len(), 5);
+        for (smi, mol) in &mols {
+            assert_eq!(&chematic_smiles::rdkit_canonical_smiles(mol).unwrap(), smi);
+        }
+    }
+
+    #[test]
+    fn break_brics_bonds_explicit_and_errors() {
+        let m = p("CCCOCCC(=O)c1ccccc1");
+        let bonds = find_brics_bonds(&m);
+        let broken = break_brics_bonds(&m, Some(&bonds[2..])).unwrap();
+        assert_eq!(
+            chematic_smiles::rdkit_canonical_smiles(&broken).unwrap(),
+            "[16*]c1ccccc1.[6*]C(=O)CCOCCC"
+        );
+        // Chiral centre next to the cut keeps its neighbour order.
+        let chiral = p("C[C@H](N)C(=O)c1ccccc1");
+        let cut = break_brics_bonds(&chiral, None).unwrap();
+        assert!(cut.atom_count() > chiral.atom_count());
+
+        let missing = [BricsBond {
+            atoms: (0, 5),
+            labels: ("3".into(), "4".into()),
+        }];
+        let err = break_brics_bonds(&m, Some(&missing)).err().unwrap();
+        assert_eq!(err, FragmentationError::MissingBond(0, 5));
+        assert_eq!(err.to_string(), "no bond between atoms 0 and 5");
+        for bad in ["0", "17", "x"] {
+            let b = [BricsBond {
+                atoms: (2, 3),
+                labels: (bad.into(), "4".into()),
+            }];
+            let err = break_brics_bonds(&m, Some(&b)).err().unwrap();
+            assert_eq!(err, FragmentationError::InvalidLabel(bad.into()));
+            assert!(err.to_string().contains("invalid BRICS label"));
+        }
+    }
+
+    #[test]
+    fn fragmentation_error_display() {
+        let cases = [
+            (
+                FragmentationError::Reaction("r".into()),
+                "fragmentation template failed: r",
+            ),
+            (
+                FragmentationError::Unsupported("u".into()),
+                "RDKit reaction semantics unsupported: u",
+            ),
+            (
+                FragmentationError::Smiles("s".into()),
+                "fragment SMILES failed: s",
+            ),
+            (
+                FragmentationError::Sanitization,
+                "a fragment failed RDKit sanitization",
+            ),
+        ];
+        for (e, msg) in cases {
+            assert_eq!(e.to_string(), msg);
+        }
+        let t = TransformError::ReactantCountMismatch {
+            expected: 1,
+            got: 2,
+        };
+        let msg = t.to_string();
+        assert_eq!(
+            FragmentationError::from(t),
+            FragmentationError::Reaction(msg)
+        );
+        let dyn_err: &dyn std::error::Error = &FragmentationError::Sanitization;
+        assert!(dyn_err.source().is_none());
+    }
+
+    #[test]
+    fn recap_options_and_navigation_match_rdkit() {
+        // RDKit 2026.09.3 Recap.RecapDecompose.
+        let m = p("C1CC1Oc1ccccc1-c1ncc(OC)cc1");
+        let h = recap_decompose(&m, &RecapOptions::default()).unwrap();
+        let root_smiles = h.root().smiles.clone();
+        assert_eq!(root_smiles, "COc1ccc(-c2ccccc2OC2CC2)nc1");
+        let children = h.all_children(0);
+        let expected_parents = [
+            ("*C1CC1", 2),
+            ("*c1ccccc1-c1ccc(OC)cn1", 1),
+            ("*c1ccccc1*", 2),
+            ("*c1ccc(OC)cn1", 2),
+            ("*c1ccccc1OC1CC1", 1),
+        ];
+        for (smi, n_parents) in expected_parents {
+            let idx = h.find(smi).unwrap();
+            assert_eq!(children[smi], idx);
+            assert_eq!(h.nodes[idx].parents.len(), n_parents, "{smi}");
+            assert_eq!(h.ultimate_parents(idx), vec![0], "{smi}");
+        }
+        assert_eq!(h.ultimate_parents(0), vec![0]);
+        assert_eq!(h.find("CCCC"), None);
+
+        let expected = vec!["*c1ccc(OC)cn1", "*c1ccccc1OC1CC1"];
+        let min = RecapOptions {
+            min_fragment_size: 4,
+            ..Default::default()
+        };
+        let got: Vec<_> = recap_decompose(&m, &min)
+            .unwrap()
+            .leaves(0)
+            .into_keys()
+            .collect();
+        assert_eq!(got, expected);
+        let only = RecapOptions {
+            only_use_reactions: Some(vec![9]),
+            ..Default::default()
+        };
+        let got: Vec<_> = recap_decompose(&m, &only)
+            .unwrap()
+            .leaves(0)
+            .into_keys()
+            .collect();
+        assert_eq!(got, expected);
+    }
 }

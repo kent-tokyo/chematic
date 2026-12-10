@@ -225,3 +225,27 @@ fn matches_detailed_never_returns_partial_highlights_on_budget_exhaustion() {
          -- those are not the complete, exhaustive match"
     );
 }
+
+#[test]
+fn pains_families_match_rdkit_filter_catalogs() {
+    // RDKit 2026.09.3 FilterCatalogs.PAINS_A / PAINS_B.
+    let cases = [
+        ("c1ccc(cc1)N=Nc2ccccc2", "azo_A(324)", PainsFamily::A),
+        ("NCc1ccccc1O", "mannich_A(296)", PainsFamily::A),
+        ("O=C1CSC(=S)N1", "rhod_sat_A(33)", PainsFamily::B),
+        ("Oc1ccccc1O", "catechol_A(92)", PainsFamily::B),
+    ];
+    for (smi, name, fam) in cases {
+        let m = mol(smi);
+        assert_eq!(pains_family(name), Some(fam));
+        let all = pains_matches_detailed(&m);
+        let in_fam = pains_matches_detailed_in(&m, &[fam]);
+        assert!(in_fam.iter().any(|(n, _)| *n == name), "{smi}: {in_fam:?}");
+        let every =
+            pains_matches_detailed_in(&m, &[PainsFamily::A, PainsFamily::B, PainsFamily::C]);
+        assert_eq!(every, all);
+        assert!(pains_matches_detailed_in(&m, &[]).is_empty());
+    }
+    assert_eq!(pains_family("het_6_imidate_A(4)"), Some(PainsFamily::C));
+    assert_eq!(pains_family("not_a_pains_alert"), None);
+}

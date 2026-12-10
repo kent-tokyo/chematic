@@ -47,3 +47,38 @@ explicit-`[H]` rows reappeared under the same CIDs.
 
 Scanner: [`pubchem_prefix_rdkit_rescan.py`](../../scripts/validation/pubchem_prefix_rdkit_rescan.py),
 merge: [`pubchem_prefix_rdkit_merge.py`](../../scripts/validation/pubchem_prefix_rdkit_merge.py).
+
+## Update 2026-12-10: the 3 refusals
+
+The 3 refused rows are now fixed tests
+([`rdkit_num_atoms_approx_rings.rs`](../../crates/chematic-smiles/tests/rdkit_num_atoms_approx_rings.rs)),
+and Python `Mol.rdkit_num_atoms()` answers them: 95, 92 and 95 atoms, as
+`Chem.MolFromSmiles(s).GetNumAtoms()` in RDKit 2026.09.3.
+
+**When RDKit needs its approximate ring finder.** RDKit's `FindSSSR`
+trims degree-1 atoms, then repeatedly searches rings from degree-2 atoms,
+or from a degree-3 atom when none is left. If a fragment ends with fewer
+rings than its cycle rank (bonds − atoms + 1), RDKit gives up on the exact
+SSSR (its Issue 3514824 path) and runs the approximate finder. In these
+porphyrins four 1,2-diol straps tie the meso aryl groups together, so the
+trimmed graph has 17 independent cycles but the degree-2/degree-3 search
+stops short. chematic's RDKit port reproduces the exact search and refuses
+(`Unsupported: ring perception falls back to RDKit's approximate ring
+finder`) instead of guessing RDKit's approximate rings.
+
+**Supported scope of the atom count.** The atoms `MolFromSmiles` keeps
+depend only on which hydrogens `removeHs` drops, and those rules read no
+ring information. Rings only decide whether sanitization succeeds. So
+`chematic_smiles::rdkit::rdkit_num_atoms_approx_rings` (and Python
+`rdkit_num_atoms`) answers when
+
+- RDKit's exact SSSR succeeds (same as `rdkit_num_atoms`), or
+- the input is Kekulé (no aromatic atoms or bonds) and has no added graph
+  hydrogens: `Kekulize` has nothing to do and aromaticity perception cannot
+  fail, so `cleanUp`, `cleanupOrganometallics` and the strict valence check
+  decide success.
+
+An aromatic input on such a ring system (for example RDKit's own aromatic
+SMILES of CID 10855310) still refuses, because `Kekulize` reads the ring
+set. Morgan bits and `atom_count` were already equal to RDKit for all 3
+rows. The Rust `rdkit_num_atoms` keeps its strict behaviour.

@@ -69,6 +69,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   frames as numpy arrays) and WASM `TrajectoryChunkReader` +
   `read_trajectory_frame` (`Blob.stream()` / `Blob.slice()`), beyond the
   256 MiB whole-buffer `read_trajectory`.
+- `chematic_smiles::rdkit::rdkit_num_atoms_approx_rings`: the RDKit atom
+  count also for Kekulé inputs whose ring system makes RDKit fall back to its
+  approximate ring finder (the 3 PubChem bis-strapped porphyrins that
+  `rdkit_num_atoms` refused). Python `Mol.rdkit_num_atoms()` uses it; aromatic
+  inputs on such ring systems still raise.
 
 ### Changed
 
