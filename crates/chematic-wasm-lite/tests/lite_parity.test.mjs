@@ -1,0 +1,76 @@
+// The lite package must give the same answers as the full package for every
+// function it shares, and stay small. Run after building both packages:
+//   (cd crates/chematic-wasm && wasm-pack build --target nodejs --out-dir pkg-node --release)
+//   (cd crates/chematic-wasm-lite && wasm-pack build --target nodejs --out-dir pkg-node --release)
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const lite = require(join(here, "../pkg-node/chematic_wasm_lite.js"));
+const full = require(join(here, "../../chematic-wasm/pkg-node/chematic_wasm.js"));
+
+const SMILES = [
+  "CC(=O)Oc1ccccc1C(=O)O",
+  "Cn1cnc2c1c(=O)n(C)c(=O)n2C",
+  "C[C@H](N)C(=O)O",
+  "O=[N+]([O-])c1ccc(Cl)cc1",
+  "c1ccc2c(c1)c1cc[n+]2Cc2ccc(cc2)-c2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+  "C1C2CC3CC1CC(C2)C3",
+  "CC(C)Cc1ccc(cc1)[C@@H](C)C(=O)O",
+  "F/C=C/F",
+  "[Na+].[O-]C(=O)c1ccccc1",
+];
+const SMARTS = [
+  "[CX3](=O)[OX2H1]", "c1ccccc1", "[R2]", "[R2][R2]", "[$([NX3](=O)=O),$([NX3+](=O)[O-])]",
+  "[#7;R]", "[!#6;!#1]", "[C@H]", "a:a-[CH3]", "[r6;x3]",
+];
+
+for (const s of SMILES) {
+  const m = lite.parseSmiles(s);
+  const f = full.parse_smiles(s);
+  assert.equal(m.canonicalSmiles(), f.canonical_smiles(), s);
+  assert.equal(m.formula(), f.formula(), s);
+  assert.equal(m.molecularWeight(), f.molecular_weight(), s);
+  assert.equal(m.logP(), f.logp_crippen(), s);
+  assert.equal(m.tpsa(), f.tpsa(), s);
+  assert.equal(m.hbd(), f.hbd_count(), s);
+  assert.equal(m.hba(), f.hba_count(), s);
+  assert.equal(m.rotatableBonds(), f.rotatable_bond_count(), s);
+  assert.deepEqual([...m.ecfp4()], [...full.ecfp4_bitvec(f)], s);
+  assert.deepEqual([...m.maccs()], [...full.maccs_bitvec(f)], s);
+  assert.equal(m.toSvg(), f.depict_svg(), s);
+  for (const q of SMARTS) {
+    const ours = m.substructureMatches(q).map((a) => [...a].sort((x, y) => x - y));
+    const theirs = JSON.parse(full.smarts_match_atoms(q, f));
+    const key = (xs) => xs.map((a) => a.join(",")).sort();
+    assert.deepEqual(key(ours), key(theirs), `${s} ${q}`);
+    assert.equal(m.hasSubstructure(q), theirs.length > 0, `${s} ${q}`);
+  }
+}
+
+const set = new lite.SmartsSet(SMARTS);
+for (const s of SMILES) {
+  const m = lite.parseSmiles(s);
+  const expected = SMARTS.flatMap((q, i) => (m.hasSubstructure(q) ? [i] : []));
+  assert.deepEqual([...set.matches(m)], expected, s);
+}
+assert.throws(() => lite.parseSmiles("C1CC"));
+assert.throws(() => new lite.SmartsSet(["C", "[C"]), /pattern 1/);
+const a = lite.parseSmiles("CCO").ecfp4();
+assert.equal(lite.tanimoto(a, a), 1);
+assert.equal(
+  lite.tanimoto(a, lite.parseSmiles("CCN").ecfp4()),
+  full.tanimoto_ecfp4(full.parse_smiles("CCO"), full.parse_smiles("CCN")),
+);
+
+// Size gate: the point of the package is a small first download.
+const bytes = readFileSync(join(here, "../pkg-node/chematic_wasm_lite_bg.wasm"));
+const gz = gzipSync(bytes, { level: 9 }).length;
+console.log(`lite wasm ${bytes.length} bytes, gzip ${gz}`);
+assert.ok(gz < 1_100_000, `lite wasm gzip ${gz} bytes exceeds 1.1 MB`);
+console.log("lite parity: ok");

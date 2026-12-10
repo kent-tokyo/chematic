@@ -18,6 +18,7 @@ members = [
     "crates/chematic-crystal",
     "crates/chematic-inchi",
     "crates/chematic-wasm",
+    "crates/chematic-wasm-lite",
     "crates/chematic",
     "crates/chematic-iupac",
     "crates/chematic-mcp",
