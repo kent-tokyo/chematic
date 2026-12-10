@@ -1,0 +1,8 @@
+{
+  "name": "chematic-ci-rdkit-js",
+  "private": true,
+  "description": "Pinned official RDKit.js for parse-morgan-rdkitjs-gate.yml (installed with npm ci).",
+  "dependencies": {
+    "@rdkit/rdkit": "2026.3.6"
+  }
+}

@@ -51,9 +51,8 @@ jobs:
       - name: Install the exact wheel and pinned oracle
         shell: bash
         run: |
-          wheel="$(find "$RUNNER_TEMP/wheel" -name '*.whl' -print -quit)"
           python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.1.txt
-          python -m pip install --no-deps "$wheel"
+          python -m pip install --no-deps "$RUNNER_TEMP"/wheel/chematic-*.whl
       - name: Score every frozen row once
         shell: bash
         run: |
