@@ -387,6 +387,21 @@ struct Engine<'a> {
     attempts: usize,
 }
 
+/// One explanation in progress (the query, its terms, the recursive root).
+struct Run<'q> {
+    query: &'q QueryMolecule,
+    terms: &'q Terms,
+    anchor: Option<usize>,
+    depth: usize,
+}
+
+/// Which limits were hit.
+#[derive(Default)]
+struct Hits {
+    attempts: bool,
+    budget: bool,
+}
+
 /// Per-atom and per-bond term lists of a query.
 struct Terms {
     atom_terms: Vec<Vec<AtomQuery>>,
@@ -536,97 +551,22 @@ impl<'a> Engine<'a> {
         }
 
         let terms = self.collect_terms(query);
-
-        // Stage 1: query atoms with no locally satisfying target atom.
-        let mut dead_atoms = Vec::new();
-        for (qa, atom_terms) in terms.atom_terms.iter().enumerate() {
-            let full = fold_and(atom_terms);
-            let candidates = self.local_atoms(&full, anchor.filter(|_| qa == 0));
-            if candidates.is_empty() {
-                dead_atoms.push(qa);
-                report.atom_diagnostics.push(self.atom_census(
-                    query,
-                    qa,
-                    atom_terms,
-                    anchor.filter(|_| qa == 0),
-                ));
-            }
-        }
-
-        // Stage 2: drop conditions, smallest sets first.
-        let n = terms.relaxable.len();
-        let eligible = |combo: &[usize]| {
-            dead_atoms.iter().all(|&qa| {
-                combo
-                    .iter()
-                    .any(|&c| terms.slots[c].0 && terms.slots[c].1 == qa)
-            })
+        let run = Run {
+            query,
+            terms: &terms,
+            anchor,
+            depth,
         };
-        let mut budget_hit = false;
-        let mut attempts_hit = false;
-        let max_k = self.config.max_relaxed_conditions.clamp(1, 3);
-        'sizes: for k in 1..=max_k.min(n) {
-            let mut combo: Vec<usize> = (0..k).collect();
-            loop {
-                if eligible(&combo) {
-                    let relaxed = build_query(query, &terms, &combo, &[]);
-                    match self.search(&relaxed, anchor) {
-                        None => {
-                            attempts_hit = true;
-                            break 'sizes;
-                        }
-                        Some(Search::Exhausted) => budget_hit = true,
-                        Some(Search::NotFound) => {}
-                        Some(Search::Found(mapping)) => {
-                            let cause = self.make_cause(
-                                query, &terms, &combo, &relaxed, mapping, anchor, depth,
-                            );
-                            report.causes.push(cause);
-                            if report.causes.len() >= self.config.max_causes {
-                                break 'sizes;
-                            }
-                        }
-                    }
-                }
-                if !next_combo(&mut combo, n) {
-                    break;
-                }
-            }
-            if !report.causes.is_empty() {
-                break;
-            }
+        let dead_atoms = self.dead_atoms(&run, &mut report);
+        let mut hits = Hits::default();
+        self.relax_by_size(&run, &dead_atoms, &mut report, &mut hits);
+        if report.causes.is_empty() && !hits.attempts && !dead_atoms.is_empty() {
+            self.relax_dead_atoms(&run, &dead_atoms, &mut report, &mut hits);
         }
 
-        // Stage 3: every term of every dead atom and of the bonds touching
-        // them at once (an absent element written as an organic symbol
-        // already needs two terms per atom).
-        if report.causes.is_empty() && !attempts_hit && !dead_atoms.is_empty() {
-            let combo: Vec<usize> = (0..n)
-                .filter(|&c| match terms.relaxable[c].condition.site {
-                    ConditionSite::Atom(qa) => dead_atoms.contains(&qa),
-                    ConditionSite::Bond { atoms: (a, b), .. } => {
-                        dead_atoms.contains(&a) || dead_atoms.contains(&b)
-                    }
-                })
-                .collect();
-            if combo.len() > max_k {
-                let relaxed = build_query(query, &terms, &combo, &[]);
-                match self.search(&relaxed, anchor) {
-                    None => attempts_hit = true,
-                    Some(Search::Exhausted) => budget_hit = true,
-                    Some(Search::NotFound) => {}
-                    Some(Search::Found(mapping)) => {
-                        let cause = self
-                            .make_cause(query, &terms, &combo, &relaxed, mapping, anchor, depth);
-                        report.causes.push(cause);
-                    }
-                }
-            }
-        }
-
-        if attempts_hit {
+        if hits.attempts {
             report.limit = Some(LimitReason::Attempts);
-        } else if budget_hit {
+        } else if hits.budget {
             report.limit = Some(LimitReason::VisitBudget);
         }
         report.status = if !report.causes.is_empty() {
@@ -637,6 +577,108 @@ impl<'a> Engine<'a> {
             ExplainStatus::Unexplained
         };
         finish(report, self)
+    }
+
+    /// Stage 1: query atoms with no locally satisfying target atom, with a
+    /// census of their terms.
+    fn dead_atoms(&self, run: &Run<'_>, report: &mut SubstructureExplanation) -> Vec<usize> {
+        let mut dead = Vec::new();
+        for (qa, atom_terms) in run.terms.atom_terms.iter().enumerate() {
+            let anchor = run.anchor.filter(|_| qa == 0);
+            if self.local_atoms(&fold_and(atom_terms), anchor).is_empty() {
+                dead.push(qa);
+                report
+                    .atom_diagnostics
+                    .push(self.atom_census(run.query, qa, atom_terms, anchor));
+            }
+        }
+        dead
+    }
+
+    /// Search one relaxation; record a cause when it matches. Returns
+    /// `false` when the attempt limit stops the search.
+    fn try_relaxation(
+        &mut self,
+        run: &Run<'_>,
+        combo: &[usize],
+        report: &mut SubstructureExplanation,
+        hits: &mut Hits,
+    ) -> bool {
+        let relaxed = build_query(run.query, run.terms, combo, &[]);
+        match self.search(&relaxed, run.anchor) {
+            None => {
+                hits.attempts = true;
+                return false;
+            }
+            Some(Search::Exhausted) => hits.budget = true,
+            Some(Search::NotFound) => {}
+            Some(Search::Found(mapping)) => {
+                let cause = self.make_cause(run, combo, &relaxed, mapping);
+                report.causes.push(cause);
+            }
+        }
+        true
+    }
+
+    /// Stage 2: drop 1..=k conditions, smallest sets first. A set must
+    /// touch every dead atom (no other change can revive it).
+    fn relax_by_size(
+        &mut self,
+        run: &Run<'_>,
+        dead_atoms: &[usize],
+        report: &mut SubstructureExplanation,
+        hits: &mut Hits,
+    ) {
+        let terms = run.terms;
+        let n = terms.relaxable.len();
+        let eligible = |combo: &[usize]| {
+            dead_atoms.iter().all(|&qa| {
+                combo
+                    .iter()
+                    .any(|&c| terms.slots[c].0 && terms.slots[c].1 == qa)
+            })
+        };
+        let max_k = self.config.max_relaxed_conditions.clamp(1, 3);
+        for k in 1..=max_k.min(n) {
+            let mut combo: Vec<usize> = (0..k).collect();
+            loop {
+                if eligible(&combo) && !self.try_relaxation(run, &combo, report, hits) {
+                    return;
+                }
+                if report.causes.len() >= self.config.max_causes {
+                    return;
+                }
+                if !next_combo(&mut combo, n) {
+                    break;
+                }
+            }
+            if !report.causes.is_empty() {
+                return;
+            }
+        }
+    }
+
+    /// Stage 3: every term of every dead atom and of the bonds touching
+    /// them at once (an absent element written as an organic symbol already
+    /// needs two terms per atom).
+    fn relax_dead_atoms(
+        &mut self,
+        run: &Run<'_>,
+        dead_atoms: &[usize],
+        report: &mut SubstructureExplanation,
+        hits: &mut Hits,
+    ) {
+        let combo: Vec<usize> = (0..run.terms.relaxable.len())
+            .filter(|&c| match run.terms.relaxable[c].condition.site {
+                ConditionSite::Atom(qa) => dead_atoms.contains(&qa),
+                ConditionSite::Bond { atoms: (a, b), .. } => {
+                    dead_atoms.contains(&a) || dead_atoms.contains(&b)
+                }
+            })
+            .collect();
+        if combo.len() > self.config.max_relaxed_conditions.clamp(1, 3) {
+            self.try_relaxation(run, &combo, report, hits);
+        }
     }
 
     fn collect_terms(&self, query: &QueryMolecule) -> Terms {
@@ -772,17 +814,14 @@ impl<'a> Engine<'a> {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn make_cause(
         &mut self,
-        query: &QueryMolecule,
-        terms: &Terms,
+        run: &Run<'_>,
         combo: &[usize],
         relaxed: &QueryMolecule,
         mapping: Vec<usize>,
-        anchor: Option<usize>,
-        depth: usize,
     ) -> Cause {
+        let (query, terms, anchor, depth) = (run.query, run.terms, run.anchor, run.depth);
         // For a dropped recursive term, prefer an embedding whose atom there
         // can root the recursive pattern (its first atom's own conditions
         // hold), so the nested explanation looks at a plausible root.
