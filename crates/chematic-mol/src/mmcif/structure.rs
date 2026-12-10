@@ -41,6 +41,10 @@ pub enum MmcifStructureError {
     SameChain,
     UnknownChain(String),
     InvalidAlignment(String),
+    /// A selection names a source atom row that the structure does not have.
+    AtomIndex(usize),
+    /// The operation needs at least one selected atom.
+    EmptySelection,
 }
 
 impl std::fmt::Display for MmcifStructureError {
@@ -83,6 +87,8 @@ impl std::fmt::Display for MmcifStructureError {
             }
             Self::UnknownModel(model) => write!(f, "unknown mmCIF model {model}"),
             Self::InvalidCutoff => write!(f, "contact cutoff must be finite and positive"),
+            Self::AtomIndex(index) => write!(f, "mmCIF atom row {index} is out of range"),
+            Self::EmptySelection => write!(f, "the mmCIF atom selection is empty"),
         }
     }
 }
