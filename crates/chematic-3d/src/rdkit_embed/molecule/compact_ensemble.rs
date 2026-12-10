@@ -25,7 +25,9 @@
 use super::*;
 #[cfg(test)]
 use crate::conformer_prune::rdkit_prune_conformers_by_rms;
-use crate::conformer_prune::{boltzmann_basin_pick, prune_with_fill, prune_with_limit};
+use crate::conformer_prune::{
+    boltzmann_basin_pick, prune_with_fill, prune_with_limit, representative_of,
+};
 
 /// Settings for [`compact_conformer_ensemble`].
 #[derive(Clone, Debug)]
@@ -90,11 +92,13 @@ pub enum CompactFirst {
     /// The lowest-energy candidate (converged ones first).
     #[default]
     LowestEnergy,
-    /// The candidate with the largest Boltzmann-weighted neighbourhood:
-    /// `Σ exp(-(E_j - E_min) / kt)` over candidates within `radius` Å
-    /// symmetry-aware heavy-atom RMSD. A single lowest minimum is a weak
-    /// guess at an experimental pose; a broad, low basin is a better one.
-    /// `kt` is in kcal/mol.
+    /// The conformer standing for the candidate with the largest
+    /// Boltzmann-weighted neighbourhood: `Σ exp(-(E_j - E_min) / kt)` over
+    /// candidates within `radius` Å symmetry-aware heavy-atom RMSD. The
+    /// energy-first pruned set is kept and only reordered: the pick, or the
+    /// kept conformer that pruned it, moves to the front. A single lowest
+    /// minimum is a weak guess at an experimental pose; a broad, low basin is
+    /// a better one. `kt` is in kcal/mol.
     Basin { kt: f64, radius: f64 },
 }
 
@@ -339,6 +343,32 @@ fn check_fill(
     Ok(())
 }
 
+/// The basin pick only reorders the energy-ranked, pruned set: the conformer
+/// that stands for the most populated basin (the pick itself or the kept
+/// conformer that pruned it) moves to the front and the others keep their
+/// energy order. The returned set is the energy-first one, so top-k for k at
+/// or past its old position is unchanged.
+fn basin_to_front(
+    mh: &Molecule,
+    ranked: &[Vec<[f64; 3]>],
+    energies: &[f64],
+    kept: &mut Vec<usize>,
+    primary_count: usize,
+    (kt, radius): (f64, f64),
+    rms_threshold: f64,
+) {
+    if ranked.len() < 2 {
+        return;
+    }
+    let Some(pick) = boltzmann_basin_pick(mh, ranked, energies, kt, radius) else {
+        return;
+    };
+    if let Some(pos) = representative_of(mh, ranked, &kept[..primary_count], pick, rms_threshold) {
+        let rep = kept.remove(pos);
+        kept.insert(0, rep);
+    }
+}
+
 fn compact_inner(
     mh: &Molecule,
     embed: &RdkitEmbedOptions,
@@ -398,18 +428,8 @@ fn compact_inner(
     {
         order.retain(|&i| optimized[i].2 <= lowest + window);
     }
-    if let CompactFirst::Basin { kt, radius } = first
-        && order.len() > 1
-    {
-        let coords: Vec<Vec<[f64; 3]>> = order.iter().map(|&i| optimized[i].0.clone()).collect();
-        let energies: Vec<f64> = order.iter().map(|&i| optimized[i].2).collect();
-        if let Some(k) = boltzmann_basin_pick(mh, &coords, &energies, kt, radius) {
-            let pick = order.remove(k);
-            order.insert(0, pick);
-        }
-    }
     let ranked: Vec<Vec<[f64; 3]>> = order.iter().map(|&i| optimized[i].0.clone()).collect();
-    let (kept, primary_count) = if let Some(fill) = fill_rms_threshold {
+    let (mut kept, primary_count) = if let Some(fill) = fill_rms_threshold {
         prune_with_fill(
             mh,
             &ranked,
@@ -429,6 +449,19 @@ fn compact_inner(
         let count = kept.len();
         (kept, count)
     };
+    if let CompactFirst::Basin { kt, radius } = first {
+        let energies: Vec<f64> = order.iter().map(|&i| optimized[i].2).collect();
+        let threshold = options.rms_threshold;
+        basin_to_front(
+            mh,
+            &ranked,
+            &energies,
+            &mut kept,
+            primary_count,
+            (kt, radius),
+            threshold,
+        );
+    }
     let conformers = kept
         .into_iter()
         .map(|k| {
@@ -774,7 +807,7 @@ mod tests {
     }
 
     #[test]
-    fn basin_first_moves_one_candidate_and_keeps_energy_order_after_it() {
+    fn basin_first_reorders_the_energy_first_set() {
         let mh = mol("OCCCCC(=O)NCCO");
         let embed = RdkitEmbedOptions::default();
         let options = CompactEnsembleOptions {
@@ -818,6 +851,18 @@ mod tests {
         )
         .unwrap();
         assert!(!basin.conformers.is_empty());
+        // Same conformers as energy first; one moved to the front.
+        let ids = |e: &CompactEnsemble| {
+            e.conformers
+                .iter()
+                .map(|c| c.candidate_index)
+                .collect::<Vec<_>>()
+        };
+        let (mut a, mut b) = (ids(&basin), ids(&energy));
+        let front = a[0];
+        b.retain(|&i| i != front);
+        assert_eq!(a.remove(0), front);
+        assert_eq!(a, b);
         for pair in basin.conformers[1..].windows(2) {
             if pair[0].converged == pair[1].converged {
                 assert!(pair[0].energy <= pair[1].energy);

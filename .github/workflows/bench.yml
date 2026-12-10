@@ -40,8 +40,13 @@ jobs:
         with:
           python-version: '3.12'
 
+      # Latest published chematic wheel. Scorecard Pinned-Dependencies: deps come
+      # from a hash-pinned file and the wheel installs from a local path.
       - name: Install chematic
-        run: pip install chematic --quiet
+        run: |
+          pip install --quiet --require-hashes -r .github/requirements/numpy.txt
+          pip download --quiet --only-binary=:all: --no-deps -d published-wheel chematic
+          pip install --quiet --no-deps published-wheel/chematic-*.whl
 
       - name: Startup time benchmark
         run: python scripts/benchmarks/bench_startup.py --runs 5 --json | tee bench_startup.json

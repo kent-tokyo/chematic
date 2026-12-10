@@ -32,7 +32,9 @@ jobs:
       - name: Published 1.3.2
         run: |
           python -m venv published
-          published/bin/pip install 'chematic==1.3.2' 'rdkit==2026.9.3' 'numpy<3'
+          published/bin/pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
+          published/bin/pip download --only-binary=:all: --no-deps -d published-wheel 'chematic==1.3.2'
+          published/bin/pip install --no-deps published-wheel/chematic-*.whl
           published/bin/python scripts/validation/drawing_format_stereo_roundtrip.py \
             --manifest drawing-set.json --output result-1.3.2.json | tee summary-1.3.2.txt
       - name: Build the wheel under test

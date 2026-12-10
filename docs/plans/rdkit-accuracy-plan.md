@@ -133,8 +133,8 @@ Remaining exit:
 
 RDKit parity cannot establish superiority over RDKit. Prepare an adjudication
 packet containing predeclared metrics, blinded cases, raw outputs, disagreements,
-and reproduction instructions. Completion requires absolute gold labels and a
-non-maintainer review. Until then, use “RDKit-compatible on the declared lane,”
+and reproduction instructions. Completion requires absolute gold labels and an
+independent review. Until then, use “RDKit-compatible on the declared lane,”
 not “more accurate than RDKit.”
 
 ## A6 — 3D and force fields

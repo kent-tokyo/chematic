@@ -2,6 +2,7 @@ use super::*;
 
 pub(super) fn register_all(m: &Bound<'_, PyModule>) -> PyResult<()> {
     gro_lammps::register(m)?;
+    mmcif_selection::register(m)?;
     xyz_output::register(m)?;
     m.add_class::<PySmilesBatchStream>()?;
     mopac::register(m)?;

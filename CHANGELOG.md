@@ -39,6 +39,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   stereo is ranked from current neighbour ranks so canonical SMILES
   round-trip. The default stays RDKit 2026.09. A workflow builds RDKit at
   that commit and compares (`rdkit-2027-03-preview-oracle.yml`).
+- `MmcifStructure` (Python) / `MmcifMacromolecule::select` (Rust): parse an
+  mmCIF file once and select atoms by molecule kind (polymer, ligand,
+  water, metal, branched), polymer type (protein, DNA, RNA), author or
+  label chain, residue range, component, atom name, element, model and
+  alternate location. Selections are sets of source atom rows with union,
+  intersection and difference, and `contacts` finds the nearest pair per
+  neighboring residue (same result as `mmcif_residue_contacts` for one
+  residue). Reusing the parsed structure makes a repeated 1AKE ligand
+  contact query about 10x faster than re-parsing.
+
 - Standard IUPAC InChI in WASM: the `native-inchi` feature of
   `chematic-inchi` now builds for `wasm32-unknown-unknown` (the InChI 1.07.5
   sources are compiled with clang against a bundled C library shim), and
@@ -112,9 +122,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   consistency and product drawing quality against RDKit and Indigo.
 - `compact_conformer_ensemble(first="basin")` (Rust
   `compact_conformer_ensemble_with_selection` with `CompactFirst::BASIN`):
-  the first conformer is the candidate with the largest Boltzmann-weighted
-  neighbourhood (kT 1 kcal/mol, 1 Å) instead of the lowest-energy one. See
-  `benchmarks/2026-12-09-3d-top1-basin/`.
+  the energy-first ensemble is reordered so that the conformer standing for
+  the largest Boltzmann-weighted neighbourhood (kT 1 kcal/mol, 1 Å; the pick
+  itself or the kept conformer that pruned it) comes first and the rest keep
+  energy order. The set of conformers is the energy-first one, so top-10 is
+  unchanged by construction. See `benchmarks/2026-12-09-3d-top1-basin/` and
+  `benchmarks/2026-12-10-3d-pdb-holdout-v6/`.
 
 - Trajectory files of any size: `chematic_trajectory::stream` with
   `FrameReader` (sequential, any reader), `IndexedTrajectory` (random access

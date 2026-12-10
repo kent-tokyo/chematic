@@ -164,6 +164,7 @@ mod mmcif_connections;
 mod mmcif_geometry;
 mod mmcif_residues;
 mod mmcif_secondary;
+mod mmcif_selection;
 mod mmcif_structure;
 use mmcif_connections::*;
 use mmcif_geometry::*;
