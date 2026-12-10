@@ -85,8 +85,7 @@ Repository-local controls include:
 Reproduction commands and evidence boundaries are documented in
 [`docs/reference/v1.0-local-release-gate.md`](docs/reference/v1.0-local-release-gate.md),
 [`docs/reference/security-surface.md`](docs/reference/security-surface.md), and
-[`docs/security-review/`](docs/security-review/). Independent non-maintainer
-review remains an external follow-up and is not claimed as completed.
+[`docs/security-review/`](docs/security-review/).
 
 ## User guidance
 
