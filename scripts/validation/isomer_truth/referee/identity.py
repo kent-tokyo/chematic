@@ -1,0 +1,210 @@
+"""Identity and grading by graph isomorphism with stereo parities.
+
+* Constitution: element, charge, isotope, H count and per-atom unsaturation
+  (sum of bond order - 1, which is the same for every Kekulé structure) on
+  atoms; bond order on bonds, except that ring bonds of order 1/2 compare
+  equal (alternative Kekulé structures).
+* Stereo: a specified element of A equals one of B under a mapping when the
+  mapped neighbour order gives the same parity (tetrahedral) or the mapped
+  substituents give the same cis/trans relation (double bond).
+* A specified element is *stereogenic* when inverting it alone gives a
+  molecule that no automorphism maps back onto the original (all other
+  specifications kept). Non-stereogenic specifications are dropped before
+  comparison, repeatedly until nothing changes.
+"""
+from __future__ import annotations
+
+import networkx as nx
+from networkx.algorithms.isomorphism import GraphMatcher
+
+from .model import Mol, key, perm_sign, ring_bond_size
+
+MAX_MAPPINGS = 20000
+
+
+class TooSymmetric(RuntimeError):
+    pass
+
+
+def constitution_graph(mol: Mol) -> nx.Graph:
+    g = nx.Graph()
+    rings = ring_bond_size(mol)
+    unsat = [0] * len(mol.atoms)
+    for (a, b), o in mol.bonds.items():
+        unsat[a] += o - 1
+        unsat[b] += o - 1
+    for i, at in enumerate(mol.atoms):
+        g.add_node(i, lab=(at.element, at.charge, at.isotope, at.hcount, unsat[i]))
+    for (a, b), o in mol.bonds.items():
+        cls = "r12" if (a, b) in rings and o in (1, 2) else o
+        g.add_edge(a, b, lab=cls)
+    return g
+
+
+def mappings(a: Mol, b: Mol, ga=None, gb=None):
+    ga = ga or constitution_graph(a)
+    gb = gb or constitution_graph(b)
+    if (ga.number_of_nodes() != gb.number_of_nodes()
+            or ga.number_of_edges() != gb.number_of_edges()):
+        return
+    gm = GraphMatcher(ga, gb, node_match=lambda x, y: x["lab"] == y["lab"],
+                      edge_match=lambda x, y: x["lab"] == y["lab"])
+    for count, m in enumerate(gm.isomorphisms_iter()):
+        if count >= MAX_MAPPINGS:
+            raise TooSymmetric("too many mappings")
+        yield m
+
+
+def same_constitution(a: Mol, b: Mol) -> bool:
+    for _ in mappings(a, b):
+        return True
+    return False
+
+
+def tetra_relation(a: Mol, b: Mol, m: dict, c: int):
+    """+1 same, -1 inverted, None if not comparable / unspecified in b."""
+    if c not in a.tetra:
+        return None
+    cb = m[c]
+    if cb not in b.tetra:
+        return None
+    na, sa = a.tetra[c]
+    nb, sb = b.tetra[cb]
+    mapped = tuple(-1 if x == -1 else m[x] for x in na)
+    if sorted(mapped) != sorted(nb):
+        return None
+    return 1 if sa * perm_sign(mapped, nb) == sb else -1
+
+
+def db_relation(a: Mol, b: Mol, m: dict, k: tuple):
+    val = a.db.get(k)
+    if val is None:
+        return None
+    i, j = k
+    kb = key(m[i], m[j])
+    vb = b.db.get(kb)
+    if vb is None:
+        return None
+    ri, rj, cis = val
+    bi = kb[0]
+    # align sides
+    if m[i] == bi:
+        ri_b, rj_b = m[ri], m[rj]
+    else:
+        ri_b, rj_b = m[rj], m[ri]
+    rbi, rbj, cisb = vb
+    flips = (ri_b != rbi) + (rj_b != rbj)
+    cis_in_b = cis if flips % 2 == 0 else (not cis)
+    return 1 if cis_in_b == cisb else -1
+
+
+def stereo_equal(a: Mol, b: Mol, m: dict) -> bool:
+    inv = {v: k for k, v in m.items()}
+    if len(a.tetra) != len(b.tetra):
+        return False
+    a_db = {k for k, v in a.db.items() if v is not None}
+    b_db = {k for k, v in b.db.items() if v is not None}
+    if len(a_db) != len(b_db):
+        return False
+    for c in a.tetra:
+        if tetra_relation(a, b, m, c) != 1:
+            return False
+    for k in a_db:
+        if db_relation(a, b, m, k) != 1:
+            return False
+    for c in b.tetra:
+        if inv[c] not in a.tetra:
+            return False
+    return True
+
+
+def invert(mol: Mol, element) -> Mol:
+    out = mol.copy()
+    kind, k = element
+    if kind == "t":
+        n, s = out.tetra[k]
+        out.tetra[k] = (n, -s)
+    else:
+        ri, rj, cis = out.db[k]
+        out.db[k] = (ri, rj, not cis)
+    return out
+
+
+def specified_elements(mol: Mol) -> list:
+    return [("t", c) for c in sorted(mol.tetra)] + \
+           [("d", k) for k in sorted(mol.db) if mol.db[k] is not None]
+
+
+def cleanup(mol: Mol) -> Mol:
+    """Drop specifications on non-stereogenic elements (fixed point)."""
+    out = mol.copy()
+    g = constitution_graph(out)
+    autos = list(mappings(out, out, g, g))
+    changed = True
+    while changed:
+        changed = False
+        for el in specified_elements(out):
+            inv = invert(out, el)
+            if any(stereo_equal(out, inv, m) for m in autos):
+                if el[0] == "t":
+                    del out.tetra[el[1]]
+                else:
+                    del out.db[el[1]]
+                changed = True
+                break
+    return out
+
+
+def identical(a: Mol, b: Mol) -> bool:
+    a, b = cleanup(a), cleanup(b)
+    return any(stereo_equal(a, b, m) for m in mappings(a, b))
+
+
+OUTCOME_ORDER = ["stereo_flip", "stereo_loss", "false_assignment"]
+
+
+def grade(truth: Mol, out: Mol) -> dict:
+    """Classify ``out`` against ``truth`` (both already H-folded)."""
+    t, o = cleanup(truth), cleanup(out)
+    best = None
+    any_map = False
+    for m in mappings(t, o):
+        any_map = True
+        inv = {v: k for k, v in m.items()}
+        flips = loss = false = 0
+        for c in t.tetra:
+            r = tetra_relation(t, o, m, c)
+            if r == -1:
+                flips += 1
+            elif r is None:
+                loss += 1
+        for k, v in t.db.items():
+            if v is None:
+                continue
+            r = db_relation(t, o, m, k)
+            if r == -1:
+                flips += 1
+            elif r is None:
+                loss += 1
+        for c in o.tetra:
+            if inv[c] not in t.tetra:
+                false += 1
+        for k, v in o.db.items():
+            if v is None:
+                continue
+            kt = key(inv[k[0]], inv[k[1]])
+            if t.db.get(kt) is None:
+                false += 1
+        score = (flips + loss + false, flips, loss, false)
+        if best is None or score < best[0]:
+            best = (score, flips, loss, false)
+            if score[0] == 0:
+                break
+    if not any_map:
+        return {"outcome": "constitution_change"}
+    _, flips, loss, false = best
+    counts = {"stereo_flip": flips, "stereo_loss": loss, "false_assignment": false}
+    for name in OUTCOME_ORDER:
+        if counts[name]:
+            return {"outcome": name, **counts}
+    return {"outcome": "correct", **counts}

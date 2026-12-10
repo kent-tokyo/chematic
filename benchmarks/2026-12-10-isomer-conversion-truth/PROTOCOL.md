@@ -268,3 +268,40 @@ Reactions, polymers/S-groups, coordination and organometallic stereo
 (square planar, octahedral), tautomer identity, CIP label strings (CIP
 labels are a regression lane on the CIP validation suite, not a scored
 metric here), MCS, search, standardisation, 3D generation (later rounds).
+
+## Amendment 1 (2026-12-10, before any truth data were fetched)
+
+Made while writing the referee (`scripts/validation/isomer_truth/referee/`),
+before any CCD data or tool output on the sets above existed in this
+project's working copies.
+
+1. **Stereo eligibility for truth built from 3D** (CCD ideal coordinates):
+   any atom with four neighbours (explicit H counted); three-coordinate S,
+   Se, Te, P, As; three-coordinate neutral N only in a 3-membered ring or
+   as a bridgehead (a non-adjacent atom reachable by three vertex-disjoint
+   paths); double bonds between C/N/Si not in a ring smaller than 8, not
+   cumulated, with a substituent on both ends. A neighbour vector set with
+   |det| < 0.05 or an E/Z dihedral with |cos| < 0.17 is "ambiguous
+   geometry" and excludes the component. Eligible but non-stereogenic
+   elements are dropped by the identity rule.
+2. **Release window** is read from `_chem_comp.pdbx_initial_date` in
+   `components.cif` (offline, reproducible), status `REL`; components named
+   in any earlier holdout manifest are removed as well.
+3. **CCD flag check is one-directional**: a component is excluded only when
+   CCD marks an atom R/S that the referee does not find stereogenic.
+   Stereogenic units that are not CIP centres (ring cis/trans,
+   pseudo-asymmetric pairs) are kept even though CCD flags them `N`.
+4. **SMILES whose first atom is a three-coordinate stereocentre**
+   (for example `[S@](=O)(C)c1ccccc1`): OpenSMILES does not say where the
+   lone pair goes when the centre starts the string, and toolkits differ
+   (checked 2026-12-10: RDKit 2026.9.3 and chematic 1.3.4 read and write it
+   one way, Open Babel 3.2.1 and CDK 2.14.1 the other). The referee reads
+   it with the lone pair first (as OpenSMILES specifies for an implicit
+   hydrogen) and flags the item `lone_pair_first`. Such items are reported
+   separately and sent to blind adjudication; they are not counted in the
+   primary metric until the adjudication rule is fixed (before the final
+   run). Referee-generated inputs never start at such a centre.
+5. **Truth data are fetched only inside the GitHub workflow** (the cloud
+   development container cannot reach wwPDB/RCSB), so the people fixing
+   chematic do not see the scored components before the final run. The
+   pilot set (2018) is fetched the same way and may be inspected.

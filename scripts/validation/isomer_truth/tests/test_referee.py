@@ -1,0 +1,98 @@
+"""Toolkit-free unit tests for the referee (python -m unittest)."""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from referee import identity as I
+from referee import molfile as M
+from referee import smiles as S
+
+SAME = [
+    ("F/C=C/F", "F/C=C/F"), ("C(\\F)=C/F", "F/C=C/F"),
+    ("N[C@@H](C)C(=O)O", "C[C@H](N)C(=O)O"), ("N[C@@H](C)C(=O)O", "OC(=O)[C@@H](N)C"),
+    ("c1ccccc1", "C1=CC=CC=C1"), ("c1ccc2[nH]ccc2c1", "C1=CC=C2NC=CC2=C1"),
+    ("C[C@H]1CC[C@@H](C)CC1", "C[C@@H]1CC[C@H](C)CC1"),
+    ("CC(C)[C@H](C)C", "CC(C)C(C)C"),
+    ("O[C@H]1[C@@H](O)[C@@H](O)1", "O[C@@H]1[C@H](O)[C@H](O)1"),
+    ("C[S@](=O)c1ccccc1", "O=[S@@](C)c1ccccc1"), ("[C@@H](F)(Cl)Br", "F[C@H](Cl)Br"),
+]
+DIFFERENT = [
+    ("F/C=C/F", "F/C=C\\F"), ("N[C@@H](C)C(=O)O", "N[C@H](C)C(=O)O"),
+    ("C[C@H]1CC[C@@H](C)CC1", "C[C@H]1CC[C@H](C)CC1"),
+    ("C[S@](=O)c1ccccc1", "C[S@@](=O)c1ccccc1"), ("N[C@@H](C)C(=O)O", "NC(C)C(=O)O"),
+    ("[13CH3][C@@H](O)C", "C[C@@H](O)C"),
+]
+ROUNDTRIP = ["N[C@@H](C)C(=O)O", "F/C=C/F", "CC/C=C(/C)C[C@@H](O)[C@H](Cl)CC/C=C\\C",
+             "O=C(O)[C@@H]1C[C@H](O)CN1", "C[C@]12CC[C@H]3[C@@H](CC=C4C[C@@H](O)CC[C@]34C)[C@@H]1CC[C@@H]2O"]
+
+
+class Identity(unittest.TestCase):
+    def test_same(self):
+        for a, b in SAME:
+            self.assertTrue(I.identical(S.parse(a), S.parse(b)), (a, b))
+
+    def test_different(self):
+        for a, b in DIFFERENT:
+            self.assertFalse(I.identical(S.parse(a), S.parse(b)), (a, b))
+
+    def test_writer_roundtrip(self):
+        for s in ROUNDTRIP:
+            m = S.parse(s)
+            for seed in range(20):
+                self.assertTrue(I.identical(m, S.parse(S.write(m, seed=seed))), (s, seed))
+
+    def test_grade_classes(self):
+        t = S.parse("N[C@@H](C)C(=O)O")
+        self.assertEqual(I.grade(t, S.parse("N[C@H](C)C(=O)O"))["outcome"], "stereo_flip")
+        self.assertEqual(I.grade(t, S.parse("NC(C)C(=O)O"))["outcome"], "stereo_loss")
+        self.assertEqual(I.grade(t, S.parse("NCCC(=O)O"))["outcome"], "constitution_change")
+        u = S.parse("NC(C)C(=O)O")
+        self.assertEqual(I.grade(u, t)["outcome"], "false_assignment")
+
+    def test_lone_pair_first_flagged(self):
+        self.assertTrue(S.parse("[S@](=O)(C)c1ccccc1").flags)
+
+
+class Molfile(unittest.TestCase):
+    def test_wedge_2d(self):
+        # (R)-CHFClBr drawn with one wedge to F
+        block = """
+  referee         2D
+
+  4  3  0  0  1  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000    1.0000    0.0000 F   0  0  0  0  0  0  0  0  0  0  0  0
+    0.8660   -0.5000    0.0000 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+   -0.8660   -0.5000    0.0000 Br  0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  1
+  1  3  1  0
+  1  4  1  0
+M  END
+"""
+        m = M.parse(block)
+        self.assertIn(0, m.tetra)
+        # Br (lower left) -> Cl (lower right) -> F (top, raised), H behind: S
+        self.assertTrue(I.identical(m, S.parse("F[C@@H](Cl)Br")))
+        self.assertFalse(I.identical(m, S.parse("F[C@H](Cl)Br")))
+
+
+
+class Ccd(unittest.TestCase):
+    def test_fixture(self):
+        from referee import ccd
+        exp = {"TA1": "N[C@@H](C)C(=O)O", "TA2": "F/C=C/C(=O)O",
+               "TA3": "C[S@](=O)c1ccccc1", "TA4": "C[C@H]1CC[C@@H](C)CC1"}
+        path = os.path.join(os.path.dirname(__file__), "fixtures", "mini_components.cif")
+        seen = 0
+        for name, lines in ccd.iter_blocks(path):
+            truth, info = ccd.build(ccd.parse_block(lines))
+            self.assertIsNotNone(truth, info)
+            self.assertTrue(I.identical(truth, S.parse(exp[name])), name)
+            seen += 1
+        self.assertEqual(seen, 4)
+
+
+if __name__ == "__main__":
+    unittest.main()
