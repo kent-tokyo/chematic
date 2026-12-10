@@ -1,4 +1,5 @@
 use super::*;
+use chematic_core::BondOrder;
 
 const CELL_7: &str = "_cell_length_a 7.0 _cell_length_b 7.0 _cell_length_c 7.0\n\
     _cell_angle_alpha 90 _cell_angle_beta 90 _cell_angle_gamma 90\n";
@@ -326,4 +327,244 @@ fn loop_end_noble_gas_and_divalent_ion() {
         only_dummies,
         Err(CifMoleculeError::Cif(CifError::NoAtomSiteLoop))
     ));
+}
+
+// ---------------------------------------------------------------------------
+// Charges, metals and unresolved disorder
+// ---------------------------------------------------------------------------
+
+const CELL_10: &str = "_cell_length_a 10 _cell_length_b 10 _cell_length_c 10\n\
+    _cell_angle_alpha 90 _cell_angle_beta 90 _cell_angle_gamma 90\n";
+
+/// Cartesian sites with occupancy and disorder columns.
+const CARTN: &str = "loop_ _atom_site_label _atom_site_type_symbol _atom_site_Cartn_x \
+    _atom_site_Cartn_y _atom_site_Cartn_z _atom_site_occupancy \
+    _atom_site_disorder_assembly _atom_site_disorder_group\n";
+
+fn run10(rows: &str) -> CifMoleculeSet {
+    let text = format!("data_t\n{CELL_10}{CARTN}{rows}");
+    cif_molecules(&text, &CifMoleculeOptions::default()).unwrap()
+}
+
+fn charges(m: &CrystalMolecule) -> Vec<i8> {
+    m.molecule.atoms().map(|(_, a)| a.charge).collect()
+}
+
+#[test]
+fn metal_ligand_contacts_are_dative_and_charged() {
+    let s =
+        run10("Co1 Co 5 5 5 1 . .\nF1 F 6.8 5 5 1 . .\nF2 F 5 6.8 5 1 . .\nF3 F 5 5 6.8 1 . .\n");
+    let m = &s.molecules[0];
+    assert_eq!(charges(m), [3, -1, -1, -1]);
+    for (_, b) in m.molecule.bonds() {
+        assert_eq!(b.order, BondOrder::Dative);
+        assert_eq!(b.atom2, AtomIdx(0), "donor F -> Co");
+    }
+    // Metal–metal contact: a plain single bond.
+    let s = run10("Fe1 Fe 5 5 5 1 . .\nFe2 Fe 7.4 5 5 1 . .\n");
+    let m = &s.molecules[0].molecule;
+    assert_eq!(m.bond_count(), 1);
+    assert_eq!(m.bond(chematic_core::BondIdx(0)).order, BondOrder::Single);
+}
+
+#[test]
+fn short_valence_becomes_anion_or_unlocated_hydrogen() {
+    // Acetate, a lone water O and methanol without its O–H, in a file
+    // that locates hydrogens elsewhere.
+    let s = run10(
+        "C1 C 5 5 5 1 . .\nC2 C 6.5 5 5 1 . .\nO1 O 7.1 6.1 5 1 . .\nO2 O 7.1 3.9 5 1 . .\n\
+         H1 H 4.6 6 5 1 . .\nH2 H 4.6 4.5 5.9 1 . .\nH3 H 4.6 4.5 4.1 1 . .\n\
+         OW O 1 1 1 1 . .\n\
+         C3 C 1 8 1 1 . .\nO3 O 2.43 8 1 1 . .\nH4 H 0.6 9 1 1 . .\nH5 H 0.6 7.5 1.9 1 . .\n\
+         H6 H 0.6 7.5 0.1 1 . .\n",
+    );
+    assert_eq!(s.molecules.len(), 3);
+    let acetate = &s.molecules[0];
+    assert_eq!(
+        charges(acetate).iter().map(|&c| i32::from(c)).sum::<i32>(),
+        -1
+    );
+    let water = &s.molecules[1].molecule;
+    assert_eq!(water.atom(AtomIdx(0)).hydrogen_count, Some(2));
+    let methanol = &s.molecules[2].molecule;
+    assert_eq!(methanol.atom(AtomIdx(1)).hydrogen_count, Some(1));
+    assert_eq!(methanol.atom(AtomIdx(1)).charge, 0);
+}
+
+#[test]
+fn chelate_hole_moves_to_donor_oxygen() {
+    // Cu bound by both O of a malondialdehyde enolate (H for the methyls).
+    let elements = [
+        Element::from_symbol("Cu").unwrap(),
+        Element::O,
+        Element::C,
+        Element::C,
+        Element::C,
+        Element::O,
+        Element::H,
+        Element::H,
+        Element::H,
+    ];
+    let positions = [
+        [0.0, 0.0, 0.0],
+        [1.4, 1.3, 0.0],
+        [2.7, 1.3, 0.0],
+        [3.4, 0.0, 0.0],
+        [2.7, -1.3, 0.0],
+        [1.4, -1.3, 0.0],
+        [3.2, 2.2, 0.0],
+        [4.5, 0.0, 0.0],
+        [3.2, -2.2, 0.0],
+    ];
+    let neighbors = vec![
+        vec![1, 5],
+        vec![0, 2],
+        vec![1, 3, 6],
+        vec![2, 4, 7],
+        vec![3, 5, 8],
+        vec![0, 4],
+        vec![2],
+        vec![3],
+        vec![4],
+    ];
+    let m = chem::molecule(&elements, &positions, &neighbors, false);
+    let q = charges_of(&m);
+    assert_eq!(q[0], 1, "{q:?}");
+    assert_eq!(q.iter().filter(|&&c| c == -1).count(), 1, "{q:?}");
+    assert_eq!(q[3], 0, "the central carbon keeps no charge: {q:?}");
+}
+
+fn charges_of(m: &Molecule) -> Vec<i8> {
+    m.atoms().map(|(_, a)| a.charge).collect()
+}
+
+#[test]
+fn shift_hole_flips_alternating_path() {
+    use chematic_core::{Atom, MoleculeBuilder};
+    // O=C-C (hole on the last C) -> O-C=C.
+    let mut b = MoleculeBuilder::new();
+    for e in [Element::O, Element::C, Element::C] {
+        b.add_atom(Atom::new(e));
+    }
+    b.add_bond(AtomIdx(0), AtomIdx(1), BondOrder::Double)
+        .unwrap();
+    b.add_bond(AtomIdx(1), AtomIdx(2), BondOrder::Single)
+        .unwrap();
+    let mut m = b.build();
+    chem::shift_hole(&mut m, 2, &|k| k == 0);
+    let orders: Vec<BondOrder> = m.bonds().map(|(_, b)| b.order).collect();
+    assert_eq!(orders, [BondOrder::Single, BondOrder::Double]);
+    // A long polyene with no target: the search stops, nothing changes.
+    let mut b = MoleculeBuilder::new();
+    for _ in 0..16 {
+        b.add_atom(Atom::new(Element::C));
+    }
+    for k in 0..15u32 {
+        let order = if k % 2 == 0 {
+            BondOrder::Single
+        } else {
+            BondOrder::Double
+        };
+        b.add_bond(AtomIdx(k), AtomIdx(k + 1), order).unwrap();
+    }
+    let mut m = b.build();
+    let before: Vec<BondOrder> = m.bonds().map(|(_, b)| b.order).collect();
+    chem::shift_hole(&mut m, 0, &|_| false);
+    let after: Vec<BondOrder> = m.bonds().map(|(_, b)| b.order).collect();
+    assert_eq!(before, after);
+}
+
+#[test]
+fn untagged_alternative_sites_keep_one() {
+    // Two half-occupied water sites 1.3 Å apart; methane locates H.
+    let s = run10(
+        "O1W O 5 5 5 0.5 . .\nO2W O 6.3 5 5 0.5 . .\n\
+         C1 C 1 1 1 1 . .\nH1 H 2.09 1 1 1 . .\n",
+    );
+    assert_eq!(s.dropped_disorder_labels, ["O2W"]);
+    let water = &s.molecules[0].molecule;
+    assert_eq!(water.atom_count(), 1);
+    assert_eq!(water.atom(AtomIdx(0)).hydrogen_count, Some(2));
+    // A mixed F/O site: the minor element goes. Three coincident thirds:
+    // the first row stays.
+    let s = run10("F1 F 5 5 5 0.75 . .\nO1 O 5 5 5 0.25 . .\n");
+    assert_eq!(s.dropped_disorder_labels, ["O1"]);
+    let s = run10("O1 O 5 5 5 0.25 . .\nF1 F 5 5 5 0.75 . .\n");
+    assert_eq!(s.dropped_disorder_labels, ["O1"]);
+    let s = run10("N1 N 5 5 5 0.33 . .\nN2 N 5 5.05 5 0.33 . .\nN3 N 5 4.95 5 0.33 . .\n");
+    assert_eq!(s.dropped_disorder_labels, ["N2", "N3"]);
+    // Bonded partial carbons with occupancies above one in sum are kept.
+    let s = run10("C1 C 5 5 5 0.6 . .\nC2 C 6.5 5 5 0.6 . .\n");
+    assert!(s.dropped_disorder_labels.is_empty());
+    assert_eq!(s.molecules.len(), 1);
+}
+
+#[test]
+fn groups_in_separate_assemblies_still_compete() {
+    let s = run10("C1A C 5 5 5 0.8 A 1\nC1B C 5.3 5 5 0.2 B 2\nC2 C 6.5 5 5 1 . .\n");
+    assert_eq!(s.dropped_disorder_labels, ["C1B"]);
+    assert_eq!(s.molecules.len(), 1);
+    assert_eq!(s.molecules[0].source_labels, ["C1A", "C2"]);
+}
+
+#[test]
+fn disorder_across_symmetry_element_keeps_one_image() {
+    let inv = "loop_ _symmetry_equiv_pos_as_xyz 'x,y,z' '-x,-y,-z'\n";
+    let cols = "loop_ _atom_site_label _atom_site_type_symbol _atom_site_fract_x \
+        _atom_site_fract_y _atom_site_fract_z _atom_site_occupancy \
+        _atom_site_disorder_assembly _atom_site_disorder_group\n";
+    // SHELX negative part: the inverted copy would bond to the original.
+    let s = run(&format!(
+        "{inv}{cols}C1 C 0.1 0.02 0 0.5 . -1\nC2 C 0.3 0.02 0 0.5 . -1\n"
+    ));
+    assert!(s.has_special_position_disorder);
+    assert_eq!(s.molecules.len(), 1);
+    assert_eq!(formula(&s.molecules[0]), "C2");
+    assert_eq!(s.molecules[0].copies_in_cell, 1);
+    // Untagged half atom overlapping its own image.
+    let s = run(&format!("{inv}{cols}C1 C 0.04 0 0 0.5 . .\n"));
+    assert_eq!(s.cell_atom_count, 1);
+    assert_eq!(formula(&s.molecules[0]), "C1");
+}
+
+#[test]
+fn hydrogen_pairs_are_not_bonded() {
+    let s = run10("H1 H 5 5 5 1 . .\nH2 H 5.7 5 5 1 . .\n");
+    assert_eq!(s.molecules.len(), 2);
+}
+
+#[test]
+fn oxoanion_valence_and_hydrogen_free_oxygen() {
+    // Perchlorate in a hydrogen-free structure: Cl(=O)3O-, no implicit H.
+    let s = run10(
+        "Cl1 Cl 5 5 5 1 . .\nO1 O 5.83 5.83 5.83 1 . .\nO2 O 4.17 4.17 5.83 1 . .\n\
+         O3 O 4.17 5.83 4.17 1 . .\nO4 O 5.83 4.17 4.17 1 . .\n",
+    );
+    let m = &s.molecules[0];
+    assert_eq!(charges(m).iter().map(|&c| i32::from(c)).sum::<i32>(), -1);
+    let doubles = m
+        .molecule
+        .bonds()
+        .filter(|(_, b)| b.order == BondOrder::Double)
+        .count();
+    assert_eq!(doubles, 3);
+    // CO2: its O atoms need no pin and keep implicit-hydrogen form.
+    let s = run10("C1 C 5 5 5 1 . .\nO1 O 6.16 5 5 1 . .\nO2 O 3.84 5 5 1 . .\n");
+    let m = &s.molecules[0].molecule;
+    assert_eq!(m.atom(AtomIdx(1)).hydrogen_count, None);
+    assert_eq!(charges(&s.molecules[0]), [0, 0, 0]);
+}
+
+#[test]
+fn nitrile_and_ammonium_need_no_change() {
+    let s = run10(
+        "N1 N 1 1 1 1 . .\nH1 H 1.6 1.6 1.6 1 . .\nH2 H 0.4 0.4 1.6 1 . .\n\
+         H3 H 0.4 1.6 0.4 1 . .\nH4 H 1.6 0.4 0.4 1 . .\n\
+         C1 C 5 5 5 1 . .\nN2 N 6.16 5 5 1 . .\nC2 C 3.54 5 5 1 . .\n\
+         H5 H 3.18 6 5 1 . .\nH6 H 3.18 4.5 5.87 1 . .\nH7 H 3.18 4.5 4.13 1 . .\n",
+    );
+    assert_eq!(charges(&s.molecules[0])[0], 1);
+    let nitrile = &s.molecules[1].molecule;
+    assert!(nitrile.bonds().any(|(_, b)| b.order == BondOrder::Triple));
+    assert!(charges(&s.molecules[1]).iter().all(|&c| c == 0));
 }

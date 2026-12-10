@@ -45,7 +45,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   atoms across cell boundaries, keeps the major disorder part, merges
   symmetry-generated rows that a file lists again, reports polymeric /
   framework components separately with their dimensionality, and gives each
-  molecule its copies per cell. Development set (101 PyXtal/CrystaLattE
+  molecule its copies per cell. Metal contacts are dative bonds with the
+  metal charged per anionic donor; oxoanions, halide ligands and O/N with
+  unlocated hydrogens are settled instead of left as radicals; overlapping
+  partial-occupancy sites the disorder tags leave unresolved (untagged
+  alternatives, groups split across assemblies, disorder across a symmetry
+  element) keep one alternative. Development set (101 PyXtal/CrystaLattE
   CIFs): moiety formulas equal in 31 of 32 checkable files (the other file's
   moiety formula is wrong), Open Babel 3.1.1 in 24. A pre-registered COD
   unseen-set check is in

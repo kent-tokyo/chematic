@@ -56,11 +56,51 @@ pub(crate) fn perceive(
     total_charge: Option<i32>,
     residues: Option<&[super::HubResidueAtom]>,
 ) -> Molecule {
+    let mut neighbors = connectivity(elements, positions, tolerance);
+    trim_overbonded(elements, positions, &mut neighbors);
+    perceive_with(
+        elements,
+        positions,
+        neighbors,
+        may_omit_hydrogens,
+        total_charge,
+        residues,
+    )
+}
+
+/// [`perceive`] on a connectivity the caller already knows (sorted neighbor
+/// lists, no bond to a dummy atom).
+#[cfg(feature = "crystal")]
+pub(crate) fn perceive_bonded(
+    elements: &[Option<Element>],
+    positions: &[[f64; 3]],
+    neighbors: Vec<Vec<usize>>,
+    may_omit_hydrogens: bool,
+    total_charge: Option<i32>,
+) -> Molecule {
+    perceive_with(
+        elements,
+        positions,
+        neighbors,
+        may_omit_hydrogens,
+        total_charge,
+        None,
+    )
+}
+
+fn perceive_with(
+    elements: &[Option<Element>],
+    positions: &[[f64; 3]],
+    neighbors: Vec<Vec<usize>>,
+    may_omit_hydrogens: bool,
+    total_charge: Option<i32>,
+    residues: Option<&[super::HubResidueAtom]>,
+) -> Molecule {
     let implicit_h = may_omit_hydrogens
         && !elements
             .iter()
             .any(|e| e.is_some_and(|e| e.atomic_number() == 1));
-    let mut p = Perception::new(elements, positions, tolerance, residues);
+    let mut p = Perception::new(elements, positions, neighbors, residues);
     if implicit_h {
         p.cap_by_geometry();
     }
@@ -89,12 +129,10 @@ impl<'a> Perception<'a> {
     fn new(
         elements: &'a [Option<Element>],
         positions: &'a [[f64; 3]],
-        tolerance: f64,
+        neighbors: Vec<Vec<usize>>,
         residues: Option<&[super::HubResidueAtom]>,
     ) -> Self {
         let n = elements.len();
-        let mut neighbors = connectivity(elements, positions, tolerance);
-        trim_overbonded(elements, positions, &mut neighbors);
         let edges: Vec<(usize, usize)> = (0..n)
             .flat_map(|i| {
                 neighbors[i]
