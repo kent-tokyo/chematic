@@ -160,6 +160,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `Molecule::fragments` / `fragments_with_source_atoms` (and Python
+  `Mol.fragments`, `rdkit_largest_fragment`, fragment parents) rebuilt each
+  fragment from bare atoms and bonds, dropping the chirality neighbour
+  order, double-bond directions, atropisomers and enhanced stereo groups:
+  ring stereocentres could come back inverted (986 of 4,999 ChEMBL
+  molecules changed canonical SMILES when split and rejoined). Fragments
+  are now cut out with the atom-deletion path, which remaps all stereo and
+  labels; splitting is also faster (10,001 fragments: 183 ms -> 26 ms).
+  Found by the new algebraic round-trip property tests
+  (`crates/chematic-chem/tests/algebraic_round_trip_laws.rs`: atom
+  reordering, SMILES write/re-parse, add/remove hydrogens and fragment
+  split/rejoin all leave the canonical SMILES unchanged, on ChEMBL 4,999
+  and NCI 5k).
+
 - MOL2 output of a 2D drawing: when the free angles around an atom tie
   (three neighbours 120° apart), the added hydrogen now always goes into the
   first gap. Before, the last bits of the platform's `atan2` decided, so the
