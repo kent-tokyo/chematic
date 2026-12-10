@@ -112,6 +112,34 @@ fn connection_dicts<'py>(
         .collect()
 }
 
+impl PyMmcifStructure {
+    fn environment_options(
+        &self,
+        cutoff: f64,
+        model: i32,
+        assembly_id: Option<String>,
+        [water, metals, whole]: [bool; 3],
+        among: Option<&PyMmcifSelection>,
+        max_atoms: Option<usize>,
+    ) -> PyResult<MmcifEnvironmentOptions> {
+        let mut options = MmcifEnvironmentOptions::new(cutoff)
+            .model(model)
+            .water(water)
+            .metals(metals)
+            .whole_residues(whole);
+        if let Some(id) = assembly_id {
+            options = options.assembly(id);
+        }
+        if let Some(limit) = max_atoms {
+            options = options.max_atoms(limit);
+        }
+        if let Some(other) = among {
+            options = options.neighbors(self.own(other)?.clone());
+        }
+        Ok(options)
+    }
+}
+
 #[pymethods]
 impl PyMmcifStructure {
     /// The selection and the residues around it, one result per copy of
@@ -135,20 +163,14 @@ impl PyMmcifStructure {
         max_atoms: Option<usize>,
     ) -> PyResult<Vec<Bound<'py, PyDict>>> {
         let query = self.own(selection)?;
-        let mut options = MmcifEnvironmentOptions::new(cutoff)
-            .model(model)
-            .water(include_water)
-            .metals(include_metals)
-            .whole_residues(whole_residues);
-        if let Some(id) = assembly_id {
-            options = options.assembly(id);
-        }
-        if let Some(limit) = max_atoms {
-            options = options.max_atoms(limit);
-        }
-        if let Some(other) = among.as_deref() {
-            options = options.neighbors(self.own(other)?.clone());
-        }
+        let options = self.environment_options(
+            cutoff,
+            model,
+            assembly_id,
+            [include_water, include_metals, whole_residues],
+            among.as_deref(),
+            max_atoms,
+        )?;
         let structure = &self.inner;
         let envs = py
             .detach(|| structure.environments(query, &options))
@@ -156,6 +178,53 @@ impl PyMmcifStructure {
         envs.iter()
             .map(|env| environment_dict(py, structure, env))
             .collect()
+    }
+
+    /// :meth:`environments` as one JSON array; each element follows the
+    /// ``chematic.mmcif-environment/1`` schema with identifiers spelled out.
+    #[pyo3(signature = (selection, cutoff=4.0, *, model=1, assembly_id=None,
+        include_water=true, include_metals=true, whole_residues=true, among=None,
+        max_atoms=None))]
+    #[allow(clippy::too_many_arguments)]
+    fn environments_json(
+        &self,
+        py: Python<'_>,
+        selection: &PyMmcifSelection,
+        cutoff: f64,
+        model: i32,
+        assembly_id: Option<String>,
+        include_water: bool,
+        include_metals: bool,
+        whole_residues: bool,
+        among: Option<PyRef<'_, PyMmcifSelection>>,
+        max_atoms: Option<usize>,
+    ) -> PyResult<String> {
+        let query = self.own(selection)?;
+        let options = self.environment_options(
+            cutoff,
+            model,
+            assembly_id,
+            [include_water, include_metals, whole_residues],
+            among.as_deref(),
+            max_atoms,
+        )?;
+        let structure = &self.inner;
+        py.detach(|| {
+            let documents = structure
+                .environments(query, &options)?
+                .iter()
+                .map(|env| structure.environment_json(env))
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(format!("[{}]", documents.join(",")))
+        })
+        .map_err(structure_error)
+    }
+
+    /// The selected atoms and residues as JSON (``chematic.mmcif-environment/1``
+    /// with every row a query member).
+    fn to_json(&self, selection: &PyMmcifSelection) -> PyResult<String> {
+        let query = self.own(selection)?;
+        self.inner.selection_json(query).map_err(structure_error)
     }
 
     /// Registered biological assembly IDs.

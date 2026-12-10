@@ -66,6 +66,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   or as checked PDB records that refuse identifiers PDB cannot hold. A loss
   report lists cut connections, partial residues, renamed assembly copies
   and omitted metadata.
+- `MmcifStructure.ligand_sdf` (Python) / `MmcifStructure::ligand_sdf`
+  (Rust): one observed CCD ligand as an SDF record with deposited
+  coordinates, unobserved hydrogens left out and source rows in SD
+  properties. `MmcifStructure.to_json` / `environments_json` (Python) and
+  `MmcifMacromolecule::selection_json` / `environment_json` (Rust) write
+  selections and environments as JSON (`chematic.mmcif-environment/1`).
 
 - Standard IUPAC InChI in WASM: the `native-inchi` feature of
   `chematic-inchi` now builds for `wasm32-unknown-unknown` (the InChI 1.07.5
