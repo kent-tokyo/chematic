@@ -68,7 +68,12 @@ jobs:
           git rev-parse HEAD > source-sha.txt
       - name: Download ChEMBL 36 chemreps
         run: |
-          curl -fsSL --retry 4 -o /tmp/chemreps.txt.gz "$CHEMREPS_URL"
+          # EBI sometimes drops the TLS stream mid-file: resume up to 6 times.
+          for i in 1 2 3 4 5 6; do
+            curl -fsSL --retry 4 --retry-all-errors -C - -o /tmp/chemreps.txt.gz "$CHEMREPS_URL" && gzip -t /tmp/chemreps.txt.gz && break
+            echo "download attempt $i failed; resuming"; sleep $((i * 15))
+          done
+          gzip -t /tmp/chemreps.txt.gz
           sha256sum /tmp/chemreps.txt.gz | tee chemreps-sha256.txt
       - name: Prepare inputs
         run: python scripts/benchmarks/bench_toolkit_landscape.py prepare --chemreps /tmp/chemreps.txt.gz --out /tmp/land --n "$ROWS"
