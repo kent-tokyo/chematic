@@ -94,6 +94,13 @@ def main() -> None:
     summary_path.write_text(json.dumps(summary, indent=2) + "\n")
     for label, lane in summary["lanes"].items():
         print(label, {k: v for k, v in lane.items() if k != "examples"})
+    failed = [
+        label
+        for label, lane in summary["lanes"].items()
+        if lane.get("mismatches") or lane.get("wiggly_mismatches") or lane.get("chematic_wedge_on_wiggly")
+    ]
+    if failed:
+        sys.exit(f"mismatching lanes: {failed}")
 
 
 if __name__ == "__main__":
