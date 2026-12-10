@@ -348,3 +348,18 @@ Referee changes found with the 2018 pilot:
    stereogenic: moving the H or the charge exchanges the two ligands (as in
    InChI's mobile-H layer). Its specification is dropped before comparison
    (FK4 `O[P@@H](OR)=O`; all four tools lost it).
+
+## Amendment 4 (2026-12-10, decided by the maintainers; no scored set fetched)
+
+1. **Comparators.** No OEChem or ChemAxon licence is available, so the
+   comparison is RDKit, Open Babel and CDK only.
+2. **Hard-case truth without a third-party adjudicator.** No blind
+   adjudicator is available. A hard case enters the scored set only when its
+   configuration is fixed by a cited source (crystal structure, CCD/PDB
+   entry, or a primary paper naming the isomer); cases the source leaves
+   ambiguous are listed as excluded with the reason.
+3. **Claim rule unchanged.** No external re-run is available, so results
+   are published with per-case outcomes, confidence intervals and
+   reproduction commands, but no "highest accuracy" (or equivalent) claim is
+   made. The claim becomes possible only if an independent party later
+   re-runs the frozen candidate and reproduces the result.
