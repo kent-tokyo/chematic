@@ -1,0 +1,103 @@
+name: RDKit 2027.03 preview oracle
+
+# Builds RDKit's development branch at a pinned commit (C++ only) and records
+# its output on the preview lanes, so chematic's opt-in
+# RdkitRelease::Rdkit2027_03Preview can be compared with it.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/rdkit-2027-03-preview-oracle.yml
+      - tools/rdkit_next_probe/**
+      - scripts/validation/rdkit_2027_03_preview_inputs.py
+      - validation/rdkit_2027_03_preview/**
+
+permissions:
+  contents: read
+
+env:
+  RDKIT_COMMIT: 966068856c60da0f532734ac81e1340f1555679a
+
+jobs:
+  oracle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Checkout RDKit development source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: rdkit/rdkit
+          ref: ${{ env.RDKIT_COMMIT }}
+          path: rdkit-next
+          persist-credentials: false
+      - name: Install native build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libboost-all-dev libeigen3-dev
+      - name: Restore pinned native installation
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/rdkit-install-next
+          key: rdkit-native-next-${{ runner.os }}-${{ runner.arch }}-${{ env.RDKIT_COMMIT }}-${{ hashFiles('validation/rdkit_native_rebaseline_build.json') }}
+      - name: Build RDKit development C++ source
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t config_flags < <(jq -r '.cmake_flags[]' validation/rdkit_native_rebaseline_build.json)
+          cmake -S rdkit-next -B "$RUNNER_TEMP/rdkit-build-next" -G Ninja \
+            "${config_flags[@]}" -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/rdkit-install-next"
+          cmake --build "$RUNNER_TEMP/rdkit-build-next" --parallel 4
+          cmake --install "$RUNNER_TEMP/rdkit-build-next"
+      - name: Cache pinned native installation
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/rdkit-install-next
+          key: rdkit-native-next-${{ runner.os }}-${{ runner.arch }}-${{ env.RDKIT_COMMIT }}-${{ hashFiles('validation/rdkit_native_rebaseline_build.json') }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Generate preview inputs with RDKit 2026.09.3
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install rdkit==2026.9.3
+          out="$RUNNER_TEMP/preview"
+          mkdir -p "$out/dev" "$out/unseen"
+          python -I scripts/validation/rdkit_2027_03_preview_inputs.py \
+            validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi "$out/dev"
+          python -I scripts/validation/rdkit_2027_03_preview_inputs.py \
+            validation/rdkit_2027_03_preview/unseen/corpus.smi "$out/unseen"
+          cp validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi "$out/dev/corpus.smi"
+          cp validation/rdkit_2027_03_preview/unseen/corpus.smi "$out/unseen/corpus.smi"
+          cp validation/rdkit_2027_03_preview/upstream_cases.smi "$out/upstream_cases.smi"
+      - name: Run the RDKit development oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S tools/rdkit_next_probe -B "$RUNNER_TEMP/probe" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/rdkit-install-next"
+          cmake --build "$RUNNER_TEMP/probe" --parallel 4
+          export LD_LIBRARY_PATH="$RUNNER_TEMP/rdkit-install-next/lib:${LD_LIBRARY_PATH:-}"
+          probe="$RUNNER_TEMP/probe/rdkit_next_probe"
+          out="$RUNNER_TEMP/preview"
+          "$probe" smiles "$out/upstream_cases.smi" "$out/upstream_cases.next.jsonl"
+          for split in dev unseen; do
+            "$probe" smiles "$out/$split/sulfonium.smi" "$out/$split/sulfonium.next.jsonl"
+            "$probe" smiles "$out/$split/corpus.smi" "$out/$split/corpus.next.jsonl"
+            "$probe" sdf "$out/$split/wiggly.sdf" "$out/$split/wiggly.next.jsonl"
+          done
+          echo "$RDKIT_COMMIT" > "$out/rdkit_commit.txt"
+          wc -l "$out"/*/*.jsonl "$out"/*.jsonl
+      - name: Upload oracle packet
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rdkit-2027-03-preview-oracle
+          path: ${{ runner.temp }}/preview/
+          retention-days: 30
+          if-no-files-found: error
