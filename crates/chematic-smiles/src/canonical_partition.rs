@@ -80,6 +80,14 @@ pub(crate) struct EdgeColor {
     /// `chematic_core::BondOrder::Dative`'s own doc) is the queried-from
     /// atom. Always `false` for non-dative bonds.
     from_is_donor: bool,
+    /// Search coloring only ([`CanonicalColoredGraph::new_search`]): for a
+    /// literal `Up`/`Down` bond, `1` when the queried-from atom is the
+    /// bond's `atom1` (the end the marker is read from) and `2` otherwise;
+    /// `0` for every other bond. An automorphism that preserves this from
+    /// both ends maps every marker onto a marker read from the image of its
+    /// own anchor, so the relabelled molecule carries literally the same
+    /// `/`/`\` data and the writer cannot tell the two leaves apart.
+    up_down_anchor: u8,
 }
 
 fn order_class(order: BondOrder) -> u8 {
@@ -128,7 +136,7 @@ fn order_class(order: BondOrder) -> u8 {
 /// False negative (conservatively pinning an atom that, with more careful
 /// analysis, could safely have been pruned) only costs performance. See
 /// section 8/19: this is the sanctioned trade.
-fn stereo_sensitive_atoms(mol: &Molecule) -> SmallVec<[bool; 64]> {
+fn stereo_sensitive_atoms(mol: &Molecule, literal_ez_symmetry: bool) -> SmallVec<[bool; 64]> {
     let mut sensitive: SmallVec<[bool; 64]> = smallvec::smallvec![false; mol.atom_count()];
     // Atoms whose direct neighbours are pinned too.
     let mut expand: SmallVec<[bool; 64]> = smallvec::smallvec![false; mol.atom_count()];
@@ -147,6 +155,15 @@ fn stereo_sensitive_atoms(mol: &Molecule) -> SmallVec<[bool; 64]> {
     for bidx in 0..mol.bond_count() {
         let bidx = BondIdx(bidx as u32);
         let bond = mol.bond(bidx);
+        if literal_ez_symmetry
+            && matches!(bond.order, BondOrder::Up | BondOrder::Down)
+            && mol.bond_direction(bidx).is_none()
+        {
+            // Search coloring: a literal marker is carried by the oriented
+            // edge color instead (`EdgeColor::up_down_anchor`), so only
+            // mappings that reproduce the marker data literally are accepted.
+            continue;
+        }
         if matches!(bond.order, BondOrder::Up | BondOrder::Down) {
             sensitive[bond.atom1.0 as usize] = true;
             sensitive[bond.atom2.0 as usize] = true;
@@ -303,9 +320,24 @@ pub(crate) struct CanonicalColoredGraph<'a> {
     /// mirror-symmetric molecule -- swap the two `=CF` ends) came back as
     /// 4 distinct singleton classes instead of the correct 2 merged pairs.
     canonical_fidelity: bool,
+    /// See [`Self::new_search`].
+    literal_ez_symmetry: bool,
 }
 
 impl<'a> CanonicalColoredGraph<'a> {
+    /// Coloring for the canonical-SMILES search (`canonical_search.rs`):
+    /// [`Self::new`], except that atoms around a literal `Up`/`Down` marker
+    /// are not pinned. The marker is instead part of the edge color, oriented
+    /// by the bond's `atom1` (`EdgeColor::up_down_anchor`), so an accepted
+    /// automorphism maps the molecule onto itself literally, markers
+    /// included, and both leaves write the same string. Without this, every
+    /// pair of symmetric stereo alkenes doubled the search (a dendrimer with
+    /// 18 symmetric `/C=C/`, `/C=N/` units took minutes). Stored directions
+    /// (`Molecule::bond_direction`) and tetrahedral centres keep the pins.
+    pub(crate) fn new_search(mol: &'a Molecule) -> Self {
+        Self::build_with(mol, true, true)
+    }
+
     /// Canonical-SMILES-generation coloring: stereo-bearing atoms (and their
     /// direct neighbors) are pinned globally unique via `stereo_unique`, and
     /// `h_state` reads the raw bracket-spelled H count -- see
@@ -332,8 +364,12 @@ impl<'a> CanonicalColoredGraph<'a> {
     }
 
     fn build(mol: &'a Molecule, canonical_fidelity: bool) -> Self {
+        Self::build_with(mol, canonical_fidelity, false)
+    }
+
+    fn build_with(mol: &'a Molecule, canonical_fidelity: bool, literal_ez_symmetry: bool) -> Self {
         let sensitive = if canonical_fidelity {
-            stereo_sensitive_atoms(mol)
+            stereo_sensitive_atoms(mol, literal_ez_symmetry)
         } else {
             smallvec::smallvec![false; mol.atom_count()]
         };
@@ -347,6 +383,7 @@ impl<'a> CanonicalColoredGraph<'a> {
             mol,
             vcolor,
             canonical_fidelity,
+            literal_ez_symmetry,
         }
     }
 
@@ -385,9 +422,18 @@ impl<'a> CanonicalColoredGraph<'a> {
         } else {
             bond.order
         };
+        let up_down_anchor = if self.literal_ez_symmetry
+            && matches!(bond.order, BondOrder::Up | BondOrder::Down)
+            && self.mol.bond_direction(bidx).is_none()
+        {
+            if bond.atom1 == from { 1 } else { 2 }
+        } else {
+            0
+        };
         EdgeColor {
             order_class: order_class(order),
             from_is_donor,
+            up_down_anchor,
         }
     }
 
@@ -849,8 +895,8 @@ mod tests {
             r"c/3(c(/c(c3=N\CC)=N\[C@@H](Cc1ccc(NC(=O)c2c(cncc2Cl)Cl)cc1)C(O)=O)O)O",
             r"c3(c(c(/c3=N/CC)=N\[C@@H](Cc1ccc(NC(=O)c2c(cncc2Cl)Cl)cc1)C(O)=O)O)O",
         ];
-        let first = stereo_sensitive_atoms(&parse(variants[0]).unwrap());
-        let second = stereo_sensitive_atoms(&parse(variants[1]).unwrap());
+        let first = stereo_sensitive_atoms(&parse(variants[0]).unwrap(), false);
+        let second = stereo_sensitive_atoms(&parse(variants[1]).unwrap(), false);
         assert_eq!(
             first, second,
             "equivalent aromatic carrier spellings must expose the same structural stereo neighborhood"
@@ -883,7 +929,7 @@ mod tests {
         // of the exposed 10k, written with explicit H, branched on every
         // methyl and took about 60 ms).
         let mol = parse("CC(C)(C)/N=C(/N)c1ccccc1").unwrap();
-        let pinned = stereo_sensitive_atoms(&mol);
+        let pinned = stereo_sensitive_atoms(&mol, false);
         assert_eq!(
             &pinned[..8],
             &[false, true, false, false, true, true, true, true]
@@ -891,7 +937,7 @@ mod tests {
         assert!(!pinned[9], "an ortho ring carbon is not pinned");
         // Chirality keeps pinning its neighbours.
         let mol = parse("C[C@H](N)C(C)(C)C").unwrap();
-        let pinned = stereo_sensitive_atoms(&mol);
+        let pinned = stereo_sensitive_atoms(&mol, false);
         assert!(pinned[0] && pinned[1] && pinned[2] && pinned[3] && !pinned[4]);
     }
 }

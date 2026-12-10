@@ -290,7 +290,7 @@ pub(crate) fn winning_individualized_ranks_with_limits(
         return Ok((ranks, string));
     }
 
-    let graph = CanonicalColoredGraph::new(mol);
+    let graph = CanonicalColoredGraph::new_search(mol);
     let mut budget = SearchBudget::default();
     let mut incumbent: Option<Incumbent> = None;
     search_canonical(
@@ -881,6 +881,48 @@ mod tests {
             let oracle = canonical_smiles_exhaustive_oracle(&mol);
             assert_eq!(got, oracle, "mismatch for {smi}");
         }
+    }
+
+    #[test]
+    fn symmetric_stereo_alkenes_match_exhaustive_oracle() {
+        for smi in [
+            "F/C=C/F",
+            "F/C=C\\F",
+            "C(C/C=C/C)C/C=C/C",
+            "C(C/C=C/C)C/C=C\\C",
+            "C(/C=C/C)(/C=C/C)/C=C/C",
+            "C(/C=N/O)/C=N/O",
+            "C(/C=N/O)/C=N\\O",
+            "C/C(/C)=C/C",
+            "C/C=C/C=C/C",
+            "C(C/C=C/C=C/C)C/C=C/C=C/C",
+        ] {
+            let mol = parse(smi).unwrap();
+            let got =
+                canonical_smiles_with_limits(&mol, &CanonicalizationLimits::unbounded()).unwrap();
+            let oracle = canonical_smiles_exhaustive_oracle(&mol);
+            assert_eq!(got, oracle, "mismatch for {smi}");
+        }
+    }
+
+    #[test]
+    fn symmetric_stereo_alkene_branches_do_not_double_the_search() {
+        // Cyclotriphosphazene dendrimer core with six identical branches,
+        // each holding three literal `/C=X/` units (a ChEMBL molecule of
+        // this family took minutes when every stereo alkene was pinned).
+        let term = "Oc9ccc(/C=C/P(=O)(O)O)cc9";
+        let branch = format!("Oc8ccc(/C=N/N(C)P(=S)({term}){term})cc8");
+        let b = &branch;
+        let smi = format!("N1=P({b})({b})N=P({b})({b})N=P1({b}){b}");
+        let mol = parse(&smi).unwrap();
+        let limits = CanonicalizationLimits {
+            max_search_nodes: Some(1_000),
+            max_automorphism_tests: None,
+        };
+        let bounded = canonical_smiles_with_limits(&mol, &limits).unwrap();
+        assert_eq!(bounded, crate::canonical::canonical_smiles(&mol));
+        let respelled = parse(&crate::random_smiles(&mol, 17)).unwrap();
+        assert_eq!(crate::canonical::canonical_smiles(&respelled), bounded);
     }
 
     #[test]
