@@ -53,7 +53,7 @@ jobs:
           maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
           python -m pip install dist/chematic-*.whl
           cargo build --locked --release -p chematic-cli
-          (cd crates/chematic-wasm && wasm-pack build --target nodejs --out-dir pkg-node --release -- --features trajectory)
+          (cd crates/chematic-wasm && wasm-pack build --target nodejs --out-dir pkg-node --release -- --features trajectory,standard-inchi)
           git rev-parse HEAD | tee source-sha.txt
       - name: Checked MOL2, rdkit-js 10k rows 0-999
         run: |

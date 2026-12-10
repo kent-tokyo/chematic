@@ -1,14 +1,20 @@
 //! Standard IUPAC InChI generation via the vendored IUPAC InChI C library (v1.07.5).
 //!
-//! Enabled only with the `native-inchi` feature. Not available for WASM targets.
+//! Enabled only with the `native-inchi` feature. On `wasm32-unknown-unknown`
+//! the C library is built with clang against a small C library shim
+//! (`wasm-libc/` and `wasm_libc.rs`).
 //!
 //! # Stereo note
 //! Tetrahedral stereo (/t, /m, /s) and E/Z double bond stereo (/b) are included.
 //! Formula, connectivity, hydrogen, charge and isotope layers are bit-exact with
 //! the IUPAC reference.
 
+#[cfg(any(target_family = "wasm", test))]
+mod c_format;
 mod convert;
 pub(crate) mod ffi;
+#[cfg(target_family = "wasm")]
+mod wasm_libc;
 
 use chematic_core::Molecule;
 use std::ffi::{CStr, CString};

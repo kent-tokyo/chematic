@@ -5,11 +5,17 @@ fn main() {
 
 #[cfg(feature = "native-inchi")]
 fn build_native_inchi() {
+    // docs.rs only runs rustdoc, which links nothing; it may lack clang.
+    if std::env::var_os("DOCS_RS").is_some() {
+        return;
+    }
     let target_family = std::env::var("CARGO_CFG_TARGET_FAMILY").unwrap_or_default();
-    if target_family == "wasm" {
+    let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    let wasm = target_family == "wasm";
+    if wasm && target_os != "unknown" {
         panic!(
-            "The `native-inchi` feature cannot be enabled for WASM targets \
-             (wasm32-unknown-unknown). Remove the feature flag when building for WASM."
+            "The `native-inchi` feature supports wasm32-unknown-unknown only \
+             (it brings its own C library shim); use a native target otherwise."
         );
     }
 
@@ -109,6 +115,23 @@ fn build_native_inchi() {
         .flag_if_supported("-Wno-everything")
         .warnings(false);
 
+    if wasm {
+        // No C library exists on wasm32-unknown-unknown: compile against the
+        // shim headers in wasm-libc/ (clang's own headers supply stddef.h,
+        // stdarg.h, limits.h, float.h and stdint.h) and add the shim itself.
+        // Allocation, math and strtod come from src/native/wasm_libc.rs.
+        let shim = manifest.join("wasm-libc");
+        println!("cargo:rerun-if-changed={}", shim.display());
+        build
+            .flag("-ffreestanding")
+            .flag("-nostdlibinc")
+            .flag(format!("-isystem{}", shim.join("include").display()))
+            .file(shim.join("libc.c"));
+        if let Some(resource) = clang_resource_include(&build) {
+            build.flag(format!("-isystem{}", resource.display()));
+        }
+    }
+
     for f in &base_files {
         build.file(base.join(f));
     }
@@ -122,8 +145,21 @@ fn build_native_inchi() {
     build.compile("inchi_native");
 
     // Math library required on Linux
-    let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     if target_os == "linux" {
         println!("cargo:rustc-link-lib=m");
     }
+}
+
+/// clang's own header directory (stddef.h, stdarg.h, limits.h ...), which
+/// `-nostdlibinc` keeps but some installs only find through the driver.
+#[cfg(feature = "native-inchi")]
+fn clang_resource_include(build: &cc::Build) -> Option<std::path::PathBuf> {
+    let compiler = build.try_get_compiler().ok()?;
+    let out = std::process::Command::new(compiler.path())
+        .arg("-print-resource-dir")
+        .output()
+        .ok()?;
+    let dir = String::from_utf8(out.stdout).ok()?;
+    let include = std::path::PathBuf::from(dir.trim()).join("include");
+    include.exists().then_some(include)
 }

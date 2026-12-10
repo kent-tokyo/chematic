@@ -21,6 +21,9 @@ targets = ["wasm32-unknown-unknown"]
 [features]
 surface = ["dep:chematic-surface"]
 trajectory = ["dep:chematic-trajectory"]
+# Standard IUPAC InChI/InChIKey from the vendored IUPAC InChI C library,
+# compiled to wasm32 with clang (also lets the format hub write inchi/inchikey).
+standard-inchi = ["chematic-inchi/native-inchi", "chematic-mol/native-inchi"]
 
 [lib]
 crate-type = ["cdylib", "rlib"]

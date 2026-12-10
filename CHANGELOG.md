@@ -24,6 +24,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Standard IUPAC InChI in WASM: the `native-inchi` feature of
+  `chematic-inchi` now builds for `wasm32-unknown-unknown` (the InChI 1.07.5
+  sources are compiled with clang against a bundled C library shim), and
+  `chematic-wasm` gains the `standard-inchi` feature (on in the npm package):
+  `standard_inchi_from_smiles`, `standard_inchikey_from_smiles`,
+  `MolHandle.to_standard_inchi` / `to_standard_inchikey`, and `inchi` /
+  `inchikey` output from `convert_formats`. Same strings as the native build on
+  19,999 molecules; the WASM module grows by about 0.8 MB (0.3 MB gzipped).
+
 - `scripts/benchmarks/bench_toolkit_landscape.py` and the
   `toolkit-landscape.yml` workflow: chematic, RDKit 2026.9.3, Open Babel
   3.2.1, Indigo 1.49.0, CDK 2.14.1, FPSim2 and chemfp on one runner and one

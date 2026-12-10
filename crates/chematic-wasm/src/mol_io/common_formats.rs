@@ -483,6 +483,53 @@ pub fn inchikey_from_smiles(smiles: &str) -> String {
     }
 }
 
+#[cfg(feature = "standard-inchi")]
+fn standard_input(smiles: &str) -> Result<chematic_core::Molecule, JsValue> {
+    if smiles.len() > WASM_MAX_INPUT_BYTES {
+        return Err(JsValue::from_str(&format!(
+            "SMILES exceeds maximum input size ({} > {WASM_MAX_INPUT_BYTES} bytes)",
+            smiles.len()
+        )));
+    }
+    let mol = chematic_smiles::parse(smiles).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    if mol.atom_count() > WASM_MAX_ATOMS {
+        return Err(JsValue::from_str(&format!(
+            "SMILES exceeds maximum atom count ({WASM_MAX_ATOMS})"
+        )));
+    }
+    Ok(mol)
+}
+
+#[cfg(feature = "standard-inchi")]
+pub(crate) fn standard_inchi_of(mol: &chematic_core::Molecule) -> Result<String, JsValue> {
+    chematic_inchi::standard_inchi(mol).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
+#[cfg(feature = "standard-inchi")]
+pub(crate) fn standard_inchikey_of(mol: &chematic_core::Molecule) -> Result<String, JsValue> {
+    let inchi = standard_inchi_of(mol)?;
+    chematic_inchi::standard_inchi_key(&inchi).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
+/// Standard IUPAC InChI (`InChI=1S/...`) from SMILES, computed by the bundled
+/// IUPAC InChI library 1.07.5 (the same output as the native builds, unlike
+/// the non-standard [`inchi_from_smiles`]). Throws on a parse error or when
+/// the library refuses the molecule. Needs the `standard-inchi` feature (on
+/// in the published npm package).
+#[cfg(feature = "standard-inchi")]
+#[wasm_bindgen]
+pub fn standard_inchi_from_smiles(smiles: &str) -> Result<String, JsValue> {
+    standard_inchi_of(&standard_input(smiles)?)
+}
+
+/// Standard IUPAC InChIKey (`XXXXXXXXXXXXXX-XXXXXXXXSA-N`) from SMILES; see
+/// [`standard_inchi_from_smiles`].
+#[cfg(feature = "standard-inchi")]
+#[wasm_bindgen]
+pub fn standard_inchikey_from_smiles(smiles: &str) -> Result<String, JsValue> {
+    standard_inchikey_of(&standard_input(smiles)?)
+}
+
 /// Retain exact single Cartesian GJF source without regenerating job sections.
 /// Opaque sections are not interpreted; no external files are opened.
 #[wasm_bindgen]

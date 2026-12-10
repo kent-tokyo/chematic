@@ -646,6 +646,22 @@ impl MolHandle {
         chematic_inchi::inchi_key(&inchi_str)
     }
 
+    /// Standard IUPAC InChI (`InChI=1S/...`) from the bundled IUPAC InChI
+    /// library 1.07.5, the same output as the native builds. Throws when the
+    /// library refuses the molecule. Needs the `standard-inchi` feature (on in
+    /// the published npm package).
+    #[cfg(feature = "standard-inchi")]
+    pub fn to_standard_inchi(&self) -> Result<String, JsValue> {
+        mol_io::standard_inchi_of(&self.inner)
+    }
+
+    /// Standard IUPAC InChIKey (`XXXXXXXXXXXXXX-XXXXXXXXSA-N`) of
+    /// [`Self::to_standard_inchi`]. Throws when the library refuses the molecule.
+    #[cfg(feature = "standard-inchi")]
+    pub fn to_standard_inchikey(&self) -> Result<String, JsValue> {
+        mol_io::standard_inchikey_of(&self.inner)
+    }
+
     /// LogD (distribution coefficient) at a specific pH.
     ///
     /// Accounts for ionization state: neutral molecules return LogP unchanged,

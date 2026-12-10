@@ -773,7 +773,7 @@ jobs:
       # run could ever catch -- could ship silently. This job is that backstop.
       - name: Build WASM (--target nodejs)
         working-directory: crates/chematic-wasm
-        run: wasm-pack build --target nodejs --out-dir pkg-node --release -- --features surface,trajectory
+        run: wasm-pack build --target nodejs --out-dir pkg-node --release -- --features surface,trajectory,standard-inchi
       - name: Node integration tests (nodejs target)
         run: |
           for f in crates/chematic-wasm/tests/*.test.mjs; do
@@ -786,7 +786,7 @@ jobs:
           done
       - name: Build WASM (--target web)
         working-directory: crates/chematic-wasm
-        run: wasm-pack build --target web --out-dir pkg-web --release -- --features surface,trajectory
+        run: wasm-pack build --target web --out-dir pkg-web --release -- --features surface,trajectory,standard-inchi
       - name: Python and WASM declaration compatibility
         # The published package uses the web target. Node-target glue omits
         # initSync/InitInput declarations by design and is not the npm API.
