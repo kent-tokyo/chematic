@@ -72,9 +72,13 @@ fn sha256(data: &[u8]) -> [u8; 32] {
     out
 }
 
-/// Generate InChIKey (27-character identifier) from an InChI string.
+/// Generate a non-standard InChIKey-shaped identifier (27 characters) from an
+/// InChI string produced by [`crate::inchi`].
 ///
-/// Format: `XXXXXXXXXXXXXX-XXXXXXXXXX-N` where N is the version flag.
+/// Format: `XXXXXXXXXXXXXX-XXXXXXXXNA-N`. The hashes are not those of the IUPAC
+/// library, so the second block always ends with the non-standard flag `NA`
+/// and never with the standard `SA`; the result does not match a standard
+/// InChIKey.
 pub fn inchi_key(inchi_str: &str) -> String {
     // Remove "InChI=1S/" prefix
     let inchi_content = if let Some(pos) = inchi_str.find("/") {
@@ -112,15 +116,15 @@ pub fn inchi_key(inchi_str: &str) -> String {
     let block1 = bytes_to_base26(&hash1_bytes[..12]); // 12 bytes → ~14 chars
     let block2 = bytes_to_base26(&hash2_bytes[..9]); // 9 bytes → ~10 chars
 
-    // Ensure block1 is exactly 14 chars and block2 is exactly 9 chars
+    // Block 1 is exactly 14 chars; block 2 keeps 8 hash chars before the flag
     let block1_padded = format!("{:<14}", block1);
     let block2_padded = format!("{:<9}", block2);
 
     // Take only first 14 and 10 chars respectively, then truncate to exact size
     let block1_final = &block1_padded[..14];
-    let block2_final = &block2_padded[..10];
+    let block2_final = &block2_padded[..8];
 
-    format!("{}-{}-N", block1_final, block2_final)
+    format!("{}-{}NA-N", block1_final, block2_final)
 }
 
 fn sha256_hash(input: &str) -> Vec<u8> {
@@ -175,6 +179,7 @@ mod tests {
         assert_eq!(&key[14..15], "-");
         assert_eq!(&key[25..26], "-");
         assert_eq!(&key[26..27], "N");
+        assert_eq!(&key[23..25], "NA");
     }
 
     #[test]

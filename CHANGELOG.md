@@ -80,6 +80,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- The pure-Rust, non-standard InChI (`chematic_inchi::inchi`, Python
+  `Mol.inchi`, WASM `inchi_from_smiles` / `MolHandle.to_inchi`, MCP) now
+  starts with the non-standard marker `InChI=1/` instead of `InChI=1S/`, and
+  its InChIKey-shaped identifier ends its second block with `NA` instead of
+  hash characters, so it cannot be mistaken for standard IUPAC output. The
+  values never matched standard InChI/InChIKey (for example caffeine); use
+  `standard_inchi` / `standard_inchikey` (native builds) for IUPAC output.
+
 - QED now reduces like RDKit 2026.09's C++ `calcQED` (plain sums, no 1e-10
   floor), so scores equal RDKit 2026.09.3 bit for bit; earlier releases
   followed the Python `sum()` of RDKit 2026.03 and could differ in the last

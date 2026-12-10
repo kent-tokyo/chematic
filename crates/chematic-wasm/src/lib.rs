@@ -629,12 +629,14 @@ impl MolHandle {
         chematic_chem::num_unspecified_stereocenters(&self.inner)
     }
 
-    /// InChI string representation of the molecule.
+    /// Non-standard InChI-like string (pure-Rust, starts with `InChI=1/`); not
+    /// IUPAC standard InChI.
     pub fn to_inchi(&self) -> String {
         chematic_inchi::inchi(&self.inner)
     }
 
-    /// InChIKey (27-character identifier) for the molecule.
+    /// Non-standard InChIKey-shaped identifier (second block ends in `NA`); not
+    /// a standard IUPAC InChIKey.
     pub fn to_inchikey(&self) -> String {
         let inchi_str = chematic_inchi::inchi(&self.inner);
         chematic_inchi::inchi_key(&inchi_str)

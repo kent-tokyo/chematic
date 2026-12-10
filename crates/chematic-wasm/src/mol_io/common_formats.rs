@@ -440,7 +440,9 @@ pub fn smiles_to_pdbqt(smiles: &str, coords_json: &str, charges_json: &str, name
     chematic_mol::write_pdbqt(&mol, &coords, &charges, name)
 }
 
-/// Generate InChI string from SMILES.
+/// Non-standard InChI-like string from SMILES (pure-Rust, starts with
+/// `InChI=1/`). It is not IUPAC standard InChI and does not match standard
+/// InChI strings or keys; the WASM package has no standard InChI generator.
 ///
 /// Returns `"error:<msg>"` on parse failure.
 #[wasm_bindgen]
@@ -458,7 +460,9 @@ pub fn inchi_from_smiles(smiles: &str) -> String {
     }
 }
 
-/// Generate InChIKey from SMILES (27-character identifier).
+/// Non-standard InChIKey-shaped identifier from SMILES (27 characters, second
+/// block ends in `NA`). It is not a standard IUPAC InChIKey and must not be
+/// compared with one.
 ///
 /// Returns `"error:<msg>"` on parse failure.
 #[wasm_bindgen]
