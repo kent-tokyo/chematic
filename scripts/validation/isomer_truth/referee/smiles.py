@@ -413,26 +413,43 @@ def _plan_directions(mol: Mol, tree_parent, ring_edges) -> dict:
 
     # variable per single bond: value +1 for '/', -1 for '\\' (as written)
     # dir(sub, atom) = +c if written sub->atom, -c if written atom->sub
-    constraints = []  # (bondA, coefA, bondB, coefB, product)
-    for (i, j), val in mol.db.items():
+    # First pick one usable single bond per side, preferring bonds already
+    # picked by a neighbouring double bond (conjugated systems share them).
+    marked = set()
+    picks = []
+    for (i, j), val in sorted(mol.db.items()):
         if val is None:
             continue
-        ri, rj, cis = val
-        terms = []
-        for atom, ref, partner in ((i, ri, j), (j, rj, i)):
-            cand = [ref] + [x for x in mol.neighbors(atom) if x not in (ref, partner)]
-            chosen = None
-            for x in cand:
-                if mol.order(atom, x) == 1 and key(atom, x) not in ring_set:
-                    chosen = x
-                    break
-            if chosen is None:
+        for atom, partner in ((i, j), (j, i)):
+            cand = [x for x in mol.neighbors(atom)
+                    if x != partner and mol.order(atom, x) == 1 and key(atom, x) not in ring_set]
+            if not cand:
                 raise Unsupported("no usable single bond for E/Z")
-            flip = 1 if chosen == ref else -1
-            u, v = written(atom, chosen)
-            coef = 1 if (u, v) == (chosen, atom) else -1
-            terms.append(((u, v), coef * flip))
-        constraints.append((terms[0][0], terms[0][1], terms[1][0], terms[1][1], 1 if cis else -1))
+            shared = [x for x in cand if key(atom, x) in marked]
+            marked.add(key(atom, (shared or cand)[0]))
+        picks.append((i, j, val))
+    # Every marked bond next to a double bond is read as a reference by some
+    # reader, so constrain all of them, pairwise across the double bond.
+    constraints = []  # (bondA, coefA, bondB, coefB, product)
+    for i, j, (ri, rj, cis) in picks:
+        sides = []
+        for atom, ref, partner in ((i, ri, j), (j, rj, i)):
+            terms = []
+            for x in mol.neighbors(atom):
+                if x == partner or key(atom, x) not in marked:
+                    continue
+                flip = 1 if x == ref else -1
+                u, v = written(atom, x)
+                coef = 1 if (u, v) == (x, atom) else -1
+                terms.append(((u, v), coef * flip))
+            sides.append(terms)
+        for ta in sides[0]:
+            for tb in sides[1]:
+                constraints.append((ta[0], ta[1], tb[0], tb[1], 1 if cis else -1))
+        # two marks on the same atom must also agree with each other
+        for terms in sides:
+            for k in range(1, len(terms)):
+                constraints.append((terms[0][0], terms[0][1], terms[k][0], terms[k][1], -1))
     value = {}
     graph = {}
     for a, ca, b, cb, p in constraints:

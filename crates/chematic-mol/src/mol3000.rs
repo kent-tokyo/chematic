@@ -1033,6 +1033,32 @@ pub(crate) fn apply_radical_hydrogens(mol: &mut Molecule, atom: AtomIdx, radical
     );
 }
 
+/// Atoms with neither `VAL=` nor `HCOUNT=` take the CTfile default valence,
+/// as in the V2000 reader: Se, As, Si, Sn, Na and K are outside the SMILES
+/// organic subset, so their implicit hydrogens must be materialized here
+/// (selenophenol `[SeH]c1ccccc1` must not lose its H on a V3000 round trip).
+fn apply_v3000_default_valences(mol: &mut Molecule) {
+    for index in 0..mol.atom_count() {
+        let atom = AtomIdx(index as u32);
+        let identity = mol.atom(atom);
+        if identity.charge != 0 || identity.hydrogen_count.is_some() {
+            continue;
+        }
+        if mol
+            .neighbors(atom)
+            .any(|(_, bond)| mol.bond(bond).order == BondOrder::Aromatic)
+        {
+            continue;
+        }
+        let bonds = chematic_core::valence::bond_order_sum(mol, atom);
+        if let Some(valence) =
+            crate::mol2000::reader::ctfile_default_valence(mol.atom(atom).element, bonds)
+        {
+            mol.set_hydrogen_count(atom, Some(valence - bonds));
+        }
+    }
+}
+
 fn finish_v3000_report(
     mut parser: V3000Parser,
     mut metadata: MolMetadata,
@@ -1042,6 +1068,7 @@ fn finish_v3000_report(
     let mut mol = parser.builder.build();
     crate::mol2000::flag_aromatic_bond_atoms(&mut mol);
     apply_v3000_valence_overrides(&mut mol, &parser.atom_properties);
+    apply_v3000_default_valences(&mut mol);
     apply_v3000_radical_hydrogens(&mut mol, &parser.atom_properties);
     metadata.v3000_sgroups = parser.sgroups;
     metadata.v3000_bond_properties = parser.bond_properties;

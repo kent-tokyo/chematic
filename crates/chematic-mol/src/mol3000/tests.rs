@@ -840,3 +840,28 @@ fn zero_isotope_is_not_serialized_as_invalid_mass() {
     assert_eq!(roundtripped.atom_count(), 1);
     assert_eq!(roundtripped.atom(AtomIdx(0)).element, Element::C);
 }
+
+#[test]
+fn default_valence_gives_nonorganic_atoms_their_hydrogens() {
+    // C-Se single bond, no VAL/HCOUNT: CTfile default valence 2 -> one H,
+    // as the V2000 reader does (selenophenol lost its H on a V3000 read).
+    for (symbol, order, extra, expected) in [
+        ("Se", 1, "", Some(1)),
+        ("As", 2, "", Some(1)),
+        ("Si", 2, "", Some(2)),
+        ("Se", 1, " VAL=1", Some(0)),
+    ] {
+        let block = format!(
+            "\n  test\n\n  0  0  0  0  0  0  0  0  0  0999 V3000\nM  V30 BEGIN CTAB\n\
+             M  V30 COUNTS 2 1 0 0 0\nM  V30 BEGIN ATOM\nM  V30 1 C 0.0 0.0 0.0 0\n\
+             M  V30 2 {symbol} 1.5 0.0 0.0 0{extra}\nM  V30 END ATOM\nM  V30 BEGIN BOND\n\
+             M  V30 1 {order} 1 2\nM  V30 END BOND\nM  V30 END CTAB\nM  END\n"
+        );
+        let (mol, _) = parse_mol_v3000(&block).expect("parses");
+        assert_eq!(
+            mol.atom(AtomIdx(1)).hydrogen_count,
+            expected,
+            "{symbol} {extra}"
+        );
+    }
+}

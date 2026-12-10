@@ -160,6 +160,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- MOL V3000 reader: Se, As, Si, Sn, Na and K atoms without a `VAL=` field
+  now get their implicit hydrogens from the CTfile default valence, as the
+  V2000 reader already did (benzeneselenol `[SeH]c1ccccc1` read back as
+  `[Se]c1ccccc1`, a different molecule).
 - MOL2 output of a 2D drawing: when the free angles around an atom tie
   (three neighbours 120° apart), the added hydrogen now always goes into the
   first gap. Before, the last bits of the platform's `atan2` decided, so the
