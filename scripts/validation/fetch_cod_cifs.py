@@ -10,6 +10,7 @@ have gaps) are recorded, not retried forever.
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import sys
 import time
@@ -30,7 +31,7 @@ def fetch(cod_id: int) -> tuple[str, bytes | None]:
             if e.code == 404:
                 return "missing", None
             status = f"http {e.code}"
-        except (urllib.error.URLError, TimeoutError) as e:
+        except (urllib.error.URLError, http.client.HTTPException, OSError) as e:
             status = f"error {e}"
         time.sleep(2**attempt)
     return status, None
@@ -51,7 +52,10 @@ def main() -> None:
             (out / f"{cod_id}.cif").write_bytes(data)
             entry["sha256"] = hashlib.sha256(data).hexdigest()
         manifest.append(entry)
-        time.sleep(0.2)
+        time.sleep(0.5)
+        if len(manifest) % 50 == 0:
+            ok = sum(e["status"] == "ok" for e in manifest)
+            print(f"{len(manifest)} requested, {ok} downloaded, last: {status}", flush=True)
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
     ok = sum(e["status"] == "ok" for e in manifest)
     print(f"requested {len(ids)}, downloaded {ok}")
