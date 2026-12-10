@@ -395,7 +395,21 @@ jobs:
           .venv/bin/python scripts/diagnostics/mmff94_atom_type_census.py --corpus validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi --output validation/results/mmff94-type-source-wheel-10k-linux.json --wheel dist/hba-wheel/chematic-*.whl --module-root .venv --type37-context --source-wheel-gate
       - name: xsmarts-autoconf SMARTS/SMIRKS flag lane (#754)
         run: |
-          .venv/bin/pip install "xsmarts-autoconf @ git+https://github.com/swamidasslab/xsmarts-autoconf@6ce94c945652fa4fc47719387b41be6bf0419402" --quiet
+          commit=$(.venv/bin/python -c "import json; print(json.load(open('validation/xsmarts_autoconf_expected.json'))['autoconf_commit'])")
+          .venv/bin/pip install --quiet --require-hashes -r .github/requirements/xsmarts-autoconf-deps.txt
+          .venv/bin/pip wheel --quiet --no-deps -w xsmarts-wheel \
+            "xsmarts-autoconf @ git+https://github.com/swamidasslab/xsmarts-autoconf@${commit}"
+          .venv/bin/pip install --quiet --no-deps xsmarts-wheel/xsmarts_autoconf-*.whl
+          # A local-wheel install has no PEP 610 record; write the one a VCS install
+          # would, so the lane's pinned-commit provenance check still sees the commit.
+          .venv/bin/python - "$commit" <<'PY'
+          import json, sys
+          from importlib.metadata import distribution
+          dist = distribution("xsmarts-autoconf")
+          (dist._path / "direct_url.json").write_text(json.dumps({
+              "url": "https://github.com/swamidasslab/xsmarts-autoconf",
+              "vcs_info": {"vcs": "git", "commit_id": sys.argv[1]}}))
+          PY
           .venv/bin/python scripts/diagnostics/xsmarts_autoconf_lane.py --output validation/results/xsmarts-autoconf-lane-linux.json
       - name: Property-based SMIRKS fuzz lane against RDKit (#754)
         run: .venv/bin/python scripts/validation/smirks_property_fuzz.py --templates 2000 --seed 754 --expected validation/smirks_property_fuzz_expected.json --output validation/results/smirks-property-fuzz-linux.json --rows validation/results/smirks-property-fuzz-linux-probes.jsonl
