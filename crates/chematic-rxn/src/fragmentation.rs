@@ -986,10 +986,13 @@ mod tests {
             chematic_smiles::rdkit_canonical_smiles(&broken).unwrap(),
             "[16*]c1ccccc1.[6*]C(=O)CCOCCC"
         );
-        // Chiral centre next to the cut keeps its neighbour order.
-        let chiral = p("C[C@H](N)C(=O)c1ccccc1");
+        // Chiral centre at the cut keeps its parity (RDKit 2026.09.3).
+        let chiral = p("CC[C@H](C)OCC");
         let cut = break_brics_bonds(&chiral, None).unwrap();
-        assert!(cut.atom_count() > chiral.atom_count());
+        assert_eq!(
+            chematic_smiles::rdkit_canonical_smiles(&cut).unwrap(),
+            "[3*]O[3*].[4*]CC.[4*][C@@H](C)CC"
+        );
 
         let missing = [BricsBond {
             atoms: (0, 5),
