@@ -5,6 +5,7 @@ mod assembly;
 mod deposited_connections;
 mod interface;
 mod secondary_structure;
+mod selection;
 mod sequence;
 mod tables;
 
@@ -24,6 +25,9 @@ pub use deposited_connections::{
 };
 pub use interface::MmcifChainContact;
 pub use secondary_structure::{MmcifSecondaryStructureKind, MmcifSecondaryStructureRange};
+pub use selection::{
+    MmcifAltLocFilter, MmcifMoleculeKind, MmcifPolymerKind, MmcifSelection, MmcifSelectionQuery,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MmcifSequenceAlias {
