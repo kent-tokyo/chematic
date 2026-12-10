@@ -41,6 +41,40 @@ The following records include the inputs, package hashes, timings and reproducti
 [Morgan](https://github.com/kent-tokyo/chematic/blob/9734db29c2503351575b63cca858533b34f29029/benchmarks/2026-12-08-million-morgan/README.md),
 and [SMARTS](https://github.com/kent-tokyo/chematic/blob/4337baf542032861227776375cf8f7034041716d/benchmarks/2026-12-08-million-smarts/README.md).
 
+## Six toolkits on one runner
+
+On one GitHub-hosted Linux x86-64 runner, with the same one million ChEMBL 36
+molecules, chematic was the fastest of the measured toolkits in **14 of 16
+operations**. Times are microseconds per row, single thread unless marked.
+
+| Operation | chematic | Next fastest | Speed vs next fastest |
+|---|---:|---:|---:|
+| Parse SMILES | **6.08** | 15.31 (CDK) | 2.5× |
+| Canonical SMILES | **51.72** | 254.53 (RDKit) | 4.9× |
+| InChI | **74.34** | 319.44 (CDK) | 4.3× |
+| ECFP4 | **23.38** | 92.95 (CDK) | 4.0× |
+| MW, logP, TPSA | **80.29** | 331.55 (CDK) | 4.1× |
+| 8 SMARTS, pre-parsed molecules | **2.47** | 4.91 (Open Babel) | 2.0× |
+| SDF read | **37.05** | 101.32 (CDK) | 2.7× |
+| SDF write | **12.59** | 94.70 (Indigo) | 7.5× |
+| Largest fragment + neutralize | **46.73** | 448.06 (RDKit) | 9.6× |
+| Tautomer standardization | **551.64** | 26,279.08 (RDKit) | 48× |
+| MCS, 10 s timeout | **108,060** | 1,491,220 (RDKit) | 14× |
+| 3D: add H, embed, MMFF94 | **111,950** | 130,417 (RDKit) | 1.2× |
+| ECFP4, 4 threads | **10.01** | 169.52 (RDKit) | 17× |
+| 8 SMARTS, 4 threads | **1.77** | 46.32 (RDKit `SubstructLibrary`) | 26× |
+| Similarity, 1M database | 20,148 | **13,770 (FPSim2)** | 0.68× |
+| Similarity, 50k database | 1,032.79 | **494.47 (chemfp)** | 0.48× |
+
+Compared toolkits: RDKit 2026.09.3, Open Babel 3.2.1, Indigo 1.49.0, CDK
+2.14.1, FPSim2 0.7.5 and chemfp 5.1 (50,000-row lane under its free licence).
+chematic 1.3.4 was built from source. Canonical SMILES, fingerprints,
+descriptors, standardization and 3D compare the same task, not identical
+output; SMARTS and similarity hit counts were also compared. Similarity search
+is slower in the published x86-64 wheels, which are built without POPCNT. This
+is one runner, not an overall ranking. See the
+[toolkit landscape record](https://github.com/kent-tokyo/chematic/pull/1887) for sample sizes, agreement checks and runs.
+
 ## Repeated similarity searches
 
 For ten fixed queries against one million fingerprints at a Tanimoto threshold
