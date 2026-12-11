@@ -89,6 +89,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   (attempt limit and per-search visit budget). Every relaxed or alternative
   SMARTS in a report was re-parsed and searched again before it is shown.
   Plain-text summary and JSON. Ordinary matching is unchanged.
+- Python `Mol.explain_substructure` / `Mol.explain_substructure_svg`
+  (`SubstructureExplanation` with `status`, `summary`, `causes`, `to_dict`),
+  CLI `chematic substructure SMILES SMARTS --explain`, WASM
+  `explain_substructure_json` / `explain_substructure_svg`: the SMARTS
+  mismatch explanation from every binding, one shared JSON document. The
+  SVG draws atoms and bonds where a dropped condition failed in red and the
+  rest of the embedding in green, with atom indices. See
+  `docs/reference/smarts-explain.md`.
 - `chematic_smarts::query_to_smarts`: writes any parsed SMARTS query back
   as SMARTS (all atom and bond primitives, `;`/`,`/`&`/`!` precedence,
   tetrahedral parity, ring closures, atom maps).
