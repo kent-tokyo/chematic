@@ -63,6 +63,7 @@ pub mod salt_remover;
 pub mod scaffold;
 pub mod scaffold_split;
 pub mod screening;
+pub mod smarts_stereo;
 pub mod standardize;
 pub mod stereo;
 pub mod stereo_group_alternatives;

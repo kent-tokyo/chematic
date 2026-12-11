@@ -10,6 +10,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Performance
 
+- RDKit-model gate and ring work trimmed: the parse-time check of whether a
+  molecule needs RDKit's own sanitization judges two-ring aromatic systems
+  (indole, quinoline, purine, ...) ring by ring from their three paths
+  instead of a breadth-first search per aromatic bond; relevant-cycle path
+  enumeration reuses one path buffer; and the RDKit-model aromaticity pass
+  checks each fused ring subset with reusable scratch instead of fresh
+  per-subset tables. With the release build profile, on 2,000 ChEMBL
+  molecules (parse + op) parsing takes 5%, TPSA 6%, RDKit Morgan 4% and
+  100-PAINS `SmartsSet` matching 3% fewer instructions; which molecules take
+  the RDKit-model path, aromatic views, TPSA, fingerprints and SMARTS
+  matches are unchanged on 36k molecules.
 - SMILES parsing no longer allocates a string per atom symbol or hashes
   ring-closure labels (labels below 100 use a direct table): parsing 2,000
   ChEMBL molecules takes 14% fewer instructions. RDKit-parity aromaticity
@@ -80,6 +91,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `write_bigsmiles` / `to_bigsmiles` write such a molecule (or one read from
   a MOL block) back. RDKit 2026.09.3 reads the written V2000/V3000 blocks
   with the same S-groups, and its V3000 output converts back (10/10 cases).
+- `chematic_chem::smarts_stereo::stereo_determination`, Python
+  `Mol.stereo_determination` and CLI `chematic stereo-determination`: does a
+  chiral SMARTS match every, some or none of the stereoisomers a molecule
+  with unassigned stereo stands for (RDKit `EnumerateStereoisomers`
+  semantics); for "some", one matching and one non-matching isomer, the
+  explanation of the miss and the input atoms to check. Same answer as RDKit
+  2026.09.3 on 4,093 corpus cases.
+- `chematic_smarts::compare_smarts_rewrite` / `SmartsRewrite`, Python
+  `chematic.compare_smarts_rewrite`, CLI `chematic smarts-diff OLD NEW FILE`
+  and WASM `compare_smarts_rewrite_json`: which molecules a SMARTS rewrite
+  gains and loses, with counts and the smallest example of each direction
+  explained by `explain_substructure`.
 - Open Babel issue reproducer set: 92 conversion cases from 75 Open Babel
   issues with an RDKit-refereed runner
   (`validation/openbabel_issue_repros/`). chematic 90 preserved, 0 silent
@@ -300,6 +323,31 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- IUPAC names cover many more structures (#1907): a general namer, used
+  when the specific ones refuse, handles one benzene ring plus saturated
+  chains with acid, amide, alcohol and amine parents, compound prefixes
+  (`2-methylpropyl`, `propan-2-yl`, `tert-butyl`, `2-aminoethyl`,
+  `4-(2-methylpropyl)phenyl`, `acetyloxy`, alkoxy, phenoxy, acyl, carboxy,
+  carbamoyl), N-substituted amides, esters with any alkyl/aryl part, urea and
+  1:1 salts (`sodium acetate`, `potassium chloride`). Of the 30 common
+  molecules in #1907, 22 are named (was 14); aspirin is
+  `2-(acetyloxy)benzoic acid`, ibuprofen
+  `2-[4-(2-methylpropyl)phenyl]propanoic acid`, paracetamol
+  `N-(4-hydroxyphenyl)acetamide`, dopamine
+  `4-(2-aminoethyl)benzene-1,2-diol`, alanine `(S)-2-aminopropanoic acid`.
+  On 29k corpus molecules 544 are named (was 434) and 538 of them parse back
+  with OPSIN 2.8 to the same standard InChI (was about 170).
+- IUPAC names refuse what they used to misname: isotopes, radicals, dummy
+  atoms, charged single molecules (`[O-]c1ccccc1` was `phenol`), atoms above
+  their standard valence, branched ester alcohol parts (`hexyl acetate` for a
+  branched hexyl), 10-membered aromatic rings (`naphthalene`) and diazines
+  other than pyrimidine (now `pyrazine` / `pyridazine`).
+- IUPAC names: `iupac_name_stereo` writes E/Z descriptors for
+  stereogenic double bonds (`(E)-but-2-ene`), and the unsubstituted C1/C2
+  acids and their derivatives use the IUPAC 2013 retained preferred names
+  (`acetic acid`, `methyl acetate`, `acetamide`, `acetonitrile`,
+  `formic acid`, `formonitrile`) instead of `ethanoic acid` etc. The WASM
+  `MolHandle` gains `iupac_name_stereo()` (#1907).
 - SMARTS `[R<n>]` with n >= 1 now counts the rings an atom is in over the
   relevant cycles (the union of all minimum cycle bases), the ring list RDKit
   2026.09 uses, instead of one SSSR. Results change only where the SSSR has
@@ -426,12 +474,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Validation
 
+- Standard InChI / InChIKey for the 30 common molecules of #1906 match
+  RDKit 2026.09.3 (IUPAC InChI 1.07) 30/30; the pure-Rust approximation is
+  checked to keep its non-standard `InChI=1/` prefix.
 - Lean 4 (`formal/graph`): the bond and two-bond-path bits a
   `PreparedQuery` requires are proved never to reject a target the query
   embeds in (queries without parallel bonds; any atom order or path
   direction). The bits Rust builds equal the Lean reference on 300,054
   generated and 7,000 ChEMBL query/target pairs, and a screen that reads
   target paths in one direction only is caught. No behaviour change.
+- Lean 4 (`formal/graph`): an exhaustive reference for SMARTS matches with
+  single, double, any and unspecified bonds is proved to answer yes exactly
+  when a valid atom assignment exists. On 300,051 queries (≤ 4 atoms) and
+  targets (≤ 6 atoms) the plain, perceived and prepared matchers have 0 false
+  positives and 0 false negatives against it.
 - 3D holdout v6 (pre-registered, 300 PDB ligands released 2021H1, three
   seeds, RDKit 2026.09.3): the basin first pick passed every rule (top-1 290
   vs 282 energy first, top-5/top-10 equal at 479/520). The gain is about 1 %

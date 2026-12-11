@@ -1461,7 +1461,7 @@ class Mol:
         ...
 
     def iupac_name_stereo(self) -> str:
-        """IUPAC name with CIP stereochemistry prefix (e.g. ``"(R)-butan-2-ol"``).
+        """IUPAC name with CIP stereo prefix (e.g. ``"(R)-butan-2-ol"``, ``"(E)-but-2-ene"``).
 
         Returns an empty string for structures outside the IUPAC naming scope.
         """
@@ -2347,6 +2347,20 @@ class Mol:
     ) -> str:
         """SVG for :meth:`explain_substructure`: failed atoms/bonds red,
         the rest of the embedding green, atom indices shown."""
+        ...
+
+    def stereo_determination(
+        self,
+        smarts: str,
+        *,
+        max_isomers: int = 1024,
+        max_relaxed_conditions: int = 3,
+        max_attempts: int = 4096,
+        visit_budget: int = 1_000_000,
+    ) -> StereoDeterminationReport:
+        """Does ``smarts`` (with ``use_chirality``) match every, some or none
+        of the stereoisomers this molecule stands for (RDKit
+        ``EnumerateStereoisomers(onlyUnassigned=True)``)?"""
         ...
 
     def find_matches(self, smarts: str) -> list[list[int]]:
@@ -6067,6 +6081,76 @@ class SubstructureExplanation:
     def causes(self) -> list[dict[str, Any]]: ...
     def to_json(self) -> str: ...
     def to_dict(self) -> dict[str, Any]: ...
+
+class StereoDeterminationReport:
+    """Whether a chiral SMARTS matches the stereoisomers of a molecule with unassigned stereo (see :meth:`Mol.stereo_determination`)."""
+
+    @property
+    def determination(self) -> str:
+        """``"all_match"``, ``"some_match"``, ``"none_match"`` or ``"undetermined"``."""
+        ...
+    @property
+    def unassigned(self) -> int | None: ...
+    @property
+    def isomers(self) -> int: ...
+    @property
+    def matching(self) -> int: ...
+    @property
+    def matching_example(self) -> str | None: ...
+    @property
+    def non_matching_example(self) -> str | None: ...
+    @property
+    def non_matching_explanation(self) -> SubstructureExplanation | None: ...
+    @property
+    def deciding_atoms(self) -> list[int]: ...
+    @property
+    def reason(self) -> str | None: ...
+    @property
+    def summary(self) -> str: ...
+    def to_json(self) -> str: ...
+    def to_dict(self) -> dict[str, Any]: ...
+
+class SmartsRewriteReport:
+    """Which molecules a SMARTS rewrite gains and loses (see :func:`compare_smarts_rewrite`)."""
+
+    @property
+    def molecules(self) -> int: ...
+    @property
+    def both(self) -> int: ...
+    @property
+    def neither(self) -> int: ...
+    @property
+    def gained(self) -> list[int]: ...
+    @property
+    def lost(self) -> list[int]: ...
+    @property
+    def same(self) -> bool: ...
+    @property
+    def gained_examples(self) -> list[dict[str, Any]]:
+        """Dicts with ``index``, ``heavy_atoms`` and the ``old`` / ``new`` :class:`SubstructureExplanation`."""
+        ...
+    @property
+    def lost_examples(self) -> list[dict[str, Any]]: ...
+    @property
+    def summary(self) -> str: ...
+    def to_json(self) -> str: ...
+    def to_dict(self) -> dict[str, Any]: ...
+
+def compare_smarts_rewrite(
+    old: str,
+    new: str,
+    mols: Sequence[Mol],
+    use_chirality: bool = False,
+    *,
+    examples: int = 1,
+    max_relaxed_conditions: int = 3,
+    max_attempts: int = 4096,
+    visit_budget: int = 1_000_000,
+) -> SmartsRewriteReport:
+    """Which molecules a SMARTS rewrite gains (only ``new`` matches) and
+    loses (only ``old`` matches), with the smallest ``examples`` of each
+    explained; matching is that of :meth:`Mol.has_substructure`."""
+    ...
 
 class SmartsSet:
     """SMARTS patterns compiled once and matched against many molecules

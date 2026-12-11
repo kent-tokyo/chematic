@@ -17,11 +17,13 @@ judges.
 | `lean/Graph/Threshold.lean` | Pairwise maximum theorem and a common atom-first score for three-input threshold MCS. |
 | `lean/Graph/Reach.lean` | Reachability closure and per-element upper bound for atom-objective MCS branches. |
 | `lean/Graph/Screen.lean` | Soundness of the atom-count and implied-element screens, plus an executable matcher for atom-only queries. |
+| `lean/Graph/BondMatch.lean` | Exhaustive reference for SMARTS matches with single / double / any / unspecified bonds on small graphs, proved to decide the existence of a match. |
 | `lean/Graph/BondScreen.lean` | Soundness of the bond and two-bond-path bits `PreparedQuery` requires, the Rust hash, and an embedding-certificate checker. |
-| `lean/Main.lean` | `graph-check edit`, `graph-check mcs`, `graph-check screen` and `graph-check screen-bonds` judge Rust results read on stdin. |
+| `lean/Main.lean` | `graph-check edit`, `graph-check mcs`, `graph-check screen`, `graph-check screen-bonds` and `graph-check smarts-match` judge Rust results read on stdin. |
 | `harness/` | Standalone Rust binary (own `[workspace]`) that runs the Rust edits / MCS and exports inputs and results. |
 | `run.sh` | Builds both and runs everything below. |
-| `mutate-screen-bonds.sh` | Injects a wrong bond/path screen into a temporary copy of `prefilter.rs` and requires the check to fail (run last by `run.sh`). |
+| `mutate-screen-bonds.sh` | Temporarily puts a wrong bond/path screen into `prefilter.rs` (restored on exit) and requires the check to fail (run last by `run.sh`). |
+| `mutate-smarts-match.sh` | The same for `smarts-match` in `match_vf2.rs`: an unspecified bond that also matches a double bond. |
 
 No `sorry`; `#print axioms` on the main theorems reports only `propext`,
 `Classical.choice`, `Quot.sound` (the bond-screen theorems use only `propext`
@@ -65,6 +67,16 @@ and `Quot.sound`). No Mathlib.
   that successful injective assignments for nonempty queries pass the
   size and element-count checks. `matchAtoms_iff` connects the executable
   atom-only matcher to the injective-assignment specification.
+
+* SMARTS matches with bonds (`BondMatch.lean`). A query is a list of atom
+  predicates (as in `Screen.lean`) and bonds that are single (`-`), double
+  (`=`), any (`~`) or unspecified (`CC`: single or aromatic); a target has
+  atoms (atomic number, aromatic flag) and bonds with orders single, double,
+  triple or aromatic. `HasMatch` says some injective atom assignment
+  satisfies every atom predicate and puts every query bond on a target bond
+  whose order it accepts (non-induced). `matchRef` tries every injective
+  assignment (`mem_injections` proves the enumeration is exactly those), and
+  `matchRef_iff` proves `matchRef Q T = true ↔ HasMatch Q T`.
 
 * SMARTS bond and two-bond-path screen (`BondScreen.lean`). `PreparedQuery`
   sets one bit per query bond whose atoms both imply an element (unordered
@@ -155,6 +167,24 @@ and `Quot.sound`). No Mathlib.
   excludes that vertex fails the fixed case (Rust bound 2, Lean bound 3).
   Both the single-word and multiword paths are exercised.
 
+* SMARTS matches with bonds. `graph-check smarts-match` runs `matchRef` and
+  compares it with three Rust answers, all with no visit budget:
+  `has_match_with_config` on the target as given, and
+  `has_match_perceived` and `PreparedQuery::has_match_perceived` on the
+  RDKit-parity perceived target, which the harness exports as well (the
+  perception itself is taken as input, not verified). False positives and
+  false negatives are counted separately per matcher. Inputs: 17 fixed
+  cases (unspecified bond vs single, double, triple and aromatic; single vs
+  aromatic; any vs triple and aromatic; double in either direction; a Kekulé
+  benzene, which matches `C=C` as given but not after perception; a chain
+  in a three-ring; branches; repeated elements with and without a 4-chain;
+  wildcards) and seeded random cases with up to 4 query and 6 target atoms
+  (C/N/O/Cl/`*`, all four bond orders, aromatic flags; two thirds of the
+  queries are planted from the target with random bond predicates).
+  `mutate-smarts-match.sh` lets an unspecified bond also match a double bond;
+  the fixed case `CC` vs `C=C` then reports a false positive for all three
+  matchers.
+
 * SMARTS bond and two-bond-path screen. `graph-check screen-bonds` recomputes
   the bits from the exported graphs with the proved key functions and the
   same `u32` hash as `prefilter.rs`, and requires Rust's
@@ -191,7 +221,8 @@ reachability `REACH_MISMATCH`, `REACH_CERTIFICATE`; and for exact cases `NON_OPT
 `INVALID_DEFAULT_QUERY`. Screen failures report `SCREEN_MATCH`,
 `REQUIRED_MASK`, `PRESENCE_MASK` or `BAD_INPUT`; bond-screen failures report
 `QUERY_BITS`, `TARGET_BITS`, `NO_EMBEDDING`, `FIXTURE`, `SCREEN_DROPS_MATCH`,
-`PREPARED_DIFFERS` or `BAD_INPUT`.
+`PREPARED_DIFFERS` or `BAD_INPUT`; match failures report `FALSE_POSITIVE`,
+`FALSE_NEGATIVE` (with the matcher name) or `BAD_INPUT`.
 Runs that hit the search-node limit are only checked for validity.
 
 ## Running
@@ -202,10 +233,17 @@ GRAPH_EDIT_CASES=20000 GRAPH_MCS_CASES=1000 formal/graph/run.sh   # quicker
 # GRAPH_MCS_EXACT_CASES sets the random small-graph pair count (default 512).
 # GRAPH_SCREEN_CASES sets the random SMARTS case count (default 4096).
 # GRAPH_SCREEN_BOND_CASES sets the random bond-screen case count per seed (default 100000).
-# GRAPH_MUTANT=0 skips the bond-screen mutation check.
+# GRAPH_SMARTS_MATCH_CASES sets the random bonded-SMARTS case count per seed (default 100000).
+# GRAPH_MUTANT=0 skips the mutation checks.
 ```
 
 ## Results (2026-11-29, Lean 4.29.1)
+
+* SMARTS matches with bonds (2026-12-11): 300,051 cases (3 seeds × 100,000
+  + 17 fixed; 176,050 plain matches; about 5 % of targets change under
+  perception). False positives / false negatives: plain 0 / 0, perceived
+  0 / 0, `PreparedQuery` 0 / 0. The mutant is caught. Adds about 10 s plus
+  one incremental rebuild.
 
 * SMARTS bond and two-bond-path screen (2026-12-11): 300,054 generated cases
   (3 seeds × 100,000 + 18 fixed; 251,622 with an embedding, 17,725 rejected

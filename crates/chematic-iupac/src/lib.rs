@@ -11,8 +11,13 @@
 //! - Common aromatic heterocycles: benzene, pyridine, furan, thiophene,
 //!   pyrrole, imidazole, pyrimidine
 //!
-//! Complex polycyclic systems, stereo descriptors, and structures outside
-//! the above scope return [`IupacError::NotSupported`].
+//! - A general fallback namer (one benzene ring plus saturated chains):
+//!   acid/amide/alcohol/amine parents, compound substituent prefixes,
+//!   N-substituted amides, esters, urea and 1:1 salts
+//!
+//! Fused and heterocyclic polycyclic systems, isotopes, radicals and other
+//! structures outside the above scope return [`IupacError::NotSupported`].
+//! Stereo descriptors are added by `chematic_chem::iupac_name_stereo`.
 
 #![forbid(unsafe_code)]
 
@@ -21,6 +26,7 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 
 mod acyclic;
+mod general;
 mod helpers;
 mod heteroatoms;
 mod oxygen;
@@ -138,6 +144,76 @@ impl<'a> Namer<'a> {
     }
 
     fn name(&self) -> Result<String, IupacError> {
+        let mol = self.mol;
+        // Isotopes, radicals, dummy atoms and charges (outside a 1:1 salt)
+        // have no place in these names; refusing beats a name that drops
+        // them (`[O-]c1ccccc1` is not "phenol").
+        let mut heavy = 0;
+        for (i, a) in mol.atoms() {
+            let an = a.element.atomic_number();
+            if a.wildcard || an == 0 || a.isotope.is_some() {
+                return Err(IupacError::NotSupported);
+            }
+            if an != 1 {
+                heavy += 1;
+                // Atoms above their standard valence (`CS(C)(C)(C)C`) or,
+                // for bracketed aromatic carbon, radicals (`[c]1ccccc1`).
+                let bonds: u32 = mol
+                    .neighbors(i)
+                    .map(|(_, b)| match mol.bond(b).order {
+                        BondOrder::Double => 2,
+                        BondOrder::Triple => 3,
+                        _ => 1,
+                    })
+                    .sum::<u32>()
+                    + u32::from(chematic_core::implicit_hcount(mol, i));
+                let standard = match an {
+                    6 => 4,
+                    7 => 3,
+                    8 | 16 => 2,
+                    9 | 17 | 35 | 53 => 1,
+                    _ => u32::MAX,
+                };
+                if a.charge == 0 && !a.aromatic && bonds > standard {
+                    return Err(IupacError::NotSupported);
+                }
+                if a.aromatic && an == 6 && a.hydrogen_count.is_some() {
+                    let degree = mol.neighbors(i).count() as u32;
+                    if degree + u32::from(chematic_core::implicit_hcount(mol, i)) != 3 {
+                        return Err(IupacError::NotSupported);
+                    }
+                }
+                if !a.aromatic
+                    && a.charge == 0
+                    && a.hydrogen_count
+                        .is_some_and(|h| h != chematic_core::valence_inferred_hcount(mol, i))
+                {
+                    return Err(IupacError::NotSupported);
+                }
+            }
+        }
+        if heavy == 0 {
+            return Err(IupacError::NotSupported);
+        }
+        let components = helpers::count_components(mol);
+        if components == 2 {
+            return general::name_salt(mol);
+        }
+        if mol.atoms().any(|(_, a)| a.charge != 0) {
+            return Err(IupacError::NotSupported);
+        }
+        match self.name_specific() {
+            Err(IupacError::NotSupported) => {
+                // Fall back to the general namer (issue #1907); it never
+                // overrides a name the specific namers give.
+                self.numberings.borrow_mut().clear();
+                general::General::new(self, false)?.name()
+            }
+            other => other,
+        }
+    }
+
+    fn name_specific(&self) -> Result<String, IupacError> {
         let mol = self.mol;
 
         if helpers::count_components(mol) != 1 {

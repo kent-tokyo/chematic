@@ -708,21 +708,36 @@ impl DisjointPathPairs {
 /// Every shortest path from `v` back to the search root (root last), or
 /// `None` past `cap` paths.
 fn all_shortest_paths(s: &RootSearch, v: usize, cap: usize) -> Option<Vec<Vec<usize>>> {
+    // Depth-first over predecessors with one shared path buffer (and an
+    // explicit stack of next-predecessor positions, so long paths need no
+    // recursion); a path is copied out only when it reaches the root. The
+    // result is sorted, so the visiting order does not matter.
     let mut done: Vec<Vec<usize>> = Vec::new();
-    let mut stack: Vec<Vec<usize>> = vec![vec![v]];
-    while let Some(path) = stack.pop() {
-        let last = *path.last().expect("non-empty");
+    let mut path = Vec::with_capacity(s.dist[v] + 1);
+    let mut next = Vec::with_capacity(s.dist[v] + 1);
+    path.push(v);
+    next.push(0usize);
+    while let Some(&last) = path.last() {
         if s.dist[last] == 0 {
-            done.push(path);
+            done.push(path.clone());
             if done.len() > cap {
                 return None;
             }
+            path.pop();
+            next.pop();
             continue;
         }
-        for &p in &s.preds[last] {
-            let mut next = path.clone();
-            next.push(p);
-            stack.push(next);
+        let position = next.last_mut().expect("parallel to path");
+        match s.preds[last].get(*position) {
+            Some(&p) => {
+                *position += 1;
+                path.push(p);
+                next.push(0);
+            }
+            None => {
+                path.pop();
+                next.pop();
+            }
         }
     }
     done.sort();
