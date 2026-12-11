@@ -36,6 +36,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Open Babel issue reproducer set: 92 conversion cases from 75 Open Babel
+  issues with an RDKit-refereed runner
+  (`validation/openbabel_issue_repros/`). chematic 90 preserved, 0 silent
+  changes; Open Babel 3.2.1 77 preserved.
+
 - `chematic diff A B`: compare two files record by record (any readable
   formats) and list the differing aspects; exit 1 when any record differs.
 - `chematic convert --checked` now works for every output format chematic
@@ -278,6 +283,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- A bare `[K]` or `[Na]` written to a molfile now carries an explicit zero
+  valence; CTfile readers (chematic and RDKit) read it back as `[KH]`.
+- `convert --checked` refuses reaction formats (rsmi, rxn, cmlr, rinchi)
+  instead of writing an inconsistent reaction file.
 - 3D structures converted through the format hub keep their stereo and
   charges (found with checked conversion on 1,500 PDB ligands; SDF, MOL2,
   MRV, CDXML and CDX now 300/300 on each set):
