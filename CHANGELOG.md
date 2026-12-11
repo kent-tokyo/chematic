@@ -79,10 +79,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- WASM `MolHandle.rdkit_mmff_energy(coords_json, variant)` and
-  `rdkit_mmff_optimize_json(coords_json, max_iters, variant)`: RDKit-compatible
-  MMFF94/MMFF94s energy and `MMFFOptimizeMolecule` at caller coordinates, the
-  same kernels as Python `Mol.rdkit_mmff_energy` / `rdkit_mmff_optimize`.
+- RDKit `EmbedParameters` `trackFailures`, `timeout` and
+  `enableSequentialRandomSeeds` for RDKit-compatible embedding: Python
+  `track_failures=True` makes `Mol.rdkit_embed` / `rdkit_embed_multiple_confs`
+  return `(result, failures)` with RDKit's `GetFailureCounts()` per
+  `EmbedFailureCauses` name; Rust `rdkit_embed_molecule_tracked` /
+  `rdkit_embed_multiple_confs_tracked` and `RDKIT_EMBED_FAILURE_CAUSES`.
+  Conformer seeds that overflow `(i + 1) * randomSeed` now use RDKit's folded
+  hash in these functions instead of an error. Against RDKit 2026.09.3: failure
+  counts identical on 782/782 RDKit.js 10k rows (seed 42), and 81/81
+  four-conformer ensembles with sequential seeds (half with random
+  coordinates) plus failure counts.
 - Space-group table: `chematic_mol::space_group` / `chematic.space_group`
   map Hermann-Mauguin names (full, short, `P2(1)/c`, `R -3:H`), IT numbers
   and Hall symbols to the 530 International Tables settings plus 34 common
@@ -355,6 +362,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   approximate ring finder (the 3 PubChem bis-strapped porphyrins that
   `rdkit_num_atoms` refused). Python `Mol.rdkit_num_atoms()` uses it; aromatic
   inputs on such ring systems still raise.
+- WASM `MolHandle.rdkit_mmff_energy(coords_json, variant)` and
+  `rdkit_mmff_optimize_json(coords_json, max_iters, variant)`: RDKit-compatible
+  MMFF94/MMFF94s energy and `MMFFOptimizeMolecule` at caller coordinates, the
+  same kernels as Python `Mol.rdkit_mmff_energy` / `rdkit_mmff_optimize`.
 
 ### Changed
 - MCS from Python and WASM: when `timeout_ms` / `timeoutMs` is given and no
@@ -453,12 +464,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
-- RDKit-compatible MMFF94 typing now follows RDKit 2026.09 for halogens:
-  2-coordinate or charged iodine, iodide and other non-terminal halogens are
-  left untyped (MMFF94 setup fails, as `MMFFHasAllMoleculeParams` is False
-  in RDKit), isolated neutral halogens take the halide type, and the
-  perchlorate chlorine type needs four oxygen neighbours. Found by the new
-  cross-platform 3D lane (RDKit.js 10k sample row `[I]1C2=C(C=CC=C2)C3=C1C=CC=C3`).
 - RDKit-compatible ETKDG on multi-fragment molecules (salts, mixtures) now
   matches RDKit 2026.09.3: each fragment's ring list is the sorted relevant
   cycles of the standalone fragment, as RDKit recomputes it on every
@@ -526,24 +531,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   first gap. Before, the last bits of the platform's `atan2` decided, so the
   Python wheel / CLI and WASM placed it differently and read it back with
   different stereo (`[P@TB5]` vs `[P@TB2]` for `CNC(=N)NCCCC(N)[PH](=O)O`).
+- RDKit-compatible MMFF94 typing now follows RDKit 2026.09 for halogens:
+  2-coordinate or charged iodine, iodide and other non-terminal halogens are
+  left untyped (MMFF94 setup fails, as `MMFFHasAllMoleculeParams` is False
+  in RDKit), isolated neutral halogens take the halide type, and the
+  perchlorate chlorine type needs four oxygen neighbours. Found by the new
+  cross-platform 3D lane (RDKit.js 10k sample row `[I]1C2=C(C=CC=C2)C3=C1C=CC=C3`).
 
 ### Validation
 
-- `cross-platform-rdkit-parity.yml` gains a 3D lane: on Linux, macOS arm64
-  and Windows runners, seeded ETKDGv3 coordinates (seed 42, within 0.01 Å),
-  MMFF94 energy at RDKit's coordinates and `MMFFOptimizeMolecule` from them
-  are compared with the same-platform RDKit 2026.09.3 wheel on a 500-row
-  RDKit.js 10k sample, and the WASM package is compared with Linux RDKit on
-  the same inputs (`scripts/validation/rdkit_3d_platform_parity.py`,
-  `rdkit_3d_wasm_parity.cjs`). First results: Windows matches RDKit exactly
-  (ETKDG 492/492, MMFF energy 492/492, MMFF optimize 479/479, maximum
-  difference 0). On macOS arm64, MMFF energies agree for 492/492 (within
-  1e-11), but seeded coordinates agree for only 206/492 and optimized
-  coordinates for 469/479: RDKit's clang build fuses multiply-adds where the
-  compiler chooses. There, only energies are gated. A smoothed-bounds lane
-  shows where the paths first diverge: bounds are bit-identical on Linux and
-  Windows (492/492) but on macOS arm64 only 8/492 (differences up to
-  1.4e-14 Å). The WASM build matches MMFF energies 492/492 (within 2e-13).
 - Standard InChI / InChIKey for the 30 common molecules of #1906 match
   RDKit 2026.09.3 (IUPAC InChI 1.07) 30/30; the pure-Rust approximation is
   checked to keep its non-standard `InChI=1/` prefix.
@@ -594,6 +590,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   amendments up to 4) and the COD unseen set v2 for `cif_molecules`
   (`benchmarks/2026-12-10-cif-molecules-cod-holdout-v2/`, with per-file
   time and memory limits).
+- `cross-platform-rdkit-parity.yml` gains a 3D lane: on Linux, macOS arm64
+  and Windows runners, seeded ETKDGv3 coordinates (seed 42, within 0.01 Å),
+  MMFF94 energy at RDKit's coordinates and `MMFFOptimizeMolecule` from them
+  are compared with the same-platform RDKit 2026.09.3 wheel on a 500-row
+  RDKit.js 10k sample, and the WASM package is compared with Linux RDKit on
+  the same inputs (`scripts/validation/rdkit_3d_platform_parity.py`,
+  `rdkit_3d_wasm_parity.cjs`). First results: Windows matches RDKit exactly
+  (ETKDG 492/492, MMFF energy 492/492, MMFF optimize 479/479, maximum
+  difference 0). On macOS arm64, MMFF energies agree for 492/492 (within
+  1e-11), but seeded coordinates agree for only 206/492 and optimized
+  coordinates for 469/479: RDKit's clang build fuses multiply-adds where the
+  compiler chooses. There, only energies are gated. A smoothed-bounds lane
+  shows where the paths first diverge: bounds are bit-identical on Linux and
+  Windows (492/492) but on macOS arm64 only 8/492 (differences up to
+  1.4e-14 Å). The WASM build matches MMFF energies 492/492 (within 2e-13).
 
 ### Security
 

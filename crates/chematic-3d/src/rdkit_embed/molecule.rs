@@ -69,7 +69,10 @@ use super::bounds::{
 };
 use super::constraints::{InternalCoordinateConstraintError, InternalCoordinateConstraints};
 use super::dg::{BoundsMatrix, ChiralSet, triangle_smooth_bounds};
-use super::embed::{AttemptControl, EmbedArgs, EmbedError, EmbedParams, embed_points_with_control};
+use super::embed::{
+    AttemptControl, Deadline, EmbedArgs, EmbedError, EmbedParams, FailureCounts,
+    embed_points_with_control,
+};
 use super::etk::{
     CrystalFfDetails, add_basic_impropers, get_experimental_torsions_with_forced,
     minimize_gaussian_etdg, minimize_with_exp_torsions, minimize_with_exp_torsions_corrected,
@@ -1144,9 +1147,12 @@ fn embed_prepared_fragment(
         seed,
         only_initial_embedding,
         corrected_torsion_gradient,
+        None,
+        &mut [0; 15],
     )
 }
 
+#[allow(clippy::too_many_arguments)]
 fn embed_prepared_fragment_ext(
     prepared: &PreparedFragment,
     o: &RdkitEmbedOptions,
@@ -1154,6 +1160,8 @@ fn embed_prepared_fragment_ext(
     seed: i32,
     only_initial_embedding: bool,
     corrected_torsion_gradient: bool,
+    deadline: Option<Deadline>,
+    failures: &mut FailureCounts,
 ) -> Result<Vec<[f64; 3]>, RdkitEmbedError> {
     let etk = prepared.details.is_some();
     let force_tol = extra.optimizer_force_tol;
@@ -1218,6 +1226,7 @@ fn embed_prepared_fragment_ext(
     };
     let control = AttemptControl {
         random_box: extra.use_random_coords.then(|| extra.box_size()),
+        deadline,
     };
     let embedded = embed_points_with_control(
         prepared.view.num_atoms(),
@@ -1226,6 +1235,7 @@ fn embed_prepared_fragment_ext(
         seed,
         only_initial_embedding,
         &control,
+        failures,
     )?;
     match embedded {
         Some(pos) => Ok(pos.chunks(3).map(|c| [c[0], c[1], c[2]]).collect()),
@@ -1263,7 +1273,9 @@ pub use aio_optimize::{
 #[path = "molecule/extra_options.rs"]
 mod extra_options;
 pub use extra_options::{
-    RdkitEmbedExtraOptions, rdkit_embed_molecule_ext, rdkit_embed_multiple_confs_ext,
+    RdkitEmbedExtraOptions, RdkitEmbedFailureCounts, rdkit_embed_molecule_ext,
+    rdkit_embed_molecule_tracked, rdkit_embed_multiple_confs_ext,
+    rdkit_embed_multiple_confs_tracked,
 };
 
 #[path = "molecule/bounds_matrix.rs"]

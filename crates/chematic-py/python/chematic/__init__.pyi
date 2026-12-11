@@ -682,12 +682,22 @@ class Mol:
         use_macrocycle_14_config: bool = True,
         enforce_chirality: bool = True,
         ignore_smoothing_failures: bool = False,
-    ) -> list[list[float]]:
+        use_random_coords: bool = False,
+        box_size_mult: float = 2.0,
+        rand_neg_eig: bool = True,
+        optimizer_force_tol: float = 1e-3,
+        basin_thresh: float = 5.0,
+        timeout: int = 0,
+        enable_sequential_random_seeds: bool = False,
+        track_failures: bool = False,
+    ) -> list[list[float]] | tuple[list[list[float]] | None, dict[str, int]]:
         """RDKit-compatible seeded embedding on an explicit-hydrogen molecule.
         Coordinates may vary across builds and platforms. ``et_version=4``
         uses sequential Gaussian torsions; it is not the all-in-one ETKDGv4 preset.
+        The remaining keywords are RDKit ``EmbedParameters`` fields.
         Raises ``RuntimeError`` when embedding fails and ``ValueError`` for
-        unsupported inputs."""
+        unsupported inputs; with ``track_failures=True`` returns
+        ``(coords or None, failure counts by EmbedFailureCauses name)``."""
         ...
 
     def etkdg_embed_corrected(
@@ -735,7 +745,15 @@ class Mol:
         ignore_smoothing_failures: bool = False,
         prune_rms_thresh: float = -1.0,
         use_symmetry_for_pruning: bool = True,
-    ) -> list[list[list[float]]]:
+        use_random_coords: bool = False,
+        box_size_mult: float = 2.0,
+        rand_neg_eig: bool = True,
+        optimizer_force_tol: float = 1e-3,
+        basin_thresh: float = 5.0,
+        timeout: int = 0,
+        enable_sequential_random_seeds: bool = False,
+        track_failures: bool = False,
+    ) -> list[list[list[float]]] | tuple[list[list[list[float]]], dict[str, int]]:
         """RDKit 2026.09.3's ``AllChem.EmbedMultipleConfs`` with ETKDGv3
         defaults on this explicit-hydrogen molecule. Failed attempts are
         omitted; reusable setup is shared across conformers. Seed zero uses
