@@ -36,7 +36,7 @@ Python、Rust、Node.js 和浏览器应用共用同一个 Rust 内核。
 
 数值为在一台 Apple M4 上单线程、以全新进程多次运行已发布 wheel（RDKit 2026.9.3；TPSA 为 2025.09.3）的中位数。SMARTS 测试中，chematic 对每个分子用一次批量调用（`SmartsSet`）匹配全部 100 个模式，而 RDKit 按模式逐个调用；两者均使用预编译模式。这些是特定任务和单台主机上的结果，并非整个工具包的排名；chematic 也并非处处更快，例如重复相似性查询在首次调用之后 FPSim2 更快。记录：[SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [全部速度对比](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
-**与六个工具包对比。** 在一台 GitHub Linux x86-64 运行器上处理 100 万条 ChEMBL 分子，chematic 在 16 项操作中有 **14 项最快**（对比 RDKit、Open Babel、Indigo、CDK、FPSim2、chemfp）。与次快的工具包相比，解析快 2.5 倍、canonical SMILES 快 4.9 倍、InChI 快 4.3 倍、ECFP4 快 4.0 倍、SDF 读取快 2.7 倍、SDF 写出快 7.5 倍、MCS 快 14 倍、互变异构体标准化快 48 倍。4 线程时，ECFP4 比 RDKit 快 17 倍，SMARTS 快 26 倍。**相似性搜索则是 FPSim2 和 chemfp 更快**；x86-64 构建现已面向 x86-64-v2（硬件 POPCNT），相似性搜索将用下一版本的 wheel 重新测量。本次测试中的 chematic 由源码构建，部分操作比较的是同一任务而非完全相同的输出。[六工具对比记录](https://github.com/kent-tokyo/chematic/pull/1887)
+**与六个工具包对比。** 在一台 GitHub Linux x86-64 运行器上处理 100 万条 ChEMBL 分子，chematic 在 16 项操作中有 **14 项最快**（对比 RDKit、Open Babel、Indigo、CDK、FPSim2、chemfp）。与次快的工具包相比，解析快 2.5 倍、canonical SMILES 快 4.9 倍、InChI 快 4.3 倍、ECFP4 快 4.0 倍、SDF 读取快 2.7 倍、SDF 写出快 7.5 倍、MCS 快 14 倍、互变异构体标准化快 48 倍。4 线程时，ECFP4 比 RDKit 快 17 倍，SMARTS 快 26 倍。**相似性搜索则是 FPSim2 和 chemfp 更快**；x86-64 构建现已面向 x86-64-v2（硬件 POPCNT），相似性搜索将用 1.3.5 的 wheel 重新测量。本次测试中的 chematic 由源码构建，部分操作比较的是同一任务而非完全相同的输出。[六工具对比记录](https://github.com/kent-tokyo/chematic/pull/1887)
 
 ## 安装
 
@@ -48,11 +48,11 @@ npm install @kent-tokyo/chematic
 
 安装 Python wheel 无需 C/C++ 编译器。在浏览器中，WebAssembly 可直接在用户设备上处理分子数据。
 
-自下一版本起，只需要 SMILES、SMARTS、指纹、常用描述符和 2D SVG 的网页可以使用更小的 `@kent-tokyo/chematic-lite` 包（gzip 后约 0.75 MB，完整包为 4.8 MB，结果与完整包相同；[README](crates/chematic-wasm-lite/README.md)）。
+自 1.3.5 起，只需要 SMILES、SMARTS、指纹、常用描述符和 2D SVG 的网页可以使用更小的 `@kent-tokyo/chematic-lite` 包（gzip 后约 0.75 MB，完整包为 4.8 MB，结果与完整包相同；[README](crates/chematic-wasm-lite/README.md)）。
 
-### v1.3.4 范围
+### v1.3.5 范围
 
-当前版本为 **v1.3.4**。参见[更新记录](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.4)和[发布验证](docs/reference/validation.md)。下一版本的变更见[未发布条目](CHANGELOG.md#unreleased)。
+当前版本为 **v1.3.5**。参见[更新记录](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.5)和[发布验证](docs/reference/validation.md)。下一版本的变更见[未发布条目](CHANGELOG.md#unreleased)。
 
 ## 分子搜索与分析
 
@@ -60,10 +60,10 @@ npm install @kent-tokyo/chematic
 - 用 SMARTS 搜索指定的子结构，或用 Morgan 指纹和 Tanimoto 系数查找结构相似的分子。
 - 求出多个分子的最大公共子结构（MCS）。
 - 将分子和反应绘制为 SVG，用于网页和报告。
-- 使用 IUPAC 库计算标准 InChI 和 InChIKey（Rust 和 Python；WASM 自下一版本起）。
-- 从 mmCIF 读取蛋白质、核酸和配体复合物：基于 CCD 的配体提取、序列、生物组装体、接触、叠合、二硫键、金属配位和二级结构。`main` 上已为下一版本加入：用统一的 API 选择原子、提取选区的局部环境（包括跨组装体副本），以及将选区写出为 mmCIF 或 PDB、将配体写出为 SDF 和 JSON（[结构生物学计划](ROADMAP.md#structural-biology-plan)）。
-- 从小分子晶体 CIF 构建完整且对称不重复的分子（`cif_molecules`，自下一版本起；[晶体范围](docs/reference/crystal_scope.md)）。
-- 在使用数据之前先检查（自下一版本起）：逐条检查 SDF 文件（`chematic validate`），对每种输出格式写出后读回核对（`chematic convert --checked`），按方面比较两个文件或分子（`chematic diff`），并解释 SMARTS 查询为何不匹配（[SMARTS 不匹配说明](docs/reference/smarts-explain.md)、[SDF 检查](docs/reference/sdf-validate.md)、[带检查的转换](docs/reference/checked-conversion.md)）。
+- 使用 IUPAC 库计算标准 InChI 和 InChIKey（Rust、Python 和 WASM）。
+- 从 mmCIF 读取蛋白质、核酸和配体复合物：基于 CCD 的配体提取、序列、生物组装体、接触、叠合、二硫键、金属配位和二级结构。1.3.5 新增：用统一的 API 选择原子、提取选区的局部环境（包括跨组装体副本），以及将选区写出为 mmCIF 或 PDB、将配体写出为 SDF 和 JSON（[结构生物学计划](ROADMAP.md#structural-biology-plan)）。
+- 从小分子晶体 CIF 构建完整且对称不重复的分子，也支持只给出空间群的 CIF（`cif_molecules` 及已与 gemmi、spglib 核对的空间群表，自 1.3.5 起；[晶体范围](docs/reference/crystal_scope.md)、[空间群](docs/reference/space-groups.md)）。BigSMILES 现在也能读写无规共聚物（[BigSMILES](docs/reference/bigsmiles.md)）。
+- 在使用数据之前先检查（自 1.3.5 起）：逐条检查 SDF 文件（`chematic validate`），对每种输出格式写出后读回核对（`chematic convert --checked`），按方面比较两个文件或分子（`chematic diff`），并解释 SMARTS 查询为何不匹配（[SMARTS 不匹配说明](docs/reference/smarts-explain.md)、[SDF 检查](docs/reference/sdf-validate.md)、[带检查的转换](docs/reference/checked-conversion.md)）。
 - 读写 MD 轨迹（XTC、TRR、DCD 等），计算 RMSD、RMSF 和径向分布函数；从体积网格（Cube、MRC、XSF、DelPhi PHI）提取等值面。
 
 ## 如何确认正确性
