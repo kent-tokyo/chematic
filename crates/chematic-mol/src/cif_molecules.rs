@@ -12,8 +12,11 @@
 //! 2. Apply the symmetry operations written in the CIF itself
 //!    (`_space_group_symop_operation_xyz` / `_symmetry_equiv_pos_as_xyz`) to
 //!    fill the unit cell, merging images that land on the same site
-//!    (special positions). A non-P1 CIF without an operation list is refused:
-//!    operations are never derived from a space-group name.
+//!    (special positions). A CIF without an operation list gets the
+//!    operations of the space group it declares (Hall symbol, else
+//!    Hermann-Mauguin name, else an IT number with one standard setting;
+//!    see [`crate::space_group`]). A name that fits several settings, such
+//!    as an origin choice left unstated, is refused.
 //! 3. Find bonds under periodic boundary conditions, with the same covalent
 //!    radius rule the conversion hub uses (`0.4 Å < d <= r1 + r2 +
 //!    tolerance`, atoms bonded past their element's maximum lose their
@@ -41,6 +44,7 @@ use chematic_crystal::{CrystalError, Lattice};
 use crate::cif::{CifError, resolve_element, strip_cif_comment, strip_esd, tokenize_cif};
 use crate::cif_symmetry::{self, CifSymmetryError, CifSymmetryOperation};
 use crate::hub::{MIN_BOND, max_bonds};
+use crate::space_group::SpaceGroupError;
 
 /// How rows marked with `_atom_site_disorder_group` are treated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -67,6 +71,10 @@ pub struct CifMoleculeOptions {
     /// Largest unit-cell atom count accepted after symmetry expansion.
     /// Default 20,000.
     pub max_cell_atoms: usize,
+    /// When the CIF lists no symmetry operations, take them from the
+    /// declared space group. Default `true`; `false` refuses such files
+    /// with [`CifMoleculeError::MissingSymmetryOperations`].
+    pub space_group_table: bool,
 }
 
 impl Default for CifMoleculeOptions {
@@ -75,6 +83,7 @@ impl Default for CifMoleculeOptions {
             bond_tolerance: 0.40,
             disorder: CifDisorderPolicy::MajorPart,
             max_cell_atoms: 20_000,
+            space_group_table: true,
         }
     }
 }
@@ -145,7 +154,11 @@ pub enum CifMoleculeError {
     Lattice(CrystalError),
     /// The symmetry-operation list is malformed.
     Symmetry(CifSymmetryError),
-    /// The CIF names a non-P1 space group but lists no operations.
+    /// The declared space group is unknown, fits several settings, or
+    /// disagrees with another declaration.
+    SpaceGroup(SpaceGroupError),
+    /// The CIF names a non-P1 space group but lists no operations (only
+    /// with [`CifMoleculeOptions::space_group_table`] off).
     MissingSymmetryOperations {
         /// The declared name or number.
         space_group: String,
@@ -167,6 +180,7 @@ impl core::fmt::Display for CifMoleculeError {
             Self::Cif(e) => write!(f, "{e}"),
             Self::Lattice(e) => write!(f, "{e}"),
             Self::Symmetry(e) => write!(f, "{e}"),
+            Self::SpaceGroup(e) => write!(f, "{e}"),
             Self::MissingSymmetryOperations { space_group } => write!(
                 f,
                 "space group {space_group} is not P1 and the CIF lists no symmetry operations"
@@ -193,6 +207,12 @@ impl From<CifError> for CifMoleculeError {
 impl From<CrystalError> for CifMoleculeError {
     fn from(e: CrystalError) -> Self {
         Self::Lattice(e)
+    }
+}
+
+impl From<SpaceGroupError> for CifMoleculeError {
+    fn from(e: SpaceGroupError) -> Self {
+        Self::SpaceGroup(e)
     }
 }
 
@@ -239,7 +259,7 @@ pub fn cif_molecules(
     let lattice = read_lattice(&tokens)?;
     let all_rows = read_rows(&tokens, &lattice)?;
     let (rows, dropped) = select_disorder(all_rows, options.disorder);
-    let operations = symmetry_operations(&tokens)?;
+    let operations = symmetry_operations(&tokens, &lattice, options.space_group_table)?;
     let atoms = fill_cell(&rows, &operations, &lattice, options.max_cell_atoms)?;
     let (atoms, dropped) = if options.disorder == CifDisorderPolicy::MajorPart {
         resolve_clashes(atoms, &rows, &lattice, options.bond_tolerance, dropped)
@@ -565,9 +585,18 @@ fn select_disorder(rows: Vec<RawRow>, policy: CifDisorderPolicy) -> (Vec<Row>, V
 
 fn symmetry_operations(
     tokens: &[String],
+    lattice: &Lattice,
+    space_group_table: bool,
 ) -> Result<Option<Vec<CifSymmetryOperation>>, CifMoleculeError> {
     if let Some(ops) = cif_symmetry::resolve_symmetry_operations(tokens)? {
         return Ok(Some(ops));
+    }
+    if space_group_table {
+        return Ok(cif_symmetry::declared_space_group_operations(
+            tokens,
+            lattice.lengths(),
+            lattice.angles_degrees(),
+        )?);
     }
     let name = tag_value(
         tokens,

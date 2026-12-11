@@ -62,3 +62,32 @@ fn out_of_scope_molecules_are_refused() {
         assert_eq!(name(&mol), Err(IupacError::NotSupported), "{smiles}");
     }
 }
+
+/// Stereo names of chiral open chains.
+#[test]
+fn stereo_descriptors_on_open_chains() {
+    for (smiles, expected) in [
+        ("C[C@@H](N)CC(=O)O", "(R)-3-aminobutanoic acid"),
+        ("CC[C@@H](C)[C@H](C)CC", "(3R,4R)-3,4-dimethylhexane"),
+        ("C[C@H](F)Cl", "(R)-1-chloro-1-fluoroethane"),
+        ("CC=CC", "but-2-ene"),
+    ] {
+        let mol = parse(smiles).unwrap();
+        assert_eq!(iupac_name_stereo(&mol).unwrap(), expected, "{smiles}");
+    }
+    // Meso chains (numbering direction not yet fixed, so either R,S order
+    // can come out), a pseudo-asymmetric centre whose r/s descriptor is not
+    // written yet, and structures outside the namer's scope: named or
+    // refused, never a panic.
+    for smiles in [
+        "C[C@H](O)[C@@H](C)O",
+        "OC[C@H](O)[C@H](O)CO",
+        "C[C@H](Cl)[C@@H](C)Cl",
+        "OC[C@@H](O)[C@H](O)[C@@H](O)CO",
+        "OC(=O)[C@@H](O)[C@H](O)[C@H](O)C(=O)O",
+        "C/C=C\\CO",
+        "C[C@H]1CCCC[C@@H]1C",
+    ] {
+        let _ = iupac_name_stereo(&parse(smiles).unwrap());
+    }
+}

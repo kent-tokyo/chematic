@@ -6,6 +6,10 @@ use rayon::prelude::*;
 
 use crate::Mol;
 
+#[path = "bulk/rdkit_parity.rs"]
+mod rdkit_parity;
+use rdkit_parity::{rdkit_morgan, rdkit_tpsa};
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -1399,5 +1403,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         generate_3d,
         tanimoto_matrix,
         standardize,
+        rdkit_tpsa,
+        rdkit_morgan,
     )
 }

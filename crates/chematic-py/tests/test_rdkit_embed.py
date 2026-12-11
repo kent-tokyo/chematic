@@ -595,3 +595,28 @@ def test_mixed_report_matches_with_fallback(smiles):
         for row in report["conformers"]
     ]
     _check_report_rows(report, mol)
+
+
+def test_rdkit_embed_extra_embed_parameters():
+    # RDKit EmbedParameters beyond the ETKDG switches; RDKit 2026.09.3 parity
+    # is checked in the Rust tests and the cross-platform 3D lane.
+    mh = chematic.from_smiles('C[C@H](O)CC#N').add_hydrogens()
+    default = mh.rdkit_embed()
+    assert mh.rdkit_embed(box_size_mult=3.0) == default
+    random_start = mh.rdkit_embed(use_random_coords=True)
+    assert random_start != default
+    assert mh.rdkit_embed(use_random_coords=True) == random_start
+    assert mh.rdkit_embed(use_random_coords=True, box_size_mult=-10.0) == random_start
+    assert mh.rdkit_embed(enable_sequential_random_seeds=True) == mh.rdkit_embed(random_seed=43)
+    coords, failures = mh.rdkit_embed(track_failures=True)
+    assert coords == default
+    assert list(failures)[:2] == ['INITIAL_COORDS', 'FIRST_MINIMIZATION']
+    assert len(failures) == 15 and all(isinstance(v, int) for v in failures.values())
+    with pytest.raises(ValueError):
+        mh.rdkit_embed(box_size_mult=0.0)
+    with pytest.raises(ValueError):
+        mh.rdkit_embed(optimizer_force_tol=0.0)
+    confs, failures = mh.rdkit_embed_multiple_confs(3, use_random_coords=True, track_failures=True)
+    assert len(confs) == 3 and confs[0] == random_start
+    assert set(failures) >= {'EXCEEDED_TIMEOUT', 'BAD_DOUBLE_BOND_STEREO'}
+    assert mh.rdkit_embed_multiple_confs(2, timeout=60) == mh.rdkit_embed_multiple_confs(2)

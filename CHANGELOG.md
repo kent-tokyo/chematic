@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Performance
 
+- `SmartsSet` target screening is cheaper: bond classes are evaluated once
+  per distinct bond order instead of per bond, label-pair edge counts use a
+  dense table instead of hashed keys when the set has at most about 100
+  distinct atom labels, two-bond path filtering uses a bit set, and atom
+  degree and hydrogen count come from one neighbour pass. With the release
+  build profile, 2,000 ChEMBL molecules (parse + match against 100 PAINS
+  patterns) take 7% fewer instructions. Matches are unchanged against main on
+  36k molecules for both the 100-pattern set and the 480-pattern PAINS
+  catalog plus 20 extra patterns.
 - RDKit-model gate and ring work trimmed: the parse-time check of whether a
   molecule needs RDKit's own sanitization judges two-ring aromatic systems
   (indole, quinoline, purine, ...) ring by ring from their three paths
@@ -70,6 +79,56 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Python `chematic.bulk.rdkit_tpsa(smiles, n_threads=None)` and
+  `chematic.bulk.rdkit_morgan(smiles, radius=2, nbits=2048,
+  include_chirality=False, n_threads=None)` parse and compute straight from
+  SMILES with the GIL released, without a `Mol` per row; values equal
+  `Mol.rdkit_tpsa` and `Mol.rdkit_ecfp_config`, `None` marks a SMILES that
+  does not parse. The million-row workflow also times these APIs and
+  `SmartsSet.get_matches_smiles` on one thread and on all cores, and checks
+  their output row by row against the per-row worker.
+- RDKit `EmbedParameters` `trackFailures`, `timeout` and
+  `enableSequentialRandomSeeds` for RDKit-compatible embedding: Python
+  `track_failures=True` makes `Mol.rdkit_embed` / `rdkit_embed_multiple_confs`
+  return `(result, failures)` with RDKit's `GetFailureCounts()` per
+  `EmbedFailureCauses` name; Rust `rdkit_embed_molecule_tracked` /
+  `rdkit_embed_multiple_confs_tracked` and `RDKIT_EMBED_FAILURE_CAUSES`.
+  Conformer seeds that overflow `(i + 1) * randomSeed` now use RDKit's folded
+  hash in these functions instead of an error. Against RDKit 2026.09.3: failure
+  counts identical on 782/782 RDKit.js 10k rows (seed 42), and 81/81
+  four-conformer ensembles with sequential seeds (half with random
+  coordinates) plus failure counts.
+- Space-group table: `chematic_mol::space_group` / `chematic.space_group`
+  map Hermann-Mauguin names (full, short, `P2(1)/c`, `R -3:H`), IT numbers
+  and Hall symbols to the 530 International Tables settings plus 34 common
+  extras, with operations generated from the Hall symbol. All 564 operation
+  sets equal gemmi 0.7.5's; the 530 standard ones also equal spglib 2.8.0's.
+  Names that fit several settings (unstated origin choice) are refused with
+  the candidates listed. See `docs/reference/space-groups.md`.
+- `cif_molecules` now fills the cell of a CIF that declares its space
+  group but lists no operations (Hall symbol, else name, else a number with
+  one standard setting; rhombohedral axes from the cell) instead of
+  refusing it; `space_group_table = false` restores the refusal. New
+  `parse_cif_periodic_structure_with_space_group` does the same for
+  periodic structures, and `write_cif_periodic_structure_with_space_group`
+  writes an asymmetric unit with its space-group name, Hall symbol and
+  operation list.
+- BigSMILES copolymers: `read_bigsmiles` / `AnnotatedMol.from_bigsmiles`
+  convert a stochastic object with several repeat units into a `COP`
+  S-group (`SUBTYPE RAN`) with one child `SRU` per unit, and
+  `write_bigsmiles` / `to_bigsmiles` write such a molecule (or one read from
+  a MOL block) back. RDKit 2026.09.3 reads the written V2000/V3000 blocks
+  with the same S-groups, and its V3000 output converts back (10/10 cases).
+- RDKit `EmbedParameters` `useRandomCoords`, `boxSizeMult`, `randNegEig`,
+  `optimizerForceTol` and `basinThresh` for RDKit-compatible embedding:
+  Python `Mol.rdkit_embed` / `rdkit_embed_multiple_confs` keyword arguments of
+  the same names, Rust `RdkitEmbedExtraOptions` with
+  `rdkit_embed_molecule_ext` / `rdkit_embed_multiple_confs_ext`. Random starts
+  embed in four dimensions, run the fourth-dimension minimization and use
+  `basinThresh = 1e8`, as RDKit does. Against RDKit 2026.09.3 (seed 42,
+  RDKit.js 10k sample): 179/180 single embeddings within 0.01 Å (the miss is
+  a salt whose two-fragment embedding already differs without random
+  coordinates) and 40/40 three-conformer ensembles (seed 7).
 - MCP tool `explain_smarts`: why a SMARTS pattern does or does not match a
   molecule, with the causing conditions, the target atoms and bonds where
   they fail, and alternative SMARTS re-checked with `smarts_match`. The match
@@ -313,6 +372,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   inputs on such ring systems still raise.
 
 ### Changed
+- MCS from Python and WASM: when `timeout_ms` / `timeoutMs` is given and no
+  node limit is, the timeout alone bounds the search, as in RDKit `FindMCS`.
+  Before, the default one-million-node cap stopped hard pairs after 0.2-0.5 s
+  with a `resource_limit` error long before the timeout. On the 200 ChEMBL
+  pairs of the toolkit-landscape aligned MCS lane, the 3 pairs only RDKit
+  finished now finish in 0.4-1.8 s with RDKit's atom and bond counts (RDKit
+  1.8-9.8 s), and 5 more pairs that neither finished before now finish
+  under the 10 s timeout. An explicit `max_search_nodes` still applies.
 
 - IUPAC names cover many more structures (#1907): a general namer, used
   when the specific ones refuse, handles one benzene ring plus saturated
