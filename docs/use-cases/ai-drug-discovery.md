@@ -39,13 +39,13 @@ and modern envelopes, HTTP headers, limits, and conformance evidence.
 
 ## What an agent can call
 
-The current server exposes 20 tools. The useful groups are:
+The current server exposes 22 tools. The useful groups are:
 
 | Need | Tools |
 | --- | --- |
 | Parse and identify a molecule | `parse_smiles`, `canonical_smiles`, `smiles_to_moljson`, `moljson_to_smiles` |
 | Calculate screening properties | `calc_properties`, `lipinski_check`, `sa_score`, `pains_check`, `brenk_check`, `admet_profile`, `boiled_egg` |
-| Compare structures | `ecfp4`, pairwise `tanimoto`, `smarts_match`, `find_mcs` |
+| Compare structures | `ecfp4`, pairwise `tanimoto`, `smarts_match`, `explain_smarts`, `find_mcs`, `find_mcs_checked` |
 | Produce bounded follow-up representations | `representation_router`, `molecule_context_pack`, `generate_3d`, `retrosynthesis` |
 | Resolve a public chemical name | `name_to_smiles` |
 
@@ -87,7 +87,7 @@ than silently retrying with altered structures.
 
 ## Local-data boundary
 
-Nineteen tools operate locally. `name_to_smiles` is the exception: it sends
+Twenty-one tools operate locally. `name_to_smiles` is the exception: it sends
 the supplied chemical name to PubChem over HTTPS. Do not use that tool for
 proprietary names. The stdio server currently has bounded request and tool
 inputs, but it does not implement JSON-RPC cancellation; avoid presenting

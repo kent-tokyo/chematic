@@ -131,6 +131,11 @@ fn pin_hydrogens(m: &mut Molecule, sites: &[usize]) {
 fn raise_oxoanion_valence(m: &mut Molecule, metal_bound: &[bool]) {
     for x in 0..m.atom_count() {
         let center = AtomIdx(x as u32);
+        // A charged centre is the hub's charge-separated form (nitro,
+        // N-oxide): already a valid structure.
+        if m.atom(center).charge != 0 {
+            continue;
+        }
         let used: u32 = m
             .neighbors(center)
             .map(|(_, b)| bond_valence(m.bond(b).order))
