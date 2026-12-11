@@ -429,6 +429,7 @@ mod tests {
             (BondOrder::Aromatic, "aromatic"),
             (BondOrder::Dative, "dative"),
             (BondOrder::Zero, "zero-order"),
+            (BondOrder::QueryAny, "query bond"),
         ] {
             assert_eq!(bond_order_name(order), name);
         }

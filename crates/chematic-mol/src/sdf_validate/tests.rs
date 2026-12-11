@@ -482,3 +482,31 @@ fn query_bond_outside_the_rdkit_model_is_unsupported() {
     assert_eq!(codes, ["unsupported_feature"], "{codes:?}");
     assert_eq!(records[0].status, SdfRecordStatus::Rejected);
 }
+
+#[test]
+fn either_double_bonds_are_not_warned_about() {
+    let input = "but-2-ene
+  test
+
+  4  3  0  0  0  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.2990    0.7500    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.5981    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.8971    0.7500    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0
+  2  3  2  3
+  3  4  1  0
+M  END
+$$$$
+";
+    let records = run(input);
+    assert_eq!(records.len(), 1);
+    assert!(
+        records[0]
+            .issues
+            .iter()
+            .all(|i| i.code != "ez_bond_rejected"),
+        "{:?}",
+        records[0].issues
+    );
+}

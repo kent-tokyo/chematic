@@ -460,3 +460,26 @@ fn inert_terms_and_whole_atom_relaxation() {
     let r = explain_smarts("[N;H0;+1;R]C", &mol("CC"), &config).unwrap();
     assert_ne!(r.status, ExplainStatus::Matched, "{}", r.summary());
 }
+
+#[test]
+fn non_tetrahedral_and_recursive_observations() {
+    let chiral = ExplainConfig {
+        match_config: MatchConfig {
+            use_chirality: true,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    for (smiles, smarts) in [
+        ("F[Pt@SP1](Cl)(Br)I", "F[Pt@](Cl)(Br)N"),
+        ("C[C@H](O)CC(=O)N", "[C@@H]([$(C=O)])O"),
+        ("CC(O)CC", "[C;$(C=O)]O"),
+        ("[H][H]", "[^1]N"),
+        ("*C", "[^1;#0]"),
+        ("[Fe]", "[^4]"),
+    ] {
+        let r = explain_smarts(smarts, &mol(smiles), &chiral).unwrap();
+        assert_ne!(r.status, ExplainStatus::Matched, "{}", r.summary());
+        assert!(!r.summary().is_empty());
+    }
+}

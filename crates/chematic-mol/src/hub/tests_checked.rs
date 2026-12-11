@@ -312,3 +312,34 @@ fn structures_that_cannot_be_written_or_read_back_are_errors() {
         r.fields
     );
 }
+
+#[test]
+fn changed_properties_and_read_back_failures() {
+    let options = HubOptions::default();
+    let mol = chematic_smiles::parse("CCO").unwrap();
+    let mut source = HubStructure::from_molecule(mol.clone(), None, "ethanol");
+    source.properties = vec![("a".into(), "1".into()), ("b".into(), "2".into())];
+    let mut back = source.clone();
+    back.properties = vec![("a".into(), "1".into())];
+    let fields = checked::field_checks(&source, &back);
+    let p = fields.iter().find(|f| f.field == "properties").unwrap();
+    assert_eq!(p.status, "changed");
+    assert!(p.detail.contains("1 fields"), "{}", p.detail);
+
+    // SD data values holding a record separator break the read-back: an
+    // empty second record, or a complete one.
+    let check = |value: &str| {
+        let mut t = HubStructure::from_molecule(mol.clone(), None, "t");
+        t.properties = vec![("k".into(), value.into())];
+        hub_check_structure(0, &t, "sdf", &options, HubCheckPolicy::Strict)
+    };
+    let r = check("1\n$$$$\nCCO\n");
+    assert!(!r.accepted);
+    assert!(
+        r.error.as_deref().unwrap().starts_with("read-back:"),
+        "{r:?}"
+    );
+    let r = check("1\n$$$$\nsecond\n\n\n  0  0  0  0  0  0  0  0  0  0999 V2000\nM  END\n");
+    assert!(!r.accepted);
+    assert!(r.error.is_some(), "{r:?}");
+}
