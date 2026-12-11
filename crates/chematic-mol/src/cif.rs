@@ -658,7 +658,11 @@ pub(crate) fn parse_esd(s: &str) -> Option<f64> {
 // above are untouched by this section.
 
 #[cfg(feature = "crystal")]
+mod periodic_write;
+
+#[cfg(feature = "crystal")]
 mod crystal_adapter {
+    use super::periodic_write::{CifSpaceGroupError, write_cif_periodic_structure};
     use super::{
         AtomSiteColumns, CellFieldsSeen, CifError, UnitCell, find_atom_site_loop, parse_cif_number,
         scan_cell, strip_cif_comment, strip_esd, tokenize_cif,
@@ -1188,6 +1192,19 @@ mod crystal_adapter {
         input: &str,
         options: CifPeriodicParseOptions,
     ) -> Result<CifPeriodicResult, CifPeriodicError> {
+        parse_periodic(input, options.expand_explicit_symmetry, false).map_err(|e| match e {
+            CifSpaceGroupError::Periodic(e) => e,
+            CifSpaceGroupError::SpaceGroup(e) => {
+                unreachable!("space-group table not consulted: {e}")
+            }
+        })
+    }
+
+    pub(super) fn parse_periodic(
+        input: &str,
+        expand: bool,
+        space_group_table: bool,
+    ) -> Result<CifPeriodicResult, CifSpaceGroupError> {
         let clean: String = input
             .lines()
             .map(strip_cif_comment)
@@ -1197,7 +1214,7 @@ mod crystal_adapter {
 
         let (cell, _has_cell, seen): (UnitCell, bool, CellFieldsSeen) = scan_cell(&tokens);
         if !seen.all() {
-            return Err(CifPeriodicError::Cif(CifError::MissingCellParameters));
+            return Err(CifError::MissingCellParameters.into());
         }
         let lattice =
             Lattice::from_parameters(cell.a, cell.b, cell.c, cell.alpha, cell.beta, cell.gamma)?;
@@ -1208,87 +1225,36 @@ mod crystal_adapter {
         let columns = AtomSiteColumns::from_headers(&headers)?;
         let rows = parse_periodic_rows(&tokens, data_start, columns, &lattice)?;
         let asymmetric_sites = group_periodic_rows(rows, &lattice)?;
-        finish_periodic_result(
+        if space_group_table
+            && cif_symmetry::scan_operation_sources(&tokens).is_empty()
+            && let Some(operations) = cif_symmetry::declared_space_group_operations(
+                &tokens,
+                lattice.lengths(),
+                lattice.angles_degrees(),
+            )
+            .map_err(CifSpaceGroupError::SpaceGroup)?
+        {
+            let expanded = cif_symmetry::expand_sites(&asymmetric_sites, &operations, &lattice)?;
+            let structure = PeriodicStructure::new(lattice, expanded)?;
+            let symmetry = CifSymmetryStatus::ExpandedExplicitOperations {
+                space_group_name,
+                operation_count: operations.len(),
+                asymmetric_site_count: asymmetric_sites.len(),
+                expanded_site_count: structure.site_count(),
+            };
+            return Ok(CifPeriodicResult {
+                structure,
+                symmetry,
+            });
+        }
+        Ok(finish_periodic_result(
             &tokens,
             lattice,
             asymmetric_sites,
             space_group_name,
             it_number,
-            options.expand_explicit_symmetry,
-        )
-    }
-
-    /// Write a minimal CIF file (P1, no symmetry operators) from a
-    /// [`PeriodicStructure`].
-    ///
-    /// Mirrors [`write_cif`](super::write_cif)'s shape (same cell-parameter
-    /// tags, same `'P 1'` declaration) but reads a structure's lattice and
-    /// sites directly instead of a `Molecule` + coordinate list, and
-    /// additionally emits `_atom_site_occupancy`. A site with more than one
-    /// [`SiteSpecies`] (disorder) is written as one row per species, all
-    /// sharing that site's fractional position; when a site has more than
-    /// one species, each row's label gets a letter suffix (`A`, `B`, ...)
-    /// appended so every emitted `_atom_site_label` is distinct, even if
-    /// the site itself carries no label (in which case a
-    /// `"{symbol}{site_number}"` label is generated).
-    ///
-    /// This writer never expands or claims symmetry beyond P1 -- it writes
-    /// exactly the sites `structure` contains, which is honest regardless
-    /// of how those sites were originally obtained (e.g. round-tripping a
-    /// [`CifSymmetryStatus::P1`] structure from
-    /// [`parse_cif_periodic_structure`] is lossless; round-tripping an
-    /// [`CifSymmetryStatus::UnexpandedSymmetry`] one faithfully preserves
-    /// only the asymmetric unit that was actually parsed, same as before).
-    pub fn write_cif_periodic_structure(structure: &PeriodicStructure) -> String {
-        let mut out = String::from("data_chematic\n\n");
-
-        let [a, b, c] = structure.lattice().lengths();
-        let [alpha, beta, gamma] = structure.lattice().angles_degrees();
-        out.push_str(&format!(
-            "_cell_length_a   {a:.4}\n\
-             _cell_length_b   {b:.4}\n\
-             _cell_length_c   {c:.4}\n\
-             _cell_angle_alpha  {alpha:.3}\n\
-             _cell_angle_beta   {beta:.3}\n\
-             _cell_angle_gamma  {gamma:.3}\n\n\
-             _symmetry_space_group_name_H-M  'P 1'\n\n"
-        ));
-
-        out.push_str(
-            "loop_\n\
-             _atom_site_label\n\
-             _atom_site_type_symbol\n\
-             _atom_site_fract_x\n\
-             _atom_site_fract_y\n\
-             _atom_site_fract_z\n\
-             _atom_site_occupancy\n",
-        );
-
-        for (site_index, site) in structure.sites().iter().enumerate() {
-            let [fx, fy, fz] = site.fractional.0;
-            let multi_species = site.species.len() > 1;
-            for (species_index, species) in site.species.iter().enumerate() {
-                let sym = species.element.symbol();
-                let base_label = site
-                    .label
-                    .clone()
-                    .unwrap_or_else(|| format!("{sym}{}", site_index + 1));
-                let label = if multi_species {
-                    // ponytail: A-Z only (26 species at one site is not a
-                    // realistic disorder case -- occupancies must sum to
-                    // <=~1.0, so this ceiling is never reached in practice).
-                    let suffix = (b'A' + (species_index as u8 % 26)) as char;
-                    format!("{base_label}{suffix}")
-                } else {
-                    base_label
-                };
-                out.push_str(&format!(
-                    "{label} {sym}  {fx:.5}  {fy:.5}  {fz:.5}  {:.4}\n",
-                    species.occupancy.value()
-                ));
-            }
-        }
-        out
+            expand,
+        )?)
     }
 }
 
@@ -1298,7 +1264,11 @@ pub use crate::cif_symmetry::CifSymmetryError;
 pub use crystal_adapter::{
     CifPeriodicError, CifPeriodicParseOptions, CifPeriodicResult, CifSymmetryStatus,
     parse_cif_periodic_structure, parse_cif_periodic_structure_with_options,
-    write_cif_periodic_structure,
+};
+#[cfg(feature = "crystal")]
+pub use periodic_write::{
+    CifSpaceGroupError, parse_cif_periodic_structure_with_space_group,
+    write_cif_periodic_structure, write_cif_periodic_structure_with_space_group,
 };
 
 #[cfg(all(test, feature = "crystal"))]

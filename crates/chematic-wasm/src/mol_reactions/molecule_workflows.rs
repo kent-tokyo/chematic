@@ -482,7 +482,9 @@ pub fn mcs_smiles_json_with_ring_config(
 /// `matchChiralTag`, `matchCharge`, `matchIsotope`, `maximizeBonds`,
 /// `maxSearchNodes`, and the RDKit FMCS options `threshold` (fraction of
 /// inputs that must contain the MCS), `matchValences`, `ringCompare`
-/// (`"ignore"` | `"permissive"` | `"strict"`) and `seedSmarts`.
+/// (`"ignore"` | `"permissive"` | `"strict"`) and `seedSmarts`. With
+/// `timeoutMs` and no `maxSearchNodes`, the timeout alone bounds the search
+/// (as in RDKit `FindMCS`); otherwise the default node limit applies.
 ///
 /// Returns a JSON object with `smiles`, `wasTimedOut`, and
 /// `wasResourceLimited`. `smiles` is `null` when there is no common

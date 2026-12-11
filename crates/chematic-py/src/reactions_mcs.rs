@@ -125,6 +125,15 @@ pub(super) fn build_mcs_config(
         match_charge,
         match_isotope,
         maximize_bonds,
+        // A caller-set timeout is the search bound, as in RDKit `FindMCS`:
+        // the default node cap would otherwise stop hard pairs with a
+        // resource-limit error long before the timeout. An explicit
+        // `max_search_nodes` still applies (callers set it afterwards).
+        max_search_nodes: if timeout_ms.is_some() {
+            None
+        } else {
+            McsConfig::default().max_search_nodes
+        },
         ..McsConfig::default()
     })
 }
