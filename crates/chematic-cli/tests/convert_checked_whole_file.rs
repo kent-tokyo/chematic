@@ -295,3 +295,41 @@ fn unreadable_sdf_records_are_rejected_and_the_run_continues() {
         "{lines:?}"
     );
 }
+
+#[test]
+fn truncated_gzip_input_is_an_io_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let gz = dir.path().join("cut.smi.gz");
+    let mut enc = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    let text: String = (0..2000).map(|i| format!("CCO\te{i}\n")).collect();
+    enc.write_all(text.as_bytes()).unwrap();
+    let bytes = enc.finish().unwrap();
+    std::fs::write(&gz, &bytes[..bytes.len() / 2]).unwrap();
+    let out = chematic(
+        &[
+            "convert",
+            "--checked",
+            "--input-format",
+            "smi",
+            "--output-format",
+            "sdf",
+            "-i",
+            &gz.display().to_string(),
+            "-o",
+            &dir.path().join("out.sdf").display().to_string(),
+        ],
+        "",
+    );
+    assert_eq!(out.status.code(), Some(3), "{out:?}");
+}
+
+#[test]
+fn diff_of_records_without_a_graph() {
+    let dir = tempfile::tempdir().unwrap();
+    let xyz = dir.path().join("w.xyz");
+    std::fs::write(&xyz, "3\nwater\nO 0 0 0\nH 0.96 0 0\nH -0.24 0.93 0\n").unwrap();
+    let xyz = xyz.display().to_string();
+    let out = chematic(&["diff", &xyz, &xyz], "");
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    assert!(String::from_utf8_lossy(&out.stdout).contains("no molecular graph"));
+}

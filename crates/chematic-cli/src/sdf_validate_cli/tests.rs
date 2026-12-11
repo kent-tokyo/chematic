@@ -306,3 +306,15 @@ fn rejected_and_records_outputs_in_missing_directories_are_errors() {
         );
     }
 }
+
+#[test]
+fn truncated_gzip_is_a_read_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let gz = dir.path().join("cut.sdf.gz");
+    let mut enc = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    enc.write_all(GOOD.repeat(200).as_bytes()).unwrap();
+    let bytes = enc.finish().unwrap();
+    std::fs::write(&gz, &bytes[..bytes.len() / 2]).unwrap();
+    let error = run(&args(dir.path(), &gz, &[])).unwrap_err();
+    assert!(error.contains("read error after record"), "{error}");
+}
