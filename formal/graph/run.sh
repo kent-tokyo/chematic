@@ -14,6 +14,7 @@ mcs_max_atoms="${GRAPH_MCS_MAX_ATOMS:-30}"
 screen_cases="${GRAPH_SCREEN_CASES:-4096}"
 screen_bond_cases="${GRAPH_SCREEN_BOND_CASES:-100000}"
 smarts_match_cases="${GRAPH_SMARTS_MATCH_CASES:-100000}"
+ring_cases="${GRAPH_RING_CASES:-100000}"
 
 (cd "$here/lean" && lake build)
 (cd "$here/harness" && cargo build --release --quiet)
@@ -37,6 +38,14 @@ for seed in 1 2 3; do
   echo "== smarts-match: bonded SMARTS vs exhaustive Lean reference, seed $seed (fixed cases + $smarts_match_cases random cases)"
   "$harness" smarts-match "$seed" "$smarts_match_cases" | "$check" smarts-match | grep -v '^  fixed' || status=1
 done
+for seed in 1 2 3; do
+  echo "== ring-atoms: [R] / [!R] per atom vs simple-cycle reference, seed $seed (fixed cases + $ring_cases random graphs)"
+  "$harness" ring-atoms "$seed" "$ring_cases" | "$check" ring-atoms || status=1
+done
+echo "== ring-atoms: real molecules (<= 24 atoms)"
+"$harness" ring-atoms-smiles 24 \
+  "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
+  "$root/validation/rdkit_accuracy_split_v2/development.smi" | "$check" ring-atoms || status=1
 echo "== screen-bonds: real molecules with planted queries"
 "$harness" screen-bonds-smiles \
   "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
@@ -67,5 +76,7 @@ if [ "${GRAPH_MUTANT:-1}" != 0 ]; then
   "$here/mutate-screen-bonds.sh" || status=1
   echo "== smarts-match: mutation check (unspecified bond also matches double)"
   "$here/mutate-smarts-match.sh" || status=1
+  echo "== ring-atoms: mutation check ([R] answered by the 2-core)"
+  "$here/mutate-ring-atoms.sh" || status=1
 fi
 exit "$status"

@@ -68,8 +68,8 @@ def main() -> int:
         if not isinstance(tools, list):
             raise RuntimeError("tools/list result has no tools array")
         names = [tool.get("name") for tool in tools if isinstance(tool, dict)]
-        if len(tools) != 20 or len(set(names)) != 20 or any(not isinstance(name, str) for name in names):
-            raise RuntimeError(f"expected exactly 20 uniquely named tools, got {names}")
+        if len(tools) != 22 or len(set(names)) != 22 or any(not isinstance(name, str) for name in names):
+            raise RuntimeError(f"expected exactly 22 uniquely named tools, got {names}")
         missing_schemas = [name for name, tool in zip(names, tools, strict=True) if not isinstance(tool.get("inputSchema"), dict) or not isinstance(tool.get("outputSchema"), dict)]
         if missing_schemas:
             raise RuntimeError(f"tools missing input/output schemas: {missing_schemas}")

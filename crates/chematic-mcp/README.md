@@ -1,9 +1,9 @@
 # chematic-mcp
 
-Local, tools-only MCP server for chematic. It exposes 20 cheminformatics tools
+Local, tools-only MCP server for chematic. It exposes 22 cheminformatics tools
 over stdio by default, with an opt-in self-hosted Streamable HTTP transport.
 
-There is no hosted endpoint, authentication, OAuth, or service SLA. Nineteen
+There is no hosted endpoint, authentication, OAuth, or service SLA. Twenty-one
 tools run locally; `name_to_smiles` is the only tool that calls an external
 service (PubChem).
 
@@ -100,7 +100,7 @@ curl -s http://127.0.0.1:3000/mcp \
 | Properties | `calc_properties`, `lipinski_check`, `sa_score` |
 | Filters | `pains_check`, `brenk_check` |
 | ADMET | `admet_profile`, `boiled_egg` |
-| Search | `ecfp4`, `tanimoto`, `smarts_match`, `find_mcs` |
+| Search | `ecfp4`, `tanimoto`, `smarts_match`, `explain_smarts`, `find_mcs`, `find_mcs_checked` |
 | 3D | `generate_3d` |
 | Reactions | `retrosynthesis` |
 | Formats and LLM context | `smiles_to_moljson`, `moljson_to_smiles`, `representation_router`, `molecule_context_pack` |
@@ -110,7 +110,7 @@ The registry in `src/tools.rs` is the source of truth.
 ## Network and privacy
 
 `name_to_smiles` sends the supplied chemical name to the public PubChem REST
-API over HTTPS with a 10-second timeout. The other 19 tools do not perform
+API over HTTPS with a 10-second timeout. The other 21 tools do not perform
 network I/O. Do not use `name_to_smiles` for a proprietary name unless that
 external disclosure is acceptable.
 

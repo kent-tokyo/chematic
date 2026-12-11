@@ -211,7 +211,17 @@ impl RdkitMolView {
             .iter()
             .map(|b: &RdkitViewBond| (b.begin, b.end, b.bond_type != 17))
             .collect();
-        let atom_rings = chematic_perception::rdkit_symmetrized_sssr(atoms.len(), &ring_input)?;
+        // `getMolFrags(asMols=true)` recomputes ring information on each
+        // fragment: the same sorted relevant cycles as the whole-molecule
+        // view, so a fragment embeds exactly like the standalone molecule.
+        let mut atom_rings =
+            chematic_perception::relevant_cycles_from_graph(atoms.len(), &ring_input, 10_000)
+                .ok()?;
+        for ring in &mut atom_rings {
+            normalize_embedding_ring(ring);
+        }
+        atom_rings
+            .sort_by(|left, right| left.len().cmp(&right.len()).then_with(|| left.cmp(right)));
         let mut view = RdkitMolView {
             atoms: atoms.iter().map(|&a| self.atoms[a].clone()).collect(),
             bonds,
