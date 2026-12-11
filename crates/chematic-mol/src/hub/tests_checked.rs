@@ -282,3 +282,33 @@ $$$$
     };
     assert_eq!(empty.worst(), DiffStatus::Unverified);
 }
+
+#[test]
+fn structures_that_cannot_be_written_or_read_back_are_errors() {
+    let opts = HubOptions::default();
+    // No graph and no coordinates: most writers refuse it.
+    let empty = HubStructure {
+        title: "nothing".into(),
+        atomic_numbers: vec![6],
+        ..Default::default()
+    };
+    let mut errors = std::collections::BTreeSet::new();
+    for f in HUB_FORMATS.iter().filter(|f| f.read && f.write) {
+        let r = hub_check_structure(0, &empty, f.id, &opts, HubCheckPolicy::Strict);
+        if let Some(e) = &r.error {
+            errors.insert(e.split(':').next().unwrap_or("").to_string());
+        }
+    }
+    assert!(errors.contains("write"), "{errors:?}");
+    // Changed data fields: the SD writer keeps them, so edit one by hand.
+    let mut s = hub_read_bytes("smi", b"CCO ethanol\n", &opts)
+        .unwrap()
+        .remove(0);
+    s.properties = vec![("A".into(), "1".into()), ("B".into(), "2".into())];
+    let r = hub_check_structure(0, &s, "sdf", &opts, HubCheckPolicy::ReportOnly);
+    assert!(
+        r.fields.iter().any(|f| f.field == "properties"),
+        "{:?}",
+        r.fields
+    );
+}

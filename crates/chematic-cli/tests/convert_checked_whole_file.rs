@@ -235,3 +235,63 @@ fn streamed_checkpoint_and_resume() {
     let bad = chematic(&resume, "");
     assert_ne!(bad.status.code(), Some(0), "{bad:?}");
 }
+
+#[test]
+fn substructure_explain_from_the_command_line() {
+    let out = chematic(
+        &[
+            "substructure",
+            "c1ccccc1",
+            "[C]",
+            "--explain",
+            "--max-relaxed-conditions",
+            "2",
+        ],
+        "",
+    );
+    assert!(out.status.success(), "{out:?}");
+    let doc: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(doc.get("explanation").is_some(), "{doc}");
+}
+
+#[test]
+fn unreadable_sdf_records_are_rejected_and_the_run_continues() {
+    let dir = tempfile::tempdir().unwrap();
+    let good = "ethanol\n  test\n\n  3  2  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.5000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    2.0000    1.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\n  2  3  1  0\nM  END\n> <ID>\n1\n\n$$$$\n";
+    let broken = "broken\n  test\n\n  2  1  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0\nM  END\n$$$$\n";
+    let sdf = dir.path().join("in.sdf");
+    std::fs::write(&sdf, [good, broken, good].concat()).unwrap();
+    let sdf = sdf.display().to_string();
+    let report = dir.path().join("r.jsonl").display().to_string();
+    let out = chematic(
+        &[
+            "convert",
+            "--checked",
+            "--input-format",
+            "sdf",
+            "--output-format",
+            "smi",
+            "-i",
+            &sdf,
+            "-o",
+            &dir.path().join("out.smi").display().to_string(),
+            "--report",
+            &report,
+            "--on-error",
+            "continue",
+            "--policy",
+            "report_only",
+        ],
+        "",
+    );
+    let lines: Vec<serde_json::Value> = std::fs::read_to_string(&report)
+        .unwrap()
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(lines.len(), 3, "{out:?}");
+    assert!(
+        lines[1]["error"].as_str().unwrap_or("").contains("read"),
+        "{lines:?}"
+    );
+}

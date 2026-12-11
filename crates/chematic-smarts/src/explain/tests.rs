@@ -395,3 +395,27 @@ fn zero_caps_and_attempts() {
         assert!(!r.summary().is_empty());
     }
 }
+
+#[test]
+fn visit_budgets_stop_relaxation_searches() {
+    let mut limits = std::collections::BTreeSet::new();
+    for (smiles, smarts) in [
+        ("CCOC(C)=O", "[CX3](=O)[OX2H1]"),
+        ("c1ccccc1CCN", "[$(n(C)C)]"),
+        ("CC(C)(C)CCCCCC", "C(C)(C)(C)C(C)(C)C"),
+        ("C1CCCCC1CCO", "[C;R][C;R](O)N"),
+    ] {
+        for budget in [3, 10, 30, 100, 300] {
+            let config = ExplainConfig {
+                attempt_visit_budget: budget,
+                ..Default::default()
+            };
+            let r = explain_smarts(smarts, &mol(smiles), &config).unwrap();
+            assert!(!r.summary().is_empty());
+            if let Some(l) = r.limit {
+                limits.insert((l.as_str(), r.status.as_str()));
+            }
+        }
+    }
+    assert!(!limits.is_empty());
+}

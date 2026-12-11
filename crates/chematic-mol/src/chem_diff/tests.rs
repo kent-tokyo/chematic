@@ -249,3 +249,26 @@ fn every_status_has_a_name_and_pairs_report_differences() {
         assert!(d.worst() > DiffStatus::Normalized, "{a} vs {b}");
     }
 }
+
+#[test]
+fn unusual_pairs_are_compared_without_panicking() {
+    for (a, b) in [
+        ("[H]C(C)(C)(C)C", "CC(C)(C)C"),
+        ("[H]C(C)(C)(C)C", "[H]C(C)(C)(C)C"),
+        ("*C", "CC"),
+        ("*C", "*C"),
+        ("C[C@H](F)Cl", "C[C@@H](F)Cl"),
+        ("C1CC1", "CC=C"),
+        ("c1ccccc1", "C1=CC=CC=C1"),
+        ("[NH4+].[Cl-]", "N.Cl"),
+        ("C/C=C/C", "C/C=C\\C"),
+        ("C[S@@](=O)c1ccccc1", "C[S@](=O)c1ccccc1"),
+        ("CC[N@+](C)(CC)C=C", "CC[N+](C)(CC)C=C"),
+    ] {
+        let d = diff_molecules(&smi(a), &smi(b));
+        for aspect in &d.aspects {
+            assert!(!aspect.status.as_str().is_empty(), "{a} vs {b}");
+        }
+        let _ = d.worst();
+    }
+}
