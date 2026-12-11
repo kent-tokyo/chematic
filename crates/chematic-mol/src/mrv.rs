@@ -746,6 +746,8 @@ fn finish_mrv_record(mut built: MrvBuiltAtoms) -> MoleculeRecord {
         for &b in &built.either {
             molecule.set_bond_stereo_unspecified(b);
         }
+    } else if built.has_3d {
+        apply_mrv_3d_stereo(&mut molecule, &built.coords_3d, &built.either);
     }
     let mut record = MoleculeRecord::new(molecule);
     if built.has_2d {
@@ -755,6 +757,45 @@ fn finish_mrv_record(mut built: MrvBuiltAtoms) -> MoleculeRecord {
         record.coordinates_3d = Some(std::mem::take(&mut built.coords_3d));
     }
     record
+}
+
+/// A 3D-only MRV record carries its stereo in the conformer, the way a 3D
+/// CTAB does: wedges (projected onto XY) are read first, corrected where
+/// they disagree with the geometry, and unmarked centres and alkenes are
+/// perceived from the full 3D coordinates.
+fn apply_mrv_3d_stereo(
+    molecule: &mut chematic_core::Molecule,
+    coords_3d: &[[f64; 3]],
+    either: &std::collections::HashSet<chematic_core::BondIdx>,
+) {
+    use chematic_core::{Coords3D, Point3};
+    let points: Vec<Point3> = coords_3d
+        .iter()
+        .map(|&[x, y, z]| Point3::new(x, y, z))
+        .collect();
+    let rank = crate::mol2000::classify_geometry_rank(&points);
+    let projected: Vec<(f64, f64)> = coords_3d.iter().map(|&[x, y, _]| (x, y)).collect();
+    apply_local_parity_from_wedges(molecule, &projected);
+    if rank != crate::mol2000::GeometryRank::ThreeD {
+        apply_ez_directions_from_2d_ex(molecule, &projected, either);
+    } else {
+        let conformer = Coords3D { points };
+        let conflicts = crate::mol2000::wedge_vs_3d_conflicts(molecule, &conformer);
+        crate::mol2000::correct_conflicting_wedges_from_3d(molecule, &conflicts);
+        crate::mol2000::perceive_tetrahedral_from_3d(molecule, &conformer);
+        let raw_z: Vec<f64> = coords_3d.iter().map(|p| p[2]).collect();
+        crate::mol2000::apply_ctab_ez_directions(
+            molecule,
+            &projected,
+            &raw_z,
+            crate::mol2000::CoordinateDimension::ThreeD,
+            either,
+        );
+        crate::mol2000::correct_ring_alkene_directions_from_3d(molecule, &conformer);
+    }
+    for &b in either {
+        molecule.set_bond_stereo_unspecified(b);
+    }
 }
 
 /// Like [`parse_mrv`], with explicit security/robustness limits.

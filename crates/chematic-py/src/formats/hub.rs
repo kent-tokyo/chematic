@@ -254,3 +254,93 @@ pub(super) fn formats<'py>(py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
 pub(super) fn detect_format(file_name: Option<&str>, text: &str) -> Option<&'static str> {
     chematic_mol::hub_detect_format(file_name, text)
 }
+
+/// Compare two molecules aspect by aspect.
+///
+/// Returns ``same``, ``worst``, ``source_smiles``, ``target_smiles`` and
+/// ``aspects``: one dict per aspect (``atoms``, ``connectivity``,
+/// ``bond_orders``, ``charges``, ``hydrogens``, ``isotopes``,
+/// ``tetrahedral_stereo``, ``double_bond_stereo``, ``atom_maps``) with
+/// ``status`` (``preserved``, ``normalized``, ``inferred``, ``unverified``,
+/// ``lost``, ``changed``), ``detail`` and ``source_atoms``.
+#[pyfunction]
+pub(super) fn diff_molecules<'py>(
+    py: Python<'py>,
+    source: PyRef<'py, crate::Mol>,
+    target: PyRef<'py, crate::Mol>,
+) -> PyResult<Bound<'py, PyDict>> {
+    let diff = chematic_mol::chem_diff::diff_molecules(&source.inner, &target.inner);
+    let mut value =
+        serde_json::to_value(&diff).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    value["worst"] = diff.worst().as_str().into();
+    materials::json_loads(py, &value.to_string())
+}
+
+/// Convert ``text`` and check every record: each record is written on its
+/// own, read back with chematic's reader for ``output_format`` and compared
+/// with the source.
+///
+/// ``policy`` is ``strict`` (reject changed, lost and unverified aspects),
+/// ``allow_loss`` (reject changed and unverified) or ``report_only``. The
+/// result has ``accepted``, ``rejected``, ``output`` (the accepted records
+/// concatenated; ``bytes`` for CDX) and ``records``: per record ``index``,
+/// ``title``, ``accepted``, ``output``, ``diff`` (as
+/// :func:`diff_molecules`), ``fields`` (title, properties, coordinates) and
+/// ``error``. The checks use chematic's readers; other readers can differ.
+#[pyfunction]
+#[pyo3(signature = (text, input_format, output_format, *, policy="strict", file_name=None, all_frames=false, perceive_bonds=true, bond_tolerance=None, pdb_explicit_connectivity=false))]
+#[allow(clippy::too_many_arguments)]
+pub(super) fn convert_checked<'py>(
+    py: Python<'py>,
+    #[pyo3(from_py_with = serialized_text)] text: &str,
+    input_format: &str,
+    output_format: &str,
+    policy: &str,
+    file_name: Option<&str>,
+    all_frames: bool,
+    perceive_bonds: bool,
+    bond_tolerance: Option<f64>,
+    pdb_explicit_connectivity: bool,
+) -> PyResult<Bound<'py, PyDict>> {
+    let policy = chematic_mol::HubCheckPolicy::parse(policy)
+        .ok_or_else(|| PyValueError::new_err("policy must be strict, allow_loss or report_only"))?;
+    let input = if input_format.eq_ignore_ascii_case("auto") {
+        chematic_mol::hub_detect_format(file_name, text)
+            .ok_or_else(|| PyValueError::new_err("could not detect the input format"))?
+    } else {
+        input_format
+    };
+    let options = hub_options(
+        all_frames,
+        perceive_bonds,
+        bond_tolerance,
+        pdb_explicit_connectivity,
+    )?;
+    let result =
+        chematic_mol::hub_convert_checked(text.as_bytes(), input, output_format, &options, policy)
+            .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let mut value =
+        serde_json::to_value(&result).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let binary = result.output_format == "cdx";
+    for (record, json) in result
+        .records
+        .iter()
+        .zip(value["records"].as_array_mut().into_iter().flatten())
+    {
+        json["output"] = match (&record.output, binary) {
+            (Some(bytes), false) => String::from_utf8_lossy(bytes).into_owned().into(),
+            _ => serde_json::Value::Null,
+        };
+        if let Some(diff) = &record.diff {
+            json["diff"]["worst"] = diff.worst().as_str().into();
+        }
+    }
+    let dict = materials::json_loads(py, &value.to_string())?;
+    let output = result.accepted_output();
+    if binary {
+        dict.set_item("output", pyo3::types::PyBytes::new(py, &output))?;
+    } else {
+        dict.set_item("output", String::from_utf8_lossy(&output).into_owned())?;
+    }
+    Ok(dict)
+}

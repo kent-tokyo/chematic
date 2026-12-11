@@ -483,9 +483,12 @@ pub(crate) fn apply_ctab_ez_directions(
     dimension: CoordinateDimension,
     unspecified_ez: &std::collections::HashSet<BondIdx>,
 ) -> Vec<EzDirectionDiagnostic> {
-    let has_explicit_directions = mol.bonds().any(|(idx, bond)| {
-        matches!(bond.order, BondOrder::Up | BondOrder::Down) || mol.bond_direction(idx).is_some()
-    });
+    // Wedges mark tetrahedral centres, not alkenes: a genuine 3D block still
+    // takes its alkene geometry from the conformer (as RDKit does), because
+    // the XY projection can leave a twisted alkene looking orthogonal.
+    let has_explicit_directions = mol
+        .bonds()
+        .any(|(idx, _)| mol.bond_direction(idx).is_some());
     if dimension != CoordinateDimension::TwoD
         && unspecified_ez.is_empty()
         && !has_explicit_directions
