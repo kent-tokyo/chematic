@@ -1,0 +1,90 @@
+name: npm package candidate (full + lite)
+
+# Pre-release check of both npm packages built exactly as publish-npm.yml
+# builds them (web target, wasm-opt, published names), packed with `npm pack`
+# and loaded from the unpacked tarball: @kent-tokyo/chematic and
+# @kent-tokyo/chematic-lite. Nothing is published.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit, branch or tag to build (default is the dispatched ref)
+        required: false
+        default: ''
+        type: string
+  pull_request:
+    paths:
+      - .github/workflows/npm-package-candidate.yml
+      - .github/workflows/publish-npm.yml
+      - scripts/release/smoke_npm_package.mjs
+      - scripts/release/smoke_npm_lite_package.mjs
+      - scripts/release/check_npm_tarball.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-package-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "20"
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --version 0.13.1 --locked
+      - name: Install binaryen (wasm-opt)
+        run: |
+          wget -q https://github.com/WebAssembly/binaryen/releases/download/version_119/binaryen-version_119-x86_64-linux.tar.gz
+          tar xzf binaryen-version_119-x86_64-linux.tar.gz
+          echo "$PWD/binaryen-version_119/bin" >> "$GITHUB_PATH"
+      - name: Build full package as published
+        run: |
+          git rev-parse HEAD | tee source-sha.txt
+          (cd crates/chematic-wasm && wasm-pack build --target web --scope kent-tokyo --release -d pkg -- --features surface,trajectory,standard-inchi)
+          wasm-opt -O3 -o crates/chematic-wasm/pkg/chematic_wasm_bg.wasm crates/chematic-wasm/pkg/chematic_wasm_bg.wasm
+          node -e "const f='crates/chematic-wasm/pkg/package.json',p=JSON.parse(require('fs').readFileSync(f,'utf8'));p.name='@kent-tokyo/chematic';require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
+      - name: Build lite package as published
+        run: |
+          (cd crates/chematic-wasm-lite && wasm-pack build --target web --scope kent-tokyo --release -d pkg)
+          wasm-opt -Oz --strip-debug --strip-producers -o crates/chematic-wasm-lite/pkg/chematic_wasm_lite_bg.wasm crates/chematic-wasm-lite/pkg/chematic_wasm_lite_bg.wasm
+          node -e "const f='crates/chematic-wasm-lite/pkg/package.json',p=JSON.parse(require('fs').readFileSync(f,'utf8'));p.name='@kent-tokyo/chematic-lite';require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
+      - name: Pack, unpack and check both tarballs
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          mkdir -p packed/full packed/lite
+          (cd crates/chematic-wasm/pkg && npm pack --pack-destination "$GITHUB_WORKSPACE/packed")
+          (cd crates/chematic-wasm-lite/pkg && npm pack --pack-destination "$GITHUB_WORKSPACE/packed")
+          tar xzf packed/kent-tokyo-chematic-"$version".tgz -C packed/full
+          tar xzf packed/kent-tokyo-chematic-lite-"$version".tgz -C packed/lite
+          node scripts/release/check_npm_tarball.mjs packed/full/package @kent-tokyo/chematic "$version" chematic_wasm | tee npm-full.json
+          node scripts/release/check_npm_tarball.mjs packed/lite/package @kent-tokyo/chematic-lite "$version" chematic_wasm_lite | tee npm-lite.json
+      - name: Load each package from its tarball
+        run: |
+          node scripts/release/smoke_npm_package.mjs packed/full/package
+          node scripts/release/smoke_npm_lite_package.mjs packed/lite/package
+      - name: Summary
+        if: always()
+        run: |
+          { echo '## Commit under test'; cat source-sha.txt; echo '```'; cat npm-full.json npm-lite.json 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: npm-package-candidate
+          path: |
+            packed/*.tgz
+            npm-*.json
+            source-sha.txt
+          if-no-files-found: warn

@@ -13,6 +13,7 @@ pub(super) fn run(cli: Cli) -> Result<(), String> {
         } => normalize_table::run(&input, &output, &smiles_column, &format, &fields),
         Command::TrajectoryXtcToExtxyz(options) => trajectory_cli::convert(options),
         Command::TrajectoryConvert(options) => trajectory_json::convert(options),
+        Command::Validate(args) => sdf_validate_cli::run_command(&args),
         Command::FormatRecord {
             format,
             input,

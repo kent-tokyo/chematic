@@ -17,6 +17,7 @@ mod hub_cli;
 mod lpmd;
 mod normalize_table;
 mod smarts_explain_cli;
+mod sdf_validate_cli;
 mod trajectory_cli;
 mod trajectory_json;
 mod unixyz;
@@ -84,6 +85,8 @@ enum Command {
     TrajectoryXtcToExtxyz(trajectory_cli::Options),
     /// Convert XTC / TRR / DCD to or from frame JSON (Å, Å/ps, kJ/(mol Å), ps).
     TrajectoryConvert(trajectory_json::Options),
+    /// Validate every record of an SDF file; exit 1 if any record is rejected.
+    Validate(sdf_validate_cli::ValidateArgs),
     /// Inspect or rewrite one bounded format-specific record without graph projection.
     FormatRecord {
         /// Format-specific record profile.
