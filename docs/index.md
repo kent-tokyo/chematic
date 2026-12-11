@@ -41,7 +41,9 @@ on one host, not a ranking of whole toolkits.
 Against RDKit, Open Babel, Indigo, CDK, FPSim2 and chemfp on one GitHub Linux
 x86-64 runner, chematic was the fastest in 14 of 16 one-million-molecule
 operations, including parsing, canonical SMILES, InChI, ECFP4, SDF I/O, MCS and
-standardization. FPSim2 and chemfp were faster at similarity search.
+standardization. FPSim2 and chemfp were faster at similarity search; x86-64
+builds now target x86-64-v2 (hardware POPCNT), and similarity will be
+re-measured with the next release's wheels.
 
 [Compare search, fingerprint and descriptor timings](reference/speed-comparison.md)
 
@@ -56,6 +58,14 @@ standardization. FPSim2 and chemfp were faster at similarity search.
   and resource limits are explicit outcomes.
 - **Reproducible claims:** compatibility and performance results identify the
   version, corpus, operation, options, and failure policy.
+
+- **Checked data:** from the next release, `chematic validate` checks SDF
+  files record by record, `chematic convert --checked` reads every written
+  record back, `chematic diff` compares two files aspect by aspect, and a
+  SMARTS query that does not match can explain why
+  ([SDF validation](reference/sdf-validate.md),
+  [checked conversion](reference/checked-conversion.md),
+  [SMARTS explanation](reference/smarts-explain.md)).
 
 RDKit remains the better default for maximum chemistry and ecosystem breadth.
 Open Babel remains a strong choice for broad command-line format conversion.
@@ -100,7 +110,8 @@ Installation: `pip install chematic`, `cargo add chematic`, or
 
 | You are building | Start here |
 |---|---|
-| A local browser tool | [Browser integration](use-cases/browser-app.md) or the [Explorer](https://kent-tokyo.github.io/chematic/explorer/) |
+| A local browser tool | [Browser integration](use-cases/browser-app.md) or the [Explorer](https://kent-tokyo.github.io/chematic/explorer/); the smaller `@kent-tokyo/chematic-lite` package from the next release |
+| A protein-ligand complex workflow | [mmCIF selections](reference/mmcif-selection.md), [local environments](reference/mmcif-environment.md) and [selection output](reference/mmcif-export.md) (next release) |
 | A Python notebook or report | [Python notebook guide](use-cases/python-notebook.md) |
 | A Rust service or CLI | [Rust server guide](use-cases/rust-server.md) |
 | An MCP-enabled agent | [AI-assisted analysis](use-cases/ai-drug-discovery.md) |
@@ -109,8 +120,8 @@ Installation: `pip install chematic`, `cargo add chematic`, or
 
 ## Release verification
 
-The [validation report](reference/validation.md) links v1.2.5 publication
-checks, wheel tests, and versioned benchmarks. See the [compatibility scope](reference/compatibility-scope.md)
+The [validation report](reference/validation.md) links the current release's
+publication checks, wheel tests, and versioned benchmarks. See the [compatibility scope](reference/compatibility-scope.md)
 for supported inputs and the [Cleanup migration note](reference/cleanup-migration.md)
 for checked Cleanup error handling.
 
@@ -126,7 +137,7 @@ editing, and the RDKit-style API are experimental or intentionally bounded.
 `canonical_smiles_stable_key()` where the documented domain is sufficient.
 
 Rust line coverage is measured separately from chemistry validation. CI
-enforces at least 96.7% for its declared Rust scope; this shows which code ran,
+enforces at least 98.5% for its declared Rust scope; this shows which code ran,
 not whether every chemical result is correct.
 
 ## Reference
