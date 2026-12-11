@@ -10,4 +10,4 @@ homepage.workspace = true
 description = "Volumetric grid sampling and molecular isosurfaces"
 
 [dependencies]
-chematic-mol = { path = "../chematic-mol", version = "1.3.4" }
+chematic-mol = { path = "../chematic-mol", version = "1.3.5" }
