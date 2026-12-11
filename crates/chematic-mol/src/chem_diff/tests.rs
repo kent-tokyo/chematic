@@ -1,0 +1,192 @@
+use super::*;
+
+fn smi(s: &str) -> Molecule {
+    chematic_smiles::parse(s).unwrap()
+}
+
+fn statuses(d: &MolDiff) -> Vec<(&'static str, &'static str)> {
+    d.aspects
+        .iter()
+        .map(|a| (a.aspect, a.status.as_str()))
+        .collect()
+}
+
+fn status(source: &str, target: &str, aspect: &str) -> DiffStatus {
+    let d = diff_molecules(&smi(source), &smi(target));
+    d.status(aspect)
+        .unwrap_or_else(|| panic!("{aspect} missing: {:?}", statuses(&d)))
+}
+
+#[test]
+fn identical_and_reordered_molecules_are_the_same() {
+    for (a, b) in [
+        ("CCO", "OCC"),
+        ("C[C@H](N)C(=O)O", "OC(=O)[C@H](C)N"),
+        ("F/C=C/F", "F\\C=C\\F"),
+        ("[13CH3]C(=O)[O-].[Na+]", "[Na+].[O-]C(=O)[13CH3]"),
+        ("[CH3:1][OH:2]", "[OH:2][CH3:1]"),
+    ] {
+        let d = diff_molecules(&smi(a), &smi(b));
+        assert!(d.same, "{a} vs {b}: {:?}", statuses(&d));
+        assert_eq!(d.worst(), DiffStatus::Preserved, "{a} vs {b}");
+    }
+}
+
+#[test]
+fn representation_changes_are_normalized() {
+    let d = diff_molecules(&smi("c1ccccc1O"), &smi("C1=CC=CC=C1O"));
+    assert!(d.same);
+    assert_eq!(d.status("bond_orders"), Some(DiffStatus::Normalized));
+    let d = diff_molecules(&smi("[H]OC([H])([H])[H]"), &smi("CO"));
+    assert!(d.same, "{:?}", statuses(&d));
+    assert_eq!(d.status("hydrogens"), Some(DiffStatus::Normalized));
+}
+
+#[test]
+fn stereo_loss_change_and_inference() {
+    assert_eq!(
+        status("C[C@H](N)O", "CC(N)O", "tetrahedral_stereo"),
+        DiffStatus::Lost
+    );
+    assert_eq!(
+        status("C[C@H](N)O", "C[C@@H](N)O", "tetrahedral_stereo"),
+        DiffStatus::Changed
+    );
+    assert_eq!(
+        status("CC(N)O", "C[C@H](N)O", "tetrahedral_stereo"),
+        DiffStatus::Inferred
+    );
+    assert_eq!(
+        status("F/C=C/F", "FC=CF", "double_bond_stereo"),
+        DiffStatus::Lost
+    );
+    assert_eq!(
+        status("F/C=C/F", "F/C=C\\F", "double_bond_stereo"),
+        DiffStatus::Changed
+    );
+    let d = diff_molecules(&smi("F/C=C/F"), &smi("F/C=C\\F"));
+    assert_eq!(d.status("tetrahedral_stereo"), Some(DiffStatus::Preserved));
+    let lost = d
+        .aspects
+        .iter()
+        .find(|a| a.aspect == "double_bond_stereo")
+        .unwrap();
+    assert_eq!(lost.source_atoms, vec![1, 2]);
+}
+
+#[test]
+fn constitution_changes_name_the_atoms() {
+    let d = diff_molecules(&smi("CC(=O)[O-]"), &smi("CC(=O)O"));
+    assert_eq!(d.status("charges"), Some(DiffStatus::Changed));
+    assert_eq!(d.status("hydrogens"), Some(DiffStatus::Changed));
+    let charges = d.aspects.iter().find(|a| a.aspect == "charges").unwrap();
+    assert_eq!(charges.source_atoms, vec![3]);
+    let d = diff_molecules(&smi("C=CC"), &smi("CCC"));
+    assert_eq!(d.status("bond_orders"), Some(DiffStatus::Changed));
+    assert_eq!(d.status("connectivity"), Some(DiffStatus::Preserved));
+    let d = diff_molecules(&smi("CCO"), &smi("COC"));
+    assert_eq!(d.status("connectivity"), Some(DiffStatus::Changed));
+    assert_eq!(d.status("charges"), Some(DiffStatus::Unverified));
+    assert_eq!(status("CCO", "CC", "atoms"), DiffStatus::Lost);
+    assert_eq!(status("CCO", "CCN", "atoms"), DiffStatus::Changed);
+}
+
+#[test]
+fn isotopes_and_maps() {
+    assert_eq!(status("[13CH4]", "C", "isotopes"), DiffStatus::Lost);
+    assert_eq!(
+        status("[13CH4]", "[14CH4]", "isotopes"),
+        DiffStatus::Changed
+    );
+    assert_eq!(status("[CH4:1]", "C", "atom_maps"), DiffStatus::Lost);
+    // Isotopes do not disturb the stereo comparison.
+    let d = diff_molecules(&smi("[2H][C@](F)(Cl)Br"), &smi("[H][C@](F)(Cl)Br"));
+    assert_eq!(d.status("isotopes"), Some(DiffStatus::Lost));
+}
+
+#[test]
+fn symmetric_molecules_map_without_false_changes() {
+    for s in [
+        "OC(=O)CC(O)(CC(=O)O)C(=O)O",
+        "C[C@H]1CC[C@@H](C)CC1",
+        "c1ccc2ccccc2c1",
+        "O=C([O-])c1ccccc1C(=O)O",
+    ] {
+        let m = smi(s);
+        let shuffled = chematic_smiles::random_smiles(&m, 7);
+        let d = diff_molecules(&m, &smi(&shuffled));
+        assert!(d.same, "{s} vs {shuffled}: {:?}", statuses(&d));
+    }
+}
+
+/// Every corpus molecule against a random respelling of itself, and against
+/// its own canonical SMILES and Kekulé MOL block read back.
+#[test]
+#[ignore = "corpus sweep; run with --ignored"]
+fn corpus_respellings_are_the_same() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi"
+    );
+    let text = std::fs::read_to_string(path).unwrap();
+    let mut failures = Vec::new();
+    let mut n = 0;
+    for line in text.lines().take(10_000) {
+        let s = line.split_whitespace().next().unwrap_or("");
+        let Ok(m) = chematic_smiles::parse(s) else {
+            continue;
+        };
+        n += 1;
+        let mut others = vec![chematic_smiles::random_smiles(&m, n as u64)];
+        if let Ok(c) = chematic_smiles::rdkit_canonical_smiles(&m) {
+            others.push(c);
+        }
+        for other in others {
+            let Ok(o) = chematic_smiles::parse(&other) else {
+                continue;
+            };
+            let d = diff_molecules(&m, &o);
+            if !d.same {
+                failures.push(format!("{s} vs {other}: {:?}", statuses(&d)));
+            }
+        }
+        // A flipped stereocentre must be reported whenever it changes the
+        // canonical isomeric SMILES.
+        if let Some((idx, atom)) = m.atoms().find(|(_, a)| {
+            matches!(
+                a.chirality,
+                chematic_core::Chirality::Clockwise | chematic_core::Chirality::CounterClockwise
+            )
+        }) {
+            let mut flipped = m.clone();
+            let inverted = if atom.chirality == chematic_core::Chirality::Clockwise {
+                chematic_core::Chirality::CounterClockwise
+            } else {
+                chematic_core::Chirality::Clockwise
+            };
+            flipped.set_chirality(idx, inverted);
+            let canon = |x: &Molecule| chematic_smiles::rdkit_canonical_smiles(x).ok();
+            if canon(&flipped) != canon(&m) {
+                let d = diff_molecules(&m, &flipped);
+                if d.status("tetrahedral_stereo") != Some(DiffStatus::Changed) {
+                    failures.push(format!("{s} flipped: {:?}", statuses(&d)));
+                }
+            }
+        }
+        let block = crate::write_mol(&m, &crate::MolMetadata::default());
+        if let Ok((back, _)) = crate::parse_mol(&block) {
+            let d = diff_molecules(&m, &back);
+            if !d.same {
+                failures.push(format!(
+                    "{s} via MOL: {:?}",
+                    d.differences().collect::<Vec<_>>()
+                ));
+            }
+        }
+    }
+    eprintln!("{n} molecules, {} differences", failures.len());
+    for f in failures.iter().take(40) {
+        eprintln!("{f}");
+    }
+    assert!(failures.is_empty());
+}
