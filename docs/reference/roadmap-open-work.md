@@ -7,12 +7,12 @@ each published release and links the dated evidence.
 ## Release and compatibility
 
 - Compare the next release candidate's Rust, Python and WASM public APIs
-  against v1.3.4, including the [Cleanup contract](cleanup-migration.md) and
+  against v1.3.5, including the [Cleanup contract](cleanup-migration.md) and
   the non-standard marker of the pure-Rust InChI
   ([InChI migration](inchi-migration.md)).
 - Standard InChI in WASM equals the native build on 19,999 molecules
   ([record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/wasm-standard-inchi-2026-12-10/README.md));
-  the published npm package still has to be checked after the next release.
+  the published 1.3.5 npm package still has to be checked.
 - RDKit 2027.03 preview profile (opt-in, in review): keep the default on
   RDKit 2026.09 and re-run the development-branch oracle when RDKit's branch
   moves. Switch the default only after RDKit 2027.03 is released and the
