@@ -10,12 +10,14 @@
 //! graph-diff-harness screen <seed> <count>        # atom-only SMARTS screens
 //! graph-diff-harness screen-bonds <seed> <count>  # bond / two-bond-path screen bits
 //! graph-diff-harness screen-bonds-smiles <file>... # the same on real molecules
+//! graph-diff-harness smarts-match <seed> <count>  # bonded SMARTS, <= 4 query / 6 target atoms
 //! ```
 //!
 //! Output formats are documented in `../lean/Main.lean`.
 
 mod screen;
 mod screen_bonds;
+mod smarts_match;
 
 use std::io::{BufWriter, Write};
 
@@ -967,6 +969,7 @@ fn main() -> std::io::Result<()> {
             Ok(())
         }
         Some("screen") => screen::run(&mut out, seed, count),
+        Some("smarts-match") => smarts_match::run(&mut out, seed, count),
         Some("screen-bonds") => screen_bonds::run(&mut out, seed, count),
         Some("screen-bonds-smiles") => screen_bonds::run_smiles(&mut out, &read_smiles(&args[2..])),
         Some("threshold") => threshold_cases(&mut out, seed, count),
@@ -1009,7 +1012,7 @@ fn main() -> std::io::Result<()> {
         }
         _ => {
             eprintln!(
-                "usage: graph-diff-harness (edit-random|mcs-random|mcs-exact|screen|screen-bonds|threshold) <seed> <count> | (edit|screen-bonds)-smiles <file>... | mcs-(smiles|pairs) <max-atoms> <file>..."
+                "usage: graph-diff-harness (edit-random|mcs-random|mcs-exact|screen|screen-bonds|smarts-match|threshold) <seed> <count> | (edit|screen-bonds)-smiles <file>... | mcs-(smiles|pairs) <max-atoms> <file>..."
             );
             std::process::exit(2)
         }

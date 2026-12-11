@@ -182,6 +182,14 @@ fn iupac_name_unsupported_returns_empty() {
     );
 }
 
+#[test]
+fn iupac_name_stereo_prefixes() {
+    assert_eq!(parse("C[C@@H](O)CC").iupac_name_stereo(), "(R)-butan-2-ol");
+    assert_eq!(parse("C/C=C/C").iupac_name_stereo(), "(E)-but-2-ene");
+    assert_eq!(parse("CC#N").iupac_name_stereo(), "acetonitrile");
+    assert!(parse("C.C").iupac_name_stereo().is_empty());
+}
+
 // --- assign_cip_json tests ----------------------------------------------
 
 #[test]

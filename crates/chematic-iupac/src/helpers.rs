@@ -596,3 +596,15 @@ pub(crate) fn alkene_suffix(n: usize) -> String {
 pub(crate) fn alkyne_suffix(n: usize) -> String {
     alkane_suffix(n).replace("ane", "yne")
 }
+
+/// Retained stem for the unsubstituted C1/C2 acids and their derivatives,
+/// which IUPAC 2013 keeps as preferred names (P-65.1.1.1, P-66.1.1.1.1,
+/// P-66.5.1.1.1): formic/acetic acid, formate/acetate, formamide/acetamide,
+/// formonitrile/acetonitrile.
+pub(crate) fn retained_acid_stem(carbons: usize) -> Option<&'static str> {
+    match carbons {
+        1 => Some("form"),
+        2 => Some("acet"),
+        _ => None,
+    }
+}

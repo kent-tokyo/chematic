@@ -5,10 +5,11 @@ import Graph.Maximum
 import Graph.Threshold
 import Graph.Screen
 import Graph.BondScreen
+import Graph.BondMatch
 /-!
 # Differential checker
 
-`graph-check edit`, `graph-check mcs`, `graph-check screen` and `graph-check screen-bonds` read cases exported by the Rust
+`graph-check edit`, `graph-check mcs`, `graph-check screen`, `graph-check screen-bonds` and `graph-check smarts-match` read cases exported by the Rust
 harness (`formal/graph/harness`) on stdin.
 
 ## `edit`
@@ -51,6 +52,18 @@ edit is judged on its own.
 
 Queries are in prefix notation. A number denotes an atomic number, and
 `arom`, `aliph`, `any`, `and`, `or`, and `not` denote the other constructors.
+
+## `smarts-match`
+
+    <id> <plain> <perceived> <prepared> | <z aromatic>... | <u v order>... | <z aromatic>... | <u v order>... | <queries...> | <u v s|d|a|u>...
+
+The answers of `has_match_with_config`, `has_match_perceived` and
+`PreparedQuery::has_match_perceived` (no visit budget), the target as given,
+the perceived target the last two search (orders: 1 single, 2 double,
+3 triple, 4 aromatic), and the query (bonds single, double, any,
+unspecified). Lean's `matchRef` judges the plain answer on the first target
+and the other two on the perceived one; false positives and false negatives
+are counted separately.
 
 ## `screen-bonds`
 
@@ -585,6 +598,75 @@ def runScreenBonds (lines : Array String) : IO UInt32 := do
   IO.println s!"BUGS: {bugs}"
   return if lines.isEmpty || bugs > 0 then 1 else 0
 
+/-! ## smarts-match -/
+
+def parseOrders : List String → Option (List (Nat × Nat × Nat))
+  | [] => some []
+  | u :: v :: o :: rest => do return (← u.toNat?, ← v.toNat?, ← o.toNat?) :: (← parseOrders rest)
+  | _ => none
+
+def parseBondQs : List String → Option (List (Nat × Nat × BondMatch.BondQ))
+  | [] => some []
+  | u :: v :: b :: rest => do
+    let q ← match b with
+      | "s" => some BondMatch.BondQ.single
+      | "d" => some .double
+      | "a" => some .any
+      | "u" => some .unspecified
+      | _ => none
+    return (← u.toNat?, ← v.toNat?, q) :: (← parseBondQs rest)
+  | _ => none
+
+/-- Per matcher: (false positives, false negatives). -/
+abbrev Tally := Array (Nat × Nat)
+
+def judgeSmartsMatch (line : String) (tally : Tally) : Except String (Tally × List String) := do
+  let fields := (line.splitOn "|").map words
+  let [[id, plain, perceived, prepared], rA, rB, pA, pB, qA, qB] := fields
+    | throw s!"BAD_INPUT {line}"
+  let (some ra, some rb, some pa, some pb, some qa, some qb) :=
+      (parseScreenAtoms rA, parseOrders rB, parseScreenAtoms pA, parseOrders pB,
+        parseScreenQueries qA, parseBondQs qB)
+    | throw s!"BAD_INPUT {id}"
+  if qa.length > 4 || ra.length > 6 || pa.length != ra.length then
+    throw s!"BAD_INPUT out of range {id}"
+  let Q : BondMatch.QGraph := ⟨qa, qb⟩
+  let raw := BondMatch.matchRef Q ⟨ra, rb⟩
+  let view := BondMatch.matchRef Q ⟨pa, pb⟩
+  let mut tally := tally
+  let mut errors := []
+  for (k, name, got, want) in [(0, "plain", plain, raw), (1, "perceived", perceived, view),
+      (2, "prepared", prepared, view)] do
+    let (fp, fn) := tally[k]!
+    if got == "1" && !want then
+      tally := tally.set! k (fp + 1, fn)
+      errors := errors ++ [s!"FALSE_POSITIVE {name} {id}"]
+    else if got == "0" && want then
+      tally := tally.set! k (fp, fn + 1)
+      errors := errors ++ [s!"FALSE_NEGATIVE {name} {id}"]
+    else if got != "0" && got != "1" then
+      throw s!"BAD_INPUT {id}"
+  return (tally, errors)
+
+def runSmartsMatch (lines : Array String) : IO UInt32 := do
+  let mut tally : Tally := #[(0, 0), (0, 0), (0, 0)]
+  let mut bugs := 0
+  let mut hits := 0
+  for line in lines do
+    match judgeSmartsMatch line tally with
+    | .error e => IO.println e; bugs := bugs + 1
+    | .ok (t, errors) =>
+      tally := t
+      for e in errors do IO.println e; bugs := bugs + 1
+      if line.startsWith "fixed-" then IO.println s!"  {(line.splitOn "|").head!.trimAscii}"
+      if ((line.splitOn "|").head!.splitOn " ").getD 1 "" == "1" then hits := hits + 1
+  IO.println s!"smarts_match_cases: {lines.size} plain_matches: {hits}"
+  for (k, name) in [(0, "plain"), (1, "perceived"), (2, "prepared")] do
+    let (fp, fn) := tally[k]!
+    IO.println s!"{name}: false_positive {fp} false_negative {fn}"
+  IO.println s!"BUGS: {bugs}"
+  return if lines.isEmpty || bugs > 0 then 1 else 0
+
 /-! ## reachability upper bound -/
 
 def reachNums (s : String) : List Nat :=
@@ -697,4 +779,5 @@ def main (args : List String) : IO UInt32 := do
   | ["reach"] => runReach lines
   | ["screen"] => runScreen lines
   | ["screen-bonds"] => runScreenBonds lines
-  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|screen-bonds|reach < cases"; return 2
+  | ["smarts-match"] => runSmartsMatch lines
+  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|screen-bonds|smarts-match|reach < cases"; return 2

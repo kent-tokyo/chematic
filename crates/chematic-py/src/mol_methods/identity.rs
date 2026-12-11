@@ -1117,8 +1117,9 @@ impl Mol {
 
     /// IUPAC systematic name with CIP stereochemistry prefix.
     ///
-    /// Like :attr:`iupac_name` but prepends ``(R)-``/``(S)-`` (or multi-centre
-    /// descriptors like ``(1R,2S)-``) when stereocentres are present.
+    /// Like :attr:`iupac_name` but prepends ``(R)-``/``(S)-``/``(E)-``/``(Z)-``
+    /// (or multi-centre descriptors like ``(1R,2S)-``) when stereocentres or
+    /// stereogenic double bonds are present.
     /// Returns an empty string for structures outside the IUPAC naming scope.
     ///
     ///     name = mol.iupac_name_stereo()   # "(R)-butan-2-ol"
