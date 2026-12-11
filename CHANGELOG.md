@@ -70,6 +70,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- RDKit-identical MHFP and SECFP: `chematic_fp::rdkit_mhfp` / `rdkit_secfp`
+  and Python `Mol.rdkit_mhfp`, `Mol.rdkit_secfp`, `Mol.rdkit_secfp_numpy`,
+  `Mol.rdkit_mhfp_shingles` (`rdMHFPFingerprint.MHFPEncoder` `EncodeMol`,
+  `EncodeSECFPMol`, `CreateShinglingFromMol`, RDKit 2026.09; all options).
+  The shingle SMILES come from a port of `pathToSubmol` + `MolToSmiles` on
+  the RDKit model (`chematic_smiles::rdkit::rdkit_mhfp_shingling`), with
+  ring shingles from the relevant cycles. Identical to RDKit 2026.09.3 on
+  rdkit-js 10k, stress-v1 and the ChEMBL 5k corpus, also for all-H-explicit
+  spellings (`scripts/validation/rdkit_mhfp_secfp_parity.py`).
+  `normalize_hydrogens=True` (opt-in) rewrites the molecule as RDKit's
+  canonical SMILES first, so explicit-hydrogen spellings (`[CH3]`, molfile H
+  counts) give one fingerprint (RDKit discussion 9989).
+- `chematic.bulk.rdkit_descriptors(molecules, names=None)`: RDKit's 217 2D
+  descriptors for SMILES strings and/or `Mol` objects in parallel with the
+  GIL released, returning `(names, values, valid)`. Rows stay aligned with
+  the input: an unparsable SMILES or `None` gives a NaN row (RDKit
+  discussion 9703). About 3x faster than a Python loop over
+  `Mol.rdkit_descriptors` on 4 cores.
+
 - `chematic_chem::smarts_stereo::stereo_determination`, Python
   `Mol.stereo_determination` and CLI `chematic stereo-determination`: does a
   chiral SMARTS match every, some or none of the stereoisomers a molecule
@@ -388,6 +407,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   0.09x on drug-like molecules.
 
 ### Fixed
+
+- `mhfp` / `mhfp_config` (chematic's own MinHash fingerprint) gave different
+  values for the same molecule written with redundant hydrogen brackets
+  (`CC(=O)O` vs `[CH3]C(=O)[OH]`, Tanimoto 0.74): a hydrogen count that
+  valence inference would give is now ignored when building fragment
+  shingles. Values for inputs without such brackets are unchanged.
 
 - `chem_diff`: a flipped stereocentre that CIP does not label (sulfoxide
   S, phosphorus, N+) was reported as `inferred`, so `--policy strict`

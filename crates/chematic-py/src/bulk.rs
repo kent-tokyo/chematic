@@ -5,6 +5,7 @@ use pyo3::types::PyDict;
 use rayon::prelude::*;
 
 use crate::Mol;
+use crate::bulk_rdkit::rdkit_descriptors;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -1399,5 +1400,6 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         generate_3d,
         tanimoto_matrix,
         standardize,
+        rdkit_descriptors,
     )
 }

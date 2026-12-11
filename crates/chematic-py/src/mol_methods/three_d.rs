@@ -214,6 +214,123 @@ impl Mol {
     // Sprint 3: charges, structure analysis, 3D shape, conformer tools
     // -----------------------------------------------------------------------
 
+    /// RDKit's MHFP: ``rdMHFPFingerprint.MHFPEncoder(n_permutations,
+    /// seed).EncodeMol(mol, radius, rings, isomeric, kekulize, min_radius)``
+    /// (RDKit 2026.09), ``n_permutations`` unsigned 32-bit minimum hashes.
+    ///
+    /// RDKit writes hydrogens the input spelled out (``[CH3]``, molfile H
+    /// counts) into its shingles, so the same molecule can give different
+    /// values; ``normalize_hydrogens=True`` (chematic option) first rewrites
+    /// the molecule as RDKit's canonical SMILES, which removes that.
+    /// Compare two with :func:`tanimoto_mhfp`. :meth:`mhfp` is
+    /// chematic's own MinHash fingerprint.
+    #[pyo3(signature = (n_permutations = 2048, seed = 42, radius = 3, rings = true, isomeric = false, kekulize = false, min_radius = 1, normalize_hydrogens = false))]
+    #[allow(clippy::too_many_arguments)]
+    fn rdkit_mhfp(
+        &self,
+        n_permutations: usize,
+        seed: u32,
+        radius: u32,
+        rings: bool,
+        isomeric: bool,
+        kekulize: bool,
+        min_radius: u32,
+        normalize_hydrogens: bool,
+    ) -> PyResult<Vec<u32>> {
+        if n_permutations == 0 {
+            return Err(PyValueError::new_err("n_permutations must be positive"));
+        }
+        let options = rdkit_mhfp_options(
+            radius,
+            rings,
+            isomeric,
+            kekulize,
+            min_radius,
+            normalize_hydrogens,
+        );
+        chematic_fp::rdkit_mhfp(&self.inner, n_permutations, seed, &options)
+            .map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+
+    /// RDKit's SECFP: ``MHFPEncoder.EncodeSECFPMol(mol, radius, rings,
+    /// isomeric, kekulize, min_radius, length)`` (RDKit 2026.09) as packed
+    /// bytes (LSB-first). ``normalize_hydrogens`` as in :meth:`rdkit_mhfp`.
+    #[pyo3(signature = (length = 2048, radius = 3, rings = true, isomeric = false, kekulize = false, min_radius = 1, normalize_hydrogens = false))]
+    #[allow(clippy::too_many_arguments)]
+    fn rdkit_secfp(
+        &self,
+        length: usize,
+        radius: u32,
+        rings: bool,
+        isomeric: bool,
+        kekulize: bool,
+        min_radius: u32,
+        normalize_hydrogens: bool,
+    ) -> PyResult<Vec<u8>> {
+        let options = rdkit_mhfp_options(
+            radius,
+            rings,
+            isomeric,
+            kekulize,
+            min_radius,
+            normalize_hydrogens,
+        );
+        chematic_fp::rdkit_secfp(&self.inner, length, &options)
+            .map(|fp| fp.to_le_bytes())
+            .map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+
+    /// :meth:`rdkit_secfp` as a dense NumPy bit vector.
+    #[pyo3(signature = (length = 2048, radius = 3, rings = true, isomeric = false, kekulize = false, min_radius = 1, normalize_hydrogens = false))]
+    #[allow(clippy::too_many_arguments)]
+    fn rdkit_secfp_numpy<'py>(
+        &self,
+        py: Python<'py>,
+        length: usize,
+        radius: u32,
+        rings: bool,
+        isomeric: bool,
+        kekulize: bool,
+        min_radius: u32,
+        normalize_hydrogens: bool,
+    ) -> PyResult<Bound<'py, PyArray1<u8>>> {
+        let packed = self.rdkit_secfp(
+            length,
+            radius,
+            rings,
+            isomeric,
+            kekulize,
+            min_radius,
+            normalize_hydrogens,
+        )?;
+        Ok(packed_fingerprint_to_numpy(py, &packed, length))
+    }
+
+    /// The SMILES shingles behind :meth:`rdkit_mhfp` and :meth:`rdkit_secfp`:
+    /// ``MHFPEncoder.CreateShinglingFromMol(mol, radius, rings, isomeric,
+    /// kekulize, min_radius)`` in RDKit's order.
+    #[pyo3(signature = (radius = 3, rings = true, isomeric = false, kekulize = false, min_radius = 1, normalize_hydrogens = false))]
+    fn rdkit_mhfp_shingles(
+        &self,
+        radius: u32,
+        rings: bool,
+        isomeric: bool,
+        kekulize: bool,
+        min_radius: u32,
+        normalize_hydrogens: bool,
+    ) -> PyResult<Vec<String>> {
+        let options = rdkit_mhfp_options(
+            radius,
+            rings,
+            isomeric,
+            kekulize,
+            min_radius,
+            normalize_hydrogens,
+        );
+        chematic_fp::rdkit_mhfp_shingles(&self.inner, &options)
+            .map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+
     /// Gasteiger–Marsili partial charges, one float per atom of this
     /// molecule, bit-identical to RDKit's ``ComputeGasteigerCharges``.
     ///
@@ -1061,4 +1178,24 @@ fn pharmacophore_version(version: u32) -> PyResult<chematic_fp::PharmacophoreFpV
             "unsupported pharmacophore fingerprint version {version} (expected 1 or 2)"
         ))
     })
+}
+
+fn rdkit_mhfp_options(
+    radius: u32,
+    rings: bool,
+    isomeric: bool,
+    kekulize: bool,
+    min_radius: u32,
+    normalize_hydrogens: bool,
+) -> chematic_fp::RdkitMhfpOptions {
+    chematic_fp::RdkitMhfpOptions {
+        shingling: chematic_fp::RdkitMhfpShinglingParams {
+            radius,
+            rings,
+            isomeric,
+            kekulize,
+            min_radius,
+        },
+        normalize_hydrogens,
+    }
 }
