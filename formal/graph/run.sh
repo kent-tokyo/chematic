@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Differential test: Rust graph edits, MCS and SMARTS screens vs. the Lean 4 specification.
-# GRAPH_MUTANT=0 skips the final mutation check (it rebuilds chematic-smarts twice).
+# GRAPH_MUTANT=0 skips the final mutation checks (each rebuilds chematic-smarts).
 # Needs `lake` (Lean 4, version in lean/lean-toolchain) and cargo on PATH.
 # Exit status is non-zero if Lean flags any Rust result as a bug.
 set -euo pipefail
@@ -13,6 +13,7 @@ mcs_exact_cases="${GRAPH_MCS_EXACT_CASES:-512}"
 mcs_max_atoms="${GRAPH_MCS_MAX_ATOMS:-30}"
 screen_cases="${GRAPH_SCREEN_CASES:-4096}"
 screen_bond_cases="${GRAPH_SCREEN_BOND_CASES:-100000}"
+smarts_match_cases="${GRAPH_SMARTS_MATCH_CASES:-100000}"
 
 (cd "$here/lean" && lake build)
 (cd "$here/harness" && cargo build --release --quiet)
@@ -31,6 +32,10 @@ echo "== screen: atom-only SMARTS (fixed cases + $screen_cases random cases)"
 for seed in 1 2 3; do
   echo "== screen-bonds: bond / two-bond-path bits, seed $seed (fixed cases + $screen_bond_cases random cases)"
   "$harness" screen-bonds "$seed" "$screen_bond_cases" | "$check" screen-bonds || status=1
+done
+for seed in 1 2 3; do
+  echo "== smarts-match: bonded SMARTS vs exhaustive Lean reference, seed $seed (fixed cases + $smarts_match_cases random cases)"
+  "$harness" smarts-match "$seed" "$smarts_match_cases" | "$check" smarts-match | grep -v '^  fixed' || status=1
 done
 echo "== screen-bonds: real molecules with planted queries"
 "$harness" screen-bonds-smiles \
@@ -60,5 +65,7 @@ echo "== mcs: consecutive molecule pairs (<= 24 atoms)"
 if [ "${GRAPH_MUTANT:-1}" != 0 ]; then
   echo "== screen-bonds: mutation check (target path keys keep direction)"
   "$here/mutate-screen-bonds.sh" || status=1
+  echo "== smarts-match: mutation check (unspecified bond also matches double)"
+  "$here/mutate-smarts-match.sh" || status=1
 fi
 exit "$status"
