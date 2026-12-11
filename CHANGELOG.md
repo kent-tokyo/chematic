@@ -79,12 +79,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- MCP tool `compare_smarts`: for an old and a new SMARTS and up to 100
-  `{id, smiles}` rows, the ids the rewrite gains and loses (each with the
-  smallest example), the both/neither counts, and undetermined rows with the
-  reason (invalid molecule, old or new match limit). Each row is matched as
-  `smarts_match` matches it; invalid queries and duplicate ids refuse the
-  request.
+- Python `chematic.bulk.rdkit_tpsa(smiles, n_threads=None)` and
+  `chematic.bulk.rdkit_morgan(smiles, radius=2, nbits=2048,
+  include_chirality=False, n_threads=None)` parse and compute straight from
+  SMILES with the GIL released, without a `Mol` per row; values equal
+  `Mol.rdkit_tpsa` and `Mol.rdkit_ecfp_config`, `None` marks a SMILES that
+  does not parse. The million-row workflow also times these APIs and
+  `SmartsSet.get_matches_smiles` on one thread and on all cores, and checks
+  their output row by row against the per-row worker.
 - RDKit `EmbedParameters` `trackFailures`, `timeout` and
   `enableSequentialRandomSeeds` for RDKit-compatible embedding: Python
   `track_failures=True` makes `Mol.rdkit_embed` / `rdkit_embed_multiple_confs`
@@ -127,6 +129,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   RDKit.js 10k sample): 179/180 single embeddings within 0.01 Å (the miss is
   a salt whose two-fragment embedding already differs without random
   coordinates) and 40/40 three-conformer ensembles (seed 7).
+- MCP tool `compare_smarts`: for an old and a new SMARTS and up to 100
+  `{id, smiles}` rows, the ids the rewrite gains and loses (each with the
+  smallest example), the both/neither counts, and undetermined rows with the
+  reason (invalid molecule, old or new match limit). Each row is matched as
+  `smarts_match` matches it; invalid queries and duplicate ids refuse the
+  request.
 - MCP tool `explain_smarts`: why a SMARTS pattern does or does not match a
   molecule, with the causing conditions, the target atoms and bonds where
   they fail, and alternative SMARTS re-checked with `smarts_match`. The match
