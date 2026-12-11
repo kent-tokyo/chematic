@@ -8,6 +8,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- RDKit `EmbedParameters` `SetBoundsMat`, `boundsMatForceScaling` and
+  `SetCPCI` for RDKit-compatible embedding: `RdkitEmbedExtraOptions`
+  `bounds_matrix` / `bounds_mat_force_scaling` / `cpci` and Python
+  `Mol.rdkit_embed` / `rdkit_embed_multiple_confs` keywords `bounds_matrix`,
+  `bounds_mat_force_scaling` and `cpci={(i, j): charge_product}`. As in RDKit a
+  user bounds matrix is used without smoothing, must match the atom count and
+  is ignored for multi-fragment molecules. Against RDKit 2026.09.3 (seed 42,
+  300 single-fragment molecules from the RDKit.js 10k corpus, 100 per option)
+  coordinates agree within 0.01 Å for 100/100 in each lane.
+
 ## [1.3.5] - 2026-12-11
 
 ### Compatibility
@@ -389,15 +401,6 @@ is new.
   approximate ring finder (the 3 PubChem bis-strapped porphyrins that
   `rdkit_num_atoms` refused). Python `Mol.rdkit_num_atoms()` uses it; aromatic
   inputs on such ring systems still raise.
-- RDKit `EmbedParameters` `SetBoundsMat`, `boundsMatForceScaling` and
-  `SetCPCI` for RDKit-compatible embedding: `RdkitEmbedExtraOptions`
-  `bounds_matrix` / `bounds_mat_force_scaling` / `cpci` and Python
-  `Mol.rdkit_embed` / `rdkit_embed_multiple_confs` keywords `bounds_matrix`,
-  `bounds_mat_force_scaling` and `cpci={(i, j): charge_product}`. As in RDKit a
-  user bounds matrix is used without smoothing, must match the atom count and
-  is ignored for multi-fragment molecules. Against RDKit 2026.09.3 (seed 42,
-  300 single-fragment molecules from the RDKit.js 10k corpus, 100 per option)
-  coordinates agree within 0.01 Å for 100/100 in each lane.
 
 ### Changed
 - MCS from Python and WASM: when `timeout_ms` / `timeoutMs` is given and no
