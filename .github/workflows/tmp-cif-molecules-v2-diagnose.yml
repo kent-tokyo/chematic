@@ -45,7 +45,7 @@ jobs:
       - name: Backtraces of the slow and the aborting file
         continue-on-error: true
         run: |
-          sudo apt-get install -y -q gdb > /dev/null
+          sudo apt-get update -q > /dev/null && sudo apt-get install -y -q gdb > /dev/null
           bin=target/release/examples/cif_molecules_dump
           $bin cod/1551500.cif > /dev/null &
           pid=$!
