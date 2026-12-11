@@ -407,6 +407,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- RDKit-compatible ETKDG on multi-fragment molecules (salts, mixtures) now
+  matches RDKit 2026.09.3: each fragment's ring list is the sorted relevant
+  cycles of the standalone fragment, as RDKit recomputes it on every
+  `getMolFrags` piece, instead of the legacy symmetrized SSSR order that fed
+  ETKDG's flat-ring torsions. Seeded coordinates (seed 42) within 0.01 Å on
+  the RDKit.js 10k multi-fragment rows: 77/136 -> 136/136.
 - `chem_diff`: a flipped stereocentre that CIP does not label (sulfoxide
   S, phosphorus, N+) was reported as `inferred`, so `--policy strict`
   accepted it; `@` and `@@` now count as one mark each and the flip is
