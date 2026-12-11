@@ -36,7 +36,7 @@ On each of these one-million-molecule workloads, chematic was **much faster than
 
 Medians of fresh-process runs on one Apple M4, single thread, using the published wheels (RDKit 2026.9.3; 2025.09.3 for TPSA). For SMARTS, chematic matched all 100 patterns per molecule with one batch call (`SmartsSet`), while RDKit was called once per pattern; both used precompiled patterns. These are specific workloads on one host, not a ranking of whole toolkits, and chematic is not faster everywhere: for example, FPSim2 answers repeated similarity queries faster after its first call. Records: [SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [all speed comparisons](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
-**Against six toolkits.** On one GitHub Linux x86-64 runner with one million ChEMBL molecules, chematic was the fastest of the toolkits measured (RDKit, Open Babel, Indigo, CDK, FPSim2, chemfp) in **14 of 16 operations**. Compared with the next-fastest toolkit, it was 2.5× faster at parsing, 4.9× at canonical SMILES, 4.3× at InChI, 4.0× at ECFP4, 2.7× at SDF reading, 7.5× at SDF writing, 14× at MCS and 48× at tautomer standardization. With 4 threads it was 17× faster than RDKit for ECFP4 and 26× faster for SMARTS. It was **slower at similarity search**, where FPSim2 and chemfp lead. chematic was built from source for this run, and several rows compare the same task rather than identical output. [Toolkit landscape record](https://github.com/kent-tokyo/chematic/pull/1887)
+**Against six toolkits.** On one GitHub Linux x86-64 runner with one million ChEMBL molecules, chematic was the fastest of the toolkits measured (RDKit, Open Babel, Indigo, CDK, FPSim2, chemfp) in **14 of 16 operations**. Compared with the next-fastest toolkit, it was 2.5× faster at parsing, 4.9× at canonical SMILES, 4.3× at InChI, 4.0× at ECFP4, 2.7× at SDF reading, 7.5× at SDF writing, 14× at MCS and 48× at tautomer standardization. With 4 threads it was 17× faster than RDKit for ECFP4 and 26× faster for SMARTS. It was **slower at similarity search**, where FPSim2 and chemfp lead; x86-64 builds now target x86-64-v2 (hardware POPCNT), and the similarity rows will be re-measured with the next release's wheels. chematic was built from source for this run, and several rows compare the same task rather than identical output. [Toolkit landscape record](https://github.com/kent-tokyo/chematic/pull/1887)
 
 ## Install
 
@@ -47,6 +47,8 @@ npm install @kent-tokyo/chematic
 ```
 
 The Python wheels install without a C/C++ compiler. In the browser, WebAssembly processes molecules on the user's device.
+
+From the next release, web pages that only need SMILES, SMARTS, fingerprints, common descriptors and 2D SVG can use the smaller `@kent-tokyo/chematic-lite` package (about 0.75 MB gzipped instead of 4.8 MB, same results as the full package; [README](crates/chematic-wasm-lite/README.md)).
 
 ### v1.3.4 release boundary
 
@@ -59,7 +61,9 @@ The current release is **v1.3.4**. See [release notes](https://github.com/kent-t
 - Find the maximum common substructure (MCS) of a set of molecules.
 - Draw molecules and reactions as SVG for web pages and reports.
 - Compute standard InChI and InChIKey with the IUPAC library (Rust and Python; WASM from the next release).
-- Read protein, nucleic-acid and ligand complexes from mmCIF: ligands via the CCD, sequences, biological assemblies, contacts, superposition, disulfides, metal coordination and secondary structure. Selection, local extraction and writing are planned in the [roadmap](ROADMAP.md#structural-biology-plan).
+- Read protein, nucleic-acid and ligand complexes from mmCIF: ligands via the CCD, sequences, biological assemblies, contacts, superposition, disulfides, metal coordination and secondary structure. On `main` (next release): select atoms with one API, extract the local environment of a selection (also across assembly copies), and write selections as mmCIF or PDB and ligands as SDF and JSON ([structural biology plan](ROADMAP.md#structural-biology-plan)).
+- Build complete, symmetry-distinct molecules from small-molecule crystal CIFs (`cif_molecules`, next release; [crystal scope](docs/reference/crystal_scope.md)).
+- Check data before you trust it (next release): validate SDF files record by record (`chematic validate`), convert with a read-back check for every output format (`chematic convert --checked`), compare two files or molecules aspect by aspect (`chematic diff`), and explain why a SMARTS query does not match ([SMARTS explanation](docs/reference/smarts-explain.md), [SDF validation](docs/reference/sdf-validate.md), [checked conversion](docs/reference/checked-conversion.md)).
 - Read and write MD trajectories (XTC, TRR, DCD and others) and compute RMSD, RMSF and radial distribution functions; extract isosurfaces from volumetric grids (Cube, MRC, XSF, DelPhi PHI).
 
 ## How correctness is established
