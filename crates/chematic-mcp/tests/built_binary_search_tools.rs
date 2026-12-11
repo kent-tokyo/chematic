@@ -17,7 +17,7 @@ const BIN: &str = env!("CARGO_BIN_EXE_chematic-mcp");
 /// transport. Calls whose arguments the tool refuses must be refused on
 /// every transport.
 fn cases() -> Vec<(&'static str, Value)> {
-    vec![
+    [
         (
             "find_mcs_checked",
             json!({ "smiles_list": ["c1ccccc1", "c1ccccc1O"] }),
@@ -33,7 +33,27 @@ fn cases() -> Vec<(&'static str, Value)> {
         ),
         ("find_mcs_checked", json!({ "smiles_list": ["C1CC", "C"] })),
     ]
+    .into_iter()
+    .chain(EXPLAIN_PAIRS.iter().flat_map(|&(smiles, smarts)| {
+        let args = json!({ "smiles": smiles, "smarts": smarts });
+        [("explain_smarts", args.clone()), ("smarts_match", args)]
+    }))
+    .collect()
 }
+
+/// `(smiles, smarts)` explained and matched on every transport.
+const EXPLAIN_PAIRS: &[(&str, &str)] = &[
+    ("c1ccccc1", "[C]"),
+    ("CCO", "CO"),
+    ("C1=CC=CC=C1", "c1ccccc1"),
+    ("c1ccccc1OC", "[$(c[OH])]"),
+    ("C", "[13C]"),
+    ("CC", "CCCC"),
+    ("CCO", "[C"),
+];
+
+/// Index of the first `EXPLAIN_PAIRS` call in `cases()`.
+const EXPLAIN_START: usize = 5;
 
 fn meta() -> Value {
     json!({
@@ -93,7 +113,7 @@ impl Drop for StdioServer {
     }
 }
 
-fn modern(id: i64, method: &str, mut params: Value) -> Value {
+fn modern_request(id: i64, method: &str, mut params: Value) -> Value {
     params
         .as_object_mut()
         .unwrap()
@@ -145,12 +165,12 @@ fn legacy_answers(calls: &[(&str, Value)]) -> (Vec<String>, Vec<Answer>) {
 /// 2026-07-28 stateless stdio: `_meta` on every request.
 fn modern_stdio_answers(calls: &[(&str, Value)]) -> (Value, Vec<Answer>) {
     let mut server = StdioServer::spawn();
-    let list = server.request(&modern(1, "tools/list", json!({})));
+    let list = server.request(&modern_request(1, "tools/list", json!({})));
     let answers = calls
         .iter()
         .enumerate()
         .map(|(i, (name, arguments))| {
-            let response = server.request(&modern(
+            let response = server.request(&modern_request(
                 i as i64 + 2,
                 "tools/call",
                 json!({ "name": name, "arguments": arguments }),
@@ -188,7 +208,7 @@ impl Http {
     }
 
     fn post(&self, method: &str, params: Value, name: Option<&str>) -> Value {
-        let body = modern(1, method, params).to_string();
+        let body = modern_request(1, method, params).to_string();
         let mut request = format!(
             "POST /mcp HTTP/1.1\r\nHost: {}\r\nContent-Type: application/json\r\n\
              Accept: application/json, text/event-stream\r\nMCP-Protocol-Version: 2026-07-28\r\n\
@@ -305,4 +325,36 @@ fn every_transport_lists_the_tools_and_gives_the_same_schema_valid_answers() {
         assert_eq!(plain[key], benzene_phenol[key], "{key}");
     }
     assert_eq!(modern[4], Answer::Refused);
+
+    // explain_smarts decides "matches" exactly as smarts_match does, and
+    // every alternative SMARTS it returns matches under smarts_match.
+    for (k, &(smiles, smarts)) in EXPLAIN_PAIRS.iter().enumerate() {
+        let explained = &modern[EXPLAIN_START + 2 * k];
+        let matched = &modern[EXPLAIN_START + 2 * k + 1];
+        match (explained, matched) {
+            (Answer::Ok(e), Answer::Ok(m)) => {
+                assert_eq!(e["matches"], m["matches"], "{smiles} {smarts}");
+                for cause in e["causes"].as_array().unwrap() {
+                    if let Some(alt) = cause["alternative_smarts"].as_str() {
+                        let mut server = StdioServer::spawn();
+                        let again = modern_answer(&server.request(&modern_request(
+                            1,
+                            "tools/call",
+                            json!({ "name": "smarts_match", "arguments": { "smiles": smiles, "smarts": alt } }),
+                        )));
+                        let Answer::Ok(again) = again else {
+                            panic!("{alt} refused")
+                        };
+                        assert_eq!(again["matches"], true, "{smiles} {alt}");
+                    }
+                }
+            }
+            (Answer::Refused, Answer::Refused) => {}
+            other => panic!("{smiles} {smarts}: {other:?}"),
+        }
+    }
+    let Answer::Ok(kekule) = &modern[EXPLAIN_START + 4] else {
+        panic!("Kekulé benzene refused")
+    };
+    assert_eq!(kekule["status"], "explained");
 }

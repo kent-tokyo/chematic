@@ -17,7 +17,7 @@ for a minimal setup.
 | Authentication, OAuth, or hosted endpoint | Not provided |
 | Resources, prompts, sampling, roots, and tasks | Not advertised or implemented |
 
-The server exposes 21 tools. Twenty run locally. `name_to_smiles` is the only
+The server exposes 22 tools. Twenty-one run locally. `name_to_smiles` is the only
 tool that sends input to PubChem. The registry in
 [`crates/chematic-mcp/src/tools.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-mcp/src/tools.rs)
 is the authoritative inventory and schema source.
@@ -124,7 +124,7 @@ curl -s http://127.0.0.1:3000/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}},"name":"parse_smiles","arguments":{"smiles":"c1ccccc1"}}}'
 ```
 
-## Search tools that report their limits
+## Search tools that report their limits and reasons
 
 `find_mcs` stops after 5 seconds or 1,000,000 search nodes and may then return
 the best candidate found in time. Its output schema is fixed to `mcs`,
@@ -140,6 +140,30 @@ and limits, returns the same three fields, and adds `search_status`:
 
 When `search_status` is `exhaustive`, the three shared fields equal the
 `find_mcs` answer for the same input.
+
+`explain_smarts` takes `smiles` and `smarts` and says why the pattern does or
+does not match. Whether it matches is decided exactly as `smarts_match`
+decides it: the molecule as written, with no aromaticity re-perception (a
+Kekulé `C1=CC=CC=C1` does not match `c1ccccc1`), and the same 10,000-match and
+visit limits. Only on a miss does the explainer run. It uses
+`chematic_smarts::explain_substructure`, which shares those semantics, not the
+Rust `explain_smarts`, which re-perceives aromaticity first.
+
+| Field | Content |
+|---|---|
+| `status` | `matched`, `explained`, `unexplained`, `unsupported` or `limit_exceeded` |
+| `matches` | `smarts_match`'s `matches`; `null` only when `smarts_match` itself hit a limit |
+| `summary` | Plain-text report |
+| `match_atoms` | First embedding when the pattern matches |
+| `causes` | Smallest sets of dropped conditions that make the pattern match: each condition with its query atom or bond, the target atoms and bonds where it fails, the relaxed SMARTS and an alternative SMARTS |
+| `atom_diagnostics` | Query atoms that no target atom satisfies, with a per-term census |
+| `search_limit` | `match_budget` (the `smarts_match` limit), `attempts` or `visit_budget`, or `null` |
+| `cause_search` | `smallest_only` (larger relaxations were not tried after the smallest causes were found), `capped` (16 causes), `stopped_at_limit`, `complete` or `not_run` |
+
+Every `relaxed_smarts` and `alternative_smarts` returned was passed back
+through the `smarts_match` matcher and matches the molecule; one that did not
+would be returned as `null`. The explainer's fixed cases are in the
+[SMARTS explanation reference](smarts-explain.md).
 
 ## HTTP errors and limits
 
@@ -169,7 +193,7 @@ timeout. The same depth and payload checks apply to stdio.
   browser origins. No CORS headers are emitted.
 - The server provides no TLS, authentication, OAuth, or authorization. Put a
   non-loopback deployment behind controls you operate.
-- Twenty tools keep their inputs in the local process. `name_to_smiles` sends
+- Twenty-one tools keep their inputs in the local process. `name_to_smiles` sends
   the supplied name to the public PubChem HTTPS API with a 10-second timeout.
 
 ## Conformance and implementation

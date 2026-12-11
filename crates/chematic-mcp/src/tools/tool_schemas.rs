@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 /// Number of tools this server exposes. A single source of truth so
 /// registry-invariant tests (`exactly N unique names`, negative controls
 /// for "duplicate a tool name" / "remove a tool") never hardcode `20` twice.
-pub const TOOL_COUNT: usize = 21;
+pub const TOOL_COUNT: usize = 22;
 
 pub fn list_tools() -> Value {
     let tools = vec![
@@ -18,6 +18,7 @@ pub fn list_tools() -> Value {
         ecfp4_schema(),
         tanimoto_schema(),
         smarts_match_schema(),
+        explain_smarts_schema(),
         canonical_smiles_schema(),
         find_mcs_schema(),
         find_mcs_checked_schema(),
@@ -180,6 +181,116 @@ fn smarts_match_schema() -> Value {
                             }
                         },
                         "required": ["matches", "match_count", "atom_maps"]
+                    }
+                }
+    )
+}
+
+fn explain_smarts_schema() -> Value {
+    let int = json!({ "type": "integer", "minimum": 0 });
+    let int_list = json!({ "type": "array", "items": int });
+    let condition = json!({
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+            "site": { "type": "string", "enum": ["atom", "bond"] },
+            "query_atom": { "type": ["integer", "null"], "minimum": 0 },
+            "query_bond": { "type": ["integer", "null"], "minimum": 0 },
+            "query_atoms": int_list,
+            "kind": { "type": "string" },
+            "smarts": { "type": "string" },
+            "requirement": { "type": "string" }
+        },
+        "required": ["site", "query_atom", "query_bond", "query_atoms", "kind", "smarts", "requirement"]
+    });
+    let cause = json!({
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+            "conditions": { "type": "array", "items": condition },
+            "target_atoms": int_list,
+            "observations": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "condition": int,
+                        "target_atoms": int_list,
+                        "target_bond": { "type": ["integer", "null"], "minimum": 0 },
+                        "value": { "type": "string" }
+                    },
+                    "required": ["condition", "target_atoms", "target_bond", "value"]
+                }
+            },
+            "relaxed_smarts": { "type": ["string", "null"] },
+            "alternative_smarts": { "type": ["string", "null"] },
+            "nested_summary": { "type": ["string", "null"] }
+        },
+        "required": ["conditions", "target_atoms", "observations", "relaxed_smarts", "alternative_smarts", "nested_summary"]
+    });
+    let diagnostic = json!({
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+            "query_atom": int,
+            "smarts": { "type": "string" },
+            "terms": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "kind": { "type": "string" },
+                        "smarts": { "type": "string" },
+                        "requirement": { "type": "string" },
+                        "satisfied_alone": int,
+                        "others_satisfied": int,
+                        "observed": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": { "value": { "type": "string" }, "count": int },
+                                "required": ["value", "count"]
+                            }
+                        }
+                    },
+                    "required": ["kind", "smarts", "requirement", "satisfied_alone", "others_satisfied", "observed"]
+                }
+            }
+        },
+        "required": ["query_atom", "smarts", "terms"]
+    });
+    json!(
+        {
+                    "name": "explain_smarts",
+                    "description": "Explain why a SMARTS pattern does or does not match a molecule. The match decision is exactly smarts_match's (the molecule as written, no aromaticity re-perception, same limits). On a miss it reports the smallest sets of query conditions whose removal makes the pattern match (causes), the target atoms and bonds where they fail, and an alternative SMARTS that was re-checked with smarts_match. cause_search says whether larger relaxations were skipped after the smallest causes were found (smallest_only), the cause list hit its cap (capped), or a search limit stopped the explanation (stopped_at_limit, with search_limit).",
+                    "inputSchema": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "smarts": { "type": "string", "description": "SMARTS pattern", "minLength": 1, "maxLength": 100000 },
+                            "smiles": { "type": "string", "description": "Molecule SMILES to search in", "minLength": 1, "maxLength": 100000 }
+                        },
+                        "required": ["smarts", "smiles"]
+                    },
+                    "outputSchema": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "status": { "type": "string", "enum": ["matched", "explained", "unexplained", "unsupported", "limit_exceeded"] },
+                            "matches": { "type": ["boolean", "null"] },
+                            "summary": { "type": "string" },
+                            "match_atoms": int_list,
+                            "atom_diagnostics": { "type": "array", "items": diagnostic },
+                            "causes": { "type": "array", "items": cause },
+                            "search_limit": { "type": ["string", "null"], "enum": ["match_budget", "attempts", "visit_budget", null] },
+                            "cause_search": { "type": "string", "enum": ["not_run", "complete", "smallest_only", "capped", "stopped_at_limit"] },
+                            "attempts": int,
+                            "unsupported_reason": { "type": ["string", "null"] }
+                        },
+                        "required": ["status", "matches", "summary", "match_atoms", "atom_diagnostics", "causes", "search_limit", "cause_search", "attempts", "unsupported_reason"]
                     }
                 }
     )
