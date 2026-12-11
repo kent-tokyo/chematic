@@ -754,6 +754,15 @@ impl MolHandle {
         chematic_iupac::name(&self.inner).unwrap_or_default()
     }
 
+    /// IUPAC name with CIP stereo descriptors: `(R)-butan-2-ol`,
+    /// `(E)-but-2-ene`, `(2R,3S)-3-methylpentan-2-ol`.
+    ///
+    /// Returns an empty string when the structure is outside the naming
+    /// scope or a stereo descriptor cannot be given a locant.
+    pub fn iupac_name_stereo(&self) -> String {
+        chematic_chem::iupac_name_stereo(&self.inner).unwrap_or_default()
+    }
+
     /// Assign CIP (R/S/E/Z) stereocenters and return JSON.
     ///
     /// Format: `{"centers":[{"atom":0,"code":"R"},{"atom":3,"code":"E"}]}`

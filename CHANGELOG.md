@@ -29,6 +29,15 @@ is new.
 
 ### Performance
 
+- `SmartsSet` target screening is cheaper: bond classes are evaluated once
+  per distinct bond order instead of per bond, label-pair edge counts use a
+  dense table instead of hashed keys when the set has at most about 100
+  distinct atom labels, two-bond path filtering uses a bit set, and atom
+  degree and hydrogen count come from one neighbour pass. With the release
+  build profile, 2,000 ChEMBL molecules (parse + match against 100 PAINS
+  patterns) take 7% fewer instructions. Matches are unchanged against main on
+  36k molecules for both the 100-pattern set and the 480-pattern PAINS
+  catalog plus 20 extra patterns.
 - RDKit-model gate and ring work trimmed: the parse-time check of whether a
   molecule needs RDKit's own sanitization judges two-ring aromatic systems
   (indole, quinoline, purine, ...) ring by ring from their three paths
@@ -89,6 +98,60 @@ is new.
 
 ### Added
 
+- RDKit `EmbedParameters` `trackFailures`, `timeout` and
+  `enableSequentialRandomSeeds` for RDKit-compatible embedding: Python
+  `track_failures=True` makes `Mol.rdkit_embed` / `rdkit_embed_multiple_confs`
+  return `(result, failures)` with RDKit's `GetFailureCounts()` per
+  `EmbedFailureCauses` name; Rust `rdkit_embed_molecule_tracked` /
+  `rdkit_embed_multiple_confs_tracked` and `RDKIT_EMBED_FAILURE_CAUSES`.
+  Conformer seeds that overflow `(i + 1) * randomSeed` now use RDKit's folded
+  hash in these functions instead of an error. Against RDKit 2026.09.3: failure
+  counts identical on 782/782 RDKit.js 10k rows (seed 42), and 81/81
+  four-conformer ensembles with sequential seeds (half with random
+  coordinates) plus failure counts.
+- Space-group table: `chematic_mol::space_group` / `chematic.space_group`
+  map Hermann-Mauguin names (full, short, `P2(1)/c`, `R -3:H`), IT numbers
+  and Hall symbols to the 530 International Tables settings plus 34 common
+  extras, with operations generated from the Hall symbol. All 564 operation
+  sets equal gemmi 0.7.5's; the 530 standard ones also equal spglib 2.8.0's.
+  Names that fit several settings (unstated origin choice) are refused with
+  the candidates listed. See `docs/reference/space-groups.md`.
+- `cif_molecules` now fills the cell of a CIF that declares its space
+  group but lists no operations (Hall symbol, else name, else a number with
+  one standard setting; rhombohedral axes from the cell) instead of
+  refusing it; `space_group_table = false` restores the refusal. New
+  `parse_cif_periodic_structure_with_space_group` does the same for
+  periodic structures, and `write_cif_periodic_structure_with_space_group`
+  writes an asymmetric unit with its space-group name, Hall symbol and
+  operation list.
+- BigSMILES copolymers: `read_bigsmiles` / `AnnotatedMol.from_bigsmiles`
+  convert a stochastic object with several repeat units into a `COP`
+  S-group (`SUBTYPE RAN`) with one child `SRU` per unit, and
+  `write_bigsmiles` / `to_bigsmiles` write such a molecule (or one read from
+  a MOL block) back. RDKit 2026.09.3 reads the written V2000/V3000 blocks
+  with the same S-groups, and its V3000 output converts back (10/10 cases).
+- RDKit `EmbedParameters` `useRandomCoords`, `boxSizeMult`, `randNegEig`,
+  `optimizerForceTol` and `basinThresh` for RDKit-compatible embedding:
+  Python `Mol.rdkit_embed` / `rdkit_embed_multiple_confs` keyword arguments of
+  the same names, Rust `RdkitEmbedExtraOptions` with
+  `rdkit_embed_molecule_ext` / `rdkit_embed_multiple_confs_ext`. Random starts
+  embed in four dimensions, run the fourth-dimension minimization and use
+  `basinThresh = 1e8`, as RDKit does. Against RDKit 2026.09.3 (seed 42,
+  RDKit.js 10k sample): 179/180 single embeddings within 0.01 Å (the miss is
+  a salt whose two-fragment embedding already differs without random
+  coordinates) and 40/40 three-conformer ensembles (seed 7).
+- MCP tool `explain_smarts`: why a SMARTS pattern does or does not match a
+  molecule, with the causing conditions, the target atoms and bonds where
+  they fail, and alternative SMARTS re-checked with `smarts_match`. The match
+  decision is `smarts_match`'s own (no aromaticity re-perception); on the 319
+  explainer fixtures and 24 fixed feature cases (aromatic, Kekulé, ring,
+  isotope, stereo, recursive) every decided case agrees with `smarts_match`.
+- MCP tool `find_mcs_checked`: the `find_mcs` result plus `search_status`
+  (`exhaustive`, `timed_out`, `resource_limited`), so a client can tell a
+  proven maximum from the best candidate found before the 5-second or
+  search-node limit, and an empty result with no common atom from one cut
+  off before any candidate. `find_mcs`'s description now states that it may
+  return such a candidate.
 - `chematic_chem::smarts_stereo::stereo_determination`, Python
   `Mol.stereo_determination` and CLI `chematic stereo-determination`: does a
   chiral SMARTS match every, some or none of the stereoisomers a molecule
@@ -320,7 +383,40 @@ is new.
   inputs on such ring systems still raise.
 
 ### Changed
+- MCS from Python and WASM: when `timeout_ms` / `timeoutMs` is given and no
+  node limit is, the timeout alone bounds the search, as in RDKit `FindMCS`.
+  Before, the default one-million-node cap stopped hard pairs after 0.2-0.5 s
+  with a `resource_limit` error long before the timeout. On the 200 ChEMBL
+  pairs of the toolkit-landscape aligned MCS lane, the 3 pairs only RDKit
+  finished now finish in 0.4-1.8 s with RDKit's atom and bond counts (RDKit
+  1.8-9.8 s), and 5 more pairs that neither finished before now finish
+  under the 10 s timeout. An explicit `max_search_nodes` still applies.
 
+- IUPAC names cover many more structures (#1907): a general namer, used
+  when the specific ones refuse, handles one benzene ring plus saturated
+  chains with acid, amide, alcohol and amine parents, compound prefixes
+  (`2-methylpropyl`, `propan-2-yl`, `tert-butyl`, `2-aminoethyl`,
+  `4-(2-methylpropyl)phenyl`, `acetyloxy`, alkoxy, phenoxy, acyl, carboxy,
+  carbamoyl), N-substituted amides, esters with any alkyl/aryl part, urea and
+  1:1 salts (`sodium acetate`, `potassium chloride`). Of the 30 common
+  molecules in #1907, 22 are named (was 14); aspirin is
+  `2-(acetyloxy)benzoic acid`, ibuprofen
+  `2-[4-(2-methylpropyl)phenyl]propanoic acid`, paracetamol
+  `N-(4-hydroxyphenyl)acetamide`, dopamine
+  `4-(2-aminoethyl)benzene-1,2-diol`, alanine `(S)-2-aminopropanoic acid`.
+  On 29k corpus molecules 544 are named (was 434) and 538 of them parse back
+  with OPSIN 2.8 to the same standard InChI (was about 170).
+- IUPAC names refuse what they used to misname: isotopes, radicals, dummy
+  atoms, charged single molecules (`[O-]c1ccccc1` was `phenol`), atoms above
+  their standard valence, branched ester alcohol parts (`hexyl acetate` for a
+  branched hexyl), 10-membered aromatic rings (`naphthalene`) and diazines
+  other than pyrimidine (now `pyrazine` / `pyridazine`).
+- IUPAC names: `iupac_name_stereo` writes E/Z descriptors for
+  stereogenic double bonds (`(E)-but-2-ene`), and the unsubstituted C1/C2
+  acids and their derivatives use the IUPAC 2013 retained preferred names
+  (`acetic acid`, `methyl acetate`, `acetamide`, `acetonitrile`,
+  `formic acid`, `formonitrile`) instead of `ethanoic acid` etc. The WASM
+  `MolHandle` gains `iupac_name_stereo()` (#1907).
 - SMARTS `[R<n>]` with n >= 1 now counts the rings an atom is in over the
   relevant cycles (the union of all minimum cycle bases), the ring list RDKit
   2026.09 uses, instead of one SSSR. Results change only where the SSSR has
@@ -383,6 +479,12 @@ is new.
 
 ### Fixed
 
+- RDKit-compatible ETKDG on multi-fragment molecules (salts, mixtures) now
+  matches RDKit 2026.09.3: each fragment's ring list is the sorted relevant
+  cycles of the standalone fragment, as RDKit recomputes it on every
+  `getMolFrags` piece, instead of the legacy symmetrized SSSR order that fed
+  ETKDG's flat-ring torsions. Seeded coordinates (seed 42) within 0.01 Å on
+  the RDKit.js 10k multi-fragment rows: 77/136 -> 136/136.
 - `chem_diff`: a flipped stereocentre that CIP does not label (sulfoxide
   S, phosphorus, N+) was reported as `inferred`, so `--policy strict`
   accepted it; `@` and `@@` now count as one mark each and the flip is
@@ -447,6 +549,9 @@ is new.
 
 ### Validation
 
+- Standard InChI / InChIKey for the 30 common molecules of #1906 match
+  RDKit 2026.09.3 (IUPAC InChI 1.07) 30/30; the pure-Rust approximation is
+  checked to keep its non-standard `InChI=1/` prefix.
 - Lean 4 (`formal/graph`): the bond and two-bond-path bits a
   `PreparedQuery` requires are proved never to reject a target the query
   embeds in (queries without parallel bonds; any atom order or path
@@ -458,6 +563,11 @@ is new.
   when a valid atom assignment exists. On 300,051 queries (≤ 4 atoms) and
   targets (≤ 6 atoms) the plain, perceived and prepared matchers have 0 false
   positives and 0 false negatives against it.
+- Lean 4 (`formal/graph`): ring membership (`[R]`) is specified as "a simple
+  cycle passes through the atom" with a proved decision procedure. `[R]` and
+  `[!R]` agree with it on every atom of 300,042 generated graphs and 3,256
+  ChEMBL molecules; a 2-core implementation, which also counts a chain
+  joining two rings, is caught.
 - 3D holdout v6 (pre-registered, 300 PDB ligands released 2021H1, three
   seeds, RDKit 2026.09.3): the basin first pick passed every rule (top-1 290
   vs 282 energy first, top-5/top-10 equal at 479/520). The gain is about 1 %

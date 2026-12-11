@@ -54,3 +54,7 @@ chematic-smarts = { path = "../chematic-smarts" }
 [[example]]
 name = "cif_molecules_dump"
 required-features = ["crystal"]
+
+[[example]]
+name = "space_group_cod_check"
+required-features = ["crystal"]

@@ -1,18 +1,18 @@
 //! IUPAC naming with CIP stereo prefix.
 //!
-//! Wraps [`chematic_iupac::name`] and prepends `(R)-`, `(S)-`, or multi-centre
-//! descriptors like `(1R,2S)-` when the molecule contains CIP-assigned
-//! stereocentres.
+//! Wraps [`chematic_iupac::name`] and prepends `(R)-`, `(S)-`, `(E)-`, `(Z)-`,
+//! or multi-centre descriptors like `(1R,2S)-` when the molecule contains
+//! CIP-assigned stereocentres or stereogenic double bonds.
 
-use chematic_core::{AtomIdx, CipCode, Molecule};
+use chematic_core::{AtomIdx, BondOrder, CipCode, Molecule};
 use chematic_iupac::IupacError;
 
 /// Generate a local IUPAC name with CIP stereochemistry prefix.
 ///
 /// Calls [`chematic_iupac::name_with_numbering`] for the base name and its
 /// parent-chain numbering, then [`crate::assign_cip_with_mode`] in
-/// [`crate::CipMode::Accurate`] to collect R/S assignments. One stereocentre is written without a locant:
-/// `(R)-butan-2-ol`. Several are written with the parent-chain locants the
+/// [`crate::CipMode::Accurate`] to collect R/S and E/Z assignments. One
+/// descriptor is written without a locant: `(R)-butan-2-ol`, `(E)-but-2-ene`. Several are written with the parent-chain locants the
 /// base name uses, in locant order: `(2R,3S)-3-methylpentan-2-ol`. When both
 /// numbering directions give the name the same locants, the direction that
 /// gives `R` the lower locant at the first difference is used (IUPAC
@@ -36,38 +36,62 @@ pub fn iupac_name_stereo(mol: &Molecule) -> Result<String, IupacError> {
     if !cip.unresolved.is_empty() {
         return Err(IupacError::NotSupported);
     }
-    let rs_pairs: Vec<(AtomIdx, char)> = cip
+    // Tetrahedral R/S centres and E/Z double bonds. An E/Z code sits on one
+    // atom of the double bond; its locant is the lower one of the two ends.
+    let descriptors: Vec<(Vec<AtomIdx>, char)> = cip
         .assignments
         .iter()
-        .filter_map(|(idx, code)| match code {
-            CipCode::R => Some((*idx, 'R')),
-            CipCode::S => Some((*idx, 'S')),
+        .filter_map(|&(idx, code)| match code {
+            CipCode::R => Some((vec![idx], 'R')),
+            CipCode::S => Some((vec![idx], 'S')),
+            CipCode::E | CipCode::Z => {
+                let partner = mol
+                    .neighbors(idx)
+                    .find(|&(_, b)| mol.bond(b).order == BondOrder::Double)
+                    .map(|(nb, _)| nb)?;
+                Some((
+                    vec![idx, partner],
+                    if code == CipCode::E { 'E' } else { 'Z' },
+                ))
+            }
             _ => None,
         })
         .collect();
 
-    match rs_pairs.as_slice() {
+    match descriptors.as_slice() {
         [] => return Ok(base),
         [(_, code)] => return Ok(format!("({code})-{base}")),
         _ => {}
     }
 
-    // Each valid numbering gives every stereocentre a locant; pick the
-    // lowest locant set, then `R` before `S` at the first difference.
+    // IUPAC P-31.1.4.3.4/5: at the first point of difference, Z gets the
+    // lower locant before E, and R before S.
+    let rank = |c: char| matches!(c, 'E' | 'S') as u8;
+
+    // Each valid numbering gives every descriptor a locant; pick the
+    // lowest locant set, then Z/R before E/S at the first difference.
     let best = numbered
         .numberings
         .iter()
         .filter_map(|chain| {
-            let mut labelled: Vec<(usize, char)> = rs_pairs
+            let mut labelled: Vec<(usize, char)> = descriptors
                 .iter()
-                .map(|&(atom, code)| chain.iter().position(|&c| c == atom).map(|p| (p + 1, code)))
+                .map(|(atoms, code)| {
+                    let positions: Option<Vec<usize>> = atoms
+                        .iter()
+                        .map(|a| chain.iter().position(|c| c == a))
+                        .collect();
+                    positions
+                        .and_then(|p| p.into_iter().min())
+                        .map(|p| (p + 1, *code))
+                })
                 .collect::<Option<_>>()?;
             labelled.sort_unstable();
             Some(labelled)
         })
         .min_by(|a, b| {
             let locants = |v: &[(usize, char)]| v.iter().map(|&(l, _)| l).collect::<Vec<_>>();
-            let codes = |v: &[(usize, char)]| v.iter().map(|&(_, c)| c).collect::<Vec<_>>();
+            let codes = |v: &[(usize, char)]| v.iter().map(|&(_, c)| rank(c)).collect::<Vec<_>>();
             locants(a)
                 .cmp(&locants(b))
                 .then_with(|| codes(a).cmp(&codes(b)))
@@ -149,6 +173,27 @@ mod tests {
         assert_eq!(
             iupac_name_stereo(&mol).unwrap(),
             "(2S,3S)-2,3-dichlorobutane"
+        );
+    }
+
+    #[test]
+    fn double_bond_gets_e_or_z_prefix() {
+        assert_eq!(
+            iupac_name_stereo(&parse("C/C=C/C").unwrap()).unwrap(),
+            "(E)-but-2-ene"
+        );
+        assert_eq!(
+            iupac_name_stereo(&parse("C/C=C\\C").unwrap()).unwrap(),
+            "(Z)-but-2-ene"
+        );
+        assert_eq!(
+            iupac_name_stereo(&parse("CC/C=C/C").unwrap()).unwrap(),
+            "(E)-pent-2-ene"
+        );
+        // No stereo given: no prefix.
+        assert_eq!(
+            iupac_name_stereo(&parse("CC=CC").unwrap()).unwrap(),
+            "but-2-ene"
         );
     }
 
