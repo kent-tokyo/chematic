@@ -76,6 +76,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   reason (invalid molecule, old or new match limit). Each row is matched as
   `smarts_match` matches it; invalid queries and duplicate ids refuse the
   request.
+- RDKit `EmbedParameters` `useRandomCoords`, `boxSizeMult`, `randNegEig`,
+  `optimizerForceTol` and `basinThresh` for RDKit-compatible embedding:
+  Python `Mol.rdkit_embed` / `rdkit_embed_multiple_confs` keyword arguments of
+  the same names, Rust `RdkitEmbedExtraOptions` with
+  `rdkit_embed_molecule_ext` / `rdkit_embed_multiple_confs_ext`. Random starts
+  embed in four dimensions, run the fourth-dimension minimization and use
+  `basinThresh = 1e8`, as RDKit does. Against RDKit 2026.09.3 (seed 42,
+  RDKit.js 10k sample): 179/180 single embeddings within 0.01 Å (the miss is
+  a salt whose two-fragment embedding already differs without random
+  coordinates) and 40/40 three-conformer ensembles (seed 7).
 - MCP tool `explain_smarts`: why a SMARTS pattern does or does not match a
   molecule, with the causing conditions, the target atoms and bonds where
   they fail, and alternative SMARTS re-checked with `smarts_match`. The match
