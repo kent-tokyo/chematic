@@ -592,3 +592,22 @@ fn single_atom_threshold_matches_full_unique_search() {
         }
     }
 }
+
+#[test]
+fn ring_count_uses_rdkit_relevant_cycles_on_macrocycle() {
+    // Two fused aromatic cations joined by a macrocycle. RDKit 2026.09.3
+    // counts no atom in exactly two rings (its ring list holds all four
+    // equally small macrocycle alternatives); a plain SSSR keeps only one
+    // and leaves fused atoms in two rings.
+    let mol = chematic_smiles::parse(
+        "c1cc2cc(c1)-c1cccc(c1)C[n+]1ccc(c3ccccc31)NCCCCCCCCCCNc1cc[n+](c3ccccc13)C2",
+    )
+    .unwrap();
+    let r2 = crate::parse_smarts("[R2][R2]").unwrap();
+    assert!(crate::find_matches(&r2, &mol).is_empty());
+    let r5 = crate::parse_smarts("[R5]").unwrap();
+    assert_eq!(crate::find_matches(&r5, &mol).len(), 10);
+    // `[R0]` stays plain ring membership.
+    let r0 = crate::parse_smarts("[R0]").unwrap();
+    assert_eq!(crate::find_matches(&r0, &mol).len(), 0);
+}

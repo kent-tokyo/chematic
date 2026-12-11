@@ -61,6 +61,7 @@ fn first_anchored_match_per_atom_impl(
         visit_budget: std::cell::Cell::new(u64::MAX),
         budget_exhausted: std::cell::Cell::new(false),
         min_ring_size_by_atom: std::cell::RefCell::new(None),
+        ring_counts: std::cell::OnceCell::new(),
         cycle_atoms: std::cell::OnceCell::new(),
         prune_warmup: std::cell::Cell::new(0),
         plans: std::cell::RefCell::new(plans),

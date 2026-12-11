@@ -70,6 +70,8 @@ struct EvalCtx<'a> {
     /// which needs no such cache -- it's a direct scan of `rings` per query, same as
     /// before this variant existed.
     min_ring_size_by_atom: std::cell::RefCell<Option<Vec<Option<u8>>>>,
+    /// Per-atom ring counts for `[R<n>]` (n >= 1), see [`ring_count`].
+    ring_counts: std::cell::OnceCell<Vec<u8>>,
     /// Target atoms lying on a cycle of the full molecular graph, or `None`
     /// when that cannot be derived exactly from the ring-eligible bond flags
     /// (the molecule has zero-order/dative/query bonds, which a `~` query bond
@@ -394,6 +396,7 @@ pub use prepared::PreparedQuery;
 mod anchored;
 mod prefilter;
 pub use anchored::{AnchoredQuerySet, first_anchored_match_per_atom};
+mod ring_count;
 mod set;
 pub(crate) use prefilter::passes_size_and_element_screen;
 use prefilter::{element_counts_allow_match, implied_atomic_number};
@@ -467,6 +470,7 @@ fn exists_match(
         visit_budget: std::cell::Cell::new(config.max_visit_budget.unwrap_or(u64::MAX)),
         budget_exhausted: std::cell::Cell::new(false),
         min_ring_size_by_atom: std::cell::RefCell::new(None),
+        ring_counts: std::cell::OnceCell::new(),
         cycle_atoms: std::cell::OnceCell::new(),
         prune_warmup: std::cell::Cell::new(0),
         plans: std::cell::RefCell::new(FxHashMap::default()),
@@ -566,6 +570,7 @@ fn run_match_recursive(
         visit_budget: std::cell::Cell::new(config.max_visit_budget.unwrap_or(u64::MAX)),
         budget_exhausted: std::cell::Cell::new(false),
         min_ring_size_by_atom: std::cell::RefCell::new(None),
+        ring_counts: std::cell::OnceCell::new(),
         cycle_atoms: std::cell::OnceCell::new(),
         prune_warmup: std::cell::Cell::new(0),
         plans: std::cell::RefCell::new(FxHashMap::default()),
@@ -1049,14 +1054,8 @@ fn eval_atom_primitive(p: &AtomPrimitive, idx: AtomIdx, ctx: &EvalCtx<'_>) -> bo
         AtomPrimitive::TotalConnectivity(x) => {
             ctx.mol.neighbors(idx).count() as u8 + implicit_hcount(ctx.mol, idx) == *x
         }
-        AtomPrimitive::RingCount(n) => {
-            ctx.rings()
-                .rings()
-                .iter()
-                .filter(|r| r.contains(&idx))
-                .count() as u8
-                == *n
-        }
+        AtomPrimitive::RingCount(0) => !ctx.in_any_ring(idx),
+        AtomPrimitive::RingCount(n) => ctx.ring_count(idx) == *n,
         AtomPrimitive::Hybridization(h) => eval_hybridization(idx, ctx, *h),
         // An unlabelled atom has isotope 0, as in RDKit (`[0C]` matches it).
         AtomPrimitive::Isotope(mass) => {
