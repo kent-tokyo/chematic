@@ -332,6 +332,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   inputs on such ring systems still raise.
 
 ### Changed
+- MCS from Python and WASM: when `timeout_ms` / `timeoutMs` is given and no
+  node limit is, the timeout alone bounds the search, as in RDKit `FindMCS`.
+  Before, the default one-million-node cap stopped hard pairs after 0.2-0.5 s
+  with a `resource_limit` error long before the timeout. On the 200 ChEMBL
+  pairs of the toolkit-landscape aligned MCS lane, the 3 pairs only RDKit
+  finished now finish in 0.4-1.8 s with RDKit's atom and bond counts (RDKit
+  1.8-9.8 s), and 5 more pairs that neither finished before now finish
+  under the 10 s timeout. An explicit `max_search_nodes` still applies.
 
 - IUPAC names cover many more structures (#1907): a general namer, used
   when the specific ones refuse, handles one benzene ring plus saturated
