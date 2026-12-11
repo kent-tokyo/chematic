@@ -35,7 +35,7 @@ jobs:
               code=$?
               echo "{\"file\": \"$f\", \"error\": \"exit=$code\"}" >> dump.jsonl
               echo "FAIL $f exit=$code $(tail -c 300 err.txt)"
-              echo "META $f atoms=$(grep -cE '^[[:space:]]*[A-Z][a-z]?[0-9A-Za-z_]*[[:space:]]+[A-Z][a-z]?[[:space:]]+-?[0-9.]' "$f") symops=$(grep -cE \"^[[:space:]]*'?[-+xyz0-9./ ]*,[-+xyz0-9./ ]*,\" \"$f\")"
+              echo "META $f atom_lines=$(grep -cE '^[[:space:]]*[A-Z][a-z]?[0-9A-Za-z_]*[[:space:]]+[A-Z][a-z]?[[:space:]]+-?[0-9.]' "$f")"
               grep -E '_cell_length|_space_group_name_H-M|_symmetry_space_group_name_H-M|_cell_formula_units_Z' "$f" | sed "s|^|META $f |"
             fi
             echo "TIME $f $(echo "$(date +%s.%N) - $start" | bc)"
