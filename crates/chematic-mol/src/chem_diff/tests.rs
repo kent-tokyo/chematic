@@ -210,7 +210,14 @@ fn every_status_has_a_name_and_pairs_report_differences() {
     .collect();
     assert_eq!(
         names,
-        ["preserved", "normalized", "inferred", "unverified", "lost", "changed"]
+        [
+            "preserved",
+            "normalized",
+            "inferred",
+            "unverified",
+            "lost",
+            "changed"
+        ]
     );
     // Each pair exercises a different comparison; the report must name at
     // least one difference and render every aspect.

@@ -188,11 +188,23 @@ fn format_errors_and_field_checks() {
     let opts = HubOptions::default();
     let input = b"CCO ethanol\n";
     assert!(matches!(
-        hub_convert_checked(input, "smi", "no-such-format", &opts, HubCheckPolicy::Strict),
+        hub_convert_checked(
+            input,
+            "smi",
+            "no-such-format",
+            &opts,
+            HubCheckPolicy::Strict
+        ),
         Err(HubError::UnknownFormat(_))
     ));
     assert!(matches!(
-        hub_convert_checked(input, "no-such-format", "sdf", &opts, HubCheckPolicy::Strict),
+        hub_convert_checked(
+            input,
+            "no-such-format",
+            "sdf",
+            &opts,
+            HubCheckPolicy::Strict
+        ),
         Err(HubError::UnknownFormat(_))
     ));
     if let Some(f) = HUB_FORMATS.iter().find(|f| f.read && !f.write) {
@@ -207,7 +219,10 @@ fn format_errors_and_field_checks() {
             Err(HubError::NotReadable(_))
         ));
     }
-    assert_eq!(HubCheckPolicy::parse("report"), Some(HubCheckPolicy::ReportOnly));
+    assert_eq!(
+        HubCheckPolicy::parse("report"),
+        Some(HubCheckPolicy::ReportOnly)
+    );
     assert_eq!(HubCheckPolicy::parse("lenient"), None);
     assert!(!HubCheckPolicy::ReportOnly.rejects(DiffStatus::Changed));
 
@@ -230,13 +245,9 @@ $$$$
 ";
     let mut seen = std::collections::BTreeSet::new();
     for to in ["sdf", "smi", "xyz", "cml", "mol2", "pdb", "inchi"] {
-        let Ok(result) = hub_convert_checked(
-            sdf.as_bytes(),
-            "sdf",
-            to,
-            &opts,
-            HubCheckPolicy::ReportOnly,
-        ) else {
+        let Ok(result) =
+            hub_convert_checked(sdf.as_bytes(), "sdf", to, &opts, HubCheckPolicy::ReportOnly)
+        else {
             continue;
         };
         for r in &result.records {
@@ -256,7 +267,10 @@ $$$$
         .iter()
         .map(|f| format!("{}:{}", f.field, f.status))
         .collect();
-    assert!(fields.contains(&"coordinates:inferred".to_string()), "{fields:?}");
+    assert!(
+        fields.contains(&"coordinates:inferred".to_string()),
+        "{fields:?}"
+    );
     let empty = HubCheckedRecord {
         index: 0,
         title: String::new(),
