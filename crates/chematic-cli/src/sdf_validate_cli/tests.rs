@@ -292,3 +292,17 @@ fn thousands_separators() {
     assert_eq!(thousands(1_000), "1,000");
     assert_eq!(thousands(1_234_567), "1,234,567");
 }
+
+#[test]
+fn rejected_and_records_outputs_in_missing_directories_are_errors() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = input(dir.path(), &[GOOD]);
+    let nowhere = dir.path().join("no/such/dir");
+    for flag in ["--rejected", "--records"] {
+        let target = nowhere.join("out.txt").display().to_string();
+        assert!(
+            run(&args(dir.path(), &path, &[flag, &target])).is_err(),
+            "{flag}"
+        );
+    }
+}

@@ -368,3 +368,30 @@ fn json_escapes_and_condition_names() {
     let r = explain("CC", "C-,@N");
     assert_ne!(r.status, ExplainStatus::Matched);
 }
+
+#[test]
+fn zero_caps_and_attempts() {
+    let config = ExplainConfig {
+        max_reported_matches: 0,
+        ..Default::default()
+    };
+    for (smiles, smarts) in [("CCO", "[OH]"), ("CC=O", "CC-O"), ("c1ccccc1", "[C]")] {
+        let r = explain_smarts(smarts, &mol(smiles), &config).unwrap();
+        assert!(!r.summary().is_empty());
+    }
+    let config = ExplainConfig {
+        max_attempts: 0,
+        ..Default::default()
+    };
+    let r = explain_smarts("[C]", &mol("c1ccccc1"), &config).unwrap();
+    assert_eq!(r.status, ExplainStatus::LimitExceeded);
+    assert_eq!(r.limit, Some(LimitReason::Attempts));
+    for attempts in 1..4 {
+        let config = ExplainConfig {
+            max_attempts: attempts,
+            ..Default::default()
+        };
+        let r = explain_smarts("[CX3](=O)[OX2H1]", &mol("CCOC(C)=O"), &config).unwrap();
+        assert!(!r.summary().is_empty());
+    }
+}
