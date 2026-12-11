@@ -1519,3 +1519,61 @@ fn acids_esters_and_aryl_substituents_do_not_panic() {
         let _ = name(&mol(s));
     }
 }
+
+#[test]
+fn generated_substituted_chains_and_rings_do_not_panic() {
+    let subs = [
+        "C",
+        "CC",
+        "C(C)C",
+        "C(C)(C)C",
+        "O",
+        "N",
+        "Cl",
+        "Br",
+        "F",
+        "I",
+        "C(=O)O",
+        "C(N)=O",
+        "C#N",
+        "C=O",
+        "OC",
+        "N(C)C",
+        "NC",
+        "C(=O)OC",
+        "C(=O)C",
+        "CO",
+        "CN",
+        "CCl",
+        "C(F)(F)F",
+        "c1ccccc1",
+        "[N+](=O)[O-]",
+        "S",
+        "C(=O)[O-]",
+        "OC(C)=O",
+        "NC(C)=O",
+        "C=C",
+        "C#C",
+    ];
+    let mut n = 0;
+    for a in subs {
+        for b in subs {
+            for parent in [
+                "c1ccc({a})cc1{b}",
+                "c1cc({a})ccc1{b}",
+                "{a}CCC{b}",
+                "{a}CC({b})CC",
+                "CC({a})({b})C",
+                "{a}C{b}",
+                "C1CC({a})CC1{b}",
+            ] {
+                let s = parent.replace("{a}", a).replace("{b}", b);
+                if let Ok(m) = chematic_smiles::parse(&s) {
+                    let _ = name(&m);
+                    n += 1;
+                }
+            }
+        }
+    }
+    assert!(n > 6000, "{n}");
+}
