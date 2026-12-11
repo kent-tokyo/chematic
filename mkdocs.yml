@@ -126,6 +126,7 @@ nav:
     - Speed Comparison: reference/speed-comparison.md
     - Benchmark Method: reference/benchmark.md
     - RDKit Comparison: reference/rdkit-comparison.md
+    - Crystal, Structure and Polymer Validation: reference/crystal-polymer-validation.md
     - mmCIF Numeric Preservation: reference/mmcif-numeric-preservation.md
     - CDXML Bond Meaning: reference/cdxml-bond-meaning.md
     - Open Babel File I/O: reference/openbabel-file-io.md
