@@ -60,6 +60,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   periodic structures, and `write_cif_periodic_structure_with_space_group`
   writes an asymmetric unit with its space-group name, Hall symbol and
   operation list.
+- BigSMILES copolymers: `read_bigsmiles` / `AnnotatedMol.from_bigsmiles`
+  convert a stochastic object with several repeat units into a `COP`
+  S-group (`SUBTYPE RAN`) with one child `SRU` per unit, and
+  `write_bigsmiles` / `to_bigsmiles` write such a molecule (or one read from
+  a MOL block) back. RDKit 2026.09.3 reads the written V2000/V3000 blocks
+  with the same S-groups, and its V3000 output converts back (10/10 cases).
 - `chematic diff A B`: compare two files record by record (any readable
   formats) and list the differing aspects; exit 1 when any record differs.
 - `chematic convert --checked` now works for every output format chematic
