@@ -104,6 +104,117 @@ impl PySubstructureExplanation {
     }
 }
 
+/// Whether a chiral SMARTS matches the stereoisomers a molecule with
+/// unassigned stereo stands for.
+///
+/// Returned by :meth:`Mol.stereo_determination`. ``determination`` is
+/// ``"all_match"``, ``"some_match"``, ``"none_match"`` or ``"undetermined"``
+/// (``reason`` says why). For ``"some_match"``, ``matching_example`` and
+/// ``non_matching_example`` are RDKit SMILES of one isomer each,
+/// ``non_matching_explanation`` says why the query misses the second and
+/// ``deciding_atoms`` are the input atoms where it puts the blocking stereo.
+#[pyclass(
+    name = "StereoDeterminationReport",
+    module = "chematic",
+    frozen,
+    skip_from_py_object
+)]
+pub struct PyStereoDeterminationReport {
+    pub(crate) inner: chematic_chem::smarts_stereo::StereoDeterminationReport,
+}
+
+#[pymethods]
+impl PyStereoDeterminationReport {
+    /// ``"all_match"``, ``"some_match"``, ``"none_match"`` or ``"undetermined"``.
+    #[getter]
+    fn determination(&self) -> &'static str {
+        self.inner.determination.as_str()
+    }
+
+    /// Unassigned stereo elements RDKit flips, or ``None``.
+    #[getter]
+    fn unassigned(&self) -> Option<u32> {
+        self.inner.unassigned
+    }
+
+    /// Stereoisomers checked.
+    #[getter]
+    fn isomers(&self) -> usize {
+        self.inner.isomers
+    }
+
+    /// Stereoisomers that match.
+    #[getter]
+    fn matching(&self) -> usize {
+        self.inner.matching
+    }
+
+    /// A matching stereoisomer (RDKit SMILES) or ``None``.
+    #[getter]
+    fn matching_example(&self) -> Option<String> {
+        self.inner.matching_example.clone()
+    }
+
+    /// A non-matching stereoisomer (RDKit SMILES) or ``None``.
+    #[getter]
+    fn non_matching_example(&self) -> Option<String> {
+        self.inner.non_matching_example.clone()
+    }
+
+    /// Why the query misses ``non_matching_example`` (``"some_match"`` only).
+    #[getter]
+    fn non_matching_explanation(&self) -> Option<PySubstructureExplanation> {
+        self.inner
+            .non_matching_explanation
+            .clone()
+            .map(|inner| PySubstructureExplanation { inner })
+    }
+
+    /// Input atoms whose stereo decides the answer.
+    #[getter]
+    fn deciding_atoms(&self) -> Vec<usize> {
+        self.inner.deciding_atoms.clone()
+    }
+
+    /// Why the result is ``"undetermined"``, or ``None``.
+    #[getter]
+    fn reason(&self) -> Option<String> {
+        self.inner.reason.clone()
+    }
+
+    /// Readable report.
+    #[getter]
+    fn summary(&self) -> String {
+        self.inner.summary()
+    }
+
+    /// The report as a JSON string.
+    fn to_json(&self) -> String {
+        self.inner.to_json()
+    }
+
+    /// The report as a dict (``json.loads(self.to_json())``).
+    fn to_dict<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+        let json = py.import("json")?;
+        json.call_method1("loads", (self.inner.to_json(),))?
+            .cast_into::<PyDict>()
+            .map_err(Into::into)
+    }
+
+    fn __str__(&self) -> String {
+        self.inner.summary()
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "StereoDeterminationReport(determination={:?}, matching={}/{})",
+            self.inner.determination.as_str(),
+            self.inner.matching,
+            self.inner.isomers
+        )
+    }
+}
+
 /// Which molecules a SMARTS rewrite gains and loses.
 ///
 /// Returned by :func:`compare_smarts_rewrite`. ``gained`` and ``lost`` are
@@ -303,5 +414,6 @@ pub(crate) fn explain_config(
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PySubstructureExplanation>()?;
     m.add_class::<PySmartsRewriteReport>()?;
+    m.add_class::<PyStereoDeterminationReport>()?;
     m.add_function(wrap_pyfunction!(compare_smarts_rewrite, m)?)
 }

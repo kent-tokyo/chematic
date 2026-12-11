@@ -64,48 +64,55 @@ fn open(path: &Path) -> Box<dyn BufRead> {
     Box::new(BufReader::new(input))
 }
 
-fn scan(args: &SmartsDiffArgs, rewrite: &mut SmartsRewrite) -> Result<Read, String> {
-    let mut read = Read::default();
-    let mut titles = Vec::new();
-    if is_sdf(&args.format, &args.input)? {
+/// Call `f(index, title, molecule)` for every record of a SMILES or SDF
+/// file (plain or gzip); `None` for a record that could not be read.
+pub(crate) fn for_each_molecule(
+    path: &Path,
+    format: &str,
+    mut f: impl FnMut(usize, &str, Option<&chematic_core::Molecule>),
+) -> Result<(), String> {
+    if is_sdf(format, path)? {
         let limits = chematic_mol::SdfParseLimits {
             max_input_bytes: usize::MAX,
             max_records: usize::MAX,
             ..Default::default()
         };
-        let reader = chematic_mol::SdfFileReader::with_limits(open(&args.input), limits);
+        let reader = chematic_mol::SdfFileReader::with_limits(open(path), limits);
         for (index, record) in reader.enumerate() {
             match record {
-                Ok(r) => {
-                    rewrite.add(index, &r.mol);
-                    titles.push((index, r.meta.name.trim().to_string()));
-                }
+                Ok(r) => f(index, r.meta.name.trim(), Some(&r.mol)),
                 Err(chematic_mol::MolParseError::Io(e)) => {
-                    io_fail(format!("{}: {e}", args.input.display()))
+                    io_fail(format!("{}: {e}", path.display()))
                 }
-                Err(_) => read.unreadable.push(index),
+                Err(_) => f(index, "", None),
             }
         }
     } else {
         let mut index = 0;
-        for line in open(&args.input).lines() {
-            let line = line.unwrap_or_else(|e| io_fail(format!("{}: {e}", args.input.display())));
+        for line in open(path).lines() {
+            let line = line.unwrap_or_else(|e| io_fail(format!("{}: {e}", path.display())));
             let line = line.trim();
             if line.is_empty() || line.starts_with('#') {
                 continue;
             }
             let (smiles, title) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
-            match crate::parse_cli_smiles(smiles) {
-                Ok(mol) => {
-                    rewrite.add(index, &mol);
-                    titles.push((index, title.trim().to_string()));
-                }
-                Err(_) => read.unreadable.push(index),
-            }
+            let mol = crate::parse_cli_smiles(smiles).ok();
+            f(index, title.trim(), mol.as_ref());
             index += 1;
         }
     }
-    read.titles = titles;
+    Ok(())
+}
+
+fn scan(args: &SmartsDiffArgs, rewrite: &mut SmartsRewrite) -> Result<Read, String> {
+    let mut read = Read::default();
+    for_each_molecule(&args.input, &args.format, |index, title, mol| match mol {
+        Some(mol) => {
+            rewrite.add(index, mol);
+            read.titles.push((index, title.to_string()));
+        }
+        None => read.unreadable.push(index),
+    })?;
     Ok(read)
 }
 

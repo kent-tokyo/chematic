@@ -1,6 +1,8 @@
 use super::*;
 
-use crate::smarts_explain::{PySubstructureExplanation, explain_config};
+use crate::smarts_explain::{
+    PyStereoDeterminationReport, PySubstructureExplanation, explain_config,
+};
 
 impl Mol {
     fn explain_report(
@@ -93,5 +95,43 @@ impl Mol {
                 &h.matched_atoms,
             ))
         })
+    }
+
+    /// Does ``smarts`` (matched with ``use_chirality``) match every, some or
+    /// none of the stereoisomers this molecule stands for?
+    ///
+    /// Unassigned stereocentres and double bonds are enumerated as RDKit's
+    /// ``EnumerateStereoisomers(onlyUnassigned=True, unique=True)`` does
+    /// (:meth:`rdkit_stereoisomers`); each isomer is matched as
+    /// :meth:`has_substructure` with ``use_chirality=True`` does::
+    ///
+    ///     report = chematic.from_smiles("CC(O)C(=O)O").stereo_determination("C[C@H](O)C(=O)O")
+    ///     report.determination    # "some_match"
+    ///     report.deciding_atoms   # [1]
+    ///
+    /// With more than ``max_isomers`` stereoisomers, or a molecule the
+    /// enumeration does not model, the result is ``"undetermined"``.
+    /// Raises ``ValueError`` for invalid SMARTS.
+    #[pyo3(signature = (smarts, *, max_isomers = 1024, max_relaxed_conditions = 3, max_attempts = 4096, visit_budget = 1_000_000))]
+    fn stereo_determination(
+        &self,
+        py: Python<'_>,
+        smarts: &str,
+        max_isomers: usize,
+        max_relaxed_conditions: usize,
+        max_attempts: usize,
+        visit_budget: u64,
+    ) -> PyResult<PyStereoDeterminationReport> {
+        let config = chematic_chem::smarts_stereo::StereoDeterminationConfig {
+            explain: explain_config(true, max_relaxed_conditions, max_attempts, visit_budget),
+            max_isomers,
+        };
+        let mol = &self.inner;
+        let inner = py
+            .detach(|| chematic_chem::smarts_stereo::stereo_determination(smarts, mol, &config))
+            .map_err(|e| {
+                crate::errors::malformed("smarts", format!("invalid SMARTS '{smarts}': {e}"))
+            })?;
+        Ok(PyStereoDeterminationReport { inner })
     }
 }

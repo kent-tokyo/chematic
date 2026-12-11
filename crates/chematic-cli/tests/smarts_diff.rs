@@ -86,3 +86,44 @@ fn sdf_input_chirality_and_errors() {
     let (code, _, _) = run(&["smarts-diff", "C", "C", &missing]);
     assert_eq!(code, Some(3));
 }
+
+#[test]
+fn stereo_determination_per_record() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("lactic.smi");
+    std::fs::write(
+        &input,
+        "CC(O)C(=O)O lactic\nC[C@H](O)C(=O)O L\nC[C@@H](O)C(=O)O D\nC1CC bad\n",
+    )
+    .unwrap();
+    let path = input.display().to_string();
+    let (code, out, err) = run(&["stereo-determination", "C[C@H](O)C(=O)O", &path]);
+    assert_eq!(code, Some(0), "{err}");
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(lines[0], "0\tlactic\tsome_match\t1/2\tcheck atoms 1");
+    assert!(
+        lines[1].contains("all_match") && lines[2].contains("none_match"),
+        "{out}"
+    );
+    assert_eq!(lines[3], "3\tbad\tunreadable");
+    assert!(
+        err.contains("some_match 1") && err.contains("unreadable 1"),
+        "{err}"
+    );
+    let (code, out, _) = run(&[
+        "stereo-determination",
+        "C[C@H](O)C(=O)O",
+        &path,
+        "--json",
+        "--max-isomers",
+        "1",
+    ]);
+    assert_eq!(code, Some(0));
+    let first: serde_json::Value = serde_json::from_str(out.lines().next().unwrap()).unwrap();
+    assert_eq!(first["determination"], "undetermined");
+    assert_eq!(first["title"], "lactic");
+    let last: serde_json::Value = serde_json::from_str(out.lines().last().unwrap()).unwrap();
+    assert_eq!(last["error"], "record could not be read");
+    let (code, _, _) = run(&["stereo-determination", "C[C@H", &path]);
+    assert_eq!(code, Some(2));
+}

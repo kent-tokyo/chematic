@@ -59,6 +59,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `chematic_chem::smarts_stereo::stereo_determination`, Python
+  `Mol.stereo_determination` and CLI `chematic stereo-determination`: does a
+  chiral SMARTS match every, some or none of the stereoisomers a molecule
+  with unassigned stereo stands for (RDKit `EnumerateStereoisomers`
+  semantics); for "some", one matching and one non-matching isomer, the
+  explanation of the miss and the input atoms to check. Same answer as RDKit
+  2026.09.3 on 4,093 corpus cases.
 - `chematic_smarts::compare_smarts_rewrite` / `SmartsRewrite`, Python
   `chematic.compare_smarts_rewrite`, CLI `chematic smarts-diff OLD NEW FILE`
   and WASM `compare_smarts_rewrite_json`: which molecules a SMARTS rewrite

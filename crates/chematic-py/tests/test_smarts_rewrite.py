@@ -40,3 +40,22 @@ def test_gains_examples_chirality_and_errors():
     assert len(chiral.lost) == 1
     with pytest.raises(ValueError):
         chematic.compare_smarts_rewrite("C(", "C", [])
+
+
+def test_stereo_determination_of_unspecified_lactic_acid():
+    report = chematic.from_smiles("CC(O)C(=O)O").stereo_determination("C[C@H](O)C(=O)O")
+    assert report.determination == "some_match"
+    assert (report.isomers, report.matching, report.unassigned) == (2, 1, 1)
+    assert report.deciding_atoms == [1]
+    assert report.non_matching_explanation.status == "explained"
+    assert report.matching_example != report.non_matching_example
+    assert json.loads(report.to_json()) == report.to_dict()
+    assert "some_match" in repr(report)
+    fixed = chematic.from_smiles("C[C@H](O)C(=O)O").stereo_determination("C[C@H](O)C(=O)O")
+    assert fixed.determination == "all_match" and fixed.non_matching_explanation is None
+    limited = chematic.from_smiles("CC(O)C(Cl)C(O)C").stereo_determination(
+        "C[C@H](O)CC", max_isomers=2
+    )
+    assert limited.determination == "undetermined" and "limit" in limited.reason
+    with pytest.raises(ValueError):
+        chematic.from_smiles("CC").stereo_determination("C[C@H")

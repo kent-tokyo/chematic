@@ -185,3 +185,58 @@ titles of the example records); `--examples N` and `--use-chirality` as in
 Python. WASM: `compare_smarts_rewrite_json(oldSmarts, newSmarts,
 smilesLines, configJson)` takes the molecules as SMILES lines and the
 options of `explain_substructure_json` plus `examples` (at most 16).
+
+## When the input does not give the stereo
+
+`Mol.stereo_determination(smarts)` answers "does this chiral query match a
+molecule whose stereo is (partly) missing?". The molecule stands for
+several stereoisomers. They are enumerated as RDKit's
+`EnumerateStereoisomers(onlyUnassigned=True, unique=True,
+tryEmbedding=False)` does (`Mol.rdkit_stereoisomers`), and the query is
+matched against each with `use_chirality=True`:
+
+| `determination` | Meaning |
+| --- | --- |
+| `all_match` | every stereoisomer matches: the missing stereo does not matter |
+| `none_match` | no stereoisomer matches: the missing stereo does not matter |
+| `some_match` | the answer depends on the missing stereo |
+| `undetermined` | not every isomer was checked (more than `max_isomers`, default 1024, or a molecule the enumeration does not model); `reason` says which |
+
+For `some_match` the report gives one matching and one non-matching
+isomer (RDKit SMILES), the `explain_substructure` report for the
+non-matching one, and `deciding_atoms`: the input atoms where that report
+puts the blocking stereo condition. Those are the centres to look up in the
+source data.
+
+```python
+report = chematic.from_smiles("CC(O)C(=O)O").stereo_determination("C[C@H](O)C(=O)O")
+report.determination     # "some_match"
+report.deciding_atoms    # [1]
+print(report.summary)
+```
+
+```text
+1 of 2 stereoisomers match C[C@H](O)C(=O)O: the result depends on the missing stereo.
+Matches: C[C@H](O)C(=O)O
+Does not match: C[C@@H](O)C(=O)O
+Stereo to check in the input: atom 1
+```
+
+Command line: `chematic stereo-determination SMARTS FILE` (SMILES or SDF,
+plain or gzip) prints one line per record (`index`, `title`,
+`determination`, `matching/isomers`, the atoms to check or the reason), or
+one JSON document per record with `--json`. A count of each result goes to
+stderr. Rust: `chematic_chem::smarts_stereo::stereo_determination`.
+
+Checked against RDKit 2026.09.3, using
+`scripts/validation/stereo_determination_vs_rdkit.py`, on the stereo
+molecules of the 10,000-molecule rdkit-js corpus (4,093 cases):
+
+- Each molecule is checked against its own stereo SMARTS, with all of its
+  stereo removed and with only its first centre kept.
+- The molecule with only its first centre kept is also checked against a
+  query that holds only that centre, together with its mirror image at
+  that centre.
+
+The determination, the number of matching isomers and the number of
+isomers agreed on every case.
