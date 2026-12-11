@@ -552,9 +552,9 @@ def judgeScreenBonds (line : String) : List String := Id.run do
   let rustT := nums tBits
   let mut errors := []
   if !sameSet rustQ (BondScreen.requiredBits Q) then
-    errors := errors ++ [s!"QUERY_BITS {id} rust={rustQ} lean={BondScreen.requiredBits Q}"]
+    errors := errors ++ [s!"QUERY_BITS {id} rust={rustQ} lean={(BondScreen.requiredBits Q).eraseDups}"]
   if !sameSet rustT (BondScreen.presentBits T) then
-    errors := errors ++ [s!"TARGET_BITS {id} rust={rustT} lean={BondScreen.presentBits T}"]
+    errors := errors ++ [s!"TARGET_BITS {id} rust={rustT} lean={(BondScreen.presentBits T).eraseDups}"]
   let fs := nums cert
   let embeds := !cert.isEmpty && BondScreen.checkEmbedding Q T fs
   if !cert.isEmpty && !embeds then

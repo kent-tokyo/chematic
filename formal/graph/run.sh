@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Differential test: Rust graph edits, MCS and SMARTS screens vs. the Lean 4 specification.
+# GRAPH_MUTANT=0 skips the final mutation check (it rebuilds chematic-smarts twice).
 # Needs `lake` (Lean 4, version in lean/lean-toolchain) and cargo on PATH.
 # Exit status is non-zero if Lean flags any Rust result as a bug.
 set -euo pipefail
@@ -11,6 +12,7 @@ mcs_cases="${GRAPH_MCS_CASES:-5000}"
 mcs_exact_cases="${GRAPH_MCS_EXACT_CASES:-512}"
 mcs_max_atoms="${GRAPH_MCS_MAX_ATOMS:-30}"
 screen_cases="${GRAPH_SCREEN_CASES:-4096}"
+screen_bond_cases="${GRAPH_SCREEN_BOND_CASES:-100000}"
 
 (cd "$here/lean" && lake build)
 (cd "$here/harness" && cargo build --release --quiet)
@@ -26,6 +28,14 @@ CHEMATIC_REACH_TRACE=1 CHEMATIC_REACH_SEARCH_TRACE=1 \
   mcs::bounds::tests::export_reach_states -- --nocapture | "$check" reach || status=1
 echo "== screen: atom-only SMARTS (fixed cases + $screen_cases random cases)"
 "$harness" screen 7 "$screen_cases" | "$check" screen || status=1
+for seed in 1 2 3; do
+  echo "== screen-bonds: bond / two-bond-path bits, seed $seed (fixed cases + $screen_bond_cases random cases)"
+  "$harness" screen-bonds "$seed" "$screen_bond_cases" | "$check" screen-bonds || status=1
+done
+echo "== screen-bonds: real molecules with planted queries"
+"$harness" screen-bonds-smiles \
+  "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
+  "$root/validation/rdkit_accuracy_split_v2/development.smi" | "$check" screen-bonds || status=1
 echo "== mcs: exact reference (fixed cases + $mcs_exact_cases random pairs, <= 6 atoms)"
 "$harness" mcs-exact 7 "$mcs_exact_cases" | "$check" mcs || status=1
 for seed in 1 2 3; do
@@ -47,4 +57,8 @@ echo "== mcs: molecule vs itself and a planted subgraph (<= $mcs_max_atoms atoms
 echo "== mcs: consecutive molecule pairs (<= 24 atoms)"
 "$harness" mcs-pairs 24 "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
   | "$check" mcs || status=1
+if [ "${GRAPH_MUTANT:-1}" != 0 ]; then
+  echo "== screen-bonds: mutation check (target path keys keep direction)"
+  "$here/mutate-screen-bonds.sh" || status=1
+fi
 exit "$status"

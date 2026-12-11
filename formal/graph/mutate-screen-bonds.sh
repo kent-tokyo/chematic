@@ -17,9 +17,9 @@ python3 - "$src" <<'PY'
 import sys
 path = sys.argv[1]
 text = open(path).read()
-call = "                path_signature(a, middle, c, &mut signature);\n"
+call = "\n                path_signature(a, middle, c, &mut signature);\n"
 assert text.count(call) == 1, "target path call not found"
-text = text.replace(call, "                directed_path_signature(a, middle, c, &mut signature);\n")
+text = text.replace(call, "\n                directed_path_signature(a, middle, c, &mut signature);\n")
 text += """
 // MUTANT: target paths keep their traversal direction.
 fn directed_path_signature(a: u8, middle: u8, c: u8, signature: &mut [u64; 24]) {
