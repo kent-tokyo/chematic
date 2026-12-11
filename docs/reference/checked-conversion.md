@@ -65,3 +65,48 @@ still read the output differently.
 The comparison engine was checked on all 10,000 corpus molecules against a
 random respelling, the canonical SMILES and a MOL round trip (0 false
 differences), and against a flipped stereocentre (0 missed).
+
+## Command line
+
+### `chematic diff`
+
+```console
+$ chematic diff original.sdf roundtrip.sdf
+record 12 CHEMBL1234
+  tetrahedral_stereo   lost       0 changed, 1 lost, 0 added
+2000 records compared, 1 different
+```
+
+Compares record `i` of the first file with record `i` of the second (any
+readable formats, detected from the file names unless `--first-format` /
+`--second-format` are given). `--json` prints one document
+(`chematic-diff/1`), `--all` lists identical records too. Exit status: `0`
+all identical, `1` some record differs or the record counts differ, `2`
+argument error, `3` I/O error.
+
+### `chematic convert --checked`
+
+```console
+$ chematic convert --input-format auto --output-format auto --checked \
+    -i library.sdf.gz -o library.smi \
+    --on-error continue --report report.jsonl --rejected rejected.sdf
+{"schema":"chematic-convert-checked/1","stopped_early":false,"totals":{...}}
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--policy strict\|allow_loss\|report_only` | Which differences reject a record (default `strict`). |
+| `--on-error stop\|continue` | Stop at the first rejected record (default) or keep going. |
+| `--report PATH` | One JSON line per record: `index`, `line`, `title`, `status`, `worst`, `differences`, `fields`, `error`. |
+| `--rejected PATH` | Rejected records as their exact source text (SDF and SMILES input) or rewritten in the input format. |
+| `--checkpoint PATH`, `--resume` | SDF / SMILES input with `--output`: save progress after every 256 records; `--resume` continues and cuts outputs back to the checkpoint. |
+| `--jobs N` | Worker threads (default: all cores). Output order is always input order. |
+
+SDF and SMILES input (plain or gzip) is streamed; other formats are read
+whole (`--max-input-bytes`). Accepted records are written to `--output` (or
+stdout), the summary goes to stdout when `--output` is a file and to stderr
+otherwise. Exit status: `0` every record accepted, `1` some record
+rejected, `2` argument error, `3` I/O error.
+
+With MOL2 output and no batch option, `--checked` keeps writing the MOL2
+checked-conversion JSON (3D MOL2 or V2000 fallback per record) as before.
