@@ -10,6 +10,7 @@
 #![forbid(unsafe_code)]
 
 mod search_diagnostics;
+mod smarts_explain;
 mod tool_schemas;
 
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -368,6 +369,7 @@ pub fn call_tool(name: &str, args: &Value) -> Result<Value, ToolCallError> {
         "canonical_smiles" => tool_canonical_smiles(args),
         "find_mcs" => search_diagnostics::tool_find_mcs(args),
         "find_mcs_checked" => search_diagnostics::tool_find_mcs_checked(args),
+        "explain_smarts" => smarts_explain::tool_explain_smarts(args),
         "generate_3d" => tool_generate_3d(args),
         "pains_check" => tool_pains_check(args),
         "brenk_check" => tool_brenk_check(args),
@@ -437,9 +439,9 @@ fn tool_tanimoto(args: &Value) -> Result<Value, ToolCallError> {
     }))
 }
 
-fn tool_smarts_match(args: &Value) -> Result<Value, ToolCallError> {
-    let smarts = get_str(args, "smarts")?;
-    let smiles = get_str(args, "smiles")?;
+/// Parse a SMARTS argument with the size limit and error taxonomy every
+/// SMARTS tool shares.
+fn parse_smarts_arg(smarts: &str) -> Result<chematic_smarts::QueryMolecule, ToolCallError> {
     if smarts.len() > MAX_MOLECULE_INPUT_BYTES {
         return Err(ToolCallError::invalid_args(format!(
             "SMARTS exceeds maximum size ({} > {} bytes)",
@@ -447,18 +449,28 @@ fn tool_smarts_match(args: &Value) -> Result<Value, ToolCallError> {
             MAX_MOLECULE_INPUT_BYTES
         )));
     }
-    let query = parse_smarts(smarts).map_err(|e| {
+    parse_smarts(smarts).map_err(|e| {
         ToolCallError::domain("INVALID_SMARTS", format!("Invalid SMARTS '{smarts}': {e}"))
-    })?;
-    let mol = parse_mol_arg(smiles)?;
+    })
+}
+
+/// The matching `smarts_match` reports: the molecule exactly as parsed (no
+/// aromaticity re-perception), SSSR rings, at most 10,000 embeddings and a
+/// 1,000,000-visit budget. Every SMARTS tool decides "matches" through this
+/// function, so their answers cannot drift apart. Returns the embeddings in
+/// query-atom order.
+fn smarts_embeddings(
+    query: &chematic_smarts::QueryMolecule,
+    mol: &chematic_core::Molecule,
+) -> Result<Vec<Vec<u32>>, ToolCallError> {
     let config = MatchConfig {
         max_matches: Some(10_001),
         max_visit_budget: Some(1_000_000),
         ..MatchConfig::default()
     };
-    let rings = find_sssr(&mol);
+    let rings = find_sssr(mol);
     let (matches, budget_exhausted) =
-        find_matches_with_rings_and_config_checked(&query, &mol, &rings, &config);
+        find_matches_with_rings_and_config_checked(query, mol, &rings, &config);
     if budget_exhausted {
         return Err(ToolCallError::domain(
             "MATCH_RESOURCE_LIMIT",
@@ -471,17 +483,25 @@ fn tool_smarts_match(args: &Value) -> Result<Value, ToolCallError> {
             "SMARTS matching produced more than 10,000 matches",
         ));
     }
-    let atom_maps: Vec<Vec<u32>> = matches
+    Ok(matches
         .iter()
         .map(|m| {
             let mut atoms: Vec<(usize, u32)> = m.iter().map(|(&q, &a)| (q, a.0)).collect();
             atoms.sort_by_key(|(q, _)| *q);
             atoms.into_iter().map(|(_, a)| a).collect()
         })
-        .collect();
+        .collect())
+}
+
+fn tool_smarts_match(args: &Value) -> Result<Value, ToolCallError> {
+    let smarts = get_str(args, "smarts")?;
+    let smiles = get_str(args, "smiles")?;
+    let query = parse_smarts_arg(smarts)?;
+    let mol = parse_mol_arg(smiles)?;
+    let atom_maps = smarts_embeddings(&query, &mol)?;
     Ok(json!({
-        "matches": !matches.is_empty(),
-        "match_count": matches.len(),
+        "matches": !atom_maps.is_empty(),
+        "match_count": atom_maps.len(),
         "atom_maps": atom_maps
     }))
 }

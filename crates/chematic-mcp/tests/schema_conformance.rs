@@ -154,6 +154,10 @@ fn sample_arguments() -> Vec<(&'static str, Value)> {
             "smarts_match",
             json!({ "smarts": "c1ccccc1", "smiles": "c1ccccc1" }),
         ),
+        (
+            "explain_smarts",
+            json!({ "smarts": "[C]", "smiles": "c1ccccc1" }),
+        ),
         ("canonical_smiles", json!({ "smiles": "c1ccccc1" })),
         (
             "find_mcs",
@@ -364,7 +368,11 @@ fn negative_control_removed_tool_is_detected() {
     let list = modern_tools_list();
     let mut tools = list["tools"].as_array().unwrap().clone();
     tools.pop();
-    assert_ne!(tools.len(), 21, "harness failed to detect a removed tool");
+    assert_ne!(
+        tools.len(),
+        chematic_mcp::TOOL_COUNT,
+        "harness failed to detect a removed tool"
+    );
 }
 
 #[test]

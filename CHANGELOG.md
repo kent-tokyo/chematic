@@ -70,6 +70,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- MCP tool `explain_smarts`: why a SMARTS pattern does or does not match a
+  molecule, with the causing conditions, the target atoms and bonds where
+  they fail, and alternative SMARTS re-checked with `smarts_match`. The match
+  decision is `smarts_match`'s own (no aromaticity re-perception); on the 319
+  explainer fixtures and 24 fixed feature cases (aromatic, Kekulé, ring,
+  isotope, stereo, recursive) every decided case agrees with `smarts_match`.
 - MCP tool `find_mcs_checked`: the `find_mcs` result plus `search_status`
   (`exhaustive`, `timed_out`, `resource_limited`), so a client can tell a
   proven maximum from the best candidate found before the 5-second or

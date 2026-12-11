@@ -21,13 +21,13 @@
 //!
 //! ## Available tools
 //!
-//! 21 tools total; see `crates/chematic-mcp/README.md` for the full,
+//! 22 tools total; see `crates/chematic-mcp/README.md` for the full,
 //! categorized list with descriptions (kept there, not duplicated here, so
 //! there is exactly one place to update when a tool is added or changed).
 //! `tools::list_tools()` is the actual runtime source of truth.
 
 #![forbid(unsafe_code)]
-// The static registry behind `tools::list_tools()` contains 21 tools' worth of
+// The static registry behind `tools::list_tools()` contains 22 tools' worth of
 // input/output JSON Schema documents. The `json!` macro's expansion
 // depth exceeds rustc's default recursion limit well before it exceeds any
 // runtime resource; this is the standard fix for a large static `json!`
