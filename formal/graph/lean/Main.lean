@@ -6,10 +6,11 @@ import Graph.Threshold
 import Graph.Screen
 import Graph.BondScreen
 import Graph.BondMatch
+import Graph.Ring
 /-!
 # Differential checker
 
-`graph-check edit`, `graph-check mcs`, `graph-check screen`, `graph-check screen-bonds` and `graph-check smarts-match` read cases exported by the Rust
+`graph-check edit`, `graph-check mcs`, `graph-check screen`, `graph-check screen-bonds`, `graph-check smarts-match` and `graph-check ring-atoms` read cases exported by the Rust
 harness (`formal/graph/harness`) on stdin.
 
 ## `edit`
@@ -64,6 +65,13 @@ the perceived target the last two search (orders: 1 single, 2 double,
 unspecified). Lean's `matchRef` judges the plain answer on the first target
 and the other two on the perceived one; false positives and false negatives
 are counted separately.
+
+## `ring-atoms`
+
+    <id> <atoms> <prepared [R]> <prepared [!R]> | <u v>... | <atoms matching [R]> | <atoms matching [!R]>
+
+Every atom must match exactly one of `[R]` and `[!R]`, as `Ring.onCycle`
+says; `PreparedQuery` must find a match exactly when some atom does.
 
 ## `screen-bonds`
 
@@ -667,6 +675,54 @@ def runSmartsMatch (lines : Array String) : IO UInt32 := do
   IO.println s!"BUGS: {bugs}"
   return if lines.isEmpty || bugs > 0 then 1 else 0
 
+/-! ## ring-atoms -/
+
+def judgeRingAtoms (line : String) : Except String (Nat × Nat × List String) := do
+  let fields := (line.splitOn "|").map words
+  let [[id, nStr, pR, pNotR], bondWs, ringWs, chainWs] := fields
+    | throw s!"BAD_INPUT {line}"
+  let (some n, some bonds) := (nStr.toNat?, parsePairs bondWs)
+    | throw s!"BAD_INPUT {id}"
+  let rust := nums ringWs
+  let rustChain := nums chainWs
+  let truth := (List.range n).filter (Ring.onCycle n bonds)
+  let mut fp := 0
+  let mut fn := 0
+  let mut errors := []
+  for v in List.range n do
+    let ring := truth.contains v
+    if rust.contains v && !ring then
+      fp := fp + 1; errors := errors ++ [s!"FALSE_RING {id} atom={v}"]
+    if !rust.contains v && ring then
+      fn := fn + 1; errors := errors ++ [s!"MISSED_RING {id} atom={v}"]
+    if rustChain.contains v == ring then
+      errors := errors ++ [s!"NOT_R {id} atom={v} ring={ring}"]
+  if (pR == "1") != !truth.isEmpty then
+    errors := errors ++ [s!"PREPARED_R {id} rust={pR}"]
+  if (pNotR == "1") != (truth.length < n) then
+    errors := errors ++ [s!"PREPARED_NOT_R {id} rust={pNotR}"]
+  return (fp, fn, errors)
+
+def runRingAtoms (lines : Array String) : IO UInt32 := do
+  let mut bugs := 0
+  let mut fp := 0
+  let mut fn := 0
+  let mut atoms := 0
+  let mut ringAtoms := 0
+  for line in lines do
+    match judgeRingAtoms line with
+    | .error e => IO.println e; bugs := bugs + 1
+    | .ok (a, b, errors) =>
+      fp := fp + a; fn := fn + b
+      for e in errors do IO.println e; bugs := bugs + 1
+    let ws := words line
+    atoms := atoms + ((ws.getD 1 "0").toNat?.getD 0)
+    ringAtoms := ringAtoms + (nums (((line.splitOn "|").getD 2 "").splitOn " ")).length
+  IO.println s!"ring_cases: {lines.size} atoms: {atoms} rust_ring_atoms: {ringAtoms}"
+  IO.println s!"[R] false_positive (chain atom accepted): {fp} false_negative (ring atom rejected): {fn}"
+  IO.println s!"BUGS: {bugs}"
+  return if lines.isEmpty || bugs > 0 then 1 else 0
+
 /-! ## reachability upper bound -/
 
 def reachNums (s : String) : List Nat :=
@@ -780,4 +836,5 @@ def main (args : List String) : IO UInt32 := do
   | ["screen"] => runScreen lines
   | ["screen-bonds"] => runScreenBonds lines
   | ["smarts-match"] => runSmartsMatch lines
-  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|screen-bonds|smarts-match|reach < cases"; return 2
+  | ["ring-atoms"] => runRingAtoms lines
+  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|screen-bonds|smarts-match|ring-atoms|reach < cases"; return 2

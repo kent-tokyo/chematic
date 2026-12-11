@@ -11,10 +11,13 @@
 //! graph-diff-harness screen-bonds <seed> <count>  # bond / two-bond-path screen bits
 //! graph-diff-harness screen-bonds-smiles <file>... # the same on real molecules
 //! graph-diff-harness smarts-match <seed> <count>  # bonded SMARTS, <= 4 query / 6 target atoms
+//! graph-diff-harness ring-atoms <seed> <count>    # [R] / [!R] per atom
+//! graph-diff-harness ring-atoms-smiles <limit> <file>... # the same on real molecules
 //! ```
 //!
 //! Output formats are documented in `../lean/Main.lean`.
 
+mod ring_atoms;
 mod screen;
 mod screen_bonds;
 mod smarts_match;
@@ -969,6 +972,11 @@ fn main() -> std::io::Result<()> {
             Ok(())
         }
         Some("screen") => screen::run(&mut out, seed, count),
+        Some("ring-atoms") => ring_atoms::run(&mut out, seed, count),
+        Some("ring-atoms-smiles") => {
+            let limit: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(30);
+            ring_atoms::run_smiles(&mut out, limit, &read_smiles(&args[3..]))
+        }
         Some("smarts-match") => smarts_match::run(&mut out, seed, count),
         Some("screen-bonds") => screen_bonds::run(&mut out, seed, count),
         Some("screen-bonds-smiles") => screen_bonds::run_smiles(&mut out, &read_smiles(&args[2..])),
@@ -1012,7 +1020,7 @@ fn main() -> std::io::Result<()> {
         }
         _ => {
             eprintln!(
-                "usage: graph-diff-harness (edit-random|mcs-random|mcs-exact|screen|screen-bonds|smarts-match|threshold) <seed> <count> | (edit|screen-bonds)-smiles <file>... | mcs-(smiles|pairs) <max-atoms> <file>..."
+                "usage: graph-diff-harness (edit-random|mcs-random|mcs-exact|screen|screen-bonds|smarts-match|ring-atoms|threshold) <seed> <count> | (edit|screen-bonds)-smiles <file>... | (mcs-smiles|mcs-pairs|ring-atoms-smiles) <max-atoms> <file>..."
             );
             std::process::exit(2)
         }
