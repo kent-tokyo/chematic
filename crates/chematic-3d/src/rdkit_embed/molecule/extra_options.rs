@@ -1,15 +1,42 @@
 //! RDKit `EmbedParameters` fields beyond [`RdkitEmbedOptions`]:
-//! `useRandomCoords`, `boxSizeMult`, `randNegEig`, `optimizerForceTol` and
-//! `basinThresh`.
+//! `useRandomCoords`, `boxSizeMult`, `randNegEig`, `optimizerForceTol`,
+//! `basinThresh`, `timeout`, `enableSequentialRandomSeeds` and
+//! `trackFailures`.
 
 #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 use rayon::prelude::*;
 
+use super::super::embed::{Deadline, EXCEEDED_TIMEOUT, FailureCounts, past_deadline};
 use super::ensemble_seed::conformer_seed;
 use super::{
     Molecule, PreparedFragment, RdkitEmbedError, RdkitEmbedOptions, embed_prepared_fragment_ext,
     prepare_fragments, validate_options,
 };
+
+/// RDKit `EmbedParameters::failures` after an embedding call: how many
+/// attempts were rejected at each stage, indexed like
+/// [`crate::rdkit_embed::RDKIT_EMBED_FAILURE_CAUSES`] (`EmbedFailureCauses`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct RdkitEmbedFailureCounts {
+    pub counts: [u32; 15],
+}
+
+impl RdkitEmbedFailureCounts {
+    /// `(cause name, count)` pairs in RDKit's enum order.
+    pub fn named(&self) -> impl Iterator<Item = (&'static str, u32)> + '_ {
+        super::super::embed::RDKIT_EMBED_FAILURE_CAUSES
+            .iter()
+            .copied()
+            .zip(self.counts.iter().copied())
+    }
+
+    fn add(&mut self, other: &FailureCounts) {
+        for (total, count) in self.counts.iter_mut().zip(other) {
+            *total += count;
+        }
+    }
+}
 
 /// The rest of RDKit 2026.09.3's `EmbedParameters` used by
 /// [`rdkit_embed_molecule_ext`] and [`rdkit_embed_multiple_confs_ext`].
@@ -36,6 +63,14 @@ pub struct RdkitEmbedExtraOptions {
     /// `basinThresh` of the distance-violation terms (ignored, as in RDKit,
     /// when `use_random_coords` is set).
     pub basin_thresh: f64,
+    /// `timeout` in seconds for the whole call (0: none). Conformers not
+    /// finished in time are dropped and `EXCEEDED_TIMEOUT` is counted, as in
+    /// RDKit; results then depend on machine speed. Not available on WASM.
+    pub timeout: u32,
+    /// `enableSequentialRandomSeeds`: conformer `i` uses seed
+    /// `randomSeed + i + 1` instead of RDKit's multiplicative schedule (so
+    /// even a single embedding uses `randomSeed + 1`).
+    pub enable_sequential_random_seeds: bool,
 }
 
 impl Default for RdkitEmbedExtraOptions {
@@ -46,6 +81,8 @@ impl Default for RdkitEmbedExtraOptions {
             rand_neg_eig: true,
             optimizer_force_tol: 1e-3,
             basin_thresh: 5.0,
+            timeout: 0,
+            enable_sequential_random_seeds: false,
         }
     }
 }
@@ -81,6 +118,18 @@ impl RdkitEmbedExtraOptions {
         self
     }
 
+    /// Set `timeout` (seconds, 0 for none).
+    pub fn with_timeout(mut self, timeout: u32) -> Self {
+        self.timeout = timeout;
+        self
+    }
+
+    /// Set `enableSequentialRandomSeeds`.
+    pub fn with_sequential_random_seeds(mut self, enable: bool) -> Self {
+        self.enable_sequential_random_seeds = enable;
+        self
+    }
+
     /// Random-coordinate box edge length (Å), RDKit's `boxSize`.
     pub(crate) fn box_size(&self) -> f64 {
         if self.box_size_mult > 0.0 {
@@ -106,8 +155,57 @@ impl RdkitEmbedExtraOptions {
                 "basinThresh must be positive and finite".into(),
             ));
         }
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        if self.timeout > 0 {
+            return Err(RdkitEmbedError::Unsupported(
+                "timeout needs a clock, which this WASM build does not have".into(),
+            ));
+        }
         Ok(())
     }
+
+    fn deadline(&self) -> Option<Deadline> {
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+        {
+            (self.timeout > 0).then(|| {
+                std::time::Instant::now() + std::time::Duration::from_secs(self.timeout.into())
+            })
+        }
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        {
+            None
+        }
+    }
+
+    /// The seed of conformer `index` (`embedHelper_`): sequential seeds, or
+    /// RDKit's multiplicative schedule with its overflow hash.
+    fn conformer_seed(&self, base: i32, index: usize) -> Result<i32, RdkitEmbedError> {
+        if self.enable_sequential_random_seeds {
+            return i32::try_from(index)
+                .ok()
+                .and_then(|i| base.checked_add(i)?.checked_add(1))
+                .ok_or_else(|| {
+                    RdkitEmbedError::Unsupported(
+                        "sequential conformer seed overflows a signed 32-bit integer".into(),
+                    )
+                });
+        }
+        match conformer_seed(base, index) {
+            Err(_) if base > 0 => Ok(rdkit_seed_hash(base, index)),
+            other => other,
+        }
+    }
+}
+
+/// RDKit's seed for conformer `ci` when `(ci + 1) * randomSeed` overflows.
+fn rdkit_seed_hash(base: i32, ci: usize) -> i32 {
+    let big_seed = base as u64;
+    let n = ci as u64 + 1;
+    let max_val = n.max(big_seed);
+    let big_num = big_seed.wrapping_add(max_val.wrapping_mul(n));
+    let mask = 0x7fff_ffffu64;
+    let folded = (big_num & mask) ^ (big_num >> 31);
+    (folded & mask) as i32
 }
 
 fn embed_fragments(
@@ -115,6 +213,8 @@ fn embed_fragments(
     o: &RdkitEmbedOptions,
     extra: &RdkitEmbedExtraOptions,
     seed: i32,
+    deadline: Option<Deadline>,
+    failures: &mut FailureCounts,
 ) -> Result<Vec<[f64; 3]>, RdkitEmbedError> {
     let atom_count = prepared
         .iter()
@@ -124,7 +224,9 @@ fn embed_fragments(
         .map_or(0, |atom| atom + 1);
     let mut out = vec![[0.0; 3]; atom_count];
     for fragment in prepared {
-        let xyz = embed_prepared_fragment_ext(fragment, o, extra, seed, false, false)?;
+        let xyz = embed_prepared_fragment_ext(
+            fragment, o, extra, seed, false, false, deadline, failures,
+        )?;
         for (local, &source) in fragment.source_atoms.iter().enumerate() {
             out[source] = xyz[local];
         }
@@ -139,50 +241,94 @@ pub fn rdkit_embed_molecule_ext(
     o: &RdkitEmbedOptions,
     extra: &RdkitEmbedExtraOptions,
 ) -> Result<Vec<[f64; 3]>, RdkitEmbedError> {
-    validate_options(mh, o)?;
-    extra.validate()?;
-    embed_fragments(&prepare_fragments(mh, o)?, o, extra, o.random_seed)
+    let (coords, _) = rdkit_embed_molecule_tracked(mh, o, extra)?;
+    coords.ok_or(RdkitEmbedError::Failed)
+}
+
+/// [`rdkit_embed_molecule_ext`] with RDKit's `trackFailures` counts. The
+/// coordinates are `None` where RDKit returns -1; input and setup errors
+/// remain errors.
+#[allow(clippy::type_complexity)]
+pub fn rdkit_embed_molecule_tracked(
+    mh: &Molecule,
+    o: &RdkitEmbedOptions,
+    extra: &RdkitEmbedExtraOptions,
+) -> Result<(Option<Vec<[f64; 3]>>, RdkitEmbedFailureCounts), RdkitEmbedError> {
+    let (mut confs, failures) = embed_confs(mh, 1, o, extra, extra.deadline())?;
+    Ok((confs.pop().flatten(), failures))
 }
 
 /// [`super::rdkit_embed_multiple_confs`] with the [`RdkitEmbedExtraOptions`]
-/// fields (`EmbedMultipleConfs(mh, numConfs, params)`). Seeds and the
-/// handling of failed attempts are those of `rdkit_embed_multiple_confs`.
+/// fields (`EmbedMultipleConfs(mh, numConfs, params)`). Failed attempts are
+/// omitted, as in `rdkit_embed_multiple_confs`.
 pub fn rdkit_embed_multiple_confs_ext(
     mh: &Molecule,
     num_confs: usize,
     o: &RdkitEmbedOptions,
     extra: &RdkitEmbedExtraOptions,
 ) -> Result<Vec<Vec<[f64; 3]>>, RdkitEmbedError> {
+    Ok(rdkit_embed_multiple_confs_tracked(mh, num_confs, o, extra)?.0)
+}
+
+/// [`rdkit_embed_multiple_confs_ext`] with RDKit's `trackFailures` counts
+/// summed over all conformers and fragments.
+#[allow(clippy::type_complexity)]
+pub fn rdkit_embed_multiple_confs_tracked(
+    mh: &Molecule,
+    num_confs: usize,
+    o: &RdkitEmbedOptions,
+    extra: &RdkitEmbedExtraOptions,
+) -> Result<(Vec<Vec<[f64; 3]>>, RdkitEmbedFailureCounts), RdkitEmbedError> {
+    let (confs, failures) = embed_confs(mh, num_confs, o, extra, extra.deadline())?;
+    Ok((confs.into_iter().flatten().collect(), failures))
+}
+
+#[allow(clippy::type_complexity)]
+fn embed_confs(
+    mh: &Molecule,
+    num_confs: usize,
+    o: &RdkitEmbedOptions,
+    extra: &RdkitEmbedExtraOptions,
+    deadline: Option<Deadline>,
+) -> Result<(Vec<Option<Vec<[f64; 3]>>>, RdkitEmbedFailureCounts), RdkitEmbedError> {
     validate_options(mh, o)?;
     extra.validate()?;
+    let mut failures = RdkitEmbedFailureCounts::default();
     if num_confs == 0 {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), failures));
     }
     let prepared = match prepare_fragments(mh, o) {
         Ok(prepared) => prepared,
-        Err(RdkitEmbedError::Failed) => return Ok(Vec::new()),
+        Err(RdkitEmbedError::Failed) => return Ok((vec![None; num_confs], failures)),
         Err(error) => return Err(error),
     };
-    conformer_seed(o.random_seed, num_confs - 1)?;
-    let attempt = |index: usize| -> Result<Option<Vec<[f64; 3]>>, RdkitEmbedError> {
-        let seed = conformer_seed(o.random_seed, index)?;
-        match embed_fragments(&prepared, o, extra, seed) {
-            Ok(coords) => Ok(Some(coords)),
-            Err(RdkitEmbedError::Failed) => Ok(None),
-            Err(error) => Err(error),
-        }
-    };
+    extra.conformer_seed(o.random_seed, num_confs - 1)?;
+    let attempt =
+        |index: usize| -> Result<(Option<Vec<[f64; 3]>>, FailureCounts), RdkitEmbedError> {
+            let seed = extra.conformer_seed(o.random_seed, index)?;
+            let mut counts = [0; 15];
+            match embed_fragments(&prepared, o, extra, seed, deadline, &mut counts) {
+                Ok(coords) => Ok((Some(coords), counts)),
+                Err(RdkitEmbedError::Failed) => Ok((None, counts)),
+                Err(error) => Err(error),
+            }
+        };
     #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     let attempts: Vec<_> = (0..num_confs).into_par_iter().map(attempt).collect();
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     let attempts: Vec<_> = (0..num_confs).map(attempt).collect();
     let mut conformers = Vec::with_capacity(num_confs);
     for attempt in attempts {
-        if let Some(coords) = attempt? {
-            conformers.push(coords);
-        }
+        let (coords, counts) = attempt?;
+        failures.add(&counts);
+        conformers.push(coords);
     }
-    Ok(conformers)
+    if past_deadline(deadline.as_ref()) {
+        // RDKit drops every conformer when the call runs out of time.
+        failures.counts[EXCEEDED_TIMEOUT] += 1;
+        return Ok((vec![None; num_confs], failures));
+    }
+    Ok((conformers, failures))
 }
 
 #[cfg(test)]
@@ -277,6 +423,96 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn failure_counts_match_rdkit_2026_09_3() {
+        // RDKit 2026.09.3, ETKDGv3, randomSeed=42, trackFailures=True:
+        // GetFailureCounts() after EmbedMolecule(AddHs(m)).
+        for (smiles, expected) in [
+            (
+                "CC12C(=O)OC(=O)C1(C)C1CCC2O1",
+                [0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            ),
+            (
+                "NNC(=O)NC(N)=O",
+                [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            ),
+            ("CCO", [0; 15]),
+        ] {
+            let (coords, failures) = rdkit_embed_molecule_tracked(
+                &mh(smiles),
+                &RdkitEmbedOptions::default(),
+                &RdkitEmbedExtraOptions::default(),
+            )
+            .unwrap();
+            assert!(coords.is_some(), "{smiles}");
+            assert_eq!(failures.counts, expected, "{smiles}");
+        }
+        let names: Vec<_> = RdkitEmbedFailureCounts::default()
+            .named()
+            .map(|(n, _)| n)
+            .collect();
+        assert_eq!(names[0], "INITIAL_COORDS");
+        assert_eq!(names[11], "EXCEEDED_TIMEOUT");
+    }
+
+    #[test]
+    fn sequential_seeds_and_seed_overflow_follow_rdkit() {
+        let m = mh("C[C@H](O)CC#N");
+        let o = RdkitEmbedOptions::default();
+        let sequential = RdkitEmbedExtraOptions::default().with_sequential_random_seeds(true);
+        // RDKit: conformer i uses randomSeed + i + 1, even for one conformer.
+        let seed43 = RdkitEmbedOptions {
+            random_seed: 43,
+            ..o.clone()
+        };
+        assert_eq!(
+            rdkit_embed_molecule_ext(&m, &o, &sequential).unwrap(),
+            rdkit_embed_molecule(&m, &seed43).unwrap()
+        );
+        assert_eq!(sequential.conformer_seed(42, 2).unwrap(), 45);
+        assert!(sequential.conformer_seed(i32::MAX, 0).is_err());
+        let plain = RdkitEmbedExtraOptions::default();
+        assert_eq!(plain.conformer_seed(42, 2).unwrap(), 126);
+        // (ci + 1) * randomSeed overflows: RDKit's folded hash.
+        assert_eq!(
+            plain.conformer_seed(i32::MAX - 9, 1).unwrap(),
+            rdkit_seed_hash(i32::MAX - 9, 1)
+        );
+        assert!(plain.conformer_seed(i32::MAX - 9, 1).unwrap() >= 0);
+        assert_eq!(plain.conformer_seed(0, 3).unwrap(), 4);
+    }
+
+    #[test]
+    fn timeout_keeps_results_when_not_reached() {
+        let m = mh("CCCCO");
+        let o = RdkitEmbedOptions::default();
+        let timed = RdkitEmbedExtraOptions::default().with_timeout(600);
+        let (confs, failures) = rdkit_embed_multiple_confs_tracked(&m, 2, &o, &timed).unwrap();
+        assert_eq!(
+            confs,
+            crate::rdkit_embed::rdkit_embed_multiple_confs(&m, 2, &o).unwrap()
+        );
+        assert_eq!(failures.counts[EXCEEDED_TIMEOUT], 0);
+        let (none, failures) = rdkit_embed_multiple_confs_tracked(&m, 0, &o, &timed).unwrap();
+        assert!(none.is_empty() && failures == RdkitEmbedFailureCounts::default());
+    }
+
+    #[test]
+    fn expired_deadline_drops_every_conformer_like_rdkit() {
+        let m = mh("C[C@H](N)C(=O)O");
+        let past = std::time::Instant::now() - std::time::Duration::from_secs(1);
+        let (confs, failures) = embed_confs(
+            &m,
+            3,
+            &RdkitEmbedOptions::default(),
+            &RdkitEmbedExtraOptions::default().with_random_coords(true),
+            Some(past),
+        )
+        .unwrap();
+        assert_eq!(confs, vec![None, None, None]);
+        assert_eq!(failures.counts[EXCEEDED_TIMEOUT], 1);
     }
 
     #[test]

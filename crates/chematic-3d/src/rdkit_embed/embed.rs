@@ -43,7 +43,63 @@ pub(crate) struct AttemptControl {
     /// `useRandomCoords`: start each attempt from uniform random coordinates
     /// in a box of this edge length instead of metric-matrix embedding.
     pub random_box: Option<f64>,
+    /// `timeout`: no new attempt starts, and the fourth-dimension
+    /// minimization stops, once this instant has passed.
+    pub deadline: Option<Deadline>,
 }
+
+/// Wall-clock deadline of an embedding call (`timeout`). WASM has no clock,
+/// so a deadline cannot be set there.
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+pub(crate) type Deadline = std::time::Instant;
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+pub(crate) type Deadline = std::convert::Infallible;
+
+pub(crate) fn past_deadline(deadline: Option<&Deadline>) -> bool {
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+    {
+        deadline.is_some_and(|d| std::time::Instant::now() > *d)
+    }
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    {
+        let _ = deadline;
+        false
+    }
+}
+
+/// RDKit 2026.09.3 `EmbedFailureCauses`, in enum order.
+pub const RDKIT_EMBED_FAILURE_CAUSES: [&str; 15] = [
+    "INITIAL_COORDS",
+    "FIRST_MINIMIZATION",
+    "CHECK_TETRAHEDRAL_CENTERS",
+    "CHECK_CHIRAL_CENTERS",
+    "MINIMIZE_FOURTH_DIMENSION",
+    "ETK_MINIMIZATION",
+    "FINAL_CHIRAL_BOUNDS",
+    "FINAL_CENTER_IN_VOLUME",
+    "LINEAR_DOUBLE_BOND",
+    "BAD_DOUBLE_BOND_STEREO",
+    "CHECK_CHIRAL_CENTERS2",
+    "EXCEEDED_TIMEOUT",
+    "MINIMIZATION",
+    "KTERM_VIOLATION",
+    "CLASH",
+];
+
+/// Per-cause failure counts (`EmbedParameters::failures`).
+pub(crate) type FailureCounts = [u32; 15];
+pub(crate) const INITIAL_COORDS: usize = 0;
+pub(crate) const FIRST_MINIMIZATION: usize = 1;
+pub(crate) const CHECK_TETRAHEDRAL_CENTERS: usize = 2;
+pub(crate) const CHECK_CHIRAL_CENTERS: usize = 3;
+pub(crate) const MINIMIZE_FOURTH_DIMENSION: usize = 4;
+pub(crate) const ETK_MINIMIZATION: usize = 5;
+pub(crate) const FINAL_CHIRAL_BOUNDS: usize = 6;
+pub(crate) const FINAL_CENTER_IN_VOLUME: usize = 7;
+pub(crate) const LINEAR_DOUBLE_BOND: usize = 8;
+pub(crate) const BAD_DOUBLE_BOND_STEREO: usize = 9;
+pub(crate) const CHECK_CHIRAL_CENTERS2: usize = 10;
+pub(crate) const EXCEEDED_TIMEOUT: usize = 11;
 
 /// Everything `embedPoints` needs about one fragment.
 pub struct EmbedArgs<'a> {
@@ -215,6 +271,7 @@ fn minimize_fourth_dimension(
     dim: usize,
     args: &EmbedArgs,
     p: &EmbedParams,
+    deadline: Option<&Deadline>,
 ) -> Result<bool, EmbedError> {
     let field = DgField::new(
         args.mmat,
@@ -227,6 +284,9 @@ fn minimize_fourth_dimension(
     if field.energy(pos) > ERROR_TOL {
         let mut need_more = 1;
         while need_more != 0 {
+            if past_deadline(deadline) {
+                return Ok(false);
+            }
             need_more = check_status(field.minimize(pos, 200, p.optimizer_force_tol))?;
         }
     }
@@ -291,8 +351,13 @@ fn double_bond_stereo_checks(pos: &[f64], dim: usize, args: &EmbedArgs) -> bool 
 }
 
 fn final_chiral_checks(pos: &[f64], dim: usize, args: &EmbedArgs) -> bool {
+    final_chiral_failure(pos, dim, args).is_none()
+}
+
+/// `finalChiralChecks`, returning the failure cause RDKit records.
+fn final_chiral_failure(pos: &[f64], dim: usize, args: &EmbedArgs) -> Option<usize> {
     if !check_chiral_centers(pos, dim, args) {
-        return false;
+        return Some(CHECK_CHIRAL_CENTERS2);
     }
     let mut atoms = std::collections::BTreeSet::new();
     for c in args.chiral_centers {
@@ -302,11 +367,13 @@ fn final_chiral_checks(pos: &[f64], dim: usize, args: &EmbedArgs) -> bool {
     }
     let atoms: Vec<usize> = atoms.into_iter().collect();
     if !atoms.is_empty() && !bounds_fulfilled(&atoms, args.mmat, pos, dim) {
-        return false;
+        return Some(FINAL_CHIRAL_BOUNDS);
     }
-    args.chiral_centers
+    (!args
+        .chiral_centers
         .iter()
-        .all(|c| center_in_volume(c, pos, dim, 0.1))
+        .all(|c| center_in_volume(c, pos, dim, 0.1)))
+    .then_some(FINAL_CENTER_IN_VOLUME)
 }
 
 pub(super) fn validate_tetrahedral_centers(
@@ -351,6 +418,7 @@ fn embed_attempt(
     params: &EmbedParams,
     only_initial_embedding: bool,
     control: &AttemptControl,
+    failures: &mut FailureCounts,
 ) -> Result<bool, EmbedError> {
     let mut accepted = if let Some(box_size) = control.random_box {
         // `DistGeom::computeRandomCoords`: every coordinate of every point,
@@ -371,30 +439,61 @@ fn embed_attempt(
         )
         .map_err(|_| EmbedError::ZeroLengthVector)?
     };
-    if !accepted {
+    let mut record = |accepted: bool, cause: usize| {
+        if !accepted {
+            failures[cause] += 1;
+        }
+        accepted
+    };
+    if !record(accepted, INITIAL_COORDS) {
         return Ok(false);
     }
     if only_initial_embedding {
         return Ok(true);
     }
-    accepted = first_minimization(pos, dim, args, params)?;
+    accepted = record(
+        first_minimization(pos, dim, args, params)?,
+        FIRST_MINIMIZATION,
+    );
     if accepted {
-        accepted = validate_tetrahedral_centers(pos, dim, args.tetrahedral_centers)?;
+        accepted = record(
+            validate_tetrahedral_centers(pos, dim, args.tetrahedral_centers)?,
+            CHECK_TETRAHEDRAL_CENTERS,
+        );
     }
     if accepted && params.enforce_chirality && !args.chiral_centers.is_empty() {
-        accepted = check_chiral_centers(pos, dim, args);
+        accepted = record(check_chiral_centers(pos, dim, args), CHECK_CHIRAL_CENTERS);
     }
     if accepted && (!args.chiral_centers.is_empty() || control.random_box.is_some()) {
-        accepted = minimize_fourth_dimension(pos, dim, args, params)?;
+        let deadline = control.deadline.as_ref();
+        accepted = minimize_fourth_dimension(pos, dim, args, params, deadline)?;
+        let cause = if past_deadline(deadline) {
+            EXCEEDED_TIMEOUT
+        } else {
+            MINIMIZE_FOURTH_DIMENSION
+        };
+        accepted = record(accepted, cause);
     }
     if accepted && let Some(etk) = args.exp_torsions {
-        accepted = apply_etk_stage(pos, dim, n, etk)?;
+        accepted = record(apply_etk_stage(pos, dim, n, etk)?, ETK_MINIMIZATION);
     }
     if accepted {
-        accepted = double_bond_geometry_checks(pos, dim, args)?;
+        accepted = record(
+            double_bond_geometry_checks(pos, dim, args)?,
+            LINEAR_DOUBLE_BOND,
+        );
     }
     if accepted && params.enforce_chirality {
-        accepted = final_stereo_checks(pos, dim, args);
+        if !args.chiral_centers.is_empty()
+            && let Some(cause) = final_chiral_failure(pos, dim, args)
+        {
+            record(false, cause);
+            return Ok(false);
+        }
+        if !args.stereo_double_bonds.is_empty() && !double_bond_stereo_checks(pos, dim, args) {
+            record(false, BAD_DOUBLE_BOND_STEREO);
+            return Ok(false);
+        }
     }
     Ok(accepted)
 }
@@ -414,6 +513,7 @@ fn embed_points_impl(
     seed: i32,
     only_initial_embedding: bool,
     control: &AttemptControl,
+    failures: &mut FailureCounts,
 ) -> Result<Option<Vec<f64>>, EmbedError> {
     // RDKit embeds in four dimensions with chiral centers or random starts.
     let dim = if args.chiral_centers.is_empty() && control.random_box.is_none() {
@@ -432,6 +532,9 @@ fn embed_points_impl(
     let mut got = false;
     let mut iter = 0;
     while !got && iter < max_iterations {
+        if past_deadline(control.deadline.as_ref()) {
+            return Ok(None);
+        }
         iter += 1;
         got = embed_attempt(
             n,
@@ -443,6 +546,7 @@ fn embed_points_impl(
             params,
             only_initial_embedding,
             control,
+            failures,
         )?;
     }
     if !got {
@@ -459,7 +563,15 @@ pub fn embed_points(
     params: &EmbedParams,
     seed: i32,
 ) -> Result<Option<Vec<f64>>, EmbedError> {
-    embed_points_impl(n, args, params, seed, false, &AttemptControl::default())
+    embed_points_impl(
+        n,
+        args,
+        params,
+        seed,
+        false,
+        &AttemptControl::default(),
+        &mut [0; 15],
+    )
 }
 
 /// [`embed_points`] / [`embed_initial_points`] with the `EmbedParameters`
@@ -471,8 +583,17 @@ pub(crate) fn embed_points_with_control(
     seed: i32,
     only_initial_embedding: bool,
     control: &AttemptControl,
+    failures: &mut FailureCounts,
 ) -> Result<Option<Vec<f64>>, EmbedError> {
-    embed_points_impl(n, args, params, seed, only_initial_embedding, control)
+    embed_points_impl(
+        n,
+        args,
+        params,
+        seed,
+        only_initial_embedding,
+        control,
+        failures,
+    )
 }
 
 /// RDKit 2026.09.1's `onlyInitialEmbedding` boundary: positions immediately
@@ -483,5 +604,13 @@ pub fn embed_initial_points(
     params: &EmbedParams,
     seed: i32,
 ) -> Result<Option<Vec<f64>>, EmbedError> {
-    embed_points_impl(n, args, params, seed, true, &AttemptControl::default())
+    embed_points_impl(
+        n,
+        args,
+        params,
+        seed,
+        true,
+        &AttemptControl::default(),
+        &mut [0; 15],
+    )
 }
