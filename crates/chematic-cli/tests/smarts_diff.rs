@@ -127,3 +127,32 @@ fn stereo_determination_per_record() {
     let (code, _, _) = run(&["stereo-determination", "C[C@H", &path]);
     assert_eq!(code, Some(2));
 }
+
+#[test]
+fn unreadable_sdf_records_and_untitled_examples() {
+    let dir = tempfile::tempdir().unwrap();
+    let good = chematic_mol::hub_convert(
+        "CCO\nCC(=O)O\n",
+        "smi",
+        "sdf",
+        &chematic_mol::HubOptions::default(),
+    )
+    .unwrap();
+    let broken = "broken\n  test\n\n  2  1  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\nM  END\n$$$$\n";
+    let input = dir.path().join("set.sdf");
+    std::fs::write(&input, format!("{good}{broken}")).unwrap();
+    let path = input.display().to_string();
+
+    let (code, out, err) = run(&["smarts-diff", "[OX2H]", "[OX2H][CX4]", &path]);
+    assert_eq!(code, Some(1), "{out}{err}");
+    assert!(out.contains("could not be read"), "{out}");
+    let (code, out, err) = run(&["smarts-diff", "[OX2H][CX4]", "[OX2H]", &path]);
+    assert_eq!(code, Some(1), "{out}{err}");
+
+    let (code, out, err) = run(&["stereo-determination", "C[C@H](O)C", &path]);
+    assert_eq!(code, Some(0), "{err}");
+    assert!(out.contains("unreadable"), "{out}");
+    let (code, out, err) = run(&["stereo-determination", "CC", &path, "--max-isomers", "0"]);
+    assert_eq!(code, Some(0), "{err}");
+    assert!(!out.is_empty());
+}

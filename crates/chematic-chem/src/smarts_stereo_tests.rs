@@ -94,3 +94,28 @@ fn double_bond_stereo_is_enumerated_too() {
     let diol = run("C[C@H](O)CC", "CC(O)CC(O)C");
     assert_eq!((diol.isomers, diol.matching), (3, 2), "{}", diol.summary());
 }
+
+#[test]
+fn json_escapes_single_isomers_and_unreadable_molecules() {
+    assert_eq!(
+        json_str("a\"b\\c\nd\re\tf\u{1}g"),
+        "\"a\\\"b\\\\c\\nd\\re\\tf\\u0001g\""
+    );
+    for (smarts, smiles) in [("CO", "CCO"), ("N", "CCO")] {
+        let r = run(smarts, smiles);
+        assert_eq!(r.isomers, 1, "{}", r.summary());
+        assert!(r.summary().contains("1 stereoisomer"), "{}", r.summary());
+    }
+    let input = smi("C[C@H](O)C(=O)O");
+    assert!(back_to_input(&input, &smi("CC")).is_none());
+    // Structures the RDKit model refuses are left undetermined.
+    for smiles in ["[H]C(C)(C)(C)C", "c1cccc1"] {
+        let r = run("C", smiles);
+        assert_eq!(r.determination, StereoDetermination::Undetermined);
+        assert!(
+            r.reason.as_deref().unwrap().contains("not enumerated"),
+            "{:?}",
+            r.reason
+        );
+    }
+}
