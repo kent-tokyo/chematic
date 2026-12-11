@@ -48,6 +48,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Python `chematic.diff_molecules` / `chematic.convert_checked` and WASM
   `diff_molecules_json` / `convert_checked_json`: the aspect-by-aspect
   comparison and checked conversion from Rust.
+- `chematic diff A B`: compare two files record by record (any readable
+  formats) and list the differing aspects; exit 1 when any record differs.
+- `chematic convert --checked` now works for every output format chematic
+  can read back: each record is written, read back and compared; accepted
+  records are written, with `--policy`, `--on-error stop|continue`,
+  `--report` (JSON Lines), `--rejected` (source text of rejected records),
+  `--checkpoint`/`--resume` and order-preserving `--jobs`. Exit status 0 /
+  1 / 2 / 3 for all accepted / some rejected / argument error / I/O error.
+  `--checked` alone with MOL2 output is unchanged.
 - `chematic_mol::chem_diff::diff_molecules`: compare two molecules aspect
   by aspect (atoms, connectivity, bond orders, charges, hydrogens, isotopes,
   tetrahedral and double-bond stereo, atom maps) with statuses
