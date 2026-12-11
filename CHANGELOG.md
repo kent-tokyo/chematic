@@ -70,6 +70,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- WASM `MolHandle` bindings for RDKit-compatible coordinate-map embedding,
+  conformer RMS pruning and restrained force fields:
+  `rdkit_embed_with_coord_map_json`, `rdkit_constrained_embed_json`,
+  `rdkit_embed_multiple_confs_json` (optional `pruneRmsThresh` and coordinate
+  map), `rdkit_prune_conformers_by_rms_json` and
+  `rdkit_force_field_optimize_json` (MMFF94/MMFF94s/UFF with fixed points and
+  distance, angle, torsion and position restraints, the JSON form of Python's
+  `MolecularForceField`). Against RDKit 2026.09.3 on 60 molecules: restrained
+  MMFF94 and UFF energies before and after minimization agree for 60/60
+  (relative 1e-4, same status) and RMS pruning keeps the same conformers for
+  60/60.
+
 - `chematic_chem::smarts_stereo::stereo_determination`, Python
   `Mol.stereo_determination` and CLI `chematic stereo-determination`: does a
   chiral SMARTS match every, some or none of the stereoisomers a molecule
@@ -388,6 +400,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   0.09x on drug-like molecules.
 
 ### Fixed
+
+- RDKit-compatible RMS pruning (`rdkit_prune_conformers_by_rms`,
+  `prune_rms_thresh`) now treats rings written in Kekulé form as aromatic, as
+  RDKit's sanitized self-match does, so ring flips count as symmetric. On 300
+  molecules from the RDKit.js 10k corpus (10 conformers, thresholds 0.5 and
+  1.0 Å) the kept conformers match RDKit 2026.09.3 for 599/600 cases (514
+  before); the remaining case is a perchlorate salt.
 
 - `chem_diff`: a flipped stereocentre that CIP does not label (sulfoxide
   S, phosphorus, N+) was reported as `inferred`, so `--policy strict`
