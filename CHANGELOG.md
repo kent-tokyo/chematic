@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Performance
 
+- `SmartsSet` target screening is cheaper: bond classes are evaluated once
+  per distinct bond order instead of per bond, label-pair edge counts use a
+  dense table instead of hashed keys when the set has at most about 100
+  distinct atom labels, two-bond path filtering uses a bit set, and atom
+  degree and hydrogen count come from one neighbour pass. With the release
+  build profile, 2,000 ChEMBL molecules (parse + match against 100 PAINS
+  patterns) take 7% fewer instructions. Matches are unchanged against main on
+  36k molecules for both the 100-pattern set and the 480-pattern PAINS
+  catalog plus 20 extra patterns.
 - RDKit-model gate and ring work trimmed: the parse-time check of whether a
   molecule needs RDKit's own sanitization judges two-ring aromatic systems
   (indole, quinoline, purine, ...) ring by ring from their three paths
@@ -70,6 +79,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- RDKit `EmbedParameters` `useRandomCoords`, `boxSizeMult`, `randNegEig`,
+  `optimizerForceTol` and `basinThresh` for RDKit-compatible embedding:
+  Python `Mol.rdkit_embed` / `rdkit_embed_multiple_confs` keyword arguments of
+  the same names, Rust `RdkitEmbedExtraOptions` with
+  `rdkit_embed_molecule_ext` / `rdkit_embed_multiple_confs_ext`. Random starts
+  embed in four dimensions, run the fourth-dimension minimization and use
+  `basinThresh = 1e8`, as RDKit does. Against RDKit 2026.09.3 (seed 42,
+  RDKit.js 10k sample): 179/180 single embeddings within 0.01 Å (the miss is
+  a salt whose two-fragment embedding already differs without random
+  coordinates) and 40/40 three-conformer ensembles (seed 7).
 - MCP tool `explain_smarts`: why a SMARTS pattern does or does not match a
   molecule, with the causing conditions, the target atoms and bonds where
   they fail, and alternative SMARTS re-checked with `smarts_match`. The match
