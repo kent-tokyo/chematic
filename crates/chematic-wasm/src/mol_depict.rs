@@ -60,9 +60,12 @@ pub fn depict_svg_grid(smiles_block: &str, cols: usize) -> String {
 /// Returns JSON array of arrays of atom indices (sorted, 0-based).
 /// Example: `[[0,1,2],[3,4,5]]` — two matches.
 /// Returns `"[]"` if no match. Returns a JS error on invalid SMARTS.
+/// Isotopes in the query are checked, as in RDKit (`[13C]` does not match an
+/// unlabelled carbon); use `smarts_match_atoms_with_config` with
+/// `{"useIsotopes": false}` to ignore them.
 #[wasm_bindgen]
 pub fn smarts_match_atoms(smarts: &str, mol: &MolHandle) -> Result<String, JsValue> {
-    smarts_match_atoms_using(smarts, mol, false, false)
+    smarts_match_atoms_using(smarts, mol, false, true)
 }
 
 /// Like `smarts_match_atoms` but with explicit chirality matching control.
@@ -76,17 +79,28 @@ pub fn smarts_match_atoms_with_chirality(
     mol: &MolHandle,
     use_chirality: bool,
 ) -> Result<String, JsValue> {
-    smarts_match_atoms_using(smarts, mol, use_chirality, false)
+    smarts_match_atoms_using(smarts, mol, use_chirality, true)
 }
 
-#[derive(Default, serde::Deserialize)]
+#[derive(serde::Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 struct SmartsMatchOptions {
     use_chirality: bool,
     use_isotopes: bool,
 }
 
-/// Match SMARTS with optional `useChirality` and `useIsotopes` JSON flags.
+impl Default for SmartsMatchOptions {
+    fn default() -> Self {
+        // RDKit's defaults: chirality ignored, query isotopes checked.
+        Self {
+            use_chirality: false,
+            use_isotopes: true,
+        }
+    }
+}
+
+/// Match SMARTS with optional `useChirality` (default `false`) and
+/// `useIsotopes` (default `true`, as in RDKit) JSON flags.
 /// Returns sorted atom indices for each hit. The existing WASM match and visit
 /// limits apply. Pass `{}` to use the default settings.
 #[wasm_bindgen]

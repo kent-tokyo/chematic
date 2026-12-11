@@ -223,6 +223,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- WASM: `smarts_match_atoms`, `smarts_match_atoms_with_chirality`,
+  `match_smarts_smiles` and `smarts_match_atoms_with_config` (when
+  `useIsotopes` is not given) now check isotopes in the query, as RDKit and
+  chematic's Rust and Python APIs already did: `[13C]` no longer matches an
+  unlabelled carbon. Pass `{"useIsotopes": false}` to
+  `smarts_match_atoms_with_config` for the previous behaviour.
+
 - Bond perception from coordinates (format hub, e.g. `convert(xyz, "xyz",
   "smi")`) places formal charges better. A stated total charge, from the new
   Python `convert(..., total_charge=)` argument or an XYZ comment line's
