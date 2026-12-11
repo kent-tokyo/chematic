@@ -10,6 +10,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Performance
 
+- RDKit-model gate and ring work trimmed: the parse-time check of whether a
+  molecule needs RDKit's own sanitization judges two-ring aromatic systems
+  (indole, quinoline, purine, ...) ring by ring from their three paths
+  instead of a breadth-first search per aromatic bond; relevant-cycle path
+  enumeration reuses one path buffer; and the RDKit-model aromaticity pass
+  checks each fused ring subset with reusable scratch instead of fresh
+  per-subset tables. With the release build profile, on 2,000 ChEMBL
+  molecules (parse + op) parsing takes 5%, TPSA 6%, RDKit Morgan 4% and
+  100-PAINS `SmartsSet` matching 3% fewer instructions; which molecules take
+  the RDKit-model path, aromatic views, TPSA, fingerprints and SMARTS
+  matches are unchanged on 36k molecules.
 - SMILES parsing no longer allocates a string per atom symbol or hashes
   ring-closure labels (labels below 100 use a direct table): parsing 2,000
   ChEMBL molecules takes 14% fewer instructions. RDKit-parity aromaticity
@@ -67,6 +78,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   does not parse. The million-row workflow also times these APIs and
   `SmartsSet.get_matches_smiles` on one thread and on all cores, and checks
   their output row by row against the per-row worker.
+- Open Babel issue reproducer set: 92 conversion cases from 75 Open Babel
+  issues with an RDKit-refereed runner
+  (`validation/openbabel_issue_repros/`). chematic 90 preserved, 0 silent
+  changes; Open Babel 3.2.1 77 preserved.
 - Python `chematic.diff_molecules` / `chematic.convert_checked` and WASM
   `diff_molecules_json` / `convert_checked_json`: the aspect-by-aspect
   comparison and checked conversion from Rust.
@@ -345,6 +360,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `chem_diff`: a flipped stereocentre that CIP does not label (sulfoxide
+  S, phosphorus, N+) was reported as `inferred`, so `--policy strict`
+  accepted it; `@` and `@@` now count as one mark each and the flip is
+  `changed`.
+- A bare `[K]` or `[Na]` written to a molfile now carries an explicit zero
+  valence; CTfile readers (chematic and RDKit) read it back as `[KH]`.
+- `convert --checked` refuses reaction formats (rsmi, rxn, cmlr, rinchi)
+  instead of writing an inconsistent reaction file.
 - 3D structures converted through the format hub keep their stereo and
   charges (found with checked conversion on 1,500 PDB ligands; SDF, MOL2,
   MRV, CDXML and CDX now 300/300 on each set):

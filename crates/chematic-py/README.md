@@ -163,9 +163,10 @@ the chirality retained in `record.mol` from the CTAB wedge representation.
   PDB and ligands as SDF and JSON.
 - Next release: complete molecules from small-molecule crystal CIFs
   (`cif_molecules`).
-- Next release: check SDF files record by record (`validate_sdf`) and
-  explain why a SMARTS query does not match (`Mol.explain_substructure`,
-  `Mol.explain_substructure_svg`).
+- Next release: check SDF files record by record (`validate_sdf`), compare
+  two molecules aspect by aspect (`diff_molecules`), convert with a
+  read-back check (`convert_checked`), and explain why a SMARTS query does
+  not match (`Mol.explain_substructure`, `Mol.explain_substructure_svg`).
 
 ## RDKit compatibility
 
