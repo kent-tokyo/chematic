@@ -420,25 +420,7 @@ fn embed_attempt(
     control: &AttemptControl,
     failures: &mut FailureCounts,
 ) -> Result<bool, EmbedError> {
-    let mut accepted = if let Some(box_size) = control.random_box {
-        // `DistGeom::computeRandomCoords`: every coordinate of every point,
-        // fourth dimension included, uniform in the box.
-        for x in pos.iter_mut() {
-            *x = box_size * (rng.next_f64() - 0.5);
-        }
-        true
-    } else {
-        pick_random_dist_mat(args.mmat, dist, rng);
-        compute_initial_coords(
-            dist,
-            pos,
-            dim,
-            rng,
-            params.rand_neg_eig,
-            params.num_zero_fail,
-        )
-        .map_err(|_| EmbedError::ZeroLengthVector)?
-    };
+    let mut accepted = initial_coords(dim, dist, pos, rng, args, params, control)?;
     let mut record = |accepted: bool, cause: usize| {
         if !accepted {
             failures[cause] += 1;
@@ -483,19 +465,56 @@ fn embed_attempt(
             LINEAR_DOUBLE_BOND,
         );
     }
-    if accepted && params.enforce_chirality {
-        if !args.chiral_centers.is_empty()
-            && let Some(cause) = final_chiral_failure(pos, dim, args)
-        {
-            record(false, cause);
-            return Ok(false);
-        }
-        if !args.stereo_double_bonds.is_empty() && !double_bond_stereo_checks(pos, dim, args) {
-            record(false, BAD_DOUBLE_BOND_STEREO);
-            return Ok(false);
-        }
+    if accepted
+        && params.enforce_chirality
+        && let Some(cause) = final_stereo_failure(pos, dim, args)
+    {
+        record(false, cause);
+        return Ok(false);
     }
     Ok(accepted)
+}
+
+/// The starting coordinates of one attempt: uniform random coordinates
+/// (`DistGeom::computeRandomCoords`, every dimension) or metric-matrix
+/// embedding of a random distance matrix.
+fn initial_coords(
+    dim: usize,
+    dist: &mut SymmMatrix,
+    pos: &mut [f64],
+    rng: &mut MinstdRand,
+    args: &EmbedArgs,
+    params: &EmbedParams,
+    control: &AttemptControl,
+) -> Result<bool, EmbedError> {
+    if let Some(box_size) = control.random_box {
+        for x in pos.iter_mut() {
+            *x = box_size * (rng.next_f64() - 0.5);
+        }
+        return Ok(true);
+    }
+    pick_random_dist_mat(args.mmat, dist, rng);
+    compute_initial_coords(
+        dist,
+        pos,
+        dim,
+        rng,
+        params.rand_neg_eig,
+        params.num_zero_fail,
+    )
+    .map_err(|_| EmbedError::ZeroLengthVector)
+}
+
+/// The failure cause of RDKit's final chirality and double-bond stereo
+/// checks, if any.
+fn final_stereo_failure(pos: &[f64], dim: usize, args: &EmbedArgs) -> Option<usize> {
+    if !args.chiral_centers.is_empty()
+        && let Some(cause) = final_chiral_failure(pos, dim, args)
+    {
+        return Some(cause);
+    }
+    (!args.stereo_double_bonds.is_empty() && !double_bond_stereo_checks(pos, dim, args))
+        .then_some(BAD_DOUBLE_BOND_STEREO)
 }
 
 pub(super) fn final_stereo_checks(pos: &[f64], dim: usize, args: &EmbedArgs) -> bool {
