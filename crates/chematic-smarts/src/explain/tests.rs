@@ -228,3 +228,143 @@ fn highlight_marks_failed_atoms_and_bonds() {
     let r = explain("c1ccccc1", "[C]");
     assert_eq!(r.highlight().failed_atoms, vec![0]);
 }
+
+#[test]
+fn primitives_are_described_when_they_fail() {
+    // Each query fails on its target through a different primitive; the
+    // explanation must agree with the matcher and render as text and JSON.
+    let cases = [
+        ("CCO", "[Oh2]"),
+        ("CCO", "[Cd3]"),
+        ("CC(C)(C)C", "[Cd2]"),
+        ("CCO", "[C^1]"),
+        ("C=C", "[C^3]"),
+        ("CCO", "[C^5]"),
+        ("C1CCCCC1", "[C;!R]"),
+        ("CC", "[CR]"),
+        ("C[13CH3]", "[0*]C"),
+        ("CC", "[13C]"),
+        ("F[C@](Cl)(Br)I", "F[C@@](Cl)(Br)I"),
+        ("FC(Cl)(Br)I", "F[C@](Cl)(Br)I"),
+        ("C$C", "C=C"),
+        ("C=C", "C$C"),
+        ("C->[Fe]", "C-[Fe]"),
+        ("CC", "C->C"),
+        ("CC", "C~N"),
+        ("CC", "[*]N"),
+        ("[*]C", "[#0]N"),
+        ("CC", "*-,=N"),
+        ("CC", "C!-C"),
+        ("CC", "[C;D1,D2;+1]"),
+        ("CCN", "[N;z1]"),
+        ("CCN", "[C;Z2]"),
+        ("C1CC1", "[C;x3]"),
+        ("C1CC1", "[C;R2]"),
+        ("C1CC1", "[C;r5]"),
+        ("C1CC1", "[C;k4]"),
+        ("CCO", "[O;v3]"),
+        ("CCO", "[O;X3]"),
+        ("CCO", "[O;H2]"),
+        ("CCO", "[O;D2]"),
+        ("CCO", "[O;-1]"),
+        ("CCO", "[O;a]"),
+        ("c1ccccc1", "[c;A]"),
+        ("C/C=C/C", "C/C=C\\C"),
+        ("CC=O", "C[$(C-O)]"),
+        ("CC(C)(C)C", "[C;d3]"),
+        ("CCO", "[O;h2]"),
+        ("CC", "[C;r5]"),
+        ("CC", "[C;k5]"),
+        ("CC", "[#6;R1]"),
+        ("*CC", "[#7]C"),
+        ("*CC", "[N]C"),
+        ("C[13CH3]", "[12C]"),
+        ("CC", "[#6;!13*]"),
+        ("C=C", "[#6;^1]"),
+        ("C#C", "[#6;^2]"),
+        ("[Fe]", "[#26;^3]"),
+        ("C1CC1", "[#6;x1]"),
+        ("F[C@H](Cl)Br", "F[C@@H](Cl)Br"),
+        ("FC=CF", "F/C=C/F"),
+        ("C$C", "C-C"),
+        ("C->[Fe]", "C=[Fe]"),
+        ("CC", "C@C"),
+        ("C1CC1", "C!@C"),
+        ("CC", "C:C"),
+        ("CC", "C=,#C"),
+    ];
+    for (smiles, smarts) in cases {
+        for chirality in [false, true] {
+            let target = mol(smiles);
+            let config = ExplainConfig {
+                match_config: MatchConfig {
+                    use_chirality: chirality,
+                    ..Default::default()
+                },
+                ..Default::default()
+            };
+            let Ok(r) = explain_smarts(smarts, &target, &config) else {
+                continue;
+            };
+            let query = parse_smarts(smarts).unwrap();
+            let matched = perceived_matches(&query, &target, &config.match_config);
+            assert_eq!(
+                matched,
+                r.status == ExplainStatus::Matched,
+                "{smiles} {smarts} {chirality}"
+            );
+            assert!(!r.summary().is_empty());
+            let json: serde_json::Value = serde_json::from_str(&r.to_json()).unwrap();
+            assert_eq!(json["status"], r.status.as_str());
+            let _ = r.highlight();
+            for cause in &r.causes {
+                for c in &cause.relaxed {
+                    assert!(!c.kind.as_str().is_empty());
+                }
+            }
+        }
+    }
+    for status in [
+        ExplainStatus::Matched,
+        ExplainStatus::Explained,
+        ExplainStatus::Unexplained,
+        ExplainStatus::LimitExceeded,
+        ExplainStatus::Unsupported,
+    ] {
+        assert!(!status.as_str().is_empty());
+    }
+    for reason in [LimitReason::Attempts, LimitReason::VisitBudget] {
+        assert!(!reason.as_str().is_empty());
+    }
+}
+
+#[test]
+fn json_escapes_and_condition_names() {
+    assert_eq!(
+        super::report::json_str("a\"b\\c\nd\re\tf\u{1}"),
+        "\"a\\\"b\\\\c\\nd\\re\\tf\\u0001\""
+    );
+    let kinds = [
+        ConditionKind::Element,
+        ConditionKind::Aromaticity,
+        ConditionKind::BondOrder,
+        ConditionKind::HydrogenCount,
+        ConditionKind::Charge,
+        ConditionKind::Stereo,
+        ConditionKind::Ring,
+        ConditionKind::Isotope,
+        ConditionKind::Connectivity,
+        ConditionKind::Valence,
+        ConditionKind::Hybridization,
+        ConditionKind::HeteroNeighbors,
+        ConditionKind::Recursive,
+        ConditionKind::Mixed,
+    ];
+    let names: std::collections::HashSet<&str> = kinds.iter().map(|k| k.as_str()).collect();
+    assert_eq!(names.len(), kinds.len());
+    // A term mixing kinds inside one OR is reported as mixed.
+    let r = explain("CCO", "[N,$(C=O)]");
+    assert_ne!(r.status, ExplainStatus::Matched);
+    let r = explain("CC", "C-,@N");
+    assert_ne!(r.status, ExplainStatus::Matched);
+}

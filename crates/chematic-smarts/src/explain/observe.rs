@@ -412,3 +412,93 @@ pub(super) fn describe_bond_term(term: &BondQuery) -> String {
         ),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_and_descriptions_cover_every_value() {
+        let hyb: Vec<String> = (0..=6).map(hybridization_name).collect();
+        assert_eq!(hyb, ["s", "sp", "sp2", "sp3", "sp3d", "sp3d2", "^6"]);
+        for (order, name) in [
+            (BondOrder::Single, "single"),
+            (BondOrder::Double, "double"),
+            (BondOrder::Triple, "triple"),
+            (BondOrder::Quadruple, "quadruple"),
+            (BondOrder::Aromatic, "aromatic"),
+            (BondOrder::Dative, "dative"),
+            (BondOrder::Zero, "zero-order"),
+        ] {
+            assert_eq!(bond_order_name(order), name);
+        }
+        assert_eq!(element_name(&AtomPrimitive::AtomicNum(6)), "C");
+        assert_eq!(element_name(&AtomPrimitive::AtomicNum(250)), "#250");
+        assert_eq!(element_name(&AtomPrimitive::Charge(1)), "");
+        for p in [
+            AtomPrimitive::ImplicitHCount(1),
+            AtomPrimitive::HeavyDegree(2),
+            AtomPrimitive::RingMembership(false),
+            AtomPrimitive::RingCount(0),
+            AtomPrimitive::RingCount(2),
+            AtomPrimitive::Isotope(0),
+            AtomPrimitive::Isotope(13),
+            AtomPrimitive::Chirality(1),
+            AtomPrimitive::Chirality(2),
+            AtomPrimitive::Chirality(3),
+            AtomPrimitive::Hybridization(4),
+            AtomPrimitive::Wildcard,
+        ] {
+            assert!(!describe_primitive(&p).is_empty(), "{p:?}");
+        }
+        let not_ring = AtomQuery::Not(Box::new(AtomQuery::Primitive(
+            AtomPrimitive::RingMembership(true),
+        )));
+        assert_eq!(describe_atom_term(&not_ring), "not in a ring");
+        let not_charge = AtomQuery::Not(Box::new(AtomQuery::Primitive(AtomPrimitive::Charge(1))));
+        assert!(describe_atom_term(&not_charge).starts_with("not ("));
+        for p in [
+            BondPrimitive::Quadruple,
+            BondPrimitive::Any,
+            BondPrimitive::Up,
+            BondPrimitive::DativeForward,
+        ] {
+            assert!(!describe_bond_term(&BondQuery::Primitive(p)).is_empty());
+        }
+        let not_ring_bond = BondQuery::Not(Box::new(BondQuery::Primitive(BondPrimitive::Ring)));
+        assert_eq!(describe_bond_term(&not_ring_bond), "not a ring bond");
+        let or = BondQuery::Or(
+            Box::new(BondQuery::Primitive(BondPrimitive::Single)),
+            Box::new(BondQuery::Primitive(BondPrimitive::Double)),
+        );
+        assert_eq!(describe_bond_term(&or), "bond -,=");
+        assert_eq!(
+            first_primitive(&AtomQuery::Primitive(AtomPrimitive::Wildcard)),
+            None
+        );
+        let and_bond = BondQuery::And(
+            Box::new(BondQuery::Any),
+            Box::new(BondQuery::Primitive(BondPrimitive::Ring)),
+        );
+        assert_eq!(first_bond_primitive(&and_bond), Some(&BondPrimitive::Ring));
+    }
+
+    #[test]
+    fn target_values_for_dummy_and_stereo_atoms() {
+        let mol = chematic_smiles::parse("*[C@H](F)Cl").unwrap();
+        let facts = TargetFacts::new(&mol);
+        let sym = AtomQuery::Primitive(AtomPrimitive::Symbol("C".into()));
+        assert_eq!(facts.atom_value(&sym, 0), "* (dummy atom)");
+        assert_eq!(facts.atom_replacement(&sym, 0), None);
+        let wild = AtomQuery::Primitive(AtomPrimitive::Wildcard);
+        assert_eq!(facts.atom_value(&wild, 1), "any atom");
+        let chiral = AtomQuery::Primitive(AtomPrimitive::Chirality(1));
+        assert_ne!(facts.atom_value(&chiral, 1), "no chirality");
+        assert_eq!(facts.atom_value(&chiral, 2), "no chirality");
+        assert_eq!(facts.atom_replacement(&chiral, 2), None);
+        let hd = AtomQuery::Primitive(AtomPrimitive::HeavyDegree(1));
+        assert_eq!(facts.atom_value(&hd, 1), "d3");
+        let iso = AtomQuery::Primitive(AtomPrimitive::Isotope(13));
+        assert_eq!(facts.atom_value(&iso, 1), "no isotope label");
+    }
+}

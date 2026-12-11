@@ -154,3 +154,141 @@ fn csv_records_and_json_summary() {
     let csv_text = std::fs::read_to_string(&csv_path).unwrap();
     assert_eq!(csv_text.lines().count(), 3, "{csv_text}");
 }
+
+#[test]
+fn gzip_and_plain_inputs_and_progress() {
+    let dir = tempfile::tempdir().unwrap();
+    let gz = dir.path().join("in.sdf.gz");
+    let mut enc = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    enc.write_all([GOOD, BROKEN, GOOD].concat().as_bytes())
+        .unwrap();
+    std::fs::write(&gz, enc.finish().unwrap()).unwrap();
+    let checkpoint = dir.path().join("ck.json").display().to_string();
+    for compression in ["auto", "gzip"] {
+        let (_, summary) = run(&args(
+            dir.path(),
+            &gz,
+            &[
+                "--compression",
+                compression,
+                "--progress",
+                "--checkpoint",
+                &checkpoint,
+                "--checkpoint-every",
+                "1",
+            ],
+        ))
+        .unwrap();
+        assert_eq!((summary.records, summary.rejected), (3, 1), "{compression}");
+    }
+    // Resume a gzip input from its last checkpoint: nothing left to read.
+    let (_, resumed) = run(&args(
+        dir.path(),
+        &gz,
+        &["--checkpoint", &checkpoint, "--resume"],
+    ))
+    .unwrap();
+    assert_eq!(resumed.records, 3);
+    let plain = input(dir.path(), &[GOOD]);
+    let (_, summary) = run(&args(dir.path(), &plain, &["--compression", "plain"])).unwrap();
+    assert_eq!(summary.accepted, 1);
+}
+
+#[test]
+fn text_summary_lists_rejections_and_warnings() {
+    let dir = tempfile::tempdir().unwrap();
+    let unterminated = GOOD.trim_end_matches("$$$$\n");
+    let path = input(dir.path(), &[BROKEN, BAD_VALENCE, unterminated]);
+    let (text, summary) = run(&args(dir.path(), &path, &["--no-chemistry"])).unwrap();
+    assert_eq!(summary.rejected, 1);
+    assert_eq!(summary.warnings_by_code["missing_terminator"], 1);
+    assert!(text.contains("Warnings"), "{text}");
+    assert!(text.contains("missing_terminator"), "{text}");
+    assert!(text.contains("malformed_record"), "{text}");
+}
+
+#[test]
+fn csv_records_resume_without_a_second_header() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = input(dir.path(), &[GOOD, BROKEN]);
+    let csv_path = dir.path().join("r.csv").display().to_string();
+    let checkpoint = dir.path().join("ck.json").display().to_string();
+    let extra = [
+        "--records",
+        csv_path.as_str(),
+        "--checkpoint",
+        checkpoint.as_str(),
+    ];
+    run(&args(dir.path(), &path, &extra)).unwrap();
+    let before = std::fs::read_to_string(&csv_path).unwrap();
+    let mut resume = extra.to_vec();
+    resume.push("--resume");
+    run(&args(dir.path(), &path, &resume)).unwrap();
+    assert_eq!(std::fs::read_to_string(&csv_path).unwrap(), before);
+    assert_eq!(before.lines().count(), 2, "{before}");
+}
+
+#[test]
+fn bad_inputs_checkpoints_and_outputs_are_errors() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = input(dir.path(), &[GOOD]);
+    let missing = dir.path().join("missing.sdf");
+    assert!(run(&args(dir.path(), &missing, &[])).is_err());
+    assert!(open_input(&path, "zip", 0).is_err());
+    assert!(usage_error(&args(dir.path(), &path, &["--max-record-bytes", "0"])).is_some());
+    assert!(run_command(&args(dir.path(), &path, &["--resume"])).is_err());
+
+    let not_ck = dir.path().join("not.json");
+    std::fs::write(&not_ck, r#"{"schema":"other"}"#).unwrap();
+    let not_ck = not_ck.display().to_string();
+    let error = run(&args(
+        dir.path(),
+        &path,
+        &["--checkpoint", &not_ck, "--resume"],
+    ))
+    .unwrap_err();
+    assert!(error.contains("not a validate checkpoint"), "{error}");
+    std::fs::write(dir.path().join("not.json"), "{").unwrap();
+    assert!(
+        run(&args(
+            dir.path(),
+            &path,
+            &["--checkpoint", &not_ck, "--resume"]
+        ))
+        .is_err()
+    );
+    let absent = dir.path().join("absent.json").display().to_string();
+    assert!(
+        run(&args(
+            dir.path(),
+            &path,
+            &["--checkpoint", &absent, "--resume"]
+        ))
+        .is_err()
+    );
+
+    // Resuming needs the earlier outputs to exist.
+    let checkpoint = dir.path().join("ck.json").display().to_string();
+    run(&args(dir.path(), &path, &["--checkpoint", &checkpoint])).unwrap();
+    std::fs::remove_file(dir.path().join("ok.sdf")).unwrap();
+    assert!(
+        run(&args(
+            dir.path(),
+            &path,
+            &["--checkpoint", &checkpoint, "--resume"]
+        ))
+        .is_err()
+    );
+
+    // An output inside a missing directory cannot be created.
+    let nowhere = dir.path().join("no/such/dir/ok.sdf").display().to_string();
+    assert!(run(&args(dir.path(), &path, &["--accepted", &nowhere])).is_err());
+}
+
+#[test]
+fn thousands_separators() {
+    assert_eq!(thousands(0), "0");
+    assert_eq!(thousands(999), "999");
+    assert_eq!(thousands(1_000), "1,000");
+    assert_eq!(thousands(1_234_567), "1,234,567");
+}
