@@ -23,6 +23,8 @@ use chematic_core::{Element, Molecule};
 
 #[path = "hub/cdx.rs"]
 mod cdx;
+#[path = "hub/checked.rs"]
+mod checked;
 #[path = "hub/cml_stereo.rs"]
 mod cml_stereo;
 #[path = "hub/cmlr.rs"]
@@ -81,6 +83,8 @@ mod tests;
 #[cfg(test)]
 mod tests_cdx;
 #[cfg(test)]
+mod tests_checked;
+#[cfg(test)]
 mod tests_decks;
 #[cfg(test)]
 mod tests_dft;
@@ -130,6 +134,10 @@ mod write_more;
 #[cfg(test)]
 mod tests_pdb_aromatic;
 
+pub use checked::{
+    HubCheckPolicy, HubCheckedConversion, HubCheckedRecord, HubFieldCheck, hub_check_structure,
+    hub_convert_checked,
+};
 pub use detect::{hub_detect_format, hub_detect_output_program};
 pub use mol2_checked::{
     HubCheckedMol2Conversion, HubCheckedMol2Record, HubMol2CheckOptions,
