@@ -10,6 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Performance
 
+- SMILES parsing no longer allocates a string per atom symbol or hashes
+  ring-closure labels (labels below 100 use a direct table): parsing 2,000
+  ChEMBL molecules takes 14% fewer instructions. RDKit-parity aromaticity
+  checks which ring subsets of a fused system are connected with a table
+  built once per system instead of regrouping each subset's bonds: RDKit
+  Morgan and 100-PAINS `SmartsSet` matching take 8% and 7% fewer
+  instructions. Parsed molecules, aromatic views, TPSA, fingerprints and
+  SMARTS matches are unchanged.
 - RDKit-parity aromaticity reads the ring of every ring system that is a
   single simple cycle straight off the graph and runs the relevant-cycle
   search only over the remaining fused systems. On 2,000 ChEMBL molecules

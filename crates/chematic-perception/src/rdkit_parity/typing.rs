@@ -481,33 +481,6 @@ fn fused_ring_groups(ring_bond_ids: &[Vec<BondIdx>]) -> Vec<Vec<usize>> {
     out
 }
 
-/// All `k`-combinations of `0..n`, in RDKit's `nextCombination` order
-/// (ascending indices, lexicographic).
-fn combinations(n: usize, k: usize) -> Vec<Vec<usize>> {
-    if k == 0 || k > n {
-        return vec![];
-    }
-    let mut result = Vec::new();
-    let mut combo: Vec<usize> = (0..k).collect();
-    loop {
-        result.push(combo.clone());
-        let mut i = k;
-        loop {
-            if i == 0 {
-                return result;
-            }
-            i -= 1;
-            if combo[i] != i + n - k {
-                break;
-            }
-        }
-        combo[i] += 1;
-        for j in (i + 1)..k {
-            combo[j] = combo[j - 1] + 1;
-        }
-    }
-}
-
 /// Port of `applyHuckelToFused`: within one fused ring group, tries every
 /// connected subset of rings (size 1, then 2, ... up to `max_num_fused_rings`),
 /// unions each subset's atoms (RDKit's #2895 rule: an atom counts only if it
@@ -531,14 +504,95 @@ fn apply_huckel_to_fused(
     aromatic_bonds: &mut FxHashSet<BondIdx>,
 ) {
     let mut state = FusedHuckelState::new(mol, rings, group);
+    let fused = SubsetFusion::new(rings, group);
+    let mut subset = Vec::with_capacity(max_num_fused_rings);
     for size in 1..=group.len().min(max_num_fused_rings) {
         if state.complete() {
             break;
         }
-        for combo in combinations(group.len(), size) {
-            let subset: Vec<usize> = combo.iter().map(|&index| group[index]).collect();
-            state.apply_subset(mol, rings, &subset, donor, aromatic_atoms, aromatic_bonds);
+        // RDKit's `nextCombination` order (ascending indices, lexicographic).
+        let n = group.len();
+        let mut combo: Vec<usize> = (0..size).collect();
+        loop {
+            if fused.connected(&combo) {
+                subset.clear();
+                subset.extend(combo.iter().map(|&index| group[index]));
+                state.apply_connected_subset(mol, rings, &subset, donor, aromatic_atoms, aromatic_bonds);
+            }
+            let mut i = size;
+            let advanced = loop {
+                if i == 0 {
+                    break false;
+                }
+                i -= 1;
+                if combo[i] != i + n - size {
+                    break true;
+                }
+            };
+            if !advanced {
+                break;
+            }
+            combo[i] += 1;
+            for j in (i + 1)..size {
+                combo[j] = combo[j - 1] + 1;
+            }
         }
+    }
+}
+
+/// Which rings of one fused group are fused to each other in the sense of
+/// [`fused_ring_groups`] (both at most [`MAX_FUSED_AROMATIC_RING_SIZE`]
+/// bonds, sharing exactly one bond), computed once per group so that each
+/// ring subset's connectivity check needs no allocation.
+struct SubsetFusion {
+    size: usize,
+    adjacent: Vec<bool>,
+}
+
+impl SubsetFusion {
+    fn new(rings: &CandidateRings<'_>, group: &[usize]) -> Self {
+        let size = group.len();
+        let mut adjacent = vec![false; size * size];
+        for i in 0..size {
+            let ring_i = &rings.bonds[group[i]];
+            for j in (i + 1)..size {
+                let ring_j = &rings.bonds[group[j]];
+                let overlap = ring_i.iter().filter(|b| ring_j.contains(b)).count();
+                if ring_i.len() <= MAX_FUSED_AROMATIC_RING_SIZE
+                    && ring_j.len() <= MAX_FUSED_AROMATIC_RING_SIZE
+                    && overlap == 1
+                {
+                    adjacent[i * size + j] = true;
+                    adjacent[j * size + i] = true;
+                }
+            }
+        }
+        Self { size, adjacent }
+    }
+
+    /// Whether the rings at `combo` (group positions) form one fused
+    /// component, as `fused_ring_groups(..).len() == 1` decides.
+    fn connected(&self, combo: &[usize]) -> bool {
+        if combo.len() <= 1 {
+            return true;
+        }
+        // Subsets have at most `max_num_fused_rings` (6) members.
+        let mut reached = smallvec::SmallVec::<[bool; 8]>::from_elem(false, combo.len());
+        let mut stack = smallvec::SmallVec::<[usize; 8]>::new();
+        reached[0] = true;
+        stack.push(0);
+        let mut count = 1;
+        while let Some(k) = stack.pop() {
+            let row = combo[k] * self.size;
+            for (other, &ring) in combo.iter().enumerate() {
+                if !reached[other] && self.adjacent[row + ring] {
+                    reached[other] = true;
+                    count += 1;
+                    stack.push(other);
+                }
+            }
+        }
+        count == combo.len()
     }
 }
 
@@ -577,7 +631,8 @@ impl FusedHuckelState {
         self.done_count >= self.target_count
     }
 
-    fn apply_subset(
+    /// One ring subset already known to be connected ([`SubsetFusion`]).
+    fn apply_connected_subset(
         &mut self,
         mol: &Molecule,
         rings: &CandidateRings<'_>,
@@ -586,9 +641,6 @@ impl FusedHuckelState {
         aromatic_atoms: &mut FxHashSet<AtomIdx>,
         aromatic_bonds: &mut FxHashSet<BondIdx>,
     ) {
-        if !connected_ring_subset(rings, subset) {
-            return;
-        }
         self.collect_union_atoms(rings, subset);
         if !apply_huckel(mol, &self.union, donor) {
             return;
@@ -653,17 +705,6 @@ impl FusedHuckelState {
             }
         }
     }
-}
-
-fn connected_ring_subset(rings: &CandidateRings<'_>, subset: &[usize]) -> bool {
-    if subset.len() <= 1 {
-        return true;
-    }
-    let bonds: Vec<Vec<BondIdx>> = subset
-        .iter()
-        .map(|&ring| rings.bonds[ring].clone())
-        .collect();
-    fused_ring_groups(&bonds).len() == 1
 }
 
 /// Top-level driver, matching `aromaticityHelper(mol, srings, 0, 0,
