@@ -481,33 +481,6 @@ fn fused_ring_groups(ring_bond_ids: &[Vec<BondIdx>]) -> Vec<Vec<usize>> {
     out
 }
 
-/// All `k`-combinations of `0..n`, in RDKit's `nextCombination` order
-/// (ascending indices, lexicographic).
-fn combinations(n: usize, k: usize) -> Vec<Vec<usize>> {
-    if k == 0 || k > n {
-        return vec![];
-    }
-    let mut result = Vec::new();
-    let mut combo: Vec<usize> = (0..k).collect();
-    loop {
-        result.push(combo.clone());
-        let mut i = k;
-        loop {
-            if i == 0 {
-                return result;
-            }
-            i -= 1;
-            if combo[i] != i + n - k {
-                break;
-            }
-        }
-        combo[i] += 1;
-        for j in (i + 1)..k {
-            combo[j] = combo[j - 1] + 1;
-        }
-    }
-}
-
 /// Port of `applyHuckelToFused`: within one fused ring group, tries every
 /// connected subset of rings (size 1, then 2, ... up to `max_num_fused_rings`),
 /// unions each subset's atoms (RDKit's #2895 rule: an atom counts only if it
@@ -531,14 +504,95 @@ fn apply_huckel_to_fused(
     aromatic_bonds: &mut FxHashSet<BondIdx>,
 ) {
     let mut state = FusedHuckelState::new(mol, rings, group);
+    let fused = SubsetFusion::new(rings, group);
+    let mut subset = Vec::with_capacity(max_num_fused_rings);
     for size in 1..=group.len().min(max_num_fused_rings) {
         if state.complete() {
             break;
         }
-        for combo in combinations(group.len(), size) {
-            let subset: Vec<usize> = combo.iter().map(|&index| group[index]).collect();
-            state.apply_subset(mol, rings, &subset, donor, aromatic_atoms, aromatic_bonds);
+        // RDKit's `nextCombination` order (ascending indices, lexicographic).
+        let n = group.len();
+        let mut combo: Vec<usize> = (0..size).collect();
+        loop {
+            if fused.connected(&combo) {
+                subset.clear();
+                subset.extend(combo.iter().map(|&index| group[index]));
+                state.apply_connected_subset(mol, rings, &subset, donor, aromatic_atoms, aromatic_bonds);
+            }
+            let mut i = size;
+            let advanced = loop {
+                if i == 0 {
+                    break false;
+                }
+                i -= 1;
+                if combo[i] != i + n - size {
+                    break true;
+                }
+            };
+            if !advanced {
+                break;
+            }
+            combo[i] += 1;
+            for j in (i + 1)..size {
+                combo[j] = combo[j - 1] + 1;
+            }
         }
+    }
+}
+
+/// Which rings of one fused group are fused to each other in the sense of
+/// [`fused_ring_groups`] (both at most [`MAX_FUSED_AROMATIC_RING_SIZE`]
+/// bonds, sharing exactly one bond), computed once per group so that each
+/// ring subset's connectivity check needs no allocation.
+struct SubsetFusion {
+    size: usize,
+    adjacent: Vec<bool>,
+}
+
+impl SubsetFusion {
+    fn new(rings: &CandidateRings<'_>, group: &[usize]) -> Self {
+        let size = group.len();
+        let mut adjacent = vec![false; size * size];
+        for i in 0..size {
+            let ring_i = &rings.bonds[group[i]];
+            for j in (i + 1)..size {
+                let ring_j = &rings.bonds[group[j]];
+                let overlap = ring_i.iter().filter(|b| ring_j.contains(b)).count();
+                if ring_i.len() <= MAX_FUSED_AROMATIC_RING_SIZE
+                    && ring_j.len() <= MAX_FUSED_AROMATIC_RING_SIZE
+                    && overlap == 1
+                {
+                    adjacent[i * size + j] = true;
+                    adjacent[j * size + i] = true;
+                }
+            }
+        }
+        Self { size, adjacent }
+    }
+
+    /// Whether the rings at `combo` (group positions) form one fused
+    /// component, as `fused_ring_groups(..).len() == 1` decides.
+    fn connected(&self, combo: &[usize]) -> bool {
+        if combo.len() <= 1 {
+            return true;
+        }
+        // Subsets have at most `max_num_fused_rings` (6) members.
+        let mut reached = smallvec::SmallVec::<[bool; 8]>::from_elem(false, combo.len());
+        let mut stack = smallvec::SmallVec::<[usize; 8]>::new();
+        reached[0] = true;
+        stack.push(0);
+        let mut count = 1;
+        while let Some(k) = stack.pop() {
+            let row = combo[k] * self.size;
+            for (other, &ring) in combo.iter().enumerate() {
+                if !reached[other] && self.adjacent[row + ring] {
+                    reached[other] = true;
+                    count += 1;
+                    stack.push(other);
+                }
+            }
+        }
+        count == combo.len()
     }
 }
 
@@ -577,7 +631,8 @@ impl FusedHuckelState {
         self.done_count >= self.target_count
     }
 
-    fn apply_subset(
+    /// One ring subset already known to be connected ([`SubsetFusion`]).
+    fn apply_connected_subset(
         &mut self,
         mol: &Molecule,
         rings: &CandidateRings<'_>,
@@ -586,9 +641,6 @@ impl FusedHuckelState {
         aromatic_atoms: &mut FxHashSet<AtomIdx>,
         aromatic_bonds: &mut FxHashSet<BondIdx>,
     ) {
-        if !connected_ring_subset(rings, subset) {
-            return;
-        }
         self.collect_union_atoms(rings, subset);
         if !apply_huckel(mol, &self.union, donor) {
             return;
@@ -655,17 +707,6 @@ impl FusedHuckelState {
     }
 }
 
-fn connected_ring_subset(rings: &CandidateRings<'_>, subset: &[usize]) -> bool {
-    if subset.len() <= 1 {
-        return true;
-    }
-    let bonds: Vec<Vec<BondIdx>> = subset
-        .iter()
-        .map(|&ring| rings.bonds[ring].clone())
-        .collect();
-    fused_ring_groups(&bonds).len() == 1
-}
-
 /// Top-level driver, matching `aromaticityHelper(mol, srings, 0, 0,
 /// includeFused=true)` -- the exact function `AROMATICITY_RDKIT`/
 /// `AROMATICITY_DEFAULT` call. `maxNumFusedRings` is RDKit's own hardcoded
@@ -707,7 +748,15 @@ fn verdict_with_typing(
     if !typing.keep.iter().any(|&keep| keep) {
         return Some((FxHashSet::default(), FxHashSet::default()));
     }
-    let rings = parity_ring_set(mol, &typing.keep, allow_ranks)?;
+    let by_system = if allow_ranks {
+        ring_set_by_system(mol, &typing.keep)
+    } else {
+        None
+    };
+    let rings = match by_system {
+        Some(rings) => rings,
+        None => parity_ring_set(mol, &typing.keep, allow_ranks)?,
+    };
     typing.apply_macrocycle_bridge_rule(mol, &rings);
     let ring_atoms: Vec<&[AtomIdx]> = rings
         .iter()
@@ -832,6 +881,111 @@ fn candidate_component_mask(
             ring_atom[atom] && keep_root[labels[atom] as usize]
         })
         .collect()
+}
+
+/// The rings [`parity_ring_set`] returns (with ranks allowed), computed per
+/// ring system instead of by one relevant-cycle search over the molecule.
+///
+/// A ring system (2-edge-connected component) with as many cyclic bonds as
+/// atoms is a single simple cycle: that cycle is its only relevant cycle and
+/// is read off the graph. Relevant cycles of the remaining kept systems come
+/// from a search restricted to their bonds. Cycles of different systems
+/// share no bond, so the restriction neither changes which cycles are
+/// relevant nor their relative order, and the verdict consumes rings per
+/// fused group, so the order between systems is irrelevant. `None` (use the
+/// whole-molecule search) when a bond is ring-ineligible for one of the two
+/// ring models, when an unkept system is not a simple cycle (its cycles count
+/// toward the search cap), or when the cap could be reached.
+fn ring_set_by_system(mol: &Molecule, keep: &[bool]) -> Option<Vec<Vec<AtomIdx>>> {
+    const CAP: usize = 10_000;
+    if !mol.bonds().all(|(_, bond)| {
+        matches!(
+            bond.order,
+            BondOrder::Single
+                | BondOrder::Double
+                | BondOrder::Triple
+                | BondOrder::Quadruple
+                | BondOrder::Aromatic
+                | BondOrder::Up
+                | BondOrder::Down
+        )
+    }) {
+        return None;
+    }
+    let cyclic = crate::sssr::ring_bond_flags_shared(mol);
+    let components = crate::sssr::ring_components_shared(mol);
+    let n = mol.atom_count();
+    let systems = components.count as usize;
+    let mut atoms = vec![0u32; systems];
+    let mut bonds = vec![0u32; systems];
+    let mut ring_atom = vec![false; n];
+    for (index, bond) in mol.bonds() {
+        if cyclic[index.0 as usize] {
+            bonds[components.label[bond.atom1.0 as usize] as usize] += 1;
+            ring_atom[bond.atom1.0 as usize] = true;
+            ring_atom[bond.atom2.0 as usize] = true;
+        }
+    }
+    for atom in 0..n {
+        if ring_atom[atom] {
+            atoms[components.label[atom] as usize] += 1;
+        }
+    }
+    let simple = |label: u32| atoms[label as usize] == bonds[label as usize];
+    let mut simple_systems = 0usize;
+    let mut fused_kept = false;
+    for label in 0..systems as u32 {
+        if bonds[label as usize] == 0 {
+            continue;
+        }
+        if simple(label) {
+            simple_systems += 1;
+        } else {
+            let kept = (0..n).any(|atom| keep[atom] && components.label[atom] == label);
+            if !kept {
+                return None;
+            }
+            fused_kept = true;
+        }
+    }
+    let mut seen = vec![false; n];
+    let mut rings = Vec::new();
+    for start in 0..n {
+        if !keep[start] || seen[start] || !simple(components.label[start]) {
+            continue;
+        }
+        let mut ring = vec![AtomIdx(start as u32)];
+        seen[start] = true;
+        let mut current = AtomIdx(start as u32);
+        while let Some((next, _)) = mol.neighbors(current).find(|&(other, bond)| {
+            cyclic[bond.0 as usize] && !seen[other.0 as usize]
+        }) {
+            seen[next.0 as usize] = true;
+            ring.push(next);
+            current = next;
+        }
+        rings.push(ring);
+    }
+    if fused_kept {
+        let graph: Vec<(usize, usize, bool)> = mol
+            .bonds()
+            .map(|(index, bond)| {
+                let (a, b) = (bond.atom1.0 as usize, bond.atom2.0 as usize);
+                let fused = cyclic[index.0 as usize] && keep[a] && !simple(components.label[a]);
+                (a, b, fused)
+            })
+            .collect();
+        let fused = crate::relevant_cycles_from_graph(n, &graph, CAP).ok()?;
+        if fused.len() + simple_systems > CAP {
+            return None;
+        }
+        rings.extend(
+            fused
+                .into_iter()
+                .map(|ring| ring.into_iter().map(|atom| AtomIdx(atom as u32)).collect()),
+        );
+    }
+    Some(rings)
 }
 
 fn parity_ring_set(
