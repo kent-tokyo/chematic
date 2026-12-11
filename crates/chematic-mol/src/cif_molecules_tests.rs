@@ -583,3 +583,44 @@ fn nitro_group_stays_charge_separated() {
     assert_eq!(q.first(), Some(&-1));
     assert_eq!(q.last(), Some(&1));
 }
+
+#[test]
+fn hypervalent_main_group_centres_are_ate_anions() {
+    // PF6-: P with six bonds takes one negative charge.
+    let s = run10(
+        "P1 P 5 5 5 1 . .\nF1 F 6.6 5 5 1 . .\nF2 F 3.4 5 5 1 . .\nF3 F 5 6.6 5 1 . .\n\
+         F4 F 5 3.4 5 1 . .\nF5 F 5 5 6.6 1 . .\nF6 F 5 5 3.4 1 . .\n",
+    );
+    assert_eq!(charges(&s.molecules[0]), [-1, 0, 0, 0, 0, 0, 0]);
+    // BeCl4 2-: Be is a main-group centre here, not a coordination metal.
+    let s = run10(
+        "Be1 Be 5 5 5 1 . .\nCl1 Cl 6.15 6.15 6.15 1 . .\nCl2 Cl 6.15 3.85 3.85 1 . .\n\
+         Cl3 Cl 3.85 6.15 3.85 1 . .\nCl4 Cl 3.85 3.85 6.15 1 . .\n",
+    );
+    let m = &s.molecules[0];
+    assert_eq!(charges(m), [-2, 0, 0, 0, 0]);
+    assert!(
+        m.molecule
+            .bonds()
+            .all(|(_, b)| b.order == BondOrder::Single)
+    );
+}
+
+#[test]
+fn metal_bound_ether_keeps_its_carbons_and_the_metal() {
+    // Dimethyl ether on Zn: the Zn–O contact is a third bond for O and
+    // must not push out an O–C bond (or be dropped itself).
+    let s = run10(
+        "O1 O 5 5 5 1 . .\nC1 C 6.17 5 5.75 1 . .\nC2 C 3.83 5 5.75 1 . .\n\
+         Zn1 Zn 5 5 3 1 . .\n",
+    );
+    assert_eq!(s.molecules.len(), 1);
+    let m = &s.molecules[0].molecule;
+    assert_eq!(m.bond_count(), 3);
+    assert_eq!(
+        m.bonds()
+            .filter(|(_, b)| b.order == BondOrder::Dative)
+            .count(),
+        1
+    );
+}

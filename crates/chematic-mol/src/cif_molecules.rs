@@ -831,15 +831,21 @@ impl PeriodicGraph {
     }
 
     /// Remove the longest bonds of atoms bonded past their element maximum
-    /// (as the hub does for Cartesian input).
+    /// (as the hub does for Cartesian input). A non-metal atom's contacts
+    /// to coordination metals become dative bonds and do not count toward
+    /// its maximum, so a metal-bound ether, water or alcohol O keeps both
+    /// its own bonds and the metal.
     fn trim_overbonded(&mut self, atoms: &[CellAtom], rows: &[Row]) {
+        let metal = |k: usize| chem::is_coordination_metal(rows[atoms[k].row].element);
         for i in 0..self.adjacency.len() {
             let max = max_bonds(rows[atoms[i].row].element.atomic_number());
-            while self.adjacency[i].len() > max {
+            let counted = |e: &Edge| metal(i) || !metal(e.to);
+            while self.adjacency[i].iter().filter(|e| counted(e)).count() > max {
                 let (k, far) = self.adjacency[i]
                     .iter()
                     .copied()
                     .enumerate()
+                    .filter(|(_, e)| counted(e))
                     .max_by(|a, b| {
                         // Longest first; ties broken by partner and
                         // translation so the result does not depend on
