@@ -221,3 +221,38 @@ def test_rdkit_view_mcs_matches_kekule_and_aromatic_benzene():
     with pytest.raises(ch.ChematicInputError) as error:
         ch.find_mcs_smarts_checked(original, rdkit_view=True, max_search_nodes=0)
     assert error.value.code == "mcs_resource_limit"
+
+
+# ChEMBL 36 pair 176 of the toolkit-landscape MCS lane: more than the default
+# million search nodes, well under a second. RDKit FindMCS (timeout only)
+# finds 29 atoms / 28 bonds.
+_HARD_PAIR = (
+    "CCCc1ccc(C(=O)N[C@@H](c2ccccc2)[C@@H](O)C(=O)O[C@H]2C[C@@]3(O)[C@@H](OC(=O)c4ccccc4)"
+    "[C@@H]4[C@]5(OC(C)=O)CO[C@@H]5C[C@H](O)[C@@]4(C)C(=O)[C@H](OC(C)=O)C(=C2C)C3(C)C)cc1",
+    "COC1=C[C@@H](C)[C@@H]2C[C@H]3OC(OC(=O)c4cccc(Cl)c4)[C@H](O)[C@H]4C(C)=C(OC)C(=O)"
+    "[C@H]([C@@]2(C)C1=O)[C@]43C",
+)
+
+
+def test_timeout_alone_bounds_mcs_search():
+    mols = [ch.from_smiles(s) for s in _HARD_PAIR]
+    smarts, timed_out = ch.find_mcs_smarts_checked(
+        mols, timeout_ms=60_000, bond_compare="order", bond_count_first=True
+    )
+    assert not timed_out
+    query = ch.compile_smarts(smarts)
+    assert query.atom_count == 29
+    assert all(query.matches(m) for m in mols)
+
+
+def test_explicit_node_limit_still_applies_with_timeout():
+    mols = [ch.from_smiles(s) for s in _HARD_PAIR]
+    with pytest.raises(ch.ChematicInputError) as error:
+        ch.find_mcs_smarts_checked(
+            mols,
+            timeout_ms=60_000,
+            bond_compare="order",
+            bond_count_first=True,
+            max_search_nodes=1_000,
+        )
+    assert error.value.category == "resource_limit"

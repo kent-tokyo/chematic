@@ -47,7 +47,8 @@ living in this crate.
 `chematic_mol::cif_molecules` (feature `crystal`; Python
 `chematic.cif_molecules`) builds whole molecules from a small-molecule
 crystal CIF, outside `chematic-crystal`. It applies only the symmetry
-operations written in the file (a non-P1 CIF without them is refused),
+operations written in the file (or, when it lists none, those of the space
+group it declares; see [space groups](space-groups.md)),
 merges images on the same site (special positions, and rows a file already
 lists as symmetry-generated), keeps per disorder assembly the group with the
 largest summed occupancy (or every row), bonds atoms within covalent radius
@@ -79,10 +80,11 @@ disorder group) is also flagged. Only the first data block is read.
 
 ## Out of scope (v0.1) -- do not assume these exist
 
-- Symmetry: no space-group determination, no symmetry-operation *search*
-  (deriving operations from a name/International Tables number), no
-  Wyckoff positions, no primitive/conventional cell conversion, no Niggli
-  reduction, no spglib (or any) FFI. This still holds inside
+- Symmetry: no space-group determination from coordinates, no Wyckoff
+  positions, no primitive/conventional cell conversion, no Niggli
+  reduction, no spglib (or any) FFI. Deriving operations from a declared
+  name, number or Hall symbol now exists in `chematic-mol`
+  ([space groups](space-groups.md)), not in this crate. This still holds inside
   `chematic-crystal` itself. **Not** the same thing as *applying*
   operations a CIF already states literally in its own text: that
   capability was added in `chematic-mol` (`crates/chematic-mol/src/
