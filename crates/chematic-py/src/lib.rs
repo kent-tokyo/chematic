@@ -71,6 +71,7 @@ mod salt_remover;
 mod scaffold_split;
 mod shape_similarity;
 mod similarity;
+mod smarts_explain;
 mod smarts_set;
 mod sparse_similarity;
 mod spatial_selection;
@@ -289,6 +290,7 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     similarity::register(m)?;
     fold_density::register(m)?;
     reports::register(m)?;
+    smarts_explain::register(m)?;
     misc::register(m)?;
     nucleic_acid::register(m)?;
     register_structure_analysis(m)?;

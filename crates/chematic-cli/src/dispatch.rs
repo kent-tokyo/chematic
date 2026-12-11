@@ -433,12 +433,19 @@ fn run_molecule(command: Command) -> Result<(), String> {
             smarts,
             use_chirality,
             rdkit_parity,
-        } => emit_json(substructure_json(
-            &smiles,
-            &smarts,
-            use_chirality,
-            rdkit_parity,
-        )?),
+            explain,
+            max_relaxed_conditions,
+        } => emit_json(if explain {
+            crate::smarts_explain_cli::substructure_explain_json(
+                &smiles,
+                &smarts,
+                use_chirality,
+                rdkit_parity,
+                max_relaxed_conditions,
+            )?
+        } else {
+            substructure_json(&smiles, &smarts, use_chirality, rdkit_parity)?
+        }),
         Command::Standardize {
             smiles,
             largest_fragment_only,
