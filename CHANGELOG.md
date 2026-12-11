@@ -485,6 +485,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   when a valid atom assignment exists. On 300,051 queries (≤ 4 atoms) and
   targets (≤ 6 atoms) the plain, perceived and prepared matchers have 0 false
   positives and 0 false negatives against it.
+- Lean 4 (`formal/graph`): ring membership (`[R]`) is specified as "a simple
+  cycle passes through the atom" with a proved decision procedure. `[R]` and
+  `[!R]` agree with it on every atom of 300,042 generated graphs and 3,256
+  ChEMBL molecules; a 2-core implementation, which also counts a chain
+  joining two rings, is caught.
 - 3D holdout v6 (pre-registered, 300 PDB ligands released 2021H1, three
   seeds, RDKit 2026.09.3): the basin first pick passed every rule (top-1 290
   vs 282 energy first, top-5/top-10 equal at 479/520). The gain is about 1 %

@@ -120,10 +120,14 @@ fn symmetric_molecules_map_without_false_changes() {
 }
 
 /// Every corpus molecule against a random respelling of itself, and against
-/// its own canonical SMILES and Kekulé MOL block read back.
+/// its own canonical SMILES and Kekulé MOL block read back. The first 200
+/// rows by default; `CHEM_DIFF_ROWS=10000` runs the whole corpus.
 #[test]
-#[ignore = "corpus sweep; run with --ignored"]
 fn corpus_respellings_are_the_same() {
+    let rows: usize = std::env::var("CHEM_DIFF_ROWS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(200);
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi"
@@ -131,7 +135,7 @@ fn corpus_respellings_are_the_same() {
     let text = std::fs::read_to_string(path).unwrap();
     let mut failures = Vec::new();
     let mut n = 0;
-    for line in text.lines().take(10_000) {
+    for line in text.lines().take(rows) {
         let s = line.split_whitespace().next().unwrap_or("");
         let Ok(m) = chematic_smiles::parse(s) else {
             continue;
@@ -245,4 +249,80 @@ fn stereo_is_lost_when_the_constitution_also_changes() {
     );
     let d = diff_molecules(&smi("*CO"), &smi("*CO"));
     assert!(d.same, "{:?}", statuses(&d));
+}
+#[test]
+fn every_status_has_a_name_and_pairs_report_differences() {
+    let names: Vec<&str> = [
+        DiffStatus::Preserved,
+        DiffStatus::Normalized,
+        DiffStatus::Inferred,
+        DiffStatus::Unverified,
+        DiffStatus::Lost,
+        DiffStatus::Changed,
+    ]
+    .iter()
+    .map(|s| s.as_str())
+    .collect();
+    assert_eq!(
+        names,
+        [
+            "preserved",
+            "normalized",
+            "inferred",
+            "unverified",
+            "lost",
+            "changed"
+        ]
+    );
+    // Each pair exercises a different comparison; the report must name at
+    // least one difference and render every aspect.
+    for (a, b) in [
+        ("[13CH3]C", "CC"),
+        ("CC", "[13CH3]C"),
+        ("[13CH3]C", "[14CH3]C"),
+        ("[13CH3][13CH3]", "[13CH3]C"),
+        ("C[S@](=O)CC", "CS(=O)CC"),
+        ("CS(=O)CC", "C[S@](=O)CC"),
+        ("C[S@](=O)CC", "C[S@@](=O)CC"),
+        ("C[C@H](N)O", "CC(N)CO"),
+        ("CC(N)O", "C[C@H](N)CO"),
+        ("F/C=C/F", "FC=CCF"),
+        ("C[C@H](N)O.[13CH4]", "CC(N)O"),
+        ("CCO", "CCN"),
+        ("CCO", "CC"),
+        ("C", "CC"),
+        ("C[NH3+]", "CN"),
+        ("[CH3:1]C", "[CH3:2]C"),
+        ("CC", "[CH3:2]C"),
+        ("[CH3:1][CH3:2]", "[CH3:1]C"),
+        ("c1ccccc1", "C1CCCCC1"),
+        ("C1CCCCC1", "CCCCCC"),
+    ] {
+        let d = diff_molecules(&smi(a), &smi(b));
+        assert!(!d.same, "{a} vs {b}: {:?}", statuses(&d));
+        assert!(d.differences().count() > 0, "{a} vs {b}");
+        assert!(d.worst() > DiffStatus::Normalized, "{a} vs {b}");
+    }
+}
+#[test]
+fn unusual_pairs_are_compared_without_panicking() {
+    for (a, b) in [
+        ("[H]C(C)(C)(C)C", "CC(C)(C)C"),
+        ("[H]C(C)(C)(C)C", "[H]C(C)(C)(C)C"),
+        ("*C", "CC"),
+        ("*C", "*C"),
+        ("C[C@H](F)Cl", "C[C@@H](F)Cl"),
+        ("C1CC1", "CC=C"),
+        ("c1ccccc1", "C1=CC=CC=C1"),
+        ("[NH4+].[Cl-]", "N.Cl"),
+        ("C/C=C/C", "C/C=C\\C"),
+        ("C[S@@](=O)c1ccccc1", "C[S@](=O)c1ccccc1"),
+        ("CC[N@+](C)(CC)C=C", "CC[N+](C)(CC)C=C"),
+    ] {
+        let d = diff_molecules(&smi(a), &smi(b));
+        for aspect in &d.aspects {
+            assert!(!aspect.status.as_str().is_empty(), "{a} vs {b}");
+        }
+        let _ = d.worst();
+    }
 }

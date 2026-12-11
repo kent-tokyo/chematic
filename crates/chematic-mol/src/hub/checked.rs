@@ -126,7 +126,7 @@ fn presence(name: &'static str, before: bool, after: bool) -> Option<HubFieldChe
     }
 }
 
-fn field_checks(source: &HubStructure, back: &HubStructure) -> Vec<HubFieldCheck> {
+pub(super) fn field_checks(source: &HubStructure, back: &HubStructure) -> Vec<HubFieldCheck> {
     let mut out = Vec::new();
     let title = source.title.trim();
     out.push(if title == back.title.trim() {

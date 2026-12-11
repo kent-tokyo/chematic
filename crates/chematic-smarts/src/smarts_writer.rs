@@ -494,4 +494,247 @@ mod tests {
             }
         }
     }
+
+    fn prim(p: AtomPrimitive) -> AtomQuery {
+        AtomQuery::Primitive(p)
+    }
+
+    fn and(a: AtomQuery, b: AtomQuery) -> AtomQuery {
+        AtomQuery::And(Box::new(a), Box::new(b))
+    }
+
+    fn or(a: AtomQuery, b: AtomQuery) -> AtomQuery {
+        AtomQuery::Or(Box::new(a), Box::new(b))
+    }
+
+    fn bprim(p: BondPrimitive) -> BondQuery {
+        BondQuery::Primitive(p)
+    }
+
+    #[test]
+    fn writes_every_atom_primitive() {
+        let cases = [
+            (AtomPrimitive::AtomicNum(7), "#7"),
+            (AtomPrimitive::Symbol("Cl".into()), "#17"),
+            (AtomPrimitive::Aromatic(true), "a"),
+            (AtomPrimitive::Aromatic(false), "A"),
+            (AtomPrimitive::Charge(-2), "-2"),
+            (AtomPrimitive::HCount(2), "H2"),
+            (AtomPrimitive::ImplicitHCount(1), "h1"),
+            (AtomPrimitive::Degree(3), "D3"),
+            (AtomPrimitive::RingMembership(true), "R"),
+            (AtomPrimitive::RingMembership(false), "!R"),
+            (AtomPrimitive::RingSize(6), "k6"),
+            (AtomPrimitive::MinRingSize(5), "r5"),
+            (AtomPrimitive::Valence(4), "v4"),
+            (AtomPrimitive::RingBondCount(2), "x2"),
+            (AtomPrimitive::Hybridization(3), "^3"),
+            (AtomPrimitive::TotalConnectivity(4), "X4"),
+            (AtomPrimitive::RingCount(2), "R2"),
+            (AtomPrimitive::Isotope(13), "13*"),
+            (AtomPrimitive::Chirality(1), "@"),
+            (AtomPrimitive::Chirality(2), "@@"),
+            (AtomPrimitive::HeteroNeighborCount(1), "z1"),
+            (AtomPrimitive::AliphaticHeteroNeighborCount(2), "Z2"),
+            (AtomPrimitive::HeavyDegree(3), "d3"),
+        ];
+        for (p, text) in cases {
+            let written = atom_query_to_smarts(&prim(p.clone())).unwrap();
+            assert_eq!(written, text, "{p:?}");
+        }
+        // A bare symbol inside an operator is written as its atomic number.
+        let q = or(
+            prim(AtomPrimitive::Symbol("N".into())),
+            prim(AtomPrimitive::Degree(1)),
+        );
+        assert_eq!(atom_query_to_smarts(&q).unwrap(), "#7,D1");
+        assert_eq!(
+            atom_query_to_smarts(&prim(AtomPrimitive::Wildcard)).unwrap(),
+            "*"
+        );
+    }
+
+    #[test]
+    fn refuses_atoms_without_a_spelling() {
+        let unknown = prim(AtomPrimitive::Symbol("Xq".into()));
+        let cases = [
+            // Unknown element inside an operator.
+            or(unknown.clone(), prim(AtomPrimitive::Degree(1))),
+            // Chirality other than @ / @@.
+            prim(AtomPrimitive::Chirality(3)),
+            // `!` over an AND.
+            AtomQuery::Not(Box::new(and(
+                prim(AtomPrimitive::Degree(1)),
+                prim(AtomPrimitive::Charge(1)),
+            ))),
+            // `&` over an OR, below an OR.
+            or(
+                and(
+                    prim(AtomPrimitive::Degree(1)),
+                    or(
+                        prim(AtomPrimitive::Charge(1)),
+                        prim(AtomPrimitive::Charge(2)),
+                    ),
+                ),
+                prim(AtomPrimitive::Degree(2)),
+            ),
+            // OR below `!`.
+            AtomQuery::Not(Box::new(or(
+                prim(AtomPrimitive::Degree(1)),
+                prim(AtomPrimitive::Degree(2)),
+            ))),
+        ];
+        for q in cases {
+            let expected = if matches!(q, AtomQuery::Primitive(AtomPrimitive::Chirality(3))) {
+                SmartsWriteError::UnwritableChirality
+            } else {
+                SmartsWriteError::UnwritableAtom
+            };
+            assert_eq!(atom_query_to_smarts(&q), Err(expected), "{q:?}");
+        }
+        // A nested AND inside `;` keeps the symbol/aromatic fold.
+        let q = and(
+            or(
+                prim(AtomPrimitive::Degree(1)),
+                prim(AtomPrimitive::Degree(2)),
+            ),
+            and(
+                and(
+                    prim(AtomPrimitive::Symbol("C".into())),
+                    prim(AtomPrimitive::Aromatic(true)),
+                ),
+                prim(AtomPrimitive::Charge(0)),
+            ),
+        );
+        assert_eq!(atom_query_to_smarts(&q).unwrap(), "c;D1,D2;+0");
+    }
+
+    #[test]
+    fn writes_and_refuses_bond_expressions() {
+        assert_eq!(bond_query_to_smarts(&BondQuery::Any).unwrap(), "");
+        for (p, text) in [
+            (BondPrimitive::Quadruple, "$"),
+            (BondPrimitive::Aromatic, ":"),
+            (BondPrimitive::Ring, "@"),
+            (BondPrimitive::Up, "/"),
+            (BondPrimitive::Down, "\\"),
+            (BondPrimitive::DativeBackward, "<-"),
+        ] {
+            assert_eq!(bond_query_to_smarts(&bprim(p)).unwrap(), text);
+        }
+        assert_eq!(bond_primitive(&BondPrimitive::Up, true), "\\");
+        assert_eq!(bond_primitive(&BondPrimitive::DativeForward, true), "<-");
+        assert_eq!(bond_primitive(&BondPrimitive::DativeBackward, true), "->");
+        let or_any = BondQuery::Or(
+            Box::new(BondQuery::Any),
+            Box::new(bprim(BondPrimitive::Double)),
+        );
+        assert_eq!(bond_query_to_smarts(&or_any).unwrap(), "-,:,=");
+        let not_double = BondQuery::Not(Box::new(bprim(BondPrimitive::Double)));
+        assert_eq!(bond_query_to_smarts(&not_double).unwrap(), "!=");
+        let refused = [
+            BondQuery::Not(Box::new(BondQuery::Any)),
+            BondQuery::Not(Box::new(BondQuery::And(
+                Box::new(bprim(BondPrimitive::Single)),
+                Box::new(bprim(BondPrimitive::Ring)),
+            ))),
+            BondQuery::And(
+                Box::new(BondQuery::Any),
+                Box::new(bprim(BondPrimitive::Ring)),
+            ),
+            BondQuery::Not(Box::new(BondQuery::Or(
+                Box::new(bprim(BondPrimitive::Single)),
+                Box::new(bprim(BondPrimitive::Double)),
+            ))),
+        ];
+        for q in refused {
+            assert_eq!(
+                bond_query_to_smarts(&q),
+                Err(SmartsWriteError::UnwritableBond),
+                "{q:?}"
+            );
+        }
+        // `&` inside `,`.
+        let and_in_or = BondQuery::Or(
+            Box::new(BondQuery::And(
+                Box::new(bprim(BondPrimitive::Single)),
+                Box::new(bprim(BondPrimitive::Ring)),
+            )),
+            Box::new(bprim(BondPrimitive::Double)),
+        );
+        assert_eq!(bond_query_to_smarts(&and_in_or).unwrap(), "-&@,=");
+    }
+
+    #[test]
+    fn whole_query_errors() {
+        // Unwritable atom and bond inside a molecule.
+        let mut q = parse_smarts("CC").unwrap();
+        q.atoms[1].query = prim(AtomPrimitive::Symbol("Xq".into()));
+        // The organic-symbol fold does not apply to a bare unknown symbol
+        // under an operator; force an operator so the error surfaces.
+        q.atoms[1].query = or(q.atoms[1].query.clone(), prim(AtomPrimitive::Degree(1)));
+        assert_eq!(query_to_smarts(&q), Err(SmartsWriteError::UnwritableAtom));
+        let mut q = parse_smarts("CC").unwrap();
+        q.bonds[0].query = BondQuery::Not(Box::new(BondQuery::Any));
+        assert_eq!(query_to_smarts(&q), Err(SmartsWriteError::UnwritableBond));
+        let mut q = parse_smarts("CC").unwrap();
+        q.adj[0].clear();
+        assert_eq!(query_to_smarts(&q), Err(SmartsWriteError::InvalidGraph));
+        for e in [
+            SmartsWriteError::InvalidGraph,
+            SmartsWriteError::UnwritableAtom,
+            SmartsWriteError::UnwritableBond,
+            SmartsWriteError::UnwritableChirality,
+            SmartsWriteError::TooManyRingClosures,
+        ] {
+            assert!(!e.to_string().is_empty());
+        }
+        for (e, w) in [
+            (McsSmartsError::InvalidGraph, SmartsWriteError::InvalidGraph),
+            (
+                McsSmartsError::UnsupportedChirality,
+                SmartsWriteError::UnwritableChirality,
+            ),
+            (
+                McsSmartsError::UnsupportedBondQuery,
+                SmartsWriteError::UnwritableBond,
+            ),
+            (
+                McsSmartsError::TooManyRingClosures,
+                SmartsWriteError::TooManyRingClosures,
+            ),
+            (
+                McsSmartsError::UnsupportedAtomQuery,
+                SmartsWriteError::UnwritableAtom,
+            ),
+        ] {
+            assert_eq!(from_mcs(e), w);
+        }
+        assert_eq!(query_to_smarts(&QueryMolecule::new()).unwrap(), "");
+    }
+
+    #[test]
+    fn and_inside_or_and_wildcards() {
+        let q = or(
+            and(
+                AtomQuery::Not(Box::new(prim(AtomPrimitive::Degree(1)))),
+                and(
+                    prim(AtomPrimitive::Charge(1)),
+                    prim(AtomPrimitive::RingMembership(true)),
+                ),
+            ),
+            prim(AtomPrimitive::Wildcard),
+        );
+        assert_eq!(atom_query_to_smarts(&q).unwrap(), "!D1&+1&R,*");
+        let b = BondQuery::And(
+            Box::new(bprim(BondPrimitive::Single)),
+            Box::new(BondQuery::And(
+                Box::new(bprim(BondPrimitive::Ring)),
+                Box::new(bprim(BondPrimitive::Up)),
+            )),
+        );
+        let mut terms = Vec::new();
+        flatten_bond_and(&b, &mut terms);
+        assert_eq!(terms.len(), 3);
+    }
 }
