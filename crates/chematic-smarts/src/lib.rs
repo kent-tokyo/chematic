@@ -33,8 +33,9 @@ pub use cx::{
 };
 pub use explain::{
     AtomDiagnostic, Cause, Condition, ConditionKind, ConditionSite, ExplainConfig, ExplainStatus,
-    ExplanationHighlight, LimitReason, Observation, SubstructureExplanation, TermCensus,
-    explain_smarts, explain_substructure, explain_substructure_perceived,
+    ExplanationHighlight, LimitReason, Observation, RewriteConfig, RewriteExample, RewriteOutcome,
+    SmartsRewrite, SmartsRewriteReport, SubstructureExplanation, TermCensus,
+    compare_smarts_rewrite, explain_smarts, explain_substructure, explain_substructure_perceived,
 };
 pub use generic::{generic_label_query, query_from_molecule};
 pub use hybridization::{rdkit_bond_is_conjugated, rdkit_hybridization};

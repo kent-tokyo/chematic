@@ -59,6 +59,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `chematic_smarts::compare_smarts_rewrite` / `SmartsRewrite`, Python
+  `chematic.compare_smarts_rewrite`, CLI `chematic smarts-diff OLD NEW FILE`
+  and WASM `compare_smarts_rewrite_json`: which molecules a SMARTS rewrite
+  gains and loses, with counts and the smallest example of each direction
+  explained by `explain_substructure`.
 - `chematic diff A B`: compare two files record by record (any readable
   formats) and list the differing aspects; exit 1 when any record differs.
 - `chematic convert --checked` now works for every output format chematic

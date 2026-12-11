@@ -14,6 +14,7 @@ pub(super) fn run(cli: Cli) -> Result<(), String> {
         Command::TrajectoryXtcToExtxyz(options) => trajectory_cli::convert(options),
         Command::TrajectoryConvert(options) => trajectory_json::convert(options),
         Command::Diff(args) => checked_cli::diff(&args),
+        Command::SmartsDiff(args) => smarts_rewrite_cli::run(&args),
         Command::Validate(args) => sdf_validate_cli::run_command(&args),
         Command::FormatRecord {
             format,

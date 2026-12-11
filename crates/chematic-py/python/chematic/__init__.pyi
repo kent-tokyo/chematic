@@ -6068,6 +6068,48 @@ class SubstructureExplanation:
     def to_json(self) -> str: ...
     def to_dict(self) -> dict[str, Any]: ...
 
+class SmartsRewriteReport:
+    """Which molecules a SMARTS rewrite gains and loses (see :func:`compare_smarts_rewrite`)."""
+
+    @property
+    def molecules(self) -> int: ...
+    @property
+    def both(self) -> int: ...
+    @property
+    def neither(self) -> int: ...
+    @property
+    def gained(self) -> list[int]: ...
+    @property
+    def lost(self) -> list[int]: ...
+    @property
+    def same(self) -> bool: ...
+    @property
+    def gained_examples(self) -> list[dict[str, Any]]:
+        """Dicts with ``index``, ``heavy_atoms`` and the ``old`` / ``new`` :class:`SubstructureExplanation`."""
+        ...
+    @property
+    def lost_examples(self) -> list[dict[str, Any]]: ...
+    @property
+    def summary(self) -> str: ...
+    def to_json(self) -> str: ...
+    def to_dict(self) -> dict[str, Any]: ...
+
+def compare_smarts_rewrite(
+    old: str,
+    new: str,
+    mols: Sequence[Mol],
+    use_chirality: bool = False,
+    *,
+    examples: int = 1,
+    max_relaxed_conditions: int = 3,
+    max_attempts: int = 4096,
+    visit_budget: int = 1_000_000,
+) -> SmartsRewriteReport:
+    """Which molecules a SMARTS rewrite gains (only ``new`` matches) and
+    loses (only ``old`` matches), with the smallest ``examples`` of each
+    explained; matching is that of :meth:`Mol.has_substructure`."""
+    ...
+
 class SmartsSet:
     """SMARTS patterns compiled once and matched against many molecules
     (reaction-template applicability, structural alerts).

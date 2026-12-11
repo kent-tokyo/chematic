@@ -133,3 +133,55 @@ println!("{}", report.summary());
 cases (expected status and cause kind). The test checks that the status
 agrees with the ordinary matcher, that every printed relaxed and
 alternative SMARTS re-parses and matches, and that the JSON parses.
+
+## Comparing a SMARTS rewrite
+
+`compare_smarts_rewrite` answers "which molecules does my edited SMARTS
+pick up or drop?". It runs the old and the new query over a set of
+molecules (the matching of `has_substructure`), counts the molecules both,
+neither, only the new (*gained*) and only the old (*lost*) query match, and
+explains the smallest gained and lost molecules (fewest heavy atoms; ties
+go to the earlier molecule) with `explain_substructure`: for a lost molecule
+the new query's report says why the new query misses it.
+
+```python
+mols = [chematic.from_smiles(s) for s in ["CCO", "Oc1ccccc1", "CC(=O)O", "CC(C)=O"]]
+report = chematic.compare_smarts_rewrite("[OX2H]", "[OX2H][CX4]", mols)
+report.lost                                  # [1, 2]  phenol, acetic acid
+report.lost_examples[0]["index"]             # 2  (acetic acid, 4 heavy atoms)
+print(report.lost_examples[0]["new"].summary)
+```
+
+| Molecule | `[OX2H]` | `[OX2H][CX4]` |
+| --- | --- | --- |
+| ethanol | match | match |
+| phenol | match | no match |
+| acetic acid | match | no match |
+| acetone | no match | no match |
+
+When nothing changes, the report says so together with the number of
+molecules compared ("Same result on all 4 molecules"); it claims nothing
+beyond those molecules. `examples=N` explains the N smallest molecules per
+direction; `use_chirality` and the explanation limits are those of
+`explain_substructure`.
+
+Command line (SMILES with an optional title per line, or SDF; plain or
+gzip). Exit status `0` when the queries agree on every molecule, `1` when
+some molecule is gained or lost, `2` for an argument error and `3` for an
+I/O error. Records that do not parse are skipped and counted:
+
+```console
+$ chematic smarts-diff '[OX2H]' '[OX2H][CX4]' library.smi
+[OX2H] -> [OX2H][CX4] on 4 molecules
+Newly matched: 0. No longer matched: 2. Matched by both: 1. By neither: 1.
+No longer matched: molecule 2 (4 heavy atoms). Why the new query misses it:
+  No match for [OX2H][CX4].
+  ...
+molecule 2: acetic acid
+```
+
+`--json` prints the report as JSON (with `input`, `unreadable` and the
+titles of the example records); `--examples N` and `--use-chirality` as in
+Python. WASM: `compare_smarts_rewrite_json(oldSmarts, newSmarts,
+smilesLines, configJson)` takes the molecules as SMILES lines and the
+options of `explain_substructure_json` plus `examples` (at most 16).
