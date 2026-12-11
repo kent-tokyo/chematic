@@ -63,7 +63,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   issues with an RDKit-refereed runner
   (`validation/openbabel_issue_repros/`). chematic 90 preserved, 0 silent
   changes; Open Babel 3.2.1 77 preserved.
-
+- Python `chematic.diff_molecules` / `chematic.convert_checked` and WASM
+  `diff_molecules_json` / `convert_checked_json`: the aspect-by-aspect
+  comparison and checked conversion from Rust.
 - `chematic diff A B`: compare two files record by record (any readable
   formats) and list the differing aspects; exit 1 when any record differs.
 - `chematic convert --checked` now works for every output format chematic
