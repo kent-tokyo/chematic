@@ -1,4 +1,4 @@
-name: Cross-platform RDKit parity (Avalon, TFD)
+name: Cross-platform RDKit parity (Avalon, TFD, 3D)
 
 # Same-input comparison of chematic with the RDKit wheel of the same platform
 # on Linux, macOS and Windows:
@@ -18,6 +18,14 @@ on:
       - scripts/validation/avalon_rdkit_parity.py
       - scripts/validation/libc_rand_probe.py
       - scripts/benchmarks/bench_rdkit_tfd.py
+      - scripts/validation/rdkit_3d_platform_parity.py
+      - scripts/validation/rdkit_3d_wasm_parity.cjs
+      - crates/chematic-3d/src/rdkit_embed/**
+      - crates/chematic-ff/src/rdkit_mmff/**
+      - crates/chematic-ff/src/rdkit_mmff.rs
+      - crates/chematic-ff/src/rdkit_bfgs.rs
+      - crates/chematic-ff/src/mmff94_numeric/**
+      - crates/chematic-wasm/src/rdkit_3d.rs
       - .github/workflows/cross-platform-rdkit-parity.yml
   schedule:
     - cron: '17 3 * * 1'
@@ -83,11 +91,18 @@ jobs:
           python scripts/benchmarks/bench_rdkit_tfd.py \
             --smi validation/benchmark_corpora/rdkit-js-browser-candidates-v1.smi \
             --start 1000 --stop 2000 --tolerance 1e-6 --out tfd.json
+      - name: 3D, rdkit-js 10k 500-row sample (ETKDG seed 42, MMFF94 energy and optimize)
+        if: always()
+        run: |
+          set -o pipefail
+          python scripts/validation/rdkit_3d_platform_parity.py --sample 500 \
+            --require etkdg --require mmff_energy --require mmff_optimize \
+            --output rdkit-3d.json | tee rdkit-3d-summary.txt
       - name: Summary
         if: always()
         run: |
           { echo "## ${{ matrix.os }} @ $(cat source-sha.txt 2>/dev/null)";
-            echo '```'; cat probe.json avalon-summary.txt avalon-rand-rows.txt 2>/dev/null | cut -c1-400;
+            echo '```'; cat probe.json avalon-summary.txt avalon-rand-rows.txt rdkit-3d-summary.txt 2>/dev/null | cut -c1-400;
             python -c "import json;d=json.load(open('tfd.json'));print(json.dumps({k:d[k] for k in ('platform','molecules','tolerance','settings','pass')}))" 2>/dev/null;
             echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -99,4 +114,51 @@ jobs:
             avalon*.json
             avalon*.txt
             tfd.json
+            rdkit-3d.json
+            source-sha.txt
+
+  wasm-3d:
+    name: wasm 3D vs Linux RDKit
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
+        with:
+          targets: wasm32-unknown-unknown
+      - run: python -m pip install --require-hashes -r .github/requirements/maturin-rdkit-2026.9.3.txt
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --version 0.13.1 --locked
+      - name: Build the wheel and the WASM package under test
+        run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          python -m pip install dist/chematic-*.whl
+          (cd crates/chematic-wasm && wasm-pack build --target nodejs --out-dir pkg-node --release)
+          git rev-parse HEAD | tee source-sha.txt
+      - name: RDKit reference and Python lanes
+        run: |
+          set -o pipefail
+          python scripts/validation/rdkit_3d_platform_parity.py --sample 500 \
+            --reference rdkit-3d-reference.json --output rdkit-3d-python.json | tee rdkit-3d-python.txt
+      - name: WASM lanes
+        run: |
+          set -o pipefail
+          node scripts/validation/rdkit_3d_wasm_parity.cjs crates/chematic-wasm/pkg-node \
+            rdkit-3d-reference.json rdkit-3d-wasm.json | tee rdkit-3d-wasm.txt
+      - name: Summary
+        if: always()
+        run: |
+          { echo "## wasm 3D @ $(cat source-sha.txt 2>/dev/null)"; echo '```';
+            echo python; cat rdkit-3d-python.txt 2>/dev/null; echo wasm; cat rdkit-3d-wasm.txt 2>/dev/null;
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: cross-platform-rdkit-parity-wasm-3d
+          path: |
+            rdkit-3d-python.json
+            rdkit-3d-wasm.json
             source-sha.txt

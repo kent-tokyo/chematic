@@ -70,6 +70,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- WASM `MolHandle.rdkit_mmff_energy(coords_json, variant)` and
+  `rdkit_mmff_optimize_json(coords_json, max_iters, variant)`: RDKit-compatible
+  MMFF94/MMFF94s energy and `MMFFOptimizeMolecule` at caller coordinates, the
+  same kernels as Python `Mol.rdkit_mmff_energy` / `rdkit_mmff_optimize`.
 - `chematic_chem::smarts_stereo::stereo_determination`, Python
   `Mol.stereo_determination` and CLI `chematic stereo-determination`: does a
   chiral SMARTS match every, some or none of the stereoisomers a molecule
@@ -389,6 +393,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- RDKit-compatible MMFF94 typing now follows RDKit 2026.09 for halogens:
+  2-coordinate or charged iodine, iodide and other non-terminal halogens are
+  left untyped (MMFF94 setup fails, as `MMFFHasAllMoleculeParams` is False
+  in RDKit), isolated neutral halogens take the halide type, and the
+  perchlorate chlorine type needs four oxygen neighbours. Found by the new
+  cross-platform 3D lane (RDKit.js 10k sample row `[I]1C2=C(C=CC=C2)C3=C1C=CC=C3`).
 - `chem_diff`: a flipped stereocentre that CIP does not label (sulfoxide
   S, phosphorus, N+) was reported as `inferred`, so `--policy strict`
   accepted it; `@` and `@@` now count as one mark each and the flip is
@@ -453,6 +463,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Validation
 
+- `cross-platform-rdkit-parity.yml` gains a 3D lane: on Linux, macOS arm64
+  and Windows runners, seeded ETKDGv3 coordinates (seed 42, within 0.01 Å),
+  MMFF94 energy at RDKit's coordinates and `MMFFOptimizeMolecule` from them
+  are compared with the same-platform RDKit 2026.09.3 wheel on a 500-row
+  RDKit.js 10k sample, and the WASM package is compared with Linux RDKit on
+  the same inputs (`scripts/validation/rdkit_3d_platform_parity.py`,
+  `rdkit_3d_wasm_parity.cjs`).
 - Standard InChI / InChIKey for the 30 common molecules of #1906 match
   RDKit 2026.09.3 (IUPAC InChI 1.07) 30/30; the pure-Rust approximation is
   checked to keep its non-standard `InChI=1/` prefix.
