@@ -176,6 +176,115 @@ fn restraint_error(error: impl std::fmt::Display) -> JsValue {
     js_error("rdkit_restraint_error", error)
 }
 
+fn build_field(
+    mol: &chematic_core::Molecule,
+    coords: &[[f64; 3]],
+    spec: &ForceFieldSpecJson,
+) -> Result<Field, JsValue> {
+    let thresh = |value: f64, name: &str| -> Result<f64, JsValue> {
+        if value.is_finite() && value >= 0.0 {
+            Ok(value)
+        } else {
+            Err(js_error(
+                "rdkit_force_field_error",
+                format!("{name} must be finite and non-negative"),
+            ))
+        }
+    };
+    let field = match spec.force_field.as_str() {
+        "MMFF94" | "MMFF94s" => {
+            let variant = if spec.force_field == "MMFF94s" {
+                chematic_ff::rdkit_mmff::MmffVariant::Mmff94s
+            } else {
+                chematic_ff::rdkit_mmff::MmffVariant::Mmff94
+            };
+            Field::Mmff(
+                chematic_ff::rdkit_mmff::RdkitMmffField::with_terms(
+                    mol,
+                    coords,
+                    variant,
+                    thresh(spec.non_bonded_thresh, "non_bonded_thresh")?,
+                    spec.ignore_interfrag_interactions,
+                    [true; 7],
+                )
+                .map_err(|error| js_error("rdkit_force_field_error", error))?,
+            )
+        }
+        "UFF" => {
+            if !chematic_ff::rdkit_uff::rdkit_uff_has_all_params(mol) {
+                return Err(js_error(
+                    "rdkit_force_field_error",
+                    "UFF has no parameters for every atom of this molecule",
+                ));
+            }
+            Field::Uff(chematic_ff::rdkit_uff::RdkitUffField::new(
+                mol,
+                coords,
+                thresh(spec.vdw_thresh, "vdw_thresh")?,
+                spec.ignore_interfrag_interactions,
+            ))
+        }
+        other => {
+            return Err(js_error(
+                "rdkit_force_field_error",
+                format!("unknown force_field {other:?} (MMFF94, MMFF94s or UFF)"),
+            ));
+        }
+    };
+    Ok(field)
+}
+
+fn apply_restraints(
+    restraints: &mut chematic_ff::rdkit_restraints::ForceFieldRestraints,
+    pos: &[f64],
+    restraints_json: Vec<RestraintJson>,
+) -> Result<(), JsValue> {
+    for restraint in restraints_json {
+        match restraint {
+            RestraintJson::Fixed { atom } => restraints.add_fixed_point(atom),
+            RestraintJson::Distance {
+                atoms,
+                relative,
+                min,
+                max,
+                force_constant,
+            } => {
+                restraints.add_distance(pos, atoms[0], atoms[1], relative, min, max, force_constant)
+            }
+            RestraintJson::Angle {
+                atoms,
+                relative,
+                min,
+                max,
+                force_constant,
+            } => restraints.add_angle(
+                pos,
+                atoms[0],
+                atoms[1],
+                atoms[2],
+                relative,
+                min,
+                max,
+                force_constant,
+            ),
+            RestraintJson::Torsion {
+                atoms,
+                relative,
+                min,
+                max,
+                force_constant,
+            } => restraints.add_torsion(pos, atoms, relative, min, max, force_constant),
+            RestraintJson::Position {
+                atom,
+                max_displacement,
+                force_constant,
+            } => restraints.add_position(pos, atom, max_displacement, force_constant),
+        }
+        .map_err(restraint_error)?;
+    }
+    Ok(())
+}
+
 #[wasm_bindgen]
 impl MolHandle {
     /// `AllChem.EmbedMolecule(mh, coordMap=…, randomSeed=…)`: seeded ETKDGv3
@@ -339,107 +448,9 @@ impl MolHandle {
                 format!("max_iters must not exceed {MAX_MMFF_ITERATIONS}"),
             ));
         }
-        let thresh = |value: f64, name: &str| -> Result<f64, JsValue> {
-            if value.is_finite() && value >= 0.0 {
-                Ok(value)
-            } else {
-                Err(js_error(
-                    "rdkit_force_field_error",
-                    format!("{name} must be finite and non-negative"),
-                ))
-            }
-        };
-        let mut field = match spec.force_field.as_str() {
-            "MMFF94" | "MMFF94s" => {
-                let variant = if spec.force_field == "MMFF94s" {
-                    chematic_ff::rdkit_mmff::MmffVariant::Mmff94s
-                } else {
-                    chematic_ff::rdkit_mmff::MmffVariant::Mmff94
-                };
-                Field::Mmff(
-                    chematic_ff::rdkit_mmff::RdkitMmffField::with_terms(
-                        &self.inner,
-                        &coords,
-                        variant,
-                        thresh(spec.non_bonded_thresh, "non_bonded_thresh")?,
-                        spec.ignore_interfrag_interactions,
-                        [true; 7],
-                    )
-                    .map_err(|error| js_error("rdkit_force_field_error", error))?,
-                )
-            }
-            "UFF" => {
-                if !chematic_ff::rdkit_uff::rdkit_uff_has_all_params(&self.inner) {
-                    return Err(js_error(
-                        "rdkit_force_field_error",
-                        "UFF has no parameters for every atom of this molecule",
-                    ));
-                }
-                Field::Uff(chematic_ff::rdkit_uff::RdkitUffField::new(
-                    &self.inner,
-                    &coords,
-                    thresh(spec.vdw_thresh, "vdw_thresh")?,
-                    spec.ignore_interfrag_interactions,
-                ))
-            }
-            other => {
-                return Err(js_error(
-                    "rdkit_force_field_error",
-                    format!("unknown force_field {other:?} (MMFF94, MMFF94s or UFF)"),
-                ));
-            }
-        };
+        let mut field = build_field(&self.inner, &coords, &spec)?;
         let mut pos: Vec<f64> = coords.iter().flatten().copied().collect();
-        let restraints = field.restraints_mut();
-        for restraint in spec.restraints {
-            match restraint {
-                RestraintJson::Fixed { atom } => restraints.add_fixed_point(atom),
-                RestraintJson::Distance {
-                    atoms,
-                    relative,
-                    min,
-                    max,
-                    force_constant,
-                } => restraints.add_distance(
-                    &pos,
-                    atoms[0],
-                    atoms[1],
-                    relative,
-                    min,
-                    max,
-                    force_constant,
-                ),
-                RestraintJson::Angle {
-                    atoms,
-                    relative,
-                    min,
-                    max,
-                    force_constant,
-                } => restraints.add_angle(
-                    &pos,
-                    atoms[0],
-                    atoms[1],
-                    atoms[2],
-                    relative,
-                    min,
-                    max,
-                    force_constant,
-                ),
-                RestraintJson::Torsion {
-                    atoms,
-                    relative,
-                    min,
-                    max,
-                    force_constant,
-                } => restraints.add_torsion(&pos, atoms, relative, min, max, force_constant),
-                RestraintJson::Position {
-                    atom,
-                    max_displacement,
-                    force_constant,
-                } => restraints.add_position(&pos, atom, max_displacement, force_constant),
-            }
-            .map_err(restraint_error)?;
-        }
+        apply_restraints(field.restraints_mut(), &pos, spec.restraints)?;
         let (status, energy) = if spec.max_iters == 0 {
             (0, field.energy(&pos))
         } else {
