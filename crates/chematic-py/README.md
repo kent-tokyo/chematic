@@ -161,6 +161,11 @@ the chirality retained in `record.mol` from the CTAB wedge representation.
 - Next release: select atoms in mmCIF complexes (`MmcifStructure`), extract
   the local environment of a selection, and write selections as mmCIF or
   PDB and ligands as SDF and JSON.
+- Next release: RDKit embedding options on `Mol.rdkit_embed` /
+  `rdkit_embed_multiple_confs` (random-coordinate starts, box size, failure
+  tracking with `track_failures=True`, timeouts and others), and a general
+  IUPAC namer behind `Mol.iupac_name()` (experimental) that names many more
+  drug-like structures and refuses structures it used to misname.
 - Next release: complete molecules from small-molecule crystal CIFs
   (`cif_molecules`), also when a CIF gives only its space group
   (`space_group`); BigSMILES random copolymers.
