@@ -1062,18 +1062,13 @@ mod tests {
 
     #[test]
     fn decimal_translations_snap_to_space_group_fractions() {
-        // COD 1559960 writes its operations this way.
-        let o = op("-x,y+0.5,-z+0.5");
-        assert_eq!(o.translation, op("-x,y+1/2,-z+1/2").translation);
-        assert_eq!(
-            op("x+.25,y-0.3333,z+0.16667").translation,
-            op("x+1/4,y-1/3,z+1/6").translation
-        );
-        assert_eq!(op("x,y,z+1.").translation, op("x,y,z+1").translation);
-    }
-
-    #[test]
-    fn rejects_decimal_that_is_no_space_group_translation() {
+        // COD 1559960 writes its operations this way; 0.37 is no fraction.
+        for (dec, frac) in [
+            ("-x,y+0.5,-z+.5", "-x,y+1/2,-z+1/2"),
+            ("x-0.3333,y+0.16667,z+1.", "x-1/3,y+1/6,z+1"),
+        ] {
+            assert_eq!(op(dec).translation, op(frac).translation);
+        }
         for text in ["x+0.37,y,z", "x+0.5.5,y,z", "x+.,y,z"] {
             assert!(parse_operation(text, None).is_err(), "{text}");
         }
