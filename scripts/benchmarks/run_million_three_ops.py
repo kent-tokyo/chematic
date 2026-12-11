@@ -23,7 +23,10 @@ def run_one(python, op, engine, corpus, patterns, out, limit):
            '--output', str(out), '--limit', str(limit)]
     if op == 'smarts':
         cmd += ['--patterns', str(patterns)]
-    proc = subprocess.run(cmd, check=True, capture_output=True, text=True)
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode != 0:
+        sys.stderr.write(proc.stderr[-4000:])
+        raise SystemExit(f'{op} {engine} via {python} exited with {proc.returncode}')
     return json.loads(proc.stdout.strip().splitlines()[-1])
 
 

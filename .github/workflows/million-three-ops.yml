@@ -47,13 +47,13 @@ jobs:
       - name: Build chematic wheel from this commit
         run: |
           maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
-          python -m venv /tmp/head
+          python -m venv --system-site-packages /tmp/head
           /tmp/head/bin/python -m pip install --no-deps dist/chematic-*.whl
           git rev-parse HEAD > source-sha.txt
       - name: Install latest published chematic
         run: |
           python -m pip download --no-deps --only-binary :all: --python-version 3.12 -d published-wheel chematic
-          python -m venv /tmp/published
+          python -m venv --system-site-packages /tmp/published
           /tmp/published/bin/python -m pip install --no-deps published-wheel/chematic-*.whl
       - name: Download ChEMBL 36 chemreps
         run: |
