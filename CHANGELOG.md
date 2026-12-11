@@ -10,6 +10,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Performance
 
+- RDKit-model gate and ring work trimmed: the parse-time check of whether a
+  molecule needs RDKit's own sanitization judges two-ring aromatic systems
+  (indole, quinoline, purine, ...) ring by ring from their three paths
+  instead of a breadth-first search per aromatic bond; relevant-cycle path
+  enumeration reuses one path buffer; and the RDKit-model aromaticity pass
+  checks each fused ring subset with reusable scratch instead of fresh
+  per-subset tables. With the release build profile, on 2,000 ChEMBL
+  molecules (parse + op) parsing takes 5%, TPSA 6%, RDKit Morgan 4% and
+  100-PAINS `SmartsSet` matching 3% fewer instructions; which molecules take
+  the RDKit-model path, aromatic views, TPSA, fingerprints and SMARTS
+  matches are unchanged on 36k molecules.
 - SMILES parsing no longer allocates a string per atom symbol or hashes
   ring-closure labels (labels below 100 use a direct table): parsing 2,000
   ChEMBL molecules takes 14% fewer instructions. RDKit-parity aromaticity
@@ -59,6 +70,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Open Babel issue reproducer set: 92 conversion cases from 75 Open Babel
+  issues with an RDKit-refereed runner
+  (`validation/openbabel_issue_repros/`). chematic 90 preserved, 0 silent
+  changes; Open Babel 3.2.1 77 preserved.
 - Python `chematic.diff_molecules` / `chematic.convert_checked` and WASM
   `diff_molecules_json` / `convert_checked_json`: the aspect-by-aspect
   comparison and checked conversion from Rust.
@@ -337,6 +352,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `chem_diff`: a flipped stereocentre that CIP does not label (sulfoxide
+  S, phosphorus, N+) was reported as `inferred`, so `--policy strict`
+  accepted it; `@` and `@@` now count as one mark each and the flip is
+  `changed`.
+- A bare `[K]` or `[Na]` written to a molfile now carries an explicit zero
+  valence; CTfile readers (chematic and RDKit) read it back as `[KH]`.
+- `convert --checked` refuses reaction formats (rsmi, rxn, cmlr, rinchi)
+  instead of writing an inconsistent reaction file.
 - 3D structures converted through the format hub keep their stereo and
   charges (found with checked conversion on 1,500 PDB ligands; SDF, MOL2,
   MRV, CDXML and CDX now 300/300 on each set):
@@ -393,6 +416,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Validation
 
+- Lean 4 (`formal/graph`): the bond and two-bond-path bits a
+  `PreparedQuery` requires are proved never to reject a target the query
+  embeds in (queries without parallel bonds; any atom order or path
+  direction). The bits Rust builds equal the Lean reference on 300,054
+  generated and 7,000 ChEMBL query/target pairs, and a screen that reads
+  target paths in one direction only is caught. No behaviour change.
 - 3D holdout v6 (pre-registered, 300 PDB ligands released 2021H1, three
   seeds, RDKit 2026.09.3): the basin first pick passed every rule (top-1 290
   vs 282 energy first, top-5/top-10 equal at 479/520). The gain is about 1 %
@@ -407,6 +436,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Standard InChI in WASM: identical to the native build on 19,999 molecules
   (`validation/results/wasm-standard-inchi-2026-12-10/`); the wheel, CLI and
   WASM run the same lane in CI.
+- Toolkit landscape (one million ChEMBL molecules, one GitHub Linux runner):
+  SMARTS hits are now compared row by row (every RDKit hit is also a
+  chematic hit; the few extra chematic rows come from 5 molecules RDKit's
+  parser refuses), and an MCS lane with RDKit `FindMCS` settings on both
+  sides gives identical atom and bond counts on all 171 pairs both finish.
+  Similarity was re-run with x86-64-v2 builds; those rows are reported for
+  the published wheels after the next release
+  (`benchmarks/2026-12-09-toolkit-landscape/`).
+- `sdf-validate-million.yml`: runs `chematic validate` over one million
+  PubChem SDF records with injected damaged records, compares accept/reject
+  with RDKit's `ForwardSDMolSupplier`, and checks that the accepted and
+  rejected outputs rebuild the input byte for byte (SHA-256).
+- Pre-registered protocols (no results yet): isomer identity and conversion
+  against tool-independent truth (`benchmarks/2026-12-10-isomer-conversion-truth/`,
+  amendments up to 4) and the COD unseen set v2 for `cif_molecules`
+  (`benchmarks/2026-12-10-cif-molecules-cod-holdout-v2/`, with per-file
+  time and memory limits).
 
 ### Security
 
@@ -424,7 +470,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   in `CONTRIBUTING.md`.
 - `ROADMAP.md` states the project direction (RDKit-compatible defaults,
   original methods as scoped opt-in additions) and the structural-biology
-  plan (selection, local extraction and writing of mmCIF complexes).
+  plan (selection, local extraction and writing of mmCIF complexes); its
+  three phases are marked done.
+- README (en/ja/zh), the PyPI README and the documentation home list the
+  new data checks (`chematic validate`, `convert --checked`, `chematic
+  diff`, SMARTS explanation), `cif_molecules`, the mmCIF selection APIs and
+  `@kent-tokyo/chematic-lite`; the documentation home states the current
+  98.5 % coverage floor.
 
 ## [1.3.4] - 2026-12-09
 

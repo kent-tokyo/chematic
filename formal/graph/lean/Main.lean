@@ -4,10 +4,11 @@ import Graph.Reach
 import Graph.Maximum
 import Graph.Threshold
 import Graph.Screen
+import Graph.BondScreen
 /-!
 # Differential checker
 
-`graph-check edit`, `graph-check mcs` and `graph-check screen` read cases exported by the Rust
+`graph-check edit`, `graph-check mcs`, `graph-check screen` and `graph-check screen-bonds` read cases exported by the Rust
 harness (`formal/graph/harness`) on stdin.
 
 ## `edit`
@@ -50,6 +51,18 @@ edit is judged on its own.
 
 Queries are in prefix notation. A number denotes an atomic number, and
 `arom`, `aliph`, `any`, `and`, `or`, and `not` denote the other constructors.
+
+## `screen-bonds`
+
+    <id> <prepared> <perceived> | <z aromatic>... | <u v>... | <queries...> | <u v>... | <query bits> | <target bits> | <embedding>
+
+Target atoms and bonds, query atoms (prefix notation as above) and bonds,
+the bond / two-bond-path bits Rust built for the query and the target
+(`query_bond_path_signature`, `target_bond_path_signature`; bond bits 0..511,
+path bits 512..1023), and the first embedding the plain matcher found (empty
+if none). `<prepared>` is `PreparedQuery::has_match_perceived` and
+`<perceived>` the unprepared `has_match_perceived`, which uses no bit screen:
+they must agree.
 -/
 open Graph
 
@@ -517,6 +530,61 @@ def runScreen (lines : Array String) : IO UInt32 := do
   IO.println s!"BUGS: {bugs}"
   return if lines.isEmpty || bugs > 0 then 1 else 0
 
+/-! ## screen-bonds -/
+
+def parsePairs : List String → Option (List (Nat × Nat))
+  | [] => some []
+  | u :: v :: rest => do return (← u.toNat?, ← v.toNat?) :: (← parsePairs rest)
+  | _ => none
+
+def sameSet (a b : List Nat) : Bool := a.all (b.contains ·) && b.all (a.contains ·)
+
+def judgeScreenBonds (line : String) : List String := Id.run do
+  let fields := (line.splitOn "|").map fun f => words f
+  let [[id, prepared, perceived], tAtoms, tBonds, qAtoms, qBonds, qBits, tBits, cert] := fields
+    | return [s!"BAD_INPUT {line}"]
+  let (some atoms, some bonds, some queries, some qbonds) :=
+      (parseScreenAtoms tAtoms, parsePairs tBonds, parseScreenQueries qAtoms, parsePairs qBonds)
+    | return [s!"BAD_INPUT {id}"]
+  let Q : BondScreen.QGraph := ⟨queries, qbonds⟩
+  let T : BondScreen.TGraph := ⟨atoms, bonds⟩
+  let rustQ := nums qBits
+  let rustT := nums tBits
+  let mut errors := []
+  if !sameSet rustQ (BondScreen.requiredBits Q) then
+    errors := errors ++ [s!"QUERY_BITS {id} rust={rustQ} lean={(BondScreen.requiredBits Q).eraseDups}"]
+  if !sameSet rustT (BondScreen.presentBits T) then
+    errors := errors ++ [s!"TARGET_BITS {id} rust={rustT} lean={(BondScreen.presentBits T).eraseDups}"]
+  let fs := nums cert
+  let embeds := !cert.isEmpty && BondScreen.checkEmbedding Q T fs
+  if !cert.isEmpty && !embeds then
+    errors := errors ++ [s!"NO_EMBEDDING {id}"]
+  if (id.startsWith "fixed-") && (id.endsWith "-none") == embeds then
+    errors := errors ++ [s!"FIXTURE {id} embeds={embeds}"]
+  if embeds && decide (BondScreen.Simple Q) then
+    -- `bits_present`: these bits must be there; Rust dropping one is a bug.
+    if !rustQ.all (rustT.contains ·) then
+      errors := errors ++ [s!"SCREEN_DROPS_MATCH {id}"]
+  if prepared != perceived then
+    errors := errors ++ [s!"PREPARED_DIFFERS {id} prepared={prepared} unprepared={perceived}"]
+  return errors
+
+def runScreenBonds (lines : Array String) : IO UInt32 := do
+  let mut bugs := 0
+  let mut embeds := 0
+  let mut screened := 0
+  for line in lines do
+    let ws := (line.splitOn "|").map words
+    if let [[_, _, _], _, _, _, _, qb, tb, cert] := ws then
+      if !cert.isEmpty then embeds := embeds + 1
+      else if !(nums qb).all ((nums tb).contains ·) then screened := screened + 1
+    for verdict in judgeScreenBonds line do
+      IO.println verdict
+      bugs := bugs + 1
+  IO.println s!"screen_bond_cases: {lines.size} embedding: {embeds} rejected_by_bits: {screened}"
+  IO.println s!"BUGS: {bugs}"
+  return if lines.isEmpty || bugs > 0 then 1 else 0
+
 /-! ## reachability upper bound -/
 
 def reachNums (s : String) : List Nat :=
@@ -628,4 +696,5 @@ def main (args : List String) : IO UInt32 := do
   | ["threshold"] => runThreshold lines
   | ["reach"] => runReach lines
   | ["screen"] => runScreen lines
-  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|reach < cases"; return 2
+  | ["screen-bonds"] => runScreenBonds lines
+  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|screen-bonds|reach < cases"; return 2

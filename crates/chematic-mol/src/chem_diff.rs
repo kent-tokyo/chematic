@@ -476,8 +476,10 @@ fn compare_stereo(
     if tet.0 == DiffStatus::Preserved && db.0 == DiffStatus::Preserved {
         // The canonical forms differ but every CIP label agrees: stereo
         // at a centre CIP does not label (S=O, P, N+). Count the marks.
-        let marks =
-            |m: &Molecule| stereo_form(m, same_isotopes).map_or(0, |s| s.matches('@').count());
+        // `@@` is one mark: count the runs of `@`, not the characters.
+        let marks = |m: &Molecule| {
+            stereo_form(m, same_isotopes).map_or(0, |s| s.replace("@@", "@").matches('@').count())
+        };
         let (a, b) = (marks(&src.mol), marks(&tgt.mol));
         let status = match a.cmp(&b) {
             std::cmp::Ordering::Greater => DiffStatus::Lost,

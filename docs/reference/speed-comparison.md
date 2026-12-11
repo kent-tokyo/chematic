@@ -71,7 +71,9 @@ Compared toolkits: RDKit 2026.09.3, Open Babel 3.2.1, Indigo 1.49.0, CDK
 chematic 1.3.4 was built from source. Canonical SMILES, fingerprints,
 descriptors, standardization and 3D compare the same task, not identical
 output; SMARTS and similarity hit counts were also compared. Similarity search
-is slower in the published x86-64 wheels, which are built without POPCNT. This
+is slower in the published x86-64 wheels, which are built without POPCNT; from
+the next release, x86-64 wheels and binaries target x86-64-v2 (hardware POPCNT),
+and the similarity rows will be measured again with them. This
 is one runner, not an overall ranking. See the
 [toolkit landscape record](https://github.com/kent-tokyo/chematic/pull/1887) for sample sizes, agreement checks and runs.
 

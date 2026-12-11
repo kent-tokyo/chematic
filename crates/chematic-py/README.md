@@ -21,7 +21,7 @@ On each of these one-million-molecule workloads, chematic was **much faster than
 
 Medians of fresh-process runs on one Apple M4, single thread, using the published wheels (RDKit 2026.9.3; 2025.09.3 for TPSA). For SMARTS, chematic matched all 100 patterns per molecule with one batch call (`SmartsSet`), while RDKit was called once per pattern; both used precompiled patterns. These are specific workloads on one host, not a ranking of whole toolkits, and chematic is not faster everywhere: for example, FPSim2 answers repeated similarity queries faster after its first call. Records: [SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [all speed comparisons](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
-**Against six toolkits.** On one GitHub Linux x86-64 runner with one million ChEMBL molecules, chematic was the fastest of the toolkits measured (RDKit, Open Babel, Indigo, CDK, FPSim2, chemfp) in **14 of 16 operations**. Compared with the next-fastest toolkit, it was 2.5× faster at parsing, 4.9× at canonical SMILES, 4.3× at InChI, 4.0× at ECFP4, 2.7× at SDF reading, 7.5× at SDF writing, 14× at MCS and 48× at tautomer standardization. With 4 threads it was 17× faster than RDKit for ECFP4 and 26× faster for SMARTS. It was **slower at similarity search**, where FPSim2 and chemfp lead. chematic was built from source for this run, and several rows compare the same task rather than identical output. [Toolkit landscape record](https://github.com/kent-tokyo/chematic/pull/1887)
+**Against six toolkits.** On one GitHub Linux x86-64 runner with one million ChEMBL molecules, chematic was the fastest of the toolkits measured (RDKit, Open Babel, Indigo, CDK, FPSim2, chemfp) in **14 of 16 operations**. Compared with the next-fastest toolkit, it was 2.5× faster at parsing, 4.9× at canonical SMILES, 4.3× at InChI, 4.0× at ECFP4, 2.7× at SDF reading, 7.5× at SDF writing, 14× at MCS and 48× at tautomer standardization. With 4 threads it was 17× faster than RDKit for ECFP4 and 26× faster for SMARTS. It was **slower at similarity search**, where FPSim2 and chemfp lead; x86-64 builds now target x86-64-v2 (hardware POPCNT), and the similarity rows will be re-measured with the next release's wheels. chematic was built from source for this run, and several rows compare the same task rather than identical output. [Toolkit landscape record](https://github.com/kent-tokyo/chematic/pull/1887)
 
 ## Installation
 
@@ -158,6 +158,15 @@ the chirality retained in `record.mol` from the CTAB wedge representation.
   with `TrajectoryReader(path)`), compute RMSD, RMSF and radial distribution functions,
   and extract isosurfaces from volumetric grids (`VolumetricGrid`:
   Cube, MRC, XSF, DelPhi PHI).
+- Next release: select atoms in mmCIF complexes (`MmcifStructure`), extract
+  the local environment of a selection, and write selections as mmCIF or
+  PDB and ligands as SDF and JSON.
+- Next release: complete molecules from small-molecule crystal CIFs
+  (`cif_molecules`).
+- Next release: check SDF files record by record (`validate_sdf`), compare
+  two molecules aspect by aspect (`diff_molecules`), convert with a
+  read-back check (`convert_checked`), and explain why a SMARTS query does
+  not match (`Mol.explain_substructure`, `Mol.explain_substructure_svg`).
 
 ## RDKit compatibility
 

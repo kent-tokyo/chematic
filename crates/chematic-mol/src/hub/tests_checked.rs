@@ -184,6 +184,61 @@ fn corpus_checked_conversion_sweep() {
 }
 
 #[test]
+fn unusable_formats_and_policy_names_are_refused() {
+    let convert = |from: &str, to: &str| {
+        hub_convert_checked(
+            b"CCO\n",
+            from,
+            to,
+            &HubOptions::default(),
+            HubCheckPolicy::Strict,
+        )
+    };
+    assert!(matches!(
+        convert("smi", "nope"),
+        Err(HubError::UnknownFormat(_))
+    ));
+    assert!(matches!(
+        convert("smi", "fchk"),
+        Err(HubError::NotWritable(_))
+    ));
+    assert!(matches!(
+        convert("smi", "svg"),
+        Err(HubError::NotReadable(_))
+    ));
+    assert!(matches!(
+        convert("nope", "sdf"),
+        Err(HubError::UnknownFormat(_))
+    ));
+    assert_eq!(
+        HubCheckPolicy::parse("report"),
+        Some(HubCheckPolicy::ReportOnly)
+    );
+    assert_eq!(
+        HubCheckPolicy::parse("report_only"),
+        Some(HubCheckPolicy::ReportOnly)
+    );
+    assert_eq!(HubCheckPolicy::parse("lenient"), None);
+    assert!(!HubCheckPolicy::ReportOnly.rejects(DiffStatus::Changed));
+    assert!(HubCheckPolicy::AllowLoss.rejects(DiffStatus::Unverified));
+}
+
+#[test]
+fn records_without_a_comparison_are_unverified() {
+    let record = HubCheckedRecord {
+        index: 0,
+        title: String::new(),
+        accepted: false,
+        output: None,
+        diff: None,
+        fields: Vec::new(),
+        error: Some("write: failed".into()),
+    };
+    assert_eq!(record.worst(), DiffStatus::Unverified);
+    let result = run("C[C@H](N)O\n", "smi", "sdf", HubCheckPolicy::Strict);
+    assert_eq!(result.records[0].worst(), DiffStatus::Preserved);
+}
+#[test]
 fn format_errors_and_field_checks() {
     let opts = HubOptions::default();
     let input = b"CCO ethanol\n";
@@ -282,7 +337,6 @@ $$$$
     };
     assert_eq!(empty.worst(), DiffStatus::Unverified);
 }
-
 #[test]
 fn structures_that_cannot_be_written_or_read_back_are_errors() {
     let opts = HubOptions::default();
@@ -312,7 +366,6 @@ fn structures_that_cannot_be_written_or_read_back_are_errors() {
         r.fields
     );
 }
-
 #[test]
 fn changed_properties_and_read_back_failures() {
     let options = HubOptions::default();
