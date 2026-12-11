@@ -400,7 +400,9 @@ mod ring_count;
 mod set;
 pub(crate) use prefilter::passes_size_and_element_screen;
 use prefilter::{element_counts_allow_match, implied_atomic_number};
-pub use prefilter::{element_presence, required_element_mask};
+pub use prefilter::{
+    element_presence, query_bond_path_signature, required_element_mask, target_bond_path_signature,
+};
 pub use set::{SmartsSet, SmartsSetError, SmartsSetStats};
 
 /// Whether `query` has at least one embedding in `mol`.

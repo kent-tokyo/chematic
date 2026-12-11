@@ -388,3 +388,142 @@ fn checked_convert_continue_rejected_and_resume() {
         700
     );
 }
+
+#[test]
+fn checked_convert_reads_whole_files_and_stdin() {
+    // CML is read whole (not streamed); rejected records are rewritten in
+    // the input format.
+    let cml = chematic_mol::hub_convert(
+        "C[C@H](N)O chiral\nCCO plain\n",
+        "smi",
+        "cml",
+        &chematic_mol::HubOptions::default(),
+    )
+    .unwrap();
+    let input = tmp("checked-whole.cml", &cml);
+    let dir = tempfile::tempdir().unwrap();
+    let p = |n: &str| dir.path().join(n).display().to_string();
+    let run = |on_error: &str, out: &str, rej: &str, rep: &str| {
+        chematic_code(&[
+            "convert",
+            "--input-format",
+            "cml",
+            "--output-format",
+            "mol2",
+            "--checked",
+            "--on-error",
+            on_error,
+            "-i",
+            &input.display().to_string(),
+            "-o",
+            &p(out),
+            "--rejected",
+            &p(rej),
+            "--report",
+            &p(rep),
+            "--jobs",
+            "2",
+        ])
+    };
+    let (code, out, err) = run("continue", "o.mol2", "r.cml", "rep.jsonl");
+    assert_eq!(code, Some(1), "{out}{err}");
+    assert!(out.contains("\"stopped_early\":false"), "{out}");
+    assert!(
+        std::fs::read_to_string(p("r.cml"))
+            .unwrap()
+            .contains("molecule")
+    );
+    assert_eq!(
+        std::fs::read_to_string(p("rep.jsonl"))
+            .unwrap()
+            .lines()
+            .count(),
+        2
+    );
+    let (code, out, _) = run("stop", "o2.mol2", "r2.cml", "rep2.jsonl");
+    assert_eq!(code, Some(1));
+    assert!(out.contains("\"stopped_early\":true"), "{out}");
+
+    // Whole-file input cannot be checkpointed.
+    let (code, _, err) = chematic_code(&[
+        "convert",
+        "--input-format",
+        "cml",
+        "--output-format",
+        "sdf",
+        "--checked",
+        "-i",
+        &input.display().to_string(),
+        "-o",
+        &p("o3.sdf"),
+        "--checkpoint",
+        &p("ck.json"),
+    ]);
+    assert_eq!(code, Some(2), "{err}");
+    assert!(err.contains("SDF and SMILES input only"), "{err}");
+
+    // Standard input is read whole too.
+    let mut child = Command::new(env!("CARGO_BIN_EXE_chematic"))
+        .args([
+            "convert",
+            "--input-format",
+            "smi",
+            "--output-format",
+            "sdf",
+            "--checked",
+        ])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    use std::io::Write;
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"CCO ethanol\nC[C@H](N)O amino\n")
+        .unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout).matches("$$$$").count(),
+        2
+    );
+}
+
+#[test]
+fn checked_convert_refuses_a_foreign_checkpoint() {
+    let input = tmp("checked-ck.smi", "CCO\n");
+    let dir = tempfile::tempdir().unwrap();
+    let ck = dir.path().join("ck.json");
+    std::fs::write(&ck, "{\"schema\":\"something-else\"}").unwrap();
+    let out = dir.path().join("o.sdf");
+    let (code, _, err) = chematic_code(&[
+        "convert",
+        "--input-format",
+        "smi",
+        "--output-format",
+        "sdf",
+        "--checked",
+        "-i",
+        &input.display().to_string(),
+        "-o",
+        &out.display().to_string(),
+        "--checkpoint",
+        &ck.display().to_string(),
+        "--resume",
+    ]);
+    assert_eq!(code, Some(2), "{err}");
+    assert!(err.contains("not a convert checkpoint"), "{err}");
+}
+
+#[test]
+fn diff_reports_different_record_counts() {
+    let a = tmp("diff-count-a.smi", "CCO a\nCC b\n");
+    let b = tmp("diff-count-b.smi", "CCO a\n");
+    let (code, out, err) =
+        chematic_code(&["diff", &a.display().to_string(), &b.display().to_string()]);
+    assert_eq!(code, Some(1), "{err}");
+    assert!(out.contains("record counts 2 and 1"), "{out}");
+}
