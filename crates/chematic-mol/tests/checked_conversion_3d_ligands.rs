@@ -69,3 +69,18 @@ fn three_d_only_mrv_reads_stereo_from_coordinates() {
     let smiles = chematic_mol::hub_write("can", &back, &options).unwrap();
     assert!(smiles.matches('@').count() >= 10, "{smiles}");
 }
+
+/// A CTfile reader gives K and Na a default valence of 1, so a bare `[K]`
+/// needs an explicit zero valence in the atom block (it read back as
+/// `[KH]`; Open Babel issue 340 reproducer).
+#[test]
+fn bare_alkali_atoms_keep_zero_hydrogens_in_molfiles() {
+    let options = HubOptions::default();
+    for smiles in ["[K]", "[Na]", "C[Si]C"] {
+        let read = chematic_mol::hub_read("smi", smiles, &options).unwrap();
+        let sdf = chematic_mol::hub_write("sdf", &read, &options).unwrap();
+        let back = chematic_mol::hub_read("sdf", &sdf, &options).unwrap();
+        let out = chematic_mol::hub_write("smi", &back, &options).unwrap();
+        assert_eq!(out.split_whitespace().next(), Some(smiles), "{sdf}");
+    }
+}

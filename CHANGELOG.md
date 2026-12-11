@@ -59,6 +59,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Open Babel issue reproducer set: 92 conversion cases from 75 Open Babel
+  issues with an RDKit-refereed runner
+  (`validation/openbabel_issue_repros/`). chematic 90 preserved, 0 silent
+  changes; Open Babel 3.2.1 77 preserved.
 - Python `chematic.diff_molecules` / `chematic.convert_checked` and WASM
   `diff_molecules_json` / `convert_checked_json`: the aspect-by-aspect
   comparison and checked conversion from Rust.
@@ -337,6 +341,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `chem_diff`: a flipped stereocentre that CIP does not label (sulfoxide
+  S, phosphorus, N+) was reported as `inferred`, so `--policy strict`
+  accepted it; `@` and `@@` now count as one mark each and the flip is
+  `changed`.
+- A bare `[K]` or `[Na]` written to a molfile now carries an explicit zero
+  valence; CTfile readers (chematic and RDKit) read it back as `[KH]`.
+- `convert --checked` refuses reaction formats (rsmi, rxn, cmlr, rinchi)
+  instead of writing an inconsistent reaction file.
 - 3D structures converted through the format hub keep their stereo and
   charges (found with checked conversion on 1,500 PDB ligands; SDF, MOL2,
   MRV, CDXML and CDX now 300/300 on each set):

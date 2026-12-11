@@ -426,7 +426,7 @@ fn valence_field(mol: &Molecule, idx: AtomIdx, atom: &Atom) -> u8 {
         return 0;
     };
     if atom.wildcard
-        || chematic_core::valence::valence_inferred_hcount(mol, idx) == h
+        || reader_inferred_hcount(mol, idx, atom) == h
         || mol
             .neighbors(idx)
             .any(|(_, b)| mol.bond(b).order == BondOrder::Aromatic)
@@ -438,6 +438,20 @@ fn valence_field(mol: &Molecule, idx: AtomIdx, atom: &Atom) -> u8 {
         v if v < 15 => v,
         _ => 0,
     }
+}
+
+/// The hydrogen count a CTfile reader gives an atom whose valence field is
+/// 0: the CTfile default valence for Na, K, Se, Sn, As and Si (so a bare
+/// `[K]` needs an explicit zero valence, or it reads back as `[KH]`), the
+/// SMILES valence model otherwise.
+fn reader_inferred_hcount(mol: &Molecule, idx: AtomIdx, atom: &Atom) -> u8 {
+    if atom.charge == 0 {
+        let bonds = chematic_core::valence::bond_order_sum(mol, idx);
+        if let Some(valence) = crate::mol2000::reader::ctfile_default_valence(atom.element, bonds) {
+            return valence - bonds;
+        }
+    }
+    chematic_core::valence::valence_inferred_hcount(mol, idx)
 }
 
 fn write_atom_row(

@@ -462,6 +462,9 @@ struct Plan {
     jobs: usize,
 }
 
+/// Reaction formats of the hub, which the record check does not cover.
+const REACTION_FORMATS: [&str; 5] = ["rsmi", "rxn", "cmlr", "rinchi", "rdf"];
+
 fn plan(args: &crate::hub_cli::ConvertCli, head: &[u8]) -> Result<Plan, String> {
     let b = &args.batch;
     let policy = match &b.policy {
@@ -487,6 +490,15 @@ fn plan(args: &crate::hub_cli::ConvertCli, head: &[u8]) -> Result<Plan, String> 
     let input_format = resolve_input(&args.input_format, args.input.as_deref(), head)?;
     let output_format = resolve_output(&args.output_format, args.output.as_ref())?;
     let spec = hub_format(output_format).ok_or("unknown output format")?;
+    // The check compares molecules one record at a time; a reaction would
+    // be split into its molecules and written as an inconsistent file.
+    for format in [input_format, output_format] {
+        if REACTION_FORMATS.contains(&format) {
+            return Err(format!(
+                "--checked compares molecules; {format} is a reaction format (convert it without --checked)"
+            ));
+        }
+    }
     if !spec.write || !spec.read {
         return Err(format!(
             "--checked needs an output format chematic can write and read back; {output_format} cannot"
