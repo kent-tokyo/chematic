@@ -419,3 +419,44 @@ fn visit_budgets_stop_relaxation_searches() {
     }
     assert!(!limits.is_empty());
 }
+
+#[test]
+fn inert_terms_and_whole_atom_relaxation() {
+    // Chirality and isotope terms the matcher ignores cannot block a match.
+    let ignore = ExplainConfig {
+        match_config: MatchConfig {
+            use_chirality: false,
+            use_isotopes: false,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    for (smiles, smarts) in [("CC", "[C@H](F)Cl"), ("CC", "[13C]N")] {
+        let r = explain_smarts(smarts, &mol(smiles), &ignore).unwrap();
+        assert_ne!(r.status, ExplainStatus::Matched, "{}", r.summary());
+        for cause in &r.causes {
+            for c in &cause.relaxed {
+                assert!(
+                    !matches!(c.kind, ConditionKind::Stereo | ConditionKind::Isotope),
+                    "{}",
+                    r.summary()
+                );
+            }
+        }
+    }
+    // One condition at a time cannot rescue an absent charged ring nitrogen;
+    // all of its terms are then dropped together.
+    let config = ExplainConfig {
+        max_relaxed_conditions: 1,
+        ..Default::default()
+    };
+    let r = explain_smarts("[N;H0;+1;R]C", &mol("CC"), &config).unwrap();
+    assert_ne!(r.status, ExplainStatus::Matched, "{}", r.summary());
+    // With almost no attempts the size-ordered search stops early.
+    let config = ExplainConfig {
+        max_attempts: 2,
+        ..Default::default()
+    };
+    let r = explain_smarts("[N;H0;+1;R]C", &mol("CC"), &config).unwrap();
+    assert_ne!(r.status, ExplainStatus::Matched, "{}", r.summary());
+}
