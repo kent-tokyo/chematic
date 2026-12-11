@@ -1,0 +1,335 @@
+//! `chematic convert --checked` on whole-file input (not SDF / SMILES) and
+//! from stdin, and `chematic diff` between two files.
+use std::io::Write;
+use std::process::{Command, Stdio};
+
+fn chematic(args: &[&str], stdin: &str) -> std::process::Output {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_chematic"))
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(stdin.as_bytes())
+        .unwrap();
+    child.wait_with_output().unwrap()
+}
+
+/// Two records: a stereocentre (lost in plain MOL2) and ethanol.
+fn cml_input(dir: &std::path::Path) -> String {
+    let smi = dir.join("in.smi");
+    std::fs::write(&smi, "C[C@H](N)O\tchiral\nCCO\tethanol\n").unwrap();
+    let cml = dir.join("in.cml");
+    let out = chematic(
+        &[
+            "convert",
+            "--checked",
+            "--input-format",
+            "smi",
+            "--output-format",
+            "cml",
+            "-i",
+            &smi.display().to_string(),
+            "-o",
+            &cml.display().to_string(),
+        ],
+        "",
+    );
+    assert!(out.status.success(), "{out:?}");
+    cml.display().to_string()
+}
+
+#[test]
+fn whole_file_and_stdin_checked_conversion() {
+    let dir = tempfile::tempdir().unwrap();
+    let cml = cml_input(dir.path());
+    let report = dir.path().join("report.jsonl").display().to_string();
+    let rejected = dir.path().join("rejected.cml").display().to_string();
+    let output = dir.path().join("out.sdf").display().to_string();
+
+    // CML -> SDF keeps everything.
+    let out = chematic(
+        &[
+            "convert",
+            "--checked",
+            "--input-format",
+            "auto",
+            "-i",
+            &cml,
+            "--output-format",
+            "sdf",
+            "-o",
+            &output,
+            "--report",
+            &report,
+        ],
+        "",
+    );
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert_eq!(
+        std::fs::read_to_string(&output)
+            .unwrap()
+            .matches("$$$$")
+            .count(),
+        2
+    );
+
+    // CML -> plain MOL2 loses the stereocentre: rejected, rewritten as CML.
+    let out = chematic(
+        &[
+            "convert",
+            "--checked",
+            "--input-format",
+            "auto",
+            "-i",
+            &cml,
+            "--output-format",
+            "mol2",
+            "-o",
+            &dir.path().join("out.mol2").display().to_string(),
+            "--rejected",
+            &rejected,
+            "--on-error",
+            "continue",
+            "--report",
+            &report,
+        ],
+        "",
+    );
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    assert!(std::fs::read_to_string(&rejected).unwrap().contains("cml"));
+
+    // Whole-file input cannot checkpoint.
+    let ck = dir.path().join("ck.json").display().to_string();
+    let out = chematic(
+        &[
+            "convert",
+            "--checked",
+            "--input-format",
+            "auto",
+            "-i",
+            &cml,
+            "--output-format",
+            "sdf",
+            "--checkpoint",
+            &ck,
+        ],
+        "",
+    );
+    assert_ne!(out.status.code(), Some(0), "{out:?}");
+
+    // Standard input.
+    let out = chematic(
+        &[
+            "convert",
+            "--checked",
+            "--input-format",
+            "smi",
+            "--output-format",
+            "sdf",
+        ],
+        "CCO ethanol\nc1ccccc1 benzene\n",
+    );
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout).matches("$$$$").count(),
+        2
+    );
+    let out = chematic(
+        &[
+            "convert",
+            "--checked",
+            "--input-format",
+            "smi",
+            "--output-format",
+            "sdf",
+            "--checkpoint",
+            &ck,
+        ],
+        "CCO\n",
+    );
+    assert_ne!(out.status.code(), Some(0), "{out:?}");
+}
+
+#[test]
+fn diff_reports_differences_and_count_mismatch() {
+    let dir = tempfile::tempdir().unwrap();
+    let a = dir.path().join("a.smi");
+    let b = dir.path().join("b.smi");
+    let c = dir.path().join("c.smi");
+    std::fs::write(&a, "C[C@H](N)O x\nCCO y\n").unwrap();
+    std::fs::write(&b, "CC(N)O x\nCCO y\n").unwrap();
+    std::fs::write(&c, "CC(N)O x\n").unwrap();
+    let (a, b, c) = (
+        a.display().to_string(),
+        b.display().to_string(),
+        c.display().to_string(),
+    );
+
+    let out = chematic(&["diff", &a, &a], "");
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    let out = chematic(&["diff", &a, &b], "");
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    assert!(String::from_utf8_lossy(&out.stdout).contains("record 0"));
+    let out = chematic(&["diff", &a, &c, "--json", "--all"], "");
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    let doc: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(doc["record_count_differs"], true);
+}
+
+#[test]
+fn streamed_checkpoint_and_resume() {
+    let dir = tempfile::tempdir().unwrap();
+    let smi = dir.path().join("in.smi");
+    let text: String = (0..300).map(|i| format!("CCO\te{i}\n")).collect();
+    std::fs::write(&smi, text).unwrap();
+    let smi = smi.display().to_string();
+    let ck = dir.path().join("ck.json").display().to_string();
+    let out = dir.path().join("out.sdf").display().to_string();
+    let report = dir.path().join("r.jsonl").display().to_string();
+    let rejected = dir.path().join("rej.smi").display().to_string();
+    let base = [
+        "convert",
+        "--checked",
+        "--input-format",
+        "smi",
+        "--output-format",
+        "sdf",
+        "-i",
+        &smi,
+        "-o",
+        &out,
+        "--report",
+        &report,
+        "--rejected",
+        &rejected,
+        "--checkpoint",
+        &ck,
+    ];
+    let first = chematic(&base, "");
+    assert_eq!(first.status.code(), Some(0), "{first:?}");
+    let doc: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&ck).unwrap()).unwrap();
+    assert_eq!(doc["next_index"], 300);
+    let mut resume = base.to_vec();
+    resume.push("--resume");
+    let again = chematic(&resume, "");
+    assert_eq!(again.status.code(), Some(0), "{again:?}");
+    assert_eq!(
+        std::fs::read_to_string(&out)
+            .unwrap()
+            .matches("$$$$")
+            .count(),
+        300
+    );
+
+    std::fs::write(&ck, r#"{"schema":"other"}"#).unwrap();
+    let bad = chematic(&resume, "");
+    assert_ne!(bad.status.code(), Some(0), "{bad:?}");
+    std::fs::write(&ck, "{").unwrap();
+    let bad = chematic(&resume, "");
+    assert_ne!(bad.status.code(), Some(0), "{bad:?}");
+}
+
+#[test]
+fn substructure_explain_from_the_command_line() {
+    let out = chematic(
+        &[
+            "substructure",
+            "c1ccccc1",
+            "[C]",
+            "--explain",
+            "--max-relaxed-conditions",
+            "2",
+        ],
+        "",
+    );
+    assert!(out.status.success(), "{out:?}");
+    let doc: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(doc.get("explanation").is_some(), "{doc}");
+}
+
+#[test]
+fn unreadable_sdf_records_are_rejected_and_the_run_continues() {
+    let dir = tempfile::tempdir().unwrap();
+    let good = "ethanol\n  test\n\n  3  2  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.5000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    2.0000    1.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\n  2  3  1  0\nM  END\n> <ID>\n1\n\n$$$$\n";
+    let broken = "broken\n  test\n\n  2  1  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0\nM  END\n$$$$\n";
+    let sdf = dir.path().join("in.sdf");
+    std::fs::write(&sdf, [good, broken, good].concat()).unwrap();
+    let sdf = sdf.display().to_string();
+    let report = dir.path().join("r.jsonl").display().to_string();
+    let out = chematic(
+        &[
+            "convert",
+            "--checked",
+            "--input-format",
+            "sdf",
+            "--output-format",
+            "smi",
+            "-i",
+            &sdf,
+            "-o",
+            &dir.path().join("out.smi").display().to_string(),
+            "--report",
+            &report,
+            "--on-error",
+            "continue",
+            "--policy",
+            "report_only",
+        ],
+        "",
+    );
+    let lines: Vec<serde_json::Value> = std::fs::read_to_string(&report)
+        .unwrap()
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(lines.len(), 3, "{out:?}");
+    assert!(
+        lines[1]["error"].as_str().unwrap_or("").contains("read"),
+        "{lines:?}"
+    );
+}
+
+#[test]
+fn truncated_gzip_input_is_an_io_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let gz = dir.path().join("cut.smi.gz");
+    let mut enc = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    let text: String = (0..2000).map(|i| format!("CCO\te{i}\n")).collect();
+    enc.write_all(text.as_bytes()).unwrap();
+    let bytes = enc.finish().unwrap();
+    std::fs::write(&gz, &bytes[..bytes.len() / 2]).unwrap();
+    let out = chematic(
+        &[
+            "convert",
+            "--checked",
+            "--input-format",
+            "smi",
+            "--output-format",
+            "sdf",
+            "-i",
+            &gz.display().to_string(),
+            "-o",
+            &dir.path().join("out.sdf").display().to_string(),
+        ],
+        "",
+    );
+    assert_eq!(out.status.code(), Some(3), "{out:?}");
+}
+
+#[test]
+fn diff_of_records_without_a_graph() {
+    let dir = tempfile::tempdir().unwrap();
+    let xyz = dir.path().join("w.xyz");
+    std::fs::write(&xyz, "3\nwater\nO 0 0 0\nH 0.96 0 0\nH -0.24 0.93 0\n").unwrap();
+    let xyz = xyz.display().to_string();
+    let out = chematic(&["diff", &xyz, &xyz], "");
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    assert!(String::from_utf8_lossy(&out.stdout).contains("no molecular graph"));
+}
