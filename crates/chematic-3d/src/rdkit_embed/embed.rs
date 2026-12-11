@@ -485,3 +485,48 @@ pub fn embed_initial_points(
 ) -> Result<Option<Vec<f64>>, EmbedError> {
     embed_points_impl(n, args, params, seed, true, &AttemptControl::default())
 }
+
+#[cfg(test)]
+mod helper_tests {
+    use super::*;
+
+    #[test]
+    fn status_vectors_and_dihedral_limits() {
+        assert!(check_status(-1).is_err());
+        assert_eq!(check_status(0).unwrap(), 0);
+        assert!(normalized([0.0, 0.0, 0.0]).is_err());
+        // Exactly planar cis / trans arrangements hit the clamped ends.
+        let cis = dihedral_angle(
+            [0.0, 1.0, 0.0],
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [1.0, 1.0, 0.0],
+        );
+        assert!(cis.abs() < 1e-6, "{cis}");
+        let trans = dihedral_angle(
+            [0.0, 1.0, 0.0],
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [1.0, -1.0, 0.0],
+        );
+        assert!((trans - std::f64::consts::PI).abs() < 1e-6, "{trans}");
+        // A point on the reference plane is inside; a degenerate fourth
+        // point is never on the same side.
+        let (a, b, c) = ([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]);
+        assert!(same_side(a, b, c, [0.0, 0.0, 1.0], [0.3, 0.3, 0.0], 0.1));
+        assert!(!same_side(a, b, c, [0.5, 0.5, 0.0], [0.0, 0.0, 1.0], 0.1));
+        // A flat chiral centre fails the volume test.
+        let flat = ChiralSet {
+            idx: [0, 1, 2, 3, 4],
+            vol_lower: 0.0,
+            vol_upper: 0.0,
+            in_fused_small_rings: false,
+        };
+        let pos = [
+            0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0,
+        ];
+        assert!(!volume_test(&flat, &pos, 3).unwrap());
+        let collapsed = [0.0; 15];
+        assert!(volume_test(&flat, &collapsed, 3).is_err());
+    }
+}
