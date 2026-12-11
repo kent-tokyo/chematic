@@ -40,10 +40,12 @@ jobs:
           : > timing.tsv
           while read -r f; do
             start=$(date +%s.%N)
-            if out=$(timeout 120 target/release/examples/cif_molecules_dump "$f"); then
+            echo "running $f"
+            # 4 GB address-space cap per file (protocol amendment).
+            if out=$(ulimit -v 4000000; timeout 120 target/release/examples/cif_molecules_dump "$f"); then
               echo "$out" >> dump.jsonl
             else
-              echo "{\"file\": \"$f\", \"error\": \"timeout-or-crash exit=$?\"}" >> dump.jsonl
+              echo "{\"file\": \"$f\", \"error\": \"timeout-memory-or-crash exit=$?\"}" >> dump.jsonl
             fi
             echo -e "$f\t$(echo "$(date +%s.%N) - $start" | bc)" >> timing.tsv
           done < files.txt

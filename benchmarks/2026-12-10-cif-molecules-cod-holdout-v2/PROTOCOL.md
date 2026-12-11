@@ -51,3 +51,14 @@ downloaded file, each in its own process with a 120 s limit, then
 Every miss is listed in the result record with its cause; nothing is tuned
 on this set before the result is recorded. The workflow runs once, by
 dispatch on main after this protocol is merged.
+
+## Amendment (2026-12-11, before any per-file result was seen)
+
+Run 48647597938 (main c04e149f) twice lost its runner about 2.5 minutes into
+the per-file step ("The runner has received a shutdown signal"), after
+fetching 713 and then 707 files; the step prints nothing per file, so no
+result was seen. The same point both times suggests one file exhausting the
+runner's memory. Each file now also runs under a 4 GB address-space limit,
+and the log names each file before it runs. A file that exceeds the limit
+counts, like one over 120 s, as a miss of expectation 1 and is reported with
+its name. The code under test is unchanged.
