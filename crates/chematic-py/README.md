@@ -162,7 +162,8 @@ the chirality retained in `record.mol` from the CTAB wedge representation.
   the local environment of a selection, and write selections as mmCIF or
   PDB and ligands as SDF and JSON.
 - Next release: complete molecules from small-molecule crystal CIFs
-  (`cif_molecules`).
+  (`cif_molecules`), also when a CIF gives only its space group
+  (`space_group`); BigSMILES random copolymers.
 - Next release: check SDF files record by record (`validate_sdf`), compare
   two molecules aspect by aspect (`diff_molecules`), convert with a
   read-back check (`convert_checked`), and explain why a SMARTS query does
