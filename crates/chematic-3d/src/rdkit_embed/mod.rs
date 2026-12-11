@@ -89,6 +89,9 @@ pub use molecule::{
     compact_conformer_ensemble_with_fill, compact_conformer_ensemble_with_fill_and_dielectric,
     compact_conformer_ensemble_with_selection, uff_terminal_angle_rescue,
 };
+pub use molecule::{
+    RdkitEmbedExtraOptions, rdkit_embed_molecule_ext, rdkit_embed_multiple_confs_ext,
+};
 
 #[cfg(test)]
 mod error_display_tests;

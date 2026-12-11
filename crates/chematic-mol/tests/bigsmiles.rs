@@ -147,3 +147,66 @@ fn writes_rdkit_sru_mol_blocks() {
     let back = read_bigsmiles(&text).unwrap();
     assert_eq!(back.sgroups()[0].atoms.len(), 8);
 }
+
+#[test]
+fn copolymer_becomes_cop_with_child_srus() {
+    // Ethylene-propylene random copolymer with end groups.
+    let doc = read_bigsmiles("CC{[$]CC[$],[$]CC(C)[$]}CO").unwrap();
+    assert_eq!(
+        canon(&doc),
+        chematic_smiles::canonical_smiles(&chematic_smiles::parse("CCCCCC(C)CO").unwrap())
+    );
+    let groups = doc.sgroups();
+    assert_eq!(groups.len(), 3);
+    assert_eq!(groups[0].kind, "COP");
+    assert!(groups[0].fields.contains(&("SUBTYPE".into(), "RAN".into())));
+    assert_eq!(groups[0].atoms.len(), 5);
+    assert_eq!(groups[0].bonds.len(), 2);
+    for (g, n) in groups[1..].iter().zip([2, 3]) {
+        assert_eq!(g.kind, "SRU");
+        assert_eq!(g.parent, Some(0));
+        assert_eq!(g.atoms.len(), n);
+        assert_eq!(g.bonds.len(), 2);
+        assert!(g.fields.contains(&("CONNECT".into(), "EU".into())));
+    }
+    // The shared bond between the two units is a crossing bond of both.
+    assert_eq!(groups[1].bonds[1], groups[2].bonds[0]);
+}
+
+#[test]
+fn copolymers_round_trip_through_the_writer() {
+    for text in [
+        "{[$]CC[$],[$]CC(C)[$]}",
+        "{[$]CC[$],[$]CC(C)[$],[$]CC(c1ccccc1)[$]}",
+        "CC{[>][<]CC(C)[>],[<]CC(Cl)[>][<]}O",
+        "{[<]C(=O)CCCCC(=O)[>],[<]NCCCCCCN[>]}",
+        "{[>][<]CC(C(=O)OC)(C)[>],[<]CC(c1ccccc1)[>][<]}",
+        "OC{[$]CC[$],[$]C(F)(F)C(F)(F)[$]}C",
+    ] {
+        let doc = read_bigsmiles(text).unwrap_or_else(|e| panic!("{text}: {e}"));
+        let written = write_bigsmiles(&doc).unwrap_or_else(|e| panic!("{text}: {e}"));
+        let back = read_bigsmiles(&written).unwrap_or_else(|e| panic!("{text} -> {written}: {e}"));
+        assert_eq!(canon(&doc), canon(&back), "{text} -> {written}");
+        let sizes = |d: &chematic_core::annotated::AnnotatedMolecule| {
+            d.sgroups()
+                .iter()
+                .map(|g| (g.kind.clone(), g.atoms.len(), g.parent))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(sizes(&doc), sizes(&back), "{text} -> {written}");
+    }
+}
+
+#[test]
+fn head_tail_units_are_oriented_by_their_neighbours() {
+    // The second unit is written tail-first; it is flipped to bond head to
+    // the first unit's tail.
+    let doc = read_bigsmiles("{[<]CC(C)[>],[>]CC(Cl)[<]}").unwrap();
+    let written = write_bigsmiles(&doc).unwrap();
+    assert_eq!(
+        written.matches("[<]").count(),
+        2 + written.matches("[>][<]").count()
+    );
+    let back = read_bigsmiles(&written).unwrap();
+    assert_eq!(canon(&doc), canon(&back));
+}

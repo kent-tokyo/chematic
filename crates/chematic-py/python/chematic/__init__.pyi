@@ -6302,7 +6302,9 @@ def find_mcs_checked(
     was cut off by the deadline before proving ``mcs`` optimal. If the input-size
     or search-node limit is reached, raises ``ChematicInputError`` with category
     ``"resource_limit"`` and code ``"mcs_resource_limit"`` instead of returning
-    ``was_timed_out=False``. ``max_search_nodes`` overrides the native default when set.
+    ``was_timed_out=False``. Without ``timeout_ms`` the search stops at a default
+    node limit; with ``timeout_ms`` the timeout alone bounds it, as in RDKit
+    ``FindMCS``. ``max_search_nodes`` sets a node limit in either case.
 
     Example::
 
@@ -6892,15 +6894,36 @@ class CifMoleculeSet:
     def __repr__(self) -> str: ...
 
 def cif_molecules(
-    text: str, *, bond_tolerance: float = 0.4, disorder: str = "major"
+    text: str,
+    *,
+    bond_tolerance: float = 0.4,
+    disorder: str = "major",
+    space_group_table: bool = True,
 ) -> CifMoleculeSet:
     """Complete, symmetry-distinct molecules from a crystal CIF (text).
 
     Applies the CIF's own symmetry operations, bonds atoms across cell
     boundaries, keeps the major disorder part (``disorder="major"``, or
     ``"all"``) and reports extended (polymeric/framework) components in
-    ``extended``. Raises ``ValueError`` for unreadable input or a non-P1
-    CIF that lists no symmetry operations.
+    ``extended``. A CIF that lists no operations gets those of its declared
+    space group (Hall symbol, Hermann-Mauguin name, or an IT number with a
+    single standard setting) unless ``space_group_table=False``. Raises
+    ``ValueError`` for unreadable input, or a space group that is unknown,
+    fits several settings (an unstated origin choice) or contradicts
+    another declaration.
+    """
+    ...
+
+def space_group(
+    name: str | None = None, *, hall: str | None = None, number: int | None = None
+) -> dict[str, Any]:
+    """One space-group setting, by Hermann-Mauguin ``name`` (full, short,
+    ``"P2(1)/c"``, ``"R -3:H"``), ``hall`` symbol or IT ``number`` (exactly
+    one). Returns ``number``, ``hm``, ``xhm``, ``hall``, ``short_name``,
+    ``standard_setting`` and ``operations`` (``"x,y,z"`` triplets, identity
+    first). A valid Hall symbol outside the table has ``None`` for the
+    table fields. Raises ``ValueError`` when the name is unknown or fits
+    several settings (the message lists them).
     """
     ...
 
