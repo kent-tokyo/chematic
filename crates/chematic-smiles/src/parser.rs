@@ -19,6 +19,7 @@ use chematic_core::{
 
 use crate::error::SmilesError;
 
+mod open_rings;
 mod stereo;
 
 pub use chematic_core::Molecule;
@@ -200,7 +201,7 @@ const MAX_ATOMS: usize = 100_000;
 // additionally uses `%(n)` for labels >= 100. Keeping only currently-open
 // labels makes the extended form bounded by the parsed graph rather than by a
 // label value supplied by untrusted input.
-type OpenRings = HashMap<u32, (AtomIdx, Option<ParsedBond>, u32, u32)>;
+type OpenRings = open_rings::OpenRings<(AtomIdx, Option<ParsedBond>, u32, u32)>;
 const MAX_OPEN_RING_LABELS: usize = MAX_ATOMS;
 
 /// An entry in the stereo neighbor sequence accumulated during parsing.
@@ -323,8 +324,8 @@ impl<'a> Parser<'a> {
 
         // Trailing unmatched ring closures are errors
         // Keep the legacy diagnostic deterministic: the old fixed-size table
-        // reported the lowest unmatched label. HashMap iteration is random.
-        if let Some(&num) = open_rings.keys().min() {
+        // reported the lowest unmatched label.
+        if let Some(num) = open_rings.min_label() {
             return Err(ring_closure_unmatched_error(num, self.pos));
         }
 
@@ -601,7 +602,7 @@ impl<'a> Parser<'a> {
         ring_bond: Option<ParsedBond>,
         open_rings: &mut OpenRings,
     ) -> Result<StereoEntry, SmilesError> {
-        if let Some((open_atom, open_bond, slot, before_bond)) = open_rings.remove(&ring_num) {
+        if let Some((open_atom, open_bond, slot, before_bond)) = open_rings.remove(ring_num) {
             // `C11`: the same atom both opens and closes the ring, which
             // would add a self-loop bond. OpenSMILES forbids it and RDKit
             // rejects it ("duplicated ring closure N bonds atom A to itself").
@@ -823,20 +824,28 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_organic_atom(&mut self) -> Result<Atom, SmilesError> {
-        let first = self.advance().unwrap() as char;
-
-        let symbol = if first == 'C' && self.peek() == Some(b'l') {
-            self.advance();
-            "Cl".to_string()
-        } else if first == 'B' && self.peek() == Some(b'r') {
-            self.advance();
-            "Br".to_string()
-        } else {
-            first.to_string()
-        };
+        let first = self.advance().unwrap();
 
         // `try_parse_atom` only dispatches organic-subset letters here.
-        let element = Element::from_symbol(&symbol).expect("organic subset symbol");
+        let element = match first {
+            b'C' if self.peek() == Some(b'l') => {
+                self.advance();
+                Element::CL
+            }
+            b'B' if self.peek() == Some(b'r') => {
+                self.advance();
+                Element::BR
+            }
+            b'B' => Element::B,
+            b'C' => Element::C,
+            b'N' => Element::N,
+            b'O' => Element::O,
+            b'P' => Element::P,
+            b'S' => Element::S,
+            b'F' => Element::F,
+            b'I' => Element::I,
+            _ => unreachable!("organic subset symbol"),
+        };
 
         let chirality = self.parse_chirality(false)?;
         let mut atom = Atom::organic(element);
@@ -845,18 +854,23 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_aromatic_organic(&mut self) -> Result<Atom, SmilesError> {
-        let first = self.advance().unwrap() as char;
+        let first = self.advance().unwrap();
 
         // Accept `se` written without brackets. `try_parse_atom` dispatches only
         // `b c n o p s` here, so an unbracketed `as` never reaches this point.
-        let symbol = if first == 's' && self.peek() == Some(b'e') {
-            self.advance();
-            "Se".to_string()
-        } else {
-            first.to_ascii_uppercase().to_string()
+        let element = match first {
+            b's' if self.peek() == Some(b'e') => {
+                self.advance();
+                Element::SE
+            }
+            b'b' => Element::B,
+            b'c' => Element::C,
+            b'n' => Element::N,
+            b'o' => Element::O,
+            b'p' => Element::P,
+            b's' => Element::S,
+            _ => unreachable!("aromatic organic subset symbol"),
         };
-
-        let element = Element::from_symbol(&symbol).expect("aromatic organic subset symbol");
 
         let chirality = self.parse_chirality(false)?;
         let mut atom = Atom::aromatic(element);
@@ -865,7 +879,6 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_bracket_atom(&mut self) -> Result<Atom, SmilesError> {
-        let start_pos = self.pos;
         self.advance(); // consume '['
 
         // Optional isotope
@@ -880,7 +893,7 @@ impl<'a> Parser<'a> {
                 })?;
 
         // Handle wildcard [*] — return immediately with a dedicated wildcard atom.
-        if symbol == "*" {
+        let Some(element) = symbol else {
             let chirality = self.parse_chirality(true)?;
             let hcount = self.parse_hcount();
             let charge = self.parse_charge();
@@ -912,12 +925,7 @@ impl<'a> Parser<'a> {
             // CheMatic round trip, unlike every non-wildcard bracket atom.
             wc.atom_map = atom_map;
             return Ok(wc);
-        }
-
-        let element = Element::from_symbol(&symbol).ok_or_else(|| SmilesError::UnknownElement {
-            symbol: symbol.clone(),
-            pos: start_pos,
-        })?;
+        };
 
         let chirality = self.parse_chirality(true)?;
         let hcount = self.parse_hcount();
@@ -943,38 +951,41 @@ impl<'a> Parser<'a> {
         Ok(atom)
     }
 
-    /// Parse element symbol inside `[...]`. Returns (canonical_symbol, is_aromatic).
-    fn parse_bracket_symbol(&mut self) -> Option<(String, bool)> {
+    /// Parse element symbol inside `[...]`. Returns (element, is_aromatic),
+    /// with `None` for the wildcard `*`.
+    fn parse_bracket_symbol(&mut self) -> Option<(Option<Element>, bool)> {
         let first = self.peek()?;
 
         if first == b'*' {
             self.advance();
-            return Some(("*".to_string(), false));
+            return Some((None, false));
         }
 
         let aromatic = first.is_ascii_lowercase();
-        let upper_first = first.to_ascii_uppercase() as char;
+        let upper_first = first.to_ascii_uppercase();
 
         // Try two-character symbol first
         if let Some(second) = self.peek_at(1)
             && second.is_ascii_lowercase()
         {
-            let candidate = format!("{upper_first}{}", second as char);
-            if Element::from_symbol(&candidate).is_some() {
+            let candidate = [upper_first, second];
+            if let Some(element) = std::str::from_utf8(&candidate)
+                .ok()
+                .and_then(Element::from_symbol)
+            {
                 self.advance();
                 self.advance();
-                return Some((candidate, aromatic));
+                return Some((Some(element), aromatic));
             }
         }
 
         // Single-character symbol
-        let sym = upper_first.to_string();
-        if Element::from_symbol(&sym).is_some() {
-            self.advance();
-            Some((sym, aromatic))
-        } else {
-            None
-        }
+        let candidate = [upper_first];
+        let element = std::str::from_utf8(&candidate)
+            .ok()
+            .and_then(Element::from_symbol)?;
+        self.advance();
+        Some((Some(element), aromatic))
     }
 
     /// `extended`: whether `@`-followed-by-a-class-tag (`@SP1`, `@TB4`, ...) is

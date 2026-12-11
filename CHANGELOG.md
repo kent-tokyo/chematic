@@ -10,6 +10,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Performance
 
+- SMILES parsing no longer allocates a string per atom symbol or hashes
+  ring-closure labels (labels below 100 use a direct table): parsing 2,000
+  ChEMBL molecules takes 14% fewer instructions. RDKit-parity aromaticity
+  checks which ring subsets of a fused system are connected with a table
+  built once per system instead of regrouping each subset's bonds: RDKit
+  Morgan and 100-PAINS `SmartsSet` matching take 8% and 7% fewer
+  instructions. Parsed molecules, aromatic views, TPSA, fingerprints and
+  SMARTS matches are unchanged.
+- RDKit-parity aromaticity reads the ring of every ring system that is a
+  single simple cycle straight off the graph and runs the relevant-cycle
+  search only over the remaining fused systems. On 2,000 ChEMBL molecules
+  (parse + descriptor) TPSA takes 6% and RDKit Morgan 5% fewer
+  instructions, and Kekulé-written inputs 17% fewer for perception; every
+  aromatic view, TPSA, fingerprint and SMARTS result is unchanged.
 - `SmartsSet` counts only the bond and two-bond-path features that some
   pattern in the set needs, in a dense per-set slot array instead of a
   per-molecule hash map, and classifies each target bond once. Matching 100
@@ -107,6 +121,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   (attempt limit and per-search visit budget). Every relaxed or alternative
   SMARTS in a report was re-parsed and searched again before it is shown.
   Plain-text summary and JSON. Ordinary matching is unchanged.
+- Python `Mol.explain_substructure` / `Mol.explain_substructure_svg`
+  (`SubstructureExplanation` with `status`, `summary`, `causes`, `to_dict`),
+  CLI `chematic substructure SMILES SMARTS --explain`, WASM
+  `explain_substructure_json` / `explain_substructure_svg`: the SMARTS
+  mismatch explanation from every binding, one shared JSON document. The
+  SVG draws atoms and bonds where a dropped condition failed in red and the
+  rest of the embedding in green, with atom indices. See
+  `docs/reference/smarts-explain.md`.
 - `chematic_smarts::query_to_smarts`: writes any parsed SMARTS query back
   as SMARTS (all atom and bond primitives, `;`/`,`/`&`/`!` precedence,
   tetrahedral parity, ring closures, atom maps).
