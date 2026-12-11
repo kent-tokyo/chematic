@@ -1,4 +1,5 @@
 use super::*;
+use crate::space_group::SpaceGroupError;
 use chematic_core::BondOrder;
 
 const CELL_7: &str = "_cell_length_a 7.0 _cell_length_b 7.0 _cell_length_c 7.0\n\
@@ -127,15 +128,175 @@ fn major_disorder_part_is_kept() {
 }
 
 #[test]
-fn non_p1_without_operations_is_refused() {
+fn non_p1_without_operations_is_refused_without_table() {
     let text =
         format!("data_t\n{CELL_7}_symmetry_space_group_name_H-M 'P 21/c'\n{SITES}C1 C 0 0 0\n");
-    let err = cif_molecules(&text, &CifMoleculeOptions::default()).unwrap_err();
+    let options = CifMoleculeOptions {
+        space_group_table: false,
+        ..Default::default()
+    };
+    let err = cif_molecules(&text, &options).unwrap_err();
     assert!(matches!(
         err,
         CifMoleculeError::MissingSymmetryOperations { .. }
     ));
     assert!(err.to_string().contains("P 21/c"));
+}
+
+fn shape(s: &CifMoleculeSet) -> (usize, usize, usize, usize, Vec<String>) {
+    let mut formulas: Vec<String> = s.molecules.iter().map(formula).collect();
+    formulas.sort();
+    (
+        s.cell_atom_count,
+        s.symmetry_operation_count,
+        s.molecules.len(),
+        s.extended.len(),
+        formulas,
+    )
+}
+
+/// Drop every symmetry-operation loop from a CIF.
+fn without_operation_loop(text: &str) -> String {
+    let mut out = Vec::new();
+    let mut skipping = false;
+    let lines: Vec<&str> = text.lines().collect();
+    for (i, line) in lines.iter().enumerate() {
+        let lower = line.trim().to_ascii_lowercase();
+        if lower == "loop_"
+            && lines.get(i + 1).is_some_and(|n| {
+                let n = n.trim().to_ascii_lowercase();
+                n.starts_with("_space_group_symop") || n.starts_with("_symmetry_equiv")
+            })
+        {
+            skipping = true;
+            continue;
+        }
+        if skipping {
+            if lower.starts_with("loop_")
+                || (lower.starts_with('_')
+                    && !lower.starts_with("_space_group_symop")
+                    && !lower.starts_with("_symmetry_equiv"))
+            {
+                skipping = false;
+            } else {
+                continue;
+            }
+        }
+        out.push(*line);
+    }
+    out.join("\n")
+}
+
+#[test]
+fn declared_space_group_fills_the_cell_like_an_explicit_list() {
+    let explicit = include_str!("../tests/data/hub/cod-9015328.cif");
+    let stripped = without_operation_loop(explicit);
+    assert!(!stripped.contains("_space_group_symop_operation_xyz"));
+    let a = cif_molecules(explicit, &Default::default()).unwrap();
+    let b = cif_molecules(&stripped, &Default::default()).unwrap();
+    assert_eq!(a.symmetry_operation_count, 36);
+    assert_eq!(shape(&a), shape(&b));
+    // Hermann-Mauguin name alone (no Hall symbol) gives the same cell.
+    let name_only = stripped.replace("_symmetry_space_group_name_Hall", "_x_hall");
+    let c = cif_molecules(&name_only, &Default::default()).unwrap();
+    assert_eq!(shape(&a), shape(&c));
+}
+
+#[test]
+fn declared_space_group_completes_molecules() {
+    let explicit = run(&format!(
+        "loop_ _symmetry_equiv_pos_as_xyz 'x,y,z' '-x,y+1/2,-z+1/2' '-x,-y,-z' 'x,-y+1/2,z+1/2'\n\
+         {SITES}O1 O 0.1 0.0 0.0\n"
+    ));
+    for declared in [
+        "_symmetry_space_group_name_H-M 'P 21/c'",
+        "_space_group_name_H-M_alt 'P 1 21/c 1'",
+        "_space_group_name_Hall '-P 2ybc'",
+        "_symmetry_space_group_name_H-M 'P2(1)/c' _symmetry_Int_Tables_number 14",
+    ] {
+        let s = run(&format!("{declared}\n{SITES}O1 O 0.1 0.0 0.0\n"));
+        assert_eq!(shape(&s), shape(&explicit), "{declared}");
+        assert_eq!(s.symmetry_operation_count, 4);
+    }
+    // A number with a single standard setting is enough.
+    let cubic = run(&format!(
+        "_space_group_IT_number 221\n{SITES}Cs1 Cs 0 0 0\n"
+    ));
+    assert_eq!(cubic.symmetry_operation_count, 48);
+    assert_eq!(cubic.cell_atom_count, 1);
+}
+
+#[test]
+fn declared_space_group_errors() {
+    let err = |declared: &str| {
+        cif_molecules(
+            &format!("data_t\n{CELL_7}{declared}\n{SITES}C1 C 0.1 0.2 0.3\n"),
+            &Default::default(),
+        )
+        .unwrap_err()
+    };
+    // Origin choice not stated.
+    let e = err("_symmetry_space_group_name_H-M 'F d -3 m'");
+    assert!(
+        matches!(
+            e,
+            CifMoleculeError::SpaceGroup(SpaceGroupError::Ambiguous { .. })
+        ),
+        "{e}"
+    );
+    assert!(e.to_string().contains("F d -3 m:1"));
+    // A number with several settings.
+    assert!(matches!(
+        err("_space_group_IT_number 14"),
+        CifMoleculeError::SpaceGroup(SpaceGroupError::Ambiguous { .. })
+    ));
+    assert!(matches!(
+        err("_symmetry_space_group_name_H-M 'P 99'"),
+        CifMoleculeError::SpaceGroup(SpaceGroupError::Unknown { .. })
+    ));
+    assert!(matches!(
+        err("_symmetry_space_group_name_H-M 'P 21/c' _space_group_IT_number 15"),
+        CifMoleculeError::SpaceGroup(SpaceGroupError::Conflicting { .. })
+    ));
+    assert!(matches!(
+        err("_space_group_name_Hall '-P 2ybc' _space_group_name_H-M_alt 'C 2/c'"),
+        CifMoleculeError::SpaceGroup(SpaceGroupError::Conflicting { .. })
+    ));
+    assert!(matches!(
+        err("_space_group_name_Hall 'P 7'"),
+        CifMoleculeError::SpaceGroup(SpaceGroupError::InvalidHallSymbol { .. })
+    ));
+    assert!(matches!(
+        err("_space_group_IT_number twelve"),
+        CifMoleculeError::SpaceGroup(SpaceGroupError::Unknown { .. })
+    ));
+    // R -3 on a cubic cell: neither hexagonal nor rhombohedral axes.
+    assert!(matches!(
+        err("_symmetry_space_group_name_H-M 'R -3'"),
+        CifMoleculeError::SpaceGroup(SpaceGroupError::Ambiguous { .. })
+    ));
+}
+
+#[test]
+fn rhombohedral_axes_follow_the_cell() {
+    let rhombohedral = "_cell_length_a 5.0 _cell_length_b 5.0 _cell_length_c 5.0\n\
+        _cell_angle_alpha 80 _cell_angle_beta 80 _cell_angle_gamma 80\n";
+    let s = cif_molecules(
+        &format!(
+            "data_t\n{rhombohedral}_symmetry_space_group_name_H-M 'R -3'\n{SITES}C1 C 0.1 0.2 0.3\n"
+        ),
+        &Default::default(),
+    )
+    .unwrap();
+    assert_eq!(s.symmetry_operation_count, 6);
+    let hexagonal = "_cell_length_a 5.0 _cell_length_b 5.0 _cell_length_c 12.0\n\
+        _cell_angle_alpha 90 _cell_angle_beta 90 _cell_angle_gamma 120\n";
+    let s = cif_molecules(
+        &format!("data_t\n{hexagonal}_symmetry_Int_Tables_number 148\n{SITES}C1 C 0.1 0.2 0.3\n"),
+        &Default::default(),
+    )
+    .unwrap();
+    assert_eq!(s.symmetry_operation_count, 18);
 }
 
 #[test]

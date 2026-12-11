@@ -45,6 +45,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Space-group table: `chematic_mol::space_group` / `chematic.space_group`
+  map Hermann-Mauguin names (full, short, `P2(1)/c`, `R -3:H`), IT numbers
+  and Hall symbols to the 530 International Tables settings plus 34 common
+  extras, with operations generated from the Hall symbol. All 564 operation
+  sets equal gemmi 0.7.5's; the 530 standard ones also equal spglib 2.8.0's.
+  Names that fit several settings (unstated origin choice) are refused with
+  the candidates listed. See `docs/reference/space-groups.md`.
+- `cif_molecules` now fills the cell of a CIF that declares its space
+  group but lists no operations (Hall symbol, else name, else a number with
+  one standard setting; rhombohedral axes from the cell) instead of
+  refusing it; `space_group_table = false` restores the refusal. New
+  `parse_cif_periodic_structure_with_space_group` does the same for
+  periodic structures, and `write_cif_periodic_structure_with_space_group`
+  writes an asymmetric unit with its space-group name, Hall symbol and
+  operation list.
 - `chematic validate` (CLI), `chematic.validate_sdf` (Python) and
   `chematic_mol::sdf_validate` (Rust): check every record of an SDF file
   (plain or gzip) and report accepted / accepted-with-warnings / rejected

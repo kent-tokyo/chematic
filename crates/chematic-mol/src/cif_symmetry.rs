@@ -27,6 +27,10 @@
 //!   [`chematic_crystal::minimum_image`].
 
 use crate::cif::CifPeriodicError;
+use crate::space_group::{
+    SpaceGroup, SpaceGroupError, SymmetryOperation, find_space_group, find_space_group_by_hall,
+    find_space_group_by_number, hall_symbol_operations,
+};
 use chematic_crystal::{FractionalCoord, Lattice, PeriodicSite, SiteSpecies, minimum_image};
 
 // ---------------------------------------------------------------------------
@@ -855,6 +859,154 @@ pub(crate) fn expand_sites(
 // pub(crate) items are directly reachable). End-to-end CIF-text-level
 // fixtures live in `cif.rs`'s `crystal_adapter::tests`.
 // ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Operations from a declared space group (no explicit list)
+// ---------------------------------------------------------------------------
+
+const HALL_TAGS: &[&str] = &[
+    "_space_group_name_hall",
+    "_space_group.name_hall",
+    "_symmetry_space_group_name_hall",
+    "_symmetry.space_group_name_hall",
+];
+const HM_TAGS: &[&str] = &[
+    "_space_group_name_h-m_alt",
+    "_space_group.name_h-m_alt",
+    "_symmetry_space_group_name_h-m",
+    "_symmetry.space_group_name_h-m",
+];
+const NUMBER_TAGS: &[&str] = &[
+    "_space_group_it_number",
+    "_space_group.it_number",
+    "_symmetry_int_tables_number",
+    "_symmetry.int_tables_number",
+];
+
+fn declared_value<'a>(tokens: &'a [String], names: &[&str]) -> Option<&'a str> {
+    tokens
+        .windows(2)
+        .find(|w| names.contains(&w[0].to_ascii_lowercase().as_str()))
+        .map(|w| w[1].trim())
+        .filter(|v| !v.is_empty() && *v != "." && *v != "?")
+}
+
+/// Pick hexagonal or rhombohedral axes from the cell when a name or number
+/// fits both (`R -3`, 148); any other ambiguity stays an error.
+fn pick_by_cell(
+    candidates: &[&'static SpaceGroup],
+    lengths: [f64; 3],
+    angles: [f64; 3],
+) -> Option<&'static SpaceGroup> {
+    let close = |a: f64, b: f64| (a - b).abs() <= 1e-3 * a.abs().max(b.abs()).max(1.0);
+    let near = |a: f64, b: f64| (a - b).abs() <= 0.05;
+    let [a, b, c] = lengths;
+    let [al, be, ga] = angles;
+    let want = if close(a, b) && near(al, 90.0) && near(be, 90.0) && near(ga, 120.0) {
+        "H"
+    } else if close(a, b) && close(b, c) && near(al, be) && near(be, ga) && !near(al, 90.0) {
+        "R"
+    } else {
+        return None;
+    };
+    if !candidates.iter().all(|c| c.ext == "H" || c.ext == "R") {
+        return None;
+    }
+    candidates.iter().copied().find(|c| c.ext == want)
+}
+
+fn resolve_by_cell(
+    found: Result<&'static SpaceGroup, SpaceGroupError>,
+    lengths: [f64; 3],
+    angles: [f64; 3],
+) -> Result<&'static SpaceGroup, SpaceGroupError> {
+    match found {
+        Err(SpaceGroupError::Ambiguous { name, candidates }) => {
+            pick_by_cell(&candidates, lengths, angles)
+                .ok_or(SpaceGroupError::Ambiguous { name, candidates })
+        }
+        other => other,
+    }
+}
+
+fn as_cif_operation(op: &SymmetryOperation) -> CifSymmetryOperation {
+    CifSymmetryOperation {
+        rotation: op.rotation,
+        translation: op
+            .translation_24ths
+            .map(|t| Rational::new(i64::from(t), 24, "").expect("denominator is 24")),
+        source_id: None,
+        source_text: op.to_xyz(),
+    }
+}
+
+/// The space group a CIF declares without an explicit operation list:
+/// its Hall symbol, else its Hermann-Mauguin name, else its IT number
+/// (only when the number has one standard setting). Hexagonal versus
+/// rhombohedral axes are taken from the cell. A declared number that
+/// disagrees with the name or Hall symbol is an error.
+///
+/// `Ok(None)` when nothing is declared or the group is P1.
+pub(crate) fn declared_space_group_operations(
+    tokens: &[String],
+    lengths: [f64; 3],
+    angles: [f64; 3],
+) -> Result<Option<Vec<CifSymmetryOperation>>, SpaceGroupError> {
+    let hall = declared_value(tokens, HALL_TAGS);
+    let name = declared_value(tokens, HM_TAGS);
+    let number = declared_value(tokens, NUMBER_TAGS);
+    let parsed_number = match number {
+        Some(n) => Some(n.parse::<u16>().map_err(|_| SpaceGroupError::Unknown {
+            name: n.to_string(),
+        })?),
+        None => None,
+    };
+    let (operations, group_number) = if let Some(hall) = hall {
+        let ops = hall_symbol_operations(hall)?;
+        let number = find_space_group_by_hall(hall).map(|sg| sg.number);
+        if let Some(name) = name {
+            let candidates = match find_space_group(name) {
+                Ok(sg) => vec![sg],
+                Err(SpaceGroupError::Ambiguous { candidates, .. }) => candidates,
+                Err(e) => return Err(e),
+            };
+            let mut sorted = ops.clone();
+            sorted.sort();
+            let fits = candidates.iter().any(|sg| {
+                let mut other = sg.operations();
+                other.sort();
+                other == sorted
+            });
+            if !fits {
+                return Err(SpaceGroupError::Conflicting {
+                    first: hall.to_string(),
+                    second: name.to_string(),
+                });
+            }
+        }
+        (ops, number)
+    } else if let Some(name) = name {
+        let sg = resolve_by_cell(find_space_group(name), lengths, angles)?;
+        (sg.operations(), Some(sg.number))
+    } else if let Some(n) = parsed_number {
+        let sg = resolve_by_cell(find_space_group_by_number(n), lengths, angles)?;
+        (sg.operations(), Some(sg.number))
+    } else {
+        return Ok(None);
+    };
+    if let (Some(declared), Some(found)) = (parsed_number, group_number)
+        && declared != found
+    {
+        return Err(SpaceGroupError::Conflicting {
+            first: hall.or(name).unwrap_or_default().to_string(),
+            second: declared.to_string(),
+        });
+    }
+    if operations.len() == 1 {
+        return Ok(None);
+    }
+    Ok(Some(operations.iter().map(as_cif_operation).collect()))
+}
 
 #[cfg(test)]
 mod tests {
