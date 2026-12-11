@@ -2,7 +2,7 @@
 //! JSON Schema 2020-12 validator (the `jsonschema` crate, not this crate's
 //! own hand-rolled runtime validator — see `src/schema.rs`'s module doc for
 //! why the two are deliberately different implementations), an
-//! all-20-tools smoke test in both protocol eras, and negative controls
+//! every-tool smoke test in both protocol eras, and negative controls
 //! that prove the harness itself can detect a broken registry (section 13's
 //! "negative controlがgreenになるharnessは信用しないでください").
 //!
@@ -117,7 +117,7 @@ fn no_schema_contains_an_external_ref() {
 }
 
 #[test]
-fn tools_list_contains_exactly_20_unique_names() {
+fn tools_list_contains_exactly_tool_count_unique_names() {
     let list = modern_tools_list();
     let names: Vec<&str> = list["tools"]
         .as_array()
@@ -125,12 +125,16 @@ fn tools_list_contains_exactly_20_unique_names() {
         .iter()
         .map(|t| t["name"].as_str().unwrap())
         .collect();
-    assert_eq!(names.len(), 20);
+    assert_eq!(names.len(), chematic_mcp::TOOL_COUNT);
     let unique: HashSet<&str> = names.iter().copied().collect();
-    assert_eq!(unique.len(), 20, "duplicate name in {names:?}");
+    assert_eq!(
+        unique.len(),
+        chematic_mcp::TOOL_COUNT,
+        "duplicate name in {names:?}"
+    );
 }
 
-/// Representative valid arguments for each of the 20 tools. `name_to_smiles`
+/// Representative valid arguments for each tool. `name_to_smiles`
 /// is deliberately excluded from the automatic smoke loop below — it is the
 /// one tool that makes a live network call to PubChem (see
 /// `crates/chematic-mcp/README.md`'s Network & privacy section), and this
@@ -150,9 +154,17 @@ fn sample_arguments() -> Vec<(&'static str, Value)> {
             "smarts_match",
             json!({ "smarts": "c1ccccc1", "smiles": "c1ccccc1" }),
         ),
+        (
+            "explain_smarts",
+            json!({ "smarts": "[C]", "smiles": "c1ccccc1" }),
+        ),
         ("canonical_smiles", json!({ "smiles": "c1ccccc1" })),
         (
             "find_mcs",
+            json!({ "smiles_list": ["c1ccccc1", "c1ccccc1O"] }),
+        ),
+        (
+            "find_mcs_checked",
             json!({ "smiles_list": ["c1ccccc1", "c1ccccc1O"] }),
         ),
         ("generate_3d", json!({ "smiles": "CCO" })),
@@ -356,7 +368,11 @@ fn negative_control_removed_tool_is_detected() {
     let list = modern_tools_list();
     let mut tools = list["tools"].as_array().unwrap().clone();
     tools.pop();
-    assert_ne!(tools.len(), 20, "harness failed to detect a removed tool");
+    assert_ne!(
+        tools.len(),
+        chematic_mcp::TOOL_COUNT,
+        "harness failed to detect a removed tool"
+    );
 }
 
 #[test]
