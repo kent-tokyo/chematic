@@ -158,6 +158,10 @@ fn sample_arguments() -> Vec<(&'static str, Value)> {
             "explain_smarts",
             json!({ "smarts": "[C]", "smiles": "c1ccccc1" }),
         ),
+        (
+            "compare_smarts",
+            json!({ "old_smarts": "[OX2H]", "new_smarts": "[OX2H][CX4]", "molecules": [{ "id": "a", "smiles": "Oc1ccccc1" }, { "id": "b", "smiles": "C1CC" }] }),
+        ),
         ("canonical_smiles", json!({ "smiles": "c1ccccc1" })),
         (
             "find_mcs",

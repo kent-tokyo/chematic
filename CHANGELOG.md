@@ -70,6 +70,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- MCP tool `compare_smarts`: for an old and a new SMARTS and up to 100
+  `{id, smiles}` rows, the ids the rewrite gains and loses (each with the
+  smallest example), the both/neither counts, and undetermined rows with the
+  reason (invalid molecule, old or new match limit). Each row is matched as
+  `smarts_match` matches it; invalid queries and duplicate ids refuse the
+  request.
 - MCP tool `explain_smarts`: why a SMARTS pattern does or does not match a
   molecule, with the causing conditions, the target atoms and bonds where
   they fail, and alternative SMARTS re-checked with `smarts_match`. The match

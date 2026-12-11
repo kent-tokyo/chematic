@@ -10,6 +10,7 @@
 #![forbid(unsafe_code)]
 
 mod search_diagnostics;
+mod smarts_compare;
 mod smarts_explain;
 mod tool_schemas;
 
@@ -370,6 +371,7 @@ pub fn call_tool(name: &str, args: &Value) -> Result<Value, ToolCallError> {
         "find_mcs" => search_diagnostics::tool_find_mcs(args),
         "find_mcs_checked" => search_diagnostics::tool_find_mcs_checked(args),
         "explain_smarts" => smarts_explain::tool_explain_smarts(args),
+        "compare_smarts" => smarts_compare::tool_compare_smarts(args),
         "generate_3d" => tool_generate_3d(args),
         "pains_check" => tool_pains_check(args),
         "brenk_check" => tool_brenk_check(args),
