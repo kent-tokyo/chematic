@@ -698,3 +698,41 @@ fn substructure_explain_reports_the_blocking_condition() {
     .unwrap();
     assert_eq!(json["explanation"]["status"], "unsupported");
 }
+
+#[test]
+fn substructure_explain_with_chirality_drops_non_stereogenic_tags() {
+    // C1CC[C@H]CC1 has no stereocentre: the written tag is dropped from the
+    // target before matching, as MolFromSmiles does.
+    let (mol, stereo) =
+        crate::smarts_explain_cli::substructure_target("C1CC[C@H](C)CC1", true, false).unwrap();
+    assert!(stereo.is_some());
+    assert!(
+        mol.atoms()
+            .all(|(_, a)| a.chirality == chematic_core::Chirality::None)
+    );
+    let (mol, stereo) =
+        crate::smarts_explain_cli::substructure_target("N[C@@H](C)C(=O)O", true, false).unwrap();
+    assert!(stereo.is_some());
+    assert!(
+        mol.atoms()
+            .any(|(_, a)| a.chirality != chematic_core::Chirality::None)
+    );
+    let (_, stereo) = crate::smarts_explain_cli::substructure_target("CCO", true, true).unwrap();
+    assert!(stereo.is_none());
+    let json: serde_json::Value = serde_json::from_str(
+        &crate::smarts_explain_cli::substructure_explain_json(
+            "N[C@@H](C)C(=O)O",
+            "N[C@H](C)C(=O)O",
+            true,
+            false,
+            2,
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(json["match_count"], 0);
+    assert_eq!(json["explanation"]["status"], "explained");
+    assert!(
+        crate::smarts_explain_cli::substructure_explain_json("CCO", "[", false, false, 2).is_err()
+    );
+}

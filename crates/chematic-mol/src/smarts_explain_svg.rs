@@ -72,4 +72,12 @@ mod tests {
         assert!(svg.contains(MATCHED_COLOR));
         assert!(svg.contains("bond-highlight"));
     }
+
+    #[test]
+    fn ignores_out_of_range_indices() {
+        let mol = chematic_smiles::parse("CCO").unwrap();
+        let svg = explanation_svg(&mol, &[7], &[9], &[0, 1, 50]);
+        assert!(svg.contains(MATCHED_COLOR));
+        assert!(!svg.contains(FAILED_COLOR));
+    }
 }
