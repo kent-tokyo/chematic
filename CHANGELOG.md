@@ -469,7 +469,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   are compared with the same-platform RDKit 2026.09.3 wheel on a 500-row
   RDKit.js 10k sample, and the WASM package is compared with Linux RDKit on
   the same inputs (`scripts/validation/rdkit_3d_platform_parity.py`,
-  `rdkit_3d_wasm_parity.cjs`).
+  `rdkit_3d_wasm_parity.cjs`). First results: Windows matches RDKit exactly
+  (ETKDG 492/492, MMFF energy 492/492, MMFF optimize 479/479, maximum
+  difference 0). On macOS arm64, MMFF energies agree for 492/492 (within
+  1e-11), but seeded coordinates agree for only 206/492 and optimized
+  coordinates for 469/479: RDKit's clang build fuses multiply-adds where the
+  compiler chooses. There, only energies are gated, and a smoothed-bounds
+  lane records where the paths first diverge.
 - Standard InChI / InChIKey for the 30 common molecules of #1906 match
   RDKit 2026.09.3 (IUPAC InChI 1.07) 30/30; the pure-Rust approximation is
   checked to keep its non-standard `InChI=1/` prefix.

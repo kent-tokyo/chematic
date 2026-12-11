@@ -61,7 +61,8 @@ def rdkit_reference(smiles_rows, args):
             excluded.append({"index": index, "reason": "rdkit_embed_failed"})
             continue
         coords = mol.GetConformer().GetPositions().tolist()
-        row = {"index": index, "smiles": smiles, "coords": coords, "mmff": None}
+        bounds = AllChem.GetMoleculeBoundsMatrix(mol).tolist()
+        row = {"index": index, "smiles": smiles, "coords": coords, "bounds": bounds, "mmff": None}
         if AllChem.MMFFHasAllMoleculeParams(mol):
             props = AllChem.MMFFGetMoleculeProperties(mol)
             ff = AllChem.MMFFGetMoleculeForceField(mol, props, nonBondedThresh=100.0)
@@ -83,7 +84,7 @@ def compare_chematic(reference, args):
     import chematic
 
     lanes = {name: {"compared": 0, "matched": 0, "max_delta": 0.0, "mismatches": []}
-             for name in ("etkdg", "mmff_energy", "mmff_optimize")}
+             for name in ("bounds", "etkdg", "mmff_energy", "mmff_optimize")}
 
     def record(lane, ok, index, **detail):
         entry = lanes[lane]
@@ -97,6 +98,15 @@ def compare_chematic(reference, args):
     for row in reference:
         index = row["index"]
         mol = chematic.from_smiles(row["smiles"]).add_hydrogens()
+        if row.get("bounds") is not None:
+            # Diagnostic: the smoothed distance bounds, compared bit for bit.
+            try:
+                bounds = mol.rdkit_bounds_matrix()
+            except Exception as exc:  # recorded, not raised
+                record("bounds", False, index, error=f"{type(exc).__name__}: {exc}")
+            else:
+                delta = max_delta(bounds, row["bounds"])
+                record("bounds", delta == 0.0, index, delta=delta)
         try:
             got = mol.rdkit_embed(random_seed=42)
         except Exception as exc:  # recorded, not raised
