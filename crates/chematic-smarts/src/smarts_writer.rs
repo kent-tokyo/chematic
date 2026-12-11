@@ -585,17 +585,12 @@ mod tests {
             ))),
         ];
         for q in cases {
-            assert_eq!(
-                atom_query_to_smarts(&q),
-                Err(SmartsWriteError::UnwritableAtom).or_else(|e| {
-                    if matches!(q, AtomQuery::Primitive(AtomPrimitive::Chirality(3))) {
-                        Err(SmartsWriteError::UnwritableChirality)
-                    } else {
-                        Err(e)
-                    }
-                }),
-                "{q:?}"
-            );
+            let expected = if matches!(q, AtomQuery::Primitive(AtomPrimitive::Chirality(3))) {
+                SmartsWriteError::UnwritableChirality
+            } else {
+                SmartsWriteError::UnwritableAtom
+            };
+            assert_eq!(atom_query_to_smarts(&q), Err(expected), "{q:?}");
         }
         // A nested AND inside `;` keeps the symbol/aromatic fold.
         let q = and(
