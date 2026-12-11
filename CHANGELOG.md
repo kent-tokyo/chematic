@@ -407,6 +407,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Standard InChI in WASM: identical to the native build on 19,999 molecules
   (`validation/results/wasm-standard-inchi-2026-12-10/`); the wheel, CLI and
   WASM run the same lane in CI.
+- Toolkit landscape (one million ChEMBL molecules, one GitHub Linux runner):
+  SMARTS hits are now compared row by row (every RDKit hit is also a
+  chematic hit; the few extra chematic rows come from 5 molecules RDKit's
+  parser refuses), and an MCS lane with RDKit `FindMCS` settings on both
+  sides gives identical atom and bond counts on all 171 pairs both finish.
+  Similarity was re-run with x86-64-v2 builds; those rows are reported for
+  the published wheels after the next release
+  (`benchmarks/2026-12-09-toolkit-landscape/`).
+- `sdf-validate-million.yml`: runs `chematic validate` over one million
+  PubChem SDF records with injected damaged records, compares accept/reject
+  with RDKit's `ForwardSDMolSupplier`, and checks that the accepted and
+  rejected outputs rebuild the input byte for byte (SHA-256).
+- Pre-registered protocols (no results yet): isomer identity and conversion
+  against tool-independent truth (`benchmarks/2026-12-10-isomer-conversion-truth/`,
+  amendments up to 4) and the COD unseen set v2 for `cif_molecules`
+  (`benchmarks/2026-12-10-cif-molecules-cod-holdout-v2/`, with per-file
+  time and memory limits).
 
 ### Security
 
@@ -424,7 +441,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   in `CONTRIBUTING.md`.
 - `ROADMAP.md` states the project direction (RDKit-compatible defaults,
   original methods as scoped opt-in additions) and the structural-biology
-  plan (selection, local extraction and writing of mmCIF complexes).
+  plan (selection, local extraction and writing of mmCIF complexes); its
+  three phases are marked done.
+- README (en/ja/zh), the PyPI README and the documentation home list the
+  new data checks (`chematic validate`, `convert --checked`, `chematic
+  diff`, SMARTS explanation), `cif_molecules`, the mmCIF selection APIs and
+  `@kent-tokyo/chematic-lite`; the documentation home states the current
+  98.5 % coverage floor.
 
 ## [1.3.4] - 2026-12-09
 
