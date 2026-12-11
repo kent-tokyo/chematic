@@ -486,15 +486,9 @@ mod tests {
 
     #[test]
     fn theta_shortcut_declines_other_two_ring_shapes() {
-        // Two aromatic rings joined by an aromatic bond chain, or sharing one atom.
-        for smiles in ["c1ccc(cc1):c1ccccc1"] {
-            let mol = chematic_smiles::parse(smiles).unwrap();
-            let (comp, electrons) = component(&mol);
-            assert_eq!(
-                theta_rings_are_huckel(&mol, &comp, &electrons),
-                None,
-                "{smiles}"
-            );
-        }
+        // Two aromatic rings joined by an aromatic bond.
+        let mol = chematic_smiles::parse("c1ccc(cc1):c1ccccc1").unwrap();
+        let (comp, electrons) = component(&mol);
+        assert_eq!(theta_rings_are_huckel(&mol, &comp, &electrons), None);
     }
 }
