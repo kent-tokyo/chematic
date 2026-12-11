@@ -62,3 +62,17 @@ runner's memory. Each file now also runs under a 4 GB address-space limit,
 and the log names each file before it runs. A file that exceeds the limit
 counts, like one over 120 s, as a miss of expectation 1 and is reported with
 its name. The code under test is unchanged.
+
+## Amendment 2 (2026-12-11, before any per-file result was seen)
+
+Run 48708215340 (main 6ad2b8f4) finished the per-file step for all 713
+downloaded files (none over the limits), but the comparison script stopped
+at its first molecule whose SMILES RDKit parses and then fails to kekulize
+inside `RemoveHs`; `| tee` hid the failure, so the job reported success with
+no summary. Only file names and per-file times were in the log, no molecule
+or comparison. The script now counts any RDKit exception as an invalid
+molecule (as the protocol's validity measure intends) and the step fails if
+the script fails. The code under test is unchanged; note that main since
+1eb17015 also carries #1897 (hub perception: total charge makes onium
+centres), which `cif_molecules` uses, so the subject is main at the run's
+commit.

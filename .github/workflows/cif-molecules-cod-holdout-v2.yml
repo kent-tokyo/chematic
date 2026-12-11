@@ -53,6 +53,7 @@ jobs:
           sort -t$'\t' -k2 -g -r timing.tsv | head -15
       - name: Compare
         run: |
+          set -o pipefail
           python scripts/validation/cif_molecules_compare.py dump.jsonl --obabel python \
             --out result.json | tee summary.txt
       - name: Summary
