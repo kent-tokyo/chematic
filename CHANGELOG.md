@@ -232,6 +232,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- SMARTS `[R<n>]` with n >= 1 now counts the rings an atom is in over the
+  relevant cycles (the union of all minimum cycle bases), the ring list RDKit
+  2026.09 uses, instead of one SSSR. Results change only where the SSSR has
+  equally small alternatives (macrocycles joining fused systems, cages such
+  as adamantane). On the rdkit-js 10k corpus the 43 `R<n>` patterns of RDKit's
+  data files now give the same 11,351 molecule/pattern hits as RDKit
+  2026.09.3 (previously 1 missing, 17 extra). `[R]`, `[!R]` and `[R0]` are
+  unchanged. Past 4,096 relevant cycles the count falls back to the SSSR.
+
 - WASM: `smarts_match_atoms`, `smarts_match_atoms_with_chirality`,
   `match_smarts_smiles` and `smarts_match_atoms_with_config` (when
   `useIsotopes` is not given) now check isotopes in the query, as RDKit and
