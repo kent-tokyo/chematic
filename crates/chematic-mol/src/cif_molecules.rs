@@ -842,6 +842,13 @@ impl PeriodicGraph {
                 if length <= MIN_BOND || length > radius[i] + radius[j] + tolerance {
                     continue;
                 }
+                // Two Cl/Br/I closer than a dihalogen bond are overlapping
+                // disorder images (a solvent in two orientations).
+                let heavy_halogen =
+                    |k: usize| matches!(rows[atoms[k].row].element.atomic_number(), 17 | 35 | 53);
+                if heavy_halogen(i) && heavy_halogen(j) && length < 0.9 * (radius[i] + radius[j]) {
+                    continue;
+                }
                 adjacency[i].push(Edge {
                     to: j,
                     shift,

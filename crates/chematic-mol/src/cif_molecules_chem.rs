@@ -34,7 +34,7 @@ fn ate_valence(e: Element) -> Option<u32> {
 
 /// Give a neutral Be, group 13, 14 or 15 centre with more bonds than its
 /// highest valence one negative charge per extra bond (BF4-, PF6-, AlR4-,
-/// SiO5-, SnS6 2-, BeCl4 2-), as RDKit and chemists write them. A dative
+/// SiO5-, SnS6 2-, BeCl4 2-, AlO6 3-), as RDKit and chemists write them. A dative
 /// bond counts for its acceptor only.
 fn ate_charges(m: &mut Molecule) {
     let mut used = vec![0u32; m.atom_count()];
@@ -52,7 +52,7 @@ fn ate_charges(m: &mut Molecule) {
         .filter_map(|(idx, a)| {
             let max = ate_valence(a.element)?;
             let have = used[idx.0 as usize] + u32::from(a.hydrogen_count.unwrap_or(0));
-            let extra = have.checked_sub(max).filter(|&x| (1..=2).contains(&x))?;
+            let extra = have.checked_sub(max).filter(|&x| (1..=3).contains(&x))?;
             (a.charge == 0).then_some((idx, -(extra as i8)))
         })
         .collect();

@@ -785,3 +785,13 @@ fn metal_bound_ether_keeps_its_carbons_and_the_metal() {
         1
     );
 }
+
+#[test]
+fn overlapping_halogen_images_are_not_bonded() {
+    // Two orientations of a CH2Cl2 Cl site 1.2 Å apart: no Cl–Cl bond,
+    // while a real Cl2 (1.99 Å) stays bonded.
+    let s = run10("Cl1 Cl 5 5 5 1 . .\nCl2 Cl 6.2 5 5 1 . .\n");
+    assert_eq!(s.molecules.len(), 2);
+    let s = run10("Cl1 Cl 5 5 5 1 . .\nCl2 Cl 6.99 5 5 1 . .\n");
+    assert_eq!(s.molecules.len(), 1);
+}
