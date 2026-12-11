@@ -54,15 +54,20 @@ def damage(record: str, kind: int) -> str:
         lines[4] = lines[4][:31] + "Qq " + lines[4][34:]
     elif kind == 2:  # broken counts line
         lines[3] = "xx" + lines[3][2:]
-    else:  # five new atoms bonded to atom 1 -> invalid valence
+    else:  # five new atoms bonded to a carbon -> invalid valence
         counts = lines[3]
         try:
             atoms = int(counts[0:3])
             bonds = int(counts[3:6])
         except ValueError:
             return record
+        # A carbon: five more bonds always exceed its valence. Atom 1 can be
+        # a metal or a hypervalent atom, which may legitimately take them.
+        carbon = next((k + 1 for k in range(atoms) if lines[4 + k][31:34].strip() == "C"), None)
+        if carbon is None:
+            return damage(record, 1)
         new_atoms = ["    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"] * 5
-        new_bonds = [f"  1{atoms + j:3d}  1  0  0  0  0\n" for j in range(1, 6)]
+        new_bonds = [f"{carbon:3d}{atoms + j:3d}  1  0  0  0  0\n" for j in range(1, 6)]
         lines[3] = f"{atoms + 5:3d}{bonds + 5:3d}" + counts[6:]
         lines[4 + atoms + bonds:4 + atoms + bonds] = new_bonds
         lines[4 + atoms:4 + atoms] = new_atoms
