@@ -269,6 +269,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- 3D structures converted through the format hub keep their stereo and
+  charges (found with checked conversion on 1,500 PDB ligands; SDF, MOL2,
+  MRV, CDXML and CDX now 300/300 on each set):
+  - A 3D-only MRV record (x3/y3/z3, no 2D coordinates) now reads its
+    stereocentres and alkene geometry from the conformer, as the MOL reader
+    does for a 3D block. Before, 3D MRV lost most stereo (170/300).
+  - A 3D MOL/SDF block that also carries wedges now takes alkene E/Z from
+    the conformer instead of the XY projection (as RDKit does); 2 PDB
+    ligands of 2,000 read differently from RDKit 2026.09.3 before, 0 now.
+  - MOL2 formal charges written in `UNITY_ATOM_ATTR` (e.g. a sulfur anion)
+    are kept when the RDKit-compatible MOL2 interpretation is used.
+  - CDXML/CDX output from 3D input is laid out as a 2D drawing instead of
+    projecting the conformer, whose XY shadow could leave wedges ambiguous
+    (3-4% of PDB ligands lost or changed a stereocentre).
+
 - SMILES written from a MOL/CDXML/CDX drawing: a wedge drawn from a
   stereocentre to an alkene carbon is no longer printed as an E/Z `/` `\`
   marker beside the direction perceived from the drawing. It could

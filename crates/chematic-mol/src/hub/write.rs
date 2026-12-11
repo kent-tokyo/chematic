@@ -364,8 +364,20 @@ fn sdf(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
 /// `m` drawn as ChemDraw draws it: wedges from the stereocentres (not
 /// SMILES bond directions), Kekulé rings (Open Babel's CDX reader loses
 /// hydrogens on aromatic bonds) and hydrogen counts on labelled atoms.
+///
+/// A 3D conformer is not projected onto the page: its XY shadow can stack
+/// a stereocentre's neighbours until no wedge reads unambiguously, so 3D
+/// input is laid out as a fresh 2D drawing instead.
 fn chemdraw(s: &HubStructure, m: &Molecule) -> Result<(Molecule, Vec<(f64, f64)>), String> {
-    let (mut m, p) = drawing(s, m)?;
+    let is_3d = !s.two_dimensional
+        && s.positions
+            .as_ref()
+            .is_some_and(|p| p.iter().any(|q| q[2] != 0.0));
+    let (mut m, p) = if is_3d {
+        Ok(crate::stereo_depiction::drawn(m, None))
+    } else {
+        drawing(s, m)
+    }?;
     let _ = chematic_perception::kekulize_inplace(&mut m);
     let labelled: Vec<_> = m
         .atoms()

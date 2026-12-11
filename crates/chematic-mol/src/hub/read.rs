@@ -174,7 +174,11 @@ fn mol2(text: &str) -> Result<Vec<HubStructure>, String> {
                 .ok()
                 .filter(|m| m.molecule.atom_count() == r.molecule.atom_count());
         let (mut molecule, coords) = match interpreted {
-            Some(m) => (m.molecule, m.coords),
+            Some(m) => {
+                let mut interpreted = m.molecule;
+                apply_unity_charges(&mut interpreted, &r);
+                (interpreted, m.coords)
+            }
             None => (r.molecule, arrays(&r.coords)),
         };
         super::mol2_charges::repair(&mut molecule, &coords);
@@ -188,6 +192,28 @@ fn mol2(text: &str) -> Result<Vec<HubStructure>, String> {
         out.push(s);
     }
     Ok(out)
+}
+
+/// The RDKit MOL2 interpretation does not read `UNITY_ATOM_ATTR`, so an
+/// explicit formal charge written there (a sulfur anion, say) would be lost.
+/// An explicit charge attribute is the file's own statement and wins.
+fn apply_unity_charges(molecule: &mut chematic_core::Molecule, r: &crate::Mol2Record) {
+    for group in &r.unity_atom_attributes {
+        if !group
+            .attributes
+            .iter()
+            .any(|(name, _)| name.eq_ignore_ascii_case("charge"))
+        {
+            continue;
+        }
+        let Some(index) = r.atoms.iter().position(|a| a.atom_id == group.atom_id) else {
+            continue;
+        };
+        let idx = chematic_core::AtomIdx(index as u32);
+        if index < molecule.atom_count() {
+            molecule.set_charge(idx, r.molecule.atom(idx).charge);
+        }
+    }
 }
 
 pub(super) fn cml(text: &str) -> Result<Vec<HubStructure>, String> {
