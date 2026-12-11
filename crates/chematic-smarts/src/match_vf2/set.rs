@@ -637,6 +637,37 @@ impl CoarseSet {
     }
 }
 
+/// Count the edge keys of one target bond: every label pair of its ends
+/// (`ida` x `idb`) under each of its bond `classes`.
+fn count_label_pairs(
+    index: &LabelIndex,
+    edges: &mut [u16],
+    ida: &[u32],
+    idb: &[u32],
+    classes: &[u8],
+) {
+    let nlabels = index.ids.len();
+    for &x in ida {
+        for &y in idb {
+            if index.edge_dense.is_empty() {
+                for &c in classes {
+                    count_edge(index, edges, edge_key(x, y, c));
+                }
+                continue;
+            }
+            let (lo, hi) = if x <= y { (x, y) } else { (y, x) };
+            let base = (lo as usize * nlabels + hi as usize) * 6;
+            for &c in classes {
+                let slot = index.edge_dense[base + c as usize];
+                if slot != u32::MAX {
+                    let n = &mut edges[slot as usize];
+                    *n = n.saturating_add(1);
+                }
+            }
+        }
+    }
+}
+
 /// Count target feature `key` when some pattern needs it.
 #[inline]
 fn count_edge(index: &LabelIndex, edges: &mut [u16], key: u64) {
@@ -892,7 +923,6 @@ impl TargetFeatures {
         } else {
             target_bond_classes(mol, ctx)
         };
-        let nlabels = index.ids.len();
         for (bond_idx, bond) in mol.bonds().take(bonds) {
             let (a, b) = (bond.atom1, bond.atom2);
             ida.clear();
@@ -916,25 +946,7 @@ impl TargetFeatures {
                 continue;
             }
             let (classes, nclasses) = bond_classes[bond_idx.0 as usize];
-            for &x in &ida {
-                for &y in &idb {
-                    if index.edge_dense.is_empty() {
-                        for &c in &classes[..nclasses] {
-                            count_edge(index, &mut edges, edge_key(x, y, c));
-                        }
-                        continue;
-                    }
-                    let (lo, hi) = if x <= y { (x, y) } else { (y, x) };
-                    let base = (lo as usize * nlabels + hi as usize) * 6;
-                    for &c in &classes[..nclasses] {
-                        let slot = index.edge_dense[base + c as usize];
-                        if slot != u32::MAX {
-                            let n = &mut edges[slot as usize];
-                            *n = n.saturating_add(1);
-                        }
-                    }
-                }
-            }
+            count_label_pairs(index, &mut edges, &ida, &idb, &classes[..nclasses]);
         }
         if index.uses_paths && bonds > 0 {
             Self::add_path_keys(index, mol, &bond_classes, &all_props, &mut edges);
