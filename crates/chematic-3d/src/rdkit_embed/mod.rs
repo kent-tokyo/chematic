@@ -45,6 +45,7 @@ pub use constraints::{
     InternalCoordinateConstraints, TorsionAngleConstraint,
 };
 pub use dg::{BoundsMatrix, ChiralSet, triangle_smooth_bounds};
+pub use embed::RDKIT_EMBED_FAILURE_CAUSES;
 pub use embed::{EmbedArgs, EmbedError, EmbedParams, embed_initial_points, embed_points};
 pub use molecule::{
     AioEmbedAttempt, AioEmbedding, AioMmffContinuation, AioMolecularOptimization, AioRejection,
@@ -88,6 +89,11 @@ pub use molecule::{
     compact_conformer_ensemble, compact_conformer_ensemble_with_dielectric,
     compact_conformer_ensemble_with_fill, compact_conformer_ensemble_with_fill_and_dielectric,
     compact_conformer_ensemble_with_selection, uff_terminal_angle_rescue,
+};
+pub use molecule::{
+    RdkitEmbedExtraOptions, RdkitEmbedFailureCounts, rdkit_embed_molecule_ext,
+    rdkit_embed_molecule_tracked, rdkit_embed_multiple_confs_ext,
+    rdkit_embed_multiple_confs_tracked,
 };
 
 #[cfg(test)]
