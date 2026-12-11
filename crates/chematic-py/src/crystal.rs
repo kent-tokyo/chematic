@@ -77,6 +77,7 @@ use ndarray::Array2;
 use numpy::{IntoPyArray, PyArray2};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
+use pyo3::types::PyDict;
 
 use chematic_core::Element;
 use chematic_crystal::poscar::{self, PoscarDocument, PoscarError, PredictorCorrector};
@@ -887,17 +888,20 @@ impl PyCifMoleculeSet {
 
 /// Complete, symmetry-distinct molecules from a crystal CIF (text).
 ///
-/// Applies the CIF's own symmetry operations, bonds atoms across cell
-/// boundaries, keeps the major disorder part (`disorder="major"`, or
-/// `"all"`), and reports extended (polymeric/framework) components
-/// separately. See `chematic_mol::cif_molecules`.
+/// Applies the CIF's own symmetry operations (or, when it lists none and
+/// `space_group_table` is true, those of its declared space group), bonds
+/// atoms across cell boundaries, keeps the major disorder part
+/// (`disorder="major"`, or `"all"`), and reports extended
+/// (polymeric/framework) components separately. See
+/// `chematic_mol::cif_molecules`.
 #[pyfunction]
-#[pyo3(signature = (text, *, bond_tolerance=0.4, disorder="major"))]
+#[pyo3(signature = (text, *, bond_tolerance=0.4, disorder="major", space_group_table=true))]
 fn cif_molecules(
     py: Python<'_>,
     text: &str,
     bond_tolerance: f64,
     disorder: &str,
+    space_group_table: bool,
 ) -> PyResult<PyCifMoleculeSet> {
     use chematic_mol::cif_molecules::{CifDisorderPolicy, CifMoleculeOptions};
     if !(bond_tolerance.is_finite() && bond_tolerance >= 0.0) {
@@ -907,6 +911,7 @@ fn cif_molecules(
     }
     let mut options = CifMoleculeOptions::default();
     options.bond_tolerance = bond_tolerance;
+    options.space_group_table = space_group_table;
     options.disorder = match disorder {
         "major" => CifDisorderPolicy::MajorPart,
         "all" => CifDisorderPolicy::All,
@@ -958,6 +963,64 @@ fn cif_molecules(
     })
 }
 
+/// One space-group setting and its operations, looked up by
+/// Hermann-Mauguin `name`, `hall` symbol or IT `number` (exactly one).
+/// See `chematic_mol::space_group`.
+#[pyfunction]
+#[pyo3(signature = (name=None, *, hall=None, number=None))]
+fn space_group<'py>(
+    py: Python<'py>,
+    name: Option<&str>,
+    hall: Option<&str>,
+    number: Option<u16>,
+) -> PyResult<Bound<'py, PyDict>> {
+    use chematic_mol::space_group::{
+        find_space_group, find_space_group_by_hall, find_space_group_by_number,
+        hall_symbol_operations,
+    };
+    let err = |e: chematic_mol::space_group::SpaceGroupError| PyValueError::new_err(e.to_string());
+    let given = [name.is_some(), hall.is_some(), number.is_some()];
+    if given.iter().filter(|g| **g).count() != 1 {
+        return Err(PyValueError::new_err(
+            "give exactly one of name, hall or number",
+        ));
+    }
+    let dict = PyDict::new(py);
+    let (group, operations) = if let Some(hall) = hall {
+        let ops = hall_symbol_operations(hall).map_err(err)?;
+        dict.set_item(
+            "hall",
+            hall.split_whitespace().collect::<Vec<_>>().join(" "),
+        )?;
+        (find_space_group_by_hall(hall), ops)
+    } else {
+        let group = match (name, number) {
+            (Some(n), _) => find_space_group(n).map_err(err)?,
+            (_, Some(n)) => find_space_group_by_number(n).map_err(err)?,
+            _ => unreachable!(),
+        };
+        (Some(group), group.operations())
+    };
+    match group {
+        Some(g) => {
+            dict.set_item("number", g.number)?;
+            dict.set_item("hm", g.hm)?;
+            dict.set_item("xhm", g.xhm())?;
+            dict.set_item("hall", g.hall)?;
+            dict.set_item("short_name", g.short_name)?;
+            dict.set_item("standard_setting", g.standard_setting)?;
+        }
+        None => {
+            for key in ["number", "hm", "xhm", "short_name", "standard_setting"] {
+                dict.set_item(key, py.None())?;
+            }
+        }
+    }
+    let xyz: Vec<String> = operations.iter().map(|o| o.to_xyz()).collect();
+    dict.set_item("operations", xyz)?;
+    Ok(dict)
+}
+
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyLattice>()?;
     m.add_class::<PySite>()?;
@@ -968,6 +1031,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyCrystalExtendedComponent>()?;
     m.add_class::<PyCifMoleculeSet>()?;
     m.add_function(wrap_pyfunction!(cif_molecules, m)?)?;
+    m.add_function(wrap_pyfunction!(space_group, m)?)?;
     #[cfg(feature = "trajectory")]
     crate::periodic_spatial::register(m)?;
     #[cfg(feature = "trajectory")]

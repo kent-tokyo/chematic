@@ -153,3 +153,42 @@ fn reports_bad_pattern_index() {
     let err = SmartsSet::from_smarts(["C", "C(", "N"]).unwrap_err();
     assert_eq!(err.index, 1);
 }
+
+/// Edge screens give the same answers through the dense label-pair table
+/// (few labels) and the hashed fallback (too many labels for the table).
+#[test]
+fn dense_and_hashed_edge_screens_agree() {
+    let small: Vec<String> = ["C-C", "C=O", "c:c", "C#N", "N~C", "C-,=O", "O-[#6]-[#7]"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    let mut large = small.clone();
+    for z in 1..=60 {
+        large.push(format!("[#{z};+0]-[#6]"));
+        large.push(format!("[#{z};-1]=[#8]"));
+    }
+    let targets = [
+        "CC(=O)NCC#N",
+        "c1ccccc1O",
+        "C[O-].[Na+]",
+        "FC(Cl)(Br)I",
+        "O=C1CCCCN1",
+        "[O-][N+](=O)c1ccccc1",
+    ];
+    for (patterns, dense) in [(&small, true), (&large, false)] {
+        let queries: Vec<_> = patterns.iter().map(|p| parse_smarts(p).unwrap()).collect();
+        let set = SmartsSet::new(queries.clone());
+        assert_eq!(!set.index.edge_dense.is_empty(), dense);
+        for text in targets {
+            let mol = chematic_smiles::parse(text).unwrap();
+            let expected: Vec<_> = queries
+                .iter()
+                .enumerate()
+                .filter_map(|(i, q)| {
+                    has_match_with_config(q, &mol, &MatchConfig::default()).then_some(i)
+                })
+                .collect();
+            assert_eq!(set.matching_indices(&mol), expected, "{text}");
+        }
+    }
+}
