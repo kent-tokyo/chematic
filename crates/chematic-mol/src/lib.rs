@@ -283,6 +283,7 @@ pub mod record;
 pub mod rxn;
 pub mod rxn_v3000;
 pub mod sdf;
+pub mod sdf_validate;
 pub mod semantic;
 pub mod smiles_table;
 pub mod stereo_depiction;

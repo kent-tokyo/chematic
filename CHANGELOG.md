@@ -54,6 +54,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   record by writing it alone, reading it back and comparing it with the
   source; `strict`, `allow_loss` and `report_only` policies, per-record
   reasons, and title / data-field / coordinate reports.
+- `chematic validate` (CLI), `chematic.validate_sdf` (Python) and
+  `chematic_mol::sdf_validate` (Rust): check every record of an SDF file
+  (plain or gzip) and report accepted / accepted-with-warnings / rejected
+  with issue codes (`malformed_record`, `invalid_valence`,
+  `kekulization_failure`, ...), 1-based line and byte offset. Bad records
+  never stop the run, memory does not grow with the record count, accepted
+  and rejected records are written as their exact source text, runs can be
+  checkpointed and resumed, and the CLI exits 0 / 1 / 2 / 3 for all
+  accepted / some rejected / argument error / I/O error.
 - SMARTS mismatch explanation (`chematic_smarts::explain_substructure`,
   `explain_smarts`): when a SMARTS query does not match, reports which
   query-atom and query-bond conditions block it. Each atom expression is
@@ -231,6 +240,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   inputs on such ring systems still raise.
 
 ### Changed
+
+- WASM: `smarts_match_atoms`, `smarts_match_atoms_with_chirality`,
+  `match_smarts_smiles` and `smarts_match_atoms_with_config` (when
+  `useIsotopes` is not given) now check isotopes in the query, as RDKit and
+  chematic's Rust and Python APIs already did: `[13C]` no longer matches an
+  unlabelled carbon. Pass `{"useIsotopes": false}` to
+  `smarts_match_atoms_with_config` for the previous behaviour.
 
 - Bond perception from coordinates (format hub, e.g. `convert(xyz, "xyz",
   "smi")`) places formal charges better. A stated total charge, from the new
