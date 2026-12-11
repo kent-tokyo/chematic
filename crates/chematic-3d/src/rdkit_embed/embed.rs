@@ -37,6 +37,14 @@ impl Default for EmbedParams {
     }
 }
 
+/// Attempt-level `EmbedParameters` beyond [`EmbedParams`].
+#[derive(Clone, Debug, Default)]
+pub(crate) struct AttemptControl {
+    /// `useRandomCoords`: start each attempt from uniform random coordinates
+    /// in a box of this edge length instead of metric-matrix embedding.
+    pub random_box: Option<f64>,
+}
+
 /// Everything `embedPoints` needs about one fragment.
 pub struct EmbedArgs<'a> {
     pub mmat: &'a BoundsMatrix,
@@ -342,17 +350,27 @@ fn embed_attempt(
     args: &EmbedArgs,
     params: &EmbedParams,
     only_initial_embedding: bool,
+    control: &AttemptControl,
 ) -> Result<bool, EmbedError> {
-    pick_random_dist_mat(args.mmat, dist, rng);
-    let mut accepted = compute_initial_coords(
-        dist,
-        pos,
-        dim,
-        rng,
-        params.rand_neg_eig,
-        params.num_zero_fail,
-    )
-    .map_err(|_| EmbedError::ZeroLengthVector)?;
+    let mut accepted = if let Some(box_size) = control.random_box {
+        // `DistGeom::computeRandomCoords`: every coordinate of every point,
+        // fourth dimension included, uniform in the box.
+        for x in pos.iter_mut() {
+            *x = box_size * (rng.next_f64() - 0.5);
+        }
+        true
+    } else {
+        pick_random_dist_mat(args.mmat, dist, rng);
+        compute_initial_coords(
+            dist,
+            pos,
+            dim,
+            rng,
+            params.rand_neg_eig,
+            params.num_zero_fail,
+        )
+        .map_err(|_| EmbedError::ZeroLengthVector)?
+    };
     if !accepted {
         return Ok(false);
     }
@@ -366,7 +384,7 @@ fn embed_attempt(
     if accepted && params.enforce_chirality && !args.chiral_centers.is_empty() {
         accepted = check_chiral_centers(pos, dim, args);
     }
-    if accepted && !args.chiral_centers.is_empty() {
+    if accepted && (!args.chiral_centers.is_empty() || control.random_box.is_some()) {
         accepted = minimize_fourth_dimension(pos, dim, args, params)?;
     }
     if accepted && let Some(etk) = args.exp_torsions {
@@ -395,8 +413,14 @@ fn embed_points_impl(
     params: &EmbedParams,
     seed: i32,
     only_initial_embedding: bool,
+    control: &AttemptControl,
 ) -> Result<Option<Vec<f64>>, EmbedError> {
-    let dim = if args.chiral_centers.is_empty() { 3 } else { 4 };
+    // RDKit embeds in four dimensions with chiral centers or random starts.
+    let dim = if args.chiral_centers.is_empty() && control.random_box.is_none() {
+        3
+    } else {
+        4
+    };
     let max_iterations = if params.max_iterations == 0 {
         10 * n as u32
     } else {
@@ -418,6 +442,7 @@ fn embed_points_impl(
             args,
             params,
             only_initial_embedding,
+            control,
         )?;
     }
     if !got {
@@ -434,7 +459,20 @@ pub fn embed_points(
     params: &EmbedParams,
     seed: i32,
 ) -> Result<Option<Vec<f64>>, EmbedError> {
-    embed_points_impl(n, args, params, seed, false)
+    embed_points_impl(n, args, params, seed, false, &AttemptControl::default())
+}
+
+/// [`embed_points`] / [`embed_initial_points`] with the `EmbedParameters`
+/// that [`EmbedParams`] does not carry.
+pub(crate) fn embed_points_with_control(
+    n: usize,
+    args: &EmbedArgs,
+    params: &EmbedParams,
+    seed: i32,
+    only_initial_embedding: bool,
+    control: &AttemptControl,
+) -> Result<Option<Vec<f64>>, EmbedError> {
+    embed_points_impl(n, args, params, seed, only_initial_embedding, control)
 }
 
 /// RDKit 2026.09.1's `onlyInitialEmbedding` boundary: positions immediately
@@ -445,5 +483,5 @@ pub fn embed_initial_points(
     params: &EmbedParams,
     seed: i32,
 ) -> Result<Option<Vec<f64>>, EmbedError> {
-    embed_points_impl(n, args, params, seed, true)
+    embed_points_impl(n, args, params, seed, true, &AttemptControl::default())
 }
