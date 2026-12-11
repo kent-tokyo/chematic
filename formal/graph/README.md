@@ -17,13 +17,15 @@ judges.
 | `lean/Graph/Threshold.lean` | Pairwise maximum theorem and a common atom-first score for three-input threshold MCS. |
 | `lean/Graph/Reach.lean` | Reachability closure and per-element upper bound for atom-objective MCS branches. |
 | `lean/Graph/Screen.lean` | Soundness of the atom-count and implied-element screens, plus an executable matcher for atom-only queries. |
+| `lean/Graph/Ring.lean` | Ring atoms: "some simple cycle passes through the atom", and a depth-first check proved to decide it. |
 | `lean/Graph/BondMatch.lean` | Exhaustive reference for SMARTS matches with single / double / any / unspecified bonds on small graphs, proved to decide the existence of a match. |
 | `lean/Graph/BondScreen.lean` | Soundness of the bond and two-bond-path bits `PreparedQuery` requires, the Rust hash, and an embedding-certificate checker. |
-| `lean/Main.lean` | `graph-check edit`, `graph-check mcs`, `graph-check screen`, `graph-check screen-bonds` and `graph-check smarts-match` judge Rust results read on stdin. |
+| `lean/Main.lean` | `graph-check edit`, `graph-check mcs`, `graph-check screen`, `graph-check screen-bonds`, `graph-check smarts-match` and `graph-check ring-atoms` judge Rust results read on stdin. |
 | `harness/` | Standalone Rust binary (own `[workspace]`) that runs the Rust edits / MCS and exports inputs and results. |
 | `run.sh` | Builds both and runs everything below. |
 | `mutate-screen-bonds.sh` | Temporarily puts a wrong bond/path screen into `prefilter.rs` (restored on exit) and requires the check to fail (run last by `run.sh`). |
 | `mutate-smarts-match.sh` | The same for `smarts-match` in `match_vf2.rs`: an unspecified bond that also matches a double bond. |
+| `mutate-ring-atoms.sh` | The same for `ring-atoms`: `[R]` answered by the 2-core, which also keeps a chain joining two rings. |
 
 No `sorry`; `#print axioms` on the main theorems reports only `propext`,
 `Classical.choice`, `Quot.sound` (the bond-screen theorems use only `propext`
@@ -67,6 +69,15 @@ and `Quot.sound`). No Mathlib.
   that successful injective assignments for nonempty queries pass the
   size and element-count checks. `matchAtoms_iff` connects the executable
   atom-only matcher to the injective-assignment specification.
+
+* Ring atoms (`Ring.lean`). On a simple undirected graph, `OnCycle n bonds v`
+  says some simple path of at least three distinct atoms, consecutive atoms
+  bonded, runs from `v` to an atom bonded back to `v`, i.e. a simple cycle
+  passes through `v`. `mem_grow` proves that the path enumeration yields
+  exactly the simple paths extending a given one (up to the length bound),
+  `length_le_of_nodup` bounds a simple path by the atom count, `search_eq`
+  shows the early-exit search computes the same answer, and `onCycle_iff`
+  proves `onCycle n bonds v = true ↔ OnCycle n bonds v`.
 
 * SMARTS matches with bonds (`BondMatch.lean`). A query is a list of atom
   predicates (as in `Screen.lean`) and bonds that are single (`-`), double
@@ -167,6 +178,24 @@ and `Quot.sound`). No Mathlib.
   excludes that vertex fails the fixed case (Rust bound 2, Lean bound 3).
   Both the single-word and multiword paths are exercised.
 
+* Ring atoms. `graph-check ring-atoms` takes the atoms Rust's
+  `find_matches` returns for `[R]` and for `[!R]` and checks, atom by atom,
+  that ring atoms (by `onCycle`) are exactly the `[R]` ones and the others
+  exactly the `[!R]` ones (false positives and false negatives counted
+  separately), and that `PreparedQuery` finds a match for each query
+  exactly when some atom qualifies. Both Rust paths are exercised: the
+  bridge-based flags (graphs built without SMILES ring closures, fused
+  SMILES) and the fast path for SMILES with exactly one ring closure.
+  Inputs: 14 fixed cases (chain, branched chain, single ring, ring with
+  substituents, fused, spiro, bridged, two rings joined by a chain and by a
+  single bond, ring–atom–ring written with closures, cubane, macrocycle with
+  a tail, two components, aromatic fused with a tail), seeded random sparse
+  graphs of up to 10 atoms (only single bonds), and ChEMBL / RDKit-split
+  molecules of up to 24 atoms with only ordinary covalent bonds.
+  `mutate-ring-atoms.sh` answers `[R]` with the 2-core instead; the chain
+  atoms joining two rings (`C1CC1CCCC1CC1` atoms 3–5, `C1CC1CC2CC2` atom 3)
+  are then accepted and the run fails, while every other fixed case passes.
+
 * SMARTS matches with bonds. `graph-check smarts-match` runs `matchRef` and
   compares it with three Rust answers, all with no visit budget:
   `has_match_with_config` on the target as given, and
@@ -222,7 +251,9 @@ reachability `REACH_MISMATCH`, `REACH_CERTIFICATE`; and for exact cases `NON_OPT
 `REQUIRED_MASK`, `PRESENCE_MASK` or `BAD_INPUT`; bond-screen failures report
 `QUERY_BITS`, `TARGET_BITS`, `NO_EMBEDDING`, `FIXTURE`, `SCREEN_DROPS_MATCH`,
 `PREPARED_DIFFERS` or `BAD_INPUT`; match failures report `FALSE_POSITIVE`,
-`FALSE_NEGATIVE` (with the matcher name) or `BAD_INPUT`.
+`FALSE_NEGATIVE` (with the matcher name) or `BAD_INPUT`; ring failures report
+`FALSE_RING`, `MISSED_RING`, `NOT_R`, `PREPARED_R`, `PREPARED_NOT_R` or
+`BAD_INPUT`.
 Runs that hit the search-node limit are only checked for validity.
 
 ## Running
@@ -234,10 +265,18 @@ GRAPH_EDIT_CASES=20000 GRAPH_MCS_CASES=1000 formal/graph/run.sh   # quicker
 # GRAPH_SCREEN_CASES sets the random SMARTS case count (default 4096).
 # GRAPH_SCREEN_BOND_CASES sets the random bond-screen case count per seed (default 100000).
 # GRAPH_SMARTS_MATCH_CASES sets the random bonded-SMARTS case count per seed (default 100000).
+# GRAPH_RING_CASES sets the random ring-atom graph count per seed (default 100000).
 # GRAPH_MUTANT=0 skips the mutation checks.
 ```
 
 ## Results (2026-11-29, Lean 4.29.1)
+
+* Ring atoms (2026-12-11): 300,042 random graphs and fixed cases (1,650,010
+  atoms, 444,311 ring atoms) and 3,256 corpus molecules of up to 24 atoms
+  (62,251 atoms); a one-off run up to 30 atoms (5,105 molecules, 112,701
+  atoms) also passed. `[R]` false positives 0, false negatives 0; `[!R]` and
+  `PreparedQuery` agree. The 2-core mutant is caught. Adds about 25 s plus
+  one incremental rebuild.
 
 * SMARTS matches with bonds (2026-12-11): 300,051 cases (3 seeds × 100,000
   + 17 fixed; 176,050 plain matches; about 5 % of targets change under
