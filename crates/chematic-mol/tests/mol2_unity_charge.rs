@@ -165,3 +165,17 @@ fn mol2_to_cjson_keeps_both_kinds_of_charge_through_verified_mapping() {
         );
     }
 }
+
+#[test]
+fn hub_read_applies_unity_charges_and_skips_other_attributes() {
+    // Non-charge attributes and attributes for atoms not in the record are
+    // left alone; the explicit charges still win over the RDKit reading.
+    let input = IONS
+        .replace("7 1\ncharge 1", "7 2\ncolor red\ncharge 1")
+        .replace("charge -1\n", "charge -1\n999 1\nlabel detached metadata\n");
+    let read =
+        chematic_mol::hub_read("mol2", &input, &chematic_mol::HubOptions::default()).unwrap();
+    let molecule = read[0].molecule.as_ref().unwrap();
+    assert_eq!(molecule.atom(AtomIdx(0)).charge, -1);
+    assert_eq!(molecule.atom(AtomIdx(1)).charge, 1);
+}
