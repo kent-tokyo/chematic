@@ -7,9 +7,9 @@ use serde_json::{Value, json};
 // ── tool list schema ──────────────────────────────────────────────────────────
 
 /// Number of tools this server exposes. A single source of truth so
-/// registry-invariant tests (`exactly 20 unique names`, negative controls
+/// registry-invariant tests (`exactly N unique names`, negative controls
 /// for "duplicate a tool name" / "remove a tool") never hardcode `20` twice.
-pub const TOOL_COUNT: usize = 20;
+pub const TOOL_COUNT: usize = 21;
 
 pub fn list_tools() -> Value {
     let tools = vec![
@@ -20,6 +20,7 @@ pub fn list_tools() -> Value {
         smarts_match_schema(),
         canonical_smiles_schema(),
         find_mcs_schema(),
+        find_mcs_checked_schema(),
         generate_3d_schema(),
         pains_check_schema(),
         brenk_check_schema(),
@@ -213,7 +214,7 @@ fn find_mcs_schema() -> Value {
     json!(
         {
                     "name": "find_mcs",
-                    "description": "Find the maximum common substructure (MCS) across a list of molecules. Returns the MCS as a canonical SMILES string.",
+                    "description": "Find the maximum common substructure (MCS) across a list of molecules. Returns the MCS as a canonical SMILES string. The search stops after 5 seconds or 1,000,000 search nodes and may then return the best candidate found in time, which is not proven maximal; use find_mcs_checked to learn whether the search finished.",
                     "inputSchema": {
                         "type": "object",
                         "additionalProperties": false,
@@ -237,6 +238,40 @@ fn find_mcs_schema() -> Value {
                             "bond_count": { "type": "integer", "minimum": 0 }
                         },
                         "required": ["mcs", "atom_count", "bond_count"]
+                    }
+                }
+    )
+}
+
+fn find_mcs_checked_schema() -> Value {
+    json!(
+        {
+                    "name": "find_mcs_checked",
+                    "description": "Find the maximum common substructure (MCS) like find_mcs, with the same inputs, limits and result fields, and also report whether the search finished. search_status is exhaustive when the result is proven maximal (mcs null then means the molecules share no atom), timed_out when the 5-second limit stopped the search, and resource_limited when the search-node limit did; in the last two cases mcs is the best candidate found in time, or null if none was found.",
+                    "inputSchema": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "smiles_list": {
+                                "type": "array",
+                                "items": { "type": "string", "minLength": 1, "maxLength": 100000 },
+                                "description": "List of SMILES strings (2–20 molecules)",
+                                "minItems": 2,
+                                "maxItems": 20
+                            }
+                        },
+                        "required": ["smiles_list"]
+                    },
+                    "outputSchema": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "mcs": { "type": ["string", "null"] },
+                            "atom_count": { "type": "integer", "minimum": 0 },
+                            "bond_count": { "type": "integer", "minimum": 0 },
+                            "search_status": { "type": "string", "enum": ["exhaustive", "timed_out", "resource_limited"] }
+                        },
+                        "required": ["mcs", "atom_count", "bond_count", "search_status"]
                     }
                 }
     )

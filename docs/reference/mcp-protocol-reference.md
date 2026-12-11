@@ -17,7 +17,7 @@ for a minimal setup.
 | Authentication, OAuth, or hosted endpoint | Not provided |
 | Resources, prompts, sampling, roots, and tasks | Not advertised or implemented |
 
-The server exposes 20 tools. Nineteen run locally. `name_to_smiles` is the only
+The server exposes 21 tools. Twenty run locally. `name_to_smiles` is the only
 tool that sends input to PubChem. The registry in
 [`crates/chematic-mcp/src/tools.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-mcp/src/tools.rs)
 is the authoritative inventory and schema source.
@@ -124,6 +124,23 @@ curl -s http://127.0.0.1:3000/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}},"name":"parse_smiles","arguments":{"smiles":"c1ccccc1"}}}'
 ```
 
+## Search tools that report their limits
+
+`find_mcs` stops after 5 seconds or 1,000,000 search nodes and may then return
+the best candidate found in time. Its output schema is fixed to `mcs`,
+`atom_count` and `bond_count`, so it cannot say whether that happened.
+`find_mcs_checked` takes the same `smiles_list`, applies the same input checks
+and limits, returns the same three fields, and adds `search_status`:
+
+| `search_status` | Meaning | `mcs: null` means |
+|---|---|---|
+| `exhaustive` | The result is proven maximal. | The molecules share no atom. |
+| `timed_out` | The 5-second limit stopped the search. | No candidate was found in time. |
+| `resource_limited` | The search-node limit stopped the search. | No candidate was found before the limit. |
+
+When `search_status` is `exhaustive`, the three shared fields equal the
+`find_mcs` answer for the same input.
+
 ## HTTP errors and limits
 
 | Status | Meaning |
@@ -152,7 +169,7 @@ timeout. The same depth and payload checks apply to stdio.
   browser origins. No CORS headers are emitted.
 - The server provides no TLS, authentication, OAuth, or authorization. Put a
   non-loopback deployment behind controls you operate.
-- Nineteen tools keep their inputs in the local process. `name_to_smiles` sends
+- Twenty tools keep their inputs in the local process. `name_to_smiles` sends
   the supplied name to the public PubChem HTTPS API with a 10-second timeout.
 
 ## Conformance and implementation
