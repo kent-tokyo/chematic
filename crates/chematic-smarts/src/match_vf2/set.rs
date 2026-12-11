@@ -85,11 +85,25 @@ const BOND_CLASSES: [BondQuery; 5] = [
 
 pub(super) fn target_props(mol: &Molecule, idx: AtomIdx) -> u64 {
     let atom = mol.atom(idx);
+    // One neighbour pass for the degree and the explicit-H part of
+    // `smarts_total_hcount`.
+    let (mut degree, mut explicit_h) = (0usize, 0usize);
+    for (nb, _) in mol.neighbors(idx) {
+        degree += 1;
+        explicit_h += usize::from(mol.atom(nb).element.atomic_number() == 1);
+    }
+    let bracket_h = if atom.wildcard {
+        atom.hydrogen_count.unwrap_or(0)
+    } else {
+        chematic_core::valence::implicit_hcount(mol, idx)
+    };
+    let hcount = (explicit_h as u8).wrapping_add(bracket_h);
+    debug_assert_eq!(hcount, smarts_total_hcount(mol, idx));
     u64::from(effective_atomic_number(atom))
         | (u64::from(atom.aromatic) << AROM_SHIFT)
         | (u64::from(atom.charge as u8) << CHARGE_SHIFT)
-        | (u64::from(smarts_total_hcount(mol, idx)) << H_SHIFT)
-        | (u64::from(mol.neighbors(idx).count() as u8) << D_SHIFT)
+        | (u64::from(hcount) << H_SHIFT)
+        | (u64::from(degree as u8) << D_SHIFT)
 }
 
 /// Fold the label pinned by the top-level conjunction of `q` into
@@ -581,20 +595,46 @@ fn sig_set(sig: &mut [u64; SIG_WORDS], key: u64) {
 
 /// Bond classes (see [`BOND_CLASSES`]) of every target bond, evaluated once
 /// for both the edge and the two-bond path features.
+///
+/// Every class in [`BOND_CLASSES`] depends on the bond order alone, so each
+/// distinct order is evaluated once per molecule.
 fn target_bond_classes(mol: &Molecule, ctx: &EvalCtx<'_>) -> Vec<([u8; 6], usize)> {
+    let mut by_order: [Option<([u8; 6], usize)>; 16] = [None; 16];
     mol.bonds()
         .map(|(_, bond)| {
-            let mut classes = [0u8; 6];
-            let mut n = 1;
-            for (c, q) in BOND_CLASSES.iter().enumerate() {
-                if eval_bond_query(q, bond.order, bond.atom1, bond.atom2, true, ctx) {
-                    classes[n] = c as u8 + 1;
-                    n += 1;
+            let eval = || {
+                let mut classes = [0u8; 6];
+                let mut n = 1;
+                for (c, q) in BOND_CLASSES.iter().enumerate() {
+                    if eval_bond_query(q, bond.order, bond.atom1, bond.atom2, true, ctx) {
+                        classes[n] = c as u8 + 1;
+                        n += 1;
+                    }
                 }
+                (classes, n)
+            };
+            match by_order.get_mut(bond.order as usize) {
+                Some(slot) => *slot.get_or_insert_with(eval),
+                None => eval(),
             }
-            (classes, n)
         })
         .collect()
+}
+
+/// 512-bit set over coarse labels (`Z_FIELD | aromatic`, below 512).
+#[derive(Debug, Clone, Copy, Default)]
+struct CoarseSet([u64; 8]);
+
+impl CoarseSet {
+    #[inline]
+    fn insert(&mut self, c: u64) {
+        self.0[(c >> 6) as usize & 7] |= 1 << (c & 63);
+    }
+
+    #[inline]
+    fn contains(&self, c: u64) -> bool {
+        self.0[(c >> 6) as usize & 7] & (1 << (c & 63)) != 0
+    }
 }
 
 /// Count target feature `key` when some pattern needs it.
@@ -636,8 +676,12 @@ struct LabelIndex {
     edge_keys: Vec<u64>,
     /// Coarse labels of the middle atoms / end atoms of every two-bond path
     /// some pattern needs; target paths through other atoms are not counted.
-    path_centers: rustc_hash::FxHashSet<u64>,
-    path_ends: rustc_hash::FxHashSet<u64>,
+    path_centers: CoarseSet,
+    path_ends: CoarseSet,
+    /// Dense `edge_slots` for label-pair edge keys: index
+    /// `(lo * labels + hi) * 6 + class`, `u32::MAX` when no pattern needs the
+    /// key. Empty when the label count makes the table too large.
+    edge_dense: Vec<u32>,
 }
 
 impl LabelIndex {
@@ -755,6 +799,29 @@ impl LabelIndex {
             .collect();
     }
 
+    /// Fill [`Self::edge_dense`] from the label-pair keys in `edge_slots`.
+    fn build_edge_dense(&mut self) {
+        let labels = self.ids.len();
+        if labels == 0 || labels * labels * 6 > 1 << 16 {
+            return;
+        }
+        let mut dense = vec![u32::MAX; labels * labels * 6];
+        for (&key, &slot) in &self.edge_slots {
+            if key & PATH_TAG != 0 {
+                continue;
+            }
+            let (lo, hi, class) = (
+                (key >> 34) as usize,
+                ((key >> 3) & 0x7FFF_FFFF) as usize,
+                (key & 7) as usize,
+            );
+            if lo < labels && hi < labels && class < 6 {
+                dense[(lo * labels + hi) * 6 + class] = slot;
+            }
+        }
+        self.edge_dense = dense;
+    }
+
     /// Index every entry under the requirement fewest patterns share (a
     /// proxy for rarity in the molecules the set is built for).
     fn build_postings(&mut self, entries: &[Entry]) {
@@ -825,6 +892,7 @@ impl TargetFeatures {
         } else {
             target_bond_classes(mol, ctx)
         };
+        let nlabels = index.ids.len();
         for (bond_idx, bond) in mol.bonds().take(bonds) {
             let (a, b) = (bond.atom1, bond.atom2);
             ida.clear();
@@ -850,8 +918,20 @@ impl TargetFeatures {
             let (classes, nclasses) = bond_classes[bond_idx.0 as usize];
             for &x in &ida {
                 for &y in &idb {
+                    if index.edge_dense.is_empty() {
+                        for &c in &classes[..nclasses] {
+                            count_edge(index, &mut edges, edge_key(x, y, c));
+                        }
+                        continue;
+                    }
+                    let (lo, hi) = if x <= y { (x, y) } else { (y, x) };
+                    let base = (lo as usize * nlabels + hi as usize) * 6;
                     for &c in &classes[..nclasses] {
-                        count_edge(index, &mut edges, edge_key(x, y, c));
+                        let slot = index.edge_dense[base + c as usize];
+                        if slot != u32::MAX {
+                            let n = &mut edges[slot as usize];
+                            *n = n.saturating_add(1);
+                        }
                     }
                 }
             }
@@ -907,13 +987,13 @@ impl TargetFeatures {
         let mut nb: Vec<(u64, [u8; 6], usize)> = Vec::new();
         for b in 0..mol.atom_count() {
             let cb = all_props[b] & COARSE_FIELDS;
-            if !index.path_centers.contains(&cb) {
+            if !index.path_centers.contains(cb) {
                 continue;
             }
             nb.clear();
             for (t, bid) in mol.neighbors(AtomIdx(b as u32)) {
                 let ct = all_props[t.0 as usize] & COARSE_FIELDS;
-                if !index.path_ends.contains(&ct) {
+                if !index.path_ends.contains(ct) {
                     continue;
                 }
                 let (classes, k) = bond_classes[bid.0 as usize];
@@ -1104,6 +1184,7 @@ impl SmartsSet {
         for entry in &mut entries {
             index.assign_edge_slots(entry);
         }
+        index.build_edge_dense();
         index.build_postings(&entries);
         Self {
             entries,
