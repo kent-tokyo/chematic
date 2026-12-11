@@ -79,6 +79,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Python `chematic.bulk.rdkit_tpsa(smiles, n_threads=None)` and
+  `chematic.bulk.rdkit_morgan(smiles, radius=2, nbits=2048,
+  include_chirality=False, n_threads=None)` parse and compute straight from
+  SMILES with the GIL released, without a `Mol` per row; values equal
+  `Mol.rdkit_tpsa` and `Mol.rdkit_ecfp_config`, `None` marks a SMILES that
+  does not parse. The million-row workflow also times these APIs and
+  `SmartsSet.get_matches_smiles` on one thread and on all cores, and checks
+  their output row by row against the per-row worker.
 - RDKit `EmbedParameters` `trackFailures`, `timeout` and
   `enableSequentialRandomSeeds` for RDKit-compatible embedding: Python
   `track_failures=True` makes `Mol.rdkit_embed` / `rdkit_embed_multiple_confs`
