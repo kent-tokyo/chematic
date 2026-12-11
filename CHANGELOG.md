@@ -36,6 +36,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `chematic validate` (CLI), `chematic.validate_sdf` (Python) and
+  `chematic_mol::sdf_validate` (Rust): check every record of an SDF file
+  (plain or gzip) and report accepted / accepted-with-warnings / rejected
+  with issue codes (`malformed_record`, `invalid_valence`,
+  `kekulization_failure`, ...), 1-based line and byte offset. Bad records
+  never stop the run, memory does not grow with the record count, accepted
+  and rejected records are written as their exact source text, runs can be
+  checkpointed and resumed, and the CLI exits 0 / 1 / 2 / 3 for all
+  accepted / some rejected / argument error / I/O error.
 - SMARTS mismatch explanation (`chematic_smarts::explain_substructure`,
   `explain_smarts`): when a SMARTS query does not match, reports which
   query-atom and query-bond conditions block it. Each atom expression is
