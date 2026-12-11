@@ -10,6 +10,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Performance
 
+- RDKit-model gate and ring work trimmed: the parse-time check of whether a
+  molecule needs RDKit's own sanitization judges two-ring aromatic systems
+  (indole, quinoline, purine, ...) ring by ring from their three paths
+  instead of a breadth-first search per aromatic bond; relevant-cycle path
+  enumeration reuses one path buffer; and the RDKit-model aromaticity pass
+  checks each fused ring subset with reusable scratch instead of fresh
+  per-subset tables. With the release build profile, on 2,000 ChEMBL
+  molecules (parse + op) parsing takes 5%, TPSA 6%, RDKit Morgan 4% and
+  100-PAINS `SmartsSet` matching 3% fewer instructions; which molecules take
+  the RDKit-model path, aromatic views, TPSA, fingerprints and SMARTS
+  matches are unchanged on 36k molecules.
 - SMILES parsing no longer allocates a string per atom symbol or hashes
   ring-closure labels (labels below 100 use a direct table): parsing 2,000
   ChEMBL molecules takes 14% fewer instructions. RDKit-parity aromaticity

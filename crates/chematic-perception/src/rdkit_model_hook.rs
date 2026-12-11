@@ -247,13 +247,14 @@ fn aromatic_systems_are_huckel(mol: &Molecule) -> bool {
     let mut seen = vec![false; n];
     let mut electrons_of = vec![0u32; n];
     let mut stack = Vec::new();
+    let mut comp = Vec::new();
     for start in 0..n {
         if seen[start] || !mol.atom(AtomIdx(start as u32)).aromatic {
             continue;
         }
         seen[start] = true;
         stack.push(start);
-        let mut comp = Vec::new();
+        comp.clear();
         let mut electrons = 0u32;
         let mut twice_bonds = 0usize;
         while let Some(a) = stack.pop() {
@@ -286,11 +287,79 @@ fn aromatic_systems_are_huckel(mol: &Molecule) -> bool {
             // a tree: aromatic atoms outside any aromatic ring
             return false;
         }
-        if bonds > comp.len() && !fused_rings_are_huckel(mol, &comp, &electrons_of) {
-            return false;
+        if bonds > comp.len() {
+            let fused_ok = if bonds == comp.len() + 1 {
+                theta_rings_are_huckel(mol, &comp, &electrons_of)
+            } else {
+                None
+            };
+            if !fused_ok.unwrap_or_else(|| fused_rings_are_huckel(mol, &comp, &electrons_of)) {
+                return false;
+            }
         }
     }
     true
+}
+
+/// [`fused_rings_are_huckel`] for a two-ring component (one more aromatic
+/// bond than atoms) shaped as a theta graph: two branch atoms joined by
+/// three disjoint paths, its cycles being the three path pairs. The
+/// smallest ring through a bond of one path joins that path with the
+/// shorter of the other two; where those two tie, the breadth-first search
+/// of [`fused_rings_are_huckel`] could take either, so both must pass (this
+/// can only flag more molecules for the exact RDKit model, never fewer).
+/// `None` when the component is not a theta graph (two rings joined by a
+/// chain, or sharing a single atom).
+fn theta_rings_are_huckel(mol: &Molecule, comp: &[usize], electrons_of: &[u32]) -> Option<bool> {
+    let aromatic_neighbors = |a: usize| {
+        mol.neighbor_slice(AtomIdx(a as u32))
+            .iter()
+            .filter(|&&(_, b)| mol.bond(b).order == BondOrder::Aromatic)
+            .map(|&(nb, _)| nb.0 as usize)
+    };
+    let mut branches = comp
+        .iter()
+        .copied()
+        .filter(|&a| aromatic_neighbors(a).count() != 2);
+    let (p, q) = (branches.next()?, branches.next()?);
+    if branches.next().is_some()
+        || aromatic_neighbors(p).count() != 3
+        || aromatic_neighbors(q).count() != 3
+    {
+        return None;
+    }
+    // Each of p's three paths: (bonds, electrons of interior atoms).
+    let mut paths = [(0usize, 0u32); 3];
+    for (slot, first) in aromatic_neighbors(p).enumerate() {
+        let (mut previous, mut current) = (p, first);
+        let (mut length, mut interior) = (1usize, 0u32);
+        while current != q {
+            if current == p {
+                return None;
+            }
+            interior += electrons_of[current];
+            let next = aromatic_neighbors(current).find(|&nb| nb != previous)?;
+            previous = current;
+            current = next;
+            length += 1;
+        }
+        paths[slot] = (length, interior);
+    }
+    let huckel = |e: u32| e >= 2 && (e - 2).is_multiple_of(4);
+    let ends = electrons_of[p] + electrons_of[q];
+    for k in 0..3 {
+        let (i, j) = ((k + 1) % 3, (k + 2) % 3);
+        let cycle = |other: usize| huckel(ends + paths[k].1 + paths[other].1);
+        let ok = match paths[i].0.cmp(&paths[j].0) {
+            std::cmp::Ordering::Less => cycle(i),
+            std::cmp::Ordering::Greater => cycle(j),
+            std::cmp::Ordering::Equal => cycle(i) && cycle(j),
+        };
+        if !ok {
+            return Some(false);
+        }
+    }
+    Some(true)
 }
 
 /// For a fused aromatic component: the smallest aromatic ring through each
@@ -316,31 +385,41 @@ fn fused_rings_are_huckel(mol: &Molecule, comp: &[usize], electrons_of: &[u32]) 
     start.push(flat.len());
     let adj = |x: usize| &flat[start[x]..start[x + 1]];
     let m = comp.len();
+    // `parent[x]` is valid only when `stamp[x]` equals the current edge's
+    // stamp, which replaces clearing `parent` before every search; the
+    // queue is a vector read from `head`. The search order is unchanged.
     let mut parent = vec![usize::MAX; m];
-    let mut queue = std::collections::VecDeque::with_capacity(m);
+    let mut stamp = vec![0u32; m];
+    let mut current = 0u32;
+    let mut queue: Vec<usize> = Vec::with_capacity(m);
     for u in 0..m {
         for &v in adj(u) {
             if v < u {
                 continue;
             }
             // BFS from u to v without the edge u-v.
-            parent.iter_mut().for_each(|p| *p = usize::MAX);
+            current += 1;
+            stamp[u] = current;
             parent[u] = u;
             queue.clear();
-            queue.push_back(u);
-            'bfs: while let Some(x) = queue.pop_front() {
+            queue.push(u);
+            let mut head = 0;
+            'bfs: while head < queue.len() {
+                let x = queue[head];
+                head += 1;
                 for &y in adj(x) {
-                    if (x == u && y == v) || parent[y] != usize::MAX {
+                    if (x == u && y == v) || stamp[y] == current {
                         continue;
                     }
+                    stamp[y] = current;
                     parent[y] = x;
                     if y == v {
                         break 'bfs;
                     }
-                    queue.push_back(y);
+                    queue.push(y);
                 }
             }
-            if parent[v] == usize::MAX {
+            if stamp[v] != current {
                 return false;
             }
             let mut electrons = 0u32;
@@ -358,4 +437,64 @@ fn fused_rings_are_huckel(mol: &Molecule, comp: &[usize], electrons_of: &[u32]) 
         }
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The component of the aromatic atoms, with per-atom pi electrons.
+    fn component(mol: &Molecule) -> (Vec<usize>, Vec<u32>) {
+        let mut electrons = vec![0u32; mol.atom_count()];
+        let comp: Vec<usize> = (0..mol.atom_count())
+            .filter(|&a| mol.atom(AtomIdx(a as u32)).aromatic)
+            .collect();
+        for &a in &comp {
+            electrons[a] = pi_electrons(mol, AtomIdx(a as u32)).unwrap();
+        }
+        (comp, electrons)
+    }
+
+    #[test]
+    fn theta_shortcut_agrees_with_the_breadth_first_check() {
+        for smiles in [
+            "c1ccc2ccccc2c1",
+            "c1ccc2[nH]ccc2c1",
+            "c1ccc2ncccc2c1",
+            "c1ncc2nc[nH]c2n1",
+            "c1ccc2occc2c1",
+            "c1cc2sccc2s1",
+            "c1ccc2cccccc2c1",
+            "c1cc2cccc2c1",
+            "O=c1ccc2ccccc2o1",
+            "c1ccc2c(c1)cc[nH+]2",
+            "Cn1cnc2c1c(=O)n(C)c(=O)n2C",
+            "c1ccc2nonc2c1",
+        ] {
+            let mol = chematic_smiles::parse(smiles).unwrap();
+            let (comp, electrons) = component(&mol);
+            let theta = theta_rings_are_huckel(&mol, &comp, &electrons)
+                .unwrap_or_else(|| panic!("{smiles}: not a theta graph"));
+            let bfs = fused_rings_are_huckel(&mol, &comp, &electrons);
+            // Equal, or stricter only where the two other paths tie.
+            assert!(!theta || bfs, "{smiles}: theta {theta}, bfs {bfs}");
+            if smiles != "c1cc2cccc2c1" {
+                assert_eq!(theta, bfs, "{smiles}");
+            }
+        }
+    }
+
+    #[test]
+    fn theta_shortcut_declines_other_two_ring_shapes() {
+        // Two aromatic rings joined by an aromatic bond chain, or sharing one atom.
+        for smiles in ["c1ccc(cc1):c1ccccc1"] {
+            let mol = chematic_smiles::parse(smiles).unwrap();
+            let (comp, electrons) = component(&mol);
+            assert_eq!(
+                theta_rings_are_huckel(&mol, &comp, &electrons),
+                None,
+                "{smiles}"
+            );
+        }
+    }
 }
