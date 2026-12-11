@@ -85,6 +85,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   reason (invalid molecule, old or new match limit). Each row is matched as
   `smarts_match` matches it; invalid queries and duplicate ids refuse the
   request.
+- RDKit `EmbedParameters` `trackFailures`, `timeout` and
+  `enableSequentialRandomSeeds` for RDKit-compatible embedding: Python
+  `track_failures=True` makes `Mol.rdkit_embed` / `rdkit_embed_multiple_confs`
+  return `(result, failures)` with RDKit's `GetFailureCounts()` per
+  `EmbedFailureCauses` name; Rust `rdkit_embed_molecule_tracked` /
+  `rdkit_embed_multiple_confs_tracked` and `RDKIT_EMBED_FAILURE_CAUSES`.
+  Conformer seeds that overflow `(i + 1) * randomSeed` now use RDKit's folded
+  hash in these functions instead of an error. Against RDKit 2026.09.3: failure
+  counts identical on 782/782 RDKit.js 10k rows (seed 42), and 81/81
+  four-conformer ensembles with sequential seeds (half with random
+  coordinates) plus failure counts.
 - Space-group table: `chematic_mol::space_group` / `chematic.space_group`
   map Hermann-Mauguin names (full, short, `P2(1)/c`, `R -3:H`), IT numbers
   and Hall symbols to the 530 International Tables settings plus 34 common

@@ -63,7 +63,7 @@ Python wheelはC/C++コンパイラを必要とせず、ブラウザではWebAss
 - 分子と反応をSVGで描画し、ブラウザやレポートに表示する。
 - IUPACライブラリで標準InChIとInChIKeyを計算する（RustとPython。WASMは次版から）。
 - タンパク質・核酸・リガンドの複合体をmmCIFから読み込む。CCDによるリガンド抽出、配列、生物学的集合体、接触、重ね合わせ、ジスルフィド結合、金属配位、二次構造に対応する。`main` には次版に向けて、1つのAPIによる原子の選択、選択部分の周辺環境の抽出（集合体のコピーをまたぐ場合を含む）、選択部分のmmCIF・PDB書き出し、リガンドのSDF・JSON書き出しが入っています（[構造生物学の計画](ROADMAP.md#structural-biology-plan)）。
-- 低分子結晶のCIFから、対称操作で重複しない完全な分子を組み立てる（`cif_molecules`、次版から。[結晶の対応範囲](docs/reference/crystal_scope.md)）。
+- 低分子結晶のCIFから、対称操作で重複しない完全な分子を組み立てる。空間群だけを記したCIFにも対応する（`cif_molecules` と、gemmi・spglib と照合済みの空間群表。次版から。[結晶の対応範囲](docs/reference/crystal_scope.md)、[空間群](docs/reference/space-groups.md)）。BigSMILESはランダム共重合体の読み書きにも対応した（[BigSMILES](docs/reference/bigsmiles.md)）。
 - データを使う前に確かめる（次版から）。SDFファイルを1件ずつ検査する（`chematic validate`）、すべての出力形式で書き出し後に読み戻して確かめる（`chematic convert --checked`）、2つのファイルや分子を観点ごとに比べる（`chematic diff`）、SMARTSが一致しない理由を説明する（[SMARTS不一致の説明](docs/reference/smarts-explain.md)、[SDFの検査](docs/reference/sdf-validate.md)、[検証付き変換](docs/reference/checked-conversion.md)）。
 - MDトラジェクトリ（XTC、TRR、DCDなど）を読み書きし、RMSD、RMSF、動径分布関数を計算する。体積グリッド（Cube、MRC、XSF、DelPhi PHI）から等値面を抽出する。
 

@@ -62,7 +62,7 @@ npm install @kent-tokyo/chematic
 - 将分子和反应绘制为 SVG，用于网页和报告。
 - 使用 IUPAC 库计算标准 InChI 和 InChIKey（Rust 和 Python；WASM 自下一版本起）。
 - 从 mmCIF 读取蛋白质、核酸和配体复合物：基于 CCD 的配体提取、序列、生物组装体、接触、叠合、二硫键、金属配位和二级结构。`main` 上已为下一版本加入：用统一的 API 选择原子、提取选区的局部环境（包括跨组装体副本），以及将选区写出为 mmCIF 或 PDB、将配体写出为 SDF 和 JSON（[结构生物学计划](ROADMAP.md#structural-biology-plan)）。
-- 从小分子晶体 CIF 构建完整且对称不重复的分子（`cif_molecules`，自下一版本起；[晶体范围](docs/reference/crystal_scope.md)）。
+- 从小分子晶体 CIF 构建完整且对称不重复的分子，也支持只给出空间群的 CIF（`cif_molecules` 及已与 gemmi、spglib 核对的空间群表，自下一版本起；[晶体范围](docs/reference/crystal_scope.md)、[空间群](docs/reference/space-groups.md)）。BigSMILES 现在也能读写无规共聚物（[BigSMILES](docs/reference/bigsmiles.md)）。
 - 在使用数据之前先检查（自下一版本起）：逐条检查 SDF 文件（`chematic validate`），对每种输出格式写出后读回核对（`chematic convert --checked`），按方面比较两个文件或分子（`chematic diff`），并解释 SMARTS 查询为何不匹配（[SMARTS 不匹配说明](docs/reference/smarts-explain.md)、[SDF 检查](docs/reference/sdf-validate.md)、[带检查的转换](docs/reference/checked-conversion.md)）。
 - 读写 MD 轨迹（XTC、TRR、DCD 等），计算 RMSD、RMSF 和径向分布函数；从体积网格（Cube、MRC、XSF、DelPhi PHI）提取等值面。
 
