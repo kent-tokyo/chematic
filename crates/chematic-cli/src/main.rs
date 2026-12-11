@@ -19,6 +19,8 @@ mod lpmd;
 mod normalize_table;
 mod sdf_validate_cli;
 mod smarts_explain_cli;
+mod smarts_rewrite_cli;
+mod smarts_stereo_cli;
 mod trajectory_cli;
 mod trajectory_json;
 mod unixyz;
@@ -322,6 +324,10 @@ enum Command {
     Convert(hub_cli::ConvertCli),
     /// Compare the molecules of two files record by record (exit 1 if any differ).
     Diff(checked_cli::DiffArgs),
+    /// Which molecules of a file a SMARTS rewrite gains and loses (exit 1 if any).
+    SmartsDiff(smarts_rewrite_cli::SmartsDiffArgs),
+    /// Per molecule: does a chiral SMARTS match all, some or none of its stereoisomers?
+    StereoDetermination(smarts_stereo_cli::StereoDeterminationArgs),
     /// List the formats `convert` reads and writes (Open Babel IDs and aliases).
     Formats {
         /// Emit JSON instead of a table.

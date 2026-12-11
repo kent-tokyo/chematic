@@ -29,6 +29,7 @@
 
 mod observe;
 mod report;
+mod rewrite;
 #[cfg(test)]
 mod tests;
 
@@ -43,6 +44,10 @@ use crate::smarts_writer::{
 
 use observe::TargetFacts;
 pub use report::ExplanationHighlight;
+pub use rewrite::{
+    RewriteConfig, RewriteExample, RewriteOutcome, SmartsRewrite, SmartsRewriteReport,
+    compare_smarts_rewrite,
+};
 
 /// Overall result of [`explain_substructure`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
