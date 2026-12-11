@@ -7061,6 +7061,34 @@ class bulk:
         ...
 
     @staticmethod
+    def rdkit_tpsa(
+        smiles: list[str], n_threads: Optional[int] = None
+    ) -> list[Optional[float]]:
+        """RDKit-compatible TPSA (``Mol.rdkit_tpsa``) for every SMILES.
+
+        Parses and computes in Rust with the GIL released, without creating
+        a ``Mol`` per row. ``None`` marks a SMILES that does not parse.
+        ``n_threads=None`` uses all cores; ``n_threads=1`` runs on one thread.
+        """
+        ...
+
+    @staticmethod
+    def rdkit_morgan(
+        smiles: list[str],
+        radius: int = 2,
+        nbits: int = 2048,
+        include_chirality: bool = False,
+        n_threads: Optional[int] = None,
+    ) -> list[Optional[bytes]]:
+        """RDKit-compatible packed Morgan bits (``Mol.rdkit_ecfp_config``) for every SMILES.
+
+        Parses and computes in Rust with the GIL released. ``None`` marks a
+        SMILES that does not parse or a molecule the fingerprint refuses.
+        ``n_threads=None`` uses all cores; ``n_threads=1`` runs on one thread.
+        """
+        ...
+
+    @staticmethod
     def ecfp4(smiles: list[str]) -> ndarray:
         """Compute ECFP4 fingerprints in parallel.
 
