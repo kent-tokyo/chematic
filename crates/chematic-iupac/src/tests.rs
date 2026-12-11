@@ -544,18 +544,22 @@ fn test_issue92_extended_substituents_rejected_not_misnamed() {
     // 4-methylanisole: an ETHER (-O-CH3), not an alcohol -- the cleanest
     // single-mechanism repro (before the fix: Ok("4-methylphenol"), wrongly
     // identical to the name for true p-cresol below).
-    assert_eq!(name(&mol("COc1ccc(C)cc1")), Err(IupacError::NotSupported));
+    // The general namer (#1907) now spells the whole substituent.
+    assert_eq!(
+        name(&mol("COc1ccc(C)cc1")).unwrap(),
+        "1-methoxy-4-methylbenzene"
+    );
     // aspirin: ester O and carboxyl C were each misread as a single atom.
     // (before the fix: Ok("2-methylphenol"))
     assert_eq!(
-        name(&mol("CC(=O)Oc1ccccc1C(=O)O")),
-        Err(IupacError::NotSupported)
+        name(&mol("CC(=O)Oc1ccccc1C(=O)O")).unwrap(),
+        "2-(acetyloxy)benzoic acid"
     );
     // ibuprofen: isobutyl and 1-carboxyethyl arms were each misread as -CH3.
     // (before the fix: Ok("1,4-dimethylbenzene"))
     assert_eq!(
-        name(&mol("CC(C)Cc1ccc(cc1)C(C)C(=O)O")),
-        Err(IupacError::NotSupported)
+        name(&mol("CC(C)Cc1ccc(cc1)C(C)C(=O)O")).unwrap(),
+        "2-[4-(2-methylpropyl)phenyl]propanoic acid"
     );
     // caffeine must remain a safe failure (regression pin, not a new case).
     assert_eq!(
@@ -573,18 +577,18 @@ fn test_issue92_trisubstituted_extended_substituents_rejected() {
     // shared the same "peek at the first atom only" flaw, minus even the
     // disubstituted path's double-bond check on oxygen).
     assert_eq!(
-        name(&mol("Cc1cc(C)cc(OC)c1")), // ether O substituent
-        Err(IupacError::NotSupported)
+        name(&mol("Cc1cc(C)cc(OC)c1")).unwrap(), // ether O substituent
+        "1-methoxy-3,5-dimethylbenzene"
     );
     assert_eq!(
-        name(&mol("Cc1cc(C)cc(CC)c1")), // ethyl substituent
-        Err(IupacError::NotSupported)
+        name(&mol("Cc1cc(C)cc(CC)c1")).unwrap(), // ethyl substituent
+        "1-ethyl-3,5-dimethylbenzene"
     );
     // A genuinely all-simple trisubstituted case must still work.
     // It used to name "1-hydroxy-2,4-dimethylbenzene"; the IUPAC name is
     // 2,4-dimethylphenol, which the trisubstituted path does not spell, so it
     // is now refused. An all-non-principal case still names.
-    assert_eq!(name(&mol("Cc1cc(C)c(O)cc1")), Err(IupacError::NotSupported));
+    assert_eq!(name(&mol("Cc1cc(C)c(O)cc1")).unwrap(), "2,4-dimethylphenol");
     assert_eq!(
         name(&mol("Cc1cc(C)c(Cl)cc1")).unwrap(),
         "1-chloro-2,4-dimethylbenzene"
@@ -597,9 +601,16 @@ fn test_issue92_local_shape_negative_controls() {
     // wrong at a glance) but fails the strict local-shape check the fix
     // requires -- a bare "is it a leaf" check (without charge/isotope/H-count
     // validation) would wrongly accept several of these.
+    // Extended substituents are now spelled in full (#1907).
+    assert_eq!(
+        name(&mol("CCc1ccc(C)cc1")).unwrap(),
+        "1-ethyl-4-methylbenzene"
+    );
+    assert_eq!(
+        name(&mol("COc1ccc(C)cc1")).unwrap(),
+        "1-methoxy-4-methylbenzene"
+    );
     let rejected = [
-        "CCc1ccc(C)cc1",      // extended carbon substituent (ethyl, not methyl)
-        "COc1ccc(C)cc1",      // ether oxygen (not hydroxy)
         "[O-]c1ccc(C)cc1",    // charged oxygen (not neutral hydroxy)
         "[NH3+]c1ccc(C)cc1",  // charged nitrogen (not neutral amino)
         "O=Cc1ccc(C)cc1",     // double-bonded O substituent (aldehyde, not hydroxy)
@@ -681,9 +692,15 @@ fn disubstituted_benzene_names_cover_halogen_and_principal_group_positions() {
 
 #[test]
 fn benzene_substituents_outside_the_local_naming_scope_are_not_partially_named() {
+    assert_eq!(
+        name(&mol("CCOc1ccccc1F")).unwrap(),
+        "1-ethoxy-2-fluorobenzene"
+    );
+    assert_eq!(
+        name(&mol("CC(=O)Oc1ccccc1F")).unwrap(),
+        "2-fluorophenyl acetate"
+    );
     for source in [
-        "CCOc1ccccc1F",
-        "CC(=O)Oc1ccccc1F",
         "[13CH3]c1ccccc1F",
         "[NH3+]c1ccccc1F",
         "C=Cc1ccccc1F",
@@ -759,17 +776,22 @@ fn branched_alcohols_number_substituents_from_the_hydroxyl_end() {
 
 #[test]
 fn branched_alkyl_groups_on_heteroatoms_are_refused() {
-    // These namers spell every carbon chain as an unbranched n-alkyl group.
+    // The specific namers spell every carbon chain as an unbranched n-alkyl
+    // group; the general namer (#1907) names the branched ones it covers.
+    for (smi, expected) in [
+        ("CC(C)CN", "2-methylpropan-1-amine"),   // was "propan-1-amine"
+        ("CC(C)(C)N", "2-methylpropan-2-amine"), // was "propan-2-amine"
+        ("CC(C)CCl", "1-chloro-2-methylpropane"), // was "1-chloropropane"
+        ("CC(C)(C)Cl", "2-chloro-2-methylpropane"),
+        ("CCOC(C)C", "2-ethoxypropane"), // was "1-ethoxypropane"
+        ("CC(C)OC(C)C", "2-[(propan-2-yl)oxy]propane"),
+    ] {
+        assert_eq!(name(&mol(smi)).unwrap(), expected, "{smi}");
+    }
     for smi in [
-        "CC(C)CN",   // was "propan-1-amine"
-        "CC(C)(C)N", // was "propan-2-amine"
-        "CNC(C)C",   // was "N-methylpropanamine"
+        "CNC(C)C", // was "N-methylpropanamine"
         "CN(C)C(C)C",
         "CC(C)CS",  // was "propanethiol"
-        "CC(C)CCl", // was "1-chloropropane"
-        "CC(C)(C)Cl",
-        "CCOC(C)C", // was "1-ethoxypropane"
-        "CC(C)OC(C)C",
         "CCSC(C)C", // was "ethyl propyl sulfide"
     ] {
         assert_eq!(name(&mol(smi)), Err(IupacError::NotSupported), "{smi}");
@@ -779,8 +801,9 @@ fn branched_alkyl_groups_on_heteroatoms_are_refused() {
 #[test]
 fn n_substituted_amides_are_refused() {
     // The N-methyl group used to be dropped: `CC(=O)NC` came out "acetamide".
-    assert_eq!(name(&mol("CC(=O)NC")), Err(IupacError::NotSupported));
-    assert_eq!(name(&mol("CNC(C)=O")), Err(IupacError::NotSupported));
+    // The general namer (#1907) now cites it.
+    assert_eq!(name(&mol("CC(=O)NC")).unwrap(), "N-methylacetamide");
+    assert_eq!(name(&mol("CNC(C)=O")).unwrap(), "N-methylacetamide");
     assert_eq!(name(&mol("CC(N)=O")).unwrap(), "acetamide");
 }
 
@@ -817,14 +840,15 @@ fn haloalkane_locants_use_the_first_point_of_difference() {
 #[test]
 fn branched_substituents_are_not_spelled_as_n_alkyl() {
     // An isopropyl or tert-butyl branch used to be named "propyl"/"butyl".
-    for smi in [
-        "CCCC(C(C)C)CCC",      // was "4-propylheptane"
-        "CCCCC(C(C)(C)C)CCCC", // was "5-butylnonane"
-        "CCCC(C(C)C)C(C)O",    // was "3-propylhexan-2-ol"
-        "CCCC(C(C)C)CC(=O)O",  // was "3-propylhexanoic acid"
-        "CCCC(C(C)C)CCC=O",
-        "CCCC(C(C)C)CC(C)=O",
+    for (smi, expected) in [
+        ("CCCC(C(C)C)CCC", "4-(propan-2-yl)heptane"), // was "4-propylheptane"
+        ("CCCCC(C(C)(C)C)CCCC", "5-tert-butylnonane"), // was "5-butylnonane"
+        ("CCCC(C(C)C)C(C)O", "3-(propan-2-yl)hexan-2-ol"), // was "3-propylhexan-2-ol"
+        ("CCCC(C(C)C)CC(=O)O", "3-(propan-2-yl)hexanoic acid"), // was "3-propylhexanoic acid"
     ] {
+        assert_eq!(name(&mol(smi)).unwrap(), expected, "{smi}");
+    }
+    for smi in ["CCCC(C(C)C)CCC=O", "CCCC(C(C)C)CC(C)=O"] {
         assert_eq!(name(&mol(smi)), Err(IupacError::NotSupported), "{smi}");
     }
     assert_eq!(name(&mol("CCCCC(CCCC)CCCC")).unwrap(), "5-butylnonane");
@@ -875,9 +899,12 @@ fn identical_principal_groups_on_benzene_take_a_multiplied_suffix() {
     }
     // A phenol or aniline parent with two other groups needs its own
     // numbering; it used to come out as a "hydroxy...benzene".
-    for smi in ["Cc1cc(C)cc(O)c1", "Oc1ccc(N)cc1O"] {
-        assert_eq!(name(&mol(smi)), Err(IupacError::NotSupported), "{smi}");
-    }
+    // The general namer (#1907) gives them that numbering.
+    assert_eq!(name(&mol("Cc1cc(C)cc(O)c1")).unwrap(), "3,5-dimethylphenol");
+    assert_eq!(
+        name(&mol("Oc1ccc(N)cc1O")).unwrap(),
+        "4-aminobenzene-1,2-diol"
+    );
 }
 
 #[test]
@@ -939,15 +966,16 @@ fn boundary_substituent_multipliers_stop_at_hexa() {
 
 #[test]
 fn boundary_acyclic_refusals() {
+    // Named by the general namer (#1907).
+    assert_eq!(name(&mol("CC(C)COC")).unwrap(), "1-methoxy-2-methylpropane");
+    assert_eq!(name(&mol("CCCC(CO)CCC")).unwrap(), "2-propylpentan-1-ol");
     for smi in [
         "CC(C)C=C",  // branched alkene
         "CC(C)C#C",  // branched alkyne
         "O=CCN",     // aldehyde + amine, carbonyl C not bonded to N
         "CC(C)CC#N", // branched nitrile
-        "CC(C)COC",  // ether with a branched side
         "O=CCO",     // hydroxy aldehyde, not an acid or ester
         "OCC=O",
-        "CCCC(CO)CCC", // OH carbon off the principal chain
     ] {
         assert_eq!(name(&mol(smi)), Err(IupacError::NotSupported), "{smi}");
     }
@@ -983,4 +1011,143 @@ fn retained_c1_c2_acid_names() {
     // Longer or substituted chains keep systematic names.
     assert_eq!(name(&mol("CCC(=O)O")).unwrap(), "propanoic acid");
     assert_eq!(name(&mol("CCC#N")).unwrap(), "propanenitrile");
+}
+
+// ---- #1907: general namer. Every expected name was parsed back with OPSIN
+// 2.8 to the input structure (same standard InChI). --------------------------
+
+#[test]
+fn general_namer_principal_groups_and_compound_prefixes() {
+    for (smi, expected) in [
+        ("NCC(=O)O", "aminoacetic acid"),
+        ("CC(N)C(=O)O", "2-aminopropanoic acid"),
+        ("OCC(N)C(=O)O", "2-amino-3-hydroxypropanoic acid"),
+        ("NCCCCC(N)C(=O)O", "2,6-diaminohexanoic acid"),
+        ("OC(=O)CCl", "chloroacetic acid"),
+        ("OC(=O)Cc1ccccc1", "phenylacetic acid"),
+        ("OC(=O)c1ccc(cc1)C(=O)O", "benzene-1,4-dicarboxylic acid"),
+        ("NC(=O)c1ccccc1", "benzamide"),
+        ("CN(C)C(C)=O", "N,N-dimethylacetamide"),
+        ("CC(=O)Nc1ccc(O)cc1", "N-(4-hydroxyphenyl)acetamide"),
+        ("OCCN", "2-aminoethan-1-ol"),
+        ("NCCc1ccccc1", "2-phenylethan-1-amine"),
+        ("CC(O)c1ccccc1", "1-phenylethan-1-ol"),
+        ("OCC(O)CO", "propane-1,2,3-triol"),
+        ("OC(O)C(Cl)(Cl)Cl", "2,2,2-trichloroethane-1,1-diol"),
+        ("NCCc1ccc(O)c(O)c1", "4-(2-aminoethyl)benzene-1,2-diol"),
+        ("CC(C)(C)c1ccc(O)cc1", "4-tert-butylphenol"),
+        ("CC(C)(C)c1cccc(C(C)(C)C)c1O", "2,6-di-tert-butylphenol"),
+        ("CC(C)c1ccc(C)cc1", "1-methyl-4-(propan-2-yl)benzene"),
+        ("CC(=O)Oc1ccccc1C(=O)O", "2-(acetyloxy)benzoic acid"),
+        ("NC(N)=O", "urea"),
+    ] {
+        assert_eq!(name(&mol(smi)).unwrap(), expected, "{smi}");
+    }
+}
+
+#[test]
+fn general_namer_esters_and_salts() {
+    for (smi, expected) in [
+        ("COC(=O)c1ccccc1", "methyl benzoate"),
+        ("CC(=O)Oc1ccccc1", "phenyl acetate"),
+        ("CC(C)OC(C)=O", "propan-2-yl acetate"),
+        ("CC(C)CCOC(C)=O", "3-methylbutyl acetate"),
+        ("CC(=O)[O-].[Na+]", "sodium acetate"),
+        ("[O-]C(=O)c1ccccc1.[K+]", "potassium benzoate"),
+        ("[Na+].[Cl-]", "sodium chloride"),
+        ("[NH4+].[Br-]", "ammonium bromide"),
+    ] {
+        assert_eq!(name(&mol(smi)).unwrap(), expected, "{smi}");
+    }
+    // Not 1:1, or two organic parts.
+    for smi in [
+        "[Ca+2].[Cl-].[Cl-]",
+        "CC(=O)[O-].C[NH3+]",
+        "CC(=O)OCC(=O)OC",
+    ] {
+        assert_eq!(name(&mol(smi)), Err(IupacError::NotSupported), "{smi}");
+    }
+}
+
+#[test]
+fn isotopes_radicals_dummies_and_charges_are_refused() {
+    for smi in [
+        "[13CH4]",
+        "C[13C](=O)O",
+        "[2H]C([2H])([2H])[2H]",
+        "[CH3]",
+        "CC(C)(C)[O]",
+        "[c]1ccccc1",
+        "CC[N]C(C)=O",
+        "[O-]c1ccccc1",
+        "c1cc[nH+]cc1",
+        "c1cc(*)ccc1*",
+        "CS(C)(C)(C)C",
+        "[H][H]",
+    ] {
+        assert_eq!(name(&mol(smi)), Err(IupacError::NotSupported), "{smi}");
+    }
+}
+
+#[test]
+fn aromatic_parents_are_checked_against_their_ring_shape() {
+    assert_eq!(name(&mol("c1cnccn1")).unwrap(), "pyrazine");
+    assert_eq!(name(&mol("c1ccnnc1")).unwrap(), "pyridazine");
+    assert_eq!(name(&mol("c1cncnc1")).unwrap(), "pyrimidine");
+    // A 10-membered ring or a benzene-cyclobutadiene pair is not naphthalene.
+    assert_eq!(name(&mol("c1ccccccccc1")), Err(IupacError::NotSupported));
+    assert_eq!(name(&mol("c1ccccc1c1ccc1")), Err(IupacError::NotSupported));
+}
+
+#[test]
+fn general_namer_prefix_kinds_and_parents() {
+    for (smi, expected) in [
+        ("C(=O)Nc1ccccc1", "N-phenylformamide"),
+        ("C(=O)OC", "methyl formate"),
+        (
+            "CC(C)(C)CC(C)(C)c1ccc(O)cc1",
+            "4-(2,4,4-trimethylpentan-2-yl)phenol",
+        ),
+        ("CC(C)Cc1ccc(CC(C)C)cc1", "1,4-bis(2-methylpropyl)benzene"),
+        ("CC(O)CC(C)(C)N", "4-amino-4-methylpentan-2-ol"),
+        ("CCC(=O)c1ccc(cc1)C(=O)O", "4-propanoylbenzoic acid"),
+        ("CCCC(=O)N", "butanamide"),
+        ("ClCC(Cl)(C)CC", "1,2-dichloro-2-methylbutane"),
+        ("FC(F)(F)c1ccc(O)cc1", "4-(trifluoromethyl)phenol"),
+        ("NC(=O)c1ccc(cc1)C(=O)O", "4-carbamoylbenzoic acid"),
+        ("NCC(N)CC(=O)O", "3,4-diaminobutanoic acid"),
+        ("NCC(N)CN", "propane-1,2,3-triamine"),
+        ("NCCN", "ethane-1,2-diamine"),
+        ("NCc1ccccc1", "phenylmethanamine"),
+        ("O=Cc1ccc(cc1)C(=O)O", "4-formylbenzoic acid"),
+        (
+            "OC(=O)C(C)(C)Oc1ccc(Cl)cc1",
+            "2-(4-chlorophenoxy)-2-methylpropanoic acid",
+        ),
+        ("OC(=O)CC(C)(C)C", "3,3-dimethylbutanoic acid"),
+        ("OC(=O)CC(C)O", "3-hydroxybutanoic acid"),
+        ("OC(=O)CCc1ccc(cc1)C(=O)O", "4-(2-carboxyethyl)benzoic acid"),
+        ("OC(=O)c1ccc(Cl)c(Br)c1", "3-bromo-4-chlorobenzoic acid"),
+        ("OC(=O)c1ccc(OC(C)C)cc1", "4-[(propan-2-yl)oxy]benzoic acid"),
+        ("OC(=O)c1ccc(OCC)cc1", "4-ethoxybenzoic acid"),
+        ("OC(=O)c1ccc(cc1)C(N)=O", "4-carbamoylbenzoic acid"),
+        ("OCc1ccc(cc1)C(=O)O", "4-(hydroxymethyl)benzoic acid"),
+        ("OCc1ccccc1", "phenylmethanol"),
+        ("OC(c1ccccc1)C(=O)O", "2-hydroxy-2-phenylacetic acid"),
+        ("OC(Cl)(Cl)C(=O)O", "2,2-dichloro-2-hydroxyacetic acid"),
+    ] {
+        assert_eq!(name(&mol(smi)).unwrap(), expected, "{smi}");
+    }
+    // Out of scope: second ring, ketone parent, malonic acid, two chain
+    // parents, two kinds of locant-less prefix on one carbon.
+    for smi in [
+        "OC(=O)c1ccccc1C(=O)c1ccccc1",
+        "CC(=O)c1ccccc1",
+        "OC(=O)CC(=O)O",
+        "NCc1ccc(CN)cc1",
+        "ClC(F)O",
+        "OC(=O)c1ccc(cc1)C(O)Cl",
+    ] {
+        assert_eq!(name(&mol(smi)), Err(IupacError::NotSupported), "{smi}");
+    }
 }

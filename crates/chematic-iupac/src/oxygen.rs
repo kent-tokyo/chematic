@@ -225,6 +225,11 @@ impl<'a> Namer<'a> {
 
         let c_set: HashSet<AtomIdx> = carbons.iter().copied().collect();
         if let Some(alc_c) = alcohol_c {
+            // The alcohol part is spelled as an n-alkyl group; a branched one
+            // is left to the general namer.
+            if !crate::helpers::branch_is_linear(mol, alc_c, ester_o) {
+                return Err(IupacError::NotSupported);
+            }
             // Ester: find acid chain from carbonyl_c (handles branched acid parts),
             // picking among tied-longest candidates by substituent count.
             let (chain_acid, subs) = anchor_chain_and_substituents(mol, &c_set, carbonyl_c)

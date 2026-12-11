@@ -272,6 +272,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- IUPAC names cover many more structures (#1907): a general namer, used
+  when the specific ones refuse, handles one benzene ring plus saturated
+  chains with acid, amide, alcohol and amine parents, compound prefixes
+  (`2-methylpropyl`, `propan-2-yl`, `tert-butyl`, `2-aminoethyl`,
+  `4-(2-methylpropyl)phenyl`, `acetyloxy`, alkoxy, phenoxy, acyl, carboxy,
+  carbamoyl), N-substituted amides, esters with any alkyl/aryl part, urea and
+  1:1 salts (`sodium acetate`, `potassium chloride`). Of the 30 common
+  molecules in #1907, 22 are named (was 14); aspirin is
+  `2-(acetyloxy)benzoic acid`, ibuprofen
+  `2-[4-(2-methylpropyl)phenyl]propanoic acid`, paracetamol
+  `N-(4-hydroxyphenyl)acetamide`, dopamine
+  `4-(2-aminoethyl)benzene-1,2-diol`, alanine `(S)-2-aminopropanoic acid`.
+  On 29k corpus molecules 544 are named (was 434) and 538 of them parse back
+  with OPSIN 2.8 to the same standard InChI (was about 170).
+- IUPAC names refuse what they used to misname: isotopes, radicals, dummy
+  atoms, charged single molecules (`[O-]c1ccccc1` was `phenol`), atoms above
+  their standard valence, branched ester alcohol parts (`hexyl acetate` for a
+  branched hexyl), 10-membered aromatic rings (`naphthalene`) and diazines
+  other than pyrimidine (now `pyrazine` / `pyridazine`).
 - IUPAC names: `iupac_name_stereo` writes E/Z descriptors for
   stereogenic double bonds (`(E)-but-2-ene`), and the unsubstituted C1/C2
   acids and their derivatives use the IUPAC 2013 retained preferred names
