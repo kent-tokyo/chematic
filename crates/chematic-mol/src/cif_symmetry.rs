@@ -516,9 +516,11 @@ fn split_signed_terms(
 
 /// Classify one sign-stripped term chunk: a bare `x`/`y`/`z` (variable,
 /// coefficient always exactly ±1 via the term's sign) or an integer/rational
-/// constant (`"2"`, `"1/2"`). Anything else -- an unknown letter,
-/// parentheses, a multiplication symbol, more than one `/`, a decimal point
-/// -- is rejected.
+/// constant (`"2"`, `"1/2"`), or a decimal constant (`"0.5"`, `"0.3333"`)
+/// that lies within 1e-3 of a fraction with denominator 1, 2, 3, 4, 6, 8 or
+/// 12 (the translations space groups use). Anything else -- an unknown
+/// letter, parentheses, a multiplication symbol, more than one `/`, a decimal
+/// that is not such a fraction -- is rejected.
 fn classify_term(text: &str, source_text: &str) -> Result<TermKind, CifSymmetryError> {
     if text.chars().count() == 1 {
         let c = text.chars().next().expect("length checked above");
@@ -567,12 +569,39 @@ fn classify_term(text: &str, source_text: &str) -> Result<TermKind, CifSymmetryE
             }),
         };
     }
+    if let Some(value) = decimal_constant(text) {
+        return Ok(TermKind::Const(snap_decimal(value, text, source_text)?));
+    }
     Err(CifSymmetryError::UnsupportedSymmetryExpression {
         text: source_text.to_string(),
         reason: format!(
             "'{text}' is neither a bare x/y/z variable nor an integer/fractional constant \
              (parentheses, coefficients other than ±1, and multiplication are not supported)"
         ),
+    })
+}
+
+/// `"0.5"`, `".25"`, `"1."`: digits with exactly one decimal point.
+fn decimal_constant(text: &str) -> Option<f64> {
+    let digits = text.chars().filter(char::is_ascii_digit).count();
+    let points = text.chars().filter(|&c| c == '.').count();
+    (points == 1 && digits > 0 && digits + 1 == text.chars().count())
+        .then(|| text.parse::<f64>().ok())
+        .flatten()
+}
+
+/// The fraction (denominator 1, 2, 3, 4, 6, 8 or 12) within 1e-3 of `value`.
+fn snap_decimal(value: f64, text: &str, source_text: &str) -> Result<Rational, CifSymmetryError> {
+    for den in [1i64, 2, 3, 4, 6, 8, 12] {
+        let scaled = value * den as f64;
+        let num = scaled.round();
+        if (scaled - num).abs() <= 1e-3 * den as f64 && num.abs() < 1e6 {
+            return Rational::new(num as i64, den, source_text);
+        }
+    }
+    Err(CifSymmetryError::UnsupportedSymmetryExpression {
+        text: source_text.to_string(),
+        reason: format!("decimal constant '{text}' is not a space-group translation"),
     })
 }
 
@@ -1029,6 +1058,25 @@ mod tests {
             parse_operation("2*x,y,z", None),
             Err(CifSymmetryError::UnsupportedSymmetryExpression { .. })
         ));
+    }
+
+    #[test]
+    fn decimal_translations_snap_to_space_group_fractions() {
+        // COD 1559960 writes its operations this way.
+        let o = op("-x,y+0.5,-z+0.5");
+        assert_eq!(o.translation, op("-x,y+1/2,-z+1/2").translation);
+        assert_eq!(
+            op("x+.25,y-0.3333,z+0.16667").translation,
+            op("x+1/4,y-1/3,z+1/6").translation
+        );
+        assert_eq!(op("x,y,z+1.").translation, op("x,y,z+1").translation);
+    }
+
+    #[test]
+    fn rejects_decimal_that_is_no_space_group_translation() {
+        for text in ["x+0.37,y,z", "x+0.5.5,y,z", "x+.,y,z"] {
+            assert!(parse_operation(text, None).is_err(), "{text}");
+        }
     }
 
     #[test]

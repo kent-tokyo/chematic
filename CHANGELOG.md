@@ -389,6 +389,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- CIF symmetry operations written with decimal translations (`-x,y+0.5,-z+0.5`)
+  are read: a decimal within 1e-3 of a fraction with denominator 1, 2, 3, 4,
+  6, 8 or 12 counts as that fraction. Other decimals are still refused.
+
 - `chem_diff`: a flipped stereocentre that CIP does not label (sulfoxide
   S, phosphorus, N+) was reported as `inferred`, so `--policy strict`
   accepted it; `@` and `@@` now count as one mark each and the flip is
