@@ -76,7 +76,7 @@ use super::embed::{
 use super::etk::{
     CrystalFfDetails, add_basic_impropers, get_experimental_torsions_with_forced,
     minimize_gaussian_etdg, minimize_with_exp_torsions, minimize_with_exp_torsions_corrected,
-    prepare_gaussian_v4_terms,
+    minimize_with_exp_torsions_cpci, prepare_gaussian_v4_terms,
 };
 use super::gaussian_torsion_field::GaussianTorsionField;
 
@@ -938,6 +938,8 @@ struct PreparedFragment {
     stereo_double_bonds: Vec<([usize; 4], i32)>,
     /// coordMap atoms (`CrystalFFDetails::constrainedAtoms`); empty for none.
     constrained: Vec<bool>,
+    /// `EmbedParameters::CPCI` charge products, sorted by atom pair.
+    cpci: Vec<(usize, usize, f64)>,
 }
 
 fn prepare_fragments(
@@ -1010,7 +1012,6 @@ fn prepare_fragment(
             "ETversion 4 does not yet support coordinate maps".into(),
         ));
     }
-    let etk = o.use_exp_torsion_angle_prefs || o.use_basic_knowledge;
     let Some((bounds, forced_torsions)) = setup_initial_bounds(
         &view,
         &labels,
@@ -1022,6 +1023,29 @@ fn prepare_fragment(
     else {
         return Err(RdkitEmbedError::Failed);
     };
+    finish_prepared_fragment(
+        source_atoms,
+        view,
+        o,
+        constraints,
+        coord_map,
+        bounds,
+        forced_torsions,
+    )
+}
+
+/// The rest of `EmbedMultipleConfs`' per-fragment setup once the bounds
+/// matrix is known (computed, or a user `boundsMat`).
+fn finish_prepared_fragment(
+    source_atoms: Vec<usize>,
+    view: RdkitMolView,
+    o: &RdkitEmbedOptions,
+    constraints: Option<&InternalCoordinateConstraints>,
+    coord_map: Option<&CoordMap>,
+    bounds: BoundsMatrix,
+    forced_torsions: Vec<ForcedTorsion>,
+) -> Result<PreparedFragment, RdkitEmbedError> {
+    let etk = o.use_exp_torsion_angle_prefs || o.use_basic_knowledge;
     let gaussian = if o.et_version == 4 && etk {
         Some(
             prepare_gaussian_v4_terms(
@@ -1091,6 +1115,7 @@ fn prepare_fragment(
         double_bond_ends,
         stereo_double_bonds,
         constrained: coord_map.map_or_else(Vec::new, |map| map.mapped().to_vec()),
+        cpci: Vec::new(),
     })
 }
 
@@ -1183,6 +1208,17 @@ fn embed_prepared_fragment_ext(
                 gaussian,
                 force_tol,
                 o.use_basic_knowledge,
+                corrected_torsion_gradient,
+            )
+        } else if !prepared.cpci.is_empty() {
+            minimize_with_exp_torsions_cpci(
+                &mut flat,
+                &prepared.bounds,
+                d,
+                force_tol,
+                o.use_basic_knowledge,
+                &prepared.constrained,
+                &prepared.cpci,
                 corrected_torsion_gradient,
             )
         } else {

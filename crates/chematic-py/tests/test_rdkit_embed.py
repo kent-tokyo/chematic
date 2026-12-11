@@ -620,3 +620,22 @@ def test_rdkit_embed_extra_embed_parameters():
     assert len(confs) == 3 and confs[0] == random_start
     assert set(failures) >= {'EXCEEDED_TIMEOUT', 'BAD_DOUBLE_BOND_STEREO'}
     assert mh.rdkit_embed_multiple_confs(2, timeout=60) == mh.rdkit_embed_multiple_confs(2)
+
+
+def test_rdkit_embed_bounds_matrix_scaling_and_cpci():
+    # SetBoundsMat / boundsMatForceScaling / SetCPCI; RDKit 2026.09.3 parity
+    # is checked in the Rust tests.
+    mh = chematic.from_smiles('OCCCCN').add_hydrogens()
+    default = mh.rdkit_embed()
+    bounds = mh.rdkit_bounds_matrix()
+    assert mh.rdkit_embed(bounds_matrix=bounds) == mh.rdkit_embed(bounds_matrix=bounds)
+    assert mh.rdkit_embed(bounds_mat_force_scaling=1.0) == default
+    assert mh.rdkit_embed(bounds_mat_force_scaling=5.0) != default
+    attracted = mh.rdkit_embed(cpci={(0, 5): -2.0})
+    assert attracted != default
+    confs = mh.rdkit_embed_multiple_confs(2, cpci={(0, 5): -2.0})
+    assert confs[0] == attracted
+    with pytest.raises(ValueError, match='size of boundsMat'):
+        mh.rdkit_embed(bounds_matrix=[[0.0]])
+    with pytest.raises(ValueError):
+        mh.rdkit_embed(cpci={(0, 0): 1.0})

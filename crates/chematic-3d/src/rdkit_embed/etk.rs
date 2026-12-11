@@ -465,11 +465,20 @@ struct AngleC {
     fc: f64,
 }
 
+/// An MMFF `EleContrib` term as RDKit adds for `EmbedParameters::CPCI`:
+/// `dielModel` 1, which is MMFF's CONSTANT dielectric (DISTANCE is 2).
+struct EleC {
+    i: usize,
+    j: usize,
+    charge_term: f64,
+}
+
 enum Contrib {
     Torsions(Vec<Torsion>),
     Inversions(Vec<Inversion>),
     Distances(Vec<DistC>),
     Angles(Vec<AngleC>),
+    Electrostatics(Vec<EleC>),
 }
 
 /// A 3D `ForceFields::ForceField` with the ETKDG contribution kinds.
@@ -588,6 +597,14 @@ impl Etk3dField {
                     }
                     acc
                 }
+                Contrib::Electrostatics(v) => {
+                    let mut acc = 0.0;
+                    for c in v {
+                        let corr_dist = ff_distance(pos, c.i, c.j) + 0.05;
+                        acc += 332.0716 * c.charge_term / corr_dist;
+                    }
+                    acc
+                }
             };
         }
         res
@@ -622,6 +639,7 @@ impl Etk3dField {
                 ),
                 Contrib::Distances(terms) => distance_gradients(terms, pos, grad),
                 Contrib::Angles(terms) => angle_gradients(terms, pos, grad),
+                Contrib::Electrostatics(terms) => electrostatic_gradients(terms, pos, grad),
             }
         }
     }
@@ -838,6 +856,31 @@ fn distance_gradients(terms: &[DistC], pos: &[f64], grad: &mut [f64]) {
         let prefactor = (distance - target) * term.fc / f64::max(1.0e-8, distance);
         for k in 0..3 {
             let value = prefactor * (pos[3 * term.i + k] - pos[3 * term.j + k]);
+            grad[3 * term.i + k] += value;
+            grad[3 * term.j + k] -= value;
+        }
+    }
+}
+
+/// `ForceField::distance`: the pair in ascending index order.
+fn ff_distance(pos: &[f64], i: usize, j: usize) -> f64 {
+    length(sub(pt(pos, i.min(j)), pt(pos, i.max(j))))
+}
+
+/// `MMFF::EleContrib::getGrad` with `dielModel` 1 (CONSTANT) and no 1-4
+/// scaling.
+fn electrostatic_gradients(terms: &[EleC], pos: &[f64], grad: &mut [f64]) {
+    for term in terms {
+        let dist = ff_distance(pos, term.i, term.j);
+        let mut corr_dist = dist + 0.05;
+        corr_dist *= corr_dist;
+        let de_dr = -332.0716 * 1.0 * term.charge_term / corr_dist * 1.0;
+        for k in 0..3 {
+            let value = if dist > 0.0 {
+                de_dr * (pos[3 * term.i + k] - pos[3 * term.j + k]) / dist
+            } else {
+                0.02
+            };
             grad[3 * term.i + k] += value;
             grad[3 * term.j + k] -= value;
         }
@@ -1355,6 +1398,36 @@ pub(crate) fn minimize_with_exp_torsions_corrected(
     )
 }
 
+/// [`minimize_with_exp_torsions`] with RDKit's `EmbedParameters::CPCI`
+/// pairwise charge interactions (`(i, j, charge product)`, sorted by pair as
+/// RDKit's `std::map` iterates them). Like RDKit, the charges only enter the
+/// ETKDG/KDG stage (`useBasicKnowledge`).
+pub(crate) fn minimize_with_exp_torsions_cpci(
+    pos3: &mut [f64],
+    m: &BoundsMatrix,
+    d: &CrystalFfDetails,
+    force_tol: f64,
+    use_basic_knowledge: bool,
+    constrained: &[bool],
+    cpci: &[(usize, usize, f64)],
+    corrected: bool,
+) -> Option<bool> {
+    minimize_with_exp_torsions_full(
+        pos3,
+        m,
+        d,
+        force_tol,
+        use_basic_knowledge,
+        constrained,
+        if corrected {
+            TorsionGradientMode::Corrected
+        } else {
+            TorsionGradientMode::Rdkit2026_09
+        },
+        cpci,
+    )
+}
+
 fn minimize_with_exp_torsions_mode(
     pos3: &mut [f64],
     m: &BoundsMatrix,
@@ -1364,7 +1437,38 @@ fn minimize_with_exp_torsions_mode(
     constrained: &[bool],
     mode: TorsionGradientMode,
 ) -> Option<bool> {
-    let field = construct_3d_force_field(m, pos3, d, constrained, use_basic_knowledge);
+    minimize_with_exp_torsions_full(
+        pos3,
+        m,
+        d,
+        force_tol,
+        use_basic_knowledge,
+        constrained,
+        mode,
+        &[],
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn minimize_with_exp_torsions_full(
+    pos3: &mut [f64],
+    m: &BoundsMatrix,
+    d: &CrystalFfDetails,
+    force_tol: f64,
+    use_basic_knowledge: bool,
+    constrained: &[bool],
+    mode: TorsionGradientMode,
+    cpci: &[(usize, usize, f64)],
+) -> Option<bool> {
+    let mut field = construct_3d_force_field(m, pos3, d, constrained, use_basic_knowledge);
+    // Plain ETDG (`constructPlain3DForceField`) ignores CPCI, as in RDKit.
+    if use_basic_knowledge && !cpci.is_empty() {
+        field.contribs.push(Contrib::Electrostatics(
+            cpci.iter()
+                .map(|&(i, j, charge_term)| EleC { i, j, charge_term })
+                .collect(),
+        ));
+    }
     if field.energy(pos3) > ERROR_TOL {
         let status = match mode {
             TorsionGradientMode::Rdkit2026_09 => field.minimize(pos3, 300, force_tol),
