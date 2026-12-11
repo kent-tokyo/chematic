@@ -1,0 +1,64 @@
+//! Regression set for issue #1907: IUPAC names of the 30 common molecules
+//! from the report. Every name below was parsed back with OPSIN 2.8 and gives
+//! the input structure (same standard InChI). The remaining eight are fused
+//! heterocycles or natural products outside the namer's scope and must be
+//! refused rather than misnamed.
+
+use chematic_chem::iupac_name_stereo;
+use chematic_iupac::{IupacError, name};
+use chematic_smiles::parse;
+
+const NAMED: &[(&str, &str)] = &[
+    ("CCO", "ethanol"),
+    ("CC(=O)O", "acetic acid"),
+    ("c1ccccc1", "benzene"),
+    ("Cc1ccccc1", "toluene"),
+    ("Oc1ccccc1", "phenol"),
+    ("c1ccncc1", "pyridine"),
+    ("C1CCCCC1", "cyclohexane"),
+    ("CC(C)=O", "propan-2-one"),
+    ("C[C@@H](O)CC", "(R)-butan-2-ol"),
+    ("C[C@H](N)C(=O)O", "(S)-2-aminopropanoic acid"),
+    ("NCC(=O)O", "aminoacetic acid"),
+    ("OC(=O)c1ccccc1", "benzoic acid"),
+    ("CC(=O)Oc1ccccc1C(=O)O", "2-(acetyloxy)benzoic acid"),
+    (
+        "CC(C)Cc1ccc(cc1)C(C)C(=O)O",
+        "2-[4-(2-methylpropyl)phenyl]propanoic acid",
+    ),
+    ("CC(=O)Nc1ccc(O)cc1", "N-(4-hydroxyphenyl)acetamide"),
+    ("C/C=C/C", "(E)-but-2-ene"),
+    ("c1ccc2ccccc2c1", "naphthalene"),
+    ("CC#N", "acetonitrile"),
+    ("CC(=O)[O-].[Na+]", "sodium acetate"),
+    ("NCCc1ccc(O)c(O)c1", "4-(2-aminoethyl)benzene-1,2-diol"),
+    ("NC(N)=O", "urea"),
+    ("ClC(Cl)Cl", "trichloromethane"),
+];
+
+const REFUSED: &[&str] = &[
+    "Cn1cnc2c1c(=O)n(C)c(=O)n2C",             // caffeine
+    "CN1CCC[C@H]1c1cccnc1",                   // nicotine
+    "OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O", // glucose
+    "c1ccc2[nH]ccc2c1",                       // indole
+    "NCCc1c[nH]c2ccc(O)cc12",                 // serotonin
+    "CC(C)CCC[C@@H](C)[C@H]1CC[C@H]2[C@@H]3CC=C4C[C@@H](O)CC[C@]4(C)[C@H]3CC[C@]12C", // cholesterol
+    "CN1CC[C@]23[C@@H]4[C@H]1CC5=C2C(=C(C=C5)O)O[C@H]3[C@H](C=C4)O", // morphine
+    "CC1([C@@H](N2[C@H](S1)[C@@H](C2=O)NC(=O)CC3=CC=CC=C3)C(=O)O)C", // penicillin G
+];
+
+#[test]
+fn common_molecules_get_their_iupac_names() {
+    for &(smiles, expected) in NAMED {
+        let mol = parse(smiles).unwrap();
+        assert_eq!(iupac_name_stereo(&mol).as_deref(), Ok(expected), "{smiles}");
+    }
+}
+
+#[test]
+fn out_of_scope_molecules_are_refused() {
+    for &smiles in REFUSED {
+        let mol = parse(smiles).unwrap();
+        assert_eq!(name(&mol), Err(IupacError::NotSupported), "{smiles}");
+    }
+}

@@ -1461,7 +1461,7 @@ class Mol:
         ...
 
     def iupac_name_stereo(self) -> str:
-        """IUPAC name with CIP stereochemistry prefix (e.g. ``"(R)-butan-2-ol"``).
+        """IUPAC name with CIP stereo prefix (e.g. ``"(R)-butan-2-ol"``, ``"(E)-but-2-ene"``).
 
         Returns an empty string for structures outside the IUPAC naming scope.
         """

@@ -302,6 +302,31 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- IUPAC names cover many more structures (#1907): a general namer, used
+  when the specific ones refuse, handles one benzene ring plus saturated
+  chains with acid, amide, alcohol and amine parents, compound prefixes
+  (`2-methylpropyl`, `propan-2-yl`, `tert-butyl`, `2-aminoethyl`,
+  `4-(2-methylpropyl)phenyl`, `acetyloxy`, alkoxy, phenoxy, acyl, carboxy,
+  carbamoyl), N-substituted amides, esters with any alkyl/aryl part, urea and
+  1:1 salts (`sodium acetate`, `potassium chloride`). Of the 30 common
+  molecules in #1907, 22 are named (was 14); aspirin is
+  `2-(acetyloxy)benzoic acid`, ibuprofen
+  `2-[4-(2-methylpropyl)phenyl]propanoic acid`, paracetamol
+  `N-(4-hydroxyphenyl)acetamide`, dopamine
+  `4-(2-aminoethyl)benzene-1,2-diol`, alanine `(S)-2-aminopropanoic acid`.
+  On 29k corpus molecules 544 are named (was 434) and 538 of them parse back
+  with OPSIN 2.8 to the same standard InChI (was about 170).
+- IUPAC names refuse what they used to misname: isotopes, radicals, dummy
+  atoms, charged single molecules (`[O-]c1ccccc1` was `phenol`), atoms above
+  their standard valence, branched ester alcohol parts (`hexyl acetate` for a
+  branched hexyl), 10-membered aromatic rings (`naphthalene`) and diazines
+  other than pyrimidine (now `pyrazine` / `pyridazine`).
+- IUPAC names: `iupac_name_stereo` writes E/Z descriptors for
+  stereogenic double bonds (`(E)-but-2-ene`), and the unsubstituted C1/C2
+  acids and their derivatives use the IUPAC 2013 retained preferred names
+  (`acetic acid`, `methyl acetate`, `acetamide`, `acetonitrile`,
+  `formic acid`, `formonitrile`) instead of `ethanoic acid` etc. The WASM
+  `MolHandle` gains `iupac_name_stereo()` (#1907).
 - SMARTS `[R<n>]` with n >= 1 now counts the rings an atom is in over the
   relevant cycles (the union of all minimum cycle bases), the ring list RDKit
   2026.09 uses, instead of one SSSR. Results change only where the SSSR has
@@ -428,6 +453,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Validation
 
+- Standard InChI / InChIKey for the 30 common molecules of #1906 match
+  RDKit 2026.09.3 (IUPAC InChI 1.07) 30/30; the pure-Rust approximation is
+  checked to keep its non-standard `InChI=1/` prefix.
 - Lean 4 (`formal/graph`): the bond and two-bond-path bits a
   `PreparedQuery` requires are proved never to reject a target the query
   embeds in (queries without parallel bonds; any atom order or path
