@@ -106,9 +106,9 @@ fn lost_aspects_follow_the_policy() {
 }
 
 /// Corpus sweep: SMILES -> each format, checked. Prints accepted counts and
-/// the aspects behind rejections; run with --ignored --nocapture.
+/// the aspects behind rejections (`--nocapture`). Runs on the first 40 rows
+/// by default; `SWEEP_ROWS`, `SWEEP_FORMATS` and `SWEEP_SDF` widen it.
 #[test]
-#[ignore = "corpus sweep"]
 fn corpus_checked_conversion_sweep() {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -117,7 +117,7 @@ fn corpus_checked_conversion_sweep() {
     let n: usize = std::env::var("SWEEP_ROWS")
         .ok()
         .and_then(|v| v.parse().ok())
-        .unwrap_or(1000);
+        .unwrap_or(40);
     let text: String = std::fs::read_to_string(path)
         .unwrap()
         .lines()
@@ -181,4 +181,90 @@ fn corpus_checked_conversion_sweep() {
             eprintln!("    {v:5} {k}   e.g. {}", example[&k]);
         }
     }
+}
+
+#[test]
+fn format_errors_and_field_checks() {
+    let opts = HubOptions::default();
+    let input = b"CCO ethanol\n";
+    assert!(matches!(
+        hub_convert_checked(input, "smi", "no-such-format", &opts, HubCheckPolicy::Strict),
+        Err(HubError::UnknownFormat(_))
+    ));
+    assert!(matches!(
+        hub_convert_checked(input, "no-such-format", "sdf", &opts, HubCheckPolicy::Strict),
+        Err(HubError::UnknownFormat(_))
+    ));
+    if let Some(f) = HUB_FORMATS.iter().find(|f| f.read && !f.write) {
+        assert!(matches!(
+            hub_convert_checked(input, "smi", f.id, &opts, HubCheckPolicy::Strict),
+            Err(HubError::NotWritable(_))
+        ));
+    }
+    if let Some(f) = HUB_FORMATS.iter().find(|f| f.write && !f.read) {
+        assert!(matches!(
+            hub_convert_checked(input, "smi", f.id, &opts, HubCheckPolicy::Strict),
+            Err(HubError::NotReadable(_))
+        ));
+    }
+    assert_eq!(HubCheckPolicy::parse("report"), Some(HubCheckPolicy::ReportOnly));
+    assert_eq!(HubCheckPolicy::parse("lenient"), None);
+    assert!(!HubCheckPolicy::ReportOnly.rejects(DiffStatus::Changed));
+
+    // A titled SD record with data fields and 3D coordinates, written to
+    // formats that keep different parts of it.
+    let sdf = "ethanol
+  chematic          3D
+
+  3  2  0  0  0  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.5000    0.0000    0.1000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.0000    1.0000    0.2000 O   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0
+  2  3  1  0
+M  END
+> <ID>
+1
+
+$$$$
+";
+    let mut seen = std::collections::BTreeSet::new();
+    for to in ["sdf", "smi", "xyz", "cml", "mol2", "pdb", "inchi"] {
+        let Ok(result) = hub_convert_checked(
+            sdf.as_bytes(),
+            "sdf",
+            to,
+            &opts,
+            HubCheckPolicy::ReportOnly,
+        ) else {
+            continue;
+        };
+        for r in &result.records {
+            let _ = r.worst();
+            for f in &r.fields {
+                seen.insert(format!("{}:{}", f.field, f.status));
+            }
+        }
+    }
+    assert!(seen.contains("title:preserved"), "{seen:?}");
+    assert!(seen.contains("properties:lost"), "{seen:?}");
+    assert!(seen.contains("coordinates:lost"), "{seen:?}");
+    // A SMILES record gains coordinates in SDF.
+    let r = run("CCO ethanol\n", "smi", "sdf", HubCheckPolicy::Strict);
+    let fields: Vec<String> = r.records[0]
+        .fields
+        .iter()
+        .map(|f| format!("{}:{}", f.field, f.status))
+        .collect();
+    assert!(fields.contains(&"coordinates:inferred".to_string()), "{fields:?}");
+    let empty = HubCheckedRecord {
+        index: 0,
+        title: String::new(),
+        accepted: false,
+        output: None,
+        diff: None,
+        fields: Vec::new(),
+        error: None,
+    };
+    assert_eq!(empty.worst(), DiffStatus::Unverified);
 }
