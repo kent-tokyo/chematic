@@ -1289,6 +1289,49 @@ fn general_namer_salts_aromatics_and_chains() {
         "OC(CO)(CO)CO",
         "NC(CN)(CN)CN",
         "CCCCCCC(C(C)CC)(C(C)CC)C(C)CC",
+        "[Na+].[37Cl-]",
+        "[Na+].[At-]",
+        "[Na+].[O-]C",
+        "[Na+].[O-]c1ccccc1",
+        "[Na+].[O-]CC",
+        "[Na+].[NH3+]CC(=O)[O-]",
+        "[Na+].[O-]C(=O)c1ccncc1",
+        "CC(=O)[NH2+]C",
+        "CC(=O)NC(C)=O",
+        "CC(=O)NO",
+        "NC(=O)C(=O)N",
+        "NC(=O)OC",
+        "NCCC(=O)OC",
+        "CC(=O)CCO",
+        "CC(=O)CCN",
+        "OCCC=O",
+        "NCCC=O",
+        "CCC#N",
+        "OCCC#N",
+        "CC(=O)NC=C",
+        "CC(=O)N(C)c1ccccc1",
+        "CC(=O)Nc1ccccc1",
+        "OC(=O)CCOC(C)=O",
+        "CCOC(=O)CC(=O)OCC",
+        "COC(=O)c1ccccc1C(=O)O",
+        "CC(O)=O.CC",
+        "CC(=O)OC1CCCCC1",
+        "CC(=O)Oc1ccccc1",
+        "C=CC(=O)O",
+        "C#CC(=O)O",
+        "OC(=O)C(=O)O",
+        "NC(N)=O",
+        "CC(=O)NN",
+        "NCC(=O)N(C)C",
+        "OC(=O)C[N+](C)(C)C",
+        "CC(C)(C)OC(=O)N",
+        "Oc1ccccc1O.O",
+        "[Na+].[O-]C(=O)C.C",
+        "[Na+].[O-]C(=O)C[O-]",
+        "[NH4+].[Cl-]",
+        "[Na+].[Na+]",
+        "[Cl-].[Cl-]",
+        "[K+].[O-]C(=O)c1ccccc1O",
     ] {
         let _ = name(&mol(smiles));
     }
@@ -1345,6 +1388,49 @@ fn ring_parents_and_out_of_scope_rings() {
         "OC1(O)CCCCC1",
         "NC1=CC=CC=C1",
         "C1=CC=C(C=C1)C=O",
+    ] {
+        let _ = name(&mol(smiles));
+    }
+}
+
+#[test]
+fn multiplied_complex_substituents() {
+    for (smiles, expected) in [
+        (
+            "CC(C)c1cc(C(C)C)cc(C(C)C)c1",
+            "1,3,5-tris(propan-2-yl)benzene",
+        ),
+        (
+            "c1cc(C(C)C)c(C(C)C)c(C(C)C)c1",
+            "1,2,3-tris(propan-2-yl)benzene",
+        ),
+        (
+            "CC(C)(C)c1cc(C(C)(C)C)cc(C(C)(C)C)c1",
+            "1,3,5-tri-tert-butylbenzene",
+        ),
+        (
+            "OC(=O)c1cc(C(C)C)cc(C(C)C)c1",
+            "3,5-bis(propan-2-yl)benzoic acid",
+        ),
+        (
+            "OCC(C(C)C)(C(C)C)C(C)C",
+            "3-methyl-2,2-bis(propan-2-yl)butan-1-ol",
+        ),
+        (
+            "NC(=O)C(CC(C)C)(CC(C)C)CC(C)C",
+            "4-methyl-2,2-bis(2-methylpropyl)pentanamide",
+        ),
+        (
+            "c1ccccc1C(C(C)C)(C(C)C)C(C)C",
+            "[2,4-dimethyl-3-(propan-2-yl)pentan-3-yl]benzene",
+        ),
+    ] {
+        assert_eq!(name(&mol(smiles)).unwrap(), expected, "{smiles}");
+    }
+    for smiles in [
+        "CC(C)c1cc(C(C)C)c(C(C)C)cc1C(C)C",
+        "CC(C)c1c(C(C)C)c(C(C)C)c(C(C)C)c(C(C)C)c1C(C)C",
+        "c1ccccc1C(C(C(C)C)C(C)C)(C(C(C)C)C(C)C)C",
     ] {
         let _ = name(&mol(smiles));
     }
