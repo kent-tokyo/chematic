@@ -79,6 +79,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Space-group table: `chematic_mol::space_group` / `chematic.space_group`
+  map Hermann-Mauguin names (full, short, `P2(1)/c`, `R -3:H`), IT numbers
+  and Hall symbols to the 530 International Tables settings plus 34 common
+  extras, with operations generated from the Hall symbol. All 564 operation
+  sets equal gemmi 0.7.5's; the 530 standard ones also equal spglib 2.8.0's.
+  Names that fit several settings (unstated origin choice) are refused with
+  the candidates listed. See `docs/reference/space-groups.md`.
+- `cif_molecules` now fills the cell of a CIF that declares its space
+  group but lists no operations (Hall symbol, else name, else a number with
+  one standard setting; rhombohedral axes from the cell) instead of
+  refusing it; `space_group_table = false` restores the refusal. New
+  `parse_cif_periodic_structure_with_space_group` does the same for
+  periodic structures, and `write_cif_periodic_structure_with_space_group`
+  writes an asymmetric unit with its space-group name, Hall symbol and
+  operation list.
+- BigSMILES copolymers: `read_bigsmiles` / `AnnotatedMol.from_bigsmiles`
+  convert a stochastic object with several repeat units into a `COP`
+  S-group (`SUBTYPE RAN`) with one child `SRU` per unit, and
+  `write_bigsmiles` / `to_bigsmiles` write such a molecule (or one read from
+  a MOL block) back. RDKit 2026.09.3 reads the written V2000/V3000 blocks
+  with the same S-groups, and its V3000 output converts back (10/10 cases).
 - RDKit `EmbedParameters` `useRandomCoords`, `boxSizeMult`, `randNegEig`,
   `optimizerForceTol` and `basinThresh` for RDKit-compatible embedding:
   Python `Mol.rdkit_embed` / `rdkit_embed_multiple_confs` keyword arguments of
