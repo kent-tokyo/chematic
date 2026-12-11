@@ -85,10 +85,15 @@ def formula(counts) -> str:
 
 
 def canonical(smiles: str) -> str | None:
-    mol = Chem.MolFromSmiles(smiles)
-    if mol is None:
+    # Any RDKit failure (parse, sanitisation, or the re-sanitisation inside
+    # RemoveHs) marks the molecule invalid rather than stopping the run.
+    try:
+        mol = Chem.MolFromSmiles(smiles)
+        if mol is None:
+            return None
+        return Chem.MolToSmiles(Chem.RemoveHs(mol))
+    except Exception:
         return None
-    return Chem.MolToSmiles(Chem.RemoveHs(mol))
 
 
 def heavy_formulas(smiles: set[str]) -> set[str]:

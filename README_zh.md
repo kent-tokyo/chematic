@@ -36,7 +36,7 @@ Python、Rust、Node.js 和浏览器应用共用同一个 Rust 内核。
 
 数值为在一台 Apple M4 上单线程、以全新进程多次运行已发布 wheel（RDKit 2026.9.3；TPSA 为 2025.09.3）的中位数。SMARTS 测试中，chematic 对每个分子用一次批量调用（`SmartsSet`）匹配全部 100 个模式，而 RDKit 按模式逐个调用；两者均使用预编译模式。这些是特定任务和单台主机上的结果，并非整个工具包的排名；chematic 也并非处处更快，例如重复相似性查询在首次调用之后 FPSim2 更快。记录：[SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [全部速度对比](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
-**与六个工具包对比。** 在一台 GitHub Linux x86-64 运行器上处理 100 万条 ChEMBL 分子，chematic 在 16 项操作中有 **14 项最快**（对比 RDKit、Open Babel、Indigo、CDK、FPSim2、chemfp）。与次快的工具包相比，解析快 2.5 倍、canonical SMILES 快 4.9 倍、InChI 快 4.3 倍、ECFP4 快 4.0 倍、SDF 读取快 2.7 倍、SDF 写出快 7.5 倍、MCS 快 14 倍、互变异构体标准化快 48 倍。4 线程时，ECFP4 比 RDKit 快 17 倍，SMARTS 快 26 倍。**相似性搜索则是 FPSim2 和 chemfp 更快**。本次测试中的 chematic 由源码构建，部分操作比较的是同一任务而非完全相同的输出。[六工具对比记录](https://github.com/kent-tokyo/chematic/pull/1887)
+**与六个工具包对比。** 在一台 GitHub Linux x86-64 运行器上处理 100 万条 ChEMBL 分子，chematic 在 16 项操作中有 **14 项最快**（对比 RDKit、Open Babel、Indigo、CDK、FPSim2、chemfp）。与次快的工具包相比，解析快 2.5 倍、canonical SMILES 快 4.9 倍、InChI 快 4.3 倍、ECFP4 快 4.0 倍、SDF 读取快 2.7 倍、SDF 写出快 7.5 倍、MCS 快 14 倍、互变异构体标准化快 48 倍。4 线程时，ECFP4 比 RDKit 快 17 倍，SMARTS 快 26 倍。**相似性搜索则是 FPSim2 和 chemfp 更快**；x86-64 构建现已面向 x86-64-v2（硬件 POPCNT），相似性搜索将用下一版本的 wheel 重新测量。本次测试中的 chematic 由源码构建，部分操作比较的是同一任务而非完全相同的输出。[六工具对比记录](https://github.com/kent-tokyo/chematic/pull/1887)
 
 ## 安装
 
@@ -47,6 +47,8 @@ npm install @kent-tokyo/chematic
 ```
 
 安装 Python wheel 无需 C/C++ 编译器。在浏览器中，WebAssembly 可直接在用户设备上处理分子数据。
+
+自下一版本起，只需要 SMILES、SMARTS、指纹、常用描述符和 2D SVG 的网页可以使用更小的 `@kent-tokyo/chematic-lite` 包（gzip 后约 0.75 MB，完整包为 4.8 MB，结果与完整包相同；[README](crates/chematic-wasm-lite/README.md)）。
 
 ### v1.3.4 范围
 
@@ -59,7 +61,9 @@ npm install @kent-tokyo/chematic
 - 求出多个分子的最大公共子结构（MCS）。
 - 将分子和反应绘制为 SVG，用于网页和报告。
 - 使用 IUPAC 库计算标准 InChI 和 InChIKey（Rust 和 Python；WASM 自下一版本起）。
-- 从 mmCIF 读取蛋白质、核酸和配体复合物：基于 CCD 的配体提取、序列、生物组装体、接触、叠合、二硫键、金属配位和二级结构。选择、局部提取和写出见[路线图](ROADMAP.md#structural-biology-plan)。
+- 从 mmCIF 读取蛋白质、核酸和配体复合物：基于 CCD 的配体提取、序列、生物组装体、接触、叠合、二硫键、金属配位和二级结构。`main` 上已为下一版本加入：用统一的 API 选择原子、提取选区的局部环境（包括跨组装体副本），以及将选区写出为 mmCIF 或 PDB、将配体写出为 SDF 和 JSON（[结构生物学计划](ROADMAP.md#structural-biology-plan)）。
+- 从小分子晶体 CIF 构建完整且对称不重复的分子（`cif_molecules`，自下一版本起；[晶体范围](docs/reference/crystal_scope.md)）。
+- 在使用数据之前先检查（自下一版本起）：逐条检查 SDF 文件（`chematic validate`），对每种输出格式写出后读回核对（`chematic convert --checked`），按方面比较两个文件或分子（`chematic diff`），并解释 SMARTS 查询为何不匹配（[SMARTS 不匹配说明](docs/reference/smarts-explain.md)、[SDF 检查](docs/reference/sdf-validate.md)、[带检查的转换](docs/reference/checked-conversion.md)）。
 - 读写 MD 轨迹（XTC、TRR、DCD 等），计算 RMSD、RMSF 和径向分布函数；从体积网格（Cube、MRC、XSF、DelPhi PHI）提取等值面。
 
 ## 如何确认正确性
@@ -68,8 +72,8 @@ chematic 将保证强度分为三个层级，并为每项结论标明层级。
 
 | 层级 | 含义 | 当前适用范围 |
 |---|---|---|
-| **已证明** | 由 Lean 4 检查的定理，没有 `sorry`，只使用 Lean 的标准公理。 | Kekulé 赋值（图论部分）：检查器恰好判定该规范；参考搜索是可靠且完备的，**当且仅当**不存在赋值时才找不到。[formal/kekule](formal/kekule/README.md)<br>图编辑（参考模型）：删除原子或键以及重新编号后，每个原子、键、键方向和立体标记都仍位于同一实体上；恒等重排不改变任何内容，因此属性不会丢失。MCS 证书：嵌入检查器恰好判定该规范，且与 `G` 一样大的嵌入就是 `G` 本身。MCS 精确参考：对于默认的双输入目标，Lean 搜索枚举所有对应关系，且其最优值确实可达。SMARTS 预筛选：原子数和必需元素筛选不会排除真实匹配。阈值 MCS：三个成对最大值中的最大者是所有至少在一对中有效的候选的上界。MCS 可达性剪枝：按元素的上界不会剪掉有效的扩展。[formal/graph](formal/graph/README.md) |
-| **由已证明的检查器判定** | 用已证明的检查器在生成输入和真实分子上判定 Rust 的输出。 | Rust `kekulize` 在约 220 万个随机图和约 3.3 万个分子上：没有无效赋值，也没有错误拒绝。该过程还发现了 SMILES 解析器的一个缺陷（原子与自身闭环，`C11`），现已修复。每当 Rust 的 Kekulé 化代码变更时都会在 CI 中重新运行。<br>Rust 图编辑：约 95 万个编辑步骤逐字段与参考模型比较，没有不一致。Rust MCS：返回的查询必须能嵌入两个输入，不小于 Lean 已验证的任何公共子图，且交换输入或重新编号后大小不变。由此发现了一个真实缺陷（穷举 MCS 可能偏小且依赖输入顺序），已在 #1371 中修复（随 v1.2.9 发布）。对于不超过 6 个原子的输入，Rust 穷举 MCS 在两种输入顺序下都等于 Lean 的最优值（1,266 次比较）。<br>SMARTS 预筛选：4,106 个仅含原子的查询在两个 Rust 匹配 API 与 Lean 中给出相同的匹配结果。 |
+| **已证明** | 由 Lean 4 检查的定理，没有 `sorry`，只使用 Lean 的标准公理。 | Kekulé 赋值（图论部分）：检查器恰好判定该规范；参考搜索是可靠且完备的，**当且仅当**不存在赋值时才找不到。[formal/kekule](formal/kekule/README.md)<br>图编辑（参考模型）：删除原子或键以及重新编号后，每个原子、键、键方向和立体标记都仍位于同一实体上；恒等重排不改变任何内容，因此属性不会丢失。MCS 证书：嵌入检查器恰好判定该规范，且与 `G` 一样大的嵌入就是 `G` 本身。MCS 精确参考：对于默认的双输入目标，Lean 搜索枚举所有对应关系，且其最优值确实可达。SMARTS 预筛选：原子数和必需元素筛选，以及预编译查询要求的键与三原子路径位，都不会排除真实匹配（适用于没有平行键的查询，与原子顺序和路径方向无关）。阈值 MCS：三个成对最大值中的最大者是所有至少在一对中有效的候选的上界。MCS 可达性剪枝：按元素的上界不会剪掉有效的扩展。[formal/graph](formal/graph/README.md) |
+| **由已证明的检查器判定** | 用已证明的检查器在生成输入和真实分子上判定 Rust 的输出。 | Rust `kekulize` 在约 220 万个随机图和约 3.3 万个分子上：没有无效赋值，也没有错误拒绝。该过程还发现了 SMILES 解析器的一个缺陷（原子与自身闭环，`C11`），现已修复。每当 Rust 的 Kekulé 化代码变更时都会在 CI 中重新运行。<br>Rust 图编辑：约 95 万个编辑步骤逐字段与参考模型比较，没有不一致。Rust MCS：返回的查询必须能嵌入两个输入，不小于 Lean 已验证的任何公共子图，且交换输入或重新编号后大小不变。由此发现了一个真实缺陷（穷举 MCS 可能偏小且依赖输入顺序），已在 #1371 中修复（随 v1.2.9 发布）。对于不超过 6 个原子的输入，Rust 穷举 MCS 在两种输入顺序下都等于 Lean 的最优值（1,266 次比较）。<br>SMARTS 预筛选：4,106 个仅含原子的查询在两个 Rust 匹配 API 与 Lean 中给出相同的匹配结果。Rust 生成的键与三原子路径位在 300,054 个生成的和 7,000 个 ChEMBL 查询/目标对上与 Lean 参考值一致，0 个不一致；只在目标一侧按单一方向读取路径的错误实现会被固定用例发现。 |
 | **差分测试** | 在固定语料上与独立实现比较输出，并记录版本和 SHA-256。 | 已发布的 1.2.13 wheel 与 RDKit 2026.9.3：8 项描述符和指纹运算在 1,000 行上全部一致；在 6,000 行 ChEMBL/NCI 数据上，所有 SMARTS、分子查询、`useChirality`、`SubstructLibrary` 和 `TautomerQuery` 比较均一致。[v1.2.13 记录](benchmarks/2026-12-05-v1213-published-comparison.md) 在 `main` 上，考虑手性的子结构搜索与 RDKit 的 310,149 次有序比较中没有不一致。<br>在预先登记的未使用数据上与 RDKit 2026.09.3 比较：1,201 个新 PDB 组分的立体化学差异为零；带 FMCS 选项的 MCS 在 2,412 次比较中无不一致；2D 和反应绘图的碰撞与交叉少于 RDKit 和 Indigo。[最新结果](benchmarks/README.md#latest-results-against-rdkit) |
 
 超出文档范围时，API **安全失败**：返回类型化错误或诊断信息，而不是近似结果
