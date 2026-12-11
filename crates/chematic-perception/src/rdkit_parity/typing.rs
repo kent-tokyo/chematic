@@ -707,7 +707,15 @@ fn verdict_with_typing(
     if !typing.keep.iter().any(|&keep| keep) {
         return Some((FxHashSet::default(), FxHashSet::default()));
     }
-    let rings = parity_ring_set(mol, &typing.keep, allow_ranks)?;
+    let by_system = if allow_ranks {
+        ring_set_by_system(mol, &typing.keep)
+    } else {
+        None
+    };
+    let rings = match by_system {
+        Some(rings) => rings,
+        None => parity_ring_set(mol, &typing.keep, allow_ranks)?,
+    };
     typing.apply_macrocycle_bridge_rule(mol, &rings);
     let ring_atoms: Vec<&[AtomIdx]> = rings
         .iter()
@@ -832,6 +840,111 @@ fn candidate_component_mask(
             ring_atom[atom] && keep_root[labels[atom] as usize]
         })
         .collect()
+}
+
+/// The rings [`parity_ring_set`] returns (with ranks allowed), computed per
+/// ring system instead of by one relevant-cycle search over the molecule.
+///
+/// A ring system (2-edge-connected component) with as many cyclic bonds as
+/// atoms is a single simple cycle: that cycle is its only relevant cycle and
+/// is read off the graph. Relevant cycles of the remaining kept systems come
+/// from a search restricted to their bonds. Cycles of different systems
+/// share no bond, so the restriction neither changes which cycles are
+/// relevant nor their relative order, and the verdict consumes rings per
+/// fused group, so the order between systems is irrelevant. `None` (use the
+/// whole-molecule search) when a bond is ring-ineligible for one of the two
+/// ring models, when an unkept system is not a simple cycle (its cycles count
+/// toward the search cap), or when the cap could be reached.
+fn ring_set_by_system(mol: &Molecule, keep: &[bool]) -> Option<Vec<Vec<AtomIdx>>> {
+    const CAP: usize = 10_000;
+    if !mol.bonds().all(|(_, bond)| {
+        matches!(
+            bond.order,
+            BondOrder::Single
+                | BondOrder::Double
+                | BondOrder::Triple
+                | BondOrder::Quadruple
+                | BondOrder::Aromatic
+                | BondOrder::Up
+                | BondOrder::Down
+        )
+    }) {
+        return None;
+    }
+    let cyclic = crate::sssr::ring_bond_flags_shared(mol);
+    let components = crate::sssr::ring_components_shared(mol);
+    let n = mol.atom_count();
+    let systems = components.count as usize;
+    let mut atoms = vec![0u32; systems];
+    let mut bonds = vec![0u32; systems];
+    let mut ring_atom = vec![false; n];
+    for (index, bond) in mol.bonds() {
+        if cyclic[index.0 as usize] {
+            bonds[components.label[bond.atom1.0 as usize] as usize] += 1;
+            ring_atom[bond.atom1.0 as usize] = true;
+            ring_atom[bond.atom2.0 as usize] = true;
+        }
+    }
+    for atom in 0..n {
+        if ring_atom[atom] {
+            atoms[components.label[atom] as usize] += 1;
+        }
+    }
+    let simple = |label: u32| atoms[label as usize] == bonds[label as usize];
+    let mut simple_systems = 0usize;
+    let mut fused_kept = false;
+    for label in 0..systems as u32 {
+        if bonds[label as usize] == 0 {
+            continue;
+        }
+        if simple(label) {
+            simple_systems += 1;
+        } else {
+            let kept = (0..n).any(|atom| keep[atom] && components.label[atom] == label);
+            if !kept {
+                return None;
+            }
+            fused_kept = true;
+        }
+    }
+    let mut seen = vec![false; n];
+    let mut rings = Vec::new();
+    for start in 0..n {
+        if !keep[start] || seen[start] || !simple(components.label[start]) {
+            continue;
+        }
+        let mut ring = vec![AtomIdx(start as u32)];
+        seen[start] = true;
+        let mut current = AtomIdx(start as u32);
+        while let Some((next, _)) = mol.neighbors(current).find(|&(other, bond)| {
+            cyclic[bond.0 as usize] && !seen[other.0 as usize]
+        }) {
+            seen[next.0 as usize] = true;
+            ring.push(next);
+            current = next;
+        }
+        rings.push(ring);
+    }
+    if fused_kept {
+        let graph: Vec<(usize, usize, bool)> = mol
+            .bonds()
+            .map(|(index, bond)| {
+                let (a, b) = (bond.atom1.0 as usize, bond.atom2.0 as usize);
+                let fused = cyclic[index.0 as usize] && keep[a] && !simple(components.label[a]);
+                (a, b, fused)
+            })
+            .collect();
+        let fused = crate::relevant_cycles_from_graph(n, &graph, CAP).ok()?;
+        if fused.len() + simple_systems > CAP {
+            return None;
+        }
+        rings.extend(
+            fused
+                .into_iter()
+                .map(|ring| ring.into_iter().map(|atom| AtomIdx(atom as u32)).collect()),
+        );
+    }
+    Some(rings)
 }
 
 fn parity_ring_set(

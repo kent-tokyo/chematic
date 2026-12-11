@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Performance
 
+- RDKit-parity aromaticity reads the ring of every ring system that is a
+  single simple cycle straight off the graph and runs the relevant-cycle
+  search only over the remaining fused systems. On 2,000 ChEMBL molecules
+  (parse + descriptor) TPSA takes 6% and RDKit Morgan 5% fewer
+  instructions, and Kekulé-written inputs 17% fewer for perception; every
+  aromatic view, TPSA, fingerprint and SMARTS result is unchanged.
 - `SmartsSet` counts only the bond and two-bond-path features that some
   pattern in the set needs, in a dense per-set slot array instead of a
   per-molecule hash map, and classifies each target bond once. Matching 100
