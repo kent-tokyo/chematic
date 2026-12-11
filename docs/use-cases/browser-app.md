@@ -147,6 +147,7 @@ Native Python/Rust timings do not transfer to browser workflows.
 - `parse_smiles(smiles)` — returns a `MolHandle` with all descriptor methods (throws a string on invalid input; call `.free()` once done with it)
 - `new MhfpLshHandle(numHashes)` / `.add_smiles(smiles)` / `.query_json(smiles, threshold)` — MinHash LSH approximate nearest-neighbour index
 - `sdf_to_records_json(text)` — parse SDF file contents to an array of `{smiles, name, properties, stereo_diagnostics}` (or `null` for a record that failed to parse)
+- `smarts_match_atoms(smarts, mol)` — JSON array of matches (atom indices). Query isotopes are checked as in RDKit (`[13C]` does not match an unlabelled carbon); `smarts_match_atoms_with_config(smarts, mol, '{"useChirality": true, "useIsotopes": true}')` sets both options explicitly, and `{"useIsotopes": false}` ignores isotopes
 - `mol.depict_svg()` / `depict_svg_grid_highlighted(smilesBlock, cols, matchSmarts)` — 2D structure rendering
 - [Live demo](https://kent-tokyo.github.io/chematic/playground/) — try WASM in the browser now
 - [Local Compound Explorer](https://kent-tokyo.github.io/chematic/explorer/) — load, filter, and compare a batch of compounds entirely in the browser

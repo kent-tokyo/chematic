@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Performance
 
+- `SmartsSet` counts only the bond and two-bond-path features that some
+  pattern in the set needs, in a dense per-set slot array instead of a
+  per-molecule hash map, and classifies each target bond once. Matching 100
+  PAINS patterns over 2,000 ChEMBL molecules (parse + perception + match)
+  takes 18% fewer instructions; the matching indices are unchanged.
+- SMILES parsing reserves the atom and bond arrays from the input length
+  (letters bound the atoms, ring-closure digits the extra bonds), removing
+  repeated growth: 11% fewer instructions for parse alone on the same
+  2,000 molecules, same molecules out.
 - x86-64 wheels and binaries built from this repository target x86-64-v2
   (SSE4.2 and POPCNT; every x86-64 CPU since 2009). Bit counts now use the
   hardware instruction: Tanimoto threshold search over 50,000 fingerprints
@@ -48,6 +57,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   record by writing it alone, reading it back and comparing it with the
   source; `strict`, `allow_loss` and `report_only` policies, per-record
   reasons, and title / data-field / coordinate reports.
+- `chematic validate` (CLI), `chematic.validate_sdf` (Python) and
+  `chematic_mol::sdf_validate` (Rust): check every record of an SDF file
+  (plain or gzip) and report accepted / accepted-with-warnings / rejected
+  with issue codes (`malformed_record`, `invalid_valence`,
+  `kekulization_failure`, ...), 1-based line and byte offset. Bad records
+  never stop the run, memory does not grow with the record count, accepted
+  and rejected records are written as their exact source text, runs can be
+  checkpointed and resumed, and the CLI exits 0 / 1 / 2 / 3 for all
+  accepted / some rejected / argument error / I/O error.
 - SMARTS mismatch explanation (`chematic_smarts::explain_substructure`,
   `explain_smarts`): when a SMARTS query does not match, reports which
   query-atom and query-bond conditions block it. Each atom expression is
@@ -225,6 +243,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   inputs on such ring systems still raise.
 
 ### Changed
+
+- SMARTS `[R<n>]` with n >= 1 now counts the rings an atom is in over the
+  relevant cycles (the union of all minimum cycle bases), the ring list RDKit
+  2026.09 uses, instead of one SSSR. Results change only where the SSSR has
+  equally small alternatives (macrocycles joining fused systems, cages such
+  as adamantane). On the rdkit-js 10k corpus the 43 `R<n>` patterns of RDKit's
+  data files now give the same 11,351 molecule/pattern hits as RDKit
+  2026.09.3 (previously 1 missing, 17 extra). `[R]`, `[!R]` and `[R0]` are
+  unchanged. Past 4,096 relevant cycles the count falls back to the SSSR.
+
+- WASM: `smarts_match_atoms`, `smarts_match_atoms_with_chirality`,
+  `match_smarts_smiles` and `smarts_match_atoms_with_config` (when
+  `useIsotopes` is not given) now check isotopes in the query, as RDKit and
+  chematic's Rust and Python APIs already did: `[13C]` no longer matches an
+  unlabelled carbon. Pass `{"useIsotopes": false}` to
+  `smarts_match_atoms_with_config` for the previous behaviour.
 
 - Bond perception from coordinates (format hub, e.g. `convert(xyz, "xyz",
   "smi")`) places formal charges better. A stated total charge, from the new
