@@ -6302,7 +6302,9 @@ def find_mcs_checked(
     was cut off by the deadline before proving ``mcs`` optimal. If the input-size
     or search-node limit is reached, raises ``ChematicInputError`` with category
     ``"resource_limit"`` and code ``"mcs_resource_limit"`` instead of returning
-    ``was_timed_out=False``. ``max_search_nodes`` overrides the native default when set.
+    ``was_timed_out=False``. Without ``timeout_ms`` the search stops at a default
+    node limit; with ``timeout_ms`` the timeout alone bounds it, as in RDKit
+    ``FindMCS``. ``max_search_nodes`` sets a node limit in either case.
 
     Example::
 
