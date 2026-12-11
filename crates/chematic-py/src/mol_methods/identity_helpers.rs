@@ -93,6 +93,21 @@ pub(super) fn rdkit_embed_options(
     })
 }
 
+pub(super) fn rdkit_embed_extra_options(
+    use_random_coords: bool,
+    box_size_mult: f64,
+    rand_neg_eig: bool,
+    optimizer_force_tol: f64,
+    basin_thresh: f64,
+) -> chematic_3d::rdkit_embed::RdkitEmbedExtraOptions {
+    chematic_3d::rdkit_embed::RdkitEmbedExtraOptions::default()
+        .with_random_coords(use_random_coords)
+        .with_box_size_mult(box_size_mult)
+        .with_rand_neg_eig(rand_neg_eig)
+        .with_optimizer_force_tol(optimizer_force_tol)
+        .with_basin_thresh(basin_thresh)
+}
+
 pub(super) fn map_rdkit_embed_error(error: RdkitEmbedError) -> PyErr {
     match error {
         RdkitEmbedError::Failed => pyo3::exceptions::PyRuntimeError::new_err(error.to_string()),

@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Performance
 
+- `SmartsSet` target screening is cheaper: bond classes are evaluated once
+  per distinct bond order instead of per bond, label-pair edge counts use a
+  dense table instead of hashed keys when the set has at most about 100
+  distinct atom labels, two-bond path filtering uses a bit set, and atom
+  degree and hydrogen count come from one neighbour pass. With the release
+  build profile, 2,000 ChEMBL molecules (parse + match against 100 PAINS
+  patterns) take 7% fewer instructions. Matches are unchanged against main on
+  36k molecules for both the 100-pattern set and the 480-pattern PAINS
+  catalog plus 20 extra patterns.
 - RDKit-model gate and ring work trimmed: the parse-time check of whether a
   molecule needs RDKit's own sanitization judges two-ring aromatic systems
   (indole, quinoline, purine, ...) ring by ring from their three paths
@@ -74,6 +83,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `rdkit_mmff_optimize_json(coords_json, max_iters, variant)`: RDKit-compatible
   MMFF94/MMFF94s energy and `MMFFOptimizeMolecule` at caller coordinates, the
   same kernels as Python `Mol.rdkit_mmff_energy` / `rdkit_mmff_optimize`.
+- RDKit `EmbedParameters` `useRandomCoords`, `boxSizeMult`, `randNegEig`,
+  `optimizerForceTol` and `basinThresh` for RDKit-compatible embedding:
+  Python `Mol.rdkit_embed` / `rdkit_embed_multiple_confs` keyword arguments of
+  the same names, Rust `RdkitEmbedExtraOptions` with
+  `rdkit_embed_molecule_ext` / `rdkit_embed_multiple_confs_ext`. Random starts
+  embed in four dimensions, run the fourth-dimension minimization and use
+  `basinThresh = 1e8`, as RDKit does. Against RDKit 2026.09.3 (seed 42,
+  RDKit.js 10k sample): 179/180 single embeddings within 0.01 Å (the miss is
+  a salt whose two-fragment embedding already differs without random
+  coordinates) and 40/40 three-conformer ensembles (seed 7).
 - MCP tool `explain_smarts`: why a SMARTS pattern does or does not match a
   molecule, with the causing conditions, the target atoms and bonds where
   they fail, and alternative SMARTS re-checked with `smarts_match`. The match
@@ -317,6 +336,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   inputs on such ring systems still raise.
 
 ### Changed
+- MCS from Python and WASM: when `timeout_ms` / `timeoutMs` is given and no
+  node limit is, the timeout alone bounds the search, as in RDKit `FindMCS`.
+  Before, the default one-million-node cap stopped hard pairs after 0.2-0.5 s
+  with a `resource_limit` error long before the timeout. On the 200 ChEMBL
+  pairs of the toolkit-landscape aligned MCS lane, the 3 pairs only RDKit
+  finished now finish in 0.4-1.8 s with RDKit's atom and bond counts (RDKit
+  1.8-9.8 s), and 5 more pairs that neither finished before now finish
+  under the 10 s timeout. An explicit `max_search_nodes` still applies.
 
 - IUPAC names cover many more structures (#1907): a general namer, used
   when the specific ones refuse, handles one benzene ring plus saturated
@@ -492,8 +519,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   difference 0). On macOS arm64, MMFF energies agree for 492/492 (within
   1e-11), but seeded coordinates agree for only 206/492 and optimized
   coordinates for 469/479: RDKit's clang build fuses multiply-adds where the
-  compiler chooses. There, only energies are gated, and a smoothed-bounds
-  lane records where the paths first diverge.
+  compiler chooses. There, only energies are gated. A smoothed-bounds lane
+  shows where the paths first diverge: bounds are bit-identical on Linux and
+  Windows (492/492) but on macOS arm64 only 8/492 (differences up to
+  1.4e-14 Å). The WASM build matches MMFF energies 492/492 (within 2e-13).
 - Standard InChI / InChIKey for the 30 common molecules of #1906 match
   RDKit 2026.09.3 (IUPAC InChI 1.07) 30/30; the pure-Rust approximation is
   checked to keep its non-standard `InChI=1/` prefix.
