@@ -422,6 +422,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   direction). The bits Rust builds equal the Lean reference on 300,054
   generated and 7,000 ChEMBL query/target pairs, and a screen that reads
   target paths in one direction only is caught. No behaviour change.
+- Lean 4 (`formal/graph`): an exhaustive reference for SMARTS matches with
+  single, double, any and unspecified bonds is proved to answer yes exactly
+  when a valid atom assignment exists. On 300,051 queries (≤ 4 atoms) and
+  targets (≤ 6 atoms) the plain, perceived and prepared matchers have 0 false
+  positives and 0 false negatives against it.
 - 3D holdout v6 (pre-registered, 300 PDB ligands released 2021H1, three
   seeds, RDKit 2026.09.3): the basin first pick passed every rule (top-1 290
   vs 282 energy first, top-5/top-10 equal at 479/520). The gain is about 1 %
