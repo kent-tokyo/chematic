@@ -297,7 +297,17 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_smiles(&mut self) -> Result<Molecule, SmilesError> {
-        let mut mol = MoleculeBuilder::new();
+        // Every atom spends at least one letter (or `*`), and every bond
+        // beyond the spanning tree spends a ring-closure digit or `%`, so
+        // these counts bound the graph and avoid growing the primary arrays
+        // one element at a time.
+        let (letters, closures) = self.src.iter().fold((0usize, 0usize), |(l, c), &b| {
+            (
+                l + usize::from(b.is_ascii_alphabetic() || b == b'*'),
+                c + usize::from(b.is_ascii_digit() || b == b'%'),
+            )
+        });
+        let mut mol = MoleculeBuilder::with_capacity(letters, letters + closures);
         let mut open_rings = OpenRings::new();
         let mut fragment_starts: smallvec::SmallVec<[AtomIdx; 4]> = smallvec::smallvec![AtomIdx(0)];
 

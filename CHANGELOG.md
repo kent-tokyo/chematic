@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Performance
 
+- `SmartsSet` counts only the bond and two-bond-path features that some
+  pattern in the set needs, in a dense per-set slot array instead of a
+  per-molecule hash map, and classifies each target bond once. Matching 100
+  PAINS patterns over 2,000 ChEMBL molecules (parse + perception + match)
+  takes 18% fewer instructions; the matching indices are unchanged.
+- SMILES parsing reserves the atom and bond arrays from the input length
+  (letters bound the atoms, ring-closure digits the extra bonds), removing
+  repeated growth: 11% fewer instructions for parse alone on the same
+  2,000 molecules, same molecules out.
 - x86-64 wheels and binaries built from this repository target x86-64-v2
   (SSE4.2 and POPCNT; every x86-64 CPU since 2009). Bit counts now use the
   hardware instruction: Tanimoto threshold search over 50,000 fingerprints
