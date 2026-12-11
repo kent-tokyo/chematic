@@ -796,11 +796,17 @@ def mcs_aligned_check(res, order, cap=20):
         t_c = sum(ca[i]["seconds"] for i in both)
         t_o = sum(ob[i]["seconds"] for i in both)
         ratio = f"{t_o / t_c:.1f}x" if t_c else "n/a"
+
+        def p95(rows, idx):
+            xs = sorted(rows[i]["seconds"] for i in idx)
+            return xs[min(len(xs) - 1, int(0.95 * len(xs)))] if xs else float("nan")
+
         lines.append(
             f"- mcs_aligned vs {other}: completed chematic {sum(r['completed'] for r in ca)}/{len(ca)}, "
             f"{other} {sum(r['completed'] for r in ob)}/{len(ob)}; both completed {len(both)}, "
             f"same atom/bond counts {len(same)}/{len(both)}; time on both-completed pairs "
-            f"chematic {t_c:.2f} s, {other} {t_o:.2f} s ({ratio})")
+            f"chematic {t_c:.2f} s, {other} {t_o:.2f} s ({ratio}); p95 per pair on both-completed "
+            f"pairs chematic {p95(ca, both):.3f} s, {other} {p95(ob, both):.3f} s")
         diff = [i for i in both if i not in set(same)]
         for i in diff[:cap]:
             lines.append(f"  - pair {i}: chematic {size(ca[i]['smarts'])} vs {other} {size(ob[i]['smarts'])}")
