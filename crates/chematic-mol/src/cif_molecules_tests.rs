@@ -729,3 +729,18 @@ fn nitrile_and_ammonium_need_no_change() {
     assert!(nitrile.bonds().any(|(_, b)| b.order == BondOrder::Triple));
     assert!(charges(&s.molecules[1]).iter().all(|&c| c == 0));
 }
+
+#[test]
+fn nitro_group_stays_charge_separated() {
+    let s = run10(
+        "C1 C 5 6.397 5 1 . .\nC2 C 6.21 5.698 5 1 . .\nC3 C 6.21 4.302 5 1 . .\n\
+         C4 C 5 3.603 5 1 . .\nC5 C 3.79 4.302 5 1 . .\nC6 C 3.79 5.698 5 1 . .\n\
+         H2 H 7.15 6.24 5 1 . .\nH3 H 7.15 3.76 5 1 . .\nH4 H 5 2.52 5 1 . .\n\
+         H5 H 2.85 3.76 5 1 . .\nH6 H 2.85 6.24 5 1 . .\n\
+         N1 N 5 7.87 5 1 . .\nO1 O 6.08 8.44 5 1 . .\nO2 O 3.92 8.44 5 1 . .\n",
+    );
+    let mut q = charges(&s.molecules[0]);
+    q.sort_unstable();
+    assert_eq!(q.first(), Some(&-1));
+    assert_eq!(q.last(), Some(&1));
+}

@@ -91,6 +91,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `write_bigsmiles` / `to_bigsmiles` write such a molecule (or one read from
   a MOL block) back. RDKit 2026.09.3 reads the written V2000/V3000 blocks
   with the same S-groups, and its V3000 output converts back (10/10 cases).
+- MCP tool `explain_smarts`: why a SMARTS pattern does or does not match a
+  molecule, with the causing conditions, the target atoms and bonds where
+  they fail, and alternative SMARTS re-checked with `smarts_match`. The match
+  decision is `smarts_match`'s own (no aromaticity re-perception); on the 319
+  explainer fixtures and 24 fixed feature cases (aromatic, Kekulé, ring,
+  isotope, stereo, recursive) every decided case agrees with `smarts_match`.
+- MCP tool `find_mcs_checked`: the `find_mcs` result plus `search_status`
+  (`exhaustive`, `timed_out`, `resource_limited`), so a client can tell a
+  proven maximum from the best candidate found before the 5-second or
+  search-node limit, and an empty result with no common atom from one cut
+  off before any candidate. `find_mcs`'s description now states that it may
+  return such a candidate.
 - `chematic_chem::smarts_stereo::stereo_determination`, Python
   `Mol.stereo_determination` and CLI `chematic stereo-determination`: does a
   chiral SMARTS match every, some or none of the stereoisomers a molecule
@@ -410,6 +422,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- RDKit-compatible ETKDG on multi-fragment molecules (salts, mixtures) now
+  matches RDKit 2026.09.3: each fragment's ring list is the sorted relevant
+  cycles of the standalone fragment, as RDKit recomputes it on every
+  `getMolFrags` piece, instead of the legacy symmetrized SSSR order that fed
+  ETKDG's flat-ring torsions. Seeded coordinates (seed 42) within 0.01 Å on
+  the RDKit.js 10k multi-fragment rows: 77/136 -> 136/136.
 - `chem_diff`: a flipped stereocentre that CIP does not label (sulfoxide
   S, phosphorus, N+) was reported as `inferred`, so `--policy strict`
   accepted it; `@` and `@@` now count as one mark each and the flip is
@@ -488,6 +506,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   when a valid atom assignment exists. On 300,051 queries (≤ 4 atoms) and
   targets (≤ 6 atoms) the plain, perceived and prepared matchers have 0 false
   positives and 0 false negatives against it.
+- Lean 4 (`formal/graph`): ring membership (`[R]`) is specified as "a simple
+  cycle passes through the atom" with a proved decision procedure. `[R]` and
+  `[!R]` agree with it on every atom of 300,042 generated graphs and 3,256
+  ChEMBL molecules; a 2-core implementation, which also counts a chain
+  joining two rings, is caught.
 - 3D holdout v6 (pre-registered, 300 PDB ligands released 2021H1, three
   seeds, RDKit 2026.09.3): the basin first pick passed every rule (top-1 290
   vs 282 energy first, top-5/top-10 equal at 479/520). The gain is about 1 %
