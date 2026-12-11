@@ -8,6 +8,11 @@ toolkits are published packages.
   chematic from `main` after #1870 (before the canonical-SMILES fix #1874).
 - Canonical SMILES re-run: [Actions run 48567073367](https://github.com/kent-tokyo/chematic/actions/runs/48567073367),
   `main` after #1874, five toolkits on one runner.
+- Similarity re-run: [Actions run 48665504897](https://github.com/kent-tokyo/chematic/actions/runs/48665504897),
+  `main` after #1885 (x86-64-v2 build, hardware POPCNT); chematic, RDKit,
+  FPSim2 and chemfp on one runner.
+- SMARTS row-level diff and aligned MCS: [Actions run 48666109008](https://github.com/kent-tokyo/chematic/actions/runs/48666109008)
+  (#1905), chematic and RDKit on one runner.
 - Harness: [`scripts/benchmarks/bench_toolkit_landscape.py`](../../scripts/benchmarks/bench_toolkit_landscape.py),
   workflow [`toolkit-landscape.yml`](../../.github/workflows/toolkit-landscape.yml).
 - Input: ChEMBL 36 `chembl_36_chemreps.txt.gz` (EBI), deterministic sample of
@@ -34,14 +39,16 @@ toolkits are published packages.
 | standardize (largest fragment + neutralize) | 100,000 | **46.73** | 448.06 | – | – | – | – | – | 9.6× (RDKit) |
 | tautomer standardize | 20,000 | **551.64** | 26,279.08 | – | – | – | – | – | 48× (RDKit) |
 | MCS, 10 s timeout | 200 pairs | **108,060** | 1,491,220 | – | – | – | – | – | 14× (RDKit) |
-| similarity, 1M database, Tanimoto ≥ 0.7 | 100 queries | 20,148 | 251,587 | – | – | – | **13,770** | – | 0.68× (FPSim2) |
-| similarity, 50k database | 100 queries | 1,032.79 | 11,109.15 | – | – | – | 1,046.76 | **494.47** | 0.48× (chemfp) |
+| similarity, 1M database, Tanimoto ≥ 0.7 (re-run, after #1885) | 100 queries | **16,824** | 209,792 | – | – | – | 20,910 | – | 1.24× (FPSim2) |
+| similarity, 50k database (re-run, after #1885) | 100 queries | **468.37** | 9,866.14 | – | – | – | 1,233.89 | 551.01 | 1.18× (chemfp) |
 | 3D: add H + embed + MMFF94 | 500 | **111,950** | 130,417 | 161,307 | – | – | – | – | 1.2× (RDKit) |
 | ECFP4, 4 threads (batch APIs) | 1,000,000 | **10.01** | 169.52 | – | – | – | – | – | 17× (RDKit) |
 | 8 SMARTS, 4 threads (batch / SubstructLibrary) | 8,000,000 matches | **1.77** | 46.32 | – | – | – | – | – | 26× (RDKit) |
 
-chematic is the fastest of the measured toolkits in 14 of 16 operations. It is
-slower in both similarity lanes. In the full run (before #1874) chematic
+chematic is the fastest of the measured toolkits in all 16 operations. The
+two similarity rows come from the re-run after #1885: before it, published
+x86-64 builds had no hardware POPCNT and chematic was slower than FPSim2
+(20,148 vs 13,770 µs) and chemfp (1,032.79 vs 494.47 µs). In the full run (before #1874) chematic
 canonical SMILES averaged 1,765 µs per row because one phosphazene dendrimer
 (row 557124, 18 symmetric `/C=X/` units) took 964 s; #1874 removed that case
 and the re-run above replaces the row.
@@ -51,9 +58,20 @@ and the re-run above replaces the row.
 - Substructure (single thread, 200k molecules): chematic, RDKit and Indigo hit
   counts identical for all 8 patterns; CDK differs on 1 pattern by 1, Open
   Babel on 3 patterns by 1-28 (aromaticity models).
-- Substructure, 4 threads, 1M molecules: chematic and RDKit `SubstructLibrary`
-  (trusted-SMILES holder) differ on 3 of 8 patterns by 1-5 hits; not yet
-  investigated.
+- Substructure, 4 threads, 1M molecules: every row RDKit reports is also
+  reported by chematic. chematic has 5, 3 and 1 extra rows on `c1ccccc1`,
+  `[#7;R]` and `[NX3;H2,H1;!$(NC=O)]`; all come from 5 molecules RDKit's
+  parser refuses (four hexafluorophosphate salts written `F[PH](F)(F)(F)(F)F`
+  and one `C[Ar]` record), so they never enter the RDKit library. On
+  molecules both toolkits accept, the hit rows are identical.
+- MCS with aligned settings (`mcs_aligned`, same 200 pairs, RDKit `FindMCS`
+  defaults on both sides: element and bond-order compare, bonds-first, 10 s):
+  chematic finished 171 pairs, RDKit 174. On the 171 pairs both finished, MCS
+  atom and bond counts are identical for all 171, and chematic took 2.23 s
+  against RDKit's 15.87 s (7.1×). On 3 pairs chematic stopped after
+  0.25-0.28 s without a result while RDKit finished in 1.3-6.3 s; the other
+  26 pairs reached the 10 s limit in both. The `MCS, 10 s timeout` row above
+  uses each toolkit's own defaults and is not an output comparison.
 - Similarity: hit counts identical for chematic, RDKit, FPSim2 and chemfp on
   all 100 queries in both lanes.
 - InChI: output digests differ between all toolkits (different InChI versions
@@ -65,8 +83,10 @@ and the re-run above replaces the row.
 
 ## Known gaps and follow-ups
 
-- Similarity: published x86-64 wheels are built without POPCNT. Building for
-  x86-64-v2 makes the 50k lane 3.6× faster locally (PR #1885, pending).
+- Similarity: fixed by building x86-64 for x86-64-v2 (#1885); the speedup
+  reaches users with the next release's wheels.
+- MCS: 3 pairs where chematic stops early without a result under the aligned
+  settings (above).
 - Canonical SMILES: the slowest remaining row is a carbosilane sialic-acid
   dendrimer (13.6 s), from symmetric tetrahedral centres that the search still
   pins.
