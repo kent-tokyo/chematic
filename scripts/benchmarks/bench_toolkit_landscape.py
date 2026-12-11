@@ -670,6 +670,12 @@ def run(a):
             rows.append({"smarts": smarts, "completed": completed, "error": err,
                          "seconds": round(time.perf_counter() - t0, 5)})
         dt = time.perf_counter() - t_all
+        for i, r in enumerate(rows):
+            # A pair that ends early without completing (not at the timeout)
+            # is worth a look: print it so the log alone reproduces it.
+            if not r["completed"] and r["seconds"] < 9.0:
+                print(f"mcs_aligned early stop: pair {i} {r['seconds']:.2f} s error={r['error']} "
+                      f"smiles={inputs['mcs_pairs'][i][0]} . {inputs['mcs_pairs'][i][1]}", flush=True)
         rec["mcs_aligned"] = {"rows": len(pairs), "seconds": dt, "us_per_row": dt / max(len(pairs), 1) * 1e6,
                               "completed": sum(r["completed"] for r in rows), "pairs": rows,
                               "truncated": False}
