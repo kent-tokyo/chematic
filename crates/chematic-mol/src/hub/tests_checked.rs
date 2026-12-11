@@ -106,9 +106,9 @@ fn lost_aspects_follow_the_policy() {
 }
 
 /// Corpus sweep: SMILES -> each format, checked. Prints accepted counts and
-/// the aspects behind rejections; run with --ignored --nocapture.
+/// the aspects behind rejections (`--nocapture`). Runs on the first 40 rows
+/// by default; `SWEEP_ROWS`, `SWEEP_FORMATS` and `SWEEP_SDF` widen it.
 #[test]
-#[ignore = "corpus sweep"]
 fn corpus_checked_conversion_sweep() {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -117,7 +117,7 @@ fn corpus_checked_conversion_sweep() {
     let n: usize = std::env::var("SWEEP_ROWS")
         .ok()
         .and_then(|v| v.parse().ok())
-        .unwrap_or(1000);
+        .unwrap_or(40);
     let text: String = std::fs::read_to_string(path)
         .unwrap()
         .lines()
@@ -237,4 +237,162 @@ fn records_without_a_comparison_are_unverified() {
     assert_eq!(record.worst(), DiffStatus::Unverified);
     let result = run("C[C@H](N)O\n", "smi", "sdf", HubCheckPolicy::Strict);
     assert_eq!(result.records[0].worst(), DiffStatus::Preserved);
+}
+#[test]
+fn format_errors_and_field_checks() {
+    let opts = HubOptions::default();
+    let input = b"CCO ethanol\n";
+    assert!(matches!(
+        hub_convert_checked(
+            input,
+            "smi",
+            "no-such-format",
+            &opts,
+            HubCheckPolicy::Strict
+        ),
+        Err(HubError::UnknownFormat(_))
+    ));
+    assert!(matches!(
+        hub_convert_checked(
+            input,
+            "no-such-format",
+            "sdf",
+            &opts,
+            HubCheckPolicy::Strict
+        ),
+        Err(HubError::UnknownFormat(_))
+    ));
+    if let Some(f) = HUB_FORMATS.iter().find(|f| f.read && !f.write) {
+        assert!(matches!(
+            hub_convert_checked(input, "smi", f.id, &opts, HubCheckPolicy::Strict),
+            Err(HubError::NotWritable(_))
+        ));
+    }
+    if let Some(f) = HUB_FORMATS.iter().find(|f| f.write && !f.read) {
+        assert!(matches!(
+            hub_convert_checked(input, "smi", f.id, &opts, HubCheckPolicy::Strict),
+            Err(HubError::NotReadable(_))
+        ));
+    }
+    assert_eq!(
+        HubCheckPolicy::parse("report"),
+        Some(HubCheckPolicy::ReportOnly)
+    );
+    assert_eq!(HubCheckPolicy::parse("lenient"), None);
+    assert!(!HubCheckPolicy::ReportOnly.rejects(DiffStatus::Changed));
+
+    // A titled SD record with data fields and 3D coordinates, written to
+    // formats that keep different parts of it.
+    let sdf = "ethanol
+  chematic          3D
+
+  3  2  0  0  0  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.5000    0.0000    0.1000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.0000    1.0000    0.2000 O   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0
+  2  3  1  0
+M  END
+> <ID>
+1
+
+$$$$
+";
+    let mut seen = std::collections::BTreeSet::new();
+    for to in ["sdf", "smi", "xyz", "cml", "mol2", "pdb", "inchi"] {
+        let Ok(result) =
+            hub_convert_checked(sdf.as_bytes(), "sdf", to, &opts, HubCheckPolicy::ReportOnly)
+        else {
+            continue;
+        };
+        for r in &result.records {
+            let _ = r.worst();
+            for f in &r.fields {
+                seen.insert(format!("{}:{}", f.field, f.status));
+            }
+        }
+    }
+    assert!(seen.contains("title:preserved"), "{seen:?}");
+    assert!(seen.contains("properties:lost"), "{seen:?}");
+    assert!(seen.contains("coordinates:lost"), "{seen:?}");
+    // A SMILES record gains coordinates in SDF.
+    let r = run("CCO ethanol\n", "smi", "sdf", HubCheckPolicy::Strict);
+    let fields: Vec<String> = r.records[0]
+        .fields
+        .iter()
+        .map(|f| format!("{}:{}", f.field, f.status))
+        .collect();
+    assert!(
+        fields.contains(&"coordinates:inferred".to_string()),
+        "{fields:?}"
+    );
+    let empty = HubCheckedRecord {
+        index: 0,
+        title: String::new(),
+        accepted: false,
+        output: None,
+        diff: None,
+        fields: Vec::new(),
+        error: None,
+    };
+    assert_eq!(empty.worst(), DiffStatus::Unverified);
+}
+#[test]
+fn structures_that_cannot_be_written_or_read_back_are_errors() {
+    let opts = HubOptions::default();
+    // No graph and no coordinates: most writers refuse it.
+    let empty = HubStructure {
+        title: "nothing".into(),
+        atomic_numbers: vec![6],
+        ..Default::default()
+    };
+    let mut errors = std::collections::BTreeSet::new();
+    for f in HUB_FORMATS.iter().filter(|f| f.read && f.write) {
+        let r = hub_check_structure(0, &empty, f.id, &opts, HubCheckPolicy::Strict);
+        if let Some(e) = &r.error {
+            errors.insert(e.split(':').next().unwrap_or("").to_string());
+        }
+    }
+    assert!(errors.contains("write"), "{errors:?}");
+    // Changed data fields: the SD writer keeps them, so edit one by hand.
+    let mut s = hub_read_bytes("smi", b"CCO ethanol\n", &opts)
+        .unwrap()
+        .remove(0);
+    s.properties = vec![("A".into(), "1".into()), ("B".into(), "2".into())];
+    let r = hub_check_structure(0, &s, "sdf", &opts, HubCheckPolicy::ReportOnly);
+    assert!(
+        r.fields.iter().any(|f| f.field == "properties"),
+        "{:?}",
+        r.fields
+    );
+}
+#[test]
+fn changed_properties_and_read_back_failures() {
+    let options = HubOptions::default();
+    let mol = chematic_smiles::parse("CCO").unwrap();
+    let mut source = HubStructure::from_molecule(mol.clone(), None, "ethanol");
+    source.properties = vec![("a".into(), "1".into()), ("b".into(), "2".into())];
+    let mut back = source.clone();
+    back.properties = vec![("a".into(), "1".into())];
+    let fields = checked::field_checks(&source, &back);
+    let p = fields.iter().find(|f| f.field == "properties").unwrap();
+    assert_eq!(p.status, "changed");
+    assert!(p.detail.contains("1 fields"), "{}", p.detail);
+
+    // SD data values holding a record separator break the read-back: an
+    // empty second record, or a complete one.
+    let check = |value: &str| {
+        let mut t = HubStructure::from_molecule(mol.clone(), None, "t");
+        t.properties = vec![("k".into(), value.into())];
+        hub_check_structure(0, &t, "sdf", &options, HubCheckPolicy::Strict)
+    };
+    let r = check("1\n$$$$\nCCO\n");
+    assert!(!r.accepted);
+    assert!(
+        r.error.as_deref().unwrap().starts_with("read-back:"),
+        "{r:?}"
+    );
+    let r = check("1\n$$$$\nsecond\n\n\n  0  0  0  0  0  0  0  0  0  0999 V2000\nM  END\n");
+    assert!(!r.accepted);
+    assert!(r.error.is_some(), "{r:?}");
 }
