@@ -3,7 +3,7 @@
 
 use crate::helpers::{
     alkane_base, alkane_stem, alkane_suffix, anchor_chain_and_substituents, attached_at_chain_ends,
-    branch_is_linear, count_c_chain, find_longest_c_chain, format_substituents,
+    branch_is_linear, count_c_chain, find_longest_c_chain, format_substituents, retained_acid_stem,
 };
 use crate::{IupacError, Namer};
 use chematic_core::{AtomIdx, BondOrder, implicit_hcount};
@@ -231,15 +231,18 @@ impl<'a> Namer<'a> {
                 .ok_or(IupacError::NotSupported)?;
             let acid_n = chain_acid.len();
             let alcohol_n = count_c_chain(mol, alc_c, ester_o);
-            let acid_part = if subs.is_empty() {
-                format!("{}anoate", alkane_stem(acid_n))
-            } else {
-                format!(
-                    "{}{}anoate",
-                    format_substituents(&subs)?,
-                    alkane_stem(acid_n)
-                )
-            };
+            let acid_part =
+                if let (true, Some(stem)) = (subs.is_empty(), retained_acid_stem(acid_n)) {
+                    format!("{stem}ate")
+                } else if subs.is_empty() {
+                    format!("{}anoate", alkane_stem(acid_n))
+                } else {
+                    format!(
+                        "{}{}anoate",
+                        format_substituents(&subs)?,
+                        alkane_stem(acid_n)
+                    )
+                };
             Ok(format!("{}yl {}", alkane_stem(alcohol_n), acid_part))
         } else {
             // Carboxylic acid — find principal chain from carboxyl C (always
@@ -247,7 +250,9 @@ impl<'a> Namer<'a> {
             let (chain, subs) = anchor_chain_and_substituents(mol, &c_set, carbonyl_c)
                 .ok_or(IupacError::NotSupported)?;
             let n = chain.len();
-            if subs.is_empty() {
+            if let (true, Some(stem)) = (subs.is_empty(), retained_acid_stem(n)) {
+                Ok(format!("{stem}ic acid"))
+            } else if subs.is_empty() {
                 Ok(format!("{}anoic acid", alkane_stem(n)))
             } else {
                 Ok(format!(

@@ -272,6 +272,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- IUPAC names: `iupac_name_stereo` writes E/Z descriptors for
+  stereogenic double bonds (`(E)-but-2-ene`), and the unsubstituted C1/C2
+  acids and their derivatives use the IUPAC 2013 retained preferred names
+  (`acetic acid`, `methyl acetate`, `acetamide`, `acetonitrile`,
+  `formic acid`, `formonitrile`) instead of `ethanoic acid` etc. The WASM
+  `MolHandle` gains `iupac_name_stereo()` (#1907).
 - SMARTS `[R<n>]` with n >= 1 now counts the rings an atom is in over the
   relevant cycles (the union of all minimum cycle bases), the ring list RDKit
   2026.09 uses, instead of one SSSR. Results change only where the SSSR has
@@ -390,6 +396,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Validation
 
+- Standard InChI / InChIKey for the 30 common molecules of #1906 match
+  RDKit 2026.09.3 (IUPAC InChI 1.07) 30/30; the pure-Rust approximation is
+  checked to keep its non-standard `InChI=1/` prefix.
 - 3D holdout v6 (pre-registered, 300 PDB ligands released 2021H1, three
   seeds, RDKit 2026.09.3): the basin first pick passed every rule (top-1 290
   vs 282 energy first, top-5/top-10 equal at 479/520). The gain is about 1 %

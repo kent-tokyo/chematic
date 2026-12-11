@@ -180,26 +180,26 @@ fn test_ketones() {
 
 #[test]
 fn test_carboxylic_acids() {
-    assert_eq!(name(&mol("CC(=O)O")).unwrap(), "ethanoic acid");
+    assert_eq!(name(&mol("CC(=O)O")).unwrap(), "acetic acid");
     assert_eq!(name(&mol("CCC(=O)O")).unwrap(), "propanoic acid");
-    assert_eq!(name(&mol("C(=O)O")).unwrap(), "methanoic acid");
+    assert_eq!(name(&mol("C(=O)O")).unwrap(), "formic acid");
 }
 
 // --- New: esters ---------------------------------------------------------
 
 #[test]
 fn test_esters() {
-    assert_eq!(name(&mol("CC(=O)OC")).unwrap(), "methyl ethanoate");
-    assert_eq!(name(&mol("C(=O)OC")).unwrap(), "methyl methanoate");
-    assert_eq!(name(&mol("CC(=O)OCC")).unwrap(), "ethyl ethanoate");
+    assert_eq!(name(&mol("CC(=O)OC")).unwrap(), "methyl acetate");
+    assert_eq!(name(&mol("C(=O)OC")).unwrap(), "methyl formate");
+    assert_eq!(name(&mol("CC(=O)OCC")).unwrap(), "ethyl acetate");
 }
 
 // --- New: amides ---------------------------------------------------------
 
 #[test]
 fn test_amides() {
-    assert_eq!(name(&mol("CC(=O)N")).unwrap(), "ethanamide");
-    assert_eq!(name(&mol("C(=O)N")).unwrap(), "methanamide");
+    assert_eq!(name(&mol("CC(=O)N")).unwrap(), "acetamide");
+    assert_eq!(name(&mol("C(=O)N")).unwrap(), "formamide");
     assert_eq!(name(&mol("CCC(=O)N")).unwrap(), "propanamide");
 }
 
@@ -239,7 +239,7 @@ fn test_substituted_benzene_carbonyl() {
 
 #[test]
 fn test_nitriles() {
-    assert_eq!(name(&mol("CC#N")).unwrap(), "ethanenitrile");
+    assert_eq!(name(&mol("CC#N")).unwrap(), "acetonitrile");
     assert_eq!(name(&mol("CCC#N")).unwrap(), "propanenitrile");
 }
 
@@ -778,10 +778,10 @@ fn branched_alkyl_groups_on_heteroatoms_are_refused() {
 
 #[test]
 fn n_substituted_amides_are_refused() {
-    // The N-methyl group used to be dropped: `CC(=O)NC` came out "ethanamide".
+    // The N-methyl group used to be dropped: `CC(=O)NC` came out "acetamide".
     assert_eq!(name(&mol("CC(=O)NC")), Err(IupacError::NotSupported));
     assert_eq!(name(&mol("CNC(C)=O")), Err(IupacError::NotSupported));
-    assert_eq!(name(&mol("CC(N)=O")).unwrap(), "ethanamide");
+    assert_eq!(name(&mol("CC(N)=O")).unwrap(), "acetamide");
 }
 
 #[test]
@@ -971,4 +971,16 @@ fn boundary_ring_refusals_and_names() {
     ] {
         assert_eq!(name(&mol(smi)), Err(IupacError::NotSupported), "{smi}");
     }
+}
+
+#[test]
+fn retained_c1_c2_acid_names() {
+    // IUPAC 2013 preferred names (issue #1907).
+    assert_eq!(name(&mol("CC(=O)O")).unwrap(), "acetic acid");
+    assert_eq!(name(&mol("CC#N")).unwrap(), "acetonitrile");
+    assert_eq!(name(&mol("C#N")).unwrap(), "formonitrile");
+    assert_eq!(name(&mol("CCOC=O")).unwrap(), "ethyl formate");
+    // Longer or substituted chains keep systematic names.
+    assert_eq!(name(&mol("CCC(=O)O")).unwrap(), "propanoic acid");
+    assert_eq!(name(&mol("CCC#N")).unwrap(), "propanenitrile");
 }
