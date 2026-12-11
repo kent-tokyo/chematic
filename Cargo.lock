@@ -383,6 +383,7 @@ dependencies = [
  "clap",
  "csv",
  "flate2",
+ "rayon",
  "serde_json",
  "tempfile",
 ]

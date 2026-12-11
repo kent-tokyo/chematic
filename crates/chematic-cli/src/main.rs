@@ -7,6 +7,7 @@ use std::fs;
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
 
+mod checked_cli;
 mod conversion_format;
 mod dispatch;
 mod format_record;
@@ -17,6 +18,7 @@ mod hub_cli;
 mod lpmd;
 mod normalize_table;
 mod sdf_validate_cli;
+mod smarts_explain_cli;
 mod trajectory_cli;
 mod trajectory_json;
 mod unixyz;
@@ -317,39 +319,9 @@ enum Command {
         max_input_bytes: usize,
     },
     /// Convert common text formats; GJF/COM supports same-format source retention.
-    Convert {
-        /// Input format: smiles, mol, mol_v3000, mol2, cml, cjson, moljson, cdxml (checked
-        /// graph bridge; gjf/com for same-format source retention), any other ID listed by
-        /// `chematic formats` (Open Babel IDs such as xyz, pdb, g09, orca, nwo, tmol), or
-        /// `auto` to detect it from the input file name and content.
-        #[arg(long)]
-        input_format: String,
-        /// Output format: an ID accepted by --input-format, or any writable ID listed by
-        /// `chematic formats`; `auto` takes it from the output file name.
-        #[arg(long)]
-        output_format: String,
-        /// Keep every geometry of optimization/trajectory outputs instead of the last one.
-        #[arg(long)]
-        all_frames: bool,
-        /// Do not perceive bonds for coordinate-only input written to a graph format.
-        #[arg(long)]
-        no_bond_perception: bool,
-        /// Use only explicit PDB CONECT bonds; unlisted pairs stay unbonded.
-        #[arg(long)]
-        pdb_explicit_connectivity: bool,
-        /// MOL2 output only: read every record back, write the checked-conversion JSON.
-        #[arg(long)]
-        checked: bool,
-        /// Read from this file instead of stdin.
-        #[arg(short, long)]
-        input: Option<PathBuf>,
-        /// Write to this file instead of stdout.
-        #[arg(short, long)]
-        output: Option<PathBuf>,
-        /// Maximum input size in bytes.
-        #[arg(long, default_value_t = 64 * 1024 * 1024)]
-        max_input_bytes: usize,
-    },
+    Convert(hub_cli::ConvertCli),
+    /// Compare the molecules of two files record by record (exit 1 if any differ).
+    Diff(checked_cli::DiffArgs),
     /// List the formats `convert` reads and writes (Open Babel IDs and aliases).
     Formats {
         /// Emit JSON instead of a table.
@@ -401,6 +373,13 @@ enum Command {
         /// Use RDKit 2026.09.1-aligned aromaticity and ring-query models.
         #[arg(long)]
         rdkit_parity: bool,
+        /// Add an `explanation`: which query conditions block a match, the
+        /// target's values there and a matching alternative SMARTS.
+        #[arg(long)]
+        explain: bool,
+        /// With --explain: most conditions dropped together (1-3).
+        #[arg(long, default_value_t = 3)]
+        max_relaxed_conditions: usize,
     },
     /// Standardize a SMILES molecule and emit an auditable JSON report.
     Standardize {
@@ -903,42 +882,8 @@ fn substructure_json(
     use_chirality: bool,
     rdkit_parity: bool,
 ) -> Result<String, String> {
-    let parsed = parse_cli_smiles(smiles)?;
-    // MolFromSmiles removes ordinary explicit H graph atoms before matching.
-    // The parity matcher must see that same target graph: keeping the H atoms
-    // changes degree queries and the indices in returned mappings.
-    let mut mol = if rdkit_parity {
-        chematic_smiles::rdkit_hydrogen_suppressed(&parsed).unwrap_or(parsed)
-    } else {
-        parsed
-    };
-    let has_stereo_markers = mol
-        .atoms()
-        .any(|(_, atom)| atom.chirality != chematic_core::Chirality::None)
-        || mol.bonds().any(|(_, bond)| {
-            matches!(
-                bond.order,
-                chematic_core::BondOrder::Up | chematic_core::BondOrder::Down
-            )
-        })
-        || mol.has_bond_directions();
-    let stereo = if use_chirality && has_stereo_markers {
-        // MolFromSmiles discards a written @/@@ tag on a non-stereogenic atom.
-        // Applying the same target-side perception avoids treating a symmetric
-        // ring carbon as a chiral hit merely because its SMILES contained @.
-        let stereo = chematic_smiles::rdkit_legacy_stereo(&mol).map_err(|e| e.to_string())?;
-        for (index, tagged) in stereo.atom_tagged.iter().enumerate() {
-            if !tagged {
-                mol.set_chirality(
-                    chematic_core::AtomIdx(index as u32),
-                    chematic_core::Chirality::None,
-                );
-            }
-        }
-        Some(stereo)
-    } else {
-        None
-    };
+    let (mol, stereo) =
+        smarts_explain_cli::substructure_target(smiles, use_chirality, rdkit_parity)?;
     let query = chematic_smarts::parse_smarts(smarts).map_err(|e| e.to_string())?;
     let config = chematic_smarts::MatchConfig {
         use_chirality,

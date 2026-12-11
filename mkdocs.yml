@@ -85,6 +85,7 @@ nav:
   - Formats & Bindings:
     - Format Capability Matrix: reference/format-capabilities.md
     - Any-to-any Conversion: reference/format-conversion.md
+    - Checked Conversion: reference/checked-conversion.md
     - Validating SDF Files: reference/sdf-validate.md
     - DL-POLY HISTORY: reference/dlpoly-history.md
     - NWChem Geometry: reference/nwchem-geometry.md
@@ -107,6 +108,7 @@ nav:
     - Reaction CXSMILES Atom Groups: reference/reaction-cxsmiles.md
     - Substructure Queries & Edits: reference/substructure-edits.md
     - SMARTS Sets: reference/smarts-set.md
+    - Explaining SMARTS Mismatches: reference/smarts-explain.md
     - Prepared Fingerprint Search: reference/prepared-fingerprint-search.md
     - Reaction Template Sets: reference/reaction-template-set.md
     - BigSMILES Polymers: reference/bigsmiles.md

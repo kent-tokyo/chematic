@@ -10,6 +10,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Performance
 
+- SMILES parsing no longer allocates a string per atom symbol or hashes
+  ring-closure labels (labels below 100 use a direct table): parsing 2,000
+  ChEMBL molecules takes 14% fewer instructions. RDKit-parity aromaticity
+  checks which ring subsets of a fused system are connected with a table
+  built once per system instead of regrouping each subset's bonds: RDKit
+  Morgan and 100-PAINS `SmartsSet` matching take 8% and 7% fewer
+  instructions. Parsed molecules, aromatic views, TPSA, fingerprints and
+  SMARTS matches are unchanged.
+- RDKit-parity aromaticity reads the ring of every ring system that is a
+  single simple cycle straight off the graph and runs the relevant-cycle
+  search only over the remaining fused systems. On 2,000 ChEMBL molecules
+  (parse + descriptor) TPSA takes 6% and RDKit Morgan 5% fewer
+  instructions, and Kekulé-written inputs 17% fewer for perception; every
+  aromatic view, TPSA, fingerprint and SMARTS result is unchanged.
 - `SmartsSet` counts only the bond and two-bond-path features that some
   pattern in the set needs, in a dense per-set slot array instead of a
   per-molecule hash map, and classifies each target bond once. Matching 100
@@ -45,6 +59,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `chematic diff A B`: compare two files record by record (any readable
+  formats) and list the differing aspects; exit 1 when any record differs.
+- `chematic convert --checked` now works for every output format chematic
+  can read back: each record is written, read back and compared; accepted
+  records are written, with `--policy`, `--on-error stop|continue`,
+  `--report` (JSON Lines), `--rejected` (source text of rejected records),
+  `--checkpoint`/`--resume` and order-preserving `--jobs`. Exit status 0 /
+  1 / 2 / 3 for all accepted / some rejected / argument error / I/O error.
+  `--checked` alone with MOL2 output is unchanged.
+- `chematic_mol::chem_diff::diff_molecules`: compare two molecules aspect
+  by aspect (atoms, connectivity, bond orders, charges, hydrogens, isotopes,
+  tetrahedral and double-bond stereo, atom maps) with statuses
+  `preserved` / `normalized` / `inferred` / `unverified` / `lost` /
+  `changed`, independent of atom order and spelling.
+- `hub_convert_checked`: convert through the format hub and check every
+  record by writing it alone, reading it back and comparing it with the
+  source; `strict`, `allow_loss` and `report_only` policies, per-record
+  reasons, and title / data-field / coordinate reports.
 - `chematic validate` (CLI), `chematic.validate_sdf` (Python) and
   `chematic_mol::sdf_validate` (Rust): check every record of an SDF file
   (plain or gzip) and report accepted / accepted-with-warnings / rejected
@@ -68,6 +100,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   (attempt limit and per-search visit budget). Every relaxed or alternative
   SMARTS in a report was re-parsed and searched again before it is shown.
   Plain-text summary and JSON. Ordinary matching is unchanged.
+- Python `Mol.explain_substructure` / `Mol.explain_substructure_svg`
+  (`SubstructureExplanation` with `status`, `summary`, `causes`, `to_dict`),
+  CLI `chematic substructure SMILES SMARTS --explain`, WASM
+  `explain_substructure_json` / `explain_substructure_svg`: the SMARTS
+  mismatch explanation from every binding, one shared JSON document. The
+  SVG draws atoms and bonds where a dropped condition failed in red and the
+  rest of the embedding in green, with atom indices. See
+  `docs/reference/smarts-explain.md`.
 - `chematic_smarts::query_to_smarts`: writes any parsed SMARTS query back
   as SMARTS (all atom and bond primitives, `;`/`,`/`&`/`!` precedence,
   tetrahedral parity, ring closures, atom maps).
