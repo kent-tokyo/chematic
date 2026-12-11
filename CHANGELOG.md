@@ -8,6 +8,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.5] - 2026-12-11
+
+### Compatibility
+
+Three default behaviours change (details under Changed), and one npm package
+is new.
+
+- The pure-Rust InChI fallback now marks its output non-standard
+  (`InChI=1/`, InChIKey characters 24-25 `NA`). Standard InChI from the IUPAC
+  library (`native-inchi`, now also in WASM) is unchanged; see
+  [InChI migration](docs/reference/inchi-migration.md).
+- x86-64 wheels and binaries target x86-64-v2 (hardware POPCNT); CPUs older
+  than x86-64-v2 can no longer run them.
+- WASM SMARTS matching checks query isotopes by default, as RDKit does; pass
+  `{"useIsotopes": false}` for the previous behaviour.
+- `@kent-tokyo/chematic-lite`: a small browser WASM build with the same
+  results as `@kent-tokyo/chematic` for SMILES, SMARTS, fingerprints,
+  common descriptors and 2D SVG.
+
 ### Performance
 
 - RDKit-model gate and ring work trimmed: the parse-time check of whether a

@@ -158,12 +158,12 @@ the chirality retained in `record.mol` from the CTAB wedge representation.
   with `TrajectoryReader(path)`), compute RMSD, RMSF and radial distribution functions,
   and extract isosurfaces from volumetric grids (`VolumetricGrid`:
   Cube, MRC, XSF, DelPhi PHI).
-- Next release: select atoms in mmCIF complexes (`MmcifStructure`), extract
+- New in 1.3.5: select atoms in mmCIF complexes (`MmcifStructure`), extract
   the local environment of a selection, and write selections as mmCIF or
   PDB and ligands as SDF and JSON.
-- Next release: complete molecules from small-molecule crystal CIFs
+- New in 1.3.5: complete molecules from small-molecule crystal CIFs
   (`cif_molecules`).
-- Next release: check SDF files record by record (`validate_sdf`), compare
+- New in 1.3.5: check SDF files record by record (`validate_sdf`), compare
   two molecules aspect by aspect (`diff_molecules`), convert with a
   read-back check (`convert_checked`), and explain why a SMARTS query does
   not match (`Mol.explain_substructure`, `Mol.explain_substructure_svg`).
