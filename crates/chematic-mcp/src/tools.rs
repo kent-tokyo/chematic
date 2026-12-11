@@ -9,6 +9,7 @@
 
 #![forbid(unsafe_code)]
 
+mod search_diagnostics;
 mod tool_schemas;
 
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -21,8 +22,8 @@ use chematic_inchi::inchi;
 use chematic_mol::{MolJsonParseLimits, parse_moljson_with_limits, write_cml, write_moljson};
 use chematic_perception::find_sssr;
 use chematic_smarts::{
-    AtomPrimitive, AtomQuery, BondPrimitive, BondQuery, MatchConfig, McsConfig,
-    find_matches_with_rings_and_config_checked, find_mcs_with_config, parse_smarts,
+    AtomPrimitive, AtomQuery, BondPrimitive, BondQuery, MatchConfig,
+    find_matches_with_rings_and_config_checked, parse_smarts,
 };
 use serde_json::{Value, json};
 
@@ -365,7 +366,8 @@ pub fn call_tool(name: &str, args: &Value) -> Result<Value, ToolCallError> {
         "tanimoto" => tool_tanimoto(args),
         "smarts_match" => tool_smarts_match(args),
         "canonical_smiles" => tool_canonical_smiles(args),
-        "find_mcs" => tool_find_mcs(args),
+        "find_mcs" => search_diagnostics::tool_find_mcs(args),
+        "find_mcs_checked" => search_diagnostics::tool_find_mcs_checked(args),
         "generate_3d" => tool_generate_3d(args),
         "pains_check" => tool_pains_check(args),
         "brenk_check" => tool_brenk_check(args),
@@ -488,55 +490,6 @@ fn tool_canonical_smiles(args: &Value) -> Result<Value, ToolCallError> {
     let smiles = get_str(args, "smiles")?;
     let mol = parse_mol_arg(smiles)?;
     Ok(json!({ "canonical": chematic_smiles::canonical_smiles(&mol) }))
-}
-
-fn tool_find_mcs(args: &Value) -> Result<Value, ToolCallError> {
-    let smiles_list = args
-        .get("smiles_list")
-        .and_then(|v| v.as_array())
-        .ok_or_else(|| ToolCallError::invalid_args("Missing or invalid smiles_list argument"))?;
-    if smiles_list.len() < 2 {
-        return Err(ToolCallError::invalid_args(
-            "find_mcs requires at least 2 molecules",
-        ));
-    }
-    if smiles_list.len() > 20 {
-        return Err(ToolCallError::invalid_args(
-            "find_mcs accepts at most 20 molecules",
-        ));
-    }
-    let mols: Result<Vec<_>, ToolCallError> = smiles_list
-        .iter()
-        .map(|v| {
-            v.as_str()
-                .ok_or_else(|| ToolCallError::invalid_args("smiles_list must contain strings"))
-                .and_then(parse_mol_arg)
-        })
-        .collect();
-    let mols = mols?;
-    for mol in &mols {
-        if mol.atom_count() > 200 {
-            return Err(ToolCallError::domain(
-                "MOLECULE_TOO_LARGE",
-                "find_mcs: molecule exceeds 200-atom limit",
-            ));
-        }
-    }
-    let mol_refs: Vec<&chematic_core::Molecule> = mols.iter().collect();
-    let config = McsConfig {
-        timeout_ms: Some(5_000),
-        ..McsConfig::default()
-    };
-    let qmol = find_mcs_with_config(&mol_refs, &config);
-    if qmol.atoms.is_empty() {
-        return Ok(json!({ "mcs": null, "atom_count": 0, "bond_count": 0 }));
-    }
-    let mol = qmol_to_molecule(&qmol);
-    Ok(json!({
-        "mcs": chematic_smiles::canonical_smiles(&mol),
-        "atom_count": qmol.atoms.len(),
-        "bond_count": qmol.bonds.len()
-    }))
 }
 
 fn tool_generate_3d(args: &Value) -> Result<Value, ToolCallError> {
@@ -1030,7 +983,7 @@ mod tests {
         let smiles_list = json!(["c1ccccc1", "c1ccccc1O"]);
         let mut args_obj = serde_json::Map::new();
         args_obj.insert("smiles_list".to_string(), smiles_list);
-        let v = tool_find_mcs(&Value::Object(args_obj)).unwrap();
+        let v = search_diagnostics::tool_find_mcs(&Value::Object(args_obj)).unwrap();
         assert!(v["atom_count"].as_u64().unwrap() >= 6);
     }
 
@@ -1045,7 +998,7 @@ mod tests {
         let smiles_list = json!(["CC(=O)Oc1ccccc1C(=O)O", "CC(=O)Nc1ccc(O)cc1"]);
         let mut args_obj = serde_json::Map::new();
         args_obj.insert("smiles_list".to_string(), smiles_list);
-        let v = tool_find_mcs(&Value::Object(args_obj)).unwrap();
+        let v = search_diagnostics::tool_find_mcs(&Value::Object(args_obj)).unwrap();
         let mcs = v["mcs"]
             .as_str()
             .expect("aspirin/paracetamol share a hydroxyphenyl MCS");
@@ -1060,7 +1013,7 @@ mod tests {
         let smiles_list = json!(["c1ccccc1"]);
         let mut args_obj = serde_json::Map::new();
         args_obj.insert("smiles_list".to_string(), smiles_list);
-        let result = tool_find_mcs(&Value::Object(args_obj));
+        let result = search_diagnostics::tool_find_mcs(&Value::Object(args_obj));
         assert!(result.is_err());
         assert!(result.unwrap_err().is_invalid_args());
     }

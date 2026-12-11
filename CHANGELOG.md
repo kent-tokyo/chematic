@@ -70,6 +70,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- MCP tool `find_mcs_checked`: the `find_mcs` result plus `search_status`
+  (`exhaustive`, `timed_out`, `resource_limited`), so a client can tell a
+  proven maximum from the best candidate found before the 5-second or
+  search-node limit, and an empty result with no common atom from one cut
+  off before any candidate. `find_mcs`'s description now states that it may
+  return such a candidate.
 - `chematic_chem::smarts_stereo::stereo_determination`, Python
   `Mol.stereo_determination` and CLI `chematic stereo-determination`: does a
   chiral SMARTS match every, some or none of the stereoisomers a molecule
