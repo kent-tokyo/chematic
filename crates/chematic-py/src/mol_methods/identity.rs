@@ -112,12 +112,21 @@ impl Mol {
     /// builds or platforms even when the seed and options match.
     /// ETversion 4 uses the sequential minimizer, and currently rejects
     /// nonempty coordinate maps and internal constraints.
+    /// ``use_random_coords``, ``box_size_mult``, ``rand_neg_eig``,
+    /// ``optimizer_force_tol`` and ``basin_thresh`` are the
+    /// ``EmbedParameters`` fields of the same names: with
+    /// ``use_random_coords=True`` each attempt starts from uniform random
+    /// coordinates in a ``5 * box_size_mult`` Å box (``-box_size_mult`` Å
+    /// when negative) instead of metric-matrix embedding, and
+    /// ``basin_thresh`` is replaced by 1e8 as in RDKit.
     /// chematic's own 3D methods are unchanged.
     #[pyo3(signature = (*, random_seed = 42, max_iterations = 0,
                         use_exp_torsion_angle_prefs = true, use_basic_knowledge = true,
                         et_version = 2, use_small_ring_torsions = false,
                         use_macrocycle_torsions = true, use_macrocycle_14_config = true,
-                        enforce_chirality = true, ignore_smoothing_failures = false))]
+                        enforce_chirality = true, ignore_smoothing_failures = false,
+                        use_random_coords = false, box_size_mult = 2.0, rand_neg_eig = true,
+                        optimizer_force_tol = 1e-3, basin_thresh = 5.0))]
     #[allow(clippy::too_many_arguments)]
     fn rdkit_embed(
         &self,
@@ -132,8 +141,20 @@ impl Mol {
         use_macrocycle_14_config: bool,
         enforce_chirality: bool,
         ignore_smoothing_failures: bool,
+        use_random_coords: bool,
+        box_size_mult: f64,
+        rand_neg_eig: bool,
+        optimizer_force_tol: f64,
+        basin_thresh: f64,
     ) -> PyResult<Vec<[f64; 3]>> {
-        use chematic_3d::rdkit_embed::rdkit_embed_molecule;
+        use chematic_3d::rdkit_embed::rdkit_embed_molecule_ext;
+        let extra = rdkit_embed_extra_options(
+            use_random_coords,
+            box_size_mult,
+            rand_neg_eig,
+            optimizer_force_tol,
+            basin_thresh,
+        );
         let opts = rdkit_embed_options(
             random_seed,
             max_iterations,
@@ -147,7 +168,7 @@ impl Mol {
             ignore_smoothing_failures,
         )?;
         let mol = self.inner.clone();
-        let res = py.detach(move || rdkit_embed_molecule(&mol, &opts));
+        let res = py.detach(move || rdkit_embed_molecule_ext(&mol, &opts, &extra));
         res.map_err(map_rdkit_embed_error)
     }
 
@@ -313,12 +334,17 @@ impl Mol {
     /// kept one is below the threshold (symmetry-aware unless
     /// ``use_symmetry_for_pruning=False``). Pruned attempts are not replaced,
     /// so fewer than ``num_confs`` conformers can be returned.
+    /// ``use_random_coords``, ``box_size_mult``, ``rand_neg_eig``,
+    /// ``optimizer_force_tol`` and ``basin_thresh`` are as in
+    /// :meth:`rdkit_embed`.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         use_exp_torsion_angle_prefs = true, use_basic_knowledge = true,
                         et_version = 2, use_small_ring_torsions = false,
                         use_macrocycle_torsions = true, use_macrocycle_14_config = true,
                         enforce_chirality = true, ignore_smoothing_failures = false,
-                        prune_rms_thresh = -1.0, use_symmetry_for_pruning = true))]
+                        prune_rms_thresh = -1.0, use_symmetry_for_pruning = true,
+                        use_random_coords = false, box_size_mult = 2.0, rand_neg_eig = true,
+                        optimizer_force_tol = 1e-3, basin_thresh = 5.0))]
     #[allow(clippy::too_many_arguments)]
     fn rdkit_embed_multiple_confs(
         &self,
@@ -336,8 +362,20 @@ impl Mol {
         ignore_smoothing_failures: bool,
         prune_rms_thresh: f64,
         use_symmetry_for_pruning: bool,
+        use_random_coords: bool,
+        box_size_mult: f64,
+        rand_neg_eig: bool,
+        optimizer_force_tol: f64,
+        basin_thresh: f64,
     ) -> PyResult<Vec<Vec<[f64; 3]>>> {
-        use chematic_3d::rdkit_embed::rdkit_embed_multiple_confs;
+        use chematic_3d::rdkit_embed::rdkit_embed_multiple_confs_ext;
+        let extra = rdkit_embed_extra_options(
+            use_random_coords,
+            box_size_mult,
+            rand_neg_eig,
+            optimizer_force_tol,
+            basin_thresh,
+        );
         let opts = rdkit_embed_options(
             random_seed,
             max_iterations,
@@ -355,7 +393,7 @@ impl Mol {
         }
         let mol = self.inner.clone();
         py.detach(move || {
-            let confs = rdkit_embed_multiple_confs(&mol, num_confs, &opts)?;
+            let confs = rdkit_embed_multiple_confs_ext(&mol, num_confs, &opts, &extra)?;
             if prune_rms_thresh <= 0.0 {
                 return Ok(confs);
             }

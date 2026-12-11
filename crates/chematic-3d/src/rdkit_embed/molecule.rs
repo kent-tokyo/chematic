@@ -69,7 +69,7 @@ use super::bounds::{
 };
 use super::constraints::{InternalCoordinateConstraintError, InternalCoordinateConstraints};
 use super::dg::{BoundsMatrix, ChiralSet, triangle_smooth_bounds};
-use super::embed::{EmbedArgs, EmbedError, EmbedParams, embed_initial_points, embed_points};
+use super::embed::{AttemptControl, EmbedArgs, EmbedError, EmbedParams, embed_points_with_control};
 use super::etk::{
     CrystalFfDetails, add_basic_impropers, get_experimental_torsions_with_forced,
     minimize_gaussian_etdg, minimize_with_exp_torsions, minimize_with_exp_torsions_corrected,
@@ -1137,8 +1137,26 @@ fn embed_prepared_fragment(
     only_initial_embedding: bool,
     corrected_torsion_gradient: bool,
 ) -> Result<Vec<[f64; 3]>, RdkitEmbedError> {
+    embed_prepared_fragment_ext(
+        prepared,
+        o,
+        &RdkitEmbedExtraOptions::default(),
+        seed,
+        only_initial_embedding,
+        corrected_torsion_gradient,
+    )
+}
+
+fn embed_prepared_fragment_ext(
+    prepared: &PreparedFragment,
+    o: &RdkitEmbedOptions,
+    extra: &RdkitEmbedExtraOptions,
+    seed: i32,
+    only_initial_embedding: bool,
+    corrected_torsion_gradient: bool,
+) -> Result<Vec<[f64; 3]>, RdkitEmbedError> {
     let etk = prepared.details.is_some();
-    let force_tol = EmbedParams::default().optimizer_force_tol;
+    let force_tol = extra.optimizer_force_tol;
     let etk_stage = |p3: &mut [[f64; 3]]| -> Result<bool, EmbedError> {
         let d = prepared.details.as_ref().expect("ETKDG details");
         let mut flat: Vec<f64> = p3.iter().flatten().copied().collect();
@@ -1187,13 +1205,28 @@ fn embed_prepared_fragment(
         max_iterations: o.max_iterations,
         random_seed: seed,
         enforce_chirality: o.enforce_chirality,
+        rand_neg_eig: extra.rand_neg_eig,
+        optimizer_force_tol: extra.optimizer_force_tol,
+        // RDKit: "Random starts need a large basin threshold to avoid
+        // self-penetrating conformations in large flexible molecules."
+        basin_thresh: if extra.use_random_coords {
+            1e8
+        } else {
+            extra.basin_thresh
+        },
         ..EmbedParams::default()
     };
-    let embedded = if only_initial_embedding {
-        embed_initial_points(prepared.view.num_atoms(), &args, &params, seed)?
-    } else {
-        embed_points(prepared.view.num_atoms(), &args, &params, seed)?
+    let control = AttemptControl {
+        random_box: extra.use_random_coords.then(|| extra.box_size()),
     };
+    let embedded = embed_points_with_control(
+        prepared.view.num_atoms(),
+        &args,
+        &params,
+        seed,
+        only_initial_embedding,
+        &control,
+    )?;
     match embedded {
         Some(pos) => Ok(pos.chunks(3).map(|c| [c[0], c[1], c[2]]).collect()),
         None => Err(RdkitEmbedError::Failed),
@@ -1225,6 +1258,12 @@ mod aio_optimize;
 pub use aio_optimize::{
     AioMolecularOptimization, etkdg_v4_aio_optimize_checked, etkdg_v4_aio_optimize_from_3d,
     etkdg_v4_aio_optimize_from_3d_with_retries,
+};
+
+#[path = "molecule/extra_options.rs"]
+mod extra_options;
+pub use extra_options::{
+    RdkitEmbedExtraOptions, rdkit_embed_molecule_ext, rdkit_embed_multiple_confs_ext,
 };
 
 #[path = "molecule/bounds_matrix.rs"]
