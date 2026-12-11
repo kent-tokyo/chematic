@@ -1293,3 +1293,59 @@ fn general_namer_salts_aromatics_and_chains() {
         let _ = name(&mol(smiles));
     }
 }
+
+#[test]
+fn ring_parents_and_out_of_scope_rings() {
+    for (smiles, expected) in [
+        ("N#Cc1ccccc1", "benzonitrile"),
+        ("Clc1ccccc1", "chlorobenzene"),
+        ("Brc1ccc(Br)cc1", "1,4-dibromobenzene"),
+        ("O=Cc1ccccc1", "benzaldehyde"),
+        ("Oc1ccccc1C(=O)O", "2-hydroxybenzoic acid"),
+        ("Nc1ccccc1C(=O)O", "2-aminobenzoic acid"),
+        ("OC(=O)c1cccc(N)c1", "3-aminobenzoic acid"),
+        ("Cc1ccccc1O", "2-methylphenol"),
+        ("Cc1cccc(C)c1O", "2,6-dimethylphenol"),
+        ("CCc1ccc(O)cc1", "4-ethylphenol"),
+        ("CC1CCCCC1C", "1,2-dimethylcyclohexane"),
+        ("c1cc[nH]c1", "pyrrole"),
+        ("c1ccsc1", "thiophene"),
+        ("c1cncnc1", "pyrimidine"),
+        ("c1cnccn1", "pyrazine"),
+        ("Fc1c(F)c(F)c(F)c(F)c1F", "1,2,3,4,5,6-hexafluorobenzene"),
+        ("Cc1c(C)c(C)c(C)c(C)c1C", "1,2,3,4,5,6-hexamethylbenzene"),
+        ("OC(=O)c1ccccc1C(=O)O", "benzene-1,2-dicarboxylic acid"),
+        ("NC(=O)c1ccccc1", "benzamide"),
+        ("Oc1ccccc1N", "2-aminophenol"),
+        ("COc1ccccc1", "methoxybenzene"),
+        ("C1CC1", "cyclopropane"),
+        ("C1CCC1", "cyclobutane"),
+        ("C1CCCCCCC1", "cyclooctane"),
+        ("CC1(C)CCCCC1", "1,1-dimethylcyclohexane"),
+    ] {
+        assert_eq!(name(&mol(smiles)).unwrap(), expected, "{smiles}");
+    }
+    for smiles in [
+        "N#Cc1ccc(C#N)cc1",
+        "Cc1ccccc1C#N",
+        "CC(=O)c1ccccc1",
+        "C1CCCCC1C(=O)O",
+        "OC1CCC(O)CC1",
+        "C1CCC2CCCCC2C1",
+        "c1ccc2c(c1)ccc1ccccc12",
+        "c1ccc2cc3ccccc3cc2c1",
+        "c1ccc2[nH]ccc2c1",
+        "c1ccc2ncccc2c1",
+        "C1CCOC1",
+        "C1COCCO1",
+        "C1CCSC1",
+        "c1ccc(cc1)N(=O)=O",
+        "NC(=O)c1ccc(C(N)=O)cc1",
+        "CSc1ccccc1",
+        "OC1(O)CCCCC1",
+        "NC1=CC=CC=C1",
+        "C1=CC=C(C=C1)C=O",
+    ] {
+        let _ = name(&mol(smiles));
+    }
+}
