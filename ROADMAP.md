@@ -13,13 +13,16 @@ chematic shares one Rust chemistry core across Rust, Python, Node and WASM. The 
 - Identifiers: standard IUPAC InChI/InChIKey now also builds for WASM (same strings as native on 19,999 molecules). The pure-Rust InChI is marked non-standard (`InChI=1/`, key ending `NA`) from the next release; see the [InChI migration note](docs/reference/inchi-migration.md). Canonical SMILES of molecules with many symmetric E/Z units no longer explodes in time (one ChEMBL dendrimer 9 min to 4 ms, identical output).
 - Cross-format meaning preservation is checked by format-specific contracts. Unsupported or lossy conversions report refusal or explicit loss.
 - Experimental since 1.3.4: `chematic-trajectory` (XTC/TRR/DCD and other trajectory I/O, RMSD/RMSF, periodic geometry, RDF) and `chematic-surface` (volumetric grids and isosurfaces). Trajectory files of any size can now be streamed or indexed from Rust, Python and WASM; 18 of 20 MDAnalysisTests real files read like MDAnalysis and mdtraj by default (two DCDs need their cell convention named, [record](benchmarks/2026-12-10-trajectory-real-files/README.md)). The published 1.3.4 WASM package matched Node in Safari on macOS; iOS and other devices are unverified.
-- Structural biology (mmCIF): atoms, residues, chains, CCD ligands, registered sequences, biological assemblies, contacts, superposition/RMSD, disulfides, metal coordination and secondary structure are implemented. The [complex-structure plan](#structural-biology-plan) below extends this to selection, local extraction and writing.
+- Structural biology (mmCIF): atoms, residues, chains, CCD ligands, registered sequences, biological assemblies, contacts, superposition/RMSD, disulfides, metal coordination and secondary structure are implemented. Phases 1-3 of the [complex-structure plan](#structural-biology-plan) (one selection API, local environments, writing selections as mmCIF/PDB and ligands as SDF/JSON) are on `main` for the next release.
+- Crystals: `cif_molecules` builds complete, symmetry-distinct molecules from small-molecule crystal CIFs (dative metal bonds, disorder parts, polymeric components reported separately); a pre-registered COD unseen-set check is in progress ([protocol](benchmarks/2026-12-10-cif-molecules-cod-holdout-v2/PROTOCOL.md)).
+- Data checks (next release): `chematic validate` for SDF files record by record (a CI workflow checks it on one million PubChem records against RDKit), `chematic convert --checked` for every format chematic reads back, `chematic diff` and `diff_molecules` for aspect-by-aspect comparison, and explanations of why a SMARTS query does not match. A pre-registered isomer identity and conversion study against tool-independent truth is under way ([protocol](benchmarks/2026-12-10-isomer-conversion-truth/PROTOCOL.md)).
+- Browser and hardware: `@kent-tokyo/chematic-lite` (next release) is a small WASM build for pages that only need SMILES, SMARTS, fingerprints, descriptors and SVG, with the same results as the full package; SMARTS isotopes are checked by default in both WASM packages, as in RDKit. x86-64 artifacts now target x86-64-v2 (hardware POPCNT).
 
 See [validation](docs/reference/validation.md), the [benchmark index](benchmarks/README.md) and the [open-work ledger](docs/reference/roadmap-open-work.md).
 
 ## Direction
 
-chematic stays **RDKit-compatible by default**: default results follow a named RDKit release (currently 2026.09), and differences are recorded as defects or adjudicated divergences. Original methods are welcome but **additive and opt-in** (for example the basin first pick in 3D, and an RDKit 2027.03 preview profile that is in review). Each new capability is scoped before it is built: the need it serves, its maintenance cost and how it fits a cheminformatics library. Breadth for its own sake is not a goal.
+chematic stays **RDKit-compatible by default**: default results follow a named RDKit release (currently 2026.09), and differences are recorded as defects or adjudicated divergences. Original methods are welcome but **additive and opt-in** (for example the basin first pick in 3D, and the RDKit 2027.03 preview profile selected with `RdkitRelease`). Each new capability is scoped before it is built: the need it serves, its maintenance cost and how it fits a cheminformatics library. Breadth for its own sake is not a goal.
 
 ## Priority order
 
@@ -59,13 +62,13 @@ Goal: read a protein, nucleic-acid and ligand complex once, select the part that
 
 | Phase | Scope | State |
 |---|---|---|
-| 1 | Reusable structure object and one selection API for Rust and Python: molecule kind (polymer, branched, ligand, water, metal), polymer type, chain, residue range, component, atom name, element, model, alternate location; union, intersection and difference | In review |
-| 2 | Local environment extraction: atoms and residues within a distance, across biological-assembly copies, optional water and metals, with registered bonds, coordination and secondary structure attached | Next |
-| 3 | Writing selections: mmCIF and PDB for the complex or part of it, SDF for CCD-based ligands, JSON for atoms, residues, contacts and annotations; information lost to a format or to the selection boundary is reported | Planned |
+| 1 | Reusable structure object and one selection API for Rust and Python: molecule kind (polymer, branched, ligand, water, metal), polymer type, chain, residue range, component, atom name, element, model, alternate location; union, intersection and difference | Done (next release; [reference](docs/reference/mmcif-selection.md)) |
+| 2 | Local environment extraction: atoms and residues within a distance, across biological-assembly copies, optional water and metals, with registered bonds, coordination and secondary structure attached | Done (next release; [reference](docs/reference/mmcif-environment.md)) |
+| 3 | Writing selections: mmCIF and PDB for the complex or part of it, SDF for CCD-based ligands, JSON for atoms, residues, contacts and annotations; information lost to a format or to the selection boundary is reported | Done (next release; [mmCIF/PDB](docs/reference/mmcif-export.md), [SDF/JSON](docs/reference/mmcif-ligand-sdf-json.md)) |
 
 Each phase closes only when results equal the existing APIs on the same input, an independent all-pairs distance check agrees, and written files read back (also by an independent parser) with the same coordinates and identifiers.
 
-Next candidates, to be scoped one by one: crystal symmetry operations, modified amino acids and nucleotides, glycans and other branched entities, NMR multi-model statistics, backbone φ/ψ, solvent-accessible surface area (SASA), BinaryCIF, confidence annotations of predicted structures. Out of scope: structure prediction, production molecular dynamics, crystallographic refinement, cryo-EM image processing and a full molecular viewer.
+Next candidates, to be scoped one by one: crystal symmetry operations for macromolecular entries, modified amino acids and nucleotides, glycans and other branched entities, NMR multi-model statistics, backbone φ/ψ, solvent-accessible surface area (SASA), BinaryCIF, confidence annotations of predicted structures. Out of scope: structure prediction, production molecular dynamics, crystallographic refinement, cryo-EM image processing and a full molecular viewer.
 
 ## Evidence rules
 

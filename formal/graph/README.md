@@ -17,12 +17,15 @@ judges.
 | `lean/Graph/Threshold.lean` | Pairwise maximum theorem and a common atom-first score for three-input threshold MCS. |
 | `lean/Graph/Reach.lean` | Reachability closure and per-element upper bound for atom-objective MCS branches. |
 | `lean/Graph/Screen.lean` | Soundness of the atom-count and implied-element screens, plus an executable matcher for atom-only queries. |
-| `lean/Main.lean` | `graph-check edit`, `graph-check mcs` and `graph-check screen` judge Rust results read on stdin. |
+| `lean/Graph/BondScreen.lean` | Soundness of the bond and two-bond-path bits `PreparedQuery` requires, the Rust hash, and an embedding-certificate checker. |
+| `lean/Main.lean` | `graph-check edit`, `graph-check mcs`, `graph-check screen` and `graph-check screen-bonds` judge Rust results read on stdin. |
 | `harness/` | Standalone Rust binary (own `[workspace]`) that runs the Rust edits / MCS and exports inputs and results. |
 | `run.sh` | Builds both and runs everything below. |
+| `mutate-screen-bonds.sh` | Injects a wrong bond/path screen into a temporary copy of `prefilter.rs` and requires the check to fail (run last by `run.sh`). |
 
 No `sorry`; `#print axioms` on the main theorems reports only `propext`,
-`Classical.choice`, `Quot.sound`. No Mathlib.
+`Classical.choice`, `Quot.sound` (the bond-screen theorems use only `propext`
+and `Quot.sound`). No Mathlib.
 
 ## What is proved, what is tested
 
@@ -62,6 +65,22 @@ No `sorry`; `#print axioms` on the main theorems reports only `propext`,
   that successful injective assignments for nonempty queries pass the
   size and element-count checks. `matchAtoms_iff` connects the executable
   atom-only matcher to the injective-assignment specification.
+
+* SMARTS bond and two-bond-path screen (`BondScreen.lean`). `PreparedQuery`
+  sets one bit per query bond whose atoms both imply an element (unordered
+  element pair) and one per two-bond path `l - m - r` whose three atoms imply
+  elements (middle element, unordered end elements); a target missing any bit
+  is answered "no match" without a search. `required_present` proves that
+  when a query embeds in a target (injective atom map, atom predicates hold,
+  every query bond lands on a target bond in either orientation), every key
+  the query requires is among the target's keys; `bits_present` lifts this to
+  any hash, so collisions can only let extra targets through.
+  `checkEmbedding_sound` proves the certificate checker the harness uses.
+  The theorem needs one hypothesis, `Simple`: no atom lists the same
+  neighbour twice. It is necessary: `C1N1` parses with two C–N bonds,
+  requires an N–C–N path, and the plain matcher still matches it in `C1NC1`,
+  where `PreparedQuery` says no. Atomic number 0 (`*` targets, `#0` queries)
+  sets no bit on either side.
 
 * Threshold MCS. `threshold_pair_maximum` proves that the maximum of
   three attained pairwise maxima bounds every candidate valid in at least one
@@ -136,6 +155,28 @@ No `sorry`; `#print axioms` on the main theorems reports only `propext`,
   excludes that vertex fails the fixed case (Rust bound 2, Lean bound 3).
   Both the single-word and multiword paths are exercised.
 
+* SMARTS bond and two-bond-path screen. `graph-check screen-bonds` recomputes
+  the bits from the exported graphs with the proved key functions and the
+  same `u32` hash as `prefilter.rs`, and requires Rust's
+  `query_bond_path_signature` and `target_bond_path_signature` to be exactly
+  those bits, on both sides. When the plain matcher's first embedding passes
+  `checkEmbedding` and the query is `Simple`, the theorem says Rust's query
+  bits must be among its target bits (`SCREEN_DROPS_MATCH` otherwise).
+  `PreparedQuery::has_match_perceived` must also agree with the unprepared
+  `has_match_perceived`, which uses no bit screen (`PREPARED_DIFFERS`; a
+  Rust-vs-Rust check, not proved). Inputs: 18 fixed cases (C–N–O with the
+  target read in either direction, inside a chain and a ring; three- and
+  four-way branches; repeated elements; wildcard ends and middles; `#0`;
+  same-element `or`; ring closure; two cases that must not embed), random
+  graphs of up to eight C/N/O/Cl/`*` atoms with planted or unrelated queries
+  (bond orientation and atom order shuffled), and ChEMBL / RDKit-split
+  molecules with planted queries of up to eight atoms.
+  `mutate-screen-bonds.sh` makes only the target side keep the direction a
+  path is read in. The fixed case `CNO` query vs `ONC` target then fails with
+  `TARGET_BITS`, `SCREEN_DROPS_MATCH` and `PREPARED_DIFFERS`; the opposite
+  direction (`ONC` query vs `CNO` target) does not, which is why both are
+  fixed cases.
+
 **Not covered:** chemistry of the edits (valence, implicit H, whether a frame
 still describes the same parity after a neighbour is removed); threshold optimality outside the tested triples; the Rust
 implementation itself (it is tested, not proved); MCS optimality for inputs larger than six atoms or non-default options; MCS
@@ -148,7 +189,9 @@ Verdicts that fail the run: edit `MISMATCH`, `BAD_INPUT`; MCS `INVALID_EMBEDDING
 `NO_EMBEDDING`, `SMARTS_*`, `NOT_SIMPLE`, `UNDERSIZED`, `NOT_INVARIANT`,
 reachability `REACH_MISMATCH`, `REACH_CERTIFICATE`; and for exact cases `NON_OPTIMAL`, `DISCONNECTED`, `UNSUPPORTED_QUERY` and
 `INVALID_DEFAULT_QUERY`. Screen failures report `SCREEN_MATCH`,
-`REQUIRED_MASK`, `PRESENCE_MASK` or `BAD_INPUT`.
+`REQUIRED_MASK`, `PRESENCE_MASK` or `BAD_INPUT`; bond-screen failures report
+`QUERY_BITS`, `TARGET_BITS`, `NO_EMBEDDING`, `FIXTURE`, `SCREEN_DROPS_MATCH`,
+`PREPARED_DIFFERS` or `BAD_INPUT`.
 Runs that hit the search-node limit are only checked for validity.
 
 ## Running
@@ -158,9 +201,18 @@ formal/graph/run.sh                                  # needs lake (elan) and car
 GRAPH_EDIT_CASES=20000 GRAPH_MCS_CASES=1000 formal/graph/run.sh   # quicker
 # GRAPH_MCS_EXACT_CASES sets the random small-graph pair count (default 512).
 # GRAPH_SCREEN_CASES sets the random SMARTS case count (default 4096).
+# GRAPH_SCREEN_BOND_CASES sets the random bond-screen case count per seed (default 100000).
+# GRAPH_MUTANT=0 skips the bond-screen mutation check.
 ```
 
 ## Results (2026-11-29, Lean 4.29.1)
+
+* SMARTS bond and two-bond-path screen (2026-12-11): 300,054 generated cases
+  (3 seeds × 100,000 + 18 fixed; 251,622 with an embedding, 17,725 rejected
+  by the bits) and 7,000 ChEMBL / RDKit-split molecules: Rust bits equal the
+  Lean reference on both sides, **0 mismatches**. The mutant above is caught.
+  These steps add about 16 s to `run.sh`, plus one incremental rebuild of
+  `chematic-smarts` for the mutant (7 s locally).
 
 * Edits: about 950 k Rust edit steps (300 k random cases, 11 k corpus
   molecules): **no mismatch**.

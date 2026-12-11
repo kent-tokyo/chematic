@@ -185,3 +185,28 @@ fn rejected_records_are_found_in_order_in_parallel() {
     assert_eq!(json["differences"][0]["aspect"], "tetrahedral_stereo");
     assert_eq!(json["differences"][0]["status"], "lost");
 }
+
+/// The record check splits a reaction into its molecules, so a checked
+/// reaction conversion would write an inconsistent RXN: it is refused.
+#[test]
+fn checked_refuses_reaction_formats() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("in.smi");
+    std::fs::write(&input, "[CH3:1][OH:2]>>[CH2:1]=[O:2]\n").unwrap();
+    let s = input.display().to_string();
+    for (from, to) in [("rsmi", "rxn"), ("rsmi", "sdf"), ("smiles", "rxn")] {
+        let args = convert_args(&[
+            "--input-format",
+            from,
+            "--output-format",
+            to,
+            "--checked",
+            "--policy",
+            "report_only",
+            "-i",
+            &s,
+        ]);
+        let error = convert_checked(&args).unwrap_err();
+        assert!(error.contains("reaction format"), "{from}->{to}: {error}");
+    }
+}

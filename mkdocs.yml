@@ -113,6 +113,7 @@ nav:
     - Reaction Template Sets: reference/reaction-template-set.md
     - BigSMILES Polymers: reference/bigsmiles.md
     - Space Groups: reference/space-groups.md
+    - Crystal Structures and CIF Molecules: reference/crystal_scope.md
     - Salt Remover: reference/salt-remover.md
     - Böttcher Complexity: reference/bottcher-complexity.md
     - Metadata-Preserving Edits: reference/metadata-preserving-edits.md
