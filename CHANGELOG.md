@@ -317,6 +317,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `chem_diff`: a flipped stereocentre that CIP does not label (sulfoxide
+  S, phosphorus, N+) was reported as `inferred`, so `--policy strict`
+  accepted it; `@` and `@@` now count as one mark each and the flip is
+  `changed`.
 - A bare `[K]` or `[Na]` written to a molfile now carries an explicit zero
   valence; CTfile readers (chematic and RDKit) read it back as `[KH]`.
 - `convert --checked` refuses reaction formats (rsmi, rxn, cmlr, rinchi)

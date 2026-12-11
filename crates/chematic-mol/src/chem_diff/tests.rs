@@ -190,3 +190,59 @@ fn corpus_respellings_are_the_same() {
     }
     assert!(failures.is_empty());
 }
+
+#[test]
+fn status_names_are_lower_case() {
+    let all = [
+        (DiffStatus::Preserved, "preserved"),
+        (DiffStatus::Normalized, "normalized"),
+        (DiffStatus::Inferred, "inferred"),
+        (DiffStatus::Unverified, "unverified"),
+        (DiffStatus::Lost, "lost"),
+        (DiffStatus::Changed, "changed"),
+    ];
+    for (status, name) in all {
+        assert_eq!(status.as_str(), name);
+    }
+}
+
+#[test]
+fn stereo_without_cip_labels_is_counted_by_marks() {
+    // A flipped centre writes `@@` for `@`: same number of marks, so it is
+    // a change, not an inferred centre (strict would have accepted it).
+    // Sulfoxide stereo: the canonical forms differ while no CIP label does.
+    let lost = status("C[S@](=O)c1ccccc1", "CS(=O)c1ccccc1", "tetrahedral_stereo");
+    let added = status("CS(=O)c1ccccc1", "C[S@](=O)c1ccccc1", "tetrahedral_stereo");
+    let flipped = status(
+        "C[S@](=O)c1ccccc1",
+        "C[S@@](=O)c1ccccc1",
+        "tetrahedral_stereo",
+    );
+    assert_eq!(lost, DiffStatus::Lost);
+    assert_eq!(added, DiffStatus::Inferred);
+    assert_eq!(flipped, DiffStatus::Changed);
+}
+
+#[test]
+fn isotopes_and_maps_added_or_changed() {
+    assert_eq!(status("CC", "[13CH3]C", "isotopes"), DiffStatus::Inferred);
+    assert_eq!(status("CO", "[CH3:1]O", "atom_maps"), DiffStatus::Inferred);
+    assert_eq!(
+        status("[CH3:1]O", "[CH3:2]O", "atom_maps"),
+        DiffStatus::Changed
+    );
+}
+
+#[test]
+fn stereo_is_lost_when_the_constitution_also_changes() {
+    assert_eq!(
+        status("C[C@H](N)O", "CC(N)[O-]", "tetrahedral_stereo"),
+        DiffStatus::Lost
+    );
+    assert_eq!(
+        status("CC(N)O", "C[C@H](N)[O-]", "tetrahedral_stereo"),
+        DiffStatus::Unverified
+    );
+    let d = diff_molecules(&smi("*CO"), &smi("*CO"));
+    assert!(d.same, "{:?}", statuses(&d));
+}
