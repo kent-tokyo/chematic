@@ -1,0 +1,55 @@
+name: TMP CIF molecules v2 diagnosis (remove before merge)
+
+# Re-runs the consumed COD v2 files that failed (invalid, error or moiety
+# miss) and prints per-molecule RDKit reasons. v2 is consumed, so this is
+# diagnosis only, not a measurement.
+
+on:
+  pull_request:
+    paths: ['.github/workflows/tmp-cif-molecules-v2-diagnose.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --require-hashes -r .github/requirements/toolkit-landscape.txt
+      - run: cargo build --locked --release -p chematic-mol --features crystal --example cif_molecules_dump
+      - name: Fetch consumed v2 files
+        run: python scripts/validation/fetch_cod_cifs.py cod 1550340:1550341:1 1550600:1550601:1 1550640:1550641:1 1550920:1550921:1 1551100:1551101:1 1551180:1551181:1 1551460:1551461:1 1551500:1551501:1 1551780:1551781:1 1551920:1551921:1 1551980:1551981:1 1552040:1552041:1 1552240:1552241:1 1552280:1552281:1 1552420:1552421:1 1552720:1552721:1 1553020:1553021:1 1553800:1553801:1 1553980:1553981:1 1554040:1554041:1 1554380:1554381:1 1554620:1554621:1 1554740:1554741:1 1554820:1554821:1 1554860:1554861:1 1554900:1554901:1 1555060:1555061:1 1555140:1555141:1 1555280:1555281:1 1555460:1555461:1 1555700:1555701:1 1555740:1555741:1 1555920:1555921:1 1556580:1556581:1 1556800:1556801:1 1557320:1557321:1 1557540:1557541:1 1557580:1557581:1 1557720:1557721:1 1557840:1557841:1 1557880:1557881:1 1558020:1558021:1 1558040:1558041:1 1558060:1558061:1 1558280:1558281:1 1559120:1559121:1 1559220:1559221:1 1559280:1559281:1 1559340:1559341:1 1559520:1559521:1 1559740:1559741:1 1559820:1559821:1 1559880:1559881:1 1559960:1559961:1 2240000:2240001:1 2240060:2240061:1 2240180:2240181:1 2240660:2240661:1 2240820:2240821:1 2241000:2241001:1 2241020:2241021:1 2241040:2241041:1 2241500:2241501:1 2241580:2241581:1 2241740:2241741:1 2241780:2241781:1 2242060:2242061:1 2242320:2242321:1 2242340:2242341:1 2242600:2242601:1 2242820:2242821:1 2242840:2242841:1 2242860:2242861:1 2243160:2243161:1 2243300:2243301:1 2243540:2243541:1 2243700:2243701:1 2244080:2244081:1 1550160:1550161:1 1550320:1550321:1 1550420:1550421:1 1550560:1550561:1 1550580:1550581:1 1550620:1550621:1 1550660:1550661:1 1550680:1550681:1 1550900:1550901:1 1550940:1550941:1 1551620:1551621:1 1551680:1551681:1 1551820:1551821:1 1551900:1551901:1 1552220:1552221:1 1553400:1553401:1 1554180:1554181:1 1554200:1554201:1 1554460:1554461:1 1555180:1555181:1 1555260:1555261:1 1555300:1555301:1 1555820:1555821:1 1556440:1556441:1 1556560:1556561:1 1556660:1556661:1 1556820:1556821:1 1556940:1556941:1 1558100:1558101:1 1558300:1558301:1 1558500:1558501:1 1558560:1558561:1 1558640:1558641:1 1558820:1558821:1 1558940:1558941:1 1559560:1559561:1 1559860:1559861:1 2240240:2240241:1 2240440:2240441:1 2240460:2240461:1 
+      - name: Run
+        run: |
+          : > dump.jsonl
+          for f in $(find cod -name '*.cif' | sort); do
+            start=$(date +%s.%N)
+            if out=$(ulimit -v 4000000; timeout 120 target/release/examples/cif_molecules_dump "$f" 2>err.txt); then
+              echo "$out" >> dump.jsonl
+            else
+              code=$?
+              echo "{\"file\": \"$f\", \"error\": \"exit=$code\"}" >> dump.jsonl
+              echo "FAIL $f exit=$code $(tail -c 300 err.txt)"
+              echo "META $f atoms=$(grep -cE '^[[:space:]]*[A-Z][a-z]?[0-9A-Za-z_]*[[:space:]]+[A-Z][a-z]?[[:space:]]+-?[0-9.]' "$f") symops=$(grep -cE \"^[[:space:]]*'?[-+xyz0-9./ ]*,[-+xyz0-9./ ]*,\" \"$f\")"
+              grep -E '_cell_length|_space_group_name_H-M|_symmetry_space_group_name_H-M|_cell_formula_units_Z' "$f" | sed "s|^|META $f |"
+            fi
+            echo "TIME $f $(echo "$(date +%s.%N) - $start" | bc)"
+          done
+      - name: Compare
+        run: |
+          python scripts/validation/cif_molecules_compare.py dump.jsonl --out result.json | tail -20
+          python - <<'PY'
+          import json
+          for row in json.load(open("result.json"))["files"]:
+              for bad in row.get("invalid", []):
+                  print("INVALID", row["file"], bad["why"][:200], bad["smiles"][:1500])
+              if "moiety_diff" in row:
+                  print("MOIETY", row["file"], json.dumps(row["moiety_diff"])[:1500], json.dumps(row.get("chematic", []))[:1500])
+              if "error" in row:
+                  print("ERROR", row["file"], row["error"])
+          PY
