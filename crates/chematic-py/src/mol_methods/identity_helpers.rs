@@ -112,6 +112,16 @@ pub(super) fn rdkit_embed_extra_options(
         .with_sequential_random_seeds(enable_sequential_random_seeds)
 }
 
+/// RDKit's `SetCPCI` dict as `(i, j, charge product)` triples.
+pub(super) fn cpci_pairs(
+    cpci: Option<std::collections::HashMap<(usize, usize), f64>>,
+) -> Vec<(usize, usize, f64)> {
+    cpci.unwrap_or_default()
+        .into_iter()
+        .map(|((i, j), q)| (i, j, q))
+        .collect()
+}
+
 pub(super) fn failure_counts_dict<'py>(
     py: Python<'py>,
     failures: &chematic_3d::rdkit_embed::RdkitEmbedFailureCounts,
