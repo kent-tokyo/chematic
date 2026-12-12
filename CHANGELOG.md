@@ -61,6 +61,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Python `Mol.atom_table` and its RDKit-compatible atom wrapper now report
+  wildcard atoms as `*` with atomic number 0, including their stored H count.
+
 - `mhfp` / `mhfp_config` (chematic's own MinHash fingerprint) gave different
   values for the same molecule written with redundant hydrogen brackets
   (`CC(=O)O` vs `[CH3]C(=O)[OH]`, Tanimoto 0.74): a hydrogen count that

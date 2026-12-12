@@ -291,7 +291,7 @@ class Atom:
         self._idx = idx
 
     def _d(self):
-        # (symbol, atomic_num, formal_charge, is_aromatic, implicit_h, degree, is_in_ring)
+        # (symbol, atomic_num, formal_charge, is_aromatic, non_node_h, degree, is_in_ring)
         return self._mol._get_atom_cache()[self._idx]
 
     def GetIdx(self) -> int:           return self._idx
