@@ -272,47 +272,48 @@ async function retryFailedSmiles() {
   const controller = new AbortController();
   currentAbortController = controller;
   const positions = new Map(state.records.map((record, position) => [record.index, position]));
-  let completed = 0;
+  const owns = () => controller === currentAbortController;
   let recovered = 0;
 
   state.referenceSmiles = null;
   state.similarityHasRun = false;
-  const similarityOption = $("explorer-sort-key")?.querySelector('option[value="similarity"]');
+  const sort = $("explorer-sort-key");
+  if (sort?.value === "similarity") sort.value = "inputOrder";
+  const similarityOption = sort?.querySelector('option[value="similarity"]');
   if (similarityOption) similarityOption.disabled = true;
   const similarityFilter = $("explorer-filter-similarity-row");
   if (similarityFilter) similarityFilter.style.display = "none";
+  const similarityMin = $("explorer-filter-similarity-min");
+  if (similarityMin) similarityMin.value = "";
   $("explorer-cancel")?.classList.remove("hidden");
 
+  const rows = retryable.map((record) => ({
+    index: record.index, sourceLine: record.sourceLine, name: record.name, smiles: record.inputSmiles,
+  }));
   try {
-    for (let start = 0; start < retryable.length; start += CHUNK_SIZE) {
-      if (controller.signal.aborted) break;
-      const chunk = retryable.slice(start, start + CHUNK_SIZE).map((record) => ({
-        index: record.index,
-        sourceLine: record.sourceLine,
-        name: record.name,
-        smiles: record.inputSmiles,
-      }));
-      const replacements = await parseChunkInWorker(chunk, 0);
-      if (controller.signal.aborted) break;
-      for (const replacement of replacements) {
-        const position = positions.get(replacement.index);
-        if (position === undefined) continue;
-        if (replacement.status === "ok") recovered += 1;
-        state.records[position] = replacement;
-      }
-      completed += replacements.length;
-      showStatus(`Retrying failed SMILES… ${completed}/${retryable.length}`);
-      renderAll();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    }
-    if (!controller.signal.aborted) {
-      const stillFailed = retryable.length - recovered;
-      showStatus(`Retry complete: ${recovered} recovered; ${stillFailed} still failed.`);
+    const run = await runImportChunks({
+      rows, chunkSize: CHUNK_SIZE, signal: controller.signal, owns, parse: parseChunkInWorker,
+      onBatch: (replacements) => {
+        for (const replacement of replacements) {
+          const position = positions.get(replacement.index);
+          if (position === undefined) continue;
+          if (replacement.status === "ok") recovered += 1;
+          state.records[position] = replacement;
+        }
+        showStatus(`Retrying failed SMILES… ${recovered} recovered so far.`);
+        renderAll();
+      },
+      yieldControl: () => new Promise((resolve) => setTimeout(resolve, 0)),
+    });
+    if (!owns() || run.status === "superseded") return;
+    if (run.status === "complete") {
+      showStatus(`Retry complete: ${recovered} recovered; ${retryable.length - recovered} still failed.`);
     } else {
-      showStatus(`Retry cancelled after ${completed}/${retryable.length} failed SMILES rows.`);
+      showStatus(`Retry ${run.status === "cancelled" ? "cancelled" : "incomplete"} after ${run.processed}/${retryable.length} failed SMILES rows.`);
+      if (run.status === "worker_failure") showError(`Worker failed: ${run.error}`);
     }
   } finally {
-    if (controller === currentAbortController) $("explorer-cancel")?.classList.add("hidden");
+    if (owns()) $("explorer-cancel")?.classList.add("hidden");
   }
 }
 
