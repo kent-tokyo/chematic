@@ -362,6 +362,33 @@ impl PopulationSortedFingerprintIndex {
         self.fingerprints.is_empty()
     }
 
+    /// Restore insertion order without recomputing fingerprints.
+    ///
+    /// This consumes the sorted index and reorders its existing allocation
+    /// in place. Search IDs remain the original insertion-order positions.
+    pub fn into_prepared(self) -> PreparedFingerprintIndex {
+        let Self {
+            fp_type,
+            mut fingerprints,
+            mut original_indices,
+            ..
+        } = self;
+        for i in 0..fingerprints.len() {
+            while original_indices[i] != i {
+                let target = original_indices[i];
+                fingerprints.swap(i, target);
+                original_indices.swap(i, target);
+            }
+        }
+        let popcounts = fingerprints.iter().map(BitVec2048::popcount).collect();
+        PreparedFingerprintIndex {
+            fp_type,
+            fingerprints,
+            popcounts,
+            popcount_buckets: None,
+        }
+    }
+
     /// Search with a fallible fingerprint profile.
     pub fn try_search(
         &self,

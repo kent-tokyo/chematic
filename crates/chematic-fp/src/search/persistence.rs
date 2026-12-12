@@ -222,4 +222,40 @@ mod tests {
         bad_profile[profile_offset] = u8::MAX;
         assert!(PreparedFingerprintIndex::read_snapshot(bad_profile.as_slice(), 0).is_err());
     }
+    #[test]
+    fn sorted_index_restores_insertion_order_for_snapshot() {
+        let db: Vec<_> = ["CCO", "C", "c1ccccc1", "CCN", "C", "CCO"]
+            .iter()
+            .map(|s| chematic_smiles::parse(s).unwrap())
+            .collect();
+        let original = PreparedFingerprintIndex::try_new(&db, FpType::RdkitEcfp4).unwrap();
+        let sorted = original.clone().into_population_sorted();
+        let restored = sorted.into_prepared();
+        let mut data = Vec::new();
+        restored.write_snapshot(&mut data).unwrap();
+        let loaded = PreparedFingerprintIndex::read_snapshot(data.as_slice(), db.len()).unwrap();
+        for q in &db {
+            for threshold in [0.0, 0.7, 0.9, 1.0] {
+                let expected = original
+                    .try_search_threshold(q, threshold, db.len())
+                    .unwrap();
+                assert_eq!(
+                    loaded.try_search_threshold(q, threshold, db.len()).unwrap(),
+                    expected
+                );
+                assert_eq!(
+                    loaded
+                        .clone()
+                        .into_population_sorted()
+                        .try_search_threshold(q, threshold, db.len())
+                        .unwrap(),
+                    expected
+                );
+            }
+        }
+        let empty = PreparedFingerprintIndex::new(&[], FpType::Ecfp4)
+            .into_population_sorted()
+            .into_prepared();
+        assert!(empty.is_empty());
+    }
 }
