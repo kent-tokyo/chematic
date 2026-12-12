@@ -12,6 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } =
   await import(path.join(__dirname, "..", "parser.js"));
+const { validateWorkerAnalysis } = await import(path.join(__dirname, "..", "worker-validation.js"));
 const { awaitOwned, SUPERSEDED, trackReaderCancellation } = await import(path.join(__dirname, "..", "import-ownership.js"));
 const { runImportChunks, validateImportResponse } = await import(path.join(__dirname, "..", "import-chunks.js"));
 const { createWorkerBroker } = await import(path.join(__dirname, "..", "worker-broker.js"));
@@ -531,4 +532,15 @@ console.log("\nexplorer.test.mjs: all assertions passed");
   tracking.dispose();
   controller.abort();
   assert.equal(calls, 0);
+}
+
+// Invalid Worker analysis becomes a row-level error rather than breaking rendering.
+{
+  const valid = {mw: 12, logP: 0, tpsa: 0, hbd: 0, hba: 0, rotatableBonds: 0, qed: 0.5, lipinskiPasses: true, painsPasses: true};
+  assert.doesNotThrow(() => validateWorkerAnalysis(valid, ['alert']));
+  for (const value of [null, '12', NaN, Infinity]) {
+    assert.throws(() => validateWorkerAnalysis({...valid, mw: value}, []), /mw/);
+  }
+  assert.throws(() => validateWorkerAnalysis({...valid, painsPasses: 'true'}, []), /painsPasses/);
+  assert.throws(() => validateWorkerAnalysis(valid, [null]), /PAINS/);
 }

@@ -1,3 +1,5 @@
+import { validateWorkerAnalysis } from "./worker-validation.js";
+
 // Worker-side molecule analysis for the Local Compound Explorer.
 //
 // Molecules never cross the structured-clone boundary: this module returns
@@ -40,6 +42,9 @@ function parseRecord(raw, index) {
   }
   try {
     mol = parseSmiles(raw.smiles);
+    const descriptors = JSON.parse(getDescriptorsJson(mol));
+    const painsAlerts = JSON.parse(painsMatchesJson(mol));
+    validateWorkerAnalysis(descriptors, painsAlerts);
     return {
       index: inputIndex,
       sourceLine: raw.sourceLine ?? null,
@@ -48,8 +53,8 @@ function parseRecord(raw, index) {
       status: "ok",
       canonicalSmiles: mol.canonical_smiles(),
       formula: mol.formula(),
-      descriptors: JSON.parse(getDescriptorsJson(mol)),
-      painsAlerts: JSON.parse(painsMatchesJson(mol)),
+      descriptors,
+      painsAlerts,
       similarity: null,
       errorMessage: null,
     };
