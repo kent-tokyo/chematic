@@ -144,3 +144,21 @@ def test_population_sorted_empty_index():
         assert len(index) == 0
         assert index.search("C") == []
         assert index.search_threshold("C", 1.0) == []
+
+
+def test_population_screen_count_is_a_bounded_candidate_count():
+    rows = ["C", "CC", "CCO", "invalid[[", "c1ccccc1", "CCO"]
+    index = chematic.PreparedFingerprintIndex.from_smiles(rows, fp="rdkit_ecfp4")
+    assert index.population_screen_count("CCO", 0.0) == len(index) == 5
+    counts = [index.population_screen_count("CCO", t) for t in [0.0, 0.7, 0.9, 1.0]]
+    assert counts == sorted(counts, reverse=True)
+    for threshold, count in zip([0.0, 0.7, 0.9, 1.0], counts):
+        assert len(index.search_threshold("CCO", threshold, k=len(rows))) <= count
+    for threshold in [float("nan"), float("inf"), -0.1, 1.1]:
+        with pytest.raises(ValueError):
+            index.population_screen_count("CCO", threshold)
+    with pytest.raises(ValueError):
+        index.population_screen_count("invalid[[", 0.9)
+    unsorted = chematic.PreparedFingerprintIndex.from_smiles(rows, population_sorted=False)
+    with pytest.raises(ValueError, match="population_sorted"):
+        unsorted.population_screen_count("CCO", 0.9)

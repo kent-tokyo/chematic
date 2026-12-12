@@ -373,6 +373,21 @@ impl PopulationSortedFingerprintIndex {
         Some(self.offsets[hi as usize + 1] - self.offsets[lo as usize])
     }
 
+    /// Population-screen upper bound for a molecule query with explicit
+    /// fingerprint errors. Invalid thresholds return `Ok(None)`.
+    pub fn try_population_screen_count(
+        &self,
+        query: &Molecule,
+        threshold: f64,
+    ) -> Result<Option<usize>, PreparedFingerprintError> {
+        if !threshold.is_finite() || !(0.0..=1.0).contains(&threshold) {
+            return Ok(None);
+        }
+        let fp = compute_fp(query, self.fp_type)
+            .map_err(|source| PreparedFingerprintError::Query { source })?;
+        Ok(self.population_screen_count(&fp, threshold))
+    }
+
     /// Search with a fallible fingerprint profile.
     pub fn try_search(
         &self,
