@@ -5,7 +5,7 @@ For each SMILES: Python ``chematic.convert_to_mol2_checked(text, "smiles")``,
 ``chematic convert --input-format smiles --output-format mol2 --checked`` and
 WASM ``convert_to_mol2_checked_json`` (defaults: seed 42, 2 seeds, V2000
 fallback). A molecule ``matches`` when the three JSON results are equal
-(format, method, reason, identities, counts and every non-numeric token of
+(format, method, reason, identities, counts and every non-coordinate field of
 the texts). Coordinates are not required to be bit-identical: the WASM build
 uses Rust's libm while native builds use the platform C library (as RDKit
 does), so 2D layout and 3D embedding coordinates can differ in the last bits,
@@ -21,6 +21,7 @@ Usage:
 
 import argparse
 import json
+import math
 import subprocess
 import sys
 from collections import Counter
@@ -36,31 +37,55 @@ HERE = Path(__file__).resolve().parent
 DEV_BINS = (0.0, 1e-12, 1e-6, 1e-3, 1e-1, float("inf"))
 
 
-def _num(token):
-    try:
-        return float(token) if "." in token else None
-    except ValueError:
-        return None
-
-
 def text_deviation(a, b):
-    """Largest difference between the decimal numbers of two texts that are
-    otherwise equal token by token, or None when they differ elsewhere."""
+    """Compare non-coordinate fields exactly and report the largest coordinate difference."""
     if a == b:
         return 0.0
     if not isinstance(a, str) or not isinstance(b, str):
         return None
-    ta, tb = a.split(), b.split()
-    if len(ta) != len(tb):
+    left, right = a.splitlines(), b.splitlines()
+    if len(left) != len(right):
         return None
+    mol2 = bool(left and left[0] == "@<TRIPOS>MOLECULE")
+    mol_atoms = 0
+    if not mol2:
+        if len(left) < 4 or "V2000" not in left[3] or left[3] != right[3]:
+            return None
+        try:
+            mol_atoms = int(left[3][:3])
+        except ValueError:
+            return None
+    in_atoms = False
     dev = 0.0
-    for x, y in zip(ta, tb):
+    for i, (x, y) in enumerate(zip(left, right)):
+        if mol2 and x.startswith("@<TRIPOS>"):
+            if x != y:
+                return None
+            in_atoms = x == "@<TRIPOS>ATOM"
         if x == y:
             continue
-        fx, fy = _num(x), _num(y)
-        if fx is None or fy is None:
+        if mol2 and in_atoms:
+            xt, yt = x.split(), y.split()
+            if len(xt) < 6 or len(xt) != len(yt) or xt[:2] != yt[:2] or xt[5:] != yt[5:]:
+                return None
+            coords = zip(xt[2:5], yt[2:5])
+        elif not mol2 and 4 <= i < 4 + mol_atoms:
+            if len(x) < 30 or len(y) < 30 or x[30:] != y[30:]:
+                return None
+            coords = ((x[j:j + 10], y[j:j + 10]) for j in (0, 10, 20))
+        else:
             return None
-        dev = max(dev, abs(fx - fy))
+        for xc, yc in coords:
+            try:
+                xf, yf = float(xc), float(yc)
+            except ValueError:
+                return None
+            if not math.isfinite(xf) or not math.isfinite(yf):
+                return None
+            delta = abs(xf - yf)
+            if not math.isfinite(delta):
+                return None
+            dev = max(dev, delta)
     return dev
 
 
