@@ -142,20 +142,11 @@ pub(super) fn build_mcs_config(
 /// by selecting the first input's observed atom and bond alternatives --
 /// `None` when the query has no atoms (no common substructure).
 pub(super) fn qmol_to_mol(qmol: &chematic_smarts::QueryMolecule) -> Option<Mol> {
-    use chematic_core::{Atom, AtomIdx, BondOrder, Element, MoleculeBuilder};
-    use chematic_smarts::{AtomPrimitive, AtomQuery, BondPrimitive, BondQuery};
+    use chematic_core::{Atom, AtomIdx, BondOrder, Chirality, MoleculeBuilder, STEREO_H_SENTINEL};
+    use chematic_smarts::{BondPrimitive, BondQuery};
 
     if qmol.atoms.is_empty() {
         return None;
-    }
-
-    fn extract_atomic_num(q: &AtomQuery) -> Option<u8> {
-        match q {
-            AtomQuery::Primitive(AtomPrimitive::AtomicNum(n)) => Some(*n),
-            AtomQuery::And(lhs, rhs) => extract_atomic_num(lhs).or_else(|| extract_atomic_num(rhs)),
-            AtomQuery::Or(lhs, _) => extract_atomic_num(lhs),
-            _ => None,
-        }
     }
 
     // Choose the first input's bond order when MCS produced an observed-order OR.
@@ -184,24 +175,36 @@ pub(super) fn qmol_to_mol(qmol: &chematic_smarts::QueryMolecule) -> Option<Mol> 
     }
 
     let mut builder = MoleculeBuilder::new();
+    let mut stereo_centers = Vec::new();
     for (idx, qa) in qmol.atoms.iter().enumerate() {
-        let number = extract_atomic_num(&qa.query);
-        let mut atom = if let AtomQuery::Primitive(AtomPrimitive::Isotope(mass)) = &qa.query {
-            // atom_compare="isotopes": `[N*]`, any element with label N.
-            let mut atom = Atom::wildcard();
-            atom.isotope = (*mass != 0).then_some(*mass);
-            atom
-        } else if number == Some(0) {
-            Atom::wildcard()
-        } else {
-            Atom::new(
-                number
-                    .and_then(Element::from_atomic_number)
-                    .unwrap_or(Element::C),
-            )
-        };
+        let mut atom = Atom::wildcard();
+        apply_atom_query(&mut atom, &qa.query);
         atom.aromatic = aromatic_atoms[idx];
-        builder.add_atom(atom);
+        let neighbors = &qmol.adj[idx];
+        let bracket_h = atom.hydrogen_count == Some(1);
+        // A SMARTS tag can describe presence or orientation on an incomplete
+        // frame. A concrete atom needs all four ligands, including bracket H.
+        if atom.chirality.is_tetrahedral()
+            && !atom.wildcard
+            && matches!((neighbors.len(), bracket_h), (4, false) | (3, true))
+        {
+            let mut order: Vec<_> = neighbors.iter().map(|&(_, n)| n as u32).collect();
+            if bracket_h {
+                // Match the stored adjacency convention in MCS query construction.
+                let h_position = usize::from(neighbors[0].1 < idx);
+                order.insert(h_position, STEREO_H_SENTINEL);
+            }
+            atom.hydrogen_count = Some(u8::from(bracket_h));
+            let center = builder.add_atom(atom);
+            builder.set_stereo_neighbor_order(center, order);
+            stereo_centers.push(center);
+        } else {
+            atom.chirality = Chirality::None;
+            if bracket_h {
+                atom.hydrogen_count = None;
+            }
+            builder.add_atom(atom);
+        }
     }
     for (atom_idx, neighbors) in qmol.adj.iter().enumerate() {
         for (bond_idx, neighbor_idx) in neighbors {
@@ -215,9 +218,82 @@ pub(super) fn qmol_to_mol(qmol: &chematic_smarts::QueryMolecule) -> Option<Mol> 
             }
         }
     }
+    let mut mol = builder.build();
+    retain_projectable_stereo(&mut mol, &stereo_centers);
+
     Some(Mol {
         num_rings_cache: Default::default(),
-        inner: Arc::new(builder.build()),
+        inner: Arc::new(mol),
         props: Default::default(),
     })
+}
+
+// MCS emits a concrete element (or the first observed element in an OR)
+// or an isotope-only wildcard, with any extra constraints in conjunctions.
+fn apply_atom_query(atom: &mut chematic_core::Atom, query: &chematic_smarts::AtomQuery) {
+    use chematic_core::{Chirality, Element};
+    use chematic_smarts::{AtomPrimitive, AtomQuery};
+
+    match query {
+        AtomQuery::Primitive(AtomPrimitive::AtomicNum(number)) => {
+            if let Some(element) = Element::from_atomic_number(*number) {
+                atom.element = element;
+                atom.wildcard = false;
+                atom.hydrogen_count = None;
+            }
+        }
+        AtomQuery::Primitive(AtomPrimitive::Charge(charge)) => atom.charge = *charge,
+        AtomQuery::Primitive(AtomPrimitive::Isotope(mass)) => {
+            atom.isotope = (*mass != 0).then_some(*mass);
+        }
+        AtomQuery::Primitive(AtomPrimitive::Chirality(1)) => {
+            atom.chirality = Chirality::CounterClockwise;
+        }
+        AtomQuery::Primitive(AtomPrimitive::Chirality(2)) => atom.chirality = Chirality::Clockwise,
+        AtomQuery::Primitive(AtomPrimitive::HCount(1)) if !atom.wildcard => {
+            atom.hydrogen_count = Some(1);
+        }
+        AtomQuery::And(lhs, rhs) => {
+            apply_atom_query(atom, lhs);
+            apply_atom_query(atom, rhs);
+        }
+        AtomQuery::Or(lhs, _) => apply_atom_query(atom, lhs),
+        _ => {}
+    }
+}
+
+fn retain_projectable_stereo(
+    mol: &mut chematic_core::Molecule,
+    stereo_centers: &[chematic_core::AtomIdx],
+) {
+    use chematic_chem::{CipMode, assign_cip_with_mode};
+    use chematic_core::{AtomIdx, Chirality, CipCode, Molecule, validate_valence};
+
+    fn clear_projected_stereo(mol: &mut Molecule, center: AtomIdx) {
+        mol.set_chirality(center, Chirality::None);
+        mol.clear_stereo_neighbor_order(center);
+        mol.set_hydrogen_count(center, None);
+    }
+
+    if stereo_centers.is_empty() {
+        return;
+    }
+
+    // Dropped charge or isotope constraints can invalidate the valence or
+    // make two previously distinct ligands equivalent in the result.
+    for error in validate_valence(mol) {
+        if mol.atom(error.atom).chirality.is_tetrahedral() {
+            clear_projected_stereo(mol, error.atom);
+        }
+    }
+    let cip = assign_cip_with_mode(mol, CipMode::Accurate).ok();
+    for &center in stereo_centers {
+        let code = cip.as_ref().and_then(|labels| labels.get(center));
+        if !matches!(
+            code,
+            Some(CipCode::R | CipCode::S | CipCode::LowerR | CipCode::LowerS)
+        ) {
+            clear_projected_stereo(mol, center);
+        }
+    }
 }
