@@ -1,0 +1,52 @@
+import importlib.util
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location('wheel_agreement', Path(__file__).parents[1] / 'check_published_wheel_agreement.py')
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+
+def record():
+    result = {key: key for key in mod.CONDITIONS}
+    result.update(schema='chematic-published-wheel-comparison/1', rows=2, query_rows=[0], version='1.0', failed_indices=[], parse_failed_indices=[], smarts_decisions=[[0], []], search_results=[[[2, 1.0]]])
+    return result
+
+
+def test_identical_results_and_different_versions():
+    left = record()
+    right = record()
+    right['version'] = '2.0'
+    result, code = mod.compare(left, right)
+    assert code == 0 and result['identical']
+
+
+def test_condition_mismatch_and_missing_data_fail_closed():
+    left = record()
+    right = record()
+    right['threshold'] = 0.5
+    assert mod.compare(left, right)[1] == 2
+    right = record()
+    del right['search_results']
+    assert mod.compare(left, right)[1] == 2
+    right = record()
+    del right['python']
+    assert mod.compare(left, right)[1] == 2
+
+
+def test_decision_or_search_change_reports_record_index():
+    left = record()
+    right = record()
+    right['smarts_decisions'][1] = [1]
+    right['search_results'][0] = [[3, 1.0]]
+    result, code = mod.compare(left, right)
+    assert code == 1
+    assert result['differences']['smarts_decisions']['different_indices'] == [1]
+    assert result['differences']['search_results']['different_indices'] == [0]
+
+
+def test_incomplete_results_cannot_be_counted_as_agreement():
+    left = record()
+    right = record()
+    left['smarts_decisions'] = []
+    right['smarts_decisions'] = []
+    assert mod.compare(left, right)[1] == 2
