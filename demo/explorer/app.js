@@ -302,6 +302,7 @@ async function retryFailedSmiles() {
         index: record.index,
         name: record.name,
         smiles: record.inputSmiles,
+        sourceProperties: record.sourceProperties,
       }));
       const replacements = await parseChunkInWorker(chunk, 0);
       if (controller.signal.aborted) break;
@@ -436,6 +437,12 @@ function showDetail(record) {
 
   const descList = $("explorer-detail-descriptors");
   descList.textContent = "";
+  for (const [key, value] of Object.entries(record.sourceProperties || {})) {
+    const dt = document.createElement("dt"); dt.textContent = key;
+    const dd = document.createElement("dd"); dd.textContent = value;
+    dd.style.whiteSpace = "pre-wrap";
+    descList.appendChild(dt); descList.appendChild(dd);
+  }
   if (record.status === "ok") {
     const d = record.descriptors;
     const rows = [
