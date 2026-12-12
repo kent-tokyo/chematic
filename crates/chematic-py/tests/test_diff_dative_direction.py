@@ -49,3 +49,25 @@ def test_charge_change_keeps_equivalent_aromatic_bonds():
     statuses = {a["aspect"]: a["status"] for a in diff["aspects"]}
     assert statuses["bond_orders"] == "preserved"
     assert statuses["charges"] == "changed"
+
+
+def test_aromatic_bond_comparison_is_stable_across_heterocyclic_permutations():
+    import itertools
+
+    cases = [
+        ("c1cc[nH+]cc1", "C1=CC=NC=C1", "preserved"),
+        ("c1ccccc1[O-]", "OC1=CC=CC=C1", "preserved"),
+        ("c1cc[nH+]c1", "C1=CNC=C1", "preserved"),
+        ("c1ccc2[nH+]cccc2c1", "C1=CC=C2N=CC=CC2=C1", "preserved"),
+        ("c1cc[nH+]cc1", "C1CCNCC1", "changed"),
+    ]
+    checked = 0
+    for source, target, expected in cases:
+        left, right = chematic.from_smiles(source), chematic.from_smiles(target)
+        for order in itertools.islice(itertools.permutations(range(right.atom_count)), 200):
+            diff = chematic.diff_molecules(left, right.renumber_atoms(order))
+            statuses = {aspect["aspect"]: aspect["status"] for aspect in diff["aspects"]}
+            assert statuses["bond_orders"] == expected, (source, target, order, diff)
+            assert statuses["charges"] == "changed", (source, target, order, diff)
+            checked += 1
+    assert checked == 920
