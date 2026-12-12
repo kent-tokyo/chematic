@@ -21,9 +21,9 @@ EDGE_INPUTS = [
 
 
 def corpus_rows(lines):
-    """Remove line endings without loading the complete corpus."""
+    """Match str.splitlines() without loading the complete corpus."""
     for line in lines:
-        yield line[:-1] if line.endswith("\n") else line
+        yield from line.splitlines()
 
 
 def main(path):

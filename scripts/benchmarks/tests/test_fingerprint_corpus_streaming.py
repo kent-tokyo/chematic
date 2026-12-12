@@ -22,3 +22,11 @@ def test_lf_crlf_and_final_line_match_splitlines(tmp_path):
     path.write_bytes(b'C\r\n\nCC\rN')
     with path.open(encoding='utf-8', newline=None) as source:
         assert list(mod.corpus_rows(source)) == path.read_text().splitlines()
+
+
+def test_unicode_and_control_line_boundaries_match_previous_reader(tmp_path):
+    path = tmp_path / 'rows.smi'
+    path.write_text('C\u2028CC\nN\x85O\v\fP\x1c\x1d\x1eS\u2029\n', encoding='utf-8')
+    expected = path.read_text(encoding='utf-8').splitlines()
+    with path.open(encoding='utf-8', newline=None) as source:
+        assert list(mod.corpus_rows(source)) == expected
