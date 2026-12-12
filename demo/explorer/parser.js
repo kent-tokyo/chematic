@@ -145,7 +145,7 @@ export function csvRowsToRawRecords(rows, smilesCol, nameCol) {
 }
 
 /**
- * Parse `.smi`/newline-SMILES text: one record per non-blank line, SMILES
+ * Parse `.smi`/newline-SMILES text: one record per non-blank, non-comment line, SMILES
  * first, an optional whitespace-separated name as the remainder of the
  * line (matches chematic-smiles' own smi_file convention).
  */
@@ -153,7 +153,7 @@ export function parseSmiFileText(text) {
   const records = [];
   for (const [index, rawLine] of text.split(/\r\n|\r|\n/).entries()) {
     const line = rawLine.trim();
-    if (!line) continue;
+    if (!line || line.startsWith("#")) continue;
     const match = line.match(/^(\S+)\s*(.*)$/);
     if (!match) continue;
     records.push({ smiles: match[1], name: match[2].trim(), sourceLine: index + 1 });
