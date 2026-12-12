@@ -513,6 +513,12 @@ fn raw_row(
     } else {
         v
     };
+    if !fractional.iter().all(|value| value.is_finite()) {
+        return Err(CifError::InvalidCoordinate(
+            "Cartesian to fractional conversion overflowed".into(),
+        )
+        .into());
+    }
     let occupancy = match c.occupancy.map(|i| row[i].as_str()) {
         None => 1.0,
         Some(s) if is_placeholder(s) => 1.0,
@@ -679,6 +685,12 @@ fn fill_cell(
                 .map(|(k, op)| (apply(op, row.fractional), false, k + 1)),
         );
         for (f, identity, op) in images {
+            if !f.iter().all(|value| value.is_finite()) {
+                return Err(CifError::InvalidCoordinate(
+                    "symmetry operation produced a non-finite coordinate".into(),
+                )
+                .into());
+            }
             let f = wrap(f);
             // Special positions, and files that list symmetry-generated
             // atoms as rows of their own: an image on an occupied site of
