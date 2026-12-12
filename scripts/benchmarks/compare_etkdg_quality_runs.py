@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+import os
 from pathlib import Path
 
 
@@ -99,12 +100,23 @@ def compare(baseline, candidate):
     return result
 
 
+def paths_alias(first, second):
+    if first.resolve() == second.resolve():
+        return True
+    try:
+        return os.path.samefile(first, second)
+    except FileNotFoundError:
+        return False
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("baseline", type=Path)
     parser.add_argument("candidate", type=Path)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    if args.output and any(paths_alias(args.output, path) for path in (args.baseline, args.candidate)):
+        parser.error('output must be distinct from both input reports')
     result = compare(
         json.loads(args.baseline.read_text()), json.loads(args.candidate.read_text())
     )
