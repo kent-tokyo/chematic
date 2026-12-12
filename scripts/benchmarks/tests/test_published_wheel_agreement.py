@@ -8,7 +8,7 @@ spec.loader.exec_module(mod)
 
 def record():
     result = {key: key for key in mod.CONDITIONS}
-    result.update(schema='chematic-published-wheel-comparison/1', rows=2, patterns=['C', 'N'], query_rows=[0], version='1.0', failed_indices=[], parse_failed_indices=[], smarts_decisions=[[0], []], search_results=[[[2, 1.0]]])
+    result.update(schema='chematic-published-wheel-comparison/1', rows=2, patterns=['C', 'N'], query_rows=[0], version='1.0', failed_indices=[], parse_failed_indices=[], smarts_decisions=[[0], []], search_results=[[[0, 1.0]]])
     return result
 
 
@@ -37,7 +37,7 @@ def test_decision_or_search_change_reports_record_index():
     left = record()
     right = record()
     right['smarts_decisions'][1] = [1]
-    right['search_results'][0] = [[3, 1.0]]
+    right['search_results'][0] = [[1, 1.0]]
     result, code = mod.compare(left, right)
     assert code == 1
     assert result['differences']['smarts_decisions']['different_indices'] == [1]
@@ -55,6 +55,7 @@ def test_incomplete_results_cannot_be_counted_as_agreement():
 def test_query_refusals_are_compared_when_present():
     left, right = record(), record()
     left['query_failed_indices'] = [0]
+    left['search_results'] = [None]
     assert mod.compare(left, right)[1] == 2
     right['query_failed_indices'] = []
     assert mod.compare(left, right)[1] == 1
@@ -68,6 +69,24 @@ def test_malformed_identical_smarts_evidence_is_not_agreement():
         {'parse_failed_indices': [], 'smarts_decisions': [[99], []]},
         {'parse_failed_indices': [], 'smarts_decisions': [[0, 0], []]},
         {'parse_failed_indices': [2], 'smarts_decisions': [[], []]},
+    ]
+    for update in cases:
+        bad = record()
+        bad.update(update)
+        assert mod.compare(bad, copy.deepcopy(bad))[1] == 2
+
+
+def test_malformed_search_evidence_is_rejected():
+    import copy
+    cases = [
+        {'failed_indices': [2]},
+        {'failed_indices': [0]},
+        {'search_results': [[[0, float('nan')]]]},
+        {'search_results': [[[0, -0.1]]]},
+        {'search_results': [[[0, 1.0], [0, 1.0]]]},
+        {'search_results': [None]},
+        {'query_failed_indices': [0]},
+        {'query_rows': [2]},
     ]
     for update in cases:
         bad = record()
