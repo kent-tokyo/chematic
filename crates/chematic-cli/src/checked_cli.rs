@@ -470,7 +470,7 @@ fn plan(args: &crate::hub_cli::ConvertCli, head: &[u8]) -> Result<Plan, String> 
     let policy = match &b.policy {
         None => HubCheckPolicy::Strict,
         Some(p) => {
-            HubCheckPolicy::parse(p).ok_or("--policy must be strict, allow_loss or report_only")?
+            HubCheckPolicy::parse(p).ok_or("--policy must be strict, allow_loss or report_only, optionally followed by +title, +properties and/or +coordinates")?
         }
     };
     let stop_on_error = match b.on_error.as_deref() {
