@@ -132,14 +132,14 @@ fn assign_heavy_atom_type(
         Element::S => assign_s_type(mol, rings, idx),
         Element::P => assign_p_type(mol, idx),
         Element::SI => Ok(19),
-        Element::F if is_ion(-1) => Ok(89),
-        Element::F => Ok(11),
-        Element::CL if degree == 4 => Ok(77),
-        Element::CL if is_ion(-1) => Ok(90),
-        Element::CL => Ok(12),
-        Element::BR if is_ion(-1) => Ok(91),
-        Element::BR => Ok(13),
-        Element::I => Ok(14),
+        // Halogens follow RDKit 2026.09 `MMFFMolProperties::setMMFFHeavyAtomType`:
+        // explicit degree 0 is the anion type whatever the formal charge,
+        // terminal halogens are 11-14, perchlorate chlorine needs four
+        // oxygen neighbours, and every other environment (hypervalent or
+        // radical iodine, bridging halogens, iodide) is left untyped.
+        Element::F | Element::CL | Element::BR | Element::I => {
+            halogen_type(mol, idx, atom.element, degree)
+        }
         Element::LI if is_ion(1) => Ok(92),
         Element::NA if is_ion(1) => Ok(93),
         Element::K if is_ion(1) => Ok(94),
@@ -156,6 +156,41 @@ fn assign_heavy_atom_type(
             atom.element, idx.0
         ))),
     }
+}
+
+fn halogen_type(
+    mol: &Molecule,
+    idx: AtomIdx,
+    element: Element,
+    total_degree: usize,
+) -> Result<u8, NumericTypeError> {
+    let explicit_degree = bonds_of(mol, idx).len();
+    let typed = match element {
+        Element::F if explicit_degree == 1 => Some(11),
+        Element::F if explicit_degree == 0 => Some(89),
+        Element::CL
+            if total_degree == 4
+                && bonds_of(mol, idx).len() == 4
+                && mol
+                    .neighbors(idx)
+                    .all(|(nbr, _)| mol.atom(nbr).element == Element::O) =>
+        {
+            Some(77)
+        }
+        Element::CL if total_degree == 1 => Some(12),
+        Element::CL if explicit_degree == 0 => Some(90),
+        Element::BR if explicit_degree == 1 => Some(13),
+        Element::BR if explicit_degree == 0 => Some(91),
+        Element::I if explicit_degree == 1 => Some(14),
+        _ => None,
+    };
+    typed.ok_or_else(|| {
+        NumericTypeError(format!(
+            "MMFF94 has no type for {} atom {} with {explicit_degree} neighbours",
+            element.symbol(),
+            idx.0
+        ))
+    })
 }
 
 fn validate_numeric_type_elements(mol: &Molecule, types: &[u8]) -> Result<(), NumericTypeError> {
