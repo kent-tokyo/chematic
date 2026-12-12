@@ -549,7 +549,13 @@ async function loadCsvFile(file) {
     }
     return;
   }
-  const reader = file.stream().getReader();
+  let reader;
+  try {
+    reader = file.stream().getReader();
+  } catch (error) {
+    if (owns() && !controller.signal.aborted) showError("Failed to read CSV: " + String(error));
+    return;
+  }
   const readerCancellation = trackReaderCancellation(reader, controller.signal);
   const decodeCsv = createCsvDecoder();
   const csv = new CsvStreamParser();
