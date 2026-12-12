@@ -14,7 +14,7 @@ const { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRo
   await import(path.join(__dirname, "..", "parser.js"));
 const { applyFilters, buildComparator, matchesFreeText } =
   await import(path.join(__dirname, "..", "table.js"));
-const { scoreSimilarity } = await import(path.join(__dirname, "..", "similarity.js"));
+const { scoreSimilarity, formatSimilarityOutcome } = await import(path.join(__dirname, "..", "similarity.js"));
 const { csvField, exportToCsv, CSV_COLUMNS } =
   await import(path.join(__dirname, "..", "export.js"));
 const {
@@ -419,3 +419,8 @@ console.log("\nexplorer.test.mjs: all assertions passed");
   assert.equal(record.similarity, 0.25);
   assert.equal(record.similarityError, null);
 }
+
+assert.equal(formatSimilarityOutcome(4, 10, 1, true), 'Similarity search cancelled: 4/10 processed, 1 failed; 6 not processed.');
+assert.equal(formatSimilarityOutcome(3, 3, 1, false), 'Similarity search complete: 2 scored, 1 failed (ECFP4, radius 2, 2048 bits).');
+assert.throws(() => formatSimilarityOutcome(4, 3, 0, true), /invalid/);
+assert.throws(() => formatSimilarityOutcome(1, 3, 0, false), /invalid/);
