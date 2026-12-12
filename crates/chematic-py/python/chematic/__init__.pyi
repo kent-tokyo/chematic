@@ -6342,8 +6342,10 @@ def find_mcs(
     The result is a first-input-side concrete projection. It preserves the
     formal charge and isotope constraints selected by ``match_charge`` and
     ``match_isotope``. Isotope-only comparison returns wildcard atoms with
-    their isotope labels. Use :func:`find_mcs_smarts_checked` for a SMARTS
-    query that can represent multiple matching alternatives.
+    their isotope labels. With ``match_chiral_tag``, the concrete molecule
+    preserves absolute tetrahedral stereo when all four ligands survive
+    and the projected center is stereogenic. Use :func:`find_mcs_smarts_checked`
+    for a query that can represent partial stereo and multiple alternatives.
 
     Example::
 

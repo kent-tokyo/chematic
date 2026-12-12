@@ -125,3 +125,41 @@ def test_concrete_mcs_projection_preserves_matched_atom_constraints(
         assert timed_out is False
     assert result is not None
     assert result.smiles == ch.from_smiles(expected).smiles
+
+
+@pytest.mark.parametrize("function", [ch.find_mcs, ch.find_mcs_checked])
+@pytest.mark.parametrize(
+    "first,second,options,expected",
+    [
+        ("[C@H](F)(Cl)Br", "F[C@@H](Cl)Br", {}, "[C@H](F)(Cl)Br"),
+        ("F[C@H]1CCOC1", "F[C@@H]1COCC1", {}, "F[C@H]1CCOC1"),
+        ("[Si@](F)(Cl)(Br)I", "F[Si@](Cl)(Br)I", {}, "[Si@](F)(Cl)(Br)I"),
+        ("[H][C@](F)(Cl)Br", "[H][C@](F)(Cl)Br", {}, "[H][C@](F)(Cl)Br"),
+        ("F[C@](Cl)(Br)I", "F[C@H](Cl)Br", {}, "FC(Cl)Br"),
+        ("[13CH3][C@H](C)F", "[13CH3][C@H](C)F", {}, "CC(C)F"),
+        (
+            "[13CH3][C@H](C)F",
+            "[13CH3][C@H](C)F",
+            {"match_isotope": True},
+            "[13CH3][C@H](C)F",
+        ),
+        ("C[N@H+](F)Cl", "C[N@H+](F)Cl", {}, "CN(F)Cl"),
+        ("C[N@H+](F)Cl", "C[N@H+](F)Cl", {"match_charge": True}, "C[N@H+](F)Cl"),
+        (
+            "[C@H](F)(Cl)Br",
+            "F[C@@H](Cl)Br",
+            {"match_chiral_tag": False},
+            "FC(Cl)Br",
+        ),
+    ],
+)
+def test_concrete_mcs_projection_preserves_complete_stereo(
+    function, first, second, options, expected
+):
+    molecules = [ch.from_smiles(first), ch.from_smiles(second)]
+    result = function(molecules, **{"match_chiral_tag": True, **options})
+    if function is ch.find_mcs_checked:
+        result, timed_out = result
+        assert timed_out is False
+    assert result is not None
+    assert result.smiles == ch.from_smiles(expected).smiles

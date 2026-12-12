@@ -63,7 +63,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Python `find_mcs` and `find_mcs_checked` preserve matched formal charges
   and isotope labels in the returned molecule, including isotope wildcards
-  with additional atom constraints.
+  with additional atom constraints. With `match_chiral_tag`, they also
+  preserve absolute tetrahedral stereo whose four ligands still define
+  a stereocenter in the result.
 
 - `mhfp` / `mhfp_config` (chematic's own MinHash fingerprint) gave different
   values for the same molecule written with redundant hydrogen brackets
