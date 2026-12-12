@@ -1,0 +1,34 @@
+{
+  "baseline_source_commit": "d69d3aae6ede4a95a1e7107afb7ac8901a6065a9",
+  "command": "cargo run --locked --offline -p chematic-chem --example cleanup_rdkit_dump --quiet < CORPUS",
+  "corpora": {
+    "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi": {
+      "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+      "source_dump_sha256": "54379efc60f3a7f5943bc8458eccf0828b709135a39d9308475835e60dab7b18",
+      "source_rows": 10000
+    },
+    "validation/cosmolkit_comparison/corpora/stress-v1.smi": {
+      "corpus_sha256": "879166ab5481cac805ecd2d77f37d628383ec124085b90e2ee1659d55ce76277",
+      "source_dump_sha256": "3145a13639a65082db124166526257e2f8aad2590ccc9534c58b003660814dad",
+      "source_rows": 4072
+    }
+  },
+  "schema_version": 1,
+  "source_commit": "0320059dc333594782b49ae1615dd3b011ab156c",
+  "source_sha256": {
+    "crates/chematic-chem/examples/cleanup_rdkit_dump.rs": "8194ab3a575fa95e6ceaa53ff9ea52f9c91c8c3e0641bbb4d58662157e1d3032",
+    "crates/chematic-chem/src/hydrogen.rs": "eece20f4b21ee2956418db63582aec0ef6c0673507fc22545d57c21a79623e93",
+    "crates/chematic-chem/src/standardize.rs": "f70a5f3bc744b36a4fb06a4986950d42fa5f1e2cb88caeb3d9764e10318eba4a",
+    "crates/chematic-chem/src/standardize/cleanup.rs": "b3312e7d2789627245b80c41889a07976282609ea3d41ebe48617db42e3c9692",
+    "crates/chematic-chem/src/standardize/cleanup/acid_base.rs": "b3a560b04cd04f2c72db064e89b109b6966dd74ad60c52543f027c5c33daa0dd",
+    "crates/chematic-chem/src/standardize/groups.rs": "e81db77b03a2efc3a36fcdece1eae722abb50a3538bc0011f1bcf2bc32a3d646",
+    "crates/chematic-chem/src/standardize/pipeline.rs": "91861d6334500c017a1f4ce8c6dcf99ce29b549b07141296dafdbcc49d91fd9f",
+    "crates/chematic-chem/src/standardize/reionize.rs": "8206cf61448859b527cb40424ef2c4fb5edc114965f30dd5f7ddc20d7bb960cb",
+    "crates/chematic-core/src/molecule/builder.rs": "79723431848df447a0de67f262bb40d68652fba16ac4c01eb1b86a23a1fa35b7",
+    "crates/chematic-core/src/molecule/metadata.rs": "6a37e6b32363f17b66d45d12d1f12b97df376016f8aac41d158b60c914e45fa2",
+    "crates/chematic-smiles/src/lib.rs": "10ced4f390e92bc6fd8fa655eb7f9c5bfa295126fb91085e3c33341eafe2ed07",
+    "crates/chematic-smiles/src/rdkit/cleanup_write.rs": "ba475b91bbfbd5e7a59b88a76f97e354833a619e37e0616e1df0eb7563249ca3",
+    "crates/chematic-smiles/src/rdkit/mod.rs": "84859284cd578de2b81dbc391901ae47e0f0201e96cd9d10f8d86c531fe86fc3",
+    "scripts/rdkit_cleanup_source_gate.py": "feb13facdce55a4fcb753669d05e232ad37af0dedf21475949a7c6de30a01e96"
+  }
+}
