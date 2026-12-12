@@ -27,7 +27,7 @@ def test_convert_checked_accepts_and_rejects_by_policy():
 
 
 def test_checked_conversion_rejects_wildcard_hydrogen_loss():
-    for smiles in ("[*H]C", "[13*H-]C", "C[*H2]"):
+    for smiles in ("[*H14]C", "[13*H14-]C", "C[*H14]"):
         result = chematic.convert_checked(smiles, "smiles", "sdf")
         assert result["accepted"] == 0
         assert result["rejected"] == 1

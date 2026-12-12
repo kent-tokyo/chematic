@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 
 const require = createRequire(import.meta.url);
 const wasm = require(process.env.CHEMATIC_WASM_MODULE ?? fileURLToPath(new URL('../pkg-node/chematic_wasm.js', import.meta.url)));
-for (const smiles of ['[*H]C', '[13*H-]C', 'C[*H2]']) {
+for (const smiles of ['[*H14]C', '[13*H14-]C', 'C[*H14]']) {
   const strict = JSON.parse(wasm.convert_checked_json(smiles, 'smiles', 'sdf', 'strict', undefined, false, true));
   assert.equal(strict.accepted, 0);
   assert.equal(strict.rejected, 1);
