@@ -454,7 +454,16 @@ function showDetail(record) {
 // Input handlers
 // ---------------------------------------------------------------------------
 
+function clearColumnPicker() {
+  const picker = $("explorer-column-picker");
+  if (!picker) return;
+  picker.classList.add("hidden");
+  picker._rows = null;
+  delete picker.dataset.pendingRows;
+}
+
 async function loadSampleDataset() {
+  clearColumnPicker();
   if (currentAbortController) currentAbortController.abort();
   const controller = new AbortController();
   currentAbortController = controller;
@@ -477,6 +486,7 @@ async function loadSampleDataset() {
 }
 
 function loadPastedSmiles(text) {
+  clearColumnPicker();
   const records = parseSmiFileText(text);
   if (records.length === 0) { showError("No SMILES found in the pasted text."); return; }
   processRawRecords(records);
@@ -731,6 +741,7 @@ async function loadSdfText(text) {
 }
 
 async function loadFile(file) {
+  clearColumnPicker();
   if (currentAbortController) currentAbortController.abort();
   const controller = new AbortController();
   currentAbortController = controller;
@@ -783,8 +794,9 @@ function wireEvents() {
   $("explorer-column-picker-confirm")?.addEventListener("click", () => {
     const picker = $("explorer-column-picker");
     const rows = picker._rows;
+    if (!rows) return;
     const smilesCol = Number($("explorer-column-picker-select").value);
-    picker.classList.add("hidden");
+    clearColumnPicker();
     processRawRecords(csvRowsToRawRecords(rows, smilesCol, null));
   });
 
