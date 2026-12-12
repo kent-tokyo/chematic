@@ -138,3 +138,11 @@ demo/explorer/
   package.json  {"type": "module"} only, so Node resolves the test file's ES imports correctly
   tests/explorer.test.mjs   node:assert unit tests for every pure function above
 ```
+
+SDF property fields are retained as a JSON object in the exported CSV's
+`source_properties_json` column. An empty field means that no SDF property
+object was supplied; an empty JSON object means the SDF record had no properties.
+
+Rejected SDF wedge/hash stereochemistry is retained in
+`source_stereo_diagnostics_json` and shown in the detail panel with zero-based
+atom indices. An empty array means the parser reported no such diagnostics.
