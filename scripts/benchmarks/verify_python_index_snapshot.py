@@ -18,6 +18,37 @@ def read_record(path):
         return json.load(source, parse_constant=lambda value: (_ for _ in ()).throw(ValueError(f'non-finite JSON: {value}')))
 
 
+def validate_evidence(record):
+    rows = record['input_rows']
+    rejected = record['failed_indices']
+    queries = record['query_rows']
+    results = record['results']
+    if type(rows) is not int or rows < 1 or type(record['indexed']) is not int:
+        raise ValueError('invalid input or index count')
+    if (not isinstance(rejected, list) or any(type(i) is not int or i < 0 or i >= rows for i in rejected)
+            or sorted(set(rejected)) != rejected or record['indexed'] + len(rejected) != rows):
+        raise ValueError('invalid failed indices or index count')
+    if (not isinstance(queries, list) or not queries or any(type(i) is not int or i < 0 or i >= rows for i in queries)
+            or not isinstance(results, list) or len(results) != len(queries)):
+        raise ValueError('invalid query or result count')
+    rejected = set(rejected)
+    for query, hits in zip(queries, results):
+        if query in rejected:
+            if hits is not None:
+                raise ValueError('refused query has results')
+            continue
+        if not isinstance(hits, list):
+            raise ValueError('missing search results')
+        seen = set()
+        for hit in hits:
+            if (not isinstance(hit, list) or len(hit) != 2 or type(hit[0]) is not int
+                    or hit[0] < 0 or hit[0] >= rows or hit[0] in rejected or hit[0] in seen
+                    or isinstance(hit[1], bool) or not isinstance(hit[1], (int, float))
+                    or not math.isfinite(hit[1]) or not 0 <= hit[1] <= 1):
+                raise ValueError('invalid search hit')
+            seen.add(hit[0])
+
+
 def summarize(records):
     if not records:
         raise ValueError('no records provided')
@@ -33,6 +64,7 @@ def summarize(records):
         for key in MATCH_FIELDS:
             if key not in record or record[key] != expected[key]:
                 raise ValueError(f'incompatible records: {key}')
+        validate_evidence(record)
         phase = record.get('phase')
         if phase not in memory:
             raise ValueError('invalid phase')
