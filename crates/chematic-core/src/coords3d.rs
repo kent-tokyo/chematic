@@ -71,7 +71,7 @@ impl Point3 {
         let dx = self.x - other.x;
         let dy = self.y - other.y;
         let dz = self.z - other.z;
-        (dx * dx + dy * dy + dz * dz).sqrt()
+        dx.hypot(dy).hypot(dz)
     }
 
     /// Component-wise addition.
@@ -111,28 +111,34 @@ impl Point3 {
     /// Euclidean norm (length).
     #[inline]
     pub fn norm(&self) -> f64 {
-        (self.x * self.x + self.y * self.y + self.z * self.z).sqrt()
+        self.x.hypot(self.y).hypot(self.z)
     }
 
     /// Normalize to a unit vector.
     ///
     /// # Panics
-    /// Panics if the vector has zero length.
+    /// Panics if the vector has zero length or a non-finite component.
     pub fn normalize(&self) -> Self {
-        let n = self.norm();
-        assert!(n > 0.0, "cannot normalize a zero-length vector");
-        self.scale(1.0 / n)
+        self.try_normalize()
+            .expect("cannot normalize a zero-length or non-finite vector")
     }
 
-    /// Try to normalize to a unit vector, returning `None` if the vector has
-    /// zero length.
+    /// Normalize a finite nonzero vector, or return `None` otherwise.
     pub fn try_normalize(&self) -> Option<Self> {
-        let n = self.norm();
-        if n > 0.0 {
-            Some(self.scale(1.0 / n))
-        } else {
-            None
+        if !self.is_finite() {
+            return None;
         }
+        let scale = self.x.abs().max(self.y.abs()).max(self.z.abs());
+        if scale == 0.0 {
+            return None;
+        }
+        // Scale first to avoid overflow, underflow, and an infinite reciprocal
+        // for subnormal coordinates. The scaled norm is between 1 and sqrt(3).
+        let x = self.x / scale;
+        let y = self.y / scale;
+        let z = self.z / scale;
+        let norm = x.hypot(y).hypot(z);
+        Some(Self::new(x / norm, y / norm, z / norm))
     }
 }
 
@@ -232,5 +238,27 @@ mod tests {
         assert_eq!(a.dot(&b), 0.0);
         assert_eq!(a.distance(&b), std::f64::consts::SQRT_2);
         assert_eq!(a.add(&b), Point3::new(1.0, 1.0, 0.0));
+    }
+    #[test]
+    fn finite_extreme_vectors_keep_meaningful_lengths_and_direction() {
+        for magnitude in [1e-300, 1e-200, 1e200, 1e300] {
+            let p = Point3::new(magnitude, magnitude, 0.0);
+            let expected = magnitude * std::f64::consts::SQRT_2;
+            assert!((p.norm() / expected - 1.0).abs() < 1e-14);
+            assert!((p.distance(&Point3::zero()) / expected - 1.0).abs() < 1e-14);
+            let unit = p.try_normalize().unwrap();
+            assert!((unit.norm() - 1.0).abs() < 1e-14);
+            assert!((unit.x - std::f64::consts::FRAC_1_SQRT_2).abs() < 1e-14);
+        }
+        let smallest = Point3::new(f64::from_bits(1), 0.0, 0.0);
+        assert_eq!(smallest.try_normalize(), Some(Point3::new(1.0, 0.0, 0.0)));
+        let largest = Point3::new(f64::MAX, f64::MAX, 0.0)
+            .try_normalize()
+            .unwrap();
+        assert!((largest.norm() - 1.0).abs() < 1e-14);
+        assert!(Point3::zero().try_normalize().is_none());
+        assert!(Point3::new(f64::INFINITY, 0.0, 0.0)
+            .try_normalize()
+            .is_none());
     }
 }
