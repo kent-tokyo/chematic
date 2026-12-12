@@ -795,3 +795,27 @@ fn carbon_bound_halogen_has_no_halogen_halogen_bond() {
     let s = run10("Cl1 Cl 5 5 5 1 . .\nCl2 Cl 6.99 5 5 1 . .\n");
     assert_eq!(s.molecules.len(), 1);
 }
+
+#[test]
+fn nonfinite_coordinates_from_cartesian_conversion_are_refused() {
+    let input = "data_t\n_cell_length_a 0.01 _cell_length_b 0.01 _cell_length_c 0.01\n\
+        _cell_angle_alpha 90 _cell_angle_beta 90 _cell_angle_gamma 90\n\
+        loop_ _atom_site_label _atom_site_Cartn_x _atom_site_Cartn_y _atom_site_Cartn_z\n\
+        C1 1e308 0 0\n";
+    assert!(matches!(
+        cif_molecules(input, &Default::default()),
+        Err(CifMoleculeError::Cif(CifError::InvalidCoordinate(_)))
+    ));
+}
+
+#[test]
+fn nonfinite_coordinates_from_symmetry_are_refused() {
+    let input = format!(
+        "data_t\n{CELL_7}loop_ _symmetry_equiv_pos_as_xyz 'x,y,z' 'x+y,y,z'\n\
+         {SITES}C1 C 1e308 1e308 0\n"
+    );
+    assert!(matches!(
+        cif_molecules(&input, &Default::default()),
+        Err(CifMoleculeError::Cif(CifError::InvalidCoordinate(_)))
+    ));
+}
