@@ -8,7 +8,7 @@
 use crate::canonical_smiles_stable_key;
 use crate::{SmilesParseLimits, canonical_smiles, parse_with_limits};
 use std::collections::{BTreeMap, VecDeque};
-use std::io::BufRead;
+use std::io::{BufRead, Read};
 
 /// The outcome for one input record in a canonicalization batch.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -230,8 +230,21 @@ impl SmilesBatchCanonicalizer {
             canonicalizer: *self,
             next_index: 0,
             line: String::new(),
+            max_line_bytes: None,
             terminated: false,
         }
+    }
+
+    /// Create a reader that terminates with an I/O error if a line exceeds
+    /// `max_line_bytes` bytes, including any line terminator. The failing
+    /// record is not emitted and the error reports its input index.
+    pub fn reader_bounded<R>(&self, reader: R, max_line_bytes: usize) -> SmilesBatchReader<R>
+    where
+        R: BufRead,
+    {
+        let mut result = self.reader(reader);
+        result.max_line_bytes = Some(max_line_bytes);
+        result
     }
 
     /// Begin an explicitly accounted unknown-length stream.
@@ -458,6 +471,7 @@ pub struct SmilesBatchReader<R> {
     canonicalizer: SmilesBatchCanonicalizer,
     next_index: usize,
     line: String,
+    max_line_bytes: Option<usize>,
     terminated: bool,
 }
 
@@ -499,7 +513,23 @@ impl<R: BufRead> Iterator for SmilesBatchReader<R> {
             return None;
         }
         self.line.clear();
-        match self.reader.read_line(&mut self.line) {
+        let read = match self.max_line_bytes {
+            Some(limit) => {
+                let mut bounded = (&mut self.reader).take(limit.saturating_add(1) as u64);
+                bounded.read_line(&mut self.line).and_then(|bytes| {
+                    if bytes > limit {
+                        Err(std::io::Error::new(
+                            std::io::ErrorKind::InvalidData,
+                            "SMILES line exceeds byte limit",
+                        ))
+                    } else {
+                        Ok(bytes)
+                    }
+                })
+            }
+            None => self.reader.read_line(&mut self.line),
+        };
+        match read {
             Ok(0) => None,
             Ok(_) => {
                 let input = self.line.trim_end_matches(['\n', '\r']).to_owned();
@@ -754,5 +784,18 @@ mod tests {
             build.rejected[0].result,
             BatchCanonicalization::Rejected { .. }
         ));
+    }
+    #[test]
+    fn bounded_reader_stops_before_an_oversized_record() {
+        let context = SmilesBatchCanonicalizer::default();
+        let source = BufReader::with_capacity(2, Cursor::new(b"CC\nCCCCCCCC\nN\n"));
+        let mut reader = context.reader_bounded(source, 4);
+        assert_eq!(reader.next().unwrap().unwrap().input, "CC");
+        let error = reader.next().unwrap().unwrap_err();
+        assert_eq!(error.next_unprocessed_index, 1);
+        assert_eq!(error.source.kind(), io::ErrorKind::InvalidData);
+        assert!(reader.next().is_none());
+        let exact = BufReader::new(Cursor::new(b"CC\n"));
+        assert!(context.reader_bounded(exact, 3).next().unwrap().is_ok());
     }
 }

@@ -8,6 +8,20 @@ import subprocess
 import sys
 
 
+def check_input_identity(record, expected):
+    """Require every paired worker to use the same corpus and SMARTS."""
+    hashes = (record.get('input_sha256'), record.get('patterns_sha256'))
+    rows = record.get('rows')
+    if (any(not isinstance(digest, str) or len(digest) != 64
+            or any(c not in '0123456789abcdef' for c in digest) for digest in hashes)
+            or type(rows) is not int or rows <= 0):
+        raise ValueError('invalid input evidence in worker report')
+    current = (*hashes, rows)
+    if expected is not None and current != expected:
+        raise ValueError('workers did not read the same corpus and SMARTS patterns')
+    return current
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--corpus', type=Path, required=True)
@@ -27,6 +41,7 @@ def main():
     script = Path(__file__).with_name('bench_million_smarts.py')
     arms = [('chematic', a.chematic_path), ('rdkit', a.rdkit_path), ('cosmolkit', a.cosmolkit_path)]
     expected, blocks = {}, []
+    expected_input = None
     for i in range(a.blocks):
         offset = (i + a.start_order) % len(arms)
         order = arms[offset:] + arms[:offset]
@@ -40,6 +55,7 @@ def main():
                                    '--output', str(out), '--limit', str(a.limit)],
                                   env=env, check=True, capture_output=True, text=True)
             record = json.loads(proc.stdout)
+            expected_input = check_input_identity(record, expected_input)
             if name in expected and record['output_sha256'] != expected[name]:
                 raise ValueError(f'{name} output changed between blocks')
             expected[name] = record['output_sha256']
