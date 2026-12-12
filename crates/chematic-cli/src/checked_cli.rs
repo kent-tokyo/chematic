@@ -470,7 +470,7 @@ fn plan(args: &crate::hub_cli::ConvertCli, head: &[u8]) -> Result<Plan, String> 
     let policy = match &b.policy {
         None => HubCheckPolicy::Strict,
         Some(p) => {
-            HubCheckPolicy::parse(p).ok_or("--policy must be strict, allow_loss or report_only")?
+            HubCheckPolicy::parse(p).ok_or("--policy must be strict, allow_loss or report_only, optionally followed by +title, +properties and/or +coordinates")?
         }
     };
     let stop_on_error = match b.on_error.as_deref() {
@@ -637,6 +637,33 @@ fn finish(
     Ok(())
 }
 
+/// Check all saved lengths before opening any output for truncation.
+fn validate_resume_outputs(
+    args: &crate::hub_cli::ConvertCli,
+    saved: &serde_json::Value,
+) -> Result<(), String> {
+    for (name, path) in [
+        ("output", args.output.as_deref()),
+        ("report", args.batch.report.as_deref()),
+        ("rejected", args.batch.rejected.as_deref()),
+    ] {
+        let Some(path) = path else { continue };
+        let size = saved["outputs"][name]
+            .as_u64()
+            .ok_or_else(|| format!("checkpoint is missing the {name} output size"))?;
+        let actual = std::fs::metadata(path)
+            .map_err(|e| format!("{}: {e}", path.display()))?
+            .len();
+        if actual < size {
+            return Err(format!(
+                "{}: {name} is shorter than its checkpoint size ({actual} < {size})",
+                path.display()
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Streamed SDF / SMILES input.
 fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Result<(), String> {
     let configuration = serde_json::json!({
@@ -715,6 +742,9 @@ fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Re
         .as_ref()
         .map(|v| Totals::from_json(&v["totals"]))
         .unwrap_or_default();
+    if let Some(checkpoint) = &saved {
+        validate_resume_outputs(args, checkpoint)?;
+    }
     let mut sinks = Sinks::open(args, saved.as_ref());
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(plan.jobs)
