@@ -8,6 +8,7 @@ wheel's native extension is hashed against the installed extension before timing
 import argparse
 import hashlib
 import importlib.metadata
+import io
 import json
 import math
 import os
@@ -42,6 +43,26 @@ def paths_alias(first, second):
         return False
 
 
+def read_corpus_sample(path, limit):
+    rows = []
+    with path.open('rb') as source:
+        before = os.fstat(source.fileno())
+        corpus_sha256 = hashlib.file_digest(source, 'sha256').hexdigest()
+        source.seek(0)
+        with io.TextIOWrapper(source, encoding='utf-8', errors='surrogateescape', newline=None) as text:
+            for line in text:
+                fields = line.encode('utf-8', errors='surrogateescape').split()
+                if fields:
+                    rows.append(fields[0].decode('utf-8'))
+                    if len(rows) == limit:
+                        break
+            after = os.fstat(text.buffer.fileno())
+        identity = lambda stat: (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+        if identity(before) != identity(after):
+            raise RuntimeError('corpus changed while reading the benchmark sample')
+    return rows, corpus_sha256
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--corpus', type=Path, required=True)
@@ -63,8 +84,7 @@ def main():
         entries = [n for n in z.namelist() if n.startswith('chematic/chematic.') and n.endswith(('.so', '.pyd'))]
         if len(entries) != 1 or digest(z.read(entries[0])) != digest(Path(native.__file__).read_bytes()):
             raise SystemExit('installed extension does not match the supplied wheel')
-    raw = a.corpus.read_bytes()
-    rows = [line.split()[0].decode('utf-8') for line in raw.splitlines() if line.strip()][:a.limit]
+    rows, corpus_sha256 = read_corpus_sample(a.corpus, a.limit)
     if len(rows) < a.queries:
         ap.error('corpus must contain at least as many rows as queries')
     # Query positions span the entire input and are stable across versions.
@@ -116,7 +136,7 @@ def main():
         'native_sha256': digest(Path(native.__file__).read_bytes()),
         'python': sys.version, 'platform': platform.platform(), 'machine': platform.machine(),
         'cpu_count': os.cpu_count(), 'thread_settings': {k: os.environ.get(k) for k in ('RAYON_NUM_THREADS', 'OMP_NUM_THREADS')},
-        'corpus_sha256': digest(raw), 'corpus_path': str(a.corpus), 'rows': len(rows),
+        'corpus_sha256': corpus_sha256, 'corpus_path': str(a.corpus), 'rows': len(rows),
         'patterns': PATTERNS, 'query_rows': query_rows, 'threshold': a.threshold,
         'index_build_ms': build_ms, 'index_rows': len(index), 'failed_indices': failed,
         'search_ms': stats(timings), 'search_samples_ms': timings,
