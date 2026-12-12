@@ -577,6 +577,37 @@ fn emit(
     !plan.stop_on_error
 }
 
+// Resolve parent directories for destinations which do not yet exist.
+fn output_identity(path: Option<&Path>) -> Result<Option<String>, String> {
+    let Some(path) = path else { return Ok(None) };
+    let resolved = if path.exists() {
+        std::fs::canonicalize(path).map_err(|e| format!("{}: {e}", path.display()))?
+    } else {
+        if std::fs::symlink_metadata(path).is_ok() {
+            return Err(format!("{}: cannot resolve destination", path.display()));
+        }
+        let parent = path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        let filename = path
+            .file_name()
+            .ok_or_else(|| format!("{}: invalid destination", path.display()))?;
+        std::fs::canonicalize(parent)
+            .map_err(|e| format!("{}: {e}", parent.display()))?
+            .join(filename)
+    };
+    resolved
+        .to_str()
+        .map(|s| Some(s.to_owned()))
+        .ok_or_else(|| {
+            format!(
+                "{}: checkpoint destination path is not UTF-8",
+                path.display()
+            )
+        })
+}
+
 // Hash the original file bytes, including compression, in bounded memory.
 fn input_sha256(path: &Path) -> Result<String, String> {
     use sha2::{Digest, Sha256};
@@ -606,11 +637,12 @@ fn write_checkpoint(
     policy: HubCheckPolicy,
     input_digest: &str,
     configuration: &serde_json::Value,
+    destinations: &serde_json::Value,
 ) {
     let doc = serde_json::json!({
         "schema": "chematic-convert-checked-checkpoint/1",
         "next_index": next_index, "byte_offset": offset, "line": line,
-        "totals": totals.json(), "outputs": outputs, "policy": policy, "input_sha256": input_digest, "configuration": configuration,
+        "totals": totals.json(), "outputs": outputs, "policy": policy, "input_sha256": input_digest, "configuration": configuration, "destinations": destinations,
     });
     let tmp = path.with_extension("tmp");
     std::fs::write(&tmp, doc.to_string())
@@ -639,6 +671,15 @@ fn finish(
 
 /// Streamed SDF / SMILES input.
 fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Result<(), String> {
+    let destinations = if args.batch.checkpoint.is_some() {
+        serde_json::json!({
+            "output": output_identity(args.output.as_deref())?,
+            "report": output_identity(args.batch.report.as_deref())?,
+            "rejected": output_identity(args.batch.rejected.as_deref())?,
+        })
+    } else {
+        serde_json::Value::Null
+    };
     let configuration = serde_json::json!({
         "input_format": plan.input_format,
         "output_format": plan.output_format,
@@ -685,6 +726,12 @@ fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Re
             if v.get("configuration") != Some(&configuration) {
                 return Err(format!(
                     "{}: checkpoint conversion configuration is missing or differs",
+                    ck.display()
+                ));
+            }
+            if v.get("destinations") != Some(&destinations) {
+                return Err(format!(
+                    "{}: checkpoint destination paths are missing or differ",
                     ck.display()
                 ));
             }
@@ -750,6 +797,7 @@ fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Re
                 plan.policy,
                 input_digest.as_deref().expect("checkpoint input digest"),
                 &configuration,
+                &destinations,
             );
         }
     }

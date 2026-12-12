@@ -255,6 +255,22 @@ fn streamed_checkpoint_and_resume() {
     assert!(String::from_utf8_lossy(&bad.stderr).contains("checkpoint conversion configuration"));
     assert_eq!(std::fs::read(&out).unwrap(), before_settings_change);
 
+    // Changing or omitting an output path must not truncate the new file.
+    let alternate = dir.path().join("alternate.sdf");
+    std::fs::write(&alternate, b"do not touch").unwrap();
+    let alternate_s = alternate.to_str().unwrap();
+    let mut wrong_output = resume.clone();
+    wrong_output[9] = alternate_s;
+    let bad = chematic(&wrong_output, "");
+    assert_ne!(bad.status.code(), Some(0), "{bad:?}");
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("checkpoint destination paths"));
+    assert_eq!(std::fs::read(&alternate).unwrap(), b"do not touch");
+    let mut missing_report = resume.clone();
+    missing_report.drain(10..12);
+    let bad = chematic(&missing_report, "");
+    assert_ne!(bad.status.code(), Some(0), "{bad:?}");
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("checkpoint destination paths"));
+
     // A changed policy must be rejected before output files are opened or truncated.
     let before = std::fs::read(&out).unwrap();
     let mut changed = resume.clone();
