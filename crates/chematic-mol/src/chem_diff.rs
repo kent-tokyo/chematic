@@ -207,15 +207,17 @@ fn rdkit(mol: &Molecule, isomeric: bool) -> Option<String> {
 }
 
 /// Constitution: orders, charges and hydrogen counts; no isotopes, no stereo.
+fn native_constitution(mol: &Molecule) -> String {
+    let mut m = mol.clone();
+    strip_stereo(&mut m);
+    for i in 0..m.atom_count() {
+        m.set_isotope(AtomIdx(i as u32), None);
+    }
+    chematic_smiles::canonical_smiles(&m)
+}
+
 fn constitution(mol: &Molecule) -> String {
-    rdkit(mol, false).unwrap_or_else(|| {
-        let mut m = mol.clone();
-        strip_stereo(&mut m);
-        for i in 0..m.atom_count() {
-            m.set_isotope(AtomIdx(i as u32), None);
-        }
-        format!("native:{}", chematic_smiles::canonical_smiles(&m))
-    })
+    rdkit(mol, false).unwrap_or_else(|| format!("native:{}", native_constitution(mol)))
 }
 
 /// Constitution plus stereo; isotopes removed only when they differ, so
@@ -327,12 +329,21 @@ fn bond_order_changes(src: &Side, tgt: &Side, map: &[usize]) -> Vec<usize> {
         let other = tgt
             .mol
             .bond_between(AtomIdx(map[a1] as u32), AtomIdx(map[a2] as u32))
-            .map(|(_, t)| class(t.order));
+            .map(|(_, t)| t);
         let mine = class(b.order);
         let differs = match other {
             None => true,
-            Some(o) if o == BondOrder::Aromatic || mine == BondOrder::Aromatic => false,
-            Some(o) => o != mine,
+            Some(t)
+                if (mine == BondOrder::Aromatic
+                    && matches!(class(t.order), BondOrder::Single | BondOrder::Double))
+                    || (class(t.order) == BondOrder::Aromatic
+                        && matches!(mine, BondOrder::Single | BondOrder::Double)) =>
+            {
+                false
+            }
+            Some(t) if class(t.order) != mine => true,
+            Some(t) if mine == BondOrder::Dative => t.atom1.0 as usize != map[a1],
+            Some(_) => false,
         };
         if differs {
             atoms.extend([src.to_input[a1], src.to_input[a2]]);
@@ -417,7 +428,20 @@ fn compare_stereo(
     out: &mut Vec<DiffAspect>,
 ) {
     let form = stereo_form(&src.mol, same_isotopes);
-    let same = form.is_some() && form == stereo_form(&tgt.mol, same_isotopes);
+    let rdkit_same = form.is_some() && form == stereo_form(&tgt.mol, same_isotopes);
+    let has_dative = [&src.mol, &tgt.mol]
+        .iter()
+        .any(|m| m.bonds().any(|(_, bond)| bond.order == BondOrder::Dative));
+    let native_form = |mol: &Molecule| {
+        let mut m = mol.clone();
+        if !same_isotopes {
+            for i in 0..m.atom_count() {
+                m.set_isotope(AtomIdx(i as u32), None);
+            }
+        }
+        chematic_smiles::canonical_smiles(&m)
+    };
+    let same = rdkit_same || (has_dative && native_form(&src.mol) == native_form(&tgt.mol));
     if same {
         out.push(aspect(
             "tetrahedral_stereo",
@@ -663,7 +687,15 @@ pub fn diff_molecules(source: &Molecule, target: &Molecule) -> MolDiff {
             vec![],
         )
     });
-    let same_constitution = same_skeleton && constitution(&src.mol) == constitution(&tgt.mol);
+    let has_dative = [&src.mol, &tgt.mol]
+        .iter()
+        .any(|mol| mol.bonds().any(|(_, bond)| bond.order == BondOrder::Dative));
+    // The RDKit-compatible spelling can orient a symmetric dative bond
+    // differently under atom renumbering. The native canonical form preserves
+    // its direction and resolves that equivalent representation.
+    let same_constitution = same_skeleton
+        && (constitution(&src.mol) == constitution(&tgt.mol)
+            || (has_dative && native_constitution(&src.mol) == native_constitution(&tgt.mol)));
     let map = same_skeleton
         .then(|| correspondence(&src, &tgt, same_constitution))
         .flatten();

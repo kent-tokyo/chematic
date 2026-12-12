@@ -326,3 +326,144 @@ fn unusual_pairs_are_compared_without_panicking() {
         let _ = d.worst();
     }
 }
+
+#[test]
+fn dative_direction_is_compared_without_confusing_atom_order() {
+    for (source, target) in [
+        ("[C]->[N]", "[C]<-[N]"),
+        ("[O-]->[Cu+2]", "[O-]<-[Cu+2]"),
+        ("[Na+]->[Cu+2]", "[Na+]<-[Cu+2]"),
+    ] {
+        for (a, b) in [(source, target), (target, source)] {
+            let d = diff_molecules(&smi(a), &smi(b));
+            assert!(!d.same, "{a} vs {b}: {:?}", statuses(&d));
+            assert_eq!(
+                d.status("bond_orders"),
+                Some(DiffStatus::Changed),
+                "{a} vs {b}"
+            );
+        }
+    }
+    for (a, b) in [
+        ("[C]->[N]", "[N]<-[C]"),
+        ("[O-]->[Cu+2]", "[Cu+2]<-[O-]"),
+        ("[C]->[C]", "[C]<-[C]"),
+    ] {
+        let d = diff_molecules(&smi(a), &smi(b));
+        assert!(d.same, "{a} vs {b}: {:?}", statuses(&d));
+    }
+}
+
+#[test]
+fn aromatic_bonds_are_not_equated_with_dative_or_triple_bonds() {
+    let mol = smi("c1ccccc1");
+    let make_side = |m: Molecule| Side {
+        to_input: (0..m.atom_count()).collect(),
+        mol: m,
+        explicit_h: false,
+        aromatic_bonds: true,
+    };
+    let source = make_side(mol.clone());
+    let map: Vec<usize> = (0..mol.atom_count()).collect();
+    for order in [BondOrder::Dative, BondOrder::Triple, BondOrder::Zero] {
+        let mut target = mol.clone();
+        target.set_bond_order(BondIdx(0), order);
+        let target = make_side(target);
+        assert!(
+            !bond_order_changes(&source, &target, &map).is_empty(),
+            "{order:?}"
+        );
+        assert!(
+            !bond_order_changes(&target, &source, &map).is_empty(),
+            "{order:?}"
+        );
+    }
+}
+
+#[test]
+fn dative_diff_is_stable_across_random_atom_orderings() {
+    for smiles in [
+        "[C]->[N]",
+        "[C]->[C]",
+        "[O-]->[Cu+2]",
+        "N->[Cu+2]<-N",
+        "F[C@H](Cl)N->[Cu+2]",
+    ] {
+        let source = smi(smiles);
+        for seed in 0..30 {
+            let alternate = chematic_smiles::random_smiles(&source, seed);
+            let d = diff_molecules(&source, &smi(&alternate));
+            assert!(d.same, "{smiles} vs {alternate}: {:?}", statuses(&d));
+        }
+    }
+}
+
+#[test]
+fn directed_three_atom_chains_match_exhaustive_graph_isomorphism() {
+    use chematic_core::{Atom, Element, MoleculeBuilder};
+    let permutations = [
+        [0, 1, 2],
+        [0, 2, 1],
+        [1, 0, 2],
+        [1, 2, 0],
+        [2, 0, 1],
+        [2, 1, 0],
+    ];
+    let edges = |mask: u8| -> Vec<(usize, usize)> {
+        (0..2)
+            .map(|i| {
+                if mask & (1 << i) == 0 {
+                    (i, i + 1)
+                } else {
+                    (i + 1, i)
+                }
+            })
+            .collect()
+    };
+    let make = |elements: [Element; 3], mask: u8, order: [usize; 3]| {
+        let mut builder = MoleculeBuilder::new();
+        let mut ids = [AtomIdx(0); 3];
+        for original in order {
+            let mut atom = Atom::new(elements[original]);
+            atom.hydrogen_count = Some(0);
+            ids[original] = builder.add_atom(atom);
+        }
+        for (a, b) in edges(mask) {
+            builder.add_bond(ids[a], ids[b], BondOrder::Dative).unwrap();
+        }
+        builder.build()
+    };
+    for elements in [
+        [Element::C, Element::C, Element::C],
+        [Element::C, Element::N, Element::O],
+    ] {
+        for source in 0..4 {
+            for target in 0..4 {
+                let expected = permutations.iter().any(|p| {
+                    (0..3).all(|i| elements[i] == elements[p[i]])
+                        && edges(source)
+                            .iter()
+                            .all(|&(a, b)| edges(target).contains(&(p[a], p[b])))
+                });
+                for order in permutations {
+                    let a = make(elements, source, [0, 1, 2]);
+                    let b = make(elements, target, order);
+                    let diff = diff_molecules(&a, &b);
+                    assert_eq!(
+                        diff.same,
+                        expected,
+                        "elements={elements:?} source={source} target={target} order={order:?} {:?}",
+                        statuses(&diff)
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn dative_canonical_fallback_does_not_hide_stereo_loss() {
+    let diff = diff_molecules(&smi("F[C@H](Cl)N->[Cu+2]"), &smi("FC(Cl)N->[Cu+2]"));
+    assert!(!diff.same, "{:?}", statuses(&diff));
+    assert_eq!(diff.status("tetrahedral_stereo"), Some(DiffStatus::Lost));
+}
