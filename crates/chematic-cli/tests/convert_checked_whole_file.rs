@@ -392,3 +392,44 @@ fn diff_of_records_without_a_graph() {
     assert_eq!(out.status.code(), Some(1), "{out:?}");
     assert!(String::from_utf8_lossy(&out.stdout).contains("no molecular graph"));
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn checkpoint_resume_accepts_non_utf8_destination() {
+    use std::ffi::OsString;
+    use std::os::unix::ffi::OsStringExt;
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("input.smi");
+    let output = dir
+        .path()
+        .join(OsString::from_vec(b"out-\xff.sdf".to_vec()));
+    let checkpoint = dir.path().join("checkpoint.json");
+    std::fs::write(&input, "CCO ethanol\n").unwrap();
+    let run = |resume: bool| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_chematic"));
+        cmd.args([
+            "convert",
+            "--checked",
+            "--input-format",
+            "smi",
+            "--output-format",
+            "sdf",
+            "-i",
+        ])
+        .arg(&input)
+        .arg("-o")
+        .arg(&output)
+        .arg("--checkpoint")
+        .arg(&checkpoint);
+        if resume {
+            cmd.arg("--resume");
+        }
+        cmd.output().unwrap()
+    };
+    let first = run(false);
+    assert!(first.status.success(), "{first:?}");
+    let before = std::fs::read(&output).unwrap();
+    let second = run(true);
+    assert!(second.status.success(), "{second:?}");
+    assert_eq!(std::fs::read(&output).unwrap(), before);
+}

@@ -210,3 +210,12 @@ fn checked_refuses_reaction_formats() {
         assert!(error.contains("reaction format"), "{from}->{to}: {error}");
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn checkpoint_identity_preserves_non_utf8_path_bytes() {
+    use std::os::unix::ffi::OsStrExt;
+    let raw = b"out-\xff.sdf";
+    let path = Path::new(std::ffi::OsStr::from_bytes(raw));
+    assert_eq!(path_identity_bytes(path).unwrap(), raw);
+}
