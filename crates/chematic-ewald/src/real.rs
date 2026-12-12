@@ -63,7 +63,14 @@ fn for_each_cutoff_pair(coords: &[[f64; 3]], r_cut: f64, mut visit: impl FnMut(u
         for dx_cell in -1..=1 {
             for dy_cell in -1..=1 {
                 for dz_cell in -1..=1 {
-                    let neighbor = [key[0] + dx_cell, key[1] + dy_cell, key[2] + dz_cell];
+                    let (Some(x), Some(y), Some(z)) = (
+                        key[0].checked_add(dx_cell),
+                        key[1].checked_add(dy_cell),
+                        key[2].checked_add(dz_cell),
+                    ) else {
+                        continue;
+                    };
+                    let neighbor = [x, y, z];
                     let Some(indices) = cells.get(&neighbor) else {
                         continue;
                     };
@@ -342,6 +349,17 @@ mod fallback_boundary_contract_tests {
                 direct_coulomb_damped_cutoff(&coords, &charges, 0.7, cutoff),
                 direct_coulomb_damped(&coords, &charges, 0.7)
             );
+        }
+    }
+    #[test]
+    fn saturated_cell_indices_do_not_overflow_at_extreme_coordinates() {
+        for x in [f64::MAX, -f64::MAX] {
+            let coords = [[x, 0.0, 0.0], [x, 1.0, 0.0]];
+            let charges = [1.0, -1.0];
+            let energy = direct_coulomb_cutoff(&coords, &charges, 2.0);
+            assert!((energy + K_COULOMB).abs() < 1e-12);
+            let damped = direct_coulomb_damped_cutoff(&coords, &charges, 0.3, 2.0);
+            assert!((damped - direct_coulomb_damped(&coords, &charges, 0.3)).abs() < 1e-12);
         }
     }
 }
