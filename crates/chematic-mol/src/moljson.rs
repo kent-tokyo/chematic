@@ -161,9 +161,13 @@ fn parse_moljson_atoms(
             .get("element")
             .and_then(|value| value.as_str())
             .ok_or(MolJsonError::MissingField("atoms[].element"))?;
-        let element = Element::from_symbol(symbol)
-            .ok_or_else(|| MolJsonError::UnknownElement(symbol.to_owned()))?;
-        let mut atom = Atom::new(element);
+        let mut atom = if symbol == "*" {
+            Atom::wildcard()
+        } else {
+            let element = Element::from_symbol(symbol)
+                .ok_or_else(|| MolJsonError::UnknownElement(symbol.to_owned()))?;
+            Atom::new(element)
+        };
         atom.hydrogen_count = hydrogen_count(value)?;
         atom.charge = fields::charge(value)?;
         atom.isotope = fields::isotope(value)?;
@@ -324,7 +328,8 @@ fn check_json_limits(
 ///
 /// Atom IDs are assigned as `"a1"`, `"a2"`, … in molecule atom order.
 /// Bond IDs are assigned as `"b1"`, `"b2"`, … in bond iteration order.
-/// The `hydrogens` field reflects computed implicit H count.
+/// Wildcard atoms use `"*"` as their element. The `hydrogens` field reflects
+/// the stored count for wildcards and computed implicit H count for other atoms.
 /// This graph-only writer retains Single/Double/Triple/Quadruple/Aromatic orders.
 /// Native zero/dative/stereo/query orders still project to single bonds; atom
 /// stereo, atom maps, coordinates and source metadata are not encoded.
@@ -337,14 +342,18 @@ pub fn write_moljson(mol: &Molecule) -> String {
         .map(|i| {
             let idx = AtomIdx(i as u32);
             let atom = mol.atom(idx);
-            let h = implicit_hcount(mol, idx);
+            let h = if atom.wildcard {
+                atom.hydrogen_count.unwrap_or(0)
+            } else {
+                implicit_hcount(mol, idx)
+            };
             let isotope: Value = match atom.isotope {
                 Some(iso) => json!(iso as u64),
                 None => Value::Null,
             };
             json!({
                 "id": format!("a{}", i + 1),
-                "element": atom.element.symbol(),
+                "element": if atom.wildcard { "*" } else { atom.element.symbol() },
                 "charge": atom.charge as i64,
                 "isotope": isotope,
                 "hydrogens": h as u64,
