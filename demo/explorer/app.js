@@ -3,6 +3,7 @@ import { applyFilters, buildComparator, renderTable } from "./table.js";
 import { exportToCsv, downloadCsv } from "./export.js";
 import { awaitOwned, SUPERSEDED } from "./import-ownership.js";
 import { runImportChunks, validateImportResponse } from "./import-chunks.js";
+import { createWorkerBroker } from "./worker-broker.js";
 import {
   formatBatchOutcome,
   formatStreamingBatchOutcome,
@@ -27,9 +28,7 @@ const MAX_RENDERED_ROWS = 250;
 // --- WASM bindings, populated by initWasm() ---
 let parseSmiles, getDescriptorsJson, painsMatchesJson, tanimotoSmiles, depictSvgOpts, DepictOptions;
 let wasmReady = false;
-let analysisWorker = null;
-let nextWorkerRequestId = 1;
-const pendingWorkerRequests = new Map();
+let analysisBroker = null;
 // A Worker request cannot be preempted once posted.  This monotonically
 // increasing generation prevents its late response from changing a newer
 // import after cancellation or replacement.
@@ -102,38 +101,35 @@ async function initWasm() {
 // ---------------------------------------------------------------------------
 
 function workerRequest(type, payload = {}) {
-  const requestId = nextWorkerRequestId++;
-  return new Promise((resolve, reject) => {
-    pendingWorkerRequests.set(requestId, { resolve, reject });
-    analysisWorker.postMessage({ type, requestId, ...payload });
-  });
+  return analysisBroker ? analysisBroker.request(type, payload)
+    : Promise.reject(new Error("Explorer Worker is unavailable."));
 }
 
 function closeAnalysisWorker() {
-  if (!analysisWorker) return;
-  const error = new Error("Explorer Worker closed.");
-  for (const { reject } of pendingWorkerRequests.values()) reject(error);
-  pendingWorkerRequests.clear();
-  analysisWorker.terminate();
-  analysisWorker = null;
+  if (!analysisBroker) return;
+  analysisBroker.close();
+  analysisBroker = null;
 }
 
 async function initAnalysisWorker() {
   if (typeof Worker === "undefined") throw new Error("Web Worker is unavailable in this browser.");
-  analysisWorker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
-  analysisWorker.onmessage = ({ data }) => {
-    const pending = pendingWorkerRequests.get(data.requestId);
-    if (!pending) return;
-    pendingWorkerRequests.delete(data.requestId);
-    if (data.type === "error") pending.reject(new Error(data.message));
-    else pending.resolve(data);
+  const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+  const broker = createWorkerBroker(worker);
+  analysisBroker = broker;
+  worker.onmessage = ({ data }) => broker.receive(data);
+  const failWorker = (message) => {
+    broker.close(new Error(message));
+    if (analysisBroker === broker) analysisBroker = null;
   };
-  analysisWorker.onerror = (event) => {
-    const error = new Error(event.message || "Explorer Worker failed.");
-    for (const { reject } of pendingWorkerRequests.values()) reject(error);
-    pendingWorkerRequests.clear();
-  };
-  await workerRequest("init");
+  worker.onerror = (event) => failWorker(event.message || "Explorer Worker failed.");
+  worker.onmessageerror = () => failWorker("Explorer Worker returned an unreadable message.");
+  try {
+    await broker.request("init");
+  } catch (error) {
+    broker.close(error instanceof Error ? error : new Error(String(error)));
+    if (analysisBroker === broker) analysisBroker = null;
+    throw error;
+  }
   document.documentElement.dataset.explorerAnalysis = "worker";
 }
 
