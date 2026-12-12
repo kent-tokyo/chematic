@@ -66,6 +66,66 @@ pub(crate) fn padded_axis_range(lo: f64, hi: f64) -> (i32, i32) {
     (lo.floor() as i32 - 1, hi.ceil() as i32 + 1)
 }
 
+/// Failure in the bounded, checked minimum-image search.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MinimumImageError {
+    /// The supplied coordinates or derived displacement are non-finite.
+    NonFinite,
+    /// The required image or padded search range cannot be represented as i32.
+    ImageOutOfRange,
+    /// The exact search would exceed the bounded candidate budget.
+    SearchTooLarge,
+}
+
+/// Compute a minimum image after checking numerical and work bounds.
+///
+/// Unlike [`minimum_image`], this reports invalid input or an unrepresentable
+/// image instead of allowing integer overflow or an unbounded search. The
+/// bound is conservative: every padded candidate image must fit in i32.
+pub fn try_minimum_image(
+    lattice: &Lattice,
+    from: FractionalCoord,
+    to: FractionalCoord,
+) -> Result<PeriodicDisplacement, MinimumImageError> {
+    const MAX_CANDIDATES: u64 = 5_000_000;
+    if !from.is_finite() || !to.is_finite() {
+        return Err(MinimumImageError::NonFinite);
+    }
+    let raw = std::array::from_fn::<_, 3, _>(|axis| to.0[axis] - from.0[axis]);
+    if raw.iter().any(|value| !value.is_finite()) {
+        return Err(MinimumImageError::NonFinite);
+    }
+    let rounded = raw.map(f64::round);
+    let base = std::array::from_fn(|axis| raw[axis] - rounded[axis]);
+    let distance = norm3(lattice.frac_to_cart(FractionalCoord::new(base)).0);
+    let norms = lattice.reciprocal_row_norms();
+    let mut candidates = 1u64;
+    for axis in 0..3 {
+        let (lo, hi) = axis_bound(base[axis], distance, norms[axis]);
+        let lo = lo.floor() - 1.0;
+        let hi = hi.ceil() + 1.0;
+        let image0 = -rounded[axis];
+        if !lo.is_finite()
+            || !hi.is_finite()
+            || !image0.is_finite()
+            || lo < f64::from(i32::MIN)
+            || hi > f64::from(i32::MAX)
+            || image0 + lo < f64::from(i32::MIN)
+            || image0 + hi > f64::from(i32::MAX)
+        {
+            return Err(MinimumImageError::ImageOutOfRange);
+        }
+        let width = (hi as i64 - lo as i64 + 1) as u64;
+        candidates = candidates
+            .checked_mul(width)
+            .ok_or(MinimumImageError::SearchTooLarge)?;
+        if candidates > MAX_CANDIDATES {
+            return Err(MinimumImageError::SearchTooLarge);
+        }
+    }
+    Ok(minimum_image(lattice, from, to))
+}
+
 /// The exact minimum-image displacement from fractional position `from` to
 /// fractional position `to` under `lattice`'s periodic boundary conditions.
 ///
@@ -249,5 +309,31 @@ mod tests {
 
         assert!((result.distance - 2.0).abs() < 1e-12);
         assert_eq!(result.image, [-1, 0, 0]);
+    }
+    #[test]
+    fn checked_minimum_image_rejects_invalid_or_unrepresentable_input() {
+        let lattice = Lattice::cubic(5.0).unwrap();
+        let zero = FractionalCoord::new([0.0; 3]);
+        let normal = FractionalCoord::new([0.9, 0.0, 0.0]);
+        assert_eq!(
+            try_minimum_image(&lattice, zero, normal).unwrap(),
+            minimum_image(&lattice, zero, normal)
+        );
+        assert_eq!(
+            try_minimum_image(&lattice, zero, FractionalCoord::new([f64::NAN, 0.0, 0.0])),
+            Err(MinimumImageError::NonFinite)
+        );
+        assert_eq!(
+            try_minimum_image(&lattice, zero, FractionalCoord::new([1e20, 0.0, 0.0])),
+            Err(MinimumImageError::ImageOutOfRange)
+        );
+        assert_eq!(
+            try_minimum_image(
+                &lattice,
+                FractionalCoord::new([-f64::MAX, 0.0, 0.0]),
+                FractionalCoord::new([f64::MAX, 0.0, 0.0])
+            ),
+            Err(MinimumImageError::NonFinite)
+        );
     }
 }
