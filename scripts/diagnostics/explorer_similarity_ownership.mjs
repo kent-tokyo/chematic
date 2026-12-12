@@ -1,0 +1,48 @@
+// Exercises operation ownership in a real browser with mock chemistry. This is
+// a UI/Worker race regression, not a test of WASM or chemical correctness.
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { chromium } from "playwright";
+
+const options = { headless: true };
+if (process.env.EXPLORER_BROWSER_PATH) options.executablePath = process.env.EXPLORER_BROWSER_PATH;
+const browser = await chromium.launch(options);
+try {
+  const page = await browser.newPage();
+  await page.route("http://example.invalid/**", async (route) => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === "/pkg/chematic_wasm_bg.wasm") return route.fulfill({ body: "mock" });
+    const file = pathname === "/pkg/chematic_wasm.js"
+      ? "scripts/diagnostics/fixtures/explorer_mock_wasm.js"
+      : path.join("demo", pathname);
+    try {
+      const body = await readFile(file);
+      const contentType = file.endsWith(".js") ? "text/javascript"
+        : file.endsWith(".css") ? "text/css" : file.endsWith(".html") ? "text/html" : "text/plain";
+      await route.fulfill({ body, contentType });
+    } catch {
+      await route.fulfill({ status: 404, body: "not found" });
+    }
+  });
+  await page.goto("http://example.invalid/explorer/index.html");
+  await page.locator("#loading-overlay").waitFor({ state: "hidden" });
+  await page.locator("#explorer-paste-textarea").fill(Array(300).fill("C").join("\n"));
+  await page.locator("#explorer-btn-parse-paste").click();
+  await page.waitForFunction(() => /300 loaded/.test(document.querySelector("#explorer-status").textContent));
+  // Run both clicks in one task so similarity yields before the replacement
+  // Worker import completes. The mock delays the SLOW input for 1 second.
+  await page.evaluate(() => {
+    document.querySelector("#explorer-reference-smiles").value = "C";
+    document.querySelector("#explorer-btn-similarity").click();
+    document.querySelector("#explorer-paste-textarea").value = "SLOW";
+    document.querySelector("#explorer-btn-parse-paste").click();
+  });
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator("#explorer-cancel").isVisible(), true);
+  await page.waitForFunction(() => /1 loaded/.test(document.querySelector("#explorer-status").textContent));
+  assert.equal(await page.locator("#explorer-cancel").isVisible(), false);
+} finally {
+  await browser.close();
+}
+console.log("Explorer similarity ownership race passed (mock chemistry)");
