@@ -1,3 +1,5 @@
+mod index_snapshot;
+
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 
@@ -230,6 +232,27 @@ impl PyPreparedFingerprintIndex {
             smiles: valid_smiles,
             failed_indices,
         })
+    }
+
+    /// Save the index and its original input mapping to one checksummed file.
+    #[pyo3(signature = (path, *, max_metadata_bytes = 268_435_456))]
+    fn save_snapshot(
+        &self,
+        #[pyo3(from_py_with=crate::filesystem::path)] path: std::path::PathBuf,
+        max_metadata_bytes: usize,
+    ) -> PyResult<()> {
+        index_snapshot::save(self, &path, max_metadata_bytes)
+    }
+
+    /// Load a snapshot without parsing molecules or recomputing fingerprints.
+    #[staticmethod]
+    #[pyo3(signature = (path, *, max_entries, max_metadata_bytes = 268_435_456))]
+    fn load_snapshot(
+        #[pyo3(from_py_with=crate::filesystem::path)] path: std::path::PathBuf,
+        max_entries: usize,
+        max_metadata_bytes: usize,
+    ) -> PyResult<Self> {
+        index_snapshot::load(&path, max_entries, max_metadata_bytes)
     }
 
     /// Search the prepared database and return ``(original_index, score)``.
