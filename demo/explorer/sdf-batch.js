@@ -14,7 +14,10 @@ export function validateSdfBatch(batch, offset, maxBatchSize) {
     const entry = batch.records[i];
     if (!entry || entry.input_index !== offset + i || !['accepted', 'rejected'].includes(entry.status)
         || (entry.status === 'accepted' && (!entry.record || typeof entry.record.smiles !== 'string'
-          || typeof entry.record.name !== 'string'))
+          || typeof entry.record.name !== 'string'
+          || (entry.record.properties != null && (typeof entry.record.properties !== 'object'
+            || Array.isArray(entry.record.properties)
+            || Object.values(entry.record.properties).some((value) => typeof value !== 'string')))))
         || (entry.status === 'rejected' && entry.record !== null)) {
       throw new Error('SDF batch returned invalid or out-of-order records.');
     }
