@@ -15,6 +15,15 @@ and only run of the workflow pre-registered in `PROTOCOL.md`.
 
 For reference: v1 moiety 68.5 % / validity 92.7 %; v2 87.0 % / 89.4 %.
 
+The registered validity denominator includes files with no molecule to sanitize.
+A post-hoc count of the retained [run artifact](https://github.com/kent-tokyo/chematic/actions/runs/48934758598)
+(`result.json` SHA-256 `56924a955b6b37ed7a2b533a6f775447bd720d3eeb1dd71f0b66293f9abbedd8`)
+found 472 such files, all counted as valid under the registered all-files rule.
+Among the 528 files with at least one emitted molecule, 521 were valid and
+7 invalid (98.7%). This descriptive subset is not the pre-registered gate and
+does not change its reported result. It does not establish correctness of
+the molecules or measure the contents of extended components.
+
 Only 264 of 1000 files were checkable for moiety (v2: 500 of 705). 577 files
 have an extended (polymeric, framework or ionic-lattice) component and are
 excluded by the protocol. Many ids in `7230000:7240000` are coordination
