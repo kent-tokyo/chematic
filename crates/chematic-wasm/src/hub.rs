@@ -279,7 +279,8 @@ pub fn diff_molecules_json(source: &crate::MolHandle, target: &crate::MolHandle)
 /// Convert and check every record (write alone, read back, compare). JSON
 /// with `accepted`, `rejected`, `output` (accepted records concatenated)
 /// and `records` (`index`, `title`, `accepted`, `output`, `diff`, `fields`,
-/// `error`). `policy`: `strict`, `allow_loss` or `report_only`. CDX output
+/// `error`). `policy`: `strict`, `allow_loss` or `report_only`, with optional
+/// `+title`, `+properties` and/or `+coordinates` requirements. CDX output
 /// is not available here (binary).
 #[wasm_bindgen]
 pub fn convert_checked_json(
@@ -292,7 +293,7 @@ pub fn convert_checked_json(
     perceive_bonds: bool,
 ) -> Result<String, JsValue> {
     let policy = chematic_mol::HubCheckPolicy::parse(policy)
-        .ok_or_else(|| JsValue::from_str("policy must be strict, allow_loss or report_only"))?;
+        .ok_or_else(|| JsValue::from_str("policy must be strict, allow_loss or report_only, optionally followed by +title, +properties and/or +coordinates"))?;
     if chematic_mol::hub_format(output_format).is_some_and(|f| f.id == "cdx") {
         return Err(JsValue::from_str("CDX output is binary; use CDXML"));
     }
@@ -364,5 +365,14 @@ mod checked_tests {
                 .unwrap();
         let v: serde_json::Value = serde_json::from_str(&mol2).unwrap();
         assert_eq!(v["rejected"], 1);
+    }
+    #[test]
+    fn required_sdf_properties_reject_data_loss() {
+        let sdf = "methane\n  chematic          2D\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\nM  END\n> <ID>\n123\n\n$$$$\n";
+        for (policy, expected) in [("strict", 1), ("strict+properties", 0)] {
+            let json = convert_checked_json(sdf, "sdf", "smi", policy, None, false, true).unwrap();
+            let result: serde_json::Value = serde_json::from_str(&json).unwrap();
+            assert_eq!(result["accepted"], expected);
+        }
     }
 }

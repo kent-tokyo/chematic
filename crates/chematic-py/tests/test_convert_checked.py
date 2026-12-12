@@ -48,3 +48,12 @@ def test_wildcard_hydrogens_are_stable_under_atom_permutation():
         for order in itertools.islice(itertools.permutations(range(original.atom_count)), 200):
             report = chematic.diff_molecules(original, original.renumber_atoms(order))
             assert report["same"], (smiles, order, report)
+
+
+def test_required_sdf_properties_reject_data_loss():
+    sdf = "methane\n  chematic          2D\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\nM  END\n> <ID>\n123\n\n$$$$\n"
+    assert chematic.convert_checked(sdf, "sdf", "smi", policy="strict")["accepted"] == 1
+    result = chematic.convert_checked(sdf, "sdf", "smi", policy="strict+properties")
+    assert result["rejected"] == 1
+    assert result["output"] == ""
+    assert any(f["field"] == "properties" and f["status"] == "lost" for f in result["records"][0]["fields"])

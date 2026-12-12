@@ -214,9 +214,18 @@ impl PreparedFingerprintIndex {
                 destinations.swap(i, target);
             }
         }
+        let parity_folds = if n >= 4096 {
+            fingerprints
+                .iter()
+                .map(BitVec2048::parity_fold_128)
+                .collect()
+        } else {
+            Vec::new()
+        };
         PopulationSortedFingerprintIndex {
             fp_type,
             fingerprints,
+            parity_folds,
             original_indices,
             offsets,
         }
@@ -340,6 +349,9 @@ impl PreparedFingerprintIndex {
 pub struct PopulationSortedFingerprintIndex {
     fp_type: FpType,
     fingerprints: Vec<BitVec2048>,
+    // Separate from the full fingerprints so rejecting a candidate only
+    // reads the compact array. Positions follow the same population order.
+    parity_folds: Vec<[u64; 2]>,
     original_indices: Vec<usize>,
     offsets: Vec<usize>,
 }
@@ -410,6 +422,10 @@ impl PopulationSortedFingerprintIndex {
         let use_heap = k <= 16 && eligible >= 4096;
         let mut heap = std::collections::BinaryHeap::with_capacity(if use_heap { k } else { 0 });
         let mut scores = Vec::new();
+        // Broad threshold searches can pass the screen too often to repay
+        // its extra reads. Keep their original full-scan path.
+        let query_fold =
+            (threshold >= 0.7 && !self.parity_folds.is_empty()).then(|| query_fp.parity_fold_128());
         for population in lo..=hi {
             // Compute the smallest passing intersection once per population,
             // using the same floating-point score as the final result.
@@ -417,7 +433,22 @@ impl PopulationSortedFingerprintIndex {
                 continue;
             }
             let min_intersection = min_passing_intersection(query_count, population, threshold);
+            if min_intersection > query_count.min(population) {
+                continue;
+            }
+            // |query XOR candidate| is the sum of their populations minus
+            // twice their intersection. Use the same inclusive cutoff here.
+            let max_distance = query_count + population - 2 * min_intersection;
+            let population_fold = query_fold.filter(|_| max_distance < 128);
             for i in self.offsets[population as usize]..self.offsets[population as usize + 1] {
+                if let Some(query_fold) = population_fold {
+                    let [a, b] = self.parity_folds[i];
+                    let lower_bound =
+                        (query_fold[0] ^ a).count_ones() + (query_fold[1] ^ b).count_ones();
+                    if lower_bound > max_distance {
+                        continue;
+                    }
+                }
                 let fp = &self.fingerprints[i];
                 let intersection = query_fp.intersection_popcount(fp);
                 if intersection < min_intersection {
@@ -781,6 +812,48 @@ mod tests {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn parity_screen_preserves_boundary_hits_and_rechecks_collisions() {
+        let mut query = BitVec2048::new();
+        let mut boundary = BitVec2048::new();
+        let mut rejected = BitVec2048::new();
+        let mut collision = BitVec2048::new();
+        for bit in 0..17 {
+            query.set(bit);
+            if bit < 14 {
+                boundary.set(bit);
+            }
+            collision.set(bit + 128);
+            rejected.set(bit + 64);
+        }
+        for bit in 17..20 {
+            boundary.set(bit);
+        }
+        assert_eq!(query.tanimoto(&boundary), 0.7);
+        assert_eq!(query.parity_fold_128(), collision.parity_fold_128());
+        let fingerprints: Vec<_> = [collision, boundary, query.clone(), rejected]
+            .into_iter()
+            .cycle()
+            .take(5000)
+            .collect();
+        let index = PreparedFingerprintIndex {
+            fp_type: FpType::Ecfp4,
+            popcounts: fingerprints.iter().map(BitVec2048::popcount).collect(),
+            fingerprints,
+            popcount_buckets: None,
+        };
+        let sorted = index.clone().into_population_sorted();
+        assert_eq!(sorted.parity_folds.len(), sorted.len());
+        for threshold in [0.7, f64::from_bits(0.7f64.to_bits() + 1)] {
+            for k in [10, 5000] {
+                assert_eq!(
+                    sorted.search_fp_threshold(&query, threshold, k),
+                    index.search_fp_threshold(&query, threshold, k)
+                );
             }
         }
     }
