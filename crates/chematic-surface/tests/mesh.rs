@@ -440,3 +440,17 @@ fn exhaustive_three_level_cells_produce_valid_meshes() {
         }
     }
 }
+
+#[test]
+fn triangle_area_and_normals_handle_extreme_finite_scales() {
+    use chematic_surface::mesh::Mesh;
+    for scale in [1e-100_f64, 1e100] {
+        let mesh = Mesh {
+            vertices: vec![[0.0, 0.0, 0.0], [scale, 0.0, 0.0], [0.0, scale, 0.0]],
+            triangles: vec![[0, 1, 2]],
+        };
+        let expected = 0.5 * scale * scale;
+        assert!((mesh.area().unwrap() / expected - 1.0).abs() < 1e-12);
+        assert_eq!(mesh.vertex_normals().unwrap(), vec![[0.0, 0.0, 1.0]; 3]);
+    }
+}
