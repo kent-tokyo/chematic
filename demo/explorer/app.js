@@ -141,8 +141,8 @@ async function parseChunkInWorker(records, startIndex) {
   return response.records;
 }
 
-async function readSdfBatchInWorker(sdf, offset, batchSize) {
-  const response = await workerRequest("sdf-batch", { sdf, offset, batchSize });
+async function readSdfBatchInWorker(session, offset, batchSize) {
+  const response = await workerRequest("sdf-batch", { session, offset, batchSize });
   return response.batch;
 }
 
@@ -659,9 +659,13 @@ async function loadSdfText(text) {
   state.batchOutcome = null;
   $("explorer-cancel")?.classList.remove("hidden");
   try {
+    // Send the file to the Worker once. Later batches reference this import's
+    // session ID instead of cloning the entire file on every request.
+    await workerRequest("sdf-open", {session: generation, sdf: text});
+    if (!owns()) return;
     const outcome = await runSdfBatches({
-      text, signal: controller.signal, owns, batchSize: SDF_BATCH_SIZE, maxRecords: HARD_RECORD_CAP,
-      readBatch: readSdfBatchInWorker,
+      text: "", signal: controller.signal, owns, batchSize: SDF_BATCH_SIZE, maxRecords: HARD_RECORD_CAP,
+      readBatch: (_, offset, size) => readSdfBatchInWorker(generation, offset, size),
       analyzeBatch: (entries, offset) => parseChunkInWorker(entries.map(sdfEntryToRawRecord), offset),
       yieldControl: () => new Promise((resolve) => setTimeout(resolve, 0)),
       onBatch: (records, progress) => {
@@ -693,6 +697,8 @@ async function loadSdfText(text) {
     renderAll();
     showError("Failed to read SDF: " + (typeof error === "string" ? error : String(error)));
   } finally {
+    // A stale close is harmless: the Worker removes only a matching session.
+    void workerRequest("sdf-close", {session: generation}).catch(() => {});
     if (owns()) $("explorer-cancel")?.classList.add("hidden");
   }
 }
