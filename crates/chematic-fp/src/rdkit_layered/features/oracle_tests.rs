@@ -116,17 +116,10 @@ fn inline_layer_storage_keeps_frozen_seeds_and_atom_membership() {
 }
 
 #[test]
-fn self_bond_preserves_distinct_neighbor_counts() {
-    use chematic_core::{Atom, Element, MoleculeBuilder};
-
-    let mut builder = MoleculeBuilder::new();
-    let carbon = builder.add_atom(Atom::new(Element::C));
-    let oxygen = builder.add_atom(Atom::new(Element::O));
-    builder.add_bond(carbon, carbon, BondOrder::Single).unwrap();
-    builder.add_bond(carbon, oxygen, BondOrder::Single).unwrap();
-    let mol = builder.build();
+fn cyclic_paths_preserve_distinct_neighbor_counts() {
+    let mol = chematic_smiles::parse("C1NO1").unwrap();
     let mut prepared = Prepared::new(&mol, false);
-    for path in [[0, 1].as_slice(), [1].as_slice(), [0].as_slice()] {
+    for path in [[0, 1, 2].as_slice(), [0, 1].as_slice(), [0].as_slice()] {
         let candidate = prepared.hashes(path);
         let expected = prepared.frozen_hashes(path);
         assert_eq!(candidate.seeds, expected.0);

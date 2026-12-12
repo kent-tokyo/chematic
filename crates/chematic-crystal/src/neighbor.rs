@@ -148,8 +148,14 @@ impl<'a> PeriodicCellIndex<'a> {
             for dx in -2..=2 {
                 for dy in -2..=2 {
                     for dz in -2..=2 {
-                        let Some(entries) = self.bins.get(&[key[0] + dx, key[1] + dy, key[2] + dz])
-                        else {
+                        let (Some(x), Some(y), Some(z)) = (
+                            key[0].checked_add(dx),
+                            key[1].checked_add(dy),
+                            key[2].checked_add(dz),
+                        ) else {
+                            continue;
+                        };
+                        let Some(entries) = self.bins.get(&[x, y, z]) else {
                             continue;
                         };
                         for &entry in entries {
@@ -649,5 +655,24 @@ mod tests {
         // search box.
         let err = neighbors_within(&s, 1e8).unwrap_err();
         assert!(matches!(err, CrystalError::NeighborSearchTooLarge { .. }));
+    }
+    #[test]
+    fn saturated_cartesian_bin_offsets_do_not_overflow() {
+        for x in [1e20, -1e20] {
+            let sites = (0..2)
+                .map(|_| {
+                    PeriodicSite::new(
+                        vec![SiteSpecies::full(Element::C)],
+                        FractionalCoord::new([x, 0.0, 0.0]),
+                        None,
+                    )
+                    .unwrap()
+                })
+                .collect();
+            let structure = PeriodicStructure::new(Lattice::cubic(1.0).unwrap(), sites).unwrap();
+            let neighbors = neighbors_within(&structure, 0.1).unwrap();
+            assert_eq!(neighbors.len(), 2);
+            assert!(neighbors.iter().all(|entry| entry.distance == 0.0));
+        }
     }
 }
