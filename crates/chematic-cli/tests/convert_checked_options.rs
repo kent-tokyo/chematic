@@ -222,6 +222,66 @@ fn text_diff_reports_different_record_counts() {
 }
 
 #[test]
+fn checked_conversion_rejects_colliding_paths_without_writing() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("input.smi");
+    std::fs::write(&input, "CCO ethanol\n").unwrap();
+    let input_s = input.to_str().unwrap();
+    let output = dir.path().join("out.sdf");
+    let output_s = output.to_str().unwrap();
+    let base = [
+        "convert",
+        "--checked",
+        "--input-format",
+        "smi",
+        "--output-format",
+        "sdf",
+        "-i",
+        input_s,
+    ];
+    let run = |destination: &str, extra: &[&str]| {
+        let mut args = base.to_vec();
+        args.extend_from_slice(&["-o", destination]);
+        args.extend_from_slice(extra);
+        chematic(&args, "")
+    };
+    let same = run(input_s, &[]);
+    assert_ne!(same.status.code(), Some(0));
+    assert!(stderr(&same).contains("same file"));
+    assert_eq!(std::fs::read_to_string(&input).unwrap(), "CCO ethanol\n");
+    let report = run(output_s, &["--report", output_s]);
+    assert_ne!(report.status.code(), Some(0));
+    assert!(!output.exists());
+    let checkpoint = run(output_s, &["--checkpoint", output_s]);
+    assert_ne!(checkpoint.status.code(), Some(0));
+    assert!(!output.exists());
+    let checkpoint_name = dir.path().join("out.json");
+    let temp_output = dir.path().join("out.tmp");
+    assert_ne!(
+        run(
+            temp_output.to_str().unwrap(),
+            &["--checkpoint", checkpoint_name.to_str().unwrap()]
+        )
+        .status
+        .code(),
+        Some(0)
+    );
+    assert!(!temp_output.exists());
+    #[cfg(unix)]
+    {
+        let hard = dir.path().join("hardlink.smi");
+        std::fs::hard_link(&input, &hard).unwrap();
+        let alias = run(hard.to_str().unwrap(), &[]);
+        assert_ne!(alias.status.code(), Some(0));
+        assert_eq!(std::fs::read_to_string(&input).unwrap(), "CCO ethanol\n");
+        let link = dir.path().join("symlink.smi");
+        std::os::unix::fs::symlink(&input, &link).unwrap();
+        assert_ne!(run(link.to_str().unwrap(), &[]).status.code(), Some(0));
+        assert_eq!(std::fs::read_to_string(&input).unwrap(), "CCO ethanol\n");
+    }
+}
+
+#[test]
 fn required_sdf_properties_reject_data_loss() {
     let sdf = "methane\n  chematic          2D\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\nM  END\n> <ID>\n123\n\n$$$$\n";
     let args = [
