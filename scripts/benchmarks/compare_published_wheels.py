@@ -33,6 +33,15 @@ def stats(samples):
     return {"median_ms": statistics.median(ordered), "p95_ms": ordered[math.ceil(len(ordered) * .95) - 1], "samples": len(ordered)}
 
 
+def paths_alias(first, second):
+    if first.resolve() == second.resolve():
+        return True
+    try:
+        return os.path.samefile(first, second)
+    except FileNotFoundError:
+        return False
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--corpus', type=Path, required=True)
@@ -45,6 +54,8 @@ def main():
     a = ap.parse_args()
     if min(a.limit, a.queries, a.repeats) < 1 or not 0 <= a.threshold <= 1:
         ap.error('limit, queries, repeats must be positive and threshold in [0,1]')
+    if paths_alias(a.output, a.corpus) or paths_alias(a.output, a.wheel):
+        ap.error('output must not refer to the corpus or wheel')
     import chematic
     import chematic.chematic as native
     wheel = a.wheel.read_bytes()
