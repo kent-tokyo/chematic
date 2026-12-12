@@ -117,10 +117,12 @@ async function initAnalysisWorker() {
   const broker = createWorkerBroker(worker);
   analysisBroker = broker;
   worker.onmessage = ({ data }) => broker.receive(data);
-  worker.onerror = (event) => {
-    broker.close(new Error(event.message || "Explorer Worker failed."));
+  const failWorker = (message) => {
+    broker.close(new Error(message));
     if (analysisBroker === broker) analysisBroker = null;
   };
+  worker.onerror = (event) => failWorker(event.message || "Explorer Worker failed.");
+  worker.onmessageerror = () => failWorker("Explorer Worker returned an unreadable message.");
   try {
     await broker.request("init");
   } catch (error) {
