@@ -273,7 +273,9 @@ pub fn permute(
         perm = swap(class, perm, i, tgt);
         nbr.swap(tgt, i);
     }
-    Some(perm)
+    // The last slot is not visited by the swap loop. Without this check a
+    // probe with an unmatched final ligand could be accepted unchanged.
+    (nbr == probe).then_some(perm)
 }
 
 #[cfg(test)]
@@ -329,5 +331,15 @@ mod tests {
                 }
             }
         }
+    }
+    #[test]
+    fn permute_rejects_an_unmatched_final_ligand() {
+        let class = NonTetrahedralClass::SquarePlanar;
+        assert_eq!(
+            permute(class, 1, &[Some(1), Some(2)], &[Some(1), Some(3)]),
+            None
+        );
+        assert_eq!(permute(class, 1, &[Some(1)], &[Some(2)]), None);
+        assert!(permute(class, 1, &[Some(1), None, None], &[None, Some(1), None]).is_some());
     }
 }
