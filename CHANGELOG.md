@@ -43,6 +43,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- IUPAC names: a ketone or aldehyde carbon on an acid/amide chain is now part
+  of the parent chain and cited as `oxo` (`4-oxo-4-phenylbutanoic acid`, not
+  `3-benzoylpropanoic acid`; `3-oxobutanoic acid`, not `acetylacetic acid`).
+  Prefixes that alphabetize alike (`butyl`, `tert-butyl`) and symmetric
+  chains now get one fixed numbering (`1-butyl-4-tert-butylbenzene`,
+  `2-bromo-4-chloropentane`) whatever the atom order.
+- `iupac_name_stereo`: meso compounds no longer change name with atom order
+  (`(2R,3S)-butane-2,3-diol` every time, never `(2S,3R)`), and
+  pseudoasymmetric centres get lowercase `r`/`s`
+  (`(2R,3r,4S)-pentane-1,2,3,4,5-pentaol`), matching RDKit's `rdCIPLabeler`.
 - CIF symmetry operations written with decimal translations (`-x,y+0.5,-z+0.5`)
   are read: a decimal within 1e-3 of a fraction with denominator 1, 2, 3, 4,
   6, 8 or 12 counts as that fraction. Other decimals are still refused.
