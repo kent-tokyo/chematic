@@ -312,7 +312,7 @@ pub fn sdf_to_records_json(sdf: &str) -> String {
 ///
 /// `offset` is the zero-based input record to start at and `batch_size` is
 /// bounded by [`crate::WASM_MAX_BATCH_ITEMS`]. Invalid records stay inline as
-/// `status: "rejected"`; callers can stop requesting later batches to cancel
+/// `status: "rejected"` and a parser `error` string; callers can stop requesting later batches to cancel
 /// work without a background queue or hidden buffering.
 #[wasm_bindgen]
 pub fn sdf_records_batch_json(
@@ -361,10 +361,11 @@ pub fn sdf_records_batch_json(
                     },
                 })
             }
-            Err(_) => serde_json::json!({
+            Err(error) => serde_json::json!({
                 "input_index": input_index,
                 "status": "rejected",
                 "record": serde_json::Value::Null,
+                "error": error.to_string(),
             }),
         };
         records.push(value);
