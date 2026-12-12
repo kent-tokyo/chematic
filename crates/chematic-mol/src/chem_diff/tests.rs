@@ -490,3 +490,72 @@ fn charge_changes_do_not_make_unchanged_dative_directions_depend_on_order() {
         }
     }
 }
+
+#[test]
+fn directed_four_atom_chains_match_independent_isomorphism() {
+    use chematic_core::{Atom, Element, MoleculeBuilder};
+    let permutations: Vec<[usize; 4]> = (0..4)
+        .flat_map(|a| {
+            (0..4).flat_map(move |b| (0..4).flat_map(move |c| (0..4).map(move |d| [a, b, c, d])))
+        })
+        .filter(|p| {
+            let mut q = *p;
+            q.sort_unstable();
+            q == [0, 1, 2, 3]
+        })
+        .collect();
+    let edges = |mask: u8| -> Vec<(usize, usize)> {
+        (0..3)
+            .map(|i| {
+                if mask & (1 << i) == 0 {
+                    (i, i + 1)
+                } else {
+                    (i + 1, i)
+                }
+            })
+            .collect()
+    };
+    let make = |elements: [Element; 4], mask: u8, order: [usize; 4]| {
+        let mut builder = MoleculeBuilder::new();
+        let mut ids = [AtomIdx(0); 4];
+        for original in order {
+            let mut atom = Atom::new(elements[original]);
+            atom.hydrogen_count = Some(0);
+            ids[original] = builder.add_atom(atom);
+        }
+        for (a, b) in edges(mask) {
+            builder.add_bond(ids[a], ids[b], BondOrder::Dative).unwrap();
+        }
+        builder.build()
+    };
+    let mut checked = 0;
+    for elements in [
+        [Element::C, Element::C, Element::C, Element::C],
+        [Element::C, Element::N, Element::O, Element::S],
+        [Element::C, Element::N, Element::N, Element::C],
+    ] {
+        for source in 0..8 {
+            for target in 0..8 {
+                let expected = permutations.iter().any(|p| {
+                    (0..4).all(|i| elements[i] == elements[p[i]])
+                        && edges(source)
+                            .iter()
+                            .all(|&(a, b)| edges(target).contains(&(p[a], p[b])))
+                });
+                let a = make(elements, source, [0, 1, 2, 3]);
+                for &order in &permutations {
+                    let b = make(elements, target, order);
+                    let diff = diff_molecules(&a, &b);
+                    assert_eq!(
+                        diff.same,
+                        expected,
+                        "elements={elements:?} source={source} target={target} order={order:?} {:?}",
+                        statuses(&diff)
+                    );
+                    checked += 1;
+                }
+            }
+        }
+    }
+    assert_eq!(checked, 4608);
+}
