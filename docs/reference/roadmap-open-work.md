@@ -30,7 +30,11 @@ each published release and links the dated evidence.
   larger graphs, stereo and constrained cases are tested against witnesses
   only.
 - **Standardization:** adjudicate the remaining Cleanup graph differences
-  and the hydrogen-total change in the 575-row metal audit. The
+  and the hydrogen-total change in the 575-row metal audit. On its potassium/
+  phenol residual, the published 1.3.5 wheel and RDKit 2026.09.3 both lose
+  one hydrogen; three constructed controls are recorded alongside it
+  ([diagnostic](https://github.com/kent-tokyo/chematic/blob/main/validation/results/cleanup-potassium-published-135/README.md)).
+  The
   [Cleanup audit](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-21-cleanup-v122-regression-audit.md)
   records the published wheel and the subsequently tested candidate. A
   [47-row refresh](https://github.com/kent-tokyo/chematic/blob/main/validation/results/cleanup47-rdkit-2025-2026-12-09/README.md)
