@@ -1,7 +1,7 @@
 import { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } from "./parser.js";
 import { applyFilters, buildComparator, renderTable } from "./table.js";
 import { exportToCsv, downloadCsv } from "./export.js";
-import { awaitOwned, SUPERSEDED } from "./import-ownership.js";
+import { awaitOwned, SUPERSEDED, trackReaderCancellation } from "./import-ownership.js";
 import { runImportChunks, validateImportResponse } from "./import-chunks.js";
 import { createWorkerBroker } from "./worker-broker.js";
 import {
@@ -515,6 +515,7 @@ async function loadCsvFile(file) {
     return;
   }
   const reader = file.stream().getReader();
+  const readerCancellation = trackReaderCancellation(reader, controller.signal);
   const decoder = new TextDecoder();
   const csv = new CsvStreamParser();
   let header = null;
@@ -582,13 +583,13 @@ async function loadCsvFile(file) {
   try {
     for (;;) {
       const next = await awaitOwned(reader.read(), owns);
-      if (next === SUPERSEDED) { await reader.cancel(); return; }
+      if (next === SUPERSEDED) { readerCancellation.cancel(); return; }
       const { value, done } = next;
       const text = value ? decoder.decode(value, { stream: !done }) : "";
       const accepted = await consumeRows(csv.push(text));
-      if (!owns()) { await reader.cancel(); return; }
+      if (!owns()) { readerCancellation.cancel(); return; }
       if (header !== null && smilesCol === null) {
-        await reader.cancel();
+        readerCancellation.cancel();
         // Preserve the manual-column-picker behavior only when auto-detection
         // cannot decide the schema. It is intentionally not the large-file path.
         const fallback = await awaitOwned(file.text(), owns);
@@ -603,7 +604,8 @@ async function loadCsvFile(file) {
     }
     if (!owns()) return;
     if (header === null || !sawDataRow) {
-      showError("Empty CSV file.");
+      if (controller.signal.aborted) showStatus("CSV import cancelled before data was processed.");
+      else showError("Empty CSV file.");
       return;
     }
     if (!controller.signal.aborted) await flush();
@@ -639,6 +641,8 @@ async function loadCsvFile(file) {
       showError("Failed to read CSV: " + (typeof error === "string" ? error : String(error)));
     }
   } finally {
+    if (!streamComplete) readerCancellation.cancel();
+    readerCancellation.dispose();
     if (owns()) $("explorer-cancel")?.classList.add("hidden");
   }
 }

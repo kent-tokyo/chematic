@@ -12,7 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } =
   await import(path.join(__dirname, "..", "parser.js"));
-const { awaitOwned, SUPERSEDED } = await import(path.join(__dirname, "..", "import-ownership.js"));
+const { awaitOwned, SUPERSEDED, trackReaderCancellation } = await import(path.join(__dirname, "..", "import-ownership.js"));
 const { runImportChunks, validateImportResponse } = await import(path.join(__dirname, "..", "import-chunks.js"));
 const { createWorkerBroker } = await import(path.join(__dirname, "..", "worker-broker.js"));
 const { applyFilters, buildComparator, matchesFreeText } =
@@ -509,4 +509,26 @@ console.log("\nexplorer.test.mjs: all assertions passed");
   const throwing = createWorkerBroker({postMessage: () => { throw new Error('clone failed'); }, terminate: () => {}});
   await assert.rejects(throwing.request('parse'), /clone failed/);
   throwing.close();
+}
+
+{
+  let calls = 0;
+  const controller = new AbortController();
+  const tracking = trackReaderCancellation({cancel: () => { calls++; return Promise.reject(new Error('already closed')); }}, controller.signal);
+  controller.abort();
+  tracking.cancel();
+  assert.equal(calls, 1);
+  tracking.dispose();
+  const alreadyAborted = new AbortController(); alreadyAborted.abort();
+  const second = trackReaderCancellation({cancel: () => { calls++; }}, alreadyAborted.signal);
+  assert.equal(calls, 2);
+  second.dispose();
+}
+{
+  let calls = 0;
+  const controller = new AbortController();
+  const tracking = trackReaderCancellation({cancel: () => { calls++; }}, controller.signal);
+  tracking.dispose();
+  controller.abort();
+  assert.equal(calls, 0);
 }
