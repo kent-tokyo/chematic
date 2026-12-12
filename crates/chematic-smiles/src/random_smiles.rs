@@ -130,6 +130,9 @@ fn apply_permutation(mol: &Molecule, permutation: &[usize]) -> Molecule {
             if let Some(anchor) = mol.bond_direction_anchor(old_bidx) {
                 builder.set_bond_direction_anchor(new_bidx, new_atom(anchor));
             }
+            if mol.bond_stereo_is_unspecified(old_bidx) {
+                builder.set_bond_stereo_unspecified(new_bidx);
+            }
         }
     }
     for (old_idx, _) in mol.atoms() {
@@ -177,6 +180,24 @@ mod tests {
     use super::*;
     use crate::parse;
     use chematic_core::{BondIdx, BondOrder, StereoGroupKind};
+
+    #[test]
+    fn permutation_preserves_unspecified_double_bond_stereo() {
+        let mut mol = parse("F/C=C/F").unwrap();
+        let double = mol
+            .bonds()
+            .find(|(_, b)| b.order == BondOrder::Double)
+            .unwrap()
+            .0;
+        mol.set_bond_stereo_unspecified(double);
+
+        let permuted = apply_permutation(&mol, &[3, 2, 1, 0]);
+        assert!(permuted.bond_stereo_is_unspecified(double));
+        for seed in 0..16 {
+            let output = random_smiles(&mol, seed);
+            assert!(!output.contains(['/', '\\']), "seed {seed}: {output}");
+        }
+    }
 
     #[test]
     fn random_smiles_keep_stereo() {
