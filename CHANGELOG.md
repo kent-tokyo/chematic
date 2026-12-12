@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `chematic-crystal` exposes signed lattice volume and an exact basis
+  permutation to a right-handed `PeriodicStructure`. `chematic-crystal` and
+  `chematic-core` expose their Cargo package versions via `VERSION`.
+
 - RDKit-identical MHFP and SECFP: `chematic_fp::rdkit_mhfp` / `rdkit_secfp`
   and Python `Mol.rdkit_mhfp`, `Mol.rdkit_secfp`, `Mol.rdkit_secfp_numpy`,
   `Mol.rdkit_mhfp_shingles` (`rdMHFPFingerprint.MHFPEncoder` `EncodeMol`,

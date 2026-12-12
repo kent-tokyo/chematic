@@ -37,7 +37,8 @@
 //!    "redundant exploration" to "a silently skipped branch").
 
 use chematic_core::{
-    AtomIdx, BondIdx, BondOrder, Chirality, Molecule, SquarePlanarPermutation, implicit_hcount,
+    AtomIdx, BondIdx, BondOrder, Chirality, Element, Molecule, STEREO_H_SENTINEL,
+    SquarePlanarPermutation, implicit_hcount, remap_tetrahedral_parity,
 };
 use smallvec::SmallVec;
 
@@ -66,6 +67,7 @@ pub(crate) struct VertexColor {
     h_state: u16,
     atom_map: u32,
     chirality: u8,
+    ranked_tetrahedral_clockwise: Option<bool>,
     stereo_unique: Option<u32>,
 }
 
@@ -88,6 +90,9 @@ pub(crate) struct EdgeColor {
     /// own anchor, so the relabelled molecule carries literally the same
     /// `/`/`\` data and the writer cannot tell the two leaves apart.
     up_down_anchor: u8,
+    // Slots in each endpoint's stored tetrahedral order, viewed from `from`.
+    // Both slots are needed by the fixed-point swap shortcut.
+    tetrahedral_slots: [u8; 2],
 }
 
 fn order_class(order: BondOrder) -> u8 {
@@ -108,7 +113,40 @@ fn order_class(order: BondOrder) -> u8 {
     }
 }
 
-/// Every atom whose stereo meaning is not handled by this PR's exact
+// Fully specified carbon tetrahedral centers can be matched by preserving
+// the stored tag and each ligand slot literally. Other encodings keep the
+// conservative pins, including allenes and incomplete neighbor records.
+fn ordered_tetrahedral_neighbors(mol: &Molecule, center: AtomIdx) -> Option<&[u32]> {
+    let atom = mol.atom(center);
+    if atom.element != Element::C
+        || !atom.chirality.is_tetrahedral()
+        || mol.is_allene_stereo(center)
+    {
+        return None;
+    }
+    let order = mol.stereo_neighbor_order(center)?;
+    if order.len() != 4 {
+        return None;
+    }
+    let degree = mol.degree(center);
+    let hydrogen_slots = order.iter().filter(|&&id| id == STEREO_H_SENTINEL).count();
+    if hydrogen_slots > 1 || degree + hydrogen_slots != order.len() {
+        return None;
+    }
+    order
+        .iter()
+        .enumerate()
+        .all(|(i, &id)| {
+            !order[..i].contains(&id)
+                && (id == STEREO_H_SENTINEL
+                    || (id != center.0
+                        && (id as usize) < mol.atom_count()
+                        && mol.bond_between(center, AtomIdx(id)).is_some()))
+        })
+        .then_some(order)
+}
+
+/// Every atom whose stereo meaning is not handled by the exact
 /// automorphism machinery, so it (and, critically, its direct neighbors)
 /// must never be merged with any other atom -- see `VertexColor::
 /// stereo_unique` and the design doc's "judgment call" section.
@@ -136,7 +174,7 @@ fn order_class(order: BondOrder) -> u8 {
 /// False negative (conservatively pinning an atom that, with more careful
 /// analysis, could safely have been pruned) only costs performance. See
 /// section 8/19: this is the sanctioned trade.
-fn stereo_sensitive_atoms(mol: &Molecule, literal_ez_symmetry: bool) -> SmallVec<[bool; 64]> {
+fn stereo_sensitive_atoms(mol: &Molecule, search_coloring: bool) -> SmallVec<[bool; 64]> {
     let mut sensitive: SmallVec<[bool; 64]> = smallvec::smallvec![false; mol.atom_count()];
     // Atoms whose direct neighbours are pinned too.
     let mut expand: SmallVec<[bool; 64]> = smallvec::smallvec![false; mol.atom_count()];
@@ -147,7 +185,9 @@ fn stereo_sensitive_atoms(mol: &Molecule, literal_ez_symmetry: bool) -> SmallVec
     };
     for i in 0..mol.atom_count() {
         let idx = AtomIdx(i as u32);
-        if mol.atom(idx).chirality != Chirality::None {
+        if mol.atom(idx).chirality != Chirality::None
+            && !(search_coloring && ordered_tetrahedral_neighbors(mol, idx).is_some())
+        {
             sensitive[i] = true;
             expand[i] = true;
         }
@@ -155,7 +195,7 @@ fn stereo_sensitive_atoms(mol: &Molecule, literal_ez_symmetry: bool) -> SmallVec
     for bidx in 0..mol.bond_count() {
         let bidx = BondIdx(bidx as u32);
         let bond = mol.bond(bidx);
-        if literal_ez_symmetry
+        if search_coloring
             && matches!(bond.order, BondOrder::Up | BondOrder::Down)
             && mol.bond_direction(bidx).is_none()
         {
@@ -299,6 +339,7 @@ fn vertex_color(
         } else {
             0
         },
+        ranked_tetrahedral_clockwise: None,
         stereo_unique,
     }
 }
@@ -321,7 +362,8 @@ pub(crate) struct CanonicalColoredGraph<'a> {
     /// 4 distinct singleton classes instead of the correct 2 merged pairs.
     canonical_fidelity: bool,
     /// See [`Self::new_search`].
-    literal_ez_symmetry: bool,
+    search_coloring: bool,
+    tetrahedral_slots: Vec<[u8; 2]>,
 }
 
 impl<'a> CanonicalColoredGraph<'a> {
@@ -333,16 +375,19 @@ impl<'a> CanonicalColoredGraph<'a> {
     /// included, and both leaves write the same string. Without this, every
     /// pair of symmetric stereo alkenes doubled the search (a dendrimer with
     /// 18 symmetric `/C=C/`, `/C=N/` units took minutes). Stored directions
-    /// (`Molecule::bond_direction`) and tetrahedral centres keep the pins.
-    pub(crate) fn new_search(mol: &'a Molecule) -> Self {
-        Self::build_with(mol, true, true)
+    /// (`Molecule::bond_direction`) keep the pins. Fully specified carbon
+    /// tetrahedral centers preserve parity and ligand slots through vertex and
+    /// edge colors. Ligands with distinct root ranks define a stable order.
+    /// With tied ranks, the stored ligand order and tag are compared literally.
+    pub(crate) fn new_search(mol: &'a Molecule, ranks: &[u64]) -> Self {
+        Self::build_with(mol, true, Some(ranks))
     }
 
     /// Canonical-SMILES-generation coloring: stereo-bearing atoms (and their
     /// direct neighbors) are pinned globally unique via `stereo_unique`, and
     /// `h_state` reads the raw bracket-spelled H count -- see
     /// `stereo_sensitive_atoms`'s and `vertex_color`'s doc comments. This is
-    /// the *only* coloring production `canonical_search.rs` ever uses.
+    /// used when literal stereo correspondence must not relax the pins.
     pub(crate) fn new(mol: &'a Molecule) -> Self {
         Self::build(mol, true)
     }
@@ -364,26 +409,76 @@ impl<'a> CanonicalColoredGraph<'a> {
     }
 
     fn build(mol: &'a Molecule, canonical_fidelity: bool) -> Self {
-        Self::build_with(mol, canonical_fidelity, false)
+        Self::build_with(mol, canonical_fidelity, None)
     }
 
-    fn build_with(mol: &'a Molecule, canonical_fidelity: bool, literal_ez_symmetry: bool) -> Self {
+    fn build_with(mol: &'a Molecule, canonical_fidelity: bool, ranks: Option<&[u64]>) -> Self {
+        let search_coloring = ranks.is_some();
         let sensitive = if canonical_fidelity {
-            stereo_sensitive_atoms(mol, literal_ez_symmetry)
+            stereo_sensitive_atoms(mol, search_coloring)
         } else {
             smallvec::smallvec![false; mol.atom_count()]
         };
-        let vcolor = (0..mol.atom_count())
+        let mut vcolor: Vec<_> = (0..mol.atom_count())
             .map(|i| {
                 let idx = AtomIdx(i as u32);
                 vertex_color(mol, idx, sensitive[i], canonical_fidelity)
             })
             .collect();
+        let mut tetrahedral_slots = Vec::new();
+        if let Some(ranks) = ranks {
+            for (i, color) in vcolor.iter_mut().enumerate() {
+                let center = AtomIdx(i as u32);
+                let Some(order) = ordered_tetrahedral_neighbors(mol, center) else {
+                    continue;
+                };
+                let original: [u32; 4] = order.try_into().expect("validated tetrahedral order");
+                let ligand_rank = |id| {
+                    if id == STEREO_H_SENTINEL {
+                        u64::MAX
+                    } else {
+                        ranks[id as usize]
+                    }
+                };
+                let mut ordered = original;
+                ordered.sort_unstable_by_key(|&id| ligand_rank(id));
+                if ordered
+                    .windows(2)
+                    .all(|pair| ligand_rank(pair[0]) != ligand_rank(pair[1]))
+                {
+                    // Compare configurational parity in the same ordered slot
+                    // frame even when the SMILES listed the ligands differently.
+                    let inverted = remap_tetrahedral_parity(original, ordered)
+                        .expect("permutation of validated tetrahedral order");
+                    let clockwise = (mol.atom(center).chirality == Chirality::Clockwise) ^ inverted;
+                    // Keep normalized frames separate from the raw tags used
+                    // when equally ranked ligands require literal correspondence.
+                    color.chirality = 0;
+                    color.ranked_tetrahedral_clockwise = Some(clockwise);
+                } else {
+                    ordered = original;
+                }
+                if tetrahedral_slots.is_empty() {
+                    tetrahedral_slots.resize(mol.bond_count(), [0; 2]);
+                }
+                for (slot, &id) in ordered.iter().enumerate() {
+                    if id == STEREO_H_SENTINEL {
+                        continue;
+                    }
+                    let (bond_idx, bond) = mol
+                        .bond_between(center, AtomIdx(id))
+                        .expect("validated tetrahedral neighbor");
+                    let endpoint = usize::from(bond.atom1 != center);
+                    tetrahedral_slots[bond_idx.0 as usize][endpoint] = slot as u8 + 1;
+                }
+            }
+        }
         Self {
             mol,
             vcolor,
             canonical_fidelity,
-            literal_ez_symmetry,
+            search_coloring,
+            tetrahedral_slots,
         }
     }
 
@@ -422,7 +517,7 @@ impl<'a> CanonicalColoredGraph<'a> {
         } else {
             bond.order
         };
-        let up_down_anchor = if self.literal_ez_symmetry
+        let up_down_anchor = if self.search_coloring
             && matches!(bond.order, BondOrder::Up | BondOrder::Down)
             && self.mol.bond_direction(bidx).is_none()
         {
@@ -430,7 +525,16 @@ impl<'a> CanonicalColoredGraph<'a> {
         } else {
             0
         };
+        let mut tetrahedral_slots = self
+            .tetrahedral_slots
+            .get(bidx.0 as usize)
+            .copied()
+            .unwrap_or_default();
+        if bond.atom1 != from {
+            tetrahedral_slots.swap(0, 1);
+        }
         EdgeColor {
+            tetrahedral_slots,
             order_class: order_class(order),
             from_is_donor,
             up_down_anchor,

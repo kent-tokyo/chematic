@@ -290,7 +290,7 @@ pub(crate) fn winning_individualized_ranks_with_limits(
         return Ok((ranks, string));
     }
 
-    let graph = CanonicalColoredGraph::new_search(mol);
+    let graph = CanonicalColoredGraph::new_search(mol, &ranks);
     let mut budget = SearchBudget::default();
     let mut incumbent: Option<Incumbent> = None;
     search_canonical(
@@ -880,6 +880,61 @@ mod tests {
                 canonical_smiles_with_limits(&mol, &CanonicalizationLimits::unbounded()).unwrap();
             let oracle = canonical_smiles_exhaustive_oracle(&mol);
             assert_eq!(got, oracle, "mismatch for {smi}");
+        }
+    }
+
+    #[test]
+    fn tetrahedral_pruning_matches_exhaustive_search() {
+        for smiles in [
+            "CC(C[C@H](F)Cl)C[C@H](F)Cl",
+            "CC(C[C@H](F)Cl)C[C@@H](F)Cl",
+            "C1CC[C@H](F)CC1",
+            "CC(C[C@](N)(F)Cl)C[C@](N)(F)Cl",
+        ] {
+            let molecule = parse(smiles).unwrap();
+            assert_eq!(
+                canonical_smiles_with_limits(&molecule, &CanonicalizationLimits::unbounded())
+                    .unwrap(),
+                canonical_smiles_exhaustive_oracle(&molecule),
+                "{smiles}",
+            );
+        }
+    }
+
+    #[test]
+    fn chembl558359_tetrahedral_symmetry_stays_within_search_budget() {
+        let smiles = concat!(
+            "CC(=O)N[C@H]1[C@H]([C@H](O)[C@H](O)CO)O[C@@](SCCCCCSCCC[Si](CCCSCCCCCS[C@]2(C(=O)O)C[C@H",
+            "](O)[C@@H](NC(C)=O)[C@H]([C@H](O)[C@H](O)CO)O2)(CCCSCCCCCS[C@]2(C(=O)O)C[C@H](O)[C@@H](N",
+            "C(C)=O)[C@H]([C@H](O)[C@H](O)CO)O2)CCC[Si](CCC[Si](CCCSCCCCCS[C@]2(C(=O)O)C[C@H](O)[C@@H",
+            "](NC(C)=O)[C@H]([C@H](O)[C@H](O)CO)O2)(CCCSCCCCCS[C@]2(C(=O)O)C[C@H](O)[C@@H](NC(C)=O)[C",
+            "@H]([C@H](O)[C@H](O)CO)O2)CCCSCCCCCS[C@]2(C(=O)O)C[C@H](O)[C@@H](NC(C)=O)[C@H]([C@H](O)[",
+            "C@H](O)CO)O2)(CCC[Si](CCCSCCCCCS[C@]2(C(=O)O)C[C@H](O)[C@@H](NC(C)=O)[C@H]([C@H](O)[C@H]",
+            "(O)CO)O2)(CCCSCCCCCS[C@]2(C(=O)O)C[C@H](O)[C@@H](NC(C)=O)[C@H]([C@H](O)[C@H](O)CO)O2)CCC",
+            "SCCCCCS[C@]2(C(=O)O)C[C@H](O)[C@@H](NC(C)=O)[C@H]([C@H](O)[C@H](O)CO)O2)CCC[Si](CCCSCCCC",
+            "CS[C@]2(C(=O)O)C[C@H](O)[C@@H](NC(C)=O)[C@H]([C@H](O)[C@H](O)CO)O2)(CCCSCCCCCS[C@]2(C(=O",
+            ")O)C[C@H](O)[C@@H](NC(C)=O)[C@H]([C@H](O)[C@H](O)CO)O2)CCCSCCCCCS[C@]2(C(=O)O)C[C@H](O)[",
+            "C@@H](NC(C)=O)[C@H]([C@H](O)[C@H](O)CO)O2)(C(=O)O)C[C@@H]1O",
+        );
+        let molecule = parse(smiles).unwrap();
+        let limits = CanonicalizationLimits {
+            max_search_nodes: Some(1_000),
+            max_automorphism_tests: None,
+        };
+        let canonical = canonical_smiles_with_limits(&molecule, &limits)
+            .expect("CHEMBL558359 search must finish within the node budget");
+        let roundtrip = parse(&canonical).unwrap();
+        assert_eq!(
+            canonical_smiles_with_limits(&roundtrip, &limits).unwrap(),
+            canonical
+        );
+        for seed in [0, 17, 42] {
+            let reordered = parse(&crate::random_smiles(&molecule, seed)).unwrap();
+            assert_eq!(
+                canonical_smiles_with_limits(&reordered, &limits).unwrap(),
+                canonical,
+                "seed {seed}",
+            );
         }
     }
 

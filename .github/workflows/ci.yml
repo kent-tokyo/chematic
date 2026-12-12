@@ -382,9 +382,12 @@ jobs:
         run: |
           .venv/bin/python -m unittest scripts.tests.test_pdbqt_atom_data -q
           .venv/bin/python scripts/validation/check_pdbqt_atom_data.py --output /tmp/pdbqt-atom-data.json
+      - name: Install RDKit for Python comparison checks
+        run: .venv/bin/pip install --quiet --require-hashes -r .github/requirements/rdkit-2026.3.6.txt
+      - name: MOL2 distributed comparison accounting
+        run: .venv/bin/python -m pytest scripts/validation/tests/test_distributed_mol2_checked_parity.py -q
       - name: RDKit 2026 HBA parity from installed source wheel
         run: |
-          .venv/bin/pip install --quiet --require-hashes -r .github/requirements/rdkit-2026.3.6.txt
           .venv/bin/maturin build --release -m crates/chematic-py/Cargo.toml --interpreter .venv/bin/python --out dist/hba-wheel
           .venv/bin/python scripts/checks/check_python_stubs.py --wheel "dist/hba-wheel/chematic-*.whl"
           .venv/bin/pip install --force-reinstall --no-deps dist/hba-wheel/chematic-*.whl

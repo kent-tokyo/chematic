@@ -532,3 +532,38 @@ fn rdkit_8759_charged_heteroaromatic_idempotence() {
         "c1ccc(cc1)[NH3+]",       // aniline protonated
     ]);
 }
+
+#[test]
+fn chembl1208626_canonicalization_stays_within_search_budget() {
+    // ChEMBL 36 CHEMBL1208626, row 557124 of the toolkit landscape sample.
+    // The 18 equivalent stereobonds caused the original search to take 964 s.
+    let smiles = concat!(
+        "CN(/N=C/c1ccc(OP2(Oc3ccc(/C=N/N(C)P(=S)(Oc4ccc(/C=C/P(=O)(O)O)cc4)Oc4ccc(/C=C/P(=O)(O)O)",
+        "cc4)cc3)=NP(Oc3ccc(/C=N/N(C)P(=S)(Oc4ccc(/C=C/P(=O)(O)O)cc4)Oc4ccc(/C=C/P(=O)(O)O)cc4)cc",
+        "3)(Oc3ccc(/C=N/N(C)P(=S)(Oc4ccc(/C=C/P(=O)(O)O)cc4)Oc4ccc(/C=C/P(=O)(O)O)cc4)cc3)=NP(Oc3",
+        "ccc(/C=N/N(C)P(=S)(Oc4ccc(/C=C/P(=O)(O)O)cc4)Oc4ccc(/C=C/P(=O)(O)O)cc4)cc3)(Oc3ccc(/C=N/",
+        "N(C)P(=S)(Oc4ccc(/C=C/P(=O)(O)O)cc4)Oc4ccc(/C=C/P(=O)(O)O)cc4)cc3)=N2)cc1)P(=S)(Oc1ccc(/",
+        "C=C/P(=O)(O)O)cc1)Oc1ccc(/C=C/P(=O)(O)O)cc1",
+    );
+    let molecule = parse(smiles).unwrap();
+    let limits = chematic_smiles::CanonicalizationLimits {
+        max_search_nodes: Some(1_000),
+        max_automorphism_tests: None,
+    };
+    let canonical = chematic_smiles::canonical_smiles_with_limits(&molecule, &limits)
+        .expect("CHEMBL1208626 must complete within the canonical search budget");
+    let roundtrip = parse(&canonical).unwrap();
+    assert_eq!(
+        chematic_smiles::canonical_smiles_with_limits(&roundtrip, &limits).unwrap(),
+        canonical
+    );
+    for seed in [0, 1, 17, 42] {
+        let variant = chematic_smiles::random_smiles(&molecule, seed);
+        let reordered = parse(&variant).unwrap();
+        assert_eq!(
+            chematic_smiles::canonical_smiles_with_limits(&reordered, &limits).unwrap(),
+            canonical,
+            "canonical SMILES changed after reordering with seed {seed}"
+        );
+    }
+}

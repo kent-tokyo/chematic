@@ -1,4 +1,4 @@
-import { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, parseSmiFileText } from "./parser.js";
+import { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } from "./parser.js";
 import { applyFilters, buildComparator, renderTable } from "./table.js";
 import { exportToCsv, downloadCsv } from "./export.js";
 import {
@@ -504,9 +504,8 @@ async function loadCsvFile(file) {
   let nameCol = null;
   let pending = [];
   let processed = 0;
-  // Count only rows with an actual SMILES payload: blank CSV rows never enter
-  // the analysis operation. This includes pending/in-flight rows so a cancel
-  // cannot make an observed input disappear from the accounting result.
+  // Count nonblank data rows, including missing SMILES and pending rows,
+  // so import errors and cancellation remain visible in accounting.
   let observedInputCount = 0;
   let sawDataRow = false;
   let truncated = false;
@@ -544,16 +543,15 @@ async function loadCsvFile(file) {
         start();
         continue;
       }
-      if (row.length === 0 || (row.length === 1 && row[0].trim() === "")) continue;
+      const record = csvRowToRawRecord(row, smilesCol, nameCol);
+      if (!record) continue;
       sawDataRow = true;
-      const smiles = (row[smilesCol] ?? "").trim();
-      if (!smiles) continue;
       if (processed + pending.length >= HARD_RECORD_CAP) {
         truncated = true;
         terminalReason = "client_record_cap";
         return true;
       }
-      pending.push({ name: nameCol !== null ? (row[nameCol] ?? "").trim() : "", smiles });
+      pending.push(record);
       observedInputCount += 1;
       if (pending.length >= CHUNK_SIZE) await flush();
       if (controller?.signal.aborted) return true;

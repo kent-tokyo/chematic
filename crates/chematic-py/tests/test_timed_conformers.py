@@ -532,9 +532,12 @@ _run_partial(SlowMol(), {"num_confs": 1, "random_seed": 42, "max_iterations": 0,
     worker = subprocess.Popen([sys.executable, "-c", script, str(checkpoint)])
     try:
         deadline = time.monotonic() + 10
-        while not checkpoint.exists() and time.monotonic() < deadline and worker.poll() is None:
+        while time.monotonic() < deadline and worker.poll() is None:
+            if "in_progress" in _read_checkpoint(str(checkpoint)):
+                break
             time.sleep(0.01)
-        assert checkpoint.exists(), "worker did not publish its preview"
+        else:
+            pytest.fail("worker did not publish a complete preview record")
     finally:
         worker.kill()
         worker.wait()

@@ -14,6 +14,9 @@
 //! - Zero external dependencies: compiles to wasm32-unknown-unknown without modification.
 //! - Domain-aware abstractions: graph types carry chemical semantics, not just topology.
 
+/// Cargo package version of this build, for recording provenance.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 pub mod annotated;
 pub mod atom;
 #[doc(hidden)]

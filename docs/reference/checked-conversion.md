@@ -45,9 +45,18 @@ come from a canonical atom correspondence and are diagnostic.
 | `allow_loss` | `changed`, `unverified` |
 | `report_only` | nothing |
 
-Title, SD data fields and coordinates are reported per record as
-`preserved` / `lost` / `changed` / `inferred` but do not decide acceptance,
-because many output formats cannot hold them.
+These policies apply to chemical aspects. For compatibility, `strict` alone
+continues to report title, properties and coordinates without rejecting their
+loss. To require fields, append any combination of `+title`, `+properties`
+and `+coordinates` to the chemical policy, for example
+`strict+properties+coordinates`. A required field rejects `lost` or `changed`;
+`inferred` is accepted when the source did not contain the field. Coordinates
+are compared by atom order with a 0.001 Å tolerance. These are chematic
+read-back checks, not a guarantee of how another reader interprets the file.
+
+Existing strict users who need to retain SDF identifiers stored in data fields
+should migrate to `strict+properties` and handle newly rejected records. The
+same policy syntax works in Rust, Python, WASM and the checked CLI.
 
 ## What it catches
 
@@ -114,7 +123,7 @@ $ chematic convert --input-format auto --output-format auto --checked \
 
 | Option | Meaning |
 | --- | --- |
-| `--policy strict\|allow_loss\|report_only` | Which differences reject a record (default `strict`). |
+| `--policy POLICY` | Which differences reject a record (default `strict`). |
 | `--on-error stop\|continue` | Stop at the first rejected record (default) or keep going. |
 | `--report PATH` | One JSON line per record: `index`, `line`, `title`, `status`, `worst`, `differences`, `fields`, `error`. |
 | `--rejected PATH` | Rejected records as their exact source text (SDF and SMILES input) or rewritten in the input format. |

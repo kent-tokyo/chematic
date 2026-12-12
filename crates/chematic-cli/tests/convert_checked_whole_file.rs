@@ -228,6 +228,21 @@ fn streamed_checkpoint_and_resume() {
         300
     );
 
+    // No output may be truncated when another saved output is incomplete.
+    use std::io::Write as _;
+    std::fs::OpenOptions::new()
+        .append(true)
+        .open(&out)
+        .unwrap()
+        .write_all(b"sentinel")
+        .unwrap();
+    let before = std::fs::read(&out).unwrap();
+    std::fs::write(&report, b"short").unwrap();
+    let bad = chematic(&resume, "");
+    assert_ne!(bad.status.code(), Some(0), "{bad:?}");
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("shorter than its checkpoint size"));
+    assert_eq!(std::fs::read(&out).unwrap(), before);
+
     std::fs::write(&ck, r#"{"schema":"other"}"#).unwrap();
     let bad = chematic(&resume, "");
     assert_ne!(bad.status.code(), Some(0), "{bad:?}");

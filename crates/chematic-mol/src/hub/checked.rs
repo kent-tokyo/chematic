@@ -4,45 +4,137 @@
 //!
 //! A record is accepted or rejected by [`HubCheckPolicy`]; the record keeps
 //! the per-aspect comparison so the caller can report why. Title, data
-//! fields and coordinates are reported separately and do not decide
-//! acceptance, because many output formats cannot hold them.
+//! fields and coordinates are reported separately. Callers can explicitly
+//! require their preservation without changing the legacy graph-only policies.
 
 use super::{
     HubError, HubOptions, HubStructure, graph, hub_format, hub_read_bytes, hub_write_bytes,
 };
 use crate::chem_diff::{DiffStatus, MolDiff, diff_molecules};
 
-/// Which comparison outcomes reject a record.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum HubCheckPolicy {
-    /// Reject `changed`, `lost` and `unverified` aspects.
-    #[default]
+/// Which chemical comparison outcomes reject a record.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HubChemicalPolicy {
     Strict,
-    /// Reject `changed` and `unverified`; accept (and report) `lost`.
     AllowLoss,
-    /// Accept every record that converts; only report.
     ReportOnly,
 }
 
+/// Fields which must survive conversion, independently of chemical policy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct HubRequiredFields {
+    pub title: bool,
+    pub properties: bool,
+    pub coordinates: bool,
+}
+
+/// Which comparison outcomes reject a record.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum HubCheckPolicy {
+    /// Reject changed, lost and unverified chemical aspects (legacy default).
+    #[default]
+    Strict,
+    /// Reject changed and unverified chemical aspects.
+    AllowLoss,
+    /// Report chemical differences without rejecting them.
+    ReportOnly,
+    /// Apply a chemical policy and independently require specified fields.
+    WithFields {
+        chemical: HubChemicalPolicy,
+        fields: HubRequiredFields,
+    },
+}
+
 impl HubCheckPolicy {
-    /// Parse `strict`, `allow_loss` or `report_only`.
+    /// Parse a chemical policy optionally followed by `+title`, `+properties`,
+    /// and/or `+coordinates`. Each requested field must be preserved.
     pub fn parse(name: &str) -> Option<Self> {
-        match name.replace('-', "_").as_str() {
-            "strict" => Some(Self::Strict),
-            "allow_loss" => Some(Self::AllowLoss),
-            "report_only" | "report" => Some(Self::ReportOnly),
-            _ => None,
+        let normalized = name.replace('-', "_");
+        let mut parts = normalized.split('+');
+        let base = match parts.next()? {
+            "strict" => Self::Strict,
+            "allow_loss" => Self::AllowLoss,
+            "report_only" | "report" => Self::ReportOnly,
+            _ => return None,
+        };
+        let mut fields = HubRequiredFields::default();
+        let mut any = false;
+        for part in parts {
+            let flag = match part {
+                "title" => &mut fields.title,
+                "properties" => &mut fields.properties,
+                "coordinates" => &mut fields.coordinates,
+                _ => return None,
+            };
+            if *flag {
+                return None;
+            }
+            *flag = true;
+            any = true;
+        }
+        if any {
+            Some(Self::WithFields {
+                chemical: base.chemical(),
+                fields,
+            })
+        } else {
+            Some(base)
         }
     }
 
-    /// Whether an aspect with `status` rejects the record.
-    pub fn rejects(self, status: DiffStatus) -> bool {
+    fn chemical(self) -> HubChemicalPolicy {
         match self {
-            Self::Strict => status >= DiffStatus::Unverified,
-            Self::AllowLoss => matches!(status, DiffStatus::Changed | DiffStatus::Unverified),
-            Self::ReportOnly => false,
+            Self::Strict => HubChemicalPolicy::Strict,
+            Self::AllowLoss => HubChemicalPolicy::AllowLoss,
+            Self::ReportOnly => HubChemicalPolicy::ReportOnly,
+            Self::WithFields { chemical, .. } => chemical,
         }
+    }
+
+    /// Whether a chemical aspect rejects the record.
+    pub fn rejects(self, status: DiffStatus) -> bool {
+        match self.chemical() {
+            HubChemicalPolicy::Strict => status >= DiffStatus::Unverified,
+            HubChemicalPolicy::AllowLoss => {
+                matches!(status, DiffStatus::Changed | DiffStatus::Unverified)
+            }
+            HubChemicalPolicy::ReportOnly => false,
+        }
+    }
+
+    fn rejects_field(self, field: &HubFieldCheck) -> bool {
+        let Self::WithFields { fields, .. } = self else {
+            return false;
+        };
+        let required = match field.field {
+            "title" => fields.title,
+            "properties" => fields.properties,
+            "coordinates" => fields.coordinates,
+            _ => false,
+        };
+        required && matches!(field.status, "lost" | "changed")
+    }
+}
+
+impl serde::Serialize for HubCheckPolicy {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut name = match self.chemical() {
+            HubChemicalPolicy::Strict => "strict".to_string(),
+            HubChemicalPolicy::AllowLoss => "allow_loss".to_string(),
+            HubChemicalPolicy::ReportOnly => "report_only".to_string(),
+        };
+        if let Self::WithFields { fields, .. } = self {
+            if fields.title {
+                name.push_str("+title");
+            }
+            if fields.properties {
+                name.push_str("+properties");
+            }
+            if fields.coordinates {
+                name.push_str("+coordinates");
+            }
+        }
+        serializer.serialize_str(&name)
     }
 }
 
@@ -229,16 +321,28 @@ pub fn hub_check_structure(
     match (before, after) {
         (Ok(a), Ok(b)) => {
             let diff = diff_molecules(&a, &b);
-            record.accepted = !diff.aspects.iter().any(|x| policy.rejects(x.status));
+            record.accepted = !diff.aspects.iter().any(|x| policy.rejects(x.status))
+                && !record
+                    .fields
+                    .iter()
+                    .any(|field| policy.rejects_field(field));
             record.diff = Some(diff);
         }
         (Err(e), _) => {
             record.error = Some(format!("source graph: {e}"));
-            record.accepted = policy == HubCheckPolicy::ReportOnly;
+            record.accepted = policy.chemical() == HubChemicalPolicy::ReportOnly
+                && !record
+                    .fields
+                    .iter()
+                    .any(|field| policy.rejects_field(field));
         }
         (_, Err(e)) => {
             record.error = Some(format!("read-back graph: {e}"));
-            record.accepted = policy == HubCheckPolicy::ReportOnly;
+            record.accepted = policy.chemical() == HubChemicalPolicy::ReportOnly
+                && !record
+                    .fields
+                    .iter()
+                    .any(|field| policy.rejects_field(field));
         }
     }
     record

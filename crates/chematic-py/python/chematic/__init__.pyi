@@ -8080,7 +8080,7 @@ def convert_checked(
     input_format: str,
     output_format: str,
     *,
-    policy: Literal["strict", "allow_loss", "report_only"] = "strict",
+    policy: str = "strict",
     file_name: Optional[str] = None,
     all_frames: bool = False,
     perceive_bonds: bool = True,

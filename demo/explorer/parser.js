@@ -107,22 +107,18 @@ export function detectColumns(headerRow) {
   };
 }
 
-/**
- * Convert parsed CSV rows (header row included) into raw {name, smiles}
- * records, using the given column indices. Skips the header row and any
- * fully blank row. `nameCol` may be null (no name column detected/chosen).
- */
+/** Convert a CSV data row to an analyzable record, or null if fully blank. */
+export function csvRowToRawRecord(row, smilesCol, nameCol) {
+  if (row.length === 0 || row.every((cell) => cell.trim() === '')) return null;
+  const smiles = (row[smilesCol] ?? '').trim();
+  const name = nameCol !== null ? (row[nameCol] ?? '').trim() : '';
+  if (!smiles) return { name, smiles, sourceError: 'Missing SMILES in CSV row.' };
+  return { name, smiles };
+}
+
+/** Convert data rows, retaining nonblank rows without SMILES as errors. */
 export function csvRowsToRawRecords(rows, smilesCol, nameCol) {
-  const records = [];
-  for (let i = 1; i < rows.length; i++) {
-    const row = rows[i];
-    if (row.length === 0 || (row.length === 1 && row[0].trim() === '')) continue;
-    const smiles = (row[smilesCol] ?? '').trim();
-    if (!smiles) continue;
-    const name = nameCol !== null ? (row[nameCol] ?? '').trim() : '';
-    records.push({ name, smiles });
-  }
-  return records;
+  return rows.slice(1).map((row) => csvRowToRawRecord(row, smilesCol, nameCol)).filter(Boolean);
 }
 
 /**
