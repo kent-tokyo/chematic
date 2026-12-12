@@ -72,6 +72,9 @@ export class CsvStreamParser {
         continue;
       }
       if (c === '"' && this.state === 'FIELD_START') { this.state = 'IN_QUOTED'; continue; }
+      if (c === '"' && this.state === 'IN_UNQUOTED') {
+        throw new CsvSyntaxError('Unexpected quote in unquoted field', this.rowStartLine);
+      }
       if (c === ',') { this._endField(); this.state = 'FIELD_START'; continue; }
       if (c === '\r') {
         this._endRow(rows);
