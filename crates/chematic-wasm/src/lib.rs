@@ -154,6 +154,7 @@ mod mol_reactions;
 mod nucleic_acid;
 mod pipeline_v2;
 mod rdkit_3d;
+mod rdkit_3d_tools;
 mod rdkit_compat;
 mod rooted;
 mod stereo_cleanup;

@@ -15,7 +15,7 @@
 //! input order (`onlyHeavyAtomsForRMS`). A molecule with no heavy atom is
 //! compared over all atoms.
 
-use chematic_core::{AtomIdx, BondIdx, Molecule, MoleculeBuilder};
+use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule, MoleculeBuilder};
 use chematic_smarts::{MatchConfig, find_matches_with_config};
 
 use crate::align::align_coords;
@@ -53,6 +53,18 @@ fn self_matches(mol: &Molecule, use_symmetry: bool) -> Vec<Vec<usize>> {
             heavy
         }];
     }
+    // RDKit matches the sanitized molecule, so a ring written in Kekulé form
+    // must still match its flipped image: use RDKit's aromatic bonds.
+    let aromatic_pairs: std::collections::HashSet<(usize, usize)> =
+        chematic_smiles::rdkit_mol_view(mol)
+            .map(|view| {
+                view.bonds
+                    .iter()
+                    .filter(|b| b.is_aromatic)
+                    .map(|b| (b.begin.min(b.end), b.begin.max(b.end)))
+                    .collect()
+            })
+            .unwrap_or_default();
     let mut new_index = vec![usize::MAX; n];
     let mut builder = MoleculeBuilder::new();
     for (k, &i) in kept.iter().enumerate() {
@@ -66,8 +78,14 @@ fn self_matches(mol: &Molecule, use_symmetry: bool) -> Vec<Vec<usize>> {
             new_index[bond.atom2.0 as usize],
         );
         if x != usize::MAX && y != usize::MAX {
+            let (a, b) = (bond.atom1.0 as usize, bond.atom2.0 as usize);
+            let order = if aromatic_pairs.contains(&(a.min(b), a.max(b))) {
+                BondOrder::Aromatic
+            } else {
+                bond.order
+            };
             builder
-                .add_bond(AtomIdx(x as u32), AtomIdx(y as u32), bond.order)
+                .add_bond(AtomIdx(x as u32), AtomIdx(y as u32), order)
                 .expect("bonds of a valid molecule stay valid in a subgraph");
         }
     }
@@ -547,6 +565,26 @@ mod tests {
             select_energy_ranked_diverse(&m, &confs, &[1.0, 0.0], 2, 0.05, false).unwrap(),
             vec![1, 0]
         );
+    }
+
+    #[test]
+    fn kekule_rings_are_symmetric_like_rdkit_sanitized_rings() {
+        // RDKit aromatizes CC1=CC=CC=C1, so flipping the ring (ortho and meta
+        // atoms swapped) is an automorphism even though the Kekulé bonds
+        // swap single and double.
+        for smiles in ["Cc1ccccc1", "CC1=CC=CC=C1"] {
+            let m = mol(smiles);
+            let base = crate::rdkit_embed::rdkit_embed_molecule(&m, &Default::default()).unwrap();
+            let mut flipped = base.clone();
+            flipped.swap(2, 6);
+            flipped.swap(3, 5);
+            let confs = vec![base, flipped];
+            assert_eq!(
+                rdkit_prune_conformers_by_rms(&m, &confs, 0.05, true),
+                vec![0],
+                "{smiles}"
+            );
+        }
     }
 
     #[test]
