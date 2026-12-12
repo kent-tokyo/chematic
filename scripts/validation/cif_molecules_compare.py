@@ -138,6 +138,8 @@ def openbabel_set(obabel: str, path: str) -> set[str] | None:
         run = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
     except subprocess.TimeoutExpired:
         return None
+    if run.returncode != 0:
+        return None
     line = run.stdout.strip().split("\n")[0].split("\t")[0] if run.stdout.strip() else ""
     if not line:
         return None
