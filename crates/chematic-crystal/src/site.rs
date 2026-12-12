@@ -78,7 +78,7 @@ impl CartesianCoord {
             self.0[1] - other.0[1],
             self.0[2] - other.0[2],
         ];
-        (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt()
+        d[0].hypot(d[1]).hypot(d[2])
     }
 }
 
@@ -484,6 +484,16 @@ mod distance_metric_boundary_tests {
                     assert_eq!(point.distance(&point), 0.0);
                 }
             }
+        }
+    }
+    #[test]
+    fn cartesian_distance_is_stable_at_extreme_finite_scales() {
+        let origin = CartesianCoord::new([0.0; 3]);
+        for scale in [1e-300, 1e-200, 1e200, 1e300] {
+            let point = CartesianCoord::new([scale, scale, 0.0]);
+            let expected = scale * std::f64::consts::SQRT_2;
+            assert!((point.distance(&origin) / expected - 1.0).abs() < 1e-14);
+            assert_eq!(point.distance(&origin), origin.distance(&point));
         }
     }
 }
