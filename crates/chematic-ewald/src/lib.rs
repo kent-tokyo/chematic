@@ -194,7 +194,8 @@ pub struct EwaldResult {
 /// - total_energy: Sum of all contributions
 ///
 /// # Errors
-/// Returns `EwaldError::SingularBoxMatrix` if the box matrix is singular.
+/// Returns `EwaldError::SingularBoxMatrix` for invalid inputs, a singular box,
+/// or a non-finite energy result.
 ///
 /// # Notes
 /// - Requires coordinates to be within the periodic box
@@ -223,11 +224,18 @@ pub fn spme_energy(
     // Self-energy: correction for Gaussian charge distribution
     let self_corr = compute_self_energy(charges, alpha);
 
+    let total = real + reciprocal + self_corr;
+    if ![real, reciprocal, self_corr, total]
+        .iter()
+        .all(|value| value.is_finite())
+    {
+        return Err(EwaldError::SingularBoxMatrix);
+    }
     Ok(EwaldResult {
         real_energy: real,
         reciprocal_energy: reciprocal,
         self_energy: self_corr,
-        total_energy: real + reciprocal + self_corr,
+        total_energy: total,
     })
 }
 
@@ -406,5 +414,20 @@ mod tests {
                 Err(EwaldError::SingularBoxMatrix)
             );
         }
+    }
+    #[test]
+    fn spme_rejects_nonfinite_results_from_finite_extreme_inputs() {
+        let config = PmeConfig {
+            mesh: [4, 4, 4],
+            kmax: [1, 1, 1],
+            ..PmeConfig::default()
+        };
+        let result = spme_energy(
+            &[[1.0, 1.0, 1.0]],
+            &[1e200],
+            &BoxVectors::cubic(10.0),
+            &config,
+        );
+        assert_eq!(result, Err(EwaldError::SingularBoxMatrix));
     }
 }
