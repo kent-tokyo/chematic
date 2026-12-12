@@ -42,6 +42,16 @@ try {
   assert.equal(await page.locator("#explorer-cancel").isVisible(), true);
   await page.waitForFunction(() => /1 loaded/.test(document.querySelector("#explorer-status").textContent));
   assert.equal(await page.locator("#explorer-cancel").isVisible(), false);
+  await page.locator("#explorer-reference-smiles").fill("C");
+  await page.locator("#explorer-btn-similarity").click();
+  await page.waitForFunction(() => /Similarity search complete/.test(document.querySelector("#explorer-status").textContent));
+  await page.locator("#explorer-filter-similarity-min").fill("0.5");
+  await page.locator("#explorer-paste-textarea").fill("CCO");
+  await page.locator("#explorer-btn-parse-paste").click();
+  await page.waitForFunction(() => /1 loaded/.test(document.querySelector("#explorer-status").textContent));
+  assert.equal(await page.locator("#explorer-filter-similarity-min").inputValue(), "");
+  assert.equal(await page.locator("#explorer-filter-similarity-row").isVisible(), false);
+  assert.equal(await page.locator("#explorer-tbody tr").count(), 1);
 } finally {
   await browser.close();
 }
