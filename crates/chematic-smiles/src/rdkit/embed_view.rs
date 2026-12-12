@@ -21,6 +21,9 @@ pub(crate) use next_release::rdkit_2027_03;
 pub use next_release::{
     RdkitRelease, rdkit_canonical_smiles_for_release, rdkit_smiles_for_release, with_rdkit_release,
 };
+#[path = "mhfp_shingling.rs"]
+mod mhfp_shingling;
+pub use mhfp_shingling::{RdkitMhfpShinglingParams, rdkit_mhfp_shingling};
 #[path = "spacial_score.rs"]
 mod spacial_score;
 pub use spacial_score::{

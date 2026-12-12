@@ -3348,6 +3348,63 @@ class Mol:
         """
         ...
 
+    def rdkit_mhfp(
+        self,
+        n_permutations: int = 2048,
+        seed: int = 42,
+        radius: int = 3,
+        rings: bool = True,
+        isomeric: bool = False,
+        kekulize: bool = False,
+        min_radius: int = 1,
+        normalize_hydrogens: bool = False,
+    ) -> list[int]:
+        """RDKit's MHFP: ``MHFPEncoder(n_permutations, seed).EncodeMol(...)`` (RDKit 2026.09).
+
+        ``normalize_hydrogens=True`` (chematic option) rewrites the molecule as
+        RDKit's canonical SMILES first, so explicit-hydrogen spellings give one
+        value. Compare two with :func:`tanimoto_mhfp`.
+        """
+        ...
+
+    def rdkit_secfp(
+        self,
+        length: int = 2048,
+        radius: int = 3,
+        rings: bool = True,
+        isomeric: bool = False,
+        kekulize: bool = False,
+        min_radius: int = 1,
+        normalize_hydrogens: bool = False,
+    ) -> bytes:
+        """RDKit's SECFP (``MHFPEncoder.EncodeSECFPMol``), packed LSB-first."""
+        ...
+
+    def rdkit_secfp_numpy(
+        self,
+        length: int = 2048,
+        radius: int = 3,
+        rings: bool = True,
+        isomeric: bool = False,
+        kekulize: bool = False,
+        min_radius: int = 1,
+        normalize_hydrogens: bool = False,
+    ) -> ndarray:
+        """:meth:`rdkit_secfp` as a NumPy bit vector."""
+        ...
+
+    def rdkit_mhfp_shingles(
+        self,
+        radius: int = 3,
+        rings: bool = True,
+        isomeric: bool = False,
+        kekulize: bool = False,
+        min_radius: int = 1,
+        normalize_hydrogens: bool = False,
+    ) -> list[str]:
+        """RDKit's MHFP/SECFP shingles (``MHFPEncoder.CreateShinglingFromMol``)."""
+        ...
+
     # -- Sprint 3: charges, structure analysis, 3D shape, conformer tools ----
 
     def gasteiger_charges(self) -> list[float]:
@@ -7244,6 +7301,25 @@ class bulk:
 
         Returns:
             List of descriptor dicts (one per molecule). Failed parses produce empty dicts.
+        """
+        ...
+
+    @staticmethod
+    def rdkit_descriptors(
+        molecules: Sequence[Union[str, Mol, None]],
+        names: Optional[Sequence[str]] = None,
+    ) -> tuple[list[str], ndarray, list[bool]]:
+        """RDKit's 217 2D descriptors for many molecules, in parallel without the GIL.
+
+        Returns ``(names, values, valid)``: ``values`` is ``float64`` with one
+        row per input (NaN rows for unparsable SMILES or ``None``), ``valid``
+        marks the computed rows. ``names`` selects and orders columns
+        (default: ``chematic.RDKIT_DESCRIPTOR_NAMES``).
+
+        Example::
+
+            names, values, valid = chematic.bulk.rdkit_descriptors(smiles)
+            df = pd.DataFrame(values, columns=names)
         """
         ...
 

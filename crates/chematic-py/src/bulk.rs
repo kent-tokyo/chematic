@@ -5,6 +5,7 @@ use pyo3::types::PyDict;
 use rayon::prelude::*;
 
 use crate::Mol;
+use crate::bulk_rdkit::rdkit_descriptors;
 
 #[path = "bulk/rdkit_parity.rs"]
 mod rdkit_parity;
@@ -1403,6 +1404,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         generate_3d,
         tanimoto_matrix,
         standardize,
+        rdkit_descriptors,
         rdkit_tpsa,
         rdkit_morgan,
     )

@@ -89,6 +89,7 @@ mod trajectory_stream;
 mod volumetric;
 
 mod bulk;
+mod bulk_rdkit;
 mod index;
 mod io;
 
