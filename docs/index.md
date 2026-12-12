@@ -12,7 +12,7 @@ WebAssembly, without a chematic backend.</p>
   <a class="chm-btn chm-btn-secondary" href="getting_started/installation/">Install chematic</a>
 </div>
 
-<p class="chm-links-row">Current release: <strong>v1.3.4</strong> · <a href="changelog/">release notes</a></p>
+<p class="chm-links-row">Current release: <strong>v1.3.5</strong> · <a href="changelog/">release notes</a></p>
 
 </div>
 
@@ -43,7 +43,7 @@ x86-64 runner, chematic was the fastest in 14 of 16 one-million-molecule
 operations, including parsing, canonical SMILES, InChI, ECFP4, SDF I/O, MCS and
 standardization. FPSim2 and chemfp were faster at similarity search; x86-64
 builds now target x86-64-v2 (hardware POPCNT), and similarity will be
-re-measured with the next release's wheels.
+re-measured with the 1.3.5 wheels.
 
 [Compare search, fingerprint and descriptor timings](reference/speed-comparison.md)
 
@@ -59,7 +59,7 @@ re-measured with the next release's wheels.
 - **Reproducible claims:** compatibility and performance results identify the
   version, corpus, operation, options, and failure policy.
 
-- **Checked data:** from the next release, `chematic validate` checks SDF
+- **Checked data:** from 1.3.5, `chematic validate` checks SDF
   files record by record, `chematic convert --checked` reads every written
   record back, `chematic diff` compares two files aspect by aspect, and a
   SMARTS query that does not match can explain why
@@ -110,8 +110,8 @@ Installation: `pip install chematic`, `cargo add chematic`, or
 
 | You are building | Start here |
 |---|---|
-| A local browser tool | [Browser integration](use-cases/browser-app.md) or the [Explorer](https://kent-tokyo.github.io/chematic/explorer/); the smaller `@kent-tokyo/chematic-lite` package from the next release |
-| A protein-ligand complex workflow | [mmCIF selections](reference/mmcif-selection.md), [local environments](reference/mmcif-environment.md) and [selection output](reference/mmcif-export.md) (next release) |
+| A local browser tool | [Browser integration](use-cases/browser-app.md) or the [Explorer](https://kent-tokyo.github.io/chematic/explorer/); the smaller `@kent-tokyo/chematic-lite` package (1.3.5 and later) |
+| A protein-ligand complex workflow | [mmCIF selections](reference/mmcif-selection.md), [local environments](reference/mmcif-environment.md) and [selection output](reference/mmcif-export.md) (1.3.5 and later) |
 | A Python notebook or report | [Python notebook guide](use-cases/python-notebook.md) |
 | A Rust service or CLI | [Rust server guide](use-cases/rust-server.md) |
 | An MCP-enabled agent | [AI-assisted analysis](use-cases/ai-drug-discovery.md) |
