@@ -123,7 +123,7 @@ $ chematic convert --input-format auto --output-format auto --checked \
 
 Checkpoints record the chemical policy and a SHA-256 digest of the complete
 input file (including compressed bytes), formats, conversion options and
-resolved output/report/rejected paths. Resume checks these before opening
+resolved output/report/rejected paths in their native platform encoding. Resume checks these before opening
 output files. Checkpointed runs read the input once for hashing before
 conversion; files must not change during a run. Older checkpoints without a
 policy or digest cannot be resumed; start a new conversion.
