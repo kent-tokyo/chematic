@@ -121,6 +121,10 @@ $ chematic convert --input-format auto --output-format auto --checked \
 | `--checkpoint PATH`, `--resume` | SDF / SMILES input with `--output`: save progress after every 256 records; `--resume` continues and cuts outputs back to the checkpoint. |
 | `--jobs N` | Worker threads (default: all cores). Output order is always input order. |
 
+Checkpoints record the chemical policy and refuse a resume with a different
+policy, before opening output files. Older checkpoints without a policy cannot
+be resumed; start a new conversion.
+
 SDF and SMILES input (plain or gzip) is streamed; other formats are read
 whole (`--max-input-bytes`). Accepted records are written to `--output` (or
 stdout), the summary goes to stdout when `--output` is a file and to stderr
