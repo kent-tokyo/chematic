@@ -50,3 +50,11 @@ def test_incomplete_results_cannot_be_counted_as_agreement():
     left['smarts_decisions'] = []
     right['smarts_decisions'] = []
     assert mod.compare(left, right)[1] == 2
+
+
+def test_query_refusals_are_compared_when_present():
+    left, right = record(), record()
+    left['query_failed_indices'] = [0]
+    assert mod.compare(left, right)[1] == 2
+    right['query_failed_indices'] = []
+    assert mod.compare(left, right)[1] == 1
