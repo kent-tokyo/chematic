@@ -91,7 +91,12 @@ impl Molecule {
     /// Chirality and hydrogen count are reset to `None` when the element
     /// changes, since those properties are element-specific.
     pub fn with_atom_element(&self, idx: AtomIdx, el: Element) -> Molecule {
-        if self.atom_opt(idx).is_some_and(|atom| atom.element == el) {
+        // A wildcard stores a placeholder element. Replacing it with that
+        // element still changes the atom from a query to a concrete atom.
+        if self
+            .atom_opt(idx)
+            .is_some_and(|atom| atom.element == el && !atom.wildcard)
+        {
             return self.clone();
         }
         let mut builder = MoleculeBuilder::new();
