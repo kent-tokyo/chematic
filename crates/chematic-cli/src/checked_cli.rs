@@ -584,11 +584,12 @@ fn write_checkpoint(
     line: usize,
     totals: &Totals,
     outputs: serde_json::Value,
+    policy: HubCheckPolicy,
 ) {
     let doc = serde_json::json!({
         "schema": "chematic-convert-checked-checkpoint/1",
         "next_index": next_index, "byte_offset": offset, "line": line,
-        "totals": totals.json(), "outputs": outputs,
+        "totals": totals.json(), "outputs": outputs, "policy": policy,
     });
     let tmp = path.with_extension("tmp");
     std::fs::write(&tmp, doc.to_string())
@@ -653,6 +654,20 @@ fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Re
             if v["schema"] != "chematic-convert-checked-checkpoint/1" {
                 return Err(format!("{}: not a convert checkpoint", ck.display()));
             }
+            let saved_policy = v.get("policy").and_then(|p| p.as_str()).ok_or_else(|| {
+                format!(
+                    "{}: checkpoint has no policy; start a new conversion",
+                    ck.display()
+                )
+            })?;
+            let saved_policy = HubCheckPolicy::parse(saved_policy)
+                .ok_or_else(|| format!("{}: unsupported checkpoint policy", ck.display()))?;
+            if saved_policy != plan.policy {
+                return Err(format!(
+                    "{}: checkpoint policy differs from --policy",
+                    ck.display()
+                ));
+            }
             Some(v)
         }
         _ => None,
@@ -715,6 +730,7 @@ fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Re
                 stream.line,
                 &totals,
                 sizes,
+                plan.policy,
             );
         }
     }

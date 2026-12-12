@@ -216,6 +216,7 @@ fn streamed_checkpoint_and_resume() {
     let doc: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(&ck).unwrap()).unwrap();
     assert_eq!(doc["next_index"], 300);
+    assert_eq!(doc["policy"], "strict");
     let mut resume = base.to_vec();
     resume.push("--resume");
     let again = chematic(&resume, "");
@@ -227,6 +228,24 @@ fn streamed_checkpoint_and_resume() {
             .count(),
         300
     );
+
+    let checkpoint_before = std::fs::read(&ck).unwrap();
+    // A changed policy must be rejected before output files are opened or truncated.
+    let before = std::fs::read(&out).unwrap();
+    let mut changed = resume.clone();
+    changed.extend_from_slice(&["--policy", "allow_loss"]);
+    let bad = chematic(&changed, "");
+    assert_ne!(bad.status.code(), Some(0), "{bad:?}");
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("checkpoint policy differs"));
+    assert_eq!(std::fs::read(&out).unwrap(), before);
+    let mut legacy = doc.clone();
+    legacy.as_object_mut().unwrap().remove("policy");
+    std::fs::write(&ck, legacy.to_string()).unwrap();
+    let bad = chematic(&resume, "");
+    assert_ne!(bad.status.code(), Some(0), "{bad:?}");
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("checkpoint has no policy"));
+    assert_eq!(std::fs::read(&out).unwrap(), before);
+    std::fs::write(&ck, checkpoint_before).unwrap();
 
     // No output may be truncated when another saved output is incomplete.
     use std::io::Write as _;
