@@ -198,6 +198,19 @@ fn skeleton(mol: &Molecule) -> Molecule {
     m
 }
 
+// For atom correspondence, retain dative arrows while ignoring other bond
+// orders and atom properties. This disambiguates symmetric skeletons when a
+// different aspect (for example charge) changed.
+fn directional_skeleton(mol: &Molecule) -> Molecule {
+    let mut result = skeleton(mol);
+    for (idx, bond) in mol.bonds() {
+        if bond.order == BondOrder::Dative {
+            result.set_bond_order(idx, BondOrder::Dative);
+        }
+    }
+    result
+}
+
 fn rdkit(mol: &Molecule, isomeric: bool) -> Option<String> {
     let params = chematic_smiles::RdkitSmilesParams {
         isomeric,
@@ -207,15 +220,17 @@ fn rdkit(mol: &Molecule, isomeric: bool) -> Option<String> {
 }
 
 /// Constitution: orders, charges and hydrogen counts; no isotopes, no stereo.
+fn native_constitution(mol: &Molecule) -> String {
+    let mut m = mol.clone();
+    strip_stereo(&mut m);
+    for i in 0..m.atom_count() {
+        m.set_isotope(AtomIdx(i as u32), None);
+    }
+    chematic_smiles::canonical_smiles(&m)
+}
+
 fn constitution(mol: &Molecule) -> String {
-    rdkit(mol, false).unwrap_or_else(|| {
-        let mut m = mol.clone();
-        strip_stereo(&mut m);
-        for i in 0..m.atom_count() {
-            m.set_isotope(AtomIdx(i as u32), None);
-        }
-        format!("native:{}", chematic_smiles::canonical_smiles(&m))
-    })
+    rdkit(mol, false).unwrap_or_else(|| format!("native:{}", native_constitution(mol)))
 }
 
 /// Constitution plus stereo; isotopes removed only when they differ, so
@@ -255,10 +270,28 @@ fn correspondence(src: &Side, tgt: &Side, same_constitution: bool) -> Option<Vec
             }
         }
     }
-    let (sa, sb) = (skeleton(&src.mol), skeleton(&tgt.mol));
-    if chematic_smiles::canonical_smiles(&sa) != chematic_smiles::canonical_smiles(&sb) {
+    let (undirected_a, undirected_b) = (skeleton(&src.mol), skeleton(&tgt.mol));
+    if chematic_smiles::canonical_smiles(&undirected_a)
+        != chematic_smiles::canonical_smiles(&undirected_b)
+    {
         return None;
     }
+    let has_dative = [&src.mol, &tgt.mol]
+        .iter()
+        .any(|m| m.bonds().any(|(_, b)| b.order == BondOrder::Dative));
+    let (sa, sb) = if has_dative {
+        let (a, b) = (
+            directional_skeleton(&src.mol),
+            directional_skeleton(&tgt.mol),
+        );
+        if chematic_smiles::canonical_smiles(&a) == chematic_smiles::canonical_smiles(&b) {
+            (a, b)
+        } else {
+            (undirected_a, undirected_b)
+        }
+    } else {
+        (undirected_a, undirected_b)
+    };
     let (oa, ob) = (
         chematic_smiles::canonical_atom_order(&sa),
         chematic_smiles::canonical_atom_order(&sb),
@@ -316,31 +349,66 @@ fn atom_changes<T: PartialEq>(
         .collect()
 }
 
-fn bond_order_changes(src: &Side, tgt: &Side, map: &[usize]) -> Vec<usize> {
+fn bond_order_changes(src: &Side, tgt: &Side, map: &[usize]) -> (Vec<usize>, Vec<usize>) {
     let class = |o: BondOrder| match o {
         BondOrder::Up | BondOrder::Down => BondOrder::Single,
         o => o,
     };
-    let mut atoms = Vec::new();
-    for (_, b) in src.mol.bonds() {
+    let mut changed = Vec::new();
+    let mut unverified = Vec::new();
+    let src_aromatic = std::cell::OnceCell::new();
+    let tgt_aromatic = std::cell::OnceCell::new();
+    for (source_bond, b) in src.mol.bonds() {
         let (a1, a2) = (b.atom1.0 as usize, b.atom2.0 as usize);
         let other = tgt
             .mol
-            .bond_between(AtomIdx(map[a1] as u32), AtomIdx(map[a2] as u32))
-            .map(|(_, t)| class(t.order));
+            .bond_between(AtomIdx(map[a1] as u32), AtomIdx(map[a2] as u32));
         let mine = class(b.order);
-        let differs = match other {
-            None => true,
-            Some(o) if o == BondOrder::Aromatic || mine == BondOrder::Aromatic => false,
-            Some(o) => o != mine,
+        let status = match other {
+            None => DiffStatus::Changed,
+            Some((target_bond, t))
+                if (mine == BondOrder::Aromatic
+                    && matches!(class(t.order), BondOrder::Single | BondOrder::Double))
+                    || (class(t.order) == BondOrder::Aromatic
+                        && matches!(mine, BondOrder::Single | BondOrder::Double)) =>
+            {
+                // A single/double bond is equivalent to an aromatic bond only
+                // if both full graphs perceive that mapped bond as aromatic.
+                let left = src_aromatic.get_or_init(|| {
+                    chematic_perception::assign_aromaticity_rdkit_parity_experimental(&src.mol).ok()
+                });
+                let right = tgt_aromatic.get_or_init(|| {
+                    chematic_perception::assign_aromaticity_rdkit_parity_experimental(&tgt.mol).ok()
+                });
+                match (left, right) {
+                    (Some(left), Some(right))
+                        if left.is_bond_aromatic(source_bond)
+                            && right.is_bond_aromatic(target_bond) =>
+                    {
+                        DiffStatus::Preserved
+                    }
+                    (Some(_), Some(_)) => DiffStatus::Changed,
+                    _ => DiffStatus::Unverified,
+                }
+            }
+            Some((_, t)) if class(t.order) != mine => DiffStatus::Changed,
+            Some((_, t)) if mine == BondOrder::Dative && t.atom1.0 as usize != map[a1] => {
+                DiffStatus::Changed
+            }
+            Some(_) => DiffStatus::Preserved,
         };
-        if differs {
-            atoms.extend([src.to_input[a1], src.to_input[a2]]);
-        }
+        let atoms = match status {
+            DiffStatus::Changed => &mut changed,
+            DiffStatus::Unverified => &mut unverified,
+            _ => continue,
+        };
+        atoms.extend([src.to_input[a1], src.to_input[a2]]);
     }
-    atoms.sort_unstable();
-    atoms.dedup();
-    atoms
+    changed.sort_unstable();
+    changed.dedup();
+    unverified.sort_unstable();
+    unverified.dedup();
+    (changed, unverified)
 }
 
 /// R/S per heavy atom, and E/Z per double bond keyed by its atom pair.
@@ -417,7 +485,20 @@ fn compare_stereo(
     out: &mut Vec<DiffAspect>,
 ) {
     let form = stereo_form(&src.mol, same_isotopes);
-    let same = form.is_some() && form == stereo_form(&tgt.mol, same_isotopes);
+    let rdkit_same = form.is_some() && form == stereo_form(&tgt.mol, same_isotopes);
+    let has_dative = [&src.mol, &tgt.mol]
+        .iter()
+        .any(|m| m.bonds().any(|(_, bond)| bond.order == BondOrder::Dative));
+    let native_form = |mol: &Molecule| {
+        let mut m = mol.clone();
+        if !same_isotopes {
+            for i in 0..m.atom_count() {
+                m.set_isotope(AtomIdx(i as u32), None);
+            }
+        }
+        chematic_smiles::canonical_smiles(&m)
+    };
+    let same = rdkit_same || (has_dative && native_form(&src.mol) == native_form(&tgt.mol));
     if same {
         out.push(aspect(
             "tetrahedral_stereo",
@@ -614,11 +695,28 @@ fn compare_constitution(
             )
         }
     };
-    out.push(changed(
-        "bond_orders",
-        bond_order_changes(src, tgt, map),
-        "atoms on changed bonds",
-    ));
+    let (bond_changes, bond_unverified) = bond_order_changes(src, tgt, map);
+    if !bond_changes.is_empty() {
+        out.push(changed(
+            "bond_orders",
+            bond_changes,
+            "atoms on changed bonds",
+        ));
+    } else if !bond_unverified.is_empty() {
+        out.push(aspect(
+            "bond_orders",
+            DiffStatus::Unverified,
+            "aromatic bond equivalence could not be verified".into(),
+            bond_unverified,
+        ));
+    } else {
+        out.push(aspect(
+            "bond_orders",
+            DiffStatus::Preserved,
+            String::new(),
+            vec![],
+        ));
+    }
     out.push(changed(
         "charges",
         atom_changes(src, tgt, map, |m, i| m.atom(AtomIdx(i as u32)).charge),
@@ -663,7 +761,15 @@ pub fn diff_molecules(source: &Molecule, target: &Molecule) -> MolDiff {
             vec![],
         )
     });
-    let same_constitution = same_skeleton && constitution(&src.mol) == constitution(&tgt.mol);
+    let has_dative = [&src.mol, &tgt.mol]
+        .iter()
+        .any(|mol| mol.bonds().any(|(_, bond)| bond.order == BondOrder::Dative));
+    // The RDKit-compatible spelling can orient a symmetric dative bond
+    // differently under atom renumbering. The native canonical form preserves
+    // its direction and resolves that equivalent representation.
+    let same_constitution = same_skeleton
+        && (constitution(&src.mol) == constitution(&tgt.mol)
+            || (has_dative && native_constitution(&src.mol) == native_constitution(&tgt.mol)));
     let map = same_skeleton
         .then(|| correspondence(&src, &tgt, same_constitution))
         .flatten();
