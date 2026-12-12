@@ -52,7 +52,7 @@ pub const HEADER_MISMATCH: i64 = -32020;
 /// Error code for a request that requires a client capability the client
 /// did not declare.
 ///
-/// **Defined but never emitted by this server.** All 22 tools are plain
+/// **Defined but never emitted by this server.** All 23 tools are plain
 /// request/response with no elicitation, sampling, or roots dependency —
 /// this server never requires any client capability, so there is no
 /// legitimate trigger for this code. A negative-control test exists for the

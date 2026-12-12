@@ -38,7 +38,43 @@ fn cases() -> Vec<(&'static str, Value)> {
         let args = json!({ "smiles": smiles, "smarts": smarts });
         [("explain_smarts", args.clone()), ("smarts_match", args)]
     }))
+    .chain(compare_cases())
     .collect()
+}
+
+fn four() -> Value {
+    json!([
+        { "id": "ethanol", "smiles": "CCO" },
+        { "id": "phenol", "smiles": "Oc1ccccc1" },
+        { "id": "acetic_acid", "smiles": "CC(=O)O" },
+        { "id": "acetone", "smiles": "CC(=O)C" }
+    ])
+}
+
+/// compare_smarts calls, after the explain pairs.
+fn compare_cases() -> Vec<(&'static str, Value)> {
+    vec![
+        (
+            "compare_smarts",
+            json!({ "old_smarts": "[OX2H]", "new_smarts": "[OX2H][CX4]", "molecules": four() }),
+        ),
+        (
+            "compare_smarts",
+            json!({ "old_smarts": "[OX2H][CX4]", "new_smarts": "[OX2H]", "molecules": four() }),
+        ),
+        (
+            "compare_smarts",
+            json!({ "old_smarts": "O", "new_smarts": "N", "molecules": [
+                { "id": "bad", "smiles": "C1CC" }, { "id": "n", "smiles": "CN" }
+            ] }),
+        ),
+        (
+            "compare_smarts",
+            json!({ "old_smarts": "O", "new_smarts": "N", "molecules": [
+                { "id": "x", "smiles": "C" }, { "id": "x", "smiles": "N" }
+            ] }),
+        ),
+    ]
 }
 
 /// `(smiles, smarts)` explained and matched on every transport.
@@ -357,4 +393,26 @@ fn every_transport_lists_the_tools_and_gives_the_same_schema_valid_answers() {
         panic!("Kekulé benzene refused")
     };
     assert_eq!(kekule["status"], "explained");
+
+    let compare = EXPLAIN_START + 2 * EXPLAIN_PAIRS.len();
+    let ids = |v: &Value| v["ids"].clone();
+    let Answer::Ok(forward) = &modern[compare] else {
+        panic!("forward compare refused")
+    };
+    assert_eq!(ids(&forward["lost"]), json!(["phenol", "acetic_acid"]));
+    assert_eq!(forward["gained"]["count"], 0);
+    let Answer::Ok(reverse) = &modern[compare + 1] else {
+        panic!("reverse compare refused")
+    };
+    assert_eq!(ids(&reverse["gained"]), json!(["phenol", "acetic_acid"]));
+    assert_eq!(reverse["lost"]["count"], 0);
+    let Answer::Ok(rows) = &modern[compare + 2] else {
+        panic!("row-level compare refused")
+    };
+    assert_eq!(
+        rows["undetermined"]["molecules"][0]["reason"],
+        "invalid_molecule"
+    );
+    assert_eq!(ids(&rows["gained"]), json!(["n"]));
+    assert_eq!(modern[compare + 3], Answer::Refused);
 }

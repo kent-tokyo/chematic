@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- MCP tool `compare_smarts`: for an old and a new SMARTS and up to 100
+  `{id, smiles}` rows, the ids the rewrite gains and loses (each with the
+  smallest example), the both/neither counts, and undetermined rows with the
+  reason (invalid molecule, old or new match limit). Each row is matched as
+  `smarts_match` matches it; invalid queries and duplicate ids refuse the
+  request.
 - WASM `MolHandle.rdkit_mmff_energy(coords_json, variant)` and
   `rdkit_mmff_optimize_json(coords_json, max_iters, variant)`: RDKit-compatible
   MMFF94/MMFF94s energy and `MMFFOptimizeMolecule` at caller coordinates, the
