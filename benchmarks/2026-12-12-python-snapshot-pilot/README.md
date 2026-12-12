@@ -48,3 +48,9 @@ python3 scripts/benchmarks/verify_python_index_snapshot.py \
 The verifier rejects differing input, query results, snapshot identity and run
 settings; it does not establish independent chemical correctness or cold-cache
 performance.
+
+New runs also record `query_samples_ms`, in query order, with `null` for a
+refused query, and `query_ms` median and nearest-rank p95 over accepted queries.
+Each sample includes the complete threshold-search call and collection of all
+returned hits. The existing pilot files predate these fields. A small number of
+queries does not support a stable tail-latency estimate.
