@@ -24,9 +24,12 @@ each published release and links the dated evidence.
 
 - **MCS:** MCS with RDKit FMCS options (threshold, valence, ring comparison,
   seed) has zero mismatches on a pre-registered unseen set of 2,412
-  comparisons. Encoding charge, isotope and chirality constraints in the
-  result and the explicit-H policy difference remain open. Exhaustive
-  small-graph tests and the Lean reference cover inputs up to six atoms;
+  comparisons. The SMARTS result encodes charge, isotope and representable
+  tetrahedral constraints. Python's concrete MCS preserves matched
+  charges, isotope labels and full absolute tetrahedral centers with
+  distinguishable ligands. The explicit-H search policy difference remains
+  open. Exhaustive small-graph tests and the Lean reference cover inputs up
+  to six atoms;
   larger graphs, stereo and constrained cases are tested against witnesses
   only.
 - **Standardization:** adjudicate the remaining Cleanup graph differences
