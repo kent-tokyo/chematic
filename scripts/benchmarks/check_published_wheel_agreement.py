@@ -13,6 +13,27 @@ CONDITIONS = ('schema', 'corpus_sha256', 'rows', 'patterns', 'query_rows', 'thre
               'machine', 'platform', 'python', 'thread_settings')
 
 
+def validate_smarts_evidence(item):
+    patterns = item['patterns']
+    if not isinstance(patterns, list) or not all(isinstance(p, str) for p in patterns):
+        return False
+    rows = item['rows']
+    failures = item['parse_failed_indices']
+    if (any(type(i) is not int or i < 0 or i >= rows for i in failures)
+            or sorted(set(failures)) != failures):
+        return False
+    failed = set(failures)
+    for i, decision in enumerate(item['smarts_decisions']):
+        if i in failed:
+            if decision is not None:
+                return False
+        elif (not isinstance(decision, list)
+              or any(type(j) is not int or j < 0 or j >= len(patterns) for j in decision)
+              or sorted(set(decision)) != decision):
+            return False
+    return True
+
+
 def compare(left, right):
     mismatch = [key for key in CONDITIONS if key not in left or key not in right or left[key] != right[key]]
     if mismatch:
@@ -29,6 +50,8 @@ def compare(left, right):
                 or len(item['smarts_decisions']) != item['rows']
                 or len(item['search_results']) != len(item['query_rows'])):
             return {'comparable': False, 'error': 'incomplete decisions or search results'}, 2
+    if not all(validate_smarts_evidence(item) for item in (left, right)):
+        return {'comparable': False, 'error': 'invalid SMARTS evidence'}, 2
     if 'query_failed_indices' in left or 'query_failed_indices' in right:
         if not isinstance(left.get('query_failed_indices'), list) or not isinstance(right.get('query_failed_indices'), list):
             return {'comparable': False, 'missing_results': ['query_failed_indices']}, 2
