@@ -6,6 +6,7 @@ conditions differ. Host metadata equality does not prove the hosts are identical
 """
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -34,6 +35,38 @@ def validate_smarts_evidence(item):
     return True
 
 
+def validate_search_evidence(item):
+    rows = item['rows']
+    rejected = item['failed_indices']
+    queries = item['query_rows']
+    if (any(type(i) is not int or i < 0 or i >= rows for i in rejected)
+            or sorted(set(rejected)) != rejected
+            or any(type(i) is not int or i < 0 or i >= rows for i in queries)):
+        return False
+    refused = item.get('query_failed_indices', [])
+    if (not isinstance(refused, list) or any(type(i) is not int or i < 0 or i >= len(queries) for i in refused)
+            or sorted(set(refused)) != refused):
+        return False
+    refused = set(refused)
+    rejected = set(rejected)
+    for query, hits in enumerate(item['search_results']):
+        if query in refused:
+            if hits is not None:
+                return False
+            continue
+        if not isinstance(hits, list):
+            return False
+        seen = set()
+        for hit in hits:
+            if (not isinstance(hit, list) or len(hit) != 2 or type(hit[0]) is not int
+                    or hit[0] < 0 or hit[0] >= rows or hit[0] in rejected or hit[0] in seen
+                    or isinstance(hit[1], bool) or not isinstance(hit[1], (int, float))
+                    or not math.isfinite(hit[1]) or not 0 <= hit[1] <= 1):
+                return False
+            seen.add(hit[0])
+    return True
+
+
 def compare(left, right):
     mismatch = [key for key in CONDITIONS if key not in left or key not in right or left[key] != right[key]]
     if mismatch:
@@ -56,6 +89,8 @@ def compare(left, right):
         if not isinstance(left.get('query_failed_indices'), list) or not isinstance(right.get('query_failed_indices'), list):
             return {'comparable': False, 'missing_results': ['query_failed_indices']}, 2
         fields += ('query_failed_indices',)
+    if not all(validate_search_evidence(item) for item in (left, right)):
+        return {'comparable': False, 'error': 'invalid search evidence'}, 2
     differences = {}
     for key in fields:
         a, b = left[key], right[key]
