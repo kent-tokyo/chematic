@@ -228,7 +228,7 @@ fn streamed_checkpoint_and_resume() {
         300
     );
 
-    // No output may be truncated when another saved output is incomplete.
+    // Invalid checkpoint progress and incomplete output must not truncate data.
     use std::io::Write as _;
     std::fs::OpenOptions::new()
         .append(true)
@@ -237,6 +237,29 @@ fn streamed_checkpoint_and_resume() {
         .write_all(b"sentinel")
         .unwrap();
     let before = std::fs::read(&out).unwrap();
+    let checkpoint_before = std::fs::read(&ck).unwrap();
+    for (key, value) in [
+        ("byte_offset", serde_json::Value::Null),
+        ("next_index", 299.into()),
+        ("line", (-1).into()),
+    ] {
+        let mut invalid = doc.clone();
+        invalid[key] = value;
+        std::fs::write(&ck, invalid.to_string()).unwrap();
+        assert_ne!(chematic(&resume, "").status.code(), Some(0), "{key}");
+        assert_eq!(std::fs::read(&out).unwrap(), before);
+    }
+    let mut invalid = doc.clone();
+    invalid["totals"]["accepted"] = 0.into();
+    std::fs::write(&ck, invalid.to_string()).unwrap();
+    assert_ne!(chematic(&resume, "").status.code(), Some(0));
+    assert_eq!(std::fs::read(&out).unwrap(), before);
+    let mut invalid = doc.clone();
+    invalid["outputs"]["output"] = serde_json::Value::Null;
+    std::fs::write(&ck, invalid.to_string()).unwrap();
+    assert_ne!(chematic(&resume, "").status.code(), Some(0));
+    assert_eq!(std::fs::read(&out).unwrap(), before);
+    std::fs::write(&ck, checkpoint_before).unwrap();
     std::fs::write(&report, b"short").unwrap();
     let bad = chematic(&resume, "");
     assert_ne!(bad.status.code(), Some(0), "{bad:?}");
