@@ -396,3 +396,55 @@ fn changed_properties_and_read_back_failures() {
     assert!(!r.accepted);
     assert!(r.error.is_some(), "{r:?}");
 }
+
+#[test]
+fn required_fields_control_acceptance_independently() {
+    let sdf = "ethanol\n  chematic          3D\n\n  3  2  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.5000    0.0000    0.1000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    2.0000    1.0000    0.2000 O   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\n  2  3  1  0\nM  END\n> <ID>\n1\n\n$$$$\n";
+    let legacy = run(sdf, "sdf", "smi", HubCheckPolicy::Strict);
+    assert!(legacy.records[0].accepted);
+    assert!(
+        legacy.records[0]
+            .fields
+            .iter()
+            .any(|f| f.field == "properties" && f.status == "lost")
+    );
+    for spec in [
+        "strict+properties",
+        "strict+coordinates",
+        "report_only+properties",
+    ] {
+        let result = run(sdf, "sdf", "smi", HubCheckPolicy::parse(spec).unwrap());
+        assert!(
+            !result.records[0].accepted,
+            "{spec}: {:?}",
+            result.records[0]
+        );
+        assert!(result.accepted_output().is_empty());
+    }
+    assert!(
+        run(
+            sdf,
+            "sdf",
+            "smi",
+            HubCheckPolicy::parse("strict+title").unwrap()
+        )
+        .records[0]
+            .accepted
+    );
+    assert!(
+        run(
+            sdf,
+            "sdf",
+            "sdf",
+            HubCheckPolicy::parse("strict+title+properties+coordinates").unwrap()
+        )
+        .records[0]
+            .accepted
+    );
+    assert_eq!(HubCheckPolicy::parse("strict+properties+properties"), None);
+    assert_eq!(HubCheckPolicy::parse("strict+unknown"), None);
+    assert_eq!(
+        serde_json::to_string(&HubCheckPolicy::parse("strict+properties+title").unwrap()).unwrap(),
+        "\"strict+title+properties\""
+    );
+}

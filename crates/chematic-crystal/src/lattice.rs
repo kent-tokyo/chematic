@@ -262,11 +262,31 @@ impl Lattice {
         self.inverse
     }
 
-    /// Cell volume in cubic Angstrom (always `>= 0`; the signed determinant
-    /// is not exposed since it depends on lattice-vector handedness, which
-    /// is not a meaningful distinction for volume).
+    /// Cell volume in cubic Angstrom, independent of the basis handedness.
     pub fn volume(&self) -> f64 {
-        signed_volume(&self.matrix).abs()
+        self.signed_volume().abs()
+    }
+
+    /// Determinant of the lattice matrix, in cubic Angstrom.
+    ///
+    /// The value is positive for a right-handed basis and negative for a
+    /// left-handed basis. A validated lattice has a nonzero determinant.
+    pub fn signed_volume(&self) -> f64 {
+        signed_volume(&self.matrix)
+    }
+
+    /// Whether the lattice vectors form a right-handed basis.
+    pub fn is_right_handed(&self) -> bool {
+        self.signed_volume() > 0.0
+    }
+
+    /// Exchange the b and c basis vectors of an already validated lattice.
+    pub(crate) fn swap_bc(&mut self) {
+        self.matrix.swap(1, 2);
+        // Swapping matrix rows swaps the corresponding inverse columns.
+        for row in &mut self.inverse {
+            row.swap(1, 2);
+        }
     }
 
     /// Dimensionless condition indicator `|det(M)| / (|a| |b| |c|)` -- see
