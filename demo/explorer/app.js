@@ -4,6 +4,7 @@ import { exportToCsv, downloadCsv } from "./export.js";
 import { awaitOwned, SUPERSEDED, trackReaderCancellation } from "./import-ownership.js";
 import { runImportChunks, validateImportResponse } from "./import-chunks.js";
 import { createWorkerBroker } from "./worker-broker.js";
+import { scoreSimilarity, formatSimilarityOutcome } from "./similarity.js";
 import {
   formatBatchOutcome,
   formatStreamingBatchOutcome,
@@ -214,33 +215,42 @@ async function runSimilaritySearch(referenceSmiles) {
   const controller = new AbortController();
   currentAbortController = controller;
 
-  for (const r of state.records) r.similarity = null;
+  for (const r of state.records) { r.similarity = null; r.similarityError = null; }
   state.similarityHasRun = false;
   state.referenceSmiles = referenceSmiles;
+  const minFilter = $("explorer-filter-similarity-min");
+  if (minFilter) minFilter.value = "";
+  const filterRow = $("explorer-filter-similarity-row");
+  if (filterRow) filterRow.style.display = "none";
+  const sortControl = $("explorer-sort-key");
+  if (sortControl?.value === "similarity") sortControl.value = "inputOrder";
+  const similarityOption = sortControl?.querySelector('option[value="similarity"]');
+  if (similarityOption) similarityOption.disabled = true;
+  renderAll();
 
   const okRecords = state.records.filter((r) => r.status === "ok");
   $("explorer-cancel")?.classList.remove("hidden");
 
+  let failed = 0;
+  let processed = 0;
   for (let start = 0; start < okRecords.length; start += CHUNK_SIZE) {
     if (controller.signal.aborted) break;
     const chunk = okRecords.slice(start, start + CHUNK_SIZE);
     for (const record of chunk) {
-      try {
-        record.similarity = tanimotoSmiles(referenceSmiles, record.canonicalSmiles);
-      } catch (_) {
-        record.similarity = null;
-      }
+      if (!scoreSimilarity(record, referenceSmiles, tanimotoSmiles)) failed += 1;
     }
-    showStatus(`Computing similarity… ${Math.min(start + CHUNK_SIZE, okRecords.length)}/${okRecords.length}`);
+    processed += chunk.length;
+    showStatus(`Computing similarity… ${processed}/${okRecords.length}`);
     renderAll();
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
 
   // A newer import or search owns the cancel button and status now.
+  // A newer import or search owns the controls and status.
   if (controller !== currentAbortController) return;
   if (!controller.signal.aborted) {
     state.similarityHasRun = true;
-    showStatus(`Similarity search complete (ECFP4, radius 2, 2048 bits).`);
+    showStatus(formatSimilarityOutcome(processed, okRecords.length, failed, false));
     const sortSelect = $("explorer-sort-key");
     if (sortSelect) {
       const opt = sortSelect.querySelector('option[value="similarity"]');
@@ -248,6 +258,8 @@ async function runSimilaritySearch(referenceSmiles) {
     }
     const simFilter = $("explorer-filter-similarity-row");
     if (simFilter) simFilter.style.display = "";
+  } else {
+    showStatus(formatSimilarityOutcome(processed, okRecords.length, failed, true));
   }
   $("explorer-cancel")?.classList.add("hidden");
 }
@@ -436,7 +448,7 @@ function showDetail(record) {
       ["HBD", d.hbd], ["HBA", d.hba], ["Rotatable bonds", d.rotatableBonds], ["QED", d.qed.toFixed(2)],
       ["Lipinski", d.lipinskiPasses ? "Pass" : "Fail"],
       ["PAINS", d.painsPasses ? "Pass" : `Fail (${record.painsAlerts.join(", ")})`],
-      ["Similarity", record.similarity === null ? "—" : record.similarity.toFixed(3) + " (ECFP4, radius 2, 2048 bits)"],
+      ["Similarity", record.similarity === null ? (record.similarityError || "—") : record.similarity.toFixed(3) + " (ECFP4, radius 2, 2048 bits)"],
     ];
     for (const [k, v] of rows) {
       const dt = document.createElement("dt"); dt.textContent = k;

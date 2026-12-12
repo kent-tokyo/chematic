@@ -17,6 +17,7 @@ const { runImportChunks, validateImportResponse } = await import(path.join(__dir
 const { createWorkerBroker } = await import(path.join(__dirname, "..", "worker-broker.js"));
 const { applyFilters, buildComparator, matchesFreeText } =
   await import(path.join(__dirname, "..", "table.js"));
+const { scoreSimilarity, formatSimilarityOutcome } = await import(path.join(__dirname, "..", "similarity.js"));
 const { csvField, exportToCsv, CSV_COLUMNS } =
   await import(path.join(__dirname, "..", "export.js"));
 const {
@@ -541,3 +542,20 @@ console.log("\nexplorer.test.mjs: all assertions passed");
   assert.deepEqual(csvRowsFromColumnChoice(rows, 0), [{name: 'ethanol', smiles: 'CCO', sourceLine: 2}]);
   assert.deepEqual(csvRowsFromColumnChoice(rows, 1), [{name: '', smiles: 'ethanol', sourceLine: 2}]);
 }
+
+{
+  const record = { canonicalSmiles: 'CCO', similarity: 0.9 };
+  assert.equal(scoreSimilarity(record, 'C', () => { throw new Error('bad fingerprint'); }), false);
+  assert.equal(record.similarity, null);
+  assert.match(record.similarityError, /bad fingerprint/);
+  const csv = exportToCsv([makeRecord({similarityError: '=bad formula'})]);
+  assert.match(csv, /'=bad formula/);
+  assert.equal(scoreSimilarity(record, 'C', () => 0.25), true);
+  assert.equal(record.similarity, 0.25);
+  assert.equal(record.similarityError, null);
+}
+
+assert.equal(formatSimilarityOutcome(4, 10, 1, true), 'Similarity search cancelled: 4/10 processed, 1 failed; 6 not processed.');
+assert.equal(formatSimilarityOutcome(3, 3, 1, false), 'Similarity search complete: 2 scored, 1 failed (ECFP4, radius 2, 2048 bits).');
+assert.throws(() => formatSimilarityOutcome(4, 3, 0, true), /invalid/);
+assert.throws(() => formatSimilarityOutcome(1, 3, 0, false), /invalid/);
