@@ -59,6 +59,8 @@ npm install @kent-tokyo/chematic
 - 从 SMILES 或 SDF 读取分子，计算分子量、LogP 和拓扑极性表面积（TPSA）。
 - 用 SMARTS 搜索指定的子结构，或用 Morgan 指纹和 Tanimoto 系数查找结构相似的分子。
 - 求出多个分子的最大公共子结构（MCS）。
+- 用与 RDKit 兼容的 ETKDGv3 生成 3D 构象，并用 MMFF94 或 UFF 优化。自 v1.3.5 起，也可使用 RDKit 的嵌入选项，如随机坐标起始（`useRandomCoords`）、失败原因统计（`trackFailures`）和超时。
+- 为分子生成 IUPAC 风格的名称（实验性）。自 v1.3.5 起加入通用命名器，可命名更多类药结构（30 个常见分子中的 22 个，如阿司匹林和布洛芬）；以前会被误命名的结构（同位素、自由基等）现在会被拒绝。
 - 将分子和反应绘制为 SVG，用于网页和报告。
 - 使用 IUPAC 库计算标准 InChI 和 InChIKey（Rust、Python 和 WASM）。
 - 从 mmCIF 读取蛋白质、核酸和配体复合物：基于 CCD 的配体提取、序列、生物组装体、接触、叠合、二硫键、金属配位和二级结构。1.3.5 新增：用统一的 API 选择原子、提取选区的局部环境（包括跨组装体副本），以及将选区写出为 mmCIF 或 PDB、将配体写出为 SDF 和 JSON（[结构生物学计划](ROADMAP.md#structural-biology-plan)）。
