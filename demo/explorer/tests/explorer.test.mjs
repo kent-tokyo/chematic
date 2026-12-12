@@ -17,6 +17,7 @@ const { applyFilters, buildComparator, matchesFreeText } =
 const { csvField, exportToCsv, CSV_COLUMNS } =
   await import(path.join(__dirname, "..", "export.js"));
 const {
+  countProcessedRecords,
   formatBatchOutcome,
   formatStreamingBatchOutcome,
   summarizeKnownLengthBatch,
@@ -29,6 +30,9 @@ const {
 // ---------------------------------------------------------------------------
 
 console.log("=== batch accounting ===");
+assert.deepEqual(countProcessedRecords([{status: 'ok'}, {status: 'error'}, {status: 'error'}]),
+  {accepted: 1, rejected: 2});
+assert.throws(() => countProcessedRecords([{status: 'pending'}]), /terminal status/);
 {
   const outcome = summarizeKnownLengthBatch({ inputCount: 3, completedCount: 3 });
   assert.deepEqual(outcome, {
