@@ -160,7 +160,11 @@ impl RdfAccumulator {
             if !expected.is_finite() || expected <= 0. {
                 return Err(RdfError::NumericOverflow);
             }
-            rdf.push(count as f64 / expected);
+            let value = count as f64 / expected;
+            if !value.is_finite() {
+                return Err(RdfError::NumericOverflow);
+            }
+            rdf.push(value);
             cumulative = cumulative
                 .checked_add(count)
                 .ok_or(RdfError::NumericOverflow)?;
