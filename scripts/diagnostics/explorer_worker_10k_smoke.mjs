@@ -30,7 +30,11 @@ try {
   }, records);
   await page.locator("#explorer-btn-parse-paste").click();
   if (capacityMode) console.log("Explorer Worker capacity smoke submitted");
-  await page.locator("#explorer-status").waitFor({ hasText: `${recordCount} molecules loaded.` , timeout: 600_000 });
+  await page.waitForFunction(
+    (expected) => document.querySelector("#explorer-status")?.textContent === expected,
+    `${recordCount} loaded, 0 failed to parse.`,
+    { timeout: 600_000 },
+  );
   const resultCount = page.locator("#explorer-result-count");
   const renderedCount = Math.min(250, recordCount);
   const expectedCount = renderedCount === recordCount
