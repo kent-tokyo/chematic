@@ -100,8 +100,47 @@ pub(super) fn molecule(
     );
     let mut m = assemble(elements, neighbors, &metal, &index, &organic);
     ate_charges(&mut m);
-    stereo_from_3d(&mut m, positions);
+    if ring_rank(&m) <= MAX_STEREO_RING_RANK {
+        stereo_from_3d(&mut m, positions);
+    }
     m
+}
+
+/// Stereo from coordinates enumerates ring combinations (aromaticity for
+/// E/Z, substituent paths for centres), which explodes on large cages and
+/// frameworks of fused rings: two COD v2 files ran past 120 s and 4 GB.
+/// Molecules with more independent rings than this (C60 has 31) are left
+/// without stereo marks.
+const MAX_STEREO_RING_RANK: usize = 32;
+
+/// Independent ring count (bonds - atoms + components) over the
+/// non-dative bonds.
+fn ring_rank(m: &Molecule) -> usize {
+    let n = m.atom_count();
+    let mut parent: Vec<usize> = (0..n).collect();
+    fn root(parent: &mut [usize], mut x: usize) -> usize {
+        while parent[x] != x {
+            parent[x] = parent[parent[x]];
+            x = parent[x];
+        }
+        x
+    }
+    let mut rank = 0;
+    for (_, b) in m.bonds() {
+        if b.order == BondOrder::Dative {
+            continue;
+        }
+        let (a, c) = (
+            root(&mut parent, b.atom1.0 as usize),
+            root(&mut parent, b.atom2.0 as usize),
+        );
+        if a == c {
+            rank += 1;
+        } else {
+            parent[a] = c;
+        }
+    }
+    rank
 }
 
 /// Perceive the non-metal part as a neutral species, then settle atoms

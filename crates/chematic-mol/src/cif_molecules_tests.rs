@@ -787,11 +787,11 @@ fn metal_bound_ether_keeps_its_carbons_and_the_metal() {
 }
 
 #[test]
-fn overlapping_halogen_images_are_not_bonded() {
-    // Two orientations of a CH2Cl2 Cl site 1.2 Å apart: no Cl–Cl bond,
-    // while a real Cl2 (1.99 Å) stays bonded.
-    let s = run10("Cl1 Cl 5 5 5 1 . .\nCl2 Cl 6.2 5 5 1 . .\n");
-    assert_eq!(s.molecules.len(), 2);
+fn carbon_bound_halogen_has_no_halogen_halogen_bond() {
+    // CH3Cl whose Cl overlaps a second Cl image 2.0 Å away: no Cl–Cl bond,
+    // while a free Cl2 (1.99 Å) stays bonded.
+    let s = run10("C1 C 3.2 5 5 1 . .\nCl1 Cl 5 5 5 1 . .\nCl2 Cl 7 5 5 1 . .\n");
+    assert!(s.molecules.iter().all(|m| m.molecule.bond_count() <= 1));
     let s = run10("Cl1 Cl 5 5 5 1 . .\nCl2 Cl 6.99 5 5 1 . .\n");
     assert_eq!(s.molecules.len(), 1);
 }

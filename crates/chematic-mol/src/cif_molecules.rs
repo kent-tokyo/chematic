@@ -842,13 +842,6 @@ impl PeriodicGraph {
                 if length <= MIN_BOND || length > radius[i] + radius[j] + tolerance {
                     continue;
                 }
-                // Two Cl/Br/I closer than a dihalogen bond are overlapping
-                // disorder images (a solvent in two orientations).
-                let heavy_halogen =
-                    |k: usize| matches!(rows[atoms[k].row].element.atomic_number(), 17 | 35 | 53);
-                if heavy_halogen(i) && heavy_halogen(j) && length < 0.9 * (radius[i] + radius[j]) {
-                    continue;
-                }
                 adjacency[i].push(Edge {
                     to: j,
                     shift,
@@ -859,6 +852,20 @@ impl PeriodicGraph {
                     shift: shift.map(|s| -s),
                     length,
                 });
+            }
+        }
+        // A Cl/Br/I bonded to anything but another Cl/Br/I (C–Cl, C–I)
+        // has no halogen–halogen bond: such a contact is an overlapping
+        // disorder image (solvent in two orientations) or a halogen bond.
+        // Cl2, Br2 and polyiodides keep theirs.
+        let heavy_halogen =
+            |k: usize| matches!(rows[atoms[k].row].element.atomic_number(), 17 | 35 | 53);
+        let substituent: Vec<bool> = (0..atoms.len())
+            .map(|k| heavy_halogen(k) && adjacency[k].iter().any(|e: &Edge| !heavy_halogen(e.to)))
+            .collect();
+        for (k, list) in adjacency.iter_mut().enumerate() {
+            if heavy_halogen(k) {
+                list.retain(|e| !(heavy_halogen(e.to) && (substituent[k] || substituent[e.to])));
             }
         }
         let mut graph = Self { adjacency };
