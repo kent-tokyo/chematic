@@ -72,6 +72,37 @@ impl PreparedFingerprintIndex {
         out.write_all(&hash.finalize())
     }
 
+    /// Write a snapshot to a temporary file in the destination directory and
+    /// atomically replace the destination once writing and file sync succeed.
+    /// The parent directory is not synced; callers needing crash durability
+    /// across a power loss must sync it using an appropriate platform API.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn save_snapshot_atomic(&self, path: &std::path::Path) -> io::Result<()> {
+        use std::io::BufWriter;
+        let parent = path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(std::path::Path::new("."));
+        let mut tmp = tempfile::NamedTempFile::new_in(parent)?;
+        {
+            let mut writer = BufWriter::new(tmp.as_file_mut());
+            self.write_snapshot(&mut writer)?;
+            writer.flush()?;
+        }
+        tmp.as_file().sync_all()?;
+        tmp.persist(path).map_err(|e| e.error)?;
+        Ok(())
+    }
+
+    /// Read and verify a snapshot file under the caller's entry limit.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn load_snapshot_file(path: &std::path::Path, max_entries: usize) -> io::Result<Self> {
+        Self::read_snapshot(
+            std::io::BufReader::new(std::fs::File::open(path)?),
+            max_entries,
+        )
+    }
+
     /// Read and verify a snapshot, limiting its number of entries before allocation.
     ///
     /// This consumes a finite stream to EOF, rejects trailing data and validates
@@ -221,5 +252,30 @@ mod tests {
         let profile_offset = 9 + data[8] as usize;
         bad_profile[profile_offset] = u8::MAX;
         assert!(PreparedFingerprintIndex::read_snapshot(bad_profile.as_slice(), 0).is_err());
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn atomic_file_snapshot_replaces_and_loads() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("index.bin");
+        std::fs::write(&path, b"old data").unwrap();
+        let mol = chematic_smiles::parse("CCO").unwrap();
+        let index =
+            PreparedFingerprintIndex::try_new(std::slice::from_ref(&mol), FpType::RdkitEcfp4)
+                .unwrap();
+        index.save_snapshot_atomic(&path).unwrap();
+        let loaded = PreparedFingerprintIndex::load_snapshot_file(&path, 1).unwrap();
+        assert_eq!(
+            loaded.try_search_threshold(&mol, 0.9, 1).unwrap(),
+            index.try_search_threshold(&mol, 0.9, 1).unwrap()
+        );
+        assert!(PreparedFingerprintIndex::load_snapshot_file(&path, 0).is_err());
+        let original = std::fs::read(&path).unwrap();
+        assert!(
+            index
+                .save_snapshot_atomic(&dir.path().join("missing").join("index"))
+                .is_err()
+        );
+        assert_eq!(std::fs::read(&path).unwrap(), original);
     }
 }
