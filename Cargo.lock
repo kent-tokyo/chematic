@@ -556,7 +556,10 @@ dependencies = [
  "pyo3",
  "rayon",
  "rustc-hash",
+ "serde",
  "serde_json",
+ "sha2",
+ "tempfile",
 ]
 
 [[package]]
