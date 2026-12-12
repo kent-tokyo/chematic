@@ -86,6 +86,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   (`(2R,3S)-butane-2,3-diol` every time, never `(2S,3R)`), and
   pseudoasymmetric centres get lowercase `r`/`s`
   (`(2R,3r,4S)-pentane-1,2,3,4,5-pentaol`), matching RDKit's `rdCIPLabeler`.
+- Molecule diff and checked conversion now detect changed non-node hydrogen
+  counts on wildcard atoms instead of reporting them as preserved.
 - CIF symmetry operations written with decimal translations (`-x,y+0.5,-z+0.5`)
   are read: a decimal within 1e-3 of a fraction with denominator 1, 2, 3, 4,
   6, 8 or 12 counts as that fraction. Other decimals are still refused.

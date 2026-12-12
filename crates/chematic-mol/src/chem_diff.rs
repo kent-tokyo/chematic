@@ -164,7 +164,13 @@ fn total_h(mol: &Molecule, i: usize) -> u32 {
         .neighbors(idx)
         .filter(|(n, _)| mol.atom(*n).element == chematic_core::Element::H)
         .count() as u32;
-    explicit + u32::from(mol.implicit_hydrogen_count(idx))
+    let atom = mol.atom(idx);
+    let non_node = if atom.wildcard {
+        atom.hydrogen_count.unwrap_or(0)
+    } else {
+        mol.implicit_hydrogen_count(idx)
+    };
+    explicit + u32::from(non_node)
 }
 
 fn strip_stereo(mol: &mut Molecule) {
