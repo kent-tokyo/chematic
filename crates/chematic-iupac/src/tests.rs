@@ -1577,3 +1577,63 @@ fn generated_substituted_chains_and_rings_do_not_panic() {
     }
     assert!(n > 6000, "{n}");
 }
+
+#[test]
+fn ketone_and_aldehyde_carbons_stay_in_the_acid_chain_as_oxo() {
+    // The principal chain is the longest one; a ketone/aldehyde carbon on
+    // it is cited as `oxo`, not split off as an acyl prefix
+    // ("3-benzoylpropanoic acid", "acetylacetic acid").
+    for (smi, want) in [
+        ("OC(=O)CCC(=O)c1ccccc1", "4-oxo-4-phenylbutanoic acid"),
+        ("CC(=O)CC(=O)O", "3-oxobutanoic acid"),
+        ("O=CCCC(=O)O", "4-oxobutanoic acid"),
+        ("CC(=O)CCC(=O)N", "4-oxopentanamide"),
+        ("CC(=O)CC(C)C(=O)O", "2-methyl-4-oxopentanoic acid"),
+        ("CCC(=O)C(C)C(=O)O", "2-methyl-3-oxopentanoic acid"),
+        ("OC(=O)C(=O)c1ccccc1", "2-oxo-2-phenylacetic acid"),
+        ("CCOC(=O)CC(C)=O", "ethyl 3-oxobutanoate"),
+        // On a ring parent the carbonyl is still an acyl prefix.
+        ("CCC(=O)c1ccc(cc1)C(=O)O", "4-propanoylbenzoic acid"),
+    ] {
+        assert_eq!(name(&mol(smi)).unwrap(), want, "{smi}");
+    }
+}
+
+#[test]
+fn prefixes_differing_only_in_italics_number_deterministically() {
+    // butyl and tert-butyl alphabetize alike; butyl is cited first and
+    // takes locant 1 whatever the atom order (P-31.1.4.3.4).
+    for smi in [
+        "CCCCc1ccc(cc1)C(C)(C)C",
+        "CC(C)(C)c1ccc(CCCC)cc1",
+        "c1(CCCC)ccc(C(C)(C)C)cc1",
+        "C(C)(C)(C)c1ccc(cc1)CCCC",
+    ] {
+        assert_eq!(
+            name(&mol(smi)).unwrap(),
+            "1-butyl-4-tert-butylbenzene",
+            "{smi}"
+        );
+    }
+}
+
+#[test]
+fn symmetric_chain_ties_use_first_cited_prefix() {
+    for smi in ["CC(Br)CC(Cl)C", "CC(Cl)CC(Br)C", "ClC(C)CC(C)Br"] {
+        assert_eq!(name(&mol(smi)).unwrap(), "2-bromo-4-chloropentane", "{smi}");
+    }
+}
+
+#[test]
+fn symmetric_chain_reports_both_numberings() {
+    // Stereodescriptors pick their numbering by the CIP rules, so every
+    // numbering that gives the same name must be reported, in both
+    // SMILES spellings.
+    for smi in ["CC(O)C(C)O", "OC(C)C(O)C"] {
+        let n = name_with_numbering(&mol(smi)).unwrap();
+        assert_eq!(n.name, "butane-2,3-diol");
+        assert_eq!(n.numberings.len(), 2, "{smi}: {:?}", n.numberings);
+        let rev: Vec<AtomIdx> = n.numberings[1].iter().rev().copied().collect();
+        assert_eq!(n.numberings[0], rev);
+    }
+}

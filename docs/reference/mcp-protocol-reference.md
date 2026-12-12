@@ -17,7 +17,7 @@ for a minimal setup.
 | Authentication, OAuth, or hosted endpoint | Not provided |
 | Resources, prompts, sampling, roots, and tasks | Not advertised or implemented |
 
-The server exposes 22 tools. Twenty-one run locally. `name_to_smiles` is the only
+The server exposes 23 tools. Twenty-two run locally. `name_to_smiles` is the only
 tool that sends input to PubChem. The registry in
 [`crates/chematic-mcp/src/tools.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-mcp/src/tools.rs)
 is the authoritative inventory and schema source.
@@ -165,6 +165,29 @@ through the `smarts_match` matcher and matches the molecule; one that did not
 would be returned as `null`. The explainer's fixed cases are in the
 [SMARTS explanation reference](smarts-explain.md).
 
+`compare_smarts` takes `old_smarts`, `new_smarts` and `molecules`
+(`[{id, smiles}]`, 1 to 100, unique ids) and says which molecules the rewrite
+moves. Each query and each molecule is parsed once, and each molecule is
+matched against both queries exactly as `smarts_match` matches it, so every
+classified id agrees with two separate `smarts_match` calls.
+
+| Field | Content |
+|---|---|
+| `gained` / `lost` | Only the new / only the old query matches: `count`, `ids` in input order, and `example`, the molecule with the fewest heavy atoms (ties: input order) or `null` |
+| `both` / `neither` | `count` |
+| `undetermined` | `count` and per molecule `id`, `reason` (`invalid_molecule`, `old_match_limit`, `new_match_limit`, `both_match_limit`) and `message` |
+| `molecule_count` | Number of input molecules; the five counts add up to it |
+
+An invalid query (`INVALID_SMARTS`, with `details.argument` naming
+`old_smarts` or `new_smarts`) or a repeated id (`DUPLICATE_ID`) refuses the
+whole request; an invalid molecule is recorded on its row and the rest are
+still classified. To see why an example changed group, call `explain_smarts`
+with that molecule and the query that misses it.
+
+For ethanol, phenol, acetic acid and acetone, rewriting `[OX2H]` to
+`[OX2H][CX4]` loses phenol and acetic acid (example: acetic acid, 4 heavy
+atoms) and gains nothing; the reverse rewrite gains the same two.
+
 ## HTTP errors and limits
 
 | Status | Meaning |
@@ -193,7 +216,7 @@ timeout. The same depth and payload checks apply to stdio.
   browser origins. No CORS headers are emitted.
 - The server provides no TLS, authentication, OAuth, or authorization. Put a
   non-loopback deployment behind controls you operate.
-- Twenty-one tools keep their inputs in the local process. `name_to_smiles` sends
+- Twenty-two tools keep their inputs in the local process. `name_to_smiles` sends
   the supplied name to the public PubChem HTTPS API with a 10-second timeout.
 
 ## Conformance and implementation

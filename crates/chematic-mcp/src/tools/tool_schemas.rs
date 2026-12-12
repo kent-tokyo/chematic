@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 /// Number of tools this server exposes. A single source of truth so
 /// registry-invariant tests (`exactly N unique names`, negative controls
 /// for "duplicate a tool name" / "remove a tool") never hardcode `20` twice.
-pub const TOOL_COUNT: usize = 22;
+pub const TOOL_COUNT: usize = 23;
 
 pub fn list_tools() -> Value {
     let tools = vec![
@@ -19,6 +19,7 @@ pub fn list_tools() -> Value {
         tanimoto_schema(),
         smarts_match_schema(),
         explain_smarts_schema(),
+        compare_smarts_schema(),
         canonical_smiles_schema(),
         find_mcs_schema(),
         find_mcs_checked_schema(),
@@ -291,6 +292,103 @@ fn explain_smarts_schema() -> Value {
                             "unsupported_reason": { "type": ["string", "null"] }
                         },
                         "required": ["status", "matches", "summary", "match_atoms", "atom_diagnostics", "causes", "search_limit", "cause_search", "attempts", "unsupported_reason"]
+                    }
+                }
+    )
+}
+
+fn compare_smarts_schema() -> Value {
+    let int = json!({ "type": "integer", "minimum": 0 });
+    let direction = json!({
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+            "count": int,
+            "ids": { "type": "array", "items": { "type": "string" } },
+            "example": {
+                "oneOf": [
+                    { "type": "null" },
+                    {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "id": { "type": "string" },
+                            "smiles": { "type": "string" },
+                            "heavy_atoms": int
+                        },
+                        "required": ["id", "smiles", "heavy_atoms"]
+                    }
+                ]
+            }
+        },
+        "required": ["count", "ids", "example"]
+    });
+    let count_only = json!({
+        "type": "object",
+        "additionalProperties": false,
+        "properties": { "count": int },
+        "required": ["count"]
+    });
+    json!(
+        {
+                    "name": "compare_smarts",
+                    "description": "Compare an old and a new SMARTS pattern on up to 100 molecules: which molecules the rewrite gains (only the new pattern matches) or loses (only the old one matches), and how many both or neither match. Each molecule is matched exactly as smarts_match would match it. For each direction the example is the molecule with the fewest heavy atoms (ties: input order); pass it with the pattern that misses it to explain_smarts to see why. Molecules that do not parse or hit a smarts_match limit are listed as undetermined with the reason; the group counts always add up to the number of molecules.",
+                    "inputSchema": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "old_smarts": { "type": "string", "description": "SMARTS pattern before the rewrite", "minLength": 1, "maxLength": 100000 },
+                            "new_smarts": { "type": "string", "description": "SMARTS pattern after the rewrite", "minLength": 1, "maxLength": 100000 },
+                            "molecules": {
+                                "type": "array",
+                                "description": "Molecules with unique ids (1-100)",
+                                "minItems": 1,
+                                "maxItems": 100,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "id": { "type": "string", "minLength": 1, "maxLength": 256 },
+                                        "smiles": { "type": "string", "minLength": 1, "maxLength": 100000 }
+                                    },
+                                    "required": ["id", "smiles"]
+                                }
+                            }
+                        },
+                        "required": ["old_smarts", "new_smarts", "molecules"]
+                    },
+                    "outputSchema": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "molecule_count": int,
+                            "gained": direction,
+                            "lost": direction,
+                            "both": count_only,
+                            "neither": count_only,
+                            "undetermined": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "count": int,
+                                    "molecules": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "properties": {
+                                                "id": { "type": "string" },
+                                                "reason": { "type": "string", "enum": ["invalid_molecule", "old_match_limit", "new_match_limit", "both_match_limit"] },
+                                                "message": { "type": ["string", "null"] }
+                                            },
+                                            "required": ["id", "reason", "message"]
+                                        }
+                                    }
+                                },
+                                "required": ["count", "molecules"]
+                            }
+                        },
+                        "required": ["molecule_count", "gained", "lost", "both", "neither", "undetermined"]
                     }
                 }
     )

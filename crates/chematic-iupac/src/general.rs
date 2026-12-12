@@ -24,6 +24,8 @@ use chematic_core::{AtomIdx, BondOrder, Molecule, implicit_hcount};
 use std::cell::RefCell;
 use std::collections::HashSet;
 
+mod chain_select;
+
 type R<T> = Result<T, IupacError>;
 const NS: IupacError = IupacError::NotSupported;
 
@@ -72,6 +74,13 @@ fn alpha_key(name: &str) -> String {
         .collect()
 }
 
+/// Citation order of a prefix: alphanumerical (P-14.5), then the full
+/// spelling, so prefixes that differ only in italic parts (`butyl` before
+/// `tert-butyl`) still have one fixed order.
+fn cite_key(name: &str) -> (String, String) {
+    (alpha_key(name), name.to_string())
+}
+
 fn enclose(name: &str) -> String {
     if name.contains('[') {
         format!("{{{name}}}")
@@ -101,11 +110,7 @@ fn format_prefixes(subs: &[(String, Sub)]) -> R<String> {
             groups.push((sub.clone(), vec![loc.clone()]));
         }
     }
-    groups.sort_by(|a, b| {
-        alpha_key(&a.0.name)
-            .cmp(&alpha_key(&b.0.name))
-            .then_with(|| a.0.name.cmp(&b.0.name))
-    });
+    groups.sort_by_key(|g| cite_key(&g.0.name));
     let mut out = String::new();
     for (sub, mut locs) in groups {
         locs.sort_by_key(|l| locant_key(l));
@@ -732,12 +737,8 @@ impl<'n, 'a> General<'n, 'a> {
                 };
                 let p_locs = sorted(&|i| is_principal[i]);
                 let all = sorted(&|i| attach[i].is_some());
-                let mut cited: Vec<(String, usize)> = (0..6)
-                    .filter_map(|i| {
-                        prefixes[i]
-                            .as_ref()
-                            .map(|s| (alpha_key(&s.name), loc_of[i]))
-                    })
+                let mut cited: Vec<((String, String), usize)> = (0..6)
+                    .filter_map(|i| prefixes[i].as_ref().map(|s| (cite_key(&s.name), loc_of[i])))
                     .collect();
                 cited.sort();
                 let cited: Vec<usize> = cited.into_iter().map(|(_, l)| l).collect();
@@ -833,108 +834,6 @@ impl<'n, 'a> General<'n, 'a> {
             }
         }
         Ok(())
-    }
-
-    // -------------------------------------------------------------------
-    // Chain parent
-    // -------------------------------------------------------------------
-
-    /// Carbons that can be in a principal chain: saturated acyclic carbons
-    /// plus the carbonyl carbons of principal acid/amide groups.
-    fn chain_carbons(&self, principal: &[Group]) -> HashSet<AtomIdx> {
-        self.mol
-            .atoms()
-            .map(|(i, _)| i)
-            .filter(|&c| {
-                self.is_sp3_carbon(c)
-                    || principal
-                        .iter()
-                        .any(|g| g.carbon == c && matches!(g.class, Class::Acid | Class::Amide))
-            })
-            .collect()
-    }
-
-    fn chain_parent(&self, principal: &[Group], top: Option<Class>) -> R<String> {
-        let carbons = self.chain_carbons(principal);
-        if carbons.is_empty() {
-            return Err(NS);
-        }
-        let pset: HashSet<AtomIdx> = principal.iter().map(|g| g.carbon).collect();
-        // Acid/amide carbonyl carbons must end the chain.
-        let terminal_only = matches!(top, Some(Class::Acid | Class::Amide));
-        // Enumerate every simple path (both directions) in the carbon tree.
-        let mut best: Option<(ChainKey, Vec<AtomIdx>)> = None;
-        let nodes: Vec<AtomIdx> = carbons.iter().copied().collect();
-        for &s in &nodes {
-            let mut stack: Vec<Vec<AtomIdx>> = vec![vec![s]];
-            while let Some(path) = stack.pop() {
-                let last = *path.last().ok_or(NS)?;
-                if let Some(key) = self.chain_key(&path, &pset, terminal_only)
-                    && best.as_ref().is_none_or(|(b, _)| key < *b)
-                {
-                    best = Some((key, path.clone()));
-                }
-                for (nb, o) in self.heavy(last) {
-                    if o == BondOrder::Single && carbons.contains(&nb) && !path.contains(&nb) {
-                        let mut p = path.clone();
-                        p.push(nb);
-                        stack.push(p);
-                    }
-                }
-            }
-        }
-        let (_, chain) = best.ok_or(NS)?;
-        // Every principal group must be on the chain.
-        if !pset.iter().all(|c| chain.contains(c)) {
-            return Err(NS);
-        }
-        self.name_chain(&chain, principal, top)
-    }
-
-    /// Selection key for a candidate principal chain (smaller is better):
-    /// most principal groups, longest, lowest principal locants, most
-    /// substituents, lowest substituent locants (P-44.1, P-44.3, P-31.1.4).
-    fn chain_key(
-        &self,
-        path: &[AtomIdx],
-        pset: &HashSet<AtomIdx>,
-        terminal_only: bool,
-    ) -> Option<ChainKey> {
-        if terminal_only {
-            for (i, c) in path.iter().enumerate() {
-                if pset.contains(c) && i != 0 && i != path.len() - 1 {
-                    return None;
-                }
-            }
-        }
-        // A carbon can carry several principal groups (gem-diols).
-        let p_locs: Vec<usize> = path
-            .iter()
-            .enumerate()
-            .flat_map(|(i, c)| std::iter::repeat_n(i + 1, self.group_count(*c)))
-            .collect();
-        let n_principal = p_locs.len();
-        let mut s_locs: Vec<usize> = Vec::new();
-        for (i, &c) in path.iter().enumerate() {
-            for (nb, _) in self.heavy(c) {
-                if path.contains(&nb) {
-                    continue;
-                }
-                // Heteroatoms of a principal group on this chain carbon are
-                // part of the suffix, not substituents.
-                if pset.contains(&c) && self.is_group_atom(c, nb) {
-                    continue;
-                }
-                s_locs.push(i + 1);
-            }
-        }
-        Some((
-            std::cmp::Reverse(n_principal),
-            std::cmp::Reverse(path.len()),
-            p_locs,
-            std::cmp::Reverse(s_locs.len()),
-            s_locs,
-        ))
     }
 
     /// Number of principal alcohol/amine groups on carbon `c` (0 or more);
@@ -1047,7 +946,14 @@ impl<'n, 'a> General<'n, 'a> {
         })
     }
 
-    fn name_chain(&self, chain: &[AtomIdx], principal: &[Group], top: Option<Class>) -> R<String> {
+    /// Name the molecule on parent chain `chain`, and return the locants
+    /// of its prefixes in citation order (the tie-break of P-31.1.4.3.4).
+    fn name_chain_keyed(
+        &self,
+        chain: &[AtomIdx],
+        principal: &[Group],
+        top: Option<Class>,
+    ) -> R<(String, Vec<usize>)> {
         let n = chain.len();
         let pset: HashSet<AtomIdx> = principal.iter().map(|g| g.carbon).collect();
         for &c in chain {
@@ -1066,6 +972,11 @@ impl<'n, 'a> General<'n, 'a> {
                         amide_n = Some((c, nb));
                     }
                     self.mark(nb);
+                    continue;
+                }
+                if !pset.contains(&c) && Some(nb) == self.oxo_of(c) {
+                    self.mark(nb);
+                    subs.push(((i + 1).to_string(), Sub::simple("oxo")));
                     continue;
                 }
                 if o != BondOrder::Single {
@@ -1090,9 +1001,13 @@ impl<'n, 'a> General<'n, 'a> {
             matches!(top, Some(Class::Acid | Class::Amide)) && n <= 2 && p_locs.len() == 1;
         Self::drop_chain_locants(&mut subs, n, retained)?;
         let parent = self.chain_parent_name(top, n, &p_locs)?;
-        // Report the numbering so stereodescriptors can take chain locants.
-        self.namer.record_numbering(chain, true, false);
-        Ok(join_name(&format_prefixes(&subs)?, &parent))
+        let mut cited: Vec<((String, String), usize)> = subs
+            .iter()
+            .filter_map(|(loc, s)| loc.parse().ok().map(|l| (cite_key(&s.name), l)))
+            .collect();
+        cited.sort();
+        let cited = cited.into_iter().map(|(_, l)| l).collect();
+        Ok((join_name(&format_prefixes(&subs)?, &parent), cited))
     }
 
     // -------------------------------------------------------------------
@@ -1279,8 +1194,8 @@ impl<'n, 'a> General<'n, 'a> {
             };
             let mut locs: Vec<usize> = (0..6).filter(|&i| per_atom[i].is_some()).map(loc).collect();
             locs.sort_unstable();
-            let mut cited: Vec<(String, usize)> = (0..6)
-                .filter_map(|i| per_atom[i].as_ref().map(|s| (alpha_key(&s.name), loc(i))))
+            let mut cited: Vec<((String, String), usize)> = (0..6)
+                .filter_map(|i| per_atom[i].as_ref().map(|s| (cite_key(&s.name), loc(i))))
                 .collect();
             cited.sort();
             let key = (locs, cited.into_iter().map(|(_, l)| l).collect());
@@ -1457,14 +1372,6 @@ impl<'n, 'a> General<'n, 'a> {
 type AlkylKey = (
     std::cmp::Reverse<usize>,
     usize,
-    std::cmp::Reverse<usize>,
-    Vec<usize>,
-);
-
-type ChainKey = (
-    std::cmp::Reverse<usize>,
-    std::cmp::Reverse<usize>,
-    Vec<usize>,
     std::cmp::Reverse<usize>,
     Vec<usize>,
 );

@@ -28,6 +28,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   the input: an unparsable SMILES or `None` gives a NaN row (RDKit
   discussion 9703). About 3x faster than a Python loop over
   `Mol.rdkit_descriptors` on 4 cores.
+- MCP tool `compare_smarts`: for an old and a new SMARTS and up to 100
+  `{id, smiles}` rows, the ids the rewrite gains and loses (each with the
+  smallest example), the both/neither counts, and undetermined rows with the
+  reason (invalid molecule, old or new match limit). Each row is matched as
+  `smarts_match` matches it; invalid queries and duplicate ids refuse the
+  request.
 - WASM `MolHandle.rdkit_mmff_energy(coords_json, variant)` and
   `rdkit_mmff_optimize_json(coords_json, max_iters, variant)`: RDKit-compatible
   MMFF94/MMFF94s energy and `MMFFOptimizeMolecule` at caller coordinates, the
@@ -41,6 +47,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   is ignored for multi-fragment molecules. Against RDKit 2026.09.3 (seed 42,
   300 single-fragment molecules from the RDKit.js 10k corpus, 100 per option)
   coordinates agree within 0.01 Å for 100/100 in each lane.
+- WASM `MolHandle` bindings for RDKit-compatible coordinate-map embedding,
+  conformer RMS pruning and restrained force fields:
+  `rdkit_embed_with_coord_map_json`, `rdkit_constrained_embed_json`,
+  `rdkit_embed_multiple_confs_json` (optional `pruneRmsThresh` and coordinate
+  map), `rdkit_prune_conformers_by_rms_json` and
+  `rdkit_force_field_optimize_json` (MMFF94/MMFF94s/UFF with fixed points and
+  distance, angle, torsion and position restraints, the JSON form of Python's
+  `MolecularForceField`). Against RDKit 2026.09.3 on 60 molecules: restrained
+  MMFF94 and UFF energies before and after minimization agree for 60/60
+  (relative 1e-4, same status) and RMS pruning keeps the same conformers for
+  60/60.
 
 ### Fixed
 
@@ -49,6 +66,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   (`CC(=O)O` vs `[CH3]C(=O)[OH]`, Tanimoto 0.74): a hydrogen count that
   valence inference would give is now ignored when building fragment
   shingles. Values for inputs without such brackets are unchanged.
+- IUPAC names: a ketone or aldehyde carbon on an acid/amide chain is now part
+  of the parent chain and cited as `oxo` (`4-oxo-4-phenylbutanoic acid`, not
+  `3-benzoylpropanoic acid`; `3-oxobutanoic acid`, not `acetylacetic acid`).
+  Prefixes that alphabetize alike (`butyl`, `tert-butyl`) and symmetric
+  chains now get one fixed numbering (`1-butyl-4-tert-butylbenzene`,
+  `2-bromo-4-chloropentane`) whatever the atom order.
+- `iupac_name_stereo`: meso compounds no longer change name with atom order
+  (`(2R,3S)-butane-2,3-diol` every time, never `(2S,3R)`), and
+  pseudoasymmetric centres get lowercase `r`/`s`
+  (`(2R,3r,4S)-pentane-1,2,3,4,5-pentaol`), matching RDKit's `rdCIPLabeler`.
 - CIF symmetry operations written with decimal translations (`-x,y+0.5,-z+0.5`)
   are read: a decimal within 1e-3 of a fraction with denominator 1, 2, 3, 4,
   6, 8 or 12 counts as that fraction. Other decimals are still refused.
@@ -66,6 +93,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   in RDKit), isolated neutral halogens take the halide type, and the
   perchlorate chlorine type needs four oxygen neighbours. Found by the new
   cross-platform 3D lane (RDKit.js 10k sample row `[I]1C2=C(C=CC=C2)C3=C1C=CC=C3`).
+- RDKit-compatible RMS pruning (`rdkit_prune_conformers_by_rms`,
+  `prune_rms_thresh`) now treats rings written in Kekulé form as aromatic, as
+  RDKit's sanitized self-match does, so ring flips count as symmetric. On 300
+  molecules from the RDKit.js 10k corpus (10 conformers, thresholds 0.5 and
+  1.0 Å) the kept conformers match RDKit 2026.09.3 for 599/600 cases (514
+  before); the remaining case is a perchlorate salt.
 
 ### Validation
 
