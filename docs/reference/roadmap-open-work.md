@@ -25,7 +25,8 @@ each published release and links the dated evidence.
 - **MCS:** MCS with RDKit FMCS options (threshold, valence, ring comparison,
   seed) has zero mismatches on a pre-registered unseen set of 2,412
   comparisons. Encoding charge, isotope and chirality constraints in the
-  result and the explicit-H policy difference remain open. Exhaustive
+  concrete Python result remains open. Native AnyHeavyAtom excludes explicit H;
+  the separate RDKit-compatible mode matches explicit H to H. Exhaustive
   small-graph tests and the Lean reference cover inputs up to six atoms;
   larger graphs, stereo and constrained cases are tested against witnesses
   only.
@@ -45,8 +46,16 @@ each published release and links the dated evidence.
   A further boundary check found that raw RDKit Cleanup SMILES changed formula
   after reparsing in 20 of 44 parseable cases, including all 15 matches after
   sanitization. Those matches do not describe the raw serialized result.
-- **CTfile:** one chematic readback failure and ten stereo-only rows remain;
-  16 RDKit oracle failures stay outside the chematic failure count.
+- **CTfile:** the later 4,072-row development audit read the previously
+  failing row successfully and found five stereo-only differences against
+  RDKit's own readback. In all five, chematic matched the input under RDKit
+  canonical isomeric SMILES. Oracle failures and input differences are
+  counted separately. This does not adjudicate CTfile features outside that
+  metric. A subsequent candidate reduced the number of chematic readbacks
+  differing from input from 47 to 44 on 4,044 comparable rows, using local
+  debug wheels and RDKit 2025.09.3
+  ([refresh](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-05-ctfile-readback-refresh/README.md),
+  [follow-up](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-05-dative-unspecified-stereo/README.md)).
 - **Reaction/SMARTS:** retain the 80 exact reaction rows plus three jointly
   invalid inputs, the 310,000-cell SMARTS gate, autoconf probes,
   BioTransformer-derived cases, and minimized fuzz regressions.
@@ -84,14 +93,12 @@ broaden the supported domain.
 The phases and their closing rules are in the
 [roadmap](https://github.com/kent-tokyo/chematic/blob/main/ROADMAP.md#structural-biology-plan).
 
-- Phase 1 (structure object and selection API) is in review; Phase 2 (local
-  environment extraction with assemblies) and Phase 3 (mmCIF, PDB, SDF and
-  JSON writing with loss reports) are open.
-- Closing evidence still needed: 1STP tetramer with each biotin's
-  surroundings kept apart, 1AKE 4 Å contacts (50 residues) reproduced,
-  agreement with an independent all-pairs distance scan, assembly copies
-  traced back to source atom rows, and read-back of written files by an
-  independent parser.
+- Phases 1–3 are released in 1.3.5. The selection, environment and export
+  references record 1STP assembly separation, 1AKE contacts, independent
+  distance checks and independent parser readback
+  ([environment](https://github.com/kent-tokyo/chematic/blob/main/docs/reference/mmcif-environment.md),
+  [export](https://github.com/kent-tokyo/chematic/blob/main/docs/reference/mmcif-export.md),
+  [ligand export](https://github.com/kent-tokyo/chematic/blob/main/docs/reference/mmcif-ligand-sdf-json.md)).
 - Candidates after Phase 3 are scoped one at a time (need, maintenance cost,
   fit) before any work starts: crystal symmetry, modified residues, glycans,
   NMR multi-model statistics, φ/ψ, SASA, BinaryCIF, predicted-structure
