@@ -26,6 +26,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- CIF symmetry operations written with decimal translations (`-x,y+0.5,-z+0.5`)
+  are read: a decimal within 1e-3 of a fraction with denominator 1, 2, 3, 4,
+  6, 8 or 12 counts as that fraction. Other decimals are still refused.
+- `cif_molecules` (found on the consumed COD v2 set): a Be, group 13, 14
+  or 15 centre bonded past its highest valence is an "ate" anion (PF6-,
+  AlR4-, SiO5-, SnS6 2-, BeCl4 2-) instead of an RDKit-invalid neutral
+  atom; a THF, water or alcohol O coordinated to a metal keeps the metal
+  bond instead of losing it to the O bond limit; a Cl/Br/I bonded to a
+  non-halogen has no halogen–halogen bond (disordered solvent images);
+  molecules with more than 32 independent rings get no stereo marks, which
+  ends two runs past 120 s / 4 GB.
 - RDKit-compatible MMFF94 typing now follows RDKit 2026.09 for halogens:
   2-coordinate or charged iodine, iodide and other non-terminal halogens are
   left untyped (MMFF94 setup fails, as `MMFFHasAllMoleculeParams` is False

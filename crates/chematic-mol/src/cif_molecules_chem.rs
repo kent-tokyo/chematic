@@ -11,12 +11,54 @@ use chematic_core::{Atom, AtomIdx, BondOrder, Element, Molecule, MoleculeBuilder
 use crate::hub::{perceive_bonded_3d, stereo_from_3d};
 
 /// Metals whose contacts are coordination bonds: groups 1–12 with the
-/// lanthanides and actinides.
+/// lanthanides and actinides, except Be, whose four-coordinate complexes
+/// are beryllates (see [`ate_charges`]).
 pub(super) fn is_coordination_metal(e: Element) -> bool {
     matches!(
         e.atomic_number(),
-        3 | 4 | 11 | 12 | 19..=30 | 37..=48 | 55..=80 | 87..=112
+        3 | 11 | 12 | 19..=30 | 37..=48 | 55..=80 | 87..=112
     )
+}
+
+/// Highest neutral valence of the elements that form "ate" anions when
+/// bonded past it: Be, group 13, group 14 below C, group 15 below N.
+fn ate_valence(e: Element) -> Option<u32> {
+    match e.atomic_number() {
+        4 => Some(2),
+        5 | 13 | 31 | 49 | 81 => Some(3),
+        14 | 32 | 50 | 82 => Some(4),
+        15 | 33 | 51 | 83 => Some(5),
+        _ => None,
+    }
+}
+
+/// Give a neutral Be, group 13, 14 or 15 centre with more bonds than its
+/// highest valence one negative charge per extra bond (BF4-, PF6-, AlR4-,
+/// SiO5-, SnS6 2-, BeCl4 2-, AlO6 3-), as RDKit and chemists write them. A dative
+/// bond counts for its acceptor only.
+fn ate_charges(m: &mut Molecule) {
+    let mut used = vec![0u32; m.atom_count()];
+    for (_, b) in m.bonds() {
+        if b.order == BondOrder::Dative {
+            used[b.atom2.0 as usize] += 1;
+        } else {
+            let order = bond_valence(b.order);
+            used[b.atom1.0 as usize] += order;
+            used[b.atom2.0 as usize] += order;
+        }
+    }
+    let changes: Vec<(AtomIdx, i8)> = m
+        .atoms()
+        .filter_map(|(idx, a)| {
+            let max = ate_valence(a.element)?;
+            let have = used[idx.0 as usize] + u32::from(a.hydrogen_count.unwrap_or(0));
+            let extra = have.checked_sub(max).filter(|&x| (1..=3).contains(&x))?;
+            (a.charge == 0).then_some((idx, -(extra as i8)))
+        })
+        .collect();
+    for (idx, charge) in changes {
+        m.set_charge(idx, charge);
+    }
 }
 
 /// The molecule on `elements` / `positions` with the given connectivity
@@ -57,8 +99,48 @@ pub(super) fn molecule(
         may_omit_h,
     );
     let mut m = assemble(elements, neighbors, &metal, &index, &organic);
-    stereo_from_3d(&mut m, positions);
+    ate_charges(&mut m);
+    if ring_rank(&m) <= MAX_STEREO_RING_RANK {
+        stereo_from_3d(&mut m, positions);
+    }
     m
+}
+
+/// Stereo from coordinates enumerates ring combinations (aromaticity for
+/// E/Z, substituent paths for centres), which explodes on large cages and
+/// frameworks of fused rings: two COD v2 files ran past 120 s and 4 GB.
+/// Molecules with more independent rings than this (C60 has 31) are left
+/// without stereo marks.
+const MAX_STEREO_RING_RANK: usize = 32;
+
+/// Independent ring count (bonds - atoms + components) over the
+/// non-dative bonds.
+fn ring_rank(m: &Molecule) -> usize {
+    let n = m.atom_count();
+    let mut parent: Vec<usize> = (0..n).collect();
+    fn root(parent: &mut [usize], mut x: usize) -> usize {
+        while parent[x] != x {
+            parent[x] = parent[parent[x]];
+            x = parent[x];
+        }
+        x
+    }
+    let mut rank = 0;
+    for (_, b) in m.bonds() {
+        if b.order == BondOrder::Dative {
+            continue;
+        }
+        let (a, c) = (
+            root(&mut parent, b.atom1.0 as usize),
+            root(&mut parent, b.atom2.0 as usize),
+        );
+        if a == c {
+            rank += 1;
+        } else {
+            parent[a] = c;
+        }
+    }
+    rank
 }
 
 /// Perceive the non-metal part as a neutral species, then settle atoms

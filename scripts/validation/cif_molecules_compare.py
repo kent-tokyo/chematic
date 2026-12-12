@@ -96,6 +96,19 @@ def canonical(smiles: str) -> str | None:
         return None
 
 
+def invalid_reason(smiles: str) -> str:
+    """First line of RDKit's complaint about a molecule `canonical` refused."""
+    try:
+        mol = Chem.MolFromSmiles(smiles, sanitize=False)
+        if mol is None:
+            return "unparsable"
+        Chem.SanitizeMol(mol)
+        Chem.RemoveHs(mol)
+    except Exception as e:  # noqa: BLE001 - report whatever RDKit raised
+        return f"{type(e).__name__}: {str(e).splitlines()[0] if str(e) else ''}"
+    return "unknown"
+
+
 def heavy_formulas(smiles: set[str]) -> set[str]:
     out = set()
     for smi in smiles:
@@ -168,6 +181,9 @@ def main() -> None:
             c = canonical(m["smiles"])
             if c is None:
                 valid = False
+                d.setdefault("invalid", []).append(
+                    {"smiles": m["smiles"], "why": invalid_reason(m["smiles"])}
+                )
             else:
                 smiles.add(c)
         d["chematic"] = sorted(smiles)
