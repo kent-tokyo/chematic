@@ -10,9 +10,10 @@ each published release and links the dated evidence.
   against v1.3.5, including the [Cleanup contract](cleanup-migration.md) and
   the non-standard marker of the pure-Rust InChI
   ([InChI migration](inchi-migration.md)).
-- Standard InChI in WASM equals the native build on 19,999 molecules
-  ([record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/wasm-standard-inchi-2026-12-10/README.md));
-  the published 1.3.5 npm package still has to be checked.
+- Recheck Standard InChI and InChIKey on the public wheel, npm package and
+  crates.io CLI for each published release. For v1.3.5 all three generated
+  identical strings on 19,998 inputs and shared one refusal
+  ([published artifact report](../../validation/results/published-135-standard-inchi-2026-12-12/README.md)).
 - RDKit 2027.03 preview profile (opt-in, in review): keep the default on
   RDKit 2026.09 and re-run the development-branch oracle when RDKit's branch
   moves. Switch the default only after RDKit 2027.03 is released and the
