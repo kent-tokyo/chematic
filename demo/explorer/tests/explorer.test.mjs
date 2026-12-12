@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowsFromColumnChoice, csvRowToRawRecord, parseSmiFileText } =
+const { createCsvDecoder, CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowsFromColumnChoice, csvRowToRawRecord, parseSmiFileText } =
   await import(path.join(__dirname, "..", "parser.js"));
 const { awaitOwned, SUPERSEDED, trackReaderCancellation } = await import(path.join(__dirname, "..", "import-ownership.js"));
 const { runImportChunks, validateImportResponse } = await import(path.join(__dirname, "..", "import-chunks.js"));
@@ -559,3 +559,14 @@ assert.equal(formatSimilarityOutcome(4, 10, 1, true), 'Similarity search cancell
 assert.equal(formatSimilarityOutcome(3, 3, 1, false), 'Similarity search complete: 2 scored, 1 failed (ECFP4, radius 2, 2048 bits).');
 assert.throws(() => formatSimilarityOutcome(4, 3, 0, true), /invalid/);
 assert.throws(() => formatSimilarityOutcome(1, 3, 0, false), /invalid/);
+// CSV streaming must flush the decoder at EOF and reject malformed input.
+{
+  const decode = createCsvDecoder();
+  assert.equal(decode(Uint8Array.from([0x43, 0xe3, 0x81])), "C");
+  assert.equal(decode(Uint8Array.from([0x82])), "あ");
+  assert.equal(decode(undefined, true), "");
+  const truncated = createCsvDecoder();
+  truncated(Uint8Array.from([0xe3, 0x81]));
+  assert.throws(() => truncated(undefined, true), TypeError);
+  assert.throws(() => createCsvDecoder()(Uint8Array.from([0xff])), TypeError);
+}
