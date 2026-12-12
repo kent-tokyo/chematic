@@ -257,8 +257,10 @@ mod tests {
             .unwrap();
         assert!((largest.norm() - 1.0).abs() < 1e-14);
         assert!(Point3::zero().try_normalize().is_none());
-        assert!(Point3::new(f64::INFINITY, 0.0, 0.0)
-            .try_normalize()
-            .is_none());
+        assert!(
+            Point3::new(f64::INFINITY, 0.0, 0.0)
+                .try_normalize()
+                .is_none()
+        );
     }
 }
