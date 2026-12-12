@@ -198,6 +198,19 @@ fn skeleton(mol: &Molecule) -> Molecule {
     m
 }
 
+// For atom correspondence, retain dative arrows while ignoring other bond
+// orders and atom properties. This disambiguates symmetric skeletons when a
+// different aspect (for example charge) changed.
+fn directional_skeleton(mol: &Molecule) -> Molecule {
+    let mut result = skeleton(mol);
+    for (idx, bond) in mol.bonds() {
+        if bond.order == BondOrder::Dative {
+            result.set_bond_order(idx, BondOrder::Dative);
+        }
+    }
+    result
+}
+
 fn rdkit(mol: &Molecule, isomeric: bool) -> Option<String> {
     let params = chematic_smiles::RdkitSmilesParams {
         isomeric,
@@ -257,10 +270,28 @@ fn correspondence(src: &Side, tgt: &Side, same_constitution: bool) -> Option<Vec
             }
         }
     }
-    let (sa, sb) = (skeleton(&src.mol), skeleton(&tgt.mol));
-    if chematic_smiles::canonical_smiles(&sa) != chematic_smiles::canonical_smiles(&sb) {
+    let (undirected_a, undirected_b) = (skeleton(&src.mol), skeleton(&tgt.mol));
+    if chematic_smiles::canonical_smiles(&undirected_a)
+        != chematic_smiles::canonical_smiles(&undirected_b)
+    {
         return None;
     }
+    let has_dative = [&src.mol, &tgt.mol]
+        .iter()
+        .any(|m| m.bonds().any(|(_, b)| b.order == BondOrder::Dative));
+    let (sa, sb) = if has_dative {
+        let (a, b) = (
+            directional_skeleton(&src.mol),
+            directional_skeleton(&tgt.mol),
+        );
+        if chematic_smiles::canonical_smiles(&a) == chematic_smiles::canonical_smiles(&b) {
+            (a, b)
+        } else {
+            (undirected_a, undirected_b)
+        }
+    } else {
+        (undirected_a, undirected_b)
+    };
     let (oa, ob) = (
         chematic_smiles::canonical_atom_order(&sa),
         chematic_smiles::canonical_atom_order(&sb),

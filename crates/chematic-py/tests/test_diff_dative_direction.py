@@ -22,3 +22,16 @@ def test_reversing_dative_bond_is_a_change(left, right):
 ])
 def test_same_dative_graph_in_a_different_order(left, right):
     assert chematic.diff_molecules(chematic.from_smiles(left), chematic.from_smiles(right))["same"]
+
+
+def test_charge_change_does_not_depend_on_target_atom_order():
+    import itertools
+
+    source = chematic.from_smiles("[C]->[C]->[C]")
+    for text in ("[C]->[C]->[C-]", "[C-]->[C]->[C]"):
+        target = chematic.from_smiles(text)
+        for order in itertools.permutations(range(target.atom_count)):
+            diff = chematic.diff_molecules(source, target.renumber_atoms(order))
+            statuses = {a["aspect"]: a["status"] for a in diff["aspects"]}
+            assert statuses["charges"] == "changed"
+            assert statuses["bond_orders"] == "preserved", (text, order, diff)

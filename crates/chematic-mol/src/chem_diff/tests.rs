@@ -467,3 +467,26 @@ fn dative_canonical_fallback_does_not_hide_stereo_loss() {
     assert!(!diff.same, "{:?}", statuses(&diff));
     assert_eq!(diff.status("tetrahedral_stereo"), Some(DiffStatus::Lost));
 }
+
+#[test]
+fn charge_changes_do_not_make_unchanged_dative_directions_depend_on_order() {
+    let source = smi("[C]->[C]->[C]");
+    for target in ["[C]->[C]->[C-]", "[C-]->[C]->[C]"] {
+        let target = smi(target);
+        for seed in 0..30 {
+            let alternate = chematic_smiles::random_smiles(&target, seed);
+            let diff = diff_molecules(&source, &smi(&alternate));
+            assert_eq!(
+                diff.status("charges"),
+                Some(DiffStatus::Changed),
+                "{alternate}"
+            );
+            assert_eq!(
+                diff.status("bond_orders"),
+                Some(DiffStatus::Preserved),
+                "{alternate}: {:?}",
+                statuses(&diff)
+            );
+        }
+    }
+}

@@ -17,3 +17,11 @@ for (const [left, right, same] of [
   } finally { a.free(); b.free(); }
 }
 console.log('Dative direction comparison passed');
+for (const target of ['[C]->[C]->[C-]', '[C-]<-[C]<-[C]']) {
+  const a = wasm.parse_smiles('[C]->[C]->[C]'), b = wasm.parse_smiles(target);
+  try {
+    const diff = JSON.parse(wasm.diff_molecules_json(a, b));
+    assert.equal(diff.aspects.find(x => x.aspect === 'charges').status, 'changed');
+    assert.equal(diff.aspects.find(x => x.aspect === 'bond_orders').status, 'preserved');
+  } finally { a.free(); b.free(); }
+}
