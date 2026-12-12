@@ -238,21 +238,23 @@ impl PyPreparedFingerprintIndex {
     #[pyo3(signature = (path, *, max_metadata_bytes = 268_435_456))]
     fn save_snapshot(
         &self,
+        py: Python<'_>,
         #[pyo3(from_py_with=crate::filesystem::path)] path: std::path::PathBuf,
         max_metadata_bytes: usize,
     ) -> PyResult<()> {
-        index_snapshot::save(self, &path, max_metadata_bytes)
+        py.detach(|| index_snapshot::save(self, &path, max_metadata_bytes))
     }
 
     /// Load a snapshot without parsing molecules or recomputing fingerprints.
     #[staticmethod]
     #[pyo3(signature = (path, *, max_entries, max_metadata_bytes = 268_435_456))]
     fn load_snapshot(
+        py: Python<'_>,
         #[pyo3(from_py_with=crate::filesystem::path)] path: std::path::PathBuf,
         max_entries: usize,
         max_metadata_bytes: usize,
     ) -> PyResult<Self> {
-        index_snapshot::load(&path, max_entries, max_metadata_bytes)
+        py.detach(|| index_snapshot::load(&path, max_entries, max_metadata_bytes))
     }
 
     /// Search the prepared database and return ``(original_index, score)``.

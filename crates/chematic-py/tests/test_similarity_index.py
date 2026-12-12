@@ -191,3 +191,39 @@ def test_prepared_index_snapshot_rejects_inconsistent_mapping(tmp_path):
     path.write_bytes(payload + hashlib.sha256(payload).digest())
     with pytest.raises(ValueError, match="mapping"):
         chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=10)
+
+
+def test_snapshot_io_allows_other_python_threads_to_run(tmp_path):
+    import sys
+    import threading
+    import time
+
+    index = chematic.PreparedFingerprintIndex.from_smiles(["CCO"] * 40_000)
+    path = tmp_path / "concurrent.cidx"
+    stop = threading.Event()
+    started = threading.Event()
+    ticks = [0]
+
+    def ticker():
+        started.set()
+        while not stop.is_set():
+            ticks[0] += 1
+            time.sleep(0.001)
+
+    thread = threading.Thread(target=ticker)
+    thread.start()
+    assert started.wait(5)
+    previous_interval = sys.getswitchinterval()
+    sys.setswitchinterval(60.0)
+    try:
+        before = ticks[0]
+        index.save_snapshot(path)
+        assert ticks[0] > before, "other Python thread did not run during save"
+        before = ticks[0]
+        loaded = chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=40_000)
+        assert ticks[0] > before, "other Python thread did not run during load"
+        assert len(loaded) == len(index)
+    finally:
+        sys.setswitchinterval(previous_interval)
+        stop.set()
+        thread.join(timeout=5)
