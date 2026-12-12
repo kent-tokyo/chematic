@@ -61,9 +61,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
-- The chematic atom-record MolJSON reader and writer now retain wildcard atoms
-  as `"element": "*"` instead of writing the internal carbon placeholder.
-
 - `mhfp` / `mhfp_config` (chematic's own MinHash fingerprint) gave different
   values for the same molecule written with redundant hydrogen brackets
   (`CC(=O)O` vs `[CH3]C(=O)[OH]`, Tanimoto 0.74): a hydrogen count that
@@ -90,6 +87,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   non-halogen has no halogen–halogen bond (disordered solvent images);
   molecules with more than 32 independent rings get no stereo marks, which
   ends two runs past 120 s / 4 GB.
+- The chematic atom-record MolJSON reader and writer now retain wildcard atoms
+  as `"element": "*"` instead of writing the internal carbon placeholder.
 - RDKit-compatible MMFF94 typing now follows RDKit 2026.09 for halogens:
   2-coordinate or charged iodine, iodide and other non-terminal halogens are
   left untyped (MMFF94 setup fails, as `MMFFHasAllMoleculeParams` is False
