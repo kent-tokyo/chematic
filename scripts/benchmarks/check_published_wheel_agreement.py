@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 CONDITIONS = ('schema', 'corpus_sha256', 'rows', 'patterns', 'query_rows', 'threshold',
-              'machine', 'platform', 'python', 'thread_settings')
+              'machine', 'platform', 'python', 'thread_settings', 'cpu_count')
 
 
 def validate_smarts_evidence(item):
@@ -75,6 +75,8 @@ def compare(left, right):
     missing = [key for key in fields if not isinstance(left.get(key), list) or not isinstance(right.get(key), list)]
     if missing:
         return {'comparable': False, 'missing_results': missing}, 2
+    if any(type(item['cpu_count']) is not int or item['cpu_count'] < 1 for item in (left, right)):
+        return {'comparable': False, 'error': 'invalid CPU count'}, 2
     if left['schema'] != 'chematic-published-wheel-comparison/1':
         return {'comparable': False, 'error': 'unsupported schema'}, 2
     for item in (left, right):

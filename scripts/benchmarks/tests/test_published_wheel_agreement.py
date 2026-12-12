@@ -8,7 +8,7 @@ spec.loader.exec_module(mod)
 
 def record():
     result = {key: key for key in mod.CONDITIONS}
-    result.update(schema='chematic-published-wheel-comparison/1', rows=2, patterns=['C', 'N'], query_rows=[0], version='1.0', failed_indices=[], parse_failed_indices=[], smarts_decisions=[[0], []], search_results=[[[0, 1.0]]])
+    result.update(schema='chematic-published-wheel-comparison/1', rows=2, cpu_count=8, patterns=['C', 'N'], query_rows=[0], version='1.0', failed_indices=[], parse_failed_indices=[], smarts_decisions=[[0], []], search_results=[[[0, 1.0]]])
     return result
 
 
@@ -92,3 +92,14 @@ def test_malformed_search_evidence_is_rejected():
         bad = record()
         bad.update(update)
         assert mod.compare(bad, copy.deepcopy(bad))[1] == 2
+
+
+def test_cpu_count_is_required_and_must_match():
+    left, right = record(), record()
+    right['cpu_count'] = 16
+    result, code = mod.compare(left, right)
+    assert code == 2 and 'cpu_count' in result['different_conditions']
+    left['cpu_count'] = right['cpu_count'] = None
+    assert mod.compare(left, right)[1] == 2
+    del right['cpu_count']
+    assert mod.compare(left, right)[1] == 2
