@@ -128,8 +128,14 @@ def main():
     ap.add_argument("--output", required=True)
     args = ap.parse_args()
     lines = [l.split()[0] for l in Path(args.smi).read_text().splitlines() if l.strip()]
+    if args.start < 0 or args.stop < args.start:
+        ap.error("start and stop must specify a non-negative, ordered range")
     smiles = lines[args.start:args.stop]
+    if not smiles:
+        raise ValueError("the selected input range contains no SMILES")
     wasm = via_wasm(args.wasm_pkg, smiles)
+    if len(wasm) != len(smiles):
+        raise RuntimeError(f"expected {len(smiles)} WASM results, got {len(wasm)}")
     rows, methods, rd, exact, max_dev, coord_dev = [], Counter(), Counter(), 0, 0.0, Counter()
     for i, (s, w) in enumerate(zip(smiles, wasm)):
         py, cli = via_python(s), via_cli(args.cli, s)
