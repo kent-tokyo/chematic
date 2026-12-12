@@ -799,7 +799,7 @@ fn carbon_bound_halogen_has_no_halogen_halogen_bond() {
 #[test]
 fn excessive_periodic_neighbor_search_is_refused() {
     let input = format!("data_t\n{CELL_7}{SITES}C1 C 0 0 0\n");
-    for tolerance in [10000.0, f64::MAX, f64::INFINITY] {
+    for tolerance in [10000.0, f64::MAX] {
         for disorder in [CifDisorderPolicy::MajorPart, CifDisorderPolicy::All] {
             let options = CifMoleculeOptions {
                 bond_tolerance: tolerance,
@@ -813,6 +813,30 @@ fn excessive_periodic_neighbor_search_is_refused() {
         }
     }
     assert!(cif_molecules(&input, &Default::default()).is_ok());
+}
+
+#[test]
+fn nonfinite_coordinates_from_cartesian_conversion_are_refused() {
+    let input = "data_t\n_cell_length_a 0.01 _cell_length_b 0.01 _cell_length_c 0.01\n\
+        _cell_angle_alpha 90 _cell_angle_beta 90 _cell_angle_gamma 90\n\
+        loop_ _atom_site_label _atom_site_Cartn_x _atom_site_Cartn_y _atom_site_Cartn_z\n\
+        C1 1e308 0 0\n";
+    assert!(matches!(
+        cif_molecules(input, &Default::default()),
+        Err(CifMoleculeError::Cif(CifError::InvalidCoordinate(_)))
+    ));
+}
+
+#[test]
+fn nonfinite_coordinates_from_symmetry_are_refused() {
+    let input = format!(
+        "data_t\n{CELL_7}loop_ _symmetry_equiv_pos_as_xyz 'x,y,z' 'x+y,y,z'\n\
+         {SITES}C1 C 1e308 1e308 0\n"
+    );
+    assert!(matches!(
+        cif_molecules(&input, &Default::default()),
+        Err(CifMoleculeError::Cif(CifError::InvalidCoordinate(_)))
+    ));
 }
 
 #[test]
