@@ -26,7 +26,8 @@ export async function runSdfBatches({ text, signal, owns, readBatch, analyzeBatc
   let offset = 0;
   let accepted = 0;
   let rejected = 0;
-  const result = (status) => ({ status, offset, accepted, rejected });
+  let observed = 0;
+  const result = (status) => ({ status, offset, accepted, rejected, ...(status === "cancelled" ? { observed } : {}) });
   const failure = (status, error, observed) => ({...result(status), error: String(error), observed});
   for (;;) {
     if (!owns()) return result('superseded');
@@ -38,6 +39,7 @@ export async function runSdfBatches({ text, signal, owns, readBatch, analyzeBatc
     if (signal.aborted) return result('cancelled');
     try { validateSdfBatch(batch, offset, batchSize); }
     catch (error) { return failure('invalid_manifest', error, offset); }
+    observed = batch.next_offset;
     let records;
     try { records = await analyzeBatch(batch.records, offset); }
     catch (error) { if (!owns()) return result('superseded'); if (signal.aborted) return result('cancelled'); return failure('worker_failure', error, batch.next_offset); }
