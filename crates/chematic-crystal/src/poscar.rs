@@ -447,11 +447,13 @@ pub fn parse_poscar(text: &str) -> Result<PoscarDocument, PoscarError> {
         });
     }
 
-    let n_sites: usize = counts.iter().sum();
-    let mut atom_elements: Vec<Element> = Vec::with_capacity(n_sites);
-    for (&count, &elem) in counts.iter().zip(species_order.iter()) {
-        atom_elements.extend(std::iter::repeat_n(elem, count));
-    }
+    let n_sites = counts
+        .iter()
+        .try_fold(0usize, |sum, &count| sum.checked_add(count))
+        .ok_or_else(|| PoscarError::InvalidLine {
+            line: counts_line_no,
+            detail: "total atom count overflows usize".to_string(),
+        })?;
 
     // Optional "Selective dynamics" line, then the coordinate-mode line.
     // Only the first character is significant, case-insensitively, exactly
@@ -472,6 +474,21 @@ pub fn parse_poscar(text: &str) -> Result<PoscarDocument, PoscarError> {
     let cartesian = first_char_matches(mode_line, 'c') || first_char_matches(mode_line, 'k');
     i += 1;
 
+    // At least one line is needed per declared atom. Reject truncated or
+    // malicious count fields before allocating vectors based on those counts.
+    if n_sites > lines.len().saturating_sub(i) {
+        return Err(PoscarError::AtomCountMismatch {
+            declared: n_sites,
+            found: lines[i..]
+                .iter()
+                .take_while(|line| !line.trim().is_empty())
+                .count(),
+        });
+    }
+    let mut atom_elements: Vec<Element> = Vec::with_capacity(n_sites);
+    for (&count, &elem) in counts.iter().zip(species_order.iter()) {
+        atom_elements.extend(std::iter::repeat_n(elem, count));
+    }
     let mut fractional: Vec<[f64; 3]> = Vec::with_capacity(n_sites);
     let mut selective_flags: Vec<[bool; 3]> = Vec::with_capacity(n_sites);
     for _ in 0..n_sites {
@@ -787,3 +804,23 @@ mod tests;
 #[cfg(test)]
 #[path = "poscar/diagnostic_tests.rs"]
 mod parse_diagnostic_boundary_tests;
+
+#[cfg(test)]
+mod declared_count_guard_tests {
+    use super::*;
+
+    #[test]
+    fn rejects_huge_and_overflowing_atom_counts_before_allocation() {
+        let header = "counts\n1\n1 0 0\n0 1 0\n0 0 1\n";
+        let huge = format!("{header}C\n{}\nDirect\n", usize::MAX);
+        assert!(matches!(
+            parse_poscar(&huge),
+            Err(PoscarError::AtomCountMismatch { found: 0, .. })
+        ));
+        let overflowing = format!("{header}C H\n{} 1\nDirect\n", usize::MAX);
+        assert!(matches!(
+            parse_poscar(&overflowing),
+            Err(PoscarError::InvalidLine { .. })
+        ));
+    }
+}
