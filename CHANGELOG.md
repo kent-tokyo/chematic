@@ -8,6 +8,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- CIF symmetry operations written with decimal translations (`-x,y+0.5,-z+0.5`)
+  are read: a decimal within 1e-3 of a fraction with denominator 1, 2, 3, 4,
+  6, 8 or 12 counts as that fraction. Other decimals are still refused.
+- `cif_molecules` (found on the consumed COD v2 set): a Be, group 13, 14
+  or 15 centre bonded past its highest valence is an "ate" anion (PF6-,
+  AlR4-, SiO5-, SnS6 2-, BeCl4 2-) instead of an RDKit-invalid neutral
+  atom; a THF, water or alcohol O coordinated to a metal keeps the metal
+  bond instead of losing it to the O bond limit; two Cl/Br/I closer than
+  a dihalogen bond (disordered solvent images) are not bonded.
+
 ## [1.3.5] - 2026-12-11
 
 ### Compatibility
@@ -487,9 +499,6 @@ is new.
 
 ### Fixed
 
-- CIF symmetry operations written with decimal translations (`-x,y+0.5,-z+0.5`)
-  are read: a decimal within 1e-3 of a fraction with denominator 1, 2, 3, 4,
-  6, 8 or 12 counts as that fraction. Other decimals are still refused.
 - RDKit-compatible ETKDG on multi-fragment molecules (salts, mixtures) now
   matches RDKit 2026.09.3: each fragment's ring list is the sorted relevant
   cycles of the standalone fragment, as RDKit recomputes it on every
