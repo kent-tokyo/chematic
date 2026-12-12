@@ -299,6 +299,7 @@ async function retryFailedSmiles() {
       if (controller.signal.aborted) break;
       const chunk = retryable.slice(start, start + CHUNK_SIZE).map((record) => ({
         index: record.index,
+        sourceLine: record.sourceLine,
         name: record.name,
         smiles: record.inputSmiles,
       }));
