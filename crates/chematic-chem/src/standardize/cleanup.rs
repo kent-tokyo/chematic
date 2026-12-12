@@ -493,7 +493,7 @@ fn charge_originally_isolated_metals(before: &Molecule, normalized: Molecule) ->
             let (_, bond_idx) = normalized.neighbors(idx).next()?;
             (atom.element.atomic_number() == 8
                 && atom.charge == 0
-                && atom.hydrogen_count.is_none()
+                && matches!(atom.hydrogen_count, None | Some(1))
                 && normalized.degree(idx) == 1
                 && before.degree(idx) == 1
                 && implicit_hcount(&normalized, idx) == 1
@@ -516,6 +516,9 @@ fn charge_originally_isolated_metals(before: &Molecule, normalized: Molecule) ->
     }
     if let Some(oxygen) = balancing_oxygen {
         builder.set_atom_charge(oxygen, -1);
+        if normalized.atom(oxygen).hydrogen_count == Some(1) {
+            builder.set_atom_hydrogen_count(oxygen, Some(0));
+        }
     }
     builder.build()
 }
