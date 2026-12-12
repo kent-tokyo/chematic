@@ -326,3 +326,22 @@ fn unusual_pairs_are_compared_without_panicking() {
         let _ = d.worst();
     }
 }
+
+#[test]
+fn wildcard_non_node_hydrogen_changes_are_not_preserved() {
+    for (a, b) in [
+        ("[*H]C", "*C"),
+        ("[13*H-]C", "[13*-]C"),
+        ("C[*H2]", "C[*H]"),
+    ] {
+        let d = diff_molecules(&smi(a), &smi(b));
+        assert!(!d.same, "{a} vs {b}: {:?}", statuses(&d));
+        assert_eq!(
+            d.status("hydrogens"),
+            Some(DiffStatus::Changed),
+            "{a} vs {b}"
+        );
+    }
+    let unchanged = diff_molecules(&smi("[*H]C"), &smi("C[*H]"));
+    assert!(unchanged.same, "{:?}", statuses(&unchanged));
+}
