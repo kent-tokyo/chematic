@@ -236,6 +236,8 @@ async function runSimilaritySearch(referenceSmiles) {
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
 
+  // A newer import or search owns the cancel button and status now.
+  if (controller !== currentAbortController) return;
   if (!controller.signal.aborted) {
     state.similarityHasRun = true;
     showStatus(`Similarity search complete (ECFP4, radius 2, 2048 bits).`);
