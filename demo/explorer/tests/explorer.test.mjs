@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, parseSmiFileText, sdfEntryToRawRecord } =
+const { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText, sdfEntryToRawRecord } =
   await import(path.join(__dirname, "..", "parser.js"));
 const { applyFilters, buildComparator, matchesFreeText } =
   await import(path.join(__dirname, "..", "table.js"));
@@ -188,6 +188,14 @@ console.log("=== csvRowsToRawRecords ===");
   const rows = [["smiles"], ["CCO"]];
   const records = csvRowsToRawRecords(rows, 0, null);
   assert.deepEqual(records, [{ name: "", smiles: "CCO" }]);
+}
+{
+  const rows = [["name", "smiles"], ["missing", ""], ["", ""], ["ethanol", "CCO"]];
+  assert.deepEqual(csvRowsToRawRecords(rows, 1, 0), [
+    { name: "missing", smiles: "", sourceError: "Missing SMILES in CSV row." },
+    { name: "ethanol", smiles: "CCO" },
+  ]);
+  assert.deepEqual(rows.slice(1).map((row) => csvRowToRawRecord(row, 1, 0)).filter(Boolean), csvRowsToRawRecords(rows, 1, 0));
 }
 console.log("csvRowsToRawRecords: all assertions passed");
 
