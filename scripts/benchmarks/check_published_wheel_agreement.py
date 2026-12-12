@@ -29,6 +29,10 @@ def compare(left, right):
                 or len(item['smarts_decisions']) != item['rows']
                 or len(item['search_results']) != len(item['query_rows'])):
             return {'comparable': False, 'error': 'incomplete decisions or search results'}, 2
+    if 'query_failed_indices' in left or 'query_failed_indices' in right:
+        if not isinstance(left.get('query_failed_indices'), list) or not isinstance(right.get('query_failed_indices'), list):
+            return {'comparable': False, 'missing_results': ['query_failed_indices']}, 2
+        fields += ('query_failed_indices',)
     differences = {}
     for key in fields:
         a, b = left[key], right[key]

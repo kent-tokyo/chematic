@@ -48,3 +48,8 @@ The checker rejects different input conditions or missing decision/results
 arrays (exit 2), reports differing row/query positions (exit 1), and uses exit
 0 only for exact equality of the recorded decisions and results. It does not
 prove that equal host metadata means the processes ran on the same machine.
+
+Later runs also retain individual search latency samples and identify query
+positions rejected during parsing; rejected queries have `null` results and do
+not contribute latency samples. If every query is rejected, the timing summary
+contains null median and p95. The six pilot records above predate these fields.
