@@ -577,6 +577,25 @@ fn emit(
     !plan.stop_on_error
 }
 
+// Hash the original file bytes, including compression, in bounded memory.
+fn input_sha256(path: &Path) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    let mut file = File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut hash = Sha256::new();
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let n = file
+            .read(&mut buf)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        if n == 0 {
+            break;
+        }
+        hash.update(&buf[..n]);
+    }
+    let digest = hash.finalize();
+    Ok(digest.iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
 fn write_checkpoint(
     path: &Path,
     next_index: usize,
@@ -585,11 +604,12 @@ fn write_checkpoint(
     totals: &Totals,
     outputs: serde_json::Value,
     policy: HubCheckPolicy,
+    input_digest: &str,
 ) {
     let doc = serde_json::json!({
         "schema": "chematic-convert-checked-checkpoint/1",
         "next_index": next_index, "byte_offset": offset, "line": line,
-        "totals": totals.json(), "outputs": outputs, "policy": policy,
+        "totals": totals.json(), "outputs": outputs, "policy": policy, "input_sha256": input_digest,
     });
     let tmp = path.with_extension("tmp");
     std::fs::write(&tmp, doc.to_string())
@@ -618,6 +638,12 @@ fn finish(
 
 /// Streamed SDF / SMILES input.
 fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Result<(), String> {
+    // Only checkpointed runs pay the cost of hashing the complete input.
+    let input_digest = if args.batch.checkpoint.is_some() {
+        Some(input_sha256(path)?)
+    } else {
+        None
+    };
     let saved = match (&args.batch.checkpoint, args.batch.resume) {
         (Some(ck), true) => {
             let text = std::fs::read_to_string(ck)
@@ -638,6 +664,12 @@ fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Re
             if saved_policy != plan.policy {
                 return Err(format!(
                     "{}: checkpoint policy differs from --policy",
+                    ck.display()
+                ));
+            }
+            if v.get("input_sha256").and_then(|s| s.as_str()) != input_digest.as_deref() {
+                return Err(format!(
+                    "{}: checkpoint input digest is missing or differs",
                     ck.display()
                 ));
             }
@@ -701,6 +733,7 @@ fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Re
                 &totals,
                 sizes,
                 plan.policy,
+                input_digest.as_deref().expect("checkpoint input digest"),
             );
         }
     }
