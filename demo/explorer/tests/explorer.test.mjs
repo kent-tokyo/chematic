@@ -258,6 +258,8 @@ console.log("=== matchesFreeText ===");
   assert.equal(matchesFreeText(rec, "ibuprofen"), false);
   assert.equal(matchesFreeText(rec, ""), true);
   assert.equal(matchesFreeText(rec, "   "), true);
+  assert.equal(matchesFreeText({ errorMessage: "Invalid ring closure" }, "RING closure"), true);
+  assert.equal(matchesFreeText({ errorMessage: null }, "ring"), false);
 }
 console.log("matchesFreeText: all assertions passed");
 
@@ -306,7 +308,7 @@ console.log("=== applyFilters ===");
   );
 
   // free text
-  assert.deepEqual(applyFilters(records, { text: "B" }).map((r) => r.index), [1]);
+  assert.deepEqual(applyFilters(records, { text: "B" }).map((r) => r.index), [1, 2]);
 
   // similarityMin excludes records with null similarity
   const withSim = [
