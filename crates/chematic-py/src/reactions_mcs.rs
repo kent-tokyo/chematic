@@ -149,12 +149,27 @@ pub(super) fn qmol_to_mol(qmol: &chematic_smarts::QueryMolecule) -> Option<Mol> 
         return None;
     }
 
-    fn extract_atomic_num(q: &AtomQuery) -> Option<u8> {
-        match q {
-            AtomQuery::Primitive(AtomPrimitive::AtomicNum(n)) => Some(*n),
-            AtomQuery::And(lhs, rhs) => extract_atomic_num(lhs).or_else(|| extract_atomic_num(rhs)),
-            AtomQuery::Or(lhs, _) => extract_atomic_num(lhs),
-            _ => None,
+    // MCS emits a concrete element (or the first observed element in an OR)
+    // or an isotope-only wildcard, with any extra constraints in conjunctions.
+    fn apply_atom_query(atom: &mut Atom, query: &AtomQuery) {
+        match query {
+            AtomQuery::Primitive(AtomPrimitive::AtomicNum(number)) => {
+                if let Some(element) = Element::from_atomic_number(*number) {
+                    atom.element = element;
+                    atom.wildcard = false;
+                    atom.hydrogen_count = None;
+                }
+            }
+            AtomQuery::Primitive(AtomPrimitive::Charge(charge)) => atom.charge = *charge,
+            AtomQuery::Primitive(AtomPrimitive::Isotope(mass)) => {
+                atom.isotope = (*mass != 0).then_some(*mass);
+            }
+            AtomQuery::And(lhs, rhs) => {
+                apply_atom_query(atom, lhs);
+                apply_atom_query(atom, rhs);
+            }
+            AtomQuery::Or(lhs, _) => apply_atom_query(atom, lhs),
+            _ => {}
         }
     }
 
@@ -185,21 +200,8 @@ pub(super) fn qmol_to_mol(qmol: &chematic_smarts::QueryMolecule) -> Option<Mol> 
 
     let mut builder = MoleculeBuilder::new();
     for (idx, qa) in qmol.atoms.iter().enumerate() {
-        let number = extract_atomic_num(&qa.query);
-        let mut atom = if let AtomQuery::Primitive(AtomPrimitive::Isotope(mass)) = &qa.query {
-            // atom_compare="isotopes": `[N*]`, any element with label N.
-            let mut atom = Atom::wildcard();
-            atom.isotope = (*mass != 0).then_some(*mass);
-            atom
-        } else if number == Some(0) {
-            Atom::wildcard()
-        } else {
-            Atom::new(
-                number
-                    .and_then(Element::from_atomic_number)
-                    .unwrap_or(Element::C),
-            )
-        };
+        let mut atom = Atom::wildcard();
+        apply_atom_query(&mut atom, &qa.query);
         atom.aromatic = aromatic_atoms[idx];
         builder.add_atom(atom);
     }

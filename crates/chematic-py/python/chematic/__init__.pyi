@@ -6339,7 +6339,11 @@ def find_mcs(
     ``CompareOrderExact``), ``"order"`` (RDKit ``CompareOrder``: single and
     aromatic bonds may match) or ``"any"``.
     Typed choices are :class:`McsAtomCompare` and :class:`McsBondCompare`.
-    The result is a first-input-side concrete projection, not generalized SMARTS.
+    The result is a first-input-side concrete projection. It preserves the
+    formal charge and isotope constraints selected by ``match_charge`` and
+    ``match_isotope``. Isotope-only comparison returns wildcard atoms with
+    their isotope labels. Use :func:`find_mcs_smarts_checked` for a SMARTS
+    query that can represent multiple matching alternatives.
 
     Example::
 

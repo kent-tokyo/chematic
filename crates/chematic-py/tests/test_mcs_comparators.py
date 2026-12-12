@@ -103,3 +103,25 @@ def test_concrete_mcs_projection_uses_first_input_alternative(first, second, opt
     result = ch.find_mcs([ch.from_smiles(first), ch.from_smiles(second)], **options)
     assert result is not None
     assert result.smiles == ch.from_smiles(first).smiles
+
+
+@pytest.mark.parametrize("function", [ch.find_mcs, ch.find_mcs_checked])
+@pytest.mark.parametrize(
+    "first,second,options,expected",
+    [
+        ("C[O-]", "CC[O-]", {"match_charge": True}, "C[O-]"),
+        ("C[O-]", "CC[O-]", {}, "CO"),
+        ("C[13CH3]", "CC[13CH3]", {"match_isotope": True}, "C[13CH3]"),
+        ("C[13CH3]", "CC[13CH3]", {}, "CC"),
+        ("[15NH3+]", "[15PH3+]", {"atom_compare": "isotopes", "match_charge": True}, "[15*+]"),
+    ],
+)
+def test_concrete_mcs_projection_preserves_matched_atom_constraints(
+    function, first, second, options, expected
+):
+    result = function([ch.from_smiles(first), ch.from_smiles(second)], **options)
+    if function is ch.find_mcs_checked:
+        result, timed_out = result
+        assert timed_out is False
+    assert result is not None
+    assert result.smiles == ch.from_smiles(expected).smiles
