@@ -320,8 +320,10 @@ impl Mol {
 
     /// Per-atom structural data for RDKit-compat wrappers.
     ///
-    /// Returns one tuple per heavy atom:
-    /// ``(symbol, atomic_num, formal_charge, is_aromatic, implicit_h, heavy_degree, is_in_ring)``
+    /// Returns one tuple per graph atom, including explicit hydrogen atoms:
+    /// ``(symbol, atomic_num, formal_charge, is_aromatic, non_node_h, degree, is_in_ring)``.
+    /// Wildcards have symbol ``*`` and atomic number 0. The hydrogen count is
+    /// the stored count for wildcards and the computed count for other atoms.
     #[getter]
     fn atom_table(&self) -> Vec<(String, u8, i8, bool, u8, usize, bool)> {
         use chematic_core::AtomIdx;
@@ -338,11 +340,24 @@ impl Mol {
                 let idx = AtomIdx(i as u32);
                 let atom = mol.atom(idx);
                 (
-                    atom.element.symbol().to_string(),
-                    atom.element.atomic_number(),
+                    if atom.wildcard {
+                        "*"
+                    } else {
+                        atom.element.symbol()
+                    }
+                    .to_string(),
+                    if atom.wildcard {
+                        0
+                    } else {
+                        atom.element.atomic_number()
+                    },
                     atom.charge,
                     atom.aromatic,
-                    chematic_core::implicit_hcount(mol, idx),
+                    if atom.wildcard {
+                        atom.hydrogen_count.unwrap_or(0)
+                    } else {
+                        chematic_core::implicit_hcount(mol, idx)
+                    },
                     mol.degree(idx),
                     ring_atoms.contains(&idx),
                 )

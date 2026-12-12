@@ -89,6 +89,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - CIF symmetry operations written with decimal translations (`-x,y+0.5,-z+0.5`)
   are read: a decimal within 1e-3 of a fraction with denominator 1, 2, 3, 4,
   6, 8 or 12 counts as that fraction. Other decimals are still refused.
+- Python `Mol.atom_table` and its RDKit-compatible atom wrapper now report
+  wildcard atoms as `*` with atomic number 0, including their stored H count.
 - `cif_molecules` (found on the consumed COD v2 set): a Be, group 13, 14
   or 15 centre bonded past its highest valence is an "ate" anion (PF6-,
   AlR4-, SiO5-, SnS6 2-, BeCl4 2-) instead of an RDKit-invalid neutral
