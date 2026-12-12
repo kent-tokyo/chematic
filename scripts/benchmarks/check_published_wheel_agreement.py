@@ -6,11 +6,65 @@ conditions differ. Host metadata equality does not prove the hosts are identical
 """
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
 CONDITIONS = ('schema', 'corpus_sha256', 'rows', 'patterns', 'query_rows', 'threshold',
-              'machine', 'platform', 'python', 'thread_settings')
+              'machine', 'platform', 'python', 'thread_settings', 'cpu_count')
+
+
+def validate_smarts_evidence(item):
+    patterns = item['patterns']
+    if not isinstance(patterns, list) or not all(isinstance(p, str) for p in patterns):
+        return False
+    rows = item['rows']
+    failures = item['parse_failed_indices']
+    if (any(type(i) is not int or i < 0 or i >= rows for i in failures)
+            or sorted(set(failures)) != failures):
+        return False
+    failed = set(failures)
+    for i, decision in enumerate(item['smarts_decisions']):
+        if i in failed:
+            if decision is not None:
+                return False
+        elif (not isinstance(decision, list)
+              or any(type(j) is not int or j < 0 or j >= len(patterns) for j in decision)
+              or sorted(set(decision)) != decision):
+            return False
+    return True
+
+
+def validate_search_evidence(item):
+    rows = item['rows']
+    rejected = item['failed_indices']
+    queries = item['query_rows']
+    if (any(type(i) is not int or i < 0 or i >= rows for i in rejected)
+            or sorted(set(rejected)) != rejected
+            or any(type(i) is not int or i < 0 or i >= rows for i in queries)):
+        return False
+    refused = item.get('query_failed_indices', [])
+    if (not isinstance(refused, list) or any(type(i) is not int or i < 0 or i >= len(queries) for i in refused)
+            or sorted(set(refused)) != refused):
+        return False
+    refused = set(refused)
+    rejected = set(rejected)
+    for query, hits in enumerate(item['search_results']):
+        if query in refused:
+            if hits is not None:
+                return False
+            continue
+        if not isinstance(hits, list):
+            return False
+        seen = set()
+        for hit in hits:
+            if (not isinstance(hit, list) or len(hit) != 2 or type(hit[0]) is not int
+                    or hit[0] < 0 or hit[0] >= rows or hit[0] in rejected or hit[0] in seen
+                    or isinstance(hit[1], bool) or not isinstance(hit[1], (int, float))
+                    or not math.isfinite(hit[1]) or not 0 <= hit[1] <= 1):
+                return False
+            seen.add(hit[0])
+    return True
 
 
 def compare(left, right):
@@ -21,6 +75,8 @@ def compare(left, right):
     missing = [key for key in fields if not isinstance(left.get(key), list) or not isinstance(right.get(key), list)]
     if missing:
         return {'comparable': False, 'missing_results': missing}, 2
+    if any(type(item['cpu_count']) is not int or item['cpu_count'] < 1 for item in (left, right)):
+        return {'comparable': False, 'error': 'invalid CPU count'}, 2
     if left['schema'] != 'chematic-published-wheel-comparison/1':
         return {'comparable': False, 'error': 'unsupported schema'}, 2
     for item in (left, right):
@@ -29,6 +85,14 @@ def compare(left, right):
                 or len(item['smarts_decisions']) != item['rows']
                 or len(item['search_results']) != len(item['query_rows'])):
             return {'comparable': False, 'error': 'incomplete decisions or search results'}, 2
+    if not all(validate_smarts_evidence(item) for item in (left, right)):
+        return {'comparable': False, 'error': 'invalid SMARTS evidence'}, 2
+    if 'query_failed_indices' in left or 'query_failed_indices' in right:
+        if not isinstance(left.get('query_failed_indices'), list) or not isinstance(right.get('query_failed_indices'), list):
+            return {'comparable': False, 'missing_results': ['query_failed_indices']}, 2
+        fields += ('query_failed_indices',)
+    if not all(validate_search_evidence(item) for item in (left, right)):
+        return {'comparable': False, 'error': 'invalid search evidence'}, 2
     differences = {}
     for key in fields:
         a, b = left[key], right[key]

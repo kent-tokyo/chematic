@@ -27,6 +27,8 @@ def digest(data):
 
 
 def stats(samples):
+    if not samples:
+        return {'median_ms': None, 'p95_ms': None, 'samples': 0}
     ordered = sorted(samples)
     return {"median_ms": statistics.median(ordered), "p95_ms": ordered[math.ceil(len(ordered) * .95) - 1], "samples": len(ordered)}
 
@@ -62,9 +64,19 @@ def main():
     build_ms = (time.perf_counter_ns() - t) / 1e6
     failed = list(index.failed_indices())
     timings, all_hits = [], []
+    query_failed_indices = []
+    for position, query in enumerate(query_smiles):
+        try:
+            chematic.from_smiles(query)
+        except ValueError:
+            query_failed_indices.append(position)
+    query_failed_set = set(query_failed_indices)
     for _ in range(a.repeats):
         round_hits = []
-        for query in query_smiles:
+        for position, query in enumerate(query_smiles):
+            if position in query_failed_set:
+                round_hits.append(None)
+                continue
             t = time.perf_counter_ns()
             hits = index.search_threshold(query, a.threshold, k=len(index))
             timings.append((time.perf_counter_ns() - t) / 1e6)
@@ -96,7 +108,8 @@ def main():
         'corpus_sha256': digest(raw), 'corpus_path': str(a.corpus), 'rows': len(rows),
         'patterns': PATTERNS, 'query_rows': query_rows, 'threshold': a.threshold,
         'index_build_ms': build_ms, 'index_rows': len(index), 'failed_indices': failed,
-        'search_ms': stats(timings), 'search_results': all_hits[0],
+        'search_ms': stats(timings), 'search_samples_ms': timings,
+        'query_failed_indices': query_failed_indices, 'search_results': all_hits[0],
         'smarts_parse_and_match_ms': smarts_ms, 'smarts_decisions': decisions,
         'parse_failed_indices': parse_failures, 'peak_rss_bytes': rss_bytes,
     }
