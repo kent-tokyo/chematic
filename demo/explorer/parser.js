@@ -139,3 +139,14 @@ export function parseSmiFileText(text) {
 }
 
 export { SMILES_COLUMN_CANDIDATES, NAME_COLUMN_CANDIDATES };
+
+/** Keep SDF record positions and a parser error for rejected records. */
+export function sdfEntryToRawRecord(entry) {
+  const index = entry.input_index;
+  if (entry.status === 'accepted' && entry.record) {
+    return { index, name: entry.record.name, smiles: entry.record.smiles };
+  }
+  const reason = typeof entry.error === 'string' && entry.error.trim()
+    ? entry.error : 'SDF record was rejected before descriptor analysis.';
+  return { index, name: `SDF record ${index + 1}`, smiles: '', sourceError: reason };
+}

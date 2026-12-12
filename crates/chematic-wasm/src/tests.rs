@@ -2631,6 +2631,16 @@ fn sdf_records_batch_json_is_ordered_and_resumable() {
 }
 
 #[test]
+fn sdf_batch_rejection_contains_the_parser_error() {
+    let input = "bad\n  chematic\n\nnot a counts line\n$$$$\n";
+    let value: serde_json::Value =
+        serde_json::from_str(&sdf_records_batch_json(input, 0, 1).unwrap()).unwrap();
+    assert_eq!(value["records"][0]["status"], "rejected");
+    assert_eq!(value["records"][0]["input_index"], 0);
+    assert!(!value["records"][0]["error"].as_str().unwrap().is_empty());
+}
+
+#[test]
 fn sdf_to_records_json_escapes_special_chars() {
     let sdf = concat!(
         "mol\n",
