@@ -53,7 +53,15 @@ def max_dev(a, b):
         return math.inf
     dev = 0.0
     for fa, fb in zip(a, b):
+        if not isinstance(fa.get("positions"), list) or not isinstance(fb.get("positions"), list):
+            return math.inf
+        for frame in (fa, fb):
+            for key in ("velocities", "forces"):
+                if frame.get(key) is not None and len(frame[key]) != len(frame["positions"]):
+                    return math.inf
         if (fa.get("step"), fa.get("time_ps")) != (fb.get("step"), fb.get("time_ps")):
+            return math.inf
+        if fa.get("time_ps") is not None and not math.isfinite(fa["time_ps"]):
             return math.inf
         for key in KEYS:
             x, y = fa.get(key), fb.get(key)
@@ -61,9 +69,15 @@ def max_dev(a, b):
                 return math.inf
             if x is None:
                 continue
-            if len(x) != len(y):
+            if len(x) != len(y) or (key == "cell" and len(x) != 3):
                 return math.inf
-            dev = max(dev, max(abs(p - q) for r, s in zip(x, y) for p, q in zip(r, s)))
+            for r, s in zip(x, y):
+                if len(r) != 3 or len(s) != 3:
+                    return math.inf
+                for p, q in zip(r, s):
+                    if not math.isfinite(p) or not math.isfinite(q):
+                        return math.inf
+                    dev = max(dev, abs(p - q))
     return dev
 
 
@@ -91,15 +105,21 @@ def main():
         if fmt not in ("xtc", "trr", "dcd"):
             continue
         p, c, w = py_read(path, fmt), cli_read(args.cli, path, fmt), wasm_read(args.wasm_pkg, path, fmt)
+        if not p:
+            raise ValueError(f"{path.name} produced no frames")
         row = {"file": path.name, "frames": len(p), "cli_dev": max_dev(p, c), "wasm_dev": max_dev(p, w),
                "exact": p == c == w}
         if fmt in oracle:
-            row["mdanalysis_dev"] = max(abs(a - b) for fr, ref in zip(p, oracle[fmt])
-                                        for r, s in zip(fr["positions"], ref["positions"])
-                                        for a, b in zip(r, s))
+            positions = [{"positions": frame["positions"]} for frame in p]
+            reference = [{"positions": frame["positions"]} for frame in oracle[fmt]]
+            row["mdanalysis_dev"] = max_dev(positions, reference)
             ok &= row["mdanalysis_dev"] <= 1e-5
         ok &= row["cli_dev"] <= 1e-9 and row["wasm_dev"] <= 1e-9
         reading.append(row)
+
+    formats = {Path(row["file"]).suffix[1:] for row in reading}
+    if formats != {"xtc", "trr", "dcd"}:
+        raise ValueError(f"missing trajectory fixture formats: {sorted({'xtc', 'trr', 'dcd'} - formats)}")
 
     writing = []
     tol = {"xtc": 0.006, "trr": 1e-4, "dcd": 1e-4}

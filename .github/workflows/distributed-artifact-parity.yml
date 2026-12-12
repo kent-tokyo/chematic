@@ -22,6 +22,7 @@ on:
       - crates/chematic-wasm/src/trajectory_io.rs
       - crates/chematic-cli/src/trajectory_json.rs
       - scripts/validation/distributed_trajectory_parity.py
+      - scripts/validation/tests/test_distributed_trajectory_parity.py
       - scripts/validation/trajectory_wasm_io.cjs
       - scripts/validation/distributed_standard_inchi_parity.py
       - scripts/validation/standard_inchi_wasm_batch.cjs
@@ -62,6 +63,8 @@ jobs:
           cargo build --locked --release -p chematic-cli
           (cd crates/chematic-wasm && wasm-pack build --target nodejs --out-dir pkg-node --release -- --features trajectory,standard-inchi)
           git rev-parse HEAD | tee source-sha.txt
+      - name: Trajectory comparison regression tests
+        run: python -m unittest scripts.validation.tests.test_distributed_trajectory_parity
       - name: Checked MOL2, rdkit-js 10k rows 0-999
         run: |
           set -o pipefail
