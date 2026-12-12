@@ -131,12 +131,18 @@ def main():
     smiles = lines[args.start:args.stop]
     wasm = via_wasm(args.wasm_pkg, smiles)
     rows, methods, rd, exact, max_dev, coord_dev = [], Counter(), Counter(), 0, 0.0, Counter()
+    successful, shared_refusals = 0, 0
     for i, (s, w) in enumerate(zip(smiles, wasm)):
         py, cli = via_python(s), via_cli(args.cli, s)
-        exact += py == cli == w
+        refused = ["error" in result or not result.get("records") or
+                   all(record.get("text") is None for record in result["records"])
+                   for result in (py, cli, w)]
+        shared_refusals += all(refused)
+        successful += not any(refused)
+        exact += py == cli == w and not any(refused)
         dev = [deviation(py, cli), deviation(py, w)]
-        same = None not in dev
-        if same:
+        same = None not in dev and (all(refused) or not any(refused))
+        if same and not any(refused):
             max_dev = max(max_dev, *dev)
             coord_dev[min(k for k in DEV_BINS if k >= max(dev))] += 1
         rec = (py.get("records") or [{}])[0]
@@ -149,6 +155,8 @@ def main():
         "chematic": chematic.__version__,
         "molecules": len(smiles),
         "surfaces_differ": len(rows),
+        "successful": successful,
+        "shared_refusals": shared_refusals,
         "surfaces_identical_text": exact,
         "max_number_deviation": max_dev,
         "molecules_by_max_deviation": {f"<={k:g}": coord_dev[k] for k in DEV_BINS},
@@ -170,7 +178,7 @@ def main():
             else:
                 diff[name] = str(other)[:300]
         print(json.dumps({"row": r["row"], "smiles": r["smiles"], "differs_from_python": diff}))
-    return 1 if rows else 0
+    return 1 if rows or not successful else 0
 
 
 if __name__ == "__main__":
