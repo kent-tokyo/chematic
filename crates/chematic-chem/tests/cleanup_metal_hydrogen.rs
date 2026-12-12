@@ -202,3 +202,45 @@ fn refuses_unrepresentable_metal_tetrahedral_stereo_for_both_spellings() {
         );
     }
 }
+
+#[test]
+fn isolated_alkali_cleanup_is_independent_of_oh_hydrogen_spelling() {
+    for (variants, expected) in [
+        (["CO.[K]", "C[OH].[K]", "C[O]([H]).[K]"], "C[O-].[K+]"),
+        (
+            [
+                "c1ccccc1O.[Na]",
+                "c1ccccc1[OH].[Na]",
+                "c1ccccc1[O]([H]).[Na]",
+            ],
+            "[Na+].[O-]c1ccccc1",
+        ),
+        (
+            ["C[18OH].[Li]", "C[18O]([H]).[Li]", "[Li+].C[18O-]"],
+            "C[18O-].[Li+]",
+        ),
+    ] {
+        for input in variants {
+            let cleaned = cleanup(&parse(input).unwrap()).unwrap();
+            let result = rdkit_cleanup_canonical_smiles(&cleaned).unwrap();
+            assert_eq!(result, expected, "{input}");
+            assert_eq!(
+                rdkit_cleanup_canonical_smiles(&cleanup(&cleaned).unwrap()).unwrap(),
+                result,
+                "{input}"
+            );
+        }
+    }
+}
+
+#[test]
+fn bracket_oh_balancing_keeps_ambiguous_and_already_charged_cases_bounded() {
+    for (input, expected) in [("C[OH].C[OH].[K]", "CO.CO.[K+]"), ("C[OH].[K+]", "CO.[K+]")] {
+        let cleaned = cleanup(&parse(input).unwrap()).unwrap();
+        assert_eq!(
+            rdkit_cleanup_canonical_smiles(&cleaned).as_deref(),
+            Ok(expected),
+            "{input}"
+        );
+    }
+}
