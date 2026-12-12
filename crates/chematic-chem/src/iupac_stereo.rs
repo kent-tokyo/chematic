@@ -1,6 +1,7 @@
 //! IUPAC naming with CIP stereo prefix.
 //!
 //! Wraps [`chematic_iupac::name`] and prepends `(R)-`, `(S)-`, `(E)-`, `(Z)-`,
+//! pseudoasymmetric `r`/`s` (as in `(2R,3r,4S)-`),
 //! or multi-centre descriptors like `(1R,2S)-` when the molecule contains
 //! CIP-assigned stereocentres or stereogenic double bonds.
 
@@ -44,6 +45,9 @@ pub fn iupac_name_stereo(mol: &Molecule) -> Result<String, IupacError> {
         .filter_map(|&(idx, code)| match code {
             CipCode::R => Some((vec![idx], 'R')),
             CipCode::S => Some((vec![idx], 'S')),
+            // Pseudoasymmetric centres (Rule 5) take lowercase r/s.
+            CipCode::LowerR => Some((vec![idx], 'r')),
+            CipCode::LowerS => Some((vec![idx], 's')),
             CipCode::E | CipCode::Z => {
                 let partner = mol
                     .neighbors(idx)
@@ -54,7 +58,6 @@ pub fn iupac_name_stereo(mol: &Molecule) -> Result<String, IupacError> {
                     if code == CipCode::E { 'E' } else { 'Z' },
                 ))
             }
-            _ => None,
         })
         .collect();
 
@@ -65,8 +68,8 @@ pub fn iupac_name_stereo(mol: &Molecule) -> Result<String, IupacError> {
     }
 
     // IUPAC P-31.1.4.3.4/5: at the first point of difference, Z gets the
-    // lower locant before E, and R before S.
-    let rank = |c: char| matches!(c, 'E' | 'S') as u8;
+    // lower locant before E, R before S and r before s.
+    let rank = |c: char| matches!(c, 'E' | 'S' | 's') as u8;
 
     // Each valid numbering gives every descriptor a locant; pick the
     // lowest locant set, then Z/R before E/S at the first difference.
@@ -173,6 +176,42 @@ mod tests {
         assert_eq!(
             iupac_name_stereo(&mol).unwrap(),
             "(2S,3S)-2,3-dichlorobutane"
+        );
+    }
+
+    #[test]
+    fn meso_diol_name_does_not_depend_on_atom_order() {
+        // meso-butane-2,3-diol: R takes locant 2 in every spelling
+        // (it used to flip between (2R,3S) and (2S,3R)).
+        for smi in [
+            "C[C@H](O)[C@@H](C)O",
+            "C[C@@H](O)[C@H](C)O",
+            "O[C@@H](C)[C@@H](C)O",
+            "O[C@H]([C@H](O)C)C",
+        ] {
+            assert_eq!(
+                iupac_name_stereo(&parse(smi).unwrap()).unwrap(),
+                "(2R,3S)-butane-2,3-diol",
+                "{smi}"
+            );
+        }
+    }
+
+    #[test]
+    fn pseudoasymmetric_centre_gets_lowercase_r_or_s() {
+        // RDKit rdCIPLabeler: atom 3 = s / r (Rule 5).
+        assert_eq!(
+            iupac_name_stereo(&parse("C[C@H](O)[C@H](O)[C@@H](C)O").unwrap()).unwrap(),
+            "(2R,3s,4S)-pentane-2,3,4-triol"
+        );
+        // Xylitol (r) and its C3 epimer ribitol (s).
+        assert_eq!(
+            iupac_name_stereo(&parse("OC[C@H](O)[C@@H](O)[C@H](O)CO").unwrap()).unwrap(),
+            "(2R,3r,4S)-pentane-1,2,3,4,5-pentaol"
+        );
+        assert_eq!(
+            iupac_name_stereo(&parse("OC[C@H](O)[C@H](O)[C@H](O)CO").unwrap()).unwrap(),
+            "(2R,3s,4S)-pentane-1,2,3,4,5-pentaol"
         );
     }
 

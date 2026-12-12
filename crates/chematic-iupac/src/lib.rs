@@ -143,6 +143,11 @@ impl<'a> Namer<'a> {
         }
     }
 
+    /// Record several equally valid parent-chain numberings at once.
+    fn record_numberings(&self, chains: &[Vec<AtomIdx>]) {
+        *self.numberings.borrow_mut() = chains.to_vec();
+    }
+
     fn name(&self) -> Result<String, IupacError> {
         let mol = self.mol;
         // Isotopes, radicals, dummy atoms and charges (outside a 1:1 salt)
