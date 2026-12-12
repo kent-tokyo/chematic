@@ -161,6 +161,7 @@ function resetSimilarityControls() {
 }
 
 async function processRawRecords(rawRecords) {
+  $("explorer-detail")?.classList.add("hidden");
   resetSimilarityControls();
   clearError();
   if (currentAbortController) currentAbortController.abort();
@@ -541,6 +542,7 @@ async function loadCsvFile(file) {
   let started = false;
 
   const start = () => {
+    $("explorer-detail")?.classList.add("hidden");
     resetSimilarityControls();
     started = true;
     state.records = [];
@@ -672,6 +674,7 @@ function showColumnPicker(rows) {
 }
 
 async function loadSdfText(text) {
+  $("explorer-detail")?.classList.add("hidden");
   resetSimilarityControls();
   clearError();
   if (currentAbortController) currentAbortController.abort();
