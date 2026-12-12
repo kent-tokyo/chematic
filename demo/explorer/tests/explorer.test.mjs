@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, parseSmiFileText } =
+const { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, parseSmiFileText, sdfEntryToRawRecord } =
   await import(path.join(__dirname, "..", "parser.js"));
 const { applyFilters, buildComparator, matchesFreeText } =
   await import(path.join(__dirname, "..", "table.js"));
@@ -386,3 +386,8 @@ console.log("=== exportToCsv ===");
 console.log("exportToCsv: all assertions passed");
 
 console.log("\nexplorer.test.mjs: all assertions passed");
+
+// SDF errors remain tied to their source record and visible to the worker.
+assert.deepEqual(sdfEntryToRawRecord({ input_index: 3, status: 'rejected', error: 'Invalid count line' }),
+  { index: 3, name: 'SDF record 4', smiles: '', sourceError: 'Invalid count line' });
+assert.match(sdfEntryToRawRecord({ input_index: 1, status: 'rejected' }).sourceError, /rejected/);
