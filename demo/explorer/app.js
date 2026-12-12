@@ -2,6 +2,7 @@ import { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, pars
 import { applyFilters, buildComparator, renderTable } from "./table.js";
 import { exportToCsv, downloadCsv } from "./export.js";
 import {
+  countProcessedRecords,
   formatBatchOutcome,
   formatStreamingBatchOutcome,
   summarizeKnownLengthBatch,
@@ -649,17 +650,16 @@ async function loadSdfText(text) {
       if (batch.offset !== offset || batch.next_offset < offset) {
         throw new Error("SDF batch did not advance deterministically.");
       }
-      const rawRecords = batch.records.map((entry) => {
-        if (entry.status !== "accepted" || !entry.record) rejected += 1;
-        return sdfEntryToRawRecord(entry);
-      });
+      const rawRecords = batch.records.map(sdfEntryToRawRecord);
       const records = await parseChunkInWorker(rawRecords, offset);
       if (controller.signal.aborted) {
         showStatus(`Cancelled after SDF record ${offset}. ${accepted} loaded, ${rejected} rejected.`);
         break;
       }
+      const counts = countProcessedRecords(records);
       state.records.push(...records);
-      accepted += records.filter((record) => record.status === "ok").length;
+      accepted += counts.accepted;
+      rejected += counts.rejected;
       offset = batch.next_offset;
       showStatus(`Reading SDF… ${offset} records inspected; ${accepted} loaded, ${rejected} rejected.`);
       if (offset % renderProgressStride(offset) === 0 || batch.status === "complete") renderAll();

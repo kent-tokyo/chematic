@@ -101,3 +101,15 @@ export function formatStreamingBatchOutcome(outcome, { acceptedCount, rejectedCo
     : `${outcome.unprocessedObservedCount} observed row${outcome.unprocessedObservedCount === 1 ? "" : "s"} not processed`;
   return `${loaded}; ${observed}; unread input=${outcome.unreadInput} (${outcome.terminalReason}; complete=false).`;
 }
+
+// Count terminal Worker results, including source-level and analysis failures.
+export function countProcessedRecords(records) {
+  let accepted = 0;
+  let rejected = 0;
+  for (const record of records) {
+    if (record.status === "ok") accepted += 1;
+    else if (record.status === "error") rejected += 1;
+    else throw new TypeError("record has no terminal status");
+  }
+  return { accepted, rejected };
+}
