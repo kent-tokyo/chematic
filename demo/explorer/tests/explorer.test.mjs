@@ -579,3 +579,26 @@ assert.throws(() => formatSimilarityOutcome(1, 3, 0, false), /invalid/);
   assert.throws(() => truncated(undefined, true), TypeError);
   assert.throws(() => createCsvDecoder()(Uint8Array.from([0xff])), TypeError);
 }
+
+// Bare quotes cannot delimit a CSV field after unquoted content has begun.
+{
+  assert.throws(() => parseCsvText('smiles,name\nCCO,bad"name\n'),
+    (error) => error instanceof CsvSyntaxError && error.line === 2);
+  const parser = new CsvStreamParser();
+  parser.push('smiles,name\r\nCCO,ba');
+  assert.throws(() => parser.push('d"name'),
+    (error) => error instanceof CsvSyntaxError && error.line === 2);
+  assert.deepEqual(parseCsvText('smiles,name\nCCO,"a""b"\n')[1], ['CCO', 'a"b']);
+}
+
+{
+  const parser = new CsvStreamParser();
+  try {
+    parser.push('smiles,name\nCCO,good\nC,bad"quote\n');
+    assert.fail('expected a syntax error');
+  } catch (error) {
+    assert.ok(error instanceof CsvSyntaxError);
+    assert.deepEqual(error.completedRows.map((row) => [...row]), [['smiles', 'name'], ['CCO', 'good']]);
+    assert.deepEqual(error.completedRows.map((row) => row.sourceLine), [1, 2]);
+  }
+}
