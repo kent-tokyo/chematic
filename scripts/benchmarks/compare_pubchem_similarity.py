@@ -35,12 +35,22 @@ def main() -> None:
             raise ValueError(f'incomplete block {block_id}')
         if len({x['rows'] for x in arms.values()}) != 1:
             raise ValueError(f'index size differs in block {block_id}')
+        expected_positions = None
+        expected_cids = None
         for threshold in ('0.7', '0.9', '0.99', '1.0'):
             maps = {arm: {q['position']: q for q in value['records'][threshold]}
                     for arm, value in arms.items()}
+            if any(len(maps[arm]) != len(value['records'][threshold]) for arm, value in arms.items()):
+                raise ValueError(f'duplicate query position in block {block_id}')
             if not maps['base'] or len({tuple(sorted(m)) for m in maps.values()}) != 1:
                 raise ValueError(f'query positions are empty or differ in block {block_id}')
-            for position in sorted(maps['base']):
+            positions = tuple(sorted(maps['base']))
+            cids = tuple(maps['base'][pos]['cid'] for pos in positions)
+            if expected_positions is None:
+                expected_positions, expected_cids = positions, cids
+            elif positions != expected_positions or cids != expected_cids:
+                raise ValueError(f'query coverage differs between thresholds in block {block_id}')
+            for position in positions:
                 b, c, f = (maps[arm][position] for arm in ('base', 'candidate', 'fpsim2'))
                 if len({b['cid'], c['cid'], f['cid']}) != 1:
                     raise ValueError('query CID mismatch')
@@ -74,6 +84,11 @@ def main() -> None:
                 timing.setdefault(threshold, []).append((b['time_ns'], c['time_ns'], f['time_ns']))
         baseline_top = arms['base']['records']['top10']
         candidate_top = arms['candidate']['records']['top10']
+        if (tuple(q['position'] for q in baseline_top) != expected_positions
+                or tuple(q['position'] for q in candidate_top) != expected_positions
+                or tuple(q['cid'] for q in baseline_top) != expected_cids
+                or tuple(q['cid'] for q in candidate_top) != expected_cids):
+            raise ValueError(f'top10 query coverage differs in block {block_id}')
         for b, c in zip(baseline_top, candidate_top, strict=True):
             if b['position'] != c['position'] or b['hits'] != c['hits']:
                 mismatches.append({'block': block_id, 'position': b['position'],
