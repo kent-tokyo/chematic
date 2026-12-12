@@ -605,11 +605,12 @@ fn write_checkpoint(
     outputs: serde_json::Value,
     policy: HubCheckPolicy,
     input_digest: &str,
+    configuration: &serde_json::Value,
 ) {
     let doc = serde_json::json!({
         "schema": "chematic-convert-checked-checkpoint/1",
         "next_index": next_index, "byte_offset": offset, "line": line,
-        "totals": totals.json(), "outputs": outputs, "policy": policy, "input_sha256": input_digest,
+        "totals": totals.json(), "outputs": outputs, "policy": policy, "input_sha256": input_digest, "configuration": configuration,
     });
     let tmp = path.with_extension("tmp");
     std::fs::write(&tmp, doc.to_string())
@@ -638,6 +639,14 @@ fn finish(
 
 /// Streamed SDF / SMILES input.
 fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Result<(), String> {
+    let configuration = serde_json::json!({
+        "input_format": plan.input_format,
+        "output_format": plan.output_format,
+        "all_frames": args.all_frames,
+        "perceive_bonds": !args.no_bond_perception,
+        "pdb_explicit_connectivity": args.pdb_explicit_connectivity,
+        "on_error_stop": plan.stop_on_error,
+    });
     // Only checkpointed runs pay the cost of hashing the complete input.
     let input_digest = if args.batch.checkpoint.is_some() {
         Some(input_sha256(path)?)
@@ -670,6 +679,12 @@ fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Re
             if v.get("input_sha256").and_then(|s| s.as_str()) != input_digest.as_deref() {
                 return Err(format!(
                     "{}: checkpoint input digest is missing or differs",
+                    ck.display()
+                ));
+            }
+            if v.get("configuration") != Some(&configuration) {
+                return Err(format!(
+                    "{}: checkpoint conversion configuration is missing or differs",
                     ck.display()
                 ));
             }
@@ -734,6 +749,7 @@ fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Re
                 sizes,
                 plan.policy,
                 input_digest.as_deref().expect("checkpoint input digest"),
+                &configuration,
             );
         }
     }

@@ -122,7 +122,8 @@ $ chematic convert --input-format auto --output-format auto --checked \
 | `--jobs N` | Worker threads (default: all cores). Output order is always input order. |
 
 Checkpoints record the chemical policy and a SHA-256 digest of the complete
-input file (including compressed bytes). Resume checks both before opening
+input file (including compressed bytes), formats and conversion options. Resume
+checks these before opening
 output files. Checkpointed runs read the input once for hashing before
 conversion; files must not change during a run. Older checkpoints without a
 policy or digest cannot be resumed; start a new conversion.

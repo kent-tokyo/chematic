@@ -240,6 +240,21 @@ fn streamed_checkpoint_and_resume() {
     assert_eq!(std::fs::read(&out).unwrap(), before_input_change);
     std::fs::write(&smi, &text).unwrap();
 
+    // Conversion settings cannot change midway through one output.
+    let before_settings_change = std::fs::read(&out).unwrap();
+    let mut changed_settings = resume.clone();
+    changed_settings.push("--all-frames");
+    let bad = chematic(&changed_settings, "");
+    assert_ne!(bad.status.code(), Some(0), "{bad:?}");
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("checkpoint conversion configuration"));
+    assert_eq!(std::fs::read(&out).unwrap(), before_settings_change);
+    let mut changed_format = resume.clone();
+    changed_format[5] = "smi";
+    let bad = chematic(&changed_format, "");
+    assert_ne!(bad.status.code(), Some(0), "{bad:?}");
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("checkpoint conversion configuration"));
+    assert_eq!(std::fs::read(&out).unwrap(), before_settings_change);
+
     // A changed policy must be rejected before output files are opened or truncated.
     let before = std::fs::read(&out).unwrap();
     let mut changed = resume.clone();
