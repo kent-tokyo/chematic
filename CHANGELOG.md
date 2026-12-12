@@ -8,6 +8,40 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- WASM `MolHandle.rdkit_mmff_energy(coords_json, variant)` and
+  `rdkit_mmff_optimize_json(coords_json, max_iters, variant)`: RDKit-compatible
+  MMFF94/MMFF94s energy and `MMFFOptimizeMolecule` at caller coordinates, the
+  same kernels as Python `Mol.rdkit_mmff_energy` / `rdkit_mmff_optimize`.
+
+### Fixed
+
+- RDKit-compatible MMFF94 typing now follows RDKit 2026.09 for halogens:
+  2-coordinate or charged iodine, iodide and other non-terminal halogens are
+  left untyped (MMFF94 setup fails, as `MMFFHasAllMoleculeParams` is False
+  in RDKit), isolated neutral halogens take the halide type, and the
+  perchlorate chlorine type needs four oxygen neighbours. Found by the new
+  cross-platform 3D lane (RDKit.js 10k sample row `[I]1C2=C(C=CC=C2)C3=C1C=CC=C3`).
+
+### Validation
+
+- `cross-platform-rdkit-parity.yml` gains a 3D lane: on Linux, macOS arm64
+  and Windows runners, seeded ETKDGv3 coordinates (seed 42, within 0.01 Å),
+  MMFF94 energy at RDKit's coordinates and `MMFFOptimizeMolecule` from them
+  are compared with the same-platform RDKit 2026.09.3 wheel on a 500-row
+  RDKit.js 10k sample, and the WASM package is compared with Linux RDKit on
+  the same inputs (`scripts/validation/rdkit_3d_platform_parity.py`,
+  `rdkit_3d_wasm_parity.cjs`). First results: Windows matches RDKit exactly
+  (ETKDG 492/492, MMFF energy 492/492, MMFF optimize 479/479, maximum
+  difference 0). On macOS arm64, MMFF energies agree for 492/492 (within
+  1e-11), but seeded coordinates agree for only 206/492 and optimized
+  coordinates for 469/479: RDKit's clang build fuses multiply-adds where the
+  compiler chooses. There, only energies are gated. A smoothed-bounds lane
+  shows where the paths first diverge: bounds are bit-identical on Linux and
+  Windows (492/492) but on macOS arm64 only 8/492 (differences up to
+  1.4e-14 Å). The WASM build matches MMFF energies 492/492 (within 2e-13).
+
 ## [1.3.5] - 2026-12-11
 
 ### Compatibility
