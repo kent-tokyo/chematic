@@ -95,3 +95,11 @@ fn matches_independent_mdanalysis_distances() {
         assert!((a - b).abs() < 1e-10);
     }
 }
+
+#[test]
+fn refuses_nonfinite_rdf_after_normalization() {
+    let mut rdf = RdfAccumulator::new(2, &[0], &[1], 1e-103, 1, 1).unwrap();
+    rdf.push(&frame(10., vec![[0., 0., 0.], [0., 0., 0.]]))
+        .unwrap();
+    assert!(matches!(rdf.result(), Err(RdfError::NumericOverflow)));
+}
