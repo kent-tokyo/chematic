@@ -148,7 +148,7 @@ The full 1,000,000-row ChEMBL 36 sample
 (`cc930e48a5250ed8e24dc22aeab7fe64db5157118ff5e301fe0836a8840375b6`)
 completed canonical SMILES on the published chematic wheel with zero
 failures. On this host the mean was 44.94 µs, p99.9 was 813.60 µs, and the
-maximum was 10.96 s (`CHEMBL2179464`, row 725747). The remaining
+maximum was 10.96 s (`CHEMBL558359`, row 725747). The remaining
 worst-case latency is therefore still a release follow-up. The published
 wheel averaged 7.744 ms per query on the one-million-fingerprint index
 and 0.335 ms on the 50,000-fingerprint index (100 queries, Morgan radius 2,
