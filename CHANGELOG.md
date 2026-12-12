@@ -82,6 +82,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Prefixes that alphabetize alike (`butyl`, `tert-butyl`) and symmetric
   chains now get one fixed numbering (`1-butyl-4-tert-butylbenzene`,
   `2-bromo-4-chloropentane`) whatever the atom order.
+- V2000 MOL/SDF output preserves representable non-node hydrogen counts on
+  unlabeled wildcard atoms using the atom valence field.
 - `iupac_name_stereo`: meso compounds no longer change name with atom order
   (`(2R,3S)-butane-2,3-diol` every time, never `(2S,3R)`), and
   pseudoasymmetric centres get lowercase `r`/`s`
