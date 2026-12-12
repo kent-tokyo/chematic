@@ -13,7 +13,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } =
   await import(path.join(__dirname, "..", "parser.js"));
 const { awaitOwned, SUPERSEDED } = await import(path.join(__dirname, "..", "import-ownership.js"));
-const { runImportChunks } = await import(path.join(__dirname, "..", "import-chunks.js"));
+const { runImportChunks, validateImportResponse } = await import(path.join(__dirname, "..", "import-chunks.js"));
 const { applyFilters, buildComparator, matchesFreeText } =
   await import(path.join(__dirname, "..", "table.js"));
 const { csvField, exportToCsv, CSV_COLUMNS } =
@@ -460,4 +460,16 @@ console.log("\nexplorer.test.mjs: all assertions passed");
   finish([{index: 0, status: 'ok'}, {index: 1, status: 'ok'}]);
   assert.equal((await pending).status, 'superseded');
   assert.equal(batches.length, 1);
+}
+
+{
+  const chunk = [{}, {}];
+  assert.doesNotThrow(() => validateImportResponse(chunk, 10, [{index: 10, status: 'ok'}, {index: 11, status: 'error'}]));
+  assert.throws(() => validateImportResponse(chunk, 10, [{index: 10, status: 'ok'}]), /invalid/);
+  assert.throws(() => validateImportResponse(chunk, 10, [{index: 11, status: 'ok'}, {index: 10, status: 'ok'}]), /invalid/);
+  for (const reason of ['worker_failure', 'csv_syntax', 'file_read_failure']) {
+    const outcome = summarizeStreamingBatch({observedInputCount: 5, completedCount: 2, streamComplete: false, terminalReason: reason});
+    assert.equal(outcome.unprocessedObservedCount, 3);
+    assert.equal(outcome.unreadInput, 'unknown');
+  }
 }
