@@ -148,7 +148,22 @@ async function readSdfBatchInWorker(sdf, offset) {
 // Chunked processing driver (progress + cancel, never blocks the main thread)
 // ---------------------------------------------------------------------------
 
+function resetSimilarityControls() {
+  state.referenceSmiles = null;
+  state.similarityHasRun = false;
+  const sort = $("explorer-sort-key");
+  if (sort?.value === "similarity") sort.value = "inputOrder";
+  const similarityOption = sort?.querySelector('option[value="similarity"]');
+  if (similarityOption) similarityOption.disabled = true;
+  const similarityFilter = $("explorer-filter-similarity-row");
+  if (similarityFilter) similarityFilter.style.display = "none";
+  const similarityMin = $("explorer-filter-similarity-min");
+  if (similarityMin) similarityMin.value = "";
+}
+
 async function processRawRecords(rawRecords) {
+  $("explorer-detail")?.classList.add("hidden");
+  resetSimilarityControls();
   clearError();
   if (currentAbortController) currentAbortController.abort();
   const controller = new AbortController();
@@ -285,16 +300,7 @@ async function retryFailedSmiles() {
   const owns = () => controller === currentAbortController;
   let recovered = 0;
 
-  state.referenceSmiles = null;
-  state.similarityHasRun = false;
-  const sort = $("explorer-sort-key");
-  if (sort?.value === "similarity") sort.value = "inputOrder";
-  const similarityOption = sort?.querySelector('option[value="similarity"]');
-  if (similarityOption) similarityOption.disabled = true;
-  const similarityFilter = $("explorer-filter-similarity-row");
-  if (similarityFilter) similarityFilter.style.display = "none";
-  const similarityMin = $("explorer-filter-similarity-min");
-  if (similarityMin) similarityMin.value = "";
+  resetSimilarityControls();
   $("explorer-cancel")?.classList.remove("hidden");
 
   const rows = retryable.map((record) => ({
@@ -575,6 +581,8 @@ async function loadCsvFile(file) {
   let started = false;
 
   const start = () => {
+    $("explorer-detail")?.classList.add("hidden");
+    resetSimilarityControls();
     started = true;
     state.records = [];
     state.batchOutcome = null;
@@ -715,6 +723,8 @@ function showColumnPicker(rows) {
 }
 
 async function loadSdfText(text) {
+  $("explorer-detail")?.classList.add("hidden");
+  resetSimilarityControls();
   clearError();
   if (currentAbortController) currentAbortController.abort();
   const controller = new AbortController();
