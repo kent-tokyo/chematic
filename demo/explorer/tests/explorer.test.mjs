@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } =
+const { createCsvDecoder, CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } =
   await import(path.join(__dirname, "..", "parser.js"));
 const { awaitOwned, SUPERSEDED, trackReaderCancellation } = await import(path.join(__dirname, "..", "import-ownership.js"));
 const { runImportChunks, validateImportResponse } = await import(path.join(__dirname, "..", "import-chunks.js"));
@@ -531,4 +531,16 @@ console.log("\nexplorer.test.mjs: all assertions passed");
   tracking.dispose();
   controller.abort();
   assert.equal(calls, 0);
+}
+
+// CSV streaming must flush the decoder at EOF and reject malformed input.
+{
+  const decode = createCsvDecoder();
+  assert.equal(decode(Uint8Array.from([0x43, 0xe3, 0x81])), "C");
+  assert.equal(decode(Uint8Array.from([0x82])), "あ");
+  assert.equal(decode(undefined, true), "");
+  const truncated = createCsvDecoder();
+  truncated(Uint8Array.from([0xe3, 0x81]));
+  assert.throws(() => truncated(undefined, true), TypeError);
+  assert.throws(() => createCsvDecoder()(Uint8Array.from([0xff])), TypeError);
 }

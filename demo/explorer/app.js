@@ -1,4 +1,4 @@
-import { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } from "./parser.js";
+import { createCsvDecoder, CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } from "./parser.js";
 import { applyFilters, buildComparator, renderTable } from "./table.js";
 import { exportToCsv, downloadCsv } from "./export.js";
 import { awaitOwned, SUPERSEDED, trackReaderCancellation } from "./import-ownership.js";
@@ -516,7 +516,7 @@ async function loadCsvFile(file) {
   }
   const reader = file.stream().getReader();
   const readerCancellation = trackReaderCancellation(reader, controller.signal);
-  const decoder = new TextDecoder();
+  const decodeCsv = createCsvDecoder();
   const csv = new CsvStreamParser();
   let header = null;
   let smilesCol = null;
@@ -585,7 +585,7 @@ async function loadCsvFile(file) {
       const next = await awaitOwned(reader.read(), owns);
       if (next === SUPERSEDED) { readerCancellation.cancel(); return; }
       const { value, done } = next;
-      const text = value ? decoder.decode(value, { stream: !done }) : "";
+      const text = decodeCsv(value, done);
       const accepted = await consumeRows(csv.push(text));
       if (!owns()) { readerCancellation.cancel(); return; }
       if (header !== null && smilesCol === null) {
