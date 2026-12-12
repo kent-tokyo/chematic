@@ -61,6 +61,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Molecule diff and checked conversion now detect changed non-node hydrogen
+  counts on wildcard atoms instead of reporting them as preserved.
+
 - `mhfp` / `mhfp_config` (chematic's own MinHash fingerprint) gave different
   values for the same molecule written with redundant hydrogen brackets
   (`CC(=O)O` vs `[CH3]C(=O)[OH]`, Tanimoto 0.74): a hydrogen count that

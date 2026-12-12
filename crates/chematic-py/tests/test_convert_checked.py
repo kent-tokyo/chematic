@@ -24,3 +24,17 @@ def test_convert_checked_accepts_and_rejects_by_policy():
     assert allowed["accepted"] == 1
     cdx = chematic.convert_checked("CCO\n", "smi", "cdx")
     assert isinstance(cdx["output"], bytes)
+
+
+def test_checked_conversion_rejects_wildcard_hydrogen_loss():
+    for smiles in ("[*H]C", "[13*H-]C", "C[*H2]"):
+        result = chematic.convert_checked(smiles, "smiles", "sdf")
+        assert result["accepted"] == 0
+        assert result["rejected"] == 1
+        statuses = {a["aspect"]: a["status"] for a in result["records"][0]["diff"]["aspects"]}
+        assert statuses["hydrogens"] == "changed"
+        allowed = chematic.convert_checked(smiles, "smiles", "sdf", policy="allow_loss")
+        assert allowed["rejected"] == 1
+        report = chematic.convert_checked(smiles, "smiles", "sdf", policy="report_only")
+        assert report["accepted"] == 1
+        assert {a["aspect"]: a["status"] for a in report["records"][0]["diff"]["aspects"]}["hydrogens"] == "changed"
