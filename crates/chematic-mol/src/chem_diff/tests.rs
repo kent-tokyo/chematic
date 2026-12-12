@@ -370,11 +370,11 @@ fn aromatic_bonds_are_not_equated_with_dative_or_triple_bonds() {
         target.set_bond_order(BondIdx(0), order);
         let target = make_side(target);
         assert!(
-            !bond_order_changes(&source, &target, &map).is_empty(),
+            !bond_order_changes(&source, &target, &map).0.is_empty(),
             "{order:?}"
         );
         assert!(
-            !bond_order_changes(&target, &source, &map).is_empty(),
+            !bond_order_changes(&target, &source, &map).0.is_empty(),
             "{order:?}"
         );
     }
@@ -561,4 +561,54 @@ fn directed_four_atom_graphs_match_independent_isomorphism() {
         }
     }
     assert_eq!(checked, 12288);
+}
+
+#[test]
+fn aromatic_normalization_does_not_hide_partial_or_complete_hydrogenation() {
+    for target in ["C1=CCC=CC1", "C1CCCCC1"] {
+        for (a, b) in [("c1ccccc1", target), (target, "c1ccccc1")] {
+            let diff = diff_molecules(&smi(a), &smi(b));
+            assert_eq!(
+                diff.status("bond_orders"),
+                Some(DiffStatus::Changed),
+                "{a} vs {b}: {:?}",
+                statuses(&diff)
+            );
+        }
+    }
+    for (a, b) in [
+        ("c1ccccc1[O-]", "C1=CC=CC=C1O"),
+        ("C1=CC=CC=C1O", "c1ccccc1[O-]"),
+    ] {
+        let diff = diff_molecules(&smi(a), &smi(b));
+        assert_eq!(
+            diff.status("bond_orders"),
+            Some(DiffStatus::Preserved),
+            "{a} vs {b}: {:?}",
+            statuses(&diff)
+        );
+        assert_eq!(diff.status("charges"), Some(DiffStatus::Changed));
+    }
+    let same = diff_molecules(&smi("c1ccccc1"), &smi("C1=CC=CC=C1"));
+    assert!(same.same);
+    assert_eq!(same.status("bond_orders"), Some(DiffStatus::Normalized));
+}
+
+#[test]
+fn failed_aromatic_perception_is_not_reported_as_preserved() {
+    let mut mol = smi("c1cccc1");
+    mol.set_atom_aromatic(AtomIdx(0), false);
+    assert!(chematic_perception::assign_aromaticity_rdkit_parity_experimental(&mol).is_err());
+    let mut modified = mol.clone();
+    modified.set_bond_order(BondIdx(0), BondOrder::Single);
+    let side = |m: Molecule| Side {
+        to_input: (0..m.atom_count()).collect(),
+        mol: m,
+        explicit_h: false,
+        aromatic_bonds: true,
+    };
+    let map: Vec<_> = (0..mol.atom_count()).collect();
+    let (changed, unverified) = bond_order_changes(&side(mol), &side(modified), &map);
+    assert!(changed.is_empty());
+    assert!(!unverified.is_empty());
 }

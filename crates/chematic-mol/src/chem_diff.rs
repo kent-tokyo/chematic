@@ -349,40 +349,66 @@ fn atom_changes<T: PartialEq>(
         .collect()
 }
 
-fn bond_order_changes(src: &Side, tgt: &Side, map: &[usize]) -> Vec<usize> {
+fn bond_order_changes(src: &Side, tgt: &Side, map: &[usize]) -> (Vec<usize>, Vec<usize>) {
     let class = |o: BondOrder| match o {
         BondOrder::Up | BondOrder::Down => BondOrder::Single,
         o => o,
     };
-    let mut atoms = Vec::new();
-    for (_, b) in src.mol.bonds() {
+    let mut changed = Vec::new();
+    let mut unverified = Vec::new();
+    let src_aromatic = std::cell::OnceCell::new();
+    let tgt_aromatic = std::cell::OnceCell::new();
+    for (source_bond, b) in src.mol.bonds() {
         let (a1, a2) = (b.atom1.0 as usize, b.atom2.0 as usize);
         let other = tgt
             .mol
-            .bond_between(AtomIdx(map[a1] as u32), AtomIdx(map[a2] as u32))
-            .map(|(_, t)| t);
+            .bond_between(AtomIdx(map[a1] as u32), AtomIdx(map[a2] as u32));
         let mine = class(b.order);
-        let differs = match other {
-            None => true,
-            Some(t)
+        let status = match other {
+            None => DiffStatus::Changed,
+            Some((target_bond, t))
                 if (mine == BondOrder::Aromatic
                     && matches!(class(t.order), BondOrder::Single | BondOrder::Double))
                     || (class(t.order) == BondOrder::Aromatic
                         && matches!(mine, BondOrder::Single | BondOrder::Double)) =>
             {
-                false
+                // A single/double bond is equivalent to an aromatic bond only
+                // if both full graphs perceive that mapped bond as aromatic.
+                let left = src_aromatic.get_or_init(|| {
+                    chematic_perception::assign_aromaticity_rdkit_parity_experimental(&src.mol).ok()
+                });
+                let right = tgt_aromatic.get_or_init(|| {
+                    chematic_perception::assign_aromaticity_rdkit_parity_experimental(&tgt.mol).ok()
+                });
+                match (left, right) {
+                    (Some(left), Some(right))
+                        if left.is_bond_aromatic(source_bond)
+                            && right.is_bond_aromatic(target_bond) =>
+                    {
+                        DiffStatus::Preserved
+                    }
+                    (Some(_), Some(_)) => DiffStatus::Changed,
+                    _ => DiffStatus::Unverified,
+                }
             }
-            Some(t) if class(t.order) != mine => true,
-            Some(t) if mine == BondOrder::Dative => t.atom1.0 as usize != map[a1],
-            Some(_) => false,
+            Some((_, t)) if class(t.order) != mine => DiffStatus::Changed,
+            Some((_, t)) if mine == BondOrder::Dative && t.atom1.0 as usize != map[a1] => {
+                DiffStatus::Changed
+            }
+            Some(_) => DiffStatus::Preserved,
         };
-        if differs {
-            atoms.extend([src.to_input[a1], src.to_input[a2]]);
-        }
+        let atoms = match status {
+            DiffStatus::Changed => &mut changed,
+            DiffStatus::Unverified => &mut unverified,
+            _ => continue,
+        };
+        atoms.extend([src.to_input[a1], src.to_input[a2]]);
     }
-    atoms.sort_unstable();
-    atoms.dedup();
-    atoms
+    changed.sort_unstable();
+    changed.dedup();
+    unverified.sort_unstable();
+    unverified.dedup();
+    (changed, unverified)
 }
 
 /// R/S per heavy atom, and E/Z per double bond keyed by its atom pair.
@@ -669,11 +695,28 @@ fn compare_constitution(
             )
         }
     };
-    out.push(changed(
-        "bond_orders",
-        bond_order_changes(src, tgt, map),
-        "atoms on changed bonds",
-    ));
+    let (bond_changes, bond_unverified) = bond_order_changes(src, tgt, map);
+    if !bond_changes.is_empty() {
+        out.push(changed(
+            "bond_orders",
+            bond_changes,
+            "atoms on changed bonds",
+        ));
+    } else if !bond_unverified.is_empty() {
+        out.push(aspect(
+            "bond_orders",
+            DiffStatus::Unverified,
+            "aromatic bond equivalence could not be verified".into(),
+            bond_unverified,
+        ));
+    } else {
+        out.push(aspect(
+            "bond_orders",
+            DiffStatus::Preserved,
+            String::new(),
+            vec![],
+        ));
+    }
     out.push(changed(
         "charges",
         atom_changes(src, tgt, map, |m, i| m.atom(AtomIdx(i as u32)).charge),

@@ -62,7 +62,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 
 - Molecule diff now reports reversed dative bond directions as changes and
-  no longer equates aromatic bonds with dative, triple or zero-order bonds.
+  verifies aromatic/Kekulé equivalence per bond instead of masking changed
+  bond orders or treating dative, triple or zero-order bonds as aromatic.
 
 - `mhfp` / `mhfp_config` (chematic's own MinHash fingerprint) gave different
   values for the same molecule written with redundant hydrogen brackets

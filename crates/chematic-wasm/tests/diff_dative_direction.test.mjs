@@ -25,3 +25,10 @@ for (const target of ['[C]->[C]->[C-]', '[C-]<-[C]<-[C]']) {
     assert.equal(diff.aspects.find(x => x.aspect === 'bond_orders').status, 'preserved');
   } finally { a.free(); b.free(); }
 }
+for (const target of ['C1=CCC=CC1', 'C1CCCCC1']) {
+  const a = wasm.parse_smiles('c1ccccc1'), b = wasm.parse_smiles(target);
+  try {
+    const diff = JSON.parse(wasm.diff_molecules_json(a, b));
+    assert.equal(diff.aspects.find(x => x.aspect === 'bond_orders').status, 'changed');
+  } finally { a.free(); b.free(); }
+}
