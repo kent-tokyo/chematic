@@ -88,6 +88,15 @@ fn reject_opaque_reordering(
 
 fn validate_sidecars(doc: &PoscarDocument, site_count: usize) -> Result<(), PoscarError> {
     validate_sidecar_len("velocities", doc.velocities.as_deref(), site_count)?;
+    if doc
+        .velocities
+        .as_ref()
+        .is_some_and(|values| values.iter().flatten().any(|value| !value.is_finite()))
+    {
+        return Err(PoscarError::Unwritable {
+            detail: "velocities contain a non-finite component".to_string(),
+        });
+    }
     validate_sidecar_len(
         "selective_dynamics",
         doc.selective_dynamics.as_deref(),
@@ -117,4 +126,31 @@ fn validate_sidecar_len<T>(
         });
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod velocity_validation_tests {
+    use super::*;
+    use crate::poscar::{parse_poscar, write_poscar};
+
+    #[test]
+    fn nonfinite_velocity_is_not_serialized_as_valid_poscar() {
+        let input = "test\n1\n1 0 0\n0 1 0\n0 0 1\nC\n1\nDirect\n0 0 0\n";
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let mut doc = parse_poscar(input).unwrap();
+            doc.velocities = Some(vec![[0.0, bad, 0.0]]);
+            assert!(matches!(
+                write_poscar(&doc),
+                Err(PoscarError::Unwritable { .. })
+            ));
+        }
+        let mut doc = parse_poscar(input).unwrap();
+        doc.velocities = Some(vec![[1.0, -2.0, 3.0]]);
+        assert_eq!(
+            parse_poscar(&write_poscar(&doc).unwrap())
+                .unwrap()
+                .velocities,
+            doc.velocities
+        );
+    }
 }
