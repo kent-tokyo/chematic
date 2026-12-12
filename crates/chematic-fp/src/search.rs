@@ -372,6 +372,19 @@ impl PopulationSortedFingerprintIndex {
         self.fingerprints.is_empty()
     }
 
+    /// Number of fingerprints whose bit populations can reach `threshold`.
+    ///
+    /// This is an upper bound on candidates after the population screen, not
+    /// a count of hits or measured memory reads. Returns `None` for a non-finite
+    /// threshold or a threshold outside the inclusive interval [0, 1].
+    pub fn population_screen_count(&self, query_fp: &BitVec2048, threshold: f64) -> Option<usize> {
+        if !threshold.is_finite() || !(0.0..=1.0).contains(&threshold) {
+            return None;
+        }
+        let (lo, hi) = population_bounds(query_fp.popcount(), threshold);
+        Some(self.offsets[hi as usize + 1] - self.offsets[lo as usize])
+    }
+
     /// Search with a fallible fingerprint profile.
     pub fn try_search(
         &self,
@@ -1379,6 +1392,58 @@ mod tests {
         assert_eq!(
             sorted.try_search_threshold(&benzene(), 1.0, 2).unwrap(),
             vec![(0, 1.0)]
+        );
+    }
+    #[test]
+    fn population_screen_count_matches_brute_force_upper_bounds() {
+        let molecules: Vec<_> = ["C", "CC", "CCO", "c1ccccc1", "CCN", "C"]
+            .iter()
+            .map(|s| chematic_smiles::parse(s).unwrap())
+            .collect();
+        let prepared = PreparedFingerprintIndex::try_new(&molecules, FpType::RdkitEcfp4).unwrap();
+        let sorted = prepared.clone().into_population_sorted();
+        for query in &molecules {
+            let fp = compute_fp(query, FpType::RdkitEcfp4).unwrap();
+            let q = fp.popcount();
+            for threshold in [0.0, 0.1, 0.7, 0.9, 1.0] {
+                let brute = prepared
+                    .popcounts
+                    .iter()
+                    .filter(|&&p| {
+                        let upper = if q == 0 && p == 0 {
+                            1.0
+                        } else {
+                            f64::from(q.min(p)) / f64::from(q.max(p))
+                        };
+                        upper >= threshold
+                    })
+                    .count();
+                let actual = sorted.population_screen_count(&fp, threshold).unwrap();
+                assert_eq!(actual, brute);
+                assert!(
+                    sorted
+                        .search_fp_threshold(&fp, threshold, molecules.len())
+                        .len()
+                        <= actual
+                );
+            }
+            for threshold in [f64::NAN, f64::INFINITY, -0.1, 1.1] {
+                assert_eq!(sorted.population_screen_count(&fp, threshold), None);
+            }
+        }
+        let zero = BitVec2048::new();
+        assert_eq!(
+            sorted.population_screen_count(&zero, 0.0),
+            Some(molecules.len())
+        );
+        assert_eq!(
+            sorted.population_screen_count(&zero, 1.0),
+            Some(prepared.popcounts.iter().filter(|&&p| p == 0).count())
+        );
+        let empty = PreparedFingerprintIndex::new(&[], FpType::Ecfp4).into_population_sorted();
+        assert_eq!(
+            empty.population_screen_count(&BitVec2048::new(), 1.0),
+            Some(0)
         );
     }
 }
