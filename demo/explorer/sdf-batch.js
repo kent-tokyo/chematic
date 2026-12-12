@@ -66,3 +66,8 @@ export async function runSdfBatches({ text, signal, owns, readBatch, analyzeBatc
     await yieldControl();
   }
 }
+
+/** Count loaded records with at least one SDF stereochemistry diagnostic. */
+export function countSdfStereoWarnings(records) {
+  return records.reduce((count, record) => count + (record.sourceStereoDiagnostics?.length > 0 ? 1 : 0), 0);
+}
