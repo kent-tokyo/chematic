@@ -425,8 +425,27 @@ fn valence_field(mol: &Molecule, idx: AtomIdx, atom: &Atom) -> u8 {
     let Some(h) = atom.hydrogen_count else {
         return 0;
     };
-    if atom.wildcard
-        || reader_inferred_hcount(mol, idx, atom) == h
+    if atom.wildcard {
+        if h == 0 || mol.wildcard_label(idx).is_some() {
+            return 0;
+        }
+        // Match the V3000 wildcard policy: only encode an exact bond-order
+        // sum, and leave aromatic/query/dative bonds and values above 14 unset.
+        let bonds = mol.neighbors(idx).try_fold(0u8, |sum, (_, bond)| {
+            let order = match mol.bond(bond).order {
+                BondOrder::Single | BondOrder::Up | BondOrder::Down => 1,
+                BondOrder::Double => 2,
+                BondOrder::Triple => 3,
+                _ => return None,
+            };
+            sum.checked_add(order)
+        });
+        return bonds
+            .and_then(|b| b.checked_add(h))
+            .filter(|v| (1..=14).contains(v))
+            .unwrap_or(0);
+    }
+    if reader_inferred_hcount(mol, idx, atom) == h
         || mol
             .neighbors(idx)
             .any(|(_, b)| mol.bond(b).order == BondOrder::Aromatic)
