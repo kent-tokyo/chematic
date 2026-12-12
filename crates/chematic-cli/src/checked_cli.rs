@@ -577,6 +577,56 @@ fn emit(
     !plan.stop_on_error
 }
 
+// Resolve parent directories for destinations which do not yet exist.
+fn output_identity(path: Option<&Path>) -> Result<Option<String>, String> {
+    let Some(path) = path else { return Ok(None) };
+    let resolved = if path.exists() {
+        std::fs::canonicalize(path).map_err(|e| format!("{}: {e}", path.display()))?
+    } else {
+        if std::fs::symlink_metadata(path).is_ok() {
+            return Err(format!("{}: cannot resolve destination", path.display()));
+        }
+        let parent = path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        let filename = path
+            .file_name()
+            .ok_or_else(|| format!("{}: invalid destination", path.display()))?;
+        std::fs::canonicalize(parent)
+            .map_err(|e| format!("{}: {e}", parent.display()))?
+            .join(filename)
+    };
+    resolved
+        .to_str()
+        .map(|s| Some(s.to_owned()))
+        .ok_or_else(|| {
+            format!(
+                "{}: checkpoint destination path is not UTF-8",
+                path.display()
+            )
+        })
+}
+
+// Hash the original file bytes, including compression, in bounded memory.
+fn input_sha256(path: &Path) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    let mut file = File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut hash = Sha256::new();
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let n = file
+            .read(&mut buf)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        if n == 0 {
+            break;
+        }
+        hash.update(&buf[..n]);
+    }
+    let digest = hash.finalize();
+    Ok(digest.iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
 fn write_checkpoint(
     path: &Path,
     next_index: usize,
@@ -584,11 +634,15 @@ fn write_checkpoint(
     line: usize,
     totals: &Totals,
     outputs: serde_json::Value,
+    policy: HubCheckPolicy,
+    input_digest: &str,
+    configuration: &serde_json::Value,
+    destinations: &serde_json::Value,
 ) {
     let doc = serde_json::json!({
         "schema": "chematic-convert-checked-checkpoint/1",
         "next_index": next_index, "byte_offset": offset, "line": line,
-        "totals": totals.json(), "outputs": outputs,
+        "totals": totals.json(), "outputs": outputs, "policy": policy, "input_sha256": input_digest, "configuration": configuration, "destinations": destinations,
     });
     let tmp = path.with_extension("tmp");
     std::fs::write(&tmp, doc.to_string())
@@ -644,6 +698,29 @@ fn validate_resume_outputs(
 
 /// Streamed SDF / SMILES input.
 fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Result<(), String> {
+    let destinations = if args.batch.checkpoint.is_some() {
+        serde_json::json!({
+            "output": output_identity(args.output.as_deref())?,
+            "report": output_identity(args.batch.report.as_deref())?,
+            "rejected": output_identity(args.batch.rejected.as_deref())?,
+        })
+    } else {
+        serde_json::Value::Null
+    };
+    let configuration = serde_json::json!({
+        "input_format": plan.input_format,
+        "output_format": plan.output_format,
+        "all_frames": args.all_frames,
+        "perceive_bonds": !args.no_bond_perception,
+        "pdb_explicit_connectivity": args.pdb_explicit_connectivity,
+        "on_error_stop": plan.stop_on_error,
+    });
+    // Only checkpointed runs pay the cost of hashing the complete input.
+    let input_digest = if args.batch.checkpoint.is_some() {
+        Some(input_sha256(path)?)
+    } else {
+        None
+    };
     let saved = match (&args.batch.checkpoint, args.batch.resume) {
         (Some(ck), true) => {
             let text = std::fs::read_to_string(ck)
@@ -652,6 +729,38 @@ fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Re
                 serde_json::from_str(&text).map_err(|e| format!("{}: {e}", ck.display()))?;
             if v["schema"] != "chematic-convert-checked-checkpoint/1" {
                 return Err(format!("{}: not a convert checkpoint", ck.display()));
+            }
+            let saved_policy = v.get("policy").and_then(|p| p.as_str()).ok_or_else(|| {
+                format!(
+                    "{}: checkpoint has no policy; start a new conversion",
+                    ck.display()
+                )
+            })?;
+            let saved_policy = HubCheckPolicy::parse(saved_policy)
+                .ok_or_else(|| format!("{}: unsupported checkpoint policy", ck.display()))?;
+            if saved_policy != plan.policy {
+                return Err(format!(
+                    "{}: checkpoint policy differs from --policy",
+                    ck.display()
+                ));
+            }
+            if v.get("input_sha256").and_then(|s| s.as_str()) != input_digest.as_deref() {
+                return Err(format!(
+                    "{}: checkpoint input digest is missing or differs",
+                    ck.display()
+                ));
+            }
+            if v.get("configuration") != Some(&configuration) {
+                return Err(format!(
+                    "{}: checkpoint conversion configuration is missing or differs",
+                    ck.display()
+                ));
+            }
+            if v.get("destinations") != Some(&destinations) {
+                return Err(format!(
+                    "{}: checkpoint destination paths are missing or differ",
+                    ck.display()
+                ));
             }
             Some(v)
         }
@@ -715,6 +824,10 @@ fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Re
                 stream.line,
                 &totals,
                 sizes,
+                plan.policy,
+                input_digest.as_deref().expect("checkpoint input digest"),
+                &configuration,
+                &destinations,
             );
         }
     }
