@@ -1,4 +1,4 @@
-import { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } from "./parser.js";
+import { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowsFromColumnChoice, csvRowToRawRecord, parseSmiFileText } from "./parser.js";
 import { applyFilters, buildComparator, renderTable } from "./table.js";
 import { exportToCsv, downloadCsv } from "./export.js";
 import { awaitOwned, SUPERSEDED, trackReaderCancellation } from "./import-ownership.js";
@@ -797,7 +797,7 @@ function wireEvents() {
     if (!rows) return;
     const smilesCol = Number($("explorer-column-picker-select").value);
     clearColumnPicker();
-    processRawRecords(csvRowsToRawRecords(rows, smilesCol, null));
+    processRawRecords(csvRowsFromColumnChoice(rows, smilesCol));
   });
 
   for (const id of [
