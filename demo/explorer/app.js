@@ -510,11 +510,21 @@ async function loadCsvFile(file) {
   if (typeof file.stream !== "function") {
     // Older browsers keep the historical, bounded-by-workflow fallback instead
     // of failing an otherwise valid local CSV import.
-    const text = await awaitOwned(file.text(), owns);
-    if (text !== SUPERSEDED && !controller.signal.aborted) loadCsvText(text);
+    try {
+      const text = await awaitOwned(file.text(), owns);
+      if (text !== SUPERSEDED && !controller.signal.aborted) loadCsvText(text);
+    } catch (error) {
+      if (owns() && !controller.signal.aborted) showError("Failed to read CSV: " + String(error));
+    }
     return;
   }
-  const reader = file.stream().getReader();
+  let reader;
+  try {
+    reader = file.stream().getReader();
+  } catch (error) {
+    if (owns() && !controller.signal.aborted) showError("Failed to read CSV: " + String(error));
+    return;
+  }
   const readerCancellation = trackReaderCancellation(reader, controller.signal);
   const decoder = new TextDecoder();
   const csv = new CsvStreamParser();
