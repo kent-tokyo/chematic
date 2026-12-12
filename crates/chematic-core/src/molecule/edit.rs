@@ -220,6 +220,23 @@ impl Molecule {
                     map_atom(atrop.references[0].0)?,
                     map_atom(atrop.references[1].0)?,
                 ];
+                let axis = self.bond(BondIdx(b));
+                let connected = |end, reference| {
+                    self.bond_between(end, reference)
+                        .and_then(|(bond, _)| map_bond(bond.0))
+                        .is_some()
+                };
+                let [r0, r1] = atrop.references;
+                let originally_connected =
+                    |end, reference| self.bond_between(end, reference).is_some();
+                let was_valid = originally_connected(axis.atom1, r0)
+                    && originally_connected(axis.atom2, r1)
+                    || originally_connected(axis.atom1, r1) && originally_connected(axis.atom2, r0);
+                let is_valid = connected(axis.atom1, r0) && connected(axis.atom2, r1)
+                    || connected(axis.atom1, r1) && connected(axis.atom2, r0);
+                if was_valid && !is_valid {
+                    return None;
+                }
                 Some((
                     map_bond(b)?.0,
                     crate::bond::Atropisomer {
@@ -235,7 +252,6 @@ impl Molecule {
             .filter_map(|(&b, &key)| Some((map_bond(b)?.0, key)))
             .collect();
     }
-
 
     /// Disjoint union: `self`'s atoms and bonds keep their indices and
     /// `other`'s follow, shifted by `self.atom_count()` / `self.bond_count()`.
@@ -255,9 +271,8 @@ impl Molecule {
         out.atoms.extend(other.atoms.iter().cloned());
         if !self.atom_tags.is_empty() || !other.atom_tags.is_empty() {
             out.atom_tags.resize(self.atoms.len(), None);
-            out.atom_tags.extend(
-                (0..other.atoms.len()).map(|i| other.atom_tags.get(i).copied().flatten()),
-            );
+            out.atom_tags
+                .extend((0..other.atoms.len()).map(|i| other.atom_tags.get(i).copied().flatten()));
         }
         out.bonds.extend(other.bonds.iter().map(|b| BondEntry {
             atom1: shift_atom(b.atom1),
@@ -305,8 +320,12 @@ impl Molecule {
                 .iter()
                 .map(|(b, a)| (b + bond_offset, shift_atom(*a))),
         );
-        out.unspecified_bond_stereo
-            .extend(other.unspecified_bond_stereo.iter().map(|b| b + bond_offset));
+        out.unspecified_bond_stereo.extend(
+            other
+                .unspecified_bond_stereo
+                .iter()
+                .map(|b| b + bond_offset),
+        );
         out.atropisomers
             .extend(other.atropisomers.iter().map(|(b, atrop)| {
                 (
@@ -347,5 +366,41 @@ impl Molecule {
         }
         out.atoms[idx.0 as usize] = atom;
         Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod dropped_atropisomer_reference_tests {
+    use super::*;
+    use crate::bond::Atropisomer;
+
+    #[test]
+    fn dropping_reference_bond_does_not_leave_stale_atropisomer() {
+        let mut builder = MoleculeBuilder::new();
+        for _ in 0..6 {
+            builder.add_atom(Atom::new(Element::C));
+        }
+        for (a, b) in [(0, 1), (0, 2), (0, 3), (1, 4), (1, 5)] {
+            builder
+                .add_bond(AtomIdx(a), AtomIdx(b), BondOrder::Single)
+                .unwrap();
+        }
+        builder.set_atropisomer(
+            BondIdx(0),
+            Atropisomer {
+                references: [AtomIdx(2), AtomIdx(4)],
+                clockwise: true,
+            },
+        );
+        let original = builder.build();
+        let order: Vec<_> = (0..6).map(AtomIdx).collect();
+        let (edited, _) = original.retain_atoms(&order, &[BondIdx(1)]).unwrap();
+        assert_eq!(edited.atropisomer(BondIdx(0)), None);
+        assert!(original.atropisomer(BondIdx(0)).is_some());
+        let (unchanged, _) = original.retain_atoms(&order, &[]).unwrap();
+        assert_eq!(
+            unchanged.atropisomer(BondIdx(0)),
+            original.atropisomer(BondIdx(0))
+        );
     }
 }
