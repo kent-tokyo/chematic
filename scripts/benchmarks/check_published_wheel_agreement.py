@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Compare two records from compare_published_wheels.py.
+
+Exit 0 for identical decisions/results, 1 for differences, and 2 if the input
+conditions differ. Host metadata equality does not prove the hosts are identical.
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+CONDITIONS = ('schema', 'corpus_sha256', 'rows', 'patterns', 'query_rows', 'threshold',
+              'machine', 'platform', 'python', 'thread_settings')
+
+
+def compare(left, right):
+    mismatch = [key for key in CONDITIONS if key not in left or key not in right or left[key] != right[key]]
+    if mismatch:
+        return {'comparable': False, 'different_conditions': mismatch}, 2
+    fields = ('failed_indices', 'parse_failed_indices', 'smarts_decisions', 'search_results')
+    missing = [key for key in fields if not isinstance(left.get(key), list) or not isinstance(right.get(key), list)]
+    if missing:
+        return {'comparable': False, 'missing_results': missing}, 2
+    if left['schema'] != 'chematic-published-wheel-comparison/1':
+        return {'comparable': False, 'error': 'unsupported schema'}, 2
+    for item in (left, right):
+        if (not isinstance(item['rows'], int) or item['rows'] < 0
+                or not isinstance(item['query_rows'], list)
+                or len(item['smarts_decisions']) != item['rows']
+                or len(item['search_results']) != len(item['query_rows'])):
+            return {'comparable': False, 'error': 'incomplete decisions or search results'}, 2
+    differences = {}
+    for key in fields:
+        a, b = left[key], right[key]
+        indices = [i for i in range(max(len(a), len(b))) if i >= len(a) or i >= len(b) or a[i] != b[i]]
+        differences[key] = {'different_count': len(indices), 'different_indices': indices}
+    identical = all(v['different_count'] == 0 for v in differences.values())
+    return {'comparable': True, 'identical': identical, 'versions': [left.get('version'), right.get('version')],
+            'differences': differences}, 0 if identical else 1
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('left', type=Path)
+    parser.add_argument('right', type=Path)
+    args = parser.parse_args()
+    try:
+        left = json.loads(args.left.read_text())
+        right = json.loads(args.right.read_text())
+        result, code = compare(left, right)
+    except (OSError, ValueError, TypeError) as error:
+        print(f'cannot compare records: {error}', file=sys.stderr)
+        return 2
+    print(json.dumps(result, indent=2))
+    return code
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
