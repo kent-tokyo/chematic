@@ -94,3 +94,62 @@ and the re-run above replaces the row.
   after the 4-thread SMARTS lane over 1M molecules, RDKit 8.4 GB.
 - One host only. GitHub runners differ between runs (chematic parse 3.7 µs on
   an earlier runner, 6.1 µs here), so compare toolkits within one run.
+
+## Published wheel pilot (2026-12-12)
+
+Run the toolkit landscape workflow with `published_chematic_version: 1.3.5`
+to reproduce the ChEMBL 36 protocol with the PyPI wheel. The workflow records
+the wheel origin, installed version and SHA-256 alongside the corpus hashes.
+For runs from source, leave this input empty.
+
+A pilot used the repository's RDKit.js 10k corpus in two fresh Python 3.12.16
+processes on the same Linux x86-64 AMD EPYC 9V74 host. Canonical SMILES timing
+includes parsing, with one observation per row. Both toolkits processed all
+10,000 rows with zero errors.
+
+| PyPI wheel | Mean (µs) | p99.9 (µs) | Max (µs) |
+|---|---:|---:|---:|
+| chematic 1.3.5 | 19.36 | 407.39 | 2,333.39 |
+| RDKit 2026.9.3 | 136.73 | 1,008.34 | 3,113.47 |
+
+The chematic wheel SHA-256 is
+`efb20ee1f0c6e40eaecb0634d9adffa93b76ba717ef419561e80099ac6e70f98`.
+The RDKit wheel SHA-256 is
+`1c983ae349d85e1947df9dd66a4406177f9a8515bf0f0752f94b39857e910020`.
+The input `validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi` has
+SHA-256 `f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f`.
+
+On the same wheels and corpus, `scripts/validation/rdkit_raw_cip_differential.py`
+reported zero differences across the 1,311 molecules with CIP labels in the
+raw lane and across the 1,311 in the RDKit-compatible lane. The 10,000 inputs
+passed without processing errors. The npm full and lite v1.3.5 tarballs also
+passed their respective Node.js package smoke scripts with Node.js 24.24.0.
+The ChEMBL 36 comparison, other platforms and device testing remain open.
+
+The original slow row was traced to ChEMBL 36 entry `CHEMBL1208626`.
+The v1.3.5 wheel completed parse plus canonicalization in about 31 ms in
+one observation, with the same result for 32 distinct seeded spellings.
+The Rust regression test now checks that entry within a 1,000-node search
+budget, both after round-trip and after four seeded reorderings.
+
+A separate Cargo project using crates.io `chematic = "=1.3.5"` with
+`smiles` and `fp` passed the SMILES and Tanimoto smoke checks. The CLI
+installed from crates.io with `cargo install --locked --version 1.3.5
+chematic-cli` and reported version 1.3.5.
+
+The v1.3.5 wheel also completed the 500-row Linux 3D parity sample from
+`rdkit_3d_platform_parity.py`. Bounds and seeded ETKDG matched on 492/492
+eligible molecules, and optimization matched on 479/479. MMFF94 typing and
+energy matched on 491/492. The iodine molecule at sample row 89 was
+accepted by the v1.3.5 wheel and refused by RDKit, the case fixed on main
+by #1938.
+
+The full 1,000,000-row ChEMBL 36 sample
+(`cc930e48a5250ed8e24dc22aeab7fe64db5157118ff5e301fe0836a8840375b6`)
+completed canonical SMILES on the published chematic wheel with zero
+failures. On this host the mean was 44.94 µs, p99.9 was 813.60 µs, and the
+maximum was 10.96 s (`CHEMBL2179464`, row 725747). The remaining
+worst-case latency is therefore still a release follow-up. The published
+wheel averaged 7.744 ms per query on the one-million-fingerprint index
+and 0.335 ms on the 50,000-fingerprint index (100 queries, Morgan radius 2,
+2048 bits, Tanimoto ≥ 0.7, index construction excluded).
