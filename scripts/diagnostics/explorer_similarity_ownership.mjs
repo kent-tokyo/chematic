@@ -42,6 +42,17 @@ try {
   assert.equal(await page.locator("#explorer-cancel").isVisible(), true);
   await page.waitForFunction(() => /1 loaded/.test(document.querySelector("#explorer-status").textContent));
   assert.equal(await page.locator("#explorer-cancel").isVisible(), false);
+  await page.locator("#explorer-file-input").setInputFiles({
+    name: "unknown.csv", mimeType: "text/csv", buffer: Buffer.from("structure_value,label\nC,old\n"),
+  });
+  await page.locator("#explorer-column-picker").waitFor({state: "visible"});
+  await page.locator("#explorer-paste-textarea").fill("CCO");
+  await page.locator("#explorer-btn-parse-paste").click();
+  await page.waitForFunction(() => /1 loaded/.test(document.querySelector("#explorer-status").textContent));
+  assert.equal(await page.locator("#explorer-column-picker").isVisible(), false);
+  // Even a programmatic click on the old picker cannot restore stale rows.
+  await page.evaluate(() => document.querySelector("#explorer-column-picker-confirm").click());
+  assert.equal(await page.locator("#explorer-tbody tr").count(), 1);
 } finally {
   await browser.close();
 }
