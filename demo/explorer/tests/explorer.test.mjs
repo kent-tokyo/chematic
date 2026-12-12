@@ -240,6 +240,13 @@ console.log("=== parseSmiFileText ===");
     { smiles: "CC(=O)O", name: "", sourceLine: 4 },
   ]);
 }
+{
+  const records = parseSmiFileText("# comments\r\n  # indented\r\nCCO ethanol\r\nC#N nitrile\r\n");
+  assert.deepEqual(records, [
+    { smiles: "CCO", name: "ethanol", sourceLine: 3 },
+    { smiles: "C#N", name: "nitrile", sourceLine: 4 },
+  ]);
+}
 console.log("parseSmiFileText: all assertions passed");
 
 // ---------------------------------------------------------------------------
