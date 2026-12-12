@@ -25,11 +25,11 @@ each published release and links the dated evidence.
 - **MCS:** MCS with RDKit FMCS options (threshold, valence, ring comparison,
   seed) has zero mismatches on a pre-registered unseen set of 2,412
   comparisons. Encoding charge, isotope and chirality constraints in the
-  concrete Python result remains open. Native AnyHeavyAtom excludes explicit H;
-  the separate RDKit-compatible mode matches explicit H to H. Exhaustive
+  result and the explicit-H policy difference remain open. Exhaustive
   small-graph tests and the Lean reference cover inputs up to six atoms;
   larger graphs, stereo and constrained cases are tested against witnesses
-  only.
+  only. For explicit hydrogens, the native `AnyHeavyAtom` comparator excludes H.
+  The RDKit-compatible comparator matches explicit H to H.
 - **Standardization:** adjudicate the remaining Cleanup graph differences
   and the hydrogen-total change in the 575-row metal audit. The
   [Cleanup audit](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-21-cleanup-v122-regression-audit.md)
