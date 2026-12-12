@@ -1,6 +1,7 @@
 import { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } from "./parser.js";
 import { applyFilters, buildComparator, renderTable } from "./table.js";
 import { exportToCsv, downloadCsv } from "./export.js";
+import { scoreSimilarity } from "./similarity.js";
 import {
   formatBatchOutcome,
   formatStreamingBatchOutcome,
@@ -229,22 +230,19 @@ async function runSimilaritySearch(referenceSmiles) {
   const controller = new AbortController();
   currentAbortController = controller;
 
-  for (const r of state.records) r.similarity = null;
+  for (const r of state.records) { r.similarity = null; r.similarityError = null; }
   state.similarityHasRun = false;
   state.referenceSmiles = referenceSmiles;
 
   const okRecords = state.records.filter((r) => r.status === "ok");
   $("explorer-cancel")?.classList.remove("hidden");
 
+  let failed = 0;
   for (let start = 0; start < okRecords.length; start += CHUNK_SIZE) {
     if (controller.signal.aborted) break;
     const chunk = okRecords.slice(start, start + CHUNK_SIZE);
     for (const record of chunk) {
-      try {
-        record.similarity = tanimotoSmiles(referenceSmiles, record.canonicalSmiles);
-      } catch (_) {
-        record.similarity = null;
-      }
+      if (!scoreSimilarity(record, referenceSmiles, tanimotoSmiles)) failed += 1;
     }
     showStatus(`Computing similarity… ${Math.min(start + CHUNK_SIZE, okRecords.length)}/${okRecords.length}`);
     renderAll();
@@ -253,7 +251,7 @@ async function runSimilaritySearch(referenceSmiles) {
 
   if (!controller.signal.aborted) {
     state.similarityHasRun = true;
-    showStatus(`Similarity search complete (ECFP4, radius 2, 2048 bits).`);
+    showStatus(`Similarity search complete: ${okRecords.length - failed} scored, ${failed} failed (ECFP4, radius 2, 2048 bits).`);
     const sortSelect = $("explorer-sort-key");
     if (sortSelect) {
       const opt = sortSelect.querySelector('option[value="similarity"]');
@@ -448,7 +446,7 @@ function showDetail(record) {
       ["HBD", d.hbd], ["HBA", d.hba], ["Rotatable bonds", d.rotatableBonds], ["QED", d.qed.toFixed(2)],
       ["Lipinski", d.lipinskiPasses ? "Pass" : "Fail"],
       ["PAINS", d.painsPasses ? "Pass" : `Fail (${record.painsAlerts.join(", ")})`],
-      ["Similarity", record.similarity === null ? "—" : record.similarity.toFixed(3) + " (ECFP4, radius 2, 2048 bits)"],
+      ["Similarity", record.similarity === null ? (record.similarityError || "—") : record.similarity.toFixed(3) + " (ECFP4, radius 2, 2048 bits)"],
     ];
     for (const [k, v] of rows) {
       const dt = document.createElement("dt"); dt.textContent = k;

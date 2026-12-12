@@ -4,7 +4,7 @@
 export const CSV_COLUMNS = [
   'input_index', 'name', 'input_smiles', 'canonical_smiles', 'formula',
   'mw', 'logp', 'tpsa', 'hbd', 'hba', 'rotatable_bonds', 'qed',
-  'lipinski_passes', 'pains_passes', 'similarity', 'parse_status', 'error', 'source_line',
+  'lipinski_passes', 'pains_passes', 'similarity', 'parse_status', 'error', 'source_line', 'similarity_error',
 ];
 
 // Formula-injection guard applies only to string-valued columns whose
@@ -13,7 +13,7 @@ export const CSV_COLUMNS = [
 // would break legitimate negative numbers (e.g. logP = -1.03 for
 // caffeine), turning a numeric Excel cell into a text cell.
 const GUARDED_COLUMNS = new Set([
-  'name', 'input_smiles', 'canonical_smiles', 'formula', 'parse_status', 'error',
+  'name', 'input_smiles', 'canonical_smiles', 'formula', 'parse_status', 'error', 'similarity_error',
 ]);
 
 /**
@@ -54,6 +54,7 @@ function getColumnValue(record, columnName) {
     case 'similarity': return record.similarity ?? '';
     case 'parse_status': return record.status;
     case 'error': return record.errorMessage ?? '';
+    case 'similarity_error': return record.similarityError ?? '';
     default: return '';
   }
 }
