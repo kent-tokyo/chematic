@@ -27,3 +27,10 @@ def test_invalid_cell_shapes_and_nonfinite_values_are_rejected():
 def test_nonfinite_time_is_rejected():
     frame = {"positions": [[1, 2, 3]], "time_ps": float("inf")}
     assert math.isinf(max_dev([frame], [frame]))
+
+def test_missing_positions_and_inconsistent_dynamics_are_rejected():
+    assert math.isinf(max_dev([{}], [{}]))
+    frame = {"positions": [[1, 2, 3]], "velocities": []}
+    assert math.isinf(max_dev([frame], [frame]))
+    frame = {"positions": [[1, 2, 3]], "forces": [[1, 2, 3], [4, 5, 6]]}
+    assert math.isinf(max_dev([frame], [frame]))

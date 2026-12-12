@@ -53,6 +53,12 @@ def max_dev(a, b):
         return math.inf
     dev = 0.0
     for fa, fb in zip(a, b):
+        if not isinstance(fa.get("positions"), list) or not isinstance(fb.get("positions"), list):
+            return math.inf
+        for frame in (fa, fb):
+            for key in ("velocities", "forces"):
+                if frame.get(key) is not None and len(frame[key]) != len(frame["positions"]):
+                    return math.inf
         if (fa.get("step"), fa.get("time_ps")) != (fb.get("step"), fb.get("time_ps")):
             return math.inf
         if fa.get("time_ps") is not None and not math.isfinite(fa["time_ps"]):
@@ -99,6 +105,8 @@ def main():
         if fmt not in ("xtc", "trr", "dcd"):
             continue
         p, c, w = py_read(path, fmt), cli_read(args.cli, path, fmt), wasm_read(args.wasm_pkg, path, fmt)
+        if not p:
+            raise ValueError(f"{path.name} produced no frames")
         row = {"file": path.name, "frames": len(p), "cli_dev": max_dev(p, c), "wasm_dev": max_dev(p, w),
                "exact": p == c == w}
         if fmt in oracle:
