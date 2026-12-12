@@ -1,0 +1,225 @@
+//! Version-bound streaming persistence for prepared fingerprints.
+use std::io::{self, Read, Write};
+
+use sha2::{Digest, Sha256};
+
+use super::{BitVec2048, FpType, PreparedFingerprintIndex};
+
+const MAGIC: &[u8; 8] = b"CHFPIDX1";
+
+fn profile_id(profile: FpType) -> u8 {
+    match profile {
+        FpType::Ecfp4 => 0,
+        FpType::Ecfp6 => 1,
+        FpType::Ecfp4Chiral => 2,
+        FpType::Fcfp4 => 3,
+        FpType::Maccs => 4,
+        FpType::TopoPath => 5,
+        FpType::RdkitEcfp4 => 6,
+    }
+}
+
+fn profile_from_id(id: u8) -> io::Result<FpType> {
+    match id {
+        0 => Ok(FpType::Ecfp4),
+        1 => Ok(FpType::Ecfp6),
+        2 => Ok(FpType::Ecfp4Chiral),
+        3 => Ok(FpType::Fcfp4),
+        4 => Ok(FpType::Maccs),
+        5 => Ok(FpType::TopoPath),
+        6 => Ok(FpType::RdkitEcfp4),
+        _ => Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "unknown fingerprint profile",
+        )),
+    }
+}
+
+fn write_hashed<W: Write>(w: &mut W, hash: &mut Sha256, bytes: &[u8]) -> io::Result<()> {
+    w.write_all(bytes)?;
+    hash.update(bytes);
+    Ok(())
+}
+
+fn read_hashed<R: Read>(r: &mut R, hash: &mut Sha256, bytes: &mut [u8]) -> io::Result<()> {
+    r.read_exact(bytes)?;
+    hash.update(bytes);
+    Ok(())
+}
+
+impl PreparedFingerprintIndex {
+    /// Write fingerprints in input order to a portable, checksummed stream.
+    ///
+    /// The stream records the exact crate version and fingerprint profile;
+    /// loading under a different crate version is rejected. It contains no
+    /// molecules or external IDs. The caller must atomically publish files and
+    /// retain the corresponding input-to-ID mapping separately.
+    pub fn write_snapshot<W: Write>(&self, mut out: W) -> io::Result<()> {
+        let version = env!("CARGO_PKG_VERSION").as_bytes();
+        let version_len =
+            u8::try_from(version.len()).map_err(|_| io::Error::other("version too long"))?;
+        let count = u64::try_from(self.fingerprints.len())
+            .map_err(|_| io::Error::other("index too large"))?;
+        let mut hash = Sha256::new();
+        write_hashed(&mut out, &mut hash, MAGIC)?;
+        write_hashed(&mut out, &mut hash, &[version_len])?;
+        write_hashed(&mut out, &mut hash, version)?;
+        write_hashed(&mut out, &mut hash, &[profile_id(self.fp_type)])?;
+        write_hashed(&mut out, &mut hash, &count.to_le_bytes())?;
+        for fp in &self.fingerprints {
+            write_hashed(&mut out, &mut hash, &fp.to_le_bytes())?;
+        }
+        out.write_all(&hash.finalize())
+    }
+
+    /// Read and verify a snapshot, limiting its number of entries before allocation.
+    ///
+    /// This consumes a finite stream to EOF, rejects trailing data and validates
+    /// the checksum. Derived popcounts are reconstructed from stored bits.
+    pub fn read_snapshot<R: Read>(mut input: R, max_entries: usize) -> io::Result<Self> {
+        let mut hash = Sha256::new();
+        let mut magic = [0u8; 8];
+        read_hashed(&mut input, &mut hash, &mut magic)?;
+        if &magic != MAGIC {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid fingerprint snapshot magic",
+            ));
+        }
+        let mut n = [0u8; 1];
+        read_hashed(&mut input, &mut hash, &mut n)?;
+        let mut version = vec![0u8; n[0] as usize];
+        read_hashed(&mut input, &mut hash, &mut version)?;
+        if version != env!("CARGO_PKG_VERSION").as_bytes() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "fingerprint snapshot version differs",
+            ));
+        }
+        read_hashed(&mut input, &mut hash, &mut n)?;
+        let fp_type = profile_from_id(n[0])?;
+        let mut count_bytes = [0u8; 8];
+        read_hashed(&mut input, &mut hash, &mut count_bytes)?;
+        let count = usize::try_from(u64::from_le_bytes(count_bytes)).map_err(|_| {
+            io::Error::new(io::ErrorKind::InvalidData, "fingerprint count is too large")
+        })?;
+        if count > max_entries {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "fingerprint count exceeds limit",
+            ));
+        }
+        let mut fingerprints = Vec::new();
+        fingerprints
+            .try_reserve_exact(count)
+            .map_err(|_| io::Error::other("cannot allocate fingerprint index"))?;
+        let mut popcounts = Vec::new();
+        popcounts
+            .try_reserve_exact(count)
+            .map_err(|_| io::Error::other("cannot allocate popcounts"))?;
+        for _ in 0..count {
+            let mut bytes = [0u8; 256];
+            read_hashed(&mut input, &mut hash, &mut bytes)?;
+            let mut words = [0u64; 32];
+            for (word, chunk) in words.iter_mut().zip(bytes.as_chunks::<8>().0) {
+                *word = u64::from_le_bytes(*chunk);
+            }
+            let fp = BitVec2048::from_words(words);
+            popcounts.push(fp.popcount());
+            fingerprints.push(fp);
+        }
+        let mut checksum = [0u8; 32];
+        input.read_exact(&mut checksum)?;
+        if checksum.as_slice() != hash.finalize().as_slice() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "fingerprint snapshot checksum mismatch",
+            ));
+        }
+        let mut extra = [0u8; 1];
+        if input.read(&mut extra)? != 0 {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "trailing fingerprint snapshot data",
+            ));
+        }
+        Ok(Self {
+            fp_type,
+            fingerprints,
+            popcounts,
+            popcount_buckets: None,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn snapshots_preserve_exact_search_and_refuse_corruption() {
+        let db: Vec<_> = ["CCO", "C", "c1ccccc1", "CCN"]
+            .iter()
+            .map(|s| chematic_smiles::parse(s).unwrap())
+            .collect();
+        for profile in [
+            FpType::Ecfp4,
+            FpType::Ecfp6,
+            FpType::Ecfp4Chiral,
+            FpType::Fcfp4,
+            FpType::Maccs,
+            FpType::TopoPath,
+            FpType::RdkitEcfp4,
+        ] {
+            let index = PreparedFingerprintIndex::try_new(&db, profile).unwrap();
+            let mut bytes = Vec::new();
+            index.write_snapshot(&mut bytes).unwrap();
+            let restored =
+                PreparedFingerprintIndex::read_snapshot(bytes.as_slice(), db.len()).unwrap();
+            assert_eq!(restored.fp_type(), profile);
+            for q in &db {
+                for threshold in [0.0, 0.7, 0.9, 1.0] {
+                    assert_eq!(
+                        index.try_search_threshold(q, threshold, db.len()).unwrap(),
+                        restored
+                            .try_search_threshold(q, threshold, db.len())
+                            .unwrap()
+                    );
+                }
+            }
+            assert!(
+                PreparedFingerprintIndex::read_snapshot(bytes.as_slice(), db.len() - 1).is_err()
+            );
+            let mut corrupt = bytes.clone();
+            let pos = corrupt.len() - 33;
+            corrupt[pos] ^= 1;
+            assert!(PreparedFingerprintIndex::read_snapshot(corrupt.as_slice(), db.len()).is_err());
+            assert!(
+                PreparedFingerprintIndex::read_snapshot(&bytes[..bytes.len() - 1], db.len())
+                    .is_err()
+            );
+            bytes.push(0);
+            assert!(PreparedFingerprintIndex::read_snapshot(bytes.as_slice(), db.len()).is_err());
+        }
+    }
+    #[test]
+    fn empty_snapshot_and_header_validation() {
+        let empty = PreparedFingerprintIndex::new(&[], FpType::Ecfp4);
+        let mut data = Vec::new();
+        empty.write_snapshot(&mut data).unwrap();
+        assert!(
+            PreparedFingerprintIndex::read_snapshot(data.as_slice(), 0)
+                .unwrap()
+                .is_empty()
+        );
+        let mut bad_magic = data.clone();
+        bad_magic[0] ^= 1;
+        assert!(PreparedFingerprintIndex::read_snapshot(bad_magic.as_slice(), 0).is_err());
+        let mut bad_version = data.clone();
+        bad_version[9] ^= 1;
+        assert!(PreparedFingerprintIndex::read_snapshot(bad_version.as_slice(), 0).is_err());
+        let mut bad_profile = data.clone();
+        let profile_offset = 9 + data[8] as usize;
+        bad_profile[profile_offset] = u8::MAX;
+        assert!(PreparedFingerprintIndex::read_snapshot(bad_profile.as_slice(), 0).is_err());
+    }
+}

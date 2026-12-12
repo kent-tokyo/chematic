@@ -7,6 +7,8 @@
 //! [`PreparedFingerprintIndex`] is the reusable path for repeated queries: it
 //! computes the database fingerprints once and reuses them for every search.
 
+mod persistence;
+
 use chematic_core::Molecule;
 
 use crate::bitvec::BitVec2048;
