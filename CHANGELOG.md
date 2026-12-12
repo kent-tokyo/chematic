@@ -8,6 +8,35 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- RDKit-identical MHFP and SECFP: `chematic_fp::rdkit_mhfp` / `rdkit_secfp`
+  and Python `Mol.rdkit_mhfp`, `Mol.rdkit_secfp`, `Mol.rdkit_secfp_numpy`,
+  `Mol.rdkit_mhfp_shingles` (`rdMHFPFingerprint.MHFPEncoder` `EncodeMol`,
+  `EncodeSECFPMol`, `CreateShinglingFromMol`, RDKit 2026.09; all options).
+  The shingle SMILES come from a port of `pathToSubmol` + `MolToSmiles` on
+  the RDKit model (`chematic_smiles::rdkit::rdkit_mhfp_shingling`), with
+  ring shingles from the relevant cycles. Identical to RDKit 2026.09.3 on
+  rdkit-js 10k, stress-v1 and the ChEMBL 5k corpus, also for all-H-explicit
+  spellings (`scripts/validation/rdkit_mhfp_secfp_parity.py`).
+  `normalize_hydrogens=True` (opt-in) rewrites the molecule as RDKit's
+  canonical SMILES first, so explicit-hydrogen spellings (`[CH3]`, molfile H
+  counts) give one fingerprint (RDKit discussion 9989).
+- `chematic.bulk.rdkit_descriptors(molecules, names=None)`: RDKit's 217 2D
+  descriptors for SMILES strings and/or `Mol` objects in parallel with the
+  GIL released, returning `(names, values, valid)`. Rows stay aligned with
+  the input: an unparsable SMILES or `None` gives a NaN row (RDKit
+  discussion 9703). About 3x faster than a Python loop over
+  `Mol.rdkit_descriptors` on 4 cores.
+
+### Fixed
+
+- `mhfp` / `mhfp_config` (chematic's own MinHash fingerprint) gave different
+  values for the same molecule written with redundant hydrogen brackets
+  (`CC(=O)O` vs `[CH3]C(=O)[OH]`, Tanimoto 0.74): a hydrogen count that
+  valence inference would give is now ignored when building fragment
+  shingles. Values for inputs without such brackets are unchanged.
+
 ## [1.3.5] - 2026-12-11
 
 ### Compatibility
@@ -98,24 +127,6 @@ is new.
 
 ### Added
 
-- RDKit-identical MHFP and SECFP: `chematic_fp::rdkit_mhfp` / `rdkit_secfp`
-  and Python `Mol.rdkit_mhfp`, `Mol.rdkit_secfp`, `Mol.rdkit_secfp_numpy`,
-  `Mol.rdkit_mhfp_shingles` (`rdMHFPFingerprint.MHFPEncoder` `EncodeMol`,
-  `EncodeSECFPMol`, `CreateShinglingFromMol`, RDKit 2026.09; all options).
-  The shingle SMILES come from a port of `pathToSubmol` + `MolToSmiles` on
-  the RDKit model (`chematic_smiles::rdkit::rdkit_mhfp_shingling`), with
-  ring shingles from the relevant cycles. Identical to RDKit 2026.09.3 on
-  rdkit-js 10k, stress-v1 and the ChEMBL 5k corpus, also for all-H-explicit
-  spellings (`scripts/validation/rdkit_mhfp_secfp_parity.py`).
-  `normalize_hydrogens=True` (opt-in) rewrites the molecule as RDKit's
-  canonical SMILES first, so explicit-hydrogen spellings (`[CH3]`, molfile H
-  counts) give one fingerprint (RDKit discussion 9989).
-- `chematic.bulk.rdkit_descriptors(molecules, names=None)`: RDKit's 217 2D
-  descriptors for SMILES strings and/or `Mol` objects in parallel with the
-  GIL released, returning `(names, values, valid)`. Rows stay aligned with
-  the input: an unparsable SMILES or `None` gives a NaN row (RDKit
-  discussion 9703). About 3x faster than a Python loop over
-  `Mol.rdkit_descriptors` on 4 cores.
 - Python `chematic.bulk.rdkit_tpsa(smiles, n_threads=None)` and
   `chematic.bulk.rdkit_morgan(smiles, radius=2, nbits=2048,
   include_chirality=False, n_threads=None)` parse and compute straight from
@@ -505,11 +516,6 @@ is new.
 
 ### Fixed
 
-- `mhfp` / `mhfp_config` (chematic's own MinHash fingerprint) gave different
-  values for the same molecule written with redundant hydrogen brackets
-  (`CC(=O)O` vs `[CH3]C(=O)[OH]`, Tanimoto 0.74): a hydrogen count that
-  valence inference would give is now ignored when building fragment
-  shingles. Values for inputs without such brackets are unchanged.
 
 - RDKit-compatible ETKDG on multi-fragment molecules (salts, mixtures) now
   matches RDKit 2026.09.3: each fragment's ring list is the sorted relevant
