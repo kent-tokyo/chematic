@@ -12,7 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, parseSmiFileText, sdfEntryToRawRecord } =
   await import(path.join(__dirname, "..", "parser.js"));
-const { validateSdfBatch, runSdfBatches } = await import(path.join(__dirname, "..", "sdf-batch.js"));
+const { validateSdfBatch, runSdfBatches, countSdfStereoWarnings } = await import(path.join(__dirname, "..", "sdf-batch.js"));
 const { applyFilters, buildComparator, matchesFreeText } =
   await import(path.join(__dirname, "..", "table.js"));
 const { csvField, exportToCsv, CSV_COLUMNS } =
@@ -518,4 +518,8 @@ assert.match(sdfEntryToRawRecord({ input_index: 1, status: 'rejected' }).sourceE
   assert.deepEqual(raw.sourceStereoDiagnostics, diagnostics);
   const rows = parseCsvText(exportToCsv([makeRecord({sourceStereoDiagnostics: diagnostics})]));
   assert.deepEqual(JSON.parse(rows[1][rows[0].indexOf('source_stereo_diagnostics_json')]), diagnostics);
+}
+
+{
+  assert.equal(countSdfStereoWarnings([{sourceStereoDiagnostics: [{atom_idx: 0, reason: 'degenerate_geometry'}, {atom_idx: 1, reason: 'missing_coordinate'}]}, {sourceStereoDiagnostics: []}, {}, {sourceStereoDiagnostics: [{atom_idx: 2, reason: 'unsupported_coordination'}]}]), 2);
 }
