@@ -797,6 +797,38 @@ fn carbon_bound_halogen_has_no_halogen_halogen_bond() {
 }
 
 #[test]
+fn occupancy_must_be_finite_and_nonnegative() {
+    for value in ["NaN", "inf", "-inf", "-0.25", "1e999"] {
+        for disorder in [CifDisorderPolicy::MajorPart, CifDisorderPolicy::All] {
+            let input = format!(
+                "data_t\n{CELL_7}loop_ _atom_site_label _atom_site_fract_x \
+                 _atom_site_fract_y _atom_site_fract_z _atom_site_occupancy\nC1 0 0 0 {value}\n"
+            );
+            let result = cif_molecules(
+                &input,
+                &CifMoleculeOptions {
+                    disorder,
+                    ..Default::default()
+                },
+            );
+            assert!(
+                matches!(result, Err(CifMoleculeError::InvalidOccupancy(ref found)) if found == value)
+            );
+        }
+    }
+    for value in ["0", "1", "0.5(2)", "?", "."] {
+        let input = format!(
+            "data_t\n{CELL_7}loop_ _atom_site_label _atom_site_fract_x \
+             _atom_site_fract_y _atom_site_fract_z _atom_site_occupancy\nC1 0 0 0 {value}\n"
+        );
+        assert!(
+            cif_molecules(&input, &Default::default()).is_ok(),
+            "{value}"
+        );
+    }
+}
+
+#[test]
 fn bond_tolerance_must_be_finite_and_nonnegative() {
     let input = format!("data_t\n{CELL_7}{SITES}C1 C 0 0 0\n");
     for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -0.1] {

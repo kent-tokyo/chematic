@@ -281,7 +281,9 @@ pub(super) fn diff_molecules<'py>(
 /// with the source.
 ///
 /// ``policy`` is ``strict`` (reject changed, lost and unverified aspects),
-/// ``allow_loss`` (reject changed and unverified) or ``report_only``. The
+/// ``allow_loss`` (reject changed and unverified) or ``report_only``. Append
+/// ``+title``, ``+properties`` and/or ``+coordinates`` to reject loss or
+/// change of those fields; bare ``strict`` remains graph-only. The
 /// result has ``accepted``, ``rejected``, ``output`` (the accepted records
 /// concatenated; ``bytes`` for CDX) and ``records``: per record ``index``,
 /// ``title``, ``accepted``, ``output``, ``diff`` (as
@@ -303,7 +305,7 @@ pub(super) fn convert_checked<'py>(
     pdb_explicit_connectivity: bool,
 ) -> PyResult<Bound<'py, PyDict>> {
     let policy = chematic_mol::HubCheckPolicy::parse(policy)
-        .ok_or_else(|| PyValueError::new_err("policy must be strict, allow_loss or report_only"))?;
+        .ok_or_else(|| PyValueError::new_err("policy must be strict, allow_loss or report_only, optionally followed by +title, +properties and/or +coordinates"))?;
     let input = if input_format.eq_ignore_ascii_case("auto") {
         chematic_mol::hub_detect_format(file_name, text)
             .ok_or_else(|| PyValueError::new_err("could not detect the input format"))?
