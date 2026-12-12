@@ -61,6 +61,9 @@ export class CsvStreamParser {
       }
       if (this.state === 'QUOTE_IN_QUOTED') {
         if (c === '"') { this.field += '"'; this.state = 'IN_QUOTED'; continue; }
+        if (c !== ',' && c !== '\r' && c !== '\n') {
+          throw new CsvSyntaxError('Unexpected character after closing quote', this.rowStartLine);
+        }
         this.state = 'IN_UNQUOTED'; // reprocess the delimiter/newline below
       }
       if (this.state === 'IN_QUOTED') {
