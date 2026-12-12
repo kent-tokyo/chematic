@@ -117,6 +117,31 @@ impl PeriodicStructure {
         self.sites.len()
     }
 
+    /// Return this structure in a right-handed basis.
+    ///
+    /// For a left-handed lattice, this exchanges the `b` and `c` basis
+    /// vectors and each site's fractional `y` and `z` components. The
+    /// permutation preserves Cartesian positions and periodic neighbor
+    /// geometry up to floating-point roundoff. Site order, species,
+    /// occupancies, and labels are preserved.
+    ///
+    /// Apply the same `y`/`z` swap to any associated fractional vectors
+    /// or periodic image indices. The stored basis and coordinates
+    /// participate in [`Self::identity_digest`], so the digest changes
+    /// when the basis is exchanged.
+    ///
+    /// An already right-handed structure is cloned as-is.
+    pub fn to_right_handed(&self) -> Self {
+        let mut structure = self.clone();
+        if !self.lattice.is_right_handed() {
+            structure.lattice.swap_bc();
+            for site in &mut structure.sites {
+                site.fractional.0.swap(1, 2);
+            }
+        }
+        structure
+    }
+
     /// Serialize the exact validated structure into a deterministic binary
     /// identity representation.
     ///

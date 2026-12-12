@@ -228,7 +228,7 @@ fn streamed_checkpoint_and_resume() {
         300
     );
 
-    // Corrupt progress must fail before opening or truncating any output.
+    // Invalid checkpoint progress and incomplete output must not truncate data.
     use std::io::Write as _;
     std::fs::OpenOptions::new()
         .append(true)
@@ -237,6 +237,7 @@ fn streamed_checkpoint_and_resume() {
         .write_all(b"sentinel")
         .unwrap();
     let before = std::fs::read(&out).unwrap();
+    let checkpoint_before = std::fs::read(&ck).unwrap();
     for (key, value) in [
         ("byte_offset", serde_json::Value::Null),
         ("next_index", 299.into()),
@@ -257,6 +258,12 @@ fn streamed_checkpoint_and_resume() {
     invalid["outputs"]["output"] = serde_json::Value::Null;
     std::fs::write(&ck, invalid.to_string()).unwrap();
     assert_ne!(chematic(&resume, "").status.code(), Some(0));
+    assert_eq!(std::fs::read(&out).unwrap(), before);
+    std::fs::write(&ck, checkpoint_before).unwrap();
+    std::fs::write(&report, b"short").unwrap();
+    let bad = chematic(&resume, "");
+    assert_ne!(bad.status.code(), Some(0), "{bad:?}");
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("shorter than its checkpoint size"));
     assert_eq!(std::fs::read(&out).unwrap(), before);
 
     std::fs::write(&ck, r#"{"schema":"other"}"#).unwrap();
