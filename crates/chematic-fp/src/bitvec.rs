@@ -93,7 +93,7 @@ impl BitVec2048 {
     /// exceed the number of differing bits in the original fingerprints.
     pub(crate) fn parity_fold_128(&self) -> [u64; 2] {
         let mut folded = [0; 2];
-        for pair in self.words.chunks_exact(2) {
+        for pair in self.words.as_chunks::<2>().0 {
             folded[0] ^= pair[0];
             folded[1] ^= pair[1];
         }
