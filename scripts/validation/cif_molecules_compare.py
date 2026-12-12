@@ -189,7 +189,14 @@ def main() -> None:
             else:
                 smiles.add(c)
         d["chematic"] = sorted(smiles)
+        # Preserve the pre-registered all-files validity metric while exposing
+        # the vacuous case where there was no molecule to validate.
         stats["rdkit_valid" if valid else "rdkit_invalid"] += 1
+        if not r["molecules"]:
+            stats["rdkit_empty"] += 1
+            d["rdkit_empty"] = True
+        else:
+            stats["rdkit_nonempty_valid" if valid else "rdkit_nonempty_invalid"] += 1
         if not valid:
             d["rdkit_invalid"] = True
         text = Path(r["file"]).read_text(errors="replace")

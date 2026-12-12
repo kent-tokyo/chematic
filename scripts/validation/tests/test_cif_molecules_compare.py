@@ -1,10 +1,16 @@
 """Regression tests for the Open Babel comparison process."""
 
+import contextlib
+import io
+import json
+from pathlib import Path
 import subprocess
+import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
-from scripts.validation.cif_molecules_compare import openbabel_set
+from scripts.validation.cif_molecules_compare import main, openbabel_set
 
 
 class OpenBabelProcessTests(unittest.TestCase):
@@ -26,3 +32,31 @@ class OpenBabelProcessTests(unittest.TestCase):
             side_effect=subprocess.TimeoutExpired("obabel", 60),
         ):
             assert openbabel_set("obabel", "sample.cif") is None
+
+
+class ValidityAccountingTests(unittest.TestCase):
+    def test_empty_valid_and_invalid_files_are_counted_separately(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cif = root / "input.cif"
+            cif.write_text("data_example\n")
+            rows = [
+                {"file": str(cif), "extended": True, "molecules": []},
+                {"file": str(cif), "extended": False, "molecules": [{"elements": {"C": 1}, "smiles": "C"}]},
+                {"file": str(cif), "extended": False, "molecules": [{"elements": {"C": 1}, "smiles": "not-smiles"}]},
+                {"file": str(cif), "error": "parser failure"},
+            ]
+            dump, output = root / "dump.jsonl", root / "out.json"
+            dump.write_text("".join(json.dumps(row) + "\n" for row in rows))
+            with patch.object(sys, "argv", ["compare", str(dump), "--out", str(output)]), contextlib.redirect_stdout(io.StringIO()):
+                main()
+            result = json.loads(output.read_text())
+            stats = result["summary"]
+            self.assertEqual(stats["read"], 3)
+            self.assertEqual(stats["error"], 1)
+            self.assertEqual(stats["rdkit_valid"], 2)
+            self.assertEqual(stats["rdkit_invalid"], 1)
+            self.assertEqual(stats["rdkit_empty"], 1)
+            self.assertEqual(stats["rdkit_nonempty_valid"], 1)
+            self.assertEqual(stats["rdkit_nonempty_invalid"], 1)
+            self.assertTrue(result["files"][0]["rdkit_empty"])
