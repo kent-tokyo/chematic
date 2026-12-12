@@ -12,10 +12,11 @@ For each SMILES the script collects:
   ``standard_inchikey_from_smiles`` and ``convert_formats`` to ``inchi``.
 
 A molecule ``matches`` when all InChIs are equal and all InChIKeys are equal
-(a refusal counts as the value ``error``, so the artifacts must also refuse
-the same inputs). The pure-Rust, non-standard identifiers (``Mol.inchi`` /
-``Mol.inchikey`` and WASM ``inchi_from_smiles`` / ``inchikey_from_smiles``)
-are also compared and checked for the non-standard marks: ``InChI=1/`` and a
+(the artifacts must also refuse the same inputs, recorded separately as
+shared refusals). At least one input must produce agreed identifiers.
+The pure-Rust, non-standard identifiers (``Mol.inchi`` / ``Mol.inchikey`` and
+WASM ``inchi_from_smiles`` / ``inchikey_from_smiles``) are also compared and
+checked for the non-standard marks: ``InChI=1/`` and a
 key whose second block ends in ``NA``. RDKit ``MolToInchi`` of the same
 SMILES is an outside check (informational: RDKit sanitizes the SMILES, see
 ``standard_inchi_rdkit_smiles_model``).
@@ -125,8 +126,14 @@ def main():
             if line.strip():
                 smiles.append(line.split()[0])
                 sources.append(f"{path}:{n + 1}")
+    if not smiles:
+        raise ValueError("the input corpus contains no SMILES")
     wasm = via_wasm(args.wasm_pkg, smiles)
     cli = via_cli(args.cli, smiles)
+    if len(wasm) != len(smiles) or len(cli) != len(smiles):
+        raise RuntimeError(
+            f"expected {len(smiles)} artifact rows, got {len(wasm)} WASM and {len(cli)} CLI"
+        )
     rows, counts, rd = [], Counter(), Counter()
     digest = hashlib.sha256()
     for s, src, w, c in zip(smiles, sources, wasm, cli):
@@ -139,6 +146,8 @@ def main():
         marked = nonstandard_marked(py["nonstandard"], py["nonstandard_key"])
         counts["generated" if py["inchi"] != ERR else "refused"] += 1
         counts["all_artifacts_same"] += same
+        counts["generated_artifacts_same"] += same and py["inchi"] != ERR and py["key"] != ERR
+        counts["shared_refusals"] += same and py["inchi"] == ERR and py["key"] == ERR
         counts["nonstandard_python_eq_wasm"] += nonstd_same
         counts["nonstandard_marked"] += marked
         if py["inchi"] != ERR:
@@ -164,6 +173,9 @@ def main():
     print(json.dumps(summary))
     for r in rows[:5]:
         print(json.dumps(r))
+    if not counts["generated_artifacts_same"]:
+        print("no inputs produced matching standard identifiers", file=sys.stderr)
+        return 1
     return 1 if rows else 0
 
 
