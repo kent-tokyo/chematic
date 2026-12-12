@@ -228,6 +228,22 @@ fn streamed_checkpoint_and_resume() {
         300
     );
 
+    // A shortened input cannot satisfy the saved offset. Do not truncate an
+    // output that has uncheckpointed bytes while discovering that mismatch.
+    use std::io::Write as _;
+    std::fs::OpenOptions::new()
+        .append(true)
+        .open(&out)
+        .unwrap()
+        .write_all(b"sentinel")
+        .unwrap();
+    let before = std::fs::read(&out).unwrap();
+    std::fs::write(&smi, "CCO only-one-record\n").unwrap();
+    let bad = chematic(&resume, "");
+    assert_ne!(bad.status.code(), Some(0), "{bad:?}");
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("input ended before checkpoint offset"));
+    assert_eq!(std::fs::read(&out).unwrap(), before);
+
     std::fs::write(&ck, r#"{"schema":"other"}"#).unwrap();
     let bad = chematic(&resume, "");
     assert_ne!(bad.status.code(), Some(0), "{bad:?}");

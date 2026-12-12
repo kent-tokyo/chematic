@@ -636,8 +636,14 @@ fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Re
     let skip = saved
         .as_ref()
         .map_or(0, |v| v["byte_offset"].as_u64().unwrap_or(0));
-    std::io::copy(&mut (&mut reader).take(skip), &mut std::io::sink())
+    let skipped = std::io::copy(&mut (&mut reader).take(skip), &mut std::io::sink())
         .unwrap_or_else(|e| io_fail(format!("{}: {e}", path.display())));
+    if skipped != skip {
+        return Err(format!(
+            "{}: input ended before checkpoint offset ({skipped} < {skip})",
+            path.display()
+        ));
+    }
     let mut stream = Stream {
         reader,
         sdf: plan.input_format == "sdf",
