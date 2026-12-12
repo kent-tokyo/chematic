@@ -163,7 +163,7 @@ pub enum CifMoleculeError {
         /// The declared name or number.
         space_group: String,
     },
-    /// An occupancy value is not a number.
+    /// An occupancy value is not finite and non-negative.
     InvalidOccupancy(String),
     /// The filled cell would exceed [`CifMoleculeOptions::max_cell_atoms`].
     TooManyAtoms {
@@ -516,9 +516,15 @@ fn raw_row(
     let occupancy = match c.occupancy.map(|i| row[i].as_str()) {
         None => 1.0,
         Some(s) if is_placeholder(s) => 1.0,
-        Some(s) => strip_esd(s)
-            .parse::<f64>()
-            .map_err(|_| CifMoleculeError::InvalidOccupancy(s.to_string()))?,
+        Some(s) => {
+            let value = strip_esd(s)
+                .parse::<f64>()
+                .map_err(|_| CifMoleculeError::InvalidOccupancy(s.to_string()))?;
+            if !value.is_finite() || value < 0.0 {
+                return Err(CifMoleculeError::InvalidOccupancy(s.to_string()));
+            }
+            value
+        }
     };
     let text = |i: Option<usize>| i.map(|i| row[i].clone()).filter(|s| !is_placeholder(s));
     let group = text(c.group);
