@@ -532,3 +532,14 @@ console.log("\nexplorer.test.mjs: all assertions passed");
   controller.abort();
   assert.equal(calls, 0);
 }
+
+// Bare quotes cannot delimit a CSV field after unquoted content has begun.
+{
+  assert.throws(() => parseCsvText('smiles,name\nCCO,bad"name\n'),
+    (error) => error instanceof CsvSyntaxError && error.line === 2);
+  const parser = new CsvStreamParser();
+  parser.push('smiles,name\r\nCCO,ba');
+  assert.throws(() => parser.push('d"name'),
+    (error) => error instanceof CsvSyntaxError && error.line === 2);
+  assert.deepEqual(parseCsvText('smiles,name\nCCO,"a""b"\n')[1], ['CCO', 'a"b']);
+}
