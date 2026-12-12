@@ -38,3 +38,13 @@ def test_checked_conversion_rejects_wildcard_hydrogen_loss():
         report = chematic.convert_checked(smiles, "smiles", "sdf", policy="report_only")
         assert report["accepted"] == 1
         assert {a["aspect"]: a["status"] for a in report["records"][0]["diff"]["aspects"]}["hydrogens"] == "changed"
+
+
+def test_wildcard_hydrogens_are_stable_under_atom_permutation():
+    import itertools
+
+    for smiles in ("[*H]C*", "[*H]C[*H2]", "[*H]C(C*)O", "[13*H-]C([*H2])N", "[*H]C1CC(*)CC1"):
+        original = chematic.from_smiles(smiles)
+        for order in itertools.islice(itertools.permutations(range(original.atom_count)), 200):
+            report = chematic.diff_molecules(original, original.renumber_atoms(order))
+            assert report["same"], (smiles, order, report)
