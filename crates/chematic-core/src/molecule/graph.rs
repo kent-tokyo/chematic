@@ -91,6 +91,9 @@ impl Molecule {
     /// Chirality and hydrogen count are reset to `None` when the element
     /// changes, since those properties are element-specific.
     pub fn with_atom_element(&self, idx: AtomIdx, el: Element) -> Molecule {
+        if self.atom_opt(idx).is_some_and(|atom| atom.element == el) {
+            return self.clone();
+        }
         let mut builder = MoleculeBuilder::new();
         for (aidx, atom) in self.atoms() {
             let mut a = atom.clone();
@@ -385,5 +388,42 @@ impl Molecule {
             }
         }
         builder.build()
+    }
+}
+
+#[cfg(test)]
+mod element_noop_tests {
+    use super::*;
+
+    #[test]
+    fn setting_same_element_retains_atom_and_stereo_frame() {
+        let mut atom = Atom::organic(Element::C);
+        atom.chirality = crate::Chirality::Clockwise;
+        atom.hydrogen_count = Some(1);
+        atom.aromatic = true;
+        let mut builder = MoleculeBuilder::new();
+        let center = builder.add_atom(atom);
+        let neighbor = builder.add_atom(Atom::new(Element::F));
+        builder
+            .add_bond(center, neighbor, BondOrder::Single)
+            .unwrap();
+        builder.set_stereo_neighbor_order(center, vec![neighbor.0, STEREO_H_SENTINEL]);
+        let molecule = builder.build();
+        let unchanged = molecule.with_atom_element(center, Element::C);
+        assert_eq!(
+            unchanged.atom(center).chirality,
+            crate::Chirality::Clockwise
+        );
+        assert_eq!(unchanged.atom(center).hydrogen_count, Some(1));
+        assert!(unchanged.atom(center).aromatic);
+        assert_eq!(
+            unchanged.stereo_neighbor_order(center),
+            molecule.stereo_neighbor_order(center)
+        );
+        let changed = molecule.with_atom_element(center, Element::N);
+        assert_eq!(changed.atom(center).chirality, crate::Chirality::None);
+        assert_eq!(changed.atom(center).hydrogen_count, None);
+        assert!(!changed.atom(center).aromatic);
+        assert_eq!(changed.stereo_neighbor_order(center), None);
     }
 }
