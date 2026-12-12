@@ -653,6 +653,13 @@ async function loadSdfText(text) {
       showStatus(`Cancelled after SDF record ${outcome.offset}. ${outcome.accepted} loaded, ${outcome.rejected} rejected.`);
     } else if (outcome.status === "complete") {
       showStatus(`${outcome.accepted} loaded, ${outcome.rejected} rejected from ${outcome.offset} SDF records.`);
+    } else if (outcome.status === "worker_failure" || outcome.status === "invalid_manifest") {
+      const partial = summarizeStreamingBatch({observedInputCount: outcome.observed,
+        completedCount: state.records.length, streamComplete: false, terminalReason: outcome.status});
+      state.batchOutcome = partial;
+      renderAll();
+      showStatus(formatStreamingBatchOutcome(partial, {acceptedCount: outcome.accepted, rejectedCount: outcome.rejected}));
+      showError("Failed to read SDF: " + outcome.error);
     }
   } catch (error) {
     if (!owns()) return;
