@@ -497,6 +497,13 @@ function loadCsvText(text) {
   processRawRecords(csvRowsToRawRecords(rows, smilesCol, nameCol));
 }
 
+// Manual column selection and browsers without streams must enforce the same
+// UTF-8 validation as the incremental path. File.text() replaces bad bytes.
+async function readCsvTextStrict(file, owns) {
+  const bytes = await awaitOwned(file.arrayBuffer(), owns);
+  return bytes === SUPERSEDED ? SUPERSEDED : createCsvDecoder()(bytes, true);
+}
+
 async function loadCsvFile(file) {
   if (currentAbortController) currentAbortController.abort();
   const controller = new AbortController();
@@ -510,8 +517,12 @@ async function loadCsvFile(file) {
   if (typeof file.stream !== "function") {
     // Older browsers keep the historical, bounded-by-workflow fallback instead
     // of failing an otherwise valid local CSV import.
-    const text = await awaitOwned(file.text(), owns);
-    if (text !== SUPERSEDED && !controller.signal.aborted) loadCsvText(text);
+    try {
+      const text = await readCsvTextStrict(file, owns);
+      if (text !== SUPERSEDED && !controller.signal.aborted) loadCsvText(text);
+    } catch (error) {
+      if (owns() && !controller.signal.aborted) showError("Failed to read CSV: " + String(error));
+    }
     return;
   }
   const reader = file.stream().getReader();
@@ -592,7 +603,7 @@ async function loadCsvFile(file) {
         readerCancellation.cancel();
         // Preserve the manual-column-picker behavior only when auto-detection
         // cannot decide the schema. It is intentionally not the large-file path.
-        const fallback = await awaitOwned(file.text(), owns);
+        const fallback = await readCsvTextStrict(file, owns);
         if (fallback !== SUPERSEDED && !controller.signal.aborted) loadCsvText(fallback);
         return;
       }
