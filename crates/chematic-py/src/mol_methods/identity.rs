@@ -124,6 +124,14 @@ impl Mol {
     /// where ``failures`` maps each ``EmbedFailureCauses`` name to the number
     /// of rejected attempts (RDKit's ``GetFailureCounts()``); a failed
     /// embedding then gives ``None`` rather than ``RuntimeError``.
+    /// ``bounds_matrix`` is RDKit's ``SetBoundsMat``: an N x N matrix (upper
+    /// bounds above the diagonal, lower below, as
+    /// :meth:`rdkit_bounds_matrix` returns; hydrogens included) used as given
+    /// without smoothing, and ignored for multi-fragment molecules as in
+    /// RDKit. ``bounds_mat_force_scaling`` is ``boundsMatForceScaling``, and
+    /// ``cpci`` is ``SetCPCI``: a ``{(i, j): charge_product}`` dict of extra
+    /// Coulomb-like terms in the ETKDG minimization (single fragment, not
+    /// with ``et_version=4``).
     /// chematic's own 3D methods are unchanged.
     #[pyo3(signature = (*, random_seed = 42, max_iterations = 0,
                         use_exp_torsion_angle_prefs = true, use_basic_knowledge = true,
@@ -132,7 +140,8 @@ impl Mol {
                         enforce_chirality = true, ignore_smoothing_failures = false,
                         use_random_coords = false, box_size_mult = 2.0, rand_neg_eig = true,
                         optimizer_force_tol = 1e-3, basin_thresh = 5.0, timeout = 0,
-                        enable_sequential_random_seeds = false, track_failures = false))]
+                        enable_sequential_random_seeds = false, track_failures = false,
+                        bounds_matrix = None, bounds_mat_force_scaling = 1.0, cpci = None))]
     #[allow(clippy::too_many_arguments)]
     fn rdkit_embed(
         &self,
@@ -155,6 +164,9 @@ impl Mol {
         timeout: u32,
         enable_sequential_random_seeds: bool,
         track_failures: bool,
+        bounds_matrix: Option<Vec<Vec<f64>>>,
+        bounds_mat_force_scaling: f64,
+        cpci: Option<std::collections::HashMap<(usize, usize), f64>>,
     ) -> PyResult<Py<PyAny>> {
         use chematic_3d::rdkit_embed::rdkit_embed_molecule_tracked;
         let extra = rdkit_embed_extra_options(
@@ -165,7 +177,10 @@ impl Mol {
             basin_thresh,
             timeout,
             enable_sequential_random_seeds,
-        );
+        )
+        .with_bounds_matrix(bounds_matrix)
+        .with_bounds_mat_force_scaling(bounds_mat_force_scaling)
+        .with_cpci(cpci_pairs(cpci));
         let opts = rdkit_embed_options(
             random_seed,
             max_iterations,
@@ -360,7 +375,8 @@ impl Mol {
     /// ``optimizer_force_tol``, ``basin_thresh``, ``timeout`` and
     /// ``enable_sequential_random_seeds`` are as in :meth:`rdkit_embed`;
     /// ``track_failures=True`` returns ``(conformers, failures)`` with the
-    /// counts summed over all attempts.
+    /// counts summed over all attempts. ``bounds_matrix``,
+    /// ``bounds_mat_force_scaling`` and ``cpci`` are as in :meth:`rdkit_embed`.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         use_exp_torsion_angle_prefs = true, use_basic_knowledge = true,
                         et_version = 2, use_small_ring_torsions = false,
@@ -369,7 +385,8 @@ impl Mol {
                         prune_rms_thresh = -1.0, use_symmetry_for_pruning = true,
                         use_random_coords = false, box_size_mult = 2.0, rand_neg_eig = true,
                         optimizer_force_tol = 1e-3, basin_thresh = 5.0, timeout = 0,
-                        enable_sequential_random_seeds = false, track_failures = false))]
+                        enable_sequential_random_seeds = false, track_failures = false,
+                        bounds_matrix = None, bounds_mat_force_scaling = 1.0, cpci = None))]
     #[allow(clippy::too_many_arguments)]
     fn rdkit_embed_multiple_confs(
         &self,
@@ -395,6 +412,9 @@ impl Mol {
         timeout: u32,
         enable_sequential_random_seeds: bool,
         track_failures: bool,
+        bounds_matrix: Option<Vec<Vec<f64>>>,
+        bounds_mat_force_scaling: f64,
+        cpci: Option<std::collections::HashMap<(usize, usize), f64>>,
     ) -> PyResult<Py<PyAny>> {
         use chematic_3d::rdkit_embed::rdkit_embed_multiple_confs_tracked;
         let extra = rdkit_embed_extra_options(
@@ -405,7 +425,10 @@ impl Mol {
             basin_thresh,
             timeout,
             enable_sequential_random_seeds,
-        );
+        )
+        .with_bounds_matrix(bounds_matrix)
+        .with_bounds_mat_force_scaling(bounds_mat_force_scaling)
+        .with_cpci(cpci_pairs(cpci));
         let opts = rdkit_embed_options(
             random_seed,
             max_iterations,

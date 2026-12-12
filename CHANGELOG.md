@@ -32,6 +32,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `rdkit_mmff_optimize_json(coords_json, max_iters, variant)`: RDKit-compatible
   MMFF94/MMFF94s energy and `MMFFOptimizeMolecule` at caller coordinates, the
   same kernels as Python `Mol.rdkit_mmff_energy` / `rdkit_mmff_optimize`.
+- RDKit `EmbedParameters` `SetBoundsMat`, `boundsMatForceScaling` and
+  `SetCPCI` for RDKit-compatible embedding: `RdkitEmbedExtraOptions`
+  `bounds_matrix` / `bounds_mat_force_scaling` / `cpci` and Python
+  `Mol.rdkit_embed` / `rdkit_embed_multiple_confs` keywords `bounds_matrix`,
+  `bounds_mat_force_scaling` and `cpci={(i, j): charge_product}`. As in RDKit a
+  user bounds matrix is used without smoothing, must match the atom count and
+  is ignored for multi-fragment molecules. Against RDKit 2026.09.3 (seed 42,
+  300 single-fragment molecules from the RDKit.js 10k corpus, 100 per option)
+  coordinates agree within 0.01 Å for 100/100 in each lane.
 
 ### Fixed
 
@@ -40,6 +49,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   (`CC(=O)O` vs `[CH3]C(=O)[OH]`, Tanimoto 0.74): a hydrogen count that
   valence inference would give is now ignored when building fragment
   shingles. Values for inputs without such brackets are unchanged.
+- CIF symmetry operations written with decimal translations (`-x,y+0.5,-z+0.5`)
+  are read: a decimal within 1e-3 of a fraction with denominator 1, 2, 3, 4,
+  6, 8 or 12 counts as that fraction. Other decimals are still refused.
+- `cif_molecules` (found on the consumed COD v2 set): a Be, group 13, 14
+  or 15 centre bonded past its highest valence is an "ate" anion (PF6-,
+  AlR4-, SiO5-, SnS6 2-, BeCl4 2-) instead of an RDKit-invalid neutral
+  atom; a THF, water or alcohol O coordinated to a metal keeps the metal
+  bond instead of losing it to the O bond limit; a Cl/Br/I bonded to a
+  non-halogen has no halogen–halogen bond (disordered solvent images);
+  molecules with more than 32 independent rings get no stereo marks, which
+  ends two runs past 120 s / 4 GB.
 - RDKit-compatible MMFF94 typing now follows RDKit 2026.09 for halogens:
   2-coordinate or charged iodine, iodide and other non-terminal halogens are
   left untyped (MMFF94 setup fails, as `MMFFHasAllMoleculeParams` is False
