@@ -819,3 +819,35 @@ fn nonfinite_coordinates_from_symmetry_are_refused() {
         Err(CifMoleculeError::Cif(CifError::InvalidCoordinate(_)))
     ));
 }
+
+#[test]
+fn occupancy_must_be_finite_and_nonnegative() {
+    for value in ["NaN", "inf", "-inf", "-0.25", "1e999"] {
+        for disorder in [CifDisorderPolicy::MajorPart, CifDisorderPolicy::All] {
+            let input = format!(
+                "data_t\n{CELL_7}loop_ _atom_site_label _atom_site_fract_x \
+                 _atom_site_fract_y _atom_site_fract_z _atom_site_occupancy\nC1 0 0 0 {value}\n"
+            );
+            let result = cif_molecules(
+                &input,
+                &CifMoleculeOptions {
+                    disorder,
+                    ..Default::default()
+                },
+            );
+            assert!(
+                matches!(result, Err(CifMoleculeError::InvalidOccupancy(ref found)) if found == value)
+            );
+        }
+    }
+    for value in ["0", "1", "0.5(2)", "?", "."] {
+        let input = format!(
+            "data_t\n{CELL_7}loop_ _atom_site_label _atom_site_fract_x \
+             _atom_site_fract_y _atom_site_fract_z _atom_site_occupancy\nC1 0 0 0 {value}\n"
+        );
+        assert!(
+            cif_molecules(&input, &Default::default()).is_ok(),
+            "{value}"
+        );
+    }
+}
