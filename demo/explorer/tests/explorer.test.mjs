@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } =
+const { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } =
   await import(path.join(__dirname, "..", "parser.js"));
 const { applyFilters, buildComparator, matchesFreeText } =
   await import(path.join(__dirname, "..", "table.js"));
@@ -161,6 +161,14 @@ console.log("=== parseCsvText ===");
     { name: 'a\r\nb', smiles: 'CC', sourceLine: 2 },
     { name: 'missing', smiles: '', sourceLine: 4, sourceError: 'Missing SMILES in CSV row.' },
   ]);
+}
+{
+  const parser = new CsvStreamParser();
+  const rows = [...parser.push('smiles,name\nCC,good\n"bad'), ...parser.push('\ncontinued')];
+  assert.equal(rows.length, 2);
+  assert.throws(() => parser.finish(), (error) => error instanceof CsvSyntaxError && error.line === 3);
+  assert.throws(() => parseCsvText('smiles,name\n"CC,broken'), /Unterminated quoted field/);
+  assert.deepEqual(parseCsvText('smiles\n"CC"'), [['smiles'], ['CC']]);
 }
 console.log("parseCsvText: all assertions passed");
 

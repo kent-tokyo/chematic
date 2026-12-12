@@ -1,4 +1,4 @@
-import { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } from "./parser.js";
+import { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } from "./parser.js";
 import { applyFilters, buildComparator, renderTable } from "./table.js";
 import { exportToCsv, downloadCsv } from "./export.js";
 import {
@@ -481,7 +481,13 @@ function loadPastedSmiles(text) {
 }
 
 function loadCsvText(text) {
-  const rows = parseCsvText(text);
+  let rows;
+  try {
+    rows = parseCsvText(text);
+  } catch (error) {
+    showError("Failed to read CSV: " + (typeof error === "string" ? error : String(error)));
+    return;
+  }
   if (rows.length === 0) { showError("Empty CSV file."); return; }
   const { smilesCol, nameCol } = detectColumns(rows[0]);
   if (smilesCol === null) {
@@ -604,8 +610,12 @@ async function loadCsvFile(file) {
     }));
   } catch (error) {
     if (!controller?.signal.aborted) {
-      state.records = [];
+      if (!(error instanceof CsvSyntaxError)) state.records = [];
       renderAll();
+      if (error instanceof CsvSyntaxError) {
+        state.batchOutcome = null;
+        showStatus(`CSV import incomplete: ${state.records.length} records processed before the syntax error.`);
+      }
       showError("Failed to read CSV: " + (typeof error === "string" ? error : String(error)));
     }
   } finally {
