@@ -88,6 +88,18 @@ impl BitVec2048 {
         result
     }
 
+    /// Fold bit positions modulo 128, retaining the parity of each bucket.
+    /// XOR commutes with the fold, so the distance between two folds cannot
+    /// exceed the number of differing bits in the original fingerprints.
+    pub(crate) fn parity_fold_128(&self) -> [u64; 2] {
+        let mut folded = [0; 2];
+        for pair in self.words.as_chunks::<2>().0 {
+            folded[0] ^= pair[0];
+            folded[1] ^= pair[1];
+        }
+        folded
+    }
+
     /// Count the number of bits set in `A & B` without allocating a temporary.
     ///
     /// This is the fundamental primitive for bulk Tanimoto computation:

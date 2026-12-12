@@ -280,3 +280,25 @@ fn checked_conversion_rejects_colliding_paths_without_writing() {
         assert_eq!(std::fs::read_to_string(&input).unwrap(), "CCO ethanol\n");
     }
 }
+
+#[test]
+fn required_sdf_properties_reject_data_loss() {
+    let sdf = "methane\n  chematic          2D\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\nM  END\n> <ID>\n123\n\n$$$$\n";
+    let args = [
+        "convert",
+        "--checked",
+        "--input-format",
+        "sdf",
+        "--output-format",
+        "smi",
+        "--policy",
+    ];
+    let mut legacy = args.to_vec();
+    legacy.push("strict");
+    assert_eq!(chematic(&legacy, sdf).status.code(), Some(0));
+    let mut required = args.to_vec();
+    required.push("strict+properties");
+    let out = chematic(&required, sdf);
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    assert!(out.stdout.is_empty());
+}
