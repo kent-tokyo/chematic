@@ -142,3 +142,7 @@ demo/explorer/
 SDF property fields are retained as a JSON object in the exported CSV's
 `source_properties_json` column. An empty field means that no SDF property
 object was supplied; an empty JSON object means the SDF record had no properties.
+
+Rejected SDF wedge/hash stereochemistry is retained in
+`source_stereo_diagnostics_json` and shown in the detail panel with zero-based
+atom indices. An empty array means the parser reported no such diagnostics.

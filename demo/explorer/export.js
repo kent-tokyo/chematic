@@ -4,7 +4,7 @@
 export const CSV_COLUMNS = [
   'input_index', 'name', 'input_smiles', 'canonical_smiles', 'formula',
   'mw', 'logp', 'tpsa', 'hbd', 'hba', 'rotatable_bonds', 'qed',
-  'lipinski_passes', 'pains_passes', 'similarity', 'parse_status', 'error', 'source_properties_json',
+  'lipinski_passes', 'pains_passes', 'similarity', 'parse_status', 'error', 'source_properties_json', 'source_stereo_diagnostics_json',
 ];
 
 // Formula-injection guard applies only to string-valued columns whose
@@ -54,6 +54,7 @@ function getColumnValue(record, columnName) {
     case 'parse_status': return record.status;
     case 'error': return record.errorMessage ?? '';
     case 'source_properties_json': return record.sourceProperties == null ? '' : JSON.stringify(record.sourceProperties);
+    case 'source_stereo_diagnostics_json': return record.sourceStereoDiagnostics == null ? '' : JSON.stringify(record.sourceStereoDiagnostics);
     default: return '';
   }
 }

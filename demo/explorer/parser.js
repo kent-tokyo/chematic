@@ -148,7 +148,7 @@ export { SMILES_COLUMN_CANDIDATES, NAME_COLUMN_CANDIDATES };
 export function sdfEntryToRawRecord(entry) {
   const index = entry.input_index;
   if (entry.status === 'accepted' && entry.record) {
-    return { index, name: entry.record.name, smiles: entry.record.smiles, sourceProperties: entry.record.properties ?? null };
+    return { index, name: entry.record.name, smiles: entry.record.smiles, sourceProperties: entry.record.properties ?? null, sourceStereoDiagnostics: entry.record.stereo_diagnostics ?? null };
   }
   const reason = typeof entry.error === 'string' && entry.error.trim()
     ? entry.error : 'SDF record was rejected before descriptor analysis.';
