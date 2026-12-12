@@ -33,7 +33,7 @@ PENTAVALENT = "pentavalent\n  test\n\n  6  5  0  0  0  0  0  0  0  0999 V2000\n"
 def test_validate_sdf_classifies_and_reconstructs(tmp_path):
     source = GOOD + BROKEN + GOOD + PENTAVALENT
     path = tmp_path / "in.sdf"
-    path.write_text(source)
+    path.write_bytes(source.encode())
     validator = chematic.validate_sdf(path)
     records = list(validator)
     assert [r.status for r in records] == ["accepted", "rejected", "accepted", "rejected"]
