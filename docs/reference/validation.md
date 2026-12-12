@@ -15,6 +15,19 @@ project site are checked only where the record says so. Release runs often
 need one re-run because the PyPI index lags behind the upload; such re-runs
 are noted below only when something else failed.
 
+## v1.3.5 release candidate
+
+New npm package `@kent-tokyo/chematic-lite` (small browser WASM build) is
+published for the first time; the pre-release npm checks pack and smoke-test
+both packages. The pure-Rust InChI fallback is marked non-standard, standard
+InChI also builds for WASM, and x86-64 artifacts target x86-64-v2. Checked
+data tools (`chematic validate` on one million PubChem SDF records against
+RDKit, checked conversion, `chematic diff`, SMARTS mismatch explanations),
+`cif_molecules` with a pre-registered COD unseen set, and mmCIF selection,
+environment and export are new. The published-wheel chemistry gates run on
+the candidate wheel before tagging (`candidate-wheel-verification.yml`).
+Public APIs are compared with v1.3.4.
+
 ## v1.3.4 published release
 
 The tag points to `b67155247ecd6ba042977c1cc1716719ea0072ac`. crates.io (22

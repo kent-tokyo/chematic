@@ -30,6 +30,29 @@ def run_one(python, op, engine, corpus, patterns, out, limit):
     return json.loads(proc.stdout.strip().splitlines()[-1])
 
 
+def run_bulk(python, op, threads, corpus, patterns, out, limit):
+    script = Path(__file__).with_name('bench_million_bulk.py')
+    cmd = [python, str(script), '--op', op, '--threads', str(threads), '--corpus', str(corpus),
+           '--output', str(out), '--limit', str(limit)]
+    if op == 'smarts':
+        cmd += ['--patterns', str(patterns)]
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode != 0:
+        sys.stderr.write(proc.stderr[-4000:])
+        raise SystemExit(f'{op} bulk {threads}t via {python} exited with {proc.returncode}')
+    return json.loads(proc.stdout.strip().splitlines()[-1])
+
+
+def check_bulk_matches_rows(rows_tsv, bulk_tsv):
+    """The bulk output must hold the per-row output's value column, row by row."""
+    with open(rows_tsv) as rows, open(bulk_tsv) as bulk:
+        for number, (row, value) in enumerate(zip(rows, bulk, strict=True), 1):
+            left, right = row.rstrip('\n').split('\t'), value.rstrip('\n')
+            expected = 'ERROR' if left[0] == 'ERROR' else left[1]
+            if expected != right:
+                raise ValueError(f'{bulk_tsv}: row {number} is {right!r}, per-row gives {expected!r}')
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--corpus', type=Path, required=True)
@@ -41,6 +64,9 @@ def main():
     p.add_argument('--blocks', type=int, default=3)
     p.add_argument('--rdkit-blocks', type=int, default=1)
     p.add_argument('--limit', type=int, default=1_000_000)
+    p.add_argument('--bulk-threads', type=int, action='append', default=[],
+                   help='also time the first arm\'s bulk SMILES-in API with this many '
+                        'threads (0 = all cores; repeat)')
     a = p.parse_args()
     arms = [tuple(x.split('=', 1)) for x in a.arm]
     a.output_dir.mkdir(parents=True, exist_ok=True)
@@ -63,6 +89,19 @@ def main():
         shas = {name: results[op][name][0]['output_sha256'] for name, _ in arms}
         if len(set(shas.values())) != 1:
             raise ValueError(f'{op}: chematic builds disagree: {shas}')
+        first_name, first_python = arms[0]
+        for threads in a.bulk_threads:
+            name = f'bulk-{threads or "all"}t'
+            for block in range(a.blocks):
+                out = a.output_dir / f'{op}-{name}.tsv'
+                rec = run_bulk(first_python, op, threads, a.corpus, a.patterns, out, a.limit)
+                if block == 0:
+                    check_bulk_matches_rows(a.output_dir / f'{op}-{first_name}.tsv', out)
+                elif rec['output_sha256'] != results[op][name][0]['output_sha256']:
+                    raise ValueError(f'{op} {name}: output changed between blocks')
+                results[op].setdefault(name, []).append(rec)
+                print(f'{op} block {block + 1} {name} {rec["version"]} '
+                      f'{rec["timed_ns"] / 1e9:.3f} s', flush=True)
     summary = {}
     for op in OPS:
         summary[op] = {name: {'version': recs[0]['version'],
