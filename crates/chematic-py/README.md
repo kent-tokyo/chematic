@@ -161,6 +161,15 @@ the chirality retained in `record.mol` from the CTAB wedge representation.
 - New in 1.3.5: select atoms in mmCIF complexes (`MmcifStructure`), extract
   the local environment of a selection, and write selections as mmCIF or
   PDB and ligands as SDF and JSON.
+- New in 1.3.5: RDKit embedding options on `Mol.rdkit_embed` /
+  `rdkit_embed_multiple_confs` (random-coordinate starts, box size, failure
+  tracking with `track_failures=True`, timeouts and others), and a general
+  IUPAC namer behind `Mol.iupac_name()` (experimental) that names many more
+  drug-like structures and refuses structures it used to misname.
+- New in 1.3.5: bulk APIs that compute straight from a list of SMILES
+  with the GIL released and no `Mol` per row: `chematic.bulk.rdkit_tpsa`
+  and `chematic.bulk.rdkit_morgan` (same values as the per-molecule
+  methods; `None` for a SMILES that does not parse).
 - New in 1.3.5: complete molecules from small-molecule crystal CIFs
   (`cif_molecules`), also when a CIF gives only its space group
   (`space_group`); BigSMILES random copolymers.

@@ -59,6 +59,8 @@ The current release is **v1.3.5**. See [release notes](https://github.com/kent-t
 - Read molecules from SMILES or SDF and calculate molecular weight, LogP, and topological polar surface area (TPSA).
 - Search for a substructure with SMARTS, or find similar molecules using Morgan fingerprints and Tanimoto similarity.
 - Find the maximum common substructure (MCS) of a set of molecules.
+- Generate 3D conformers with RDKit-compatible ETKDGv3 and optimize them with MMFF94 or UFF. Since v1.3.5, RDKit's embedding options such as random-coordinate starts (`useRandomCoords`), failure tracking (`trackFailures`) and timeouts are also available.
+- Name molecules in IUPAC style (experimental). Since v1.3.5 a general namer covers many more drug-like structures (22 of 30 common molecules, e.g. aspirin and ibuprofen), and structures it used to misname (isotopes, radicals and others) are refused instead.
 - Draw molecules and reactions as SVG for web pages and reports.
 - Compute standard InChI and InChIKey with the IUPAC library (Rust, Python and WASM).
 - Read protein, nucleic-acid and ligand complexes from mmCIF: ligands via the CCD, sequences, biological assemblies, contacts, superposition, disulfides, metal coordination and secondary structure. New in 1.3.5: select atoms with one API, extract the local environment of a selection (also across assembly copies), and write selections as mmCIF or PDB and ligands as SDF and JSON ([structural biology plan](ROADMAP.md#structural-biology-plan)).

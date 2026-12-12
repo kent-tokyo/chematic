@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Same-platform 3D parity of chematic with the local RDKit wheel.
+
+Runs on whatever host it is started on (Linux x86-64, macOS arm64,
+Windows x86-64 in ``cross-platform-rdkit-parity.yml``) and compares chematic
+with the RDKit wheel installed next to it. Three lanes per molecule:
+
+* ``etkdg``: ``Mol.rdkit_embed(random_seed=42)`` on ``add_hydrogens()``
+  output against RDKit ``EmbedMolecule(AddHs(m), ETKDGv3, randomSeed=42)``.
+  Match = same shape and every coordinate within ``--tol`` Å, without
+  alignment (the same seed must give the same pose).
+* ``mmff_energy``: MMFF94 energy at RDKit's embedded coordinates
+  (``nonBondedThresh=100``, ``ignoreInterfragInteractions=True``). Match =
+  ``|dE| <= 1e-6 * max(1, |E|)``. Molecules RDKit cannot type must also be
+  refused by chematic (and vice versa).
+* ``mmff_optimize``: ``MMFFOptimizeMolecule(maxIters=200)`` from RDKit's
+  embedded coordinates. Match = same status, ``|dE| <= 1e-4 * max(1, |E|)``
+  and every optimized coordinate within ``--opt-tol`` Å.
+
+Molecules come from the pinned RDKit.js 10k corpus, ``--sample`` rows drawn
+with ``random.Random(7)`` (the sample of ``bench_etkdg_seed_parity.py``),
+single-fragment molecules RDKit parses and embeds.
+
+``--reference`` writes RDKit's results so another artifact (the WASM package,
+``rdkit_3d_wasm_parity.cjs``) can be compared on the same inputs.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import platform
+import random
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+CORPUS = REPO / "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi"
+
+
+def max_delta(a, b) -> float:
+    return max((abs(x - y) for p, q in zip(a, b) for x, y in zip(p, q)), default=0.0)
+
+
+def rdkit_reference(smiles_rows, args):
+    from rdkit import Chem, RDLogger
+    from rdkit.Chem import AllChem
+
+    RDLogger.DisableLog("rdApp.*")
+    reference, excluded = [], []
+    for index, smiles in smiles_rows:
+        mol = Chem.MolFromSmiles(smiles)
+        if mol is None or len(Chem.GetMolFrags(mol)) > 1:
+            excluded.append({"index": index, "reason": "parse_or_fragments"})
+            continue
+        mol = Chem.AddHs(mol)
+        params = AllChem.ETKDGv3()
+        params.randomSeed = 42
+        if AllChem.EmbedMolecule(mol, params) != 0:
+            excluded.append({"index": index, "reason": "rdkit_embed_failed"})
+            continue
+        coords = mol.GetConformer().GetPositions().tolist()
+        bounds = AllChem.GetMoleculeBoundsMatrix(mol).tolist()
+        row = {"index": index, "smiles": smiles, "coords": coords, "bounds": bounds, "mmff": None}
+        if AllChem.MMFFHasAllMoleculeParams(mol):
+            props = AllChem.MMFFGetMoleculeProperties(mol)
+            ff = AllChem.MMFFGetMoleculeForceField(mol, props, nonBondedThresh=100.0)
+            energy = ff.CalcEnergy()
+            status = AllChem.MMFFOptimizeMolecule(mol, maxIters=args.max_iters, nonBondedThresh=100.0)
+            props = AllChem.MMFFGetMoleculeProperties(mol)
+            opt_energy = AllChem.MMFFGetMoleculeForceField(mol, props, nonBondedThresh=100.0).CalcEnergy()
+            row["mmff"] = {
+                "energy": energy,
+                "status": status,
+                "opt_energy": opt_energy,
+                "opt_coords": mol.GetConformer().GetPositions().tolist(),
+            }
+        reference.append(row)
+    return reference, excluded
+
+
+def compare_chematic(reference, args):
+    import chematic
+
+    lanes = {name: {"compared": 0, "matched": 0, "max_delta": 0.0, "mismatches": []}
+             for name in ("bounds", "etkdg", "mmff_energy", "mmff_optimize")}
+
+    def record(lane, ok, index, **detail):
+        entry = lanes[lane]
+        entry["compared"] += 1
+        entry["matched"] += bool(ok)
+        if "delta" in detail:
+            entry["max_delta"] = max(entry["max_delta"], detail["delta"])
+        if not ok and len(entry["mismatches"]) < args.keep:
+            entry["mismatches"].append({"index": index, **detail})
+
+    for row in reference:
+        index = row["index"]
+        mol = chematic.from_smiles(row["smiles"]).add_hydrogens()
+        if row.get("bounds") is not None:
+            # Diagnostic: the smoothed distance bounds, compared bit for bit.
+            try:
+                bounds = mol.rdkit_bounds_matrix()
+            except Exception as exc:  # recorded, not raised
+                record("bounds", False, index, error=f"{type(exc).__name__}: {exc}")
+            else:
+                delta = max_delta(bounds, row["bounds"])
+                record("bounds", delta == 0.0, index, delta=delta)
+        try:
+            got = mol.rdkit_embed(random_seed=42)
+        except Exception as exc:  # recorded, not raised
+            record("etkdg", False, index, error=f"{type(exc).__name__}: {exc}")
+        else:
+            if len(got) != len(row["coords"]):
+                record("etkdg", False, index, error="shape")
+            else:
+                delta = max_delta(got, row["coords"])
+                record("etkdg", delta < args.tol, index, delta=delta)
+
+        expected = row["mmff"]
+        try:
+            energy = mol.rdkit_mmff_energy(row["coords"])
+        except ValueError as exc:
+            record("mmff_energy", expected is None, index, error=f"chematic refused: {exc}")
+            continue
+        if expected is None:
+            record("mmff_energy", False, index, error="RDKit refused, chematic typed")
+            continue
+        delta = abs(energy - expected["energy"])
+        record("mmff_energy", delta <= 1e-6 * max(1.0, abs(expected["energy"])), index, delta=delta)
+        try:
+            status, opt_energy, opt_coords = mol.rdkit_mmff_optimize(row["coords"], max_iters=args.max_iters)
+        except ValueError as exc:
+            record("mmff_optimize", False, index, error=str(exc))
+            continue
+        d_energy = abs(opt_energy - expected["opt_energy"])
+        d_coords = max_delta(opt_coords, expected["opt_coords"])
+        ok = (status == expected["status"]
+              and d_energy <= 1e-4 * max(1.0, abs(expected["opt_energy"]))
+              and d_coords < args.opt_tol)
+        record("mmff_optimize", ok, index, delta=d_coords, energy_delta=d_energy,
+               status=[status, expected["status"]])
+    return lanes, chematic.__version__, chematic.__file__
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--sample", type=int, default=500)
+    ap.add_argument("--tol", type=float, default=0.01, help="ETKDG coordinate tolerance (Å)")
+    ap.add_argument("--opt-tol", type=float, default=1e-3, help="optimized coordinate tolerance (Å)")
+    ap.add_argument("--max-iters", type=int, default=200)
+    ap.add_argument("--keep", type=int, default=20, help="mismatches kept per lane")
+    ap.add_argument("--reference", type=Path, help="write RDKit's results here (for the WASM lane)")
+    ap.add_argument("--output", type=Path, required=True)
+    ap.add_argument("--require", action="append", default=[],
+                    choices=("etkdg", "mmff_energy", "mmff_optimize"),
+                    help="exit 1 unless every compared molecule matches in this lane")
+    args = ap.parse_args()
+
+    from rdkit import rdBase
+
+    lines = [line.split()[0] for line in CORPUS.read_text().splitlines() if line.strip()]
+    rows = list(enumerate(random.Random(7).sample(lines, args.sample)))
+    reference, excluded = rdkit_reference(rows, args)
+    if args.reference:
+        args.reference.write_text(json.dumps({"rdkit": rdBase.rdkitVersion, "platform": platform.platform(),
+                                              "machine": platform.machine(), "max_iters": args.max_iters,
+                                              "rows": reference}))
+    lanes, version, path = compare_chematic(reference, args)
+    result = {
+        "artifact": "python",
+        "platform": platform.platform(),
+        "machine": platform.machine(),
+        "python": sys.version,
+        "rdkit": rdBase.rdkitVersion,
+        "chematic": version,
+        "chematic_path": path,
+        "corpus_sha256": hashlib.sha256(CORPUS.read_bytes()).hexdigest(),
+        "sample": args.sample,
+        "sample_seed": 7,
+        "embed_seed": 42,
+        "tol_A": args.tol,
+        "opt_tol_A": args.opt_tol,
+        "max_iters": args.max_iters,
+        "molecules": len(reference),
+        "excluded": excluded,
+        "lanes": lanes,
+    }
+    args.output.write_text(json.dumps(result, indent=1) + "\n")
+    for name, lane in lanes.items():
+        print(json.dumps({"lane": name, **{k: lane[k] for k in ("compared", "matched", "max_delta")}}))
+    failed = [name for name in args.require if lanes[name]["matched"] != lanes[name]["compared"]]
+    if failed:
+        print(f"required lanes with mismatches: {failed}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
