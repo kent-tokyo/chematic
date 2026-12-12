@@ -12,7 +12,7 @@ spec.loader.exec_module(module)
 
 def record(phase):
     result = {key: 'same' for key in module.MATCH_FIELDS}
-    result.update(schema='chematic-python-snapshot-bench/1', phase=phase,
+    result.update(schema='chematic-python-snapshot-bench/1', phase=phase, input_rows=2, indexed=2, failed_indices=[], query_rows=[0], results=[[[0, 1.0]]],
                   build_ms=1 if phase == 'build' else None,
                   save_ms=2 if phase == 'build' else None,
                   load_ms=3 if phase == 'load' else None, peak_rss_bytes=100)
@@ -31,4 +31,17 @@ def test_summary_and_mismatch_rejection():
         module.summarize([build])
     load['load_ms'] = float('nan')
     with pytest.raises(ValueError, match='timing'):
+        module.summarize([build, load])
+
+
+@pytest.mark.parametrize('change', [
+    {'results': []}, {'results': [None]}, {'results': [[[4, 1.0]]]},
+    {'results': [[[0, float('nan')]]]}, {'results': [[[0, 1.0], [0, 1.0]]]},
+    {'failed_indices': [0]}, {'query_rows': [2]}, {'indexed': 3},
+])
+def test_identical_incomplete_evidence_is_rejected(change):
+    build, load = record('build'), record('load')
+    build.update(change)
+    load.update(copy.deepcopy(change))
+    with pytest.raises(ValueError):
         module.summarize([build, load])
