@@ -13,7 +13,7 @@ each published release and links the dated evidence.
 - Recheck Standard InChI and InChIKey on the public wheel, npm package and
   crates.io CLI for each published release. For v1.3.5 all three generated
   identical strings on 19,998 inputs and shared one refusal
-  ([published artifact report](../../validation/results/published-135-standard-inchi-2026-12-12/README.md)).
+  ([published artifact report](https://github.com/kent-tokyo/chematic/blob/main/validation/results/published-135-standard-inchi-2026-12-12/README.md)).
 - RDKit 2027.03 preview profile (opt-in, in review): keep the default on
   RDKit 2026.09 and re-run the development-branch oracle when RDKit's branch
   moves. Switch the default only after RDKit 2027.03 is released and the
