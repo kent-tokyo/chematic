@@ -280,6 +280,64 @@ impl std::error::Error for PoscarError {}
 // Read
 // ---------------------------------------------------------------------------
 
+fn parse_atom_counts(
+    counts_line: &str,
+    counts_line_no: usize,
+    species_count: usize,
+) -> Result<(Vec<usize>, usize), PoscarError> {
+    let counts: Vec<usize> = counts_line
+        .split_whitespace()
+        .map(|t| {
+            t.parse::<usize>().map_err(|_| PoscarError::InvalidLine {
+                line: counts_line_no,
+                detail: format!("invalid atom count '{t}'"),
+            })
+        })
+        .collect::<Result<_, _>>()?;
+    if counts.len() != species_count {
+        return Err(PoscarError::InvalidLine {
+            line: counts_line_no,
+            detail: format!(
+                "species-name line has {} symbol(s) but atom-count line has {} count(s)",
+                species_count,
+                counts.len()
+            ),
+        });
+    }
+
+    let n_sites = counts
+        .iter()
+        .try_fold(0usize, |sum, &count| sum.checked_add(count))
+        .ok_or_else(|| PoscarError::InvalidLine {
+            line: counts_line_no,
+            detail: "total atom count overflows usize".to_string(),
+        })?;
+    Ok((counts, n_sites))
+}
+
+fn expand_atom_elements(
+    counts: &[usize],
+    species: &[Element],
+    n_sites: usize,
+    remaining_lines: &[&str],
+) -> Result<Vec<Element>, PoscarError> {
+    // Every atom needs a line. Check before allocating from the header.
+    if n_sites > remaining_lines.len() {
+        return Err(PoscarError::AtomCountMismatch {
+            declared: n_sites,
+            found: remaining_lines
+                .iter()
+                .take_while(|line| !line.trim().is_empty())
+                .count(),
+        });
+    }
+    let mut elements = Vec::with_capacity(n_sites);
+    for (&count, &element) in counts.iter().zip(species) {
+        elements.extend(std::iter::repeat_n(element, count));
+    }
+    Ok(elements)
+}
+
 /// Parse a POSCAR (or CONTCAR) file. See the module docs for exactly which
 /// format variants are supported.
 pub fn parse_poscar(text: &str) -> Result<PoscarDocument, PoscarError> {
@@ -426,34 +484,8 @@ pub fn parse_poscar(text: &str) -> Result<PoscarDocument, PoscarError> {
         detail: "atom-count line",
     })?;
     let counts_line_no = i + 1;
-    let counts: Vec<usize> = counts_line
-        .split_whitespace()
-        .map(|t| {
-            t.parse::<usize>().map_err(|_| PoscarError::InvalidLine {
-                line: counts_line_no,
-                detail: format!("invalid atom count '{t}'"),
-            })
-        })
-        .collect::<Result<_, _>>()?;
+    let (counts, n_sites) = parse_atom_counts(counts_line, counts_line_no, species_order.len())?;
     i += 1;
-    if counts.len() != species_order.len() {
-        return Err(PoscarError::InvalidLine {
-            line: counts_line_no,
-            detail: format!(
-                "species-name line has {} symbol(s) but atom-count line has {} count(s)",
-                species_order.len(),
-                counts.len()
-            ),
-        });
-    }
-
-    let n_sites = counts
-        .iter()
-        .try_fold(0usize, |sum, &count| sum.checked_add(count))
-        .ok_or_else(|| PoscarError::InvalidLine {
-            line: counts_line_no,
-            detail: "total atom count overflows usize".to_string(),
-        })?;
 
     // Optional "Selective dynamics" line, then the coordinate-mode line.
     // Only the first character is significant, case-insensitively, exactly
@@ -474,21 +506,7 @@ pub fn parse_poscar(text: &str) -> Result<PoscarDocument, PoscarError> {
     let cartesian = first_char_matches(mode_line, 'c') || first_char_matches(mode_line, 'k');
     i += 1;
 
-    // At least one line is needed per declared atom. Reject truncated or
-    // malicious count fields before allocating vectors based on those counts.
-    if n_sites > lines.len().saturating_sub(i) {
-        return Err(PoscarError::AtomCountMismatch {
-            declared: n_sites,
-            found: lines[i..]
-                .iter()
-                .take_while(|line| !line.trim().is_empty())
-                .count(),
-        });
-    }
-    let mut atom_elements: Vec<Element> = Vec::with_capacity(n_sites);
-    for (&count, &elem) in counts.iter().zip(species_order.iter()) {
-        atom_elements.extend(std::iter::repeat_n(elem, count));
-    }
+    let atom_elements = expand_atom_elements(&counts, &species_order, n_sites, &lines[i..])?;
     let mut fractional: Vec<[f64; 3]> = Vec::with_capacity(n_sites);
     let mut selective_flags: Vec<[bool; 3]> = Vec::with_capacity(n_sites);
     for _ in 0..n_sites {
