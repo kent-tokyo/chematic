@@ -27,24 +27,26 @@ export async function runSdfBatches({ text, signal, owns, readBatch, analyzeBatc
   let accepted = 0;
   let rejected = 0;
   const result = (status) => ({ status, offset, accepted, rejected });
+  const failure = (status, error, observed) => ({...result(status), error: String(error), observed});
   for (;;) {
     if (!owns()) return result('superseded');
     if (signal.aborted) return result('cancelled');
     let batch;
     try { batch = await readBatch(text, offset); }
-    catch (error) { if (!owns()) return result('superseded'); throw error; }
+    catch (error) { if (!owns()) return result('superseded'); if (signal.aborted) return result('cancelled'); return failure('worker_failure', error, offset); }
     if (!owns()) return result('superseded');
     if (signal.aborted) return result('cancelled');
-    validateSdfBatch(batch, offset, batchSize);
+    try { validateSdfBatch(batch, offset, batchSize); }
+    catch (error) { return failure('invalid_manifest', error, offset); }
     let records;
     try { records = await analyzeBatch(batch.records, offset); }
-    catch (error) { if (!owns()) return result('superseded'); throw error; }
+    catch (error) { if (!owns()) return result('superseded'); if (signal.aborted) return result('cancelled'); return failure('worker_failure', error, batch.next_offset); }
     if (!owns()) return result('superseded');
     if (signal.aborted) return result('cancelled');
     if (!Array.isArray(records) || records.length !== batch.records.length
-        || records.some((record, i) => record.index !== batch.records[i].input_index
+        || records.some((record, i) => !record || record.index !== batch.records[i].input_index
           || !['ok', 'error'].includes(record.status))) {
-      throw new Error('SDF analysis returned invalid or out-of-order records.');
+      return failure('invalid_manifest', 'SDF analysis returned invalid or out-of-order records.', batch.next_offset);
     }
     accepted += records.filter((record) => record.status === 'ok').length;
     rejected += records.filter((record) => record.status === 'error').length;

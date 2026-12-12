@@ -451,3 +451,23 @@ assert.match(sdfEntryToRawRecord({ input_index: 1, status: 'rejected' }).sourceE
   assert.deepEqual(cancelled, {status: 'cancelled', offset: 0, accepted: 0, rejected: 0});
   assert.equal(committed, 1);
 }
+
+{
+  const first = {schema_version: 1, operation: 'sdf_records_batch', status: 'partial', offset: 0, next_offset: 1, record_count: 1,
+    records: [{input_index: 0, status: 'accepted', record: {name: 'a', smiles: 'C'}}]};
+  const second = {schema_version: 1, operation: 'sdf_records_batch', status: 'complete', offset: 1, next_offset: 2, record_count: 1,
+    records: [{input_index: 1, status: 'accepted', record: {name: 'b', smiles: 'N'}}]};
+  const committed = [];
+  const outcome = await runSdfBatches({text: '', signal: new AbortController().signal, owns: () => true, batchSize: 1,
+    readBatch: async (_, offset) => offset === 0 ? first : second,
+    analyzeBatch: async (_, offset) => { if (offset) throw new Error('worker failed'); return [{index: 0, status: 'ok'}]; },
+    onBatch: (records) => committed.push(...records), yieldControl: async () => {}});
+  assert.equal(outcome.status, 'worker_failure');
+  assert.equal(outcome.observed, 2);
+  assert.equal(outcome.offset, 1);
+  assert.equal(committed.length, 1);
+  const accounting = summarizeStreamingBatch({observedInputCount: outcome.observed, completedCount: committed.length,
+    streamComplete: false, terminalReason: outcome.status});
+  assert.equal(accounting.unprocessedObservedCount, 1);
+  assert.equal(accounting.unreadInput, 'unknown');
+}
