@@ -299,6 +299,7 @@ async function retryFailedSmiles() {
       if (controller.signal.aborted) break;
       const chunk = retryable.slice(start, start + CHUNK_SIZE).map((record) => ({
         index: record.index,
+        sourceLine: record.sourceLine,
         name: record.name,
         smiles: record.inputSmiles,
       }));
@@ -435,6 +436,11 @@ function showDetail(record) {
 
   const descList = $("explorer-detail-descriptors");
   descList.textContent = "";
+  if (record.sourceLine != null) {
+    const dt = document.createElement("dt"); dt.textContent = "CSV line";
+    const dd = document.createElement("dd"); dd.textContent = String(record.sourceLine);
+    descList.appendChild(dt); descList.appendChild(dd);
+  }
   if (record.status === "ok") {
     const d = record.descriptors;
     const rows = [
