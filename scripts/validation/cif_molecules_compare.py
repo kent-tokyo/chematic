@@ -138,6 +138,8 @@ def openbabel_set(obabel: str, path: str) -> set[str] | None:
         run = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
     except subprocess.TimeoutExpired:
         return None
+    if run.returncode != 0:
+        return None
     line = run.stdout.strip().split("\n")[0].split("\t")[0] if run.stdout.strip() else ""
     if not line:
         return None
@@ -187,7 +189,14 @@ def main() -> None:
             else:
                 smiles.add(c)
         d["chematic"] = sorted(smiles)
+        # Preserve the pre-registered all-files validity metric while exposing
+        # the vacuous case where there was no molecule to validate.
         stats["rdkit_valid" if valid else "rdkit_invalid"] += 1
+        if not r["molecules"]:
+            stats["rdkit_empty"] += 1
+            d["rdkit_empty"] = True
+        else:
+            stats["rdkit_nonempty_valid" if valid else "rdkit_nonempty_invalid"] += 1
         if not valid:
             d["rdkit_invalid"] = True
         text = Path(r["file"]).read_text(errors="replace")

@@ -11,6 +11,7 @@ on:
       - '.github/workflows/cif-molecules-cod-holdout.yml'
       - 'crates/chematic-mol/src/cif_molecules.rs'
       - 'scripts/validation/cif_molecules_compare.py'
+      - 'scripts/validation/tests/test_cif_molecules_compare.py'
       - 'scripts/validation/fetch_cod_cifs.py'
 
 permissions:
@@ -21,6 +22,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  comparison-regressions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
+      - run: python -m unittest scripts.validation.tests.test_cif_molecules_compare
+
   holdout:
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'evidence')
     runs-on: ubuntu-latest
