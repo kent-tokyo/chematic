@@ -1,6 +1,9 @@
-import { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } from "./parser.js";
+import { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowsFromColumnChoice, csvRowToRawRecord, parseSmiFileText } from "./parser.js";
 import { applyFilters, buildComparator, renderTable } from "./table.js";
 import { exportToCsv, downloadCsv } from "./export.js";
+import { awaitOwned, SUPERSEDED, trackReaderCancellation } from "./import-ownership.js";
+import { runImportChunks, validateImportResponse } from "./import-chunks.js";
+import { createWorkerBroker } from "./worker-broker.js";
 import {
   formatBatchOutcome,
   formatStreamingBatchOutcome,
@@ -25,9 +28,7 @@ const MAX_RENDERED_ROWS = 250;
 // --- WASM bindings, populated by initWasm() ---
 let parseSmiles, getDescriptorsJson, painsMatchesJson, tanimotoSmiles, depictSvgOpts, DepictOptions;
 let wasmReady = false;
-let analysisWorker = null;
-let nextWorkerRequestId = 1;
-const pendingWorkerRequests = new Map();
+let analysisBroker = null;
 // A Worker request cannot be preempted once posted.  This monotonically
 // increasing generation prevents its late response from changing a newer
 // import after cancellation or replacement.
@@ -100,38 +101,35 @@ async function initWasm() {
 // ---------------------------------------------------------------------------
 
 function workerRequest(type, payload = {}) {
-  const requestId = nextWorkerRequestId++;
-  return new Promise((resolve, reject) => {
-    pendingWorkerRequests.set(requestId, { resolve, reject });
-    analysisWorker.postMessage({ type, requestId, ...payload });
-  });
+  return analysisBroker ? analysisBroker.request(type, payload)
+    : Promise.reject(new Error("Explorer Worker is unavailable."));
 }
 
 function closeAnalysisWorker() {
-  if (!analysisWorker) return;
-  const error = new Error("Explorer Worker closed.");
-  for (const { reject } of pendingWorkerRequests.values()) reject(error);
-  pendingWorkerRequests.clear();
-  analysisWorker.terminate();
-  analysisWorker = null;
+  if (!analysisBroker) return;
+  analysisBroker.close();
+  analysisBroker = null;
 }
 
 async function initAnalysisWorker() {
   if (typeof Worker === "undefined") throw new Error("Web Worker is unavailable in this browser.");
-  analysisWorker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
-  analysisWorker.onmessage = ({ data }) => {
-    const pending = pendingWorkerRequests.get(data.requestId);
-    if (!pending) return;
-    pendingWorkerRequests.delete(data.requestId);
-    if (data.type === "error") pending.reject(new Error(data.message));
-    else pending.resolve(data);
+  const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+  const broker = createWorkerBroker(worker);
+  analysisBroker = broker;
+  worker.onmessage = ({ data }) => broker.receive(data);
+  const failWorker = (message) => {
+    broker.close(new Error(message));
+    if (analysisBroker === broker) analysisBroker = null;
   };
-  analysisWorker.onerror = (event) => {
-    const error = new Error(event.message || "Explorer Worker failed.");
-    for (const { reject } of pendingWorkerRequests.values()) reject(error);
-    pendingWorkerRequests.clear();
-  };
-  await workerRequest("init");
+  worker.onerror = (event) => failWorker(event.message || "Explorer Worker failed.");
+  worker.onmessageerror = () => failWorker("Explorer Worker returned an unreadable message.");
+  try {
+    await broker.request("init");
+  } catch (error) {
+    broker.close(error instanceof Error ? error : new Error(String(error)));
+    if (analysisBroker === broker) analysisBroker = null;
+    throw error;
+  }
   document.documentElement.dataset.explorerAnalysis = "worker";
 }
 
@@ -167,40 +165,26 @@ async function processRawRecords(rawRecords) {
   state.batchOutcome = null;
   $("explorer-cancel")?.classList.remove("hidden");
 
-  let processed = 0;
-  let terminalReason = truncated ? "client_record_cap" : null;
-  for (let start = 0; start < toProcess.length; start += CHUNK_SIZE) {
-    if (controller.signal.aborted) {
-      terminalReason = "cancelled";
-      break;
-    }
-    const chunk = toProcess.slice(start, start + CHUNK_SIZE);
-    const records = await parseChunkInWorker(chunk, start);
-    if (controller.signal.aborted || importGeneration !== activeImportGeneration) {
-      // Cancellation can arrive while a Worker request is in flight.  Report
-      // the same terminal state as the pre-request cancellation path instead
-      // of silently falling out of the loop.
-      terminalReason = "cancelled";
-      break;
-    }
-    state.records.push(...records);
-    processed = Math.min(start + CHUNK_SIZE, toProcess.length);
-    if (!truncated) showStatus(`Parsing… ${processed}/${toProcess.length}`);
-    // Preserve all completed records for filtering/search/export, but avoid
-    // rebuilding thousands of table rows for every worker reply.
-    if (processed % progressStride === 0 || processed === toProcess.length) renderAll();
-    await new Promise((resolve) => setTimeout(resolve, 0)); // yield to the event loop
-  }
-
-  // A later import owns the UI state. Its caller has already initialized a
-  // new accounting result, so an older response must not overwrite records,
-  // status text, or the cancel control.
-  if (importGeneration !== activeImportGeneration) return;
+  const owns = () => importGeneration === activeImportGeneration && controller === currentAbortController;
+  const run = await runImportChunks({
+    rows: toProcess, chunkSize: CHUNK_SIZE, signal: controller.signal, owns,
+    parse: parseChunkInWorker,
+    onBatch: (records) => {
+      state.records.push(...records);
+      const processed = state.records.length;
+      if (!truncated) showStatus(`Parsing… ${processed}/${toProcess.length}`);
+      if (processed % progressStride === 0 || processed === toProcess.length) renderAll();
+    },
+    yieldControl: () => new Promise((resolve) => setTimeout(resolve, 0)),
+  });
+  if (!owns() || run.status === "superseded") return;
+  const terminalReason = run.status === "complete"
+    ? (truncated ? "client_record_cap" : null) : run.status;
 
   const outcome = summarizeKnownLengthBatch({
     inputCount: rawRecords.length,
     completedCount: state.records.length,
-    terminalReason: processed === rawRecords.length ? null : terminalReason || "cancelled",
+    terminalReason,
   });
   state.batchOutcome = outcome;
   const okCount = state.records.filter((r) => r.status === "ok").length;
@@ -208,6 +192,7 @@ async function processRawRecords(rawRecords) {
     acceptedCount: okCount,
     rejectedCount: state.records.length - okCount,
   }));
+  if (run.status === "worker_failure") showError(`Worker failed: ${run.error}`);
   $("explorer-cancel")?.classList.add("hidden");
 }
 
@@ -251,6 +236,8 @@ async function runSimilaritySearch(referenceSmiles) {
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
 
+  // A newer import or search owns the cancel button and status now.
+  if (controller !== currentAbortController) return;
   if (!controller.signal.aborted) {
     state.similarityHasRun = true;
     showStatus(`Similarity search complete (ECFP4, radius 2, 2048 bits).`);
@@ -283,47 +270,48 @@ async function retryFailedSmiles() {
   const controller = new AbortController();
   currentAbortController = controller;
   const positions = new Map(state.records.map((record, position) => [record.index, position]));
-  let completed = 0;
+  const owns = () => controller === currentAbortController;
   let recovered = 0;
 
   state.referenceSmiles = null;
   state.similarityHasRun = false;
-  const similarityOption = $("explorer-sort-key")?.querySelector('option[value="similarity"]');
+  const sort = $("explorer-sort-key");
+  if (sort?.value === "similarity") sort.value = "inputOrder";
+  const similarityOption = sort?.querySelector('option[value="similarity"]');
   if (similarityOption) similarityOption.disabled = true;
   const similarityFilter = $("explorer-filter-similarity-row");
   if (similarityFilter) similarityFilter.style.display = "none";
+  const similarityMin = $("explorer-filter-similarity-min");
+  if (similarityMin) similarityMin.value = "";
   $("explorer-cancel")?.classList.remove("hidden");
 
+  const rows = retryable.map((record) => ({
+    index: record.index, sourceLine: record.sourceLine, name: record.name, smiles: record.inputSmiles,
+  }));
   try {
-    for (let start = 0; start < retryable.length; start += CHUNK_SIZE) {
-      if (controller.signal.aborted) break;
-      const chunk = retryable.slice(start, start + CHUNK_SIZE).map((record) => ({
-        index: record.index,
-        sourceLine: record.sourceLine,
-        name: record.name,
-        smiles: record.inputSmiles,
-      }));
-      const replacements = await parseChunkInWorker(chunk, 0);
-      if (controller.signal.aborted) break;
-      for (const replacement of replacements) {
-        const position = positions.get(replacement.index);
-        if (position === undefined) continue;
-        if (replacement.status === "ok") recovered += 1;
-        state.records[position] = replacement;
-      }
-      completed += replacements.length;
-      showStatus(`Retrying failed SMILES… ${completed}/${retryable.length}`);
-      renderAll();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    }
-    if (!controller.signal.aborted) {
-      const stillFailed = retryable.length - recovered;
-      showStatus(`Retry complete: ${recovered} recovered; ${stillFailed} still failed.`);
+    const run = await runImportChunks({
+      rows, chunkSize: CHUNK_SIZE, signal: controller.signal, owns, parse: parseChunkInWorker,
+      onBatch: (replacements) => {
+        for (const replacement of replacements) {
+          const position = positions.get(replacement.index);
+          if (position === undefined) continue;
+          if (replacement.status === "ok") recovered += 1;
+          state.records[position] = replacement;
+        }
+        showStatus(`Retrying failed SMILES… ${recovered} recovered so far.`);
+        renderAll();
+      },
+      yieldControl: () => new Promise((resolve) => setTimeout(resolve, 0)),
+    });
+    if (!owns() || run.status === "superseded") return;
+    if (run.status === "complete") {
+      showStatus(`Retry complete: ${recovered} recovered; ${retryable.length - recovered} still failed.`);
     } else {
-      showStatus(`Retry cancelled after ${completed}/${retryable.length} failed SMILES rows.`);
+      showStatus(`Retry ${run.status === "cancelled" ? "cancelled" : "incomplete"} after ${run.processed}/${retryable.length} failed SMILES rows.`);
+      if (run.status === "worker_failure") showError(`Worker failed: ${run.error}`);
     }
   } finally {
-    if (controller === currentAbortController) $("explorer-cancel")?.classList.add("hidden");
+    if (owns()) $("explorer-cancel")?.classList.add("hidden");
   }
 }
 
@@ -466,22 +454,52 @@ function showDetail(record) {
 // Input handlers
 // ---------------------------------------------------------------------------
 
+function clearColumnPicker() {
+  const picker = $("explorer-column-picker");
+  if (!picker) return;
+  picker.classList.add("hidden");
+  picker._rows = null;
+  delete picker.dataset.pendingRows;
+}
+
 async function loadSampleDataset() {
-  const resp = await fetch("./sample.csv");
-  const text = await resp.text();
-  const rows = parseCsvText(text);
-  const { smilesCol, nameCol } = detectColumns(rows[0]);
-  await processRawRecords(csvRowsToRawRecords(rows, smilesCol, nameCol));
+  clearColumnPicker();
+  if (currentAbortController) currentAbortController.abort();
+  const controller = new AbortController();
+  currentAbortController = controller;
+  const generation = ++activeImportGeneration;
+  const owns = () => generation === activeImportGeneration && controller === currentAbortController;
+  try {
+    const response = await awaitOwned(fetch("./sample.csv", {signal: controller.signal}), owns);
+    if (response === SUPERSEDED || controller.signal.aborted) return;
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const text = await awaitOwned(response.text(), owns);
+    if (text === SUPERSEDED || controller.signal.aborted) return;
+    const rows = parseCsvText(text);
+    if (rows.length === 0) throw new Error("Sample CSV is empty");
+    const { smilesCol, nameCol } = detectColumns(rows[0]);
+    if (smilesCol === null) throw new Error("Sample CSV has no SMILES column");
+    await processRawRecords(csvRowsToRawRecords(rows, smilesCol, nameCol));
+  } catch (error) {
+    if (owns() && !controller.signal.aborted) showError("Failed to load sample: " + String(error));
+  }
 }
 
 function loadPastedSmiles(text) {
+  clearColumnPicker();
   const records = parseSmiFileText(text);
   if (records.length === 0) { showError("No SMILES found in the pasted text."); return; }
   processRawRecords(records);
 }
 
 function loadCsvText(text) {
-  const rows = parseCsvText(text);
+  let rows;
+  try {
+    rows = parseCsvText(text);
+  } catch (error) {
+    showError("Failed to read CSV: " + (typeof error === "string" ? error : String(error)));
+    return;
+  }
   if (rows.length === 0) { showError("Empty CSV file."); return; }
   const { smilesCol, nameCol } = detectColumns(rows[0]);
   if (smilesCol === null) {
@@ -492,6 +510,11 @@ function loadCsvText(text) {
 }
 
 async function loadCsvFile(file) {
+  if (currentAbortController) currentAbortController.abort();
+  const controller = new AbortController();
+  currentAbortController = controller;
+  const generation = ++activeImportGeneration;
+  const owns = () => generation === activeImportGeneration && controller === currentAbortController;
   // The normal auto-detected CSV path is streaming: rows are sent to the Worker
   // in bounded chunks and the whole input is never copied into one JS string.
   // A file with an unknown SMILES column deliberately falls back to the existing
@@ -499,10 +522,12 @@ async function loadCsvFile(file) {
   if (typeof file.stream !== "function") {
     // Older browsers keep the historical, bounded-by-workflow fallback instead
     // of failing an otherwise valid local CSV import.
-    loadCsvText(await file.text());
+    const text = await awaitOwned(file.text(), owns);
+    if (text !== SUPERSEDED && !controller.signal.aborted) loadCsvText(text);
     return;
   }
   const reader = file.stream().getReader();
+  const readerCancellation = trackReaderCancellation(reader, controller.signal);
   const decoder = new TextDecoder();
   const csv = new CsvStreamParser();
   let header = null;
@@ -517,23 +542,25 @@ async function loadCsvFile(file) {
   let truncated = false;
   let streamComplete = false;
   let terminalReason = null;
-  let controller = null;
+  let phase = "read";
+  let started = false;
 
   const start = () => {
-    if (currentAbortController) currentAbortController.abort();
-    controller = new AbortController();
-    currentAbortController = controller;
+    started = true;
     state.records = [];
     state.batchOutcome = null;
     clearError();
     $("explorer-cancel")?.classList.remove("hidden");
   };
   const flush = async () => {
-    if (!controller || controller.signal.aborted || pending.length === 0) return;
+    if (!owns() || controller.signal.aborted || pending.length === 0) return;
     const chunk = pending;
     pending = [];
-    const records = await parseChunkInWorker(chunk, processed);
-    if (controller.signal.aborted) return;
+    phase = "worker";
+    const records = await awaitOwned(parseChunkInWorker(chunk, processed), owns);
+    if (records === SUPERSEDED || controller.signal.aborted) return;
+    validateImportResponse(chunk, processed, records);
+    phase = "read";
     state.records.push(...records);
     processed += records.length;
     showStatus(`Reading CSV… ${processed} molecule${processed === 1 ? "" : "s"} analysed.`);
@@ -560,21 +587,25 @@ async function loadCsvFile(file) {
       pending.push(record);
       observedInputCount += 1;
       if (pending.length >= CHUNK_SIZE) await flush();
-      if (controller?.signal.aborted) return true;
+      if (!owns() || controller.signal.aborted) return true;
     }
     return true;
   };
 
   try {
     for (;;) {
-      const { value, done } = await reader.read();
+      const next = await awaitOwned(reader.read(), owns);
+      if (next === SUPERSEDED) { readerCancellation.cancel(); return; }
+      const { value, done } = next;
       const text = value ? decoder.decode(value, { stream: !done }) : "";
       const accepted = await consumeRows(csv.push(text));
+      if (!owns()) { readerCancellation.cancel(); return; }
       if (header !== null && smilesCol === null) {
-        await reader.cancel();
+        readerCancellation.cancel();
         // Preserve the manual-column-picker behavior only when auto-detection
         // cannot decide the schema. It is intentionally not the large-file path.
-        loadCsvText(await file.text());
+        const fallback = await awaitOwned(file.text(), owns);
+        if (fallback !== SUPERSEDED && !controller.signal.aborted) loadCsvText(fallback);
         return;
       }
       if (!accepted || truncated || controller?.signal.aborted || done) break;
@@ -583,12 +614,15 @@ async function loadCsvFile(file) {
       await consumeRows(csv.finish());
       streamComplete = !truncated && !controller?.signal.aborted;
     }
+    if (!owns()) return;
     if (header === null || !sawDataRow) {
-      showError("Empty CSV file.");
+      if (controller.signal.aborted) showStatus("CSV import cancelled before data was processed.");
+      else showError("Empty CSV file.");
       return;
     }
-    if (!controller?.signal.aborted) await flush();
-    if (controller?.signal.aborted) terminalReason = "cancelled";
+    if (!controller.signal.aborted) await flush();
+    if (!owns()) return;
+    if (controller.signal.aborted) terminalReason = "cancelled";
     renderAll();
     const failures = state.records.filter((record) => record.status !== "ok").length;
     const outcome = summarizeStreamingBatch({
@@ -603,13 +637,25 @@ async function loadCsvFile(file) {
       rejectedCount: failures,
     }));
   } catch (error) {
-    if (!controller?.signal.aborted) {
-      state.records = [];
-      renderAll();
+    if (owns() && !controller.signal.aborted) {
+      if (started) {
+        const reason = error instanceof CsvSyntaxError ? "csv_syntax" : (phase === "worker" ? "worker_failure" : "file_read_failure");
+        const failures = state.records.filter((record) => record.status !== "ok").length;
+        const outcome = summarizeStreamingBatch({
+          observedInputCount, completedCount: state.records.length, streamComplete: false, terminalReason: reason,
+        });
+        state.batchOutcome = outcome;
+        renderAll();
+        showStatus(formatStreamingBatchOutcome(outcome, {
+          acceptedCount: state.records.length - failures, rejectedCount: failures,
+        }));
+      }
       showError("Failed to read CSV: " + (typeof error === "string" ? error : String(error)));
     }
   } finally {
-    if (controller === currentAbortController) $("explorer-cancel")?.classList.add("hidden");
+    if (!streamComplete) readerCancellation.cancel();
+    readerCancellation.dispose();
+    if (owns()) $("explorer-cancel")?.classList.add("hidden");
   }
 }
 
@@ -621,7 +667,7 @@ function showColumnPicker(rows) {
   rows[0].forEach((header, i) => {
     const opt = document.createElement("option");
     opt.value = String(i);
-    opt.textContent = header || `(column ${i + 1})`;
+    opt.textContent = header ? `${header} (column ${i + 1})` : `(column ${i + 1})`;
     select.appendChild(opt);
   });
   picker.classList.remove("hidden");
@@ -695,15 +741,26 @@ async function loadSdfText(text) {
 }
 
 async function loadFile(file) {
+  clearColumnPicker();
+  if (currentAbortController) currentAbortController.abort();
+  const controller = new AbortController();
+  currentAbortController = controller;
+  const generation = ++activeImportGeneration;
+  const owns = () => generation === activeImportGeneration && controller === currentAbortController;
   const name = file.name.toLowerCase();
   if (name.endsWith(".csv")) {
     await loadCsvFile(file);
     return;
   }
-  const text = await file.text();
-  if (name.endsWith(".sdf") || name.endsWith(".mol")) void loadSdfText(text);
-  else if (name.endsWith(".smi") || name.endsWith(".txt")) loadPastedSmiles(text);
-  else loadCsvText(text); // best-effort default
+  try {
+    const text = await awaitOwned(file.text(), owns);
+    if (text === SUPERSEDED || controller.signal.aborted) return;
+    if (name.endsWith(".sdf") || name.endsWith(".mol")) void loadSdfText(text);
+    else if (name.endsWith(".smi") || name.endsWith(".txt")) loadPastedSmiles(text);
+    else loadCsvText(text); // best-effort default
+  } catch (error) {
+    if (owns() && !controller.signal.aborted) showError("Failed to read file: " + String(error));
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -737,9 +794,10 @@ function wireEvents() {
   $("explorer-column-picker-confirm")?.addEventListener("click", () => {
     const picker = $("explorer-column-picker");
     const rows = picker._rows;
+    if (!rows) return;
     const smilesCol = Number($("explorer-column-picker-select").value);
-    picker.classList.add("hidden");
-    processRawRecords(csvRowsToRawRecords(rows, smilesCol, null));
+    clearColumnPicker();
+    processRawRecords(csvRowsFromColumnChoice(rows, smilesCol));
   });
 
   for (const id of [

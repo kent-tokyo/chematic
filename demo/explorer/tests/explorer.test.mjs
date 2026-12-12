@@ -10,8 +10,11 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } =
+const { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowsFromColumnChoice, csvRowToRawRecord, parseSmiFileText } =
   await import(path.join(__dirname, "..", "parser.js"));
+const { awaitOwned, SUPERSEDED, trackReaderCancellation } = await import(path.join(__dirname, "..", "import-ownership.js"));
+const { runImportChunks, validateImportResponse } = await import(path.join(__dirname, "..", "import-chunks.js"));
+const { createWorkerBroker } = await import(path.join(__dirname, "..", "worker-broker.js"));
 const { applyFilters, buildComparator, matchesFreeText } =
   await import(path.join(__dirname, "..", "table.js"));
 const { csvField, exportToCsv, CSV_COLUMNS } =
@@ -162,6 +165,21 @@ console.log("=== parseCsvText ===");
     { name: 'missing', smiles: '', sourceLine: 4, sourceError: 'Missing SMILES in CSV row.' },
   ]);
 }
+{
+  const parser = new CsvStreamParser();
+  const rows = [...parser.push('smiles,name\nCC,good\n"bad'), ...parser.push('\ncontinued')];
+  assert.equal(rows.length, 2);
+  assert.throws(() => parser.finish(), (error) => error instanceof CsvSyntaxError && error.line === 3);
+  assert.throws(() => parseCsvText('smiles,name\n"CC,broken'), /Unterminated quoted field/);
+  assert.deepEqual(parseCsvText('smiles\n"CC"'), [['smiles'], ['CC']]);
+}
+{
+  assert.throws(() => parseCsvText('smiles\n"CC"O\n'), /Unexpected character after closing quote/);
+  const parser = new CsvStreamParser();
+  parser.push('smiles,name\n"CC"');
+  assert.throws(() => parser.push('O,name\n'), (error) => error instanceof CsvSyntaxError && error.line === 2);
+  assert.deepEqual(parseCsvText('smiles,name\n"CC","a""b"\r\n'), [['smiles', 'name'], ['CC', 'a"b']]);
+}
 console.log("parseCsvText: all assertions passed");
 
 // ---------------------------------------------------------------------------
@@ -175,6 +193,8 @@ console.log("=== detectColumns ===");
   assert.deepEqual(detectColumns(["compound", "canonical_smiles"]), { smilesCol: 1, nameCol: 0 });
   assert.deepEqual(detectColumns(["Structure", "Name"]), { smilesCol: 0, nameCol: 1 });
   assert.deepEqual(detectColumns(["foo", "bar"]), { smilesCol: null, nameCol: null });
+  assert.deepEqual(detectColumns(["smiles", "SMILES", "name"]), { smilesCol: null, nameCol: 2 });
+  assert.deepEqual(detectColumns(["smiles", "canonical_smiles", "id"]), { smilesCol: null, nameCol: 2 });
   // case-insensitive
   assert.deepEqual(detectColumns(["SmIlEs"]), { smilesCol: 0, nameCol: null });
 }
@@ -406,3 +426,118 @@ console.log("=== exportToCsv ===");
 console.log("exportToCsv: all assertions passed");
 
 console.log("\nexplorer.test.mjs: all assertions passed");
+
+{
+  let owned = true;
+  let complete;
+  const delayed = new Promise((resolve) => { complete = resolve; });
+  const waiting = awaitOwned(delayed, () => owned);
+  owned = false;
+  complete('stale data');
+  assert.equal(await waiting, SUPERSEDED);
+  assert.equal(await awaitOwned(Promise.reject(new Error('stale error')), () => false), SUPERSEDED);
+  await assert.rejects(awaitOwned(Promise.reject(new Error('current error')), () => true), /current error/);
+  assert.equal(await awaitOwned(Promise.resolve('current'), () => true), 'current');
+}
+
+{
+  let batches = [];
+  const signal = new AbortController().signal;
+  const common = { rows: [{}, {}, {}], chunkSize: 2, signal, owns: () => true,
+    onBatch: (records) => batches.push(records), yieldControl: async () => {} };
+  const run = await runImportChunks({...common, parse: async (chunk, start) => {
+    if (start === 2) throw new Error('Worker unavailable');
+    return chunk.map((_, i) => ({index: start + i, status: 'ok'}));
+  }});
+  assert.equal(run.status, 'worker_failure');
+  assert.equal(run.processed, 2);
+  assert.match(run.error, /Worker unavailable/);
+  assert.equal(batches.length, 1);
+  const invalid = await runImportChunks({...common, parse: async () => [{index: 5, status: 'ok'}]});
+  assert.equal(invalid.status, 'worker_failure');
+  assert.equal(invalid.processed, 0);
+  let owned = true, finish;
+  const pending = runImportChunks({...common, owns: () => owned,
+    parse: () => new Promise((resolve) => { finish = resolve; })});
+  owned = false;
+  finish([{index: 0, status: 'ok'}, {index: 1, status: 'ok'}]);
+  assert.equal((await pending).status, 'superseded');
+  assert.equal(batches.length, 1);
+}
+
+{
+  const chunk = [{}, {}];
+  assert.doesNotThrow(() => validateImportResponse(chunk, 10, [{index: 10, status: 'ok'}, {index: 11, status: 'error'}]));
+  assert.throws(() => validateImportResponse(chunk, 10, [{index: 10, status: 'ok'}]), /invalid/);
+  assert.throws(() => validateImportResponse(chunk, 10, [{index: 11, status: 'ok'}, {index: 10, status: 'ok'}]), /invalid/);
+  for (const reason of ['worker_failure', 'csv_syntax', 'file_read_failure']) {
+    const outcome = summarizeStreamingBatch({observedInputCount: 5, completedCount: 2, streamComplete: false, terminalReason: reason});
+    assert.equal(outcome.unprocessedObservedCount, 3);
+    assert.equal(outcome.unreadInput, 'unknown');
+  }
+}
+
+{
+  const rows = [{index: 10, smiles: 'CC'}, {index: 30, smiles: 'C'}];
+  let committed = [];
+  const result = await runImportChunks({rows, chunkSize: 2, signal: new AbortController().signal,
+    owns: () => true, parse: async () => [{index: 10, status: 'ok'}, {index: 30, status: 'error'}],
+    onBatch: (batch) => { committed = batch; }, yieldControl: async () => {}});
+  assert.equal(result.status, 'complete');
+  assert.deepEqual(committed.map((record) => record.index), [10, 30]);
+  const invalid = await runImportChunks({rows, chunkSize: 2, signal: new AbortController().signal,
+    owns: () => true, parse: async () => [{index: 30, status: 'ok'}, {index: 10, status: 'error'}],
+    onBatch: () => { throw new Error('must not accept reordered responses'); }, yieldControl: async () => {}});
+  assert.equal(invalid.status, 'worker_failure');
+}
+
+{
+  const posted = [];
+  let terminated = 0;
+  const worker = {postMessage: (message) => posted.push(message), terminate: () => { terminated++; }};
+  const broker = createWorkerBroker(worker);
+  const first = broker.request('parse');
+  const second = broker.request('parse');
+  broker.receive({requestId: posted[1].requestId, type: 'parsed', records: [2]});
+  broker.receive({requestId: posted[0].requestId, type: 'parsed', records: [1]});
+  assert.deepEqual((await first).records, [1]);
+  assert.deepEqual((await second).records, [2]);
+  const pending = broker.request('parse');
+  broker.close(new Error('worker stopped'));
+  await assert.rejects(pending, /worker stopped/);
+  await assert.rejects(broker.request('parse'), /worker stopped/);
+  broker.close();
+  assert.equal(terminated, 1);
+  const throwing = createWorkerBroker({postMessage: () => { throw new Error('clone failed'); }, terminate: () => {}});
+  await assert.rejects(throwing.request('parse'), /clone failed/);
+  throwing.close();
+}
+
+{
+  let calls = 0;
+  const controller = new AbortController();
+  const tracking = trackReaderCancellation({cancel: () => { calls++; return Promise.reject(new Error('already closed')); }}, controller.signal);
+  controller.abort();
+  tracking.cancel();
+  assert.equal(calls, 1);
+  tracking.dispose();
+  const alreadyAborted = new AbortController(); alreadyAborted.abort();
+  const second = trackReaderCancellation({cancel: () => { calls++; }}, alreadyAborted.signal);
+  assert.equal(calls, 2);
+  second.dispose();
+}
+{
+  let calls = 0;
+  const controller = new AbortController();
+  const tracking = trackReaderCancellation({cancel: () => { calls++; }}, controller.signal);
+  tracking.dispose();
+  controller.abort();
+  assert.equal(calls, 0);
+}
+
+// Choosing an unconventional SMILES header must retain recognized names.
+{
+  const rows = parseCsvText('molecule,name\nCCO,ethanol\n');
+  assert.deepEqual(csvRowsFromColumnChoice(rows, 0), [{name: 'ethanol', smiles: 'CCO', sourceLine: 2}]);
+  assert.deepEqual(csvRowsFromColumnChoice(rows, 1), [{name: '', smiles: 'ethanol', sourceLine: 2}]);
+}

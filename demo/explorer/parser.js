@@ -4,6 +4,15 @@
 const SMILES_COLUMN_CANDIDATES = ['smiles', 'SMILES', 'canonical_smiles', 'structure'];
 const NAME_COLUMN_CANDIDATES = ['name', 'Name', 'compound', 'id', 'ID'];
 
+/** A malformed CSV record and its one-based starting line. */
+export class CsvSyntaxError extends Error {
+  constructor(message, line) {
+    super(`${message} (record starts at line ${line})`);
+    this.name = 'CsvSyntaxError';
+    this.line = line;
+  }
+}
+
 /**
  * Incremental RFC4180-ish tokenizer. `push()` may end in the middle of an
  * escaped quote, CRLF, or quoted newline; completed rows are returned without
@@ -52,6 +61,9 @@ export class CsvStreamParser {
       }
       if (this.state === 'QUOTE_IN_QUOTED') {
         if (c === '"') { this.field += '"'; this.state = 'IN_QUOTED'; continue; }
+        if (c !== ',' && c !== '\r' && c !== '\n') {
+          throw new CsvSyntaxError('Unexpected character after closing quote', this.rowStartLine);
+        }
         this.state = 'IN_UNQUOTED'; // reprocess the delimiter/newline below
       }
       if (this.state === 'IN_QUOTED') {
@@ -76,9 +88,11 @@ export class CsvStreamParser {
 
   finish() {
     const rows = [];
-    // A closing quote is valid at EOF; an unclosed quote is retained as field
-    // content, matching the historical best-effort parser rather than guessing
-    // a different row boundary.
+    // A closing quote is valid at EOF; an unclosed quote cannot be parsed
+    // without guessing where this record ends.
+    if (this.state === 'IN_QUOTED') {
+      throw new CsvSyntaxError('Unterminated quoted field', this.rowStartLine);
+    }
     if (this.field !== '' || this.row.length > 0 || this.state !== 'FIELD_START') {
       this._endRow(rows);
     }
@@ -108,8 +122,12 @@ export function detectColumns(headerRow) {
     }
     return null;
   };
+  // Multiple recognized structure columns are ambiguous; let the user choose
+  // instead of silently selecting one of possibly different representations.
+  const smilesCandidates = new Set(SMILES_COLUMN_CANDIDATES.map((c) => c.toLowerCase()));
+  const smilesMatches = lower.map((value, index) => smilesCandidates.has(value) ? index : -1).filter((index) => index !== -1);
   return {
-    smilesCol: findCol(SMILES_COLUMN_CANDIDATES),
+    smilesCol: smilesMatches.length === 1 ? smilesMatches[0] : null,
     nameCol: findCol(NAME_COLUMN_CANDIDATES),
   };
 }
@@ -128,6 +146,12 @@ export function csvRowToRawRecord(row, smilesCol, nameCol) {
 /** Convert data rows, retaining nonblank rows without SMILES as errors. */
 export function csvRowsToRawRecords(rows, smilesCol, nameCol) {
   return rows.slice(1).map((row) => csvRowToRawRecord(row, smilesCol, nameCol)).filter(Boolean);
+}
+
+/** Retain a recognized name column after a manual SMILES column choice. */
+export function csvRowsFromColumnChoice(rows, smilesCol) {
+  const { nameCol } = detectColumns(rows[0]);
+  return csvRowsToRawRecords(rows, smilesCol, nameCol === smilesCol ? null : nameCol);
 }
 
 /**
