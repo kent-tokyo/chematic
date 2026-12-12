@@ -76,6 +76,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   (`CC(=O)O` vs `[CH3]C(=O)[OH]`, Tanimoto 0.74): a hydrogen count that
   valence inference would give is now ignored when building fragment
   shingles. Values for inputs without such brackets are unchanged.
+- Molecule diff now reports reversed dative bond directions as changes and
+  verifies aromatic/Kekulé equivalence per bond instead of masking changed
+  bond orders or treating dative, triple or zero-order bonds as aromatic.
 - IUPAC names: a ketone or aldehyde carbon on an acid/amide chain is now part
   of the parent chain and cited as `oxo` (`4-oxo-4-phenylbutanoic acid`, not
   `3-benzoylpropanoic acid`; `3-oxobutanoic acid`, not `acetylacetic acid`).
