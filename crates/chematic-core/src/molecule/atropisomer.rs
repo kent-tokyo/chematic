@@ -39,12 +39,22 @@ impl Molecule {
     /// from the lower-numbered other neighbour of each end.
     pub fn atropisomer_rdkit_clockwise(&self, idx: BondIdx) -> Option<bool> {
         let atrop = self.atropisomer(idx)?;
-        let bond = self.bond(idx);
+        let bond = self.bond_opt(idx)?;
+        let [r0, r1] = atrop.references;
+        if r0 == r1 {
+            return None;
+        }
+        let adjacent =
+            |end, reference| self.neighbors(end).any(|(n, b)| n == reference && b != idx);
+        let ends = if adjacent(bond.atom1, r0) && adjacent(bond.atom2, r1) {
+            [bond.atom1, bond.atom2]
+        } else if adjacent(bond.atom2, r0) && adjacent(bond.atom1, r1) {
+            [bond.atom2, bond.atom1]
+        } else {
+            return None;
+        };
         let mut clockwise = atrop.clockwise;
-        for reference in atrop.references {
-            let end = [bond.atom1, bond.atom2]
-                .into_iter()
-                .find(|&end| self.neighbors(end).any(|(n, b)| n == reference && b != idx))?;
+        for (reference, end) in atrop.references.into_iter().zip(ends) {
             let lowest = self
                 .neighbors(end)
                 .filter(|&(_, b)| b != idx)
@@ -63,9 +73,16 @@ impl Molecule {
     /// moved to the other neighbour on its end (flipping the sense), so
     /// removing a hydrogen keeps the configuration. A reference with no
     /// surviving alternative stays, and the removal then drops the entry.
-    fn reseated_atropisomer(&self, key: u32, removed: &dyn Fn(AtomIdx) -> bool) -> crate::bond::Atropisomer {
+    fn reseated_atropisomer(
+        &self,
+        key: u32,
+        removed: &dyn Fn(AtomIdx) -> bool,
+    ) -> crate::bond::Atropisomer {
         let mut atrop = self.atropisomers[&key];
-        let ends = [self.bonds[key as usize].atom1, self.bonds[key as usize].atom2];
+        let ends = [
+            self.bonds[key as usize].atom1,
+            self.bonds[key as usize].atom2,
+        ];
         for slot in 0..2 {
             let reference = atrop.references[slot];
             if !removed(reference) {
@@ -125,5 +142,35 @@ impl Molecule {
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod invalid_atropisomer_reference_tests {
+    use super::*;
+    use crate::bond::Atropisomer;
+
+    #[test]
+    fn rdkit_sense_requires_a_bond_and_one_reference_per_end() {
+        let mut builder = MoleculeBuilder::new();
+        for _ in 0..5 {
+            builder.add_atom(Atom::new(Element::C));
+        }
+        for (a, b) in [(0, 1), (0, 2), (0, 3), (1, 4)] {
+            builder
+                .add_bond(AtomIdx(a), AtomIdx(b), BondOrder::Single)
+                .unwrap();
+        }
+        let mut molecule = builder.build();
+        let atrop = |a, b| Atropisomer {
+            references: [AtomIdx(a), AtomIdx(b)],
+            clockwise: true,
+        };
+        molecule.set_atropisomer(BondIdx(0), atrop(2, 4));
+        assert!(molecule.atropisomer_rdkit_clockwise(BondIdx(0)).is_some());
+        molecule.set_atropisomer(BondIdx(0), atrop(2, 3));
+        assert_eq!(molecule.atropisomer_rdkit_clockwise(BondIdx(0)), None);
+        molecule.set_atropisomer(BondIdx(99), atrop(2, 4));
+        assert_eq!(molecule.atropisomer_rdkit_clockwise(BondIdx(99)), None);
     }
 }
