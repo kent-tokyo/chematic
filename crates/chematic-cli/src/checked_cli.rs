@@ -615,6 +615,52 @@ fn finish(
     Ok(())
 }
 
+// Fail closed on incomplete or inconsistent checkpoint progress instead of
+// interpreting missing values as zero and appending duplicate records.
+fn validate_checkpoint_progress(v: &serde_json::Value) -> Result<(), String> {
+    let number = |v: &serde_json::Value, key: &str| -> Result<usize, String> {
+        v.get(key)
+            .and_then(serde_json::Value::as_u64)
+            .and_then(|n| usize::try_from(n).ok())
+            .ok_or_else(|| format!("checkpoint has invalid {key}"))
+    };
+    let next = number(v, "next_index")?;
+    v.get("byte_offset")
+        .and_then(serde_json::Value::as_u64)
+        .ok_or("checkpoint has invalid byte_offset")?;
+    number(v, "line")?;
+    let totals = &v["totals"];
+    let records = number(totals, "records")?;
+    let accepted = number(totals, "accepted")?;
+    let rejected = number(totals, "rejected")?;
+    if next != records || accepted.checked_add(rejected) != Some(records) {
+        return Err("checkpoint totals do not match progress".into());
+    }
+    let causes = totals["rejected_by_cause"]
+        .as_object()
+        .ok_or("checkpoint has invalid rejected_by_cause")?;
+    let mut cause_total = 0usize;
+    for count in causes.values() {
+        let count = count
+            .as_u64()
+            .and_then(|n| usize::try_from(n).ok())
+            .ok_or("checkpoint has invalid cause count")?;
+        cause_total = cause_total
+            .checked_add(count)
+            .ok_or("checkpoint cause counts overflow")?;
+    }
+    if cause_total != rejected {
+        return Err("checkpoint cause counts do not match rejected total".into());
+    }
+    for key in ["output", "report", "rejected"] {
+        v["outputs"]
+            .get(key)
+            .and_then(serde_json::Value::as_u64)
+            .ok_or_else(|| format!("checkpoint has invalid {key} size"))?;
+    }
+    Ok(())
+}
+
 /// Streamed SDF / SMILES input.
 fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Result<(), String> {
     let saved = match (&args.batch.checkpoint, args.batch.resume) {
@@ -626,6 +672,7 @@ fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Re
             if v["schema"] != "chematic-convert-checked-checkpoint/1" {
                 return Err(format!("{}: not a convert checkpoint", ck.display()));
             }
+            validate_checkpoint_progress(&v)?;
             Some(v)
         }
         _ => None,
