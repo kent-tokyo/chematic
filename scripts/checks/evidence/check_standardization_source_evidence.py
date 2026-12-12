@@ -17,6 +17,7 @@ TEN_K_PREVIOUS = ROOT / "validation/results/rdkit-cleanup-integrated-prs-10k-202
 REIONIZE_RECORD = ROOT / "validation/results/rdkit-reionize-in-memory-stereo-2026-10-22.json"
 REIONIZE_PREVIOUS = ROOT / "validation/results/rdkit-cleanup-ring-stereo-stress-2026-10-22.json"
 SUMMARY = ROOT / "benchmarks/2026-10-22-rdkit-reionize-in-memory-stereo.json"
+CLEANUP_SOURCE_REPLAY = ROOT / "validation/results/rdkit-cleanup-bracket-oh-source-replay-2026-12-13.json"
 PRIORITY_BASE = ROOT / "validation/results/rdkit-cleanup-v1.2.2-source-stress-2026-11-21.json"
 PRIORITY_AUDIT = ROOT / "validation/results/cleanup-47-metal-ligand-stable-audit-2026-11-21.json"
 PRIORITY_BASE_AUDIT = ROOT / "validation/results/cleanup-v1.2.2-47-atom-audit-2026-11-21.json"
@@ -192,8 +193,24 @@ def check_current_record(record: dict) -> None:
     assert current["corpus_sha256"] == record["corpus_sha256"]
     assert current["rdkit_version"] == record["rdkit_version"]
     assert current["mismatches"] == record["mismatches"]
-    for relative, expected in current["source_sha256"].items():
-        assert cleanup_witness_digest(relative) == expected, relative
+    observed_source = {
+        relative: cleanup_witness_digest(relative) for relative in current["source_sha256"]
+    }
+    if observed_source != current["source_sha256"]:
+        # Reuse the archived RDKit comparison only when a source replay
+        # reproduced the entire dump byte for byte on the same input.
+        replay = json.loads(CLEANUP_SOURCE_REPLAY.read_text())
+        assert replay["schema_version"] == 1
+        assert replay["baseline_source_commit"] == current["source_commit"]
+        assert re.fullmatch(r"[0-9a-f]{40}", replay["source_commit"])
+        assert replay["source_sha256"] == observed_source
+        assert replay["corpora"].keys() == {
+            "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+            "validation/cosmolkit_comparison/corpora/stress-v1.smi",
+        }
+        assert replay["corpora"][corpus] == {
+            field: current[field] for field in ("corpus_sha256", "source_rows", "source_dump_sha256")
+        }
     assert digest(ROOT / corpus) == record["corpus_sha256"]
 
     # Cleanup retains its historical field names for compatibility.
