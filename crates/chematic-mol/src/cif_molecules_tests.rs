@@ -795,3 +795,22 @@ fn carbon_bound_halogen_has_no_halogen_halogen_bond() {
     let s = run10("Cl1 Cl 5 5 5 1 . .\nCl2 Cl 6.99 5 5 1 . .\n");
     assert_eq!(s.molecules.len(), 1);
 }
+
+#[test]
+fn excessive_periodic_neighbor_search_is_refused() {
+    let input = format!("data_t\n{CELL_7}{SITES}C1 C 0 0 0\n");
+    for tolerance in [10000.0, f64::MAX, f64::INFINITY] {
+        for disorder in [CifDisorderPolicy::MajorPart, CifDisorderPolicy::All] {
+            let options = CifMoleculeOptions {
+                bond_tolerance: tolerance,
+                disorder,
+                ..Default::default()
+            };
+            assert!(matches!(
+                cif_molecules(&input, &options),
+                Err(CifMoleculeError::NeighborSearchTooLarge)
+            ));
+        }
+    }
+    assert!(cif_molecules(&input, &Default::default()).is_ok());
+}

@@ -163,6 +163,8 @@ pub enum CifMoleculeError {
         /// The declared name or number.
         space_group: String,
     },
+    /// The spatial search requires too many periodic bins per atom.
+    NeighborSearchTooLarge,
     /// An occupancy value is not a number.
     InvalidOccupancy(String),
     /// The filled cell would exceed [`CifMoleculeOptions::max_cell_atoms`].
@@ -185,6 +187,9 @@ impl core::fmt::Display for CifMoleculeError {
                 f,
                 "space group {space_group} is not P1 and the CIF lists no symmetry operations"
             ),
+            Self::NeighborSearchTooLarge => {
+                write!(f, "CIF periodic neighbor search exceeds the bin limit")
+            }
             Self::InvalidOccupancy(s) => write!(f, "invalid occupancy '{s}' in CIF"),
             Self::TooManyAtoms { atoms, limit } => {
                 write!(
@@ -261,6 +266,7 @@ pub fn cif_molecules(
     let (rows, dropped) = select_disorder(all_rows, options.disorder);
     let operations = symmetry_operations(&tokens, &lattice, options.space_group_table)?;
     let atoms = fill_cell(&rows, &operations, &lattice, options.max_cell_atoms)?;
+    check_neighbor_search(&atoms, &rows, &lattice, options.bond_tolerance)?;
     let (atoms, dropped) = if options.disorder == CifDisorderPolicy::MajorPart {
         resolve_clashes(atoms, &rows, &lattice, options.bond_tolerance, dropped)
     } else {
@@ -950,6 +956,38 @@ impl PeriodicGraph {
         }
         out
     }
+}
+
+// Bound periodic-bin enumeration before creating any neighbor lists. The
+// crystal crate uses the same per-query limit for periodic image searches.
+fn check_neighbor_search(
+    atoms: &[CellAtom],
+    rows: &[Row],
+    lattice: &Lattice,
+    tolerance: f64,
+) -> Result<(), CifMoleculeError> {
+    let rmax = atoms
+        .iter()
+        .map(|atom| f64::from(rows[atom.row].element.covalent_radius()))
+        .fold(0.0, f64::max);
+    let cutoff = 2.0 * rmax + tolerance;
+    if !cutoff.is_finite() || cutoff <= 0.0 {
+        return Err(CifMoleculeError::NeighborSearchTooLarge);
+    }
+    let reciprocal = lattice.reciprocal_matrix();
+    let mut count = 1.0;
+    for vector in reciprocal {
+        let spacing = 1.0 / norm(vector);
+        let bins = (spacing / cutoff).floor().clamp(1.0, 256.0);
+        let reach = (cutoff * bins / spacing).ceil().max(1.0);
+        count *= 2.0 * reach + 1.0;
+    }
+    if !count.is_finite()
+        || count > chematic_crystal::neighbor::MAX_NEIGHBOR_IMAGE_CANDIDATES as f64
+    {
+        return Err(CifMoleculeError::NeighborSearchTooLarge);
+    }
+    Ok(())
 }
 
 /// Fractional-space bins at least `cutoff` wide (perpendicular to each
