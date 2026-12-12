@@ -58,9 +58,18 @@ pub fn direction_is_up(direction: BondOrder, anchor: AtomIdx, end: AtomIdx) -> b
     }
 }
 
-/// The side of `bidx` seen from `end`, if the bond carries a marker.
+/// The side of `bidx` seen from `end`, if the bond carries a valid marker.
+/// Returns `None` for a missing bond, a non-endpoint, or an invalid marker anchor.
 pub fn marker_side(mol: &Molecule, bidx: BondIdx, end: AtomIdx) -> Option<bool> {
-    raw_direction(mol, bidx).map(|(d, a)| direction_is_up(d, a, end))
+    let bond = mol.bond_opt(bidx)?;
+    if end != bond.atom1 && end != bond.atom2 {
+        return None;
+    }
+    let (direction, anchor) = raw_direction(mol, bidx)?;
+    if anchor != bond.atom1 && anchor != bond.atom2 {
+        return None;
+    }
+    Some(direction_is_up(direction, anchor, end))
 }
 
 /// Substituent (non-double) bonds of `end`, other than `double`.
@@ -485,5 +494,21 @@ mod tests {
                 .collect::<Vec<_>>(),
             before
         );
+    }
+    #[test]
+    fn marker_side_requires_a_real_bond_endpoint_and_anchor() {
+        let mut builder = crate::MoleculeBuilder::new();
+        let a = builder.add_atom(crate::Atom::new(crate::Element::C));
+        let b = builder.add_atom(crate::Atom::new(crate::Element::C));
+        let other = builder.add_atom(crate::Atom::new(crate::Element::O));
+        let bond = builder.add_bond(a, b, BondOrder::Up).unwrap();
+        let mut mol = builder.build();
+        assert_eq!(marker_side(&mol, bond, a), Some(true));
+        assert_eq!(marker_side(&mol, bond, b), Some(false));
+        assert_eq!(marker_side(&mol, bond, other), None);
+        assert_eq!(marker_side(&mol, BondIdx(99), a), None);
+        mol.set_bond_direction(bond, BondOrder::Up);
+        mol.set_bond_direction_anchor(bond, other);
+        assert_eq!(marker_side(&mol, bond, a), None);
     }
 }
