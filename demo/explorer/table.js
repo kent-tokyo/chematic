@@ -29,6 +29,7 @@ export function applyFilters(records, filters) {
   const f = filters || {};
   return records.filter((r) => {
     if (f.validOnly && r.status !== 'ok') return false;
+    if (f.stereoWarningsOnly && !(r.sourceStereoDiagnostics?.length > 0)) return false;
     if (!matchesFreeText(r, f.text || '')) return false;
 
     if (r.status === 'ok') {

@@ -1,10 +1,11 @@
-import { createCsvDecoder, CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowsFromColumnChoice, csvRowToRawRecord, parseSmiFileText } from "./parser.js";
+import { createCsvDecoder, CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowsFromColumnChoice, csvRowToRawRecord, parseSmiFileText, sdfEntryToRawRecord } from "./parser.js";
 import { applyFilters, buildComparator, renderTable } from "./table.js";
 import { exportToCsv, downloadCsv } from "./export.js";
 import { awaitOwned, SUPERSEDED, trackReaderCancellation } from "./import-ownership.js";
 import { runImportChunks, validateImportResponse } from "./import-chunks.js";
 import { createWorkerBroker } from "./worker-broker.js";
 import { scoreSimilarity, formatSimilarityOutcome } from "./similarity.js";
+import { runSdfBatches, countSdfStereoWarnings } from "./sdf-batch.js";
 import {
   formatBatchOutcome,
   formatStreamingBatchOutcome,
@@ -139,8 +140,8 @@ async function parseChunkInWorker(records, startIndex) {
   return response.records;
 }
 
-async function readSdfBatchInWorker(sdf, offset) {
-  const response = await workerRequest("sdf-batch", { sdf, offset, batchSize: SDF_BATCH_SIZE });
+async function readSdfBatchInWorker(session, offset, batchSize) {
+  const response = await workerRequest("sdf-batch", { session, offset, batchSize });
   return response.batch;
 }
 
@@ -305,6 +306,7 @@ async function retryFailedSmiles() {
 
   const rows = retryable.map((record) => ({
     index: record.index, sourceLine: record.sourceLine, name: record.name, smiles: record.inputSmiles,
+    sourceProperties: record.sourceProperties, sourceStereoDiagnostics: record.sourceStereoDiagnostics,
   }));
   try {
     const run = await runImportChunks({
@@ -346,6 +348,7 @@ function readFiltersFromForm() {
   return {
     text: val("explorer-filter-text"),
     validOnly: val("explorer-filter-valid-only"),
+    stereoWarningsOnly: val("explorer-filter-stereo-warning"),
     lipinskiPass: val("explorer-filter-lipinski"),
     painsPass: val("explorer-filter-pains"),
     mwMin: val("explorer-filter-mw-min"),
@@ -376,6 +379,13 @@ function renderAll() {
     countEl.textContent = rendered === visible.length
       ? `${visible.length} of ${state.records.length} shown`
       : `${rendered} rendered of ${visible.length} matching (${state.records.length} loaded)`;
+  }
+
+  const warning = $("explorer-stereo-warning");
+  if (warning) {
+    const count = countSdfStereoWarnings(state.records);
+    warning.classList.toggle("hidden", count === 0);
+    warning.textContent = count ? `${count} loaded record${count === 1 ? " has" : "s have"} SDF stereochemistry warnings. Use the warning filter to inspect them.` : "";
   }
 
   const retryButton = $("explorer-btn-retry-failed");
@@ -445,6 +455,18 @@ function showDetail(record) {
   if (record.sourceLine != null) {
     const dt = document.createElement("dt"); dt.textContent = "Source line";
     const dd = document.createElement("dd"); dd.textContent = String(record.sourceLine);
+    descList.appendChild(dt); descList.appendChild(dd);
+  }
+  for (const diagnostic of record.sourceStereoDiagnostics || []) {
+    const dt = document.createElement("dt"); dt.textContent = "SDF stereo warning";
+    const dd = document.createElement("dd");
+    dd.textContent = `Atom index ${diagnostic.atom_idx}: ${diagnostic.reason}`;
+    descList.appendChild(dt); descList.appendChild(dd);
+  }
+  for (const [key, value] of Object.entries(record.sourceProperties || {})) {
+    const dt = document.createElement("dt"); dt.textContent = key;
+    const dd = document.createElement("dd"); dd.textContent = value;
+    dd.style.whiteSpace = "pre-wrap";
     descList.appendChild(dt); descList.appendChild(dd);
   }
   if (record.status === "ok") {
@@ -729,63 +751,53 @@ async function loadSdfText(text) {
   if (currentAbortController) currentAbortController.abort();
   const controller = new AbortController();
   currentAbortController = controller;
+  const generation = ++activeImportGeneration;
+  const owns = () => generation === activeImportGeneration && controller === currentAbortController;
   state.records = [];
+  state.batchOutcome = null;
   $("explorer-cancel")?.classList.remove("hidden");
-
-  let offset = 0;
-  let accepted = 0;
-  let rejected = 0;
   try {
-    for (;;) {
-      if (controller.signal.aborted) {
-        showStatus(`Cancelled after SDF record ${offset}. ${accepted} loaded, ${rejected} rejected.`);
-        break;
-      }
-      const batch = await readSdfBatchInWorker(text, offset);
-      if (!batch || !Array.isArray(batch.records) || !Number.isInteger(batch.next_offset)) {
-        throw new Error("SDF batch returned an invalid manifest.");
-      }
-      if (batch.offset !== offset || batch.next_offset < offset) {
-        throw new Error("SDF batch did not advance deterministically.");
-      }
-      const rawRecords = batch.records.map((entry) => {
-        const inputIndex = entry.input_index;
-        if (entry.status === "accepted" && entry.record) {
-          return { index: inputIndex, name: entry.record.name, smiles: entry.record.smiles };
-        }
-        rejected += 1;
-        return {
-          index: inputIndex,
-          name: `SDF record ${inputIndex + 1}`,
-          smiles: "",
-          sourceError: "SDF record was rejected before descriptor analysis.",
-        };
-      });
-      const records = await parseChunkInWorker(rawRecords, offset);
-      if (controller.signal.aborted) {
-        showStatus(`Cancelled after SDF record ${offset}. ${accepted} loaded, ${rejected} rejected.`);
-        break;
-      }
-      state.records.push(...records);
-      accepted += records.filter((record) => record.status === "ok").length;
-      offset = batch.next_offset;
-      showStatus(`Reading SDF… ${offset} records inspected; ${accepted} loaded, ${rejected} rejected.`);
-      if (offset % renderProgressStride(offset) === 0 || batch.status === "complete") renderAll();
-      if (batch.status === "complete") break;
-      if (batch.status !== "partial" || batch.next_offset === batch.offset) {
-        throw new Error("SDF batch did not provide a resumable continuation.");
-      }
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    }
-    if (!controller.signal.aborted) {
-      showStatus(`${accepted} loaded, ${rejected} rejected from ${offset} SDF records.`);
+    // Send the file to the Worker once. Later batches reference this import's
+    // session ID instead of cloning the entire file on every request.
+    await workerRequest("sdf-open", {session: generation, sdf: text});
+    if (!owns()) return;
+    const outcome = await runSdfBatches({
+      text: "", signal: controller.signal, owns, batchSize: SDF_BATCH_SIZE, maxRecords: HARD_RECORD_CAP,
+      readBatch: (_, offset, size) => readSdfBatchInWorker(generation, offset, size),
+      analyzeBatch: (entries, offset) => parseChunkInWorker(entries.map(sdfEntryToRawRecord), offset),
+      yieldControl: () => new Promise((resolve) => setTimeout(resolve, 0)),
+      onBatch: (records, progress) => {
+        state.records.push(...records);
+        showStatus(`Reading SDF… ${progress.offset} records inspected; ${progress.accepted} loaded, ${progress.rejected} rejected.`);
+        if (progress.offset % renderProgressStride(progress.offset) === 0 || progress.complete) renderAll();
+      },
+    });
+    if (!owns()) return;
+    if (outcome.status === "cancelled" || outcome.status === "client_record_cap") {
+      const partial = summarizeStreamingBatch({observedInputCount: outcome.observed ?? outcome.offset,
+        completedCount: state.records.length, streamComplete: false, terminalReason: outcome.status});
+      state.batchOutcome = partial;
+      renderAll();
+      showStatus(formatStreamingBatchOutcome(partial, {acceptedCount: outcome.accepted, rejectedCount: outcome.rejected}));
+    } else if (outcome.status === "complete") {
+      showStatus(`${outcome.accepted} loaded, ${outcome.rejected} rejected from ${outcome.offset} SDF records.`);
+    } else if (outcome.status === "worker_failure" || outcome.status === "invalid_manifest") {
+      const partial = summarizeStreamingBatch({observedInputCount: outcome.observed,
+        completedCount: state.records.length, streamComplete: false, terminalReason: outcome.status});
+      state.batchOutcome = partial;
+      renderAll();
+      showStatus(formatStreamingBatchOutcome(partial, {acceptedCount: outcome.accepted, rejectedCount: outcome.rejected}));
+      showError("Failed to read SDF: " + outcome.error);
     }
   } catch (error) {
+    if (!owns()) return;
     state.records = [];
     renderAll();
     showError("Failed to read SDF: " + (typeof error === "string" ? error : String(error)));
   } finally {
-    $("explorer-cancel")?.classList.add("hidden");
+    // A stale close is harmless: the Worker removes only a matching session.
+    void workerRequest("sdf-close", {session: generation}).catch(() => {});
+    if (owns()) $("explorer-cancel")?.classList.add("hidden");
   }
 }
 
@@ -850,7 +862,7 @@ function wireEvents() {
   });
 
   for (const id of [
-    "explorer-filter-text", "explorer-filter-valid-only", "explorer-filter-lipinski", "explorer-filter-pains",
+    "explorer-filter-text", "explorer-filter-valid-only", "explorer-filter-stereo-warning", "explorer-filter-lipinski", "explorer-filter-pains",
     "explorer-filter-mw-min", "explorer-filter-mw-max", "explorer-filter-logp-min", "explorer-filter-logp-max",
     "explorer-filter-tpsa-min", "explorer-filter-tpsa-max", "explorer-filter-qed-min", "explorer-filter-similarity-min",
     "explorer-sort-key", "explorer-sort-dir",

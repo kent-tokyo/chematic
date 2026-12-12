@@ -10,18 +10,21 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const { createCsvDecoder, CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowsFromColumnChoice, csvRowToRawRecord, parseSmiFileText } =
+const { createCsvDecoder, CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowsFromColumnChoice, csvRowToRawRecord, parseSmiFileText, sdfEntryToRawRecord } =
   await import(path.join(__dirname, "..", "parser.js"));
 const { validateWorkerAnalysis } = await import(path.join(__dirname, "..", "worker-validation.js"));
 const { awaitOwned, SUPERSEDED, trackReaderCancellation } = await import(path.join(__dirname, "..", "import-ownership.js"));
 const { runImportChunks, validateImportResponse } = await import(path.join(__dirname, "..", "import-chunks.js"));
 const { createWorkerBroker } = await import(path.join(__dirname, "..", "worker-broker.js"));
+const { createSdfSession } = await import(path.join(__dirname, "..", "sdf-session.js"));
+const { validateSdfBatch, runSdfBatches, countSdfStereoWarnings } = await import(path.join(__dirname, "..", "sdf-batch.js"));
 const { applyFilters, buildComparator, matchesFreeText } =
   await import(path.join(__dirname, "..", "table.js"));
 const { scoreSimilarity, formatSimilarityOutcome } = await import(path.join(__dirname, "..", "similarity.js"));
 const { csvField, exportToCsv, CSV_COLUMNS } =
   await import(path.join(__dirname, "..", "export.js"));
 const {
+  countProcessedRecords,
   formatBatchOutcome,
   formatStreamingBatchOutcome,
   summarizeKnownLengthBatch,
@@ -34,6 +37,9 @@ const {
 // ---------------------------------------------------------------------------
 
 console.log("=== batch accounting ===");
+assert.deepEqual(countProcessedRecords([{status: 'ok'}, {status: 'error'}, {status: 'error'}]),
+  {accepted: 1, rejected: 2});
+assert.throws(() => countProcessedRecords([{status: 'pending'}]), /terminal status/);
 {
   const outcome = summarizeKnownLengthBatch({ inputCount: 3, completedCount: 3 });
   assert.deepEqual(outcome, {
@@ -613,4 +619,160 @@ assert.throws(() => formatSimilarityOutcome(1, 3, 0, false), /invalid/);
   }
   assert.throws(() => validateWorkerAnalysis({...valid, painsPasses: 'true'}, []), /painsPasses/);
   assert.throws(() => validateWorkerAnalysis(valid, [null]), /PAINS/);
+}
+
+// SDF errors remain tied to their source record and visible to the worker.
+assert.deepEqual(sdfEntryToRawRecord({ input_index: 3, status: 'rejected', error: 'Invalid count line' }),
+  { index: 3, name: 'SDF record 4', smiles: '', sourceError: 'Invalid count line' });
+assert.match(sdfEntryToRawRecord({ input_index: 1, status: 'rejected' }).sourceError, /rejected/);
+
+{
+  const manifest = { schema_version: 1, operation: 'sdf_records_batch', status: 'partial', offset: 4, next_offset: 6, record_count: 2,
+    records: [{input_index: 4, status: 'accepted', record: {name: 'a', smiles: 'C'}}, {input_index: 5, status: 'rejected', record: null}] };
+  assert.doesNotThrow(() => validateSdfBatch(manifest, 4, 64));
+  assert.throws(() => validateSdfBatch({...manifest, records: [{...manifest.records[0], record: {...manifest.records[0].record, stereo_diagnostics: [{atom_idx: -1, reason: 'bad'}]}}, manifest.records[1]]}, 4, 64), /invalid/);
+  assert.throws(() => validateSdfBatch({...manifest, records: [{...manifest.records[0], record: {...manifest.records[0].record, properties: {ID: 2}}}, manifest.records[1]]}, 4, 64), /invalid/);
+  assert.throws(() => validateSdfBatch({...manifest, next_offset: 7}, 4, 64), /invalid/);
+  assert.throws(() => validateSdfBatch({...manifest, record_count: 1}, 4, 64), /invalid/);
+  assert.throws(() => validateSdfBatch({...manifest, records: [...manifest.records].reverse()}, 4, 64), /out-of-order/);
+  assert.throws(() => validateSdfBatch({...manifest, records: [{...manifest.records[0], status: 'unknown'}, manifest.records[1]]}, 4, 64), /invalid/);
+  assert.throws(() => validateSdfBatch({...manifest, status: 'partial', records: [], record_count: 0, next_offset: 4}, 4, 64), /invalid/);
+  assert.doesNotThrow(() => validateSdfBatch({...manifest, status: 'complete', records: [], record_count: 0, next_offset: 4}, 4, 64));
+}
+
+{
+  let owns = true;
+  let finishRead;
+  const delayed = new Promise((resolve) => { finishRead = resolve; });
+  let acceptedBatches = 0;
+  const signal = new AbortController().signal;
+  const manifest = { schema_version: 1, operation: 'sdf_records_batch', status: 'complete', offset: 0, next_offset: 1, record_count: 1,
+    records: [{input_index: 0, status: 'accepted', record: {name: 'a', smiles: 'C'}}] };
+  const operation = runSdfBatches({text: '', signal, owns: () => owns, batchSize: 64,
+    readBatch: () => delayed, analyzeBatch: async () => [{index: 0, status: 'ok'}],
+    onBatch: () => { acceptedBatches++; }, yieldControl: async () => {}});
+  owns = false;
+  finishRead(manifest);
+  assert.equal((await operation).status, 'superseded');
+  assert.equal(acceptedBatches, 0);
+  let finishAnalysis;
+  owns = true;
+  const analyzing = runSdfBatches({text: '', signal, owns: () => owns, batchSize: 64,
+    readBatch: async () => manifest, analyzeBatch: () => new Promise((resolve) => { finishAnalysis = resolve; }),
+    onBatch: () => { acceptedBatches++; }, yieldControl: async () => {}});
+  await Promise.resolve();
+  owns = false;
+  finishAnalysis([{index: 0, status: 'ok'}]);
+  assert.equal((await analyzing).status, 'superseded');
+  assert.equal(acceptedBatches, 0);
+}
+{
+  const controller = new AbortController();
+  const batch = {schema_version: 1, operation: 'sdf_records_batch', status: 'complete', offset: 0, next_offset: 1, record_count: 1,
+    records: [{input_index: 0, status: 'rejected', record: null}]};
+  let committed = 0;
+  const options = {text: '', signal: controller.signal, owns: () => true, batchSize: 64,
+    readBatch: async () => batch, analyzeBatch: async () => [{index: 0, status: 'error'}],
+    onBatch: () => { committed++; }, yieldControl: async () => {}};
+  const completed = await runSdfBatches(options);
+  assert.deepEqual(completed, {status: 'complete', offset: 1, accepted: 0, rejected: 1});
+  assert.equal(committed, 1);
+  options.analyzeBatch = async () => { controller.abort(); return [{index: 0, status: 'error'}]; };
+  const cancelled = await runSdfBatches(options);
+  assert.deepEqual(cancelled, {status: 'cancelled', offset: 0, accepted: 0, rejected: 0, observed: 1});
+  assert.equal(committed, 1);
+}
+
+{
+  const first = {schema_version: 1, operation: 'sdf_records_batch', status: 'partial', offset: 0, next_offset: 1, record_count: 1,
+    records: [{input_index: 0, status: 'accepted', record: {name: 'a', smiles: 'C'}}]};
+  const second = {schema_version: 1, operation: 'sdf_records_batch', status: 'complete', offset: 1, next_offset: 2, record_count: 1,
+    records: [{input_index: 1, status: 'accepted', record: {name: 'b', smiles: 'N'}}]};
+  const committed = [];
+  const outcome = await runSdfBatches({text: '', signal: new AbortController().signal, owns: () => true, batchSize: 1,
+    readBatch: async (_, offset) => offset === 0 ? first : second,
+    analyzeBatch: async (_, offset) => { if (offset) throw new Error('worker failed'); return [{index: 0, status: 'ok'}]; },
+    onBatch: (records) => committed.push(...records), yieldControl: async () => {}});
+  assert.equal(outcome.status, 'worker_failure');
+  assert.equal(outcome.observed, 2);
+  assert.equal(outcome.offset, 1);
+  assert.equal(committed.length, 1);
+  const accounting = summarizeStreamingBatch({observedInputCount: outcome.observed, completedCount: committed.length,
+    streamComplete: false, terminalReason: outcome.status});
+  assert.equal(accounting.unprocessedObservedCount, 1);
+  assert.equal(accounting.unreadInput, 'unknown');
+}
+
+// Stop before requesting more records after reaching the configured SDF cap.
+{
+  const requested = [];
+  const outcome = await runSdfBatches({text: '', signal: new AbortController().signal, owns: () => true, batchSize: 2, maxRecords: 3,
+    readBatch: async (_, offset, size) => {
+      requested.push(size);
+      return {schema_version: 1, operation: 'sdf_records_batch', status: 'partial', offset, next_offset: offset + size, record_count: size,
+        records: Array.from({length: size}, (_, i) => ({input_index: offset + i, status: 'accepted', record: {name: '', smiles: 'C'}}))};
+    },
+    analyzeBatch: async (entries) => entries.map((entry) => ({index: entry.input_index, status: 'ok'})),
+    onBatch: () => {}, yieldControl: async () => {}});
+  assert.deepEqual(requested, [2, 1]);
+  assert.equal(outcome.status, 'client_record_cap');
+  assert.equal(outcome.offset, 3);
+}
+{
+  const outcome = await runSdfBatches({text: '', signal: new AbortController().signal, owns: () => true, batchSize: 2, maxRecords: 1,
+    readBatch: async (_, offset, size) => ({schema_version: 1, operation: 'sdf_records_batch', status: 'complete', offset, next_offset: offset + size, record_count: size,
+      records: [{input_index: offset, status: 'accepted', record: {name: '', smiles: 'C'}}]}),
+    analyzeBatch: async () => [{index: 0, status: 'ok'}], onBatch: () => {}, yieldControl: async () => {}});
+  assert.equal(outcome.status, 'complete');
+}
+
+{
+  const source = {input_index: 4, status: 'accepted', record: {name: 'ethanol', smiles: 'CCO', properties: {ID: 'A-1', Notes: 'line one\nline two'}}};
+  assert.deepEqual(sdfEntryToRawRecord(source), {index: 4, name: 'ethanol', smiles: 'CCO', sourceProperties: {ID: 'A-1', Notes: 'line one\nline two'}, sourceStereoDiagnostics: null});
+}
+
+{
+  const properties = {ID: 'x,1', Note: 'line one\n"quoted"', Formula: '=1+2'};
+  const rows = parseCsvText(exportToCsv([makeRecord({sourceProperties: properties})]));
+  const column = rows[0].indexOf('source_properties_json');
+  assert.ok(column >= 0);
+  assert.deepEqual(JSON.parse(rows[1][column]), properties);
+  const noProperties = parseCsvText(exportToCsv([makeRecord({sourceProperties: null})]));
+  assert.equal(noProperties[1][column], '');
+}
+
+{
+  const diagnostics = [{atom_idx: 3, reason: 'contradictory_wedges'}];
+  const raw = sdfEntryToRawRecord({input_index: 1, status: 'accepted', record: {name: '', smiles: 'C', stereo_diagnostics: diagnostics}});
+  assert.deepEqual(raw.sourceStereoDiagnostics, diagnostics);
+  const rows = parseCsvText(exportToCsv([makeRecord({sourceStereoDiagnostics: diagnostics})]));
+  assert.deepEqual(JSON.parse(rows[1][rows[0].indexOf('source_stereo_diagnostics_json')]), diagnostics);
+}
+
+{
+  assert.equal(countSdfStereoWarnings([{sourceStereoDiagnostics: [{atom_idx: 0, reason: 'degenerate_geometry'}, {atom_idx: 1, reason: 'missing_coordinate'}]}, {sourceStereoDiagnostics: []}, {}, {sourceStereoDiagnostics: [{atom_idx: 2, reason: 'unsupported_coordination'}]}]), 2);
+}
+
+{
+  const records = [makeRecord({index: 0, sourceStereoDiagnostics: []}),
+    makeRecord({index: 1, sourceStereoDiagnostics: [{atom_idx: 1, reason: 'missing_coordinate'}]}),
+    makeRecord({index: 2}),
+    makeRecord({index: 3, status: 'error', sourceStereoDiagnostics: [{atom_idx: 0, reason: 'degenerate_geometry'}]})];
+  assert.deepEqual(applyFilters(records, {stereoWarningsOnly: true}).map((r) => r.index), [1, 3]);
+  assert.deepEqual(applyFilters(records, {stereoWarningsOnly: true, validOnly: true}).map((r) => r.index), [1]);
+  assert.equal(applyFilters(records, {}).length, 4);
+}
+
+{
+  const session = createSdfSession();
+  assert.throws(() => session.get(1), /unavailable/);
+  assert.throws(() => session.open(-1, 'bad'), /Invalid/);
+  session.open(1, 'old');
+  assert.equal(session.get(1), 'old');
+  session.open(2, 'new');
+  session.close(1); // A stale completion must not erase the new import.
+  assert.equal(session.get(2), 'new');
+  assert.throws(() => session.get(1), /unavailable/);
+  session.close(2);
+  assert.throws(() => session.get(2), /unavailable/);
 }

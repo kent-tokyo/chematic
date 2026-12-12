@@ -182,3 +182,14 @@ export function createCsvDecoder() {
   const decoder = new TextDecoder("utf-8", { fatal: true });
   return (bytes, done = false) => decoder.decode(bytes, { stream: !done });
 }
+
+/** Keep SDF record positions and a parser error for rejected records. */
+export function sdfEntryToRawRecord(entry) {
+  const index = entry.input_index;
+  if (entry.status === 'accepted' && entry.record) {
+    return { index, name: entry.record.name, smiles: entry.record.smiles, sourceProperties: entry.record.properties ?? null, sourceStereoDiagnostics: entry.record.stereo_diagnostics ?? null };
+  }
+  const reason = typeof entry.error === 'string' && entry.error.trim()
+    ? entry.error : 'SDF record was rejected before descriptor analysis.';
+  return { index, name: `SDF record ${index + 1}`, smiles: '', sourceError: reason };
+}
