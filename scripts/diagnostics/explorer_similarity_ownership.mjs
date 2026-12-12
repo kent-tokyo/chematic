@@ -53,6 +53,14 @@ try {
   // Even a programmatic click on the old picker cannot restore stale rows.
   await page.evaluate(() => document.querySelector("#explorer-column-picker-confirm").click());
   assert.equal(await page.locator("#explorer-tbody tr").count(), 1);
+
+  // A recognized but header-only CSV starts a new empty import. The old
+  // rendered row must not remain visible after the state has been cleared.
+  await page.locator("#explorer-file-input").setInputFiles({
+    name: "empty.csv", mimeType: "text/csv", buffer: Buffer.from("smiles,name\n"),
+  });
+  await page.waitForFunction(() => document.querySelector("#explorer-error")?.textContent.includes("Empty CSV file"));
+  assert.equal(await page.locator("#explorer-tbody tr").count(), 0);
 } finally {
   await browser.close();
 }
