@@ -298,13 +298,47 @@ fn streamed_checkpoint_and_resume() {
         .write_all(b"sentinel")
         .unwrap();
     let before = std::fs::read(&out).unwrap();
+    let checkpoint_before = std::fs::read(&ck).unwrap();
+    for (key, value) in [
+        ("byte_offset", serde_json::Value::Null),
+        ("next_index", 299.into()),
+        ("line", (-1).into()),
+    ] {
+        let mut invalid = doc.clone();
+        invalid[key] = value;
+        std::fs::write(&ck, invalid.to_string()).unwrap();
+        assert_ne!(chematic(&resume, "").status.code(), Some(0), "{key}");
+        assert_eq!(std::fs::read(&out).unwrap(), before);
+    }
+    let mut invalid = doc.clone();
+    invalid["totals"]["accepted"] = 0.into();
+    std::fs::write(&ck, invalid.to_string()).unwrap();
+    assert_ne!(chematic(&resume, "").status.code(), Some(0));
+    assert_eq!(std::fs::read(&out).unwrap(), before);
+    let mut invalid = doc.clone();
+    invalid["outputs"]["output"] = serde_json::Value::Null;
+    std::fs::write(&ck, invalid.to_string()).unwrap();
+    assert_ne!(chematic(&resume, "").status.code(), Some(0));
+    assert_eq!(std::fs::read(&out).unwrap(), before);
+    std::fs::write(&ck, checkpoint_before).unwrap();
+
     let input_before = std::fs::read(&smi).unwrap();
     std::fs::write(&smi, "CCO only-one-record\n").unwrap();
+    use sha2::Digest as _;
+    let shortened = std::fs::read(&smi).unwrap();
+    let mut matching_digest = doc.clone();
+    matching_digest["input_sha256"] = sha2::Sha256::digest(&shortened)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>()
+        .into();
+    std::fs::write(&ck, matching_digest.to_string()).unwrap();
     let bad = chematic(&resume, "");
     assert_ne!(bad.status.code(), Some(0), "{bad:?}");
     assert!(String::from_utf8_lossy(&bad.stderr).contains("input ended before checkpoint offset"));
     assert_eq!(std::fs::read(&out).unwrap(), before);
     std::fs::write(&smi, input_before).unwrap();
+    std::fs::write(&ck, doc.to_string()).unwrap();
     std::fs::write(&report, b"short").unwrap();
     let bad = chematic(&resume, "");
     assert_ne!(bad.status.code(), Some(0), "{bad:?}");
