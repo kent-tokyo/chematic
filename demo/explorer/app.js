@@ -1,6 +1,7 @@
 import { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, parseSmiFileText, sdfEntryToRawRecord } from "./parser.js";
 import { applyFilters, buildComparator, renderTable } from "./table.js";
 import { exportToCsv, downloadCsv } from "./export.js";
+import { validateSdfBatch } from "./sdf-batch.js";
 import {
   countProcessedRecords,
   formatBatchOutcome,
@@ -644,12 +645,7 @@ async function loadSdfText(text) {
         break;
       }
       const batch = await readSdfBatchInWorker(text, offset);
-      if (!batch || !Array.isArray(batch.records) || !Number.isInteger(batch.next_offset)) {
-        throw new Error("SDF batch returned an invalid manifest.");
-      }
-      if (batch.offset !== offset || batch.next_offset < offset) {
-        throw new Error("SDF batch did not advance deterministically.");
-      }
+      validateSdfBatch(batch, offset, SDF_BATCH_SIZE);
       const rawRecords = batch.records.map(sdfEntryToRawRecord);
       const records = await parseChunkInWorker(rawRecords, offset);
       if (controller.signal.aborted) {

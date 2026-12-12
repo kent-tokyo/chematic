@@ -12,6 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, parseSmiFileText, sdfEntryToRawRecord } =
   await import(path.join(__dirname, "..", "parser.js"));
+const { validateSdfBatch } = await import(path.join(__dirname, "..", "sdf-batch.js"));
 const { applyFilters, buildComparator, matchesFreeText } =
   await import(path.join(__dirname, "..", "table.js"));
 const { csvField, exportToCsv, CSV_COLUMNS } =
@@ -395,3 +396,15 @@ console.log("\nexplorer.test.mjs: all assertions passed");
 assert.deepEqual(sdfEntryToRawRecord({ input_index: 3, status: 'rejected', error: 'Invalid count line' }),
   { index: 3, name: 'SDF record 4', smiles: '', sourceError: 'Invalid count line' });
 assert.match(sdfEntryToRawRecord({ input_index: 1, status: 'rejected' }).sourceError, /rejected/);
+
+{
+  const manifest = { schema_version: 1, operation: 'sdf_records_batch', status: 'partial', offset: 4, next_offset: 6, record_count: 2,
+    records: [{input_index: 4, status: 'accepted', record: {name: 'a', smiles: 'C'}}, {input_index: 5, status: 'rejected', record: null}] };
+  assert.doesNotThrow(() => validateSdfBatch(manifest, 4, 64));
+  assert.throws(() => validateSdfBatch({...manifest, next_offset: 7}, 4, 64), /invalid/);
+  assert.throws(() => validateSdfBatch({...manifest, record_count: 1}, 4, 64), /invalid/);
+  assert.throws(() => validateSdfBatch({...manifest, records: [...manifest.records].reverse()}, 4, 64), /out-of-order/);
+  assert.throws(() => validateSdfBatch({...manifest, records: [{...manifest.records[0], status: 'unknown'}, manifest.records[1]]}, 4, 64), /invalid/);
+  assert.throws(() => validateSdfBatch({...manifest, status: 'partial', records: [], record_count: 0, next_offset: 4}, 4, 64), /invalid/);
+  assert.doesNotThrow(() => validateSdfBatch({...manifest, status: 'complete', records: [], record_count: 0, next_offset: 4}, 4, 64));
+}
