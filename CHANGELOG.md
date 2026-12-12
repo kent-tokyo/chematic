@@ -17,8 +17,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   or 15 centre bonded past its highest valence is an "ate" anion (PF6-,
   AlR4-, SiO5-, SnS6 2-, BeCl4 2-) instead of an RDKit-invalid neutral
   atom; a THF, water or alcohol O coordinated to a metal keeps the metal
-  bond instead of losing it to the O bond limit; two Cl/Br/I closer than
-  a dihalogen bond (disordered solvent images) are not bonded.
+  bond instead of losing it to the O bond limit; a Cl/Br/I bonded to a
+  non-halogen has no halogen–halogen bond (disordered solvent images);
+  molecules with more than 32 independent rings get no stereo marks, which
+  ends two runs past 120 s / 4 GB.
 
 ## [1.3.5] - 2026-12-11
 
