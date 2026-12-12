@@ -6,10 +6,11 @@ const NAME_COLUMN_CANDIDATES = ['name', 'Name', 'compound', 'id', 'ID'];
 
 /** A malformed CSV record and its one-based starting line. */
 export class CsvSyntaxError extends Error {
-  constructor(message, line) {
+  constructor(message, line, completedRows = []) {
     super(`${message} (record starts at line ${line})`);
     this.name = 'CsvSyntaxError';
     this.line = line;
+    this.completedRows = completedRows;
   }
 }
 
@@ -62,7 +63,7 @@ export class CsvStreamParser {
       if (this.state === 'QUOTE_IN_QUOTED') {
         if (c === '"') { this.field += '"'; this.state = 'IN_QUOTED'; continue; }
         if (c !== ',' && c !== '\r' && c !== '\n') {
-          throw new CsvSyntaxError('Unexpected character after closing quote', this.rowStartLine);
+          throw new CsvSyntaxError('Unexpected character after closing quote', this.rowStartLine, rows);
         }
         this.state = 'IN_UNQUOTED'; // reprocess the delimiter/newline below
       }
@@ -73,7 +74,7 @@ export class CsvStreamParser {
       }
       if (c === '"' && this.state === 'FIELD_START') { this.state = 'IN_QUOTED'; continue; }
       if (c === '"' && this.state === 'IN_UNQUOTED') {
-        throw new CsvSyntaxError('Unexpected quote in unquoted field', this.rowStartLine);
+        throw new CsvSyntaxError('Unexpected quote in unquoted field', this.rowStartLine, rows);
       }
       if (c === ',') { this._endField(); this.state = 'FIELD_START'; continue; }
       if (c === '\r') {

@@ -626,6 +626,15 @@ async function loadCsvFile(file) {
     }));
   } catch (error) {
     if (owns() && !controller.signal.aborted) {
+      // Rows fully tokenized before the malformed record are valid input even
+      // when they were in the same byte chunk as the syntax error.
+      if (error instanceof CsvSyntaxError) {
+        try {
+          await consumeRows(error.completedRows);
+          if (owns() && !controller.signal.aborted) await flush();
+        } catch (flushError) { error = flushError; }
+      }
+      if (!owns() || controller.signal.aborted) return;
       if (started) {
         const reason = error instanceof CsvSyntaxError ? "csv_syntax" : (phase === "worker" ? "worker_failure" : "file_read_failure");
         const failures = state.records.filter((record) => record.status !== "ok").length;
