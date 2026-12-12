@@ -84,3 +84,15 @@ let fp = chematic_fp::ecfp(mol, &config);
 - [`chematic`](../chematic) — main umbrella crate
 - [`chematic-smiles`](../chematic-smiles) — SMILES parser
 - [`chematic-smarts`](../chematic-smarts) — SMARTS substructure matching
+
+### Saving a prepared fingerprint index
+
+`PreparedFingerprintIndex::write_snapshot` writes a version-bound, checksummed
+stream of fingerprints in input order. `read_snapshot(reader, max_entries)`
+validates the version, profile, checksum and trailing bytes, checks the entry
+limit before allocation, and reconstructs popcounts without reparsing molecules.
+The snapshot contains no molecules, names or external IDs. Keep the input-to-ID
+mapping separately and publish files atomically. The checksum detects accidental
+corruption; it does not authenticate a snapshot. The loaded index can be converted
+to its population-sorted search layout as usual. This API is in-memory after
+loading; it does not memory-map the snapshot.
