@@ -3,7 +3,7 @@ use std::io::{self, Read, Write};
 
 use sha2::{Digest, Sha256};
 
-use super::{BitVec2048, FpType, PreparedFingerprintIndex};
+use super::{BitVec2048, FpType, PopulationSortedFingerprintIndex, PreparedFingerprintIndex};
 
 const MAGIC: &[u8; 8] = b"CHFPIDX1";
 
@@ -47,6 +47,50 @@ fn read_hashed<R: Read>(r: &mut R, hash: &mut Sha256, bytes: &mut [u8]) -> io::R
     Ok(())
 }
 
+fn write_snapshot_parts<'a, W: Write>(
+    mut out: W,
+    profile: FpType,
+    count: usize,
+    fingerprints: impl Iterator<Item = &'a BitVec2048>,
+) -> io::Result<()> {
+    let version = env!("CARGO_PKG_VERSION").as_bytes();
+    let version_len =
+        u8::try_from(version.len()).map_err(|_| io::Error::other("version too long"))?;
+    let count = u64::try_from(count).map_err(|_| io::Error::other("index too large"))?;
+    let mut hash = Sha256::new();
+    write_hashed(&mut out, &mut hash, MAGIC)?;
+    write_hashed(&mut out, &mut hash, &[version_len])?;
+    write_hashed(&mut out, &mut hash, version)?;
+    write_hashed(&mut out, &mut hash, &[profile_id(profile)])?;
+    write_hashed(&mut out, &mut hash, &count.to_le_bytes())?;
+    for fp in fingerprints {
+        write_hashed(&mut out, &mut hash, &fp.to_le_bytes())?;
+    }
+    out.write_all(&hash.finalize())
+}
+
+impl PopulationSortedFingerprintIndex {
+    /// Write an insertion-order snapshot without consuming this sorted index
+    /// or cloning fingerprint data. Uses one `usize` per entry for a temporary
+    /// inverse permutation. The caller is responsible for atomic publication.
+    pub fn write_snapshot<W: Write>(&self, out: W) -> io::Result<()> {
+        let mut inverse = Vec::new();
+        inverse
+            .try_reserve_exact(self.len())
+            .map_err(|_| io::Error::other("cannot allocate inverse permutation"))?;
+        inverse.resize(self.len(), 0usize);
+        for (position, &original) in self.original_indices.iter().enumerate() {
+            inverse[original] = position;
+        }
+        write_snapshot_parts(
+            out,
+            self.fp_type,
+            self.len(),
+            inverse.into_iter().map(|i| &self.fingerprints[i]),
+        )
+    }
+}
+
 impl PreparedFingerprintIndex {
     /// Write fingerprints in input order to a portable, checksummed stream.
     ///
@@ -54,22 +98,13 @@ impl PreparedFingerprintIndex {
     /// loading under a different crate version is rejected. It contains no
     /// molecules or external IDs. The caller must atomically publish files and
     /// retain the corresponding input-to-ID mapping separately.
-    pub fn write_snapshot<W: Write>(&self, mut out: W) -> io::Result<()> {
-        let version = env!("CARGO_PKG_VERSION").as_bytes();
-        let version_len =
-            u8::try_from(version.len()).map_err(|_| io::Error::other("version too long"))?;
-        let count = u64::try_from(self.fingerprints.len())
-            .map_err(|_| io::Error::other("index too large"))?;
-        let mut hash = Sha256::new();
-        write_hashed(&mut out, &mut hash, MAGIC)?;
-        write_hashed(&mut out, &mut hash, &[version_len])?;
-        write_hashed(&mut out, &mut hash, version)?;
-        write_hashed(&mut out, &mut hash, &[profile_id(self.fp_type)])?;
-        write_hashed(&mut out, &mut hash, &count.to_le_bytes())?;
-        for fp in &self.fingerprints {
-            write_hashed(&mut out, &mut hash, &fp.to_le_bytes())?;
-        }
-        out.write_all(&hash.finalize())
+    pub fn write_snapshot<W: Write>(&self, out: W) -> io::Result<()> {
+        write_snapshot_parts(
+            out,
+            self.fp_type,
+            self.fingerprints.len(),
+            self.fingerprints.iter(),
+        )
     }
 
     /// Read and verify a snapshot, limiting its number of entries before allocation.
@@ -221,5 +256,34 @@ mod tests {
         let profile_offset = 9 + data[8] as usize;
         bad_profile[profile_offset] = u8::MAX;
         assert!(PreparedFingerprintIndex::read_snapshot(bad_profile.as_slice(), 0).is_err());
+    }
+    #[test]
+    fn sorted_snapshot_matches_prepared_bytes_without_consuming_index() {
+        let db: Vec<_> = ["CCO", "C", "c1ccccc1", "CCN", "C"]
+            .iter()
+            .map(|s| chematic_smiles::parse(s).unwrap())
+            .collect();
+        let original = PreparedFingerprintIndex::try_new(&db, FpType::RdkitEcfp4).unwrap();
+        let sorted = original.clone().into_population_sorted();
+        let mut expected = Vec::new();
+        let mut actual = Vec::new();
+        original.write_snapshot(&mut expected).unwrap();
+        sorted.write_snapshot(&mut actual).unwrap();
+        assert_eq!(actual, expected);
+        let loaded = PreparedFingerprintIndex::read_snapshot(actual.as_slice(), db.len()).unwrap();
+        for q in &db {
+            assert_eq!(
+                loaded.try_search_threshold(q, 0.7, db.len()).unwrap(),
+                sorted.try_search_threshold(q, 0.7, db.len()).unwrap()
+            );
+        }
+        let empty = PreparedFingerprintIndex::new(&[], FpType::Ecfp4).into_population_sorted();
+        let mut bytes = Vec::new();
+        empty.write_snapshot(&mut bytes).unwrap();
+        assert!(
+            PreparedFingerprintIndex::read_snapshot(bytes.as_slice(), 0)
+                .unwrap()
+                .is_empty()
+        );
     }
 }
