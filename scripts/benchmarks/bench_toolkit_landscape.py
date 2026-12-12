@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import hashlib
+import math
 import heapq
 import json
 import os
@@ -521,6 +522,7 @@ def timed_rows(items, fn, budget, digest_of=None):
     h = hashlib.sha256()
     done = fails = 0
     extra = 0.0
+    durations = []
     slow = []  # min-heap of the 5 slowest rows: (seconds, index)
     t0 = time.perf_counter()
     for x in items:
@@ -530,6 +532,7 @@ def timed_rows(items, fn, budget, digest_of=None):
         except Exception:
             r = None
         el = time.perf_counter() - ts
+        durations.append(el)
         if len(slow) < 5:
             heapq.heappush(slow, (el, done))
         elif el > slow[0][0]:
@@ -547,7 +550,16 @@ def timed_rows(items, fn, budget, digest_of=None):
         if done % 1000 == 0 and time.perf_counter() - t0 > budget:
             break
     dt = time.perf_counter() - t0
+    # Nearest-rank quantiles cover every attempted row, including failures.
+    # Sorting runs after the throughput timer stops.
+    durations.sort()
+    latency_us = {
+        name: durations[math.ceil(fraction * done) - 1] * 1e6
+        for name, fraction in (("p50", .5), ("p95", .95), ("p99", .99),
+                               ("p99.9", .999), ("max", 1))
+    } if durations else {}
     return {"rows": done, "failures": fails, "seconds": dt, "us_per_row": dt / max(done, 1) * 1e6,
+            "row_latency_us": latency_us,
             "truncated": done < len(items), "digest": h.hexdigest()[:16], "sum": extra,
             "slowest": [{"row": i, "seconds": round(s, 4),
                          "input": items[i][:120] if isinstance(items[i], str) else None}
@@ -826,11 +838,11 @@ def report(a):
         res[r["toolkit"]] = r
     order = [t for t in ["chematic", "rdkit", "openbabel", "indigo", "cdk", "fpsim2", "chemfp"]
              if t in res]
-    lines = ["| operation | rows (cap) | " + " | ".join(f"{t} {res[t]['version']}" for t in order)
+    lines = ["| operation | rows measured | " + " | ".join(f"{t} {res[t]['version']}" for t in order)
              + " | fastest | chematic vs next |", "|" + "---|" * (len(order) + 4)]
     summary = {}
-    for op, (cap, note) in OPS.items():
-        cells, vals = [], {}
+    for op, (_, note) in OPS.items():
+        cells, vals, rows = [], {}, {}
         for t in order:
             r = res[t]["ops"].get(op)
             if not r:
@@ -838,6 +850,7 @@ def report(a):
                 continue
             us = r["us_per_row"]
             vals[t] = us
+            rows[t] = r["rows"]
             mark = "*" if r.get("truncated") else ""
             cells.append(f"{us:,.2f} µs{mark}")
         if not vals:
@@ -847,8 +860,10 @@ def report(a):
         if "chematic" in vals and len(vals) > 1:
             other = min((v, t) for t, v in vals.items() if t != "chematic")
             ratio = f"{other[0] / vals['chematic']:.2f}x ({other[1]})"
-        summary[op] = {"us_per_row": vals, "fastest": best, "note": note}
-        lines.append(f"| {op} | {cap:,} | " + " | ".join(cells) + f" | {best} | {ratio} |")
+        summary[op] = {"us_per_row": vals, "rows": rows, "fastest": best, "note": note}
+        low, high = min(rows.values()), max(rows.values())
+        count = f"{low:,}" if low == high else f"{low:,}–{high:,}"
+        lines.append(f"| {op} | {count} | " + " | ".join(cells) + f" | {best} | {ratio} |")
     lines.append("")
     lines.append("µs per row (lower is better); `*` = stopped at the time budget, rows done are a random "
                  "sample. `chematic vs next` > 1 means chematic is faster than the fastest other toolkit.")
