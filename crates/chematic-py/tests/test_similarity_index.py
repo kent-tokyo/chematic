@@ -144,3 +144,86 @@ def test_population_sorted_empty_index():
         assert len(index) == 0
         assert index.search("C") == []
         assert index.search_threshold("C", 1.0) == []
+
+@pytest.mark.parametrize("sorted_index", [False, True])
+def test_prepared_index_snapshot_roundtrip_and_limits(tmp_path, sorted_index):
+    import os
+
+    source = ["CCO", "invalid[[", "C", "c1ccccc1", "CCO"]
+    index = chematic.PreparedFingerprintIndex.from_smiles(source, fp="rdkit_ecfp4", population_sorted=sorted_index)
+    path = tmp_path / "fingerprints.cidx"
+    index.save_snapshot(path)
+    restored = chematic.PreparedFingerprintIndex.load_snapshot(os.fsencode(path), max_entries=len(source))
+    assert len(restored) == len(index)
+    assert restored.failed_indices() == [1]
+    assert [restored.get_smiles(i) for i in range(len(restored))] == [index.get_smiles(i) for i in range(len(index))]
+    for threshold in [0.0, 0.7, 0.9, 1.0]:
+        assert restored.search_threshold("CCO", threshold, k=len(source)) == index.search_threshold("CCO", threshold, k=len(source))
+    with pytest.raises((ValueError, OSError)):
+        chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=1)
+    with pytest.raises(ValueError, match="metadata"):
+        chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=10, max_metadata_bytes=1)
+    old = path.read_bytes()
+    with pytest.raises(ValueError, match="metadata"):
+        index.save_snapshot(path, max_metadata_bytes=1)
+    assert path.read_bytes() == old
+    damaged = bytearray(old)
+    damaged[-33] ^= 1
+    path.write_bytes(damaged)
+    with pytest.raises(ValueError, match="checksum"):
+        chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=10)
+
+
+def test_prepared_index_snapshot_rejects_inconsistent_mapping(tmp_path):
+    import hashlib
+    import json
+    import struct
+
+    path = tmp_path / "bad-mapping.cidx"
+    index = chematic.PreparedFingerprintIndex.from_smiles(["CC", "N"])
+    index.save_snapshot(path)
+    data = path.read_bytes()
+    meta_len = struct.unpack_from("<Q", data, 8)[0]
+    meta = json.loads(data[16:16 + meta_len])
+    meta["original_indices"] = [0, 0]
+    new_meta = json.dumps(meta, separators=(",", ":")).encode()
+    payload = data[:8] + struct.pack("<Q", len(new_meta)) + new_meta + data[16 + meta_len:-32]
+    path.write_bytes(payload + hashlib.sha256(payload).digest())
+    with pytest.raises(ValueError, match="mapping"):
+        chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=10)
+
+
+def test_snapshot_io_allows_other_python_threads_to_run(tmp_path):
+    import sys
+    import threading
+    import time
+
+    index = chematic.PreparedFingerprintIndex.from_smiles(["CCO"] * 40_000)
+    path = tmp_path / "concurrent.cidx"
+    stop = threading.Event()
+    started = threading.Event()
+    ticks = [0]
+
+    def ticker():
+        started.set()
+        while not stop.is_set():
+            ticks[0] += 1
+            time.sleep(0.001)
+
+    thread = threading.Thread(target=ticker)
+    thread.start()
+    assert started.wait(5)
+    previous_interval = sys.getswitchinterval()
+    sys.setswitchinterval(60.0)
+    try:
+        before = ticks[0]
+        index.save_snapshot(path)
+        assert ticks[0] > before, "other Python thread did not run during save"
+        before = ticks[0]
+        loaded = chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=40_000)
+        assert ticks[0] > before, "other Python thread did not run during load"
+        assert len(loaded) == len(index)
+    finally:
+        sys.setswitchinterval(previous_interval)
+        stop.set()
+        thread.join(timeout=5)
