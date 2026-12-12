@@ -142,12 +142,13 @@ fn map_to_fractional(coord: [f64; 3], box_vecs: &BoxVectors) -> Result<[f64; 3],
         return Err(EwaldError::SingularBoxMatrix);
     }
 
-    // Inverse: frac = inv(M) * coord
+    // The box vectors are rows of M, so coord = M^T * frac and the
+    // inverse transformation uses (M^-1)^T, not M^-1.
     let inv = matrix_inverse_3x3(&[a, b, c])?;
     Ok([
-        inv[0][0] * coord[0] + inv[0][1] * coord[1] + inv[0][2] * coord[2],
-        inv[1][0] * coord[0] + inv[1][1] * coord[1] + inv[1][2] * coord[2],
-        inv[2][0] * coord[0] + inv[2][1] * coord[1] + inv[2][2] * coord[2],
+        inv[0][0] * coord[0] + inv[1][0] * coord[1] + inv[2][0] * coord[2],
+        inv[0][1] * coord[0] + inv[1][1] * coord[1] + inv[2][1] * coord[2],
+        inv[0][2] * coord[0] + inv[1][2] * coord[1] + inv[2][2] * coord[2],
     ])
 }
 
@@ -502,5 +503,31 @@ mod tests {
                 "energy should scale as q²: ratio = {ratio} (expected 4.0)"
             );
         }
+    }
+    #[test]
+    fn triclinic_fractional_coordinates_invert_row_vector_box() {
+        let cell = BoxVectors([[2.0, 0.0, 0.0], [1.0, 2.0, 0.0], [0.0, 0.0, 2.0]]);
+        let frac = map_to_fractional([1.0, 1.0, 1.5], &cell).unwrap();
+        for (actual, expected) in frac.into_iter().zip([0.25, 0.5, 0.75]) {
+            assert!((actual - expected).abs() < 1e-12);
+        }
+        // Translating by the second lattice vector adds one fractional unit.
+        let translated = map_to_fractional([2.0, 3.0, 1.5], &cell).unwrap();
+        for (actual, expected) in translated.into_iter().zip([0.25, 1.5, 0.75]) {
+            assert!((actual - expected).abs() < 1e-12);
+        }
+    }
+    #[test]
+    fn triclinic_reciprocal_energy_is_lattice_translation_invariant() {
+        let cell = BoxVectors([[2.0, 0.0, 0.0], [1.0, 2.0, 0.0], [0.0, 0.0, 2.0]]);
+        let config = PmeConfig {
+            mesh: [4, 4, 4],
+            kmax: [1, 1, 1],
+            ..PmeConfig::default()
+        };
+        let original = reciprocal_space_energy(&[[1.0, 1.0, 1.5]], &[1.0], &cell, &config).unwrap();
+        let translated =
+            reciprocal_space_energy(&[[2.0, 3.0, 1.5]], &[1.0], &cell, &config).unwrap();
+        assert!((original - translated).abs() < 1e-10);
     }
 }
