@@ -667,7 +667,7 @@ function showColumnPicker(rows) {
   rows[0].forEach((header, i) => {
     const opt = document.createElement("option");
     opt.value = String(i);
-    opt.textContent = header || `(column ${i + 1})`;
+    opt.textContent = header ? `${header} (column ${i + 1})` : `(column ${i + 1})`;
     select.appendChild(opt);
   });
   picker.classList.remove("hidden");

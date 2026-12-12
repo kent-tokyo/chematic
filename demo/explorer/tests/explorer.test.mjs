@@ -193,6 +193,8 @@ console.log("=== detectColumns ===");
   assert.deepEqual(detectColumns(["compound", "canonical_smiles"]), { smilesCol: 1, nameCol: 0 });
   assert.deepEqual(detectColumns(["Structure", "Name"]), { smilesCol: 0, nameCol: 1 });
   assert.deepEqual(detectColumns(["foo", "bar"]), { smilesCol: null, nameCol: null });
+  assert.deepEqual(detectColumns(["smiles", "SMILES", "name"]), { smilesCol: null, nameCol: 2 });
+  assert.deepEqual(detectColumns(["smiles", "canonical_smiles", "id"]), { smilesCol: null, nameCol: 2 });
   // case-insensitive
   assert.deepEqual(detectColumns(["SmIlEs"]), { smilesCol: 0, nameCol: null });
 }
