@@ -1,7 +1,7 @@
 //! RDKit `EmbedParameters` fields beyond [`RdkitEmbedOptions`]:
 //! `useRandomCoords`, `boxSizeMult`, `randNegEig`, `optimizerForceTol`,
-//! `basinThresh`, `timeout`, `enableSequentialRandomSeeds` and
-//! `trackFailures`.
+//! `basinThresh`, `timeout`, `enableSequentialRandomSeeds`,
+//! `trackFailures`, `SetBoundsMat`, `boundsMatForceScaling` and `CPCI`.
 
 #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 use rayon::prelude::*;
@@ -9,8 +9,8 @@ use rayon::prelude::*;
 use super::super::embed::{Deadline, EXCEEDED_TIMEOUT, FailureCounts, past_deadline};
 use super::ensemble_seed::conformer_seed;
 use super::{
-    Molecule, PreparedFragment, RdkitEmbedError, RdkitEmbedOptions, embed_prepared_fragment_ext,
-    prepare_fragments, validate_options,
+    BoundsMatrix, Molecule, PreparedFragment, RdkitEmbedError, RdkitEmbedOptions,
+    embed_prepared_fragment_ext, finish_prepared_fragment, prepare_fragments, validate_options,
 };
 
 /// RDKit `EmbedParameters::failures` after an embedding call: how many
@@ -71,6 +71,20 @@ pub struct RdkitEmbedExtraOptions {
     /// `randomSeed + i + 1` instead of RDKit's multiplicative schedule (so
     /// even a single embedding uses `randomSeed + 1`).
     pub enable_sequential_random_seeds: bool,
+    /// `SetBoundsMat`: a user distance-bounds matrix (N x N, upper bounds
+    /// above the diagonal, lower bounds below, as
+    /// [`crate::rdkit_embed::rdkit_bounds_matrix`] returns it) used as given,
+    /// without triangle smoothing. As in RDKit it must match the atom count
+    /// (hydrogens included) and is ignored for multi-fragment molecules.
+    pub bounds_matrix: Option<Vec<Vec<f64>>>,
+    /// `boundsMatForceScaling`: force-constant scale of the bounds-matrix
+    /// distance terms in the ETK minimization.
+    pub bounds_mat_force_scaling: f64,
+    /// `CPCI`: custom pairwise charge-like interactions `(i, j, q_i * q_j)`
+    /// added to the ETKDG/KDG minimization as MMFF electrostatics
+    /// (`332.0716 q / (r + 0.05)`, RDKit's `dielModel` 1). Single-fragment
+    /// molecules only; not available with `et_version` 4.
+    pub cpci: Vec<(usize, usize, f64)>,
 }
 
 impl Default for RdkitEmbedExtraOptions {
@@ -83,6 +97,9 @@ impl Default for RdkitEmbedExtraOptions {
             basin_thresh: 5.0,
             timeout: 0,
             enable_sequential_random_seeds: false,
+            bounds_matrix: None,
+            bounds_mat_force_scaling: 1.0,
+            cpci: Vec::new(),
         }
     }
 }
@@ -130,6 +147,24 @@ impl RdkitEmbedExtraOptions {
         self
     }
 
+    /// Set `SetBoundsMat` (`None` for RDKit's own bounds).
+    pub fn with_bounds_matrix(mut self, bounds_matrix: Option<Vec<Vec<f64>>>) -> Self {
+        self.bounds_matrix = bounds_matrix;
+        self
+    }
+
+    /// Set `boundsMatForceScaling`.
+    pub fn with_bounds_mat_force_scaling(mut self, scaling: f64) -> Self {
+        self.bounds_mat_force_scaling = scaling;
+        self
+    }
+
+    /// Set `CPCI` pairwise charge products.
+    pub fn with_cpci(mut self, cpci: Vec<(usize, usize, f64)>) -> Self {
+        self.cpci = cpci;
+        self
+    }
+
     /// Random-coordinate box edge length (Å), RDKit's `boxSize`.
     pub(crate) fn box_size(&self) -> f64 {
         if self.box_size_mult > 0.0 {
@@ -153,6 +188,27 @@ impl RdkitEmbedExtraOptions {
         if !(self.basin_thresh.is_finite() && self.basin_thresh > 0.0) {
             return Err(RdkitEmbedError::Unsupported(
                 "basinThresh must be positive and finite".into(),
+            ));
+        }
+        if !self.bounds_mat_force_scaling.is_finite() {
+            return Err(RdkitEmbedError::Unsupported(
+                "boundsMatForceScaling must be finite".into(),
+            ));
+        }
+        if self
+            .bounds_matrix
+            .iter()
+            .flatten()
+            .flatten()
+            .any(|v| v.is_nan())
+        {
+            return Err(RdkitEmbedError::Unsupported(
+                "boundsMat contains NaN".into(),
+            ));
+        }
+        if self.cpci.iter().any(|&(i, j, q)| i == j || !q.is_finite()) {
+            return Err(RdkitEmbedError::Unsupported(
+                "CPCI pairs need two different atoms and a finite charge product".into(),
             ));
         }
         #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
@@ -206,6 +262,81 @@ fn rdkit_seed_hash(base: i32, ci: usize) -> i32 {
     let mask = 0x7fff_ffffu64;
     let folded = (big_num & mask) ^ (big_num >> 31);
     (folded & mask) as i32
+}
+
+/// `EmbedMultipleConfs`' per-fragment setup with the user `boundsMat`,
+/// `boundsMatForceScaling` and `CPCI`.
+fn prepare_fragments_ext(
+    mh: &Molecule,
+    o: &RdkitEmbedOptions,
+    extra: &RdkitEmbedExtraOptions,
+) -> Result<Vec<PreparedFragment>, RdkitEmbedError> {
+    let n = mh.atom_count();
+    let single = || -> Result<_, RdkitEmbedError> {
+        let view = chematic_smiles::rdkit_mol_view(mh)
+            .map_err(|e| RdkitEmbedError::Unsupported(e.to_string()))?;
+        Ok((view.fragments().len() == 1).then_some(view))
+    };
+    let mut prepared = match &extra.bounds_matrix {
+        Some(matrix) => match single()? {
+            Some(view) => {
+                if matrix.len() != n || matrix.iter().any(|row| row.len() != n) {
+                    return Err(RdkitEmbedError::RdkitException(
+                        "size of boundsMat provided does not match the number of atoms in the \
+                         molecule."
+                            .into(),
+                    ));
+                }
+                let bounds = BoundsMatrix::from_raw(n, matrix.concat());
+                // RDKit skips setTopolBounds here, so no forced amide/ester
+                // torsions are recorded.
+                vec![finish_prepared_fragment(
+                    (0..n).collect(),
+                    view,
+                    o,
+                    None,
+                    None,
+                    bounds,
+                    Vec::new(),
+                )?]
+            }
+            // RDKit: "The boundsMat will be ignored."
+            None => prepare_fragments(mh, o)?,
+        },
+        None => prepare_fragments(mh, o)?,
+    };
+    if !extra.cpci.is_empty() {
+        if o.et_version == 4 {
+            return Err(RdkitEmbedError::Unsupported(
+                "CPCI is not supported with ETversion 4".into(),
+            ));
+        }
+        if prepared.len() != 1 {
+            return Err(RdkitEmbedError::Unsupported(
+                "CPCI needs a single-fragment molecule".into(),
+            ));
+        }
+        if extra.cpci.iter().any(|&(i, j, _)| i >= n || j >= n) {
+            return Err(RdkitEmbedError::Unsupported(
+                "CPCI atom index out of range".into(),
+            ));
+        }
+        let mut cpci = extra.cpci.clone();
+        cpci.sort_by_key(|&(i, j, _)| (i, j));
+        if cpci
+            .windows(2)
+            .any(|w| (w[0].0, w[0].1) == (w[1].0, w[1].1))
+        {
+            return Err(RdkitEmbedError::Unsupported("duplicate CPCI pair".into()));
+        }
+        prepared[0].cpci = cpci;
+    }
+    for fragment in &mut prepared {
+        if let Some(details) = &mut fragment.details {
+            details.bounds_mat_force_scaling = extra.bounds_mat_force_scaling;
+        }
+    }
+    Ok(prepared)
 }
 
 fn embed_fragments(
@@ -297,7 +428,7 @@ fn embed_confs(
     if num_confs == 0 {
         return Ok((Vec::new(), failures));
     }
-    let prepared = match prepare_fragments(mh, o) {
+    let prepared = match prepare_fragments_ext(mh, o, extra) {
         Ok(prepared) => prepared,
         Err(RdkitEmbedError::Failed) => return Ok((vec![None; num_confs], failures)),
         Err(error) => return Err(error),
@@ -533,5 +664,132 @@ mod tests {
             .with_optimizer_force_tol(1e-4)
             .with_basin_thresh(4.0);
         assert!(rdkit_embed_molecule_ext(&m, &o, &ok).is_ok());
+    }
+
+    fn assert_atoms(got: &[[f64; 3]], expected: &[(usize, [f64; 3])]) {
+        for (atom, want) in expected {
+            for k in 0..3 {
+                assert!(
+                    (got[*atom][k] - want[k]).abs() < 1e-4,
+                    "atom {atom}: {:?} vs {want:?}",
+                    got[*atom]
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn bounds_matrix_scaling_and_cpci_match_rdkit_2026_09_3() {
+        // RDKit 2026.09.3 (Linux x86-64), ETKDGv3 randomSeed=42 on
+        // AddHs(OCCCCN); atoms 0 (O) and 5 (N).
+        let m = mh("OCCCCN");
+        let o = RdkitEmbedOptions::default();
+        // SetBoundsMat(GetMoleculeBoundsMatrix(mh) with O..N set to
+        // [2.8, 3.0], then DoTriangleSmoothing).
+        let mut bounds = crate::rdkit_embed::rdkit_bounds_matrix(&m, true, false, true).unwrap();
+        bounds[0][5] = 3.0;
+        bounds[5][0] = 2.8;
+        let mut smoothed = BoundsMatrix::from_raw(bounds.len(), bounds.concat());
+        assert!(crate::rdkit_embed::triangle_smooth_bounds(
+            &mut smoothed,
+            0.0
+        ));
+        let n = bounds.len();
+        let smoothed: Vec<Vec<f64>> = smoothed.raw().chunks(n).map(<[f64]>::to_vec).collect();
+        let extra = RdkitEmbedExtraOptions::default().with_bounds_matrix(Some(smoothed));
+        assert_atoms(
+            &rdkit_embed_molecule_ext(&m, &o, &extra).unwrap(),
+            &[
+                (
+                    0,
+                    [0.9474116400242589, -0.12136134903819432, 1.4512357976034724],
+                ),
+                (
+                    5,
+                    [-2.2964313776007566, 0.6814874993324971, 0.2328325709835051],
+                ),
+            ],
+        );
+        // SetCPCI({(0, 5): -2.0}).
+        let extra = RdkitEmbedExtraOptions::default().with_cpci(vec![(0, 5, -2.0)]);
+        assert_atoms(
+            &rdkit_embed_molecule_ext(&m, &o, &extra).unwrap(),
+            &[
+                (
+                    0,
+                    [
+                        3.0682676203021644,
+                        -0.05460637159596242,
+                        -0.2781879395298422,
+                    ],
+                ),
+                (
+                    5,
+                    [-2.746024599179747, 0.008096794309063616, 0.6931066559976065],
+                ),
+            ],
+        );
+        // boundsMatForceScaling = 5.
+        let extra = RdkitEmbedExtraOptions::default().with_bounds_mat_force_scaling(5.0);
+        assert_atoms(
+            &rdkit_embed_molecule_ext(&m, &o, &extra).unwrap(),
+            &[
+                (
+                    0,
+                    [
+                        3.1868463952597956,
+                        -0.003582305101910559,
+                        0.026188693982654183,
+                    ],
+                ),
+                (
+                    5,
+                    [-2.83296104414707, -0.18578983005792873, 0.48696442258239175],
+                ),
+            ],
+        );
+    }
+
+    #[test]
+    fn bounds_matrix_and_cpci_input_errors() {
+        let m = mh("OCCCCN");
+        let o = RdkitEmbedOptions::default();
+        let small = crate::rdkit_embed::rdkit_bounds_matrix(&mh("CC"), true, true, true).unwrap();
+        let wrong_size = RdkitEmbedExtraOptions::default().with_bounds_matrix(Some(small));
+        assert!(matches!(
+            rdkit_embed_molecule_ext(&m, &o, &wrong_size),
+            Err(RdkitEmbedError::RdkitException(message)) if message.contains("size of boundsMat")
+        ));
+        // RDKit ignores boundsMat for multi-fragment molecules.
+        let salt = mh("CCO.Cl");
+        let ignored = RdkitEmbedExtraOptions::default().with_bounds_matrix(Some(vec![vec![0.0]]));
+        assert_eq!(
+            rdkit_embed_molecule_ext(&salt, &o, &ignored).unwrap(),
+            rdkit_embed_molecule(&salt, &o).unwrap()
+        );
+        for cpci in [
+            vec![(0, 0, 1.0)],
+            vec![(0, 5, f64::NAN)],
+            vec![(0, 99, 1.0)],
+        ] {
+            let extra = RdkitEmbedExtraOptions::default().with_cpci(cpci);
+            assert!(rdkit_embed_molecule_ext(&m, &o, &extra).is_err());
+        }
+        let duplicate = RdkitEmbedExtraOptions::default().with_cpci(vec![(0, 5, 1.0), (0, 5, 2.0)]);
+        assert!(rdkit_embed_molecule_ext(&m, &o, &duplicate).is_err());
+        let multi = RdkitEmbedExtraOptions::default().with_cpci(vec![(0, 2, 1.0)]);
+        assert!(rdkit_embed_molecule_ext(&salt, &o, &multi).is_err());
+        let v4 = RdkitEmbedOptions {
+            et_version: 4,
+            ..RdkitEmbedOptions::default()
+        };
+        let extra = RdkitEmbedExtraOptions::default().with_cpci(vec![(0, 5, 1.0)]);
+        assert!(rdkit_embed_molecule_ext(&m, &v4, &extra).is_err());
+        for extra in [
+            RdkitEmbedExtraOptions::default().with_bounds_mat_force_scaling(f64::INFINITY),
+            RdkitEmbedExtraOptions::default().with_bounds_matrix(Some(vec![vec![f64::NAN]])),
+        ] {
+            assert!(rdkit_embed_molecule_ext(&m, &o, &extra).is_err());
+        }
     }
 }

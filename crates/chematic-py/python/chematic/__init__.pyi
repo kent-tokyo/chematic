@@ -690,6 +690,9 @@ class Mol:
         timeout: int = 0,
         enable_sequential_random_seeds: bool = False,
         track_failures: bool = False,
+        bounds_matrix: Sequence[Sequence[float]] | None = None,
+        bounds_mat_force_scaling: float = 1.0,
+        cpci: dict[tuple[int, int], float] | None = None,
     ) -> list[list[float]] | tuple[list[list[float]] | None, dict[str, int]]:
         """RDKit-compatible seeded embedding on an explicit-hydrogen molecule.
         Coordinates may vary across builds and platforms. ``et_version=4``
@@ -753,6 +756,9 @@ class Mol:
         timeout: int = 0,
         enable_sequential_random_seeds: bool = False,
         track_failures: bool = False,
+        bounds_matrix: Sequence[Sequence[float]] | None = None,
+        bounds_mat_force_scaling: float = 1.0,
+        cpci: dict[tuple[int, int], float] | None = None,
     ) -> list[list[list[float]]] | tuple[list[list[list[float]]], dict[str, int]]:
         """RDKit 2026.09.3's ``AllChem.EmbedMultipleConfs`` with ETKDGv3
         defaults on this explicit-hydrogen molecule. Failed attempts are
