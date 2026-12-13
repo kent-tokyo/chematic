@@ -642,23 +642,7 @@ fn input_sha256(path: &Path) -> Result<String, String> {
     Ok(digest.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
-fn write_checkpoint(
-    path: &Path,
-    next_index: usize,
-    offset: u64,
-    line: usize,
-    totals: &Totals,
-    outputs: serde_json::Value,
-    policy: HubCheckPolicy,
-    input_digest: &str,
-    configuration: &serde_json::Value,
-    destinations: &serde_json::Value,
-) {
-    let doc = serde_json::json!({
-        "schema": "chematic-convert-checked-checkpoint/1",
-        "next_index": next_index, "byte_offset": offset, "line": line,
-        "totals": totals.json(), "outputs": outputs, "policy": policy, "input_sha256": input_digest, "configuration": configuration, "destinations": destinations,
-    });
+fn write_checkpoint(path: &Path, doc: &serde_json::Value) {
     let tmp = path.with_extension("tmp");
     std::fs::write(&tmp, doc.to_string())
         .unwrap_or_else(|e| io_fail(format!("{}: {e}", tmp.display())));
@@ -898,19 +882,19 @@ fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Re
             }
         }
         if let Some(ck) = &args.batch.checkpoint {
-            let sizes = sinks.flush_sizes();
-            write_checkpoint(
-                ck,
-                stream.next_index,
-                stream.offset,
-                stream.line,
-                &totals,
-                sizes,
-                plan.policy,
-                input_digest.as_deref().expect("checkpoint input digest"),
-                &configuration,
-                &destinations,
-            );
+            let doc = serde_json::json!({
+                "schema": "chematic-convert-checked-checkpoint/1",
+                "next_index": stream.next_index,
+                "byte_offset": stream.offset,
+                "line": stream.line,
+                "totals": totals.json(),
+                "outputs": sinks.flush_sizes(),
+                "policy": plan.policy,
+                "input_sha256": input_digest.as_deref().expect("checkpoint input digest"),
+                "configuration": configuration,
+                "destinations": destinations,
+            });
+            write_checkpoint(ck, &doc);
         }
     }
 }
