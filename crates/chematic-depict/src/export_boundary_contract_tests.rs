@@ -278,6 +278,8 @@ fn preflight_reports_graph_limits_overlapping_labels_and_crossings_at_their_path
             report.diagnostics
         );
     }
+    // Geometry checks are intentionally skipped when resource limits are hit.
+    let report = preflight_svg(&mol, &layout, &options, &PreflightLimits::default());
     assert!(
         report
             .diagnostics
