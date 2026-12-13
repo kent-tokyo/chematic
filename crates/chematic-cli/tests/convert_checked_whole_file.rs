@@ -187,7 +187,7 @@ fn streamed_checkpoint_and_resume() {
     let dir = tempfile::tempdir().unwrap();
     let smi = dir.path().join("in.smi");
     let text: String = (0..300).map(|i| format!("CCO\te{i}\n")).collect();
-    std::fs::write(&smi, text).unwrap();
+    std::fs::write(&smi, &text).unwrap();
     let smi = smi.display().to_string();
     let ck = dir.path().join("ck.json").display().to_string();
     let out = dir.path().join("out.sdf").display().to_string();
@@ -228,6 +228,17 @@ fn streamed_checkpoint_and_resume() {
             .count(),
         300
     );
+
+    // Same byte count, different content: do not touch saved output.
+    let before_input_change = std::fs::read(&out).unwrap();
+    let modified = text.replacen("CCO", "CCN", 1);
+    assert_eq!(modified.len(), text.len());
+    std::fs::write(&smi, &modified).unwrap();
+    let bad = chematic(&resume, "");
+    assert_ne!(bad.status.code(), Some(0), "{bad:?}");
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("input digest"));
+    assert_eq!(std::fs::read(&out).unwrap(), before_input_change);
+    std::fs::write(&smi, &text).unwrap();
 
     let checkpoint_before = std::fs::read(&ck).unwrap();
     // A changed policy must be rejected before output files are opened or truncated.
