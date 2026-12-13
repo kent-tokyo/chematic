@@ -2,6 +2,7 @@
 """Summarize bench_3d_pdb_recent.py shard outputs into JSON and Markdown."""
 import argparse
 import json
+import os
 import statistics
 from pathlib import Path
 
@@ -44,12 +45,27 @@ def selection_orders(a):
     return out
 
 
+def paths_alias(first, second):
+    first, second = Path(first), Path(second)
+    if first.resolve() == second.resolve():
+        return True
+    try:
+        return os.path.samefile(first, second)
+    except FileNotFoundError:
+        return False
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("inputs", nargs="+")
     ap.add_argument("--json", required=True)
     ap.add_argument("--markdown", required=True)
     args = ap.parse_args()
+    if paths_alias(args.json, args.markdown) or any(
+        paths_alias(output, input_path)
+        for output in (args.json, args.markdown) for input_path in args.inputs
+    ):
+        ap.error('summary outputs must be distinct from one another and all input shards')
     rows, confs, seed = [], None, None
     for path in args.inputs:
         data = json.loads(Path(path).read_text())

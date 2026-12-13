@@ -3,11 +3,21 @@
 import argparse
 import hashlib
 import json
+import os
 import platform
 import resource
 import sys
 import time
 from pathlib import Path
+
+
+def paths_alias(first, second):
+    if first.resolve() == second.resolve():
+        return True
+    try:
+        return os.path.samefile(first, second)
+    except FileNotFoundError:
+        return False
 
 
 def main():
@@ -18,6 +28,10 @@ def main():
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--limit', type=int, default=1_000_000)
     a = p.parse_args()
+    report = a.output.with_suffix(a.output.suffix + '.json')
+    if (any(paths_alias(input_path, output_path) for input_path in (a.corpus, a.patterns)
+            for output_path in (a.output, report)) or paths_alias(a.output, report)):
+        p.error('corpus, patterns, output and report must refer to distinct files')
     patterns = json.loads(a.patterns.read_text())
     if a.limit <= 0 or len(patterns) != 100 or not all(isinstance(s, str) and s for s in patterns):
         p.error('positive limit and exactly 100 nonempty SMARTS are required')

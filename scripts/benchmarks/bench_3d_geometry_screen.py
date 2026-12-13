@@ -68,7 +68,7 @@ def close_heavy_pairs(mol, coords, threshold=0.6):
 def geometry(mol, conformers):
     stereo = stereo_violations_strict(mol, conformers)
     return [{"stereo": result, "close_heavy_pairs": close_heavy_pairs(mol, coords)}
-            for result, coords in zip(stereo, conformers)]
+            for result, coords in zip(stereo, conformers, strict=True)]
 
 
 def main():

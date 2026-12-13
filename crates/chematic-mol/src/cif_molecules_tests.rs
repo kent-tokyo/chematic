@@ -797,6 +797,30 @@ fn carbon_bound_halogen_has_no_halogen_halogen_bond() {
 }
 
 #[test]
+fn nonfinite_coordinates_from_cartesian_conversion_are_refused() {
+    let input = "data_t\n_cell_length_a 0.01 _cell_length_b 0.01 _cell_length_c 0.01\n\
+        _cell_angle_alpha 90 _cell_angle_beta 90 _cell_angle_gamma 90\n\
+        loop_ _atom_site_label _atom_site_Cartn_x _atom_site_Cartn_y _atom_site_Cartn_z\n\
+        C1 1e308 0 0\n";
+    assert!(matches!(
+        cif_molecules(input, &Default::default()),
+        Err(CifMoleculeError::Cif(CifError::InvalidCoordinate(_)))
+    ));
+}
+
+#[test]
+fn nonfinite_coordinates_from_symmetry_are_refused() {
+    let input = format!(
+        "data_t\n{CELL_7}loop_ _symmetry_equiv_pos_as_xyz 'x,y,z' 'x+y,y,z'\n\
+         {SITES}C1 C 1e308 1e308 0\n"
+    );
+    assert!(matches!(
+        cif_molecules(&input, &Default::default()),
+        Err(CifMoleculeError::Cif(CifError::InvalidCoordinate(_)))
+    ));
+}
+
+#[test]
 fn occupancy_must_be_finite_and_nonnegative() {
     for value in ["NaN", "inf", "-inf", "-0.25", "1e999"] {
         for disorder in [CifDisorderPolicy::MajorPart, CifDisorderPolicy::All] {
@@ -826,4 +850,26 @@ fn occupancy_must_be_finite_and_nonnegative() {
             "{value}"
         );
     }
+}
+
+#[test]
+fn bond_tolerance_must_be_finite_and_nonnegative() {
+    let input = format!("data_t\n{CELL_7}{SITES}C1 C 0 0 0\n");
+    for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -0.1] {
+        for disorder in [CifDisorderPolicy::MajorPart, CifDisorderPolicy::All] {
+            let options = CifMoleculeOptions {
+                bond_tolerance: value,
+                disorder,
+                ..Default::default()
+            };
+            let error = cif_molecules(&input, &options).unwrap_err();
+            assert!(matches!(error, CifMoleculeError::InvalidBondTolerance(_)));
+            assert!(error.to_string().contains("bond tolerance"));
+        }
+    }
+    let options = CifMoleculeOptions {
+        bond_tolerance: 0.0,
+        ..Default::default()
+    };
+    assert!(cif_molecules(&input, &options).is_ok());
 }

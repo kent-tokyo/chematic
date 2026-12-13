@@ -108,7 +108,7 @@ impl Molecule {
                 let frame = frame
                     .into_iter()
                     .map(|nb| {
-                        if nb == STEREO_H_SENTINEL {
+                        if matches!(nb, STEREO_H_SENTINEL | STEREO_VACANT_SENTINEL) {
                             Ok(nb)
                         } else {
                             mapped_atom(inverse, nb, "stereo neighbour").map(|a| a.0)
@@ -167,5 +167,36 @@ impl Molecule {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod vacant_site_tests {
+    use super::*;
+
+    #[test]
+    fn renumber_preserves_vacant_and_implicit_h_stereo_slots() {
+        let mut builder = MoleculeBuilder::new();
+        let center = builder.add_atom(Atom::new(Element::C));
+        let a = builder.add_atom(Atom::new(Element::F));
+        let b = builder.add_atom(Atom::new(Element::CL));
+        builder.add_bond(center, a, BondOrder::Single).unwrap();
+        builder.add_bond(center, b, BondOrder::Single).unwrap();
+        builder.set_stereo_neighbor_order(
+            center,
+            vec![a.0, STEREO_VACANT_SENTINEL, b.0, STEREO_H_SENTINEL],
+        );
+        let molecule = builder.build();
+        let order = [b, a, center];
+        let reordered = molecule.renumber_atoms(&order).unwrap();
+        assert_eq!(
+            reordered.stereo_neighbor_order(AtomIdx(2)),
+            Some([1, STEREO_VACANT_SENTINEL, 0, STEREO_H_SENTINEL].as_slice())
+        );
+        let restored = reordered.renumber_atoms(&order).unwrap();
+        assert_eq!(
+            restored.stereo_neighbor_order(center),
+            molecule.stereo_neighbor_order(center)
+        );
     }
 }

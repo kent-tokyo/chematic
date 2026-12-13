@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import platform
 import random
@@ -59,8 +60,15 @@ def paired_median_ratio_ci(
     numerator: list[float], denominator: list[float], *, seed: int
 ) -> dict | None:
     """Return the paired median speedup and a deterministic bootstrap CI."""
-    ratios = [n / d for n, d in zip(numerator, denominator) if n > 0 and d > 0]
-    if not ratios:
+    if len(numerator) != len(denominator):
+        raise ValueError("paired samples must have equal lengths")
+    if not numerator:
+        return None
+    if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or x <= 0
+           for x in (*numerator, *denominator)):
+        return None
+    ratios = [n / d for n, d in zip(numerator, denominator, strict=True)]
+    if not all(math.isfinite(ratio) for ratio in ratios):
         return None
     rng = random.Random(seed)
     estimates = [

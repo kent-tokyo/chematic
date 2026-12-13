@@ -8,6 +8,19 @@ import subprocess
 import sys
 
 
+def check_corpus_identity(record, expected):
+    """Reject paired measurements made from different inputs."""
+    digest, rows = record.get('input_sha256'), record.get('rows')
+    if (not isinstance(digest, str) or len(digest) != 64
+            or any(c not in '0123456789abcdef' for c in digest)
+            or type(rows) is not int or rows <= 0):
+        raise ValueError('invalid input evidence in worker report')
+    current = (digest, rows)
+    if expected is not None and current != expected:
+        raise ValueError('workers did not read the same corpus rows')
+    return current
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--corpus', type=Path, required=True)
@@ -24,6 +37,7 @@ def main():
     script = Path(__file__).with_name('bench_million_tpsa.py')
     arms = [('chematic', a.chematic_path), ('rdkit', a.rdkit_path), ('cosmolkit', a.cosmolkit_path)]
     expected, blocks = {}, []
+    expected_corpus = None
     for i in range(a.blocks):
         order = arms[i % len(arms):] + arms[:i % len(arms)]
         row = {}
@@ -38,6 +52,7 @@ def main():
                                    '--limit', str(a.limit)], env=env, check=True,
                                   capture_output=True, text=True)
             record = json.loads(proc.stdout)
+            expected_corpus = check_corpus_identity(record, expected_corpus)
             if name in expected and record['output_sha256'] != expected[name]:
                 raise ValueError(f'{name} output changed between blocks')
             expected[name] = record['output_sha256']

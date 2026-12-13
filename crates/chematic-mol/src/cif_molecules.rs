@@ -64,7 +64,7 @@ pub enum CifDisorderPolicy {
 #[non_exhaustive]
 pub struct CifMoleculeOptions {
     /// Extra distance (Å) added to the covalent radius sum. Default 0.40,
-    /// the conversion hub's value.
+    /// the conversion hub's value. Must be finite and non-negative.
     pub bond_tolerance: f64,
     /// Disorder handling. Default [`CifDisorderPolicy::MajorPart`].
     pub disorder: CifDisorderPolicy,
@@ -163,6 +163,8 @@ pub enum CifMoleculeError {
         /// The declared name or number.
         space_group: String,
     },
+    /// The bond tolerance is negative or non-finite.
+    InvalidBondTolerance(f64),
     /// An occupancy value is not finite and non-negative.
     InvalidOccupancy(String),
     /// The filled cell would exceed [`CifMoleculeOptions::max_cell_atoms`].
@@ -184,6 +186,10 @@ impl core::fmt::Display for CifMoleculeError {
             Self::MissingSymmetryOperations { space_group } => write!(
                 f,
                 "space group {space_group} is not P1 and the CIF lists no symmetry operations"
+            ),
+            Self::InvalidBondTolerance(value) => write!(
+                f,
+                "bond tolerance must be finite and non-negative, got {value}"
             ),
             Self::InvalidOccupancy(s) => write!(f, "invalid occupancy '{s}' in CIF"),
             Self::TooManyAtoms { atoms, limit } => {
@@ -250,6 +256,11 @@ pub fn cif_molecules(
     input: &str,
     options: &CifMoleculeOptions,
 ) -> Result<CifMoleculeSet, CifMoleculeError> {
+    if !options.bond_tolerance.is_finite() || options.bond_tolerance < 0.0 {
+        return Err(CifMoleculeError::InvalidBondTolerance(
+            options.bond_tolerance,
+        ));
+    }
     let clean: String = input
         .lines()
         .map(strip_cif_comment)
@@ -513,6 +524,12 @@ fn raw_row(
     } else {
         v
     };
+    if !fractional.iter().all(|value| value.is_finite()) {
+        return Err(CifError::InvalidCoordinate(
+            "Cartesian to fractional conversion overflowed".into(),
+        )
+        .into());
+    }
     let occupancy = match c.occupancy.map(|i| row[i].as_str()) {
         None => 1.0,
         Some(s) if is_placeholder(s) => 1.0,
@@ -679,6 +696,12 @@ fn fill_cell(
                 .map(|(k, op)| (apply(op, row.fractional), false, k + 1)),
         );
         for (f, identity, op) in images {
+            if !f.iter().all(|value| value.is_finite()) {
+                return Err(CifError::InvalidCoordinate(
+                    "symmetry operation produced a non-finite coordinate".into(),
+                )
+                .into());
+            }
             let f = wrap(f);
             // Special positions, and files that list symmetry-generated
             // atoms as rows of their own: an image on an occupied site of
