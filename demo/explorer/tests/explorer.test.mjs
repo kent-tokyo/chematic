@@ -401,6 +401,7 @@ assert.match(sdfEntryToRawRecord({ input_index: 1, status: 'rejected' }).sourceE
   const manifest = { schema_version: 1, operation: 'sdf_records_batch', status: 'partial', offset: 4, next_offset: 6, record_count: 2,
     records: [{input_index: 4, status: 'accepted', record: {name: 'a', smiles: 'C'}}, {input_index: 5, status: 'rejected', record: null}] };
   assert.doesNotThrow(() => validateSdfBatch(manifest, 4, 64));
+  assert.throws(() => validateSdfBatch({...manifest, records: [{...manifest.records[0], record: {...manifest.records[0].record, stereo_diagnostics: [{atom_idx: -1, reason: 'bad'}]}}, manifest.records[1]]}, 4, 64), /invalid/);
   assert.throws(() => validateSdfBatch({...manifest, records: [{...manifest.records[0], record: {...manifest.records[0].record, properties: {ID: 2}}}, manifest.records[1]]}, 4, 64), /invalid/);
   assert.throws(() => validateSdfBatch({...manifest, next_offset: 7}, 4, 64), /invalid/);
   assert.throws(() => validateSdfBatch({...manifest, record_count: 1}, 4, 64), /invalid/);
@@ -498,7 +499,7 @@ assert.match(sdfEntryToRawRecord({ input_index: 1, status: 'rejected' }).sourceE
 
 {
   const source = {input_index: 4, status: 'accepted', record: {name: 'ethanol', smiles: 'CCO', properties: {ID: 'A-1', Notes: 'line one\nline two'}}};
-  assert.deepEqual(sdfEntryToRawRecord(source), {index: 4, name: 'ethanol', smiles: 'CCO', sourceProperties: {ID: 'A-1', Notes: 'line one\nline two'}});
+  assert.deepEqual(sdfEntryToRawRecord(source), {index: 4, name: 'ethanol', smiles: 'CCO', sourceProperties: {ID: 'A-1', Notes: 'line one\nline two'}, sourceStereoDiagnostics: null});
 }
 
 {
@@ -509,4 +510,12 @@ assert.match(sdfEntryToRawRecord({ input_index: 1, status: 'rejected' }).sourceE
   assert.deepEqual(JSON.parse(rows[1][column]), properties);
   const noProperties = parseCsvText(exportToCsv([makeRecord({sourceProperties: null})]));
   assert.equal(noProperties[1][column], '');
+}
+
+{
+  const diagnostics = [{atom_idx: 3, reason: 'contradictory_wedges'}];
+  const raw = sdfEntryToRawRecord({input_index: 1, status: 'accepted', record: {name: '', smiles: 'C', stereo_diagnostics: diagnostics}});
+  assert.deepEqual(raw.sourceStereoDiagnostics, diagnostics);
+  const rows = parseCsvText(exportToCsv([makeRecord({sourceStereoDiagnostics: diagnostics})]));
+  assert.deepEqual(JSON.parse(rows[1][rows[0].indexOf('source_stereo_diagnostics_json')]), diagnostics);
 }

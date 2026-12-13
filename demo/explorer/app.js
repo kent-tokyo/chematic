@@ -303,6 +303,7 @@ async function retryFailedSmiles() {
         name: record.name,
         smiles: record.inputSmiles,
         sourceProperties: record.sourceProperties,
+        sourceStereoDiagnostics: record.sourceStereoDiagnostics,
       }));
       const replacements = await parseChunkInWorker(chunk, 0);
       if (controller.signal.aborted) break;
@@ -437,6 +438,12 @@ function showDetail(record) {
 
   const descList = $("explorer-detail-descriptors");
   descList.textContent = "";
+  for (const diagnostic of record.sourceStereoDiagnostics || []) {
+    const dt = document.createElement("dt"); dt.textContent = "SDF stereo warning";
+    const dd = document.createElement("dd");
+    dd.textContent = `Atom index ${diagnostic.atom_idx}: ${diagnostic.reason}`;
+    descList.appendChild(dt); descList.appendChild(dd);
+  }
   for (const [key, value] of Object.entries(record.sourceProperties || {})) {
     const dt = document.createElement("dt"); dt.textContent = key;
     const dd = document.createElement("dd"); dd.textContent = value;

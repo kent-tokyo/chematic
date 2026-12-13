@@ -27,6 +27,7 @@ function parseRecord(raw, index) {
     return {
       index: inputIndex,
       sourceProperties: raw.sourceProperties ?? null,
+      sourceStereoDiagnostics: raw.sourceStereoDiagnostics ?? null,
       name,
       inputSmiles: raw.smiles || "",
       status: "error",
@@ -43,6 +44,7 @@ function parseRecord(raw, index) {
     return {
       index: inputIndex,
       sourceProperties: raw.sourceProperties ?? null,
+      sourceStereoDiagnostics: raw.sourceStereoDiagnostics ?? null,
       name,
       inputSmiles: raw.smiles,
       status: "ok",
@@ -57,6 +59,7 @@ function parseRecord(raw, index) {
     return {
       index: inputIndex,
       sourceProperties: raw.sourceProperties ?? null,
+      sourceStereoDiagnostics: raw.sourceStereoDiagnostics ?? null,
       name,
       inputSmiles: raw.smiles,
       status: "error",
