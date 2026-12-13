@@ -449,8 +449,18 @@ jobs:
               "vcs_info": {"vcs": "git", "commit_id": sys.argv[1]}}))
           PY
           .venv/bin/python scripts/diagnostics/xsmarts_autoconf_lane.py --output validation/results/xsmarts-autoconf-lane-linux.json
-      - name: Property-based SMIRKS fuzz lane against RDKit (#754)
-        run: .venv/bin/python scripts/validation/smirks_property_fuzz.py --templates 2000 --seed 754 --expected validation/smirks_property_fuzz_expected.json --output validation/results/smirks-property-fuzz-linux.json --rows validation/results/smirks-property-fuzz-linux-probes.jsonl
+      - name: Check SMIRKS probes and build the A6 scorer
+        run: |
+          # Prepare the native scorer while the independent Python check runs.
+          # Join both before measuring A6 so it has the runner to itself.
+          cargo build --release --locked -q -p chematic-3d --example pipeline_v2_vs_rdkit_common_scorer \
+            > "$RUNNER_TEMP/a6-scorer-build.log" 2>&1 &
+          scorer_build=$!
+          result=0
+          .venv/bin/python scripts/validation/smirks_property_fuzz.py --templates 2000 --seed 754 --expected validation/smirks_property_fuzz_expected.json --output validation/results/smirks-property-fuzz-linux.json --rows validation/results/smirks-property-fuzz-linux-probes.jsonl || result=$?
+          wait "$scorer_build" || result=$?
+          cat "$RUNNER_TEMP/a6-scorer-build.log"
+          exit "$result"
       - name: Diagnose A6 optimized source wheel (Linux)
         run: |
           git diff --quiet
