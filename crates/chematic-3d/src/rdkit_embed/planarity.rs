@@ -7,6 +7,7 @@
 //! The calculation follows RDKit `PlanarityContribs` from Release_2026_09_3;
 //! see THIRD_PARTY_NOTICES.md for the source and license.
 
+use crate::vector3::{cross, dot, sub};
 use std::f64::consts::PI;
 
 /// Energy and Cartesian energy derivatives, in input atom order.
@@ -40,19 +41,6 @@ impl std::fmt::Display for PlanarityError {
 impl std::error::Error for PlanarityError {}
 
 type Vec3 = [f64; 3];
-fn sub(a: Vec3, b: Vec3) -> Vec3 {
-    std::array::from_fn(|i| a[i] - b[i])
-}
-fn dot(a: Vec3, b: Vec3) -> f64 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-fn cross(a: Vec3, b: Vec3) -> Vec3 {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    ]
-}
 fn unit(v: Vec3) -> Result<(Vec3, f64), PlanarityError> {
     let length = dot(v, v).sqrt();
     if !length.is_finite() {

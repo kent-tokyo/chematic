@@ -6,6 +6,7 @@
 mod k_checks;
 pub(super) use k_checks::basic_knowledge_accepted;
 
+pub(super) use crate::vector3::{cross_rdkit as cross, dot, sub};
 use std::sync::OnceLock;
 
 use chematic_smarts::QueryMolecule;
@@ -402,22 +403,6 @@ pub(super) type P3 = [f64; 3];
 #[inline]
 fn pt(pos: &[f64], i: usize) -> P3 {
     [pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]]
-}
-#[inline]
-pub(super) fn sub(a: P3, b: P3) -> P3 {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-#[inline]
-pub(super) fn cross(a: P3, b: P3) -> P3 {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        -a[0] * b[2] + a[2] * b[0],
-        a[0] * b[1] - a[1] * b[0],
-    ]
-}
-#[inline]
-pub(super) fn dot(a: P3, b: P3) -> f64 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 #[inline]
 fn len_sq(a: P3) -> f64 {

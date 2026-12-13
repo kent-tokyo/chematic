@@ -62,6 +62,7 @@ pub mod stereo3d;
 pub mod stereo_constraints;
 pub mod torsion_motif;
 pub mod usr;
+mod vector3;
 pub mod xyz;
 
 pub use align::{AlignResult, align_coords, apply_alignment, rmsd_no_align};
