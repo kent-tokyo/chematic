@@ -114,6 +114,19 @@ pub struct PreparedFingerprintIndex {
     popcount_buckets: Option<Vec<Vec<usize>>>,
 }
 
+const POPCOUNT_BUCKET_MIN_ENTRIES: usize = 4096;
+
+fn build_popcount_buckets(popcounts: &[u32]) -> Option<Vec<Vec<usize>>> {
+    if popcounts.len() < POPCOUNT_BUCKET_MIN_ENTRIES {
+        return None;
+    }
+    let mut buckets = vec![Vec::new(); 2049];
+    for (index, &count) in popcounts.iter().enumerate() {
+        buckets[count as usize].push(index);
+    }
+    Some(buckets)
+}
+
 impl PreparedFingerprintIndex {
     /// Build an index by computing one fingerprint for each database molecule.
     pub fn new(db: &[Molecule], fp_type: FpType) -> Self {
@@ -150,12 +163,8 @@ impl PreparedFingerprintIndex {
         self.fingerprints.push(fingerprint);
         if let Some(buckets) = &mut self.popcount_buckets {
             buckets[popcount as usize].push(entry);
-        } else if self.len() == 4096 {
-            let mut buckets = vec![Vec::new(); 2049];
-            for (i, &count) in self.popcounts.iter().enumerate() {
-                buckets[count as usize].push(i);
-            }
-            self.popcount_buckets = Some(buckets);
+        } else if self.len() == POPCOUNT_BUCKET_MIN_ENTRIES {
+            self.popcount_buckets = build_popcount_buckets(&self.popcounts);
         }
         Ok(())
     }
@@ -173,6 +182,89 @@ impl PreparedFingerprintIndex {
     /// Whether the index contains no molecules.
     pub fn is_empty(&self) -> bool {
         self.fingerprints.is_empty()
+    }
+
+    /// Discard entries at and after `len`. Retained entries keep their IDs.
+    /// The index's fingerprint profile is unchanged. Lengths greater than the
+    /// current length have no effect.
+    pub fn truncate(&mut self, len: usize) {
+        if len >= self.len() {
+            return;
+        }
+        self.fingerprints.truncate(len);
+        self.popcounts.truncate(len);
+        if len < POPCOUNT_BUCKET_MIN_ENTRIES {
+            self.popcount_buckets = None;
+        } else if let Some(buckets) = &mut self.popcount_buckets {
+            for bucket in buckets {
+                bucket.retain(|&index| index < len);
+            }
+        }
+    }
+
+    /// Remove all fingerprints while retaining the selected profile.
+    pub fn clear(&mut self) {
+        self.truncate(0);
+    }
+
+    /// Remove one entry in insertion order. Returns `false` if it does not
+    /// exist. IDs greater than `index` decrease by one, so callers must update
+    /// their external ID mapping. This operation takes linear time.
+    pub fn remove(&mut self, index: usize) -> bool {
+        if index >= self.len() {
+            return false;
+        }
+        self.fingerprints.remove(index);
+        self.popcounts.remove(index);
+        if self.len() < POPCOUNT_BUCKET_MIN_ENTRIES {
+            self.popcount_buckets = None;
+        } else if let Some(buckets) = &mut self.popcount_buckets {
+            for bucket in buckets {
+                bucket.retain(|&entry| entry != index);
+                for entry in bucket {
+                    if *entry > index {
+                        *entry -= 1;
+                    }
+                }
+            }
+        }
+        true
+    }
+
+    /// Count fingerprints whose bit populations can reach an inclusive
+    /// Tanimoto threshold. This is a candidate upper bound, not a hit count.
+    /// Invalid thresholds return `None`.
+    pub fn population_screen_count(&self, query_fp: &BitVec2048, threshold: f64) -> Option<usize> {
+        if !threshold.is_finite() || !(0.0..=1.0).contains(&threshold) {
+            return None;
+        }
+        let (lo, hi) = population_bounds(query_fp.popcount(), threshold);
+        Some(match &self.popcount_buckets {
+            Some(buckets) => buckets[lo as usize..=hi as usize]
+                .iter()
+                .map(Vec::len)
+                .sum(),
+            None => self
+                .popcounts
+                .iter()
+                .filter(|&&count| (lo..=hi).contains(&count))
+                .count(),
+        })
+    }
+
+    /// Compute the query fingerprint and count population-screen candidates.
+    /// Invalid thresholds return `Ok(None)` without computing a fingerprint.
+    pub fn try_population_screen_count(
+        &self,
+        query: &Molecule,
+        threshold: f64,
+    ) -> Result<Option<usize>, PreparedFingerprintError> {
+        if !threshold.is_finite() || !(0.0..=1.0).contains(&threshold) {
+            return Ok(None);
+        }
+        let fp = compute_fp(query, self.fp_type)
+            .map_err(|source| PreparedFingerprintError::Query { source })?;
+        Ok(self.population_screen_count(&fp, threshold))
     }
 
     /// Consume this index and group fingerprints by their bit population.
@@ -392,12 +484,13 @@ impl PopulationSortedFingerprintIndex {
                 original_indices.swap(i, target);
             }
         }
-        let popcounts = fingerprints.iter().map(BitVec2048::popcount).collect();
+        let popcounts: Vec<_> = fingerprints.iter().map(BitVec2048::popcount).collect();
+        let popcount_buckets = build_popcount_buckets(&popcounts);
         PreparedFingerprintIndex {
             fp_type,
             fingerprints,
             popcounts,
-            popcount_buckets: None,
+            popcount_buckets,
         }
     }
 
