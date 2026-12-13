@@ -23,6 +23,9 @@ use chematic_core::{Atom, AtomIdx, BondOrder, Element, Molecule, MoleculeBuilder
 
 use crate::coords::{Coords3D, Point3};
 
+pub mod checked;
+pub use checked::write_pdb_checked;
+
 // ---------------------------------------------------------------------------
 // Public types
 // ---------------------------------------------------------------------------
@@ -147,6 +150,102 @@ pub fn parse_pdb_atoms_strict(
             limit: limits.max_input_bytes,
         }));
     }
+    let atom_count = strict_record_count(input, limits)?;
+    let mut atoms = Vec::with_capacity(atom_count);
+    for (line_index, line) in input.lines().enumerate() {
+        let record = line.get(0..6).unwrap_or("").trim_end();
+        if record != "ATOM" && record != "HETATM" {
+            continue;
+        }
+        if !line.is_ascii() {
+            return Err(PdbStrictError::Parse(PdbParseError {
+                line: line_index + 1,
+                field: "encoding",
+            }));
+        }
+        let field = |start: usize, end: usize| -> Option<&str> {
+            line.get(start..end)
+                .filter(|value| !value.trim().is_empty())
+        };
+        let parse = |name: &'static str, start: usize, end: usize| {
+            field(start, end).ok_or(PdbStrictError::Parse(PdbParseError {
+                line: line_index + 1,
+                field: name,
+            }))
+        };
+        let serial = parse("serial", 6, 11)?.trim().parse().map_err(|_| {
+            PdbStrictError::Parse(PdbParseError {
+                line: line_index + 1,
+                field: "serial",
+            })
+        })?;
+        let res_seq = parse("residue sequence", 22, 26)?
+            .trim()
+            .parse()
+            .map_err(|_| {
+                PdbStrictError::Parse(PdbParseError {
+                    line: line_index + 1,
+                    field: "residue sequence",
+                })
+            })?;
+        let coordinate = |name: &'static str, start: usize, end: usize| {
+            let value =
+                crate::xyz::parse_xyz_real(parse(name, start, end)?.trim()).map_err(|_| {
+                    PdbStrictError::Parse(PdbParseError {
+                        line: line_index + 1,
+                        field: name,
+                    })
+                })?;
+            if value.is_finite() {
+                Ok(value)
+            } else {
+                Err(PdbStrictError::Parse(PdbParseError {
+                    line: line_index + 1,
+                    field: name,
+                }))
+            }
+        };
+        let optional_real = |name: &'static str, start: usize, end: usize, default: f64| {
+            if line.get(start..).unwrap_or_default().trim().is_empty() {
+                return Ok(default);
+            }
+            let text = line
+                .get(start..end)
+                .ok_or(PdbStrictError::Parse(PdbParseError {
+                    line: line_index + 1,
+                    field: name,
+                }))?;
+            if text.trim().is_empty() {
+                return Ok(default);
+            }
+            crate::xyz::parse_xyz_real(text.trim()).map_err(|_| {
+                PdbStrictError::Parse(PdbParseError {
+                    line: line_index + 1,
+                    field: name,
+                })
+            })
+        };
+        atoms.push(PdbAtom {
+            serial,
+            name: line.get(12..16).unwrap_or("").to_string(),
+            res_name: line.get(17..20).unwrap_or("").trim().to_string(),
+            chain_id: line
+                .get(21..22)
+                .and_then(|s| s.chars().next())
+                .unwrap_or(' '),
+            res_seq,
+            x: coordinate("x", 30, 38)?,
+            y: coordinate("y", 38, 46)?,
+            z: coordinate("z", 46, 54)?,
+            occupancy: optional_real("occupancy", 54, 60, 1.0)?,
+            temp_factor: optional_real("temperature factor", 60, 66, 0.0)?,
+            element: line.get(76..78).unwrap_or("").trim().to_string(),
+        });
+    }
+    Ok(atoms)
+}
+
+fn strict_record_count(input: &str, limits: &PdbParseLimits) -> Result<usize, PdbStrictError> {
     let mut atom_count = 0usize;
     let mut model_count = 0usize;
     for line in input.lines() {
@@ -178,77 +277,7 @@ pub fn parse_pdb_atoms_strict(
             }
         }
     }
-    let mut atoms = Vec::with_capacity(atom_count);
-    for (line_index, line) in input.lines().enumerate() {
-        let record = line.get(0..6).unwrap_or("").trim_end();
-        if record != "ATOM" && record != "HETATM" {
-            continue;
-        }
-        let field = |start: usize, end: usize| -> Option<&str> {
-            line.get(start..end)
-                .filter(|value| !value.trim().is_empty())
-        };
-        let parse = |name: &'static str, start: usize, end: usize| {
-            field(start, end).ok_or(PdbStrictError::Parse(PdbParseError {
-                line: line_index + 1,
-                field: name,
-            }))
-        };
-        let serial = parse("serial", 6, 11)?.trim().parse().map_err(|_| {
-            PdbStrictError::Parse(PdbParseError {
-                line: line_index + 1,
-                field: "serial",
-            })
-        })?;
-        let res_seq = parse("residue sequence", 22, 26)?
-            .trim()
-            .parse()
-            .map_err(|_| {
-                PdbStrictError::Parse(PdbParseError {
-                    line: line_index + 1,
-                    field: "residue sequence",
-                })
-            })?;
-        let coordinate = |name: &'static str, start: usize, end: usize| {
-            let value: f64 = parse(name, start, end)?.trim().parse().map_err(|_| {
-                PdbStrictError::Parse(PdbParseError {
-                    line: line_index + 1,
-                    field: name,
-                })
-            })?;
-            if value.is_finite() {
-                Ok(value)
-            } else {
-                Err(PdbStrictError::Parse(PdbParseError {
-                    line: line_index + 1,
-                    field: name,
-                }))
-            }
-        };
-        atoms.push(PdbAtom {
-            serial,
-            name: line.get(12..16).unwrap_or("").to_string(),
-            res_name: line.get(17..20).unwrap_or("").trim().to_string(),
-            chain_id: line
-                .get(21..22)
-                .and_then(|s| s.chars().next())
-                .unwrap_or(' '),
-            res_seq,
-            x: coordinate("x", 30, 38)?,
-            y: coordinate("y", 38, 46)?,
-            z: coordinate("z", 46, 54)?,
-            occupancy: line
-                .get(54..60)
-                .and_then(|s| s.trim().parse().ok())
-                .unwrap_or(1.0),
-            temp_factor: line
-                .get(60..66)
-                .and_then(|s| s.trim().parse().ok())
-                .unwrap_or(0.0),
-            element: line.get(76..78).unwrap_or("").trim().to_string(),
-        });
-    }
-    Ok(atoms)
+    Ok(atom_count)
 }
 
 /// Failure from [`parse_pdb_atoms_strict`].
@@ -596,5 +625,52 @@ mod tests {
                 "strict PDB must identify the malformed {field} field"
             );
         }
+    }
+
+    #[test]
+    fn strict_optional_numeric_fields_reject_malformed_and_nonfinite_values() {
+        for (range, replacement, field) in [
+            (54..60, "  NaN ", "occupancy"),
+            (54..60, "  nope", "occupancy"),
+            (60..66, "  inf ", "temperature factor"),
+            (60..66, "  nope", "temperature factor"),
+        ] {
+            let mut line = ATOM.to_string();
+            line.replace_range(range, replacement);
+            assert!(
+                matches!(parse_pdb_atoms_strict(&line, &PdbParseLimits::default()),
+                Err(PdbStrictError::Parse(PdbParseError { field: actual, .. })) if actual == field)
+            );
+        }
+        let partial = &ATOM[..57];
+        assert!(matches!(
+            parse_pdb_atoms_strict(partial, &PdbParseLimits::default()),
+            Err(PdbStrictError::Parse(PdbParseError {
+                field: "occupancy",
+                ..
+            }))
+        ));
+        let absent = &ATOM[..54];
+        let atom = &parse_pdb_atoms_strict(absent, &PdbParseLimits::default()).unwrap()[0];
+        assert_eq!((atom.occupancy, atom.temp_factor), (1.0, 0.0));
+    }
+
+    #[test]
+    fn strict_parser_refuses_underflow_and_non_ascii_atom_records() {
+        let mut line = ATOM.to_string();
+        line.replace_range(30..38, "  1e-999");
+        assert!(matches!(
+            parse_pdb_atoms_strict(&line, &PdbParseLimits::default()),
+            Err(PdbStrictError::Parse(PdbParseError { field: "x", .. }))
+        ));
+        let mut line = ATOM.to_string();
+        line.replace_range(12..16, "漢  ");
+        assert!(matches!(
+            parse_pdb_atoms_strict(&line, &PdbParseLimits::default()),
+            Err(PdbStrictError::Parse(PdbParseError {
+                field: "encoding",
+                ..
+            }))
+        ));
     }
 }
