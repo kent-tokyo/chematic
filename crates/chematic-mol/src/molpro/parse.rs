@@ -20,8 +20,6 @@ fn number(token: &str, line: usize) -> Result<f64, MolproError> {
     }
 }
 
-/// (`C1`, `CL2`, `Mo`).
-
 /// `(method, state, value)` of `!RHF STATE 1.1 Energy  -76.0` or
 /// `!MP2 total energy  -76.2`.
 fn energy_line(trimmed: &str) -> Option<(&str, Option<&str>, &str)> {
