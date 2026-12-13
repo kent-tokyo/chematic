@@ -14,6 +14,7 @@ const { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRo
   await import(path.join(__dirname, "..", "parser.js"));
 const { applyFilters, buildComparator, matchesFreeText } =
   await import(path.join(__dirname, "..", "table.js"));
+const { scoreSimilarity } = await import(path.join(__dirname, "..", "similarity.js"));
 const { csvField, exportToCsv, CSV_COLUMNS } =
   await import(path.join(__dirname, "..", "export.js"));
 const {
@@ -406,3 +407,15 @@ console.log("=== exportToCsv ===");
 console.log("exportToCsv: all assertions passed");
 
 console.log("\nexplorer.test.mjs: all assertions passed");
+
+{
+  const record = { canonicalSmiles: 'CCO', similarity: 0.9 };
+  assert.equal(scoreSimilarity(record, 'C', () => { throw new Error('bad fingerprint'); }), false);
+  assert.equal(record.similarity, null);
+  assert.match(record.similarityError, /bad fingerprint/);
+  const csv = exportToCsv([makeRecord({similarityError: '=bad formula'})]);
+  assert.match(csv, /'=bad formula/);
+  assert.equal(scoreSimilarity(record, 'C', () => 0.25), true);
+  assert.equal(record.similarity, 0.25);
+  assert.equal(record.similarityError, null);
+}
