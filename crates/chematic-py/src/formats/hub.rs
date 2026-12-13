@@ -282,12 +282,15 @@ pub(super) fn diff_molecules<'py>(
 ///
 /// ``policy`` is ``strict`` (reject changed, lost and unverified aspects),
 /// ``allow_loss`` (reject changed and unverified) or ``report_only``. Append
-/// ``+title``, ``+properties`` and/or ``+coordinates`` to reject loss or
-/// change of those fields; bare ``strict`` remains graph-only. The
+/// ``+title``, ``+properties``, ``+coordinates``, ``+cell``,
+/// ``+formal_charges``, ``+partial_charges``, ``+charge``,
+/// ``+multiplicity``, ``+energy``, ``+residues`` and/or
+/// ``+dimensionality`` to reject loss, change or unverifiable values of
+/// those fields; bare ``strict`` remains graph-only. The
 /// result has ``accepted``, ``rejected``, ``output`` (the accepted records
 /// concatenated; ``bytes`` for CDX) and ``records``: per record ``index``,
 /// ``title``, ``accepted``, ``output``, ``diff`` (as
-/// :func:`diff_molecules`), ``fields`` (title, properties, coordinates) and
+/// :func:`diff_molecules`), ``fields`` (chemical-independent field checks) and
 /// ``error``. The checks use chematic's readers; other readers can differ.
 #[pyfunction]
 #[pyo3(signature = (text, input_format, output_format, *, policy="strict", file_name=None, all_frames=false, perceive_bonds=true, bond_tolerance=None, pdb_explicit_connectivity=false))]
@@ -304,8 +307,8 @@ pub(super) fn convert_checked<'py>(
     bond_tolerance: Option<f64>,
     pdb_explicit_connectivity: bool,
 ) -> PyResult<Bound<'py, PyDict>> {
-    let policy = chematic_mol::HubCheckOptions::parse(policy)
-        .ok_or_else(|| PyValueError::new_err("policy must be strict, allow_loss or report_only, optionally followed by +title, +properties and/or +coordinates"))?;
+    let policy = chematic_mol::HubCheckSpec::parse(policy)
+        .ok_or_else(|| PyValueError::new_err("policy must be strict, allow_loss or report_only, optionally followed by +title, +properties, +coordinates, +cell, +formal_charges, +partial_charges, +charge, +multiplicity, +energy, +residues and/or +dimensionality"))?;
     let input = if input_format.eq_ignore_ascii_case("auto") {
         chematic_mol::hub_detect_format(file_name, text)
             .ok_or_else(|| PyValueError::new_err("could not detect the input format"))?
@@ -318,7 +321,7 @@ pub(super) fn convert_checked<'py>(
         bond_tolerance,
         pdb_explicit_connectivity,
     )?;
-    let result = chematic_mol::hub_convert_checked_with_options(
+    let result = chematic_mol::hub_convert_checked_with_spec(
         text.as_bytes(),
         input,
         output_format,

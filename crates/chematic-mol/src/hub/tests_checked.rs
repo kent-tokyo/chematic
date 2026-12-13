@@ -440,3 +440,223 @@ fn required_fields_control_acceptance_independently() {
         "\"strict+title+properties\""
     );
 }
+
+#[test]
+fn extended_policy_parses_canonicalizes_and_preserves_legacy_grammar() {
+    let spec = HubCheckSpec::parse("strict+energy+title+cell+partial_charges").unwrap();
+    assert_eq!(
+        serde_json::to_string(&spec).unwrap(),
+        "\"strict+title+cell+partial_charges+energy\""
+    );
+    assert_eq!(
+        HubCheckSpec::parse("strict+title"),
+        HubCheckOptions::parse("strict+title").map(Into::into)
+    );
+    for name in [
+        "cell",
+        "formal_charges",
+        "partial_charges",
+        "charge",
+        "multiplicity",
+        "energy",
+        "residues",
+        "dimensionality",
+    ] {
+        assert!(
+            HubCheckSpec::parse(&format!("report_only+{name}")).is_some(),
+            "{name}"
+        );
+        assert!(
+            HubCheckSpec::parse(&format!("strict+{name}+{name}")).is_none(),
+            "{name}"
+        );
+    }
+    for bad in ["strict+unknown", "strict+", "+cell", "strict+title+title"] {
+        assert!(HubCheckSpec::parse(bad).is_none());
+    }
+}
+
+#[test]
+fn extended_field_checks_report_losses_changes_and_invalid_values() {
+    let mol = chematic_smiles::parse("CC").unwrap();
+    let mut source = HubStructure::from_molecule(mol, None, " title ");
+    source.positions = Some(vec![[0., 0., 0.], [1., 0., 0.]]);
+    source.cell = Some([[2., 0., 0.], [0., 2., 0.], [0., 0., 2.]]);
+    source.formal_charges = Some(vec![Some(0), Some(1)]);
+    source.partial_charges = Some(vec![-0.2, 0.2]);
+    source.charge = Some(1);
+    source.multiplicity = Some(2);
+    source.energy_hartree = Some(-20.0);
+    source.residues = Some(vec![HubResidueAtom::default(), HubResidueAtom::default()]);
+    source.two_dimensional = true;
+    let unchanged = checked::field_checks(&source, &source);
+    for name in [
+        "cell",
+        "formal_charges",
+        "partial_charges",
+        "charge",
+        "multiplicity",
+        "energy",
+        "residues",
+        "dimensionality",
+    ] {
+        assert_eq!(
+            unchanged.iter().find(|f| f.field == name).unwrap().status,
+            "preserved",
+            "{name}"
+        );
+    }
+    let mut target = source.clone();
+    target.title = "title".into();
+    target.cell = None;
+    target.formal_charges = None;
+    target.partial_charges = None;
+    target.charge = None;
+    target.multiplicity = None;
+    target.energy_hartree = None;
+    target.residues = None;
+    target.two_dimensional = false;
+    let fields = checked::field_checks(&source, &target);
+    let status = |name| fields.iter().find(|f| f.field == name).unwrap().status;
+    assert_eq!(status("title"), "changed");
+    for name in [
+        "cell",
+        "formal_charges",
+        "partial_charges",
+        "charge",
+        "multiplicity",
+        "energy",
+        "residues",
+    ] {
+        assert_eq!(status(name), "lost", "{name}");
+    }
+    assert_eq!(status("dimensionality"), "changed");
+    let inferred = checked::field_checks(&target, &source);
+    for name in [
+        "cell",
+        "formal_charges",
+        "partial_charges",
+        "charge",
+        "multiplicity",
+        "energy",
+        "residues",
+    ] {
+        assert_eq!(
+            inferred.iter().find(|f| f.field == name).unwrap().status,
+            "inferred",
+            "{name}"
+        );
+    }
+    for name in [
+        "cell",
+        "formal_charges",
+        "partial_charges",
+        "charge",
+        "multiplicity",
+        "energy",
+        "residues",
+        "dimensionality",
+    ] {
+        let spec = HubCheckSpec::parse(&format!("report_only+{name}")).unwrap();
+        assert!(fields.iter().any(|f| spec.rejects_field(f)), "{name}");
+    }
+    let mut target = source.clone();
+    target.partial_charges.as_mut().unwrap()[0] = f64::NAN;
+    target.formal_charges = Some(vec![]);
+    target.energy_hartree = Some(f64::INFINITY);
+    target.multiplicity = Some(0);
+    target.cell.as_mut().unwrap()[0][0] = f64::NAN;
+    target.residues = Some(vec![]);
+    let fields = checked::field_checks(&source, &target);
+    for name in [
+        "partial_charges",
+        "formal_charges",
+        "energy",
+        "multiplicity",
+        "cell",
+        "residues",
+    ] {
+        assert_eq!(
+            fields.iter().find(|f| f.field == name).unwrap().status,
+            "unverified",
+            "{name}"
+        );
+        let spec = HubCheckSpec::parse(&format!("strict+{name}")).unwrap();
+        assert!(fields.iter().any(|f| spec.rejects_field(f)));
+    }
+}
+
+#[test]
+fn required_coordinates_reject_nonfinite_lengths_and_overflow() {
+    let mol = chematic_smiles::parse("C").unwrap();
+    let mut source = HubStructure::from_molecule(mol, None, "x");
+    source.positions = Some(vec![[0., 0., 0.]]);
+    let spec = HubCheckSpec::parse("strict+coordinates").unwrap();
+    for invalid in [
+        vec![],
+        vec![[f64::NAN, 0., 0.]],
+        vec![[f64::INFINITY, 0., 0.]],
+    ] {
+        let mut target = source.clone();
+        target.positions = Some(invalid);
+        let fields = checked::field_checks(&source, &target);
+        let coords = fields.iter().find(|f| f.field == "coordinates").unwrap();
+        assert_eq!(coords.status, "unverified");
+        assert!(spec.rejects_field(coords));
+    }
+    let mut target = source.clone();
+    source.positions = Some(vec![[f64::MAX, 0., 0.]]);
+    target.positions = Some(vec![[-f64::MAX, 0., 0.]]);
+    let fields = checked::field_checks(&source, &target);
+    assert_eq!(
+        fields
+            .iter()
+            .find(|f| f.field == "coordinates")
+            .unwrap()
+            .status,
+        "unverified"
+    );
+}
+
+#[test]
+fn duplicate_properties_are_reported_with_correct_missing_count() {
+    let mol = chematic_smiles::parse("C").unwrap();
+    let mut source = HubStructure::from_molecule(mol, None, "x");
+    source.properties = vec![("id".into(), "1".into()), ("id".into(), "1".into())];
+    let mut target = source.clone();
+    target.properties.pop();
+    let fields = checked::field_checks(&source, &target);
+    let props = fields.iter().find(|f| f.field == "properties").unwrap();
+    assert_eq!(props.status, "changed");
+    assert!(props.detail.contains("1 fields"));
+}
+
+#[test]
+fn extra_cell_requirement_rejects_real_xyz_conversion() {
+    let mol = chematic_smiles::parse("C").unwrap();
+    let mut source = HubStructure::from_molecule(mol, None, "methane");
+    source.positions = Some(vec![[0., 0., 0.]]);
+    source.cell = Some([[10., 0., 0.], [0., 10., 0.], [0., 0., 10.]]);
+    let legacy = hub_check_structure_with_options(
+        0,
+        &source,
+        "xyz",
+        &HubOptions::default(),
+        HubCheckOptions::parse("report_only").unwrap(),
+    );
+    assert!(legacy.accepted, "{legacy:?}");
+    let record = hub_check_structure_with_spec(
+        0,
+        &source,
+        "xyz",
+        &HubOptions::default(),
+        HubCheckSpec::parse("report_only+cell").unwrap(),
+    );
+    assert!(!record.accepted, "{record:?}");
+    assert!(
+        record
+            .fields
+            .iter()
+            .any(|field| field.field == "cell" && field.status == "lost")
+    );
+}

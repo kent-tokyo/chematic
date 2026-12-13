@@ -280,8 +280,9 @@ pub fn diff_molecules_json(source: &crate::MolHandle, target: &crate::MolHandle)
 /// with `accepted`, `rejected`, `output` (accepted records concatenated)
 /// and `records` (`index`, `title`, `accepted`, `output`, `diff`, `fields`,
 /// `error`). `policy`: `strict`, `allow_loss` or `report_only`, with optional
-/// `+title`, `+properties` and/or `+coordinates` requirements. CDX output
-/// is not available here (binary).
+/// `+title`, `+properties`, `+coordinates`, `+cell`, `+formal_charges`,
+/// `+partial_charges`, `+charge`, `+multiplicity`, `+energy`, `+residues`
+/// and/or `+dimensionality` requirements. CDX output is unavailable (binary).
 #[wasm_bindgen]
 pub fn convert_checked_json(
     text: &str,
@@ -292,13 +293,13 @@ pub fn convert_checked_json(
     all_frames: bool,
     perceive_bonds: bool,
 ) -> Result<String, JsValue> {
-    let policy = chematic_mol::HubCheckOptions::parse(policy)
-        .ok_or_else(|| JsValue::from_str("policy must be strict, allow_loss or report_only, optionally followed by +title, +properties and/or +coordinates"))?;
+    let policy = chematic_mol::HubCheckSpec::parse(policy)
+        .ok_or_else(|| JsValue::from_str("policy must be strict, allow_loss or report_only, optionally followed by +title, +properties, +coordinates, +cell, +formal_charges, +partial_charges, +charge, +multiplicity, +energy, +residues and/or +dimensionality"))?;
     if chematic_mol::hub_format(output_format).is_some_and(|f| f.id == "cdx") {
         return Err(JsValue::from_str("CDX output is binary; use CDXML"));
     }
     let input = resolve(input_format, file_name, text)?;
-    let result = chematic_mol::hub_convert_checked_with_options(
+    let result = chematic_mol::hub_convert_checked_with_spec(
         text.as_bytes(),
         &input,
         output_format,
@@ -367,6 +368,16 @@ mod checked_tests {
                 .unwrap();
         let v: serde_json::Value = serde_json::from_str(&mol2).unwrap();
         assert_eq!(v["rejected"], 1);
+    }
+    #[test]
+    fn required_cell_rejects_vasp_to_xyz_loss() {
+        let vasp = "carbon\n1.0\n10 0 0\n0 10 0\n0 0 10\nC\n1\nDirect\n0 0 0\n";
+        for (policy, accepted) in [("report_only", 1), ("report_only+cell", 0)] {
+            let json =
+                convert_checked_json(vasp, "vasp", "xyz", policy, None, false, true).unwrap();
+            let result: serde_json::Value = serde_json::from_str(&json).unwrap();
+            assert_eq!(result["accepted"], accepted);
+        }
     }
     #[test]
     fn required_sdf_properties_reject_data_loss() {
