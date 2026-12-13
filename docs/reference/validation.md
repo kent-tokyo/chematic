@@ -15,6 +15,15 @@ project site are checked only where the record says so. Release runs often
 need one re-run because the PyPI index lags behind the upload; such re-runs
 are noted below only when something else failed.
 
+## v1.3.6 release verification
+
+The release workflow verifies the tagged source, publishes crates, npm
+packages and Python distributions, and checks the published Python wheels.
+The [channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.6.json)
+tracks which publication checks have been completed. Public APIs are compared
+with v1.3.5, and the published-wheel chemistry thresholds are checked on the
+candidate before tagging.
+
 ## v1.3.5 published release
 
 The tag points to `3def09e3b1562d8bdef3e34009fdd82486e697a7`. crates.io (22

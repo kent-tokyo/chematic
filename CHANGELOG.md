@@ -8,6 +8,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.6] - 2026-12-13
+
+### Highlights
+
+This release adds RDKit-compatible MHFP and SECFP fingerprints, bulk
+2D descriptors in Python, and constrained 3D workflows in WASM. It also
+improves molecule comparison, checked conversion, crystal input validation,
+and Explorer import diagnostics.
+
 ### Added
 
 - `chematic-crystal` exposes signed lattice volume and an exact basis
@@ -63,7 +72,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   (relative 1e-4, same status) and RMS pruning keeps the same conformers for
   60/60.
 
+### Changed
+
+- High-threshold similarity searches can screen impossible Tanimoto matches
+  with exact bounds. Boundary hits and result ordering are preserved.
+- Explorer retains SDF properties and stereo warnings and includes source
+  line numbers and parse diagnostics in import results.
+
 ### Fixed
+
+- Checked conversion rejects aliased input and output paths and refuses to
+  resume when the supplied input ends before the recorded checkpoint.
+- Parsers reject unsafe count fields and nonfinite inputs in CIF and POSCAR.
+  Crystal and trajectory calculations add bounds and finite-result checks.
+- Random SMILES preserves unspecified bond stereo, and atom renumbering
+  preserves vacant slots in non-tetrahedral stereo.
 
 - Python `find_mcs` and `find_mcs_checked` preserve matched formal charges
   and isotope labels in the returned molecule, including isotope wildcards
@@ -122,6 +145,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   before); the remaining case is a perchlorate salt.
 
 ### Validation
+
+- Compare standard InChI and InChIKey across the published Python wheel,
+  npm package and crates.io CLI for the fixed release corpus.
+- The million-molecule SMARTS, Morgan and TPSA comparison now includes
+  measurements from the published **1.3.5** macOS arm64 wheel. See the
+  [measurement record](benchmarks/2026-12-13-wheel-135/README.md).
 
 - `cross-platform-rdkit-parity.yml` gains a 3D lane: on Linux, macOS arm64
   and Windows runners, seeded ETKDGv3 coordinates (seed 42, within 0.01 Å),

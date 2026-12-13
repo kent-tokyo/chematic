@@ -171,6 +171,9 @@ the chirality retained in `record.mol` from the CTAB wedge representation.
   with the GIL released and no `Mol` per row: `chematic.bulk.rdkit_tpsa`
   and `chematic.bulk.rdkit_morgan` (same values as the per-molecule
   methods; `None` for a SMILES that does not parse).
+- New in 1.3.6: `Mol.rdkit_mhfp` and `Mol.rdkit_secfp` provide RDKit-compatible
+  MinHash fingerprints. `chematic.bulk.rdkit_descriptors` accepts SMILES and
+  `Mol` objects and returns aligned descriptor values and a validity mask.
 - New in 1.3.5: complete molecules from small-molecule crystal CIFs
   (`cif_molecules`), also when a CIF gives only its space group
   (`space_group`); BigSMILES random copolymers.
