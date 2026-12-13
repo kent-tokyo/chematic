@@ -2,9 +2,13 @@
 """Summarize bench_3d_pdb_recent.py shard outputs into JSON and Markdown."""
 import argparse
 import json
-import os
 import statistics
 from pathlib import Path
+
+if __package__:
+    from .path_utilities import paths_alias
+else:
+    from path_utilities import paths_alias
 
 
 def pct(values, q):
@@ -43,16 +47,6 @@ def selection_orders(a):
                 kept.append(i)
         out[f"eprune{t}"] = kept + [i for i in by_energy if i not in kept]
     return out
-
-
-def paths_alias(first, second):
-    first, second = Path(first), Path(second)
-    if first.resolve() == second.resolve():
-        return True
-    try:
-        return os.path.samefile(first, second)
-    except FileNotFoundError:
-        return False
 
 
 def main():
