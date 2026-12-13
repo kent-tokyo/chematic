@@ -2,7 +2,7 @@
 
 This is an initial inventory for the R32 review. The source baseline is
 `474c058e61c75c3c4b7878fa79f42b4a6562f39f`. The machine-readable snapshot is
-[`validation/exact_rust_duplicate_inventory_474c058e.json`](../../validation/exact_rust_duplicate_inventory_474c058e.json).
+[`validation/exact_rust_duplicate_inventory_474c058e.json`](https://github.com/kent-tokyo/chematic/blob/07a8ec559d1feebea98dd7b01e9be4882d5dc653/validation/exact_rust_duplicate_inventory_474c058e.json).
 
 The scanner visited 1,286 Rust source files and 14,721 lexically identified
 functions. At a minimum of five nonblank body lines it found 62 groups with
