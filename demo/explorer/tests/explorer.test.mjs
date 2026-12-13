@@ -543,3 +543,15 @@ console.log("\nexplorer.test.mjs: all assertions passed");
     (error) => error instanceof CsvSyntaxError && error.line === 2);
   assert.deepEqual(parseCsvText('smiles,name\nCCO,"a""b"\n')[1], ['CCO', 'a"b']);
 }
+
+{
+  const parser = new CsvStreamParser();
+  try {
+    parser.push('smiles,name\nCCO,good\nC,bad"quote\n');
+    assert.fail('expected a syntax error');
+  } catch (error) {
+    assert.ok(error instanceof CsvSyntaxError);
+    assert.deepEqual(error.completedRows.map((row) => [...row]), [['smiles', 'name'], ['CCO', 'good']]);
+    assert.deepEqual(error.completedRows.map((row) => row.sourceLine), [1, 2]);
+  }
+}
