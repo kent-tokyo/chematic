@@ -170,6 +170,13 @@ console.log("=== parseCsvText ===");
   assert.throws(() => parseCsvText('smiles,name\n"CC,broken'), /Unterminated quoted field/);
   assert.deepEqual(parseCsvText('smiles\n"CC"'), [['smiles'], ['CC']]);
 }
+{
+  assert.throws(() => parseCsvText('smiles\n"CC"O\n'), /Unexpected character after closing quote/);
+  const parser = new CsvStreamParser();
+  parser.push('smiles,name\n"CC"');
+  assert.throws(() => parser.push('O,name\n'), (error) => error instanceof CsvSyntaxError && error.line === 2);
+  assert.deepEqual(parseCsvText('smiles,name\n"CC","a""b"\r\n'), [['smiles', 'name'], ['CC', 'a"b']]);
+}
 console.log("parseCsvText: all assertions passed");
 
 // ---------------------------------------------------------------------------
