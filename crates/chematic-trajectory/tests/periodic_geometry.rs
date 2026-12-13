@@ -94,3 +94,73 @@ fn reconstruction_refuses_bad_tolerance_shape_coordinates_and_query_bonds() {
         Err(PeriodicGeometryError::Periodic(_))
     ));
 }
+
+#[test]
+fn checked_reconstruction_rejects_half_cell_bonds_without_changing_legacy_api() {
+    use chematic_trajectory::periodic_geometry::{
+        CheckedReconstructionError, reconstruct_molecules_checked,
+    };
+    let box10 = [[10., 0., 0.], [0., 10., 0.], [0., 0., 10.]];
+    let molecule = mol(false);
+    for axis in 0..3 {
+        for sign in [-1., 1.] {
+            let mut tied = [[0.; 3]; 4];
+            tied[1][axis] = sign * 5.;
+            tied[2][axis] = sign * 4.;
+            assert!(reconstruct_molecules(box10, &tied, &molecule, 1e-8, 10, 10).is_ok());
+            assert!(matches!(
+                reconstruct_molecules_checked(box10, &tied, &molecule, 1e-8, 10, 10),
+                Err(CheckedReconstructionError::AmbiguousImage { .. })
+            ));
+        }
+    }
+}
+
+#[test]
+fn checked_reconstruction_accepts_unique_images_and_ignores_unbonded_ties() {
+    use chematic_trajectory::periodic_geometry::reconstruct_molecules_checked;
+    let box10 = [[10., 0., 0.], [0., 10., 0.], [0., 0., 10.]];
+    let molecule = mol(false);
+    let points = [[0., 0., 0.], [4.9999, 0., 0.], [4., 0., 0.], [5., 0., 0.]];
+    let checked = reconstruct_molecules_checked(box10, &points, &molecule, 1e-8, 10, 10).unwrap();
+    let legacy = reconstruct_molecules(box10, &points, &molecule, 1e-8, 10, 10).unwrap();
+    assert_eq!(checked, legacy);
+}
+
+#[test]
+fn checked_reconstruction_detects_skew_cell_ties() {
+    use chematic_trajectory::periodic_geometry::{
+        CheckedReconstructionError, reconstruct_molecules_checked,
+    };
+    let points = [[0., 0., 0.], [5., 0., 0.], [4., 0., 0.], [0., 0., 0.]];
+    assert!(matches!(
+        reconstruct_molecules_checked(CELL, &points, &mol(false), 1e-8, 10, 10),
+        Err(CheckedReconstructionError::AmbiguousImage { .. })
+    ));
+}
+
+#[test]
+fn checked_reconstruction_preserves_existing_validation_errors() {
+    use chematic_trajectory::periodic_geometry::{
+        CheckedReconstructionError, reconstruct_molecules_checked,
+    };
+    let points = [[0.; 3]; 4];
+    assert!(matches!(
+        reconstruct_molecules_checked(CELL, &points, &mol(false), -1., 10, 10),
+        Err(CheckedReconstructionError::Geometry(
+            PeriodicGeometryError::InvalidTolerance
+        ))
+    ));
+    assert!(matches!(
+        reconstruct_molecules_checked(CELL, &points[..3], &mol(false), 1e-8, 10, 10),
+        Err(CheckedReconstructionError::Geometry(
+            PeriodicGeometryError::AtomCountMismatch
+        ))
+    ));
+    assert!(matches!(
+        reconstruct_molecules_checked(CELL, &points, &mol(false), 1e-8, 3, 10),
+        Err(CheckedReconstructionError::Geometry(
+            PeriodicGeometryError::Limit
+        ))
+    ));
+}
