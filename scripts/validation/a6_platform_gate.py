@@ -21,14 +21,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import sys
 from pathlib import Path
 
+# Keep direct execution independent of the current directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.jsonl_readers import read_jsonl_utf8_lines as load_jsonl
+
 ARM = "chematic_pipeline_v2_mmff94_strict_stereo_safe"
-
-
-def load_jsonl(path: Path) -> list[dict]:
-    with path.open(encoding="utf-8") as stream:
-        return [json.loads(line) for line in stream if line.strip()]
 
 
 def arm_rows(rows: list[dict], arm: str) -> list[dict]:

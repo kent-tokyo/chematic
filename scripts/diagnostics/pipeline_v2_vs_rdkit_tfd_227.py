@@ -26,12 +26,17 @@ Usage:
 
 import argparse
 import json
+from pathlib import Path
 import sys
 
 from rdkit import Chem
 from rdkit.Chem import TorsionFingerprints
 from rdkit.Geometry import Point3D
 from rdkit import RDLogger
+
+# Keep direct execution independent of the current directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.jsonl_readers import read_jsonl_default_lines as load_jsonl
 
 RDLogger.DisableLog("rdApp.*")
 
@@ -48,11 +53,6 @@ def load_manifest_smiles():
             data = json.load(f)
         out[tier] = {m["name"]: m["smiles"] for m in data["molecules"]}
     return out
-
-
-def load_jsonl(path):
-    with open(path) as f:
-        return [json.loads(line) for line in f if line.strip()]
 
 
 def coords_by_key(rows, arm):
