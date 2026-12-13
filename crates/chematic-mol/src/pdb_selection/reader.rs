@@ -26,10 +26,7 @@ pub(super) fn read<'a>(
             max_models: 1,
         },
     )
-    .map_err(|e| match e {
-        chematic_3d::pdb::PdbStrictError::Parse(ref p) => error(p.line, e.to_string()),
-        _ => error(0, e.to_string()),
-    })?;
+    .map_err(|e| strict_parse_error(text, e))?;
     let mut doc = Document {
         rows: Vec::new(),
         atom_lines: Vec::new(),
@@ -115,6 +112,27 @@ pub(super) fn read<'a>(
     }
     check_references(&doc)?;
     Ok(doc)
+}
+
+fn strict_parse_error(text: &str, cause: chematic_3d::pdb::PdbStrictError) -> PdbSelectionError {
+    let chematic_3d::pdb::PdbStrictError::Parse(field) = &cause else {
+        return error(0, cause.to_string());
+    };
+    let end = match field.field {
+        "occupancy" => 60,
+        "temperature factor" => 66,
+        _ => return error(field.line, cause.to_string()),
+    };
+    let detail = if text
+        .lines()
+        .nth(field.line - 1)
+        .is_some_and(|line| line.len() < end)
+    {
+        "incomplete occupancy or temperature factor field"
+    } else {
+        "invalid occupancy or temperature factor"
+    };
+    error(field.line, detail)
 }
 
 fn check_limits(text: &str, limits: &PdbSelectionLimits) -> Result<(), PdbSelectionError> {

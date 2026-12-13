@@ -150,37 +150,7 @@ pub fn parse_pdb_atoms_strict(
             limit: limits.max_input_bytes,
         }));
     }
-    let mut atom_count = 0usize;
-    let mut model_count = 0usize;
-    for line in input.lines() {
-        if line.len() > limits.max_line_bytes {
-            return Err(PdbStrictError::Resource(PdbResourceLimitError {
-                resource: "line bytes",
-                actual: line.len(),
-                limit: limits.max_line_bytes,
-            }));
-        }
-        let record = line.get(0..6).unwrap_or("").trim_end();
-        if record == "MODEL" {
-            model_count = model_count.saturating_add(1);
-            if model_count > limits.max_models {
-                return Err(PdbStrictError::Resource(PdbResourceLimitError {
-                    resource: "models",
-                    actual: model_count,
-                    limit: limits.max_models,
-                }));
-            }
-        } else if record == "ATOM" || record == "HETATM" {
-            atom_count = atom_count.saturating_add(1);
-            if atom_count > limits.max_atoms {
-                return Err(PdbStrictError::Resource(PdbResourceLimitError {
-                    resource: "atoms",
-                    actual: atom_count,
-                    limit: limits.max_atoms,
-                }));
-            }
-        }
-    }
+    let atom_count = strict_record_count(input, limits)?;
     let mut atoms = Vec::with_capacity(atom_count);
     for (line_index, line) in input.lines().enumerate() {
         let record = line.get(0..6).unwrap_or("").trim_end();
@@ -236,7 +206,7 @@ pub fn parse_pdb_atoms_strict(
             }
         };
         let optional_real = |name: &'static str, start: usize, end: usize, default: f64| {
-            if line.len() <= start {
+            if line.get(start..).unwrap_or_default().trim().is_empty() {
                 return Ok(default);
             }
             let text = line
@@ -273,6 +243,41 @@ pub fn parse_pdb_atoms_strict(
         });
     }
     Ok(atoms)
+}
+
+fn strict_record_count(input: &str, limits: &PdbParseLimits) -> Result<usize, PdbStrictError> {
+    let mut atom_count = 0usize;
+    let mut model_count = 0usize;
+    for line in input.lines() {
+        if line.len() > limits.max_line_bytes {
+            return Err(PdbStrictError::Resource(PdbResourceLimitError {
+                resource: "line bytes",
+                actual: line.len(),
+                limit: limits.max_line_bytes,
+            }));
+        }
+        let record = line.get(0..6).unwrap_or("").trim_end();
+        if record == "MODEL" {
+            model_count = model_count.saturating_add(1);
+            if model_count > limits.max_models {
+                return Err(PdbStrictError::Resource(PdbResourceLimitError {
+                    resource: "models",
+                    actual: model_count,
+                    limit: limits.max_models,
+                }));
+            }
+        } else if record == "ATOM" || record == "HETATM" {
+            atom_count = atom_count.saturating_add(1);
+            if atom_count > limits.max_atoms {
+                return Err(PdbStrictError::Resource(PdbResourceLimitError {
+                    resource: "atoms",
+                    actual: atom_count,
+                    limit: limits.max_atoms,
+                }));
+            }
+        }
+    }
+    Ok(atom_count)
 }
 
 /// Failure from [`parse_pdb_atoms_strict`].
