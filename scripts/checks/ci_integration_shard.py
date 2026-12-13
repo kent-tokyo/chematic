@@ -13,6 +13,13 @@ import subprocess
 from typing import Any
 
 
+# In GitHub Actions run 49073013116, CIP and InChI had harnesses taking
+# 79 s and 37 s on the same runner as the 3D tests. Use spare capacity
+# on the first two runners while retaining the other package assignments
+# and their shard-specific build caches.
+CI_SHARD_OVERRIDES = {"chematic-cip": 0, "chematic-inchi": 1}
+
+
 def assign_packages(metadata: dict[str, Any], shard_count: int) -> list[list[str]]:
     if shard_count < 1:
         raise ValueError("shard count must be positive")
@@ -34,6 +41,14 @@ def assign_packages(metadata: dict[str, Any], shard_count: int) -> list[list[str
         shard = min(range(shard_count), key=lambda index: (weights[index], index))
         shards[shard].append(name)
         weights[shard] += count
+
+    if shard_count == 4:
+        for source_shard, packages in enumerate(shards):
+            for name in packages.copy():
+                destination = CI_SHARD_OVERRIDES.get(name, source_shard)
+                if destination != source_shard and len(packages) > 1:
+                    packages.remove(name)
+                    shards[destination].append(name)
     return shards
 
 
