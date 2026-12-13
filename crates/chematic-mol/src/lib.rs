@@ -230,6 +230,7 @@ pub use gromos96::{
 pub mod gro_lammps;
 pub mod gzmat;
 pub mod unixyz;
+mod vector3;
 pub mod viewmol;
 pub use gamess_zmat::{GamessZmatWriteOptions, write_gamess_zmat, xyz_to_gamess_zmat};
 pub mod hin;

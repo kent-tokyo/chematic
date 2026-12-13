@@ -51,7 +51,7 @@ fn spheres(s: &HubStructure) -> Result<Vec<([f64; 3], f64)>, String> {
 }
 
 fn dist(a: [f64; 3], b: [f64; 3]) -> f64 {
-    ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
+    crate::vector3::distance(&a, &b)
 }
 
 /// About one point per Å² of each atom's sphere (a Fibonacci lattice, so
