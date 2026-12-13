@@ -6,7 +6,7 @@
 
 export function summarizeKnownLengthBatch({ inputCount, completedCount, terminalReason = null }) {
   for (const [name, value] of Object.entries({ inputCount, completedCount })) {
-    if (!Number.isInteger(value) || value < 0) {
+    if (!Number.isSafeInteger(value) || value < 0) {
       throw new TypeError(`${name} must be a non-negative integer`);
     }
   }
@@ -18,7 +18,7 @@ export function summarizeKnownLengthBatch({ inputCount, completedCount, terminal
   if (complete && terminalReason !== null) {
     throw new RangeError("a complete batch cannot have a terminal reason");
   }
-  if (!complete && terminalReason === null) {
+  if (!complete && (typeof terminalReason !== 'string' || !terminalReason.trim())) {
     throw new RangeError("an incomplete batch must declare a terminal reason");
   }
 
@@ -32,7 +32,8 @@ export function summarizeKnownLengthBatch({ inputCount, completedCount, terminal
 }
 
 export function formatBatchOutcome(outcome, { acceptedCount, rejectedCount }) {
-  if (acceptedCount + rejectedCount !== outcome.completedCount) {
+  if (![acceptedCount, rejectedCount].every((n) => Number.isSafeInteger(n) && n >= 0)
+      || acceptedCount + rejectedCount !== outcome.completedCount) {
     throw new RangeError("accepted and rejected counts must account for completed records");
   }
   const loaded = `${acceptedCount} loaded, ${rejectedCount} failed to parse`;
@@ -54,7 +55,7 @@ export function summarizeStreamingBatch({
   terminalReason = null,
 }) {
   for (const [name, value] of Object.entries({ observedInputCount, completedCount })) {
-    if (!Number.isInteger(value) || value < 0) {
+    if (!Number.isSafeInteger(value) || value < 0) {
       throw new TypeError(`${name} must be a non-negative integer`);
     }
   }
@@ -69,7 +70,7 @@ export function summarizeStreamingBatch({
   if (complete && terminalReason !== null) {
     throw new RangeError("a complete stream cannot have a terminal reason");
   }
-  if (!complete && terminalReason === null) {
+  if (!complete && (typeof terminalReason !== 'string' || !terminalReason.trim())) {
     throw new RangeError("an incomplete stream must declare a terminal reason");
   }
 
@@ -85,7 +86,8 @@ export function summarizeStreamingBatch({
 }
 
 export function formatStreamingBatchOutcome(outcome, { acceptedCount, rejectedCount }) {
-  if (acceptedCount + rejectedCount !== outcome.completedCount) {
+  if (![acceptedCount, rejectedCount].every((n) => Number.isSafeInteger(n) && n >= 0)
+      || acceptedCount + rejectedCount !== outcome.completedCount) {
     throw new RangeError("accepted and rejected counts must account for completed records");
   }
   const loaded = `${acceptedCount} loaded, ${rejectedCount} failed to parse`;

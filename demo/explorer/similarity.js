@@ -2,7 +2,11 @@
 // a missing score. Each new search replaces both fields.
 export function scoreSimilarity(record, referenceSmiles, tanimotoSmiles) {
   try {
-    record.similarity = tanimotoSmiles(referenceSmiles, record.canonicalSmiles);
+    const similarity = tanimotoSmiles(referenceSmiles, record.canonicalSmiles);
+    if (typeof similarity !== 'number' || !Number.isFinite(similarity) || similarity < 0 || similarity > 1) {
+      throw new Error('Similarity result must be a finite number between 0 and 1.');
+    }
+    record.similarity = similarity;
     record.similarityError = null;
     return true;
   } catch (error) {
@@ -14,7 +18,7 @@ export function scoreSimilarity(record, referenceSmiles, tanimotoSmiles) {
 
 /** Format completed and cancelled similarity work without calling it complete. */
 export function formatSimilarityOutcome(processed, total, failed, cancelled) {
-  if (![processed, total, failed].every((n) => Number.isInteger(n) && n >= 0)
+  if (typeof cancelled !== 'boolean' || ![processed, total, failed].every((n) => Number.isSafeInteger(n) && n >= 0)
       || processed > total || failed > processed || (!cancelled && processed !== total)) {
     throw new RangeError('invalid similarity outcome');
   }

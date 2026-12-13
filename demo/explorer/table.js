@@ -15,9 +15,9 @@ export function matchesFreeText(record, query) {
 }
 
 function inRange(value, min, max) {
-  if (value === null || value === undefined) return false;
-  if (min !== null && min !== undefined && min !== '' && value < Number(min)) return false;
-  if (max !== null && max !== undefined && max !== '' && value > Number(max)) return false;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return false;
+  if (min !== null && min !== undefined && min !== '' && (!Number.isFinite(Number(min)) || value < Number(min))) return false;
+  if (max !== null && max !== undefined && max !== '' && (!Number.isFinite(Number(max)) || value > Number(max))) return false;
   return true;
 }
 
@@ -39,7 +39,7 @@ export function applyFilters(records, filters) {
       if (!inRangeIfSet(d.mw, f.mwMin, f.mwMax)) return false;
       if (!inRangeIfSet(d.logP, f.logpMin, f.logpMax)) return false;
       if (!inRangeIfSet(d.tpsa, f.tpsaMin, f.tpsaMax)) return false;
-      if (f.qedMin !== null && f.qedMin !== undefined && f.qedMin !== '' && d.qed < Number(f.qedMin)) {
+      if (f.qedMin !== null && f.qedMin !== undefined && f.qedMin !== '' && !inRange(d.qed, f.qedMin, null)) {
         return false;
       }
     } else if (f.lipinskiPass || f.painsPass || hasAnyNumericFilter(f)) {
@@ -48,8 +48,8 @@ export function applyFilters(records, filters) {
     }
 
     if (f.similarityMin !== null && f.similarityMin !== undefined && f.similarityMin !== '') {
-      if (r.similarity === null || r.similarity === undefined) return false;
-      if (r.similarity < Number(f.similarityMin)) return false;
+      if (r.status !== 'ok') return false;
+      if (!inRange(r.similarity, f.similarityMin, null)) return false;
     }
 
     return true;
@@ -75,7 +75,7 @@ const SORT_ACCESSORS = {
   logP: (r) => (r.status === 'ok' ? r.descriptors.logP : null),
   tpsa: (r) => (r.status === 'ok' ? r.descriptors.tpsa : null),
   qed: (r) => (r.status === 'ok' ? r.descriptors.qed : null),
-  similarity: (r) => r.similarity,
+  similarity: (r) => (r.status === 'ok' ? r.similarity : null),
   inputOrder: (r) => r.index,
 };
 
@@ -92,8 +92,8 @@ export function buildComparator(sortKey, sortDir) {
   return (a, b) => {
     const va = accessor(a);
     const vb = accessor(b);
-    const aNull = va === null || va === undefined;
-    const bNull = vb === null || vb === undefined;
+    const aNull = va === null || va === undefined || (typeof va === 'number' && !Number.isFinite(va));
+    const bNull = vb === null || vb === undefined || (typeof vb === 'number' && !Number.isFinite(vb));
     if (aNull && bNull) return 0;
     if (aNull) return 1;
     if (bNull) return -1;
