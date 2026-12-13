@@ -468,11 +468,25 @@ function showDetail(record) {
 // ---------------------------------------------------------------------------
 
 async function loadSampleDataset() {
-  const resp = await fetch("./sample.csv");
-  const text = await resp.text();
-  const rows = parseCsvText(text);
-  const { smilesCol, nameCol } = detectColumns(rows[0]);
-  await processRawRecords(csvRowsToRawRecords(rows, smilesCol, nameCol));
+  if (currentAbortController) currentAbortController.abort();
+  const controller = new AbortController();
+  currentAbortController = controller;
+  const generation = ++activeImportGeneration;
+  const owns = () => generation === activeImportGeneration && controller === currentAbortController;
+  try {
+    const response = await awaitOwned(fetch("./sample.csv", {signal: controller.signal}), owns);
+    if (response === SUPERSEDED || controller.signal.aborted) return;
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const text = await awaitOwned(response.text(), owns);
+    if (text === SUPERSEDED || controller.signal.aborted) return;
+    const rows = parseCsvText(text);
+    if (rows.length === 0) throw new Error("Sample CSV is empty");
+    const { smilesCol, nameCol } = detectColumns(rows[0]);
+    if (smilesCol === null) throw new Error("Sample CSV has no SMILES column");
+    await processRawRecords(csvRowsToRawRecords(rows, smilesCol, nameCol));
+  } catch (error) {
+    if (owns() && !controller.signal.aborted) showError("Failed to load sample: " + String(error));
+  }
 }
 
 function loadPastedSmiles(text) {
