@@ -15,6 +15,114 @@ fn ethane() -> Molecule {
 }
 
 #[test]
+fn restored_indexes_rebuild_population_screen_and_preserve_search() {
+    for n in [4095usize, 4096, 5000] {
+        let fingerprints: Vec<_> = (0..n)
+            .map(|i| {
+                let mut fp = BitVec2048::new();
+                for bit in 0..i % 35 {
+                    fp.set((bit * 17 + i % 9) % 2048);
+                }
+                fp
+            })
+            .collect();
+        let popcounts: Vec<_> = fingerprints.iter().map(BitVec2048::popcount).collect();
+        let original = PreparedFingerprintIndex {
+            fp_type: FpType::Ecfp4,
+            popcount_buckets: build_popcount_buckets(&popcounts),
+            fingerprints,
+            popcounts,
+        };
+        let mut bytes = Vec::new();
+        original.write_snapshot(&mut bytes).unwrap();
+        let restored = PreparedFingerprintIndex::read_snapshot(bytes.as_slice(), n).unwrap();
+        let from_sorted = original.clone().into_population_sorted().into_prepared();
+        for index in [&restored, &from_sorted] {
+            assert_eq!(index.popcount_buckets.is_some(), n >= 4096);
+            for threshold in [0.0, 0.5, 0.7, 0.9, 1.0] {
+                let query = &original.fingerprints[n / 2];
+                assert_eq!(
+                    index.search_fp_threshold(query, threshold, n),
+                    original.search_fp_threshold(query, threshold, n)
+                );
+                assert_eq!(
+                    index.population_screen_count(query, threshold),
+                    original.population_screen_count(query, threshold)
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn truncation_keeps_ids_and_rebuilds_screen_after_later_appends() {
+    let mol = ethane();
+    let mut index = PreparedFingerprintIndex::new(&vec![mol.clone(); 4097], FpType::Ecfp4);
+    index.truncate(4096);
+    assert!(index.popcount_buckets.is_some());
+    let expected = index.search(&mol, 4096);
+    index.truncate(4095);
+    assert!(index.popcount_buckets.is_none());
+    index.try_push(&mol).unwrap();
+    assert!(index.popcount_buckets.is_some());
+    assert_eq!(index.search(&mol, 4096), expected);
+    index.truncate(usize::MAX);
+    assert_eq!(index.len(), 4096);
+    index.clear();
+    assert!(index.is_empty());
+    assert_eq!(index.fp_type(), FpType::Ecfp4);
+    index.try_push(&mol).unwrap();
+    assert_eq!(index.search(&mol, 5)[0].0, 0);
+}
+
+#[test]
+fn prepared_screen_count_handles_empty_invalid_and_molecular_queries() {
+    let mol = ethane();
+    let mut index = PreparedFingerprintIndex::new(&[], FpType::Ecfp4);
+    assert_eq!(
+        index.try_population_screen_count(&mol, 0.0).unwrap(),
+        Some(0)
+    );
+    assert_eq!(
+        index.try_population_screen_count(&mol, f64::NAN).unwrap(),
+        None
+    );
+    index.try_push(&mol).unwrap();
+    assert_eq!(
+        index.try_population_screen_count(&mol, 1.0).unwrap(),
+        Some(1)
+    );
+    assert_eq!(index.try_population_screen_count(&mol, 1.1).unwrap(), None);
+}
+
+#[test]
+fn ordered_remove_updates_ids_and_population_screen() {
+    let a = parse("CC").unwrap();
+    let b = parse("CCO").unwrap();
+    let c = parse("c1ccccc1").unwrap();
+    let mut db = vec![a.clone(); 4098];
+    db[17] = b;
+    db[4097] = c.clone();
+    let mut index = PreparedFingerprintIndex::new(&db, FpType::Ecfp4);
+    assert!(!index.remove(4098));
+    assert!(index.remove(17));
+    db.remove(17);
+    let expected = PreparedFingerprintIndex::new(&db, FpType::Ecfp4);
+    assert_eq!(
+        index.search_threshold(&c, 0.7, db.len()),
+        expected.search_threshold(&c, 0.7, db.len())
+    );
+    assert_eq!(
+        index.try_population_screen_count(&c, 0.7).unwrap(),
+        expected.try_population_screen_count(&c, 0.7).unwrap()
+    );
+    assert!(index.remove(0));
+    assert!(index.remove(0));
+    assert_eq!(index.len(), 4095);
+    assert!(index.popcount_buckets.is_none());
+}
+
+#[test]
 fn population_sorted_index_preserves_results_and_tie_order() {
     for n in [0usize, 1, 37, 5000] {
         let mut fps = Vec::new();

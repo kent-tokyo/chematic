@@ -132,10 +132,19 @@ impl PreparedFingerprintIndex {
     /// Read and verify a snapshot file under the caller's entry limit.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn load_snapshot_file(path: &std::path::Path, max_entries: usize) -> io::Result<Self> {
-        Self::read_snapshot(
-            std::io::BufReader::new(std::fs::File::open(path)?),
-            max_entries,
-        )
+        let file = std::fs::File::open(path)?;
+        let metadata = file.metadata()?;
+        // Reject impossible declared counts before reserving memory. The
+        // shortest header has an empty version; actual snapshots are longer.
+        // Non-regular files retain stream semantics and the caller's limit.
+        let limit = if metadata.is_file() {
+            const MIN_OVERHEAD: u64 = 8 + 1 + 1 + 8 + 32;
+            let possible = metadata.len().saturating_sub(MIN_OVERHEAD) / 256;
+            max_entries.min(usize::try_from(possible).unwrap_or(usize::MAX))
+        } else {
+            max_entries
+        };
+        Self::read_snapshot(std::io::BufReader::new(file), limit)
     }
 
     /// Read and verify a snapshot, limiting its number of entries before allocation.
@@ -176,16 +185,24 @@ impl PreparedFingerprintIndex {
             ));
         }
         let mut fingerprints = Vec::new();
-        fingerprints
-            .try_reserve_exact(count)
-            .map_err(|_| io::Error::other("cannot allocate fingerprint index"))?;
         let mut popcounts = Vec::new();
-        popcounts
-            .try_reserve_exact(count)
-            .map_err(|_| io::Error::other("cannot allocate popcounts"))?;
         for _ in 0..count {
             let mut bytes = [0u8; 256];
             read_hashed(&mut input, &mut hash, &mut bytes)?;
+            // Reserve only after the corresponding input arrives, so a short
+            // stream cannot cause an allocation based solely on its header.
+            if fingerprints.len() == fingerprints.capacity() {
+                let chunk = (count - fingerprints.len()).min(1024);
+                fingerprints
+                    .try_reserve(chunk)
+                    .map_err(|_| io::Error::other("cannot allocate fingerprint index"))?;
+            }
+            if popcounts.len() == popcounts.capacity() {
+                let chunk = (count - popcounts.len()).min(1024);
+                popcounts
+                    .try_reserve(chunk)
+                    .map_err(|_| io::Error::other("cannot allocate popcounts"))?;
+            }
             let mut words = [0u64; 32];
             for (word, chunk) in words.iter_mut().zip(bytes.as_chunks::<8>().0) {
                 *word = u64::from_le_bytes(*chunk);
@@ -203,17 +220,24 @@ impl PreparedFingerprintIndex {
             ));
         }
         let mut extra = [0u8; 1];
-        if input.read(&mut extra)? != 0 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "trailing fingerprint snapshot data",
-            ));
+        loop {
+            match input.read(&mut extra) {
+                Ok(0) => break,
+                Ok(_) => {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        "trailing fingerprint snapshot data",
+                    ));
+                }
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                Err(error) => return Err(error),
+            }
         }
         Ok(Self {
             fp_type,
             fingerprints,
+            popcount_buckets: super::build_popcount_buckets(&popcounts),
             popcounts,
-            popcount_buckets: None,
         })
     }
 }
@@ -221,6 +245,65 @@ impl PreparedFingerprintIndex {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn snapshot_accepts_an_interrupted_eof_read() {
+        struct InterruptedEof {
+            cursor: std::io::Cursor<Vec<u8>>,
+            interrupted: bool,
+        }
+        impl Read for InterruptedEof {
+            fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+                if self.cursor.position() as usize == self.cursor.get_ref().len()
+                    && !self.interrupted
+                {
+                    self.interrupted = true;
+                    return Err(io::Error::from(io::ErrorKind::Interrupted));
+                }
+                self.cursor.read(buf)
+            }
+        }
+        let index = PreparedFingerprintIndex::new(&[], FpType::Ecfp4);
+        let mut bytes = Vec::new();
+        index.write_snapshot(&mut bytes).unwrap();
+        let input = InterruptedEof {
+            cursor: std::io::Cursor::new(bytes),
+            interrupted: false,
+        };
+        assert!(
+            PreparedFingerprintIndex::read_snapshot(input, 0)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn truncated_file_cannot_request_an_impossible_allocation() {
+        let index = PreparedFingerprintIndex::new(&[], FpType::Ecfp4);
+        let mut bytes = Vec::new();
+        index.write_snapshot(&mut bytes).unwrap();
+        let count_offset = 9 + bytes[8] as usize + 1;
+        bytes[count_offset..count_offset + 8].copy_from_slice(&1_000_000u64.to_le_bytes());
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        file.write_all(&bytes).unwrap();
+        let error =
+            PreparedFingerprintIndex::load_snapshot_file(file.path(), usize::MAX).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert!(error.to_string().contains("count exceeds limit"));
+    }
+
+    #[test]
+    fn truncated_stream_with_large_claim_fails_on_missing_fingerprint() {
+        let index = PreparedFingerprintIndex::new(&[], FpType::Ecfp4);
+        let mut bytes = Vec::new();
+        index.write_snapshot(&mut bytes).unwrap();
+        let count_offset = 9 + bytes[8] as usize + 1;
+        bytes[count_offset..count_offset + 8].copy_from_slice(&1_000_000u64.to_le_bytes());
+        let error =
+            PreparedFingerprintIndex::read_snapshot(bytes.as_slice(), usize::MAX).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::UnexpectedEof);
+    }
     #[test]
     fn snapshots_preserve_exact_search_and_refuse_corruption() {
         let db: Vec<_> = ["CCO", "C", "c1ccccc1", "CCN"]
