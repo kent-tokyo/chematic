@@ -174,7 +174,7 @@ pub(super) fn widen_narrow_forks(mol: &Molecule, atoms: &[AtomIdx], placed: &mut
             if pass > 0 && best.is_some() {
                 break;
             }
-            add_fallback_moves(pass, &neighbours, &sides, &dir, &mut moves);
+            add_fallback_moves(pass, &neighbours, &sides, dir, &mut moves);
             for mv in std::mem::take(&mut moves) {
                 if mv.iter().any(|&(k, _)| sides[k].is_none()) {
                     continue;
