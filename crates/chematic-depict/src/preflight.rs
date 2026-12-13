@@ -67,6 +67,8 @@ pub struct PreflightReport {
     pub ready: bool,
     pub diagnostics: Vec<PreflightDiagnostic>,
     pub style: PreflightStyle,
+    /// Non-cryptographic input fingerprint. Values can change between releases;
+    /// they are not proof that two SVG renderings are identical.
     pub fingerprint: String,
 }
 
@@ -82,10 +84,36 @@ pub fn preflight_svg(
     let labels = display_labels(mol, layout);
     check_preflight_limits(mol, layout, &style, limits, labels.len(), &mut diagnostics);
     check_finite_coordinates(layout, &mut diagnostics);
-    if geometry_is_complete(mol, layout) {
+    if geometry_is_complete(mol, layout) && style.padding.is_finite() {
+        let (min_x, min_y, max_x, max_y) = layout.bounding_box();
+        let values = [
+            min_x - style.padding,
+            min_y - style.padding,
+            (max_x - min_x).max(crate::BOND_LEN) + 2.0 * style.padding,
+            (max_y - min_y).max(crate::BOND_LEN) + 2.0 * style.padding,
+        ];
+        if values.iter().any(|v| !v.is_finite()) {
+            diagnostic(
+                &mut diagnostics,
+                PreflightCode::NonFiniteGeometry,
+                "layout.viewBox".into(),
+                "SVG viewBox must be finite",
+            );
+        }
+    }
+    // The detailed overlap and crossing checks can be quadratic. Once any
+    // resource limit is exceeded, do not run them on the oversized input.
+    if geometry_is_complete(mol, layout)
+        && !diagnostics.iter().any(|d| {
+            matches!(
+                d.code,
+                PreflightCode::ResourceLimit | PreflightCode::NonFiniteGeometry
+            )
+        })
+    {
         check_complete_geometry(mol, layout, &style, &labels, &mut diagnostics);
     }
-    let fingerprint = fingerprint(mol, layout, &style);
+    let fingerprint = fingerprint(mol, layout, &style, opts);
     PreflightReport {
         schema_version: 1,
         ready: diagnostics.is_empty(),
@@ -167,6 +195,14 @@ fn check_preflight_limits(
             "style values must be finite and positive",
         );
     }
+    if style.viewport_width == 0 || style.viewport_height == 0 {
+        diagnostic(
+            diagnostics,
+            PreflightCode::NegativeStyle,
+            "style.viewport".into(),
+            "SVG viewport dimensions must be positive",
+        );
+    }
     if label_count > limits.max_labels {
         diagnostic(
             diagnostics,
@@ -243,6 +279,28 @@ fn check_complete_geometry(
                 format!("bonds[{}].geometry", index.0),
                 "bond extends outside the SVG viewBox",
             );
+        }
+    }
+    // Skeletal carbons have no displayed label, but their positions can still
+    // collide. Sort on x so distant pairs do not need a distance calculation.
+    let mut points: Vec<_> = layout.coords.iter().enumerate().collect();
+    points.sort_by(|a, b| a.1.x.total_cmp(&b.1.x));
+    for (i, &(a, p)) in points.iter().enumerate() {
+        for &(b, q) in &points[i + 1..] {
+            if q.x - p.x >= 2.0 * ATOM_RADIUS {
+                break;
+            }
+            if p.dist(q) < 2.0 * ATOM_RADIUS {
+                diagnostic(
+                    diagnostics,
+                    PreflightCode::AtomOverlap,
+                    format!("atoms[{a}].geometry/atoms[{b}].geometry"),
+                    "atom positions overlap",
+                );
+                // One collision per atom is enough to reject the report and
+                // avoids quadratic diagnostic growth for coincident inputs.
+                break;
+            }
         }
     }
     for (index, (atom_i, point, _)) in labels.iter().enumerate() {
@@ -344,7 +402,12 @@ fn rect_overlap(a: (Point, f64, f64), b: (Point, f64, f64)) -> bool {
         && b.0.y - b.2 < a.0.y + a.2
 }
 
-fn fingerprint(mol: &Molecule, layout: &Layout, style: &PreflightStyle) -> String {
+fn fingerprint(
+    mol: &Molecule,
+    layout: &Layout,
+    style: &PreflightStyle,
+    opts: &RenderOptions,
+) -> String {
     let mut h: u64 = 0xcbf29ce484222325;
     let mut add = |s: String| {
         for byte in s.as_bytes() {
@@ -353,6 +416,38 @@ fn fingerprint(mol: &Molecule, layout: &Layout, style: &PreflightStyle) -> Strin
         }
     };
     add(format!("style:{style:?};"));
+    add(format!(
+        "viewport:{:?}:{:?};background:{:?};dark:{};ids:{};indices:{};kekulize:{};highlight:{:?};",
+        opts.width,
+        opts.height,
+        opts.background,
+        opts.dark,
+        opts.atom_ids,
+        opts.show_atom_indices,
+        opts.kekulize,
+        opts.highlight_color
+    ));
+    let mut highlighted_atoms: Vec<_> = opts.highlight_atoms.iter().map(|i| i.0).collect();
+    highlighted_atoms.sort_unstable();
+    let mut highlighted_bonds: Vec<_> = opts.highlight_bonds.iter().map(|i| i.0).collect();
+    highlighted_bonds.sort_unstable();
+    let mut atom_colors: Vec<_> = opts
+        .atom_color_map
+        .iter()
+        .map(|(i, color)| (i.0, color))
+        .collect();
+    atom_colors.sort_unstable_by_key(|(i, _)| *i);
+    add(format!(
+        "highlights:{highlighted_atoms:?}:{highlighted_bonds:?}:{atom_colors:?};"
+    ));
+    for (idx, atom) in mol.atoms() {
+        add(format!(
+            "atom{}:{atom:?}:label={:?}:rgroup={:?};",
+            idx.0,
+            atom_display_label(mol, idx),
+            mol.r_group_label(idx)
+        ));
+    }
     for (i, p) in layout.coords.iter().enumerate() {
         add(format!("a{i}:{:.9},{:.9};", p.x, p.y));
     }
@@ -418,6 +513,146 @@ mod tests {
                 .diagnostics
                 .iter()
                 .any(|d| d.code == PreflightCode::DegenerateBond)
+        );
+    }
+
+    #[test]
+    fn resource_limits_stop_pairwise_geometry_checks() {
+        let mol = parse("NN").unwrap();
+        let layout = Layout {
+            coords: vec![Point::new(0.0, 0.0), Point::new(0.0, 0.0)],
+        };
+        let limits = PreflightLimits {
+            max_atoms: 1,
+            ..PreflightLimits::default()
+        };
+        let report = preflight_svg(&mol, &layout, &RenderOptions::default(), &limits);
+        assert!(!report.ready);
+        assert!(
+            report
+                .diagnostics
+                .iter()
+                .any(|d| d.code == PreflightCode::ResourceLimit)
+        );
+        assert!(!report.diagnostics.iter().any(|d| matches!(
+            d.code,
+            PreflightCode::DegenerateBond | PreflightCode::LabelOverlap
+        )));
+    }
+
+    #[test]
+    fn catches_unlabelled_atom_overlaps() {
+        let mol = parse("CCCCC").unwrap();
+        let layout = Layout {
+            coords: vec![
+                Point::new(-40., 0.),
+                Point::new(0., 0.),
+                Point::new(40., 40.),
+                Point::new(0., 0.),
+                Point::new(40., 0.),
+            ],
+        };
+        let report = preflight_svg(
+            &mol,
+            &layout,
+            &RenderOptions::default(),
+            &PreflightLimits::default(),
+        );
+        assert!(
+            report
+                .diagnostics
+                .iter()
+                .any(|d| d.code == PreflightCode::AtomOverlap
+                    && d.path.contains("atoms[1].geometry")
+                    && d.path.contains("atoms[3].geometry"))
+        );
+    }
+
+    #[test]
+    fn rejects_zero_viewport_and_overflowing_viewbox() {
+        let mol = parse("CC").unwrap();
+        let layout = crate::compute_layout(&mol);
+        for opts in [
+            RenderOptions {
+                width: Some(0),
+                ..Default::default()
+            },
+            RenderOptions {
+                height: Some(0),
+                ..Default::default()
+            },
+        ] {
+            let report = preflight_svg(&mol, &layout, &opts, &PreflightLimits::default());
+            assert!(
+                report
+                    .diagnostics
+                    .iter()
+                    .any(|d| d.path == "style.viewport")
+            );
+        }
+        let layout = Layout {
+            coords: vec![Point::new(-f64::MAX, 0.), Point::new(f64::MAX, 0.)],
+        };
+        let report = preflight_svg(
+            &mol,
+            &layout,
+            &RenderOptions::default(),
+            &PreflightLimits::default(),
+        );
+        assert!(
+            report
+                .diagnostics
+                .iter()
+                .any(|d| d.code == PreflightCode::NonFiniteGeometry && d.path == "layout.viewBox")
+        );
+    }
+
+    #[test]
+    fn fingerprint_includes_atoms_and_render_options() {
+        let nitrogen = parse("CN").unwrap();
+        let oxygen = parse("CO").unwrap();
+        let layout = Layout {
+            coords: vec![Point::new(0.0, 0.0), Point::new(40.0, 0.0)],
+        };
+        let opts = RenderOptions::default();
+        let n = preflight_svg(&nitrogen, &layout, &opts, &PreflightLimits::default()).fingerprint;
+        let o = preflight_svg(&oxygen, &layout, &opts, &PreflightLimits::default()).fingerprint;
+        assert_ne!(n, o);
+        let dark = RenderOptions {
+            dark: true,
+            ..opts.clone()
+        };
+        assert_ne!(
+            n,
+            preflight_svg(&nitrogen, &layout, &dark, &PreflightLimits::default()).fingerprint
+        );
+        let mut highlighted = opts.clone();
+        highlighted
+            .highlight_atoms
+            .insert(chematic_core::AtomIdx(1));
+        assert_ne!(
+            n,
+            preflight_svg(
+                &nitrogen,
+                &layout,
+                &highlighted,
+                &PreflightLimits::default()
+            )
+            .fingerprint
+        );
+        assert_eq!(
+            n,
+            preflight_svg(&nitrogen, &layout, &opts, &PreflightLimits::default()).fingerprint
+        );
+        let mut first = opts.clone();
+        first.highlight_atoms.insert(chematic_core::AtomIdx(0));
+        first.highlight_atoms.insert(chematic_core::AtomIdx(1));
+        let mut second = opts.clone();
+        second.highlight_atoms.insert(chematic_core::AtomIdx(1));
+        second.highlight_atoms.insert(chematic_core::AtomIdx(0));
+        assert_eq!(
+            preflight_svg(&nitrogen, &layout, &first, &PreflightLimits::default()).fingerprint,
+            preflight_svg(&nitrogen, &layout, &second, &PreflightLimits::default()).fingerprint
         );
     }
 }

@@ -129,38 +129,75 @@ pub(super) fn widen_narrow_forks(mol: &Molecule, atoms: &[AtomIdx], placed: &mut
             moves.push(vec![(i, anchor - third), (j, anchor + third)]);
         }
         let mut best: Option<(f64, usize, Vec<Option<Point>>)> = None;
-        for mv in moves {
-            if mv.iter().any(|&(k, _)| sides[k].is_none()) {
-                continue;
+        for pass in 0..3 {
+            if pass > 0 && best.is_some() {
+                break;
             }
-            let mut trial = placed.to_vec();
-            let mut size = 0;
-            for &(k, target) in &mv {
-                let moved = sides[k].as_ref().unwrap();
-                size += moved.len();
-                let (s, c) = (target - dir(neighbours[k])).sin_cos();
-                for &m in moved {
-                    if let Some(p) = placed[m.0 as usize] {
-                        let (dx, dy) = (p.x - o.x, p.y - o.y);
-                        trial[m.0 as usize] =
-                            Some(Point::new(o.x + c * dx - s * dy, o.y + s * dx + c * dy));
+            if pass == 1 {
+                for k in 0..3 {
+                    for step in 1..36 {
+                        moves.push(vec![(
+                            k,
+                            dir(neighbours[k]) + (step as f64) * std::f64::consts::PI / 18.0,
+                        )]);
                     }
                 }
             }
-            let g = min_gap(mol, atom, &trial);
-            if g < NARROW {
-                continue;
+            if pass == 2 {
+                let step = std::f64::consts::PI / 18.0;
+                for k in 0..3 {
+                    let (i, j) = ((k + 1) % 3, (k + 2) % 3);
+                    if sides[i].is_none() || sides[j].is_none() {
+                        continue;
+                    }
+                    let anchor = dir(neighbours[k]);
+                    for a in 9..=18 {
+                        for b in (a + 9)..=27 {
+                            moves.push(vec![
+                                (i, anchor + a as f64 * step),
+                                (j, anchor + b as f64 * step),
+                            ]);
+                            moves.push(vec![
+                                (j, anchor + a as f64 * step),
+                                (i, anchor + b as f64 * step),
+                            ]);
+                        }
+                    }
+                }
             }
-            let (clash, cross) = counts(&trial);
-            if clash > base_clash || cross > base_cross {
-                continue;
-            }
-            // Fewest atoms moved, then the widest fork.
-            if best
-                .as_ref()
-                .is_none_or(|(bg, bn, _)| (size, -g) < (*bn, -*bg))
-            {
-                best = Some((g, size, trial));
+            for mv in std::mem::take(&mut moves) {
+                if mv.iter().any(|&(k, _)| sides[k].is_none()) {
+                    continue;
+                }
+                let mut trial = placed.to_vec();
+                let mut size = 0;
+                for &(k, target) in &mv {
+                    let moved = sides[k].as_ref().unwrap();
+                    size += moved.len();
+                    let (s, c) = (target - dir(neighbours[k])).sin_cos();
+                    for &m in moved {
+                        if let Some(p) = placed[m.0 as usize] {
+                            let (dx, dy) = (p.x - o.x, p.y - o.y);
+                            trial[m.0 as usize] =
+                                Some(Point::new(o.x + c * dx - s * dy, o.y + s * dx + c * dy));
+                        }
+                    }
+                }
+                let g = min_gap(mol, atom, &trial);
+                if g < NARROW {
+                    continue;
+                }
+                let (clash, cross) = counts(&trial);
+                if clash > base_clash || cross > base_cross {
+                    continue;
+                }
+                // Fewest atoms moved, then the widest fork.
+                if best
+                    .as_ref()
+                    .is_none_or(|(bg, bn, _)| (size, -g) < (*bn, -*bg))
+                {
+                    best = Some((g, size, trial));
+                }
             }
         }
         if let Some((_, _, trial)) = best {
@@ -215,5 +252,20 @@ mod tests {
         assert!(in_ring(&mol, AtomIdx(5)) && !in_ring(&mol, AtomIdx(6)));
         let placed = vec![None; 9];
         assert_eq!(min_gap(&mol, AtomIdx(6), &placed), std::f64::consts::TAU);
+    }
+
+    #[test]
+    fn crowded_ring_substituent_gets_a_wider_fork() {
+        let smi = "CC(C1(CC1)C2=C(C=CC(=C2)OC)[N+](=O)[O-])O";
+        let mol = chematic_smiles::parse(smi).unwrap();
+        let layout = compute_layout(&mol);
+        assert_eq!(narrow_atoms(&mol, &layout), 0);
+        let placed: Vec<_> = layout.coords.iter().copied().map(Some).collect();
+        let atoms: Vec<_> = mol.atoms().map(|(a, _)| a).collect();
+        let bonds = component_bonds(&mol, &atoms);
+        assert_eq!(
+            layout_defects(&atoms, &bonds, &Bonded(&mol), &placed),
+            (0, 0)
+        );
     }
 }
