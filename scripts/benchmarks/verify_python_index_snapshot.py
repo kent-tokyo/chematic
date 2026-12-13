@@ -23,6 +23,12 @@ def validate_evidence(record):
     rejected = record['failed_indices']
     queries = record['query_rows']
     results = record['results']
+    threshold = record['threshold']
+    if (isinstance(threshold, bool) or not isinstance(threshold, (int, float))
+            or not math.isfinite(threshold) or not 0 <= threshold <= 1):
+        raise ValueError('invalid threshold')
+    if type(record['snapshot_bytes']) is not int or record['snapshot_bytes'] <= 0:
+        raise ValueError('invalid snapshot size')
     if type(rows) is not int or rows < 1 or type(record['indexed']) is not int:
         raise ValueError('invalid input or index count')
     if (not isinstance(rejected, list) or any(type(i) is not int or i < 0 or i >= rows for i in rejected)
@@ -40,13 +46,16 @@ def validate_evidence(record):
         if not isinstance(hits, list):
             raise ValueError('missing search results')
         seen = set()
+        previous_score = float('inf')
         for hit in hits:
             if (not isinstance(hit, list) or len(hit) != 2 or type(hit[0]) is not int
                     or hit[0] < 0 or hit[0] >= rows or hit[0] in rejected or hit[0] in seen
                     or isinstance(hit[1], bool) or not isinstance(hit[1], (int, float))
-                    or not math.isfinite(hit[1]) or not 0 <= hit[1] <= 1):
+                    or not math.isfinite(hit[1]) or not threshold <= hit[1] <= 1
+                    or hit[1] > previous_score):
                 raise ValueError('invalid search hit')
             seen.add(hit[0])
+            previous_score = hit[1]
 
 
 def summarize(records):

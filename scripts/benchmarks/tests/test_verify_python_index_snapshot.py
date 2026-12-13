@@ -12,6 +12,7 @@ spec.loader.exec_module(module)
 
 def record(phase):
     result = {key: 'same' for key in module.MATCH_FIELDS}
+    result.update(threshold=0.7, snapshot_bytes=200)
     result.update(schema='chematic-python-snapshot-bench/1', phase=phase, input_rows=2, indexed=2, failed_indices=[], query_rows=[0], results=[[[0, 1.0]]],
                   build_ms=1 if phase == 'build' else None,
                   save_ms=2 if phase == 'build' else None,
@@ -38,6 +39,9 @@ def test_summary_and_mismatch_rejection():
     {'results': []}, {'results': [None]}, {'results': [[[4, 1.0]]]},
     {'results': [[[0, float('nan')]]]}, {'results': [[[0, 1.0], [0, 1.0]]]},
     {'failed_indices': [0]}, {'query_rows': [2]}, {'indexed': 3},
+    {'threshold': True}, {'threshold': -0.1}, {'threshold': 1.1},
+    {'snapshot_bytes': 0}, {'snapshot_bytes': True},
+    {'results': [[[0, 0.6]]]}, {'results': [[[0, 0.8], [1, 0.9]]]},
 ])
 def test_identical_incomplete_evidence_is_rejected(change):
     build, load = record('build'), record('load')
