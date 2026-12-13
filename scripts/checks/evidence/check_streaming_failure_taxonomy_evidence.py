@@ -13,6 +13,10 @@ from benchmark_version import workspace_version
 
 
 ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.lib.evidence_io import read_json
 FORMATS = ("sdf", "mol", "xyz", "extxyz", "v3000", "mol2", "cml", "cdxml", "mmcif", "pdb")
 EXPECTED_SUPPLEMENTAL = {
     "sdf": 0,
@@ -41,8 +45,8 @@ def main() -> int:
     path = current if current.is_file() else (candidates[0] if candidates else current)
     corpus = ROOT / "validation" / "streaming_format_safety_cases.json"
     try:
-        report = json.loads(path.read_text(encoding="utf-8"))
-        corpus_document = json.loads(corpus.read_text(encoding="utf-8"))
+        report = read_json(path)
+        corpus_document = read_json(corpus)
     except (OSError, json.JSONDecodeError) as error:
         return fail(f"cannot read report or corpus: {error}")
 

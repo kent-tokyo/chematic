@@ -109,7 +109,7 @@ def validate_rows(
 
 
 def validate_issue632_candidate(baseline_rows_path: Path, errors: list[str]) -> None:
-    evidence = json.loads(ISSUE632_SUMMARY.read_text(encoding="utf-8"))
+    evidence = read_json(ISSUE632_SUMMARY)
     require(evidence.get("gate_passed") is True, "Issue #632 gate failed", errors)
     require(
         evidence.get("oracle") == {"name": "RDKit Python", "version": "2026.03.6"},
@@ -217,7 +217,7 @@ def validate_issue632_candidate(baseline_rows_path: Path, errors: list[str]) -> 
 
 def validate_issue634_635_candidate(errors: list[str]) -> None:
     """Issues #634/#635: recount the committed rows and the residual families."""
-    evidence = json.loads(ISSUE634_635_SUMMARY.read_text(encoding="utf-8"))
+    evidence = read_json(ISSUE634_635_SUMMARY)
     require(evidence.get("gate_passed") is True, "Issue #634/#635 gate failed", errors)
     require(
         evidence.get("oracle") == {"name": "RDKit Python", "version": "2026.03.6"},
@@ -266,7 +266,7 @@ def validate_issue634_635_candidate(errors: list[str]) -> None:
             errors,
         )
     before = evidence.get("before", {})
-    issue632 = json.loads(ISSUE632_SUMMARY.read_text(encoding="utf-8"))
+    issue632 = read_json(ISSUE632_SUMMARY)
     require(
         before.get("uncompressed_rows_sha256")
         == issue632.get("raw_rows", {}).get("uncompressed_sha256"),
@@ -291,7 +291,7 @@ def validate_issue634_635_candidate(errors: list[str]) -> None:
         evidence.get("residual_classification", {}).get("path", "")
     )
     try:
-        classification = json.loads(classification_path.read_text(encoding="utf-8"))
+        classification = read_json(classification_path)
     except OSError as exc:
         errors.append(f"Issue #634/#635 classification unavailable: {exc}")
         return
@@ -331,8 +331,8 @@ def validate_issue634_635_candidate(errors: list[str]) -> None:
 
 def validate_issue634_v2_candidate(errors: list[str]) -> None:
     """Issue #634 follow-up: row 4480 adjudicated, lone-pair centres typed."""
-    evidence = json.loads(ISSUE634_V2_SUMMARY.read_text(encoding="utf-8"))
-    previous = json.loads(ISSUE634_635_SUMMARY.read_text(encoding="utf-8"))
+    evidence = read_json(ISSUE634_V2_SUMMARY)
+    previous = read_json(ISSUE634_635_SUMMARY)
     require(evidence.get("gate_passed") is True, "Issue #634 v2 gate failed", errors)
     require(
         evidence.get("oracle") == {"name": "RDKit Python", "version": "2026.03.6"},
