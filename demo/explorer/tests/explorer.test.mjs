@@ -152,6 +152,16 @@ console.log("=== parseCsvText ===");
     ["second", "plain"],
   ]);
 }
+{
+  const parser = new CsvStreamParser();
+  const rows = [...parser.push(''), ...parser.push('\ufeffsmiles,name\r'),
+    ...parser.push('\nCC,"a\r'), ...parser.push('\nb"\n,missing\n'), ...parser.finish()];
+  assert.deepEqual(rows.map((row) => row.sourceLine), [1, 2, 4]);
+  assert.deepEqual(csvRowsToRawRecords(rows, 0, 1), [
+    { name: 'a\r\nb', smiles: 'CC', sourceLine: 2 },
+    { name: 'missing', smiles: '', sourceLine: 4, sourceError: 'Missing SMILES in CSV row.' },
+  ]);
+}
 console.log("parseCsvText: all assertions passed");
 
 // ---------------------------------------------------------------------------
@@ -364,7 +374,7 @@ console.log("=== exportToCsv ===");
 {
   const records = [
     makeRecord({
-      index: 0, name: "Caffeine", inputSmiles: "Cn1cnc2c1c(=O)n(C)c(=O)n2C", canonicalSmiles: "Cn1cnc2c1c(=O)n(C)c(=O)n2C",
+      index: 0, sourceLine: 12, name: "Caffeine", inputSmiles: "Cn1cnc2c1c(=O)n(C)c(=O)n2C", canonicalSmiles: "Cn1cnc2c1c(=O)n(C)c(=O)n2C",
       formula: "C8H10N4O2",
       descriptors: { mw: 194.19, logP: -1.03, tpsa: 61.8, hbd: 0, hba: 3, rotatableBonds: 0, qed: 0.6,
         lipinskiPasses: true, painsPasses: true, veberPasses: true, eganPasses: true, ghosePasses: true, reosPasses: true },
@@ -384,6 +394,8 @@ console.log("=== exportToCsv ===");
   assert.equal(row0[5], "194.19"); // mw
   assert.equal(row0[6], "-1.03"); // logp -- unguarded negative number
   assert.equal(row0[14], "0.42"); // similarity
+  assert.equal(row0[16], "");
+  assert.equal(row0[17], "12"); // physical CSV source line
 
   const row1 = lines[2].split(",");
   assert.equal(row1[1], "Bad");
