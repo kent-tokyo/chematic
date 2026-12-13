@@ -473,3 +473,17 @@ console.log("\nexplorer.test.mjs: all assertions passed");
     assert.equal(outcome.unreadInput, 'unknown');
   }
 }
+
+{
+  const rows = [{index: 10, smiles: 'CC'}, {index: 30, smiles: 'C'}];
+  let committed = [];
+  const result = await runImportChunks({rows, chunkSize: 2, signal: new AbortController().signal,
+    owns: () => true, parse: async () => [{index: 10, status: 'ok'}, {index: 30, status: 'error'}],
+    onBatch: (batch) => { committed = batch; }, yieldControl: async () => {}});
+  assert.equal(result.status, 'complete');
+  assert.deepEqual(committed.map((record) => record.index), [10, 30]);
+  const invalid = await runImportChunks({rows, chunkSize: 2, signal: new AbortController().signal,
+    owns: () => true, parse: async () => [{index: 30, status: 'ok'}, {index: 10, status: 'error'}],
+    onBatch: () => { throw new Error('must not accept reordered responses'); }, yieldControl: async () => {}});
+  assert.equal(invalid.status, 'worker_failure');
+}
