@@ -77,6 +77,47 @@ fn min_gap(mol: &Molecule, atom: AtomIdx, placed: &[Option<Point>]) -> f64 {
         .fold(std::f64::consts::TAU, f64::min)
 }
 
+fn add_fallback_moves(
+    pass: usize,
+    neighbours: &[AtomIdx],
+    sides: &[Option<Vec<AtomIdx>>],
+    dir: impl Fn(AtomIdx) -> f64,
+    moves: &mut Vec<Vec<(usize, f64)>>,
+) {
+    if pass == 1 {
+        for (k, &neighbour) in neighbours.iter().enumerate() {
+            for step in 1..36 {
+                moves.push(vec![(
+                    k,
+                    dir(neighbour) + (step as f64) * std::f64::consts::PI / 18.0,
+                )]);
+            }
+        }
+    }
+    if pass == 2 {
+        let step = std::f64::consts::PI / 18.0;
+        for (k, &neighbour) in neighbours.iter().enumerate() {
+            let (i, j) = ((k + 1) % 3, (k + 2) % 3);
+            if sides[i].is_none() || sides[j].is_none() {
+                continue;
+            }
+            let anchor = dir(neighbour);
+            for a in 9..=18 {
+                for b in (a + 9)..=27 {
+                    moves.push(vec![
+                        (i, anchor + a as f64 * step),
+                        (j, anchor + b as f64 * step),
+                    ]);
+                    moves.push(vec![
+                        (j, anchor + a as f64 * step),
+                        (i, anchor + b as f64 * step),
+                    ]);
+                }
+            }
+        }
+    }
+}
+
 /// Turns branches at narrow forks of one component to the middle of the
 /// widest gap left by the other two bonds, keeping a turn only when the
 /// component has no more clashes and no more crossings after it. Atoms on a
@@ -133,38 +174,7 @@ pub(super) fn widen_narrow_forks(mol: &Molecule, atoms: &[AtomIdx], placed: &mut
             if pass > 0 && best.is_some() {
                 break;
             }
-            if pass == 1 {
-                for (k, &neighbour) in neighbours.iter().enumerate() {
-                    for step in 1..36 {
-                        moves.push(vec![(
-                            k,
-                            dir(neighbour) + (step as f64) * std::f64::consts::PI / 18.0,
-                        )]);
-                    }
-                }
-            }
-            if pass == 2 {
-                let step = std::f64::consts::PI / 18.0;
-                for (k, &neighbour) in neighbours.iter().enumerate() {
-                    let (i, j) = ((k + 1) % 3, (k + 2) % 3);
-                    if sides[i].is_none() || sides[j].is_none() {
-                        continue;
-                    }
-                    let anchor = dir(neighbour);
-                    for a in 9..=18 {
-                        for b in (a + 9)..=27 {
-                            moves.push(vec![
-                                (i, anchor + a as f64 * step),
-                                (j, anchor + b as f64 * step),
-                            ]);
-                            moves.push(vec![
-                                (j, anchor + a as f64 * step),
-                                (i, anchor + b as f64 * step),
-                            ]);
-                        }
-                    }
-                }
-            }
+            add_fallback_moves(pass, &neighbours, &sides, &dir, &mut moves);
             for mv in std::mem::take(&mut moves) {
                 if mv.iter().any(|&(k, _)| sides[k].is_none()) {
                     continue;
