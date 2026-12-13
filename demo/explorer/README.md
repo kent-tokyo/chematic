@@ -54,13 +54,21 @@ Exports the *current filtered + sorted view* (not just the loaded set) with colu
 `input_index, name, input_smiles, canonical_smiles, formula, mw, logp, tpsa, hbd, hba,
 rotatable_bonds, qed, lipinski_passes, pains_passes, similarity, parse_status, error`.
 
-**Formula-injection protection**: string-valued columns (`name`, `input_smiles`,
-`canonical_smiles`, `formula`, `parse_status`, `error`) that start with `=`, `+`, `-`, `@`, tab,
-or CR are prefixed with a leading apostrophe (the standard OWASP CSV-injection guard), which
-forces spreadsheet software to treat the cell as text rather than evaluating it as a formula.
-This guard is deliberately **not** applied to numeric/boolean columns (`mw`, `logp`, `tpsa`,
-etc.) — a legitimate negative value like LogP = −1.03 must stay a real number, not get turned
-into a text cell.
+**Formula-injection protection**: string values in any column that begin with a tab,
+CR, LF, or a formula marker (`=`, `+`, `-`, `@`), including markers after whitespace
+or control characters, are prefixed with an apostrophe. This is a conservative safeguard;
+spreadsheet applications differ in how they interpret CSV. Actual numeric and boolean
+values remain ordinary text, so a negative numeric LogP is not changed into a text value.
+
+## CSV input bounds
+
+The streaming CSV tokenizer counts JavaScript UTF-16 code units (not UTF-8 bytes):
+4 Mi code units per decoded field, 16 Mi raw code units per record, 16,384 columns,
+200,001 records (including the header), 256 Mi total code units after the optional BOM,
+and 100,000 physical lines per record. A limit failure identifies the record's starting
+line, preserves previously completed rows from the current chunk, and stops the parser.
+The pure parser accepts explicit positive safe-integer limits for integrations; Explorer
+uses the defaults. Bounds are independent of Explorer's separate molecule-count cap.
 
 ## Privacy model
 
