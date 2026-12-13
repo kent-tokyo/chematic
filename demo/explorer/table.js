@@ -4,13 +4,13 @@
 
 /**
  * True if `record` matches a case-insensitive free-text query against its
- * name, input SMILES, canonical SMILES, or formula. An empty/blank query
+ * name, input SMILES, canonical SMILES, formula, or parse error. An empty/blank query
  * always matches.
  */
 export function matchesFreeText(record, query) {
   const q = query.trim().toLowerCase();
   if (!q) return true;
-  const haystacks = [record.name, record.inputSmiles, record.canonicalSmiles, record.formula];
+  const haystacks = [record.name, record.inputSmiles, record.canonicalSmiles, record.formula, record.errorMessage];
   return haystacks.some((h) => typeof h === 'string' && h.toLowerCase().includes(q));
 }
 

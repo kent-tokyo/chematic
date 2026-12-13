@@ -6,10 +6,11 @@ const NAME_COLUMN_CANDIDATES = ['name', 'Name', 'compound', 'id', 'ID'];
 
 /** A malformed CSV record and its one-based starting line. */
 export class CsvSyntaxError extends Error {
-  constructor(message, line) {
+  constructor(message, line, completedRows = []) {
     super(`${message} (record starts at line ${line})`);
     this.name = 'CsvSyntaxError';
     this.line = line;
+    this.completedRows = completedRows;
   }
 }
 
@@ -62,7 +63,7 @@ export class CsvStreamParser {
       if (this.state === 'QUOTE_IN_QUOTED') {
         if (c === '"') { this.field += '"'; this.state = 'IN_QUOTED'; continue; }
         if (c !== ',' && c !== '\r' && c !== '\n') {
-          throw new CsvSyntaxError('Unexpected character after closing quote', this.rowStartLine);
+          throw new CsvSyntaxError('Unexpected character after closing quote', this.rowStartLine, rows);
         }
         this.state = 'IN_UNQUOTED'; // reprocess the delimiter/newline below
       }
@@ -72,6 +73,9 @@ export class CsvStreamParser {
         continue;
       }
       if (c === '"' && this.state === 'FIELD_START') { this.state = 'IN_QUOTED'; continue; }
+      if (c === '"' && this.state === 'IN_UNQUOTED') {
+        throw new CsvSyntaxError('Unexpected quote in unquoted field', this.rowStartLine, rows);
+      }
       if (c === ',') { this._endField(); this.state = 'FIELD_START'; continue; }
       if (c === '\r') {
         this._endRow(rows);
@@ -122,8 +126,12 @@ export function detectColumns(headerRow) {
     }
     return null;
   };
+  // Multiple recognized structure columns are ambiguous; let the user choose
+  // instead of silently selecting one of possibly different representations.
+  const smilesCandidates = new Set(SMILES_COLUMN_CANDIDATES.map((c) => c.toLowerCase()));
+  const smilesMatches = lower.map((value, index) => smilesCandidates.has(value) ? index : -1).filter((index) => index !== -1);
   return {
-    smilesCol: findCol(SMILES_COLUMN_CANDIDATES),
+    smilesCol: smilesMatches.length === 1 ? smilesMatches[0] : null,
     nameCol: findCol(NAME_COLUMN_CANDIDATES),
   };
 }
@@ -144,21 +152,33 @@ export function csvRowsToRawRecords(rows, smilesCol, nameCol) {
   return rows.slice(1).map((row) => csvRowToRawRecord(row, smilesCol, nameCol)).filter(Boolean);
 }
 
+/** Retain a recognized name column after a manual SMILES column choice. */
+export function csvRowsFromColumnChoice(rows, smilesCol) {
+  const { nameCol } = detectColumns(rows[0]);
+  return csvRowsToRawRecords(rows, smilesCol, nameCol === smilesCol ? null : nameCol);
+}
+
 /**
- * Parse `.smi`/newline-SMILES text: one record per non-blank line, SMILES
+ * Parse `.smi`/newline-SMILES text: one record per non-blank, non-comment line, SMILES
  * first, an optional whitespace-separated name as the remainder of the
  * line (matches chematic-smiles' own smi_file convention).
  */
 export function parseSmiFileText(text) {
   const records = [];
-  for (const rawLine of text.split(/\r\n|\r|\n/)) {
+  for (const [index, rawLine] of text.split(/\r\n|\r|\n/).entries()) {
     const line = rawLine.trim();
-    if (!line) continue;
+    if (!line || line.startsWith("#")) continue;
     const match = line.match(/^(\S+)\s*(.*)$/);
     if (!match) continue;
-    records.push({ smiles: match[1], name: match[2].trim() });
+    records.push({ smiles: match[1], name: match[2].trim(), sourceLine: index + 1 });
   }
   return records;
 }
 
 export { SMILES_COLUMN_CANDIDATES, NAME_COLUMN_CANDIDATES };
+
+/** Incrementally decode UTF-8 CSV bytes, rejecting malformed sequences. */
+export function createCsvDecoder() {
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  return (bytes, done = false) => decoder.decode(bytes, { stream: !done });
+}

@@ -10,13 +10,15 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } =
+const { createCsvDecoder, CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowsFromColumnChoice, csvRowToRawRecord, parseSmiFileText } =
   await import(path.join(__dirname, "..", "parser.js"));
+const { validateWorkerAnalysis } = await import(path.join(__dirname, "..", "worker-validation.js"));
 const { awaitOwned, SUPERSEDED, trackReaderCancellation } = await import(path.join(__dirname, "..", "import-ownership.js"));
 const { runImportChunks, validateImportResponse } = await import(path.join(__dirname, "..", "import-chunks.js"));
 const { createWorkerBroker } = await import(path.join(__dirname, "..", "worker-broker.js"));
 const { applyFilters, buildComparator, matchesFreeText } =
   await import(path.join(__dirname, "..", "table.js"));
+const { scoreSimilarity, formatSimilarityOutcome } = await import(path.join(__dirname, "..", "similarity.js"));
 const { csvField, exportToCsv, CSV_COLUMNS } =
   await import(path.join(__dirname, "..", "export.js"));
 const {
@@ -193,6 +195,8 @@ console.log("=== detectColumns ===");
   assert.deepEqual(detectColumns(["compound", "canonical_smiles"]), { smilesCol: 1, nameCol: 0 });
   assert.deepEqual(detectColumns(["Structure", "Name"]), { smilesCol: 0, nameCol: 1 });
   assert.deepEqual(detectColumns(["foo", "bar"]), { smilesCol: null, nameCol: null });
+  assert.deepEqual(detectColumns(["smiles", "SMILES", "name"]), { smilesCol: null, nameCol: 2 });
+  assert.deepEqual(detectColumns(["smiles", "canonical_smiles", "id"]), { smilesCol: null, nameCol: 2 });
   // case-insensitive
   assert.deepEqual(detectColumns(["SmIlEs"]), { smilesCol: 0, nameCol: null });
 }
@@ -235,9 +239,16 @@ console.log("=== parseSmiFileText ===");
 {
   const records = parseSmiFileText("CCO\tethanol\nc1ccccc1  benzene\n\nCC(=O)O\n");
   assert.deepEqual(records, [
-    { smiles: "CCO", name: "ethanol" },
-    { smiles: "c1ccccc1", name: "benzene" },
-    { smiles: "CC(=O)O", name: "" },
+    { smiles: "CCO", name: "ethanol", sourceLine: 1 },
+    { smiles: "c1ccccc1", name: "benzene", sourceLine: 2 },
+    { smiles: "CC(=O)O", name: "", sourceLine: 4 },
+  ]);
+}
+{
+  const records = parseSmiFileText("# comments\r\n  # indented\r\nCCO ethanol\r\nC#N nitrile\r\n");
+  assert.deepEqual(records, [
+    { smiles: "CCO", name: "ethanol", sourceLine: 3 },
+    { smiles: "C#N", name: "nitrile", sourceLine: 4 },
   ]);
 }
 console.log("parseSmiFileText: all assertions passed");
@@ -255,6 +266,8 @@ console.log("=== matchesFreeText ===");
   assert.equal(matchesFreeText(rec, "ibuprofen"), false);
   assert.equal(matchesFreeText(rec, ""), true);
   assert.equal(matchesFreeText(rec, "   "), true);
+  assert.equal(matchesFreeText({ errorMessage: "Invalid ring closure" }, "RING closure"), true);
+  assert.equal(matchesFreeText({ errorMessage: null }, "ring"), false);
 }
 console.log("matchesFreeText: all assertions passed");
 
@@ -303,7 +316,7 @@ console.log("=== applyFilters ===");
   );
 
   // free text
-  assert.deepEqual(applyFilters(records, { text: "B" }).map((r) => r.index), [1]);
+  assert.deepEqual(applyFilters(records, { text: "B" }).map((r) => r.index), [1, 2]);
 
   // similarityMin excludes records with null similarity
   const withSim = [
@@ -531,4 +544,73 @@ console.log("\nexplorer.test.mjs: all assertions passed");
   tracking.dispose();
   controller.abort();
   assert.equal(calls, 0);
+}
+
+// Choosing an unconventional SMILES header must retain recognized names.
+{
+  const rows = parseCsvText('molecule,name\nCCO,ethanol\n');
+  assert.deepEqual(csvRowsFromColumnChoice(rows, 0), [{name: 'ethanol', smiles: 'CCO', sourceLine: 2}]);
+  assert.deepEqual(csvRowsFromColumnChoice(rows, 1), [{name: '', smiles: 'ethanol', sourceLine: 2}]);
+}
+
+{
+  const record = { canonicalSmiles: 'CCO', similarity: 0.9 };
+  assert.equal(scoreSimilarity(record, 'C', () => { throw new Error('bad fingerprint'); }), false);
+  assert.equal(record.similarity, null);
+  assert.match(record.similarityError, /bad fingerprint/);
+  const csv = exportToCsv([makeRecord({similarityError: '=bad formula'})]);
+  assert.match(csv, /'=bad formula/);
+  assert.equal(scoreSimilarity(record, 'C', () => 0.25), true);
+  assert.equal(record.similarity, 0.25);
+  assert.equal(record.similarityError, null);
+}
+
+assert.equal(formatSimilarityOutcome(4, 10, 1, true), 'Similarity search cancelled: 4/10 processed, 1 failed; 6 not processed.');
+assert.equal(formatSimilarityOutcome(3, 3, 1, false), 'Similarity search complete: 2 scored, 1 failed (ECFP4, radius 2, 2048 bits).');
+assert.throws(() => formatSimilarityOutcome(4, 3, 0, true), /invalid/);
+assert.throws(() => formatSimilarityOutcome(1, 3, 0, false), /invalid/);
+// CSV streaming must flush the decoder at EOF and reject malformed input.
+{
+  const decode = createCsvDecoder();
+  assert.equal(decode(Uint8Array.from([0x43, 0xe3, 0x81])), "C");
+  assert.equal(decode(Uint8Array.from([0x82])), "あ");
+  assert.equal(decode(undefined, true), "");
+  const truncated = createCsvDecoder();
+  truncated(Uint8Array.from([0xe3, 0x81]));
+  assert.throws(() => truncated(undefined, true), TypeError);
+  assert.throws(() => createCsvDecoder()(Uint8Array.from([0xff])), TypeError);
+}
+
+// Bare quotes cannot delimit a CSV field after unquoted content has begun.
+{
+  assert.throws(() => parseCsvText('smiles,name\nCCO,bad"name\n'),
+    (error) => error instanceof CsvSyntaxError && error.line === 2);
+  const parser = new CsvStreamParser();
+  parser.push('smiles,name\r\nCCO,ba');
+  assert.throws(() => parser.push('d"name'),
+    (error) => error instanceof CsvSyntaxError && error.line === 2);
+  assert.deepEqual(parseCsvText('smiles,name\nCCO,"a""b"\n')[1], ['CCO', 'a"b']);
+}
+
+{
+  const parser = new CsvStreamParser();
+  try {
+    parser.push('smiles,name\nCCO,good\nC,bad"quote\n');
+    assert.fail('expected a syntax error');
+  } catch (error) {
+    assert.ok(error instanceof CsvSyntaxError);
+    assert.deepEqual(error.completedRows.map((row) => [...row]), [['smiles', 'name'], ['CCO', 'good']]);
+    assert.deepEqual(error.completedRows.map((row) => row.sourceLine), [1, 2]);
+  }
+}
+
+// Invalid Worker analysis becomes a row-level error rather than breaking rendering.
+{
+  const valid = {mw: 12, logP: 0, tpsa: 0, hbd: 0, hba: 0, rotatableBonds: 0, qed: 0.5, lipinskiPasses: true, painsPasses: true};
+  assert.doesNotThrow(() => validateWorkerAnalysis(valid, ['alert']));
+  for (const value of [null, '12', NaN, Infinity]) {
+    assert.throws(() => validateWorkerAnalysis({...valid, mw: value}, []), /mw/);
+  }
+  assert.throws(() => validateWorkerAnalysis({...valid, painsPasses: 'true'}, []), /painsPasses/);
+  assert.throws(() => validateWorkerAnalysis(valid, [null]), /PAINS/);
 }
