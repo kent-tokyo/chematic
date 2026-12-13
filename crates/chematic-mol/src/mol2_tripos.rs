@@ -6,6 +6,8 @@
 //! Reference: Tripos MOL2 format specification (SYBYL 7.x).
 
 mod atom_index;
+/// Bounded diagnostics for loss-prone MOL2 input.
+pub mod audit;
 
 use atom_index::{mol2_atom_index, prepare_atom_ids};
 use core::fmt::Write as _;
@@ -474,18 +476,19 @@ fn mol2_lines<'a>(
             limit: limits.max_input_bytes,
         });
     }
-    let lines = input.lines().collect::<Vec<_>>();
+    // Check the line count before allocating a vector for attacker-controlled input.
+    let line_count = input.lines().count();
     let constraints = [
-        ("lines", lines.len(), limits.max_lines),
+        ("lines", line_count, limits.max_lines),
         (
             "line bytes",
-            lines.iter().map(|line| line.len()).max().unwrap_or(0),
+            input.lines().map(|line| line.len()).max().unwrap_or(0),
             limits.max_line_bytes,
         ),
         (
             "sections",
-            lines
-                .iter()
+            input
+                .lines()
                 .filter(|line| line.trim_start().starts_with("@<TRIPOS>"))
                 .count(),
             limits.max_sections,
@@ -501,8 +504,8 @@ fn mol2_lines<'a>(
             limit,
         });
     }
-    let molecule_count = lines
-        .iter()
+    let molecule_count = input
+        .lines()
         .filter(|line| line.trim().eq_ignore_ascii_case("@<TRIPOS>MOLECULE"))
         .count();
     if molecule_count > 1 {
@@ -510,8 +513,8 @@ fn mol2_lines<'a>(
             count: molecule_count,
         });
     }
-    Ok(lines
-        .into_iter()
+    Ok(input
+        .lines()
         .enumerate()
         .map(|(index, line)| (index + 1, line))
         .collect())
