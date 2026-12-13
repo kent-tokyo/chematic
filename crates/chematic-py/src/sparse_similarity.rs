@@ -1,29 +1,20 @@
+fn error(value: Error) -> PyErr {
+    let allocation = value == Error::Allocation;
+    crate::binding_helpers::allocation_error(value, allocation)
+}
+fn positions(value: &Bound<'_, PyAny>) -> PyResult<()> {
+    crate::binding_helpers::reject_text_bytes(
+        value,
+        "sparse fingerprints must be iterables of integer on-bit positions, not text or bytes",
+    )
+}
 use chematic_fp::sparse_matrix::{
     MAX_SPARSE_BITS_PER_FINGERPRINT, MAX_SPARSE_FINGERPRINTS, MAX_SPARSE_INPUT_IDS,
     SparseMatrixError as Error, SparseTanimotoMetric as Metric,
 };
-use pyo3::exceptions::{PyAttributeError, PyMemoryError, PyTypeError, PyValueError};
+use pyo3::exceptions::{PyAttributeError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
-use pyo3::types::{PyBool, PyByteArray, PyBytes, PyString};
-
-fn error(value: Error) -> PyErr {
-    if value == Error::Allocation {
-        PyMemoryError::new_err(value.to_string())
-    } else {
-        PyValueError::new_err(value.to_string())
-    }
-}
-fn positions(value: &Bound<'_, PyAny>) -> PyResult<()> {
-    if value.is_instance_of::<PyString>()
-        || value.is_instance_of::<PyBytes>()
-        || value.is_instance_of::<PyByteArray>()
-    {
-        return Err(PyTypeError::new_err(
-            "sparse fingerprints must be iterables of integer on-bit positions, not text or bytes",
-        ));
-    }
-    Ok(())
-}
+use pyo3::types::PyBool;
 
 /// Checked binary sparse-set Tanimoto matrix, with no dense bit expansion.
 /// Unsigned 32-bit on-bit positions or GetOnBits() sources; duplicates/order are ignored. Returns

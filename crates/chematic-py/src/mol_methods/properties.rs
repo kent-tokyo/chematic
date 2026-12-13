@@ -203,11 +203,7 @@ impl Mol {
     /// Return all SD properties as a Python dict.
     #[pyo3(name = "GetPropsAsDict")]
     fn get_props_as_dict<'py>(&self, py: Python<'py>) -> Bound<'py, PyDict> {
-        let d = PyDict::new(py);
-        for (k, v) in &self.props {
-            d.set_item(k, v).ok();
-        }
-        d
+        crate::binding_helpers::properties_dict(py, &self.props)
     }
 
     /// Return a list of all property names.

@@ -37,6 +37,7 @@ mod annotated;
 mod annotated_fasta;
 mod annotated_io;
 mod aromatic_geometry;
+mod binding_helpers;
 mod cml_named;
 mod conformer_pruning;
 mod crystal;

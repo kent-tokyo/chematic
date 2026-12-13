@@ -6,6 +6,7 @@
 //! the expensive preparation step without changing the existing APIs.
 
 use crate::Mol;
+use crate::binding_helpers::mmff_variant;
 use pyo3::exceptions::{PyIndexError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -116,16 +117,6 @@ fn nested_positions(flat: &[f64]) -> Vec<[f64; 3]> {
             [flat[offset], flat[offset + 1], flat[offset + 2]]
         })
         .collect()
-}
-
-fn mmff_variant(variant: &str) -> PyResult<chematic_ff::rdkit_mmff::MmffVariant> {
-    match variant {
-        "MMFF94" => Ok(chematic_ff::rdkit_mmff::MmffVariant::Mmff94),
-        "MMFF94s" | "MMFF94S" => Ok(chematic_ff::rdkit_mmff::MmffVariant::Mmff94s),
-        _ => Err(PyValueError::new_err(format!(
-            "unsupported MMFF variant {variant:?} (expected \"MMFF94\" or \"MMFF94s\")"
-        ))),
-    }
 }
 
 /// A prepared MMFF94 or UFF force field with mutable coordinates.
