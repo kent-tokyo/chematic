@@ -57,13 +57,16 @@ def validate_search_evidence(item):
         if not isinstance(hits, list):
             return False
         seen = set()
+        previous_score = float('inf')
         for hit in hits:
             if (not isinstance(hit, list) or len(hit) != 2 or type(hit[0]) is not int
                     or hit[0] < 0 or hit[0] >= rows or hit[0] in rejected or hit[0] in seen
                     or isinstance(hit[1], bool) or not isinstance(hit[1], (int, float))
-                    or not math.isfinite(hit[1]) or not 0 <= hit[1] <= 1):
+                    or not math.isfinite(hit[1]) or not item['threshold'] <= hit[1] <= 1
+                    or hit[1] > previous_score):
                 return False
             seen.add(hit[0])
+            previous_score = hit[1]
     return True
 
 
@@ -80,8 +83,11 @@ def compare(left, right):
     if left['schema'] != 'chematic-published-wheel-comparison/1':
         return {'comparable': False, 'error': 'unsupported schema'}, 2
     for item in (left, right):
-        if (not isinstance(item['rows'], int) or item['rows'] < 0
+        if (type(item['rows']) is not int or item['rows'] < 0
                 or not isinstance(item['query_rows'], list)
+                or isinstance(item['threshold'], bool)
+                or not isinstance(item['threshold'], (int, float))
+                or not math.isfinite(item['threshold']) or not 0 <= item['threshold'] <= 1
                 or len(item['smarts_decisions']) != item['rows']
                 or len(item['search_results']) != len(item['query_rows'])):
             return {'comparable': False, 'error': 'incomplete decisions or search results'}, 2
