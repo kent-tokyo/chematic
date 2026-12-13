@@ -578,7 +578,7 @@ fn emit(
 }
 
 // Resolve parent directories for destinations which do not yet exist.
-fn output_identity(path: Option<&Path>) -> Result<Option<String>, String> {
+fn output_identity(path: Option<&Path>) -> Result<Option<Vec<u8>>, String> {
     let Some(path) = path else { return Ok(None) };
     let resolved = if path.exists() {
         std::fs::canonicalize(path).map_err(|e| format!("{}: {e}", path.display()))?
@@ -597,15 +597,30 @@ fn output_identity(path: Option<&Path>) -> Result<Option<String>, String> {
             .map_err(|e| format!("{}: {e}", parent.display()))?
             .join(filename)
     };
-    resolved
-        .to_str()
-        .map(|s| Some(s.to_owned()))
-        .ok_or_else(|| {
-            format!(
-                "{}: checkpoint destination path is not UTF-8",
-                path.display()
-            )
-        })
+    path_identity_bytes(&resolved).map(Some)
+}
+
+fn path_identity_bytes(path: &Path) -> Result<Vec<u8>, String> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        Ok(path.as_os_str().as_bytes().to_vec())
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        Ok(path
+            .as_os_str()
+            .encode_wide()
+            .flat_map(u16::to_le_bytes)
+            .collect())
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        path.to_str()
+            .map(|s| s.as_bytes().to_vec())
+            .ok_or_else(|| format!("{}: destination path cannot be encoded", path.display()))
+    }
 }
 
 // Hash the original file bytes, including compression, in bounded memory.
