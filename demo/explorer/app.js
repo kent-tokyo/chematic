@@ -141,8 +141,8 @@ async function parseChunkInWorker(records, startIndex) {
   return response.records;
 }
 
-async function readSdfBatchInWorker(sdf, offset) {
-  const response = await workerRequest("sdf-batch", { sdf, offset, batchSize: SDF_BATCH_SIZE });
+async function readSdfBatchInWorker(sdf, offset, batchSize) {
+  const response = await workerRequest("sdf-batch", { sdf, offset, batchSize });
   return response.batch;
 }
 
@@ -638,7 +638,7 @@ async function loadSdfText(text) {
   $("explorer-cancel")?.classList.remove("hidden");
   try {
     const outcome = await runSdfBatches({
-      text, signal: controller.signal, owns, batchSize: SDF_BATCH_SIZE,
+      text, signal: controller.signal, owns, batchSize: SDF_BATCH_SIZE, maxRecords: HARD_RECORD_CAP,
       readBatch: readSdfBatchInWorker,
       analyzeBatch: (entries, offset) => parseChunkInWorker(entries.map(sdfEntryToRawRecord), offset),
       yieldControl: () => new Promise((resolve) => setTimeout(resolve, 0)),
@@ -649,9 +649,9 @@ async function loadSdfText(text) {
       },
     });
     if (!owns()) return;
-    if (outcome.status === "cancelled") {
-      const partial = summarizeStreamingBatch({observedInputCount: outcome.observed,
-        completedCount: state.records.length, streamComplete: false, terminalReason: "cancelled"});
+    if (outcome.status === "cancelled" || outcome.status === "client_record_cap") {
+      const partial = summarizeStreamingBatch({observedInputCount: outcome.observed ?? outcome.offset,
+        completedCount: state.records.length, streamComplete: false, terminalReason: outcome.status});
       state.batchOutcome = partial;
       renderAll();
       showStatus(formatStreamingBatchOutcome(partial, {acceptedCount: outcome.accepted, rejectedCount: outcome.rejected}));

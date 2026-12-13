@@ -471,3 +471,26 @@ assert.match(sdfEntryToRawRecord({ input_index: 1, status: 'rejected' }).sourceE
   assert.equal(accounting.unprocessedObservedCount, 1);
   assert.equal(accounting.unreadInput, 'unknown');
 }
+
+// Stop before requesting more records after reaching the configured SDF cap.
+{
+  const requested = [];
+  const outcome = await runSdfBatches({text: '', signal: new AbortController().signal, owns: () => true, batchSize: 2, maxRecords: 3,
+    readBatch: async (_, offset, size) => {
+      requested.push(size);
+      return {schema_version: 1, operation: 'sdf_records_batch', status: 'partial', offset, next_offset: offset + size, record_count: size,
+        records: Array.from({length: size}, (_, i) => ({input_index: offset + i, status: 'accepted', record: {name: '', smiles: 'C'}}))};
+    },
+    analyzeBatch: async (entries) => entries.map((entry) => ({index: entry.input_index, status: 'ok'})),
+    onBatch: () => {}, yieldControl: async () => {}});
+  assert.deepEqual(requested, [2, 1]);
+  assert.equal(outcome.status, 'client_record_cap');
+  assert.equal(outcome.offset, 3);
+}
+{
+  const outcome = await runSdfBatches({text: '', signal: new AbortController().signal, owns: () => true, batchSize: 2, maxRecords: 1,
+    readBatch: async (_, offset, size) => ({schema_version: 1, operation: 'sdf_records_batch', status: 'complete', offset, next_offset: offset + size, record_count: size,
+      records: [{input_index: offset, status: 'accepted', record: {name: '', smiles: 'C'}}]}),
+    analyzeBatch: async () => [{index: 0, status: 'ok'}], onBatch: () => {}, yieldControl: async () => {}});
+  assert.equal(outcome.status, 'complete');
+}

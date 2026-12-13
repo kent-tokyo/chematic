@@ -22,7 +22,7 @@ export function validateSdfBatch(batch, offset, maxBatchSize) {
 }
 
 /** Run SDF batches while ensuring late Worker responses cannot update a newer import. */
-export async function runSdfBatches({ text, signal, owns, readBatch, analyzeBatch, onBatch, yieldControl, batchSize }) {
+export async function runSdfBatches({ text, signal, owns, readBatch, analyzeBatch, onBatch, yieldControl, batchSize, maxRecords = Number.MAX_SAFE_INTEGER }) {
   let offset = 0;
   let accepted = 0;
   let rejected = 0;
@@ -32,12 +32,14 @@ export async function runSdfBatches({ text, signal, owns, readBatch, analyzeBatc
   for (;;) {
     if (!owns()) return result('superseded');
     if (signal.aborted) return result('cancelled');
+    if (offset >= maxRecords) return result('client_record_cap');
+    const requested = Math.min(batchSize, maxRecords - offset);
     let batch;
-    try { batch = await readBatch(text, offset); }
+    try { batch = await readBatch(text, offset, requested); }
     catch (error) { if (!owns()) return result('superseded'); if (signal.aborted) return result('cancelled'); return failure('worker_failure', error, offset); }
     if (!owns()) return result('superseded');
     if (signal.aborted) return result('cancelled');
-    try { validateSdfBatch(batch, offset, batchSize); }
+    try { validateSdfBatch(batch, offset, requested); }
     catch (error) { return failure('invalid_manifest', error, offset); }
     observed = batch.next_offset;
     let records;
