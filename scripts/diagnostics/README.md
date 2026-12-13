@@ -15,3 +15,24 @@ after its finding is recorded.
 `v0_14_0_ez_bound_release_gate_report.py` replays the checked-in v0.13.0 and
 v0.14.0 pipeline rows. Its historical result reports failed release gates;
 moving the script does not reinterpret that result.
+
+## Fingerprint snapshot inspection
+
+`inspect_fingerprint_snapshot.py` verifies the structure and stored checksums of
+Rust `CHFPIDX1` snapshots and Python `CHPYIDX1` envelopes without loading their
+fingerprint arrays. Supply limits for file bytes, fingerprint entries, metadata
+bytes and source records. For example:
+
+```sh
+python scripts/diagnostics/inspect_fingerprint_snapshot.py index.snapshot \
+  --max-file-bytes 1000000000 --max-entries 3000000 \
+  --max-metadata-bytes 100000000 --max-source-records 3000000 \
+  --expect-version 1.3.6 --expect-profile rdkit_ecfp4 --histogram
+```
+
+The JSON report contains counts and hashes, not SMILES or source index arrays.
+Metadata is still decoded in memory under the selected limit, and histogram
+collection visits every fingerprint. The unkeyed checksums detect accidental
+corruption; they do not authenticate data, validate chemistry, prove query
+compatibility, or guarantee a file could not be maliciously changed while read.
+The optional version and profile expectations should match the consuming build.
