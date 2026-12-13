@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Compare batch and opt-in checkpointed timeouts on a development input."""
 import argparse
-import hashlib
 import json
+import sys
 import platform
 from pathlib import Path
 
 import chematic
 from chematic import chematic as extension
 
-
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+# Keep direct execution independent of the current directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_file as digest
 
 
 def main():

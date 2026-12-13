@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Compare timed checked ensembles with and without provisional embeddings."""
 import argparse
-import hashlib
 import json
+import sys
 import platform
 from pathlib import Path
 
@@ -14,9 +14,9 @@ from platinum_development_probe import graph_matches, rms_values
 from platinum_geometry import check_geometry, prepare_geometry_checks
 from platinum_stereo_strict import stereo_violations_strict
 
-
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+# Keep direct execution independent of the current directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_file as digest
 
 
 def screen(molecule, reference, conformers, checks):

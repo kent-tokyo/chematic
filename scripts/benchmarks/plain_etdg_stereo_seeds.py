@@ -2,7 +2,6 @@
 """Recheck the stereo-labeled plain-ETDG sample across five additional seeds."""
 import argparse
 import gzip
-import hashlib
 import json
 import platform
 import sys
@@ -14,13 +13,13 @@ from rdkit.Chem import AllChem
 
 import plain_etdg_wheel_differential as oracle
 
+# Keep direct execution independent of the current directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_file as digest
+
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / 'benchmarks/2026-12-05-plain-etdg'
 SEEDS = (1, 7, 19, 99, 2026)
-
-
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def main():
