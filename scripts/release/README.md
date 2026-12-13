@@ -6,10 +6,8 @@ tagged source, builds and publishes packages, and creates the GitHub Release.
 ## Before tagging
 
 1. Compare public Rust, Python, WASM declarations and shared JSON contracts
-   with the previous published tag. For v1.3.5, use `v1.3.4`. Check
-   Cleanup and the new checked conformer bindings against their documented
-   contracts. See [Cleanup migration](../../docs/reference/cleanup-migration.md)
-   and [checked ensembles](../../docs/reference/checked-conformer-ensembles.md).
+   with the previous published tag. For v1.3.6, use `v1.3.5`. Review
+   the changes and affected format contracts in the [changelog](../../CHANGELOG.md).
 2. Synchronize workspace and package versions, dependency pins, lockfiles,
    citation metadata and release examples. Move the relevant Unreleased notes
    into the versioned CHANGELOG section. Run the
@@ -35,7 +33,7 @@ waiting up to two hours for runs still in progress) and runs the full
 qualification itself only when one of them is missing, failed or cancelled; the
 run summary links the reused runs. Verify
 crates.io checksums and source commit, npm version and integrity, and the
-25 PyPI wheels plus sdist against the build hashes. Check the published wheel
+30 PyPI wheels plus sdist against the build hashes. Check the published wheel
 smoke and chemistry jobs, the GitHub Release and its metadata asset, and the
 version shown on docs.rs and the project site.
 

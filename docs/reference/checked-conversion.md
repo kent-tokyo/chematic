@@ -55,8 +55,12 @@ are compared by atom order with a 0.001 Å tolerance. These are chematic
 read-back checks, not a guarantee of how another reader interprets the file.
 
 Existing strict users who need to retain SDF identifiers stored in data fields
-should migrate to `strict+properties` and handle newly rejected records. The
-same policy syntax works in Rust, Python, WASM and the checked CLI.
+can use `strict+properties` and handle newly rejected records. The same
+policy syntax works in Python, WASM and the checked CLI. In Rust, pass
+`HubCheckOptions::parse("strict+properties")` (or construct
+`HubCheckOptions` directly) to `hub_convert_checked_with_options`. The
+reported Rust `policy` is the chemical policy; each record's acceptance
+also accounts for the required fields.
 
 ## What it catches
 

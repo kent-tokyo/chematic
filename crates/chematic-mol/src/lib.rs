@@ -175,14 +175,15 @@ pub use jaguar::{
 };
 pub mod hub;
 pub use hub::{
-    CheckedMol2OrMol, HUB_FORMATS, HubCheckPolicy, HubCheckedConversion, HubCheckedMol2Conversion,
-    HubCheckedMol2Record, HubCheckedRecord, HubChemicalPolicy, HubError, HubFieldCheck, HubFormat,
-    HubFrames, HubMol2CheckOptions, HubMol2ConversionReport, HubMol2StructureReport, HubOptions,
-    HubRequiredFields, HubResidueAtom, HubStructure, cdx_to_cdxml, cdxml_to_cdx,
-    hub_check_structure, hub_convert, hub_convert_bytes, hub_convert_checked,
-    hub_convert_to_mol2_checked, hub_convert_to_mol2_with_report, hub_detect_format,
-    hub_detect_output_program, hub_format, hub_formats_json, hub_read, hub_read_bytes,
-    hub_smiles_to_mol2_3d_checked, hub_smiles_to_mol2_or_mol_checked, hub_write, hub_write_bytes,
+    CheckedMol2OrMol, HUB_FORMATS, HubCheckOptions, HubCheckPolicy, HubCheckedConversion,
+    HubCheckedMol2Conversion, HubCheckedMol2Record, HubCheckedRecord, HubError, HubFieldCheck,
+    HubFormat, HubFrames, HubMol2CheckOptions, HubMol2ConversionReport, HubMol2StructureReport,
+    HubOptions, HubRequiredFields, HubResidueAtom, HubStructure, cdx_to_cdxml, cdxml_to_cdx,
+    hub_check_structure, hub_check_structure_with_options, hub_convert, hub_convert_bytes,
+    hub_convert_checked, hub_convert_checked_with_options, hub_convert_to_mol2_checked,
+    hub_convert_to_mol2_with_report, hub_detect_format, hub_detect_output_program, hub_format,
+    hub_formats_json, hub_read, hub_read_bytes, hub_smiles_to_mol2_3d_checked,
+    hub_smiles_to_mol2_or_mol_checked, hub_write, hub_write_bytes,
 };
 pub mod molpro;
 pub use molpro::{
