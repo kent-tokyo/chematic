@@ -31,6 +31,11 @@ import urllib.request
 
 import numpy as np
 
+if __package__:
+    from .format_comparison import close
+else:
+    from format_comparison import close
+
 PROBE = "target/release/examples/castep_probe"
 AIIDA = "523a5b46309eea95191fedb5c37124dd00a6477f"
 AIIDA_URL = f"https://gitlab.com/api/v4/projects/bz1%2Faiida-castep/repository/archive.tar.gz?sha={AIIDA}"
@@ -48,9 +53,6 @@ def corpus(cache):
     return sorted(root.glob("*/tests/data/**/*.castep")) + [md]
 
 
-def close(a, b, tol):
-    a, b = np.asarray(a, float), np.asarray(b, float)
-    return a.shape == b.shape and bool(np.all(np.abs(a - b) <= tol))
 
 
 def compare_ase(path, frames, counts, failures):
