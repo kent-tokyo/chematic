@@ -1,7 +1,7 @@
 use super::*;
-use pyo3::types::{PyBool, PyBytes, PyInt};
+use pyo3::types::{PyBool, PyBytes};
 fn integer(value: &Bound<'_, PyAny>) -> PyResult<usize> {
-    if value.is_instance_of::<PyBool>() || !value.is_instance_of::<PyInt>() {
+    if !crate::binding_helpers::is_nonbool_int(value) {
         return Err(PyValueError::new_err(
             "expected a nonnegative integer, excluding bool",
         ));
