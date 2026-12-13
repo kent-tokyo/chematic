@@ -857,72 +857,60 @@ jobs:
       # them, so a real wasm32-unknown-unknown regression -- like issue #219's
       # Instant::now() panicking under real WASM, which no native `cargo test`
       # run could ever catch -- could ship silently. This job is that backstop.
-      - name: Build Node WASM and precompile Lite
+      - name: Build Node, Web, and Lite WASM packages
         run: |
+          wait_for_bindgen() {
+            while [[ ! -f "$1" ]] && kill -0 "$2" 2>/dev/null; do
+              sleep 1
+            done
+          }
+
           (
             cd crates/chematic-wasm
             wasm-pack build --target nodejs --out-dir pkg-node --release -- --features surface,trajectory,standard-inchi
           ) > "$RUNNER_TEMP/chematic-wasm-node.log" 2>&1 &
           node_build=$!
-          # Bindgen writes the file after Cargo releases the target directory.
-          # Compile Lite while Binaryen optimizes the full Node package.
-          node_wasm=crates/chematic-wasm/pkg-node/chematic_wasm_bg.wasm
-          while [[ ! -f "$node_wasm" ]] && kill -0 "$node_build" 2>/dev/null; do
-            sleep 1
-          done
 
-          build_result=0
-          if [[ -f "$node_wasm" ]]; then
-            (
-              cd crates/chematic-wasm-lite
-              cargo build --lib --release --target wasm32-unknown-unknown --locked
-            ) || build_result=$?
-          fi
-          wait "$node_build" || build_result=$?
-          echo "::group::Build Node WASM"
-          cat "$RUNNER_TEMP/chematic-wasm-node.log"
-          echo "::endgroup::"
-          exit "$build_result"
-      - name: Node integration tests (nodejs target)
-        run: |
-          for f in crates/chematic-wasm/tests/*.test.mjs; do
-            case "$f" in
-              *_web_target.test.mjs) continue ;; # needs pkg-web, built below
-            esac
-            echo "::group::$f"
-            node "$f"
-            echo "::endgroup::"
-          done
-      - name: Build Web and Lite WASM packages
-        run: |
-          # The full Node build already compiled the full crate and installed
-          # the packaging tools. Web optimization can overlap the Lite build.
+          # Bindgen writes this after Cargo releases the shared target lock.
+          # Start Web packaging while Binaryen still optimizes the Node package.
+          wait_for_bindgen crates/chematic-wasm/pkg-node/chematic_wasm_bg.wasm "$node_build"
           (
             cd crates/chematic-wasm
-            wasm-pack build --target web --out-dir pkg-web --release -- --features surface,trajectory,standard-inchi
+            WASM_PACK_CACHE="$RUNNER_TEMP/wasm-pack-web" \
+              wasm-pack build --target web --out-dir pkg-web --release -- --features surface,trajectory,standard-inchi
           ) > "$RUNNER_TEMP/chematic-wasm-web.log" 2>&1 &
           web_build=$!
-          # Wait for wasm-bindgen output so the Web Cargo build gets the
-          # shared target lock before the slower Lite Cargo build.
-          web_wasm=crates/chematic-wasm/pkg-web/chematic_wasm_bg.wasm
-          while [[ ! -f "$web_wasm" ]] && kill -0 "$web_build" 2>/dev/null; do
-            sleep 1
-          done
+
+          # Let Web reuse the full crate before Lite changes the feature set.
+          # Each concurrent installer uses its own wasm-pack binary cache.
+          wait_for_bindgen crates/chematic-wasm/pkg-web/chematic_wasm_bg.wasm "$web_build"
           (
             cd crates/chematic-wasm-lite
-            wasm-pack build --target nodejs --out-dir pkg-node --release
+            WASM_PACK_CACHE="$RUNNER_TEMP/wasm-pack-lite" \
+              wasm-pack build --target nodejs --out-dir pkg-node --release
           ) > "$RUNNER_TEMP/chematic-wasm-lite.log" 2>&1 &
           lite_build=$!
 
           build_result=0
+          wait "$node_build" || build_result=$?
           wait "$web_build" || build_result=$?
           wait "$lite_build" || build_result=$?
-          for package in web lite; do
+          for package in node web lite; do
             echo "::group::Build $package"
             cat "$RUNNER_TEMP/chematic-wasm-$package.log"
             echo "::endgroup::"
           done
           exit "$build_result"
+      - name: Node integration tests (nodejs target)
+        run: |
+          for f in crates/chematic-wasm/tests/*.test.mjs; do
+            case "$f" in
+              *_web_target.test.mjs) continue ;; # run by the Web-target smoke step
+            esac
+            echo "::group::$f"
+            node "$f"
+            echo "::endgroup::"
+          done
       - name: Lite package matches the full package and stays small
         run: node crates/chematic-wasm-lite/tests/lite_parity.test.mjs
       - name: Python and WASM declaration compatibility
