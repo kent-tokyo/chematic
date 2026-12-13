@@ -776,3 +776,6 @@ assert.match(sdfEntryToRawRecord({ input_index: 1, status: 'rejected' }).sourceE
   session.close(2);
   assert.throws(() => session.get(2), /unavailable/);
 }
+
+// Keep the additional reliability regressions in the existing fast CI step.
+await import('./reliability.test.mjs');

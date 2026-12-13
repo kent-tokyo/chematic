@@ -1,3 +1,5 @@
+import { preservesSourceMetadata } from './source-metadata.js';
+
 /** Validate the SDF Worker manifest before any rows are accepted. */
 export function validateSdfBatch(batch, offset, maxBatchSize) {
   if (!batch || batch.schema_version !== 1 || batch.operation !== 'sdf_records_batch'
@@ -29,6 +31,9 @@ export function validateSdfBatch(batch, offset, maxBatchSize) {
 
 /** Run SDF batches while ensuring late Worker responses cannot update a newer import. */
 export async function runSdfBatches({ text, signal, owns, readBatch, analyzeBatch, onBatch, yieldControl, batchSize, maxRecords = Number.MAX_SAFE_INTEGER }) {
+  if (!Number.isSafeInteger(batchSize) || batchSize < 1 || !Number.isSafeInteger(maxRecords) || maxRecords < 0) {
+    throw new RangeError('SDF batch size and record limit are invalid.');
+  }
   let offset = 0;
   let accepted = 0;
   let rejected = 0;
@@ -55,7 +60,14 @@ export async function runSdfBatches({ text, signal, owns, readBatch, analyzeBatc
     if (signal.aborted) return result('cancelled');
     if (!Array.isArray(records) || records.length !== batch.records.length
         || records.some((record, i) => !record || record.index !== batch.records[i].input_index
-          || !['ok', 'error'].includes(record.status))) {
+          || !['ok', 'error'].includes(record.status)
+          || (batch.records[i].status === 'rejected' && record.status !== 'error')
+          || (batch.records[i].status === 'accepted' && !preservesSourceMetadata({
+            sourceProperties: batch.records[i].record.properties,
+            sourceStereoDiagnostics: batch.records[i].record.stereo_diagnostics,
+          }, record))
+          || (batch.records[i].status === 'rejected' && typeof batch.records[i].error === 'string'
+              && batch.records[i].error.trim() && record.errorMessage !== batch.records[i].error))) {
       return failure('invalid_manifest', 'SDF analysis returned invalid or out-of-order records.', batch.next_offset);
     }
     accepted += records.filter((record) => record.status === 'ok').length;
