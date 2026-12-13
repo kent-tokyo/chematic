@@ -26,3 +26,17 @@ def test_output_alias_is_rejected_before_opening_data(tmp_path, alias):
     assert 'output must not refer' in result.stderr
     assert corpus.read_bytes() == b'C\n'
     assert wheel.read_bytes() == b'wheel'
+
+
+def test_corpus_sample_is_bounded_but_hash_covers_the_full_file(tmp_path):
+    import hashlib
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('wheel_bench', SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    source = tmp_path / 'mixed.smi'
+    raw = b' C label\r\n\rCC bad-name-\xff\rN\nO\n'
+    source.write_bytes(raw)
+    rows, digest = module.read_corpus_sample(source, 2)
+    assert rows == ['C', 'CC']
+    assert digest == hashlib.sha256(raw).hexdigest()
