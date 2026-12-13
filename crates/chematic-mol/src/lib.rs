@@ -24,6 +24,7 @@ pub use bigsmiles::{
 };
 pub mod bgf;
 mod element_symbol;
+mod json_bond_order;
 pub use bgf::{
     BgfAtom, BgfAtomKind, BgfConnectivity, BgfError, BgfLimits, BgfRecord, bgf_record_from_json,
     parse_bgf, parse_bgf_with_limits, write_bgf,
