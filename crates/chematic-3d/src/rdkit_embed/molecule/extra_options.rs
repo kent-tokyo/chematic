@@ -175,9 +175,12 @@ impl RdkitEmbedExtraOptions {
     }
 
     fn validate(&self) -> Result<(), RdkitEmbedError> {
-        if !self.box_size_mult.is_finite() || self.box_size_mult == 0.0 {
+        if !self.box_size_mult.is_finite()
+            || self.box_size_mult == 0.0
+            || !self.box_size().is_finite()
+        {
             return Err(RdkitEmbedError::RdkitException(
-                "bad boxSize: boxSizeMult must be finite and non-zero".into(),
+                "bad boxSize: boxSizeMult and derived box size must be finite and non-zero".into(),
             ));
         }
         if !(self.optimizer_force_tol.is_finite() && self.optimizer_force_tol > 0.0) {
@@ -469,6 +472,23 @@ mod tests {
 
     fn mh(smiles: &str) -> Molecule {
         chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap())
+    }
+
+    #[test]
+    fn random_coordinate_box_rejects_overflow() {
+        let invalid = RdkitEmbedExtraOptions::default()
+            .with_random_coords(true)
+            .with_box_size_mult(f64::MAX);
+        assert!(matches!(
+            invalid.validate(),
+            Err(RdkitEmbedError::RdkitException(_))
+        ));
+        assert!(matches!(
+            rdkit_embed_molecule_ext(&mh("CC"), &RdkitEmbedOptions::default(), &invalid),
+            Err(RdkitEmbedError::RdkitException(_))
+        ));
+        let valid = RdkitEmbedExtraOptions::default().with_box_size_mult(-f64::MAX);
+        assert!(valid.validate().is_ok());
     }
 
     #[test]
