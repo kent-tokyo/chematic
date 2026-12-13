@@ -62,3 +62,6 @@ required-features = ["diagnostics"]
 [[example]]
 name = "rdkit_ecfp4_bitexact_matrix_dump"
 required-features = ["diagnostics"]
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tempfile = "3"
