@@ -181,43 +181,7 @@ pub fn canonicalize_smiles_batch_json(
     let smiles_vec = split_bounded_batch(smiles_batch, delimiter, "smiles_batch")?;
     let canonicalizer = chematic_smiles::SmilesBatchCanonicalizer::default();
     let result = canonicalizer.canonicalize_with_result(smiles_vec);
-    let all_succeeded = result.all_succeeded();
-    let output: Vec<serde_json::Value> = result
-        .records
-        .into_iter()
-        .map(|record| match record.result {
-            chematic_smiles::BatchCanonicalization::Accepted { canonical_smiles } => {
-                serde_json::json!({
-                    "input_index": record.input_index,
-                    "input": record.input,
-                    "status": "accepted",
-                    "canonical_smiles": canonical_smiles,
-                    "error": null,
-                    "error_stage": null,
-                })
-            }
-            chematic_smiles::BatchCanonicalization::Rejected { error } => serde_json::json!({
-                "input_index": record.input_index,
-                "input": record.input,
-                "status": "rejected",
-                "error": error,
-                "error_stage": "parse",
-            }),
-        })
-        .collect();
-    let manifest = serde_json::json!({
-        "schema_version": 1,
-        "operation": "canonicalize_smiles",
-        "status": "complete",
-        "record_count": output.len(),
-        "input_count": result.input_count,
-        "accepted_count": result.accepted_count,
-        "rejected_count": result.rejected_count,
-        "refused_count": result.refused_count,
-        "skipped_count": result.skipped_count,
-        "all_succeeded": all_succeeded,
-        "records": output,
-    });
+    let manifest = chematic_smiles::batch_json::batch(&result);
     let json = serde_json::to_string(&manifest)
         .map_err(|error| JsValue::from_str(&format!("JSON serialization failed: {error}")))?;
     if json.len() > WORKFLOW_MAX_INPUT_BYTES {
@@ -245,49 +209,10 @@ impl Default for SmilesBatchStreamHandle {
     }
 }
 
-fn stream_record_json(record: &chematic_smiles::BatchCanonicalRecord) -> serde_json::Value {
-    match &record.result {
-        chematic_smiles::BatchCanonicalization::Accepted { canonical_smiles } => {
-            serde_json::json!({
-                "input_index": record.input_index,
-                "input": record.input,
-                "status": "accepted",
-                "canonical_smiles": canonical_smiles,
-                "error": null,
-                "error_stage": null,
-            })
-        }
-        chematic_smiles::BatchCanonicalization::Rejected { error } => serde_json::json!({
-            "input_index": record.input_index,
-            "input": record.input,
-            "status": "rejected",
-            "error": error,
-            "error_stage": "parse",
-        }),
-    }
-}
-
 fn stream_manifest_json(
     result: chematic_smiles::BatchCanonicalStreamResult,
 ) -> Result<String, JsValue> {
-    let complete = result.stream_complete;
-    let manifest = serde_json::json!({
-        "schema_version": 1,
-        "operation": "canonicalize_smiles_stream",
-        "input_kind": "unknown_length_stream",
-        "status": if complete { "complete" } else { "incomplete" },
-        "observed_input_count": result.observed_input_count,
-        "completed_count": result.records.len(),
-        "accepted_count": result.accepted_count,
-        "rejected_count": result.rejected_count,
-        "refused_count": 0,
-        "skipped_count": 0,
-        "unprocessed_observed_count": result.unprocessed_observed_count,
-        "unread_input": if complete { serde_json::json!(0) } else { serde_json::json!("unknown") },
-        "all_succeeded": result.all_succeeded(),
-        "terminal_reason": result.terminal_reason.map(|reason| reason.as_str()),
-        "records": result.records.iter().map(stream_record_json).collect::<Vec<_>>(),
-    });
+    let manifest = chematic_smiles::batch_json::stream(&result);
     let json = serde_json::to_string(&manifest)
         .map_err(|error| JsValue::from_str(&format!("JSON serialization failed: {error}")))?;
     if json.len() > WORKFLOW_MAX_INPUT_BYTES {
@@ -325,8 +250,12 @@ impl SmilesBatchStreamHandle {
             .stream
             .as_mut()
             .ok_or_else(|| JsValue::from_str("stream is already terminal"))?;
-        serde_json::to_string(&stream.process_next().map(stream_record_json))
-            .map_err(|error| JsValue::from_str(&format!("JSON serialization failed: {error}")))
+        serde_json::to_string(
+            &stream
+                .process_next()
+                .map(chematic_smiles::batch_json::record),
+        )
+        .map_err(|error| JsValue::from_str(&format!("JSON serialization failed: {error}")))
     }
 
     /// Mark EOF and process every observed pending row into a complete manifest.

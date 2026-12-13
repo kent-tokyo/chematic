@@ -28,6 +28,8 @@
 
 mod allene;
 pub mod batch;
+#[cfg(feature = "batch-json")]
+pub mod batch_json;
 pub mod canonical;
 mod canonical_automorphism;
 mod canonical_partition;
