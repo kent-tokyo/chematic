@@ -67,7 +67,7 @@ fn numbers<const N: usize>(tokens: &[&str], line: usize) -> Result<[FractNumber;
         .map_err(|_| error(line, "wrong numeric field count"))
 }
 fn check_line(line: &str, number: usize, limits: &FractParseLimits) -> Result<(), FractError> {
-    if line.len() > limits.max_line_len || line.chars().any(|c| c.is_control() && c != '\t') {
+    if crate::line_limits::invalid_line(line, limits.max_line_len) {
         return Err(error(
             number,
             "control character or line length limit exceeded",
