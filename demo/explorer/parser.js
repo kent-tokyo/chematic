@@ -144,6 +144,12 @@ export function csvRowsToRawRecords(rows, smilesCol, nameCol) {
   return rows.slice(1).map((row) => csvRowToRawRecord(row, smilesCol, nameCol)).filter(Boolean);
 }
 
+/** Retain a recognized name column after a manual SMILES column choice. */
+export function csvRowsFromColumnChoice(rows, smilesCol) {
+  const { nameCol } = detectColumns(rows[0]);
+  return csvRowsToRawRecords(rows, smilesCol, nameCol === smilesCol ? null : nameCol);
+}
+
 /**
  * Parse `.smi`/newline-SMILES text: one record per non-blank line, SMILES
  * first, an optional whitespace-separated name as the remainder of the

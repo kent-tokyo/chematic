@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } =
+const { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowsFromColumnChoice, csvRowToRawRecord, parseSmiFileText } =
   await import(path.join(__dirname, "..", "parser.js"));
 const { awaitOwned, SUPERSEDED, trackReaderCancellation } = await import(path.join(__dirname, "..", "import-ownership.js"));
 const { runImportChunks, validateImportResponse } = await import(path.join(__dirname, "..", "import-chunks.js"));
@@ -531,4 +531,11 @@ console.log("\nexplorer.test.mjs: all assertions passed");
   tracking.dispose();
   controller.abort();
   assert.equal(calls, 0);
+}
+
+// Choosing an unconventional SMILES header must retain recognized names.
+{
+  const rows = parseCsvText('molecule,name\nCCO,ethanol\n');
+  assert.deepEqual(csvRowsFromColumnChoice(rows, 0), [{name: 'ethanol', smiles: 'CCO', sourceLine: 2}]);
+  assert.deepEqual(csvRowsFromColumnChoice(rows, 1), [{name: '', smiles: 'ethanol', sourceLine: 2}]);
 }
