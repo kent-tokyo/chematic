@@ -37,3 +37,14 @@ unpinned runs with uncontrolled caching should not be generalized to production 
 Reproduce using `scripts/benchmarks/bench_python_index_snapshot.py` with a
 locally installed candidate wheel, running `--phase build` and `--phase load`
 in separate processes and recording the wheel hash and host externally.
+
+Check comparability and recompute the medians from the retained records:
+
+```sh
+python3 scripts/benchmarks/verify_python_index_snapshot.py \
+  benchmarks/2026-12-12-python-snapshot-pilot/{build,load}-{1,2,3}.json.gz
+```
+
+The verifier rejects differing input, query results, snapshot identity and run
+settings; it does not establish independent chemical correctness or cold-cache
+performance.
