@@ -30,6 +30,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
+import os
 import platform
 import random
 import sys
@@ -39,8 +41,62 @@ REPO = Path(__file__).resolve().parents[2]
 CORPUS = REPO / "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi"
 
 
-def max_delta(a, b) -> float:
-    return max((abs(x - y) for p, q in zip(a, b) for x, y in zip(p, q)), default=0.0)
+def max_delta(a, b, *, rows=None, columns=None) -> float:
+    """Maximum absolute component delta; reject incomplete or nonfinite matrices."""
+    if not isinstance(a, (list, tuple)) or not isinstance(b, (list, tuple)):
+        raise ValueError("matrix must be a sequence")
+    if not a or len(a) != len(b) or (rows is not None and len(a) != rows):
+        raise ValueError("matrix row count mismatch or empty")
+    if not isinstance(a[0], (list, tuple)):
+        raise ValueError("matrix row must be a sequence")
+    expected_width = columns if columns is not None else len(a[0])
+    if expected_width < 1:
+        raise ValueError("matrix rows must not be empty")
+    delta = 0.0
+    for left, right in zip(a, b, strict=True):
+        if not isinstance(left, (list, tuple)) or not isinstance(right, (list, tuple)):
+            raise ValueError("matrix row must be a sequence")
+        if len(left) != expected_width or len(right) != expected_width:
+            raise ValueError("matrix column count mismatch")
+        for x, y in zip(left, right, strict=True):
+            if isinstance(x, bool) or isinstance(y, bool) or not isinstance(x, (int, float)) or not isinstance(y, (int, float)):
+                raise ValueError("matrix component must be numeric")
+            if not finite_number(x) or not finite_number(y):
+                raise ValueError("matrix component must be finite")
+            component = abs(x - y)
+            if not math.isfinite(component):
+                raise ValueError("matrix difference overflow")
+            delta = max(delta, component)
+    return delta
+
+
+def finite_number(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+def paths_alias(first, second):
+    if first.resolve() == second.resolve():
+        return True
+    try:
+        return os.path.samefile(first, second)
+    except FileNotFoundError:
+        return False
+
+
+def sampled_rows(lines, sample, seed=7):
+    """Sample original zero-based nonempty-corpus indices, not shuffled positions."""
+    return random.Random(seed).sample(list(enumerate(lines)), sample)
+
+
+def invalid_required_lanes(lanes, required):
+    return [name for name in required if lanes[name]["compared"] == 0
+            or lanes[name]["matched"] != lanes[name]["compared"]
+            or (name == "mmff_energy" and lanes[name]["numeric_compared"] == 0)]
 
 
 def rdkit_reference(smiles_rows, args):
@@ -83,13 +139,14 @@ def rdkit_reference(smiles_rows, args):
 def compare_chematic(reference, args):
     import chematic
 
-    lanes = {name: {"compared": 0, "matched": 0, "max_delta": 0.0, "mismatches": []}
+    lanes = {name: {"compared": 0, "matched": 0, "numeric_compared": 0, "max_delta": 0.0, "mismatches": []}
              for name in ("bounds", "etkdg", "mmff_energy", "mmff_optimize")}
 
-    def record(lane, ok, index, **detail):
+    def record(lane, ok, index, *, numeric=False, **detail):
         entry = lanes[lane]
         entry["compared"] += 1
         entry["matched"] += bool(ok)
+        entry["numeric_compared"] += bool(numeric)
         if "delta" in detail:
             entry["max_delta"] = max(entry["max_delta"], detail["delta"])
         if not ok and len(entry["mismatches"]) < args.keep:
@@ -97,7 +154,18 @@ def compare_chematic(reference, args):
 
     for row in reference:
         index = row["index"]
-        mol = chematic.from_smiles(row["smiles"]).add_hydrogens()
+        try:
+            max_delta(row["coords"], row["coords"], columns=3)
+        except (KeyError, TypeError, ValueError) as exc:
+            for lane in lanes:
+                record(lane, False, index, error=f"invalid reference coordinates: {exc}")
+            continue
+        try:
+            mol = chematic.from_smiles(row["smiles"]).add_hydrogens()
+        except Exception as exc:
+            for lane in lanes:
+                record(lane, False, index, error=f"input: {type(exc).__name__}: {exc}")
+            continue
         if row.get("bounds") is not None:
             # Diagnostic: the smoothed distance bounds, compared bit for bit.
             try:
@@ -105,18 +173,24 @@ def compare_chematic(reference, args):
             except Exception as exc:  # recorded, not raised
                 record("bounds", False, index, error=f"{type(exc).__name__}: {exc}")
             else:
-                delta = max_delta(bounds, row["bounds"])
-                record("bounds", delta == 0.0, index, delta=delta)
+                try:
+                    n = len(row["coords"])
+                    delta = max_delta(bounds, row["bounds"], rows=n, columns=n)
+                except (TypeError, ValueError) as exc:
+                    record("bounds", False, index, error=str(exc))
+                else:
+                    record("bounds", delta == 0.0, index, numeric=True, delta=delta)
         try:
             got = mol.rdkit_embed(random_seed=42)
         except Exception as exc:  # recorded, not raised
             record("etkdg", False, index, error=f"{type(exc).__name__}: {exc}")
         else:
-            if len(got) != len(row["coords"]):
-                record("etkdg", False, index, error="shape")
+            try:
+                delta = max_delta(got, row["coords"], rows=len(row["coords"]), columns=3)
+            except (TypeError, ValueError) as exc:
+                record("etkdg", False, index, error=str(exc))
             else:
-                delta = max_delta(got, row["coords"])
-                record("etkdg", delta < args.tol, index, delta=delta)
+                record("etkdg", delta < args.tol, index, numeric=True, delta=delta)
 
         expected = row["mmff"]
         try:
@@ -124,22 +198,43 @@ def compare_chematic(reference, args):
         except ValueError as exc:
             record("mmff_energy", expected is None, index, error=f"chematic refused: {exc}")
             continue
+        except Exception as exc:
+            record("mmff_energy", False, index, error=f"{type(exc).__name__}: {exc}")
+            continue
         if expected is None:
             record("mmff_energy", False, index, error="RDKit refused, chematic typed")
             continue
+        if not finite_number(energy) or not finite_number(expected["energy"]):
+            record("mmff_energy", False, index, error="non-finite or invalid energy")
+            continue
         delta = abs(energy - expected["energy"])
-        record("mmff_energy", delta <= 1e-6 * max(1.0, abs(expected["energy"])), index, delta=delta)
+        if not math.isfinite(delta):
+            record("mmff_energy", False, index, error="energy difference overflow")
+            continue
+        record("mmff_energy", delta <= 1e-6 * max(1.0, abs(expected["energy"])), index, numeric=True, delta=delta)
         try:
             status, opt_energy, opt_coords = mol.rdkit_mmff_optimize(row["coords"], max_iters=args.max_iters)
         except ValueError as exc:
             record("mmff_optimize", False, index, error=str(exc))
             continue
+        except Exception as exc:
+            record("mmff_optimize", False, index, error=f"{type(exc).__name__}: {exc}")
+            continue
+        if not finite_number(opt_energy) or not finite_number(expected["opt_energy"]):
+            record("mmff_optimize", False, index, error="non-finite or invalid optimized energy")
+            continue
         d_energy = abs(opt_energy - expected["opt_energy"])
-        d_coords = max_delta(opt_coords, expected["opt_coords"])
-        ok = (status == expected["status"]
+        try:
+            if not math.isfinite(d_energy):
+                raise ValueError("optimized energy difference overflow")
+            d_coords = max_delta(opt_coords, expected["opt_coords"], rows=len(row["coords"]), columns=3)
+        except (TypeError, ValueError) as exc:
+            record("mmff_optimize", False, index, error=str(exc))
+            continue
+        ok = (type(status) is int and type(expected["status"]) is int and status == expected["status"]
               and d_energy <= 1e-4 * max(1.0, abs(expected["opt_energy"]))
               and d_coords < args.opt_tol)
-        record("mmff_optimize", ok, index, delta=d_coords, energy_delta=d_energy,
+        record("mmff_optimize", ok, index, numeric=True, delta=d_coords, energy_delta=d_energy,
                status=[status, expected["status"]])
     return lanes, chematic.__version__, chematic.__file__
 
@@ -158,15 +253,25 @@ def main() -> int:
                     help="exit 1 unless every compared molecule matches in this lane")
     args = ap.parse_args()
 
+    if args.sample < 1 or args.keep < 0 or args.max_iters < 1:
+        ap.error("sample and max-iters must be positive and keep must be nonnegative")
+    if not math.isfinite(args.tol) or args.tol <= 0 or not math.isfinite(args.opt_tol) or args.opt_tol <= 0:
+        ap.error("coordinate tolerances must be finite and positive")
+    if paths_alias(args.output, CORPUS) or (args.reference and (
+        paths_alias(args.reference, args.output) or paths_alias(args.reference, CORPUS))):
+        ap.error("output, reference and corpus paths must differ")
+
     from rdkit import rdBase
 
     lines = [line.split()[0] for line in CORPUS.read_text().splitlines() if line.strip()]
-    rows = list(enumerate(random.Random(7).sample(lines, args.sample)))
+    if args.sample > len(lines):
+        ap.error("sample exceeds the number of nonempty corpus rows")
+    rows = sampled_rows(lines, args.sample)
     reference, excluded = rdkit_reference(rows, args)
     if args.reference:
         args.reference.write_text(json.dumps({"rdkit": rdBase.rdkitVersion, "platform": platform.platform(),
                                               "machine": platform.machine(), "max_iters": args.max_iters,
-                                              "rows": reference}))
+                                              "rows": reference}, allow_nan=False))
     lanes, version, path = compare_chematic(reference, args)
     result = {
         "artifact": "python",
@@ -187,10 +292,10 @@ def main() -> int:
         "excluded": excluded,
         "lanes": lanes,
     }
-    args.output.write_text(json.dumps(result, indent=1) + "\n")
+    args.output.write_text(json.dumps(result, indent=1, allow_nan=False) + "\n")
     for name, lane in lanes.items():
         print(json.dumps({"lane": name, **{k: lane[k] for k in ("compared", "matched", "max_delta")}}))
-    failed = [name for name in args.require if lanes[name]["matched"] != lanes[name]["compared"]]
+    failed = invalid_required_lanes(lanes, args.require)
     if failed:
         print(f"required lanes with mismatches: {failed}", file=sys.stderr)
         return 1
