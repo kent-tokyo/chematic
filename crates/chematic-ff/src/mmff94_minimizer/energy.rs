@@ -1,3 +1,5 @@
+use crate::vector3::{cross, dist, dot as dot3, sub as sub3};
+
 // ─── Energy components ───────────────────────────────────────────────────────
 
 fn total_energy(
@@ -382,13 +384,6 @@ fn mmff94_vdw_radial_derivative(r: f64, r_star: f64, epsilon: f64) -> f64 {
 
 // ─── Geometry helpers ─────────────────────────────────────────────────────────
 
-#[inline]
-fn dist(a: [f64; 3], b: [f64; 3]) -> f64 {
-    let dx = a[0] - b[0];
-    let dy = a[1] - b[1];
-    let dz = a[2] - b[2];
-    (dx * dx + dy * dy + dz * dz).sqrt()
-}
 
 #[inline]
 fn cos_angle(a: [f64; 3], b: [f64; 3], c: [f64; 3]) -> f64 {
@@ -527,23 +522,3 @@ fn dual_dihedral(i: [f64; 3], j: [f64; 3], k: [f64; 3], l: [f64; 3]) -> Dual12 {
     );
     dual_atan2(y, x)
 }
-
-#[inline]
-fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    ]
-}
-
-#[inline]
-fn sub3(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-
-#[inline]
-fn dot3(a: [f64; 3], b: [f64; 3]) -> f64 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-
