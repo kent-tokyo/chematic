@@ -42,10 +42,12 @@ Apple M4 1台・シングルスレッドで、公開済みの wheel（RDKit 2026
 ## インストール
 
 ```bash
-pip install chematic
+python -m pip install chematic
 cargo add chematic --features "smiles,perception,chem,threed,fp"
 npm install @kent-tokyo/chematic
 ```
+
+[インストールと Node.js での初期化](docs/getting_started/installation.md)
 
 Python wheelはC/C++コンパイラを必要とせず、ブラウザではWebAssemblyを使って端末内で分子を処理できます。
 
@@ -103,15 +105,22 @@ print(mol.has_substructure("[OH]"))
 ```rust
 use chematic::smiles::parse;
 
-let mol = parse("c1ccccc1").expect("valid SMILES");
-println!("{}", mol.atom_count());
+fn main() {
+    let mol = parse("c1ccccc1").expect("valid SMILES");
+    println!("{}", mol.atom_count()); // 6
+}
 ```
 
 ```js
 import init, { parse_smiles, get_descriptors_json } from "@kent-tokyo/chematic";
 
 await init();
-console.log(JSON.parse(get_descriptors_json(parse_smiles("CCO"))));
+const mol = parse_smiles("CCO");
+try {
+  console.log(JSON.parse(get_descriptors_json(mol)));
+} finally {
+  mol.free();
+}
 ```
 
 `rdkit_compat`の互換範囲は文書化されています。未対応オプションは近似せず、

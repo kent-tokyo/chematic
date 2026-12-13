@@ -24,7 +24,11 @@ aspirin.toSvg();                                // "<svg ..."
 const alerts = new SmartsSet(["[N+](=O)[O-]", "C(=O)Cl"]);
 alerts.matches(aspirin);                        // Uint32Array [] (pattern indices)
 
-tanimoto(aspirin.ecfp4(), parseSmiles("Oc1ccccc1C(=O)O").ecfp4());
+const salicylicAcid = parseSmiles("Oc1ccccc1C(=O)O");
+console.log(tanimoto(aspirin.ecfp4(), salicylicAcid.ecfp4()));
+salicylicAcid.free();
+alerts.free();
+aspirin.free();
 ```
 
 | API | Returns |

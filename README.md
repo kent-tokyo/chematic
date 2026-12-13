@@ -41,10 +41,12 @@ Medians of fresh-process runs on one Apple M4, single thread, using the publishe
 ## Install
 
 ```bash
-pip install chematic
+python -m pip install chematic
 cargo add chematic --features "smiles,perception,chem,threed,fp"
 npm install @kent-tokyo/chematic
 ```
+
+[Installation and Node.js setup](docs/getting_started/installation.md)
 
 The Python wheels install without a C/C++ compiler. In the browser, WebAssembly processes molecules on the user's device.
 
@@ -106,8 +108,10 @@ print(mol.has_substructure("[OH]"))
 ```rust
 use chematic::smiles::parse;
 
-let mol = parse("c1ccccc1").expect("valid SMILES");
-println!("{}", mol.atom_count());
+fn main() {
+    let mol = parse("c1ccccc1").expect("valid SMILES");
+    println!("{}", mol.atom_count()); // 6
+}
 ```
 
 ```js
@@ -115,7 +119,11 @@ import init, { parse_smiles, get_descriptors_json } from "@kent-tokyo/chematic";
 
 await init();
 const mol = parse_smiles("CCO");
-console.log(JSON.parse(get_descriptors_json(mol)));
+try {
+  console.log(JSON.parse(get_descriptors_json(mol)));
+} finally {
+  mol.free();
+}
 ```
 
 The optional `rdkit_compat` Python namespace covers a documented subset;

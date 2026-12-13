@@ -99,12 +99,15 @@ failure handling, supported chemistry, and evidence before choosing a toolkit.
     ```rust
     use chematic::{chem, smiles};
 
-    let mol = smiles::parse("CC(=O)Oc1ccccc1C(=O)O").expect("valid SMILES");
-    println!("{:.2} {:.1}", chem::molecular_weight(&mol), chem::tpsa(&mol));
+    fn main() {
+        let mol = smiles::parse("CC(=O)Oc1ccccc1C(=O)O").expect("valid SMILES");
+        println!("{:.2} {:.1}", chem::molecular_weight(&mol), chem::tpsa(&mol));
+    }
     ```
 
-Installation: `pip install chematic`, `cargo add chematic`, or
-`npm install @kent-tokyo/chematic`.
+[Install for your runtime](getting_started/installation.md) or follow the
+[Python quick start](getting_started/quickstart.md). The Rust example uses
+`cargo add chematic --features smiles,chem`. For Node.js, [load the WASM file explicitly](getting_started/installation.md#nodejs).
 
 ## Choose an entry point
 

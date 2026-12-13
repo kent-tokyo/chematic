@@ -42,9 +42,10 @@ import chematic
 mol = chematic.from_smiles("CC(=O)Oc1ccccc1C(=O)O")
 print(mol.mw, mol.tpsa)
 print(chematic.tanimoto(mol.ecfp4(), chematic.from_smiles("CCO").ecfp4()))
-svg = mol.to_svg()
+svg = mol.svg()
 ```
 
+[Python quick start](https://kent-tokyo.github.io/chematic/getting_started/quickstart/) · [Notebook workflow](https://kent-tokyo.github.io/chematic/use-cases/python-notebook/)
 
 For experimental single-conformer ETKDGv4 all-in-one embedding, call
 `mol.add_hydrogens().etkdg_v4_aio_embed(random_seed=42)` on a molecule with
