@@ -754,3 +754,60 @@ fn v2000_2d_writer_is_completely_unaffected_by_3d_additions() {
     assert!(!written.contains("3D"));
     assert!(!written.contains("2D"));
 }
+
+#[test]
+fn sdf_ensemble_report_retains_record_order_metadata_and_properties() {
+    use chematic_mol::sdf::read_sdf_conformer_report;
+    let named_2d = ETHANOL_2D.replacen('\n', "flat\n", 1);
+    let named_3d = ETHANOL_3D.replacen('\n', "spatial\n", 1);
+    let input = format!(
+        "{named_3d}> <ID>\nfirst\n\n$$$$\n{named_2d}$$$$\n{named_3d}> <ID>\nsecond\n\n$$$$\n"
+    );
+    let report = read_sdf_conformer_report(&input).unwrap();
+    assert_eq!(report.groups.len(), 1);
+    let records = &report.groups[0].records;
+    assert_eq!(
+        records.iter().map(|r| r.record_index).collect::<Vec<_>>(),
+        [0, 2]
+    );
+    assert_eq!(records[0].record.meta.name, "spatial");
+    assert_eq!(records[0].record.properties["ID"], "first");
+    assert_eq!(records[1].record.properties["ID"], "second");
+    assert_eq!(report.without_conformer.len(), 1);
+    assert_eq!(report.without_conformer[0].record_index, 1);
+    assert_eq!(report.without_conformer[0].record.meta.name, "flat");
+    assert_eq!(
+        report
+            .records_in_source_order()
+            .iter()
+            .map(|r| r.record_index)
+            .collect::<Vec<_>>(),
+        [0, 1, 2]
+    );
+    assert_eq!(report.record(1).unwrap().record.meta.name, "flat");
+    assert!(report.record(3).is_none());
+}
+
+#[test]
+fn sdf_ensemble_report_reports_index_of_invalid_record_and_limits() {
+    use chematic_mol::sdf::{
+        SdfParseLimits, read_sdf_conformer_report, read_sdf_conformer_report_with_limits,
+    };
+    let valid = ETHANOL_3D.replacen('\n', "spatial\n", 1);
+    let input = format!("{valid}$$$$\ninvalid\n$$$$\n");
+    let err = match read_sdf_conformer_report(&input) {
+        Ok(_) => panic!("invalid record accepted"),
+        Err(err) => err,
+    };
+    assert_eq!(err.record_index, 1);
+    let limits = SdfParseLimits {
+        max_records: 1,
+        ..Default::default()
+    };
+    let input = format!("{valid}$$$$\n{valid}$$$$\n");
+    let err = match read_sdf_conformer_report_with_limits(&input, limits) {
+        Ok(_) => panic!("limit ignored"),
+        Err(err) => err,
+    };
+    assert_eq!(err.record_index, 1);
+}
