@@ -7,6 +7,7 @@ on:
       - 'demo/**'
       - 'scripts/diagnostics/browser_smoke.mjs'
       - 'scripts/diagnostics/explorer_browser_smoke.mjs'
+      - 'scripts/diagnostics/explorer_csv_utf8_smoke.mjs'
       - 'scripts/diagnostics/explorer_worker_10k_smoke.mjs'
       - 'scripts/diagnostics/explorer_native_worker_parity.mjs'
       - 'scripts/release/wasm_browser_package_smoke.mjs'
@@ -17,6 +18,7 @@ on:
       - 'demo/**'
       - 'scripts/diagnostics/browser_smoke.mjs'
       - 'scripts/diagnostics/explorer_browser_smoke.mjs'
+      - 'scripts/diagnostics/explorer_csv_utf8_smoke.mjs'
       - 'scripts/diagnostics/explorer_worker_10k_smoke.mjs'
       - 'scripts/diagnostics/explorer_native_worker_parity.mjs'
       - 'scripts/release/wasm_browser_package_smoke.mjs'
@@ -106,6 +108,9 @@ jobs:
         run: node scripts/release/wasm_browser_package_smoke.mjs "${{ matrix.browser }}"
       - name: Run Explorer browser smoke
         run: node scripts/diagnostics/explorer_browser_smoke.mjs "${{ matrix.browser }}"
+      - name: Run Explorer CSV UTF-8 fallback regression
+        if: matrix.browser == 'chromium'
+        run: node scripts/diagnostics/explorer_csv_utf8_smoke.mjs
       - name: Run Explorer Worker 10,000-record smoke
         if: matrix.browser == 'chromium'
         run: node scripts/diagnostics/explorer_worker_10k_smoke.mjs

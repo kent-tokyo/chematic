@@ -162,3 +162,9 @@ export function parseSmiFileText(text) {
 }
 
 export { SMILES_COLUMN_CANDIDATES, NAME_COLUMN_CANDIDATES };
+
+/** Incrementally decode UTF-8 CSV bytes, rejecting malformed sequences. */
+export function createCsvDecoder() {
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  return (bytes, done = false) => decoder.decode(bytes, { stream: !done });
+}
