@@ -6,6 +6,7 @@ import { runImportChunks, validateImportResponse } from "./import-chunks.js";
 import { createWorkerBroker } from "./worker-broker.js";
 import { scoreSimilarity, formatSimilarityOutcome } from "./similarity.js";
 import { runSdfBatches, countSdfStereoWarnings } from "./sdf-batch.js";
+import { runSmiStream } from "./smi-stream.js";
 import {
   formatBatchOutcome,
   formatStreamingBatchOutcome,
@@ -801,6 +802,64 @@ async function loadSdfText(text) {
   }
 }
 
+// Stream local SMILES files without first materializing all source rows.
+async function loadSmiFile(file, controller, owns) {
+  if (typeof file.stream !== "function") {
+    try {
+      const text = await readCsvTextStrict(file, owns);
+      if (text !== SUPERSEDED && !controller.signal.aborted) loadPastedSmiles(text);
+    } catch (error) {
+      if (owns() && !controller.signal.aborted) showError("Failed to read SMILES: " + String(error));
+    }
+    return;
+  }
+  let reader;
+  try { reader = file.stream().getReader(); }
+  catch (error) {
+    if (owns() && !controller.signal.aborted) showError("Failed to read SMILES: " + String(error));
+    return;
+  }
+  $("explorer-detail")?.classList.add("hidden");
+  resetSimilarityControls();
+  clearError();
+  state.records = [];
+  state.batchOutcome = null;
+  renderAll();
+  $("explorer-cancel")?.classList.remove("hidden");
+  try {
+    const run = await runSmiStream({
+      reader, signal: controller.signal, owns, parse: parseChunkInWorker,
+      chunkSize: CHUNK_SIZE, maxRecords: HARD_RECORD_CAP,
+      onBatch: (records) => {
+        state.records.push(...records);
+        const processed = state.records.length;
+        showStatus(`Reading SMILES… ${processed} molecule${processed === 1 ? "" : "s"} analysed.`);
+        if (processed % renderProgressStride(processed) === 0) renderAll();
+      },
+      yieldControl: () => new Promise((resolve) => setTimeout(resolve, 0)),
+    });
+    if (!owns() || run.status === "superseded") return;
+    if (run.status === "complete" && run.observed === 0) {
+      showError("No SMILES found in the file.");
+      return;
+    }
+    const outcome = summarizeStreamingBatch({
+      observedInputCount: run.observed, completedCount: state.records.length,
+      streamComplete: run.streamComplete,
+      terminalReason: run.streamComplete ? null : run.status,
+    });
+    state.batchOutcome = outcome;
+    renderAll();
+    const failed = state.records.filter((record) => record.status !== "ok").length;
+    showStatus(formatStreamingBatchOutcome(outcome, {
+      acceptedCount: state.records.length - failed, rejectedCount: failed,
+    }));
+    if (run.error) showError("Failed to read SMILES: " + run.error);
+  } finally {
+    if (owns()) $("explorer-cancel")?.classList.add("hidden");
+  }
+}
+
 async function loadFile(file) {
   clearColumnPicker();
   if (currentAbortController) currentAbortController.abort();
@@ -813,11 +872,14 @@ async function loadFile(file) {
     await loadCsvFile(file);
     return;
   }
+  if (name.endsWith(".smi") || name.endsWith(".txt")) {
+    await loadSmiFile(file, controller, owns);
+    return;
+  }
   try {
     const text = await awaitOwned(file.text(), owns);
     if (text === SUPERSEDED || controller.signal.aborted) return;
     if (name.endsWith(".sdf") || name.endsWith(".mol")) void loadSdfText(text);
-    else if (name.endsWith(".smi") || name.endsWith(".txt")) loadPastedSmiles(text);
     else loadCsvText(text); // best-effort default
   } catch (error) {
     if (owns() && !controller.signal.aborted) showError("Failed to read file: " + String(error));
