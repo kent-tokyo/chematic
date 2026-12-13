@@ -137,6 +137,52 @@ pub fn scan_snapshot_batch<R: Read>(
     scan_snapshot_inner(input, expected_profile, &refs, options)
 }
 
+fn read_snapshot_header<R: Read>(
+    input: &mut R,
+    hash: &mut Sha256,
+    expected_profile: FpType,
+    max_entries: usize,
+) -> io::Result<(FpType, usize)> {
+    let mut magic = [0u8; 8];
+    read_hashed(input, hash, &mut magic)?;
+    if &magic != MAGIC {
+        return Err(invalid("invalid fingerprint snapshot magic"));
+    }
+    let mut byte = [0u8; 1];
+    read_hashed(input, hash, &mut byte)?;
+    let mut version = vec![0u8; byte[0] as usize];
+    read_hashed(input, hash, &mut version)?;
+    if version != env!("CARGO_PKG_VERSION").as_bytes() {
+        return Err(invalid("fingerprint snapshot version differs"));
+    }
+    read_hashed(input, hash, &mut byte)?;
+    let profile = profile_from_id(byte[0])?;
+    if profile != expected_profile {
+        return Err(invalid("fingerprint profile differs from query profile"));
+    }
+    let mut count_bytes = [0u8; 8];
+    read_hashed(input, hash, &mut count_bytes)?;
+    let count = usize::try_from(u64::from_le_bytes(count_bytes))
+        .map_err(|_| invalid("fingerprint count is too large"))?;
+    if count > max_entries {
+        return Err(invalid("fingerprint count exceeds limit"));
+    }
+    Ok((profile, count))
+}
+
+fn verify_snapshot_end(input: &mut impl Read, hash: Sha256) -> io::Result<()> {
+    let mut checksum = [0u8; 32];
+    input.read_exact(&mut checksum)?;
+    if checksum.as_slice() != hash.finalize().as_slice() {
+        return Err(invalid("fingerprint snapshot checksum mismatch"));
+    }
+    let mut trailing = [0u8; 1];
+    if input.read(&mut trailing)? != 0 {
+        return Err(invalid("trailing fingerprint snapshot data"));
+    }
+    Ok(())
+}
+
 fn scan_snapshot_inner<R: Read>(
     mut input: R,
     expected_profile: FpType,
@@ -156,30 +202,8 @@ fn scan_snapshot_inner<R: Read>(
         ));
     }
     let mut hash = Sha256::new();
-    let mut magic = [0u8; 8];
-    read_hashed(&mut input, &mut hash, &mut magic)?;
-    if &magic != MAGIC {
-        return Err(invalid("invalid fingerprint snapshot magic"));
-    }
-    let mut byte = [0u8; 1];
-    read_hashed(&mut input, &mut hash, &mut byte)?;
-    let mut version = vec![0u8; byte[0] as usize];
-    read_hashed(&mut input, &mut hash, &mut version)?;
-    if version != env!("CARGO_PKG_VERSION").as_bytes() {
-        return Err(invalid("fingerprint snapshot version differs"));
-    }
-    read_hashed(&mut input, &mut hash, &mut byte)?;
-    let profile = profile_from_id(byte[0])?;
-    if profile != expected_profile {
-        return Err(invalid("fingerprint profile differs from query profile"));
-    }
-    let mut count_bytes = [0u8; 8];
-    read_hashed(&mut input, &mut hash, &mut count_bytes)?;
-    let count = usize::try_from(u64::from_le_bytes(count_bytes))
-        .map_err(|_| invalid("fingerprint count is too large"))?;
-    if count > options.max_entries {
-        return Err(invalid("fingerprint count exceeds limit"));
-    }
+    let (profile, count) =
+        read_snapshot_header(&mut input, &mut hash, expected_profile, options.max_entries)?;
     let mut searches = Vec::new();
     searches
         .try_reserve_exact(queries.len())
@@ -229,15 +253,7 @@ fn scan_snapshot_inner<R: Read>(
             }
         }
     }
-    let mut checksum = [0u8; 32];
-    input.read_exact(&mut checksum)?;
-    if checksum.as_slice() != hash.finalize().as_slice() {
-        return Err(invalid("fingerprint snapshot checksum mismatch"));
-    }
-    let mut trailing = [0u8; 1];
-    if input.read(&mut trailing)? != 0 {
-        return Err(invalid("trailing fingerprint snapshot data"));
-    }
+    verify_snapshot_end(&mut input, hash)?;
     let mut reports = Vec::new();
     reports
         .try_reserve_exact(searches.len())
