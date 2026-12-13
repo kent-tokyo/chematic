@@ -21,40 +21,7 @@ fn unsupported(what: impl Into<String>) -> RdkitSmilesError {
     RdkitSmilesError::Unsupported(what.into())
 }
 
-/// A string stream read with `std::getline` plus RDKit's `getLine` (a
-/// trailing `\r` dropped), with `tellg`/`seekg` and the eof flag.
-struct Stream<'a> {
-    text: &'a str,
-    pos: usize,
-    eof: bool,
-}
-
-impl<'a> Stream<'a> {
-    fn get_line(&mut self) -> &'a str {
-        if self.pos >= self.text.len() {
-            self.eof = true;
-            return "";
-        }
-        let rest = &self.text[self.pos..];
-        let line = match rest.find('\n') {
-            Some(i) => {
-                self.pos += i + 1;
-                &rest[..i]
-            }
-            None => {
-                self.pos = self.text.len();
-                self.eof = true;
-                rest
-            }
-        };
-        line.strip_suffix('\r').unwrap_or(line)
-    }
-
-    fn seek(&mut self, pos: usize) {
-        self.pos = pos;
-        self.eof = false;
-    }
-}
+use super::line_stream::LineStream as Stream;
 
 /// `boost::char_separator<char>(" \t\n")` tokens.
 fn tokens(line: &str) -> Vec<&str> {
