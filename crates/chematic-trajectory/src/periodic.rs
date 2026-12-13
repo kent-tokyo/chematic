@@ -105,6 +105,33 @@ pub(crate) fn minimum_image_with_ambiguity(
     minimum_image_impl(cell, from, to, true)
 }
 
+fn image_search_bounds(
+    lattice: &Lattice,
+    base: [f64; 3],
+    radius: f64,
+) -> Result<[(i32, i32); 3], PeriodicError> {
+    let reciprocal = lattice.reciprocal_matrix();
+    let mut bounds = [(0i32, 0i32); 3];
+    let mut candidates = 1u64;
+    for i in 0..3 {
+        let norm = reciprocal[i].iter().map(|x| x * x).sum::<f64>().sqrt();
+        let extent = radius * norm;
+        if !extent.is_finite() || extent > 1000.0 {
+            return Err(PeriodicError::SearchLimit);
+        }
+        let lo = (-extent - base[i]).floor() as i32 - 1;
+        let hi = (extent - base[i]).ceil() as i32 + 1;
+        candidates = candidates
+            .checked_mul((hi - lo + 1) as u64)
+            .ok_or(PeriodicError::SearchLimit)?;
+        if candidates > 1_000_000 {
+            return Err(PeriodicError::SearchLimit);
+        }
+        bounds[i] = (lo, hi);
+    }
+    Ok(bounds)
+}
+
 fn minimum_image_impl(
     cell: [[f64; 3]; 3],
     from: [f64; 3],
@@ -130,25 +157,7 @@ fn minimum_image_impl(
     if !radius.is_finite() {
         return Err(PeriodicError::SearchLimit);
     }
-    let reciprocal = lattice.reciprocal_matrix();
-    let mut bounds = [(0i32, 0i32); 3];
-    let mut candidates = 1u64;
-    for i in 0..3 {
-        let norm = reciprocal[i].iter().map(|x| x * x).sum::<f64>().sqrt();
-        let extent = radius * norm;
-        if !extent.is_finite() || extent > 1000.0 {
-            return Err(PeriodicError::SearchLimit);
-        }
-        let lo = (-extent - base[i]).floor() as i32 - 1;
-        let hi = (extent - base[i]).ceil() as i32 + 1;
-        candidates = candidates
-            .checked_mul((hi - lo + 1) as u64)
-            .ok_or(PeriodicError::SearchLimit)?;
-        if candidates > 1_000_000 {
-            return Err(PeriodicError::SearchLimit);
-        }
-        bounds[i] = (lo, hi);
-    }
+    let bounds = image_search_bounds(&lattice, base, radius)?;
     // For a diagonal cell the axes are independent, so component-wise
     // fractional reduction is already the nearest image. Keep a margin near
     // half-cell ties, where the existing floating-point tie choice
