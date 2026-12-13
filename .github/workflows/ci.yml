@@ -818,8 +818,22 @@ jobs:
           key: ${{ runner.os }}-cargo-wasm-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-cargo-wasm-
-      - name: Install wasm-pack
-        run: cargo install wasm-pack --version 0.13.1 --locked
+      - name: Install wasm-pack (verified Linux x64 release)
+        env:
+          WASM_PACK_VERSION: '0.13.1'
+          WASM_PACK_SHA256: c539d91ccab2591a7e975bcf82c82e1911b03335c80aa83d67ad25ed2ad06539
+        run: |
+          release="wasm-pack-v${WASM_PACK_VERSION}-x86_64-unknown-linux-musl"
+          archive="$RUNNER_TEMP/$release.tar.gz"
+          bin_dir="$RUNNER_TEMP/wasm-pack-bin"
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            "https://github.com/wasm-bindgen/wasm-pack/releases/download/v${WASM_PACK_VERSION}/$release.tar.gz"
+          printf '%s  %s\n' "$WASM_PACK_SHA256" "$archive" | sha256sum --check
+          mkdir -p "$bin_dir"
+          tar -xOzf "$archive" "$release/wasm-pack" > "$bin_dir/wasm-pack"
+          chmod 0755 "$bin_dir/wasm-pack"
+          test "$("$bin_dir/wasm-pack" --version)" = "wasm-pack $WASM_PACK_VERSION"
+          printf '%s\n' "$bin_dir" >> "$GITHUB_PATH"
       # chematic-wasm's Node integration tests (crates/chematic-wasm/tests/*.mjs)
       # previously had zero CI coverage: nothing built the wasm32 target or ran
       # them, so a real wasm32-unknown-unknown regression -- like issue #219's
