@@ -53,6 +53,7 @@ mod rdkit_morgan_config;
 mod rdkit_morgan_ecfp4;
 mod rdkit_morgan_feature;
 mod rdkit_morgan_hash;
+mod rdkit_path_aromaticity;
 pub mod rdkit_pattern;
 pub mod rdkit_rdk;
 pub mod rdkit_torsion;

@@ -63,6 +63,8 @@
 //! corpora do not establish parity on arbitrary molecules or other versions.
 
 use crate::bitvec::BitVec2048;
+use crate::rdkit_morgan_hash::hash_combine;
+use crate::rdkit_path_aromaticity::{is_atom_aromatic, is_bond_aromatic};
 use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule};
 use chematic_perception::aromaticity::{
     AromaticityAlgorithm, AromaticityModel, assign_aromaticity_ex,
@@ -101,13 +103,6 @@ impl core::fmt::Display for RdkitRdkFingerprintError {
 
 impl std::error::Error for RdkitRdkFingerprintError {}
 
-fn hash_combine(seed: u32, value: u32) -> u32 {
-    seed ^ value
-        .wrapping_add(0x9e3779b9)
-        .wrapping_add(seed << 6)
-        .wrapping_add(seed >> 2)
-}
-
 fn rdkit_bond_type_code(order: BondOrder) -> u32 {
     match order {
         BondOrder::Single
@@ -126,20 +121,9 @@ fn rdkit_bond_type_code(order: BondOrder) -> u32 {
     }
 }
 
-fn is_atom_aromatic(mol: &Molecule, aromaticity: Option<&AromaticityModel>, idx: AtomIdx) -> bool {
-    if mol.atom(idx).aromatic {
-        return true;
-    }
-    match aromaticity {
-        Some(model) => model.is_atom_aromatic(idx),
-        None => false,
-    }
-}
-
 fn bond_type_for(mol: &Molecule, aromaticity: Option<&AromaticityModel>, bidx: BondIdx) -> u32 {
     let bond = mol.bond(bidx);
-    let is_aromatic = bond.order == BondOrder::Aromatic
-        || matches!(aromaticity, Some(model) if model.is_bond_aromatic(bidx));
+    let is_aromatic = is_bond_aromatic(mol, aromaticity, bidx);
     if is_aromatic {
         12
     } else {

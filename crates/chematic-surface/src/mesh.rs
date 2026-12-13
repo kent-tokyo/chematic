@@ -1,5 +1,5 @@
 //! Classic marching cubes, rejecting ambiguous faces rather than guessing connectivity.
-use crate::{GridSampler, SurfaceError, classic_table::TRIANGLES};
+use crate::{GridSampler, SurfaceError, classic_table::TRIANGLES, cross, dot};
 use chematic_mol::VolumetricGrid;
 use std::collections::{HashMap, HashSet};
 use std::io::Write;
@@ -218,18 +218,8 @@ impl Mesh {
 fn sub(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
     std::array::from_fn(|i| a[i] - b[i])
 }
-fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    ]
-}
 fn norm(v: [f64; 3]) -> f64 {
     v[0].hypot(v[1]).hypot(v[2])
-}
-fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
-    a.iter().zip(b).map(|(x, y)| x * y).sum()
 }
 
 const CORNERS: [[usize; 3]; 8] = [
