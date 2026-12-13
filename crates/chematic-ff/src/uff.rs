@@ -29,8 +29,9 @@
 //! let result = minimize_uff(&mol, &types, coords, 500);
 //! ```
 
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
+#[allow(unused_imports)]
+use crate::vector3::{cross, dist, dot, scale as scale_vec, sub};
 use chematic_core::{AtomIdx, BondOrder, Molecule};
 
 // ── Atom type ─────────────────────────────────────────────────────────────────
@@ -447,33 +448,6 @@ fn bond_order_f64(bo: BondOrder) -> f64 {
         BondOrder::Triple => 3.0,
         _ => 1.0,
     }
-}
-
-fn dist(a: [f64; 3], b: [f64; 3]) -> f64 {
-    let dx = a[0] - b[0];
-    let dy = a[1] - b[1];
-    let dz = a[2] - b[2];
-    (dx * dx + dy * dy + dz * dz).sqrt()
-}
-
-fn sub(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-
-fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-
-fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    ]
-}
-
-fn scale_vec(v: [f64; 3], scale: f64) -> [f64; 3] {
-    [v[0] * scale, v[1] * scale, v[2] * scale]
 }
 
 fn add_vec(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
