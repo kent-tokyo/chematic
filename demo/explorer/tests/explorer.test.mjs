@@ -12,7 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, parseSmiFileText, sdfEntryToRawRecord } =
   await import(path.join(__dirname, "..", "parser.js"));
-const { validateSdfBatch } = await import(path.join(__dirname, "..", "sdf-batch.js"));
+const { validateSdfBatch, runSdfBatches } = await import(path.join(__dirname, "..", "sdf-batch.js"));
 const { applyFilters, buildComparator, matchesFreeText } =
   await import(path.join(__dirname, "..", "table.js"));
 const { csvField, exportToCsv, CSV_COLUMNS } =
@@ -407,4 +407,47 @@ assert.match(sdfEntryToRawRecord({ input_index: 1, status: 'rejected' }).sourceE
   assert.throws(() => validateSdfBatch({...manifest, records: [{...manifest.records[0], status: 'unknown'}, manifest.records[1]]}, 4, 64), /invalid/);
   assert.throws(() => validateSdfBatch({...manifest, status: 'partial', records: [], record_count: 0, next_offset: 4}, 4, 64), /invalid/);
   assert.doesNotThrow(() => validateSdfBatch({...manifest, status: 'complete', records: [], record_count: 0, next_offset: 4}, 4, 64));
+}
+
+{
+  let owns = true;
+  let finishRead;
+  const delayed = new Promise((resolve) => { finishRead = resolve; });
+  let acceptedBatches = 0;
+  const signal = new AbortController().signal;
+  const manifest = { schema_version: 1, operation: 'sdf_records_batch', status: 'complete', offset: 0, next_offset: 1, record_count: 1,
+    records: [{input_index: 0, status: 'accepted', record: {name: 'a', smiles: 'C'}}] };
+  const operation = runSdfBatches({text: '', signal, owns: () => owns, batchSize: 64,
+    readBatch: () => delayed, analyzeBatch: async () => [{index: 0, status: 'ok'}],
+    onBatch: () => { acceptedBatches++; }, yieldControl: async () => {}});
+  owns = false;
+  finishRead(manifest);
+  assert.equal((await operation).status, 'superseded');
+  assert.equal(acceptedBatches, 0);
+  let finishAnalysis;
+  owns = true;
+  const analyzing = runSdfBatches({text: '', signal, owns: () => owns, batchSize: 64,
+    readBatch: async () => manifest, analyzeBatch: () => new Promise((resolve) => { finishAnalysis = resolve; }),
+    onBatch: () => { acceptedBatches++; }, yieldControl: async () => {}});
+  await Promise.resolve();
+  owns = false;
+  finishAnalysis([{index: 0, status: 'ok'}]);
+  assert.equal((await analyzing).status, 'superseded');
+  assert.equal(acceptedBatches, 0);
+}
+{
+  const controller = new AbortController();
+  const batch = {schema_version: 1, operation: 'sdf_records_batch', status: 'complete', offset: 0, next_offset: 1, record_count: 1,
+    records: [{input_index: 0, status: 'rejected', record: null}]};
+  let committed = 0;
+  const options = {text: '', signal: controller.signal, owns: () => true, batchSize: 64,
+    readBatch: async () => batch, analyzeBatch: async () => [{index: 0, status: 'error'}],
+    onBatch: () => { committed++; }, yieldControl: async () => {}};
+  const completed = await runSdfBatches(options);
+  assert.deepEqual(completed, {status: 'complete', offset: 1, accepted: 0, rejected: 1});
+  assert.equal(committed, 1);
+  options.analyzeBatch = async () => { controller.abort(); return [{index: 0, status: 'error'}]; };
+  const cancelled = await runSdfBatches(options);
+  assert.deepEqual(cancelled, {status: 'cancelled', offset: 0, accepted: 0, rejected: 0});
+  assert.equal(committed, 1);
 }

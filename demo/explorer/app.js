@@ -1,9 +1,8 @@
 import { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, parseSmiFileText, sdfEntryToRawRecord } from "./parser.js";
 import { applyFilters, buildComparator, renderTable } from "./table.js";
 import { exportToCsv, downloadCsv } from "./export.js";
-import { validateSdfBatch } from "./sdf-batch.js";
+import { runSdfBatches } from "./sdf-batch.js";
 import {
-  countProcessedRecords,
   formatBatchOutcome,
   formatStreamingBatchOutcome,
   summarizeKnownLengthBatch,
@@ -632,48 +631,36 @@ async function loadSdfText(text) {
   if (currentAbortController) currentAbortController.abort();
   const controller = new AbortController();
   currentAbortController = controller;
+  const generation = ++activeImportGeneration;
+  const owns = () => generation === activeImportGeneration && controller === currentAbortController;
   state.records = [];
+  state.batchOutcome = null;
   $("explorer-cancel")?.classList.remove("hidden");
-
-  let offset = 0;
-  let accepted = 0;
-  let rejected = 0;
   try {
-    for (;;) {
-      if (controller.signal.aborted) {
-        showStatus(`Cancelled after SDF record ${offset}. ${accepted} loaded, ${rejected} rejected.`);
-        break;
-      }
-      const batch = await readSdfBatchInWorker(text, offset);
-      validateSdfBatch(batch, offset, SDF_BATCH_SIZE);
-      const rawRecords = batch.records.map(sdfEntryToRawRecord);
-      const records = await parseChunkInWorker(rawRecords, offset);
-      if (controller.signal.aborted) {
-        showStatus(`Cancelled after SDF record ${offset}. ${accepted} loaded, ${rejected} rejected.`);
-        break;
-      }
-      const counts = countProcessedRecords(records);
-      state.records.push(...records);
-      accepted += counts.accepted;
-      rejected += counts.rejected;
-      offset = batch.next_offset;
-      showStatus(`Reading SDF… ${offset} records inspected; ${accepted} loaded, ${rejected} rejected.`);
-      if (offset % renderProgressStride(offset) === 0 || batch.status === "complete") renderAll();
-      if (batch.status === "complete") break;
-      if (batch.status !== "partial" || batch.next_offset === batch.offset) {
-        throw new Error("SDF batch did not provide a resumable continuation.");
-      }
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    }
-    if (!controller.signal.aborted) {
-      showStatus(`${accepted} loaded, ${rejected} rejected from ${offset} SDF records.`);
+    const outcome = await runSdfBatches({
+      text, signal: controller.signal, owns, batchSize: SDF_BATCH_SIZE,
+      readBatch: readSdfBatchInWorker,
+      analyzeBatch: (entries, offset) => parseChunkInWorker(entries.map(sdfEntryToRawRecord), offset),
+      yieldControl: () => new Promise((resolve) => setTimeout(resolve, 0)),
+      onBatch: (records, progress) => {
+        state.records.push(...records);
+        showStatus(`Reading SDF… ${progress.offset} records inspected; ${progress.accepted} loaded, ${progress.rejected} rejected.`);
+        if (progress.offset % renderProgressStride(progress.offset) === 0 || progress.complete) renderAll();
+      },
+    });
+    if (!owns()) return;
+    if (outcome.status === "cancelled") {
+      showStatus(`Cancelled after SDF record ${outcome.offset}. ${outcome.accepted} loaded, ${outcome.rejected} rejected.`);
+    } else if (outcome.status === "complete") {
+      showStatus(`${outcome.accepted} loaded, ${outcome.rejected} rejected from ${outcome.offset} SDF records.`);
     }
   } catch (error) {
+    if (!owns()) return;
     state.records = [];
     renderAll();
     showError("Failed to read SDF: " + (typeof error === "string" ? error : String(error)));
   } finally {
-    $("explorer-cancel")?.classList.add("hidden");
+    if (owns()) $("explorer-cancel")?.classList.add("hidden");
   }
 }
 
