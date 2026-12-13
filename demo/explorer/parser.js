@@ -122,8 +122,12 @@ export function detectColumns(headerRow) {
     }
     return null;
   };
+  // Multiple recognized structure columns are ambiguous; let the user choose
+  // instead of silently selecting one of possibly different representations.
+  const smilesCandidates = new Set(SMILES_COLUMN_CANDIDATES.map((c) => c.toLowerCase()));
+  const smilesMatches = lower.map((value, index) => smilesCandidates.has(value) ? index : -1).filter((index) => index !== -1);
   return {
-    smilesCol: findCol(SMILES_COLUMN_CANDIDATES),
+    smilesCol: smilesMatches.length === 1 ? smilesMatches[0] : null,
     nameCol: findCol(NAME_COLUMN_CANDIDATES),
   };
 }
