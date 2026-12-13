@@ -32,8 +32,12 @@ pruning (diversity); time per molecule.
 """
 import argparse
 import json
+import hashlib
+import io
+import tempfile
 import math
 import os
+import platform
 import subprocess
 import sys
 import time
@@ -46,6 +50,153 @@ FF_UNSUPPORTED = "force-field-unsupported: neither MMFF94 nor UFF has complete p
 ARMS = ("rdkit-v3", "rdkit-v4", "chematic", "chematic-v4", "chematic-quality10", "chematic-compact10",
         "rdkit-v3-prune10", "chematic-compact10-distance", "rdkit-v3-postmin10-distance",
         "chematic-compact10-distance-basin")
+SUPPORTED_ARMS = ARMS + ("rdkit-v3-postmin10",)
+
+
+def parse_shard(value):
+    try:
+        parts = value.split("/")
+        if len(parts) != 2:
+            raise ValueError
+        index, count = (int(part) for part in parts)
+    except (AttributeError, ValueError) as error:
+        raise ValueError("shard must have the form i/n") from error
+    if count < 1 or index < 0 or index >= count:
+        raise ValueError("shard must satisfy 0 <= i < n")
+    return index, count
+
+
+def parse_arms(value):
+    arms = value.split(",")
+    if not arms or any(arm not in SUPPORTED_ARMS for arm in arms):
+        raise ValueError("arms contain an empty or unsupported name")
+    if len(arms) != len(set(arms)):
+        raise ValueError("arms must be unique")
+    return arms
+
+
+def parse_interpreters(entries, arms):
+    result = {}
+    for entry in entries:
+        if "=" not in entry:
+            raise ValueError("interpreter must have the form arm=python")
+        arm, path = entry.split("=", 1)
+        if arm not in arms or not path or arm in result:
+            raise ValueError("interpreter arm must be selected and unique, with a nonempty path")
+        if not Path(path).is_file() or not os.access(path, os.X_OK):
+            raise ValueError(f"interpreter is not an executable file: {path}")
+        result[arm] = path
+    return result
+
+
+def validate_worker_result(out, atom_count):
+    """Check shapes and finiteness before RMSD or energy ranking."""
+    if not isinstance(out, dict):
+        raise ValueError("worker output must be an object")
+    for key in ("embedded", "optimized", "status", "energy"):
+        if not isinstance(out.get(key), list):
+            raise ValueError(f"worker {key} must be an array")
+    n = len(out["embedded"])
+    if any(len(out[key]) != n for key in ("optimized", "status", "energy")):
+        raise ValueError("worker conformer, status, and energy counts differ")
+    if "embedded_available" in out and type(out["embedded_available"]) is not bool:
+        raise ValueError("embedded_available must be boolean")
+    for key in ("embed_s", "opt_s"):
+        value = out.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+            raise ValueError(f"worker {key} must be finite and nonnegative")
+    for status in out["status"]:
+        if type(status) is not int:
+            raise ValueError("worker status must be an integer")
+    for energy in out["energy"]:
+        if isinstance(energy, bool) or not isinstance(energy, (int, float)) or not math.isfinite(energy):
+            raise ValueError("worker energy must be finite")
+    if atom_count is None and n:
+        if not isinstance(out["embedded"][0], list):
+            raise ValueError("worker embedded conformer must be an array")
+        atom_count = len(out["embedded"][0])
+    for key in ("embedded", "optimized"):
+        for conformer in out[key]:
+            if not isinstance(conformer, list) or len(conformer) != atom_count:
+                raise ValueError(f"worker {key} atom count differs from reference")
+            for point in conformer:
+                if not isinstance(point, list) or len(point) != 3:
+                    raise ValueError("coordinates must be 3D vectors")
+                if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in point):
+                    raise ValueError("coordinates must be finite numbers")
+    return out
+
+
+def safe_output_path(output, source, force, interpreters=()):
+    for protected in (source, *interpreters):
+        if output.resolve() == protected.resolve():
+            raise ValueError("output aliases an input or interpreter")
+        try:
+            if os.path.samefile(output, protected):
+                raise ValueError("output aliases an input or interpreter")
+        except FileNotFoundError:
+            pass
+    if output.exists() and not force:
+        raise ValueError("output exists; use --force to replace it")
+    if not output.parent.is_dir():
+        raise ValueError("output parent directory does not exist")
+
+
+def write_report_atomic(path, value):
+    name = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
+                                         prefix=f".{path.name}.", delete=False) as stream:
+            name = stream.name
+            json.dump(value, stream, indent=0, allow_nan=False)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(name, path)
+        name = None
+    finally:
+        if name is not None:
+            os.unlink(name)
+
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for data in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(data)
+    return digest.hexdigest()
+
+
+def sdf_records(path, chem):
+    """Yield every delimited physical record, including invalid records.
+
+    RDKit's whole-file supplier can silently omit a malformed final record.
+    Isolating records retains their source positions for denominator reporting.
+    """
+    record = bytearray()
+    index = 0
+    with path.open("rb") as stream:
+        for line in stream:
+            record.extend(line)
+            if line.strip() == b"$$$$":
+                supplier = chem.ForwardSDMolSupplier(io.BytesIO(record))
+                yield index, next(iter(supplier), None)
+                index += 1
+                record.clear()
+    if record.strip():
+        # Unterminated trailing data is not a complete SDF record.
+        yield index, None
+
+
+def validate_finite_scores(value):
+    """Reject non-finite computed diagnostics before publishing evidence."""
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValueError("computed score is not finite")
+    if isinstance(value, dict):
+        for item in value.values():
+            validate_finite_scores(item)
+    elif isinstance(value, (tuple, list)):
+        for item in value:
+            validate_finite_scores(item)
 
 
 def postmin_selection(mol, statuses, energies, limit=10, threshold=1.0):
@@ -233,12 +384,19 @@ def run(arm, row, confs, timeout, seed=SEED):
                            env=env, capture_output=True, text=True, timeout=timeout, check=False)
     except subprocess.TimeoutExpired:
         return {"outcome": "timeout", "wall_s": time.perf_counter() - t}
+    except OSError as exc:
+        return {"outcome": "worker_start_error", "error": str(exc)[:300],
+                "wall_s": time.perf_counter() - t}
     if p.returncode:
         tail = (p.stderr.strip().splitlines() or [""])[-1][:300]
         outcome = ("force_field_unsupported" if tail == FF_UNSUPPORTED else
                    "unsupported" if "no-v4-api" in tail else "error")
         return {"outcome": outcome, "error": tail}
-    out = json.loads(p.stdout)
+    try:
+        out = validate_worker_result(json.loads(p.stdout), row.get("heavy_atoms"))
+    except (ValueError, TypeError, KeyError) as exc:
+        return {"outcome": "invalid_worker_output", "error": str(exc)[:300]}
+    out["wall_s"] = time.perf_counter() - t
     out["outcome"] = "ok" if out["embedded"] else "embedding_failed"
     return out
 
@@ -319,24 +477,62 @@ def main():
     ap.add_argument("--interp", action="append", default=[],
                     help="arm=python: run that arm's worker with another interpreter")
     ap.add_argument("--shard", default="0/1", help="i/n: take every n-th molecule from i")
+    ap.add_argument("--force", action="store_true", help="replace an existing output")
     args = ap.parse_args()
+
+    try:
+        if args.confs < 1 or args.jobs < 1 or (args.limit is not None and args.limit < 1):
+            raise ValueError("confs, jobs and limit must be positive")
+        if not math.isfinite(args.timeout) or args.timeout <= 0:
+            raise ValueError("timeout must be finite and positive")
+        if args.seed < 0 or args.seed + args.confs - 1 > 2**31 - 1:
+            raise ValueError("seed range must fit a nonnegative signed 32-bit integer")
+        shard, shards = parse_shard(args.shard)
+        arms = parse_arms(args.arms)
+        interpreters = parse_interpreters(args.interp, arms)
+        source, output = Path(args.sdf), Path(args.output)
+        if not source.is_file():
+            raise ValueError("input SDF must be a regular file")
+        worker_paths = (Path(sys.executable), *(Path(path) for path in interpreters.values()))
+        safe_output_path(output, source, args.force, worker_paths)
+        source_hash = sha256_file(source)
+    except (ValueError, OSError) as exc:
+        ap.error(str(exc))
 
     from rdkit import Chem, RDLogger
     RDLogger.DisableLog("rdApp.*")
-    INTERP.update(item.split("=", 1) for item in args.interp)
-    shard, shards = map(int, args.shard.split("/"))
-    refs = [m for m in Chem.SDMolSupplier(args.sdf) if m is not None]
-    refs = refs[shard::shards][: args.limit]
-    arms = args.arms.split(",")
+    INTERP.clear()
+    INTERP.update(interpreters)
+    refs = []
+    invalid_records = []
+    for source_index, mol in sdf_records(source, Chem):
+        if mol is None:
+            invalid_records.append(source_index)
+        else:
+            refs.append((source_index, mol))
+    source_records = len(refs) + len(invalid_records)
+    if source_records == 0:
+        ap.error("input SDF contains no records")
+    refs = refs[shard::shards][:args.limit]
 
-    def one(ref):
+    def one(item):
+        source_index, ref = item
+        name = ref.GetProp("_Name") if ref.HasProp("_Name") else ""
+        if not ref.HasProp("smiles") or not ref.GetProp("smiles").strip():
+            return {"source_index": source_index, "name": name, "outcome": "missing_smiles",
+                    "arms": {arm: {"outcome": "missing_smiles"} for arm in arms}}
         smiles = ref.GetProp("smiles")
-        row = {"name": ref.GetProp("_Name"), "smiles": smiles,
+        row = {"source_index": source_index, "name": name, "smiles": smiles,
                "heavy_atoms": ref.GetNumAtoms(), "arms": {}}
         for arm in arms:
             out = run(arm, row, args.confs, args.timeout, args.seed)
             if out["outcome"] == "ok":
-                out.update(score(ref, smiles, out))
+                try:
+                    scored = score(ref, smiles, out)
+                    validate_finite_scores(scored)
+                    out.update(scored)
+                except (ValueError, RuntimeError, IndexError, TypeError, KeyError, ArithmeticError) as exc:
+                    out = {"outcome": "score_error", "error": str(exc)[:300]}
             for key in ("embedded", "optimized"):
                 out.pop(key, None)
             row["arms"][arm] = out
@@ -348,8 +544,15 @@ def main():
             rows.append(row)
             print(i, row["name"], {a: round(min(v.get("rms_optimized") or [99]), 2)
                                    for a, v in row["arms"].items()}, file=sys.stderr, flush=True)
-    Path(args.output).write_text(json.dumps({"confs": args.confs, "seed": args.seed, "mmff_iters": ITERS,
-                                             "rows": rows}, indent=0))
+    write_report_atomic(output, {"confs": args.confs, "seed": args.seed, "mmff_iters": ITERS,
+                                 "input_sha256": source_hash, "source_records": source_records,
+                                 "invalid_records": invalid_records, "shard": [shard, shards],
+                                 "arms": arms, "jobs": args.jobs, "timeout_s": args.timeout,
+                                 "limit": args.limit, "python": sys.version.split()[0],
+                                 "platform": platform.platform(), "interpreters": interpreters,
+                                 "rayon_num_threads": 1,
+                                 "omp_num_threads": os.environ.get("OMP_NUM_THREADS"),
+                                 "rows": rows})
 
 
 if __name__ == "__main__":
