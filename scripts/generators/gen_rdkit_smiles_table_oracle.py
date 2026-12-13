@@ -25,8 +25,11 @@ Usage:
 
 from __future__ import annotations
 
-import argparse
-import json
+
+if __package__:
+    from .fixture_helpers import oracle_main
+else:
+    from fixture_helpers import oracle_main
 
 from rdkit import Chem
 
@@ -124,24 +127,7 @@ def run_scenario(name, scenario, fixtures_dir):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--manifest", required=True)
-    p.add_argument("--fixtures-dir", required=True)
-    p.add_argument("--out", required=True)
-    args = p.parse_args()
-
-    with open(args.manifest) as f:
-        manifest = json.load(f)
-
-    total = 0
-    with open(args.out, "w") as out:
-        for name in sorted(manifest["scenarios"].keys()):
-            scenario = manifest["scenarios"][name]
-            for row in run_scenario(name, scenario, args.fixtures_dir):
-                out.write(json.dumps(row) + "\n")
-                total += 1
-
-    print(f"total_rows={total} rdkit_version={Chem.rdBase.rdkitVersion} out={args.out}")
+    oracle_main(__doc__, run_scenario, Chem.rdBase.rdkitVersion)
 
 
 if __name__ == "__main__":

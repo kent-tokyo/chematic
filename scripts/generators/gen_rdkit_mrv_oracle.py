@@ -30,6 +30,11 @@ import argparse
 import json
 import sys
 
+if __package__:
+    from .fixture_helpers import load_corpus, rdkit_mol as parse_rdkit_mol
+else:
+    from fixture_helpers import load_corpus, rdkit_mol as parse_rdkit_mol
+
 try:
     from rdkit import Chem
     from rdkit.Chem import AllChem, rdDepictor
@@ -38,24 +43,8 @@ except ImportError:
     raise
 
 
-def load_corpus(path, limit=None):
-    smis = []
-    with open(path) as f:
-        for line in f:
-            s = line.strip()
-            if s:
-                smis.append(s)
-    if limit:
-        smis = smis[:limit]
-    return smis
-
-
 def rdkit_mol(smi):
-    try:
-        mol = Chem.MolFromSmiles(smi)
-        return mol
-    except Exception:
-        return None
+    return parse_rdkit_mol(smi, Chem)
 
 
 def build_entries(corpus):
