@@ -329,6 +329,85 @@ fn optional_field<T: PartialEq>(
     }
 }
 
+fn metadata_field_checks(source: &HubStructure, back: &HubStructure, out: &mut Vec<HubFieldCheck>) {
+    out.push(optional_field(
+        "cell",
+        source.cell.as_ref(),
+        back.cell.as_ref(),
+        [source.cell.as_ref(), back.cell.as_ref()]
+            .into_iter()
+            .flatten()
+            .flat_map(|cell| cell.iter().flatten())
+            .all(|value| value.is_finite()),
+    ));
+    out.push(optional_field(
+        "formal_charges",
+        source.formal_charges.as_ref(),
+        back.formal_charges.as_ref(),
+        [source, back].into_iter().all(|s| {
+            s.formal_charges
+                .as_ref()
+                .is_none_or(|values| values.len() == s.atomic_numbers.len())
+        }),
+    ));
+    out.push(optional_field(
+        "partial_charges",
+        source.partial_charges.as_ref(),
+        back.partial_charges.as_ref(),
+        [source, back].into_iter().all(|s| {
+            s.partial_charges.as_ref().is_none_or(|values| {
+                values.len() == s.atomic_numbers.len() && values.iter().all(|v| v.is_finite())
+            })
+        }),
+    ));
+    out.push(optional_field(
+        "charge",
+        source.charge.as_ref(),
+        back.charge.as_ref(),
+        true,
+    ));
+    out.push(optional_field(
+        "multiplicity",
+        source.multiplicity.as_ref(),
+        back.multiplicity.as_ref(),
+        [source.multiplicity, back.multiplicity]
+            .into_iter()
+            .flatten()
+            .all(|v| v > 0),
+    ));
+    out.push(optional_field(
+        "energy",
+        source.energy_hartree.as_ref(),
+        back.energy_hartree.as_ref(),
+        [source.energy_hartree, back.energy_hartree]
+            .into_iter()
+            .flatten()
+            .all(f64::is_finite),
+    ));
+    out.push(optional_field(
+        "residues",
+        source.residues.as_ref(),
+        back.residues.as_ref(),
+        [source, back].into_iter().all(|s| {
+            s.residues
+                .as_ref()
+                .is_none_or(|values| values.len() == s.atomic_numbers.len())
+        }),
+    ));
+    let dimensionality = presence(
+        "dimensionality",
+        source.positions.is_some(),
+        back.positions.is_some(),
+    );
+    out.push(dimensionality.unwrap_or_else(|| {
+        if source.two_dimensional == back.two_dimensional {
+            field("dimensionality", "preserved", String::new())
+        } else {
+            field("dimensionality", "changed", String::new())
+        }
+    }));
+}
+
 pub(super) fn field_checks(source: &HubStructure, back: &HubStructure) -> Vec<HubFieldCheck> {
     let mut out = Vec::new();
     let title = &source.title;
@@ -408,82 +487,7 @@ pub(super) fn field_checks(source: &HubStructure, back: &HubStructure) -> Vec<Hu
             }
         })
     });
-    out.push(optional_field(
-        "cell",
-        source.cell.as_ref(),
-        back.cell.as_ref(),
-        [source.cell.as_ref(), back.cell.as_ref()]
-            .into_iter()
-            .flatten()
-            .flat_map(|cell| cell.iter().flatten())
-            .all(|value| value.is_finite()),
-    ));
-    out.push(optional_field(
-        "formal_charges",
-        source.formal_charges.as_ref(),
-        back.formal_charges.as_ref(),
-        [source, back].into_iter().all(|s| {
-            s.formal_charges
-                .as_ref()
-                .is_none_or(|values| values.len() == s.atomic_numbers.len())
-        }),
-    ));
-    out.push(optional_field(
-        "partial_charges",
-        source.partial_charges.as_ref(),
-        back.partial_charges.as_ref(),
-        [source, back].into_iter().all(|s| {
-            s.partial_charges.as_ref().is_none_or(|values| {
-                values.len() == s.atomic_numbers.len() && values.iter().all(|v| v.is_finite())
-            })
-        }),
-    ));
-    out.push(optional_field(
-        "charge",
-        source.charge.as_ref(),
-        back.charge.as_ref(),
-        true,
-    ));
-    out.push(optional_field(
-        "multiplicity",
-        source.multiplicity.as_ref(),
-        back.multiplicity.as_ref(),
-        [source.multiplicity, back.multiplicity]
-            .into_iter()
-            .flatten()
-            .all(|v| v > 0),
-    ));
-    out.push(optional_field(
-        "energy",
-        source.energy_hartree.as_ref(),
-        back.energy_hartree.as_ref(),
-        [source.energy_hartree, back.energy_hartree]
-            .into_iter()
-            .flatten()
-            .all(f64::is_finite),
-    ));
-    out.push(optional_field(
-        "residues",
-        source.residues.as_ref(),
-        back.residues.as_ref(),
-        [source, back].into_iter().all(|s| {
-            s.residues
-                .as_ref()
-                .is_none_or(|values| values.len() == s.atomic_numbers.len())
-        }),
-    ));
-    let dimensionality = presence(
-        "dimensionality",
-        source.positions.is_some(),
-        back.positions.is_some(),
-    );
-    out.push(dimensionality.unwrap_or_else(|| {
-        if source.two_dimensional == back.two_dimensional {
-            field("dimensionality", "preserved", String::new())
-        } else {
-            field("dimensionality", "changed", String::new())
-        }
-    }));
+    metadata_field_checks(source, back, &mut out);
     out
 }
 

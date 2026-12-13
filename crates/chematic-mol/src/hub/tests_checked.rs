@@ -490,8 +490,21 @@ fn extended_field_checks_report_losses_changes_and_invalid_values() {
     source.residues = Some(vec![HubResidueAtom::default(), HubResidueAtom::default()]);
     source.two_dimensional = true;
     let unchanged = checked::field_checks(&source, &source);
-    for name in ["cell", "formal_charges", "partial_charges", "charge", "multiplicity", "energy", "residues", "dimensionality"] {
-        assert_eq!(unchanged.iter().find(|f| f.field == name).unwrap().status, "preserved", "{name}");
+    for name in [
+        "cell",
+        "formal_charges",
+        "partial_charges",
+        "charge",
+        "multiplicity",
+        "energy",
+        "residues",
+        "dimensionality",
+    ] {
+        assert_eq!(
+            unchanged.iter().find(|f| f.field == name).unwrap().status,
+            "preserved",
+            "{name}"
+        );
     }
     let mut target = source.clone();
     target.title = "title".into();
@@ -519,8 +532,20 @@ fn extended_field_checks_report_losses_changes_and_invalid_values() {
     }
     assert_eq!(status("dimensionality"), "changed");
     let inferred = checked::field_checks(&target, &source);
-    for name in ["cell", "formal_charges", "partial_charges", "charge", "multiplicity", "energy", "residues"] {
-        assert_eq!(inferred.iter().find(|f| f.field == name).unwrap().status, "inferred", "{name}");
+    for name in [
+        "cell",
+        "formal_charges",
+        "partial_charges",
+        "charge",
+        "multiplicity",
+        "energy",
+        "residues",
+    ] {
+        assert_eq!(
+            inferred.iter().find(|f| f.field == name).unwrap().status,
+            "inferred",
+            "{name}"
+        );
     }
     for name in [
         "cell",
