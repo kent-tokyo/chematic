@@ -1,3 +1,5 @@
+import { createSdfSession } from "./sdf-session.js";
+
 // Worker-side molecule analysis for the Local Compound Explorer.
 //
 // Molecules never cross the structured-clone boundary: this module returns
@@ -8,6 +10,7 @@ let parseSmiles;
 let getDescriptorsJson;
 let painsMatchesJson;
 let sdfRecordsBatchJson;
+const sdfSession = createSdfSession();
 
 async function initialize() {
   const mod = await import("../pkg/chematic_wasm.js");
@@ -89,8 +92,19 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ type: "parsed", requestId: data.requestId, records });
       return;
     }
+    if (data.type === "sdf-open") {
+      sdfSession.open(data.session, data.sdf);
+      self.postMessage({ type: "sdf-opened", requestId: data.requestId });
+      return;
+    }
+    if (data.type === "sdf-close") {
+      sdfSession.close(data.session);
+      self.postMessage({ type: "sdf-closed", requestId: data.requestId });
+      return;
+    }
     if (data.type === "sdf-batch") {
-      const batch = JSON.parse(sdfRecordsBatchJson(data.sdf, data.offset, data.batchSize));
+      const sdf = typeof data.sdf === "string" ? data.sdf : sdfSession.get(data.session);
+      const batch = JSON.parse(sdfRecordsBatchJson(sdf, data.offset, data.batchSize));
       self.postMessage({ type: "sdf-batch", requestId: data.requestId, batch });
       return;
     }

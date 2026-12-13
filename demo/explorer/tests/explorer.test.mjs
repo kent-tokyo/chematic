@@ -12,6 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, parseSmiFileText, sdfEntryToRawRecord } =
   await import(path.join(__dirname, "..", "parser.js"));
+const { createSdfSession } = await import(path.join(__dirname, "..", "sdf-session.js"));
 const { validateSdfBatch, runSdfBatches, countSdfStereoWarnings } = await import(path.join(__dirname, "..", "sdf-batch.js"));
 const { applyFilters, buildComparator, matchesFreeText } =
   await import(path.join(__dirname, "..", "table.js"));
@@ -532,4 +533,18 @@ assert.match(sdfEntryToRawRecord({ input_index: 1, status: 'rejected' }).sourceE
   assert.deepEqual(applyFilters(records, {stereoWarningsOnly: true}).map((r) => r.index), [1, 3]);
   assert.deepEqual(applyFilters(records, {stereoWarningsOnly: true, validOnly: true}).map((r) => r.index), [1]);
   assert.equal(applyFilters(records, {}).length, 4);
+}
+
+{
+  const session = createSdfSession();
+  assert.throws(() => session.get(1), /unavailable/);
+  assert.throws(() => session.open(-1, 'bad'), /Invalid/);
+  session.open(1, 'old');
+  assert.equal(session.get(1), 'old');
+  session.open(2, 'new');
+  session.close(1); // A stale completion must not erase the new import.
+  assert.equal(session.get(2), 'new');
+  assert.throws(() => session.get(1), /unavailable/);
+  session.close(2);
+  assert.throws(() => session.get(2), /unavailable/);
 }
