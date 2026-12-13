@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -159,11 +160,20 @@ def main() -> None:
     ap.add_argument("--out")
     args = ap.parse_args()
     rows = [json.loads(l) for l in Path(args.dump).read_text().splitlines() if l.strip()]
+    if not rows:
+        ap.error('dump contains no result rows')
+    if args.out:
+        output = Path(args.out)
+        inputs = [Path(args.dump), *(Path(row['file']) for row in rows)]
+        for source in inputs:
+            if (source.resolve() == output.resolve()
+                    or (source.exists() and output.exists() and os.path.samefile(source, output))):
+                ap.error('output must be distinct from the dump and CIF inputs')
     stats: Counter[str] = Counter()
     details = []
     for r in rows:
         name = Path(r["file"]).name
-        d = {"file": name}
+        d = {"file": name, "source_path": r["file"]}
         if "error" in r:
             stats["error"] += 1
             stats["error: " + r["error"].split(" ")[0]] += 1
@@ -202,6 +212,10 @@ def main() -> None:
         text = Path(r["file"]).read_text(errors="replace")
         moiety = moiety_formulas(text)
         checked = moiety is not None and not r["extended"]
+        if r['extended']:
+            stats['moiety_unchecked_extended'] += 1
+        elif moiety is None:
+            stats['moiety_unchecked_no_formula'] += 1
         if checked:
             stats["moiety_checked"] += 1
             if moiety == heavy:

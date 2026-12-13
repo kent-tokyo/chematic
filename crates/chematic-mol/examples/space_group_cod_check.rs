@@ -23,22 +23,40 @@ fn without_operations(text: &str) -> String {
     let mut i = 0;
     while i < lines.len() {
         let trimmed = lines[i].trim();
+        let mut first_tag = i + 1;
+        while trimmed.eq_ignore_ascii_case("loop_")
+            && first_tag < lines.len()
+            && (lines[first_tag].trim().is_empty()
+                || lines[first_tag].trim_start().starts_with('#'))
+        {
+            first_tag += 1;
+        }
         if trimmed.eq_ignore_ascii_case("loop_")
             && lines
-                .get(i + 1)
+                .get(first_tag)
                 .is_some_and(|n| is_op_tag(n.split_whitespace().next().unwrap_or("")))
         {
-            i += 1;
-            while i < lines.len() && is_op_tag(lines[i].split_whitespace().next().unwrap_or("")) {
+            i = first_tag;
+            while i < lines.len()
+                && (is_op_tag(lines[i].split_whitespace().next().unwrap_or(""))
+                    || lines[i].trim().is_empty()
+                    || lines[i].trim_start().starts_with('#'))
+            {
                 i += 1;
             }
             // Data rows until the next tag, loop or block.
             while i < lines.len() {
                 let t = lines[i].trim_start();
+                let token = t.split_whitespace().next().unwrap_or("");
+                if token.eq_ignore_ascii_case("stop_") {
+                    i += 1;
+                    break;
+                }
                 if t.starts_with('_')
-                    || t.to_ascii_lowercase().starts_with("loop_")
-                    || t.to_ascii_lowercase().starts_with("data_")
-                    || t.starts_with('#')
+                    || token.eq_ignore_ascii_case("loop_")
+                    || token.to_ascii_lowercase().starts_with("data_")
+                    || token.to_ascii_lowercase().starts_with("save_")
+                    || token.eq_ignore_ascii_case("global_")
                 {
                     break;
                 }
@@ -54,6 +72,36 @@ fn without_operations(text: &str) -> String {
         i += 1;
     }
     out.join("\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::without_operations;
+
+    #[test]
+    fn removes_symmetry_loop_with_comments_between_rows() {
+        let input = "data_x\nloop_\n# header comment\n_space_group_symop_id\n_space_group_symop_operation_xyz\n1 x,y,z\n# row comment\n2 -x,-y,-z\nloop_\n_atom_site_label\nC1\n";
+        let result = without_operations(input);
+        assert!(!result.contains("symop"));
+        assert!(!result.contains("stop_"));
+        assert!(!result.contains("-x,-y,-z"));
+        assert!(result.contains("_atom_site_label\nC1"));
+    }
+
+    #[test]
+    fn preserves_other_loops_after_symmetry_stop() {
+        let input = "data_x\nloop_\n_space_group_symop_id\n1\nstop_ # done\n_cell_length_a 3\n";
+        let result = without_operations(input);
+        assert!(!result.contains("symop"));
+        assert!(result.contains("_cell_length_a 3"));
+    }
+
+    #[test]
+    fn preserves_following_save_frame() {
+        let input = "data_x\nloop_\n_space_group_symop_id\n1\nsave_next\n_foo bar\nsave_\n";
+        let result = without_operations(input);
+        assert!(result.contains("save_next\n_foo bar\nsave_"));
+    }
 }
 
 /// Every site of `a` has a site of `b` with the same species within 0.01 Å,
@@ -118,6 +166,18 @@ fn main() {
             CifSymmetryStatus::P1 => 1,
             _ => 0,
         };
+        if operations == 0 {
+            println!(
+                "{}",
+                json!({
+                    "file": path,
+                    "status": "reference-incomplete",
+                    "operations": operations,
+                    "explicit_sites": explicit.structure.site_count(),
+                })
+            );
+            continue;
+        }
         let stripped = without_operations(&text);
         let line = match parse_cif_periodic_structure_with_space_group(&stripped) {
             Err(e) => json!({

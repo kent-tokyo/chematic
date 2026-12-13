@@ -3,6 +3,7 @@
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -60,3 +61,37 @@ class ValidityAccountingTests(unittest.TestCase):
             self.assertEqual(stats["rdkit_nonempty_valid"], 1)
             self.assertEqual(stats["rdkit_nonempty_invalid"], 1)
             self.assertTrue(result["files"][0]["rdkit_empty"])
+            self.assertEqual(stats['moiety_unchecked_extended'], 1)
+            self.assertEqual(stats['moiety_unchecked_no_formula'], 2)
+            self.assertEqual(result['files'][0]['source_path'], str(cif))
+
+    def test_output_does_not_overwrite_dump_or_cif(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cif, dump = root / 'in.cif', root / 'dump.jsonl'
+            cif.write_text('data_example\n')
+            dump.write_text(json.dumps({'file': str(cif), 'extended': [], 'molecules': []}) + '\n')
+            for source in (cif, dump):
+                for kind in ('same', 'hardlink', 'symlink'):
+                    output = root / f'{source.name}-{kind}'
+                    if kind == 'same':
+                        output = source
+                    elif kind == 'hardlink':
+                        os.link(source, output)
+                    else:
+                        output.symlink_to(source)
+                    before = source.read_bytes()
+                    with patch.object(sys, 'argv', ['compare', str(dump), '--out', str(output)]):
+                        with self.assertRaises(SystemExit):
+                            main()
+                    self.assertEqual(source.read_bytes(), before)
+
+    def test_empty_dump_is_not_a_successful_comparison(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dump, output = root / 'dump.jsonl', root / 'out.json'
+            dump.write_text('')
+            with patch.object(sys, 'argv', ['compare', str(dump), '--out', str(output)]):
+                with self.assertRaises(SystemExit):
+                    main()
+            self.assertFalse(output.exists())

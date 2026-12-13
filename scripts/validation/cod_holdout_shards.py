@@ -5,6 +5,7 @@ from collections import Counter
 from copy import deepcopy
 import hashlib
 import json
+import os
 from pathlib import Path
 
 
@@ -74,6 +75,16 @@ def main():
     parser.add_argument("--shards", type=int, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
+    if args.shards < 1:
+        parser.error('shards must be positive')
+    targets = [args.output_dir / f'{kind}-{i}.json'
+               for i in range(args.shards) for kind in ('split', 'audit')]
+    paths = [args.split, args.audit, *targets]
+    for i, first in enumerate(paths):
+        for second in paths[i + 1:]:
+            if (first.resolve() == second.resolve()
+                    or (first.exists() and second.exists() and os.path.samefile(first, second))):
+                parser.error('inputs and shard outputs must be distinct files')
     outputs = shard(args.split.read_bytes(), args.audit.read_bytes(), args.shards)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     for i, (split_bytes, audit_bytes) in enumerate(outputs):
