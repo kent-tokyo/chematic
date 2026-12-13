@@ -500,6 +500,8 @@ jobs:
 
   test-hba-wheel-macos:
     name: RDKit HBA release wheel (macOS arm64)
+    # Keep the release artifact comparison on main, release and manual runs.
+    if: ${{ github.event_name != 'pull_request' }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -903,10 +905,16 @@ jobs:
     # Keep one stable required check while the implementation jobs evolve.
     # Release qualification waits for the entire called CI workflow, including
     # the slower artifact and cross-platform lanes below.
-    # !cancelled() rather than always(): a superseded run must not hold the
-    # concurrency group while its gate waits for a runner. Failed or skipped
-    # lanes still reach the gate and fail it.
-    if: ${{ !cancelled() }}
+    # GitHub accepts a skipped required check. On PRs, skip this job only
+    # when every prerequisite succeeds, so successful runs need no extra
+    # runner. Evaluate failures and skipped prerequisites even when the
+    # default success() condition would suppress this job.
+    if: >-
+      ${{ (github.event_name == 'pull_request' && always() &&
+          (contains(needs.*.result, 'failure') ||
+           contains(needs.*.result, 'cancelled') ||
+           contains(needs.*.result, 'skipped'))) ||
+          (github.event_name != 'pull_request' && !cancelled()) }}
     needs:
       - test-python-stubs
       - test

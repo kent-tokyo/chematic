@@ -3,7 +3,20 @@
 import argparse
 import itertools
 import json
+import re
 from pathlib import Path
+
+
+def parse_outcome(line, line_no):
+    fields = line.rstrip('\r\n').split('\t')
+    if len(fields) != 2:
+        raise ValueError(f'malformed row {line_no}')
+    if fields[0] == 'ERROR':
+        if not fields[1]:
+            raise ValueError(f'missing error at row {line_no}')
+    elif not re.fullmatch(r'[0-9]+', fields[0]) or not re.fullmatch(r'[0-9a-f]{25}', fields[1]):
+        raise ValueError(f'invalid SMARTS evidence at row {line_no}')
+    return fields
 
 
 def main():
@@ -19,9 +32,7 @@ def main():
         for line_no, (r, c) in enumerate(itertools.zip_longest(ref, candidate), 1):
             if r is None or c is None:
                 raise ValueError('outcome files have different row counts')
-            r, c = r.rstrip('\n').split('\t'), c.rstrip('\n').split('\t')
-            if len(r) != 2 or len(c) != 2:
-                raise ValueError(f'malformed row {line_no}')
+            r, c = parse_outcome(r, line_no), parse_outcome(c, line_no)
             if r[0] == 'ERROR' and c[0] == 'ERROR':
                 kind = 'both_error'
             elif r[0] == 'ERROR':
@@ -29,8 +40,6 @@ def main():
             elif c[0] == 'ERROR':
                 kind = 'candidate_error'
             else:
-                if len(r[1]) != 25 or len(c[1]) != 25:
-                    raise ValueError(f'invalid mask at row {line_no}')
                 rm, cm = int(r[1], 16), int(c[1], 16)
                 bit_differences += (rm ^ cm).bit_count()
                 if int(r[0]) != int(c[0]):
