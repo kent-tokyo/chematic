@@ -42,6 +42,13 @@ try {
   assert.equal(await page.locator("#explorer-cancel").isVisible(), true);
   await page.waitForFunction(() => /1 loaded/.test(document.querySelector("#explorer-status").textContent));
   assert.equal(await page.locator("#explorer-cancel").isVisible(), false);
+  // A recognized but header-only CSV starts a new empty import. The old
+  // rendered row must not remain visible after the state has been cleared.
+  await page.locator("#explorer-file-input").setInputFiles({
+    name: "empty.csv", mimeType: "text/csv", buffer: Buffer.from("smiles,name\n"),
+  });
+  await page.waitForFunction(() => document.querySelector("#explorer-error")?.textContent.includes("Empty CSV file"));
+  assert.equal(await page.locator("#explorer-tbody tr").count(), 0);
 } finally {
   await browser.close();
 }

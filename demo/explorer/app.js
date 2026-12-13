@@ -540,6 +540,7 @@ async function loadCsvFile(file) {
     state.records = [];
     state.batchOutcome = null;
     clearError();
+    renderAll();
     $("explorer-cancel")?.classList.remove("hidden");
   };
   const flush = async () => {
