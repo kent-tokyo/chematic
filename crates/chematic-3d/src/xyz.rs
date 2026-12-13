@@ -9,6 +9,12 @@ use chematic_core::{Atom, AtomIdx, Element, Molecule, MoleculeBuilder};
 
 use crate::coords::{Coords3D, Point3};
 
+pub mod checked;
+pub use checked::{
+    CheckedCoordinateText, CoordinateField, CoordinateWriteError, coordinate_format_losses,
+    write_xyz_checked,
+};
+
 /// Why a real-valued XYZ/ExtXYZ token cannot be represented as a finite scalar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum XyzRealError {
@@ -144,10 +150,9 @@ pub fn parse_xyz_with_limits(
         });
     }
 
-    // Line 2: comment — consumed and discarded.
-    if let Some(comment) = lines.next()
-        && comment.len() > limits.max_line_bytes
-    {
+    // Line 2 is required even for an empty molecule. Its content is discarded.
+    let comment = lines.next().ok_or(XyzError::InvalidLine(2))?;
+    if comment.len() > limits.max_line_bytes {
         return Err(XyzError::LineTooLong {
             line: 2,
             limit: limits.max_line_bytes,
