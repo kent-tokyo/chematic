@@ -10,10 +10,7 @@ pub fn parse_chem3d(input: &str) -> Result<Chem3dRecord, Chem3dError> {
 }
 
 fn number(token: &str, line: usize) -> Result<f64, Chem3dError> {
-    match token.parse::<f64>() {
-        Ok(v) if v.is_finite() => Ok(v),
-        _ => Err(error(line, format!("invalid number '{token}'"))),
-    }
+    crate::finite_number::parse(token, line, error)
 }
 
 fn integer<T: std::str::FromStr>(token: &str, line: usize, what: &str) -> Result<T, Chem3dError> {

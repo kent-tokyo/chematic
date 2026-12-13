@@ -13,10 +13,7 @@ pub fn parse_gamess_output(input: &str) -> Result<GamessOutput, GamessError> {
 }
 
 fn number(token: &str, line: usize) -> Result<f64, GamessError> {
-    match token.parse::<f64>() {
-        Ok(v) if v.is_finite() => Ok(v),
-        _ => Err(error(line, format!("invalid number '{token}'"))),
-    }
+    crate::finite_number::parse(token, line, error)
 }
 
 struct Reader<'a> {

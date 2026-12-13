@@ -10,10 +10,7 @@ pub fn parse_cssr(input: &str) -> Result<CssrRecord, CssrError> {
 }
 
 fn number(token: &str, line: usize) -> Result<f64, CssrError> {
-    match token.parse::<f64>() {
-        Ok(v) if v.is_finite() => Ok(v),
-        _ => Err(error(line, format!("invalid number '{token}'"))),
-    }
+    crate::finite_number::parse(token, line, error)
 }
 
 /// The last three numbers of a line (`… A,B,C = 1 2 3`).

@@ -13,10 +13,7 @@ pub fn parse_pwscf_output(input: &str) -> Result<PwscfOutput, PwscfError> {
 }
 
 fn number(token: &str, line: usize) -> Result<f64, PwscfError> {
-    match token.parse::<f64>() {
-        Ok(v) if v.is_finite() => Ok(v),
-        _ => Err(error(line, format!("invalid number '{token}'"))),
-    }
+    crate::finite_number::parse(token, line, error)
 }
 
 /// Numbers between the `(` after `=` and the closing `)`:

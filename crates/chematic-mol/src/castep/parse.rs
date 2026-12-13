@@ -30,10 +30,7 @@ pub fn parse_castep_output(input: &str) -> Result<CastepOutput, CastepError> {
 }
 
 fn number(token: &str, line: usize) -> Result<f64, CastepError> {
-    match token.parse::<f64>() {
-        Ok(v) if v.is_finite() => Ok(v),
-        _ => Err(error(line, format!("invalid number '{token}'"))),
-    }
+    crate::finite_number::parse(token, line, error)
 }
 
 fn triple(tokens: &[&str], line: usize) -> Result<[f64; 3], CastepError> {

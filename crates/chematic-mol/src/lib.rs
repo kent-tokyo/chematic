@@ -107,6 +107,7 @@ pub use molden::{
 };
 pub mod error;
 pub mod exyz;
+mod finite_number;
 pub mod tinker;
 pub use tinker::{
     TinkerAtom, TinkerCell, TinkerError, TinkerParseLimits, TinkerXyz, parse_tinker_xyz,
