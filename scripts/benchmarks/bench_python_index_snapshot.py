@@ -10,9 +10,11 @@ import hashlib
 import importlib.metadata
 import io
 import json
+import math
 import os
 import platform
 import resource
+import statistics
 import sys
 import time
 from pathlib import Path
@@ -50,6 +52,14 @@ def read_input_sample(path, limit):
         if identity(before) != identity(after):
             raise RuntimeError('input changed while reading the benchmark sample')
     return rows, digest
+
+
+def summarize_query_timings(samples):
+    values = sorted(value for value in samples if value is not None)
+    if not values:
+        return {'samples': 0, 'median_ms': None, 'p95_ms': None}
+    return {'samples': len(values), 'median_ms': statistics.median(values),
+            'p95_ms': values[math.ceil(len(values) * 0.95) - 1]}
 
 
 def main():
@@ -90,11 +100,15 @@ def main():
         raise RuntimeError('loaded index does not correspond to input rows')
     positions = [i * (len(rows) - 1) // max(a.queries - 1, 1) for i in range(a.queries)]
     hits = []
+    query_timings = []
     for pos in positions:
         if pos in failed_set:
             hits.append(None)
+            query_timings.append(None)
         else:
+            start = time.perf_counter_ns()
             hits.append(index.search_threshold(rows[pos], a.threshold, k=len(index)))
+            query_timings.append((time.perf_counter_ns() - start) / 1e6)
     with a.snapshot.open("rb") as snapshot_file:
         snapshot_sha256 = hashlib.file_digest(snapshot_file, "sha256").hexdigest()
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
@@ -106,6 +120,7 @@ def main():
         'input_sha256': input_sha256, 'input_rows': len(rows),
         'query_rows': positions, 'threshold': a.threshold, 'fp': 'rdkit_ecfp4',
         'indexed': len(index), 'failed_indices': failed, 'results': hits,
+        'query_samples_ms': query_timings, 'query_ms': summarize_query_timings(query_timings),
         'snapshot_bytes': a.snapshot.stat().st_size,
         'snapshot_sha256': snapshot_sha256,
         'build_ms': build_ms, 'save_ms': save_ms, 'load_ms': load_ms,

@@ -37,3 +37,9 @@ unpinned runs with uncontrolled caching should not be generalized to production 
 Reproduce using `scripts/benchmarks/bench_python_index_snapshot.py` with a
 locally installed candidate wheel, running `--phase build` and `--phase load`
 in separate processes and recording the wheel hash and host externally.
+
+New runs also record `query_samples_ms`, in query order, with `null` for a
+refused query, and `query_ms` median and nearest-rank p95 over accepted queries.
+Each sample includes the complete threshold-search call and collection of all
+returned hits. The existing pilot files predate these fields. A small number of
+queries does not support a stable tail-latency estimate.
