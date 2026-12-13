@@ -95,11 +95,7 @@ impl PySdfRecord {
 
     /// Return all SD data fields as a Python dict.
     fn properties<'py>(&self, py: Python<'py>) -> Bound<'py, PyDict> {
-        let d = PyDict::new(py);
-        for (k, v) in &self.props {
-            d.set_item(k, v).ok();
-        }
-        d
+        crate::binding_helpers::properties_dict(py, &self.props)
     }
 
     /// Get one SD property by name, returning ``None`` if not present.

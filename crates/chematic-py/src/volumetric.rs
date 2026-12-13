@@ -26,6 +26,7 @@
 //! either way; true zero-copy streaming for a single-grid format would
 //! require a much larger binding surface for a marginal benefit.
 
+use crate::binding_helpers::element_from_symbol;
 use std::sync::Arc;
 
 use ndarray::{Array1, Array2, Array3};
@@ -62,11 +63,6 @@ fn units_from_str(s: &str) -> PyResult<chematic_mol::GridUnits> {
             "unknown units {other:?}, expected 'bohr' or 'angstrom'"
         ))),
     }
-}
-
-fn element_from_symbol(sym: &str) -> PyResult<chematic_core::Element> {
-    chematic_core::Element::from_symbol(sym)
-        .ok_or_else(|| PyValueError::new_err(format!("unknown element symbol: {sym:?}")))
 }
 
 fn axes_to_pyarray<'py>(py: Python<'py>, axes: [[f64; 3]; 3]) -> Bound<'py, PyArray2<f64>> {
