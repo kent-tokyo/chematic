@@ -1,0 +1,404 @@
+use chematic_fp::bitvec::BitVec2048;
+use chematic_fp::search::{FpType, PreparedFingerprintIndex};
+use chematic_fp::snapshot_scan::{
+    SnapshotScanOptions, scan_snapshot, scan_snapshot_batch, scan_snapshot_batch_file,
+    scan_snapshot_file,
+};
+use std::io::{self, Cursor, Read};
+
+fn molecules() -> Vec<chematic_core::Molecule> {
+    ["CCO", "C", "CCN", "c1ccccc1", "CCO", "O", "N"]
+        .into_iter()
+        .map(|s| chematic_smiles::parse(s).unwrap())
+        .collect()
+}
+fn options(threshold: f64, k: usize) -> SnapshotScanOptions {
+    SnapshotScanOptions {
+        threshold,
+        k,
+        max_entries: 100,
+        max_results: 100,
+    }
+}
+fn snapshot(profile: FpType) -> (PreparedFingerprintIndex, Vec<u8>) {
+    let index = PreparedFingerprintIndex::try_new(&molecules(), profile).unwrap();
+    let mut bytes = Vec::new();
+    index.write_snapshot(&mut bytes).unwrap();
+    (index, bytes)
+}
+
+#[test]
+fn streamed_search_matches_in_memory_across_profiles_thresholds_and_limits() {
+    for profile in [
+        FpType::Ecfp4,
+        FpType::Ecfp6,
+        FpType::Ecfp4Chiral,
+        FpType::Fcfp4,
+        FpType::Maccs,
+        FpType::TopoPath,
+        FpType::RdkitEcfp4,
+    ] {
+        let (index, bytes) = snapshot(profile);
+        for query in [chematic_fp::ecfp4(&molecules()[0]), BitVec2048::new()] {
+            for threshold in [0.0, 0.3, 0.7, 0.9, 1.0] {
+                let full = index.search_fp_threshold(&query, threshold, index.len());
+                for k in [0, 1, 2, 7, 20] {
+                    let result =
+                        scan_snapshot(bytes.as_slice(), profile, &query, options(threshold, k))
+                            .unwrap();
+                    assert_eq!(result.profile, profile);
+                    assert_eq!(result.entries_scanned, index.len());
+                    assert_eq!(result.matching_count, full.len());
+                    assert_eq!(
+                        result.hits,
+                        index.search_fp_threshold(&query, threshold, k),
+                        "{profile:?} {threshold} {k}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn ties_preserve_original_ids_and_file_api_matches() {
+    let (index, bytes) = snapshot(FpType::Ecfp4);
+    let query = chematic_fp::ecfp4(&molecules()[0]);
+    let mut file = tempfile::NamedTempFile::new().unwrap();
+    std::io::Write::write_all(&mut file, &bytes).unwrap();
+    let result = scan_snapshot_file(file.path(), FpType::Ecfp4, &query, options(1.0, 1)).unwrap();
+    assert_eq!(result.matching_count, 2);
+    assert_eq!(result.hits, vec![(0, 1.0)]);
+    assert_eq!(result.hits, index.search_fp_threshold(&query, 1.0, 1));
+}
+
+#[test]
+fn refuses_invalid_options_and_profile_mismatches() {
+    let (_, bytes) = snapshot(FpType::Ecfp4);
+    let query = BitVec2048::new();
+    for threshold in [f64::NAN, f64::INFINITY, -0.1, 1.1] {
+        assert_eq!(
+            scan_snapshot(
+                bytes.as_slice(),
+                FpType::Ecfp4,
+                &query,
+                options(threshold, 1)
+            )
+            .unwrap_err()
+            .kind(),
+            io::ErrorKind::InvalidInput
+        );
+    }
+    let mut limits = options(0.5, 3);
+    limits.max_results = 2;
+    assert_eq!(
+        scan_snapshot(bytes.as_slice(), FpType::Ecfp4, &query, limits)
+            .unwrap_err()
+            .kind(),
+        io::ErrorKind::InvalidInput
+    );
+    let mut limits = options(0.5, 3);
+    limits.max_entries = 6;
+    assert_eq!(
+        scan_snapshot(bytes.as_slice(), FpType::Ecfp4, &query, limits)
+            .unwrap_err()
+            .kind(),
+        io::ErrorKind::InvalidData
+    );
+    assert_eq!(
+        scan_snapshot(bytes.as_slice(), FpType::Maccs, &query, options(0.0, 3))
+            .unwrap_err()
+            .kind(),
+        io::ErrorKind::InvalidData
+    );
+}
+
+#[test]
+fn verifies_integrity_and_rejects_truncation_even_with_zero_hits() {
+    let (_, bytes) = snapshot(FpType::Ecfp4);
+    let query = BitVec2048::new();
+    let check = |data: &[u8]| scan_snapshot(data, FpType::Ecfp4, &query, options(1.0, 0));
+    for length in [
+        0,
+        7,
+        9,
+        12,
+        bytes.len() - 1,
+        bytes.len() - 32,
+        bytes.len() - 33,
+    ] {
+        assert!(
+            check(&bytes[..length]).is_err(),
+            "accepted truncated length {length}"
+        );
+    }
+    let mut bad = bytes.clone();
+    bad[0] ^= 1;
+    assert!(check(&bad).is_err());
+    let mut bad = bytes.clone();
+    bad[9] ^= 1;
+    assert!(check(&bad).is_err());
+    let mut bad = bytes.clone();
+    let pos = 9 + usize::from(bad[8]);
+    bad[pos] = 255;
+    assert!(check(&bad).is_err());
+    let mut bad = bytes.clone();
+    let pos = bad.len() - 33;
+    bad[pos] ^= 1;
+    assert!(check(&bad).is_err());
+    let mut bad = bytes.clone();
+    let pos = bad.len() - 1;
+    bad[pos] ^= 1;
+    assert!(check(&bad).is_err());
+    let mut bad = bytes.clone();
+    bad.push(0);
+    assert!(check(&bad).is_err());
+}
+
+struct Short<R>(R);
+impl<R: Read> Read for Short<R> {
+    fn read(&mut self, bytes: &mut [u8]) -> io::Result<usize> {
+        let n = bytes.len().min(3);
+        self.0.read(&mut bytes[..n])
+    }
+}
+struct Broken;
+impl Read for Broken {
+    fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+        Err(io::Error::other("read failed"))
+    }
+}
+
+#[test]
+fn handles_short_reads_and_propagates_io_errors() {
+    let (index, bytes) = snapshot(FpType::Ecfp4);
+    let query = chematic_fp::ecfp4(&molecules()[0]);
+    let result = scan_snapshot(
+        Short(Cursor::new(bytes)),
+        FpType::Ecfp4,
+        &query,
+        options(0.0, 7),
+    )
+    .unwrap();
+    assert_eq!(result.hits, index.search_fp_threshold(&query, 0.0, 7));
+    assert_eq!(
+        scan_snapshot(Broken, FpType::Ecfp4, &query, options(0.0, 1))
+            .unwrap_err()
+            .kind(),
+        io::ErrorKind::Other
+    );
+}
+
+#[test]
+fn handles_empty_snapshot_and_empty_query() {
+    let index = PreparedFingerprintIndex::try_new(&[], FpType::Ecfp4).unwrap();
+    let mut bytes = Vec::new();
+    index.write_snapshot(&mut bytes).unwrap();
+    let result = scan_snapshot(
+        bytes.as_slice(),
+        FpType::Ecfp4,
+        &BitVec2048::new(),
+        options(1.0, 5),
+    )
+    .unwrap();
+    assert_eq!(result.entries_scanned, 0);
+    assert_eq!(result.matching_count, 0);
+    assert!(result.hits.is_empty());
+}
+
+#[test]
+fn sorted_snapshot_and_threshold_boundaries_match_on_a_larger_corpus() {
+    let base = molecules();
+    let db: Vec<_> = (0..4101).map(|i| base[i % base.len()].clone()).collect();
+    let index = PreparedFingerprintIndex::try_new(&db, FpType::Ecfp4).unwrap();
+    let sorted = index.clone().into_population_sorted();
+    let mut bytes = Vec::new();
+    sorted.write_snapshot(&mut bytes).unwrap();
+    let query = chematic_fp::ecfp4(&base[2]);
+    let scores = index.search_fp_threshold(&query, 0.0, db.len());
+    for score in scores.iter().take(50).map(|hit| hit.1) {
+        for threshold in [score.next_down(), score, score.next_up()] {
+            if !(0.0..=1.0).contains(&threshold) {
+                continue;
+            }
+            for k in [1, 10, 100] {
+                let limits = SnapshotScanOptions {
+                    threshold,
+                    k,
+                    max_entries: db.len(),
+                    max_results: 100,
+                };
+                let result =
+                    scan_snapshot(bytes.as_slice(), FpType::Ecfp4, &query, limits).unwrap();
+                assert_eq!(result.hits, index.search_fp_threshold(&query, threshold, k));
+                assert_eq!(
+                    result.matching_count,
+                    index.search_fp_threshold(&query, threshold, db.len()).len()
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn forged_huge_count_is_rejected_before_result_allocation() {
+    let (_, mut bytes) = snapshot(FpType::Ecfp4);
+    let count_offset = 10 + usize::from(bytes[8]);
+    bytes[count_offset..count_offset + 8].copy_from_slice(&u64::MAX.to_le_bytes());
+    let limits = SnapshotScanOptions {
+        threshold: 0.0,
+        k: 1,
+        max_entries: 7,
+        max_results: 1,
+    };
+    assert!(scan_snapshot(bytes.as_slice(), FpType::Ecfp4, &BitVec2048::new(), limits).is_err());
+}
+
+#[test]
+fn zero_fingerprints_use_the_existing_empty_set_tanimoto_convention() {
+    let empty = chematic_core::MoleculeBuilder::new().build();
+    let db = vec![empty.clone(), molecules()[0].clone(), empty];
+    let index = PreparedFingerprintIndex::try_new(&db, FpType::Ecfp4).unwrap();
+    let mut bytes = Vec::new();
+    index.write_snapshot(&mut bytes).unwrap();
+    let query = BitVec2048::new();
+    let result = scan_snapshot(bytes.as_slice(), FpType::Ecfp4, &query, options(1.0, 5)).unwrap();
+    assert_eq!(result.matching_count, 2);
+    assert_eq!(result.hits, vec![(0, 1.0), (2, 1.0)]);
+    assert_eq!(result.hits, index.search_fp_threshold(&query, 1.0, 5));
+}
+
+#[test]
+fn batch_results_match_individual_searches_in_one_pass() {
+    let (index, bytes) = snapshot(FpType::Ecfp4);
+    let db = molecules();
+    let queries = vec![
+        chematic_fp::ecfp4(&db[0]),
+        chematic_fp::ecfp4(&db[2]),
+        BitVec2048::new(),
+    ];
+    for threshold in [0.0, 0.7, 1.0] {
+        for k in [0, 1, 4, 10] {
+            let reports = scan_snapshot_batch(
+                bytes.as_slice(),
+                FpType::Ecfp4,
+                &queries,
+                options(threshold, k),
+                3,
+                30,
+            )
+            .unwrap();
+            assert_eq!(reports.len(), queries.len());
+            for (query, report) in queries.iter().zip(reports) {
+                assert_eq!(report.hits, index.search_fp_threshold(query, threshold, k));
+                assert_eq!(
+                    report.matching_count,
+                    index
+                        .search_fp_threshold(query, threshold, index.len())
+                        .len()
+                );
+            }
+        }
+    }
+    let mut file = tempfile::NamedTempFile::new().unwrap();
+    std::io::Write::write_all(&mut file, &bytes).unwrap();
+    let reports =
+        scan_snapshot_batch_file(file.path(), FpType::Ecfp4, &queries, options(0.7, 4), 3, 12)
+            .unwrap();
+    assert_eq!(reports.len(), 3);
+}
+
+#[test]
+fn batch_limits_and_integrity_are_enforced_before_returning_any_report() {
+    let (_, bytes) = snapshot(FpType::Ecfp4);
+    let queries = vec![BitVec2048::new(), BitVec2048::new()];
+    assert_eq!(
+        scan_snapshot_batch(bytes.as_slice(), FpType::Ecfp4, &[], options(0.0, 1), 2, 2)
+            .unwrap_err()
+            .kind(),
+        io::ErrorKind::InvalidInput
+    );
+    assert_eq!(
+        scan_snapshot_batch(
+            bytes.as_slice(),
+            FpType::Ecfp4,
+            &queries,
+            options(0.0, 1),
+            1,
+            2
+        )
+        .unwrap_err()
+        .kind(),
+        io::ErrorKind::InvalidInput
+    );
+    assert_eq!(
+        scan_snapshot_batch(
+            bytes.as_slice(),
+            FpType::Ecfp4,
+            &queries,
+            options(0.0, 2),
+            2,
+            3
+        )
+        .unwrap_err()
+        .kind(),
+        io::ErrorKind::InvalidInput
+    );
+    let limits = SnapshotScanOptions {
+        threshold: 0.0,
+        k: usize::MAX,
+        max_entries: 100,
+        max_results: usize::MAX,
+    };
+    assert_eq!(
+        scan_snapshot_batch(
+            bytes.as_slice(),
+            FpType::Ecfp4,
+            &queries,
+            limits,
+            2,
+            usize::MAX
+        )
+        .unwrap_err()
+        .kind(),
+        io::ErrorKind::InvalidInput
+    );
+    let mut corrupt = bytes.clone();
+    let pos = corrupt.len() - 1;
+    corrupt[pos] ^= 1;
+    assert!(
+        scan_snapshot_batch(
+            corrupt.as_slice(),
+            FpType::Ecfp4,
+            &queries,
+            options(0.0, 0),
+            2,
+            0
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn batch_reads_snapshot_bytes_only_once() {
+    struct CountRead<R> {
+        inner: R,
+        count: std::rc::Rc<std::cell::Cell<usize>>,
+    }
+    impl<R: Read> Read for CountRead<R> {
+        fn read(&mut self, bytes: &mut [u8]) -> io::Result<usize> {
+            let count = self.inner.read(bytes)?;
+            self.count.set(self.count.get() + count);
+            Ok(count)
+        }
+    }
+    let (_, bytes) = snapshot(FpType::Ecfp4);
+    let observed = std::rc::Rc::new(std::cell::Cell::new(0));
+    let input = CountRead {
+        inner: Cursor::new(&bytes),
+        count: observed.clone(),
+    };
+    let queries = vec![BitVec2048::new(), chematic_fp::ecfp4(&molecules()[0])];
+    scan_snapshot_batch(input, FpType::Ecfp4, &queries, options(0.0, 2), 2, 4).unwrap();
+    assert_eq!(observed.get(), bytes.len());
+}
