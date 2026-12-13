@@ -16,8 +16,13 @@ import hashlib
 import json
 from collections import Counter
 from pathlib import Path
+import sys
 
 import chematic
+
+# Allow direct execution from any working directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_file as sha256
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi"
@@ -33,10 +38,6 @@ ORACLE_RDKIT = "2026.03.6"
 # RDKit's order-dependent ring list, so no cell is expected to be refused.
 REFUSED_ROWS: tuple[int, ...] = ()
 REFUSED_QUERIES: tuple[str, ...] = ()
-
-
-def sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def sha256_text(path: Path) -> str:

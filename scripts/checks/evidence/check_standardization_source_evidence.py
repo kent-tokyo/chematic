@@ -8,6 +8,11 @@ import json
 import re
 from collections import Counter
 from pathlib import Path
+import sys
+
+# Allow direct execution from any working directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from scripts.lib.evidence_io import sha256_file as digest
 
 ROOT = Path(__file__).resolve().parents[3]
 RECORD = ROOT / "validation/results/rdkit-cleanup-metal-ligand-stable-stress-2026-11-21.json"
@@ -23,10 +28,6 @@ PRIORITY_AUDIT = ROOT / "validation/results/cleanup-47-metal-ligand-stable-audit
 PRIORITY_BASE_AUDIT = ROOT / "validation/results/cleanup-v1.2.2-47-atom-audit-2026-11-21.json"
 PRIORITY_ROOTED = ROOT / "validation/results/cleanup-rooted-smiles-31-metal-ligand-stable-2026-11-21.json"
 PRIORITY_WHEEL = ROOT / "validation/results/cleanup-metal-hydrogen-metal-ligand-stable-2026-11-21.json"
-
-
-def digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 # The InChI opt-in adds only a public re-export in these Cleanup-witnessed

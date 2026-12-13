@@ -3,10 +3,14 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 from pathlib import Path
+import sys
+
+# Allow direct execution from any working directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from scripts.lib.evidence_io import sha256_file as sha256
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -21,10 +25,6 @@ EXPECTED_COUNTS = {
     "standardization": {"chematic": (39, 39), "indigo": (38, 39), "timed": 38},
     "rgroup": {"chematic": (16, 16), "indigo": (16, 16), "timed": 16},
 }
-
-
-def sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def fail(message: str) -> None:

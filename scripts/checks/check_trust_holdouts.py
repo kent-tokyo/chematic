@@ -3,18 +3,18 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import subprocess
 from datetime import datetime
 from pathlib import Path
+import sys
+
+# Allow direct execution from any working directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_file as sha
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = ROOT / "validation/trust_holdouts"
-
-
-def sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def source_ids(base: Path) -> set[str]:
