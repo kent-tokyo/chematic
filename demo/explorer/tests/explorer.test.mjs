@@ -14,6 +14,7 @@ const { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToR
   await import(path.join(__dirname, "..", "parser.js"));
 const { awaitOwned, SUPERSEDED } = await import(path.join(__dirname, "..", "import-ownership.js"));
 const { runImportChunks, validateImportResponse } = await import(path.join(__dirname, "..", "import-chunks.js"));
+const { createWorkerBroker } = await import(path.join(__dirname, "..", "worker-broker.js"));
 const { applyFilters, buildComparator, matchesFreeText } =
   await import(path.join(__dirname, "..", "table.js"));
 const { csvField, exportToCsv, CSV_COLUMNS } =
@@ -486,4 +487,26 @@ console.log("\nexplorer.test.mjs: all assertions passed");
     owns: () => true, parse: async () => [{index: 30, status: 'ok'}, {index: 10, status: 'error'}],
     onBatch: () => { throw new Error('must not accept reordered responses'); }, yieldControl: async () => {}});
   assert.equal(invalid.status, 'worker_failure');
+}
+
+{
+  const posted = [];
+  let terminated = 0;
+  const worker = {postMessage: (message) => posted.push(message), terminate: () => { terminated++; }};
+  const broker = createWorkerBroker(worker);
+  const first = broker.request('parse');
+  const second = broker.request('parse');
+  broker.receive({requestId: posted[1].requestId, type: 'parsed', records: [2]});
+  broker.receive({requestId: posted[0].requestId, type: 'parsed', records: [1]});
+  assert.deepEqual((await first).records, [1]);
+  assert.deepEqual((await second).records, [2]);
+  const pending = broker.request('parse');
+  broker.close(new Error('worker stopped'));
+  await assert.rejects(pending, /worker stopped/);
+  await assert.rejects(broker.request('parse'), /worker stopped/);
+  broker.close();
+  assert.equal(terminated, 1);
+  const throwing = createWorkerBroker({postMessage: () => { throw new Error('clone failed'); }, terminate: () => {}});
+  await assert.rejects(throwing.request('parse'), /clone failed/);
+  throwing.close();
 }
