@@ -892,3 +892,223 @@ fn bond_tolerance_must_be_finite_and_nonnegative() {
     };
     assert!(cif_molecules(&input, &options).is_ok());
 }
+
+#[test]
+fn cif_numbers_preserve_exponents_and_validate_uncertainties() {
+    for (token, expected) in [
+        ("1.25(3)e-2", 0.0125),
+        ("-2(5)E+1", -20.0),
+        ("4.5e-1(2)", 0.45),
+        ("1.0(2)", 1.0),
+        ("0e-9999", 0.0),
+    ] {
+        assert!(
+            (finite_cif_number(token).unwrap() - expected).abs() < 1e-12,
+            "{token}"
+        );
+    }
+    for token in [
+        "1()", "1(x)", "1(2", "1(2)junk", "1(2)(3)", "1e2(3)e4", "1e-9999", "NaN", "inf",
+    ] {
+        assert!(finite_cif_number(token).is_none(), "{token}");
+    }
+}
+
+#[test]
+fn incomplete_atom_site_rows_are_not_silently_discarded() {
+    let text = format!("data_t\n{CELL_7}{SITES}C1 C 0 0 0\nC2 C 0.1 0.2\n");
+    assert!(matches!(
+        cif_molecules(&text, &Default::default()),
+        Err(CifMoleculeError::IncompleteAtomSiteRow {
+            row: 2,
+            expected: 5,
+            actual: 4
+        })
+    ));
+    let text = format!("data_t\n{CELL_7}{SITES}C1 C 0.1\n");
+    assert!(matches!(
+        cif_molecules(&text, &Default::default()),
+        Err(CifMoleculeError::IncompleteAtomSiteRow {
+            row: 1,
+            expected: 5,
+            actual: 3
+        })
+    ));
+}
+
+#[test]
+fn explicit_stop_ends_atom_site_loop() {
+    let set = run(&format!("{SITES}C1 C 0 0 0\nstop_\n_other_tag value\n"));
+    assert_eq!(set.cell_atom_count, 1);
+    assert_eq!(set.molecules[0].source_labels, ["C1"]);
+}
+
+#[test]
+fn repeated_coordinate_headers_are_rejected() {
+    let text = format!(
+        "data_t\n{CELL_7}loop_ _atom_site_label _atom_site_type_symbol \
+        _atom_site_fract_x _atom_site_fract_y _atom_site_fract_z _atom_site_fract_x\n\
+        C1 C 0 0 0 0\n"
+    );
+    assert!(matches!(cif_molecules(&text, &Default::default()),
+        Err(CifMoleculeError::DuplicateAtomSiteColumn { column }) if column == "_atom_site_fract_x"));
+}
+
+#[test]
+fn partial_coordinates_are_distinguished_from_no_atom_site_loop() {
+    let text = format!("data_t\n{CELL_7}loop_ _atom_site_label _atom_site_fract_x C1 0\n");
+    assert!(matches!(
+        cif_molecules(&text, &Default::default()),
+        Err(CifMoleculeError::Cif(CifError::MissingCoordinateColumns))
+    ));
+    let text = format!("data_t\n{CELL_7}loop_ _other a\n");
+    assert!(matches!(
+        cif_molecules(&text, &Default::default()),
+        Err(CifMoleculeError::Cif(CifError::NoAtomSiteLoop))
+    ));
+}
+
+#[test]
+fn missing_labels_count_original_rows_including_dummies() {
+    let text = format!(
+        "data_t\n{CELL_7}loop_ _atom_site_type_symbol _atom_site_fract_x \
+        _atom_site_fract_y _atom_site_fract_z _atom_site_calc_flag\n\
+        C 0 0 0 dum\nO 0.3 0.3 0.3 .\n"
+    );
+    let set = cif_molecules(&text, &Default::default()).unwrap();
+    assert_eq!(set.molecules[0].source_labels, ["#2"]);
+}
+
+#[test]
+fn disorder_group_occupancy_sum_must_not_overflow() {
+    let text = format!(
+        "data_t\n{CELL_7}loop_ _atom_site_label _atom_site_type_symbol \
+        _atom_site_fract_x _atom_site_fract_y _atom_site_fract_z _atom_site_occupancy \
+        _atom_site_disorder_assembly _atom_site_disorder_group\n\
+        C1 C 0 0 0 1e308 A 1\nC2 C 0.2 0.2 0.2 1e308 A 1\n"
+    );
+    assert!(matches!(cif_molecules(&text, &Default::default()),
+        Err(CifMoleculeError::InvalidOccupancy(message)) if message.contains("overflow")));
+}
+
+#[test]
+fn uncertainty_exponent_controls_fractional_position_and_occupancy() {
+    let text = format!(
+        "data_t\n{CELL_7}loop_ _atom_site_label _atom_site_type_symbol \
+        _atom_site_fract_x _atom_site_fract_y _atom_site_fract_z _atom_site_occupancy\n\
+        C1 C 1(2)e-1 0 0 5(1)e-1\n"
+    );
+    let set = cif_molecules(&text, &Default::default()).unwrap();
+    assert!((set.molecules[0].coordinates[0][0] - 0.7).abs() < 1e-9);
+}
+
+#[test]
+fn skewed_cell_coincidence_uses_the_true_periodic_image() {
+    let lattice = Lattice::from_parameters(10.0, 10.0, 10.0, 90.0, 90.0, 0.1).unwrap();
+    // Component-wise rounding picks (-0.5,-0.5), almost 10 Å apart;
+    // the alternate image (0.5,-0.5) is about 0.0087 Å apart.
+    assert!(sites_coincident(&lattice, [0., 0., 0.], [0.5, 0.5, 0.]).unwrap());
+    assert!(!sites_coincident(&lattice, [0., 0., 0.], [0.5, 0.49, 0.]).unwrap());
+    let cubic = Lattice::cubic(10.0).unwrap();
+    assert!(!sites_coincident(&cubic, [0., 0., 0.], [0.5, 0.5, 0.]).unwrap());
+}
+
+#[test]
+fn skewed_cell_deduplicates_overlapping_site_images() {
+    let cell = "_cell_length_a 10 _cell_length_b 10 _cell_length_c 10\n\
+        _cell_angle_alpha 90 _cell_angle_beta 90 _cell_angle_gamma 0.1\n";
+    let text = format!("data_t\n{cell}{SITES}C1 C 0 0 0\nC2 C 0.5 0.5 0\n");
+    let set = cif_molecules(&text, &Default::default()).unwrap();
+    assert_eq!(set.cell_atom_count, 1);
+}
+
+#[test]
+fn bounded_site_search_matches_small_brute_force_cases() {
+    for angles in [
+        [90., 90., 90.],
+        [90., 90., 45.],
+        [75., 85., 70.],
+        [90., 90., 0.1],
+    ] {
+        let lattice =
+            Lattice::from_parameters(10., 10., 10., angles[0], angles[1], angles[2]).unwrap();
+        for point in [
+            [0., 0., 0.],
+            [0.5, 0.5, 0.],
+            [0.5, 0.49, 0.],
+            [0.9999, 0., 0.],
+            [0.3, 0.7, 0.2],
+        ] {
+            let mut expected = false;
+            for x in -2..=2 {
+                for y in -2..=2 {
+                    for z in -2..=2 {
+                        let image = [
+                            point[0] + f64::from(x),
+                            point[1] + f64::from(y),
+                            point[2] + f64::from(z),
+                        ];
+                        expected |= norm(to_cart(&lattice, image)) < SITE_MERGE_ANGSTROM;
+                    }
+                }
+            }
+            assert_eq!(
+                sites_coincident(&lattice, [0., 0., 0.], point).unwrap(),
+                expected,
+                "{angles:?} {point:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn dotted_cell_and_atom_site_aliases_preserve_fractional_coordinates() {
+    let underscore = format!("data_t\n{CELL_7}{SITES}C1 C 0.1 0.2 0.3\n");
+    let dotted = underscore
+        .replace("_cell_", "_cell.")
+        .replace("_atom_site_", "_atom_site.");
+    let a = cif_molecules(&underscore, &Default::default()).unwrap();
+    let b = cif_molecules(&dotted, &Default::default()).unwrap();
+    assert_eq!(shape(&a), shape(&b));
+    assert_eq!(a.molecules[0].coordinates, b.molecules[0].coordinates);
+    assert_eq!(b.molecules[0].source_labels, ["C1"]);
+}
+
+#[test]
+fn dotted_cartesian_and_disorder_columns_match_legacy_spelling() {
+    let cell = CELL_7.replace("_cell_", "_cell.");
+    let text = format!(
+        "data_t\n{cell}loop_ _ATOM_SITE.label _atom_site.type_symbol \
+        _atom_site.Cartn_x _atom_site.Cartn_y _atom_site.Cartn_z _atom_site.occupancy \
+        _atom_site.disorder_assembly _atom_site.disorder_group\n\
+        C1 C 0.7 1.4 2.1 0.7 A 1\nC2 C 2.1 2.1 2.1 0.3 A 2\n"
+    );
+    let set = cif_molecules(&text, &Default::default()).unwrap();
+    assert_eq!(set.dropped_disorder_labels, ["C2"]);
+    assert_eq!(set.molecules[0].source_labels, ["C1"]);
+    for (actual, expected) in set.molecules[0].coordinates[0].iter().zip([0.7, 1.4, 2.1]) {
+        assert!((actual - expected).abs() < 1e-9);
+    }
+}
+
+#[test]
+fn duplicate_underscore_and_dotted_aliases_are_rejected() {
+    let text = format!(
+        "data_t\n{CELL_7}loop_ _atom_site.label _atom_site_type_symbol \
+        _atom_site.fract_x _atom_site_fract_x _atom_site.fract_y _atom_site.fract_z\n\
+        C1 C 0 0 0 0\n"
+    );
+    assert!(matches!(cif_molecules(&text, &Default::default()),
+        Err(CifMoleculeError::DuplicateAtomSiteColumn { column }) if column == "_atom_site_fract_x"));
+}
+
+#[test]
+fn dotted_calculation_flags_skip_dummy_rows_without_renumbering() {
+    let text = format!(
+        "data_t\n{CELL_7}loop_ _atom_site.type_symbol _atom_site.fract_x \
+        _atom_site.fract_y _atom_site.fract_z _atom_site.calc_flag\n\
+        C 0 0 0 DUM\nO 0.3 0.3 0.3 .\n"
+    );
+    let set = cif_molecules(&text, &Default::default()).unwrap();
+    assert_eq!(set.molecules[0].source_labels, ["#2"]);
+}
