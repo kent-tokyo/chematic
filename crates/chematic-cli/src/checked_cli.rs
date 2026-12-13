@@ -767,8 +767,80 @@ fn run_whole(args: &crate::hub_cli::ConvertCli, plan: &Plan, bytes: &[u8]) -> Re
     finish(&totals, &mut sinks, args, false)
 }
 
+// Resolve existing paths and the parent of new paths before any sink can
+// truncate them. Existing hard links are checked by file identity on Unix.
+fn checked_path(path: &Path) -> Result<(PathBuf, Option<std::fs::Metadata>), String> {
+    match std::fs::metadata(path) {
+        Ok(meta) => Ok((
+            std::fs::canonicalize(path).map_err(|e| format!("{}: {e}", path.display()))?,
+            Some(meta),
+        )),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            // A dangling symlink cannot be resolved safely as a new path.
+            if std::fs::symlink_metadata(path).is_ok() {
+                return Err(format!("{}: cannot resolve destination", path.display()));
+            }
+            let parent = path
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or(Path::new("."));
+            let name = path
+                .file_name()
+                .ok_or_else(|| format!("{}: invalid file path", path.display()))?;
+            Ok((
+                std::fs::canonicalize(parent)
+                    .map_err(|e| format!("{}: {e}", parent.display()))?
+                    .join(name),
+                None,
+            ))
+        }
+        Err(e) => Err(format!("{}: {e}", path.display())),
+    }
+}
+
+fn validate_checked_paths(args: &crate::hub_cli::ConvertCli) -> Result<(), String> {
+    let checkpoint_tmp = args
+        .batch
+        .checkpoint
+        .as_ref()
+        .map(|p| p.with_extension("tmp"));
+    let paths = [
+        ("input", args.input.as_deref()),
+        ("output", args.output.as_deref()),
+        ("report", args.batch.report.as_deref()),
+        ("rejected", args.batch.rejected.as_deref()),
+        ("checkpoint", args.batch.checkpoint.as_deref()),
+        ("checkpoint temporary file", checkpoint_tmp.as_deref()),
+    ];
+    let mut seen: Vec<(&str, PathBuf, Option<std::fs::Metadata>)> = Vec::new();
+    for (name, path) in paths {
+        let Some(path) = path else { continue };
+        let (resolved, meta) = checked_path(path)?;
+        for (other, other_path, other_meta) in &seen {
+            let same_path = resolved == *other_path;
+            #[cfg(unix)]
+            let same = {
+                use std::os::unix::fs::MetadataExt;
+                same_path
+                    || matches!((&meta, other_meta), (Some(a), Some(b)) if a.dev() == b.dev() && a.ino() == b.ino())
+            };
+            #[cfg(not(unix))]
+            let same = {
+                let _ = other_meta;
+                same_path
+            };
+            if same {
+                return Err(format!("--{name} and --{other} refer to the same file"));
+            }
+        }
+        seen.push((name, resolved, meta));
+    }
+    Ok(())
+}
+
 /// `chematic convert --checked` with non-MOL2 output.
 pub(crate) fn convert_checked(args: &crate::hub_cli::ConvertCli) -> Result<(), String> {
+    validate_checked_paths(args)?;
     let path = args.input.as_deref();
     let head = match path {
         Some(p) => {
