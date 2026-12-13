@@ -68,9 +68,7 @@ fn int<T: std::str::FromStr>(s: &str) -> Result<T, String> {
     s.parse().map_err(|_| err("invalid integer"))
 }
 fn float(s: &str) -> Result<f64, String> {
-    s.replace(['d', 'D'], "E")
-        .parse()
-        .map_err(|_| err("invalid number"))
+    crate::numeric_token::parse_fortran_float(s).map_err(|_| err("invalid number"))
 }
 fn pair(s: &str) -> Result<(u32, u32), String> {
     let (a, b) = s.split_once(',').ok_or_else(|| err("invalid pair"))?;
