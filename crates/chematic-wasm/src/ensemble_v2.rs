@@ -43,7 +43,7 @@ use chematic_3d::{
 use crate::pipeline_v2::{
     ErrorEnvelopeJson, FailureCauseJson, FiniteF64, ForceFieldBridgeErrorJson,
     PipelineV2ConfigJson, coords_to_json, deserialize_present, error_envelope_json,
-    force_field_bridge_error_json, force_field_policy_str, snake_case_debug, wasm_input_error_json,
+    force_field_bridge_error_json, snake_case_debug, wasm_input_error_json,
 };
 use crate::{MolHandle, WASM_MAX_ATOMS, WASM_MAX_INPUT_BYTES};
 
@@ -159,8 +159,7 @@ fn conformer_attempt_json(a: &ConformerAttempt) -> ConformerAttemptJson {
             outcome: "success",
             success: Some(ConformerSuccessJson {
                 energy: success.energy.map(Into::into),
-                actual_force_field_used: force_field_policy_str(success.actual_force_field_used)
-                    .to_string(),
+                actual_force_field_used: success.actual_force_field_used.as_str().to_string(),
                 fallback_reason: success
                     .fallback_reason
                     .as_ref()
@@ -233,8 +232,7 @@ fn result_to_json(r: &EnsembleV2Result) -> String {
                 attempt_index: attempt.attempt_index,
                 seed: attempt.seed,
                 energy: success.energy.map(Into::into),
-                actual_force_field_used: force_field_policy_str(success.actual_force_field_used)
-                    .to_string(),
+                actual_force_field_used: success.actual_force_field_used.as_str().to_string(),
             });
         }
     }

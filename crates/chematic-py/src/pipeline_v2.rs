@@ -90,16 +90,6 @@ fn parse_force_field_policy(s: &str) -> PyResult<ForceFieldPolicy> {
     }
 }
 
-pub(crate) fn force_field_policy_str(p: ForceFieldPolicy) -> &'static str {
-    match p {
-        ForceFieldPolicy::Mmff94BondAngleStrict => "mmff94_bond_angle_strict",
-        ForceFieldPolicy::Mmff94WithUffFallback => "mmff94_with_uff_fallback",
-        ForceFieldPolicy::UffOnly => "uff_only",
-        ForceFieldPolicy::Dreiding => "dreiding",
-        ForceFieldPolicy::None => "none",
-    }
-}
-
 /// `format!("{value:?}")` -> `snake_case`, for the many small fieldless enums in
 /// this pipeline (e.g. `EmbedFailureCause::BoundsSmoothingFailed` ->
 /// `"bounds_smoothing_failed"`). Not used for enums with data-carrying variants
@@ -400,7 +390,7 @@ impl PyPipelineV2Config {
     }
     #[getter]
     fn force_field_policy(&self) -> &'static str {
-        force_field_policy_str(self.inner.force_field_policy)
+        self.inner.force_field_policy.as_str()
     }
     #[getter]
     fn force_field_max_iterations(&self) -> usize {
@@ -804,7 +794,7 @@ pub(crate) fn force_field_bridge_error_dict<'py>(
         }
         ForceFieldBridgeError::MinimizationFailed(detail) => {
             d.set_item("kind", "minimization_failed")?;
-            d.set_item("policy", force_field_policy_str(detail.policy))?;
+            d.set_item("policy", detail.policy.as_str())?;
             d.set_item("reason", snake_case_debug(&detail.reason))?;
             d.set_item("converged", detail.converged)?;
             d.set_item("iterations", detail.iterations)?;
@@ -860,13 +850,10 @@ fn policy_minimize_result_dict<'py>(
 ) -> PyResult<Bound<'py, PyDict>> {
     let d = PyDict::new(py);
     d.set_item("coords", coords_to_vec(&r.coords))?;
-    d.set_item(
-        "requested_force_field",
-        force_field_policy_str(r.requested_force_field),
-    )?;
+    d.set_item("requested_force_field", r.requested_force_field.as_str())?;
     d.set_item(
         "actual_force_field_used",
-        force_field_policy_str(r.actual_force_field_used),
+        r.actual_force_field_used.as_str(),
     )?;
     match &r.fallback_reason {
         Some(e) => d.set_item("fallback_reason", force_field_bridge_error_dict(py, e)?)?,
