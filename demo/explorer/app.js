@@ -714,15 +714,25 @@ async function loadSdfText(text) {
 }
 
 async function loadFile(file) {
+  if (currentAbortController) currentAbortController.abort();
+  const controller = new AbortController();
+  currentAbortController = controller;
+  const generation = ++activeImportGeneration;
+  const owns = () => generation === activeImportGeneration && controller === currentAbortController;
   const name = file.name.toLowerCase();
   if (name.endsWith(".csv")) {
     await loadCsvFile(file);
     return;
   }
-  const text = await file.text();
-  if (name.endsWith(".sdf") || name.endsWith(".mol")) void loadSdfText(text);
-  else if (name.endsWith(".smi") || name.endsWith(".txt")) loadPastedSmiles(text);
-  else loadCsvText(text); // best-effort default
+  try {
+    const text = await awaitOwned(file.text(), owns);
+    if (text === SUPERSEDED || controller.signal.aborted) return;
+    if (name.endsWith(".sdf") || name.endsWith(".mol")) void loadSdfText(text);
+    else if (name.endsWith(".smi") || name.endsWith(".txt")) loadPastedSmiles(text);
+    else loadCsvText(text); // best-effort default
+  } catch (error) {
+    if (owns() && !controller.signal.aborted) showError("Failed to read file: " + String(error));
+  }
 }
 
 // ---------------------------------------------------------------------------
