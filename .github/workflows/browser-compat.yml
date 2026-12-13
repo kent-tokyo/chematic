@@ -7,8 +7,14 @@ on:
       - 'demo/**'
       - 'scripts/diagnostics/browser_smoke.mjs'
       - 'scripts/diagnostics/explorer_browser_smoke.mjs'
+      - 'scripts/diagnostics/explorer_csv_utf8_smoke.mjs'
       - 'scripts/diagnostics/explorer_worker_10k_smoke.mjs'
+      - 'scripts/diagnostics/explorer_csv_reader_errors.mjs'
       - 'scripts/diagnostics/explorer_native_worker_parity.mjs'
+      - 'scripts/diagnostics/explorer_similarity_ownership.mjs'
+      - 'scripts/diagnostics/fixtures/explorer_mock_wasm.js'
+      - 'scripts/diagnostics/explorer_sdf_session_smoke.mjs'
+      - 'scripts/diagnostics/fixtures/sdf_session_mock.js'
       - 'scripts/release/wasm_browser_package_smoke.mjs'
       - '.github/workflows/browser-compat.yml'
   push:
@@ -17,8 +23,14 @@ on:
       - 'demo/**'
       - 'scripts/diagnostics/browser_smoke.mjs'
       - 'scripts/diagnostics/explorer_browser_smoke.mjs'
+      - 'scripts/diagnostics/explorer_csv_utf8_smoke.mjs'
       - 'scripts/diagnostics/explorer_worker_10k_smoke.mjs'
+      - 'scripts/diagnostics/explorer_csv_reader_errors.mjs'
       - 'scripts/diagnostics/explorer_native_worker_parity.mjs'
+      - 'scripts/diagnostics/explorer_similarity_ownership.mjs'
+      - 'scripts/diagnostics/fixtures/explorer_mock_wasm.js'
+      - 'scripts/diagnostics/explorer_sdf_session_smoke.mjs'
+      - 'scripts/diagnostics/fixtures/sdf_session_mock.js'
       - 'scripts/release/wasm_browser_package_smoke.mjs'
       - '.github/workflows/browser-compat.yml'
 
@@ -106,9 +118,21 @@ jobs:
         run: node scripts/release/wasm_browser_package_smoke.mjs "${{ matrix.browser }}"
       - name: Run Explorer browser smoke
         run: node scripts/diagnostics/explorer_browser_smoke.mjs "${{ matrix.browser }}"
+      - name: Run Explorer operation ownership regression
+        if: matrix.browser == 'chromium'
+        run: node scripts/diagnostics/explorer_similarity_ownership.mjs
+      - name: Run Explorer CSV UTF-8 fallback regression
+        if: matrix.browser == 'chromium'
+        run: node scripts/diagnostics/explorer_csv_utf8_smoke.mjs
+      - name: Run Explorer SDF session protocol regression
+        if: matrix.browser == 'chromium'
+        run: node scripts/diagnostics/explorer_sdf_session_smoke.mjs
       - name: Run Explorer Worker 10,000-record smoke
         if: matrix.browser == 'chromium'
         run: node scripts/diagnostics/explorer_worker_10k_smoke.mjs
+      - name: Run Explorer CSV reader failure regression
+        if: matrix.browser == 'chromium'
+        run: node scripts/diagnostics/explorer_csv_reader_errors.mjs
 
   explorer-native-worker-parity:
     name: Explorer native-worker parity (${{ matrix.browser }})

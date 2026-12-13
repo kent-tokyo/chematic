@@ -1,3 +1,6 @@
+import { validateWorkerAnalysis } from "./worker-validation.js";
+import { createSdfSession } from "./sdf-session.js";
+
 // Worker-side molecule analysis for the Local Compound Explorer.
 //
 // Molecules never cross the structured-clone boundary: this module returns
@@ -8,6 +11,7 @@ let parseSmiles;
 let getDescriptorsJson;
 let painsMatchesJson;
 let sdfRecordsBatchJson;
+const sdfSession = createSdfSession();
 
 async function initialize() {
   const mod = await import("../pkg/chematic_wasm.js");
@@ -27,6 +31,8 @@ function parseRecord(raw, index) {
     return {
       index: inputIndex,
       sourceLine: raw.sourceLine ?? null,
+      sourceProperties: raw.sourceProperties ?? null,
+      sourceStereoDiagnostics: raw.sourceStereoDiagnostics ?? null,
       name,
       inputSmiles: raw.smiles || "",
       status: "error",
@@ -40,16 +46,21 @@ function parseRecord(raw, index) {
   }
   try {
     mol = parseSmiles(raw.smiles);
+    const descriptors = JSON.parse(getDescriptorsJson(mol));
+    const painsAlerts = JSON.parse(painsMatchesJson(mol));
+    validateWorkerAnalysis(descriptors, painsAlerts);
     return {
       index: inputIndex,
       sourceLine: raw.sourceLine ?? null,
+      sourceProperties: raw.sourceProperties ?? null,
+      sourceStereoDiagnostics: raw.sourceStereoDiagnostics ?? null,
       name,
       inputSmiles: raw.smiles,
       status: "ok",
       canonicalSmiles: mol.canonical_smiles(),
       formula: mol.formula(),
-      descriptors: JSON.parse(getDescriptorsJson(mol)),
-      painsAlerts: JSON.parse(painsMatchesJson(mol)),
+      descriptors,
+      painsAlerts,
       similarity: null,
       errorMessage: null,
     };
@@ -57,6 +68,8 @@ function parseRecord(raw, index) {
     return {
       index: inputIndex,
       sourceLine: raw.sourceLine ?? null,
+      sourceProperties: raw.sourceProperties ?? null,
+      sourceStereoDiagnostics: raw.sourceStereoDiagnostics ?? null,
       name,
       inputSmiles: raw.smiles,
       status: "error",
@@ -86,8 +99,19 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ type: "parsed", requestId: data.requestId, records });
       return;
     }
+    if (data.type === "sdf-open") {
+      sdfSession.open(data.session, data.sdf);
+      self.postMessage({ type: "sdf-opened", requestId: data.requestId });
+      return;
+    }
+    if (data.type === "sdf-close") {
+      sdfSession.close(data.session);
+      self.postMessage({ type: "sdf-closed", requestId: data.requestId });
+      return;
+    }
     if (data.type === "sdf-batch") {
-      const batch = JSON.parse(sdfRecordsBatchJson(data.sdf, data.offset, data.batchSize));
+      const sdf = typeof data.sdf === "string" ? data.sdf : sdfSession.get(data.session);
+      const batch = JSON.parse(sdfRecordsBatchJson(sdf, data.offset, data.batchSize));
       self.postMessage({ type: "sdf-batch", requestId: data.requestId, batch });
       return;
     }
