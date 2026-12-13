@@ -1,0 +1,1136 @@
+{
+  "schema_version": 1,
+  "minimum_body_lines": 5,
+  "source_files": 1286,
+  "scanned_functions": 14721,
+  "duplicate_groups": 62,
+  "groups": [
+    {
+      "body_sha256": "c705c83f34332daf671bb347f1d48a4cc28ba64443f0179a20cef5b12cc0e342",
+      "body_lines": 54,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/mol3000/writer.rs",
+          "line": 541,
+          "function": "append_collections"
+        },
+        {
+          "path": "crates/chematic-mol/src/mol3000/writer_reference.rs",
+          "line": 267,
+          "function": "append_collections"
+        }
+      ]
+    },
+    {
+      "body_sha256": "f8c8a68e9b611fafbb21e40aaf626af6416c0dc5dabe0b64b394ac5324cd2d28",
+      "body_lines": 27,
+      "locations": [
+        {
+          "path": "crates/chematic-py/src/formats/materials.rs",
+          "line": 149,
+          "function": "protein_projection_json_value"
+        },
+        {
+          "path": "crates/chematic-wasm/src/format_io.rs",
+          "line": 885,
+          "function": "protein_projection_to_json"
+        }
+      ]
+    },
+    {
+      "body_sha256": "2470d856d60bc7d34df1bcf33773d063a40a954379d54c73d2d38f0a2c3cfd3c",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-3d/src/aromatic_geometry.rs",
+          "line": 46,
+          "function": "cross"
+        },
+        {
+          "path": "crates/chematic-3d/src/rdkit_embed/planarity.rs",
+          "line": 49,
+          "function": "cross"
+        },
+        {
+          "path": "crates/chematic-ff/src/mmff94_minimizer/energy.rs",
+          "line": 532,
+          "function": "cross"
+        },
+        {
+          "path": "crates/chematic-ff/src/rdkit_restraints.rs",
+          "line": 154,
+          "function": "cross"
+        },
+        {
+          "path": "crates/chematic-ff/src/uff.rs",
+          "line": 467,
+          "function": "cross"
+        },
+        {
+          "path": "crates/chematic-mol/src/gzmat/geometry.rs",
+          "line": 13,
+          "function": "cross"
+        },
+        {
+          "path": "crates/chematic-mol/src/hub/report.rs",
+          "line": 23,
+          "function": "cross"
+        },
+        {
+          "path": "crates/chematic-surface/src/lib.rs",
+          "line": 76,
+          "function": "cross"
+        },
+        {
+          "path": "crates/chematic-surface/src/mesh.rs",
+          "line": 221,
+          "function": "cross"
+        },
+        {
+          "path": "crates/chematic-trajectory/src/periodic_geometry.rs",
+          "line": 25,
+          "function": "cross"
+        }
+      ]
+    },
+    {
+      "body_sha256": "31cabcdb024365702d03faf1a39f54f568bf1e8e6f0d336e9ffb81223e6e3fcf",
+      "body_lines": 6,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/adf/parse.rs",
+          "line": 84,
+          "function": "next_line"
+        },
+        {
+          "path": "crates/chematic-mol/src/castep/parse.rs",
+          "line": 133,
+          "function": "next_line"
+        },
+        {
+          "path": "crates/chematic-mol/src/gamess/parse.rs",
+          "line": 83,
+          "function": "next_line"
+        },
+        {
+          "path": "crates/chematic-mol/src/jaguar/parse.rs",
+          "line": 94,
+          "function": "next_line"
+        },
+        {
+          "path": "crates/chematic-mol/src/molpro/parse.rs",
+          "line": 99,
+          "function": "next_line"
+        },
+        {
+          "path": "crates/chematic-mol/src/nwchem_output/parse.rs",
+          "line": 131,
+          "function": "next_line"
+        },
+        {
+          "path": "crates/chematic-mol/src/pwscf/parse.rs",
+          "line": 123,
+          "function": "next_line"
+        },
+        {
+          "path": "crates/chematic-mol/src/qchem_output/parse.rs",
+          "line": 77,
+          "function": "next_line"
+        }
+      ]
+    },
+    {
+      "body_sha256": "c2861e476b6db36dba32e90023d9c0acaea75052521c3c502a5e2d4d21f1f83a",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/adf.rs",
+          "line": 43,
+          "function": "default"
+        },
+        {
+          "path": "crates/chematic-mol/src/castep.rs",
+          "line": 44,
+          "function": "default"
+        },
+        {
+          "path": "crates/chematic-mol/src/gamess.rs",
+          "line": 42,
+          "function": "default"
+        },
+        {
+          "path": "crates/chematic-mol/src/jaguar.rs",
+          "line": 38,
+          "function": "default"
+        },
+        {
+          "path": "crates/chematic-mol/src/molpro.rs",
+          "line": 42,
+          "function": "default"
+        },
+        {
+          "path": "crates/chematic-mol/src/nwchem_output.rs",
+          "line": 49,
+          "function": "default"
+        },
+        {
+          "path": "crates/chematic-mol/src/pwscf.rs",
+          "line": 42,
+          "function": "default"
+        },
+        {
+          "path": "crates/chematic-mol/src/qchem_output.rs",
+          "line": 39,
+          "function": "default"
+        },
+        {
+          "path": "crates/chematic-mol/src/xsf.rs",
+          "line": 45,
+          "function": "default"
+        }
+      ]
+    },
+    {
+      "body_sha256": "8ffedf16dcff5890db7deeb11166f93c77a45cfff049a4a62a0180338082a643",
+      "body_lines": 19,
+      "locations": [
+        {
+          "path": "crates/chematic-py/src/formats.rs",
+          "line": 286,
+          "function": "stream_record_json"
+        },
+        {
+          "path": "crates/chematic-wasm/src/workflow.rs",
+          "line": 248,
+          "function": "stream_record_json"
+        }
+      ]
+    },
+    {
+      "body_sha256": "8755ce304b02af336d78c0ad9e87b0094734c520a910f2814e730d4787061694",
+      "body_lines": 17,
+      "locations": [
+        {
+          "path": "crates/chematic-chem/src/smarts_stereo.rs",
+          "line": 30,
+          "function": "json_str"
+        },
+        {
+          "path": "crates/chematic-smarts/src/explain/report.rs",
+          "line": 440,
+          "function": "json_str"
+        }
+      ]
+    },
+    {
+      "body_sha256": "d3a770a67eb933a22ab1fda1ecc07db34d31e9222fc003604552f95dfd500de2",
+      "body_lines": 17,
+      "locations": [
+        {
+          "path": "crates/chematic-smiles/src/rdkit/mol2_read.rs",
+          "line": 33,
+          "function": "get_line"
+        },
+        {
+          "path": "crates/chematic-smiles/src/rdkit/xyz_read.rs",
+          "line": 27,
+          "function": "get_line"
+        }
+      ]
+    },
+    {
+      "body_sha256": "4dd86403dc943e9a3600d8a0c8e78b2308335985794ab3024b4213d4325d7bad",
+      "body_lines": 16,
+      "locations": [
+        {
+          "path": "crates/chematic-chem/src/estate.rs",
+          "line": 51,
+          "function": "bfs_heavy"
+        },
+        {
+          "path": "crates/chematic-chem/src/topo_descriptors.rs",
+          "line": 98,
+          "function": "bfs_from"
+        }
+      ]
+    },
+    {
+      "body_sha256": "9dc9402f00fdfc3632f7c29fe12fa14e04cd7c87c659cf879af3b5ba7a174bb4",
+      "body_lines": 16,
+      "locations": [
+        {
+          "path": "crates/chematic-smarts/src/cx.rs",
+          "line": 420,
+          "function": "unescape_cx_value"
+        },
+        {
+          "path": "crates/chematic-smiles/src/cx.rs",
+          "line": 949,
+          "function": "unescape_cx_value_legacy"
+        }
+      ]
+    },
+    {
+      "body_sha256": "88c5707f7dba7208b0b2d06530abe8b2b4c66fe26c600ff37302b7945cf017c3",
+      "body_lines": 15,
+      "locations": [
+        {
+          "path": "crates/chematic-fp/src/graph_features.rs",
+          "line": 48,
+          "function": "bond_type"
+        },
+        {
+          "path": "crates/chematic-perception/src/stereo_validation.rs",
+          "line": 230,
+          "function": "bond_order_key"
+        }
+      ]
+    },
+    {
+      "body_sha256": "e887168925a53803e6bc83bf954c26b8d3bc5e3c5627e4e0603f89268c6854d3",
+      "body_lines": 15,
+      "locations": [
+        {
+          "path": "crates/chematic-3d/src/stereo_constraints.rs",
+          "line": 500,
+          "function": "declared_neighbor_order"
+        },
+        {
+          "path": "crates/chematic-chem/src/hydrogen.rs",
+          "line": 49,
+          "function": "declared_neighbor_order"
+        }
+      ]
+    },
+    {
+      "body_sha256": "2767f5ef3da22de2b323d7c7d2c36687b4f000e3cec80df107de69437410fc05",
+      "body_lines": 13,
+      "locations": [
+        {
+          "path": "crates/chematic-3d/src/dg_connectivity_ordered.rs",
+          "line": 106,
+          "function": "seed_ring_system_index"
+        },
+        {
+          "path": "crates/chematic-depict/src/layout/rings.rs",
+          "line": 1252,
+          "function": "seed_ring_system_index"
+        }
+      ]
+    },
+    {
+      "body_sha256": "69dd94d49ece8c5494459b237f46431834f33a0237fe22da4bd731c0aa5ab659",
+      "body_lines": 13,
+      "locations": [
+        {
+          "path": "crates/chematic-py/src/pipeline_v2.rs",
+          "line": 107,
+          "function": "snake_case_debug"
+        },
+        {
+          "path": "crates/chematic-wasm/src/pipeline_v2.rs",
+          "line": 68,
+          "function": "snake_case_debug"
+        }
+      ]
+    },
+    {
+      "body_sha256": "bc4f0556f40e35b6ebecb71a3a803969ce2efc639fa1676877115d6573acf35f",
+      "body_lines": 12,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/mol3000/writer.rs",
+          "line": 383,
+          "function": "v3000_bond_order"
+        },
+        {
+          "path": "crates/chematic-mol/src/mol3000/writer_reference.rs",
+          "line": 132,
+          "function": "v3000_bond_order"
+        }
+      ]
+    },
+    {
+      "body_sha256": "f2beaae5e7584da0c7d5ef9bbce1d4e162d20c0b559e9cc0dbce952f69ae0459",
+      "body_lines": 8,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/gpr/writer.rs",
+          "line": 48,
+          "function": "append"
+        },
+        {
+          "path": "crates/chematic-mol/src/unixyz.rs",
+          "line": 134,
+          "function": "append"
+        },
+        {
+          "path": "crates/chematic-mol/src/viewmol/writer.rs",
+          "line": 33,
+          "function": "append"
+        }
+      ]
+    },
+    {
+      "body_sha256": "650c0b738e4bbe71b5c8cb907c6619c2f309c88821868997ba7a69350d6fce7c",
+      "body_lines": 11,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/mol2000/writer.rs",
+          "line": 48,
+          "function": "mdl_atom_symbol"
+        },
+        {
+          "path": "crates/chematic-mol/src/mol3000/writer_reference.rs",
+          "line": 20,
+          "function": "v3000_atom_symbol"
+        }
+      ]
+    },
+    {
+      "body_sha256": "baaeccda6eacbb0f71f26e2e5764eb1d3b3f55ea7984ceed273361ed1f19b1a3",
+      "body_lines": 11,
+      "locations": [
+        {
+          "path": "crates/chematic-3d/src/md.rs",
+          "line": 465,
+          "function": "ideal_angle_rad"
+        },
+        {
+          "path": "crates/chematic-3d/src/minimize/legacy.rs",
+          "line": 563,
+          "function": "ideal_angle_rad"
+        }
+      ]
+    },
+    {
+      "body_sha256": "54f6d6fb6254bddfe56fe244841cd096551944be4071670caef8529eb8636fca",
+      "body_lines": 10,
+      "locations": [
+        {
+          "path": "crates/chematic-cip/src/mancude.rs",
+          "line": 320,
+          "function": "is_ring_eligible"
+        },
+        {
+          "path": "crates/chematic-perception/src/sssr/basis.rs",
+          "line": 50,
+          "function": "is_ring_eligible"
+        }
+      ]
+    },
+    {
+      "body_sha256": "94dd16802ffa0a080e416020fca0822979cc46458a13e8e4415a2b9d95b04c70",
+      "body_lines": 10,
+      "locations": [
+        {
+          "path": "crates/chematic-py/src/formats/orca_checked.rs",
+          "line": 4,
+          "function": "output_limit"
+        },
+        {
+          "path": "crates/chematic-py/src/formats/pqr_checked.rs",
+          "line": 73,
+          "function": "output_limit"
+        }
+      ]
+    },
+    {
+      "body_sha256": "bdc46dcf921b31f1f159cb33c52816eb64bd06c350152f7286fe4e7b0215b711",
+      "body_lines": 10,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/jaguar/parse.rs",
+          "line": 22,
+          "function": "label_element"
+        },
+        {
+          "path": "crates/chematic-mol/src/molpro/parse.rs",
+          "line": 24,
+          "function": "label_element"
+        }
+      ]
+    },
+    {
+      "body_sha256": "c920aa4f386ebb7ec87da0894f207d0fde646e4b4d5e07fc777816ad3bccb0cd",
+      "body_lines": 10,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/mol3000/writer.rs",
+          "line": 528,
+          "function": "append_sgroups"
+        },
+        {
+          "path": "crates/chematic-mol/src/mol3000/writer_reference.rs",
+          "line": 254,
+          "function": "append_sgroups"
+        }
+      ]
+    },
+    {
+      "body_sha256": "5ada67a6ea3c0aa792d429bae6e3107f4e9cf1b88048acf08e2f8b233cbc7de7",
+      "body_lines": 6,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/hub/tests_extra.rs",
+          "line": 16,
+          "function": "can"
+        },
+        {
+          "path": "crates/chematic-mol/src/hub/tests_legacy.rs",
+          "line": 13,
+          "function": "can"
+        },
+        {
+          "path": "crates/chematic-mol/src/hub/tests_misc.rs",
+          "line": 13,
+          "function": "can"
+        }
+      ]
+    },
+    {
+      "body_sha256": "0abb46f0f08575c3d130501eb221feb7bcb30134b81d656e146436dba938e3ad",
+      "body_lines": 8,
+      "locations": [
+        {
+          "path": "crates/chematic-3d/src/etkdg_knowledge/canon_rank.rs",
+          "line": 49,
+          "function": "fnv_hash_sequence"
+        },
+        {
+          "path": "crates/chematic-smiles/src/canonical/core.rs",
+          "line": 701,
+          "function": "fnv_hash_sequence"
+        }
+      ]
+    },
+    {
+      "body_sha256": "380b4ce1933560171882362c27cf3bf66b9c1dbd9371cfd0c90b21870cbee269",
+      "body_lines": 8,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/mol3000/source.rs",
+          "line": 27,
+          "function": "bound"
+        },
+        {
+          "path": "crates/chematic-mol/src/sdf/source.rs",
+          "line": 34,
+          "function": "bound"
+        }
+      ]
+    },
+    {
+      "body_sha256": "534ff33d45aed908f9d71dd38555bb7c4e068fb61e85b127cdae2a32736f8134",
+      "body_lines": 8,
+      "locations": [
+        {
+          "path": "crates/chematic-3d/src/pharmacophore_fp_3d.rs",
+          "line": 83,
+          "function": "feature_type_to_index"
+        },
+        {
+          "path": "crates/chematic-fp/src/pharmacophore_fp.rs",
+          "line": 168,
+          "function": "feature_type_to_index"
+        }
+      ]
+    },
+    {
+      "body_sha256": "6704a5fe2cda44eb7e2103ff4284f9506bc1b7ccd394d0a3f9fdacc289314f9e",
+      "body_lines": 8,
+      "locations": [
+        {
+          "path": "crates/chematic-smarts/src/cx.rs",
+          "line": 250,
+          "function": "split_cx"
+        },
+        {
+          "path": "crates/chematic-smiles/src/cx.rs",
+          "line": 322,
+          "function": "split_cx"
+        }
+      ]
+    },
+    {
+      "body_sha256": "bc11d78d990a6eff3fd64efe1b3fca3252ad3c5069fbafeb88149c31274e504f",
+      "body_lines": 8,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/cjson.rs",
+          "line": 47,
+          "function": "default"
+        },
+        {
+          "path": "crates/chematic-mol/src/moljson.rs",
+          "line": 57,
+          "function": "default"
+        }
+      ]
+    },
+    {
+      "body_sha256": "f5b3c080941d613cd595b2e27d86b30eda4077925451b2265faf8eda8d6c22e3",
+      "body_lines": 8,
+      "locations": [
+        {
+          "path": "crates/chematic-3d/src/etkdg_knowledge/canon_rank.rs",
+          "line": 38,
+          "function": "bond_order_value"
+        },
+        {
+          "path": "crates/chematic-smiles/src/canonical/core.rs",
+          "line": 690,
+          "function": "bond_order_value"
+        }
+      ]
+    },
+    {
+      "body_sha256": "1b275325b57f3d564df00addc414362d58d484cba44c50f4d4ce012aac01e407",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/dmol3/reader.rs",
+          "line": 110,
+          "function": "real"
+        },
+        {
+          "path": "crates/chematic-mol/src/fhiaims/reader.rs",
+          "line": 176,
+          "function": "number"
+        },
+        {
+          "path": "crates/chematic-mol/src/mopac/reader.rs",
+          "line": 103,
+          "function": "number"
+        }
+      ]
+    },
+    {
+      "body_sha256": "3eed686572a8b21958aae1b3c5b2f9e9969d2098b66b491ab21a47bba458ba64",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-3d/src/rdkit_embed/dg.rs",
+          "line": 447,
+          "function": "cross"
+        },
+        {
+          "path": "crates/chematic-3d/src/rdkit_embed/etk.rs",
+          "line": 411,
+          "function": "cross"
+        },
+        {
+          "path": "crates/chematic-smiles/src/rdkit/pdb_read.rs",
+          "line": 640,
+          "function": "cross"
+        }
+      ]
+    },
+    {
+      "body_sha256": "6c94e9506b99751423caf85e1007cccc984be1b1a0b0fd63bc869ef2fa27b2ac",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-chem/src/qed.rs",
+          "line": 429,
+          "function": "find"
+        },
+        {
+          "path": "crates/chematic-mol/src/cif_molecules_chem.rs",
+          "line": 121,
+          "function": "root"
+        },
+        {
+          "path": "crates/chematic-smiles/src/canonical_search.rs",
+          "line": 570,
+          "function": "find"
+        }
+      ]
+    },
+    {
+      "body_sha256": "a0dfd276988c32ad20dd8b76b78b05a71d9909f27405825c17d660cf8b956e55",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/fract.rs",
+          "line": 36,
+          "function": "default"
+        },
+        {
+          "path": "crates/chematic-mol/src/unixyz.rs",
+          "line": 33,
+          "function": "default"
+        },
+        {
+          "path": "crates/chematic-mol/src/viewmol.rs",
+          "line": 34,
+          "function": "default"
+        }
+      ]
+    },
+    {
+      "body_sha256": "0ed6d6e2c308951111158308d536d8e54e344ec7bb8f84009bb8003215f64ad5",
+      "body_lines": 7,
+      "locations": [
+        {
+          "path": "crates/chematic-fp/src/rdkit_layered.rs",
+          "line": 99,
+          "function": "is_atom_aromatic"
+        },
+        {
+          "path": "crates/chematic-fp/src/rdkit_rdk.rs",
+          "line": 129,
+          "function": "is_atom_aromatic"
+        }
+      ]
+    },
+    {
+      "body_sha256": "35553ebe51aace70047b8f06530a6928476e9367c8f265de22cf293bd46371ee",
+      "body_lines": 7,
+      "locations": [
+        {
+          "path": "crates/chematic-py/src/formats/helpers.rs",
+          "line": 7,
+          "function": "stereo_reason_str"
+        },
+        {
+          "path": "crates/chematic-wasm/src/mol_io.rs",
+          "line": 64,
+          "function": "stereo_reason_str"
+        }
+      ]
+    },
+    {
+      "body_sha256": "583eee7b1d17adb84b9a018d0f86068b9a790addcfc63d0d77bb20f01434a4fe",
+      "body_lines": 7,
+      "locations": [
+        {
+          "path": "crates/chematic-smiles/src/rdkit/depict.rs",
+          "line": 500,
+          "function": "pick_fused_rings"
+        },
+        {
+          "path": "crates/chematic-smiles/src/rdkit/kekulize.rs",
+          "line": 15,
+          "function": "pick_fused_rings"
+        }
+      ]
+    },
+    {
+      "body_sha256": "68938f432567bd169dbc0d46f5e0e4eddf2cc37e8775e53fedc592b6a61f4a9a",
+      "body_lines": 7,
+      "locations": [
+        {
+          "path": "crates/chematic-py/src/force_field.rs",
+          "line": 121,
+          "function": "mmff_variant"
+        },
+        {
+          "path": "crates/chematic-py/src/mol_methods.rs",
+          "line": 218,
+          "function": "mmff_variant"
+        }
+      ]
+    },
+    {
+      "body_sha256": "86f4ba7d01dfcadb42c9a6f8b55a3986dd2d605cf635ea74069f0c7c9838662e",
+      "body_lines": 7,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/mmcif.rs",
+          "line": 283,
+          "function": "to_molecule"
+        },
+        {
+          "path": "crates/chematic-mol/src/pqr.rs",
+          "line": 193,
+          "function": "to_molecule"
+        }
+      ]
+    },
+    {
+      "body_sha256": "8a64d0d735b8968034e19fda53442a53412695166bdc631e27b5b12604980426",
+      "body_lines": 7,
+      "locations": [
+        {
+          "path": "crates/chematic-py/src/lammps.rs",
+          "line": 49,
+          "function": "atom_style_to_string"
+        },
+        {
+          "path": "crates/chematic-wasm/src/format_io/lammps.rs",
+          "line": 41,
+          "function": "lammps_atom_style_str"
+        }
+      ]
+    },
+    {
+      "body_sha256": "8e8c937fb653560bfddf1dd74ab1d241199cfb5751886ac14a8bde49aed5f11a",
+      "body_lines": 7,
+      "locations": [
+        {
+          "path": "crates/chematic-ff/src/mmff94_energy/oop_stbn.rs",
+          "line": 596,
+          "function": "mmff94_periodic_table_row"
+        },
+        {
+          "path": "crates/chematic-ff/src/mmff94_minimizer/typing.rs",
+          "line": 693,
+          "function": "periodic_table_row"
+        }
+      ]
+    },
+    {
+      "body_sha256": "a3ab37dfb9c3994b570f8cc2a27b6aa2e741860aeb603d2059cec19b759a1f45",
+      "body_lines": 7,
+      "locations": [
+        {
+          "path": "crates/chematic-py/src/pipeline_v2.rs",
+          "line": 93,
+          "function": "force_field_policy_str"
+        },
+        {
+          "path": "crates/chematic-wasm/src/pipeline_v2.rs",
+          "line": 153,
+          "function": "force_field_policy_str"
+        }
+      ]
+    },
+    {
+      "body_sha256": "a6ee4917ce522c0f27c6483190784a900fff6ceb75aaf8b04161d8e40191877f",
+      "body_lines": 7,
+      "locations": [
+        {
+          "path": "crates/chematic-py/src/reactions_mcs.rs",
+          "line": 153,
+          "function": "first_bond_order"
+        },
+        {
+          "path": "crates/chematic-wasm/src/mol_reactions/molecule_workflows.rs",
+          "line": 355,
+          "function": "first_bond_order"
+        }
+      ]
+    },
+    {
+      "body_sha256": "bd38cfd460d034e57956bbb6a18504609b729894313955fd4e262ad161cc94bf",
+      "body_lines": 7,
+      "locations": [
+        {
+          "path": "crates/chematic-depict/src/eps.rs",
+          "line": 253,
+          "function": "perp_unit"
+        },
+        {
+          "path": "crates/chematic-depict/src/svg.rs",
+          "line": 880,
+          "function": "perp_unit"
+        }
+      ]
+    },
+    {
+      "body_sha256": "08765727690d51a06cfe3c95d37ba62328592603961ed046992bf5a191e06af4",
+      "body_lines": 6,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/mol3000/writer.rs",
+          "line": 724,
+          "function": "write_mol_v3000_with_conformer_checked"
+        },
+        {
+          "path": "crates/chematic-mol/src/mol3000/writer_reference.rs",
+          "line": 397,
+          "function": "write_mol_v3000_with_conformer_checked"
+        }
+      ]
+    },
+    {
+      "body_sha256": "1663f9f0e42fb7a433f7073df20a04281e2dca073908327e02a53de6c2819f1a",
+      "body_lines": 6,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/gromos96.rs",
+          "line": 31,
+          "function": "default"
+        },
+        {
+          "path": "crates/chematic-mol/src/lpmd.rs",
+          "line": 35,
+          "function": "default"
+        }
+      ]
+    },
+    {
+      "body_sha256": "313770d7c73c0cb822b779838cd5c3f24a10ea5f9363c5d7e184cb9245fda56e",
+      "body_lines": 6,
+      "locations": [
+        {
+          "path": "crates/chematic-chem/src/rdkit_descriptor_list/estate.rs",
+          "line": 14,
+          "function": "rdkit_atomic_number"
+        },
+        {
+          "path": "crates/chematic-fp/src/lib.rs",
+          "line": 224,
+          "function": "rdkit_atomic_num"
+        }
+      ]
+    },
+    {
+      "body_sha256": "a98a7c169633f96b7f728c4f8cbc88ed64284fa883ea9f30f5e5e8a368969cba",
+      "body_lines": 6,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/conversion.rs",
+          "line": 734,
+          "function": "observe"
+        },
+        {
+          "path": "crates/chematic-mol/src/conversion/cjson_mol2.rs",
+          "line": 9,
+          "function": "note"
+        }
+      ]
+    },
+    {
+      "body_sha256": "f2d088f37ad951af72e9f18e2829d198820451832c529f2a29e872f8bf2e41fe",
+      "body_lines": 6,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/alchemy.rs",
+          "line": 160,
+          "function": "from_json"
+        },
+        {
+          "path": "crates/chematic-mol/src/biosym_car.rs",
+          "line": 143,
+          "function": "from_json"
+        }
+      ]
+    },
+    {
+      "body_sha256": "04b5f1bd12983626212212d8fee9f6d3c5504525364df6b38a06ec944c7e421b",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/dmol3.rs",
+          "line": 17,
+          "function": "default"
+        },
+        {
+          "path": "crates/chematic-mol/src/turbomole.rs",
+          "line": 21,
+          "function": "default"
+        }
+      ]
+    },
+    {
+      "body_sha256": "12cfee79026b5366d8bc440328014dcf33bf49a1c050871ea4aa39d6ec29634b",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/adf/parse.rs",
+          "line": 166,
+          "function": "count_atom"
+        },
+        {
+          "path": "crates/chematic-mol/src/molpro/parse.rs",
+          "line": 176,
+          "function": "count_atom"
+        }
+      ]
+    },
+    {
+      "body_sha256": "2dc880a02dd968a29ec61a92573626c3eec046fe3b2e903854b486854974a975",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-py/src/io.rs",
+          "line": 97,
+          "function": "properties"
+        },
+        {
+          "path": "crates/chematic-py/src/mol_methods/properties.rs",
+          "line": 205,
+          "function": "get_props_as_dict"
+        }
+      ]
+    },
+    {
+      "body_sha256": "5cecfe2911fdb3495dd1f167adb1a95e2710af86e789694b56c209b68e5680b2",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-py/src/annotated_io.rs",
+          "line": 20,
+          "function": "format"
+        },
+        {
+          "path": "crates/chematic-wasm/src/annotated_io.rs",
+          "line": 18,
+          "function": "format"
+        }
+      ]
+    },
+    {
+      "body_sha256": "5e39f4a547ffc3a491f8b96849d0204ffa8eaa03286a09947bf592d6e81283ca",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-py/src/descriptor_distances.rs",
+          "line": 8,
+          "function": "error"
+        },
+        {
+          "path": "crates/chematic-py/src/sparse_similarity.rs",
+          "line": 9,
+          "function": "error"
+        }
+      ]
+    },
+    {
+      "body_sha256": "79f865d0dcd74a1c667c1f7647987e1cd5e41f7cd3c228a316328694f0e6c474",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-3d/src/dg_connectivity_ordered.rs",
+          "line": 76,
+          "function": "union"
+        },
+        {
+          "path": "crates/chematic-depict/src/layout/rings.rs",
+          "line": 25,
+          "function": "union"
+        }
+      ]
+    },
+    {
+      "body_sha256": "9b7a33f095d2c260e70d3c808ddbc71e49b93b1b3216929c188eb35f51ac04bf",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/chem3d/write.rs",
+          "line": 10,
+          "function": "pad"
+        },
+        {
+          "path": "crates/chematic-mol/src/cssr/write.rs",
+          "line": 15,
+          "function": "field"
+        }
+      ]
+    },
+    {
+      "body_sha256": "acd28cf4a9f9179d472b18251be9054719b825f2c7b7373821dd5d3e9af5e33a",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/fhiaims.rs",
+          "line": 16,
+          "function": "default"
+        },
+        {
+          "path": "crates/chematic-mol/src/mopac.rs",
+          "line": 21,
+          "function": "default"
+        }
+      ]
+    },
+    {
+      "body_sha256": "bfbb862c055ddd5ba8f5ab2ae3410a6a1e0ecbc570a6b5a32c49b0b172973eed",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-chem/src/bottcher.rs",
+          "line": 352,
+          "function": "root"
+        },
+        {
+          "path": "crates/chematic-fp/src/maccs.rs",
+          "line": 224,
+          "function": "root"
+        }
+      ]
+    },
+    {
+      "body_sha256": "cb924ea6f27c1ee6a651be2885651aa4173ff641c207880079173df58d30f446",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-smarts/src/parser.rs",
+          "line": 301,
+          "function": "advance"
+        },
+        {
+          "path": "crates/chematic-smiles/src/parser.rs",
+          "line": 292,
+          "function": "advance"
+        }
+      ]
+    },
+    {
+      "body_sha256": "cd3fc62028dd620804d1f8611b5ec598a7cf4862cd28722fe751cc27a42c36b5",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-mol/src/smiles_table.rs",
+          "line": 1115,
+          "function": "next"
+        },
+        {
+          "path": "crates/chematic-mol/src/tdt.rs",
+          "line": 1322,
+          "function": "next"
+        }
+      ]
+    },
+    {
+      "body_sha256": "e27c6cf539e8c5ed7aabdf1c7b8d5a367d142943d55adad11e53ee62001067f1",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-fp/src/map4.rs",
+          "line": 64,
+          "function": "tanimoto_map4"
+        },
+        {
+          "path": "crates/chematic-py/src/similarity.rs",
+          "line": 320,
+          "function": "tanimoto_mhfp"
+        }
+      ]
+    },
+    {
+      "body_sha256": "e459f819ab180d51b45997744f8c2bcf1130232c44cf88024a3f16be28c0949d",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-chem/src/bridgeheads.rs",
+          "line": 39,
+          "function": "ring_list"
+        },
+        {
+          "path": "crates/chematic-smarts/src/cx.rs",
+          "line": 172,
+          "function": "target_rings"
+        }
+      ]
+    },
+    {
+      "body_sha256": "f6576f5f779249b828fde35a4e5a2e7f7b1ff245e1da1e1f3819f3f6f7831265",
+      "body_lines": 5,
+      "locations": [
+        {
+          "path": "crates/chematic-chem/src/workflow.rs",
+          "line": 579,
+          "function": "extract_atomic_num"
+        },
+        {
+          "path": "crates/chematic-mcp/src/tools.rs",
+          "line": 215,
+          "function": "extract_atomic_num"
+        }
+      ]
+    }
+  ]
+}
