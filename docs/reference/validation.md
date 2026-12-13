@@ -42,6 +42,8 @@ environment and export are new. The published-wheel chemistry gates ran on
 the candidate wheel before tagging (`candidate-wheel-verification.yml`).
 Public APIs were compared with v1.3.4.
 
+The [post-release comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-13-wheel-135/README.md) checks the published macOS arm64 wheel against RDKit 2026.9.3 on one million ChEMBL 36 SMILES. It covers SMARTS decisions, Morgan fingerprints and TPSA.
+
 ## Earlier releases
 
 Newest first. "Tag" is the commit the release tag points to.

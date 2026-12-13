@@ -114,18 +114,16 @@ The phases and their closing rules are in the
 
 ## Performance and memory
 
-- The [million-molecule speed records](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/README.md#headline-speed-results)
-  cover one Apple M4 host and single-thread runs. A broader claim needs a
-  Linux x86-64 and a Windows host, more toolkits (Indigo, CDK, Open Babel,
-  chemfp/FPSim2, multithreaded RDKit), more operations (canonical SMILES,
-  InChI, SDF I/O, MCS, 3D, standardization) and an independent re-run.
-- The `toolkit-landscape.yml` workflow runs chematic, RDKit 2026.9.3, Open
-  Babel 3.2.1, Indigo 1.49.0, CDK 2.14.1, FPSim2 and chemfp on one Linux
-  runner and one ChEMBL 36 sample, logging the slowest rows and peak memory.
-  A complete one-million-row run is still to be recorded; it found the
-  symmetric E/Z canonical-SMILES case (fixed) and one carbosilane dendrimer
-  that still takes about 7 s. Speed is stated against these named toolkits
-  only, never as an overall ranking.
+- Repeat the [published 1.3.5 comparison](speed-comparison.md#one-million-molecules)
+  on Linux x86-64 and Windows. The current SMARTS, Morgan and TPSA measurements
+  cover a single Apple M4. The 21 alternating pairs use a 1,000-row sample.
+- The [Linux toolkit comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-09-toolkit-landscape/README.md)
+  includes separate canonical SMILES and similarity reruns with source builds.
+  Repeat the similarity comparison with published wheels on the same host as
+  FPSim2 and chemfp. The 1.3.5 wheel pilot timed chematic alone for this task.
+- Investigate the long tail of canonical SMILES generation. The Linux 1.3.5
+  wheel processed all one million rows, with a maximum of 10.96 seconds for
+  `CHEMBL558359`.
 - Do not rank rows with unequal outputs, comparator failures, skips, or
   unsupported work. Preparation cost cannot be hidden at another boundary.
 

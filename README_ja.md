@@ -17,7 +17,7 @@
 chematicは、分子構造の検索・解析・描画に使えるRust製のケモインフォマティクスライブラリです。
 Python、Rust、Node.js、ブラウザから同じRustコアを利用できます。
 
-> **ChEMBL 100万件の SMARTS 検索で、chematic は RDKit の約21倍。**
+> **chematic 1.3.5 は、ChEMBL の100万分子を100種類の SMARTS パターンと14.05秒で照合しました。1億件の判定結果はすべて RDKit と一致しました。**
 
 目指すのは**形式仕様と独立検証を備えた計算カーネル**です。結果は他のツールキットの出力と
 比べるだけでなく、機械検証された数学的仕様と独立した参照実装で確かめます。以下の各主張には、
@@ -27,17 +27,17 @@ Python、Rust、Node.js、ブラウザから同じRustコアを利用できま�
 
 ## 速度
 
-次の100万件規模の処理で、chematic は **RDKit より大幅に高速**でした。両者の結果はすべて一致しています。
+両ライブラリの公開版 Python wheel を使い、Apple M4 上で各処理をシングルスレッドで1回ずつ測定しました。100万件すべてで Morgan 指紋のハッシュが一致し、TPSA の差は絶対値で 1e-9 以下でした。
 
-| ChEMBL 100万件の SMILES（読み込みを含む） | chematic 1.3.1 | RDKit | 対 RDKit |
+| ChEMBL 36 の SMILES 100万件（解析時間を含む） | chematic 1.3.5 | RDKit 2026.9.3 | 所要時間の比（RDKit / chematic） |
 |---|---:|---:|---:|
-| SMARTS 100種類（一致判定 1億件） | **18.6 秒** | 389.4 秒 | **約21倍** |
-| Morgan 指紋（半径2、2,048ビット） | **9.0 秒** | 77.7 秒 | **約8.6倍** |
-| TPSA | **6.0 秒** | 57.1 秒 | **約9.5倍** |
+| SMARTS 100種類 | 14.05 秒 | 402.17 秒 | 28.6倍 |
+| Morgan 指紋（半径2、2,048ビット） | 7.69 秒 | 78.09 秒 | 10.2倍 |
+| TPSA | 4.86 秒 | 62.88 秒 | 12.9倍 |
 
-Apple M4 1台・シングルスレッドで、公開済みの wheel（RDKit 2026.9.3、TPSA のみ 2025.09.3）を新しいプロセスで繰り返し実行した中央値です。SMARTS では、chematic は100パターンを1回の一括呼び出し（`SmartsSet`）で照合し、RDKit はパターンごとに呼び出しました（いずれもコンパイル済みパターンを使用）。特定の処理と1台のマシンでの結果であり、ツールキット全体の順位ではありません。また、すべての処理で速いわけではなく、たとえば類似度検索の2回目以降のクエリは FPSim2 の方が速いです。記録: [SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan 指紋](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [速度比較の一覧](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
+SMARTS は両者とも事前にコンパイルしました。1分子あたり、chematic は `SmartsSet.get_matches` を1回、RDKit は `HasSubstructMatch` を100回呼び出しています。表の参考値にはこの呼び出し時間も含みます。[測定条件と出力の検証](benchmarks/2026-12-13-wheel-135/README.md) · [速度比較の一覧](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
-**6ツールとの比較。** GitHub の Linux x86-64 ランナー1台で ChEMBL 100万件を処理したところ、測定した16処理のうち **14処理で chematic が最速**でした（比較先: RDKit、Open Babel、Indigo、CDK、FPSim2、chemfp）。2番目に速いツールと比べて、読み込み 2.5倍、canonical SMILES 4.9倍、InChI 4.3倍、ECFP4 4.0倍、SDF 読み込み 2.7倍、SDF 書き出し 7.5倍、MCS 14倍、互変異性体の標準化 48倍でした。4スレッドでは RDKit に対して ECFP4 が17倍、SMARTS が26倍です。一方、**類似度検索は FPSim2 と chemfp の方が速い**です。x86-64 版は x86-64-v2（ハードウェア POPCNT）向けのビルドに切り替えたため、類似度検索は 1.3.5 の wheel で測り直します。この測定の chematic はソースからビルドしたもので、一部の処理は同じ作業の比較であり、出力が完全に同じとは限りません。[6ツール比較の記録](https://github.com/kent-tokyo/chematic/pull/1887)
+[6ツールとの比較](benchmarks/2026-12-09-toolkit-landscape/README.md)では Linux 上でソースからビルドした chematic を使っています。類似度検索の再測定結果も掲載しています。
 
 ## インストール
 

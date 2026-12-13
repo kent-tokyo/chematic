@@ -15,7 +15,7 @@
 chematic is a pure-Rust cheminformatics library for searching, analyzing, and drawing molecular structures.
 Python, Rust, Node.js, and browser applications share the same Rust core.
 
-> **On one million ChEMBL molecules, chematic runs 100 SMARTS patterns about 21× as fast as RDKit.**
+> **chematic 1.3.5 screened one million ChEMBL molecules against 100 SMARTS patterns in 14.05 seconds. All 100 million decisions agreed with RDKit.**
 
 Its aim is **formally specified, independently validated kernels**: results are
 checked against machine-checked mathematical specifications and independent
@@ -26,17 +26,17 @@ claim below says which of these it rests on. [How correctness is established](#h
 
 ## Speed
 
-On each of these one-million-molecule workloads, chematic was **much faster than RDKit**, and both returned the same results:
+We ran each published Python wheel once per workload on one Apple M4, using a single thread. Both processed every row. Morgan fingerprint hashes matched on every row, and TPSA values agreed within 1e-9.
 
-| One million ChEMBL SMILES, parsing included | chematic 1.3.1 | RDKit | vs RDKit |
+| One million ChEMBL 36 SMILES, including parsing | chematic 1.3.5 | RDKit 2026.9.3 | RDKit time / chematic time |
 |---|---:|---:|---:|
-| 100 SMARTS patterns (100 million match decisions) | **18.6 s** | 389.4 s | **~21×** |
-| Morgan fingerprint, radius 2, 2,048 bits | **9.0 s** | 77.7 s | **~8.6×** |
-| TPSA | **6.0 s** | 57.1 s | **~9.5×** |
+| 100 SMARTS patterns | 14.05 s | 402.17 s | 28.6× |
+| Morgan fingerprint (radius 2, 2,048 bits) | 7.69 s | 78.09 s | 10.2× |
+| TPSA | 4.86 s | 62.88 s | 12.9× |
 
-Medians of fresh-process runs on one Apple M4, single thread, using the published wheels (RDKit 2026.9.3; 2025.09.3 for TPSA). For SMARTS, chematic matched all 100 patterns per molecule with one batch call (`SmartsSet`), while RDKit was called once per pattern; both used precompiled patterns. These are specific workloads on one host, not a ranking of whole toolkits, and chematic is not faster everywhere: for example, FPSim2 answers repeated similarity queries faster after its first call. Records: [SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [all speed comparisons](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
+Both packages precompiled the patterns. For each molecule, chematic called `SmartsSet.get_matches` once and RDKit called `HasSubstructMatch` 100 times. These exploratory timings include that difference in Python calls. [Measurements and output checks](benchmarks/2026-12-13-wheel-135/README.md) · [More comparisons](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
-**Against six toolkits.** On one GitHub Linux x86-64 runner with one million ChEMBL molecules, chematic was the fastest of the toolkits measured (RDKit, Open Babel, Indigo, CDK, FPSim2, chemfp) in **14 of 16 operations**. Compared with the next-fastest toolkit, it was 2.5× faster at parsing, 4.9× at canonical SMILES, 4.3× at InChI, 4.0× at ECFP4, 2.7× at SDF reading, 7.5× at SDF writing, 14× at MCS and 48× at tautomer standardization. With 4 threads it was 17× faster than RDKit for ECFP4 and 26× faster for SMARTS. It was **slower at similarity search**, where FPSim2 and chemfp lead; x86-64 builds now target x86-64-v2 (hardware POPCNT), and the similarity rows will be re-measured with the 1.3.5 wheels. chematic was built from source for this run, and several rows compare the same task rather than identical output. [Toolkit landscape record](https://github.com/kent-tokyo/chematic/pull/1887)
+The [six-toolkit comparison](benchmarks/2026-12-09-toolkit-landscape/README.md) used separate Linux source builds and includes the updated similarity measurements.
 
 ## Install
 
