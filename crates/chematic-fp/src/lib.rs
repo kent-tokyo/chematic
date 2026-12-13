@@ -60,6 +60,7 @@ pub mod rdkit_torsion;
 mod rdkit_torsion_config;
 pub mod reaction_fp;
 pub mod search;
+pub mod snapshot_scan;
 pub mod sparse_matrix;
 pub mod topo_path;
 
