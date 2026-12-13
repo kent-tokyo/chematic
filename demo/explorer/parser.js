@@ -17,6 +17,9 @@ export class CsvStreamParser {
     this.state = 'FIELD_START'; // FIELD_START | IN_UNQUOTED | IN_QUOTED | QUOTE_IN_QUOTED
     this.firstChunk = true;
     this.skipLfAfterCr = false;
+    this.physicalLine = 1;
+    this.rowStartLine = 1;
+    this.previousCr = false;
   }
 
   _endField() {
@@ -26,19 +29,23 @@ export class CsvStreamParser {
 
   _endRow(rows) {
     this._endField();
+    Object.defineProperty(this.row, "sourceLine", { value: this.rowStartLine });
     rows.push(this.row);
     this.row = [];
+    this.rowStartLine = this.physicalLine;
   }
 
   push(text) {
     const rows = [];
     let start = 0;
-    if (this.firstChunk) {
+    if (this.firstChunk && text.length > 0) {
       this.firstChunk = false;
       if (text.charCodeAt(0) === 0xfeff) start = 1; // strip a UTF-8 BOM once
     }
     for (let i = start; i < text.length; i++) {
       const c = text[i];
+      if (c === '\r' || (c === '\n' && !this.previousCr)) this.physicalLine++;
+      this.previousCr = c === '\r';
       if (this.skipLfAfterCr) {
         this.skipLfAfterCr = false;
         if (c === '\n') continue;
@@ -112,8 +119,10 @@ export function csvRowToRawRecord(row, smilesCol, nameCol) {
   if (row.length === 0 || row.every((cell) => cell.trim() === '')) return null;
   const smiles = (row[smilesCol] ?? '').trim();
   const name = nameCol !== null ? (row[nameCol] ?? '').trim() : '';
-  if (!smiles) return { name, smiles, sourceError: 'Missing SMILES in CSV row.' };
-  return { name, smiles };
+  const record = { name, smiles };
+  if (row.sourceLine !== undefined) record.sourceLine = row.sourceLine;
+  if (!smiles) record.sourceError = 'Missing SMILES in CSV row.';
+  return record;
 }
 
 /** Convert data rows, retaining nonblank rows without SMILES as errors. */
