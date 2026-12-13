@@ -82,9 +82,7 @@ pub fn parse_pqs(input: &str) -> Result<PqsInput, String> {
         let element = Element::from_symbol(&normalized).ok_or_else(|| error("unknown element"))?;
         let mut position = [0.0; 3];
         for (out, value) in position.iter_mut().zip(&fields[1..]) {
-            *out = value
-                .replace(['d', 'D'], "E")
-                .parse()
+            *out = crate::numeric_token::parse_fortran_float(value)
                 .map_err(|_| error("invalid coordinate"))?;
         }
         atoms.push(PqsAtom {

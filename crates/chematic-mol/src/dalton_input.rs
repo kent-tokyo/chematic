@@ -167,9 +167,7 @@ fn read_atom_type<'a>(
         }
         let mut position = [0.0; 3];
         for (v, s) in position.iter_mut().zip(&coords[1..]) {
-            *v = s
-                .replace(['d', 'D'], "E")
-                .parse()
+            *v = crate::numeric_token::parse_fortran_float(s)
                 .map_err(|_| err("invalid coordinate"))?;
         }
         atoms.push(DaltonAtom {
