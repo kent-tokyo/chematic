@@ -757,6 +757,56 @@ fn validate_resume_outputs(
     Ok(())
 }
 
+fn read_checkpoint(
+    ck: &Path,
+    policy: HubCheckPolicy,
+    input_digest: Option<&str>,
+    configuration: &serde_json::Value,
+    destinations: &serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let text =
+        std::fs::read_to_string(ck).unwrap_or_else(|e| io_fail(format!("{}: {e}", ck.display())));
+    let v: serde_json::Value =
+        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", ck.display()))?;
+    if v["schema"] != "chematic-convert-checked-checkpoint/1" {
+        return Err(format!("{}: not a convert checkpoint", ck.display()));
+    }
+    let saved_policy = v.get("policy").and_then(|p| p.as_str()).ok_or_else(|| {
+        format!(
+            "{}: checkpoint has no policy; start a new conversion",
+            ck.display()
+        )
+    })?;
+    let saved_policy = HubCheckPolicy::parse(saved_policy)
+        .ok_or_else(|| format!("{}: unsupported checkpoint policy", ck.display()))?;
+    if saved_policy != policy {
+        return Err(format!(
+            "{}: checkpoint policy differs from --policy",
+            ck.display()
+        ));
+    }
+    if v.get("input_sha256").and_then(|s| s.as_str()) != input_digest {
+        return Err(format!(
+            "{}: checkpoint input digest is missing or differs",
+            ck.display()
+        ));
+    }
+    if v.get("configuration") != Some(configuration) {
+        return Err(format!(
+            "{}: checkpoint conversion configuration is missing or differs",
+            ck.display()
+        ));
+    }
+    if v.get("destinations") != Some(destinations) {
+        return Err(format!(
+            "{}: checkpoint destination paths are missing or differ",
+            ck.display()
+        ));
+    }
+    validate_checkpoint_progress(&v)?;
+    Ok(v)
+}
+
 /// Streamed SDF / SMILES input.
 fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Result<(), String> {
     let destinations = if args.batch.checkpoint.is_some() {
@@ -783,49 +833,13 @@ fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Re
         None
     };
     let saved = match (&args.batch.checkpoint, args.batch.resume) {
-        (Some(ck), true) => {
-            let text = std::fs::read_to_string(ck)
-                .unwrap_or_else(|e| io_fail(format!("{}: {e}", ck.display())));
-            let v: serde_json::Value =
-                serde_json::from_str(&text).map_err(|e| format!("{}: {e}", ck.display()))?;
-            if v["schema"] != "chematic-convert-checked-checkpoint/1" {
-                return Err(format!("{}: not a convert checkpoint", ck.display()));
-            }
-            let saved_policy = v.get("policy").and_then(|p| p.as_str()).ok_or_else(|| {
-                format!(
-                    "{}: checkpoint has no policy; start a new conversion",
-                    ck.display()
-                )
-            })?;
-            let saved_policy = HubCheckPolicy::parse(saved_policy)
-                .ok_or_else(|| format!("{}: unsupported checkpoint policy", ck.display()))?;
-            if saved_policy != plan.policy {
-                return Err(format!(
-                    "{}: checkpoint policy differs from --policy",
-                    ck.display()
-                ));
-            }
-            if v.get("input_sha256").and_then(|s| s.as_str()) != input_digest.as_deref() {
-                return Err(format!(
-                    "{}: checkpoint input digest is missing or differs",
-                    ck.display()
-                ));
-            }
-            if v.get("configuration") != Some(&configuration) {
-                return Err(format!(
-                    "{}: checkpoint conversion configuration is missing or differs",
-                    ck.display()
-                ));
-            }
-            if v.get("destinations") != Some(&destinations) {
-                return Err(format!(
-                    "{}: checkpoint destination paths are missing or differ",
-                    ck.display()
-                ));
-            }
-            validate_checkpoint_progress(&v)?;
-            Some(v)
-        }
+        (Some(ck), true) => Some(read_checkpoint(
+            ck,
+            plan.policy,
+            input_digest.as_deref(),
+            &configuration,
+            &destinations,
+        )?),
         _ => None,
     };
     let file = File::open(path).unwrap_or_else(|e| io_fail(format!("{}: {e}", path.display())));
