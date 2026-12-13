@@ -1,9 +1,10 @@
-import { createCsvDecoder, CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } from "./parser.js";
+import { createCsvDecoder, CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowsFromColumnChoice, csvRowToRawRecord, parseSmiFileText } from "./parser.js";
 import { applyFilters, buildComparator, renderTable } from "./table.js";
 import { exportToCsv, downloadCsv } from "./export.js";
 import { awaitOwned, SUPERSEDED, trackReaderCancellation } from "./import-ownership.js";
 import { runImportChunks, validateImportResponse } from "./import-chunks.js";
 import { createWorkerBroker } from "./worker-broker.js";
+import { scoreSimilarity, formatSimilarityOutcome } from "./similarity.js";
 import {
   formatBatchOutcome,
   formatStreamingBatchOutcome,
@@ -147,7 +148,22 @@ async function readSdfBatchInWorker(sdf, offset) {
 // Chunked processing driver (progress + cancel, never blocks the main thread)
 // ---------------------------------------------------------------------------
 
+function resetSimilarityControls() {
+  state.referenceSmiles = null;
+  state.similarityHasRun = false;
+  const sort = $("explorer-sort-key");
+  if (sort?.value === "similarity") sort.value = "inputOrder";
+  const similarityOption = sort?.querySelector('option[value="similarity"]');
+  if (similarityOption) similarityOption.disabled = true;
+  const similarityFilter = $("explorer-filter-similarity-row");
+  if (similarityFilter) similarityFilter.style.display = "none";
+  const similarityMin = $("explorer-filter-similarity-min");
+  if (similarityMin) similarityMin.value = "";
+}
+
 async function processRawRecords(rawRecords) {
+  $("explorer-detail")?.classList.add("hidden");
+  resetSimilarityControls();
   clearError();
   if (currentAbortController) currentAbortController.abort();
   const controller = new AbortController();
@@ -214,31 +230,42 @@ async function runSimilaritySearch(referenceSmiles) {
   const controller = new AbortController();
   currentAbortController = controller;
 
-  for (const r of state.records) r.similarity = null;
+  for (const r of state.records) { r.similarity = null; r.similarityError = null; }
   state.similarityHasRun = false;
   state.referenceSmiles = referenceSmiles;
+  const minFilter = $("explorer-filter-similarity-min");
+  if (minFilter) minFilter.value = "";
+  const filterRow = $("explorer-filter-similarity-row");
+  if (filterRow) filterRow.style.display = "none";
+  const sortControl = $("explorer-sort-key");
+  if (sortControl?.value === "similarity") sortControl.value = "inputOrder";
+  const similarityOption = sortControl?.querySelector('option[value="similarity"]');
+  if (similarityOption) similarityOption.disabled = true;
+  renderAll();
 
   const okRecords = state.records.filter((r) => r.status === "ok");
   $("explorer-cancel")?.classList.remove("hidden");
 
+  let failed = 0;
+  let processed = 0;
   for (let start = 0; start < okRecords.length; start += CHUNK_SIZE) {
     if (controller.signal.aborted) break;
     const chunk = okRecords.slice(start, start + CHUNK_SIZE);
     for (const record of chunk) {
-      try {
-        record.similarity = tanimotoSmiles(referenceSmiles, record.canonicalSmiles);
-      } catch (_) {
-        record.similarity = null;
-      }
+      if (!scoreSimilarity(record, referenceSmiles, tanimotoSmiles)) failed += 1;
     }
-    showStatus(`Computing similarity… ${Math.min(start + CHUNK_SIZE, okRecords.length)}/${okRecords.length}`);
+    processed += chunk.length;
+    showStatus(`Computing similarity… ${processed}/${okRecords.length}`);
     renderAll();
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
 
+  // A newer import or search owns the cancel button and status now.
+  // A newer import or search owns the controls and status.
+  if (controller !== currentAbortController) return;
   if (!controller.signal.aborted) {
     state.similarityHasRun = true;
-    showStatus(`Similarity search complete (ECFP4, radius 2, 2048 bits).`);
+    showStatus(formatSimilarityOutcome(processed, okRecords.length, failed, false));
     const sortSelect = $("explorer-sort-key");
     if (sortSelect) {
       const opt = sortSelect.querySelector('option[value="similarity"]');
@@ -246,6 +273,8 @@ async function runSimilaritySearch(referenceSmiles) {
     }
     const simFilter = $("explorer-filter-similarity-row");
     if (simFilter) simFilter.style.display = "";
+  } else {
+    showStatus(formatSimilarityOutcome(processed, okRecords.length, failed, true));
   }
   $("explorer-cancel")?.classList.add("hidden");
 }
@@ -271,16 +300,7 @@ async function retryFailedSmiles() {
   const owns = () => controller === currentAbortController;
   let recovered = 0;
 
-  state.referenceSmiles = null;
-  state.similarityHasRun = false;
-  const sort = $("explorer-sort-key");
-  if (sort?.value === "similarity") sort.value = "inputOrder";
-  const similarityOption = sort?.querySelector('option[value="similarity"]');
-  if (similarityOption) similarityOption.disabled = true;
-  const similarityFilter = $("explorer-filter-similarity-row");
-  if (similarityFilter) similarityFilter.style.display = "none";
-  const similarityMin = $("explorer-filter-similarity-min");
-  if (similarityMin) similarityMin.value = "";
+  resetSimilarityControls();
   $("explorer-cancel")?.classList.remove("hidden");
 
   const rows = retryable.map((record) => ({
@@ -434,7 +454,7 @@ function showDetail(record) {
       ["HBD", d.hbd], ["HBA", d.hba], ["Rotatable bonds", d.rotatableBonds], ["QED", d.qed.toFixed(2)],
       ["Lipinski", d.lipinskiPasses ? "Pass" : "Fail"],
       ["PAINS", d.painsPasses ? "Pass" : `Fail (${record.painsAlerts.join(", ")})`],
-      ["Similarity", record.similarity === null ? "—" : record.similarity.toFixed(3) + " (ECFP4, radius 2, 2048 bits)"],
+      ["Similarity", record.similarity === null ? (record.similarityError || "—") : record.similarity.toFixed(3) + " (ECFP4, radius 2, 2048 bits)"],
     ];
     for (const [k, v] of rows) {
       const dt = document.createElement("dt"); dt.textContent = k;
@@ -452,7 +472,16 @@ function showDetail(record) {
 // Input handlers
 // ---------------------------------------------------------------------------
 
+function clearColumnPicker() {
+  const picker = $("explorer-column-picker");
+  if (!picker) return;
+  picker.classList.add("hidden");
+  picker._rows = null;
+  delete picker.dataset.pendingRows;
+}
+
 async function loadSampleDataset() {
+  clearColumnPicker();
   if (currentAbortController) currentAbortController.abort();
   const controller = new AbortController();
   currentAbortController = controller;
@@ -475,6 +504,7 @@ async function loadSampleDataset() {
 }
 
 function loadPastedSmiles(text) {
+  clearColumnPicker();
   const records = parseSmiFileText(text);
   if (records.length === 0) { showError("No SMILES found in the pasted text."); return; }
   processRawRecords(records);
@@ -525,7 +555,13 @@ async function loadCsvFile(file) {
     }
     return;
   }
-  const reader = file.stream().getReader();
+  let reader;
+  try {
+    reader = file.stream().getReader();
+  } catch (error) {
+    if (owns() && !controller.signal.aborted) showError("Failed to read CSV: " + String(error));
+    return;
+  }
   const readerCancellation = trackReaderCancellation(reader, controller.signal);
   const decodeCsv = createCsvDecoder();
   const csv = new CsvStreamParser();
@@ -545,10 +581,13 @@ async function loadCsvFile(file) {
   let started = false;
 
   const start = () => {
+    $("explorer-detail")?.classList.add("hidden");
+    resetSimilarityControls();
     started = true;
     state.records = [];
     state.batchOutcome = null;
     clearError();
+    renderAll();
     $("explorer-cancel")?.classList.remove("hidden");
   };
   const flush = async () => {
@@ -637,6 +676,15 @@ async function loadCsvFile(file) {
     }));
   } catch (error) {
     if (owns() && !controller.signal.aborted) {
+      // Rows fully tokenized before the malformed record are valid input even
+      // when they were in the same byte chunk as the syntax error.
+      if (error instanceof CsvSyntaxError) {
+        try {
+          await consumeRows(error.completedRows);
+          if (owns() && !controller.signal.aborted) await flush();
+        } catch (flushError) { error = flushError; }
+      }
+      if (!owns() || controller.signal.aborted) return;
       if (started) {
         const reason = error instanceof CsvSyntaxError ? "csv_syntax" : (phase === "worker" ? "worker_failure" : "file_read_failure");
         const failures = state.records.filter((record) => record.status !== "ok").length;
@@ -666,7 +714,7 @@ function showColumnPicker(rows) {
   rows[0].forEach((header, i) => {
     const opt = document.createElement("option");
     opt.value = String(i);
-    opt.textContent = header || `(column ${i + 1})`;
+    opt.textContent = header ? `${header} (column ${i + 1})` : `(column ${i + 1})`;
     select.appendChild(opt);
   });
   picker.classList.remove("hidden");
@@ -675,6 +723,8 @@ function showColumnPicker(rows) {
 }
 
 async function loadSdfText(text) {
+  $("explorer-detail")?.classList.add("hidden");
+  resetSimilarityControls();
   clearError();
   if (currentAbortController) currentAbortController.abort();
   const controller = new AbortController();
@@ -740,6 +790,7 @@ async function loadSdfText(text) {
 }
 
 async function loadFile(file) {
+  clearColumnPicker();
   if (currentAbortController) currentAbortController.abort();
   const controller = new AbortController();
   currentAbortController = controller;
@@ -792,9 +843,10 @@ function wireEvents() {
   $("explorer-column-picker-confirm")?.addEventListener("click", () => {
     const picker = $("explorer-column-picker");
     const rows = picker._rows;
+    if (!rows) return;
     const smilesCol = Number($("explorer-column-picker-select").value);
-    picker.classList.add("hidden");
-    processRawRecords(csvRowsToRawRecords(rows, smilesCol, null));
+    clearColumnPicker();
+    processRawRecords(csvRowsFromColumnChoice(rows, smilesCol));
   });
 
   for (const id of [
