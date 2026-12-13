@@ -13,6 +13,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } =
   await import(path.join(__dirname, "..", "parser.js"));
 const { awaitOwned, SUPERSEDED } = await import(path.join(__dirname, "..", "import-ownership.js"));
+const { runImportChunks } = await import(path.join(__dirname, "..", "import-chunks.js"));
 const { applyFilters, buildComparator, matchesFreeText } =
   await import(path.join(__dirname, "..", "table.js"));
 const { csvField, exportToCsv, CSV_COLUMNS } =
@@ -434,4 +435,29 @@ console.log("\nexplorer.test.mjs: all assertions passed");
   assert.equal(await awaitOwned(Promise.reject(new Error('stale error')), () => false), SUPERSEDED);
   await assert.rejects(awaitOwned(Promise.reject(new Error('current error')), () => true), /current error/);
   assert.equal(await awaitOwned(Promise.resolve('current'), () => true), 'current');
+}
+
+{
+  let batches = [];
+  const signal = new AbortController().signal;
+  const common = { rows: [{}, {}, {}], chunkSize: 2, signal, owns: () => true,
+    onBatch: (records) => batches.push(records), yieldControl: async () => {} };
+  const run = await runImportChunks({...common, parse: async (chunk, start) => {
+    if (start === 2) throw new Error('Worker unavailable');
+    return chunk.map((_, i) => ({index: start + i, status: 'ok'}));
+  }});
+  assert.equal(run.status, 'worker_failure');
+  assert.equal(run.processed, 2);
+  assert.match(run.error, /Worker unavailable/);
+  assert.equal(batches.length, 1);
+  const invalid = await runImportChunks({...common, parse: async () => [{index: 5, status: 'ok'}]});
+  assert.equal(invalid.status, 'worker_failure');
+  assert.equal(invalid.processed, 0);
+  let owned = true, finish;
+  const pending = runImportChunks({...common, owns: () => owned,
+    parse: () => new Promise((resolve) => { finish = resolve; })});
+  owned = false;
+  finish([{index: 0, status: 'ok'}, {index: 1, status: 'ok'}]);
+  assert.equal((await pending).status, 'superseded');
+  assert.equal(batches.length, 1);
 }

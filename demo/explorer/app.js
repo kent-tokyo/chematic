@@ -2,6 +2,7 @@ import { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsTo
 import { applyFilters, buildComparator, renderTable } from "./table.js";
 import { exportToCsv, downloadCsv } from "./export.js";
 import { awaitOwned, SUPERSEDED } from "./import-ownership.js";
+import { runImportChunks } from "./import-chunks.js";
 import {
   formatBatchOutcome,
   formatStreamingBatchOutcome,
@@ -168,40 +169,26 @@ async function processRawRecords(rawRecords) {
   state.batchOutcome = null;
   $("explorer-cancel")?.classList.remove("hidden");
 
-  let processed = 0;
-  let terminalReason = truncated ? "client_record_cap" : null;
-  for (let start = 0; start < toProcess.length; start += CHUNK_SIZE) {
-    if (controller.signal.aborted) {
-      terminalReason = "cancelled";
-      break;
-    }
-    const chunk = toProcess.slice(start, start + CHUNK_SIZE);
-    const records = await parseChunkInWorker(chunk, start);
-    if (controller.signal.aborted || importGeneration !== activeImportGeneration) {
-      // Cancellation can arrive while a Worker request is in flight.  Report
-      // the same terminal state as the pre-request cancellation path instead
-      // of silently falling out of the loop.
-      terminalReason = "cancelled";
-      break;
-    }
-    state.records.push(...records);
-    processed = Math.min(start + CHUNK_SIZE, toProcess.length);
-    if (!truncated) showStatus(`Parsing… ${processed}/${toProcess.length}`);
-    // Preserve all completed records for filtering/search/export, but avoid
-    // rebuilding thousands of table rows for every worker reply.
-    if (processed % progressStride === 0 || processed === toProcess.length) renderAll();
-    await new Promise((resolve) => setTimeout(resolve, 0)); // yield to the event loop
-  }
-
-  // A later import owns the UI state. Its caller has already initialized a
-  // new accounting result, so an older response must not overwrite records,
-  // status text, or the cancel control.
-  if (importGeneration !== activeImportGeneration) return;
+  const owns = () => importGeneration === activeImportGeneration && controller === currentAbortController;
+  const run = await runImportChunks({
+    rows: toProcess, chunkSize: CHUNK_SIZE, signal: controller.signal, owns,
+    parse: parseChunkInWorker,
+    onBatch: (records) => {
+      state.records.push(...records);
+      const processed = state.records.length;
+      if (!truncated) showStatus(`Parsing… ${processed}/${toProcess.length}`);
+      if (processed % progressStride === 0 || processed === toProcess.length) renderAll();
+    },
+    yieldControl: () => new Promise((resolve) => setTimeout(resolve, 0)),
+  });
+  if (!owns() || run.status === "superseded") return;
+  const terminalReason = run.status === "complete"
+    ? (truncated ? "client_record_cap" : null) : run.status;
 
   const outcome = summarizeKnownLengthBatch({
     inputCount: rawRecords.length,
     completedCount: state.records.length,
-    terminalReason: processed === rawRecords.length ? null : terminalReason || "cancelled",
+    terminalReason,
   });
   state.batchOutcome = outcome;
   const okCount = state.records.filter((r) => r.status === "ok").length;
@@ -209,6 +196,7 @@ async function processRawRecords(rawRecords) {
     acceptedCount: okCount,
     rejectedCount: state.records.length - okCount,
   }));
+  if (run.status === "worker_failure") showError(`Worker failed: ${run.error}`);
   $("explorer-cancel")?.classList.add("hidden");
 }
 
