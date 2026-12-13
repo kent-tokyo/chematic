@@ -1,6 +1,7 @@
 import { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } from "./parser.js";
 import { applyFilters, buildComparator, renderTable } from "./table.js";
 import { exportToCsv, downloadCsv } from "./export.js";
+import { awaitOwned, SUPERSEDED } from "./import-ownership.js";
 import {
   formatBatchOutcome,
   formatStreamingBatchOutcome,
@@ -498,6 +499,11 @@ function loadCsvText(text) {
 }
 
 async function loadCsvFile(file) {
+  if (currentAbortController) currentAbortController.abort();
+  const controller = new AbortController();
+  currentAbortController = controller;
+  const generation = ++activeImportGeneration;
+  const owns = () => generation === activeImportGeneration && controller === currentAbortController;
   // The normal auto-detected CSV path is streaming: rows are sent to the Worker
   // in bounded chunks and the whole input is never copied into one JS string.
   // A file with an unknown SMILES column deliberately falls back to the existing
@@ -505,7 +511,8 @@ async function loadCsvFile(file) {
   if (typeof file.stream !== "function") {
     // Older browsers keep the historical, bounded-by-workflow fallback instead
     // of failing an otherwise valid local CSV import.
-    loadCsvText(await file.text());
+    const text = await awaitOwned(file.text(), owns);
+    if (text !== SUPERSEDED && !controller.signal.aborted) loadCsvText(text);
     return;
   }
   const reader = file.stream().getReader();
@@ -523,23 +530,19 @@ async function loadCsvFile(file) {
   let truncated = false;
   let streamComplete = false;
   let terminalReason = null;
-  let controller = null;
 
   const start = () => {
-    if (currentAbortController) currentAbortController.abort();
-    controller = new AbortController();
-    currentAbortController = controller;
     state.records = [];
     state.batchOutcome = null;
     clearError();
     $("explorer-cancel")?.classList.remove("hidden");
   };
   const flush = async () => {
-    if (!controller || controller.signal.aborted || pending.length === 0) return;
+    if (!owns() || controller.signal.aborted || pending.length === 0) return;
     const chunk = pending;
     pending = [];
-    const records = await parseChunkInWorker(chunk, processed);
-    if (controller.signal.aborted) return;
+    const records = await awaitOwned(parseChunkInWorker(chunk, processed), owns);
+    if (records === SUPERSEDED || controller.signal.aborted) return;
     state.records.push(...records);
     processed += records.length;
     showStatus(`Reading CSV… ${processed} molecule${processed === 1 ? "" : "s"} analysed.`);
@@ -566,21 +569,25 @@ async function loadCsvFile(file) {
       pending.push(record);
       observedInputCount += 1;
       if (pending.length >= CHUNK_SIZE) await flush();
-      if (controller?.signal.aborted) return true;
+      if (!owns() || controller.signal.aborted) return true;
     }
     return true;
   };
 
   try {
     for (;;) {
-      const { value, done } = await reader.read();
+      const next = await awaitOwned(reader.read(), owns);
+      if (next === SUPERSEDED) { await reader.cancel(); return; }
+      const { value, done } = next;
       const text = value ? decoder.decode(value, { stream: !done }) : "";
       const accepted = await consumeRows(csv.push(text));
+      if (!owns()) { await reader.cancel(); return; }
       if (header !== null && smilesCol === null) {
         await reader.cancel();
         // Preserve the manual-column-picker behavior only when auto-detection
         // cannot decide the schema. It is intentionally not the large-file path.
-        loadCsvText(await file.text());
+        const fallback = await awaitOwned(file.text(), owns);
+        if (fallback !== SUPERSEDED && !controller.signal.aborted) loadCsvText(fallback);
         return;
       }
       if (!accepted || truncated || controller?.signal.aborted || done) break;
@@ -589,12 +596,14 @@ async function loadCsvFile(file) {
       await consumeRows(csv.finish());
       streamComplete = !truncated && !controller?.signal.aborted;
     }
+    if (!owns()) return;
     if (header === null || !sawDataRow) {
       showError("Empty CSV file.");
       return;
     }
-    if (!controller?.signal.aborted) await flush();
-    if (controller?.signal.aborted) terminalReason = "cancelled";
+    if (!controller.signal.aborted) await flush();
+    if (!owns()) return;
+    if (controller.signal.aborted) terminalReason = "cancelled";
     renderAll();
     const failures = state.records.filter((record) => record.status !== "ok").length;
     const outcome = summarizeStreamingBatch({
@@ -609,7 +618,7 @@ async function loadCsvFile(file) {
       rejectedCount: failures,
     }));
   } catch (error) {
-    if (!controller?.signal.aborted) {
+    if (owns() && !controller.signal.aborted) {
       if (!(error instanceof CsvSyntaxError)) state.records = [];
       renderAll();
       if (error instanceof CsvSyntaxError) {
@@ -619,7 +628,7 @@ async function loadCsvFile(file) {
       showError("Failed to read CSV: " + (typeof error === "string" ? error : String(error)));
     }
   } finally {
-    if (controller === currentAbortController) $("explorer-cancel")?.classList.add("hidden");
+    if (owns()) $("explorer-cancel")?.classList.add("hidden");
   }
 }
 

@@ -12,6 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } =
   await import(path.join(__dirname, "..", "parser.js"));
+const { awaitOwned, SUPERSEDED } = await import(path.join(__dirname, "..", "import-ownership.js"));
 const { applyFilters, buildComparator, matchesFreeText } =
   await import(path.join(__dirname, "..", "table.js"));
 const { csvField, exportToCsv, CSV_COLUMNS } =
@@ -421,3 +422,16 @@ console.log("=== exportToCsv ===");
 console.log("exportToCsv: all assertions passed");
 
 console.log("\nexplorer.test.mjs: all assertions passed");
+
+{
+  let owned = true;
+  let complete;
+  const delayed = new Promise((resolve) => { complete = resolve; });
+  const waiting = awaitOwned(delayed, () => owned);
+  owned = false;
+  complete('stale data');
+  assert.equal(await waiting, SUPERSEDED);
+  assert.equal(await awaitOwned(Promise.reject(new Error('stale error')), () => false), SUPERSEDED);
+  await assert.rejects(awaitOwned(Promise.reject(new Error('current error')), () => true), /current error/);
+  assert.equal(await awaitOwned(Promise.resolve('current'), () => true), 'current');
+}
