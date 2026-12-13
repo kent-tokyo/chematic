@@ -21,7 +21,10 @@ mod selection;
 mod source;
 pub use compression::{SdfCompression, SdfInput};
 pub use dataset::{SdfDataset, SdfRecordMetadata};
-pub use ensemble::{ConformerEnsemble, read_sdf_conformer_ensembles};
+pub use ensemble::{
+    ConformerEnsemble, SdfEnsembleError, SdfEnsembleGroup, SdfEnsembleRecord, SdfEnsembleReport,
+    read_sdf_conformer_ensembles, read_sdf_conformer_report, read_sdf_conformer_report_with_limits,
+};
 use fields::parse_sd_fields;
 pub use selection::{SdfIndexedBatch, SdfSelectionError, SdfSelectionLimits};
 pub use source::{
