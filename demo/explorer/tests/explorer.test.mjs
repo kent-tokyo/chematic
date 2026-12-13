@@ -448,7 +448,7 @@ assert.match(sdfEntryToRawRecord({ input_index: 1, status: 'rejected' }).sourceE
   assert.equal(committed, 1);
   options.analyzeBatch = async () => { controller.abort(); return [{index: 0, status: 'error'}]; };
   const cancelled = await runSdfBatches(options);
-  assert.deepEqual(cancelled, {status: 'cancelled', offset: 0, accepted: 0, rejected: 0});
+  assert.deepEqual(cancelled, {status: 'cancelled', offset: 0, accepted: 0, rejected: 0, observed: 1});
   assert.equal(committed, 1);
 }
 

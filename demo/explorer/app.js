@@ -650,7 +650,11 @@ async function loadSdfText(text) {
     });
     if (!owns()) return;
     if (outcome.status === "cancelled") {
-      showStatus(`Cancelled after SDF record ${outcome.offset}. ${outcome.accepted} loaded, ${outcome.rejected} rejected.`);
+      const partial = summarizeStreamingBatch({observedInputCount: outcome.observed,
+        completedCount: state.records.length, streamComplete: false, terminalReason: "cancelled"});
+      state.batchOutcome = partial;
+      renderAll();
+      showStatus(formatStreamingBatchOutcome(partial, {acceptedCount: outcome.accepted, rejectedCount: outcome.rejected}));
     } else if (outcome.status === "complete") {
       showStatus(`${outcome.accepted} loaded, ${outcome.rejected} rejected from ${outcome.offset} SDF records.`);
     } else if (outcome.status === "worker_failure" || outcome.status === "invalid_manifest") {
