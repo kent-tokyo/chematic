@@ -1,0 +1,238 @@
+{
+  "fixture_sha256": "be3663d9acc198df21b3e662d6c72726f42419810e08a51dd165d46de052d698",
+  "chematic_version": "1.3.6",
+  "native_sha256": "d2c669421333cd11607b3fd93cecb8ce870c084856d4ecb17e7f14c3c0fe3c99",
+  "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "timeout_ms_per_attempt": 10000,
+  "budgets": [
+    1000000,
+    2000000,
+    5000000
+  ],
+  "repeats": 1,
+  "results": [
+    {
+      "pair_index": 6,
+      "node_budget": 1000000,
+      "status": "resource_limit",
+      "round": 0,
+      "elapsed_ns": 160871750,
+      "smarts": null,
+      "error_code": "mcs_resource_limit"
+    },
+    {
+      "pair_index": 6,
+      "node_budget": 2000000,
+      "status": "resource_limit",
+      "round": 0,
+      "elapsed_ns": 324365917,
+      "smarts": null,
+      "error_code": "mcs_resource_limit"
+    },
+    {
+      "pair_index": 6,
+      "node_budget": 5000000,
+      "status": "completed",
+      "round": 0,
+      "elapsed_ns": 384502916,
+      "smarts": "[#6]:,-[#6]:,-[#6]:,-[#6](:,-[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6]-[#6]-[#6]:,-[#6]:,-[#6]:,-[#6](:,-[#6])-[#6])-[#6]-[#6](:,-[#6]:,-[#6]:,-[#6]):,-[#6]",
+      "error_code": null,
+      "verification": {
+        "valid_query": true,
+        "matches_both": true,
+        "reference_size_matches": true
+      }
+    },
+    {
+      "pair_index": 20,
+      "node_budget": 1000000,
+      "status": "resource_limit",
+      "round": 0,
+      "elapsed_ns": 161452375,
+      "smarts": null,
+      "error_code": "mcs_resource_limit"
+    },
+    {
+      "pair_index": 20,
+      "node_budget": 2000000,
+      "status": "resource_limit",
+      "round": 0,
+      "elapsed_ns": 319095458,
+      "smarts": null,
+      "error_code": "mcs_resource_limit"
+    },
+    {
+      "pair_index": 20,
+      "node_budget": 5000000,
+      "status": "completed",
+      "round": 0,
+      "elapsed_ns": 638798958,
+      "smarts": "[#8]-[#6]-[#6]-[#6]-[#6]-[#6]-1-[#6]-[#6]-[#6]-,:2-,:[#6](-[#6]1-[#6]-[#6])-,:[#6]-,:[#6]-,:[#6](-,:[#6]2)-[#8]",
+      "error_code": null,
+      "verification": {
+        "valid_query": true,
+        "matches_both": true,
+        "reference_size_matches": true
+      }
+    },
+    {
+      "pair_index": 176,
+      "node_budget": 1000000,
+      "status": "resource_limit",
+      "round": 0,
+      "elapsed_ns": 174371625,
+      "smarts": null,
+      "error_code": "mcs_resource_limit"
+    },
+    {
+      "pair_index": 176,
+      "node_budget": 2000000,
+      "status": "completed",
+      "round": 0,
+      "elapsed_ns": 213538291,
+      "smarts": "[#6]-[#8]-[#6]-[#6]-[#6](-[#6]-[#6]-[#6]-[#8]-[#6])(-[#6]-[#6]-[#6]-[#6](-[#6](-[#6]-[#6]-[#8]-[#6](=[#8])-[#6]:,-[#6]:,-[#6]:[#6]:[#6]:[#6])-[#6])-[#6])-[#6]",
+      "error_code": null,
+      "verification": {
+        "valid_query": true,
+        "matches_both": true,
+        "reference_size_matches": true
+      }
+    },
+    {
+      "pair_index": 176,
+      "node_budget": 5000000,
+      "status": "completed",
+      "round": 0,
+      "elapsed_ns": 214655542,
+      "smarts": "[#6]-[#8]-[#6]-[#6]-[#6](-[#6]-[#6]-[#6]-[#8]-[#6])(-[#6]-[#6]-[#6]-[#6](-[#6](-[#6]-[#6]-[#8]-[#6](=[#8])-[#6]:,-[#6]:,-[#6]:[#6]:[#6]:[#6])-[#6])-[#6])-[#6]",
+      "error_code": null,
+      "verification": {
+        "valid_query": true,
+        "matches_both": true,
+        "reference_size_matches": true
+      }
+    }
+  ],
+  "summary": [
+    {
+      "pair_index": 6,
+      "node_budget": 1000000,
+      "attempts": 1,
+      "status_counts": {
+        "completed": 0,
+        "timeout": 0,
+        "resource_limit": 1
+      },
+      "median_ns": 160871750,
+      "p95_ns": 160871750,
+      "identical_outcomes": true
+    },
+    {
+      "pair_index": 6,
+      "node_budget": 2000000,
+      "attempts": 1,
+      "status_counts": {
+        "completed": 0,
+        "timeout": 0,
+        "resource_limit": 1
+      },
+      "median_ns": 324365917,
+      "p95_ns": 324365917,
+      "identical_outcomes": true
+    },
+    {
+      "pair_index": 6,
+      "node_budget": 5000000,
+      "attempts": 1,
+      "status_counts": {
+        "completed": 1,
+        "timeout": 0,
+        "resource_limit": 0
+      },
+      "median_ns": 384502916,
+      "p95_ns": 384502916,
+      "identical_outcomes": true
+    },
+    {
+      "pair_index": 20,
+      "node_budget": 1000000,
+      "attempts": 1,
+      "status_counts": {
+        "completed": 0,
+        "timeout": 0,
+        "resource_limit": 1
+      },
+      "median_ns": 161452375,
+      "p95_ns": 161452375,
+      "identical_outcomes": true
+    },
+    {
+      "pair_index": 20,
+      "node_budget": 2000000,
+      "attempts": 1,
+      "status_counts": {
+        "completed": 0,
+        "timeout": 0,
+        "resource_limit": 1
+      },
+      "median_ns": 319095458,
+      "p95_ns": 319095458,
+      "identical_outcomes": true
+    },
+    {
+      "pair_index": 20,
+      "node_budget": 5000000,
+      "attempts": 1,
+      "status_counts": {
+        "completed": 1,
+        "timeout": 0,
+        "resource_limit": 0
+      },
+      "median_ns": 638798958,
+      "p95_ns": 638798958,
+      "identical_outcomes": true
+    },
+    {
+      "pair_index": 176,
+      "node_budget": 1000000,
+      "attempts": 1,
+      "status_counts": {
+        "completed": 0,
+        "timeout": 0,
+        "resource_limit": 1
+      },
+      "median_ns": 174371625,
+      "p95_ns": 174371625,
+      "identical_outcomes": true
+    },
+    {
+      "pair_index": 176,
+      "node_budget": 2000000,
+      "attempts": 1,
+      "status_counts": {
+        "completed": 1,
+        "timeout": 0,
+        "resource_limit": 0
+      },
+      "median_ns": 213538291,
+      "p95_ns": 213538291,
+      "identical_outcomes": true
+    },
+    {
+      "pair_index": 176,
+      "node_budget": 5000000,
+      "attempts": 1,
+      "status_counts": {
+        "completed": 1,
+        "timeout": 0,
+        "resource_limit": 0
+      },
+      "median_ns": 214655542,
+      "p95_ns": 214655542,
+      "identical_outcomes": true
+    }
+  ],
+  "rdkit_version": "2025.09.3"
+}

@@ -10,6 +10,10 @@ import bench_toolkit_landscape as landscape
 
 
 class TimedRowsTest(unittest.TestCase):
+    def test_peak_memory_uses_platform_specific_getrusage_units(self):
+        self.assertEqual(landscape.peak_rss_mb(3 * 1024 * 1024, 'darwin'), 3)
+        self.assertEqual(landscape.peak_rss_mb(3 * 1024, 'linux'), 3)
+
     def test_latency_includes_failed_rows_and_uses_nearest_rank(self):
         def run(value):
             if value is None:

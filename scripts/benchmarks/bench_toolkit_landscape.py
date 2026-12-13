@@ -78,6 +78,11 @@ def sha(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def peak_rss_mb(value, system):
+    """Convert getrusage's bytes on macOS and KiB on Linux to MiB."""
+    return value // (1024 * 1024) if system == 'darwin' else value // 1024
+
+
 # ---------------------------------------------------------------------------
 # prepare
 # ---------------------------------------------------------------------------
@@ -182,10 +187,11 @@ def adapter_chematic():
         r = chematic.find_mcs([m1, m2], timeout_ms=10_000)
         return None if r is None else r.atom_count
 
-    def mcs_aligned(m1, m2):
+    def mcs_aligned(m1, m2, max_search_nodes=None):
         # RDKit FindMCS defaults: CompareElements, CompareOrder, bonds-first objective.
         smarts, timed_out = chematic.find_mcs_smarts_checked(
-            [m1, m2], timeout_ms=10_000, bond_compare="order", bond_count_first=True)
+            [m1, m2], timeout_ms=10_000, bond_compare="order", bond_count_first=True,
+            max_search_nodes=max_search_nodes)
         return smarts, not timed_out
 
     def embed_mmff(m):
@@ -588,7 +594,7 @@ def run(a):
 
     def log(op):
         r = rec[op]
-        r["max_rss_mb"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
+        r["max_rss_mb"] = peak_rss_mb(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, sys.platform)
         print(f"{a.toolkit:9s} {op:18s} rows={r.get('rows')} {r.get('us_per_row', 0):10.2f} us/row "
               f"fail={r.get('failures')} trunc={r.get('truncated')} rss={r['max_rss_mb']}MB", flush=True)
         for s in r.get("slowest", [])[:3]:
@@ -654,7 +660,7 @@ def run(a):
             rec[op] = timed_rows(smis[: OPS[op][0]], fn, a.budget, lambda s: s)
             log(op)
     if want("mcs", "parse", "mcs"):
-        pairs = [(parse(x), parse(y)) for x, y in inputs["mcs_pairs"]]
+        pairs = [(parse(x), parse(y)) for x, y in inputs["mcs_pairs"][: OPS["mcs"][0]]]
         sizes = []
         t0 = time.perf_counter()
         for m1, m2 in pairs:
@@ -666,20 +672,28 @@ def run(a):
         times_ok = [s for s in sizes if s is not None]
         rec["mcs"] = {"rows": len(pairs), "seconds": dt, "us_per_row": dt / max(len(pairs), 1) * 1e6,
                       "failures": len(pairs) - len(times_ok), "atoms_sum": sum(times_ok),
-                      "sizes_sha": sha(json.dumps(sizes))[:16], "truncated": False}
+                      "sizes_sha": sha(json.dumps(sizes))[:16], "truncated": len(pairs) < len(inputs['mcs_pairs'])}
         log("mcs")
     if want("mcs_aligned", "parse", "mcs_aligned"):
-        pairs = [(parse(x), parse(y)) for x, y in inputs["mcs_pairs"]]
+        original_pairs = inputs["mcs_pairs"][: OPS["mcs_aligned"][0]]
+        pairs = [(parse(x), parse(y)) for x, y in original_pairs]
         rows = []
         t_all = time.perf_counter()
-        for m1, m2 in pairs:
+        for (m1, m2), source_pair in zip(pairs, original_pairs):
             t0 = time.perf_counter()
             try:
-                smarts, completed = tk["mcs_aligned"](m1, m2)
+                if a.toolkit == 'chematic':
+                    smarts, completed = tk["mcs_aligned"](m1, m2, a.mcs_max_nodes)
+                else:
+                    smarts, completed = tk["mcs_aligned"](m1, m2)
                 err = None
+                category = code = message = None
             except Exception as e:
                 smarts, completed, err = None, False, type(e).__name__
+                category, code, message = getattr(e, 'category', None), getattr(e, 'code', None), str(e)
             rows.append({"smarts": smarts, "completed": completed, "error": err,
+                         "error_category": category, "error_code": code,
+                         "error_message": message, "inputs": source_pair,
                          "seconds": round(time.perf_counter() - t0, 5)})
         dt = time.perf_counter() - t_all
         for i, r in enumerate(rows):
@@ -690,7 +704,8 @@ def run(a):
                       f"smiles={inputs['mcs_pairs'][i][0]} . {inputs['mcs_pairs'][i][1]}", flush=True)
         rec["mcs_aligned"] = {"rows": len(pairs), "seconds": dt, "us_per_row": dt / max(len(pairs), 1) * 1e6,
                               "completed": sum(r["completed"] for r in rows), "pairs": rows,
-                              "truncated": False}
+                              "max_search_nodes": a.mcs_max_nodes,
+                              "truncated": len(pairs) < len(inputs['mcs_pairs'])}
         log("mcs_aligned")
     if want("similarity", "similarity_build", "similarity_search"):
         t0 = time.perf_counter()
@@ -903,9 +918,14 @@ def main():
     r.add_argument("--budget", type=float, default=600.0, help="seconds per operation")
     r.add_argument("--only", default=None, help="comma-separated operations")
     r.add_argument("--cap", type=int, default=None, help="extra row cap for every operation (smoke runs)")
+    r.add_argument("--mcs-max-nodes", type=int, default=None, help="chematic MCS search-node limit")
     q = sub.add_parser("report")
     q.add_argument("--out", required=True)
     a = ap.parse_args()
+    if a.cmd == 'run' and ((a.cap is not None and a.cap < 1)
+                           or (a.mcs_max_nodes is not None and (a.mcs_max_nodes < 1 or a.toolkit != 'chematic'
+                               or (a.only and 'mcs_aligned' not in a.only.split(','))))):
+        ap.error('cap and MCS node limit must be positive; node limit applies only to chematic mcs_aligned')
     {"prepare": prepare, "run": run, "report": report}[a.cmd](a)
 
 

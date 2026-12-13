@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import resource
 import statistics
 import subprocess
@@ -48,6 +49,10 @@ RELEASE_SETS = {
               {"v1210": ("chematic", "1.2.10"), "v1212": ("chematic", "1.2.12"),
                "v1213": ("chematic", "1.2.13"), "rdkit": ("rdkit", "2026.9.3"),
                "cosmolkit": ("cosmolkit", "0.6.5")}),
+    "v136": (("v134", "v135", "v136", "rdkit", "cosmolkit"),
+             {"v134": ("chematic", "1.3.4"), "v135": ("chematic", "1.3.5"),
+              "v136": ("chematic", "1.3.6"), "rdkit": ("rdkit", "2026.9.3"),
+              "cosmolkit": ("cosmolkit", "0.6.5")}),
 }
 RELEASE_SET = "v122"
 ARMS, VERSIONS = RELEASE_SETS[RELEASE_SET]
@@ -60,6 +65,31 @@ def select_release_set(name):
     RELEASE_SET = name
     ARMS, VERSIONS = RELEASE_SETS[name]
     NEWEST = ARMS[2]
+
+
+def same_numeric_version(actual, expected):
+    """Accept zero-padded numeric releases, but not a prerelease or other build."""
+    if not isinstance(actual, str) or not isinstance(expected, str):
+        return False
+    if not re.fullmatch(r'\d+(?:\.\d+)*', actual) or not re.fullmatch(r'\d+(?:\.\d+)*', expected):
+        return False
+    return tuple(map(int, actual.split('.'))) == tuple(map(int, expected.split('.')))
+
+
+def validate_saved_blocks(report, blocks, cosmolkit_version):
+    if (report.get('cases') != CASES or report.get('case_sha256') != hashlib.sha256(json.dumps(CASES).encode()).hexdigest()
+            or not isinstance(report.get('blocks'), list) or len(report['blocks']) != blocks):
+        raise ValueError('saved inputs, hash or block count differ')
+    for index, block in enumerate(report['blocks']):
+        order = list(ARMS[index % len(ARMS):] + ARMS[:index % len(ARMS)])
+        if block.get('order') != order:
+            raise ValueError(f'invalid saved arm order in block {index}')
+        for arm in ARMS:
+            result = block.get(arm)
+            expected = cosmolkit_version if arm == 'cosmolkit' else VERSIONS[arm][1]
+            if (not isinstance(result, dict) or not same_numeric_version(result.get('version'), expected)
+                    or not isinstance(result.get('results'), list) or len(result['results']) != len(CASES)):
+                raise ValueError(f'invalid saved result for {arm} in block {index}')
 
 
 def verify_wheel(arm, wheel_dir, installed_root, version_override=None):
@@ -171,12 +201,14 @@ def main():
     parser.add_argument("--v122-smarts", action="store_true")
     parser.add_argument("--uniform-smarts", action="store_true")
     parser.add_argument("--cosmolkit-path", type=Path, help="isolated installed COSMolKit package root")
-    parser.add_argument("--cosmolkit-version", default="0.6.2", help="wheel version for the COSMolKit arm")
+    parser.add_argument("--cosmolkit-version", default=None, help="override COSMolKit wheel version for the selected release set")
     for arm in ALL_ARMS:
         if arm not in ("rdkit", "cosmolkit"):
             parser.add_argument(f"--{arm}-path", type=Path)
     args = parser.parse_args()
     select_release_set(args.release_set)
+    if args.cosmolkit_version is None:
+        args.cosmolkit_version = VERSIONS['cosmolkit'][1]
     if args.worker:
         print(json.dumps(worker(args.worker, args.v122_smarts, args.uniform_smarts)))
         return
@@ -187,8 +219,7 @@ def main():
               "v122_smarts": args.v122_smarts or args.uniform_smarts, "uniform_smarts": args.uniform_smarts}
     if args.validate_only:
         report = json.loads(args.output.read_text())
-        if report["cases"] != CASES or len(report["blocks"]) != args.blocks:
-            raise ValueError("saved inputs or block count differ")
+        validate_saved_blocks(report, args.blocks, args.cosmolkit_version)
     else:
         if args.wheel_dir is None:
             parser.error("wheel directory is required for measurement")
@@ -221,8 +252,9 @@ def main():
             result = subprocess.run(command, env=env,
                                     text=True, capture_output=True, timeout=120, check=True)
             block[arm] = json.loads(result.stdout)
-            if arm == "cosmolkit" and block[arm]["version"] != args.cosmolkit_version:
-                raise ValueError("COSMolKit version differs from the verified wheel")
+            expected_version = args.cosmolkit_version if arm == 'cosmolkit' else VERSIONS[arm][1]
+            if not same_numeric_version(block[arm].get('version'), expected_version):
+                raise ValueError(f'{arm} version differs from the verified wheel')
         report["blocks"].append(block)
         args.output.write_text(json.dumps(report, indent=2) + "\n")
         print(f"block {index + 1}/{args.blocks}", flush=True)
