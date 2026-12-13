@@ -33,6 +33,10 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+# Keep direct execution independent of the current directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.jsonl_readers import read_jsonl_default as load_jsonl
+
 ROOT = Path(__file__).resolve().parents[2]
 
 CHEMATIC_ROWS_PATH = ROOT / "validation/results/pipeline_v2_vs_rdkit_chematic_rows.jsonl"
@@ -173,16 +177,6 @@ RDKIT_CAUSE_BUCKETS = [
     ("all_conformers_failed_uff_optimization", "oracle_failure"),
     ("MMFF_parameters_unavailable", "unsupported_chemistry"),
 ]
-
-
-def load_jsonl(path):
-    rows = []
-    with open(path) as f:
-        for line in f:
-            line = line.strip()
-            if line:
-                rows.append(json.loads(line))
-    return rows
 
 
 def sha256_file(path):

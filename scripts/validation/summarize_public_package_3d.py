@@ -6,10 +6,15 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import sys
 import math
 import statistics
 from collections import Counter
 from pathlib import Path
+
+# Keep direct execution independent of the current directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.jsonl_readers import read_jsonl_utf8_text as load_jsonl
 
 
 ARM_PAIRS = {
@@ -59,14 +64,6 @@ T_975 = {
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def load_jsonl(path: Path) -> list[dict[str, object]]:
-    return [
-        json.loads(line)
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
 
 
 def percentile(values: list[float], fraction: float) -> float | None:
