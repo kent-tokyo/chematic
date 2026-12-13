@@ -123,20 +123,12 @@ fn bound(resource: &'static str, actual: usize, limit: usize) -> Result<(), Ense
     }
 }
 
-/// Screen frames in input order with explicit worst-case work and output bounds.
-///
-/// Structural/configuration or budget errors abort before any frame is
-/// processed. A bad individual frame remains as `Invalid`, and later frames are
-/// still checked. Temporary memory for each frame can scale with its pair
-/// count; only compact summaries survive between frames. A rejected frame may
-/// also contain unevaluated items; its individual counts are retained. Checks
-/// and limitations otherwise match [`check_geometry`].
-pub fn screen_ensemble(
+fn validate_screen_work(
     mol: &Molecule,
     frames: &[Coords3D],
     config: &GeometryCheckConfig,
     limits: EnsembleScreenLimits,
-) -> Result<EnsembleScreenReport, EnsembleScreenError> {
+) -> Result<usize, EnsembleScreenError> {
     if frames.is_empty() {
         return Err(EnsembleScreenError::EmptyFrames);
     }
@@ -180,6 +172,24 @@ pub fn screen_ensemble(
         .checked_mul(frames.len())
         .ok_or(EnsembleScreenError::ArithmeticOverflow)?;
     bound("total pairs", total_pairs, limits.max_total_pairs)?;
+    Ok(total_pairs)
+}
+
+/// Screen frames in input order with explicit worst-case work and output bounds.
+///
+/// Structural/configuration or budget errors abort before any frame is
+/// processed. A bad individual frame remains as `Invalid`, and later frames are
+/// still checked. Temporary memory for each frame can scale with its pair
+/// count; only compact summaries survive between frames. A rejected frame may
+/// also contain unevaluated items; its individual counts are retained. Checks
+/// and limitations otherwise match [`check_geometry`].
+pub fn screen_ensemble(
+    mol: &Molecule,
+    frames: &[Coords3D],
+    config: &GeometryCheckConfig,
+    limits: EnsembleScreenLimits,
+) -> Result<EnsembleScreenReport, EnsembleScreenError> {
+    let total_pairs = validate_screen_work(mol, frames, config, limits)?;
     let mut outcomes = Vec::new();
     outcomes
         .try_reserve_exact(frames.len())
