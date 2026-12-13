@@ -849,9 +849,32 @@ jobs:
       # them, so a real wasm32-unknown-unknown regression -- like issue #219's
       # Instant::now() panicking under real WASM, which no native `cargo test`
       # run could ever catch -- could ship silently. This job is that backstop.
-      - name: Build WASM (--target nodejs)
-        working-directory: crates/chematic-wasm
-        run: wasm-pack build --target nodejs --out-dir pkg-node --release -- --features surface,trajectory,standard-inchi
+      - name: Build Node WASM and precompile Lite
+        run: |
+          (
+            cd crates/chematic-wasm
+            wasm-pack build --target nodejs --out-dir pkg-node --release -- --features surface,trajectory,standard-inchi
+          ) > "$RUNNER_TEMP/chematic-wasm-node.log" 2>&1 &
+          node_build=$!
+          # Bindgen writes the file after Cargo releases the target directory.
+          # Compile Lite while Binaryen optimizes the full Node package.
+          node_wasm=crates/chematic-wasm/pkg-node/chematic_wasm_bg.wasm
+          while [[ ! -f "$node_wasm" ]] && kill -0 "$node_build" 2>/dev/null; do
+            sleep 1
+          done
+
+          build_result=0
+          if [[ -f "$node_wasm" ]]; then
+            (
+              cd crates/chematic-wasm-lite
+              cargo build --lib --release --target wasm32-unknown-unknown --locked
+            ) || build_result=$?
+          fi
+          wait "$node_build" || build_result=$?
+          echo "::group::Build Node WASM"
+          cat "$RUNNER_TEMP/chematic-wasm-node.log"
+          echo "::endgroup::"
+          exit "$build_result"
       - name: Node integration tests (nodejs target)
         run: |
           for f in crates/chematic-wasm/tests/*.test.mjs; do
