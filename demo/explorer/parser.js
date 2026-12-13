@@ -151,12 +151,12 @@ export function csvRowsToRawRecords(rows, smilesCol, nameCol) {
  */
 export function parseSmiFileText(text) {
   const records = [];
-  for (const rawLine of text.split(/\r\n|\r|\n/)) {
+  for (const [index, rawLine] of text.split(/\r\n|\r|\n/).entries()) {
     const line = rawLine.trim();
     if (!line) continue;
     const match = line.match(/^(\S+)\s*(.*)$/);
     if (!match) continue;
-    records.push({ smiles: match[1], name: match[2].trim() });
+    records.push({ smiles: match[1], name: match[2].trim(), sourceLine: index + 1 });
   }
   return records;
 }

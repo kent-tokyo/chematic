@@ -423,7 +423,7 @@ function showDetail(record) {
   const descList = $("explorer-detail-descriptors");
   descList.textContent = "";
   if (record.sourceLine != null) {
-    const dt = document.createElement("dt"); dt.textContent = "CSV line";
+    const dt = document.createElement("dt"); dt.textContent = "Source line";
     const dd = document.createElement("dd"); dd.textContent = String(record.sourceLine);
     descList.appendChild(dt); descList.appendChild(dd);
   }
