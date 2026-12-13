@@ -464,7 +464,17 @@ fn find_mcs_impl(
     }
 
     let n0 = mols[0].atom_count();
+    // Avoid constructing bounds and seed placements when no search can start.
+    if n0 > 0 && config.max_search_nodes == Some(0) {
+        return McsOutcome::ResourceLimited(QueryMolecule::new());
+    }
+    if n0 > 0 && config.timeout_ms == Some(0) {
+        return McsOutcome::TimedOut(QueryMolecule::new());
+    }
     let mut state = McsState::new(mols, config, rdkit_heavy, objective);
+    if n0 > 0 && state.deadline.is_some_and(|d| Instant::now() >= d) {
+        return McsOutcome::TimedOut(QueryMolecule::new());
+    }
 
     let seeded = seed_start::run(&mut state, rdkit_heavy);
     'outer: for a0 in 0..if seeded { 0 } else { n0 } {
@@ -686,7 +696,7 @@ impl<'a> McsState<'a> {
     ) -> Self {
         let deadline = config
             .timeout_ms
-            .map(|ms| Instant::now() + std::time::Duration::from_millis(ms));
+            .and_then(|ms| Instant::now().checked_add(std::time::Duration::from_millis(ms)));
 
         let ring_sets: Vec<RingSet> = if config.ring_matches_ring_only || config.complete_rings_only
         {
