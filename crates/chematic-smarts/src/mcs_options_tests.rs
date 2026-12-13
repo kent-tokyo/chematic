@@ -71,6 +71,59 @@ fn threshold_counts_follow_rdkit() {
 }
 
 #[test]
+fn threshold_seed_scan_reports_expired_deadline() {
+    let config = McsConfig {
+        timeout_ms: Some(0),
+        ..Default::default()
+    };
+    let options = McsRdkitOptions::new().with_threshold(0.5);
+    let outcome = run_with(
+        &["CC", "NN", "OO"],
+        &config,
+        McsBondComparison::Order,
+        &options,
+    )
+    .unwrap();
+    assert!(outcome.was_timed_out());
+    assert_eq!(outcome.into_query().atom_count(), 0);
+}
+
+#[test]
+fn threshold_seed_scan_respects_zero_node_budget() {
+    let config = McsConfig {
+        max_search_nodes: Some(0),
+        ..Default::default()
+    };
+    let options = McsRdkitOptions::new().with_threshold(0.5);
+    let outcome = run_with(
+        &["CC", "NN", "OO"],
+        &config,
+        McsBondComparison::Order,
+        &options,
+    )
+    .unwrap();
+    assert!(outcome.was_resource_limited());
+    assert_eq!(outcome.into_query().atom_count(), 0);
+}
+
+#[test]
+fn threshold_search_accepts_timeout_beyond_clock_range() {
+    let config = McsConfig {
+        timeout_ms: Some(u64::MAX),
+        ..Default::default()
+    };
+    let options = McsRdkitOptions::new().with_threshold(0.5);
+    let outcome = run_with(
+        &["CC", "CC", "NN"],
+        &config,
+        McsBondComparison::Order,
+        &options,
+    )
+    .unwrap();
+    assert!(matches!(outcome, McsOutcome::Exhaustive(_)));
+}
+
+#[test]
 fn threshold_allows_inputs_without_the_mcs() {
     let options = McsRdkitOptions::new().with_threshold(0.5);
     // RDKit: 3 atoms, 2 bonds ([#6]-,:[#6]-[#8]).
