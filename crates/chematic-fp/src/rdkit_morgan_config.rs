@@ -917,5 +917,23 @@ mod tests {
         let result = rdkit_morgan_fingerprint(&mol, &RdkitMorganConfig::default()).unwrap();
         assert_eq!(result.fingerprint.popcount(), 0);
         assert!(result.sparse_counts.is_empty());
+        assert!(rdkit_morgan_redundant_atom_ids(&mol, 2).unwrap().is_empty());
+        assert_eq!(crate::rdkit_rdk_fp(&mol).popcount(), 0);
+        assert_eq!(crate::rdkit_layered_fp(&mol).popcount(), 0);
+    }
+
+    #[test]
+    fn bit_only_morgan_matches_detailed_result_on_large_environments() {
+        let mol = parse(&format!("O{}N", "C".repeat(160))).unwrap();
+        for include_chirality in [false, true] {
+            let config = RdkitMorganConfig {
+                include_chirality,
+                ..Default::default()
+            };
+            let detailed = rdkit_morgan_fingerprint(&mol, &config).unwrap();
+            let bit_only = rdkit_morgan_bitvec(&mol, &config).unwrap();
+            assert!(bit_only.popcount() > 0);
+            assert_eq!(bit_only, detailed.fingerprint);
+        }
     }
 }

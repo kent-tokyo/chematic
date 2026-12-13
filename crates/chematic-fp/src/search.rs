@@ -1430,6 +1430,14 @@ mod tests {
             Err(PreparedFingerprintError::Query { .. })
         ));
         let all = sorted.try_search(&benzene(), 2).unwrap();
+        assert!(matches!(
+            sorted.try_population_screen_count(&bad, 0.5),
+            Err(PreparedFingerprintError::Query { .. })
+        ));
+        assert_eq!(
+            sorted.try_population_screen_count(&bad, f64::NAN).unwrap(),
+            None
+        );
         assert_eq!(all.len(), 2);
         assert_eq!(all[0], (0, 1.0));
         assert_eq!(all[1].0, 1);
@@ -1464,6 +1472,12 @@ mod tests {
                     .count();
                 let actual = sorted.population_screen_count(&fp, threshold).unwrap();
                 assert_eq!(actual, brute);
+                assert_eq!(
+                    sorted
+                        .try_population_screen_count(query, threshold)
+                        .unwrap(),
+                    Some(brute)
+                );
                 assert!(
                     sorted
                         .search_fp_threshold(&fp, threshold, molecules.len())

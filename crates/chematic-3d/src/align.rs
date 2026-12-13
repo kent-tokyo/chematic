@@ -198,6 +198,59 @@ pub fn align_coords_weighted(
     })
 }
 
+#[cfg(test)]
+mod weighted_error_tests {
+    use super::*;
+
+    #[test]
+    fn weighted_alignment_rejects_invalid_or_unrepresentable_inputs() {
+        let point = [[0.; 3]];
+        for (reference, mobile, weights, expected) in [
+            (&[][..], &[][..], &[][..], WeightedAlignError::Empty),
+            (
+                &point[..],
+                &point[..],
+                &[][..],
+                WeightedAlignError::LengthMismatch,
+            ),
+            (
+                &[[f64::NAN, 0., 0.]][..],
+                &point[..],
+                &[1.][..],
+                WeightedAlignError::NonFiniteCoordinate,
+            ),
+            (
+                &point[..],
+                &point[..],
+                &[0.][..],
+                WeightedAlignError::InvalidWeight,
+            ),
+            (
+                &point[..],
+                &point[..],
+                &[f64::INFINITY][..],
+                WeightedAlignError::InvalidWeight,
+            ),
+        ] {
+            assert_eq!(
+                align_coords_weighted(reference, mobile, weights).unwrap_err(),
+                expected
+            );
+        }
+
+        let extreme = [[-1e200, 0., 0.], [1e200, 0., 0.]];
+        assert_eq!(
+            align_coords_weighted(&extreme, &extreme, &[1., 1.]).unwrap_err(),
+            WeightedAlignError::NumericOverflow
+        );
+        let ordinary = [[-1., 0., 0.], [1., 0., 0.]];
+        assert_eq!(
+            align_coords_weighted(&extreme, &ordinary, &[1., 1.]).unwrap_err(),
+            WeightedAlignError::NumericOverflow
+        );
+    }
+}
+
 fn centroid(coords: &[[f64; 3]]) -> [f64; 3] {
     let mut centroid = [0.0; 3];
     for point in coords {
