@@ -31,6 +31,23 @@ mod tests {
     }
 
     #[test]
+    fn force_field_policy_json_and_shared_names_agree() {
+        for name in [
+            "mmff94_bond_angle_strict",
+            "mmff94_with_uff_fallback",
+            "uff_only",
+            "dreiding",
+            "none",
+        ] {
+            let input = format!("\"{name}\"");
+            let parsed: ForceFieldPolicyJson = serde_json::from_str(&input).unwrap();
+            assert_eq!(serde_json::to_string(&parsed).unwrap(), input);
+            let policy: ForceFieldPolicy = parsed.into();
+            assert_eq!(policy.as_str(), name);
+        }
+    }
+
+    #[test]
     fn success_path_has_expected_envelope_shape() {
         let mol = parse_smiles("CCCCCCCCCC").expect("decane"); // decane
         let config = safe_config_json("none", "ignore", "fail_closed");
@@ -823,7 +840,7 @@ mod tests {
                         "{name}: stereo_before.n_declared"
                     );
                     assert_eq!(
-                        force_field_policy_str(result.force_field.actual_force_field_used),
+                        result.force_field.actual_force_field_used.as_str(),
                         fixture["forceFieldActual"].as_str().unwrap(),
                         "{name}: force_field.actual_force_field_used"
                     );

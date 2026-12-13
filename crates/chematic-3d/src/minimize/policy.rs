@@ -93,6 +93,19 @@ pub enum ForceFieldPolicy {
     None,
 }
 
+impl ForceFieldPolicy {
+    /// Stable string used for force-field policy reports in language bindings.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Mmff94BondAngleStrict => "mmff94_bond_angle_strict",
+            Self::Mmff94WithUffFallback => "mmff94_with_uff_fallback",
+            Self::UffOnly => "uff_only",
+            Self::Dreiding => "dreiding",
+            Self::None => "none",
+        }
+    }
+}
+
 /// Which MMFF94 internal-coordinate class a missing-parameter finding is
 /// about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

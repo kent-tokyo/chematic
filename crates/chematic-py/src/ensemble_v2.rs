@@ -44,7 +44,7 @@ use pyo3::types::PyDict;
 
 use crate::pipeline_v2::{
     PyPipelineV2Config, coords_to_vec, failure_to_dict, force_field_bridge_error_dict,
-    force_field_policy_str, snake_case_debug,
+    snake_case_debug,
 };
 
 // ---------------------------------------------------------------------------
@@ -210,7 +210,7 @@ fn conformer_attempt_dict<'py>(
             success_dict.set_item("energy", success.energy)?;
             success_dict.set_item(
                 "actual_force_field_used",
-                force_field_policy_str(success.actual_force_field_used),
+                success.actual_force_field_used.as_str(),
             )?;
             match &success.fallback_reason {
                 Some(e) => success_dict
@@ -264,7 +264,7 @@ fn ensemble_v2_result_dict<'py>(
             entry.set_item("energy", success.energy)?;
             entry.set_item(
                 "actual_force_field_used",
-                force_field_policy_str(success.actual_force_field_used),
+                success.actual_force_field_used.as_str(),
             )?;
             provenance_by_index[*conformer_index] = Some(entry);
         }
