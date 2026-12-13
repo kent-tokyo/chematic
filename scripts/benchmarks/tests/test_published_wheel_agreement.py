@@ -8,7 +8,7 @@ spec.loader.exec_module(mod)
 
 def record():
     result = {key: key for key in mod.CONDITIONS}
-    result.update(schema='chematic-published-wheel-comparison/1', rows=2, query_rows=[0], version='1.0', failed_indices=[], parse_failed_indices=[], smarts_decisions=[[0], []], search_results=[[[2, 1.0]]])
+    result.update(schema='chematic-published-wheel-comparison/1', rows=2, patterns=['C', 'N'], query_rows=[0], version='1.0', failed_indices=[], parse_failed_indices=[], smarts_decisions=[[0], []], search_results=[[[2, 1.0]]])
     return result
 
 
@@ -58,3 +58,18 @@ def test_query_refusals_are_compared_when_present():
     assert mod.compare(left, right)[1] == 2
     right['query_failed_indices'] = []
     assert mod.compare(left, right)[1] == 1
+
+
+def test_malformed_identical_smarts_evidence_is_not_agreement():
+    import copy
+    cases = [
+        {'parse_failed_indices': [0], 'smarts_decisions': [[0], []]},
+        {'parse_failed_indices': [], 'smarts_decisions': [None, []]},
+        {'parse_failed_indices': [], 'smarts_decisions': [[99], []]},
+        {'parse_failed_indices': [], 'smarts_decisions': [[0, 0], []]},
+        {'parse_failed_indices': [2], 'smarts_decisions': [[], []]},
+    ]
+    for update in cases:
+        bad = record()
+        bad.update(update)
+        assert mod.compare(bad, copy.deepcopy(bad))[1] == 2
