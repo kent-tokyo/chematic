@@ -1,4 +1,4 @@
-import { validateWorkerAnalysis } from "./worker-validation.js";
+import { validateWorkerAnalysis, validateWorkerRequest } from "./worker-validation.js";
 import { createSdfSession } from "./sdf-session.js";
 
 // Worker-side molecule analysis for the Local Compound Explorer.
@@ -89,6 +89,7 @@ function parseRecord(raw, index) {
 
 self.onmessage = async ({ data }) => {
   try {
+    validateWorkerRequest(data);
     if (data.type === "init") {
       await initialize();
       self.postMessage({ type: "ready", requestId: data.requestId });
@@ -119,7 +120,7 @@ self.onmessage = async ({ data }) => {
   } catch (error) {
     self.postMessage({
       type: "error",
-      requestId: data.requestId,
+      requestId: data?.requestId,
       message: typeof error === "string" ? error : String(error),
     });
   }
