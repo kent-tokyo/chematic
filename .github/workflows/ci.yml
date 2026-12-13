@@ -847,6 +847,12 @@ jobs:
             wasm-pack build --target web --out-dir pkg-web --release -- --features surface,trajectory,standard-inchi
           ) > "$RUNNER_TEMP/chematic-wasm-web.log" 2>&1 &
           web_build=$!
+          # Wait for wasm-bindgen output so the Web Cargo build gets the
+          # shared target lock before the slower Lite Cargo build.
+          web_wasm=crates/chematic-wasm/pkg-web/chematic_wasm_bg.wasm
+          while [[ ! -f "$web_wasm" ]] && kill -0 "$web_build" 2>/dev/null; do
+            sleep 1
+          done
           (
             cd crates/chematic-wasm-lite
             wasm-pack build --target nodejs --out-dir pkg-node --release
