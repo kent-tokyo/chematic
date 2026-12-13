@@ -7,24 +7,15 @@ export const CSV_COLUMNS = [
   'lipinski_passes', 'pains_passes', 'similarity', 'parse_status', 'error', 'source_line', 'similarity_error', 'source_properties_json', 'source_stereo_diagnostics_json',
 ];
 
-// Formula-injection guard applies only to string-valued columns whose
-// content this app doesn't fully control (user input, or free-text
-// error messages) -- never to numeric/boolean columns. A blanket guard
-// would break legitimate negative numbers (e.g. logP = -1.03 for
-// caffeine), turning a numeric Excel cell into a text cell.
-const GUARDED_COLUMNS = new Set([
-  'name', 'input_smiles', 'canonical_smiles', 'formula', 'parse_status', 'error', 'similarity_error',
-]);
-
 /**
- * Format one CSV field: applies the OWASP formula-injection guard (a
- * leading apostrophe) to guarded string columns whose value starts with
- * `=`, `+`, `-`, `@`, tab, or CR, then RFC4180-quotes the result if it
- * contains a comma, quote, or newline (independent of the guard above).
+ * Format one CSV field. Guard string values that start with a tab, CR, LF,
+ * or a formula marker (including after whitespace/control characters).
+ * Numeric and boolean values retain their type's ordinary text representation.
+ * Then RFC4180-quote commas, quotes, and line endings.
  */
 export function csvField(value, columnName) {
   let s = value === null || value === undefined ? '' : String(value);
-  if (GUARDED_COLUMNS.has(columnName) && /^[=+\-@\t\r]/.test(s)) {
+  if (typeof value === 'string' && (/^[\t\r\n]/.test(s) || /^[\s\u0000-\u001f\u007f\ufeff]*[=+\-@]/u.test(s))) {
     s = "'" + s;
   }
   if (/[",\n\r]/.test(s)) {
