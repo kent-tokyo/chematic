@@ -37,3 +37,14 @@ scores), identical per-molecule SMARTS match lists, and zero index or parse
 refusals. This is output agreement on this dataset, not an independent chemical
 correctness oracle. Process order and short timings leave the measurements
 susceptible to host noise; they are not a general speed ranking.
+
+To verify two uncompressed output records, run:
+
+```sh
+python3 scripts/benchmarks/check_published_wheel_agreement.py version-a.json version-b.json
+```
+
+The checker rejects different input conditions or missing decision/results
+arrays (exit 2), reports differing row/query positions (exit 1), and uses exit
+0 only for exact equality of the recorded decisions and results. It does not
+prove that equal host metadata means the processes ran on the same machine.
