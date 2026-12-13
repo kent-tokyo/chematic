@@ -121,6 +121,25 @@ fn valid_mapping(m: &Metadata, count: usize) -> bool {
     good.next().is_none() && bad.next().is_none()
 }
 
+fn read_verified_metadata(
+    file: &mut std::fs::File,
+    payload_len: u64,
+    meta_len: u64,
+) -> PyResult<Metadata> {
+    file.seek(SeekFrom::Start(0)).map_err(ioerr)?;
+    let actual = hash_prefix(file, payload_len).map_err(ioerr)?;
+    let mut expected = [0u8; 32];
+    file.read_exact(&mut expected).map_err(ioerr)?;
+    if actual != expected {
+        return Err(invalid("index snapshot checksum mismatch"));
+    }
+    file.seek(SeekFrom::Start(16)).map_err(ioerr)?;
+    let meta_len = usize::try_from(meta_len).map_err(|_| invalid("metadata length too large"))?;
+    let mut meta = vec![0; meta_len];
+    file.read_exact(&mut meta).map_err(ioerr)?;
+    serde_json::from_slice(&meta).map_err(|e| invalid(&e.to_string()))
+}
+
 pub(super) fn load(
     path: &Path,
     max_entries: usize,
@@ -163,18 +182,7 @@ pub(super) fn load(
     if payload_len.checked_add(32) != Some(file_len) {
         return Err(invalid("index snapshot length mismatch"));
     }
-    file.seek(SeekFrom::Start(0)).map_err(ioerr)?;
-    let actual = hash_prefix(&mut file, payload_len).map_err(ioerr)?;
-    let mut expected = [0u8; 32];
-    file.read_exact(&mut expected).map_err(ioerr)?;
-    if actual != expected {
-        return Err(invalid("index snapshot checksum mismatch"));
-    }
-    file.seek(SeekFrom::Start(16)).map_err(ioerr)?;
-    let meta_len = usize::try_from(meta_len).map_err(|_| invalid("metadata length too large"))?;
-    let mut meta = vec![0; meta_len];
-    file.read_exact(&mut meta).map_err(ioerr)?;
-    let metadata: Metadata = serde_json::from_slice(&meta).map_err(|e| invalid(&e.to_string()))?;
+    let metadata = read_verified_metadata(&mut file, payload_len, meta_len)?;
     file.seek(SeekFrom::Start(snapshot_len_pos + 8))
         .map_err(ioerr)?;
     let index =
