@@ -275,6 +275,27 @@ impl PyPreparedFingerprintIndex {
             })
     }
 
+    /// Upper bound after the bit-population screen, not a count of hits.
+    /// Requires a population-sorted index and a finite threshold in [0, 1].
+    fn population_screen_count(&self, query: &str, threshold: f64) -> PyResult<usize> {
+        if !threshold.is_finite() || !(0.0..=1.0).contains(&threshold) {
+            return Err(PyValueError::new_err(
+                "threshold must be finite and between 0.0 and 1.0",
+            ));
+        }
+        let PreparedIndexStorage::PopulationSorted(index) = &self.inner else {
+            return Err(PyValueError::new_err(
+                "population_screen_count requires population_sorted=True",
+            ));
+        };
+        let mol =
+            chematic_smiles::parse(query).map_err(|e| PyValueError::new_err(e.to_string()))?;
+        index
+            .try_population_screen_count(&mol, threshold)
+            .map_err(|e| PyValueError::new_err(e.to_string()))?
+            .ok_or_else(|| PyValueError::new_err("invalid threshold"))
+    }
+
     /// Return the valid SMILES stored by the index, in compact index order.
     fn get_smiles(&self, index: usize) -> PyResult<&str> {
         self.smiles
