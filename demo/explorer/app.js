@@ -2,7 +2,7 @@ import { CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsTo
 import { applyFilters, buildComparator, renderTable } from "./table.js";
 import { exportToCsv, downloadCsv } from "./export.js";
 import { awaitOwned, SUPERSEDED } from "./import-ownership.js";
-import { runImportChunks } from "./import-chunks.js";
+import { runImportChunks, validateImportResponse } from "./import-chunks.js";
 import {
   formatBatchOutcome,
   formatStreamingBatchOutcome,
@@ -532,8 +532,11 @@ async function loadCsvFile(file) {
   let truncated = false;
   let streamComplete = false;
   let terminalReason = null;
+  let phase = "read";
+  let started = false;
 
   const start = () => {
+    started = true;
     state.records = [];
     state.batchOutcome = null;
     clearError();
@@ -543,8 +546,11 @@ async function loadCsvFile(file) {
     if (!owns() || controller.signal.aborted || pending.length === 0) return;
     const chunk = pending;
     pending = [];
+    phase = "worker";
     const records = await awaitOwned(parseChunkInWorker(chunk, processed), owns);
     if (records === SUPERSEDED || controller.signal.aborted) return;
+    validateImportResponse(chunk, processed, records);
+    phase = "read";
     state.records.push(...records);
     processed += records.length;
     showStatus(`Reading CSV… ${processed} molecule${processed === 1 ? "" : "s"} analysed.`);
@@ -621,11 +627,17 @@ async function loadCsvFile(file) {
     }));
   } catch (error) {
     if (owns() && !controller.signal.aborted) {
-      if (!(error instanceof CsvSyntaxError)) state.records = [];
-      renderAll();
-      if (error instanceof CsvSyntaxError) {
-        state.batchOutcome = null;
-        showStatus(`CSV import incomplete: ${state.records.length} records processed before the syntax error.`);
+      if (started) {
+        const reason = error instanceof CsvSyntaxError ? "csv_syntax" : (phase === "worker" ? "worker_failure" : "file_read_failure");
+        const failures = state.records.filter((record) => record.status !== "ok").length;
+        const outcome = summarizeStreamingBatch({
+          observedInputCount, completedCount: state.records.length, streamComplete: false, terminalReason: reason,
+        });
+        state.batchOutcome = outcome;
+        renderAll();
+        showStatus(formatStreamingBatchOutcome(outcome, {
+          acceptedCount: state.records.length - failures, rejectedCount: failures,
+        }));
       }
       showError("Failed to read CSV: " + (typeof error === "string" ? error : String(error)));
     }
