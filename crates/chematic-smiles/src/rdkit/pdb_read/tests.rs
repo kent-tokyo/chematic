@@ -345,24 +345,47 @@ fn non_tetrahedral_geometry_classes_and_fail_closed_cases() {
     let (mol, mut coords) = coordination_mol(&[[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]);
     coords[1] = [0.0; 3];
     assert!(nontetrahedral_from_3d(&mol, &coords, 0).is_err());
+
+    for vectors in [
+        vec![[1., 0., 0.], [-1., 0., 0.]],
+        vec![[1., 0., 0.], [-1., 0., 0.], [-1., 0.1, 0.]],
+        vec![
+            [1., 0., 0.],
+            [-1., 0., 0.],
+            [0., 1., 0.],
+            [0., -1., 0.],
+            [0., 0., 1.],
+            [0., 0., -1.],
+            [1., 1., 1.],
+        ],
+    ] {
+        let (mol, coords) = coordination_mol(&vectors);
+        assert_eq!(nontetrahedral_from_3d(&mol, &coords, 0).unwrap(), None);
+    }
 }
 
 #[test]
 fn conect_repetitions_reach_triple_and_quadruple_orders() {
-    for (repeat, expected) in [
-        ("    2    2    2", BondType::Triple),
-        ("    2    2    2    2", BondType::Quadruple),
+    for (count, expected) in [
+        (2, BondType::Double),
+        (3, BondType::Triple),
+        (4, BondType::Quadruple),
     ] {
-        let block = [
-            pdb_atom("HETATM", 1, " C1 ", ("UNL", 1), [0.0; 3], ("C", "")),
-            pdb_atom("HETATM", 2, " N1 ", ("UNL", 1), [1.2, 0.0, 0.0], ("N", "")),
-            format!("CONECT    1{repeat}\nEND\n"),
-        ]
-        .concat();
-        let pdb = mol_from_pdb_block(&block, false, false, 0, false)
-            .unwrap()
-            .unwrap();
-        assert_eq!(pdb.mol.bonds[0].bt, expected);
+        let forward = format!("CONECT    1{}\n", "    2".repeat(count));
+        let reverse = format!("CONECT    2{}\n", "    1".repeat(count));
+        for conect in [&forward, &reverse, &format!("{forward}{reverse}")] {
+            let block = [
+                pdb_atom("HETATM", 1, " C1 ", ("UNL", 1), [0.0; 3], ("C", "")),
+                pdb_atom("HETATM", 2, " N1 ", ("UNL", 1), [1.2, 0.0, 0.0], ("N", "")),
+                format!("{conect}END\n"),
+            ]
+            .concat();
+            let pdb = mol_from_pdb_block(&block, false, false, 0, false)
+                .unwrap()
+                .unwrap();
+            assert_eq!(pdb.mol.bonds.len(), 1);
+            assert_eq!(pdb.mol.bonds[0].bt, expected, "{conect}");
+        }
     }
 }
 

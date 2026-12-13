@@ -408,4 +408,61 @@ mod tests {
                 .is_empty()
         );
     }
+
+    #[test]
+    fn submolecule_preserves_only_stereo_with_surviving_references() {
+        use crate::rdkit::mol::{Atom, Bond, BondType, StereoGroupType};
+
+        let mut mol = Mol::default();
+        for element in [9, 6, 6, 17, 6, 8] {
+            mol.add_atom(Atom::new(element));
+        }
+        for (a, b, order) in [
+            (0, 1, BondType::Single),
+            (1, 2, BondType::Double),
+            (2, 3, BondType::Single),
+            (2, 4, BondType::Single),
+            (4, 5, BondType::Single),
+        ] {
+            mol.add_bond(Bond::new(a, b, order));
+        }
+        mol.bonds[1].stereo = BondStereo::E;
+        mol.bonds[1].stereo_atoms = vec![0, 3];
+        mol.stereo_groups.push(StereoGroup {
+            kind: StereoGroupType::And,
+            atoms: vec![2, 4],
+        });
+
+        let (complete, _) = path_to_submol(&mol, &[0, 1, 2]);
+        assert_eq!(complete.bonds[1].stereo, BondStereo::E);
+        assert_eq!(complete.bonds[1].stereo_atoms, [0, 3]);
+        assert_eq!(complete.stereo_groups[0].atoms, [2]);
+
+        let (partial, _) = path_to_submol(&mol, &[1, 2]);
+        assert_eq!(partial.bonds[0].stereo, BondStereo::None);
+        assert!(partial.bonds[0].stereo_atoms.is_empty());
+        assert_eq!(partial.stereo_groups[0].atoms, [1]);
+    }
+
+    #[test]
+    fn renumbering_preserves_signed_ring_stereo_references() {
+        use crate::rdkit::mol::{Atom, Bond, BondType};
+
+        let mut mol = Mol::default();
+        for _ in 0..3 {
+            mol.add_atom(Atom::new(6));
+        }
+        for (a, b) in [(0, 1), (1, 2), (2, 0)] {
+            mol.add_bond(Bond::new(a, b, BondType::Single));
+        }
+        mol.set_rings(vec![vec![0, 1, 2]]);
+        mol.atoms[0].ring_stereo_atoms = Some(vec![2, -3]);
+
+        let reordered = renumber_atoms(&mol, &[2, 0, 1]);
+        assert_eq!(reordered.atoms[2].ring_stereo_atoms, Some(vec![1, -2]));
+        assert_eq!(
+            reordered.rings.as_ref().unwrap().atom_rings,
+            [vec![2, 0, 1]]
+        );
+    }
 }

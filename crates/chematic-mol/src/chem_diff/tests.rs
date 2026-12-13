@@ -627,7 +627,28 @@ fn failed_aromatic_perception_is_not_reported_as_preserved() {
         aromatic_bonds: true,
     };
     let map: Vec<_> = (0..mol.atom_count()).collect();
-    let (changed, unverified) = bond_order_changes(&side(mol), &side(modified), &map);
+    let (src, tgt) = (side(mol), side(modified));
+    let (changed, unverified) = bond_order_changes(&src, &tgt, &map);
     assert!(changed.is_empty());
     assert!(!unverified.is_empty());
+    let mut aspects = Vec::new();
+    compare_constitution(&src, &tgt, false, Some(&map), &mut aspects);
+    let orders = aspects.iter().find(|a| a.aspect == "bond_orders").unwrap();
+    assert_eq!(orders.status, DiffStatus::Unverified);
+    assert_eq!(orders.source_atoms, unverified);
+}
+
+#[test]
+fn stereo_comparison_without_a_mapping_reports_uncertainty() {
+    let src = side(&smi("F/C=C/F"));
+    let tgt = side(&smi("F/C=C\\F"));
+    let mut aspects = Vec::new();
+    compare_stereo(&src, &tgt, None, true, &mut aspects);
+    assert_eq!(aspects.len(), 2);
+    assert_eq!(aspects[0].aspect, "tetrahedral_stereo");
+    assert_eq!(aspects[1].aspect, "double_bond_stereo");
+    for aspect in aspects {
+        assert_eq!(aspect.status, DiffStatus::Unverified);
+        assert!(aspect.source_atoms.is_empty());
+    }
 }
