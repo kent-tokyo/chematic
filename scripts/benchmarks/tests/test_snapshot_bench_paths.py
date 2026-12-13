@@ -30,3 +30,18 @@ def test_rejects_aliased_paths_without_writing(tmp_path, alias):
     assert 'different files' in run.stderr
     assert source.read_text() == 'C\nCC\n'
     assert not snapshot.exists() or snapshot == source
+
+
+def test_bounded_input_sampling_and_full_hash(tmp_path):
+    import hashlib
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location('snapshot_bench', SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    source = tmp_path / 'mixed.smi'
+    raw = b' C label\r\n\rCC bad-name-\xff\rN\nO\n'
+    source.write_bytes(raw)
+    rows, digest = module.read_input_sample(source, 2)
+    assert rows == ['C', 'CC']
+    assert digest == hashlib.sha256(raw).hexdigest()

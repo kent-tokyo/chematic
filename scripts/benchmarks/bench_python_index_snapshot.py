@@ -8,6 +8,7 @@ installed wheel and record its hash separately.
 import argparse
 import hashlib
 import importlib.metadata
+import io
 import json
 import os
 import platform
@@ -29,6 +30,28 @@ def paths_alias(first, second):
         return False
 
 
+def read_input_sample(path, limit):
+    # Hash the complete source but retain only the requested sample. Universal
+    # newlines preserve the previous bytes.splitlines behavior for CR/LF input.
+    rows = []
+    with path.open('rb') as source:
+        before = os.fstat(source.fileno())
+        digest = hashlib.file_digest(source, 'sha256').hexdigest()
+        source.seek(0)
+        with io.TextIOWrapper(source, encoding='utf-8', errors='surrogateescape', newline=None) as text:
+            for line in text:
+                fields = line.encode('utf-8', errors='surrogateescape').split()
+                if fields:
+                    rows.append(fields[0].decode('utf-8'))
+                    if len(rows) == limit:
+                        break
+            after = os.fstat(text.buffer.fileno())
+        identity = lambda stat: (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+        if identity(before) != identity(after):
+            raise RuntimeError('input changed while reading the benchmark sample')
+    return rows, digest
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--phase', choices=('build', 'load'), required=True)
@@ -45,8 +68,7 @@ def main():
         (a.input, a.snapshot), (a.input, a.output), (a.snapshot, a.output),
     )):
         p.error('input, snapshot, and output paths must refer to different files')
-    raw = a.input.read_bytes()
-    rows = [line.split()[0].decode() for line in raw.splitlines() if line.strip()][:a.limit]
+    rows, input_sha256 = read_input_sample(a.input, a.limit)
     if len(rows) < a.queries:
         p.error('fewer input records than queries')
     start = time.perf_counter_ns()
@@ -81,7 +103,7 @@ def main():
         'version': importlib.metadata.version('chematic'), 'python': sys.version,
         'platform': platform.platform(), 'machine': platform.machine(),
         'thread_settings': {k: os.environ.get(k) for k in ('RAYON_NUM_THREADS', 'OMP_NUM_THREADS')},
-        'input_sha256': hashlib.sha256(raw).hexdigest(), 'input_rows': len(rows),
+        'input_sha256': input_sha256, 'input_rows': len(rows),
         'query_rows': positions, 'threshold': a.threshold, 'fp': 'rdkit_ecfp4',
         'indexed': len(index), 'failed_indices': failed, 'results': hits,
         'snapshot_bytes': a.snapshot.stat().st_size,
