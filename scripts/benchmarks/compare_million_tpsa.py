@@ -37,11 +37,13 @@ def main():
     counts = {'agree': 0, 'atom_difference': 0, 'tpsa_difference': 0,
               'both_error': 0, 'reference_error': 0, 'candidate_error': 0}
     examples = []
+    observed = 0
     with a.reference.open() as ref, a.candidate.open() as candidate:
         for line_no, (r, c) in enumerate(itertools.zip_longest(ref, candidate), 1):
             if r is None or c is None:
                 raise ValueError('outcome files have different row counts')
             r, c = parse_outcome(r, line_no), parse_outcome(c, line_no)
+            observed += 1
             if r[0] == 'ERROR' and c[0] == 'ERROR':
                 kind = 'both_error'
             elif r[0] == 'ERROR':
@@ -57,6 +59,8 @@ def main():
             counts[kind] += 1
             if kind != 'agree' and len(examples) < 20:
                 examples.append({'row': line_no, 'reference': r, 'candidate': c})
+    if not observed:
+        raise ValueError('outcome files contain no rows')
     print(json.dumps({'counts': counts, 'examples': examples, 'tolerance': a.tolerance}, indent=2))
 
 

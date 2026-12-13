@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from collections import Counter
 from pathlib import Path
 
@@ -75,6 +76,11 @@ def main() -> int:
     parser.add_argument("--published-metadata", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
+    for input_path in (args.source_rows, args.source_metadata, args.published_rows, args.published_metadata):
+        if (args.output.resolve() == input_path.resolve()
+                or (args.output.exists() and input_path.exists()
+                    and os.path.samefile(args.output, input_path))):
+            parser.error('output must not refer to an input file')
     source, source_meta = load_lane(args.source_rows, args.source_metadata, "source_candidate")
     published, published_meta = load_lane(
         args.published_rows, args.published_metadata, "published"

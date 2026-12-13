@@ -24,3 +24,11 @@ def test_valid_and_error_rows_remain_distinct(tmp_path):
     run = subprocess.run([sys.executable, str(SCRIPT), str(left), str(right)], capture_output=True, text=True, check=True)
     counts = json.loads(run.stdout)['counts']
     assert counts['agree'] == 1 and counts['both_error'] == 1
+
+
+def test_empty_files_are_not_comparison_evidence(tmp_path):
+    left, right = tmp_path / 'a', tmp_path / 'b'
+    left.write_text('')
+    right.write_text('')
+    run = subprocess.run([sys.executable, str(SCRIPT), str(left), str(right)], capture_output=True, text=True)
+    assert run.returncode != 0 and 'no rows' in run.stderr

@@ -38,6 +38,14 @@ def stats(samples):
     return {"median_ms": statistics.median(ordered), "p95_ms": ordered[math.ceil(len(ordered) * .95) - 1], "samples": len(ordered)}
 
 
+def retain_search_result(first_hits, position, hits, repeat):
+    """Keep only the first round while checking every later result."""
+    if repeat == 0:
+        first_hits.append(hits)
+    elif hits != first_hits[position]:
+        raise RuntimeError(f'search results changed between repeats at query {position}')
+
+
 def read_corpus_sample(path, limit):
     return read_sample(path, limit, 'corpus')
 
@@ -73,7 +81,7 @@ def main():
     index = chematic.PreparedFingerprintIndex.from_smiles(rows, fp='rdkit_ecfp4', population_sorted=True)
     build_ms = (time.perf_counter_ns() - t) / 1e6
     failed = list(index.failed_indices())
-    timings, all_hits = [], []
+    timings, first_hits = [], []
     query_failed_indices = []
     for position, query in enumerate(query_smiles):
         try:
@@ -81,19 +89,15 @@ def main():
         except ValueError:
             query_failed_indices.append(position)
     query_failed_set = set(query_failed_indices)
-    for _ in range(a.repeats):
-        round_hits = []
+    for repeat in range(a.repeats):
         for position, query in enumerate(query_smiles):
             if position in query_failed_set:
-                round_hits.append(None)
+                retain_search_result(first_hits, position, None, repeat)
                 continue
             t = time.perf_counter_ns()
             hits = index.search_threshold(query, a.threshold, k=len(index))
             timings.append((time.perf_counter_ns() - t) / 1e6)
-            round_hits.append(hits)
-        all_hits.append(round_hits)
-    if any(h != all_hits[0] for h in all_hits[1:]):
-        raise RuntimeError('search results changed between repeats')
+            retain_search_result(first_hits, position, hits, repeat)
     queries = chematic.SmartsSet(PATTERNS)
     parse_failures, decisions = [], []
     t = time.perf_counter_ns()
@@ -119,7 +123,7 @@ def main():
         'patterns': PATTERNS, 'query_rows': query_rows, 'threshold': a.threshold,
         'index_build_ms': build_ms, 'index_rows': len(index), 'failed_indices': failed,
         'search_ms': stats(timings), 'search_samples_ms': timings,
-        'query_failed_indices': query_failed_indices, 'search_results': all_hits[0],
+        'query_failed_indices': query_failed_indices, 'search_results': first_hits,
         'smarts_parse_and_match_ms': smarts_ms, 'smarts_decisions': decisions,
         'parse_failed_indices': parse_failures, 'peak_rss_bytes': rss_bytes,
     }

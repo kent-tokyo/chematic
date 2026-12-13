@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 import chematic
+import chematic.chematic as native
 
 if __package__:
     from .path_utilities import paths_alias, read_sample
@@ -87,10 +88,13 @@ def main():
             query_timings.append((time.perf_counter_ns() - start) / 1e6)
     with a.snapshot.open("rb") as snapshot_file:
         snapshot_sha256 = hashlib.file_digest(snapshot_file, "sha256").hexdigest()
+    with Path(native.__file__).open('rb') as native_file:
+        native_sha256 = hashlib.file_digest(native_file, 'sha256').hexdigest()
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     result = {
         'schema': 'chematic-python-snapshot-bench/1', 'phase': a.phase,
         'version': importlib.metadata.version('chematic'), 'python': sys.version,
+        'native_sha256': native_sha256,
         'platform': platform.platform(), 'machine': platform.machine(),
         'thread_settings': {k: os.environ.get(k) for k in ('RAYON_NUM_THREADS', 'OMP_NUM_THREADS')},
         'input_sha256': input_sha256, 'input_rows': len(rows),

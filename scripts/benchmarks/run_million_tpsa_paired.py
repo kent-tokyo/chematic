@@ -1,11 +1,29 @@
 #!/usr/bin/env python3
 """Run million-row TPSA workers in rotating order and retain each observation."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
+
+if __package__:
+    from .path_utilities import paths_alias
+else:
+    from path_utilities import paths_alias
+
+
+def validate_output_paths(corpus, output_dir):
+    outputs = [output_dir / 'paired.json']
+    for name in ('chematic', 'rdkit', 'cosmolkit'):
+        output = output_dir / f'{name}.tsv'
+        outputs.extend((output, output.with_suffix(output.suffix + '.json')))
+    paths = [corpus, *outputs]
+    for i, first in enumerate(paths):
+        for second in paths[i + 1:]:
+            if paths_alias(first, second):
+                raise ValueError(f'corpus and output paths must be distinct: {first}, {second}')
 
 
 def check_corpus_identity(record, expected):
@@ -21,6 +39,22 @@ def check_corpus_identity(record, expected):
     return current
 
 
+def validate_worker_output(record, output, expected_engine):
+    if record.get('engine') != expected_engine:
+        raise ValueError('worker returned a different engine')
+    elapsed = record.get('timed_ns')
+    if type(elapsed) is not int or elapsed < 0:
+        raise ValueError('invalid worker timing')
+    digest = hashlib.sha256()
+    count = 0
+    with output.open('rb') as source:
+        for line in source:
+            digest.update(line)
+            count += 1
+    if digest.hexdigest() != record.get('output_sha256') or count != record['rows']:
+        raise ValueError('worker output does not match its report')
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--corpus', type=Path, required=True)
@@ -33,6 +67,10 @@ def main():
     a = p.parse_args()
     if a.blocks < 1 or a.limit < 1:
         p.error('blocks and limit must be positive')
+    try:
+        validate_output_paths(a.corpus, a.output_dir)
+    except ValueError as error:
+        p.error(str(error))
     a.output_dir.mkdir(parents=True, exist_ok=True)
     script = Path(__file__).with_name('bench_million_tpsa.py')
     arms = [('chematic', a.chematic_path), ('rdkit', a.rdkit_path), ('cosmolkit', a.cosmolkit_path)]
@@ -53,6 +91,7 @@ def main():
                                   capture_output=True, text=True)
             record = json.loads(proc.stdout)
             expected_corpus = check_corpus_identity(record, expected_corpus)
+            validate_worker_output(record, out, name)
             if name in expected and record['output_sha256'] != expected[name]:
                 raise ValueError(f'{name} output changed between blocks')
             expected[name] = record['output_sha256']
