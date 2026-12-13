@@ -10,10 +10,7 @@ pub fn parse_biosym_car(input: &str) -> Result<BiosymCarRecord, BiosymCarError> 
 }
 
 fn number(token: &str, line: usize) -> Result<f64, BiosymCarError> {
-    match token.parse::<f64>() {
-        Ok(v) if v.is_finite() => Ok(v),
-        _ => Err(error(line, format!("invalid number '{token}'"))),
-    }
+    crate::finite_number::parse(token, line, error)
 }
 
 /// `PBC a b c alpha beta gamma [(group)]`.

@@ -10,10 +10,7 @@ pub fn parse_adf_output(input: &str) -> Result<AdfOutput, AdfError> {
 }
 
 fn number(token: &str, line: usize) -> Result<f64, AdfError> {
-    match token.parse::<f64>() {
-        Ok(v) if v.is_finite() => Ok(v),
-        _ => Err(error(line, format!("invalid number '{token}'"))),
-    }
+    crate::finite_number::parse(token, line, error)
 }
 
 /// Element of an ADF label: the part before `.`, any case (`C.dz`, `MO`).

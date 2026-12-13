@@ -13,10 +13,7 @@ pub fn parse_nwchem_output(input: &str) -> Result<NwchemOutput, NwchemOutputErro
 }
 
 fn number(token: &str, line: usize) -> Result<f64, NwchemOutputError> {
-    match token.parse::<f64>() {
-        Ok(v) if v.is_finite() => Ok(v),
-        _ => Err(error(line, format!("invalid number '{token}'"))),
-    }
+    crate::finite_number::parse(token, line, error)
 }
 
 /// Element of an NWChem tag, as NWChem reads tags: `Bq…` tags are ghosts;

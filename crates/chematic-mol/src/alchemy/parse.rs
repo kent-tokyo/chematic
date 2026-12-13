@@ -12,10 +12,7 @@ pub fn parse_alchemy(input: &str) -> Result<AlchemyRecord, AlchemyError> {
 }
 
 fn number(token: &str, line: usize) -> Result<f64, AlchemyError> {
-    match token.parse::<f64>() {
-        Ok(v) if v.is_finite() => Ok(v),
-        _ => Err(error(line, format!("invalid number '{token}'"))),
-    }
+    crate::finite_number::parse(token, line, error)
 }
 
 fn serial(token: &str, line: usize) -> Result<u32, AlchemyError> {
