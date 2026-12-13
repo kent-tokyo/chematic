@@ -134,23 +134,23 @@ pub(super) fn widen_narrow_forks(mol: &Molecule, atoms: &[AtomIdx], placed: &mut
                 break;
             }
             if pass == 1 {
-                for k in 0..3 {
+                for (k, &neighbour) in neighbours.iter().enumerate() {
                     for step in 1..36 {
                         moves.push(vec![(
                             k,
-                            dir(neighbours[k]) + (step as f64) * std::f64::consts::PI / 18.0,
+                            dir(neighbour) + (step as f64) * std::f64::consts::PI / 18.0,
                         )]);
                     }
                 }
             }
             if pass == 2 {
                 let step = std::f64::consts::PI / 18.0;
-                for k in 0..3 {
+                for (k, &neighbour) in neighbours.iter().enumerate() {
                     let (i, j) = ((k + 1) % 3, (k + 2) % 3);
                     if sides[i].is_none() || sides[j].is_none() {
                         continue;
                     }
-                    let anchor = dir(neighbours[k]);
+                    let anchor = dir(neighbour);
                     for a in 9..=18 {
                         for b in (a + 9)..=27 {
                             moves.push(vec![

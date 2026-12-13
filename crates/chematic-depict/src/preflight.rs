@@ -3,7 +3,7 @@
 //! This catches malformed geometry, obvious clipping/overlap, and crossings before
 //! publication. It is not a substitute for pixel inspection by the target renderer.
 
-use crate::{Layout, Point, RenderOptions, atom_display_label, detect_crossings};
+use crate::{Layout, Point, RenderOptions, detect_crossings, svg::atom_label};
 use chematic_core::Molecule;
 use serde::{Deserialize, Serialize};
 
@@ -145,7 +145,7 @@ fn display_labels(mol: &Molecule, layout: &Layout) -> Vec<DisplayLabel> {
                 .coords
                 .get(idx.0 as usize)
                 .copied()
-                .map(|point| (idx.0 as usize, point, atom_display_label(mol, idx)))
+                .map(|point| (idx.0 as usize, point, atom_label(mol, layout, idx)))
         })
         .filter(|(_, _, label)| !label.is_empty())
         .collect()
@@ -303,8 +303,9 @@ fn check_complete_geometry(
             }
         }
     }
-    for (index, (atom_i, point, _)) in labels.iter().enumerate() {
-        if outside(view, *point, LABEL_HALF_W.max(LABEL_HALF_H)) {
+    for (index, (atom_i, point, label)) in labels.iter().enumerate() {
+        let half_width = label_half_width(label);
+        if outside_rect(view, *point, half_width, LABEL_HALF_H) {
             diagnostic(
                 diagnostics,
                 PreflightCode::ClippedLabel,
@@ -312,10 +313,10 @@ fn check_complete_geometry(
                 "label may be clipped by the SVG viewBox",
             );
         }
-        for (atom_j, other, _) in labels.iter().skip(index + 1) {
+        for (atom_j, other, other_label) in labels.iter().skip(index + 1) {
             if rect_overlap(
-                (*point, LABEL_HALF_W, LABEL_HALF_H),
-                (*other, LABEL_HALF_W, LABEL_HALF_H),
+                (*point, half_width, LABEL_HALF_H),
+                (*other, label_half_width(other_label), LABEL_HALF_H),
             ) {
                 diagnostic(
                     diagnostics,
@@ -349,6 +350,19 @@ fn check_complete_geometry(
             "bonds cross",
         );
     }
+}
+
+// The SVG text uses a 12 px sans-serif font. Font metrics depend on the
+// renderer, so this is a conservative width estimate, not a pixel guarantee.
+fn label_half_width(label: &str) -> f64 {
+    LABEL_HALF_W.max(label.chars().count() as f64 * 12.0 * 0.4)
+}
+
+fn outside_rect(view: (f64, f64, f64, f64), p: Point, half_w: f64, half_h: f64) -> bool {
+    p.x - half_w < view.0
+        || p.y - half_h < view.1
+        || p.x + half_w > view.0 + view.2
+        || p.y + half_h > view.1 + view.3
 }
 
 pub fn preflight_svg_json(
@@ -444,18 +458,19 @@ fn fingerprint(
         add(format!(
             "atom{}:{atom:?}:label={:?}:rgroup={:?};",
             idx.0,
-            atom_display_label(mol, idx),
+            atom_label(mol, layout, idx),
             mol.r_group_label(idx)
         ));
     }
     for (i, p) in layout.coords.iter().enumerate() {
-        add(format!("a{i}:{:.9},{:.9};", p.x, p.y));
+        add(format!(
+            "a{i}:{:016x},{:016x};",
+            p.x.to_bits(),
+            p.y.to_bits()
+        ));
     }
     for (idx, bond) in mol.bonds() {
-        add(format!(
-            "b{}:{}-{}:{:?};",
-            idx.0, bond.atom1.0, bond.atom2.0, bond.order
-        ));
+        add(format!("b{}:{bond:?};", idx.0));
     }
     format!("fnv1a64-{h:016x}")
 }
@@ -653,6 +668,87 @@ mod tests {
         assert_eq!(
             preflight_svg(&nitrogen, &layout, &first, &PreflightLimits::default()).fingerprint,
             preflight_svg(&nitrogen, &layout, &second, &PreflightLimits::default()).fingerprint
+        );
+    }
+
+    #[test]
+    fn label_budget_uses_the_actual_svg_labels() {
+        // Both bonded carbons are omitted by the skeletal SVG renderer.
+        let mol = parse("CCO").unwrap();
+        let layout = crate::compute_layout(&mol);
+        let labels = display_labels(&mol, &layout);
+        assert_eq!(labels.len(), 1);
+        assert_eq!(labels[0].2, "OH");
+        let report = preflight_svg(
+            &mol,
+            &layout,
+            &RenderOptions::default(),
+            &PreflightLimits {
+                max_labels: 1,
+                ..Default::default()
+            },
+        );
+        assert!(
+            !report
+                .diagnostics
+                .iter()
+                .any(|d| d.path == "molecule.labels")
+        );
+    }
+
+    #[test]
+    fn labels_match_svg_for_isotopes_charges_and_linear_carbons() {
+        for (smi, expected) in [
+            ("[13CH3][NH3+]", vec!["¹³C", "NH₃⁺"]),
+            ("[Na+].[Cl-]", vec!["Na⁺", "Cl⁻"]),
+        ] {
+            let mol = parse(smi).unwrap();
+            let layout = crate::compute_layout(&mol);
+            let actual = display_labels(&mol, &layout);
+            assert_eq!(
+                actual
+                    .iter()
+                    .map(|(_, _, s)| s.as_str())
+                    .collect::<Vec<_>>(),
+                expected,
+                "{smi}"
+            );
+        }
+    }
+
+    #[test]
+    fn fingerprint_distinguishes_sub_nanounit_coordinate_changes() {
+        let mol = parse("CC").unwrap();
+        let a = Layout {
+            coords: vec![Point::new(0.0, 0.0), Point::new(40.0, 0.0)],
+        };
+        let b = Layout {
+            coords: vec![Point::new(0.0, 0.0), Point::new(40.0 + 1e-10, 0.0)],
+        };
+        let opts = RenderOptions::default();
+        assert_ne!(
+            preflight_svg(&mol, &a, &opts, &PreflightLimits::default()).fingerprint,
+            preflight_svg(&mol, &b, &opts, &PreflightLimits::default()).fingerprint
+        );
+    }
+
+    #[test]
+    fn long_isotope_label_can_be_clipped_despite_default_padding() {
+        let mol = parse("[123C+2]C").unwrap();
+        let layout = Layout {
+            coords: vec![Point::new(0.0, 0.0), Point::new(40.0, 0.0)],
+        };
+        let report = preflight_svg(
+            &mol,
+            &layout,
+            &RenderOptions::default(),
+            &PreflightLimits::default(),
+        );
+        assert!(
+            report
+                .diagnostics
+                .iter()
+                .any(|d| d.code == PreflightCode::ClippedLabel && d.path == "atoms[0].label")
         );
     }
 }
