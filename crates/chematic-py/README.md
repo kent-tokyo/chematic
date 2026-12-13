@@ -274,3 +274,21 @@ RDKit-compatible subset for common 2D cheminformatics workflows. See the full
 ## License
 
 MIT OR Apache-2.0
+
+### Persisting a prepared fingerprint index
+
+```python
+index = chematic.PreparedFingerprintIndex.from_smiles(smiles, fp="rdkit_ecfp4")
+index.save_snapshot("library.cidx")
+restored = chematic.PreparedFingerprintIndex.load_snapshot("library.cidx", max_entries=1_000_000)
+```
+
+The snapshot retains valid SMILES, original input positions and rejected
+positions, along with the fingerprint profile. Search does not reparse or
+refingerprint the stored library after loading. Loading checks the enclosing
+file checksum, the embedded index checksum and version, the mapping and caller
+limits. `max_metadata_bytes` defaults to 256 MiB and can be set explicitly on
+save and load. Metadata is held in memory during serialization; the index is
+loaded into memory and sorted indexes are rebuilt, so this is not memory-mapped
+storage. The checksum detects corruption, not malicious modification. The file
+is replaced atomically after syncing its contents; the directory is not synced.
