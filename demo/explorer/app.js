@@ -1,4 +1,4 @@
-import { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText } from "./parser.js";
+import { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowToRawRecord, parseSmiFileText, sdfEntryToRawRecord } from "./parser.js";
 import { applyFilters, buildComparator, renderTable } from "./table.js";
 import { exportToCsv, downloadCsv } from "./export.js";
 import {
@@ -299,6 +299,7 @@ async function retryFailedSmiles() {
       if (controller.signal.aborted) break;
       const chunk = retryable.slice(start, start + CHUNK_SIZE).map((record) => ({
         index: record.index,
+        sourceLine: record.sourceLine,
         name: record.name,
         smiles: record.inputSmiles,
       }));
@@ -435,6 +436,11 @@ function showDetail(record) {
 
   const descList = $("explorer-detail-descriptors");
   descList.textContent = "";
+  if (record.sourceLine != null) {
+    const dt = document.createElement("dt"); dt.textContent = "CSV line";
+    const dd = document.createElement("dd"); dd.textContent = String(record.sourceLine);
+    descList.appendChild(dt); descList.appendChild(dd);
+  }
   if (record.status === "ok") {
     const d = record.descriptors;
     const rows = [
@@ -648,17 +654,8 @@ async function loadSdfText(text) {
         throw new Error("SDF batch did not advance deterministically.");
       }
       const rawRecords = batch.records.map((entry) => {
-        const inputIndex = entry.input_index;
-        if (entry.status === "accepted" && entry.record) {
-          return { index: inputIndex, name: entry.record.name, smiles: entry.record.smiles };
-        }
-        rejected += 1;
-        return {
-          index: inputIndex,
-          name: `SDF record ${inputIndex + 1}`,
-          smiles: "",
-          sourceError: "SDF record was rejected before descriptor analysis.",
-        };
+        if (entry.status !== "accepted" || !entry.record) rejected += 1;
+        return sdfEntryToRawRecord(entry);
       });
       const records = await parseChunkInWorker(rawRecords, offset);
       if (controller.signal.aborted) {

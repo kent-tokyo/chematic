@@ -293,10 +293,10 @@ impl GenericLabel {
             Self::X => "[F,Cl,Br,I,At]",
             Self::XH => "[F,Cl,Br,I,At,#1]",
             Self::M => {
-                "[!#1;!#2;!#5;!#6;!#7;!#8;!#9;!#10;!#14;!#15;!#16;!#17;!#18;!#33;!#34;!#35;!#36;!#52;!#53;!#54;!#86]"
+                "[!#0;!#1;!#2;!#5;!#6;!#7;!#8;!#9;!#10;!#14;!#15;!#16;!#17;!#18;!#33;!#34;!#35;!#36;!#52;!#53;!#54;!#86]"
             }
             Self::MH => {
-                "[!#2;!#5;!#6;!#7;!#8;!#9;!#10;!#14;!#15;!#16;!#17;!#18;!#33;!#34;!#35;!#36;!#52;!#53;!#54;!#86]"
+                "[!#0;!#2;!#5;!#6;!#7;!#8;!#9;!#10;!#14;!#15;!#16;!#17;!#18;!#33;!#34;!#35;!#36;!#52;!#53;!#54;!#86]"
             }
         }
     }
@@ -475,5 +475,13 @@ mod tests {
         let aromatic = Atom::aromatic(Element::N);
         assert_eq!(format!("{aromatic}"), "n");
         assert_eq!(format!("{}", Atom::organic(Element::CL)), "Cl");
+    }
+    #[test]
+    fn metal_query_smarts_excludes_dummy_atoms() {
+        for label in [GenericLabel::M, GenericLabel::MH] {
+            assert!(!label.matches_atomic_number(0));
+            assert!(label.smarts().contains("!#0"));
+            assert!(label.matches_atomic_number(26));
+        }
     }
 }

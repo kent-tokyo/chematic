@@ -4,7 +4,7 @@
 export const CSV_COLUMNS = [
   'input_index', 'name', 'input_smiles', 'canonical_smiles', 'formula',
   'mw', 'logp', 'tpsa', 'hbd', 'hba', 'rotatable_bonds', 'qed',
-  'lipinski_passes', 'pains_passes', 'similarity', 'parse_status', 'error',
+  'lipinski_passes', 'pains_passes', 'similarity', 'parse_status', 'error', 'source_line',
 ];
 
 // Formula-injection guard applies only to string-valued columns whose
@@ -37,6 +37,7 @@ function getColumnValue(record, columnName) {
   const d = record.descriptors;
   switch (columnName) {
     case 'input_index': return record.index;
+    case 'source_line': return record.sourceLine ?? '';
     case 'name': return record.name;
     case 'input_smiles': return record.inputSmiles;
     case 'canonical_smiles': return record.canonicalSmiles ?? '';
