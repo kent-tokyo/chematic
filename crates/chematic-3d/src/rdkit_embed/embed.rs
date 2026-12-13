@@ -5,6 +5,7 @@ use super::dg::{
     dot, pick_random_dist_mat,
 };
 use super::rng::MinstdRand;
+use crate::vector3::sub;
 
 const ERROR_TOL: f64 = 0.00001;
 const MAX_MINIMIZED_E_PER_ATOM: f64 = 0.05;
@@ -135,10 +136,6 @@ pub(crate) fn check_status(status: i32) -> Result<i32, EmbedError> {
 
 fn p3(pos: &[f64], dim: usize, i: usize) -> [f64; 3] {
     [pos[i * dim], pos[i * dim + 1], pos[i * dim + 2]]
-}
-
-fn sub(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
 
 fn length(a: [f64; 3]) -> f64 {

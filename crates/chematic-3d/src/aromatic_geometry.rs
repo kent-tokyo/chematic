@@ -1,4 +1,5 @@
 //! Geometry of aromatic rings and caller-configured parallel stacking criteria.
+use crate::vector3::{cross, sub};
 use chematic_core::Molecule;
 
 #[derive(Debug)]
@@ -37,18 +38,8 @@ pub struct StackingGeometry {
     pub parallel_candidate: bool,
     pub criteria: StackingCriteria,
 }
-fn sub(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    std::array::from_fn(|i| a[i] - b[i])
-}
 fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
     (0..3).map(|i| a[i] * b[i]).sum()
-}
-fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    ]
 }
 fn norm(v: [f64; 3]) -> f64 {
     v[0].hypot(v[1]).hypot(v[2])
