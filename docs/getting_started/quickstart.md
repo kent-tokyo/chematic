@@ -1,70 +1,86 @@
-# Quick Start
+# Python quick start
 
-## Your first molecule
+[Install chematic](installation.md#python) and run the blocks in order in one
+Python session. The outputs below use chematic 1.3.5.
+
+## Inspect aspirin
 
 ```python
 import chematic
 
-mol = chematic.from_smiles("CC(=O)Oc1ccccc1C(=O)O")  # aspirin
-print(mol.mw)       # 180.16
-print(mol.formula)  # C9H8O4
-print(mol.logp)     # 1.31
-print(mol.tpsa)     # 63.6
+aspirin = chematic.from_smiles("CC(=O)Oc1ccccc1C(=O)O")
+print(aspirin.formula)       # C9H8O4
+print(f"{aspirin.mw:.2f}")   # 180.16
+print(f"{aspirin.logp:.2f}") # 1.31
+print(f"{aspirin.tpsa:.1f}") # 63.6
 ```
 
-## Drug-likeness in one line
+The SMILES string specifies the molecular structure. From it, chematic
+computes molecular weight, an estimated partition coefficient (logP) and
+topological polar surface area (TPSA, in Å²).
+
+## Locate the carboxylic acid group
+
+A SMARTS pattern describes the atoms and bonds to find. Use `smarts_match`
+for a yes/no answer and `smarts_find` for the matching atom indices.
 
 ```python
-print(mol.lipinski_passes)   # True
-print(mol.pains_passes)      # True
+acid = "[CX3](=O)[OX2H1]"
+print(chematic.smarts_match(acid, aspirin))  # True
+matches = chematic.smarts_find(acid, aspirin)
+print(matches)  # [[10, 11, 12]]
 ```
 
-## pKa and ADMET
+Indices start at zero. For this input, atom 10 is the carbonyl carbon,
+11 is the double-bonded oxygen and 12 is the hydroxyl oxygen. A different
+SMILES ordering can change these indices.
+
+In Jupyter, highlight those three atoms on the same molecule:
 
 ```python
-print(mol.pka())    # {"most_acidic": 3.49, "most_basic": None}
-print(mol.admet())  # {"bbb": False, "caco2": -4.9, "herg_risk": 0.12, ...}
+from IPython.display import SVG, display
+
+display(SVG(aspirin.svg_highlighted(matches[0], color="#FF6B6B")))
 ```
 
-## Fingerprint similarity
+## Compare two fingerprints
 
 ```python
-aspirin   = chematic.from_smiles("CC(=O)Oc1ccccc1C(=O)O")
 ibuprofen = chematic.from_smiles("CC(C)Cc1ccc(CC(C)C(=O)O)cc1")
-
 sim = chematic.tanimoto(aspirin.ecfp4(), ibuprofen.ecfp4())
-print(f"{sim:.3f}")   # 0.148
+print(f"{sim:.3f}")  # 0.188
 ```
 
-## Substructure search
+Tanimoto similarity divides the number of bits set in both fingerprints by
+the number set in either. The score depends on the fingerprint method.
+
+## Interpret screening results
 
 ```python
-if chematic.smarts_match("[CX3](=O)[OX2H1]", mol):
-    print("has carboxylic acid")
-
-matches = chematic.smarts_find("[CX3](=O)[OX2H1]", mol)
-print(matches)   # [[7, 8, 9]]
+print(aspirin.lipinski_passes, aspirin.pains_passes)  # True True
+print(aspirin.pka()["most_acidic"])                  # 4.0
+print(aspirin.admet()["gi_absorbed"])                # True
 ```
 
-## Parallel descriptors for many molecules
+These are rule-based screening results. They cannot establish measured
+acidity, absorption or safety.
+
+## Calculate descriptors for a batch
+
+Install pandas with `python -m pip install pandas` for this example.
 
 ```python
 import pandas as pd
 
 smiles = ["CCO", "c1ccccc1", "CC(=O)O", "CCCC"]
 df = pd.DataFrame(chematic.bulk.descriptors(smiles))
-print(df[["mw", "logp", "tpsa", "qed"]])
-```
-
-## SVG in Jupyter
-
-```python
-from IPython.display import SVG, display
-display(SVG(mol.svg()))
+df.insert(0, "smiles", smiles)
+print(df[["smiles", "mw", "logp", "tpsa", "qed"]])
 ```
 
 ## Next steps
 
-- [Cookbook](../reference/cookbook.md) — 20 ready-to-run recipes
-- [RDKit migration guide](../reference/rdkit_cheatsheet.md) — coming from RDKit?
-- [API Reference](../api/chematic.md) — full API docs
+- [Analyze an SDF library in a notebook](../use-cases/python-notebook.md)
+- [Explore the Python cookbook](../reference/cookbook.md)
+- [Translate RDKit code](../reference/rdkit_cheatsheet.md)
+- [Browse the Python API](../api/chematic.md)

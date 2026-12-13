@@ -27,13 +27,15 @@ $ curl -s -X POST http://localhost:3000/descriptors \
 ```toml
 # Cargo.toml
 [dependencies]
-chematic = { version = "1.3.5", features = ["chem", "fp", "smarts"] }
+chematic = { version = "1.3.5", features = ["chem", "fp", "mol"] }
 axum      = "0.7"
 serde     = { version = "1", features = ["derive"] }
 tokio     = { version = "1", features = ["full"] }
 ```
 
 ## Descriptor endpoint
+
+Save this block as `src/main.rs` and run `cargo run`. The JSON examples round floating-point values for readability.
 
 ```rust
 use axum::{extract::Json, http::StatusCode, routing::post, Router};
@@ -54,22 +56,25 @@ async fn descriptors(
 ) -> Result<Json<DescriptorOutput>, (StatusCode, String)> {
     let mol = smiles::parse(&body.smiles)
         .map_err(|error| (StatusCode::BAD_REQUEST, error.to_string()))?;
-    let rb = chem::ring_bundle(&mol);
-    let mw = chem::molecular_weight(&mol);
-    let (logp, _) = chem::logp_and_mr(&mol);
-    let tpsa = chem::tpsa(&mol);
-    let hbd = chem::hbd_count(&mol);
-    Ok(Json(DescriptorOutput {
-        mw, logp, tpsa, hbd, hba: rb.hba_count,
-        lipinski_passes: mw <= 500.0 && hbd <= 5 && rb.hba_count <= 10 && logp <= 5.0,
-    }))
+    Ok(Json(describe(&mol)))
+}
+
+fn describe(mol: &chematic::core::Molecule) -> DescriptorOutput {
+    let mw = chem::molecular_weight(mol);
+    let (logp, _) = chem::logp_and_mr(mol);
+    let tpsa = chem::tpsa(mol);
+    let hbd = chem::hbd_count(mol);
+    DescriptorOutput {
+        mw, logp, tpsa, hbd, hba: chem::hba_count(mol),
+        lipinski_passes: chem::lipinski_passes(mol),
+    }
 }
 
 #[tokio::main]
 async fn main() {
     let app = Router::new().route("/descriptors", post(descriptors));
     axum::serve(
-        tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap(),
+        tokio::net::TcpListener::bind("127.0.0.1:3000").await.unwrap(),
         app,
     ).await.unwrap();
 }
@@ -85,9 +90,16 @@ curl -X POST http://localhost:3000/descriptors \
 
 ## Similarity search endpoint
 
+Append this handler to the same file and chain `.route("/similarity", post(similarity))` after the descriptors route.
+
 ```rust
-use axum::{extract::Json, http::StatusCode};
-use chematic::{fp, smiles};
+use chematic::fp;
+
+#[derive(Deserialize)]
+struct SimilarityInput { query: String, library: Vec<String>, threshold: f64 }
+
+#[derive(Serialize)]
+struct Hit { index: usize, smiles: String, score: f64 }
 
 async fn similarity(
     Json(body): Json<SimilarityInput>,
@@ -102,7 +114,7 @@ async fn similarity(
         .filter_map(|(i, smi)| {
             let mol = smiles::parse(smi).ok()?;
             let fp  = fp::ecfp4(&mol);
-            let sim = fp::tanimoto_bitvec(&query_fp, &fp);
+            let sim = query_fp.tanimoto(&fp);
             (sim >= body.threshold).then(|| Hit { index: i, smiles: smi.clone(), score: sim })
         })
         .collect();
@@ -118,28 +130,23 @@ instead of silently changing the denominator.
 ## SDF batch processing
 
 ```rust
-use chematic::{chem, mol::SdfFileReader};
+use chematic::mol::SdfFileReader;
 use std::io::BufReader;
 
-fn process_sdf(path: &str) -> Vec<DescriptorOutput> {
-    let f = std::fs::File::open(path).unwrap();
-    SdfFileReader::new(BufReader::new(f))
-        .filter_map(|rec| rec.ok())
-        .map(|rec| {
-            let m = &rec.mol;
-            let rb = chem::ring_bundle(m);
-            let mw = chem::molecular_weight(m);
-            let (logp, _) = chem::logp_and_mr(m);
-            DescriptorOutput { mw, logp, tpsa: chem::tpsa(m), hbd: chem::hbd_count(m), hba: rb.hba_count,
-                lipinski_passes: mw <= 500.0 }
-        })
-        .collect()
+fn process_sdf(path: &str) -> std::io::Result<()> {
+    let file = std::fs::File::open(path)?;
+    for (index, record) in SdfFileReader::new(BufReader::new(file)).enumerate() {
+        match record {
+            Ok(rec) => println!("{}\t{}", index, describe(&rec.mol).mw),
+            Err(err) => eprintln!("{}\t{}", index, err),
+        }
+    }
+    Ok(())
 }
 ```
 
-This compact SDF sketch also drops malformed records. In a production import,
-return a row outcome containing the source index, status, and error so the
-reported denominator still equals the number of submitted records.
+The loop reports a zero-based index for each reader result. For a structured
+validation report, see [SDF validation](../reference/sdf-validate.md).
 
 ## Untrusted input, including `wasm32` apps
 
@@ -208,7 +215,7 @@ parsing, serialization, rejected rows, and peak memory.
 ## Related APIs
 
 - `chematic_smiles::parse(&str)` / `parse_with_limits(&str, &SmilesParseLimits)` — `→ Result<Molecule, SmilesError>`
-- `chematic_chem::{molecular_weight, logp_and_mr, tpsa, hbd_count, ring_bundle}` — descriptor functions
-- `chematic_fp::ecfp4(&mol)` / `tanimoto_bitvec(&fp1, &fp2)` — fingerprints + similarity
-- `chematic_mol::SdfReader` — streaming SDF parser
-- `chematic = { version = "1.3.5", features = ["chem", "fp", "smarts"] }` — minimal feature set for a descriptor API
+- `chematic_chem::{molecular_weight, logp_and_mr, tpsa, hbd_count, hba_count, lipinski_passes}` — descriptor functions
+- `chematic_fp::ecfp4(&mol)` / `fp1.tanimoto(&fp2)` — fingerprints + similarity
+- `chematic_mol::SdfFileReader` — streaming SDF parser
+- `chematic = { version = "1.3.5", features = ["chem", "fp", "mol"] }` — features for all three examples

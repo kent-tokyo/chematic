@@ -41,10 +41,12 @@ Python、Rust、Node.js 和浏览器应用共用同一个 Rust 内核。
 ## 安装
 
 ```bash
-pip install chematic
+python -m pip install chematic
 cargo add chematic --features "smiles,perception,chem,threed,fp"
 npm install @kent-tokyo/chematic
 ```
+
+[安装与 Node.js 初始化](docs/getting_started/installation.md)
 
 安装 Python wheel 无需 C/C++ 编译器。在浏览器中，WebAssembly 可直接在用户设备上处理分子数据。
 
@@ -99,15 +101,22 @@ print(mol.has_substructure("[OH]"))
 ```rust
 use chematic::smiles::parse;
 
-let mol = parse("c1ccccc1").expect("valid SMILES");
-println!("{}", mol.atom_count());
+fn main() {
+    let mol = parse("c1ccccc1").expect("valid SMILES");
+    println!("{}", mol.atom_count()); // 6
+}
 ```
 
 ```js
 import init, { parse_smiles, get_descriptors_json } from "@kent-tokyo/chematic";
 
 await init();
-console.log(JSON.parse(get_descriptors_json(parse_smiles("CCO"))));
+const mol = parse_smiles("CCO");
+try {
+  console.log(JSON.parse(get_descriptors_json(mol)));
+} finally {
+  mol.free();
+}
 ```
 
 `rdkit_compat` 仅覆盖已文档化的子集；不支持的选项会明确失败而非静默近似。

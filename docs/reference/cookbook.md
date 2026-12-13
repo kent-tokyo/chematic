@@ -1,6 +1,8 @@
 # chematic cookbook
 
-Copy-paste examples for common Python workflows. Install with `pip install chematic`, then:
+Run the examples in order using the [Python wheel](../getting_started/installation.md#python).
+Install pandas and IPython with `python -m pip install pandas ipython` for
+the table and notebook examples.
 
 ```python
 import chematic
@@ -104,7 +106,10 @@ print([[mol.smiles for mol in product_set] for product_set in products])
 
 R-group decomposition intentionally supports a bounded contract. Ambiguous or unsupported labels fail explicitly rather than being guessed.
 
-## Stream SDF and build a report
+## Read SDF and build a report
+
+Supply a local `library.sdf` for the table. The report uses the two example
+molecules above and writes `report.html` in the current directory.
 
 ```python
 records = chematic.iter_sdf("library.sdf")
@@ -122,7 +127,7 @@ report = chematic.report(
 report.save("report.html")
 ```
 
-`iter_sdf()` avoids loading the entire file at once. Checked/source-preserving I/O APIs are preferable when loss reporting matters; see [errors and limits](error-and-limits.md).
+`iter_sdf()` reads one record at a time. This example keeps all summary rows in memory. Checked/source-preserving I/O APIs are preferable when loss reporting matters; see [errors and limits](error-and-limits.md).
 
 ## Draw in Jupyter
 
@@ -138,14 +143,18 @@ display(SVG(aspirin.svg_highlighted(atoms, color="#FF6B6B")))
 display(SVG(chematic.depict_grid([aspirin, ibuprofen], cols=2)))
 ```
 
-## Convert InChI
+## Generate a standard InChI and read it back
+
+Use the standard generator included in PyPI wheels for interchange. The
+pure-Rust `inchi` and `inchikey` properties produce non-standard identifiers.
+See the [InChI migration guide](inchi-migration.md) for stored values.
 
 ```python
-print(aspirin.inchi)
-print(aspirin.inchikey)
+print(aspirin.standard_inchi)
+print(aspirin.standard_inchikey)  # BSYNRYMUTXBXSQ-UHFFFAOYSA-N
 
-roundtrip = chematic.from_inchi(aspirin.inchi)
-assert roundtrip.smiles == aspirin.smiles
+roundtrip = chematic.from_inchi(aspirin.standard_inchi)
+assert roundtrip.standard_inchikey == aspirin.standard_inchikey
 ```
 
 For the complete API, see the [Python reference](language-bindings.md). For RDKit migration, use the [RDKit cheat sheet](rdkit_cheatsheet.md).
