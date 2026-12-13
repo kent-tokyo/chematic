@@ -731,12 +731,6 @@ mod tests {
                 assert_eq!(actual[i], expected, "{text}, key {}", bits[i] + 1);
             }
         }
-        let mut builder = chematic_core::MoleculeBuilder::new();
-        let atom = builder.add_atom(chematic_core::Atom::new(chematic_core::Element::C));
-        builder
-            .add_bond(atom, atom, chematic_core::BondOrder::Single)
-            .unwrap();
-        assert!(ring_shape_keys(&builder.build()).is_none());
     }
 
     #[test]

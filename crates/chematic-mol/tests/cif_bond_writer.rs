@@ -120,11 +120,6 @@ fn nonfinite_and_zero_bond_distances_refuse() {
             Err(CifBondWriteError::InvalidDistance { bond: 0, .. })
         ));
     }
-    let self_bond = graph(&[Element::C], &[(0, 0, BondOrder::Single)]);
-    assert!(matches!(
-        write_cif_with_bonds_checked(&self_bond, &[(0., 0., 0.)], None),
-        Err(CifBondWriteError::InvalidDistance { .. })
-    ));
 }
 
 #[test]

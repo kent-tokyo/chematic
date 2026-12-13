@@ -95,6 +95,53 @@ pub fn parse_smi_file_with_limits(
     results
 }
 
+/// Failure to represent a record in a single `.smi` line without data loss.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SmiWriteError {
+    /// Zero-based index of the rejected record.
+    pub record: usize,
+    /// Reason the record cannot be represented.
+    pub reason: &'static str,
+}
+
+impl std::fmt::Display for SmiWriteError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "SMI record {}: {}", self.record, self.reason)
+    }
+}
+impl std::error::Error for SmiWriteError {}
+
+/// Write `.smi` records only when names fit a single line and round-trip.
+///
+/// Leading/trailing whitespace and embedded newlines cannot be preserved by
+/// the `.smi` reader. Empty molecular output is also rejected. The existing
+/// [`write_smi_file`] remains available for callers requiring legacy behavior.
+pub fn write_smi_file_checked(records: &[(Molecule, &str)]) -> Result<String, SmiWriteError> {
+    let mut output = String::new();
+    for (record, (molecule, name)) in records.iter().enumerate() {
+        if name.contains(['\r', '\n']) || name.trim() != *name {
+            return Err(SmiWriteError {
+                record,
+                reason: "name cannot be preserved on one SMI line",
+            });
+        }
+        let smiles = write(molecule);
+        if smiles.is_empty() {
+            return Err(SmiWriteError {
+                record,
+                reason: "empty SMILES cannot be read as a record",
+            });
+        }
+        output.push_str(&smiles);
+        if !name.is_empty() {
+            output.push('\t');
+            output.push_str(name);
+        }
+        output.push('\n');
+    }
+    Ok(output)
+}
+
 /// Write a list of `(molecule, name)` pairs to `.smi` format.
 ///
 /// Each molecule is written as `SMILES<TAB>name\n`.
@@ -223,5 +270,21 @@ mod tests {
                 ..
             })
         ));
+    }
+    #[test]
+    fn checked_writer_rejects_multiline_or_trimmed_names() {
+        let molecule = parse("CC").unwrap();
+        for bad in ["name\nC\tinjected", "name\rnext", " name", "name "] {
+            let error = write_smi_file_checked(&[(molecule.clone(), bad)]).unwrap_err();
+            assert_eq!(error.record, 0);
+        }
+        let text = write_smi_file_checked(&[(molecule, "ethyl group")]).unwrap();
+        let parsed = parse_smi_file(&text);
+        assert_eq!(parsed.len(), 1);
+        assert_eq!(parsed[0].as_ref().unwrap().1, "ethyl group");
+        assert!(
+            write_smi_file_checked(&[(chematic_core::MoleculeBuilder::new().build(), "empty")])
+                .is_err()
+        );
     }
 }

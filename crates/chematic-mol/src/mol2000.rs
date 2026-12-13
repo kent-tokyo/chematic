@@ -178,7 +178,9 @@ pub(crate) fn classify_geometry_rank(points: &[Point3]) -> GeometryRank {
         // Every point is collinear with point 0 -- trivially coplanar.
         return GeometryRank::Coplanar;
     }
-    let n = n.normalize();
+    let Some(n) = n.try_normalize() else {
+        return GeometryRank::Indeterminate;
+    };
     let max_dev = points
         .iter()
         .map(|p| p.sub(&origin).dot(&n).abs())

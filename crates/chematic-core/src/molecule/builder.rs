@@ -154,13 +154,10 @@ impl MoleculeBuilder {
     }
 
     /// Append an enhanced stereo group with geometric/axial bond members.
-    pub fn add_stereo_group_with_bonds(
-        &mut self,
-        group: StereoGroup,
-        bond_indices: Vec<BondIdx>,
-    ) {
+    pub fn add_stereo_group_with_bonds(&mut self, group: StereoGroup, bond_indices: Vec<BondIdx>) {
         self.stereo_groups.push(group);
-        self.stereo_group_bonds.push(dedup_bond_indices(bond_indices));
+        self.stereo_group_bonds
+            .push(dedup_bond_indices(bond_indices));
     }
 
     /// Copy all enhanced stereo groups from `mol` into this builder verbatim.
@@ -302,7 +299,8 @@ impl MoleculeBuilder {
 
     /// Add a bond between two existing atoms.
     ///
-    /// Returns an error if either atom index is invalid or if the bond already exists.
+    /// Returns an error if either atom index is invalid, both endpoints are the
+    /// same atom, or the bond already exists. A self-bond uses `DuplicateBond`.
     pub fn add_bond(
         &mut self,
         a: AtomIdx,
@@ -315,6 +313,10 @@ impl MoleculeBuilder {
         }
         if b.0 >= n {
             return Err(MolError::InvalidAtomIdx(b));
+        }
+
+        if a == b {
+            return Err(MolError::DuplicateBond(a, b));
         }
 
         // Check for duplicate
@@ -353,5 +355,27 @@ impl MoleculeBuilder {
             smiles_ring_closure_keys: self.smiles_ring_closure_keys,
             derived: Default::default(),
         }
+    }
+}
+
+#[cfg(test)]
+mod self_bond_rejection_tests {
+    use super::*;
+
+    #[test]
+    fn builder_and_mutable_graph_reject_self_bonds_without_mutation() {
+        let mut builder = MoleculeBuilder::new();
+        let atom = builder.add_atom(Atom::new(Element::C));
+        assert!(
+            matches!(builder.add_bond(atom, atom, BondOrder::Single), Err(MolError::DuplicateBond(a, b)) if a == atom && b == atom)
+        );
+        let mut molecule = builder.build();
+        assert_eq!(molecule.bond_count(), 0);
+        assert_eq!(molecule.degree(atom), 0);
+        assert!(
+            matches!(molecule.add_bond(atom, atom, BondOrder::Single), Err(MolError::DuplicateBond(a, b)) if a == atom && b == atom)
+        );
+        assert_eq!(molecule.bond_count(), 0);
+        assert_eq!(molecule.degree(atom), 0);
     }
 }

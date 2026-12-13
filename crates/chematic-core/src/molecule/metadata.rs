@@ -168,7 +168,10 @@ impl Molecule {
             && self.degree(idx) == 3
             && self.neighbors(idx).all(|(neighbor, bond)| {
                 self.atom(neighbor).element != Element::H
-                    && matches!(self.bond(bond).order, BondOrder::Single | BondOrder::Up | BondOrder::Down)
+                    && matches!(
+                        self.bond(bond).order,
+                        BondOrder::Single | BondOrder::Up | BondOrder::Down
+                    )
             })
     }
 
@@ -256,7 +259,10 @@ impl Molecule {
     #[doc(hidden)]
     pub fn remove_atoms_mask(&mut self, remove: &[bool]) -> Vec<Option<AtomIdx>> {
         assert_eq!(remove.len(), self.atom_count());
-        let mut removed = remove.iter().enumerate().filter_map(|(i, &flag)| flag.then_some(i));
+        let mut removed = remove
+            .iter()
+            .enumerate()
+            .filter_map(|(i, &flag)| flag.then_some(i));
         match (removed.next(), removed.next()) {
             (None, _) => return (0..remove.len()).map(|i| Some(AtomIdx(i as u32))).collect(),
             (Some(i), None) => return self.remove_atom(AtomIdx(i as u32)),
@@ -316,7 +322,7 @@ impl Molecule {
         if b.0 >= n {
             return Err(MolError::InvalidAtomIdx(b));
         }
-        if self.adjacency[a.0 as usize].iter().any(|&(nb, _)| nb == b) {
+        if a == b || self.adjacency[a.0 as usize].iter().any(|&(nb, _)| nb == b) {
             return Err(MolError::DuplicateBond(a, b));
         }
         self.invalidate_derived();
@@ -653,10 +659,7 @@ impl Molecule {
     }
 
     /// Replace enhanced stereo groups together with their bond members.
-    pub fn set_stereo_groups_with_bonds(
-        &mut self,
-        groups: Vec<(StereoGroup, Vec<BondIdx>)>,
-    ) {
+    pub fn set_stereo_groups_with_bonds(&mut self, groups: Vec<(StereoGroup, Vec<BondIdx>)>) {
         self.invalidate_derived();
         self.stereo_groups = groups.iter().map(|(group, _)| group.clone()).collect();
         self.stereo_group_bonds = groups
@@ -681,11 +684,7 @@ impl Molecule {
     }
 
     /// Add one enhanced stereo group with geometric/axial bond members.
-    pub fn add_stereo_group_with_bonds(
-        &mut self,
-        group: StereoGroup,
-        bond_indices: Vec<BondIdx>,
-    ) {
+    pub fn add_stereo_group_with_bonds(&mut self, group: StereoGroup, bond_indices: Vec<BondIdx>) {
         self.invalidate_derived();
         self.stereo_groups.push(group);
         self.stereo_group_bonds
@@ -743,10 +742,7 @@ impl Molecule {
     /// `(ring label, label occurrence, begins-at-opening-atom)`. The final
     /// value is `None` when the parser did not record the endpoint convention.
     #[doc(hidden)]
-    pub fn smiles_ring_closure_metadata(
-        &self,
-        idx: BondIdx,
-    ) -> Option<(u32, u32, Option<bool>)> {
+    pub fn smiles_ring_closure_metadata(&self, idx: BondIdx) -> Option<(u32, u32, Option<bool>)> {
         let key = *self.smiles_ring_closure_keys.get(&idx.0)?;
         let label = (key >> 32) as u32;
         let occurrence = ((key & 0xFFFF_FFFF) >> 2) as u32;

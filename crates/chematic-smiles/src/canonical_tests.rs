@@ -44,13 +44,13 @@ mod tests {
         molecules.push(chematic_core::MoleculeBuilder::new().build());
         let mut builder = chematic_core::MoleculeBuilder::new();
         let center = builder.add_atom(chematic_core::Atom::new(chematic_core::Element::C));
-        // Include a self-loop and more than eight neighbors, exercising both
-        // ends of one bond and the old implementation's overflow path.
-        builder.add_bond(center, center, BondOrder::Single).unwrap();
+        // More than eight neighbors exercise the old implementation's overflow path.
         for i in 0..12 {
             let atom = builder.add_atom(chematic_core::Atom::new(chematic_core::Element::C));
             builder.add_bond(center, atom, if i % 2 == 0 { BondOrder::Single } else { BondOrder::Double }).unwrap();
         }
+        // Close a cycle without violating the builder's bond invariants.
+        builder.add_bond(AtomIdx(1), AtomIdx(2), BondOrder::Single).unwrap();
         molecules.push(builder.build());
         let mut state = 0x1234_5678_9abc_def0_u64;
         for mol in molecules {

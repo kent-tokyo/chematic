@@ -95,7 +95,8 @@ pub use rdkit::{
 };
 pub use rooted::{ROOTED_SMILES_MAX_ATOMS, RootedSmilesError, write_rooted_checked};
 pub use smi_file::{
-    SmiFileParseLimits, parse_smi_file, parse_smi_file_with_limits, write_smi_file,
+    SmiFileParseLimits, SmiWriteError, parse_smi_file, parse_smi_file_with_limits, write_smi_file,
+    write_smi_file_checked,
 };
 pub use writer::{write, write_with_atom_order};
 #[cfg(test)]
