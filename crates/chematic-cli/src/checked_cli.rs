@@ -577,19 +577,72 @@ fn emit(
     !plan.stop_on_error
 }
 
-fn write_checkpoint(
-    path: &Path,
-    next_index: usize,
-    offset: u64,
-    line: usize,
-    totals: &Totals,
-    outputs: serde_json::Value,
-) {
-    let doc = serde_json::json!({
-        "schema": "chematic-convert-checked-checkpoint/1",
-        "next_index": next_index, "byte_offset": offset, "line": line,
-        "totals": totals.json(), "outputs": outputs,
-    });
+// Resolve parent directories for destinations which do not yet exist.
+fn output_identity(path: Option<&Path>) -> Result<Option<Vec<u8>>, String> {
+    let Some(path) = path else { return Ok(None) };
+    let resolved = if path.exists() {
+        std::fs::canonicalize(path).map_err(|e| format!("{}: {e}", path.display()))?
+    } else {
+        if std::fs::symlink_metadata(path).is_ok() {
+            return Err(format!("{}: cannot resolve destination", path.display()));
+        }
+        let parent = path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        let filename = path
+            .file_name()
+            .ok_or_else(|| format!("{}: invalid destination", path.display()))?;
+        std::fs::canonicalize(parent)
+            .map_err(|e| format!("{}: {e}", parent.display()))?
+            .join(filename)
+    };
+    path_identity_bytes(&resolved).map(Some)
+}
+
+fn path_identity_bytes(path: &Path) -> Result<Vec<u8>, String> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        Ok(path.as_os_str().as_bytes().to_vec())
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        Ok(path
+            .as_os_str()
+            .encode_wide()
+            .flat_map(u16::to_le_bytes)
+            .collect())
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        path.to_str()
+            .map(|s| s.as_bytes().to_vec())
+            .ok_or_else(|| format!("{}: destination path cannot be encoded", path.display()))
+    }
+}
+
+// Hash the original file bytes, including compression, in bounded memory.
+fn input_sha256(path: &Path) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    let mut file = File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut hash = Sha256::new();
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let n = file
+            .read(&mut buf)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        if n == 0 {
+            break;
+        }
+        hash.update(&buf[..n]);
+    }
+    let digest = hash.finalize();
+    Ok(digest.iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
+fn write_checkpoint(path: &Path, doc: &serde_json::Value) {
     let tmp = path.with_extension("tmp");
     std::fs::write(&tmp, doc.to_string())
         .unwrap_or_else(|e| io_fail(format!("{}: {e}", tmp.display())));
@@ -611,6 +664,52 @@ fn finish(
     }
     if totals.rejected > 0 {
         std::process::exit(1);
+    }
+    Ok(())
+}
+
+// Fail closed on incomplete or inconsistent checkpoint progress instead of
+// interpreting missing values as zero and appending duplicate records.
+fn validate_checkpoint_progress(v: &serde_json::Value) -> Result<(), String> {
+    let number = |v: &serde_json::Value, key: &str| -> Result<usize, String> {
+        v.get(key)
+            .and_then(serde_json::Value::as_u64)
+            .and_then(|n| usize::try_from(n).ok())
+            .ok_or_else(|| format!("checkpoint has invalid {key}"))
+    };
+    let next = number(v, "next_index")?;
+    v.get("byte_offset")
+        .and_then(serde_json::Value::as_u64)
+        .ok_or("checkpoint has invalid byte_offset")?;
+    number(v, "line")?;
+    let totals = &v["totals"];
+    let records = number(totals, "records")?;
+    let accepted = number(totals, "accepted")?;
+    let rejected = number(totals, "rejected")?;
+    if next != records || accepted.checked_add(rejected) != Some(records) {
+        return Err("checkpoint totals do not match progress".into());
+    }
+    let causes = totals["rejected_by_cause"]
+        .as_object()
+        .ok_or("checkpoint has invalid rejected_by_cause")?;
+    let mut cause_total = 0usize;
+    for count in causes.values() {
+        let count = count
+            .as_u64()
+            .and_then(|n| usize::try_from(n).ok())
+            .ok_or("checkpoint has invalid cause count")?;
+        cause_total = cause_total
+            .checked_add(count)
+            .ok_or("checkpoint cause counts overflow")?;
+    }
+    if cause_total != rejected {
+        return Err("checkpoint cause counts do not match rejected total".into());
+    }
+    for key in ["output", "report", "rejected"] {
+        v["outputs"]
+            .get(key)
+            .and_then(serde_json::Value::as_u64)
+            .ok_or_else(|| format!("checkpoint has invalid {key} size"))?;
     }
     Ok(())
 }
@@ -642,19 +741,89 @@ fn validate_resume_outputs(
     Ok(())
 }
 
+fn read_checkpoint(
+    ck: &Path,
+    policy: HubCheckPolicy,
+    input_digest: Option<&str>,
+    configuration: &serde_json::Value,
+    destinations: &serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let text =
+        std::fs::read_to_string(ck).unwrap_or_else(|e| io_fail(format!("{}: {e}", ck.display())));
+    let v: serde_json::Value =
+        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", ck.display()))?;
+    if v["schema"] != "chematic-convert-checked-checkpoint/1" {
+        return Err(format!("{}: not a convert checkpoint", ck.display()));
+    }
+    let saved_policy = v.get("policy").and_then(|p| p.as_str()).ok_or_else(|| {
+        format!(
+            "{}: checkpoint has no policy; start a new conversion",
+            ck.display()
+        )
+    })?;
+    let saved_policy = HubCheckPolicy::parse(saved_policy)
+        .ok_or_else(|| format!("{}: unsupported checkpoint policy", ck.display()))?;
+    if saved_policy != policy {
+        return Err(format!(
+            "{}: checkpoint policy differs from --policy",
+            ck.display()
+        ));
+    }
+    if v.get("input_sha256").and_then(|s| s.as_str()) != input_digest {
+        return Err(format!(
+            "{}: checkpoint input digest is missing or differs",
+            ck.display()
+        ));
+    }
+    if v.get("configuration") != Some(configuration) {
+        return Err(format!(
+            "{}: checkpoint conversion configuration is missing or differs",
+            ck.display()
+        ));
+    }
+    if v.get("destinations") != Some(destinations) {
+        return Err(format!(
+            "{}: checkpoint destination paths are missing or differ",
+            ck.display()
+        ));
+    }
+    validate_checkpoint_progress(&v)?;
+    Ok(v)
+}
+
 /// Streamed SDF / SMILES input.
 fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Result<(), String> {
+    let destinations = if args.batch.checkpoint.is_some() {
+        serde_json::json!({
+            "output": output_identity(args.output.as_deref())?,
+            "report": output_identity(args.batch.report.as_deref())?,
+            "rejected": output_identity(args.batch.rejected.as_deref())?,
+        })
+    } else {
+        serde_json::Value::Null
+    };
+    let configuration = serde_json::json!({
+        "input_format": plan.input_format,
+        "output_format": plan.output_format,
+        "all_frames": args.all_frames,
+        "perceive_bonds": !args.no_bond_perception,
+        "pdb_explicit_connectivity": args.pdb_explicit_connectivity,
+        "on_error_stop": plan.stop_on_error,
+    });
+    // Only checkpointed runs pay the cost of hashing the complete input.
+    let input_digest = if args.batch.checkpoint.is_some() {
+        Some(input_sha256(path)?)
+    } else {
+        None
+    };
     let saved = match (&args.batch.checkpoint, args.batch.resume) {
-        (Some(ck), true) => {
-            let text = std::fs::read_to_string(ck)
-                .unwrap_or_else(|e| io_fail(format!("{}: {e}", ck.display())));
-            let v: serde_json::Value =
-                serde_json::from_str(&text).map_err(|e| format!("{}: {e}", ck.display()))?;
-            if v["schema"] != "chematic-convert-checked-checkpoint/1" {
-                return Err(format!("{}: not a convert checkpoint", ck.display()));
-            }
-            Some(v)
-        }
+        (Some(ck), true) => Some(read_checkpoint(
+            ck,
+            plan.policy,
+            input_digest.as_deref(),
+            &configuration,
+            &destinations,
+        )?),
         _ => None,
     };
     let file = File::open(path).unwrap_or_else(|e| io_fail(format!("{}: {e}", path.display())));
@@ -713,15 +882,19 @@ fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Re
             }
         }
         if let Some(ck) = &args.batch.checkpoint {
-            let sizes = sinks.flush_sizes();
-            write_checkpoint(
-                ck,
-                stream.next_index,
-                stream.offset,
-                stream.line,
-                &totals,
-                sizes,
-            );
+            let doc = serde_json::json!({
+                "schema": "chematic-convert-checked-checkpoint/1",
+                "next_index": stream.next_index,
+                "byte_offset": stream.offset,
+                "line": stream.line,
+                "totals": totals.json(),
+                "outputs": sinks.flush_sizes(),
+                "policy": plan.policy,
+                "input_sha256": input_digest.as_deref().expect("checkpoint input digest"),
+                "configuration": configuration,
+                "destinations": destinations,
+            });
+            write_checkpoint(ck, &doc);
         }
     }
 }
