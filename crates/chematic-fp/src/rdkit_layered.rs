@@ -58,6 +58,8 @@
 //! corpora for current bit-exactness figures.
 
 use crate::bitvec::BitVec2048;
+use crate::rdkit_morgan_hash::hash_combine;
+use crate::rdkit_path_aromaticity::{is_atom_aromatic, is_bond_aromatic};
 use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule};
 use chematic_perception::aromaticity::{
     AromaticityAlgorithm, AromaticityModel, assign_aromaticity_ex,
@@ -74,13 +76,6 @@ const FP_SIZE: u32 = 2048;
 const MAX_PATH: usize = 7;
 const NUM_LAYERS: usize = 6;
 
-fn hash_combine(seed: u32, value: u32) -> u32 {
-    seed ^ value
-        .wrapping_add(0x9e3779b9)
-        .wrapping_add(seed << 6)
-        .wrapping_add(seed >> 2)
-}
-
 /// Layer 2's own bond-type code: aromatic and `SINGLE` bonds share one code;
 /// other bond orders keep their own raw `Bond::BondType` value. Deliberately
 /// different from `rdkit_rdk_fp`'s own bond-type mapping (which gives
@@ -94,22 +89,6 @@ fn layer2_bond_type_code(order: BondOrder) -> u32 {
         BondOrder::Dative => 17,
         _ => 1,
     }
-}
-
-fn is_atom_aromatic(mol: &Molecule, aromaticity: Option<&AromaticityModel>, idx: AtomIdx) -> bool {
-    if mol.atom(idx).aromatic {
-        return true;
-    }
-    match aromaticity {
-        Some(model) => model.is_atom_aromatic(idx),
-        None => false,
-    }
-}
-
-fn is_bond_aromatic(mol: &Molecule, aromaticity: Option<&AromaticityModel>, bidx: BondIdx) -> bool {
-    let bond = mol.bond(bidx);
-    bond.order == BondOrder::Aromatic
-        || matches!(aromaticity, Some(model) if model.is_bond_aromatic(bidx))
 }
 
 /// Unlike `rdkit_rdk_fp`'s own port of `Chem.RDKFingerprint` (`useHs=true`),
