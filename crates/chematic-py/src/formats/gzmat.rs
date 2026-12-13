@@ -1,8 +1,7 @@
 use super::*;
-use pyo3::types::{PyBool, PyInt};
 
 fn index(value: &Bound<'_, PyAny>) -> PyResult<usize> {
-    if value.is_instance_of::<PyBool>() || !value.is_instance_of::<PyInt>() {
+    if !crate::binding_helpers::is_nonbool_int(value) {
         return Err(PyValueError::new_err(
             "reference indices must be integers, excluding bool",
         ));
@@ -17,7 +16,7 @@ fn strict_u8(value: &Bound<'_, PyAny>) -> PyResult<u8> {
         .map_err(|_| PyValueError::new_err("integer must fit u8"))
 }
 fn strict_i32(value: &Bound<'_, PyAny>) -> PyResult<i32> {
-    if value.is_instance_of::<PyBool>() || !value.is_instance_of::<PyInt>() {
+    if !crate::binding_helpers::is_nonbool_int(value) {
         return Err(PyValueError::new_err(
             "charge must be an integer, excluding bool",
         ));

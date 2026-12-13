@@ -1,6 +1,5 @@
-use pyo3::exceptions::{PyMemoryError, PyTypeError, PyValueError};
+use pyo3::exceptions::{PyMemoryError, PyValueError};
 use pyo3::prelude::*;
-use pyo3::types::{PyByteArray, PyBytes, PyString};
 
 fn coordinates(source: &Bound<'_, PyAny>, counts: &[usize]) -> PyResult<Vec<Vec<[f64; 2]>>> {
     let mut rows = Vec::new();
@@ -9,14 +8,10 @@ fn coordinates(source: &Bound<'_, PyAny>, counts: &[usize]) -> PyResult<Vec<Vec<
         let expected = counts
             .get(rows.len())
             .ok_or_else(|| PyValueError::new_err("too many component coordinate rows"))?;
-        if row.is_instance_of::<PyString>()
-            || row.is_instance_of::<PyBytes>()
-            || row.is_instance_of::<PyByteArray>()
-        {
-            return Err(PyTypeError::new_err(
-                "coordinate row must contain numeric pairs",
-            ));
-        }
+        crate::binding_helpers::reject_text_bytes(
+            &row,
+            "coordinate row must contain numeric pairs",
+        )?;
         let mut points = Vec::new();
         for point in row.try_iter()? {
             let point = point?;

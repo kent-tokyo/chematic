@@ -3,7 +3,7 @@ use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyInt, PyList, PySlice, PyTuple};
 
 pub(super) fn positive_integer(value: &Bound<'_, PyAny>) -> PyResult<usize> {
-    if value.is_instance_of::<PyBool>() || !value.is_instance_of::<PyInt>() {
+    if !crate::binding_helpers::is_nonbool_int(value) {
         return Err(PyTypeError::new_err("expected an integer, excluding bool"));
     }
     value
@@ -13,7 +13,7 @@ pub(super) fn positive_integer(value: &Bound<'_, PyAny>) -> PyResult<usize> {
         .ok_or_else(|| PyValueError::new_err("expected a positive integer fitting usize"))
 }
 pub(super) fn scalar_index(value: &Bound<'_, PyAny>, len: usize) -> PyResult<usize> {
-    if value.is_instance_of::<PyBool>() || !value.is_instance_of::<PyInt>() {
+    if !crate::binding_helpers::is_nonbool_int(value) {
         return Err(PyTypeError::new_err(
             "record index must be an integer, excluding bool",
         ));

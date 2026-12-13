@@ -1,7 +1,7 @@
 //! Shared Python binding conversions and validation.
 use pyo3::exceptions::{PyMemoryError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
-use pyo3::types::{PyByteArray, PyBytes, PyDict, PyString};
+use pyo3::types::{PyBool, PyByteArray, PyBytes, PyDict, PyInt, PyString};
 
 pub(crate) fn mmff_variant(variant: &str) -> PyResult<chematic_ff::rdkit_mmff::MmffVariant> {
     match variant {
@@ -24,6 +24,10 @@ pub(crate) fn allocation_error<E: std::fmt::Display>(value: E, allocation: bool)
     } else {
         PyValueError::new_err(value.to_string())
     }
+}
+
+pub(crate) fn is_nonbool_int(value: &Bound<'_, PyAny>) -> bool {
+    !value.is_instance_of::<PyBool>() && value.is_instance_of::<PyInt>()
 }
 
 pub(crate) fn reject_text_bytes(value: &Bound<'_, PyAny>, message: &'static str) -> PyResult<()> {
