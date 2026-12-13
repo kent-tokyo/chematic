@@ -15,14 +15,28 @@ project site are checked only where the record says so. Release runs often
 need one re-run because the PyPI index lags behind the upload; such re-runs
 are noted below only when something else failed.
 
-## v1.3.6 release verification
+## v1.3.6 published release
 
-The release workflow verifies the tagged source, publishes crates, npm
-packages and Python distributions, and checks the published Python wheels.
-The [channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.6.json)
-tracks which publication checks have been completed. Public APIs are compared
-with v1.3.5, and the published-wheel chemistry thresholds are checked on the
-candidate before tagging.
+The tag points to `3b0a7c887e5275a6c971dc7bca5bf80886e86371`. The
+[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/49108858566) reused CI,
+Coverage and Security from that commit on `main`. crates.io serves all 22
+crates, npm serves both the full and lite packages, and PyPI serves 30 wheels
+for CPython 3.9 through 3.14 and one source distribution. All downloaded
+registry files matched their recorded digests, and both npm packages and
+all crates identify the tag commit. The GitHub Release metadata names that
+commit and verifies against the workflow's Sigstore attestation. The
+[documentation on docs.rs](https://docs.rs/chematic/1.3.6/chematic/) and the
+GitHub Pages home both display 1.3.6.
+
+The [candidate wheel verification](https://github.com/kent-tokyo/chematic/actions/runs/49105734504)
+passed on Linux and macOS before tagging. Public APIs were checked against
+v1.3.5. Published-wheel smoke and chemistry passed on Linux, macOS and
+Windows. The first Linux CPython 3.9 chemistry job could not find the newly
+published wheel in the PyPI index. The workflow passed on attempt 2 after
+rerunning that job and its dependent RDKit comparison.
+
+[Channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.6.json)
+· [Artifact verification](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-artifacts-v1.3.6-verification-2026-12-13.json)
 
 ## v1.3.5 published release
 
