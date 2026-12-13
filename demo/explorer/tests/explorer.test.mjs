@@ -523,3 +523,13 @@ assert.match(sdfEntryToRawRecord({ input_index: 1, status: 'rejected' }).sourceE
 {
   assert.equal(countSdfStereoWarnings([{sourceStereoDiagnostics: [{atom_idx: 0, reason: 'degenerate_geometry'}, {atom_idx: 1, reason: 'missing_coordinate'}]}, {sourceStereoDiagnostics: []}, {}, {sourceStereoDiagnostics: [{atom_idx: 2, reason: 'unsupported_coordination'}]}]), 2);
 }
+
+{
+  const records = [makeRecord({index: 0, sourceStereoDiagnostics: []}),
+    makeRecord({index: 1, sourceStereoDiagnostics: [{atom_idx: 1, reason: 'missing_coordinate'}]}),
+    makeRecord({index: 2}),
+    makeRecord({index: 3, status: 'error', sourceStereoDiagnostics: [{atom_idx: 0, reason: 'degenerate_geometry'}]})];
+  assert.deepEqual(applyFilters(records, {stereoWarningsOnly: true}).map((r) => r.index), [1, 3]);
+  assert.deepEqual(applyFilters(records, {stereoWarningsOnly: true, validOnly: true}).map((r) => r.index), [1]);
+  assert.equal(applyFilters(records, {}).length, 4);
+}

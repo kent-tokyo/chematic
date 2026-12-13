@@ -342,6 +342,7 @@ function readFiltersFromForm() {
   return {
     text: val("explorer-filter-text"),
     validOnly: val("explorer-filter-valid-only"),
+    stereoWarningsOnly: val("explorer-filter-stereo-warning"),
     lipinskiPass: val("explorer-filter-lipinski"),
     painsPass: val("explorer-filter-pains"),
     mwMin: val("explorer-filter-mw-min"),
@@ -378,7 +379,7 @@ function renderAll() {
   if (warning) {
     const count = countSdfStereoWarnings(state.records);
     warning.classList.toggle("hidden", count === 0);
-    warning.textContent = count ? `${count} loaded record${count === 1 ? " has" : "s have"} SDF stereochemistry warnings. Open a record to inspect them.` : "";
+    warning.textContent = count ? `${count} loaded record${count === 1 ? " has" : "s have"} SDF stereochemistry warnings. Use the warning filter to inspect them.` : "";
   }
 
   const retryButton = $("explorer-btn-retry-failed");
@@ -745,7 +746,7 @@ function wireEvents() {
   });
 
   for (const id of [
-    "explorer-filter-text", "explorer-filter-valid-only", "explorer-filter-lipinski", "explorer-filter-pains",
+    "explorer-filter-text", "explorer-filter-valid-only", "explorer-filter-stereo-warning", "explorer-filter-lipinski", "explorer-filter-pains",
     "explorer-filter-mw-min", "explorer-filter-mw-max", "explorer-filter-logp-min", "explorer-filter-logp-max",
     "explorer-filter-tpsa-min", "explorer-filter-tpsa-max", "explorer-filter-qed-min", "explorer-filter-similarity-min",
     "explorer-sort-key", "explorer-sort-dir",
