@@ -440,6 +440,20 @@ pub fn find_mcs_with_rdkit_view_checked(
     ))
 }
 
+fn seed_search_stopped(state: &mut McsState<'_>) -> bool {
+    if state.timed_out || state.resource_limited || state.proven_optimal {
+        return true;
+    }
+    if state
+        .deadline
+        .is_some_and(|deadline| Instant::now() >= deadline)
+    {
+        state.timed_out = true;
+        return true;
+    }
+    false
+}
+
 fn find_mcs_impl(
     mols: &[&Molecule],
     config: &SearchConfig,
@@ -478,13 +492,7 @@ fn find_mcs_impl(
 
     let seeded = seed_start::run(&mut state, rdkit_heavy);
     'outer: for a0 in 0..if seeded { 0 } else { n0 } {
-        if state.timed_out || state.resource_limited || state.proven_optimal {
-            break;
-        }
-        if let Some(d) = state.deadline
-            && Instant::now() >= d
-        {
-            state.timed_out = true;
+        if seed_search_stopped(&mut state) {
             break;
         }
 
@@ -505,13 +513,7 @@ fn find_mcs_impl(
 
         // Iterate the Cartesian product of candidate lists.
         for seed in CartesianProduct::new(&seed_candidates) {
-            if state.timed_out || state.resource_limited || state.proven_optimal {
-                break 'outer;
-            }
-            if let Some(d) = state.deadline
-                && Instant::now() >= d
-            {
-                state.timed_out = true;
+            if seed_search_stopped(&mut state) {
                 break 'outer;
             }
 
