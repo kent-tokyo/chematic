@@ -304,7 +304,7 @@ pub(super) fn convert_checked<'py>(
     bond_tolerance: Option<f64>,
     pdb_explicit_connectivity: bool,
 ) -> PyResult<Bound<'py, PyDict>> {
-    let policy = chematic_mol::HubCheckPolicy::parse(policy)
+    let policy = chematic_mol::HubCheckOptions::parse(policy)
         .ok_or_else(|| PyValueError::new_err("policy must be strict, allow_loss or report_only, optionally followed by +title, +properties and/or +coordinates"))?;
     let input = if input_format.eq_ignore_ascii_case("auto") {
         chematic_mol::hub_detect_format(file_name, text)
@@ -318,12 +318,19 @@ pub(super) fn convert_checked<'py>(
         bond_tolerance,
         pdb_explicit_connectivity,
     )?;
-    let result =
-        chematic_mol::hub_convert_checked(text.as_bytes(), input, output_format, &options, policy)
-            .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let result = chematic_mol::hub_convert_checked_with_options(
+        text.as_bytes(),
+        input,
+        output_format,
+        &options,
+        policy,
+    )
+    .map_err(|e| PyValueError::new_err(e.to_string()))?;
     let mut value =
         serde_json::to_value(&result).map_err(|e| PyValueError::new_err(e.to_string()))?;
     let binary = result.output_format == "cdx";
+    value["policy"] =
+        serde_json::to_value(policy).map_err(|e| PyValueError::new_err(e.to_string()))?;
     for (record, json) in result
         .records
         .iter()

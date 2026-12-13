@@ -19,6 +19,11 @@ and Explorer import diagnostics.
 
 ### Added
 
+- Checked conversion can require title, property or coordinate preservation.
+  CLI, Python and WASM accept policy suffixes such as `strict+properties`.
+  Rust callers can use `HubCheckOptions` with
+  `hub_convert_checked_with_options`.
+
 - `chematic-crystal` exposes signed lattice volume and an exact basis
   permutation to a right-handed `PeriodicStructure`. `chematic-crystal` and
   `chematic-core` expose their Cargo package versions via `VERSION`.

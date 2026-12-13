@@ -292,13 +292,13 @@ pub fn convert_checked_json(
     all_frames: bool,
     perceive_bonds: bool,
 ) -> Result<String, JsValue> {
-    let policy = chematic_mol::HubCheckPolicy::parse(policy)
+    let policy = chematic_mol::HubCheckOptions::parse(policy)
         .ok_or_else(|| JsValue::from_str("policy must be strict, allow_loss or report_only, optionally followed by +title, +properties and/or +coordinates"))?;
     if chematic_mol::hub_format(output_format).is_some_and(|f| f.id == "cdx") {
         return Err(JsValue::from_str("CDX output is binary; use CDXML"));
     }
     let input = resolve(input_format, file_name, text)?;
-    let result = chematic_mol::hub_convert_checked(
+    let result = chematic_mol::hub_convert_checked_with_options(
         text.as_bytes(),
         &input,
         output_format,
@@ -307,6 +307,8 @@ pub fn convert_checked_json(
     )
     .map_err(|e| JsValue::from_str(&e.to_string()))?;
     let mut value = serde_json::to_value(&result).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    value["policy"] =
+        serde_json::to_value(policy).map_err(|e| JsValue::from_str(&e.to_string()))?;
     for (record, json) in result
         .records
         .iter()

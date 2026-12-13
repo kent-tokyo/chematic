@@ -408,12 +408,22 @@ fn required_fields_control_acceptance_independently() {
             .iter()
             .any(|f| f.field == "properties" && f.status == "lost")
     );
+    let check = |to, spec| {
+        hub_convert_checked_with_options(
+            sdf.as_bytes(),
+            "sdf",
+            to,
+            &HubOptions::default(),
+            HubCheckOptions::parse(spec).unwrap(),
+        )
+        .unwrap()
+    };
     for spec in [
         "strict+properties",
         "strict+coordinates",
         "report_only+properties",
     ] {
-        let result = run(sdf, "sdf", "smi", HubCheckPolicy::parse(spec).unwrap());
+        let result = check("smi", spec);
         assert!(
             !result.records[0].accepted,
             "{spec}: {:?}",
@@ -421,30 +431,12 @@ fn required_fields_control_acceptance_independently() {
         );
         assert!(result.accepted_output().is_empty());
     }
-    assert!(
-        run(
-            sdf,
-            "sdf",
-            "smi",
-            HubCheckPolicy::parse("strict+title").unwrap()
-        )
-        .records[0]
-            .accepted
-    );
-    assert!(
-        run(
-            sdf,
-            "sdf",
-            "sdf",
-            HubCheckPolicy::parse("strict+title+properties+coordinates").unwrap()
-        )
-        .records[0]
-            .accepted
-    );
-    assert_eq!(HubCheckPolicy::parse("strict+properties+properties"), None);
-    assert_eq!(HubCheckPolicy::parse("strict+unknown"), None);
+    assert!(check("smi", "strict+title").records[0].accepted);
+    assert!(check("sdf", "strict+title+properties+coordinates").records[0].accepted);
+    assert_eq!(HubCheckOptions::parse("strict+properties+properties"), None);
+    assert_eq!(HubCheckOptions::parse("strict+unknown"), None);
     assert_eq!(
-        serde_json::to_string(&HubCheckPolicy::parse("strict+properties+title").unwrap()).unwrap(),
+        serde_json::to_string(&HubCheckOptions::parse("strict+properties+title").unwrap()).unwrap(),
         "\"strict+title+properties\""
     );
 }

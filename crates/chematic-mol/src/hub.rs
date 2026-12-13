@@ -135,8 +135,9 @@ mod write_more;
 mod tests_pdb_aromatic;
 
 pub use checked::{
-    HubCheckPolicy, HubCheckedConversion, HubCheckedRecord, HubChemicalPolicy, HubFieldCheck,
-    HubRequiredFields, hub_check_structure, hub_convert_checked,
+    HubCheckOptions, HubCheckPolicy, HubCheckedConversion, HubCheckedRecord, HubFieldCheck,
+    HubRequiredFields, hub_check_structure, hub_check_structure_with_options, hub_convert_checked,
+    hub_convert_checked_with_options,
 };
 pub use detect::{hub_detect_format, hub_detect_output_program};
 pub use mol2_checked::{

@@ -10,7 +10,8 @@ use std::io::{BufRead, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 use chematic_mol::{
-    HubCheckPolicy, HubCheckedRecord, HubOptions, HubStructure, hub_check_structure, hub_format,
+    HubCheckOptions, HubCheckedRecord, HubOptions, HubStructure, hub_check_structure_with_options,
+    hub_format,
 };
 
 /// Batch options of `chematic convert --checked`.
@@ -304,11 +305,11 @@ fn check_raw(
     input_format: &str,
     output_format: &str,
     options: &HubOptions,
-    policy: HubCheckPolicy,
+    policy: HubCheckOptions,
 ) -> HubCheckedRecord {
     match chematic_mol::hub_read_bytes(input_format, &record.raw, options) {
         Ok(s) if s.len() == 1 => {
-            hub_check_structure(record.index, &s[0], output_format, options, policy)
+            hub_check_structure_with_options(record.index, &s[0], output_format, options, policy)
         }
         Ok(s) => failed(record.index, format!("record holds {} structures", s.len())),
         Err(e) => failed(record.index, format!("read: {e}")),
@@ -456,7 +457,7 @@ impl Sinks {
 struct Plan {
     input_format: &'static str,
     output_format: &'static str,
-    policy: HubCheckPolicy,
+    policy: HubCheckOptions,
     stop_on_error: bool,
     options: HubOptions,
     jobs: usize,
@@ -468,9 +469,9 @@ const REACTION_FORMATS: [&str; 5] = ["rsmi", "rxn", "cmlr", "rinchi", "rdf"];
 fn plan(args: &crate::hub_cli::ConvertCli, head: &[u8]) -> Result<Plan, String> {
     let b = &args.batch;
     let policy = match &b.policy {
-        None => HubCheckPolicy::Strict,
+        None => HubCheckOptions::default(),
         Some(p) => {
-            HubCheckPolicy::parse(p).ok_or("--policy must be strict, allow_loss or report_only, optionally followed by +title, +properties and/or +coordinates")?
+            HubCheckOptions::parse(p).ok_or("--policy must be strict, allow_loss or report_only, optionally followed by +title, +properties and/or +coordinates")?
         }
     };
     let stop_on_error = match b.on_error.as_deref() {
@@ -743,7 +744,7 @@ fn validate_resume_outputs(
 
 fn read_checkpoint(
     ck: &Path,
-    policy: HubCheckPolicy,
+    policy: HubCheckOptions,
     input_digest: Option<&str>,
     configuration: &serde_json::Value,
     destinations: &serde_json::Value,
@@ -761,7 +762,7 @@ fn read_checkpoint(
             ck.display()
         )
     })?;
-    let saved_policy = HubCheckPolicy::parse(saved_policy)
+    let saved_policy = HubCheckOptions::parse(saved_policy)
         .ok_or_else(|| format!("{}: unsupported checkpoint policy", ck.display()))?;
     if saved_policy != policy {
         return Err(format!(
@@ -915,7 +916,15 @@ fn run_whole(args: &crate::hub_cli::ConvertCli, plan: &Plan, bytes: &[u8]) -> Re
         structures
             .par_iter()
             .enumerate()
-            .map(|(i, s)| hub_check_structure(i, s, plan.output_format, &plan.options, plan.policy))
+            .map(|(i, s)| {
+                hub_check_structure_with_options(
+                    i,
+                    s,
+                    plan.output_format,
+                    &plan.options,
+                    plan.policy,
+                )
+            })
             .collect()
     });
     let mut totals = Totals::default();
