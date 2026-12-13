@@ -2,8 +2,8 @@
 """Live MMFF dielectric comparisons plus an original Open Babel #2811 probe."""
 import argparse
 import gzip
-import hashlib
 import json
+import sys
 import math
 import platform
 import subprocess
@@ -14,12 +14,12 @@ import chematic.chematic as extension
 from rdkit import Chem, rdBase
 from rdkit.Chem import AllChem
 
+# Allow execution from outside the repository root.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_bytes as sha
+
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / 'validation/openbabel_issues/mmff-dielectric/cases.json'
-
-
-def sha(data):
-    return hashlib.sha256(data).hexdigest()
 
 
 def reference_field(mol, variant, epsilon):

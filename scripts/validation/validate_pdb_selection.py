@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import itertools
 import json
+import sys
 from pathlib import Path
 import platform
 import subprocess
@@ -12,12 +13,12 @@ import tempfile
 import chematic
 from rdkit import Chem, rdBase, RDLogger
 
+# Allow execution from outside the repository root.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_bytes as digest
+
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = ROOT/'validation/openbabel_issues/pdb-selection'
-
-
-def digest(data):
-    return hashlib.sha256(data).hexdigest()
 
 
 def atom_lines(text):

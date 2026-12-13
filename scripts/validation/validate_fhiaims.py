@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Original FHI-aims geometry recipes against Open Babel and ASE oracles."""
 import argparse
-import hashlib
 import itertools
 import json
+import sys
 from pathlib import Path
 import subprocess
 import tempfile
@@ -14,11 +14,12 @@ from ase.constraints import FixAtoms, FixCartesian
 import chematic
 import numpy as np
 
+# Allow execution from outside the repository root.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_bytes as digest
+
 ROOT=Path(__file__).resolve().parents[2]
 FIELDS=('coordinate_kinds','lattice_angstrom','constraints','initial_charges','initial_moments','lattice_constraints')
-
-
-def digest(data):return hashlib.sha256(data).hexdigest()
 
 
 def emit(g):return chematic.write_fhiaims(g['elements'],g['coordinates'],**{k:g[k] for k in FIELDS})

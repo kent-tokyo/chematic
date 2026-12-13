@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Original synthetic DMol3 .incoor against pinned Open Babel and ASE."""
 import argparse
-import hashlib
 import itertools
 import json
+import sys
 from pathlib import Path
 import platform
 import subprocess
@@ -15,15 +15,15 @@ from ase.io import read, write
 from ase.units import Bohr
 import chematic
 
+# Allow execution from outside the repository root.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_bytes as digest
+
 ROOT = Path(__file__).resolve().parents[2]
 NATIVE_BOHR = 0.529177210544
 OB_READ_BOHR = 0.529177249
 OB_WRITE_INVERSE_BOHR = 1.889725989
 ASE_BOHR = 0.5291772105638411
-
-
-def digest(data):
-    return hashlib.sha256(data).hexdigest()
 
 
 def flatten(rows):
