@@ -49,3 +49,28 @@ def test_identical_incomplete_evidence_is_rejected(change):
     load.update(copy.deepcopy(change))
     with pytest.raises(ValueError):
         module.summarize([build, load])
+
+
+def test_query_timing_distribution_and_invalid_samples():
+    build, load = record('build'), record('load')
+    build['query_samples_ms'] = [1.0]
+    load['query_samples_ms'] = [2.0]
+    result = module.summarize([build, load])
+    assert result['query_ms_by_phase']['load'] == {'samples': 1, 'median_ms': 2.0, 'p95_ms': 2.0}
+    for invalid in ([], [True], [-1], [float('nan')], [None]):
+        load['query_samples_ms'] = invalid
+        with pytest.raises(ValueError, match='query timing'):
+            module.summarize([build, load])
+
+
+def test_native_extension_digest_cannot_change_between_runs():
+    build, load = record('build'), record('load')
+    build['native_sha256'] = load['native_sha256'] = 'a' * 64
+    module.summarize([build, load])
+    for value in ('b' * 64, 'bad', None):
+        load['native_sha256'] = value
+        with pytest.raises(ValueError, match='native extension'):
+            module.summarize([build, load])
+    del load['native_sha256']
+    with pytest.raises(ValueError, match='native extension'):
+        module.summarize([build, load])

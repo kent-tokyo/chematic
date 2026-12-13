@@ -14,6 +14,11 @@ CONDITIONS = ('schema', 'corpus_sha256', 'rows', 'patterns', 'query_rows', 'thre
               'machine', 'platform', 'python', 'thread_settings', 'cpu_count')
 
 
+def valid_sha256(value):
+    return (isinstance(value, str) and len(value) == 64
+            and all(c in '0123456789abcdef' for c in value))
+
+
 def validate_smarts_evidence(item):
     patterns = item['patterns']
     if not isinstance(patterns, list) or not all(isinstance(p, str) for p in patterns):
@@ -71,6 +76,8 @@ def validate_search_evidence(item):
 
 
 def compare(left, right):
+    if not isinstance(left, dict) or not isinstance(right, dict):
+        return {'comparable': False, 'error': 'records must be objects'}, 2
     mismatch = [key for key in CONDITIONS if key not in left or key not in right or left[key] != right[key]]
     if mismatch:
         return {'comparable': False, 'different_conditions': mismatch}, 2
@@ -83,8 +90,12 @@ def compare(left, right):
     if left['schema'] != 'chematic-published-wheel-comparison/1':
         return {'comparable': False, 'error': 'unsupported schema'}, 2
     for item in (left, right):
-        if (type(item['rows']) is not int or item['rows'] < 0
-                or not isinstance(item['query_rows'], list)
+        if any(not valid_sha256(item.get(key)) for key in ('corpus_sha256', 'wheel_sha256', 'native_sha256')):
+            return {'comparable': False, 'error': 'invalid artifact or corpus digest'}, 2
+        if not isinstance(item.get('version'), str) or not item['version']:
+            return {'comparable': False, 'error': 'missing package version'}, 2
+        if (type(item['rows']) is not int or item['rows'] < 1
+                or not isinstance(item['query_rows'], list) or not item['query_rows']
                 or isinstance(item['threshold'], bool)
                 or not isinstance(item['threshold'], (int, float))
                 or not math.isfinite(item['threshold']) or not 0 <= item['threshold'] <= 1
@@ -99,6 +110,17 @@ def compare(left, right):
         fields += ('query_failed_indices',)
     if not all(validate_search_evidence(item) for item in (left, right)):
         return {'comparable': False, 'error': 'invalid search evidence'}, 2
+    for item in (left, right):
+        if (type(item.get('index_rows')) is not int
+                or item['index_rows'] + len(item['failed_indices']) != item['rows']):
+            return {'comparable': False, 'error': 'invalid index row count'}, 2
+    if 'query_failed_indices' in fields:
+        for item in (left, right):
+            parse_failures = set(item['parse_failed_indices'])
+            expected_refusals = [i for i, row in enumerate(item['query_rows'])
+                                 if row in parse_failures]
+            if item['query_failed_indices'] != expected_refusals:
+                return {'comparable': False, 'error': 'query refusals disagree with parse failures'}, 2
     differences = {}
     for key in fields:
         a, b = left[key], right[key]
