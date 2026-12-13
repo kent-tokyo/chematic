@@ -35,6 +35,7 @@
 
 #![forbid(unsafe_code)]
 
+use crate::json_bond_order::bond_order_to_float;
 use chematic_core::{
     Atom, AtomIdx, BondOrder, Element, Molecule, MoleculeBuilder, implicit_hcount,
 };
@@ -384,24 +385,6 @@ pub fn write_moljson(mol: &Molecule) -> String {
     });
 
     serde_json::to_string_pretty(&root).unwrap_or_default()
-}
-
-fn bond_order_to_float(order: BondOrder) -> f64 {
-    match order {
-        BondOrder::Single
-        | BondOrder::Up
-        | BondOrder::Down
-        | BondOrder::Zero
-        | BondOrder::Dative => 1.0,
-        BondOrder::Double => 2.0,
-        BondOrder::Triple => 3.0,
-        BondOrder::Quadruple => 4.0,
-        BondOrder::Aromatic => 1.5,
-        BondOrder::QueryAny
-        | BondOrder::QuerySingleOrDouble
-        | BondOrder::QuerySingleOrAromatic
-        | BondOrder::QueryDoubleOrAromatic => 1.0,
-    }
 }
 
 // ─── Tests ───────────────────────────────────────────────────────────────────

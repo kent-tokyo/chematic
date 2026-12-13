@@ -1,6 +1,6 @@
 //! Jaguar log reader.
 
-use chematic_core::Element;
+use crate::element_symbol::leading_label_element as label_element;
 
 use super::{
     JaguarEnergy, JaguarError, JaguarFrame, JaguarFrameSource, JaguarLimits, JaguarOutput, error,
@@ -16,20 +16,6 @@ fn number(token: &str, line: usize) -> Result<f64, JaguarError> {
         Ok(v) if v.is_finite() => Ok(v),
         _ => Err(error(line, format!("invalid number '{token}'"))),
     }
-}
-
-/// Element of a Jaguar atom label: its leading letters (`Cl12` → Cl).
-fn label_element(label: &str) -> Option<Element> {
-    let letters: String = label
-        .chars()
-        .take_while(char::is_ascii_alphabetic)
-        .collect();
-    let mut chars = letters.chars();
-    let first = chars.next()?.to_ascii_uppercase();
-    let symbol: String = std::iter::once(first)
-        .chain(chars.map(|c| c.to_ascii_lowercase()))
-        .collect();
-    Element::from_symbol(&symbol)
 }
 
 fn frame_source(trimmed: &str) -> Option<JaguarFrameSource> {

@@ -23,6 +23,19 @@ pub(crate) fn lenient_element(symbol: &str) -> Option<Element> {
     Element::from_symbol(&normalized)
 }
 
+pub(crate) fn leading_label_element(label: &str) -> Option<Element> {
+    let letters: String = label
+        .chars()
+        .take_while(char::is_ascii_alphabetic)
+        .collect();
+    let mut chars = letters.chars();
+    let first = chars.next()?.to_ascii_uppercase();
+    let symbol: String = std::iter::once(first)
+        .chain(chars.map(|c| c.to_ascii_lowercase()))
+        .collect();
+    Element::from_symbol(&symbol)
+}
+
 /// The mass number a `D` (2) or `T` (3) symbol stands for.
 pub(crate) fn hydrogen_isotope(symbol: &str) -> Option<u16> {
     match symbol {

@@ -1,5 +1,6 @@
 //! Molpro output reader.
 
+use crate::element_symbol::leading_label_element as label_element;
 use chematic_core::Element;
 
 use super::{
@@ -19,20 +20,7 @@ fn number(token: &str, line: usize) -> Result<f64, MolproError> {
     }
 }
 
-/// Element of a Molpro atom label: its leading letters, any case
 /// (`C1`, `CL2`, `Mo`).
-fn label_element(label: &str) -> Option<Element> {
-    let letters: String = label
-        .chars()
-        .take_while(char::is_ascii_alphabetic)
-        .collect();
-    let mut chars = letters.chars();
-    let first = chars.next()?.to_ascii_uppercase();
-    let symbol: String = std::iter::once(first)
-        .chain(chars.map(|c| c.to_ascii_lowercase()))
-        .collect();
-    Element::from_symbol(&symbol)
-}
 
 /// `(method, state, value)` of `!RHF STATE 1.1 Energy  -76.0` or
 /// `!MP2 total energy  -76.2`.

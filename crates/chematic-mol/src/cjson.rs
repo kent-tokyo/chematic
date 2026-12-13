@@ -30,6 +30,7 @@
 
 #![forbid(unsafe_code)]
 
+use crate::json_bond_order::bond_order_to_float;
 use chematic_core::{Atom, BondOrder, Element, Molecule, MoleculeBuilder};
 
 /// Resource limits for ChemicalJSON parsing.
@@ -532,26 +533,6 @@ pub fn write_cjson(mol: &Molecule, coords: &[(f64, f64, f64)]) -> String {
     });
 
     serde_json::to_string(&root).unwrap_or_default()
-}
-
-/// Map a [`BondOrder`] to the float value used in ChemicalJSON.
-fn bond_order_to_float(order: BondOrder) -> f64 {
-    match order {
-        BondOrder::Single
-        | BondOrder::Up
-        | BondOrder::Down
-        | BondOrder::Zero
-        | BondOrder::Dative => 1.0,
-        BondOrder::Double => 2.0,
-        BondOrder::Triple => 3.0,
-        BondOrder::Quadruple => 4.0,
-        BondOrder::Aromatic => 1.5,
-        // Query bonds: fall back to single
-        BondOrder::QueryAny
-        | BondOrder::QuerySingleOrDouble
-        | BondOrder::QuerySingleOrAromatic
-        | BondOrder::QueryDoubleOrAromatic => 1.0,
-    }
 }
 
 // ─── Tests ───────────────────────────────────────────────────────────────────

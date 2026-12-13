@@ -1,18 +1,4 @@
 use super::*;
-use pyo3::types::{PyBool, PyInt};
-
-fn output_limit(value: &Bound<'_, PyAny>) -> PyResult<usize> {
-    if value.is_instance_of::<PyBool>() || !value.is_instance_of::<PyInt>() {
-        return Err(PyValueError::new_err(
-            "max_output_bytes must be an integer excluding bool",
-        ));
-    }
-    let size: usize = value.extract()?;
-    if size == 0 || size > 64 * 1024 * 1024 {
-        return Err(PyValueError::new_err("max_output_bytes must be 1..=64 MiB"));
-    }
-    Ok(size)
-}
 
 /// Write a structured ORCA dictionary without Cartesian numeric rounding.
 /// Requires comments/keywords/blocks/coords and explicit xyz atom/state fields;
