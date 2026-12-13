@@ -41,7 +41,7 @@ pub(crate) fn cross3(u: [f64; 3], v: [f64; 3]) -> [f64; 3] {
 }
 
 pub(crate) fn norm3(u: [f64; 3]) -> f64 {
-    dot3(u, u).sqrt()
+    u[0].hypot(u[1]).hypot(u[2])
 }
 
 pub(crate) fn scale3(u: [f64; 3], s: f64) -> [f64; 3] {
@@ -617,5 +617,13 @@ mod tests {
             Lattice::cubic(f64::NAN),
             Err(CrystalError::NonFinite { .. })
         ));
+    }
+    #[test]
+    fn finite_long_axis_does_not_overflow_its_squared_norm() {
+        let lattice =
+            Lattice::from_matrix([[1e200, 0.0, 0.0], [0.0, 2e-6, 0.0], [0.0, 0.0, 2e-6]]).unwrap();
+        let lengths = lattice.lengths();
+        assert_eq!(lengths, [1e200, 2e-6, 2e-6]);
+        assert!(lattice.volume().is_finite());
     }
 }
