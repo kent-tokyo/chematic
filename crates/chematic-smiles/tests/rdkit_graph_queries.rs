@@ -1,6 +1,6 @@
 //! Original MIT OR Apache-2.0 graph fixtures; pinned oracle/provenance/hashes
 //! live in validation/rdkit_issues/graph-queries/fixtures.json.
-use chematic_core::{Atom, BondOrder, Element, MoleculeBuilder};
+use chematic_core::{Atom, BondOrder, Element, MolError, MoleculeBuilder};
 use chematic_smiles::{RdkitSmilesError, parse, rdkit_adjacency_matrix, rdkit_shortest_path};
 
 #[test]
@@ -136,11 +136,8 @@ fn unsupported_bond_types_and_self_bonds_fail_explicitly() {
     assert!(rdkit_adjacency_matrix(&parse("C~N").unwrap(), true, 0).is_err());
     let mut b = MoleculeBuilder::new();
     let a = b.add_atom(Atom::new(Element::C));
-    b.add_bond(a, a, BondOrder::Single).unwrap();
-    assert!(
-        rdkit_shortest_path(&b.build(), 0, 1)
-            .unwrap_err()
-            .to_string()
-            .contains("self bonds")
-    );
+    assert!(matches!(
+        b.add_bond(a, a, BondOrder::Single),
+        Err(MolError::DuplicateBond(first, second)) if first == a && second == a
+    ));
 }
