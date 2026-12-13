@@ -21,31 +21,22 @@ WebAssembly, without a chematic backend.</p>
 [![crates.io](https://img.shields.io/crates/v/chematic)](https://crates.io/crates/chematic)
 [![npm](https://img.shields.io/npm/v/@kent-tokyo/chematic)](https://www.npmjs.com/package/@kent-tokyo/chematic)
 
-## About 21× as fast as RDKit on one million molecules
+## One million molecules with chematic 1.3.5
 
-Screening one million ChEMBL molecules against 100 SMARTS patterns took
-**18.6 seconds** with chematic and 389.4 seconds with RDKit. chematic was much
-faster than RDKit on each of these workloads, and both returned the same results:
+**chematic 1.3.5 screened one million ChEMBL molecules against 100 SMARTS patterns in 14.05 seconds. All 100 million decisions agreed with RDKit.**
 
-| One million ChEMBL SMILES, parsing included | chematic 1.3.1 | RDKit | vs RDKit |
+| One million ChEMBL 36 SMILES, including parsing | chematic 1.3.5 | RDKit 2026.9.3 | RDKit time / chematic time |
 |---|---:|---:|---:|
-| 100 SMARTS patterns (100 million match decisions) | **18.6 s** | 389.4 s | **~21×** |
-| Morgan fingerprint, radius 2, 2,048 bits | **9.0 s** | 77.7 s | **~8.6×** |
-| TPSA | **6.0 s** | 57.1 s | **~9.5×** |
+| 100 SMARTS patterns | 14.05 s | 402.17 s | 28.6× |
+| Morgan fingerprint (radius 2, 2,048 bits) | 7.69 s | 78.09 s | 10.2× |
+| TPSA | 4.86 s | 62.88 s | 12.9× |
 
-Single thread on one Apple M4, published wheels (RDKit 2026.9.3; 2025.09.3 for
-TPSA). chematic matched the 100 patterns with one batch call per molecule;
-RDKit was called once per pattern. These are specific workloads
-on one host, not a ranking of whole toolkits.
+These are single runs of the published Python wheels on one Apple M4 using
+one thread. The SMARTS timings include one batch call per molecule for
+chematic and one call per pattern for RDKit. Both packages produced matching
+Morgan fingerprint hashes and TPSA values within 1e-9.
 
-Against RDKit, Open Babel, Indigo, CDK, FPSim2 and chemfp on one GitHub Linux
-x86-64 runner, chematic was the fastest in 14 of 16 one-million-molecule
-operations, including parsing, canonical SMILES, InChI, ECFP4, SDF I/O, MCS and
-standardization. FPSim2 and chemfp were faster at similarity search; x86-64
-builds now target x86-64-v2 (hardware POPCNT), and similarity will be
-re-measured with the 1.3.5 wheels.
-
-[Compare search, fingerprint and descriptor timings](reference/speed-comparison.md)
+[See the protocol, repeat measurements and other comparisons](reference/speed-comparison.md)
 
 ## Choose chematic when local execution and explicit boundaries matter
 

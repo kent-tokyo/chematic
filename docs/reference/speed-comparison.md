@@ -1,51 +1,47 @@
 # Speed comparison
 
-**On one million ChEMBL molecules, chematic ran 100 SMARTS patterns about 21×
-as fast as RDKit, generated Morgan fingerprints about 8.6× as fast and
-calculated TPSA about 9.5× as fast.** Both packages agreed on every one of the
-100 million match decisions.
-
-These results cover the workloads measured on this page. They are not a
-ranking of whole toolkits, and some workloads below favor another tool.
-
 ## One million molecules
 
-We ran the published Python packages on one Apple M4 using one thread.
-Each run parsed the same million SMILES from a pinned third-party ChEMBL 36
-mirror. Times are medians of the total processing time across rows, excluding
-file I/O, process startup and output verification.
+**chematic 1.3.5 screened one million ChEMBL molecules against 100 SMARTS patterns in 14.05 seconds. All 100 million decisions agreed with RDKit.**
 
-| Workload including SMILES parsing | chematic 1.3.1 | RDKit (version) | Speed vs RDKit |
+| One million ChEMBL 36 SMILES, including parsing | chematic 1.3.5 | RDKit 2026.9.3 | RDKit time / chematic time |
 |---|---:|---:|---:|
-| 100 mixed SMARTS | **18.583 s** | 389.375 s (2026.9.3) | **20.9×** |
-| Morgan radius-2 fingerprint | **9.017 s** | 77.699 s (2026.9.3) | **8.6×** |
-| TPSA | **6.020 s** | 57.138 s (2025.09.3) | **9.5×** |
+| 100 SMARTS patterns | 14.046 s | 402.170 s | 28.6× |
+| Morgan fingerprint (radius 2, 2,048 bits) | 7.692 s | 78.091 s | 10.2× |
+| TPSA | 4.860 s | 62.877 s | 12.9× |
 
-For each run we divided the RDKit time by the chematic time. The last column
-shows the median of those ratios across three runs for SMARTS and five each
-for Morgan and TPSA.
+Each cell reports one exploratory run of a published Python wheel on an
+Apple M4 using one thread. Times sum the per-row intervals, including SMILES
+parsing and excluding process startup, file I/O and output comparison.
+Ratios use unrounded times. The [measurement record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-13-wheel-135/README.md)
+includes a separate 21-pair repeat test on 1,000 rows. Its uncertainty
+intervals apply only to that sample, where the first RDKit parse accounts
+for a substantial part of the elapsed time.
 
-**How we screened the molecules.** For each molecule, Python called
-`chematic.SmartsSet.get_matches` once for the full set. With RDKit, Python
-made one call per pattern. Both used precompiled
-patterns. The timings therefore include the cost of those Python calls.
-The set included a wildcard and produced 7,461,238 matching pairs. Other
-patterns, match rates and APIs can change the timings.
+- **SMARTS.** Both packages precompiled the same 29 general patterns and
+  71 PAINS patterns. Python called `SmartsSet.get_matches` once per molecule
+  and RDKit’s `HasSubstructMatch` once per pattern. The set included a
+  wildcard and yielded 7,461,238 matching pairs.
+- **Morgan.** We compared SHA-256 hashes of the normalized 256 bytes per
+  fingerprint. All hashes matched.
+- **TPSA.** All values agreed within an absolute tolerance of 1e-9.
 
-**How we checked the outputs.** Atom counts agreed for every row. Both
-packages also produced matching hashes for each normalized 2,048-bit Morgan
-fingerprint and TPSA values within an absolute tolerance of 1e-9.
+Both packages processed all rows and returned the same atom counts.
+The input order and patterns match the earlier chematic 1.3.1 records for
+[SMARTS](https://github.com/kent-tokyo/chematic/tree/main/benchmarks/2026-12-08-million-smarts),
+[Morgan](https://github.com/kent-tokyo/chematic/tree/main/benchmarks/2026-12-08-million-morgan)
+and [TPSA](https://github.com/kent-tokyo/chematic/tree/main/benchmarks/2026-12-08-million-tpsa).
+Those runs used different repetition counts and an older RDKit for TPSA.
+They cannot establish a release-to-release speedup.
 
-The following records include the inputs, package hashes, timings and reproduction steps.
-[TPSA](https://github.com/kent-tokyo/chematic/blob/56167ce2c35ce16b47833abd8125eb13b3d9b595/benchmarks/2026-12-08-million-tpsa/README.md),
-[Morgan](https://github.com/kent-tokyo/chematic/blob/9734db29c2503351575b63cca858533b34f29029/benchmarks/2026-12-08-million-morgan/README.md),
-and [SMARTS](https://github.com/kent-tokyo/chematic/blob/4337baf542032861227776375cf8f7034041716d/benchmarks/2026-12-08-million-smarts/README.md).
+## Six toolkits on Linux
 
-## Six toolkits on one runner
-
-On one GitHub-hosted Linux x86-64 runner, with the same one million ChEMBL 36
-molecules, chematic was the fastest of the measured toolkits in **14 of 16
-operations**. Times are microseconds per row, single thread unless marked.
+This separate comparison used chematic 1.3.4 source builds on GitHub-hosted
+Linux x86-64 runners. The table combines the original run with reruns for
+canonical SMILES and similarity. Each row compares tools on the same runner.
+The corpus was sampled from ChEMBL 36 with seed 20261209. Sample sizes range
+from 100 similarity queries to one million SMILES. Times are microseconds
+per operation, single-threaded unless marked.
 
 | Operation | chematic | Next fastest | Speed vs next fastest |
 |---|---:|---:|---:|
@@ -63,19 +59,22 @@ operations**. Times are microseconds per row, single thread unless marked.
 | 3D: add H, embed, MMFF94 | **111,950** | 130,417 (RDKit) | 1.2× |
 | ECFP4, 4 threads | **10.01** | 169.52 (RDKit) | 17× |
 | 8 SMARTS, 4 threads | **1.77** | 46.32 (RDKit `SubstructLibrary`) | 26× |
-| Similarity, 1M database | 20,148 | **13,770 (FPSim2)** | 0.68× |
-| Similarity, 50k database | 1,032.79 | **494.47 (chemfp)** | 0.48× |
+| Similarity, 1M database | **16,824** | 20,910 (FPSim2) | 1.24× |
+| Similarity, 50k database | **468.37** | 551.01 (chemfp) | 1.18× |
 
 Compared toolkits: RDKit 2026.09.3, Open Babel 3.2.1, Indigo 1.49.0, CDK
 2.14.1, FPSim2 0.7.5 and chemfp 5.1 (50,000-row lane under its free licence).
-chematic 1.3.4 was built from source. Canonical SMILES, fingerprints,
-descriptors, standardization and 3D compare the same task, not identical
-output; SMARTS and similarity hit counts were also compared. Similarity search
-is slower in the published x86-64 wheels, which are built without POPCNT; from
-1.3.5, x86-64 wheels and binaries target x86-64-v2 (hardware POPCNT),
-and the similarity rows will be measured again with them. This
-is one runner, not an overall ranking. See the
-[toolkit landscape record](https://github.com/kent-tokyo/chematic/pull/1887) for sample sizes, agreement checks and runs.
+Several operations compare the same task with different output conventions.
+The [toolkit landscape record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-09-toolkit-landscape/README.md) gives sample sizes, output checks
+and the separate runs. The similarity rerun enabled hardware POPCNT.
+
+### Published 1.3.5 wheel on Linux
+
+On another Linux host, 100 queries averaged 7.744 ms against one million
+fingerprints and 0.335 ms against 50,000. These times exclude index
+construction (Morgan radius 2, 2,048 bits, Tanimoto ≥ 0.7). The
+[wheel pilot](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-09-toolkit-landscape/README.md#published-wheel-pilot-2026-12-12)
+has no matching FPSim2 or chemfp measurement on that host.
 
 ## Repeated similarity searches
 

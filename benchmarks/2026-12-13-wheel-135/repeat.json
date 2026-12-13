@@ -1,0 +1,712 @@
+{
+  "smarts": {
+    "sample_sha256": "c9e83e11527fc60f9ed2ef25f66595c6554a1d6f2f3556ed3a64a081753a7a23",
+    "output_sha256": {
+      "chematic": "f8be2618d5d296343a2395e46daabd41c8e3da03b3dbf5dfda4227a94ce8343a",
+      "rdkit": "f8be2618d5d296343a2395e46daabd41c8e3da03b3dbf5dfda4227a94ce8343a"
+    },
+    "agreement": {
+      "counts": {
+        "agree": 1000,
+        "atom_difference": 0,
+        "mask_difference": 0,
+        "both_error": 0,
+        "reference_error": 0,
+        "candidate_error": 0
+      },
+      "different_query_results": 0,
+      "examples": []
+    },
+    "observations": [
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 24280957,
+          "rdkit": 821425789
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 820736657,
+          "chematic": 15949592
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 16073447,
+          "rdkit": 817587529
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 820940196,
+          "chematic": 15986674
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 16700077,
+          "rdkit": 848383964
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 816312619,
+          "chematic": 15461239
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 15426375,
+          "rdkit": 817177328
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 814591861,
+          "chematic": 15478899
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 15690494,
+          "rdkit": 818108404
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 814902069,
+          "chematic": 15478779
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 15413632,
+          "rdkit": 819837844
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 821480643,
+          "chematic": 15809210
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 15588196,
+          "rdkit": 814862806
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 814451637,
+          "chematic": 15512170
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 15430804,
+          "rdkit": 816503653
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 828315038,
+          "chematic": 15487632
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 15481471,
+          "rdkit": 812947911
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 824935425,
+          "chematic": 15350179
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 15391210,
+          "rdkit": 821008047
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 822504167,
+          "chematic": 15497294
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 15513029,
+          "rdkit": 821682570
+        }
+      }
+    ],
+    "median_ratio": 52.625956213035565,
+    "bootstrap_95": [
+      52.14038538238503,
+      52.967255459910504
+    ],
+    "min_ratio": 33.83004174835448
+  },
+  "morgan": {
+    "sample_sha256": "c9e83e11527fc60f9ed2ef25f66595c6554a1d6f2f3556ed3a64a081753a7a23",
+    "output_sha256": {
+      "chematic": "0db65c763419c796a82dc91930fab2cca36cbdab3cfce453cc1438878eccf26b",
+      "rdkit": "0db65c763419c796a82dc91930fab2cca36cbdab3cfce453cc1438878eccf26b"
+    },
+    "agreement": {
+      "counts": {
+        "agree": 1000,
+        "atom_difference": 0,
+        "fingerprint_difference": 0,
+        "both_error": 0,
+        "reference_error": 0,
+        "candidate_error": 0
+      },
+      "examples": []
+    },
+    "observations": [
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 10913133,
+          "rdkit": 495582338
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 495168545,
+          "chematic": 9238292
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 9116565,
+          "rdkit": 499061721
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 494867049,
+          "chematic": 9226434
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 9229340,
+          "rdkit": 497846672
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 495441363,
+          "chematic": 9184421
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 9268981,
+          "rdkit": 498686586
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 495851386,
+          "chematic": 9325805
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 9285500,
+          "rdkit": 498820738
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 497980956,
+          "chematic": 9212157
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 9264699,
+          "rdkit": 500003919
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 496621927,
+          "chematic": 9223838
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 9187307,
+          "rdkit": 538316409
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 497745452,
+          "chematic": 9169194
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 9246213,
+          "rdkit": 494356202
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 498530956,
+          "chematic": 9199237
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 9196232,
+          "rdkit": 491950203
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 497928100,
+          "chematic": 9225384
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 9248944,
+          "rdkit": 494661335
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 495741222,
+          "chematic": 9162287
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 9163923,
+          "rdkit": 499988318
+        }
+      }
+    ],
+    "median_ratio": 53.941741446300604,
+    "bootstrap_95": [
+      53.635787022375055,
+      54.05693324592709
+    ],
+    "min_ratio": 45.41155486696625
+  },
+  "tpsa": {
+    "sample_sha256": "c9e83e11527fc60f9ed2ef25f66595c6554a1d6f2f3556ed3a64a081753a7a23",
+    "output_sha256": {
+      "chematic": "9ce6b36b8e015d58eb6d92fe5fd946f48195fe218d62843a6a2ccc073d73c888",
+      "rdkit": "9ce6b36b8e015d58eb6d92fe5fd946f48195fe218d62843a6a2ccc073d73c888"
+    },
+    "agreement": {
+      "counts": {
+        "agree": 1000,
+        "atom_difference": 0,
+        "tpsa_difference": 0,
+        "both_error": 0,
+        "reference_error": 0,
+        "candidate_error": 0
+      },
+      "examples": [],
+      "tolerance": 1e-09
+    },
+    "observations": [
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 8195721,
+          "rdkit": 485294804
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 485058145,
+          "chematic": 6010877
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 6025580,
+          "rdkit": 478564769
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 482282990,
+          "chematic": 5975583
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 6013647,
+          "rdkit": 482153272
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 483886892,
+          "chematic": 6073520
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 6087494,
+          "rdkit": 480687519
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 482757065,
+          "chematic": 6066698
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 5943445,
+          "rdkit": 479829119
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 479422498,
+          "chematic": 6038608
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 6048540,
+          "rdkit": 479539700
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 481375463,
+          "chematic": 6004797
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 6012872,
+          "rdkit": 500725510
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 483344784,
+          "chematic": 6077355
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 6037752,
+          "rdkit": 479656908
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 482940997,
+          "chematic": 6000135
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 6056157,
+          "rdkit": 480400083
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 484138118,
+          "chematic": 6026580
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 6020248,
+          "rdkit": 480807425
+        }
+      },
+      {
+        "order": [
+          "rdkit",
+          "chematic"
+        ],
+        "ns": {
+          "rdkit": 513653954,
+          "chematic": 6047353
+        }
+      },
+      {
+        "order": [
+          "chematic",
+          "rdkit"
+        ],
+        "ns": {
+          "chematic": 6064163,
+          "rdkit": 482217260
+        }
+      }
+    ],
+    "median_ratio": 79.67157299226808,
+    "bootstrap_95": [
+      79.4429628775743,
+      80.33380756581677
+    ],
+    "min_ratio": 59.21319234756771
+  }
+}
