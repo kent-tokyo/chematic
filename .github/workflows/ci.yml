@@ -66,6 +66,9 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
+    env:
+      # Keep file and line numbers in backtraces without full type debug info.
+      CARGO_PROFILE_TEST_DEBUG: line-tables-only
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -94,9 +97,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-test-${{ hashFiles('Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-test-line-tables-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-test-
+            ${{ runner.os }}-cargo-test-line-tables-
       - name: Verify integration shard inventory and workflow pins
         run: |
           python3 scripts/checks/ci_integration_shard.py --shards 4
@@ -259,6 +262,9 @@ jobs:
     name: Integration tests (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      # Keep file and line numbers in backtraces without full type debug info.
+      CARGO_PROFILE_TEST_DEBUG: line-tables-only
     strategy:
       fail-fast: false
       matrix:
@@ -274,9 +280,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-test-integration-${{ matrix.shard }}-${{ hashFiles('Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-test-integration-line-tables-${{ matrix.shard }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-test-integration-${{ matrix.shard }}-
+            ${{ runner.os }}-cargo-test-integration-line-tables-${{ matrix.shard }}-
       - name: Run all integration tests assigned to this shard
         run: python3 scripts/checks/ci_integration_shard.py --shards 4 --shard "${{ matrix.shard }}" --run
       # A PR cache is scoped to its merge ref. Save the shared cache on
