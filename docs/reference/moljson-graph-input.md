@@ -67,6 +67,12 @@ charge and aromatic-H lists have a different layout. IDs resolve source
 references and are reassigned by the writer; they are not retained as source
 labels. Source atom order and indexed bond endpoints remain observable.
 
+Wildcard atoms use `"element": "*"` in chematic's atom-record dialect. Their
+stored non-node hydrogen count, isotope and charge are retained. Wildcard labels
+and atom maps are not encoded; this representation is not a claim about the
+upstream oxpig schema. Older chematic output that already wrote a wildcard as
+`"C"` cannot be distinguished from a real carbon on readback.
+
 The validated subset is element, charge, isotope, non-node H count, atom/bond
 aromatic flags, connectivity and the five supported numeric bond orders.
 Unknown fields are still outside the graph projection. Source bytes, comments,

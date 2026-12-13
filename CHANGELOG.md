@@ -76,19 +76,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   (`CC(=O)O` vs `[CH3]C(=O)[OH]`, Tanimoto 0.74): a hydrogen count that
   valence inference would give is now ignored when building fragment
   shingles. Values for inputs without such brackets are unchanged.
+- Molecule diff now reports reversed dative bond directions as changes and
+  verifies aromatic/Kekulé equivalence per bond instead of masking changed
+  bond orders or treating dative, triple or zero-order bonds as aromatic.
 - IUPAC names: a ketone or aldehyde carbon on an acid/amide chain is now part
   of the parent chain and cited as `oxo` (`4-oxo-4-phenylbutanoic acid`, not
   `3-benzoylpropanoic acid`; `3-oxobutanoic acid`, not `acetylacetic acid`).
   Prefixes that alphabetize alike (`butyl`, `tert-butyl`) and symmetric
   chains now get one fixed numbering (`1-butyl-4-tert-butylbenzene`,
   `2-bromo-4-chloropentane`) whatever the atom order.
+- V2000 MOL/SDF output preserves representable non-node hydrogen counts on
+  unlabeled wildcard atoms using the atom valence field.
 - `iupac_name_stereo`: meso compounds no longer change name with atom order
   (`(2R,3S)-butane-2,3-diol` every time, never `(2S,3R)`), and
   pseudoasymmetric centres get lowercase `r`/`s`
   (`(2R,3r,4S)-pentane-1,2,3,4,5-pentaol`), matching RDKit's `rdCIPLabeler`.
+- Molecule diff and checked conversion now detect changed non-node hydrogen
+  counts on wildcard atoms instead of reporting them as preserved.
 - CIF symmetry operations written with decimal translations (`-x,y+0.5,-z+0.5`)
   are read: a decimal within 1e-3 of a fraction with denominator 1, 2, 3, 4,
   6, 8 or 12 counts as that fraction. Other decimals are still refused.
+- Python `Mol.atom_table` and its RDKit-compatible atom wrapper now report
+  wildcard atoms as `*` with atomic number 0, including their stored H count.
 - `cif_molecules` (found on the consumed COD v2 set): a Be, group 13, 14
   or 15 centre bonded past its highest valence is an "ate" anion (PF6-,
   AlR4-, SiO5-, SnS6 2-, BeCl4 2-) instead of an RDKit-invalid neutral
@@ -97,6 +106,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   non-halogen has no halogen–halogen bond (disordered solvent images);
   molecules with more than 32 independent rings get no stereo marks, which
   ends two runs past 120 s / 4 GB.
+- The chematic atom-record MolJSON reader and writer now retain wildcard atoms
+  as `"element": "*"` instead of writing the internal carbon placeholder.
 - RDKit-compatible MMFF94 typing now follows RDKit 2026.09 for halogens:
   2-coordinate or charged iodine, iodide and other non-terminal halogens are
   left untyped (MMFF94 setup fails, as `MMFFHasAllMoleculeParams` is False
