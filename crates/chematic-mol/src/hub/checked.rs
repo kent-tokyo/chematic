@@ -49,8 +49,12 @@ impl HubCheckPolicy {
 /// Fields which must survive conversion independently of chemical policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct HubRequiredFields {
+    /// Require exact title text, including leading and trailing whitespace.
     pub title: bool,
+    /// Require the ordered sequence of name/value pairs to match exactly.
     pub properties: bool,
+    /// Require finite coordinates with matching lengths and a maximum
+    /// component difference of at most 0.001 Å in the same atom order.
     pub coordinates: bool,
 }
 
@@ -99,7 +103,7 @@ impl HubCheckOptions {
             "coordinates" => self.fields.coordinates,
             _ => false,
         };
-        required && matches!(field.status, "lost" | "changed")
+        required && matches!(field.status, "lost" | "changed" | "unverified")
     }
 }
 
@@ -123,12 +127,115 @@ impl serde::Serialize for HubCheckOptions {
     }
 }
 
-/// Status of a non-chemical field (title, data fields, coordinates).
+/// Additional metadata that can be required without changing the original
+/// `HubCheckOptions` struct or the meaning of its graph-only policies.
+/// Present values are compared exactly, in their original atom order; this
+/// is not a chemical equivalence or spatial-alignment check.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct HubExtraFields {
+    pub cell: bool,
+    pub formal_charges: bool,
+    pub partial_charges: bool,
+    pub charge: bool,
+    pub multiplicity: bool,
+    pub energy: bool,
+    pub residues: bool,
+    pub dimensionality: bool,
+}
+
+/// Backward-compatible chemical and metadata preservation requirements.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct HubCheckSpec {
+    pub base: HubCheckOptions,
+    pub extra: HubExtraFields,
+}
+
+impl From<HubCheckOptions> for HubCheckSpec {
+    fn from(base: HubCheckOptions) -> Self {
+        Self {
+            base,
+            extra: HubExtraFields::default(),
+        }
+    }
+}
+
+impl HubCheckSpec {
+    /// Parse a chemical policy and independent `+field` requirements.
+    pub fn parse(text: &str) -> Option<Self> {
+        let mut parts = text.split('+');
+        let mut spec = Self::default();
+        spec.base.chemical = HubCheckPolicy::parse(parts.next()?)?;
+        for part in parts {
+            let flag = match part {
+                "title" => &mut spec.base.fields.title,
+                "properties" => &mut spec.base.fields.properties,
+                "coordinates" => &mut spec.base.fields.coordinates,
+                "cell" => &mut spec.extra.cell,
+                "formal_charges" => &mut spec.extra.formal_charges,
+                "partial_charges" => &mut spec.extra.partial_charges,
+                "charge" => &mut spec.extra.charge,
+                "multiplicity" => &mut spec.extra.multiplicity,
+                "energy" => &mut spec.extra.energy,
+                "residues" => &mut spec.extra.residues,
+                "dimensionality" => &mut spec.extra.dimensionality,
+                _ => return None,
+            };
+            if *flag {
+                return None;
+            }
+            *flag = true;
+        }
+        Some(spec)
+    }
+
+    pub(super) fn rejects_field(self, field: &HubFieldCheck) -> bool {
+        let required = match field.field {
+            "cell" => self.extra.cell,
+            "formal_charges" => self.extra.formal_charges,
+            "partial_charges" => self.extra.partial_charges,
+            "charge" => self.extra.charge,
+            "multiplicity" => self.extra.multiplicity,
+            "energy" => self.extra.energy,
+            "residues" => self.extra.residues,
+            "dimensionality" => self.extra.dimensionality,
+            _ => false,
+        };
+        self.base.rejects_field(field)
+            || (required && matches!(field.status, "lost" | "changed" | "unverified"))
+    }
+}
+
+impl serde::Serialize for HubCheckSpec {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut name = serde_json::to_value(self.base)
+            .map_err(serde::ser::Error::custom)?
+            .as_str()
+            .ok_or_else(|| serde::ser::Error::custom("invalid base policy"))?
+            .to_string();
+        for (enabled, suffix) in [
+            (self.extra.cell, "+cell"),
+            (self.extra.formal_charges, "+formal_charges"),
+            (self.extra.partial_charges, "+partial_charges"),
+            (self.extra.charge, "+charge"),
+            (self.extra.multiplicity, "+multiplicity"),
+            (self.extra.energy, "+energy"),
+            (self.extra.residues, "+residues"),
+            (self.extra.dimensionality, "+dimensionality"),
+        ] {
+            if enabled {
+                name.push_str(suffix);
+            }
+        }
+        serializer.serialize_str(&name)
+    }
+}
+
+/// Status of a metadata field after writing and reading a structure.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct HubFieldCheck {
-    /// `title`, `properties` or `coordinates`.
+    /// Field name, such as `title`, `coordinates`, `cell`, or `energy`.
     pub field: &'static str,
-    /// `preserved`, `lost`, `changed` or `inferred`.
+    /// `preserved`, `lost`, `changed`, `inferred` or `unverified`.
     pub status: &'static str,
     pub detail: String,
 }
@@ -203,19 +310,36 @@ fn presence(name: &'static str, before: bool, after: bool) -> Option<HubFieldChe
     }
 }
 
+fn optional_field<T: PartialEq>(
+    name: &'static str,
+    before: Option<&T>,
+    after: Option<&T>,
+    valid: bool,
+) -> HubFieldCheck {
+    if !valid {
+        return field(name, "unverified", "invalid field values or length".into());
+    }
+    if let Some(result) = presence(name, before.is_some(), after.is_some()) {
+        return result;
+    }
+    if before == after {
+        field(name, "preserved", String::new())
+    } else {
+        field(name, "changed", String::new())
+    }
+}
+
 pub(super) fn field_checks(source: &HubStructure, back: &HubStructure) -> Vec<HubFieldCheck> {
     let mut out = Vec::new();
-    let title = source.title.trim();
-    out.push(if title == back.title.trim() {
+    let title = &source.title;
+    out.push(if title == &back.title {
         field("title", "preserved", String::new())
-    } else if back.title.trim().is_empty() {
+    } else if title.is_empty() {
+        field("title", "inferred", back.title.clone())
+    } else if back.title.is_empty() {
         field("title", "lost", title.to_string())
     } else {
-        field(
-            "title",
-            "changed",
-            format!("{title:?} -> {:?}", back.title.trim()),
-        )
+        field("title", "changed", format!("{title:?} -> {:?}", back.title))
     });
     out.push(if source.properties == back.properties {
         field("properties", "preserved", String::new())
@@ -226,38 +350,138 @@ pub(super) fn field_checks(source: &HubStructure, back: &HubStructure) -> Vec<Hu
             format!("{} fields", source.properties.len()),
         )
     } else {
-        let missing = source
-            .properties
-            .iter()
-            .filter(|p| !back.properties.contains(p))
-            .count();
+        let mut counts = std::collections::HashMap::new();
+        for (name, value) in &back.properties {
+            *counts.entry((name, value)).or_insert(0usize) += 1;
+        }
+        let mut missing = 0usize;
+        for (name, value) in &source.properties {
+            match counts.get_mut(&(name, value)) {
+                Some(count) if *count > 0 => *count -= 1,
+                _ => missing += 1,
+            }
+        }
         field(
             "properties",
             "changed",
-            format!("{missing} fields missing or different"),
+            format!("{missing} fields missing or different; count, values, or order changed"),
         )
+    });
+    let coords_valid = [source, back].into_iter().all(|structure| {
+        structure.positions.as_ref().is_none_or(|positions| {
+            positions.len() == structure.atomic_numbers.len()
+                && positions.iter().flatten().all(|x| x.is_finite())
+        })
     });
     let coords = presence(
         "coordinates",
         source.positions.is_some(),
         back.positions.is_some(),
     );
-    out.push(coords.unwrap_or_else(|| {
-        let moved = match (&source.positions, &back.positions) {
-            (Some(a), Some(b)) if a.len() == b.len() => a
-                .iter()
-                .zip(b)
-                .map(|(p, q)| (0..3).map(|k| (p[k] - q[k]).abs()).fold(0.0, f64::max))
-                .fold(0.0, f64::max),
-            (Some(_), Some(_)) => f64::INFINITY,
-            _ => 0.0,
-        };
-        if moved <= 1e-3 {
-            field("coordinates", "preserved", String::new())
-        } else if moved.is_finite() {
-            field("coordinates", "changed", format!("max shift {moved:.4} Å"))
+    out.push(if !coords_valid {
+        field(
+            "coordinates",
+            "unverified",
+            "invalid coordinate values or count".into(),
+        )
+    } else {
+        coords.unwrap_or_else(|| {
+            let moved = match (&source.positions, &back.positions) {
+                (Some(a), Some(b)) if a.len() == b.len() => a
+                    .iter()
+                    .zip(b)
+                    .map(|(p, q)| (0..3).map(|k| (p[k] - q[k]).abs()).fold(0.0, f64::max))
+                    .fold(0.0, f64::max),
+                (Some(_), Some(_)) => f64::INFINITY,
+                _ => 0.0,
+            };
+            if moved <= 1e-3 {
+                field("coordinates", "preserved", String::new())
+            } else if moved.is_finite() {
+                field("coordinates", "changed", format!("max shift {moved:.4} Å"))
+            } else {
+                field(
+                    "coordinates",
+                    "unverified",
+                    "coordinate difference overflowed".into(),
+                )
+            }
+        })
+    });
+    out.push(optional_field(
+        "cell",
+        source.cell.as_ref(),
+        back.cell.as_ref(),
+        [source.cell.as_ref(), back.cell.as_ref()]
+            .into_iter()
+            .flatten()
+            .flat_map(|cell| cell.iter().flatten())
+            .all(|value| value.is_finite()),
+    ));
+    out.push(optional_field(
+        "formal_charges",
+        source.formal_charges.as_ref(),
+        back.formal_charges.as_ref(),
+        [source, back].into_iter().all(|s| {
+            s.formal_charges
+                .as_ref()
+                .is_none_or(|values| values.len() == s.atomic_numbers.len())
+        }),
+    ));
+    out.push(optional_field(
+        "partial_charges",
+        source.partial_charges.as_ref(),
+        back.partial_charges.as_ref(),
+        [source, back].into_iter().all(|s| {
+            s.partial_charges.as_ref().is_none_or(|values| {
+                values.len() == s.atomic_numbers.len() && values.iter().all(|v| v.is_finite())
+            })
+        }),
+    ));
+    out.push(optional_field(
+        "charge",
+        source.charge.as_ref(),
+        back.charge.as_ref(),
+        true,
+    ));
+    out.push(optional_field(
+        "multiplicity",
+        source.multiplicity.as_ref(),
+        back.multiplicity.as_ref(),
+        [source.multiplicity, back.multiplicity]
+            .into_iter()
+            .flatten()
+            .all(|v| v > 0),
+    ));
+    out.push(optional_field(
+        "energy",
+        source.energy_hartree.as_ref(),
+        back.energy_hartree.as_ref(),
+        [source.energy_hartree, back.energy_hartree]
+            .into_iter()
+            .flatten()
+            .all(f64::is_finite),
+    ));
+    out.push(optional_field(
+        "residues",
+        source.residues.as_ref(),
+        back.residues.as_ref(),
+        [source, back].into_iter().all(|s| {
+            s.residues
+                .as_ref()
+                .is_none_or(|values| values.len() == s.atomic_numbers.len())
+        }),
+    ));
+    let dimensionality = presence(
+        "dimensionality",
+        source.positions.is_some(),
+        back.positions.is_some(),
+    );
+    out.push(dimensionality.unwrap_or_else(|| {
+        if source.two_dimensional == back.two_dimensional {
+            field("dimensionality", "preserved", String::new())
         } else {
-            field("coordinates", "changed", "atom count differs".into())
+            field("dimensionality", "changed", String::new())
         }
     }));
     out
@@ -281,6 +505,17 @@ pub fn hub_check_structure_with_options(
     output_format: &str,
     options: &HubOptions,
     checks: HubCheckOptions,
+) -> HubCheckedRecord {
+    hub_check_structure_with_spec(index, source, output_format, options, checks.into())
+}
+
+/// Check one converted structure with extended metadata requirements.
+pub fn hub_check_structure_with_spec(
+    index: usize,
+    source: &HubStructure,
+    output_format: &str,
+    options: &HubOptions,
+    checks: HubCheckSpec,
 ) -> HubCheckedRecord {
     let mut record = HubCheckedRecord {
         index,
@@ -320,7 +555,7 @@ pub fn hub_check_structure_with_options(
             record.accepted = !diff
                 .aspects
                 .iter()
-                .any(|x| checks.chemical.rejects(x.status))
+                .any(|x| checks.base.chemical.rejects(x.status))
                 && !record
                     .fields
                     .iter()
@@ -329,7 +564,7 @@ pub fn hub_check_structure_with_options(
         }
         (Err(e), _) => {
             record.error = Some(format!("source graph: {e}"));
-            record.accepted = checks.chemical == HubCheckPolicy::ReportOnly
+            record.accepted = checks.base.chemical == HubCheckPolicy::ReportOnly
                 && !record
                     .fields
                     .iter()
@@ -337,7 +572,7 @@ pub fn hub_check_structure_with_options(
         }
         (_, Err(e)) => {
             record.error = Some(format!("read-back graph: {e}"));
-            record.accepted = checks.chemical == HubCheckPolicy::ReportOnly
+            record.accepted = checks.base.chemical == HubCheckPolicy::ReportOnly
                 && !record
                     .fields
                     .iter()
@@ -370,6 +605,20 @@ pub fn hub_convert_checked_with_options(
     options: &HubOptions,
     checks: HubCheckOptions,
 ) -> Result<HubCheckedConversion, HubError> {
+    hub_convert_checked_with_spec(input, input_format, output_format, options, checks.into())
+}
+
+/// Convert records with extended metadata preservation requirements.
+///
+/// The existing result's `policy` field contains only the chemical policy;
+/// retain or serialize `checks` separately to record field requirements.
+pub fn hub_convert_checked_with_spec(
+    input: &[u8],
+    input_format: &str,
+    output_format: &str,
+    options: &HubOptions,
+    checks: HubCheckSpec,
+) -> Result<HubCheckedConversion, HubError> {
     let out = hub_format(output_format)
         .ok_or_else(|| HubError::UnknownFormat(output_format.to_string()))?;
     if !out.write {
@@ -384,13 +633,13 @@ pub fn hub_convert_checked_with_options(
     let records: Vec<HubCheckedRecord> = structures
         .iter()
         .enumerate()
-        .map(|(i, s)| hub_check_structure_with_options(i, s, out.id, options, checks))
+        .map(|(i, s)| hub_check_structure_with_spec(i, s, out.id, options, checks))
         .collect();
     let accepted = records.iter().filter(|r| r.accepted).count();
     Ok(HubCheckedConversion {
         input_format: inp.id,
         output_format: out.id,
-        policy: checks.chemical,
+        policy: checks.base.chemical,
         rejected: records.len() - accepted,
         records,
         accepted,

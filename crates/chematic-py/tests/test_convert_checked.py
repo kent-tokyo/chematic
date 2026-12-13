@@ -57,3 +57,13 @@ def test_required_sdf_properties_reject_data_loss():
     assert result["rejected"] == 1
     assert result["output"] == ""
     assert any(f["field"] == "properties" and f["status"] == "lost" for f in result["records"][0]["fields"])
+
+
+def test_required_cell_rejects_vasp_to_xyz_loss():
+    vasp = "carbon\n1.0\n10 0 0\n0 10 0\n0 0 10\nC\n1\nDirect\n0 0 0\n"
+    legacy = chematic.convert_checked(vasp, "vasp", "xyz", policy="report_only")
+    assert legacy["accepted"] == 1
+    required = chematic.convert_checked(vasp, "vasp", "xyz", policy="report_only+cell")
+    assert required["accepted"] == 0
+    assert required["policy"] == "report_only+cell"
+    assert any(f["field"] == "cell" and f["status"] == "lost" for f in required["records"][0]["fields"])

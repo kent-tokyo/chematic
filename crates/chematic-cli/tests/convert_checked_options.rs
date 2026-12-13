@@ -302,3 +302,26 @@ fn required_sdf_properties_reject_data_loss() {
     assert_eq!(out.status.code(), Some(1), "{out:?}");
     assert!(out.stdout.is_empty());
 }
+
+#[test]
+fn required_cell_rejects_vasp_to_xyz_loss() {
+    let vasp = "carbon\n1.0\n10 0 0\n0 10 0\n0 0 10\nC\n1\nDirect\n0 0 0\n";
+    let args = [
+        "convert",
+        "--checked",
+        "--input-format",
+        "vasp",
+        "--output-format",
+        "xyz",
+        "--policy",
+    ];
+    let mut report = args.to_vec();
+    report.push("report_only");
+    let legacy = chematic(&report, vasp);
+    assert_eq!(legacy.status.code(), Some(0), "{legacy:?}");
+    let mut required = args.to_vec();
+    required.push("report_only+cell");
+    let rejected = chematic(&required, vasp);
+    assert_eq!(rejected.status.code(), Some(1), "{rejected:?}");
+    assert!(rejected.stdout.is_empty());
+}
