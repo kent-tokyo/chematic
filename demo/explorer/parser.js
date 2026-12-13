@@ -4,6 +4,15 @@
 const SMILES_COLUMN_CANDIDATES = ['smiles', 'SMILES', 'canonical_smiles', 'structure'];
 const NAME_COLUMN_CANDIDATES = ['name', 'Name', 'compound', 'id', 'ID'];
 
+/** A malformed CSV record and its one-based starting line. */
+export class CsvSyntaxError extends Error {
+  constructor(message, line) {
+    super(`${message} (record starts at line ${line})`);
+    this.name = 'CsvSyntaxError';
+    this.line = line;
+  }
+}
+
 /**
  * Incremental RFC4180-ish tokenizer. `push()` may end in the middle of an
  * escaped quote, CRLF, or quoted newline; completed rows are returned without
@@ -76,9 +85,11 @@ export class CsvStreamParser {
 
   finish() {
     const rows = [];
-    // A closing quote is valid at EOF; an unclosed quote is retained as field
-    // content, matching the historical best-effort parser rather than guessing
-    // a different row boundary.
+    // A closing quote is valid at EOF; an unclosed quote cannot be parsed
+    // without guessing where this record ends.
+    if (this.state === 'IN_QUOTED') {
+      throw new CsvSyntaxError('Unterminated quoted field', this.rowStartLine);
+    }
     if (this.field !== '' || this.row.length > 0 || this.state !== 'FIELD_START') {
       this._endRow(rows);
     }
