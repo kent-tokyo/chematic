@@ -1,7 +1,7 @@
 import { CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, parseSmiFileText, sdfEntryToRawRecord } from "./parser.js";
 import { applyFilters, buildComparator, renderTable } from "./table.js";
 import { exportToCsv, downloadCsv } from "./export.js";
-import { runSdfBatches } from "./sdf-batch.js";
+import { runSdfBatches, countSdfStereoWarnings } from "./sdf-batch.js";
 import {
   formatBatchOutcome,
   formatStreamingBatchOutcome,
@@ -372,6 +372,13 @@ function renderAll() {
     countEl.textContent = rendered === visible.length
       ? `${visible.length} of ${state.records.length} shown`
       : `${rendered} rendered of ${visible.length} matching (${state.records.length} loaded)`;
+  }
+
+  const warning = $("explorer-stereo-warning");
+  if (warning) {
+    const count = countSdfStereoWarnings(state.records);
+    warning.classList.toggle("hidden", count === 0);
+    warning.textContent = count ? `${count} loaded record${count === 1 ? " has" : "s have"} SDF stereochemistry warnings. Open a record to inspect them.` : "";
   }
 
   const retryButton = $("explorer-btn-retry-failed");
