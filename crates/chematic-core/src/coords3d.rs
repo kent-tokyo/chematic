@@ -68,10 +68,7 @@ impl Point3 {
     /// Euclidean distance to another point.
     #[inline]
     pub fn distance(&self, other: &Self) -> f64 {
-        let dx = self.x - other.x;
-        let dy = self.y - other.y;
-        let dz = self.z - other.z;
-        dx.hypot(dy).hypot(dz)
+        self.sub(other).norm()
     }
 
     /// Component-wise addition.
@@ -111,7 +108,13 @@ impl Point3 {
     /// Euclidean norm (length).
     #[inline]
     pub fn norm(&self) -> f64 {
-        self.x.hypot(self.y).hypot(self.z)
+        let squared = self.dot(self);
+        if squared.is_normal() {
+            squared.sqrt()
+        } else {
+            // The sum of squares may overflow or lose precision in the subnormal range.
+            self.x.hypot(self.y).hypot(self.z)
+        }
     }
 
     /// Normalize to a unit vector.
@@ -127,6 +130,10 @@ impl Point3 {
     pub fn try_normalize(&self) -> Option<Self> {
         if !self.is_finite() {
             return None;
+        }
+        let squared = self.dot(self);
+        if squared.is_normal() {
+            return Some(self.scale(1.0 / squared.sqrt()));
         }
         let scale = self.x.abs().max(self.y.abs()).max(self.z.abs());
         if scale == 0.0 {
