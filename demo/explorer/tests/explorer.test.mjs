@@ -500,3 +500,13 @@ assert.match(sdfEntryToRawRecord({ input_index: 1, status: 'rejected' }).sourceE
   const source = {input_index: 4, status: 'accepted', record: {name: 'ethanol', smiles: 'CCO', properties: {ID: 'A-1', Notes: 'line one\nline two'}}};
   assert.deepEqual(sdfEntryToRawRecord(source), {index: 4, name: 'ethanol', smiles: 'CCO', sourceProperties: {ID: 'A-1', Notes: 'line one\nline two'}});
 }
+
+{
+  const properties = {ID: 'x,1', Note: 'line one\n"quoted"', Formula: '=1+2'};
+  const rows = parseCsvText(exportToCsv([makeRecord({sourceProperties: properties})]));
+  const column = rows[0].indexOf('source_properties_json');
+  assert.ok(column >= 0);
+  assert.deepEqual(JSON.parse(rows[1][column]), properties);
+  const noProperties = parseCsvText(exportToCsv([makeRecord({sourceProperties: null})]));
+  assert.equal(noProperties[1][column], '');
+}
