@@ -12,6 +12,10 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.lib.evidence_io import read_json
 RESULTS = ROOT / "validation" / "results"
 SUMMARY = RESULTS / "mmff94-same-explicit-h-energy-current-main-v1.0.19-2026-09-23.json"
 ROWS = RESULTS / "mmff94-same-explicit-h-energy-current-main-v1.0.19-2026-09-23.jsonl"
@@ -29,7 +33,7 @@ ISSUE637_BEFORE = "v1.0.25-before-issue637-2026-09-25"
 def load_packet(stem: str) -> tuple[dict, list[dict]]:
     summary_path = RESULTS / f"{stem}.json"
     rows_path = RESULTS / f"{stem}.jsonl"
-    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    summary = read_json(summary_path)
     rows = [json.loads(line) for line in rows_path.read_text(encoding="utf-8").splitlines()]
     if hashlib.sha256(rows_path.read_bytes()).hexdigest() != summary.get("rows_artifact", {}).get("sha256"):
         raise ValueError(f"{rows_path.name}: rows artifact hash changed")
@@ -155,7 +159,7 @@ def require(condition: bool, message: str, errors: list[str]) -> None:
 def main() -> int:
     errors: list[str] = []
     try:
-        summary = json.loads(SUMMARY.read_text(encoding="utf-8"))
+        summary = read_json(SUMMARY)
     except (OSError, json.JSONDecodeError) as exc:
         print(f"MMFF94 current-energy evidence invalid: {exc}", file=sys.stderr)
         return 1
@@ -289,7 +293,7 @@ def main() -> int:
     )
 
     try:
-        gradient_summary = json.loads(GRADIENT_SUMMARY.read_text(encoding="utf-8"))
+        gradient_summary = read_json(GRADIENT_SUMMARY)
     except (OSError, json.JSONDecodeError) as exc:
         errors.append(f"gradient packet unreadable: {exc}")
         gradient_summary = {}

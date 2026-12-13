@@ -3,20 +3,15 @@
 import argparse
 import hashlib
 import json
-import os
 import platform
 import resource
 import time
 from pathlib import Path
 
-
-def paths_alias(first, second):
-    if first.resolve() == second.resolve():
-        return True
-    try:
-        return os.path.samefile(first, second)
-    except FileNotFoundError:
-        return False
+if __package__:
+    from .path_utilities import paths_alias
+else:
+    from path_utilities import paths_alias
 
 
 def main():

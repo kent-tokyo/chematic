@@ -19,6 +19,10 @@ from check_streaming_format_limits import GENERATED_PARSER_ENTRY_CATEGORIES
 
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.lib.evidence_io import read_json
 
 
 def main() -> int:
@@ -27,12 +31,12 @@ def main() -> int:
     kinds_path = ROOT / "validation" / "results" / f"streaming-parser-entry-failure-kinds-v{version}.json"
     errors: list[str] = []
     try:
-        evidence = json.loads(path.read_text(encoding="utf-8"))
+        evidence = read_json(path)
     except (OSError, json.JSONDecodeError) as exc:
         print(f"streaming parser-entry evidence read failure: {exc}", file=sys.stderr)
         return 1
     try:
-        kinds_evidence = json.loads(kinds_path.read_text(encoding="utf-8"))
+        kinds_evidence = read_json(kinds_path)
     except (OSError, json.JSONDecodeError) as exc:
         print(f"streaming parser-entry failure-kind evidence read failure: {exc}", file=sys.stderr)
         return 1

@@ -46,9 +46,7 @@ fn parse_extra_values(fields: &[&str]) -> Result<Vec<f64>, String> {
     let values: Vec<f64> = fields
         .iter()
         .map(|s| {
-            s.replace(['d', 'D'], "E")
-                .parse()
-                .map_err(|_| error("invalid extra value"))
+            crate::numeric_token::parse_fortran_float(s).map_err(|_| error("invalid extra value"))
         })
         .collect::<Result<_, _>>()?;
     if values.iter().any(|v| !v.is_finite()) {

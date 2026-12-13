@@ -10,6 +10,10 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.lib.evidence_io import read_json
 SCHEMA = ROOT / "docs" / "reference" / "release-metadata-schema.json"
 
 
@@ -35,8 +39,8 @@ def main() -> int:
         return 1
     metadata = ROOT / "release-metadata" / f"v{expected_version}.json"
     try:
-        document = json.loads(metadata.read_text(encoding="utf-8"))
-        schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+        document = read_json(metadata)
+        schema = read_json(SCHEMA)
     except (OSError, json.JSONDecodeError) as exc:
         print(f"release metadata read failure: {exc}", file=sys.stderr)
         return 1

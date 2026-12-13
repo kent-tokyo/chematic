@@ -142,10 +142,8 @@ fn parse_atom(row: &str) -> Result<QchemAtom, String> {
     };
     let mut position = [0.; 3];
     for (value, field) in position.iter_mut().zip(&fields[1..]) {
-        *value = field
-            .replace(['D', 'd'], "E")
-            .parse::<f64>()
-            .map_err(|_| "invalid coordinate")?;
+        *value =
+            crate::numeric_token::parse_fortran_float(field).map_err(|_| "invalid coordinate")?;
     }
     Ok(QchemAtom {
         atomic_number,

@@ -1,5 +1,5 @@
 use super::*;
-use pyo3::types::{PyBool, PyByteArray, PyBytes, PyInt, PyString};
+use pyo3::types::{PyBool, PyByteArray, PyBytes, PyString};
 
 fn record(row: &Bound<'_, PyAny>) -> PyResult<chematic_mol::PqrAtomRecord> {
     let dict = row
@@ -68,19 +68,6 @@ fn record(row: &Bound<'_, PyAny>) -> PyResult<chematic_mol::PqrAtomRecord> {
         }
     }
     super::materials::pydict_to_pqr_atom(dict)
-}
-
-fn output_limit(value: &Bound<'_, PyAny>) -> PyResult<usize> {
-    if value.is_instance_of::<PyBool>() || !value.is_instance_of::<PyInt>() {
-        return Err(PyValueError::new_err(
-            "max_output_bytes must be an integer excluding bool",
-        ));
-    }
-    let size: usize = value.extract()?;
-    if size == 0 || size > 64 * 1024 * 1024 {
-        return Err(PyValueError::new_err("max_output_bytes must be 1..=64 MiB"));
-    }
-    Ok(size)
 }
 
 /// Write explicit PQR atom fields without coordinate/charge/radius rounding.

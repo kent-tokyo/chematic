@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Pinned two-way Indigo RDFile interoperability and exact source-field checks."""
 import argparse
-import hashlib
 import itertools
 import json
 from pathlib import Path
@@ -12,12 +11,13 @@ import chematic
 from indigo import Indigo
 from rdkit import Chem, rdBase
 
+# Allow execution from outside the repository root.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_bytes as digest
+
 ROOT=Path(__file__).resolve().parents[2]
 FIXTURE=ROOT/'validation/openbabel_issues/rdfile/manifest.json'
 INDIGO_VERSION='1.46.0.0-gb36d38f52-aarch64-darwin-appleclang-17000013'
-
-
-def digest(data):return hashlib.sha256(data).hexdigest()
 
 
 def mol_key(smiles):

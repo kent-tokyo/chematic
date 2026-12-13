@@ -84,9 +84,7 @@ fn parse_atom(line: &str) -> Result<QchemAtom, String> {
         .atomic_number();
     let mut position = [0.; 3];
     for (value, field) in position.iter_mut().zip(&fields[1..]) {
-        *value = field
-            .replace(['D', 'd'], "E")
-            .parse::<f64>()
+        *value = crate::numeric_token::parse_fortran_float(field)
             .map_err(|_| err("invalid coordinate"))?;
         if !value.is_finite() {
             return Err(err("nonfinite coordinate"));

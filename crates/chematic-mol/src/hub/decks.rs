@@ -58,7 +58,7 @@ fn atoms(s: &HubStructure) -> Result<Vec<(Element, [f64; 3])>, String> {
 }
 
 fn number(t: &str) -> Option<f64> {
-    t.replace(['d', 'D'], "e").parse().ok()
+    crate::numeric_token::parse_fortran_float(t).ok()
 }
 
 // ---------------------------------------------------------------- GAMESS

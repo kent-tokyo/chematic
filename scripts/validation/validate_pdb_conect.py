@@ -7,9 +7,9 @@ all compared outputs are retained in a deterministic gzip packet.
 """
 import argparse
 import gzip
-import hashlib
 import itertools
 import json
+import sys
 import platform
 import random
 import subprocess
@@ -19,12 +19,12 @@ import chematic
 import chematic.chematic as extension
 from rdkit import Chem, RDLogger, rdBase
 
+# Allow execution from outside the repository root.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_bytes as sha
+
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / 'validation/rdkit_issues/pdb-conect/sulfur.pdb'
-
-
-def sha(data):
-    return hashlib.sha256(data).hexdigest()
 
 
 def graph(mol):

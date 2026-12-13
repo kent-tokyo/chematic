@@ -10,7 +10,7 @@ pub(super) fn check_line(
     n: usize,
     limits: &Gromos96ParseLimits,
 ) -> Result<(), Gromos96Error> {
-    if line.len() > limits.max_line_len || line.chars().any(|c| c.is_control() && c != '\t') {
+    if crate::line_limits::invalid_line(line, limits.max_line_len) {
         return Err(error(n, "line limit exceeded or control character"));
     }
     Ok(())

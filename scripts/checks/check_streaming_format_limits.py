@@ -28,6 +28,10 @@ from benchmark_version import workspace_version
 
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.lib.evidence_io import read_json
 FIXTURES = ROOT / "benchmarks" / "fixtures"
 SAFETY_CORPUS = ROOT / "validation" / "streaming_format_safety_cases.json"
 SAFETY_CATEGORIES = ROOT / "validation" / "streaming_format_safety_categories.json"
@@ -419,8 +423,8 @@ def main() -> int:
         return 1
 
     try:
-        corpus = json.loads(SAFETY_CORPUS.read_text(encoding="utf-8"))
-        categories = json.loads(SAFETY_CATEGORIES.read_text(encoding="utf-8"))
+        corpus = read_json(SAFETY_CORPUS)
+        categories = read_json(SAFETY_CATEGORIES)
     except (OSError, json.JSONDecodeError) as exc:
         print(f"streaming safety corpus read failure: {exc}", file=sys.stderr)
         return 1

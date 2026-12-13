@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Independent, pinned Open Babel #3028 residue-partition diagnostic."""
 import argparse
-import hashlib
 import itertools
 import json
 from pathlib import Path
@@ -11,12 +10,12 @@ import tempfile
 
 import chematic
 
+# Allow execution from outside the repository root.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_bytes as digest
+
 ROOT=Path(__file__).resolve().parents[2]
 FIXTURE=ROOT/'validation/openbabel_issues/mmcif/branched-residues.cif'
-
-
-def digest(data):
-    return hashlib.sha256(data).hexdigest()
 
 
 def pdb_records(text):
