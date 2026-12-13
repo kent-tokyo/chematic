@@ -258,6 +258,7 @@ pub use mdff::{
     MdffAtom, MdffRecord, parse_mdff, parse_mdff_with_ions, write_mdff, write_mdff_with_ions,
 };
 
+mod line_limits;
 pub mod mol2000;
 pub mod mol2_kekule;
 pub mod mol2_rmsd;

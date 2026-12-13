@@ -13,7 +13,7 @@ pub fn parse_tinker_xyz_with_limits(
         return Err(error(0, "input exceeds byte limit"));
     }
     for (i, line) in text.lines().enumerate() {
-        if line.len() > limits.max_line_len || line.chars().any(|c| c.is_control() && c != '\t') {
+        if crate::line_limits::invalid_line(line, limits.max_line_len) {
             return Err(error(
                 i + 1,
                 "line exceeds limit or contains control characters",

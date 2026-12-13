@@ -63,7 +63,7 @@ fn sections<'a>(
     let mut magic = false;
     let mut row_count = 0usize;
     for (i, raw) in text.lines().enumerate() {
-        if raw.len() > limits.max_line_len || raw.chars().any(|c| c.is_control() && c != '\t') {
+        if crate::line_limits::invalid_line(raw, limits.max_line_len) {
             return Err(error(
                 i + 1,
                 "line exceeds limit or contains control characters",
