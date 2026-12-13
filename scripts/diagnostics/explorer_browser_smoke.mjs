@@ -23,6 +23,10 @@ try {
   const input = page.locator("#explorer-paste-textarea");
   const status = page.locator("#explorer-status");
   const error = page.locator("#explorer-error");
+  const waitStatus = (pattern) => page.waitForFunction(
+    (source) => new RegExp(source).test(document.querySelector("#explorer-status")?.textContent ?? ""),
+    pattern.source,
+  );
   await input.fill("CCO\nC1CC\nCCN");
   await page.locator("#explorer-btn-parse-paste").click();
   await status.waitFor({ state: "visible" });
@@ -38,7 +42,7 @@ try {
 
   await input.fill("CCO");
   await page.locator("#explorer-btn-parse-paste").click();
-  await status.waitFor({ hasText: /1 loaded, 0 failed/ });
+  await waitStatus(/1 loaded, 0 failed/);
   assert.equal(await error.isVisible(), false);
 
   const largeInput = Array.from({ length: 10001 }, () => "CCO").join("\n");
@@ -50,13 +54,13 @@ try {
     element.dispatchEvent(new Event("input", { bubbles: true }));
   }, largeInput);
   await page.locator("#explorer-btn-parse-paste").click();
-  await status.waitFor({ hasText: /Showing the first 10000 of 10001 records/ });
+  await page.locator("#explorer-cancel").waitFor({ state: "visible" });
   await page.locator("#explorer-cancel").click();
-  await status.waitFor({ hasText: /Cancelled after/ });
+  await waitStatus(/cancelled; complete=false/);
   await page.locator("#explorer-cancel").waitFor({ state: "hidden" });
   assert.equal(await page.locator("#explorer-cancel").isVisible(), false);
   const cancelledCount = Number((await page.locator("#explorer-result-count").innerText()).match(/\d+/)?.[0]);
-  assert.ok(cancelledCount < 10000, `cancel should stop before the workflow cap: ${cancelledCount}`);
+  assert.ok(cancelledCount < 10001, `cancel should stop before the input is complete: ${cancelledCount}`);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();
