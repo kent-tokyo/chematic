@@ -41,7 +41,7 @@ use std::collections::BTreeMap;
 use chematic_core::{AtomIdx, Element, Molecule};
 use chematic_crystal::{CrystalError, Lattice};
 
-use crate::cif::{CifError, resolve_element, strip_cif_comment, strip_esd, tokenize_cif};
+use crate::cif::{CifError, resolve_element, strip_cif_comment, tokenize_cif};
 use crate::cif_symmetry::{self, CifSymmetryError, CifSymmetryOperation};
 use crate::hub::{MIN_BOND, max_bonds};
 use crate::space_group::SpaceGroupError;
@@ -169,6 +169,14 @@ pub enum CifMoleculeError {
     NeighborSearchTooLarge,
     /// An occupancy value is not finite and non-negative.
     InvalidOccupancy(String),
+    /// A coordinate loop ended partway through an atom-site row.
+    IncompleteAtomSiteRow {
+        row: usize,
+        expected: usize,
+        actual: usize,
+    },
+    /// A coordinate loop repeats a header, making column interpretation ambiguous.
+    DuplicateAtomSiteColumn { column: String },
     /// The filled cell would exceed [`CifMoleculeOptions::max_cell_atoms`].
     TooManyAtoms {
         /// Upper bound before merging special positions.
@@ -197,6 +205,14 @@ impl core::fmt::Display for CifMoleculeError {
                 write!(f, "CIF periodic neighbor search exceeds the bin limit")
             }
             Self::InvalidOccupancy(s) => write!(f, "invalid occupancy '{s}' in CIF"),
+            Self::IncompleteAtomSiteRow {
+                row,
+                expected,
+                actual,
+            } => write!(f, "atom-site row {row} has {actual} of {expected} values"),
+            Self::DuplicateAtomSiteColumn { column } => {
+                write!(f, "duplicate CIF atom-site column {column}")
+            }
             Self::TooManyAtoms { atoms, limit } => {
                 write!(
                     f,
@@ -274,7 +290,7 @@ pub fn cif_molecules(
     let tokens = first_block(tokenize_cif(&clean));
     let lattice = read_lattice(&tokens)?;
     let all_rows = read_rows(&tokens, &lattice)?;
-    let (rows, dropped) = select_disorder(all_rows, options.disorder);
+    let (rows, dropped) = select_disorder(all_rows, options.disorder)?;
     let operations = symmetry_operations(&tokens, &lattice, options.space_group_table)?;
     let atoms = fill_cell(&rows, &operations, &lattice, options.max_cell_atoms)?;
     check_neighbor_search(&atoms, &rows, &lattice, options.bond_tolerance)?;
@@ -371,7 +387,8 @@ fn read_lattice(tokens: &[String]) -> Result<Lattice, CifMoleculeError> {
     ];
     let mut v = [0.0; 6];
     for (slot, name) in v.iter_mut().zip(names) {
-        let token = tag_value(tokens, &[name]).ok_or(CifError::MissingCellParameters)?;
+        let dotted = name.replacen("_cell_", "_cell.", 1);
+        let token = tag_value(tokens, &[name, &dotted]).ok_or(CifError::MissingCellParameters)?;
         *slot = number(token)?;
     }
     Ok(Lattice::from_parameters(
@@ -379,12 +396,32 @@ fn read_lattice(tokens: &[String]) -> Result<Lattice, CifMoleculeError> {
     )?)
 }
 
+/// Parse a finite CIF real, retaining an exponent after the uncertainty.
+fn finite_cif_number(token: &str) -> Option<f64> {
+    let mut rebuilt = String::new();
+    let numeric = if let Some(open) = token.find('(') {
+        let close = token[open + 1..].find(')')? + open + 1;
+        let uncertainty = &token[open + 1..close];
+        if uncertainty.is_empty() || !uncertainty.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        let suffix = &token[close + 1..];
+        if !suffix.is_empty()
+            && (!suffix.starts_with(['e', 'E']) || token[..open].contains(['e', 'E']))
+        {
+            return None;
+        }
+        rebuilt.push_str(&token[..open]);
+        rebuilt.push_str(suffix);
+        rebuilt.as_str()
+    } else {
+        token
+    };
+    chematic_3d::xyz::parse_xyz_real(numeric).ok()
+}
+
 fn number(token: &str) -> Result<f64, CifError> {
-    strip_esd(token)
-        .parse::<f64>()
-        .ok()
-        .filter(|x| x.is_finite())
-        .ok_or_else(|| CifError::InvalidCoordinate(token.to_owned()))
+    finite_cif_number(token).ok_or_else(|| CifError::InvalidCoordinate(token.to_owned()))
 }
 
 /// Header positions of the coordinate loop.
@@ -429,8 +466,9 @@ impl Columns {
 }
 
 /// The first `loop_` whose headers give a full coordinate set.
-fn coordinate_loop(tokens: &[String]) -> Result<(Columns, usize), CifError> {
+fn coordinate_loop(tokens: &[String]) -> Result<(Columns, usize), CifMoleculeError> {
     let mut i = 0;
+    let mut partial_coordinates = false;
     while i < tokens.len() {
         if !tokens[i].eq_ignore_ascii_case("loop_") {
             i += 1;
@@ -439,15 +477,40 @@ fn coordinate_loop(tokens: &[String]) -> Result<(Columns, usize), CifError> {
         let mut j = i + 1;
         let mut headers = Vec::new();
         while j < tokens.len() && tokens[j].starts_with('_') {
-            headers.push(tokens[j].to_ascii_lowercase());
+            let header = tokens[j].to_ascii_lowercase();
+            headers.push(header.replacen("_atom_site.", "_atom_site_", 1));
             j += 1;
         }
         if let Some(c) = Columns::new(&headers) {
+            let mut seen = std::collections::HashSet::new();
+            for header in &headers {
+                if !seen.insert(header) {
+                    return Err(CifMoleculeError::DuplicateAtomSiteColumn {
+                        column: header.clone(),
+                    });
+                }
+            }
             return Ok((c, j));
         }
+        partial_coordinates |= headers.iter().any(|header| {
+            matches!(
+                header.as_str(),
+                "_atom_site_fract_x"
+                    | "_atom_site_fract_y"
+                    | "_atom_site_fract_z"
+                    | "_atom_site_cartn_x"
+                    | "_atom_site_cartn_y"
+                    | "_atom_site_cartn_z"
+            )
+        });
         i = j;
     }
-    Err(CifError::NoAtomSiteLoop)
+    Err(if partial_coordinates {
+        CifError::MissingCoordinateColumns
+    } else {
+        CifError::NoAtomSiteLoop
+    }
+    .into())
 }
 
 fn is_placeholder(s: &str) -> bool {
@@ -490,21 +553,25 @@ fn element_symbol(raw: &str) -> Result<Element, CifError> {
 fn read_rows(tokens: &[String], lattice: &Lattice) -> Result<Vec<RawRow>, CifMoleculeError> {
     let (c, start) = coordinate_loop(tokens)?;
     let mut rows = Vec::new();
-    for row in tokens[start..].chunks(c.width) {
+    for (row_index, row) in tokens[start..].chunks(c.width).enumerate() {
         let head = row[0].to_ascii_lowercase();
-        if row.len() < c.width
-            || head == "loop_"
-            || head.starts_with("data_")
-            || head.starts_with('_')
+        if head == "loop_" || head == "stop_" || head.starts_with("data_") || head.starts_with('_')
         {
             break;
+        }
+        if row.len() < c.width {
+            return Err(CifMoleculeError::IncompleteAtomSiteRow {
+                row: row_index + 1,
+                expected: c.width,
+                actual: row.len(),
+            });
         }
         if c.calc_flag
             .is_some_and(|i| row[i].eq_ignore_ascii_case("dum"))
         {
             continue;
         }
-        rows.push(raw_row(&c, row, lattice, rows.len())?);
+        rows.push(raw_row(&c, row, lattice, row_index)?);
     }
     if rows.is_empty() {
         return Err(CifError::NoAtomSiteLoop.into());
@@ -540,9 +607,8 @@ fn raw_row(
         None => 1.0,
         Some(s) if is_placeholder(s) => 1.0,
         Some(s) => {
-            let value = strip_esd(s)
-                .parse::<f64>()
-                .map_err(|_| CifMoleculeError::InvalidOccupancy(s.to_string()))?;
+            let value = finite_cif_number(s)
+                .ok_or_else(|| CifMoleculeError::InvalidOccupancy(s.to_string()))?;
             if !value.is_finite() || value < 0.0 {
                 return Err(CifMoleculeError::InvalidOccupancy(s.to_string()));
             }
@@ -569,9 +635,12 @@ fn raw_row(
 }
 
 /// Apply the disorder policy; returns kept rows and dropped labels.
-fn select_disorder(rows: Vec<RawRow>, policy: CifDisorderPolicy) -> (Vec<Row>, Vec<String>) {
+fn select_disorder(
+    rows: Vec<RawRow>,
+    policy: CifDisorderPolicy,
+) -> Result<(Vec<Row>, Vec<String>), CifMoleculeError> {
     if policy == CifDisorderPolicy::All {
-        return (rows.into_iter().map(|r| r.row).collect(), Vec::new());
+        return Ok((rows.into_iter().map(|r| r.row).collect(), Vec::new()));
     }
     // assembly -> group -> (summed occupancy, first row index)
     let mut score: BTreeMap<&str, BTreeMap<&str, (f64, usize)>> = BTreeMap::new();
@@ -583,6 +652,11 @@ fn select_disorder(rows: Vec<RawRow>, policy: CifDisorderPolicy) -> (Vec<Row>, V
                 .entry(g.as_str())
                 .or_insert((0.0, i));
             e.0 += r.occupancy;
+            if !e.0.is_finite() {
+                return Err(CifMoleculeError::InvalidOccupancy(
+                    "disorder group total overflow".into(),
+                ));
+            }
         }
     }
     let chosen: BTreeMap<String, String> = score
@@ -609,7 +683,7 @@ fn select_disorder(rows: Vec<RawRow>, policy: CifDisorderPolicy) -> (Vec<Row>, V
             dropped.push(r.row.label);
         }
     }
-    (kept, dropped)
+    Ok((kept, dropped))
 }
 
 fn symmetry_operations(
@@ -712,10 +786,15 @@ fn fill_cell(
             // Special positions, and files that list symmetry-generated
             // atoms as rows of their own: an image on an occupied site of
             // the same element is the same atom.
-            let same = grid.near(f).any(|k| {
-                rows[atoms[k].row].element == row.element
-                    && periodic_distance(lattice, atoms[k].fractional, f) < SITE_MERGE_ANGSTROM
-            });
+            let mut same = false;
+            for k in grid.near(f) {
+                if rows[atoms[k].row].element == row.element
+                    && sites_coincident(lattice, atoms[k].fractional, f)?
+                {
+                    same = true;
+                    break;
+                }
+            }
             if !same {
                 grid.insert(f, atoms.len());
                 atoms.push(CellAtom {
@@ -802,12 +881,60 @@ fn to_cart(lattice: &Lattice, f: [f64; 3]) -> [f64; 3] {
     [0, 1, 2].map(|k| f[0] * m[0][k] + f[1] * m[1][k] + f[2] * m[2][k])
 }
 
-fn periodic_distance(lattice: &Lattice, a: [f64; 3], b: [f64; 3]) -> f64 {
+fn sites_coincident(lattice: &Lattice, a: [f64; 3], b: [f64; 3]) -> Result<bool, CifMoleculeError> {
     let d = [0, 1, 2].map(|k| {
         let x = b[k] - a[k];
         x - x.round()
     });
-    norm(to_cart(lattice, d))
+    if norm(to_cart(lattice, d)) < SITE_MERGE_ANGSTROM {
+        return Ok(true);
+    }
+    // Any image inside the Cartesian cutoff must satisfy the reciprocal
+    // component bounds. This cheap rejection avoids exact searches for most
+    // distinct sites, while preserving skewed-cell cases.
+    let reciprocal = lattice.reciprocal_matrix();
+    if (0..3).any(|k| d[k].abs() > SITE_MERGE_ANGSTROM * norm(reciprocal[k])) {
+        return Ok(false);
+    }
+    // Search only images that can be within the merge cutoff, instead of
+    // enumerating the much larger box needed for a full minimum-image search.
+    let mut ranges = [(0i32, 0i32); 3];
+    let mut count = 1u64;
+    for k in 0..3 {
+        let bound = SITE_MERGE_ANGSTROM * norm(reciprocal[k]);
+        let lo = (-bound - d[k]).floor() - 1.0;
+        let hi = (bound - d[k]).ceil() + 1.0;
+        if !lo.is_finite()
+            || !hi.is_finite()
+            || lo < f64::from(i32::MIN)
+            || hi > f64::from(i32::MAX)
+        {
+            return Err(CifMoleculeError::NeighborSearchTooLarge);
+        }
+        ranges[k] = (lo as i32, hi as i32);
+        let width = (i64::from(ranges[k].1) - i64::from(ranges[k].0) + 1) as u64;
+        count = count
+            .checked_mul(width)
+            .ok_or(CifMoleculeError::NeighborSearchTooLarge)?;
+        if count > 1_000_000 {
+            return Err(CifMoleculeError::NeighborSearchTooLarge);
+        }
+    }
+    for x in ranges[0].0..=ranges[0].1 {
+        for y in ranges[1].0..=ranges[1].1 {
+            for z in ranges[2].0..=ranges[2].1 {
+                let image = [
+                    d[0] + f64::from(x),
+                    d[1] + f64::from(y),
+                    d[2] + f64::from(z),
+                ];
+                if norm(to_cart(lattice, image)) < SITE_MERGE_ANGSTROM {
+                    return Ok(true);
+                }
+            }
+        }
+    }
+    Ok(false)
 }
 
 fn norm(v: [f64; 3]) -> f64 {
