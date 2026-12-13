@@ -26,6 +26,7 @@ function parseRecord(raw, index) {
   if (raw.sourceError) {
     return {
       index: inputIndex,
+      sourceProperties: raw.sourceProperties ?? null,
       name,
       inputSmiles: raw.smiles || "",
       status: "error",
@@ -41,6 +42,7 @@ function parseRecord(raw, index) {
     mol = parseSmiles(raw.smiles);
     return {
       index: inputIndex,
+      sourceProperties: raw.sourceProperties ?? null,
       name,
       inputSmiles: raw.smiles,
       status: "ok",
@@ -54,6 +56,7 @@ function parseRecord(raw, index) {
   } catch (error) {
     return {
       index: inputIndex,
+      sourceProperties: raw.sourceProperties ?? null,
       name,
       inputSmiles: raw.smiles,
       status: "error",
