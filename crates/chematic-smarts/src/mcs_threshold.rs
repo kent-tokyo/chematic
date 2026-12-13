@@ -52,6 +52,15 @@ pub(super) fn find_threshold_mcs(
     valences: Option<Vec<Vec<u8>>>,
     needed: usize,
 ) -> McsOutcome {
+    // No candidate can be searched under an already exhausted bound.
+    if mols.iter().any(|mol| mol.bond_count() > 0) {
+        if config.max_search_nodes == Some(0) {
+            return McsOutcome::ResourceLimited(QueryMolecule::new());
+        }
+        if config.timeout_ms == Some(0) {
+            return McsOutcome::TimedOut(QueryMolecule::new());
+        }
+    }
     let ring_sets = if config.ring_matches_ring_only {
         mols.iter().map(|mol| find_sssr(mol)).collect()
     } else {
@@ -75,7 +84,7 @@ pub(super) fn find_threshold_mcs(
         best_score: (0, 0),
         deadline: config
             .timeout_ms
-            .map(|ms| Instant::now() + std::time::Duration::from_millis(ms)),
+            .and_then(|ms| Instant::now().checked_add(std::time::Duration::from_millis(ms))),
         nodes: 0,
         timed_out: false,
         limited: false,
@@ -99,7 +108,14 @@ pub(super) fn find_threshold_mcs(
             break;
         }
     }
-    let result = search.result(&order);
+    // No candidate was established before interruption. In particular, do
+    // not start the potentially expensive single-atom fallback after the
+    // deadline or a zero-node budget has already stopped the search.
+    let result = if search.best.is_none() && (search.limited || search.timed_out) {
+        QueryMolecule::new()
+    } else {
+        search.result(&order)
+    };
     if search.limited {
         McsOutcome::ResourceLimited(result)
     } else if search.timed_out {
@@ -127,15 +143,32 @@ impl Search<'_> {
         self.select_query(query);
         let all = self.targets.clone();
         (0..self.mols[query].bond_count()).any(|index| {
+            if self
+                .deadline
+                .is_some_and(|deadline| Instant::now() >= deadline)
+            {
+                self.timed_out = true;
+                return true;
+            }
             let bond = BondIdx(index as u32);
             self.add(bond);
             let found = self.containing(&all).is_some();
             self.remove(bond);
+            if self
+                .deadline
+                .is_some_and(|deadline| Instant::now() >= deadline)
+            {
+                self.timed_out = true;
+                return true;
+            }
             found
         })
     }
 
     fn search_query(&mut self, query: usize) {
+        if self.timed_out || self.limited {
+            return;
+        }
         self.select_query(query);
         let all: Vec<usize> = self.targets.clone();
         for index in 0..self.mols[query].bond_count() {

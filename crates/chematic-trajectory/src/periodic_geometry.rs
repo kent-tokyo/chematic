@@ -1,5 +1,5 @@
 //! Angles, torsions and bonded reconstruction under fully periodic boundaries.
-use crate::periodic::{PeriodicError, minimum_image};
+use crate::periodic::{PeriodicError, minimum_image, minimum_image_with_ambiguity};
 use chematic_core::{AtomIdx, BondOrder, Molecule};
 use std::collections::VecDeque;
 
@@ -71,7 +71,8 @@ pub fn torsion(
 
 /// Reconstruct each bonded component from minimum-image bonds. Each component
 /// retains its first atom's original position. The topology must contain
-/// physical bonds, and the nearest image of every bond must be unambiguous.
+/// physical bonds. When multiple images are equally close, this function
+/// chooses one; use [`reconstruct_molecules_checked`] to reject such cases.
 /// Cycles whose minimum-image bonds cannot close within `tolerance` fail.
 /// No relative placement between disconnected components is inferred.
 pub fn reconstruct_molecules(
@@ -139,6 +140,46 @@ pub fn reconstruct_molecules(
                     queue.push_back(j);
                 }
             }
+        }
+    }
+    Ok(result)
+}
+
+/// Failure of strict bonded reconstruction.
+#[derive(Debug)]
+pub enum CheckedReconstructionError {
+    Geometry(PeriodicGeometryError),
+    /// A bond has multiple nearest images within floating-point precision.
+    AmbiguousImage {
+        atoms: [AtomIdx; 2],
+    },
+}
+
+/// Reconstruct bonded components and reject ambiguous nearest images.
+///
+/// Squared image distances within 32 machine epsilons relative to the best
+/// distance are considered ambiguous, including exact half-cell ties. The
+/// same topology, limits and cycle checks as [`reconstruct_molecules`] apply.
+pub fn reconstruct_molecules_checked(
+    cell: [[f64; 3]; 3],
+    positions: &[[f64; 3]],
+    molecule: &Molecule,
+    tolerance: f64,
+    max_atoms: usize,
+    max_bonds: usize,
+) -> Result<Vec<[f64; 3]>, CheckedReconstructionError> {
+    let result = reconstruct_molecules(cell, positions, molecule, tolerance, max_atoms, max_bonds)
+        .map_err(CheckedReconstructionError::Geometry)?;
+    for (_, bond) in molecule.bonds() {
+        let a = bond.atom1;
+        let b = bond.atom2;
+        let (_, ambiguous) =
+            minimum_image_with_ambiguity(cell, positions[a.0 as usize], positions[b.0 as usize])
+                .map_err(|e| {
+                    CheckedReconstructionError::Geometry(PeriodicGeometryError::Periodic(e))
+                })?;
+        if ambiguous {
+            return Err(CheckedReconstructionError::AmbiguousImage { atoms: [a, b] });
         }
     }
     Ok(result)

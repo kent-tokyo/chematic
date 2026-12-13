@@ -50,7 +50,7 @@ function fakeReader(chunks, failure = null) {
   };
 }
 function parse(rows, start) {
-  return rows.map((row, i) => ({ index: start + i, status: row.smiles === 'bad' ? 'error' : 'ok', row }));
+  return rows.map((row, i) => ({ index: start + i, status: row.smiles === 'bad' ? 'error' : 'ok', row, sourceLine: row.sourceLine }));
 }
 async function run(chunks, options = {}) {
   const reader = options.reader || fakeReader(chunks);

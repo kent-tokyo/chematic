@@ -25,22 +25,50 @@ CORPUS = ROOT / 'validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi'
 
 
 def sample_corpus(lines, size, seed, exclude_seed=None):
+    if type(size) is not int or size <= 0:
+        raise ValueError('sample size must be a positive integer')
+    if size > len(lines):
+        raise ValueError('requested sample exceeds available rows')
     if exclude_seed is not None:
         excluded = set(random.Random(exclude_seed).sample(lines, min(size, len(lines))))
         lines = [line for line in lines if line not in excluded]
-    return random.Random(seed).sample(lines, min(size, len(lines)))
+    if size > len(lines):
+        raise ValueError('requested disjoint sample exceeds available rows')
+    return random.Random(seed).sample(lines, size)
+
+
+def coordinate_array(coords, expected_count=None):
+    """Require a nonempty finite N×3 numeric coordinate array."""
+    raw = np.asarray(coords)
+    if raw.ndim != 2 or raw.shape[1] != 3 or raw.shape[0] == 0:
+        raise ValueError('coordinates must have shape (N, 3), N > 0')
+    if raw.dtype.kind not in 'iuf':
+        raise ValueError('coordinates must contain real numeric values')
+    if expected_count is not None and raw.shape[0] != expected_count:
+        raise ValueError('coordinate count differs from atom count')
+    result = np.asarray(raw, dtype=float)
+    if not np.isfinite(result).all():
+        raise ValueError('coordinates must be finite')
+    return result
 
 
 def rmsd(reference, trial):
     """Fixed-index RMSD after optimal translation and proper rotation."""
-    a = np.asarray(trial, dtype=float)
-    b = np.asarray(reference, dtype=float)
-    a = a - a.mean(axis=0)
-    b = b - b.mean(axis=0)
-    u, _, vt = np.linalg.svd(a.T @ b)
-    flip = np.eye(3)
-    flip[2, 2] = -1.0 if np.linalg.det(u @ vt) < 0 else 1.0
-    return float(np.sqrt(np.mean(np.sum((a @ u @ flip @ vt - b) ** 2, axis=1))))
+    a = coordinate_array(trial)
+    b = coordinate_array(reference, len(a))
+    try:
+        with np.errstate(over='raise', invalid='raise', divide='raise'):
+            a = a - a.mean(axis=0)
+            b = b - b.mean(axis=0)
+            u, _, vt = np.linalg.svd(a.T @ b)
+            flip = np.eye(3)
+            flip[2, 2] = -1.0 if np.linalg.det(u @ vt) < 0 else 1.0
+            value = float(np.sqrt(np.mean(np.sum((a @ u @ flip @ vt - b) ** 2, axis=1))))
+    except (FloatingPointError, np.linalg.LinAlgError) as exc:
+        raise ValueError('cannot compute finite aligned RMSD') from exc
+    if not np.isfinite(value):
+        raise ValueError('cannot compute finite aligned RMSD')
+    return value
 
 
 
@@ -54,8 +82,10 @@ def symmetry_rmsd(mol, reference, trial, max_matches=10000):
     if any(a.GetAtomicNum() == 1 for a in heavy_mol.GetAtoms()):
         raise ValueError('explicit hydrogen remains after RemoveHs')
     n = heavy_mol.GetNumAtoms()
-    if len(reference) != n or len(trial) != n or max_matches < 1:
-        raise ValueError('invalid coordinates or automorphism limit')
+    if type(max_matches) is not int or not 1 <= max_matches < 2_147_483_647:
+        raise ValueError('invalid automorphism limit')
+    reference = coordinate_array(reference, n)
+    trial = coordinate_array(trial, n)
     matches = list(heavy_mol.GetSubstructMatches(
         heavy_mol, uniquify=False, useChirality=True, maxMatches=max_matches + 1))
     truncated = len(matches) > max_matches
@@ -80,6 +110,9 @@ def symmetry_rmsd(mol, reference, trial, max_matches=10000):
     matches = [match for match in matches[:max_matches] if preserves_labels(match)]
     identity = tuple(range(n))
     if identity not in matches:
+        if len(matches) >= max_matches:
+            matches.pop()
+            truncated = True
         matches.append(identity)
     maps = [list(enumerate(match)) for match in matches]
     def with_coords(coords):
@@ -92,6 +125,8 @@ def symmetry_rmsd(mol, reference, trial, max_matches=10000):
         return copy
     value = rdMolAlign.GetBestRMS(with_coords(trial), with_coords(reference),
                                   map=maps, numThreads=1)
+    if not np.isfinite(value) or value < 0:
+        raise ValueError('cannot compute finite symmetry RMSD')
     return float(value), len(matches), truncated
 
 def labels(mol):
@@ -116,6 +151,7 @@ def labels(mol):
 
 
 def inferred_labels(template, coords):
+    coords = coordinate_array(coords, template.GetNumAtoms())
     m = Chem.Mol(template)
     m.RemoveAllConformers()
     conf = Chem.Conformer(m.GetNumAtoms())
@@ -199,7 +235,7 @@ def main():
         except Exception as exc:
             result['excluded'].append({'index': index, 'smiles': smiles,
                                        'reason': f'oracle_error: {type(exc).__name__}: {exc}'})
-    args.output.write_text(json.dumps(result, indent=1) + '\n')
+    args.output.write_text(json.dumps(result, indent=1, allow_nan=False) + '\n')
     ok = [r for r in result['cases'] if r['status'] == 'ok']
     print('cases', len(result['cases']), 'ok', len(ok), 'excluded', len(result['excluded']))
     for name in ('rdkit_stereo', 'chematic_stereo'):

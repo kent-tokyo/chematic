@@ -16,6 +16,7 @@ pub(crate) mod clock;
 pub mod conformer;
 pub mod conformer_prune;
 pub mod constraints;
+pub mod coordinate_comparison;
 pub mod coords;
 pub mod descriptors_3d;
 pub mod determine_bonds;
@@ -72,6 +73,11 @@ pub use conformer_prune::{
 };
 pub use constraints::{
     AngleConstraint, BondConstraint, ConstraintSet, build_constraints, satisfy_constraints,
+};
+pub use coordinate_comparison::{
+    AtomDisplacement, CoordinateComparison, CoordinateComparisonError, DisplacementCutoff,
+    MAX_COMPARISON_ATOMS, MAX_COMPARISON_THRESHOLDS, compare_coordinates,
+    compare_coordinates_weighted,
 };
 pub use determine_bonds::{
     DetermineError, MAX_ATOMS as DETERMINE_BONDS_MAX_ATOMS, determine_bonds,

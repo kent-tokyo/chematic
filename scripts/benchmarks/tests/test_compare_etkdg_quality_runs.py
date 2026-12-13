@@ -27,7 +27,7 @@ def sample():
             {
                 "index": 0,
                 "smiles": "C",
-                "expected_stereo": {},
+                "expected_stereo": {"a:0": "R"},
                 "rdkit_stereo": stereo,
                 "status": "ok",
                 "max_unaligned_delta_A": 0.02,

@@ -31,8 +31,9 @@ def graph_matches(smiles):
     if mol is None:
         raise ValueError("RDKit could not parse the input")
     other = chematic.from_smiles(smiles)
-    atoms = [a.GetAtomicNum() for a in mol.GetAtoms()]
-    if atoms != [a[1] for a in other.atom_table]:
+    atoms = [(a.GetAtomicNum(), a.GetFormalCharge(), a.GetIsAromatic(), a.GetDegree())
+             for a in mol.GetAtoms()]
+    if atoms != [(a[1], a[2], a[3], a[5]) for a in other.atom_table]:
         return mol, False
     bonds = sorted((min(b.GetBeginAtomIdx(), b.GetEndAtomIdx()),
                     max(b.GetBeginAtomIdx(), b.GetEndAtomIdx()), str(b.GetBondType()))
@@ -44,6 +45,8 @@ def graph_matches(smiles):
 def close_heavy_pairs(mol, coords, threshold=0.6):
     """Flag d < threshold * (vdW radius_i + radius_j), excluding <=3 bonds."""
     from rdkit import Chem
+    if not math.isfinite(threshold) or threshold <= 0:
+        raise ValueError("clash threshold must be finite and positive")
     if len(coords) != mol.GetNumAtoms() or any(
             len(p) != 3 or not all(math.isfinite(v) for v in p) for p in coords):
         raise ValueError("invalid coordinates")
@@ -60,6 +63,8 @@ def close_heavy_pairs(mol, coords, threshold=0.6):
                 continue
             cutoff = threshold * (table.GetRvdw(ai.GetAtomicNum()) + table.GetRvdw(aj.GetAtomicNum()))
             distance = math.dist(coords[i], coords[j])
+            if not math.isfinite(cutoff) or not math.isfinite(distance):
+                raise ValueError("non-finite clash calculation")
             if distance < cutoff:
                 pairs.append({"atoms": [j, i], "distance": distance, "cutoff": cutoff})
     return pairs
@@ -69,6 +74,49 @@ def geometry(mol, conformers):
     stereo = stereo_violations_strict(mol, conformers)
     return [{"stereo": result, "close_heavy_pairs": close_heavy_pairs(mol, coords)}
             for result, coords in zip(stereo, conformers, strict=True)]
+
+
+def validate_success(output, atom_count, max_conformers):
+    """Check worker output before treating an arm as successfully assessed."""
+    conformers = output.get("optimized")
+    statuses = output.get("status")
+    if not isinstance(conformers, list) or not conformers or len(conformers) > max_conformers:
+        raise ValueError("successful worker has invalid conformer count")
+    if not isinstance(statuses, list) or len(statuses) != len(conformers):
+        raise ValueError("status count differs from conformer count")
+    if any(type(status) is not int for status in statuses):
+        raise ValueError("conformer status must be an integer")
+    for coords in conformers:
+        if not isinstance(coords, (list, tuple)) or len(coords) != atom_count:
+            raise ValueError("coordinate count differs from atom count")
+        for point in coords:
+            if not isinstance(point, (list, tuple)) or len(point) != 3:
+                raise ValueError("coordinate must be a 3-vector")
+            if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in point):
+                raise ValueError("coordinates must be finite numbers")
+
+
+def evaluate_arm(arm, row, mol, confs, timeout, seed):
+    """Keep one arm's errors from erasing the other arm's evidence."""
+    try:
+        output = bench.run(arm, row, confs, timeout, seed)
+        if not isinstance(output, dict) or output.get("outcome") not in (
+                "ok", "timeout", "error", "force_field_unsupported", "unsupported", "embedding_failed"):
+            raise ValueError("invalid worker outcome")
+        if output.get("ff") is not None and not isinstance(output["ff"], str):
+            raise ValueError("force field name must be a string")
+        if output.get("error") is not None and not isinstance(output["error"], str):
+            raise ValueError("worker error must be a string")
+        entry = {"outcome": output["outcome"], "force_field": output.get("ff"),
+                 "error": output.get("error")}
+        if output["outcome"] == "ok":
+            validate_success(output, mol.GetNumAtoms(), confs)
+            entry["conformers"] = geometry(mol, output["optimized"])
+            entry["status"] = output["status"]
+            entry["converged"] = sum(status == 0 for status in output["status"])
+        return entry
+    except Exception as error:
+        return {"outcome": "diagnostic_error", "error": f"{type(error).__name__}: {error}"}
 
 
 def main():
@@ -81,8 +129,12 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--timeout", type=float, default=120)
     args = parser.parse_args()
-    if args.confs <= 0 or args.timeout <= 0:
-        parser.error("candidate count and timeout must be positive")
+    if args.confs <= 0 or not math.isfinite(args.timeout) or args.timeout <= 0:
+        parser.error("candidate count and finite timeout must be positive")
+    if not 0 <= args.seed <= 2_147_483_647:
+        parser.error("seed must fit the nonnegative signed 32-bit range")
+    if args.sdf.resolve() == args.output.resolve():
+        parser.error("output must not overwrite the input SDF")
     os.environ["RAYON_NUM_THREADS"] = "1"
     os.environ["OMP_NUM_THREADS"] = "1"
     os.environ["OPENBLAS_NUM_THREADS"] = "1"
@@ -92,10 +144,12 @@ def main():
         parser.error("empty or unreadable SDF")
     rows = []
     for ref in refs:
-        smiles = ref.GetProp("smiles")
-        row = {"name": ref.GetProp("_Name"), "smiles": smiles, "arms": {}}
+        row = {"name": ref.GetProp("_Name") if ref.HasProp("_Name") else "",
+               "smiles": ref.GetProp("smiles") if ref.HasProp("smiles") else "", "arms": {}}
         try:
-            mol, same_graph = graph_matches(smiles)
+            if not row["name"].strip() or not row["smiles"].strip():
+                raise ValueError("missing molecule name or SMILES")
+            mol, same_graph = graph_matches(row["smiles"])
             row["declared_atoms"] = [a.GetIdx() for a in mol.GetAtoms()
                                      if a.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED]
             row["declared_bonds"] = [b.GetIdx() for b in mol.GetBonds()
@@ -105,13 +159,7 @@ def main():
                 row["error"] = "atom order or bond representation differs between engines"
             else:
                 for arm in ARMS:
-                    output = bench.run(arm, row, args.confs, args.timeout, args.seed)
-                    entry = {"outcome": output["outcome"], "force_field": output.get("ff"),
-                             "error": output.get("error")}
-                    if output["outcome"] == "ok":
-                        entry["conformers"] = geometry(mol, output["optimized"])
-                        entry["converged"] = sum(status == 0 for status in output["status"])
-                    row["arms"][arm] = entry
+                    row["arms"][arm] = evaluate_arm(arm, row, mol, args.confs, args.timeout, args.seed)
         except Exception as error:
             row["error"] = f"{type(error).__name__}: {error}"
         rows.append(row)

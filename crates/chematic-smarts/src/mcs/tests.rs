@@ -2,6 +2,17 @@ use super::*;
 use chematic_smiles::parse;
 
 #[test]
+fn enormous_timeout_does_not_overflow_deadline() {
+    let a = parse("CC").unwrap();
+    let config = McsConfig {
+        timeout_ms: Some(u64::MAX),
+        ..Default::default()
+    };
+    let outcome = find_mcs_with_config_checked(&[&a, &a], &config);
+    assert!(matches!(outcome, McsOutcome::Exhaustive(_)));
+}
+
+#[test]
 fn bond_reach_bound_counts_cycles_and_preserves_ties() {
     let mol = parse("C1CC1C").unwrap();
     let mols = [&mol, &mol];
