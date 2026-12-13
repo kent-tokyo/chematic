@@ -8,7 +8,6 @@ installed wheel and record its hash separately.
 import argparse
 import hashlib
 import importlib.metadata
-import io
 import json
 import math
 import os
@@ -21,37 +20,14 @@ from pathlib import Path
 
 import chematic
 
-
-def paths_alias(first, second):
-    # resolve() catches relative paths and symlinks, samefile catches hard links.
-    if first.resolve() == second.resolve():
-        return True
-    try:
-        return os.path.samefile(first, second)
-    except FileNotFoundError:
-        return False
+if __package__:
+    from .path_utilities import paths_alias, read_sample
+else:
+    from path_utilities import paths_alias, read_sample
 
 
 def read_input_sample(path, limit):
-    # Hash the complete source but retain only the requested sample. Universal
-    # newlines preserve the previous bytes.splitlines behavior for CR/LF input.
-    rows = []
-    with path.open('rb') as source:
-        before = os.fstat(source.fileno())
-        digest = hashlib.file_digest(source, 'sha256').hexdigest()
-        source.seek(0)
-        with io.TextIOWrapper(source, encoding='utf-8', errors='surrogateescape', newline=None) as text:
-            for line in text:
-                fields = line.encode('utf-8', errors='surrogateescape').split()
-                if fields:
-                    rows.append(fields[0].decode('utf-8'))
-                    if len(rows) == limit:
-                        break
-            after = os.fstat(text.buffer.fileno())
-        identity = lambda stat: (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
-        if identity(before) != identity(after):
-            raise RuntimeError('input changed while reading the benchmark sample')
-    return rows, digest
+    return read_sample(path, limit, 'input')
 
 
 def summarize_query_timings(samples):

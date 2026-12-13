@@ -3,8 +3,12 @@
 import argparse
 import json
 import math
-import os
 from pathlib import Path
+
+if __package__:
+    from .path_utilities import paths_alias
+else:
+    from path_utilities import paths_alias
 
 
 def compare(baseline, candidate):
@@ -98,15 +102,6 @@ def compare(baseline, candidate):
             data[i]["symmetry_mappings_truncated"] for i in shared
         )
     return result
-
-
-def paths_alias(first, second):
-    if first.resolve() == second.resolve():
-        return True
-    try:
-        return os.path.samefile(first, second)
-    except FileNotFoundError:
-        return False
 
 
 def main():

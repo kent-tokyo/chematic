@@ -8,7 +8,6 @@ wheel's native extension is hashed against the installed extension before timing
 import argparse
 import hashlib
 import importlib.metadata
-import io
 import json
 import math
 import os
@@ -19,6 +18,11 @@ import sys
 import time
 import zipfile
 from pathlib import Path
+
+if __package__:
+    from .path_utilities import paths_alias, read_sample
+else:
+    from path_utilities import paths_alias, read_sample
 
 PATTERNS = ["c1ccccc1", "[OH]c", "C(=O)N", "[#7;R]", "[CX3](=O)[OX2H1]", "[NX3;H2,H1;!$(NC=O)]", "c1ccc2ccccc2c1", "[#6]~[#7]~[#6]=[#8]"]
 
@@ -34,33 +38,8 @@ def stats(samples):
     return {"median_ms": statistics.median(ordered), "p95_ms": ordered[math.ceil(len(ordered) * .95) - 1], "samples": len(ordered)}
 
 
-def paths_alias(first, second):
-    if first.resolve() == second.resolve():
-        return True
-    try:
-        return os.path.samefile(first, second)
-    except FileNotFoundError:
-        return False
-
-
 def read_corpus_sample(path, limit):
-    rows = []
-    with path.open('rb') as source:
-        before = os.fstat(source.fileno())
-        corpus_sha256 = hashlib.file_digest(source, 'sha256').hexdigest()
-        source.seek(0)
-        with io.TextIOWrapper(source, encoding='utf-8', errors='surrogateescape', newline=None) as text:
-            for line in text:
-                fields = line.encode('utf-8', errors='surrogateescape').split()
-                if fields:
-                    rows.append(fields[0].decode('utf-8'))
-                    if len(rows) == limit:
-                        break
-            after = os.fstat(text.buffer.fileno())
-        identity = lambda stat: (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
-        if identity(before) != identity(after):
-            raise RuntimeError('corpus changed while reading the benchmark sample')
-    return rows, corpus_sha256
+    return read_sample(path, limit, 'corpus')
 
 
 def main():
