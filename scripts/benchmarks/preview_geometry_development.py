@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Compare coarse preview diagnostics with a separate development screen."""
 import argparse
-import hashlib
 import json
+import sys
 import platform
 from pathlib import Path
 
@@ -13,9 +13,9 @@ from rdkit import Chem, rdBase
 from platinum_development_probe import graph_matches
 from platinum_geometry import check_geometry, prepare_geometry_checks
 
-
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+# Keep direct execution independent of the current directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_file as digest
 
 
 def main():
