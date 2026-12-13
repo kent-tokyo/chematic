@@ -11,11 +11,12 @@ import platform
 import subprocess
 from collections import Counter
 from pathlib import Path
+import sys
 from typing import Any
 
-
-def digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+# Allow direct execution from any working directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_file as digest
 
 
 def read_rows(path: Path, smiles: list[str], query_count: int) -> list[dict[str, Any]]:

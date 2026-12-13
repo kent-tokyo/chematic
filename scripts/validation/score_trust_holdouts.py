@@ -9,7 +9,6 @@ not an independent chemistry truth.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import importlib.util
 import json
 import math
@@ -17,17 +16,18 @@ import platform
 import tempfile
 from collections import Counter
 from pathlib import Path
+import sys
 
 import chematic
 from rdkit import Chem, rdBase
 from rdkit.Chem import AllChem, rdFMCS
 
+# Allow direct execution from any working directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_file as sha
+
 ROOT = Path(__file__).resolve().parents[2]
 BASE = ROOT / "validation/trust_holdouts/v1"
-
-
-def sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def rows(name: str) -> list[dict]:

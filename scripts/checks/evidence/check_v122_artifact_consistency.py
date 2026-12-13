@@ -7,7 +7,6 @@ remote responses; the dated records preserve the earlier live measurements.
 from __future__ import annotations
 
 import base64
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -17,6 +16,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 from scripts.release.check_pypi_dist import PYTHONS_BEFORE_1_3_4, check_layout
+
+from scripts.lib.evidence_io import sha256_file as digest
 
 RESULTS = ROOT / 'validation/results'
 REGISTRY = RESULTS / 'published-benchmark-wheel-registry-verification-2026-11-21.json'
@@ -55,10 +56,6 @@ EXPECTED_GATES = {
 def require(condition, message):
     if not condition:
         raise ValueError(message)
-
-
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def check_measurements(mcs, speed):
