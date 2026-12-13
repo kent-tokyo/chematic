@@ -7,21 +7,13 @@
 //! All descriptors except LabuteASA operate on the heavy-atom subgraph
 //! (hydrogen atoms excluded from path/distance calculations).
 
+use crate::heavy_graph::{bfs_from, heavy_indices};
 use rustc_hash::{FxHashMap, FxHashSet};
-use std::collections::VecDeque;
 use std::f64::consts::PI;
 
 use chematic_core::{AtomIdx, BondOrder, Molecule, implicit_hcount};
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
-
-/// Indices of all heavy (non-hydrogen) atoms.
-fn heavy_indices(mol: &Molecule) -> Vec<usize> {
-    mol.atoms()
-        .filter(|(_, a)| a.element.atomic_number() != 1)
-        .map(|(idx, _)| idx.0 as usize)
-        .collect()
-}
 
 /// Compact heavy-atom adjacency shared by distance-based indices.
 struct HeavyAdjacency {
@@ -91,27 +83,6 @@ fn heavy_degrees(mol: &Molecule) -> Vec<u32> {
                 .count() as u32
         })
         .collect()
-}
-
-/// BFS shortest-path distances from `start` in the heavy-atom subgraph.
-/// Returns `usize::MAX` for disconnected pairs or hydrogen atoms.
-fn bfs_from(mol: &Molecule, start: usize, heavy_set: &FxHashSet<usize>) -> Vec<usize> {
-    let n = mol.atom_count();
-    let mut dist = vec![usize::MAX; n];
-    dist[start] = 0;
-    let mut queue = VecDeque::new();
-    queue.push_back(start);
-    while let Some(cur) = queue.pop_front() {
-        let d = dist[cur];
-        for (nb, _) in mol.neighbors(AtomIdx(cur as u32)) {
-            let ni = nb.0 as usize;
-            if heavy_set.contains(&ni) && dist[ni] == usize::MAX {
-                dist[ni] = d + 1;
-                queue.push_back(ni);
-            }
-        }
-    }
-    dist
 }
 
 /// Connectivity delta (degree in heavy-atom graph) for atom `idx`.

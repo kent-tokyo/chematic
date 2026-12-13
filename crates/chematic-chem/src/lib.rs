@@ -31,6 +31,7 @@ pub mod formula;
 pub mod gasteiger;
 pub mod genotox;
 pub mod hash;
+mod heavy_graph;
 pub mod hydrogen;
 pub mod ifg;
 pub mod isotope_distribution;
