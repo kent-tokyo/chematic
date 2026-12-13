@@ -260,6 +260,15 @@ fn compare_impl(
             aligned: distance(a, c)?,
         });
     }
+    summarize_displacements(displacements, weights, cutoffs, alignment)
+}
+
+fn summarize_displacements(
+    displacements: Vec<AtomDisplacement>,
+    weights: &[f64],
+    cutoffs: &[f64],
+    alignment: AlignResult,
+) -> Result<CoordinateComparison, CoordinateComparisonError> {
     let raw: Vec<_> = displacements.iter().map(|d| d.raw).collect();
     let max_weight = weights.iter().copied().fold(0.0, f64::max);
     let weight_sum: f64 = weights.iter().map(|w| w / max_weight).sum();
