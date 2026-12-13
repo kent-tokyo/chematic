@@ -25,14 +25,14 @@ import pathlib
 import subprocess
 import sys
 
-import numpy as np
+if __package__:
+    from .format_comparison import close
+else:
+    from format_comparison import close
 
 PROBE = "target/release/examples/cssr_probe"
 
 
-def close(a, b, tol):
-    a, b = np.asarray(a, float), np.asarray(b, float)
-    return a.shape == b.shape and bool(np.all(np.abs(a - b) <= tol))
 
 
 def chemfiles_check(path, row, counts, notes):

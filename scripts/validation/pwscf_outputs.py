@@ -27,7 +27,10 @@ import sys
 import tarfile
 import urllib.request
 
-import numpy as np
+if __package__:
+    from .format_comparison import close
+else:
+    from format_comparison import close
 
 PROBE = "target/release/examples/pwscf_probe"
 COMMIT = "15288d079e9cddf9028477aa0fe16068824296c9"
@@ -47,9 +50,6 @@ def corpus(cache):
     return sorted(root.glob("test-suite/pw_*/benchmark.out*"))
 
 
-def close(a, b, tol):
-    a, b = np.asarray(a, float), np.asarray(b, float)
-    return a.shape == b.shape and bool(np.all(np.abs(a - b) <= tol))
 
 
 def has_results(frame):

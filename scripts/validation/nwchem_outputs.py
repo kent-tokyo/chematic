@@ -25,7 +25,10 @@ import sys
 import time
 import urllib.request
 
-import numpy as np
+if __package__:
+    from .format_comparison import close
+else:
+    from format_comparison import close
 
 CCLIB_COMMIT = "1ed6fb7b7d0b95f2767c12071e22841e18bb845e"
 PROBE = "target/release/examples/nwchem_probe"
@@ -53,9 +56,6 @@ def corpus(cache):
     return files
 
 
-def close(a, b, tol):
-    a, b = np.asarray(a, float), np.asarray(b, float)
-    return a.shape == b.shape and bool(np.all(np.abs(a - b) <= tol))
 
 
 def subsequence(values, ref):
