@@ -48,6 +48,43 @@ fn match_config() -> chematic_smarts::MatchConfig {
     }
 }
 
+fn checked_exists(
+    query: &chematic_smarts::QueryMolecule,
+    mol: &Molecule,
+    budget: u32,
+) -> chematic_smarts::MatchOutcome {
+    let mut config = match_config();
+    config.max_visit_budget = Some(u64::from(budget));
+    chematic_smarts::with_perceived_target(mol, |target| {
+        let rings = chematic_perception::find_sssr(target);
+        chematic_smarts::has_match_bounded(query, target, &rings, &config)
+    })
+}
+
+fn checked_matches(
+    query: &chematic_smarts::QueryMolecule,
+    mol: &Molecule,
+    budget: u32,
+) -> (Vec<Vec<u32>>, bool) {
+    let mut config = match_config();
+    config.max_visit_budget = Some(u64::from(budget));
+    chematic_smarts::with_perceived_target(mol, |target| {
+        let rings = chematic_perception::find_sssr(target);
+        let (matches, exhausted) = chematic_smarts::find_matches_with_rings_and_config_checked(
+            query, target, &rings, &config,
+        );
+        let ordered = matches
+            .into_iter()
+            .map(|m| {
+                let mut pairs: Vec<(usize, u32)> = m.iter().map(|(q, t)| (*q, t.0)).collect();
+                pairs.sort_unstable();
+                pairs.into_iter().map(|(_, t)| t).collect()
+            })
+            .collect();
+        (ordered, exhausted)
+    })
+}
+
 /// A parsed molecule.
 #[wasm_bindgen]
 pub struct Mol {
@@ -122,30 +159,158 @@ impl Mol {
         chematic_chem::rotatable_bond_count(&self.inner)
     }
 
+    /// Quantitative estimate of drug-likeness, using the same implementation
+    /// as the full package.
+    pub fn qed(&self) -> f64 {
+        chematic_chem::qed(&self.inner)
+    }
+
+    /// Whether this molecule passes the same Lipinski rules as the full build.
+    #[wasm_bindgen(js_name = lipinskiPasses)]
+    pub fn lipinski_passes(&self) -> bool {
+        chematic_chem::lipinski_passes(&self.inner)
+    }
+
+    /// Monoisotopic mass, in daltons.
+    #[wasm_bindgen(js_name = exactMass)]
+    pub fn exact_mass(&self) -> f64 {
+        chematic_chem::exact_mass(&self.inner)
+    }
+
+    /// Number of non-hydrogen atoms.
+    #[wasm_bindgen(js_name = heavyAtomCount)]
+    pub fn heavy_atom_count(&self) -> usize {
+        chematic_chem::heavy_atom_count(&self.inner)
+    }
+
+    /// Number of rings in the SSSR.
+    #[wasm_bindgen(js_name = ringCount)]
+    pub fn ring_count(&self) -> usize {
+        chematic_chem::ring_count(&self.inner)
+    }
+
+    /// Number of aromatic rings in the SSSR.
+    #[wasm_bindgen(js_name = aromaticRingCount)]
+    pub fn aromatic_ring_count(&self) -> usize {
+        chematic_chem::aromatic_ring_count(&self.inner)
+    }
+
+    /// Number of heavy atoms other than carbon.
+    #[wasm_bindgen(js_name = numHeteroatoms)]
+    pub fn num_heteroatoms(&self) -> usize {
+        chematic_chem::num_heteroatoms(&self.inner)
+    }
+
+    /// Fraction of carbon atoms that are sp3 hybridized.
+    pub fn fsp3(&self) -> f64 {
+        chematic_chem::fsp3(&self.inner)
+    }
+
+    /// Sum of atom formal charges.
+    #[wasm_bindgen(js_name = formalChargeSum)]
+    pub fn formal_charge_sum(&self) -> i32 {
+        chematic_chem::formal_charge_sum(&self.inner)
+    }
+
+    /// Wildman-Crippen molar refractivity.
+    #[wasm_bindgen(js_name = molarRefractivity)]
+    pub fn molar_refractivity(&self) -> f64 {
+        chematic_chem::molar_refractivity(&self.inner)
+    }
+
+    /// Whether the molecule passes Veber's criteria.
+    #[wasm_bindgen(js_name = veberPasses)]
+    pub fn veber_passes(&self) -> bool {
+        chematic_chem::veber_passes(&self.inner)
+    }
+
+    /// Whether the molecule passes Egan's criteria.
+    #[wasm_bindgen(js_name = eganPasses)]
+    pub fn egan_passes(&self) -> bool {
+        chematic_chem::egan_passes(&self.inner)
+    }
+
+    /// Whether the molecule passes Ghose's criteria.
+    #[wasm_bindgen(js_name = ghosePasses)]
+    pub fn ghose_passes(&self) -> bool {
+        chematic_chem::ghose_passes(&self.inner)
+    }
+
+    /// Whether the molecule passes the REOS filter.
+    #[wasm_bindgen(js_name = reosPasses)]
+    pub fn reos_passes(&self) -> bool {
+        chematic_chem::reos_passes(&self.inner)
+    }
+
+    /// Search-page descriptor subset as JSON, with the same four-decimal
+    /// rounding as the full package. PAINS is intentionally not computed.
+    #[wasm_bindgen(js_name = searchDescriptorsJson)]
+    pub fn search_descriptors_json(&self) -> String {
+        format!(
+            "{{\"mw\":{:.4},\"logP\":{:.4},\"tpsa\":{:.4},\"hbd\":{},\"hba\":{},\"rotatableBonds\":{},\"qed\":{:.4},\"lipinskiPasses\":{}}}",
+            self.molecular_weight(),
+            self.log_p(),
+            self.tpsa(),
+            self.hbd(),
+            self.hba(),
+            self.rotatable_bonds(),
+            self.qed(),
+            self.lipinski_passes()
+        )
+    }
+
     /// Whether the SMARTS pattern occurs in the molecule (RDKit
     /// `HasSubstructMatch` semantics). Throws on invalid SMARTS.
     #[wasm_bindgen(js_name = hasSubstructure)]
     pub fn has_substructure(&self, smarts: &str) -> Result<bool, JsValue> {
-        let query = parse_query(smarts)?;
-        let mut config = match_config();
-        config.max_matches = Some(1);
-        Ok(!chematic_smarts::find_matches_perceived(&query, &self.inner, &config).is_empty())
+        self.has_substructure_with_budget(smarts, MAX_SMARTS_VISITS as u32)
     }
 
-    /// Unique matches of a SMARTS pattern: an array of `Uint32Array`s, each
-    /// the target atom indices in query-atom order.
+    /// Like `hasSubstructure`, with a caller-specified visit budget (at most
+    /// one million). Throws when the search cannot decide within that budget.
+    #[wasm_bindgen(js_name = hasSubstructureWithBudget)]
+    pub fn has_substructure_with_budget(&self, smarts: &str, budget: u32) -> Result<bool, JsValue> {
+        if u64::from(budget) > MAX_SMARTS_VISITS {
+            return Err(err("SMARTS visit budget exceeds the maximum"));
+        }
+        let query = parse_query(smarts)?;
+        match checked_exists(&query, &self.inner, budget) {
+            chematic_smarts::MatchOutcome::Found => Ok(true),
+            chematic_smarts::MatchOutcome::NotFound => Ok(false),
+            chematic_smarts::MatchOutcome::BudgetExhausted => {
+                Err(err("SMARTS visit budget exhausted"))
+            }
+        }
+    }
+
+    /// Up to 10,000 unique matches of a SMARTS pattern: an array of
+    /// `Uint32Array`s containing target atom indices in query-atom order.
+    /// Throws if the visit budget is exhausted before this cap is reached.
     #[wasm_bindgen(js_name = substructureMatches)]
     pub fn substructure_matches(&self, smarts: &str) -> Result<js_sys::Array, JsValue> {
+        self.substructure_matches_with_budget(smarts, MAX_SMARTS_VISITS as u32)
+    }
+
+    /// Like `substructureMatches`, with a caller-specified visit budget.
+    /// Throws instead of returning partial results if that budget is exhausted.
+    /// As in `substructureMatches`, results are capped at 10,000 matches.
+    #[wasm_bindgen(js_name = substructureMatchesWithBudget)]
+    pub fn substructure_matches_with_budget(
+        &self,
+        smarts: &str,
+        budget: u32,
+    ) -> Result<js_sys::Array, JsValue> {
+        if u64::from(budget) > MAX_SMARTS_VISITS {
+            return Err(err("SMARTS visit budget exceeds the maximum"));
+        }
         let query = parse_query(smarts)?;
-        let matches = chematic_smarts::find_matches_perceived(&query, &self.inner, &match_config());
+        let (matches, exhausted) = checked_matches(&query, &self.inner, budget);
+        if exhausted {
+            return Err(err("SMARTS visit budget exhausted"));
+        }
         Ok(matches
             .into_iter()
-            .map(|m| {
-                let mut pairs: Vec<(usize, u32)> = m.iter().map(|(q, t)| (*q, t.0)).collect();
-                pairs.sort_unstable();
-                let atoms: Vec<u32> = pairs.into_iter().map(|(_, t)| t).collect();
-                JsValue::from(js_sys::Uint32Array::from(atoms.as_slice()))
-            })
+            .map(|atoms| JsValue::from(js_sys::Uint32Array::from(atoms.as_slice())))
             .collect())
     }
 
@@ -177,16 +342,24 @@ pub fn tanimoto(a: &[u8], b: &[u8]) -> Result<f64, JsValue> {
     if a.len() != b.len() {
         return Err(err("fingerprints differ in length"));
     }
-    let (mut both, mut any) = (0u32, 0u32);
+    let (mut both, mut any) = (0u64, 0u64);
     for (x, y) in a.iter().zip(b) {
-        both += (x & y).count_ones();
-        any += (x | y).count_ones();
+        both += u64::from((x & y).count_ones());
+        any += u64::from((x | y).count_ones());
     }
     Ok(if any == 0 {
         0.0
     } else {
-        f64::from(both) / f64::from(any)
+        both as f64 / any as f64
     })
+}
+
+/// ECFP4 Tanimoto similarity for two SMILES strings, matching the full build.
+#[wasm_bindgen(js_name = tanimotoSmiles)]
+pub fn tanimoto_smiles(first: &str, second: &str) -> Result<f64, JsValue> {
+    let a = parse_smiles(first)?;
+    let b = parse_smiles(second)?;
+    Ok(chematic_fp::tanimoto_ecfp4(&a.inner, &b.inner))
 }
 
 /// SMARTS patterns compiled once and matched against many molecules.
@@ -220,6 +393,35 @@ impl SmartsSet {
             .into_iter()
             .map(|i| i as u32)
             .collect()
+    }
+
+    /// Match each pattern with the supplied per-pattern visit budget. Throws
+    /// with the pattern index if a search is inconclusive, returning no partial
+    /// result list. `matches` retains its existing unbounded behavior.
+    #[wasm_bindgen(js_name = matchesWithBudget)]
+    pub fn matches_with_budget(&self, mol: &Mol, budget: u32) -> Result<Vec<u32>, JsValue> {
+        if u64::from(budget) > MAX_SMARTS_VISITS {
+            return Err(err("SMARTS visit budget exceeds the maximum"));
+        }
+        let mut config = match_config();
+        config.max_visit_budget = Some(u64::from(budget));
+        chematic_smarts::with_perceived_target(&mol.inner, |target| {
+            let rings = chematic_perception::find_sssr(target);
+            let mut found = Vec::new();
+            for i in 0..self.inner.len() {
+                let query = self.inner.query(i).expect("index within set");
+                match chematic_smarts::has_match_bounded(query, target, &rings, &config) {
+                    chematic_smarts::MatchOutcome::Found => found.push(i as u32),
+                    chematic_smarts::MatchOutcome::NotFound => {}
+                    chematic_smarts::MatchOutcome::BudgetExhausted => {
+                        return Err(err(format_args!(
+                            "SMARTS visit budget exhausted for pattern {i}"
+                        )));
+                    }
+                }
+            }
+            Ok(found)
+        })
     }
 }
 

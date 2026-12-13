@@ -658,6 +658,7 @@ dependencies = [
  "chematic-depict",
  "chematic-fp",
  "chematic-mol",
+ "chematic-perception",
  "chematic-smarts",
  "chematic-smiles",
  "js-sys",
