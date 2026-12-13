@@ -71,18 +71,7 @@ fn issue(
     Ok(())
 }
 
-/// Inspect one in-memory source without silently changing it.
-///
-/// Each row and section is subject to `limits`. `max_issues` bounds the
-/// diagnostic vector; exceeding any limit returns an error, not a partial
-/// report. The audit only covers the listed syntax/identity checks and is not
-/// a replacement for the MOL2 parser or checked conversion.
-pub fn audit_mol2(
-    input: &str,
-    limits: &Mol2ParseLimits,
-    max_issues: usize,
-) -> Result<Mol2AuditReport, Mol2Error> {
-    use Mol2AuditKind as K;
+fn check_input_bounds(input: &str, limits: &Mol2ParseLimits) -> Result<(), Mol2Error> {
     bound("input bytes", input.len(), limits.max_input_bytes)?;
     let mut lines = 0usize;
     let mut sections = 0usize;
@@ -99,10 +88,192 @@ pub fn audit_mol2(
             bound("sections", sections, limits.max_sections)?;
         }
     }
+    Ok(())
+}
+
+fn audit_atom_row(
+    text: &str,
+    line_no: usize,
+    issues: &mut Vec<Mol2AuditIssue>,
+    max_issues: usize,
+    atom_ids: &mut HashSet<u32>,
+) -> Result<(), Mol2Error> {
+    use Mol2AuditKind as K;
+    let fields: Vec<_> = text.split_whitespace().take(9).collect();
+    if fields.len() < 6 {
+        issue(issues, max_issues, line_no, K::ShortAtomRow)?;
+        return Ok(());
+    }
+    match fields[0].parse::<u32>() {
+        Ok(id) if id > 0 => {
+            if !atom_ids.insert(id) {
+                issue(issues, max_issues, line_no, K::DuplicateAtomId)?;
+            }
+        }
+        _ => issue(issues, max_issues, line_no, K::InvalidAtomId)?,
+    }
+    for value in &fields[2..5] {
+        match value.parse::<f64>() {
+            Err(_) => issue(issues, max_issues, line_no, K::InvalidCoordinate)?,
+            Ok(v) if !v.is_finite() => issue(issues, max_issues, line_no, K::NonFiniteCoordinate)?,
+            _ => (),
+        }
+    }
+    if fields
+        .get(6)
+        .is_some_and(|value| value.parse::<u32>().is_err())
+    {
+        issue(issues, max_issues, line_no, K::InvalidSubstructureId)?;
+    }
+    if let Some(value) = fields.get(8) {
+        match value.parse::<f64>() {
+            Err(_) => issue(issues, max_issues, line_no, K::InvalidPartialCharge)?,
+            Ok(v) if !v.is_finite() => {
+                issue(issues, max_issues, line_no, K::NonFinitePartialCharge)?
+            }
+            _ => (),
+        }
+    }
+    Ok(())
+}
+
+fn audit_bond_row(
+    text: &str,
+    line_no: usize,
+    issues: &mut Vec<Mol2AuditIssue>,
+    max_issues: usize,
+    bond_ids: &mut HashSet<u32>,
+    bond_pairs: &mut HashSet<(u32, u32)>,
+    endpoints: &mut Vec<(usize, u32, u32)>,
+) -> Result<(), Mol2Error> {
+    use Mol2AuditKind as K;
+    let fields: Vec<_> = text.split_whitespace().take(4).collect();
+    if fields.len() < 4 {
+        issue(issues, max_issues, line_no, K::ShortBondRow)?;
+        return Ok(());
+    }
+    match fields[0].parse::<u32>() {
+        Ok(id) if id > 0 => {
+            if !bond_ids.insert(id) {
+                issue(issues, max_issues, line_no, K::DuplicateBondId)?;
+            }
+        }
+        _ => issue(issues, max_issues, line_no, K::InvalidBondId)?,
+    }
+    let pair = fields[1]
+        .parse::<u32>()
+        .ok()
+        .zip(fields[2].parse::<u32>().ok());
+    match pair {
+        Some((a, b)) if a > 0 && b > 0 => {
+            if a == b {
+                issue(issues, max_issues, line_no, K::SelfBond)?;
+            }
+            let pair = (a.min(b), a.max(b));
+            if !bond_pairs.insert(pair) {
+                issue(issues, max_issues, line_no, K::DuplicateBond)?;
+            }
+            endpoints.push((line_no, a, b));
+        }
+        _ => issue(issues, max_issues, line_no, K::InvalidBondEndpoint)?,
+    }
+    if !matches!(
+        fields[3],
+        "1" | "1.5" | "2" | "3" | "4" | "am" | "ar" | "un" | "du" | "nc"
+    ) {
+        issue(issues, max_issues, line_no, K::UnknownBondType)?;
+    }
+    Ok(())
+}
+
+#[derive(Default)]
+struct AuditSections {
+    molecules: usize,
+    atoms: usize,
+    bonds: usize,
+}
+
+impl AuditSections {
+    fn record(
+        &mut self,
+        section: &str,
+        line: usize,
+        issues: &mut Vec<Mol2AuditIssue>,
+        max_issues: usize,
+    ) -> Result<bool, Mol2Error> {
+        use Mol2AuditKind as K;
+        let is_molecule = section.eq_ignore_ascii_case("MOLECULE");
+        let (count, kind) = if is_molecule {
+            (&mut self.molecules, K::MultipleMolecules)
+        } else if section.eq_ignore_ascii_case("ATOM") {
+            (&mut self.atoms, K::DuplicateAtomSection)
+        } else if section.eq_ignore_ascii_case("BOND") {
+            (&mut self.bonds, K::DuplicateBondSection)
+        } else {
+            return Ok(false);
+        };
+        *count += 1;
+        if *count > 1 {
+            issue(issues, max_issues, line, kind)?;
+        }
+        Ok(is_molecule)
+    }
+}
+
+fn check_summary(
+    sections: &AuditSections,
+    (atom_rows, bond_rows): (usize, usize),
+    declared: Option<(usize, usize)>,
+    count_line: Option<usize>,
+    issues: &mut Vec<Mol2AuditIssue>,
+    max_issues: usize,
+) -> Result<(), Mol2Error> {
+    use Mol2AuditKind as K;
+    if sections.molecules == 0 {
+        issue(issues, max_issues, 0, K::MissingMolecule)?;
+    }
+    if sections.atoms == 0 {
+        issue(issues, max_issues, 0, K::MissingAtomSection)?;
+    }
+    if sections.molecules > 0 && count_line.is_none() {
+        issue(issues, max_issues, 0, K::InvalidCounts)?;
+    }
+    if let Some((atoms, bonds)) = declared {
+        if atoms != atom_rows {
+            issue(
+                issues,
+                max_issues,
+                count_line.unwrap_or(0),
+                K::AtomCountMismatch,
+            )?;
+        }
+        if bonds != bond_rows {
+            issue(
+                issues,
+                max_issues,
+                count_line.unwrap_or(0),
+                K::BondCountMismatch,
+            )?;
+        }
+    }
+    Ok(())
+}
+
+/// Inspect one in-memory source without silently changing it.
+///
+/// Each row and section is subject to `limits`. `max_issues` bounds the
+/// diagnostic vector; exceeding any limit returns an error, not a partial
+/// report. The audit only covers the listed syntax/identity checks and is not
+/// a replacement for the MOL2 parser or checked conversion.
+pub fn audit_mol2(
+    input: &str,
+    limits: &Mol2ParseLimits,
+    max_issues: usize,
+) -> Result<Mol2AuditReport, Mol2Error> {
+    use Mol2AuditKind as K;
+    check_input_bounds(input, limits)?;
     let mut issues = Vec::new();
-    let mut molecule_count = 0usize;
-    let mut atom_section_count = 0usize;
-    let mut bond_section_count = 0usize;
+    let mut sections = AuditSections::default();
     let mut atom_rows = 0usize;
     let mut bond_rows = 0usize;
     let mut count_line = None;
@@ -121,28 +292,14 @@ pub fn audit_mol2(
             .is_some_and(|prefix| prefix.eq_ignore_ascii_case("@<TRIPOS>"))
         {
             section = &text[9..];
-            if section.eq_ignore_ascii_case("MOLECULE") {
-                molecule_count += 1;
+            if sections.record(section, line_no, &mut issues, max_issues)? {
                 after_molecule = 0;
-                if molecule_count > 1 {
-                    issue(&mut issues, max_issues, line_no, K::MultipleMolecules)?;
-                }
-            } else if section.eq_ignore_ascii_case("ATOM") {
-                atom_section_count += 1;
-                if atom_section_count > 1 {
-                    issue(&mut issues, max_issues, line_no, K::DuplicateAtomSection)?;
-                }
-            } else if section.eq_ignore_ascii_case("BOND") {
-                bond_section_count += 1;
-                if bond_section_count > 1 {
-                    issue(&mut issues, max_issues, line_no, K::DuplicateBondSection)?;
-                }
             }
             continue;
         }
         if section.eq_ignore_ascii_case("MOLECULE") {
             after_molecule += 1;
-            if molecule_count == 1 && after_molecule == 2 {
+            if sections.molecules == 1 && after_molecule == 2 {
                 count_line = Some(line_no);
                 let mut fields = text.split_whitespace();
                 declared = fields
@@ -161,111 +318,29 @@ pub fn audit_mol2(
         if section.eq_ignore_ascii_case("ATOM") {
             atom_rows += 1;
             bound("atom records", atom_rows, limits.max_atoms)?;
-            let fields: Vec<_> = text.split_whitespace().take(9).collect();
-            if fields.len() < 6 {
-                issue(&mut issues, max_issues, line_no, K::ShortAtomRow)?;
-                continue;
-            }
-            match fields[0].parse::<u32>() {
-                Ok(id) if id > 0 => {
-                    if !atom_ids.insert(id) {
-                        issue(&mut issues, max_issues, line_no, K::DuplicateAtomId)?;
-                    }
-                }
-                _ => issue(&mut issues, max_issues, line_no, K::InvalidAtomId)?,
-            }
-            for value in &fields[2..5] {
-                match value.parse::<f64>() {
-                    Err(_) => issue(&mut issues, max_issues, line_no, K::InvalidCoordinate)?,
-                    Ok(v) if !v.is_finite() => {
-                        issue(&mut issues, max_issues, line_no, K::NonFiniteCoordinate)?
-                    }
-                    _ => (),
-                }
-            }
-            if fields
-                .get(6)
-                .is_some_and(|value| value.parse::<u32>().is_err())
-            {
-                issue(&mut issues, max_issues, line_no, K::InvalidSubstructureId)?;
-            }
-            if let Some(value) = fields.get(8) {
-                match value.parse::<f64>() {
-                    Err(_) => issue(&mut issues, max_issues, line_no, K::InvalidPartialCharge)?,
-                    Ok(v) if !v.is_finite() => {
-                        issue(&mut issues, max_issues, line_no, K::NonFinitePartialCharge)?
-                    }
-                    _ => (),
-                }
-            }
+            audit_atom_row(text, line_no, &mut issues, max_issues, &mut atom_ids)?;
         } else if section.eq_ignore_ascii_case("BOND") {
             bond_rows += 1;
             bound("bond records", bond_rows, limits.max_bonds)?;
-            let fields: Vec<_> = text.split_whitespace().take(4).collect();
-            if fields.len() < 4 {
-                issue(&mut issues, max_issues, line_no, K::ShortBondRow)?;
-                continue;
-            }
-            match fields[0].parse::<u32>() {
-                Ok(id) if id > 0 => {
-                    if !bond_ids.insert(id) {
-                        issue(&mut issues, max_issues, line_no, K::DuplicateBondId)?;
-                    }
-                }
-                _ => issue(&mut issues, max_issues, line_no, K::InvalidBondId)?,
-            }
-            let pair = fields[1]
-                .parse::<u32>()
-                .ok()
-                .zip(fields[2].parse::<u32>().ok());
-            match pair {
-                Some((a, b)) if a > 0 && b > 0 => {
-                    if a == b {
-                        issue(&mut issues, max_issues, line_no, K::SelfBond)?;
-                    }
-                    let pair = (a.min(b), a.max(b));
-                    if !bond_pairs.insert(pair) {
-                        issue(&mut issues, max_issues, line_no, K::DuplicateBond)?;
-                    }
-                    endpoints.push((line_no, a, b));
-                }
-                _ => issue(&mut issues, max_issues, line_no, K::InvalidBondEndpoint)?,
-            }
-            if !matches!(
-                fields[3],
-                "1" | "1.5" | "2" | "3" | "4" | "am" | "ar" | "un" | "du" | "nc"
-            ) {
-                issue(&mut issues, max_issues, line_no, K::UnknownBondType)?;
-            }
-        }
-    }
-    if molecule_count == 0 {
-        issue(&mut issues, max_issues, 0, K::MissingMolecule)?;
-    }
-    if atom_section_count == 0 {
-        issue(&mut issues, max_issues, 0, K::MissingAtomSection)?;
-    }
-    if molecule_count > 0 && count_line.is_none() {
-        issue(&mut issues, max_issues, 0, K::InvalidCounts)?;
-    }
-    if let Some((atoms, bonds)) = declared {
-        if atoms != atom_rows {
-            issue(
+            audit_bond_row(
+                text,
+                line_no,
                 &mut issues,
                 max_issues,
-                count_line.unwrap_or(0),
-                K::AtomCountMismatch,
-            )?;
-        }
-        if bonds != bond_rows {
-            issue(
-                &mut issues,
-                max_issues,
-                count_line.unwrap_or(0),
-                K::BondCountMismatch,
+                &mut bond_ids,
+                &mut bond_pairs,
+                &mut endpoints,
             )?;
         }
     }
+    check_summary(
+        &sections,
+        (atom_rows, bond_rows),
+        declared,
+        count_line,
+        &mut issues,
+        max_issues,
+    )?;
     for (line, a, b) in endpoints {
         if !atom_ids.contains(&a) || !atom_ids.contains(&b) {
             issue(&mut issues, max_issues, line, K::MissingBondAtom)?;
