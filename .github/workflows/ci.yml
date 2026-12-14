@@ -153,6 +153,8 @@ jobs:
           python3 scripts/checks/check_v1029_accuracy_packet.py
           python3 scripts/generators/generate_compatibility_dashboard.py --output /tmp/compatibility-dashboard.md
           diff -u docs/reference/compatibility-dashboard.md /tmp/compatibility-dashboard.md
+      - name: Published artifact download retries
+        run: python3 -m unittest scripts.tests.test_download_pypi_artifact -v
       - name: Release channel verification record
         run: |
           python3 scripts/checks/evidence/check_release_channel_evidence.py

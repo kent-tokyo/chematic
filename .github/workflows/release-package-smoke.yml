@@ -21,7 +21,7 @@ jobs:
   python-wheel-runtime:
     name: Python wheel runtime (${{ matrix.os }} / ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -39,14 +39,15 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v6
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Wait for the version on this runner's PyPI index
-        run: python scripts/release/wait_for_pypi_version.py "${{ inputs.version }}"
+      - name: Download the published wheel for this runner
+        env:
+          CHEMATIC_RELEASE_VERSION: ${{ inputs.version }}
+        shell: bash
+        run: python scripts/release/download_pypi_artifact.py "$CHEMATIC_RELEASE_VERSION" --dest published-wheel
       - name: Install published wheel
         shell: bash
         run: |
           python -m pip install --disable-pip-version-check --require-hashes -r .github/requirements/numpy.txt
-          python -m pip download --disable-pip-version-check --only-binary=:all: --no-deps \
-            -d published-wheel "chematic==${{ inputs.version }}"
           python -m pip install --disable-pip-version-check --no-deps published-wheel/chematic-*.whl
       - name: Run published runtime smoke
         run: python scripts/release/release_package_smoke.py --version "${{ inputs.version }}" --output "release-package-smoke-${{ runner.os }}.json"
