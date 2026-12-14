@@ -1,0 +1,126 @@
+{
+  "rdkit": "2025.09.3",
+  "geometry": "two atoms at (0,0,0) and (1,0,0); second atom natural carbon",
+  "cases": [
+    {
+      "atomic_number": 1,
+      "isotope": 2,
+      "pmi2": 1.7248628094453462,
+      "radius": 0.350690715683285
+    },
+    {
+      "atomic_number": 1,
+      "isotope": 3,
+      "pmi2": 2.410704005016706,
+      "radius": 0.40053003576674867
+    },
+    {
+      "atomic_number": 5,
+      "isotope": 10,
+      "pmi2": 5.460667014576004,
+      "radius": 0.49793811308589164
+    },
+    {
+      "atomic_number": 5,
+      "isotope": 11,
+      "pmi2": 5.74417953462077,
+      "radius": 0.4995264190392274
+    },
+    {
+      "atomic_number": 6,
+      "isotope": 12,
+      "pmi2": 6.00274874016076,
+      "radius": 0.499999947530744
+    },
+    {
+      "atomic_number": 6,
+      "isotope": 13,
+      "pmi2": 6.243746679945954,
+      "radius": 0.4996063897883446
+    },
+    {
+      "atomic_number": 6,
+      "isotope": 14,
+      "pmi2": 6.4654176587787635,
+      "radius": 0.498531614740846
+    },
+    {
+      "atomic_number": 7,
+      "isotope": 14,
+      "pmi2": 6.465381847303118,
+      "radius": 0.4985318437401989
+    },
+    {
+      "atomic_number": 7,
+      "isotope": 15,
+      "pmi2": 6.670081878715464,
+      "radius": 0.49692903822923945
+    },
+    {
+      "atomic_number": 8,
+      "isotope": 16,
+      "pmi2": 6.859798085780924,
+      "radius": 0.49491519304385423
+    },
+    {
+      "atomic_number": 8,
+      "isotope": 17,
+      "pmi2": 7.038112510488879,
+      "radius": 0.4925533218523078
+    },
+    {
+      "atomic_number": 8,
+      "isotope": 18,
+      "pmi2": 7.203824157124648,
+      "radius": 0.4899450665809004
+    },
+    {
+      "atomic_number": 14,
+      "isotope": 28,
+      "pmi2": 8.403308040984088,
+      "radius": 0.4584169835965537
+    },
+    {
+      "atomic_number": 14,
+      "isotope": 29,
+      "pmi2": 8.49128936494135,
+      "radius": 0.4551569030058822
+    },
+    {
+      "atomic_number": 14,
+      "isotope": 30,
+      "pmi2": 8.574893992610606,
+      "radius": 0.4519272093125292
+    },
+    {
+      "atomic_number": 16,
+      "isotope": 32,
+      "pmi2": 8.731008000350862,
+      "radius": 0.44554278818726356
+    },
+    {
+      "atomic_number": 16,
+      "isotope": 33,
+      "pmi2": 8.80388049215565,
+      "radius": 0.44240036241649194
+    },
+    {
+      "atomic_number": 16,
+      "isotope": 34,
+      "pmi2": 8.873381987060233,
+      "radius": 0.43930430246293234
+    },
+    {
+      "atomic_number": 17,
+      "isotope": 35,
+      "pmi2": 8.94023428298839,
+      "radius": 0.4362331092724162
+    },
+    {
+      "atomic_number": 17,
+      "isotope": 37,
+      "pmi2": 9.065445802592352,
+      "radius": 0.43022825097302536
+    }
+  ]
+}
