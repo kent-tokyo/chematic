@@ -39,10 +39,12 @@ version shown on docs.rs and the project site.
 
 If only some channels publish, check each registry before retrying. Retry
 against the same tag and, where possible, the original artifacts. The
-published-wheel jobs wait for the version on their own runner's PyPI index
-([`wait_for_pypi_version.py`](wait_for_pypi_version.py)) before installing, so
-index propagation no longer needs a manual re-run; if one still fails that way,
-re-run only the failed jobs. The
+published-wheel jobs download their exact wheel or source distribution using
+[`download_pypi_artifact.py`](download_pypi_artifact.py). On a no-matching-distribution
+response, they retry the download for up to five minutes. The verification
+installs the file already downloaded for that runner. If the index remains
+stale, confirm the required file is visible and rerun only failed verification
+jobs. Other install and chemistry failures still fail their job. The
 [v1.2.2 channel record](../../validation/results/release-channel-verification-v1.2.2.json)
 shows the evidence to retain. After publication, run
 [`verify_published_channels.py`](verify_published_channels.py) with the
