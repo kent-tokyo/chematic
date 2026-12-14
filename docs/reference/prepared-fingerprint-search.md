@@ -34,3 +34,24 @@ API. A finite threshold from 0.0 through 1.0 is required. A zero cutoff
 includes zero-similarity hits, and `k=0` returns an empty list. A score of 1.0
 means the selected fingerprints match; fingerprint collisions mean it does
 not by itself establish that two molecular structures are identical.
+
+For several independent searches, `search_threshold_batch` accepts a SMILES,
+threshold and maximum result count for each query. The returned lists follow
+query order and use original input positions, including when invalid database
+rows were skipped.
+
+```python
+results = index.search_threshold_batch([
+    ("CCO", 0.7, 10),
+    ("c1ccccc1", 0.9, 5),
+])
+```
+
+The batch validates query counts, each threshold and the requested total
+number of result slots before searching. An invalid SMILES rejects the whole
+batch. Work runs without the Python GIL. Each query uses the existing index
+search path independently, so batching does not imply a single index scan or a
+measured speedup. `threads=2` runs the queries in a private two-thread pool;
+the default is serial. The limits bound requested output slots, not temporary
+memory inside the underlying search. Optional keyword limits let callers reduce
+the default bounds.
