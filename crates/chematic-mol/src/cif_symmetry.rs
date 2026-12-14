@@ -149,22 +149,24 @@ impl Rational {
     }
 
     fn checked_add(self, other: Rational, text: &str) -> Result<Rational, CifSymmetryError> {
-        let a = self
-            .num
-            .checked_mul(other.den)
-            .ok_or_else(|| overflow(text, "translation sum"))?;
-        let b = other
-            .num
-            .checked_mul(self.den)
-            .ok_or_else(|| overflow(text, "translation sum"))?;
-        let num = a
-            .checked_add(b)
-            .ok_or_else(|| overflow(text, "translation sum"))?;
-        let den = self
-            .den
-            .checked_mul(other.den)
-            .ok_or_else(|| overflow(text, "translation sum"))?;
-        Rational::new(num, den, text)
+        // Use a wider intermediate and reduce before converting back.  The
+        // denominator product need not fit in i64 even when the result does.
+        let num = i128::from(self.num) * i128::from(other.den)
+            + i128::from(other.num) * i128::from(self.den);
+        let den = i128::from(self.den) * i128::from(other.den);
+        let (mut a, mut b) = (num.unsigned_abs(), den as u128);
+        while b != 0 {
+            (a, b) = (b, a % b);
+        }
+        let gcd = a.max(1) as i128;
+        let reduced_num =
+            i64::try_from(num / gcd).map_err(|_| overflow(text, "translation sum"))?;
+        let reduced_den =
+            i64::try_from(den / gcd).map_err(|_| overflow(text, "translation sum"))?;
+        Ok(Rational {
+            num: reduced_num,
+            den: reduced_den,
+        })
     }
 
     fn checked_neg(self, text: &str) -> Result<Rational, CifSymmetryError> {
@@ -1086,6 +1088,34 @@ mod tests {
         assert_eq!(r.mod1(), Rational::new(2, 3, "2/3").unwrap());
         let r2 = Rational::new(4, 3, "4/3").unwrap();
         assert_eq!(r2.mod1(), Rational::new(1, 3, "1/3").unwrap());
+    }
+
+    #[test]
+    fn rational_sum_reduces_before_narrowing_intermediates() {
+        let a = Rational::new(1, 4_294_967_296, "").unwrap();
+        assert_eq!(
+            a.checked_add(a, "").unwrap(),
+            Rational::new(1, 2_147_483_648, "").unwrap()
+        );
+        assert_eq!(
+            a.checked_add(a.checked_neg("").unwrap(), "").unwrap(),
+            Rational::ZERO
+        );
+        assert!(
+            Rational::new(i64::MAX, 1, "")
+                .unwrap()
+                .checked_add(Rational::new(1, 1, "").unwrap(), "")
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn parses_large_reducible_translation_sum() {
+        let parsed = op("x+1/4294967296+1/4294967296,y,z");
+        assert_eq!(
+            parsed.translation[0],
+            Rational::new(1, 2_147_483_648, "").unwrap()
+        );
     }
 
     // -- parse_operation: accepted grammar ----------------------------
