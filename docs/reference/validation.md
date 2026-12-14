@@ -15,6 +15,13 @@ project site are checked only where the record says so. Release runs often
 need one re-run because the PyPI index lags behind the upload; such re-runs
 are noted below only when something else failed.
 
+## v1.3.7 release verification
+
+The release workflow qualifies the tagged source and verifies the published
+Python distributions. Public APIs are compared with v1.3.6. The
+[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.7.json)
+tracks the registry, GitHub Release and documentation checks.
+
 ## v1.3.6 published release
 
 The tag points to `3b0a7c887e5275a6c971dc7bca5bf80886e86371`. The

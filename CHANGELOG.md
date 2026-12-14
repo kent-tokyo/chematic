@@ -8,6 +8,42 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.7] - 2026-12-14
+
+### Added
+
+- Rust can compare two coordinate sets under a fixed atom mapping, with
+  optional atom weights and per-atom displacement statistics. It can also
+  screen conformer ensembles for geometry and stereo with explicit work
+  limits, and report checked torsion distributions and search completeness.
+- Checked XYZ and PDB writers report or refuse unrepresentable coordinates
+  and fields. The MOL2 audit reports input problems, and the SDF conformer
+  interchange preserves record identity and provenance.
+- Rust can inspect fingerprint index snapshots before reuse and scan them
+  with bounded memory. The Lite WASM package exposes bounded SMARTS matching
+  and more descriptors for browser search.
+
+### Fixed
+
+- Prepared fingerprint indexes again use population buckets to accelerate
+  Tanimoto searches. Threshold boundary decisions and hit order are preserved.
+- Explorer streams SMILES files in bounded batches with source line numbers.
+  CSV imports, exports, worker replies and similarity results are checked
+  more closely, including invalid and incomplete input.
+- Checked conversion reports more metadata fields. XYZ, PDB and MOL2 readers
+  reject malformed numeric fields or unsafe input sizes. CIF extraction
+  handles skewed cells more carefully, and periodic geometry reports
+  ambiguous bond images.
+- MCS stops when its search budget is exhausted and reports incomplete work
+  as such. SVG preflight uses the rendered label geometry, and 2D layout
+  improves spacing at narrow forks.
+
+### Validation
+
+- Exact-match, near-threshold similarity, MCS, CIF, MOL2 and 3D benchmarks
+  validate input identity, result accounting and failure states. Published
+  1.3.6 measurements remain attributed to the measured artifacts.
+
 ## [1.3.6] - 2026-12-13
 
 ### Highlights
