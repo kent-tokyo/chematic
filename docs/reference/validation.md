@@ -15,12 +15,27 @@ project site are checked only where the record says so. Release runs often
 need one re-run because the PyPI index lags behind the upload; such re-runs
 are noted below only when something else failed.
 
-## v1.3.7 release verification
+## v1.3.7 published release
 
-The release workflow qualifies the tagged source and verifies the published
-Python distributions. Public APIs are compared with v1.3.6. The
-[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.7.json)
-tracks the registry, GitHub Release and documentation checks.
+The tag points to `2e3d02073e68736f7d7631bc0066428521cb37cb`.
+The [release workflow](https://github.com/kent-tokyo/chematic/actions/runs/49216916956) reused CI, Coverage and Security from that
+commit on `main`. crates.io serves 22 crates, npm serves the full and lite
+packages, and PyPI serves 30 wheels for CPython 3.9 through 3.14 and one
+source distribution. All downloaded registry files matched their recorded
+digests. Both npm packages and all 22 crates identify the tag commit.
+The GitHub Release metadata identifies that same commit and verifies
+against the workflow's Sigstore attestation. The docs.rs package reference
+and GitHub Pages display v1.3.7.
+
+The [candidate wheel verification](https://github.com/kent-tokyo/chematic/actions/runs/49212003013) passed
+on Linux and macOS before tagging. Public API checks used v1.3.6.
+The published runtime and chemistry checks passed on Linux, macOS and
+Windows. Three checks initially could not find the newly published
+distributions in the PyPI index. The workflow passed on attempt 2 after
+rerunning those checks on the same tag.
+
+[Channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.7.json)
+· [Artifact verification](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-artifacts-v1.3.7-verification-2026-12-14.json)
 
 ## v1.3.6 published release
 

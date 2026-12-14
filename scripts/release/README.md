@@ -40,9 +40,9 @@ version shown on docs.rs and the project site.
 If only some channels publish, check each registry before retrying. Retry
 against the same tag and, where possible, the original artifacts. The
 published-wheel jobs wait for the version on their own runner's PyPI index
-([`wait_for_pypi_version.py`](wait_for_pypi_version.py)) before installing, so
-index propagation no longer needs a manual re-run; if one still fails that way,
-re-run only the failed jobs. The
+([`wait_for_pypi_version.py`](wait_for_pypi_version.py)) before installing. Some runners may still see stale pip index responses.
+If this happens, confirm the distribution is visible, then rerun only the
+failed verification jobs. The
 [v1.2.2 channel record](../../validation/results/release-channel-verification-v1.2.2.json)
 shows the evidence to retain. After publication, run
 [`verify_published_channels.py`](verify_published_channels.py) with the
