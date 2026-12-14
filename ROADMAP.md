@@ -1,6 +1,6 @@
 # chematic roadmap
 
-> Release line: **v1.3.6**. Changes on `main` since then are listed under [Unreleased](CHANGELOG.md#unreleased) and go into the next patch release.
+> Release line: **v1.3.7**. Changes on `main` since then are listed under [Unreleased](CHANGELOG.md#unreleased) and go into the next patch release.
 
 chematic shares one Rust chemistry core across Rust, Python, Node and WASM. The priorities are correctness, explicit limits and reproducible evidence.
 
@@ -19,6 +19,8 @@ chematic shares one Rust chemistry core across Rust, Python, Node and WASM. The 
 - Browser and hardware: `@kent-tokyo/chematic-lite` (new in 1.3.5) is a small WASM build for pages that only need SMILES, SMARTS, fingerprints, descriptors and SVG, with the same results as the full package; SMARTS isotopes are checked by default in both WASM packages, as in RDKit. x86-64 artifacts now target x86-64-v2 (hardware POPCNT).
 
 - In v1.3.6, RDKit-compatible MHFP and SECFP are available in Rust and Python, Python can compute 2D descriptors in bulk, and WASM supports coordinate-map embedding, RMS pruning and restrained force fields. Checked conversion and molecule diff improve wildcard hydrogen and dative bond handling.
+
+- v1.3.7 restores prepared fingerprint search acceleration and adds snapshot inspection and scanning with bounded memory. The release also adds checked coordinate comparison and ensemble screening, and streams SMILES imports in Explorer.
 
 See [validation](docs/reference/validation.md), the [benchmark index](benchmarks/README.md) and the [open-work ledger](docs/reference/roadmap-open-work.md).
 
