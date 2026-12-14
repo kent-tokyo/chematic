@@ -63,6 +63,8 @@ pub mod search;
 pub mod snapshot_scan;
 pub mod sparse_matrix;
 pub mod topo_path;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod verified_snapshot;
 
 pub use atom_pair::{atom_pair_fp, torsion_fp};
 pub use avalon::{AvalonConfig, avalon_fp, avalon_fp_with_config, tanimoto_avalon};
