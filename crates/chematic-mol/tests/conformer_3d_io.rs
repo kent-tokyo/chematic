@@ -800,6 +800,8 @@ fn sdf_ensemble_report_reports_index_of_invalid_record_and_limits() {
         Err(err) => err,
     };
     assert_eq!(err.record_index, 1);
+    let cause = std::error::Error::source(&err).expect("parser error is retained");
+    assert_eq!(err.to_string(), format!("SDF record 1: {cause}"));
     let limits = SdfParseLimits {
         max_records: 1,
         ..Default::default()
@@ -810,4 +812,28 @@ fn sdf_ensemble_report_reports_index_of_invalid_record_and_limits() {
         Err(err) => err,
     };
     assert_eq!(err.record_index, 1);
+    let cause = std::error::Error::source(&err).expect("resource error is retained");
+    assert_eq!(err.to_string(), format!("SDF record 1: {cause}"));
+}
+
+#[test]
+fn checked_conversion_policy_serializes_in_canonical_order() {
+    use chematic_mol::hub::HubCheckOptions;
+    for (spelling, canonical) in [
+        (
+            "allow_loss+coordinates+title",
+            "\"allow_loss+title+coordinates\"",
+        ),
+        (
+            "report_only+coordinates+properties",
+            "\"report_only+properties+coordinates\"",
+        ),
+    ] {
+        let options = HubCheckOptions::parse(spelling).unwrap();
+        assert_eq!(serde_json::to_string(&options).unwrap(), canonical);
+        assert_eq!(
+            HubCheckOptions::parse(canonical.trim_matches('"')),
+            Some(options)
+        );
+    }
 }
