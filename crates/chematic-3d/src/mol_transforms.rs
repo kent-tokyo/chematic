@@ -37,7 +37,9 @@ impl fmt::Display for MolTransformError {
                     "atom index {atom} is out of range for {atom_count} atoms"
                 )
             }
-            Self::NonFiniteCoordinates => write!(f, "coordinates must all be finite"),
+            Self::NonFiniteCoordinates => {
+                write!(f, "coordinates must all be finite")
+            }
             Self::NonFiniteCenter => write!(f, "canonicalization center must be finite"),
             Self::NonFiniteTarget => write!(f, "target value must be finite"),
             Self::NoAtomsSelected => {
@@ -79,6 +81,60 @@ pub struct CanonicalTransform {
     pub eigenvalues: [f64; 3],
 }
 
+// Checked APIs must not silently turn overflowing intermediates into a
+// plausible angle or an arbitrary stereochemical sign.
+fn validate_angle_arithmetic(
+    coords: &Coords3D,
+    a: AtomIdx,
+    center: AtomIdx,
+    b: AtomIdx,
+) -> Result<(), MolTransformError> {
+    let va = coords.get(a).sub(&coords.get(center));
+    let vb = coords.get(b).sub(&coords.get(center));
+    let na = va.norm();
+    let nb = vb.norm();
+    if !va.is_finite()
+        || !vb.is_finite()
+        || !na.is_finite()
+        || !nb.is_finite()
+        || !(na * nb).is_finite()
+        || !va.dot(&vb).is_finite()
+    {
+        return Err(MolTransformError::NonFiniteCoordinates);
+    }
+    Ok(())
+}
+
+fn validate_dihedral_arithmetic(
+    coords: &Coords3D,
+    a: AtomIdx,
+    b: AtomIdx,
+    c: AtomIdx,
+    d: AtomIdx,
+) -> Result<(), MolTransformError> {
+    let b1 = coords.get(a).sub(&coords.get(b));
+    let b2 = coords.get(c).sub(&coords.get(b));
+    let b3 = coords.get(d).sub(&coords.get(c));
+    let n1 = b1.cross(&b2);
+    let n2 = b3.cross(&b2);
+    let d1 = n1.norm();
+    let d2 = n2.norm();
+    if !b1.is_finite()
+        || !b2.is_finite()
+        || !b3.is_finite()
+        || !n1.is_finite()
+        || !n2.is_finite()
+        || !d1.is_finite()
+        || !d2.is_finite()
+        || !(d1 * d2).is_finite()
+        || !n1.dot(&n2).is_finite()
+        || !n1.cross(&n2).dot(&b2).is_finite()
+    {
+        return Err(MolTransformError::NonFiniteCoordinates);
+    }
+    Ok(())
+}
+
 /// Get bond length in Ångströms between atoms a and b.
 pub fn get_bond_length(coords: &Coords3D, a: AtomIdx, b: AtomIdx) -> f64 {
     coords.get(a).distance(&coords.get(b))
@@ -92,7 +148,11 @@ pub fn try_get_bond_length(
     b: AtomIdx,
 ) -> Result<f64, MolTransformError> {
     validate_coords_and_atoms(coords, mol, &[a, b])?;
-    Ok(get_bond_length(coords, a, b))
+    let length = get_bond_length(coords, a, b);
+    if !length.is_finite() {
+        return Err(MolTransformError::NonFiniteCoordinates);
+    }
+    Ok(length)
 }
 
 /// Get bond angle A—Center—B in radians.
@@ -126,7 +186,12 @@ pub fn try_get_bond_angle_deg(
             atom2: b.0,
         });
     }
-    Ok(get_bond_angle_deg(coords, a, center, b))
+    validate_angle_arithmetic(coords, a, center, b)?;
+    let angle = get_bond_angle_deg(coords, a, center, b);
+    if !angle.is_finite() {
+        return Err(MolTransformError::NonFiniteCoordinates);
+    }
+    Ok(angle)
 }
 
 /// Set the distance between bonded atoms `fixed` and `moved`.
@@ -155,6 +220,9 @@ pub fn set_bond_length(
     let moved_pos = coords.get(moved);
     let fixed_to_moved = moved_pos.sub(&fixed_pos);
     let current_length = fixed_to_moved.norm();
+    if !current_length.is_finite() {
+        return Err(MolTransformError::NonFiniteCoordinates);
+    }
     if current_length <= 1e-8 {
         return Err(MolTransformError::CoincidentAtoms {
             atom1: fixed.0,
@@ -166,6 +234,9 @@ pub fn set_bond_length(
     let mut result = coords.clone();
     for atom in find_rotated_atoms(mol, fixed, moved) {
         result.set(atom, coords.get(atom).add(&translation));
+    }
+    if !result.is_finite() {
+        return Err(MolTransformError::NonFiniteCoordinates);
     }
     Ok(result)
 }
@@ -208,13 +279,20 @@ pub fn set_bond_angle(
         });
     }
 
+    validate_angle_arithmetic(coords, a, center, moved)?;
     let current_angle = get_bond_angle(coords, a, center, moved);
+    if !current_angle.is_finite() {
+        return Err(MolTransformError::NonFiniteCoordinates);
+    }
     let delta = target_angle - current_angle;
     if delta.abs() <= f64::EPSILON {
         return Ok(coords.clone());
     }
-    let axis = center_to_a
-        .cross(&center_to_moved)
+    let cross = center_to_a.cross(&center_to_moved);
+    if !cross.is_finite() {
+        return Err(MolTransformError::NonFiniteCoordinates);
+    }
+    let axis = cross
         .try_normalize()
         .ok_or(MolTransformError::CollinearAngle)?;
 
@@ -223,6 +301,9 @@ pub fn set_bond_angle(
         let relative = coords.get(atom).sub(&center_pos);
         let rotated = super::dg::rotate_around_axis(relative, axis, delta);
         result.set(atom, center_pos.add(&rotated));
+    }
+    if !result.is_finite() {
+        return Err(MolTransformError::NonFiniteCoordinates);
     }
     Ok(result)
 }
@@ -272,7 +353,12 @@ pub fn try_get_dihedral_deg(
             });
         }
     }
-    get_dihedral_deg(coords, a, b, c, d).ok_or(MolTransformError::UndefinedDihedral)
+    validate_dihedral_arithmetic(coords, a, b, c, d)?;
+    let value = get_dihedral_deg(coords, a, b, c, d).ok_or(MolTransformError::UndefinedDihedral)?;
+    if !value.is_finite() {
+        return Err(MolTransformError::NonFiniteCoordinates);
+    }
+    Ok(value)
 }
 
 /// Compute centroid (center of mass) of all atoms.
@@ -339,6 +425,9 @@ pub fn compute_canonical_transform(
         }
     };
 
+    if center.iter().any(|value| !value.is_finite()) {
+        return Err(MolTransformError::NonFiniteCoordinates);
+    }
     let mut covariance = [[0.0; 3]; 3];
     for &idx in &selected {
         let point = coords.get(idx);
@@ -365,6 +454,9 @@ pub fn compute_canonical_transform(
         }
     }
 
+    if covariance.iter().flatten().any(|value| !value.is_finite()) {
+        return Err(MolTransformError::NonFiniteCoordinates);
+    }
     let (eigenvalues, eigenvectors) = jacobi3(covariance);
     let mut matrix = [
         [1.0, 0.0, 0.0, 0.0],
@@ -393,6 +485,14 @@ pub fn compute_canonical_transform(
             -(matrix[row][0] * center[0] + matrix[row][1] * center[1] + matrix[row][2] * center[2]);
     }
 
+    if matrix
+        .iter()
+        .flatten()
+        .chain(eigenvalues.iter())
+        .any(|value| !value.is_finite())
+    {
+        return Err(MolTransformError::NonFiniteCoordinates);
+    }
     Ok(CanonicalTransform {
         matrix,
         eigenvalues,
@@ -409,7 +509,11 @@ pub fn canonicalize_conformer(
 ) -> Result<Coords3D, MolTransformError> {
     let transform =
         compute_canonical_transform(coords, mol, center, normalize_covariance, ignore_hydrogens)?;
-    Ok(transform_conformer(coords, &transform.matrix))
+    let transformed = transform_conformer(coords, &transform.matrix);
+    if !transformed.is_finite() {
+        return Err(MolTransformError::NonFiniteCoordinates);
+    }
+    Ok(transformed)
 }
 
 fn rotation_determinant(matrix: &[[f64; 4]; 4]) -> f64 {
@@ -451,13 +555,20 @@ pub fn try_set_dihedral(
             atom2: c.0,
         });
     }
+    validate_dihedral_arithmetic(coords, a, b, c, d)?;
     let current = get_dihedral(coords, a, b, c, d).ok_or(MolTransformError::UndefinedDihedral)?;
+    if !current.is_finite() {
+        return Err(MolTransformError::NonFiniteCoordinates);
+    }
 
     let delta = target_angle - current;
     let pb = coords.get(b);
     let pc = coords.get(c);
 
-    let axis = pc.sub(&pb).normalize();
+    let axis = pc
+        .sub(&pb)
+        .try_normalize()
+        .ok_or(MolTransformError::NonFiniteCoordinates)?;
 
     let mut new_coords = coords.clone();
 
@@ -473,6 +584,9 @@ pub fn try_set_dihedral(
         new_coords.set(idx, new_p);
     }
 
+    if !new_coords.is_finite() {
+        return Err(MolTransformError::NonFiniteCoordinates);
+    }
     Ok(new_coords)
 }
 
@@ -582,6 +696,161 @@ fn find_rotated_atoms(mol: &Molecule, parent: AtomIdx, target: AtomIdx) -> Vec<A
 mod tests {
     use super::*;
     use chematic_smiles::parse;
+
+    fn geometry(values: &[[f64; 3]]) -> Coords3D {
+        let mut result = Coords3D::new_zeroed(values.len());
+        for (i, [x, y, z]) in values.iter().copied().enumerate() {
+            result.set(AtomIdx(i as u32), Point3::new(x, y, z));
+        }
+        result
+    }
+
+    #[test]
+    fn checked_length_rejects_overflow_but_accepts_large_finite_distance() {
+        let mol = parse("CC").unwrap();
+        let huge = geometry(&[[1e308, 0., 0.], [-1e308, 0., 0.]]);
+        assert_eq!(
+            try_get_bond_length(&huge, &mol, AtomIdx(0), AtomIdx(1)),
+            Err(MolTransformError::NonFiniteCoordinates)
+        );
+        let large = geometry(&[[0., 0., 0.], [1e200, 0., 0.]]);
+        assert_eq!(
+            try_get_bond_length(&large, &mol, AtomIdx(0), AtomIdx(1)),
+            Ok(1e200)
+        );
+        assert_eq!(
+            set_bond_length(&huge, &mol, AtomIdx(0), AtomIdx(1), 1.),
+            Err(MolTransformError::NonFiniteCoordinates)
+        );
+    }
+
+    #[test]
+    fn checked_length_edit_rejects_overflow_in_descendant_translation() {
+        let mol = parse("CCC").unwrap();
+        let coords = geometry(&[[0., 0., 0.], [1., 0., 0.], [1e308, 0., 0.]]);
+        assert_eq!(
+            set_bond_length(&coords, &mol, AtomIdx(0), AtomIdx(1), 1e308),
+            Err(MolTransformError::NonFiniteCoordinates)
+        );
+    }
+
+    #[test]
+    fn checked_angle_operations_reject_nonfinite_intermediates() {
+        let mol = parse("CCC").unwrap();
+        let coords = geometry(&[[1e200, 0., 0.], [0., 0., 0.], [1e200, 1e200, 0.]]);
+        assert_eq!(
+            try_get_bond_angle_deg(&coords, &mol, AtomIdx(0), AtomIdx(1), AtomIdx(2)),
+            Err(MolTransformError::NonFiniteCoordinates)
+        );
+        assert_eq!(
+            set_bond_angle(&coords, &mol, AtomIdx(0), AtomIdx(1), AtomIdx(2), 1.),
+            Err(MolTransformError::NonFiniteCoordinates)
+        );
+    }
+
+    #[test]
+    fn checked_dihedral_operations_reject_nonfinite_intermediates() {
+        let mol = parse("CCCC").unwrap();
+        let coords = geometry(&[
+            [1e200, 0., 0.],
+            [0., 0., 0.],
+            [0., 1e200, 0.],
+            [0., 1e200, 1e200],
+        ]);
+        assert_eq!(
+            try_get_dihedral_deg(
+                &coords,
+                &mol,
+                AtomIdx(0),
+                AtomIdx(1),
+                AtomIdx(2),
+                AtomIdx(3)
+            ),
+            Err(MolTransformError::NonFiniteCoordinates)
+        );
+        assert_eq!(
+            try_set_dihedral(
+                &coords,
+                &mol,
+                AtomIdx(0),
+                AtomIdx(1),
+                AtomIdx(2),
+                AtomIdx(3),
+                1.
+            ),
+            Err(MolTransformError::NonFiniteCoordinates)
+        );
+    }
+
+    #[test]
+    fn checked_angles_reject_overflow_even_when_quotient_looks_finite() {
+        let mol = parse("CCC").unwrap();
+        let coords = geometry(&[[1e200, 0., 0.], [0., 0., 0.], [0., 1e200, 0.]]);
+        assert!(get_bond_angle_deg(&coords, AtomIdx(0), AtomIdx(1), AtomIdx(2)).is_finite());
+        assert_eq!(
+            try_get_bond_angle_deg(&coords, &mol, AtomIdx(0), AtomIdx(1), AtomIdx(2)),
+            Err(MolTransformError::NonFiniteCoordinates)
+        );
+        assert_eq!(
+            set_bond_angle(&coords, &mol, AtomIdx(0), AtomIdx(1), AtomIdx(2), 1.),
+            Err(MolTransformError::NonFiniteCoordinates)
+        );
+    }
+
+    #[test]
+    fn checked_dihedral_rejects_overflowed_orientation_sign() {
+        let mol = parse("CCCC").unwrap();
+        let s = 1e70;
+        let coords = geometry(&[[s, 0., 0.], [0., 0., 0.], [0., s, 0.], [0., s, s]]);
+        assert_eq!(
+            try_get_dihedral_deg(
+                &coords,
+                &mol,
+                AtomIdx(0),
+                AtomIdx(1),
+                AtomIdx(2),
+                AtomIdx(3)
+            ),
+            Err(MolTransformError::NonFiniteCoordinates)
+        );
+        assert_eq!(
+            try_set_dihedral(
+                &coords,
+                &mol,
+                AtomIdx(0),
+                AtomIdx(1),
+                AtomIdx(2),
+                AtomIdx(3),
+                1.
+            ),
+            Err(MolTransformError::NonFiniteCoordinates)
+        );
+    }
+
+    #[test]
+    fn canonical_transform_rejects_centroid_and_covariance_overflow() {
+        let mol = parse("CC").unwrap();
+        for values in [
+            [[1e308, 0., 0.], [1e308, 0., 0.]],
+            [[1e200, 0., 0.], [-1e200, 0., 0.]],
+        ] {
+            let coords = geometry(&values);
+            assert_eq!(
+                compute_canonical_transform(&coords, &mol, None, false, false),
+                Err(MolTransformError::NonFiniteCoordinates)
+            );
+        }
+    }
+
+    #[test]
+    fn canonicalized_ignored_atoms_must_also_remain_finite() {
+        let mol = parse("[H]C").unwrap();
+        let coords = geometry(&[[1e308, 0., 0.], [-1e308, 0., 0.]]);
+        assert_eq!(
+            canonicalize_conformer(&coords, &mol, Some([-1e308, 0., 0.]), false, true),
+            Err(MolTransformError::NonFiniteCoordinates)
+        );
+    }
 
     #[test]
     fn test_get_bond_length() {
