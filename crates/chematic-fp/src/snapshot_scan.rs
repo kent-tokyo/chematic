@@ -96,7 +96,18 @@ pub fn scan_snapshot<R: Read>(
     query: &BitVec2048,
     options: SnapshotScanOptions,
 ) -> io::Result<SnapshotScanReport> {
-    let mut reports = scan_snapshot_inner(input, expected_profile, &[query], options)?;
+    let query = SnapshotQuery {
+        fingerprint: query,
+        threshold: options.threshold,
+        k: options.k,
+    };
+    let (mut reports, _) = scan_snapshot_inner::<_, false>(
+        input,
+        expected_profile,
+        &[query],
+        options.max_entries,
+        options.max_results,
+    )?;
     Ok(reports.remove(0))
 }
 
@@ -130,11 +141,118 @@ pub fn scan_snapshot_batch<R: Read>(
             "total result count exceeds limit",
         ));
     }
-    let mut refs = Vec::new();
-    refs.try_reserve_exact(queries.len())
+    let mut requests = Vec::new();
+    requests
+        .try_reserve_exact(queries.len())
         .map_err(|_| io::Error::other("cannot allocate queries"))?;
-    refs.extend(queries.iter());
-    scan_snapshot_inner(input, expected_profile, &refs, options)
+    requests.extend(queries.iter().map(|fingerprint| SnapshotQuery {
+        fingerprint,
+        threshold: options.threshold,
+        k: options.k,
+    }));
+    scan_snapshot_inner::<_, false>(
+        input,
+        expected_profile,
+        &requests,
+        options.max_entries,
+        options.max_results,
+    )
+    .map(|(reports, _)| reports)
+}
+
+/// One query in a mixed snapshot scan. All fingerprints must use the profile
+/// specified for the scan; thresholds and result limits may differ.
+#[derive(Debug, Clone, Copy)]
+pub struct SnapshotQuery<'a> {
+    pub fingerprint: &'a BitVec2048,
+    pub threshold: f64,
+    pub k: usize,
+}
+
+/// Resource limits for a mixed snapshot scan.
+#[derive(Debug, Clone, Copy)]
+pub struct SnapshotMixedLimits {
+    pub max_entries: usize,
+    pub max_queries: usize,
+    pub max_results_per_query: usize,
+    pub max_total_results: usize,
+}
+
+/// Search several queries with independent thresholds and result limits in
+/// one verified pass. No partial results are returned on any checksum or I/O
+/// failure. Result order follows query order and each result preserves the
+/// same score and tie ordering as [`scan_snapshot`].
+pub fn scan_snapshot_mixed<R: Read>(
+    input: R,
+    expected_profile: FpType,
+    queries: &[SnapshotQuery<'_>],
+    limits: SnapshotMixedLimits,
+) -> io::Result<Vec<SnapshotScanReport>> {
+    validate_mixed_limits(queries, limits)?;
+    scan_snapshot_inner::<_, false>(
+        input,
+        expected_profile,
+        queries,
+        limits.max_entries,
+        limits.max_results_per_query,
+    )
+    .map(|(reports, _)| reports)
+}
+
+/// Work performed for one query during a snapshot scan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SnapshotScanStats {
+    /// Fingerprints read from the verified snapshot.
+    pub entries: usize,
+    /// Fingerprints excluded by the population bound.
+    pub population_rejected: usize,
+    /// Fingerprints scored using all original bits.
+    pub exact_comparisons: usize,
+    /// Exact scores meeting the inclusive threshold, before top-k truncation.
+    pub matches: usize,
+}
+
+/// As [`scan_snapshot_mixed`], with per-query work counts. Statistics and
+/// hits are returned only after the entire input passes checksum validation.
+pub fn scan_snapshot_mixed_with_stats<R: Read>(
+    input: R,
+    expected_profile: FpType,
+    queries: &[SnapshotQuery<'_>],
+    limits: SnapshotMixedLimits,
+) -> io::Result<(Vec<SnapshotScanReport>, Vec<SnapshotScanStats>)> {
+    validate_mixed_limits(queries, limits)?;
+    scan_snapshot_inner::<_, true>(
+        input,
+        expected_profile,
+        queries,
+        limits.max_entries,
+        limits.max_results_per_query,
+    )
+}
+
+fn validate_mixed_limits(
+    queries: &[SnapshotQuery<'_>],
+    limits: SnapshotMixedLimits,
+) -> io::Result<()> {
+    if queries.is_empty() || queries.len() > limits.max_queries {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "query count outside limit",
+        ));
+    }
+    let requested = queries
+        .iter()
+        .try_fold(0usize, |sum, query| sum.checked_add(query.k))
+        .ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidInput, "total result count overflows")
+        })?;
+    if requested > limits.max_total_results {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "total result count exceeds limit",
+        ));
+    }
+    Ok(())
 }
 
 fn read_snapshot_header<R: Read>(
@@ -183,36 +301,39 @@ fn verify_snapshot_end(input: &mut impl Read, hash: Sha256) -> io::Result<()> {
     Ok(())
 }
 
-fn scan_snapshot_inner<R: Read>(
+fn scan_snapshot_inner<R: Read, const COLLECT_STATS: bool>(
     mut input: R,
     expected_profile: FpType,
-    queries: &[&BitVec2048],
-    options: SnapshotScanOptions,
-) -> io::Result<Vec<SnapshotScanReport>> {
-    if !options.threshold.is_finite() || !(0.0..=1.0).contains(&options.threshold) {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "invalid similarity threshold",
-        ));
-    }
-    if options.k > options.max_results {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "requested result limit exceeds maximum",
-        ));
+    queries: &[SnapshotQuery<'_>],
+    max_entries: usize,
+    max_results: usize,
+) -> io::Result<(Vec<SnapshotScanReport>, Vec<SnapshotScanStats>)> {
+    for query in queries {
+        if !query.threshold.is_finite() || !(0.0..=1.0).contains(&query.threshold) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "invalid similarity threshold",
+            ));
+        }
+        if query.k > max_results {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "requested result limit exceeds maximum",
+            ));
+        }
     }
     let mut hash = Sha256::new();
     let (profile, count) =
-        read_snapshot_header(&mut input, &mut hash, expected_profile, options.max_entries)?;
+        read_snapshot_header(&mut input, &mut hash, expected_profile, max_entries)?;
     let mut searches = Vec::new();
     searches
         .try_reserve_exact(queries.len())
         .map_err(|_| io::Error::other("cannot allocate search states"))?;
     for query in queries {
         let mut best = BinaryHeap::<Hit>::new();
-        best.try_reserve(options.k.min(count))
+        best.try_reserve(query.k.min(count))
             .map_err(|_| io::Error::other("cannot allocate result heap"))?;
-        searches.push((query.popcount(), 0usize, best));
+        searches.push((query.fingerprint.popcount(), 0usize, best, 0usize));
     }
     for index in 0..count {
         let mut bytes = [0u8; 256];
@@ -223,28 +344,35 @@ fn scan_snapshot_inner<R: Read>(
         }
         let fp = BitVec2048::from_words(words);
         let fp_count = fp.popcount();
-        for (query, (query_count, matching_count, best)) in queries.iter().zip(&mut searches) {
+        for (query, (query_count, matching_count, best, population_rejected)) in
+            queries.iter().zip(&mut searches)
+        {
             // The maximum Tanimoto for two populations is min/max. The
             // all-zero pair follows BitVec2048's empty-set score of 1.0.
-            if options.threshold > 0.0 {
+            if query.threshold > 0.0 {
                 let max_count = (*query_count).max(fp_count);
                 let upper_bound = if max_count == 0 {
                     1.0
                 } else {
                     f64::from((*query_count).min(fp_count)) / f64::from(max_count)
                 };
-                if upper_bound < options.threshold {
+                if upper_bound < query.threshold {
+                    if COLLECT_STATS {
+                        *population_rejected += 1;
+                    }
                     continue;
                 }
             }
-            let score = query.tanimoto_with_counts_f64(&fp, *query_count, fp_count);
-            if score >= options.threshold {
+            let score = query
+                .fingerprint
+                .tanimoto_with_counts_f64(&fp, *query_count, fp_count);
+            if score >= query.threshold {
                 *matching_count += 1;
-                if options.k == 0 {
+                if query.k == 0 {
                     continue;
                 }
                 let hit = Hit(index, score);
-                if best.len() < options.k {
+                if best.len() < query.k {
                     best.push(hit);
                 } else if best.peek().is_some_and(|worst| hit < *worst) {
                     best.pop();
@@ -258,7 +386,21 @@ fn scan_snapshot_inner<R: Read>(
     reports
         .try_reserve_exact(searches.len())
         .map_err(|_| io::Error::other("cannot allocate reports"))?;
-    for (_, matching_count, best) in searches {
+    let mut stats = Vec::new();
+    if COLLECT_STATS {
+        stats
+            .try_reserve_exact(searches.len())
+            .map_err(|_| io::Error::other("cannot allocate stats"))?;
+    }
+    for (_, matching_count, best, population_rejected) in searches {
+        if COLLECT_STATS {
+            stats.push(SnapshotScanStats {
+                entries: count,
+                population_rejected,
+                exact_comparisons: count - population_rejected,
+                matches: matching_count,
+            });
+        }
         let mut hits = Vec::new();
         hits.try_reserve_exact(best.len())
             .map_err(|_| io::Error::other("cannot allocate result list"))?;
@@ -271,7 +413,7 @@ fn scan_snapshot_inner<R: Read>(
             hits,
         });
     }
-    Ok(reports)
+    Ok((reports, stats))
 }
 
 /// Search multiple fingerprints from a snapshot file with buffered I/O.
@@ -307,5 +449,37 @@ pub fn scan_snapshot_file(
         expected_profile,
         query,
         options,
+    )
+}
+
+/// Search mixed queries from a buffered snapshot file.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn scan_snapshot_mixed_file(
+    path: &std::path::Path,
+    expected_profile: FpType,
+    queries: &[SnapshotQuery<'_>],
+    limits: SnapshotMixedLimits,
+) -> io::Result<Vec<SnapshotScanReport>> {
+    scan_snapshot_mixed(
+        std::io::BufReader::new(std::fs::File::open(path)?),
+        expected_profile,
+        queries,
+        limits,
+    )
+}
+
+/// Search mixed queries from a buffered file and return per-query work counts.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn scan_snapshot_mixed_with_stats_file(
+    path: &std::path::Path,
+    expected_profile: FpType,
+    queries: &[SnapshotQuery<'_>],
+    limits: SnapshotMixedLimits,
+) -> io::Result<(Vec<SnapshotScanReport>, Vec<SnapshotScanStats>)> {
+    scan_snapshot_mixed_with_stats(
+        std::io::BufReader::new(std::fs::File::open(path)?),
+        expected_profile,
+        queries,
+        limits,
     )
 }
