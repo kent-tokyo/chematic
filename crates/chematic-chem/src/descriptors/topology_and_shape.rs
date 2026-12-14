@@ -130,6 +130,41 @@ fn autocorr_2d_with_dist(mol: &Molecule, dist: &[Vec<usize>]) -> Vec<f64> {
 // Moran / Geary spatial autocorrelation
 // ---------------------------------------------------------------------------
 
+// Sum valence deviations in a stable order so atom numbering cannot alter
+// the rounding of the shared denominator. Valences are nonnegative integers.
+fn stable_mean_and_denom(values: &[f64]) -> (f64, f64) {
+    let mut sorted = values.to_vec();
+    sorted.sort_unstable_by(f64::total_cmp);
+    let mean = sorted.iter().sum::<f64>() / sorted.len() as f64;
+    let denom = sorted.iter().map(|&v| (v - mean).powi(2)).sum();
+    (mean, denom)
+}
+
+// Count equal valence pairs and sum each group in valence order. Pair indices
+// and input atom numbering therefore do not affect the final accumulation.
+fn stable_moran_sums(
+    values: &[f64],
+    mean: f64,
+    visit_pairs: impl FnOnce(&mut dyn FnMut(usize, usize, usize)),
+) -> ([f64; 7], [usize; 7]) {
+    let mut groups: [std::collections::BTreeMap<(u64, u64), usize>; 7] =
+        std::array::from_fn(|_| std::collections::BTreeMap::new());
+    visit_pairs(&mut |i, j, lag| {
+        let a = values[i].to_bits();
+        let b = values[j].to_bits();
+        *groups[lag].entry((a.min(b), a.max(b))).or_default() += 1;
+    });
+    let mut sums = [0.0; 7];
+    let mut counts = [0; 7];
+    for (lag, group) in groups.into_iter().enumerate() {
+        for ((a, b), count) in group {
+            sums[lag] += (f64::from_bits(a) - mean) * (f64::from_bits(b) - mean) * count as f64;
+            counts[lag] += count;
+        }
+    }
+    (sums, counts)
+}
+
 /// Moran's I topological autocorrelation for lags 1–7.
 ///
 /// I_k = (N / W_k) × [Σ_{d(i,j)=k} (x_i−x̄)(x_j−x̄)] / [Σ_i (x_i−x̄)²]
@@ -149,16 +184,12 @@ pub fn moran_autocorr(mol: &Molecule) -> Vec<f64> {
         .iter()
         .map(|&atom| atomic_valence(mol, atom))
         .collect();
-    let mean = values.iter().sum::<f64>() / n as f64;
-    let denom: f64 = values.iter().map(|&v| (v - mean).powi(2)).sum();
+    let (mean, denom) = stable_mean_and_denom(&values);
     if denom == 0.0 {
         return vec![0.0; 7];
     }
-    let mut sums = [0.0; 7];
-    let mut count = [0usize; 7];
-    for_each_nearby_pair(mol, &heavy, |i, j, lag| {
-        sums[lag] += (values[i] - mean) * (values[j] - mean);
-        count[lag] += 1;
+    let (sums, count) = stable_moran_sums(&values, mean, |visit| {
+        for_each_nearby_pair(mol, &heavy, visit);
     });
     (0..7)
         .map(|lag| {
@@ -175,27 +206,25 @@ fn moran_autocorr_with_dist(mol: &Molecule, dist: &[Vec<usize>]) -> Vec<f64> {
     let heavy = distance_heavy_atoms(mol);
     let n = heavy.len();
     let vals: Vec<f64> = heavy.iter().map(|&idx| atomic_valence(mol, idx)).collect();
-    let mean = vals.iter().sum::<f64>() / n as f64;
-    let denom: f64 = vals.iter().map(|&v| (v - mean).powi(2)).sum();
+    let (mean, denom) = stable_mean_and_denom(&vals);
     if denom == 0.0 {
         return vec![0.0; 7];
     }
-    (1..=7usize)
-        .map(|lag| {
-            let mut numer = 0.0;
-            let mut w = 0usize;
-            for i in 0..n {
-                for j in (i + 1)..n {
-                    if dist[i][j] == lag {
-                        numer += (vals[i] - mean) * (vals[j] - mean);
-                        w += 1;
-                    }
+    let (sums, count) = stable_moran_sums(&vals, mean, |visit| {
+        for (i, row) in dist.iter().enumerate().take(n) {
+            for (j, &distance) in row.iter().enumerate().take(n).skip(i + 1) {
+                if (1..=7).contains(&distance) {
+                    visit(i, j, distance - 1);
                 }
             }
-            if w == 0 {
+        }
+    });
+    (0..7)
+        .map(|lag| {
+            if count[lag] == 0 {
                 0.0
             } else {
-                (n as f64 / w as f64) * numer / denom
+                (n as f64 / count[lag] as f64) * sums[lag] / denom
             }
         })
         .collect()
@@ -218,8 +247,7 @@ pub fn geary_autocorr(mol: &Molecule) -> Vec<f64> {
         .iter()
         .map(|&atom| atomic_valence(mol, atom))
         .collect();
-    let mean = values.iter().sum::<f64>() / n as f64;
-    let denom: f64 = values.iter().map(|&v| (v - mean).powi(2)).sum();
+    let (_mean, denom) = stable_mean_and_denom(&values);
     if denom == 0.0 {
         return vec![1.0; 7];
     }
@@ -244,8 +272,7 @@ fn geary_autocorr_with_dist(mol: &Molecule, dist: &[Vec<usize>]) -> Vec<f64> {
     let heavy = distance_heavy_atoms(mol);
     let n = heavy.len();
     let vals: Vec<f64> = heavy.iter().map(|&idx| atomic_valence(mol, idx)).collect();
-    let mean = vals.iter().sum::<f64>() / n as f64;
-    let denom: f64 = vals.iter().map(|&v| (v - mean).powi(2)).sum();
+    let (_mean, denom) = stable_mean_and_denom(&vals);
     if denom == 0.0 {
         return vec![1.0; 7]; // C=1 means no spatial autocorrelation
     }
