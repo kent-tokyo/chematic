@@ -1069,3 +1069,6 @@ mod legacy_geometry_tests;
 mod torsion_boundary_contract_tests;
 
 pub use sasa_checked::{CheckedSasa, SasaInputError, sasa_with_radii_checked};
+
+#[cfg(test)]
+mod checked_diagnostics_tests;

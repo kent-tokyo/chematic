@@ -690,3 +690,55 @@ mod tests {
         assert!(rdkit_canonical_transform(&mol, &coords[..2]).is_err());
     }
 }
+
+#[cfg(test)]
+mod grid_boundary_tests {
+    use super::*;
+
+    #[test]
+    fn clipping_keeps_only_the_overlap_with_the_allocated_grid() {
+        let grid = |edge: usize, offset| Grid {
+            num: [edge; 3],
+            spacing: 1.0,
+            offset: [offset; 3],
+            vals: vec![0; edge.pow(3)],
+            max_val: 3,
+        };
+        let mut clipped = grid(3, 0.0);
+        let mut full = grid(7, -2.0);
+        for g in [&mut clipped, &mut full] {
+            g.set_sphere(&[1.0; 3], 2.0, 0.5, -1);
+        }
+        assert!(full.total() > clipped.total());
+        assert!(clipped.total() > 0);
+        for x in 0..3 {
+            for y in 0..3 {
+                for z in 0..3 {
+                    let point = [x as f64, y as f64, z as f64];
+                    let small = clipped.vals[clipped.point_index(&point).unwrap()];
+                    let large = full.vals[full.point_index(&point).unwrap()];
+                    assert_eq!(small, large, "at {point:?}");
+                }
+            }
+        }
+
+        let before = clipped.vals.clone();
+        clipped.set_sphere(&[-1.0, 1.0, 1.0], 2.0, 0.5, -1);
+        assert_eq!(clipped.vals, before);
+    }
+
+    #[test]
+    fn protrusion_can_reorder_a_contained_shape() {
+        let mol = chematic_smiles::parse("C").unwrap();
+        let larger = chematic_smiles::parse("CC").unwrap();
+        let one = [[0., 0., 0.]];
+        let both = [[0., 0., 0.], [1.5, 0., 0.]];
+        let opts = RdkitShapeGridOptions::default();
+        let ordered =
+            rdkit_shape_protrude_distance(&larger, &both, &mol, &one, &opts, false).unwrap();
+        let reordered =
+            rdkit_shape_protrude_distance(&larger, &both, &mol, &one, &opts, true).unwrap();
+        assert!(ordered > 0.0);
+        assert_eq!(reordered, 0.0);
+    }
+}
