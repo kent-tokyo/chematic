@@ -4,7 +4,7 @@
 export const CSV_COLUMNS = [
   'input_index', 'name', 'input_smiles', 'canonical_smiles', 'formula',
   'mw', 'logp', 'tpsa', 'hbd', 'hba', 'rotatable_bonds', 'qed',
-  'lipinski_passes', 'pains_passes', 'similarity', 'parse_status', 'error', 'source_line', 'similarity_error', 'source_properties_json', 'source_stereo_diagnostics_json',
+  'lipinski_passes', 'pains_passes', 'similarity', 'parse_status', 'error', 'source_line', 'similarity_error', 'source_properties_json', 'source_stereo_diagnostics_json', 'pains_error',
 ];
 
 /**
@@ -41,7 +41,8 @@ function getColumnValue(record, columnName) {
     case 'rotatable_bonds': return d ? d.rotatableBonds : '';
     case 'qed': return d ? d.qed : '';
     case 'lipinski_passes': return d ? d.lipinskiPasses : '';
-    case 'pains_passes': return d ? d.painsPasses : '';
+    case 'pains_passes': return d?.painsPasses ?? '';
+    case 'pains_error': return record.painsError ?? '';
     case 'similarity': return record.similarity ?? '';
     case 'parse_status': return record.status;
     case 'error': return record.errorMessage ?? '';

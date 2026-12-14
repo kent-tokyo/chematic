@@ -144,7 +144,7 @@ export function renderTable(tbody, visibleRecords, depictFn, onRowSelect) {
         d.rotatableBonds,
         d.qed.toFixed(2),
         d.lipinskiPasses ? 'Pass' : 'Fail',
-        d.painsPasses ? 'Pass' : 'Fail',
+        d.painsPasses == null ? (record.painsError ? 'Error' : 'Not checked') : d.painsPasses ? 'Pass' : 'Fail',
         record.similarity === null || record.similarity === undefined ? '—' : record.similarity.toFixed(3),
       ]) {
         const td = document.createElement('td');

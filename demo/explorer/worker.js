@@ -1,5 +1,6 @@
 import { validateWorkerAnalysis, validateWorkerRequest } from "./worker-validation.js";
 import { createSdfSession } from "./sdf-session.js";
+import { loadLiteWasm, loadFullWasm } from "./wasm-loader.js";
 
 // Worker-side molecule analysis for the Local Compound Explorer.
 //
@@ -8,19 +9,12 @@ import { createSdfSession } from "./sdf-session.js";
 // result. Rendering remains on the main thread because it creates DOM nodes.
 
 let parseSmiles;
-let getDescriptorsJson;
-let painsMatchesJson;
-let sdfRecordsBatchJson;
+
 const sdfSession = createSdfSession();
 
 async function initialize() {
-  const mod = await import("../pkg/chematic_wasm.js");
-  const wasmResponse = await fetch("../pkg/chematic_wasm_bg.wasm");
-  await mod.default(wasmResponse);
-  parseSmiles = mod.parse_smiles;
-  getDescriptorsJson = mod.get_descriptors_json;
-  painsMatchesJson = mod.pains_matches_json;
-  sdfRecordsBatchJson = mod.sdf_records_batch_json;
+  const mod = await loadLiteWasm();
+  parseSmiles = mod.parseSmiles;
 }
 
 function parseRecord(raw, index) {
@@ -46,9 +40,10 @@ function parseRecord(raw, index) {
   }
   try {
     mol = parseSmiles(raw.smiles);
-    const descriptors = JSON.parse(getDescriptorsJson(mol));
-    const painsAlerts = JSON.parse(painsMatchesJson(mol));
-    validateWorkerAnalysis(descriptors, painsAlerts);
+    const descriptors = JSON.parse(mol.searchDescriptorsJson());
+    descriptors.painsPasses = null;
+    const painsAlerts = [];
+    validateWorkerAnalysis(descriptors, painsAlerts, { allowPendingPains: true });
     return {
       index: inputIndex,
       sourceLine: raw.sourceLine ?? null,
@@ -57,7 +52,7 @@ function parseRecord(raw, index) {
       name,
       inputSmiles: raw.smiles,
       status: "ok",
-      canonicalSmiles: mol.canonical_smiles(),
+      canonicalSmiles: mol.canonicalSmiles(),
       formula: mol.formula(),
       descriptors,
       painsAlerts,
@@ -100,6 +95,23 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ type: "parsed", requestId: data.requestId, records });
       return;
     }
+    if (data.type === "pains") {
+      const full = await loadFullWasm();
+      const records = data.records.map(({ index, smiles }) => {
+        let mol;
+        try {
+          mol = full.parse_smiles(smiles);
+          const descriptors = JSON.parse(full.get_descriptors_json(mol));
+          const alerts = JSON.parse(full.pains_matches_json(mol));
+          validateWorkerAnalysis(descriptors, alerts);
+          return { index, painsPasses: descriptors.painsPasses, painsAlerts: alerts };
+        } catch (error) {
+          return { index, error: String(error) };
+        } finally { if (mol) mol.free(); }
+      });
+      self.postMessage({ type: "pains-result", requestId: data.requestId, records });
+      return;
+    }
     if (data.type === "sdf-open") {
       sdfSession.open(data.session, data.sdf);
       self.postMessage({ type: "sdf-opened", requestId: data.requestId });
@@ -112,7 +124,8 @@ self.onmessage = async ({ data }) => {
     }
     if (data.type === "sdf-batch") {
       const sdf = typeof data.sdf === "string" ? data.sdf : sdfSession.get(data.session);
-      const batch = JSON.parse(sdfRecordsBatchJson(sdf, data.offset, data.batchSize));
+      const full = await loadFullWasm();
+      const batch = JSON.parse(full.sdf_records_batch_json(sdf, data.offset, data.batchSize));
       self.postMessage({ type: "sdf-batch", requestId: data.requestId, batch });
       return;
     }
