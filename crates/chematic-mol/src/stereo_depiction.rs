@@ -671,6 +671,51 @@ fn improve_bridge_centres(
     }
 }
 
+// Widen forks only when every previously expressible stereocentre and
+// double bond remains expressible. Recompute wedges for the accepted layout.
+fn widen_after_stereo(
+    mol: &Molecule,
+    out: &mut StereoDepiction,
+    centres: &[AtomIdx],
+    ez_bonds: &[BondIdx],
+    target: &HashMap<BondIdx, chematic_core::atom::CipCode>,
+) {
+    let scale = 1.5 / chematic_depict::layout::BOND_LEN;
+    let mut layout = chematic_depict::Layout {
+        coords: out
+            .coords
+            .iter()
+            .map(|&(x, y)| chematic_depict::Point::new(x / scale, -y / scale))
+            .collect(),
+    };
+    if !chematic_depict::layout::widen_layout_narrow_forks(mol, &mut layout) {
+        return;
+    }
+    let candidate: Vec<(f64, f64)> = layout
+        .coords
+        .iter()
+        .map(|p| (p.x * scale, -p.y * scale))
+        .collect();
+    if !expressed_ez_still_valid(mol, &candidate, target, &out.unexpressed_double_bonds) {
+        return;
+    }
+    let (wedges, unexpressed) = place_wedges(mol, &candidate, centres, ez_bonds);
+    if unexpressed
+        .iter()
+        .any(|centre| !out.unexpressed_centres.contains(centre))
+    {
+        return;
+    }
+    out.unexpressed_double_bonds = ez_bonds
+        .iter()
+        .copied()
+        .filter(|&bond| ez_drawn_as_declared(mol, &candidate, bond) != Some(true))
+        .collect();
+    out.coords = candidate;
+    out.wedges = wedges;
+    out.unexpressed_centres = unexpressed;
+}
+
 fn depict_on(mol: &Molecule, layout: Vec<(f64, f64)>, given: bool) -> StereoDepiction {
     let mut out = StereoDepiction {
         coords: layout,
@@ -683,6 +728,7 @@ fn depict_on(mol: &Molecule, layout: Vec<(f64, f64)>, given: bool) -> StereoDepi
     if !given {
         retry_coincident_centres(mol, &mut out, &centres, &ez_bonds, &target);
         improve_bridge_centres(mol, &mut out, &centres, &ez_bonds, &target);
+        widen_after_stereo(mol, &mut out, &centres, &ez_bonds, &target);
     }
     out
 }
