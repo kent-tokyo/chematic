@@ -30,6 +30,10 @@ pub use options::{
     McsOptionsError, McsRdkitOptions, McsRingCompare, find_mcs_with_options_checked,
 };
 
+#[path = "mcs_rdkit_default.rs"]
+mod rdkit_default;
+pub use rdkit_default::{find_mcs_rdkit_checked, find_mcs_rdkit_default_checked};
+
 #[path = "mcs_seed_start.rs"]
 mod seed_start;
 
@@ -283,6 +287,10 @@ pub enum McsObjective {
 // ---------------------------------------------------------------------------
 
 /// Find the Maximum Common Substructure of `mols` using default configuration.
+///
+/// The Rust defaults are `CompareOrderExact` bonds and an atom-first
+/// objective. For RDKit `FindMCS` defaults (and the Python, WASM and MCP
+/// defaults) use [`find_mcs_rdkit_default_checked`].
 ///
 /// Returns an empty `QueryMolecule` if `mols` is empty.
 pub fn find_mcs(mols: &[&Molecule]) -> QueryMolecule {

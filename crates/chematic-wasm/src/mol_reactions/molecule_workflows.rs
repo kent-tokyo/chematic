@@ -427,6 +427,7 @@ fn parse_mcs_input(
 }
 
 /// Maximum Common Substructure of a set of molecules, returned as a canonical SMILES string.
+/// Uses RDKit `FindMCS` defaults (`CompareOrder` bonds, bond-first).
 ///
 /// `smiles_json` — a JSON array of at least 2 SMILES strings.
 /// Returns the MCS SMILES, or `"null"` when no common substructure was found.
@@ -435,7 +436,7 @@ fn parse_mcs_input(
 pub fn mcs_smiles_json(smiles_json: &str) -> Result<String, JsValue> {
     let mols = parse_mcs_input(smiles_json, "mcs_smiles_json")?;
     let mol_refs: Vec<&chematic_core::Molecule> = mols.iter().collect();
-    let qmol = chematic_smarts::find_mcs(&mol_refs);
+    let qmol = chematic_smarts::find_mcs_rdkit_default_checked(&mol_refs).into_query();
 
     if qmol.atoms.is_empty() {
         return Ok("null".to_string());
@@ -462,7 +463,7 @@ pub fn mcs_smiles_json_with_ring_config(
         complete_rings_only,
         ..chematic_smarts::McsConfig::default()
     };
-    let qmol = chematic_smarts::find_mcs_with_config(&mol_refs, &config);
+    let qmol = chematic_smarts::find_mcs_rdkit_checked(&mol_refs, &config).into_query();
 
     if qmol.atoms.is_empty() {
         return Ok("null".to_string());
@@ -474,11 +475,14 @@ pub fn mcs_smiles_json_with_ring_config(
 ///
 /// `smiles_json` — JSON array of at least 2 SMILES strings.
 /// `config_json` — a JSON object with any subset of `McsConfig`'s fields
-/// (camelCase keys, all optional, defaulting to `McsConfig::default()`):
+/// (camelCase keys, all optional; `bondCompare` defaults to `"order"` and
+/// `bondCountFirst` to `true`, RDKit `FindMCS` defaults, the rest to
+/// `McsConfig::default()`):
 /// `matchBonds`, `minAtoms`, `timeoutMs`, `ringMatchesRingOnly`,
 /// `completeRingsOnly`, `atomCompare` (`"elements"` | `"any_heavy_atom"` |
 /// `"rdkit_any_heavy_atom"` |
-/// `"any"` | `"isotopes"`), `bondCompare` (`"order_or_aromatic"` | `"order"` | `"any"`),
+/// `"any"` | `"isotopes"`), `bondCompare` (`"order"` | `"order_or_aromatic"` | `"any"`),
+/// `bondCountFirst`,
 /// `matchChiralTag`, `matchCharge`, `matchIsotope`, `maximizeBonds`,
 /// `maxSearchNodes`, and the RDKit FMCS options `threshold` (fraction of
 /// inputs that must contain the MCS), `matchValences`, `ringCompare`
@@ -524,7 +528,7 @@ pub fn mcs_smiles_json_with_config(
 /// MCS SMARTS with status, preserving atom and bond query alternatives.
 ///
 /// Uses the same JSON input and configuration as `mcs_smiles_json_with_config`.
-/// Set `bondCountFirst` to maximize bonds first, then atoms. Set `rdkitView`
+/// `bondCountFirst` (default `true`) maximizes bonds first, then atoms. Set `rdkitView`
 /// to search RDKit-parity aromatic and cleanup views, with fallible preparation
 /// outside the search timeout; the query describes the prepared graphs.
 /// Charge and isotope predicates are preserved. `matchChiralTag` retains
