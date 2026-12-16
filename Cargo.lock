@@ -436,6 +436,7 @@ dependencies = [
  "chematic-rxn",
  "chematic-smiles",
  "harumi",
+ "libm",
  "lopdf 0.48.0",
  "rustc-hash",
  "serde",

@@ -1,6 +1,7 @@
 //! Acyclic growth and user-facing bond-direction suggestions.
 
 use super::*;
+use crate::fmath::DetMath;
 // ---------------------------------------------------------------------------
 // Chain placement (DFS zigzag)
 // ---------------------------------------------------------------------------
@@ -91,12 +92,12 @@ pub(super) fn grow_layout(
             if dx * dx + dy * dy < 1e-6 {
                 return None;
             }
-            let b = dy.atan2(dx);
+            let b = dy.datan2(dx);
             // Split the exterior angle into three equal gaps.
             let inner = {
                 let (ax, ay) = (ring_nbs[0].x - origin.x, ring_nbs[0].y - origin.y);
                 let (cx, cy) = (ring_nbs[1].x - origin.x, ring_nbs[1].y - origin.y);
-                (ax * cy - ay * cx).abs().atan2(ax * cx + ay * cy)
+                (ax * cy - ay * cx).abs().datan2(ax * cx + ay * cy)
             };
             let d = (2.0 * std::f64::consts::PI - inner) / 6.0;
             Some([b - d, b + d])
@@ -159,7 +160,7 @@ pub(super) fn best_outgoing_direction(
         .filter(|(nb, _)| placed[nb.0 as usize].is_some())
         .map(|(nb, _)| {
             let p = placed[nb.0 as usize].unwrap();
-            (p.y - origin.y).atan2(p.x - origin.x)
+            (p.y - origin.y).datan2(p.x - origin.x)
         })
         .collect();
 
@@ -170,8 +171,8 @@ pub(super) fn best_outgoing_direction(
     let ranked = ranked_candidates(&used_angles);
     let occupies = |dir: f64| -> bool {
         let candidate = Point::new(
-            origin.x + BOND_LEN * dir.cos(),
-            origin.y + BOND_LEN * dir.sin(),
+            origin.x + BOND_LEN * dir.dcos(),
+            origin.y + BOND_LEN * dir.dsin(),
         );
         placed
             .iter()
@@ -194,8 +195,8 @@ pub(super) fn direction_is_free(atom: AtomIdx, dir: f64, placed: &[Option<Point>
         return false;
     };
     let candidate = Point::new(
-        origin.x + BOND_LEN * dir.cos(),
-        origin.y + BOND_LEN * dir.sin(),
+        origin.x + BOND_LEN * dir.dcos(),
+        origin.y + BOND_LEN * dir.dsin(),
     );
     !placed
         .iter()
@@ -348,8 +349,8 @@ pub(super) fn dfs_zigzag(
                 BOND_LEN
             };
             let entry_pos = Point::new(
-                parent_pos.x + reach * dir.cos(),
-                parent_pos.y + reach * dir.sin(),
+                parent_pos.x + reach * dir.dcos(),
+                parent_pos.y + reach * dir.dsin(),
             );
             // An entry atom with a second substituent (a 5,5-disubstituted
             // hydantoin, a 4,4-disubstituted piperidine) turns its ring 30°
@@ -403,10 +404,10 @@ pub(super) fn dfs_zigzag(
                         (ring.len() == 2).then(|| {
                             let (mx, my) =
                                 ((ring[0].x + ring[1].x) / 2.0, (ring[0].y + ring[1].y) / 2.0);
-                            let b = (e.y - my).atan2(e.x - mx);
+                            let b = (e.y - my).datan2(e.x - mx);
                             let back = dir + std::f64::consts::PI;
                             let free = 2.0 * b - back;
-                            Point::new(e.x + BOND_LEN * free.cos(), e.y + BOND_LEN * free.sin())
+                            Point::new(e.x + BOND_LEN * free.dcos(), e.y + BOND_LEN * free.dsin())
                         })
                     };
                     let crowded = crowded
@@ -441,8 +442,8 @@ pub(super) fn dfs_zigzag(
         // meeting) moves to the nearest free direction around its parent.
         let dir = free_direction(mol, parent, parent_pos, dir, placed);
         let point = Point::new(
-            parent_pos.x + BOND_LEN * dir.cos(),
-            parent_pos.y + BOND_LEN * dir.sin(),
+            parent_pos.x + BOND_LEN * dir.dcos(),
+            parent_pos.y + BOND_LEN * dir.dsin(),
         );
         placed[atom.0 as usize] = Some(point);
         termini::clear_terminal_bend(mol, atom, parent, atom_to_system, placed);
@@ -545,8 +546,8 @@ pub(super) fn free_direction(
 ) -> f64 {
     let free = |d: f64| {
         let candidate = Point::new(
-            parent_pos.x + BOND_LEN * d.cos(),
-            parent_pos.y + BOND_LEN * d.sin(),
+            parent_pos.x + BOND_LEN * d.dcos(),
+            parent_pos.y + BOND_LEN * d.dsin(),
         );
         !placed
             .iter()
@@ -559,7 +560,7 @@ pub(super) fn free_direction(
     let used: Vec<f64> = mol
         .neighbors(parent)
         .filter_map(|(nb, _)| placed[nb.0 as usize])
-        .map(|p| (p.y - parent_pos.y).atan2(p.x - parent_pos.x))
+        .map(|p| (p.y - parent_pos.y).datan2(p.x - parent_pos.x))
         .collect();
     let step = std::f64::consts::PI / 6.0;
     for k in 1..=6 {
@@ -594,7 +595,7 @@ pub fn suggest_bond_direction(mol: &Molecule, atom: AtomIdx, layout: &Layout) ->
         .filter(|(nb, _)| (nb.0 as usize) < layout.coords.len())
         .map(|(nb, _)| {
             let p = layout.get(nb);
-            (p.y - origin.y).atan2(p.x - origin.x)
+            (p.y - origin.y).datan2(p.x - origin.x)
         })
         .collect();
 

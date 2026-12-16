@@ -2,6 +2,7 @@
 
 use chematic_core::{AtomIdx, BondOrder, Molecule};
 
+use crate::fmath::DetMath;
 use crate::layout::{Layout, Point};
 
 /// An sp carbon is linear even when a caller supplies its own layout.
@@ -58,7 +59,7 @@ pub(crate) fn bond_endpoints(
         return (start, end);
     }
     let (dx, dy) = (end.x - start.x, end.y - start.y);
-    let length = dx.hypot(dy);
+    let length = dx.dhypot(dy);
     if length == 0.0 {
         return (start, end);
     }

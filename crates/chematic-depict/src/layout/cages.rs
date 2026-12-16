@@ -3,6 +3,7 @@
 //! bonds and non-bonded atoms closer than half a bond.
 
 use super::*;
+use crate::fmath::DetMath;
 
 /// How close (in bond lengths) an atom may come to a bond it is not part of.
 pub(super) const ON_BOND: f64 = 0.3;
@@ -86,14 +87,14 @@ pub(super) fn crowding(adj: &[Vec<usize>], substituted: &[bool], x: &[Point]) ->
             (sx + x[j].x / k, sy + x[j].y / k)
         });
         let (dx, dy) = (x[i].x - mx, x[i].y - my);
-        let len = dx.hypot(dy);
+        let len = dx.dhypot(dy);
         let dirs = if len > 0.1 * median {
             vec![(dx / len, dy / len)]
         } else {
             // In line: across the line through the first neighbour.
             let j = nbs[0];
             let (ex, ey) = (x[j].x - x[i].x, x[j].y - x[i].y);
-            let e = ex.hypot(ey).max(1e-9);
+            let e = ex.dhypot(ey).max(1e-9);
             vec![(-ey / e, ex / e), (ey / e, -ex / e)]
         };
         for (ux, uy) in dirs {
@@ -200,7 +201,7 @@ pub(super) fn push_apart(adj: &[Vec<usize>], bonds: &[(usize, usize)], x: &mut [
                 ((x[i].x - x[j].x) / d, (x[i].y - x[j].y) / d)
             } else {
                 let angle = (i * 7 + j * 13) as f64;
-                (angle.cos(), angle.sin())
+                (angle.dcos(), angle.dsin())
             };
             let s = 0.25 * (reach - d);
             x[i] = Point::new(x[i].x + s * ux, x[i].y + s * uy);
@@ -452,7 +453,7 @@ fn tutte_drawing(
     let radius = ring_radius(k);
     for (p, &a) in outer.iter().enumerate() {
         let angle = std::f64::consts::FRAC_PI_2 + 2.0 * std::f64::consts::PI * p as f64 / k as f64;
-        x[a] = Point::new(radius * angle.cos(), radius * angle.sin());
+        x[a] = Point::new(radius * angle.dcos(), radius * angle.dsin());
         fixed[a] = true;
     }
     let mut weight: Vec<Vec<f64>> = adj.iter().map(|nbs| vec![1.0; nbs.len()]).collect();

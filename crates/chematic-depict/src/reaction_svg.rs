@@ -11,6 +11,7 @@ use std::collections::HashMap;
 use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule};
 use chematic_rxn::Reaction;
 
+use crate::fmath::DetMath;
 use crate::layout::{
     BOND_LEN, Layout, Point, compute_layout, compute_layout_with_template, defect_count,
 };
@@ -597,7 +598,7 @@ fn best_rotation(pairs: &[(Point, Point)], allow_mirror: bool) -> Option<Turn> {
             h += px * qx + py * qy;
             k += px * qy - py * qx;
         }
-        let norm = h.hypot(k);
+        let norm = h.dhypot(k);
         // `norm` is the summed overlap after the best turn: larger fits better.
         (norm > 1e-9).then(|| {
             (
