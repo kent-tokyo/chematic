@@ -685,3 +685,21 @@ fn malformed_v3000_sgroup_records_are_refused() {
         assert!(read_annotated_mol(&doc(records), 0).is_err(), "{records:?}");
     }
 }
+
+/// SGROUP blocks the V3000 reader accepts but the annotation layer refuses.
+#[test]
+fn malformed_v3000_sgroups_are_refused() {
+    let base = include_str!("fixtures/annotated/sgroups_v3000.mol");
+    let good = "M  V30 1 SUP 1 ATOMS=(2 20 30) XBONDS=(1 1) LABEL=CHO SAP=(3 20 10 1) -\n";
+    assert!(base.contains(good));
+    for (id, atoms, expect) in [
+        ("2", "(2 20 30)", "duplicate SGROUP id 2"),
+        ("1", "2", "expected a (count ...) list"),
+    ] {
+        let bad = good
+            .replacen("V30 1 ", &format!("V30 {id} "), 1)
+            .replace("(2 20 30)", atoms);
+        let e = read_annotated_mol(&base.replace(good, &bad), 0).unwrap_err();
+        assert!(e.to_string().contains(expect), "{bad}: {e}");
+    }
+}

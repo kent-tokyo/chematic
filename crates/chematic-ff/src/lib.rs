@@ -25,6 +25,7 @@ pub mod rdkit_restraints;
 pub mod rdkit_uff;
 mod rdkit_uff_params;
 pub mod uff;
+mod vector3;
 
 pub use dreiding::{DREIDINGType, assign_dreiding_types};
 pub use mmff94::{AssignError, MMFF94Type, assign_mmff94_types, mmff94_charges_3d};

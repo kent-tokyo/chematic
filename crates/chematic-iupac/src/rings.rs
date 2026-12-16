@@ -185,17 +185,43 @@ impl<'a> Namer<'a> {
             .count();
         let sz = ring_atoms.len();
 
+        // Ring sizes from the SSSR: one 6- or 5-membered ring, or two fused
+        // 6-membered rings for naphthalene (a 10-membered ring or a
+        // benzene-cyclobutadiene pair is not naphthalene).
+        let sssr = find_sssr(mol);
+        let sizes: Vec<usize> = sssr.rings().iter().map(|r| r.len()).collect();
+        let monocyclic = sizes.len() == 1 && sizes[0] == sz;
+        if !(monocyclic || (sz == 10 && sizes == [6, 6])) {
+            return Err(IupacError::NotSupported);
+        }
+
         // Case 1: Pure aromatic ring (no substituents).
         if ring_atoms.len() == mol.atom_count() {
+            // Diazines: ring distance between the two nitrogens.
+            let diazine = || {
+                let order = crate::helpers::ring_order_traversal(mol, ring_atoms);
+                let pos: Vec<usize> = order
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, a)| mol.atom(**a).element.atomic_number() == 7)
+                    .map(|(i, _)| i)
+                    .collect();
+                let d = pos[1] - pos[0];
+                match d.min(order.len() - d) {
+                    1 => Ok("pyridazine".into()),
+                    2 => Ok("pyrimidine".into()),
+                    _ => Ok("pyrazine".into()),
+                }
+            };
             return match (sz, n_n, n_o, n_s) {
                 (6, 0, 0, 0) => Ok("benzene".into()),
                 (6, 1, 0, 0) => Ok("pyridine".into()),
-                (6, 2, 0, 0) => Ok("pyrimidine".into()),
+                (6, 2, 0, 0) => diazine(),
                 (5, 0, 1, 0) => Ok("furan".into()),
                 (5, 0, 0, 1) => Ok("thiophene".into()),
                 (5, 1, 0, 0) => Ok("pyrrole".into()),
                 (5, 2, 0, 0) => Ok("imidazole".into()),
-                (10, 0, 0, 0) => Ok("naphthalene".into()),
+                (10, 0, 0, 0) if sizes == [6, 6] => Ok("naphthalene".into()),
                 _ => Err(IupacError::NotSupported),
             };
         }

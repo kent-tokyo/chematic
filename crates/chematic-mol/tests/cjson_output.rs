@@ -119,17 +119,17 @@ fn refuses_unsupported_atom_properties_individually() {
 }
 
 #[test]
-fn refuses_self_bonds_allowed_by_the_core_builder() {
-    let mut builder = MoleculeBuilder::new();
-    let atom = builder.add_atom(Atom::new(Element::C));
-    builder.add_bond(atom, atom, B::Single).unwrap();
-    assert_eq!(
-        write_cjson_checked(&builder.build(), &[]),
-        Err(E::SelfBond {
-            bond_index: 0,
-            atom_index: 0
-        })
-    );
+fn checked_reader_refuses_self_bond_connections() {
+    let input = r#"{"chemicalJson":1,"atoms":{"elements":{"number":[6]}},"bonds":{"connections":{"index":[0,0]},"order":[1]}}"#;
+    let Err(error) = parse_cjson_checked(input) else {
+        panic!("a CJSON self-bond must be rejected");
+    };
+    assert!(matches!(
+        error,
+        chematic_mol::CjsonError::InvalidValue {
+            field: "bonds.connections.index"
+        }
+    ));
 }
 
 #[test]
@@ -225,13 +225,12 @@ fn refused_cjson_values_report_actionable_indices_and_values() {
             .to_string(),
         "CJSON: cannot preserve enhanced stereo groups"
     );
-    let mut builder = MoleculeBuilder::new();
-    let atom = builder.add_atom(Atom::new(Element::C));
-    builder.add_bond(atom, atom, B::Single).unwrap();
     assert_eq!(
-        write_cjson_checked(&builder.build(), &[])
-            .unwrap_err()
-            .to_string(),
+        E::SelfBond {
+            bond_index: 0,
+            atom_index: 0
+        }
+        .to_string(),
         "CJSON: self bond 0 at atom 0 is outside the reader profile"
     );
 }

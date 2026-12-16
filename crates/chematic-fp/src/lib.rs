@@ -23,6 +23,8 @@ pub mod atom_pair;
 pub mod avalon;
 pub mod bitvec;
 pub mod bulk;
+#[path = "segmented_scan.rs"]
+pub mod disk_segmented;
 pub mod ecfp;
 mod ecfp_diagnostics;
 pub mod erg;
@@ -48,16 +50,20 @@ mod rdkit_count_simulation;
 mod rdkit_erg;
 mod rdkit_isotope_delta_table;
 pub mod rdkit_layered;
+pub mod rdkit_mhfp;
 mod rdkit_morgan_config;
 mod rdkit_morgan_ecfp4;
 mod rdkit_morgan_feature;
 mod rdkit_morgan_hash;
+mod rdkit_path_aromaticity;
 pub mod rdkit_pattern;
 pub mod rdkit_rdk;
 pub mod rdkit_torsion;
 mod rdkit_torsion_config;
 pub mod reaction_fp;
 pub mod search;
+pub mod search_batch;
+pub mod snapshot_scan;
 pub mod sparse_matrix;
 pub mod topo_path;
 
@@ -65,6 +71,7 @@ pub use atom_pair::{atom_pair_fp, torsion_fp};
 pub use avalon::{AvalonConfig, avalon_fp, avalon_fp_with_config, tanimoto_avalon};
 pub use bitvec::{BitVec2048, BitVecN};
 pub use bulk::{tanimoto_matrix, tanimoto_matrix_parallel, tanimoto_slice, top_k_similar};
+pub use chematic_smiles::rdkit::RdkitMhfpShinglingParams;
 pub use ecfp::{
     EcfpConfig, EcfpInvariantMode, atom_invariants, ecfp, ecfp_with_bitinfo,
     ecfp_with_bitinfo_and_mode, ecfp_with_bitinfo_rdkit_environment_experimental,
@@ -84,6 +91,10 @@ pub use rdkit_avalon::{AvalonRand, RdkitAvalonError, rdkit_avalon_fp, rdkit_aval
 pub use rdkit_layered::{
     RdkitLayeredConfig, RdkitLayeredError, RdkitLayeredResult, rdkit_layered_config,
     rdkit_layered_fp,
+};
+pub use rdkit_mhfp::{
+    RdkitMhfpOptions, rdkit_mhfp, rdkit_mhfp_from_shingles, rdkit_mhfp_shingles,
+    rdkit_mhfp_similarity, rdkit_secfp,
 };
 pub use rdkit_pattern::rdkit_pattern_fp;
 pub use rdkit_rdk::{

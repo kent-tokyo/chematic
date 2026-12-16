@@ -304,3 +304,55 @@ fn reads_mopac_and_psi4_outputs() {
     assert_eq!(s[0].charge, Some(-1));
     assert!((s[0].positions.as_ref().unwrap()[1][2] - 0.9694).abs() < 1e-3);
 }
+
+const AZIDE_XYZ: &str = "7\nazide\nC -0.8246 0.0414 0.1464\nN 0.4247 0.7975 0.1786\nN 1.4624 0.1153 0.1104\nN 2.4108 -0.5133 0.0478\nH -0.9181 -0.5228 -0.7874\nH -1.6691 0.7335 0.2118\nH -0.8860 -0.6516 0.9920\n";
+const ISONITRILE_XYZ: &str = "6\nisonitrile\nC -0.4848 0.0077 -0.0107\nN 0.9405 -0.0150 0.0207\nC 2.1112 -0.0336 0.0465\nH -0.8504 -0.6938 -0.7655\nH -0.8820 -0.2792 0.9668\nH -0.8344 1.0138 -0.2579\n";
+const METHYLPYRIDINIUM_XYZ: &str = "15\nmethylpyridinium\nC -2.1682 0.0963 0.0460\nN -0.6980 0.0303 0.0051\nC 0.0201 1.1735 -0.0829\nC 1.4094 1.1347 -0.1126\nC 2.0580 -0.0915 -0.0457\nC 1.3067 -1.2554 0.0527\nC -0.0806 -1.1711 0.0793\nH -2.5805 -0.8113 -0.4024\nH -2.4629 0.1813 1.0948\nH -2.5042 0.9657 -0.5251\nH -0.5258 2.1117 -0.1273\nH 1.9842 2.0556 -0.1858\nH 3.1462 -0.1398 -0.0673\nH 1.8004 -2.2233 0.1101\nH -0.7048 -2.0565 0.1610\n";
+const ACETATE_XYZ: &str = "7\nacetate\nC -0.6360 -0.0778 -0.0011\nC 0.8723 0.1001 0.0008\nO 1.5408 -0.9635 -0.1223\nO 1.2646 1.2942 0.1258\nH -1.0540 0.2927 0.9397\nH -0.9133 -1.1305 -0.1121\nH -1.0745 0.4847 -0.8308\n";
+
+fn xyz_smiles(xyz: &str, charge: Option<i32>) -> String {
+    let o = HubOptions::default();
+    let mut s = hub_read("xyz", xyz, &o).unwrap();
+    if charge.is_some() {
+        s[0].charge = charge;
+    }
+    hub_write("can", &s, &o)
+        .unwrap()
+        .split('\t')
+        .next()
+        .unwrap()
+        .to_string()
+}
+
+fn can(smiles: &str) -> String {
+    chematic_smiles::canonical_smiles(&chematic_smiles::parse(smiles).unwrap())
+}
+
+#[test]
+fn azide_and_isonitrile_get_charge_separated_centres() {
+    assert_eq!(xyz_smiles(AZIDE_XYZ, None), can("CN=[N+]=[N-]"));
+    assert_eq!(xyz_smiles(ISONITRILE_XYZ, None), can("[C-]#[N+]C"));
+}
+
+#[test]
+fn stated_positive_charge_makes_pyridinium() {
+    // Without a charge the ring is left with a radical.
+    assert_ne!(xyz_smiles(METHYLPYRIDINIUM_XYZ, None), can("C[n+]1ccccc1"));
+    assert_eq!(
+        xyz_smiles(METHYLPYRIDINIUM_XYZ, Some(1)),
+        can("C[n+]1ccccc1")
+    );
+}
+
+#[test]
+fn xyz_comment_charge_key_is_read() {
+    let with_key = ACETATE_XYZ.replace("\nacetate\n", "\nacetate charge=-1\n");
+    let s = hub_read("xyz", &with_key, &HubOptions::default()).unwrap();
+    assert_eq!(s[0].charge, Some(-1));
+    assert_eq!(xyz_smiles(&with_key, None), can("CC(=O)[O-]"));
+    let plain = hub_read("xyz", ACETATE_XYZ, &HubOptions::default()).unwrap();
+    assert_eq!(plain[0].charge, None);
+    let mol2 =
+        METHYLPYRIDINIUM_XYZ.replace("\nmethylpyridinium\n", "\nPyridinium \"total_charge=1\"\n");
+    assert_eq!(xyz_smiles(&mol2, None), can("C[n+]1ccccc1"));
+}

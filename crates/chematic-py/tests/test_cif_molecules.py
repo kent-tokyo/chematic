@@ -54,5 +54,40 @@ def test_disorder_policy_and_errors():
         chematic.cif_molecules(text, disorder="minor")
     with pytest.raises(ValueError, match="bond_tolerance"):
         chematic.cif_molecules(text, bond_tolerance=-1)
+    name_only = CELL + "_symmetry_space_group_name_H-M 'P 21/c'\n" + SITES + "C1 C 0 0 0\n"
     with pytest.raises(ValueError, match="symmetry operations"):
-        chematic.cif_molecules(CELL + "_symmetry_space_group_name_H-M 'P 21/c'\n" + SITES + "C1 C 0 0 0\n")
+        chematic.cif_molecules(name_only, space_group_table=False)
+    with pytest.raises(ValueError, match="F d -3 m:1"):
+        chematic.cif_molecules(name_only.replace("P 21/c", "F d -3 m"))
+
+
+def test_declared_space_group_is_applied():
+    explicit = (
+        CELL
+        + "loop_ _symmetry_equiv_pos_as_xyz 'x,y,z' '-x,y+1/2,-z+1/2' '-x,-y,-z' 'x,-y+1/2,z+1/2'\n"
+        + SITES
+        + "O1 O 0.1 0 0\n"
+    )
+    named = CELL + "_symmetry_space_group_name_H-M 'P 21/c'\n" + SITES + "O1 O 0.1 0 0\n"
+    a = chematic.cif_molecules(explicit)
+    b = chematic.cif_molecules(named)
+    assert b.symmetry_operation_count == 4
+    assert (a.cell_atom_count, len(a.molecules)) == (b.cell_atom_count, len(b.molecules))
+
+
+def test_space_group_lookup():
+    sg = chematic.space_group("P2(1)/c")
+    assert sg["number"] == 14
+    assert sg["hall"] == "-P 2ybc"
+    assert sg["xhm"] == "P 1 21/c 1"
+    assert sg["operations"] == ["x,y,z", "-x,y+1/2,-z+1/2", "-x,-y,-z", "x,-y+1/2,z+1/2"]
+    assert chematic.space_group(number=225)["hm"] == "F m -3 m"
+    assert len(chematic.space_group(hall="-P 2ybc")["operations"]) == 4
+    unlisted = chematic.space_group(hall="P 2 (0 0 1)")
+    assert unlisted["number"] is None and len(unlisted["operations"]) == 2
+    with pytest.raises(ValueError, match="R -3:H"):
+        chematic.space_group("R -3")
+    with pytest.raises(ValueError, match="exactly one"):
+        chematic.space_group("P 1", number=1)
+    with pytest.raises(ValueError, match="Hall"):
+        chematic.space_group(hall="Q 2")

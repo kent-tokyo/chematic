@@ -1,0 +1,464 @@
+//! Version-bound streaming persistence for prepared fingerprints.
+use std::io::{self, Read, Write};
+
+use sha2::{Digest, Sha256};
+
+use super::{BitVec2048, FpType, PopulationSortedFingerprintIndex, PreparedFingerprintIndex};
+
+const MAGIC: &[u8; 8] = b"CHFPIDX1";
+
+fn profile_id(profile: FpType) -> u8 {
+    match profile {
+        FpType::Ecfp4 => 0,
+        FpType::Ecfp6 => 1,
+        FpType::Ecfp4Chiral => 2,
+        FpType::Fcfp4 => 3,
+        FpType::Maccs => 4,
+        FpType::TopoPath => 5,
+        FpType::RdkitEcfp4 => 6,
+    }
+}
+
+fn profile_from_id(id: u8) -> io::Result<FpType> {
+    match id {
+        0 => Ok(FpType::Ecfp4),
+        1 => Ok(FpType::Ecfp6),
+        2 => Ok(FpType::Ecfp4Chiral),
+        3 => Ok(FpType::Fcfp4),
+        4 => Ok(FpType::Maccs),
+        5 => Ok(FpType::TopoPath),
+        6 => Ok(FpType::RdkitEcfp4),
+        _ => Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "unknown fingerprint profile",
+        )),
+    }
+}
+
+fn write_hashed<W: Write>(w: &mut W, hash: &mut Sha256, bytes: &[u8]) -> io::Result<()> {
+    w.write_all(bytes)?;
+    hash.update(bytes);
+    Ok(())
+}
+
+fn read_hashed<R: Read>(r: &mut R, hash: &mut Sha256, bytes: &mut [u8]) -> io::Result<()> {
+    r.read_exact(bytes)?;
+    hash.update(bytes);
+    Ok(())
+}
+
+fn write_snapshot_parts<'a, W: Write>(
+    mut out: W,
+    profile: FpType,
+    count: usize,
+    fingerprints: impl Iterator<Item = &'a BitVec2048>,
+) -> io::Result<()> {
+    let version = env!("CARGO_PKG_VERSION").as_bytes();
+    let version_len =
+        u8::try_from(version.len()).map_err(|_| io::Error::other("version too long"))?;
+    let count = u64::try_from(count).map_err(|_| io::Error::other("index too large"))?;
+    let mut hash = Sha256::new();
+    write_hashed(&mut out, &mut hash, MAGIC)?;
+    write_hashed(&mut out, &mut hash, &[version_len])?;
+    write_hashed(&mut out, &mut hash, version)?;
+    write_hashed(&mut out, &mut hash, &[profile_id(profile)])?;
+    write_hashed(&mut out, &mut hash, &count.to_le_bytes())?;
+    for fp in fingerprints {
+        write_hashed(&mut out, &mut hash, &fp.to_le_bytes())?;
+    }
+    out.write_all(&hash.finalize())
+}
+
+impl PopulationSortedFingerprintIndex {
+    /// Write an insertion-order snapshot without consuming this sorted index
+    /// or cloning fingerprint data. Uses one `usize` per entry for a temporary
+    /// inverse permutation. The caller is responsible for atomic publication.
+    pub fn write_snapshot<W: Write>(&self, out: W) -> io::Result<()> {
+        let mut inverse = Vec::new();
+        inverse
+            .try_reserve_exact(self.len())
+            .map_err(|_| io::Error::other("cannot allocate inverse permutation"))?;
+        inverse.resize(self.len(), 0usize);
+        for (position, &original) in self.original_indices.iter().enumerate() {
+            inverse[original] = position;
+        }
+        write_snapshot_parts(
+            out,
+            self.fp_type,
+            self.len(),
+            inverse.into_iter().map(|i| &self.fingerprints[i]),
+        )
+    }
+}
+
+impl PreparedFingerprintIndex {
+    /// Write fingerprints in input order to a portable, checksummed stream.
+    ///
+    /// The stream records the exact crate version and fingerprint profile;
+    /// loading under a different crate version is rejected. It contains no
+    /// molecules or external IDs. The caller must atomically publish files and
+    /// retain the corresponding input-to-ID mapping separately.
+    pub fn write_snapshot<W: Write>(&self, out: W) -> io::Result<()> {
+        write_snapshot_parts(
+            out,
+            self.fp_type,
+            self.fingerprints.len(),
+            self.fingerprints.iter(),
+        )
+    }
+
+    /// Write a snapshot to a temporary file in the destination directory and
+    /// atomically replace the destination once writing and file sync succeed.
+    /// The parent directory is not synced; callers needing crash durability
+    /// across a power loss must sync it using an appropriate platform API.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn save_snapshot_atomic(&self, path: &std::path::Path) -> io::Result<()> {
+        use std::io::BufWriter;
+        let parent = path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(std::path::Path::new("."));
+        let mut tmp = tempfile::NamedTempFile::new_in(parent)?;
+        {
+            let mut writer = BufWriter::new(tmp.as_file_mut());
+            self.write_snapshot(&mut writer)?;
+            writer.flush()?;
+        }
+        tmp.as_file().sync_all()?;
+        tmp.persist(path).map_err(|e| e.error)?;
+        Ok(())
+    }
+
+    /// Read and verify a snapshot file under the caller's entry limit.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn load_snapshot_file(path: &std::path::Path, max_entries: usize) -> io::Result<Self> {
+        let file = std::fs::File::open(path)?;
+        let metadata = file.metadata()?;
+        // Reject impossible declared counts before reserving memory. The
+        // shortest header has an empty version; actual snapshots are longer.
+        // Non-regular files retain stream semantics and the caller's limit.
+        let limit = if metadata.is_file() {
+            const MIN_OVERHEAD: u64 = 8 + 1 + 1 + 8 + 32;
+            let possible = metadata.len().saturating_sub(MIN_OVERHEAD) / 256;
+            max_entries.min(usize::try_from(possible).unwrap_or(usize::MAX))
+        } else {
+            max_entries
+        };
+        Self::read_snapshot(std::io::BufReader::new(file), limit)
+    }
+
+    /// Read and verify a snapshot, limiting its number of entries before allocation.
+    ///
+    /// This consumes a finite stream to EOF, rejects trailing data and validates
+    /// the checksum. Derived popcounts are reconstructed from stored bits.
+    pub fn read_snapshot<R: Read>(mut input: R, max_entries: usize) -> io::Result<Self> {
+        let mut hash = Sha256::new();
+        let mut magic = [0u8; 8];
+        read_hashed(&mut input, &mut hash, &mut magic)?;
+        if &magic != MAGIC {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid fingerprint snapshot magic",
+            ));
+        }
+        let mut n = [0u8; 1];
+        read_hashed(&mut input, &mut hash, &mut n)?;
+        let mut version = vec![0u8; n[0] as usize];
+        read_hashed(&mut input, &mut hash, &mut version)?;
+        if version != env!("CARGO_PKG_VERSION").as_bytes() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "fingerprint snapshot version differs",
+            ));
+        }
+        read_hashed(&mut input, &mut hash, &mut n)?;
+        let fp_type = profile_from_id(n[0])?;
+        let mut count_bytes = [0u8; 8];
+        read_hashed(&mut input, &mut hash, &mut count_bytes)?;
+        let count = usize::try_from(u64::from_le_bytes(count_bytes)).map_err(|_| {
+            io::Error::new(io::ErrorKind::InvalidData, "fingerprint count is too large")
+        })?;
+        if count > max_entries {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "fingerprint count exceeds limit",
+            ));
+        }
+        let mut fingerprints = Vec::new();
+        let mut popcounts = Vec::new();
+        for _ in 0..count {
+            let mut bytes = [0u8; 256];
+            read_hashed(&mut input, &mut hash, &mut bytes)?;
+            // Reserve only after the corresponding input arrives, so a short
+            // stream cannot cause an allocation based solely on its header.
+            if fingerprints.len() == fingerprints.capacity() {
+                let chunk = (count - fingerprints.len()).min(1024);
+                fingerprints
+                    .try_reserve(chunk)
+                    .map_err(|_| io::Error::other("cannot allocate fingerprint index"))?;
+            }
+            if popcounts.len() == popcounts.capacity() {
+                let chunk = (count - popcounts.len()).min(1024);
+                popcounts
+                    .try_reserve(chunk)
+                    .map_err(|_| io::Error::other("cannot allocate popcounts"))?;
+            }
+            let mut words = [0u64; 32];
+            for (word, chunk) in words.iter_mut().zip(bytes.as_chunks::<8>().0) {
+                *word = u64::from_le_bytes(*chunk);
+            }
+            let fp = BitVec2048::from_words(words);
+            popcounts.push(fp.popcount());
+            fingerprints.push(fp);
+        }
+        let mut checksum = [0u8; 32];
+        input.read_exact(&mut checksum)?;
+        if checksum.as_slice() != hash.finalize().as_slice() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "fingerprint snapshot checksum mismatch",
+            ));
+        }
+        let mut extra = [0u8; 1];
+        loop {
+            match input.read(&mut extra) {
+                Ok(0) => break,
+                Ok(_) => {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        "trailing fingerprint snapshot data",
+                    ));
+                }
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(Self {
+            fp_type,
+            fingerprints,
+            popcount_buckets: super::build_popcount_buckets(&popcounts),
+            popcounts,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn snapshot_accepts_an_interrupted_eof_read() {
+        struct InterruptedEof {
+            cursor: std::io::Cursor<Vec<u8>>,
+            interrupted: bool,
+        }
+        impl Read for InterruptedEof {
+            fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+                if self.cursor.position() as usize == self.cursor.get_ref().len()
+                    && !self.interrupted
+                {
+                    self.interrupted = true;
+                    return Err(io::Error::from(io::ErrorKind::Interrupted));
+                }
+                self.cursor.read(buf)
+            }
+        }
+        let index = PreparedFingerprintIndex::new(&[], FpType::Ecfp4);
+        let mut bytes = Vec::new();
+        index.write_snapshot(&mut bytes).unwrap();
+        let input = InterruptedEof {
+            cursor: std::io::Cursor::new(bytes),
+            interrupted: false,
+        };
+        assert!(
+            PreparedFingerprintIndex::read_snapshot(input, 0)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn truncated_file_cannot_request_an_impossible_allocation() {
+        let index = PreparedFingerprintIndex::new(&[], FpType::Ecfp4);
+        let mut bytes = Vec::new();
+        index.write_snapshot(&mut bytes).unwrap();
+        let count_offset = 9 + bytes[8] as usize + 1;
+        bytes[count_offset..count_offset + 8].copy_from_slice(&1_000_000u64.to_le_bytes());
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        file.write_all(&bytes).unwrap();
+        let error =
+            PreparedFingerprintIndex::load_snapshot_file(file.path(), usize::MAX).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert!(error.to_string().contains("count exceeds limit"));
+    }
+
+    #[test]
+    fn truncated_stream_with_large_claim_fails_on_missing_fingerprint() {
+        let index = PreparedFingerprintIndex::new(&[], FpType::Ecfp4);
+        let mut bytes = Vec::new();
+        index.write_snapshot(&mut bytes).unwrap();
+        let count_offset = 9 + bytes[8] as usize + 1;
+        bytes[count_offset..count_offset + 8].copy_from_slice(&1_000_000u64.to_le_bytes());
+        let error =
+            PreparedFingerprintIndex::read_snapshot(bytes.as_slice(), usize::MAX).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::UnexpectedEof);
+    }
+    #[test]
+    fn snapshots_preserve_exact_search_and_refuse_corruption() {
+        let db: Vec<_> = ["CCO", "C", "c1ccccc1", "CCN"]
+            .iter()
+            .map(|s| chematic_smiles::parse(s).unwrap())
+            .collect();
+        for profile in [
+            FpType::Ecfp4,
+            FpType::Ecfp6,
+            FpType::Ecfp4Chiral,
+            FpType::Fcfp4,
+            FpType::Maccs,
+            FpType::TopoPath,
+            FpType::RdkitEcfp4,
+        ] {
+            let index = PreparedFingerprintIndex::try_new(&db, profile).unwrap();
+            let mut bytes = Vec::new();
+            index.write_snapshot(&mut bytes).unwrap();
+            let restored =
+                PreparedFingerprintIndex::read_snapshot(bytes.as_slice(), db.len()).unwrap();
+            assert_eq!(restored.fp_type(), profile);
+            for q in &db {
+                for threshold in [0.0, 0.7, 0.9, 1.0] {
+                    assert_eq!(
+                        index.try_search_threshold(q, threshold, db.len()).unwrap(),
+                        restored
+                            .try_search_threshold(q, threshold, db.len())
+                            .unwrap()
+                    );
+                }
+            }
+            assert!(
+                PreparedFingerprintIndex::read_snapshot(bytes.as_slice(), db.len() - 1).is_err()
+            );
+            let mut corrupt = bytes.clone();
+            let pos = corrupt.len() - 33;
+            corrupt[pos] ^= 1;
+            assert!(PreparedFingerprintIndex::read_snapshot(corrupt.as_slice(), db.len()).is_err());
+            assert!(
+                PreparedFingerprintIndex::read_snapshot(&bytes[..bytes.len() - 1], db.len())
+                    .is_err()
+            );
+            bytes.push(0);
+            assert!(PreparedFingerprintIndex::read_snapshot(bytes.as_slice(), db.len()).is_err());
+        }
+    }
+    #[test]
+    fn empty_snapshot_and_header_validation() {
+        let empty = PreparedFingerprintIndex::new(&[], FpType::Ecfp4);
+        let mut data = Vec::new();
+        empty.write_snapshot(&mut data).unwrap();
+        assert!(
+            PreparedFingerprintIndex::read_snapshot(data.as_slice(), 0)
+                .unwrap()
+                .is_empty()
+        );
+        let mut bad_magic = data.clone();
+        bad_magic[0] ^= 1;
+        assert!(PreparedFingerprintIndex::read_snapshot(bad_magic.as_slice(), 0).is_err());
+        let mut bad_version = data.clone();
+        bad_version[9] ^= 1;
+        assert!(PreparedFingerprintIndex::read_snapshot(bad_version.as_slice(), 0).is_err());
+        let mut bad_profile = data.clone();
+        let profile_offset = 9 + data[8] as usize;
+        bad_profile[profile_offset] = u8::MAX;
+        assert!(PreparedFingerprintIndex::read_snapshot(bad_profile.as_slice(), 0).is_err());
+    }
+    #[test]
+    fn sorted_snapshot_matches_prepared_bytes_without_consuming_index() {
+        let db: Vec<_> = ["CCO", "C", "c1ccccc1", "CCN", "C"]
+            .iter()
+            .map(|s| chematic_smiles::parse(s).unwrap())
+            .collect();
+        let original = PreparedFingerprintIndex::try_new(&db, FpType::RdkitEcfp4).unwrap();
+        let sorted = original.clone().into_population_sorted();
+        let mut expected = Vec::new();
+        let mut actual = Vec::new();
+        original.write_snapshot(&mut expected).unwrap();
+        sorted.write_snapshot(&mut actual).unwrap();
+        assert_eq!(actual, expected);
+        let loaded = PreparedFingerprintIndex::read_snapshot(actual.as_slice(), db.len()).unwrap();
+        for q in &db {
+            assert_eq!(
+                loaded.try_search_threshold(q, 0.7, db.len()).unwrap(),
+                sorted.try_search_threshold(q, 0.7, db.len()).unwrap()
+            );
+        }
+        let empty = PreparedFingerprintIndex::new(&[], FpType::Ecfp4).into_population_sorted();
+        let mut bytes = Vec::new();
+        empty.write_snapshot(&mut bytes).unwrap();
+        assert!(
+            PreparedFingerprintIndex::read_snapshot(bytes.as_slice(), 0)
+                .unwrap()
+                .is_empty()
+        );
+    }
+    #[test]
+    fn sorted_index_restores_insertion_order_for_snapshot() {
+        let db: Vec<_> = ["CCO", "C", "c1ccccc1", "CCN", "C", "CCO"]
+            .iter()
+            .map(|s| chematic_smiles::parse(s).unwrap())
+            .collect();
+        let original = PreparedFingerprintIndex::try_new(&db, FpType::RdkitEcfp4).unwrap();
+        let sorted = original.clone().into_population_sorted();
+        let restored = sorted.into_prepared();
+        let mut data = Vec::new();
+        restored.write_snapshot(&mut data).unwrap();
+        let loaded = PreparedFingerprintIndex::read_snapshot(data.as_slice(), db.len()).unwrap();
+        for q in &db {
+            for threshold in [0.0, 0.7, 0.9, 1.0] {
+                let expected = original
+                    .try_search_threshold(q, threshold, db.len())
+                    .unwrap();
+                assert_eq!(
+                    loaded.try_search_threshold(q, threshold, db.len()).unwrap(),
+                    expected
+                );
+                assert_eq!(
+                    loaded
+                        .clone()
+                        .into_population_sorted()
+                        .try_search_threshold(q, threshold, db.len())
+                        .unwrap(),
+                    expected
+                );
+            }
+        }
+        let empty = PreparedFingerprintIndex::new(&[], FpType::Ecfp4)
+            .into_population_sorted()
+            .into_prepared();
+        assert!(empty.is_empty());
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn atomic_file_snapshot_replaces_and_loads() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("index.bin");
+        std::fs::write(&path, b"old data").unwrap();
+        let mol = chematic_smiles::parse("CCO").unwrap();
+        let index =
+            PreparedFingerprintIndex::try_new(std::slice::from_ref(&mol), FpType::RdkitEcfp4)
+                .unwrap();
+        index.save_snapshot_atomic(&path).unwrap();
+        let loaded = PreparedFingerprintIndex::load_snapshot_file(&path, 1).unwrap();
+        assert_eq!(
+            loaded.try_search_threshold(&mol, 0.9, 1).unwrap(),
+            index.try_search_threshold(&mol, 0.9, 1).unwrap()
+        );
+        assert!(PreparedFingerprintIndex::load_snapshot_file(&path, 0).is_err());
+        let original = std::fs::read(&path).unwrap();
+        assert!(
+            index
+                .save_snapshot_atomic(&dir.path().join("missing").join("index"))
+                .is_err()
+        );
+        assert_eq!(std::fs::read(&path).unwrap(), original);
+    }
+}

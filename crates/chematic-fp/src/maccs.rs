@@ -598,8 +598,9 @@ fn maccs_on(mol: &Molecule) -> BitVec2048 {
         .for_each_match(mol, |i| fp.set(queries.existence_bits[i]));
 
     let (ring_adjacency, ring_core) = cycle_core(mol);
-    if ring_core.iter().any(|&alive| alive) || mol.bonds().any(|(_, bond)| bond.atom1 == bond.atom2)
-    {
+    // A k-cycle needs at least k atoms in the graph 2-core.
+    let ring_core_size = ring_core.iter().filter(|&&alive| alive).count();
+    if ring_core_size != 0 || mol.bonds().any(|(_, bond)| bond.atom1 == bond.atom2) {
         if let Some(hits) = ring_shape_keys(mol) {
             for (index, hit) in hits.into_iter().enumerate() {
                 if hit {
@@ -613,7 +614,7 @@ fn maccs_on(mol: &Molecule) -> BitVec2048 {
         }
     }
     for &(bit, k) in &queries.any_rings {
-        if has_simple_cycle_in_core(&ring_adjacency, &ring_core, k) {
+        if ring_core_size >= k && has_simple_cycle_in_core(&ring_adjacency, &ring_core, k) {
             fp.set(bit);
         }
     }
@@ -622,7 +623,7 @@ fn maccs_on(mol: &Molecule) -> BitVec2048 {
         fp.set(144);
     }
 
-    if ring_core.iter().filter(|&&alive| alive).count() >= 8 && has_large_smarts_ring(mol) {
+    if ring_core_size >= 8 && has_large_smarts_ring(mol) {
         fp.set(100);
     }
 
@@ -731,12 +732,6 @@ mod tests {
                 assert_eq!(actual[i], expected, "{text}, key {}", bits[i] + 1);
             }
         }
-        let mut builder = chematic_core::MoleculeBuilder::new();
-        let atom = builder.add_atom(chematic_core::Atom::new(chematic_core::Element::C));
-        builder
-            .add_bond(atom, atom, chematic_core::BondOrder::Single)
-            .unwrap();
-        assert!(ring_shape_keys(&builder.build()).is_none());
     }
 
     #[test]
@@ -791,6 +786,27 @@ mod tests {
                     chematic_smarts::has_match_with_config(&query, &m, &config),
                     "{smiles} k={k}"
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn ring_core_size_shortcut_preserves_cycle_results() {
+        for smiles in [
+            "CCCCCCCCCCCCCCCC",
+            "C1CC1CCCCCCCCCCCC",
+            "C1CCC1.CCCCCCCCC",
+            "C1CC2CCC1C2",
+            "C12CCCCC1CCCC2",
+            "C1CCCCC1.C1CCCCCC1",
+        ] {
+            let mol = parse(smiles).unwrap();
+            let (adj, alive) = cycle_core(&mol);
+            let size = alive.iter().filter(|&&atom| atom).count();
+            for k in 3..=14 {
+                let baseline = has_simple_cycle_in_core(&adj, &alive, k);
+                let screened = size >= k && has_simple_cycle_in_core(&adj, &alive, k);
+                assert_eq!(baseline, screened, "{smiles} ring size {k}");
             }
         }
     }

@@ -22,7 +22,10 @@ fn local_namer_classifies_the_special_chemistry_corpus_without_panicking() {
         }
     }
     assert!(parsed > 3_500);
-    assert!(named > 100);
+    // Most of this corpus is radicals, isotopes, charges and dummy atoms,
+    // which the namer refuses (#1907); 152 names used to come out, of which
+    // only 44 parsed back (OPSIN) to the input structure.
+    assert!(named > 60);
 }
 
 #[test]

@@ -174,7 +174,11 @@ fn mol2(text: &str) -> Result<Vec<HubStructure>, String> {
                 .ok()
                 .filter(|m| m.molecule.atom_count() == r.molecule.atom_count());
         let (mut molecule, coords) = match interpreted {
-            Some(m) => (m.molecule, m.coords),
+            Some(m) => {
+                let mut interpreted = m.molecule;
+                apply_unity_charges(&mut interpreted, &r);
+                (interpreted, m.coords)
+            }
             None => (r.molecule, arrays(&r.coords)),
         };
         super::mol2_charges::repair(&mut molecule, &coords);
@@ -188,6 +192,28 @@ fn mol2(text: &str) -> Result<Vec<HubStructure>, String> {
         out.push(s);
     }
     Ok(out)
+}
+
+/// The RDKit MOL2 interpretation does not read `UNITY_ATOM_ATTR`, so an
+/// explicit formal charge written there (a sulfur anion, say) would be lost.
+/// An explicit charge attribute is the file's own statement and wins.
+fn apply_unity_charges(molecule: &mut chematic_core::Molecule, r: &crate::Mol2Record) {
+    for group in &r.unity_atom_attributes {
+        if !group
+            .attributes
+            .iter()
+            .any(|(name, _)| name.eq_ignore_ascii_case("charge"))
+        {
+            continue;
+        }
+        let Some(index) = r.atoms.iter().position(|a| a.atom_id == group.atom_id) else {
+            continue;
+        };
+        let idx = chematic_core::AtomIdx(index as u32);
+        if index < molecule.atom_count() {
+            molecule.set_charge(idx, r.molecule.atom(idx).charge);
+        }
+    }
 }
 
 pub(super) fn cml(text: &str) -> Result<Vec<HubStructure>, String> {
@@ -467,6 +493,7 @@ fn xyz(text: &str, o: &HubOptions) -> Result<Vec<HubStructure>, String> {
             let elements: Vec<Element> = f.atoms.iter().map(|a| a.element).collect();
             let pos = f.atoms.iter().map(|a| [a.x, a.y, a.z]).collect();
             let mut s = HubStructure::from_atoms(&elements, pos, f.comment.trim());
+            s.charge = xyz_comment_charge(&f.comment);
             if let Some(l) = f.lattice {
                 s.cell = Some([[l[0], l[1], l[2]], [l[3], l[4], l[5]], [l[6], l[7], l[8]]]);
             }
@@ -476,6 +503,18 @@ fn xyz(text: &str, o: &HubOptions) -> Result<Vec<HubStructure>, String> {
     // XYZ files are multi-molecule files, not trajectories: keep every frame.
     let _ = o;
     Ok(out)
+}
+
+/// Total charge from an XYZ comment line's `charge=<int>` (or
+/// `total_charge=`) key, as extended XYZ writers such as ASE record it.
+fn xyz_comment_charge(comment: &str) -> Option<i32> {
+    comment.split_whitespace().find_map(|token| {
+        let (key, value) = token.split_once('=')?;
+        let key = key.trim_matches('"');
+        (key.eq_ignore_ascii_case("charge") || key.eq_ignore_ascii_case("total_charge"))
+            .then(|| value.trim_matches('"').parse().ok())
+            .flatten()
+    })
 }
 
 fn tinker(text: &str) -> Result<Vec<HubStructure>, String> {

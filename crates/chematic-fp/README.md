@@ -84,3 +84,51 @@ let fp = chematic_fp::ecfp(mol, &config);
 - [`chematic`](../chematic) — main umbrella crate
 - [`chematic-smiles`](../chematic-smiles) — SMILES parser
 - [`chematic-smarts`](../chematic-smarts) — SMARTS substructure matching
+
+### Saving a prepared fingerprint index
+
+`PreparedFingerprintIndex::write_snapshot` writes a version-bound, checksummed
+stream of fingerprints in input order. `read_snapshot(reader, max_entries)`
+validates the version, profile, checksum and trailing bytes, checks the entry
+limit before allocation, and reconstructs popcounts without reparsing molecules.
+The snapshot contains no molecules, names or external IDs. Keep the input-to-ID
+mapping separately and publish files atomically. The checksum detects accidental
+corruption; it does not authenticate a snapshot. The loaded index can be converted
+to its population-sorted search layout as usual. This API is in-memory after
+loading; it does not memory-map the snapshot.
+
+### Searching a snapshot without loading the index
+
+For a finite snapshot file, `snapshot_scan::scan_snapshot_file` scans and
+verifies the stream without materializing all fingerprints. It keeps at most
+`k` hits, ordered by score and original insertion index, and reports the number
+of threshold matches before truncation. Supply independent `max_entries` and
+`max_results` limits. The query bits must have been computed with the declared
+profile; the scan cannot verify their provenance. This reads Rust's raw
+`CHFPIDX1` snapshots, not the Python `CHPYIDX1` wrapper format.
+
+```rust,no_run
+use chematic_fp::{ecfp4, search::FpType, snapshot_scan::{scan_snapshot_file, SnapshotScanOptions}};
+use std::path::Path;
+
+let query = chematic_smiles::parse("CCO")?;
+let fingerprint = ecfp4(&query);
+let result = scan_snapshot_file(
+    Path::new("index.chfp"), FpType::Ecfp4, &fingerprint,
+    SnapshotScanOptions { threshold: 0.7, k: 10, max_entries: 1_000_000, max_results: 100 },
+)?;
+println!("{} matches, {} returned", result.matching_count, result.hits.len());
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+The scan rereads and hashes the complete snapshot for every query, even for
+`k = 0`. It is sequential I/O, not memory mapping or an authenticated format;
+its performance for large or cold files has not been established. Keep files
+stable during each scan and retain the external ID mapping separately.
+
+`scan_snapshot_batch` and `scan_snapshot_batch_file` apply the same threshold
+and `k` to several query fingerprints during one verified pass. They return
+reports in query order and require explicit limits for both query count and
+combined result slots. All reports are withheld if validation fails. Memory
+scales with query count and requested hits, so these limits should be chosen for
+the caller's environment.

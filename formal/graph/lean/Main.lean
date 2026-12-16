@@ -4,10 +4,13 @@ import Graph.Reach
 import Graph.Maximum
 import Graph.Threshold
 import Graph.Screen
+import Graph.BondScreen
+import Graph.BondMatch
+import Graph.Ring
 /-!
 # Differential checker
 
-`graph-check edit`, `graph-check mcs` and `graph-check screen` read cases exported by the Rust
+`graph-check edit`, `graph-check mcs`, `graph-check screen`, `graph-check screen-bonds`, `graph-check smarts-match` and `graph-check ring-atoms` read cases exported by the Rust
 harness (`formal/graph/harness`) on stdin.
 
 ## `edit`
@@ -50,6 +53,37 @@ edit is judged on its own.
 
 Queries are in prefix notation. A number denotes an atomic number, and
 `arom`, `aliph`, `any`, `and`, `or`, and `not` denote the other constructors.
+
+## `smarts-match`
+
+    <id> <plain> <perceived> <prepared> | <z aromatic>... | <u v order>... | <z aromatic>... | <u v order>... | <queries...> | <u v s|d|a|u>...
+
+The answers of `has_match_with_config`, `has_match_perceived` and
+`PreparedQuery::has_match_perceived` (no visit budget), the target as given,
+the perceived target the last two search (orders: 1 single, 2 double,
+3 triple, 4 aromatic), and the query (bonds single, double, any,
+unspecified). Lean's `matchRef` judges the plain answer on the first target
+and the other two on the perceived one; false positives and false negatives
+are counted separately.
+
+## `ring-atoms`
+
+    <id> <atoms> <prepared [R]> <prepared [!R]> | <u v>... | <atoms matching [R]> | <atoms matching [!R]>
+
+Every atom must match exactly one of `[R]` and `[!R]`, as `Ring.onCycle`
+says; `PreparedQuery` must find a match exactly when some atom does.
+
+## `screen-bonds`
+
+    <id> <prepared> <perceived> | <z aromatic>... | <u v>... | <queries...> | <u v>... | <query bits> | <target bits> | <embedding>
+
+Target atoms and bonds, query atoms (prefix notation as above) and bonds,
+the bond / two-bond-path bits Rust built for the query and the target
+(`query_bond_path_signature`, `target_bond_path_signature`; bond bits 0..511,
+path bits 512..1023), and the first embedding the plain matcher found (empty
+if none). `<prepared>` is `PreparedQuery::has_match_perceived` and
+`<perceived>` the unprepared `has_match_perceived`, which uses no bit screen:
+they must agree.
 -/
 open Graph
 
@@ -517,6 +551,178 @@ def runScreen (lines : Array String) : IO UInt32 := do
   IO.println s!"BUGS: {bugs}"
   return if lines.isEmpty || bugs > 0 then 1 else 0
 
+/-! ## screen-bonds -/
+
+def parsePairs : List String → Option (List (Nat × Nat))
+  | [] => some []
+  | u :: v :: rest => do return (← u.toNat?, ← v.toNat?) :: (← parsePairs rest)
+  | _ => none
+
+def sameSet (a b : List Nat) : Bool := a.all (b.contains ·) && b.all (a.contains ·)
+
+def judgeScreenBonds (line : String) : List String := Id.run do
+  let fields := (line.splitOn "|").map fun f => words f
+  let [[id, prepared, perceived], tAtoms, tBonds, qAtoms, qBonds, qBits, tBits, cert] := fields
+    | return [s!"BAD_INPUT {line}"]
+  let (some atoms, some bonds, some queries, some qbonds) :=
+      (parseScreenAtoms tAtoms, parsePairs tBonds, parseScreenQueries qAtoms, parsePairs qBonds)
+    | return [s!"BAD_INPUT {id}"]
+  let Q : BondScreen.QGraph := ⟨queries, qbonds⟩
+  let T : BondScreen.TGraph := ⟨atoms, bonds⟩
+  let rustQ := nums qBits
+  let rustT := nums tBits
+  let mut errors := []
+  if !sameSet rustQ (BondScreen.requiredBits Q) then
+    errors := errors ++ [s!"QUERY_BITS {id} rust={rustQ} lean={(BondScreen.requiredBits Q).eraseDups}"]
+  if !sameSet rustT (BondScreen.presentBits T) then
+    errors := errors ++ [s!"TARGET_BITS {id} rust={rustT} lean={(BondScreen.presentBits T).eraseDups}"]
+  let fs := nums cert
+  let embeds := !cert.isEmpty && BondScreen.checkEmbedding Q T fs
+  if !cert.isEmpty && !embeds then
+    errors := errors ++ [s!"NO_EMBEDDING {id}"]
+  if (id.startsWith "fixed-") && (id.endsWith "-none") == embeds then
+    errors := errors ++ [s!"FIXTURE {id} embeds={embeds}"]
+  if embeds && decide (BondScreen.Simple Q) then
+    -- `bits_present`: these bits must be there; Rust dropping one is a bug.
+    if !rustQ.all (rustT.contains ·) then
+      errors := errors ++ [s!"SCREEN_DROPS_MATCH {id}"]
+  if prepared != perceived then
+    errors := errors ++ [s!"PREPARED_DIFFERS {id} prepared={prepared} unprepared={perceived}"]
+  return errors
+
+def runScreenBonds (lines : Array String) : IO UInt32 := do
+  let mut bugs := 0
+  let mut embeds := 0
+  let mut screened := 0
+  for line in lines do
+    let ws := (line.splitOn "|").map words
+    if let [[_, _, _], _, _, _, _, qb, tb, cert] := ws then
+      if !cert.isEmpty then embeds := embeds + 1
+      else if !(nums qb).all ((nums tb).contains ·) then screened := screened + 1
+    for verdict in judgeScreenBonds line do
+      IO.println verdict
+      bugs := bugs + 1
+  IO.println s!"screen_bond_cases: {lines.size} embedding: {embeds} rejected_by_bits: {screened}"
+  IO.println s!"BUGS: {bugs}"
+  return if lines.isEmpty || bugs > 0 then 1 else 0
+
+/-! ## smarts-match -/
+
+def parseOrders : List String → Option (List (Nat × Nat × Nat))
+  | [] => some []
+  | u :: v :: o :: rest => do return (← u.toNat?, ← v.toNat?, ← o.toNat?) :: (← parseOrders rest)
+  | _ => none
+
+def parseBondQs : List String → Option (List (Nat × Nat × BondMatch.BondQ))
+  | [] => some []
+  | u :: v :: b :: rest => do
+    let q ← match b with
+      | "s" => some BondMatch.BondQ.single
+      | "d" => some .double
+      | "a" => some .any
+      | "u" => some .unspecified
+      | _ => none
+    return (← u.toNat?, ← v.toNat?, q) :: (← parseBondQs rest)
+  | _ => none
+
+/-- Per matcher: (false positives, false negatives). -/
+abbrev Tally := Array (Nat × Nat)
+
+def judgeSmartsMatch (line : String) (tally : Tally) : Except String (Tally × List String) := do
+  let fields := (line.splitOn "|").map words
+  let [[id, plain, perceived, prepared], rA, rB, pA, pB, qA, qB] := fields
+    | throw s!"BAD_INPUT {line}"
+  let (some ra, some rb, some pa, some pb, some qa, some qb) :=
+      (parseScreenAtoms rA, parseOrders rB, parseScreenAtoms pA, parseOrders pB,
+        parseScreenQueries qA, parseBondQs qB)
+    | throw s!"BAD_INPUT {id}"
+  if qa.length > 4 || ra.length > 6 || pa.length != ra.length then
+    throw s!"BAD_INPUT out of range {id}"
+  let Q : BondMatch.QGraph := ⟨qa, qb⟩
+  let raw := BondMatch.matchRef Q ⟨ra, rb⟩
+  let view := BondMatch.matchRef Q ⟨pa, pb⟩
+  let mut tally := tally
+  let mut errors := []
+  for (k, name, got, want) in [(0, "plain", plain, raw), (1, "perceived", perceived, view),
+      (2, "prepared", prepared, view)] do
+    let (fp, fn) := tally[k]!
+    if got == "1" && !want then
+      tally := tally.set! k (fp + 1, fn)
+      errors := errors ++ [s!"FALSE_POSITIVE {name} {id}"]
+    else if got == "0" && want then
+      tally := tally.set! k (fp, fn + 1)
+      errors := errors ++ [s!"FALSE_NEGATIVE {name} {id}"]
+    else if got != "0" && got != "1" then
+      throw s!"BAD_INPUT {id}"
+  return (tally, errors)
+
+def runSmartsMatch (lines : Array String) : IO UInt32 := do
+  let mut tally : Tally := #[(0, 0), (0, 0), (0, 0)]
+  let mut bugs := 0
+  let mut hits := 0
+  for line in lines do
+    match judgeSmartsMatch line tally with
+    | .error e => IO.println e; bugs := bugs + 1
+    | .ok (t, errors) =>
+      tally := t
+      for e in errors do IO.println e; bugs := bugs + 1
+      if line.startsWith "fixed-" then IO.println s!"  {(line.splitOn "|").head!.trimAscii}"
+      if ((line.splitOn "|").head!.splitOn " ").getD 1 "" == "1" then hits := hits + 1
+  IO.println s!"smarts_match_cases: {lines.size} plain_matches: {hits}"
+  for (k, name) in [(0, "plain"), (1, "perceived"), (2, "prepared")] do
+    let (fp, fn) := tally[k]!
+    IO.println s!"{name}: false_positive {fp} false_negative {fn}"
+  IO.println s!"BUGS: {bugs}"
+  return if lines.isEmpty || bugs > 0 then 1 else 0
+
+/-! ## ring-atoms -/
+
+def judgeRingAtoms (line : String) : Except String (Nat × Nat × List String) := do
+  let fields := (line.splitOn "|").map words
+  let [[id, nStr, pR, pNotR], bondWs, ringWs, chainWs] := fields
+    | throw s!"BAD_INPUT {line}"
+  let (some n, some bonds) := (nStr.toNat?, parsePairs bondWs)
+    | throw s!"BAD_INPUT {id}"
+  let rust := nums ringWs
+  let rustChain := nums chainWs
+  let truth := (List.range n).filter (Ring.onCycle n bonds)
+  let mut fp := 0
+  let mut fn := 0
+  let mut errors := []
+  for v in List.range n do
+    let ring := truth.contains v
+    if rust.contains v && !ring then
+      fp := fp + 1; errors := errors ++ [s!"FALSE_RING {id} atom={v}"]
+    if !rust.contains v && ring then
+      fn := fn + 1; errors := errors ++ [s!"MISSED_RING {id} atom={v}"]
+    if rustChain.contains v == ring then
+      errors := errors ++ [s!"NOT_R {id} atom={v} ring={ring}"]
+  if (pR == "1") != !truth.isEmpty then
+    errors := errors ++ [s!"PREPARED_R {id} rust={pR}"]
+  if (pNotR == "1") != (truth.length < n) then
+    errors := errors ++ [s!"PREPARED_NOT_R {id} rust={pNotR}"]
+  return (fp, fn, errors)
+
+def runRingAtoms (lines : Array String) : IO UInt32 := do
+  let mut bugs := 0
+  let mut fp := 0
+  let mut fn := 0
+  let mut atoms := 0
+  let mut ringAtoms := 0
+  for line in lines do
+    match judgeRingAtoms line with
+    | .error e => IO.println e; bugs := bugs + 1
+    | .ok (a, b, errors) =>
+      fp := fp + a; fn := fn + b
+      for e in errors do IO.println e; bugs := bugs + 1
+    let ws := words line
+    atoms := atoms + ((ws.getD 1 "0").toNat?.getD 0)
+    ringAtoms := ringAtoms + (nums (((line.splitOn "|").getD 2 "").splitOn " ")).length
+  IO.println s!"ring_cases: {lines.size} atoms: {atoms} rust_ring_atoms: {ringAtoms}"
+  IO.println s!"[R] false_positive (chain atom accepted): {fp} false_negative (ring atom rejected): {fn}"
+  IO.println s!"BUGS: {bugs}"
+  return if lines.isEmpty || bugs > 0 then 1 else 0
+
 /-! ## reachability upper bound -/
 
 def reachNums (s : String) : List Nat :=
@@ -628,4 +834,7 @@ def main (args : List String) : IO UInt32 := do
   | ["threshold"] => runThreshold lines
   | ["reach"] => runReach lines
   | ["screen"] => runScreen lines
-  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|reach < cases"; return 2
+  | ["screen-bonds"] => runScreenBonds lines
+  | ["smarts-match"] => runSmartsMatch lines
+  | ["ring-atoms"] => runRingAtoms lines
+  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|screen-bonds|smarts-match|ring-atoms|reach < cases"; return 2

@@ -12,6 +12,10 @@ from benchmark_version import workspace_version
 
 
 ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.lib.evidence_io import read_json
 FIXTURE = ROOT / "validation" / "cross_binding_contract.json"
 REPORT = ROOT / "validation" / "results" / f"reaction-smarts-bounded-contract-v{workspace_version(ROOT)}.json"
 
@@ -22,8 +26,8 @@ def fail(message: str) -> None:
 
 def main() -> int:
     try:
-        fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
-        report = json.loads(REPORT.read_text(encoding="utf-8"))
+        fixture = read_json(FIXTURE)
+        report = read_json(REPORT)
     except (OSError, json.JSONDecodeError) as error:
         fail(f"cannot read fixture or report: {error}")
     cases = fixture.get("reaction_smarts_contract", {}).get("cases")

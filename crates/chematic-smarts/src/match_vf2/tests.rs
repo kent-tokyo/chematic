@@ -592,3 +592,51 @@ fn single_atom_threshold_matches_full_unique_search() {
         }
     }
 }
+
+#[test]
+fn ring_count_uses_rdkit_relevant_cycles_on_macrocycle() {
+    // Two fused aromatic cations joined by a macrocycle. RDKit 2026.09.3
+    // counts no atom in exactly two rings (its ring list holds all four
+    // equally small macrocycle alternatives); a plain SSSR keeps only one
+    // and leaves fused atoms in two rings.
+    let mol = chematic_smiles::parse(
+        "c1cc2cc(c1)-c1cccc(c1)C[n+]1ccc(c3ccccc31)NCCCCCCCCCCNc1cc[n+](c3ccccc13)C2",
+    )
+    .unwrap();
+    let r2 = crate::parse_smarts("[R2][R2]").unwrap();
+    assert!(crate::find_matches(&r2, &mol).is_empty());
+    let r5 = crate::parse_smarts("[R5]").unwrap();
+    assert_eq!(crate::find_matches(&r5, &mol).len(), 10);
+    // `[R0]` stays plain ring membership.
+    let r0 = crate::parse_smarts("[R0]").unwrap();
+    assert_eq!(crate::find_matches(&r0, &mol).len(), 0);
+}
+
+#[test]
+fn bond_path_signature_is_orientation_free_and_skips_unpinned_atoms() {
+    let words = |smarts: &str| query_bond_path_signature(&parse_smarts(smarts).unwrap());
+    let covered =
+        |need: &[u64; 16], have: &[u64; 16]| need.iter().zip(have).all(|(n, h)| n & !h == 0);
+    let forward = words("[#6]-[#7]-[#8]");
+    assert_ne!(forward, [0; 16]);
+    assert_eq!(forward, words("[#8]-[#7]-[#6]"));
+    assert!(covered(
+        &forward,
+        &target_bond_path_signature(&parse("ONC").unwrap())
+    ));
+    assert!(!covered(
+        &forward,
+        &target_bond_path_signature(&parse("CON").unwrap())
+    ));
+    assert_eq!(words("*~*~*"), [0; 16]);
+    assert_eq!(words("[#0]-[#6]"), [0; 16]);
+    let branched = words("[#6](-[#7])(-[#8])-[#17]");
+    assert!(covered(
+        &branched,
+        &target_bond_path_signature(&parse("ClC(O)N").unwrap())
+    ));
+    assert!(!covered(
+        &branched,
+        &target_bond_path_signature(&parse("ClCC(O)N").unwrap())
+    ));
+}

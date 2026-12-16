@@ -682,12 +682,25 @@ class Mol:
         use_macrocycle_14_config: bool = True,
         enforce_chirality: bool = True,
         ignore_smoothing_failures: bool = False,
-    ) -> list[list[float]]:
+        use_random_coords: bool = False,
+        box_size_mult: float = 2.0,
+        rand_neg_eig: bool = True,
+        optimizer_force_tol: float = 1e-3,
+        basin_thresh: float = 5.0,
+        timeout: int = 0,
+        enable_sequential_random_seeds: bool = False,
+        track_failures: bool = False,
+        bounds_matrix: Sequence[Sequence[float]] | None = None,
+        bounds_mat_force_scaling: float = 1.0,
+        cpci: dict[tuple[int, int], float] | None = None,
+    ) -> list[list[float]] | tuple[list[list[float]] | None, dict[str, int]]:
         """RDKit-compatible seeded embedding on an explicit-hydrogen molecule.
         Coordinates may vary across builds and platforms. ``et_version=4``
         uses sequential Gaussian torsions; it is not the all-in-one ETKDGv4 preset.
+        The remaining keywords are RDKit ``EmbedParameters`` fields.
         Raises ``RuntimeError`` when embedding fails and ``ValueError`` for
-        unsupported inputs."""
+        unsupported inputs; with ``track_failures=True`` returns
+        ``(coords or None, failure counts by EmbedFailureCauses name)``."""
         ...
 
     def etkdg_embed_corrected(
@@ -735,7 +748,18 @@ class Mol:
         ignore_smoothing_failures: bool = False,
         prune_rms_thresh: float = -1.0,
         use_symmetry_for_pruning: bool = True,
-    ) -> list[list[list[float]]]:
+        use_random_coords: bool = False,
+        box_size_mult: float = 2.0,
+        rand_neg_eig: bool = True,
+        optimizer_force_tol: float = 1e-3,
+        basin_thresh: float = 5.0,
+        timeout: int = 0,
+        enable_sequential_random_seeds: bool = False,
+        track_failures: bool = False,
+        bounds_matrix: Sequence[Sequence[float]] | None = None,
+        bounds_mat_force_scaling: float = 1.0,
+        cpci: dict[tuple[int, int], float] | None = None,
+    ) -> list[list[list[float]]] | tuple[list[list[list[float]]], dict[str, int]]:
         """RDKit 2026.09.3's ``AllChem.EmbedMultipleConfs`` with ETKDGv3
         defaults on this explicit-hydrogen molecule. Failed attempts are
         omitted; reusable setup is shared across conformers. Seed zero uses
@@ -1461,7 +1485,7 @@ class Mol:
         ...
 
     def iupac_name_stereo(self) -> str:
-        """IUPAC name with CIP stereochemistry prefix (e.g. ``"(R)-butan-2-ol"``).
+        """IUPAC name with CIP stereo prefix (e.g. ``"(R)-butan-2-ol"``, ``"(E)-but-2-ene"``).
 
         Returns an empty string for structures outside the IUPAC naming scope.
         """
@@ -2311,6 +2335,56 @@ class Mol:
             mol = chematic.from_smiles("CC(=O)O")
             mol.has_substructure("[OH]")   # True
         """
+        ...
+
+    def explain_substructure(
+        self,
+        smarts: str,
+        use_chirality: bool = False,
+        *,
+        max_relaxed_conditions: int = 3,
+        max_attempts: int = 4096,
+        visit_budget: int = 1_000_000,
+    ) -> SubstructureExplanation:
+        """Explain why a SMARTS pattern does or does not match this molecule.
+
+        On a miss, reports the smallest sets of query conditions whose removal
+        makes the pattern match, with the values this molecule has there and
+        a verified matching alternative::
+
+            report = chematic.from_smiles("c1ccccc1").explain_substructure("[C]")
+            report.status   # "explained"
+            print(report.summary)
+
+        Raises ``ValueError`` for invalid SMARTS.
+        """
+        ...
+
+    def explain_substructure_svg(
+        self,
+        smarts: str,
+        use_chirality: bool = False,
+        *,
+        max_relaxed_conditions: int = 3,
+        max_attempts: int = 4096,
+        visit_budget: int = 1_000_000,
+    ) -> str:
+        """SVG for :meth:`explain_substructure`: failed atoms/bonds red,
+        the rest of the embedding green, atom indices shown."""
+        ...
+
+    def stereo_determination(
+        self,
+        smarts: str,
+        *,
+        max_isomers: int = 1024,
+        max_relaxed_conditions: int = 3,
+        max_attempts: int = 4096,
+        visit_budget: int = 1_000_000,
+    ) -> StereoDeterminationReport:
+        """Does ``smarts`` (with ``use_chirality``) match every, some or none
+        of the stereoisomers this molecule stands for (RDKit
+        ``EnumerateStereoisomers(onlyUnassigned=True)``)?"""
         ...
 
     def find_matches(self, smarts: str) -> list[list[int]]:
@@ -3272,6 +3346,63 @@ class Mol:
             fp = mol.mhfp_config(radius=3, num_hashes=256)
             sim = chematic.tanimoto_mhfp(fp, other.mhfp_config(radius=3, num_hashes=256))
         """
+        ...
+
+    def rdkit_mhfp(
+        self,
+        n_permutations: int = 2048,
+        seed: int = 42,
+        radius: int = 3,
+        rings: bool = True,
+        isomeric: bool = False,
+        kekulize: bool = False,
+        min_radius: int = 1,
+        normalize_hydrogens: bool = False,
+    ) -> list[int]:
+        """RDKit's MHFP: ``MHFPEncoder(n_permutations, seed).EncodeMol(...)`` (RDKit 2026.09).
+
+        ``normalize_hydrogens=True`` (chematic option) rewrites the molecule as
+        RDKit's canonical SMILES first, so explicit-hydrogen spellings give one
+        value. Compare two with :func:`tanimoto_mhfp`.
+        """
+        ...
+
+    def rdkit_secfp(
+        self,
+        length: int = 2048,
+        radius: int = 3,
+        rings: bool = True,
+        isomeric: bool = False,
+        kekulize: bool = False,
+        min_radius: int = 1,
+        normalize_hydrogens: bool = False,
+    ) -> bytes:
+        """RDKit's SECFP (``MHFPEncoder.EncodeSECFPMol``), packed LSB-first."""
+        ...
+
+    def rdkit_secfp_numpy(
+        self,
+        length: int = 2048,
+        radius: int = 3,
+        rings: bool = True,
+        isomeric: bool = False,
+        kekulize: bool = False,
+        min_radius: int = 1,
+        normalize_hydrogens: bool = False,
+    ) -> ndarray:
+        """:meth:`rdkit_secfp` as a NumPy bit vector."""
+        ...
+
+    def rdkit_mhfp_shingles(
+        self,
+        radius: int = 3,
+        rings: bool = True,
+        isomeric: bool = False,
+        kekulize: bool = False,
+        min_radius: int = 1,
+        normalize_hydrogens: bool = False,
+    ) -> list[str]:
+        """RDKit's MHFP/SECFP shingles (``MHFPEncoder.CreateShinglingFromMol``)."""
         ...
 
     # -- Sprint 3: charges, structure analysis, 3D shape, conformer tools ----
@@ -6006,6 +6137,102 @@ class SubstructLibrary:
     def count_matches(self, query: str | Mol, use_chirality: bool = False) -> int: ...
     def has_match(self, query: str | Mol, use_chirality: bool = False) -> bool: ...
 
+class SubstructureExplanation:
+    """Why a SMARTS query does or does not match (see :meth:`Mol.explain_substructure`)."""
+
+    @property
+    def status(self) -> str:
+        """``"matched"``, ``"explained"``, ``"unexplained"``, ``"unsupported"`` or ``"limit_exceeded"``."""
+        ...
+    @property
+    def matched(self) -> bool: ...
+    @property
+    def summary(self) -> str: ...
+    @property
+    def limit(self) -> str | None: ...
+    @property
+    def attempts(self) -> int: ...
+    @property
+    def matches(self) -> list[list[int]]: ...
+    @property
+    def failed_atoms(self) -> list[int]: ...
+    @property
+    def failed_bonds(self) -> list[int]: ...
+    @property
+    def causes(self) -> list[dict[str, Any]]: ...
+    def to_json(self) -> str: ...
+    def to_dict(self) -> dict[str, Any]: ...
+
+class StereoDeterminationReport:
+    """Whether a chiral SMARTS matches the stereoisomers of a molecule with unassigned stereo (see :meth:`Mol.stereo_determination`)."""
+
+    @property
+    def determination(self) -> str:
+        """``"all_match"``, ``"some_match"``, ``"none_match"`` or ``"undetermined"``."""
+        ...
+    @property
+    def unassigned(self) -> int | None: ...
+    @property
+    def isomers(self) -> int: ...
+    @property
+    def matching(self) -> int: ...
+    @property
+    def matching_example(self) -> str | None: ...
+    @property
+    def non_matching_example(self) -> str | None: ...
+    @property
+    def non_matching_explanation(self) -> SubstructureExplanation | None: ...
+    @property
+    def deciding_atoms(self) -> list[int]: ...
+    @property
+    def reason(self) -> str | None: ...
+    @property
+    def summary(self) -> str: ...
+    def to_json(self) -> str: ...
+    def to_dict(self) -> dict[str, Any]: ...
+
+class SmartsRewriteReport:
+    """Which molecules a SMARTS rewrite gains and loses (see :func:`compare_smarts_rewrite`)."""
+
+    @property
+    def molecules(self) -> int: ...
+    @property
+    def both(self) -> int: ...
+    @property
+    def neither(self) -> int: ...
+    @property
+    def gained(self) -> list[int]: ...
+    @property
+    def lost(self) -> list[int]: ...
+    @property
+    def same(self) -> bool: ...
+    @property
+    def gained_examples(self) -> list[dict[str, Any]]:
+        """Dicts with ``index``, ``heavy_atoms`` and the ``old`` / ``new`` :class:`SubstructureExplanation`."""
+        ...
+    @property
+    def lost_examples(self) -> list[dict[str, Any]]: ...
+    @property
+    def summary(self) -> str: ...
+    def to_json(self) -> str: ...
+    def to_dict(self) -> dict[str, Any]: ...
+
+def compare_smarts_rewrite(
+    old: str,
+    new: str,
+    mols: Sequence[Mol],
+    use_chirality: bool = False,
+    *,
+    examples: int = 1,
+    max_relaxed_conditions: int = 3,
+    max_attempts: int = 4096,
+    visit_budget: int = 1_000_000,
+) -> SmartsRewriteReport:
+    """Which molecules a SMARTS rewrite gains (only ``new`` matches) and
+    loses (only ``old`` matches), with the smallest ``examples`` of each
+    explained; matching is that of :meth:`Mol.has_substructure`."""
+    ...
+
 class SmartsSet:
     """SMARTS patterns compiled once and matched against many molecules
     (reaction-template applicability, structural alerts).
@@ -6112,7 +6339,13 @@ def find_mcs(
     ``CompareOrderExact``), ``"order"`` (RDKit ``CompareOrder``: single and
     aromatic bonds may match) or ``"any"``.
     Typed choices are :class:`McsAtomCompare` and :class:`McsBondCompare`.
-    The result is a first-input-side concrete projection, not generalized SMARTS.
+    The result is a first-input-side concrete projection. It preserves the
+    formal charge and isotope constraints selected by ``match_charge`` and
+    ``match_isotope``. Isotope-only comparison returns wildcard atoms with
+    their isotope labels. With ``match_chiral_tag``, the concrete molecule
+    preserves absolute tetrahedral stereo when all four ligands survive
+    and the projected center is stereogenic. Use :func:`find_mcs_smarts_checked`
+    for a query that can represent partial stereo and multiple alternatives.
 
     Example::
 
@@ -6156,7 +6389,9 @@ def find_mcs_checked(
     was cut off by the deadline before proving ``mcs`` optimal. If the input-size
     or search-node limit is reached, raises ``ChematicInputError`` with category
     ``"resource_limit"`` and code ``"mcs_resource_limit"`` instead of returning
-    ``was_timed_out=False``. ``max_search_nodes`` overrides the native default when set.
+    ``was_timed_out=False``. Without ``timeout_ms`` the search stops at a default
+    node limit; with ``timeout_ms`` the timeout alone bounds it, as in RDKit
+    ``FindMCS``. ``max_search_nodes`` sets a node limit in either case.
 
     Example::
 
@@ -6467,10 +6702,18 @@ class PreparedFingerprintIndex:
     def from_smiles(
         smiles: list[str], fp: str = "ecfp4", *, population_sorted: bool = True
     ) -> PreparedFingerprintIndex: ...
+    def save_snapshot(self, path: _FileSystemPath, *, max_metadata_bytes: int = 268_435_456) -> None: ...
+    @staticmethod
+    def load_snapshot(path: _FileSystemPath, *, max_entries: int, max_metadata_bytes: int = 268_435_456) -> PreparedFingerprintIndex: ...
     def search(self, query: str, k: int = 10) -> list[tuple[int, float]]: ...
     def search_threshold(
         self, query: str, threshold: float, k: int = 10
     ) -> list[tuple[int, float]]: ...
+    def search_threshold_batch(
+        self, queries: list[tuple[str, float, int]], *, threads: int = 1, max_queries: int = 1024,
+        max_results_per_query: int = 100_000, max_total_results: int = 1_000_000,
+    ) -> list[list[tuple[int, float]]]: ...
+    def population_screen_count(self, query: str, threshold: float) -> int: ...
     def get_smiles(self, index: int) -> str: ...
     def failed_indices(self) -> list[int]:
         """Return original input positions rejected during index construction."""
@@ -6590,6 +6833,51 @@ def iter_sdf(path: _FileSystemPath) -> SdfIter:
     """
     ...
 
+class ValidatedSdfRecord:
+    """One record yielded by :func:`validate_sdf`."""
+
+    @property
+    def index(self) -> int: ...
+    @property
+    def line(self) -> int: ...
+    @property
+    def byte_offset(self) -> int: ...
+    @property
+    def raw(self) -> bytes: ...
+    @property
+    def name(self) -> str: ...
+    @property
+    def status(self) -> Literal["accepted", "accepted_with_warnings", "rejected"]: ...
+    @property
+    def accepted(self) -> bool: ...
+    @property
+    def issues(self) -> list[dict[str, Any]]: ...
+    @property
+    def record(self) -> Optional[SdfRecord]: ...
+
+class SdfValidator:
+    """Iterator returned by :func:`validate_sdf`."""
+
+    def __iter__(self) -> SdfValidator: ...
+    def __next__(self) -> ValidatedSdfRecord: ...
+    @property
+    def summary(self) -> dict[str, Any]: ...
+
+def validate_sdf(
+    path: _FileSystemPath,
+    *,
+    compression: Literal["plain", "gzip", "auto"] = "auto",
+    chemistry: bool = True,
+    max_record_bytes: Optional[int] = None,
+    keep_records: bool = False,
+) -> SdfValidator:
+    """Validate every record of an SDF file, streaming.
+
+    Each record carries its status, issue codes, line, byte offset and exact
+    source bytes; a bad record never stops the iteration.
+    """
+    ...
+
 def iter_sdf_checked(
     path: _FileSystemPath,
     *,
@@ -6701,15 +6989,36 @@ class CifMoleculeSet:
     def __repr__(self) -> str: ...
 
 def cif_molecules(
-    text: str, *, bond_tolerance: float = 0.4, disorder: str = "major"
+    text: str,
+    *,
+    bond_tolerance: float = 0.4,
+    disorder: str = "major",
+    space_group_table: bool = True,
 ) -> CifMoleculeSet:
     """Complete, symmetry-distinct molecules from a crystal CIF (text).
 
     Applies the CIF's own symmetry operations, bonds atoms across cell
     boundaries, keeps the major disorder part (``disorder="major"``, or
     ``"all"``) and reports extended (polymeric/framework) components in
-    ``extended``. Raises ``ValueError`` for unreadable input or a non-P1
-    CIF that lists no symmetry operations.
+    ``extended``. A CIF that lists no operations gets those of its declared
+    space group (Hall symbol, Hermann-Mauguin name, or an IT number with a
+    single standard setting) unless ``space_group_table=False``. Raises
+    ``ValueError`` for unreadable input, or a space group that is unknown,
+    fits several settings (an unstated origin choice) or contradicts
+    another declaration.
+    """
+    ...
+
+def space_group(
+    name: str | None = None, *, hall: str | None = None, number: int | None = None
+) -> dict[str, Any]:
+    """One space-group setting, by Hermann-Mauguin ``name`` (full, short,
+    ``"P2(1)/c"``, ``"R -3:H"``), ``hall`` symbol or IT ``number`` (exactly
+    one). Returns ``number``, ``hm``, ``xhm``, ``hall``, ``short_name``,
+    ``standard_setting`` and ``operations`` (``"x,y,z"`` triplets, identity
+    first). A valid Hall symbol outside the table has ``None`` for the
+    table fields. Raises ``ValueError`` when the name is unknown or fits
+    several settings (the message lists them).
     """
     ...
 
@@ -6954,6 +7263,34 @@ class bulk:
         ...
 
     @staticmethod
+    def rdkit_tpsa(
+        smiles: list[str], n_threads: Optional[int] = None
+    ) -> list[Optional[float]]:
+        """RDKit-compatible TPSA (``Mol.rdkit_tpsa``) for every SMILES.
+
+        Parses and computes in Rust with the GIL released, without creating
+        a ``Mol`` per row. ``None`` marks a SMILES that does not parse.
+        ``n_threads=None`` uses all cores; ``n_threads=1`` runs on one thread.
+        """
+        ...
+
+    @staticmethod
+    def rdkit_morgan(
+        smiles: list[str],
+        radius: int = 2,
+        nbits: int = 2048,
+        include_chirality: bool = False,
+        n_threads: Optional[int] = None,
+    ) -> list[Optional[bytes]]:
+        """RDKit-compatible packed Morgan bits (``Mol.rdkit_ecfp_config``) for every SMILES.
+
+        Parses and computes in Rust with the GIL released. ``None`` marks a
+        SMILES that does not parse or a molecule the fingerprint refuses.
+        ``n_threads=None`` uses all cores; ``n_threads=1`` runs on one thread.
+        """
+        ...
+
+    @staticmethod
     def ecfp4(smiles: list[str]) -> ndarray:
         """Compute ECFP4 fingerprints in parallel.
 
@@ -6978,6 +7315,25 @@ class bulk:
 
         Returns:
             List of descriptor dicts (one per molecule). Failed parses produce empty dicts.
+        """
+        ...
+
+    @staticmethod
+    def rdkit_descriptors(
+        molecules: Sequence[Union[str, Mol, None]],
+        names: Optional[Sequence[str]] = None,
+    ) -> tuple[list[str], ndarray, list[bool]]:
+        """RDKit's 217 2D descriptors for many molecules, in parallel without the GIL.
+
+        Returns ``(names, values, valid)``: ``values`` is ``float64`` with one
+        row per input (NaN rows for unparsable SMILES or ``None``), ``valid``
+        marks the computed rows. ``names`` selects and orders columns
+        (default: ``chematic.RDKIT_DESCRIPTOR_NAMES``).
+
+        Example::
+
+            names, values, valid = chematic.bulk.rdkit_descriptors(smiles)
+            df = pd.DataFrame(values, columns=names)
         """
         ...
 
@@ -7675,6 +8031,7 @@ def convert(
     perceive_bonds: bool = True,
     bond_tolerance: Optional[float] = None,
     pdb_explicit_connectivity: bool = False,
+    total_charge: Optional[int] = None,
 ) -> str:
     """Convert between any two registered formats, like ``obabel -i<in> -o<out>``.
 
@@ -7688,7 +8045,10 @@ def convert(
     Program outputs give their last geometry
     unless ``all_frames=True``. ``pdb_explicit_connectivity=True`` uses only
     PDB CONECT bonds, including an empty or partial list, and applies the
-    strict single-model PDB profile. A ChemDraw CDX file may be passed as raw
+    strict single-model PDB profile. ``total_charge`` sets the net charge of
+    every structure read, so that bond perception places formal charges
+    (e.g. ``total_charge=1`` for a pyridinium XYZ); an XYZ comment line's
+    ``charge=<int>`` key is read the same way. A ChemDraw CDX file may be passed as raw
     ``bytes`` with ``input_format="cdx"``; binary output (``cdx``) is returned
     base64-encoded. Refusals raise ValueError.
     """
@@ -7716,6 +8076,36 @@ def convert_to_mol2_with_report(
 
     The report does not cover all information lost during parsing or writing.
     Atom and bond indices refer to each source graph, before adding hydrogens.
+    """
+    ...
+
+def diff_molecules(source: Mol, target: Mol) -> dict[str, Any]:
+    """Compare two molecules aspect by aspect.
+
+    Returns ``same``, ``worst``, ``source_smiles``, ``target_smiles`` and
+    ``aspects`` (``aspect``, ``status``, ``detail``, ``source_atoms``). Statuses:
+    ``preserved``, ``normalized``, ``inferred``, ``unverified``, ``lost``,
+    ``changed``.
+    """
+    ...
+
+def convert_checked(
+    text: str | bytes,
+    input_format: str,
+    output_format: str,
+    *,
+    policy: str = "strict",
+    file_name: Optional[str] = None,
+    all_frames: bool = False,
+    perceive_bonds: bool = True,
+    bond_tolerance: Optional[float] = None,
+    pdb_explicit_connectivity: bool = False,
+) -> dict[str, Any]:
+    """Convert and check every record: write it alone, read it back, compare.
+
+    The result has ``accepted``, ``rejected``, ``output`` (accepted records;
+    ``bytes`` for CDX) and ``records`` (``index``, ``title``, ``accepted``,
+    ``output``, ``diff``, ``fields``, ``error``).
     """
     ...
 

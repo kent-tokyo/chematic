@@ -17,7 +17,7 @@ for a minimal setup.
 | Authentication, OAuth, or hosted endpoint | Not provided |
 | Resources, prompts, sampling, roots, and tasks | Not advertised or implemented |
 
-The server exposes 20 tools. Nineteen run locally. `name_to_smiles` is the only
+The server exposes 23 tools. Twenty-two run locally. `name_to_smiles` is the only
 tool that sends input to PubChem. The registry in
 [`crates/chematic-mcp/src/tools.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-mcp/src/tools.rs)
 is the authoritative inventory and schema source.
@@ -124,6 +124,70 @@ curl -s http://127.0.0.1:3000/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}},"name":"parse_smiles","arguments":{"smiles":"c1ccccc1"}}}'
 ```
 
+## Search tools that report their limits and reasons
+
+`find_mcs` stops after 5 seconds or 1,000,000 search nodes and may then return
+the best candidate found in time. Its output schema is fixed to `mcs`,
+`atom_count` and `bond_count`, so it cannot say whether that happened.
+`find_mcs_checked` takes the same `smiles_list`, applies the same input checks
+and limits, returns the same three fields, and adds `search_status`:
+
+| `search_status` | Meaning | `mcs: null` means |
+|---|---|---|
+| `exhaustive` | The result is proven maximal. | The molecules share no atom. |
+| `timed_out` | The 5-second limit stopped the search. | No candidate was found in time. |
+| `resource_limited` | The search-node limit stopped the search. | No candidate was found before the limit. |
+
+When `search_status` is `exhaustive`, the three shared fields equal the
+`find_mcs` answer for the same input.
+
+`explain_smarts` takes `smiles` and `smarts` and says why the pattern does or
+does not match. Whether it matches is decided exactly as `smarts_match`
+decides it: the molecule as written, with no aromaticity re-perception (a
+Kekulé `C1=CC=CC=C1` does not match `c1ccccc1`), and the same 10,000-match and
+visit limits. Only on a miss does the explainer run. It uses
+`chematic_smarts::explain_substructure`, which shares those semantics, not the
+Rust `explain_smarts`, which re-perceives aromaticity first.
+
+| Field | Content |
+|---|---|
+| `status` | `matched`, `explained`, `unexplained`, `unsupported` or `limit_exceeded` |
+| `matches` | `smarts_match`'s `matches`; `null` only when `smarts_match` itself hit a limit |
+| `summary` | Plain-text report |
+| `match_atoms` | First embedding when the pattern matches |
+| `causes` | Smallest sets of dropped conditions that make the pattern match: each condition with its query atom or bond, the target atoms and bonds where it fails, the relaxed SMARTS and an alternative SMARTS |
+| `atom_diagnostics` | Query atoms that no target atom satisfies, with a per-term census |
+| `search_limit` | `match_budget` (the `smarts_match` limit), `attempts` or `visit_budget`, or `null` |
+| `cause_search` | `smallest_only` (larger relaxations were not tried after the smallest causes were found), `capped` (16 causes), `stopped_at_limit`, `complete` or `not_run` |
+
+Every `relaxed_smarts` and `alternative_smarts` returned was passed back
+through the `smarts_match` matcher and matches the molecule; one that did not
+would be returned as `null`. The explainer's fixed cases are in the
+[SMARTS explanation reference](smarts-explain.md).
+
+`compare_smarts` takes `old_smarts`, `new_smarts` and `molecules`
+(`[{id, smiles}]`, 1 to 100, unique ids) and says which molecules the rewrite
+moves. Each query and each molecule is parsed once, and each molecule is
+matched against both queries exactly as `smarts_match` matches it, so every
+classified id agrees with two separate `smarts_match` calls.
+
+| Field | Content |
+|---|---|
+| `gained` / `lost` | Only the new / only the old query matches: `count`, `ids` in input order, and `example`, the molecule with the fewest heavy atoms (ties: input order) or `null` |
+| `both` / `neither` | `count` |
+| `undetermined` | `count` and per molecule `id`, `reason` (`invalid_molecule`, `old_match_limit`, `new_match_limit`, `both_match_limit`) and `message` |
+| `molecule_count` | Number of input molecules; the five counts add up to it |
+
+An invalid query (`INVALID_SMARTS`, with `details.argument` naming
+`old_smarts` or `new_smarts`) or a repeated id (`DUPLICATE_ID`) refuses the
+whole request; an invalid molecule is recorded on its row and the rest are
+still classified. To see why an example changed group, call `explain_smarts`
+with that molecule and the query that misses it.
+
+For ethanol, phenol, acetic acid and acetone, rewriting `[OX2H]` to
+`[OX2H][CX4]` loses phenol and acetic acid (example: acetic acid, 4 heavy
+atoms) and gains nothing; the reverse rewrite gains the same two.
+
 ## HTTP errors and limits
 
 | Status | Meaning |
@@ -152,7 +216,7 @@ timeout. The same depth and payload checks apply to stdio.
   browser origins. No CORS headers are emitted.
 - The server provides no TLS, authentication, OAuth, or authorization. Put a
   non-loopback deployment behind controls you operate.
-- Nineteen tools keep their inputs in the local process. `name_to_smiles` sends
+- Twenty-two tools keep their inputs in the local process. `name_to_smiles` sends
   the supplied name to the public PubChem HTTPS API with a 10-second timeout.
 
 ## Conformance and implementation

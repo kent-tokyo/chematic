@@ -3,6 +3,7 @@
 //! error function (`DistViolation`, `ChiralViolation`, `FourthDim`).
 
 use super::rng::MinstdRand;
+pub(crate) use crate::vector3::{cross_rdkit as cross, dot};
 
 /// `DistGeom::BoundsMatrix`: upper bounds in the upper triangle, lower
 /// bounds in the lower triangle of a row-major `n x n` matrix.
@@ -441,20 +442,6 @@ pub(crate) fn chiral_volume(
     ];
     let c = cross(v2, v3);
     dot(v1, c)
-}
-
-#[inline]
-pub(crate) fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        -a[0] * b[2] + a[2] * b[0],
-        a[0] * b[1] - a[1] * b[0],
-    ]
-}
-
-#[inline]
-pub(crate) fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
 struct DistContrib {

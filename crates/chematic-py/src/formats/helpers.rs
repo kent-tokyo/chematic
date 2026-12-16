@@ -98,3 +98,18 @@ pub(crate) fn checked_coords3d(
     validate_coordinate_rows(mol, coords)?;
     Ok(flat_to_coords3d(coords))
 }
+
+pub(super) fn output_limit(value: &Bound<'_, PyAny>) -> PyResult<usize> {
+    if value.is_instance_of::<pyo3::types::PyBool>()
+        || !value.is_instance_of::<pyo3::types::PyInt>()
+    {
+        return Err(PyValueError::new_err(
+            "max_output_bytes must be an integer excluding bool",
+        ));
+    }
+    let size: usize = value.extract()?;
+    if size == 0 || size > 64 * 1024 * 1024 {
+        return Err(PyValueError::new_err("max_output_bytes must be 1..=64 MiB"));
+    }
+    Ok(size)
+}

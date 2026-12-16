@@ -85,6 +85,8 @@ nav:
   - Formats & Bindings:
     - Format Capability Matrix: reference/format-capabilities.md
     - Any-to-any Conversion: reference/format-conversion.md
+    - Checked Conversion: reference/checked-conversion.md
+    - Validating SDF Files: reference/sdf-validate.md
     - DL-POLY HISTORY: reference/dlpoly-history.md
     - NWChem Geometry: reference/nwchem-geometry.md
     - Tinker XYZ: reference/tinker-xyz.md
@@ -106,9 +108,12 @@ nav:
     - Reaction CXSMILES Atom Groups: reference/reaction-cxsmiles.md
     - Substructure Queries & Edits: reference/substructure-edits.md
     - SMARTS Sets: reference/smarts-set.md
+    - Explaining SMARTS Mismatches: reference/smarts-explain.md
     - Prepared Fingerprint Search: reference/prepared-fingerprint-search.md
     - Reaction Template Sets: reference/reaction-template-set.md
     - BigSMILES Polymers: reference/bigsmiles.md
+    - Space Groups: reference/space-groups.md
+    - Crystal Structures and CIF Molecules: reference/crystal_scope.md
     - Salt Remover: reference/salt-remover.md
     - Böttcher Complexity: reference/bottcher-complexity.md
     - Metadata-Preserving Edits: reference/metadata-preserving-edits.md
@@ -123,6 +128,7 @@ nav:
     - Speed Comparison: reference/speed-comparison.md
     - Benchmark Method: reference/benchmark.md
     - RDKit Comparison: reference/rdkit-comparison.md
+    - Crystal, Structure and Polymer Validation: reference/crystal-polymer-validation.md
     - mmCIF Numeric Preservation: reference/mmcif-numeric-preservation.md
     - CDXML Bond Meaning: reference/cdxml-bond-meaning.md
     - Open Babel File I/O: reference/openbabel-file-io.md

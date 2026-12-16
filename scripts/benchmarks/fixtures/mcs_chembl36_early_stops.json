@@ -1,0 +1,52 @@
+{
+  "source": "ChEMBL 36 chemreps; first 400 nonempty canonical SMILES, consecutive pairs",
+  "source_sha256": "f9c2fa730ac5000da9b0c0d4033c99bfd8fe2b99950f19df1d842c6e73dd7cc4",
+  "reference": "RDKit 2026.09.3; original toolkit-landscape run 48666109008; bond-first, CompareOrder, 10s",
+  "pairs": [
+    {
+      "pair_index": 6,
+      "molecules": [
+        [
+          "CHEMBL501665",
+          "CC(C)=C[C@H]1C[C@](C)(O)[C@@H]2[C@H]3CC[C@@H]4[C@@]5(C)CC[C@H](O[C@@H]6OC[C@H](O)[C@H](O[C@@H]7O[C@H](CO)[C@@H](O)[C@H](O)[C@H]7O)[C@H]6O[C@@H]6O[C@@H](COC(=O)CC(=O)O)[C@H](O)[C@H]6O)C(C)(C)[C@@H]5CC[C@@]4(C)[C@@]34CO[C@@]2(C4)O1"
+        ],
+        [
+          "CHEMBL501667",
+          "CCn1c2ccc3cc2c2cc(ccc21)C(=O)c1ccc(cc1)Cn1cc[n+](c1)Cc1ccc(cc1)-c1cccc(c1C(=O)O)-c1ccc(cc1)C[n+]1ccn(c1)Cc1ccc(cc1)C3=O.[Br-].[Br-]"
+        ]
+      ],
+      "reference_atoms": 24,
+      "reference_bonds": 23
+    },
+    {
+      "pair_index": 20,
+      "molecules": [
+        [
+          "CHEMBL501238",
+          "CN1C(=O)[C@H](NC(=O)Nc2cccc(OCCNC(=O)COCC(=O)NNC(=O)COCC(=O)N[C@H]3CC[C@@]4(O)[C@H]5Cc6cc(O)cc7c6[C@@]4(CCN5C)[C@H]3O7)c2)N=C(c2ccccc2)c2ccccc21"
+        ],
+        [
+          "CHEMBL501493",
+          "C=C1CC[C@@]2(OC1)O[C@H]1C[C@H]3[C@@H]4CC[C@@H]5C[C@@H](O[C@@H]6O[C@H](CO)[C@H](O)[C@H](O)[C@H]6O[C@@H]6O[C@H](CO)[C@@H](O)[C@H](O)[C@H]6O)[C@@H](O)C[C@]5(C)[C@H]4CC[C@]3(C)[C@H]1[C@@H]2C"
+        ]
+      ],
+      "reference_atoms": 18,
+      "reference_bonds": 19
+    },
+    {
+      "pair_index": 176,
+      "molecules": [
+        [
+          "CHEMBL501689",
+          "CCCc1ccc(C(=O)N[C@@H](c2ccccc2)[C@@H](O)C(=O)O[C@H]2C[C@@]3(O)[C@@H](OC(=O)c4ccccc4)[C@@H]4[C@]5(OC(C)=O)CO[C@@H]5C[C@H](O)[C@@]4(C)C(=O)[C@H](OC(C)=O)C(=C2C)C3(C)C)cc1"
+        ],
+        [
+          "CHEMBL501691",
+          "COC1=C[C@@H](C)[C@@H]2C[C@H]3OC(OC(=O)c4cccc(Cl)c4)[C@H](O)[C@H]4C(C)=C(OC)C(=O)[C@H]([C@@]2(C)C1=O)[C@]43C"
+        ]
+      ],
+      "reference_atoms": 29,
+      "reference_bonds": 28
+    }
+  ]
+}

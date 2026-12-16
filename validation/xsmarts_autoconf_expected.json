@@ -9,15 +9,6 @@
   },
   "flag_count": 83,
   "differing": {
-    "match.ring_count_basis": {
-      "rdkit": "symmetric",
-      "chematic": "sssr",
-      "class": "documented_profile",
-      "note": "Native SSSR ring counts are kept; RDKit uses symmetrized rings.",
-      "roadmap_queue": 4,
-      "compatibility_option": false,
-      "decision": "No option. RDKit's symmetrized SSSR depends on atom order; the SMARTS profiles give RDKit's ring counts where they are order-independent (profile=\"2026.09.1\" all 310,000 cells; v1.0.38 the 2026.03.6 grid exactly), and native ring counts stay SSSR."
-    },
     "smirks.colon_product_bond": {
       "rdkit": "aromatic_flag_set",
       "chematic": "UNKNOWN",

@@ -1,8 +1,8 @@
 # Local Compound Explorer
 
 A static, browser-only tool to load, view, filter, sort, similarity-search, and CSV-export a
-batch of compounds — entirely client-side, powered by the `chematic-wasm` build already used by
-the [Playground](../index.html). No server, no build step beyond the existing WASM bundle.
+batch of compounds — entirely client-side, powered by the Lite and full chematic WASM builds.
+No server-side processing is required.
 
 Live: <https://kent-tokyo.github.io/chematic/explorer/>
 
@@ -38,8 +38,10 @@ Live: <https://kent-tokyo.github.io/chematic/explorer/>
 
 Per molecule: canonical SMILES, molecular formula, MW, LogP (Crippen), TPSA, HBD, HBA,
 rotatable bonds, QED, Lipinski pass/fail, PAINS pass/fail (plus which PAINS alerts fired) — all
-from `chematic-wasm`'s existing `get_descriptors_json`/`pains_matches_json` exports, not
-recomputed in JavaScript.
+from chematic WASM, not recomputed in JavaScript. Basic descriptors load from
+Lite. PAINS is initially shown as “Not checked”; choose **Run PAINS check** or
+enable the PAINS filter to load the full module and perform the check. Failures
+remain visible on each record and in the `pains_error` CSV column.
 
 ## Similarity search
 
@@ -54,13 +56,21 @@ Exports the *current filtered + sorted view* (not just the loaded set) with colu
 `input_index, name, input_smiles, canonical_smiles, formula, mw, logp, tpsa, hbd, hba,
 rotatable_bonds, qed, lipinski_passes, pains_passes, similarity, parse_status, error`.
 
-**Formula-injection protection**: string-valued columns (`name`, `input_smiles`,
-`canonical_smiles`, `formula`, `parse_status`, `error`) that start with `=`, `+`, `-`, `@`, tab,
-or CR are prefixed with a leading apostrophe (the standard OWASP CSV-injection guard), which
-forces spreadsheet software to treat the cell as text rather than evaluating it as a formula.
-This guard is deliberately **not** applied to numeric/boolean columns (`mw`, `logp`, `tpsa`,
-etc.) — a legitimate negative value like LogP = −1.03 must stay a real number, not get turned
-into a text cell.
+**Formula-injection protection**: string values in any column that begin with a tab,
+CR, LF, or a formula marker (`=`, `+`, `-`, `@`), including markers after whitespace
+or control characters, are prefixed with an apostrophe. This is a conservative safeguard;
+spreadsheet applications differ in how they interpret CSV. Actual numeric and boolean
+values remain ordinary text, so a negative numeric LogP is not changed into a text value.
+
+## CSV input bounds
+
+The streaming CSV tokenizer counts JavaScript UTF-16 code units (not UTF-8 bytes):
+4 Mi code units per decoded field, 16 Mi raw code units per record, 16,384 columns,
+200,001 records (including the header), 256 Mi total code units after the optional BOM,
+and 100,000 physical lines per record. A limit failure identifies the record's starting
+line, preserves previously completed rows from the current chunk, and stops the parser.
+The pure parser accepts explicit positive safe-integer limits for integrations; Explorer
+uses the defaults. Bounds are independent of Explorer's separate molecule-count cap.
 
 ## Privacy model
 
@@ -73,7 +83,8 @@ beyond loading its own static assets (WASM binary, CSS, this HTML/JS).
 
 - Parsing and descriptor analysis run in a dedicated ES-module **Web Worker**.
   Only DOM rendering and on-demand depiction stay on the main thread. The worker
-  imports the same-origin WASM asset explicitly, so CSP must allow `worker-src
+  initializes the same-origin Lite WASM asset first and loads the full asset
+  when needed, so CSP must allow `worker-src
   'self'` and `script-src 'self'`; initialization failure is surfaced instead
   of silently falling back to synchronous main-thread processing. Pending work
   is rejected and the Worker is terminated on `pagehide`.
@@ -81,8 +92,8 @@ beyond loading its own static assets (WASM binary, CSS, this HTML/JS).
   Release gate is a separate 10,000-record Worker workflow; this demo's current
   rendering cap remains intentionally lower. CSV and SMI are the 10,000-record
   workflow inputs; the bounded 1 MB SDF API is intentionally a separate contract.
-- A client-side **workflow cap of 10,000 records** applies beyond that — a UI-level safety
-  guard, not a WASM API limit. Loading a larger CSV/`.smi` set truncates to the first 10,000 and
+- A client-side **workflow cap of 100,000 records** applies beyond that — a UI-level safety
+  guard, not a WASM API limit. Loading a larger CSV/`.smi` set truncates to the first 100,000 and
   says so. All accepted records remain available to filtering, similarity and CSV export; the
   table deliberately renders at most 250 at a time to keep interaction responsive.
 - Worker parsing/descriptor computation and main-thread similarity search are processed in
@@ -138,3 +149,15 @@ demo/explorer/
   package.json  {"type": "module"} only, so Node resolves the test file's ES imports correctly
   tests/explorer.test.mjs   node:assert unit tests for every pure function above
 ```
+
+SDF property fields are retained as a JSON object in the exported CSV's
+`source_properties_json` column. An empty field means that no SDF property
+object was supplied; an empty JSON object means the SDF record had no properties.
+
+Rejected SDF wedge/hash stereochemistry is retained in
+`source_stereo_diagnostics_json` and shown in the detail panel with zero-based
+atom indices. An empty array means the parser reported no such diagnostics.
+
+## Local build
+
+Build `crates/chematic-wasm-lite` with `wasm-pack build --target web --release -d ../../demo/pkg-lite/` and build the full `crates/chematic-wasm` bundle in `demo/pkg/`. Serve `demo/` from a local HTTP server. The Pages workflow builds both packages.

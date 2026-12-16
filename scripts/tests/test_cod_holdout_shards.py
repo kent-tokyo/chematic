@@ -2,7 +2,11 @@
 import importlib.util
 import hashlib
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 
 
@@ -116,6 +120,50 @@ class ShardTest(unittest.TestCase):
         self.assertEqual([r["platform"] for r in merged["shard_provenance"]], ["linux-0", "linux-1", "linux-2"])
         expected = sorted(range(6), key=lambda i: (hashlib.sha256(f"record-{i}".encode()).digest(), i))
         self.assertEqual([r["index"] for r in merged["results"]], expected)
+
+    def test_output_cannot_alias_parent_or_shard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            parent = directory / 'parent.json'
+            shard = directory / 'split-0.json'
+            parent.write_text('parent evidence')
+            shard.write_text('shard evidence')
+            for source in (parent, shard):
+                for kind in ('same', 'hardlink', 'symlink'):
+                    alias = directory / f'output-{source.stem}-{kind}.json'
+                    if kind == 'same':
+                        alias = source
+                    elif kind == 'hardlink':
+                        os.link(source, alias)
+                    else:
+                        alias.symlink_to(source)
+                    result = subprocess.run([sys.executable, str(MODULE.with_name('merge_cod_holdout_shards.py')),
+                                             str(parent), '--kind', 'fixed', '--shards-dir', str(directory),
+                                             '--shards', '1', '--output', str(alias)], capture_output=True, text=True)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn('output must be distinct', result.stderr)
+                    self.assertEqual(source.read_text(), 'parent evidence' if source == parent else 'shard evidence')
+
+    def test_splitter_outputs_cannot_alias_parent_audit_or_each_other(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            parent, audit = directory / 'parent.json', directory / 'audit.json'
+            parent.write_text('parent evidence')
+            audit.write_text('audit evidence')
+            output = directory / 'split-0.json'
+            for source in (parent, audit):
+                os.link(source, output)
+                result = subprocess.run([sys.executable, str(MODULE), str(parent), str(audit),
+                                         '--shards', '1', '--output-dir', str(directory)], capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('distinct files', result.stderr)
+                output.unlink()
+            output.write_text('output evidence')
+            os.link(output, directory / 'audit-0.json')
+            result = subprocess.run([sys.executable, str(MODULE), str(parent), str(audit),
+                                     '--shards', '1', '--output-dir', str(directory)], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(output.read_text(), 'output evidence')
 
 
 if __name__ == "__main__":

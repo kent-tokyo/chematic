@@ -41,7 +41,7 @@ pub(crate) fn cross3(u: [f64; 3], v: [f64; 3]) -> [f64; 3] {
 }
 
 pub(crate) fn norm3(u: [f64; 3]) -> f64 {
-    dot3(u, u).sqrt()
+    u[0].hypot(u[1]).hypot(u[2])
 }
 
 pub(crate) fn scale3(u: [f64; 3], s: f64) -> [f64; 3] {
@@ -262,11 +262,31 @@ impl Lattice {
         self.inverse
     }
 
-    /// Cell volume in cubic Angstrom (always `>= 0`; the signed determinant
-    /// is not exposed since it depends on lattice-vector handedness, which
-    /// is not a meaningful distinction for volume).
+    /// Cell volume in cubic Angstrom, independent of the basis handedness.
     pub fn volume(&self) -> f64 {
-        signed_volume(&self.matrix).abs()
+        self.signed_volume().abs()
+    }
+
+    /// Determinant of the lattice matrix, in cubic Angstrom.
+    ///
+    /// The value is positive for a right-handed basis and negative for a
+    /// left-handed basis. A validated lattice has a nonzero determinant.
+    pub fn signed_volume(&self) -> f64 {
+        signed_volume(&self.matrix)
+    }
+
+    /// Whether the lattice vectors form a right-handed basis.
+    pub fn is_right_handed(&self) -> bool {
+        self.signed_volume() > 0.0
+    }
+
+    /// Exchange the b and c basis vectors of an already validated lattice.
+    pub(crate) fn swap_bc(&mut self) {
+        self.matrix.swap(1, 2);
+        // Swapping matrix rows swaps the corresponding inverse columns.
+        for row in &mut self.inverse {
+            row.swap(1, 2);
+        }
     }
 
     /// Dimensionless condition indicator `|det(M)| / (|a| |b| |c|)` -- see
@@ -597,5 +617,13 @@ mod tests {
             Lattice::cubic(f64::NAN),
             Err(CrystalError::NonFinite { .. })
         ));
+    }
+    #[test]
+    fn finite_long_axis_does_not_overflow_its_squared_norm() {
+        let lattice =
+            Lattice::from_matrix([[1e200, 0.0, 0.0], [0.0, 2e-6, 0.0], [0.0, 0.0, 2e-6]]).unwrap();
+        let lengths = lattice.lengths();
+        assert_eq!(lengths, [1e200, 2e-6, 2e-6]);
+        assert!(lattice.volume().is_finite());
     }
 }

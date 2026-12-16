@@ -134,6 +134,9 @@ impl FpsHeader {
                 self.num_bits = value
                     .parse()
                     .map_err(|_| FpsError::InvalidNumBits(value.to_string()))?;
+                if self.num_bits == 0 {
+                    return Err(FpsError::InvalidNumBits(value.to_string()));
+                }
             }
             Some(("type", value)) => self.fp_type = Some(value.to_string()),
             Some(("software", value)) => self.software = Some(value.to_string()),
@@ -272,8 +275,20 @@ impl From<std::io::Error> for FpsError {
     }
 }
 
+/// Duplicate singleton header lines are reported as invalid data so the
+/// public error enum stays unchanged within 1.x.
+fn duplicate_header(key: &str) -> FpsError {
+    FpsError::Io(std::io::Error::new(
+        std::io::ErrorKind::InvalidData,
+        format!("duplicate FPS header: {key}"),
+    ))
+}
+
 fn strip_newline(s: &str) -> &str {
-    s.trim_end_matches(['\n', '\r'])
+    match s.strip_suffix('\n') {
+        Some(line) => line.strip_suffix('\r').unwrap_or(line),
+        None => s,
+    }
 }
 
 /// Streaming FPS reader over any [`BufRead`] source.
@@ -281,8 +296,10 @@ fn strip_newline(s: &str) -> &str {
 /// Reads and parses the `#`-prefixed header block on construction, then
 /// yields one [`FpsRecord`] per data line via [`Iterator`] — records are
 /// parsed one at a time as the caller pulls them, never buffering the whole
-/// file. Iteration stops for good after the first error (a later line in a
-/// corrupt file can't be trusted either).
+/// file. Duplicate singleton metadata and version lines are rejected. Record
+/// identifiers containing separators are rejected instead of being silently
+/// normalized. Iteration stops for good after the first error (a later line in
+/// a corrupt file can't be trusted either).
 #[derive(Debug)]
 pub struct FpsReader<R: BufRead> {
     inner: R,
@@ -297,6 +314,8 @@ impl<R: BufRead> FpsReader<R> {
     pub fn new(mut inner: R) -> Result<Self, FpsError> {
         let mut header = FpsHeader::default();
         let mut pending = None;
+        let mut seen_singletons = std::collections::HashSet::new();
+        let mut seen_version = false;
         loop {
             let mut buf = String::new();
             let n = inner.read_line(&mut buf)?;
@@ -305,7 +324,21 @@ impl<R: BufRead> FpsReader<R> {
             }
             let line = strip_newline(&buf);
             match line.strip_prefix('#') {
-                Some(rest) => header.absorb_line(rest)?,
+                Some(rest) => {
+                    if is_version_line(rest) {
+                        if seen_version {
+                            return Err(duplicate_header("version"));
+                        }
+                        seen_version = true;
+                    }
+                    if let Some((key, _)) = split_header_kv(rest)
+                        && matches!(key, "num_bits" | "type" | "software")
+                        && !seen_singletons.insert(key.to_owned())
+                    {
+                        return Err(duplicate_header(key));
+                    }
+                    header.absorb_line(rest)?;
+                }
                 None => {
                     pending = Some(line.to_string());
                     break;
@@ -374,6 +407,9 @@ fn parse_record(line: &str, num_bits: usize) -> Result<FpsRecord, FpsError> {
     let (hex, id) = line
         .split_once('\t')
         .ok_or_else(|| FpsError::MalformedRecord(line.to_string()))?;
+    if id.contains(['\t', '\r', '\n']) {
+        return Err(FpsError::MalformedRecord(line.to_string()));
+    }
     let fingerprint = hex_to_bitvecn(hex, num_bits)?;
     Ok(FpsRecord {
         id: id.to_string(),
@@ -451,6 +487,10 @@ pub struct FpsWriter<W: Write> {
 impl<W: Write> FpsWriter<W> {
     /// Write the header block and return a writer ready for
     /// [`write_record`](Self::write_record) calls.
+    ///
+    /// Invalid header content, including embedded line breaks, conflicting
+    /// recognized keys in `extra`, and duplicate version lines, is rejected
+    /// before anything is written. I/O failures may leave a partial header.
     pub fn new(mut inner: W, header: &FpsHeader) -> std::io::Result<Self> {
         if header.num_bits == 0 {
             return Err(std::io::Error::new(
@@ -458,6 +498,8 @@ impl<W: Write> FpsWriter<W> {
                 "FPS num_bits must be positive",
             ));
         }
+        validate_header_content(header)
+            .map_err(|message| std::io::Error::new(std::io::ErrorKind::InvalidInput, message))?;
         header.write_to(&mut inner)?;
         Ok(Self {
             inner,
@@ -516,10 +558,7 @@ const DOCUMENT_MAX_BYTES: usize = 16 * 1024 * 1024;
 const DOCUMENT_MAX_BITS: usize = 1_048_576;
 const DOCUMENT_MAX_RECORDS: usize = 100_000;
 
-fn validate_document_header(header: &FpsHeader) -> Result<(), String> {
-    if header.num_bits == 0 || header.num_bits > DOCUMENT_MAX_BITS {
-        return Err("FPS document fingerprint width limit exceeded".into());
-    }
+fn validate_header_content(header: &FpsHeader) -> Result<(), String> {
     let lines = header
         .fp_type
         .iter()
@@ -539,6 +578,13 @@ fn validate_document_header(header: &FpsHeader) -> Result<(), String> {
         return Err("FPS extra header conflicts with a recognized field".into());
     }
     Ok(())
+}
+
+fn validate_document_header(header: &FpsHeader) -> Result<(), String> {
+    if header.num_bits == 0 || header.num_bits > DOCUMENT_MAX_BITS {
+        return Err("FPS document fingerprint width limit exceeded".into());
+    }
+    validate_header_content(header)
 }
 
 /// Parse an FPS document with explicit finite size, record and width limits.

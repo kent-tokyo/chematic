@@ -3,7 +3,7 @@
 Pure-Rust cheminformatics library for Python — SMILES parsing, descriptors,
 fingerprints, substructure search, formats, reactions, and bounded 3D tools.
 
-> **On one million ChEMBL molecules, chematic runs 100 SMARTS patterns about 21× as fast as RDKit.**
+> **chematic 1.3.5 screened one million ChEMBL molecules against 100 SMARTS patterns in 14.05 seconds. All 100 million decisions agreed with RDKit.**
 
 See [PyPI](https://pypi.org/project/chematic/) for available versions and
 the [validation report](https://kent-tokyo.github.io/chematic/reference/validation/)
@@ -11,17 +11,17 @@ for package results.
 
 ## Speed
 
-On each of these one-million-molecule workloads, chematic was **much faster than RDKit**, and both returned the same results:
+We ran each published Python wheel once per workload on one Apple M4, using a single thread. Both processed every row. Morgan fingerprint hashes matched on every row, and TPSA values agreed within 1e-9.
 
-| One million ChEMBL SMILES, parsing included | chematic 1.3.1 | RDKit | vs RDKit |
+| One million ChEMBL 36 SMILES, including parsing | chematic 1.3.5 | RDKit 2026.9.3 | RDKit time / chematic time |
 |---|---:|---:|---:|
-| 100 SMARTS patterns (100 million match decisions) | **18.6 s** | 389.4 s | **~21×** |
-| Morgan fingerprint, radius 2, 2,048 bits | **9.0 s** | 77.7 s | **~8.6×** |
-| TPSA | **6.0 s** | 57.1 s | **~9.5×** |
+| 100 SMARTS patterns | 14.05 s | 402.17 s | 28.6× |
+| Morgan fingerprint (radius 2, 2,048 bits) | 7.69 s | 78.09 s | 10.2× |
+| TPSA | 4.86 s | 62.88 s | 12.9× |
 
-Medians of fresh-process runs on one Apple M4, single thread, using the published wheels (RDKit 2026.9.3; 2025.09.3 for TPSA). For SMARTS, chematic matched all 100 patterns per molecule with one batch call (`SmartsSet`), while RDKit was called once per pattern; both used precompiled patterns. These are specific workloads on one host, not a ranking of whole toolkits, and chematic is not faster everywhere: for example, FPSim2 answers repeated similarity queries faster after its first call. Records: [SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [all speed comparisons](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
+Both packages precompiled the patterns. For each molecule, chematic called `SmartsSet.get_matches` once and RDKit called `HasSubstructMatch` 100 times. These exploratory timings include that difference in Python calls. [Measurements and output checks](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-13-wheel-135/README.md) · [More comparisons](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
-**Against six toolkits.** On one GitHub Linux x86-64 runner with one million ChEMBL molecules, chematic was the fastest of the toolkits measured (RDKit, Open Babel, Indigo, CDK, FPSim2, chemfp) in **14 of 16 operations**. Compared with the next-fastest toolkit, it was 2.5× faster at parsing, 4.9× at canonical SMILES, 4.3× at InChI, 4.0× at ECFP4, 2.7× at SDF reading, 7.5× at SDF writing, 14× at MCS and 48× at tautomer standardization. With 4 threads it was 17× faster than RDKit for ECFP4 and 26× faster for SMARTS. It was **slower at similarity search**, where FPSim2 and chemfp lead. chematic was built from source for this run, and several rows compare the same task rather than identical output. [Toolkit landscape record](https://github.com/kent-tokyo/chematic/pull/1887)
+The [six-toolkit comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-09-toolkit-landscape/README.md) used separate Linux source builds and includes the updated similarity measurements.
 
 ## Installation
 
@@ -42,9 +42,10 @@ import chematic
 mol = chematic.from_smiles("CC(=O)Oc1ccccc1C(=O)O")
 print(mol.mw, mol.tpsa)
 print(chematic.tanimoto(mol.ecfp4(), chematic.from_smiles("CCO").ecfp4()))
-svg = mol.to_svg()
+svg = mol.svg()
 ```
 
+[Python quick start](https://kent-tokyo.github.io/chematic/getting_started/quickstart/) · [Notebook workflow](https://kent-tokyo.github.io/chematic/use-cases/python-notebook/)
 
 For experimental single-conformer ETKDGv4 all-in-one embedding, call
 `mol.add_hydrogens().etkdg_v4_aio_embed(random_seed=42)` on a molecule with
@@ -158,6 +159,28 @@ the chirality retained in `record.mol` from the CTAB wedge representation.
   with `TrajectoryReader(path)`), compute RMSD, RMSF and radial distribution functions,
   and extract isosurfaces from volumetric grids (`VolumetricGrid`:
   Cube, MRC, XSF, DelPhi PHI).
+- New in 1.3.5: select atoms in mmCIF complexes (`MmcifStructure`), extract
+  the local environment of a selection, and write selections as mmCIF or
+  PDB and ligands as SDF and JSON.
+- New in 1.3.5: RDKit embedding options on `Mol.rdkit_embed` /
+  `rdkit_embed_multiple_confs` (random-coordinate starts, box size, failure
+  tracking with `track_failures=True`, timeouts and others), and a general
+  IUPAC namer behind `Mol.iupac_name()` (experimental) that names many more
+  drug-like structures and refuses structures it used to misname.
+- New in 1.3.5: bulk APIs that compute straight from a list of SMILES
+  with the GIL released and no `Mol` per row: `chematic.bulk.rdkit_tpsa`
+  and `chematic.bulk.rdkit_morgan` (same values as the per-molecule
+  methods; `None` for a SMILES that does not parse).
+- New in 1.3.6: `Mol.rdkit_mhfp` and `Mol.rdkit_secfp` provide RDKit-compatible
+  MinHash fingerprints. `chematic.bulk.rdkit_descriptors` accepts SMILES and
+  `Mol` objects and returns aligned descriptor values and a validity mask.
+- New in 1.3.5: complete molecules from small-molecule crystal CIFs
+  (`cif_molecules`), also when a CIF gives only its space group
+  (`space_group`); BigSMILES random copolymers.
+- New in 1.3.5: check SDF files record by record (`validate_sdf`), compare
+  two molecules aspect by aspect (`diff_molecules`), convert with a
+  read-back check (`convert_checked`), and explain why a SMARTS query does
+  not match (`Mol.explain_substructure`, `Mol.explain_substructure_svg`).
 
 ## RDKit compatibility
 
@@ -255,3 +278,21 @@ RDKit-compatible subset for common 2D cheminformatics workflows. See the full
 ## License
 
 MIT OR Apache-2.0
+
+### Persisting a prepared fingerprint index
+
+```python
+index = chematic.PreparedFingerprintIndex.from_smiles(smiles, fp="rdkit_ecfp4")
+index.save_snapshot("library.cidx")
+restored = chematic.PreparedFingerprintIndex.load_snapshot("library.cidx", max_entries=1_000_000)
+```
+
+The snapshot retains valid SMILES, original input positions and rejected
+positions, along with the fingerprint profile. Search does not reparse or
+refingerprint the stored library after loading. Loading checks the enclosing
+file checksum, the embedded index checksum and version, the mapping and caller
+limits. `max_metadata_bytes` defaults to 256 MiB and can be set explicitly on
+save and load. Metadata is held in memory during serialization; the index is
+loaded into memory and sorted indexes are rebuilt, so this is not memory-mapped
+storage. The checksum detects corruption, not malicious modification. The file
+is replaced atomically after syncing its contents; the directory is not synced.

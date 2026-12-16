@@ -47,8 +47,13 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 import sys
 from collections import Counter
+
+# Keep direct execution independent of the current directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.jsonl_readers import read_jsonl_default as load_jsonl
 
 BUCKET_ORDER = [
     "parse_mismatch",
@@ -89,16 +94,6 @@ MAX_ACCEPTED_MISMATCHES = {
     "folded_bit_mismatch": 0,
     "bitinfo_mismatch": 0,
 }
-
-
-def load_jsonl(path):
-    rows = []
-    with open(path) as f:
-        for line in f:
-            line = line.strip()
-            if line:
-                rows.append(json.loads(line))
-    return rows
 
 
 def chem_by_radius_full(row):

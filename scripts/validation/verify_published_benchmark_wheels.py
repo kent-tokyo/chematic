@@ -2,9 +2,13 @@
 """Compare measured wheel identities to saved official PyPI JSON responses."""
 import argparse
 from datetime import datetime, timezone
-import hashlib
 import json
 from pathlib import Path
+import sys
+
+# Allow direct execution from any working directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_file as digest
 
 ROOT = Path(__file__).resolve().parents[2]
 MCS = ROOT / 'benchmarks/2026-11-21-v122-published-mcs-uniform.json'
@@ -13,10 +17,6 @@ RELEASE = ROOT / 'validation/results/pypi-v1.2.2-artifact-verification-2026-11-2
 SOURCES = {'v120': ('chematic', '1.2.0'), 'v121': ('chematic', '1.2.1'),
            'v122': ('chematic', '1.2.2'), 'rdkit': ('rdkit', '2026.9.2'),
            'cosmolkit': ('cosmolkit', '0.6.2')}
-
-
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def main():

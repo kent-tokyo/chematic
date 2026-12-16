@@ -17,7 +17,7 @@
 chematicは、分子構造の検索・解析・描画に使えるRust製のケモインフォマティクスライブラリです。
 Python、Rust、Node.js、ブラウザから同じRustコアを利用できます。
 
-> **ChEMBL 100万件の SMARTS 検索で、chematic は RDKit の約21倍。**
+> **chematic 1.3.5 は、ChEMBL の100万分子を100種類の SMARTS パターンと14.05秒で照合しました。1億件の判定結果はすべて RDKit と一致しました。**
 
 目指すのは**形式仕様と独立検証を備えた計算カーネル**です。結果は他のツールキットの出力と
 比べるだけでなく、機械検証された数学的仕様と独立した参照実装で確かめます。以下の各主張には、
@@ -27,40 +27,48 @@ Python、Rust、Node.js、ブラウザから同じRustコアを利用できま�
 
 ## 速度
 
-次の100万件規模の処理で、chematic は **RDKit より大幅に高速**でした。両者の結果はすべて一致しています。
+両ライブラリの公開版 Python wheel を使い、Apple M4 上で各処理をシングルスレッドで1回ずつ測定しました。100万件すべてで Morgan 指紋のハッシュが一致し、TPSA の差は絶対値で 1e-9 以下でした。
 
-| ChEMBL 100万件の SMILES（読み込みを含む） | chematic 1.3.1 | RDKit | 対 RDKit |
+| ChEMBL 36 の SMILES 100万件（解析時間を含む） | chematic 1.3.5 | RDKit 2026.9.3 | 所要時間の比（RDKit / chematic） |
 |---|---:|---:|---:|
-| SMARTS 100種類（一致判定 1億件） | **18.6 秒** | 389.4 秒 | **約21倍** |
-| Morgan 指紋（半径2、2,048ビット） | **9.0 秒** | 77.7 秒 | **約8.6倍** |
-| TPSA | **6.0 秒** | 57.1 秒 | **約9.5倍** |
+| SMARTS 100種類 | 14.05 秒 | 402.17 秒 | 28.6倍 |
+| Morgan 指紋（半径2、2,048ビット） | 7.69 秒 | 78.09 秒 | 10.2倍 |
+| TPSA | 4.86 秒 | 62.88 秒 | 12.9倍 |
 
-Apple M4 1台・シングルスレッドで、公開済みの wheel（RDKit 2026.9.3、TPSA のみ 2025.09.3）を新しいプロセスで繰り返し実行した中央値です。SMARTS では、chematic は100パターンを1回の一括呼び出し（`SmartsSet`）で照合し、RDKit はパターンごとに呼び出しました（いずれもコンパイル済みパターンを使用）。特定の処理と1台のマシンでの結果であり、ツールキット全体の順位ではありません。また、すべての処理で速いわけではなく、たとえば類似度検索の2回目以降のクエリは FPSim2 の方が速いです。記録: [SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan 指紋](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [速度比較の一覧](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
+SMARTS は両者とも事前にコンパイルしました。1分子あたり、chematic は `SmartsSet.get_matches` を1回、RDKit は `HasSubstructMatch` を100回呼び出しています。表の参考値にはこの呼び出し時間も含みます。[測定条件と出力の検証](benchmarks/2026-12-13-wheel-135/README.md) · [速度比較の一覧](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
-**6ツールとの比較。** GitHub の Linux x86-64 ランナー1台で ChEMBL 100万件を処理したところ、測定した16処理のうち **14処理で chematic が最速**でした（比較先: RDKit、Open Babel、Indigo、CDK、FPSim2、chemfp）。2番目に速いツールと比べて、読み込み 2.5倍、canonical SMILES 4.9倍、InChI 4.3倍、ECFP4 4.0倍、SDF 読み込み 2.7倍、SDF 書き出し 7.5倍、MCS 14倍、互変異性体の標準化 48倍でした。4スレッドでは RDKit に対して ECFP4 が17倍、SMARTS が26倍です。一方、**類似度検索は FPSim2 と chemfp の方が速い**です。この測定の chematic はソースからビルドしたもので、一部の処理は同じ作業の比較であり、出力が完全に同じとは限りません。[6ツール比較の記録](https://github.com/kent-tokyo/chematic/pull/1887)
+[6ツールとの比較](benchmarks/2026-12-09-toolkit-landscape/README.md)では Linux 上でソースからビルドした chematic を使っています。類似度検索の再測定結果も掲載しています。
 
 ## インストール
 
 ```bash
-pip install chematic
+python -m pip install chematic
 cargo add chematic --features "smiles,perception,chem,threed,fp"
 npm install @kent-tokyo/chematic
 ```
 
+[インストールと Node.js での初期化](docs/getting_started/installation.md)
+
 Python wheelはC/C++コンパイラを必要とせず、ブラウザではWebAssemblyを使って端末内で分子を処理できます。
 
-### v1.3.4 の対応範囲
+1.3.5 から、SMILES・SMARTS・フィンガープリント・主な記述子・2D SVG だけを使うWebページ向けに、小さな `@kent-tokyo/chematic-lite` パッケージを提供します（gzip 後 約0.75 MB。通常版は4.8 MB。結果は通常版と同じ。[README](crates/chematic-wasm-lite/README.md)）。
 
-現在のリリースは **v1.3.4** です。[変更履歴](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.4)と[検証結果](docs/reference/validation.md)を確認できます。次版の変更は[未公開の項目](CHANGELOG.md#unreleased)にまとめています。
+### v1.3.7 の対応範囲
+
+現在のリリースは **v1.3.7** です。[変更履歴](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.7)と[検証結果](docs/reference/validation.md)を確認できます。次版の変更は[未公開の項目](CHANGELOG.md#unreleased)にまとめています。
 
 ## 分子の検索と解析
 
 - SMILESやSDFから分子を読み込み、分子量、LogP、トポロジカル極性表面積（TPSA）を計算する。
 - SMARTSで指定した部分構造を探す。構造が似た分子を探すには、MorganフィンガープリントとTanimoto係数を使う。
 - 複数の分子から最大共通部分構造（MCS）を求める。
+- RDKit互換のETKDGv3で3D配座を生成し、MMFF94またはUFFで最適化する。v1.3.5 から、ランダム座標からの開始（`useRandomCoords`）、失敗理由の集計（`trackFailures`）、タイムアウトなど、RDKitの埋め込みオプションも使える。
+- 分子にIUPAC形式の名前を付ける（実験的）。v1.3.5 から汎用の命名処理が加わり、より多くの医薬品様の構造に名前を付けられる（よく使われる30分子のうち22分子。アスピリン、イブプロフェンなど）。以前は誤った名前を付けていた構造（同位体やラジカルなど）は、名前を付けずに拒否する。
 - 分子と反応をSVGで描画し、ブラウザやレポートに表示する。
-- IUPACライブラリで標準InChIとInChIKeyを計算する（RustとPython。WASMは次版から）。
-- タンパク質・核酸・リガンドの複合体をmmCIFから読み込む。CCDによるリガンド抽出、配列、生物学的集合体、接触、重ね合わせ、ジスルフィド結合、金属配位、二次構造に対応する。選択・局所抽出・書き出しは[ロードマップ](ROADMAP.md#structural-biology-plan)で計画中。
+- IUPACライブラリで標準InChIとInChIKeyを計算する（Rust、Python、WASM）。
+- タンパク質・核酸・リガンドの複合体をmmCIFから読み込む。CCDによるリガンド抽出、配列、生物学的集合体、接触、重ね合わせ、ジスルフィド結合、金属配位、二次構造に対応する。1.3.5 で新たに、1つのAPIによる原子の選択、選択部分の周辺環境の抽出（集合体のコピーをまたぐ場合を含む）、選択部分のmmCIF・PDB書き出し、リガンドのSDF・JSON書き出しに対応しました（[構造生物学の計画](ROADMAP.md#structural-biology-plan)）。
+- 低分子結晶のCIFから、対称操作で重複しない完全な分子を組み立てる。空間群だけを記したCIFにも対応する（`cif_molecules` と、gemmi・spglib と照合済みの空間群表。1.3.5 から。[結晶の対応範囲](docs/reference/crystal_scope.md)、[空間群](docs/reference/space-groups.md)）。BigSMILESはランダム共重合体の読み書きにも対応した（[BigSMILES](docs/reference/bigsmiles.md)）。
+- データを使う前に確かめる（1.3.5 から）。SDFファイルを1件ずつ検査する（`chematic validate`）、すべての出力形式で書き出し後に読み戻して確かめる（`chematic convert --checked`）、2つのファイルや分子を観点ごとに比べる（`chematic diff`）、SMARTSが一致しない理由を説明する（[SMARTS不一致の説明](docs/reference/smarts-explain.md)、[SDFの検査](docs/reference/sdf-validate.md)、[検証付き変換](docs/reference/checked-conversion.md)）。
 - MDトラジェクトリ（XTC、TRR、DCDなど）を読み書きし、RMSD、RMSF、動径分布関数を計算する。体積グリッド（Cube、MRC、XSF、DelPhi PHI）から等値面を抽出する。
 
 ## 正しさの確かめ方
@@ -69,8 +77,8 @@ chematicは保証の強さを3段階に分け、主張ごとにどの段階か�
 
 | 段階 | 意味 | 現在の対象 |
 |---|---|---|
-| **証明済み** | Lean 4で検査された定理。`sorry`なし、Lean標準の公理のみ。 | Kekulé割り当て（グラフ部分）：検査器が仕様をちょうど判定すること。参照探索が健全かつ完全で、割り当てが存在しないとき**に限り**見つからないこと。[formal/kekule](formal/kekule/README.md)<br>グラフ編集（参照モデル）：原子・結合の削除と番号付け直しで、原子・結合・結合方向・立体の印がすべて同じ実体に付いたまま残ること、恒等の並べ替えでは何も変わらず属性が失われないこと。MCSの証明書：埋め込み検査器が仕様をちょうど判定し、`G`と同じ大きさの埋め込みは`G`そのものであること。MCSの厳密参照：既定の2入力目的について、Leanの探索がすべての対応を列挙し、その最適値が実際に達成されること。SMARTSの事前選別：原子数と必須元素による選別が本来の一致を除外しないこと。しきい値MCS：3組のペアごとの最大値のうち最大のものが、少なくとも1組で有効な候補すべての上限になること。MCSの到達可能性による枝刈り：元素ごとの上限が有効な拡張を切り捨てないこと。[formal/graph](formal/graph/README.md) |
-| **証明済み検査器で判定** | Rustの出力を、証明済みの検査器で生成入力と実分子について判定。 | Rustの`kekulize`を約220万のランダムグラフと約3.3万分子で判定し、不正な割り当て・誤った拒否はゼロ。この過程でSMILESパーサーの不具合（自分自身への環閉環`C11`）を発見し修正済み。Rust側のKekulé化が変わるたびにCIで再実行します。<br>Rustのグラフ編集：約95万の編集ステップを参照モデルと項目ごとに比較し、不一致ゼロ。RustのMCS：返したクエリが両入力に埋め込めること、Leanが検証した共通部分グラフ以上の大きさであること、入力の交換や番号付け直しで大きさが変わらないことを判定。これで実際の不具合（網羅探索のMCSが小さすぎ、入力順に依存する）を発見し、#1371で修正（v1.2.9に収録）。6原子以下の入力では、Rustの網羅探索MCSが両方の入力順でLeanの最適値と一致（1,266件）。<br>SMARTSの事前選別：原子のみの4,106クエリで、Rustの2つの照合APIとLeanの一致判定が同じ。 |
+| **証明済み** | Lean 4で検査された定理。`sorry`なし、Lean標準の公理のみ。 | Kekulé割り当て（グラフ部分）：検査器が仕様をちょうど判定すること。参照探索が健全かつ完全で、割り当てが存在しないとき**に限り**見つからないこと。[formal/kekule](formal/kekule/README.md)<br>グラフ編集（参照モデル）：原子・結合の削除と番号付け直しで、原子・結合・結合方向・立体の印がすべて同じ実体に付いたまま残ること、恒等の並べ替えでは何も変わらず属性が失われないこと。MCSの証明書：埋め込み検査器が仕様をちょうど判定し、`G`と同じ大きさの埋め込みは`G`そのものであること。MCSの厳密参照：既定の2入力目的について、Leanの探索がすべての対応を列挙し、その最適値が実際に達成されること。SMARTSの事前選別：原子数と必須元素による選別、および準備済みクエリが要求する結合と3原子経路のビットが、本来の一致を除外しないこと（平行結合のないクエリについて、原子の順序や経路をたどる向きによらない）。しきい値MCS：3組のペアごとの最大値のうち最大のものが、少なくとも1組で有効な候補すべての上限になること。MCSの到達可能性による枝刈り：元素ごとの上限が有効な拡張を切り捨てないこと。単結合・二重結合・任意結合・指定なしの結合を含むSMARTSの一致：全列挙の参照判定が「すべての条件を満たす原子対応が少なくとも一つある」ときに限り「一致あり」を返すこと。環に属する原子（`[R]`）：経路探索が「その原子を通る単純閉路がある」ときに限り真を返すこと。[formal/graph](formal/graph/README.md)<br>フィンガープリント類似検索（参照モデル）：ビット数の範囲、最小共通ビット数、128ビットのパリティ圧縮による候補除外が、丸め後のTanimoto値が閾値に届く候補を除外しないこと。除外付きの上位k件検索（候補をたどる順序によらず、有界ヒープ使用時、閾値1.0専用経路も含む）が全件計算の順位と完全に一致すること。IEEE 754の割り算が単調であることを前提とし、分母4,096以下のすべての分数で検査済み。[formal/fp](formal/fp/README.md) |
+| **証明済み検査器で判定** | Rustの出力を、証明済みの検査器で生成入力と実分子について判定。 | Rustの`kekulize`を約220万のランダムグラフと約3.3万分子で判定し、不正な割り当て・誤った拒否はゼロ。この過程でSMILESパーサーの不具合（自分自身への環閉環`C11`）を発見し修正済み。Rust側のKekulé化が変わるたびにCIで再実行します。<br>Rustのグラフ編集：約95万の編集ステップを参照モデルと項目ごとに比較し、不一致ゼロ。RustのMCS：返したクエリが両入力に埋め込めること、Leanが検証した共通部分グラフ以上の大きさであること、入力の交換や番号付け直しで大きさが変わらないことを判定。これで実際の不具合（網羅探索のMCSが小さすぎ、入力順に依存する）を発見し、#1371で修正（v1.2.9に収録）。6原子以下の入力では、Rustの網羅探索MCSが両方の入力順でLeanの最適値と一致（1,266件）。<br>SMARTSの事前選別：原子のみの4,106クエリで、Rustの2つの照合APIとLeanの一致判定が同じ。Rustが作る結合・3原子経路のビットは、生成した300,054組とChEMBLの7,000組のクエリ・対象でLeanの参照値と一致し、不一致ゼロ。対象側だけ経路を一方向にしか読まない誤実装は固定例で検出される。<br>結合を含むSMARTSの一致：4原子以下のクエリと6原子以下の対象の300,051件で、通常の照合・芳香族性を認識した照合・`PreparedQuery`がいずれもLeanの参照判定と一致し、偽陽性・偽陰性ともにゼロ。<br>環に属する原子：300,042グラフとChEMBLの3,256分子（約170万原子）のすべての原子で、`[R]`・`[!R]`がLeanの参照判定と一致。2つの環をつなぐ鎖まで環とみなす誤実装（2-core）は検出される。<br>フィンガープリント検索：2種類のRust索引が、384万組の検索語・候補の組（約13.4万回の検索、閾値は実際のスコアちょうどとその前後の倍精度値）と、圧縮ブロックをまたぐ8ビットの全数ケースで、Leanの全件計算と一致。候補除外や順位付けを意図的に誤らせた5種類の実装はすべて検出される。 |
 | **差分検証** | 固定コーパス上で独立実装と出力を比較。バージョンとSHA-256を記録。 | 公開版1.2.13 wheelとRDKit 2026.9.3：記述子・フィンガープリント8演算で1,000行すべて一致。ChEMBL/NCIの6,000行でSMARTS・分子クエリ・`useChirality`・`SubstructLibrary`・`TautomerQuery`の全比較が一致。[v1.2.13の記録](benchmarks/2026-12-05-v1213-published-comparison.md) `main`では、キラリティを考慮した部分構造検索がRDKitとの310,149件の順序付き比較で不一致ゼロ。<br>事前登録した未使用データでRDKit 2026.09.3と比較：新しいPDB成分1,201件で立体化学の差異ゼロ、FMCSオプション付きMCSは2,412件で不一致ゼロ、2D・反応の描画はRDKitとIndigoより衝突・交差が少ない。[最新の結果](benchmarks/README.md#latest-results-against-rdkit) |
 
 文書化された範囲の外では、APIは近似せずに**安全側で停止**し、型付きエラーまたは診断を返します
@@ -97,15 +105,22 @@ print(mol.has_substructure("[OH]"))
 ```rust
 use chematic::smiles::parse;
 
-let mol = parse("c1ccccc1").expect("valid SMILES");
-println!("{}", mol.atom_count());
+fn main() {
+    let mol = parse("c1ccccc1").expect("valid SMILES");
+    println!("{}", mol.atom_count()); // 6
+}
 ```
 
 ```js
 import init, { parse_smiles, get_descriptors_json } from "@kent-tokyo/chematic";
 
 await init();
-console.log(JSON.parse(get_descriptors_json(parse_smiles("CCO"))));
+const mol = parse_smiles("CCO");
+try {
+  console.log(JSON.parse(get_descriptors_json(mol)));
+} finally {
+  mol.free();
+}
 ```
 
 `rdkit_compat`の互換範囲は文書化されています。未対応オプションは近似せず、

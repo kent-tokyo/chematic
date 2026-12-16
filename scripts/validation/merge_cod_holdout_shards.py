@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 
 
@@ -82,6 +83,13 @@ def main():
     args = parser.parse_args()
     if args.shards < 1:
         parser.error("shards must be positive")
+    inputs = [args.parent_split]
+    for i in range(args.shards):
+        inputs.extend((args.shards_dir / f"split-{i}.json", args.shards_dir / f"{args.kind}-{i}.json"))
+    for source in inputs:
+        if (args.output.resolve() == source.resolve()
+                or (args.output.exists() and source.exists() and os.path.samefile(args.output, source))):
+            parser.error('output must be distinct from the parent and shard inputs')
     pairs = [((args.shards_dir / f"split-{i}.json").read_bytes(), (args.shards_dir / f"{args.kind}-{i}.json").read_bytes()) for i in range(args.shards)]
     result = merge(args.parent_split.read_bytes(), pairs, args.kind)
     args.output.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")

@@ -50,6 +50,11 @@ pub fn make_supercell(
     let new_lattice = Lattice::from_matrix(new_matrix)?;
 
     let orig_sites = structure.sites();
+    // An empty unit cell has no sites to replicate, regardless of the number
+    // of translated cells. Avoid iterating over an enormous empty product.
+    if orig_sites.is_empty() {
+        return PeriodicStructure::new(new_lattice, Vec::new());
+    }
     let mut new_sites = Vec::new();
     for i in 0..nx {
         for j in 0..ny {
@@ -229,5 +234,13 @@ mod tests {
         for mult in [[1, 1, 1], [5, 1, 1], [1, 5, 1], [3, 4, 2]] {
             assert!(make_supercell(&s, mult).is_ok(), "mult={mult:?}");
         }
+    }
+    #[test]
+    fn empty_cell_with_large_multipliers_finishes_without_replication() {
+        let lattice = Lattice::cubic(1.0).unwrap();
+        let empty = PeriodicStructure::new(lattice, Vec::new()).unwrap();
+        let supercell = make_supercell(&empty, [u32::MAX; 3]).unwrap();
+        assert_eq!(supercell.site_count(), 0);
+        assert_eq!(supercell.lattice().matrix()[0][0], f64::from(u32::MAX));
     }
 }

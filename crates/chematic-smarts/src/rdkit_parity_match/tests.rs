@@ -142,15 +142,13 @@ fn r2_matches_extra_ring_bridgeheads_on_adamantane() {
     parity_atoms.sort_unstable();
     assert_eq!(parity_atoms, vec![1, 3, 5, 7], "RDKit-parity [R3] atom set");
 
-    // Default matcher (plain SSSR) only finds atom 1 -- the one atom
-    // chematic's own basis choice happens to already give count 3 to,
-    // without needing the 4th "extra" ring at all. This is exactly the
-    // partial/coincidental overlap the mode difference is meant to fix
-    // (the other 3 -- atoms 3, 5, 7 -- are missed on plain SSSR).
+    // The default matcher counts `[R<n>]` over the relevant cycles, the
+    // ring list RDKit 2026.09 uses, so it now agrees with the opt-in mode
+    // here. (With a plain SSSR it found atom 1 only.)
     let default = crate::find_matches(&query, &mol);
     let mut default_atoms: Vec<u32> = default.iter().map(|m| m[&0].0).collect();
     default_atoms.sort_unstable();
-    assert_eq!(default_atoms, vec![1], "default (plain-SSSR) [R3] atom set");
+    assert_eq!(default_atoms, vec![1, 3, 5, 7], "default [R3] atom set");
 }
 
 #[test]

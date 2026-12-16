@@ -1,0 +1,133 @@
+name: SDF validate, one million records
+
+# Runs `chematic validate` (built from this commit) over at least one million
+# PubChem Compound SDF records, plus a copy with every 997th record damaged,
+# and checks: record counts, damaged records all rejected and nothing else
+# changed, accepted + rejected outputs rebuild the input byte for byte,
+# kill-and-resume gives the same outputs, peak memory on 100k vs all records,
+# speed, and per-record accept/reject agreement with RDKit 2026.09.3
+# ForwardSDMolSupplier (default options). Results are printed as
+# INJECT/RECONSTRUCT/DAMAGED/RDKIT/COMPARE/CAUSE/EXAMPLE/TIME lines in the
+# job log. PubChem's CURRENT-Full files change over time; their SHA-256 are
+# printed.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/sdf-validate-million.yml
+      - scripts/validation/sdf_validate_million.py
+
+permissions:
+  contents: read
+
+env:
+  MIN_RECORDS: 1000000
+
+jobs:
+  million:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Free disk space (outputs hold the decompressed records twice)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h .
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Build chematic CLI
+        run: cargo build --release --locked -p chematic-cli
+      - name: Install RDKit
+        run: python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
+      - name: Download PubChem Compound SDF chunks
+        run: |
+          base=https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/CURRENT-Full/SDF
+          : > pubchem.sdf.gz
+          total=0
+          for start in 1 500001 1000001 1500001 2000001 2500001; do
+            end=$((start + 499999))
+            name=$(printf 'Compound_%09d_%09d.sdf.gz' "$start" "$end")
+            curl -sSfL --retry 3 -o "$name" "$base/$name"
+            n=$(gzip -dc "$name" | grep -c '^\$\$\$\$$')
+            echo "CHUNK $name records=$n sha256=$(sha256sum "$name" | cut -d' ' -f1)"
+            cat "$name" >> pubchem.sdf.gz
+            rm "$name"
+            total=$((total + n))
+            [ "$total" -ge "$MIN_RECORDS" ] && break
+          done
+          echo "INPUT records=$total bytes_decompressed=$(gzip -dc pubchem.sdf.gz | wc -c)"
+          gzip -dc pubchem.sdf.gz | awk -v n=100000 '{print} /^\$\$\$\$$/ { if (++c == n) exit }' | gzip -1 > first100k.sdf.gz
+      - name: Validate all records
+        run: |
+          /usr/bin/time -v -o time-all.txt target/release/chematic validate pubchem.sdf.gz \
+            --accepted ok.sdf --rejected bad.sdf --records records.jsonl --all-records \
+            --report report.json > summary.txt || test $? -eq 1
+          cat summary.txt
+          echo "TIME all $(grep -E 'Elapsed|Maximum resident' time-all.txt | tr -s ' ' | tr '\n' ' ')"
+          python scripts/validation/sdf_validate_million.py reconstruct pubchem.sdf.gz records.jsonl ok.sdf bad.sdf
+      - name: Peak memory on the first 100k records
+        run: |
+          /usr/bin/time -v -o time-100k.txt target/release/chematic validate first100k.sdf.gz > /dev/null || test $? -eq 1
+          echo "TIME 100k $(grep -E 'Elapsed|Maximum resident' time-100k.txt | tr -s ' ' | tr '\n' ' ')"
+          /usr/bin/time -v -o time-parse.txt target/release/chematic validate pubchem.sdf.gz --no-chemistry > /dev/null || test $? -eq 1
+          echo "TIME all_no_chemistry $(grep -E 'Elapsed|Maximum resident' time-parse.txt | tr -s ' ' | tr '\n' ' ')"
+      - name: Kill and resume
+        run: |
+          mkdir resume && cd resume
+          timeout -s KILL 25 ../target/release/chematic validate ../pubchem.sdf.gz \
+            --accepted ok.sdf --rejected bad.sdf --records records.jsonl --all-records \
+            --checkpoint ck.json --checkpoint-every 50000 > /dev/null || true
+          echo "RESUME killed_at $(python -c 'import json;print(json.load(open("ck.json"))["next_index"])')"
+          ../target/release/chematic validate ../pubchem.sdf.gz \
+            --accepted ok.sdf --rejected bad.sdf --records records.jsonl --all-records \
+            --checkpoint ck.json --resume > /dev/null || test $? -eq 1
+          for f in ok.sdf bad.sdf; do
+            if cmp -s "$f" "../$f"; then echo "RESUME $f identical"; else echo "RESUME $f DIFFERS"; exit 1; fi
+          done
+          python - <<'PY'
+          import json
+          a = [json.loads(l)["index"] for l in open("records.jsonl")]
+          b = [json.loads(l)["index"] for l in open("../records.jsonl")]
+          print(f"RESUME records identical_indices={a == b} n={len(a)}")
+          assert a == b
+          PY
+          cd .. && rm -rf resume
+      - name: Damaged copy
+        run: |
+          python scripts/validation/sdf_validate_million.py inject pubchem.sdf.gz damaged.sdf.gz --damaged damaged.txt --every 997
+          target/release/chematic validate damaged.sdf.gz --records damaged-records.jsonl --all-records > damaged-summary.txt || test $? -eq 1
+          cat damaged-summary.txt
+          python scripts/validation/sdf_validate_million.py damaged damaged-records.jsonl damaged.txt
+          python - <<'PY'
+          import json
+          damaged = {int(x) for x in open("damaged.txt").read().split()}
+          changed = 0
+          with open("records.jsonl") as a, open("damaged-records.jsonl") as b:
+              for la, lb in zip(a, b, strict=True):
+                  ra, rb = json.loads(la), json.loads(lb)
+                  if ra["index"] not in damaged and ra["status"] != rb["status"]:
+                      changed += 1
+          print(f"DAMAGED undamaged_status_changes={changed}")
+          assert changed == 0
+          PY
+      - name: RDKit agreement
+        run: |
+          /usr/bin/time -v -o time-rdkit.txt python scripts/validation/sdf_validate_million.py rdkit pubchem.sdf.gz rdkit.jsonl
+          echo "TIME rdkit_forward_supplier $(grep -E 'Elapsed|Maximum resident' time-rdkit.txt | tr -s ' ' | tr '\n' ' ')"
+          python scripts/validation/sdf_validate_million.py compare pubchem.sdf.gz records.jsonl rdkit.jsonl --output compare.json
+          python scripts/validation/sdf_validate_million.py rdkit damaged.sdf.gz rdkit-damaged.jsonl
+          python scripts/validation/sdf_validate_million.py compare damaged.sdf.gz damaged-records.jsonl rdkit-damaged.jsonl
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: sdf-validate-million
+          path: |
+            report.json
+            summary.txt
+            damaged-summary.txt
+            compare.json
+            time-*.txt
+          retention-days: 14

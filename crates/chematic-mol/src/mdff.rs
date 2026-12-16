@@ -204,9 +204,7 @@ fn parse_atom(line: &str, type_index: usize, types: &[u8]) -> Result<MdffAtom, S
     }
     let mut position = [0.; 3];
     for (v, field) in position.iter_mut().zip(&fields[1..]) {
-        *v = field
-            .replace(['D', 'd'], "E")
-            .parse()
+        *v = crate::numeric_token::parse_fortran_float(field)
             .map_err(|_| err("invalid atom position"))?;
     }
     Ok(MdffAtom {
@@ -245,9 +243,7 @@ pub fn parse_mdff(text: &str) -> Result<MdffRecord, String> {
             return Err(err("invalid cell vector"));
         }
         for (value, field) in row.iter_mut().zip(fields) {
-            *value = field
-                .replace(['D', 'd'], "E")
-                .parse()
+            *value = crate::numeric_token::parse_fortran_float(field)
                 .map_err(|_| err("invalid cell vector"))?;
         }
     }
@@ -352,9 +348,7 @@ pub fn parse_mdff_with_ions(text: &str, ions: Option<&str>) -> Result<MdffRecord
                         .strip_suffix("d0")
                         .or_else(|| v.strip_suffix("D0"))
                         .unwrap_or(v);
-                    token
-                        .replace(['d', 'D'], "E")
-                        .parse::<f64>()
+                    crate::numeric_token::parse_fortran_float(token)
                         .map_err(|_| err("invalid IONS.POT numeric value"))
                 })
                 .collect::<Result<_, _>>()?;

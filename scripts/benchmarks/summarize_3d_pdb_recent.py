@@ -5,6 +5,11 @@ import json
 import statistics
 from pathlib import Path
 
+if __package__:
+    from .path_utilities import paths_alias
+else:
+    from path_utilities import paths_alias
+
 
 def pct(values, q):
     values = sorted(values)
@@ -17,6 +22,28 @@ def best(row, arm, key, k=None):
     vals = row["arms"][arm].get(key) or []
     vals = vals[:k] if k else vals
     return min(vals) if vals else None
+
+
+def load_shard(path):
+    def reject_constant(value):
+        raise ValueError(f'non-finite JSON value: {value}')
+
+    data = json.loads(Path(path).read_text(), parse_constant=reject_constant)
+    if not isinstance(data, dict) or type(data.get('confs')) is not int or data['confs'] <= 0:
+        raise ValueError(f'invalid conformer count in {path}')
+    if type(data.get('seed')) is not int:
+        raise ValueError(f'invalid random seed in {path}')
+    if not isinstance(data.get('rows'), list):
+        raise ValueError(f'invalid row list in {path}')
+    for row in data['rows']:
+        if not isinstance(row, dict) or not isinstance(row.get('name'), str) or not row['name']:
+            raise ValueError(f'invalid molecule identity in {path}')
+        if not isinstance(row.get('arms'), dict) or not row['arms']:
+            raise ValueError(f'missing benchmark arms in {path}')
+        for arm, result in row['arms'].items():
+            if not isinstance(arm, str) or not arm or not isinstance(result, dict) or not isinstance(result.get('outcome'), str) or not result['outcome']:
+                raise ValueError(f'invalid benchmark outcome in {path}')
+    return data
 
 
 def selection_orders(a):
@@ -50,15 +77,27 @@ def main():
     ap.add_argument("--json", required=True)
     ap.add_argument("--markdown", required=True)
     args = ap.parse_args()
+    if any(paths_alias(path, other) for i, path in enumerate(args.inputs) for other in args.inputs[i + 1:]):
+        ap.error('input shards must be distinct files')
+    if paths_alias(args.json, args.markdown) or any(
+        paths_alias(output, input_path)
+        for output in (args.json, args.markdown) for input_path in args.inputs
+    ):
+        ap.error('summary outputs must be distinct from one another and all input shards')
     rows, confs, seed = [], None, None
     for path in args.inputs:
-        data = json.loads(Path(path).read_text())
+        try:
+            data = load_shard(path)
+        except (OSError, ValueError) as error:
+            ap.error(str(error))
         if confs is not None and (data["confs"] != confs or data["seed"] != seed):
             ap.error("all shards must use the same candidate count and seed")
         confs = data["confs"]
         seed = data["seed"]
         rows += data["rows"]
     rows.sort(key=lambda r: r["name"])
+    if rows and any(set(r['arms']) != set(rows[0]['arms']) for r in rows):
+        ap.error('benchmark arms differ between molecule rows')
     names = sorted({a for r in rows for a in r["arms"]}, key=lambda a: (not a.startswith("rdkit"), a))
     arms = [a for a in names
             if any(r["arms"].get(a, {}).get("outcome") is not None for r in rows)]

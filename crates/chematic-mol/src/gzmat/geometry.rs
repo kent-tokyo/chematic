@@ -1,21 +1,9 @@
 use super::{ZMATRIX_MIN_SINE, ZMatrixError, error};
+use crate::vector3::{cross, dot, sub};
 
 type V = [f64; 3];
-fn sub(a: V, b: V) -> V {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
 fn scale(a: V, s: f64) -> V {
     [a[0] * s, a[1] * s, a[2] * s]
-}
-fn dot(a: V, b: V) -> f64 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-fn cross(a: V, b: V) -> V {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    ]
 }
 fn norm(v: V) -> f64 {
     v[0].hypot(v[1]).hypot(v[2])

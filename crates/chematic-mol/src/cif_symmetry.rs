@@ -27,6 +27,10 @@
 //!   [`chematic_crystal::minimum_image`].
 
 use crate::cif::CifPeriodicError;
+use crate::space_group::{
+    SpaceGroup, SpaceGroupError, SymmetryOperation, find_space_group, find_space_group_by_hall,
+    find_space_group_by_number, hall_symbol_operations,
+};
 use chematic_crystal::{FractionalCoord, Lattice, PeriodicSite, SiteSpecies, minimum_image};
 
 // ---------------------------------------------------------------------------
@@ -145,22 +149,24 @@ impl Rational {
     }
 
     fn checked_add(self, other: Rational, text: &str) -> Result<Rational, CifSymmetryError> {
-        let a = self
-            .num
-            .checked_mul(other.den)
-            .ok_or_else(|| overflow(text, "translation sum"))?;
-        let b = other
-            .num
-            .checked_mul(self.den)
-            .ok_or_else(|| overflow(text, "translation sum"))?;
-        let num = a
-            .checked_add(b)
-            .ok_or_else(|| overflow(text, "translation sum"))?;
-        let den = self
-            .den
-            .checked_mul(other.den)
-            .ok_or_else(|| overflow(text, "translation sum"))?;
-        Rational::new(num, den, text)
+        // Use a wider intermediate and reduce before converting back.  The
+        // denominator product need not fit in i64 even when the result does.
+        let num = i128::from(self.num) * i128::from(other.den)
+            + i128::from(other.num) * i128::from(self.den);
+        let den = i128::from(self.den) * i128::from(other.den);
+        let (mut a, mut b) = (num.unsigned_abs(), den as u128);
+        while b != 0 {
+            (a, b) = (b, a % b);
+        }
+        let gcd = a.max(1) as i128;
+        let reduced_num =
+            i64::try_from(num / gcd).map_err(|_| overflow(text, "translation sum"))?;
+        let reduced_den =
+            i64::try_from(den / gcd).map_err(|_| overflow(text, "translation sum"))?;
+        Ok(Rational {
+            num: reduced_num,
+            den: reduced_den,
+        })
     }
 
     fn checked_neg(self, text: &str) -> Result<Rational, CifSymmetryError> {
@@ -516,9 +522,11 @@ fn split_signed_terms(
 
 /// Classify one sign-stripped term chunk: a bare `x`/`y`/`z` (variable,
 /// coefficient always exactly ±1 via the term's sign) or an integer/rational
-/// constant (`"2"`, `"1/2"`). Anything else -- an unknown letter,
-/// parentheses, a multiplication symbol, more than one `/`, a decimal point
-/// -- is rejected.
+/// constant (`"2"`, `"1/2"`), or a decimal constant (`"0.5"`, `"0.3333"`)
+/// that lies within 1e-3 of a fraction with denominator 1, 2, 3, 4, 6, 8 or
+/// 12 (the translations space groups use). Anything else -- an unknown
+/// letter, parentheses, a multiplication symbol, more than one `/`, a decimal
+/// that is not such a fraction -- is rejected.
 fn classify_term(text: &str, source_text: &str) -> Result<TermKind, CifSymmetryError> {
     if text.chars().count() == 1 {
         let c = text.chars().next().expect("length checked above");
@@ -567,12 +575,39 @@ fn classify_term(text: &str, source_text: &str) -> Result<TermKind, CifSymmetryE
             }),
         };
     }
+    if let Some(value) = decimal_constant(text) {
+        return Ok(TermKind::Const(snap_decimal(value, text, source_text)?));
+    }
     Err(CifSymmetryError::UnsupportedSymmetryExpression {
         text: source_text.to_string(),
         reason: format!(
             "'{text}' is neither a bare x/y/z variable nor an integer/fractional constant \
              (parentheses, coefficients other than ±1, and multiplication are not supported)"
         ),
+    })
+}
+
+/// `"0.5"`, `".25"`, `"1."`: digits with exactly one decimal point.
+fn decimal_constant(text: &str) -> Option<f64> {
+    let digits = text.chars().filter(char::is_ascii_digit).count();
+    let points = text.chars().filter(|&c| c == '.').count();
+    (points == 1 && digits > 0 && digits + 1 == text.chars().count())
+        .then(|| text.parse::<f64>().ok())
+        .flatten()
+}
+
+/// The fraction (denominator 1, 2, 3, 4, 6, 8 or 12) within 1e-3 of `value`.
+fn snap_decimal(value: f64, text: &str, source_text: &str) -> Result<Rational, CifSymmetryError> {
+    for den in [1i64, 2, 3, 4, 6, 8, 12] {
+        let scaled = value * den as f64;
+        let num = scaled.round();
+        if (scaled - num).abs() <= 1e-3 * den as f64 && num.abs() < 1e6 {
+            return Rational::new(num as i64, den, source_text);
+        }
+    }
+    Err(CifSymmetryError::UnsupportedSymmetryExpression {
+        text: source_text.to_string(),
+        reason: format!("decimal constant '{text}' is not a space-group translation"),
     })
 }
 
@@ -856,448 +891,154 @@ pub(crate) fn expand_sites(
 // fixtures live in `cif.rs`'s `crystal_adapter::tests`.
 // ---------------------------------------------------------------------------
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use chematic_core::Element;
-    use chematic_crystal::{Occupancy, SiteSpecies};
+// ---------------------------------------------------------------------------
+// Operations from a declared space group (no explicit list)
+// ---------------------------------------------------------------------------
 
-    fn op(text: &str) -> CifSymmetryOperation {
-        parse_operation(text, None).unwrap_or_else(|e| panic!("failed to parse '{text}': {e}"))
+const HALL_TAGS: &[&str] = &[
+    "_space_group_name_hall",
+    "_space_group.name_hall",
+    "_symmetry_space_group_name_hall",
+    "_symmetry.space_group_name_hall",
+];
+const HM_TAGS: &[&str] = &[
+    "_space_group_name_h-m_alt",
+    "_space_group.name_h-m_alt",
+    "_symmetry_space_group_name_h-m",
+    "_symmetry.space_group_name_h-m",
+];
+const NUMBER_TAGS: &[&str] = &[
+    "_space_group_it_number",
+    "_space_group.it_number",
+    "_symmetry_int_tables_number",
+    "_symmetry.int_tables_number",
+];
+
+fn declared_value<'a>(tokens: &'a [String], names: &[&str]) -> Option<&'a str> {
+    tokens
+        .windows(2)
+        .find(|w| names.contains(&w[0].to_ascii_lowercase().as_str()))
+        .map(|w| w[1].trim())
+        .filter(|v| !v.is_empty() && *v != "." && *v != "?")
+}
+
+/// Pick hexagonal or rhombohedral axes from the cell when a name or number
+/// fits both (`R -3`, 148); any other ambiguity stays an error.
+fn pick_by_cell(
+    candidates: &[&'static SpaceGroup],
+    lengths: [f64; 3],
+    angles: [f64; 3],
+) -> Option<&'static SpaceGroup> {
+    let close = |a: f64, b: f64| (a - b).abs() <= 1e-3 * a.abs().max(b.abs()).max(1.0);
+    let near = |a: f64, b: f64| (a - b).abs() <= 0.05;
+    let [a, b, c] = lengths;
+    let [al, be, ga] = angles;
+    let want = if close(a, b) && near(al, 90.0) && near(be, 90.0) && near(ga, 120.0) {
+        "H"
+    } else if close(a, b) && close(b, c) && near(al, be) && near(be, ga) && !near(al, 90.0) {
+        "R"
+    } else {
+        return None;
+    };
+    if !candidates.iter().all(|c| c.ext == "H" || c.ext == "R") {
+        return None;
     }
+    candidates.iter().copied().find(|c| c.ext == want)
+}
 
-    fn site(el: Element, frac: [f64; 3], label: Option<&str>) -> PeriodicSite {
-        PeriodicSite::new(
-            vec![SiteSpecies::full(el)],
-            FractionalCoord::new(frac),
-            label.map(str::to_string),
-        )
-        .unwrap()
-    }
-
-    // -- Rational -----------------------------------------------------
-
-    #[test]
-    fn rational_reduces_to_lowest_terms() {
-        let r = Rational::new(2, 4, "2/4").unwrap();
-        assert_eq!(r, Rational::new(1, 2, "1/2").unwrap());
-    }
-
-    #[test]
-    fn rational_normalizes_sign_onto_numerator() {
-        let r = Rational::new(1, -2, "1/-2").unwrap();
-        assert_eq!(r, Rational::new(-1, 2, "-1/2").unwrap());
-    }
-
-    #[test]
-    fn rational_zero_denominator_is_rejected() {
-        assert_eq!(
-            Rational::new(1, 0, "1/0"),
-            Err(CifSymmetryError::ZeroDenominator {
-                text: "1/0".to_string()
-            })
-        );
-    }
-
-    #[test]
-    fn rational_mod1_wraps_negative_and_over_one() {
-        let r = Rational::new(-1, 3, "-1/3").unwrap();
-        assert_eq!(r.mod1(), Rational::new(2, 3, "2/3").unwrap());
-        let r2 = Rational::new(4, 3, "4/3").unwrap();
-        assert_eq!(r2.mod1(), Rational::new(1, 3, "1/3").unwrap());
-    }
-
-    // -- parse_operation: accepted grammar ----------------------------
-
-    #[test]
-    fn parses_identity() {
-        let o = op("x,y,z");
-        assert_eq!(o.rotation, IDENTITY_ROTATION);
-        assert!(o.translation.iter().all(|t| *t == Rational::ZERO));
-    }
-
-    #[test]
-    fn parses_inversion_case_and_whitespace_insensitive() {
-        let a = op("-x,-y,-z");
-        let b = op(" -X , -Y , -Z ");
-        assert_eq!(a.rotation, b.rotation);
-        assert_eq!(a.translation, b.translation);
-        assert_eq!(a.rotation, [[-1, 0, 0], [0, -1, 0], [0, 0, -1]]);
-    }
-
-    #[test]
-    fn parses_half_translation_and_leading_sign() {
-        let o = op("x+1/2,y,z");
-        assert_eq!(o.rotation, IDENTITY_ROTATION);
-        assert_eq!(o.translation[0], Rational::new(1, 2, "").unwrap());
-        assert_eq!(o.translation[1], Rational::ZERO);
-    }
-
-    #[test]
-    fn parses_leading_fraction_before_variable() {
-        let o = op("1/2-x,-y,1/2+z");
-        assert_eq!(o.rotation[0], [-1, 0, 0]);
-        assert_eq!(o.translation[0], Rational::new(1, 2, "").unwrap());
-    }
-
-    #[test]
-    fn parses_combined_variable_terms_and_rational_translation() {
-        let o = op("-y+x,-y,1/3+z");
-        assert_eq!(o.rotation, [[1, -1, 0], [0, -1, 0], [0, 0, 1]]);
-        assert_eq!(o.translation[2], Rational::new(1, 3, "").unwrap());
-        assert_eq!(determinant3(&o.rotation), -1);
-    }
-
-    #[test]
-    fn parses_x_minus_y_two_thirds() {
-        let o = op("x-y,x,z+2/3");
-        assert_eq!(o.rotation, [[1, -1, 0], [1, 0, 0], [0, 0, 1]]);
-        assert_eq!(o.translation[2], Rational::new(2, 3, "").unwrap());
-    }
-
-    // -- parse_operation: rejections ----------------------------------
-
-    #[test]
-    fn rejects_wrong_comma_count() {
-        assert!(matches!(
-            parse_operation("x,y", None),
-            Err(CifSymmetryError::MalformedSymmetryOperation { .. })
-        ));
-        assert!(matches!(
-            parse_operation("x,y,z,w", None),
-            Err(CifSymmetryError::MalformedSymmetryOperation { .. })
-        ));
-    }
-
-    #[test]
-    fn rejects_unknown_variable() {
-        assert!(matches!(
-            parse_operation("x,y,w", None),
-            Err(CifSymmetryError::UnsupportedSymmetryExpression { .. })
-        ));
-    }
-
-    #[test]
-    fn rejects_malformed_double_slash_fraction() {
-        assert!(matches!(
-            parse_operation("x,y,1/2/3", None),
-            Err(CifSymmetryError::MalformedSymmetryOperation { .. })
-        ));
-    }
-
-    #[test]
-    fn rejects_zero_denominator() {
-        assert_eq!(
-            parse_operation("x,y,1/0", None),
-            Err(CifSymmetryError::ZeroDenominator {
-                text: "x,y,1/0".to_string()
-            })
-        );
-    }
-
-    #[test]
-    fn rejects_repeated_variable_as_unsupported_coefficient() {
-        assert!(matches!(
-            parse_operation("x+x,y,z", None),
-            Err(CifSymmetryError::UnsupportedSymmetryExpression { .. })
-        ));
-    }
-
-    #[test]
-    fn rejects_doubled_operator() {
-        assert!(matches!(
-            parse_operation("x+-y,y,z", None),
-            Err(CifSymmetryError::MalformedSymmetryOperation { .. })
-        ));
-    }
-
-    #[test]
-    fn rejects_dangling_operator() {
-        assert!(matches!(
-            parse_operation("x+,y,z", None),
-            Err(CifSymmetryError::MalformedSymmetryOperation { .. })
-        ));
-    }
-
-    #[test]
-    fn rejects_parentheses_and_multiplication() {
-        assert!(matches!(
-            parse_operation("(x),y,z", None),
-            Err(CifSymmetryError::UnsupportedSymmetryExpression { .. })
-        ));
-        assert!(matches!(
-            parse_operation("2*x,y,z", None),
-            Err(CifSymmetryError::UnsupportedSymmetryExpression { .. })
-        ));
-    }
-
-    #[test]
-    fn rejects_singular_rotation_matrix() {
-        // Two rows both encode "x" (row0 == row1): determinant 0.
-        match parse_operation("x,x,z", None) {
-            Err(CifSymmetryError::InvalidRotationMatrix { determinant, .. }) => {
-                assert_eq!(determinant, 0);
-            }
-            other => panic!("expected InvalidRotationMatrix, got {other:?}"),
+fn resolve_by_cell(
+    found: Result<&'static SpaceGroup, SpaceGroupError>,
+    lengths: [f64; 3],
+    angles: [f64; 3],
+) -> Result<&'static SpaceGroup, SpaceGroupError> {
+    match found {
+        Err(SpaceGroupError::Ambiguous { name, candidates }) => {
+            pick_by_cell(&candidates, lengths, angles)
+                .ok_or(SpaceGroupError::Ambiguous { name, candidates })
         }
-    }
-
-    // -- resolve_symmetry_operations ------------------------------------
-
-    #[test]
-    fn missing_identity_is_rejected() {
-        let tokens: Vec<String> = "loop_ _symmetry_equiv_pos_as_xyz -x,-y,-z"
-            .split_whitespace()
-            .map(str::to_string)
-            .collect();
-        assert_eq!(
-            resolve_symmetry_operations(&tokens),
-            Err(CifSymmetryError::MissingIdentityOperation)
-        );
-    }
-
-    #[test]
-    fn single_identity_operation_resolves_successfully() {
-        let tokens: Vec<String> = vec![
-            "_symmetry_equiv_pos_as_xyz".to_string(),
-            "x,y,z".to_string(),
-        ];
-        let ops = resolve_symmetry_operations(&tokens).unwrap().unwrap();
-        assert_eq!(ops.len(), 1);
-        assert!(is_identity(&ops[0]));
-    }
-
-    #[test]
-    fn duplicate_operation_within_one_source_is_rejected() {
-        let tokens: Vec<String> = vec![
-            "loop_".to_string(),
-            "_symmetry_equiv_pos_as_xyz".to_string(),
-            "x,y,z".to_string(),
-            "-x,-y,-z".to_string(),
-            "-x,-y,-z".to_string(),
-        ];
-        assert!(matches!(
-            resolve_symmetry_operations(&tokens),
-            Err(CifSymmetryError::DuplicateSymmetryOperation { .. })
-        ));
-    }
-
-    #[test]
-    fn no_operation_tag_present_returns_none() {
-        let tokens: Vec<String> = vec!["_cell_length_a".to_string(), "5.0".to_string()];
-        assert_eq!(resolve_symmetry_operations(&tokens), Ok(None));
-    }
-
-    #[test]
-    fn conflicting_alias_lists_are_rejected() {
-        let tokens: Vec<String> = vec![
-            "_symmetry_equiv_pos_as_xyz".to_string(),
-            "x,y,z".to_string(),
-            "_space_group_symop_operation_xyz".to_string(),
-            "-x,-y,-z".to_string(),
-        ];
-        // Two standalone single-operation sources: [x,y,z] vs [-x,-y,-z] --
-        // both individually valid (each contains no identity issue on its
-        // own duplicate check), but genuinely different content.
-        assert_eq!(
-            resolve_symmetry_operations(&tokens),
-            Err(CifSymmetryError::ConflictingSymmetryOperationLists)
-        );
-    }
-
-    #[test]
-    fn equivalent_alias_lists_collapse_to_one_without_error() {
-        let tokens: Vec<String> = vec![
-            "loop_".to_string(),
-            "_symmetry_equiv_pos_as_xyz".to_string(),
-            "x,y,z".to_string(),
-            "-x,-y,-z".to_string(),
-            "loop_".to_string(),
-            "_space_group_symop_operation_xyz".to_string(),
-            "-x,-y,-z".to_string(),
-            "x,y,z".to_string(),
-        ];
-        let ops = resolve_symmetry_operations(&tokens).unwrap().unwrap();
-        assert_eq!(ops.len(), 2);
-    }
-
-    #[test]
-    fn multi_column_loop_with_id_column_is_parsed() {
-        let tokens: Vec<String> = vec![
-            "loop_".to_string(),
-            "_space_group_symop_id".to_string(),
-            "_space_group_symop_operation_xyz".to_string(),
-            "1".to_string(),
-            "x,y,z".to_string(),
-            "2".to_string(),
-            "-x,-y,-z".to_string(),
-        ];
-        let sources = scan_operation_sources(&tokens);
-        assert_eq!(sources.len(), 1);
-        assert_eq!(sources[0].len(), 2);
-        assert_eq!(sources[0][0], (Some("1".to_string()), "x,y,z".to_string()));
-        assert_eq!(
-            sources[0][1],
-            (Some("2".to_string()), "-x,-y,-z".to_string())
-        );
-
-        // The id survives all the way into the parsed CifSymmetryOperation,
-        // not just the raw scan.
-        let ops = resolve_symmetry_operations(&tokens).unwrap().unwrap();
-        assert_eq!(ops[0].source_id.as_deref(), Some("1"));
-        assert_eq!(ops[1].source_id.as_deref(), Some("2"));
-    }
-
-    // -- expand_sites -----------------------------------------------------
-
-    fn cubic() -> Lattice {
-        Lattice::cubic(10.0).unwrap()
-    }
-
-    #[test]
-    fn expand_special_position_at_origin_is_not_duplicated() {
-        let ops = vec![op("x,y,z"), op("-x,-y,-z")];
-        let sites = vec![site(Element::C, [0.0, 0.0, 0.0], Some("C1"))];
-        let out = expand_sites(&sites, &ops, &cubic()).unwrap();
-        assert_eq!(out.len(), 1);
-        assert_eq!(out[0].label.as_deref(), Some("C1"));
-    }
-
-    #[test]
-    fn expand_general_position_produces_one_site_per_operation() {
-        let ops = vec![op("x,y,z"), op("-x,-y,-z")];
-        let sites = vec![site(Element::C, [0.1, 0.2, 0.3], Some("C1"))];
-        let out = expand_sites(&sites, &ops, &cubic()).unwrap();
-        assert_eq!(out.len(), 2);
-        assert_eq!(out[0].label.as_deref(), Some("C1"));
-        assert_eq!(out[1].label.as_deref(), Some("C1@sym2"));
-        let f = out[1].fractional.0;
-        assert!((f[0] - 0.9).abs() < 1e-9);
-        assert!((f[1] - 0.8).abs() < 1e-9);
-        assert!((f[2] - 0.7).abs() < 1e-9);
-    }
-
-    #[test]
-    fn identity_not_first_in_declared_order_still_produces_identity_image_first() {
-        // Inversion declared BEFORE identity in the source list.
-        let ops = vec![op("-x,-y,-z"), op("x,y,z")];
-        let sites = vec![site(Element::C, [0.1, 0.2, 0.3], Some("C1"))];
-        let out = expand_sites(&sites, &ops, &cubic()).unwrap();
-        assert_eq!(out.len(), 2);
-        // Identity's image is first in output and keeps the label
-        // unchanged; the inversion op (declared list position 1) produced
-        // the second output site, suffixed by its ORIGINAL declared index.
-        assert_eq!(out[0].label.as_deref(), Some("C1"));
-        let f0 = out[0].fractional.0;
-        assert!(
-            (f0[0] - 0.1).abs() < 1e-9 && (f0[1] - 0.2).abs() < 1e-9 && (f0[2] - 0.3).abs() < 1e-9
-        );
-        assert_eq!(out[1].label.as_deref(), Some("C1@sym1"));
-    }
-
-    #[test]
-    fn expand_preserves_unlabeled_site_as_unlabeled_throughout() {
-        let ops = vec![op("x,y,z"), op("-x,-y,-z")];
-        let sites = vec![site(Element::C, [0.1, 0.2, 0.3], None)];
-        let out = expand_sites(&sites, &ops, &cubic()).unwrap();
-        assert_eq!(out.len(), 2);
-        assert!(out.iter().all(|s| s.label.is_none()));
-    }
-
-    #[test]
-    fn expand_wraps_translated_coordinate_into_unit_cell() {
-        let ops = vec![op("x,y,z"), op("x+1/2,y,z")];
-        let sites = vec![site(Element::C, [0.8, 0.1, 0.1], Some("C1"))];
-        let out = expand_sites(&sites, &ops, &cubic()).unwrap();
-        assert_eq!(out.len(), 2);
-        let f = out[1].fractional.0;
-        assert!(
-            (f[0] - 0.3).abs() < 1e-9,
-            "expected wrap to 0.3, got {}",
-            f[0]
-        );
-    }
-
-    #[test]
-    fn expand_preserves_disorder_composition_across_every_image() {
-        let ops = vec![op("x,y,z"), op("-x,-y,-z")];
-        let disordered = PeriodicSite::new(
-            vec![
-                SiteSpecies {
-                    element: Element::FE,
-                    occupancy: Occupancy::new(0.6).unwrap(),
-                },
-                SiteSpecies {
-                    element: Element::NI,
-                    occupancy: Occupancy::new(0.4).unwrap(),
-                },
-            ],
-            FractionalCoord::new([0.1, 0.2, 0.3]),
-            Some("Fe1".to_string()),
-        )
-        .unwrap();
-        let out = expand_sites(&[disordered], &ops, &cubic()).unwrap();
-        assert_eq!(out.len(), 2);
-        for s in &out {
-            assert_eq!(s.species.len(), 2);
-            let fe = s
-                .species
-                .iter()
-                .find(|sp| sp.element == Element::FE)
-                .unwrap();
-            let ni = s
-                .species
-                .iter()
-                .find(|sp| sp.element == Element::NI)
-                .unwrap();
-            assert!((fe.occupancy.value() - 0.6).abs() < 1e-9);
-            assert!((ni.occupancy.value() - 0.4).abs() < 1e-9);
-        }
-    }
-
-    #[test]
-    fn expand_different_species_colliding_at_same_position_is_a_typed_error() {
-        let ops = vec![op("x,y,z"), op("-x,-y,-z")];
-        // Both sites sit exactly at the origin, an inversion-invariant
-        // special position, but hold different elements -- must not
-        // silently pick one.
-        let sites = vec![
-            site(Element::FE, [0.0, 0.0, 0.0], Some("Fe1")),
-            site(Element::NI, [0.0, 0.0, 0.0], Some("Ni1")),
-        ];
-        match expand_sites(&sites, &ops, &cubic()) {
-            Err(CifPeriodicError::Symmetry(CifSymmetryError::SymmetrySiteCollision { .. })) => {}
-            other => panic!("expected SymmetrySiteCollision, got {other:?}"),
-        }
-    }
-
-    #[test]
-    fn expansion_too_large_is_rejected_before_doing_the_work() {
-        // operation_count (1) * asymmetric_site_count (MAX_EXPANSION_PRODUCT+1)
-        // exceeds the cap -- the guard fires before the O(n^2) dedup scan
-        // runs, so constructing the (cheap) oversized site list is fine;
-        // this proves the actual `expand_sites` entry point rejects it, not
-        // just the arithmetic in isolation.
-        let ops: Vec<CifSymmetryOperation> = vec![op("x,y,z")];
-        let too_many_sites: Vec<PeriodicSite> = (0..(MAX_EXPANSION_PRODUCT + 1))
-            .map(|i| site(Element::C, [i as f64 / 1e6, 0.0, 0.0], None))
-            .collect();
-        match expand_sites(&too_many_sites, &ops, &cubic()) {
-            Err(CifPeriodicError::Symmetry(CifSymmetryError::ExpansionTooLarge {
-                operation_count,
-                asymmetric_site_count,
-                limit,
-            })) => {
-                assert_eq!(operation_count, 1);
-                assert_eq!(asymmetric_site_count, MAX_EXPANSION_PRODUCT + 1);
-                assert_eq!(limit, MAX_EXPANSION_PRODUCT);
-            }
-            other => panic!("expected ExpansionTooLarge, got {other:?}"),
-        }
-
-        // Sanity: the ordinary tiny case still succeeds (guard isn't
-        // over-tight).
-        let tiny_sites = vec![site(Element::C, [0.1, 0.2, 0.3], None)];
-        assert!(expand_sites(&tiny_sites, &ops, &cubic()).is_ok());
+        other => other,
     }
 }
+
+fn as_cif_operation(op: &SymmetryOperation) -> CifSymmetryOperation {
+    CifSymmetryOperation {
+        rotation: op.rotation,
+        translation: op
+            .translation_24ths
+            .map(|t| Rational::new(i64::from(t), 24, "").expect("denominator is 24")),
+        source_id: None,
+        source_text: op.to_xyz(),
+    }
+}
+
+/// The space group a CIF declares without an explicit operation list:
+/// its Hall symbol, else its Hermann-Mauguin name, else its IT number
+/// (only when the number has one standard setting). Hexagonal versus
+/// rhombohedral axes are taken from the cell. A declared number that
+/// disagrees with the name or Hall symbol is an error.
+///
+/// `Ok(None)` when nothing is declared or the group is P1.
+pub(crate) fn declared_space_group_operations(
+    tokens: &[String],
+    lengths: [f64; 3],
+    angles: [f64; 3],
+) -> Result<Option<Vec<CifSymmetryOperation>>, SpaceGroupError> {
+    let hall = declared_value(tokens, HALL_TAGS);
+    let name = declared_value(tokens, HM_TAGS);
+    let number = declared_value(tokens, NUMBER_TAGS);
+    let parsed_number = match number {
+        Some(n) => Some(n.parse::<u16>().map_err(|_| SpaceGroupError::Unknown {
+            name: n.to_string(),
+        })?),
+        None => None,
+    };
+    let (operations, group_number) = if let Some(hall) = hall {
+        let ops = hall_symbol_operations(hall)?;
+        let number = find_space_group_by_hall(hall).map(|sg| sg.number);
+        if let Some(name) = name {
+            let candidates = match find_space_group(name) {
+                Ok(sg) => vec![sg],
+                Err(SpaceGroupError::Ambiguous { candidates, .. }) => candidates,
+                Err(e) => return Err(e),
+            };
+            let mut sorted = ops.clone();
+            sorted.sort();
+            let fits = candidates.iter().any(|sg| {
+                let mut other = sg.operations();
+                other.sort();
+                other == sorted
+            });
+            if !fits {
+                return Err(SpaceGroupError::Conflicting {
+                    first: hall.to_string(),
+                    second: name.to_string(),
+                });
+            }
+        }
+        (ops, number)
+    } else if let Some(name) = name {
+        let sg = resolve_by_cell(find_space_group(name), lengths, angles)?;
+        (sg.operations(), Some(sg.number))
+    } else if let Some(n) = parsed_number {
+        let sg = resolve_by_cell(find_space_group_by_number(n), lengths, angles)?;
+        (sg.operations(), Some(sg.number))
+    } else {
+        return Ok(None);
+    };
+    if let (Some(declared), Some(found)) = (parsed_number, group_number)
+        && declared != found
+    {
+        return Err(SpaceGroupError::Conflicting {
+            first: hall.or(name).unwrap_or_default().to_string(),
+            second: declared.to_string(),
+        });
+    }
+    if operations.len() == 1 {
+        return Ok(None);
+    }
+    Ok(Some(operations.iter().map(as_cif_operation).collect()))
+}
+
+#[cfg(test)]
+#[path = "cif_symmetry/tests.rs"]
+mod tests;

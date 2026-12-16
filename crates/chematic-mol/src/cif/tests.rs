@@ -708,3 +708,98 @@ fn to_cif_checked_succeeds_on_plain_p1() {
     let r = parse_cif_periodic_structure(NACL_P1_CIF).unwrap();
     assert!(r.to_cif_checked().is_ok());
 }
+
+// ---------------------------------------------------------------------------
+// Space-group table: reading without an operation list, writing with one
+// ---------------------------------------------------------------------------
+
+fn one_site_cif(declaration: &str) -> String {
+    format!(
+        "data_x\n_cell_length_a 10 _cell_length_b 11 _cell_length_c 12\n\
+         _cell_angle_alpha 90 _cell_angle_beta 90 _cell_angle_gamma 90\n\
+         {declaration}\n\
+         loop_ _atom_site_label _atom_site_type_symbol\n\
+         _atom_site_fract_x _atom_site_fract_y _atom_site_fract_z\n\
+         C1 C 0.1234 0.2345 0.3456\n"
+    )
+}
+
+#[test]
+fn every_setting_round_trips_through_the_symmetric_writer() {
+    use crate::space_group::space_groups;
+    for group in space_groups() {
+        let asym = parse_cif_periodic_structure_with_options(
+            &one_site_cif(""),
+            CifPeriodicParseOptions {
+                expand_explicit_symmetry: false,
+            },
+        )
+        .unwrap();
+        let text = write_cif_periodic_structure_with_space_group(&asym.structure, group);
+        // The written operation list is parsed by the explicit-list reader.
+        let full = parse_cif_periodic_structure(&text).unwrap();
+        assert_eq!(full.structure.site_count(), group.order, "{}", group.xhm());
+        // Reading the same file with the list removed uses the declared
+        // Hall symbol and gives the same cell.
+        let no_list: String = text
+            .split("loop_\n_space_group_symop_id")
+            .next()
+            .unwrap()
+            .to_string()
+            + &text[text.find("loop_\n_atom_site_label").unwrap()..];
+        let from_table = parse_cif_periodic_structure_with_space_group(&no_list).unwrap();
+        assert_eq!(
+            from_table.structure.site_count(),
+            group.order,
+            "{}",
+            group.xhm()
+        );
+    }
+}
+
+#[test]
+fn space_group_reader_keeps_explicit_lists_and_p1() {
+    let explicit = "loop_ _symmetry_equiv_pos_as_xyz 'x,y,z' '-x,-y,-z'\n\
+        _symmetry_space_group_name_H-M 'P 21/c'";
+    // The explicit list wins over the (contradicting) name.
+    let r = parse_cif_periodic_structure_with_space_group(&one_site_cif(explicit)).unwrap();
+    assert_eq!(r.structure.site_count(), 2);
+    let r = parse_cif_periodic_structure_with_space_group(&one_site_cif("")).unwrap();
+    assert_eq!(r.symmetry, CifSymmetryStatus::P1);
+    let r = parse_cif_periodic_structure_with_space_group(&one_site_cif(
+        "_symmetry_space_group_name_H-M 'P 1'",
+    ))
+    .unwrap();
+    assert_eq!(r.symmetry, CifSymmetryStatus::P1);
+    let r = parse_cif_periodic_structure_with_space_group(&one_site_cif(
+        "_symmetry_space_group_name_H-M 'P n m a'",
+    ))
+    .unwrap();
+    assert!(matches!(
+        r.symmetry,
+        CifSymmetryStatus::ExpandedExplicitOperations {
+            operation_count: 8,
+            ..
+        }
+    ));
+    // The plain reader still leaves a name-only file unexpanded.
+    let r = parse_cif_periodic_structure(&one_site_cif("_symmetry_space_group_name_H-M 'P n m a'"))
+        .unwrap();
+    assert!(!r.symmetry.is_complete_cell());
+}
+
+#[test]
+fn space_group_reader_errors() {
+    let e = parse_cif_periodic_structure_with_space_group(&one_site_cif(
+        "_symmetry_space_group_name_H-M 'P n -3'",
+    ))
+    .unwrap_err();
+    assert!(matches!(
+        e,
+        CifSpaceGroupError::SpaceGroup(crate::space_group::SpaceGroupError::Ambiguous { .. })
+    ));
+    assert!(e.to_string().contains("P n -3:2"));
+    let e = parse_cif_periodic_structure_with_space_group("data_x\n").unwrap_err();
+    assert!(matches!(e, CifSpaceGroupError::Periodic(_)));
+    assert!(!e.to_string().is_empty());
+}

@@ -221,9 +221,13 @@ impl McsConfigJson {
             maximize_bonds: self.maximize_bonds,
             ..chematic_smarts::McsConfig::default()
         };
-        if let Some(limit) = self.max_search_nodes {
-            config.max_search_nodes = Some(limit);
-        }
+        // A caller-set timeout is the search bound, as in RDKit `FindMCS`;
+        // only an explicit `maxSearchNodes` adds a node cap to it.
+        config.max_search_nodes = match (self.max_search_nodes, self.timeout_ms) {
+            (Some(limit), _) => Some(limit),
+            (None, Some(_)) => None,
+            (None, None) => config.max_search_nodes,
+        };
         config
     }
 }

@@ -10,7 +10,7 @@ use chematic_smarts::{
 
 use super::Rng;
 
-fn emit_query(out: &mut impl Write, query: &AtomQuery) -> io::Result<()> {
+pub(super) fn emit_query(out: &mut impl Write, query: &AtomQuery) -> io::Result<()> {
     match query {
         AtomQuery::Primitive(AtomPrimitive::AtomicNum(z)) => write!(out, " {z}"),
         AtomQuery::Primitive(AtomPrimitive::Symbol(symbol)) => {

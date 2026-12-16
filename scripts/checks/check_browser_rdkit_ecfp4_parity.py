@@ -16,13 +16,14 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import sys
+
+# Allow direct execution from any working directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_file as sha256
 
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
-def sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def page_html(smiles: list[str], schematic_operation: str) -> str:

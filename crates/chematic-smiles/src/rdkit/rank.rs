@@ -52,6 +52,18 @@ pub(crate) fn rank_mol_atoms_with_options(
     rdkit_rank_mol_atoms_with_options(&atoms, &bonds, &groups, break_ties)
 }
 
+/// [`rank_mol_atoms_with`] on a molecule without ring information:
+/// `rankMolAtoms` runs `MolOps::fastFindRings` first (a copy made by
+/// `copyMolSubset`, whose ring information was reset).
+pub(crate) fn rank_mol_atoms_fast_rings(mol: &Mol, isomeric: bool) -> Vec<u32> {
+    let counts = fast_find_ring_counts(mol);
+    let (atoms, bonds) = rank_input(mol, isomeric, |i| counts[i]);
+    if !isomeric || mol.stereo_groups.is_empty() {
+        return rdkit_rank_mol_atoms(&atoms, &bonds);
+    }
+    rdkit_rank_mol_atoms_with_stereo_groups(&atoms, &bonds, &stereo_groups(mol))
+}
+
 /// `rankFragmentAtoms(mol, ranks, atomsInPlay, bondsInPlay, nullptr,
 /// nullptr, breakTies=true, includeChirality=isomeric,
 /// includeIsotopes=isomeric, includeAtomMaps=true,

@@ -44,6 +44,9 @@ use crate::conformer::ConformerEnsemble;
 use crate::coords::Coords3D;
 use crate::mol_transforms::get_dihedral_deg;
 
+/// Checked, resource-bounded torsion diagnostics.
+pub mod checked;
+
 // ─── Motif identification ──────────────────────────────────────────────────
 
 /// A candidate rotatable-bond torsion, identified by its four atoms plus
@@ -98,7 +101,7 @@ pub fn extract_torsion_motifs(mol: &Molecule, coords: &Coords3D) -> Vec<TorsionM
         else {
             continue;
         };
-        if get_dihedral_deg(coords, a, b, c, d).is_none() {
+        if !get_dihedral_deg(coords, a, b, c, d).is_some_and(f64::is_finite) {
             continue;
         }
         motifs.push(TorsionMotif {
@@ -128,7 +131,7 @@ pub fn motif_angles_deg(ensemble: &ConformerEnsemble, motif: &TorsionMotif) -> V
     let [a, b, c, d] = motif.atoms;
     (0..ensemble.conformer_count())
         .filter_map(|i| ensemble.get_conformer(i))
-        .filter_map(|coords| get_dihedral_deg(coords, a, b, c, d))
+        .filter_map(|coords| get_dihedral_deg(coords, a, b, c, d).filter(|a| a.is_finite()))
         .collect()
 }
 
@@ -197,17 +200,31 @@ fn molecule_self_query(mol: &Molecule) -> QueryMolecule {
     let mut query = QueryMolecule::new();
     for i in 0..mol.atom_count() {
         let atom = mol.atom(AtomIdx(i as u32));
-        query.add_atom(AtomQuery::And(
-            Box::new(AtomQuery::Primitive(AtomPrimitive::AtomicNum(
-                atom.element.atomic_number(),
-            ))),
-            Box::new(AtomQuery::Primitive(AtomPrimitive::Charge(atom.charge))),
-        ));
+        let element = if atom.wildcard {
+            0
+        } else {
+            atom.element.atomic_number()
+        };
+        let predicates = [
+            AtomPrimitive::AtomicNum(element),
+            AtomPrimitive::Charge(atom.charge),
+            AtomPrimitive::Isotope(atom.isotope.unwrap_or(0)),
+            AtomPrimitive::Aromatic(atom.aromatic),
+        ];
+        let mut predicates = predicates.into_iter();
+        let mut condition = AtomQuery::Primitive(predicates.next().expect("four predicates"));
+        for predicate in predicates {
+            condition = AtomQuery::And(
+                Box::new(condition),
+                Box::new(AtomQuery::Primitive(predicate)),
+            );
+        }
+        query.add_atom(condition);
     }
     for i in 0..mol.bond_count() {
         let bond = mol.bond(chematic_core::BondIdx(i as u32));
         let primitive = match bond.order {
-            BondOrder::Single => BondPrimitive::Single,
+            BondOrder::Single | BondOrder::Up | BondOrder::Down => BondPrimitive::Single,
             BondOrder::Double => BondPrimitive::Double,
             BondOrder::Triple => BondPrimitive::Triple,
             BondOrder::Aromatic => BondPrimitive::Aromatic,
@@ -275,15 +292,20 @@ fn wrap_deg(a: f64) -> f64 {
 
 impl TorsionHistogram {
     /// Build a histogram from raw angle observations (degrees, any range —
-    /// each is wrapped into `[-180, 180)` before binning).
+    /// each finite value is wrapped into `[-180, 180)` before binning).
+    /// Non-finite observations are skipped and per-bin counts saturate at
+    /// `u32::MAX`. For explicit error reporting use [`checked::histogram_checked`].
     pub fn from_angles_deg(angles_deg: &[f64], n_bins: usize) -> Self {
         assert!(n_bins > 0, "n_bins must be positive");
         let mut bin_counts = vec![0u32; n_bins];
         let width = 360.0 / n_bins as f64;
         for &a in angles_deg {
+            if !a.is_finite() {
+                continue;
+            }
             let wrapped = wrap_deg(a);
             let idx = (((wrapped + 180.0) / width) as usize).min(n_bins - 1);
-            bin_counts[idx] += 1;
+            bin_counts[idx] = bin_counts[idx].saturating_add(1);
         }
         Self { bin_counts }
     }
@@ -300,8 +322,15 @@ impl TorsionHistogram {
         -180.0 + (i as f64 + 0.5) * self.bin_width_deg()
     }
 
+    /// Observation count, saturated at `u32::MAX` for compatibility.
+    /// Use [`Self::n_observations_u64`] for the exact count.
     pub fn n_observations(&self) -> u32 {
-        self.bin_counts.iter().sum()
+        self.n_observations_u64().min(u64::from(u32::MAX)) as u32
+    }
+
+    /// Exact total of all `u32` bins, accumulated in `u64`.
+    pub fn n_observations_u64(&self) -> u64 {
+        self.bin_counts.iter().map(|&n| u64::from(n)).sum()
     }
 
     /// Circular mean angle (degrees), or `None` if the histogram is empty.
@@ -309,7 +338,7 @@ impl TorsionHistogram {
     /// the ±180° wrap boundary averages correctly (unlike a naive
     /// arithmetic mean of e.g. 179° and -179°, which would wrongly give 0°).
     pub fn circular_mean_deg(&self) -> Option<f64> {
-        if self.n_observations() == 0 {
+        if self.n_observations_u64() == 0 {
             return None;
         }
         let (s, c) = self.resultant_vector();
@@ -319,7 +348,7 @@ impl TorsionHistogram {
     /// Mean resultant length `R` in `[0, 1]` — 1 means all mass at one
     /// angle, 0 means uniformly spread around the circle.
     pub fn mean_resultant_length(&self) -> f64 {
-        let n = self.n_observations();
+        let n = self.n_observations_u64();
         if n == 0 {
             return 0.0;
         }
@@ -339,7 +368,7 @@ impl TorsionHistogram {
 
     /// Per-bin probabilities (sums to 1), or all-zero if empty.
     pub fn probabilities(&self) -> Vec<f64> {
-        let n = self.n_observations();
+        let n = self.n_observations_u64();
         if n == 0 {
             return vec![0.0; self.n_bins()];
         }
@@ -472,7 +501,7 @@ pub fn fit_von_mises_mixture(
     n_iters: usize,
 ) -> TorsionProfileFit {
     let n_bins = histogram.n_bins();
-    let total = histogram.n_observations() as f64;
+    let total = histogram.n_observations_u64() as f64;
     if n_components == 0 || n_bins == 0 || total == 0.0 {
         return TorsionProfileFit::default();
     }
@@ -624,7 +653,7 @@ pub fn torsion_profile_to_json(
             "n_bins": histogram.n_bins(),
             "bin_width_deg": histogram.bin_width_deg(),
             "bin_counts": histogram.bin_counts,
-            "n_observations": histogram.n_observations(),
+            "n_observations": histogram.n_observations_u64(),
         },
         "fit": {
             "components": components,

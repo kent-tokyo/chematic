@@ -13,6 +13,10 @@ pub(super) fn run(cli: Cli) -> Result<(), String> {
         } => normalize_table::run(&input, &output, &smiles_column, &format, &fields),
         Command::TrajectoryXtcToExtxyz(options) => trajectory_cli::convert(options),
         Command::TrajectoryConvert(options) => trajectory_json::convert(options),
+        Command::Diff(args) => checked_cli::diff(&args),
+        Command::SmartsDiff(args) => smarts_rewrite_cli::run(&args),
+        Command::StereoDetermination(args) => smarts_stereo_cli::run(&args),
+        Command::Validate(args) => sdf_validate_cli::run_command(&args),
         Command::FormatRecord {
             format,
             input,
@@ -39,7 +43,7 @@ pub(super) fn run(cli: Cli) -> Result<(), String> {
         | Command::DlpolyConfig { .. }
         | Command::GjfDocument { .. }) => run_remaining_formats(command),
         command @ (Command::ConvertWithReport { .. }
-        | Command::Convert { .. }
+        | Command::Convert(_)
         | Command::Formats { .. }) => run_conversion(command),
         command @ (Command::Descriptors { .. }
         | Command::Parse { .. }
@@ -370,27 +374,7 @@ fn run_conversion(command: Command) -> Result<(), String> {
                 Ok(())
             }
         }
-        Command::Convert {
-            input_format,
-            output_format,
-            input,
-            output,
-            max_input_bytes,
-            all_frames,
-            no_bond_perception,
-            pdb_explicit_connectivity,
-            checked,
-        } => hub_cli::convert(hub_cli::ConvertArgs {
-            input_format,
-            output_format,
-            input,
-            output,
-            max_input_bytes,
-            all_frames,
-            no_bond_perception,
-            pdb_explicit_connectivity,
-            checked,
-        }),
+        Command::Convert(args) => hub_cli::convert_cli(args),
         Command::Formats { json } => {
             let text = if json {
                 let rows: Vec<serde_json::Value> = chematic_mol::HUB_FORMATS
@@ -451,12 +435,19 @@ fn run_molecule(command: Command) -> Result<(), String> {
             smarts,
             use_chirality,
             rdkit_parity,
-        } => emit_json(substructure_json(
-            &smiles,
-            &smarts,
-            use_chirality,
-            rdkit_parity,
-        )?),
+            explain,
+            max_relaxed_conditions,
+        } => emit_json(if explain {
+            crate::smarts_explain_cli::substructure_explain_json(
+                &smiles,
+                &smarts,
+                use_chirality,
+                rdkit_parity,
+                max_relaxed_conditions,
+            )?
+        } else {
+            substructure_json(&smiles, &smarts, use_chirality, rdkit_parity)?
+        }),
         Command::Standardize {
             smiles,
             largest_fragment_only,

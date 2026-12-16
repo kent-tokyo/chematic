@@ -1,8 +1,6 @@
 //! `MolOps::setAromaticity(mol, AROMATICITY_RDKIT)` (RDKit 2026.03.1
 //! `Aromaticity.cpp`, `aromaticityHelper(mol, srings, 0, 0, true)`).
 
-use std::collections::{BTreeMap, HashSet};
-
 use super::kekulize::{make_ring_neighbor_map, pick_fused_rings};
 use super::mol::{BondType, Mol};
 use super::periodic;
@@ -200,17 +198,6 @@ fn next_combination(comb: &mut [usize], tot: usize) -> Option<usize> {
     Some(c)
 }
 
-/// `RingUtils::checkFused`.
-fn check_fused(rids: &[usize], neigh: &[Vec<usize>]) -> bool {
-    let mut done = vec![true; neigh.len()];
-    for &r in rids {
-        done[r] = false;
-    }
-    let mut fused = Vec::new();
-    pick_fused_rings(rids[0], neigh, &mut fused, &mut done);
-    fused.len() == rids.len()
-}
-
 #[allow(clippy::too_many_arguments)]
 fn apply_huckel_to_fused(
     mol: &mut Mol,
@@ -229,7 +216,18 @@ fn apply_huckel_to_fused(
         }
     }
     let n_ring_bonds = fused_bonds.iter().filter(|&&x| x).count();
-    let mut done_bonds: HashSet<usize> = HashSet::new();
+    let mut done_bond = vec![false; mol.bonds.len()];
+    let mut done_bonds = 0usize;
+    // Scratch buffers reused by every ring combination (all left zeroed /
+    // false between combinations). `apply_huckel` only sums electrons and
+    // counts `Any` donors, and marking bonds only sets flags, so visiting
+    // atoms and bonds in ring order instead of index order changes nothing.
+    let mut atom_hits = vec![0u32; mol.atoms.len()];
+    let mut bond_hits = vec![0u32; mol.bonds.len()];
+    let mut in_subset = vec![false; neigh.len()];
+    let mut unon: Vec<usize> = Vec::new();
+    let mut stack: Vec<usize> = Vec::new();
+    let mut cur_rs: Vec<usize> = Vec::new();
     let mut cur_size = 0usize;
     let mut comb: Vec<usize> = Vec::new();
     let mut pos: Option<usize> = None;
@@ -239,7 +237,7 @@ fn apply_huckel_to_fused(
                 break;
             }
             cur_size += 1;
-            if cur_size > nrings.min(max_num_fused) || done_bonds.len() >= n_ring_bonds {
+            if cur_size > nrings.min(max_num_fused) || done_bonds >= n_ring_bonds {
                 break;
             }
             comb = (0..cur_size).collect();
@@ -250,42 +248,117 @@ fn apply_huckel_to_fused(
         if pos.is_none() {
             continue;
         }
-        let cur_rs: Vec<usize> = comb.iter().map(|&i| fused[i]).collect();
-        if !neigh.is_empty() && !check_fused(&cur_rs, neigh) {
+        cur_rs.clear();
+        cur_rs.extend(comb.iter().map(|&i| fused[i]));
+        if !neigh.is_empty() && !subset_is_fused(&cur_rs, neigh, &mut in_subset, &mut stack) {
             continue;
         }
-        let mut ats_in_system = vec![0u32; mol.atoms.len()];
-        for &r in &cur_rs {
-            for &a in &srings[r] {
-                ats_in_system[a] += 1;
-            }
-        }
-        let unon: Vec<usize> = (0..mol.atoms.len())
-            .filter(|&i| ats_in_system[i] == 1 || ats_in_system[i] == 2)
-            .collect();
+        collect_union_atoms(&cur_rs, srings, &mut atom_hits, &mut unon);
         if apply_huckel(&unon, edon) {
-            // markAtomsBondsArom
-            let mut bnd_cntr: BTreeMap<usize, u32> = BTreeMap::new();
-            for &r in &cur_rs {
-                for &b in &brings[r] {
-                    *bnd_cntr.entry(b).or_insert(0) += 1;
-                }
+            done_bonds += mark_outer_bonds(mol, &cur_rs, brings, &mut bond_hits, &mut done_bond);
+        }
+    }
+}
+
+/// Atoms in exactly one or two of the rings `cur_rs` (RDKit's #2895
+/// rule), into `unon`; `atom_hits` is all zero on entry and on return.
+fn collect_union_atoms(
+    cur_rs: &[usize],
+    srings: &[Vec<usize>],
+    atom_hits: &mut [u32],
+    unon: &mut Vec<usize>,
+) {
+    unon.clear();
+    for &r in cur_rs {
+        for &a in &srings[r] {
+            atom_hits[a] += 1;
+        }
+    }
+    for &r in cur_rs {
+        for &a in &srings[r] {
+            if matches!(atom_hits[a], 1 | 2) {
+                unon.push(a);
             }
-            for (&b, &cnt) in &bnd_cntr {
-                if cnt == 1 {
-                    let bond = &mut mol.bonds[b];
-                    bond.aromatic = true;
-                    if matches!(bond.bt, BondType::Single | BondType::Double) {
-                        bond.bt = BondType::Aromatic;
-                        let (x, y) = (bond.begin, bond.end);
-                        mol.atoms[x].aromatic = true;
-                        mol.atoms[y].aromatic = true;
-                    }
-                    done_bonds.insert(b);
-                }
+            atom_hits[a] = u32::MAX;
+        }
+    }
+    for &r in cur_rs {
+        for &a in &srings[r] {
+            atom_hits[a] = 0;
+        }
+    }
+}
+
+/// `markAtomsBondsArom`: marks the bonds in exactly one ring of `cur_rs`
+/// aromatic and returns how many of them were not yet done. `bond_hits` is
+/// all zero on entry and on return.
+fn mark_outer_bonds(
+    mol: &mut Mol,
+    cur_rs: &[usize],
+    brings: &[Vec<usize>],
+    bond_hits: &mut [u32],
+    done_bond: &mut [bool],
+) -> usize {
+    let mut newly_done = 0;
+    for &r in cur_rs {
+        for &b in &brings[r] {
+            bond_hits[b] += 1;
+        }
+    }
+    for &r in cur_rs {
+        for &b in &brings[r] {
+            if bond_hits[b] != 1 {
+                continue;
+            }
+            let bond = &mut mol.bonds[b];
+            bond.aromatic = true;
+            if matches!(bond.bt, BondType::Single | BondType::Double) {
+                bond.bt = BondType::Aromatic;
+                let (x, y) = (bond.begin, bond.end);
+                mol.atoms[x].aromatic = true;
+                mol.atoms[y].aromatic = true;
+            }
+            if !done_bond[b] {
+                done_bond[b] = true;
+                newly_done += 1;
             }
         }
     }
+    for &r in cur_rs {
+        for &b in &brings[r] {
+            bond_hits[b] = 0;
+        }
+    }
+    newly_done
+}
+
+/// `RingUtils::checkFused` with caller-owned scratch (`in_subset` all false and
+/// `stack` empty on entry and on return).
+fn subset_is_fused(
+    rids: &[usize],
+    neigh: &[Vec<usize>],
+    in_subset: &mut [bool],
+    stack: &mut Vec<usize>,
+) -> bool {
+    for &r in rids {
+        in_subset[r] = true;
+    }
+    let mut reached = 1;
+    in_subset[rids[0]] = false;
+    stack.push(rids[0]);
+    while let Some(r) = stack.pop() {
+        for &n in &neigh[r] {
+            if in_subset[n] {
+                in_subset[n] = false;
+                reached += 1;
+                stack.push(n);
+            }
+        }
+    }
+    for &r in rids {
+        in_subset[r] = false;
+    }
+    reached == rids.len()
 }
 
 pub(crate) fn set_aromaticity(mol: &mut Mol) {

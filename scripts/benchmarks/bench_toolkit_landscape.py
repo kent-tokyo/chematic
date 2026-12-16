@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import hashlib
+import math
 import heapq
 import json
 import os
@@ -62,6 +63,9 @@ OPS = {
     "standardize": (100_000, "same-task: largest fragment + neutralize, canonical SMILES out (chematic; RDKit LargestFragmentChooser + Uncharger)"),
     "tautomer_standardize": (20_000, "same-task: chematic default standardize vs RDKit Cleanup + Uncharge + TautomerEnumerator.Canonicalize"),
     "mcs": (200, "same-task: MCS of consecutive ChEMBL pairs, 10 s timeout"),
+    "mcs_aligned": (200, "checked: same 200 pairs with RDKit FindMCS defaults on both sides (element compare, "
+                         "bond-order compare, bonds-first objective, 10 s timeout); completion status and MCS "
+                         "atom/bond counts compared per pair"),
     "similarity": (100, "checked: 100 queries, Tanimoto >= 0.7, Morgan r2 2048 over the corpus (hit counts compared)"),
     "similarity_50k": (100, "checked: 100 queries, Tanimoto >= 0.7, Morgan r2 2048 over the first 50,000 corpus rows (chemfp's free base-license limit); hit counts compared"),
     "embed_mmff": (500, "not-equivalent: add H + 3D embed (seed 42) + MMFF94 optimize; chematic rdkit_embed/rdkit_mmff_optimize, RDKit ETKDGv3 + MMFFOptimizeMolecule, Open Babel make3D (no quality check)"),
@@ -72,6 +76,11 @@ OPS = {
 
 def sha(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
+
+
+def peak_rss_mb(value, system):
+    """Convert getrusage's bytes on macOS and KiB on Linux to MiB."""
+    return value // (1024 * 1024) if system == 'darwin' else value // 1024
 
 
 # ---------------------------------------------------------------------------
@@ -169,12 +178,21 @@ def adapter_chematic():
         return n
 
     def substructure_mt(smis, patterns):
-        mols = [m for m in chematic.bulk.parse(smis) if m is not None]
-        return [len(chematic.bulk.substructure_match(p, mols)) for p in patterns]
+        parsed = chematic.bulk.parse(smis)
+        keep = [i for i, m in enumerate(parsed) if m is not None]
+        mols = [parsed[i] for i in keep]
+        return [[keep[j] for j in chematic.bulk.substructure_match(p, mols)] for p in patterns]
 
     def mcs(m1, m2):
         r = chematic.find_mcs([m1, m2], timeout_ms=10_000)
         return None if r is None else r.atom_count
+
+    def mcs_aligned(m1, m2, max_search_nodes=None):
+        # RDKit FindMCS defaults: CompareElements, CompareOrder, bonds-first objective.
+        smarts, timed_out = chematic.find_mcs_smarts_checked(
+            [m1, m2], timeout_ms=10_000, bond_compare="order", bond_count_first=True,
+            max_search_nodes=max_search_nodes)
+        return smarts, not timed_out
 
     def embed_mmff(m):
         mh = m.add_hydrogens()
@@ -205,6 +223,7 @@ def adapter_chematic():
         "standardize": lambda m: m.largest_fragment().neutralize().smiles,
         "tautomer_standardize": lambda m: m.standardize().smiles,
         "mcs": mcs,
+        "mcs_aligned": mcs_aligned,
         "similarity_build": similarity_build,
         "similarity_search": similarity_search,
         "ecfp4_mt": ecfp4_mt,
@@ -263,12 +282,19 @@ def adapter_rdkit():
     def substructure_mt(smis, patterns):
         holder = rdSubstructLibrary.CachedTrustedSmilesMolHolder()
         lib = rdSubstructLibrary.SubstructLibrary(holder)
-        for s in smis:
+        keep = []
+        for i, s in enumerate(smis):
             m = Chem.MolFromSmiles(s)
             if m is not None:
                 lib.AddMol(m)
-        return [len(lib.GetMatches(Chem.MolFromSmarts(p), numThreads=4, maxResults=10**9))
+                keep.append(i)
+        return [sorted(keep[j] for j in lib.GetMatches(Chem.MolFromSmarts(p), numThreads=4,
+                                                         maxResults=10**9))
                 for p in patterns]
+
+    def mcs_aligned(m1, m2):
+        r = rdFMCS.FindMCS([m1, m2], maximizeBonds=True, timeout=10)
+        return (r.smartsString or None), not r.canceled
 
     from rdkit.Chem import AllChem
 
@@ -295,6 +321,7 @@ def adapter_rdkit():
         "standardize": standardize,
         "tautomer_standardize": tautomer_standardize,
         "mcs": mcs,
+        "mcs_aligned": mcs_aligned,
         "similarity_build": similarity_build,
         "similarity_search": similarity_search,
         "ecfp4_mt": ecfp4_mt,
@@ -501,6 +528,7 @@ def timed_rows(items, fn, budget, digest_of=None):
     h = hashlib.sha256()
     done = fails = 0
     extra = 0.0
+    durations = []
     slow = []  # min-heap of the 5 slowest rows: (seconds, index)
     t0 = time.perf_counter()
     for x in items:
@@ -510,6 +538,7 @@ def timed_rows(items, fn, budget, digest_of=None):
         except Exception:
             r = None
         el = time.perf_counter() - ts
+        durations.append(el)
         if len(slow) < 5:
             heapq.heappush(slow, (el, done))
         elif el > slow[0][0]:
@@ -527,7 +556,16 @@ def timed_rows(items, fn, budget, digest_of=None):
         if done % 1000 == 0 and time.perf_counter() - t0 > budget:
             break
     dt = time.perf_counter() - t0
+    # Nearest-rank quantiles cover every attempted row, including failures.
+    # Sorting runs after the throughput timer stops.
+    durations.sort()
+    latency_us = {
+        name: durations[math.ceil(fraction * done) - 1] * 1e6
+        for name, fraction in (("p50", .5), ("p95", .95), ("p99", .99),
+                               ("p99.9", .999), ("max", 1))
+    } if durations else {}
     return {"rows": done, "failures": fails, "seconds": dt, "us_per_row": dt / max(done, 1) * 1e6,
+            "row_latency_us": latency_us,
             "truncated": done < len(items), "digest": h.hexdigest()[:16], "sum": extra,
             "slowest": [{"row": i, "seconds": round(s, 4),
                          "input": items[i][:120] if isinstance(items[i], str) else None}
@@ -556,7 +594,7 @@ def run(a):
 
     def log(op):
         r = rec[op]
-        r["max_rss_mb"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
+        r["max_rss_mb"] = peak_rss_mb(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, sys.platform)
         print(f"{a.toolkit:9s} {op:18s} rows={r.get('rows')} {r.get('us_per_row', 0):10.2f} us/row "
               f"fail={r.get('failures')} trunc={r.get('truncated')} rss={r['max_rss_mb']}MB", flush=True)
         for s in r.get("slowest", [])[:3]:
@@ -622,7 +660,7 @@ def run(a):
             rec[op] = timed_rows(smis[: OPS[op][0]], fn, a.budget, lambda s: s)
             log(op)
     if want("mcs", "parse", "mcs"):
-        pairs = [(parse(x), parse(y)) for x, y in inputs["mcs_pairs"]]
+        pairs = [(parse(x), parse(y)) for x, y in inputs["mcs_pairs"][: OPS["mcs"][0]]]
         sizes = []
         t0 = time.perf_counter()
         for m1, m2 in pairs:
@@ -634,8 +672,41 @@ def run(a):
         times_ok = [s for s in sizes if s is not None]
         rec["mcs"] = {"rows": len(pairs), "seconds": dt, "us_per_row": dt / max(len(pairs), 1) * 1e6,
                       "failures": len(pairs) - len(times_ok), "atoms_sum": sum(times_ok),
-                      "sizes_sha": sha(json.dumps(sizes))[:16], "truncated": False}
+                      "sizes_sha": sha(json.dumps(sizes))[:16], "truncated": len(pairs) < len(inputs['mcs_pairs'])}
         log("mcs")
+    if want("mcs_aligned", "parse", "mcs_aligned"):
+        original_pairs = inputs["mcs_pairs"][: OPS["mcs_aligned"][0]]
+        pairs = [(parse(x), parse(y)) for x, y in original_pairs]
+        rows = []
+        t_all = time.perf_counter()
+        for (m1, m2), source_pair in zip(pairs, original_pairs):
+            t0 = time.perf_counter()
+            try:
+                if a.toolkit == 'chematic':
+                    smarts, completed = tk["mcs_aligned"](m1, m2, a.mcs_max_nodes)
+                else:
+                    smarts, completed = tk["mcs_aligned"](m1, m2)
+                err = None
+                category = code = message = None
+            except Exception as e:
+                smarts, completed, err = None, False, type(e).__name__
+                category, code, message = getattr(e, 'category', None), getattr(e, 'code', None), str(e)
+            rows.append({"smarts": smarts, "completed": completed, "error": err,
+                         "error_category": category, "error_code": code,
+                         "error_message": message, "inputs": source_pair,
+                         "seconds": round(time.perf_counter() - t0, 5)})
+        dt = time.perf_counter() - t_all
+        for i, r in enumerate(rows):
+            # A pair that ends early without completing (not at the timeout)
+            # is worth a look: print it so the log alone reproduces it.
+            if not r["completed"] and r["seconds"] < 9.0:
+                print(f"mcs_aligned early stop: pair {i} {r['seconds']:.2f} s error={r['error']} "
+                      f"smiles={inputs['mcs_pairs'][i][0]} . {inputs['mcs_pairs'][i][1]}", flush=True)
+        rec["mcs_aligned"] = {"rows": len(pairs), "seconds": dt, "us_per_row": dt / max(len(pairs), 1) * 1e6,
+                              "completed": sum(r["completed"] for r in rows), "pairs": rows,
+                              "max_search_nodes": a.mcs_max_nodes,
+                              "truncated": len(pairs) < len(inputs['mcs_pairs'])}
+        log("mcs_aligned")
     if want("similarity", "similarity_build", "similarity_search"):
         t0 = time.perf_counter()
         index = tk["similarity_build"](smis)
@@ -684,8 +755,10 @@ def run(a):
     if want("substructure_mt", "substructure_mt"):
         part = smis[: OPS["substructure_mt"][0]]
         t0 = time.perf_counter()
-        hits = tk["substructure_mt"](part, SMARTS)
+        ids = tk["substructure_mt"](part, SMARTS)
         dt = time.perf_counter() - t0
+        hits = [len(x) for x in ids]
+        (out / f"hitids-{a.toolkit}-substructure_mt.json").write_text(json.dumps(ids))
         rec["substructure_mt"] = {"rows": len(part) * len(SMARTS), "seconds": dt,
                                   "us_per_row": dt / (len(part) * len(SMARTS)) * 1e6, "hits": hits,
                                   "threads": 4, "note": "includes parsing/library build", "truncated": False}
@@ -697,6 +770,81 @@ def run(a):
 # report
 # ---------------------------------------------------------------------------
 
+def substructure_mt_id_diffs(out, cap=30):
+    """Row-level diff of the 4-thread SMARTS hits (ChEMBL id + SMILES) between toolkits."""
+    files = {p.name.split("-")[1]: json.loads(p.read_text())
+             for p in sorted(out.glob("hitids-*-substructure_mt.json"))}
+    if "chematic" not in files or len(files) < 2:
+        return []
+    corpus = [l.split() for l in (out / "corpus.smi").read_text().splitlines() if l.strip()]
+    lines, record = [], {}
+    for other in [t for t in files if t != "chematic"]:
+        for k, pat in enumerate(SMARTS):
+            a, b = set(files["chematic"][k]), set(files[other][k])
+            if a == b:
+                continue
+            only_c, only_o = sorted(a - b), sorted(b - a)
+            record[f"{other}:{pat}"] = {"only_chematic": [corpus[i] for i in only_c],
+                                        "only_" + other: [corpus[i] for i in only_o]}
+            lines.append(f"- substructure_mt `{pat}`: {len(only_c)} rows only chematic, "
+                         f"{len(only_o)} rows only {other}")
+            for tag, rows in (("chematic", only_c), (other, only_o)):
+                for i in rows[:cap]:
+                    lines.append(f"  - only {tag}: row {i} {' '.join(corpus[i][1:])} `{corpus[i][0]}`")
+    if not record:
+        lines.append("- substructure_mt hit rows: identical sets for every pattern")
+    (out / "substructure_mt-diffs.json").write_text(json.dumps(record, indent=1))
+    return lines
+
+
+def mcs_aligned_check(res, order, cap=20):
+    """Per-pair MCS agreement (atoms, bonds) on pairs both toolkits finished within the timeout."""
+    have = [t for t in order if "mcs_aligned" in res[t]["ops"]]
+    if "chematic" not in have or len(have) < 2:
+        return []
+    try:
+        from rdkit import Chem, RDLogger
+        RDLogger.DisableLog("rdApp.*")
+    except ImportError:
+        return ["- mcs_aligned: RDKit not importable in the report step; counts not compared"]
+
+    def size(smarts):
+        if not smarts:
+            return (0, 0)
+        q = Chem.MolFromSmarts(smarts)
+        return (-1, -1) if q is None else (q.GetNumAtoms(), q.GetNumBonds())
+
+    lines = []
+    ca = res["chematic"]["ops"]["mcs_aligned"]["pairs"]
+    for other in [t for t in have if t != "chematic"]:
+        ob = res[other]["ops"]["mcs_aligned"]["pairs"]
+        both = [i for i in range(min(len(ca), len(ob))) if ca[i]["completed"] and ob[i]["completed"]]
+        same = [i for i in both if size(ca[i]["smarts"]) == size(ob[i]["smarts"])]
+        t_c = sum(ca[i]["seconds"] for i in both)
+        t_o = sum(ob[i]["seconds"] for i in both)
+        ratio = f"{t_o / t_c:.1f}x" if t_c else "n/a"
+
+        def p95(rows, idx):
+            xs = sorted(rows[i]["seconds"] for i in idx)
+            return xs[min(len(xs) - 1, int(0.95 * len(xs)))] if xs else float("nan")
+
+        lines.append(
+            f"- mcs_aligned vs {other}: completed chematic {sum(r['completed'] for r in ca)}/{len(ca)}, "
+            f"{other} {sum(r['completed'] for r in ob)}/{len(ob)}; both completed {len(both)}, "
+            f"same atom/bond counts {len(same)}/{len(both)}; time on both-completed pairs "
+            f"chematic {t_c:.2f} s, {other} {t_o:.2f} s ({ratio}); p95 per pair on both-completed "
+            f"pairs chematic {p95(ca, both):.3f} s, {other} {p95(ob, both):.3f} s")
+        diff = [i for i in both if i not in set(same)]
+        for i in diff[:cap]:
+            lines.append(f"  - pair {i}: chematic {size(ca[i]['smarts'])} vs {other} {size(ob[i]['smarts'])}")
+        only = [i for i in range(min(len(ca), len(ob))) if ca[i]["completed"] != ob[i]["completed"]]
+        for i in only[:cap]:
+            lines.append(f"  - pair {i}: completed chematic={ca[i]['completed']} ({ca[i]['seconds']:.2f} s) "
+                         f"{other}={ob[i]['completed']} ({ob[i]['seconds']:.2f} s); sizes "
+                         f"{size(ca[i]['smarts'])} vs {size(ob[i]['smarts'])}")
+    return lines
+
+
 def report(a):
     out = Path(a.out)
     res = {}
@@ -705,11 +853,11 @@ def report(a):
         res[r["toolkit"]] = r
     order = [t for t in ["chematic", "rdkit", "openbabel", "indigo", "cdk", "fpsim2", "chemfp"]
              if t in res]
-    lines = ["| operation | rows (cap) | " + " | ".join(f"{t} {res[t]['version']}" for t in order)
+    lines = ["| operation | rows measured | " + " | ".join(f"{t} {res[t]['version']}" for t in order)
              + " | fastest | chematic vs next |", "|" + "---|" * (len(order) + 4)]
     summary = {}
-    for op, (cap, note) in OPS.items():
-        cells, vals = [], {}
+    for op, (_, note) in OPS.items():
+        cells, vals, rows = [], {}, {}
         for t in order:
             r = res[t]["ops"].get(op)
             if not r:
@@ -717,6 +865,7 @@ def report(a):
                 continue
             us = r["us_per_row"]
             vals[t] = us
+            rows[t] = r["rows"]
             mark = "*" if r.get("truncated") else ""
             cells.append(f"{us:,.2f} µs{mark}")
         if not vals:
@@ -726,8 +875,10 @@ def report(a):
         if "chematic" in vals and len(vals) > 1:
             other = min((v, t) for t, v in vals.items() if t != "chematic")
             ratio = f"{other[0] / vals['chematic']:.2f}x ({other[1]})"
-        summary[op] = {"us_per_row": vals, "fastest": best, "note": note}
-        lines.append(f"| {op} | {cap:,} | " + " | ".join(cells) + f" | {best} | {ratio} |")
+        summary[op] = {"us_per_row": vals, "rows": rows, "fastest": best, "note": note}
+        low, high = min(rows.values()), max(rows.values())
+        count = f"{low:,}" if low == high else f"{low:,}–{high:,}"
+        lines.append(f"| {op} | {count} | " + " | ".join(cells) + f" | {best} | {ratio} |")
     lines.append("")
     lines.append("µs per row (lower is better); `*` = stopped at the time budget, rows done are a random "
                  "sample. `chematic vs next` > 1 means chematic is faster than the fastest other toolkit.")
@@ -743,6 +894,8 @@ def report(a):
     if inchi:
         checks.append("- InChI output digest (same digest = identical strings for all rows done): "
                       + "; ".join(f"{t} {v}" for t, v in inchi.items()))
+    checks += substructure_mt_id_diffs(out)
+    checks += mcs_aligned_check(res, order)
     if checks:
         lines += ["", "Cross-checks:", ""] + checks
     (out / "table.md").write_text("\n".join(lines) + "\n")
@@ -765,9 +918,14 @@ def main():
     r.add_argument("--budget", type=float, default=600.0, help="seconds per operation")
     r.add_argument("--only", default=None, help="comma-separated operations")
     r.add_argument("--cap", type=int, default=None, help="extra row cap for every operation (smoke runs)")
+    r.add_argument("--mcs-max-nodes", type=int, default=None, help="chematic MCS search-node limit")
     q = sub.add_parser("report")
     q.add_argument("--out", required=True)
     a = ap.parse_args()
+    if a.cmd == 'run' and ((a.cap is not None and a.cap < 1)
+                           or (a.mcs_max_nodes is not None and (a.mcs_max_nodes < 1 or a.toolkit != 'chematic'
+                               or (a.only and 'mcs_aligned' not in a.only.split(','))))):
+        ap.error('cap and MCS node limit must be positive; node limit applies only to chematic mcs_aligned')
     {"prepare": prepare, "run": run, "report": report}[a.cmd](a)
 
 

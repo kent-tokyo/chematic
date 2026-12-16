@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "release": {
+    "version": "1.3.7",
+    "tag": "v1.3.7",
+    "commit": "2e3d02073e68736f7d7631bc0066428521cb37cb"
+  },
+  "checked_at": "2026-12-14T06:30:26+00:00",
+  "release_ready": true,
+  "channels": [
+    {
+      "id": "github_release",
+      "status": "verified",
+      "url": "https://github.com/kent-tokyo/chematic/releases/tag/v1.3.7",
+      "detail": "Public immutable release. Metadata names the tag commit, and the Sigstore bundle verifies against the Release workflow. Run passed on attempt 2 (https://github.com/kent-tokyo/chematic/actions/runs/49216916956).",
+      "observed_version": "1.3.7"
+    },
+    {
+      "id": "npm",
+      "status": "verified",
+      "url": "https://www.npmjs.com/package/@kent-tokyo/chematic/v/1.3.7",
+      "detail": "The full and lite npm packages report the tag commit, and both downloaded tarballs match their registry integrity values.",
+      "observed_version": "1.3.7"
+    },
+    {
+      "id": "pypi",
+      "status": "verified",
+      "url": "https://pypi.org/project/chematic/1.3.7/",
+      "detail": "30 wheels for CPython 3.9 through 3.14 on five platform targets and one sdist. Each file matches the PyPI SHA-256 digest and the build hash. Published runtime and chemistry checks passed.",
+      "observed_version": "1.3.7"
+    },
+    {
+      "id": "crates_io",
+      "status": "verified",
+      "url": "https://crates.io/crates/chematic/1.3.7",
+      "detail": "All 22 publishable crates are available and unyanked. Index SHA-256 values match the downloaded files, and each .cargo_vcs_info.json identifies the tag commit.",
+      "observed_version": "1.3.7"
+    },
+    {
+      "id": "docs_rs",
+      "status": "verified",
+      "url": "https://docs.rs/chematic/1.3.7/chematic/",
+      "detail": "The published facade crate documentation identifies chematic 1.3.7.",
+      "observed_version": "1.3.7"
+    },
+    {
+      "id": "site",
+      "status": "verified",
+      "url": "https://kent-tokyo.github.io/chematic/",
+      "detail": "The deployed GitHub Pages home displays v1.3.7 and its release notes link resolves.",
+      "observed_version": "1.3.7"
+    }
+  ]
+}

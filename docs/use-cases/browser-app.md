@@ -21,15 +21,17 @@ from a SMILES string, entirely client-side.
 ## Why browser-first matters
 
 - Zero installation for end users
-- Works offline after first load
-- No data leaves the browser (suitable for proprietary structures)
-- Embeds in any web app with a single script tag
+- Works offline when the app and WASM assets are cached
+- chematic processes structures locally. Check your own app’s uploads and analytics before using private data.
+- Use a bundler that serves the WASM asset alongside the JavaScript module
 
 ## Setup
 
 ```bash
 npm install @kent-tokyo/chematic
 ```
+
+For the smaller package and Node.js initialization, see [installation](../getting_started/installation.md).
 
 ## SMILES to descriptors in the browser
 
@@ -38,10 +40,10 @@ import init, { parse_smiles } from "@kent-tokyo/chematic";
 await init();
 
 const mol = parse_smiles("CC(=O)Oc1ccccc1C(=O)O");
-console.log(mol.molecular_weight());   // 180.16
-console.log(mol.tpsa());               // 63.6
-console.log(mol.lipinski_passes());    // true
-console.log(mol.qed());               // 0.55
+console.log(mol.molecular_weight().toFixed(2));   // 180.16
+console.log(mol.tpsa().toFixed(1));               // 63.6
+console.log(mol.lipinski_passes());              // true
+console.log(mol.qed().toFixed(2));               // 0.55
 mol.free();   // release the WASM-side handle once its data has been extracted
 ```
 
@@ -56,8 +58,9 @@ const idx = new MhfpLshHandle(128);
 for (const smiles of ["CCO", "c1ccccc1", "CC(=O)O", "CCCCCC", "c1cccnc1"]) {
   idx.add_smiles(smiles);
 }
-const hits = JSON.parse(idx.query_json("CC(=O)Oc1ccccc1C(=O)O", 0.3));
-// [{index: 2, similarity: 0.38}, ...]
+const hits = JSON.parse(idx.query_json("CCO", 0.3));
+console.log(hits[0]); // { index: 0, similarity: 1 }
+idx.free();
 ```
 
 ## React component example
@@ -66,7 +69,7 @@ const hits = JSON.parse(idx.query_json("CC(=O)Oc1ccccc1C(=O)O", 0.3));
 import { useState, useEffect } from "react";
 import init, { parse_smiles } from "@kent-tokyo/chematic";
 
-let wasmReady = false;
+const ready = init();
 
 function svgToDataUrl(svgString) {
   return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgString)));
@@ -76,23 +79,30 @@ export function MoleculeCard({ smiles }) {
   const [info, setInfo] = useState(null);
 
   useEffect(() => {
-    (async () => {
-      if (!wasmReady) { await init(); wasmReady = true; }
-      let mol;
-      try { mol = parse_smiles(smiles); }   // throws a string on invalid SMILES, never returns null
-      catch (e) { return; }
-      setInfo({
-        mw:     mol.molecular_weight().toFixed(2),
-        logp:   mol.logp_crippen().toFixed(2),
-        tpsa:   mol.tpsa().toFixed(1),
-        passes: mol.lipinski_passes(),
-        svgUrl: svgToDataUrl(mol.depict_svg()),
-      });
-      mol.free();   // free the WASM-side handle once its data has been extracted
-    })();
+    let cancelled = false;
+    ready.then(() => {
+      if (cancelled) return;
+      const mol = parse_smiles(smiles);
+      try {
+        setInfo({
+          smiles,
+          mw: mol.molecular_weight().toFixed(2),
+          logp: mol.logp_crippen().toFixed(2),
+          tpsa: mol.tpsa().toFixed(1),
+          passes: mol.lipinski_passes(),
+          svgUrl: svgToDataUrl(mol.depict_svg()),
+        });
+      } finally {
+        mol.free();
+      }
+    }).catch(() => {
+      if (!cancelled) setInfo({ smiles, error: true });
+    });
+    return () => { cancelled = true; };
   }, [smiles]);
 
-  if (!info) return <div>Loading...</div>;
+  if (!info || info.smiles !== smiles) return <div>Loading...</div>;
+  if (info.error) return <div>Could not display this molecule.</div>;
 
   return (
     <div>
@@ -110,12 +120,17 @@ export function MoleculeCard({ smiles }) {
 
 ## SDF upload and analysis in the browser
 
+Provide an `<input type="file" id="file-input">` and your own
+`renderResultsTable(rows)` function. This example reads the file into memory.
+
 ```js
 import init, { sdf_to_records_json, parse_smiles } from "@kent-tokyo/chematic";
 await init();
 
 document.getElementById("file-input").addEventListener("change", async (e) => {
-  const text = await e.target.files[0].text();
+  const file = e.target.files[0];
+  if (!file) return;
+  const text = await file.text();
   // sdf_to_records_json returns each record's name + canonical SMILES + SD properties
   // (sdf_to_smiles_json, by contrast, returns a bare array of SMILES strings with no names)
   const records = JSON.parse(sdf_to_records_json(text));
@@ -147,6 +162,7 @@ Native Python/Rust timings do not transfer to browser workflows.
 - `parse_smiles(smiles)` — returns a `MolHandle` with all descriptor methods (throws a string on invalid input; call `.free()` once done with it)
 - `new MhfpLshHandle(numHashes)` / `.add_smiles(smiles)` / `.query_json(smiles, threshold)` — MinHash LSH approximate nearest-neighbour index
 - `sdf_to_records_json(text)` — parse SDF file contents to an array of `{smiles, name, properties, stereo_diagnostics}` (or `null` for a record that failed to parse)
+- `smarts_match_atoms(smarts, mol)` — JSON array of matches (atom indices). Query isotopes are checked as in RDKit (`[13C]` does not match an unlabelled carbon); `smarts_match_atoms_with_config(smarts, mol, '{"useChirality": true, "useIsotopes": true}')` sets both options explicitly, and `{"useIsotopes": false}` ignores isotopes
 - `mol.depict_svg()` / `depict_svg_grid_highlighted(smilesBlock, cols, matchSmarts)` — 2D structure rendering
 - [Live demo](https://kent-tokyo.github.io/chematic/playground/) — try WASM in the browser now
 - [Local Compound Explorer](https://kent-tokyo.github.io/chematic/explorer/) — load, filter, and compare a batch of compounds entirely in the browser

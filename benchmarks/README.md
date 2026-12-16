@@ -9,17 +9,18 @@ Start with the [benchmark method](../docs/reference/benchmark.md). Use the
 
 ## Headline speed results
 
-| Question | Record | Result |
-|---|---|---|
-| How fast are 100 SMARTS patterns over one million ChEMBL molecules? | [Million SMARTS](2026-12-08-million-smarts/README.md) ([#1734](https://github.com/kent-tokyo/chematic/pull/1734)) | chematic 1.3.1 18.6 s, RDKit 2026.9.3 389.4 s (~21×); batch `SmartsSet` call vs per-pattern calls |
-| How fast is Morgan radius-2 fingerprint generation over the same million SMILES? | [Million Morgan](2026-12-08-million-morgan/README.md) ([#1733](https://github.com/kent-tokyo/chematic/pull/1733)) | 9.0 s vs RDKit 77.7 s (~8.6×) |
-| How fast is TPSA over the same million SMILES? | [Million TPSA](2026-12-08-million-tpsa/README.md) ([#1732](https://github.com/kent-tokyo/chematic/pull/1732)) | 6.0 s vs RDKit 2025.09.3 57.1 s (~9.5×) |
+| One million ChEMBL 36 SMILES, including parsing | chematic 1.3.5 | RDKit 2026.9.3 | RDKit time / chematic time |
+|---|---:|---:|---:|
+| 100 SMARTS patterns | 14.05 s | 402.17 s | 28.6× |
+| Morgan fingerprint (radius 2, 2,048 bits) | 7.69 s | 78.09 s | 10.2× |
+| TPSA | 4.86 s | 62.88 s | 12.9× |
 
-All three are single-thread runs on one Apple M4 with published wheels and
-identical outputs. Quote them as speed-ups over RDKit on these workloads, not as
-an overall toolkit ranking. The
-[speed comparison page](../docs/reference/speed-comparison.md) also lists
-workloads where another tool is faster.
+[Measurement record](2026-12-13-wheel-135/README.md) · [Speed comparison](../docs/reference/speed-comparison.md)
+
+One exploratory pass per operation and package on a single Apple M4 thread.
+All 100 million SMARTS decisions and all Morgan hashes matched. TPSA values
+agreed within 1e-9. SMARTS used one batch call per molecule for chematic
+and 100 individual calls for RDKit.
 
 ## Current entry points
 

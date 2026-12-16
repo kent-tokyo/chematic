@@ -182,6 +182,14 @@ fn iupac_name_unsupported_returns_empty() {
     );
 }
 
+#[test]
+fn iupac_name_stereo_prefixes() {
+    assert_eq!(parse("C[C@@H](O)CC").iupac_name_stereo(), "(R)-butan-2-ol");
+    assert_eq!(parse("C/C=C/C").iupac_name_stereo(), "(E)-but-2-ene");
+    assert_eq!(parse("CC#N").iupac_name_stereo(), "acetonitrile");
+    assert!(parse("C.C").iupac_name_stereo().is_empty());
+}
+
 // --- assign_cip_json tests ----------------------------------------------
 
 #[test]
@@ -2620,6 +2628,16 @@ fn sdf_records_batch_json_is_ordered_and_resumable() {
     assert_eq!(second["status"], "complete");
     assert_eq!(second["records"][0]["input_index"], 1);
     assert_eq!(second["records"][0]["record"]["smiles"], "N");
+}
+
+#[test]
+fn sdf_batch_rejection_contains_the_parser_error() {
+    let input = "bad\n  chematic\n\nnot a counts line\n$$$$\n";
+    let value: serde_json::Value =
+        serde_json::from_str(&sdf_records_batch_json(input, 0, 1).unwrap()).unwrap();
+    assert_eq!(value["records"][0]["status"], "rejected");
+    assert_eq!(value["records"][0]["input_index"], 0);
+    assert!(!value["records"][0]["error"].as_str().unwrap().is_empty());
 }
 
 #[test]

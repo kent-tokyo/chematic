@@ -15,7 +15,7 @@
 chematic is a pure-Rust cheminformatics library for searching, analyzing, and drawing molecular structures.
 Python, Rust, Node.js, and browser applications share the same Rust core.
 
-> **On one million ChEMBL molecules, chematic runs 100 SMARTS patterns about 21× as fast as RDKit.**
+> **chematic 1.3.5 screened one million ChEMBL molecules against 100 SMARTS patterns in 14.05 seconds. All 100 million decisions agreed with RDKit.**
 
 Its aim is **formally specified, independently validated kernels**: results are
 checked against machine-checked mathematical specifications and independent
@@ -26,40 +26,48 @@ claim below says which of these it rests on. [How correctness is established](#h
 
 ## Speed
 
-On each of these one-million-molecule workloads, chematic was **much faster than RDKit**, and both returned the same results:
+We ran each published Python wheel once per workload on one Apple M4, using a single thread. Both processed every row. Morgan fingerprint hashes matched on every row, and TPSA values agreed within 1e-9.
 
-| One million ChEMBL SMILES, parsing included | chematic 1.3.1 | RDKit | vs RDKit |
+| One million ChEMBL 36 SMILES, including parsing | chematic 1.3.5 | RDKit 2026.9.3 | RDKit time / chematic time |
 |---|---:|---:|---:|
-| 100 SMARTS patterns (100 million match decisions) | **18.6 s** | 389.4 s | **~21×** |
-| Morgan fingerprint, radius 2, 2,048 bits | **9.0 s** | 77.7 s | **~8.6×** |
-| TPSA | **6.0 s** | 57.1 s | **~9.5×** |
+| 100 SMARTS patterns | 14.05 s | 402.17 s | 28.6× |
+| Morgan fingerprint (radius 2, 2,048 bits) | 7.69 s | 78.09 s | 10.2× |
+| TPSA | 4.86 s | 62.88 s | 12.9× |
 
-Medians of fresh-process runs on one Apple M4, single thread, using the published wheels (RDKit 2026.9.3; 2025.09.3 for TPSA). For SMARTS, chematic matched all 100 patterns per molecule with one batch call (`SmartsSet`), while RDKit was called once per pattern; both used precompiled patterns. These are specific workloads on one host, not a ranking of whole toolkits, and chematic is not faster everywhere: for example, FPSim2 answers repeated similarity queries faster after its first call. Records: [SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [all speed comparisons](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
+Both packages precompiled the patterns. For each molecule, chematic called `SmartsSet.get_matches` once and RDKit called `HasSubstructMatch` 100 times. These exploratory timings include that difference in Python calls. [Measurements and output checks](benchmarks/2026-12-13-wheel-135/README.md) · [More comparisons](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
-**Against six toolkits.** On one GitHub Linux x86-64 runner with one million ChEMBL molecules, chematic was the fastest of the toolkits measured (RDKit, Open Babel, Indigo, CDK, FPSim2, chemfp) in **14 of 16 operations**. Compared with the next-fastest toolkit, it was 2.5× faster at parsing, 4.9× at canonical SMILES, 4.3× at InChI, 4.0× at ECFP4, 2.7× at SDF reading, 7.5× at SDF writing, 14× at MCS and 48× at tautomer standardization. With 4 threads it was 17× faster than RDKit for ECFP4 and 26× faster for SMARTS. It was **slower at similarity search**, where FPSim2 and chemfp lead. chematic was built from source for this run, and several rows compare the same task rather than identical output. [Toolkit landscape record](https://github.com/kent-tokyo/chematic/pull/1887)
+The [six-toolkit comparison](benchmarks/2026-12-09-toolkit-landscape/README.md) used separate Linux source builds and includes the updated similarity measurements.
 
 ## Install
 
 ```bash
-pip install chematic
+python -m pip install chematic
 cargo add chematic --features "smiles,perception,chem,threed,fp"
 npm install @kent-tokyo/chematic
 ```
 
+[Installation and Node.js setup](docs/getting_started/installation.md)
+
 The Python wheels install without a C/C++ compiler. In the browser, WebAssembly processes molecules on the user's device.
 
-### v1.3.4 release boundary
+From 1.3.5, web pages that only need SMILES, SMARTS, fingerprints, common descriptors and 2D SVG can use the smaller `@kent-tokyo/chematic-lite` package (about 0.75 MB gzipped instead of 4.8 MB, same results as the full package; [README](crates/chematic-wasm-lite/README.md)).
 
-The current release is **v1.3.4**. See [release notes](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.4) and [artifact verification](docs/reference/validation.md). Upcoming changes are listed under [Unreleased](CHANGELOG.md#unreleased).
+### v1.3.7 release boundary
+
+The current release is **v1.3.7**. See [release notes](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.7) and [artifact verification](docs/reference/validation.md). Upcoming changes are listed under [Unreleased](CHANGELOG.md#unreleased).
 
 ## Molecular search and analysis
 
 - Read molecules from SMILES or SDF and calculate molecular weight, LogP, and topological polar surface area (TPSA).
 - Search for a substructure with SMARTS, or find similar molecules using Morgan fingerprints and Tanimoto similarity.
 - Find the maximum common substructure (MCS) of a set of molecules.
+- Generate 3D conformers with RDKit-compatible ETKDGv3 and optimize them with MMFF94 or UFF. Since v1.3.5, RDKit's embedding options such as random-coordinate starts (`useRandomCoords`), failure tracking (`trackFailures`) and timeouts are also available.
+- Name molecules in IUPAC style (experimental). Since v1.3.5 a general namer covers many more drug-like structures (22 of 30 common molecules, e.g. aspirin and ibuprofen), and structures it used to misname (isotopes, radicals and others) are refused instead.
 - Draw molecules and reactions as SVG for web pages and reports.
-- Compute standard InChI and InChIKey with the IUPAC library (Rust and Python; WASM from the next release).
-- Read protein, nucleic-acid and ligand complexes from mmCIF: ligands via the CCD, sequences, biological assemblies, contacts, superposition, disulfides, metal coordination and secondary structure. Selection, local extraction and writing are planned in the [roadmap](ROADMAP.md#structural-biology-plan).
+- Compute standard InChI and InChIKey with the IUPAC library (Rust, Python and WASM).
+- Read protein, nucleic-acid and ligand complexes from mmCIF: ligands via the CCD, sequences, biological assemblies, contacts, superposition, disulfides, metal coordination and secondary structure. New in 1.3.5: select atoms with one API, extract the local environment of a selection (also across assembly copies), and write selections as mmCIF or PDB and ligands as SDF and JSON ([structural biology plan](ROADMAP.md#structural-biology-plan)).
+- Build complete, symmetry-distinct molecules from small-molecule crystal CIFs, also when a CIF gives only its space group (`cif_molecules` and a space-group table checked against gemmi and spglib, new in 1.3.5; [crystal scope](docs/reference/crystal_scope.md), [space groups](docs/reference/space-groups.md)). BigSMILES now also reads and writes random copolymers ([BigSMILES](docs/reference/bigsmiles.md)).
+- Check data before you trust it (new in 1.3.5): validate SDF files record by record (`chematic validate`), convert with a read-back check for every output format (`chematic convert --checked`), compare two files or molecules aspect by aspect (`chematic diff`), and explain why a SMARTS query does not match ([SMARTS explanation](docs/reference/smarts-explain.md), [SDF validation](docs/reference/sdf-validate.md), [checked conversion](docs/reference/checked-conversion.md)).
 - Read and write MD trajectories (XTC, TRR, DCD and others) and compute RMSD, RMSF and radial distribution functions; extract isosurfaces from volumetric grids (Cube, MRC, XSF, DelPhi PHI).
 
 ## How correctness is established
@@ -68,8 +76,8 @@ chematic separates three levels of assurance and names the level for each claim.
 
 | Level | What it means | Where it applies today |
 |---|---|---|
-| **Proved** | A theorem checked by Lean 4, with no `sorry` and only Lean's standard axioms. | Kekulé assignment (graph part): the checker decides exactly the specification, and the reference search is sound and complete, so it finds no assignment **iff** none exists. [formal/kekule](formal/kekule/README.md)<br>Graph edits (reference model): removing atoms or bonds and renumbering keep every atom, bond, bond direction and stereo mark on the same physical item, and the identity renumbering changes nothing, so metadata survives reordering. MCS certificates: the embedding checker decides the specification, and an embedding as large as `G` is `G` itself. Exact MCS reference: for the default two-input objective, the Lean search enumerates every correspondence and its optimum is attained. SMARTS screens: the atom-count and implied-element screens never reject a real match. Threshold MCS: the largest of the three pairwise maxima bounds every candidate valid in at least one pair. MCS reachability pruning: the per-element bound never cuts off a valid completion. [formal/graph](formal/graph/README.md) |
-| **Checked against the proof** | The Rust output is judged by the proved checker on generated and real inputs. | Rust `kekulize` on about 2.2 million random graphs and 33,000 molecules: no invalid assignment and no wrong refusal. The run also found a SMILES parser bug (ring closure to itself, `C11`), since fixed. It re-runs in CI whenever the Rust kekulizer changes.<br>Rust graph edits: about 950,000 edit steps compared field by field with the reference, 0 mismatches. Rust MCS: every returned query must embed into both inputs, reach every common subgraph Lean has verified, and keep its size when the inputs are swapped or renumbered. This found a real bug (an exhaustive MCS could be too small and depend on input order), fixed in #1371 for v1.2.9. On inputs of up to six atoms, Rust's exhaustive MCS equals the Lean optimum in both input orders (1,266 comparisons).<br>SMARTS screens: 4,106 atom-only queries give the same match result in both Rust matchers and in Lean. |
+| **Proved** | A theorem checked by Lean 4, with no `sorry` and only Lean's standard axioms. | Kekulé assignment (graph part): the checker decides exactly the specification, and the reference search is sound and complete, so it finds no assignment **iff** none exists. [formal/kekule](formal/kekule/README.md)<br>Graph edits (reference model): removing atoms or bonds and renumbering keep every atom, bond, bond direction and stereo mark on the same physical item, and the identity renumbering changes nothing, so metadata survives reordering. MCS certificates: the embedding checker decides the specification, and an embedding as large as `G` is `G` itself. Exact MCS reference: for the default two-input objective, the Lean search enumerates every correspondence and its optimum is attained. SMARTS screens: the atom-count and implied-element screens never reject a real match, and neither do the bond and two-bond-path bits a prepared query requires (for queries without parallel bonds, whatever the atom order or the direction a path is read in). Threshold MCS: the largest of the three pairwise maxima bounds every candidate valid in at least one pair. MCS reachability pruning: the per-element bound never cuts off a valid completion. SMARTS matches with single, double, any and unspecified bonds: an exhaustive reference answers yes exactly when some atom assignment satisfies every condition. Ring atoms (`[R]`): a path search answers yes exactly when a simple cycle passes through the atom. [formal/graph](formal/graph/README.md)<br>Fingerprint similarity search (reference model): the population range, the smallest-passing-intersection cutoff and the 128-bit parity-fold screen never drop a fingerprint whose rounded Tanimoto score reaches the threshold, and the pruned top-k search (in any visiting order, with the bounded heap, and on the threshold-1.0 path) returns exactly the full-scan ranking. This assumes IEEE 754 division is monotone, which is checked for every denominator up to 4,096. [formal/fp](formal/fp/README.md) |
+| **Checked against the proof** | The Rust output is judged by the proved checker on generated and real inputs. | Rust `kekulize` on about 2.2 million random graphs and 33,000 molecules: no invalid assignment and no wrong refusal. The run also found a SMILES parser bug (ring closure to itself, `C11`), since fixed. It re-runs in CI whenever the Rust kekulizer changes.<br>Rust graph edits: about 950,000 edit steps compared field by field with the reference, 0 mismatches. Rust MCS: every returned query must embed into both inputs, reach every common subgraph Lean has verified, and keep its size when the inputs are swapped or renumbered. This found a real bug (an exhaustive MCS could be too small and depend on input order), fixed in #1371 for v1.2.9. On inputs of up to six atoms, Rust's exhaustive MCS equals the Lean optimum in both input orders (1,266 comparisons).<br>SMARTS screens: 4,106 atom-only queries give the same match result in both Rust matchers and in Lean. The bond and two-bond-path bits Rust builds equal the Lean reference on 300,054 generated and 7,000 ChEMBL query/target pairs, 0 mismatches; a deliberately wrong screen that reads target paths in one direction only is caught by the fixed cases.<br>SMARTS matches with bonds: on 300,051 queries of up to 4 atoms against targets of up to 6 atoms, the plain matcher, the perceived matcher and `PreparedQuery` agree with the Lean reference, 0 false positives and 0 false negatives each.<br>Ring atoms: `[R]` and `[!R]` agree with the Lean reference on every atom of 300,042 graphs and 3,256 ChEMBL molecules (1.7 million atoms); answering `[R]` with the 2-core, which also counts a chain joining two rings, is caught.<br>Fingerprint search: both Rust indexes agree with a Lean full scan on 3.84 million query/fingerprint pairs (about 134,000 searches, thresholds set exactly at observed scores and one double either side) and on an exhaustive 8-bit case spread across fold blocks; five deliberately wrong pruning or ranking steps are each caught. |
 | **Differentially tested** | Outputs compared with an independent implementation on pinned corpora, with versions and SHA-256 hashes recorded. | Published 1.2.13 wheel vs RDKit 2026.9.3: 1,000 of 1,000 rows agree for 8 descriptor and fingerprint operations, and every SMARTS, molecule-query, `useChirality`, `SubstructLibrary` and `TautomerQuery` comparison on 6,000 ChEMBL/NCI rows agrees. [v1.2.13 record](benchmarks/2026-12-05-v1213-published-comparison.md) On `main`, chirality-aware substructure search has 0 mismatches in 310,149 ordered comparisons with RDKit.<br>Pre-registered unseen sets vs RDKit 2026.09.3: stereochemistry 0 differing molecules on 1,201 new PDB components; MCS with FMCS options 0 mismatches in 2,412 comparisons; 2D and reaction drawings with fewer clashes and crossings than RDKit and Indigo. [Latest results](benchmarks/README.md#latest-results-against-rdkit) |
 
 Outside a documented domain, APIs **fail closed**: they return a typed error or
@@ -100,8 +108,10 @@ print(mol.has_substructure("[OH]"))
 ```rust
 use chematic::smiles::parse;
 
-let mol = parse("c1ccccc1").expect("valid SMILES");
-println!("{}", mol.atom_count());
+fn main() {
+    let mol = parse("c1ccccc1").expect("valid SMILES");
+    println!("{}", mol.atom_count()); // 6
+}
 ```
 
 ```js
@@ -109,7 +119,11 @@ import init, { parse_smiles, get_descriptors_json } from "@kent-tokyo/chematic";
 
 await init();
 const mol = parse_smiles("CCO");
-console.log(JSON.parse(get_descriptors_json(mol)));
+try {
+  console.log(JSON.parse(get_descriptors_json(mol)));
+} finally {
+  mol.free();
+}
 ```
 
 The optional `rdkit_compat` Python namespace covers a documented subset;

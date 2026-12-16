@@ -807,6 +807,38 @@ mod tests {
     }
 
     #[test]
+    fn halogen_types_follow_rdkit_degree_rules() {
+        // RDKit 2026.09.3 MMFFHasAllMoleculeParams: True for terminal
+        // halogens, halide anions, neutral isolated halogens and perchlorate;
+        // False for 2-coordinate iodine (RDKit.js 10k sample row 89,
+        // `[I]1C2=C(C=CC=C2)C3=C1C=CC=C3`) and iodide.
+        let typed = |smiles: &str, element: Element| {
+            let m = mol(smiles);
+            assign_mmff94_numeric_types(&m).map(|types| {
+                (0..m.atom_count())
+                    .filter(|&i| m.atom(AtomIdx(i as u32)).element == element)
+                    .map(|i| types[i])
+                    .collect::<Vec<_>>()
+            })
+        };
+        assert_eq!(typed("Ic1ccccc1", Element::I).unwrap(), vec![14]);
+        assert_eq!(typed("FC", Element::F).unwrap(), vec![11]);
+        assert_eq!(typed("BrC", Element::BR).unwrap(), vec![13]);
+        assert_eq!(typed("ClC", Element::CL).unwrap(), vec![12]);
+        assert_eq!(typed("[Cl-].[Na+]", Element::CL).unwrap(), vec![90]);
+        assert_eq!(typed("[Cl]", Element::CL).unwrap(), vec![90]);
+        assert_eq!(typed("[Br-]", Element::BR).unwrap(), vec![91]);
+        assert_eq!(typed("[F-]", Element::F).unwrap(), vec![89]);
+        assert_eq!(
+            typed("[O-][Cl+3]([O-])([O-])[O-]", Element::CL).unwrap(),
+            vec![77]
+        );
+        assert!(typed("[I]1c2ccccc2-c2ccccc12", Element::I).is_err());
+        assert!(typed("[I-]", Element::I).is_err());
+        assert!(typed("C[I+]C", Element::I).is_err());
+    }
+
+    #[test]
     fn assign_mmff94_numeric_types_with_view_is_deterministic() {
         let m = mol("Cn1cnc2c1c(=O)n(C)c(=O)n2C");
         let (types1, view1) = assign_mmff94_numeric_types_with_view(&m).unwrap();

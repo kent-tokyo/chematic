@@ -1,4 +1,5 @@
 use super::*;
+pub(super) use crate::binding_helpers::element_from_symbol;
 
 // ---------------------------------------------------------------------------
 // Small dict-extraction helpers shared by mmCIF/PQR/ORCA below.
@@ -60,11 +61,6 @@ pub(crate) fn dict_get_opt_char(d: &Bound<PyDict>, key: &str) -> PyResult<Option
             Ok(Some(c))
         }
     }
-}
-
-pub(super) fn element_from_symbol(sym: &str) -> PyResult<chematic_core::Element> {
-    chematic_core::Element::from_symbol(sym)
-        .ok_or_else(|| PyValueError::new_err(format!("unknown element symbol: {sym:?}")))
 }
 
 // ---------------------------------------------------------------------------

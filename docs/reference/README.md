@@ -9,6 +9,7 @@ Start with the site [home page](../index.md), the curated navigation in
 - [Choosing chematic](choosing-chematic.md)
 - [Compatibility scope](compatibility-scope.md)
 - [Validation evidence](validation.md)
+- [Crystal, structure and polymer validation](crystal-polymer-validation.md)
 - [Benchmark method](benchmark.md)
 - [Format capabilities](format-capabilities.md)
 - [Errors and limits](error-and-limits.md)

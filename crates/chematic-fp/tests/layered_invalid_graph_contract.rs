@@ -2,7 +2,7 @@ use chematic_core::{Atom, BondOrder, Element, MoleculeBuilder};
 use chematic_fp::{RdkitLayeredConfig, rdkit_layered_config};
 
 #[test]
-fn layered_fingerprint_refuses_invalid_resource_caps_and_self_bonds() {
+fn layered_fingerprint_refuses_invalid_resource_caps_and_zero_order_bonds() {
     let molecule = chematic_smiles::parse("CCO").unwrap();
     for config in [
         RdkitLayeredConfig {
@@ -26,10 +26,10 @@ fn layered_fingerprint_refuses_invalid_resource_caps_and_self_bonds() {
         assert_eq!(error.code, "resource_limit");
     }
     let mut builder = MoleculeBuilder::new();
-    let atom = builder.add_atom(Atom::new(Element::C));
-    builder.add_bond(atom, atom, BondOrder::Single).unwrap();
-    let self_bond = builder.build();
-    let error = rdkit_layered_config(&self_bond, &RdkitLayeredConfig::default()).unwrap_err();
-    assert_eq!(error.code, "unsupported_graph");
-    assert_eq!(self_bond.bond_count(), 1);
+    let first = builder.add_atom(Atom::new(Element::C));
+    let second = builder.add_atom(Atom::new(Element::C));
+    builder.add_bond(first, second, BondOrder::Zero).unwrap();
+    let molecule = builder.build();
+    let error = rdkit_layered_config(&molecule, &RdkitLayeredConfig::default()).unwrap_err();
+    assert_eq!(error.code, "unsupported_bond");
 }

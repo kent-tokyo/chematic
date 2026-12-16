@@ -77,27 +77,69 @@ fn min_gap(mol: &Molecule, atom: AtomIdx, placed: &[Option<Point>]) -> f64 {
         .fold(std::f64::consts::TAU, f64::min)
 }
 
+fn add_fallback_moves(
+    pass: usize,
+    neighbours: &[AtomIdx],
+    sides: &[Option<Vec<AtomIdx>>],
+    dir: impl Fn(AtomIdx) -> f64,
+    moves: &mut Vec<Vec<(usize, f64)>>,
+) {
+    if pass == 1 {
+        for (k, &neighbour) in neighbours.iter().enumerate() {
+            for step in 1..36 {
+                moves.push(vec![(
+                    k,
+                    dir(neighbour) + (step as f64) * std::f64::consts::PI / 18.0,
+                )]);
+            }
+        }
+    }
+    if pass == 2 {
+        let step = std::f64::consts::PI / 18.0;
+        for (k, &neighbour) in neighbours.iter().enumerate() {
+            let (i, j) = ((k + 1) % 3, (k + 2) % 3);
+            if sides[i].is_none() || sides[j].is_none() {
+                continue;
+            }
+            let anchor = dir(neighbour);
+            for a in 9..=18 {
+                for b in (a + 9)..=27 {
+                    moves.push(vec![
+                        (i, anchor + a as f64 * step),
+                        (j, anchor + b as f64 * step),
+                    ]);
+                    moves.push(vec![
+                        (j, anchor + a as f64 * step),
+                        (i, anchor + b as f64 * step),
+                    ]);
+                }
+            }
+        }
+    }
+}
+
 /// Turns branches at narrow forks of one component to the middle of the
 /// widest gap left by the other two bonds, keeping a turn only when the
-/// component has no more clashes and no more crossings after it. Atoms on a
-/// double bond are left alone when the molecule declares any E/Z.
+/// component has no more clashes and no more crossings after it. Endpoints
+/// of declared E/Z bonds are left alone.
 pub(super) fn widen_narrow_forks(mol: &Molecule, atoms: &[AtomIdx], placed: &mut [Option<Point>]) {
     if atoms.len() < 4 || atoms.len() > 300 {
         return;
     }
     let bonds = component_bonds(mol, atoms);
     let counts = |p: &[Option<Point>]| layout_defects(atoms, &bonds, &Bonded(mol), p);
-    // With declared E/Z anywhere, atoms on double bonds keep their drawing.
-    let declared_ez = !alkene::direction_facts(mol).is_empty();
+    // Only endpoints of declared E/Z bonds need to be fixed. An unrelated
+    // carbonyl or imine in the same molecule is not an E/Z pivot.
+    let ez_endpoints: HashSet<AtomIdx> = alkene::direction_facts(mol)
+        .into_iter()
+        .flat_map(|fact| fact.ends.map(|end| end.atom))
+        .collect();
     let mut sorted = atoms.to_vec();
     sorted.sort_unstable();
     for &atom in &sorted {
         if mol.degree(atom) != 3
             || min_gap(mol, atom, placed) >= NARROW
-            || (declared_ez
-                && mol
-                    .neighbors(atom)
-                    .any(|(_, b)| mol.bond(b).order == chematic_core::BondOrder::Double))
+            || ez_endpoints.contains(&atom)
             || in_ring(mol, atom)
         {
             continue;
@@ -129,38 +171,44 @@ pub(super) fn widen_narrow_forks(mol: &Molecule, atoms: &[AtomIdx], placed: &mut
             moves.push(vec![(i, anchor - third), (j, anchor + third)]);
         }
         let mut best: Option<(f64, usize, Vec<Option<Point>>)> = None;
-        for mv in moves {
-            if mv.iter().any(|&(k, _)| sides[k].is_none()) {
-                continue;
+        for pass in 0..3 {
+            if pass > 0 && best.is_some() {
+                break;
             }
-            let mut trial = placed.to_vec();
-            let mut size = 0;
-            for &(k, target) in &mv {
-                let moved = sides[k].as_ref().unwrap();
-                size += moved.len();
-                let (s, c) = (target - dir(neighbours[k])).sin_cos();
-                for &m in moved {
-                    if let Some(p) = placed[m.0 as usize] {
-                        let (dx, dy) = (p.x - o.x, p.y - o.y);
-                        trial[m.0 as usize] =
-                            Some(Point::new(o.x + c * dx - s * dy, o.y + s * dx + c * dy));
+            add_fallback_moves(pass, &neighbours, &sides, dir, &mut moves);
+            for mv in std::mem::take(&mut moves) {
+                if mv.iter().any(|&(k, _)| sides[k].is_none()) {
+                    continue;
+                }
+                let mut trial = placed.to_vec();
+                let mut size = 0;
+                for &(k, target) in &mv {
+                    let moved = sides[k].as_ref().unwrap();
+                    size += moved.len();
+                    let (s, c) = (target - dir(neighbours[k])).sin_cos();
+                    for &m in moved {
+                        if let Some(p) = placed[m.0 as usize] {
+                            let (dx, dy) = (p.x - o.x, p.y - o.y);
+                            trial[m.0 as usize] =
+                                Some(Point::new(o.x + c * dx - s * dy, o.y + s * dx + c * dy));
+                        }
                     }
                 }
-            }
-            let g = min_gap(mol, atom, &trial);
-            if g < NARROW {
-                continue;
-            }
-            let (clash, cross) = counts(&trial);
-            if clash > base_clash || cross > base_cross {
-                continue;
-            }
-            // Fewest atoms moved, then the widest fork.
-            if best
-                .as_ref()
-                .is_none_or(|(bg, bn, _)| (size, -g) < (*bn, -*bg))
-            {
-                best = Some((g, size, trial));
+                let g = min_gap(mol, atom, &trial);
+                if g < NARROW {
+                    continue;
+                }
+                let (clash, cross) = counts(&trial);
+                if clash > base_clash || cross > base_cross {
+                    continue;
+                }
+                // Fewest atoms moved, then the widest fork.
+                if best
+                    .as_ref()
+                    .is_none_or(|(bg, bn, _)| (size, -g) < (*bn, -*bg))
+                {
+                    best = Some((g, size, trial));
+                }
             }
         }
         if let Some((_, _, trial)) = best {
@@ -180,6 +228,94 @@ mod tests {
                 mol.degree(*a) == 3 && !in_ring(mol, *a) && min_gap(mol, *a, &placed) < NARROW
             })
             .count()
+    }
+
+    #[test]
+    fn finished_layout_widening_checks_input_and_opens_a_fork() {
+        let mol = chematic_smiles::parse("CC(C)C").unwrap();
+        let original = Layout {
+            coords: vec![
+                Point::new(-40., 0.),
+                Point::new(0., 0.),
+                Point::new(40., 0.),
+                Point::new(28.284, 28.284),
+            ],
+        };
+        let mut widened = Layout {
+            coords: original.coords.clone(),
+        };
+        assert!(widen_layout_narrow_forks(&mol, &mut widened));
+        let placed: Vec<_> = widened.coords.iter().copied().map(Some).collect();
+        assert!(min_gap(&mol, AtomIdx(1), &placed) >= NARROW);
+        let mut short = Layout {
+            coords: original.coords[..3].to_vec(),
+        };
+        let before = short.coords.clone();
+        assert!(!widen_layout_narrow_forks(&mol, &mut short));
+        assert_eq!(short.coords, before);
+        let mut nonfinite = Layout {
+            coords: original.coords.clone(),
+        };
+        nonfinite.coords[0].x = f64::NAN;
+        assert!(!widen_layout_narrow_forks(&mol, &mut nonfinite));
+        assert!(nonfinite.coords[0].x.is_nan());
+        let disconnected = chematic_smiles::parse("C.C").unwrap();
+        let mut disconnected_layout = Layout {
+            coords: vec![Point::new(0., 0.), Point::new(1., 0.)],
+        };
+        assert!(!widen_layout_narrow_forks(
+            &disconnected,
+            &mut disconnected_layout
+        ));
+    }
+
+    #[test]
+    fn unrelated_carbonyl_can_widen_when_another_component_has_declared_ez() {
+        let mol = chematic_smiles::parse("F/C=C/F.CC(=O)C").unwrap();
+        let mut placed: Vec<Option<Point>> = [
+            (-200., 40.),
+            (-160., 0.),
+            (-120., 0.),
+            (-80., -40.),
+            (-40., 0.),
+            (0., 0.),
+            (40., 0.),
+            (28.284, 28.284),
+        ]
+        .into_iter()
+        .map(|(x, y)| Some(Point::new(x, y)))
+        .collect();
+        assert!(!alkene::direction_facts(&mol).is_empty());
+        assert!(min_gap(&mol, AtomIdx(5), &placed) < NARROW);
+        let old_alkene = placed[..4].to_vec();
+        widen_narrow_forks(
+            &mol,
+            &[AtomIdx(4), AtomIdx(5), AtomIdx(6), AtomIdx(7)],
+            &mut placed,
+        );
+        assert!(min_gap(&mol, AtomIdx(5), &placed) >= NARROW);
+        assert_eq!(&placed[..4], old_alkene.as_slice());
+    }
+
+    #[test]
+    fn declared_alkene_endpoint_is_not_rotated() {
+        let mol = chematic_smiles::parse("F/C(Cl)=C/F").unwrap();
+        let mut placed: Vec<Option<Point>> = [
+            (-40., 0.),
+            (0., 0.),
+            (28.284, 28.284),
+            (40., 0.),
+            (80., -30.),
+        ]
+        .into_iter()
+        .map(|(x, y)| Some(Point::new(x, y)))
+        .collect();
+        assert!(!alkene::direction_facts(&mol).is_empty());
+        assert!(min_gap(&mol, AtomIdx(1), &placed) < NARROW);
+        let before = placed.clone();
+        let atoms: Vec<_> = mol.atoms().map(|(idx, _)| idx).collect();
+        widen_narrow_forks(&mol, &atoms, &mut placed);
+        assert_eq!(placed, before);
     }
 
     #[test]
@@ -215,5 +351,20 @@ mod tests {
         assert!(in_ring(&mol, AtomIdx(5)) && !in_ring(&mol, AtomIdx(6)));
         let placed = vec![None; 9];
         assert_eq!(min_gap(&mol, AtomIdx(6), &placed), std::f64::consts::TAU);
+    }
+
+    #[test]
+    fn crowded_ring_substituent_gets_a_wider_fork() {
+        let smi = "CC(C1(CC1)C2=C(C=CC(=C2)OC)[N+](=O)[O-])O";
+        let mol = chematic_smiles::parse(smi).unwrap();
+        let layout = compute_layout(&mol);
+        assert_eq!(narrow_atoms(&mol, &layout), 0);
+        let placed: Vec<_> = layout.coords.iter().copied().map(Some).collect();
+        let atoms: Vec<_> = mol.atoms().map(|(a, _)| a).collect();
+        let bonds = component_bonds(&mol, &atoms);
+        assert_eq!(
+            layout_defects(&atoms, &bonds, &Bonded(&mol), &placed),
+            (0, 0)
+        );
     }
 }

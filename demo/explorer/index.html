@@ -63,7 +63,7 @@
     </div>
 
     <div id="explorer-column-picker" class="explorer-banner hidden">
-      <label for="explorer-column-picker-select">Could not auto-detect a SMILES column. Choose one:</label>
+      <label for="explorer-column-picker-select">Choose the SMILES column:</label>
       <select id="explorer-column-picker-select"></select>
       <button id="explorer-column-picker-confirm" class="btn">Use this column</button>
     </div>
@@ -77,9 +77,10 @@
     <h2>Filters</h2>
     <div class="explorer-filter-grid">
       <label>Search
-        <input type="text" id="explorer-filter-text" placeholder="name, SMILES, formula…">
+        <input type="text" id="explorer-filter-text" placeholder="name, SMILES, formula, error…">
       </label>
       <label><input type="checkbox" id="explorer-filter-valid-only"> Valid molecules only</label>
+      <label><input type="checkbox" id="explorer-filter-stereo-warning"> SDF stereo warnings only</label>
       <label><input type="checkbox" id="explorer-filter-lipinski"> Lipinski pass</label>
       <label><input type="checkbox" id="explorer-filter-pains"> PAINS pass</label>
       <label>MW min <input type="number" id="explorer-filter-mw-min"></label>
@@ -128,9 +129,12 @@
       <span id="explorer-result-count"></span>
       <div style="display:flex; gap:.5rem; flex-wrap:wrap;">
         <button id="explorer-btn-retry-failed" class="btn-outline hidden">Retry failed SMILES</button>
+        <button id="explorer-btn-pains" class="btn-outline">Run PAINS check</button>
+        <button id="explorer-btn-previews" class="btn-outline">Load structure previews</button>
         <button id="explorer-btn-export" class="btn">Export CSV</button>
       </div>
     </div>
+    <p id="explorer-stereo-warning" class="explorer-banner hidden" role="status" aria-live="polite"></p>
     <p id="explorer-empty-filter" class="explorer-banner hidden">No molecules match the current filters.</p>
     <div class="explorer-table-wrap">
       <table>

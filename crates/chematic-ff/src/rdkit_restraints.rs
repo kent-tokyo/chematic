@@ -21,6 +21,7 @@
 //! non-finite bounds or force constants are refused instead of producing
 //! non-finite energies.
 
+use crate::vector3::{cross, dot, scale};
 use core::f64::consts::PI;
 use std::fmt;
 
@@ -145,22 +146,6 @@ fn sub(pos: &[f64], a: usize, b: usize) -> [f64; 3] {
         pos[3 * a + 1] - pos[3 * b + 1],
         pos[3 * a + 2] - pos[3 * b + 2],
     ]
-}
-
-fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-
-fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    ]
-}
-
-fn scale(a: [f64; 3], s: f64) -> [f64; 3] {
-    [a[0] * s, a[1] * s, a[2] * s]
 }
 
 fn length(a: [f64; 3]) -> f64 {

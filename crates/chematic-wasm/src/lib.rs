@@ -138,6 +138,7 @@ mod mol_3d;
 mod mol_depict;
 mod mol_descriptors;
 mod mol_edit;
+mod smarts_explain;
 pub use fragmentation::*;
 mod mol_fingerprints;
 mod mol_io;
@@ -152,6 +153,8 @@ mod conformer_selection;
 mod mol_reactions;
 mod nucleic_acid;
 mod pipeline_v2;
+mod rdkit_3d;
+mod rdkit_3d_tools;
 mod rdkit_compat;
 mod rooted;
 mod stereo_cleanup;
@@ -751,6 +754,15 @@ impl MolHandle {
     /// multi-functional groups, etc.).
     pub fn iupac_name(&self) -> String {
         chematic_iupac::name(&self.inner).unwrap_or_default()
+    }
+
+    /// IUPAC name with CIP stereo descriptors: `(R)-butan-2-ol`,
+    /// `(E)-but-2-ene`, `(2R,3S)-3-methylpentan-2-ol`.
+    ///
+    /// Returns an empty string when the structure is outside the naming
+    /// scope or a stereo descriptor cannot be given a locant.
+    pub fn iupac_name_stereo(&self) -> String {
+        chematic_chem::iupac_name_stereo(&self.inner).unwrap_or_default()
     }
 
     /// Assign CIP (R/S/E/Z) stereocenters and return JSON.

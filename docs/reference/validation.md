@@ -15,38 +15,79 @@ project site are checked only where the record says so. Release runs often
 need one re-run because the PyPI index lags behind the upload; such re-runs
 are noted below only when something else failed.
 
-## v1.3.4 published release
+## v1.3.7 published release
 
-The tag points to `b67155247ecd6ba042977c1cc1716719ea0072ac`. crates.io (22
-crates, including the new `chematic-trajectory` and `chematic-surface`), npm
-and PyPI (30 wheels for CPython 3.9-3.14 and the sdist) serve 1.3.4, and every
+The tag points to `2e3d02073e68736f7d7631bc0066428521cb37cb`.
+The [release workflow](https://github.com/kent-tokyo/chematic/actions/runs/49216916956) reused CI, Coverage and Security from that
+commit on `main`. crates.io serves 22 crates, npm serves the full and lite
+packages, and PyPI serves 30 wheels for CPython 3.9 through 3.14 and one
+source distribution. All downloaded registry files matched their recorded
+digests. Both npm packages and all 22 crates identify the tag commit.
+The GitHub Release metadata identifies that same commit and verifies
+against the workflow's Sigstore attestation. The docs.rs package reference
+and GitHub Pages display v1.3.7.
+
+The [candidate wheel verification](https://github.com/kent-tokyo/chematic/actions/runs/49212003013) passed
+on Linux and macOS before tagging. Public API checks used v1.3.6.
+The published runtime and chemistry checks passed on Linux, macOS and
+Windows. Three checks initially could not find the newly published
+distributions in the PyPI index. The workflow passed on attempt 2 after
+rerunning those checks on the same tag.
+
+[Channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.7.json)
+· [Artifact verification](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-artifacts-v1.3.7-verification-2026-12-14.json)
+
+## v1.3.6 published release
+
+The tag points to `3b0a7c887e5275a6c971dc7bca5bf80886e86371`. The
+[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/49108858566) reused CI,
+Coverage and Security from that commit on `main`. crates.io serves all 22
+crates, npm serves both the full and lite packages, and PyPI serves 30 wheels
+for CPython 3.9 through 3.14 and one source distribution. All downloaded
+registry files matched their recorded digests, and both npm packages and
+all crates identify the tag commit. The GitHub Release metadata names that
+commit and verifies against the workflow's Sigstore attestation. The
+[documentation on docs.rs](https://docs.rs/chematic/1.3.6/chematic/) and the
+GitHub Pages home both display 1.3.6.
+
+The [candidate wheel verification](https://github.com/kent-tokyo/chematic/actions/runs/49105734504)
+passed on Linux and macOS before tagging. Public APIs were checked against
+v1.3.5. Published-wheel smoke and chemistry passed on Linux, macOS and
+Windows. The first Linux CPython 3.9 chemistry job could not find the newly
+published wheel in the PyPI index. The workflow passed on attempt 2 after
+rerunning that job and its dependent RDKit comparison.
+
+[Channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.6.json)
+· [Artifact verification](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-artifacts-v1.3.6-verification-2026-12-13.json)
+
+## v1.3.5 published release
+
+The tag points to `3def09e3b1562d8bdef3e34009fdd82486e697a7`. crates.io (22
+crates), npm (`@kent-tokyo/chematic` and the new `@kent-tokyo/chematic-lite`)
+and PyPI (30 wheels for CPython 3.9-3.14 and the sdist) serve 1.3.5, and every
 registry file matches its published digest and the tag commit; the GitHub
 Release metadata asset names the same commit. The
-[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.4.json)
+[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.5.json)
 lists these channels as verified. docs.rs and the project site were not
-checked from the cloud host. In the
-[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/48303032149)
-the crates.io token first lacked permission to publish new crates (replaced,
-then re-run). The macOS post-publish wheel checks did not get a runner on
-three attempts, so the GitHub Release was created from the owner's machine
-with the workflow's own notes and metadata scripts; the Linux and Windows
-post-publish checks passed.
+checked from the cloud host. A first v1.3.5 tag on `fb0e91ec` published
+nothing: main CI had failed there (a Windows source-wheel test wrote its SDF
+fixture with CRLF line endings, fixed in #1952), so its release run was
+cancelled and the tag moved. The
+[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/48921367366)
+passed after three post-publish checks were re-run for PyPI index lag.
 
-New crates `chematic-trajectory` (XTC, TRR, DCD and other trajectory I/O,
-RMSD/RMSF, periodic geometry, RDF) and `chematic-surface` (volumetric grids
-and isosurfaces) were published for the first time. Workflow
-`distributed-artifact-parity.yml` checks that the wheel, CLI and WASM read the
-MDAnalysis trajectory fixtures alike, write identical files and produce the
-same checked MOL2 conversion. Avalon fingerprints follow the platform's C
-`rand()` as RDKit's own builds do, and `cross-platform-rdkit-parity.yml`
-compares them on Linux, macOS and Windows. Reactions match RDKit 2026.09.3
-`RunReactants` on 308,380 USPTO-50k train applications. RDKit-compatible 3D
-descriptors, shape scores, TFD and shape alignment equal RDKit on
-pre-registered held-out sets. On a pre-registered PDB holdout with the same
-distance-dependent dielectric, chematic and RDKit return the same conformer
-ensembles on 900/900 ligand-seed pairs; this is parity, not a lead. The
-published-wheel chemistry gates ran on the candidate wheel before tagging
-(`candidate-wheel-verification.yml`). Public APIs were compared with v1.3.3.
+New npm package `@kent-tokyo/chematic-lite` (small browser WASM build) was
+published for the first time; the pre-release npm checks pack and smoke-test
+both packages. The pure-Rust InChI fallback is marked non-standard, standard
+InChI also builds for WASM, and x86-64 artifacts target x86-64-v2. Checked
+data tools (`chematic validate` on one million PubChem SDF records against
+RDKit, checked conversion, `chematic diff`, SMARTS mismatch explanations),
+`cif_molecules` with a pre-registered COD unseen set, and mmCIF selection,
+environment and export are new. The published-wheel chemistry gates ran on
+the candidate wheel before tagging (`candidate-wheel-verification.yml`).
+Public APIs were compared with v1.3.4.
+
+The [post-release comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-13-wheel-135/README.md) checks the published macOS arm64 wheel against RDKit 2026.9.3 on one million ChEMBL 36 SMILES. It covers SMARTS decisions, Morgan fingerprints and TPSA.
 
 ## Earlier releases
 
@@ -54,6 +95,7 @@ Newest first. "Tag" is the commit the release tag points to.
 
 | Version | Tag | Release run | Channel record | Notes |
 |---|---|---|---|---|
+| 1.3.4 | `b6715524` | [run](https://github.com/kent-tokyo/chematic/actions/runs/48303032149) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.4.json) | New crates `chematic-trajectory` and `chematic-surface`; crates.io token replaced for new crates; macOS post-publish checks got no runner, so the GitHub Release was created from the owner's machine. docs.rs and site not checked. |
 | 1.3.3 | `18e5bc32` | [run](https://github.com/kent-tokyo/chematic/actions/runs/48031691465) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.3.json) | Drawing-format stereo 0/710 differences, MCS FMCS options 0/2,412 unseen, RDKit FCFP/ErG/parents; passed on attempt 2 (PyPI index lag). docs.rs and site checked later (#1797). |
 | 1.3.2 | `4c33446a` | [run](https://github.com/kent-tokyo/chematic/actions/runs/47851052671) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.2.json) | Multi-axis CIP 91/91 vs RDKit, MCS FMCS options, `cip_legacy` deprecated; passed on attempt 4 (macOS runners, maturin download, PyPI index lag). docs.rs and site not checked. |
 | 1.3.1 | `7b5c92e1` | [run](https://github.com/kent-tokyo/chematic/actions/runs/47667613164) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.1.json) | Patch for the 1.3.0 bridgehead-nitrogen MOL writer regression; three verify jobs re-run after PyPI index lag. docs.rs and site not checked. |

@@ -8,8 +8,8 @@ energy gap was observed before this durable record was created.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
+import sys
 import math
 import subprocess
 from pathlib import Path
@@ -18,12 +18,12 @@ from rdkit import Chem, RDLogger, rdBase
 
 import etkdg_quality_seed_budget_probe as prior
 
+# Keep direct execution independent of the current directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_file as sha256
+
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
-def sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def declared_stereo(smiles: str) -> tuple[dict[int, str], dict[int, str]]:

@@ -3,3 +3,12 @@
 # four-byte aligned. dyld on macOS 27 rejects those extension modules. Keep
 # stripping in Apple's linker, which preserves the required alignment.
 rustflags = ["-C", "strip=none", "-C", "link-arg=-Wl,-x"]
+
+# x86-64 builds from this repository (PyPI wheels, CLI binaries, CI) target
+# x86-64-v2 (SSE4.2 + POPCNT, every x86-64 CPU since 2009). Without it,
+# `u64::count_ones` compiles to a software bit count: fingerprint similarity
+# search over 50k molecules was 3.6x slower. Crates built by downstream
+# users from crates.io do not read this file. v2 has no FMA, so floating-point
+# results are unchanged.
+[target.'cfg(target_arch = "x86_64")']
+rustflags = ["-C", "target-cpu=x86-64-v2"]

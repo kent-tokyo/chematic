@@ -223,6 +223,15 @@ mod tests {
     }
 
     #[test]
+    fn relative_stereo_group_flips_as_a_unit() {
+        let grouped = crate::parse_cxsmiles("F[C@H](Cl)[C@H](Br)I |&1:1,3|").unwrap();
+        assert_eq!(
+            rdkit_stereoisomer_smiles(&grouped.mol, 0).unwrap(),
+            ["F[C@@H](Cl)[C@@H](Br)I", "F[C@H](Cl)[C@H](Br)I"]
+        );
+    }
+
+    #[test]
     fn random_sampling_follows_cpython_random() {
         let mol = crate::parse(&format!("Br{}F", "[CH](Cl)".repeat(20))).unwrap();
         let got = rdkit_stereoisomer_smiles(&mol, 1024).unwrap();

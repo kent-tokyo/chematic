@@ -3,6 +3,74 @@
 
 use super::*;
 
+/// Arguments of `chematic convert`.
+#[derive(clap::Args, Debug)]
+pub(crate) struct ConvertCli {
+    /// Input format: smiles, mol, mol_v3000, mol2, cml, cjson, moljson, cdxml (checked
+    /// graph bridge; gjf/com for same-format source retention), any other ID listed by
+    /// `chematic formats` (Open Babel IDs such as xyz, pdb, g09, orca, nwo, tmol), or
+    /// `auto` to detect it from the input file name and content.
+    #[arg(long)]
+    pub input_format: String,
+    /// Output format: an ID accepted by --input-format, or any writable ID listed by
+    /// `chematic formats`; `auto` takes it from the output file name.
+    #[arg(long)]
+    pub output_format: String,
+    /// Keep every geometry of optimization/trajectory outputs instead of the last one.
+    #[arg(long)]
+    pub all_frames: bool,
+    /// Do not perceive bonds for coordinate-only input written to a graph format.
+    #[arg(long)]
+    pub no_bond_perception: bool,
+    /// Use only explicit PDB CONECT bonds; unlisted pairs stay unbonded.
+    #[arg(long)]
+    pub pdb_explicit_connectivity: bool,
+    /// Read every record back and compare it with the source; write accepted
+    /// records, exit 1 if any is rejected. Alone with MOL2 output it writes
+    /// the MOL2 checked-conversion JSON instead (unchanged).
+    #[arg(long)]
+    pub checked: bool,
+    #[command(flatten)]
+    pub batch: crate::checked_cli::CheckedBatchArgs,
+    /// Read from this file instead of stdin.
+    #[arg(short, long)]
+    pub input: Option<PathBuf>,
+    /// Write to this file instead of stdout.
+    #[arg(short, long)]
+    pub output: Option<PathBuf>,
+    /// Maximum input size in bytes.
+    #[arg(long, default_value_t = 64 * 1024 * 1024)]
+    pub max_input_bytes: usize,
+}
+
+/// `chematic convert`: checked batch conversion for non-MOL2 output,
+/// otherwise the ordinary (or MOL2-checked) conversion.
+pub(crate) fn convert_cli(a: ConvertCli) -> Result<(), String> {
+    // MOL2 with plain --checked keeps its checked-conversion JSON; any
+    // batch option, or another output format, uses the record checker.
+    let mol2 = crate::checked_cli::is_mol2(&a.output_format, a.output.as_ref());
+    if a.checked && (!mol2 || a.batch.any_set()) {
+        return crate::checked_cli::convert_checked(&a);
+    }
+    if a.batch.any_set() {
+        return Err(
+            "--policy, --on-error, --report, --rejected, --checkpoint, --resume and --jobs need --checked"
+                .into(),
+        );
+    }
+    convert(ConvertArgs {
+        input_format: a.input_format,
+        output_format: a.output_format,
+        input: a.input,
+        output: a.output,
+        max_input_bytes: a.max_input_bytes,
+        all_frames: a.all_frames,
+        no_bond_perception: a.no_bond_perception,
+        pdb_explicit_connectivity: a.pdb_explicit_connectivity,
+        checked: a.checked,
+    })
+}
+
 pub(crate) struct ConvertArgs {
     pub input_format: String,
     pub output_format: String,

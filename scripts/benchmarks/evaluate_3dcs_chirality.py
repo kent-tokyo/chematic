@@ -33,6 +33,11 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def aligned_conformers(out, energy_scores):
+    """Require every optimized conformer to have a status and energy entry."""
+    return zip(out['optimized'], out['opt_status'], energy_scores, strict=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--worker', choices=('chematic', 'rdkit'))
@@ -107,7 +112,7 @@ def main():
                         raise ValueError('conformer_status_count_mismatch')
                     energy_scores = GEO.GRADIENT.common_scores(smiles, out) if out['ff'] == 'MMFF94' else [None]*len(out['optimized'])
                     conformers = []
-                    for coords, status, energy in zip(out['optimized'], out['opt_status'], energy_scores):
+                    for coords, status, energy in aligned_conformers(out, energy_scores):
                         physical = GEO.GEOMETRY.check_geometry(coords, checks)
                         stereo = STEREO.stereo(expected, STEREO.inferred(mol, coords))
                         conformers.append({'status': status, 'stereo': stereo,

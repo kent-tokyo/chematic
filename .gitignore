@@ -77,3 +77,7 @@ validation/results/*.log
 
 # LLVM coverage raw profiles (cargo llvm-cov / instrumented test runs)
 *.profraw
+
+# Lite WASM package builds
+crates/chematic-wasm-lite/pkg/
+crates/chematic-wasm-lite/pkg-node/

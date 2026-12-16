@@ -9,6 +9,11 @@ import resource
 import time
 from pathlib import Path
 
+if __package__:
+    from .path_utilities import paths_alias
+else:
+    from path_utilities import paths_alias
+
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
@@ -19,6 +24,9 @@ def main():
     a = p.parse_args()
     if a.limit <= 0:
         p.error('--limit must be positive')
+    report = a.output.with_suffix(a.output.suffix + '.json')
+    if any(paths_alias(a.corpus, path) for path in (a.output, report)) or paths_alias(a.output, report):
+        p.error('corpus, output and report must refer to distinct files')
     if a.engine == 'chematic':
         import chematic
         from importlib.metadata import version

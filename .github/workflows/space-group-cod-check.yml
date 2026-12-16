@@ -1,0 +1,58 @@
+name: Space-group table vs COD
+
+# Pre-registered, see benchmarks/2026-12-11-space-group-cod-check/PROTOCOL.md.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/space-group-cod-check.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: space-group-cod-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Build
+        run: |
+          cargo build --locked --release -p chematic-mol --features crystal --example space_group_cod_check
+          git rev-parse HEAD | tee source-sha.txt
+      - name: Fetch COD set
+        run: >
+          python scripts/validation/fetch_cod_cifs.py cod
+          1000000:1010000:20 2000000:2010000:20 4000000:4010000:20
+          7000000:7010000:20 9000000:9010000:20
+      - name: Run
+        run: |
+          : > dump.jsonl
+          find cod -name '*.cif' | sort | while read -r f; do
+            if ! out=$(timeout 60 target/release/examples/space_group_cod_check "$f"); then
+              out="{\"file\": \"$f\", \"error\": \"timeout-or-crash\"}"
+            fi
+            echo "$out" >> dump.jsonl
+          done
+          wc -l dump.jsonl
+      - name: Summary
+        run: |
+          python scripts/validation/space_group_cod_summary.py dump.jsonl result.json | tee summary.txt
+          { echo "## Space groups vs COD @ $(cat source-sha.txt)"; echo '```'; cat summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: space-group-cod-check
+          path: |
+            result.json
+            summary.txt
+            source-sha.txt
+            cod/manifest.json

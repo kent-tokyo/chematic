@@ -27,7 +27,8 @@ fn atom_key(mol: &Molecule, idx: AtomIdx) -> (u8, Option<u16>, f64) {
 ///
 /// CIP rule hierarchy:
 /// 1. Higher atomic number wins.
-/// 2. For explicit isotopes: `Some(mass)` > `None` (heavier beats unspecified).
+/// 2. Compare isotope mass numbers against the most abundant isotope for an
+///    unlabeled atom; an explicit label wins when the mass numbers are equal.
 /// 3. Tiebreaker: higher atomic mass wins (rule 4).
 fn cmp_key(a: (u8, Option<u16>, f64), b: (u8, Option<u16>, f64)) -> Ordering {
     // Rule 1: atomic number (primary)
@@ -36,13 +37,25 @@ fn cmp_key(a: (u8, Option<u16>, f64), b: (u8, Option<u16>, f64)) -> Ordering {
         other => return other,
     }
     // Rule 2: isotope label (if present)
-    match (a.1, b.1) {
+    match (a.1.filter(|&n| n != 0), b.1.filter(|&n| n != 0)) {
         (Some(x), Some(y)) => match x.cmp(&y) {
             Ordering::Equal => {}
             other => return other,
         },
-        (Some(_), None) => return Ordering::Greater,
-        (None, Some(_)) => return Ordering::Less,
+        (Some(x), None) => {
+            return if x < b.2.round() as u16 {
+                Ordering::Less
+            } else {
+                Ordering::Greater
+            };
+        }
+        (None, Some(y)) => {
+            return if y < a.2.round() as u16 {
+                Ordering::Greater
+            } else {
+                Ordering::Less
+            };
+        }
         (None, None) => {}
     }
     // Rule 4 tiebreaker: atomic mass (descending for higher priority)
@@ -95,20 +108,33 @@ fn cip_branch_spheres(mol: &Molecule, center: AtomIdx, start: AtomIdx) -> Vec<Sp
         }
         let child_depth = state.depth + 1;
 
-        // Phantom of parent: add if the bond used to reach this node was double.
-        if let Some((_, bond_to_parent)) = mol.bond_between(state.node, state.parent)
-            && bond_to_parent.order == BondOrder::Double
-        {
-            let phantom_key = atom_key(mol, state.parent);
-            layers[child_depth - 1].push(phantom_key);
+        // Duplicate the parent at this depth for the bond by which this node
+        // was reached; duplicates are terminal and are never expanded.
+        if let Some((_, bond)) = mol.bond_between(state.node, state.parent) {
+            let extra = match bond.order {
+                BondOrder::Double => 1,
+                BondOrder::Triple => 2,
+                _ => 0,
+            };
+            for _ in 0..extra {
+                layers[child_depth - 1].push(atom_key(mol, state.parent));
+            }
         }
 
-        for (nb, _) in mol.neighbors(state.node) {
+        for (nb, bidx) in mol.neighbors(state.node) {
             if nb == state.parent || nb == center {
                 continue;
             }
             let child_key = atom_key(mol, nb);
             layers[child_depth - 1].push(child_key);
+            let extra = match mol.bond(bidx).order {
+                BondOrder::Double => 1,
+                BondOrder::Triple => 2,
+                _ => 0,
+            };
+            for _ in 0..extra {
+                layers[child_depth - 1].push(child_key);
+            }
 
             // Ring revisit: phantom only, no expansion.
             if !state.visited.contains(&nb) {
@@ -219,6 +245,45 @@ impl<'a> BranchComparer<'a> {
 mod tests {
     use super::*;
     use chematic_smiles::parse;
+
+    #[test]
+    fn isotopic_priority_straddles_the_most_abundant_isotope() {
+        let unlabeled = (6, None, 12.0);
+        let zero = (6, Some(0), 12.0);
+        let lighter = (6, Some(11), 12.0);
+        let common = (6, Some(12), 12.0);
+        let heavier = (6, Some(13), 12.0);
+        assert_eq!(cmp_key(zero, unlabeled), Ordering::Equal);
+        let ordered = [lighter, unlabeled, common, heavier];
+        for i in 0..ordered.len() {
+            for j in 0..ordered.len() {
+                assert_eq!(cmp_key(ordered[i], ordered[j]), i.cmp(&j));
+            }
+        }
+    }
+
+    #[test]
+    fn cached_and_uncached_comparisons_agree_for_isotopes_and_multiple_bonds() {
+        for smiles in [
+            "F[C](Cl)([11CH3])C",
+            "F[C](Cl)(C=O)C(O)O",
+            "F[C](Cl)(C#N)C(=N)N",
+        ] {
+            let molecule = parse(smiles).unwrap();
+            let center = AtomIdx(1);
+            let subs: Vec<_> = molecule.neighbors(center).map(|(idx, _)| idx).collect();
+            let cached = BranchComparer::new(&molecule, center, &subs);
+            for i in 0..subs.len() {
+                for j in 0..subs.len() {
+                    assert_eq!(
+                        cached.compare(i, j),
+                        compare_branches(&molecule, center, subs[i], subs[j]),
+                        "{smiles} branches {i} and {j}"
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn test_multi_sphere_simple_distinction() {

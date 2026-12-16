@@ -19,6 +19,10 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def sha256_file(path: Path) -> str:
+    """Return the SHA-256 digest of the exact bytes in a file."""
+    return sha256_bytes(path.read_bytes())
+
 def require(condition: bool, message: str) -> None:
     """Raise the stable gate error used by fail-fast evidence checkers."""
     if not condition:

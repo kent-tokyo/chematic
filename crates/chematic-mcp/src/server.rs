@@ -365,7 +365,10 @@ mod tests {
         assert_eq!(resp["result"]["ttlMs"], TOOLS_LIST_TTL_MS);
         assert_eq!(resp["result"]["cacheScope"], "public");
         assert_eq!(resp["result"]["resultType"], "complete");
-        assert_eq!(resp["result"]["tools"].as_array().unwrap().len(), 20);
+        assert_eq!(
+            resp["result"]["tools"].as_array().unwrap().len(),
+            crate::TOOL_COUNT
+        );
     }
 
     #[test]

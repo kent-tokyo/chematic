@@ -12,8 +12,11 @@
 //! 2. Apply the symmetry operations written in the CIF itself
 //!    (`_space_group_symop_operation_xyz` / `_symmetry_equiv_pos_as_xyz`) to
 //!    fill the unit cell, merging images that land on the same site
-//!    (special positions). A non-P1 CIF without an operation list is refused:
-//!    operations are never derived from a space-group name.
+//!    (special positions). A CIF without an operation list gets the
+//!    operations of the space group it declares (Hall symbol, else
+//!    Hermann-Mauguin name, else an IT number with one standard setting;
+//!    see [`crate::space_group`]). A name that fits several settings, such
+//!    as an origin choice left unstated, is refused.
 //! 3. Find bonds under periodic boundary conditions, with the same covalent
 //!    radius rule the conversion hub uses (`0.4 Å < d <= r1 + r2 +
 //!    tolerance`, atoms bonded past their element's maximum lose their
@@ -38,9 +41,10 @@ use std::collections::BTreeMap;
 use chematic_core::{AtomIdx, Element, Molecule};
 use chematic_crystal::{CrystalError, Lattice};
 
-use crate::cif::{CifError, resolve_element, strip_cif_comment, strip_esd, tokenize_cif};
+use crate::cif::{CifError, resolve_element, strip_cif_comment, tokenize_cif};
 use crate::cif_symmetry::{self, CifSymmetryError, CifSymmetryOperation};
-use crate::hub::{MIN_BOND, max_bonds, perceive_3d};
+use crate::hub::{MIN_BOND, max_bonds};
+use crate::space_group::SpaceGroupError;
 
 /// How rows marked with `_atom_site_disorder_group` are treated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -60,13 +64,17 @@ pub enum CifDisorderPolicy {
 #[non_exhaustive]
 pub struct CifMoleculeOptions {
     /// Extra distance (Å) added to the covalent radius sum. Default 0.40,
-    /// the conversion hub's value.
+    /// the conversion hub's value. Must be finite and non-negative.
     pub bond_tolerance: f64,
     /// Disorder handling. Default [`CifDisorderPolicy::MajorPart`].
     pub disorder: CifDisorderPolicy,
     /// Largest unit-cell atom count accepted after symmetry expansion.
     /// Default 20,000.
     pub max_cell_atoms: usize,
+    /// When the CIF lists no symmetry operations, take them from the
+    /// declared space group. Default `true`; `false` refuses such files
+    /// with [`CifMoleculeError::MissingSymmetryOperations`].
+    pub space_group_table: bool,
 }
 
 impl Default for CifMoleculeOptions {
@@ -75,6 +83,7 @@ impl Default for CifMoleculeOptions {
             bond_tolerance: 0.40,
             disorder: CifDisorderPolicy::MajorPart,
             max_cell_atoms: 20_000,
+            space_group_table: true,
         }
     }
 }
@@ -145,13 +154,29 @@ pub enum CifMoleculeError {
     Lattice(CrystalError),
     /// The symmetry-operation list is malformed.
     Symmetry(CifSymmetryError),
-    /// The CIF names a non-P1 space group but lists no operations.
+    /// The declared space group is unknown, fits several settings, or
+    /// disagrees with another declaration.
+    SpaceGroup(SpaceGroupError),
+    /// The CIF names a non-P1 space group but lists no operations (only
+    /// with [`CifMoleculeOptions::space_group_table`] off).
     MissingSymmetryOperations {
         /// The declared name or number.
         space_group: String,
     },
-    /// An occupancy value is not a number.
+    /// The bond tolerance is negative or non-finite.
+    InvalidBondTolerance(f64),
+    /// The spatial search requires too many periodic bins per atom.
+    NeighborSearchTooLarge,
+    /// An occupancy value is not finite and non-negative.
     InvalidOccupancy(String),
+    /// A coordinate loop ended partway through an atom-site row.
+    IncompleteAtomSiteRow {
+        row: usize,
+        expected: usize,
+        actual: usize,
+    },
+    /// A coordinate loop repeats a header, making column interpretation ambiguous.
+    DuplicateAtomSiteColumn { column: String },
     /// The filled cell would exceed [`CifMoleculeOptions::max_cell_atoms`].
     TooManyAtoms {
         /// Upper bound before merging special positions.
@@ -167,11 +192,27 @@ impl core::fmt::Display for CifMoleculeError {
             Self::Cif(e) => write!(f, "{e}"),
             Self::Lattice(e) => write!(f, "{e}"),
             Self::Symmetry(e) => write!(f, "{e}"),
+            Self::SpaceGroup(e) => write!(f, "{e}"),
             Self::MissingSymmetryOperations { space_group } => write!(
                 f,
                 "space group {space_group} is not P1 and the CIF lists no symmetry operations"
             ),
+            Self::InvalidBondTolerance(value) => write!(
+                f,
+                "bond tolerance must be finite and non-negative, got {value}"
+            ),
+            Self::NeighborSearchTooLarge => {
+                write!(f, "CIF periodic neighbor search exceeds the bin limit")
+            }
             Self::InvalidOccupancy(s) => write!(f, "invalid occupancy '{s}' in CIF"),
+            Self::IncompleteAtomSiteRow {
+                row,
+                expected,
+                actual,
+            } => write!(f, "atom-site row {row} has {actual} of {expected} values"),
+            Self::DuplicateAtomSiteColumn { column } => {
+                write!(f, "duplicate CIF atom-site column {column}")
+            }
             Self::TooManyAtoms { atoms, limit } => {
                 write!(
                     f,
@@ -193,6 +234,12 @@ impl From<CifError> for CifMoleculeError {
 impl From<CrystalError> for CifMoleculeError {
     fn from(e: CrystalError) -> Self {
         Self::Lattice(e)
+    }
+}
+
+impl From<SpaceGroupError> for CifMoleculeError {
+    fn from(e: SpaceGroupError) -> Self {
+        Self::SpaceGroup(e)
     }
 }
 
@@ -230,6 +277,11 @@ pub fn cif_molecules(
     input: &str,
     options: &CifMoleculeOptions,
 ) -> Result<CifMoleculeSet, CifMoleculeError> {
+    if !options.bond_tolerance.is_finite() || options.bond_tolerance < 0.0 {
+        return Err(CifMoleculeError::InvalidBondTolerance(
+            options.bond_tolerance,
+        ));
+    }
     let clean: String = input
         .lines()
         .map(strip_cif_comment)
@@ -238,9 +290,15 @@ pub fn cif_molecules(
     let tokens = first_block(tokenize_cif(&clean));
     let lattice = read_lattice(&tokens)?;
     let all_rows = read_rows(&tokens, &lattice)?;
-    let (rows, dropped) = select_disorder(all_rows, options.disorder);
-    let operations = symmetry_operations(&tokens)?;
+    let (rows, dropped) = select_disorder(all_rows, options.disorder)?;
+    let operations = symmetry_operations(&tokens, &lattice, options.space_group_table)?;
     let atoms = fill_cell(&rows, &operations, &lattice, options.max_cell_atoms)?;
+    check_neighbor_search(&atoms, &rows, &lattice, options.bond_tolerance)?;
+    let (atoms, dropped) = if options.disorder == CifDisorderPolicy::MajorPart {
+        resolve_clashes(atoms, &rows, &lattice, options.bond_tolerance, dropped)
+    } else {
+        (atoms, dropped)
+    };
     let graph = PeriodicGraph::build(&atoms, &rows, &lattice, options.bond_tolerance);
     let components = graph.components();
     let may_omit_h = !rows.iter().any(|r| r.element == Element::H);
@@ -265,7 +323,7 @@ pub fn cif_molecules(
                 &atoms,
                 &rows,
                 &lattice,
-                options.bond_tolerance,
+                &graph,
                 may_omit_h,
             ));
         }
@@ -283,6 +341,9 @@ struct Row {
     element: Element,
     fractional: [f64; 3],
     negative_group: bool,
+    occupancy: f64,
+    /// Disorder group as `(assembly, group)`; `None` when untagged.
+    group: Option<(String, String)>,
 }
 
 /// A row before disorder selection.
@@ -326,7 +387,8 @@ fn read_lattice(tokens: &[String]) -> Result<Lattice, CifMoleculeError> {
     ];
     let mut v = [0.0; 6];
     for (slot, name) in v.iter_mut().zip(names) {
-        let token = tag_value(tokens, &[name]).ok_or(CifError::MissingCellParameters)?;
+        let dotted = name.replacen("_cell_", "_cell.", 1);
+        let token = tag_value(tokens, &[name, &dotted]).ok_or(CifError::MissingCellParameters)?;
         *slot = number(token)?;
     }
     Ok(Lattice::from_parameters(
@@ -334,12 +396,32 @@ fn read_lattice(tokens: &[String]) -> Result<Lattice, CifMoleculeError> {
     )?)
 }
 
+/// Parse a finite CIF real, retaining an exponent after the uncertainty.
+fn finite_cif_number(token: &str) -> Option<f64> {
+    let mut rebuilt = String::new();
+    let numeric = if let Some(open) = token.find('(') {
+        let close = token[open + 1..].find(')')? + open + 1;
+        let uncertainty = &token[open + 1..close];
+        if uncertainty.is_empty() || !uncertainty.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        let suffix = &token[close + 1..];
+        if !suffix.is_empty()
+            && (!suffix.starts_with(['e', 'E']) || token[..open].contains(['e', 'E']))
+        {
+            return None;
+        }
+        rebuilt.push_str(&token[..open]);
+        rebuilt.push_str(suffix);
+        rebuilt.as_str()
+    } else {
+        token
+    };
+    chematic_3d::xyz::parse_xyz_real(numeric).ok()
+}
+
 fn number(token: &str) -> Result<f64, CifError> {
-    strip_esd(token)
-        .parse::<f64>()
-        .ok()
-        .filter(|x| x.is_finite())
-        .ok_or_else(|| CifError::InvalidCoordinate(token.to_owned()))
+    finite_cif_number(token).ok_or_else(|| CifError::InvalidCoordinate(token.to_owned()))
 }
 
 /// Header positions of the coordinate loop.
@@ -384,8 +466,9 @@ impl Columns {
 }
 
 /// The first `loop_` whose headers give a full coordinate set.
-fn coordinate_loop(tokens: &[String]) -> Result<(Columns, usize), CifError> {
+fn coordinate_loop(tokens: &[String]) -> Result<(Columns, usize), CifMoleculeError> {
     let mut i = 0;
+    let mut partial_coordinates = false;
     while i < tokens.len() {
         if !tokens[i].eq_ignore_ascii_case("loop_") {
             i += 1;
@@ -394,15 +477,40 @@ fn coordinate_loop(tokens: &[String]) -> Result<(Columns, usize), CifError> {
         let mut j = i + 1;
         let mut headers = Vec::new();
         while j < tokens.len() && tokens[j].starts_with('_') {
-            headers.push(tokens[j].to_ascii_lowercase());
+            let header = tokens[j].to_ascii_lowercase();
+            headers.push(header.replacen("_atom_site.", "_atom_site_", 1));
             j += 1;
         }
         if let Some(c) = Columns::new(&headers) {
+            let mut seen = std::collections::HashSet::new();
+            for header in &headers {
+                if !seen.insert(header) {
+                    return Err(CifMoleculeError::DuplicateAtomSiteColumn {
+                        column: header.clone(),
+                    });
+                }
+            }
             return Ok((c, j));
         }
+        partial_coordinates |= headers.iter().any(|header| {
+            matches!(
+                header.as_str(),
+                "_atom_site_fract_x"
+                    | "_atom_site_fract_y"
+                    | "_atom_site_fract_z"
+                    | "_atom_site_cartn_x"
+                    | "_atom_site_cartn_y"
+                    | "_atom_site_cartn_z"
+            )
+        });
         i = j;
     }
-    Err(CifError::NoAtomSiteLoop)
+    Err(if partial_coordinates {
+        CifError::MissingCoordinateColumns
+    } else {
+        CifError::NoAtomSiteLoop
+    }
+    .into())
 }
 
 fn is_placeholder(s: &str) -> bool {
@@ -445,21 +553,25 @@ fn element_symbol(raw: &str) -> Result<Element, CifError> {
 fn read_rows(tokens: &[String], lattice: &Lattice) -> Result<Vec<RawRow>, CifMoleculeError> {
     let (c, start) = coordinate_loop(tokens)?;
     let mut rows = Vec::new();
-    for row in tokens[start..].chunks(c.width) {
+    for (row_index, row) in tokens[start..].chunks(c.width).enumerate() {
         let head = row[0].to_ascii_lowercase();
-        if row.len() < c.width
-            || head == "loop_"
-            || head.starts_with("data_")
-            || head.starts_with('_')
+        if head == "loop_" || head == "stop_" || head.starts_with("data_") || head.starts_with('_')
         {
             break;
+        }
+        if row.len() < c.width {
+            return Err(CifMoleculeError::IncompleteAtomSiteRow {
+                row: row_index + 1,
+                expected: c.width,
+                actual: row.len(),
+            });
         }
         if c.calc_flag
             .is_some_and(|i| row[i].eq_ignore_ascii_case("dum"))
         {
             continue;
         }
-        rows.push(raw_row(&c, row, lattice, rows.len())?);
+        rows.push(raw_row(&c, row, lattice, row_index)?);
     }
     if rows.is_empty() {
         return Err(CifError::NoAtomSiteLoop.into());
@@ -485,33 +597,50 @@ fn raw_row(
     } else {
         v
     };
+    if !fractional.iter().all(|value| value.is_finite()) {
+        return Err(CifError::InvalidCoordinate(
+            "Cartesian to fractional conversion overflowed".into(),
+        )
+        .into());
+    }
     let occupancy = match c.occupancy.map(|i| row[i].as_str()) {
         None => 1.0,
         Some(s) if is_placeholder(s) => 1.0,
-        Some(s) => strip_esd(s)
-            .parse::<f64>()
-            .map_err(|_| CifMoleculeError::InvalidOccupancy(s.to_string()))?,
+        Some(s) => {
+            let value = finite_cif_number(s)
+                .ok_or_else(|| CifMoleculeError::InvalidOccupancy(s.to_string()))?;
+            if !value.is_finite() || value < 0.0 {
+                return Err(CifMoleculeError::InvalidOccupancy(s.to_string()));
+            }
+            value
+        }
     };
     let text = |i: Option<usize>| i.map(|i| row[i].clone()).filter(|s| !is_placeholder(s));
     let group = text(c.group);
     let label = text(c.label).unwrap_or_else(|| format!("#{}", index + 1));
+    let assembly = text(c.assembly).unwrap_or_default();
     Ok(RawRow {
         row: Row {
             label,
             element: row_element(c, row)?,
             fractional,
             negative_group: group.as_deref().is_some_and(|g| g.starts_with('-')),
+            occupancy,
+            group: group.clone().map(|g| (assembly.clone(), g)),
         },
         occupancy,
-        assembly: text(c.assembly).unwrap_or_default(),
+        assembly,
         group,
     })
 }
 
 /// Apply the disorder policy; returns kept rows and dropped labels.
-fn select_disorder(rows: Vec<RawRow>, policy: CifDisorderPolicy) -> (Vec<Row>, Vec<String>) {
+fn select_disorder(
+    rows: Vec<RawRow>,
+    policy: CifDisorderPolicy,
+) -> Result<(Vec<Row>, Vec<String>), CifMoleculeError> {
     if policy == CifDisorderPolicy::All {
-        return (rows.into_iter().map(|r| r.row).collect(), Vec::new());
+        return Ok((rows.into_iter().map(|r| r.row).collect(), Vec::new()));
     }
     // assembly -> group -> (summed occupancy, first row index)
     let mut score: BTreeMap<&str, BTreeMap<&str, (f64, usize)>> = BTreeMap::new();
@@ -523,6 +652,11 @@ fn select_disorder(rows: Vec<RawRow>, policy: CifDisorderPolicy) -> (Vec<Row>, V
                 .entry(g.as_str())
                 .or_insert((0.0, i));
             e.0 += r.occupancy;
+            if !e.0.is_finite() {
+                return Err(CifMoleculeError::InvalidOccupancy(
+                    "disorder group total overflow".into(),
+                ));
+            }
         }
     }
     let chosen: BTreeMap<String, String> = score
@@ -549,14 +683,23 @@ fn select_disorder(rows: Vec<RawRow>, policy: CifDisorderPolicy) -> (Vec<Row>, V
             dropped.push(r.row.label);
         }
     }
-    (kept, dropped)
+    Ok((kept, dropped))
 }
 
 fn symmetry_operations(
     tokens: &[String],
+    lattice: &Lattice,
+    space_group_table: bool,
 ) -> Result<Option<Vec<CifSymmetryOperation>>, CifMoleculeError> {
     if let Some(ops) = cif_symmetry::resolve_symmetry_operations(tokens)? {
         return Ok(Some(ops));
+    }
+    if space_group_table {
+        return Ok(cif_symmetry::declared_space_group_operations(
+            tokens,
+            lattice.lengths(),
+            lattice.angles_degrees(),
+        )?);
     }
     let name = tag_value(
         tokens,
@@ -592,6 +735,8 @@ fn symmetry_operations(
 /// One atom of the filled cell.
 struct CellAtom {
     row: usize,
+    /// Index of the symmetry operation that generated it (0: identity).
+    op: usize,
     fractional: [f64; 3],
     cartesian: [f64; 3],
     identity: bool,
@@ -623,25 +768,38 @@ fn fill_cell(
     let mut atoms: Vec<CellAtom> = Vec::with_capacity(bound);
     let mut grid = SiteGrid::new(lattice);
     for (r, row) in rows.iter().enumerate() {
-        let mut images = vec![(row.fractional, true)];
+        let mut images = vec![(row.fractional, true, 0)];
         images.extend(
             ops.iter()
-                .filter(|op| !cif_symmetry::is_identity(op))
-                .map(|op| (apply(op, row.fractional), false)),
+                .enumerate()
+                .filter(|(_, op)| !cif_symmetry::is_identity(op))
+                .map(|(k, op)| (apply(op, row.fractional), false, k + 1)),
         );
-        for (f, identity) in images {
+        for (f, identity, op) in images {
+            if !f.iter().all(|value| value.is_finite()) {
+                return Err(CifError::InvalidCoordinate(
+                    "symmetry operation produced a non-finite coordinate".into(),
+                )
+                .into());
+            }
             let f = wrap(f);
             // Special positions, and files that list symmetry-generated
             // atoms as rows of their own: an image on an occupied site of
             // the same element is the same atom.
-            let same = grid.near(f).any(|k| {
-                rows[atoms[k].row].element == row.element
-                    && periodic_distance(lattice, atoms[k].fractional, f) < SITE_MERGE_ANGSTROM
-            });
+            let mut same = false;
+            for k in grid.near(f) {
+                if rows[atoms[k].row].element == row.element
+                    && sites_coincident(lattice, atoms[k].fractional, f)?
+                {
+                    same = true;
+                    break;
+                }
+            }
             if !same {
                 grid.insert(f, atoms.len());
                 atoms.push(CellAtom {
                     row: r,
+                    op,
                     fractional: f,
                     cartesian: to_cart(lattice, f),
                     identity,
@@ -723,12 +881,60 @@ fn to_cart(lattice: &Lattice, f: [f64; 3]) -> [f64; 3] {
     [0, 1, 2].map(|k| f[0] * m[0][k] + f[1] * m[1][k] + f[2] * m[2][k])
 }
 
-fn periodic_distance(lattice: &Lattice, a: [f64; 3], b: [f64; 3]) -> f64 {
+fn sites_coincident(lattice: &Lattice, a: [f64; 3], b: [f64; 3]) -> Result<bool, CifMoleculeError> {
     let d = [0, 1, 2].map(|k| {
         let x = b[k] - a[k];
         x - x.round()
     });
-    norm(to_cart(lattice, d))
+    if norm(to_cart(lattice, d)) < SITE_MERGE_ANGSTROM {
+        return Ok(true);
+    }
+    // Any image inside the Cartesian cutoff must satisfy the reciprocal
+    // component bounds. This cheap rejection avoids exact searches for most
+    // distinct sites, while preserving skewed-cell cases.
+    let reciprocal = lattice.reciprocal_matrix();
+    if (0..3).any(|k| d[k].abs() > SITE_MERGE_ANGSTROM * norm(reciprocal[k])) {
+        return Ok(false);
+    }
+    // Search only images that can be within the merge cutoff, instead of
+    // enumerating the much larger box needed for a full minimum-image search.
+    let mut ranges = [(0i32, 0i32); 3];
+    let mut count = 1u64;
+    for k in 0..3 {
+        let bound = SITE_MERGE_ANGSTROM * norm(reciprocal[k]);
+        let lo = (-bound - d[k]).floor() - 1.0;
+        let hi = (bound - d[k]).ceil() + 1.0;
+        if !lo.is_finite()
+            || !hi.is_finite()
+            || lo < f64::from(i32::MIN)
+            || hi > f64::from(i32::MAX)
+        {
+            return Err(CifMoleculeError::NeighborSearchTooLarge);
+        }
+        ranges[k] = (lo as i32, hi as i32);
+        let width = (i64::from(ranges[k].1) - i64::from(ranges[k].0) + 1) as u64;
+        count = count
+            .checked_mul(width)
+            .ok_or(CifMoleculeError::NeighborSearchTooLarge)?;
+        if count > 1_000_000 {
+            return Err(CifMoleculeError::NeighborSearchTooLarge);
+        }
+    }
+    for x in ranges[0].0..=ranges[0].1 {
+        for y in ranges[1].0..=ranges[1].1 {
+            for z in ranges[2].0..=ranges[2].1 {
+                let image = [
+                    d[0] + f64::from(x),
+                    d[1] + f64::from(y),
+                    d[2] + f64::from(z),
+                ];
+                if norm(to_cart(lattice, image)) < SITE_MERGE_ANGSTROM {
+                    return Ok(true);
+                }
+            }
+        }
+    }
+    Ok(false)
 }
 
 fn norm(v: [f64; 3]) -> f64 {
@@ -771,33 +977,57 @@ impl PeriodicGraph {
             .map(|a| max_bonds(rows[a.row].element.atomic_number()) > 0)
             .collect();
         let rmax = radius.iter().copied().fold(0.0, f64::max);
-        let cutoff = 2.0 * rmax + tolerance;
-        let reach = image_reach(lattice, cutoff);
+        let cells = CellList::new(lattice, atoms, 2.0 * rmax + tolerance);
+        let m = lattice.matrix();
         let mut adjacency = vec![Vec::new(); atoms.len()];
-        for i in 0..atoms.len() {
-            if !bonding[i] {
-                continue;
-            }
-            for j in i..atoms.len() {
-                if !bonding[j] {
+        for i in (0..atoms.len()).filter(|&i| bonding[i]) {
+            for (j, shift) in cells.candidates(atoms[i].fractional) {
+                // Each pair once: j > i, or the atom's own image (positive shift).
+                if !bonding[j] || j < i || (j == i && shift <= [0, 0, 0]) {
                     continue;
                 }
-                let limit = radius[i] + radius[j] + tolerance;
-                for (shift, length) in pair_images(lattice, &atoms[i], &atoms[j], reach, limit) {
-                    if i == j && shift <= [0, 0, 0] {
-                        continue;
-                    }
-                    adjacency[i].push(Edge {
-                        to: j,
-                        shift,
-                        length,
-                    });
-                    adjacency[j].push(Edge {
-                        to: i,
-                        shift: shift.map(|s| -s),
-                        length,
-                    });
+                // H–H contacts are overlapping disorder images or riding
+                // hydrogens, never bonds in a molecular crystal.
+                if rows[atoms[i].row].element == Element::H
+                    && rows[atoms[j].row].element == Element::H
+                {
+                    continue;
                 }
+                let n = shift.map(f64::from);
+                let v = [0, 1, 2].map(|k| {
+                    atoms[j].cartesian[k] - atoms[i].cartesian[k]
+                        + n[0] * m[0][k]
+                        + n[1] * m[1][k]
+                        + n[2] * m[2][k]
+                });
+                let length = norm(v);
+                if length <= MIN_BOND || length > radius[i] + radius[j] + tolerance {
+                    continue;
+                }
+                adjacency[i].push(Edge {
+                    to: j,
+                    shift,
+                    length,
+                });
+                adjacency[j].push(Edge {
+                    to: i,
+                    shift: shift.map(|s| -s),
+                    length,
+                });
+            }
+        }
+        // A Cl/Br/I bonded to anything but another Cl/Br/I (C–Cl, C–I)
+        // has no halogen–halogen bond: such a contact is an overlapping
+        // disorder image (solvent in two orientations) or a halogen bond.
+        // Cl2, Br2 and polyiodides keep theirs.
+        let heavy_halogen =
+            |k: usize| matches!(rows[atoms[k].row].element.atomic_number(), 17 | 35 | 53);
+        let substituent: Vec<bool> = (0..atoms.len())
+            .map(|k| heavy_halogen(k) && adjacency[k].iter().any(|e: &Edge| !heavy_halogen(e.to)))
+            .collect();
+        for (k, list) in adjacency.iter_mut().enumerate() {
+            if heavy_halogen(k) {
+                list.retain(|e| !(heavy_halogen(e.to) && (substituent[k] || substituent[e.to])));
             }
         }
         let mut graph = Self { adjacency };
@@ -806,16 +1036,30 @@ impl PeriodicGraph {
     }
 
     /// Remove the longest bonds of atoms bonded past their element maximum
-    /// (as the hub does for Cartesian input).
+    /// (as the hub does for Cartesian input). A non-metal atom's contacts
+    /// to coordination metals become dative bonds and do not count toward
+    /// its maximum, so a metal-bound ether, water or alcohol O keeps both
+    /// its own bonds and the metal.
     fn trim_overbonded(&mut self, atoms: &[CellAtom], rows: &[Row]) {
+        let metal = |k: usize| chem::is_coordination_metal(rows[atoms[k].row].element);
         for i in 0..self.adjacency.len() {
             let max = max_bonds(rows[atoms[i].row].element.atomic_number());
-            while self.adjacency[i].len() > max {
+            let counted = |e: &Edge| metal(i) || !metal(e.to);
+            while self.adjacency[i].iter().filter(|e| counted(e)).count() > max {
                 let (k, far) = self.adjacency[i]
                     .iter()
                     .copied()
                     .enumerate()
-                    .max_by(|a, b| a.1.length.total_cmp(&b.1.length))
+                    .filter(|(_, e)| counted(e))
+                    .max_by(|a, b| {
+                        // Longest first; ties broken by partner and
+                        // translation so the result does not depend on
+                        // search order.
+                        a.1.length
+                            .total_cmp(&b.1.length)
+                            .then(a.1.to.cmp(&b.1.to))
+                            .then(a.1.shift.cmp(&b.1.shift))
+                    })
                     .expect("non-empty");
                 self.adjacency[i].remove(k);
                 let back = far.shift.map(|s| -s);
@@ -870,38 +1114,97 @@ impl PeriodicGraph {
     }
 }
 
-/// How many cell translations along each axis can hold a bond partner.
-fn image_reach(lattice: &Lattice, cutoff: f64) -> [i32; 3] {
-    let r = lattice.reciprocal_matrix();
-    [0, 1, 2].map(|k| (cutoff * norm(r[k]) + 0.5).ceil() as i32)
+// Bound periodic-bin enumeration before creating any neighbor lists. The
+// crystal crate uses the same per-query limit for periodic image searches.
+fn check_neighbor_search(
+    atoms: &[CellAtom],
+    rows: &[Row],
+    lattice: &Lattice,
+    tolerance: f64,
+) -> Result<(), CifMoleculeError> {
+    let rmax = atoms
+        .iter()
+        .map(|atom| f64::from(rows[atom.row].element.covalent_radius()))
+        .fold(0.0, f64::max);
+    let cutoff = 2.0 * rmax + tolerance;
+    if !cutoff.is_finite() || cutoff <= 0.0 {
+        return Err(CifMoleculeError::NeighborSearchTooLarge);
+    }
+    let reciprocal = lattice.reciprocal_matrix();
+    let mut count = 1.0;
+    for vector in reciprocal {
+        let spacing = 1.0 / norm(vector);
+        let bins = (spacing / cutoff).floor().clamp(1.0, 256.0);
+        let reach = (cutoff * bins / spacing).ceil().max(1.0);
+        count *= 2.0 * reach + 1.0;
+    }
+    if !count.is_finite()
+        || count > chematic_crystal::neighbor::MAX_NEIGHBOR_IMAGE_CANDIDATES as f64
+    {
+        return Err(CifMoleculeError::NeighborSearchTooLarge);
+    }
+    Ok(())
 }
 
-/// Translations `n` with `|x_j + n - x_i| <= limit` (and above the minimum
-/// bond length), with their distances.
-fn pair_images(
-    lattice: &Lattice,
-    a: &CellAtom,
-    b: &CellAtom,
+/// Fractional-space bins at least `cutoff` wide (perpendicular to each
+/// face), so every partner within `cutoff` sits in a bin `reach` steps away;
+/// bins past the cell edge are the wrapped bin plus a lattice translation.
+struct CellList {
+    bins: [i32; 3],
     reach: [i32; 3],
-    limit: f64,
-) -> Vec<([i32; 3], f64)> {
-    let m = lattice.matrix();
-    let base = [0, 1, 2].map(|k| b.cartesian[k] - a.cartesian[k]);
-    let mut out = Vec::new();
-    for x in -reach[0]..=reach[0] {
-        for y in -reach[1]..=reach[1] {
-            for z in -reach[2]..=reach[2] {
-                let n = [f64::from(x), f64::from(y), f64::from(z)];
-                let v =
-                    [0, 1, 2].map(|k| base[k] + n[0] * m[0][k] + n[1] * m[1][k] + n[2] * m[2][k]);
-                let d = norm(v);
-                if d > MIN_BOND && d <= limit {
-                    out.push(([x, y, z], d));
+    members: Vec<Vec<usize>>,
+}
+
+impl CellList {
+    fn new(lattice: &Lattice, atoms: &[CellAtom], cutoff: f64) -> Self {
+        let r = lattice.reciprocal_matrix();
+        let spacing = [0, 1, 2].map(|k| 1.0 / norm(r[k]));
+        let bins = [0, 1, 2].map(|k| ((spacing[k] / cutoff).floor() as i32).clamp(1, 256));
+        let reach =
+            [0, 1, 2].map(|k| (cutoff * f64::from(bins[k]) / spacing[k]).ceil().max(1.0) as i32);
+        let count = bins.iter().map(|&b| b as usize).product();
+        let mut members = vec![Vec::new(); count];
+        let mut list = Self {
+            bins,
+            reach,
+            members: Vec::new(),
+        };
+        for (i, a) in atoms.iter().enumerate() {
+            members[list.index(list.bin(a.fractional))].push(i);
+        }
+        list.members = members;
+        list
+    }
+
+    fn bin(&self, f: [f64; 3]) -> [i32; 3] {
+        [0, 1, 2].map(|k| ((f[k] * f64::from(self.bins[k])) as i32).clamp(0, self.bins[k] - 1))
+    }
+
+    fn index(&self, b: [i32; 3]) -> usize {
+        ((b[0] * self.bins[1] + b[1]) * self.bins[2] + b[2]) as usize
+    }
+
+    /// Atoms (with the lattice translation of their image) in the bins
+    /// around fractional position `f`.
+    fn candidates(&self, f: [f64; 3]) -> Vec<(usize, [i32; 3])> {
+        let c = self.bin(f);
+        let mut out = Vec::new();
+        for dx in -self.reach[0]..=self.reach[0] {
+            for dy in -self.reach[1]..=self.reach[1] {
+                for dz in -self.reach[2]..=self.reach[2] {
+                    let t = [c[0] + dx, c[1] + dy, c[2] + dz];
+                    let shift = [0, 1, 2].map(|k| t[k].div_euclid(self.bins[k]));
+                    let wrapped = [0, 1, 2].map(|k| t[k].rem_euclid(self.bins[k]));
+                    out.extend(
+                        self.members[self.index(wrapped)]
+                            .iter()
+                            .map(|&j| (j, shift)),
+                    );
                 }
             }
         }
+        out
     }
-    out
 }
 
 /// Rank of a set of integer cycle vectors (0 to 3).
@@ -934,12 +1237,16 @@ fn rank(vectors: &[[f64; 3]]) -> u8 {
 /// order of first appearance.
 fn classify(components: &[Component], atoms: &[CellAtom]) -> Vec<Vec<usize>> {
     let mut classes: Vec<(Vec<usize>, Vec<usize>)> = Vec::new();
+    let mut by_key: std::collections::HashMap<Vec<usize>, usize> = std::collections::HashMap::new();
     for (c, comp) in components.iter().enumerate() {
         let mut key: Vec<usize> = comp.atoms.iter().map(|&a| atoms[a].row).collect();
         key.sort_unstable();
-        match classes.iter_mut().find(|(k, _)| *k == key) {
-            Some((_, members)) => members.push(c),
-            None => classes.push((key, vec![c])),
+        match by_key.get(&key) {
+            Some(&k) => classes[k].1.push(c),
+            None => {
+                by_key.insert(key.clone(), classes.len());
+                classes.push((key, vec![c]));
+            }
         }
     }
     let mut out: Vec<(usize, Vec<usize>)> = classes
@@ -983,13 +1290,37 @@ fn extended_component(
     }
 }
 
+/// Neighbour lists of a finite component, indexed by position in `order`.
+fn molecule_neighbors(comp: &Component, order: &[usize], graph: &PeriodicGraph) -> Vec<Vec<usize>> {
+    let mut position = std::collections::HashMap::with_capacity(order.len());
+    for (p, &k) in order.iter().enumerate() {
+        position.insert((comp.atoms[k], comp.shifts[k]), p);
+    }
+    order
+        .iter()
+        .map(|&k| {
+            let s = comp.shifts[k];
+            let mut list: Vec<usize> = graph.adjacency[comp.atoms[k]]
+                .iter()
+                .filter_map(|e| {
+                    let at = [0, 1, 2].map(|d| s[d] + e.shift[d]);
+                    position.get(&(e.to, at)).copied()
+                })
+                .collect();
+            list.sort_unstable();
+            list.dedup();
+            list
+        })
+        .collect()
+}
+
 fn build_molecule(
     comp: &Component,
     copies: usize,
     atoms: &[CellAtom],
     rows: &[Row],
     lattice: &Lattice,
-    tolerance: f64,
+    graph: &PeriodicGraph,
     may_omit_h: bool,
 ) -> CrystalMolecule {
     // Atom order: asymmetric-unit row order, in-place atoms first.
@@ -1018,10 +1349,8 @@ fn build_molecule(
         .iter()
         .map(|&k| rows[atoms[comp.atoms[k]].row].element)
         .collect();
-    // A molecule is neutral overall: a cationic centre found from geometry
-    // (four-coordinate N) is balanced by an anionic O/S/N/C left one bond
-    // short, so zwitterions read as such.
-    let mut molecule = perceive_3d(&elements, &coordinates, tolerance, may_omit_h, Some(0));
+    let neighbors = molecule_neighbors(comp, &order, graph);
+    let mut molecule = chem::molecule(&elements, &coordinates, &neighbors, may_omit_h);
     if elements.len() == 1 {
         set_monatomic_ion(&mut molecule);
     }
@@ -1048,6 +1377,13 @@ fn set_monatomic_ion(m: &mut Molecule) {
     m.set_charge(idx, charge);
     m.set_hydrogen_count(idx, Some(0));
 }
+
+#[path = "cif_molecules_disorder.rs"]
+mod disorder;
+use disorder::resolve_clashes;
+
+#[path = "cif_molecules_chem.rs"]
+mod chem;
 
 #[cfg(test)]
 #[path = "cif_molecules_tests.rs"]

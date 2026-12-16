@@ -2,6 +2,23 @@
 use super::*;
 use crate::{parse, parse_template};
 
+#[test]
+fn rooted_smiles_rejects_fragment_local_index_outside_fragment() {
+    // Atoms 0 and 2 are bonded across the dot by the ring closure.
+    let mol = crate::parse("C1.O.C1").unwrap();
+    let result = rdkit_smiles(
+        &mol,
+        &RdkitSmilesParams {
+            rooted_at_atom: Some(2),
+            ..Default::default()
+        },
+    );
+    assert!(matches!(
+        result,
+        Err(RdkitSmilesError::Unsupported(message)) if message.contains("outside its fragment")
+    ));
+}
+
 fn close(actual: f64, expected: f64) {
     assert!((actual - expected).abs() < 1e-6, "{actual} != {expected}");
 }
@@ -60,6 +77,11 @@ fn chemistry_diagnostics_preserve_problem_atom_indices() {
     assert_eq!(problems[0].atoms, vec![0, 1, 2, 3, 4]);
     assert!(!problems[0].message.is_empty());
     assert!(rdkit_detect_chemistry_problems_sanitized(&ring).is_err());
+    let lone_aromatic = parse("c").unwrap();
+    let problems = rdkit_detect_chemistry_problems(&lone_aromatic).unwrap();
+    assert_eq!(problems.len(), 1);
+    assert_eq!(problems[0].kind, "AtomKekulizeException");
+    assert_eq!(problems[0].atoms, [0]);
     let invalid_valence = parse_template("CO(C)C").unwrap();
     let problems = rdkit_detect_chemistry_problems(&invalid_valence).unwrap();
     assert!(
@@ -67,6 +89,39 @@ fn chemistry_diagnostics_preserve_problem_atom_indices() {
             .iter()
             .any(|p| p.kind == "AtomValenceException" && p.atoms == [1])
     );
+}
+
+#[test]
+fn cxsmiles_keeps_unknown_double_bond_stereo_in_large_rings() {
+    for (smiles, expect_ctu) in [("C1=CCCCCC1", false), ("C1=CCCCCCC1", true)] {
+        let mut mol = parse(smiles).unwrap();
+        let double = mol
+            .bonds()
+            .find(|(_, b)| b.order == chematic_core::BondOrder::Double)
+            .unwrap()
+            .0;
+        let plain = rdkit_cx_smiles(&mol, &Default::default()).unwrap();
+        mol.set_bond_stereo_unspecified(double);
+        let unknown = rdkit_cx_smiles(&mol, &Default::default()).unwrap();
+        if expect_ctu {
+            let (base, extension) = unknown.split_once(' ').unwrap();
+            assert_eq!(base, plain);
+            let trimmed = extension
+                .strip_prefix("|ctu:")
+                .unwrap()
+                .strip_suffix('|')
+                .unwrap();
+            let output = parse(base).unwrap();
+            assert_eq!(
+                output
+                    .bond(chematic_core::BondIdx(trimmed.parse().unwrap()))
+                    .order,
+                chematic_core::BondOrder::Double
+            );
+        } else {
+            assert_eq!(unknown, plain);
+        }
+    }
 }
 
 #[test]

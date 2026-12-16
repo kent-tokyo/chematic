@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 from collections import Counter
 from datetime import datetime
@@ -14,6 +13,10 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts" / "validation"))
 from summarize_public_package_3d import paired_speedup, quality_summary, timing_summary
 
+# Allow direct execution from any working directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from scripts.lib.evidence_io import sha256_file as digest
+
 
 RESULTS = ROOT / "validation/results/mmff94-public-v1026-20260926"
 CHEMATIC_SHA256 = "6ebe5337b1f52d529b3d956e0822e695c1983369fb97c694cdd4c32cd73a629f"
@@ -22,10 +25,6 @@ ARMS = {
     "chematic": "chematic_pipeline_v2_mmff94_strict_stereo_safe",
     "rdkit": "rdkit_etkdgv3_mmff94",
 }
-
-
-def digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def load_json(path: Path) -> dict:

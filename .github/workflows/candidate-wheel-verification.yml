@@ -43,7 +43,11 @@ jobs:
           python -m pip install --require-hashes -r .github/requirements/maturin.txt
           git rev-parse HEAD | tee candidate-source-commit.txt
           maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out candidate-wheel
-          python -m pip download --only-binary=:all: --no-deps -d rdkit-wheel 'rdkit==2026.9.3'
+          # Download the RDKit wheel pinned by hash in the requirements file:
+          # PyPI also serves a later build-tagged 2026.9.3-1 macOS wheel, and
+          # an unpinned download would differ from the installed extension.
+          awk '/^rdkit==/{p=1} p{print} p && !/\\$/{exit}' .github/requirements/rdkit-2026.9.3.txt > rdkit-only.txt
+          python -m pip download --only-binary=:all: --no-deps --require-hashes -d rdkit-wheel -r rdkit-only.txt
           shasum -a 256 candidate-wheel/*.whl rdkit-wheel/*.whl | tee wheel-sha256.txt
           python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
           python -m pip install --no-deps candidate-wheel/*.whl rdkit-wheel/*.whl

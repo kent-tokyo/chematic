@@ -4,7 +4,9 @@
 //! electronic and topological environment.  Only heavy atoms receive
 //! meaningful values; hydrogen positions receive 0.0.
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::HashSet;
+
+use crate::heavy_graph::{bfs_from, heavy_indices};
 
 use chematic_core::{AtomIdx, Molecule, implicit_hcount};
 
@@ -46,27 +48,6 @@ fn valence_electrons(z: u8) -> u8 {
     }
 }
 
-/// BFS shortest-path distances from `start` in the heavy-atom subgraph.
-/// Returns `usize::MAX` for unreachable atoms.
-fn bfs_heavy(mol: &Molecule, start: usize, heavy_set: &HashSet<usize>) -> Vec<usize> {
-    let n = mol.atom_count();
-    let mut dist = vec![usize::MAX; n];
-    dist[start] = 0;
-    let mut queue = VecDeque::new();
-    queue.push_back(start);
-    while let Some(cur) = queue.pop_front() {
-        let d = dist[cur];
-        for (nb, _) in mol.neighbors(AtomIdx(cur as u32)) {
-            let ni = nb.0 as usize;
-            if heavy_set.contains(&ni) && dist[ni] == usize::MAX {
-                dist[ni] = d + 1;
-                queue.push_back(ni);
-            }
-        }
-    }
-    dist
-}
-
 // ─── Public API ──────────────────────────────────────────────────────────────
 
 /// Per-atom EState values indexed by atom position in `mol.atoms()`.
@@ -79,11 +60,7 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
         return vec![];
     }
 
-    let heavy: Vec<usize> = mol
-        .atoms()
-        .filter(|(_, a)| a.element.atomic_number() != 1)
-        .map(|(idx, _)| idx.0 as usize)
-        .collect();
+    let heavy = heavy_indices(mol);
     let heavy_set: HashSet<usize> = heavy.iter().copied().collect();
 
     // ── Intrinsic state I_i ──────────────────────────────────────────────────
@@ -113,7 +90,7 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
     // an off-by-one, it's part of the definition (adjacent atoms get r_ij=2).
     let mut estate = intrinsic.clone();
     for &i in &heavy {
-        let dists = bfs_heavy(mol, i, &heavy_set);
+        let dists = bfs_from(mol, i, &heavy_set);
         for &j in &heavy {
             if i == j {
                 continue;

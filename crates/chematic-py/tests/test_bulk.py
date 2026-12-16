@@ -76,3 +76,29 @@ def test_bulk_tanimoto_matrix_symmetry():
     for i in range(3):
         for j in range(3):
             assert abs(sim[i][j] - sim[j][i]) < 1e-6
+
+
+@pytest.mark.parametrize("n_threads", [None, 1, 2])
+def test_bulk_rdkit_tpsa_matches_per_molecule(n_threads):
+    smiles = SMILES_LIST + ["NOT_VALID???", "c1ccc2[nH]ccc2c1"]
+    values = chematic.bulk.rdkit_tpsa(smiles, n_threads=n_threads)
+    assert len(values) == len(smiles)
+    assert values[4] is None
+    for text, value in zip(smiles, values):
+        if text == "NOT_VALID???":
+            continue
+        assert value == chematic.from_smiles(text).rdkit_tpsa
+
+
+@pytest.mark.parametrize("n_threads", [None, 1])
+def test_bulk_rdkit_morgan_matches_per_molecule(n_threads):
+    smiles = SMILES_LIST + ["NOT_VALID???"]
+    rows = chematic.bulk.rdkit_morgan(smiles, radius=3, nbits=1024, n_threads=n_threads)
+    assert rows[-1] is None
+    for text, row in zip(SMILES_LIST, rows):
+        assert row == bytes(chematic.from_smiles(text).rdkit_ecfp_config(3, 1024))
+
+
+def test_bulk_rdkit_morgan_rejects_unsupported_options():
+    with pytest.raises(ValueError):
+        chematic.bulk.rdkit_morgan(SMILES_LIST, nbits=1000)

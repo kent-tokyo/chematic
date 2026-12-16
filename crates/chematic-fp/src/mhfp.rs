@@ -67,6 +67,30 @@ impl MhfpFingerprint {
     }
 }
 
+/// The stored hydrogen count of atom `idx`, or `None` for a bracket atom
+/// that could have been written without brackets (`[CH3]`, `[OH]`, `[cH]`
+/// for `C`, `O`, `c`: neutral organic-subset atom, no isotope, chirality or
+/// atom map, hydrogen count equal to what valence inference gives).
+/// Fragments then recompute it the same way whichever spelling the input
+/// used; atoms that need their brackets keep the stored count.
+fn shingle_hydrogen_count(mol: &Molecule, idx: AtomIdx) -> Option<u8> {
+    let atom = mol.atom(idx);
+    match atom.hydrogen_count {
+        Some(h)
+            if !atom.wildcard
+                && atom.charge == 0
+                && atom.isotope.is_none()
+                && atom.atom_map.is_none()
+                && atom.chirality == chematic_core::Chirality::None
+                && atom.element.is_organic_subset()
+                && h == chematic_core::valence::valence_inferred_hcount(mol, idx) =>
+        {
+            None
+        }
+        other => other,
+    }
+}
+
 /// Extract the induced subgraph on `atom_set` as a new Molecule.
 fn extract_subgraph(mol: &Molecule, atom_set: &[AtomIdx]) -> Molecule {
     let mut builder = MoleculeBuilder::new();
@@ -74,7 +98,9 @@ fn extract_subgraph(mol: &Molecule, atom_set: &[AtomIdx]) -> Molecule {
         FxHashMap::with_capacity_and_hasher(atom_set.len(), Default::default());
 
     for &idx in atom_set {
-        let new_idx = builder.add_atom(mol.atom(idx).clone());
+        let mut atom = mol.atom(idx).clone();
+        atom.hydrogen_count = shingle_hydrogen_count(mol, idx);
+        let new_idx = builder.add_atom(atom);
         old_to_new.insert(idx, new_idx);
     }
 
@@ -149,7 +175,7 @@ fn extract_fragment_hashes(mol: &Molecule, radius: u32) -> Vec<u64> {
                             atom.element,
                             atom.isotope,
                             atom.charge,
-                            atom.hydrogen_count,
+                            shingle_hydrogen_count(mol, index),
                             atom.aromatic,
                             atom.chirality,
                             atom.wildcard,
@@ -274,6 +300,23 @@ mod tests {
     use chematic_smiles::parse;
 
     #[test]
+    fn explicit_hydrogen_spelling_does_not_change_mhfp() {
+        for (a, b) in [
+            ("CC(=O)O", "[CH3]C(=O)[OH]"),
+            ("Oc1ccccc1", "[OH]c1[cH][cH][cH][cH][cH]1"),
+            ("CCN", "[CH3][CH2][NH2]"),
+        ] {
+            let x = mhfp(&chematic_smiles::parse(a).unwrap());
+            let y = mhfp(&chematic_smiles::parse(b).unwrap());
+            assert_eq!(x.hashes, y.hashes, "{a} vs {b}");
+        }
+        // A hydrogen count valence inference would not give stays meaningful.
+        let x = mhfp(&chematic_smiles::parse("C[CH2]").unwrap());
+        let y = mhfp(&chematic_smiles::parse("CC").unwrap());
+        assert_ne!(x.hashes, y.hashes);
+    }
+
+    #[test]
     fn cached_fragments_match_uncached_builder() {
         for text in [
             "CC(C)C",
@@ -295,7 +338,9 @@ mod tests {
                         let mut builder = MoleculeBuilder::new();
                         let mut old_to_new = FxHashMap::default();
                         for &atom in &discovered {
-                            old_to_new.insert(atom, builder.add_atom(mol.atom(atom).clone()));
+                            let mut copy = mol.atom(atom).clone();
+                            copy.hydrogen_count = shingle_hydrogen_count(&mol, atom);
+                            old_to_new.insert(atom, builder.add_atom(copy));
                         }
                         for (_, bond) in mol.bonds() {
                             if let (Some(&a), Some(&b)) =

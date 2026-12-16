@@ -12,6 +12,10 @@ from benchmark_version import workspace_version
 
 
 ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.lib.evidence_io import read_json
 EXPECTED_FORMATS = ("sdf", "mol", "xyz", "extxyz", "v3000", "mol2", "cml", "cdxml", "mmcif", "pdb")
 EXPECTED_MALFORMED_PER_FORMAT = 80
 EXPECTED_GENERATED_PER_FORMAT = 48
@@ -31,7 +35,7 @@ def main() -> int:
         )
     report_path = candidates[0]
     try:
-        report = json.loads(report_path.read_text(encoding="utf-8"))
+        report = read_json(report_path)
     except (OSError, json.JSONDecodeError) as error:
         fail(f"cannot read report: {error}")
     if report.get("schema_version") != 1:

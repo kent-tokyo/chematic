@@ -261,15 +261,17 @@ fn parse_mol2_impl(
             limit: limits.max_input_bytes,
         });
     }
-    let lines = s.lines().collect::<Vec<_>>();
-    if lines.len() > limits.max_lines {
+    // Count before allocating: an input containing many empty lines must not
+    // create an unbounded vector before its line limit is enforced.
+    let line_count = s.lines().count();
+    if line_count > limits.max_lines {
         return Err(Mol2Error::ResourceLimit {
             resource: "lines",
-            actual: lines.len(),
+            actual: line_count,
             limit: limits.max_lines,
         });
     }
-    if let Some(line_bytes) = lines.iter().map(|line| line.len()).max()
+    if let Some(line_bytes) = s.lines().map(|line| line.len()).max()
         && line_bytes > limits.max_line_bytes
     {
         return Err(Mol2Error::ResourceLimit {
@@ -278,8 +280,8 @@ fn parse_mol2_impl(
             limit: limits.max_line_bytes,
         });
     }
-    let section_count = lines
-        .iter()
+    let section_count = s
+        .lines()
         .filter(|line| tripos_section(line).is_some())
         .count();
     if section_count > limits.max_sections {
@@ -289,11 +291,7 @@ fn parse_mol2_impl(
             limit: limits.max_sections,
         });
     }
-    let all_lines: Vec<(usize, &str)> = lines
-        .into_iter()
-        .enumerate()
-        .map(|(i, l)| (i + 1, l))
-        .collect();
+    let all_lines: Vec<(usize, &str)> = s.lines().enumerate().map(|(i, l)| (i + 1, l)).collect();
     let (formal_charges, unity_attributes) =
         crate::mol2_tripos::parse_unity_formal_charges(&all_lines)?;
     let unity_has_opaque = unity_attributes.iter().any(|group| {

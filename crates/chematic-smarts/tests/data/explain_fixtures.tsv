@@ -1,0 +1,321 @@
+# Fixed SMARTS-explanation fixtures: target SMILES, SMARTS, expected status,
+# kinds of one reported cause (sorted, '-' = not checked), use_chirality, note.
+c1ccccc1	[C]	explained	aromaticity	0	aliphatic C, all carbons aromatic
+c1ccccc1	C	explained	aromaticity	0	
+c1ccc2ccccc2c1	[C]	explained	aromaticity	0	aliphatic C, all carbons aromatic
+c1ccc2ccccc2c1	C	explained	aromaticity	0	
+Oc1ccccc1	[C]	explained	aromaticity	0	aliphatic C, all carbons aromatic
+Oc1ccccc1	C	explained	aromaticity	0	
+c1ccncc1	[C]	explained	aromaticity	0	aliphatic C, all carbons aromatic
+c1ccncc1	C	explained	aromaticity	0	
+c1ccoc1	[C]	explained	aromaticity	0	aliphatic C, all carbons aromatic
+c1ccoc1	C	explained	aromaticity	0	
+c1ccsc1	[C]	explained	aromaticity	0	aliphatic C, all carbons aromatic
+c1ccsc1	C	explained	aromaticity	0	
+c1cc[nH]c1	[C]	explained	aromaticity	0	aliphatic C, all carbons aromatic
+c1cc[nH]c1	C	explained	aromaticity	0	
+Clc1ccccc1Cl	[C]	explained	aromaticity	0	aliphatic C, all carbons aromatic
+Clc1ccccc1Cl	C	explained	aromaticity	0	
+c1ccc(-c2ccccc2)cc1	[C]	explained	aromaticity	0	aliphatic C, all carbons aromatic
+c1ccc(-c2ccccc2)cc1	C	explained	aromaticity	0	
+Nc1ccccc1	[C]	explained	aromaticity	0	aliphatic C, all carbons aromatic
+Nc1ccccc1	C	explained	aromaticity	0	
+c1ccncc1	N	explained	aromaticity	0	aliphatic heteroatom, ring heteroatom aromatic
+c1ccoc1	O	explained	aromaticity	0	aliphatic heteroatom, ring heteroatom aromatic
+c1ccsc1	S	explained	aromaticity	0	aliphatic heteroatom, ring heteroatom aromatic
+c1cc[nH]c1	[NH]	explained	aromaticity	0	aliphatic heteroatom, ring heteroatom aromatic
+c1ccc2[nH]ccc2c1	[NH]	explained	aromaticity	0	aliphatic heteroatom, ring heteroatom aromatic
+c1cnccn1	N	explained	aromaticity	0	aliphatic heteroatom, ring heteroatom aromatic
+c1ncncn1	N	explained	aromaticity	0	aliphatic heteroatom, ring heteroatom aromatic
+c1ccc2occc2c1	O	explained	aromaticity	0	aliphatic heteroatom, ring heteroatom aromatic
+c1ccc2sccc2c1	S	explained	aromaticity	0	aliphatic heteroatom, ring heteroatom aromatic
+n1ccccc1	[N]	explained	aromaticity	0	aliphatic heteroatom, ring heteroatom aromatic
+CCCC	c	explained	aromaticity	0	aromatic c in aliphatic target
+CCCC	[c]	explained	aromaticity	0	
+C1CCCCC1	c	explained	aromaticity	0	aromatic c in aliphatic target
+C1CCCCC1	[c]	explained	aromaticity	0	
+CC(C)O	c	explained	aromaticity	0	aromatic c in aliphatic target
+CC(C)O	[c]	explained	aromaticity	0	
+CCN	c	explained	aromaticity	0	aromatic c in aliphatic target
+CCN	[c]	explained	aromaticity	0	
+C=CC=C	c	explained	aromaticity	0	aromatic c in aliphatic target
+C=CC=C	[c]	explained	aromaticity	0	
+CC(=O)O	c	explained	aromaticity	0	aromatic c in aliphatic target
+CC(=O)O	[c]	explained	aromaticity	0	
+OCCO	c	explained	aromaticity	0	aromatic c in aliphatic target
+OCCO	[c]	explained	aromaticity	0	
+C1CCOC1	c	explained	aromaticity	0	aromatic c in aliphatic target
+C1CCOC1	[c]	explained	aromaticity	0	
+C1CCNCC1	c	explained	aromaticity	0	aromatic c in aliphatic target
+C1CCNCC1	[c]	explained	aromaticity	0	
+CCCCCCCC	c	explained	aromaticity	0	aromatic c in aliphatic target
+CCCCCCCC	[c]	explained	aromaticity	0	
+C1CCNCC1	n	explained	aromaticity	0	
+C1CCOC1	o	explained	aromaticity	0	
+C1CCSC1	s	explained	aromaticity	0	
+CCN	n	explained	aromaticity	0	
+CCO	o	explained	aromaticity	0	
+CCCC	[#7]	explained	element	0	no nitrogen
+CCCC	[#8]	explained	element	0	no oxygen
+CCCC	[Cl,Br,I]	explained	element	0	no halogen
+C1CCCCC1	[#7]	explained	element	0	no nitrogen
+C1CCCCC1	[#8]	explained	element	0	no oxygen
+C1CCCCC1	[Cl,Br,I]	explained	element	0	no halogen
+C=CC=C	[#7]	explained	element	0	no nitrogen
+C=CC=C	[#8]	explained	element	0	no oxygen
+C=CC=C	[Cl,Br,I]	explained	element	0	no halogen
+c1ccccc1	[#7]	explained	element	0	no nitrogen
+c1ccccc1	[#8]	explained	element	0	no oxygen
+c1ccccc1	[Cl,Br,I]	explained	element	0	no halogen
+CC(C)(C)C	[#7]	explained	element	0	no nitrogen
+CC(C)(C)C	[#8]	explained	element	0	no oxygen
+CC(C)(C)C	[Cl,Br,I]	explained	element	0	no halogen
+C#C	[#7]	explained	element	0	no nitrogen
+C#C	[#8]	explained	element	0	no oxygen
+C#C	[Cl,Br,I]	explained	element	0	no halogen
+CC	[#7]	explained	element	0	no nitrogen
+CC	[#8]	explained	element	0	no oxygen
+CC	[Cl,Br,I]	explained	element	0	no halogen
+C1CC1	[#7]	explained	element	0	no nitrogen
+C1CC1	[#8]	explained	element	0	no oxygen
+C1CC1	[Cl,Br,I]	explained	element	0	no halogen
+c1ccc2ccccc2c1	[#7]	explained	element	0	no nitrogen
+c1ccc2ccccc2c1	[#8]	explained	element	0	no oxygen
+c1ccc2ccccc2c1	[Cl,Br,I]	explained	element	0	no halogen
+CCCCCC	[#7]	explained	element	0	no nitrogen
+CCCCCC	[#8]	explained	element	0	no oxygen
+CCCCCC	[Cl,Br,I]	explained	element	0	no halogen
+CCO	[#16]	explained	element	0	
+CCO	[#9]	explained	element	0	
+CCN	[#16]	explained	element	0	
+CCN	[#9]	explained	element	0	
+CC(=O)O	[#16]	explained	element	0	
+CC(=O)O	[#9]	explained	element	0	
+OCCN	[#16]	explained	element	0	
+OCCN	[#9]	explained	element	0	
+CCOCC	[#16]	explained	element	0	
+CCOCC	[#9]	explained	element	0	
+CCN	[N+]	explained	charge	0	
+CCO	[O-]	explained	charge	0	
+CC(=O)O	[O-]	explained	charge	0	
+CN(C)C	[N+]	explained	charge	0	
+c1ccncc1	[n+]	explained	charge	0	
+CCCl	[Cl-]	explained	charge	0	
+C[NH3+]	[N+0]	explained	charge	0	
+C[O-]	[O;+0]	explained	charge	0	
+C[N+](C)(C)C	[N;+0]	explained	charge	0	
+[Na+].[Cl-]	[Cl;+0]	explained	charge	0	
+CCO	[OX1-]	explained	charge,connectivity	0	needs charge and X1: pair
+CCCO	[OX1-]	explained	charge,connectivity	0	needs charge and X1: pair
+OCCO	[OX1-]	explained	charge,connectivity	0	needs charge and X1: pair
+CC(C)O	[OX1-]	explained	charge,connectivity	0	needs charge and X1: pair
+c1ccccc1O	[OX1-]	explained	charge,connectivity	0	needs charge and X1: pair
+C1CCCCC1	[CH3]	explained	hydrogen_count	0	
+CC(C)(C)C	[CH1]	explained	hydrogen_count	0	
+COC	[OH]	explained	hydrogen_count	0	
+CN(C)C	[NH]	explained	hydrogen_count	0	
+CN(C)C	[NH2]	explained	hydrogen_count	0	
+CCOCC	[OH1]	explained	hydrogen_count	0	
+c1ccccc1C	[cH0;!$(c-C)]	explained	hydrogen_count	0	
+CC(C)(C)C	[CH2]	explained	hydrogen_count	0	
+C1CCCCC1	[CH1]	explained	hydrogen_count	0	
+ClC(Cl)(Cl)Cl	[CH1]	explained	hydrogen_count	0	
+CC(C)(C)C	[CH]	explained	hydrogen_count	0	
+C(C)(C)(C)C	[CH]	explained	hydrogen_count	0	
+CC(C)(C)CC(C)(C)C	[CH]	explained	hydrogen_count	0	
+CCC	[CH4]	explained	hydrogen_count	0	
+CCCC	[CH4]	explained	hydrogen_count	0	
+CC(C)C	[CH4]	explained	hydrogen_count	0	
+CCCCC	[CH4]	explained	hydrogen_count	0	
+C1CCC1	[CH4]	explained	hydrogen_count	0	
+CCCC	C=C	explained	bond_order	0	
+CCCC	C#C	explained	bond_order	0	
+CC=O	CC-O	explained	bond_order	0	
+CCO	C=O	explained	bond_order	0	
+CC#N	C=N	explained	bond_order	0	
+C=CC	C#C	explained	bond_order	0	
+CCN	C=N	explained	bond_order	0	
+CC(=O)O	C(-O)-O	explained	bond_order	0	
+CCOC	C=O	explained	bond_order	0	
+C1CCCCC1	C=C	explained	bond_order	0	
+c1ccccc1	c-c	explained	bond_order	0	ring c-c are aromatic
+c1ccccc1	c=c	explained	bond_order	0	
+Cc1ccccc1	c-c	explained	bond_order	0	ring c-c are aromatic
+Cc1ccccc1	c=c	explained	bond_order	0	
+c1ccc2ccccc2c1	c-c	explained	bond_order	0	ring c-c are aromatic
+c1ccc2ccccc2c1	c=c	explained	bond_order	0	
+CCCC	C:C	explained	bond_order	0	aromatic bond between aliphatic carbons
+CC(C)C	C:C	explained	bond_order	0	aromatic bond between aliphatic carbons
+CCCCCC	C:C	explained	bond_order	0	aromatic bond between aliphatic carbons
+CCC(C)C	C:C	explained	bond_order	0	aromatic bond between aliphatic carbons
+CCCCCC	[R]	explained	ring	0	
+CCO	[R]	explained	ring	0	
+C1CCCCC1	[!R]	explained	ring	0	
+C1CCCCC1	[r5]	explained	ring	0	
+C1CCCC1	[r6]	explained	ring	0	
+c1ccccc1	[r5]	explained	ring	0	
+CCCC	C@C	explained	ring	0	
+C1CCCCC1	C!@C	explained	ring	0	
+C1CCCCC1	[R2]	explained	ring	0	
+C1CCC2CCCCC2C1	[R3]	explained	ring	0	
+CCCC	[x2]	explained	ring	0	
+C1CCCCC1	[x3]	explained	ring	0	
+C1CC1	[k6]	explained	ring	0	
+CCCCC	[R1]	explained	ring	0	
+C1CCCC1CC	[R0;D3]	explained	ring	0	
+CCO	[13C]	explained	isotope	0	
+CCO	[18O]	explained	isotope	0	
+[13CH3]C	[12C]	explained	isotope	0	
+C[2H]	[3H]	explained	isotope	0	
+[13CH4]	[14C]	explained	isotope	0	
+c1ccccc1	[13c]	explained	isotope	0	
+CC(=O)O	[17O]	explained	isotope	0	
+CCN	[15N]	explained	isotope	0	
+CCCl	[37Cl]	explained	isotope	0	
+[2H]C([2H])([2H])O	[1H]	explained	isotope	0	
+CCC	[D4]	explained	connectivity	0	
+CCC	[D3]	explained	connectivity	0	
+CC(C)C	[D4]	explained	connectivity	0	
+CCO	[OD2]	explained	connectivity	0	
+COC	[OD1]	explained	connectivity	0	
+CCC	[X2]	explained	connectivity	0	
+CC	[X3]	explained	connectivity	0	
+CCO	[OX1]	explained	connectivity	0	
+CC(C)(C)C	[CD2]	explained	connectivity	0	
+CCN	[ND2]	explained	connectivity	0	
+CCO	[Cv3]	explained	valence	0	
+CC=O	[Ov1]	explained	valence	0	
+CCN	[Nv4]	explained	valence	0	
+CCC	[^2]	explained	hybridization	0	
+C=C	[^3]	explained	hybridization	0	
+CC#C	[C;^2;D1]	explained	hybridization	0	
+CCO	[z2]	explained	hetero_neighbors	0	
+CCN	[Cz2]	explained	hetero_neighbors	0	
+OCO	[Cz1]	explained	hetero_neighbors	0	
+CCO	[CZ2]	explained	hetero_neighbors	0	
+F[C@](Cl)(Br)I	F[C@@](Cl)(Br)I	explained	stereo	1	
+F[C@@](Cl)(Br)I	F[C@](Cl)(Br)I	explained	stereo	1	
+N[C@@H](C)C(=O)O	N[C@H](C)C(=O)O	explained	stereo	1	
+N[C@H](C)C(=O)O	N[C@@H](C)C(=O)O	explained	stereo	1	
+C[C@H](O)CC	C[C@@H](O)CC	explained	stereo	1	
+C[C@@H](O)CC	C[C@H](O)CC	explained	stereo	1	
+O[C@H]1CCCC[C@@H]1O	O[C@H]1CCCC[C@H]1O	explained	stereo	1	
+F[C@](Cl)(Br)I	F[C@@](Cl)(Br)I	matched	-	0	chirality ignored without use_chirality
+N[C@@H](C)C(=O)O	N[C@H](C)C(=O)O	matched	-	0	chirality ignored without use_chirality
+CCO	[C;$(C=O)]	explained	recursive	0	
+CCC	[C;$(CO)]	explained	recursive	0	
+CCN	[$(CO)]	explained	recursive	0	
+CC(C)C	[C;$(C(C)(C)(C)C)]	explained	recursive	0	
+c1ccccc1	[c;$(cO)]	explained	recursive	0	
+CCOC	[O;$(O[H])]	explained	recursive	0	
+CC(=O)C	[C;$(C(=O)O)]	explained	recursive	0	
+CCCl	[$(CBr)]	explained	recursive	0	
+CCCN	[N;$(NC=O)]	explained	recursive	0	
+c1ccncc1	[$(n(C)C)]	explained	recursive	0	
+CCCC	C=O	explained	bond_order,element	0	
+CCO	[N+]	explained	charge,element	0	
+CCC	C(=O)	explained	bond_order,element	0	
+c1ccccc1	[N+]	explained	-	0	
+CCCC	[CH3]=C	explained	-	0	
+C1CCCCC1	c1ccccc1	explained	-	0	
+CCO	[OH]	matched	-	0	
+c1ccccc1	c	matched	-	0	
+c1ccccc1	c:c	matched	-	0	
+CC(=O)O	C(=O)[OH]	matched	-	0	
+C1CCCCC1	[R]	matched	-	0	
+CCN	[NH2]	matched	-	0	
+C[NH3+]	[N+]	matched	-	0	
+CC[13CH3]	[13C]	matched	-	0	
+c1ccncc1	n	matched	-	0	
+CCCC	[CH3][CH2]	matched	-	0	
+C=C	C=C	matched	-	0	
+C#N	C#N	matched	-	0	
+OCCO	[$(CO)]	matched	-	0	
+Cc1ccccc1	[CH3]c	matched	-	0	
+C1=CC=CC=C1	c1ccccc1	matched	-	0	
+C1CCCC1	[r5]	matched	-	0	
+CCCl	[Cl]	matched	-	0	
+CC(C)(C)C	[CD4]	matched	-	0	
+CO	[OX2H]	matched	-	0	
+CC=O	[CX3]=[OX1]	matched	-	0	
+C	CC	unexplained	-	0	query larger than target
+CC	CCC	unexplained	-	0	query larger than target
+O	OO	unexplained	-	0	query larger than target
+CC	C1CC1	unexplained	-	0	query larger than target
+CCC	CC(C)(C)C	unexplained	-	0	query larger than target
+CC(=O)OC	[CX3](=O)[OX2H1]	explained	-	0	acid near miss
+CC(=O)N	[CX3](=O)[OX2H1]	explained	-	0	acid near miss
+CC(=O)C	[CX3](=O)[OX2H1]	explained	-	0	acid near miss
+CCO	[CX3](=O)[OX2H1]	explained	-	0	acid near miss
+CC(=O)O	[#6][CX3](=O)[OX2H0][#6]	unexplained	-	0	ester: topology cannot match
+CC(=O)N	[#6][CX3](=O)[OX2H0][#6]	unexplained	-	0	ester: topology cannot match
+CCOCC	[#6][CX3](=O)[OX2H0][#6]	unexplained	-	0	ester: topology cannot match
+CC(=O)C	[#6][CX3](=O)[OX2H0][#6]	unexplained	-	0	ester: topology cannot match
+CC(=O)O	[NX3][CX3](=[OX1])[#6]	explained	-	0	amide near miss
+CC(=O)OC	[NX3][CX3](=[OX1])[#6]	explained	-	0	amide near miss
+CCN	[NX3][CX3](=[OX1])[#6]	unexplained	-	0	amide: topology cannot match
+CC(=O)C	[NX3][CX3](=[OX1])[#6]	explained	-	0	amide near miss
+CC(=O)N	[NX3;H2;!$(NC=O)]	explained	-	0	primary_amine near miss
+CNC	[NX3;H2;!$(NC=O)]	explained	-	0	primary_amine near miss
+CN(C)C	[NX3;H2;!$(NC=O)]	explained	-	0	primary_amine near miss
+CCO	[NX3;H2;!$(NC=O)]	explained	-	0	primary_amine near miss
+CN	[$([NX3](=O)=O),$([NX3+](=O)[O-])][!#8]	explained	-	0	nitro near miss
+CC(=O)O	[$([NX3](=O)=O),$([NX3+](=O)[O-])][!#8]	explained	-	0	nitro near miss
+CN=O	[$([NX3](=O)=O),$([NX3+](=O)[O-])][!#8]	explained	-	0	nitro near miss
+CCO	[$([NX3](=O)=O),$([NX3+](=O)[O-])][!#8]	explained	-	0	nitro near miss
+CC(=O)C	[CX3H1](=O)[#6]	explained	-	0	aldehyde near miss
+CC(=O)O	[CX3H1](=O)[#6]	explained	-	0	aldehyde near miss
+CCO	[CX3H1](=O)[#6]	explained	-	0	aldehyde near miss
+C=O	[CX3H1](=O)[#6]	unexplained	-	0	aldehyde: topology cannot match
+CC=O	[#6][CX3](=O)[#6]	unexplained	-	0	ketone: topology cannot match
+CC(=O)O	[#6][CX3](=O)[#6]	explained	-	0	ketone near miss
+CCOC	[#6][CX3](=O)[#6]	unexplained	-	0	ketone: topology cannot match
+CC(C)O	[#6][CX3](=O)[#6]	explained	-	0	ketone near miss
+COc1ccccc1	[OX2H][cX3]:[c]	explained	-	0	phenol near miss
+CCO	[OX2H][cX3]:[c]	explained	-	0	phenol near miss
+c1ccccc1	[OX2H][cX3]:[c]	explained	-	0	phenol near miss
+OC1CCCCC1	[OX2H][cX3]:[c]	explained	-	0	phenol near miss
+CC=N	[NX1]#[CX2]	explained	-	0	nitrile near miss
+CCN	[NX1]#[CX2]	explained	-	0	nitrile near miss
+CC#C	[NX1]#[CX2]	explained	-	0	nitrile near miss
+CN=C=O	[NX1]#[CX2]	explained	-	0	nitrile near miss
+CS(=O)(=O)O	[SX4](=[OX1])(=[OX1])([#6])[NX3]	explained	-	0	sulfonamide near miss
+CS(=O)N	[SX4](=[OX1])(=[OX1])([#6])[NX3]	unexplained	-	0	sulfonamide: topology cannot match
+CS(=O)(=O)C	[SX4](=[OX1])(=[OX1])([#6])[NX3]	explained	-	0	sulfonamide near miss
+CCN	[SX4](=[OX1])(=[OX1])([#6])[NX3]	unexplained	-	0	sulfonamide: topology cannot match
+C=C	[CX2]#[CX2]	explained	-	0	alkyne near miss
+CC#N	[CX2]#[CX2]	explained	-	0	alkyne near miss
+CCC	[CX2]#[CX2]	explained	-	0	alkyne near miss
+c1ccccc1	[CX2]#[CX2]	explained	-	0	alkyne near miss
+CSC	[#16X2H]	explained	-	0	thiol near miss
+CCO	[#16X2H]	explained	-	0	thiol near miss
+CS(=O)C	[#16X2H]	explained	-	0	thiol near miss
+c1ccsc1	[#16X2H]	explained	-	0	thiol near miss
+c1ccc2ccccc2c1	[C;R]	explained	aromaticity	0	
+c1ccc2[nH]ccc2c1	[C;R]	explained	aromaticity	0	
+c1ccc(cc1)C(=O)O	[C;R]	explained	aromaticity	0	
+c1cc2ccccc2cc1	[C;R]	explained	aromaticity	0	
+Brc1ccccc1	[C;R]	explained	aromaticity	0	
+CC(C)CC	[R]	explained	ring	0	
+CC(C)CC	[r6]	explained	ring	0	
+CCCCO	[R]	explained	ring	0	
+CCCCO	[r6]	explained	ring	0	
+OC(C)C	[R]	explained	ring	0	
+OC(C)C	[r6]	explained	ring	0	
+CCC=O	[R]	explained	ring	0	
+CCC=O	[r6]	explained	ring	0	
+CCCC#N	[R]	explained	ring	0	
+CCCC#N	[r6]	explained	ring	0	
+c1ccncc1	[nH]	explained	-	0	
+c1ccoc1	[nH]	explained	-	0	
+c1ncccn1	[nH]	explained	-	0	
+c1ccc2ncccc2c1	[nH]	explained	-	0	
+F/C=C/F	F/C=C\F	explained	-	1	E/Z mismatch
+F/C=C\F	F/C=C/F	explained	-	1	E/Z mismatch
+C/C=C/C	C/C=C\C	explained	-	1	E/Z mismatch
+C/C=C\C	C/C=C/C	explained	-	1	E/Z mismatch
+c1cc[n+](C)cc1	[n+0]	explained	-	0	
+c1ccncc1	[nH+]	explained	-	0	
+NCC(=O)O	[NH3+]	explained	-	0	
+[NH3+]CC(=O)[O-]	[NH2]	explained	-	0	
+C[N+](=O)[O-]	[N+0](=O)=O	explained	-	0	

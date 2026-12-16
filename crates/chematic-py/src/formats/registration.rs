@@ -177,6 +177,8 @@ fn register_remaining_record_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         smiles_to_mol2_3d_checked,
         convert_to_mol2_with_report,
         convert_to_mol2_checked,
+        convert_checked,
+        diff_molecules,
         smiles_to_mol2_or_mol_checked,
         read_structures,
         formats,

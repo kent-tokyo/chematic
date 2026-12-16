@@ -1,0 +1,1862 @@
+{
+ "summary": {
+  "chematic": {
+   "preserved": 90,
+   "changed": 1,
+   "error": 1,
+   "silent_changes": 0
+  },
+  "openbabel": {
+   "preserved": 77,
+   "changed": 11,
+   "error": 4
+  },
+  "cases": 92,
+  "issues": 75
+ },
+ "rows": [
+  {
+   "id": "ob3037-rxn-maps",
+   "issue": 3037,
+   "path": [
+    "rxn"
+   ],
+   "truth": "[CH3:1][OH:2]>>[CH2:1]=[O:2]",
+   "chematic": {
+    "smiles": "[CH3:1][OH:2]>>[CH2:1]=[O:2]",
+    "flagged": [],
+    "canonical": "[CH3:1][OH:2]>>[CH2:1]=[O:2]",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "CO>>C=O",
+    "canonical": "CO>>C=O",
+    "outcome": "changed"
+   }
+  },
+  {
+   "id": "ob2703-rxn-cdxml",
+   "issue": 2703,
+   "path": [
+    "cdxml"
+   ],
+   "truth": "CCO.CCO>>CCC",
+   "chematic": {
+    "outcome": "error",
+    "flagged": [],
+    "detail": "chematic: writing cdxml: 3 structures given; a cdxml file holds one (write each separately, or keep only the last frame)",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "CCO.OCC.CCC",
+    "canonical": null,
+    "outcome": "changed"
+   }
+  },
+  {
+   "id": "ob3035-0d-stereo-sdf",
+   "issue": 3035,
+   "path": [
+    "sdf"
+   ],
+   "truth": "C/C=C/[C@@H](N)O",
+   "chematic": {
+    "smiles": "C\\C=C\\[C@@H](N)O",
+    "flagged": [],
+    "canonical": "C/C=C/[C@@H](N)O",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C/C=C/[C@@H](N)O",
+    "canonical": "C/C=C/[C@@H](N)O",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob3036-conj-ez-mol",
+   "issue": 3036,
+   "path": [
+    "mol"
+   ],
+   "truth": "C/C=C/C=C/C=C/C",
+   "chematic": {
+    "smiles": "C\\C=C\\C=C\\C=C\\C",
+    "flagged": [],
+    "canonical": "C/C=C/C=C/C=C/C",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C/C=C/C=C/C=C/C",
+    "canonical": "C/C=C/C=C/C=C/C",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob3036-ring-ez-mol",
+   "issue": 3036,
+   "path": [
+    "mol"
+   ],
+   "truth": "C1=C/CCCCCCCC/1",
+   "chematic": {
+    "smiles": "C1CCC\\C=C\\CCCC1",
+    "flagged": [],
+    "canonical": "C1=C/CCCCCCCC/1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C1CCC/C=C/CCCC1",
+    "canonical": "C1=C/CCCCCCCC/1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob3036-diene-mol",
+   "issue": 3036,
+   "path": [
+    "mol"
+   ],
+   "truth": "C/C=C/C=C/C=C/c1ccccc1",
+   "chematic": {
+    "smiles": "C(=C\\C=C\\c1ccccc1)/C=C/C",
+    "flagged": [],
+    "canonical": "C/C=C/C=C/C=C/c1ccccc1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C(=C\\C=C\\c1ccccc1)/C=C/C",
+    "canonical": "C/C=C/C=C/C=C/c1ccccc1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2674-spiro-achiral",
+   "issue": 2674,
+   "path": [
+    "can"
+   ],
+   "truth": "C1=CC2(C=C1)C=CC=C2",
+   "chematic": {
+    "smiles": "C12(C=CC=C1)C=CC=C2",
+    "flagged": [],
+    "canonical": "C1=CC2(C=C1)C=CC=C2",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C1=CC2(C=C1)C=CC=C2",
+    "canonical": "C1=CC2(C=C1)C=CC=C2",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2674-spiro-spurious",
+   "issue": 2674,
+   "path": [
+    "can"
+   ],
+   "truth": "C1=CC2(C=C1)C=CC=C2",
+   "chematic": {
+    "smiles": "[C@]12(C=CC=C1)C=CC=C2",
+    "flagged": [],
+    "canonical": "C1=CC2(C=C1)C=CC=C2",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C1=C[C@]2(C=C1)C=CC=C2",
+    "canonical": "C1=CC2(C=C1)C=CC=C2",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2655-cml-explicit-h",
+   "issue": 2655,
+   "path": [
+    "cml"
+   ],
+   "truth": "CO",
+   "chematic": {
+    "smiles": "OC",
+    "flagged": [],
+    "canonical": "CO",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "OC",
+    "canonical": "CO",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2646-cml-aromatic",
+   "issue": 2646,
+   "path": [
+    "cml"
+   ],
+   "truth": "c1ccccc1",
+   "chematic": {
+    "smiles": "c1ccccc1",
+    "flagged": [],
+    "canonical": "c1ccccc1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "c1ccccc1",
+    "canonical": "c1ccccc1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2344-zn-10h",
+   "issue": 2344,
+   "path": [
+    "smi"
+   ],
+   "truth": "[ZnH10]",
+   "chematic": {
+    "smiles": "[ZnH10]",
+    "flagged": [],
+    "canonical": "[ZnH10]",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "outcome": "error",
+    "detail": "0 molecules converted"
+   }
+  },
+  {
+   "id": "ob2284-1h-tetrazole",
+   "issue": 2284,
+   "path": [
+    "mol2"
+   ],
+   "truth": "c1nnn[nH]1",
+   "chematic": {
+    "smiles": "c1[n][n][n][nH]1\tchematic",
+    "flagged": [],
+    "canonical": "c1nnn[nH]1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "c1nnn[nH]1",
+    "canonical": "c1nnn[nH]1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2284-2h-tetrazole",
+   "issue": 2284,
+   "path": [
+    "mol2"
+   ],
+   "truth": "c1nn[nH]n1",
+   "chematic": {
+    "smiles": "c1[n][n][nH][n]1\tchematic",
+    "flagged": [],
+    "canonical": "c1nn[nH]n1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "c1nnn[nH]1",
+    "canonical": "c1nnn[nH]1",
+    "outcome": "changed"
+   }
+  },
+  {
+   "id": "ob2263-pyranone",
+   "issue": 2263,
+   "path": [
+    "can",
+    "sdf"
+   ],
+   "truth": "O=c1ccocc1",
+   "chematic": {
+    "smiles": "c1cc(=O)cco1",
+    "flagged": [],
+    "canonical": "O=c1ccocc1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "O=c1ccocc1",
+    "canonical": "O=c1ccocc1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2209-anilinium",
+   "issue": 2209,
+   "path": [
+    "mol"
+   ],
+   "truth": "[NH3+]c1ccccc1",
+   "chematic": {
+    "smiles": "[NH3+]c1ccccc1",
+    "flagged": [],
+    "canonical": "[NH3+]c1ccccc1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[NH3+]c1ccccc1",
+    "canonical": "[NH3+]c1ccccc1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1633-oxirene-a",
+   "issue": 1633,
+   "path": [
+    "can"
+   ],
+   "truth": "c1ccc2c(c1)O2",
+   "chematic": {
+    "smiles": "c2cc1Oc1cc2",
+    "flagged": [],
+    "canonical": "c1ccc2c(c1)O2",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "c1cc2c(cc1)O2",
+    "canonical": "c1ccc2c(c1)O2",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1633-oxirene-b",
+   "issue": 1633,
+   "path": [
+    "can"
+   ],
+   "truth": "c1ccc2c(c1)O2",
+   "chematic": {
+    "smiles": "c2cc1Oc1cc2",
+    "flagged": [],
+    "canonical": "c1ccc2c(c1)O2",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "c1ccc2c(c1)O2",
+    "canonical": "c1ccc2c(c1)O2",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1343-cyanoborohydride",
+   "issue": 1343,
+   "path": [
+    "mol"
+   ],
+   "truth": "[BH3-]C#N.[Na+]",
+   "chematic": {
+    "smiles": "[BH3-]C#N.[Na+]",
+    "flagged": [],
+    "canonical": "[BH3-]C#N.[Na+]",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[BH3-]C#N.[Na+]",
+    "canonical": "[BH3-]C#N.[Na+]",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1323-thione-fused",
+   "issue": 1323,
+   "path": [
+    "can",
+    "can"
+   ],
+   "truth": "CCn1c(=S)sc2c(=O)n3[nH]c(=O)c4ccccc4c3nc21",
+   "chematic": {
+    "smiles": "c2(c4c(nc3c1ccccc1c([nH]n23)=O)n(CC)c(=S)s4)=O",
+    "flagged": [],
+    "canonical": "CCn1c(=S)sc2c(=O)n3[nH]c(=O)c4ccccc4c3nc21",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "CCn1c(=S)sc2c1nc1c3ccccc3c(=O)[nH]n1c2=O",
+    "canonical": "CCn1c(=S)sc2c(=O)n3[nH]c(=O)c4ccccc4c3nc21",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1277-tetrahydroindolone",
+   "issue": 1277,
+   "path": [
+    "mol2"
+   ],
+   "truth": "O=C1CCCc2[nH]ccc21",
+   "chematic": {
+    "smiles": "[O]=[C]1CCC[c]2[c]1cc[nH]2\tchematic",
+    "flagged": [],
+    "canonical": "O=C1CCCc2[nH]ccc21",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "O=C1CCCc2c1cc[nH]2",
+    "canonical": "O=C1CCCc2[nH]ccc21",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1254-cyclobutenedione",
+   "issue": 1254,
+   "path": [
+    "can",
+    "sdf"
+   ],
+   "truth": "CCNc1c(OCC)c(=O)c1=O",
+   "chematic": {
+    "smiles": "O=c1c(c(OCC)c1NCC)=O",
+    "flagged": [],
+    "canonical": "CCNc1c(OCC)c(=O)c1=O",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "CCNC1=C(C(=O)C1=O)OCC",
+    "canonical": "CCNc1c(OCC)c(=O)c1=O",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1177-deuterium-centre",
+   "issue": 1177,
+   "path": [
+    "can"
+   ],
+   "truth": "[2H][C@H](F)Cl",
+   "chematic": {
+    "smiles": "[2H][C@H](F)Cl",
+    "flagged": [],
+    "canonical": "[2H][C@H](F)Cl",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[2H]C(Cl)F",
+    "canonical": "[2H]C(F)Cl",
+    "outcome": "changed"
+   }
+  },
+  {
+   "id": "ob1177-chlorine-isotope-centre",
+   "issue": 1177,
+   "path": [
+    "sdf"
+   ],
+   "truth": "F[C@@](Cl)([36Cl])Br",
+   "chematic": {
+    "smiles": "[C@@](Br)(F)([36Cl])Cl",
+    "flagged": [],
+    "canonical": "F[C@@](Cl)([36Cl])Br",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C(Br)(F)([36Cl])Cl",
+    "canonical": "FC(Cl)([36Cl])Br",
+    "outcome": "changed"
+   }
+  },
+  {
+   "id": "ob1176-n-oxide-centre",
+   "issue": 1176,
+   "path": [
+    "can"
+   ],
+   "truth": "[O-][N@@+](Cl)(Br)I",
+   "chematic": {
+    "smiles": "Br[N@@+](Cl)(I)[O-]",
+    "flagged": [],
+    "canonical": "[O-][N@@+](Cl)(Br)I",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[O-][N@+](I)(Br)Cl",
+    "canonical": "[O-][N@@+](Cl)(Br)I",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1175-bromine-radical",
+   "issue": 1175,
+   "path": [
+    "sdf"
+   ],
+   "truth": "[Br]",
+   "chematic": {
+    "smiles": "[Br]",
+    "flagged": [],
+    "canonical": "[Br]",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[Br]",
+    "canonical": "[Br]",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1175-hydroxyl-radical",
+   "issue": 1175,
+   "path": [
+    "sdf"
+   ],
+   "truth": "[OH]",
+   "chematic": {
+    "smiles": "[OH]",
+    "flagged": [],
+    "canonical": "[OH]",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[OH]",
+    "canonical": "[OH]",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1175-methyl-radical",
+   "issue": 1175,
+   "path": [
+    "sdf"
+   ],
+   "truth": "[CH3]",
+   "chematic": {
+    "smiles": "[CH3]",
+    "flagged": [],
+    "canonical": "[CH3]",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[CH3]",
+    "canonical": "[CH3]",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1162-nitro-mol",
+   "issue": 1162,
+   "path": [
+    "mol"
+   ],
+   "truth": "O=[N+]([O-])C1CC1",
+   "chematic": {
+    "smiles": "C1CC1[N+](=O)[O-]",
+    "flagged": [],
+    "canonical": "O=[N+]([O-])C1CC1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C1CC1[N+](=O)[O-]",
+    "canonical": "O=[N+]([O-])C1CC1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1134-not-a-centre",
+   "issue": 1134,
+   "path": [
+    "can"
+   ],
+   "truth": "ClC(Br)(c1ccccc1)c1ccccc1",
+   "chematic": {
+    "smiles": "Br[C@@](c1ccccc1)(Cl)c2ccccc2",
+    "flagged": [],
+    "canonical": "ClC(Br)(c1ccccc1)c1ccccc1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "ClC(c1ccccc1)(c1ccccc1)Br",
+    "canonical": "ClC(Br)(c1ccccc1)c1ccccc1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1040-acid-mol2",
+   "issue": 1040,
+   "path": [
+    "mol2"
+   ],
+   "truth": "CCCC(=O)O",
+   "chematic": {
+    "smiles": "CCC[C](=[O])O\tchematic",
+    "flagged": [],
+    "canonical": "CCCC(=O)O",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "CCCC(=O)[O-]",
+    "canonical": "CCCC(=O)[O-]",
+    "outcome": "changed"
+   }
+  },
+  {
+   "id": "ob1040-carboxylate-mol2",
+   "issue": 1040,
+   "path": [
+    "mol2"
+   ],
+   "truth": "CCCC(=O)[O-]",
+   "chematic": {
+    "smiles": "CCC[C](=[O])[O-]\tchematic",
+    "flagged": [],
+    "canonical": "CCCC(=O)[O-]",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "CCCC(=O)[O-]",
+    "canonical": "CCCC(=O)[O-]",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob298-thiadiazole-oxide",
+   "issue": 298,
+   "path": [
+    "can",
+    "can"
+   ],
+   "truth": "O=S1N=CC=N1",
+   "chematic": {
+    "smiles": "S1(N=CC=N1)=O",
+    "flagged": [],
+    "canonical": "O=S1N=CC=N1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "O=s1nccn1",
+    "canonical": "O=S1N=CC=N1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2775-long-chain-z-sdf",
+   "issue": 2775,
+   "path": [
+    "sdf"
+   ],
+   "truth": "CC/C=C\\C/C=C\\C/C=C\\C/C=C\\C/C=C\\C/C=C\\CCCCC(=O)S",
+   "chematic": {
+    "smiles": "CC/C=C\\C/C=C\\C/C=C\\C/C=C\\C/C=C\\C/C=C\\CCCCC(=O)S",
+    "flagged": [],
+    "canonical": "CC/C=C\\C/C=C\\C/C=C\\C/C=C\\C/C=C\\C/C=C\\CCCCC(=O)S",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "CC/C=C\\C/C=C\\C/C=C\\C/C=C\\C/C=C\\C/C=C\\CCCCC(=O)S",
+    "canonical": "CC/C=C\\C/C=C\\C/C=C\\C/C=C\\C/C=C\\C/C=C\\CCCCC(=O)S",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2775-long-chain-z-cdxml",
+   "issue": 2775,
+   "path": [
+    "cdxml"
+   ],
+   "truth": "CC/C=C\\C/C=C\\C/C=C\\C/C=C\\C/C=C\\C/C=C\\CCCCC(=O)S",
+   "chematic": {
+    "smiles": "CC\\C=C/C\\C=C/C\\C=C/C\\C=C/C\\C=C/C\\C=C/CCCCC(=O)S",
+    "flagged": [],
+    "canonical": "CC/C=C\\C/C=C\\C/C=C\\C/C=C\\C/C=C\\C/C=C\\CCCCC(=O)S",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "CC/C=C/C/C=C\\C/C=C\\C/C=C\\C/C=C\\C/C=C\\CCCCC(=O)S",
+    "canonical": "CC/C=C/C/C=C\\C/C=C\\C/C=C\\C/C=C\\C/C=C\\CCCCC(=O)S",
+    "outcome": "changed"
+   }
+  },
+  {
+   "id": "ob2803-thiol-centres",
+   "issue": 2803,
+   "path": [
+    "sdf"
+   ],
+   "truth": "CC[C@@H](S)[C@@H](C)CO",
+   "chematic": {
+    "smiles": "OC[C@@H]([C@H](S)CC)C",
+    "flagged": [],
+    "canonical": "CC[C@@H](S)[C@@H](C)CO",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "OC[C@@H]([C@H](S)CC)C",
+    "canonical": "CC[C@@H](S)[C@@H](C)CO",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2316-threonine",
+   "issue": 2316,
+   "path": [
+    "sdf"
+   ],
+   "truth": "C[C@@H](O)[C@H](N)C(=O)O",
+   "chematic": {
+    "smiles": "C[C@H]([C@@H](C(=O)O)N)O",
+    "flagged": [],
+    "canonical": "C[C@@H](O)[C@H](N)C(=O)O",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C[C@H]([C@@H](C(=O)O)N)O",
+    "canonical": "C[C@@H](O)[C@H](N)C(=O)O",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2575-allyl-radical-sdf",
+   "issue": 2575,
+   "path": [
+    "sdf"
+   ],
+   "truth": "[CH2]/C(C)=C/C",
+   "chematic": {
+    "smiles": "CC=C(C)[CH2]",
+    "flagged": [
+     "sdf"
+    ],
+    "canonical": "[CH2]C(C)=CC",
+    "outcome": "changed",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "CC=C(C)[CH2]",
+    "canonical": "[CH2]C(C)=CC",
+    "outcome": "changed"
+   }
+  },
+  {
+   "id": "ob2350-oxide-dianion-mol2",
+   "issue": 2350,
+   "path": [
+    "mol2"
+   ],
+   "truth": "[O-2]",
+   "chematic": {
+    "smiles": "[O-2]\tchematic",
+    "flagged": [],
+    "canonical": "[O-2]",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[O-2]",
+    "canonical": "[O-2]",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2869-quinone-mol2",
+   "issue": 2869,
+   "path": [
+    "mol2"
+   ],
+   "truth": "COC1=CC(=O)C=CC1=O",
+   "chematic": {
+    "smiles": "C[O][C]1=C[C](=[O])C=C[C]1=[O]\tchematic",
+    "flagged": [],
+    "canonical": "COC1=CC(=O)C=CC1=O",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "COC1=CC(=O)C=CC1=O",
+    "canonical": "COC1=CC(=O)C=CC1=O",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob341-borohydride",
+   "issue": 341,
+   "path": [
+    "mol"
+   ],
+   "truth": "[BH4-]",
+   "chematic": {
+    "smiles": "[BH4-]",
+    "flagged": [],
+    "canonical": "[BH4-]",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[BH4-]",
+    "canonical": "[BH4-]",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob340-aluminium-oxide",
+   "issue": 340,
+   "path": [
+    "sdf"
+   ],
+   "truth": "[O]=[Al]",
+   "chematic": {
+    "smiles": "O=[Al]",
+    "flagged": [],
+    "canonical": "[O]=[Al]",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "O=[Al]",
+    "canonical": "[O]=[Al]",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob340-phosphanide",
+   "issue": 340,
+   "path": [
+    "sdf"
+   ],
+   "truth": "[PH2-]",
+   "chematic": {
+    "smiles": "[PH2-]",
+    "flagged": [],
+    "canonical": "[PH2-]",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[PH2-]",
+    "canonical": "[PH2-]",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob340-potassium-atom",
+   "issue": 340,
+   "path": [
+    "sdf"
+   ],
+   "truth": "[K]",
+   "chematic": {
+    "smiles": "[K]",
+    "flagged": [],
+    "canonical": "[K]",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[K]",
+    "canonical": "[K]",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2450-hydroxypyridine",
+   "issue": 2450,
+   "path": [
+    "sdf"
+   ],
+   "truth": "Oc1ccccn1",
+   "chematic": {
+    "smiles": "Oc1ccccn1",
+    "flagged": [],
+    "canonical": "Oc1ccccn1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "Oc1ccccn1",
+    "canonical": "Oc1ccccn1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2450-pyridone",
+   "issue": 2450,
+   "path": [
+    "sdf"
+   ],
+   "truth": "O=c1cccc[nH]1",
+   "chematic": {
+    "smiles": "O=c1cccc[nH]1",
+    "flagged": [],
+    "canonical": "O=c1cccc[nH]1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "O=c1cccc[nH]1",
+    "canonical": "O=c1cccc[nH]1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1165-unspecified-alkene",
+   "issue": 1165,
+   "path": [
+    "sdf"
+   ],
+   "truth": "ClC=CCl",
+   "chematic": {
+    "smiles": "ClC=CCl",
+    "flagged": [],
+    "canonical": "ClC=CCl",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "ClC=CCl",
+    "canonical": "ClC=CCl",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1337-senkirkine-sdf",
+   "issue": 1337,
+   "path": [
+    "sdf"
+   ],
+   "truth": "C/C=C1/C[C@@H](C)[C@@](C)(O)C(=O)OC/C2=C/CN(C)CC[C@@H](OC1=O)C2=O",
+   "chematic": {
+    "smiles": "C\\C=C2\\C[C@H]([C@@](C(=O)OC/C1=C/CN(CC[C@H](C1=O)OC2=O)C)(C)O)C",
+    "flagged": [],
+    "canonical": "C/C=C1/C[C@@H](C)[C@@](C)(O)C(=O)OC/C2=C/CN(C)CC[C@@H](OC1=O)C2=O",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C/C=C\\1/C[C@H]([C@@](C(=O)OCC2=CCN(CC[C@H](C2=O)OC1=O)C)(C)O)C",
+    "canonical": "C/C=C1/C[C@@H](C)[C@@](C)(O)C(=O)OCC2=CCN(C)CC[C@@H](OC1=O)C2=O",
+    "outcome": "changed"
+   }
+  },
+  {
+   "id": "ob1337-senkirkine-cdxml",
+   "issue": 1337,
+   "path": [
+    "cdxml"
+   ],
+   "truth": "C/C=C1/C[C@@H](C)[C@@](C)(O)C(=O)OC/C2=C/CN(C)CC[C@@H](OC1=O)C2=O",
+   "chematic": {
+    "smiles": "C/C=C2/C[C@H]([C@@](C(=O)OC\\C1=C\\CN(CC[C@H](C1=O)OC2=O)C)(C)O)C",
+    "flagged": [],
+    "canonical": "C/C=C1/C[C@@H](C)[C@@](C)(O)C(=O)OC/C2=C/CN(C)CC[C@@H](OC1=O)C2=O",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C/C=C\\1/CC(C(C(=O)OCC2=CCN(CCC(C2=O)OC1=O)C)(C)O)C",
+    "canonical": "C/C=C1/CC(C)C(C)(O)C(=O)OCC2=CCN(C)CCC(OC1=O)C2=O",
+    "outcome": "changed"
+   }
+  },
+  {
+   "id": "ob1293-imine-ez",
+   "issue": 1293,
+   "path": [
+    "sdf"
+   ],
+   "truth": "O=C(S/C(CNc1cc(C(O)O)ccn1)=N/Cc1ccccc1)C1CCNCC1",
+   "chematic": {
+    "smiles": "OC(c1ccnc(c1)NC\\C(=N/Cc2ccccc2)SC(=O)C3CCNCC3)O",
+    "flagged": [],
+    "canonical": "O=C(S/C(CNc1cc(C(O)O)ccn1)=N/Cc1ccccc1)C1CCNCC1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "OC(c1ccnc(c1)NC/C(=N\\Cc1ccccc1)/SC(=O)C1CCNCC1)O",
+    "canonical": "O=C(S/C(CNc1cc(C(O)O)ccn1)=N/Cc1ccccc1)C1CCNCC1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1281-thienopyrimidinone",
+   "issue": 1281,
+   "path": [
+    "sdf"
+   ],
+   "truth": "C[C@@H]1CCc2c(sc3ncn(CC(=O)Nc4sc5c(c4C#N)CCC5)c(=O)c23)C1",
+   "chematic": {
+    "smiles": "c1(c(c2c(s1)CCC2)C#N)NC(=O)Cn5c(=O)c4c3CC[C@@H](C)Cc3sc4nc5",
+    "flagged": [],
+    "canonical": "C[C@@H]1CCc2c(sc3ncn(CC(=O)Nc4sc5c(c4C#N)CCC5)c(=O)c23)C1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "c1(c(c2c(s1)CCC2)C#N)NC(=O)Cn1c(=O)c2c3CC[C@@H](C)Cc3sc2nc1",
+    "canonical": "C[C@@H]1CCc2c(sc3ncn(CC(=O)Nc4sc5c(c4C#N)CCC5)c(=O)c23)C1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1270-opioid-cage",
+   "issue": 1270,
+   "path": [
+    "sdf"
+   ],
+   "truth": "COC12CCC3(CC1C(C)(O)C(C)C)C1Cc4ccc(O)c5c4C3(CCN1CC1CC1)C2O5",
+   "chematic": {
+    "smiles": "c16c2c(c(O)cc1)OC3C7(OC)C(C(C)(O)C(C)C)CC5(C23CCN(CC4CC4)C5C6)CC7",
+    "flagged": [],
+    "canonical": "COC12CCC3(CC1C(C)(O)C(C)C)C1Cc4ccc(O)c5c4C3(CCN1CC1CC1)C2O5",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "c12c3c(c(O)cc1)OC1C4(OC)C(C(C)(O)C(C)C)CC5(C31CCN(CC1CC1)C5C2)CC4",
+    "canonical": "COC12CCC3(CC1C(C)(O)C(C)C)C1Cc4ccc(O)c5c4C3(CCN1CC1CC1)C2O5",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1264-dimethylmercury",
+   "issue": 1264,
+   "path": [
+    "sdf"
+   ],
+   "truth": "[CH3][Hg][CH3]",
+   "chematic": {
+    "smiles": "[Hg](C)C",
+    "flagged": [],
+    "canonical": "[CH3][Hg][CH3]",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[Hg](C)C",
+    "canonical": "[CH3][Hg][CH3]",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1132-tricyclic-lactam",
+   "issue": 1132,
+   "path": [
+    "can",
+    "sdf"
+   ],
+   "truth": "CN1CCN(CC(=O)N2c3ccccc3C(=O)Nc3cccnc32)CC1",
+   "chematic": {
+    "smiles": "c14cccnc1N(C(CN2CCN(CC2)C)=O)c3c(cccc3)C(N4)=O",
+    "flagged": [],
+    "canonical": "CN1CCN(CC(=O)N2c3ccccc3C(=O)Nc3cccnc32)CC1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "CN1CCN(CC1)CC(=O)N1c2ccccc2C(=O)Nc2c1nccc2",
+    "canonical": "CN1CCN(CC(=O)N2c3ccccc3C(=O)Nc3cccnc32)CC1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1126-stibine-macrocycle",
+   "issue": 1126,
+   "path": [
+    "sdf"
+   ],
+   "truth": "[CH3][SbH]1([CH3])[CH2]C2CCCC(C2)[CH2][SbH]([CH3])([CH3])[CH2]C2CCCC(C2)[CH2]1",
+   "chematic": {
+    "smiles": "C[SbH]3(CC1CCCC(C1)C[SbH](CC2CCCC(C2)C3)(C)C)C",
+    "flagged": [],
+    "canonical": "[CH3][SbH]1([CH3])[CH2]C2CCCC(C2)[CH2][SbH]([CH3])([CH3])[CH2]C2CCCC(C2)[CH2]1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C[SbH]1(CC2CCCC(C2)C[SbH](CC2CCCC(C2)C1)(C)C)C",
+    "canonical": "[CH3][SbH]1([CH3])[CH2]C2CCCC(C2)[CH2][SbH]([CH3])([CH3])[CH2]C2CCCC(C2)[CH2]1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2585-silole-selenophene",
+   "issue": 2585,
+   "path": [
+    "sdf"
+   ],
+   "truth": "C1=Cc2csc(C3=c4[se]c5c(ccc6ncccc65)c4=CC3)c2[SiH2]1",
+   "chematic": {
+    "smiles": "C6=Cc5csc(C4=c3[se]c2c(ccc1ncccc12)c3=CC4)c5[SiH2]6",
+    "flagged": [],
+    "canonical": "C1=Cc2csc(C3=c4[se]c5c(ccc6ncccc65)c4=CC3)c2[SiH2]1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C1=Cc2csc(C3=c4[se]c5c(ccc6ncccc56)c4=CC3)c2[SiH2]1",
+    "canonical": "C1=Cc2csc(C3=c4[se]c5c(ccc6ncccc65)c4=CC3)c2[SiH2]1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2398-tetrazole-amide-sdf",
+   "issue": 2398,
+   "path": [
+    "sdf"
+   ],
+   "truth": "Cc1nnnn1[C@@H](Cc1cccc(F)c1)C(=O)Nc1cc2c(=O)[nH]cnc2cc1F",
+   "chematic": {
+    "smiles": "Cc1nnnn1[C@@H](Cc2cccc(F)c2)C(=O)Nc4cc3c(=O)[nH]cnc3cc4F",
+    "flagged": [],
+    "canonical": "Cc1nnnn1[C@@H](Cc1cccc(F)c1)C(=O)Nc1cc2c(=O)[nH]cnc2cc1F",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "Cc1nnnn1[C@@H](Cc1cccc(F)c1)C(=O)Nc1cc2c(=O)[nH]cnc2cc1F",
+    "canonical": "Cc1nnnn1[C@@H](Cc1cccc(F)c1)C(=O)Nc1cc2c(=O)[nH]cnc2cc1F",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2417-bicyclic-amide",
+   "issue": 2417,
+   "path": [
+    "sdf"
+   ],
+   "truth": "O=C(c1cncs1)N1C2CCC1CN(CC1CC3CCC1O3)C2",
+   "chematic": {
+    "smiles": "O=C(c1cncs1)N2C5CCC2CN(CC3CC4CCC3O4)C5",
+    "flagged": [],
+    "canonical": "O=C(c1cncs1)N1C2CCC1CN(CC1CC3CCC1O3)C2",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "O=C(c1cncs1)N1C2CCC1CN(CC1CC3CCC1O3)C2",
+    "canonical": "O=C(c1cncs1)N1C2CCC1CN(CC1CC3CCC1O3)C2",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2361-amidine-mol2",
+   "issue": 2361,
+   "path": [
+    "mol2"
+   ],
+   "truth": "Cn1ccnc1-c1cccc(Oc2cc(C(=O)O)cc(Oc3cc(C(=N)N)ccc3O)n2)c1",
+   "chematic": {
+    "smiles": "C[n]1cc[n][c]1-[c]4ccc[c]([O][c]3c[c]([C](=[O])O)c[c]([O][c]2c[c]([C](=N)N)cc[c]2O)[n]3)c4\tchematic",
+    "flagged": [],
+    "canonical": "Cn1ccnc1-c1cccc(Oc2cc(C(=O)O)cc(Oc3cc(C(=N)N)ccc3O)n2)c1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "Cn1ccnc1c1cccc(Oc2cc(C(=O)[O-])cc(Oc3cc(C(=N)N)ccc3O)n2)c1",
+    "canonical": "Cn1ccnc1-c1cccc(Oc2cc(C(=O)[O-])cc(Oc3cc(C(=N)N)ccc3O)n2)c1",
+    "outcome": "changed"
+   }
+  },
+  {
+   "id": "ob2210-thiazole-vinyl",
+   "issue": 2210,
+   "path": [
+    "sdf"
+   ],
+   "truth": "C(=Cc1c2scnc2cc2ncsc12)c1cncc2ccccc12",
+   "chematic": {
+    "smiles": "C(=Cc2c1scnc1cc3ncsc23)c4cncc5ccccc45",
+    "flagged": [],
+    "canonical": "C(=Cc1c2scnc2cc2ncsc12)c1cncc2ccccc12",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C(=Cc1c2scnc2cc2ncsc12)c1cncc2ccccc12",
+    "canonical": "C(=Cc1c2scnc2cc2ncsc12)c1cncc2ccccc12",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1295-triphenylethylene",
+   "issue": 1295,
+   "path": [
+    "sdf"
+   ],
+   "truth": "C(=C(c1ccccc1)c1ccccc1)c1ccccc1",
+   "chematic": {
+    "smiles": "C(=Cc1ccccc1)(c2ccccc2)c3ccccc3",
+    "flagged": [],
+    "canonical": "C(=C(c1ccccc1)c1ccccc1)c1ccccc1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C(=Cc1ccccc1)(c1ccccc1)c1ccccc1",
+    "canonical": "C(=C(c1ccccc1)c1ccccc1)c1ccccc1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1275-diastereomer-salt",
+   "issue": 1275,
+   "path": [
+    "sdf"
+   ],
+   "truth": "COc1cccc([C@@]2(O)CCCC[C@@H]2CN(C)C)c1.COc1cccc([C@@]2(O)CCCC[C@H]2CN(C)C)c1.Cl",
+   "chematic": {
+    "smiles": "Cl.COc1cccc(c1)[C@@]2(O)CCCC[C@H]2CN(C)C.COc3cccc(c3)[C@@]4(O)CCCC[C@@H]4CN(C)C",
+    "flagged": [],
+    "canonical": "COc1cccc([C@@]2(O)CCCC[C@@H]2CN(C)C)c1.COc1cccc([C@@]2(O)CCCC[C@H]2CN(C)C)c1.Cl",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "Cl.COc1cccc(c1)[C@@]1(O)CCCC[C@H]1CN(C)C.COc1cccc(c1)[C@@]1(O)CCCC[C@@H]1CN(C)C",
+    "canonical": "COc1cccc([C@@]2(O)CCCC[C@@H]2CN(C)C)c1.COc1cccc([C@@]2(O)CCCC[C@H]2CN(C)C)c1.Cl",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2320-ammonia-water-mol2",
+   "issue": 2320,
+   "path": [
+    "mol2"
+   ],
+   "truth": "N.O",
+   "chematic": {
+    "smiles": "N.O\tchematic",
+    "flagged": [],
+    "canonical": "N.O",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "N.O",
+    "canonical": "N.O",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1189-amidyl-radical",
+   "issue": 1189,
+   "path": [
+    "sdf"
+   ],
+   "truth": "CC([NH])=O",
+   "chematic": {
+    "smiles": "CC(=O)[NH]",
+    "flagged": [],
+    "canonical": "CC([NH])=O",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "CC(=O)[NH]",
+    "canonical": "CC([NH])=O",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1168-phenyl-radical",
+   "issue": 1168,
+   "path": [
+    "can"
+   ],
+   "truth": "[c]1ccccc1",
+   "chematic": {
+    "smiles": "c1cc[c]cc1",
+    "flagged": [],
+    "canonical": "[c]1ccccc1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[C]1=CC=CC=C1",
+    "canonical": "[c]1ccccc1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1160-methylene",
+   "issue": 1160,
+   "path": [
+    "sdf"
+   ],
+   "truth": "[CH2]",
+   "chematic": {
+    "smiles": "[CH2]",
+    "flagged": [],
+    "canonical": "[CH2]",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[CH2]",
+    "canonical": "[CH2]",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob740-bracket-ch-aromatic",
+   "issue": 740,
+   "path": [
+    "can"
+   ],
+   "truth": "c1ccccc1",
+   "chematic": {
+    "smiles": "c1ccccc1",
+    "flagged": [],
+    "canonical": "c1ccccc1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "c1ccccc1",
+    "canonical": "c1ccccc1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob711-tetrahydroselenophene",
+   "issue": 711,
+   "path": [
+    "can"
+   ],
+   "truth": "C1CC[Se]C1",
+   "chematic": {
+    "smiles": "C1[Se]CCC1",
+    "flagged": [],
+    "canonical": "C1CC[Se]C1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C1CCC[Se]1",
+    "canonical": "C1CC[Se]C1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob711-selenophene",
+   "issue": 711,
+   "path": [
+    "can"
+   ],
+   "truth": "c1cc[se]c1",
+   "chematic": {
+    "smiles": "c1[se]ccc1",
+    "flagged": [],
+    "canonical": "c1cc[se]c1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "c1ccc[se]1",
+    "canonical": "c1cc[se]c1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob702-deuterated-methanol",
+   "issue": 702,
+   "path": [
+    "can"
+   ],
+   "truth": "[2H]C([2H])([2H])O",
+   "chematic": {
+    "smiles": "C([2H])([2H])([2H])O",
+    "flagged": [],
+    "canonical": "[2H]C([2H])([2H])O",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[2H]C(O)([2H])[2H]",
+    "canonical": "[2H]C([2H])([2H])O",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob657-propranolol-sdf",
+   "issue": 657,
+   "path": [
+    "sdf"
+   ],
+   "truth": "CC(C)NC[C@H](O)COc1cccc2ccccc12",
+   "chematic": {
+    "smiles": "CC(C)NC[C@H](O)COc1cccc2ccccc12",
+    "flagged": [],
+    "canonical": "CC(C)NC[C@H](O)COc1cccc2ccccc12",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "CC(C)NC[C@H](O)COc1cccc2ccccc12",
+    "canonical": "CC(C)NC[C@H](O)COc1cccc2ccccc12",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob635-alanine-can",
+   "issue": 635,
+   "path": [
+    "can"
+   ],
+   "truth": "C[C@H](N)C(=O)O",
+   "chematic": {
+    "smiles": "[C@@H](C(O)=O)(C)N",
+    "flagged": [],
+    "canonical": "C[C@H](N)C(=O)O",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C[C@@H](C(=O)O)N",
+    "canonical": "C[C@H](N)C(=O)O",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob683-halomethane",
+   "issue": 683,
+   "path": [
+    "can"
+   ],
+   "truth": "F[C@H](Cl)Br",
+   "chematic": {
+    "smiles": "Cl[C@@H](F)Br",
+    "flagged": [],
+    "canonical": "F[C@H](Cl)Br",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "F[C@@H](Br)Cl",
+    "canonical": "F[C@H](Cl)Br",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob564-charged-wildcard",
+   "issue": 564,
+   "path": [
+    "sdf"
+   ],
+   "truth": "[*-]C",
+   "chematic": {
+    "smiles": "[*-]C",
+    "flagged": [],
+    "canonical": "[*-]C",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[*-]C",
+    "canonical": "[*-]C",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob564-isotope-wildcard",
+   "issue": 564,
+   "path": [
+    "sdf"
+   ],
+   "truth": "[13*]C",
+   "chematic": {
+    "smiles": "[13*]C",
+    "flagged": [],
+    "canonical": "[13*]C",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[13*]C",
+    "canonical": "[13*]C",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob550-thiophene",
+   "issue": 550,
+   "path": [
+    "can",
+    "can"
+   ],
+   "truth": "c1ccsc1",
+   "chematic": {
+    "smiles": "c1sccc1",
+    "flagged": [],
+    "canonical": "c1ccsc1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "c1cccs1",
+    "canonical": "c1ccsc1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob523-unspecified-centre",
+   "issue": 523,
+   "path": [
+    "sdf"
+   ],
+   "truth": "CC(N)C(=O)O",
+   "chematic": {
+    "smiles": "CC(N)C(=O)O",
+    "flagged": [],
+    "canonical": "CC(N)C(=O)O",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "CC(N)C(=O)O",
+    "canonical": "CC(N)C(=O)O",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob897-butanol-sdf",
+   "issue": 897,
+   "path": [
+    "sdf"
+   ],
+   "truth": "CC[C@H](C)O",
+   "chematic": {
+    "smiles": "C[C@H](O)CC",
+    "flagged": [],
+    "canonical": "CC[C@H](C)O",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C[C@H](O)CC",
+    "canonical": "CC[C@H](C)O",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob785-acetate-salt",
+   "issue": 785,
+   "path": [
+    "sdf"
+   ],
+   "truth": "CC(=O)[O-].[Na+]",
+   "chematic": {
+    "smiles": "CC(=O)[O-].[Na+]",
+    "flagged": [],
+    "canonical": "CC(=O)[O-].[Na+]",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "CC(=O)[O-].[Na+]",
+    "canonical": "CC(=O)[O-].[Na+]",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob759-naphthalene-mol2",
+   "issue": 759,
+   "path": [
+    "mol2"
+   ],
+   "truth": "c1ccc2ccccc2c1",
+   "chematic": {
+    "smiles": "c2cc[c]1cccc[c]1c2\tchematic",
+    "flagged": [],
+    "canonical": "c1ccc2ccccc2c1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "c1ccc2ccccc2c1",
+    "canonical": "c1ccc2ccccc2c1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob749-thiyl-radical",
+   "issue": 749,
+   "path": [
+    "sdf"
+   ],
+   "truth": "C[S]",
+   "chematic": {
+    "smiles": "C[S]",
+    "flagged": [],
+    "canonical": "C[S]",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C[S]",
+    "canonical": "C[S]",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob674-phenylalanine-cdx",
+   "issue": 674,
+   "path": [
+    "cdx"
+   ],
+   "truth": "N[C@@H](Cc1ccccc1)C(=O)O",
+   "chematic": {
+    "smiles": "N[C@@H](Cc1ccccc1)C(=O)O",
+    "flagged": [],
+    "canonical": "N[C@@H](Cc1ccccc1)C(=O)O",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "outcome": "error",
+    "detail": "Invalid output format"
+   }
+  },
+  {
+   "id": "ob671-benzene-mol2",
+   "issue": 671,
+   "path": [
+    "mol2"
+   ],
+   "truth": "c1ccccc1",
+   "chematic": {
+    "smiles": "c1ccccc1\tchematic",
+    "flagged": [],
+    "canonical": "c1ccccc1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "c1ccccc1",
+    "canonical": "c1ccccc1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob338-acetate-cdx",
+   "issue": 338,
+   "path": [
+    "cdx"
+   ],
+   "truth": "CC(=O)[O-]",
+   "chematic": {
+    "smiles": "CC(=O)[O-]",
+    "flagged": [],
+    "canonical": "CC(=O)[O-]",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "outcome": "error",
+    "detail": "Invalid output format"
+   }
+  },
+  {
+   "id": "ob338-nitrobenzene-cdx",
+   "issue": 338,
+   "path": [
+    "cdx"
+   ],
+   "truth": "O=[N+]([O-])c1ccccc1",
+   "chematic": {
+    "smiles": "[O-][N+](=O)c1ccccc1",
+    "flagged": [],
+    "canonical": "O=[N+]([O-])c1ccccc1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "outcome": "error",
+    "detail": "Invalid output format"
+   }
+  },
+  {
+   "id": "ob866-carbazole-sdf",
+   "issue": 866,
+   "path": [
+    "sdf"
+   ],
+   "truth": "c1ccc2c(c1)[nH]c1ccccc12",
+   "chematic": {
+    "smiles": "c1ccc3c(c1)[nH]c2ccccc23",
+    "flagged": [],
+    "canonical": "c1ccc2c(c1)[nH]c1ccccc12",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "c1ccc2c(c1)[nH]c1ccccc21",
+    "canonical": "c1ccc2c(c1)[nH]c1ccccc12",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1017-sulfoxide-centre",
+   "issue": 1017,
+   "path": [
+    "can"
+   ],
+   "truth": "C[S@](=O)c1ccccc1",
+   "chematic": {
+    "smiles": "[S@](=O)(c1ccccc1)C",
+    "flagged": [],
+    "canonical": "C[S@](=O)c1ccccc1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "C[S@](=O)c1ccccc1",
+    "canonical": "C[S@](=O)c1ccccc1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob3000-benzene-sdf",
+   "issue": 3000,
+   "path": [
+    "sdf"
+   ],
+   "truth": "c1ccccc1",
+   "chematic": {
+    "smiles": "c1ccccc1",
+    "flagged": [],
+    "canonical": "c1ccccc1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "c1ccccc1",
+    "canonical": "c1ccccc1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1255-tartrate-salt",
+   "issue": 1255,
+   "path": [
+    "can"
+   ],
+   "truth": "CNC[C@H](O)c1ccc(O)c(O)c1.O=C(O)[C@H](O)[C@@H](O)C(=O)O",
+   "chematic": {
+    "smiles": "O[C@H]([C@H](C(O)=O)O)C(=O)O.O[C@H](c1cc(O)c(O)cc1)CNC",
+    "flagged": [],
+    "canonical": "CNC[C@H](O)c1ccc(O)c(O)c1.O=C(O)[C@H](O)[C@@H](O)C(=O)O",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "O[C@H]([C@H](C(=O)O)O)C(=O)O.CNC[C@@H](c1ccc(c(c1)O)O)O",
+    "canonical": "CNC[C@H](O)c1ccc(O)c(O)c1.O=C(O)[C@H](O)[C@@H](O)C(=O)O",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1989-isotopic-stars",
+   "issue": 1989,
+   "path": [
+    "can"
+   ],
+   "truth": "*C([1*])(F)C(=O)c1ccc(-c2cccc(C(=O)NCc3cccc4ccccc34)c2)cc1",
+   "chematic": {
+    "smiles": "[*]C(F)(C(=O)c1ccc(cc1)c4cc(C(NCc3cccc2ccccc23)=O)ccc4)[1*]",
+    "flagged": [],
+    "canonical": "*C([1*])(F)C(=O)c1ccc(-c2cccc(C(=O)NCc3cccc4ccccc34)c2)cc1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "O=C(c1cccc(c1)c1ccc(cc1)C(=O)C(F)(*)[1*])NCc1cccc2c1cccc2",
+    "canonical": "*C([1*])(F)C(=O)c1ccc(-c2cccc(C(=O)NCc3cccc4ccccc34)c2)cc1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob2451-sulfoxide-lone-pair",
+   "issue": 2451,
+   "path": [
+    "sdf"
+   ],
+   "truth": "C[S@@](=O)c1ccccc1",
+   "chematic": {
+    "smiles": "[S@](=O)(C)c1ccccc1",
+    "flagged": [],
+    "canonical": "C[S@@](=O)c1ccccc1",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[S@](=O)(C)c1ccccc1",
+    "canonical": "C[S@@](=O)c1ccccc1",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1769-mass-delta-mol",
+   "issue": 1769,
+   "path": [
+    "smi"
+   ],
+   "truth": "[13CH3]O",
+   "chematic": {
+    "smiles": "[13CH3]O\ttest",
+    "flagged": [],
+    "canonical": "[13CH3]O",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[13CH3]O",
+    "canonical": "[13CH3]O",
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "ob1327-cml-hydrogen-count",
+   "issue": 1327,
+   "path": [
+    "smi"
+   ],
+   "truth": "[Si][Si]",
+   "chematic": {
+    "smiles": "[Si][Si]",
+    "flagged": [],
+    "canonical": "[Si][Si]",
+    "outcome": "preserved",
+    "silent": false
+   },
+   "openbabel": {
+    "smiles": "[Si][Si]",
+    "canonical": "[Si][Si]",
+    "outcome": "preserved"
+   }
+  }
+ ]
+}

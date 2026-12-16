@@ -24,6 +24,9 @@
 //! - Public constructors reject `NaN`/`Infinity` rather than propagate them.
 //! - Deterministic output ordering everywhere (no float-keyed sorts).
 
+/// Cargo package version of this build, for recording provenance.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 pub mod error;
 pub mod fingerprint;
 pub mod lattice;

@@ -8,8 +8,284 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Ring augmentation for aromaticity perception adds at most 128 rings to the
+  SSSR, so it returns on dense ring systems (a complete bipartite graph, or a
+  misread bond table read as MOL) instead of growing through every cycle of
+  one size. Molecules are unaffected: over the repository's SMILES corpora it
+  adds at most 17.
+
+## [1.3.7] - 2026-12-14
+
+### Added
+
+- Rust can compare two coordinate sets under a fixed atom mapping, with
+  optional atom weights and per-atom displacement statistics. It can also
+  screen conformer ensembles for geometry and stereo with explicit work
+  limits, and report checked torsion distributions and search completeness.
+- Checked XYZ and PDB writers report or refuse unrepresentable coordinates
+  and fields. The MOL2 audit reports input problems, and the SDF conformer
+  interchange preserves record identity and provenance.
+- Rust can inspect fingerprint index snapshots before reuse and scan them
+  with bounded memory. The Lite WASM package exposes bounded SMARTS matching
+  and more descriptors for browser search.
+
+### Fixed
+
+- Prepared fingerprint indexes again use population buckets to accelerate
+  Tanimoto searches. Threshold boundary decisions and hit order are preserved.
+- Explorer streams SMILES files in bounded batches with source line numbers.
+  CSV imports, exports, worker replies and similarity results are checked
+  more closely, including invalid and incomplete input.
+- Checked conversion reports more metadata fields. XYZ, PDB and MOL2 readers
+  reject malformed numeric fields or unsafe input sizes. CIF extraction
+  handles skewed cells more carefully, and periodic geometry reports
+  ambiguous bond images.
+- MCS stops when its search budget is exhausted and reports incomplete work
+  as such. SVG preflight uses the rendered label geometry, and 2D layout
+  improves spacing at narrow forks.
+
+### Validation
+
+- Exact-match, near-threshold similarity, MCS, CIF, MOL2 and 3D benchmarks
+  validate input identity, result accounting and failure states. Published
+  1.3.6 measurements remain attributed to the measured artifacts.
+
+## [1.3.6] - 2026-12-13
+
+### Highlights
+
+This release adds RDKit-compatible MHFP and SECFP fingerprints, bulk
+2D descriptors in Python, and constrained 3D workflows in WASM. It also
+improves molecule comparison, checked conversion, crystal input validation,
+and Explorer import diagnostics.
+
+### Added
+
+- Checked conversion can require title, property or coordinate preservation.
+  CLI, Python and WASM accept policy suffixes such as `strict+properties`.
+  Rust callers can use `HubCheckOptions` with
+  `hub_convert_checked_with_options`.
+
+- `chematic-crystal` exposes signed lattice volume and an exact basis
+  permutation to a right-handed `PeriodicStructure`. `chematic-crystal` and
+  `chematic-core` expose their Cargo package versions via `VERSION`.
+
+- RDKit-identical MHFP and SECFP: `chematic_fp::rdkit_mhfp` / `rdkit_secfp`
+  and Python `Mol.rdkit_mhfp`, `Mol.rdkit_secfp`, `Mol.rdkit_secfp_numpy`,
+  `Mol.rdkit_mhfp_shingles` (`rdMHFPFingerprint.MHFPEncoder` `EncodeMol`,
+  `EncodeSECFPMol`, `CreateShinglingFromMol`, RDKit 2026.09; all options).
+  The shingle SMILES come from a port of `pathToSubmol` + `MolToSmiles` on
+  the RDKit model (`chematic_smiles::rdkit::rdkit_mhfp_shingling`), with
+  ring shingles from the relevant cycles. Identical to RDKit 2026.09.3 on
+  rdkit-js 10k, stress-v1 and the ChEMBL 5k corpus, also for all-H-explicit
+  spellings (`scripts/validation/rdkit_mhfp_secfp_parity.py`).
+  `normalize_hydrogens=True` (opt-in) rewrites the molecule as RDKit's
+  canonical SMILES first, so explicit-hydrogen spellings (`[CH3]`, molfile H
+  counts) give one fingerprint (RDKit discussion 9989).
+- `chematic.bulk.rdkit_descriptors(molecules, names=None)`: RDKit's 217 2D
+  descriptors for SMILES strings and/or `Mol` objects in parallel with the
+  GIL released, returning `(names, values, valid)`. Rows stay aligned with
+  the input: an unparsable SMILES or `None` gives a NaN row (RDKit
+  discussion 9703). About 3x faster than a Python loop over
+  `Mol.rdkit_descriptors` on 4 cores.
+- MCP tool `compare_smarts`: for an old and a new SMARTS and up to 100
+  `{id, smiles}` rows, the ids the rewrite gains and loses (each with the
+  smallest example), the both/neither counts, and undetermined rows with the
+  reason (invalid molecule, old or new match limit). Each row is matched as
+  `smarts_match` matches it; invalid queries and duplicate ids refuse the
+  request.
+- WASM `MolHandle.rdkit_mmff_energy(coords_json, variant)` and
+  `rdkit_mmff_optimize_json(coords_json, max_iters, variant)`: RDKit-compatible
+  MMFF94/MMFF94s energy and `MMFFOptimizeMolecule` at caller coordinates, the
+  same kernels as Python `Mol.rdkit_mmff_energy` / `rdkit_mmff_optimize`.
+- RDKit `EmbedParameters` `SetBoundsMat`, `boundsMatForceScaling` and
+  `SetCPCI` for RDKit-compatible embedding: `RdkitEmbedExtraOptions`
+  `bounds_matrix` / `bounds_mat_force_scaling` / `cpci` and Python
+  `Mol.rdkit_embed` / `rdkit_embed_multiple_confs` keywords `bounds_matrix`,
+  `bounds_mat_force_scaling` and `cpci={(i, j): charge_product}`. As in RDKit a
+  user bounds matrix is used without smoothing, must match the atom count and
+  is ignored for multi-fragment molecules. Against RDKit 2026.09.3 (seed 42,
+  300 single-fragment molecules from the RDKit.js 10k corpus, 100 per option)
+  coordinates agree within 0.01 Å for 100/100 in each lane.
+- WASM `MolHandle` bindings for RDKit-compatible coordinate-map embedding,
+  conformer RMS pruning and restrained force fields:
+  `rdkit_embed_with_coord_map_json`, `rdkit_constrained_embed_json`,
+  `rdkit_embed_multiple_confs_json` (optional `pruneRmsThresh` and coordinate
+  map), `rdkit_prune_conformers_by_rms_json` and
+  `rdkit_force_field_optimize_json` (MMFF94/MMFF94s/UFF with fixed points and
+  distance, angle, torsion and position restraints, the JSON form of Python's
+  `MolecularForceField`). Against RDKit 2026.09.3 on 60 molecules: restrained
+  MMFF94 and UFF energies before and after minimization agree for 60/60
+  (relative 1e-4, same status) and RMS pruning keeps the same conformers for
+  60/60.
+
+### Changed
+
+- High-threshold similarity searches can screen impossible Tanimoto matches
+  with exact bounds. Boundary hits and result ordering are preserved.
+- Explorer retains SDF properties and stereo warnings and includes source
+  line numbers and parse diagnostics in import results.
+
+### Fixed
+
+- Checked conversion rejects aliased input and output paths and refuses to
+  resume when the supplied input ends before the recorded checkpoint.
+- Parsers reject unsafe count fields and nonfinite inputs in CIF and POSCAR.
+  Crystal and trajectory calculations add bounds and finite-result checks.
+- Random SMILES preserves unspecified bond stereo, and atom renumbering
+  preserves vacant slots in non-tetrahedral stereo.
+
+- Python `find_mcs` and `find_mcs_checked` preserve matched formal charges
+  and isotope labels in the returned molecule, including isotope wildcards
+  with additional atom constraints. With `match_chiral_tag`, they also
+  preserve absolute tetrahedral stereo whose four ligands still define
+  a stereocenter in the result.
+
+- `mhfp` / `mhfp_config` (chematic's own MinHash fingerprint) gave different
+  values for the same molecule written with redundant hydrogen brackets
+  (`CC(=O)O` vs `[CH3]C(=O)[OH]`, Tanimoto 0.74): a hydrogen count that
+  valence inference would give is now ignored when building fragment
+  shingles. Values for inputs without such brackets are unchanged.
+- Molecule diff now reports reversed dative bond directions as changes and
+  verifies aromatic/Kekulé equivalence per bond instead of masking changed
+  bond orders or treating dative, triple or zero-order bonds as aromatic.
+- IUPAC names: a ketone or aldehyde carbon on an acid/amide chain is now part
+  of the parent chain and cited as `oxo` (`4-oxo-4-phenylbutanoic acid`, not
+  `3-benzoylpropanoic acid`; `3-oxobutanoic acid`, not `acetylacetic acid`).
+  Prefixes that alphabetize alike (`butyl`, `tert-butyl`) and symmetric
+  chains now get one fixed numbering (`1-butyl-4-tert-butylbenzene`,
+  `2-bromo-4-chloropentane`) whatever the atom order.
+- V2000 MOL/SDF output preserves representable non-node hydrogen counts on
+  unlabeled wildcard atoms using the atom valence field.
+- `iupac_name_stereo`: meso compounds no longer change name with atom order
+  (`(2R,3S)-butane-2,3-diol` every time, never `(2S,3R)`), and
+  pseudoasymmetric centres get lowercase `r`/`s`
+  (`(2R,3r,4S)-pentane-1,2,3,4,5-pentaol`), matching RDKit's `rdCIPLabeler`.
+- Molecule diff and checked conversion now detect changed non-node hydrogen
+  counts on wildcard atoms instead of reporting them as preserved.
+- CIF symmetry operations written with decimal translations (`-x,y+0.5,-z+0.5`)
+  are read: a decimal within 1e-3 of a fraction with denominator 1, 2, 3, 4,
+  6, 8 or 12 counts as that fraction. Other decimals are still refused.
+- Python `Mol.atom_table` and its RDKit-compatible atom wrapper now report
+  wildcard atoms as `*` with atomic number 0, including their stored H count.
+- `cif_molecules` (found on the consumed COD v2 set): a Be, group 13, 14
+  or 15 centre bonded past its highest valence is an "ate" anion (PF6-,
+  AlR4-, SiO5-, SnS6 2-, BeCl4 2-) instead of an RDKit-invalid neutral
+  atom; a THF, water or alcohol O coordinated to a metal keeps the metal
+  bond instead of losing it to the O bond limit; a Cl/Br/I bonded to a
+  non-halogen has no halogen–halogen bond (disordered solvent images);
+  molecules with more than 32 independent rings get no stereo marks, which
+  ends two runs past 120 s / 4 GB.
+- The chematic atom-record MolJSON reader and writer now retain wildcard atoms
+  as `"element": "*"` instead of writing the internal carbon placeholder.
+- RDKit-compatible MMFF94 typing now follows RDKit 2026.09 for halogens:
+  2-coordinate or charged iodine, iodide and other non-terminal halogens are
+  left untyped (MMFF94 setup fails, as `MMFFHasAllMoleculeParams` is False
+  in RDKit), isolated neutral halogens take the halide type, and the
+  perchlorate chlorine type needs four oxygen neighbours. Found by the new
+  cross-platform 3D lane (RDKit.js 10k sample row `[I]1C2=C(C=CC=C2)C3=C1C=CC=C3`).
+- RDKit-compatible RMS pruning (`rdkit_prune_conformers_by_rms`,
+  `prune_rms_thresh`) now treats rings written in Kekulé form as aromatic, as
+  RDKit's sanitized self-match does, so ring flips count as symmetric. On 300
+  molecules from the RDKit.js 10k corpus (10 conformers, thresholds 0.5 and
+  1.0 Å) the kept conformers match RDKit 2026.09.3 for 599/600 cases (514
+  before); the remaining case is a perchlorate salt.
+
+### Validation
+
+- Compare standard InChI and InChIKey across the published Python wheel,
+  npm package and crates.io CLI for the fixed release corpus.
+- The million-molecule SMARTS, Morgan and TPSA comparison now includes
+  measurements from the published **1.3.5** macOS arm64 wheel. See the
+  [measurement record](benchmarks/2026-12-13-wheel-135/README.md).
+
+- `cross-platform-rdkit-parity.yml` gains a 3D lane: on Linux, macOS arm64
+  and Windows runners, seeded ETKDGv3 coordinates (seed 42, within 0.01 Å),
+  MMFF94 energy at RDKit's coordinates and `MMFFOptimizeMolecule` from them
+  are compared with the same-platform RDKit 2026.09.3 wheel on a 500-row
+  RDKit.js 10k sample, and the WASM package is compared with Linux RDKit on
+  the same inputs (`scripts/validation/rdkit_3d_platform_parity.py`,
+  `rdkit_3d_wasm_parity.cjs`). First results: Windows matches RDKit exactly
+  (ETKDG 492/492, MMFF energy 492/492, MMFF optimize 479/479, maximum
+  difference 0). On macOS arm64, MMFF energies agree for 492/492 (within
+  1e-11), but seeded coordinates agree for only 206/492 and optimized
+  coordinates for 469/479: RDKit's clang build fuses multiply-adds where the
+  compiler chooses. There, only energies are gated. A smoothed-bounds lane
+  shows where the paths first diverge: bounds are bit-identical on Linux and
+  Windows (492/492) but on macOS arm64 only 8/492 (differences up to
+  1.4e-14 Å). The WASM build matches MMFF energies 492/492 (within 2e-13).
+
+## [1.3.5] - 2026-12-11
+
+### Compatibility
+
+Three default behaviours change (details under Changed), and one npm package
+is new.
+
+- The pure-Rust InChI fallback now marks its output non-standard
+  (`InChI=1/`, InChIKey characters 24-25 `NA`). Standard InChI from the IUPAC
+  library (`native-inchi`, now also in WASM) is unchanged; see
+  [InChI migration](docs/reference/inchi-migration.md).
+- x86-64 wheels and binaries target x86-64-v2 (hardware POPCNT); CPUs older
+  than x86-64-v2 can no longer run them.
+- WASM SMARTS matching checks query isotopes by default, as RDKit does; pass
+  `{"useIsotopes": false}` for the previous behaviour.
+- `@kent-tokyo/chematic-lite`: a small browser WASM build with the same
+  results as `@kent-tokyo/chematic` for SMILES, SMARTS, fingerprints,
+  common descriptors and 2D SVG.
+
 ### Performance
 
+- `SmartsSet` target screening is cheaper: bond classes are evaluated once
+  per distinct bond order instead of per bond, label-pair edge counts use a
+  dense table instead of hashed keys when the set has at most about 100
+  distinct atom labels, two-bond path filtering uses a bit set, and atom
+  degree and hydrogen count come from one neighbour pass. With the release
+  build profile, 2,000 ChEMBL molecules (parse + match against 100 PAINS
+  patterns) take 7% fewer instructions. Matches are unchanged against main on
+  36k molecules for both the 100-pattern set and the 480-pattern PAINS
+  catalog plus 20 extra patterns.
+- RDKit-model gate and ring work trimmed: the parse-time check of whether a
+  molecule needs RDKit's own sanitization judges two-ring aromatic systems
+  (indole, quinoline, purine, ...) ring by ring from their three paths
+  instead of a breadth-first search per aromatic bond; relevant-cycle path
+  enumeration reuses one path buffer; and the RDKit-model aromaticity pass
+  checks each fused ring subset with reusable scratch instead of fresh
+  per-subset tables. With the release build profile, on 2,000 ChEMBL
+  molecules (parse + op) parsing takes 5%, TPSA 6%, RDKit Morgan 4% and
+  100-PAINS `SmartsSet` matching 3% fewer instructions; which molecules take
+  the RDKit-model path, aromatic views, TPSA, fingerprints and SMARTS
+  matches are unchanged on 36k molecules.
+- SMILES parsing no longer allocates a string per atom symbol or hashes
+  ring-closure labels (labels below 100 use a direct table): parsing 2,000
+  ChEMBL molecules takes 14% fewer instructions. RDKit-parity aromaticity
+  checks which ring subsets of a fused system are connected with a table
+  built once per system instead of regrouping each subset's bonds: RDKit
+  Morgan and 100-PAINS `SmartsSet` matching take 8% and 7% fewer
+  instructions. Parsed molecules, aromatic views, TPSA, fingerprints and
+  SMARTS matches are unchanged.
+- RDKit-parity aromaticity reads the ring of every ring system that is a
+  single simple cycle straight off the graph and runs the relevant-cycle
+  search only over the remaining fused systems. On 2,000 ChEMBL molecules
+  (parse + descriptor) TPSA takes 6% and RDKit Morgan 5% fewer
+  instructions, and Kekulé-written inputs 17% fewer for perception; every
+  aromatic view, TPSA, fingerprint and SMARTS result is unchanged.
+- `SmartsSet` counts only the bond and two-bond-path features that some
+  pattern in the set needs, in a dense per-set slot array instead of a
+  per-molecule hash map, and classifies each target bond once. Matching 100
+  PAINS patterns over 2,000 ChEMBL molecules (parse + perception + match)
+  takes 18% fewer instructions; the matching indices are unchanged.
+- SMILES parsing reserves the atom and bond arrays from the input length
+  (letters bound the atoms, ring-closure digits the extra bonds), removing
+  repeated growth: 11% fewer instructions for parse alone on the same
+  2,000 molecules, same molecules out.
+- x86-64 wheels and binaries built from this repository target x86-64-v2
+  (SSE4.2 and POPCNT; every x86-64 CPU since 2009). Bit counts now use the
+  hardware instruction: Tanimoto threshold search over 50,000 fingerprints
+  is about 3.6x faster. CPUs older than x86-64-v2 can no longer run the
+  published x86-64 wheels; building from the sdist still works there.
 - `sa_score` no longer builds the full ring descriptor bundle (rotatable
   bonds, HBA, aromatic rings, ring families) for the three ring values it
   reads; about 1.6x faster per molecule, scores bit-identical. This undoes
@@ -31,6 +307,149 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Python `chematic.bulk.rdkit_tpsa(smiles, n_threads=None)` and
+  `chematic.bulk.rdkit_morgan(smiles, radius=2, nbits=2048,
+  include_chirality=False, n_threads=None)` parse and compute straight from
+  SMILES with the GIL released, without a `Mol` per row; values equal
+  `Mol.rdkit_tpsa` and `Mol.rdkit_ecfp_config`, `None` marks a SMILES that
+  does not parse. The million-row workflow also times these APIs and
+  `SmartsSet.get_matches_smiles` on one thread and on all cores, and checks
+  their output row by row against the per-row worker.
+- RDKit `EmbedParameters` `trackFailures`, `timeout` and
+  `enableSequentialRandomSeeds` for RDKit-compatible embedding: Python
+  `track_failures=True` makes `Mol.rdkit_embed` / `rdkit_embed_multiple_confs`
+  return `(result, failures)` with RDKit's `GetFailureCounts()` per
+  `EmbedFailureCauses` name; Rust `rdkit_embed_molecule_tracked` /
+  `rdkit_embed_multiple_confs_tracked` and `RDKIT_EMBED_FAILURE_CAUSES`.
+  Conformer seeds that overflow `(i + 1) * randomSeed` now use RDKit's folded
+  hash in these functions instead of an error. Against RDKit 2026.09.3: failure
+  counts identical on 782/782 RDKit.js 10k rows (seed 42), and 81/81
+  four-conformer ensembles with sequential seeds (half with random
+  coordinates) plus failure counts.
+- Space-group table: `chematic_mol::space_group` / `chematic.space_group`
+  map Hermann-Mauguin names (full, short, `P2(1)/c`, `R -3:H`), IT numbers
+  and Hall symbols to the 530 International Tables settings plus 34 common
+  extras, with operations generated from the Hall symbol. All 564 operation
+  sets equal gemmi 0.7.5's; the 530 standard ones also equal spglib 2.8.0's.
+  Names that fit several settings (unstated origin choice) are refused with
+  the candidates listed. See `docs/reference/space-groups.md`.
+- `cif_molecules` now fills the cell of a CIF that declares its space
+  group but lists no operations (Hall symbol, else name, else a number with
+  one standard setting; rhombohedral axes from the cell) instead of
+  refusing it; `space_group_table = false` restores the refusal. New
+  `parse_cif_periodic_structure_with_space_group` does the same for
+  periodic structures, and `write_cif_periodic_structure_with_space_group`
+  writes an asymmetric unit with its space-group name, Hall symbol and
+  operation list.
+- BigSMILES copolymers: `read_bigsmiles` / `AnnotatedMol.from_bigsmiles`
+  convert a stochastic object with several repeat units into a `COP`
+  S-group (`SUBTYPE RAN`) with one child `SRU` per unit, and
+  `write_bigsmiles` / `to_bigsmiles` write such a molecule (or one read from
+  a MOL block) back. RDKit 2026.09.3 reads the written V2000/V3000 blocks
+  with the same S-groups, and its V3000 output converts back (10/10 cases).
+- RDKit `EmbedParameters` `useRandomCoords`, `boxSizeMult`, `randNegEig`,
+  `optimizerForceTol` and `basinThresh` for RDKit-compatible embedding:
+  Python `Mol.rdkit_embed` / `rdkit_embed_multiple_confs` keyword arguments of
+  the same names, Rust `RdkitEmbedExtraOptions` with
+  `rdkit_embed_molecule_ext` / `rdkit_embed_multiple_confs_ext`. Random starts
+  embed in four dimensions, run the fourth-dimension minimization and use
+  `basinThresh = 1e8`, as RDKit does. Against RDKit 2026.09.3 (seed 42,
+  RDKit.js 10k sample): 179/180 single embeddings within 0.01 Å (the miss is
+  a salt whose two-fragment embedding already differs without random
+  coordinates) and 40/40 three-conformer ensembles (seed 7).
+- MCP tool `explain_smarts`: why a SMARTS pattern does or does not match a
+  molecule, with the causing conditions, the target atoms and bonds where
+  they fail, and alternative SMARTS re-checked with `smarts_match`. The match
+  decision is `smarts_match`'s own (no aromaticity re-perception); on the 319
+  explainer fixtures and 24 fixed feature cases (aromatic, Kekulé, ring,
+  isotope, stereo, recursive) every decided case agrees with `smarts_match`.
+- MCP tool `find_mcs_checked`: the `find_mcs` result plus `search_status`
+  (`exhaustive`, `timed_out`, `resource_limited`), so a client can tell a
+  proven maximum from the best candidate found before the 5-second or
+  search-node limit, and an empty result with no common atom from one cut
+  off before any candidate. `find_mcs`'s description now states that it may
+  return such a candidate.
+- `chematic_chem::smarts_stereo::stereo_determination`, Python
+  `Mol.stereo_determination` and CLI `chematic stereo-determination`: does a
+  chiral SMARTS match every, some or none of the stereoisomers a molecule
+  with unassigned stereo stands for (RDKit `EnumerateStereoisomers`
+  semantics); for "some", one matching and one non-matching isomer, the
+  explanation of the miss and the input atoms to check. Same answer as RDKit
+  2026.09.3 on 4,093 corpus cases.
+- `chematic_smarts::compare_smarts_rewrite` / `SmartsRewrite`, Python
+  `chematic.compare_smarts_rewrite`, CLI `chematic smarts-diff OLD NEW FILE`
+  and WASM `compare_smarts_rewrite_json`: which molecules a SMARTS rewrite
+  gains and loses, with counts and the smallest example of each direction
+  explained by `explain_substructure`.
+- Open Babel issue reproducer set: 92 conversion cases from 75 Open Babel
+  issues with an RDKit-refereed runner
+  (`validation/openbabel_issue_repros/`). chematic 90 preserved, 0 silent
+  changes; Open Babel 3.2.1 77 preserved.
+- Python `chematic.diff_molecules` / `chematic.convert_checked` and WASM
+  `diff_molecules_json` / `convert_checked_json`: the aspect-by-aspect
+  comparison and checked conversion from Rust.
+- `chematic diff A B`: compare two files record by record (any readable
+  formats) and list the differing aspects; exit 1 when any record differs.
+- `chematic convert --checked` now works for every output format chematic
+  can read back: each record is written, read back and compared; accepted
+  records are written, with `--policy`, `--on-error stop|continue`,
+  `--report` (JSON Lines), `--rejected` (source text of rejected records),
+  `--checkpoint`/`--resume` and order-preserving `--jobs`. Exit status 0 /
+  1 / 2 / 3 for all accepted / some rejected / argument error / I/O error.
+  `--checked` alone with MOL2 output is unchanged.
+- `chematic_mol::chem_diff::diff_molecules`: compare two molecules aspect
+  by aspect (atoms, connectivity, bond orders, charges, hydrogens, isotopes,
+  tetrahedral and double-bond stereo, atom maps) with statuses
+  `preserved` / `normalized` / `inferred` / `unverified` / `lost` /
+  `changed`, independent of atom order and spelling.
+- `hub_convert_checked`: convert through the format hub and check every
+  record by writing it alone, reading it back and comparing it with the
+  source; `strict`, `allow_loss` and `report_only` policies, per-record
+  reasons, and title / data-field / coordinate reports.
+- `chematic validate` (CLI), `chematic.validate_sdf` (Python) and
+  `chematic_mol::sdf_validate` (Rust): check every record of an SDF file
+  (plain or gzip) and report accepted / accepted-with-warnings / rejected
+  with issue codes (`malformed_record`, `invalid_valence`,
+  `kekulization_failure`, ...), 1-based line and byte offset. Bad records
+  never stop the run, memory does not grow with the record count, accepted
+  and rejected records are written as their exact source text, runs can be
+  checkpointed and resumed, and the CLI exits 0 / 1 / 2 / 3 for all
+  accepted / some rejected / argument error / I/O error.
+- SMARTS mismatch explanation (`chematic_smarts::explain_substructure`,
+  `explain_smarts`): when a SMARTS query does not match, reports which
+  query-atom and query-bond conditions block it. Each atom expression is
+  split into its AND terms (element, aromaticity, bond order, H count,
+  charge, chirality and E/Z bonds, ring terms, isotope, D/X/d, valence,
+  hybridization, z/Z, recursive SMARTS); a query atom no target atom
+  satisfies gets a per-term census, and dropping one, two or three terms at
+  a time finds the smallest relaxations that match, with the values the
+  target has there and a matching alternative query (`[C]` on benzene ->
+  `[c]`). Recursive SMARTS are explained again at their root. Status is
+  `matched`, `explained`, `unexplained`, `unsupported` or `limit_exceeded`
+  (attempt limit and per-search visit budget). Every relaxed or alternative
+  SMARTS in a report was re-parsed and searched again before it is shown.
+  Plain-text summary and JSON. Ordinary matching is unchanged.
+- Python `Mol.explain_substructure` / `Mol.explain_substructure_svg`
+  (`SubstructureExplanation` with `status`, `summary`, `causes`, `to_dict`),
+  CLI `chematic substructure SMILES SMARTS --explain`, WASM
+  `explain_substructure_json` / `explain_substructure_svg`: the SMARTS
+  mismatch explanation from every binding, one shared JSON document. The
+  SVG draws atoms and bonds where a dropped condition failed in red and the
+  rest of the embedding in green, with atom indices. See
+  `docs/reference/smarts-explain.md`.
+- `chematic_smarts::query_to_smarts`: writes any parsed SMARTS query back
+  as SMARTS (all atom and bond primitives, `;`/`,`/`&`/`!` precedence,
+  tetrahedral parity, ring closures, atom maps).
+
+- New npm package `@kent-tokyo/chematic-lite` (crate `chematic-wasm-lite`,
+  not on crates.io): a small browser build with SMILES parsing, canonical
+  SMILES, SMARTS search (single pattern and `SmartsSet`), ECFP4/MACCS and
+  Tanimoto, common descriptors and 2D SVG depiction. Each function gives the
+  same result as the full package's (checked in CI). The `.wasm` is about
+  0.75 MB gzipped against 4.8 MB for the full package; on a 10 Mbps
+  connection in headless Chromium the first SMARTS result appears after
+  about 0.8 s instead of 3.9 s.
+
 - RDKit 2027.03 preview (opt-in): `chematic_smiles::rdkit::RdkitRelease`
   with `with_rdkit_release`, `rdkit_smiles_for_release` and
   `rdkit_canonical_smiles_for_release`. `Rdkit2027_03Preview` reproduces
@@ -45,7 +464,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   atoms across cell boundaries, keeps the major disorder part, merges
   symmetry-generated rows that a file lists again, reports polymeric /
   framework components separately with their dimensionality, and gives each
-  molecule its copies per cell. Development set (101 PyXtal/CrystaLattE
+  molecule its copies per cell. Metal contacts are dative bonds with the
+  metal charged per anionic donor; oxoanions, halide ligands and O/N with
+  unlocated hydrogens are settled instead of left as radicals; overlapping
+  partial-occupancy sites the disorder tags leave unresolved (untagged
+  alternatives, groups split across assemblies, disorder across a symmetry
+  element) keep one alternative. Development set (101 PyXtal/CrystaLattE
   CIFs): moiety formulas equal in 31 of 32 checkable files (the other file's
   moiety formula is wrong), Open Babel 3.1.1 in 24. A pre-registered COD
   unseen-set check is in
@@ -176,6 +600,68 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   inputs on such ring systems still raise.
 
 ### Changed
+- MCS from Python and WASM: when `timeout_ms` / `timeoutMs` is given and no
+  node limit is, the timeout alone bounds the search, as in RDKit `FindMCS`.
+  Before, the default one-million-node cap stopped hard pairs after 0.2-0.5 s
+  with a `resource_limit` error long before the timeout. On the 200 ChEMBL
+  pairs of the toolkit-landscape aligned MCS lane, the 3 pairs only RDKit
+  finished now finish in 0.4-1.8 s with RDKit's atom and bond counts (RDKit
+  1.8-9.8 s), and 5 more pairs that neither finished before now finish
+  under the 10 s timeout. An explicit `max_search_nodes` still applies.
+
+- IUPAC names cover many more structures (#1907): a general namer, used
+  when the specific ones refuse, handles one benzene ring plus saturated
+  chains with acid, amide, alcohol and amine parents, compound prefixes
+  (`2-methylpropyl`, `propan-2-yl`, `tert-butyl`, `2-aminoethyl`,
+  `4-(2-methylpropyl)phenyl`, `acetyloxy`, alkoxy, phenoxy, acyl, carboxy,
+  carbamoyl), N-substituted amides, esters with any alkyl/aryl part, urea and
+  1:1 salts (`sodium acetate`, `potassium chloride`). Of the 30 common
+  molecules in #1907, 22 are named (was 14); aspirin is
+  `2-(acetyloxy)benzoic acid`, ibuprofen
+  `2-[4-(2-methylpropyl)phenyl]propanoic acid`, paracetamol
+  `N-(4-hydroxyphenyl)acetamide`, dopamine
+  `4-(2-aminoethyl)benzene-1,2-diol`, alanine `(S)-2-aminopropanoic acid`.
+  On 29k corpus molecules 544 are named (was 434) and 538 of them parse back
+  with OPSIN 2.8 to the same standard InChI (was about 170).
+- IUPAC names refuse what they used to misname: isotopes, radicals, dummy
+  atoms, charged single molecules (`[O-]c1ccccc1` was `phenol`), atoms above
+  their standard valence, branched ester alcohol parts (`hexyl acetate` for a
+  branched hexyl), 10-membered aromatic rings (`naphthalene`) and diazines
+  other than pyrimidine (now `pyrazine` / `pyridazine`).
+- IUPAC names: `iupac_name_stereo` writes E/Z descriptors for
+  stereogenic double bonds (`(E)-but-2-ene`), and the unsubstituted C1/C2
+  acids and their derivatives use the IUPAC 2013 retained preferred names
+  (`acetic acid`, `methyl acetate`, `acetamide`, `acetonitrile`,
+  `formic acid`, `formonitrile`) instead of `ethanoic acid` etc. The WASM
+  `MolHandle` gains `iupac_name_stereo()` (#1907).
+- SMARTS `[R<n>]` with n >= 1 now counts the rings an atom is in over the
+  relevant cycles (the union of all minimum cycle bases), the ring list RDKit
+  2026.09 uses, instead of one SSSR. Results change only where the SSSR has
+  equally small alternatives (macrocycles joining fused systems, cages such
+  as adamantane). On the rdkit-js 10k corpus the 43 `R<n>` patterns of RDKit's
+  data files now give the same 11,351 molecule/pattern hits as RDKit
+  2026.09.3 (previously 1 missing, 17 extra). `[R]`, `[!R]` and `[R0]` are
+  unchanged. Past 4,096 relevant cycles the count falls back to the SSSR.
+
+- WASM: `smarts_match_atoms`, `smarts_match_atoms_with_chirality`,
+  `match_smarts_smiles` and `smarts_match_atoms_with_config` (when
+  `useIsotopes` is not given) now check isotopes in the query, as RDKit and
+  chematic's Rust and Python APIs already did: `[13C]` no longer matches an
+  unlabelled carbon. Pass `{"useIsotopes": false}` to
+  `smarts_match_atoms_with_config` for the previous behaviour.
+
+- Bond perception from coordinates (format hub, e.g. `convert(xyz, "xyz",
+  "smi")`) places formal charges better. A stated total charge, from the new
+  Python `convert(..., total_charge=)` argument or an XYZ comment line's
+  `charge=<int>` / `total_charge=<int>` key, now also makes onium centres
+  (pyridinium, iminium, oxonium, sulfonium) when the charge is positive, and
+  the centre N of azides, diazo groups and isonitriles is written
+  charge-separated (`N=[N+]=[N-]`, `[C-]#[N+]`) instead of leaving a radical.
+  On RDKit ETKDG geometries of rdkit-js 10k rows 5000-6999 (not used while
+  developing), charged molecules given their total charge now come back as
+  the input structure in 213 of 224 cases (169 before; the rest are metal
+  complexes and a bicyclic disulfonium); neutral molecules are unchanged
+  (1,723 of 1,724).
 
 - XTC decoding is about 2.4x faster (bit reader loads an 8-byte window;
   packed integers use 64-bit arithmetic when they fit). Output is unchanged.
@@ -209,6 +695,35 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   0.09x on drug-like molecules.
 
 ### Fixed
+
+- RDKit-compatible ETKDG on multi-fragment molecules (salts, mixtures) now
+  matches RDKit 2026.09.3: each fragment's ring list is the sorted relevant
+  cycles of the standalone fragment, as RDKit recomputes it on every
+  `getMolFrags` piece, instead of the legacy symmetrized SSSR order that fed
+  ETKDG's flat-ring torsions. Seeded coordinates (seed 42) within 0.01 Å on
+  the RDKit.js 10k multi-fragment rows: 77/136 -> 136/136.
+- `chem_diff`: a flipped stereocentre that CIP does not label (sulfoxide
+  S, phosphorus, N+) was reported as `inferred`, so `--policy strict`
+  accepted it; `@` and `@@` now count as one mark each and the flip is
+  `changed`.
+- A bare `[K]` or `[Na]` written to a molfile now carries an explicit zero
+  valence; CTfile readers (chematic and RDKit) read it back as `[KH]`.
+- `convert --checked` refuses reaction formats (rsmi, rxn, cmlr, rinchi)
+  instead of writing an inconsistent reaction file.
+- 3D structures converted through the format hub keep their stereo and
+  charges (found with checked conversion on 1,500 PDB ligands; SDF, MOL2,
+  MRV, CDXML and CDX now 300/300 on each set):
+  - A 3D-only MRV record (x3/y3/z3, no 2D coordinates) now reads its
+    stereocentres and alkene geometry from the conformer, as the MOL reader
+    does for a 3D block. Before, 3D MRV lost most stereo (170/300).
+  - A 3D MOL/SDF block that also carries wedges now takes alkene E/Z from
+    the conformer instead of the XY projection (as RDKit does); 2 PDB
+    ligands of 2,000 read differently from RDKit 2026.09.3 before, 0 now.
+  - MOL2 formal charges written in `UNITY_ATOM_ATTR` (e.g. a sulfur anion)
+    are kept when the RDKit-compatible MOL2 interpretation is used.
+  - CDXML/CDX output from 3D input is laid out as a 2D drawing instead of
+    projecting the conformer, whose XY shadow could leave wedges ambiguous
+    (3-4% of PDB ligands lost or changed a stereocentre).
 
 - SMILES written from a MOL/CDXML/CDX drawing: a wedge drawn from a
   stereocentre to an alkene carbon is no longer printed as an E/Z `/` `\`
@@ -251,6 +766,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Validation
 
+- Standard InChI / InChIKey for the 30 common molecules of #1906 match
+  RDKit 2026.09.3 (IUPAC InChI 1.07) 30/30; the pure-Rust approximation is
+  checked to keep its non-standard `InChI=1/` prefix.
+- Lean 4 (`formal/graph`): the bond and two-bond-path bits a
+  `PreparedQuery` requires are proved never to reject a target the query
+  embeds in (queries without parallel bonds; any atom order or path
+  direction). The bits Rust builds equal the Lean reference on 300,054
+  generated and 7,000 ChEMBL query/target pairs, and a screen that reads
+  target paths in one direction only is caught. No behaviour change.
+- Lean 4 (`formal/graph`): an exhaustive reference for SMARTS matches with
+  single, double, any and unspecified bonds is proved to answer yes exactly
+  when a valid atom assignment exists. On 300,051 queries (≤ 4 atoms) and
+  targets (≤ 6 atoms) the plain, perceived and prepared matchers have 0 false
+  positives and 0 false negatives against it.
+- Lean 4 (`formal/graph`): ring membership (`[R]`) is specified as "a simple
+  cycle passes through the atom" with a proved decision procedure. `[R]` and
+  `[!R]` agree with it on every atom of 300,042 generated graphs and 3,256
+  ChEMBL molecules; a 2-core implementation, which also counts a chain
+  joining two rings, is caught.
 - 3D holdout v6 (pre-registered, 300 PDB ligands released 2021H1, three
   seeds, RDKit 2026.09.3): the basin first pick passed every rule (top-1 290
   vs 282 energy first, top-5/top-10 equal at 479/520). The gain is about 1 %
@@ -265,6 +799,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Standard InChI in WASM: identical to the native build on 19,999 molecules
   (`validation/results/wasm-standard-inchi-2026-12-10/`); the wheel, CLI and
   WASM run the same lane in CI.
+- Toolkit landscape (one million ChEMBL molecules, one GitHub Linux runner):
+  SMARTS hits are now compared row by row (every RDKit hit is also a
+  chematic hit; the few extra chematic rows come from 5 molecules RDKit's
+  parser refuses), and an MCS lane with RDKit `FindMCS` settings on both
+  sides gives identical atom and bond counts on all 171 pairs both finish.
+  Similarity was re-run with x86-64-v2 builds; those rows are reported for
+  the published wheels after the next release
+  (`benchmarks/2026-12-09-toolkit-landscape/`).
+- `sdf-validate-million.yml`: runs `chematic validate` over one million
+  PubChem SDF records with injected damaged records, compares accept/reject
+  with RDKit's `ForwardSDMolSupplier`, and checks that the accepted and
+  rejected outputs rebuild the input byte for byte (SHA-256).
+- Pre-registered protocols (no results yet): isomer identity and conversion
+  against tool-independent truth (`benchmarks/2026-12-10-isomer-conversion-truth/`,
+  amendments up to 4) and the COD unseen set v2 for `cif_molecules`
+  (`benchmarks/2026-12-10-cif-molecules-cod-holdout-v2/`, with per-file
+  time and memory limits).
 
 ### Security
 
@@ -282,7 +833,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   in `CONTRIBUTING.md`.
 - `ROADMAP.md` states the project direction (RDKit-compatible defaults,
   original methods as scoped opt-in additions) and the structural-biology
-  plan (selection, local extraction and writing of mmCIF complexes).
+  plan (selection, local extraction and writing of mmCIF complexes); its
+  three phases are marked done.
+- README (en/ja/zh), the PyPI README and the documentation home list the
+  new data checks (`chematic validate`, `convert --checked`, `chematic
+  diff`, SMARTS explanation), `cif_molecules`, the mmCIF selection APIs and
+  `@kent-tokyo/chematic-lite`; the documentation home states the current
+  98.5 % coverage floor.
 
 ## [1.3.4] - 2026-12-09
 

@@ -43,6 +43,9 @@ struct Entry {
     need_labels: Box<[(u32, u16)]>,
     /// `(edge key, bonds needed)` for query bonds between two labelled atoms.
     need_edges: Box<[(u64, u16)]>,
+    /// `need_edges` with each key replaced by its dense slot in
+    /// [`LabelIndex::edge_slots`].
+    need_edge_slots: Box<[(u32, u16)]>,
     /// Bloom-style signature of every label and edge the pattern needs; a
     /// molecule lacking any of its bits lacks a needed feature.
     sig: [u64; SIG_WORDS],
@@ -82,11 +85,25 @@ const BOND_CLASSES: [BondQuery; 5] = [
 
 pub(super) fn target_props(mol: &Molecule, idx: AtomIdx) -> u64 {
     let atom = mol.atom(idx);
+    // One neighbour pass for the degree and the explicit-H part of
+    // `smarts_total_hcount`.
+    let (mut degree, mut explicit_h) = (0usize, 0usize);
+    for (nb, _) in mol.neighbors(idx) {
+        degree += 1;
+        explicit_h += usize::from(mol.atom(nb).element.atomic_number() == 1);
+    }
+    let bracket_h = if atom.wildcard {
+        atom.hydrogen_count.unwrap_or(0)
+    } else {
+        chematic_core::valence::implicit_hcount(mol, idx)
+    };
+    let hcount = (explicit_h as u8).wrapping_add(bracket_h);
+    debug_assert_eq!(hcount, smarts_total_hcount(mol, idx));
     u64::from(effective_atomic_number(atom))
         | (u64::from(atom.aromatic) << AROM_SHIFT)
         | (u64::from(atom.charge as u8) << CHARGE_SHIFT)
-        | (u64::from(smarts_total_hcount(mol, idx)) << H_SHIFT)
-        | (u64::from(mol.neighbors(idx).count() as u8) << D_SHIFT)
+        | (u64::from(hcount) << H_SHIFT)
+        | (u64::from(degree as u8) << D_SHIFT)
 }
 
 /// Fold the label pinned by the top-level conjunction of `q` into
@@ -576,6 +593,90 @@ fn sig_set(sig: &mut [u64; SIG_WORDS], key: u64) {
     sig[(h >> 6) as usize] |= 1 << (h & 63);
 }
 
+/// Bond classes (see [`BOND_CLASSES`]) of every target bond, evaluated once
+/// for both the edge and the two-bond path features.
+///
+/// Every class in [`BOND_CLASSES`] depends on the bond order alone, so each
+/// distinct order is evaluated once per molecule.
+fn target_bond_classes(mol: &Molecule, ctx: &EvalCtx<'_>) -> Vec<([u8; 6], usize)> {
+    let mut by_order: [Option<([u8; 6], usize)>; 16] = [None; 16];
+    mol.bonds()
+        .map(|(_, bond)| {
+            let eval = || {
+                let mut classes = [0u8; 6];
+                let mut n = 1;
+                for (c, q) in BOND_CLASSES.iter().enumerate() {
+                    if eval_bond_query(q, bond.order, bond.atom1, bond.atom2, true, ctx) {
+                        classes[n] = c as u8 + 1;
+                        n += 1;
+                    }
+                }
+                (classes, n)
+            };
+            match by_order.get_mut(bond.order as usize) {
+                Some(slot) => *slot.get_or_insert_with(eval),
+                None => eval(),
+            }
+        })
+        .collect()
+}
+
+/// 512-bit set over coarse labels (`Z_FIELD | aromatic`, below 512).
+#[derive(Debug, Clone, Copy, Default)]
+struct CoarseSet([u64; 8]);
+
+impl CoarseSet {
+    #[inline]
+    fn insert(&mut self, c: u64) {
+        self.0[(c >> 6) as usize & 7] |= 1 << (c & 63);
+    }
+
+    #[inline]
+    fn contains(&self, c: u64) -> bool {
+        self.0[(c >> 6) as usize & 7] & (1 << (c & 63)) != 0
+    }
+}
+
+/// Count the edge keys of one target bond: every label pair of its ends
+/// (`ida` x `idb`) under each of its bond `classes`.
+fn count_label_pairs(
+    index: &LabelIndex,
+    edges: &mut [u16],
+    ida: &[u32],
+    idb: &[u32],
+    classes: &[u8],
+) {
+    let nlabels = index.ids.len();
+    for &x in ida {
+        for &y in idb {
+            if index.edge_dense.is_empty() {
+                for &c in classes {
+                    count_edge(index, edges, edge_key(x, y, c));
+                }
+                continue;
+            }
+            let (lo, hi) = if x <= y { (x, y) } else { (y, x) };
+            let base = (lo as usize * nlabels + hi as usize) * 6;
+            for &c in classes {
+                let slot = index.edge_dense[base + c as usize];
+                if slot != u32::MAX {
+                    let n = &mut edges[slot as usize];
+                    *n = n.saturating_add(1);
+                }
+            }
+        }
+    }
+}
+
+/// Count target feature `key` when some pattern needs it.
+#[inline]
+fn count_edge(index: &LabelIndex, edges: &mut [u16], key: u64) {
+    if let Some(&slot) = index.edge_slots.get(&key) {
+        let n = &mut edges[slot as usize];
+        *n = n.saturating_add(1);
+    }
+}
+
 #[inline]
 fn edge_key(a: u32, b: u32, class: u8) -> u64 {
     let (lo, hi) = if a <= b { (a, b) } else { (b, a) };
@@ -598,6 +699,20 @@ struct LabelIndex {
     unscreened: Vec<u32>,
     /// Some pattern needs a two-bond path feature.
     uses_paths: bool,
+    /// Every edge/path key some pattern needs → dense slot. A target
+    /// feature no pattern needs can neither admit nor reject a pattern, so
+    /// targets count only these.
+    edge_slots: FxHashMap<u64, u32>,
+    /// Slot → key (inverse of `edge_slots`).
+    edge_keys: Vec<u64>,
+    /// Coarse labels of the middle atoms / end atoms of every two-bond path
+    /// some pattern needs; target paths through other atoms are not counted.
+    path_centers: CoarseSet,
+    path_ends: CoarseSet,
+    /// Dense `edge_slots` for label-pair edge keys: index
+    /// `(lo * labels + hi) * 6 + class`, `u32::MAX` when no pattern needs the
+    /// key. Empty when the label count makes the table too large.
+    edge_dense: Vec<u32>,
 }
 
 impl LabelIndex {
@@ -674,6 +789,9 @@ impl LabelIndex {
                     let y = query_bond_class(&query.bonds[bond_y].query);
                     let slot = edges.entry(path_key(ca, x, cb, y, cc)).or_insert(0);
                     *slot = slot.saturating_add(1);
+                    self.path_centers.insert(cb);
+                    self.path_ends.insert(ca);
+                    self.path_ends.insert(cc);
                 }
             }
         }
@@ -694,6 +812,45 @@ impl LabelIndex {
         entry.sig = sig;
         entry.need_labels = need_labels.into_boxed_slice();
         entry.need_edges = need_edges.into_boxed_slice();
+    }
+
+    /// Give every edge key `entry` needs a dense slot.
+    fn assign_edge_slots(&mut self, entry: &mut Entry) {
+        entry.need_edge_slots = entry
+            .need_edges
+            .iter()
+            .map(|&(key, need)| {
+                let next = self.edge_keys.len() as u32;
+                let slot = *self.edge_slots.entry(key).or_insert(next);
+                if slot == next {
+                    self.edge_keys.push(key);
+                }
+                (slot, need)
+            })
+            .collect();
+    }
+
+    /// Fill [`Self::edge_dense`] from the label-pair keys in `edge_slots`.
+    fn build_edge_dense(&mut self) {
+        let labels = self.ids.len();
+        if labels == 0 || labels * labels * 6 > 1 << 16 {
+            return;
+        }
+        let mut dense = vec![u32::MAX; labels * labels * 6];
+        for (&key, &slot) in &self.edge_slots {
+            if key & PATH_TAG != 0 {
+                continue;
+            }
+            let (lo, hi, class) = (
+                (key >> 34) as usize,
+                ((key >> 3) & 0x7FFF_FFFF) as usize,
+                (key & 7) as usize,
+            );
+            if lo < labels && hi < labels && class < 6 {
+                dense[(lo * labels + hi) * 6 + class] = slot;
+            }
+        }
+        self.edge_dense = dense;
     }
 
     /// Index every entry under the requirement fewest patterns share (a
@@ -728,7 +885,8 @@ impl LabelIndex {
 struct TargetFeatures {
     /// Atom count per label id (dense).
     labels: Vec<u16>,
-    edges: FxHashMap<u64, u16>,
+    /// Count per needed edge/path key, by [`LabelIndex::edge_slots`] slot.
+    edges: Vec<u16>,
     sig: [u64; SIG_WORDS],
     hetero: u16,
     hetero_h: u16,
@@ -752,10 +910,20 @@ impl TargetFeatures {
                 }
             }
         }
-        let mut edges: FxHashMap<u64, u16> = FxHashMap::default();
+        let mut edges: Vec<u16> = vec![0; index.edge_keys.len()];
         let mut ida: Vec<u32> = Vec::with_capacity(m);
         let mut idb: Vec<u32> = Vec::with_capacity(m);
-        for (_, bond) in mol.bonds() {
+        let bonds = if index.edge_keys.is_empty() {
+            0
+        } else {
+            mol.bond_count()
+        };
+        let bond_classes = if bonds == 0 {
+            Vec::new()
+        } else {
+            target_bond_classes(mol, ctx)
+        };
+        for (bond_idx, bond) in mol.bonds().take(bonds) {
             let (a, b) = (bond.atom1, bond.atom2);
             ida.clear();
             idb.clear();
@@ -777,25 +945,11 @@ impl TargetFeatures {
             if idb.is_empty() {
                 continue;
             }
-            let mut classes = [0u8; 6];
-            let mut nclasses = 1;
-            for (c, q) in BOND_CLASSES.iter().enumerate() {
-                if eval_bond_query(q, bond.order, a, b, true, ctx) {
-                    classes[nclasses] = c as u8 + 1;
-                    nclasses += 1;
-                }
-            }
-            for &x in &ida {
-                for &y in &idb {
-                    for &c in &classes[..nclasses] {
-                        let slot = edges.entry(edge_key(x, y, c)).or_insert(0);
-                        *slot = slot.saturating_add(1);
-                    }
-                }
-            }
+            let (classes, nclasses) = bond_classes[bond_idx.0 as usize];
+            count_label_pairs(index, &mut edges, &ida, &idb, &classes[..nclasses]);
         }
-        if index.uses_paths {
-            Self::add_path_keys(mol, ctx, &all_props, &mut edges);
+        if index.uses_paths && bonds > 0 {
+            Self::add_path_keys(index, mol, &bond_classes, &all_props, &mut edges);
         }
         let mut sig = [0; SIG_WORDS];
         for (id, &n) in labels.iter().enumerate() {
@@ -803,8 +957,10 @@ impl TargetFeatures {
                 sig_set(&mut sig, LABEL_TAG | id as u64);
             }
         }
-        for &key in edges.keys() {
-            sig_set(&mut sig, key);
+        for (slot, &n) in edges.iter().enumerate() {
+            if n > 0 {
+                sig_set(&mut sig, index.edge_keys[slot]);
+            }
         }
         let mut hetero = 0u16;
         let mut hetero_h = 0u16;
@@ -834,26 +990,26 @@ impl TargetFeatures {
 
     /// Count two-bond coarse paths (a-b-c) keyed by atom and bond classes.
     fn add_path_keys(
+        index: &LabelIndex,
         mol: &Molecule,
-        ctx: &EvalCtx<'_>,
+        bond_classes: &[([u8; 6], usize)],
         all_props: &[u64],
-        edges: &mut FxHashMap<u64, u16>,
+        edges: &mut [u16],
     ) {
         let mut nb: Vec<(u64, [u8; 6], usize)> = Vec::new();
         for b in 0..mol.atom_count() {
             let cb = all_props[b] & COARSE_FIELDS;
+            if !index.path_centers.contains(cb) {
+                continue;
+            }
             nb.clear();
             for (t, bid) in mol.neighbors(AtomIdx(b as u32)) {
-                let order = mol.bond(bid).order;
-                let mut classes = [0u8; 6];
-                let mut k = 1;
-                for (c, q) in BOND_CLASSES.iter().enumerate() {
-                    if eval_bond_query(q, order, AtomIdx(b as u32), t, true, ctx) {
-                        classes[k] = c as u8 + 1;
-                        k += 1;
-                    }
+                let ct = all_props[t.0 as usize] & COARSE_FIELDS;
+                if !index.path_ends.contains(ct) {
+                    continue;
                 }
-                nb.push((all_props[t.0 as usize] & COARSE_FIELDS, classes, k));
+                let (classes, k) = bond_classes[bid.0 as usize];
+                nb.push((ct, classes, k));
             }
             for i in 0..nb.len() {
                 for j in i + 1..nb.len() {
@@ -861,8 +1017,7 @@ impl TargetFeatures {
                     let (cc, ys, yn) = nb[j];
                     for &x in &xs[..xn] {
                         for &y in &ys[..yn] {
-                            let slot = edges.entry(path_key(ca, x, cb, y, cc)).or_insert(0);
-                            *slot = slot.saturating_add(1);
+                            count_edge(index, edges, path_key(ca, x, cb, y, cc));
                         }
                     }
                 }
@@ -885,9 +1040,9 @@ impl TargetFeatures {
                 .iter()
                 .all(|&(id, need)| self.labels[id as usize] >= need)
             && entry
-                .need_edges
+                .need_edge_slots
                 .iter()
-                .all(|(key, need)| self.edges.get(key).is_some_and(|n| n >= need))
+                .all(|&(slot, need)| self.edges[slot as usize] >= need)
     }
 }
 
@@ -927,6 +1082,7 @@ impl Entry {
             need_hetero_h,
             need_labels: Box::new([]),
             need_edges: Box::new([]),
+            need_edge_slots: Box::new([]),
             sig: [0; SIG_WORDS],
         }
     }
@@ -1037,6 +1193,10 @@ impl SmartsSet {
         for entry in &mut entries {
             index.fill(entry);
         }
+        for entry in &mut entries {
+            index.assign_edge_slots(entry);
+        }
+        index.build_edge_dense();
         index.build_postings(&entries);
         Self {
             entries,
@@ -1177,7 +1337,14 @@ impl SmartsSet {
             .enumerate()
             .filter(|&(_, &n)| n > 0)
             .map(|(id, _)| LABEL_TAG | id as u64)
-            .chain(features.edges.keys().copied());
+            .chain(
+                features
+                    .edges
+                    .iter()
+                    .enumerate()
+                    .filter(|&(_, &n)| n > 0)
+                    .map(|(slot, _)| self.index.edge_keys[slot]),
+            );
         for key in keys {
             if let Some(list) = self.index.postings.get(&key) {
                 for &i in list {
@@ -1270,6 +1437,7 @@ pub(super) fn new_ctx<'a>(mol: &'a Molecule, config: &'a MatchConfig) -> EvalCtx
         visit_budget: std::cell::Cell::new(u64::MAX),
         budget_exhausted: std::cell::Cell::new(false),
         min_ring_size_by_atom: std::cell::RefCell::new(None),
+        ring_counts: std::cell::OnceCell::new(),
         cycle_atoms: std::cell::OnceCell::new(),
         prune_warmup: std::cell::Cell::new(0),
         plans: std::cell::RefCell::new(FxHashMap::default()),
@@ -1279,160 +1447,5 @@ pub(super) fn new_ctx<'a>(mol: &'a Molecule, config: &'a MatchConfig) -> EvalCtx
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn hetero_screens_keep_recursive_and_disjunctive_matches() {
-        let patterns = [
-            "[!#6;!#1;!H0]~*~[!#6;!#1;!H0]",
-            "[#8,#6]~[!#6;!#1]",
-            "[!#6;!#1]~[!#6;!#1]",
-            "[!#6;!#1;!H0]",
-            "[#0,#7]",
-            "[F,Cl,Br,I]~*",
-            "[#8;!#8]",
-            "[#6,#7;!#1]",
-            "[#8,#16]~[#6,#7]",
-            "*@*!@*@*",
-            "[R]",
-            "[$([R]1@[R]@[R]1),$([#8])]",
-            "[R,#6]",
-            "[!R]",
-            "[$([#8]~[CH2]~[CH2]),$([#7]~[CH2]~[CH2])]",
-            "[$([#8]~[CH2]),$([#7]~[CH3])]",
-            "[$([!#6;!#1;!H0]~[CH2]~[CH2])]",
-        ];
-        let queries: Vec<_> = patterns.iter().map(|p| parse_smarts(p).unwrap()).collect();
-        let set = SmartsSet::new(queries.clone());
-        for text in [
-            "CCO",
-            "ClCCBr",
-            "C1CC1",
-            "C1CCCCC1CC1CCCCC1",
-            "N->[Cu]",
-            "[Fe]C",
-            "NCCO",
-            "COC",
-            "NCCN",
-            "*O",
-            "c1ccncc1",
-            "[NH4+].[Cl-]",
-        ] {
-            let mol = chematic_smiles::parse(text).unwrap();
-            let expected: Vec<_> = queries
-                .iter()
-                .enumerate()
-                .filter_map(|(i, q)| {
-                    has_match_with_config(q, &mol, &MatchConfig::default()).then_some(i)
-                })
-                .collect();
-            assert_eq!(set.matching_indices(&mol), expected, "{text}");
-        }
-    }
-
-    fn assert_sync<T: Send + Sync>() {}
-
-    #[test]
-    fn set_is_send_and_sync() {
-        assert_sync::<SmartsSet>();
-    }
-
-    const PATTERNS: &[&str] = &[
-        "[OX2H]",
-        "C(=O)[OH]",
-        "c1ccccc1",
-        "[N+](=O)[O-]",
-        "[#6]",
-        "[#7]",
-        "[Cl,Br,I]",
-        "[R2]",
-        "[r5]",
-        "[$(C=O)]-[#8]",
-        "C-[C&H2&D2&+0]-O",
-        "[c&H0&D3&+0]1:c:c:c:c:c:1",
-        "*~*~*~*~*~*~*",
-        "[#8]~*~*~*~[#8]",
-        "[#7]~*~*~*~[#8]",
-        "[!#6;!#1;!H0]~*~*~[!#6;!#1;!H0]",
-        "[$([#8])]~*~[#7]",
-        "[CH3]~*~*~*~[CH2]~*",
-        "*~[CH2]~*~*~[CH3]",
-        "[C@H](N)C(=O)O",
-        "F-C(-F)-F",
-        "[!#1]",
-        "C.C",
-        "[13C]",
-        "c:n",
-        "C#N",
-    ];
-    const MOLS: &[&str] = &[
-        "CC(=O)Oc1ccccc1C(=O)O",
-        "N[C@@H](C)C(=O)O",
-        "c1ccc2[nH]ccc2c1",
-        "C1CC2CCC1C2",
-        "[O-][N+](=O)c1ccc(Cl)cc1",
-        "FC(F)(F)c1ccccn1",
-        "[13CH4]",
-        "CC#N",
-        "O",
-        "[Na+].[Cl-]",
-        "C1CCC2(CC1)CCCC2",
-        "OCCCCO",
-        "CCCCCC",
-        "CC1CCCCC1",
-        "OCCN",
-        "O.CCC.N",
-        "N->[Cu]<-N",
-    ];
-
-    #[test]
-    fn agrees_with_per_pattern_matching() {
-        for config in [
-            MatchConfig::default(),
-            MatchConfig {
-                use_chirality: true,
-                ..MatchConfig::default()
-            },
-            MatchConfig {
-                use_isotopes: false,
-                ..MatchConfig::default()
-            },
-            MatchConfig {
-                max_visit_budget: Some(10_000),
-                ..MatchConfig::default()
-            },
-        ] {
-            let set = SmartsSet::from_smarts(PATTERNS)
-                .unwrap()
-                .with_config(config.clone());
-            for smi in MOLS {
-                let mol = chematic_smiles::parse(smi).unwrap();
-                let expected: Vec<usize> = (0..set.len())
-                    .filter(|&i| has_match_with_config(set.query(i).unwrap(), &mol, &config))
-                    .collect();
-                assert_eq!(set.matching_indices(&mol), expected, "{smi} {config:?}");
-                assert_eq!(set.any_match(&mol), !expected.is_empty());
-                let (hits, stats) = set.matching_indices_with_stats(&mol);
-                assert_eq!(hits, expected);
-                assert!(stats.searched >= stats.matched && stats.searched <= stats.patterns);
-            }
-        }
-    }
-
-    #[test]
-    fn pair_screen_rejects_missing_bond_type() {
-        // Ethanol has C, O and a C-O bond but no O-O bond.
-        let set = SmartsSet::from_smarts(["OO", "CO", "C~O~C"]).unwrap();
-        let mol = chematic_smiles::parse("CCO").unwrap();
-        let (hits, stats) = set.matching_indices_with_stats(&mol);
-        assert_eq!(hits, vec![1]);
-        assert_eq!(stats.searched, 1);
-    }
-
-    #[test]
-    fn reports_bad_pattern_index() {
-        let err = SmartsSet::from_smarts(["C", "C(", "N"]).unwrap_err();
-        assert_eq!(err.index, 1);
-    }
-}
+#[path = "set_tests.rs"]
+mod tests;

@@ -15,35 +15,7 @@ fn fails(what: impl Into<String>) -> RdkitSmilesError {
     RdkitSmilesError::Sanitization(what.into())
 }
 
-/// `std::getline` over a string stream plus RDKit's `getLine` (a trailing
-/// `\r` dropped), tracking the stream's eof flag.
-struct Lines<'a> {
-    text: &'a str,
-    pos: usize,
-    eof: bool,
-}
-
-impl<'a> Lines<'a> {
-    fn get_line(&mut self) -> &'a str {
-        if self.pos >= self.text.len() {
-            self.eof = true;
-            return "";
-        }
-        let rest = &self.text[self.pos..];
-        let line = match rest.find('\n') {
-            Some(i) => {
-                self.pos += i + 1;
-                &rest[..i]
-            }
-            None => {
-                self.pos = self.text.len();
-                self.eof = true;
-                rest
-            }
-        };
-        line.strip_suffix('\r').unwrap_or(line)
-    }
-}
+use super::line_stream::LineStream as Lines;
 
 /// `FileParserUtils::toUnsigned(s, acceptSpaces=true)`.
 fn to_unsigned(s: &str) -> Result<u32, ()> {

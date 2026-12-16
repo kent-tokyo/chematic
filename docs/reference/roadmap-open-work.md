@@ -7,12 +7,13 @@ each published release and links the dated evidence.
 ## Release and compatibility
 
 - Compare the next release candidate's Rust, Python and WASM public APIs
-  against v1.3.4, including the [Cleanup contract](cleanup-migration.md) and
+  against v1.3.6, including the [Cleanup contract](cleanup-migration.md) and
   the non-standard marker of the pure-Rust InChI
   ([InChI migration](inchi-migration.md)).
-- Standard InChI in WASM equals the native build on 19,999 molecules
-  ([record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/wasm-standard-inchi-2026-12-10/README.md));
-  the published npm package still has to be checked after the next release.
+- Recheck Standard InChI and InChIKey on the public wheel, npm package and
+  crates.io CLI for each published release. For v1.3.5 all three generated
+  identical strings on 19,998 inputs and shared one refusal
+  ([published artifact report](https://github.com/kent-tokyo/chematic/blob/main/validation/results/published-135-standard-inchi-2026-12-12/README.md)).
 - RDKit 2027.03 preview profile (opt-in, in review): keep the default on
   RDKit 2026.09 and re-run the development-branch oracle when RDKit's branch
   moves. Switch the default only after RDKit 2027.03 is released and the
@@ -24,13 +25,21 @@ each published release and links the dated evidence.
 
 - **MCS:** MCS with RDKit FMCS options (threshold, valence, ring comparison,
   seed) has zero mismatches on a pre-registered unseen set of 2,412
-  comparisons. Encoding charge, isotope and chirality constraints in the
-  result and the explicit-H policy difference remain open. Exhaustive
-  small-graph tests and the Lean reference cover inputs up to six atoms;
+  comparisons. The SMARTS result encodes charge, isotope and representable
+  tetrahedral constraints. Python's concrete MCS preserves matched
+  charges, isotope labels and full absolute tetrahedral centers with
+  distinguishable ligands. The explicit-H search policy difference remains
+  open. Exhaustive small-graph tests and the Lean reference cover inputs up
+  to six atoms;
   larger graphs, stereo and constrained cases are tested against witnesses
-  only.
+  only. For explicit hydrogens, the native `AnyHeavyAtom` comparator excludes H.
+  The RDKit-compatible comparator matches explicit H to H.
 - **Standardization:** adjudicate the remaining Cleanup graph differences
-  and the hydrogen-total change in the 575-row metal audit. The
+  and the hydrogen-total change in the 575-row metal audit. On its potassium/
+  phenol residual, the published 1.3.5 wheel and RDKit 2026.09.3 both lose
+  one hydrogen; three constructed controls are recorded alongside it
+  ([diagnostic](https://github.com/kent-tokyo/chematic/blob/main/validation/results/cleanup-potassium-published-135/README.md)).
+  The
   [Cleanup audit](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-21-cleanup-v122-regression-audit.md)
   records the published wheel and the subsequently tested candidate. A
   [47-row refresh](https://github.com/kent-tokyo/chematic/blob/main/validation/results/cleanup47-rdkit-2025-2026-12-09/README.md)
@@ -45,8 +54,16 @@ each published release and links the dated evidence.
   A further boundary check found that raw RDKit Cleanup SMILES changed formula
   after reparsing in 20 of 44 parseable cases, including all 15 matches after
   sanitization. Those matches do not describe the raw serialized result.
-- **CTfile:** one chematic readback failure and ten stereo-only rows remain;
-  16 RDKit oracle failures stay outside the chematic failure count.
+- **CTfile:** the later 4,072-row development audit read the previously
+  failing row successfully and found five stereo-only differences against
+  RDKit's own readback. In all five, chematic matched the input under RDKit
+  canonical isomeric SMILES. Oracle failures and input differences are
+  counted separately. This does not adjudicate CTfile features outside that
+  metric. A subsequent candidate reduced the number of chematic readbacks
+  differing from input from 47 to 44 on 4,044 comparable rows, using local
+  debug wheels and RDKit 2025.09.3
+  ([refresh](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-05-ctfile-readback-refresh/README.md),
+  [follow-up](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-05-dative-unspecified-stereo/README.md)).
 - **Reaction/SMARTS:** retain the 80 exact reaction rows plus three jointly
   invalid inputs, the 310,000-cell SMARTS gate, autoconf probes,
   BioTransformer-derived cases, and minimized fuzz regressions.
@@ -84,14 +101,12 @@ broaden the supported domain.
 The phases and their closing rules are in the
 [roadmap](https://github.com/kent-tokyo/chematic/blob/main/ROADMAP.md#structural-biology-plan).
 
-- Phase 1 (structure object and selection API) is in review; Phase 2 (local
-  environment extraction with assemblies) and Phase 3 (mmCIF, PDB, SDF and
-  JSON writing with loss reports) are open.
-- Closing evidence still needed: 1STP tetramer with each biotin's
-  surroundings kept apart, 1AKE 4 Å contacts (50 residues) reproduced,
-  agreement with an independent all-pairs distance scan, assembly copies
-  traced back to source atom rows, and read-back of written files by an
-  independent parser.
+- Phases 1–3 are released in 1.3.5. The selection, environment and export
+  references record 1STP assembly separation, 1AKE contacts, independent
+  distance checks and independent parser readback
+  ([environment](https://github.com/kent-tokyo/chematic/blob/main/docs/reference/mmcif-environment.md),
+  [export](https://github.com/kent-tokyo/chematic/blob/main/docs/reference/mmcif-export.md),
+  [ligand export](https://github.com/kent-tokyo/chematic/blob/main/docs/reference/mmcif-ligand-sdf-json.md)).
 - Candidates after Phase 3 are scoped one at a time (need, maintenance cost,
   fit) before any work starts: crystal symmetry, modified residues, glycans,
   NMR multi-model statistics, φ/ψ, SASA, BinaryCIF, predicted-structure
@@ -99,18 +114,16 @@ The phases and their closing rules are in the
 
 ## Performance and memory
 
-- The [million-molecule speed records](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/README.md#headline-speed-results)
-  cover one Apple M4 host and single-thread runs. A broader claim needs a
-  Linux x86-64 and a Windows host, more toolkits (Indigo, CDK, Open Babel,
-  chemfp/FPSim2, multithreaded RDKit), more operations (canonical SMILES,
-  InChI, SDF I/O, MCS, 3D, standardization) and an independent re-run.
-- The `toolkit-landscape.yml` workflow runs chematic, RDKit 2026.9.3, Open
-  Babel 3.2.1, Indigo 1.49.0, CDK 2.14.1, FPSim2 and chemfp on one Linux
-  runner and one ChEMBL 36 sample, logging the slowest rows and peak memory.
-  A complete one-million-row run is still to be recorded; it found the
-  symmetric E/Z canonical-SMILES case (fixed) and one carbosilane dendrimer
-  that still takes about 7 s. Speed is stated against these named toolkits
-  only, never as an overall ranking.
+- Repeat the [published 1.3.5 comparison](speed-comparison.md#one-million-molecules)
+  on Linux x86-64 and Windows. The current SMARTS, Morgan and TPSA measurements
+  cover a single Apple M4. The 21 alternating pairs use a 1,000-row sample.
+- The [Linux toolkit comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-09-toolkit-landscape/README.md)
+  includes separate canonical SMILES and similarity reruns with source builds.
+  Repeat the similarity comparison with published wheels on the same host as
+  FPSim2 and chemfp. The 1.3.5 wheel pilot timed chematic alone for this task.
+- Investigate the long tail of canonical SMILES generation. The Linux 1.3.5
+  wheel processed all one million rows, with a maximum of 10.96 seconds for
+  `CHEMBL558359`.
 - Do not rank rows with unequal outputs, comparator failures, skips, or
   unsupported work. Preparation cost cannot be hidden at another boundary.
 

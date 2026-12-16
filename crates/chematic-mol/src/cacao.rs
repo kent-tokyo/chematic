@@ -41,9 +41,7 @@ impl CacaoRecord {
     }
 }
 fn number(s: &str) -> Result<f64, String> {
-    s.replace(['d', 'D'], "E")
-        .parse()
-        .map_err(|_| err("invalid number"))
+    crate::numeric_token::parse_fortran_float(s).map_err(|_| err("invalid number"))
 }
 fn parse_atom(row: &str) -> Result<CacaoAtom, String> {
     let (symbol, rest) = row

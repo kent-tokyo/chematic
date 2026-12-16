@@ -10,8 +10,8 @@ converged energy under disclosed unequal work, not experimental accuracy.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
+import sys
 import math
 import subprocess
 from pathlib import Path
@@ -21,12 +21,12 @@ from rdkit import Chem, RDLogger, rdBase
 import etkdg_quality_seed_budget_probe as quality
 import etkdg_torsion_search_probe as selection
 
+# Keep direct execution independent of the current directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_file as sha256
+
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "scripts/fixtures/chembl_accuracy_corpus_4999.smi"
-
-
-def sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def score_arm(mol: Chem.Mol, arm: dict, expected_cip: dict, expected_bonds: dict) -> dict:

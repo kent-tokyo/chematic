@@ -5,6 +5,9 @@
 //! lengths reuse the embedding model; clashes use a caller-selected absolute
 //! cutoff, including pairs in separate fragments. No coordinates are generated.
 
+/// Bounded, per-frame screening of conformer ensembles.
+pub mod ensemble;
+
 use chematic_core::{AtomIdx, BondIdx, BondOrder, Coords3D, Molecule, Point3};
 
 use crate::dg_fft::ideal_bond_length;

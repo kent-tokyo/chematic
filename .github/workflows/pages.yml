@@ -57,6 +57,10 @@ jobs:
         working-directory: crates/chematic-wasm
         run: wasm-pack build --target web --release -d ../../demo/pkg/ -- --features surface,trajectory,standard-inchi
 
+      - name: Build Lite WASM for Explorer
+        working-directory: crates/chematic-wasm-lite
+        run: wasm-pack build --target web --release -d ../../demo/pkg-lite/
+
       - name: Optimize WASM with wasm-opt
         run: wasm-opt -O3 -o demo/pkg/chematic_wasm_bg.wasm demo/pkg/chematic_wasm_bg.wasm
 
@@ -84,6 +88,7 @@ jobs:
           cp -r demo/ _site/playground/
           cp -r demo/explorer/ _site/explorer/
           cp -r demo/pkg/ _site/pkg/
+          cp -r demo/pkg-lite/ _site/pkg-lite/
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
 

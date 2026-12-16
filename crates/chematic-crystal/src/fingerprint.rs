@@ -42,6 +42,8 @@ pub struct GeometryFingerprint {
 
 /// Hash the exact stored lattice/site order/species/occupancy/fractional coordinates.
 /// Labels are intentionally excluded: they are source annotations, not geometry.
+/// Schema 2 includes site and per-site species counts to frame variable-length
+/// data. Its fingerprints differ from schema 1 and persisted keys must be rebuilt.
 pub fn geometry_fingerprint(
     structure: Option<&PeriodicStructure>,
     source: impl Into<String>,
@@ -64,6 +66,8 @@ pub fn geometry_fingerprint(
             hash = hash.wrapping_mul(0x100000001b3);
         }
     };
+    add(b"chematic-geometry-v2\0");
+    add(&(structure.site_count() as u64).to_le_bytes());
     for row in structure.lattice().matrix() {
         for value in row {
             if !value.is_finite() {
@@ -73,6 +77,7 @@ pub fn geometry_fingerprint(
         }
     }
     for site in structure.sites() {
+        add(&(site.species.len() as u64).to_le_bytes());
         for value in site.fractional.0 {
             if !value.is_finite() {
                 return Err(FingerprintError::NonFiniteGeometry);
@@ -85,7 +90,7 @@ pub fn geometry_fingerprint(
         }
     }
     Ok(GeometryFingerprint {
-        schema_version: 1,
+        schema_version: 2,
         fingerprint: format!("fnv1a64-{hash:016x}"),
         source: source.into(),
         site_count: structure.site_count(),
@@ -154,5 +159,42 @@ mod tests {
             ),
             Err(FingerprintError::ResourceLimit)
         );
+    }
+    #[test]
+    fn framing_distinguishes_site_species_boundaries() {
+        let lattice = Lattice::cubic(4.0).unwrap();
+        let species = SiteSpecies {
+            element: Element::H,
+            occupancy: crate::Occupancy::new(0.0).unwrap(),
+        };
+        let site = |coords, count| {
+            PeriodicSite::new(
+                vec![species.clone(); count],
+                FractionalCoord::new(coords),
+                None,
+            )
+            .unwrap()
+        };
+        // Schema 1 concatenated these two distinct structures into identical
+        // bytes because it omitted each site's species count.
+        let a = PeriodicStructure::new(
+            lattice.clone(),
+            vec![site([0.0; 3], 1), site([f64::from_bits(1), 0.0, 0.0], 2)],
+        )
+        .unwrap();
+        let b = PeriodicStructure::new(
+            lattice,
+            vec![
+                site([0.0; 3], 2),
+                site([0.0, f64::from_bits(1 << 56), 0.0], 1),
+            ],
+        )
+        .unwrap();
+        let a = geometry_fingerprint(Some(&a), "fixture", FingerprintLimits::default()).unwrap();
+        let b = geometry_fingerprint(Some(&b), "fixture", FingerprintLimits::default()).unwrap();
+        assert_eq!(a.schema_version, 2);
+        assert_eq!(a.site_count, b.site_count);
+        assert_eq!(a.species_count, b.species_count);
+        assert_ne!(a.fingerprint, b.fingerprint);
     }
 }

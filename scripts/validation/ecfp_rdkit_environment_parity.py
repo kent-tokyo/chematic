@@ -49,12 +49,17 @@ Usage:
 import argparse
 import hashlib
 import json
+from pathlib import Path
 import os
 import random
 import statistics
 import subprocess
 import sys
 from collections import defaultdict
+
+# Keep direct execution independent of the current directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.jsonl_readers import read_jsonl_default as load_jsonl
 
 STAGES = [
     "chematic_parse_fail",
@@ -281,16 +286,6 @@ def tanimoto_correlation(chem_rows, rd_rows, sample_size=300, seed=42):
         "seed": seed,
         "gating": False,
     }
-
-
-def load_jsonl(path):
-    rows = []
-    with open(path) as f:
-        for line in f:
-            line = line.strip()
-            if line:
-                rows.append(json.loads(line))
-    return rows
 
 
 # --------------------------------------------------------------------------

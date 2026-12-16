@@ -8,6 +8,7 @@ use crate::EcfpBitInfo;
 use crate::Mol;
 use crate::RdkitBestAlignment;
 use crate::RdkitMorganDetail;
+use crate::binding_helpers::mmff_variant;
 use crate::formats::{
     bitvec2048_to_bytes, checked_coords3d, extract_coordinate_rows, flat_to_coords3d,
     validate_coordinate_rows,
@@ -33,6 +34,7 @@ mod coord_map_embed;
 mod core_replacement;
 mod descriptors;
 mod ensemble_checked;
+mod explain_substructure;
 mod extended;
 mod fingerprints;
 mod geometry_check;
@@ -212,16 +214,6 @@ fn rdkit_uff_field(
         vdw_thresh,
         ignore_interfrag,
     ))
-}
-
-fn mmff_variant(variant: &str) -> PyResult<chematic_ff::rdkit_mmff::MmffVariant> {
-    match variant {
-        "MMFF94" => Ok(chematic_ff::rdkit_mmff::MmffVariant::Mmff94),
-        "MMFF94s" | "MMFF94S" => Ok(chematic_ff::rdkit_mmff::MmffVariant::Mmff94s),
-        _ => Err(PyValueError::new_err(format!(
-            "unsupported MMFF variant {variant:?} (expected \"MMFF94\" or \"MMFF94s\")"
-        ))),
-    }
 }
 
 fn rdkit_mmff_field(

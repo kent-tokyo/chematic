@@ -10,18 +10,20 @@
 //!
 //! [`parse_bigsmiles`] reads the general single-object syntax into a
 //! [`BigSmiles`] value (any number of repeat units and end groups).
-//! [`BigSmiles::to_annotated`] and [`read_bigsmiles`] turn the common case,
-//! a homopolymer (one repeat unit with two descriptors) with optional end
-//! groups outside the braces, into an [`AnnotatedMolecule`] carrying one
-//! CTfile `SRU` S-group — the representation MOL/SDF, CDXML and RDKit's
-//! CXSMILES `Sg:n` use. Missing end groups become `*` atoms.
-//! [`write_bigsmiles`] does the reverse for a molecule with one `SRU`.
+//! [`BigSmiles::to_annotated`] and [`read_bigsmiles`] turn linear polymers
+//! with optional end groups outside the braces into an
+//! [`AnnotatedMolecule`]: a homopolymer (one repeat unit with two
+//! descriptors) carries one CTfile `SRU` S-group — the representation
+//! MOL/SDF, CDXML and RDKit's CXSMILES `Sg:n` use — and a copolymer a `COP`
+//! S-group (`SUBTYPE RAN`) with one child `SRU` per unit. Missing end groups
+//! become `*` atoms. [`write_bigsmiles`] does the reverse.
 //!
 //! Refused with [`BigSmilesError::Unsupported`] rather than approximated:
-//! several stochastic objects, nested objects, ladder descriptors,
-//! copolymers and end groups inside the braces when converting, descriptor
-//! bonds other than single, and stereo (`@`, `/`, `\`) on the atoms or
-//! bonds where the repeat unit joins its neighbours.
+//! several stochastic objects, nested objects, ladder descriptors, end
+//! groups inside the braces when converting, units that cannot bond to
+//! their neighbours, descriptor bonds other than single, and stereo (`@`,
+//! `/`, `\`) on the atoms or bonds where a repeat unit joins its
+//! neighbours.
 
 use std::fmt;
 
@@ -379,31 +381,18 @@ impl BigSmiles {
         s
     }
 
-    /// Build the molecule with one `SRU` S-group (`LABEL n`; `CONNECT HT`
-    /// for `<`/`>` descriptors, `EU` for `$`). Requires one repeat unit with
-    /// two descriptors and no end groups inside the braces.
+    /// Build the molecule. One repeat unit gives one `SRU` S-group
+    /// (`LABEL n`; `CONNECT HT` for `<`/`>` descriptors, `EU` for `$`).
+    /// Several repeat units (a copolymer of unspecified sequence) give a
+    /// `COP` S-group with `SUBTYPE RAN` over all of them, written once each in
+    /// the order given, and one child `SRU` per unit. Each unit needs two
+    /// descriptors, and consecutive units must bond through them. End
+    /// groups inside the braces are refused.
     pub fn to_annotated(&self) -> Result<AnnotatedMolecule, BigSmilesError> {
-        if self.repeat_units.len() != 1 {
-            return Err(unsupported(format!(
-                "{} repeat units (copolymers are parsed but not converted)",
-                self.repeat_units.len()
-            )));
-        }
         if !self.end_groups.is_empty() {
             return Err(unsupported("end groups inside the stochastic object"));
         }
-        let (unit, descriptors) = self.linear_unit()?;
-        // Which unit descriptor faces the left end: the one the left
-        // terminal pairs with, else the first written.
-        let left_slot = match self.left_terminal.flatten() {
-            Some(t) if t.kind != DescriptorKind::Any => descriptors
-                .iter()
-                .position(|d| t.pairs_with(*d))
-                .unwrap_or(0),
-            _ => 0,
-        };
-        let head_tail = descriptors[0].kind != DescriptorKind::Any;
-
+        let units = self.linear_units()?;
         let left = if self.prefix.is_empty() {
             format!("*[*:{LEFT_OUTER}]")
         } else {
@@ -414,49 +403,92 @@ impl BigSmiles {
         } else {
             format!("[*:{RIGHT_OUTER}]{}", self.suffix)
         };
-        let full = format!("{left}.{unit}.{right}");
+        let mut full = left;
+        for (unit, _, _) in &units {
+            full.push('.');
+            full.push_str(unit);
+        }
+        full.push('.');
+        full.push_str(&right);
         let mut mol = parse_smiles(&full)?;
-        let outer = [find_map(&mol, LEFT_OUTER), find_map(&mol, RIGHT_OUTER)];
-        let inner = [
-            find_map(&mol, UNIT_MAP_BASE + left_slot as u16),
-            find_map(&mol, UNIT_MAP_BASE + 1 - left_slot as u16),
-        ];
-        let dummies = [outer[0], outer[1], inner[0], inner[1]];
-        let new_bonds = join_through_dummies(&mut mol, outer, inner)?;
-        // Unit atoms: the component of the unit dummies, before removal.
-        let unit_atoms = component(&mol, inner[0], &dummies, &new_bonds);
+        // Dummies in chain order: left outer, (unit in, unit out)*, right outer.
+        let mut chain = vec![find_map(&mol, LEFT_OUTER)];
+        for (k, (_, _, left_slot)) in units.iter().enumerate() {
+            let base = UNIT_MAP_BASE + 2 * k as u16;
+            chain.push(find_map(&mol, base + *left_slot as u16));
+            chain.push(find_map(&mol, base + 1 - *left_slot as u16));
+        }
+        chain.push(find_map(&mol, RIGHT_OUTER));
+        let pairs: Vec<(AtomIdx, AtomIdx)> = chain.chunks(2).map(|p| (p[0], p[1])).collect();
+        let new_bonds = join_through_dummies(&mut mol, &pairs)?;
+        let unit_atoms: Vec<Vec<AtomIdx>> = (0..units.len())
+            .map(|k| component(&mol, chain[1 + 2 * k], &chain, &new_bonds))
+            .collect();
         let (doc, outcome) = AnnotatedMolecule::new(mol, 0)
-            .remove_atoms(&dummies)
+            .remove_atoms(&chain)
             .map_err(|e| unsupported(e.to_string()))?;
         let mut doc = doc;
-        let atoms: Vec<AtomIdx> = unit_atoms
-            .into_iter()
-            .filter_map(|a| outcome.map.atom(a))
-            .collect();
+        let atoms = |list: &[AtomIdx]| -> Vec<AtomIdx> {
+            list.iter().filter_map(|&a| outcome.map.atom(a)).collect()
+        };
         let bonds: Vec<BondIdx> = new_bonds
-            .into_iter()
-            .filter_map(|b| outcome.map.bond(b))
+            .iter()
+            .filter_map(|&b| outcome.map.bond(b))
             .collect();
-        doc.add_sgroup(SGroup {
-            kind: "SRU".to_string(),
-            atoms,
-            bonds,
-            parent: None,
-            fields: vec![
-                ("LABEL".to_string(), "n".to_string()),
-                (
-                    "CONNECT".to_string(),
-                    if head_tail { "HT" } else { "EU" }.to_string(),
-                ),
-            ],
-        })
-        .map_err(|e| unsupported(e.to_string()))?;
+        let connect = |k: usize| -> (String, String) {
+            let head_tail = units[k].1[0].kind != DescriptorKind::Any;
+            (
+                "CONNECT".to_string(),
+                if head_tail { "HT" } else { "EU" }.to_string(),
+            )
+        };
+        let add = |doc: &mut AnnotatedMolecule, g: SGroup| {
+            doc.add_sgroup(g).map_err(|e| unsupported(e.to_string()))
+        };
+        if units.len() == 1 {
+            add(
+                &mut doc,
+                SGroup {
+                    kind: "SRU".to_string(),
+                    atoms: atoms(&unit_atoms[0]),
+                    bonds,
+                    parent: None,
+                    fields: vec![("LABEL".to_string(), "n".to_string()), connect(0)],
+                },
+            )?;
+            return Ok(doc);
+        }
+        let mut all: Vec<AtomIdx> = unit_atoms.iter().flat_map(|u| atoms(u)).collect();
+        all.sort_unstable();
+        add(
+            &mut doc,
+            SGroup {
+                kind: "COP".to_string(),
+                atoms: all,
+                bonds: vec![bonds[0], bonds[bonds.len() - 1]],
+                parent: None,
+                fields: vec![("SUBTYPE".to_string(), "RAN".to_string())],
+            },
+        )?;
+        for (k, unit) in unit_atoms.iter().enumerate() {
+            add(
+                &mut doc,
+                SGroup {
+                    kind: "SRU".to_string(),
+                    atoms: atoms(unit),
+                    bonds: vec![bonds[k], bonds[k + 1]],
+                    parent: Some(0),
+                    fields: vec![connect(k)],
+                },
+            )?;
+        }
         Ok(doc)
     }
 
-    /// The single repeat unit as dummy SMILES with its two descriptors,
-    /// after checking the conversion preconditions.
-    fn linear_unit(&self) -> Result<(String, Vec<BondDescriptor>), BigSmilesError> {
+    /// Each repeat unit as dummy SMILES (maps from `UNIT_MAP_BASE + 2k`)
+    /// with its two descriptors and the slot (0 or 1) of the descriptor
+    /// that faces the previous unit, after checking that the units chain.
+    fn linear_units(&self) -> Result<Vec<(String, Vec<BondDescriptor>, usize)>, BigSmilesError> {
         for side in [&self.prefix, &self.suffix] {
             for (i, _) in side.match_indices('[') {
                 if let Some(close) = side[i..].find(']') {
@@ -464,32 +496,52 @@ impl BigSmiles {
                 }
             }
         }
-        let (unit, descriptors) = to_dummy_smiles(&self.repeat_units[0], UNIT_MAP_BASE)?;
-        if descriptors.len() != 2 {
-            return Err(unsupported(format!(
-                "a repeat unit with {} bonding descriptors (linear units have 2)",
-                descriptors.len()
-            )));
+        let mut out = Vec::with_capacity(self.repeat_units.len());
+        // The descriptor the next unit must bond to (`None`: no constraint).
+        let mut facing = self
+            .left_terminal
+            .flatten()
+            .filter(|t| t.kind != DescriptorKind::Any);
+        for (k, text) in self.repeat_units.iter().enumerate() {
+            let (unit, descriptors) = to_dummy_smiles(text, UNIT_MAP_BASE + 2 * k as u16)?;
+            if descriptors.len() != 2 {
+                return Err(unsupported(format!(
+                    "a repeat unit with {} bonding descriptors (linear units have 2)",
+                    descriptors.len()
+                )));
+            }
+            if !descriptors[0].pairs_with(descriptors[1]) {
+                return Err(unsupported(format!(
+                    "descriptors {} and {} of one repeat unit do not bond to each other",
+                    descriptors[0], descriptors[1]
+                )));
+            }
+            let left_slot = match facing {
+                Some(t) => descriptors
+                    .iter()
+                    .position(|d| t.pairs_with(*d))
+                    .ok_or_else(|| {
+                        unsupported(format!(
+                            "repeat unit {text:?} cannot bond to the preceding {t}"
+                        ))
+                    })?,
+                None => 0,
+            };
+            facing = Some(descriptors[1 - left_slot]);
+            out.push((unit, descriptors, left_slot));
         }
-        if !descriptors[0].pairs_with(descriptors[1]) {
-            return Err(unsupported(format!(
-                "descriptors {} and {} of one repeat unit do not bond to each other",
-                descriptors[0], descriptors[1]
-            )));
-        }
-        Ok((unit, descriptors))
+        Ok(out)
     }
 }
 
-/// Bond the partner of each `outer[k]` dummy to the partner of `inner[k]`
-/// (dummies stay in place) and return the new bonds.
+/// For each `(a, b)` dummy pair, bond the partner of `a` to the partner of
+/// `b` (dummies stay in place) and return the new bonds in pair order.
 fn join_through_dummies(
     mol: &mut Molecule,
-    outer: [AtomIdx; 2],
-    inner: [AtomIdx; 2],
+    pairs: &[(AtomIdx, AtomIdx)],
 ) -> Result<Vec<BondIdx>, BigSmilesError> {
     let mut joins = Vec::new();
-    for (o, i) in outer.into_iter().zip(inner) {
+    for &(o, i) in pairs {
         let (a, ab) = dummy_partner(mol, o)?;
         let (b, bb) = dummy_partner(mol, i)?;
         if [ab, bb]
@@ -552,42 +604,28 @@ pub fn read_bigsmiles(text: &str) -> Result<AnnotatedMolecule, BigSmilesError> {
     parse_bigsmiles(text)?.to_annotated()
 }
 
-/// Write a molecule with exactly one `SRU` S-group (two crossing bonds,
-/// single) as BigSMILES. `CONNECT EU` writes `[$]` descriptors, otherwise
-/// `[<]`/`[>]`; `*` atoms on the crossing bonds mean no end group. The head
-/// side is the crossing bond named by an `XBHEAD` field, else the lower
-/// bond index.
+/// Write a polymer as BigSMILES: a molecule with exactly one `SRU`
+/// S-group, or with one `COP` S-group (subtype `RAN` or none) whose child
+/// `SRU` S-groups split it into a chain of units. Every SRU has two single
+/// crossing bonds. `CONNECT EU` writes `[$]` descriptors, otherwise
+/// `[<]`/`[>]` (all units of a copolymer must agree); `*` atoms on the
+/// outer crossing bonds mean no end group. The head side is the crossing
+/// bond named by an `XBHEAD` field, else the lower bond index.
 pub fn write_bigsmiles(doc: &AnnotatedMolecule) -> Result<String, BigSmilesError> {
     let mol = doc.molecule();
+    let (outer, units) = polymer_layout(doc)?;
     let sgroups = doc.sgroups();
-    let sru: Vec<usize> = (0..sgroups.len())
-        .filter(|&i| sgroups[i].kind == "SRU")
-        .collect();
-    if sru.len() != 1 || sgroups.len() != 1 {
-        return Err(unsupported(format!(
-            "BigSMILES output needs exactly one S-group, of type SRU ({} S-groups, {} SRU)",
-            sgroups.len(),
-            sru.len()
-        )));
-    }
-    let g = &sgroups[sru[0]];
-    let mut inside = vec![false; mol.atom_count()];
-    for a in &g.atoms {
-        inside[a.0 as usize] = true;
-    }
-    let mut crossing: Vec<BondIdx> = mol
-        .bonds()
-        .filter(|(_, b)| inside[b.atom1.0 as usize] != inside[b.atom2.0 as usize])
-        .map(|(i, _)| i)
-        .collect();
+    let inside = atom_mask(mol, &sgroups[outer].atoms);
+    let mut crossing = crossing_bonds(mol, &inside);
     if crossing.len() != 2 {
         return Err(unsupported(format!(
-            "an SRU with {} crossing bonds (linear SRUs have 2)",
+            "an {} with {} crossing bonds (linear chains have 2)",
+            sgroups[outer].kind,
             crossing.len()
         )));
     }
     if let Some(head) = doc
-        .sgroup_index_fields(sru[0])
+        .sgroup_index_fields(outer)
         .iter()
         .find(|f| f.key == "XBHEAD")
         .and_then(|f| f.bonds.first().copied().flatten())
@@ -595,31 +633,43 @@ pub fn write_bigsmiles(doc: &AnnotatedMolecule) -> Result<String, BigSmilesError
     {
         crossing.swap(0, 1);
     }
-    let field = |k: &str| {
-        g.fields
+    let connect = |g: usize| {
+        sgroups[g]
+            .fields
             .iter()
-            .find(|(key, _)| key == k)
-            .map(|(_, v)| v.as_str())
+            .find(|(key, _)| key == "CONNECT")
+            .is_some_and(|(_, c)| c.eq_ignore_ascii_case("EU"))
     };
-    let any = field("CONNECT").is_some_and(|c| c.eq_ignore_ascii_case("EU"));
+    let any = connect(units[0]);
+    if units.iter().any(|&u| connect(u) != any) {
+        return Err(unsupported(
+            "copolymer units with different CONNECT (EU and HT) do not bond",
+        ));
+    }
     let (d_in, d_out) = if any { ("[$]", "[$]") } else { ("[<]", "[>]") };
 
     let ends = crossing_ends(mol, &inside, &crossing)?;
     let side = outside_sides(mol, &inside, &ends)?;
-    // Repeat unit: SRU atoms plus the two outer atoms as dummies.
-    let unit_atoms: Vec<AtomIdx> = (0..mol.atom_count() as u32)
-        .map(AtomIdx)
-        .filter(|a| inside[a.0 as usize] || ends.iter().any(|&(_, o)| o == *a))
-        .collect();
-    let unit = fragment_with_dummies(
-        doc,
-        &unit_atoms,
-        &[(ends[0].1, LEFT_OUTER), (ends[1].1, RIGHT_OUTER)],
-    )?;
-    let unit_text = rooted_text(&unit, LEFT_OUTER)?
-        .replacen(&format!("[*:{LEFT_OUTER}]"), d_in, 1)
-        .replacen(&format!("[*:{RIGHT_OUTER}]"), d_out, 1);
-
+    let ordered = chain_order(mol, sgroups, &units, crossing[0], crossing[1])?;
+    let mut texts = Vec::with_capacity(ordered.len());
+    for (g, b_in, b_out) in ordered {
+        let unit_inside = atom_mask(mol, &sgroups[g].atoms);
+        let unit_ends = crossing_ends(mol, &unit_inside, &[b_in, b_out])?;
+        let unit_atoms: Vec<AtomIdx> = (0..mol.atom_count() as u32)
+            .map(AtomIdx)
+            .filter(|a| unit_inside[a.0 as usize] || unit_ends.iter().any(|&(_, o)| o == *a))
+            .collect();
+        let unit = fragment_with_dummies(
+            doc,
+            &unit_atoms,
+            &[(unit_ends[0].1, LEFT_OUTER), (unit_ends[1].1, RIGHT_OUTER)],
+        )?;
+        texts.push(
+            rooted_text(&unit, LEFT_OUTER)?
+                .replacen(&format!("[*:{LEFT_OUTER}]"), d_in, 1)
+                .replacen(&format!("[*:{RIGHT_OUTER}]"), d_out, 1),
+        );
+    }
     let sides = [
         end_group_text(doc, &side, ends[0], 0)?,
         end_group_text(doc, &side, ends[1], 1)?,
@@ -627,15 +677,126 @@ pub fn write_bigsmiles(doc: &AnnotatedMolecule) -> Result<String, BigSmilesError
     // Terminal descriptors are only recognizable next to a unit descriptor;
     // when the tail descriptor sits in a branch, leave them implied (the
     // first-written descriptor then faces the left end).
-    let (open, close) = if any || !unit_text.ends_with(d_out) {
+    let last = texts.last().expect("at least one unit");
+    let (open, close) = if any || !last.ends_with(d_out) {
         ("", "")
     } else {
         ("[>]", "[<]")
     };
     Ok(format!(
-        "{}{{{open}{unit_text}{close}}}{}",
-        sides[0], sides[1]
+        "{}{{{open}{}{close}}}{}",
+        sides[0],
+        texts.join(","),
+        sides[1]
     ))
+}
+
+fn atom_mask(mol: &Molecule, atoms: &[AtomIdx]) -> Vec<bool> {
+    let mut inside = vec![false; mol.atom_count()];
+    for a in atoms {
+        inside[a.0 as usize] = true;
+    }
+    inside
+}
+
+fn crossing_bonds(mol: &Molecule, inside: &[bool]) -> Vec<BondIdx> {
+    mol.bonds()
+        .filter(|(_, b)| inside[b.atom1.0 as usize] != inside[b.atom2.0 as usize])
+        .map(|(i, _)| i)
+        .collect()
+}
+
+/// `(outer S-group, unit SRUs)`: one SRU on its own, or a `COP` (subtype
+/// `RAN` or none) with at least two child SRUs that split its atoms.
+fn polymer_layout(doc: &AnnotatedMolecule) -> Result<(usize, Vec<usize>), BigSmilesError> {
+    let sgroups = doc.sgroups();
+    let count = |kind: &str| sgroups.iter().filter(|g| g.kind == kind).count();
+    if sgroups.len() == 1 && sgroups[0].kind == "SRU" {
+        return Ok((0, vec![0]));
+    }
+    let shape_error = || {
+        unsupported(format!(
+            "BigSMILES output needs one SRU S-group, or one COP with child SRUs \
+             ({} S-groups: {} SRU, {} COP)",
+            sgroups.len(),
+            count("SRU"),
+            count("COP")
+        ))
+    };
+    if count("COP") != 1 || count("SRU") + 1 != sgroups.len() || sgroups.len() < 3 {
+        return Err(shape_error());
+    }
+    let cop = sgroups.iter().position(|g| g.kind == "COP").unwrap();
+    let subtype = sgroups[cop]
+        .fields
+        .iter()
+        .find(|(k, _)| k == "SUBTYPE")
+        .map(|(_, v)| v.to_ascii_uppercase());
+    if subtype.as_deref().is_some_and(|t| t != "RAN") {
+        return Err(unsupported(format!(
+            "a {} copolymer (BigSMILES stochastic objects are random)",
+            subtype.unwrap_or_default()
+        )));
+    }
+    let units: Vec<usize> = (0..sgroups.len()).filter(|&i| i != cop).collect();
+    if units.iter().any(|&u| sgroups[u].parent != Some(cop)) {
+        return Err(shape_error());
+    }
+    let mut covered: Vec<AtomIdx> = units
+        .iter()
+        .flat_map(|&u| sgroups[u].atoms.iter().copied())
+        .collect();
+    covered.sort_unstable();
+    let mut cop_atoms = sgroups[cop].atoms.clone();
+    cop_atoms.sort_unstable();
+    if covered != cop_atoms {
+        return Err(unsupported(
+            "the SRUs of a copolymer must split its atoms without overlap",
+        ));
+    }
+    Ok((cop, units))
+}
+
+/// Walk from the head crossing bond to the tail one through the units:
+/// `(unit, bond in, bond out)` in chain order.
+fn chain_order(
+    mol: &Molecule,
+    sgroups: &[SGroup],
+    units: &[usize],
+    head: BondIdx,
+    tail: BondIdx,
+) -> Result<Vec<(usize, BondIdx, BondIdx)>, BigSmilesError> {
+    let mut remaining = units.to_vec();
+    let mut out = Vec::new();
+    let mut current = head;
+    while !remaining.is_empty() {
+        let bond = mol.bond(current);
+        let pos = remaining
+            .iter()
+            .position(|&u| {
+                sgroups[u]
+                    .atoms
+                    .iter()
+                    .any(|&a| a == bond.atom1 || a == bond.atom2)
+                    && crossing_bonds(mol, &atom_mask(mol, &sgroups[u].atoms)).contains(&current)
+            })
+            .ok_or_else(|| unsupported("copolymer units do not form one chain"))?;
+        let unit = remaining.remove(pos);
+        let crossing = crossing_bonds(mol, &atom_mask(mol, &sgroups[unit].atoms));
+        let [a, b] = crossing[..] else {
+            return Err(unsupported(format!(
+                "an SRU with {} crossing bonds (linear SRUs have 2)",
+                crossing.len()
+            )));
+        };
+        let next = if a == current { b } else { a };
+        out.push((unit, current, next));
+        current = next;
+    }
+    if current != tail {
+        return Err(unsupported("copolymer units do not form one chain"));
+    }
+    Ok(out)
 }
 
 /// `(inside atom, outside atom)` of each crossing bond.

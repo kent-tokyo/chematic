@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 from pathlib import Path
+import subprocess
+import sys
 
 import pytest
 
@@ -59,3 +62,22 @@ def test_corpus_mismatch_is_rejected():
 def test_row_count_mismatch_is_rejected_before_zipping():
     with pytest.raises(ValueError, match="different row counts"):
         module.compare(rows()[:-1], rows())
+
+
+@pytest.mark.parametrize('alias', ['same', 'hardlink', 'symlink'])
+def test_report_does_not_overwrite_input(tmp_path, alias):
+    source = tmp_path / 'input.json'
+    source.write_text('preserve me')
+    output = tmp_path / 'report.json'
+    if alias == 'same':
+        output = source
+    elif alias == 'hardlink':
+        os.link(source, output)
+    else:
+        output.symlink_to(source)
+    result = subprocess.run([sys.executable, str(SCRIPT), '--source-rows', str(source),
+                             '--source-metadata', str(source), '--published-rows', str(source),
+                             '--published-metadata', str(source), '--output', str(output)],
+                            capture_output=True, text=True)
+    assert result.returncode != 0 and 'output must not refer' in result.stderr
+    assert source.read_text() == 'preserve me'

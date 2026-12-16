@@ -24,6 +24,7 @@ pub use bigsmiles::{
 };
 pub mod bgf;
 mod element_symbol;
+mod json_bond_order;
 pub use bgf::{
     BgfAtom, BgfAtomKind, BgfConnectivity, BgfError, BgfLimits, BgfRecord, bgf_record_from_json,
     parse_bgf, parse_bgf_with_limits, write_bgf,
@@ -62,6 +63,7 @@ pub use ccd::{
 pub mod cdjson;
 pub mod cdxml;
 pub mod cdxml_document;
+pub mod chem_diff;
 pub mod chemdraw;
 mod ctab_atropisomer;
 pub use chemdraw::{
@@ -78,6 +80,7 @@ pub mod cjson_output;
 pub mod cjson_record;
 pub mod cml;
 pub mod cml_reaction;
+pub mod space_group;
 pub use cml_reaction::{
     CmlConditionMetadata, CmlQualifiedName, CmlReactionDocument, CmlReactionGeometry,
     parse_cml_reaction, parse_cml_reaction_geometry, write_cml_reaction, write_cml_reaction_direct,
@@ -105,6 +108,7 @@ pub use molden::{
 };
 pub mod error;
 pub mod exyz;
+mod finite_number;
 pub mod tinker;
 pub use tinker::{
     TinkerAtom, TinkerCell, TinkerError, TinkerParseLimits, TinkerXyz, parse_tinker_xyz,
@@ -171,10 +175,14 @@ pub use jaguar::{
 };
 pub mod hub;
 pub use hub::{
-    CheckedMol2OrMol, HUB_FORMATS, HubCheckedMol2Conversion, HubCheckedMol2Record, HubError,
-    HubFormat, HubFrames, HubMol2CheckOptions, HubMol2ConversionReport, HubMol2StructureReport,
-    HubOptions, HubResidueAtom, HubStructure, cdx_to_cdxml, cdxml_to_cdx, hub_convert,
-    hub_convert_bytes, hub_convert_to_mol2_checked, hub_convert_to_mol2_with_report,
+    CheckedMol2OrMol, HUB_FORMATS, HubCheckOptions, HubCheckPolicy, HubCheckSpec,
+    HubCheckedConversion, HubCheckedMol2Conversion, HubCheckedMol2Record, HubCheckedRecord,
+    HubError, HubExtraFields, HubFieldCheck, HubFormat, HubFrames, HubMol2CheckOptions,
+    HubMol2ConversionReport, HubMol2StructureReport, HubOptions, HubRequiredFields, HubResidueAtom,
+    HubStructure, cdx_to_cdxml, cdxml_to_cdx, hub_check_structure,
+    hub_check_structure_with_options, hub_check_structure_with_spec, hub_convert,
+    hub_convert_bytes, hub_convert_checked, hub_convert_checked_with_options,
+    hub_convert_checked_with_spec, hub_convert_to_mol2_checked, hub_convert_to_mol2_with_report,
     hub_detect_format, hub_detect_output_program, hub_format, hub_formats_json, hub_read,
     hub_read_bytes, hub_smiles_to_mol2_3d_checked, hub_smiles_to_mol2_or_mol_checked, hub_write,
     hub_write_bytes,
@@ -225,6 +233,7 @@ pub use gromos96::{
 pub mod gro_lammps;
 pub mod gzmat;
 pub mod unixyz;
+mod vector3;
 pub mod viewmol;
 pub use gamess_zmat::{GamessZmatWriteOptions, write_gamess_zmat, xyz_to_gamess_zmat};
 pub mod hin;
@@ -253,6 +262,7 @@ pub use mdff::{
     MdffAtom, MdffRecord, parse_mdff, parse_mdff_with_ions, write_mdff, write_mdff_with_ions,
 };
 
+mod line_limits;
 pub mod mol2000;
 pub mod mol2_kekule;
 pub mod mol2_rmsd;
@@ -281,7 +291,9 @@ pub mod record;
 pub mod rxn;
 pub mod rxn_v3000;
 pub mod sdf;
+pub mod sdf_validate;
 pub mod semantic;
+pub mod smarts_explain_svg;
 pub mod smiles_table;
 pub mod stereo_depiction;
 pub mod tdt;

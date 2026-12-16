@@ -266,7 +266,7 @@ pub fn write_lpmd_with_limits(
     Ok(output)
 }
 fn check_line(line: &str, n: usize, limits: &LpmdParseLimits) -> Result<(), LpmdError> {
-    if line.len() > limits.max_line_len || line.chars().any(|c| c.is_control() && c != '\t') {
+    if crate::line_limits::invalid_line(line, limits.max_line_len) {
         return Err(error(n, "line limit exceeded or control character"));
     }
     Ok(())

@@ -150,16 +150,6 @@ impl From<ForceFieldPolicyJson> for ForceFieldPolicy {
     }
 }
 
-pub(crate) fn force_field_policy_str(p: ForceFieldPolicy) -> &'static str {
-    match p {
-        ForceFieldPolicy::Mmff94BondAngleStrict => "mmff94_bond_angle_strict",
-        ForceFieldPolicy::Mmff94WithUffFallback => "mmff94_with_uff_fallback",
-        ForceFieldPolicy::UffOnly => "uff_only",
-        ForceFieldPolicy::Dreiding => "dreiding",
-        ForceFieldPolicy::None => "none",
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Config: input JSON shape
 // ---------------------------------------------------------------------------
@@ -760,7 +750,7 @@ pub(crate) fn force_field_bridge_error_json(
             kind: "minimization_failed".to_string(),
             message: None,
             coverage: None,
-            policy: Some(force_field_policy_str(detail.policy).to_string()),
+            policy: Some(detail.policy.as_str().to_string()),
             reason: Some(snake_case_debug(&detail.reason)),
             converged: Some(detail.converged),
             iterations: Some(detail.iterations),
@@ -866,8 +856,8 @@ fn policy_minimize_result_json(
 ) -> PolicyMinimizeResultJson {
     PolicyMinimizeResultJson {
         coords: coords_to_json(&r.coords),
-        requested_force_field: force_field_policy_str(r.requested_force_field).to_string(),
-        actual_force_field_used: force_field_policy_str(r.actual_force_field_used).to_string(),
+        requested_force_field: r.requested_force_field.as_str().to_string(),
+        actual_force_field_used: r.actual_force_field_used.as_str().to_string(),
         fallback_reason: r
             .fallback_reason
             .as_ref()

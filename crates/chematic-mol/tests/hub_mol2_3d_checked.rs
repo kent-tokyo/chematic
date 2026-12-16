@@ -84,3 +84,33 @@ fn hub_read_refuses_write_only_format() {
         chematic_mol::hub_read("acesin", "", &chematic_mol::HubOptions::default()).unwrap_err();
     assert!(matches!(error, chematic_mol::HubError::NotReadable(ref id) if id == "acesin"));
 }
+
+#[test]
+fn inputs_without_an_rdkit_identity_are_refused() {
+    for smiles in ["C(C)(C)(C)(C)C", "c1cccc1"] {
+        let e = hub_smiles_to_mol2_3d_checked(smiles, 42, 1)
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("input identity"), "{smiles}: {e}");
+        let e = hub_smiles_to_mol2_or_mol_checked(smiles, 42, 1)
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("input identity"), "{smiles}: {e}");
+    }
+    // A dummy atom has no contact radius for 3D embedding; the MOL2-or-MOL
+    // fallback still writes it as MOL.
+    assert!(hub_smiles_to_mol2_3d_checked("*C", 42, 1).is_err());
+    assert_eq!(
+        hub_smiles_to_mol2_or_mol_checked("*C", 42, 1)
+            .unwrap()
+            .format,
+        "mol"
+    );
+    assert!(hub_smiles_to_mol2_3d_checked("C1CC", 42, 1).is_err());
+    assert_eq!(
+        hub_smiles_to_mol2_or_mol_checked("[H][H]", 42, 1)
+            .unwrap()
+            .format,
+        "mol2"
+    );
+}

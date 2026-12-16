@@ -23,6 +23,8 @@ use chematic_core::{Element, Molecule};
 
 #[path = "hub/cdx.rs"]
 mod cdx;
+#[path = "hub/checked.rs"]
+mod checked;
 #[path = "hub/cml_stereo.rs"]
 mod cml_stereo;
 #[path = "hub/cmlr.rs"]
@@ -36,7 +38,7 @@ mod dft;
 #[path = "hub/graph.rs"]
 mod graph;
 #[cfg(feature = "crystal")]
-pub(crate) use graph::{MIN_BOND, max_bonds, perceive_3d};
+pub(crate) use graph::{MIN_BOND, max_bonds, perceive_bonded_3d, stereo_from_3d};
 #[path = "hub/inchi.rs"]
 mod inchi;
 #[path = "hub/legacy.rs"]
@@ -80,6 +82,8 @@ mod surface;
 mod tests;
 #[cfg(test)]
 mod tests_cdx;
+#[cfg(test)]
+mod tests_checked;
 #[cfg(test)]
 mod tests_decks;
 #[cfg(test)]
@@ -130,6 +134,12 @@ mod write_more;
 #[cfg(test)]
 mod tests_pdb_aromatic;
 
+pub use checked::{
+    HubCheckOptions, HubCheckPolicy, HubCheckSpec, HubCheckedConversion, HubCheckedRecord,
+    HubExtraFields, HubFieldCheck, HubRequiredFields, hub_check_structure,
+    hub_check_structure_with_options, hub_check_structure_with_spec, hub_convert_checked,
+    hub_convert_checked_with_options, hub_convert_checked_with_spec,
+};
 pub use detect::{hub_detect_format, hub_detect_output_program};
 pub use mol2_checked::{
     HubCheckedMol2Conversion, HubCheckedMol2Record, HubMol2CheckOptions,

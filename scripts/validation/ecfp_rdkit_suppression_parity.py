@@ -65,7 +65,12 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+from pathlib import Path
 import sys
+
+# Keep direct execution independent of the current directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.jsonl_readers import read_jsonl_default as load_jsonl
 
 # The 9 representative-selection-tie residuals found in the full 5,041-input
 # run are all a single-pair swap at the same radius (see mismatches in the
@@ -92,16 +97,6 @@ SPARSE_COUNT_MISMATCH_FIXTURES = [
     "[Cl-]",
     "[CH3]",
 ]
-
-
-def load_jsonl(path):
-    rows = []
-    with open(path) as f:
-        for line in f:
-            line = line.strip()
-            if line:
-                rows.append(json.loads(line))
-    return rows
 
 
 def chematic_pairs(row):

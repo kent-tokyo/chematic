@@ -264,3 +264,128 @@ pub fn conversion_formats_json() -> String {
 pub fn detect_conversion_format(file_name: Option<String>, text: &str) -> Option<String> {
     chematic_mol::hub_detect_format(file_name.as_deref(), text).map(str::to_string)
 }
+
+/// Compare two molecules aspect by aspect: JSON with `same`, `worst`,
+/// `source_smiles`, `target_smiles` and `aspects` (`aspect`, `status`,
+/// `detail`, `source_atoms`), as Python `diff_molecules`.
+#[wasm_bindgen]
+pub fn diff_molecules_json(source: &crate::MolHandle, target: &crate::MolHandle) -> String {
+    let diff = chematic_mol::chem_diff::diff_molecules(&source.inner, &target.inner);
+    let mut value = serde_json::to_value(&diff).unwrap_or_default();
+    value["worst"] = diff.worst().as_str().into();
+    value.to_string()
+}
+
+/// Convert and check every record (write alone, read back, compare). JSON
+/// with `accepted`, `rejected`, `output` (accepted records concatenated)
+/// and `records` (`index`, `title`, `accepted`, `output`, `diff`, `fields`,
+/// `error`). `policy`: `strict`, `allow_loss` or `report_only`, with optional
+/// `+title`, `+properties`, `+coordinates`, `+cell`, `+formal_charges`,
+/// `+partial_charges`, `+charge`, `+multiplicity`, `+energy`, `+residues`
+/// and/or `+dimensionality` requirements. CDX output is unavailable (binary).
+#[wasm_bindgen]
+pub fn convert_checked_json(
+    text: &str,
+    input_format: &str,
+    output_format: &str,
+    policy: &str,
+    file_name: Option<String>,
+    all_frames: bool,
+    perceive_bonds: bool,
+) -> Result<String, JsValue> {
+    let policy = chematic_mol::HubCheckSpec::parse(policy)
+        .ok_or_else(|| JsValue::from_str("policy must be strict, allow_loss or report_only, optionally followed by +title, +properties, +coordinates, +cell, +formal_charges, +partial_charges, +charge, +multiplicity, +energy, +residues and/or +dimensionality"))?;
+    if chematic_mol::hub_format(output_format).is_some_and(|f| f.id == "cdx") {
+        return Err(JsValue::from_str("CDX output is binary; use CDXML"));
+    }
+    let input = resolve(input_format, file_name, text)?;
+    let result = chematic_mol::hub_convert_checked_with_spec(
+        text.as_bytes(),
+        &input,
+        output_format,
+        &hub_options(all_frames, perceive_bonds),
+        policy,
+    )
+    .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let mut value = serde_json::to_value(&result).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    value["policy"] =
+        serde_json::to_value(policy).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    for (record, json) in result
+        .records
+        .iter()
+        .zip(value["records"].as_array_mut().into_iter().flatten())
+    {
+        json["output"] = record
+            .output
+            .as_ref()
+            .map(|b| String::from_utf8_lossy(b).into_owned())
+            .into();
+    }
+    value["output"] = String::from_utf8_lossy(&result.accepted_output())
+        .into_owned()
+        .into();
+    let json = value.to_string();
+    if json.len() > WASM_MAX_OUTPUT_BYTES {
+        return Err(JsValue::from_str("output exceeds the WASM output limit"));
+    }
+    Ok(json)
+}
+
+#[cfg(test)]
+mod checked_tests {
+    use super::*;
+
+    fn handle(smiles: &str) -> crate::MolHandle {
+        crate::MolHandle {
+            inner: std::rc::Rc::new(chematic_smiles::parse(smiles).unwrap()),
+        }
+    }
+
+    #[test]
+    fn diff_and_checked_conversion_json() {
+        let v: serde_json::Value = serde_json::from_str(&diff_molecules_json(
+            &handle("C[C@H](N)O"),
+            &handle("CC(N)O"),
+        ))
+        .unwrap();
+        assert_eq!(v["same"], false);
+        assert_eq!(v["worst"], "lost");
+        let json = convert_checked_json(
+            "CCO e\nC[C@H](N)O a\n",
+            "smi",
+            "sdf",
+            "strict",
+            None,
+            false,
+            true,
+        )
+        .unwrap();
+        let v: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(v["accepted"], 2);
+        assert_eq!(v["output"].as_str().unwrap().matches("$$$$").count(), 2);
+        let mol2 =
+            convert_checked_json("C[C@H](N)O a\n", "smi", "mol2", "strict", None, false, true)
+                .unwrap();
+        let v: serde_json::Value = serde_json::from_str(&mol2).unwrap();
+        assert_eq!(v["rejected"], 1);
+    }
+    #[test]
+    fn required_cell_rejects_vasp_to_xyz_loss() {
+        let vasp = "carbon\n1.0\n10 0 0\n0 10 0\n0 0 10\nC\n1\nDirect\n0 0 0\n";
+        for (policy, accepted) in [("report_only", 1), ("report_only+cell", 0)] {
+            let json =
+                convert_checked_json(vasp, "vasp", "xyz", policy, None, false, true).unwrap();
+            let result: serde_json::Value = serde_json::from_str(&json).unwrap();
+            assert_eq!(result["accepted"], accepted);
+        }
+    }
+    #[test]
+    fn required_sdf_properties_reject_data_loss() {
+        let sdf = "methane\n  chematic          2D\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\nM  END\n> <ID>\n123\n\n$$$$\n";
+        for (policy, expected) in [("strict", 1), ("strict+properties", 0)] {
+            let json = convert_checked_json(sdf, "sdf", "smi", policy, None, false, true).unwrap();
+            let result: serde_json::Value = serde_json::from_str(&json).unwrap();
+            assert_eq!(result["accepted"], expected);
+        }
+    }
+}

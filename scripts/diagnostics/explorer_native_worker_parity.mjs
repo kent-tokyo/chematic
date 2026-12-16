@@ -17,15 +17,15 @@ const records = [
   { name: "invalid", smiles: "C1CC" },
   { name: "ethylamine", smiles: "CCN" },
 ];
+// The Explorer Worker starts on the Lite module, whose search descriptor
+// subset has no exact mass or heavy-atom count and rounds to four decimals.
 const numericFields = new Map([
   ["mw", "molecular_weight"],
-  ["exactMass", "exact_mass"],
   ["tpsa", "tpsa"],
   ["logP", "logp"],
   ["hbd", "hbd"],
   ["hba", "hba"],
   ["rotatableBonds", "rotatable_bonds"],
-  ["heavyAtomCount", "heavy_atoms"],
 ]);
 
 function invoke(args, input) {
@@ -41,7 +41,7 @@ function jsonCommand(args, input) {
 }
 
 function approximatelyEqual(actual, expected, field) {
-  assert.ok(Math.abs(actual - expected) <= 1e-9, `${field}: ${actual} !== ${expected}`);
+  assert.ok(Math.abs(actual - expected) <= 5e-5, `${field}: ${actual} !== ${expected}`);
 }
 
 const batch = jsonCommand(["batch-descriptors"], records.map((record) => record.smiles).join("\n") + "\n");

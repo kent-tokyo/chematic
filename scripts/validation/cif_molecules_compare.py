@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -85,10 +86,28 @@ def formula(counts) -> str:
 
 
 def canonical(smiles: str) -> str | None:
-    mol = Chem.MolFromSmiles(smiles)
-    if mol is None:
+    # Any RDKit failure (parse, sanitisation, or the re-sanitisation inside
+    # RemoveHs) marks the molecule invalid rather than stopping the run.
+    try:
+        mol = Chem.MolFromSmiles(smiles)
+        if mol is None:
+            return None
+        return Chem.MolToSmiles(Chem.RemoveHs(mol))
+    except Exception:
         return None
-    return Chem.MolToSmiles(Chem.RemoveHs(mol))
+
+
+def invalid_reason(smiles: str) -> str:
+    """First line of RDKit's complaint about a molecule `canonical` refused."""
+    try:
+        mol = Chem.MolFromSmiles(smiles, sanitize=False)
+        if mol is None:
+            return "unparsable"
+        Chem.SanitizeMol(mol)
+        Chem.RemoveHs(mol)
+    except Exception as e:  # noqa: BLE001 - report whatever RDKit raised
+        return f"{type(e).__name__}: {str(e).splitlines()[0] if str(e) else ''}"
+    return "unknown"
 
 
 def heavy_formulas(smiles: set[str]) -> set[str]:
@@ -120,6 +139,8 @@ def openbabel_set(obabel: str, path: str) -> set[str] | None:
         run = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
     except subprocess.TimeoutExpired:
         return None
+    if run.returncode != 0:
+        return None
     line = run.stdout.strip().split("\n")[0].split("\t")[0] if run.stdout.strip() else ""
     if not line:
         return None
@@ -139,11 +160,20 @@ def main() -> None:
     ap.add_argument("--out")
     args = ap.parse_args()
     rows = [json.loads(l) for l in Path(args.dump).read_text().splitlines() if l.strip()]
+    if not rows:
+        ap.error('dump contains no result rows')
+    if args.out:
+        output = Path(args.out)
+        inputs = [Path(args.dump), *(Path(row['file']) for row in rows)]
+        for source in inputs:
+            if (source.resolve() == output.resolve()
+                    or (source.exists() and output.exists() and os.path.samefile(source, output))):
+                ap.error('output must be distinct from the dump and CIF inputs')
     stats: Counter[str] = Counter()
     details = []
     for r in rows:
         name = Path(r["file"]).name
-        d = {"file": name}
+        d = {"file": name, "source_path": r["file"]}
         if "error" in r:
             stats["error"] += 1
             stats["error: " + r["error"].split(" ")[0]] += 1
@@ -163,15 +193,29 @@ def main() -> None:
             c = canonical(m["smiles"])
             if c is None:
                 valid = False
+                d.setdefault("invalid", []).append(
+                    {"smiles": m["smiles"], "why": invalid_reason(m["smiles"])}
+                )
             else:
                 smiles.add(c)
         d["chematic"] = sorted(smiles)
+        # Preserve the pre-registered all-files validity metric while exposing
+        # the vacuous case where there was no molecule to validate.
         stats["rdkit_valid" if valid else "rdkit_invalid"] += 1
+        if not r["molecules"]:
+            stats["rdkit_empty"] += 1
+            d["rdkit_empty"] = True
+        else:
+            stats["rdkit_nonempty_valid" if valid else "rdkit_nonempty_invalid"] += 1
         if not valid:
             d["rdkit_invalid"] = True
         text = Path(r["file"]).read_text(errors="replace")
         moiety = moiety_formulas(text)
         checked = moiety is not None and not r["extended"]
+        if r['extended']:
+            stats['moiety_unchecked_extended'] += 1
+        elif moiety is None:
+            stats['moiety_unchecked_no_formula'] += 1
         if checked:
             stats["moiety_checked"] += 1
             if moiety == heavy:

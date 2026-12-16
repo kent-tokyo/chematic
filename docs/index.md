@@ -12,7 +12,7 @@ WebAssembly, without a chematic backend.</p>
   <a class="chm-btn chm-btn-secondary" href="getting_started/installation/">Install chematic</a>
 </div>
 
-<p class="chm-links-row">Current release: <strong>v1.3.4</strong> · <a href="changelog/">release notes</a></p>
+<p class="chm-links-row">Current release: <strong>v1.3.7</strong> · <a href="reference/changelog/">release notes</a></p>
 
 </div>
 
@@ -21,29 +21,22 @@ WebAssembly, without a chematic backend.</p>
 [![crates.io](https://img.shields.io/crates/v/chematic)](https://crates.io/crates/chematic)
 [![npm](https://img.shields.io/npm/v/@kent-tokyo/chematic)](https://www.npmjs.com/package/@kent-tokyo/chematic)
 
-## About 21× as fast as RDKit on one million molecules
+## One million molecules with chematic 1.3.5
 
-Screening one million ChEMBL molecules against 100 SMARTS patterns took
-**18.6 seconds** with chematic and 389.4 seconds with RDKit. chematic was much
-faster than RDKit on each of these workloads, and both returned the same results:
+**chematic 1.3.5 screened one million ChEMBL molecules against 100 SMARTS patterns in 14.05 seconds. All 100 million decisions agreed with RDKit.**
 
-| One million ChEMBL SMILES, parsing included | chematic 1.3.1 | RDKit | vs RDKit |
+| One million ChEMBL 36 SMILES, including parsing | chematic 1.3.5 | RDKit 2026.9.3 | RDKit time / chematic time |
 |---|---:|---:|---:|
-| 100 SMARTS patterns (100 million match decisions) | **18.6 s** | 389.4 s | **~21×** |
-| Morgan fingerprint, radius 2, 2,048 bits | **9.0 s** | 77.7 s | **~8.6×** |
-| TPSA | **6.0 s** | 57.1 s | **~9.5×** |
+| 100 SMARTS patterns | 14.05 s | 402.17 s | 28.6× |
+| Morgan fingerprint (radius 2, 2,048 bits) | 7.69 s | 78.09 s | 10.2× |
+| TPSA | 4.86 s | 62.88 s | 12.9× |
 
-Single thread on one Apple M4, published wheels (RDKit 2026.9.3; 2025.09.3 for
-TPSA). chematic matched the 100 patterns with one batch call per molecule;
-RDKit was called once per pattern. These are specific workloads
-on one host, not a ranking of whole toolkits.
+These are single runs of the published Python wheels on one Apple M4 using
+one thread. The SMARTS timings include one batch call per molecule for
+chematic and one call per pattern for RDKit. Both packages produced matching
+Morgan fingerprint hashes and TPSA values within 1e-9.
 
-Against RDKit, Open Babel, Indigo, CDK, FPSim2 and chemfp on one GitHub Linux
-x86-64 runner, chematic was the fastest in 14 of 16 one-million-molecule
-operations, including parsing, canonical SMILES, InChI, ECFP4, SDF I/O, MCS and
-standardization. FPSim2 and chemfp were faster at similarity search.
-
-[Compare search, fingerprint and descriptor timings](reference/speed-comparison.md)
+[See the protocol, repeat measurements and other comparisons](reference/speed-comparison.md)
 
 ## Choose chematic when local execution and explicit boundaries matter
 
@@ -56,6 +49,14 @@ standardization. FPSim2 and chemfp were faster at similarity search.
   and resource limits are explicit outcomes.
 - **Reproducible claims:** compatibility and performance results identify the
   version, corpus, operation, options, and failure policy.
+
+- **Checked data:** from 1.3.5, `chematic validate` checks SDF
+  files record by record, `chematic convert --checked` reads every written
+  record back, `chematic diff` compares two files aspect by aspect, and a
+  SMARTS query that does not match can explain why
+  ([SDF validation](reference/sdf-validate.md),
+  [checked conversion](reference/checked-conversion.md),
+  [SMARTS explanation](reference/smarts-explain.md)).
 
 RDKit remains the better default for maximum chemistry and ecosystem breadth.
 Open Babel remains a strong choice for broad command-line format conversion.
@@ -89,18 +90,22 @@ failure handling, supported chemistry, and evidence before choosing a toolkit.
     ```rust
     use chematic::{chem, smiles};
 
-    let mol = smiles::parse("CC(=O)Oc1ccccc1C(=O)O").expect("valid SMILES");
-    println!("{:.2} {:.1}", chem::molecular_weight(&mol), chem::tpsa(&mol));
+    fn main() {
+        let mol = smiles::parse("CC(=O)Oc1ccccc1C(=O)O").expect("valid SMILES");
+        println!("{:.2} {:.1}", chem::molecular_weight(&mol), chem::tpsa(&mol));
+    }
     ```
 
-Installation: `pip install chematic`, `cargo add chematic`, or
-`npm install @kent-tokyo/chematic`.
+[Install for your runtime](getting_started/installation.md) or follow the
+[Python quick start](getting_started/quickstart.md). The Rust example uses
+`cargo add chematic --features smiles,chem`. For Node.js, [load the WASM file explicitly](getting_started/installation.md#nodejs).
 
 ## Choose an entry point
 
 | You are building | Start here |
 |---|---|
-| A local browser tool | [Browser integration](use-cases/browser-app.md) or the [Explorer](https://kent-tokyo.github.io/chematic/explorer/) |
+| A local browser tool | [Browser integration](use-cases/browser-app.md) or the [Explorer](https://kent-tokyo.github.io/chematic/explorer/); the smaller `@kent-tokyo/chematic-lite` package (1.3.5 and later) |
+| A protein-ligand complex workflow | [mmCIF selections](reference/mmcif-selection.md), [local environments](reference/mmcif-environment.md) and [selection output](reference/mmcif-export.md) (1.3.5 and later) |
 | A Python notebook or report | [Python notebook guide](use-cases/python-notebook.md) |
 | A Rust service or CLI | [Rust server guide](use-cases/rust-server.md) |
 | An MCP-enabled agent | [AI-assisted analysis](use-cases/ai-drug-discovery.md) |
@@ -109,8 +114,8 @@ Installation: `pip install chematic`, `cargo add chematic`, or
 
 ## Release verification
 
-The [validation report](reference/validation.md) links v1.2.5 publication
-checks, wheel tests, and versioned benchmarks. See the [compatibility scope](reference/compatibility-scope.md)
+The [validation report](reference/validation.md) links the current release's
+publication checks, wheel tests, and versioned benchmarks. See the [compatibility scope](reference/compatibility-scope.md)
 for supported inputs and the [Cleanup migration note](reference/cleanup-migration.md)
 for checked Cleanup error handling.
 
@@ -126,7 +131,7 @@ editing, and the RDKit-style API are experimental or intentionally bounded.
 `canonical_smiles_stable_key()` where the documented domain is sufficient.
 
 Rust line coverage is measured separately from chemistry validation. CI
-enforces at least 96.7% for its declared Rust scope; this shows which code ran,
+enforces at least 98.5% for its declared Rust scope; this shows which code ran,
 not whether every chemical result is correct.
 
 ## Reference

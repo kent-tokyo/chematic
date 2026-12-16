@@ -1,5 +1,5 @@
 //! Classic marching cubes, rejecting ambiguous faces rather than guessing connectivity.
-use crate::{GridSampler, SurfaceError, classic_table::TRIANGLES};
+use crate::{GridSampler, SurfaceError, classic_table::TRIANGLES, cross, dot};
 use chematic_mol::VolumetricGrid;
 use std::collections::{HashMap, HashSet};
 use std::io::Write;
@@ -110,7 +110,7 @@ impl Mesh {
         for &face in &self.triangles {
             let (a, b, c) = self.face(face)?;
             let n = cross(sub(b, a), sub(c, a));
-            if !dot(n, n).is_finite() || dot(n, n) == 0. {
+            if !norm(n).is_finite() || norm(n) == 0. {
                 return Err(SurfaceError::InvalidMesh);
             }
             for &i in &face {
@@ -120,7 +120,7 @@ impl Mesh {
             }
         }
         for normal in &mut normals {
-            let norm = dot(*normal, *normal).sqrt();
+            let norm = norm(*normal);
             if !norm.is_finite() || norm == 0. {
                 return Err(SurfaceError::InvalidMesh);
             }
@@ -137,7 +137,7 @@ impl Mesh {
         for &face in &self.triangles {
             let (a, b, c) = self.face(face)?;
             let n = cross(sub(b, a), sub(c, a));
-            let size = dot(n, n).sqrt();
+            let size = norm(n);
             if !size.is_finite() || size == 0. {
                 return Err(SurfaceError::InvalidMesh);
             }
@@ -162,7 +162,7 @@ impl Mesh {
         for &face in &self.triangles {
             let (a, b, c) = self.face(face)?;
             let n = cross(sub(b, a), sub(c, a));
-            if !dot(n, n).is_finite() || dot(n, n) == 0. {
+            if !norm(n).is_finite() || norm(n) == 0. {
                 return Err(SurfaceError::InvalidMesh);
             }
             join_components(&mut parents, &mut rank, face[0], face[1]);
@@ -218,15 +218,8 @@ impl Mesh {
 fn sub(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
     std::array::from_fn(|i| a[i] - b[i])
 }
-fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    ]
-}
-fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
-    a.iter().zip(b).map(|(x, y)| x * y).sum()
+fn norm(v: [f64; 3]) -> f64 {
+    v[0].hypot(v[1]).hypot(v[2])
 }
 
 const CORNERS: [[usize; 3]; 8] = [

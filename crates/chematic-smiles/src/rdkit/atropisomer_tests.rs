@@ -91,3 +91,78 @@ fn molblock_shared_wedge_keeps_first_axis_direction() {
         ["  2  1  1  1"]
     );
 }
+
+#[test]
+fn collinear_or_same_side_ligands_cannot_define_a_wedge() {
+    use super::super::mol::{Atom, Bond, BondType, Mol};
+    use super::{atropisomer_wedges, bond_orientation};
+
+    let mut mol = Mol::default();
+    for _ in 0..6 {
+        let mut atom = Atom::new(6);
+        atom.no_implicit = true;
+        mol.add_atom(atom);
+    }
+    for (a, b) in [(0, 1), (0, 2), (0, 3), (1, 4), (1, 5)] {
+        mol.add_bond(Bond::new(a, b, BondType::Single));
+    }
+    mol.atropisomers.push((0, true));
+    let mut xy = [
+        [0., 0.],
+        [1., 0.],
+        [-1., 1.],
+        [-1., -1.],
+        [2., 1.],
+        [2., -1.],
+    ];
+    let wedges = |xy: &[[f64; 2]]| atropisomer_wedges(&mol, &mut bond_orientation(&mol), Some(xy));
+    assert_eq!(wedges(&xy).len(), 1);
+    xy[2][1] = 0.;
+    assert_eq!(wedges(&xy).len(), 1);
+    xy[3][1] = 0.;
+    assert!(wedges(&xy).is_empty());
+    xy[2][1] = 1.;
+    xy[3][1] = 2.;
+    assert!(wedges(&xy).is_empty());
+    xy[1] = xy[0];
+    assert!(wedges(&xy).is_empty());
+}
+
+#[test]
+fn removing_one_reference_mirrors_an_axis_with_a_surviving_ligand() {
+    use super::super::mol::{Atom, Bond, BondType, Mol};
+    use chematic_core::{AtomIdx, Atropisomer};
+
+    let mut source = crate::parse("FC(Cl)CBr").unwrap();
+    let (axis, _) = source.bond_between(AtomIdx(1), AtomIdx(3)).unwrap();
+    source.set_atropisomer(
+        axis,
+        Atropisomer {
+            clockwise: true,
+            references: [AtomIdx(0), AtomIdx(4)],
+        },
+    );
+    let make_graph = |elements: &[u32], edges: &[(usize, usize)]| {
+        let mut mol = Mol::default();
+        for &element in elements {
+            mol.add_atom(Atom::new(element));
+        }
+        for &(a, b) in edges {
+            mol.add_bond(Bond::new(a, b, BondType::Single));
+        }
+        mol
+    };
+
+    let mut with_alternative = make_graph(&[6, 17, 6, 35], &[(0, 1), (0, 2), (2, 3)]);
+    super::tag_atropisomers(&mut with_alternative, &source, &[1, 2, 3, 4]);
+    assert_eq!(with_alternative.atropisomers, [(1, false)]);
+    assert_eq!(with_alternative.atropisomer_begins, [(1, 0)]);
+
+    let mut without_alternative = make_graph(&[6, 6, 35], &[(0, 1), (1, 2)]);
+    super::tag_atropisomers(&mut without_alternative, &source, &[1, 3, 4]);
+    assert!(without_alternative.atropisomers.is_empty());
+
+    let mut no_axis = make_graph(&[6, 17, 6, 35], &[(0, 1), (2, 3)]);
+    super::tag_atropisomers(&mut no_axis, &source, &[1, 2, 3, 4]);
+    assert!(no_axis.atropisomers.is_empty());
+}

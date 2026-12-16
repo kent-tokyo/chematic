@@ -222,3 +222,46 @@ pub(crate) fn allene_order_is_inverted(original: &[u32], written: &[u32]) -> Opt
     }
     Some(inverted)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn incompatible_cumulene_geometry_drops_the_axial_tag() {
+        for smiles in [
+            "C=[C@AL1]=CC",
+            "CC=[C@AL1]=C=CC",
+            "C1=[C@AL1]=C=1",
+            "CC=[C@AL1]=C#N",
+        ] {
+            let mol = crate::parse(smiles).unwrap();
+            assert!(
+                mol.atoms()
+                    .all(|(_, atom)| atom.chirality == Chirality::None),
+                "{smiles}"
+            );
+        }
+    }
+
+    #[test]
+    fn terminal_order_rejects_remapping_to_different_atoms() {
+        let original = [0, 1, 2, 3, 4, 5];
+        assert_eq!(
+            allene_order_is_inverted(&original, &[0, 2, 1, 3, 4, 5]),
+            Some(true)
+        );
+        assert_eq!(
+            allene_order_is_inverted(&original, &[3, 4, 5, 0, 1, 2]),
+            Some(false)
+        );
+        assert_eq!(
+            allene_order_is_inverted(&original, &[6, 1, 2, 3, 4, 5]),
+            None
+        );
+        assert_eq!(
+            allene_order_is_inverted(&original, &[0, 1, 6, 3, 4, 5]),
+            None
+        );
+    }
+}

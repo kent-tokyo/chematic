@@ -54,6 +54,13 @@ RDKit version. The results do not establish their underlying cause.
 
 Reproduce from the same local source build:
 
+The current harness emits `mol2-3d-differential/2` and checks the RDKit input
+before attempting conversion. It distinguishes input and output reader
+failures, so its categories should not be combined directly with the historical
+`full400.json` counts above. It will not replace an existing output unless
+`--overwrite` is supplied explicitly. The default corpus remains pinned by
+SHA-256; a different corpus requires its hash via `--corpus-sha256`.
+
 ```sh
 RAYON_NUM_THREADS=1 python scripts/validation/mol2_3d_full_differential.py \
   validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi /tmp/full400.json

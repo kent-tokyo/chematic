@@ -2,10 +2,10 @@
 use chematic_mol::{GjfCoordinateUnits, GjfWriteOptions};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use pyo3::types::{PyBool, PyInt, PyString};
+use pyo3::types::{PyBool, PyString};
 
 fn strict_charge(value: &Bound<'_, PyAny>) -> PyResult<i32> {
-    if value.is_instance_of::<PyBool>() || !value.is_instance_of::<PyInt>() {
+    if !crate::binding_helpers::is_nonbool_int(value) {
         return Err(PyValueError::new_err(
             "charge/freeze codes must be integers, excluding bool",
         ));
@@ -15,7 +15,7 @@ fn strict_charge(value: &Bound<'_, PyAny>) -> PyResult<i32> {
         .map_err(|_| PyValueError::new_err("charge/freeze code must fit i32"))
 }
 fn strict_multiplicity(value: &Bound<'_, PyAny>) -> PyResult<u32> {
-    if value.is_instance_of::<PyBool>() || !value.is_instance_of::<PyInt>() {
+    if !crate::binding_helpers::is_nonbool_int(value) {
         return Err(PyValueError::new_err(
             "multiplicity must be an integer, excluding bool",
         ));

@@ -1145,7 +1145,7 @@ pub fn atom_color_rgb(atomic_number: u8) -> [u8; 3] {
 /// use a typeset formula, with the element first for ions.
 /// Bonded atoms are typeset the same way, without hydrogens on carbon.
 /// Plain carbons in bonded multi-atom molecules return "" unless collinear.
-fn atom_label(mol: &Molecule, layout: &Layout, idx: AtomIdx) -> String {
+pub(crate) fn atom_label(mol: &Molecule, layout: &Layout, idx: AtomIdx) -> String {
     let atom = mol.atom(idx);
     let is_carbon = atom.element.atomic_number() == 6;
     let has_charge = atom.charge != 0;

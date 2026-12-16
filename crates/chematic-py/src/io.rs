@@ -9,6 +9,7 @@ mod dataset;
 mod dataset_batch;
 mod dataset_selector;
 mod forward_sdf;
+mod sdf_validate;
 mod tdt;
 use dataset::PySdfDataset;
 use tdt::{PyTdtMolSupplier, PyTdtWriter};
@@ -94,11 +95,7 @@ impl PySdfRecord {
 
     /// Return all SD data fields as a Python dict.
     fn properties<'py>(&self, py: Python<'py>) -> Bound<'py, PyDict> {
-        let d = PyDict::new(py);
-        for (k, v) in &self.props {
-            d.set_item(k, v).ok();
-        }
-        d
+        crate::binding_helpers::properties_dict(py, &self.props)
     }
 
     /// Get one SD property by name, returning ``None`` if not present.
@@ -1398,6 +1395,7 @@ fn register_classes(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PySdfRecordMetadata>()?;
     m.add_class::<PySdfDataset>()?;
     dataset_batch::register(m)?;
+    sdf_validate::register(m)?;
     m.add_class::<SdfIter>()?;
     m.add_class::<SdfFileIter>()?;
     m.add_class::<SdfCheckedIter>()?;

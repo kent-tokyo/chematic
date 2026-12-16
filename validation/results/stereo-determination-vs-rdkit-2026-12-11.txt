@@ -1,0 +1,4 @@
+compared 4093
+chematic {'all_match': 736, 'none_match': 719, 'some_match': 2328, 'undetermined': 310}
+rdkit    {'all_match': 736, 'none_match': 719, 'some_match': 2328, 'undetermined': 310}
+mismatches 0

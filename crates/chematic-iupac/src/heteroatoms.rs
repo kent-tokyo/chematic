@@ -4,7 +4,7 @@
 use crate::helpers::{
     alkane_base, alkane_stem, alkane_suffix, alkyl_prefix, anchor_chain_and_substituents,
     attached_at_chain_ends, carbons_unbranched, count_c_chain, find_longest_c_chain,
-    format_substituents,
+    format_substituents, retained_acid_stem,
 };
 use crate::{IupacError, Namer};
 use chematic_core::{AtomIdx, BondOrder, implicit_hcount};
@@ -64,6 +64,9 @@ impl<'a> Namer<'a> {
         let (chain, subs) = anchor_chain_and_substituents(mol, &c_set, carbonyl_c)
             .ok_or(IupacError::NotSupported)?;
         let n = chain.len();
+        if let (true, Some(stem)) = (subs.is_empty(), retained_acid_stem(n)) {
+            return Ok(format!("{stem}amide"));
+        }
         let prefix = if subs.is_empty() {
             String::new()
         } else {
@@ -203,6 +206,10 @@ impl<'a> Namer<'a> {
             {
                 return Err(IupacError::NotSupported); // branched nitrile not supported
             }
+        }
+        if let Some(stem) = retained_acid_stem(n_carbons) {
+            // Retained PINs (P-66.5.1.1.1): formonitrile, acetonitrile.
+            return Ok(format!("{stem}onitrile"));
         }
         Ok(format!("{}enitrile", alkane_base(n_carbons)))
     }

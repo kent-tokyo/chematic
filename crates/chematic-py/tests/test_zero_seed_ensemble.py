@@ -42,7 +42,7 @@ def test_zero_seed_mmff_uses_each_embedded_candidate():
 def test_zero_seed_empty_and_invalid_ranges():
     mol = chematic.from_smiles("CCO").add_hydrogens()
     assert mol.rdkit_embed_multiple_confs(0, random_seed=0) == []
-    with pytest.raises(ValueError):
-        mol.rdkit_embed_multiple_confs(2, random_seed=2**31 - 1)
+    # RDKit folds an overflowing (i + 1) * randomSeed into a new seed.
+    assert len(mol.rdkit_embed_multiple_confs(2, random_seed=2**31 - 1)) == 2
     with pytest.raises(ValueError):
         mol.rdkit_embed_multiple_confs(1, random_seed=-1)

@@ -1,6 +1,7 @@
 //! Open Babel's `report` format: formula and masses, the interatomic
 //! distance matrix, partial charges, and every bond angle and torsion.
 
+use crate::vector3::{cross, dot, sub};
 use std::fmt::Write as _;
 
 use chematic_core::{AtomIdx, Molecule};
@@ -11,22 +12,6 @@ use super::{HubOptions, HubStructure, ob_types, reports::ob_formula};
 
 /// Electron rest mass in Da: Open Babel's exact mass ignores charge.
 const ELECTRON: f64 = 0.000_548_579_91;
-
-fn sub(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-
-fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-
-fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    ]
-}
 
 /// Angle a-b-c in degrees.
 fn angle(a: [f64; 3], b: [f64; 3], c: [f64; 3]) -> f64 {

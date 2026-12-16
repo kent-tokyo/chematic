@@ -39,11 +39,10 @@ def test_smarts_sees_perceived_aromaticity_for_kekule_input():
     assert chematic.bulk.substructure_match("c1ccccc1", [kekule, aromatic]) == [0, 1]
 
 
-def test_ring_count_primitive_uses_sssr_not_symmetrized_rings():
-    # Documented boundary (#635): [Rn] counts SSSR rings (cycle rank = 2 for
-    # bicyclo[2.2.2]octane); RDKit's symmetrized ring set has 3, so RDKit
-    # reports the bridgeheads as [R3].
+def test_ring_count_primitive_counts_relevant_cycles_like_rdkit():
+    # [Rn] counts the relevant cycles, RDKit 2026.09's ring list: all three
+    # six-rings of bicyclo[2.2.2]octane, so the bridgeheads are [R3] and the
+    # other atoms [R2] (an SSSR keeps only two of the rings; #635).
     mol = chematic.from_smiles("C1CC2CCC1CC2")
-    assert chematic.smarts_find("[R3]", mol) == []
-    r2 = {m[0] for m in chematic.smarts_find("[R2]", mol)}
-    assert {2, 5} <= r2 and len(r2) == 4  # bridgeheads + the shared SSSR bridge
+    assert sorted(m[0] for m in chematic.smarts_find("[R3]", mol)) == [2, 5]
+    assert sorted(m[0] for m in chematic.smarts_find("[R2]", mol)) == [0, 1, 3, 4, 6, 7]

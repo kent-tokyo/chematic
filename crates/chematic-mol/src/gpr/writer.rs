@@ -46,12 +46,9 @@ pub fn write_gpr_with_limits(
     Ok(out)
 }
 fn append(out: &mut String, line: &str, limits: &GprParseLimits) -> Result<(), GprError> {
-    if line.len() > limits.max_line_len
-        || out.len().saturating_add(line.len()).saturating_add(1) > limits.max_input_bytes
-    {
-        return Err(error(0, "serialized byte or line limit exceeded"));
+    if crate::line_limits::append_line(out, line, limits.max_line_len, limits.max_input_bytes) {
+        Ok(())
+    } else {
+        Err(error(0, "serialized byte or line limit exceeded"))
     }
-    out.push_str(line);
-    out.push('\n');
-    Ok(())
 }

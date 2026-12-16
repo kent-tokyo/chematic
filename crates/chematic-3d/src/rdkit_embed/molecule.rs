@@ -69,11 +69,14 @@ use super::bounds::{
 };
 use super::constraints::{InternalCoordinateConstraintError, InternalCoordinateConstraints};
 use super::dg::{BoundsMatrix, ChiralSet, triangle_smooth_bounds};
-use super::embed::{EmbedArgs, EmbedError, EmbedParams, embed_initial_points, embed_points};
+use super::embed::{
+    AttemptControl, Deadline, EmbedArgs, EmbedError, EmbedParams, FailureCounts,
+    embed_points_with_control,
+};
 use super::etk::{
     CrystalFfDetails, add_basic_impropers, get_experimental_torsions_with_forced,
     minimize_gaussian_etdg, minimize_with_exp_torsions, minimize_with_exp_torsions_corrected,
-    prepare_gaussian_v4_terms,
+    minimize_with_exp_torsions_cpci, prepare_gaussian_v4_terms,
 };
 use super::gaussian_torsion_field::GaussianTorsionField;
 
@@ -935,6 +938,8 @@ struct PreparedFragment {
     stereo_double_bonds: Vec<([usize; 4], i32)>,
     /// coordMap atoms (`CrystalFFDetails::constrainedAtoms`); empty for none.
     constrained: Vec<bool>,
+    /// `EmbedParameters::CPCI` charge products, sorted by atom pair.
+    cpci: Vec<(usize, usize, f64)>,
 }
 
 fn prepare_fragments(
@@ -1007,7 +1012,6 @@ fn prepare_fragment(
             "ETversion 4 does not yet support coordinate maps".into(),
         ));
     }
-    let etk = o.use_exp_torsion_angle_prefs || o.use_basic_knowledge;
     let Some((bounds, forced_torsions)) = setup_initial_bounds(
         &view,
         &labels,
@@ -1019,6 +1023,29 @@ fn prepare_fragment(
     else {
         return Err(RdkitEmbedError::Failed);
     };
+    finish_prepared_fragment(
+        source_atoms,
+        view,
+        o,
+        constraints,
+        coord_map,
+        bounds,
+        forced_torsions,
+    )
+}
+
+/// The rest of `EmbedMultipleConfs`' per-fragment setup once the bounds
+/// matrix is known (computed, or a user `boundsMat`).
+fn finish_prepared_fragment(
+    source_atoms: Vec<usize>,
+    view: RdkitMolView,
+    o: &RdkitEmbedOptions,
+    constraints: Option<&InternalCoordinateConstraints>,
+    coord_map: Option<&CoordMap>,
+    bounds: BoundsMatrix,
+    forced_torsions: Vec<ForcedTorsion>,
+) -> Result<PreparedFragment, RdkitEmbedError> {
+    let etk = o.use_exp_torsion_angle_prefs || o.use_basic_knowledge;
     let gaussian = if o.et_version == 4 && etk {
         Some(
             prepare_gaussian_v4_terms(
@@ -1088,6 +1115,7 @@ fn prepare_fragment(
         double_bond_ends,
         stereo_double_bonds,
         constrained: coord_map.map_or_else(Vec::new, |map| map.mapped().to_vec()),
+        cpci: Vec::new(),
     })
 }
 
@@ -1137,8 +1165,31 @@ fn embed_prepared_fragment(
     only_initial_embedding: bool,
     corrected_torsion_gradient: bool,
 ) -> Result<Vec<[f64; 3]>, RdkitEmbedError> {
+    embed_prepared_fragment_ext(
+        prepared,
+        o,
+        &RdkitEmbedExtraOptions::default(),
+        seed,
+        only_initial_embedding,
+        corrected_torsion_gradient,
+        None,
+        &mut [0; 15],
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn embed_prepared_fragment_ext(
+    prepared: &PreparedFragment,
+    o: &RdkitEmbedOptions,
+    extra: &RdkitEmbedExtraOptions,
+    seed: i32,
+    only_initial_embedding: bool,
+    corrected_torsion_gradient: bool,
+    deadline: Option<Deadline>,
+    failures: &mut FailureCounts,
+) -> Result<Vec<[f64; 3]>, RdkitEmbedError> {
     let etk = prepared.details.is_some();
-    let force_tol = EmbedParams::default().optimizer_force_tol;
+    let force_tol = extra.optimizer_force_tol;
     let etk_stage = |p3: &mut [[f64; 3]]| -> Result<bool, EmbedError> {
         let d = prepared.details.as_ref().expect("ETKDG details");
         let mut flat: Vec<f64> = p3.iter().flatten().copied().collect();
@@ -1157,6 +1208,17 @@ fn embed_prepared_fragment(
                 gaussian,
                 force_tol,
                 o.use_basic_knowledge,
+                corrected_torsion_gradient,
+            )
+        } else if !prepared.cpci.is_empty() {
+            minimize_with_exp_torsions_cpci(
+                &mut flat,
+                &prepared.bounds,
+                d,
+                force_tol,
+                o.use_basic_knowledge,
+                &prepared.constrained,
+                &prepared.cpci,
                 corrected_torsion_gradient,
             )
         } else {
@@ -1187,13 +1249,30 @@ fn embed_prepared_fragment(
         max_iterations: o.max_iterations,
         random_seed: seed,
         enforce_chirality: o.enforce_chirality,
+        rand_neg_eig: extra.rand_neg_eig,
+        optimizer_force_tol: extra.optimizer_force_tol,
+        // RDKit: "Random starts need a large basin threshold to avoid
+        // self-penetrating conformations in large flexible molecules."
+        basin_thresh: if extra.use_random_coords {
+            1e8
+        } else {
+            extra.basin_thresh
+        },
         ..EmbedParams::default()
     };
-    let embedded = if only_initial_embedding {
-        embed_initial_points(prepared.view.num_atoms(), &args, &params, seed)?
-    } else {
-        embed_points(prepared.view.num_atoms(), &args, &params, seed)?
+    let control = AttemptControl {
+        random_box: extra.use_random_coords.then(|| extra.box_size()),
+        deadline,
     };
+    let embedded = embed_points_with_control(
+        prepared.view.num_atoms(),
+        &args,
+        &params,
+        seed,
+        only_initial_embedding,
+        &control,
+        failures,
+    )?;
     match embedded {
         Some(pos) => Ok(pos.chunks(3).map(|c| [c[0], c[1], c[2]]).collect()),
         None => Err(RdkitEmbedError::Failed),
@@ -1225,6 +1304,14 @@ mod aio_optimize;
 pub use aio_optimize::{
     AioMolecularOptimization, etkdg_v4_aio_optimize_checked, etkdg_v4_aio_optimize_from_3d,
     etkdg_v4_aio_optimize_from_3d_with_retries,
+};
+
+#[path = "molecule/extra_options.rs"]
+mod extra_options;
+pub use extra_options::{
+    RdkitEmbedExtraOptions, RdkitEmbedFailureCounts, rdkit_embed_molecule_ext,
+    rdkit_embed_molecule_tracked, rdkit_embed_multiple_confs_ext,
+    rdkit_embed_multiple_confs_tracked,
 };
 
 #[path = "molecule/bounds_matrix.rs"]

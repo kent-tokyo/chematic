@@ -4,20 +4,20 @@
 
 /**
  * True if `record` matches a case-insensitive free-text query against its
- * name, input SMILES, canonical SMILES, or formula. An empty/blank query
+ * name, input SMILES, canonical SMILES, formula, or parse error. An empty/blank query
  * always matches.
  */
 export function matchesFreeText(record, query) {
   const q = query.trim().toLowerCase();
   if (!q) return true;
-  const haystacks = [record.name, record.inputSmiles, record.canonicalSmiles, record.formula];
+  const haystacks = [record.name, record.inputSmiles, record.canonicalSmiles, record.formula, record.errorMessage];
   return haystacks.some((h) => typeof h === 'string' && h.toLowerCase().includes(q));
 }
 
 function inRange(value, min, max) {
-  if (value === null || value === undefined) return false;
-  if (min !== null && min !== undefined && min !== '' && value < Number(min)) return false;
-  if (max !== null && max !== undefined && max !== '' && value > Number(max)) return false;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return false;
+  if (min !== null && min !== undefined && min !== '' && (!Number.isFinite(Number(min)) || value < Number(min))) return false;
+  if (max !== null && max !== undefined && max !== '' && (!Number.isFinite(Number(max)) || value > Number(max))) return false;
   return true;
 }
 
@@ -29,6 +29,7 @@ export function applyFilters(records, filters) {
   const f = filters || {};
   return records.filter((r) => {
     if (f.validOnly && r.status !== 'ok') return false;
+    if (f.stereoWarningsOnly && !(r.sourceStereoDiagnostics?.length > 0)) return false;
     if (!matchesFreeText(r, f.text || '')) return false;
 
     if (r.status === 'ok') {
@@ -38,7 +39,7 @@ export function applyFilters(records, filters) {
       if (!inRangeIfSet(d.mw, f.mwMin, f.mwMax)) return false;
       if (!inRangeIfSet(d.logP, f.logpMin, f.logpMax)) return false;
       if (!inRangeIfSet(d.tpsa, f.tpsaMin, f.tpsaMax)) return false;
-      if (f.qedMin !== null && f.qedMin !== undefined && f.qedMin !== '' && d.qed < Number(f.qedMin)) {
+      if (f.qedMin !== null && f.qedMin !== undefined && f.qedMin !== '' && !inRange(d.qed, f.qedMin, null)) {
         return false;
       }
     } else if (f.lipinskiPass || f.painsPass || hasAnyNumericFilter(f)) {
@@ -47,8 +48,8 @@ export function applyFilters(records, filters) {
     }
 
     if (f.similarityMin !== null && f.similarityMin !== undefined && f.similarityMin !== '') {
-      if (r.similarity === null || r.similarity === undefined) return false;
-      if (r.similarity < Number(f.similarityMin)) return false;
+      if (r.status !== 'ok') return false;
+      if (!inRange(r.similarity, f.similarityMin, null)) return false;
     }
 
     return true;
@@ -74,7 +75,7 @@ const SORT_ACCESSORS = {
   logP: (r) => (r.status === 'ok' ? r.descriptors.logP : null),
   tpsa: (r) => (r.status === 'ok' ? r.descriptors.tpsa : null),
   qed: (r) => (r.status === 'ok' ? r.descriptors.qed : null),
-  similarity: (r) => r.similarity,
+  similarity: (r) => (r.status === 'ok' ? r.similarity : null),
   inputOrder: (r) => r.index,
 };
 
@@ -91,8 +92,8 @@ export function buildComparator(sortKey, sortDir) {
   return (a, b) => {
     const va = accessor(a);
     const vb = accessor(b);
-    const aNull = va === null || va === undefined;
-    const bNull = vb === null || vb === undefined;
+    const aNull = va === null || va === undefined || (typeof va === 'number' && !Number.isFinite(va));
+    const bNull = vb === null || vb === undefined || (typeof vb === 'number' && !Number.isFinite(vb));
     if (aNull && bNull) return 0;
     if (aNull) return 1;
     if (bNull) return -1;
@@ -103,6 +104,9 @@ export function buildComparator(sortKey, sortDir) {
 }
 
 function svgToElement(svgString) {
+  // Previews are off until the full module loads; parsing an empty string
+  // makes Firefox log "XML Parsing Error: no root element found".
+  if (!svgString) return null;
   const parser = new DOMParser();
   const doc = parser.parseFromString(svgString, 'image/svg+xml');
   if (doc.querySelector('parsererror')) return null;
@@ -143,7 +147,7 @@ export function renderTable(tbody, visibleRecords, depictFn, onRowSelect) {
         d.rotatableBonds,
         d.qed.toFixed(2),
         d.lipinskiPasses ? 'Pass' : 'Fail',
-        d.painsPasses ? 'Pass' : 'Fail',
+        d.painsPasses == null ? (record.painsError ? 'Error' : 'Not checked') : d.painsPasses ? 'Pass' : 'Fail',
         record.similarity === null || record.similarity === undefined ? '—' : record.similarity.toFixed(3),
       ]) {
         const td = document.createElement('td');

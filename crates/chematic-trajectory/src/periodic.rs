@@ -92,25 +92,24 @@ pub fn minimum_image(
     from: [f64; 3],
     to: [f64; 3],
 ) -> Result<[f64; 3], PeriodicError> {
-    if from.iter().chain(to.iter()).any(|x| !x.is_finite()) {
-        return Err(PeriodicError::NonFiniteCoordinate);
-    }
-    let lattice = Lattice::from_matrix(cell).map_err(|_| PeriodicError::InvalidCell)?;
-    let delta = std::array::from_fn(|i| to[i] - from[i]);
-    if delta.iter().any(|x: &f64| !x.is_finite()) {
-        return Err(PeriodicError::NonFiniteCoordinate);
-    }
-    let frac = lattice.cart_to_frac(CartesianCoord(delta)).0;
-    // Large fractional components lose fractional precision under reduction.
-    if frac.iter().any(|x| !x.is_finite() || x.abs() > 1e9) {
-        return Err(PeriodicError::SearchLimit);
-    }
-    let base = frac.map(|x| x - x.round());
-    let initial = lattice.frac_to_cart(FractionalCoord(base)).0;
-    let radius = initial.iter().map(|x| x * x).sum::<f64>().sqrt();
-    if !radius.is_finite() {
-        return Err(PeriodicError::SearchLimit);
-    }
+    minimum_image_impl(cell, from, to, false).map(|(point, _)| point)
+}
+
+/// The ambiguity flag uses a relative squared-distance tolerance to account
+/// for floating-point rounding. It describes geometric ties only.
+pub(crate) fn minimum_image_with_ambiguity(
+    cell: [[f64; 3]; 3],
+    from: [f64; 3],
+    to: [f64; 3],
+) -> Result<([f64; 3], bool), PeriodicError> {
+    minimum_image_impl(cell, from, to, true)
+}
+
+fn image_search_bounds(
+    lattice: &Lattice,
+    base: [f64; 3],
+    radius: f64,
+) -> Result<[(i32, i32); 3], PeriodicError> {
     let reciprocal = lattice.reciprocal_matrix();
     let mut bounds = [(0i32, 0i32); 3];
     let mut candidates = 1u64;
@@ -130,12 +129,42 @@ pub fn minimum_image(
         }
         bounds[i] = (lo, hi);
     }
+    Ok(bounds)
+}
+
+fn minimum_image_impl(
+    cell: [[f64; 3]; 3],
+    from: [f64; 3],
+    to: [f64; 3],
+    detect_ambiguity: bool,
+) -> Result<([f64; 3], bool), PeriodicError> {
+    if from.iter().chain(to.iter()).any(|x| !x.is_finite()) {
+        return Err(PeriodicError::NonFiniteCoordinate);
+    }
+    let lattice = Lattice::from_matrix(cell).map_err(|_| PeriodicError::InvalidCell)?;
+    let delta = std::array::from_fn(|i| to[i] - from[i]);
+    if delta.iter().any(|x: &f64| !x.is_finite()) {
+        return Err(PeriodicError::NonFiniteCoordinate);
+    }
+    let frac = lattice.cart_to_frac(CartesianCoord(delta)).0;
+    // Large fractional components lose fractional precision under reduction.
+    if frac.iter().any(|x| !x.is_finite() || x.abs() > 1e9) {
+        return Err(PeriodicError::SearchLimit);
+    }
+    let base = frac.map(|x| x - x.round());
+    let initial = lattice.frac_to_cart(FractionalCoord(base)).0;
+    let radius = initial.iter().map(|x| x * x).sum::<f64>().sqrt();
+    if !radius.is_finite() {
+        return Err(PeriodicError::SearchLimit);
+    }
+    let bounds = image_search_bounds(&lattice, base, radius)?;
     // For a diagonal cell the axes are independent, so component-wise
     // fractional reduction is already the nearest image. Keep a margin near
     // half-cell ties, where the existing floating-point tie choice
     // is observable, and for every non-diagonal cell. The checks above still
     // enforce the same search limits before taking this fast path.
-    if cell[0][1] == 0.0
+    if !detect_ambiguity
+        && cell[0][1] == 0.0
         && cell[0][2] == 0.0
         && cell[1][0] == 0.0
         && cell[1][2] == 0.0
@@ -143,13 +172,17 @@ pub fn minimum_image(
         && cell[2][1] == 0.0
         && base.iter().all(|v| v.abs() < 0.49)
     {
-        return Ok(initial);
+        return Ok((initial, false));
     }
     let mut best = initial;
     let mut best_sq = radius * radius;
+    let mut ambiguous = false;
     for a in bounds[0].0..=bounds[0].1 {
         for b in bounds[1].0..=bounds[1].1 {
             for c in bounds[2].0..=bounds[2].1 {
+                if a == 0 && b == 0 && c == 0 {
+                    continue;
+                }
                 let p = lattice
                     .frac_to_cart(FractionalCoord([
                         base[0] + f64::from(a),
@@ -158,12 +191,24 @@ pub fn minimum_image(
                     ]))
                     .0;
                 let sq = p.iter().map(|x| x * x).sum::<f64>();
-                if sq < best_sq {
+                let margin = if detect_ambiguity {
+                    32.0 * f64::EPSILON * sq.max(best_sq)
+                } else {
+                    0.0
+                };
+                if sq < best_sq - margin {
                     best = p;
                     best_sq = sq;
+                    ambiguous = false;
+                } else if (sq - best_sq).abs() <= margin {
+                    ambiguous = true;
+                    if sq < best_sq {
+                        best = p;
+                        best_sq = sq;
+                    }
                 }
             }
         }
     }
-    Ok(best)
+    Ok((best, ambiguous))
 }

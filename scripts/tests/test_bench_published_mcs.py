@@ -4,6 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 import zipfile
+import hashlib
 
 SPEC = importlib.util.spec_from_file_location(
     "bench_published_mcs", Path(__file__).parents[1] / "benchmarks" / "bench_published_mcs.py"
@@ -13,6 +14,37 @@ SPEC.loader.exec_module(bench)
 
 
 class PublishedMcsTests(unittest.TestCase):
+    def test_saved_blocks_must_match_corpus_arm_order_and_versions(self):
+        cases = bench.CASES
+        block = {'order': list(bench.ARMS)}
+        for arm in bench.ARMS:
+            block[arm] = {'version': bench.VERSIONS[arm][1], 'results': [None] * len(cases)}
+        report = {'cases': cases, 'case_sha256': hashlib.sha256(json.dumps(cases).encode()).hexdigest(),
+                  'blocks': [block]}
+        bench.validate_saved_blocks(report, 1, '0.6.2')
+        block['v120']['version'] = '1.0.0'
+        with self.assertRaisesRegex(ValueError, 'v120'):
+            bench.validate_saved_blocks(report, 1, '0.6.2')
+        block['v120']['version'] = '1.2.0'
+        block['order'] = list(reversed(block['order']))
+        with self.assertRaisesRegex(ValueError, 'arm order'):
+            bench.validate_saved_blocks(report, 1, '0.6.2')
+
+    def test_numeric_versions_accept_padding_but_reject_other_builds(self):
+        self.assertTrue(bench.same_numeric_version('2026.09.3', '2026.9.3'))
+        for value in ('2026.09.30', '2026.09.3rc1', '2026.09.3+local', None):
+            self.assertFalse(bench.same_numeric_version(value, '2026.9.3'))
+
+    def test_v136_release_set_pins_both_releases_and_competitors(self):
+        try:
+            bench.select_release_set('v136')
+            self.assertEqual(bench.ARMS, ('v134', 'v135', 'v136', 'rdkit', 'cosmolkit'))
+            self.assertEqual(bench.VERSIONS['v135'], ('chematic', '1.3.5'))
+            self.assertEqual(bench.VERSIONS['v136'], ('chematic', '1.3.6'))
+            self.assertEqual(bench.VERSIONS['cosmolkit'], ('cosmolkit', '0.6.5'))
+        finally:
+            bench.select_release_set('v122')
+
     def test_query_graph_predicates_must_match(self):
         from rdkit import Chem
 

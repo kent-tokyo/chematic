@@ -46,6 +46,7 @@ mod findstereo;
 mod graph_queries;
 mod inchi_read;
 mod kekulize;
+mod line_stream;
 mod matrices;
 mod mol;
 mod mol2_read;
@@ -1479,7 +1480,6 @@ mod tests;
 
 #[cfg(test)]
 mod api_contract_tests;
-
 #[cfg(test)]
 mod format_boundary_tests;
 

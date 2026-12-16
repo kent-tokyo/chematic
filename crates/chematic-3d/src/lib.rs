@@ -16,6 +16,7 @@ pub(crate) mod clock;
 pub mod conformer;
 pub mod conformer_prune;
 pub mod constraints;
+pub mod coordinate_comparison;
 pub mod coords;
 pub mod descriptors_3d;
 pub mod determine_bonds;
@@ -62,6 +63,7 @@ pub mod stereo3d;
 pub mod stereo_constraints;
 pub mod torsion_motif;
 pub mod usr;
+mod vector3;
 pub mod xyz;
 
 pub use align::{AlignResult, align_coords, apply_alignment, rmsd_no_align};
@@ -71,6 +73,11 @@ pub use conformer_prune::{
 };
 pub use constraints::{
     AngleConstraint, BondConstraint, ConstraintSet, build_constraints, satisfy_constraints,
+};
+pub use coordinate_comparison::{
+    AtomDisplacement, CoordinateComparison, CoordinateComparisonError, DisplacementCutoff,
+    MAX_COMPARISON_ATOMS, MAX_COMPARISON_THRESHOLDS, compare_coordinates,
+    compare_coordinates_weighted,
 };
 pub use determine_bonds::{
     DetermineError, MAX_ATOMS as DETERMINE_BONDS_MAX_ATOMS, determine_bonds,
@@ -156,7 +163,9 @@ pub use shape_descriptors::{
     asphericity, eccentricity, npr1, npr2, plane_of_best_fit, pmi, pmi1, pmi2, pmi3,
     radius_of_gyration,
 };
-pub use stereo3d::{StereoAssignment3D, assign_stereo_from_3d};
+pub use stereo3d::{
+    StereoAssignment3D, StereoAssignment3DError, assign_stereo_from_3d, try_assign_stereo_from_3d,
+};
 pub use torsion_motif::{
     TorsionEnvironment, TorsionHistogram, TorsionMotif, TorsionProfileFit, VonMisesComponent,
     extract_torsion_motifs, fit_von_mises_mixture, motif_angles_deg, torsion_distance_symmetric,
@@ -1062,3 +1071,6 @@ mod legacy_geometry_tests;
 mod torsion_boundary_contract_tests;
 
 pub use sasa_checked::{CheckedSasa, SasaInputError, sasa_with_radii_checked};
+
+#[cfg(test)]
+mod checked_diagnostics_tests;

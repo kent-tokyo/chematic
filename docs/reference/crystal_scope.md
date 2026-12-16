@@ -47,7 +47,8 @@ living in this crate.
 `chematic_mol::cif_molecules` (feature `crystal`; Python
 `chematic.cif_molecules`) builds whole molecules from a small-molecule
 crystal CIF, outside `chematic-crystal`. It applies only the symmetry
-operations written in the file (a non-P1 CIF without them is refused),
+operations written in the file (or, when it lists none, those of the space
+group it declares; see [space groups](space-groups.md)),
 merges images on the same site (special positions, and rows a file already
 lists as symmetry-generated), keeps per disorder assembly the group with the
 largest summed occupancy (or every row), bonds atoms within covalent radius
@@ -59,16 +60,31 @@ periodic dimensionality (1-3) instead of as a molecule. Symmetry copies
 per cell. Bond orders, charges and stereo come from the 3D coordinates
 through the conversion hub's perception, each molecule taken as neutral
 overall; an isolated halogen, alkali or alkaline-earth atom becomes an ion.
-Disorder about a special position (negative disorder group) is flagged, not
-resolved. Only the first data block is read.
+Contacts to metals of groups 1-12, the lanthanides and the actinides are
+dative bonds (donor to metal; metal-metal contacts are single bonds): ligand
+bond orders are perceived without the metal, a donor left one bond short is
+an anion, and the metal takes one positive charge per anionic donor. Outside
+metals, a terminal O/S one bond short beside another terminal O/S
+(carboxylate, sulfonate, perchlorate) is an anion, and any other O or N short
+of valence carries hydrogens the structure did not locate. H-H contacts are
+never bonds. Disorder the tags leave unresolved is settled by overlap:
+partial-occupancy atoms of one disorder class whose symmetry images overlap
+(or, for a negative group, would bond) keep the image of the first
+operation; partial rows from different groups or untagged rows whose
+occupancies add up to at most 1.05 and that overlap (closer than 0.7 of the
+covalent radius sum) keep the higher occupancy (the first row on a tie);
+untagged equal heteroatoms that would bond (two half-occupied water sites)
+are treated the same way. Disorder about a special position (negative
+disorder group) is also flagged. Only the first data block is read.
 
 
 ## Out of scope (v0.1) -- do not assume these exist
 
-- Symmetry: no space-group determination, no symmetry-operation *search*
-  (deriving operations from a name/International Tables number), no
-  Wyckoff positions, no primitive/conventional cell conversion, no Niggli
-  reduction, no spglib (or any) FFI. This still holds inside
+- Symmetry: no space-group determination from coordinates, no Wyckoff
+  positions, no primitive/conventional cell conversion, no Niggli
+  reduction, no spglib (or any) FFI. Deriving operations from a declared
+  name, number or Hall symbol now exists in `chematic-mol`
+  ([space groups](space-groups.md)), not in this crate. This still holds inside
   `chematic-crystal` itself. **Not** the same thing as *applying*
   operations a CIF already states literally in its own text: that
   capability was added in `chematic-mol` (`crates/chematic-mol/src/

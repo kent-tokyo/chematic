@@ -86,6 +86,21 @@ assert.ok(crossRmsds[0] < 1e-7);
 // Seeded embedding and bounds are separate from the generic 3D browser API.
 const ethanolH = wasm.add_hydrogens(ethanol);
 const embedded = JSON.parse(ethanolH.rdkit_embed_json(42, 0));
+// RDKit-compatible MMFF94 energy and MMFFOptimizeMolecule at given coordinates.
+const embeddedJson = JSON.stringify(embedded);
+const mmffStart = ethanolH.rdkit_mmff_energy(embeddedJson, "MMFF94");
+assert.ok(Number.isFinite(mmffStart));
+const mmffOpt = JSON.parse(ethanolH.rdkit_mmff_optimize_json(embeddedJson, 200, "MMFF94s"));
+assert.equal(mmffOpt.status, 0);
+assert.equal(mmffOpt.coordinates.length, ethanolH.atom_count());
+assert.ok(mmffOpt.energy <= ethanolH.rdkit_mmff_energy(embeddedJson, "MMFF94s"));
+assert.throws(() => ethanolH.rdkit_mmff_energy("[[0,0,0]]", "MMFF94"), /rdkit_3d_error/);
+assert.throws(() => ethanolH.rdkit_mmff_energy(embeddedJson, "UFF"), /rdkit_3d_error/);
+assert.throws(() => ethanolH.rdkit_mmff_optimize_json(embeddedJson, 200001, "MMFF94"), /rdkit_3d_error/);
+// RDKit leaves 2-coordinate iodine untyped (MMFFHasAllMoleculeParams False).
+const iodonium = wasm.add_hydrogens(wasm.parse_smiles("[I]1c2ccccc2-c2ccccc12"));
+const iodoniumCoords = JSON.stringify(Array.from({ length: iodonium.atom_count() }, (_, i) => [1.5 * i, 0, 0]));
+assert.throws(() => iodonium.rdkit_mmff_energy(iodoniumCoords, "MMFF94"), /no type for I/);
 const gaussianEtdg = JSON.parse(ethanolH.etdg_v4_sequential_json(42, 0, false, true));
 assert.equal(gaussianEtdg.length, ethanolH.atom_count());
 assert.ok(gaussianEtdg.flat().every(Number.isFinite));

@@ -5,10 +5,15 @@ const browserName = process.argv[2] ?? "chromium";
 const browsers = { chromium, firefox, webkit };
 assert.ok(browsers[browserName], `unknown browser: ${browserName}`);
 
-const browser = await browsers[browserName].launch({ headless: true });
+const launch = { headless: true };
+if (process.env.EXPLORER_BROWSER_PATH) launch.executablePath = process.env.EXPLORER_BROWSER_PATH;
+const browser = await browsers[browserName].launch(launch);
 try {
   const page = await browser.newPage();
+  await page.route('**/favicon.ico', (route) => route.fulfill({ status: 204 }));
   const errors = [];
+  const requests = [];
+  page.on("request", (request) => requests.push(request.url()));
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
@@ -23,6 +28,10 @@ try {
   const input = page.locator("#explorer-paste-textarea");
   const status = page.locator("#explorer-status");
   const error = page.locator("#explorer-error");
+  const waitStatus = (pattern) => page.waitForFunction(
+    (source) => new RegExp(source).test(document.querySelector("#explorer-status")?.textContent ?? ""),
+    pattern.source,
+  );
   await input.fill("CCO\nC1CC\nCCN");
   await page.locator("#explorer-btn-parse-paste").click();
   await status.waitFor({ state: "visible" });
@@ -30,6 +39,13 @@ try {
   assert.match(await status.innerText(), /2 loaded, 1 failed/);
   assert.equal(await page.locator("#explorer-result-count").innerText(), "3 of 3 shown");
   assert.equal(await error.isVisible(), false);
+  assert.ok(requests.some((url) => url.includes('/pkg-lite/chematic_wasm_lite_bg.wasm')));
+  assert.ok(!requests.some((url) => url.includes('/pkg/chematic_wasm_bg.wasm')));
+  assert.equal(await page.getByText('Not checked', { exact: true }).count(), 2);
+  await page.locator('#explorer-btn-pains').click();
+  await waitStatus(/PAINS check finished/);
+  assert.equal(await page.getByText('Not checked', { exact: true }).count(), 0);
+  assert.ok(requests.some((url) => url.includes('/pkg/chematic_wasm_bg.wasm')));
 
   await input.fill("   \n\t");
   await page.locator("#explorer-btn-parse-paste").click();
@@ -38,7 +54,7 @@ try {
 
   await input.fill("CCO");
   await page.locator("#explorer-btn-parse-paste").click();
-  await status.waitFor({ hasText: /1 loaded, 0 failed/ });
+  await waitStatus(/1 loaded, 0 failed/);
   assert.equal(await error.isVisible(), false);
 
   const largeInput = Array.from({ length: 10001 }, () => "CCO").join("\n");
@@ -50,13 +66,13 @@ try {
     element.dispatchEvent(new Event("input", { bubbles: true }));
   }, largeInput);
   await page.locator("#explorer-btn-parse-paste").click();
-  await status.waitFor({ hasText: /Showing the first 10000 of 10001 records/ });
+  await page.locator("#explorer-cancel").waitFor({ state: "visible" });
   await page.locator("#explorer-cancel").click();
-  await status.waitFor({ hasText: /Cancelled after/ });
+  await waitStatus(/cancelled; complete=false/);
   await page.locator("#explorer-cancel").waitFor({ state: "hidden" });
   assert.equal(await page.locator("#explorer-cancel").isVisible(), false);
   const cancelledCount = Number((await page.locator("#explorer-result-count").innerText()).match(/\d+/)?.[0]);
-  assert.ok(cancelledCount < 10000, `cancel should stop before the workflow cap: ${cancelledCount}`);
+  assert.ok(cancelledCount < 10001, `cancel should stop before the input is complete: ${cancelledCount}`);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

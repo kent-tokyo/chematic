@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Check GZMAT scalar precision and geometry against RDKit and Open Babel."""
 import argparse
-import hashlib
 import itertools
 import json
 from pathlib import Path
@@ -13,12 +12,12 @@ import numpy as np
 from rdkit import Chem, rdBase
 from rdkit.Chem import rdMolTransforms as transform
 
+# Allow execution from outside the repository root.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.lib.evidence_io import sha256_bytes as digest
+
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / 'validation/openbabel_issues/gzmat/precision-geometries.json'
-
-
-def digest(data):
-    return hashlib.sha256(data).hexdigest()
 
 
 def reference(elements, positions, refs):

@@ -47,7 +47,7 @@ fn atom_needs_bracket(mol: &Mol, a: usize, at_string: &str, isomeric: bool) -> b
 }
 
 /// `SmilesWrite::GetAtomSmiles`, appended to `res`.
-fn atom_smiles(res: &mut String, mol: &Mol, a: usize, p: &RdkitSmilesParams) {
+pub(crate) fn atom_smiles(res: &mut String, mol: &Mol, a: usize, p: &RdkitSmilesParams) {
     use std::fmt::Write;
     let atom = &mol.atoms[a];
     let symb = periodic::symbol(atom.anum);
@@ -192,7 +192,7 @@ impl MinstdRand {
 }
 
 /// `SmilesWrite::FragmentSmilesConstruct` for a whole fragment.
-fn fragment_smiles_construct(
+pub(crate) fn fragment_smiles_construct(
     mol: &mut Mol,
     start: usize,
     ranks: &[u32],
@@ -287,7 +287,7 @@ fn fragment_smiles_construct_with(
 
 /// A fragment's SMILES with its atom and bond output orders
 /// (`_smilesAtomOutputOrder`, `_smilesBondOutputOrder`).
-type Piece = (String, Vec<usize>, Vec<usize>);
+pub(crate) type Piece = (String, Vec<usize>, Vec<usize>);
 
 /// `MolOps::getMolFrags`: atom lists of the connected components, numbered
 /// from the lowest atom index, each list ascending.

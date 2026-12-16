@@ -45,11 +45,13 @@ impl AnnotatedMol {
             .map_err(io_err)
     }
 
-    /// Read a BigSMILES homopolymer (one repeat unit with two bonding
-    /// descriptors, end groups outside the braces) as a molecule with one
-    /// `SRU` S-group; missing end groups become `*` atoms. Raises
-    /// `ValueError` for syntax errors and for BigSMILES outside that subset
-    /// (copolymers, several stochastic objects, junction stereo).
+    /// Read a linear BigSMILES polymer (repeat units with two bonding
+    /// descriptors each, end groups outside the braces). A homopolymer gets
+    /// one `SRU` S-group; a copolymer gets a `COP` (`SUBTYPE=RAN`) with one
+    /// child `SRU` per unit, each written once in the given order. Missing
+    /// end groups become `*` atoms. Raises `ValueError` for syntax errors
+    /// and for BigSMILES outside that subset (end groups inside the braces,
+    /// several stochastic objects, junction stereo).
     #[staticmethod]
     fn from_bigsmiles(text: &str) -> PyResult<AnnotatedMol> {
         chematic_mol::read_bigsmiles(text)
@@ -57,8 +59,9 @@ impl AnnotatedMol {
             .map_err(|e| PyValueError::new_err(e.to_string()))
     }
 
-    /// Write a molecule with exactly one `SRU` S-group as BigSMILES
-    /// (`[$]` descriptors for `CONNECT=EU`, otherwise `[<]`/`[>]`).
+    /// Write a molecule with one `SRU` S-group, or one `COP` (random or
+    /// unspecified) with child `SRU`s, as BigSMILES (`[$]` descriptors for
+    /// `CONNECT=EU`, otherwise `[<]`/`[>]`).
     fn to_bigsmiles(&self) -> PyResult<String> {
         chematic_mol::write_bigsmiles(&self.doc).map_err(|e| PyValueError::new_err(e.to_string()))
     }

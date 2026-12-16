@@ -55,6 +55,12 @@ pub(crate) fn underflowed_to_zero(token: &str, value: f64) -> bool {
             .any(|b| matches!(b, b'1'..=b'9'))
 }
 
+/// Parse a floating-point token after translating Fortran exponent markers.
+/// Callers decide whether non-finite values or underflow are permitted.
+pub(crate) fn parse_fortran_float(text: &str) -> Result<f64, std::num::ParseFloatError> {
+    text.replace(['D', 'd'], "E").parse::<f64>()
+}
+
 /// Why [`parse_fortran_real`] refused a token.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum FortranRealError {
@@ -100,6 +106,25 @@ mod tests {
         assert!(!underflowed_to_zero("0.000", 0.0));
         assert!(!underflowed_to_zero("0e5", 0.0));
         assert!(!underflowed_to_zero("1e-3", 1e-3));
+    }
+
+    #[test]
+    fn fortran_float_preserves_accepted_values_and_errors() {
+        for token in [
+            "1D2", "-4.5d-3", "0", "-0.0", "inf", "-inf", "NaN", "1d999", "1d-999", "", "1D", " 1",
+        ] {
+            let expected = token.replace(['D', 'd'], "E").parse::<f64>();
+            match (parse_fortran_float(token), expected) {
+                (Ok(actual), Ok(expected)) if actual.is_nan() && expected.is_nan() => {}
+                (Ok(actual), Ok(expected)) => {
+                    assert_eq!(actual.to_bits(), expected.to_bits(), "{token}")
+                }
+                (Err(actual), Err(expected)) => {
+                    assert_eq!(actual.to_string(), expected.to_string(), "{token}")
+                }
+                pair => panic!("mismatched result for {token:?}: {pair:?}"),
+            }
+        }
     }
 
     #[test]

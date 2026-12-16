@@ -1,29 +1,17 @@
+fn error(value: Error) -> PyErr {
+    let allocation = value == Error::Allocation;
+    crate::binding_helpers::allocation_error(value, allocation)
+}
+fn numeric_iterable(value: &Bound<'_, PyAny>) -> PyResult<()> {
+    crate::binding_helpers::reject_text_bytes(
+        value,
+        "descriptor matrix and rows must be numeric iterables, not text or bytes",
+    )
+}
 use chematic_chem::descriptor_distances::{
     DescriptorDistanceError as Error, MAX_DESCRIPTOR_FEATURES, MAX_DESCRIPTOR_ROWS,
 };
-use pyo3::exceptions::{PyMemoryError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
-use pyo3::types::{PyByteArray, PyBytes, PyString};
-
-fn error(value: Error) -> PyErr {
-    if value == Error::Allocation {
-        PyMemoryError::new_err(value.to_string())
-    } else {
-        PyValueError::new_err(value.to_string())
-    }
-}
-
-fn numeric_iterable(value: &Bound<'_, PyAny>) -> PyResult<()> {
-    if value.is_instance_of::<PyString>()
-        || value.is_instance_of::<PyBytes>()
-        || value.is_instance_of::<PyByteArray>()
-    {
-        return Err(PyTypeError::new_err(
-            "descriptor matrix and rows must be numeric iterables, not text or bytes",
-        ));
-    }
-    Ok(())
-}
 
 /// Checked condensed Euclidean distances from rectangular finite vectors.
 /// Lower triangle: (1,0), (2,0), (2,1), ...; no normalization or unit changes.

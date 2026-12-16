@@ -162,6 +162,53 @@ mod tests {
     }
 
     #[test]
+    fn collapsed_and_squashed_conformations_are_rejected() {
+        let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("C[C@H](F)Cl").unwrap());
+        let options = RdkitEmbedOptions {
+            et_version: 4,
+            ..Default::default()
+        };
+        let fragments = prepare_fragments(&mol, &options).unwrap();
+        let fragment = &fragments[0];
+        let detail = fragment.details.as_ref().unwrap();
+        let n = mol.atom_count();
+        // Every atom on one point; then all atoms on a line.
+        let collapsed = vec![0.0; 4 * n];
+        let line: Vec<f64> = (0..n)
+            .flat_map(|i| [i as f64 * 1.5, 0.0, 0.0, 0.0])
+            .collect();
+        let close: Vec<f64> = (0..n)
+            .flat_map(|i| {
+                [
+                    i as f64 * 0.1,
+                    (i % 2) as f64 * 0.1,
+                    (i % 3) as f64 * 0.1,
+                    0.0,
+                ]
+            })
+            .collect();
+        for knowledge in [true, false] {
+            for chirality in [true, false] {
+                let opts = RdkitEmbedOptions {
+                    use_basic_knowledge: knowledge,
+                    enforce_chirality: chirality,
+                    ..options.clone()
+                };
+                assert!(
+                    matches!(
+                        validate(&collapsed, 4, fragment, &opts, detail),
+                        AioValidation::Rejected(_)
+                    ),
+                    "knowledge {knowledge} chirality {chirality}"
+                );
+                for positions in [&line, &close] {
+                    let _ = validate(positions, 4, fragment, &opts, detail);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn rejects_inverted_double_bond_stereochemistry() {
         let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("F/C=C/F").unwrap());
         let options = RdkitEmbedOptions {

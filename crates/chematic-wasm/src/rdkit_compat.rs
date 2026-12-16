@@ -166,7 +166,11 @@ pub(crate) fn parse_json<T: serde::de::DeserializeOwned>(
     })
 }
 
-fn parse_coords(input: &str, label: &str, atom_count: usize) -> Result<Vec<[f64; 3]>, JsValue> {
+pub(crate) fn parse_coords(
+    input: &str,
+    label: &str,
+    atom_count: usize,
+) -> Result<Vec<[f64; 3]>, JsValue> {
     let coords: Vec<[f64; 3]> = parse_json(input, label)?;
     if coords.len() != atom_count {
         return Err(js_error(

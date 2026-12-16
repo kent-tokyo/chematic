@@ -163,27 +163,32 @@ pub(super) fn arrays(p: &[(f64, f64, f64)]) -> Vec<[f64; 3]> {
     p.iter().map(|&(x, y, z)| [x, y, z]).collect()
 }
 
-/// Bond orders, charges and stereo for one molecule given by 3D coordinates
-/// (the same perception the hub applies to coordinate-only formats). Used by
-/// [`crate::cif_molecules`] for molecules completed across cell boundaries.
+/// Bond orders and charges for one molecule given by 3D coordinates and a
+/// known connectivity (the same perception the hub applies to
+/// coordinate-only formats). Used by [`crate::cif_molecules`] for molecules
+/// completed across cell boundaries.
 #[cfg(feature = "crystal")]
-pub(crate) fn perceive_3d(
+pub(crate) fn perceive_bonded_3d(
     elements: &[Element],
     positions: &[[f64; 3]],
-    tolerance: f64,
+    neighbors: Vec<Vec<usize>>,
     may_omit_hydrogens: bool,
     total_charge: Option<i32>,
 ) -> Molecule {
     let elements: Vec<Option<Element>> = elements.iter().map(|&e| Some(e)).collect();
-    let mut m = bonds::perceive(
+    bonds::perceive_bonded(
         &elements,
         positions,
-        tolerance,
+        neighbors,
         may_omit_hydrogens,
         total_charge,
-        None,
-    );
-    crate::mol2_tripos::perceive_mol2_stereo_from_coordinates(&mut m, &tuples3(positions));
-    super::read_more::clear_invertible_nitrogens(&mut m);
-    m
+    )
+}
+
+/// Tetrahedral and double-bond stereo of a perceived molecule from its 3D
+/// coordinates, as the hub assigns it.
+#[cfg(feature = "crystal")]
+pub(crate) fn stereo_from_3d(m: &mut Molecule, positions: &[[f64; 3]]) {
+    crate::mol2_tripos::perceive_mol2_stereo_from_coordinates(m, &tuples3(positions));
+    super::read_more::clear_invertible_nitrogens(m);
 }
