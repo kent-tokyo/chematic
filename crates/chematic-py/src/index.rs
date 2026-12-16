@@ -300,6 +300,68 @@ impl PyPreparedFingerprintIndex {
             })
     }
 
+    /// Run independent threshold searches, retaining input query order.
+    ///
+    /// Each entry is ``(smiles, threshold, k)``. IDs refer to the original
+    /// database input. Invalid queries or limits reject the complete batch.
+    /// Search work runs without the GIL. ``threads`` selects a private Rayon
+    /// pool (1 to 64) and defaults to serial execution. Each query uses the same search path
+    /// as ``search_threshold`` and the index is scanned separately per query.
+    #[pyo3(signature = (queries, *, threads = 1, max_queries = 1024, max_results_per_query = 100_000, max_total_results = 1_000_000))]
+    fn search_threshold_batch(
+        &self,
+        py: Python<'_>,
+        queries: Vec<(String, f64, usize)>,
+        threads: usize,
+        max_queries: usize,
+        max_results_per_query: usize,
+        max_total_results: usize,
+    ) -> PyResult<Vec<Vec<(usize, f64)>>> {
+        if threads == 0 || threads > 64 {
+            return Err(PyValueError::new_err("threads must be between 1 and 64"));
+        }
+        if queries.is_empty() || queries.len() > max_queries {
+            return Err(PyValueError::new_err("query count outside limit"));
+        }
+        let mut total = 0usize;
+        for (_, threshold, k) in &queries {
+            if !threshold.is_finite() || !(0.0..=1.0).contains(threshold) {
+                return Err(PyValueError::new_err(
+                    "threshold must be finite and between 0.0 and 1.0",
+                ));
+            }
+            if *k > max_results_per_query {
+                return Err(PyValueError::new_err("result limit exceeded"));
+            }
+            total = total
+                .checked_add(*k)
+                .ok_or_else(|| PyValueError::new_err("total result count overflows"))?;
+        }
+        if total > max_total_results {
+            return Err(PyValueError::new_err("total result limit exceeded"));
+        }
+        py.detach(|| {
+            use rayon::prelude::*;
+            let run = |(i, (smiles, threshold, k)): (usize, &(String, f64, usize))| -> PyResult<Vec<(usize, f64)>> {
+                let molecule = chematic_smiles::parse(smiles)
+                    .map_err(|e| PyValueError::new_err(format!("query {i}: {e}")))?;
+                let hits = self.inner.try_search_threshold(&molecule, *threshold, *k)
+                    .map_err(|e| PyValueError::new_err(format!("query {i}: {e}")))?;
+                Ok(hits.into_iter().map(|(entry, score)| (self.original_indices[entry], score)).collect())
+            };
+            if threads == 1 {
+                return queries.iter().enumerate().map(run).collect();
+            }
+            let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build()
+                .map_err(|e| PyValueError::new_err(format!("cannot start search threads: {e}")))?;
+            // Collect individual results in input order before returning the
+            // first error, independent of parallel completion order.
+            let results: Vec<PyResult<Vec<(usize, f64)>>> = pool.install(||
+                queries.par_iter().enumerate().map(run).collect());
+            results.into_iter().collect()
+        })
+    }
+
     /// Upper bound after the bit-population screen, not a count of hits.
     /// Requires a population-sorted index and a finite threshold in [0, 1].
     fn population_screen_count(&self, query: &str, threshold: f64) -> PyResult<usize> {

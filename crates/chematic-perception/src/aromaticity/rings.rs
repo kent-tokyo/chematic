@@ -97,6 +97,11 @@ fn ring_atoms_from_bond_set(mol: &Molecule, bonds: &[BondIdx]) -> Option<Vec<Ato
 /// only adds a ring if it is strictly smaller than *both* parents, ensuring
 /// that envelope rings (e.g. the 10-membered perimeter of naphthalene) are
 /// never introduced.
+///
+/// At most [`MAX_AUGMENTED_RINGS`] rings are added. In a dense ring system
+/// (many cycles of one size, as in a complete bipartite graph or a misread
+/// bond table) every pass would otherwise add more rings of that size, and
+/// the cubic triple pass over the growing set would not return in practice.
 pub fn augmented_ring_set(mol: &Molecule, sssr_rings: &[Vec<AtomIdx>]) -> Vec<Vec<AtomIdx>> {
     if sssr_rings.len() < 2 {
         return sssr_rings.to_vec();
@@ -118,7 +123,7 @@ pub fn augmented_ring_set(mol: &Molecule, sssr_rings: &[Vec<AtomIdx>]) -> Vec<Ve
         // 3-ring XOR: catches small rings that require XOR of 3 SSSR rings
         // when no intermediate 2-ring XOR produces a valid smaller ring.
         let triples = state.triple_pass(n);
-        if !pairs && !triples {
+        if !pairs && !triples || state.full() {
             break;
         }
     }
@@ -126,9 +131,18 @@ pub fn augmented_ring_set(mol: &Molecule, sssr_rings: &[Vec<AtomIdx>]) -> Vec<Ve
     state.rings
 }
 
+/// The most rings [`augmented_ring_set`] adds to the SSSR. Over the 22,498
+/// SMILES of the ChEMBL, NCI, RDKit-JS browser and RDKit accuracy corpora in
+/// this repository it adds at most 17 (a macrocycle with an SSSR of 7), so the
+/// bound only stops a ring system no molecule has: K(12,12), 24 atoms and 144
+/// bonds, would otherwise grow from 121 SSSR rings to its 4,356 four-cycles.
+const MAX_AUGMENTED_RINGS: usize = 128;
+
 /// Working state of [`augmented_ring_set`].
 struct RingAugmentation<'m> {
     mol: &'m Molecule,
+    /// No ring is added once `rings` holds this many.
+    limit: usize,
     rings: Vec<Vec<AtomIdx>>,
     /// Sorted atom lists of the rings already present.
     known: FxHashSet<Vec<AtomIdx>>,
@@ -153,6 +167,7 @@ impl<'m> RingAugmentation<'m> {
         let words = mol.atom_count().div_ceil(64).max(1);
         let mut state = Self {
             mol,
+            limit: sssr_rings.len() + MAX_AUGMENTED_RINGS,
             rings: Vec::with_capacity(sssr_rings.len()),
             known: FxHashSet::default(),
             bond_sets: Vec::with_capacity(sssr_rings.len()),
@@ -187,6 +202,11 @@ impl<'m> RingAugmentation<'m> {
         self.rings.push(ring);
     }
 
+    /// Whether it holds as many rings as it may.
+    fn full(&self) -> bool {
+        self.rings.len() >= self.limit
+    }
+
     fn shares_atom(&self, a: usize, b: usize) -> bool {
         let w = self.words;
         let a = &self.atom_bits[a * w..(a + 1) * w];
@@ -198,6 +218,9 @@ impl<'m> RingAugmentation<'m> {
     fn pair_pass(&mut self, n: usize) -> bool {
         let mut changed = false;
         for i in 0..n {
+            if self.full() {
+                break;
+            }
             for j in (i + 1)..n {
                 // Only consider pairs that share atoms (fused rings).
                 if !self.shares_atom(i, j) {
@@ -231,6 +254,9 @@ impl<'m> RingAugmentation<'m> {
         let mut xor_ij = std::mem::take(&mut self.xor_ij);
         let mut xor = std::mem::take(&mut self.xor_buf);
         for i in 0..n {
+            if self.full() {
+                break;
+            }
             for j in (i + 1)..n {
                 if !self.shares_atom(i, j) {
                     continue;
@@ -262,7 +288,10 @@ impl<'m> RingAugmentation<'m> {
     /// Add the cycle spanned by `xor` when it is a simple cycle whose atom set
     /// is new. Returns whether a ring was added.
     fn try_add(&mut self, xor: &[BondIdx]) -> bool {
-        if self.known_bonds.contains(xor) || !self.scratch.is_single_cycle(self.mol, xor) {
+        if self.full()
+            || self.known_bonds.contains(xor)
+            || !self.scratch.is_single_cycle(self.mol, xor)
+        {
             return false;
         }
         let Some(new_ring) = ring_atoms_from_bond_set(self.mol, xor) else {

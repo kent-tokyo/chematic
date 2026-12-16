@@ -31,10 +31,9 @@
 //!   there and is why this module keeps its own weight table below instead of
 //!   reusing `atomic_mass()`.
 //!
-//! Per this crate's accuracy-wave mandate, existing `shape_descriptors`/
-//! `descriptors_3d` functions are left **byte-identical** (see
-//! `tests/g1_regression_byte_identical.rs`), and RDKit parity is offered
-//! **only** through the new `rdkit_*`-prefixed functions in this module —
+//! Existing `shape_descriptors` and `descriptors_3d` use separate formulas,
+//! and RDKit parity is offered through the `rdkit_*`-prefixed functions in
+//! this module —
 //! mirroring the same never-silently-interchanged pattern `chematic-fp` uses
 //! for `ecfp4()` vs. `rdkit_morgan_ecfp4_experimental()`.
 //!
@@ -224,9 +223,8 @@ pub enum RdkitDescriptorError {
     /// A coordinate component was NaN or +/-Infinity.
     NonFiniteCoordinate { atom_index: usize },
     /// The atom's element has no entry in chematic's RDKit-sourced atomic
-    /// weight table (atomic number 0 or out of the supported 1..=118 range).
-    /// In practice unreachable for real molecules — every real element is
-    /// covered — but checked explicitly rather than assumed unreachable.
+    /// weight table (wildcard, represented here as atomic number 0, or out of
+    /// the supported 1..=118 range). Every real element is covered.
     UnsupportedElement {
         atom_index: usize,
         atomic_number: u8,
@@ -236,7 +234,8 @@ pub enum RdkitDescriptorError {
     /// `Code/GraphMol/Descriptors/PBF.cpp:117`).
     TooFewAtoms { required: usize, found: usize },
     /// The input geometry is numerically degenerate for this specific
-    /// descriptor (near-zero variance along an axis the formula divides by).
+    /// descriptor (near-zero variance along an axis the formula divides by),
+    /// or coordinate arithmetic produces a non-finite intermediate.
     /// See the module docs' "Degenerate-geometry handling" section for which
     /// descriptors this applies to and the exact RDKit-sourced threshold
     /// used for each.
@@ -342,6 +341,8 @@ pub fn detect_macrocycle_status(mol: &Molecule) -> MacrocycleStatus {
 // ---------------------------------------------------------------------------
 
 /// Validate `mol`/`coords` and collect `(atomic_weight, [x,y,z])` per atom.
+/// Specified isotope labels use RDKit isotope masses; isotope 0 uses the
+/// average elemental weight, and unknown labels use their mass number.
 ///
 /// Shared by every function in this module regardless of whether it actually
 /// needs mass weighting (SpherocityIndex/PBF don't) — a single validation
@@ -370,12 +371,27 @@ fn collect_atoms(
         if !p.x.is_finite() || !p.y.is_finite() || !p.z.is_finite() {
             return Err(RdkitDescriptorError::NonFiniteCoordinate { atom_index: i });
         }
-        let atomic_number = mol.atom(idx).element.atomic_number();
-        let weight =
+        let atom = mol.atom(idx);
+        // Wildcards carry carbon as a storage placeholder. Treating that
+        // placeholder as a real element silently assigns carbon's mass.
+        if atom.wildcard {
+            return Err(RdkitDescriptorError::UnsupportedElement {
+                atom_index: i,
+                atomic_number: 0,
+            });
+        }
+        let atomic_number = atom.element.atomic_number();
+        let average =
             rdkit_atomic_weight(atomic_number).ok_or(RdkitDescriptorError::UnsupportedElement {
                 atom_index: i,
                 atomic_number,
             })?;
+        let weight = match atom.isotope {
+            Some(isotope) if isotope != 0 => {
+                chematic_core::atomic_weight::rdkit_isotope_mass(atom.element, isotope)
+            }
+            _ => average,
+        };
         out.push((weight, [p.x, p.y, p.z]));
     }
     Ok(out)
@@ -442,28 +458,52 @@ fn gyration_tensor(atoms: &[(f64, [f64; 3])], mass_weighted: bool) -> [[f64; 3];
 /// Ascending inertia-tensor eigenvalues (PMI1 <= PMI2 <= PMI3), mass-weighted
 /// (RDKit's `useAtomicMasses = true` default for every PMI-family
 /// descriptor: `Code/GraphMol/Descriptors/PMI.h:23,30,36,41,46`).
-fn pmi_moments(atoms: &[(f64, [f64; 3])]) -> [f64; 3] {
-    let (evals, _) = jacobi3(inertia_tensor(atoms, true));
-    [evals[0].max(0.0), evals[1].max(0.0), evals[2].max(0.0)]
+fn numeric_overflow() -> RdkitDescriptorError {
+    RdkitDescriptorError::DegenerateGeometry {
+        reason: "non-finite intermediate in coordinate calculation",
+    }
+}
+
+fn checked_eigensystem(
+    tensor: [[f64; 3]; 3],
+) -> Result<([f64; 3], [[f64; 3]; 3]), RdkitDescriptorError> {
+    if tensor.iter().flatten().any(|x| !x.is_finite()) {
+        return Err(numeric_overflow());
+    }
+    let (evals, evecs) = jacobi3(tensor);
+    if evals
+        .iter()
+        .chain(evecs.iter().flatten())
+        .any(|x| !x.is_finite())
+    {
+        return Err(numeric_overflow());
+    }
+    Ok((
+        [evals[0].max(0.0), evals[1].max(0.0), evals[2].max(0.0)],
+        evecs,
+    ))
+}
+
+fn pmi_moments(atoms: &[(f64, [f64; 3])]) -> Result<[f64; 3], RdkitDescriptorError> {
+    Ok(checked_eigensystem(inertia_tensor(atoms, true))?.0)
 }
 
 /// Ascending gyration-tensor eigenvalues, optionally mass-weighted.
 fn gyration_moments_evecs(
     atoms: &[(f64, [f64; 3])],
     mass_weighted: bool,
-) -> ([f64; 3], [[f64; 3]; 3]) {
-    let (evals, evecs) = jacobi3(gyration_tensor(atoms, mass_weighted));
-    (
-        [evals[0].max(0.0), evals[1].max(0.0), evals[2].max(0.0)],
-        evecs,
-    )
+) -> Result<([f64; 3], [[f64; 3]; 3]), RdkitDescriptorError> {
+    checked_eigensystem(gyration_tensor(atoms, mass_weighted))
 }
 
-fn wrap(mol: &Molecule, value: f64) -> DescriptorValue {
-    DescriptorValue {
+fn wrap(mol: &Molecule, value: f64) -> Result<DescriptorValue, RdkitDescriptorError> {
+    if !value.is_finite() {
+        return Err(numeric_overflow());
+    }
+    Ok(DescriptorValue {
         value,
         macrocycle_status: detect_macrocycle_status(mol),
-    }
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -480,7 +520,7 @@ pub fn rdkit_pmi1(
     coords: &Coords3D,
 ) -> Result<DescriptorValue, RdkitDescriptorError> {
     let atoms = collect_atoms(mol, coords)?;
-    Ok(wrap(mol, pmi_moments(&atoms)[0]))
+    wrap(mol, pmi_moments(&atoms)?[0])
 }
 
 /// Middle principal moment of inertia (mass-weighted; Da·Å²).
@@ -491,7 +531,7 @@ pub fn rdkit_pmi2(
     coords: &Coords3D,
 ) -> Result<DescriptorValue, RdkitDescriptorError> {
     let atoms = collect_atoms(mol, coords)?;
-    Ok(wrap(mol, pmi_moments(&atoms)[1]))
+    wrap(mol, pmi_moments(&atoms)?[1])
 }
 
 /// Largest principal moment of inertia (mass-weighted; Da·Å²).
@@ -502,7 +542,7 @@ pub fn rdkit_pmi3(
     coords: &Coords3D,
 ) -> Result<DescriptorValue, RdkitDescriptorError> {
     let atoms = collect_atoms(mol, coords)?;
-    Ok(wrap(mol, pmi_moments(&atoms)[2]))
+    wrap(mol, pmi_moments(&atoms)?[2])
 }
 
 /// Normalized principal moments ratio 1 = PMI1 / PMI3.
@@ -515,13 +555,13 @@ pub fn rdkit_npr1(
     coords: &Coords3D,
 ) -> Result<DescriptorValue, RdkitDescriptorError> {
     let atoms = collect_atoms(mol, coords)?;
-    let [p1, _, p3] = pmi_moments(&atoms);
+    let [p1, _, p3] = pmi_moments(&atoms)?;
     if p3 < NPR_EPS {
         return Err(RdkitDescriptorError::DegenerateGeometry {
             reason: "PMI3 < 1e-8 (RDKit PMI.cpp:116): NPR1 is 0/0-undefined, not a real ratio",
         });
     }
-    Ok(wrap(mol, p1 / p3))
+    wrap(mol, p1 / p3)
 }
 
 /// Normalized principal moments ratio 2 = PMI2 / PMI3.
@@ -532,13 +572,13 @@ pub fn rdkit_npr2(
     coords: &Coords3D,
 ) -> Result<DescriptorValue, RdkitDescriptorError> {
     let atoms = collect_atoms(mol, coords)?;
-    let [_, p2, p3] = pmi_moments(&atoms);
+    let [_, p2, p3] = pmi_moments(&atoms)?;
     if p3 < NPR_EPS {
         return Err(RdkitDescriptorError::DegenerateGeometry {
             reason: "PMI3 < 1e-8 (RDKit PMI.cpp:128): NPR2 is 0/0-undefined, not a real ratio",
         });
     }
-    Ok(wrap(mol, p2 / p3))
+    wrap(mol, p2 / p3)
 }
 
 // ---------------------------------------------------------------------------
@@ -556,8 +596,8 @@ pub fn rdkit_radius_of_gyration(
     coords: &Coords3D,
 ) -> Result<DescriptorValue, RdkitDescriptorError> {
     let atoms = collect_atoms(mol, coords)?;
-    let ([t1, t2, t3], _) = gyration_moments_evecs(&atoms, true);
-    Ok(wrap(mol, (t1 + t2 + t3).sqrt()))
+    let ([t1, t2, t3], _) = gyration_moments_evecs(&atoms, true)?;
+    wrap(mol, (t1 + t2 + t3).sqrt())
 }
 
 /// Inertial shape factor = PMI2 / (PMI1 * PMI3) (mass-weighted).
@@ -570,13 +610,19 @@ pub fn rdkit_inertial_shape_factor(
     coords: &Coords3D,
 ) -> Result<DescriptorValue, RdkitDescriptorError> {
     let atoms = collect_atoms(mol, coords)?;
-    let [p1, p2, p3] = pmi_moments(&atoms);
+    let [p1, p2, p3] = pmi_moments(&atoms)?;
     if p1 < SHAPE_EPS || p3 < SHAPE_EPS {
         return Err(RdkitDescriptorError::DegenerateGeometry {
             reason: "PMI1 < 1e-4 or PMI3 < 1e-4 (RDKit PMI.cpp:181): planar/no-coordinate degeneracy",
         });
     }
-    Ok(wrap(mol, p2 / (p1 * p3)))
+    let product = p1 * p3;
+    let value = if product.is_finite() {
+        p2 / product
+    } else {
+        (p2 / p1) / p3
+    };
+    wrap(mol, value)
 }
 
 /// Molecular eccentricity = `sqrt(PMI3² − PMI1²) / PMI3` (mass-weighted).
@@ -589,13 +635,21 @@ pub fn rdkit_eccentricity(
     coords: &Coords3D,
 ) -> Result<DescriptorValue, RdkitDescriptorError> {
     let atoms = collect_atoms(mol, coords)?;
-    let [p1, _, p3] = pmi_moments(&atoms);
-    if p3 < SHAPE_EPS || (p3 * p3 - p1 * p1) < SHAPE_EPS {
+    let [p1, _, p3] = pmi_moments(&atoms)?;
+    let squared_difference = p3 * p3 - p1 * p1;
+    if p3 < SHAPE_EPS || squared_difference < SHAPE_EPS || (squared_difference.is_nan() && p1 >= p3)
+    {
         return Err(RdkitDescriptorError::DegenerateGeometry {
             reason: "PMI3 < 1e-4 or (PMI3^2 - PMI1^2) < 1e-4 (RDKit PMI.cpp:196): near-spherical/no-coordinate degeneracy",
         });
     }
-    Ok(wrap(mol, (p3 * p3 - p1 * p1).sqrt() / p3))
+    let value = if squared_difference.is_finite() {
+        squared_difference.sqrt() / p3
+    } else {
+        let ratio = p1 / p3;
+        ((1.0 - ratio) * (1.0 + ratio)).sqrt()
+    };
+    wrap(mol, value)
 }
 
 /// Molecular asphericity = `0.5 * Σ(tᵢ−tⱼ)² / (Σtᵢ)²` from the gyration
@@ -609,15 +663,22 @@ pub fn rdkit_asphericity(
     coords: &Coords3D,
 ) -> Result<DescriptorValue, RdkitDescriptorError> {
     let atoms = collect_atoms(mol, coords)?;
-    let ([t1, t2, t3], _) = gyration_moments_evecs(&atoms, true);
+    let ([t1, t2, t3], _) = gyration_moments_evecs(&atoms, true)?;
     if t3 < SHAPE_EPS {
         return Err(RdkitDescriptorError::DegenerateGeometry {
             reason: "gyration t3 < 1e-4 (RDKit PMI.cpp:213): no-coordinate degeneracy",
         });
     }
     let denom = t1 + t2 + t3;
-    let value = 0.5 * ((t1 - t2).powi(2) + (t1 - t3).powi(2) + (t2 - t3).powi(2)) / (denom * denom);
-    Ok(wrap(mol, value))
+    let numerator = 0.5 * ((t1 - t2).powi(2) + (t1 - t3).powi(2) + (t2 - t3).powi(2));
+    let denominator = denom * denom;
+    let value = if numerator.is_finite() && denominator.is_finite() {
+        numerator / denominator
+    } else {
+        let (a, b, c) = (t1 / t3, t2 / t3, 1.0);
+        0.5 * ((a - b).powi(2) + (a - c).powi(2) + (b - c).powi(2)) / (a + b + c).powi(2)
+    };
+    wrap(mol, value)
 }
 
 /// Spherocity index = `3 * t1 / (t1+t2+t3)` from the **unweighted** gyration
@@ -632,13 +693,13 @@ pub fn rdkit_spherocity_index(
     coords: &Coords3D,
 ) -> Result<DescriptorValue, RdkitDescriptorError> {
     let atoms = collect_atoms(mol, coords)?;
-    let ([t1, t2, t3], _) = gyration_moments_evecs(&atoms, false);
+    let ([t1, t2, t3], _) = gyration_moments_evecs(&atoms, false)?;
     if t3 < SHAPE_EPS {
         return Err(RdkitDescriptorError::DegenerateGeometry {
             reason: "gyration t3 < 1e-4 (RDKit PMI.cpp:232): no-coordinate degeneracy",
         });
     }
-    Ok(wrap(mol, 3.0 * t1 / (t1 + t2 + t3)))
+    wrap(mol, 3.0 * t1 / (t1 + t2 + t3))
 }
 
 /// Plane of Best Fit (PBF): mean **absolute** perpendicular distance of every
@@ -665,7 +726,7 @@ pub fn rdkit_pbf(
         });
     }
 
-    let ([_g1, g2, _g3], evecs) = gyration_moments_evecs(&atoms, false);
+    let ([_g1, g2, _g3], evecs) = gyration_moments_evecs(&atoms, false)?;
     if g2 < SHAPE_EPS {
         return Err(RdkitDescriptorError::DegenerateGeometry {
             reason: "second-smallest gyration eigenvalue < 1e-4: point cloud is (near-)collinear, plane normal is not unique (chematic-added guard, RDKit itself does not check this)",
@@ -685,7 +746,7 @@ pub fn rdkit_pbf(
         let dist = (p[0] * normal[0] + p[1] * normal[1] + p[2] * normal[2] + d).abs() / denom;
         sum_abs += dist;
     }
-    Ok(wrap(mol, sum_abs / n as f64))
+    wrap(mol, sum_abs / n as f64)
 }
 
 #[cfg(test)]

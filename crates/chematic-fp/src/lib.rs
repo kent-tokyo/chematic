@@ -23,6 +23,8 @@ pub mod atom_pair;
 pub mod avalon;
 pub mod bitvec;
 pub mod bulk;
+#[path = "segmented_scan.rs"]
+pub mod disk_segmented;
 pub mod ecfp;
 mod ecfp_diagnostics;
 pub mod erg;
@@ -60,6 +62,7 @@ pub mod rdkit_torsion;
 mod rdkit_torsion_config;
 pub mod reaction_fp;
 pub mod search;
+pub mod search_batch;
 pub mod snapshot_scan;
 pub mod sparse_matrix;
 pub mod topo_path;

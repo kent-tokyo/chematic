@@ -12,8 +12,8 @@ try {
   const page = await browser.newPage();
   await page.route("http://example.invalid/**", async (route) => {
     const pathname = new URL(route.request().url()).pathname;
-    if (pathname === "/pkg/chematic_wasm_bg.wasm") return route.fulfill({ body: "mock" });
-    const file = pathname === "/pkg/chematic_wasm.js"
+    if (["/pkg/chematic_wasm_bg.wasm", "/pkg-lite/chematic_wasm_lite_bg.wasm"].includes(pathname)) return route.fulfill({ body: "mock" });
+    const file = ["/pkg/chematic_wasm.js", "/pkg-lite/chematic_wasm_lite.js"].includes(pathname)
       ? "scripts/diagnostics/fixtures/explorer_mock_wasm.js"
       : path.join("demo", pathname);
     try {

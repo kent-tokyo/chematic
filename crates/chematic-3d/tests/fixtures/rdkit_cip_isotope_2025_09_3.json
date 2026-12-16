@@ -1,0 +1,26 @@
+{
+  "rdkit": "2025.09.3",
+  "coords": [[1,0,-0.3],[0,0,0],[-0.5,0.87,-0.3],[-0.5,-0.87,-0.3],[0,0,1]],
+  "cases": [
+    {"atomic_number":3,"isotope":6,"cip":"R"},
+    {"atomic_number":3,"isotope":7,"cip":"S"},
+    {"atomic_number":5,"isotope":10,"cip":"R"},
+    {"atomic_number":5,"isotope":11,"cip":"S"},
+    {"atomic_number":6,"isotope":11,"cip":"R"},
+    {"atomic_number":6,"isotope":12,"cip":"S"},
+    {"atomic_number":7,"isotope":13,"cip":"R"},
+    {"atomic_number":7,"isotope":14,"cip":"S"},
+    {"atomic_number":8,"isotope":15,"cip":"R"},
+    {"atomic_number":8,"isotope":16,"cip":"S"},
+    {"atomic_number":14,"isotope":27,"cip":"R"},
+    {"atomic_number":14,"isotope":28,"cip":"S"},
+    {"atomic_number":16,"isotope":31,"cip":"R"},
+    {"atomic_number":16,"isotope":32,"cip":"S"},
+    {"atomic_number":35,"isotope":78,"cip":"R"},
+    {"atomic_number":35,"isotope":79,"cip":"S"},
+    {"atomic_number":53,"isotope":126,"cip":"R"},
+    {"atomic_number":53,"isotope":127,"cip":"S"},
+    {"atomic_number":15,"isotope":30,"cip":"R"},
+    {"atomic_number":15,"isotope":31,"cip":"S"}
+  ]
+}

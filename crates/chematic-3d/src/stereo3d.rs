@@ -26,6 +26,27 @@ pub struct StereoAssignment3D {
     pub assignments: Vec<(AtomIdx, CipCode)>,
 }
 
+/// Invalid input to checked 3D stereochemistry assignment.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StereoAssignment3DError {
+    CoordinateCount { expected: usize, actual: usize },
+    NonFiniteCoordinate { atom: AtomIdx },
+}
+
+impl std::fmt::Display for StereoAssignment3DError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::CoordinateCount { expected, actual } => {
+                write!(f, "expected {expected} coordinates, got {actual}")
+            }
+            Self::NonFiniteCoordinate { atom } => {
+                write!(f, "non-finite coordinate at atom {}", atom.0)
+            }
+        }
+    }
+}
+impl std::error::Error for StereoAssignment3DError {}
+
 impl StereoAssignment3D {
     /// Look up the CIP code for a given atom index.
     pub fn get(&self, idx: AtomIdx) -> Option<CipCode> {
@@ -111,7 +132,7 @@ fn assign_rs(mol: &Molecule, coords: &Coords3D, idx: AtomIdx) -> Option<CipCode>
     // V = signed_volume(highest, 2nd, 3rd; viewed from lowest)
     let v = signed_volume(s[0], s[1], s[2], s[3]);
 
-    if v.abs() < 1e-6 {
+    if !v.is_finite() || v.abs() < 1e-6 {
         return None; // degenerate / coplanar
     }
 
@@ -137,7 +158,18 @@ pub(crate) fn dihedral(pa1: Point3, pa2: Point3, ph1: Point3, ph2: Point3) -> Op
 
     let d1 = n1.norm();
     let d2 = n2.norm();
-    if d1 < 1e-10 || d2 < 1e-10 {
+    if !b1.is_finite()
+        || !b2.is_finite()
+        || !b3.is_finite()
+        || !n1.is_finite()
+        || !n2.is_finite()
+        || !d1.is_finite()
+        || !d2.is_finite()
+        || !(d1 * d2).is_finite()
+        || !n1.dot(&n2).is_finite()
+        || d1 < 1e-10
+        || d2 < 1e-10
+    {
         return None;
     }
 
@@ -146,6 +178,9 @@ pub(crate) fn dihedral(pa1: Point3, pa2: Point3, ph1: Point3, ph2: Point3) -> Op
 
     // Sign: (n1 × n2) · b2 > 0 → positive (same sense as b2)
     let sign = n1.cross(&n2).dot(&b2);
+    if !sign.is_finite() || !angle.is_finite() {
+        return None;
+    }
     Some(if sign < 0.0 { -angle } else { angle })
 }
 
@@ -172,6 +207,19 @@ fn assign_ez(mol: &Molecule, coords: &Coords3D, bond_idx: BondIdx) -> Option<(At
 
     if subs_a1.is_empty() || subs_a2.is_empty() {
         return None; // terminal alkene
+    }
+    // A terminal CH2 can have one explicit, unlabeled hydrogen neighbor and
+    // one implicit hydrogen. They are equivalent, so this end has no E/Z
+    // distinction even though the explicit-neighbor list is nonempty.
+    let duplicate_hydrogen = |end: AtomIdx, subs: &[AtomIdx]| {
+        if subs.len() != 1 || mol.implicit_hydrogen_count(end) == 0 {
+            return false;
+        }
+        let atom = mol.atom(subs[0]);
+        atom.element.atomic_number() == 1 && atom.isotope.is_none_or(|isotope| isotope == 0)
+    };
+    if duplicate_hydrogen(a1, &subs_a1) || duplicate_hydrogen(a2, &subs_a2) {
+        return None;
     }
 
     // Highest-priority substituent at each end (by full multi-sphere CIP).
@@ -212,7 +260,10 @@ fn assign_ez(mol: &Molecule, coords: &Coords3D, bond_idx: BondIdx) -> Option<(At
 /// Assign R/S and E/Z stereochemistry from 3D coordinates.
 ///
 /// Uses full multi-sphere BFS CIP priority rules (v0.1.93+).
-/// Centers where priorities cannot be resolved are omitted from the result.
+/// Centers where priorities cannot be resolved or whose geometric arithmetic
+/// overflows are omitted. Invalid coordinate counts or non-finite coordinates
+/// return an empty assignment; use [`try_assign_stereo_from_3d`] to distinguish
+/// invalid input from a valid molecule without assignable stereochemistry.
 ///
 /// # Example
 /// ```rust,ignore
@@ -221,6 +272,28 @@ fn assign_ez(mol: &Molecule, coords: &Coords3D, bond_idx: BondIdx) -> Option<(At
 /// // returns S for the chiral center if the 3D coords encode L-alanine
 /// ```
 pub fn assign_stereo_from_3d(mol: &Molecule, coords: &Coords3D) -> StereoAssignment3D {
+    try_assign_stereo_from_3d(mol, coords).unwrap_or_default()
+}
+
+/// Checked variant of [`assign_stereo_from_3d`]. An overflow at an individual
+/// stereocentre is treated as unassignable, not as an R/S or E/Z result.
+pub fn try_assign_stereo_from_3d(
+    mol: &Molecule,
+    coords: &Coords3D,
+) -> Result<StereoAssignment3D, StereoAssignment3DError> {
+    if coords.atom_count() != mol.atom_count() {
+        return Err(StereoAssignment3DError::CoordinateCount {
+            expected: mol.atom_count(),
+            actual: coords.atom_count(),
+        });
+    }
+    for (i, point) in coords.points.iter().enumerate() {
+        if !point.is_finite() {
+            return Err(StereoAssignment3DError::NonFiniteCoordinate {
+                atom: AtomIdx(i as u32),
+            });
+        }
+    }
     let mut assignments = Vec::new();
 
     // R/S for sp3 centers (degree 4, all bonds single/up/down).
@@ -256,7 +329,7 @@ pub fn assign_stereo_from_3d(mol: &Molecule, coords: &Coords3D) -> StereoAssignm
         }
     }
 
-    StereoAssignment3D { assignments }
+    Ok(StereoAssignment3D { assignments })
 }
 
 // ---------------------------------------------------------------------------
@@ -272,6 +345,137 @@ mod tests {
 
     fn mol(s: &str) -> chematic_core::Molecule {
         parse(s).unwrap_or_else(|e| panic!("parse '{s}': {e}"))
+    }
+
+    #[test]
+    fn terminal_alkene_with_one_explicit_and_one_implicit_hydrogen_is_not_stereogenic() {
+        let mut coords = Coords3D::new_zeroed(5);
+        for (i, [x, y, z]) in [
+            [-1., 0.5, 0.],
+            [0., 0., 0.],
+            [1., 0., 0.],
+            [2., -0.5, 0.],
+            [2., 0.5, 0.],
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            coords.set(AtomIdx(i as u32), Point3::new(x, y, z));
+        }
+        let ordinary = mol("[H]C=C(Br)Cl");
+        assert_eq!(ordinary.implicit_hydrogen_count(AtomIdx(1)), 1);
+        assert!(
+            assign_stereo_from_3d(&ordinary, &coords)
+                .assignments
+                .is_empty()
+        );
+        let labeled = mol("[2H]C=C(Br)Cl");
+        assert!(
+            assign_stereo_from_3d(&labeled, &coords)
+                .assignments
+                .iter()
+                .any(|(_, code)| matches!(code, CipCode::E | CipCode::Z))
+        );
+    }
+
+    #[test]
+    fn checked_assignment_reports_coordinate_count_mismatch() {
+        let molecule = mol("[C](F)(Cl)(Br)I");
+        for actual in [0, 4, 6] {
+            let coords = Coords3D::new_zeroed(actual);
+            assert!(matches!(try_assign_stereo_from_3d(&molecule, &coords),
+                Err(StereoAssignment3DError::CoordinateCount { expected: 5, actual: n }) if n == actual));
+            assert!(
+                assign_stereo_from_3d(&molecule, &coords)
+                    .assignments
+                    .is_empty()
+            );
+        }
+    }
+
+    #[test]
+    fn checked_assignment_rejects_each_nonfinite_component() {
+        let molecule = mol("[C](F)(Cl)(Br)I");
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            for axis in 0..3 {
+                let mut coords = Coords3D::new_zeroed(5);
+                match axis {
+                    0 => coords.points[1].x = bad,
+                    1 => coords.points[1].y = bad,
+                    _ => coords.points[1].z = bad,
+                }
+                assert!(matches!(
+                    try_assign_stereo_from_3d(&molecule, &coords),
+                    Err(StereoAssignment3DError::NonFiniteCoordinate { atom: AtomIdx(1) })
+                ));
+                assert!(
+                    assign_stereo_from_3d(&molecule, &coords)
+                        .assignments
+                        .is_empty()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn finite_coordinates_with_overflowing_signed_volume_are_not_assigned() {
+        let molecule = mol("[C](F)(Cl)(Br)I");
+        let mut coords = Coords3D::new_zeroed(5);
+        for (i, p) in [
+            [0., 0., 0.],
+            [1e200, 0., 0.],
+            [0., 1e200, 0.],
+            [0., 0., 1e200],
+            [-1e200, -1e200, -1e200],
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            coords.set(AtomIdx(i as u32), Point3::new(p[0], p[1], p[2]));
+        }
+        assert!(
+            try_assign_stereo_from_3d(&molecule, &coords)
+                .unwrap()
+                .assignments
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn finite_coordinates_with_overflowing_alkene_dihedral_are_not_assigned() {
+        let molecule = mol("ClC=CBr");
+        let mut coords = Coords3D::new_zeroed(4);
+        for (i, p) in [
+            [-1e200, 1e200, 0.],
+            [0., 0., 0.],
+            [1e200, 0., 0.],
+            [2e200, -1e200, 0.],
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            coords.set(AtomIdx(i as u32), Point3::new(p[0], p[1], p[2]));
+        }
+        assert!(
+            try_assign_stereo_from_3d(&molecule, &coords)
+                .unwrap()
+                .assignments
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn dihedral_rejects_overflowed_sign_even_when_normals_are_finite() {
+        let s = 1e70;
+        assert!(
+            dihedral(
+                Point3::zero(),
+                Point3::new(0., s, 0.),
+                Point3::new(s, 0., 0.),
+                Point3::new(0., s, s)
+            )
+            .is_none()
+        );
     }
 
     // -------------------------------------------------------------------------

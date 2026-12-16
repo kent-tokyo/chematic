@@ -242,15 +242,27 @@ impl std::error::Error for CifError {}
 /// existing STAR/CIF tokenizing layer rather than re-implementing it --
 /// see that module's top-level docs.
 pub(crate) fn strip_cif_comment(line: &str) -> &str {
-    let mut in_single = false;
-    let mut in_double = false;
+    let mut quote = None;
+    let mut token_start = true;
     for (i, c) in line.char_indices() {
-        match c {
-            '\'' if !in_double => in_single = !in_single,
-            '"' if !in_single => in_double = !in_double,
-            '#' if !in_single && !in_double => return &line[..i],
-            _ => {}
+        if let Some(delimiter) = quote {
+            if c == delimiter
+                && line[i + c.len_utf8()..]
+                    .chars()
+                    .next()
+                    .is_none_or(char::is_whitespace)
+            {
+                quote = None;
+            }
+            continue;
         }
+        if c == '#' {
+            return &line[..i];
+        }
+        if (c == '\'' || c == '"') && token_start {
+            quote = Some(c);
+        }
+        token_start = c.is_whitespace();
     }
     line
 }
@@ -601,7 +613,7 @@ pub(crate) fn tokenize_cif(input: &str) -> Vec<String> {
         if ch == '\'' {
             i += 1;
             let start = i;
-            while i < len && chars[i] != '\'' {
+            while i < len && !(chars[i] == '\'' && (i + 1 == len || chars[i + 1].is_whitespace())) {
                 i += 1;
             }
             tokens.push(chars[start..i].iter().collect());
@@ -615,7 +627,7 @@ pub(crate) fn tokenize_cif(input: &str) -> Vec<String> {
         if ch == '"' {
             i += 1;
             let start = i;
-            while i < len && chars[i] != '"' {
+            while i < len && !(chars[i] == '"' && (i + 1 == len || chars[i + 1].is_whitespace())) {
                 i += 1;
             }
             tokens.push(chars[start..i].iter().collect());
@@ -1281,6 +1293,29 @@ mod crystal_tests;
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn quoted_tokens_allow_internal_matching_quotes() {
+        let cases = [
+            ("'O'Connor' next", vec!["O'Connor", "next"]),
+            ("\"a\"b\" next", vec!["a\"b", "next"]),
+            ("'O'Connor#1' # outside", vec!["O'Connor#1"]),
+            ("\"a\"b#1\" # outside", vec!["a\"b#1"]),
+        ];
+        for (input, expected) in cases {
+            assert_eq!(
+                super::tokenize_cif(super::strip_cif_comment(input)),
+                expected,
+                "{input}"
+            );
+        }
+    }
+
+    #[test]
+    fn apostrophe_inside_unquoted_token_does_not_hide_comment() {
+        assert_eq!(super::strip_cif_comment("abc'def # comment"), "abc'def ");
+        assert_eq!(super::strip_cif_comment("abc\"def # comment"), "abc\"def ");
+    }
+
     use super::*;
 
     const NACL_CIF: &str = r#"data_NaCl
@@ -1300,6 +1335,14 @@ _atom_site_fract_z
 Na1  Na  0.00000  0.00000  0.00000
 Cl1  Cl  0.50000  0.50000  0.50000
 "#;
+
+    #[test]
+    fn parses_quoted_atom_label_containing_quote_and_hash() {
+        let cif = NACL_CIF.replace("Na1  Na", "'Na'1#site'  Na");
+        let parsed = parse_cif(&cif).unwrap();
+        assert_eq!(parsed.mol.atom_count(), 2);
+        assert_eq!(parsed.coords.len(), 2);
+    }
 
     #[test]
     fn parse_nacl_atom_count() {

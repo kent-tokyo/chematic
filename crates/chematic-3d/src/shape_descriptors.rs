@@ -1,6 +1,8 @@
 //! Shape descriptors computed from 3D coordinates.
 //!
 //! All functions accept `&Molecule` (for atom masses) and `&Coords3D`.
+//! Specified isotopes use their isotope mass; otherwise the shared average
+//! atomic weight is used. Unknown isotope labels use their mass number.
 //! Returns 0.0 for degenerate inputs (single atom, all atoms coincident).
 
 use chematic_core::{AtomIdx, Molecule};
@@ -11,20 +13,13 @@ use crate::coords::{Coords3D, Point3};
 // Internal helpers
 // ---------------------------------------------------------------------------
 
-/// Average atomic mass (Da). Covers common organic / drug-like elements.
-fn avg_mass(an: u8) -> f64 {
-    match an {
-        1 => 1.008,
-        6 => 12.011,
-        7 => 14.007,
-        8 => 15.999,
-        9 => 18.998,
-        15 => 30.974,
-        16 => 32.065,
-        17 => 35.453,
-        35 => 79.904,
-        53 => 126.904,
-        n => n as f64,
+/// Isotopic mass when specified, otherwise the shared average atomic weight.
+fn atom_mass(atom: &chematic_core::Atom) -> f64 {
+    match atom.isotope {
+        Some(isotope) if isotope != 0 => {
+            chematic_core::atomic_weight::rdkit_isotope_mass(atom.element, isotope)
+        }
+        _ => chematic_core::atomic_weight::average_atomic_weight(atom.element),
     }
 }
 
@@ -36,7 +31,7 @@ fn center_of_mass(mol: &Molecule, coords: &Coords3D) -> (Point3, f64) {
     let mut total = 0.0_f64;
     for i in 0..mol.atom_count() {
         let idx = AtomIdx(i as u32);
-        let m = avg_mass(mol.atom(idx).element.atomic_number());
+        let m = atom_mass(mol.atom(idx));
         let p = coords.get(idx);
         cx += m * p.x;
         cy += m * p.y;
@@ -56,7 +51,7 @@ fn inertia_tensor(mol: &Molecule, coords: &Coords3D) -> [[f64; 3]; 3] {
     let mut t = [[0.0_f64; 3]; 3];
     for i in 0..mol.atom_count() {
         let idx = AtomIdx(i as u32);
-        let m = avg_mass(mol.atom(idx).element.atomic_number());
+        let m = atom_mass(mol.atom(idx));
         let p = coords.get(idx);
         let x = p.x - cm.x;
         let y = p.y - cm.y;
@@ -218,7 +213,7 @@ pub fn radius_of_gyration(mol: &Molecule, coords: &Coords3D) -> f64 {
     let mut sum = 0.0_f64;
     for i in 0..mol.atom_count() {
         let idx = AtomIdx(i as u32);
-        let m = avg_mass(mol.atom(idx).element.atomic_number());
+        let m = atom_mass(mol.atom(idx));
         let p = coords.get(idx);
         let r2 = (p.x - cm.x).powi(2) + (p.y - cm.y).powi(2) + (p.z - cm.z).powi(2);
         sum += m * r2;

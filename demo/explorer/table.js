@@ -104,6 +104,9 @@ export function buildComparator(sortKey, sortDir) {
 }
 
 function svgToElement(svgString) {
+  // Previews are off until the full module loads; parsing an empty string
+  // makes Firefox log "XML Parsing Error: no root element found".
+  if (!svgString) return null;
   const parser = new DOMParser();
   const doc = parser.parseFromString(svgString, 'image/svg+xml');
   if (doc.querySelector('parsererror')) return null;
@@ -144,7 +147,7 @@ export function renderTable(tbody, visibleRecords, depictFn, onRowSelect) {
         d.rotatableBonds,
         d.qed.toFixed(2),
         d.lipinskiPasses ? 'Pass' : 'Fail',
-        d.painsPasses ? 'Pass' : 'Fail',
+        d.painsPasses == null ? (record.painsError ? 'Error' : 'Not checked') : d.painsPasses ? 'Pass' : 'Fail',
         record.similarity === null || record.similarity === undefined ? '—' : record.similarity.toFixed(3),
       ]) {
         const td = document.createElement('td');
