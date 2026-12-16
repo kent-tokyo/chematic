@@ -46,7 +46,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   bit on the 492-molecule platform sample (ETKDG was 206/492). Linux and
   Windows results are unchanged. See
   [the record](benchmarks/2026-12-16-macos-arm64-3d-parity/README.md).
-
 - SMARTS `d` (non-hydrogen degree) counts hydrogen neighbours with an isotope
   label above 1, as RDKit does: `[2H]C([2H])Cl` has a `d3` carbon.
 - Ring augmentation for aromaticity perception adds at most 128 rings to the
