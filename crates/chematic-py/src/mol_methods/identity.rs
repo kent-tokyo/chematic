@@ -806,26 +806,20 @@ impl Mol {
     ///
     /// Raises ``ValueError`` like :attr:`rdkit_smiles`.
     ///
-    /// A MOL block has no field for square-planar, trigonal-bipyramidal or
-    /// octahedral stereo, so RDKit drops it without notice. Here a molecule
-    /// with such centres still gets RDKit's block, with a
-    /// :class:`StereoLossWarning` naming the atoms; ``strict=True`` raises
-    /// ``ValueError`` instead.
+    /// Non-tetrahedral centres (no MOL field) warn with
+    /// :class:`StereoLossWarning`; ``strict=True`` raises ``ValueError``.
     ///
     ///     print(chematic.from_smiles("C[C@H](O)F").rdkit_mol_block_2d())
     #[pyo3(signature = (strict = false))]
     fn rdkit_mol_block_2d(&self, py: Python<'_>, strict: bool) -> PyResult<String> {
         let block = chematic_smiles::rdkit_mol_block_2d(&self.inner)
             .map_err(|e| PyValueError::new_err(e.to_string()))?;
+        let non_tetrahedral = |a: &chematic_core::Atom| {
+            a.chirality != chematic_core::Chirality::None && !a.chirality.is_tetrahedral()
+        };
+        let centres = self.inner.atoms().filter(|(_, a)| non_tetrahedral(a));
         let loss = chematic_mol::MolStereoLoss {
-            non_tetrahedral_centres: self
-                .inner
-                .atoms()
-                .filter(|(_, a)| {
-                    a.chirality != chematic_core::Chirality::None && !a.chirality.is_tetrahedral()
-                })
-                .map(|(idx, _)| idx)
-                .collect(),
+            non_tetrahedral_centres: centres.map(|(idx, _)| idx).collect(),
             ..Default::default()
         };
         strict_mol_block(py, block, &loss, strict)
