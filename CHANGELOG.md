@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Ring augmentation for aromaticity perception adds at most 128 rings to the
+  SSSR, so it returns on dense ring systems (a complete bipartite graph, or a
+  misread bond table read as MOL) instead of growing through every cycle of
+  one size. Molecules are unaffected: over the repository's SMILES corpora it
+  adds at most 17.
+
 ## [1.3.7] - 2026-12-14
 
 ### Added

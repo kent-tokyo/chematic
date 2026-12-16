@@ -100,8 +100,29 @@ impl ConformerEnsemble {
     }
 
     /// Return a mutable reference to the conformer at `idx`, or `None` if out of range.
+    /// If its atom count is changed, comparison methods reject that conformer.
     pub fn get_conformer_mut(&mut self, idx: usize) -> Option<&mut Coords3D> {
         self.conformers.get_mut(idx)
+    }
+
+    /// Replace a conformer while preserving the molecule's atom count.
+    ///
+    /// Returns the previous conformer, `Ok(None)` for an out-of-range index,
+    /// or an error without modifying the ensemble when the count differs.
+    pub fn replace_conformer(
+        &mut self,
+        idx: usize,
+        coords: Coords3D,
+    ) -> Result<Option<Coords3D>, ConformerError> {
+        let Some(existing) = self.conformers.get_mut(idx) else {
+            return Ok(None);
+        };
+        let expected = self.mol.atom_count();
+        let got = coords.atom_count();
+        if expected != got {
+            return Err(ConformerError::AtomCountMismatch { expected, got });
+        }
+        Ok(Some(std::mem::replace(existing, coords)))
     }
 
     /// Remove and return the conformer at `idx`.
@@ -118,11 +139,15 @@ impl ConformerEnsemble {
 
     /// RMSD between conformers `a` and `b` **without** superposition.
     ///
-    /// Returns `None` if either index is out of range or the molecule has no atoms.
+    /// Returns `None` if either index is out of range or a conformer has a different
+    /// atom count from the molecule. Empty molecules return `Some(0.0)`.
     pub fn conformer_rmsd_no_align(&self, a: usize, b: usize) -> Option<f64> {
         let ca = self.conformers.get(a)?;
         let cb = self.conformers.get(b)?;
         let n = self.mol.atom_count();
+        if ca.atom_count() != n || cb.atom_count() != n {
+            return None;
+        }
         if n == 0 {
             return Some(0.0);
         }
@@ -144,11 +169,14 @@ impl ConformerEnsemble {
     ///
     /// Finds the rigid-body rotation (no scaling) that minimises RMSD, then
     /// returns that minimum RMSD.  Returns `None` if either index is out of
-    /// range.
+    /// range or a conformer has a different atom count from the molecule.
     pub fn conformer_rmsd(&self, a: usize, b: usize) -> Option<f64> {
         let ca = self.conformers.get(a)?;
         let cb = self.conformers.get(b)?;
         let n = self.mol.atom_count();
+        if ca.atom_count() != n || cb.atom_count() != n {
+            return None;
+        }
         Some(kabsch_rmsd(ca, cb, n))
     }
 
@@ -160,18 +188,26 @@ impl ConformerEnsemble {
     /// See [`rmsd_symmetric`] for the algorithm, including conjugated
     /// terminal-group symmetrization.
     ///
-    /// Returns `None` if either index is out of range.
+    /// Returns `None` if either index is out of range or a conformer has a
+    /// different atom count from the molecule.
     pub fn conformer_rmsd_symmetric(&self, a: usize, b: usize) -> Option<f64> {
         let ca = self.conformers.get(a)?;
         let cb = self.conformers.get(b)?;
+        if ca.atom_count() != self.mol.atom_count() || cb.atom_count() != self.mol.atom_count() {
+            return None;
+        }
         Some(rmsd_symmetric(&self.mol, ca, cb))
     }
 
     /// Compute the 12 USR shape descriptors for conformer `idx`.
     ///
-    /// Returns `None` if `idx` is out of range.
+    /// Returns `None` if `idx` is out of range or the conformer has a
+    /// different atom count from the molecule.
     pub fn conformer_usr_descriptors(&self, idx: usize) -> Option<[f64; 12]> {
         let c = self.conformers.get(idx)?;
+        if c.atom_count() != self.mol.atom_count() {
+            return None;
+        }
         let pts: Vec<[f64; 3]> = c.points.iter().map(|p| [p.x, p.y, p.z]).collect();
         Some(crate::usr::usr_descriptors(&pts))
     }
@@ -223,7 +259,8 @@ impl ConformerEnsemble {
     /// [`cluster_conformers_by_rms`](Self::cluster_conformers_by_rms), but
     /// compares each conformer with [`rmsd_symmetric`]. Equivalent atom
     /// permutations (including conjugated terminal O/N groups) therefore do
-    /// not create spurious clusters. The molecule's automorphisms are computed
+    /// not create spurious clusters. Malformed conformers are kept as separate
+    /// leaders. The molecule's automorphisms are computed
     /// once for the whole ensemble instead of once per pairwise comparison.
     /// This can be expensive for molecules with many automorphisms.
     pub fn cluster_conformers_by_rms_symmetric(&self, rms_threshold: f64) -> Vec<usize> {
@@ -236,12 +273,32 @@ impl ConformerEnsemble {
         }
         let atom_count = self.mol.atom_count();
         if atom_count == 0 {
-            return vec![0];
+            let mut kept_empty = false;
+            return self
+                .conformers
+                .iter()
+                .enumerate()
+                .filter_map(|(i, c)| {
+                    if c.atom_count() != 0 || !kept_empty {
+                        if c.atom_count() == 0 {
+                            kept_empty = true;
+                        }
+                        Some(i)
+                    } else {
+                        None
+                    }
+                })
+                .collect();
         }
         let mappings = symmetry_mappings(&self.mol);
-        let mut leaders = Vec::new();
+        let mut leaders: Vec<usize> = Vec::new();
         'outer: for i in 0..n {
             for &leader in &leaders {
+                if self.conformers[i].atom_count() != atom_count
+                    || self.conformers[leader].atom_count() != atom_count
+                {
+                    continue;
+                }
                 let rmsd = rmsd_with_mappings(
                     &self.conformers[i],
                     &self.conformers[leader],
@@ -261,7 +318,8 @@ impl ConformerEnsemble {
     /// `rmsd_threshold` Å of `coords` after Kabsch superposition, or `None` if
     /// no existing conformer is within the threshold (including an empty
     /// ensemble, or `rmsd_threshold <= 0.0` — the "no pruning" convention this
-    /// type's duplicate-checking methods all share).
+    /// type's duplicate-checking methods all share). A candidate with an
+    /// incompatible atom count never matches; malformed stored conformers are skipped.
     ///
     /// Used by ensemble generators to discard near-duplicate structures before
     /// adding them, while still reporting *which* existing conformer matched
@@ -273,9 +331,13 @@ impl ConformerEnsemble {
             return None;
         }
         let n = self.mol.atom_count();
+        if coords.atom_count() != n {
+            return None;
+        }
         self.conformers
             .iter()
             .enumerate()
+            .filter(|(_, existing)| existing.atom_count() == n)
             .map(|(i, existing)| (i, kabsch_rmsd(coords, existing, n)))
             .find(|(_, rmsd)| *rmsd < rmsd_threshold)
     }
@@ -295,9 +357,9 @@ impl ConformerEnsemble {
     /// interchangeable substituents (e.g. a terminal `-CF3`, see
     /// `symmetric_rmsd_recovers_zero_when_fixed_index_rmsd_is_wrong` in this
     /// module's tests) where `find_duplicate` can treat truly-identical
-    /// conformers as distinct. O(k) automorphism enumerations where k is the
-    /// current ensemble size — more expensive than `find_duplicate`, used
-    /// where correctness on symmetric molecules matters more than raw speed.
+    /// conformers as distinct. Automorphisms are computed once per call and
+    /// reused for each stored conformer. A candidate with an incompatible
+    /// atom count never matches; malformed stored conformers are skipped.
     pub fn find_duplicate_symmetric(
         &self,
         coords: &Coords3D,
@@ -306,10 +368,20 @@ impl ConformerEnsemble {
         if rmsd_threshold <= 0.0 {
             return None;
         }
+        let n = self.mol.atom_count();
+        if coords.atom_count() != n || !self.conformers.iter().any(|c| c.atom_count() == n) {
+            return None;
+        }
+        let mappings = if n == 0 {
+            Vec::new()
+        } else {
+            symmetry_mappings(&self.mol)
+        };
         self.conformers
             .iter()
             .enumerate()
-            .map(|(i, existing)| (i, rmsd_symmetric(&self.mol, coords, existing)))
+            .filter(|(_, existing)| existing.atom_count() == n)
+            .map(|(i, existing)| (i, rmsd_with_mappings(coords, existing, &mappings, n)))
             .find(|(_, rmsd)| *rmsd < rmsd_threshold)
     }
 
@@ -325,7 +397,8 @@ impl ConformerEnsemble {
     ///
     /// Returns a value in `[0.0, 1.0]`: 0.0 means all conformers are identical
     /// shapes; values closer to 1.0 indicate a highly diverse ensemble.
-    /// Returns 0.0 for ensembles with fewer than 2 conformers.
+    /// Returns 0.0 for ensembles with fewer than 2 valid conformers. Conformers
+    /// whose atom count no longer matches the molecule are excluded.
     pub fn conformer_diversity_usr(&self) -> f64 {
         let n = self.conformers.len();
         if n < 2 {
@@ -376,8 +449,12 @@ impl ConformerEnsemble {
 /// exchange even when their formal charges and bond orders differ. Only
 /// single/double terminal bonds are relaxed; all other bonds retain their
 /// original query constraints.
+/// Returns NaN if either coordinate set has a different atom count from the molecule.
 pub fn rmsd_symmetric(mol: &Molecule, coords_a: &Coords3D, coords_b: &Coords3D) -> f64 {
     let n = mol.atom_count();
+    if coords_a.atom_count() != n || coords_b.atom_count() != n {
+        return f64::NAN;
+    }
     if n == 0 {
         return 0.0;
     }
@@ -547,6 +624,88 @@ mod tests {
         let mol = parse("CCC").unwrap();
         let c = generate_coords(&mol);
         ConformerEnsemble::with_conformer(mol, c).unwrap()
+    }
+
+    #[test]
+    fn replace_conformer_validates_before_changing_the_ensemble() {
+        let mut ens = make_ensemble();
+        let original = ens.get_conformer(0).unwrap().clone();
+        assert!(matches!(
+            ens.replace_conformer(0, Coords3D::new_zeroed(2)),
+            Err(ConformerError::AtomCountMismatch {
+                expected: 3,
+                got: 2
+            })
+        ));
+        assert_eq!(ens.get_conformer(0).unwrap(), &original);
+        assert_eq!(
+            ens.replace_conformer(9, Coords3D::new_zeroed(2)).unwrap(),
+            None
+        );
+        let replacement = Coords3D::new_zeroed(3);
+        assert_eq!(
+            ens.replace_conformer(0, replacement.clone()).unwrap(),
+            Some(original)
+        );
+        assert_eq!(ens.get_conformer(0).unwrap(), &replacement);
+        assert_eq!(ens.conformer_count(), 1);
+    }
+
+    #[test]
+    fn mutated_conformers_are_rejected_by_comparisons() {
+        for wrong_count in [0, 2, 4] {
+            let mut ens = make_ensemble();
+            let valid = ens.get_conformer(0).unwrap().clone();
+            ens.add_conformer(valid.clone()).unwrap();
+            ens.get_conformer_mut(0)
+                .unwrap()
+                .points
+                .resize(wrong_count, Point3::new(0., 0., 0.));
+            assert_eq!(ens.conformer_rmsd_no_align(0, 1), None);
+            assert_eq!(ens.conformer_rmsd(0, 1), None);
+            assert_eq!(ens.conformer_rmsd_symmetric(0, 1), None);
+            assert!(ens.conformer_usr_descriptors(0).is_none());
+            assert!(rmsd_symmetric(ens.mol(), ens.get_conformer(0).unwrap(), &valid).is_nan());
+            assert_eq!(ens.find_duplicate(&valid, 0.1).unwrap().0, 1);
+            assert_eq!(ens.find_duplicate_symmetric(&valid, 0.1).unwrap().0, 1);
+            assert_eq!(ens.cluster_conformers_by_rms(0.1), vec![0, 1]);
+            assert_eq!(ens.cluster_conformers_by_rms_symmetric(0.1), vec![0, 1]);
+            assert_eq!(ens.conformer_diversity_usr(), 0.0);
+        }
+    }
+
+    #[test]
+    fn duplicate_queries_with_wrong_atom_counts_never_match() {
+        let ens = make_ensemble();
+        for count in [0, 2, 4] {
+            let candidate = Coords3D::new_zeroed(count);
+            assert_eq!(ens.find_duplicate(&candidate, 1.0), None);
+            assert_eq!(ens.find_duplicate_symmetric(&candidate, 1.0), None);
+            assert!(!ens.is_duplicate(&candidate, 1.0));
+            assert!(!ens.is_duplicate_symmetric(&candidate, 1.0));
+        }
+    }
+
+    #[test]
+    fn empty_molecule_clustering_keeps_invalid_conformers_separate() {
+        let mut ens = ConformerEnsemble::new(chematic_core::MoleculeBuilder::new().build());
+        for _ in 0..3 {
+            ens.add_conformer(Coords3D::new_zeroed(0)).unwrap();
+        }
+        ens.get_conformer_mut(1)
+            .unwrap()
+            .points
+            .push(Point3::new(0., 0., 0.));
+        assert_eq!(ens.cluster_conformers_by_rms_symmetric(1.0), vec![0, 1]);
+        assert_eq!(ens.cluster_conformers_by_rms(1.0), vec![0, 1]);
+        assert!(
+            rmsd_symmetric(
+                ens.mol(),
+                ens.get_conformer(0).unwrap(),
+                ens.get_conformer(1).unwrap()
+            )
+            .is_nan()
+        );
     }
 
     // --- Construction and basic access --------------------------------------

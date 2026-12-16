@@ -814,3 +814,32 @@ fn population_screen_count_matches_brute_force_upper_bounds() {
         Some(0)
     );
 }
+
+#[test]
+fn exact_screen_preserves_collisions_and_insertion_order() {
+    let mut query = BitVec2048::new();
+    query.set(0);
+    query.set(128);
+    let mut collision = BitVec2048::new();
+    collision.set(1);
+    collision.set(129);
+    assert_eq!(query.parity_fold_128(), collision.parity_fold_128());
+    for size in [4095, 4096, 5000] {
+        let mut fingerprints = vec![collision.clone(); size];
+        fingerprints[10] = query.clone();
+        fingerprints[size - 1] = query.clone();
+        let index = PreparedFingerprintIndex {
+            fp_type: FpType::Ecfp4,
+            popcounts: fingerprints.iter().map(BitVec2048::popcount).collect(),
+            fingerprints,
+            popcount_buckets: None,
+        }
+        .into_population_sorted();
+        assert_eq!(index.search_fp_threshold(&query, 1.0, 1), vec![(10, 1.0)]);
+        assert_eq!(
+            index.search_fp_threshold(&query, 1.0, 10),
+            vec![(10, 1.0), (size - 1, 1.0)]
+        );
+        assert!(index.search_fp_threshold(&query, 1.0, 0).is_empty());
+    }
+}

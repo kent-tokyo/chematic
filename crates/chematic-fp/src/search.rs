@@ -561,7 +561,9 @@ impl PopulationSortedFingerprintIndex {
             // first k equal fingerprints are already the final ranking.
             let start = self.offsets[query_count as usize];
             let end = self.offsets[query_count as usize + 1];
+            let query_fold = (!self.parity_folds.is_empty()).then(|| query_fp.parity_fold_128());
             return (start..end)
+                .filter(|&i| query_fold.is_none_or(|fold| self.parity_folds[i] == fold))
                 .filter(|&i| self.fingerprints[i] == *query_fp)
                 .take(k)
                 .map(|i| (self.original_indices[i], 1.0))
