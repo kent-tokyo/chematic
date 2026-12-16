@@ -1147,8 +1147,13 @@ pub fn write_cdxml(mol: &Molecule, coords: &[(f64, f64)]) -> String {
         // kinds are written directionally with the narrow end on `B`
         // (`atom1`, the stereo reference endpoint), so the parser never has
         // to treat them as ambiguous non-directional glyphs.
+        if let Some(Some(start)) = wavy.get(&bond_index)
+            && start.0 + 1 != b
+        {
+            (b, e) = (e, b);
+        }
         let (order_attr, display_attr) = match order {
-            _ if wavy.contains(&bond_index) => (
+            _ if wavy.contains_key(&bond_index) => (
                 if order == BondOrder::Double { "2" } else { "1" },
                 Some("Wavy"),
             ),
@@ -1220,9 +1225,14 @@ fn stereo_wedges(
 /// The parser marks every double bond touching a wavy bond's endpoints as
 /// unspecified, so a single-bond carrier is only chosen when it cannot
 /// spill onto a double bond with defined stereo; otherwise the double bond
-/// itself carries the glyph.
-fn wavy_carrier_bonds(mol: &Molecule) -> std::collections::HashSet<chematic_core::BondIdx> {
-    let mut carriers = std::collections::HashSet::new();
+/// itself carries the glyph. A single-bond carrier maps to the double-bond
+/// atom it touches, which is written as its `B` end: readers that take a
+/// wavy bond's begin atom as the one it marks (as MDL molfiles do) then
+/// find the double bond.
+fn wavy_carrier_bonds(
+    mol: &Molecule,
+) -> std::collections::HashMap<chematic_core::BondIdx, Option<AtomIdx>> {
+    let mut carriers = std::collections::HashMap::new();
     let safe_atom = |atom: AtomIdx| {
         mol.neighbors(atom).all(|(_, bond)| {
             mol.bond(bond).order != BondOrder::Double || mol.bond_stereo_is_unspecified(bond)
@@ -1234,15 +1244,17 @@ fn wavy_carrier_bonds(mol: &Molecule) -> std::collections::HashSet<chematic_core
         }
         let carrier = [bond.atom1, bond.atom2]
             .into_iter()
-            .flat_map(|atom| mol.neighbors(atom))
-            .map(|(_, candidate)| candidate)
-            .find(|&candidate| {
+            .flat_map(|atom| mol.neighbors(atom).map(move |(_, b)| (atom, b)))
+            .find(|&(_, candidate)| {
                 let candidate_bond = mol.bond(candidate);
                 candidate_bond.order == BondOrder::Single
                     && safe_atom(candidate_bond.atom1)
                     && safe_atom(candidate_bond.atom2)
             });
-        carriers.insert(carrier.unwrap_or(double));
+        match carrier {
+            Some((atom, single)) => carriers.insert(single, Some(atom)),
+            None => carriers.insert(double, None),
+        };
     }
     carriers
 }

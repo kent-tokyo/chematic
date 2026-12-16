@@ -18,7 +18,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   CDXML) when it has none. Before, the fresh layout drew it in an arbitrary
   geometry that readers took as E or Z. On the CIP Validation Suite hard
   cases (276 structures, 6,378 conversions), silent E/Z or R/S inversions
-  52 → 18.
+  52 → 12. CDXML "either" marks (wavy single bonds) now begin at the
+  double-bond atom, so readers that read the wavy bond's begin atom find it.
 - Ring augmentation for aromaticity perception adds at most 128 rings to the
   SSSR, so it returns on dense ring systems (a complete bipartite graph, or a
   misread bond table read as MOL) instead of growing through every cycle of
