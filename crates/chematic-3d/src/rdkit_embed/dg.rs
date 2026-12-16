@@ -4,7 +4,7 @@
 
 use super::rng::MinstdRand;
 pub(crate) use crate::vector3::{cross_rdkit as cross, dot_rdkit as dot};
-use chematic_ff::rdkit_fp::fmadd;
+use chematic_ff::rdkit_fp::{RDKIT_FMA, fmadd};
 
 /// `DistGeom::BoundsMatrix`: upper bounds in the upper triangle, lower
 /// bounds in the lower triangle of a row-major `n x n` matrix.
@@ -254,6 +254,32 @@ fn normalize(v: &mut [f64]) -> bool {
     true
 }
 
+/// `Vector::normalize` as inlined into `Vector::setToRandom` on RDKit's
+/// arm64 wheels: clang vectorizes the first `n & !3` squares (multiplied,
+/// then added in order, so not fused) and fuses only the remainder.
+fn normalize_random(v: &mut [f64]) -> bool {
+    let blocked = if v.len() >= 4 && RDKIT_FMA {
+        v.len() & !3
+    } else {
+        0
+    };
+    let mut r = 0.0;
+    for x in &v[..blocked] {
+        r += x * x;
+    }
+    for x in &v[blocked..] {
+        r = fmadd(*x, *x, r);
+    }
+    let l = r.sqrt();
+    if l < 1e-16 {
+        return false;
+    }
+    for x in v.iter_mut() {
+        *x /= l;
+    }
+    true
+}
+
 /// `RDNumeric::EigenSolvers::powerEigenSolver`. Writes eigenvalues and
 /// eigenvectors (rows) for the components it converged on.
 pub(crate) fn power_eigen_solver(
@@ -283,7 +309,7 @@ pub(crate) fn power_eigen_solver(
         for x in v.iter_mut() {
             *x = vrng.next_f64();
         }
-        if !normalize(&mut v) {
+        if !normalize_random(&mut v) {
             return Err(());
         }
         converged = false;
