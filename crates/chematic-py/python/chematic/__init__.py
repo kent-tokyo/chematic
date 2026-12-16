@@ -164,6 +164,39 @@ def convert_with_report(text, input_format, output_format, /, *, policy="strict"
     return json.loads(convert_with_report_json(text, input_format, output_format, policy))
 
 
+_DRAWING_SOURCES = {"mol", "mol_v3000"}
+_DRAWING_TARGETS = {"mol", "sdf", "mol_v3000", "cdxml"}
+
+
+def _drawing_on_source_layout(text, source, target, name):
+    """Rewrite a 2D molfile drawing as another drawing on its own layout.
+
+    The source drawing records E/Z that graph perception cannot see (a double
+    bond told apart only by stereo in its branches), as RDKit keeps it by
+    keeping the coordinates. Returns None, so the caller lays the molecule out
+    afresh, for 3D or coordinate-free input and whenever the writers cannot
+    express every stereo element on the source layout.
+    """
+    reader = from_mol_block_with_coords_3d if source == "mol" else from_mol_v3000_with_coords_3d
+    mol, _, xyz = reader(text)
+    if not xyz or any(abs(p[2]) > 1e-4 for p in xyz) or all(
+            abs(p[0]) < 1e-9 and abs(p[1]) < 1e-9 for p in xyz):
+        return None
+    xy = [[p[0], p[1]] for p in xyz]
+    try:
+        block = mol.to_mol_block_2d(xy, strict=True)
+        if target == "mol":
+            return block
+        if target == "sdf":
+            return block + "$$$$\n"
+        if target == "mol_v3000":
+            return mol.to_mol_v3000(xy, name=name, strict=True)
+        return convert(block, "sdf", "cdxml")
+    except ValueError:
+        return None
+
+
+
 def convert_format(text, input_format, output_format, /, *, coords=None,
                    charges=None, name="LIG", comment=""):
     """Convert a molecule between common interchange formats.
@@ -288,6 +321,10 @@ def convert_format(text, input_format, output_format, /, *, coords=None,
         return roundtrip_gjf_record(text)
     if target == "gjf":
         raise ValueError("GJF output supports source-preserving GJF/COM input only; use write_gjf_cartesian for explicit geometry")
+    if coords is None and source in _DRAWING_SOURCES and target in _DRAWING_TARGETS:
+        kept = _drawing_on_source_layout(text, source, target, name)
+        if kept is not None:
+            return kept
     if source == "smiles":
         mol = from_smiles(text)
     elif source == "mol":

@@ -124,6 +124,25 @@ pub(super) fn unspecified_double_bonds(
     out
 }
 
+/// Whether `bond` (in `unspecified_double_bonds`) has an end whose two
+/// substituents are topologically equal and told apart only by stereo
+/// elements in their branches. Its E/Z is invisible to graph-based
+/// perception, so a drawing read from a file is the only record of it.
+pub(super) fn told_apart_only_by_branch_stereo(mol: &Molecule, bond: BondIdx) -> bool {
+    let b = mol.bond(bond);
+    let classes = chematic_smiles::topological_equivalence_classes(mol);
+    [(b.atom1, b.atom2), (b.atom2, b.atom1)]
+        .into_iter()
+        .any(|(end, other)| {
+            let Some((subs, 2)) = end_subs(mol, end, other, bond) else {
+                return false;
+            };
+            mol.atom(subs[0]).atom_map == mol.atom(subs[1]).atom_map
+                && !subs.iter().any(|&s| mol.atom(s).chirality.is_tetrahedral())
+                && classes[subs[0].0 as usize] == classes[subs[1].0 as usize]
+        })
+}
+
 #[cfg(test)]
 #[path = "unspecified_reference_tests.rs"]
 mod reference_tests;

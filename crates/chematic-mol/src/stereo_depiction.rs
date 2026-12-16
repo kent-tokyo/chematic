@@ -581,6 +581,21 @@ fn depict_double_bonds(
         .filter(|&bond| ez_drawn_as_declared(mol, &out.coords, bond) != Some(true))
         .collect();
     out.unspecified_double_bonds = unspecified_double_bonds(mol, &target);
+    if given
+        && out
+            .unspecified_double_bonds
+            .iter()
+            .any(|&b| unspecified::told_apart_only_by_branch_stereo(mol, b))
+        && !is_own_layout(mol, &out.coords)
+    {
+        // File coordinates are the only record of an E/Z that stereo in the
+        // branches alone defines (graph perception cannot see it): keep the
+        // drawing as it is, as readers that keep coordinates do. Our own
+        // layout (written back by the laid-out writers) records nothing, so
+        // such a bond stays "either" there.
+        out.unspecified_double_bonds
+            .retain(|&b| !unspecified::told_apart_only_by_branch_stereo(mol, b));
+    }
     (target, bonds)
 }
 fn tetrahedral_centres(mol: &Molecule) -> Vec<AtomIdx> {
@@ -1117,6 +1132,17 @@ pub use given_coordinates::with_stereo_depiction_on;
 
 /// 2D coordinates (Å, y up) for writing `mol` to a MOL block: its stereo
 /// depiction when it has stereo, the ordinary layout otherwise.
+/// Whether `coords` are this module's own layout of `mol` (as
+/// [`mol_block_coords`] gives it) rather than a drawing from elsewhere.
+fn is_own_layout(mol: &Molecule, coords: &[(f64, f64)]) -> bool {
+    let own = stereo_depiction(mol, &[]).coords;
+    own.len() == coords.len()
+        && own
+            .iter()
+            .zip(coords)
+            .all(|(a, b)| (a.0 - b.0).abs() < 1e-6 && (a.1 - b.1).abs() < 1e-6)
+}
+
 pub fn mol_block_coords(mol: &Molecule) -> Vec<(f64, f64)> {
     if needs_stereo_depiction(mol) {
         stereo_depiction(mol, &[]).coords

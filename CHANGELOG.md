@@ -53,6 +53,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Python `convert_format` between drawing formats (MOL/SDF/V3000 to MOL,
+  SDF, V3000 or CDXML) now writes the source file's own 2D drawing instead
+  of a fresh layout, as RDKit does. A double bond whose E/Z only stereo in
+  its otherwise equal branches defines (graph perception cannot see it) is
+  kept as drawn on file coordinates rather than written "either"; chematic's
+  own layouts still write it "either". CIP Validation Suite hard cases:
+  stereo losses 293 -> 245, flips unchanged.
+
 - MOL V2000/V3000 readers: atoms without a valence field take RDKit's
   default valence for Ge, Te, Sb, Bi, Pb, Po, Al, Ga, In, Mg and Ca too, so
   `[GeH3]` no longer loses its hydrogens when read from a molfile (CIP
