@@ -546,6 +546,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "chematic-names-cjk"
+version = "1.3.7"
+dependencies = [
+ "flate2",
+]
+
+[[package]]
 name = "chematic-perception"
 version = "1.3.7"
 dependencies = [
@@ -593,6 +600,7 @@ dependencies = [
 name = "chematic-resolver"
 version = "1.3.7"
 dependencies = [
+ "chematic-names-cjk",
  "serde_json",
  "ureq",
 ]

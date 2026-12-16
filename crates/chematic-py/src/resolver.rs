@@ -7,8 +7,8 @@
 use std::cell::RefCell;
 
 use chematic_resolver::{
-    Candidate, Identifier, Lang, PubChem, Request, ResolveError, Response, Transport,
-    TransportError, filter_by_lang,
+    Candidate, DictEntry, Dictionary, Identifier, Lang, PubChem, Request, ResolveError, Response,
+    Transport, TransportError, filter_by_lang,
 };
 use pyo3::exceptions::{PyConnectionError, PyValueError};
 use pyo3::prelude::*;
@@ -71,16 +71,79 @@ fn candidate_dict<'py>(py: Python<'py>, c: &Candidate) -> PyResult<Bound<'py, Py
     Ok(d)
 }
 
+/// Offline name dictionary (internal; see ``chematic.resolve(provider="local")``).
+#[pyclass(
+    name = "_NameDictionary",
+    module = "chematic",
+    frozen,
+    skip_from_py_object
+)]
+pub struct PyNameDictionary {
+    inner: Dictionary,
+}
+
+fn entry_dict<'py>(py: Python<'py>, e: &DictEntry) -> PyResult<Bound<'py, PyDict>> {
+    let d = PyDict::new(py);
+    d.set_item("id", &e.id)?;
+    d.set_item("inchikeys", &e.inchikeys)?;
+    d.set_item("smiles", &e.smiles)?;
+    d.set_item("cas", &e.cas)?;
+    d.set_item("cids", &e.cids)?;
+    Ok(d)
+}
+
+#[pymethods]
+impl PyNameDictionary {
+    #[new]
+    fn new(names: &str, compounds: &str) -> PyResult<Self> {
+        Dictionary::from_tsv(names, compounds)
+            .map(|inner| PyNameDictionary { inner })
+            .map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+
+    fn __len__(&self) -> usize {
+        self.inner.len()
+    }
+
+    /// Entries whose name equals ``name`` (after normalisation).
+    fn lookup<'py>(&self, py: Python<'py>, name: &str) -> PyResult<Vec<Bound<'py, PyDict>>> {
+        self.inner
+            .lookup(name)
+            .into_iter()
+            .map(|e| entry_dict(py, e))
+            .collect()
+    }
+
+    /// Names recorded for ``inchikey`` (optionally one language).
+    #[pyo3(signature = (inchikey, lang=None))]
+    fn names_for_inchikey(&self, inchikey: &str, lang: Option<&str>) -> PyResult<Vec<String>> {
+        let lang = match lang {
+            None => None,
+            Some(l) => Some(Lang::parse(l).ok_or_else(|| {
+                PyValueError::new_err(format!("unsupported language {l:?}; use ja, zh or ko"))
+            })?),
+        };
+        Ok(self
+            .inner
+            .names_for_inchikey(inchikey, lang)
+            .into_iter()
+            .map(str::to_string)
+            .collect())
+    }
+}
+
 /// Resolve ``query`` through PubChem using ``send`` for HTTP. Internal: use
-/// :func:`chematic.resolve`.
+/// :func:`chematic.resolve`. With ``dictionary``, names found there are
+/// looked up by InChIKey only.
 #[pyfunction]
-#[pyo3(signature = (query, kind, send, base_url=None))]
+#[pyo3(signature = (query, kind, send, base_url=None, dictionary=None))]
 fn _pubchem_resolve<'py>(
     py: Python<'py>,
     query: &str,
     kind: &str,
     send: Bound<'py, PyAny>,
     base_url: Option<&str>,
+    dictionary: Option<PyRef<'py, PyNameDictionary>>,
 ) -> PyResult<Bound<'py, PyDict>> {
     let id = Identifier::with_kind(kind, query).ok_or_else(|| {
         PyValueError::new_err(format!("{query:?} is not a valid {kind} identifier"))
@@ -89,9 +152,12 @@ fn _pubchem_resolve<'py>(
         send,
         error: RefCell::new(None),
     };
-    let r = provider(&t, base_url)
-        .resolve(&id)
-        .map_err(|e| to_py_err(&t, e))?;
+    let pc = provider(&t, base_url);
+    let r = match &dictionary {
+        Some(d) => pc.resolve_with_dictionary(&d.inner, &id),
+        None => pc.resolve(&id),
+    }
+    .map_err(|e| to_py_err(&t, e))?;
     let out = PyDict::new(py);
     out.set_item("query", id.value())?;
     out.set_item("kind", id.kind())?;
@@ -139,6 +205,7 @@ fn _filter_synonyms(names: Vec<String>, lang: &str) -> PyResult<Vec<String>> {
 }
 
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PyNameDictionary>()?;
     m.add_function(wrap_pyfunction!(_pubchem_resolve, m)?)?;
     m.add_function(wrap_pyfunction!(_pubchem_synonyms, m)?)?;
     m.add_function(wrap_pyfunction!(_filter_synonyms, m)?)

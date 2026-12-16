@@ -49,6 +49,22 @@ fn query_arg<'a>(args: &'a Value, key: &str) -> Result<&'a str, ToolCallError> {
     Ok(q)
 }
 
+/// Resolve through PubChem; with the `cjk-names` feature, Japanese/Chinese/
+/// Korean names found in the offline dictionary are sent as InChIKeys only.
+fn pubchem_resolve<T: Transport>(
+    pubchem: &PubChem<T>,
+    id: &Identifier,
+) -> Result<Resolution, ResolveError> {
+    #[cfg(feature = "cjk-names")]
+    {
+        pubchem.resolve_with_dictionary(chematic_resolver::Dictionary::cjk(), id)
+    }
+    #[cfg(not(feature = "cjk-names"))]
+    {
+        pubchem.resolve(id)
+    }
+}
+
 fn lookup_error(e: ResolveError) -> ToolCallError {
     let code = match e {
         ResolveError::BadQuery(_) => "PUBCHEM_QUERY_REJECTED",
@@ -71,9 +87,11 @@ fn candidate_json(c: &Candidate) -> Value {
 
 fn name_to_smiles_with<T: Transport>(args: &Value, t: T) -> Result<Value, ToolCallError> {
     let name = query_arg(args, "name")?;
-    let r = PubChem::new(t)
-        .resolve(&Identifier::Name(chematic_resolver::normalize_name(name)))
-        .map_err(lookup_error)?;
+    let r = pubchem_resolve(
+        &PubChem::new(t),
+        &Identifier::Name(chematic_resolver::normalize_name(name)),
+    )
+    .map_err(lookup_error)?;
     match r.status {
         Status::NotFound => Err(ToolCallError::domain(
             "PUBCHEM_LOOKUP_FAILED",
@@ -137,7 +155,7 @@ fn resolve_compound_with<T: Transport>(args: &Value, t: T) -> Result<Value, Tool
         }
     };
     let pubchem = PubChem::new(t);
-    let r = pubchem.resolve(&id).map_err(lookup_error)?;
+    let r = pubchem_resolve(&pubchem, &id).map_err(lookup_error)?;
     let mut out = json!({
         "query": id.value(),
         "kind": id.kind(),

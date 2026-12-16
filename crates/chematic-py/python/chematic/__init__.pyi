@@ -176,6 +176,7 @@ from ._resolver import (
     Resolution as Resolution,
     resolve as resolve,
     resolve_all as resolve_all,
+    name_dictionary as name_dictionary,
 )
 from typing import overload, Callable, Any, Iterable, Iterator, Literal, Optional, Sequence, TypedDict, Union
 

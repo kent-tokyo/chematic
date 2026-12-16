@@ -123,6 +123,21 @@ impl Dictionary {
         Ok(d)
     }
 
+    /// The embedded Japanese/Chinese/Korean dictionary from the
+    /// `chematic-names-cjk` crate, parsed once per process.
+    #[cfg(feature = "cjk-names")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "cjk-names")))]
+    pub fn cjk() -> &'static Dictionary {
+        static D: std::sync::OnceLock<Dictionary> = std::sync::OnceLock::new();
+        D.get_or_init(|| {
+            Dictionary::from_tsv(
+                &chematic_names_cjk::names_tsv(),
+                &chematic_names_cjk::compounds_tsv(),
+            )
+            .expect("embedded CJK dictionary parses")
+        })
+    }
+
     /// Number of compound records.
     pub fn len(&self) -> usize {
         self.entries.len()
@@ -184,6 +199,19 @@ impl Dictionary {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "cjk-names")]
+    #[test]
+    fn embedded_cjk_dictionary() {
+        let d = Dictionary::cjk();
+        assert!(d.len() > 10_000);
+        let hit = d.lookup("アスピリン");
+        assert!(hit.iter().any(|e| {
+            e.inchikeys
+                .iter()
+                .any(|k| k == "BSYNRYMUTXBXSQ-UHFFFAOYSA-N")
+        }));
+    }
 
     const NAMES: &str = "アスピリン\tja\tQ18216\nアセチルサリチル酸\tja\tQ18216\n阿司匹林\tzh\tQ18216\n아스피린\tko\tQ18216\n\
 酢酸\tja\tQ47512\n醋酸\tzh\tQ47512\n乙酸\tzh\tQ47512\n共通名\tja\tQ1\n共通名\tja\tQ2\n孤立\tja\tQ999\n";

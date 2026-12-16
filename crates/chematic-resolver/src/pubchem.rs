@@ -17,6 +17,9 @@ pub const PUBCHEM_BASE: &str = "https://pubchem.ncbi.nlm.nih.gov/rest/pug";
 /// At most this many candidates are kept per lookup.
 pub const MAX_CANDIDATES: usize = 20;
 
+/// At most this many dictionary InChIKeys are looked up for one name.
+pub const MAX_DICTIONARY_KEYS: usize = 5;
+
 const PROPERTIES: &str = "IUPACName,SMILES,ConnectivitySMILES,InChI,InChIKey,MolecularFormula";
 
 /// The PubChem provider. Construct it with a [`Transport`]; nothing is sent
@@ -87,6 +90,45 @@ impl<T: Transport> PubChem<T> {
         };
         // PubChem answers a SMILES/InChI it cannot match with CID 0.
         let candidates = candidates.into_iter().filter(|c| c.cid != 0).collect();
+        Ok(Resolution::from_candidates(
+            id.clone(),
+            "pubchem",
+            candidates,
+        ))
+    }
+
+    /// Resolve `id`, looking names up in `dict` first. When the name is in
+    /// the dictionary, only its InChIKeys (at most
+    /// [`MAX_DICTIONARY_KEYS`]) are sent to PubChem, never the name itself;
+    /// otherwise this is [`PubChem::resolve`]. The returned query is `id`.
+    pub fn resolve_with_dictionary(
+        &self,
+        dict: &crate::Dictionary,
+        id: &Identifier,
+    ) -> Result<Resolution, ResolveError> {
+        let Identifier::Name(name) = id else {
+            return self.resolve(id);
+        };
+        let mut keys: Vec<&str> = Vec::new();
+        for e in dict.lookup(name) {
+            for k in &e.inchikeys {
+                if !keys.contains(&k.as_str()) {
+                    keys.push(k);
+                }
+            }
+        }
+        if keys.is_empty() {
+            return self.resolve(id);
+        }
+        let mut candidates: Vec<Candidate> = Vec::new();
+        for k in keys.into_iter().take(MAX_DICTIONARY_KEYS) {
+            let r = self.resolve(&Identifier::InChIKey(k.to_string()))?;
+            for c in r.candidates {
+                if !candidates.iter().any(|x| x.cid == c.cid) {
+                    candidates.push(c);
+                }
+            }
+        }
         Ok(Resolution::from_candidates(
             id.clone(),
             "pubchem",
@@ -381,6 +423,59 @@ mod tests {
         assert_eq!(
             fault_message(r#"{"Fault":{"Message":"m","Details":["a","b"]}}"#),
             "m; a; b"
+        );
+    }
+
+    #[test]
+    fn dictionary_names_send_only_inchikeys() {
+        let dict = crate::Dictionary::from_tsv(
+            "アスピリン\tja\tQ1\n二つ\tja\tQ2\n二つ\tja\tQ3\n",
+            "Q1\tBSYNRYMUTXBXSQ-UHFFFAOYSA-N\t\t\t\nQ2\tAAAAAAAAAAAAAA-BBBBBBBBBB-N\t\t\t\nQ3\tCCCCCCCCCCCCCC-BBBBBBBBBB-N|AAAAAAAAAAAAAA-BBBBBBBBBB-N\t\t\t\n",
+        )
+        .unwrap();
+        let t = Fixture::new(vec![
+            ok(ASPIRIN),
+            ok(
+                r#"{"PropertyTable":{"Properties":[{"CID":1,"InChIKey":"AAAAAAAAAAAAAA-BBBBBBBBBB-N"}]}}"#,
+            ),
+            Ok(Response {
+                status: 404,
+                body: String::new(),
+            }),
+            ok(ASPIRIN),
+            Ok(Response {
+                status: 503,
+                body: String::new(),
+            }),
+        ]);
+        let pc = PubChem::new(&t);
+        let r = pc
+            .resolve_with_dictionary(&dict, &Identifier::Name("アスピリン".into()))
+            .unwrap();
+        assert_eq!(r.unique().unwrap().cid, 2244);
+        assert_eq!(r.query, Identifier::Name("アスピリン".into()));
+        assert!(
+            t.seen.borrow()[0]
+                .url
+                .contains("/inchikey/BSYNRYMUTXBXSQ-UHFFFAOYSA-N/")
+        );
+        assert!(t.seen.borrow()[0].form.is_none());
+        // two dictionary keys: one found, one not -> unique, two requests
+        let r = pc
+            .resolve_with_dictionary(&dict, &Identifier::Name("二つ".into()))
+            .unwrap();
+        assert_eq!(r.unique().unwrap().cid, 1);
+        assert_eq!(t.seen.borrow().len(), 3);
+        // not in the dictionary -> plain name search
+        let r = pc
+            .resolve_with_dictionary(&dict, &Identifier::Name("aspirin".into()))
+            .unwrap();
+        assert_eq!(r.unique().unwrap().cid, 2244);
+        assert_eq!(t.seen.borrow()[3].form.as_deref(), Some("name=aspirin"));
+        // non-names go straight through; errors propagate
+        assert!(
+            pc.resolve_with_dictionary(&dict, &Identifier::Cid(1))
+                .is_err()
         );
     }
 

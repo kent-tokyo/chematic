@@ -49,7 +49,7 @@ pub mod http;
 pub use dictionary::{DictEntry, DictError, Dictionary};
 pub use identifier::{Identifier, is_inchikey, is_valid_cas, normalize_name};
 pub use lang::{Lang, Script, filter_by_lang, script_of};
-pub use pubchem::{MAX_CANDIDATES, PubChem};
+pub use pubchem::{MAX_CANDIDATES, MAX_DICTIONARY_KEYS, PubChem};
 
 use std::fmt;
 
