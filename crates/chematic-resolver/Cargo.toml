@@ -1,0 +1,31 @@
+[package]
+name = "chematic-resolver"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Compound identifier resolver for chematic (names in any language, CAS, SMILES, InChIKey) — network is opt-in"
+keywords = ["cheminformatics", "pubchem", "chemistry", "compound-names", "cas"]
+categories = ["science", "science::computational-chemistry::cheminformatics"]
+readme = "README.md"
+homepage.workspace = true
+documentation = "https://docs.rs/chematic-resolver"
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[features]
+# The default build has no network code at all. Callers supply a `Transport`.
+default = []
+# Blocking HTTPS transport (ureq) with a built-in request-rate limit.
+http = ["dep:ureq"]
+# Embedded offline Japanese/Chinese/Korean names (Wikidata, CC0; adds a few MB).
+cjk-names = ["dep:chematic-names-cjk"]
+
+[dependencies]
+serde_json = "1.0"
+ureq = { version = "3", optional = true }
+chematic-names-cjk = { path = "../chematic-names-cjk", version = "1.3.7", optional = true }

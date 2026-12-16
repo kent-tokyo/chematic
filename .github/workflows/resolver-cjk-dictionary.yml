@@ -1,0 +1,55 @@
+name: Resolver CJK dictionary refresh
+
+# Regenerates crates/chematic-names-cjk/data/{names,compounds}.tsv.gz from
+# Wikidata (CC0) and commits them to the branch the workflow runs on.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-yy1kod]
+    paths:
+      - scripts/generators/wikidata_cjk_compound_names.py
+      - .github/workflows/resolver-cjk-dictionary.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: resolver-cjk-dictionary-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Build dictionary from Wikidata
+        run: python -I scripts/generators/wikidata_cjk_compound_names.py "$RUNNER_TEMP/dict"
+      - name: Compress and report sizes
+        run: |
+          d="$RUNNER_TEMP/dict"; out=crates/chematic-names-cjk/data
+          mkdir -p "$out"
+          gzip -9 -n -c "$d/names.tsv" > "$out/names.tsv.gz"
+          gzip -9 -n -c "$d/compounds.tsv" > "$out/compounds.tsv.gz"
+          wc -lc "$d"/*.tsv; ls -l "$out"
+          for l in ja zh ko; do
+            awk -F'\t' -v l=$l '$2==l' "$d/names.tsv" > "$d/n_$l.tsv"
+            cut -f3 "$d/n_$l.tsv" | sort -u > "$d/q_$l.txt"
+            awk -F'\t' 'NR==FNR{q[$1];next} ($1 in q)' "$d/q_$l.txt" "$d/compounds.tsv" > "$d/c_$l.tsv"
+            echo "SIZE $l names=$(wc -l < "$d/n_$l.tsv") compounds=$(wc -l < "$d/c_$l.tsv") raw=$(cat "$d/n_$l.tsv" "$d/c_$l.tsv" | wc -c) gz=$(cat "$d/n_$l.tsv" "$d/c_$l.tsv" | gzip -9 -n | wc -c)"
+          done
+          echo "SIZE all raw=$(cat "$d"/names.tsv "$d"/compounds.tsv | wc -c) gz=$(cat "$out"/*.gz | wc -c)"
+          grep -m6 -P '^(アスピリン|阿司匹林|아스피린|ニトロベンゼン|酢酸)\t' "$d/names.tsv" || true
+      - name: Commit refreshed dictionary
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add crates/chematic-names-cjk/data
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Refresh chematic-resolver CJK dictionary from Wikidata"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

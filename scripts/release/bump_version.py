@@ -122,6 +122,10 @@ def main() -> None:
         (ROOT / "demo" / "app.js", [
             re.compile(r"WASM_ASSET_VERSION\s*=\s*['\"]" + re.escape(old) + r"['\"]"),
         ]),
+        # Pure-Python data package (not built by maturin, so no dynamic version).
+        (ROOT / "crates" / "chematic-names-cjk" / "python" / "pyproject.toml", [
+            re.compile(r'^version = "' + re.escape(old) + r'"', re.MULTILINE),
+        ]),
         (ROOT / "crates" / "chematic-mcp" / "README.md", [
             re.compile(r'chematic-mcp = \{ version = "' + re.escape(old) + r'"'),
         ]),

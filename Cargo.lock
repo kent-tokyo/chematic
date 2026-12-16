@@ -516,11 +516,11 @@ dependencies = [
  "chematic-inchi",
  "chematic-mol",
  "chematic-perception",
+ "chematic-resolver",
  "chematic-smarts",
  "chematic-smiles",
  "jsonschema",
  "serde_json",
- "ureq",
 ]
 
 [[package]]
@@ -543,6 +543,13 @@ dependencies = [
  "roxmltree 0.21.2",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "chematic-names-cjk"
+version = "1.3.7"
+dependencies = [
+ "flate2",
 ]
 
 [[package]]
@@ -572,6 +579,7 @@ dependencies = [
  "chematic-iupac",
  "chematic-mol",
  "chematic-perception",
+ "chematic-resolver",
  "chematic-rxn",
  "chematic-smarts",
  "chematic-smiles",
@@ -586,6 +594,15 @@ dependencies = [
  "serde_json",
  "sha2",
  "tempfile",
+]
+
+[[package]]
+name = "chematic-resolver"
+version = "1.3.7"
+dependencies = [
+ "chematic-names-cjk",
+ "serde_json",
+ "ureq",
 ]
 
 [[package]]
