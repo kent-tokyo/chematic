@@ -219,10 +219,6 @@ pub enum FpsError {
     MissingNumBits,
     /// `#num_bits=` value was not a valid positive integer.
     InvalidNumBits(String),
-    /// A singleton metadata field or version line appeared more than once.
-    DuplicateHeader(String),
-    /// An identifier contains a record separator.
-    InvalidIdentifier,
     /// A data line has no tab separator between the hex fingerprint and the
     /// identifier.
     MalformedRecord(String),
@@ -245,8 +241,6 @@ impl std::fmt::Display for FpsError {
                 write!(f, "fps: missing required #num_bits= header line")
             }
             FpsError::InvalidNumBits(v) => write!(f, "fps: invalid #num_bits= value: {v:?}"),
-            FpsError::DuplicateHeader(key) => write!(f, "fps: duplicate header: {key}"),
-            FpsError::InvalidIdentifier => write!(f, "fps: identifier contains a separator"),
             FpsError::MalformedRecord(line) => {
                 write!(
                     f,
@@ -279,6 +273,15 @@ impl From<std::io::Error> for FpsError {
     fn from(e: std::io::Error) -> Self {
         FpsError::Io(e)
     }
+}
+
+/// Duplicate singleton header lines are reported as invalid data so the
+/// public error enum stays unchanged within 1.x.
+fn duplicate_header(key: &str) -> FpsError {
+    FpsError::Io(std::io::Error::new(
+        std::io::ErrorKind::InvalidData,
+        format!("duplicate FPS header: {key}"),
+    ))
 }
 
 fn strip_newline(s: &str) -> &str {
@@ -324,7 +327,7 @@ impl<R: BufRead> FpsReader<R> {
                 Some(rest) => {
                     if is_version_line(rest) {
                         if seen_version {
-                            return Err(FpsError::DuplicateHeader("version".into()));
+                            return Err(duplicate_header("version"));
                         }
                         seen_version = true;
                     }
@@ -332,7 +335,7 @@ impl<R: BufRead> FpsReader<R> {
                         && matches!(key, "num_bits" | "type" | "software")
                         && !seen_singletons.insert(key.to_owned())
                     {
-                        return Err(FpsError::DuplicateHeader(key.to_owned()));
+                        return Err(duplicate_header(key));
                     }
                     header.absorb_line(rest)?;
                 }
@@ -405,7 +408,7 @@ fn parse_record(line: &str, num_bits: usize) -> Result<FpsRecord, FpsError> {
         .split_once('\t')
         .ok_or_else(|| FpsError::MalformedRecord(line.to_string()))?;
     if id.contains(['\t', '\r', '\n']) {
-        return Err(FpsError::InvalidIdentifier);
+        return Err(FpsError::MalformedRecord(line.to_string()));
     }
     let fingerprint = hex_to_bitvecn(hex, num_bits)?;
     Ok(FpsRecord {

@@ -55,7 +55,7 @@ fn reader_rejects_duplicate_singletons_and_version_lines() {
         assert!(
             matches!(
                 FpsReader::new(Cursor::new(header)),
-                Err(FpsError::DuplicateHeader(_))
+                Err(FpsError::Io(ref e)) if e.kind() == std::io::ErrorKind::InvalidData && e.to_string().starts_with("duplicate FPS header")
             ),
             "{header:?}"
         );
@@ -78,7 +78,7 @@ fn reader_rejects_record_separator_in_identifier_and_stops() {
         let text = format!("#num_bits=8\n{record}02\tvalid\n");
         let mut reader = FpsReader::new(Cursor::new(text)).unwrap();
         assert!(
-            matches!(reader.next(), Some(Err(FpsError::InvalidIdentifier))),
+            matches!(reader.next(), Some(Err(FpsError::MalformedRecord(_)))),
             "{record:?}"
         );
         assert!(reader.next().is_none());
