@@ -163,7 +163,9 @@ pub use shape_descriptors::{
     asphericity, eccentricity, npr1, npr2, plane_of_best_fit, pmi, pmi1, pmi2, pmi3,
     radius_of_gyration,
 };
-pub use stereo3d::{StereoAssignment3D, assign_stereo_from_3d};
+pub use stereo3d::{
+    StereoAssignment3D, StereoAssignment3DError, assign_stereo_from_3d, try_assign_stereo_from_3d,
+};
 pub use torsion_motif::{
     TorsionEnvironment, TorsionHistogram, TorsionMotif, TorsionProfileFit, VonMisesComponent,
     extract_torsion_motifs, fit_von_mises_mixture, motif_angles_deg, torsion_distance_symmetric,
