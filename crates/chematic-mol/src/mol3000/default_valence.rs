@@ -1,7 +1,7 @@
 use chematic_core::{AtomIdx, BondOrder, Element, Molecule};
 
 /// Atoms with neither `VAL=` nor `HCOUNT=` take the CTfile default valence,
-/// as in the V2000 reader: Se, As, Si, Sn, Na and K are outside the SMILES
+/// as in the V2000 reader: Se, As, Si, Ge, Sn and other elements outside the SMILES
 /// organic subset, so their implicit hydrogens must be materialized here
 /// (selenophenol `[SeH]c1ccccc1` must not lose its H on a V3000 round trip).
 pub(super) fn apply_v3000_default_valences(mol: &mut Molecule) {

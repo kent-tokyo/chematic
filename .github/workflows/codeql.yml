@@ -1,0 +1,94 @@
+name: CodeQL
+
+# Replaces CodeQL default setup, which analysed all five languages on every PR
+# and main push (about a quarter of all runner minutes) and lost many runs to
+# cancellation. PRs and main pushes analyse only the languages whose sources
+# changed (scripts/checks/ci_changed_scope.py); the weekly run analyses all,
+# which also covers a main commit whose pending run a newer push replaced.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Mondays 04:17 UTC (13:17 JST)
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: CodeQL languages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      codeql: ${{ steps.scope.outputs.codeql }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: scripts/checks
+      - name: Classify changed files
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          case "$EVENT_NAME" in
+            pull_request)
+              gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100" \
+                --paginate --jq '.[].filename' > changed.txt
+              python3 scripts/checks/ci_changed_scope.py --expected-count "$CHANGED_FILES" < changed.txt
+              ;;
+            push)
+              # The compare API lists at most 300 files; treat a full page or
+              # an unknown base as "everything changed".
+              if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
+                || ! gh api "repos/${GITHUB_REPOSITORY}/compare/${BEFORE}...${AFTER}" \
+                  --jq '.files[].filename' > changed.txt \
+                || [ "$(wc -l < changed.txt)" -ge 300 ]; then
+                python3 scripts/checks/ci_changed_scope.py --all < /dev/null
+              else
+                python3 scripts/checks/ci_changed_scope.py < changed.txt
+              fi
+              ;;
+            *)
+              python3 scripts/checks/ci_changed_scope.py --all < /dev/null
+              ;;
+          esac
+
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    needs: changes
+    if: needs.changes.outputs.codeql != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(needs.changes.outputs.codeql) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}

@@ -126,7 +126,8 @@ curl -s http://127.0.0.1:3000/mcp \
 
 ## Search tools that report their limits and reasons
 
-`find_mcs` stops after 5 seconds or 1,000,000 search nodes and may then return
+`find_mcs` uses RDKit `FindMCS` defaults (`CompareOrder` bonds, bonds maximized
+first). It stops after 5 seconds or 20,000,000 search nodes and may then return
 the best candidate found in time. Its output schema is fixed to `mcs`,
 `atom_count` and `bond_count`, so it cannot say whether that happened.
 `find_mcs_checked` takes the same `smiles_list`, applies the same input checks
