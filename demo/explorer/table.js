@@ -104,6 +104,9 @@ export function buildComparator(sortKey, sortDir) {
 }
 
 function svgToElement(svgString) {
+  // Previews are off until the full module loads; parsing an empty string
+  // makes Firefox log "XML Parsing Error: no root element found".
+  if (!svgString) return null;
   const parser = new DOMParser();
   const doc = parser.parseFromString(svgString, 'image/svg+xml');
   if (doc.querySelector('parsererror')) return null;
