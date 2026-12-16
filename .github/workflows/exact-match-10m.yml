@@ -1,0 +1,93 @@
+name: Exact-match latency at ten million rows
+
+# Re-measures threshold-1.0 PreparedFingerprintIndex latency (median, p95,
+# max) on the first 10,000,000 PubChem CID-SMILES rows, comparing the wheel
+# built from this commit with the published 1.3.7 wheel. Uses
+# scripts/benchmarks/bench_exact_match_repro.py: single-threaded, warm
+# in-memory Python API calls; arms run in separate processes in ABBA order.
+# Results are printed to the log and uploaded as an artifact.
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_version:
+        description: Published chematic version used as the base arm
+        default: '1.3.7'
+      rows:
+        description: Corpus rows
+        default: '10000000'
+  pull_request:
+    paths:
+      - .github/workflows/exact-match-10m.yml
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      BASE_VERSION: ${{ inputs.base_version || '1.3.7' }}
+      ROWS: ${{ inputs.rows || '10000000' }}
+      RAYON_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Download the CID-SMILES prefix
+        run: |
+          (curl -sSL --retry 3 https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/CID-SMILES.gz \
+            | gzip -dc | head -n "$ROWS" | cut -f2 > corpus.smi) || true
+          test "$(wc -l < corpus.smi)" -eq "$ROWS"
+          sha256sum corpus.smi
+      - name: Build candidate wheel
+        run: |
+          python -m pip install --require-hashes -r .github/requirements/maturin.txt
+          RAYON_NUM_THREADS= maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out cand
+      - name: Fetch base wheel
+        run: python -m pip download --no-deps --only-binary=:all: "chematic==$BASE_VERSION" -d base
+      - name: Create environments
+        run: |
+          python -m venv /tmp/base && /tmp/base/bin/pip install -q base/*.whl
+          python -m venv /tmp/cand && /tmp/cand/bin/pip install -q cand/*.whl
+          /tmp/base/bin/python -c "import chematic; print('base', chematic.__version__)"
+          /tmp/cand/bin/python -c "import chematic; print('candidate', chematic.__version__)"
+      - name: Run arms (ABBA)
+        run: |
+          S=scripts/benchmarks/bench_exact_match_repro.py
+          A="--corpus corpus.smi --limit $ROWS --queries 100 --repeats 5 --warmups 1 --max-hits 1000000"
+          mkdir out
+          /tmp/base/bin/python $S run $A --wheel base/*.whl --output out/base-0.json
+          /tmp/cand/bin/python $S run $A --wheel cand/*.whl --output out/cand-0.json
+          /tmp/cand/bin/python $S run $A --wheel cand/*.whl --output out/cand-1.json
+          /tmp/base/bin/python $S run $A --wheel base/*.whl --output out/base-1.json
+      - name: Compare
+        run: |
+          S=scripts/benchmarks/bench_exact_match_repro.py
+          for i in 0 1; do
+            python $S compare --base out/base-$i.json --candidate out/cand-$i.json --output out/comparison-$i.json
+          done
+          python - <<'PY'
+          import json
+          for i in (0, 1):
+              c = json.load(open(f'out/comparison-{i}.json'))
+              print(f'block {i}: base {c["base_version"]} candidate {c["candidate_version"]}')
+              print('  mismatched positions:', c['mismatched_positions'])
+              for arm in ('base_timing_ns', 'candidate_timing_ns'):
+                  print(f'  {arm}:', c[arm])
+              print('  median paired ratio (base/candidate):', c['median_paired_query_ratio'])
+          for name in ('base-0', 'cand-0', 'cand-1', 'base-1'):
+              r = json.load(open(f'out/{name}.json'))
+              print(name, 'build_s', r['build_ns'] / 1e9, 'peak_rss_GB', r['peak_rss_bytes'] / 1e9,
+                    'indexed', r['indexed'])
+          PY
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: exact-match-10m
+          path: out/*comparison*.json
+          retention-days: 14
