@@ -60,6 +60,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Python `Mol.rdkit_mol_block_2d()` warns with `StereoLossWarning` when the
+  molecule has square-planar, trigonal-bipyramidal or octahedral centres,
+  which a MOL block cannot hold (the block is unchanged; `strict=True`
+  raises). The stereo-loss message calls them "non-tetrahedral centres"
+  instead of "square-planar centres".
 - 2D layout: a narrow fork that no turn of its branches can open (an
   isopropoxy group boxed in by a neighbouring ring) is tried again with the
   group mirrored across its two-connected parent's bond, kept only with no

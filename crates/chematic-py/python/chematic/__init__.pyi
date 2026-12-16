@@ -1381,11 +1381,14 @@ class Mol:
         ``ValueError`` like :attr:`rdkit_smiles`."""
         ...
 
-    def rdkit_mol_block_2d(self) -> str:
+    def rdkit_mol_block_2d(self, strict: bool = False) -> str:
         """``Chem.MolToMolBlock(m)`` after ``rdDepictor.Compute2DCoords(m)``
-        for ``m = Chem.MolFromSmiles(s)`` (RDKit 2026.03.1, V2000). Raises
-        ``ValueError`` like :attr:`rdkit_smiles` and for molecules RDKit
-        writes as V3000."""
+        for ``m = Chem.MolFromSmiles(s)`` (V2000, or V3000 where RDKit
+        switches to it). Raises ``ValueError`` like :attr:`rdkit_smiles`.
+
+        A MOL block cannot hold square-planar, trigonal-bipyramidal or
+        octahedral stereo; such centres are named in a
+        :class:`StereoLossWarning` (``strict=True`` raises ``ValueError``)."""
         ...
 
     def smiles_with_atom_order(self) -> tuple[str, list[int]]:
@@ -1610,7 +1613,8 @@ class Mol:
         Returns ``(block, report)``; ``report`` has ``centres`` (atom indices
         of tetrahedral centres written without a wedge), ``double_bonds``
         (bond indices of declared E/Z written "either"),
-        ``non_tetrahedral_centres`` (square-planar atoms) and
+        ``non_tetrahedral_centres`` (square-planar, trigonal-bipyramidal and
+        octahedral atoms) and
         ``stereo_groups_dropped`` (enhanced stereo groups, which V2000 cannot
         hold). Empty lists and ``False``: nothing lost.
         """
@@ -6600,9 +6604,10 @@ class PipelineV2Config:
 class StereoLossWarning(UserWarning):
     """A MOL block written without part of the molecule's stereo.
 
-    Emitted by :meth:`Mol.to_mol_block`, :meth:`Mol.to_mol_block_2d` and
-    :meth:`Mol.to_mol_v3000` when a tetrahedral centre is left unwedged, a
-    declared E/Z bond is written "either", a square-planar centre is
+    Emitted by :meth:`Mol.to_mol_block`, :meth:`Mol.to_mol_block_2d`,
+    :meth:`Mol.to_mol_v3000` and :meth:`Mol.rdkit_mol_block_2d` when a
+    tetrahedral centre is left unwedged, a declared E/Z bond is written
+    "either", a square-planar, trigonal-bipyramidal or octahedral centre is
     dropped or enhanced stereo groups do not fit V2000. The block is still
     returned; filter with ``warnings.simplefilter("error",
     chematic.StereoLossWarning)`` or pass ``strict=True`` to refuse it.
