@@ -532,10 +532,12 @@ fn parse_property_block(
 pub(crate) fn ctfile_default_valence(element: Element, bond_sum: u8) -> Option<u8> {
     let allowed: &[u8] = match element {
         Element::NA | Element::K => &[1],
-        Element::SE => &[2, 4, 6],
-        Element::SN => &[2, 4],
-        Element::AS => &[3, 5],
-        Element::SI => &[4],
+        Element::MG | Element::CA => &[2],
+        Element::AL | Element::GA | Element::IN => &[3],
+        Element::SE | Element::TE | Element::PO => &[2, 4, 6],
+        Element::SN | Element::PB => &[2, 4],
+        Element::AS | Element::SB | Element::BI => &[3, 5],
+        Element::SI | Element::GE => &[4],
         _ => &[],
     };
     allowed.iter().copied().find(|&valence| valence >= bond_sum)

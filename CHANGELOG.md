@@ -53,6 +53,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- MOL V2000/V3000 readers: atoms without a valence field take RDKit's
+  default valence for Ge, Te, Sb, Bi, Pb, Po, Al, Ga, In, Mg and Ca too, so
+  `[GeH3]` no longer loses its hydrogens when read from a molfile (CIP
+  Validation Suite VS015).
 - Drawings written with chematic's own layout (MOL V2000/V3000, CDXML,
   `convert_format`): a double bond made stereogenic only by a stereocentre
   or another double bond across a ring (`C/C=C1\CC[C@H](C)CC1`), or by
