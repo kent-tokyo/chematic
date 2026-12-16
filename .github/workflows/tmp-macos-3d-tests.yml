@@ -5,37 +5,20 @@ on:
 permissions:
   contents: write
 jobs:
-  rdkit-ref:
+  applelibm:
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install --require-hashes -r .github/requirements/maturin-rdkit-2026.9.3.txt
       - run: |
-          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
-          python -m pip install dist/chematic-*.whl
-      - run: |
-          python scripts/validation/rdkit_3d_platform_parity.py --sample 500 --keep 500 \
-            --reference ref-macos.json --output parity-macos.json | tee parity.txt
-          python - <<'PY'
-          import json, platform
-          from rdkit import Chem
-          from rdkit.Chem import AllChem
-          out = {}
-          for smi in ["C[C@H](O)CC#N"]:
-              m = Chem.AddHs(Chem.MolFromSmiles(smi))
-              p = AllChem.ETKDGv3(); p.randomSeed = 42; p.useRandomCoords = True
-              AllChem.EmbedMolecule(m, p)
-              out[smi] = m.GetConformer().GetPositions().tolist()
-          json.dump(out, open("random-coords-macos.json", "w"))
-          PY
-      - run: |
+          python -c "import platform; print(platform.platform())"
+          python tmpprobe/applelibm.py tmpprobe/libm_missing.txt libm_table.txt
+          wc -l libm_table.txt
           git config user.name 'github-actions[bot]'
           git config user.email '41898+github-actions[bot]@users.noreply.github.com'
-          git checkout -b "bench/macos-rdkit-ref-${GITHUB_RUN_ID}"
-          mkdir -p macref && gzip -c ref-macos.json > macref/ref-macos.json.gz && mv parity-macos.json random-coords-macos.json macref/
-          git add macref && git commit -qm "macOS RDKit reference (run ${GITHUB_RUN_ID})"
-          git push origin "bench/macos-rdkit-ref-${GITHUB_RUN_ID}"
+          git checkout -b "bench/applelibm-${GITHUB_RUN_ID}"
+          git add libm_table.txt && git commit -qm "Apple libm table (run ${GITHUB_RUN_ID})"
+          git push origin "bench/applelibm-${GITHUB_RUN_ID}"
