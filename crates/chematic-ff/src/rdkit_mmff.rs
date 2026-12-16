@@ -1041,107 +1041,16 @@ impl RdkitMmffField {
                         1.0 / sin_phi
                     })
             };
-            // `MMFF::Utils::calcTorsionGrad` as clang contracts it on RDKit's
-            // arm64 wheels (`fmadd` is a plain multiply-add elsewhere).
-            let dc = [
-                1.0 / d0 * fmadd(-cos_phi, t0.x, t1.x),
-                1.0 / d0 * fmadd(-cos_phi, t0.y, t1.y),
-                1.0 / d0 * fmadd(-cos_phi, t0.z, t1.z),
-                1.0 / d1 * fmadd(-cos_phi, t1.x, t0.x),
-                1.0 / d1 * fmadd(-cos_phi, t1.y, t0.y),
-                1.0 / d1 * fmadd(-cos_phi, t1.z, t0.z),
-            ];
-            let r = [r0, r1, r2, r3];
-            let two = |a: f64, b: f64, c: f64, e: f64| fmadd(a, b, -(c * e));
-            let four = |p: [f64; 8]| {
-                let s = fmadd(p[0], p[1], p[2] * p[3]);
-                fmadd(p[6], p[7], fmadd(p[4], p[5], s))
-            };
-            let mut add = |at: usize, v: f64| grad[at] = fmadd(sin_term, v, grad[at]);
-            add(3 * i, two(dc[2], r[1].y, dc[1], r[1].z));
-            add(3 * i + 1, two(dc[0], r[1].z, dc[2], r[1].x));
-            add(3 * i + 2, two(dc[1], r[1].x, dc[0], r[1].y));
-            add(
-                3 * j,
-                four([
-                    dc[1],
-                    r[1].z - r[0].z,
-                    dc[2],
-                    r[0].y - r[1].y,
-                    dc[4],
-                    -r[3].z,
-                    dc[5],
-                    r[3].y,
-                ]),
+            let arr = |p: P3| [p.x, p.y, p.z];
+            crate::rdkit_fp::calc_torsion_grad(
+                &[arr(r0), arr(r1), arr(r2), arr(r3)],
+                &[arr(t0), arr(t1)],
+                &[d0, d1],
+                [i, j, k, l],
+                grad,
+                sin_term,
+                cos_phi,
             );
-            add(
-                3 * j + 1,
-                four([
-                    dc[0],
-                    r[0].z - r[1].z,
-                    dc[2],
-                    r[1].x - r[0].x,
-                    dc[3],
-                    r[3].z,
-                    dc[5],
-                    -r[3].x,
-                ]),
-            );
-            add(
-                3 * j + 2,
-                four([
-                    dc[0],
-                    r[1].y - r[0].y,
-                    dc[1],
-                    r[0].x - r[1].x,
-                    dc[3],
-                    -r[3].y,
-                    dc[4],
-                    r[3].x,
-                ]),
-            );
-            add(
-                3 * k,
-                four([
-                    dc[1],
-                    r[0].z,
-                    dc[2],
-                    -r[0].y,
-                    dc[4],
-                    r[3].z - r[2].z,
-                    dc[5],
-                    r[2].y - r[3].y,
-                ]),
-            );
-            add(
-                3 * k + 1,
-                four([
-                    dc[0],
-                    -r[0].z,
-                    dc[2],
-                    r[0].x,
-                    dc[3],
-                    r[2].z - r[3].z,
-                    dc[5],
-                    r[3].x - r[2].x,
-                ]),
-            );
-            add(
-                3 * k + 2,
-                four([
-                    dc[0],
-                    r[0].y,
-                    dc[1],
-                    -r[0].x,
-                    dc[3],
-                    r[3].y - r[2].y,
-                    dc[4],
-                    r[2].x - r[3].x,
-                ]),
-            );
-            add(3 * l, two(dc[4], r[2].z, dc[5], r[2].y));
-            add(3 * l + 1, two(dc[5], r[2].x, dc[3], r[2].z));
-            add(3 * l + 2, two(dc[3], r[2].y, dc[4], r[2].x));
         }
     }
 
