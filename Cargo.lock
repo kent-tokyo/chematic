@@ -322,7 +322,7 @@ dependencies = [
 
 [[package]]
 name = "chematic"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-3d",
  "chematic-chem",
@@ -341,7 +341,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-3d"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-chem",
  "chematic-core",
@@ -361,7 +361,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-chem"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-cip",
  "chematic-core",
@@ -379,7 +379,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-cip"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-chem",
  "chematic-core",
@@ -393,7 +393,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-cli"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-chem",
  "chematic-core",
@@ -415,11 +415,11 @@ dependencies = [
 
 [[package]]
 name = "chematic-core"
-version = "1.3.7"
+version = "1.3.8"
 
 [[package]]
 name = "chematic-crystal"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-core",
  "criterion",
@@ -429,7 +429,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-depict"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -445,11 +445,11 @@ dependencies = [
 
 [[package]]
 name = "chematic-ewald"
-version = "1.3.7"
+version = "1.3.8"
 
 [[package]]
 name = "chematic-ff"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-chem",
  "chematic-core",
@@ -465,7 +465,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-fp"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-cip",
  "chematic-core",
@@ -485,7 +485,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-inchi"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "cc",
  "chematic-chem",
@@ -498,7 +498,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-iupac"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -507,7 +507,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-mcp"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-3d",
  "chematic-chem",
@@ -525,7 +525,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-mol"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-3d",
  "chematic-chem",
@@ -547,7 +547,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-perception"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-core",
  "chematic-smiles",
@@ -559,7 +559,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-py"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-3d",
  "chematic-chem",
@@ -590,7 +590,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-rxn"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-chem",
  "chematic-core",
@@ -605,7 +605,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-smarts"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -618,7 +618,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-smiles"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-core",
  "chematic-fp",
@@ -630,14 +630,14 @@ dependencies = [
 
 [[package]]
 name = "chematic-surface"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-mol",
 ]
 
 [[package]]
 name = "chematic-trajectory"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-3d",
  "chematic-core",
@@ -648,7 +648,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-wasm"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-3d",
  "chematic-chem",
@@ -675,7 +675,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-wasm-lite"
-version = "1.3.7"
+version = "1.3.8"
 dependencies = [
  "chematic-chem",
  "chematic-core",
