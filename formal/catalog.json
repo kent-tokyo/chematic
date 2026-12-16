@@ -34,6 +34,7 @@
         "Graph.BondMatch",
         "Graph.Ring",
         "Graph.CycleSpace",
+        "Graph.Canon",
         "Graph.Remap",
         "Challenges.Check"
       ]
@@ -85,7 +86,8 @@
     "ring": "Ring atoms ([R])",
     "fpsearch": "Fingerprint similarity search pruning and ranking",
     "cyclebasis": "Ring perception (SSSR as a cycle basis)",
-    "aromaticity": "Aromatize/kekulize round trip (valence-preserving bond assignment)"
+    "aromaticity": "Aromatize/kekulize round trip (valence-preserving bond assignment)",
+    "canon": "Canonical SMILES (equal strings mean isomorphic molecules)"
   },
   "theorems": [
     {
@@ -1299,6 +1301,64 @@
       "evidence": [
         "formal/kekule/run.sh",
         "formal/kekule/mutate-roundtrip.sh"
+      ]
+    },
+    {
+      "id": "canon.same_canon_iso",
+      "declaration": "Graph.Canon.sameCanon_iso",
+      "project": "graph",
+      "file": "Graph/Canon.lean",
+      "role": "main",
+      "area": "canon",
+      "claim": "Two molecules whose canonical SMILES parse to the same graph, with checked certificates, are isomorphic (atom labels and bonds).",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ],
+      "comparator": "Challenges.Graph.sameCanon_iso"
+    },
+    {
+      "id": "canon.check_iso_sound",
+      "declaration": "Graph.Canon.checkIso_sound",
+      "project": "graph",
+      "file": "Graph/Canon.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "The executable isomorphism check implies a label-preserving bijection carrying the bonds exactly.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ]
+    },
+    {
+      "id": "canon.iso_trans",
+      "declaration": "Graph.Canon.iso_trans",
+      "project": "graph",
+      "file": "Graph/Canon.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "Isomorphisms of labelled graphs compose.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
       ]
     }
   ],

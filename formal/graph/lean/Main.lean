@@ -1,3 +1,4 @@
+import Std.Data.HashMap
 import Graph.Edit
 import Graph.Embed
 import Graph.Reach
@@ -8,6 +9,7 @@ import Graph.BondScreen
 import Graph.BondMatch
 import Graph.Ring
 import Graph.CycleSpace
+import Graph.Canon
 /-!
 # Differential checker
 
@@ -785,6 +787,68 @@ def gf2Inverse (A : Array (Array Bool)) : Option (Array (Array Bool)) := Id.run 
           I := I.set! r (Array.zipWith xor I[r]! I[c]!)
   return some I
 
+/-! ## canon
+
+One line per written variant (a renumbering of a molecule):
+
+    id variant | smiles | G labels | G bonds (u v label) | P labels | P bonds | order
+
+`P` is the graph Rust parses back from the canonical string and `order[k]`
+the atom of `G` written `k`-th (atom `k` of `P`). Both certificates
+`G → P` and `P → G` must pass `Canon.checkIso` (sound: `checkIso_sound`), and
+every variant of one molecule must give the same string. -/
+
+def lgraph (labels bonds : String) : Option Canon.LGraph := do
+  let rec triples : List Nat → Option (List Canon.LBond)
+    | [] => some []
+    | u :: v :: l :: rest => do return (u, v, l) :: (← triples rest)
+    | _ => none
+  return { atoms := nums (words labels), bonds := ← triples (nums (words bonds)) }
+
+open Graph.Canon in
+def judgeCanon (line : String) : Except String (String × String) := do
+  let [head, smi, gl, gb, pl, pb, ord] := line.splitOn "|" | throw s!"BAD_INPUT {line}"
+  let id := (words head).headD ""
+  let smi := smi.trimAscii.toString
+  let (some G, some P) := (lgraph gl gb, lgraph pl pb) | throw s!"BAD_INPUT {id}"
+  let order := (nums (words ord)).toArray
+  let inv := order.foldl (init := (Array.replicate order.size 0, 0))
+    (fun (acc, k) i => (acc.setIfInBounds i k, k + 1)) |>.1
+  let f : Nat → Nat := fun i => inv.getD i 0
+  let g : Nat → Nat := fun k => order.getD k 0
+  if !checkIso G P f then throw s!"NOT_ISO_G_TO_P {words head}"
+  if !checkIso P G g then throw s!"NOT_ISO_P_TO_G {words head}"
+  return (id, smi)
+
+def runCanon (lines : Array String) : IO UInt32 := do
+  let mut bugs := 0
+  let mut mols := 0
+  let mut variants := 0
+  let mut last : Option (String × String) := none
+  let mut seen : Std.HashMap String String := {}
+  let mut shared := 0
+  for line in lines do
+    match judgeCanon line with
+    | .error e => IO.println e; bugs := bugs + 1
+    | .ok (id, smi) =>
+      variants := variants + 1
+      match last with
+      | some (lid, lsmi) =>
+        if lid == id then
+          if lsmi != smi then
+            IO.println s!"NOT_INVARIANT {id} {lsmi} {smi}"; bugs := bugs + 1
+        else
+          mols := mols + 1; last := some (id, smi)
+      | none => mols := mols + 1; last := some (id, smi)
+      if last.map (·.1) == some id && last.map (·.2) == some smi then
+        match seen.get? smi with
+        | some other => if other != id then shared := shared + 1; seen := seen.insert smi id
+        | none => seen := seen.insert smi id
+  IO.println s!"canon_molecules: {mols} variants: {variants} distinct_strings: {seen.size}"
+  IO.println s!"inputs sharing a string with another input (all certified isomorphic): {shared}"
+  IO.println s!"BUGS: {bugs}"
+  return if lines.isEmpty || bugs > 0 then 1 else 0
+
 open Graph.CycleSpace in
 def judgeCycleBasis (line : String) : Except String (Nat × Nat × Nat × List String) := do
   let fields := line.splitOn "|"
@@ -947,4 +1011,5 @@ def main (args : List String) : IO UInt32 := do
   | ["smarts-match"] => runSmartsMatch lines
   | ["ring-atoms"] => runRingAtoms lines
   | ["cycle-basis"] => runCycleBasis lines
-  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|screen-bonds|smarts-match|ring-atoms|cycle-basis|reach < cases"; return 2
+  | ["canon"] => runCanon lines
+  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|screen-bonds|smarts-match|ring-atoms|cycle-basis|canon|reach < cases"; return 2

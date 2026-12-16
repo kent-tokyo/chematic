@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Differential test: Rust graph edits, MCS and SMARTS screens vs. the Lean 4 specification.
 # GRAPH_MUTANT=0 skips the final mutation checks (each rebuilds chematic-smarts
-# or chematic-perception).
+# chematic-perception or chematic-smiles).
 # Needs `lake` (Lean 4, version in lean/lean-toolchain) and cargo on PATH.
 # Exit status is non-zero if Lean flags any Rust result as a bug.
 set -euo pipefail
@@ -17,6 +17,7 @@ screen_bond_cases="${GRAPH_SCREEN_BOND_CASES:-100000}"
 smarts_match_cases="${GRAPH_SMARTS_MATCH_CASES:-100000}"
 ring_cases="${GRAPH_RING_CASES:-100000}"
 cycle_cases="${GRAPH_CYCLE_CASES:-3000}"
+canon_cases="${GRAPH_CANON_CASES:-5000}"
 
 (cd "$here/lean" && lake build)
 (cd "$here/harness" && cargo build --release --quiet)
@@ -56,6 +57,16 @@ echo "== cycle-basis: real molecules (<= 30 atoms)"
 "$harness" cycle-basis-smiles 30 \
   "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
   "$root/validation/rdkit_accuracy_split_v2/development.smi" | "$check" cycle-basis || status=1
+for seed in 1 2; do
+  echo "== canon: canonical SMILES of renumberings, certified isomorphic to the input, seed $seed (fixed cases + $canon_cases random molecules)"
+  "$harness" canon "$seed" "$canon_cases" | "$check" canon || status=1
+done
+echo "== canon: real molecules without stereo (<= 80 atoms)"
+"$harness" canon-smiles 80 \
+  "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
+  "$root/validation/rdkit_accuracy_split_v2/development.smi" \
+  "$root/validation/cosmolkit_comparison/corpora/stress-v1.smi" \
+  "$root/validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi" | "$check" canon || status=1
 echo "== screen-bonds: real molecules with planted queries"
 "$harness" screen-bonds-smiles \
   "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
@@ -90,5 +101,7 @@ if [ "${GRAPH_MUTANT:-1}" != 0 ]; then
   "$here/mutate-ring-atoms.sh" || status=1
   echo "== cycle-basis: mutation check (dependent ring, one ring short, scrambled ring)"
   "$here/mutate-cycle-basis.sh" || status=1
+  echo "== canon: mutation check (ties left to input order, +1 charge not written)"
+  "$here/mutate-canon.sh" || status=1
 fi
 exit "$status"

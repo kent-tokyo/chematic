@@ -15,6 +15,8 @@ on:
       - crates/chematic-smarts/src/query.rs
       - crates/chematic-perception/src/sssr.rs
       - crates/chematic-perception/src/sssr/**
+      - crates/chematic-smiles/src/canonical/**
+      - crates/chematic-smiles/src/canonical_search.rs
       - formal/graph/**
       - .github/workflows/formal-graph.yml
 

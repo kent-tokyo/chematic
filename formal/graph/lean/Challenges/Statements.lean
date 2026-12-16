@@ -8,6 +8,7 @@ import Graph.BondScreen
 import Graph.BondMatch
 import Graph.Ring
 import Graph.CycleSpace
+import Graph.Canon
 
 /-!
 # Frozen statements of the main graph theorems
@@ -150,5 +151,14 @@ def checkBasis_sound : Prop :=
       ∀ x, InSpace bonds x → ∃ s : Nat → Bool, comb s (rings.map (ringVec bonds)) = x
 
 end CycleSpace
+
+section Canon
+open _root_.Graph.Canon
+
+def sameCanon_iso : Prop :=
+  ∀ {G H P : LGraph} {f g : Nat → Nat},
+    checkIso G P f = true → checkIso P H g = true → IsIso G H (g ∘ f)
+
+end Canon
 
 end Challenges.Graph

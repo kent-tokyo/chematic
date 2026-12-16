@@ -28,5 +28,6 @@ theorem matchRef_iff : Challenges.Graph.matchRef_iff := _root_.Graph.BondMatch.m
 theorem onCycle_iff : Challenges.Graph.onCycle_iff := _root_.Graph.Ring.onCycle_iff
 theorem checkBasis_sound : Challenges.Graph.checkBasis_sound :=
   @_root_.Graph.CycleSpace.checkBasis_sound
+theorem sameCanon_iso : Challenges.Graph.sameCanon_iso := @_root_.Graph.Canon.sameCanon_iso
 
 end Challenges.Graph.Check

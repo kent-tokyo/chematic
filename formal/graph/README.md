@@ -19,15 +19,17 @@ judges.
 | `lean/Graph/Screen.lean` | Soundness of the atom-count and implied-element screens, plus an executable matcher for atom-only queries. |
 | `lean/Graph/Ring.lean` | Ring atoms: "some simple cycle passes through the atom", and a depth-first check proved to decide it. |
 | `lean/Graph/CycleSpace.lean` | The cycle space over GF(2) and `checkBasis`, a certificate check proved to accept only cycle bases (simple cycles, independent, spanning). |
+| `lean/Graph/Canon.lean` | Labelled-graph isomorphism certificates: `checkIso` (proved sound) and `sameCanon_iso` (two molecules whose canonical SMILES parse to the same graph are isomorphic). |
 | `lean/Graph/BondMatch.lean` | Exhaustive reference for SMARTS matches with single / double / any / unspecified bonds on small graphs, proved to decide the existence of a match. |
 | `lean/Graph/BondScreen.lean` | Soundness of the bond and two-bond-path bits `PreparedQuery` requires, the Rust hash, and an embedding-certificate checker. |
-| `lean/Main.lean` | `graph-check edit`, `graph-check mcs`, `graph-check screen`, `graph-check screen-bonds`, `graph-check smarts-match`, `graph-check ring-atoms` and `graph-check cycle-basis` judge Rust results read on stdin. |
+| `lean/Main.lean` | `graph-check edit`, `graph-check mcs`, `graph-check screen`, `graph-check screen-bonds`, `graph-check smarts-match`, `graph-check ring-atoms`, `graph-check cycle-basis` and `graph-check canon` judge Rust results read on stdin. |
 | `lean/Challenges/` | Frozen statements of the main theorems and the check that the proofs match them (see [formal/README.md](../README.md)). |
 | `harness/` | Standalone Rust binary (own `[workspace]`) that runs the Rust edits / MCS and exports inputs and results. |
 | `run.sh` | Builds both and runs everything below. |
 | `mutate-screen-bonds.sh` | Temporarily puts a wrong bond/path screen into `prefilter.rs` (restored on exit) and requires the check to fail (run last by `run.sh`). |
 | `mutate-smarts-match.sh` | The same for `smarts-match` in `match_vf2.rs`: an unspecified bond that also matches a double bond. |
 | `mutate-ring-atoms.sh` | The same for `ring-atoms`: `[R]` answered by the 2-core, which also keeps a chain joining two rings. |
+| `mutate-canon.sh` | The same for `canon`, in `chematic-smiles`' canonical writer: ties left to input atom order, a +1 charge not written. |
 | `mutate-cycle-basis.sh` | The same for `cycle-basis`, in `chematic-perception`'s SSSR: a dependent ring accepted, one ring short, ring atoms out of order. |
 
 No `sorry`; `#print axioms` on the main theorems reports only `propext`,
@@ -98,6 +100,17 @@ and `Quot.sound`). No Mathlib.
   rings). The forest, the peeling order and `B` are computed by untrusted
   code; only the check is trusted. Minimality (smallest total size) is
   **not** proved.
+
+* Canonical SMILES (`Canon.lean`). A labelled graph has atom labels and
+  labelled bonds (undirected, except dative bonds). `IsIso G H f`: `f` maps
+  the atoms one-to-one into `H`'s, keeps every label, and carries `G`'s
+  bonds exactly onto `H`'s (as a multiset). `checkIso_sound` proves the
+  executable check (labels, injectivity, sorted bond keys) implies it;
+  `iso_trans` composes isomorphisms; `sameCanon_iso`: if `G → P` and
+  `P → H` pass the check, `G` and `H` are isomorphic. So two inputs whose
+  canonical strings parse to the same `P` are the same molecule (in the
+  modelled labels). The other half, that isomorphic inputs always get the
+  same string, is **tested, not proved** (renumberings below).
 
 * SMARTS matches with bonds (`BondMatch.lean`). A query is a list of atom
   predicates (as in `Screen.lean`) and bonds that are single (`-`), double
@@ -235,6 +248,25 @@ and `Quot.sound`). No Mathlib.
   rings than the cycle rank on dense cages (`CC1C23CC14C2C34`: 3 rings,
   rank 4; RDKit 2026.09 returns 4).
 
+* Canonical SMILES. For each molecule and three (fixtures: eight) random
+  renumberings, which also shuffle the bond list and the written direction
+  of undirected bonds, the harness writes
+  `canonical_smiles_with_atom_order`, parses the string back to `P`, and
+  exports both graphs with the writer's atom order. `graph-check canon`
+  requires both certificates (`G → P` and `P → G`) to pass `checkIso`
+  (`NOT_ISO_G_TO_P`, `NOT_ISO_P_TO_G`) and every renumbering of one molecule
+  to give the same string (`NOT_INVARIANT`). Atom labels: element, charge,
+  total hydrogens, isotope, aromatic flag; bond labels: order (dative
+  bonds keep their direction). Stage 1 skips molecules with stereo (atom
+  chirality or `/` `\`). Inputs: 14 tie-heavy fixtures (benzene, cubane,
+  adamantane, prism, two identical components, …), seeded random molecules
+  of up to 9 atoms (C/N/O/S, some charges and double bonds; graphs that
+  break valence rules are skipped, they have no SMILES that parses back),
+  and stereo-free molecules of up to 80 atoms from ChEMBL, the RDKit split,
+  the stress corpus and the rdkit-js 10k set. `mutate-canon.sh` writes from
+  plain Morgan ranks (ties then follow input order) and drops `+1` charges;
+  both are caught.
+
 * SMARTS matches with bonds. `graph-check smarts-match` runs `matchRef` and
   compares it with three Rust answers, all with no visit budget:
   `has_match_with_config` on the target as given, and
@@ -306,10 +338,19 @@ GRAPH_EDIT_CASES=20000 GRAPH_MCS_CASES=1000 formal/graph/run.sh   # quicker
 # GRAPH_SMARTS_MATCH_CASES sets the random bonded-SMARTS case count per seed (default 100000).
 # GRAPH_RING_CASES sets the random ring-atom graph count per seed (default 100000).
 # GRAPH_CYCLE_CASES sets the random cycle-basis graph count per seed (default 3000).
+# GRAPH_CANON_CASES sets the random canonical-SMILES molecule count per seed (default 5000).
 # GRAPH_MUTANT=0 skips the mutation checks.
 ```
 
 ## Results (2026-11-29, Lean 4.29.1)
+
+* Canonical SMILES (2026-12-16): 7,081 random and fixed molecules (2
+  seeds, 28,464 strings) and 15,825 corpus molecules (63,300 strings):
+  every string parses back to a graph certified isomorphic to its input,
+  every renumbering gives the same string, **0 failures**. 1,923 corpus
+  inputs share a string with another input (duplicates across corpora);
+  all are certified isomorphic. Both mutants are caught. Adds about 15 s
+  plus two incremental rebuilds of `chematic-smiles`.
 
 * Cycle bases (2026-12-16): 6,032 random graphs and fixed cases (2 seeds)
   and 5,105 corpus molecules of up to 30 atoms; 22,274 ring sets (SSSR and

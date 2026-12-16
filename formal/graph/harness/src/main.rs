@@ -13,12 +13,15 @@
 //! graph-diff-harness smarts-match <seed> <count>  # bonded SMARTS, <= 4 query / 6 target atoms
 //! graph-diff-harness ring-atoms <seed> <count>    # [R] / [!R] per atom
 //! graph-diff-harness ring-atoms-smiles <limit> <file>... # the same on real molecules
+//! graph-diff-harness canon <seed> <count>         # canonical SMILES of renumberings
+//! graph-diff-harness canon-smiles <limit> <file>... # the same on real molecules
 //! graph-diff-harness cycle-basis <seed> <count>   # SSSR ring sets (cycle basis check)
 //! graph-diff-harness cycle-basis-smiles <limit> <file>... # the same on real molecules
 //! ```
 //!
 //! Output formats are documented in `../lean/Main.lean`.
 
+mod canon;
 mod cycle_basis;
 mod ring_atoms;
 mod screen;
@@ -980,6 +983,11 @@ fn main() -> std::io::Result<()> {
             let limit: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(30);
             ring_atoms::run_smiles(&mut out, limit, &read_smiles(&args[3..]))
         }
+        Some("canon") => canon::run(&mut out, seed, count),
+        Some("canon-smiles") => {
+            let limit: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(60);
+            canon::run_smiles(&mut out, limit, &read_smiles(&args[3..]))
+        }
         Some("cycle-basis") => cycle_basis::run(&mut out, seed, count),
         Some("cycle-basis-smiles") => {
             let limit: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(60);
@@ -1028,7 +1036,7 @@ fn main() -> std::io::Result<()> {
         }
         _ => {
             eprintln!(
-                "usage: graph-diff-harness (edit-random|mcs-random|mcs-exact|screen|screen-bonds|smarts-match|ring-atoms|cycle-basis|threshold) <seed> <count> | (edit|screen-bonds)-smiles <file>... | (mcs-smiles|mcs-pairs|ring-atoms-smiles|cycle-basis-smiles) <max-atoms> <file>..."
+                "usage: graph-diff-harness (edit-random|mcs-random|mcs-exact|screen|screen-bonds|smarts-match|ring-atoms|cycle-basis|canon|threshold) <seed> <count> | (edit|screen-bonds)-smiles <file>... | (mcs-smiles|mcs-pairs|ring-atoms-smiles|cycle-basis-smiles|canon-smiles) <max-atoms> <file>..."
             );
             std::process::exit(2)
         }
