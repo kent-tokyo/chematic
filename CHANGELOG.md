@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `MmcifStructure.sasa(selection)` (Rust `MmcifMacromolecule::sasa`):
+  Shrake-Rupley solvent-accessible surface area of an mmCIF selection, per
+  atom and per residue, split into polar, apolar and unclassified, with
+  ProtOr radii (FreeSASA's default classifier) for standard amino-acid and
+  nucleotide atoms. Per-atom areas equal FreeSASA 2.2.1's Shrake-Rupley
+  result on the same atoms. Selections spanning models or alternate
+  locations, and elements without a radius, are refused.
 - Rust can search several fingerprint snapshot queries with different
   thresholds and result limits in one verified pass, with per-query work
   counts.

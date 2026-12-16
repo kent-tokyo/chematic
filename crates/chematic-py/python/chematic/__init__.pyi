@@ -7819,6 +7819,21 @@ class MmcifStructure:
         among: MmcifSelection | None = None,
         max_atoms: int | None = None,
     ) -> str: ...
+    def sasa(
+        self,
+        selection: MmcifSelection,
+        *,
+        probe_radius: float = 1.4,
+        sphere_points: int = 100,
+        include_hydrogens: bool = False,
+    ) -> dict[str, Any]:
+        """Shrake-Rupley solvent-accessible surface area (Å²) of the selected
+        atoms alone: ``total``, ``polar``, ``apolar``, ``unclassified``,
+        ``atoms``, ``residues`` and ``skipped_hydrogens``. ProtOr radii
+        (FreeSASA's default classifier) for standard residues, element radii
+        otherwise; one model and one alternate location per residue;
+        elements without a radius (metals) raise ``ValueError``."""
+        ...
 
 
 def parse_gro(text: str, *, elements: Optional[Sequence[str]] = None, max_input_bytes: Optional[int] = None, max_atoms: Optional[int] = None, max_line_len: Optional[int] = None) -> dict[str, Any]:

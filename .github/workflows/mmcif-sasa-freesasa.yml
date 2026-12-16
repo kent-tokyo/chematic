@@ -1,0 +1,72 @@
+name: mmCIF SASA vs FreeSASA (pre-registered PDB set)
+
+# Evidence, not a merge gate: PRs with the 'evidence' label that touch this
+# workflow or its script, or a manual dispatch. Protocol:
+# validation/results/mmcif-sasa-freesasa-2026-12-16/README.md. Results are
+# printed to the job log and step summary.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled]
+    paths:
+      - '.github/workflows/mmcif-sasa-freesasa.yml'
+      - 'scripts/validation/mmcif_sasa_freesasa.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mmcif-sasa-freesasa-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'evidence')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --require-hashes -r .github/requirements/maturin.txt
+      - name: Build the wheel
+        run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          python -m pip install --no-deps dist/chematic-*.whl
+          python -m pip install --require-hashes -r .github/requirements/numpy.txt
+          python -m pip install --require-hashes -r .github/requirements/freesasa-2.2.1.txt
+      - name: Select entries (pre-registered rule)
+        run: |
+          curl -fsSL --retry 4 --retry-all-errors -o /tmp/ids.json \
+            https://data.rcsb.org/rest/v1/holdings/current/entry_ids
+          python - <<'PY'
+          import hashlib, json
+          ids = json.load(open("/tmp/ids.json"))
+          seen = {"1CRN", "1AAY", "1BRS", "1D3Z", "1EHZ", "1STP", "4INS", "1AKE"}
+          chosen = sorted(
+              i.upper() for i in ids
+              if i.upper() not in seen
+              and hashlib.sha256(f"chematic-sasa-2026-12-16:{i.upper()}".encode()).hexdigest().startswith("000")
+          )
+          print(f"HOLDINGS {len(ids)} CHOSEN {len(chosen)}")
+          print("IDS " + " ".join(chosen))
+          open("/tmp/chosen.txt", "w").write("\n".join(chosen) + "\n")
+          PY
+      - name: Download
+        run: |
+          mkdir -p /tmp/cif
+          while read -r id; do
+            curl -fsSL --retry 4 --retry-all-errors -o "/tmp/cif/$id.cif.gz" \
+              "https://files.rcsb.org/download/$id.cif.gz" || echo "DOWNLOAD_FAILED $id"
+          done < /tmp/chosen.txt
+          ls /tmp/cif | wc -l
+      - name: Compare
+        run: |
+          set -o pipefail
+          python scripts/validation/mmcif_sasa_freesasa.py --output /tmp/results.json /tmp/cif/*.cif.gz \
+            | tee /tmp/log.txt
+          grep SUMMARY /tmp/log.txt >> "$GITHUB_STEP_SUMMARY" || true
