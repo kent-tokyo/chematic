@@ -18,15 +18,17 @@ judges.
 | `lean/Graph/Reach.lean` | Reachability closure and per-element upper bound for atom-objective MCS branches. |
 | `lean/Graph/Screen.lean` | Soundness of the atom-count and implied-element screens, plus an executable matcher for atom-only queries. |
 | `lean/Graph/Ring.lean` | Ring atoms: "some simple cycle passes through the atom", and a depth-first check proved to decide it. |
+| `lean/Graph/CycleSpace.lean` | The cycle space over GF(2) and `checkBasis`, a certificate check proved to accept only cycle bases (simple cycles, independent, spanning). |
 | `lean/Graph/BondMatch.lean` | Exhaustive reference for SMARTS matches with single / double / any / unspecified bonds on small graphs, proved to decide the existence of a match. |
 | `lean/Graph/BondScreen.lean` | Soundness of the bond and two-bond-path bits `PreparedQuery` requires, the Rust hash, and an embedding-certificate checker. |
-| `lean/Main.lean` | `graph-check edit`, `graph-check mcs`, `graph-check screen`, `graph-check screen-bonds`, `graph-check smarts-match` and `graph-check ring-atoms` judge Rust results read on stdin. |
+| `lean/Main.lean` | `graph-check edit`, `graph-check mcs`, `graph-check screen`, `graph-check screen-bonds`, `graph-check smarts-match`, `graph-check ring-atoms` and `graph-check cycle-basis` judge Rust results read on stdin. |
 | `lean/Challenges/` | Frozen statements of the main theorems and the check that the proofs match them (see [formal/README.md](../README.md)). |
 | `harness/` | Standalone Rust binary (own `[workspace]`) that runs the Rust edits / MCS and exports inputs and results. |
 | `run.sh` | Builds both and runs everything below. |
 | `mutate-screen-bonds.sh` | Temporarily puts a wrong bond/path screen into `prefilter.rs` (restored on exit) and requires the check to fail (run last by `run.sh`). |
 | `mutate-smarts-match.sh` | The same for `smarts-match` in `match_vf2.rs`: an unspecified bond that also matches a double bond. |
 | `mutate-ring-atoms.sh` | The same for `ring-atoms`: `[R]` answered by the 2-core, which also keeps a chain joining two rings. |
+| `mutate-cycle-basis.sh` | The same for `cycle-basis`, in `chematic-perception`'s SSSR: a dependent ring accepted, one ring short, ring atoms out of order. |
 
 No `sorry`; `#print axioms` on the main theorems reports only `propext`,
 `Classical.choice`, `Quot.sound` (the bond-screen theorems use only `propext`
@@ -79,6 +81,23 @@ and `Quot.sound`). No Mathlib.
   `length_le_of_nodup` bounds a simple path by the atom count, `search_eq`
   shows the early-exit search computes the same answer, and `onCycle_iff`
   proves `onCycle n bonds v = true ↔ OnCycle n bonds v`.
+
+* Cycle bases (`CycleSpace.lean`). Bonds `0 … m-1` are coordinates over
+  GF(2); `InSpace bonds x` says every atom has an even number of bonds of
+  `x` (the cycle space), `IsRing bonds r` says `r` lists at least three
+  distinct atoms, each bonded to the next and the last to the first, and
+  `ringVec` is a ring's bond set. `checkBasis` checks every ring, its bond
+  set's parity, a spanning forest given as a peeling order (each forest bond
+  has an end touched by no later forest bond), that every bond is in the
+  forest or in `K`, that there are exactly `|K|` rings (the cycle rank
+  `m - n + c`), and that the rings restricted to `K` form a matrix `A` with
+  a given `B` satisfying `A·B = I` and `B·A = I`. `checkBasis_sound` proves
+  that a passing ring set is a cycle basis: simple cycles, bond sets in the
+  cycle space, independent (`Independent`: only the empty selection XORs to
+  zero), and spanning (every bond set in the cycle space is the XOR of some
+  rings). The forest, the peeling order and `B` are computed by untrusted
+  code; only the check is trusted. Minimality (smallest total size) is
+  **not** proved.
 
 * SMARTS matches with bonds (`BondMatch.lean`). A query is a list of atom
   predicates (as in `Screen.lean`) and bonds that are single (`-`), double
@@ -197,6 +216,25 @@ and `Quot.sound`). No Mathlib.
   atoms joining two rings (`C1CC1CCCC1CC1` atoms 3–5, `C1CC1CC2CC2` atom 3)
   are then accepted and the run fails, while every other fixed case passes.
 
+* Cycle bases. `graph-check cycle-basis` reads, per molecule, the
+  ring-eligible bonds (single, double, triple, quadruple, aromatic, up,
+  down: the graph `find_sssr` works on) and the rings of both
+  `find_sssr` (the production SSSR) and `find_sssr_horton_reference`, builds
+  the certificate (union-find forest, leaf peeling, Gauss-Jordan inverse
+  over GF(2)) and requires `checkBasis` to accept. Failures are `NOT_RING`,
+  `NOT_IN_SPACE`, `NOT_BASIS` (ring count differs from the cycle rank, or
+  the rings are dependent) and `CHECK_FAILED`. Inputs: 16 fixed cases
+  (fused, spiro, bridged, norbornane, adamantane, cubane, K4, pyrene, two
+  components, macrocycle, rings through zero-order and dative bonds),
+  seeded random graphs of up to 12 atoms from trees to dense graphs (some
+  zero-order bonds), and ChEMBL / RDKit-split molecules of up to 30 atoms.
+  `mutate-cycle-basis.sh` plants three bugs in
+  `crates/chematic-perception/src/sssr/basis.rs`, each of which must be
+  caught. `rdkit_sssr` (the port of RDKit 2026.03's Figueras search used for
+  RDKit ring order) is not checked: like RDKit 2026.03 it can return fewer
+  rings than the cycle rank on dense cages (`CC1C23CC14C2C34`: 3 rings,
+  rank 4; RDKit 2026.09 returns 4).
+
 * SMARTS matches with bonds. `graph-check smarts-match` runs `matchRef` and
   compares it with three Rust answers, all with no visit budget:
   `has_match_with_config` on the target as given, and
@@ -267,10 +305,18 @@ GRAPH_EDIT_CASES=20000 GRAPH_MCS_CASES=1000 formal/graph/run.sh   # quicker
 # GRAPH_SCREEN_BOND_CASES sets the random bond-screen case count per seed (default 100000).
 # GRAPH_SMARTS_MATCH_CASES sets the random bonded-SMARTS case count per seed (default 100000).
 # GRAPH_RING_CASES sets the random ring-atom graph count per seed (default 100000).
+# GRAPH_CYCLE_CASES sets the random cycle-basis graph count per seed (default 3000).
 # GRAPH_MUTANT=0 skips the mutation checks.
 ```
 
 ## Results (2026-11-29, Lean 4.29.1)
+
+* Cycle bases (2026-12-16): 6,032 random graphs and fixed cases (2 seeds)
+  and 5,105 corpus molecules of up to 30 atoms; 22,274 ring sets (SSSR and
+  Horton reference), 68,878 rings, every set certified as a cycle basis,
+  **0 failures** (a one-off run up to 60 atoms, 10,258 molecules, also
+  passed). The three mutants are caught. Adds about 1 minute plus three
+  incremental rebuilds of `chematic-perception`.
 
 * Ring atoms (2026-12-11): 300,042 random graphs and fixed cases (1,650,010
   atoms, 444,311 ring atoms) and 3,256 corpus molecules of up to 24 atoms

@@ -26,5 +26,7 @@ theorem required_present : Challenges.Graph.required_present :=
   @_root_.Graph.BondScreen.required_present
 theorem matchRef_iff : Challenges.Graph.matchRef_iff := _root_.Graph.BondMatch.matchRef_iff
 theorem onCycle_iff : Challenges.Graph.onCycle_iff := _root_.Graph.Ring.onCycle_iff
+theorem checkBasis_sound : Challenges.Graph.checkBasis_sound :=
+  @_root_.Graph.CycleSpace.checkBasis_sound
 
 end Challenges.Graph.Check

@@ -13,6 +13,8 @@ on:
       - crates/chematic-smarts/src/parser.rs
       - crates/chematic-smarts/src/parser/**
       - crates/chematic-smarts/src/query.rs
+      - crates/chematic-perception/src/sssr.rs
+      - crates/chematic-perception/src/sssr/**
       - formal/graph/**
       - .github/workflows/formal-graph.yml
 

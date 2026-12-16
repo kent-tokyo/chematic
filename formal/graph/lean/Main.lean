@@ -7,6 +7,7 @@ import Graph.Screen
 import Graph.BondScreen
 import Graph.BondMatch
 import Graph.Ring
+import Graph.CycleSpace
 /-!
 # Differential checker
 
@@ -723,6 +724,114 @@ def runRingAtoms (lines : Array String) : IO UInt32 := do
   IO.println s!"BUGS: {bugs}"
   return if lines.isEmpty || bugs > 0 then 1 else 0
 
+/-! ## cycle-basis
+
+The certificate (spanning forest, peeling order, inverse matrix) is computed
+here by ordinary code; only `CycleSpace.checkBasis` decides the verdict. -/
+
+/-- Union-find root (no path compression; the graphs are small). -/
+partial def ufRoot (parent : Array Nat) (v : Nat) : Nat :=
+  let p := parent.getD v v
+  if p == v then v else ufRoot parent p
+
+/-- Split bond indices into a spanning forest and the rest (`K`). -/
+def forestSplit (n : Nat) (bonds : List (Nat × Nat)) : List Nat × List Nat := Id.run do
+  let mut parent : Array Nat := (List.range (n + 1)).toArray
+  let mut forest := #[]
+  let mut rest := #[]
+  for j in List.range bonds.length do
+    let (u, v) := bonds[j]!
+    let ru := ufRoot parent u
+    let rv := ufRoot parent v
+    if ru == rv then
+      rest := rest.push j
+    else
+      parent := parent.set! ru rv
+      forest := forest.push j
+  return (forest.toList, rest.toList)
+
+/-- Peeling order of the forest: repeatedly remove a bond with a leaf end. -/
+def peelForest (bonds : List (Nat × Nat)) (forest : List Nat) : List Nat × List Nat := Id.run do
+  let mut remaining := forest
+  let mut order := #[]
+  let mut ends := #[]
+  for _ in forest do
+    let deg (a : Nat) := (remaining.filter fun j => bonds[j]!.1 == a || bonds[j]!.2 == a).length
+    match remaining.find? (fun j => deg bonds[j]!.1 == 1 || deg bonds[j]!.2 == 1) with
+    | none => break
+    | some j =>
+      let (u, v) := bonds[j]!
+      order := order.push j
+      ends := ends.push (if deg u == 1 then u else v)
+      remaining := remaining.erase j
+  return (order.toList, ends.toList)
+
+/-- Inverse of a square matrix over GF(2) by Gauss-Jordan; `none` if singular. -/
+def gf2Inverse (A : Array (Array Bool)) : Option (Array (Array Bool)) := Id.run do
+  let k := A.size
+  let mut M := A
+  let mut I : Array (Array Bool) := (Array.range k).map fun i => (Array.range k).map (· == i)
+  for c in List.range k do
+    match (List.range' c (k - c)).find? (fun r => M[r]![c]!) with
+    | none => return none
+    | some p =>
+      let rowM := M[p]!
+      let rowI := I[p]!
+      M := (M.set! p M[c]!).set! c rowM
+      I := (I.set! p I[c]!).set! c rowI
+      for r in List.range k do
+        if r != c && M[r]![c]! then
+          M := M.set! r (Array.zipWith xor M[r]! M[c]!)
+          I := I.set! r (Array.zipWith xor I[r]! I[c]!)
+  return some I
+
+open Graph.CycleSpace in
+def judgeCycleBasis (line : String) : Except String (Nat × Nat × Nat × List String) := do
+  let fields := line.splitOn "|"
+  let [head, bondStr, ringStr] := fields | throw s!"BAD_INPUT {line}"
+  let [id, nStr] := words head | throw s!"BAD_INPUT {line}"
+  let (some n, some bonds) := (nStr.toNat?, parsePairs (words bondStr))
+    | throw s!"BAD_INPUT {id}"
+  let rings := ((ringStr.splitOn ",").map (nums ∘ words)).filter (· ≠ [])
+  let mut errors := []
+  for r in rings do
+    if !checkRing bonds r then errors := errors ++ [s!"NOT_RING {id} ring={r}"]
+    else if !spaceOk bonds (ringVec bonds r) then errors := errors ++ [s!"NOT_IN_SPACE {id} ring={r}"]
+  let (forest, K) := forestSplit n bonds
+  let (order, ends) := peelForest bonds forest
+  if rings.length != K.length then
+    errors := errors ++ [s!"NOT_BASIS {id} rings={rings.length} cycle_rank={K.length}"]
+    return (rings.length, K.length, 0, errors)
+  let A : Array (Array Bool) :=
+    (rings.map fun r => (K.map fun kc => ringVec bonds r kc).toArray).toArray
+  match gf2Inverse A with
+  | none =>
+    errors := errors ++ [s!"NOT_BASIS {id} dependent rings"]
+    return (rings.length, K.length, 0, errors)
+  | some Binv =>
+    let B : List V := Binv.toList.map fun row => fun j => row.getD j false
+    if checkBasis bonds rings order ends K B then
+      return (rings.length, K.length, 1, errors)
+    else
+      return (rings.length, K.length, 0,
+        errors ++ [s!"CHECK_FAILED {id} (certificate rejected)"])
+
+def runCycleBasis (lines : Array String) : IO UInt32 := do
+  let mut bugs := 0
+  let mut rings := 0
+  let mut rank := 0
+  let mut proved := 0
+  for line in lines do
+    match judgeCycleBasis line with
+    | .error e => IO.println e; bugs := bugs + 1
+    | .ok (r, k, ok, errors) =>
+      rings := rings + r; rank := rank + k; proved := proved + ok
+      for e in errors do IO.println e; bugs := bugs + 1
+  IO.println s!"cycle_basis_cases: {lines.size} rings: {rings} cycle_rank_total: {rank} certified_bases: {proved}"
+  IO.println s!"BUGS: {bugs}"
+  return if lines.isEmpty || bugs > 0 || proved != lines.size then 1 else 0
+
+
 /-! ## reachability upper bound -/
 
 def reachNums (s : String) : List Nat :=
@@ -837,4 +946,5 @@ def main (args : List String) : IO UInt32 := do
   | ["screen-bonds"] => runScreenBonds lines
   | ["smarts-match"] => runSmartsMatch lines
   | ["ring-atoms"] => runRingAtoms lines
-  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|screen-bonds|smarts-match|ring-atoms|reach < cases"; return 2
+  | ["cycle-basis"] => runCycleBasis lines
+  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|screen-bonds|smarts-match|ring-atoms|cycle-basis|reach < cases"; return 2

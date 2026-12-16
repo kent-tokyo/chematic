@@ -42,3 +42,8 @@ Graph.Ring.mem_grow 558ace74c820a9ae 9
 Graph.Ring.length_le_of_nodup 00000000edd8b1e7 0
 Graph.Ring.search_eq b3662a0872357a7c 6
 Graph.Ring.onCycle_iff 87297ccfcf147d7b 12
+Graph.CycleSpace.checkBasis_sound 381b380c73b89a02 23
+Graph.CycleSpace.peel_zero aada1318ca1649f6 9
+Graph.CycleSpace.inSpace_comb a658f05f0bac719e 11
+Graph.CycleSpace.restrict_comb 14e0813e8ee9cedf 7
+Graph.CycleSpace.comb_assoc 3f68f3ec2c5ef9a8 5

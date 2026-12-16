@@ -11,4 +11,5 @@ publish = false
 [dependencies]
 chematic-core = { path = "../../../crates/chematic-core" }
 chematic-smiles = { path = "../../../crates/chematic-smiles" }
+chematic-perception = { path = "../../../crates/chematic-perception" }
 chematic-smarts = { path = "../../../crates/chematic-smarts" }

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Differential test: Rust graph edits, MCS and SMARTS screens vs. the Lean 4 specification.
-# GRAPH_MUTANT=0 skips the final mutation checks (each rebuilds chematic-smarts).
+# GRAPH_MUTANT=0 skips the final mutation checks (each rebuilds chematic-smarts
+# or chematic-perception).
 # Needs `lake` (Lean 4, version in lean/lean-toolchain) and cargo on PATH.
 # Exit status is non-zero if Lean flags any Rust result as a bug.
 set -euo pipefail
@@ -15,6 +16,7 @@ screen_cases="${GRAPH_SCREEN_CASES:-4096}"
 screen_bond_cases="${GRAPH_SCREEN_BOND_CASES:-100000}"
 smarts_match_cases="${GRAPH_SMARTS_MATCH_CASES:-100000}"
 ring_cases="${GRAPH_RING_CASES:-100000}"
+cycle_cases="${GRAPH_CYCLE_CASES:-3000}"
 
 (cd "$here/lean" && lake build)
 (cd "$here/harness" && cargo build --release --quiet)
@@ -46,6 +48,14 @@ echo "== ring-atoms: real molecules (<= 24 atoms)"
 "$harness" ring-atoms-smiles 24 \
   "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
   "$root/validation/rdkit_accuracy_split_v2/development.smi" | "$check" ring-atoms || status=1
+for seed in 1 2; do
+  echo "== cycle-basis: SSSR ring sets vs certified cycle basis, seed $seed (fixed cases + $cycle_cases random graphs)"
+  "$harness" cycle-basis "$seed" "$cycle_cases" | "$check" cycle-basis || status=1
+done
+echo "== cycle-basis: real molecules (<= 30 atoms)"
+"$harness" cycle-basis-smiles 30 \
+  "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
+  "$root/validation/rdkit_accuracy_split_v2/development.smi" | "$check" cycle-basis || status=1
 echo "== screen-bonds: real molecules with planted queries"
 "$harness" screen-bonds-smiles \
   "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
@@ -78,5 +88,7 @@ if [ "${GRAPH_MUTANT:-1}" != 0 ]; then
   "$here/mutate-smarts-match.sh" || status=1
   echo "== ring-atoms: mutation check ([R] answered by the 2-core)"
   "$here/mutate-ring-atoms.sh" || status=1
+  echo "== cycle-basis: mutation check (dependent ring, one ring short, scrambled ring)"
+  "$here/mutate-cycle-basis.sh" || status=1
 fi
 exit "$status"

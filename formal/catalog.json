@@ -33,6 +33,7 @@
         "Graph.BondScreen",
         "Graph.BondMatch",
         "Graph.Ring",
+        "Graph.CycleSpace",
         "Graph.Remap",
         "Challenges.Check"
       ]
@@ -81,7 +82,8 @@
     "mcs": "Maximum common substructure",
     "smarts": "SMARTS screens and matching",
     "ring": "Ring atoms ([R])",
-    "fpsearch": "Fingerprint similarity search pruning and ranking"
+    "fpsearch": "Fingerprint similarity search pruning and ranking",
+    "cyclebasis": "Ring perception (SSSR as a cycle basis)"
   },
   "theorems": [
     {
@@ -1147,6 +1149,97 @@
         "formal/fp/run.sh"
       ],
       "comparator": "Challenges.Fp.exact_path_eq"
+    },
+    {
+      "id": "cyclebasis.check_basis_sound",
+      "declaration": "Graph.CycleSpace.checkBasis_sound",
+      "project": "graph",
+      "file": "Graph/CycleSpace.lean",
+      "role": "main",
+      "area": "cyclebasis",
+      "claim": "A ring set that passes the certificate check consists of simple cycles whose bond sets are independent and span the cycle space, i.e. it is a cycle basis.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-perception/src/sssr/basis.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-cycle-basis.sh"
+      ],
+      "comparator": "Challenges.Graph.checkBasis_sound"
+    },
+    {
+      "id": "cyclebasis.peel_zero",
+      "declaration": "Graph.CycleSpace.peel_zero",
+      "project": "graph",
+      "file": "Graph/CycleSpace.lean",
+      "role": "supporting",
+      "area": "cyclebasis",
+      "claim": "A cycle-space bond set that uses only bonds of a peelable forest is empty.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-perception/src/sssr/basis.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-cycle-basis.sh"
+      ]
+    },
+    {
+      "id": "cyclebasis.inspace_comb",
+      "declaration": "Graph.CycleSpace.inSpace_comb",
+      "project": "graph",
+      "file": "Graph/CycleSpace.lean",
+      "role": "supporting",
+      "area": "cyclebasis",
+      "claim": "XOR combinations of cycle-space bond sets stay in the cycle space.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-perception/src/sssr/basis.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-cycle-basis.sh"
+      ]
+    },
+    {
+      "id": "cyclebasis.restrict_comb",
+      "declaration": "Graph.CycleSpace.restrict_comb",
+      "project": "graph",
+      "file": "Graph/CycleSpace.lean",
+      "role": "supporting",
+      "area": "cyclebasis",
+      "claim": "Restricting to the non-forest bonds commutes with XOR combination.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-perception/src/sssr/basis.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-cycle-basis.sh"
+      ]
+    },
+    {
+      "id": "cyclebasis.comb_assoc",
+      "declaration": "Graph.CycleSpace.comb_assoc",
+      "project": "graph",
+      "file": "Graph/CycleSpace.lean",
+      "role": "supporting",
+      "area": "cyclebasis",
+      "claim": "XOR combination is associative across a matrix product over GF(2).",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-perception/src/sssr/basis.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-cycle-basis.sh"
+      ]
     }
   ],
   "assumptions": {

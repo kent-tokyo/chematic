@@ -7,6 +7,7 @@ import Graph.Screen
 import Graph.BondScreen
 import Graph.BondMatch
 import Graph.Ring
+import Graph.CycleSpace
 
 /-!
 # Frozen statements of the main graph theorems
@@ -136,5 +137,18 @@ def onCycle_iff : Prop :=
   ∀ (n : Nat) (bonds : List (Nat × Nat)) (v : Nat), onCycle n bonds v = true ↔ OnCycle n bonds v
 
 end Ring
+
+section CycleSpace
+open _root_.Graph.CycleSpace
+
+def checkBasis_sound : Prop :=
+  ∀ {bonds : List (Nat × Nat)} {rings : List (List Nat)} {order ends K : List Nat} {B : List V},
+    checkBasis bonds rings order ends K B = true →
+      (∀ r ∈ rings, IsRing bonds r) ∧
+      (∀ x ∈ rings.map (ringVec bonds), InSpace bonds x) ∧
+      Independent (rings.map (ringVec bonds)) ∧
+      ∀ x, InSpace bonds x → ∃ s : Nat → Bool, comb s (rings.map (ringVec bonds)) = x
+
+end CycleSpace
 
 end Challenges.Graph
