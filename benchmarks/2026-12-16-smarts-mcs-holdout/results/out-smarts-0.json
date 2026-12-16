@@ -1,0 +1,17 @@
+{
+ "lane": "smarts",
+ "molecules": 2000,
+ "queries": 1229,
+ "query_sha256": "dc66e2a746243a9871ce09b2cf212cd89090d5a6659f8e6a16db87cbf8f0096c",
+ "counts": {
+  "pairs": 2458000,
+  "match": 2458000,
+  "mismatch": 0,
+  "rdkit_capped": 0,
+  "chematic_error": 0,
+  "parse": 0
+ },
+ "chematic_s": 4.133,
+ "rdkit_s": 11.624,
+ "diffs": []
+}

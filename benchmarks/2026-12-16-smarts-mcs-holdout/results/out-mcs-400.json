@@ -1,0 +1,2507 @@
+{
+ "lane": "mcs",
+ "start": 400,
+ "stop": 500,
+ "rows": [
+  {
+   "smiles": [
+    "COc1ccc(C(=O)CN2C(=O)/C(=C\\c3ccc(F)cc3)SC2=S)cc1",
+    "COC1CCCC1n1nnc(-c2ccccc2Nc2ccc(C(F)(F)F)cc2)n1"
+   ],
+   "rdkit_s": 0.001,
+   "rdkit": [
+    10,
+    9
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0008,
+   "chematic_complete": true,
+   "chematic": [
+    10,
+    9
+   ],
+   "chematic_smarts": "[#6](:[#6]:[#6]:[#6]-,:[#6]-,:[#6]-[#7]-[#6]-,:[#6]):,-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    800,
+    801
+   ]
+  },
+  {
+   "smiles": [
+    "CCC(C)C(C(=O)OCCO)N1CC([N+](=O)[O-])=C(N(CC)Cc2ccc(Cl)nc2)N(C)C1",
+    "Cn1cc2c(Cl)c(-c3c[nH]c4nc(N5[C@@H]6CC[C@H]5C[C@@H](N)C6)c(CO)nc34)ccc2n1"
+   ],
+   "rdkit_s": 0.0043,
+   "rdkit": [
+    19,
+    18
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0018,
+   "chematic_complete": true,
+   "chematic": [
+    19,
+    18
+   ],
+   "chematic_smarts": "[#6]-[#6]-[#6]-[#6](-[#6])-[#7](-[#6]-[#6])-[#6]-,:[#7]-,:[#6]-,:[#7]-,:[#6]-,:[#6](:,-[#6]:[#6]:[#6]):[#6]:[#7]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    802,
+    803
+   ]
+  },
+  {
+   "smiles": [
+    "CCCCCCC[C@H](CC(=O)N1CCOCC1)OC(=O)C[C@@H](CCCCCCC)O[C@@H]1O[C@@H](C)[C@H](O)[C@@H](O)[C@H]1O[C@@H]1O[C@@H](C)[C@H](O)[C@@H](O)[C@H]1O",
+    "CCCCCCCC/C=C\\CCCCCCCC(=O)N[C@@H](COP(=O)(O)O)Cc1ccc(OCc2cc(OC)ccn2)cc1"
+   ],
+   "rdkit_s": 0.0035,
+   "rdkit": [
+    17,
+    16
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0019,
+   "chematic_complete": true,
+   "chematic": [
+    17,
+    16
+   ],
+   "chematic_smarts": "[#6](-[#6])-[#6]-[#6]:,-[#6]:,-[#6]:,-[#6](-[#8]-[#6]-[#6]:,-[#6]:,-[#6](-[#8]):,-[#6]:,-[#6]):,-[#6]:,-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    804,
+    805
+   ]
+  },
+  {
+   "smiles": [
+    "CC(OC(=O)Cn1ccccc1=O)C(=O)Nc1cc(Cl)cc(Cl)c1",
+    "Cc1nc2cccc(C)c2nc1-c1cc2nc(N3CCCC3)cc(NC3CCOCC3)n2n1.Cl"
+   ],
+   "rdkit_s": 0.0004,
+   "rdkit": [
+    10,
+    10
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0004,
+   "chematic_complete": true,
+   "chematic": [
+    10,
+    10
+   ],
+   "chematic_smarts": "[#6]-[#6]-,:[#6]-,:[#7]-,:[#6]:1:[#6]:[#6]:[#6]:[#6]:[#6]1",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    806,
+    807
+   ]
+  },
+  {
+   "smiles": [
+    "O=C1c2ccc(C#Cc3ccccc3)cc2CCN1CCN1CCC1",
+    "CN(C(=O)/C=C/c1ccc(CN2CCC(N[C@@H]3C[C@H]3c3ccccc3)CC2)cc1)S(C)(=O)=O"
+   ],
+   "rdkit_s": 0.0046,
+   "rdkit": [
+    13,
+    13
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0022,
+   "chematic_complete": true,
+   "chematic": [
+    13,
+    13
+   ],
+   "chematic_smarts": "[#6](-[#6]:1:[#6]:[#6]:[#6](:[#6]:[#6]1)-[#6])-[#7](-[#6]-[#6])-[#6]-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    808,
+    809
+   ]
+  },
+  {
+   "smiles": [
+    "CC(=O)c1c(C)[nH]c(C(=O)OCC(=O)Nc2nnc(-c3ccccc3)o2)c1C",
+    "CO[C@@H]1CCN(c2ncnc(N3CC[C@@H](Oc4ccc([C@H](C)NC(C)=O)cc4)C3)c2F)C1"
+   ],
+   "rdkit_s": 0.0036,
+   "rdkit": [
+    15,
+    14
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0012,
+   "chematic_complete": true,
+   "chematic": [
+    15,
+    14
+   ],
+   "chematic_smarts": "[#6]-,:[#6]-,:[#6](:,-[#6](-[#6]):,-[#7]):[#6]:[#6]-,:[#6]-[#8]-[#6]-[#6]-[#7]-[#6]:[#7]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    810,
+    811
+   ]
+  },
+  {
+   "smiles": [
+    "CCCN(CCC)[C@@H]1C=C(C(=O)O)C[C@H](N)[C@H]1NC(C)=O",
+    "C=C(NC(=O)C(=C)NC(=O)c1csc(-c2ccc3c(n2)-c2csc(n2)-c2csc(n2)[C@H]([C@@H](C)[C@@H]2CO2)NC(=O)[C@H](Cc2ccc(O)cc2)NC(=O)c2csc(n2)[C@H]([C@H](O)c2ccccc2)NC(=O)c2nc(sc2C)[C@H](CC(N)=O)NC(=O)c2csc-3n2)n1)C(=O)O"
+   ],
+   "rdkit_s": 0.0037,
+   "rdkit": [
+    14,
+    13
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0017,
+   "chematic_complete": true,
+   "chematic": [
+    14,
+    13
+   ],
+   "chematic_smarts": "[#6]-[#6]-[#6]-[#7]-[#6]-[#6](-[#6]-[#6]-,:[#6]-,:[#6])-[#7]-[#6](-[#6])=[#8]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    812,
+    813
+   ]
+  },
+  {
+   "smiles": [
+    "COc1ccc(-c2nn(-c3ccccc3C)c3c2C(C)=CC(=O)[C@H]3CC(=O)Nc2ccccc2C)cc1",
+    "NCCCOc1c(Br)cc(C/C(=N\\O)C(=O)NCCC(=O)O)cc1Br"
+   ],
+   "rdkit_s": 0.003,
+   "rdkit": [
+    15,
+    15
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0009,
+   "chematic_complete": true,
+   "chematic": [
+    15,
+    15
+   ],
+   "chematic_smarts": "[#6]-[#8]-[#6]:1:[#6]:[#6]:[#6](:[#6]:[#6]1)-[#6]-,:[#6]-,:[#6]-,:[#7]-[#6]-,:[#6]-,:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    814,
+    815
+   ]
+  },
+  {
+   "smiles": [
+    "COc1cccc(-c2nnc(NS(=O)(=O)[C@@H](C)[C@H](OC)c3ncc(F)cn3)n2-c2c(OC)cccc2OC)n1",
+    "N#Cc1ccccc1Cn1c(CN2CCCC2)nc2ccccc21"
+   ],
+   "rdkit_s": 0.0078,
+   "rdkit": [
+    16,
+    16
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0014,
+   "chematic_complete": true,
+   "chematic": [
+    16,
+    16
+   ],
+   "chematic_smarts": "[#6]-,:[#7](:[#6](-[#6]-,:[#7]-,:[#6]-,:[#6]-,:[#6]-,:[#6]):[#7]):,-[#6]:1:[#6]:[#6]:[#6]:[#6]:[#6]1",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    816,
+    817
+   ]
+  },
+  {
+   "smiles": [
+    "CC(=O)Nc1ccc(NC(S)=Nc2ccccc2)cc1",
+    "CCC1CCC(NC(=O)c2ccc3c(c2)OCCO3)CC1"
+   ],
+   "rdkit_s": 0.0008,
+   "rdkit": [
+    10,
+    10
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0003,
+   "chematic_complete": true,
+   "chematic": [
+    10,
+    10
+   ],
+   "chematic_smarts": "[#6]-[#6](=[#8])-[#7]-[#6]:,-1:,-[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6]1",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    818,
+    819
+   ]
+  },
+  {
+   "smiles": [
+    "COc1cc(-c2ncccc2F)ccc1-c1ccc2c(N[C@H](C)C3CC3)c(C(N)=O)nnc2c1",
+    "Cn1c(CNC(=O)CC2(CS(C)(=O)=O)CC2)nc2ccc(F)cc21"
+   ],
+   "rdkit_s": 0.0021,
+   "rdkit": [
+    10,
+    9
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0008,
+   "chematic_complete": true,
+   "chematic": [
+    10,
+    9
+   ],
+   "chematic_smarts": "[#7](:,-[#6]-[#6]):,-[#6](:[#6]:[#6]:[#6]):[#6](:[#7]):,-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    820,
+    821
+   ]
+  },
+  {
+   "smiles": [
+    "CCC1=CCC(Cn2c(-c3cc(C(C)C)ccn3)nc3nc(-c4noc(=O)[nH]4)nc(N[C@H](C)C4CCC4)c32)CC1",
+    "CC1CN(C)CCN1S(=O)(=O)c1ccccc1OCC(=O)NC[C@@H](O)CN1CCc2ccccc2C1"
+   ],
+   "rdkit_s": 0.0026,
+   "rdkit": [
+    14,
+    13
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0012,
+   "chematic_complete": true,
+   "chematic": [
+    14,
+    13
+   ],
+   "chematic_smarts": "[#6]-[#6]-,:[#7]-,:[#6]-,:[#6]-,:[#6]-,:[#7]-,:[#6]-[#6]-,:[#6]:[#6](:,-[#6]:,-[#6])-,:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    822,
+    823
+   ]
+  },
+  {
+   "smiles": [
+    "COCCOc1ccc2[nH]nc(-c3cc(N4CCN(C)CC4)ncn3)c2c1",
+    "CCCN1CCN(c2ccc3nc(-c4ccc5nc(-c6ccc(OC)c(OC)c6)[nH]c5c4)[nH]c3c2)CC1"
+   ],
+   "rdkit_s": 0.008,
+   "rdkit": [
+    16,
+    16
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0027,
+   "chematic_complete": true,
+   "chematic": [
+    16,
+    16
+   ],
+   "chematic_smarts": "[#6]:[#6]:[#6](:[#7])-,:[#6](:[#6]:[#6]-[#7]-1-[#6]-[#6]-[#7](-[#6]-[#6]1)-[#6]):[#7]:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    824,
+    825
+   ]
+  },
+  {
+   "smiles": [
+    "Oc1nncc2c3ccccc3n(Cc3ccccc3F)c12",
+    "Cc1ccc2nccc(C(=O)N3CCCC(Nc4ccc(F)cc4)C3)c2c1"
+   ],
+   "rdkit_s": 0.0181,
+   "rdkit": [
+    16,
+    15
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.004,
+   "chematic_complete": true,
+   "chematic": [
+    16,
+    15
+   ],
+   "chematic_smarts": "[#6](:,-[#7]):,-[#6]:,-[#7](:,-[#6]:,-[#6](:[#6]:[#6]:[#7]):[#6]:[#6]:[#6]:[#6])-[#6]-[#6]:,-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    826,
+    827
+   ]
+  },
+  {
+   "smiles": [
+    "CN(C)[C@]1(c2ccccc2)CC[C@]2(CC1)CN(c1cnc(C(F)(F)F)nc1)C(=O)N2CC1(O)CCC1",
+    "Cc1cnn(CCNC(C)c2nnc(-c3cccc(Cl)c3)o2)c1"
+   ],
+   "rdkit_s": 0.0011,
+   "rdkit": [
+    12,
+    11
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0007,
+   "chematic_complete": true,
+   "chematic": [
+    12,
+    11
+   ],
+   "chematic_smarts": "[#6]-[#6](:,-[#6]):,-[#6]:,-[#7]-[#6]-[#6]-[#7]-[#6](-,:[#6])-,:[#6]:[#7]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    828,
+    829
+   ]
+  },
+  {
+   "smiles": [
+    "CC(C(O)c1ccc2c(c1)CNC(=O)N2)N1CCC(O)(c2ccc(F)cc2)CC1",
+    "O=C(C1CCCCC1)N(Cc1ccccc1)c1ccccn1"
+   ],
+   "rdkit_s": 0.0018,
+   "rdkit": [
+    17,
+    16
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0007,
+   "chematic_complete": true,
+   "chematic": [
+    17,
+    16
+   ],
+   "chematic_smarts": "[#6](-[#6]-[#6]-,:[#6]-,:[#6]-,:[#6]-,:[#6])-[#7](-[#6]-[#6]:,-[#6]:,-[#6]:[#6]:[#6]:[#6])-[#6]:,-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    830,
+    831
+   ]
+  },
+  {
+   "smiles": [
+    "COc1ccc(-n2c(C)c(C)c(-c3cc(OC)c(OC)c(OC)c3)c2-c2ccc(OC)c(O)c2)cc1",
+    "CN(C)CCN(Cc1ccc(-c2ccc(CNCCc3ccccc3)cc2)cc1)C(=O)CCC1CCCC1.O=C(O)C(F)(F)F.O=C(O)C(F)(F)F"
+   ],
+   "rdkit_s": 0.1021,
+   "rdkit": [
+    20,
+    19
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.022,
+   "chematic_complete": true,
+   "chematic": [
+    20,
+    19
+   ],
+   "chematic_smarts": "[#6]:,-[#6]-[#7](:,-[#6]:,-[#6](:[#6]-,:[#6]:[#6]:,-[#6]:[#6]:[#6]:[#6])-,:[#6]):,-[#6]-[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    832,
+    833
+   ]
+  },
+  {
+   "smiles": [
+    "O=C(c1ccc(F)cc1)N1CCC2(CCN(Cc3ccccn3)C2=O)C1",
+    "Cn1cnc2cc(-c3ccc(C#N)nc3)nc(NC3CC3)c2c1=O"
+   ],
+   "rdkit_s": 0.0039,
+   "rdkit": [
+    17,
+    16
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0018,
+   "chematic_complete": true,
+   "chematic": [
+    17,
+    16
+   ],
+   "chematic_smarts": "[#6]-[#7](:,-[#6]):,-[#6](:,-[#6](:,-[#6]:,-[#7]:,-[#6]-[#6](:[#6]:[#6]:[#6]-,:[#6]):[#6]):,-[#6]:,-[#6])=[#8]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    834,
+    835
+   ]
+  },
+  {
+   "smiles": [
+    "CC(C)N1CCN(c2nc(Nc3cc(C4CC4)[nH]n3)c3cc(Cl)ccc3n2)CC1",
+    "Cn1nc2c(c1N)CN(c1c(F)cc3c(=O)c(C(=O)O)cn(C4CC4)c3c1F)C2"
+   ],
+   "rdkit_s": 0.0045,
+   "rdkit": [
+    16,
+    15
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0015,
+   "chematic_complete": true,
+   "chematic": [
+    16,
+    15
+   ],
+   "chematic_smarts": "[#6]:[#7]:[#6](:[#6]:[#6]:[#6]:,-[#6]):[#6]:[#6]-[#7]-[#6]:,-[#6]:[#6](-[#6]):[#7]:[#7]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    836,
+    837
+   ]
+  },
+  {
+   "smiles": [
+    "C[C@H](CO)Oc1nc(-c2cnn3ccccc23)nc(N[C@@H]2CCCN(C(=O)CO)C2)c1F",
+    "CCCCc1nc([S+](C)[O-])c(C(=O)O)n1Cc1ccc(-c2ccccc2S(=O)(=O)NC(=O)NCCC)cc1"
+   ],
+   "rdkit_s": 0.004,
+   "rdkit": [
+    16,
+    15
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0009,
+   "chematic_complete": true,
+   "chematic": [
+    16,
+    15
+   ],
+   "chematic_smarts": "[#6]:,-[#6]:,-[#6](:[#7]:,-[#6]-[#6](:[#6]):[#6]:[#6]:[#6]:,-[#6]:[#6])-,:[#7]-,:[#6]-,:[#6]-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    838,
+    839
+   ]
+  },
+  {
+   "smiles": [
+    "Cc1cccnc1CN1CCC2(CC1)C(=O)N(c1ccc(C3CCCCC3)cc1)C(=O)N2c1cc(O)ncn1",
+    "CC1CCN(CCC(=O)N/N=C2\\C(=O)Nc3ccccc32)CC1"
+   ],
+   "rdkit_s": 0.0013,
+   "rdkit": [
+    11,
+    10
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.001,
+   "chematic_complete": true,
+   "chematic": [
+    11,
+    10
+   ],
+   "chematic_smarts": "[#6]-[#6]-,:[#6]-[#6]-[#7](-[#6]-[#6]-[#6]-[#7])-[#6]-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    840,
+    841
+   ]
+  },
+  {
+   "smiles": [
+    "CC(C)c1ccc(NC(=O)C2C3C=CC4(CN(Cc5cccnc5)C(=O)C24)O3)cc1",
+    "c1ccc(COc2ccc(OCCOCCNC3CCC3)cc2)cc1"
+   ],
+   "rdkit_s": 0.0023,
+   "rdkit": [
+    10,
+    9
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0012,
+   "chematic_complete": true,
+   "chematic": [
+    10,
+    9
+   ],
+   "chematic_smarts": "[#6]-[#6]-[#8]-[#6]-[#6]-[#7]-[#6]-[#6]-,:[#6]-,:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    842,
+    843
+   ]
+  },
+  {
+   "smiles": [
+    "CCCc1ccc2c(c1)CC=C(c1ccccc1)C(N1CCN(CC)CC1)=N2.O=C(O)/C=C/C(=O)O",
+    "CC(C)(C)c1nccc(NC2CCCC2C(N)=O)n1"
+   ],
+   "rdkit_s": 0.0011,
+   "rdkit": [
+    9,
+    8
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0007,
+   "chematic_complete": true,
+   "chematic": [
+    9,
+    8
+   ],
+   "chematic_smarts": "[#6]:,-[#6]-[#7]-[#6]-[#6]-[#6]-,:[#6]-,:[#6]-,:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    844,
+    845
+   ]
+  },
+  {
+   "smiles": [
+    "CN1[C@@H]2C[C@@H](OC(=O)C(F)(CN=[N+]=[N-])Cc3ccccc3)C[C@H]1[C@@H]1O[C@@H]12",
+    "N#C/C(=C\\c1ccccc1)C(=O)NCCCCNC(=O)/C(C#N)=C/c1ccccc1"
+   ],
+   "rdkit_s": 0.0011,
+   "rdkit": [
+    8,
+    7
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0008,
+   "chematic_complete": true,
+   "chematic": [
+    8,
+    7
+   ],
+   "chematic_smarts": "[#7](-[#6]-[#6]-[#6]-[#6])-[#6]-[#6]-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    846,
+    847
+   ]
+  },
+  {
+   "smiles": [
+    "[Na+].[O-]/N=N/c1ccc(Sc2ccc(/N=N/O)cn2)nc1",
+    "O=C(O)C(CCC/C=C(/c1cccnc1)c1cccs1)c1ccccc1"
+   ],
+   "rdkit_s": 0.0007,
+   "rdkit": [
+    9,
+    8
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0003,
+   "chematic_complete": true,
+   "chematic": [
+    9,
+    8
+   ],
+   "chematic_smarts": "[#7]-,:[#6]:[#6]:,-[#6]:,-[#6]-,:[#16]-,:[#6]:[#6]:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    848,
+    849
+   ]
+  },
+  {
+   "smiles": [
+    "O=Cc1ccc(N2CCC(C(=O)Nc3cccc(C(F)(F)F)c3F)CC2)cc1",
+    "O=C(Cn1ccc2c(=O)[nH]ccc21)Nc1cccc(Br)c1"
+   ],
+   "rdkit_s": 0.0015,
+   "rdkit": [
+    12,
+    11
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0006,
+   "chematic_complete": true,
+   "chematic": [
+    12,
+    11
+   ],
+   "chematic_smarts": "[#6]-,:[#6]-[#7]:,-[#6]:,-[#6]:,-[#6]:,-[#6](=[#8]):,-[#7]:,-[#6]:[#6]:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    850,
+    851
+   ]
+  },
+  {
+   "smiles": [
+    "O=C(Nc1ccccc1[N+](=O)[O-])N1CCC[C@H]1c1ncc(-c2ccccc2)s1",
+    "CSCC[C@H](NC(=O)CNC(=O)[C@H](CCC(N)=O)NC(=O)[C@H](Cc1ccc(O)cc1)NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CC(C)C)NC(=O)[C@H](CC(C)C)NC(=O)[C@@H](N)C(C)C)C(=O)N[C@@H](CC(C)C)C(=O)O"
+   ],
+   "rdkit_s": 0.0014,
+   "rdkit": [
+    16,
+    16
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.001,
+   "chematic_complete": true,
+   "chematic": [
+    16,
+    16
+   ],
+   "chematic_smarts": "[#8]=[#6]-[#7]-[#6](-[#6]-[#6])-[#6]:,-[#7]:,-[#6]:,-[#6]-[#6]:1:[#6]:[#6]:[#6]:[#6]:[#6]1",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    852,
+    853
+   ]
+  },
+  {
+   "smiles": [
+    "CC1(c2nnnn2Cc2ccccc2)CCC(=O)N1CCOc1ccccc1",
+    "CC(C)CCSSC[C@H](NC(=O)CN)C(=O)N[C@H](C(=O)N[C@@H](CCN)C(=O)N[C@H]1CCNC(=O)[C@H]([C@@H](C)O)NC(=O)[C@H](CCN)NC(=O)[C@H](CCN)NC(=O)[C@H](CC(C)C)NC(=O)[C@@H](Cc2ccccc2)NC(=O)[C@H](CCN)NC1=O)[C@@H](C)O"
+   ],
+   "rdkit_s": 0.003,
+   "rdkit": [
+    16,
+    15
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0019,
+   "chematic_complete": true,
+   "chematic": [
+    16,
+    15
+   ],
+   "chematic_smarts": "[#6]-[#6](-[#6]:,-[#7]-[#6]-[#6]:,-[#6]:[#6]:[#6]:[#6]:[#6])-[#7]-[#6](-[#6]-[#6])=[#8]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    854,
+    855
+   ]
+  },
+  {
+   "smiles": [
+    "CC(C)Oc1cc(N[C@H]2C[C@H](c3nnc(CN(C)C)n3C)C2)nc(N)n1",
+    "CC[C@@H](C)[C@@H]1NC(=O)[C@@H](NC[C@@H](O)[C@H](Cc2ccccc2)NC(=O)OC(C)(C)C)Cc2ccc(cc2)OCCCNC1=O"
+   ],
+   "rdkit_s": 0.003,
+   "rdkit": [
+    13,
+    12
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0011,
+   "chematic_complete": true,
+   "chematic": [
+    13,
+    12
+   ],
+   "chematic_smarts": "[#6]-,:[#6](-,:[#6])-[#8]-[#6]:,-[#6]:,-[#6]-[#7]-[#6]-[#6]-[#6](-[#6])-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    856,
+    857
+   ]
+  },
+  {
+   "smiles": [
+    "CS(=O)(=O)Nc1ccc2c(c1)C(=O)OC2",
+    "C=C(CS(=O)(=O)Nc1ccccc1S(N)(=O)=O)c1ccc(Cl)cc1"
+   ],
+   "rdkit_s": 0.0008,
+   "rdkit": [
+    11,
+    11
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0002,
+   "chematic_complete": true,
+   "chematic": [
+    11,
+    11
+   ],
+   "chematic_smarts": "[#6]-[#16](=[#8])(=[#8])-[#7]-[#6]:1:[#6]:[#6]:[#6]:[#6]:[#6]1",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    858,
+    859
+   ]
+  },
+  {
+   "smiles": [
+    "COc1cc([C@H]2Oc3c(c(O)cc4oc(-c5ccccc5)cc(=O)c34)O[C@@H]2CO)ccc1O",
+    "C[C@@H]1O[C@@H](O[C@H]2CC[C@]3(C=O)[C@H]4C[C@@H](O)[C@]5(C)[C@H](C6=CC(=O)OC6)CC[C@]5(O)[C@@H]4CC[C@]3(O)C2)[C@H](O)[C@H](O)[C@H]1O"
+   ],
+   "rdkit_s": 0.1616,
+   "rdkit": [
+    26,
+    25
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0245,
+   "chematic_complete": true,
+   "chematic": [
+    26,
+    25
+   ],
+   "chematic_smarts": "[#8]-[#6](:,-[#6]:,-[#6]-[#6]-[#8]-[#6]:,-[#6]:,-[#6](-[#8]):,-[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6](:,-[#8])-[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6]):,-[#6](:,-[#6])-[#8]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    860,
+    861
+   ]
+  },
+  {
+   "smiles": [
+    "N#Cc1ccc(N2CCC(C(=O)N(CC3CC3)c3ccc(Cl)cc3)CC2)nc1",
+    "Cn1ccc(-c2nc(N)c(C#N)nc2-c2cc(Cl)c3ncccc3c2)n1"
+   ],
+   "rdkit_s": 0.0075,
+   "rdkit": [
+    12,
+    11
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0024,
+   "chematic_complete": true,
+   "chematic": [
+    12,
+    11
+   ],
+   "chematic_smarts": "[#7]:[#6]-,:[#6]:[#6]:[#6]:[#6]:,-[#7]:,-[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    862,
+    863
+   ]
+  },
+  {
+   "smiles": [
+    "CC1CCCCN1C(=O)[C@H](Cc1cccc(C(=N)N)c1)NS(=O)(=O)c1cccc(NC(=O)CCN)c1",
+    "Cc1c(C(=O)[C@@H]2CSC(c3cccnc3)N2)c2ccccc2n1C(=O)OC(C)(C)C"
+   ],
+   "rdkit_s": 0.0079,
+   "rdkit": [
+    16,
+    15
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.002,
+   "chematic_complete": true,
+   "chematic": [
+    16,
+    15
+   ],
+   "chematic_smarts": "[#6](-[#6]-[#6]-[#7]-[#6]-[#6]:,-[#6]:,-[#6]:,-[#6]):,-[#6]:[#6]:[#6]:[#6]:[#6]:,-[#6]:,-[#7]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    864,
+    865
+   ]
+  },
+  {
+   "smiles": [
+    "CCN(Nc1c(Nc2cccc(C(=O)N(C)C)c2O)c(=O)c1=O)c1ccccc1",
+    "CC(C)C1(N2CCC3(CC2)C(=O)NCC3c2ccccc2)CCCCC1"
+   ],
+   "rdkit_s": 0.0385,
+   "rdkit": [
+    15,
+    14
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0077,
+   "chematic_complete": true,
+   "chematic": [
+    15,
+    14
+   ],
+   "chematic_smarts": "[#6]-,:[#6]-,:[#6](-[#7]-[#6]-,:[#6]-,:[#6](-[#6](=[#8])-[#7]-[#6])-,:[#6]-,:[#6]:[#6])-,:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    866,
+    867
+   ]
+  },
+  {
+   "smiles": [
+    "CC1=C(O)C(=O)C=C2C1=CC=C1[C@@]2(C)CC[C@@]2(C)[C@@H]3C[C@](C)(C(=O)N4CCN(C(=O)CN5C(=O)CSC5=O)CC4)CC[C@]3(C)CC[C@]12C",
+    "Cc1ccccc1C(=O)N1CCC(N2CCC(C3(c4ccc(S(=O)(=O)c5ccc6c(c5)OCO6)cc4)OCCO3)CC2)CC1"
+   ],
+   "rdkit_s": 0.0316,
+   "rdkit": [
+    15,
+    15
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0328,
+   "chematic_complete": true,
+   "chematic": [
+    15,
+    15
+   ],
+   "chematic_smarts": "[#6]-[#6]-[#7](-[#6]-[#6]-[#6]-[#6]-[#6]:,-1:,-[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6]1)-[#6]-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    868,
+    869
+   ]
+  },
+  {
+   "smiles": [
+    "CCOC(=O)/C=C/[C@H](C[C@@H]1CCNC1=O)NC(=O)[C@H](Cc1ccccc1)NC(=O)[C@H](N)Cc1ccccc1",
+    "CC(=O)N[C@H](CO)C(=O)N[C@@H](CCCCN)C(=O)N[C@@H](CC(C)C)C(N)=O"
+   ],
+   "rdkit_s": 0.0028,
+   "rdkit": [
+    20,
+    19
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0008,
+   "chematic_complete": true,
+   "chematic": [
+    20,
+    19
+   ],
+   "chematic_smarts": "[#7]-[#6](-[#6])-[#6](=[#8])-[#7]-[#6](-[#6]-[#6]-,:[#6]-,:[#6])-[#6](=[#8])-[#7]-[#6](-[#6]-[#6](-[#6])-[#6])-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    870,
+    871
+   ]
+  },
+  {
+   "smiles": [
+    "CC(=O)c1nn(CC(=O)N2[C@H]3C[C@@]3(CN(C)C)C[C@H]2C(=O)Nc2nc(Br)ccc2C)c2c(CF)cc(-c3cnc(C)nc3)cc12",
+    "O[C@H](COc1ccc(Cl)cc1)CN1CCN(Cc2ccccc2F)CC1"
+   ],
+   "rdkit_s": 0.0016,
+   "rdkit": [
+    17,
+    16
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0016,
+   "chematic_complete": true,
+   "chematic": [
+    17,
+    16
+   ],
+   "chematic_smarts": "[#6](-[#6])-[#6]-[#7](-[#6]-[#6]-[#7]-,:[#6]-,:[#6]:[#6]:[#6]:[#6]:[#6]:,-[#6]-[#9])-[#6]-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    872,
+    873
+   ]
+  },
+  {
+   "smiles": [
+    "O=C(O)c1cn(-c2ccccc2)nc1C(=O)c1ccccc1",
+    "O=Cc1ccc2c(c1-c1c(C=O)ccc3c1OCO3)OCO2"
+   ],
+   "rdkit_s": 0.0006,
+   "rdkit": [
+    12,
+    11
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0004,
+   "chematic_complete": true,
+   "chematic": [
+    12,
+    11
+   ],
+   "chematic_smarts": "[#8]=[#6]-[#6](:[#6]):[#6]-[#6]-,:[#6]:[#6]:[#6]:[#6]:[#6]:,-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    874,
+    875
+   ]
+  },
+  {
+   "smiles": [
+    "C=CC(=O)N[C@H]1CCC[C@@H](NC(=O)c2sc3nccc4c3c2NC(=O)N4c2ccc(Oc3ccccc3)cc2C)C1",
+    "CC(=O)C[C@H]1O[C@@H](Oc2c(-c3ccc(OC(C)=O)c(OC(C)=O)c3)oc3cc(O[C@H]4O[C@H](C)[C@@H](OC(C)=O)[C@H](OC(C)=O)[C@@H]4OC(C)=O)cc(OC(C)=O)c3c2=O)[C@H](OC(C)=O)[C@@H](OC(C)=O)[C@@H]1OC(C)=O"
+   ],
+   "rdkit_s": 0.0013,
+   "rdkit": [
+    14,
+    14
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0017,
+   "chematic_complete": true,
+   "chematic": [
+    14,
+    14
+   ],
+   "chematic_smarts": "[#6](:[#6]:[#6]:,-[#6](-,:[#8]-,:[#6]:1:[#6]:[#6]:[#6]:[#6]:[#6]1):[#6]):[#6]-,:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    876,
+    877
+   ]
+  },
+  {
+   "smiles": [
+    "CC(c1ccc2ccccc2c1)N(c1cc(Cl)ccc1CO)S(=O)(=O)c1ccc(Cl)cc1",
+    "C=C(C(=O)[C@H](OC(=O)CCC(=O)O)[C@@H](C)[C@H]1[C@@H](OC(C)=O)C[C@@]2(C)[C@@H]3CC[C@H]4[C@H](C)C(=O)C=C[C@@]45C[C@@]35CC[C@]12C)[C@@H](C)COC(C)=O"
+   ],
+   "rdkit_s": 0.0005,
+   "rdkit": [
+    12,
+    13
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0058,
+   "chematic_complete": true,
+   "chematic": [
+    12,
+    13
+   ],
+   "chematic_smarts": "[#6]-[#6]-[#6]:,-1:,-[#6]:,-[#6]:,-[#6]:,-2:,-[#6](:,-[#6]1):,-[#6]:,-[#6]:,-[#6]:,-[#6]2",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    878,
+    879
+   ]
+  },
+  {
+   "smiles": [
+    "CC1(C)CC(NC(=O)c2cccc(S(=O)(=O)Nc3cccc(Cl)c3)c2)CC(C)(C)N1",
+    "O=C(O)c1cc2sccc2c(Nc2ccc(Cl)cc2)n1"
+   ],
+   "rdkit_s": 0.0025,
+   "rdkit": [
+    15,
+    14
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0008,
+   "chematic_complete": true,
+   "chematic": [
+    15,
+    14
+   ],
+   "chematic_smarts": "[#6]:[#6]:[#6]:[#6](:[#6]:[#6]:,-[#16]):,-[#6]-[#7]-[#6](:,-[#6]:,-[#6]:,-[#6]):,-[#6]:,-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    880,
+    881
+   ]
+  },
+  {
+   "smiles": [
+    "Cc1cc(Nc2cnn(C)c2)n2nc(C)cc2n1",
+    "C=CC1CN2CCC1CC2[C@@H](NC(=O)Nc1ccc(F)cc1)c1ccnc2ccc(OC)cc12"
+   ],
+   "rdkit_s": 0.0009,
+   "rdkit": [
+    12,
+    11
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0006,
+   "chematic_complete": true,
+   "chematic": [
+    12,
+    11
+   ],
+   "chematic_smarts": "[#6](-[#7]-[#6](:,-[#6]):,-[#6]:,-[#7]-[#6]):,-[#7]:,-[#6]:[#6]:[#6]-,:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    882,
+    883
+   ]
+  },
+  {
+   "smiles": [
+    "COc1cc2c(c(OC)c1O)CCN1C(=O)c3c(ccc(O)c3O)C[C@@H]21",
+    "CN(CC(=O)Nc1cccc(F)c1)C(=O)c1cccnc1Sc1ccccc1Cl"
+   ],
+   "rdkit_s": 0.0108,
+   "rdkit": [
+    11,
+    10
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0022,
+   "chematic_complete": true,
+   "chematic": [
+    11,
+    10
+   ],
+   "chematic_smarts": "[#6]-[#6]-[#7](-[#6])-[#6](=[#8])-[#6](:[#6]:[#6]:[#6]):[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    884,
+    885
+   ]
+  },
+  {
+   "smiles": [
+    "S=C(Sc1ccc(Cl)cc1)Sc1ccc(Cl)cc1",
+    "CC(C)Cc1nc2oc3c(O)ncnc3c2c2c1CCCC2"
+   ],
+   "rdkit_s": 0.0002,
+   "rdkit": [
+    6,
+    6
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0004,
+   "chematic_complete": true,
+   "chematic": [
+    6,
+    6
+   ],
+   "chematic_smarts": "[#6]:,-1:[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6]1",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    886,
+    887
+   ]
+  },
+  {
+   "smiles": [
+    "Cc1c(C(=O)N[C@H](C)[C@](O)(Cn2cncn2)c2ccc(F)cc2F)cnn1-c1ccc(F)cc1F",
+    "O=[N+]([O-])c1cn2c(n1)OC[C@H](OCc1ccccc1-c1ccc(OC(F)(F)F)cc1)C2"
+   ],
+   "rdkit_s": 0.0072,
+   "rdkit": [
+    10,
+    10
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0028,
+   "chematic_complete": true,
+   "chematic": [
+    10,
+    10
+   ],
+   "chematic_smarts": "[#6]-[#6]:,-[#6](:,-[#6])-[#6]:1:[#6]:[#6]:[#6]:[#6]:[#6]1",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    888,
+    889
+   ]
+  },
+  {
+   "smiles": [
+    "COc1ccc(C(=O)Nc2c(Cl)cc(Cl)cc2C(=O)N2CCOCC2)cc1",
+    "NC[C@@H](NC(=O)C(=O)c1c[nH]c2ccccc12)c1c[nH]c2cc(Br)ccc12.O=C(O)C(F)(F)F"
+   ],
+   "rdkit_s": 0.0147,
+   "rdkit": [
+    19,
+    18
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0031,
+   "chematic_complete": true,
+   "chematic": [
+    19,
+    18
+   ],
+   "chematic_smarts": "[#6](:[#6]:[#6]):[#6]:[#6]:,-[#6]-[#6](=[#8])-[#7]-[#6](:,-[#6]):,-[#6](:[#6]:[#6]:[#6])-,:[#6]-,:[#7]-,:[#6]-,:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    890,
+    891
+   ]
+  },
+  {
+   "smiles": [
+    "NN1C(=O)c2cccc3cccc(c23)C1=O",
+    "C[C@@H]1CC[C@]2(C(=O)O)CC[C@]3(C)C(=CC[C@@H]4[C@@]5(C)C[C@@H](O)[C@H](O)[C@@](C)(C(=O)O)[C@@H]5CC[C@]43C)[C@@H]2[C@]1(C)O"
+   ],
+   "rdkit_s": 0.0043,
+   "rdkit": [
+    14,
+    13
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0035,
+   "chematic_complete": true,
+   "chematic": [
+    14,
+    13
+   ],
+   "chematic_smarts": "[#6](=[#8])-[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6](:,-[#6])-[#6]=[#8]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    892,
+    893
+   ]
+  },
+  {
+   "smiles": [
+    "CC1=NN(c2cccc(C(=O)O)c2)C(=O)/C1=C\\C=C\\c1ccco1",
+    "COc1cc(-c2cc(F)cc(Cl)c2)c(F)cc1-n1c(=O)ccc2cc(S(=O)(=O)Nc3ccnc(C)n3)ccc21"
+   ],
+   "rdkit_s": 0.0016,
+   "rdkit": [
+    13,
+    12
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.001,
+   "chematic_complete": true,
+   "chematic": [
+    13,
+    12
+   ],
+   "chematic_smarts": "[#6]-,:[#6]-,:[#6]-,:[#6](-,:[#7]-[#6]:[#6]:[#6]:[#6]:[#6]-,:[#6]-[#8])=[#8]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    894,
+    895
+   ]
+  },
+  {
+   "smiles": [
+    "Nc1ccc(C(=O)N[C@@H](Cc2c[nH]c3ccccc23)C(=O)OCc2ccccc2)cc1N",
+    "COc1cc(OC)c(-c2cn3ccc(N4CCN(c5nccc(N6CCN(C)CC6)n5)CC4)cc3n2)cc1Cl"
+   ],
+   "rdkit_s": 0.007,
+   "rdkit": [
+    15,
+    15
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0018,
+   "chematic_complete": true,
+   "chematic": [
+    15,
+    15
+   ],
+   "chematic_smarts": "[#6]:1:[#6]:[#6]:[#6](:[#6]:[#6]1)-[#6]-,:[#7]-,:[#6]-,:[#6]-,:[#6]:[#6]:[#6]:[#7]:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    896,
+    897
+   ]
+  },
+  {
+   "smiles": [
+    "Cc1cc(C(=O)N2C3CCC2CC(N(C)C(=O)c2ccccc2)C3)cnn1",
+    "CC1CCN(Cc2cc(CSc3ccccc3)c3cccnc3c2O)CC1"
+   ],
+   "rdkit_s": 0.0141,
+   "rdkit": [
+    17,
+    16
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0034,
+   "chematic_complete": true,
+   "chematic": [
+    17,
+    16
+   ],
+   "chematic_smarts": "[#6]-[#6]:,-[#6]:,-[#6]-[#6]-[#7]-[#6]-[#6]-,:[#6]-,:[#6]-,:[#6]-,:[#6](-,:[#7]-,:[#6]-,:[#6]:[#6])-,:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    898,
+    899
+   ]
+  },
+  {
+   "smiles": [
+    "Cc1csc(SCC(=O)Nc2sccc2C#N)n1",
+    "O=C(NCc1cc(-c2ccc(C(F)(F)F)nn2)ccc1F)[C@@H]1C[C@@H](F)CN1S(=O)(=O)c1ccc(F)cc1"
+   ],
+   "rdkit_s": 0.0005,
+   "rdkit": [
+    9,
+    8
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0002,
+   "chematic_complete": true,
+   "chematic": [
+    9,
+    8
+   ],
+   "chematic_smarts": "[#6]-[#6](=[#8])-[#7]-[#6]:,-[#6](:[#6]:[#6])-,:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    900,
+    901
+   ]
+  },
+  {
+   "smiles": [
+    "CN(C)C(=O)n1cc(C(=O)c2ccn3c2CS[C@@H]3c2ccc[n+](COC(=O)c3ccccc3)c2)c2ccc(-c3ccc(F)cc3)cc21",
+    "C[C@]12CC[C@H](OC(=O)C3CCCCC3)CC1=CC[C@@H]1[C@@H]2CC[C@]2(C)C(Cl)=C(C=O)C[C@@H]12"
+   ],
+   "rdkit_s": 0.0291,
+   "rdkit": [
+    17,
+    16
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0187,
+   "chematic_complete": true,
+   "chematic": [
+    17,
+    16
+   ],
+   "chematic_smarts": "[#6]-,:[#6](-[#6]-[#6]-,:[#6]-,:[#6])-,:[#6]-,:[#6]-,:[#6]-,:[#6](-,:[#6])-[#6](-,:[#6]-,:[#6])-,:[#6]-,:[#6]-,:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    902,
+    903
+   ]
+  },
+  {
+   "smiles": [
+    "C=C1C(=O)[C@]23[C@H](OC(=O)/C=C/c4ccc(F)nc4)[C@H]1CC[C@H]2[C@]12C=CCC(C)(C)[C@H]1[C@H](O)[C@@]3(O)OC2",
+    "CC(C)(F)C(=O)NCc1cnc(C(F)F)c(C(=O)Nc2ccc3oc(-c4cccc(C(F)(F)F)c4)nc3c2)c1"
+   ],
+   "rdkit_s": 0.0521,
+   "rdkit": [
+    15,
+    15
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0118,
+   "chematic_complete": true,
+   "chematic": [
+    15,
+    15
+   ],
+   "chematic_smarts": "[#6]-[#6]-,:1-,:[#6]-,:[#6](-,:[#6]-,:[#6]-,:[#6]1)-[#6]-,:[#8]-,:[#6]-,:[#6]-,:[#6]-,:[#6]-,:[#6]-,:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    904,
+    905
+   ]
+  },
+  {
+   "smiles": [
+    "COc1ccc2c(c1)OC(C)(C)CC2C(c1ccccc1)c1ccc(O)cc1",
+    "CS(=O)(=O)N(CC(=O)N1CCN(c2cccc(Cl)c2)CC1)c1cccc(F)c1"
+   ],
+   "rdkit_s": 0.0003,
+   "rdkit": [
+    6,
+    6
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0005,
+   "chematic_complete": true,
+   "chematic": [
+    6,
+    6
+   ],
+   "chematic_smarts": "[#6]:1:[#6]:[#6]:[#6]:[#6]:[#6]1",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    906,
+    907
+   ]
+  },
+  {
+   "smiles": [
+    "NCCCOc1ccc(C/C(=N/O)C(=O)NCCc2ccccc2)cc1Br",
+    "Nc1ccn([C@@H]2O[C@H](COP(=O)(O)OC(C(=O)Nc3ccccc3)P(=O)(O)O)[C@@H](O)[C@H]2O)c(=O)n1"
+   ],
+   "rdkit_s": 0.0015,
+   "rdkit": [
+    10,
+    9
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0006,
+   "chematic_complete": true,
+   "chematic": [
+    10,
+    9
+   ],
+   "chematic_smarts": "[#6]-[#6](=[#8])-[#7]-[#6]-,:[#6]-,:[#6]:[#6]:[#6]:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    908,
+    909
+   ]
+  },
+  {
+   "smiles": [
+    "NC(Cc1cc(I)c(Oc2ccc(O)c(-c3ccccc3)c2)c(I)c1)C(=O)O",
+    "Nc1nc(Nc2ccccn2)ccc1C(=O)c1c(F)cccc1F"
+   ],
+   "rdkit_s": 0.0009,
+   "rdkit": [
+    11,
+    11
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0009,
+   "chematic_complete": true,
+   "chematic": [
+    11,
+    11
+   ],
+   "chematic_smarts": "[#6]:[#6]:[#6]:[#6]-,:[#6]-[#6]:1:[#6]:[#6]:[#6]:[#6]:[#6]1",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    910,
+    911
+   ]
+  },
+  {
+   "smiles": [
+    "C#C[C@]1(O)[C@H](O)C[C@H]2[C@@H]3CCc4cc(O)ccc4[C@H]3[C@@H](OC)C[C@@]21C",
+    "CC[C@H](CNC(=O)c1nc(Cl)c(N)nc1N)[N+](C)(C)C.[I-]"
+   ],
+   "rdkit_s": 0.0002,
+   "rdkit": [
+    4,
+    3
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0001,
+   "chematic_complete": true,
+   "chematic": [
+    4,
+    3
+   ],
+   "chematic_smarts": "[#6]-[#6]-[#6]-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    912,
+    913
+   ]
+  },
+  {
+   "smiles": [
+    "CCS(=O)(=O)N1CCC(C(=O)N(Cc2ccccc2)c2ccccc2)CC1",
+    "Cc1ccc(CN2CCC[C@]3(C(=O)O)CN(C)C[C@@H]3C2)s1"
+   ],
+   "rdkit_s": 0.0044,
+   "rdkit": [
+    17,
+    16
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0019,
+   "chematic_complete": true,
+   "chematic": [
+    17,
+    16
+   ],
+   "chematic_smarts": "[#6]-,:[#6]:[#6]:[#6]:[#6]-[#6]-[#7](-[#6]-,:[#6]-,:[#6])-[#6]-[#6](-[#6])-[#6]-[#6]-[#7]-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    914,
+    915
+   ]
+  },
+  {
+   "smiles": [
+    "CC(=O)NC(C)COc1ccc(Oc2ccc(OC(C)C)cn2)cc1",
+    "COc1ccc(NC(=O)c2cncc(Br)c2)c([N+](=O)[O-])c1"
+   ],
+   "rdkit_s": 0.0013,
+   "rdkit": [
+    8,
+    8
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0004,
+   "chematic_complete": true,
+   "chematic": [
+    8,
+    8
+   ],
+   "chematic_smarts": "[#6]-[#8]-[#6]:1:[#6]:[#6]:[#6]:[#6]:[#6]1",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    916,
+    917
+   ]
+  },
+  {
+   "smiles": [
+    "N#Cc1ccc(-c2cc(NC(=O)CC(F)(F)F)cc3ncnn23)cc1",
+    "COc1ccc(/C=C/C(=O)c2ccc(O)c(/N=N/c3ccc(S(N)(=O)=O)cc3)c2)c(OC)c1"
+   ],
+   "rdkit_s": 0.0037,
+   "rdkit": [
+    9,
+    8
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0017,
+   "chematic_complete": true,
+   "chematic": [
+    9,
+    8
+   ],
+   "chematic_smarts": "[#6]-,:[#6](:,-[#6]:,-[#6]):[#6]:[#6]:[#6]-,:[#6]:,-[#7]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    918,
+    919
+   ]
+  },
+  {
+   "smiles": [
+    "CCOCCCNC(=O)c1nn(CC)cc1Br",
+    "Cc1ccccc1-c1cc2ccccc2nc1CNC(=O)c1cncnc1N"
+   ],
+   "rdkit_s": 0.0005,
+   "rdkit": [
+    9,
+    8
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0002,
+   "chematic_complete": true,
+   "chematic": [
+    9,
+    8
+   ],
+   "chematic_smarts": "[#6]-,:[#6]-[#6]-[#7]-[#6]-[#6](:[#7]):[#6]:,-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    920,
+    921
+   ]
+  },
+  {
+   "smiles": [
+    "O=C(Nc1ccccc1C(=O)NCc1ccco1)c1ccco1",
+    "C[C@@H](Nc1cc(=O)n(C)c2ccc(Nc3ccnc(Cl)c3C#N)cc12)C(=O)NC1CCCC1"
+   ],
+   "rdkit_s": 0.0048,
+   "rdkit": [
+    14,
+    14
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0014,
+   "chematic_complete": true,
+   "chematic": [
+    14,
+    14
+   ],
+   "chematic_smarts": "[#8]=[#6](-,:[#7]-,:[#6]:1:[#6]:[#6]:[#6]:[#6]:[#6]1-,:[#6]-[#7]-[#6]-[#6])-,:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    922,
+    923
+   ]
+  },
+  {
+   "smiles": [
+    "CC(=O)N[C@@H](CCCNC(=N)N)C(=O)N[C@H]1CCCNC(=O)CC[C@@H](C(N)=O)NC(=O)[C@H](Cc2c[nH]c3ccccc23)NC(=O)[C@H](CCCNC(=N)N)NC(=O)[C@@H](Cc2ccccc2Cl)NC(=O)[C@H](CCC(N)=O)NC1=O",
+    "Cc1cccc(NC(=O)Nc2ccc(-c3csc4c(-c5cccnc5)cnc(N)c34)cc2)c1"
+   ],
+   "rdkit_s": 0.0189,
+   "rdkit": [
+    18,
+    17
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0056,
+   "chematic_complete": true,
+   "chematic": [
+    18,
+    17
+   ],
+   "chematic_smarts": "[#6](:[#6]:[#6]:[#6](-[#6]:,-[#6]:,-[#6]:,-[#7]:,-[#6]:,-[#6]-[#6]:,-[#6]:,-[#7]:,-[#6]:,-[#6]:,-[#6]):[#6]):[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    924,
+    925
+   ]
+  },
+  {
+   "smiles": [
+    "C#CCn1c(-c2ccc(Cl)cc2)cc(-c2ccc(Cl)cc2)c(C#N)c1=O",
+    "CCCC[C@H](NC(C)=O)C(=O)N[C@H]1CC(=O)NCCCC[C@@H](C(N)=O)NC(=O)[C@H](Cc2c[nH]c3ccccc23)NC(=O)[C@@H]2CCCCN2C(=O)[C@H](Cc2ccc(-c3ccccc3)cc2)NC(=O)[C@@H]2CCCN2C1=O"
+   ],
+   "rdkit_s": 0.01,
+   "rdkit": [
+    17,
+    17
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0036,
+   "chematic_complete": true,
+   "chematic": [
+    17,
+    17
+   ],
+   "chematic_smarts": "[#6]-[#6]-[#7](:,-[#6](-[#6]:,-[#6]):,-[#6]):,-[#6](:,-[#6]:,-[#6]-[#6]:1:[#6]:[#6]:[#6]:[#6]:[#6]1)=[#8]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    926,
+    927
+   ]
+  },
+  {
+   "smiles": [
+    "CNc1cc(Nc2cccn([C@H]3CC[C@@H]3O)c2=O)nc2c(C(=O)N[C@@H]3CC[C@@]3(C)OC)cnn12",
+    "CS(=O)(=O)c1cccc([C@H](CO)NC(=O)c2cc(S(F)(F)(F)(F)F)ccc2Oc2ccccc2)c1"
+   ],
+   "rdkit_s": 0.0058,
+   "rdkit": [
+    12,
+    11
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0021,
+   "chematic_complete": true,
+   "chematic": [
+    12,
+    11
+   ],
+   "chematic_smarts": "[#6]:,-[#6]-[#6](-[#6]-[#8])-[#7]-,:[#6](=[#8])-,:[#6]:[#6]:[#6]:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    928,
+    929
+   ]
+  },
+  {
+   "smiles": [
+    "C[C@@H](N1CCn2nc(-c3ccc(F)nc3)nc2C1)[C@](O)(Cn1cncn1)c1ccc(F)cc1F",
+    "Cc1ccc(NS(=O)(=O)c2ccc(C(C)(C)C)cc2)cc1O"
+   ],
+   "rdkit_s": 0.0011,
+   "rdkit": [
+    9,
+    9
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0009,
+   "chematic_complete": true,
+   "chematic": [
+    9,
+    9
+   ],
+   "chematic_smarts": "[#6]:1:[#6]:[#6]:[#6](:[#6]:[#6]1)-[#6](-[#6])-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    930,
+    931
+   ]
+  },
+  {
+   "smiles": [
+    "Cc1nn(-c2ccccc2)c(C)c1C(=O)NCc1ccccc1F",
+    "CC(C)C[C@H](NC(=O)CNC(=O)[C@H](CC(C)C)NC(=O)[C@@H]1CCCN1C(=O)C(N)Cc1ccc(N(CCCl)CCCl)cc1)C(=O)N[C@@H](C)C(=O)NCC(=O)NCC(P(=O)(O)O)P(=O)(O)O"
+   ],
+   "rdkit_s": 0.0022,
+   "rdkit": [
+    12,
+    11
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0013,
+   "chematic_complete": true,
+   "chematic": [
+    12,
+    11
+   ],
+   "chematic_smarts": "[#6]-[#6]:,-[#6]:,-[#6](:,-[#7]-[#6]:,-[#6]:,-[#6]:,-[#6]:[#6]:[#6])-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    932,
+    933
+   ]
+  },
+  {
+   "smiles": [
+    "CCN(CC)CCOc1ccc2cc3ccc(OCCN(CC)CC)c(Cl)c3nc2c1Cl",
+    "Cc1nc(N)sc1CCCNC(=N)NC(=O)C[C@H](C)c1ccccc1"
+   ],
+   "rdkit_s": 0.0006,
+   "rdkit": [
+    11,
+    10
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0005,
+   "chematic_complete": true,
+   "chematic": [
+    11,
+    10
+   ],
+   "chematic_smarts": "[#6]-,:[#7]-,:[#6]-,:[#6]-,:[#6]-,:[#6]:[#6]:[#6]:[#6]:[#6]:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    934,
+    935
+   ]
+  },
+  {
+   "smiles": [
+    "C[C@@H]1CN(c2nnc(C(F)(F)F)o2)CCN1c1ncc(OCc2ccncc2C#N)cn1",
+    "Nc1nccc(-c2c(-c3ccc(F)cc3)nc3cc(C4CCN(Cc5ccccc5)CC4)ccn23)n1"
+   ],
+   "rdkit_s": 0.0032,
+   "rdkit": [
+    14,
+    13
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0008,
+   "chematic_complete": true,
+   "chematic": [
+    14,
+    13
+   ],
+   "chematic_smarts": "[#6]-,:[#6]-,:[#6]-,:[#7](-,:[#6]:[#7])-,:[#6]-[#6]-,:[#7]-,:[#6](:[#7]:[#6]:[#6]):,-[#7]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    936,
+    937
+   ]
+  },
+  {
+   "smiles": [
+    "NC(=O)c1ccccc1NCc1cccc(NC(=O)Cc2cccc(Cl)c2)c1",
+    "CN(Cc1ccc2cccc(Cl)c2n1)[C@@H]1CCCC[C@@H]1O"
+   ],
+   "rdkit_s": 0.0033,
+   "rdkit": [
+    16,
+    16
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0012,
+   "chematic_complete": true,
+   "chematic": [
+    16,
+    16
+   ],
+   "chematic_smarts": "[#7](-[#6]-[#6]:,-[#6]:[#6]:[#6]:[#6]:[#6](:[#6])-[#17])-[#6]-,:1-,:[#6]-,:[#6]-,:[#6]-,:[#6]-,:[#6]1",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    938,
+    939
+   ]
+  },
+  {
+   "smiles": [
+    "CCCCC(NC(=O)c1[nH]c2c(c1C)C(=O)CC(C)(C)C2)C(=O)Nc1ccc(C)cc1",
+    "O=c1oc(COc2ccc(Cl)cc2)nc2cccc(Cl)c12"
+   ],
+   "rdkit_s": 0.0005,
+   "rdkit": [
+    11,
+    10
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0004,
+   "chematic_complete": true,
+   "chematic": [
+    11,
+    10
+   ],
+   "chematic_smarts": "[#8]=[#6]:,-[#6](:[#6]):[#6](:[#7]:[#6]-[#6]):,-[#6]:,-[#6]:,-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    940,
+    941
+   ]
+  },
+  {
+   "smiles": [
+    "CCn1cc(/C=C/C(=O)N[C@@H]2C[C@@H]3CC[C@H]2N3C#N)c2cc(Cl)cnc21",
+    "NS(=O)(=O)c1cccc(C(=O)NC2CCSc3ccccc32)c1"
+   ],
+   "rdkit_s": 0.0027,
+   "rdkit": [
+    10,
+    9
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.001,
+   "chematic_complete": true,
+   "chematic": [
+    10,
+    9
+   ],
+   "chematic_smarts": "[#6]:[#6]:[#6]:[#6]:[#6](-,:[#6]-,:[#7]-[#6]-[#6]):,-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    942,
+    943
+   ]
+  },
+  {
+   "smiles": [
+    "COc1ccc(C(O)C2=C3C=C[C@@H]4C[C@@]3(OC2=O)[C@H]2CCCCN42)cc1",
+    "COc1cccc([C@@]2(O)CC[C@@H]3CN(C(=O)c4ccn(C)n4)C[C@@H]32)c1"
+   ],
+   "rdkit_s": 0.0264,
+   "rdkit": [
+    13,
+    12
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0057,
+   "chematic_complete": true,
+   "chematic": [
+    13,
+    12
+   ],
+   "chematic_smarts": "[#6]-[#8]-[#6](:,-[#6]:,-[#6]):,-[#6]:,-[#6]-[#6]-[#6]-[#6]-[#7]-[#6]-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    944,
+    945
+   ]
+  },
+  {
+   "smiles": [
+    "CC/C=C\\CCOC[C@H](COP(=O)([O-])OC)SC(=O)CCCCCCCCC.[Li+]",
+    "COc1cc(F)cc2c1nc(N)n1nc([C@@H]3CCCN(c4cnn(C(C)(C)C(C)O)c4)C3)nc21"
+   ],
+   "rdkit_s": 0.0004,
+   "rdkit": [
+    7,
+    6
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0004,
+   "chematic_complete": true,
+   "chematic": [
+    7,
+    6
+   ],
+   "chematic_smarts": "[#6]-,:[#6]-,:[#6]-,:[#6]-,:[#6]-,:[#6]-,:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    946,
+    947
+   ]
+  },
+  {
+   "smiles": [
+    "COCC(=O)N1CC(n2cc(C)c3c2C(c2ccc(Cl)cc2)N(c2cc(C)c4nnc(C)n4c2)C3=O)C1",
+    "CCc1ncc(S(=O)(=O)N[C@@]2(C#N)CC2(C)C)s1"
+   ],
+   "rdkit_s": 0.0003,
+   "rdkit": [
+    7,
+    6
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0003,
+   "chematic_complete": true,
+   "chematic": [
+    7,
+    6
+   ],
+   "chematic_smarts": "[#7]-,:[#6](-,:[#6])-[#6]-[#6](-,:[#6])-,:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    948,
+    949
+   ]
+  },
+  {
+   "smiles": [
+    "CCCCNCc1cc(Cl)c(OCCC)c(OCC)c1",
+    "CCCN(Cc1sc(Nc2c(Cl)cc(Cl)cc2Cl)nc1C(F)(F)F)CC1CCCCC1"
+   ],
+   "rdkit_s": 0.0007,
+   "rdkit": [
+    12,
+    12
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0002,
+   "chematic_complete": true,
+   "chematic": [
+    12,
+    12
+   ],
+   "chematic_smarts": "[#6]-[#6]-,:[#6]-[#6]-[#7]-[#6]-[#6]:,-1:,-[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6]1",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    950,
+    951
+   ]
+  },
+  {
+   "smiles": [
+    "CCc1c(-c2cccc3[nH]ccc23)[nH]c(C(=O)O)c1-c1cc([N+](=O)[O-])ccc1Cl",
+    "Cc1ccc2cccc(NC(=S)NC(=O)c3ccn(C)n3)c2n1"
+   ],
+   "rdkit_s": 0.0077,
+   "rdkit": [
+    13,
+    12
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0052,
+   "chematic_complete": true,
+   "chematic": [
+    13,
+    12
+   ],
+   "chematic_smarts": "[#6]-,:[#6](:[#6]:[#6]:[#6]:[#6]:,-[#6]:[#6]:[#6](-,:[#7]-,:[#6]):,-[#6]):,-[#7]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    952,
+    953
+   ]
+  },
+  {
+   "smiles": [
+    "C=CC(=O)N1CCC[C@@H](NC(=O)c2sc3nccc4c3c2NC(=O)N4c2cc(C)nc(-c3ccccc3)c2)C1",
+    "Clc1ccc2c(c1)C=Nc1c(NCc3ccccc3)ncnc1O2"
+   ],
+   "rdkit_s": 0.0008,
+   "rdkit": [
+    14,
+    14
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0007,
+   "chematic_complete": true,
+   "chematic": [
+    14,
+    14
+   ],
+   "chematic_smarts": "[#6](:[#6]-,:[#7]-,:[#6]-[#6]:1:[#6]:[#6]:[#6]:[#6]:[#6]1):[#6]:,-[#7]:,-[#6]:,-[#7]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    954,
+    955
+   ]
+  },
+  {
+   "smiles": [
+    "CC(C)C(C(=O)OC(C#N)c1cccc(Oc2ccccc2)c1)c1ccc(OC(F)F)cc1",
+    "Cc1noc(C)c1CN(C)c1ncnc2onc(C)c12"
+   ],
+   "rdkit_s": 0.0003,
+   "rdkit": [
+    7,
+    6
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0002,
+   "chematic_complete": true,
+   "chematic": [
+    7,
+    6
+   ],
+   "chematic_smarts": "[#6]-,:[#6]:[#6](:,-[#6](:,-[#8])-[#6])-,:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    956,
+    957
+   ]
+  },
+  {
+   "smiles": [
+    "Cn1c(SCc2ccc(F)cc2)nc2ccc(C(=O)NCc3ccccc3)cc21",
+    "Clc1ccccc1Nc1nc(Nc2cn[nH]c2)ncc1Cl"
+   ],
+   "rdkit_s": 0.0022,
+   "rdkit": [
+    10,
+    10
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0008,
+   "chematic_complete": true,
+   "chematic": [
+    10,
+    10
+   ],
+   "chematic_smarts": "[#6]:1:[#6]:[#6]:[#6]:[#6]:[#6]1-,:[#7]-,:[#6]:[#7]:,-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    958,
+    959
+   ]
+  },
+  {
+   "smiles": [
+    "Cc1cc(Br)cnc1N(C)CCN1CCCC1=O",
+    "O=C(O)c1ccc(N/N=C/c2ccc(-c3ccccc3)cc2)cc1"
+   ],
+   "rdkit_s": 0.0005,
+   "rdkit": [
+    7,
+    6
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0004,
+   "chematic_complete": true,
+   "chematic": [
+    7,
+    6
+   ],
+   "chematic_smarts": "[#6]-[#6](:[#6]:[#6]:[#6]:,-[#7]):[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    960,
+    961
+   ]
+  },
+  {
+   "smiles": [
+    "O=S(=O)(Nc1nccn2ccnc12)c1ccc(F)c(Cl)c1",
+    "N[C@@H]1CCCC[C@@H]1Nc1ccn2ncc(C(=O)Nc3cnn(-c4cccnc4)c3)c2n1"
+   ],
+   "rdkit_s": 0.0009,
+   "rdkit": [
+    9,
+    8
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0004,
+   "chematic_complete": true,
+   "chematic": [
+    9,
+    8
+   ],
+   "chematic_smarts": "[#7]-[#6]:[#6]:[#7]:,-[#6]:[#6]:[#7]:[#6]:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    962,
+    963
+   ]
+  },
+  {
+   "smiles": [
+    "COc1oc(=O)c2cc(NC(=O)[C@H](Cc3c[nH]c4ccccc34)NC(=O)OC(C)(C)C)ccc2c1Cl",
+    "OCCNc1nc(N2CCCCC2)c2nc(NCCO)nc(N3CCCCC3)c2n1"
+   ],
+   "rdkit_s": 0.0035,
+   "rdkit": [
+    12,
+    11
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0009,
+   "chematic_complete": true,
+   "chematic": [
+    12,
+    11
+   ],
+   "chematic_smarts": "[#6]:,-[#7]:,-[#6]:,-[#6]:,-[#6]:[#6]-,:[#7]-,:[#6]-,:[#6]-,:[#6]-,:[#6]-,:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    964,
+    965
+   ]
+  },
+  {
+   "smiles": [
+    "C=CC(/C=C/c1ccc(OC)cc1)c1cccc(OC)c1",
+    "C=CC(=O)Nc1cccc(Nc2cc(Nc3cccc(Br)c3)ncn2)c1"
+   ],
+   "rdkit_s": 0.0005,
+   "rdkit": [
+    6,
+    6
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0006,
+   "chematic_complete": true,
+   "chematic": [
+    6,
+    6
+   ],
+   "chematic_smarts": "[#6]:1:[#6]:[#6]:[#6]:[#6]:[#6]1",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    966,
+    967
+   ]
+  },
+  {
+   "smiles": [
+    "N#Cc1cccc(-c2n[nH]c3c2CN(c2ccc(-c4ccccc4)nn2)CC3)c1",
+    "CN1CCc2ccc(Nc3nnc(-c4cc(-c5cccnc5)cc(C(F)(F)F)c4)o3)cc2C1"
+   ],
+   "rdkit_s": 0.0228,
+   "rdkit": [
+    19,
+    19
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0083,
+   "chematic_complete": true,
+   "chematic": [
+    19,
+    19
+   ],
+   "chematic_smarts": "[#6]:,-[#6]:,-[#6](:[#6]:[#6])-,:[#6]:[#6]-,:[#6]-[#7]-[#6]:[#7]:[#7]:[#6]-[#6]:1:[#6]:[#6]:[#6]:[#6]:[#6]1",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    968,
+    969
+   ]
+  },
+  {
+   "smiles": [
+    "NC1=N[C@@]2(c3cc(NC(=O)c4cnc(OCF)cn4)ccc3F)CO[C@@H](CF)C[C@H]2CC1(F)F",
+    "CN(C)Cc1ccccc1Sc1cccc(C(F)(F)F)c1"
+   ],
+   "rdkit_s": 0.0009,
+   "rdkit": [
+    9,
+    8
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0008,
+   "chematic_complete": true,
+   "chematic": [
+    9,
+    8
+   ],
+   "chematic_smarts": "[#6]-[#7]-[#6]-,:[#6]:[#6]:,-[#6]:,-[#6]:,-[#6]:,-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    970,
+    971
+   ]
+  },
+  {
+   "smiles": [
+    "O=C(c1cccs1)N1CCN(Cc2ccccc2[N+](=O)[O-])CC1",
+    "C[C@H]1C/C=C\\[C@H](O)[C@@H]2CC[C@H]2CN2C[C@@]3(CCCc4cc(Cl)ccc43)COc3ccc(cc32)[C@](O)(C(=O)O)CC(=O)N1C"
+   ],
+   "rdkit_s": 0.0016,
+   "rdkit": [
+    12,
+    12
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0009,
+   "chematic_complete": true,
+   "chematic": [
+    12,
+    12
+   ],
+   "chematic_smarts": "[#6]-[#6]-[#7](-[#6]-[#6]:,-1:,-[#6]:,-[#6]:,-[#6]:,-[#6]:[#6]1)-[#6]-,:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    972,
+    973
+   ]
+  },
+  {
+   "smiles": [
+    "N#CCc1ccc(Nc2ncnc3ccc(-c4ccncc4)cc23)cc1",
+    "CCOc1ccccc1Nc1nnc(SCc2ccc(C(=O)OC)o2)s1"
+   ],
+   "rdkit_s": 0.0004,
+   "rdkit": [
+    9,
+    9
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0004,
+   "chematic_complete": true,
+   "chematic": [
+    9,
+    9
+   ],
+   "chematic_smarts": "[#6]:1:[#6]:[#6]:[#6]:[#6]:[#6]1-[#7]-[#6]:[#7]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    974,
+    975
+   ]
+  },
+  {
+   "smiles": [
+    "c1cc(O[C@@H]2CCNC2)c2nc(-c3nnc4ccccn34)ccc2c1",
+    "COc1nc(N2CCC(Nc3cccc(-c4nnn[nH]4)c3)C2=O)ccc1-c1cn[nH]c1"
+   ],
+   "rdkit_s": 0.0086,
+   "rdkit": [
+    18,
+    18
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0012,
+   "chematic_complete": true,
+   "chematic": [
+    18,
+    18
+   ],
+   "chematic_smarts": "[#6]:1:[#6]:[#6]:[#6](:[#6]:[#6]1):,-[#7]:,-[#6](-[#6]:,-[#7]:,-[#6](:[#7]):[#6]:[#6]:[#6]:[#6]):,-[#6]:,-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    976,
+    977
+   ]
+  },
+  {
+   "smiles": [
+    "COc1ccccc1CNCCCCCCCCCCCCN(C)CCSSCCN(C)CCCCCCCCCCCCNCc1ccccc1OC",
+    "CN1C=C(C(N)=O)[C@@H]2C[C@H](O)[C@@](NC(=O)CS(N)(=O)=O)(C(=O)O)[C@@H]2C1"
+   ],
+   "rdkit_s": 0.0028,
+   "rdkit": [
+    11,
+    10
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0016,
+   "chematic_complete": true,
+   "chematic": [
+    11,
+    10
+   ],
+   "chematic_smarts": "[#6]-[#7](-[#6])-[#6]-[#6]-[#6]-[#6]-[#6]-[#6]-[#6]-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    978,
+    979
+   ]
+  },
+  {
+   "smiles": [
+    "CCc1nc(C#N)cc(N2C3CCC2CN(C(=O)OC(C)(C)C)C3)n1",
+    "CCN(CC)c1ccc([N+](=O)[O-])c(NC(c2ccccc2)c2ccccc2)c1"
+   ],
+   "rdkit_s": 0.0042,
+   "rdkit": [
+    14,
+    13
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0011,
+   "chematic_complete": true,
+   "chematic": [
+    14,
+    13
+   ],
+   "chematic_smarts": "[#6]-[#6]:,-[#7]:,-[#6](-,:[#6]):[#6]:[#6]-[#7]-[#6](-[#6]-,:[#6]-,:[#6]-,:[#6])-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    980,
+    981
+   ]
+  },
+  {
+   "smiles": [
+    "CCc1ccc(-c2cn(CC3CCOCC3)cc(C(=O)Nc3ccc(-c4cc(-c5ccc(OC)c(OC)c5)ccc4N)cc3)c2=O)cc1",
+    "NC(=O)COC(=O)c1ccccc1"
+   ],
+   "rdkit_s": 0.0004,
+   "rdkit": [
+    9,
+    8
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0002,
+   "chematic_complete": true,
+   "chematic": [
+    9,
+    8
+   ],
+   "chematic_smarts": "[#6]-[#8]-[#6]-,:[#6]:[#6]:[#6]:,-[#6]:[#6]:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    982,
+    983
+   ]
+  },
+  {
+   "smiles": [
+    "O=S(=O)(c1ccc2c(c1)OCCCO2)N1CCCCCC1",
+    "CCOc1ccc(C(=O)Nc2ccc3nc(SCC(=O)N4CCc5ccccc54)sc3c2)cc1"
+   ],
+   "rdkit_s": 0.0016,
+   "rdkit": [
+    9,
+    9
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0007,
+   "chematic_complete": true,
+   "chematic": [
+    9,
+    9
+   ],
+   "chematic_smarts": "[#6]:1:[#6]:[#6]:[#6]:[#6](:[#6]1)-[#8]-[#6]-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    984,
+    985
+   ]
+  },
+  {
+   "smiles": [
+    "COc1ccccc1-c1cn(C)c2ncnc(N)c12",
+    "Nc1nnc(CCSCCc2nnc(NC(=O)Cc3ccccc3)s2)s1"
+   ],
+   "rdkit_s": 0.0042,
+   "rdkit": [
+    11,
+    11
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.001,
+   "chematic_complete": true,
+   "chematic": [
+    11,
+    11
+   ],
+   "chematic_smarts": "[#6]:1:[#6]:[#6]:[#6]:[#6]:[#6]1-[#6]:,-[#6]:,-[#7]:,-[#6]:[#7]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    986,
+    987
+   ]
+  },
+  {
+   "smiles": [
+    "CCCCCC[N+](C)(C)CCCN1C(=O)c2ccccc2C1=O",
+    "CCC1NC(N)=Nc2ccc(Cl)c(Cl)c21"
+   ],
+   "rdkit_s": 0.0006,
+   "rdkit": [
+    9,
+    9
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0004,
+   "chematic_complete": true,
+   "chematic": [
+    9,
+    9
+   ],
+   "chematic_smarts": "[#6](-[#7]-[#6])-[#6]:1:[#6]:[#6]:[#6]:[#6]:[#6]1",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    988,
+    989
+   ]
+  },
+  {
+   "smiles": [
+    "Cc1ccoc1C(=O)Nc1cccc2oc(C(F)(F)F)nc12",
+    "COc1ccc2c(O[C@@H]3C[C@H]4C(=O)N[C@]5(C(=O)O)C[C@H]5/C=C\\CCCCCN(C)C(=O)N4C3)cc(-c3ccccc3)nc2c1"
+   ],
+   "rdkit_s": 0.0058,
+   "rdkit": [
+    16,
+    15
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0015,
+   "chematic_complete": true,
+   "chematic": [
+    16,
+    15
+   ],
+   "chematic_smarts": "[#6](:[#6]:[#6]:,-[#8]):[#6]-,:[#6]-,:[#7]-,:[#6](:,-[#6]:[#6]:[#6]):[#6]:[#6]:,-[#8]:,-[#6]-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    990,
+    991
+   ]
+  },
+  {
+   "smiles": [
+    "CCOC(=O)[C@]1(c2ccccc2)N=C(c2ccccc2)N(C(=O)c2ccccc2)[C@@H]1c1ccccc1",
+    "COC(CCN(Cc1ccccc1)C(C)C)c1ccc2ccccc2c1"
+   ],
+   "rdkit_s": 0.006,
+   "rdkit": [
+    18,
+    18
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0016,
+   "chematic_complete": true,
+   "chematic": [
+    18,
+    18
+   ],
+   "chematic_smarts": "[#6](-,:[#6]-[#6]-[#7](-[#6]-[#6]:1:[#6]:[#6]:[#6]:[#6]:[#6]1)-[#6](-[#6])-[#6])-,:[#6]:[#6]:[#6]:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    992,
+    993
+   ]
+  },
+  {
+   "smiles": [
+    "COc1cc(CNCc2ccccn2)ccc1OCC(=O)NC1CCCCC1",
+    "COc1ccc(/C=C(/NC(=O)c2ccco2)C(=O)N2CCc3ccccc32)cc1OC"
+   ],
+   "rdkit_s": 0.0041,
+   "rdkit": [
+    15,
+    14
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0014,
+   "chematic_complete": true,
+   "chematic": [
+    15,
+    14
+   ],
+   "chematic_smarts": "[#6]:,-[#6]:,-[#6](-,:[#6]-[#7]-[#6]-[#6]:,-[#7]:,-[#6]:,-[#6]:[#6]:[#6]):[#6]:[#6]:[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    994,
+    995
+   ]
+  },
+  {
+   "smiles": [
+    "CC(C)Oc1ccccc1N1CCN(Cc2cc(CN3CCCC3=O)no2)CC1",
+    "CCOC(=O)c1nc(Nc2ccc(C(C)=O)cc2)c2ccccc2n1"
+   ],
+   "rdkit_s": 0.0026,
+   "rdkit": [
+    10,
+    9
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.001,
+   "chematic_complete": true,
+   "chematic": [
+    10,
+    9
+   ],
+   "chematic_smarts": "[#6](-[#7]-[#6]:,-[#6]:[#6]:[#6]-[#6]):,-[#6]:,-[#6]:,-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    996,
+    997
+   ]
+  },
+  {
+   "smiles": [
+    "CC(C)(C)n1cc(C#N)cc1NC(=O)CCS(=O)(=O)C1CCCC1",
+    "CO[C@H](C)c1ncc(NC(=O)c2cnn(-c3ccc(F)c4nccn34)c2C(F)(F)F)cc1Cl"
+   ],
+   "rdkit_s": 0.002,
+   "rdkit": [
+    12,
+    11
+   ],
+   "rdkit_complete": true,
+   "chematic_s": 0.0009,
+   "chematic_complete": true,
+   "chematic": [
+    12,
+    11
+   ],
+   "chematic_smarts": "[#6]-,:[#6]-,:[#7](:[#6]:[#6]-,:[#6]):[#6](:[#6])-[#7]-,:[#6]-,:[#6]-[#6]",
+   "witness": true,
+   "status": "match",
+   "rows": [
+    998,
+    999
+   ]
+  }
+ ]
+}
