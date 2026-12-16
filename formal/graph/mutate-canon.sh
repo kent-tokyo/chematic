@@ -3,8 +3,11 @@
 # SMILES (crates/chematic-smiles/src/canonical/), each of which must be caught.
 #   morgan: write from plain Morgan ranks, skipping the individualize-refine
 #           search, so ties are broken by input atom order (NOT_INVARIANT);
-#   charge: a +1 charge is not written (both bracket-atom writers) (the string parses back to another
-#           molecule: NOT_ISO).
+#   charge: a +1 charge is not written in either bracket-atom writer (the
+#           string parses back to another molecule: NOT_ISO);
+#   parity: the stored chirality tag is written as is, without correcting
+#           it for the order the writer lists the neighbours in (NOT_STEREO);
+#   at:     `@` is written as `@@` (NOT_STEREO).
 # The source files are restored on exit; the script refuses to run if they
 # have local edits.
 set -euo pipefail
@@ -20,7 +23,7 @@ cp "$writer" "$backup/writer.rs"
 trap 'cp "$backup/core.rs" "$core"; cp "$backup/writer.rs" "$writer"; rm -rf "$backup"' EXIT
 
 status=0
-for mutant in morgan charge; do
+for mutant in morgan charge parity at; do
   cp "$backup/core.rs" "$core"
   cp "$backup/writer.rs" "$writer"
   python3 - "$core" "$writer" "$mutant" <<'PY'
@@ -36,10 +39,23 @@ if mutant == "morgan":
         return (ranks, s);
     }
 """
-else:
+elif mutant == "charge":
     path = writer
     old = "                1 => self.out.push('+'),\n"
     new = "                1 => {} // MUTANT\n"
+elif mutant == "parity":
+    path = writer
+    old = """        let stored = self.mol.atom(atom).chirality;
+        if stored == Chirality::None {"""
+    new = """        let stored = self.mol.atom(atom).chirality;
+        if true {
+            return stored; // MUTANT
+        }
+        if stored == Chirality::None {"""
+else:
+    path = writer
+    old = "                Chirality::CounterClockwise => self.out.push('@'),\n"
+    new = "                Chirality::CounterClockwise => self.out.push_str(\"@@\"), // MUTANT\n"
 text = open(path).read()
 assert text.count(old) >= 1, f"{mutant}: site not found"
 open(path, "w").write(text.replace(old, new))
@@ -48,7 +64,7 @@ PY
   out="$("$CARGO_TARGET_DIR/release/graph-diff-harness" canon 1 500 \
     | "$here/lean/.lake/build/bin/graph-check" canon || true)"
   echo "$out" | tail -1
-  if grep -q "^\(NOT_INVARIANT\|NOT_ISO_G_TO_P\|NOT_ISO_P_TO_G\) " <<<"$out"; then
+  if grep -q "^\(NOT_INVARIANT\|NOT_ISO_[A-Z_]*\|NOT_STEREO_[A-Z_]*\) " <<<"$out"; then
     echo "mutant '$mutant' killed"
   else
     echo "mutant '$mutant' survived" >&2

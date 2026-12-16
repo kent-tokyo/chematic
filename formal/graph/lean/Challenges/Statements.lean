@@ -9,6 +9,7 @@ import Graph.BondMatch
 import Graph.Ring
 import Graph.CycleSpace
 import Graph.Canon
+import Graph.CanonStereo
 
 /-!
 # Frozen statements of the main graph theorems
@@ -160,5 +161,16 @@ def sameCanon_iso : Prop :=
     checkIso G P f = true → checkIso P H g = true → IsIso G H (g ∘ f)
 
 end Canon
+
+section CanonStereo
+open _root_.Graph.Canon _root_.Graph.CanonStereo
+
+def sameCanonStereo_iso : Prop :=
+  ∀ {G H P : LGraph} {cG cH cP : List Center} {f g : Nat → Nat},
+    checkIso G P f = true → checkIso P H g = true →
+    checkStereo cG cP f P.atoms.length = true → checkStereo cP cH g H.atoms.length = true →
+    IsIso G H (g ∘ f) ∧ StereoIso cG cH (g ∘ f)
+
+end CanonStereo
 
 end Challenges.Graph

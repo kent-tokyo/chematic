@@ -10,6 +10,7 @@ import Graph.BondMatch
 import Graph.Ring
 import Graph.CycleSpace
 import Graph.Canon
+import Graph.CanonStereo
 /-!
 # Differential checker
 
@@ -792,10 +793,12 @@ def gf2Inverse (A : Array (Array Bool)) : Option (Array (Array Bool)) := Id.run 
 One line per written variant (a renumbering of a molecule):
 
     id variant | smiles | G labels | G bonds (u v label) | P labels | P bonds | order
+      | G centers | P centers
 
 `P` is the graph Rust parses back from the canonical string and `order[k]`
 the atom of `G` written `k`-th (atom `k` of `P`). Both certificates
-`G → P` and `P → G` must pass `Canon.checkIso` (sound: `checkIso_sound`), and
+`G → P` and `P → G` must pass `Canon.checkIso` (sound: `checkIso_sound`) and
+`CanonStereo.checkStereo` (tetrahedral centers, sound: `checkStereo_sound`), and
 every variant of one molecule must give the same string. -/
 
 def lgraph (labels bonds : String) : Option Canon.LGraph := do
@@ -805,9 +808,16 @@ def lgraph (labels bonds : String) : Option Canon.LGraph := do
     | _ => none
   return { atoms := nums (words labels), bonds := ← triples (nums (words bonds)) }
 
+/-- Centers field: `atom tag l1 l2 l3 l4 ,` repeated. -/
+def centers (field : String) : Option (List CanonStereo.Center) :=
+  if (words field).contains "UNSUPPORTED" then none else
+  ((field.splitOn ",").map (nums ∘ words)).filter (· ≠ []) |>.mapM fun
+    | [a, t, l1, l2, l3, l4] => some (a, [l1, l2, l3, l4], t == 1)
+    | _ => none
+
 open Graph.Canon in
-def judgeCanon (line : String) : Except String (String × String) := do
-  let [head, smi, gl, gb, pl, pb, ord] := line.splitOn "|" | throw s!"BAD_INPUT {line}"
+def judgeCanon (line : String) : Except String (String × String × Nat) := do
+  let [head, smi, gl, gb, pl, pb, ord, gc, pc] := line.splitOn "|" | throw s!"BAD_INPUT {line}"
   let id := (words head).headD ""
   let smi := smi.trimAscii.toString
   let (some G, some P) := (lgraph gl gb, lgraph pl pb) | throw s!"BAD_INPUT {id}"
@@ -818,7 +828,10 @@ def judgeCanon (line : String) : Except String (String × String) := do
   let g : Nat → Nat := fun k => order.getD k 0
   if !checkIso G P f then throw s!"NOT_ISO_G_TO_P {words head}"
   if !checkIso P G g then throw s!"NOT_ISO_P_TO_G {words head}"
-  return (id, smi)
+  let (some cG, some cP) := (centers gc, centers pc) | throw s!"BAD_INPUT {id} (centers)"
+  if !CanonStereo.checkStereo cG cP f P.atoms.length then throw s!"NOT_STEREO_G_TO_P {words head}"
+  if !CanonStereo.checkStereo cP cG g G.atoms.length then throw s!"NOT_STEREO_P_TO_G {words head}"
+  return (id, smi, cG.length)
 
 def runCanon (lines : Array String) : IO UInt32 := do
   let mut bugs := 0
@@ -827,11 +840,13 @@ def runCanon (lines : Array String) : IO UInt32 := do
   let mut last : Option (String × String) := none
   let mut seen : Std.HashMap String String := {}
   let mut shared := 0
+  let mut stereoCenters := 0
   for line in lines do
     match judgeCanon line with
     | .error e => IO.println e; bugs := bugs + 1
-    | .ok (id, smi) =>
+    | .ok (id, smi, nc) =>
       variants := variants + 1
+      stereoCenters := stereoCenters + nc
       match last with
       | some (lid, lsmi) =>
         if lid == id then
@@ -844,7 +859,7 @@ def runCanon (lines : Array String) : IO UInt32 := do
         match seen.get? smi with
         | some other => if other != id then shared := shared + 1; seen := seen.insert smi id
         | none => seen := seen.insert smi id
-  IO.println s!"canon_molecules: {mols} variants: {variants} distinct_strings: {seen.size}"
+  IO.println s!"canon_molecules: {mols} variants: {variants} distinct_strings: {seen.size} tetrahedral_centers_checked: {stereoCenters}"
   IO.println s!"inputs sharing a string with another input (all certified isomorphic): {shared}"
   IO.println s!"BUGS: {bugs}"
   return if lines.isEmpty || bugs > 0 then 1 else 0

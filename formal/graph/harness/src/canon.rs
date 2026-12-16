@@ -4,23 +4,53 @@
 //! One line per variant: `id variant | smiles | G labels | G bonds |
 //! P labels | P bonds | order`, where `P` is the graph parsed back from the
 //! canonical string and `order[k]` the atom of `G` written `k`-th.
-//! Stage 1 covers molecules without stereo (no tetrahedral or other atom
-//! chirality, no `/` `\` bond directions).
+//! Two trailing fields give the tetrahedral centers of `G` and `P` as
+//! `atom tag l1 l2 l3 l4 ,` (`tag` 1 for `@@`; an implicit hydrogen is the
+//! center atom itself). Molecules with `/` `\\` bond directions, allene or
+//! non-tetrahedral stereo, or a center whose frame does not name four
+//! ligands are skipped.
 use std::io::{self, Write};
 
 use chematic_core::{
-    Atom, BondOrder, Chirality, Element, Molecule,
+    Atom, BondOrder, Chirality, Element, Molecule, STEREO_H_SENTINEL,
     molecule::{AtomIdx, MoleculeBuilder},
 };
 use chematic_smiles::canonical_smiles_with_atom_order;
 
 use super::{Rng, random_simple_edges};
 
-fn has_stereo(mol: &Molecule) -> bool {
-    mol.atoms().any(|(_, a)| a.chirality != Chirality::None)
-        || mol.bonds().any(|(bidx, b)| {
-            matches!(b.order, BondOrder::Up | BondOrder::Down) || mol.bond_direction(bidx).is_some()
-        })
+/// Tetrahedral centers `(atom, frame, tag)` as the chirality tags mean them,
+/// or `None` for stereo outside the model.
+fn centers(mol: &Molecule) -> Option<Vec<(u32, [u32; 4], bool)>> {
+    if mol.bonds().any(|(bidx, b)| {
+        matches!(b.order, BondOrder::Up | BondOrder::Down) || mol.bond_direction(bidx).is_some()
+    }) {
+        return None;
+    }
+    let mut out = Vec::new();
+    for (idx, atom) in mol.atoms() {
+        let clockwise = match atom.chirality {
+            Chirality::None => continue,
+            Chirality::Clockwise => true,
+            Chirality::CounterClockwise => false,
+            _ => return None,
+        };
+        if mol.is_allene_stereo(idx) {
+            return None;
+        }
+        let frame = mol.stereo_neighbor_order(idx)?;
+        let frame: Vec<u32> = frame
+            .iter()
+            .map(|&x| if x == STEREO_H_SENTINEL { idx.0 } else { x })
+            .collect();
+        let frame: [u32; 4] = frame.try_into().ok()?;
+        // The SMILES reader's trivalent-N convention for a center with one
+        // ring closure is stored flipped (see `Molecule`'s provenance notes).
+        let flip = mol.has_smiles_trivalent_nitrogen_parity(idx)
+            && mol.smiles_ring_closure_count(idx) == 1;
+        out.push((idx.0, frame, clockwise != flip));
+    }
+    Some(out)
 }
 
 /// Atom label: element, charge, total hydrogens, isotope, aromatic flag.
@@ -94,17 +124,41 @@ fn shuffled(rng: &mut Rng, mol: &Molecule) -> Molecule {
     b.build()
 }
 
+fn write_centers(
+    out: &mut impl Write,
+    centers: &Option<Vec<(u32, [u32; 4], bool)>>,
+) -> io::Result<()> {
+    match centers {
+        Some(cs) => {
+            for (atom, frame, tag) in cs {
+                write!(out, " {atom} {}", u8::from(*tag))?;
+                for x in frame {
+                    write!(out, " {x}")?;
+                }
+                write!(out, " ,")?;
+            }
+            Ok(())
+        }
+        None => write!(out, " UNSUPPORTED"),
+    }
+}
+
 fn emit_variant(out: &mut impl Write, id: &str, variant: usize, mol: &Molecule) -> io::Result<()> {
     let (smiles, order) = canonical_smiles_with_atom_order(mol);
     write!(out, "{id} {variant} | {smiles} |")?;
     write_graph(out, mol)?;
-    match chematic_smiles::parse(&smiles) {
-        Ok(parsed) => write_graph(out, &parsed)?,
-        Err(_) => write!(out, " PARSE_FAILED | |")?,
+    let parsed = chematic_smiles::parse(&smiles).ok();
+    match &parsed {
+        Some(p) => write_graph(out, p)?,
+        None => write!(out, " PARSE_FAILED | |")?,
     }
     for a in order {
         write!(out, " {}", a.0)?;
     }
+    write!(out, " |")?;
+    write_centers(out, &centers(mol))?;
+    write!(out, " |")?;
+    write_centers(out, &parsed.as_ref().and_then(centers))?;
     writeln!(out)
 }
 
@@ -116,15 +170,31 @@ fn emit_case(
     variants: usize,
 ) -> io::Result<()> {
     emit_variant(out, id, 0, mol)?;
+    let stereo = mol.atoms().any(|(_, a)| a.chirality != Chirality::None);
     for v in 1..=variants {
-        emit_variant(out, id, v, &shuffled(rng, mol))?;
+        // Stereo molecules are renumbered with `renumber_atoms`, which
+        // remaps the stereo frames; plain ones are rebuilt with shuffled bonds.
+        let variant = if stereo {
+            let mut perm: Vec<AtomIdx> = (0..mol.atom_count() as u32).map(AtomIdx).collect();
+            rng.shuffle(&mut perm);
+            mol.renumber_atoms(&perm).expect("a permutation renumbers")
+        } else {
+            shuffled(rng, mol)
+        };
+        emit_variant(out, id, v, &variant)?;
     }
     Ok(())
 }
 
 /// Highly symmetric and tie-heavy fixtures (canonical ranking must break
 /// ties consistently).
-const FIXTURES: [(&str, &str); 14] = [
+const FIXTURES: [(&str, &str); 20] = [
+    ("alanine", "N[C@@H](C)C(=O)O"),
+    ("implicit-h-first", "[C@H](F)(Cl)Br"),
+    ("ring-cis", "C[C@H]1CC[C@@H](C)CC1"),
+    ("ring-trans", "C[C@H]1CC[C@H](C)CC1"),
+    ("ring-closure-center", "[C@@]12(C)CCC1CC2"),
+    ("two-centers", "O[C@@H](C)[C@H](O)C"),
     ("benzene", "c1ccccc1"),
     ("naphthalene", "c1ccc2ccccc2c1"),
     ("cubane", "C12C3C4C1C5C2C3C45"),
@@ -190,7 +260,7 @@ pub(super) fn run(out: &mut impl Write, seed: u64, count: usize) -> io::Result<(
     Ok(())
 }
 
-/// Real molecules up to `limit` atoms, without stereo.
+/// Real molecules up to `limit` atoms, without stereo outside the model.
 pub(super) fn run_smiles(
     out: &mut impl Write,
     limit: usize,
@@ -198,7 +268,7 @@ pub(super) fn run_smiles(
 ) -> io::Result<()> {
     let mut rng = Rng(17);
     for (id, mol) in mols {
-        if mol.atom_count() <= limit && !has_stereo(mol) {
+        if mol.atom_count() <= limit && centers(mol).is_some() {
             emit_case(out, &mut rng, id, mol, 3)?;
         }
     }

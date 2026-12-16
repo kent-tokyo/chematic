@@ -61,7 +61,7 @@ for seed in 1 2; do
   echo "== canon: canonical SMILES of renumberings, certified isomorphic to the input, seed $seed (fixed cases + $canon_cases random molecules)"
   "$harness" canon "$seed" "$canon_cases" | "$check" canon || status=1
 done
-echo "== canon: real molecules without stereo (<= 80 atoms)"
+echo "== canon: real molecules, tetrahedral stereo included (<= 80 atoms)"
 "$harness" canon-smiles 80 \
   "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
   "$root/validation/rdkit_accuracy_split_v2/development.smi" \
@@ -101,7 +101,7 @@ if [ "${GRAPH_MUTANT:-1}" != 0 ]; then
   "$here/mutate-ring-atoms.sh" || status=1
   echo "== cycle-basis: mutation check (dependent ring, one ring short, scrambled ring)"
   "$here/mutate-cycle-basis.sh" || status=1
-  echo "== canon: mutation check (ties left to input order, +1 charge not written)"
+  echo "== canon: mutation check (ties left to input order, +1 charge dropped, chirality not corrected, @ as @@)"
   "$here/mutate-canon.sh" || status=1
 fi
 exit "$status"

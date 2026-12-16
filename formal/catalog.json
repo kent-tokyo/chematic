@@ -35,6 +35,7 @@
         "Graph.Ring",
         "Graph.CycleSpace",
         "Graph.Canon",
+        "Graph.CanonStereo",
         "Graph.Remap",
         "Challenges.Check"
       ]
@@ -1350,6 +1351,102 @@
       "role": "supporting",
       "area": "canon",
       "claim": "Isomorphisms of labelled graphs compose.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ]
+    },
+    {
+      "id": "canon.same_canon_stereo_iso",
+      "declaration": "Graph.CanonStereo.sameCanonStereo_iso",
+      "project": "graph",
+      "file": "Graph/CanonStereo.lean",
+      "role": "main",
+      "area": "canon",
+      "claim": "Two molecules whose canonical SMILES parse to the same graph, with checked certificates including stereo, are isomorphic with every tetrahedral configuration kept.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ],
+      "comparator": "Challenges.Graph.sameCanonStereo_iso"
+    },
+    {
+      "id": "canon.inv_map",
+      "declaration": "Graph.CanonStereo.inv_map",
+      "project": "graph",
+      "file": "Graph/CanonStereo.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "Relabelling a ligand list by an injective map changes its inversion parity by the number of pairs the map reverses.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ]
+    },
+    {
+      "id": "canon.flips_perm",
+      "declaration": "Graph.CanonStereo.flips_perm",
+      "project": "graph",
+      "file": "Graph/CanonStereo.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "The number of ligand pairs a map reverses does not depend on the order the ligands are listed in.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ]
+    },
+    {
+      "id": "canon.stereo_trans",
+      "declaration": "Graph.CanonStereo.stereo_trans",
+      "project": "graph",
+      "file": "Graph/CanonStereo.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "Tetrahedral configurations compose along isomorphisms.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ]
+    },
+    {
+      "id": "canon.check_stereo_sound",
+      "declaration": "Graph.CanonStereo.checkStereo_sound",
+      "project": "graph",
+      "file": "Graph/CanonStereo.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "The executable stereo check implies that every center maps to a center with the same configuration.",
       "level": "proved",
       "model_only": true,
       "rust": [

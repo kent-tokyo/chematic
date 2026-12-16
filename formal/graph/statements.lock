@@ -50,3 +50,8 @@ Graph.CycleSpace.comb_assoc 3f68f3ec2c5ef9a8 5
 Graph.Canon.sameCanon_iso a8657ab9c4bf7f31 12
 Graph.Canon.checkIso_sound bb0c8130d4917c09 12
 Graph.Canon.iso_trans 93ed93052dfd8755 10
+Graph.CanonStereo.sameCanonStereo_iso fc1e9444d29fd618 21
+Graph.CanonStereo.inv_map 3bd8407961292f79 5
+Graph.CanonStereo.flips_perm ca3dc342ce449bd5 4
+Graph.CanonStereo.stereo_trans e71f812276dee506 18
+Graph.CanonStereo.checkStereo_sound 807352450450b431 10
