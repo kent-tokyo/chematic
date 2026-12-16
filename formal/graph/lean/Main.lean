@@ -1,3 +1,4 @@
+import Std.Data.HashMap
 import Graph.Edit
 import Graph.Embed
 import Graph.Reach
@@ -5,8 +6,12 @@ import Graph.Maximum
 import Graph.Threshold
 import Graph.Screen
 import Graph.BondScreen
+import Graph.AtomScreen
 import Graph.BondMatch
 import Graph.Ring
+import Graph.CycleSpace
+import Graph.Canon
+import Graph.CanonStereo
 /-!
 # Differential checker
 
@@ -36,7 +41,8 @@ edit is judged on its own.
 ## `mcs`
 
     c <id>
-    exact                        compute optimum for default-options runs (≤6 atoms)
+    exact                        compute optimum for default-options runs (≤6 atoms);
+                                 runs named bonds-* use the bond-first optimum
     g <name>; ga <labels...>; gb <u> <v> <class> ...   input graphs
     cert <from> <to> <f...>        a planted embedding of graph `from` into `to`
     run <name> <first> <second> exh|lim
@@ -298,6 +304,9 @@ def connectedB (G : LGraph) : Bool := Id.run do
         seen := (seen.set u true).set v true
   return seen.all id
 
+/-- Runs with the bond-first objective (`McsObjective::BondCount`). -/
+def bondFirst (r : Run) : Bool := r.name.startsWith "bonds-"
+
 /-- Verdicts of one MCS case (bugs are upper case). Also returns the number of
 runs whose result was proved isomorphic to a planted graph and the number
 of exact comparisons. -/
@@ -347,7 +356,13 @@ def judgeMcs (c : McsCase) : List String × Nat × Nat := Id.run do
         let edges := q.bonds.map fun (u, v, _) => (u, v, 0)
         if !Maximum.connected vertices edges then
           out := out ++ [s!"DISCONNECTED {r.name}"]
-        if r.exhaustive then
+        if r.exhaustive && bondFirst r then
+          let (expectedBonds, expectedAtoms) := Maximum.bondOptimum g1 g2
+          let (atoms, bonds) := (q.atoms.length, q.bonds.length)
+          exactChecks := exactChecks + 1
+          if (bonds, atoms) != (expectedBonds, expectedAtoms) then
+            out := out ++ [s!"NON_OPTIMAL_BONDS {r.name} got {atoms}/{bonds}, expected {expectedAtoms}/{expectedBonds}"]
+        else if r.exhaustive then
           let (expectedAtoms, expectedBonds) := Maximum.optimum g1 g2
           let (atoms, bonds) := (q.atoms.length, q.bonds.length)
           exactChecks := exactChecks + 1
@@ -369,7 +384,8 @@ def judgeMcs (c : McsCase) : List String × Nat × Nat := Id.run do
           | some f =>
             if !checkEmbedding sq g f then out := out ++ [s!"SMARTS_INVALID_EMBEDDING {r.name} {lbl}"]
     else if q.atoms.length > 0 then out := out ++ [s!"smarts_err {r.name}"]
-    if r.exhaustive then
+    -- Atoms-first only: a bond-first result may rightly have fewer atoms.
+    if r.exhaustive && !bondFirst r then
       -- Best planted common subgraph of both inputs (lexicographic atoms, bonds).
       let cands := lower.filter (fun (_, b, _) => b == r.first) |>.filterMap fun (a, _, na, nb) =>
         if lower.any (fun (a', b', _) => a' == a && b' == r.second) then some (na, nb) else none
@@ -606,6 +622,76 @@ def runScreenBonds (lines : Array String) : IO UInt32 := do
   IO.println s!"BUGS: {bugs}"
   return if lines.isEmpty || bugs > 0 then 1 else 0
 
+/-! ## atom-screen
+
+A `features <masks>` line, then one case per line:
+`<id> <prepared> <perceived> | <mask value>* | <target props>* | <query bits> |
+<target bits> | <query atom, target atom>* accepted | <match certificate>`.
+-/
+
+def judgeAtomScreen (line : String) : List String := Id.run do
+  let fields := (line.splitOn "|").map words
+  let [[id, prepared, perceived], qLabels, tProps, qBits, tBits, acc, cert] := fields
+    | return [s!"BAD_INPUT {line}"]
+  let (some labels, some props, some accepted) :=
+      (parsePairs qLabels, some (nums tProps), parsePairs acc)
+    | return [s!"BAD_INPUT {id}"]
+  if props.length != tProps.length then return [s!"BAD_INPUT {id}"]
+  let rustQ := nums qBits
+  let rustT := nums tBits
+  let mut errors := []
+  if !sameSet rustQ (AtomScreen.requiredBits labels) then
+    errors := errors ++ [s!"QUERY_BITS {id} rust={rustQ} lean={(AtomScreen.requiredBits labels).eraseDups}"]
+  if !sameSet rustT (AtomScreen.offeredBits props) then
+    errors := errors ++ [s!"TARGET_BITS {id} rust={rustT} lean={(AtomScreen.offeredBits props).eraseDups}"]
+  -- The label must hold for every target atom the atom predicate accepts.
+  for (i, t) in accepted do
+    match labels[i]?, props[t]? with
+    | some q, some p =>
+      if !AtomScreen.consistent q p then
+        errors := errors ++ [s!"LABEL_NOT_NECESSARY {id} query_atom={i} target_atom={t}"]
+    | _, _ => errors := errors ++ [s!"BAD_INPUT {id} accepted {i} {t}"]
+  let fs := nums cert
+  let embeds := !cert.isEmpty
+  if embeds then
+    let ok := fs.length == labels.length && decide fs.Nodup &&
+      (List.range labels.length).all fun i => accepted.contains (i, fs.getD i 0)
+    if !ok then errors := errors ++ [s!"BAD_CERTIFICATE {id}"]
+    -- `bits_present`: with every query atom consistent with its image, the
+    -- required bits are offered; Rust dropping one is a bug.
+    if !rustQ.all (rustT.contains ·) then
+      errors := errors ++ [s!"SCREEN_DROPS_MATCH {id}"]
+  if (id.startsWith "fixed-") && (id.endsWith "-none") == embeds then
+    errors := errors ++ [s!"FIXTURE {id} embeds={embeds}"]
+  if prepared != perceived then
+    errors := errors ++ [s!"PREPARED_DIFFERS {id} prepared={prepared} unprepared={perceived}"]
+  return errors
+
+def runAtomScreen (lines : Array String) : IO UInt32 := do
+  let mut bugs := 0
+  let mut cases := 0
+  let mut embeds := 0
+  let mut screened := 0
+  let mut pairs := 0
+  for line in lines do
+    let ws := words line
+    if ws.head? == some "features" then
+      if nums ws.tail != AtomScreen.features then
+        IO.println s!"FEATURES rust={nums ws.tail} lean={AtomScreen.features}"
+        bugs := bugs + 1
+      continue
+    cases := cases + 1
+    if let [_, _, _, qb, tb, acc, cert] := (line.splitOn "|").map words then
+      pairs := pairs + acc.length / 2
+      if !cert.isEmpty then embeds := embeds + 1
+      else if !(nums qb).all ((nums tb).contains ·) then screened := screened + 1
+    for verdict in judgeAtomScreen line do
+      IO.println verdict
+      bugs := bugs + 1
+  IO.println s!"atom_screen_cases: {cases} embedding: {embeds} rejected_by_bits: {screened} accepted_pairs: {pairs}"
+  IO.println s!"BUGS: {bugs}"
+  return if cases == 0 || bugs > 0 then 1 else 0
+
 /-! ## smarts-match -/
 
 def parseOrders : List String → Option (List (Nat × Nat × Nat))
@@ -723,6 +809,190 @@ def runRingAtoms (lines : Array String) : IO UInt32 := do
   IO.println s!"BUGS: {bugs}"
   return if lines.isEmpty || bugs > 0 then 1 else 0
 
+/-! ## cycle-basis
+
+The certificate (spanning forest, peeling order, inverse matrix) is computed
+here by ordinary code; only `CycleSpace.checkBasis` decides the verdict. -/
+
+/-- Union-find root (no path compression; the graphs are small). -/
+partial def ufRoot (parent : Array Nat) (v : Nat) : Nat :=
+  let p := parent.getD v v
+  if p == v then v else ufRoot parent p
+
+/-- Split bond indices into a spanning forest and the rest (`K`). -/
+def forestSplit (n : Nat) (bonds : List (Nat × Nat)) : List Nat × List Nat := Id.run do
+  let mut parent : Array Nat := (List.range (n + 1)).toArray
+  let mut forest := #[]
+  let mut rest := #[]
+  for j in List.range bonds.length do
+    let (u, v) := bonds[j]!
+    let ru := ufRoot parent u
+    let rv := ufRoot parent v
+    if ru == rv then
+      rest := rest.push j
+    else
+      parent := parent.set! ru rv
+      forest := forest.push j
+  return (forest.toList, rest.toList)
+
+/-- Peeling order of the forest: repeatedly remove a bond with a leaf end. -/
+def peelForest (bonds : List (Nat × Nat)) (forest : List Nat) : List Nat × List Nat := Id.run do
+  let mut remaining := forest
+  let mut order := #[]
+  let mut ends := #[]
+  for _ in forest do
+    let deg (a : Nat) := (remaining.filter fun j => bonds[j]!.1 == a || bonds[j]!.2 == a).length
+    match remaining.find? (fun j => deg bonds[j]!.1 == 1 || deg bonds[j]!.2 == 1) with
+    | none => break
+    | some j =>
+      let (u, v) := bonds[j]!
+      order := order.push j
+      ends := ends.push (if deg u == 1 then u else v)
+      remaining := remaining.erase j
+  return (order.toList, ends.toList)
+
+/-- Inverse of a square matrix over GF(2) by Gauss-Jordan; `none` if singular. -/
+def gf2Inverse (A : Array (Array Bool)) : Option (Array (Array Bool)) := Id.run do
+  let k := A.size
+  let mut M := A
+  let mut I : Array (Array Bool) := (Array.range k).map fun i => (Array.range k).map (· == i)
+  for c in List.range k do
+    match (List.range' c (k - c)).find? (fun r => M[r]![c]!) with
+    | none => return none
+    | some p =>
+      let rowM := M[p]!
+      let rowI := I[p]!
+      M := (M.set! p M[c]!).set! c rowM
+      I := (I.set! p I[c]!).set! c rowI
+      for r in List.range k do
+        if r != c && M[r]![c]! then
+          M := M.set! r (Array.zipWith xor M[r]! M[c]!)
+          I := I.set! r (Array.zipWith xor I[r]! I[c]!)
+  return some I
+
+/-! ## canon
+
+One line per written variant (a renumbering of a molecule):
+
+    id variant | smiles | G labels | G bonds (u v label) | P labels | P bonds | order
+      | G centers | P centers
+
+`P` is the graph Rust parses back from the canonical string and `order[k]`
+the atom of `G` written `k`-th (atom `k` of `P`). Both certificates
+`G → P` and `P → G` must pass `Canon.checkIso` (sound: `checkIso_sound`) and
+`CanonStereo.checkStereo` (tetrahedral centers, sound: `checkStereo_sound`), and
+every variant of one molecule must give the same string. -/
+
+def lgraph (labels bonds : String) : Option Canon.LGraph := do
+  let rec triples : List Nat → Option (List Canon.LBond)
+    | [] => some []
+    | u :: v :: l :: rest => do return (u, v, l) :: (← triples rest)
+    | _ => none
+  return { atoms := nums (words labels), bonds := ← triples (nums (words bonds)) }
+
+/-- Centers field: `atom tag l1 l2 l3 l4 ,` repeated. -/
+def centers (field : String) : Option (List CanonStereo.Center) :=
+  if (words field).contains "UNSUPPORTED" then none else
+  ((field.splitOn ",").map (nums ∘ words)).filter (· ≠ []) |>.mapM fun
+    | [a, t, l1, l2, l3, l4] => some (a, [l1, l2, l3, l4], t == 1)
+    | _ => none
+
+open Graph.Canon in
+def judgeCanon (line : String) : Except String (String × String × Nat) := do
+  let [head, smi, gl, gb, pl, pb, ord, gc, pc] := line.splitOn "|" | throw s!"BAD_INPUT {line}"
+  let id := (words head).headD ""
+  let smi := smi.trimAscii.toString
+  let (some G, some P) := (lgraph gl gb, lgraph pl pb) | throw s!"BAD_INPUT {id}"
+  let order := (nums (words ord)).toArray
+  let inv := order.foldl (init := (Array.replicate order.size 0, 0))
+    (fun (acc, k) i => (acc.setIfInBounds i k, k + 1)) |>.1
+  let f : Nat → Nat := fun i => inv.getD i 0
+  let g : Nat → Nat := fun k => order.getD k 0
+  if !checkIso G P f then throw s!"NOT_ISO_G_TO_P {words head}"
+  if !checkIso P G g then throw s!"NOT_ISO_P_TO_G {words head}"
+  let (some cG, some cP) := (centers gc, centers pc) | throw s!"BAD_INPUT {id} (centers)"
+  if !CanonStereo.checkStereo cG cP f P.atoms.length then throw s!"NOT_STEREO_G_TO_P {words head}"
+  if !CanonStereo.checkStereo cP cG g G.atoms.length then throw s!"NOT_STEREO_P_TO_G {words head}"
+  return (id, smi, cG.length)
+
+def runCanon (lines : Array String) : IO UInt32 := do
+  let mut bugs := 0
+  let mut mols := 0
+  let mut variants := 0
+  let mut last : Option (String × String) := none
+  let mut seen : Std.HashMap String String := {}
+  let mut shared := 0
+  let mut stereoCenters := 0
+  for line in lines do
+    match judgeCanon line with
+    | .error e => IO.println e; bugs := bugs + 1
+    | .ok (id, smi, nc) =>
+      variants := variants + 1
+      stereoCenters := stereoCenters + nc
+      match last with
+      | some (lid, lsmi) =>
+        if lid == id then
+          if lsmi != smi then
+            IO.println s!"NOT_INVARIANT {id} {lsmi} {smi}"; bugs := bugs + 1
+        else
+          mols := mols + 1; last := some (id, smi)
+      | none => mols := mols + 1; last := some (id, smi)
+      if last.map (·.1) == some id && last.map (·.2) == some smi then
+        match seen.get? smi with
+        | some other => if other != id then shared := shared + 1; seen := seen.insert smi id
+        | none => seen := seen.insert smi id
+  IO.println s!"canon_molecules: {mols} variants: {variants} distinct_strings: {seen.size} tetrahedral_centers_checked: {stereoCenters}"
+  IO.println s!"inputs sharing a string with another input (all certified isomorphic): {shared}"
+  IO.println s!"BUGS: {bugs}"
+  return if lines.isEmpty || bugs > 0 then 1 else 0
+
+open Graph.CycleSpace in
+def judgeCycleBasis (line : String) : Except String (Nat × Nat × Nat × List String) := do
+  let fields := line.splitOn "|"
+  let [head, bondStr, ringStr] := fields | throw s!"BAD_INPUT {line}"
+  let [id, nStr] := words head | throw s!"BAD_INPUT {line}"
+  let (some n, some bonds) := (nStr.toNat?, parsePairs (words bondStr))
+    | throw s!"BAD_INPUT {id}"
+  let rings := ((ringStr.splitOn ",").map (nums ∘ words)).filter (· ≠ [])
+  let mut errors := []
+  for r in rings do
+    if !checkRing bonds r then errors := errors ++ [s!"NOT_RING {id} ring={r}"]
+    else if !spaceOk bonds (ringVec bonds r) then errors := errors ++ [s!"NOT_IN_SPACE {id} ring={r}"]
+  let (forest, K) := forestSplit n bonds
+  let (order, ends) := peelForest bonds forest
+  if rings.length != K.length then
+    errors := errors ++ [s!"NOT_BASIS {id} rings={rings.length} cycle_rank={K.length}"]
+    return (rings.length, K.length, 0, errors)
+  let A : Array (Array Bool) :=
+    (rings.map fun r => (K.map fun kc => ringVec bonds r kc).toArray).toArray
+  match gf2Inverse A with
+  | none =>
+    errors := errors ++ [s!"NOT_BASIS {id} dependent rings"]
+    return (rings.length, K.length, 0, errors)
+  | some Binv =>
+    let B : List V := Binv.toList.map fun row => fun j => row.getD j false
+    if checkBasis bonds rings order ends K B then
+      return (rings.length, K.length, 1, errors)
+    else
+      return (rings.length, K.length, 0,
+        errors ++ [s!"CHECK_FAILED {id} (certificate rejected)"])
+
+def runCycleBasis (lines : Array String) : IO UInt32 := do
+  let mut bugs := 0
+  let mut rings := 0
+  let mut rank := 0
+  let mut proved := 0
+  for line in lines do
+    match judgeCycleBasis line with
+    | .error e => IO.println e; bugs := bugs + 1
+    | .ok (r, k, ok, errors) =>
+      rings := rings + r; rank := rank + k; proved := proved + ok
+      for e in errors do IO.println e; bugs := bugs + 1
+  IO.println s!"cycle_basis_cases: {lines.size} rings: {rings} cycle_rank_total: {rank} certified_bases: {proved}"
+  IO.println s!"BUGS: {bugs}"
+  return if lines.isEmpty || bugs > 0 || proved != lines.size then 1 else 0
+
+
 /-! ## reachability upper bound -/
 
 def reachNums (s : String) : List Nat :=
@@ -835,6 +1105,9 @@ def main (args : List String) : IO UInt32 := do
   | ["reach"] => runReach lines
   | ["screen"] => runScreen lines
   | ["screen-bonds"] => runScreenBonds lines
+  | ["atom-screen"] => runAtomScreen lines
   | ["smarts-match"] => runSmartsMatch lines
   | ["ring-atoms"] => runRingAtoms lines
-  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|screen-bonds|smarts-match|ring-atoms|reach < cases"; return 2
+  | ["cycle-basis"] => runCycleBasis lines
+  | ["canon"] => runCanon lines
+  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|screen-bonds|atom-screen|smarts-match|ring-atoms|cycle-basis|canon|reach < cases"; return 2

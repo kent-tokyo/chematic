@@ -1,0 +1,157 @@
+name: SMARTS and MCS defaults vs RDKit (pre-registered holdout)
+
+# Pre-registered evidence, not a merge gate: PRs with the 'evidence' label or
+# a manual dispatch. See benchmarks/2026-12-16-smarts-mcs-holdout/PROTOCOL.md.
+# The collect job commits the results back to the PR branch (or, for a
+# dispatch, to the dispatched branch).
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled]
+    paths:
+      - '.github/workflows/smarts-mcs-holdout.yml'
+      - 'scripts/validation/smarts_mcs_default_holdout.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smarts-mcs-holdout-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  OUT: benchmarks/2026-12-16-smarts-mcs-holdout/results
+  CHEMREPS_URL: https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/releases/chembl_36/chembl_36_chemreps.txt.gz
+  CHEMREPS_SHA256: f9c2fa730ac5000da9b0c0d4033c99bfd8fe2b99950f19df1d842c6e73dd7cc4
+
+jobs:
+  select:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'evidence')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
+      - name: Download ChEMBL 36 chemreps
+        run: |
+          # EBI sometimes cuts the transfer (curl 56); retry every error.
+          for attempt in 1 2 3 4 5; do
+            curl -fsSL --retry 4 --retry-all-errors --retry-delay 10 -o /tmp/chemreps.txt.gz "$CHEMREPS_URL" && break
+            sleep 30
+          done
+          echo "$CHEMREPS_SHA256  /tmp/chemreps.txt.gz" | sha256sum -c -
+      - name: Select holdout
+        run: |
+          mkdir -p holdout
+          python scripts/validation/smarts_mcs_default_holdout.py select \
+            --chemreps /tmp/chemreps.txt.gz --output holdout/holdout.smi \
+            --exclude validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi \
+                      validation/benchmark_corpora/rdkit-js-browser-candidates-v1.smi \
+            | tee holdout/select.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: holdout
+          path: holdout/
+          if-no-files-found: error
+
+  wheel:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'evidence')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --require-hashes -r .github/requirements/maturin.txt
+      - run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          git rev-parse HEAD > dist/source-sha.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: wheel-head
+          path: dist/
+          if-no-files-found: error
+
+  compare:
+    needs: [select, wheel]
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { lane: mcs, start: 0, stop: 100 }
+          - { lane: mcs, start: 100, stop: 200 }
+          - { lane: mcs, start: 200, stop: 300 }
+          - { lane: mcs, start: 300, stop: 400 }
+          - { lane: mcs, start: 400, stop: 500 }
+          - { lane: mcs, start: 500, stop: 600 }
+          - { lane: smarts, start: 0, stop: 0 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: wheel-head
+          path: wheel
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: holdout
+          path: holdout
+      - run: |
+          python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
+          python -m pip install --no-deps wheel/chematic-*.whl
+      - name: Compare
+        run: |
+          if [ '${{ matrix.lane }}' = mcs ]; then
+            python scripts/validation/smarts_mcs_default_holdout.py mcs --holdout holdout/holdout.smi \
+              --start ${{ matrix.start }} --stop ${{ matrix.stop }} \
+              --output 'out-${{ matrix.lane }}-${{ matrix.start }}.json'
+          else
+            python scripts/validation/smarts_mcs_default_holdout.py smarts --holdout holdout/holdout.smi \
+              --output 'out-${{ matrix.lane }}-${{ matrix.start }}.json'
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: out-${{ matrix.lane }}-${{ matrix.start }}
+          path: out-${{ matrix.lane }}-${{ matrix.start }}.json
+
+  collect:
+    needs: [wheel, compare]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: artifacts
+      - name: Summarize and commit to the PR branch
+        run: |
+          mkdir -p "$OUT"
+          cp artifacts/out-*/*.json "$OUT"/
+          cp artifacts/holdout/select.json "$OUT"/select.json
+          cp artifacts/wheel-head/source-sha.txt "$OUT"/source-sha.txt
+          python3 scripts/validation/smarts_mcs_default_holdout.py summary "$OUT" | tee summary.txt
+          cat summary.txt >> "$GITHUB_STEP_SUMMARY"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898+github-actions[bot]@users.noreply.github.com'
+          git add "$OUT"
+          git commit -m "Record SMARTS/MCS holdout (${GITHUB_SHA::8})" || exit 0
+          git push

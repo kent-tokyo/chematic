@@ -12,9 +12,9 @@ try {
   const page = await browser.newPage();
   await page.route('http://example.invalid/**', async (route) => {
     const pathname = new URL(route.request().url()).pathname;
-    if (pathname === '/pkg/chematic_wasm_bg.wasm') return route.fulfill({body: 'mock'});
+    if (['/pkg/chematic_wasm_bg.wasm', '/pkg-lite/chematic_wasm_lite_bg.wasm'].includes(pathname)) return route.fulfill({body: 'mock'});
     if (pathname === '/test.html') return route.fulfill({contentType: 'text/html', body: '<!doctype html><title>Worker session</title>'});
-    const file = pathname === '/pkg/chematic_wasm.js'
+    const file = ['/pkg/chematic_wasm.js', '/pkg-lite/chematic_wasm_lite.js'].includes(pathname)
       ? 'scripts/diagnostics/fixtures/sdf_session_mock.js' : path.join('demo', pathname);
     try { return route.fulfill({contentType: 'text/javascript', body: await readFile(file)}); }
     catch { return route.fulfill({status: 404}); }

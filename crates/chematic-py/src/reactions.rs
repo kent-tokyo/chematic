@@ -1073,6 +1073,16 @@ fn run_smirks_strict(smirks: &str, reactants: Vec<Mol>) -> PyResult<Vec<Vec<Mol>
         .map_err(|e| PyValueError::new_err(e.to_string()))
 }
 
+/// RDKit `FindMCS` maximizes bonds first (`maximizeBonds=True`); the
+/// atom-first objective is kept as an opt-in.
+fn mcs_objective(bond_count_first: bool) -> chematic_smarts::McsObjective {
+    if bond_count_first {
+        chematic_smarts::McsObjective::BondCount
+    } else {
+        chematic_smarts::McsObjective::AtomCount
+    }
+}
+
 /// Find the Maximum Common Substructure (MCS) of a list of molecules.
 ///
 /// Returns the MCS as a Mol, or ``None`` when there is no common substructure.
@@ -1097,7 +1107,7 @@ fn run_smirks_strict(smirks: &str, reactants: Vec<Mol>) -> PyResult<Vec<Vec<Mol>
     ring_matches_ring_only=false,
     complete_rings_only=false,
     atom_compare="elements",
-    bond_compare="order_or_aromatic",
+    bond_compare="order",
     match_chiral_tag=false,
     match_charge=false,
     match_isotope=false,
@@ -1107,6 +1117,7 @@ fn run_smirks_strict(smirks: &str, reactants: Vec<Mol>) -> PyResult<Vec<Vec<Mol>
     match_valences=false,
     ring_compare="ignore",
     seed_smarts=None,
+    bond_count_first=true,
 ))]
 #[allow(clippy::too_many_arguments)]
 fn find_mcs(
@@ -1126,6 +1137,7 @@ fn find_mcs(
     match_valences: bool,
     ring_compare: &str,
     seed_smarts: Option<&str>,
+    bond_count_first: bool,
 ) -> PyResult<Option<Mol>> {
     let options = mcs_rdkit_options(threshold, match_valences, ring_compare, seed_smarts, false)?;
     let config = build_mcs_config(
@@ -1145,7 +1157,7 @@ fn find_mcs(
     let qmol = find_mcs_resolved(
         &refs,
         &config,
-        chematic_smarts::McsObjective::AtomCount,
+        mcs_objective(bond_count_first),
         atom_compare,
         bond_compare,
         &options,
@@ -1176,7 +1188,7 @@ fn find_mcs(
     ring_matches_ring_only=false,
     complete_rings_only=false,
     atom_compare="elements",
-    bond_compare="order_or_aromatic",
+    bond_compare="order",
     match_chiral_tag=false,
     match_charge=false,
     match_isotope=false,
@@ -1187,6 +1199,7 @@ fn find_mcs(
     match_valences=false,
     ring_compare="ignore",
     seed_smarts=None,
+    bond_count_first=true,
 ))]
 #[allow(clippy::too_many_arguments)]
 fn find_mcs_checked(
@@ -1207,6 +1220,7 @@ fn find_mcs_checked(
     match_valences: bool,
     ring_compare: &str,
     seed_smarts: Option<&str>,
+    bond_count_first: bool,
 ) -> PyResult<(Option<Mol>, bool)> {
     let options = mcs_rdkit_options(threshold, match_valences, ring_compare, seed_smarts, false)?;
     let mut config = build_mcs_config(
@@ -1229,7 +1243,7 @@ fn find_mcs_checked(
     let outcome = find_mcs_resolved(
         &refs,
         &config,
-        chematic_smarts::McsObjective::AtomCount,
+        mcs_objective(bond_count_first),
         atom_compare,
         bond_compare,
         &options,
@@ -1254,7 +1268,8 @@ fn find_mcs_checked(
 /// `rdkit_view=True` searches RDKit-parity aromatic and cleanup views without
 /// mutating the inputs. The query describes those prepared views; aromaticity
 /// errors are raised and view preparation is outside `timeout_ms`.
-/// Set `bond_count_first` for the bond-first objective used by RDKit FMCS.
+/// `bond_count_first` (default) is the bond-first objective of RDKit FMCS
+/// (`maximizeBonds=True`); `False` maximizes atoms first.
 /// `match_chiral_tag` retains absolute tetrahedral orientation with at least
 /// three common bonds and chirality presence on smaller frames.
 /// Non-tetrahedral and relative stereo raise a serialization error.
@@ -1271,13 +1286,13 @@ fn find_mcs_checked(
     ring_matches_ring_only=false,
     complete_rings_only=false,
     atom_compare="elements",
-    bond_compare="order_or_aromatic",
+    bond_compare="order",
     maximize_bonds=true,
     max_search_nodes=None,
     *,
     match_charge=false,
     match_isotope=false,
-    bond_count_first=false,
+    bond_count_first=true,
     match_chiral_tag=false,
     rdkit_view=false,
     threshold=1.0,
@@ -1331,11 +1346,7 @@ fn find_mcs_smarts_checked(
         config.max_search_nodes = Some(limit);
     }
     let refs: Vec<&chematic_core::Molecule> = mols.iter().map(|m| m.inner.as_ref()).collect();
-    let objective = if bond_count_first {
-        chematic_smarts::McsObjective::BondCount
-    } else {
-        chematic_smarts::McsObjective::AtomCount
-    };
+    let objective = mcs_objective(bond_count_first);
     let outcome = find_mcs_resolved(
         &refs,
         &config,

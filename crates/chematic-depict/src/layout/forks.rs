@@ -120,25 +120,26 @@ fn add_fallback_moves(
 
 /// Turns branches at narrow forks of one component to the middle of the
 /// widest gap left by the other two bonds, keeping a turn only when the
-/// component has no more clashes and no more crossings after it. Atoms on a
-/// double bond are left alone when the molecule declares any E/Z.
+/// component has no more clashes and no more crossings after it. Endpoints
+/// of declared E/Z bonds are left alone.
 pub(super) fn widen_narrow_forks(mol: &Molecule, atoms: &[AtomIdx], placed: &mut [Option<Point>]) {
     if atoms.len() < 4 || atoms.len() > 300 {
         return;
     }
     let bonds = component_bonds(mol, atoms);
     let counts = |p: &[Option<Point>]| layout_defects(atoms, &bonds, &Bonded(mol), p);
-    // With declared E/Z anywhere, atoms on double bonds keep their drawing.
-    let declared_ez = !alkene::direction_facts(mol).is_empty();
+    // Only endpoints of declared E/Z bonds need to be fixed. An unrelated
+    // carbonyl or imine in the same molecule is not an E/Z pivot.
+    let ez_endpoints: HashSet<AtomIdx> = alkene::direction_facts(mol)
+        .into_iter()
+        .flat_map(|fact| fact.ends.map(|end| end.atom))
+        .collect();
     let mut sorted = atoms.to_vec();
     sorted.sort_unstable();
     for &atom in &sorted {
         if mol.degree(atom) != 3
             || min_gap(mol, atom, placed) >= NARROW
-            || (declared_ez
-                && mol
-                    .neighbors(atom)
-                    .any(|(_, b)| mol.bond(b).order == chematic_core::BondOrder::Double))
+            || ez_endpoints.contains(&atom)
             || in_ring(mol, atom)
         {
             continue;
@@ -227,6 +228,94 @@ mod tests {
                 mol.degree(*a) == 3 && !in_ring(mol, *a) && min_gap(mol, *a, &placed) < NARROW
             })
             .count()
+    }
+
+    #[test]
+    fn finished_layout_widening_checks_input_and_opens_a_fork() {
+        let mol = chematic_smiles::parse("CC(C)C").unwrap();
+        let original = Layout {
+            coords: vec![
+                Point::new(-40., 0.),
+                Point::new(0., 0.),
+                Point::new(40., 0.),
+                Point::new(28.284, 28.284),
+            ],
+        };
+        let mut widened = Layout {
+            coords: original.coords.clone(),
+        };
+        assert!(widen_layout_narrow_forks(&mol, &mut widened));
+        let placed: Vec<_> = widened.coords.iter().copied().map(Some).collect();
+        assert!(min_gap(&mol, AtomIdx(1), &placed) >= NARROW);
+        let mut short = Layout {
+            coords: original.coords[..3].to_vec(),
+        };
+        let before = short.coords.clone();
+        assert!(!widen_layout_narrow_forks(&mol, &mut short));
+        assert_eq!(short.coords, before);
+        let mut nonfinite = Layout {
+            coords: original.coords.clone(),
+        };
+        nonfinite.coords[0].x = f64::NAN;
+        assert!(!widen_layout_narrow_forks(&mol, &mut nonfinite));
+        assert!(nonfinite.coords[0].x.is_nan());
+        let disconnected = chematic_smiles::parse("C.C").unwrap();
+        let mut disconnected_layout = Layout {
+            coords: vec![Point::new(0., 0.), Point::new(1., 0.)],
+        };
+        assert!(!widen_layout_narrow_forks(
+            &disconnected,
+            &mut disconnected_layout
+        ));
+    }
+
+    #[test]
+    fn unrelated_carbonyl_can_widen_when_another_component_has_declared_ez() {
+        let mol = chematic_smiles::parse("F/C=C/F.CC(=O)C").unwrap();
+        let mut placed: Vec<Option<Point>> = [
+            (-200., 40.),
+            (-160., 0.),
+            (-120., 0.),
+            (-80., -40.),
+            (-40., 0.),
+            (0., 0.),
+            (40., 0.),
+            (28.284, 28.284),
+        ]
+        .into_iter()
+        .map(|(x, y)| Some(Point::new(x, y)))
+        .collect();
+        assert!(!alkene::direction_facts(&mol).is_empty());
+        assert!(min_gap(&mol, AtomIdx(5), &placed) < NARROW);
+        let old_alkene = placed[..4].to_vec();
+        widen_narrow_forks(
+            &mol,
+            &[AtomIdx(4), AtomIdx(5), AtomIdx(6), AtomIdx(7)],
+            &mut placed,
+        );
+        assert!(min_gap(&mol, AtomIdx(5), &placed) >= NARROW);
+        assert_eq!(&placed[..4], old_alkene.as_slice());
+    }
+
+    #[test]
+    fn declared_alkene_endpoint_is_not_rotated() {
+        let mol = chematic_smiles::parse("F/C(Cl)=C/F").unwrap();
+        let mut placed: Vec<Option<Point>> = [
+            (-40., 0.),
+            (0., 0.),
+            (28.284, 28.284),
+            (40., 0.),
+            (80., -30.),
+        ]
+        .into_iter()
+        .map(|(x, y)| Some(Point::new(x, y)))
+        .collect();
+        assert!(!alkene::direction_facts(&mol).is_empty());
+        assert!(min_gap(&mol, AtomIdx(1), &placed) < NARROW);
+        let before = placed.clone();
+        let atoms: Vec<_> = mol.atoms().map(|(idx, _)| idx).collect();
+        widen_narrow_forks(&mol, &atoms, &mut placed);
+        assert_eq!(placed, before);
     }
 
     #[test]

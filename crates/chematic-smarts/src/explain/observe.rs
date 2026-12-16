@@ -178,10 +178,7 @@ impl<'a> TargetFacts<'a> {
     }
 
     fn heavy_degree(&self, idx: AtomIdx) -> usize {
-        self.mol
-            .neighbors(idx)
-            .filter(|(nb, _)| self.mol.atom(*nb).element.atomic_number() != 1)
-            .count()
+        crate::match_vf2::smarts_heavy_degree(self.mol, idx)
     }
 
     /// The term rewritten to the target atom's value, or `None` when the

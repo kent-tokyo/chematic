@@ -1,5 +1,5 @@
 /** Check the descriptor fields Explorer renders before accepting a row. */
-export function validateWorkerAnalysis(descriptors, painsAlerts) {
+export function validateWorkerAnalysis(descriptors, painsAlerts, { allowPendingPains = false } = {}) {
   if (!descriptors || typeof descriptors !== 'object' || Array.isArray(descriptors)) {
     throw new Error('Invalid descriptor result.');
   }
@@ -16,6 +16,7 @@ export function validateWorkerAnalysis(descriptors, painsAlerts) {
   }
   if (descriptors.qed < 0 || descriptors.qed > 1) throw new Error('Invalid descriptor: qed.');
   for (const key of ['lipinskiPasses', 'painsPasses']) {
+    if (key === 'painsPasses' && allowPendingPains && descriptors[key] === null) continue;
     if (typeof descriptors[key] !== 'boolean') throw new Error(`Invalid descriptor: ${key}.`);
   }
   if (!Array.isArray(painsAlerts) || !painsAlerts.every((alert) => typeof alert === 'string')) {
@@ -34,9 +35,9 @@ export function validateWorkerRequest(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid Worker request.');
   if (!Number.isSafeInteger(data.requestId) || data.requestId < 1) throw new Error('Invalid Worker request ID.');
   if (data.type === 'init') return;
-  if (data.type === 'parse') {
+  if (data.type === 'parse' || data.type === 'pains') {
     if (!Array.isArray(data.records) || data.records.length > WORKER_MAX_BATCH_ITEMS) throw new Error('Invalid Worker records.');
-    if (!index(data.startIndex) || !Number.isSafeInteger(data.startIndex + data.records.length)) throw new Error('Invalid Worker start index.');
+    if (data.type === 'parse' && (!index(data.startIndex) || !Number.isSafeInteger(data.startIndex + data.records.length))) throw new Error('Invalid Worker start index.');
     const ids = new Set();
     data.records.forEach((record, offset) => {
       if (!record || typeof record !== 'object' || Array.isArray(record)) throw new Error('Invalid Worker record.');
@@ -58,6 +59,7 @@ export function validateWorkerRequest(data) {
           || !index(item.atom_idx) || typeof item.reason !== 'string'))) {
         throw new Error('Invalid Worker source stereo diagnostics.');
       }
+      if (data.type === 'pains' && !index(record.index)) throw new Error('Invalid Worker record index.');
       const id = record.index ?? data.startIndex + offset;
       if (ids.has(id)) throw new Error('Duplicate Worker record index.');
       ids.add(id);

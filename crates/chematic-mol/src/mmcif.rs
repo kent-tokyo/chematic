@@ -797,7 +797,8 @@ pub(crate) fn quote_cif_value(s: &str) -> String {
     if s.is_empty() {
         return ".".to_string();
     }
-    let needs_quoting = s.chars().any(char::is_whitespace)
+    let needs_quoting = s.contains('#')
+        || s.chars().any(char::is_whitespace)
         || matches!(s, "." | "?")
         || s.starts_with(['_', '#', '$', '\'', '"', ';', '[', ']']);
     if !needs_quoting {
@@ -1246,6 +1247,18 @@ mod tests {
         let written = write_mmcif(&r.atoms, None, None, "x");
         let r2 = parse_mmcif(&written).unwrap();
         assert_eq!(r2.atoms[0].atom_name, "O5'");
+    }
+
+    #[test]
+    fn atom_name_with_hash_and_internal_quote_round_trips() {
+        let cif = "data_x\nloop_\n_atom_site.type_symbol\n_atom_site.label_atom_id\n\
+                   _atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n\
+                   O 'O'5#site' 1 2 3\n";
+        let parsed = parse_mmcif(cif).unwrap();
+        assert_eq!(parsed.atoms[0].atom_name, "O'5#site");
+        let output = write_mmcif(&parsed.atoms, None, None, "x");
+        let round_trip = parse_mmcif(&output).unwrap();
+        assert_eq!(round_trip.atoms[0].atom_name, "O'5#site");
     }
 
     #[test]

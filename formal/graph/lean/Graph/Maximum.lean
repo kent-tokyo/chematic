@@ -195,4 +195,61 @@ theorem optimum_attained (left right : LGraph) :
   · exact Or.inl ⟨f, hf, by simpa [optimum, hs] using decode_candidateScore left right f⟩
   · exact Or.inr (by simp [optimum, hz])
 
+/-! ## Bond-first objective
+
+The same candidates ranked by common bonds first, then atoms (RDKit
+`FindMCS` default, `McsObjective::BondCount`). Keeping every common bond of
+a correspondence is again optimal, since it keeps connectivity. -/
+
+def bondScore (left : LGraph) (atoms bonds : Nat) : Nat :=
+  bonds * (left.atoms.length + 1) + atoms
+
+def candidateBondScore (left right : LGraph) (f : List (Option Nat)) : Nat :=
+  bondScore left (selected f).length (commonEdges left right f).length
+
+def bestBondScore (left right : LGraph) : Nat :=
+  ((candidates left right).map (candidateBondScore left right)).foldr max 0
+
+theorem selected_length_le (f : List (Option Nat)) : (selected f).length ≤ f.length := by
+  simpa [selected] using List.length_filter_le _ (List.range f.length)
+
+theorem bond_best_ge_subgraph (left right : LGraph) (f : List (Option Nat)) (edges : List Edge)
+    (hlen : f.length = left.atoms.length)
+    (hrange : ∀ x ∈ f, x ∈ choices right)
+    (hinj : (f.filterMap id).Nodup)
+    (hlabels : labelsAgree left right f = true)
+    (hsub : edges.Sublist (commonEdges left right f))
+    (hconn : Connected (selected f) edges) :
+    bondScore left (selected f).length edges.length ≤ bestBondScore left right := by
+  have hf : f ∈ candidates left right := by
+    simpa [candidates, mem_assignments, hlen, nodupB_iff, hinj, hlabels,
+      (connected_iff _ _).mpr (connected_mono hconn hsub)] using hrange
+  have hs := foldMax_ge (List.mem_map.mpr ⟨f, hf, rfl⟩ :
+    candidateBondScore left right f ∈ (candidates left right).map (candidateBondScore left right))
+  refine Nat.le_trans ?_ hs
+  exact Nat.add_le_add_right (Nat.mul_le_mul_right _ hsub.length_le) _
+
+def bondOptimum (left right : LGraph) : Nat × Nat :=
+  let base := left.atoms.length + 1
+  let best := bestBondScore left right
+  (best / base, best % base)
+
+theorem bond_optimum_attained (left right : LGraph) :
+    (∃ f ∈ candidates left right,
+      bondOptimum left right = ((commonEdges left right f).length, (selected f).length)) ∨
+      bondOptimum left right = (0, 0) := by
+  have hb := foldMax_mem_or_zero ((candidates left right).map (candidateBondScore left right))
+  rcases hb with hm | hz
+  · obtain ⟨f, hf, hs⟩ := List.mem_map.mp hm
+    refine Or.inl ⟨f, hf, ?_⟩
+    have hlen : f.length = left.atoms.length := by
+      simp only [candidates, List.mem_filter, mem_assignments] at hf
+      exact hf.1.1
+    have ha : (selected f).length < left.atoms.length + 1 :=
+      Nat.lt_succ_of_le (hlen ▸ selected_length_le f)
+    simp only [bondOptimum, bestBondScore, ← hs, candidateBondScore, bondScore]
+    rw [Nat.mul_comm, Nat.mul_add_div (Nat.succ_pos _), Nat.div_eq_of_lt ha, Nat.add_zero,
+      Nat.mul_add_mod, Nat.mod_eq_of_lt ha]
+  · exact Or.inr (by simp [bondOptimum, bestBondScore, hz])
+
 end Graph.Maximum

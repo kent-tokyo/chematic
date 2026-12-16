@@ -1,6 +1,6 @@
 name = "kekule"
 version = "0.1.0"
-defaultTargets = ["kekule-check"]
+defaultTargets = ["kekule-check", "Challenges"]
 
 [[lean_lib]]
 name = "Kekule"
@@ -8,3 +8,7 @@ name = "Kekule"
 [[lean_exe]]
 name = "kekule-check"
 root = "Main"
+
+[[lean_lib]]
+name = "Challenges"
+globs = ["Challenges.+"]

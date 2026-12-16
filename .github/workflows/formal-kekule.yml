@@ -7,6 +7,8 @@ on:
   pull_request:
     paths:
       - crates/chematic-core/src/kekulization.rs
+      - crates/chematic-perception/src/aromaticity.rs
+      - crates/chematic-perception/src/aromaticity/**
       - formal/kekule/**
       - .github/workflows/formal-kekule.yml
 

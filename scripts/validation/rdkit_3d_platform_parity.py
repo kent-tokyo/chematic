@@ -21,6 +21,10 @@ Molecules come from the pinned RDKit.js 10k corpus, ``--sample`` rows drawn
 with ``random.Random(7)`` (the sample of ``bench_etkdg_seed_parity.py``),
 single-fragment molecules RDKit parses and embeds.
 
+``--sdf`` replaces the corpus sample with every record of an SDF that has a
+``smiles`` property (the sets written by ``fetch_pdb_recent_ligands.py``);
+indices are then record positions in that file.
+
 ``--reference`` writes RDKit's results so another artifact (the WASM package,
 ``rdkit_3d_wasm_parity.cjs``) can be compared on the same inputs.
 """
@@ -91,6 +95,19 @@ def paths_alias(first, second):
 def sampled_rows(lines, sample, seed=7):
     """Sample original zero-based nonempty-corpus indices, not shuffled positions."""
     return random.Random(seed).sample(list(enumerate(lines)), sample)
+
+
+def sdf_rows(path):
+    """(record position, smiles) for every SDF record with a nonempty smiles property."""
+    from rdkit import Chem
+
+    rows = []
+    for index, mol in enumerate(Chem.SDMolSupplier(str(path), removeHs=False)):
+        if mol is not None and mol.HasProp("smiles") and mol.GetProp("smiles").strip():
+            rows.append((index, mol.GetProp("smiles").strip()))
+    if not rows:
+        raise ValueError(f"no SDF record with a smiles property in {path}")
+    return rows
 
 
 def invalid_required_lanes(lanes, required):
@@ -246,6 +263,7 @@ def main() -> int:
     ap.add_argument("--opt-tol", type=float, default=1e-3, help="optimized coordinate tolerance (Å)")
     ap.add_argument("--max-iters", type=int, default=200)
     ap.add_argument("--keep", type=int, default=20, help="mismatches kept per lane")
+    ap.add_argument("--sdf", type=Path, help="use every record of this SDF (its smiles property) instead of the corpus sample")
     ap.add_argument("--reference", type=Path, help="write RDKit's results here (for the WASM lane)")
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--require", action="append", default=[],
@@ -263,10 +281,17 @@ def main() -> int:
 
     from rdkit import rdBase
 
-    lines = [line.split()[0] for line in CORPUS.read_text().splitlines() if line.strip()]
-    if args.sample > len(lines):
-        ap.error("sample exceeds the number of nonempty corpus rows")
-    rows = sampled_rows(lines, args.sample)
+    if args.sdf:
+        if paths_alias(args.output, args.sdf) or (args.reference and paths_alias(args.reference, args.sdf)):
+            ap.error("output, reference and SDF paths must differ")
+        rows = sdf_rows(args.sdf)
+        source, source_sha = args.sdf, hashlib.sha256(args.sdf.read_bytes()).hexdigest()
+    else:
+        lines = [line.split()[0] for line in CORPUS.read_text().splitlines() if line.strip()]
+        if args.sample > len(lines):
+            ap.error("sample exceeds the number of nonempty corpus rows")
+        rows = sampled_rows(lines, args.sample)
+        source, source_sha = CORPUS, hashlib.sha256(CORPUS.read_bytes()).hexdigest()
     reference, excluded = rdkit_reference(rows, args)
     if args.reference:
         args.reference.write_text(json.dumps({"rdkit": rdBase.rdkitVersion, "platform": platform.platform(),
@@ -281,8 +306,9 @@ def main() -> int:
         "rdkit": rdBase.rdkitVersion,
         "chematic": version,
         "chematic_path": path,
-        "corpus_sha256": hashlib.sha256(CORPUS.read_bytes()).hexdigest(),
-        "sample": args.sample,
+        "corpus": source.name,
+        "corpus_sha256": source_sha,
+        "sample": None if args.sdf else args.sample,
         "sample_seed": 7,
         "embed_seed": 42,
         "tol_A": args.tol,

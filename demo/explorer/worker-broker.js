@@ -1,6 +1,6 @@
 /** Track Worker requests and reject them deterministically when it closes. */
 export function createWorkerBroker(worker) {
-  const replies = { init: 'ready', parse: 'parsed', 'sdf-open': 'sdf-opened',
+  const replies = { init: 'ready', parse: 'parsed', pains: 'pains-result', 'sdf-open': 'sdf-opened',
     'sdf-close': 'sdf-closed', 'sdf-batch': 'sdf-batch' };
   let nextId = 1;
   let closed = null;
