@@ -223,7 +223,11 @@ mod tests {
         // A seed whose first conformer has a flagged contact; arm64 rounds
         // multiply-adds as RDKit's macOS wheel does, so the case differs.
         let (smiles, seed, recovered_seed) = if chematic_ff::rdkit_fp::RDKIT_FMA {
-            ("COc1ccc(Cl)c(C2(F)C(=O)Nc3c(C(F)(F)F)cccc32)c1", 3, 6)
+            (
+                "CCCNC(=O)N[C@@H](CCSC)C(=O)N[C@@H](CC(C)C)C(=O)N[C@@H](Cc1ccccc1)C(=O)O",
+                8,
+                16,
+            )
         } else {
             (
                 "COc1ccc([C@@H]2[C@@H](C(=O)O)[C@H](c3ccc4c(c3)OCO4)CN2C(=O)N2CCOCC2)cc1",

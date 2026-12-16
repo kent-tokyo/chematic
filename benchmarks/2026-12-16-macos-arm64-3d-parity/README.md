@@ -49,3 +49,21 @@ change is needed there; the Linux-hosted check below replays Apple's results.
   comparing per-stage results (plain DG, KDG, ETDG) and `optimizerForceTol`
   sweeps from the macOS wheel.
 - The real runner result above is the deciding measurement.
+
+## Linux arm64
+
+The same arithmetic applies to every aarch64 target. RDKit's Linux aarch64
+wheel is built by GCC, whose default `-ffp-contract=fast` also fuses across
+statements after optimization, so it is not reproduced exactly. The
+`ubuntu-24.04-arm` lane (recorded, not gated) gives, bit-identical with
+RDKit 2026.09.3:
+
+| lane | clang rule (shipped) | separate rounding |
+|---|---:|---:|
+| bounds | 492/492 | 0/492 |
+| ETKDG | 209/492 | 201/492 |
+| MMFF energy (within tolerance) | 492/492 | 492/492 |
+| MMFF optimize | 465/479 | 463/479 |
+
+The clang rule is kept on all aarch64 because it matches Linux arm64 more
+often than separate rounding does.
