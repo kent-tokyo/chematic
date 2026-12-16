@@ -1,4 +1,7 @@
+mod compact_strings;
 mod index_snapshot;
+
+use compact_strings::CompactStrings;
 
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -49,7 +52,7 @@ fn parse_fp_type(name: &str) -> PyResult<chematic_fp::FpType> {
 #[pyclass(name = "SimilarityIndex")]
 pub struct PySimilarityIndex {
     inner: chematic_fp::MhfpLshIndex,
-    smiles: Vec<String>,
+    smiles: CompactStrings,
 }
 
 #[pymethods]
@@ -63,7 +66,7 @@ impl PySimilarityIndex {
     fn new(num_hashes: usize) -> Self {
         PySimilarityIndex {
             inner: chematic_fp::MhfpLshIndex::new(num_hashes),
-            smiles: Vec::new(),
+            smiles: CompactStrings::default(),
         }
     }
 
@@ -73,8 +76,8 @@ impl PySimilarityIndex {
     #[staticmethod]
     fn from_smiles(smiles: Vec<String>) -> PyResult<Self> {
         let mut idx = PySimilarityIndex::new(128);
-        for smi in &smiles {
-            idx.add(smi.clone())?;
+        for smi in smiles {
+            idx.add(smi)?;
         }
         Ok(idx)
     }
@@ -89,7 +92,7 @@ impl PySimilarityIndex {
             chematic_smiles::parse(&smiles).map_err(|e| PyValueError::new_err(e.to_string()))?;
         let fp = chematic_fp::mhfp_128(&mol);
         let idx = self.inner.add(fp);
-        self.smiles.push(smiles);
+        self.smiles.push(&smiles);
         Ok(idx)
     }
 
@@ -121,7 +124,6 @@ impl PySimilarityIndex {
     fn get_smiles(&self, index: usize) -> PyResult<&str> {
         self.smiles
             .get(index)
-            .map(|s| s.as_str())
             .ok_or_else(|| PyValueError::new_err(format!("index {index} out of range")))
     }
 
@@ -181,11 +183,32 @@ impl PreparedIndexStorage {
 /// Unlike :class:`SimilarityIndex`, this class computes the selected
 /// fingerprint for each database molecule once. It is intended for workloads
 /// with many queries against a fixed library.
+/// Rows read from Python per block while building a prepared index.
+const FROM_SMILES_BLOCK: usize = 16_384;
+
+/// Parse and fingerprint one block, in input order; `None` marks a row the
+/// index skips (unparsable SMILES or a failed fingerprint profile).
+fn prepare_block(
+    rows: &[String],
+    fp_type: chematic_fp::FpType,
+    pool: Option<&rayon::ThreadPool>,
+) -> Vec<Option<chematic_fp::PreparedFingerprint>> {
+    use rayon::prelude::*;
+    let prepare = |row: &String| {
+        let mol = chematic_smiles::parse(row).ok()?;
+        chematic_fp::PreparedFingerprint::try_new(&mol, fp_type).ok()
+    };
+    match pool {
+        Some(pool) => pool.install(|| rows.par_iter().map(prepare).collect()),
+        None => rows.iter().map(prepare).collect(),
+    }
+}
+
 #[pyclass(name = "PreparedFingerprintIndex")]
 pub struct PyPreparedFingerprintIndex {
     inner: PreparedIndexStorage,
     original_indices: Vec<usize>,
-    smiles: Vec<String>,
+    smiles: CompactStrings,
     failed_indices: Vec<usize>,
 }
 
@@ -201,31 +224,83 @@ impl PyPreparedFingerprintIndex {
     /// count so that searches skip groups that cannot reach the cutoff. It
     /// adds a one-time reordering at construction; result IDs, scores and
     /// ordering are the same with ``population_sorted=False``.
+    /// ``threads`` (1 to 64, default 1) computes fingerprints on a private
+    /// pool; the index is the same for every thread count. Construction runs
+    /// without the GIL and reads the input in blocks, so it never holds a
+    /// second full copy of the SMILES list.
     #[staticmethod]
-    #[pyo3(signature = (smiles, fp = "ecfp4", *, population_sorted = true))]
-    fn from_smiles(smiles: Vec<String>, fp: &str, population_sorted: bool) -> PyResult<Self> {
+    #[pyo3(signature = (smiles, fp = "ecfp4", *, population_sorted = true, threads = 1))]
+    fn from_smiles(
+        py: Python<'_>,
+        smiles: &Bound<'_, PyAny>,
+        fp: &str,
+        population_sorted: bool,
+        threads: usize,
+    ) -> PyResult<Self> {
+        if smiles.is_instance_of::<pyo3::types::PyString>() {
+            return Err(pyo3::exceptions::PyTypeError::new_err(
+                "Can't extract `str` to `Vec`",
+            ));
+        }
+        if threads == 0 || threads > 64 {
+            return Err(PyValueError::new_err("threads must be between 1 and 64"));
+        }
         let fp_type = parse_fp_type(fp)?;
+        let pool = if threads > 1 {
+            Some(
+                rayon::ThreadPoolBuilder::new()
+                    .num_threads(threads)
+                    .build()
+                    .map_err(|e| {
+                        PyValueError::new_err(format!("cannot start index threads: {e}"))
+                    })?,
+            )
+        } else {
+            None
+        };
         let mut inner = chematic_fp::PreparedFingerprintIndex::new(&[], fp_type);
         let mut original_indices = Vec::new();
-        let mut valid_smiles = Vec::new();
+        let mut valid_smiles = CompactStrings::default();
         let mut failed_indices = Vec::new();
-        for (index, smi) in smiles.into_iter().enumerate() {
-            let Ok(mol) = chematic_smiles::parse(&smi) else {
-                failed_indices.push(index);
-                continue;
-            };
-            if inner.try_push(&mol).is_err() {
-                failed_indices.push(index);
-                continue;
-            }
-            original_indices.push(index);
-            valid_smiles.push(smi);
+        if let Ok(rows) = smiles.len() {
+            // Exact capacity: growing the 256-byte-per-entry storage by
+            // doubling would briefly hold two copies of the index.
+            inner.reserve(rows);
+            original_indices.reserve(rows);
         }
-        let inner = if population_sorted {
-            PreparedIndexStorage::PopulationSorted(inner.into_population_sorted())
-        } else {
-            PreparedIndexStorage::Original(inner)
-        };
+        let mut rows = smiles.try_iter()?;
+        let mut block: Vec<String> = Vec::with_capacity(FROM_SMILES_BLOCK);
+        let mut next_index = 0usize;
+        loop {
+            block.clear();
+            for row in rows.by_ref().take(FROM_SMILES_BLOCK) {
+                block.push(row?.extract::<String>()?);
+            }
+            if block.is_empty() {
+                break;
+            }
+            let prepared = py.detach(|| prepare_block(&block, fp_type, pool.as_ref()));
+            for (row, fingerprint) in block.iter().zip(prepared) {
+                match fingerprint {
+                    Some(fingerprint) => {
+                        inner.push_prepared(fingerprint);
+                        original_indices.push(next_index);
+                        valid_smiles.push(row);
+                    }
+                    None => failed_indices.push(next_index),
+                }
+                next_index += 1;
+            }
+        }
+        original_indices.shrink_to_fit();
+        valid_smiles.shrink_to_fit();
+        let inner = py.detach(|| {
+            if population_sorted {
+                PreparedIndexStorage::PopulationSorted(inner.into_population_sorted())
+            } else {
+                PreparedIndexStorage::Original(inner)
+            }
+        });
         Ok(Self {
             inner,
             original_indices,
@@ -387,7 +462,6 @@ impl PyPreparedFingerprintIndex {
     fn get_smiles(&self, index: usize) -> PyResult<&str> {
         self.smiles
             .get(index)
-            .map(String::as_str)
             .ok_or_else(|| PyValueError::new_err(format!("index {index} out of range")))
     }
 

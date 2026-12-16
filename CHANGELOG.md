@@ -10,6 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Python: `PreparedFingerprintIndex.from_smiles` takes `threads=` (1 to 64,
+  default 1) to compute fingerprints in parallel, runs without the GIL and
+  reads the input in blocks instead of copying the whole SMILES list. The
+  stored SMILES share one buffer, and `save_snapshot` no longer copies them.
+  Indexes, search results and snapshot bytes are unchanged.
+- Rust: `PreparedFingerprintIndex::reserve`, `PreparedFingerprint` and
+  `PreparedFingerprintIndex::push_prepared` let callers prepare fingerprints
+  on several threads and append them in input order.
 - Rust: a `Molecule` value is 208 bytes instead of 568. Its rarely used
   metadata tables (stereo neighbour order, bond directions, R-group labels,
   atropisomers, ring-closure keys, …) are allocated on first use. About 6%

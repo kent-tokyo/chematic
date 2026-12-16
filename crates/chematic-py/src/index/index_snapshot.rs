@@ -7,16 +7,26 @@ use pyo3::prelude::*;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use super::{PreparedIndexStorage, PyPreparedFingerprintIndex};
+use super::{CompactStrings, PreparedIndexStorage, PyPreparedFingerprintIndex};
 
 const MAGIC: &[u8; 8] = b"CHPYIDX1";
 
-#[derive(Serialize, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Metadata {
     original_indices: Vec<usize>,
     failed_indices: Vec<usize>,
-    smiles: Vec<String>,
+    smiles: CompactStrings,
+    population_sorted: bool,
+}
+
+/// The same JSON as [`Metadata`], borrowed from the index so saving does not
+/// copy the SMILES and ID lists.
+#[derive(Serialize)]
+struct MetadataRef<'a> {
+    original_indices: &'a [usize],
+    failed_indices: &'a [usize],
+    smiles: &'a CompactStrings,
     population_sorted: bool,
 }
 
@@ -28,10 +38,10 @@ fn invalid(message: &str) -> PyErr {
 }
 
 pub(super) fn save(index: &PyPreparedFingerprintIndex, path: &Path, limit: usize) -> PyResult<()> {
-    let metadata = Metadata {
-        original_indices: index.original_indices.clone(),
-        failed_indices: index.failed_indices.clone(),
-        smiles: index.smiles.clone(),
+    let metadata = MetadataRef {
+        original_indices: &index.original_indices,
+        failed_indices: &index.failed_indices,
+        smiles: &index.smiles,
         population_sorted: matches!(index.inner, PreparedIndexStorage::PopulationSorted(_)),
     };
     let metadata = serde_json::to_vec(&metadata).map_err(|e| invalid(&e.to_string()))?;

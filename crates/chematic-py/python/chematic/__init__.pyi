@@ -6724,7 +6724,8 @@ class PreparedFingerprintIndex:
 
     @staticmethod
     def from_smiles(
-        smiles: list[str], fp: str = "ecfp4", *, population_sorted: bool = True
+        smiles: Iterable[str], fp: str = "ecfp4", *, population_sorted: bool = True,
+        threads: int = 1,
     ) -> PreparedFingerprintIndex: ...
     def save_snapshot(self, path: _FileSystemPath, *, max_metadata_bytes: int = 268_435_456) -> None: ...
     @staticmethod

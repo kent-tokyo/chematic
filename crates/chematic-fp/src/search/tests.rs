@@ -843,3 +843,36 @@ fn exact_screen_preserves_collisions_and_insertion_order() {
         assert!(index.search_fp_threshold(&query, 1.0, 0).is_empty());
     }
 }
+
+#[test]
+fn prepared_fingerprints_build_the_same_index_as_try_push() {
+    let rows: Vec<Molecule> = (0..4200)
+        .map(|i| match i % 4 {
+            0 => benzene(),
+            1 => toluene(),
+            2 => naphthalene(),
+            _ => parse(&format!("C{}O", "C".repeat(i % 17))).unwrap(),
+        })
+        .collect();
+    for fp_type in [FpType::Ecfp4, FpType::RdkitEcfp4, FpType::Maccs] {
+        let pushed = PreparedFingerprintIndex::try_new(&rows, fp_type).unwrap();
+        let mut prepared = PreparedFingerprintIndex::new(&[], fp_type);
+        prepared.reserve(rows.len());
+        for mol in &rows {
+            let fp = PreparedFingerprint::try_new(mol, fp_type).unwrap();
+            assert_eq!(fp.fp_type(), fp_type);
+            prepared.push_prepared(fp);
+        }
+        assert_eq!(prepared.fingerprints, pushed.fingerprints);
+        assert_eq!(prepared.popcounts, pushed.popcounts);
+        assert_eq!(prepared.popcount_buckets, pushed.popcount_buckets);
+        assert_eq!(prepared.fingerprints.capacity(), rows.len());
+    }
+}
+
+#[test]
+#[should_panic(expected = "profile differs")]
+fn prepared_fingerprint_profile_must_match_the_index() {
+    let mut index = PreparedFingerprintIndex::new(&[], FpType::Ecfp4);
+    index.push_prepared(PreparedFingerprint::try_new(&benzene(), FpType::Maccs).unwrap());
+}
