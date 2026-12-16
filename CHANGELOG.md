@@ -8,6 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Rust can search several fingerprint snapshot queries with different
+  thresholds and result limits in one verified pass, with per-query work
+  counts.
+- Rust can open a verified private copy of a fingerprint snapshot and search
+  it repeatedly while reading only fingerprints that can meet the threshold.
+  It chooses between a sequential read and a candidate-only read from the
+  candidate count (for batches, the union over all queries); results are the
+  same either way.
+
 ### Fixed
 
 - Ring augmentation for aromaticity perception adds at most 128 rings to the
