@@ -1,8 +1,8 @@
 # Local Compound Explorer
 
 A static, browser-only tool to load, view, filter, sort, similarity-search, and CSV-export a
-batch of compounds — entirely client-side, powered by the `chematic-wasm` build already used by
-the [Playground](../index.html). No server, no build step beyond the existing WASM bundle.
+batch of compounds — entirely client-side, powered by the Lite and full chematic WASM builds.
+No server-side processing is required.
 
 Live: <https://kent-tokyo.github.io/chematic/explorer/>
 
@@ -38,8 +38,10 @@ Live: <https://kent-tokyo.github.io/chematic/explorer/>
 
 Per molecule: canonical SMILES, molecular formula, MW, LogP (Crippen), TPSA, HBD, HBA,
 rotatable bonds, QED, Lipinski pass/fail, PAINS pass/fail (plus which PAINS alerts fired) — all
-from `chematic-wasm`'s existing `get_descriptors_json`/`pains_matches_json` exports, not
-recomputed in JavaScript.
+from chematic WASM, not recomputed in JavaScript. Basic descriptors load from
+Lite. PAINS is initially shown as “Not checked”; choose **Run PAINS check** or
+enable the PAINS filter to load the full module and perform the check. Failures
+remain visible on each record and in the `pains_error` CSV column.
 
 ## Similarity search
 
@@ -81,7 +83,8 @@ beyond loading its own static assets (WASM binary, CSS, this HTML/JS).
 
 - Parsing and descriptor analysis run in a dedicated ES-module **Web Worker**.
   Only DOM rendering and on-demand depiction stay on the main thread. The worker
-  imports the same-origin WASM asset explicitly, so CSP must allow `worker-src
+  initializes the same-origin Lite WASM asset first and loads the full asset
+  when needed, so CSP must allow `worker-src
   'self'` and `script-src 'self'`; initialization failure is surfaced instead
   of silently falling back to synchronous main-thread processing. Pending work
   is rejected and the Worker is terminated on `pagehide`.
@@ -89,8 +92,8 @@ beyond loading its own static assets (WASM binary, CSS, this HTML/JS).
   Release gate is a separate 10,000-record Worker workflow; this demo's current
   rendering cap remains intentionally lower. CSV and SMI are the 10,000-record
   workflow inputs; the bounded 1 MB SDF API is intentionally a separate contract.
-- A client-side **workflow cap of 10,000 records** applies beyond that — a UI-level safety
-  guard, not a WASM API limit. Loading a larger CSV/`.smi` set truncates to the first 10,000 and
+- A client-side **workflow cap of 100,000 records** applies beyond that — a UI-level safety
+  guard, not a WASM API limit. Loading a larger CSV/`.smi` set truncates to the first 100,000 and
   says so. All accepted records remain available to filtering, similarity and CSV export; the
   table deliberately renders at most 250 at a time to keep interaction responsive.
 - Worker parsing/descriptor computation and main-thread similarity search are processed in
@@ -154,3 +157,7 @@ object was supplied; an empty JSON object means the SDF record had no properties
 Rejected SDF wedge/hash stereochemistry is retained in
 `source_stereo_diagnostics_json` and shown in the detail panel with zero-based
 atom indices. An empty array means the parser reported no such diagnostics.
+
+## Local build
+
+Build `crates/chematic-wasm-lite` with `wasm-pack build --target web --release -d ../../demo/pkg-lite/` and build the full `crates/chematic-wasm` bundle in `demo/pkg/`. Serve `demo/` from a local HTTP server. The Pages workflow builds both packages.

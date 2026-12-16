@@ -1,3 +1,5 @@
+import { applyPainsResults } from "./pains-results.js";
+import { loadLiteWasm, loadFullWasm } from "./wasm-loader.js";
 import { createCsvDecoder, CsvSyntaxError, CsvStreamParser, parseCsvText, detectColumns, csvRowsToRawRecords, csvRowsFromColumnChoice, csvRowToRawRecord, parseSmiFileText, sdfEntryToRawRecord } from "./parser.js";
 import { applyFilters, buildComparator, renderTable } from "./table.js";
 import { exportToCsv, downloadCsv } from "./export.js";
@@ -29,8 +31,13 @@ const LARGE_INPUT_RENDER_PROGRESS_STRIDE = 5_000;
 const MAX_RENDERED_ROWS = 250;
 
 // --- WASM bindings, populated by initWasm() ---
-let parseSmiles, getDescriptorsJson, painsMatchesJson, tanimotoSmiles, depictSvgOpts, DepictOptions;
+let parseSmiles, tanimotoSmiles, depictSvgOpts, DepictOptions;
 let wasmReady = false;
+let fullWasmReady = false;
+let previewEnabled = false;
+let detailGeneration = 0;
+let painsRun = 0;
+let similarityRun = 0;
 let analysisBroker = null;
 // A Worker request cannot be preempted once posted.  This monotonically
 // increasing generation prevents its late response from changing a newer
@@ -77,15 +84,8 @@ function clearError() {
 
 async function initWasm() {
   try {
-    const mod = await import("../pkg/chematic_wasm.js");
-    const wasmResp = await fetch("../pkg/chematic_wasm_bg.wasm");
-    await mod.default(wasmResp);
-    parseSmiles = mod.parse_smiles;
-    getDescriptorsJson = mod.get_descriptors_json;
-    painsMatchesJson = mod.pains_matches_json;
-    tanimotoSmiles = mod.tanimoto_smiles;
-    depictSvgOpts = (mol, opts) => (opts ? mol.depict_svg_opts(opts) : mol.depict_svg());
-    DepictOptions = mod.DepictOptions;
+    const mod = await loadLiteWasm();
+    parseSmiles = mod.parseSmiles;
     wasmReady = true;
   } catch (e) {
     // The loading overlay is a full-screen, high-z-index element that would
@@ -96,6 +96,16 @@ async function initWasm() {
     showStatus("WASM failed to load: " + String(e));
     throw e;
   }
+}
+
+async function ensureFullWasm() {
+  const mod = await loadFullWasm();
+  parseSmiles = mod.parse_smiles;
+  tanimotoSmiles = mod.tanimoto_smiles;
+  depictSvgOpts = (mol, opts) => (opts ? mol.depict_svg_opts(opts) : mol.depict_svg());
+  DepictOptions = mod.DepictOptions;
+  fullWasmReady = true;
+  return mod;
 }
 
 // ---------------------------------------------------------------------------
@@ -151,6 +161,7 @@ async function readSdfBatchInWorker(session, offset, batchSize) {
 // ---------------------------------------------------------------------------
 
 function resetSimilarityControls() {
+  similarityRun++;
   state.referenceSmiles = null;
   state.similarityHasRun = false;
   const sort = $("explorer-sort-key");
@@ -219,7 +230,11 @@ async function processRawRecords(rawRecords) {
 // ---------------------------------------------------------------------------
 
 async function runSimilaritySearch(referenceSmiles) {
+  const intent = ++similarityRun;
   clearError();
+  try { await ensureFullWasm(); }
+  catch (error) { if (intent === similarityRun) showError(`Could not load similarity search: ${String(error)}`); return; }
+  if (intent !== similarityRun) return;
   try {
     const mol = parseSmiles(referenceSmiles);
     mol.free();
@@ -406,6 +421,7 @@ function renderAll() {
     tbody,
     visible.slice(0, MAX_RENDERED_ROWS),
     (canonicalSmiles) => {
+      if (!previewEnabled || !fullWasmReady) return '';
       let mol = null;
       try {
         mol = parseSmiles(canonicalSmiles);
@@ -423,7 +439,8 @@ function renderAll() {
   );
 }
 
-function showDetail(record) {
+async function showDetail(record) {
+  const token = ++detailGeneration;
   const panel = $("explorer-detail");
   if (!panel) return;
   panel.classList.remove("hidden");
@@ -436,6 +453,8 @@ function showDetail(record) {
   if (record.status === "ok") {
     let mol = null;
     try {
+      await ensureFullWasm();
+      if (token !== detailGeneration || panel.classList.contains("hidden")) return;
       mol = parseSmiles(record.canonicalSmiles);
       const opts = new DepictOptions();
       opts.set_width(320);
@@ -476,7 +495,7 @@ function showDetail(record) {
       ["MW", d.mw.toFixed(2)], ["LogP", d.logP.toFixed(2)], ["TPSA", d.tpsa.toFixed(1)],
       ["HBD", d.hbd], ["HBA", d.hba], ["Rotatable bonds", d.rotatableBonds], ["QED", d.qed.toFixed(2)],
       ["Lipinski", d.lipinskiPasses ? "Pass" : "Fail"],
-      ["PAINS", d.painsPasses ? "Pass" : `Fail (${record.painsAlerts.join(", ")})`],
+      ["PAINS", d.painsPasses == null ? (record.painsError || "Not checked") : d.painsPasses ? "Pass" : `Fail (${record.painsAlerts.join(", ")})`],
       ["Similarity", record.similarity === null ? (record.similarityError || "—") : record.similarity.toFixed(3) + " (ECFP4, radius 2, 2048 bits)"],
     ];
     for (const [k, v] of rows) {
@@ -890,6 +909,33 @@ async function loadFile(file) {
 // Boot
 // ---------------------------------------------------------------------------
 
+async function runPains() {
+  const run = ++painsRun;
+  const generation = activeImportGeneration;
+  const selected = state.records.filter(r => r.status === "ok" && r.descriptors.painsPasses == null);
+  const button = $("explorer-btn-pains");
+  if (button) button.disabled = true;
+  try {
+    for (let start = 0; start < selected.length; start += CHUNK_SIZE) {
+      const chunk = selected.slice(start, start + CHUNK_SIZE);
+      const response = await workerRequest("pains", { records: chunk.map(r => ({ index: r.index, smiles: r.inputSmiles })) });
+      if (generation !== activeImportGeneration || run !== painsRun) return;
+      applyPainsResults(chunk, response.records);
+      showStatus(`Checking PAINS… ${Math.min(start + chunk.length, selected.length)}/${selected.length}`);
+      renderAll();
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+    if (generation === activeImportGeneration && run === painsRun) {
+      const errors = selected.filter(r => r.painsError).length;
+      showStatus(`PAINS check finished. ${errors} record${errors === 1 ? '' : 's'} could not be checked.`);
+    }
+  } catch (error) {
+    if (generation === activeImportGeneration && run === painsRun) showError(`PAINS check failed: ${String(error)}`);
+  } finally {
+    if (button && run === painsRun) button.disabled = false;
+  }
+}
+
 function wireEvents() {
   $("explorer-btn-sample")?.addEventListener("click", () => loadSampleDataset());
 
@@ -946,6 +992,12 @@ function wireEvents() {
     runSimilaritySearch(ref);
   });
 
+  $("explorer-btn-pains")?.addEventListener("click", () => { void runPains(); });
+  $("explorer-filter-pains")?.addEventListener("change", (event) => { if (event.target.checked) void runPains(); });
+  $("explorer-btn-previews")?.addEventListener("click", async () => {
+    try { await ensureFullWasm(); previewEnabled = true; renderAll(); }
+    catch (error) { showError(`Could not load structure previews: ${String(error)}`); }
+  });
   $("explorer-btn-export")?.addEventListener("click", () => {
     const visible = applyFilters(state.records, state.filters)
       .slice()
@@ -962,6 +1014,7 @@ function wireEvents() {
   });
 
   $("explorer-detail-close")?.addEventListener("click", () => {
+    detailGeneration++;
     $("explorer-detail")?.classList.add("hidden");
   });
 }
