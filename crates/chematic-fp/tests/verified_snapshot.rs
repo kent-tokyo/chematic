@@ -122,6 +122,15 @@ fn reusable_search_matches_verified_scan_for_all_profiles() {
 fn opening_and_searching_reject_invalid_inputs() {
     let (_, bytes) = snapshot(FpType::Ecfp4);
     assert!(VerifiedSnapshot::open(bytes.as_slice(), FpType::Maccs, 100).is_err());
+    #[cfg(target_pointer_width = "64")]
+    {
+        let Err(err) =
+            VerifiedSnapshot::open(bytes.as_slice(), FpType::Ecfp4, u32::MAX as usize + 1)
+        else {
+            panic!("oversized entry limit accepted")
+        };
+        assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
+    }
     assert!(VerifiedSnapshot::open(bytes.as_slice(), FpType::Ecfp4, 5).is_err());
     for end in [0, 8, bytes.len() - 1, bytes.len() - 32] {
         assert!(VerifiedSnapshot::open(&bytes[..end], FpType::Ecfp4, 100).is_err());
