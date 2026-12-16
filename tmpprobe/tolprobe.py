@@ -4,7 +4,7 @@ from rdkit.Chem import AllChem
 smis = json.load(open(sys.argv[1]))
 out = []
 for smi in smis:
-    for tol in [1e9, 100.0, 10.0, 1.0, 0.3, 0.1, 0.03, 0.01, 0.003]:
+    for tol in [0.03*(0.1**(k/40)) for k in range(41)]:
         m = Chem.AddHs(Chem.MolFromSmiles(smi))
         p = AllChem.ETKDGv3(); p.randomSeed = 42
         p.useExpTorsionAnglePrefs = False; p.useBasicKnowledge = False
