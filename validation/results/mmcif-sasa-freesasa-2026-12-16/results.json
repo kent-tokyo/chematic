@@ -1,0 +1,121 @@
+{
+  "schema": "chematic.mmcif-sasa-freesasa.v1",
+  "versions": {
+    "chematic": "1.3.7",
+    "python": "3.13.18"
+  },
+  "options": {
+    "sphere_points": 100,
+    "probe_radius": 1.4
+  },
+  "rows": [
+    {
+      "file": "1crn.cif.gz",
+      "model": 1,
+      "atoms": 327,
+      "skipped_hydrogens": 0,
+      "chematic_total": 3001.1318072867543,
+      "freesasa_same_radii_total": 3001.1318072867543,
+      "max_atom_area_difference": 0.0,
+      "freesasa_typed_atoms": 327,
+      "element_radius_atoms": 0,
+      "radius_mismatches": 0
+    },
+    {
+      "file": "1aay.cif.gz",
+      "model": 1,
+      "atoms": 1157,
+      "skipped_hydrogens": 0,
+      "chematic_total": 8463.32280878177,
+      "freesasa_same_radii_total": 8463.32280878177,
+      "max_atom_area_difference": 0.0,
+      "freesasa_typed_atoms": 1157,
+      "element_radius_atoms": 0,
+      "radius_mismatches": 0
+    },
+    {
+      "file": "1brs.cif.gz",
+      "model": 1,
+      "atoms": 4638,
+      "skipped_hydrogens": 0,
+      "chematic_total": 26952.915898585237,
+      "freesasa_same_radii_total": 26952.915898585237,
+      "max_atom_area_difference": 0.0,
+      "freesasa_typed_atoms": 4638,
+      "element_radius_atoms": 0,
+      "radius_mismatches": 0
+    },
+    {
+      "file": "1d3z.cif.gz",
+      "model": 1,
+      "atoms": 602,
+      "skipped_hydrogens": 629,
+      "chematic_total": 5000.340175048743,
+      "freesasa_same_radii_total": 5000.340175048743,
+      "max_atom_area_difference": 0.0,
+      "freesasa_typed_atoms": 602,
+      "element_radius_atoms": 0,
+      "radius_mismatches": 0
+    },
+    {
+      "file": "1ehz.cif.gz",
+      "model": 1,
+      "atoms": 1652,
+      "skipped_hydrogens": 0,
+      "chematic_total": 12726.404940062097,
+      "freesasa_same_radii_total": 12726.404940062097,
+      "max_atom_area_difference": 0.0,
+      "freesasa_typed_atoms": 1329,
+      "element_radius_atoms": 323,
+      "radius_mismatches": 0
+    },
+    {
+      "file": "1stp.cif.gz",
+      "model": 1,
+      "atoms": 901,
+      "skipped_hydrogens": 0,
+      "chematic_total": 7054.179532154115,
+      "freesasa_same_radii_total": 7054.179532154115,
+      "max_atom_area_difference": 0.0,
+      "freesasa_typed_atoms": 901,
+      "element_radius_atoms": 0,
+      "radius_mismatches": 0
+    },
+    {
+      "file": "1stp-assembly1.cif.gz",
+      "model": 1,
+      "atoms": 3604,
+      "skipped_hydrogens": 0,
+      "chematic_total": 19276.463428651266,
+      "freesasa_same_radii_total": 19276.463428651266,
+      "max_atom_area_difference": 0.0,
+      "freesasa_typed_atoms": 3604,
+      "element_radius_atoms": 0,
+      "radius_mismatches": 0
+    },
+    {
+      "file": "4ins.cif.gz",
+      "model": 1,
+      "atoms": 806,
+      "skipped_hydrogens": 0,
+      "chematic_total": 5971.660317526128,
+      "freesasa_same_radii_total": 5971.660317526128,
+      "max_atom_area_difference": 0.0,
+      "freesasa_typed_atoms": 806,
+      "element_radius_atoms": 0,
+      "radius_mismatches": 0
+    },
+    {
+      "file": "1ake.cif.gz",
+      "model": 1,
+      "atoms": 3312,
+      "skipped_hydrogens": 0,
+      "chematic_total": 21230.971519677878,
+      "freesasa_same_radii_total": 21230.971519677878,
+      "max_atom_area_difference": 0.0,
+      "freesasa_typed_atoms": 3312,
+      "element_radius_atoms": 0,
+      "radius_mismatches": 0
+    }
+  ]
+}

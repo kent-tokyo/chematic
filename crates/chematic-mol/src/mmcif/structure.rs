@@ -51,6 +51,12 @@ pub enum MmcifStructureError {
     UnobservedHeavyAtoms(Vec<String>),
     /// The output writer refused the data.
     Output(String),
+    /// The operation needs atoms of one model; the selection spans these.
+    MultipleModels(Vec<i32>),
+    /// No SASA radius for this source atom row (its element has none).
+    SasaRadius(usize),
+    /// SASA options out of range.
+    InvalidSasaOptions(&'static str),
 }
 
 impl std::fmt::Display for MmcifStructureError {
@@ -99,6 +105,17 @@ impl std::fmt::Display for MmcifStructureError {
                 write!(f, "ligand heavy atoms have no coordinates: {ids:?}")
             }
             Self::Output(reason) => write!(f, "cannot write the structure: {reason}"),
+            Self::MultipleModels(models) => {
+                write!(
+                    f,
+                    "select atoms of one model; the selection spans models {models:?}"
+                )
+            }
+            Self::SasaRadius(row) => write!(
+                f,
+                "no SASA radius for mmCIF atom row {row}: its element has none; leave it out of the selection"
+            ),
+            Self::InvalidSasaOptions(reason) => write!(f, "invalid SASA options: {reason}"),
         }
     }
 }
