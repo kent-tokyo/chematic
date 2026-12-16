@@ -8,6 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Python: `PreparedFingerprintIndex.from_smiles` takes `threads=` (1 to 64,
+  default 1) to compute fingerprints in parallel, runs without the GIL and
+  reads the input in blocks instead of copying the whole SMILES list. The
+  stored SMILES share one buffer, and `save_snapshot` no longer copies them.
+  Indexes, search results and snapshot bytes are unchanged.
+- Rust: `PreparedFingerprintIndex::reserve`, `PreparedFingerprint` and
+  `PreparedFingerprintIndex::push_prepared` let callers prepare fingerprints
+  on several threads and append them in input order.
+
 ## [1.3.8] - 2026-12-16
 
 ### Added

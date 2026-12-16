@@ -170,8 +170,8 @@ pub use reaction_fp::{
     tanimoto_reaction_fp,
 };
 pub use search::{
-    FpType, PopulationSortedFingerprintIndex, PreparedFingerprintError, PreparedFingerprintIndex,
-    nearest_neighbors, nearest_neighbors_from_fp, try_nearest_neighbors,
+    FpType, PopulationSortedFingerprintIndex, PreparedFingerprint, PreparedFingerprintError,
+    PreparedFingerprintIndex, nearest_neighbors, nearest_neighbors_from_fp, try_nearest_neighbors,
 };
 pub use topo_path::{TopoPathConfig, tanimoto_topo_path, topo_path};
 

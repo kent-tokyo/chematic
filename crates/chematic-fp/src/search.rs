@@ -71,6 +71,33 @@ fn compute_fp(mol: &Molecule, fp_type: FpType) -> Result<BitVec2048, RdkitMorgan
     Ok(fingerprint)
 }
 
+/// One molecule's fingerprint for a [`PreparedFingerprintIndex`] profile,
+/// computed without access to the index.
+///
+/// Values are independent of each other, so a large database can be
+/// prepared on several threads and appended in input order with
+/// [`PreparedFingerprintIndex::push_prepared`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PreparedFingerprint {
+    fp_type: FpType,
+    fingerprint: BitVec2048,
+}
+
+impl PreparedFingerprint {
+    /// Compute the fingerprint `fp_type` selects for `mol`.
+    pub fn try_new(mol: &Molecule, fp_type: FpType) -> Result<Self, RdkitMorganError> {
+        Ok(Self {
+            fp_type,
+            fingerprint: compute_fp(mol, fp_type)?,
+        })
+    }
+
+    /// Fingerprint family this value was computed for.
+    pub fn fp_type(&self) -> FpType {
+        self.fp_type
+    }
+}
+
 /// A fingerprint preparation or query failure. The index never falls back to
 /// a different fingerprint profile after this error.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -157,6 +184,40 @@ impl PreparedFingerprintIndex {
                 index: self.len(),
                 source,
             })?;
+        self.push_fingerprint(fingerprint);
+        Ok(())
+    }
+
+    /// Reserve room for at least `additional` more entries.
+    ///
+    /// Callers that know the database size up front avoid the repeated
+    /// growth of the 256-byte-per-entry fingerprint storage, whose final
+    /// reallocation otherwise briefly holds two copies of the index.
+    pub fn reserve(&mut self, additional: usize) {
+        self.fingerprints.reserve(additional);
+        self.popcounts.reserve(additional);
+    }
+
+    /// Append a fingerprint computed by [`PreparedFingerprint::try_new`].
+    ///
+    /// The result is the same as [`try_push`](Self::try_push) on the
+    /// molecule the fingerprint was computed from. Computing fingerprints
+    /// separately lets callers prepare many molecules in parallel and then
+    /// append them in input order.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the fingerprint was computed for a different [`FpType`]
+    /// than this index uses.
+    pub fn push_prepared(&mut self, prepared: PreparedFingerprint) {
+        assert_eq!(
+            prepared.fp_type, self.fp_type,
+            "prepared fingerprint profile differs from the index profile"
+        );
+        self.push_fingerprint(prepared.fingerprint);
+    }
+
+    fn push_fingerprint(&mut self, fingerprint: BitVec2048) {
         let popcount = fingerprint.popcount();
         let entry = self.len();
         self.popcounts.push(popcount);
@@ -166,7 +227,6 @@ impl PreparedFingerprintIndex {
         } else if self.len() == POPCOUNT_BUCKET_MIN_ENTRIES {
             self.popcount_buckets = build_popcount_buckets(&self.popcounts);
         }
-        Ok(())
     }
 
     /// Fingerprint family used by this index.
