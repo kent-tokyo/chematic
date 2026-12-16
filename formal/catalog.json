@@ -1,0 +1,820 @@
+{
+  "schema": "chematic-formal-catalog/1",
+  "description": "Machine-readable list of the Lean theorems chematic relies on. Each entry is a theorem about a Lean reference model; it is not a proof of the Rust implementation. See formal/README.md.",
+  "lean_version": "4.29.1",
+  "allowed_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "levels": {
+    "proved": "A Lean 4 theorem about the reference model, no sorry, standard axioms only.",
+    "checked_against_proof": "Rust output judged by a proved Lean checker on generated and real inputs.",
+    "differentially_tested": "Rust output compared with an independent reference implementation."
+  },
+  "projects": {
+    "graph": {
+      "root": "formal/graph/lean",
+      "workflow": ".github/workflows/formal-graph.yml",
+      "readme": "formal/graph/README.md"
+    },
+    "kekule": {
+      "root": "formal/kekule/lean",
+      "workflow": ".github/workflows/formal-kekule.yml",
+      "readme": "formal/kekule/README.md"
+    }
+  },
+  "areas": {
+    "kekule": "Kekulé assignment",
+    "edit": "Graph edits and renumbering",
+    "mcs": "Maximum common substructure",
+    "smarts": "SMARTS screens and matching",
+    "ring": "Ring atoms ([R])"
+  },
+  "theorems": [
+    {
+      "id": "kekule.checker_decides",
+      "declaration": "Kekule.checkKekule_iff",
+      "project": "kekule",
+      "file": "Kekule/Spec.lean",
+      "role": "main",
+      "area": "kekule",
+      "claim": "The executable Kekulé checker returns true exactly when the assignment meets IsKekule (double bonds on aromatic bonds only, no atom with two, every must-match atom covered).",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/kekulization.rs"
+      ],
+      "evidence": [
+        "formal/kekule/run.sh"
+      ]
+    },
+    {
+      "id": "kekule.search_sound",
+      "declaration": "Kekule.search_sound",
+      "project": "kekule",
+      "file": "Kekule/Search.lean",
+      "role": "supporting",
+      "area": "kekule",
+      "claim": "Every assignment the reference search returns is a Kekulé assignment.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/kekulization.rs"
+      ],
+      "evidence": [
+        "formal/kekule/run.sh"
+      ]
+    },
+    {
+      "id": "kekule.search_complete",
+      "declaration": "Kekule.search_complete",
+      "project": "kekule",
+      "file": "Kekule/Search.lean",
+      "role": "supporting",
+      "area": "kekule",
+      "claim": "If a Kekulé assignment exists, the reference search returns one.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/kekulization.rs"
+      ],
+      "evidence": [
+        "formal/kekule/run.sh"
+      ]
+    },
+    {
+      "id": "kekule.search_none_iff",
+      "declaration": "Kekule.search_none_iff",
+      "project": "kekule",
+      "file": "Kekule/Search.lean",
+      "role": "main",
+      "area": "kekule",
+      "claim": "The reference search returns none if and only if no Kekulé assignment exists.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/kekulization.rs"
+      ],
+      "evidence": [
+        "formal/kekule/run.sh"
+      ]
+    },
+    {
+      "id": "remap.drop_inj",
+      "declaration": "Graph.dropRemap_inj",
+      "project": "graph",
+      "file": "Graph/Remap.lean",
+      "role": "supporting",
+      "area": "edit",
+      "claim": "Deleting one slot maps distinct surviving indices to distinct new indices.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/molecule/metadata.rs",
+        "crates/chematic-core/src/molecule/renumber.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "remap.drop_mono",
+      "declaration": "Graph.dropRemap_mono",
+      "project": "graph",
+      "file": "Graph/Remap.lean",
+      "role": "supporting",
+      "area": "edit",
+      "claim": "Deleting one slot preserves the order of surviving indices.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/molecule/metadata.rs",
+        "crates/chematic-core/src/molecule/renumber.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "remap.drop_onto",
+      "declaration": "Graph.dropRemap_onto",
+      "project": "graph",
+      "file": "Graph/Remap.lean",
+      "role": "supporting",
+      "area": "edit",
+      "claim": "Every new index below n - 1 is the image of a surviving old index.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/molecule/metadata.rs",
+        "crates/chematic-core/src/molecule/renumber.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "remap.keep_inj",
+      "declaration": "Graph.keepRemap_inj",
+      "project": "graph",
+      "file": "Graph/Remap.lean",
+      "role": "supporting",
+      "area": "edit",
+      "claim": "Filtering a list maps distinct kept indices to distinct new indices.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/molecule/metadata.rs",
+        "crates/chematic-core/src/molecule/renumber.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "edit.atom_bond_remap_inj",
+      "declaration": "Graph.atomBondRemap_inj",
+      "project": "graph",
+      "file": "Graph/Edit.lean",
+      "role": "supporting",
+      "area": "edit",
+      "claim": "After removing an atom, surviving bonds get distinct new indices.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/molecule/metadata.rs",
+        "crates/chematic-core/src/molecule/renumber.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "edit.remove_atom_atom",
+      "declaration": "Graph.removeAtom_atom",
+      "project": "graph",
+      "file": "Graph/Edit.lean",
+      "role": "supporting",
+      "area": "edit",
+      "claim": "Removing an atom keeps every other atom's payload at its remapped index.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/molecule/metadata.rs",
+        "crates/chematic-core/src/molecule/renumber.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "edit.remove_atom_bond",
+      "declaration": "Graph.removeAtom_bond",
+      "project": "graph",
+      "file": "Graph/Edit.lean",
+      "role": "supporting",
+      "area": "edit",
+      "claim": "Removing an atom keeps every surviving bond, joining the remapped end atoms.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/molecule/metadata.rs",
+        "crates/chematic-core/src/molecule/renumber.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "edit.remove_atom_dir_follows_bond",
+      "declaration": "Graph.removeAtom_dir_follows_bond",
+      "project": "graph",
+      "file": "Graph/Edit.lean",
+      "role": "main",
+      "area": "edit",
+      "claim": "After removing an atom, every stored bond direction sits on the same physical bond it sat on before.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/molecule/metadata.rs",
+        "crates/chematic-core/src/molecule/renumber.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "edit.remove_atom_dir_kept",
+      "declaration": "Graph.removeAtom_dir_kept",
+      "project": "graph",
+      "file": "Graph/Edit.lean",
+      "role": "supporting",
+      "area": "edit",
+      "claim": "Removing an atom loses no bond direction of a surviving bond.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/molecule/metadata.rs",
+        "crates/chematic-core/src/molecule/renumber.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "edit.remove_atom_frame_follows_atom",
+      "declaration": "Graph.removeAtom_frame_follows_atom",
+      "project": "graph",
+      "file": "Graph/Edit.lean",
+      "role": "supporting",
+      "area": "edit",
+      "claim": "Stereo frames stay on their atom and only lose the removed neighbour.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/molecule/metadata.rs",
+        "crates/chematic-core/src/molecule/renumber.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "edit.remove_atom_unspec_follows_bond",
+      "declaration": "Graph.removeAtom_unspec_follows_bond",
+      "project": "graph",
+      "file": "Graph/Edit.lean",
+      "role": "supporting",
+      "area": "edit",
+      "claim": "After removing an atom, every unspecified-stereo mark sits on the same physical bond.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/molecule/metadata.rs",
+        "crates/chematic-core/src/molecule/renumber.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "edit.remove_bond_anchor_follows_bond",
+      "declaration": "Graph.removeBond_anchor_follows_bond",
+      "project": "graph",
+      "file": "Graph/Edit.lean",
+      "role": "supporting",
+      "area": "edit",
+      "claim": "After removing a bond, every anchor-bearing bond is the same physical bond.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/molecule/metadata.rs",
+        "crates/chematic-core/src/molecule/renumber.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "edit.remove_bond_dir_follows_bond",
+      "declaration": "Graph.removeBond_dir_follows_bond",
+      "project": "graph",
+      "file": "Graph/Edit.lean",
+      "role": "supporting",
+      "area": "edit",
+      "claim": "After removing a bond, every stored bond direction sits on the same physical bond.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/molecule/metadata.rs",
+        "crates/chematic-core/src/molecule/renumber.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "edit.renumber_atom",
+      "declaration": "Graph.renumber_atom",
+      "project": "graph",
+      "file": "Graph/Edit.lean",
+      "role": "supporting",
+      "area": "edit",
+      "claim": "Renumbering moves atom i to inv[i] with the same payload.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/molecule/metadata.rs",
+        "crates/chematic-core/src/molecule/renumber.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "edit.renumber_bond",
+      "declaration": "Graph.renumber_bond",
+      "project": "graph",
+      "file": "Graph/Edit.lean",
+      "role": "supporting",
+      "area": "edit",
+      "claim": "Renumbering keeps each bond's index and joins the renumbered atoms.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/molecule/metadata.rs",
+        "crates/chematic-core/src/molecule/renumber.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "edit.renumber_dirs",
+      "declaration": "Graph.renumber_dirs",
+      "project": "graph",
+      "file": "Graph/Edit.lean",
+      "role": "supporting",
+      "area": "edit",
+      "claim": "Renumbering keeps bond directions on their bonds.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/molecule/metadata.rs",
+        "crates/chematic-core/src/molecule/renumber.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "edit.renumber_id",
+      "declaration": "Graph.renumber_id",
+      "project": "graph",
+      "file": "Graph/Edit.lean",
+      "role": "main",
+      "area": "edit",
+      "claim": "Renumbering a well-formed molecule with the identity order changes nothing.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/molecule/metadata.rs",
+        "crates/chematic-core/src/molecule/renumber.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "mcs.check_embedding_iff",
+      "declaration": "Graph.checkEmbedding_iff",
+      "project": "graph",
+      "file": "Graph/Embed.lean",
+      "role": "main",
+      "area": "mcs",
+      "claim": "The embedding checker returns true exactly when the map is an embedding (IsEmbedding).",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/mcs.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "mcs.embedding_atoms_le",
+      "declaration": "Graph.embedding_atoms_le",
+      "project": "graph",
+      "file": "Graph/Embed.lean",
+      "role": "supporting",
+      "area": "mcs",
+      "claim": "A simple query that embeds into G has no more atoms than G.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/mcs.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "mcs.embedding_bonds_le",
+      "declaration": "Graph.embedding_bonds_le",
+      "project": "graph",
+      "file": "Graph/Embed.lean",
+      "role": "supporting",
+      "area": "mcs",
+      "claim": "A simple query that embeds into G has no more bonds than G.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/mcs.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "mcs.embedding_iso",
+      "declaration": "Graph.embedding_iso",
+      "project": "graph",
+      "file": "Graph/Embed.lean",
+      "role": "main",
+      "area": "mcs",
+      "claim": "An embedding with as many atoms and bonds as the simple graph G is onto on atoms and bonds.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/mcs.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "mcs.mem_assignments",
+      "declaration": "Graph.Maximum.mem_assignments",
+      "project": "graph",
+      "file": "Graph/Maximum.lean",
+      "role": "supporting",
+      "area": "mcs",
+      "claim": "The exact MCS reference enumerates every in-range correspondence.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/mcs.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "mcs.connected_iff",
+      "declaration": "Graph.Maximum.connected_iff",
+      "project": "graph",
+      "file": "Graph/Maximum.lean",
+      "role": "supporting",
+      "area": "mcs",
+      "claim": "The cut-based connectivity check decides connectivity.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/mcs.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "mcs.best_ge_subgraph",
+      "declaration": "Graph.Maximum.best_ge_subgraph",
+      "project": "graph",
+      "file": "Graph/Maximum.lean",
+      "role": "main",
+      "area": "mcs",
+      "claim": "The exact MCS reference score bounds every connected common subgraph of a valid correspondence.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/mcs.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "mcs.optimum_attained",
+      "declaration": "Graph.Maximum.optimum_attained",
+      "project": "graph",
+      "file": "Graph/Maximum.lean",
+      "role": "main",
+      "area": "mcs",
+      "claim": "The exact MCS reference score is attained by a candidate or is the empty result.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/mcs.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "mcs.threshold_pair_maximum",
+      "declaration": "Graph.Threshold.threshold_pair_maximum",
+      "project": "graph",
+      "file": "Graph/Threshold.lean",
+      "role": "main",
+      "area": "mcs",
+      "claim": "For three-input threshold MCS, the largest pairwise maximum is attained and bounds every candidate valid in at least one pair.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/mcs_threshold.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "mcs.rank_size_le_iff",
+      "declaration": "Graph.Threshold.rankSize_le_iff",
+      "project": "graph",
+      "file": "Graph/Threshold.lean",
+      "role": "supporting",
+      "area": "mcs",
+      "claim": "The combined atom-first score orders by atoms, then bonds, for fewer than 16 bonds.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/mcs_threshold.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "mcs.certificate_contains_growth",
+      "declaration": "Graph.Reach.certificate_contains_growth",
+      "project": "graph",
+      "file": "Graph/Reach.lean",
+      "role": "supporting",
+      "area": "mcs",
+      "claim": "A checked reachability closure contains every atom of a valid growth sequence.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/mcs_reach.rs",
+        "crates/chematic-smarts/src/mcs_bounds.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "mcs.certified_completion_bound",
+      "declaration": "Graph.Reach.certified_completion_bound",
+      "project": "graph",
+      "file": "Graph/Reach.lean",
+      "role": "main",
+      "area": "mcs",
+      "claim": "The per-element reachability bound never cuts off a valid injective, label-preserving completion.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/mcs_reach.rs",
+        "crates/chematic-smarts/src/mcs_bounds.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "smarts.implied_sound",
+      "declaration": "Graph.Screen.implied_sound",
+      "project": "graph",
+      "file": "Graph/Screen.lean",
+      "role": "main",
+      "area": "smarts",
+      "claim": "An implied element is necessary for every atom that satisfies the modeled atom predicate.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/match_vf2/prefilter.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "smarts.passes_of_fits",
+      "declaration": "Graph.Screen.passes_of_fits",
+      "project": "graph",
+      "file": "Graph/Screen.lean",
+      "role": "main",
+      "area": "smarts",
+      "claim": "An injective assignment for a nonempty atom-only query passes the size and element-count screens.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/match_vf2/prefilter.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "smarts.match_atoms_iff",
+      "declaration": "Graph.Screen.matchAtoms_iff",
+      "project": "graph",
+      "file": "Graph/Screen.lean",
+      "role": "supporting",
+      "area": "smarts",
+      "claim": "The executable atom-only matcher decides the injective-assignment specification.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/match_vf2.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "smarts.required_present",
+      "declaration": "Graph.BondScreen.required_present",
+      "project": "graph",
+      "file": "Graph/BondScreen.lean",
+      "role": "main",
+      "area": "smarts",
+      "claim": "Every bond and two-bond-path key a simple query requires is present in each target it embeds in.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/match_vf2/prefilter.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "smarts.bits_present",
+      "declaration": "Graph.BondScreen.bits_present",
+      "project": "graph",
+      "file": "Graph/BondScreen.lean",
+      "role": "supporting",
+      "area": "smarts",
+      "claim": "Hashing the keys to bits keeps the screen sound, whatever the hash.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/match_vf2/prefilter.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "smarts.check_embedding_sound",
+      "declaration": "Graph.BondScreen.checkEmbedding_sound",
+      "project": "graph",
+      "file": "Graph/BondScreen.lean",
+      "role": "supporting",
+      "area": "smarts",
+      "claim": "The bond-screen certificate checker accepts only real embeddings.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/match_vf2/prefilter.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "smarts.mem_injections",
+      "declaration": "Graph.BondMatch.mem_injections",
+      "project": "graph",
+      "file": "Graph/BondMatch.lean",
+      "role": "supporting",
+      "area": "smarts",
+      "claim": "The reference enumerates exactly the injective atom assignments.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/match_vf2.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "smarts.match_ref_iff",
+      "declaration": "Graph.BondMatch.matchRef_iff",
+      "project": "graph",
+      "file": "Graph/BondMatch.lean",
+      "role": "main",
+      "area": "smarts",
+      "claim": "The exhaustive SMARTS reference (single, double, any, unspecified bonds) answers yes exactly when a match exists.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/match_vf2.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "ring.mem_grow",
+      "declaration": "Graph.Ring.mem_grow",
+      "project": "graph",
+      "file": "Graph/Ring.lean",
+      "role": "supporting",
+      "area": "ring",
+      "claim": "Path growth yields exactly the simple paths extending a given one.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/match_vf2.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "ring.length_le_of_nodup",
+      "declaration": "Graph.Ring.length_le_of_nodup",
+      "project": "graph",
+      "file": "Graph/Ring.lean",
+      "role": "supporting",
+      "area": "ring",
+      "claim": "A simple path is no longer than the atom count.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/match_vf2.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "ring.search_eq",
+      "declaration": "Graph.Ring.search_eq",
+      "project": "graph",
+      "file": "Graph/Ring.lean",
+      "role": "supporting",
+      "area": "ring",
+      "claim": "The early-exit cycle search computes the same answer as full enumeration.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/match_vf2.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "ring.on_cycle_iff",
+      "declaration": "Graph.Ring.onCycle_iff",
+      "project": "graph",
+      "file": "Graph/Ring.lean",
+      "role": "main",
+      "area": "ring",
+      "claim": "The ring-atom check answers yes exactly when a simple cycle passes through the atom ([R]).",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/match_vf2.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    }
+  ]
+}

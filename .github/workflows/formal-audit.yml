@@ -1,0 +1,26 @@
+name: Formal proof audit
+
+# Experimental, non-required check over the Lean proofs in formal/:
+# the theorem catalog must match the sources. See formal/README.md.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - formal/**
+      - scripts/checks/check_formal_catalog.py
+      - .github/workflows/formal-audit.yml
+      - .github/workflows/formal-graph.yml
+      - .github/workflows/formal-kekule.yml
+
+permissions:
+  contents: read
+
+jobs:
+  catalog:
+    name: Theorem catalog
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check formal/catalog.json against the Lean sources
+        run: python3 scripts/checks/check_formal_catalog.py
