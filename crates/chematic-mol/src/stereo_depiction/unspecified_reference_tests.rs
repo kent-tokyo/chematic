@@ -1,5 +1,5 @@
 use super::super::{AtomIdx, BondIdx, BondOrder, HashMap, Molecule, in_ring_smaller_than};
-use super::{declared_by_markers, ring_branches_told_apart, unspecified_double_bonds};
+use super::{branches_told_apart, declared_by_markers, unspecified_double_bonds};
 
 /// Double bonds outside small rings whose ends each have one or two
 /// distinct substituents (an implicit H or a lone pair making up the
@@ -27,7 +27,7 @@ fn reference_unspecified_double_bonds(
         subs.len() < 2
             || mol.atom(subs[0]).atom_map != mol.atom(subs[1]).atom_map
             || subs.iter().any(|&s| mol.atom(s).chirality.is_tetrahedral())
-            || ring_branches_told_apart(mol, end, subs[0], subs[1], db)
+            || branches_told_apart(mol, end, subs[0], db)
             || {
                 let classes =
                     classes.get_or_init(|| chematic_smiles::topological_equivalence_classes(mol));

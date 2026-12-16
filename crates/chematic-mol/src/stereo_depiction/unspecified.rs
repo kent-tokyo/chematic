@@ -12,28 +12,20 @@ pub(super) fn declared_by_markers(mol: &Molecule, bond: BondIdx) -> bool {
         && super::marked_substituent(mol, b.atom2, b.atom1).is_some()
 }
 
-/// Whether the two equal substituents `s0`, `s1` of `end` close a ring
-/// through `end` whose atoms (or their branches) hold another stereo
-/// element: a stereocentre, or a double bond outside small rings. Such an
-/// element tells the two ring branches apart (the E/Z of
-/// `CC=C1CC[C@H](C)CC1`, or of two exocyclic double bonds on one ring).
-fn ring_branches_told_apart(
-    mol: &Molecule,
-    end: AtomIdx,
-    s0: AtomIdx,
-    s1: AtomIdx,
-    db: BondIdx,
-) -> bool {
+/// Whether the branch of `end` through `s0` (which takes in the other
+/// substituent too when the two close a ring through `end`) holds another
+/// stereo element: a stereocentre, or a double bond outside small rings
+/// with a substituent on each end. Such an element can
+/// tell two otherwise equal substituents apart: the E/Z of
+/// `CC=C1CC[C@H](C)CC1`, of two exocyclic double bonds on one ring, or of
+/// `C/C=C\\CC(C/C=C/C)=CC` whose two allyl branches differ only in E/Z.
+fn branches_told_apart(mol: &Molecule, end: AtomIdx, s0: AtomIdx, db: BondIdx) -> bool {
     let mut seen = vec![false; mol.atom_count()];
     seen[end.0 as usize] = true;
     seen[s0.0 as usize] = true;
     let mut stack = vec![s0];
-    let mut closes = false;
     let mut stereo = false;
     while let Some(a) = stack.pop() {
-        if a == s1 {
-            closes = true;
-        }
         if mol.atom(a).chirality.is_tetrahedral() {
             stereo = true;
         }
@@ -43,6 +35,8 @@ fn ring_branches_told_apart(
                 && bond.order == BondOrder::Double
                 && !(mol.atom(bond.atom1).aromatic && mol.atom(bond.atom2).aromatic)
                 && !in_ring_smaller_than(mol, bi, 8)
+                && end_subs(mol, bond.atom1, bond.atom2, bi).is_some()
+                && end_subs(mol, bond.atom2, bond.atom1, bi).is_some()
             {
                 stereo = true;
             }
@@ -52,7 +46,7 @@ fn ring_branches_told_apart(
             }
         }
     }
-    closes && stereo
+    stereo
 }
 
 /// Store only the two substituents that a qualifying end can have, while
@@ -97,7 +91,7 @@ pub(super) fn unspecified_double_bonds(
         subs.len() < 2
             || mol.atom(subs[0]).atom_map != mol.atom(subs[1]).atom_map
             || subs.iter().any(|&s| mol.atom(s).chirality.is_tetrahedral())
-            || ring_branches_told_apart(mol, end, subs[0], subs[1], db)
+            || branches_told_apart(mol, end, subs[0], db)
             || {
                 let classes =
                     classes.get_or_init(|| chematic_smiles::topological_equivalence_classes(mol));

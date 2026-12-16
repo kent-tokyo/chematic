@@ -74,7 +74,10 @@ fn ez_across_a_ring_is_drawn_as_declared_or_marked_either() {
         .find(|(_, b)| b.order == BondOrder::Double)
         .map(|(bi, _)| bi)
         .unwrap();
-    assert_eq!(ez_drawn_as_declared(&declared, &drawing.coords, db), Some(true));
+    assert_eq!(
+        ez_drawn_as_declared(&declared, &drawing.coords, db),
+        Some(true)
+    );
     assert!(!drawing.unspecified_double_bonds.contains(&db));
 
     let open = chematic_smiles::parse("CC=C1CC[C@H](C)CC1").unwrap();
@@ -88,4 +91,24 @@ fn ez_across_a_ring_is_drawn_as_declared_or_marked_either() {
     // Without a stereo element on the ring the two branches are equal.
     let plain = chematic_smiles::parse("CC=C1CCCCC1").unwrap();
     assert!(undeclared_stereo_double_bonds(&plain).is_empty());
+}
+
+/// Two open-chain branches that differ only in the E/Z of their own double
+/// bonds tell the ends of a double bond apart too.
+#[test]
+fn ez_between_branches_that_differ_in_ez_is_marked_either() {
+    let open = chematic_smiles::parse("CC=C(C/C=C\\C)C/C=C/C").unwrap();
+    let centre = open
+        .bonds()
+        .find(|(_, b)| b.order == BondOrder::Double && open.neighbors(b.atom2).count() == 3)
+        .map(|(bi, _)| bi)
+        .unwrap();
+    assert!(
+        stereo_depiction(&open, &[])
+            .unspecified_double_bonds
+            .contains(&centre)
+    );
+    // A carbonyl cannot tell two acetyl branches apart.
+    let acetyls = chematic_smiles::parse("CC=C(C(C)=O)C(C)=O").unwrap();
+    assert!(undeclared_stereo_double_bonds(&acetyls).is_empty());
 }
