@@ -267,7 +267,7 @@ def test_defaults_finish_rdkit_hard_chembl_pairs():
     from pathlib import Path
 
     fixture = Path(__file__).resolve().parents[3] / "scripts/benchmarks/fixtures/mcs_chembl36_early_stops.json"
-    for case in json.loads(fixture.read_text())["pairs"]:
+    for case in json.loads(fixture.read_text(encoding="utf-8"))["pairs"]:
         mols = [ch.from_smiles(smiles) for _id, smiles in case["molecules"]]
         mcs, timed_out = ch.find_mcs_checked(mols)
         assert not timed_out
