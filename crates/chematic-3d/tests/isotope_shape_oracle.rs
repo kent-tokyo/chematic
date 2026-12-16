@@ -1,6 +1,14 @@
 use chematic_3d::{pmi, radius_of_gyration, rdkit_pmi2, rdkit_radius_of_gyration};
 use chematic_core::{Atom, AtomIdx, Coords3D, Element, Molecule, MoleculeBuilder, Point3};
 
+type DescriptorFn = fn(
+    &Molecule,
+    &Coords3D,
+) -> Result<
+    chematic_3d::rdkit_shape_descriptors::DescriptorValue,
+    chematic_3d::rdkit_shape_descriptors::RdkitDescriptorError,
+>;
+
 fn pair(atomic_number: u8, isotope: Option<u16>) -> (Molecule, Coords3D) {
     let mut builder = MoleculeBuilder::new();
     let mut atom = Atom::new(Element::from_atomic_number(atomic_number).unwrap());
@@ -131,7 +139,7 @@ fn dimensionless_shape_and_inertial_factor_remain_valid_at_large_scales() {
 fn all_checked_shape_descriptors_reject_overflowed_tensors() {
     use chematic_3d::rdkit_shape_descriptors::*;
     let (mol, coords) = six_axis_points(1e200);
-    let functions: [fn(&Molecule, &Coords3D) -> Result<DescriptorValue, RdkitDescriptorError>; 11] = [
+    let functions: [DescriptorFn; 11] = [
         rdkit_pmi1,
         rdkit_pmi2,
         rdkit_pmi3,
@@ -179,7 +187,7 @@ fn checked_shape_descriptors_reject_wildcards_instead_of_treating_them_as_carbon
     builder.add_atom(Atom::new(Element::O));
     let mol = builder.build();
     let coords = Coords3D::new_zeroed(4);
-    let functions: [fn(&Molecule, &Coords3D) -> Result<DescriptorValue, RdkitDescriptorError>; 11] = [
+    let functions: [DescriptorFn; 11] = [
         rdkit_pmi1,
         rdkit_pmi2,
         rdkit_pmi3,
@@ -246,7 +254,7 @@ fn isotope_changes_all_mass_weighted_shape_apis_but_not_unweighted_ones() {
         );
     }
     assert_ne!(pmi(&natural, &coords), pmi(&labeled, &coords));
-    let weighted: [fn(&Molecule, &Coords3D) -> Result<DescriptorValue, RdkitDescriptorError>; 9] = [
+    let weighted: [DescriptorFn; 9] = [
         rdkit_pmi1,
         rdkit_pmi2,
         rdkit_pmi3,
