@@ -189,7 +189,7 @@
      "either_order_top10": 200,
      "outcomes": {
       "ok": 299,
-      "error": 1
+      "timeout": 1
      }
     },
     "rdkit-v3-postmin10-distance": {
@@ -215,7 +215,7 @@
      "either_order_top10": 210,
      "outcomes": {
       "ok": 299,
-      "embedding_failed": 1
+      "timeout": 1
      }
     },
     "rdkit-v3-prune10": {
@@ -249,8 +249,8 @@
     "chematic": 0,
     "chematic-compact10-distance": 0,
     "rdkit-v3": 1,
-    "rdkit-v3-postmin10": 0,
-    "rdkit-v3-postmin10-distance": 0,
+    "rdkit-v3-postmin10": 1,
+    "rdkit-v3-postmin10-distance": 1,
     "rdkit-v3-prune10": 1
    }
   },
@@ -569,7 +569,7 @@
      "either_order_top10": 192,
      "outcomes": {
       "ok": 299,
-      "timeout": 1
+      "error": 1
      }
     }
    },
@@ -579,7 +579,7 @@
     "rdkit-v3": 1,
     "rdkit-v3-postmin10": 0,
     "rdkit-v3-postmin10-distance": 0,
-    "rdkit-v3-prune10": 1
+    "rdkit-v3-prune10": 0
    }
   }
  },
