@@ -32,7 +32,7 @@ DIFFERENT = [
     ("[13CH3][C@@H](O)C", "C[C@@H](O)C"),
     ("CC1(C)[C@@H]2CC[C@@]1(C)C(=O)C2", "CC1(C)[C@H]2CC[C@]1(C)C(=O)C2"),  # camphor enantiomers
 ]
-ROUNDTRIP = ["C1(/C([O-])=C/C(/C)=C/C(C(=O)O)=O)=CC=CC=C1", "C(=C\\C=C\\C=C/C)/C",
+ROUNDTRIP = ["O=S(/C=C(\\C=C\\C(=O)O)/C(=C/C)/Cl)(=O)O", "C1(/C([O-])=C/C(/C)=C/C(C(=O)O)=O)=CC=CC=C1", "C(=C\\C=C\\C=C/C)/C",
              "N[C@@H](C)C(=O)O", "F/C=C/F", "CC/C=C(/C)C[C@@H](O)[C@H](Cl)CC/C=C\\C",
              "O=C(O)[C@@H]1C[C@H](O)CN1", "C[C@]12CC[C@H]3[C@@H](CC=C4C[C@@H](O)CC[C@]34C)[C@@H]1CC[C@@H]2O"]
 

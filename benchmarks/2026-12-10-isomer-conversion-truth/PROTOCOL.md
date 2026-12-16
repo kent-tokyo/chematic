@@ -363,3 +363,25 @@ Referee changes found with the 2018 pilot:
    reproduction commands, but no "highest accuracy" (or equivalent) claim is
    made. The claim becomes possible only if an independent party later
    re-runs the frozen candidate and reproduces the result.
+
+## Amendment 5 (2026-12-16, before any hard-case result was scored)
+
+1. **Hard-case source.** The CIP Validation Suite v1.0 (Hanson, Mayfield,
+   Vainio, Yerin, Musacchio, Redkin, J. Chem. Inf. Model. 2018, 58,
+   doi:10.1021/acs.jcim.8b00324): 300 structures, each given as SMILES, a 2D
+   molfile and a 3D molfile. Files are fetched in the workflow and checked
+   against pinned SHA-256s (`referee/cipvs.py`). Truth = the 3D file; an entry
+   enters only when the three encodings are the same molecule (276 of 300;
+   the authors' agreement stands in for an adjudicator, amendment 4). Axial,
+   helical and cumulene units (24) are outside the referee's model and are
+   excluded with that reason. Workflow: `isomer-truth-hard.yml`.
+2. **Hard-case drawings.** When none of the three projections of the 3D
+   truth gives a drawing the referee reads back as the truth (23 crowded
+   cages and polycycles), the suite's own 2D molfile is the MOL input for the
+   original atom order; V3000/CDXML inputs are not made for those entries.
+3. **chematic version.** The published wheel compared is now 1.3.7 (latest
+   on PyPI on 2026-12-16; 1.3.4 was used for the pilot).
+4. **Referee writer.** Two E/Z marks on one double-bond end are now
+   constrained to the same normalized value (they were constrained to
+   opposite values, which made some trisubstituted conjugated alkenes
+   unwritable, VS049).
