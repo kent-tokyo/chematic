@@ -76,6 +76,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- On macOS arm64, RDKit-compatible distance bounds, seeded ETKDG coordinates
+  and MMFF94 energies and optimization now round multiply-adds as RDKit's
+  clang-built macOS arm64 wheel does, and match RDKit 2026.09.3 there bit for
+  bit on the 492-molecule platform sample (ETKDG was 206/492). Linux x86-64
+  and Windows results are unchanged; Linux arm64 is recorded, not matched. See
+  [the record](benchmarks/2026-12-16-macos-arm64-3d-parity/README.md).
 - Python `Mol.rdkit_mol_block_2d()` warns with `StereoLossWarning` when the
   molecule has square-planar, trigonal-bipyramidal or octahedral centres,
   which a MOL block cannot hold (the block is unchanged; `strict=True`

@@ -20,6 +20,7 @@ pub mod mmff94_numeric_type_registry;
 pub mod mmff94_params;
 pub mod params;
 pub mod rdkit_bfgs;
+pub mod rdkit_fp;
 pub mod rdkit_mmff;
 pub mod rdkit_restraints;
 pub mod rdkit_uff;

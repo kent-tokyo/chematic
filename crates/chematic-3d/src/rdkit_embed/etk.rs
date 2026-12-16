@@ -6,7 +6,8 @@
 mod k_checks;
 pub(super) use k_checks::basic_knowledge_accepted;
 
-pub(super) use crate::vector3::{cross_rdkit as cross, dot, sub};
+pub(super) use crate::vector3::{cross_rdkit as cross, dot_rdkit as dot, sub};
+use chematic_ff::rdkit_fp::fmadd;
 use std::sync::OnceLock;
 
 use chematic_smarts::QueryMolecule;
@@ -406,7 +407,8 @@ fn pt(pos: &[f64], i: usize) -> P3 {
 }
 #[inline]
 fn len_sq(a: P3) -> f64 {
-    a[0] * a[0] + a[1] * a[1] + a[2] * a[2]
+    // `Point3D::lengthSq` as clang contracts it on RDKit's arm64 wheels.
+    fmadd(a[2], a[2], fmadd(a[0], a[0], a[1] * a[1]))
 }
 #[inline]
 pub(super) fn length(a: P3) -> f64 {
@@ -492,17 +494,17 @@ fn torsion_energy_m6(fc: &[f64; 6], s: &[i32; 6], cos_phi: f64) -> f64 {
     let c4 = cos_phi * c3;
     let c5 = cos_phi * c4;
     let c6 = cos_phi * c5;
-    let cos2 = 2.0 * c2 - 1.0;
-    let cos3 = 4.0 * c3 - 3.0 * cos_phi;
-    let cos4 = 8.0 * c4 - 8.0 * c2 + 1.0;
-    let cos5 = 16.0 * c5 - 20.0 * c3 + 5.0 * cos_phi;
-    let cos6 = 32.0 * c6 - 48.0 * c4 + 18.0 * c2 - 1.0;
-    fc[0] * (1.0 + f64::from(s[0]) * cos_phi)
-        + fc[1] * (1.0 + f64::from(s[1]) * cos2)
-        + fc[2] * (1.0 + f64::from(s[2]) * cos3)
-        + fc[3] * (1.0 + f64::from(s[3]) * cos4)
-        + fc[4] * (1.0 + f64::from(s[4]) * cos5)
-        + fc[5] * (1.0 + f64::from(s[5]) * cos6)
+    let cos2 = fmadd(2.0, c2, -1.0);
+    let cos3 = fmadd(4.0, c3, -(3.0 * cos_phi));
+    let cos4 = fmadd(8.0, c4, -(8.0 * c2)) + 1.0;
+    let cos5 = fmadd(5.0, cos_phi, fmadd(16.0, c5, -(20.0 * c3)));
+    let cos6 = fmadd(18.0, c2, fmadd(32.0, c6, -(48.0 * c4))) - 1.0;
+    let term = |k: usize, cos_k: f64| fmadd(f64::from(s[k]), cos_k, 1.0);
+    let mut e = fmadd(fc[0], term(0, cos_phi), fc[1] * term(1, cos2));
+    e = fmadd(fc[2], term(2, cos3), e);
+    e = fmadd(fc[3], term(3, cos4), e);
+    e = fmadd(fc[4], term(4, cos5), e);
+    fmadd(fc[5], term(5, cos6), e)
 }
 
 /// `UFF::Utils::calculateCosY`.
@@ -551,17 +553,17 @@ impl Etk3dField {
                     for t in v {
                         let [p1, p2, p3, p4] = t.idx.map(|i| pt(pos, i));
                         let cos_y = calculate_cos_y(p1, p2, p3, p4);
-                        let sin_y_sq = 1.0 - cos_y * cos_y;
+                        let sin_y_sq = fmadd(-cos_y, cos_y, 1.0);
                         let sin_y = if sin_y_sq > 0.0 { sin_y_sq.sqrt() } else { 0.0 };
-                        let cos2w = 2.0 * sin_y * sin_y - 1.0;
-                        acc += t.force_constant * (t.c0 + t.c1 * sin_y + t.c2 * cos2w);
+                        let cos2w = fmadd(2.0 * sin_y, sin_y, -1.0);
+                        acc += t.force_constant * fmadd(t.c2, cos2w, fmadd(t.c1, sin_y, t.c0));
                     }
                     acc
                 }
                 Contrib::Distances(v) => {
                     let mut acc = 0.0;
                     for c in v {
-                        let d2 = len_sq(sub(pt(pos, c.i.min(c.j)), pt(pos, c.i.max(c.j))));
+                        let d2 = ff_distance2(pos, c.i, c.j);
                         let diff = if d2 < c.min_len * c.min_len {
                             c.min_len - d2.sqrt()
                         } else if d2 > c.max_len * c.max_len {
@@ -569,7 +571,7 @@ impl Etk3dField {
                         } else {
                             continue;
                         };
-                        acc += 0.5 * c.fc * diff * diff;
+                        acc = fmadd(0.5 * c.fc * diff, diff, acc);
                     }
                     acc
                 }
@@ -693,29 +695,50 @@ fn torsion_gradients_with_mode(
         tt[0] = div(tt[0], d[0]);
         tt[1] = div(tt[1], d[1]);
         let cos_phi = dot(tt[0], tt[1]).clamp(-1.0, 1.0);
-        let sin_phi = (1.0 - cos_phi * cos_phi).max(0.0).sqrt();
+        let sin_phi = fmadd(-cos_phi, cos_phi, 1.0).max(0.0).sqrt();
         let c2 = cos_phi * cos_phi;
         let c3 = cos_phi * c2;
         let c4 = cos_phi * c3;
         let c5 = cos_phi * c4;
         let fc = &term.fc;
         let signs = term.signs.map(f64::from);
-        let common = -fc[0] * signs[0] * sin_phi
-            - 2.0 * fc[1] * signs[1] * (2.0 * cos_phi * sin_phi)
-            - 3.0 * fc[2] * signs[2] * (4.0 * c2 * sin_phi - sin_phi)
-            - 4.0 * fc[3] * signs[3] * (8.0 * c3 * sin_phi - 4.0 * cos_phi * sin_phi)
-            - 5.0 * fc[4] * signs[4] * (16.0 * c4 * sin_phi - 12.0 * c2 * sin_phi + sin_phi);
+        // The products and differences as clang contracts them on RDKit's
+        // arm64 wheels (`fmadd` is a plain multiply-add elsewhere).
+        let mut common = fmadd(
+            -fc[0] * signs[0],
+            sin_phi,
+            -(2.0 * fc[1] * signs[1] * (2.0 * cos_phi * sin_phi)),
+        );
+        common = fmadd(
+            -(3.0 * fc[2] * signs[2]),
+            fmadd(4.0 * c2, sin_phi, -sin_phi),
+            common,
+        );
+        common = fmadd(
+            -(4.0 * fc[3] * signs[3]),
+            fmadd(8.0 * c3, sin_phi, -(4.0 * cos_phi * sin_phi)),
+            common,
+        );
+        common = fmadd(
+            -(5.0 * fc[4] * signs[4]),
+            fmadd(16.0 * c4, sin_phi, -(12.0 * c2 * sin_phi)) + sin_phi,
+            common,
+        );
         let sin_term = match mode {
             TorsionGradientMode::Rdkit2026_09 => {
                 // RDKit 2026.09.3 `TorsionAngleContribs::getGrad`, in its
                 // evaluation order: the sixfold term multiplies sin(phi)
                 // inside the bracket and the result is scaled by the
                 // reciprocal of sin(phi) (or cos(phi)).
-                let de_dphi = common
-                    - 6.0
-                        * fc[5]
-                        * signs[5]
-                        * (32.0 * c5 * sin_phi - 32.0 * c3 * sin_phi + 6.0 * cos_phi * sin_phi);
+                let de_dphi = fmadd(
+                    -(6.0 * fc[5] * signs[5]),
+                    fmadd(
+                        6.0 * cos_phi,
+                        sin_phi,
+                        fmadd(32.0 * c5, sin_phi, -(32.0 * c3 * sin_phi)),
+                    ),
+                    common,
+                );
                 -de_dphi
                     * (if is_double_zero(sin_phi) {
                         1.0 / cos_phi
@@ -792,19 +815,28 @@ fn inversion_gradients(terms: &[Inversion], pos: &[f64], grad: &mut [f64], corre
         rjl = normalize(rjl);
         let normal = normalize(cross([-rji[0], -rji[1], -rji[2]], rjk));
         let cos_y = dot(normal, rjl).clamp(-1.0, 1.0);
-        let sin_y = f64::max((1.0 - cos_y * cos_y).sqrt(), 1.0e-8);
+        let sin_y = f64::max(fmadd(-cos_y, cos_y, 1.0).sqrt(), 1.0e-8);
         let cos_theta = dot(rji, rjk).clamp(-1.0, 1.0);
-        let sin_theta_sq = 1.0 - cos_theta * cos_theta;
+        let sin_theta_sq = fmadd(-cos_theta, cos_theta, 1.0);
         let sin_theta = f64::max(sin_theta_sq.sqrt(), 1.0e-8);
-        let de_dw = -term.force_constant * (term.c1 * cos_y - 4.0 * term.c2 * cos_y * sin_y);
+        // RDKit 2026.09.3 adds the C2 term; every ETKDG inversion has C2 = 0.
+        let de_dw = -term.force_constant * fmadd(term.c1, cos_y, 4.0 * term.c2 * cos_y * sin_y);
         let vectors = [cross(rjl, rjk), cross(rji, rjl), cross(rjk, rji)];
         let term1 = sin_y * sin_theta;
         let term2 = cos_y / (sin_y * sin_theta_sq);
         let tg1 = std::array::from_fn(|k| {
-            (vectors[0][k] / term1 - (rji[k] - rjk[k] * cos_theta) * term2) / dji
+            fmadd(
+                -fmadd(-rjk[k], cos_theta, rji[k]),
+                term2,
+                vectors[0][k] / term1,
+            ) / dji
         });
         let tg3 = std::array::from_fn(|k| {
-            (vectors[1][k] / term1 - (rjk[k] - rji[k] * cos_theta) * term2) / djk
+            fmadd(
+                -fmadd(-rji[k], cos_theta, rjk[k]),
+                term2,
+                vectors[1][k] / term1,
+            ) / djk
         });
         let tg4 = std::array::from_fn(|k| (vectors[2][k] / term1 - rjl[k] * cos_y / sin_y) / djl);
         apply_inversion_gradient(term.idx, grad, de_dw, tg1, tg3, tg4);
@@ -820,17 +852,17 @@ fn apply_inversion_gradient(
     fourth: P3,
 ) {
     for k in 0..3 {
-        grad[3 * idx[0] + k] += factor * first[k];
-        grad[3 * idx[1] + k] += -factor * (first[k] + third[k] + fourth[k]);
-        grad[3 * idx[2] + k] += factor * third[k];
-        grad[3 * idx[3] + k] += factor * fourth[k];
+        let g = |a: usize| 3 * idx[a] + k;
+        grad[g(0)] = fmadd(factor, first[k], grad[g(0)]);
+        grad[g(1)] = fmadd(-factor, first[k] + third[k] + fourth[k], grad[g(1)]);
+        grad[g(2)] = fmadd(factor, third[k], grad[g(2)]);
+        grad[g(3)] = fmadd(factor, fourth[k], grad[g(3)]);
     }
 }
 
 fn distance_gradients(terms: &[DistC], pos: &[f64], grad: &mut [f64]) {
     for term in terms {
-        let delta = sub(pt(pos, term.i.min(term.j)), pt(pos, term.i.max(term.j)));
-        let squared_distance = len_sq(delta);
+        let squared_distance = ff_distance2(pos, term.i, term.j);
         let (distance, target) = if squared_distance < term.min_len * term.min_len {
             (squared_distance.sqrt(), term.min_len)
         } else if squared_distance > term.max_len * term.max_len {
@@ -847,9 +879,16 @@ fn distance_gradients(terms: &[DistC], pos: &[f64], grad: &mut [f64]) {
     }
 }
 
-/// `ForceField::distance`: the pair in ascending index order.
+/// `ForceField::distance2`: the pair in ascending index order, summed
+/// coordinate by coordinate (`res += d * d`, fused on RDKit's arm64 wheels).
+fn ff_distance2(pos: &[f64], i: usize, j: usize) -> f64 {
+    let d = sub(pt(pos, i.min(j)), pt(pos, i.max(j)));
+    fmadd(d[2], d[2], fmadd(d[1], d[1], d[0] * d[0]))
+}
+
+/// `ForceField::distance`.
 fn ff_distance(pos: &[f64], i: usize, j: usize) -> f64 {
-    length(sub(pt(pos, i.min(j)), pt(pos, i.max(j))))
+    ff_distance2(pos, i, j).sqrt()
 }
 
 /// `MMFF::EleContrib::getGrad` with `dielModel` 1 (CONSTANT) and no 1-4
@@ -932,66 +971,7 @@ fn angle_term(angle: f64, c: &AngleC) -> f64 {
     }
 }
 
-/// `MMFF::Utils::calcTorsionGrad`.
-pub(super) fn torsion_grad(
-    r: &[P3; 4],
-    t: &[P3; 2],
-    d: &[f64; 2],
-    idx: [usize; 4],
-    grad: &mut [f64],
-    sin_term: f64,
-    cos_phi: f64,
-) {
-    let (x, y, z) = (0, 1, 2);
-    let dc = [
-        1.0 / d[0] * (t[1][x] - cos_phi * t[0][x]),
-        1.0 / d[0] * (t[1][y] - cos_phi * t[0][y]),
-        1.0 / d[0] * (t[1][z] - cos_phi * t[0][z]),
-        1.0 / d[1] * (t[0][x] - cos_phi * t[1][x]),
-        1.0 / d[1] * (t[0][y] - cos_phi * t[1][y]),
-        1.0 / d[1] * (t[0][z] - cos_phi * t[1][z]),
-    ];
-    let g = |k: usize, c: usize| 3 * idx[k] + c;
-    grad[g(0, 0)] += sin_term * (dc[2] * r[1][y] - dc[1] * r[1][z]);
-    grad[g(0, 1)] += sin_term * (dc[0] * r[1][z] - dc[2] * r[1][x]);
-    grad[g(0, 2)] += sin_term * (dc[1] * r[1][x] - dc[0] * r[1][y]);
-
-    grad[g(1, 0)] += sin_term
-        * (dc[1] * (r[1][z] - r[0][z])
-            + dc[2] * (r[0][y] - r[1][y])
-            + dc[4] * (-r[3][z])
-            + dc[5] * (r[3][y]));
-    grad[g(1, 1)] += sin_term
-        * (dc[0] * (r[0][z] - r[1][z])
-            + dc[2] * (r[1][x] - r[0][x])
-            + dc[3] * (r[3][z])
-            + dc[5] * (-r[3][x]));
-    grad[g(1, 2)] += sin_term
-        * (dc[0] * (r[1][y] - r[0][y])
-            + dc[1] * (r[0][x] - r[1][x])
-            + dc[3] * (-r[3][y])
-            + dc[4] * (r[3][x]));
-
-    grad[g(2, 0)] += sin_term
-        * (dc[1] * (r[0][z])
-            + dc[2] * (-r[0][y])
-            + dc[4] * (r[3][z] - r[2][z])
-            + dc[5] * (r[2][y] - r[3][y]));
-    grad[g(2, 1)] += sin_term
-        * (dc[0] * (-r[0][z])
-            + dc[2] * (r[0][x])
-            + dc[3] * (r[2][z] - r[3][z])
-            + dc[5] * (r[3][x] - r[2][x]));
-    grad[g(2, 2)] += sin_term
-        * (dc[0] * (r[0][y])
-            + dc[1] * (-r[0][x])
-            + dc[3] * (r[3][y] - r[2][y])
-            + dc[4] * (r[2][x] - r[3][x]));
-
-    grad[g(3, 0)] += sin_term * (dc[4] * r[2][z] - dc[5] * r[2][y]);
-    grad[g(3, 1)] += sin_term * (dc[5] * r[2][x] - dc[3] * r[2][z]);
-    grad[g(3, 2)] += sin_term * (dc[3] * r[2][y] - dc[4] * r[2][x]);
-}
+pub(super) use chematic_ff::rdkit_fp::calc_torsion_grad as torsion_grad;
 
 /// UFF `calcInversionCoefficientsAndForceConstant` for C/N/O centres.
 fn inversion(idx: [usize; 4], z: usize, c_bound_to_o: bool, scale: f64) -> Inversion {

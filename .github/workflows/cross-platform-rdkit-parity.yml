@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
     defaults:
       run:
         shell: bash
@@ -95,14 +95,13 @@ jobs:
         if: always()
         run: |
           set -o pipefail
-          # macOS arm64: RDKit's clang build contracts a*b+c into fused
-          # multiply-adds wherever it chooses, so seeded coordinates are not
-          # gated there (recorded); MMFF energies are.
-          if [ "${{ runner.os }}" = macOS ]; then
-            require="--require mmff_energy"
-          else
-            require="--require etkdg --require mmff_energy --require mmff_optimize"
-          fi
+          # Every OS is gated, macOS arm64 included: chematic follows the
+          # multiply-add contraction of RDKit's clang-built arm64 wheel
+          # (chematic_ff::rdkit_fp).
+          # Linux arm64 is recorded only: RDKit's GCC-built aarch64 wheel
+          # contracts across statements, which chematic does not reproduce.
+          require="--require etkdg --require mmff_energy --require mmff_optimize"
+          if [ "${{ matrix.os }}" = ubuntu-24.04-arm ]; then require=""; fi
           python scripts/validation/rdkit_3d_platform_parity.py --sample 500 \
             $require --output rdkit-3d.json | tee rdkit-3d-summary.txt
       - name: Summary
