@@ -10,6 +10,10 @@
 //! `fma(a, b, c * d)`; `x - a * b` becomes `fma(-a, b, x)` and `a * b - c`
 //! becomes `fma(a, b, -c)`. RDKit-compatible code that must reproduce the
 //! arm64 wheels writes each such expression with [`fmadd`] in that shape.
+//! A few sums of products are vectorized or unrolled by clang without being
+//! contracted (multiplied, then added in order), with only the leftover
+//! iterations fused; the code at those loops says so and tests
+//! [`RDKIT_FMA`] directly.
 //!
 //! The choice applies to every `aarch64` target. Building with
 //! `RUSTFLAGS="--cfg rdkit_fma_sim"` selects it on any target so the arm64
