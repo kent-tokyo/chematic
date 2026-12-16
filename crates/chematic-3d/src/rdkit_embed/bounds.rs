@@ -211,56 +211,39 @@ fn check_and_set_bounds(
     Ok(())
 }
 
-/// `a * b + c` the way RDKit's own wheel computes it on this architecture.
-///
-/// RDKit's bounds-matrix geometry is plain C++ arithmetic, so whether a
-/// product and a sum are fused depends on the compiler and the target. On
-/// aarch64 (macOS and Linux arm64 wheels) the compilers contract them into
-/// one fused multiply-add; the x86-64 wheels are built for the baseline ISA,
-/// which has no FMA instruction, so every product is rounded before the sum.
-/// This choice can reduce rounding differences, but does not guarantee
-/// bit-identical bounds or coordinates across builds and platforms.
-#[inline]
-fn madd(a: f64, b: f64, c: f64) -> f64 {
-    if cfg!(target_arch = "aarch64") {
-        a.mul_add(b, c)
-    } else {
-        a * b + c
-    }
-}
+// `a * b + c` as RDKit computes it on this target; see `chematic_ff::rdkit_fp`
+// for the contraction rule (clang fuses the left product of a sum).
+use chematic_ff::rdkit_fp::fmadd as madd;
 
-/// `RDGeom::Point3D::length` of `(x, y, z)`: `sqrt(x * x + y * y + z * z)`.
+/// `RDGeom::Point3D::length` of `(x, y, z)`: `sqrt(x * x + y * y + z * z)`,
+/// `fma(z, z, fma(x, x, y * y))` when contracted.
 #[inline]
 fn length3(x: f64, y: f64, z: f64) -> f64 {
-    if cfg!(target_arch = "aarch64") {
-        x.mul_add(x, y.mul_add(y, z * z)).sqrt()
-    } else {
-        (x * x + y * y + z * z).sqrt()
-    }
+    madd(z, z, madd(x, x, y * y)).sqrt()
 }
 
 fn compute13_dist(d1: f64, d2: f64, angle: f64) -> f64 {
     // RDGeom::compute13Dist: d1 * d1 + d2 * d2 - 2 * d1 * d2 * cos(angle).
-    let res = madd(-2.0 * d1 * d2, angle.cos(), d1 * d1 + d2 * d2);
+    let res = madd(-2.0 * d1 * d2, angle.cos(), madd(d1, d1, d2 * d2));
     res.sqrt()
 }
 
 fn compute14_dist_cis(d1: f64, d2: f64, d3: f64, ang12: f64, ang23: f64) -> f64 {
     let dx = madd(-d1, ang12.cos(), madd(-d3, ang23.cos(), d2));
-    let dy = madd(-d1, ang12.sin(), d3 * ang23.sin());
+    let dy = madd(d3, ang23.sin(), -(d1 * ang12.sin()));
     madd(dx, dx, dy * dy).sqrt()
 }
 
 fn compute14_dist_trans(d1: f64, d2: f64, d3: f64, ang12: f64, ang23: f64) -> f64 {
     let dx = madd(-d1, ang12.cos(), madd(-d3, ang23.cos(), d2));
-    let dy = madd(d1, ang12.sin(), d3 * ang23.sin());
+    let dy = madd(d3, ang23.sin(), d1 * ang12.sin());
     madd(dx, dx, dy * dy).sqrt()
 }
 
 /// `RDGeom::compute14Dist3D` (rotation about the x axis by `tor`).
 fn compute14_dist_3d(d1: f64, d2: f64, d3: f64, ang12: f64, ang23: f64, tor: f64) -> f64 {
     let p1 = [d1 * ang12.cos(), d1 * ang12.sin(), 0.0];
-    let p4 = [d2 - d3 * ang23.cos(), d3 * ang23.sin(), 0.0];
+    let p4 = [madd(-d3, ang23.cos(), d2), d3 * ang23.sin(), 0.0];
     let (c, s) = (tor.cos(), tor.sin());
     // Transform3D::TransformPoint with the X-axis rotation matrix.
     let x = 1.0 * p4[0] + 0.0 * p4[1] + 0.0 * p4[2] + 0.0;
@@ -327,7 +310,7 @@ fn set12_bounds(
                     chematic_smiles::rdkit::rdkit_covalent_radius(mol.atoms[end].atomic_num);
                 let radii_sum = rcov1 + rcov2;
                 // RDKit: bl -= paulingLambda * log(order) * bl.
-                let bl = if cfg!(target_arch = "aarch64") {
+                let bl = if chematic_ff::rdkit_fp::RDKIT_FMA {
                     (-0.1332 * radii_sum).mul_add(order.ln(), radii_sum)
                 } else {
                     radii_sum - 0.1332 * order.ln() * radii_sum
@@ -689,7 +672,7 @@ mod bounds_14;
 use bounds_14::set14_bounds;
 fn c15_cis_cis(d1: f64, d2: f64, d3: f64, d4: f64, a12: f64, a23: f64, a34: f64) -> f64 {
     let dx14 = madd(-d1, a12.cos(), madd(-d3, a23.cos(), d2));
-    let dy14 = madd(-d1, a12.sin(), d3 * a23.sin());
+    let dy14 = madd(d3, a23.sin(), -(d1 * a12.sin()));
     let d14 = madd(dx14, dx14, dy14 * dy14).sqrt();
     let numerator = madd(d1, (a12 + a23).cos(), madd(-d2, a23.cos(), d3));
     let cval = (numerator / d14).clamp(-1.0, 1.0);
@@ -698,7 +681,7 @@ fn c15_cis_cis(d1: f64, d2: f64, d3: f64, d4: f64, a12: f64, a23: f64, a34: f64)
 
 fn c15_cis_trans(d1: f64, d2: f64, d3: f64, d4: f64, a12: f64, a23: f64, a34: f64) -> f64 {
     let dx14 = madd(-d1, a12.cos(), madd(-d3, a23.cos(), d2));
-    let dy14 = madd(-d1, a12.sin(), d3 * a23.sin());
+    let dy14 = madd(d3, a23.sin(), -(d1 * a12.sin()));
     let d14 = madd(dx14, dx14, dy14 * dy14).sqrt();
     let numerator = madd(d1, (a12 + a23).cos(), madd(-d2, a23.cos(), d3));
     let cval = (numerator / d14).clamp(-1.0, 1.0);
@@ -707,7 +690,7 @@ fn c15_cis_trans(d1: f64, d2: f64, d3: f64, d4: f64, a12: f64, a23: f64, a34: f6
 
 fn c15_trans_trans(d1: f64, d2: f64, d3: f64, d4: f64, a12: f64, a23: f64, a34: f64) -> f64 {
     let dx14 = madd(-d1, a12.cos(), madd(-d3, a23.cos(), d2));
-    let dy14 = madd(d1, a12.sin(), d3 * a23.sin());
+    let dy14 = madd(d3, a23.sin(), d1 * a12.sin());
     let d14 = madd(dx14, dx14, dy14 * dy14).sqrt();
     let numerator = madd(d1, (a12 - a23).cos(), madd(-d2, a23.cos(), d3));
     let cval = (numerator / d14).clamp(-1.0, 1.0);
@@ -716,7 +699,7 @@ fn c15_trans_trans(d1: f64, d2: f64, d3: f64, d4: f64, a12: f64, a23: f64, a34: 
 
 fn c15_trans_cis(d1: f64, d2: f64, d3: f64, d4: f64, a12: f64, a23: f64, a34: f64) -> f64 {
     let dx14 = madd(-d1, a12.cos(), madd(-d3, a23.cos(), d2));
-    let dy14 = madd(d1, a12.sin(), d3 * a23.sin());
+    let dy14 = madd(d3, a23.sin(), d1 * a12.sin());
     let d14 = madd(dx14, dx14, dy14 * dy14).sqrt();
     let numerator = madd(d1, (a12 - a23).cos(), madd(-d2, a23.cos(), d3));
     let cval = (numerator / d14).clamp(-1.0, 1.0);

@@ -6,7 +6,7 @@
 mod k_checks;
 pub(super) use k_checks::basic_knowledge_accepted;
 
-pub(super) use crate::vector3::{cross_rdkit as cross, dot, sub};
+pub(super) use crate::vector3::{cross_rdkit as cross, dot_rdkit as dot, sub};
 use std::sync::OnceLock;
 
 use chematic_smarts::QueryMolecule;

@@ -3,7 +3,8 @@
 //! error function (`DistViolation`, `ChiralViolation`, `FourthDim`).
 
 use super::rng::MinstdRand;
-pub(crate) use crate::vector3::{cross_rdkit as cross, dot};
+pub(crate) use crate::vector3::{cross_rdkit as cross, dot_rdkit as dot};
+use chematic_ff::rdkit_fp::fmadd;
 
 /// `DistGeom::BoundsMatrix`: upper bounds in the upper triangle, lower
 /// bounds in the lower triangle of a row-major `n x n` matrix.
@@ -562,7 +563,7 @@ impl DgField {
                 val = ((2.0 * c.lb2) / (c.lb2 + d2)) - 1.0;
             }
             if val > 0.0 {
-                accum += c.weight * val * val;
+                accum = fmadd(c.weight * val, val, accum);
             }
         }
         accum
@@ -573,9 +574,9 @@ impl DgField {
         for c in &self.chiral {
             let vol = chiral_volume(c.idx[0], c.idx[1], c.idx[2], c.idx[3], pos, self.dim);
             if vol < c.vol_lower {
-                res += c.weight * (vol - c.vol_lower) * (vol - c.vol_lower);
+                res = fmadd(c.weight * (vol - c.vol_lower), vol - c.vol_lower, res);
             } else if vol > c.vol_upper {
-                res += c.weight * (vol - c.vol_upper) * (vol - c.vol_upper);
+                res = fmadd(c.weight * (vol - c.vol_upper), vol - c.vol_upper, res);
             }
         }
         res
@@ -585,7 +586,7 @@ impl DgField {
         let mut res = 0.0;
         for &(i, w) in &self.fourth {
             let pid = i * 4 + 3;
-            res += w * pos[pid] * pos[pid];
+            res = fmadd(w * pos[pid], pos[pid], res);
         }
         res
     }
@@ -678,34 +679,44 @@ impl DgField {
                     pre *= 2.0;
                 }
                 let (x, y, zz) = (0, 1, 2);
-                grad[dim * i1] += pre * (v2[y] * v3[zz] - v3[y] * v2[zz]);
-                grad[dim * i1 + 1] += pre * (v3[x] * v2[zz] - v2[x] * v3[zz]);
-                grad[dim * i1 + 2] += pre * (v2[x] * v3[y] - v3[x] * v2[y]);
-                grad[dim * i2] += pre * (v3[y] * v1[zz] - v3[zz] * v1[y]);
-                grad[dim * i2 + 1] += pre * (v3[zz] * v1[x] - v3[x] * v1[zz]);
-                grad[dim * i2 + 2] += pre * (v3[x] * v1[y] - v3[y] * v1[x]);
-                grad[dim * i3] += pre * (v2[zz] * v1[y] - v2[y] * v1[zz]);
-                grad[dim * i3 + 1] += pre * (v2[x] * v1[zz] - v2[zz] * v1[x]);
-                grad[dim * i3 + 2] += pre * (v2[y] * v1[x] - v2[x] * v1[y]);
-                grad[dim * i4] += pre
-                    * (p(i1, 2) * (p(i2, 1) - p(i3, 1))
-                        + p(i2, 2) * (p(i3, 1) - p(i1, 1))
-                        + p(i3, 2) * (p(i1, 1) - p(i2, 1)));
-                grad[dim * i4 + 1] += pre
-                    * (p(i1, 0) * (p(i2, 2) - p(i3, 2))
-                        + p(i2, 0) * (p(i3, 2) - p(i1, 2))
-                        + p(i3, 0) * (p(i1, 2) - p(i2, 2)));
-                grad[dim * i4 + 2] += pre
-                    * (p(i1, 1) * (p(i2, 0) - p(i3, 0))
-                        + p(i2, 1) * (p(i3, 0) - p(i1, 0))
-                        + p(i3, 1) * (p(i1, 0) - p(i2, 0)));
+                // `grad += pre * (a * b - c * d)`, contracted as RDKit's wheel does.
+                let mut acc = |k: usize, a: f64, b: f64, c: f64, d: f64| {
+                    grad[k] = fmadd(pre, fmadd(a, b, -(c * d)), grad[k]);
+                };
+                acc(dim * i1, v2[y], v3[zz], v3[y], v2[zz]);
+                acc(dim * i1 + 1, v3[x], v2[zz], v2[x], v3[zz]);
+                acc(dim * i1 + 2, v2[x], v3[y], v3[x], v2[y]);
+                acc(dim * i2, v3[y], v1[zz], v3[zz], v1[y]);
+                acc(dim * i2 + 1, v3[zz], v1[x], v3[x], v1[zz]);
+                acc(dim * i2 + 2, v3[x], v1[y], v3[y], v1[x]);
+                acc(dim * i3, v2[zz], v1[y], v2[y], v1[zz]);
+                acc(dim * i3 + 1, v2[x], v1[zz], v2[zz], v1[x]);
+                acc(dim * i3 + 2, v2[y], v1[x], v2[x], v1[y]);
+                // `grad += pre * (a * (b - c) + d * (e - f) + g * (h - i))`.
+                let tri = |u: usize, w: usize| {
+                    fmadd(
+                        p(i3, u),
+                        p(i1, w) - p(i2, w),
+                        fmadd(
+                            p(i1, u),
+                            p(i2, w) - p(i3, w),
+                            p(i2, u) * (p(i3, w) - p(i1, w)),
+                        ),
+                    )
+                };
+                grad[dim * i4] = fmadd(pre, tri(2, 1), grad[dim * i4]);
+                grad[dim * i4 + 1] = fmadd(pre, tri(0, 2), grad[dim * i4 + 1]);
+                grad[dim * i4 + 2] = fmadd(pre, tri(1, 0), grad[dim * i4 + 2]);
             }
         }
         if self.has_fourth {
             for &(i, w) in &self.fourth {
                 let pid = i * 4 + 3;
-                let value = w * pos[pid];
-                grad[pid] += if corrected { 2.0 * value } else { value };
+                grad[pid] = if corrected {
+                    grad[pid] + 2.0 * (w * pos[pid])
+                } else {
+                    fmadd(w, pos[pid], grad[pid])
+                };
             }
         }
     }
@@ -735,7 +746,7 @@ fn dist2(i: usize, j: usize, pos: &[f64], dim: usize) -> f64 {
     let mut d2 = 0.0;
     for k in 0..dim {
         let d = pos[dim * i + k] - pos[dim * j + k];
-        d2 += d * d;
+        d2 = fmadd(d, d, d2);
     }
     d2
 }
