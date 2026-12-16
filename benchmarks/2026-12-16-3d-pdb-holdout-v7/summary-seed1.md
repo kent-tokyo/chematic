@@ -2,7 +2,7 @@ Molecules: 300; scored in every arm: 299; 50 conformers per arm.
 
 | | rdkit-v3 | rdkit-v3-postmin10 | rdkit-v3-postmin10-distance | rdkit-v3-prune10 | chematic | chematic-compact10-distance |
 |---|---:|---:|---:|---:|---:|---:|
-| Outcomes | ok 299, timeout 1 | error 1, ok 299 | embedding_failed 1, ok 299 | ok 299, timeout 1 | embedding_failed 1, ok 299 | embedding_failed 1, ok 299 |
+| Outcomes | ok 299, timeout 1 | ok 299, timeout 1 | ok 299, timeout 1 | ok 299, timeout 1 | embedding_failed 1, ok 299 | embedding_failed 1, ok 299 |
 | Short ensembles | 1 | 187 | 299 | 175 | 1 | 299 |
 | Best of 1 (embedded): median Å / ≤1 Å / ≤2 Å | 1.37 / 94 / 219 | 1.28 / 112 / 229 | 1.37 / 106 / 232 | 1.25 / 114 / 231 | 1.37 / 94 / 219 | not available |
 | Best of 5 (embedded): median Å / ≤1 Å / ≤2 Å | 0.95 / 156 / 271 | 0.92 / 166 / 271 | 0.92 / 170 / 268 | 0.90 / 168 / 271 | 0.95 / 156 / 271 | not available |
@@ -15,8 +15,8 @@ Molecules: 300; scored in every arm: 299; 50 conformers per arm.
 | Lowest-energy conformer: median Å / ≤1 Å | 1.31 / 114 | 1.31 / 114 | 1.31 / 107 | 1.28 / 118 | 1.31 / 114 | 1.31 / 107 |
 | Conformers kept at 0.5 Å (median) | 28 | 6 | 6 | 6 | 28 | 6 |
 | Returned conformers with status 0 | 97.1% | 99.0% | 98.9% | 99.1% | 97.1% | 98.9% |
-| Embed s/molecule median (p90) | 0.629 (2.451) | 0.603 (2.479) | 0.633 (2.442) | 0.605 (2.462) | 0.547 (2.099) | 1.241 (4.844) |
-| Optimization s/molecule median (p90) | 1.050 (4.206) | 1.046 (4.332) | 1.040 (3.885) | 0.161 (2.983) | 0.758 (2.890) | 0.000 (0.000) |
+| Embed s/molecule median (p90) | 0.796 (3.000) | 0.789 (3.059) | 0.766 (2.826) | 0.778 (3.166) | 0.744 (2.560) | 1.701 (6.298) |
+| Optimization s/molecule median (p90) | 1.459 (5.724) | 1.497 (5.692) | 1.454 (5.404) | 0.221 (3.765) | 1.090 (3.946) | 0.000 (0.000) |
 
 First k optimized conformers by order (median best RMSD Å / ≤1 Å count):
 
