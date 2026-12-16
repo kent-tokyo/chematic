@@ -458,7 +458,7 @@ def _plan_directions(mol: Mol, tree_parent, ring_edges) -> dict:
         # two marks on the same atom must also agree with each other
         for terms in sides:
             for k in range(1, len(terms)):
-                constraints.append((terms[0][0], terms[0][1], terms[k][0], terms[k][1], -1))
+                constraints.append((terms[0][0], terms[0][1], terms[k][0], terms[k][1], 1))
     value = {}
     graph = {}
     for a, ca, b, cb, p in constraints:

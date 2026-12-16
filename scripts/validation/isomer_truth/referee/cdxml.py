@@ -12,7 +12,8 @@ from .model import Atom, Mol, bond_sum, default_hcount, fold_hydrogens, key
 from .molfile import _stereo_2d
 
 Z = {1: "H", 5: "B", 6: "C", 7: "N", 8: "O", 9: "F", 14: "Si", 15: "P", 16: "S",
-     17: "Cl", 33: "As", 34: "Se", 35: "Br", 53: "I", 32: "Ge", 52: "Te"}
+     17: "Cl", 33: "As", 34: "Se", 35: "Br", 53: "I", 32: "Ge", 52: "Te",
+     3: "Li", 11: "Na", 12: "Mg", 13: "Al", 19: "K", 20: "Ca", 50: "Sn"}
 ZINV = {v: k for k, v in Z.items()}
 
 

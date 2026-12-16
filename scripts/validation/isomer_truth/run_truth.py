@@ -7,6 +7,10 @@ Usage (pilot, PROTOCOL: CCD 2018, 500 molecules, may be inspected):
         --until 2018-12-31 --limit 500 --tools chematic rdkit openbabel cdk \
         --out results/pilot
 
+Hard cases (PROTOCOL amendment 4, CIP Validation Suite v1.0):
+
+    python run_truth.py --cipvs suite_dir --tools ... --out results/hard
+
 Writes ``selection.json`` (ids, exclusion counts), ``items.jsonl`` (one row
 per tool x molecule x order x path) and ``summary.md``.
 """
@@ -75,6 +79,18 @@ def select(path, since, until, limit, exclude_ids, min_heavy=6, max_heavy=100):
     return chosen, excluded, len(cands)
 
 
+def select_cipvs(directory):
+    from referee import cipvs
+
+    chosen, excluded = [], collections.Counter()
+    for name, truth, info in cipvs.load(directory):
+        if truth is None:
+            excluded[info["excluded"]] += 1
+            continue
+        chosen.append((name, name, truth, truth.coords, info))
+    return chosen, excluded, len(chosen)
+
+
 def _fragments(mol):
     adj = mol.adjacency()
     seen, parts = set(), 0
@@ -102,9 +118,10 @@ def truth_smiles(truth):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--components", required=True)
-    ap.add_argument("--since", required=True)
-    ap.add_argument("--until", required=True)
+    ap.add_argument("--components", help="CCD components.cif(.gz)")
+    ap.add_argument("--cipvs", help="directory with the CIP Validation Suite files (hard cases)")
+    ap.add_argument("--since", default="")
+    ap.add_argument("--until", default="")
     ap.add_argument("--limit", type=int, default=500)
     ap.add_argument("--tools", nargs="+", default=["chematic", "rdkit", "openbabel", "cdk"])
     ap.add_argument("--exclude-manifest", action="append", default=[])
@@ -118,7 +135,14 @@ def main():
         with open(p) as fh:
             exclude_ids |= {r["comp_id"] for r in json.load(fh)["rows"]}
     t0 = time.time()
-    chosen, excluded, survivors = select(args.components, args.since, args.until, args.limit, exclude_ids)
+    if args.cipvs:
+        chosen, excluded, survivors = select_cipvs(args.cipvs)
+        args.since, args.until = "CIP Validation Suite", "v1.0"
+    elif args.components and args.since and args.until:
+        chosen, excluded, survivors = select(args.components, args.since, args.until, args.limit,
+                                             exclude_ids)
+    else:
+        ap.error("give --cipvs, or --components with --since and --until")
     tools = {}
     for name in args.tools:
         tools[name] = adapters.ADAPTERS[name]()
