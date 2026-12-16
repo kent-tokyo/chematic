@@ -6,6 +6,7 @@
 //! back to the middle of the widest gap at its branch point.
 
 use super::*;
+use crate::fmath::DetMath;
 
 /// Smallest angle between two bonds of an acyclic three-connected atom
 /// below which the fork is widened (RDKit and Indigo draw none so narrow).
@@ -47,7 +48,7 @@ fn in_ring(mol: &Molecule, atom: AtomIdx) -> bool {
 }
 
 fn angle(from: Point, to: Point) -> f64 {
-    (to.y - from.y).atan2(to.x - from.x)
+    (to.y - from.y).datan2(to.x - from.x)
 }
 
 /// Smallest gap between the bond directions of `atom`.
@@ -248,7 +249,7 @@ fn widest_turn(
             for &(k, target) in &mv {
                 let moved = sides[k].as_ref().unwrap();
                 size += moved.len();
-                let (s, c) = (target - dir(neighbours[k])).sin_cos();
+                let (s, c) = (target - dir(neighbours[k])).dsin_cos();
                 for &m in moved {
                     if let Some(p) = placed[m.0 as usize] {
                         let (dx, dy) = (p.x - o.x, p.y - o.y);

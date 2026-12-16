@@ -5,6 +5,7 @@
 #![forbid(unsafe_code)]
 
 pub mod eps;
+pub(crate) mod fmath;
 pub mod grid;
 pub mod layout;
 #[cfg(feature = "png")]

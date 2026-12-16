@@ -2,6 +2,7 @@
 use super::{
     AtomIdx, BOND_LEN, HashMap, Molecule, Point, cages::segment_distance, segments_intersect,
 };
+use crate::fmath::DetMath;
 use chematic_core::BondOrder;
 use std::f64::consts::FRAC_PI_6;
 
@@ -53,7 +54,7 @@ pub(super) fn clear_terminal_bend(
     }
     // Turn the two bonds together to preserve the angle at the bend.
     for angle in [FRAC_PI_6, -FRAC_PI_6] {
-        let (sin, cos) = angle.sin_cos();
+        let (sin, cos) = angle.dsin_cos();
         let rotate = |p: Point| {
             let (x, y) = (p.x - a.x, p.y - a.y);
             Point::new(a.x + x * cos - y * sin, a.y + x * sin + y * cos)
