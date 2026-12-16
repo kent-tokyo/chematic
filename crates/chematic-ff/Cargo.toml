@@ -36,3 +36,6 @@ chematic-chem = { path = "../chematic-chem" }
 [[bench]]
 name = "mmff94_bench"
 harness = false
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(rdkit_fma_sim)"] }

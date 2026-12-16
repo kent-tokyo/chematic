@@ -3,7 +3,8 @@
 //! error function (`DistViolation`, `ChiralViolation`, `FourthDim`).
 
 use super::rng::MinstdRand;
-pub(crate) use crate::vector3::{cross_rdkit as cross, dot};
+pub(crate) use crate::vector3::{cross_rdkit as cross, dot_rdkit as dot};
+use chematic_ff::rdkit_fp::{RDKIT_FMA, fmadd};
 
 /// `DistGeom::BoundsMatrix`: upper bounds in the upper triangle, lower
 /// bounds in the lower triangle of a row-major `n x n` matrix.
@@ -193,7 +194,7 @@ fn pick_random_dist_mat_with_rounding(
             let d = if fused {
                 rval.mul_add(ub - lb, lb)
             } else {
-                lb + rval * (ub - lb)
+                fmadd(rval, ub - lb, lb)
             };
             dist.data[id + j] = d;
             if d > largest {
@@ -219,7 +220,7 @@ fn symm_mul(a: &SymmMatrix, x: &[f64], y: &mut [f64]) {
         let row = &a.data[start..start + i + 1];
         let mut sum = 0.0;
         for (aij, xj) in row.iter().zip(&x[..=i]) {
-            sum += aij * xj;
+            sum = fmadd(*aij, *xj, sum);
         }
         y[i] = sum;
     }
@@ -228,7 +229,7 @@ fn symm_mul(a: &SymmMatrix, x: &[f64], y: &mut [f64]) {
         let row = &a.data[start..start + j];
         let xj = x[j];
         for (yi, aji) in y[..j].iter_mut().zip(row) {
-            *yi += aji * xj;
+            *yi = fmadd(*aji, xj, *yi);
         }
     }
 }
@@ -236,7 +237,7 @@ fn symm_mul(a: &SymmMatrix, x: &[f64], y: &mut [f64]) {
 fn norm_l2(v: &[f64]) -> f64 {
     let mut r = 0.0;
     for x in v {
-        r += x * x;
+        r = fmadd(*x, *x, r);
     }
     r.sqrt()
 }
@@ -244,6 +245,32 @@ fn norm_l2(v: &[f64]) -> f64 {
 /// `Vector::normalize`; `false` for a (near) zero vector (RDKit throws).
 fn normalize(v: &mut [f64]) -> bool {
     let l = norm_l2(v);
+    if l < 1e-16 {
+        return false;
+    }
+    for x in v.iter_mut() {
+        *x /= l;
+    }
+    true
+}
+
+/// `Vector::normalize` as inlined into `Vector::setToRandom` on RDKit's
+/// arm64 wheels: clang vectorizes the first `n & !3` squares (multiplied,
+/// then added in order, so not fused) and fuses only the remainder.
+fn normalize_random(v: &mut [f64]) -> bool {
+    let blocked = if v.len() >= 4 && RDKIT_FMA {
+        v.len() & !3
+    } else {
+        0
+    };
+    let mut r = 0.0;
+    for x in &v[..blocked] {
+        r += x * x;
+    }
+    for x in &v[blocked..] {
+        r = fmadd(*x, *x, r);
+    }
+    let l = r.sqrt();
     if l < 1e-16 {
         return false;
     }
@@ -282,7 +309,7 @@ pub(crate) fn power_eigen_solver(
         for x in v.iter_mut() {
             *x = vrng.next_f64();
         }
-        if !normalize(&mut v) {
+        if !normalize_random(&mut v) {
             return Err(());
         }
         converged = false;
@@ -322,7 +349,7 @@ pub(crate) fn power_eigen_solver(
         for i in 0..n {
             let id = i * (i + 1) / 2;
             for j in 0..=i {
-                mat.data[id + j] -= eig_val * v[i] * v[j];
+                mat.data[id + j] = fmadd(-(eig_val * v[i]), v[j], mat.data[id + j]);
             }
         }
     }
@@ -399,7 +426,7 @@ pub(crate) fn compute_initial_coords(
             pos[i * dim + j] = if eig_vals[j] >= 0.0 {
                 eig_vals[j] * eig_vecs[j][i]
             } else {
-                1.0 - 2.0 * rng.next_f64()
+                fmadd(-2.0, rng.next_f64(), 1.0)
             };
         }
     }
@@ -562,7 +589,7 @@ impl DgField {
                 val = ((2.0 * c.lb2) / (c.lb2 + d2)) - 1.0;
             }
             if val > 0.0 {
-                accum += c.weight * val * val;
+                accum = fmadd(c.weight * val, val, accum);
             }
         }
         accum
@@ -573,19 +600,28 @@ impl DgField {
         for c in &self.chiral {
             let vol = chiral_volume(c.idx[0], c.idx[1], c.idx[2], c.idx[3], pos, self.dim);
             if vol < c.vol_lower {
-                res += c.weight * (vol - c.vol_lower) * (vol - c.vol_lower);
+                res = fmadd(c.weight * (vol - c.vol_lower), vol - c.vol_lower, res);
             } else if vol > c.vol_upper {
-                res += c.weight * (vol - c.vol_upper) * (vol - c.vol_upper);
+                res = fmadd(c.weight * (vol - c.vol_upper), vol - c.vol_upper, res);
             }
         }
         res
     }
 
     fn fourth_energy(&self, pos: &[f64]) -> f64 {
+        // RDKit's arm64 wheel unrolls this loop by four without contracting
+        // the unrolled part (multiply, then add in order); only the remainder
+        // is fused.
+        let n = self.fourth.len();
+        let blocked = if n >= 4 && RDKIT_FMA { n & !3 } else { 0 };
         let mut res = 0.0;
-        for &(i, w) in &self.fourth {
+        for (k, &(i, w)) in self.fourth.iter().enumerate() {
             let pid = i * 4 + 3;
-            res += w * pos[pid] * pos[pid];
+            res = if k < blocked {
+                res + w * pos[pid] * pos[pid]
+            } else {
+                fmadd(w * pos[pid], pos[pid], res)
+            };
         }
         res
     }
@@ -678,34 +714,44 @@ impl DgField {
                     pre *= 2.0;
                 }
                 let (x, y, zz) = (0, 1, 2);
-                grad[dim * i1] += pre * (v2[y] * v3[zz] - v3[y] * v2[zz]);
-                grad[dim * i1 + 1] += pre * (v3[x] * v2[zz] - v2[x] * v3[zz]);
-                grad[dim * i1 + 2] += pre * (v2[x] * v3[y] - v3[x] * v2[y]);
-                grad[dim * i2] += pre * (v3[y] * v1[zz] - v3[zz] * v1[y]);
-                grad[dim * i2 + 1] += pre * (v3[zz] * v1[x] - v3[x] * v1[zz]);
-                grad[dim * i2 + 2] += pre * (v3[x] * v1[y] - v3[y] * v1[x]);
-                grad[dim * i3] += pre * (v2[zz] * v1[y] - v2[y] * v1[zz]);
-                grad[dim * i3 + 1] += pre * (v2[x] * v1[zz] - v2[zz] * v1[x]);
-                grad[dim * i3 + 2] += pre * (v2[y] * v1[x] - v2[x] * v1[y]);
-                grad[dim * i4] += pre
-                    * (p(i1, 2) * (p(i2, 1) - p(i3, 1))
-                        + p(i2, 2) * (p(i3, 1) - p(i1, 1))
-                        + p(i3, 2) * (p(i1, 1) - p(i2, 1)));
-                grad[dim * i4 + 1] += pre
-                    * (p(i1, 0) * (p(i2, 2) - p(i3, 2))
-                        + p(i2, 0) * (p(i3, 2) - p(i1, 2))
-                        + p(i3, 0) * (p(i1, 2) - p(i2, 2)));
-                grad[dim * i4 + 2] += pre
-                    * (p(i1, 1) * (p(i2, 0) - p(i3, 0))
-                        + p(i2, 1) * (p(i3, 0) - p(i1, 0))
-                        + p(i3, 1) * (p(i1, 0) - p(i2, 0)));
+                // `grad += pre * (a * b - c * d)`, contracted as RDKit's wheel does.
+                let mut acc = |k: usize, a: f64, b: f64, c: f64, d: f64| {
+                    grad[k] = fmadd(pre, fmadd(a, b, -(c * d)), grad[k]);
+                };
+                acc(dim * i1, v2[y], v3[zz], v3[y], v2[zz]);
+                acc(dim * i1 + 1, v3[x], v2[zz], v2[x], v3[zz]);
+                acc(dim * i1 + 2, v2[x], v3[y], v3[x], v2[y]);
+                acc(dim * i2, v3[y], v1[zz], v3[zz], v1[y]);
+                acc(dim * i2 + 1, v3[zz], v1[x], v3[x], v1[zz]);
+                acc(dim * i2 + 2, v3[x], v1[y], v3[y], v1[x]);
+                acc(dim * i3, v2[zz], v1[y], v2[y], v1[zz]);
+                acc(dim * i3 + 1, v2[x], v1[zz], v2[zz], v1[x]);
+                acc(dim * i3 + 2, v2[y], v1[x], v2[x], v1[y]);
+                // `grad += pre * (a * (b - c) + d * (e - f) + g * (h - i))`.
+                let tri = |u: usize, w: usize| {
+                    fmadd(
+                        p(i3, u),
+                        p(i1, w) - p(i2, w),
+                        fmadd(
+                            p(i1, u),
+                            p(i2, w) - p(i3, w),
+                            p(i2, u) * (p(i3, w) - p(i1, w)),
+                        ),
+                    )
+                };
+                grad[dim * i4] = fmadd(pre, tri(2, 1), grad[dim * i4]);
+                grad[dim * i4 + 1] = fmadd(pre, tri(0, 2), grad[dim * i4 + 1]);
+                grad[dim * i4 + 2] = fmadd(pre, tri(1, 0), grad[dim * i4 + 2]);
             }
         }
         if self.has_fourth {
             for &(i, w) in &self.fourth {
                 let pid = i * 4 + 3;
-                let value = w * pos[pid];
-                grad[pid] += if corrected { 2.0 * value } else { value };
+                grad[pid] = if corrected {
+                    grad[pid] + 2.0 * (w * pos[pid])
+                } else {
+                    fmadd(w, pos[pid], grad[pid])
+                };
             }
         }
     }
@@ -735,14 +781,14 @@ fn dist2(i: usize, j: usize, pos: &[f64], dim: usize) -> f64 {
     let mut d2 = 0.0;
     for k in 0..dim {
         let d = pos[dim * i + k] - pos[dim * j + k];
-        d2 += d * d;
+        d2 = fmadd(d, d, d2);
     }
     d2
 }
 
 #[cfg(test)]
 mod symm_mul_tests {
-    use super::{SymmMatrix, symm_mul};
+    use super::{SymmMatrix, fmadd, symm_mul};
 
     // RDKit's `multiply(SymmMatrix, Vector, Vector)` loop, as ported before
     // the row-wise column pass.
@@ -752,13 +798,13 @@ mod symm_mul_tests {
             y[i] = 0.0;
             let mut id = i * (i + 1) / 2;
             for j in 0..=i {
-                y[i] += a.data[id] * x[j];
+                y[i] = fmadd(a.data[id], x[j], y[i]);
                 id += 1;
             }
             id -= 1;
             for j in i + 1..n {
                 id += j;
-                y[i] += a.data[id] * x[j];
+                y[i] = fmadd(a.data[id], x[j], y[i]);
             }
         }
     }

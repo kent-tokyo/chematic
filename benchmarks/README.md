@@ -6,6 +6,8 @@ host, runtime, options, and timed boundary.
 
 Start with the [benchmark method](../docs/reference/benchmark.md). Use the
 [complete inventory](archive-index.md) only when you need a historical record.
+Correctness that is proved in Lean rather than measured is listed on the
+[formal verification page](../docs/reference/formal-verification.md).
 
 ## Headline speed results
 
@@ -44,6 +46,7 @@ corpus, host and comparator version.
 | Do fingerprints, descriptors and standardization match RDKit? | [Fingerprint and standardization parity](2026-12-08-standardize-fingerprint-rdkit-parity/README.md) · [PubChem 10M rescan](2026-12-08-pubchem-residuals/README.md) | rdkit-js 10k and unseen sets: 0 unexplained mismatches; 10,000,949 PubChem rows: 0 Morgan differences |
 | Do RDKit 3D descriptor vectors (AUTOCORR3D, RDF, MORSE, WHIM, GETAWAY) match? | [3D descriptors](2026-12-08-rdkit-3d-descriptors/README.md) | Every value identical on two held-out sets |
 | Do Avalon and TFD match RDKit on Linux, macOS and Windows? | [Cross-platform parity](2026-12-09-cross-platform-rdkit-parity/README.md) | Avalon follows each platform's C `rand()` as RDKit does |
+| Do bounds, ETKDG and MMFF94 match RDKit bit for bit on macOS arm64? | [macOS arm64 3D parity](2026-12-16-macos-arm64-3d-parity/README.md) | 492/492 bounds and ETKDG, 492/479 MMFF energy and optimization, max difference 0.0 |
 | Do generated conformers recover crystal poses as well as RDKit? | [3D holdout v6](2026-12-10-3d-pdb-holdout-v6/README.md) · [v5](2026-12-09-3d-pdb-holdout-v5/README.md) · [v4](2026-12-09-3d-pdb-holdout-v4/README.md) | Parity with RDKit using the same distance dielectric; ahead of RDKit's default arms at top-1. Opt-in basin pick (v6, PDB 2021H1): top-1 290 vs 282, top-5/top-10 equal (479/520); about 1 %, one seed of three behind |
 | Do real simulation trajectories read like MDAnalysis and mdtraj? | [Trajectory real files](2026-12-10-trajectory-real-files/README.md) | 20 MDAnalysisTests XTC/TRR/DCD files: 18 equal by default; 2 DCDs refused until their cell convention is named, then equal |
 | How do the latest published wheels compare with RDKit? | [v1.2.13 comparison](2026-12-05-v1213-published-comparison.md) · [Python migration 1.2.11](2026-12-01-python-migration-v1211.md) | All lanes agree with RDKit; one Linux host |

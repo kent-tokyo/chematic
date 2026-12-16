@@ -15,6 +15,14 @@ project site are checked only where the record says so. Release runs often
 need one re-run because the PyPI index lags behind the upload; such re-runs
 are noted below only when something else failed.
 
+## Formal verification
+
+Some algorithms also have Lean 4 proofs about a reference model, and the Rust
+code is checked against those proofs. The [formal verification
+page](formal-verification.md) lists the theorems and the size of each check.
+These checks run as non-required `formal-*.yml` workflows on the pull
+requests that touch the covered code, not as part of a release run.
+
 ## v1.3.8 release verification
 
 The release workflow qualifies the tagged source and verifies the published
