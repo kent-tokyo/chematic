@@ -9,13 +9,13 @@
 
 #![forbid(unsafe_code)]
 
+mod resolve;
 mod search_diagnostics;
 mod smarts_compare;
 mod smarts_explain;
 mod tool_schemas;
 
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::io::Read;
 
 use chematic_3d::{generate_and_minimize_dreiding, write_xyz};
 use chematic_core::{Atom, AtomIdx, BondOrder, Element, MoleculeBuilder};
@@ -35,25 +35,8 @@ use chematic_chem::{
     pains_passes, qed, rotatable_bond_count, sa_score, tpsa,
 };
 
-const MAX_PUBCHEM_RESPONSE_BYTES: usize = 1 << 20;
 const MAX_MOLECULE_INPUT_BYTES: usize = 100_000;
 const MAX_MOLECULE_ATOMS: usize = 10_000;
-
-fn read_bounded_response<R: Read>(reader: &mut R) -> Result<String, String> {
-    let mut bytes = Vec::with_capacity(MAX_PUBCHEM_RESPONSE_BYTES.min(8192));
-    reader
-        .take((MAX_PUBCHEM_RESPONSE_BYTES + 1) as u64)
-        .read_to_end(&mut bytes)
-        .map_err(|e| e.to_string())?;
-    if bytes.len() > MAX_PUBCHEM_RESPONSE_BYTES {
-        return Err(format!(
-            "response exceeds maximum size ({} > {} bytes)",
-            bytes.len(),
-            MAX_PUBCHEM_RESPONSE_BYTES
-        ));
-    }
-    String::from_utf8(bytes).map_err(|e| format!("response is not valid UTF-8: {e}"))
-}
 
 // ── tool-call error taxonomy ───────────────────────────────────────────────
 
@@ -379,7 +362,8 @@ pub fn call_tool(name: &str, args: &Value) -> Result<Value, ToolCallError> {
         "admet_profile" => tool_admet_profile(args),
         "boiled_egg" => tool_boiled_egg(args),
         "lipinski_check" => tool_lipinski_check(args),
-        "name_to_smiles" => tool_name_to_smiles(args),
+        "name_to_smiles" => resolve::tool_name_to_smiles(args),
+        "resolve_compound" => resolve::tool_resolve_compound(args),
         "retrosynthesis" => tool_retrosynthesis(args),
         "smiles_to_moljson" => tool_smiles_to_moljson(args),
         "moljson_to_smiles" => tool_moljson_to_smiles(args),
@@ -623,91 +607,6 @@ fn tool_lipinski_check(args: &Value) -> Result<Value, ToolCallError> {
             "hbd_le_5": hbd <= 5,
             "hba_le_10": hba <= 10
         }
-    }))
-}
-
-fn tool_name_to_smiles(args: &Value) -> Result<Value, ToolCallError> {
-    tool_name_to_smiles_with_lookup(args, pubchem_get)
-}
-
-fn pubchem_get(url: &str) -> Result<String, ToolCallError> {
-    let agent = ureq::config::Config::builder()
-        .timeout_global(Some(std::time::Duration::from_secs(10)))
-        .build()
-        .new_agent();
-    let mut resp = agent.get(url).call().map_err(|e| {
-        ToolCallError::domain(
-            "PUBCHEM_LOOKUP_FAILED",
-            format!("PubChem request failed: {e}"),
-        )
-    })?;
-    let mut response_reader = resp.body_mut().as_reader();
-    read_bounded_response(&mut response_reader).map_err(|e| {
-        ToolCallError::domain(
-            "PUBCHEM_LOOKUP_FAILED",
-            format!("PubChem response read error: {e}"),
-        )
-    })
-}
-
-fn tool_name_to_smiles_with_lookup(
-    args: &Value,
-    lookup: impl FnOnce(&str) -> Result<String, ToolCallError>,
-) -> Result<Value, ToolCallError> {
-    let name = get_str(args, "name")?;
-    if name.len() > 500 {
-        return Err(ToolCallError::invalid_args(
-            "compound name too long (max 500 characters)",
-        ));
-    }
-    // Percent-encode the name for the URL path segment.
-    // Iterate over UTF-8 bytes of each char so that multi-byte code points
-    // (e.g. accented letters, CJK) are encoded correctly as %XX%XX sequences
-    // rather than truncated to their low byte via `c as u8`.
-    let mut encoded = String::with_capacity(name.len() * 3);
-    let mut buf = [0u8; 4];
-    for c in name.chars() {
-        if c.is_ascii_alphanumeric() || "-_.~".contains(c) {
-            encoded.push(c);
-        } else if c == ' ' {
-            encoded.push_str("%20");
-        } else {
-            for &byte in c.encode_utf8(&mut buf).as_bytes() {
-                encoded.push('%');
-                encoded.push(char::from_digit((byte >> 4) as u32, 16).unwrap_or('0'));
-                encoded.push(char::from_digit((byte & 0xf) as u32, 16).unwrap_or('0'));
-            }
-        }
-    }
-    let encoded = encoded;
-
-    let url = format!(
-        "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/{}/property/IsomericSMILES/JSON",
-        encoded
-    );
-
-    let raw = lookup(&url)?;
-    let body: Value = serde_json::from_str(&raw).map_err(|e| {
-        ToolCallError::domain(
-            "PUBCHEM_LOOKUP_FAILED",
-            format!("PubChem response parse error: {e}"),
-        )
-    })?;
-
-    let smiles = body
-        .pointer("/PropertyTable/Properties/0/IsomericSMILES")
-        .and_then(|v| v.as_str())
-        .ok_or_else(|| {
-            ToolCallError::domain(
-                "PUBCHEM_LOOKUP_FAILED",
-                format!("Name not found in PubChem: {name}"),
-            )
-        })?;
-
-    Ok(json!({
-        "name": name,
-        "smiles": smiles,
-        "source": "PubChem"
     }))
 }
 
@@ -1184,25 +1083,6 @@ mod tests {
     }
 
     #[test]
-    fn bounded_pubchem_response_rejects_oversized_body() {
-        let mut body = std::io::Cursor::new(vec![b'x'; MAX_PUBCHEM_RESPONSE_BYTES + 1]);
-        let err = read_bounded_response(&mut body).unwrap_err();
-        assert!(err.contains("exceeds maximum size"));
-    }
-
-    #[test]
-    fn bounded_pubchem_response_rejects_invalid_utf8_and_accepts_small_text() {
-        let mut invalid = std::io::Cursor::new(vec![0xff, 0xfe]);
-        assert!(
-            read_bounded_response(&mut invalid)
-                .unwrap_err()
-                .contains("not valid UTF-8")
-        );
-        let mut valid = std::io::Cursor::new(b"small response".to_vec());
-        assert_eq!(read_bounded_response(&mut valid).unwrap(), "small response");
-    }
-
-    #[test]
     fn moljson_limits_and_roundtrip_are_exposed_through_tools() {
         let oversized = "x".repeat(MAX_MOLECULE_INPUT_BYTES + 1);
         let error = parse_moljson_arg(&oversized)
@@ -1254,100 +1134,8 @@ mod tests {
     }
 
     #[test]
-    fn pubchem_lookup_encodes_names_and_preserves_response_error_taxonomy() {
-        for (name, encoded) in [
-            ("sodium chloride", "sodium%20chloride"),
-            ("é水+/#", "%c3%a9%e6%b0%b4%2b%2f%23"),
-            ("X-_.~9", "X-_.~9"),
-        ] {
-            let value = tool_name_to_smiles_with_lookup(&json!({"name":name}), |url| {
-                assert_eq!(url, format!("https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/{encoded}/property/IsomericSMILES/JSON"));
-                Ok(json!({"PropertyTable":{"Properties":[{"IsomericSMILES":"CCO"}]}}).to_string())
-            }).unwrap();
-            assert_eq!(
-                value,
-                json!({"name":name,"smiles":"CCO","source":"PubChem"})
-            );
-        }
-        for raw in [
-            "not json",
-            "{}",
-            r#"{"PropertyTable":{"Properties":[]}}"#,
-            r#"{"PropertyTable":{"Properties":[{"IsomericSMILES":3}]}}"#,
-        ] {
-            let error =
-                tool_name_to_smiles_with_lookup(&json!({"name":"ethanol"}), |_| Ok(raw.into()))
-                    .unwrap_err();
-            assert!(matches!(
-                error,
-                ToolCallError::Domain {
-                    code: "PUBCHEM_LOOKUP_FAILED",
-                    ..
-                }
-            ));
-            assert!(error.legacy_message().contains(if raw == "not json" {
-                "parse error"
-            } else {
-                "ethanol"
-            }));
-        }
-        let error = tool_name_to_smiles_with_lookup(&json!({"name":"ethanol"}), |_| {
-            Err(ToolCallError::domain(
-                "PUBCHEM_LOOKUP_FAILED",
-                "synthetic request failure",
-            ))
-        })
-        .unwrap_err();
-        assert!(!error.is_invalid_args());
-        assert_eq!(error.legacy_message(), "synthetic request failure");
-        for args in [
-            json!({}),
-            json!({"name":3}),
-            json!({"name":"x".repeat(501)}),
-        ] {
-            let error = tool_name_to_smiles_with_lookup(&args, |_| {
-                panic!("invalid arguments must not perform a lookup")
-            })
-            .unwrap_err();
-            assert!(error.is_invalid_args());
-        }
-        let value = tool_name_to_smiles_with_lookup(&json!({"name":"x".repeat(500)}), |_| {
-            Ok(json!({"PropertyTable":{"Properties":[{"IsomericSMILES":"C"}]}}).to_string())
-        })
-        .unwrap();
-        assert_eq!(value["name"].as_str().unwrap().len(), 500);
-    }
-
-    #[test]
     fn test_unknown_tool_is_invalid_args() {
         let result = call_tool("does_not_exist", &json!({}));
         assert!(result.unwrap_err().is_invalid_args());
-    }
-    #[test]
-    fn pubchem_get_reads_a_local_response_and_names_transport_failures() {
-        use std::io::Write;
-        use std::net::TcpListener;
-        fn serve(reply: &'static [u8]) -> String {
-            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-            let addr = listener.local_addr().unwrap();
-            std::thread::spawn(move || {
-                let (mut stream, _) = listener.accept().unwrap();
-                let mut buf = [0u8; 1024];
-                let _ = stream.read(&mut buf);
-                stream.write_all(reply).unwrap();
-            });
-            format!("http://{addr}/x")
-        }
-        let ok = serve(b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\nConnection: close\r\n\r\nCCO");
-        assert_eq!(pubchem_get(&ok).unwrap(), "CCO");
-        let short = serve(b"HTTP/1.1 200 OK\r\nContent-Length: 50\r\nConnection: close\r\n\r\nCCO");
-        let error = pubchem_get(&short).unwrap_err();
-        assert!(error.legacy_message().contains("response read error"));
-        let closed = TcpListener::bind("127.0.0.1:0")
-            .unwrap()
-            .local_addr()
-            .unwrap();
-        let error = pubchem_get(&format!("http://{closed}/x")).unwrap_err();
-        assert!(error.legacy_message().contains("PubChem request failed"));
     }
 }

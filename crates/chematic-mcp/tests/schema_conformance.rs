@@ -134,13 +134,13 @@ fn tools_list_contains_exactly_tool_count_unique_names() {
     );
 }
 
-/// Representative valid arguments for each tool. `name_to_smiles`
-/// is deliberately excluded from the automatic smoke loop below — it is the
-/// one tool that makes a live network call to PubChem (see
-/// `crates/chematic-mcp/README.md`'s Network & privacy section), and this
-/// suite must not be flaky under CI network restrictions. Its presence,
-/// schema, and error taxonomy are still checked by the tests above/below;
-/// only the "actually call it and expect success" step is skipped.
+/// Representative valid arguments for each tool. `name_to_smiles` and
+/// `resolve_compound` are deliberately excluded from the automatic smoke
+/// loop below: they are the tools that make live network calls to PubChem
+/// (see `crates/chematic-mcp/README.md`'s Network and privacy section), and
+/// this suite must not be flaky under CI network restrictions. Their
+/// presence, schemas, and error taxonomy are still checked elsewhere; only
+/// the "actually call it and expect success" step is skipped.
 fn sample_arguments() -> Vec<(&'static str, Value)> {
     vec![
         ("parse_smiles", json!({ "smiles": "c1ccccc1" })),

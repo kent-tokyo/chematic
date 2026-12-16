@@ -67,6 +67,7 @@ mod rdkit_fragmentation;
 mod reaction_template_set;
 mod reactions;
 mod reports;
+mod resolver;
 mod rwmol;
 mod salt_remover;
 mod scaffold_split;
@@ -293,6 +294,7 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     fold_density::register(m)?;
     reports::register(m)?;
     smarts_explain::register(m)?;
+    resolver::register(m)?;
     misc::register(m)?;
     nucleic_acid::register(m)?;
     register_structure_analysis(m)?;

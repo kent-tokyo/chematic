@@ -10,6 +10,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- New crate `chematic-resolver`: resolve compound names in any language
+  (English, Japanese, Chinese, Korean), CAS numbers, SMILES, InChI,
+  InChIKey and PubChem CIDs through PubChem PUG REST. Network access is
+  opt-in: the default build has no network code (`http` feature or a
+  caller-supplied transport). Several matches are reported as `ambiguous` /
+  `ambiguous_stereo` instead of taking the first hit. Synonyms can be
+  filtered by language (by script; Han-only names count as both ja and zh).
+- Python: `chematic.resolve(query, provider="pubchem")` returns one
+  `Compound` (`cid`, `iupac_name`, `smiles`, `inchikey`, `synonyms(lang=)`,
+  `molecule()`); it raises `AmbiguousNameError` when several compounds match.
+  `resolve_all` returns every match. `provider` is required, so nothing is
+  sent unless asked. HTTP uses the standard library.
+- MCP: new `resolve_compound` tool (24 tools in total).
+
 - Rust can search several fingerprint snapshot queries with different
   thresholds and result limits in one verified pass, with per-query work
   counts.
@@ -21,6 +35,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- MCP `name_to_smiles` now goes through `chematic-resolver`: it accepts
+  full-width characters, reads PubChem's current `SMILES` property (and the
+  older `IsomericSMILES`), adds `cid` to its result, and fails with
+  `PUBCHEM_AMBIGUOUS` (candidates in the error details) instead of returning
+  the first hit when a name matches several compounds.
 - The Python MCS functions (`find_mcs`, `find_mcs_checked`,
   `find_mcs_smarts_checked`) now default to RDKit `FindMCS`'s defaults:
   `bond_compare="order"` (RDKit `CompareOrder`: single and aromatic bonds

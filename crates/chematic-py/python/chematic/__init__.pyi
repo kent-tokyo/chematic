@@ -170,6 +170,13 @@ from ._cube_datasets import (
     read_cube_datasets as read_cube_datasets,
 )
 
+from ._resolver import (
+    AmbiguousNameError as AmbiguousNameError,
+    Compound as Compound,
+    Resolution as Resolution,
+    resolve as resolve,
+    resolve_all as resolve_all,
+)
 from typing import overload, Callable, Any, Iterable, Iterator, Literal, Optional, Sequence, TypedDict, Union
 
 from os import PathLike

@@ -17,8 +17,8 @@ for a minimal setup.
 | Authentication, OAuth, or hosted endpoint | Not provided |
 | Resources, prompts, sampling, roots, and tasks | Not advertised or implemented |
 
-The server exposes 23 tools. Twenty-two run locally. `name_to_smiles` is the only
-tool that sends input to PubChem. The registry in
+The server exposes 24 tools. Twenty-two run locally. `name_to_smiles` and
+`resolve_compound` are the only tools that send input to PubChem. The registry in
 [`crates/chematic-mcp/src/tools.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-mcp/src/tools.rs)
 is the authoritative inventory and schema source.
 
@@ -216,8 +216,9 @@ timeout. The same depth and payload checks apply to stdio.
   browser origins. No CORS headers are emitted.
 - The server provides no TLS, authentication, OAuth, or authorization. Put a
   non-loopback deployment behind controls you operate.
-- Twenty-two tools keep their inputs in the local process. `name_to_smiles` sends
-  the supplied name to the public PubChem HTTPS API with a 10-second timeout.
+- Twenty-two tools keep their inputs in the local process. `name_to_smiles` and
+  `resolve_compound` send the supplied name or identifier to the public PubChem
+  HTTPS API (30-second timeout, at most four requests per second).
 
 ## Conformance and implementation
 

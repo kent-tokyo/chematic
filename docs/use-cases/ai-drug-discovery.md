@@ -39,7 +39,7 @@ and modern envelopes, HTTP headers, limits, and conformance evidence.
 
 ## What an agent can call
 
-The current server exposes 23 tools. The useful groups are:
+The current server exposes 24 tools. The useful groups are:
 
 | Need | Tools |
 | --- | --- |
@@ -47,7 +47,7 @@ The current server exposes 23 tools. The useful groups are:
 | Calculate screening properties | `calc_properties`, `lipinski_check`, `sa_score`, `pains_check`, `brenk_check`, `admet_profile`, `boiled_egg` |
 | Compare structures | `ecfp4`, pairwise `tanimoto`, `smarts_match`, `explain_smarts`, `compare_smarts`, `find_mcs`, `find_mcs_checked` |
 | Produce bounded follow-up representations | `representation_router`, `molecule_context_pack`, `generate_3d`, `retrosynthesis` |
-| Resolve a public chemical name | `name_to_smiles` |
+| Resolve a public chemical name (any language), CAS number or identifier | `name_to_smiles`, `resolve_compound` |
 
 There is no built-in indexed `similarity_search` or `standardize` MCP tool.
 For a caller-owned collection, the agent or application must iterate pairwise
@@ -87,8 +87,8 @@ than silently retrying with altered structures.
 
 ## Local-data boundary
 
-Twenty-two tools operate locally. `name_to_smiles` is the exception: it sends
-the supplied chemical name to PubChem over HTTPS. Do not use that tool for
+Twenty-two tools operate locally. `name_to_smiles` and `resolve_compound` are
+the exceptions: they send the supplied name or identifier to PubChem over HTTPS. Do not use those tools for
 proprietary names. The stdio server currently has bounded request and tool
 inputs, but it does not implement JSON-RPC cancellation; avoid presenting
 long-running work as interruptible. Exact limits and failure behaviour are in
