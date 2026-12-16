@@ -126,9 +126,12 @@ The phases and their closing rules are in the
   includes separate canonical SMILES and similarity reruns with source builds.
   Repeat the similarity comparison with published wheels on the same host as
   FPSim2 and chemfp. The 1.3.5 wheel pilot timed chematic alone for this task.
-- Investigate the long tail of canonical SMILES generation. The Linux 1.3.5
-  wheel processed all one million rows, with a maximum of 10.96 seconds for
-  `CHEMBL558359`.
+- Long tail of canonical SMILES generation: the Linux 1.3.5 wheel took
+  10.96 seconds on `CHEMBL558359`. On 2026-12-16 the published 1.3.7 wheel
+  wrote it in 5 ms and timed every ChEMBL 36 row (2,854,815, no parse
+  failures, one GitHub-hosted Linux runner): mean 25 µs, p99.9 0.51 ms,
+  maximum 0.88 s (`CHEMBL2179464`, 780 atoms). Small molecules near 90 ms
+  (`CHEMBL478873`, 28 atoms) remain to be looked at.
 - Do not rank rows with unequal outputs, comparator failures, skips, or
   unsupported work. Preparation cost cannot be hidden at another boundary.
 
