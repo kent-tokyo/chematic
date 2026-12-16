@@ -32,6 +32,7 @@
         "Graph.Screen",
         "Graph.BondScreen",
         "Graph.AtomScreen",
+        "Graph.Prune",
         "Graph.BondMatch",
         "Graph.Ring",
         "Graph.CycleSpace",
@@ -611,6 +612,42 @@
       "comparator": "Challenges.Graph.optimum_attained"
     },
     {
+      "id": "mcs.bond_best_ge_subgraph",
+      "declaration": "Graph.Maximum.bond_best_ge_subgraph",
+      "project": "graph",
+      "file": "Graph/Maximum.lean",
+      "role": "main",
+      "area": "mcs",
+      "claim": "The bond-first exact MCS reference score bounds every connected common subgraph of a valid correspondence.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/mcs.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ],
+      "comparator": "Challenges.Graph.bond_best_ge_subgraph"
+    },
+    {
+      "id": "mcs.bond_optimum_attained",
+      "declaration": "Graph.Maximum.bond_optimum_attained",
+      "project": "graph",
+      "file": "Graph/Maximum.lean",
+      "role": "main",
+      "area": "mcs",
+      "claim": "The bond-first exact MCS reference score is attained by a candidate or is the empty result.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/mcs.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ],
+      "comparator": "Challenges.Graph.bond_optimum_attained"
+    },
+    {
       "id": "mcs.threshold_pair_maximum",
       "declaration": "Graph.Threshold.threshold_pair_maximum",
       "project": "graph",
@@ -681,6 +718,58 @@
         "formal/graph/run.sh"
       ],
       "comparator": "Challenges.Graph.certified_completion_bound"
+    },
+    {
+      "id": "mcs.growth_split",
+      "declaration": "Graph.Prune.growth_split",
+      "project": "graph",
+      "file": "Graph/Prune.lean",
+      "role": "supporting",
+      "area": "mcs",
+      "claim": "A valid extension either attaches the frontier atom to the mapping through an allowed edge or stays valid once those edges are dropped.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/mcs.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "mcs.exclude_atom_safe",
+      "declaration": "Graph.Prune.exclude_atom_safe",
+      "project": "graph",
+      "file": "Graph/Prune.lean",
+      "role": "supporting",
+      "area": "mcs",
+      "claim": "Excluding a frontier atom whose neighbours are all excluded or cut off from it removes no valid extension.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/mcs.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "mcs.branch_cover",
+      "declaration": "Graph.Prune.branch_cover",
+      "project": "graph",
+      "file": "Graph/Prune.lean",
+      "role": "main",
+      "area": "mcs",
+      "claim": "The include branch and the exclude state (edges dropped, frontier atom excluded under the Rust test) together cover every valid extension of a search node, for any objective or comparator.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/mcs.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ],
+      "comparator": "Challenges.Graph.branch_cover"
     },
     {
       "id": "smarts.implied_sound",

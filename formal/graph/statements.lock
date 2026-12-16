@@ -26,10 +26,15 @@ Graph.Maximum.mem_assignments 12baaea3972e5991 2
 Graph.Maximum.connected_iff 86d96fd5c724eb6e 5
 Graph.Maximum.best_ge_subgraph a8b57cb386f267e8 26
 Graph.Maximum.optimum_attained e50ea95da2740ff8 26
+Graph.Maximum.bond_best_ge_subgraph 5f634786e40cc778 26
+Graph.Maximum.bond_optimum_attained 0460dfc8f8cb2c46 26
 Graph.Threshold.threshold_pair_maximum a43c13ad58a27fae 1
 Graph.Threshold.rankSize_le_iff b848bf21b309e938 1
 Graph.Reach.certificate_contains_growth f4b09169761e5c90 11
 Graph.Reach.certified_completion_bound f70d6a9a03f7d1f0 13
+Graph.Prune.growth_split 34e821f239fbc1d0 11
+Graph.Prune.exclude_atom_safe f510c31b6906fbbc 11
+Graph.Prune.branch_cover 5ed63c738ee06a97 12
 Graph.Screen.implied_sound a94fe467cda1c247 24
 Graph.Screen.passes_of_fits b61463a5aff43e9c 30
 Graph.Screen.matchAtoms_iff 3adc1e66811b6712 26

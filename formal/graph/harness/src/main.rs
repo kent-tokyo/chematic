@@ -574,6 +574,16 @@ fn run_mcs(
     config: &McsConfig,
 ) -> std::io::Result<()> {
     let outcome = find_mcs_with_config_checked(&[m1, m2], config);
+    emit_run(out, name, (n1, m1), (n2, m2), outcome)
+}
+
+fn emit_run(
+    out: &mut impl Write,
+    name: &str,
+    (n1, m1): (&str, &Molecule),
+    (n2, m2): (&str, &Molecule),
+    outcome: McsOutcome,
+) -> std::io::Result<()> {
     let exh = matches!(outcome, McsOutcome::Exhaustive(_));
     let q = outcome.into_query();
     writeln!(
@@ -793,7 +803,30 @@ fn exact_case(out: &mut impl Write, id: &str, a: &Molecule, b: &Molecule) -> std
         ..config
     };
     run_mcs(out, "limited", ("A", a), ("B", b), &limited)?;
+    run_mcs_bonds(out, "bonds-ab", ("A", a), ("B", b))?;
+    run_mcs_bonds(out, "bonds-ba", ("B", b), ("A", a))?;
     writeln!(out, "end")
+}
+
+/// The bond-first objective (`McsObjective::BondCount`, RDKit `FindMCS`
+/// default) with element / exact-order comparators; the Lean check compares
+/// it with the bond-first optimum.
+fn run_mcs_bonds(
+    out: &mut impl Write,
+    name: &str,
+    (n1, m1): (&str, &Molecule),
+    (n2, m2): (&str, &Molecule),
+) -> std::io::Result<()> {
+    let outcome = find_mcs_with_options_checked(
+        &[m1, m2],
+        &McsConfig::default(),
+        McsObjective::BondCount,
+        McsAtomComparison::Elements,
+        McsBondComparison::OrderExact,
+        &McsRdkitOptions::new(),
+    )
+    .expect("supported bond-first options");
+    emit_run(out, name, (n1, m1), (n2, m2), outcome)
 }
 
 fn labelled_graph(atoms: &[Element], bonds: &[(u32, u32, BondOrder)]) -> Molecule {

@@ -26,6 +26,11 @@ theorem required_present : Challenges.Graph.required_present :=
   @_root_.Graph.BondScreen.required_present
 theorem atom_required_present : Challenges.Graph.atom_required_present :=
   @_root_.Graph.AtomScreen.required_present
+theorem branch_cover : Challenges.Graph.branch_cover := @_root_.Graph.Prune.branch_cover
+theorem bond_best_ge_subgraph : Challenges.Graph.bond_best_ge_subgraph :=
+  _root_.Graph.Maximum.bond_best_ge_subgraph
+theorem bond_optimum_attained : Challenges.Graph.bond_optimum_attained :=
+  _root_.Graph.Maximum.bond_optimum_attained
 theorem matchRef_iff : Challenges.Graph.matchRef_iff := _root_.Graph.BondMatch.matchRef_iff
 theorem onCycle_iff : Challenges.Graph.onCycle_iff := _root_.Graph.Ring.onCycle_iff
 theorem checkBasis_sound : Challenges.Graph.checkBasis_sound :=

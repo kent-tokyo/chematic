@@ -10,7 +10,7 @@ root="$(cd "$here/../.." && pwd)"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/target}"
 edit_cases="${GRAPH_EDIT_CASES:-100000}"
 mcs_cases="${GRAPH_MCS_CASES:-5000}"
-mcs_exact_cases="${GRAPH_MCS_EXACT_CASES:-512}"
+mcs_exact_cases="${GRAPH_MCS_EXACT_CASES:-5000}"
 mcs_max_atoms="${GRAPH_MCS_MAX_ATOMS:-30}"
 screen_cases="${GRAPH_SCREEN_CASES:-4096}"
 screen_bond_cases="${GRAPH_SCREEN_BOND_CASES:-100000}"
@@ -106,6 +106,8 @@ if [ "${GRAPH_MUTANT:-1}" != 0 ]; then
   "$here/mutate-screen-bonds.sh" || status=1
   echo "== atom-screen: mutation check (H pins the degree field, explicit H dropped, partial feature keys)"
   "$here/mutate-atom-screen.sh" || status=1
+  echo "== mcs: mutation check (frontier atom always excluded, bond objective excludes it too, bond bound off by one)"
+  "$here/mutate-mcs-prune.sh" || status=1
   echo "== smarts-match: mutation check (unspecified bond also matches double)"
   "$here/mutate-smarts-match.sh" || status=1
   echo "== ring-atoms: mutation check ([R] answered by the 2-core)"

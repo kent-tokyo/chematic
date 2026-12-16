@@ -41,7 +41,8 @@ edit is judged on its own.
 ## `mcs`
 
     c <id>
-    exact                        compute optimum for default-options runs (≤6 atoms)
+    exact                        compute optimum for default-options runs (≤6 atoms);
+                                 runs named bonds-* use the bond-first optimum
     g <name>; ga <labels...>; gb <u> <v> <class> ...   input graphs
     cert <from> <to> <f...>        a planted embedding of graph `from` into `to`
     run <name> <first> <second> exh|lim
@@ -303,6 +304,9 @@ def connectedB (G : LGraph) : Bool := Id.run do
         seen := (seen.set u true).set v true
   return seen.all id
 
+/-- Runs with the bond-first objective (`McsObjective::BondCount`). -/
+def bondFirst (r : Run) : Bool := r.name.startsWith "bonds-"
+
 /-- Verdicts of one MCS case (bugs are upper case). Also returns the number of
 runs whose result was proved isomorphic to a planted graph and the number
 of exact comparisons. -/
@@ -352,7 +356,13 @@ def judgeMcs (c : McsCase) : List String × Nat × Nat := Id.run do
         let edges := q.bonds.map fun (u, v, _) => (u, v, 0)
         if !Maximum.connected vertices edges then
           out := out ++ [s!"DISCONNECTED {r.name}"]
-        if r.exhaustive then
+        if r.exhaustive && bondFirst r then
+          let (expectedBonds, expectedAtoms) := Maximum.bondOptimum g1 g2
+          let (atoms, bonds) := (q.atoms.length, q.bonds.length)
+          exactChecks := exactChecks + 1
+          if (bonds, atoms) != (expectedBonds, expectedAtoms) then
+            out := out ++ [s!"NON_OPTIMAL_BONDS {r.name} got {atoms}/{bonds}, expected {expectedAtoms}/{expectedBonds}"]
+        else if r.exhaustive then
           let (expectedAtoms, expectedBonds) := Maximum.optimum g1 g2
           let (atoms, bonds) := (q.atoms.length, q.bonds.length)
           exactChecks := exactChecks + 1
@@ -374,7 +384,8 @@ def judgeMcs (c : McsCase) : List String × Nat × Nat := Id.run do
           | some f =>
             if !checkEmbedding sq g f then out := out ++ [s!"SMARTS_INVALID_EMBEDDING {r.name} {lbl}"]
     else if q.atoms.length > 0 then out := out ++ [s!"smarts_err {r.name}"]
-    if r.exhaustive then
+    -- Atoms-first only: a bond-first result may rightly have fewer atoms.
+    if r.exhaustive && !bondFirst r then
       -- Best planted common subgraph of both inputs (lexicographic atoms, bonds).
       let cands := lower.filter (fun (_, b, _) => b == r.first) |>.filterMap fun (a, _, na, nb) =>
         if lower.any (fun (a', b', _) => a' == a && b' == r.second) then some (na, nb) else none
