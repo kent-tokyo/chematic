@@ -19,8 +19,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   candidate count (for batches, the union over all queries); results are the
   same either way.
 
+### Changed
+
+- The Python MCS functions (`find_mcs`, `find_mcs_checked`,
+  `find_mcs_smarts_checked`) now default to RDKit `FindMCS`'s defaults:
+  `bond_compare="order"` (RDKit `CompareOrder`: single and aromatic bonds
+  may match) and bond-first optimisation (`bond_count_first=True`, new on
+  `find_mcs` and `find_mcs_checked`). Through 1.3.x the defaults were
+  `"order_or_aromatic"` (`CompareOrderExact`) and atom-first; pass those to
+  keep the old results. The Rust `McsConfig` comparator default is
+  unchanged.
+- The default MCS search-node limit (used when no `timeout_ms` is given) is
+  20,000,000 instead of 1,000,000 (`chematic_smarts::DEFAULT_MAX_SEARCH_NODES`),
+  so pairs RDKit finishes in seconds, such as the three ChEMBL 36 pairs in
+  `scripts/benchmarks/fixtures/mcs_chembl36_early_stops.json`, no longer stop
+  at the limit.
+- `Mol.find_matches_rdkit_parity` and `SmartsQuery.match_indices_rdkit_parity_batch`
+  default to `profile="2026.09.1"` (RDKit 2026.09 ring list for `[R<n>]`);
+  pass `profile="2026.03.6"` for the previous default.
+
 ### Fixed
 
+- SMARTS `d` (non-hydrogen degree) counts hydrogen neighbours with an isotope
+  label above 1, as RDKit does: `[2H]C([2H])Cl` has a `d3` carbon.
 - Ring augmentation for aromaticity perception adds at most 128 rings to the
   SSSR, so it returns on dense ring systems (a complete bipartite graph, or a
   misread bond table read as MOL) instead of growing through every cycle of

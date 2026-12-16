@@ -28,6 +28,14 @@ ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi"
 QUERIES = ROOT / "validation/rdkit_rebaseline_smarts_queries.json"
 ORACLE = ROOT / "validation/results/v1.0.30-rdkit-smarts-all-cells.jsonl.gz"
+
+
+def parity(mol, query):
+    """The oracle is RDKit 2026.03; wheels before profiles had only that mode."""
+    try:
+        return mol.find_matches_rdkit_parity(query, profile="2026.03.6")
+    except TypeError:
+        return mol.find_matches_rdkit_parity(query)
 CLASSIFICATION = ROOT / "validation/results/rdkit-rebaseline-residual-classification-v1.0.27-issue634-vs-2026.03.6-2026-09-28.json"
 PUBLISHED = ROOT / "validation/results/v1.0.30-published-python-chemistry-rows.jsonl.gz"
 ORACLE_SHA256 = "3f55a2e16ee3aef9c59e6d17e1404528021658269fe4edb71208a19e12e07093"
@@ -124,7 +132,7 @@ def main() -> int:
             for position, query in enumerate(queries):
                 cell = (index, query)
                 expected = match_sets(oracle["matches"][position])
-                result = mol.find_matches_rdkit_parity(query)
+                result = parity(mol, query)
                 status = result["status"]
                 if status == "ok":
                     if result["reason"] is not None:

@@ -85,7 +85,7 @@ impl PySmartsQuery {
     /// Sorted hit indices and (index, reason) refusals for the RDKit profile.
     /// For isolated positive ring-count predicates in the 2026.09.1 profile,
     /// prepare the target ring-count properties on first use and reuse them.
-    #[pyo3(signature = (batch, profile = "2026.03.6", use_chirality = false))]
+    #[pyo3(signature = (batch, profile = "2026.09.1", use_chirality = false))]
     fn match_indices_rdkit_parity_batch(
         &self,
         py: Python<'_>,

@@ -197,7 +197,8 @@ pub struct McsConfig {
     /// Optional time limit in milliseconds.  The search is aborted when the deadline is
     /// reached and the best result found so far is returned.
     pub timeout_ms: Option<u64>,
-    /// Maximum number of search nodes. `None` disables this bound.
+    /// Maximum number of search nodes. `None` disables this bound. Defaults to
+    /// [`DEFAULT_MAX_SEARCH_NODES`].
     pub max_search_nodes: Option<usize>,
     /// Maximum atoms accepted from any input molecule.
     pub max_atoms_per_molecule: usize,
@@ -234,13 +235,18 @@ pub struct McsConfig {
     pub maximize_bonds: bool,
 }
 
+/// Default search-node bound of [`McsConfig`] (20 million). It is
+/// deterministic, unlike a wall-clock limit, and lets pairs that RDKit
+/// `FindMCS` (default timeout one hour) finishes in seconds finish too.
+pub const DEFAULT_MAX_SEARCH_NODES: usize = 20_000_000;
+
 impl Default for McsConfig {
     fn default() -> Self {
         Self {
             match_bonds: true,
             min_atoms: 1,
             timeout_ms: None,
-            max_search_nodes: Some(1_000_000),
+            max_search_nodes: Some(DEFAULT_MAX_SEARCH_NODES),
             max_atoms_per_molecule: 100_000,
             max_bonds_per_molecule: 200_000,
             ring_matches_ring_only: false,
