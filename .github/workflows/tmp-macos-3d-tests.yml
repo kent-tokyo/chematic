@@ -3,24 +3,21 @@ on:
   push:
     branches: [claude/3d-macos-test-probe]
 permissions:
-  contents: write
+  contents: read
 jobs:
-  applelibm:
+  test:
     runs-on: macos-latest
-    timeout-minutes: 20
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - run: |
-          python -c "import platform; print(platform.platform())"
-          pip install -q rdkit==2026.9.3
-                    python tmpprobe/tolprobe.py tmpprobe/tol_smiles.json tol.json
-          python tmpprobe/applelibm.py tmpprobe/libm_missing.txt libm_table.tsv
-          wc -l libm_table.tsv
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898+github-actions[bot]@users.noreply.github.com'
-          git checkout -b "bench/applelibm-${GITHUB_RUN_ID}"
-          git add -f libm_table.tsv tol.json && git commit -qm "Apple libm table (run ${GITHUB_RUN_ID})"
-          git push origin "bench/applelibm-${GITHUB_RUN_ID}"
+          ref: claude/3d-macos-fma-parity
+      - uses: dtolnay/rust-toolchain@stable
+      - name: chematic-3d + chematic-ff tests
+        run: |
+          uname -a
+          cargo test --release --no-fail-fast -p chematic-3d -p chematic-ff 2>&1 | tee test.log || true
+          echo "==== FAILURES ===="
+          grep -E "^test .* FAILED|test result: FAILED" test.log | head -100
+          echo "==== DETAILS ===="
+          awk '/^---- /{p=1} /^failures:$/{c++} p&&c<3{print}' test.log | head -400
