@@ -22,7 +22,7 @@ LANGS = {"ja": ["ja"], "zh": ["zh", "zh-hans", "zh-cn", "zh-hant", "zh-tw"], "ko
 def http_json(url, data=None, timeout=60):
     req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode("utf-8"))
+        return json.loads(r.read().decode("utf-8"), strict=False)
 
 
 def wikidata_sample(lang, n, seed, limit):
@@ -71,7 +71,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=50)
     ap.add_argument("--seed", type=int, default=20261216)
-    ap.add_argument("--limit", type=int, default=60000)
+    ap.add_argument("--limit", type=int, default=400000)
     ap.add_argument("--langs", default="ja,zh,ko")
     ap.add_argument("--out", default="probe.json")
     a = ap.parse_args()
