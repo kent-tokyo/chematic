@@ -1857,6 +1857,61 @@ mod tests {
             "purine: oracle now matches RDKit exactly (all 9 atoms)"
         );
     }
+
+    // =========================================================================
+    // Ring augmentation stays bounded on dense ring systems
+    // =========================================================================
+
+    /// K(n,n) of carbons: every carbon of one side bonded to every carbon of the
+    /// other. Not a molecule, but what a structure-recognition model or a broken
+    /// file can hand to the MOL reader.
+    fn complete_bipartite(n: usize) -> chematic_core::Molecule {
+        let mut b = MoleculeBuilder::new();
+        let left: Vec<_> = (0..n).map(|_| b.add_atom(Atom::new(Element::C))).collect();
+        let right: Vec<_> = (0..n).map(|_| b.add_atom(Atom::new(Element::C))).collect();
+        for &l in &left {
+            for &r in &right {
+                b.add_bond(l, r, BondOrder::Single).unwrap();
+            }
+        }
+        b.build()
+    }
+
+    #[test]
+    fn test_ring_augmentation_returns_on_a_dense_ring_system() {
+        // K(12,12): 121 SSSR rings, 4,356 four-cycles in all. Two four-cycles that
+        // share two edges XOR to a third, so unbounded augmentation adds every
+        // four-cycle, with a cubic triple pass over the growing set each round.
+        let mol = complete_bipartite(12);
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let sssr = find_sssr(&mol);
+            let rings = augmented_ring_set(&mol, sssr.rings());
+            let _ = tx.send((sssr.rings().len(), rings.len()));
+        });
+        let (sssr, rings) = rx
+            .recv_timeout(std::time::Duration::from_secs(10))
+            .expect("augmented_ring_set returns within 10 s on K(12,12)");
+        assert_eq!(sssr, 121);
+        assert!(rings > sssr, "it still adds rings");
+        assert!(
+            rings <= sssr + MAX_AUGMENTED_RINGS,
+            "{rings} rings: at most {MAX_AUGMENTED_RINGS} added"
+        );
+    }
+
+    #[test]
+    fn test_ring_augmentation_keeps_every_ring_of_a_large_macrocycle() {
+        // The molecule of the 22,498 SMILES of the ChEMBL, NCI, RDKit-JS and
+        // accuracy corpora to which augmentation adds the most rings (17 over
+        // an SSSR of 7): the bound leaves it untouched.
+        let mol = mol_aromatic(
+            "c1ccc2c(c1)c1cc[n+]2Cc2ccc(cc2)CCc2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+        );
+        let sssr = find_sssr(&mol);
+        assert_eq!(sssr.rings().len(), 7);
+        assert_eq!(augmented_ring_set(&mol, sssr.rings()).len(), 24);
+    }
 }
 
 #[cfg(test)]
