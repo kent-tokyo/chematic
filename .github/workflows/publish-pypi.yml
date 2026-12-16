@@ -66,6 +66,11 @@ jobs:
     name: Qualify release source
     needs: [preflight, main-qualification]
     if: needs.main-qualification.outputs.reused != 'true'
+    # The called workflow's changed-scope job reads PR files (pull-requests: read);
+    # a called job cannot get more than the caller grants.
+    permissions:
+      contents: read
+      pull-requests: read
     uses: ./.github/workflows/ci.yml
 
   coverage:
@@ -81,6 +86,11 @@ jobs:
     name: Qualify security
     needs: [preflight, main-qualification]
     if: needs.main-qualification.outputs.reused != 'true'
+    # The called workflow's changed-scope job reads PR files (pull-requests: read);
+    # a called job cannot get more than the caller grants.
+    permissions:
+      contents: read
+      pull-requests: read
     uses: ./.github/workflows/security.yml
 
   qualified:
