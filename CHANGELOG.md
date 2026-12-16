@@ -17,6 +17,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   nucleotide atoms. Per-atom areas equal FreeSASA 2.2.1's Shrake-Rupley
   result on the same atoms. Selections spanning models or alternate
   locations, and elements without a radius, are refused.
+- Lean 4 (`formal/`): theorem catalog, frozen statements and an axiom and
+  statement-hash audit for all formal projects. New proofs, each checked
+  against the Rust code:
+    - Tanimoto search pruning and ranking (`formal/fp`).
+    - Ring sets as cycle bases.
+    - The aromatize → kekulize round trip.
+    - Canonical SMILES isomorphism certificates.
+    - The SMARTS atom-label screen.
+    - MCS branching.
+    - 3D geometry (`formal/geom`): RMSD pose invariance, DG bound smoothing,
+      MMFF94 pair-term gradients, and R/S and E/Z under rotations and
+      mirror images.
+
+  The new [formal verification page](docs/reference/formal-verification.md)
+  lists every theorem and what each check covers. The Rust code itself is
+  tested against these proofs, not proved.
 - Rust can search several fingerprint snapshot queries with different
   thresholds and result limits in one verified pass, with per-query work
   counts.

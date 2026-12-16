@@ -126,6 +126,7 @@ nav:
     - MCP Protocol: reference/mcp-protocol-reference.md
   - Evidence:
     - Validation Report: reference/validation.md
+    - Formal Verification: reference/formal-verification.md
     - Speed Comparison: reference/speed-comparison.md
     - Benchmark Method: reference/benchmark.md
     - RDKit Comparison: reference/rdkit-comparison.md
