@@ -2935,7 +2935,11 @@ class Mol:
     def rdkit_morse(
         self, coords: list[list[float]], weights: list[float] | None = None
     ) -> list[float]:
-        """RDKit ``CalcMORSE`` (224 values; 32 with ``weights``)."""
+        """RDKit ``CalcMORSE`` (224 values; 32 with ``weights``).
+
+        Same values as RDKit for the same atom order. As in RDKit, a value on
+        a rounding tie can differ by 0.001 between atom orders of one molecule.
+        """
         ...
 
     def rdkit_whim(

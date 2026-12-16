@@ -41,6 +41,9 @@ impl Mol {
     }
 
     /// RDKit ``CalcMORSE``: 224 values, or 32 with ``weights``.
+    ///
+    /// Same values as RDKit for the same atom order. As in RDKit, a value on
+    /// a rounding tie can differ by 0.001 between atom orders of one molecule.
     #[pyo3(signature = (coords, weights=None))]
     fn rdkit_morse(
         &self,

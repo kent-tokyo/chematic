@@ -448,6 +448,11 @@ pub fn rdkit_rdf_custom(
 }
 
 /// RDKit `CalcMORSE`: 224 values (Mor01u..Mor32s).
+///
+/// Like RDKit 2026.09, the sums run in atom-index order and are then rounded
+/// to 3 decimals, so a value that falls on a rounding tie can differ by 0.001
+/// between two atom orders of the same molecule (RDKit-identical for each
+/// order; seen in 9 of 296 NCI molecules). Kept for RDKit parity.
 pub fn rdkit_morse(
     mol: &Molecule,
     coords: &[[f64; 3]],
