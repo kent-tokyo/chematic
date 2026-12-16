@@ -40,7 +40,11 @@ jobs:
       - run: python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
       - name: Download ChEMBL 36 chemreps
         run: |
-          curl -fsSL --retry 4 -o /tmp/chemreps.txt.gz "$CHEMREPS_URL"
+          # EBI sometimes cuts the transfer (curl 56); retry every error.
+          for attempt in 1 2 3 4 5; do
+            curl -fsSL --retry 4 --retry-all-errors --retry-delay 10 -o /tmp/chemreps.txt.gz "$CHEMREPS_URL" && break
+            sleep 30
+          done
           echo "$CHEMREPS_SHA256  /tmp/chemreps.txt.gz" | sha256sum -c -
       - name: Select holdout
         run: |
