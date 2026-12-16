@@ -1,0 +1,11 @@
+[package]
+name = "seedsearch"
+version = "0.1.0"
+edition = "2024"
+[workspace]
+[dependencies]
+chematic-3d = { path = "../../fma/crates/chematic-3d" }
+chematic-smiles = { path = "../../fma/crates/chematic-smiles" }
+chematic-chem = { path = "../../fma/crates/chematic-chem" }
+[profile.release]
+debug = false

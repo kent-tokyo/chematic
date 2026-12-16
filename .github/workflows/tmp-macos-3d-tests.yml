@@ -10,10 +10,16 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           ref: claude/3d-macos-fma-parity
+          path: fma
       - uses: dtolnay/rust-toolchain@stable
+      - name: seed search
+        run: |
+          cd probe/seedsearch && cargo run -q --release -- ../smiles.txt | tee hits.txt
       - name: chematic-3d + chematic-ff tests
+        working-directory: fma
         run: |
           uname -a
           cargo test --release --no-fail-fast -p chematic-3d -p chematic-ff 2>&1 | tee test.log || true
