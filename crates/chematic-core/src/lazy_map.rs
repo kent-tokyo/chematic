@@ -11,6 +11,7 @@ use std::hash::Hash;
 
 /// A `HashMap` boxed on first insertion; one pointer while empty.
 #[derive(Clone, Debug)]
+#[allow(clippy::box_collection)] // One pointer while empty is the point.
 pub(crate) struct LazyMap<K, V>(Option<Box<HashMap<K, V>>>);
 
 impl<K, V> Default for LazyMap<K, V> {
@@ -135,6 +136,7 @@ impl<K: Eq + Hash, V> FromIterator<(K, V)> for LazyMap<K, V> {
 
 /// A `HashSet` boxed on first insertion; one pointer while empty.
 #[derive(Clone, Debug)]
+#[allow(clippy::box_collection)] // One pointer while empty is the point.
 pub(crate) struct LazySet<T>(Option<Box<HashSet<T>>>);
 
 impl<T> Default for LazySet<T> {
