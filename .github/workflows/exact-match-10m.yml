@@ -49,7 +49,8 @@ jobs:
           python -m pip install --require-hashes -r .github/requirements/maturin.txt
           RAYON_NUM_THREADS= maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out cand
       - name: Fetch base wheel
-        run: python -m pip download --no-deps --only-binary=:all: "chematic==$BASE_VERSION" -d base
+        run: |
+          python -m pip download --no-deps --only-binary=:all: "chematic==$BASE_VERSION" -d base
       - name: Create environments
         run: |
           python -m venv /tmp/base && /tmp/base/bin/pip install -q base/*.whl
