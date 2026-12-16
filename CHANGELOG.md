@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- On macOS arm64, RDKit-compatible distance bounds, seeded ETKDG coordinates
+  and MMFF94 energies and optimization now round multiply-adds as RDKit's
+  clang-built macOS arm64 wheel does, and match RDKit 2026.09.3 there bit for
+  bit on the 492-molecule platform sample (ETKDG was 206/492). Linux and
+  Windows results are unchanged. See
+  [the record](benchmarks/2026-12-16-macos-arm64-3d-parity/README.md).
+
 - Ring augmentation for aromaticity perception adds at most 128 rings to the
   SSSR, so it returns on dense ring systems (a complete bipartite graph, or a
   misread bond table read as MOL) instead of growing through every cycle of

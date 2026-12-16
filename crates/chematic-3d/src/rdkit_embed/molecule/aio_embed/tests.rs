@@ -392,7 +392,11 @@ fn fused_random_distances_match_pinned_native_wheel() {
         for i in 1..n {
             for j in 0..i {
                 let lo = bounds.lower(i, j);
-                let expected = lo + legacy_rng.next_f64() * (bounds.upper(i, j) - lo);
+                let expected = chematic_ff::rdkit_fp::fmadd(
+                    legacy_rng.next_f64(),
+                    bounds.upper(i, j) - lo,
+                    lo,
+                );
                 assert_eq!(separated.get(i, j).to_bits(), expected.to_bits());
             }
         }
