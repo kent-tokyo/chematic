@@ -1,0 +1,32 @@
+name: Resolver multilingual probe
+
+on:
+  push:
+    branches: [claude/project-thread-yy1kod]
+    paths:
+      - scripts/resolver/**
+      - .github/workflows/resolver-multilingual-probe.yml
+  workflow_dispatch:
+    inputs:
+      n:
+        description: names per language
+        default: "50"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Probe PubChem with Wikidata ja/zh/ko labels
+        run: python -I scripts/resolver/probe_multilingual.py --n "${{ github.event.inputs.n || '50' }}" --out probe.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resolver-probe
+          path: probe.json
