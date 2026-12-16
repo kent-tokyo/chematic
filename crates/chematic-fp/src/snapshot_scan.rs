@@ -301,13 +301,7 @@ fn verify_snapshot_end(input: &mut impl Read, hash: Sha256) -> io::Result<()> {
     Ok(())
 }
 
-fn scan_snapshot_inner<R: Read, const COLLECT_STATS: bool>(
-    mut input: R,
-    expected_profile: FpType,
-    queries: &[SnapshotQuery<'_>],
-    max_entries: usize,
-    max_results: usize,
-) -> io::Result<(Vec<SnapshotScanReport>, Vec<SnapshotScanStats>)> {
+fn validate_scan_queries(queries: &[SnapshotQuery<'_>], max_results: usize) -> io::Result<()> {
     for query in queries {
         if !query.threshold.is_finite() || !(0.0..=1.0).contains(&query.threshold) {
             return Err(io::Error::new(
@@ -322,6 +316,114 @@ fn scan_snapshot_inner<R: Read, const COLLECT_STATS: bool>(
             ));
         }
     }
+    Ok(())
+}
+
+/// Per-query running state: query population, matches, best hits, rejections.
+struct ScanState {
+    query_count: u32,
+    matching_count: usize,
+    best: BinaryHeap<Hit>,
+    population_rejected: usize,
+}
+
+fn push_bounded(best: &mut BinaryHeap<Hit>, k: usize, hit: Hit) {
+    if best.len() < k {
+        best.push(hit);
+    } else if best.peek().is_some_and(|worst| hit < *worst) {
+        best.pop();
+        best.push(hit);
+    }
+}
+
+fn score_entry<const COLLECT_STATS: bool>(
+    queries: &[SnapshotQuery<'_>],
+    searches: &mut [ScanState],
+    index: usize,
+    fp: &BitVec2048,
+) {
+    let fp_count = fp.popcount();
+    for (query, state) in queries.iter().zip(searches) {
+        // The maximum Tanimoto for two populations is min/max. The
+        // all-zero pair follows BitVec2048's empty-set score of 1.0.
+        if query.threshold > 0.0 {
+            let max_count = state.query_count.max(fp_count);
+            let upper_bound = if max_count == 0 {
+                1.0
+            } else {
+                f64::from(state.query_count.min(fp_count)) / f64::from(max_count)
+            };
+            if upper_bound < query.threshold {
+                if COLLECT_STATS {
+                    state.population_rejected += 1;
+                }
+                continue;
+            }
+        }
+        let score = query
+            .fingerprint
+            .tanimoto_with_counts_f64(fp, state.query_count, fp_count);
+        if score >= query.threshold {
+            state.matching_count += 1;
+            if query.k > 0 {
+                push_bounded(&mut state.best, query.k, Hit(index, score));
+            }
+        }
+    }
+}
+
+fn finish_scan<const COLLECT_STATS: bool>(
+    profile: FpType,
+    count: usize,
+    searches: Vec<ScanState>,
+) -> io::Result<(Vec<SnapshotScanReport>, Vec<SnapshotScanStats>)> {
+    let mut reports = Vec::new();
+    reports
+        .try_reserve_exact(searches.len())
+        .map_err(|_| io::Error::other("cannot allocate reports"))?;
+    let mut stats = Vec::new();
+    if COLLECT_STATS {
+        stats
+            .try_reserve_exact(searches.len())
+            .map_err(|_| io::Error::other("cannot allocate stats"))?;
+    }
+    for state in searches {
+        if COLLECT_STATS {
+            stats.push(SnapshotScanStats {
+                entries: count,
+                population_rejected: state.population_rejected,
+                exact_comparisons: count - state.population_rejected,
+                matches: state.matching_count,
+            });
+        }
+        let mut hits = Vec::new();
+        hits.try_reserve_exact(state.best.len())
+            .map_err(|_| io::Error::other("cannot allocate result list"))?;
+        hits.extend(
+            state
+                .best
+                .into_iter()
+                .map(|Hit(index, score)| (index, score)),
+        );
+        hits.sort_unstable_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        reports.push(SnapshotScanReport {
+            profile,
+            entries_scanned: count,
+            matching_count: state.matching_count,
+            hits,
+        });
+    }
+    Ok((reports, stats))
+}
+
+fn scan_snapshot_inner<R: Read, const COLLECT_STATS: bool>(
+    mut input: R,
+    expected_profile: FpType,
+    queries: &[SnapshotQuery<'_>],
+    max_entries: usize,
+    max_results: usize,
+) -> io::Result<(Vec<SnapshotScanReport>, Vec<SnapshotScanStats>)> {
+    validate_scan_queries(queries, max_results)?;
     let mut hash = Sha256::new();
     let (profile, count) =
         read_snapshot_header(&mut input, &mut hash, expected_profile, max_entries)?;
@@ -333,7 +435,12 @@ fn scan_snapshot_inner<R: Read, const COLLECT_STATS: bool>(
         let mut best = BinaryHeap::<Hit>::new();
         best.try_reserve(query.k.min(count))
             .map_err(|_| io::Error::other("cannot allocate result heap"))?;
-        searches.push((query.fingerprint.popcount(), 0usize, best, 0usize));
+        searches.push(ScanState {
+            query_count: query.fingerprint.popcount(),
+            matching_count: 0,
+            best,
+            population_rejected: 0,
+        });
     }
     for index in 0..count {
         let mut bytes = [0u8; 256];
@@ -342,78 +449,15 @@ fn scan_snapshot_inner<R: Read, const COLLECT_STATS: bool>(
         for (word, chunk) in words.iter_mut().zip(bytes.as_chunks::<8>().0) {
             *word = u64::from_le_bytes(*chunk);
         }
-        let fp = BitVec2048::from_words(words);
-        let fp_count = fp.popcount();
-        for (query, (query_count, matching_count, best, population_rejected)) in
-            queries.iter().zip(&mut searches)
-        {
-            // The maximum Tanimoto for two populations is min/max. The
-            // all-zero pair follows BitVec2048's empty-set score of 1.0.
-            if query.threshold > 0.0 {
-                let max_count = (*query_count).max(fp_count);
-                let upper_bound = if max_count == 0 {
-                    1.0
-                } else {
-                    f64::from((*query_count).min(fp_count)) / f64::from(max_count)
-                };
-                if upper_bound < query.threshold {
-                    if COLLECT_STATS {
-                        *population_rejected += 1;
-                    }
-                    continue;
-                }
-            }
-            let score = query
-                .fingerprint
-                .tanimoto_with_counts_f64(&fp, *query_count, fp_count);
-            if score >= query.threshold {
-                *matching_count += 1;
-                if query.k == 0 {
-                    continue;
-                }
-                let hit = Hit(index, score);
-                if best.len() < query.k {
-                    best.push(hit);
-                } else if best.peek().is_some_and(|worst| hit < *worst) {
-                    best.pop();
-                    best.push(hit);
-                }
-            }
-        }
+        score_entry::<COLLECT_STATS>(
+            queries,
+            &mut searches,
+            index,
+            &BitVec2048::from_words(words),
+        );
     }
     verify_snapshot_end(&mut input, hash)?;
-    let mut reports = Vec::new();
-    reports
-        .try_reserve_exact(searches.len())
-        .map_err(|_| io::Error::other("cannot allocate reports"))?;
-    let mut stats = Vec::new();
-    if COLLECT_STATS {
-        stats
-            .try_reserve_exact(searches.len())
-            .map_err(|_| io::Error::other("cannot allocate stats"))?;
-    }
-    for (_, matching_count, best, population_rejected) in searches {
-        if COLLECT_STATS {
-            stats.push(SnapshotScanStats {
-                entries: count,
-                population_rejected,
-                exact_comparisons: count - population_rejected,
-                matches: matching_count,
-            });
-        }
-        let mut hits = Vec::new();
-        hits.try_reserve_exact(best.len())
-            .map_err(|_| io::Error::other("cannot allocate result list"))?;
-        hits.extend(best.into_iter().map(|Hit(index, score)| (index, score)));
-        hits.sort_unstable_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-        reports.push(SnapshotScanReport {
-            profile,
-            entries_scanned: count,
-            matching_count,
-            hits,
-        });
-    }
-    Ok((reports, stats))
+    finish_scan::<COLLECT_STATS>(profile, count, searches)
 }
 
 /// Search multiple fingerprints from a snapshot file with buffered I/O.
