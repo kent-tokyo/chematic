@@ -1,0 +1,59 @@
+name: Isomer identity / conversion truth (hard cases, CIP Validation Suite)
+
+# Hard cases of benchmarks/2026-12-10-isomer-conversion-truth/PROTOCOL.md
+# (amendment 4): the CIP Validation Suite v1.0 (Hanson et al., J. Chem. Inf.
+# Model. 2018, 58, doi:10.1021/acs.jcim.8b00324), fetched from its repository
+# and checked against pinned SHA-256s, graded by the toolkit-free referee.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/validation/isomer_truth/**
+      - .github/workflows/isomer-truth-hard.yml
+      - .github/requirements/isomer-truth.txt
+
+permissions:
+  contents: read
+
+env:
+  CDK_URL: https://github.com/cdk/cdk/releases/download/cdk-2.14.1/cdk-2.14.1.jar
+  CDK_SHA256: 9b7b9b6b64b7cb0aeb9475ac3584a7ce4226fd922a9ebe8ba3da7b7653af2985
+  CDK_JAR: /tmp/cdk.jar
+  SUITE_URL: https://raw.githubusercontent.com/CIPValidationSuite/ValidationSuite/master
+
+jobs:
+  hard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Tools
+        run: |
+          python -m pip install --require-hashes -r .github/requirements/isomer-truth.txt
+          curl -fsSL --retry 4 -o "$CDK_JAR" "$CDK_URL"
+          echo "$CDK_SHA256  $CDK_JAR" | sha256sum -c -
+      - name: Fetch suite (SHA-256 checked by the loader)
+        run: |
+          mkdir -p suite
+          for f in compounds.smi compounds_2d.sdf compounds_3d.sdf; do
+            curl -fsSL --retry 4 -o "suite/$f" "$SUITE_URL/$f"
+          done
+          sha256sum suite/*
+      - name: Hard-case run
+        run: |
+          python scripts/validation/isomer_truth/run_truth.py --cipvs suite \
+            --tools chematic rdkit openbabel cdk --out hard --print-failures 3000 | tee hard.log
+      - name: Summary
+        if: always()
+        run: cat hard/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: isomer-truth-hard
+          path: |
+            hard/
+            hard.log

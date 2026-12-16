@@ -1,5 +1,5 @@
 use super::super::{AtomIdx, BondIdx, BondOrder, HashMap, Molecule, in_ring_smaller_than};
-use super::unspecified_double_bonds;
+use super::{branches_told_apart, declared_by_markers, unspecified_double_bonds};
 
 /// Double bonds outside small rings whose ends each have one or two
 /// distinct substituents (an implicit H or a lone pair making up the
@@ -23,18 +23,23 @@ fn reference_unspecified_double_bonds(
         (!cumulated && !subs.is_empty() && subs.len() + h <= 2).then_some(subs)
     };
     let classes = std::cell::OnceCell::new();
-    let distinct = |subs: &[AtomIdx]| {
-        subs.len() < 2 || mol.atom(subs[0]).atom_map != mol.atom(subs[1]).atom_map || {
-            let classes =
-                classes.get_or_init(|| chematic_smiles::topological_equivalence_classes(mol));
-            classes[subs[0].0 as usize] != classes[subs[1].0 as usize]
-        }
+    let distinct = |end: AtomIdx, db: BondIdx, subs: &[AtomIdx]| {
+        subs.len() < 2
+            || mol.atom(subs[0]).atom_map != mol.atom(subs[1]).atom_map
+            || subs.iter().any(|&s| mol.atom(s).chirality.is_tetrahedral())
+            || branches_told_apart(mol, end, subs[0], db)
+            || {
+                let classes =
+                    classes.get_or_init(|| chematic_smiles::topological_equivalence_classes(mol));
+                classes[subs[0].0 as usize] != classes[subs[1].0 as usize]
+            }
     };
     let mut out: Vec<BondIdx> = mol
         .bonds()
         .filter(|&(bi, b)| {
             if b.order != BondOrder::Double
                 || declared.contains_key(&bi)
+                || declared_by_markers(mol, bi)
                 || (mol.atom(b.atom1).aromatic && mol.atom(b.atom2).aromatic)
             {
                 return false;
@@ -45,7 +50,9 @@ fn reference_unspecified_double_bonds(
             ) else {
                 return false;
             };
-            !in_ring_smaller_than(mol, bi, 8) && distinct(&s1) && distinct(&s2)
+            !in_ring_smaller_than(mol, bi, 8)
+                && distinct(b.atom1, bi, &s1)
+                && distinct(b.atom2, bi, &s2)
         })
         .map(|(bi, _)| bi)
         .collect();

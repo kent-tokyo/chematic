@@ -28,11 +28,11 @@ pub(crate) fn drawn(mol: &Molecule, given: Option<&[(f64, f64)]>) -> (Molecule, 
     }
     let (mut m, coords, either) = if stereo {
         let d = stereo_depiction(mol, &[]);
-        (
-            without_bond_marks(mol, &d.wedges),
-            d.coords,
-            d.unspecified_double_bonds,
-        )
+        // A declared E/Z the layout could not draw unambiguously is written
+        // "either" too, as the MOL writers do, rather than as a guess.
+        let mut either = d.unspecified_double_bonds;
+        either.extend(d.unexpressed_double_bonds);
+        (without_bond_marks(mol, &d.wedges), d.coords, either)
     } else {
         (
             mol.clone(),
