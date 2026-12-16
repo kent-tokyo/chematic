@@ -363,7 +363,6 @@ fn measure_candidate_492() {
 fn fused_random_distances_match_pinned_native_wheel() {
     let cases: serde_json::Value =
         serde_json::from_str(include_str!("diagnostics/wheel-pick-fixture.json")).unwrap();
-    let mut separated_differences = 0;
     for case in cases.as_array().unwrap() {
         let n = case["n"].as_u64().unwrap() as usize;
         let seed = case["seed"].as_u64().unwrap() as u32;
@@ -405,18 +404,14 @@ fn fused_random_distances_match_pinned_native_wheel() {
             fused.data.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
             want
         );
-        if separated
-            .data
-            .iter()
-            .zip(&want)
-            .any(|(a, b)| a.to_bits() != *b)
-        {
-            separated_differences += 1;
-        }
+        // The general DG path now rounds as the wheel does too.
+        assert_eq!(
+            separated
+                .data
+                .iter()
+                .map(|x| x.to_bits())
+                .collect::<Vec<_>>(),
+            want
+        );
     }
-    eprintln!(
-        "separate rounding differs from wheel in {separated_differences} / {} cases",
-        cases.as_array().unwrap().len()
-    );
-    assert!(separated_differences > 0);
 }
