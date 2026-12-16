@@ -11,6 +11,10 @@ depend on it.
 | [fp](fp/README.md) | Tanimoto threshold and top-k search: pruning never drops a hit, ranking equals a full scan |
 | [geom](geom/README.md) | 3D geometry: RMSD pose invariance, DG bound smoothing, MMFF94 pair-term gradients, R/S and E/Z under rigid motions and mirror images |
 
+The public summary, with the full theorem list generated from
+[`catalog.json`](catalog.json), is
+[docs/reference/formal-verification.md](../docs/reference/formal-verification.md).
+
 ## What "proved" means here
 
 Each theorem is about a **Lean reference model** of an algorithm, not about

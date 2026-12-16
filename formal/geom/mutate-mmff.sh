@@ -27,8 +27,8 @@ for mutant in bond-grad vdw-grad ele-model ele-energy; do
 import sys
 path, mutant = sys.argv[1:3]
 if mutant == "bond-grad":
-    old = "(1.0 + 1.5 * cs * dist_term"
-    new = "(1.0 + 1.0 * cs * dist_term"
+    old = "fmadd(1.5 * cs, dist_term, 1.0)"
+    new = "fmadd(1.0 * cs, dist_term, 1.0)"
 elif mutant == "vdw-grad":
     old = "+ 14.0) / (q + vdw1m1)"
     new = "+ 7.0) / (q + vdw1m1)"

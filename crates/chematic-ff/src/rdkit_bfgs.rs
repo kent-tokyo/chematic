@@ -4,6 +4,8 @@
 //! usable by any other port of an RDKit minimization (e.g. ETKDG's
 //! distance-geometry and 3D force fields).
 
+use crate::rdkit_fp::fmadd;
+
 /// `std::max(a, b)`: `b` only when `a < b`.
 fn smax(a: f64, b: f64) -> f64 {
     if a < b { b } else { a }
@@ -321,7 +323,7 @@ fn initialize_bfgs_state(pos: &[f64], grad: &[f64], xi: &mut [f64], hessian: &mu
     for i in 0..pos.len() {
         hessian[i * pos.len() + i] = 1.0;
         xi[i] = -grad[i];
-        sum += pos[i] * pos[i];
+        sum = fmadd(pos[i], pos[i], sum);
     }
     sum
 }
@@ -355,16 +357,16 @@ fn update_inverse_hessian_and_direction(
     }
     let (mut fac, mut fae, mut sum_dgrad, mut sum_xi) = (0.0, 0.0, 0.0, 0.0);
     for i in 0..dim {
-        fac += dgrad[i] * xi[i];
-        fae += dgrad[i] * hess_dgrad[i];
-        sum_dgrad += dgrad[i] * dgrad[i];
-        sum_xi += xi[i] * xi[i];
+        fac = fmadd(dgrad[i], xi[i], fac);
+        fae = fmadd(dgrad[i], hess_dgrad[i], fae);
+        sum_dgrad = fmadd(dgrad[i], dgrad[i], sum_dgrad);
+        sum_xi = fmadd(xi[i], xi[i], sum_xi);
     }
     if fac > (EPS * sum_dgrad * sum_xi).sqrt() {
         fac = 1.0 / fac;
         let fad = 1.0 / fae;
         for i in 0..dim {
-            dgrad[i] = fac * xi[i] - fad * hess_dgrad[i];
+            dgrad[i] = fmadd(fac, xi[i], -(fad * hess_dgrad[i]));
         }
         // The update and the new direction share one pass over the matrix:
         // each block of rows is updated just before the product reads it.
@@ -389,7 +391,7 @@ fn update_inverse_hessian_and_direction(
                         .zip(&hess_dgrad[i..])
                         .zip(&dgrad[i..])
                     {
-                        *h += pxi * x - hdgi * hd + dgi * dg;
+                        *h += fmadd(dgi, *dg, fmadd(pxi, *x, -(hdgi * hd)));
                     }
                 }
             },
@@ -411,7 +413,11 @@ const MATVEC_BLOCK: usize = 8;
 
 #[inline(always)]
 fn fma_order<const NEG: bool>(acc: f64, a: f64, x: f64) -> f64 {
-    if NEG { acc - a * x } else { acc + a * x }
+    if NEG {
+        fmadd(-a, x, acc)
+    } else {
+        fmadd(a, x, acc)
+    }
 }
 
 /// `out = M v` (or `out = -M v` with `NEG`, accumulated as
@@ -506,9 +512,16 @@ fn linear_search_controlled(
     const MAX_ITER_LINEAR_SEARCH: u32 = 1000;
     let dim = old_pt.len();
     let mut new_val = 0.0;
+    // clang vectorizes these two reductions without contracting them (in
+    // order, blocks of 4 and 8); only the scalar remainder loop is fused.
     let mut sum = 0.0;
-    for d in dir.iter() {
-        sum += d * d;
+    let fused_from = if dim > 3 { dim & !3 } else { 0 };
+    for (i, d) in dir.iter().enumerate() {
+        sum = if i >= fused_from {
+            fmadd(*d, *d, sum)
+        } else {
+            sum + d * d
+        };
     }
     sum = sum.sqrt();
     if sum > max_step {
@@ -517,8 +530,13 @@ fn linear_search_controlled(
         }
     }
     let mut slope = 0.0;
+    let fused_from = if dim > 7 { dim & !7 } else { 0 };
     for i in 0..dim {
-        slope += dir[i] * grad[i];
+        slope = if i >= fused_from {
+            fmadd(dir[i], grad[i], slope)
+        } else {
+            slope + dir[i] * grad[i]
+        };
     }
     if slope >= 0.0 {
         return Some((-1, new_val, None));
@@ -548,7 +566,7 @@ fn linear_search_controlled(
             return Some((1, new_val, trial));
         }
         for i in 0..dim {
-            new_pt[i] = old_pt[i] + lambda * dir[i];
+            new_pt[i] = fmadd(lambda, dir[i], old_pt[i]);
         }
         new_val = func(new_pt);
         if new_val - old_val <= FUNCTOL * lambda * slope {
@@ -557,15 +575,15 @@ fn linear_search_controlled(
         if it == 0 {
             tmp_lambda = -slope / (2.0 * (new_val - old_val - slope));
         } else {
-            let rhs1 = new_val - old_val - lambda * slope;
-            let rhs2 = val2 - old_val - lambda2 * slope;
+            let rhs1 = fmadd(-lambda, slope, new_val - old_val);
+            let rhs2 = fmadd(-lambda2, slope, val2 - old_val);
             let a = (rhs1 / (lambda * lambda) - rhs2 / (lambda2 * lambda2)) / (lambda - lambda2);
             let b = (-lambda2 * rhs1 / (lambda * lambda) + lambda * rhs2 / (lambda2 * lambda2))
                 / (lambda - lambda2);
             if a == 0.0 {
                 tmp_lambda = -slope / (2.0 * b);
             } else {
-                let disc = b * b - 3.0 * a * slope;
+                let disc = fmadd(b, b, -(3.0 * a * slope));
                 if disc < 0.0 {
                     tmp_lambda = 0.5 * lambda;
                 } else if b <= 0.0 {
@@ -589,6 +607,7 @@ fn linear_search_controlled(
 
 #[cfg(test)]
 mod tests {
+    use crate::rdkit_fp::fmadd;
     // RDKit's `BFGSOpt` update on a dense symmetric matrix, as this module
     // computed it before the upper-triangle form: the reference the
     // optimized update must reproduce bit for bit.
@@ -605,26 +624,27 @@ mod tests {
         for i in 0..dim {
             let mut h = 0.0;
             for j in 0..dim {
-                h += inv_hessian[i * dim + j] * dgrad[j];
+                h = fmadd(inv_hessian[i * dim + j], dgrad[j], h);
             }
             hess_dgrad[i] = h;
-            fac += dgrad[i] * xi[i];
-            fae += dgrad[i] * hess_dgrad[i];
-            sum_dgrad += dgrad[i] * dgrad[i];
-            sum_xi += xi[i] * xi[i];
+            fac = fmadd(dgrad[i], xi[i], fac);
+            fae = fmadd(dgrad[i], hess_dgrad[i], fae);
+            sum_dgrad = fmadd(dgrad[i], dgrad[i], sum_dgrad);
+            sum_xi = fmadd(xi[i], xi[i], sum_xi);
         }
         if fac > (EPS * sum_dgrad * sum_xi).sqrt() {
             fac = 1.0 / fac;
             let fad = 1.0 / fae;
             for i in 0..dim {
-                dgrad[i] = fac * xi[i] - fad * hess_dgrad[i];
+                dgrad[i] = fmadd(fac, xi[i], -(fad * hess_dgrad[i]));
             }
             for i in 0..dim {
                 let pxi = fac * xi[i];
                 let hdgi = fad * hess_dgrad[i];
                 let dgi = fae * dgrad[i];
                 for j in i..dim {
-                    inv_hessian[i * dim + j] += pxi * xi[j] - hdgi * hess_dgrad[j] + dgi * dgrad[j];
+                    inv_hessian[i * dim + j] +=
+                        fmadd(dgi, dgrad[j], fmadd(pxi, xi[j], -(hdgi * hess_dgrad[j])));
                     inv_hessian[j * dim + i] = inv_hessian[i * dim + j];
                 }
             }
@@ -632,7 +652,7 @@ mod tests {
         for i in 0..dim {
             let mut p = 0.0;
             for j in 0..dim {
-                p -= inv_hessian[i * dim + j] * grad[j];
+                p = fmadd(-inv_hessian[i * dim + j], grad[j], p);
             }
             xi[i] = p;
         }

@@ -342,3 +342,32 @@ See the [record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/202
 is not re-checked after minimization; use the checked ensembles above when
 every geometry must keep declared stereo. A low energy does not promise an
 experimental pose.
+
+### Recommended for pose accuracy
+
+When the goal is to get close to an experimental (crystal) pose, use the
+compact ensemble with MMFF94's distance-dependent dielectric:
+
+```python
+mol = chematic.from_smiles(smiles).add_hydrogens()
+result = mol.compact_conformer_ensemble(10, dielectric="distance")
+```
+
+Rust: `compact_conformer_ensemble_with_dielectric` with
+`CompactDielectric::Distance(4.0)`. This is an opt-in recipe; the defaults
+stay RDKit-compatible. In the pre-registered
+[PDB holdout v7](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-16-3d-pdb-holdout-v7/judge.md)
+(PDB ligands released 2016-01..06, three seeds, 897 scored cases), the share
+of cases with a conformer within 1 Å heavy-atom RMSD of the crystal pose was:
+
+| Recipe | top 1 | top 5 | top 10 |
+|---|---:|---:|---:|
+| chematic, this recipe | 353 (39.4%) | 573 (63.9%) | 612 (68.2%) |
+| chematic `rdkit_embed_multiple_confs` (ETKDGv3) | 324 (36.1%) | 483 (53.8%) | 546 (60.9%) |
+| RDKit 2026.09.3 ETKDGv3 + MMFF94 (default) | 346 (38.6%) | 483 (53.8%) | 547 (61.0%) |
+| RDKit: minimize 50, keep 10 distinct (constant dielectric) | 345 (38.5%) | 554 (61.8%) | 608 (67.8%) |
+| RDKit same recipe (distance dielectric) | 353 (39.4%) | 573 (63.9%) | 612 (68.2%) |
+
+The recipe ties RDKit run the same way (same conformers, bit for bit on
+Linux and Windows); its lead is over RDKit's default recipes. It costs one
+MMFF94 minimization per candidate (50 by default).

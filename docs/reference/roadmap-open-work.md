@@ -28,12 +28,13 @@ each published release and links the dated evidence.
   comparisons. The SMARTS result encodes charge, isotope and representable
   tetrahedral constraints. Python's concrete MCS preserves matched
   charges, isotope labels and full absolute tetrahedral centers with
-  distinguishable ligands. The explicit-H search policy difference remains
-  open. Exhaustive small-graph tests and the Lean reference cover inputs up
-  to six atoms;
-  larger graphs, stereo and constrained cases are tested against witnesses
-  only. For explicit hydrogens, the native `AnyHeavyAtom` comparator excludes H.
-  The RDKit-compatible comparator matches explicit H to H.
+  distinguishable ligands. The explicit-hydrogen difference is a kept
+  policy, not an open defect: the native `AnyHeavyAtom` comparator excludes
+  H, and the RDKit-compatible comparator (`rdkit_any_heavy_atom`) matches
+  explicit H to H, giving RDKit 2026.09.3's atom counts on four explicit-H
+  probes checked on 2026-12-16. Exhaustive small-graph tests and the Lean
+  reference cover inputs up to six atoms; larger graphs, stereo and
+  constrained cases are tested against witnesses only.
 - **Standardization:** adjudicate the remaining Cleanup graph differences
   and the hydrogen-total change in the 575-row metal audit. On its potassium/
   phenol residual, the published 1.3.5 wheel and RDKit 2026.09.3 both lose
@@ -64,6 +65,12 @@ each published release and links the dated evidence.
   debug wheels and RDKit 2025.09.3
   ([refresh](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-05-ctfile-readback-refresh/README.md),
   [follow-up](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-05-dative-unspecified-stereo/README.md)).
+  On the published 1.3.7 wheel against RDKit 2026.09.3, all 44 chematic
+  readbacks that differ from the input also differ in RDKit's own write/read
+  (36 non-tetrahedral centres a MOL block cannot hold, six dative-bonded
+  centres RDKit's reader drops, two E/Z cases), and chematic matches the input
+  in all 18 stereo-only disagreements
+  ([record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/ctfile-readback-published-137-2026-12-16/README.md)).
 - **Reaction/SMARTS:** retain the 80 exact reaction rows plus three jointly
   invalid inputs, the 310,000-cell SMARTS gate, autoconf probes,
   BioTransformer-derived cases, and minimized fuzz regressions.
@@ -107,9 +114,14 @@ The phases and their closing rules are in the
   ([environment](https://github.com/kent-tokyo/chematic/blob/main/docs/reference/mmcif-environment.md),
   [export](https://github.com/kent-tokyo/chematic/blob/main/docs/reference/mmcif-export.md),
   [ligand export](https://github.com/kent-tokyo/chematic/blob/main/docs/reference/mmcif-ligand-sdf-json.md)).
+- Solvent-accessible surface area (chosen 2026-12-16): per-atom areas equal
+  FreeSASA 2.2.1 on the nine repository files; the pre-registered PDB set is
+  run by `mmcif-sasa-freesasa.yml`
+  ([record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/mmcif-sasa-freesasa-2026-12-16/README.md)).
+  Not covered: Lee-Richards, relative SASA, radii for metals.
 - Candidates after Phase 3 are scoped one at a time (need, maintenance cost,
   fit) before any work starts: crystal symmetry, modified residues, glycans,
-  NMR multi-model statistics, φ/ψ, SASA, BinaryCIF, predicted-structure
+  NMR multi-model statistics, φ/ψ, BinaryCIF, predicted-structure
   confidence.
 
 ## Performance and memory
@@ -121,9 +133,12 @@ The phases and their closing rules are in the
   includes separate canonical SMILES and similarity reruns with source builds.
   Repeat the similarity comparison with published wheels on the same host as
   FPSim2 and chemfp. The 1.3.5 wheel pilot timed chematic alone for this task.
-- Investigate the long tail of canonical SMILES generation. The Linux 1.3.5
-  wheel processed all one million rows, with a maximum of 10.96 seconds for
-  `CHEMBL558359`.
+- Long tail of canonical SMILES generation: the Linux 1.3.5 wheel took
+  10.96 seconds on `CHEMBL558359`. On 2026-12-16 the published 1.3.7 wheel
+  wrote it in 5 ms and timed every ChEMBL 36 row (2,854,815, no parse
+  failures, one GitHub-hosted Linux runner): mean 25 µs, p99.9 0.51 ms,
+  maximum 0.88 s (`CHEMBL2179464`, 780 atoms). Small molecules near 90 ms
+  (`CHEMBL478873`, 28 atoms) remain to be looked at.
 - Do not rank rows with unequal outputs, comparator failures, skips, or
   unsupported work. Preparation cost cannot be hidden at another boundary.
 

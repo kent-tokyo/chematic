@@ -9,6 +9,7 @@ on:
   pull_request:
     paths:
       - formal/**
+      - docs/reference/formal-verification.md
       - scripts/checks/check_formal_catalog.py
       - .github/workflows/formal-audit.yml
       - .github/workflows/formal-graph.yml

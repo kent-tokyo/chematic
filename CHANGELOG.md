@@ -10,6 +10,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `MmcifStructure.sasa(selection)` (Rust `MmcifMacromolecule::sasa`):
+  Shrake-Rupley solvent-accessible surface area of an mmCIF selection, per
+  atom and per residue, split into polar, apolar and unclassified, with
+  ProtOr radii (FreeSASA's default classifier) for standard amino-acid and
+  nucleotide atoms. Per-atom areas equal FreeSASA 2.2.1's Shrake-Rupley
+  result on the same atoms. Selections spanning models or alternate
+  locations, and elements without a radius, are refused.
+- Lean 4 (`formal/`): theorem catalog, frozen statements and an axiom and
+  statement-hash audit for all formal projects. New proofs, each checked
+  against the Rust code:
+    - Tanimoto search pruning and ranking (`formal/fp`).
+    - Ring sets as cycle bases.
+    - The aromatize → kekulize round trip.
+    - Canonical SMILES isomorphism certificates.
+    - The SMARTS atom-label screen.
+    - MCS branching.
+    - 3D geometry (`formal/geom`): RMSD pose invariance, DG bound smoothing,
+      MMFF94 pair-term gradients, and R/S and E/Z under rotations and
+      mirror images.
+
+  The new [formal verification page](docs/reference/formal-verification.md)
+  lists every theorem and what each check covers. The Rust code itself is
+  tested against these proofs, not proved.
 - Rust can search several fingerprint snapshot queries with different
   thresholds and result limits in one verified pass, with per-query work
   counts.
@@ -61,6 +84,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   own layouts still write it "either". CIP Validation Suite hard cases:
   stereo losses 293 -> 245, flips unchanged.
 
+- On macOS arm64, RDKit-compatible distance bounds, seeded ETKDG coordinates
+  and MMFF94 energies and optimization now round multiply-adds as RDKit's
+  clang-built macOS arm64 wheel does, and match RDKit 2026.09.3 there bit for
+  bit on the 492-molecule platform sample (ETKDG was 206/492). Linux x86-64
+  and Windows results are unchanged; Linux arm64 is recorded, not matched. See
+  [the record](benchmarks/2026-12-16-macos-arm64-3d-parity/README.md).
+- Python `Mol.rdkit_mol_block_2d()` warns with `StereoLossWarning` when the
+  molecule has square-planar, trigonal-bipyramidal or octahedral centres,
+  which a MOL block cannot hold (the block is unchanged; `strict=True`
+  raises). The stereo-loss message calls them "non-tetrahedral centres"
+  instead of "square-planar centres".
 - 2D layout: a narrow fork that no turn of its branches can open (an
   isopropoxy group boxed in by a neighbouring ring) is tried again with the
   group mirrored across its two-connected parent's bond, kept only with no
