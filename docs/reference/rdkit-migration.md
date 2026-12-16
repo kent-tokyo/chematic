@@ -35,7 +35,7 @@ code that already uses chematic Cleanup, see [Cleanup migration](cleanup-migrati
 | Reactions | `AllChem.ReactionFromSmarts(...).RunReactants(...)` | `chematic.run_smirks(...)` | Bounded template application, not full SMIRKS parity. Reactant templates are SMARTS queries (`X`, `D`, `;`, `,`, `!`, `$()`); product templates follow RDKit's product semantics (query-only features dropped, element changes applied, unspelled charge and H kept from the reactant) and products must pass RDKit's sanitize valence rules. Canonical SMILES spelling differs from RDKit's; compare by InChIKey or re-canonicalize. |
 | Tautomers | `rdMolStandardize.TautomerEnumerator` | `mol.rdkit_canonical_tautomer()`, `mol.rdkit_tautomers()` | Named RDKit 2026.03.1-compatible profile; preserve refusals and compare on your corpus. |
 | MCS | `rdFMCS.FindMCS(mols)` | `chematic.find_mcs(...)` / `find_mcs_checked(...)` | Check timeout separately from no match; checked resource-limit exhaustion raises a typed error. |
-| MCS options | `FindMCS(..., threshold=, matchValences=, ringCompare=, seedSmarts=)` | Same keywords on `find_mcs*`: `threshold=`, `match_valences=`, `ring_compare="ignore" / "permissive" / "strict"`, `seed_smarts=` | Pass `bond_compare="order"` and `bond_count_first=True` for RDKit's defaults. With `threshold < 1`, chirality, complete rings, ring fusion and seeds raise `ValueError`. |
+| MCS options | `FindMCS(..., threshold=, matchValences=, ringCompare=, seedSmarts=)` | Same keywords on `find_mcs*`: `threshold=`, `match_valences=`, `ring_compare="ignore" / "permissive" / "strict"`, `seed_smarts=` | The defaults are RDKit's (`bond_compare="order"` = `CompareOrder`, `bond_count_first=True` = `maximizeBonds`); through 1.3.x they were `"order_or_aromatic"` and atom-first, so pass those for the old results. With `threshold < 1`, chirality, complete rings, ring fusion and seeds raise `ValueError`. |
 | Batch processing | Python loops / `BulkTanimotoSimilarity` | `chematic.bulk.*`, `descriptors_df(...)` | Preserve original input index and all failure outcomes. |
 | Browser | `@rdkit/rdkit` | `@kent-tokyo/chematic` | Compare the published packages on the same operation and host. |
 
@@ -47,7 +47,7 @@ import chematic
 
 mols = [chematic.from_smiles(s) for s in ("CCO", "CCCO")]
 smarts, timed_out = chematic.find_mcs_smarts_checked(
-    mols, ring_matches_ring_only=True, bond_count_first=True, timeout_ms=2000
+    mols, ring_matches_ring_only=True, timeout_ms=2000
 )
 if timed_out or smarts is None:
     raise ValueError("MCS was not proven optimal")

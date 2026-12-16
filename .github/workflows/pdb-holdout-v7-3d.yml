@@ -1,0 +1,177 @@
+name: 3D conformers and force field vs RDKit, three platforms (PDB holdout v7)
+
+# Pre-registered run, see benchmarks/2026-12-16-3d-pdb-holdout-v7/PROTOCOL.md.
+# Runs when the protocol is pushed on a work branch (once), or on dispatch.
+# Results are pushed to a bench/pdb-holdout-v7-results-<run> branch.
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - benchmarks/2026-12-16-3d-pdb-holdout-v7/PROTOCOL.md
+
+permissions:
+  contents: read
+
+env:
+  DATASET: pdb-ligands-2016h1-v7.sdf
+  MANIFEST: pdb-ligands-2016h1-v7.manifest.json
+
+jobs:
+  dataset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
+      - run: |
+          python scripts/benchmarks/fetch_pdb_recent_ligands.py --since 2016-01-01 --until 2016-06-30 --limit 300 \
+            --output "$DATASET" --manifest "$MANIFEST"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: pdb-holdout-v7-dataset
+          path: |
+            ${{ env.DATASET }}
+            ${{ env.MANIFEST }}
+          if-no-files-found: error
+
+  parity:
+    needs: dataset
+    name: parity ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            tag: linux
+          - os: windows-latest
+            tag: windows
+          - os: macos-latest
+            tag: macos
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: pdb-holdout-v7-dataset
+          path: dataset
+      - run: python -m pip install --require-hashes -r .github/requirements/maturin-rdkit-2026.9.3.txt
+      - run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          python -m pip install dist/chematic-*.whl
+      - run: |
+          python scripts/validation/rdkit_3d_platform_parity.py --sdf dataset/"$DATASET" --keep 50 \
+            --output parity-${{ matrix.tag }}.json | tee parity-${{ matrix.tag }}.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: holdout-v7-parity-${{ matrix.tag }}
+          path: parity-${{ matrix.tag }}.json
+
+  wheels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --require-hashes -r .github/requirements/maturin.txt
+      - run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          git rev-parse HEAD > dist/source-sha.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: wheel-head
+          path: dist/
+          if-no-files-found: error
+
+  bench:
+    needs: [dataset, wheels]
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 1, 2026]
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: artifacts
+      - run: |
+          python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
+          python -m pip install --no-deps artifacts/wheel-head/chematic-*.whl
+      - run: |
+          python scripts/benchmarks/bench_3d_pdb_recent.py artifacts/pdb-holdout-v7-dataset/"$DATASET" \
+            --arms rdkit-v3,rdkit-v3-prune10,rdkit-v3-postmin10,rdkit-v3-postmin10-distance,chematic,chematic-compact10-distance \
+            --confs 50 --jobs 4 --timeout 300 --seed ${{ matrix.seed }} --shard ${{ matrix.shard }}/4 \
+            --output shard-${{ matrix.seed }}-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: holdout-v7-shard-${{ matrix.seed }}-${{ matrix.shard }}
+          path: shard-${{ matrix.seed }}-${{ matrix.shard }}.json
+
+  collect:
+    needs: [bench, parity]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: artifacts
+      - name: Judge and push the results to a results branch
+        run: |
+          out=benchmarks/2026-12-16-3d-pdb-holdout-v7
+          mkdir -p "$out" validation/benchmark_corpora
+          cp artifacts/pdb-holdout-v7-dataset/* validation/benchmark_corpora/
+          parity=()
+          for tag in linux windows macos; do
+            f=artifacts/holdout-v7-parity-$tag/parity-$tag.json
+            if [ -f "$f" ]; then cp "$f" "$out/"; parity+=(--parity "$tag=$f"); fi
+          done
+          python scripts/benchmarks/judge_3d_pdb_holdout_v7.py artifacts/holdout-v7-shard-*/shard-*.json \
+            "${parity[@]}" --json "$out/judge.json" --markdown "$out/judge.md"
+          for seed in 42 1 2026; do
+            python scripts/benchmarks/summarize_3d_pdb_recent.py artifacts/holdout-v7-shard-$seed-*/shard-*.json \
+              --json "$out/summary-seed$seed.json" --markdown "$out/summary-seed$seed.md"
+          done
+          python - "$out/rows.json.gz" artifacts/holdout-v7-shard-*/shard-*.json <<'EOF2'
+          import gzip, json, sys
+          rows = []
+          for p in sys.argv[2:]:
+              d = json.load(open(p))
+              for r in d["rows"]:
+                  r["seed"] = d["seed"]
+                  for a in r["arms"].values():
+                      a.pop("rms_matrix", None)
+                  rows.append(r)
+          with gzip.open(sys.argv[1], "wt") as fh:
+              json.dump(sorted(rows, key=lambda r: (r["seed"], r["name"])), fh, separators=(",", ":"))
+          EOF2
+          cp artifacts/wheel-head/source-sha.txt "$out/wheel-source.txt" 2>/dev/null || true
+          cat "$out/judge.md" >> "$GITHUB_STEP_SUMMARY"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898+github-actions[bot]@users.noreply.github.com'
+          git checkout -b "bench/pdb-holdout-v7-results-${GITHUB_RUN_ID}"
+          git add "$out" validation/benchmark_corpora
+          git commit -m "Record 3D holdout v7 comparison (run ${GITHUB_RUN_ID})"
+          git push origin "bench/pdb-holdout-v7-results-${GITHUB_RUN_ID}"

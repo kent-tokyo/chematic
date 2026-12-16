@@ -1048,19 +1048,19 @@ impl Mol {
             .collect())
     }
 
-    /// Opt-in, RDKit 2026.03.6-style SMARTS match sets with typed refusals.
+    /// Opt-in, RDKit-style SMARTS match sets with typed refusals.
     ///
     /// The native :meth:`find_matches` contract is unchanged. In particular,
     /// ambiguous ring-count systems and bounded searches are never presented
     /// as an empty match set. This mode is not general RDKit SMARTS parity.
     ///
-    /// The default profile counts ``[R<n>]`` rings in RDKit 2026.03's
-    /// symmetrized SSSR, using the exact port of RDKit's atom-order-dependent
-    /// ring list where that list depends on atom order; it refuses as
+    /// The default profile ``"2026.09.1"`` counts ``[R<n>]`` rings in RDKit
+    /// 2026.09's ring list (all relevant cycles). ``profile="2026.03.6"``
+    /// (the default through 1.3.x) counts them in RDKit 2026.03's symmetrized
+    /// SSSR, using the exact port of RDKit's atom-order-dependent ring list
+    /// where that list depends on atom order; it refuses as
     /// ``ring_model_ambiguous`` only where that port declines.
-    /// ``profile="2026.09.1"`` counts ``[R<n>]`` rings in RDKit 2026.09.1's
-    /// ring list (all relevant cycles) instead.
-    #[pyo3(signature = (smarts, profile = "2026.03.6"))]
+    #[pyo3(signature = (smarts, profile = "2026.09.1"))]
     fn find_matches_rdkit_parity<'py>(
         &self,
         smarts: &str,

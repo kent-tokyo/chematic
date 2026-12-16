@@ -402,3 +402,224 @@ fn batch_reads_snapshot_bytes_only_once() {
     scan_snapshot_batch(input, FpType::Ecfp4, &queries, options(0.0, 2), 2, 4).unwrap();
     assert_eq!(observed.get(), bytes.len());
 }
+
+#[test]
+fn mixed_snapshot_queries_match_individual_scans_and_retain_query_order() {
+    use chematic_fp::snapshot_scan::{SnapshotMixedLimits, SnapshotQuery, scan_snapshot_mixed};
+    let (_, bytes) = snapshot(FpType::Ecfp4);
+    let a = chematic_fp::ecfp4(&molecules()[0]);
+    let b = BitVec2048::new();
+    let inputs = [
+        SnapshotQuery {
+            fingerprint: &a,
+            threshold: 1.0,
+            k: 1,
+        },
+        SnapshotQuery {
+            fingerprint: &b,
+            threshold: 0.0,
+            k: 3,
+        },
+        SnapshotQuery {
+            fingerprint: &a,
+            threshold: 0.7,
+            k: 0,
+        },
+        SnapshotQuery {
+            fingerprint: &a,
+            threshold: 0.3,
+            k: 9,
+        },
+    ];
+    let limits = SnapshotMixedLimits {
+        max_entries: 100,
+        max_queries: 4,
+        max_results_per_query: 10,
+        max_total_results: 13,
+    };
+    let reports = scan_snapshot_mixed(bytes.as_slice(), FpType::Ecfp4, &inputs, limits).unwrap();
+    for (input, report) in inputs.iter().zip(reports) {
+        let expected = scan_snapshot(
+            bytes.as_slice(),
+            FpType::Ecfp4,
+            input.fingerprint,
+            options(input.threshold, input.k),
+        )
+        .unwrap();
+        assert_eq!(report, expected);
+    }
+}
+
+#[test]
+fn mixed_snapshot_rejects_invalid_limits_and_corruption_without_results() {
+    use chematic_fp::snapshot_scan::{SnapshotMixedLimits, SnapshotQuery, scan_snapshot_mixed};
+    let (_, mut bytes) = snapshot(FpType::Ecfp4);
+    let a = BitVec2048::new();
+    let valid = SnapshotQuery {
+        fingerprint: &a,
+        threshold: 0.7,
+        k: 2,
+    };
+    let limits = SnapshotMixedLimits {
+        max_entries: 100,
+        max_queries: 2,
+        max_results_per_query: 3,
+        max_total_results: 4,
+    };
+    assert!(scan_snapshot_mixed(bytes.as_slice(), FpType::Ecfp4, &[], limits).is_err());
+    assert!(scan_snapshot_mixed(bytes.as_slice(), FpType::Ecfp4, &[valid; 3], limits).is_err());
+    assert!(
+        scan_snapshot_mixed(
+            bytes.as_slice(),
+            FpType::Ecfp4,
+            &[valid, SnapshotQuery { k: 3, ..valid }],
+            limits
+        )
+        .is_err()
+    );
+    assert!(
+        scan_snapshot_mixed(
+            bytes.as_slice(),
+            FpType::Ecfp4,
+            &[SnapshotQuery {
+                threshold: f64::NAN,
+                ..valid
+            }],
+            limits
+        )
+        .is_err()
+    );
+    assert!(
+        scan_snapshot_mixed(
+            bytes.as_slice(),
+            FpType::Ecfp4,
+            &[
+                SnapshotQuery {
+                    k: usize::MAX,
+                    ..valid
+                },
+                valid
+            ],
+            limits
+        )
+        .is_err()
+    );
+    let last = bytes.len() - 1;
+    bytes[last] ^= 1;
+    assert!(scan_snapshot_mixed(bytes.as_slice(), FpType::Ecfp4, &[valid], limits).is_err());
+}
+
+#[test]
+fn mixed_snapshot_stats_count_population_rejections_and_actual_comparisons() {
+    use chematic_fp::snapshot_scan::{
+        SnapshotMixedLimits, SnapshotQuery, scan_snapshot_mixed_with_stats,
+    };
+    let (_, bytes) = snapshot(FpType::Ecfp4);
+    let query = BitVec2048::new();
+    let inputs = [
+        SnapshotQuery {
+            fingerprint: &query,
+            threshold: 1.0,
+            k: 0,
+        },
+        SnapshotQuery {
+            fingerprint: &query,
+            threshold: 0.0,
+            k: 2,
+        },
+    ];
+    let limits = SnapshotMixedLimits {
+        max_entries: 100,
+        max_queries: 2,
+        max_results_per_query: 2,
+        max_total_results: 2,
+    };
+    let (reports, stats) =
+        scan_snapshot_mixed_with_stats(bytes.as_slice(), FpType::Ecfp4, &inputs, limits).unwrap();
+    assert_eq!(stats[0].population_rejected, 7);
+    assert_eq!(stats[0].exact_comparisons, 0);
+    assert_eq!(stats[0].matches, 0);
+    assert_eq!(stats[1].population_rejected, 0);
+    assert_eq!(stats[1].exact_comparisons, 7);
+    assert_eq!(stats[1].matches, 7);
+    for (report, stat) in reports.iter().zip(stats) {
+        assert_eq!(
+            stat.population_rejected + stat.exact_comparisons,
+            stat.entries
+        );
+        assert_eq!(stat.matches, report.matching_count);
+    }
+}
+
+#[test]
+fn mixed_file_api_agrees_for_all_profiles() {
+    use chematic_fp::snapshot_scan::{
+        SnapshotMixedLimits, SnapshotQuery, scan_snapshot_mixed_with_stats_file,
+    };
+    let zero = BitVec2048::new();
+    let limits = SnapshotMixedLimits {
+        max_entries: 100,
+        max_queries: 1,
+        max_results_per_query: 4,
+        max_total_results: 4,
+    };
+    for profile in [
+        FpType::Ecfp4,
+        FpType::Ecfp6,
+        FpType::Ecfp4Chiral,
+        FpType::Fcfp4,
+        FpType::Maccs,
+        FpType::TopoPath,
+        FpType::RdkitEcfp4,
+    ] {
+        let (_, bytes) = snapshot(profile);
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        std::io::Write::write_all(&mut file, &bytes).unwrap();
+        let query = SnapshotQuery {
+            fingerprint: &zero,
+            threshold: 0.0,
+            k: 4,
+        };
+        let (reports, stats) =
+            scan_snapshot_mixed_with_stats_file(file.path(), profile, &[query], limits).unwrap();
+        assert_eq!(
+            reports[0],
+            scan_snapshot(bytes.as_slice(), profile, &zero, options(0.0, 4)).unwrap()
+        );
+        assert_eq!(stats[0].exact_comparisons, 7);
+    }
+}
+
+#[test]
+fn mixed_stats_never_return_partial_reports_on_bad_stream() {
+    use chematic_fp::snapshot_scan::{
+        SnapshotMixedLimits, SnapshotQuery, scan_snapshot_mixed_with_stats,
+    };
+    let (_, mut bytes) = snapshot(FpType::Ecfp4);
+    let query = BitVec2048::new();
+    let requests = [SnapshotQuery {
+        fingerprint: &query,
+        threshold: 0.0,
+        k: 2,
+    }];
+    let limits = SnapshotMixedLimits {
+        max_entries: 100,
+        max_queries: 1,
+        max_results_per_query: 2,
+        max_total_results: 2,
+    };
+    bytes.pop();
+    assert!(
+        scan_snapshot_mixed_with_stats(bytes.as_slice(), FpType::Ecfp4, &requests, limits).is_err()
+    );
+    let invalid = [SnapshotQuery {
+        threshold: f64::NAN,
+        ..requests[0]
+    }];
+    assert_eq!(
+        scan_snapshot_mixed_with_stats(Broken, FpType::Ecfp4, &invalid, limits)
+            .unwrap_err()
+            .kind(),
+        io::ErrorKind::InvalidInput
+    );
+}

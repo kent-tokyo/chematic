@@ -3,6 +3,8 @@
 //! ```text
 //! kekule-diff-harness random <seed> <count>   # random graphs, arbitrary must-sets
 //! kekule-diff-harness smiles <file>...        # real molecules, real chemistry rules
+//! kekule-diff-harness roundtrip-random <seed> <count> # aromatize -> kekulize round trip
+//! kekule-diff-harness roundtrip <file>...     # the same on real molecules
 //! ```
 //!
 //! Output format is documented in `../lean/Main.lean`.
@@ -203,6 +205,123 @@ fn smiles_mode(files: &[String], out: &mut impl Write) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Integer code of a bond order for the round-trip check: the valence
+/// contribution for single, double, triple and quadruple bonds; other orders
+/// get codes of their own so that a change is still seen.
+fn order_code(order: BondOrder) -> u8 {
+    match order {
+        BondOrder::Zero => 0,
+        BondOrder::Single | BondOrder::Up | BondOrder::Down => 1,
+        BondOrder::Double => 2,
+        BondOrder::Triple => 3,
+        BondOrder::Quadruple => 4,
+        BondOrder::Aromatic => 9,
+        BondOrder::Dative => 5,
+        _ => 6,
+    }
+}
+
+/// One `kekule-check roundtrip` line: `before` (Kekulé form) is aromatized
+/// and kekulized again. Molecules with no aromatic bond after perception are
+/// skipped.
+fn emit_roundtrip(out: &mut impl Write, id: &str, before: &Molecule) -> std::io::Result<()> {
+    let mut mid = before.clone();
+    chematic_perception::aromatize(&mut mid);
+    if !mid.bonds().any(|(_, b)| b.order == BondOrder::Aromatic) {
+        return Ok(());
+    }
+    let mut after = mid.clone();
+    if chematic_perception::kekulize_inplace(&mut after).is_err() {
+        // An input that already breaks the valence rules (e.g. a carbon
+        // with five bonds) is outside the model; report it, don't fail on it.
+        let tag = if chematic_core::validate_valence(before).is_empty() {
+            "ERR"
+        } else {
+            "ERR_INVALID_VALENCE"
+        };
+        return writeln!(out, "{id} | {tag}");
+    }
+    let same_graph = |m: &Molecule| {
+        m.atom_count() == before.atom_count()
+            && m.bond_count() == before.bond_count()
+            && m.bonds().zip(before.bonds()).all(|((_, x), (_, y))| {
+                (x.atom1, x.atom2) == (y.atom1, y.atom2)
+            })
+    };
+    if !same_graph(&mid) || !same_graph(&after) {
+        return writeln!(out, "{id} | BAD (bond list changed)");
+    }
+    let n = before.atom_count();
+    write!(out, "{id} |")?;
+    for m in [before, &after] {
+        for i in 0..n {
+            write!(out, " {}", m.implicit_hydrogen_count(AtomIdx(i as u32)))?;
+        }
+        write!(out, " |")?;
+    }
+    for m in [before, &after] {
+        for i in 0..n {
+            write!(out, " {}", m.atom(AtomIdx(i as u32)).charge)?;
+        }
+        write!(out, " |")?;
+    }
+    for (((_, b), (_, a)), (_, c)) in before.bonds().zip(mid.bonds()).zip(after.bonds()) {
+        write!(
+            out,
+            " {} {} {} {} {}",
+            b.atom1.0,
+            b.atom2.0,
+            order_code(b.order),
+            u8::from(a.order == BondOrder::Aromatic),
+            order_code(c.order)
+        )?;
+    }
+    writeln!(out)
+}
+
+/// Random fused all-carbon systems, kekulized, as Kekulé-form inputs.
+fn roundtrip_random(seed: u64, count: usize, out: &mut impl Write) -> std::io::Result<()> {
+    let mut rng = Rng(seed);
+    for case in 0..count {
+        let (n, edges) = random_edges(&mut rng);
+        let mut b = MoleculeBuilder::new();
+        let atoms: Vec<AtomIdx> = (0..n).map(|_| b.add_atom(Atom::aromatic(Element::C))).collect();
+        for &(x, y) in &edges {
+            b.add_bond(atoms[x], atoms[y], BondOrder::Aromatic).unwrap();
+        }
+        let mut mol = b.build();
+        if chematic_perception::kekulize_inplace(&mut mol).is_err() {
+            continue;
+        }
+        emit_roundtrip(out, &format!("roundtrip-{seed}-{case}"), &mol)?;
+    }
+    Ok(())
+}
+
+/// Real molecules: Kekulé-form input as written, aromatic input kekulized
+/// first (inputs that cannot be kekulized are skipped; `smiles` covers them).
+fn roundtrip_smiles(files: &[String], out: &mut impl Write) -> std::io::Result<()> {
+    for file in files {
+        let bytes = std::fs::read(file)?;
+        let text = String::from_utf8_lossy(&bytes);
+        let name = std::path::Path::new(file)
+            .file_name()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        for (line_no, line) in text.lines().enumerate() {
+            let Some(smi) = line.split_whitespace().next() else { continue };
+            let Ok(mut mol) = chematic_smiles::parse(smi) else { continue };
+            if mol.bonds().any(|(_, b)| b.order == BondOrder::Aromatic)
+                && chematic_perception::kekulize_inplace(&mut mol).is_err()
+            {
+                continue;
+            }
+            emit_roundtrip(out, &format!("{name}:{}", line_no + 1), &mol)?;
+        }
+    }
+    Ok(())
+}
+
 fn main() -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().collect();
     let mut out = BufWriter::new(std::io::stdout().lock());
@@ -213,8 +332,16 @@ fn main() -> std::io::Result<()> {
             random_mode(seed, count, &mut out)
         }
         Some("smiles") => smiles_mode(&args[2..], &mut out),
+        Some("roundtrip-random") => {
+            let seed = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(1);
+            let count = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(10_000);
+            roundtrip_random(seed, count, &mut out)
+        }
+        Some("roundtrip") => roundtrip_smiles(&args[2..], &mut out),
         _ => {
-            eprintln!("usage: kekule-diff-harness (random <seed> <count> | smiles <file>...)");
+            eprintln!(
+                "usage: kekule-diff-harness (random|roundtrip-random) <seed> <count> | (smiles|roundtrip) <file>..."
+            );
             std::process::exit(2)
         }
     }
