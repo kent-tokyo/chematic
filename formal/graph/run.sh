@@ -10,10 +10,11 @@ root="$(cd "$here/../.." && pwd)"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/target}"
 edit_cases="${GRAPH_EDIT_CASES:-100000}"
 mcs_cases="${GRAPH_MCS_CASES:-5000}"
-mcs_exact_cases="${GRAPH_MCS_EXACT_CASES:-512}"
+mcs_exact_cases="${GRAPH_MCS_EXACT_CASES:-5000}"
 mcs_max_atoms="${GRAPH_MCS_MAX_ATOMS:-30}"
 screen_cases="${GRAPH_SCREEN_CASES:-4096}"
 screen_bond_cases="${GRAPH_SCREEN_BOND_CASES:-100000}"
+atom_screen_cases="${GRAPH_ATOM_SCREEN_CASES:-20000}"
 smarts_match_cases="${GRAPH_SMARTS_MATCH_CASES:-100000}"
 ring_cases="${GRAPH_RING_CASES:-100000}"
 cycle_cases="${GRAPH_CYCLE_CASES:-3000}"
@@ -67,6 +68,14 @@ echo "== canon: real molecules, tetrahedral stereo included (<= 80 atoms)"
   "$root/validation/rdkit_accuracy_split_v2/development.smi" \
   "$root/validation/cosmolkit_comparison/corpora/stress-v1.smi" \
   "$root/validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi" | "$check" canon || status=1
+for seed in 1 2; do
+  echo "== atom-screen: atom-label bits, seed $seed (fixed cases + $atom_screen_cases random cases)"
+  "$harness" atom-screen "$seed" "$atom_screen_cases" | "$check" atom-screen || status=1
+done
+echo "== atom-screen: real molecules with planted atom queries"
+"$harness" atom-screen-smiles \
+  "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
+  "$root/validation/rdkit_accuracy_split_v2/development.smi" | "$check" atom-screen || status=1
 echo "== screen-bonds: real molecules with planted queries"
 "$harness" screen-bonds-smiles \
   "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
@@ -95,6 +104,10 @@ echo "== mcs: consecutive molecule pairs (<= 24 atoms)"
 if [ "${GRAPH_MUTANT:-1}" != 0 ]; then
   echo "== screen-bonds: mutation check (target path keys keep direction)"
   "$here/mutate-screen-bonds.sh" || status=1
+  echo "== atom-screen: mutation check (H pins the degree field, explicit H dropped, partial feature keys)"
+  "$here/mutate-atom-screen.sh" || status=1
+  echo "== mcs: mutation check (frontier atom always excluded, bond objective excludes it too, bond bound off by one)"
+  "$here/mutate-mcs-prune.sh" || status=1
   echo "== smarts-match: mutation check (unspecified bond also matches double)"
   "$here/mutate-smarts-match.sh" || status=1
   echo "== ring-atoms: mutation check ([R] answered by the 2-core)"

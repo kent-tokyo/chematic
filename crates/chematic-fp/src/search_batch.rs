@@ -3,6 +3,7 @@
 //! Each query uses the existing index search path, including population and
 //! parity screening. Results have the same IDs, scores and tie order as the
 //! corresponding individual searches. This API does not combine index scans.
+use crate::io_errors::{alloc_error, input_error};
 use std::io;
 
 use crate::bitvec::BitVec2048;
@@ -45,9 +46,9 @@ fn validate(queries: &[FingerprintQuery<'_>], limits: BatchSearchLimits) -> io::
                 "result limit exceeded",
             ));
         }
-        total = total.checked_add(q.k).ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidInput, "total result count overflows")
-        })?;
+        total = total
+            .checked_add(q.k)
+            .ok_or_else(input_error("total result count overflows"))?;
     }
     if total > limits.max_total_results {
         return Err(io::Error::new(
@@ -89,7 +90,7 @@ fn search(
     let mut result = Vec::new();
     result
         .try_reserve_exact(queries.len())
-        .map_err(|_| io::Error::other("cannot allocate batch results"))?;
+        .map_err(alloc_error("cannot allocate batch results"))?;
     for q in queries {
         result.push(run(q));
     }

@@ -448,6 +448,34 @@ fn mixed_snapshot_queries_match_individual_scans_and_retain_query_order() {
         .unwrap();
         assert_eq!(report, expected);
     }
+    let mut file = tempfile::NamedTempFile::new().unwrap();
+    std::io::Write::write_all(&mut file, &bytes).unwrap();
+    let from_file = chematic_fp::snapshot_scan::scan_snapshot_mixed_file(
+        file.path(),
+        FpType::Ecfp4,
+        &inputs,
+        limits,
+    )
+    .unwrap();
+    let (with_stats, stats) = chematic_fp::snapshot_scan::scan_snapshot_mixed_with_stats_file(
+        file.path(),
+        FpType::Ecfp4,
+        &inputs,
+        limits,
+    )
+    .unwrap();
+    assert_eq!(from_file, with_stats);
+    assert_eq!(stats.len(), inputs.len());
+    let missing = std::path::Path::new("/this/path/does/not/exist");
+    assert!(
+        chematic_fp::snapshot_scan::scan_snapshot_mixed_file(
+            missing,
+            FpType::Ecfp4,
+            &inputs,
+            limits
+        )
+        .is_err()
+    );
 }
 
 #[test]
