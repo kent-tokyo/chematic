@@ -609,10 +609,19 @@ impl DgField {
     }
 
     fn fourth_energy(&self, pos: &[f64]) -> f64 {
+        // RDKit's arm64 wheel unrolls this loop by four without contracting
+        // the unrolled part (multiply, then add in order); only the remainder
+        // is fused.
+        let n = self.fourth.len();
+        let blocked = if n >= 4 && RDKIT_FMA { n & !3 } else { 0 };
         let mut res = 0.0;
-        for &(i, w) in &self.fourth {
+        for (k, &(i, w)) in self.fourth.iter().enumerate() {
             let pid = i * 4 + 3;
-            res = fmadd(w * pos[pid], pos[pid], res);
+            res = if k < blocked {
+                res + w * pos[pid] * pos[pid]
+            } else {
+                fmadd(w * pos[pid], pos[pid], res)
+            };
         }
         res
     }
