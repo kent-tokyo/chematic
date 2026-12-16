@@ -40,6 +40,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Python `Mol.rdkit_mol_block_2d()` warns with `StereoLossWarning` when the
+  molecule has square-planar, trigonal-bipyramidal or octahedral centres,
+  which a MOL block cannot hold (the block is unchanged; `strict=True`
+  raises). The stereo-loss message calls them "non-tetrahedral centres"
+  instead of "square-planar centres".
 - SMARTS `d` (non-hydrogen degree) counts hydrogen neighbours with an isotope
   label above 1, as RDKit does: `[2H]C([2H])Cl` has a `d3` carbon.
 - Ring augmentation for aromaticity perception adds at most 128 rings to the

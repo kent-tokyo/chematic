@@ -280,7 +280,8 @@ pub struct MolStereoLoss {
     /// Declared E/Z double bonds whose geometry the coordinates could not be
     /// given (ring bonds); written "either".
     pub double_bonds: Vec<chematic_core::BondIdx>,
-    /// Square-planar centres: a 2D block has no field for them.
+    /// Non-tetrahedral centres (square-planar, trigonal-bipyramidal,
+    /// octahedral): a MOL block has no field for them.
     pub non_tetrahedral_centres: Vec<AtomIdx>,
     /// Enhanced stereo groups other than absolute: V2000 has no field for
     /// them (V3000 writes them).
@@ -352,7 +353,7 @@ impl core::fmt::Display for MolStereoLoss {
         }
         if !self.non_tetrahedral_centres.is_empty() {
             parts.push(format!(
-                "square-planar centres (atoms {})",
+                "non-tetrahedral centres (square-planar, trigonal-bipyramidal or octahedral; atoms {})",
                 atoms(&self.non_tetrahedral_centres).join(", ")
             ));
         }
