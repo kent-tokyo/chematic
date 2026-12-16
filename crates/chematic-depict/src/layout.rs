@@ -378,6 +378,41 @@ pub fn relieve_layout_clashes(mol: &Molecule, layout: &mut Layout) {
     }
 }
 
+/// Attempt to widen acyclic narrow forks in a finished single-component layout.
+///
+/// A candidate is retained only when it does not add atom clashes or bond
+/// crossings according to the layout's internal metrics. This function does
+/// not validate wedge or double-bond stereo marks; callers that carry stereo
+/// annotations must verify them before accepting the result. Returns `false`
+/// for malformed, non-finite, empty or multi-component inputs.
+pub fn widen_layout_narrow_forks(mol: &Molecule, layout: &mut Layout) -> bool {
+    if layout.coords.len() != mol.atom_count()
+        || layout
+            .coords
+            .iter()
+            .any(|p| !p.x.is_finite() || !p.y.is_finite())
+    {
+        return false;
+    }
+    let components = connected_components(mol);
+    if components.len() != 1 {
+        return false;
+    }
+    let mut placed: Vec<Option<Point>> = layout.coords.iter().copied().map(Some).collect();
+    forks::widen_narrow_forks(mol, &components[0], &mut placed);
+    let candidate: Vec<Point> = placed.into_iter().flatten().collect();
+    if candidate.len() != layout.coords.len()
+        || candidate
+            .iter()
+            .any(|p| !p.x.is_finite() || !p.y.is_finite())
+        || candidate == layout.coords
+    {
+        return false;
+    }
+    layout.coords = candidate;
+    true
+}
+
 fn connected_components(mol: &Molecule) -> Vec<Vec<AtomIdx>> {
     let n = mol.atom_count();
     let mut visited = vec![false; n];
