@@ -31,6 +31,7 @@
         "Graph.Reach",
         "Graph.Screen",
         "Graph.BondScreen",
+        "Graph.AtomScreen",
         "Graph.BondMatch",
         "Graph.Ring",
         "Graph.CycleSpace",
@@ -764,6 +765,43 @@
       "model_only": true,
       "rust": [
         "crates/chematic-smarts/src/match_vf2/prefilter.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ]
+    },
+    {
+      "id": "smarts.atom_required_present",
+      "declaration": "Graph.AtomScreen.required_present",
+      "project": "graph",
+      "file": "Graph/AtomScreen.lean",
+      "role": "main",
+      "area": "smarts",
+      "claim": "If every query atom label is consistent with some target atom, every atom-label key the query requires is offered by the target.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/match_vf2/prefilter.rs",
+        "crates/chematic-smarts/src/match_vf2/set.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh"
+      ],
+      "comparator": "Challenges.Graph.atom_required_present"
+    },
+    {
+      "id": "smarts.atom_bits_present",
+      "declaration": "Graph.AtomScreen.bits_present",
+      "project": "graph",
+      "file": "Graph/AtomScreen.lean",
+      "role": "supporting",
+      "area": "smarts",
+      "claim": "Hashing the atom-label keys to bits keeps the screen sound, whatever the hash.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smarts/src/match_vf2/prefilter.rs",
+        "crates/chematic-smarts/src/match_vf2/set.rs"
       ],
       "evidence": [
         "formal/graph/run.sh"

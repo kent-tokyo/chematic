@@ -35,6 +35,8 @@ Graph.Screen.passes_of_fits b61463a5aff43e9c 30
 Graph.Screen.matchAtoms_iff 3adc1e66811b6712 26
 Graph.BondScreen.required_present 2c2126055fa1b18d 48
 Graph.BondScreen.bits_present 844114e9c129bc5a 48
+Graph.AtomScreen.required_present f0117d13306feef0 8
+Graph.AtomScreen.bits_present 148ebc32648d4ef2 8
 Graph.BondScreen.checkEmbedding_sound df662d2e6daa30c4 31
 Graph.BondMatch.mem_injections 3f21959c6e1d8d10 2
 Graph.BondMatch.matchRef_iff 34c92721f04614ae 45

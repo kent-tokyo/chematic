@@ -24,6 +24,8 @@ theorem implied_sound : Challenges.Graph.implied_sound := _root_.Graph.Screen.im
 theorem passes_of_fits : Challenges.Graph.passes_of_fits := @_root_.Graph.Screen.passes_of_fits
 theorem required_present : Challenges.Graph.required_present :=
   @_root_.Graph.BondScreen.required_present
+theorem atom_required_present : Challenges.Graph.atom_required_present :=
+  @_root_.Graph.AtomScreen.required_present
 theorem matchRef_iff : Challenges.Graph.matchRef_iff := _root_.Graph.BondMatch.matchRef_iff
 theorem onCycle_iff : Challenges.Graph.onCycle_iff := _root_.Graph.Ring.onCycle_iff
 theorem checkBasis_sound : Challenges.Graph.checkBasis_sound :=

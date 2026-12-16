@@ -5,6 +5,7 @@ import Graph.Threshold
 import Graph.Reach
 import Graph.Screen
 import Graph.BondScreen
+import Graph.AtomScreen
 import Graph.BondMatch
 import Graph.Ring
 import Graph.CycleSpace
@@ -123,6 +124,16 @@ def required_present : Prop :=
     IsEmbedding Q T f → Simple Q → ∀ k ∈ required Q, k ∈ present T
 
 end BondScreen
+
+section AtomScreen
+open _root_.Graph.AtomScreen
+
+def atom_required_present : Prop :=
+  ∀ {feats : List Nat} {labels : List Label} {props : List Nat},
+    (∀ q ∈ labels, ∃ p ∈ props, p &&& q.1 = q.2 &&& q.1) →
+    ∀ k ∈ required feats labels, k ∈ offered feats props
+
+end AtomScreen
 
 section BondMatch
 open _root_.Graph.BondMatch
