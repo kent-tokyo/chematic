@@ -53,6 +53,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- 2D layout: a narrow fork that no turn of its branches can open (an
+  isopropoxy group boxed in by a neighbouring ring) is tried again with the
+  group mirrored across its two-connected parent's bond, kept only with no
+  more clashes or crossings. On the rdkit-js 10k development set rows with a
+  narrow fork drop from 8 to 5 (narrow atoms 10 to 5); clash and crossing
+  counts are unchanged.
 - MOL V2000/V3000 readers: atoms without a valence field take RDKit's
   default valence for Ge, Te, Sb, Bi, Pb, Po, Al, Ga, In, Mg and Ca too, so
   `[GeH3]` no longer loses its hydrogens when read from a molfile (CIP
