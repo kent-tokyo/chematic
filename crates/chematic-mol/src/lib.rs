@@ -569,14 +569,14 @@ pub use mmcif::residues::{
 pub use mmcif::structure::polymer::{
     MMCIF_ENVIRONMENT_JSON_SCHEMA, MmcifAlignedResidue, MmcifAlignmentAtomPair,
     MmcifAlignmentObservation, MmcifAlignmentOmission, MmcifAlignmentOptions, MmcifAltLocFilter,
-    MmcifChainAlignment, MmcifChainContact, MmcifChainInstance, MmcifChainSelection,
+    MmcifAtomSasa, MmcifChainAlignment, MmcifChainContact, MmcifChainInstance, MmcifChainSelection,
     MmcifConnectionEndpoint, MmcifConnectionPartner, MmcifCoordinateSet, MmcifDepositedConnection,
     MmcifEnvironment, MmcifEnvironmentAtom, MmcifEnvironmentConnection, MmcifEnvironmentInstance,
     MmcifEnvironmentOptions, MmcifEnvironmentResidue, MmcifExport, MmcifExportConnection,
     MmcifExportLoss, MmcifMacromolecule, MmcifMoleculeKind, MmcifPolymerChain, MmcifPolymerKind,
-    MmcifPolymerPosition, MmcifSecondaryStructureKind, MmcifSecondaryStructureRange,
-    MmcifSelection, MmcifSelectionQuery, MmcifSequenceAlias, parse_mmcif_macromolecule,
-    parse_mmcif_macromolecule_with_limits,
+    MmcifPolymerPosition, MmcifResidueSasa, MmcifSasa, MmcifSasaOptions, MmcifSasaRadiusSource,
+    MmcifSecondaryStructureKind, MmcifSecondaryStructureRange, MmcifSelection, MmcifSelectionQuery,
+    MmcifSequenceAlias, parse_mmcif_macromolecule, parse_mmcif_macromolecule_with_limits,
 };
 pub use mmcif::structure::{
     MmcifLigand, MmcifLigandSdf, MmcifObservation, MmcifResidueContact, MmcifStructure,

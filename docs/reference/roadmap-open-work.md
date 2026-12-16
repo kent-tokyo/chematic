@@ -107,9 +107,14 @@ The phases and their closing rules are in the
   ([environment](https://github.com/kent-tokyo/chematic/blob/main/docs/reference/mmcif-environment.md),
   [export](https://github.com/kent-tokyo/chematic/blob/main/docs/reference/mmcif-export.md),
   [ligand export](https://github.com/kent-tokyo/chematic/blob/main/docs/reference/mmcif-ligand-sdf-json.md)).
+- Solvent-accessible surface area (chosen 2026-12-16): per-atom areas equal
+  FreeSASA 2.2.1 on the nine repository files; the pre-registered PDB set is
+  run by `mmcif-sasa-freesasa.yml`
+  ([record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/mmcif-sasa-freesasa-2026-12-16/README.md)).
+  Not covered: Lee-Richards, relative SASA, radii for metals.
 - Candidates after Phase 3 are scoped one at a time (need, maintenance cost,
   fit) before any work starts: crystal symmetry, modified residues, glycans,
-  NMR multi-model statistics, φ/ψ, SASA, BinaryCIF, predicted-structure
+  NMR multi-model statistics, φ/ψ, BinaryCIF, predicted-structure
   confidence.
 
 ## Performance and memory

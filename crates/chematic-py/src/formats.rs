@@ -165,6 +165,7 @@ mod mmcif_environment;
 mod mmcif_export;
 mod mmcif_geometry;
 mod mmcif_residues;
+mod mmcif_sasa;
 mod mmcif_secondary;
 mod mmcif_selection;
 mod mmcif_structure;
