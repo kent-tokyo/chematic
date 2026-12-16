@@ -8,17 +8,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-### Fixed
-
-- `chematic-depict`: 2D layouts are now bit-identical on every platform.
-  The layout called `f64::sin`, `cos`, `sin_cos`, `atan2` and `hypot`,
-  which use the platform C library; their last bits differ between glibc,
-  Apple and MSVC, and tied candidate directions were ranked by those bits,
-  so paclitaxel drew a crossing bond on Linux and none on Windows. These
-  calls now go through the pure-Rust `libm` crate, as `chematic-3d` does.
-  Coordinates can change in the last bits, and occasionally a branch takes
-  the other of two equally good directions.
-
 ## [1.3.8] - 2026-12-16
 
 ### Added
@@ -127,6 +116,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `chematic-depict`: 2D layouts are now bit-identical on every platform.
+  The layout called `f64::sin`, `cos`, `sin_cos`, `atan2` and `hypot`,
+  which use the platform C library; their last bits differ between glibc,
+  Apple and MSVC, and tied candidate directions were ranked by those bits,
+  so paclitaxel drew a crossing bond on Linux and none on Windows. These
+  calls now go through the pure-Rust `libm` crate, as `chematic-3d` does.
+  Coordinates can change in the last bits, and occasionally a branch takes
+  the other of two equally good directions.
 - Python `convert_format` between drawing formats (MOL/SDF/V3000 to MOL,
   SDF, V3000 or CDXML) now writes the source file's own 2D drawing instead
   of a fresh layout, as RDKit does. A double bond whose E/Z only stereo in
