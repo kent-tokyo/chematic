@@ -16,12 +16,42 @@
     "graph": {
       "root": "formal/graph/lean",
       "workflow": ".github/workflows/formal-graph.yml",
-      "readme": "formal/graph/README.md"
+      "readme": "formal/graph/README.md",
+      "statements": "Challenges/Statements.lean",
+      "statement_check": "Challenges/Check.lean",
+      "modules": [
+        "Graph",
+        "Challenges"
+      ],
+      "imports": [
+        "Graph.Edit",
+        "Graph.Embed",
+        "Graph.Maximum",
+        "Graph.Threshold",
+        "Graph.Reach",
+        "Graph.Screen",
+        "Graph.BondScreen",
+        "Graph.BondMatch",
+        "Graph.Ring",
+        "Graph.Remap",
+        "Challenges.Check"
+      ]
     },
     "kekule": {
       "root": "formal/kekule/lean",
       "workflow": ".github/workflows/formal-kekule.yml",
-      "readme": "formal/kekule/README.md"
+      "readme": "formal/kekule/README.md",
+      "statements": "Challenges/Statements.lean",
+      "statement_check": "Challenges/Check.lean",
+      "modules": [
+        "Kekule",
+        "Challenges"
+      ],
+      "imports": [
+        "Kekule.Spec",
+        "Kekule.Search",
+        "Challenges.Check"
+      ]
     }
   },
   "areas": {
@@ -47,7 +77,8 @@
       ],
       "evidence": [
         "formal/kekule/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Kekule.checkKekule_iff"
     },
     {
       "id": "kekule.search_sound",
@@ -98,7 +129,8 @@
       ],
       "evidence": [
         "formal/kekule/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Kekule.search_none_iff"
     },
     {
       "id": "remap.drop_inj",
@@ -242,7 +274,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.removeAtom_dir_follows_bond"
     },
     {
       "id": "edit.remove_atom_dir_kept",
@@ -404,7 +437,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.renumber_id"
     },
     {
       "id": "mcs.check_embedding_iff",
@@ -421,7 +455,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.checkEmbedding_iff"
     },
     {
       "id": "mcs.embedding_atoms_le",
@@ -472,7 +507,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.embedding_iso"
     },
     {
       "id": "mcs.mem_assignments",
@@ -523,7 +559,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.best_ge_subgraph"
     },
     {
       "id": "mcs.optimum_attained",
@@ -540,7 +577,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.optimum_attained"
     },
     {
       "id": "mcs.threshold_pair_maximum",
@@ -557,7 +595,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.threshold_pair_maximum"
     },
     {
       "id": "mcs.rank_size_le_iff",
@@ -610,7 +649,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.certified_completion_bound"
     },
     {
       "id": "smarts.implied_sound",
@@ -627,7 +667,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.implied_sound"
     },
     {
       "id": "smarts.passes_of_fits",
@@ -644,7 +685,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.passes_of_fits"
     },
     {
       "id": "smarts.match_atoms_iff",
@@ -678,7 +720,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.required_present"
     },
     {
       "id": "smarts.bits_present",
@@ -746,7 +789,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.matchRef_iff"
     },
     {
       "id": "ring.mem_grow",
@@ -814,7 +858,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.onCycle_iff"
     }
   ]
 }

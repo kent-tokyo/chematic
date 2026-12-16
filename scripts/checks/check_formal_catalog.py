@@ -53,6 +53,37 @@ def lean_theorems(path: Path) -> set[str]:
     return names
 
 
+def check_comparator(label: str, entry: dict, project: dict) -> list[str]:
+    """A main theorem needs a frozen statement and a check that uses it."""
+    stmt = entry.get("comparator")
+    if entry["role"] != "main":
+        return [f"{label}: only main theorems have a comparator"] if stmt else []
+    if not stmt:
+        return [f"{label}: main theorem has no comparator statement"]
+    root = ROOT / project["root"]
+    short = stmt.rsplit(".", 1)[-1]
+    namespace = stmt.rsplit(".", 1)[0]
+    errors = []
+    statements = (root / project["statements"]).read_text(encoding="utf-8")
+    if not re.search(rf"^namespace {re.escape(namespace)}$", statements, re.M):
+        errors.append(f"{label}: {project['statements']} has no namespace {namespace}")
+    if not re.search(rf"^def {re.escape(short)} : Prop :=", statements, re.M):
+        errors.append(f"{label}: {project['statements']} has no `def {short} : Prop`")
+    check = (root / project["statement_check"]).read_text(encoding="utf-8")
+    proof = re.search(
+        rf"^theorem {re.escape(short)} : {re.escape(stmt)} :=\s*@?_root_\.([\w.']+)\s*$",
+        check,
+        re.M,
+    )
+    if not proof:
+        errors.append(f"{label}: {project['statement_check']} does not check {stmt}")
+    elif proof.group(1) != entry["declaration"]:
+        errors.append(
+            f"{label}: {stmt} is checked against {proof.group(1)}, not {entry['declaration']}"
+        )
+    return errors
+
+
 def main() -> int:
     errors: list[str] = []
     catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
@@ -69,7 +100,8 @@ def main() -> int:
             errors.append(f"{name}: {project['workflow']} does not pin Lean {version}")
         known[name] = set()
         for lean in sorted(root.rglob("*.lean")):
-            if ".lake" in lean.parts:
+            # Challenges/ restates theorems; it is checked separately.
+            if ".lake" in lean.parts or "Challenges" in lean.parts:
                 continue
             known[name] |= lean_theorems(lean)
 
@@ -108,6 +140,7 @@ def main() -> int:
         for rel in entry["rust"] + entry["evidence"]:
             if not (ROOT / rel).exists():
                 errors.append(f"{label}: path {rel} does not exist")
+        errors.extend(check_comparator(label, entry, project))
 
     # Every theorem a formal README names must be catalogued.
     for name, project in projects.items():
