@@ -9,14 +9,16 @@ on:
   workflow_call:
 
 concurrency:
-  # A new push to the same PR or to main cancels the superseded run, so a burst
-  # of merges does not keep full runs for intermediate main commits on the
-  # shared runner pool (each change was already tested on its PR). Badges read
-  # the newest non-cancelled main run (ci-status.yml / coverage-status.yml), and
-  # Release falls back to full qualification when the tag commit's main run was
-  # cancelled. Release-called runs use the tag ref and are never superseded.
+  # A new push to the same PR cancels the superseded PR run. On main a running
+  # run is never cancelled (that threw away half of all runner minutes in merge
+  # bursts); GitHub keeps one running and only the newest pending run per
+  # group, so intermediate main commits in a burst are still collapsed. Badges
+  # read the newest non-cancelled main run (ci-status.yml /
+  # coverage-status.yml), and Release falls back to full qualification when the
+  # tag commit's main run was cancelled. Release-called runs use the tag ref and
+  # are never superseded.
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -28,6 +30,38 @@ env:
   A6_PUBLISHED_VERSION: "1.1.3"
 
 jobs:
+  changes:
+    name: Changed scope
+    # PRs that touch only docs, Lean proofs, Markdown or unrelated workflows
+    # skip the heavy Rust/Python/WASM lanes below (scripts/checks/
+    # ci_changed_scope.py). Required checks (Test, Clippy, CI gate) always run.
+    # Every non-PR event runs everything.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.scope.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: scripts/checks
+      - name: Classify changed files
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            python3 scripts/checks/ci_changed_scope.py --all < /dev/null
+            exit 0
+          fi
+          gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100" \
+            --paginate --jq '.[].filename' > changed.txt
+          python3 scripts/checks/ci_changed_scope.py --expected-count "$CHANGED_FILES" < changed.txt
+
   test-python-stubs:
     name: Python stub syntax (3.9, 3.13, 3.14)
     # One runner avoids separate queue waits for three short checks.
@@ -103,7 +137,7 @@ jobs:
       - name: Verify integration shard inventory and workflow pins
         run: |
           python3 scripts/checks/ci_integration_shard.py --shards 4
-          python3 -m unittest scripts.tests.test_ci_integration_shard scripts.tests.test_check_workflow_pins scripts.tests.test_run_windows_pytest_batches -v
+          python3 -m unittest scripts.tests.test_ci_integration_shard scripts.tests.test_ci_changed_scope scripts.tests.test_check_workflow_pins scripts.tests.test_run_windows_pytest_batches -v
           python3 scripts/checks/check_workflow_pins.py
       - name: Unit tests
         # The Python extension uses PyO3's non-linking extension-module mode.
@@ -175,7 +209,8 @@ jobs:
 
   rust-api-compat:
     name: Rust API compatibility (all changed public crates)
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -220,6 +255,8 @@ jobs:
 
   semantic-interoperability:
     name: Semantic interoperability
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -262,6 +299,8 @@ jobs:
 
   test-integration:
     name: Integration tests (shard ${{ matrix.shard }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -301,6 +340,8 @@ jobs:
 
   test-native-inchi:
     name: Test (native-inchi)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -314,6 +355,8 @@ jobs:
 
   test-python-314:
     name: Test (Python 3.14 wheel)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     # Published wheels include CPython 3.14 from v1.3.4; build the release
     # wheel with the same features and run the pytest suite on it.
     runs-on: ubuntu-latest
@@ -349,6 +392,8 @@ jobs:
 
   test-python:
     name: Test (Python bindings)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -814,6 +859,8 @@ jobs:
 
   test-wasm:
     name: Test (WASM)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -940,6 +987,8 @@ jobs:
 
   msrv:
     name: MSRV Check
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -1023,6 +1072,7 @@ jobs:
            contains(needs.*.result, 'skipped'))) ||
           (github.event_name != 'pull_request' && !cancelled()) }}
     needs:
+      - changes
       - test-python-stubs
       - test
       - rust-api-compat
@@ -1044,6 +1094,7 @@ jobs:
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
           EVENT_NAME: ${{ github.event_name }}
+          CODE_CHANGED: ${{ needs.changes.outputs.code }}
         run: |
           python3 - <<'PYCODE'
           import json
@@ -1052,6 +1103,12 @@ jobs:
 
           needs = json.loads(os.environ["NEEDS_JSON"])
           allowed_skips = {"rust-api-compat"} if os.environ["EVENT_NAME"] != "pull_request" else set()
+          if os.environ["EVENT_NAME"] == "pull_request" and os.environ.get("CODE_CHANGED") == "false":
+              # Docs/Lean-only PR: changes job skipped these lanes on purpose.
+              allowed_skips |= {
+                  "rust-api-compat", "semantic-interoperability", "test-integration",
+                  "test-native-inchi", "test-python", "test-python-314", "test-wasm", "msrv",
+              }
           failures = {
               name: job["result"] for name, job in needs.items()
               if job["result"] != "success"
