@@ -16,12 +16,63 @@
     "graph": {
       "root": "formal/graph/lean",
       "workflow": ".github/workflows/formal-graph.yml",
-      "readme": "formal/graph/README.md"
+      "readme": "formal/graph/README.md",
+      "statements": "Challenges/Statements.lean",
+      "statement_check": "Challenges/Check.lean",
+      "modules": [
+        "Graph",
+        "Challenges"
+      ],
+      "imports": [
+        "Graph.Edit",
+        "Graph.Embed",
+        "Graph.Maximum",
+        "Graph.Threshold",
+        "Graph.Reach",
+        "Graph.Screen",
+        "Graph.BondScreen",
+        "Graph.BondMatch",
+        "Graph.Ring",
+        "Graph.Remap",
+        "Challenges.Check"
+      ]
     },
     "kekule": {
       "root": "formal/kekule/lean",
       "workflow": ".github/workflows/formal-kekule.yml",
-      "readme": "formal/kekule/README.md"
+      "readme": "formal/kekule/README.md",
+      "statements": "Challenges/Statements.lean",
+      "statement_check": "Challenges/Check.lean",
+      "modules": [
+        "Kekule",
+        "Challenges"
+      ],
+      "imports": [
+        "Kekule.Spec",
+        "Kekule.Search",
+        "Challenges.Check"
+      ]
+    },
+    "fp": {
+      "root": "formal/fp/lean",
+      "workflow": ".github/workflows/formal-fp.yml",
+      "readme": "formal/fp/README.md",
+      "statements": "Challenges/Statements.lean",
+      "statement_check": "Challenges/Check.lean",
+      "modules": [
+        "Fp",
+        "Challenges"
+      ],
+      "imports": [
+        "Fp.Score",
+        "Fp.Population",
+        "Fp.MinIntersection",
+        "Fp.Bits",
+        "Fp.TopK",
+        "Fp.Search",
+        "Fp.Exact",
+        "Challenges.Check"
+      ]
     }
   },
   "areas": {
@@ -29,7 +80,8 @@
     "edit": "Graph edits and renumbering",
     "mcs": "Maximum common substructure",
     "smarts": "SMARTS screens and matching",
-    "ring": "Ring atoms ([R])"
+    "ring": "Ring atoms ([R])",
+    "fpsearch": "Fingerprint similarity search pruning and ranking"
   },
   "theorems": [
     {
@@ -47,7 +99,8 @@
       ],
       "evidence": [
         "formal/kekule/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Kekule.checkKekule_iff"
     },
     {
       "id": "kekule.search_sound",
@@ -98,7 +151,8 @@
       ],
       "evidence": [
         "formal/kekule/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Kekule.search_none_iff"
     },
     {
       "id": "remap.drop_inj",
@@ -242,7 +296,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.removeAtom_dir_follows_bond"
     },
     {
       "id": "edit.remove_atom_dir_kept",
@@ -404,7 +459,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.renumber_id"
     },
     {
       "id": "mcs.check_embedding_iff",
@@ -421,7 +477,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.checkEmbedding_iff"
     },
     {
       "id": "mcs.embedding_atoms_le",
@@ -472,7 +529,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.embedding_iso"
     },
     {
       "id": "mcs.mem_assignments",
@@ -523,7 +581,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.best_ge_subgraph"
     },
     {
       "id": "mcs.optimum_attained",
@@ -540,7 +599,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.optimum_attained"
     },
     {
       "id": "mcs.threshold_pair_maximum",
@@ -557,7 +617,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.threshold_pair_maximum"
     },
     {
       "id": "mcs.rank_size_le_iff",
@@ -610,7 +671,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.certified_completion_bound"
     },
     {
       "id": "smarts.implied_sound",
@@ -627,7 +689,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.implied_sound"
     },
     {
       "id": "smarts.passes_of_fits",
@@ -644,7 +707,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.passes_of_fits"
     },
     {
       "id": "smarts.match_atoms_iff",
@@ -678,7 +742,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.required_present"
     },
     {
       "id": "smarts.bits_present",
@@ -746,7 +811,8 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
-      ]
+      ],
+      "comparator": "Challenges.Graph.matchRef_iff"
     },
     {
       "id": "ring.mem_grow",
@@ -814,7 +880,276 @@
       ],
       "evidence": [
         "formal/graph/run.sh"
+      ],
+      "comparator": "Challenges.Graph.onCycle_iff"
+    },
+    {
+      "id": "fp.population_sound",
+      "declaration": "Fp.population_sound",
+      "project": "fp",
+      "file": "Fp/Population.lean",
+      "role": "main",
+      "area": "fpsearch",
+      "claim": "A candidate whose rounded Tanimoto score reaches the threshold has its population inside population_bounds(q, threshold).",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
+      ],
+      "comparator": "Challenges.Fp.population_sound"
+    },
+    {
+      "id": "fp.min_intersection_sound",
+      "declaration": "Fp.minIntersection_sound",
+      "project": "fp",
+      "file": "Fp/MinIntersection.lean",
+      "role": "main",
+      "area": "fpsearch",
+      "claim": "A candidate whose rounded score reaches the threshold has an intersection of at least min_passing_intersection(q, p, threshold).",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
+      ],
+      "comparator": "Challenges.Fp.minIntersection_sound"
+    },
+    {
+      "id": "fp.min_intersection_le",
+      "declaration": "Fp.minIntersection_le",
+      "project": "fp",
+      "file": "Fp/MinIntersection.lean",
+      "role": "supporting",
+      "area": "fpsearch",
+      "claim": "min_passing_intersection never exceeds min(q, p), so q + p - 2m does not underflow.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
       ]
+    },
+    {
+      "id": "fp.score_mono",
+      "declaration": "Fp.score_mono",
+      "project": "fp",
+      "file": "Fp/Score.lean",
+      "role": "supporting",
+      "area": "fpsearch",
+      "claim": "The rounded score does not decrease as the intersection grows (for intersections that fit).",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
+      ]
+    },
+    {
+      "id": "fp.dist_add_inter",
+      "declaration": "Fp.dist_add_inter",
+      "project": "fp",
+      "file": "Fp/Bits.lean",
+      "role": "supporting",
+      "area": "fpsearch",
+      "claim": "Hamming distance plus twice the intersection equals the sum of the populations.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search.rs",
+        "crates/chematic-fp/src/bitvec.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
+      ]
+    },
+    {
+      "id": "fp.fold_dist_le",
+      "declaration": "Fp.fold_dist_le",
+      "project": "fp",
+      "file": "Fp/Bits.lean",
+      "role": "main",
+      "area": "fpsearch",
+      "claim": "The Hamming distance between the XOR folds of two fingerprints never exceeds the distance between the fingerprints (parity_fold_128 is a sound lower bound).",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search.rs",
+        "crates/chematic-fp/src/bitvec.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
+      ],
+      "comparator": "Challenges.Fp.fold_dist_le"
+    },
+    {
+      "id": "fp.eq_of_inter",
+      "declaration": "Fp.eq_of_inter",
+      "project": "fp",
+      "file": "Fp/Bits.lean",
+      "role": "supporting",
+      "area": "fpsearch",
+      "claim": "An intersection equal to both populations means the fingerprints are equal.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search.rs",
+        "crates/chematic-fp/src/bitvec.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
+      ]
+    },
+    {
+      "id": "fp.keep_iff",
+      "declaration": "Fp.keep_iff",
+      "project": "fp",
+      "file": "Fp/Search.lean",
+      "role": "main",
+      "area": "fpsearch",
+      "claim": "A candidate survives the population, cutoff, parity-fold and intersection screens exactly when its rounded score reaches the threshold, whenever the fold screen is used.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
+      ],
+      "comparator": "Challenges.Fp.keep_iff"
+    },
+    {
+      "id": "fp.topk_perm",
+      "declaration": "Fp.topK_perm",
+      "project": "fp",
+      "file": "Fp/TopK.lean",
+      "role": "supporting",
+      "area": "fpsearch",
+      "claim": "The top k by (score descending, index ascending) does not depend on the order hits are found in.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
+      ]
+    },
+    {
+      "id": "fp.bounded_eq_topk",
+      "declaration": "Fp.bounded_eq_topK",
+      "project": "fp",
+      "file": "Fp/TopK.lean",
+      "role": "supporting",
+      "area": "fpsearch",
+      "claim": "Keeping the best k after each insertion (bounded heap) gives the same k hits as ranking everything.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
+      ]
+    },
+    {
+      "id": "fp.rank_topk",
+      "declaration": "Fp.rank_topK",
+      "project": "fp",
+      "file": "Fp/TopK.lean",
+      "role": "supporting",
+      "area": "fpsearch",
+      "claim": "Sorting the selected top k again leaves it unchanged.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
+      ]
+    },
+    {
+      "id": "fp.threshold_search_eq",
+      "declaration": "Fp.threshold_search_eq",
+      "project": "fp",
+      "file": "Fp/Search.lean",
+      "role": "main",
+      "area": "fpsearch",
+      "claim": "The pruned threshold search, visiting candidates in any order, returns the same top k as scoring every fingerprint.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
+      ],
+      "comparator": "Challenges.Fp.threshold_search_eq"
+    },
+    {
+      "id": "fp.threshold_search_bounded_eq",
+      "declaration": "Fp.threshold_search_bounded_eq",
+      "project": "fp",
+      "file": "Fp/Search.lean",
+      "role": "main",
+      "area": "fpsearch",
+      "claim": "The same with the bounded heap used for small k.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
+      ],
+      "comparator": "Challenges.Fp.threshold_search_bounded_eq"
+    },
+    {
+      "id": "fp.one_le_score_iff",
+      "declaration": "Fp.one_le_score_iff",
+      "project": "fp",
+      "file": "Fp/Exact.lean",
+      "role": "supporting",
+      "area": "fpsearch",
+      "claim": "For fingerprints of at most 2048 bits, only an identical fingerprint has a rounded score of 1.0 or more.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
+      ]
+    },
+    {
+      "id": "fp.exact_path_eq",
+      "declaration": "Fp.exact_path_eq",
+      "project": "fp",
+      "file": "Fp/Exact.lean",
+      "role": "main",
+      "area": "fpsearch",
+      "claim": "The threshold-1.0 path (population bucket in database order, fold and bit equality, first k) equals the full ranking at threshold 1.0.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
+      ],
+      "comparator": "Challenges.Fp.exact_path_eq"
     }
-  ]
+  ],
+  "assumptions": {
+    "fp": "Fp.Rounding: IEEE 754 binary64 division is monotone and i/u < 1 rounds below 1.0 for u <= 4096; checked on every fraction with denominator <= 4096 by `fp-check float-facts`."
+  }
 }
