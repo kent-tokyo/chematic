@@ -18,8 +18,33 @@ def validate_coordinates(coords):
     for point in coords:
         if not isinstance(point, list) or len(point) != 3:
             raise ValueError('every atom must have three coordinates')
-        if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) for x in point):
-            raise ValueError('coordinates must be finite numbers')
+        for x in point:
+            try:
+                valid = not isinstance(x, bool) and isinstance(x, (int, float)) and math.isfinite(x)
+            except OverflowError:
+                valid = False
+            if not valid:
+                raise ValueError('coordinates must be finite numbers')
+
+
+class _ScaledSquares:
+    """Streaming sum of squares without squaring large components."""
+    def __init__(self):
+        self.scale = 0.0
+        self.sum_squares = 0.0
+
+    def add(self, value):
+        value = abs(value)
+        if not value:
+            return
+        if value > self.scale:
+            self.sum_squares = 1.0 + self.sum_squares * (self.scale / value) ** 2
+            self.scale = value
+        else:
+            self.sum_squares += (value / self.scale) ** 2
+
+    def rms(self, count):
+        return self.scale * math.sqrt(self.sum_squares / count) if count else 0.0
 
 
 def compare(reference, candidate):
@@ -27,18 +52,46 @@ def compare(reference, candidate):
     validate_coordinates(candidate)
     if len(reference) != len(candidate):
         raise ValueError('coordinate counts differ')
-    component_diffs = [a - b for p, q in zip(reference, candidate) for a, b in zip(p, q)]
-    distance_diffs = []
+    max_component = 0.0
+    component_squares = _ScaledSquares()
+    for p, q in zip(reference, candidate):
+        for a, b in zip(p, q):
+            try:
+                diff = float(a - b)
+            except OverflowError:
+                raise ValueError('coordinate difference overflow') from None
+            if not math.isfinite(diff):
+                raise ValueError('coordinate difference overflow')
+            max_component = max(max_component, abs(diff))
+            component_squares.add(diff)
+    pair_count = 0
+    max_pair = 0.0
+    pair_squares = _ScaledSquares()
     for i in range(len(reference)):
         for j in range(i):
-            distance_diffs.append(math.dist(reference[i], reference[j]) - math.dist(candidate[i], candidate[j]))
+            try:
+                a = math.hypot(*(float(x - y) for x, y in zip(reference[i], reference[j])))
+                b = math.hypot(*(float(x - y) for x, y in zip(candidate[i], candidate[j])))
+            except OverflowError:
+                raise ValueError('pair distance overflow') from None
+            if not math.isfinite(a) or not math.isfinite(b):
+                raise ValueError('pair distance overflow')
+            diff = a - b
+            max_pair = max(max_pair, abs(diff))
+            pair_squares.add(diff)
+            pair_count += 1
+    # Divide before squaring to avoid overflowing finite RMS values.
+    atom_rms = component_squares.rms(len(reference))
+    pair_rms = pair_squares.rms(pair_count)
+    if not math.isfinite(atom_rms) or not math.isfinite(pair_rms):
+        raise ValueError('RMS difference overflow')
     return {
         'atoms': len(reference),
-        'max_absolute_component_difference': max(map(abs, component_diffs)),
-        'unfitted_atom_rms_distance': math.sqrt(sum(x * x for x in component_diffs) / len(reference)),
-        'pair_count': len(distance_diffs),
-        'max_pair_distance_difference': max(map(abs, distance_diffs), default=0.0),
-        'pair_distance_rms_difference': math.sqrt(sum(x * x for x in distance_diffs) / len(distance_diffs)) if distance_diffs else 0.0,
+        'max_absolute_component_difference': max_component,
+        'unfitted_atom_rms_distance': atom_rms,
+        'pair_count': pair_count,
+        'max_pair_distance_difference': max_pair,
+        'pair_distance_rms_difference': pair_rms,
     }
 
 
@@ -48,7 +101,12 @@ def compare_orientations(reference, candidate, centres, epsilon=1e-8):
     validate_coordinates(candidate)
     if len(reference) != len(candidate) or not isinstance(centres, list):
         raise ValueError('coordinate counts or stereo centre list are invalid')
-    if isinstance(epsilon, bool) or not isinstance(epsilon, (int, float)) or not math.isfinite(epsilon) or epsilon < 0:
+    try:
+        valid_epsilon = (not isinstance(epsilon, bool) and isinstance(epsilon, (int, float))
+                         and math.isfinite(epsilon) and epsilon >= 0)
+    except OverflowError:
+        valid_epsilon = False
+    if not valid_epsilon:
         raise ValueError('invalid volume tolerance')
 
     def volume(coords, indices):
@@ -65,7 +123,11 @@ def compare_orientations(reference, candidate, centres, epsilon=1e-8):
                 or len(set(indices)) != 4):
             raise ValueError('each stereo centre needs four distinct atom indices')
         a, b = volume(reference, indices), volume(candidate, indices)
-        if not math.isfinite(a) or not math.isfinite(b):
+        try:
+            valid = math.isfinite(a) and math.isfinite(b)
+        except OverflowError:
+            valid = False
+        if not valid:
             raise ValueError('non-finite signed volume')
         kind = 'degenerate' if abs(a) <= epsilon or abs(b) <= epsilon else 'same' if (a > 0) == (b > 0) else 'inverted'
         out[kind].append(indices)

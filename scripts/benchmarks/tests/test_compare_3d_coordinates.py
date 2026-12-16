@@ -45,3 +45,54 @@ def test_ordered_tetrahedron_detects_mirror_and_degenerate_geometry():
     for invalid in ([[0, 0, 1, 2]], [[0, 1, 2, 4]], [[True, 1, 2, 3]]):
         with pytest.raises(ValueError):
             module.compare_orientations(ref, ref, invalid)
+
+
+def test_large_finite_component_avoids_square_overflow():
+    result = module.compare([[0, 0, 0]], [[1e200, 0, 0]])
+    assert result['unfitted_atom_rms_distance'] == 1e200
+    result = module.compare([[0, 0, 0]] * 10, [[1e308, 0, 0]] * 10)
+    assert result['unfitted_atom_rms_distance'] == 1e308
+
+
+def test_unrepresentable_coordinate_differences_are_rejected():
+    with pytest.raises(ValueError, match='overflow'):
+        module.compare([[1e308, 0, 0]], [[-1e308, 0, 0]])
+    with pytest.raises(ValueError, match='pair distance'):
+        module.compare([[1e308, 0, 0], [-1e308, 0, 0]], [[1e308, 0, 0], [-1e308, 0, 0]])
+    with pytest.raises(ValueError, match='finite'):
+        module.compare([[10**1000, 0, 0]], [[0, 0, 0]])
+
+
+def test_large_integers_and_tolerances_fail_cleanly():
+    with pytest.raises(ValueError, match='coordinate difference overflow'):
+        module.compare([[10**308, 0, 0]], [[-10**308, 0, 0]])
+    tetrahedron = [[0, 0, 0], [10**200, 0, 0], [0, 10**200, 0], [0, 0, 10**200]]
+    with pytest.raises(ValueError, match='signed volume'):
+        module.compare_orientations(tetrahedron, tetrahedron, [[0, 1, 2, 3]])
+    with pytest.raises(ValueError, match='volume tolerance'):
+        module.compare_orientations(tetrahedron, tetrahedron, [], 10**1000)
+
+
+def test_pairwise_comparison_has_bounded_working_memory():
+    import tracemalloc
+    points = [[float(i), 0.0, 0.0] for i in range(300)]
+    tracemalloc.start()
+    try:
+        result = module.compare(points, points)
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert result['pair_count'] == 44850
+    assert peak < 300_000
+
+
+def test_integer_coordinate_difference_is_not_rounded_before_subtraction():
+    result = module.compare([[2**53 + 1, 0, 0]], [[2**53, 0, 0]])
+    assert result['max_absolute_component_difference'] == 1
+
+
+def test_pair_distances_subtract_integer_coordinates_before_conversion():
+    origin = 2**53
+    reference = [[origin, 0, 0], [origin + 1, 0, 0]]
+    candidate = [[origin, 0, 0], [origin + 2, 0, 0]]
+    assert module.compare(reference, candidate)['max_pair_distance_difference'] == 1
