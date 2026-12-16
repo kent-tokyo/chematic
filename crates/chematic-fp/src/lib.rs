@@ -23,6 +23,8 @@ pub mod atom_pair;
 pub mod avalon;
 pub mod bitvec;
 pub mod bulk;
+#[path = "segmented_scan.rs"]
+pub mod disk_segmented;
 pub mod ecfp;
 mod ecfp_diagnostics;
 pub mod erg;
