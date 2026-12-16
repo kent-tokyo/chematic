@@ -6,6 +6,8 @@ host, runtime, options, and timed boundary.
 
 Start with the [benchmark method](../docs/reference/benchmark.md). Use the
 [complete inventory](archive-index.md) only when you need a historical record.
+Correctness that is proved in Lean rather than measured is listed on the
+[formal verification page](../docs/reference/formal-verification.md).
 
 ## Headline speed results
 
