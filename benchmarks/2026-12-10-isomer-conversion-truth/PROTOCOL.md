@@ -394,3 +394,24 @@ Referee changes found with the 2018 pilot:
    reference, so the outcome of such a drawing depended on atom order (found
    on VS293, where a fused 10-membered ring is drawn with both ring bonds of
    a fusion atom on one side). Applies to every tool.
+
+## Amendment 6 (2026-12-16, before any CCD hard-category component was fetched)
+
+1. **CCD hard categories.** To cover categories the CIP Validation Suite
+   lacks, hard cases also come from CCD components first released
+   2010-01-01 to 2017-12-31 (same filters as the real set; this window is
+   then consumed). `referee/categories.py` puts each component with stereo
+   into the first category it matches, in this order: `bridgehead_n`
+   (nitrogen stereocentre), `hetero_centre` (S, P, Si, Se, As, Ge, Sn, B or
+   N+ centre), `isotope_centre`, `medium_ring_ez` (E/Z in a ring of 8-12),
+   `bridgehead_c` (two or more bridgeheads of one bridged system),
+   `charged_neighbour` (stereo unit on or next to a charged atom),
+   `conjugated_ez`, `many_centres` (six or more stereo units). Each
+   category takes its first 15 components by SHA-256 of the component id;
+   a category with fewer is reported with its count. Truth is the CCD ideal
+   geometry, as for the real set (the CCD entry is the cited source,
+   amendment 4).
+2. **Not covered.** Atropisomer axes, allenes and enhanced stereo groups
+   remain outside the referee's model and are not scored.
+3. **Reporting.** Results are reported per category next to the CIP
+   Validation Suite results; the safety metric counts both sets.
