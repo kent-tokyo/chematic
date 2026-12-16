@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Rust: a `Molecule` value is 208 bytes instead of 568. Its rarely used
+  metadata tables (stereo neighbour order, bond directions, R-group labels,
+  atropisomers, ring-closure keys, …) are allocated on first use. About 6%
+  less memory per parsed molecule on the RDKit.js 10k corpus; parsing speed
+  and every output are unchanged.
+
 ### Fixed
 
 - `chematic-depict`: 2D layouts are now bit-identical on every platform.
