@@ -9,7 +9,10 @@ for idx, smi in rows:
         m = Chem.AddHs(Chem.MolFromSmiles(smi))
         p = AllChem.ETKDGv3(); p.randomSeed = 42
         p.useExpTorsionAnglePrefs = exp; p.useBasicKnowledge = bk
-        if AllChem.EmbedMolecule(m, p) != 0:
+        p.trackFailures = True
+        ok = AllChem.EmbedMolecule(m, p)
+        rec[name + "_fail"] = list(p.GetFailureCounts())
+        if ok != 0:
             rec[name] = None; continue
         rec[name] = [[float(v).hex() for v in pt] for pt in m.GetConformer().GetPositions()]
     out.append(rec)
