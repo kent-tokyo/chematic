@@ -1,6 +1,6 @@
 # chematic roadmap
 
-> Release line: **v1.3.7**. Changes on `main` since then are listed under [Unreleased](CHANGELOG.md#unreleased) and go into the next patch release.
+> Release line: **v1.3.8**. Changes on `main` since then are listed under [Unreleased](CHANGELOG.md#unreleased) and go into the next patch release.
 
 chematic shares one Rust chemistry core across Rust, Python, Node and WASM. The priorities are correctness, explicit limits and reproducible evidence.
 
@@ -21,6 +21,8 @@ chematic shares one Rust chemistry core across Rust, Python, Node and WASM. The 
 - In v1.3.6, RDKit-compatible MHFP and SECFP are available in Rust and Python, Python can compute 2D descriptors in bulk, and WASM supports coordinate-map embedding, RMS pruning and restrained force fields. Checked conversion and molecule diff improve wildcard hydrogen and dative bond handling.
 
 - v1.3.7 restores prepared fingerprint search acceleration and adds snapshot inspection and scanning with bounded memory. The release also adds checked coordinate comparison and ensemble screening, and streams SMILES imports in Explorer.
+
+- v1.3.8 makes MCS default to RDKit `FindMCS` settings in Python, WASM and MCP, adds batched and segmented fingerprint snapshot searches with automatic read selection, and stops drawings from silently inverting E/Z.
 
 See [validation](docs/reference/validation.md), the [benchmark index](benchmarks/README.md) and the [open-work ledger](docs/reference/roadmap-open-work.md).
 

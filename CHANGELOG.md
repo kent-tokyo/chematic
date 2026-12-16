@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.8] - 2026-12-16
+
 ### Added
 
 - New crate `chematic-resolver`: resolve compound names in any language
@@ -28,9 +30,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   for 20,802 compounds with InChIKey/SMILES/CAS/CID, 1.3 MB compressed.
   PubChem's name search has almost no CJK names, so these names are looked
   up locally and only the InChIKey is sent to PubChem. It is not part of
-  any default install: `pip install chematic[names]`, cargo feature
-  `cjk-names` on `chematic-resolver` / `chematic-mcp`.
-  `chematic.resolve(name, provider="local")` resolves offline.
+  any default install. In 1.3.8 it is published on crates.io only (cargo
+  feature `cjk-names` on `chematic-resolver` / `chematic-mcp`); the Python
+  package behind `pip install "chematic[names]"` and
+  `chematic.resolve(name, provider="local")` follows in a later release.
 - `MmcifStructure.sasa(selection)` (Rust `MmcifMacromolecule::sasa`):
   Shrake-Rupley solvent-accessible surface area of an mmCIF selection, per
   atom and per residue, split into polar, apolar and unclassified, with
@@ -67,6 +70,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   (`CompareOrder` bonds, bond-first objective) and report early stops. The
   existing `find_mcs*` functions keep their defaults (`CompareOrderExact`,
   atom-first), so Rust callers see no change.
+- Rust and Python can run several prepared fingerprint index queries in one
+  bounded batch, each with its own threshold and top-k limit. Results match
+  individual searches, including IDs and tie order; Python can use a private
+  thread pool and releases the GIL.
+- Rust can run exact Tanimoto searches across an ordered sequence of verified
+  fingerprint snapshot segments, merging hits into global top-k results with
+  limits on segments, entries, queries and result slots.
+- Exact fingerprint searches screen candidates with parity folds before the
+  full fingerprint comparison, which is still always made.
+- Explorer starts with the Lite WASM bundle and loads the full module only for
+  PAINS, similarity, structure previews, details or SDF input.
 
 ### Changed
 
@@ -151,6 +165,36 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   misread bond table read as MOL) instead of growing through every cycle of
   one size. Molecules are unaffected: over the repository's SMILES corpora it
   adds at most 17.
+- 3D shape descriptors use average atomic weights for every element and
+  isotope masses for labelled atoms; RDKit-compatible checked descriptors
+  reject wildcard atoms instead of treating them as carbon.
+- 3D stereo assignment compares a labelled isotope with an unlabelled atom's
+  most abundant isotope, and adds duplicate atoms for double and triple bonds
+  in branch priorities, so these cases are no longer inverted.
+- 3D coordinate comparison uses constant extra memory and rejects
+  unrepresentable differences. Conformer RMSD, USR and duplicate searches
+  reject or skip conformers whose atom count changed, instead of panicking.
+  Checked bond, angle, dihedral and canonicalization operations reject
+  intermediate overflow.
+- Stereo depiction widens narrow forks again after stereo layout, keeping
+  every wedge and E/Z bond that was already expressible.
+- CIF and mmCIF values with an internal quote are read whole, mmCIF output
+  quotes values containing `#`, and symmetry translations are reduced
+  without overflow.
+- FPS reading and writing reject repeated headers, a zero bit width and record
+  identifiers with extra separators.
+- Moran and Geary autocorrelation give identical results for renumbered
+  molecules. MACCS skips ring-size searches that cannot succeed.
+
+### Validation
+
+- Pre-registered holdouts: SMARTS/MCS default calls against RDKit 2026.9.3,
+  and 3D holdout v7 (PDB 2016H1), where Linux and Windows match RDKit on
+  every molecule. The conformer-ensemble guide recommends
+  `compact_conformer_ensemble(10, dielectric="distance")` when poses should be
+  close to crystal structures.
+- Exact-match latency is measured on ten million PubChem rows. Release
+  verification retries a PyPI artifact the index does not yet serve.
 
 ## [1.3.7] - 2026-12-14
 

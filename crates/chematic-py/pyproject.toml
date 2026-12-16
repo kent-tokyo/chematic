@@ -36,7 +36,7 @@ classifiers = [
 [project.optional-dependencies]
 excel = ["elixcee>=1.0.13,<2"]
 # Offline Japanese/Chinese/Korean names for chematic.resolve(provider="local").
-names = ["chematic-names-cjk>=1.3.7,<2"]
+names = ["chematic-names-cjk>=1.3.8,<2"]
 test = ["pytest<9", "pytest-asyncio>=0.23,<1"]
 
 [project.urls]
