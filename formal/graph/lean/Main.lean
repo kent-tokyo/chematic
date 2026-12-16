@@ -6,6 +6,7 @@ import Graph.Maximum
 import Graph.Threshold
 import Graph.Screen
 import Graph.BondScreen
+import Graph.AtomScreen
 import Graph.BondMatch
 import Graph.Ring
 import Graph.CycleSpace
@@ -40,7 +41,8 @@ edit is judged on its own.
 ## `mcs`
 
     c <id>
-    exact                        compute optimum for default-options runs (≤6 atoms)
+    exact                        compute optimum for default-options runs (≤6 atoms);
+                                 runs named bonds-* use the bond-first optimum
     g <name>; ga <labels...>; gb <u> <v> <class> ...   input graphs
     cert <from> <to> <f...>        a planted embedding of graph `from` into `to`
     run <name> <first> <second> exh|lim
@@ -302,6 +304,9 @@ def connectedB (G : LGraph) : Bool := Id.run do
         seen := (seen.set u true).set v true
   return seen.all id
 
+/-- Runs with the bond-first objective (`McsObjective::BondCount`). -/
+def bondFirst (r : Run) : Bool := r.name.startsWith "bonds-"
+
 /-- Verdicts of one MCS case (bugs are upper case). Also returns the number of
 runs whose result was proved isomorphic to a planted graph and the number
 of exact comparisons. -/
@@ -351,7 +356,13 @@ def judgeMcs (c : McsCase) : List String × Nat × Nat := Id.run do
         let edges := q.bonds.map fun (u, v, _) => (u, v, 0)
         if !Maximum.connected vertices edges then
           out := out ++ [s!"DISCONNECTED {r.name}"]
-        if r.exhaustive then
+        if r.exhaustive && bondFirst r then
+          let (expectedBonds, expectedAtoms) := Maximum.bondOptimum g1 g2
+          let (atoms, bonds) := (q.atoms.length, q.bonds.length)
+          exactChecks := exactChecks + 1
+          if (bonds, atoms) != (expectedBonds, expectedAtoms) then
+            out := out ++ [s!"NON_OPTIMAL_BONDS {r.name} got {atoms}/{bonds}, expected {expectedAtoms}/{expectedBonds}"]
+        else if r.exhaustive then
           let (expectedAtoms, expectedBonds) := Maximum.optimum g1 g2
           let (atoms, bonds) := (q.atoms.length, q.bonds.length)
           exactChecks := exactChecks + 1
@@ -373,7 +384,8 @@ def judgeMcs (c : McsCase) : List String × Nat × Nat := Id.run do
           | some f =>
             if !checkEmbedding sq g f then out := out ++ [s!"SMARTS_INVALID_EMBEDDING {r.name} {lbl}"]
     else if q.atoms.length > 0 then out := out ++ [s!"smarts_err {r.name}"]
-    if r.exhaustive then
+    -- Atoms-first only: a bond-first result may rightly have fewer atoms.
+    if r.exhaustive && !bondFirst r then
       -- Best planted common subgraph of both inputs (lexicographic atoms, bonds).
       let cands := lower.filter (fun (_, b, _) => b == r.first) |>.filterMap fun (a, _, na, nb) =>
         if lower.any (fun (a', b', _) => a' == a && b' == r.second) then some (na, nb) else none
@@ -609,6 +621,76 @@ def runScreenBonds (lines : Array String) : IO UInt32 := do
   IO.println s!"screen_bond_cases: {lines.size} embedding: {embeds} rejected_by_bits: {screened}"
   IO.println s!"BUGS: {bugs}"
   return if lines.isEmpty || bugs > 0 then 1 else 0
+
+/-! ## atom-screen
+
+A `features <masks>` line, then one case per line:
+`<id> <prepared> <perceived> | <mask value>* | <target props>* | <query bits> |
+<target bits> | <query atom, target atom>* accepted | <match certificate>`.
+-/
+
+def judgeAtomScreen (line : String) : List String := Id.run do
+  let fields := (line.splitOn "|").map words
+  let [[id, prepared, perceived], qLabels, tProps, qBits, tBits, acc, cert] := fields
+    | return [s!"BAD_INPUT {line}"]
+  let (some labels, some props, some accepted) :=
+      (parsePairs qLabels, some (nums tProps), parsePairs acc)
+    | return [s!"BAD_INPUT {id}"]
+  if props.length != tProps.length then return [s!"BAD_INPUT {id}"]
+  let rustQ := nums qBits
+  let rustT := nums tBits
+  let mut errors := []
+  if !sameSet rustQ (AtomScreen.requiredBits labels) then
+    errors := errors ++ [s!"QUERY_BITS {id} rust={rustQ} lean={(AtomScreen.requiredBits labels).eraseDups}"]
+  if !sameSet rustT (AtomScreen.offeredBits props) then
+    errors := errors ++ [s!"TARGET_BITS {id} rust={rustT} lean={(AtomScreen.offeredBits props).eraseDups}"]
+  -- The label must hold for every target atom the atom predicate accepts.
+  for (i, t) in accepted do
+    match labels[i]?, props[t]? with
+    | some q, some p =>
+      if !AtomScreen.consistent q p then
+        errors := errors ++ [s!"LABEL_NOT_NECESSARY {id} query_atom={i} target_atom={t}"]
+    | _, _ => errors := errors ++ [s!"BAD_INPUT {id} accepted {i} {t}"]
+  let fs := nums cert
+  let embeds := !cert.isEmpty
+  if embeds then
+    let ok := fs.length == labels.length && decide fs.Nodup &&
+      (List.range labels.length).all fun i => accepted.contains (i, fs.getD i 0)
+    if !ok then errors := errors ++ [s!"BAD_CERTIFICATE {id}"]
+    -- `bits_present`: with every query atom consistent with its image, the
+    -- required bits are offered; Rust dropping one is a bug.
+    if !rustQ.all (rustT.contains ·) then
+      errors := errors ++ [s!"SCREEN_DROPS_MATCH {id}"]
+  if (id.startsWith "fixed-") && (id.endsWith "-none") == embeds then
+    errors := errors ++ [s!"FIXTURE {id} embeds={embeds}"]
+  if prepared != perceived then
+    errors := errors ++ [s!"PREPARED_DIFFERS {id} prepared={prepared} unprepared={perceived}"]
+  return errors
+
+def runAtomScreen (lines : Array String) : IO UInt32 := do
+  let mut bugs := 0
+  let mut cases := 0
+  let mut embeds := 0
+  let mut screened := 0
+  let mut pairs := 0
+  for line in lines do
+    let ws := words line
+    if ws.head? == some "features" then
+      if nums ws.tail != AtomScreen.features then
+        IO.println s!"FEATURES rust={nums ws.tail} lean={AtomScreen.features}"
+        bugs := bugs + 1
+      continue
+    cases := cases + 1
+    if let [_, _, _, qb, tb, acc, cert] := (line.splitOn "|").map words then
+      pairs := pairs + acc.length / 2
+      if !cert.isEmpty then embeds := embeds + 1
+      else if !(nums qb).all ((nums tb).contains ·) then screened := screened + 1
+    for verdict in judgeAtomScreen line do
+      IO.println verdict
+      bugs := bugs + 1
+  IO.println s!"atom_screen_cases: {cases} embedding: {embeds} rejected_by_bits: {screened} accepted_pairs: {pairs}"
+  IO.println s!"BUGS: {bugs}"
+  return if cases == 0 || bugs > 0 then 1 else 0
 
 /-! ## smarts-match -/
 
@@ -1023,8 +1105,9 @@ def main (args : List String) : IO UInt32 := do
   | ["reach"] => runReach lines
   | ["screen"] => runScreen lines
   | ["screen-bonds"] => runScreenBonds lines
+  | ["atom-screen"] => runAtomScreen lines
   | ["smarts-match"] => runSmartsMatch lines
   | ["ring-atoms"] => runRingAtoms lines
   | ["cycle-basis"] => runCycleBasis lines
   | ["canon"] => runCanon lines
-  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|screen-bonds|smarts-match|ring-atoms|cycle-basis|canon|reach < cases"; return 2
+  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|screen-bonds|atom-screen|smarts-match|ring-atoms|cycle-basis|canon|reach < cases"; return 2

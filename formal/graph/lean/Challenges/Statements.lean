@@ -5,6 +5,8 @@ import Graph.Threshold
 import Graph.Reach
 import Graph.Screen
 import Graph.BondScreen
+import Graph.AtomScreen
+import Graph.Prune
 import Graph.BondMatch
 import Graph.Ring
 import Graph.CycleSpace
@@ -68,6 +70,22 @@ def optimum_attained : Prop :=
       optimum left right = ((selected f).length, (commonEdges left right f).length)) ∨
       optimum left right = (0, 0)
 
+def bond_best_ge_subgraph : Prop :=
+  ∀ (left right : LGraph) (f : List (Option Nat)) (edges : List Edge),
+    f.length = left.atoms.length →
+    (∀ x ∈ f, x ∈ choices right) →
+    (f.filterMap id).Nodup →
+    labelsAgree left right f = true →
+    edges.Sublist (commonEdges left right f) →
+    Connected (selected f) edges →
+    bondScore left (selected f).length edges.length ≤ bestBondScore left right
+
+def bond_optimum_attained : Prop :=
+  ∀ (left right : LGraph),
+    (∃ f ∈ candidates left right,
+      bondOptimum left right = ((commonEdges left right f).length, (selected f).length)) ∨
+      bondOptimum left right = (0, 0)
+
 end Maximum
 
 section Threshold
@@ -123,6 +141,30 @@ def required_present : Prop :=
     IsEmbedding Q T f → Simple Q → ∀ k ∈ required Q, k ∈ present T
 
 end BondScreen
+
+section AtomScreen
+open _root_.Graph.AtomScreen
+
+def atom_required_present : Prop :=
+  ∀ {feats : List Nat} {labels : List Label} {props : List Nat},
+    (∀ q ∈ labels, ∃ p ∈ props, p &&& q.1 = q.2 &&& q.1) →
+    ∀ k ∈ required feats labels, k ∈ offered feats props
+
+end AtomScreen
+
+section Prune
+open _root_.Graph.Reach
+
+/-- The exclude states are written out here, not taken from `Graph.Prune`. -/
+def branch_cover : Prop :=
+  ∀ (s : State) (f : Nat) {vertices : List Nat}, Growth s vertices →
+    (f ∈ vertices ∧ ∃ u, s.mapped u ∧ s.adjacent u f ∧ s.allowed u f) ∨
+    (Growth { s with allowed := fun u v => s.allowed u v ∧ ¬ (s.mapped u ∧ v = f) } vertices ∧
+      ((∀ w, s.adjacent w f → ¬ s.mapped w → s.excluded w) →
+        Growth { s with allowed := fun u v => s.allowed u v ∧ ¬ (s.mapped u ∧ v = f),
+                        excluded := fun v => s.excluded v ∨ v = f } vertices))
+
+end Prune
 
 section BondMatch
 open _root_.Graph.BondMatch

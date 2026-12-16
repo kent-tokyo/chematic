@@ -23,10 +23,14 @@ judges.
 | `lean/Graph/CanonStereo.lean` | Tetrahedral stereo on top of `Canon.lean`: configurations as frame + tag up to parity, `stereo_trans` (they compose along isomorphisms) and `sameCanonStereo_iso`. |
 | `lean/Graph/BondMatch.lean` | Exhaustive reference for SMARTS matches with single / double / any / unspecified bonds on small graphs, proved to decide the existence of a match. |
 | `lean/Graph/BondScreen.lean` | Soundness of the bond and two-bond-path bits `PreparedQuery` requires, the Rust hash, and an embedding-certificate checker. |
-| `lean/Main.lean` | `graph-check edit`, `graph-check mcs`, `graph-check screen`, `graph-check screen-bonds`, `graph-check smarts-match`, `graph-check ring-atoms`, `graph-check cycle-basis` and `graph-check canon` judge Rust results read on stdin. |
+| `lean/Graph/Prune.lean` | MCS branching: the include branch and the exclude state together cover every valid extension. |
+| `lean/Graph/AtomScreen.lean` | Soundness of the atom-label bits `PreparedQuery` requires (signature words 0..8) and the Rust hash. |
+| `lean/Main.lean` | `graph-check edit`, `graph-check mcs`, `graph-check screen`, `graph-check screen-bonds`, `graph-check atom-screen`, `graph-check smarts-match`, `graph-check ring-atoms`, `graph-check cycle-basis` and `graph-check canon` judge Rust results read on stdin. |
 | `lean/Challenges/` | Frozen statements of the main theorems and the check that the proofs match them (see [formal/README.md](../README.md)). |
 | `harness/` | Standalone Rust binary (own `[workspace]`) that runs the Rust edits / MCS and exports inputs and results. |
 | `run.sh` | Builds both and runs everything below. |
+| `mutate-mcs-prune.sh` | Plants three wrong MCS branching / bound steps into `mcs.rs` (restored on exit) and requires the exact check to catch each. |
+| `mutate-atom-screen.sh` | Plants three wrong atom-label screens into `set.rs` / `prefilter.rs` (restored on exit) and requires the check to catch each. |
 | `mutate-screen-bonds.sh` | Temporarily puts a wrong bond/path screen into `prefilter.rs` (restored on exit) and requires the check to fail (run last by `run.sh`). |
 | `mutate-smarts-match.sh` | The same for `smarts-match` in `match_vf2.rs`: an unspecified bond that also matches a double bond. |
 | `mutate-ring-atoms.sh` | The same for `ring-atoms`: `[R]` answered by the 2-core, which also keeps a chain joining two rings. |
@@ -69,6 +73,24 @@ and `Quot.sound`). No Mathlib.
   every connected subgraph of the common edges for a valid correspondence,
   and `optimum_attained` shows the computed score is attained by a candidate
   or is the empty result.
+  `bond_best_ge_subgraph` and `bond_optimum_attained` are the same two
+  facts for the bond-first objective (common bonds first, then atoms; RDKit
+  `FindMCS`'s default and `McsObjective::BondCount`).
+
+* MCS branching (`Prune.lean`). At each node the search explores an include
+  branch (the frontier atom `f` mapped along an edge from the mapping, every
+  target atom tried), then continues with the edges from the mapping to `f`
+  dropped and, for the atom objective, `f` excluded once every unmapped
+  neighbour joined by an allowed bond is excluded. On the `Graph.Reach`
+  model (a `Growth` is a connected extension of the mapping, `adjacent` its
+  common edges), `branch_cover` proves that every valid extension of the node
+  is covered by the include branch or stays valid in the exclude state:
+  `growth_split` for the edges, `exclude_atom_safe` for the atom (no
+  extension of the dropped state can attach `f`). It holds for any
+  objective, comparator or option, since those only change which pairs are
+  `adjacent`. With the bounds of `Graph.Reach` this is the argument that
+  pruning never loses an optimum; the recursion of `grow` itself is not
+  modelled. Excluding `f` unconditionally was the #1371 bug.
 
 * SMARTS screens. `implied_sound` proves that an implied element is necessary
   for any atom that satisfies the modeled predicate. `passes_of_fits` proves
@@ -148,6 +170,20 @@ and `Quot.sound`). No Mathlib.
   where `PreparedQuery` says no. Atomic number 0 (`*` targets, `#0` queries)
   sets no bit on either side.
 
+* SMARTS atom-label screen (`AtomScreen.lean`). `PreparedQuery` also gives
+  each query atom a label `(mask, value)`: the fields its top-level
+  conjunction pins (element, aromatic flag, charge, hydrogen count, degree;
+  branches under `,` and `!` pin nothing), and each target atom a property
+  word with every field filled in. For each of eight feature masks a query
+  atom whose mask covers the feature requires the key (feature index, value
+  under the feature); every target atom offers its keys for all eight. A
+  query atom is `Consistent` with a target atom when the pinned fields agree.
+  `required_present` proves that if every query atom is consistent with some
+  target atom (in particular with its image under any match), every required
+  key is offered; `bits_present` lifts this to any hash. That the label is a
+  necessary condition of the atom predicate is not proved (the SMARTS
+  evaluator is not modelled); it is checked on Rust, below.
+
 * Threshold MCS. `threshold_pair_maximum` proves that the maximum of
   three attained pairwise maxima bounds every candidate valid in at least one
   pair. `rankSize_le_iff` proves that the shared score preserves atom-first,
@@ -184,8 +220,16 @@ and `Quot.sound`). No Mathlib.
   with equal element labels and includes every pairwise compatible bond.
   Adding such bonds preserves connectivity and can only improve the
   atom-first, bond-second score. The checker compares both Rust input orders
-  with that exact score when a run reports `Exhaustive`. It also exercises
+  with that exact score when a run reports `Exhaustive`. Runs `bonds-ab` and
+  `bonds-ba` use `McsObjective::BondCount` (element and exact-order
+  comparators) and are compared with the bond-first optimum
+  (`NON_OPTIMAL_BONDS`). It also exercises
   the limited outcome, where it checks connectivity and embeddings.
+  2026-12-16: 3 seeds × 5,000 pairs, 67,016 exhaustive runs (about a third
+  bond-first), 0 failures. `mutate-mcs-prune.sh` plants three bugs in
+  `mcs.rs`, each caught: the frontier atom always excluded (#1371), the bond
+  objective excluding it too, and a bond-count bound that prunes a branch
+  one bond better than the best.
   The reduced #1371 fixture yields 3 atoms and 2 bonds with the pre-fix
   Rust search in the first order. The Lean reference and fixed search yield
   4 atoms and 3 bonds.
@@ -324,6 +368,32 @@ and `Quot.sound`). No Mathlib.
   direction (`ONC` query vs `CNO` target) does not, which is why both are
   fixed cases.
 
+* SMARTS atom-label screen. `graph-check atom-screen` recomputes the
+  atom-label bits from Rust's exported labels and property words with the
+  proved key functions and the same `u64` hash as `prefilter.rs`, and
+  requires `query_atom_label_signature` and `target_atom_label_signature` to
+  be exactly those bits (`QUERY_BITS`, `TARGET_BITS`); the feature masks must
+  equal the Lean list. For every target atom the predicate of each query atom
+  accepts on its own (a one-atom query run by the Rust matcher), the label
+  must be `Consistent` with the target's property word
+  (`LABEL_NOT_NECESSARY`). This is the hypothesis of the theorem, so when the
+  query embeds (its first match uses accepted pairs only), Rust's query bits
+  must be among its target bits (`SCREEN_DROPS_MATCH`), and `PreparedQuery`
+  must agree with the unprepared matcher (`PREPARED_DIFFERS`). Inputs: 22
+  fixed cases (negative and +2 charges, `+0`, H counts with explicit and
+  isotopic H neighbours, degree, aromatic and aliphatic symbols, wildcard
+  targets, a contradiction, `,` and `!` that pin nothing, all fields at
+  once, two-atom queries), random queries of up to four atoms built from 16
+  small targets (1–4 primitives joined by `&` or `;`, sometimes an `,`
+  alternative, non-label primitives such as `R`, `X2`, `v4`, values exact or
+  jittered, and atoms of one target screened against another), and ChEMBL /
+  RDKit-split molecules with planted queries of up to six atoms.
+  2026-12-16: 40,044 generated and 7,000 real cases (23,422 embedding, 10,872
+  rejected by the bits), 438,600 accepted atom pairs, 0 failures.
+  `mutate-atom-screen.sh` plants three bugs, each caught: `[H<n>]` pins the
+  degree field, target hydrogen counts leave out explicit H neighbours, and a
+  query requires a key for a feature its mask covers only in part.
+
 **Not covered:** chemistry of the edits (valence, implicit H, whether a frame
 still describes the same parity after a neighbour is removed); threshold optimality outside the tested triples; the Rust
 implementation itself (it is tested, not proved); MCS optimality for inputs larger than six atoms or non-default options; MCS
@@ -334,7 +404,7 @@ and leave recursive queries, rings, and stereochemistry to their existing tests.
 
 Verdicts that fail the run: edit `MISMATCH`, `BAD_INPUT`; MCS `INVALID_EMBEDDING`,
 `NO_EMBEDDING`, `SMARTS_*`, `NOT_SIMPLE`, `UNDERSIZED`, `NOT_INVARIANT`,
-reachability `REACH_MISMATCH`, `REACH_CERTIFICATE`; and for exact cases `NON_OPTIMAL`, `DISCONNECTED`, `UNSUPPORTED_QUERY` and
+reachability `REACH_MISMATCH`, `REACH_CERTIFICATE`; and for exact cases `NON_OPTIMAL`, `NON_OPTIMAL_BONDS`, `DISCONNECTED`, `UNSUPPORTED_QUERY` and
 `INVALID_DEFAULT_QUERY`. Screen failures report `SCREEN_MATCH`,
 `REQUIRED_MASK`, `PRESENCE_MASK` or `BAD_INPUT`; bond-screen failures report
 `QUERY_BITS`, `TARGET_BITS`, `NO_EMBEDDING`, `FIXTURE`, `SCREEN_DROPS_MATCH`,
