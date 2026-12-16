@@ -3,31 +3,39 @@ on:
   push:
     branches: [claude/3d-macos-test-probe]
 permissions:
-  contents: read
+  contents: write
 jobs:
-  rdkit:
+  rdkit-ref:
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
-      - name: RDKit random-coords embed on macOS arm64
-        run: |
+      - run: python -m pip install --require-hashes -r .github/requirements/maturin-rdkit-2026.9.3.txt
+      - run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          python -m pip install dist/chematic-*.whl
+      - run: |
+          python scripts/validation/rdkit_3d_platform_parity.py --sample 500 --keep 500 \
+            --reference ref-macos.json --output parity-macos.json | tee parity.txt
           python - <<'PY'
-          import platform, json
-          from rdkit import Chem, rdBase
+          import json, platform
+          from rdkit import Chem
           from rdkit.Chem import AllChem
-          print(platform.platform(), rdBase.rdkitVersion)
+          out = {}
           for smi in ["C[C@H](O)CC#N"]:
               m = Chem.AddHs(Chem.MolFromSmiles(smi))
               p = AllChem.ETKDGv3(); p.randomSeed = 42; p.useRandomCoords = True
-              print("status", AllChem.EmbedMolecule(m, p))
-              print("RANDOM", json.dumps(m.GetConformer().GetPositions().tolist()))
-              m2 = Chem.AddHs(Chem.MolFromSmiles(smi))
-              p = AllChem.ETKDGv3(); p.randomSeed = 42
-              AllChem.EmbedMolecule(m2, p)
-              print("DEFAULT", json.dumps(m2.GetConformer().GetPositions().tolist()))
+              AllChem.EmbedMolecule(m, p)
+              out[smi] = m.GetConformer().GetPositions().tolist()
+          json.dump(out, open("random-coords-macos.json", "w"))
           PY
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898+github-actions[bot]@users.noreply.github.com'
+          git checkout -b "bench/macos-rdkit-ref-${GITHUB_RUN_ID}"
+          mkdir -p macref && gzip -c ref-macos.json > macref/ref-macos.json.gz && mv parity-macos.json random-coords-macos.json macref/
+          git add macref && git commit -qm "macOS RDKit reference (run ${GITHUB_RUN_ID})"
+          git push origin "bench/macos-rdkit-ref-${GITHUB_RUN_ID}"
