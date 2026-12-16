@@ -51,6 +51,7 @@
       "imports": [
         "Kekule.Spec",
         "Kekule.Search",
+        "Kekule.RoundTrip",
         "Challenges.Check"
       ]
     },
@@ -83,7 +84,8 @@
     "smarts": "SMARTS screens and matching",
     "ring": "Ring atoms ([R])",
     "fpsearch": "Fingerprint similarity search pruning and ranking",
-    "cyclebasis": "Ring perception (SSSR as a cycle basis)"
+    "cyclebasis": "Ring perception (SSSR as a cycle basis)",
+    "aromaticity": "Aromatize/kekulize round trip (valence-preserving bond assignment)"
   },
   "theorems": [
     {
@@ -1239,6 +1241,64 @@
       "evidence": [
         "formal/graph/run.sh",
         "formal/graph/mutate-cycle-basis.sh"
+      ]
+    },
+    {
+      "id": "roundtrip.round_trip_sound",
+      "declaration": "Kekule.RoundTrip.roundTrip_sound",
+      "project": "kekule",
+      "file": "Kekule/RoundTrip.lean",
+      "role": "main",
+      "area": "aromaticity",
+      "claim": "A round trip that passes the check keeps every atom's valence, hydrogens and charge, changes only aromatic bonds, and its aromatic double bonds form a Kekulé assignment covering exactly the atoms that had one before.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/kekulization.rs",
+        "crates/chematic-perception/src/aromaticity.rs"
+      ],
+      "evidence": [
+        "formal/kekule/run.sh",
+        "formal/kekule/mutate-roundtrip.sh"
+      ],
+      "comparator": "Challenges.Kekule.roundTrip_sound"
+    },
+    {
+      "id": "roundtrip.val_dbl",
+      "declaration": "Kekule.RoundTrip.val_dbl",
+      "project": "kekule",
+      "file": "Kekule/RoundTrip.lean",
+      "role": "supporting",
+      "area": "aromaticity",
+      "claim": "At every atom, the change in bond-order sum equals the change in the number of aromatic double bonds.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/kekulization.rs",
+        "crates/chematic-perception/src/aromaticity.rs"
+      ],
+      "evidence": [
+        "formal/kekule/run.sh",
+        "formal/kekule/mutate-roundtrip.sh"
+      ]
+    },
+    {
+      "id": "roundtrip.doubles_pairwise",
+      "declaration": "Kekule.RoundTrip.doubles_pairwise",
+      "project": "kekule",
+      "file": "Kekule/RoundTrip.lean",
+      "role": "supporting",
+      "area": "aromaticity",
+      "claim": "If no atom has two aromatic double bonds, the aromatic double bonds share no atom.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/kekulization.rs",
+        "crates/chematic-perception/src/aromaticity.rs"
+      ],
+      "evidence": [
+        "formal/kekule/run.sh",
+        "formal/kekule/mutate-roundtrip.sh"
       ]
     }
   ],

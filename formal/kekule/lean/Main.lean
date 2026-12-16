@@ -1,4 +1,5 @@
 import Kekule.Search
+import Kekule.RoundTrip
 /-!
 # Differential checker
 
@@ -81,10 +82,77 @@ partial def loop (h : IO.FS.Stream) (cur : Case) (counts : Array Nat) : IO (Arra
   else
     loop h (parseLine cur line) counts
 
-def main : IO UInt32 := do
+/-! ## roundtrip
+
+One line per molecule:
+
+    id | hB... | hA... | cB... | cA... | u v before arom after ...
+    id | ERR                      (Rust kekulize failed after aromatize: a bug)
+    id | ERR_INVALID_VALENCE      (the same, but the input already broke the
+                                   valence rules: counted, not a failure)
+
+where `hB`/`hA` are hydrogen counts and `cB`/`cA` charges per atom before
+and after, and each bond gives its atoms, its order before, `1` if
+aromaticity perception marked it aromatic, and its order after. The verdict
+is `RoundTrip.checkRoundTrip` (proved sound by `roundTrip_sound`). -/
+
+def parseRBonds : List Nat → Option (List RoundTrip.RBond)
+  | [] => some []
+  | u :: v :: b :: a :: c :: rest => do
+    return { u, v, before := b, arom := a == 1, after := c } :: (← parseRBonds rest)
+  | _ => none
+
+def ints (ws : List String) : List Int := ws.filterMap String.toInt?
+
+def words (s : String) : List String := (s.trimAscii.toString.splitOn " ").filter (· ≠ "")
+
+open RoundTrip in
+def judgeRoundTrip (line : String) : Except String (Option Nat) := do
+  match line.splitOn "|" with
+  | [id, err] =>
+    if (words err) == ["ERR"] then throw s!"ROUNDTRIP_ERR {(words id).headD ""}"
+    if (words err) == ["ERR_INVALID_VALENCE"] then return none
+    throw s!"BAD_INPUT {line}"
+  | [id, hB, hA, cB, cA, bonds] =>
+    let id := (words id).headD ""
+    let some bs := parseRBonds (nums (words bonds)) | throw s!"BAD_INPUT {id}"
+    if checkRoundTrip bs (nums (words hB)) (nums (words hA)) (ints (words cB)) (ints (words cA)) then
+      return some (bs.filter (·.arom)).length
+    -- Say what failed.
+    let bad := (atomsOf bs).eraseDups.filter fun v =>
+      val RBond.before bs v != val RBond.after bs v || dbl RBond.before bs v > 1
+    let changed := bs.filter (fun b => !bondOk b)
+    throw s!"INVALID_ROUNDTRIP {id} atoms={bad} bonds={changed.map RBond.edge}"
+  | _ => throw s!"BAD_INPUT {line}"
+
+def runRoundTrip (h : IO.FS.Stream) : IO UInt32 := do
+  let mut cases := 0
+  let mut aromatic := 0
+  let mut bugs := 0
+  let mut invalid := 0
+  repeat
+    let line ← h.getLine
+    if line.isEmpty then break
+    if line.trimAscii.isEmpty then continue
+    cases := cases + 1
+    match judgeRoundTrip line with
+    | .ok (some k) => aromatic := aromatic + k
+    | .ok none => invalid := invalid + 1
+    | .error e => IO.println e; bugs := bugs + 1
+  IO.println s!"roundtrip_cases: {cases} aromatic_bonds: {aromatic} err_on_invalid_valence_input: {invalid}"
+  IO.println s!"BUGS: {bugs}"
+  return if cases == 0 || bugs > 0 then 1 else 0
+
+def runKekule : IO UInt32 := do
   let counts ← loop (← IO.getStdin) {} #[0, 0, 0, 0, 0, 0, 0]
   let names := #["pass", "pass_relaxed", "pass_err", "heuristic_deviation",
     "INVALID_OUTPUT", "COMPLETENESS_BUG", "BAD_INPUT"]
   for i in [0:names.size] do
     IO.println s!"{names[i]!}: {counts[i]!}"
   return if counts[4]! + counts[5]! + counts[6]! > 0 then 1 else 0
+
+def main (args : List String) : IO UInt32 := do
+  match args with
+  | [] => runKekule
+  | ["roundtrip"] => runRoundTrip (← IO.getStdin)
+  | _ => IO.eprintln "usage: kekule-check [roundtrip] < cases"; return 2

@@ -10,10 +10,12 @@ specification pays for itself on one chematic kernel before doing more.
 | --- | --- |
 | `lean/Kekule/Spec.lean` | The specification `IsKekule E S D` (double bonds are aromatic bonds, no atom gets two, every must-match atom gets one) and an executable checker, with `checkKekule_iff`: the checker decides exactly the specification. |
 | `lean/Kekule/Search.lean` | A deliberately simple backtracking reference `search`, with `search_sound`, `search_complete` and `search_none_iff`: it returns `none` **iff** no Kekulé assignment exists. |
-| `lean/Main.lean` | `kekule-check`: reads cases on stdin and judges each Rust result. |
+| `lean/Kekule/RoundTrip.lean` | The aromatize → kekulize round trip as a bond assignment: `checkRoundTrip` and `roundTrip_sound` (valence preserved at every atom, and the new aromatic double bonds are a Kekulé assignment covering exactly the atoms that had one). |
+| `lean/Main.lean` | `kekule-check`: reads cases on stdin and judges each Rust result; `kekule-check roundtrip` judges round trips. |
 | `lean/Challenges/` | Frozen statements of the main theorems and the check that the proofs match them (see [formal/README.md](../README.md)). |
 | `harness/` | Standalone Rust binary (own `[workspace]`) that runs `kekulize` / `kekulize_with` and exports inputs and results. |
 | `run.sh` | Builds both and runs random graphs plus the repository's SMILES corpora. |
+| `mutate-roundtrip.sh` | Plants two wrong must-match rules in `kekulization.rs` (restored on exit) and requires the round-trip check to fail. |
 
 All theorems are proved with no `sorry`; `#print axioms` reports only Lean's
 standard `propext`, `Classical.choice`, `Quot.sound`. No Mathlib dependency.
@@ -69,3 +71,41 @@ KEKULE_RANDOM_CASES=50000 formal/kekule/run.sh   # quicker
   rejects such ring closures.
 * Upgrading Lean 4.25.0 -> 4.29.1 needed no proof changes; only two
   deprecated `String.trim` calls in `Main.lean`.
+
+## Round trip: valence-preserving bond assignment (2026-12-16)
+
+The checks above take the must-match set from Rust. The round trip judges
+the chemistry too, without a model of it: a molecule in Kekulé form
+(`before`; aromatic SMILES are kekulized first) is aromatized
+(`chematic_perception::aromatize`) and kekulized again (`after`). For each
+bond the harness exports its order before, whether perception marked it
+aromatic, and its order after; for each atom its hydrogen count and charge
+before and after.
+
+`RoundTrip.checkRoundTrip` requires: non-aromatic bonds keep their order,
+aromatic bonds were and are single or double, hydrogens and charges are
+unchanged, every atom's bond-order sum is unchanged, and before no atom had
+two aromatic double bonds. `roundTrip_sound` proves that a passing round
+trip changes only aromatic bonds, keeps every valence, and that its
+aromatic double bonds are a Kekulé assignment (`IsKekule`) of the aromatic
+bonds covering **exactly** the atoms that had an aromatic double bond
+before: aromaticity perception plus kekulization only move double bonds
+around rings. Which rings are aromatic (Hückel rules) is **not** modelled;
+a ring Rust leaves non-aromatic is simply unchanged.
+
+Verdicts that fail the run: `INVALID_ROUNDTRIP` (with the atoms and bonds
+that broke the check), `ROUNDTRIP_ERR` (Rust could not kekulize what it had
+just aromatized, although the input is a Kekulé structure of it),
+`BAD_INPUT`. `ERR_INVALID_VALENCE` (the same failure on an input that
+already breaks `validate_valence`, e.g. a carbon with five bonds in
+`stress-v1.smi`) is counted but does not fail.
+
+Results: 32,412 molecules from the 7 corpora (417,914 aromatic bonds) and
+16,848 random fused all-carbon systems (2 seeds × 50,000 graphs; the rest
+are not perceived aromatic): **0 failures**; 2 stress-corpus inputs with
+`C(=[H])` hit `ERR_INVALID_VALENCE`. `mutate-roundtrip.sh` makes the
+exocyclic-double-bond atom of 2-pyridone, and then the N of N-substituted
+pyrroles, take a ring double bond; the plain `kekule-check` cannot see
+either (it takes the must set as input), the round trip catches both
+(39 and 34 failing ChEMBL molecules). Adds about 45 s plus two incremental
+rebuilds of `chematic-core`.

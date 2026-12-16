@@ -5,3 +5,6 @@ Kekule.checkKekule_iff 8b383f09a6f55694 8
 Kekule.search_sound 3ac52aa8decd7442 10
 Kekule.search_complete ffd20e5a633eb089 12
 Kekule.search_none_iff b68a748893e1f178 11
+Kekule.RoundTrip.roundTrip_sound 2f8e9c3822d2e3b2 21
+Kekule.RoundTrip.val_dbl 2962e39c7b01c177 14
+Kekule.RoundTrip.doubles_pairwise ed949f075129fc13 13

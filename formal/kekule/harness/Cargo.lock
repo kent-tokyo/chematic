@@ -4,11 +4,11 @@ version = 4
 
 [[package]]
 name = "chematic-core"
-version = "1.2.5"
+version = "1.3.7"
 
 [[package]]
 name = "chematic-perception"
-version = "1.2.5"
+version = "1.3.7"
 dependencies = [
  "chematic-core",
  "rustc-hash",
@@ -17,7 +17,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-smiles"
-version = "1.2.5"
+version = "1.3.7"
 dependencies = [
  "chematic-core",
  "chematic-perception",
