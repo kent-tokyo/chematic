@@ -1,0 +1,7 @@
+# Statement hashes for formal/catalog.json (see formal/README.md).
+# <declaration> <hash of statement + project definitions it uses> <number of definitions>
+# Regenerate with: AUDIT_UPDATE=1 formal/audit.sh kekule
+Kekule.checkKekule_iff 8b383f09a6f55694 8
+Kekule.search_sound 3ac52aa8decd7442 10
+Kekule.search_complete ffd20e5a633eb089 12
+Kekule.search_none_iff b68a748893e1f178 11

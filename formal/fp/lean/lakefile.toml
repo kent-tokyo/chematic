@@ -1,0 +1,14 @@
+name = "fp"
+version = "0.1.0"
+defaultTargets = ["fp-check", "Challenges"]
+
+[[lean_lib]]
+name = "Fp"
+
+[[lean_exe]]
+name = "fp-check"
+root = "Main"
+
+[[lean_lib]]
+name = "Challenges"
+globs = ["Challenges.+"]

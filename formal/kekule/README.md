@@ -11,6 +11,7 @@ specification pays for itself on one chematic kernel before doing more.
 | `lean/Kekule/Spec.lean` | The specification `IsKekule E S D` (double bonds are aromatic bonds, no atom gets two, every must-match atom gets one) and an executable checker, with `checkKekule_iff`: the checker decides exactly the specification. |
 | `lean/Kekule/Search.lean` | A deliberately simple backtracking reference `search`, with `search_sound`, `search_complete` and `search_none_iff`: it returns `none` **iff** no Kekulé assignment exists. |
 | `lean/Main.lean` | `kekule-check`: reads cases on stdin and judges each Rust result. |
+| `lean/Challenges/` | Frozen statements of the main theorems and the check that the proofs match them (see [formal/README.md](../README.md)). |
 | `harness/` | Standalone Rust binary (own `[workspace]`) that runs `kekulize` / `kekulize_with` and exports inputs and results. |
 | `run.sh` | Builds both and runs random graphs plus the repository's SMILES corpora. |
 
