@@ -61,3 +61,31 @@ fn implicit_h_centre_is_not_wedged_on_the_stem_of_a_t() {
         }
     }
 }
+
+/// A double bond made stereogenic only by a stereocentre across a ring
+/// (no CIP label on its own ends) is drawn as its markers declare; without
+/// markers it is written "either", so a fresh layout claims no isomer.
+#[test]
+fn ez_across_a_ring_is_drawn_as_declared_or_marked_either() {
+    let declared = chematic_smiles::parse("C/C=C1\\CC[C@H](C)CC1").unwrap();
+    let drawing = stereo_depiction(&declared, &[]);
+    let db = declared
+        .bonds()
+        .find(|(_, b)| b.order == BondOrder::Double)
+        .map(|(bi, _)| bi)
+        .unwrap();
+    assert_eq!(ez_drawn_as_declared(&declared, &drawing.coords, db), Some(true));
+    assert!(!drawing.unspecified_double_bonds.contains(&db));
+
+    let open = chematic_smiles::parse("CC=C1CC[C@H](C)CC1").unwrap();
+    let drawing = stereo_depiction(&open, &[]);
+    let db = open
+        .bonds()
+        .find(|(_, b)| b.order == BondOrder::Double)
+        .map(|(bi, _)| bi)
+        .unwrap();
+    assert!(drawing.unspecified_double_bonds.contains(&db));
+    // Without a stereo element on the ring the two branches are equal.
+    let plain = chematic_smiles::parse("CC=C1CCCCC1").unwrap();
+    assert!(undeclared_stereo_double_bonds(&plain).is_empty());
+}

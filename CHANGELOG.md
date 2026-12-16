@@ -10,6 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Drawings written with chematic's own layout (MOL V2000/V3000, CDXML,
+  `convert_format`): a double bond made stereogenic only by a stereocentre
+  or another double bond across a ring (`C/C=C1\CC[C@H](C)CC1`) is now
+  drawn as its `/` `\` markers declare, and written "either" (wavy in
+  CDXML) when it has none. Before, the fresh layout drew it in an arbitrary
+  geometry that readers took as E or Z. On the CIP Validation Suite hard
+  cases (276 structures, 6,378 conversions), silent E/Z or R/S inversions
+  52 → 25.
 - Ring augmentation for aromaticity perception adds at most 128 rings to the
   SSSR, so it returns on dense ring systems (a complete bipartite graph, or a
   misread bond table read as MOL) instead of growing through every cycle of

@@ -2,6 +2,59 @@
 
 use super::{AtomIdx, BondIdx, BondOrder, HashMap, Molecule, in_ring_smaller_than};
 
+/// Whether both ends of the double bond `bond` carry a `/`/`\\` marker, so
+/// its E/Z is declared even when no CIP label could be given (a double bond
+/// made stereogenic only by a stereocentre across a ring,
+/// `C/C=C1\\CC[C@H](C)CC1`).
+pub(super) fn declared_by_markers(mol: &Molecule, bond: BondIdx) -> bool {
+    let b = mol.bond(bond);
+    super::marked_substituent(mol, b.atom1, b.atom2).is_some()
+        && super::marked_substituent(mol, b.atom2, b.atom1).is_some()
+}
+
+/// Whether the two equal substituents `s0`, `s1` of `end` close a ring
+/// through `end` whose atoms (or their branches) hold another stereo
+/// element: a stereocentre, or a double bond outside small rings. Such an
+/// element tells the two ring branches apart (the E/Z of
+/// `CC=C1CC[C@H](C)CC1`, or of two exocyclic double bonds on one ring).
+fn ring_branches_told_apart(
+    mol: &Molecule,
+    end: AtomIdx,
+    s0: AtomIdx,
+    s1: AtomIdx,
+    db: BondIdx,
+) -> bool {
+    let mut seen = vec![false; mol.atom_count()];
+    seen[end.0 as usize] = true;
+    seen[s0.0 as usize] = true;
+    let mut stack = vec![s0];
+    let mut closes = false;
+    let mut stereo = false;
+    while let Some(a) = stack.pop() {
+        if a == s1 {
+            closes = true;
+        }
+        if mol.atom(a).chirality.is_tetrahedral() {
+            stereo = true;
+        }
+        for (nb, bi) in mol.neighbors(a) {
+            let bond = mol.bond(bi);
+            if bi != db
+                && bond.order == BondOrder::Double
+                && !(mol.atom(bond.atom1).aromatic && mol.atom(bond.atom2).aromatic)
+                && !in_ring_smaller_than(mol, bi, 8)
+            {
+                stereo = true;
+            }
+            if !seen[nb.0 as usize] {
+                seen[nb.0 as usize] = true;
+                stack.push(nb);
+            }
+        }
+    }
+    closes && stereo
+}
+
 /// Store only the two substituents that a qualifying end can have, while
 /// counting all neighbors exactly as the original unbounded Vec did.
 fn end_subs(
@@ -35,7 +88,7 @@ pub(super) fn unspecified_double_bonds(
     declared: &HashMap<BondIdx, chematic_core::atom::CipCode>,
 ) -> Vec<BondIdx> {
     let classes = std::cell::OnceCell::new();
-    let distinct = |subs: &[AtomIdx]| {
+    let distinct = |end: AtomIdx, db: BondIdx, subs: &[AtomIdx]| {
         // Atom-map numbers tell otherwise equal substituents apart, as
         // they do for readers that perceive stereo from a mapped drawing.
         // Stereocentres (for example the two mirror-image bridgeheads on an
@@ -44,6 +97,7 @@ pub(super) fn unspecified_double_bonds(
         subs.len() < 2
             || mol.atom(subs[0]).atom_map != mol.atom(subs[1]).atom_map
             || subs.iter().any(|&s| mol.atom(s).chirality.is_tetrahedral())
+            || ring_branches_told_apart(mol, end, subs[0], subs[1], db)
             || {
                 let classes =
                     classes.get_or_init(|| chematic_smiles::topological_equivalence_classes(mol));
@@ -55,6 +109,7 @@ pub(super) fn unspecified_double_bonds(
         .filter(|&(bi, b)| {
             if b.order != BondOrder::Double
                 || declared.contains_key(&bi)
+                || declared_by_markers(mol, bi)
                 || (mol.atom(b.atom1).aromatic && mol.atom(b.atom2).aromatic)
             {
                 return false;
@@ -65,7 +120,9 @@ pub(super) fn unspecified_double_bonds(
             ) else {
                 return false;
             };
-            !in_ring_smaller_than(mol, bi, 8) && distinct(&s1[..n1]) && distinct(&s2[..n2])
+            !in_ring_smaller_than(mol, bi, 8)
+                && distinct(b.atom1, bi, &s1[..n1])
+                && distinct(b.atom2, bi, &s2[..n2])
         })
         .map(|(bi, _)| bi)
         .collect();

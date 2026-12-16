@@ -1070,18 +1070,24 @@ fn is_b_tag(line: &str) -> bool {
 /// (14.4-point bonds), since atoms all at the origin cannot carry wedges.
 pub fn write_cdxml(mol: &Molecule, coords: &[(f64, f64)]) -> String {
     let laid_out;
-    let coords = if coords.is_empty()
+    let drawn;
+    let (mol, coords) = if coords.is_empty()
         && mol.atom_count() > 0
         && crate::stereo_depiction::needs_stereo_depiction(mol)
     {
+        // chematic's own layout, as the format hub draws it: double bonds
+        // that could carry E/Z but declare none are marked unspecified
+        // (written wavy), so readers do not take the layout as stereo.
+        let (m, points) = crate::stereo_depiction::drawn(mol, None);
+        drawn = m;
         // Å, y up -> CDXML points (14.4 pt bonds for 1.5 Å), y down.
-        laid_out = crate::stereo_depiction::mol_block_coords(mol)
+        laid_out = points
             .into_iter()
             .map(|(x, y)| (x * 9.6, -y * 9.6))
             .collect::<Vec<_>>();
-        &laid_out[..]
+        (&drawn, &laid_out[..])
     } else {
-        coords
+        (mol, coords)
     };
     let mut out =
         String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<CDXML>\n<page>\n<fragment>\n");

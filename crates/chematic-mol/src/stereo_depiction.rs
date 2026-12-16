@@ -519,6 +519,14 @@ fn depict_double_bonds(
 ) -> (HashMap<BondIdx, chematic_core::atom::CipCode>, Vec<BondIdx>) {
     let target = ez_labels(mol);
     let mut bonds: Vec<BondIdx> = target.keys().copied().collect();
+    // Declared by markers but without a CIP label (E/Z set only by a
+    // stereocentre across a ring): draw the declared geometry too.
+    bonds.extend(mol.bonds().map(|(bi, _)| bi).filter(|&bi| {
+        mol.bond(bi).order == BondOrder::Double
+            && !target.contains_key(&bi)
+            && !in_ring_smaller_than(mol, bi, 8)
+            && unspecified::declared_by_markers(mol, bi)
+    }));
     bonds.sort_by_key(|bond| bond.0);
     for &bond in &bonds {
         if given || ez_drawn_as_declared(mol, &out.coords, bond) != Some(false) {
