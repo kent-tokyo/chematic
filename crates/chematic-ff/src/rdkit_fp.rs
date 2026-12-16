@@ -15,14 +15,21 @@
 //! iterations fused; the code at those loops says so and tests
 //! [`RDKIT_FMA`] directly.
 //!
-//! The choice applies to every `aarch64` target. Building with
+//! The choice applies to Apple `aarch64` targets. The Linux aarch64 wheels
+//! are built with GCC, whose default contraction (`-ffp-contract=fast`)
+//! fuses across statements after optimization; chematic does not reproduce
+//! that, so Linux and Windows arm64 use separately rounded arithmetic and
+//! match those wheels only within tolerance. Building with
 //! `RUSTFLAGS="--cfg rdkit_fma_sim"` selects it on any target so the arm64
 //! arithmetic can be checked on an x86-64 host (`f64::mul_add` is exact
 //! there too, only slower).
 
 /// Whether RDKit-compatible arithmetic fuses multiply-adds like clang's
 /// `-ffp-contract=on` on arm64.
-pub const RDKIT_FMA: bool = cfg!(any(target_arch = "aarch64", rdkit_fma_sim));
+pub const RDKIT_FMA: bool = cfg!(any(
+    all(target_arch = "aarch64", target_vendor = "apple"),
+    rdkit_fma_sim
+));
 
 /// `a * b + c` as RDKit's wheel for this target computes it: one rounding
 /// when [`RDKIT_FMA`] is set, two otherwise.
