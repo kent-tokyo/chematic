@@ -15,10 +15,10 @@ jobs:
           python-version: '3.12'
       - run: |
           python -c "import platform; print(platform.platform())"
-          python tmpprobe/applelibm.py tmpprobe/libm_missing.txt libm_table.txt
-          wc -l libm_table.txt
+          python tmpprobe/applelibm.py tmpprobe/libm_missing.txt libm_table.tsv
+          wc -l libm_table.tsv
           git config user.name 'github-actions[bot]'
           git config user.email '41898+github-actions[bot]@users.noreply.github.com'
           git checkout -b "bench/applelibm-${GITHUB_RUN_ID}"
-          git add libm_table.txt && git commit -qm "Apple libm table (run ${GITHUB_RUN_ID})"
+          git add -f libm_table.tsv && git commit -qm "Apple libm table (run ${GITHUB_RUN_ID})"
           git push origin "bench/applelibm-${GITHUB_RUN_ID}"
