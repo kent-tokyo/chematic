@@ -221,6 +221,52 @@ pub fn target_bond_path_signature(mol: &Molecule) -> [u64; 16] {
     std::array::from_fn(|word| signature[8 + word])
 }
 
+/// Atom labels `(mask, value)` that [`PreparedQuery`] screens on, one per
+/// query atom: the fields its top-level conjunction pins. Exposed for the Lean
+/// check in `formal/graph`; not a stable API.
+#[doc(hidden)]
+pub fn query_atom_labels(query: &QueryMolecule) -> Vec<(u64, u64)> {
+    query
+        .atoms
+        .iter()
+        .map(|atom| {
+            let (mask, value, _) = super::set::atom_label(&atom.query);
+            (mask, value)
+        })
+        .collect()
+}
+
+/// Property word of each target atom, in the format of
+/// [`query_atom_labels`]. Not a stable API.
+#[doc(hidden)]
+pub fn target_atom_props(mol: &Molecule) -> Vec<u64> {
+    mol.atoms()
+        .map(|(idx, _)| super::set::target_props(mol, idx))
+        .collect()
+}
+
+/// Feature masks the atom-label words hash, in index order. Not a stable API.
+#[doc(hidden)]
+pub fn atom_label_features() -> [u64; 8] {
+    FEATURE_MASKS
+}
+
+/// Atom-label words (internal signature words 0..8) that [`PreparedQuery`]
+/// requires of a target. Not a stable API.
+#[doc(hidden)]
+pub fn query_atom_label_signature(query: &QueryMolecule) -> [u64; 8] {
+    let signature = query_atom_signature(query);
+    std::array::from_fn(|word| signature[word])
+}
+
+/// Atom-label words a target offers, in the format of
+/// [`query_atom_label_signature`]. Not a stable API.
+#[doc(hidden)]
+pub fn target_atom_label_signature(mol: &Molecule) -> [u64; 8] {
+    let signature = target_atom_signature(mol).signature;
+    std::array::from_fn(|word| signature[word])
+}
+
 pub(super) struct TargetFeatures {
     pub signature: [u64; 24],
     pub atom_props: std::sync::Arc<Vec<u64>>,

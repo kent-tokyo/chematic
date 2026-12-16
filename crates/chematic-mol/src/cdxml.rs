@@ -1070,18 +1070,24 @@ fn is_b_tag(line: &str) -> bool {
 /// (14.4-point bonds), since atoms all at the origin cannot carry wedges.
 pub fn write_cdxml(mol: &Molecule, coords: &[(f64, f64)]) -> String {
     let laid_out;
-    let coords = if coords.is_empty()
+    let drawn;
+    let (mol, coords) = if coords.is_empty()
         && mol.atom_count() > 0
         && crate::stereo_depiction::needs_stereo_depiction(mol)
     {
+        // chematic's own layout, as the format hub draws it: double bonds
+        // that could carry E/Z but declare none are marked unspecified
+        // (written wavy), so readers do not take the layout as stereo.
+        let (m, points) = crate::stereo_depiction::drawn(mol, None);
+        drawn = m;
         // Å, y up -> CDXML points (14.4 pt bonds for 1.5 Å), y down.
-        laid_out = crate::stereo_depiction::mol_block_coords(mol)
+        laid_out = points
             .into_iter()
             .map(|(x, y)| (x * 9.6, -y * 9.6))
             .collect::<Vec<_>>();
-        &laid_out[..]
+        (&drawn, &laid_out[..])
     } else {
-        coords
+        (mol, coords)
     };
     let mut out =
         String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<CDXML>\n<page>\n<fragment>\n");
@@ -1141,8 +1147,13 @@ pub fn write_cdxml(mol: &Molecule, coords: &[(f64, f64)]) -> String {
         // kinds are written directionally with the narrow end on `B`
         // (`atom1`, the stereo reference endpoint), so the parser never has
         // to treat them as ambiguous non-directional glyphs.
+        if let Some(Some(start)) = wavy.get(&bond_index)
+            && start.0 + 1 != b
+        {
+            (b, e) = (e, b);
+        }
         let (order_attr, display_attr) = match order {
-            _ if wavy.contains(&bond_index) => (
+            _ if wavy.contains_key(&bond_index) => (
                 if order == BondOrder::Double { "2" } else { "1" },
                 Some("Wavy"),
             ),
@@ -1214,9 +1225,14 @@ fn stereo_wedges(
 /// The parser marks every double bond touching a wavy bond's endpoints as
 /// unspecified, so a single-bond carrier is only chosen when it cannot
 /// spill onto a double bond with defined stereo; otherwise the double bond
-/// itself carries the glyph.
-fn wavy_carrier_bonds(mol: &Molecule) -> std::collections::HashSet<chematic_core::BondIdx> {
-    let mut carriers = std::collections::HashSet::new();
+/// itself carries the glyph. A single-bond carrier maps to the double-bond
+/// atom it touches, which is written as its `B` end: readers that take a
+/// wavy bond's begin atom as the one it marks (as MDL molfiles do) then
+/// find the double bond.
+fn wavy_carrier_bonds(
+    mol: &Molecule,
+) -> std::collections::HashMap<chematic_core::BondIdx, Option<AtomIdx>> {
+    let mut carriers = std::collections::HashMap::new();
     let safe_atom = |atom: AtomIdx| {
         mol.neighbors(atom).all(|(_, bond)| {
             mol.bond(bond).order != BondOrder::Double || mol.bond_stereo_is_unspecified(bond)
@@ -1228,15 +1244,17 @@ fn wavy_carrier_bonds(mol: &Molecule) -> std::collections::HashSet<chematic_core
         }
         let carrier = [bond.atom1, bond.atom2]
             .into_iter()
-            .flat_map(|atom| mol.neighbors(atom))
-            .map(|(_, candidate)| candidate)
-            .find(|&candidate| {
+            .flat_map(|atom| mol.neighbors(atom).map(move |(_, b)| (atom, b)))
+            .find(|&(_, candidate)| {
                 let candidate_bond = mol.bond(candidate);
                 candidate_bond.order == BondOrder::Single
                     && safe_atom(candidate_bond.atom1)
                     && safe_atom(candidate_bond.atom2)
             });
-        carriers.insert(carrier.unwrap_or(double));
+        match carrier {
+            Some((atom, single)) => carriers.insert(single, Some(atom)),
+            None => carriers.insert(double, None),
+        };
     }
     carriers
 }

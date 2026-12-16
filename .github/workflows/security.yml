@@ -12,14 +12,12 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # A new push to the same PR or to main cancels the superseded run, so a burst
-  # of merges does not keep full runs for intermediate main commits on the
-  # shared runner pool (each change was already tested on its PR). Badges read
-  # the newest non-cancelled main run (ci-status.yml / coverage-status.yml), and
-  # Release falls back to full qualification when the tag commit's main run was
-  # cancelled. Release-called runs use the tag ref and are never superseded.
+  # A new push to the same PR cancels the superseded PR run. On main a running
+  # run is never cancelled; GitHub keeps one running and only the newest
+  # pending run per group, so a merge burst still collapses. Release-called
+  # runs use the tag ref and are never superseded.
   group: security-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -29,6 +27,38 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
+  changes:
+    name: Changed scope
+    # On PRs, cargo audit/deny run only when a manifest, lockfile or deny
+    # policy changed, and the parser corpus only when crates/ changed. Main
+    # pushes, the weekly schedule and release qualification run everything.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      deps: ${{ steps.scope.outputs.deps }}
+      crates: ${{ steps.scope.outputs.crates }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: scripts/checks
+      - name: Classify changed files
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            python3 scripts/checks/ci_changed_scope.py --all < /dev/null
+            exit 0
+          fi
+          gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100" \
+            --paginate --jq '.[].filename' > changed.txt
+          python3 scripts/checks/ci_changed_scope.py --expected-count "$CHANGED_FILES" < changed.txt
+
   local-security-gate:
     name: Local security review gate
     runs-on: ubuntu-latest
@@ -40,6 +70,8 @@ jobs:
 
   parser-security-corpus:
     name: Isolated parser-security corpus
+    needs: changes
+    if: needs.changes.outputs.crates == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -64,6 +96,8 @@ jobs:
 
   audit:
     name: Cargo Audit
+    needs: changes
+    if: needs.changes.outputs.deps == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -137,6 +171,8 @@ jobs:
 
   deny:
     name: Cargo Deny
+    needs: changes
+    if: needs.changes.outputs.deps == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

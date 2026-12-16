@@ -401,10 +401,12 @@ pub(crate) use degree::smarts_heavy_degree;
 mod ring_count;
 mod set;
 pub(crate) use prefilter::passes_size_and_element_screen;
-use prefilter::{element_counts_allow_match, implied_atomic_number};
 pub use prefilter::{
-    element_presence, query_bond_path_signature, required_element_mask, target_bond_path_signature,
+    atom_label_features, element_presence, query_atom_label_signature, query_atom_labels,
+    query_bond_path_signature, required_element_mask, target_atom_label_signature,
+    target_atom_props, target_bond_path_signature,
 };
+use prefilter::{element_counts_allow_match, implied_atomic_number};
 pub use set::{SmartsSet, SmartsSetError, SmartsSetStats};
 
 /// Whether `query` has at least one embedding in `mol`.

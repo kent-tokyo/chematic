@@ -253,9 +253,26 @@ def _stereo_2d(mol, coords, wedges, either_db, wavy_atoms):
         sj = [x for x in adj[j] if x != i]
         if not si or not sj:
             continue
+        if not (_apart(coords, i, j, si) and _apart(coords, j, i, sj)):
+            # Both substituents of an end drawn on one side
+            # of the double bond leave its configuration undefined.
+            mol.flags.append(("ambiguous_ez", (i, j)))
+            continue
         val = _cis_2d(coords, i, j, si[0], sj[0])
         if val is not None:
             mol.db[(i, j)] = (si[0], sj[0], val)
+
+
+def _apart(coords, end, partner, subs):
+    """Whether the two substituents of ``end`` lie on opposite sides of the
+    axis ``end``-``partner`` (always true with one substituent)."""
+    if len(subs) < 2:
+        return True
+    ax, ay = coords[partner][0] - coords[end][0], coords[partner][1] - coords[end][1]
+    scale = math.hypot(ax, ay) ** 2 or 1.0
+    sides = [(ax * (coords[p][1] - coords[end][1]) - ay * (coords[p][0] - coords[end][0])) / scale
+             for p in subs[:2]]
+    return sides[0] * sides[1] < 0 and min(abs(v) for v in sides) >= 1e-3
 
 
 def _cis_2d(coords, i, j, ri, rj):

@@ -10,6 +10,8 @@
 //! graph-diff-harness screen <seed> <count>        # atom-only SMARTS screens
 //! graph-diff-harness screen-bonds <seed> <count>  # bond / two-bond-path screen bits
 //! graph-diff-harness screen-bonds-smiles <file>... # the same on real molecules
+//! graph-diff-harness atom-screen <seed> <count>   # atom-label screen bits + accepted atoms
+//! graph-diff-harness atom-screen-smiles <file>... # the same on real molecules
 //! graph-diff-harness smarts-match <seed> <count>  # bonded SMARTS, <= 4 query / 6 target atoms
 //! graph-diff-harness ring-atoms <seed> <count>    # [R] / [!R] per atom
 //! graph-diff-harness ring-atoms-smiles <limit> <file>... # the same on real molecules
@@ -21,6 +23,7 @@
 //!
 //! Output formats are documented in `../lean/Main.lean`.
 
+mod atom_screen;
 mod canon;
 mod cycle_basis;
 mod ring_atoms;
@@ -571,6 +574,16 @@ fn run_mcs(
     config: &McsConfig,
 ) -> std::io::Result<()> {
     let outcome = find_mcs_with_config_checked(&[m1, m2], config);
+    emit_run(out, name, (n1, m1), (n2, m2), outcome)
+}
+
+fn emit_run(
+    out: &mut impl Write,
+    name: &str,
+    (n1, m1): (&str, &Molecule),
+    (n2, m2): (&str, &Molecule),
+    outcome: McsOutcome,
+) -> std::io::Result<()> {
     let exh = matches!(outcome, McsOutcome::Exhaustive(_));
     let q = outcome.into_query();
     writeln!(
@@ -790,7 +803,30 @@ fn exact_case(out: &mut impl Write, id: &str, a: &Molecule, b: &Molecule) -> std
         ..config
     };
     run_mcs(out, "limited", ("A", a), ("B", b), &limited)?;
+    run_mcs_bonds(out, "bonds-ab", ("A", a), ("B", b))?;
+    run_mcs_bonds(out, "bonds-ba", ("B", b), ("A", a))?;
     writeln!(out, "end")
+}
+
+/// The bond-first objective (`McsObjective::BondCount`, RDKit `FindMCS`
+/// default) with element / exact-order comparators; the Lean check compares
+/// it with the bond-first optimum.
+fn run_mcs_bonds(
+    out: &mut impl Write,
+    name: &str,
+    (n1, m1): (&str, &Molecule),
+    (n2, m2): (&str, &Molecule),
+) -> std::io::Result<()> {
+    let outcome = find_mcs_with_options_checked(
+        &[m1, m2],
+        &McsConfig::default(),
+        McsObjective::BondCount,
+        McsAtomComparison::Elements,
+        McsBondComparison::OrderExact,
+        &McsRdkitOptions::new(),
+    )
+    .expect("supported bond-first options");
+    emit_run(out, name, (n1, m1), (n2, m2), outcome)
 }
 
 fn labelled_graph(atoms: &[Element], bonds: &[(u32, u32, BondOrder)]) -> Molecule {
@@ -995,6 +1031,8 @@ fn main() -> std::io::Result<()> {
         }
         Some("smarts-match") => smarts_match::run(&mut out, seed, count),
         Some("screen-bonds") => screen_bonds::run(&mut out, seed, count),
+        Some("atom-screen") => atom_screen::run(&mut out, seed, count),
+        Some("atom-screen-smiles") => atom_screen::run_smiles(&mut out, &read_smiles(&args[2..])),
         Some("screen-bonds-smiles") => screen_bonds::run_smiles(&mut out, &read_smiles(&args[2..])),
         Some("threshold") => threshold_cases(&mut out, seed, count),
 

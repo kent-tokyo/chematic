@@ -138,8 +138,9 @@ fn p3(pos: &[f64], dim: usize, i: usize) -> [f64; 3] {
     [pos[i * dim], pos[i * dim + 1], pos[i * dim + 2]]
 }
 
+/// `Point3D::length`, as clang contracts it on RDKit's arm64 wheels.
 fn length(a: [f64; 3]) -> f64 {
-    (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).sqrt()
+    dot(a, a).sqrt()
 }
 
 fn normalized(a: [f64; 3]) -> Result<[f64; 3], EmbedError> {

@@ -61,3 +61,84 @@ fn implicit_h_centre_is_not_wedged_on_the_stem_of_a_t() {
         }
     }
 }
+
+/// A double bond made stereogenic only by a stereocentre across a ring
+/// (no CIP label on its own ends) is drawn as its markers declare; without
+/// markers it is written "either", so a fresh layout claims no isomer.
+#[test]
+fn ez_across_a_ring_is_drawn_as_declared_or_marked_either() {
+    let declared = chematic_smiles::parse("C/C=C1\\CC[C@H](C)CC1").unwrap();
+    let drawing = stereo_depiction(&declared, &[]);
+    let db = declared
+        .bonds()
+        .find(|(_, b)| b.order == BondOrder::Double)
+        .map(|(bi, _)| bi)
+        .unwrap();
+    assert_eq!(
+        ez_drawn_as_declared(&declared, &drawing.coords, db),
+        Some(true)
+    );
+    assert!(!drawing.unspecified_double_bonds.contains(&db));
+
+    let open = chematic_smiles::parse("CC=C1CC[C@H](C)CC1").unwrap();
+    let drawing = stereo_depiction(&open, &[]);
+    let db = open
+        .bonds()
+        .find(|(_, b)| b.order == BondOrder::Double)
+        .map(|(bi, _)| bi)
+        .unwrap();
+    assert!(drawing.unspecified_double_bonds.contains(&db));
+    // Without a stereo element on the ring the two branches are equal.
+    let plain = chematic_smiles::parse("CC=C1CCCCC1").unwrap();
+    assert!(undeclared_stereo_double_bonds(&plain).is_empty());
+}
+
+/// Two open-chain branches that differ only in the E/Z of their own double
+/// bonds tell the ends of a double bond apart too.
+#[test]
+fn ez_between_branches_that_differ_in_ez_is_marked_either() {
+    let open = chematic_smiles::parse("CC=C(C/C=C\\C)C/C=C/C").unwrap();
+    let centre = open
+        .bonds()
+        .find(|(_, b)| b.order == BondOrder::Double && open.neighbors(b.atom2).count() == 3)
+        .map(|(bi, _)| bi)
+        .unwrap();
+    assert!(
+        stereo_depiction(&open, &[])
+            .unspecified_double_bonds
+            .contains(&centre)
+    );
+    // A carbonyl cannot tell two acetyl branches apart.
+    let acetyls = chematic_smiles::parse("CC=C(C(C)=O)C(C)=O").unwrap();
+    assert!(undeclared_stereo_double_bonds(&acetyls).is_empty());
+}
+
+/// An end whose two substituents are drawn on one side of the double-bond
+/// axis does not express the declared E/Z: a reader may take either
+/// substituent as the reference. Such a bond is written "either" rather
+/// than as the opposite isomer.
+#[test]
+fn ez_with_both_substituents_on_one_side_is_not_expressed() {
+    let m = chematic_smiles::parse("C=12CCC=C3CC(C2)CC(=C\\CC3)/CCC1").unwrap();
+    let d = stereo_depiction(&m, &[]);
+    for (bi, b) in m.bonds() {
+        if b.order == BondOrder::Double && ez_drawn_as_declared(&m, &d.coords, bi) == Some(false) {
+            assert!(d.unexpressed_double_bonds.contains(&bi));
+        }
+    }
+    let db = BondIdx(10);
+    assert_eq!(m.bond(db).order, BondOrder::Double);
+    // Atom 9 carries atoms 8 and 13; atom 10 is its partner.
+    let side = |x: usize| {
+        let (p, q, s) = (d.coords[9], d.coords[10], d.coords[x]);
+        ((q.0 - p.0) * (s.1 - p.1) - (q.1 - p.1) * (s.0 - p.0)) > 0.0
+    };
+    assert!(side(8) != side(13) || d.unexpressed_double_bonds.contains(&db));
+    // A fresh drawing of a plain alkene still counts as declared.
+    let plain = chematic_smiles::parse("F/C=C/F").unwrap();
+    let d = stereo_depiction(&plain, &[]);
+    assert_eq!(
+        ez_drawn_as_declared(&plain, &d.coords, BondIdx(1)),
+        Some(true)
+    );
+}

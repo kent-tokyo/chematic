@@ -203,11 +203,19 @@ fn qmol_to_molecule(qmol: &chematic_smarts::QueryMolecule) -> chematic_core::Mol
         }
     }
 
+    // RDKit `CompareOrder` yields `-,:` alternatives; take the first input's.
+    fn first_bond(q: &BondQuery) -> &BondQuery {
+        match q {
+            BondQuery::Or(lhs, _) => first_bond(lhs),
+            other => other,
+        }
+    }
+
     let mut aromatic_atoms = vec![false; qmol.atoms.len()];
     for (atom_idx, neighbors) in qmol.adj.iter().enumerate() {
         for (bond_idx, neighbor_idx) in neighbors {
             if matches!(
-                qmol.bonds[*bond_idx].query,
+                first_bond(&qmol.bonds[*bond_idx].query),
                 BondQuery::Primitive(BondPrimitive::Aromatic)
             ) {
                 aromatic_atoms[atom_idx] = true;
@@ -228,7 +236,7 @@ fn qmol_to_molecule(qmol: &chematic_smarts::QueryMolecule) -> chematic_core::Mol
     for (atom_idx, neighbors) in qmol.adj.iter().enumerate() {
         for (bond_idx, neighbor_idx) in neighbors {
             if atom_idx < *neighbor_idx {
-                let order = match &qmol.bonds[*bond_idx].query {
+                let order = match first_bond(&qmol.bonds[*bond_idx].query) {
                     BondQuery::Primitive(BondPrimitive::Double) => BondOrder::Double,
                     BondQuery::Primitive(BondPrimitive::Triple) => BondOrder::Triple,
                     BondQuery::Primitive(BondPrimitive::Aromatic) => BondOrder::Aromatic,

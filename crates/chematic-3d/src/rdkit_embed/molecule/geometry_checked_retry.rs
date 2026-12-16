@@ -219,14 +219,25 @@ mod tests {
     use super::*;
 
     #[test]
-    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     fn retries_flagged_nonbonded_contact_without_switching_gradients() {
-        let mol = chematic_chem::add_hydrogens(
-            &chematic_smiles::parse("O=C([O-])CN1C(=O)c2c(c(C(=O)[O-])cc3ccccc23)S1(=O)=O")
-                .unwrap(),
-        );
+        // A seed whose first conformer has a flagged contact; arm64 rounds
+        // multiply-adds as RDKit's macOS wheel does, so the case differs.
+        let (smiles, seed, recovered_seed) = if chematic_ff::rdkit_fp::RDKIT_FMA {
+            (
+                "CCCNC(=O)N[C@@H](CCSC)C(=O)N[C@@H](CC(C)C)C(=O)N[C@@H](Cc1ccccc1)C(=O)O",
+                8,
+                16,
+            )
+        } else {
+            (
+                "COc1ccc([C@@H]2[C@@H](C(=O)O)[C@H](c3ccc4c(c3)OCO4)CN2C(=O)N2CCOCC2)cc1",
+                6,
+                12,
+            )
+        };
+        let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap());
         let opts = RdkitEmbedOptions {
-            random_seed: 42,
+            random_seed: seed,
             et_version: 4,
             ..Default::default()
         };
@@ -240,13 +251,13 @@ mod tests {
                 recovered.attempts,
                 recovered.geometry_rejections
             ),
-            (Some(84), 2, 1)
+            (Some(recovered_seed), 2, 1)
         );
         assert_eq!(
             recovered.coordinates,
             PreparedCorrectedEmbedding::new(&mol, &opts)
                 .unwrap()
-                .embed(84)
+                .embed(recovered_seed)
                 .unwrap()
         );
     }

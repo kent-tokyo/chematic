@@ -9,11 +9,13 @@ on:
   pull_request:
     paths:
       - formal/**
+      - docs/reference/formal-verification.md
       - scripts/checks/check_formal_catalog.py
       - .github/workflows/formal-audit.yml
       - .github/workflows/formal-graph.yml
       - .github/workflows/formal-kekule.yml
       - .github/workflows/formal-fp.yml
+      - .github/workflows/formal-geom.yml
 
 permissions:
   contents: read
@@ -51,5 +53,7 @@ jobs:
         run: formal/audit.sh graph
       - name: Audit the fingerprint search proofs
         run: formal/audit.sh fp
+      - name: Audit the 3D geometry proofs
+        run: formal/audit.sh geom
       - name: Mutants (weakened statements, sorry, extra axiom) must be caught
         run: formal/audit/mutate.sh

@@ -32,7 +32,7 @@ DIFFERENT = [
     ("[13CH3][C@@H](O)C", "C[C@@H](O)C"),
     ("CC1(C)[C@@H]2CC[C@@]1(C)C(=O)C2", "CC1(C)[C@H]2CC[C@]1(C)C(=O)C2"),  # camphor enantiomers
 ]
-ROUNDTRIP = ["C1(/C([O-])=C/C(/C)=C/C(C(=O)O)=O)=CC=CC=C1", "C(=C\\C=C\\C=C/C)/C",
+ROUNDTRIP = ["O=S(/C=C(\\C=C\\C(=O)O)/C(=C/C)/Cl)(=O)O", "C1(/C([O-])=C/C(/C)=C/C(C(=O)O)=O)=CC=CC=C1", "C(=C\\C=C\\C=C/C)/C",
              "N[C@@H](C)C(=O)O", "F/C=C/F", "CC/C=C(/C)C[C@@H](O)[C@H](Cl)CC/C=C\\C",
              "O=C(O)[C@@H]1C[C@H](O)CN1", "C[C@]12CC[C@H]3[C@@H](CC=C4C[C@@H](O)CC[C@]34C)[C@@H]1CC[C@@H]2O"]
 
@@ -86,6 +86,31 @@ M  END
         self.assertTrue(I.identical(m, S.parse("F[C@@H](Cl)Br")))
         self.assertFalse(I.identical(m, S.parse("F[C@H](Cl)Br")))
 
+    def test_ez_both_substituents_one_side_is_ambiguous(self):
+        # 2-methylbut-2-ene-like end: C1 carries C0 and C4 drawn on one side
+        # of the double bond C1=C2, so its E/Z is undefined.
+        block = """
+  referee         2D
+
+  5  4  0  0  0  0  0  0  0  0999 V2000
+   -1.0000    0.8000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.3000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.0000    0.8000    0.0000 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+   -0.6000    1.2000    0.0000 Br  0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0
+  2  3  2  0
+  3  4  1  0
+  2  5  1  0
+M  END
+"""
+        m = M.parse(block)
+        self.assertNotIn((1, 2), m.db)
+        self.assertIn(("ambiguous_ez", (1, 2)), m.flags)
+        # Drawn apart, the same bond is read.
+        m = M.parse(block.replace("   -0.6000    1.2000", "   -0.6000   -1.2000"))
+        self.assertIn((1, 2), m.db)
+
 
 
 class Ccd(unittest.TestCase):
@@ -129,3 +154,21 @@ class Inputs(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Categories(unittest.TestCase):
+    def test_hard_case_categories(self):
+        from referee import categories as C
+        cases = {
+            "C[S@](=O)c1ccccc1": "hetero_centre",
+            "C1=2[N@@]3CC4=C([N@](CC2C=C(C=C1)C)C3)C=CC(=C4)C": "bridgehead_n",
+            "C1CCC/C=C\\CCCC1": "medium_ring_ez",
+            "CC1(C)[C@@H]2CC[C@@]1(C)C(=O)C2": "bridgehead_c",
+            "[2H][C@](C)(O)c1ccccc1": "isotope_centre",
+            "C[N+](C)(C)[C@@H](C)C(=O)O": "charged_neighbour",
+            "C/C=C/C=C/C": "conjugated_ez",
+            "C[C@H]1C[C@@H](C)C[C@H](C)C[C@@H](C)C[C@H](C)C[C@@H]1C": "many_centres",
+            "CCO": None,
+        }
+        for smi, want in cases.items():
+            self.assertEqual(C.category(I.cleanup(S.parse(smi))), want, smi)

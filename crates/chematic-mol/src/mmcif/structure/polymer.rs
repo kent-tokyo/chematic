@@ -7,6 +7,7 @@ mod environment;
 mod export;
 mod interface;
 mod json;
+mod sasa;
 mod secondary_structure;
 mod selection;
 mod sequence;
@@ -33,6 +34,9 @@ pub use environment::{
 pub use export::{MmcifExport, MmcifExportConnection, MmcifExportLoss};
 pub use interface::MmcifChainContact;
 pub use json::MMCIF_ENVIRONMENT_JSON_SCHEMA;
+pub use sasa::{
+    MmcifAtomSasa, MmcifResidueSasa, MmcifSasa, MmcifSasaOptions, MmcifSasaRadiusSource,
+};
 pub use secondary_structure::{MmcifSecondaryStructureKind, MmcifSecondaryStructureRange};
 pub use selection::{
     MmcifAltLocFilter, MmcifMoleculeKind, MmcifPolymerKind, MmcifSelection, MmcifSelectionQuery,

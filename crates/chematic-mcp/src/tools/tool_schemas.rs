@@ -424,7 +424,7 @@ fn find_mcs_schema() -> Value {
     json!(
         {
                     "name": "find_mcs",
-                    "description": "Find the maximum common substructure (MCS) across a list of molecules. Returns the MCS as a canonical SMILES string. The search stops after 5 seconds or 1,000,000 search nodes and may then return the best candidate found in time, which is not proven maximal; use find_mcs_checked to learn whether the search finished.",
+                    "description": "Find the maximum common substructure (MCS) across a list of molecules. Returns the MCS as a canonical SMILES string. It uses RDKit FindMCS defaults (single and aromatic bonds may match; bonds maximized first). The search stops after 5 seconds or 20,000,000 search nodes and may then return the best candidate found in time, which is not proven maximal; use find_mcs_checked to learn whether the search finished.",
                     "inputSchema": {
                         "type": "object",
                         "additionalProperties": false,
