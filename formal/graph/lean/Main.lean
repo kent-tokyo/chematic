@@ -6,6 +6,7 @@ import Graph.Maximum
 import Graph.Threshold
 import Graph.Screen
 import Graph.BondScreen
+import Graph.AtomScreen
 import Graph.BondMatch
 import Graph.Ring
 import Graph.CycleSpace
@@ -610,6 +611,76 @@ def runScreenBonds (lines : Array String) : IO UInt32 := do
   IO.println s!"BUGS: {bugs}"
   return if lines.isEmpty || bugs > 0 then 1 else 0
 
+/-! ## atom-screen
+
+A `features <masks>` line, then one case per line:
+`<id> <prepared> <perceived> | <mask value>* | <target props>* | <query bits> |
+<target bits> | <query atom, target atom>* accepted | <match certificate>`.
+-/
+
+def judgeAtomScreen (line : String) : List String := Id.run do
+  let fields := (line.splitOn "|").map words
+  let [[id, prepared, perceived], qLabels, tProps, qBits, tBits, acc, cert] := fields
+    | return [s!"BAD_INPUT {line}"]
+  let (some labels, some props, some accepted) :=
+      (parsePairs qLabels, some (nums tProps), parsePairs acc)
+    | return [s!"BAD_INPUT {id}"]
+  if props.length != tProps.length then return [s!"BAD_INPUT {id}"]
+  let rustQ := nums qBits
+  let rustT := nums tBits
+  let mut errors := []
+  if !sameSet rustQ (AtomScreen.requiredBits labels) then
+    errors := errors ++ [s!"QUERY_BITS {id} rust={rustQ} lean={(AtomScreen.requiredBits labels).eraseDups}"]
+  if !sameSet rustT (AtomScreen.offeredBits props) then
+    errors := errors ++ [s!"TARGET_BITS {id} rust={rustT} lean={(AtomScreen.offeredBits props).eraseDups}"]
+  -- The label must hold for every target atom the atom predicate accepts.
+  for (i, t) in accepted do
+    match labels[i]?, props[t]? with
+    | some q, some p =>
+      if !AtomScreen.consistent q p then
+        errors := errors ++ [s!"LABEL_NOT_NECESSARY {id} query_atom={i} target_atom={t}"]
+    | _, _ => errors := errors ++ [s!"BAD_INPUT {id} accepted {i} {t}"]
+  let fs := nums cert
+  let embeds := !cert.isEmpty
+  if embeds then
+    let ok := fs.length == labels.length && decide fs.Nodup &&
+      (List.range labels.length).all fun i => accepted.contains (i, fs.getD i 0)
+    if !ok then errors := errors ++ [s!"BAD_CERTIFICATE {id}"]
+    -- `bits_present`: with every query atom consistent with its image, the
+    -- required bits are offered; Rust dropping one is a bug.
+    if !rustQ.all (rustT.contains ·) then
+      errors := errors ++ [s!"SCREEN_DROPS_MATCH {id}"]
+  if (id.startsWith "fixed-") && (id.endsWith "-none") == embeds then
+    errors := errors ++ [s!"FIXTURE {id} embeds={embeds}"]
+  if prepared != perceived then
+    errors := errors ++ [s!"PREPARED_DIFFERS {id} prepared={prepared} unprepared={perceived}"]
+  return errors
+
+def runAtomScreen (lines : Array String) : IO UInt32 := do
+  let mut bugs := 0
+  let mut cases := 0
+  let mut embeds := 0
+  let mut screened := 0
+  let mut pairs := 0
+  for line in lines do
+    let ws := words line
+    if ws.head? == some "features" then
+      if nums ws.tail != AtomScreen.features then
+        IO.println s!"FEATURES rust={nums ws.tail} lean={AtomScreen.features}"
+        bugs := bugs + 1
+      continue
+    cases := cases + 1
+    if let [_, _, _, qb, tb, acc, cert] := (line.splitOn "|").map words then
+      pairs := pairs + acc.length / 2
+      if !cert.isEmpty then embeds := embeds + 1
+      else if !(nums qb).all ((nums tb).contains ·) then screened := screened + 1
+    for verdict in judgeAtomScreen line do
+      IO.println verdict
+      bugs := bugs + 1
+  IO.println s!"atom_screen_cases: {cases} embedding: {embeds} rejected_by_bits: {screened} accepted_pairs: {pairs}"
+  IO.println s!"BUGS: {bugs}"
+  return if cases == 0 || bugs > 0 then 1 else 0
+
 /-! ## smarts-match -/
 
 def parseOrders : List String → Option (List (Nat × Nat × Nat))
@@ -1023,8 +1094,9 @@ def main (args : List String) : IO UInt32 := do
   | ["reach"] => runReach lines
   | ["screen"] => runScreen lines
   | ["screen-bonds"] => runScreenBonds lines
+  | ["atom-screen"] => runAtomScreen lines
   | ["smarts-match"] => runSmartsMatch lines
   | ["ring-atoms"] => runRingAtoms lines
   | ["cycle-basis"] => runCycleBasis lines
   | ["canon"] => runCanon lines
-  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|screen-bonds|smarts-match|ring-atoms|cycle-basis|canon|reach < cases"; return 2
+  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|screen-bonds|atom-screen|smarts-match|ring-atoms|cycle-basis|canon|reach < cases"; return 2

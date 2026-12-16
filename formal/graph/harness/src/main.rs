@@ -10,6 +10,8 @@
 //! graph-diff-harness screen <seed> <count>        # atom-only SMARTS screens
 //! graph-diff-harness screen-bonds <seed> <count>  # bond / two-bond-path screen bits
 //! graph-diff-harness screen-bonds-smiles <file>... # the same on real molecules
+//! graph-diff-harness atom-screen <seed> <count>   # atom-label screen bits + accepted atoms
+//! graph-diff-harness atom-screen-smiles <file>... # the same on real molecules
 //! graph-diff-harness smarts-match <seed> <count>  # bonded SMARTS, <= 4 query / 6 target atoms
 //! graph-diff-harness ring-atoms <seed> <count>    # [R] / [!R] per atom
 //! graph-diff-harness ring-atoms-smiles <limit> <file>... # the same on real molecules
@@ -21,6 +23,7 @@
 //!
 //! Output formats are documented in `../lean/Main.lean`.
 
+mod atom_screen;
 mod canon;
 mod cycle_basis;
 mod ring_atoms;
@@ -995,6 +998,8 @@ fn main() -> std::io::Result<()> {
         }
         Some("smarts-match") => smarts_match::run(&mut out, seed, count),
         Some("screen-bonds") => screen_bonds::run(&mut out, seed, count),
+        Some("atom-screen") => atom_screen::run(&mut out, seed, count),
+        Some("atom-screen-smiles") => atom_screen::run_smiles(&mut out, &read_smiles(&args[2..])),
         Some("screen-bonds-smiles") => screen_bonds::run_smiles(&mut out, &read_smiles(&args[2..])),
         Some("threshold") => threshold_cases(&mut out, seed, count),
 
