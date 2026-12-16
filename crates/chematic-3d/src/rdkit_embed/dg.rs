@@ -194,7 +194,7 @@ fn pick_random_dist_mat_with_rounding(
             let d = if fused {
                 rval.mul_add(ub - lb, lb)
             } else {
-                lb + rval * (ub - lb)
+                fmadd(rval, ub - lb, lb)
             };
             dist.data[id + j] = d;
             if d > largest {
@@ -220,7 +220,7 @@ fn symm_mul(a: &SymmMatrix, x: &[f64], y: &mut [f64]) {
         let row = &a.data[start..start + i + 1];
         let mut sum = 0.0;
         for (aij, xj) in row.iter().zip(&x[..=i]) {
-            sum += aij * xj;
+            sum = fmadd(*aij, *xj, sum);
         }
         y[i] = sum;
     }
@@ -229,7 +229,7 @@ fn symm_mul(a: &SymmMatrix, x: &[f64], y: &mut [f64]) {
         let row = &a.data[start..start + j];
         let xj = x[j];
         for (yi, aji) in y[..j].iter_mut().zip(row) {
-            *yi += aji * xj;
+            *yi = fmadd(*aji, xj, *yi);
         }
     }
 }
@@ -237,7 +237,7 @@ fn symm_mul(a: &SymmMatrix, x: &[f64], y: &mut [f64]) {
 fn norm_l2(v: &[f64]) -> f64 {
     let mut r = 0.0;
     for x in v {
-        r += x * x;
+        r = fmadd(*x, *x, r);
     }
     r.sqrt()
 }
@@ -323,7 +323,7 @@ pub(crate) fn power_eigen_solver(
         for i in 0..n {
             let id = i * (i + 1) / 2;
             for j in 0..=i {
-                mat.data[id + j] -= eig_val * v[i] * v[j];
+                mat.data[id + j] = fmadd(-(eig_val * v[i]), v[j], mat.data[id + j]);
             }
         }
     }
@@ -400,7 +400,7 @@ pub(crate) fn compute_initial_coords(
             pos[i * dim + j] = if eig_vals[j] >= 0.0 {
                 eig_vals[j] * eig_vecs[j][i]
             } else {
-                1.0 - 2.0 * rng.next_f64()
+                fmadd(-2.0, rng.next_f64(), 1.0)
             };
         }
     }
@@ -753,7 +753,7 @@ fn dist2(i: usize, j: usize, pos: &[f64], dim: usize) -> f64 {
 
 #[cfg(test)]
 mod symm_mul_tests {
-    use super::{SymmMatrix, symm_mul};
+    use super::{SymmMatrix, fmadd, symm_mul};
 
     // RDKit's `multiply(SymmMatrix, Vector, Vector)` loop, as ported before
     // the row-wise column pass.
@@ -763,13 +763,13 @@ mod symm_mul_tests {
             y[i] = 0.0;
             let mut id = i * (i + 1) / 2;
             for j in 0..=i {
-                y[i] += a.data[id] * x[j];
+                y[i] = fmadd(a.data[id], x[j], y[i]);
                 id += 1;
             }
             id -= 1;
             for j in i + 1..n {
                 id += j;
-                y[i] += a.data[id] * x[j];
+                y[i] = fmadd(a.data[id], x[j], y[i]);
             }
         }
     }

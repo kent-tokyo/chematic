@@ -19,6 +19,7 @@
 // negations, so rewriting them would not change any result.
 #![allow(clippy::neg_multiply, clippy::type_complexity)]
 
+use crate::rdkit_fp::fmadd;
 use crate::rdkit_restraints::ForceFieldRestraints;
 use chematic_core::{AtomIdx, BondOrder, Molecule};
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -102,17 +103,19 @@ impl P3 {
             z: self.z * -1.0,
         }
     }
+    // `dotProduct`, `length` and `crossProduct` as clang contracts them on
+    // RDKit's arm64 wheels (`fmadd` is a plain multiply-add elsewhere).
     pub(crate) fn dot(self, o: P3) -> f64 {
-        self.x * o.x + self.y * o.y + self.z * o.z
+        fmadd(self.z, o.z, fmadd(self.x, o.x, self.y * o.y))
     }
     pub(crate) fn length(self) -> f64 {
-        (self.x * self.x + self.y * self.y + self.z * self.z).sqrt()
+        self.dot(self).sqrt()
     }
     pub(crate) fn cross(self, o: P3) -> P3 {
         P3 {
-            x: self.y * o.z - self.z * o.y,
-            y: -self.x * o.z + self.z * o.x,
-            z: self.x * o.y - self.y * o.x,
+            x: fmadd(self.y, o.z, -(self.z * o.y)),
+            y: fmadd(-self.x, o.z, self.z * o.x),
+            z: fmadd(self.x, o.y, -(self.y * o.x)),
         }
     }
 }
@@ -123,7 +126,7 @@ pub(crate) fn distance(pos: &[f64], i: usize, j: usize) -> f64 {
     let mut res = 0.0;
     for d in 0..3 {
         let t = pos[3 * i + d] - pos[3 * j + d];
-        res += t * t;
+        res = fmadd(t, t, res);
     }
     res.sqrt()
 }
@@ -665,7 +668,11 @@ impl RdkitMmffField {
         for &(i, j, r0, kb) in &self.bonds {
             let dist_term = pair_distance(i, j) - r0;
             let dist_term2 = dist_term * dist_term;
-            sum += 0.5 * c1 * kb * dist_term2 * (1.0 + cs * dist_term + c3 * cs * cs * dist_term2);
+            sum += 0.5
+                * c1
+                * kb
+                * dist_term2
+                * fmadd(c3 * cs * cs, dist_term2, fmadd(cs, dist_term, 1.0));
         }
         sum
     }
@@ -685,7 +692,11 @@ impl RdkitMmffField {
             let de_dr = c1
                 * kb
                 * dist_term
-                * (1.0 + 1.5 * cs * dist_term + 2.0 * c3 * cs * cs * dist_term * dist_term);
+                * fmadd(
+                    2.0 * c3 * cs * cs * dist_term,
+                    dist_term,
+                    fmadd(1.5 * cs, dist_term, 1.0),
+                );
             for d in 0..3 {
                 let dgrad = if dist > 0.0 {
                     de_dr * (pos[3 * i + d] - pos[3 * j + d]) / dist
@@ -727,7 +738,7 @@ impl RdkitMmffField {
             let (p1, p2, p3) = (P3::at(pos, i), P3::at(pos, j), P3::at(pos, k));
             let r = [p1.sub(p2).div(dist[0]), p3.sub(p2).div(dist[1])];
             let cos_theta = clip_to_one(r[0].dot(r[1]));
-            let sin_theta_sq = 1.0 - cos_theta * cos_theta;
+            let sin_theta_sq = fmadd(-cos_theta, cos_theta, 1.0);
             let sin_theta = smax(
                 if sin_theta_sq > 0.0 {
                     sin_theta_sq.sqrt()
@@ -736,21 +747,21 @@ impl RdkitMmffField {
                 },
                 1.0e-8,
             );
-            let angle_term = RAD2DEG * cos_theta.acos() - theta0;
+            let angle_term = fmadd(RAD2DEG, cos_theta.acos(), -theta0);
             let cb = -0.006981317;
             let c2 = MDYNE_A_TO_KCAL_MOL * DEG2RAD * DEG2RAD;
             let de_dtheta = if linear {
                 -MDYNE_A_TO_KCAL_MOL * ka * sin_theta
             } else {
-                RAD2DEG * c2 * ka * angle_term * (1.0 + 1.5 * cb * angle_term)
+                RAD2DEG * c2 * ka * angle_term * fmadd(1.5 * cb, angle_term, 1.0)
             };
             let dcos = [
-                1.0 / dist[0] * (r[1].x - cos_theta * r[0].x),
-                1.0 / dist[0] * (r[1].y - cos_theta * r[0].y),
-                1.0 / dist[0] * (r[1].z - cos_theta * r[0].z),
-                1.0 / dist[1] * (r[0].x - cos_theta * r[1].x),
-                1.0 / dist[1] * (r[0].y - cos_theta * r[1].y),
-                1.0 / dist[1] * (r[0].z - cos_theta * r[1].z),
+                1.0 / dist[0] * fmadd(-cos_theta, r[0].x, r[1].x),
+                1.0 / dist[0] * fmadd(-cos_theta, r[0].y, r[1].y),
+                1.0 / dist[0] * fmadd(-cos_theta, r[0].z, r[1].z),
+                1.0 / dist[1] * fmadd(-cos_theta, r[1].x, r[0].x),
+                1.0 / dist[1] * fmadd(-cos_theta, r[1].y, r[0].y),
+                1.0 / dist[1] * fmadd(-cos_theta, r[1].z, r[0].z),
             ];
             for d in 0..3 {
                 grad[3 * i + d] += de_dtheta * dcos[d] / (-sin_theta);
@@ -773,7 +784,7 @@ impl RdkitMmffField {
             let dist2 = pair_distance(j, k);
             let (p1, p2, p3) = (P3::at(pos, i), P3::at(pos, j), P3::at(pos, k));
             let cos_theta = clip_to_one(p1.sub(p2).dot(p3.sub(p2)) / (dist1 * dist2));
-            let delta_theta = RAD2DEG * cos_theta.acos() - theta0;
+            let delta_theta = fmadd(RAD2DEG, cos_theta.acos(), -theta0);
             let factor = MDYNE_A_TO_KCAL_MOL * DEG2RAD * delta_theta;
             let e1 = factor * k1 * (dist1 - r1);
             let e2 = factor * k2 * (dist2 - r2);
@@ -796,31 +807,38 @@ impl RdkitMmffField {
             let p32 = p3.sub(p2).div(dist2);
             let c5 = MDYNE_A_TO_KCAL_MOL * DEG2RAD;
             let cos_theta = clip_to_one(p12.dot(p32));
-            let sin_theta_sq = 1.0 - cos_theta * cos_theta;
+            let sin_theta_sq = fmadd(-cos_theta, cos_theta, 1.0);
             let sin_theta = smax(sin_theta_sq.sqrt(), 1.0e-8);
-            let angle_term = RAD2DEG * cos_theta.acos() - theta0;
-            let dist_term = RAD2DEG * (fc1 * (dist1 - rest1) + fc2 * (dist2 - rest2));
-            let d1 = 1.0 / dist1 * (p32.x - cos_theta * p12.x);
-            let d2 = 1.0 / dist1 * (p32.y - cos_theta * p12.y);
-            let d3 = 1.0 / dist1 * (p32.z - cos_theta * p12.z);
-            let d4 = 1.0 / dist2 * (p12.x - cos_theta * p32.x);
-            let d5 = 1.0 / dist2 * (p12.y - cos_theta * p32.y);
-            let d6 = 1.0 / dist2 * (p12.z - cos_theta * p32.z);
-            grad[3 * i] += c5 * (p12.x * fc1 * angle_term + d1 / (-sin_theta) * dist_term);
-            grad[3 * i + 1] += c5 * (p12.y * fc1 * angle_term + d2 / (-sin_theta) * dist_term);
-            grad[3 * i + 2] += c5 * (p12.z * fc1 * angle_term + d3 / (-sin_theta) * dist_term);
-            grad[3 * j] += c5
-                * ((-p12.x * fc1 - p32.x * fc2) * angle_term
-                    + (-d1 - d4) / (-sin_theta) * dist_term);
-            grad[3 * j + 1] += c5
-                * ((-p12.y * fc1 - p32.y * fc2) * angle_term
-                    + (-d2 - d5) / (-sin_theta) * dist_term);
-            grad[3 * j + 2] += c5
-                * ((-p12.z * fc1 - p32.z * fc2) * angle_term
-                    + (-d3 - d6) / (-sin_theta) * dist_term);
-            grad[3 * k] += c5 * (p32.x * fc2 * angle_term + d4 / (-sin_theta) * dist_term);
-            grad[3 * k + 1] += c5 * (p32.y * fc2 * angle_term + d5 / (-sin_theta) * dist_term);
-            grad[3 * k + 2] += c5 * (p32.z * fc2 * angle_term + d6 / (-sin_theta) * dist_term);
+            let angle_term = fmadd(RAD2DEG, cos_theta.acos(), -theta0);
+            let dist_term = RAD2DEG * fmadd(fc1, dist1 - rest1, fc2 * (dist2 - rest2));
+            let p12 = [p12.x, p12.y, p12.z];
+            let p32 = [p32.x, p32.y, p32.z];
+            let dcos1: [f64; 3] =
+                std::array::from_fn(|c| 1.0 / dist1 * fmadd(-cos_theta, p12[c], p32[c]));
+            let dcos2: [f64; 3] =
+                std::array::from_fn(|c| 1.0 / dist2 * fmadd(-cos_theta, p32[c], p12[c]));
+            // As clang contracts RDKit's expressions on its arm64 wheels
+            // (`fmadd` is a plain multiply-add elsewhere).
+            for c in 0..3 {
+                let first = fmadd(
+                    p12[c] * fc1,
+                    angle_term,
+                    dcos1[c] / (-sin_theta) * dist_term,
+                );
+                grad[3 * i + c] = fmadd(c5, first, grad[3 * i + c]);
+                let middle = fmadd(
+                    fmadd(-p12[c], fc1, -(p32[c] * fc2)),
+                    angle_term,
+                    (-dcos1[c] - dcos2[c]) / (-sin_theta) * dist_term,
+                );
+                grad[3 * j + c] = fmadd(c5, middle, grad[3 * j + c]);
+                let last = fmadd(
+                    p32[c] * fc2,
+                    angle_term,
+                    dcos2[c] / (-sin_theta) * dist_term,
+                );
+                grad[3 * k + c] = fmadd(c5, last, grad[3 * k + c]);
+            }
         }
     }
 
@@ -875,7 +893,7 @@ impl RdkitMmffField {
             let mut nv = rji.neg().cross(rjk);
             nv = nv.div(nv.length());
             let sin_chi = clip_to_one(rjl.dot(nv));
-            let cos_chi_sq = 1.0 - sin_chi * sin_chi;
+            let cos_chi_sq = fmadd(-sin_chi, sin_chi, 1.0);
             let cos_chi = smax(
                 if cos_chi_sq > 0.0 {
                     cos_chi_sq.sqrt()
@@ -890,7 +908,7 @@ impl RdkitMmffField {
                 let cross = rji.cross(rjk);
                 cross.dot(cross)
             } else {
-                smax(1.0 - cos_theta * cos_theta, 1.0e-8)
+                smax(fmadd(-cos_theta, cos_theta, 1.0), 1.0e-8)
             };
             let sin_theta = if consistent {
                 sin_theta_sq.sqrt()
@@ -910,15 +928,20 @@ impl RdkitMmffField {
             let t3 = rjk.cross(rji);
             let term1 = cos_chi * sin_theta;
             let term2 = sin_chi / (cos_chi * sin_theta_sq);
+            // `a / t1 - (b - c * cos) * t2` as clang contracts it on RDKit's
+            // arm64 wheels (`fmadd` is a plain multiply-add elsewhere).
+            let tg = |a: f64, b: f64, c: f64, d: f64| {
+                fmadd(-fmadd(-c, cos_theta, b), term2, a / term1) / d
+            };
             let tg1 = [
-                (t1.x / term1 - (rji.x - rjk.x * cos_theta) * term2) / dji,
-                (t1.y / term1 - (rji.y - rjk.y * cos_theta) * term2) / dji,
-                (t1.z / term1 - (rji.z - rjk.z * cos_theta) * term2) / dji,
+                tg(t1.x, rji.x, rjk.x, dji),
+                tg(t1.y, rji.y, rjk.y, dji),
+                tg(t1.z, rji.z, rjk.z, dji),
             ];
             let tg3 = [
-                (t2.x / term1 - (rjk.x - rji.x * cos_theta) * term2) / djk,
-                (t2.y / term1 - (rjk.y - rji.y * cos_theta) * term2) / djk,
-                (t2.z / term1 - (rjk.z - rji.z * cos_theta) * term2) / djk,
+                tg(t2.x, rjk.x, rji.x, djk),
+                tg(t2.y, rjk.y, rji.y, djk),
+                tg(t2.z, rjk.z, rji.z, djk),
             ];
             let tg4 = [
                 (t3.x / term1 - rjl.x * sin_chi / cos_chi) / djl,
@@ -926,10 +949,10 @@ impl RdkitMmffField {
                 (t3.z / term1 - rjl.z * sin_chi / cos_chi) / djl,
             ];
             for d in 0..3 {
-                grad[3 * i + d] += de_dchi * tg1[d];
-                grad[3 * j + d] += -de_dchi * (tg1[d] + tg3[d] + tg4[d]);
-                grad[3 * k + d] += de_dchi * tg3[d];
-                grad[3 * l + d] += de_dchi * tg4[d];
+                grad[3 * i + d] = fmadd(de_dchi, tg1[d], grad[3 * i + d]);
+                grad[3 * j + d] = fmadd(-de_dchi, tg1[d] + tg3[d] + tg4[d], grad[3 * j + d]);
+                grad[3 * k + d] = fmadd(de_dchi, tg3[d], grad[3 * k + d]);
+                grad[3 * l + d] = fmadd(de_dchi, tg4[d], grad[3 * l + d]);
             }
         }
     }
@@ -958,9 +981,9 @@ impl RdkitMmffField {
             } else {
                 clip_to_one(t1.dot(t2) / (t1_len * t2_len))
             };
-            let cos2 = 2.0 * cos_phi * cos_phi - 1.0;
-            let cos3 = cos_phi * (2.0 * cos2 - 1.0);
-            total += 0.5 * (v1 * (1.0 + cos_phi) + v2 * (1.0 - cos2) + v3 * (1.0 + cos3));
+            let cos2 = fmadd(2.0 * cos_phi, cos_phi, -1.0);
+            let cos3 = cos_phi * fmadd(2.0, cos2, -1.0);
+            total += 0.5 * fmadd(v3, 1.0 + cos3, fmadd(v1, 1.0 + cos_phi, v2 * (1.0 - cos2)));
         }
         total
     }
@@ -997,15 +1020,15 @@ impl RdkitMmffField {
             t1 = t1.div(d1);
             let dp = t0.dot(t1);
             let cos_phi = smax(-1.0, if 1.0 < dp { 1.0 } else { dp });
-            let sin_phi_sq = 1.0 - cos_phi * cos_phi;
+            let sin_phi_sq = fmadd(-cos_phi, cos_phi, 1.0);
             let sin_phi = if sin_phi_sq > 0.0 {
                 sin_phi_sq.sqrt()
             } else {
                 0.0
             };
             let sin2 = 2.0 * sin_phi * cos_phi;
-            let sin3 = 3.0 * sin_phi - 4.0 * sin_phi * sin_phi_sq;
-            let de_dphi = 0.5 * (-v1 * sin_phi + 2.0 * v2 * sin2 - 3.0 * v3 * sin3);
+            let sin3 = fmadd(3.0, sin_phi, -(4.0 * sin_phi * sin_phi_sq));
+            let de_dphi = 0.5 * fmadd(-(3.0 * v3), sin3, fmadd(-v1, sin_phi, 2.0 * v2 * sin2));
             let sin_term = if consistent {
                 0.5 * (v1 - 4.0 * v2 * cos_phi + v3 * (12.0 * cos_phi * cos_phi - 3.0))
             } else {
@@ -1016,51 +1039,107 @@ impl RdkitMmffField {
                         1.0 / sin_phi
                     })
             };
+            // `MMFF::Utils::calcTorsionGrad` as clang contracts it on RDKit's
+            // arm64 wheels (`fmadd` is a plain multiply-add elsewhere).
             let dc = [
-                1.0 / d0 * (t1.x - cos_phi * t0.x),
-                1.0 / d0 * (t1.y - cos_phi * t0.y),
-                1.0 / d0 * (t1.z - cos_phi * t0.z),
-                1.0 / d1 * (t0.x - cos_phi * t1.x),
-                1.0 / d1 * (t0.y - cos_phi * t1.y),
-                1.0 / d1 * (t0.z - cos_phi * t1.z),
+                1.0 / d0 * fmadd(-cos_phi, t0.x, t1.x),
+                1.0 / d0 * fmadd(-cos_phi, t0.y, t1.y),
+                1.0 / d0 * fmadd(-cos_phi, t0.z, t1.z),
+                1.0 / d1 * fmadd(-cos_phi, t1.x, t0.x),
+                1.0 / d1 * fmadd(-cos_phi, t1.y, t0.y),
+                1.0 / d1 * fmadd(-cos_phi, t1.z, t0.z),
             ];
             let r = [r0, r1, r2, r3];
-            grad[3 * i] += sin_term * (dc[2] * r[1].y - dc[1] * r[1].z);
-            grad[3 * i + 1] += sin_term * (dc[0] * r[1].z - dc[2] * r[1].x);
-            grad[3 * i + 2] += sin_term * (dc[1] * r[1].x - dc[0] * r[1].y);
-            grad[3 * j] += sin_term
-                * (dc[1] * (r[1].z - r[0].z)
-                    + dc[2] * (r[0].y - r[1].y)
-                    + dc[4] * (-r[3].z)
-                    + dc[5] * (r[3].y));
-            grad[3 * j + 1] += sin_term
-                * (dc[0] * (r[0].z - r[1].z)
-                    + dc[2] * (r[1].x - r[0].x)
-                    + dc[3] * (r[3].z)
-                    + dc[5] * (-r[3].x));
-            grad[3 * j + 2] += sin_term
-                * (dc[0] * (r[1].y - r[0].y)
-                    + dc[1] * (r[0].x - r[1].x)
-                    + dc[3] * (-r[3].y)
-                    + dc[4] * (r[3].x));
-            grad[3 * k] += sin_term
-                * (dc[1] * (r[0].z)
-                    + dc[2] * (-r[0].y)
-                    + dc[4] * (r[3].z - r[2].z)
-                    + dc[5] * (r[2].y - r[3].y));
-            grad[3 * k + 1] += sin_term
-                * (dc[0] * (-r[0].z)
-                    + dc[2] * (r[0].x)
-                    + dc[3] * (r[2].z - r[3].z)
-                    + dc[5] * (r[3].x - r[2].x));
-            grad[3 * k + 2] += sin_term
-                * (dc[0] * (r[0].y)
-                    + dc[1] * (-r[0].x)
-                    + dc[3] * (r[3].y - r[2].y)
-                    + dc[4] * (r[2].x - r[3].x));
-            grad[3 * l] += sin_term * (dc[4] * r[2].z - dc[5] * r[2].y);
-            grad[3 * l + 1] += sin_term * (dc[5] * r[2].x - dc[3] * r[2].z);
-            grad[3 * l + 2] += sin_term * (dc[3] * r[2].y - dc[4] * r[2].x);
+            let two = |a: f64, b: f64, c: f64, e: f64| fmadd(a, b, -(c * e));
+            let four = |p: [f64; 8]| {
+                let s = fmadd(p[0], p[1], p[2] * p[3]);
+                fmadd(p[6], p[7], fmadd(p[4], p[5], s))
+            };
+            let mut add = |at: usize, v: f64| grad[at] = fmadd(sin_term, v, grad[at]);
+            add(3 * i, two(dc[2], r[1].y, dc[1], r[1].z));
+            add(3 * i + 1, two(dc[0], r[1].z, dc[2], r[1].x));
+            add(3 * i + 2, two(dc[1], r[1].x, dc[0], r[1].y));
+            add(
+                3 * j,
+                four([
+                    dc[1],
+                    r[1].z - r[0].z,
+                    dc[2],
+                    r[0].y - r[1].y,
+                    dc[4],
+                    -r[3].z,
+                    dc[5],
+                    r[3].y,
+                ]),
+            );
+            add(
+                3 * j + 1,
+                four([
+                    dc[0],
+                    r[0].z - r[1].z,
+                    dc[2],
+                    r[1].x - r[0].x,
+                    dc[3],
+                    r[3].z,
+                    dc[5],
+                    -r[3].x,
+                ]),
+            );
+            add(
+                3 * j + 2,
+                four([
+                    dc[0],
+                    r[1].y - r[0].y,
+                    dc[1],
+                    r[0].x - r[1].x,
+                    dc[3],
+                    -r[3].y,
+                    dc[4],
+                    r[3].x,
+                ]),
+            );
+            add(
+                3 * k,
+                four([
+                    dc[1],
+                    r[0].z,
+                    dc[2],
+                    -r[0].y,
+                    dc[4],
+                    r[3].z - r[2].z,
+                    dc[5],
+                    r[2].y - r[3].y,
+                ]),
+            );
+            add(
+                3 * k + 1,
+                four([
+                    dc[0],
+                    -r[0].z,
+                    dc[2],
+                    r[0].x,
+                    dc[3],
+                    r[2].z - r[3].z,
+                    dc[5],
+                    r[3].x - r[2].x,
+                ]),
+            );
+            add(
+                3 * k + 2,
+                four([
+                    dc[0],
+                    r[0].y,
+                    dc[1],
+                    -r[0].x,
+                    dc[3],
+                    r[3].y - r[2].y,
+                    dc[4],
+                    r[2].x - r[3].x,
+                ]),
+            );
+            add(3 * l, two(dc[4], r[2].z, dc[5], r[2].y));
+            add(3 * l + 1, two(dc[5], r[2].x, dc[3], r[2].z));
+            add(3 * l + 2, two(dc[3], r[2].y, dc[4], r[2].x));
         }
     }
 
@@ -1303,13 +1382,13 @@ impl RdkitMmffField {
 }
 
 fn angle_bend_energy(theta0: f64, ka: f64, linear: bool, cos_theta: f64) -> f64 {
-    let angle = RAD2DEG * cos_theta.acos() - theta0;
+    let angle = fmadd(RAD2DEG, cos_theta.acos(), -theta0);
     let cb = -0.006981317;
     let c2 = MDYNE_A_TO_KCAL_MOL * DEG2RAD * DEG2RAD;
     if linear {
         MDYNE_A_TO_KCAL_MOL * ka * (1.0 + cos_theta)
     } else {
-        0.5 * c2 * ka * angle * angle * (1.0 + cb * angle)
+        0.5 * c2 * ka * angle * angle * fmadd(cb, angle, 1.0)
     }
 }
 
@@ -1320,12 +1399,12 @@ fn vdw_energy(dist: f64, r_star_ij: f64, well_depth: f64) -> f64 {
     let vdw2m1 = vdw2 - 1.0;
     let dist2 = dist * dist;
     let dist7 = dist2 * dist2 * dist2 * dist;
-    let a_term = vdw1 * r_star_ij / (dist + vdw1m1 * r_star_ij);
+    let a_term = vdw1 * r_star_ij / fmadd(vdw1m1, r_star_ij, dist);
     let a_term2 = a_term * a_term;
     let a_term7 = a_term2 * a_term2 * a_term2 * a_term;
     let r2 = r_star_ij * r_star_ij;
     let r7 = r2 * r2 * r2 * r_star_ij;
-    let b_term = vdw2 * r7 / (dist7 + vdw2m1 * r7) - 2.0;
+    let b_term = vdw2 * r7 / fmadd(vdw2m1, r7, dist7) - 2.0;
     well_depth * a_term7 * b_term
 }
 

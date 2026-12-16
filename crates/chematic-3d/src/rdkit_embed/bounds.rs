@@ -310,11 +310,7 @@ fn set12_bounds(
                     chematic_smiles::rdkit::rdkit_covalent_radius(mol.atoms[end].atomic_num);
                 let radii_sum = rcov1 + rcov2;
                 // RDKit: bl -= paulingLambda * log(order) * bl.
-                let bl = if chematic_ff::rdkit_fp::RDKIT_FMA {
-                    (-0.1332 * radii_sum).mul_add(order.ln(), radii_sum)
-                } else {
-                    radii_sum - 0.1332 * order.ln() * radii_sum
-                };
+                let bl = madd(-(0.1332 * order.ln()), radii_sum, radii_sum);
                 (bl, 1.1, 0.9)
             };
             acc.bond_lengths[bi] = bl;
