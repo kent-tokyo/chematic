@@ -20,6 +20,7 @@ Usage: python -I scripts/generators/wikidata_cjk_compound_names.py OUT_DIR [--en
 import json
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -38,14 +39,34 @@ LANG_CODES = {
 }
 
 
+def _post(url, data):
+    """POST, following 307/308 redirects (urllib does not re-POST them)."""
+    for _ in range(5):
+        req = urllib.request.Request(url, data=data, headers={
+            "User-Agent": UA,
+            "Accept": "application/sparql-results+json",
+            "Content-Type": "application/x-www-form-urlencoded",
+        })
+        try:
+            with urllib.request.urlopen(req, timeout=600) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            loc = e.headers.get("Location")
+            if e.code in (301, 302, 303, 307, 308) and loc:
+                url = urllib.parse.urljoin(url, loc)
+                print("redirect ->", url, flush=True)
+                continue
+            raise
+    raise RuntimeError("too many redirects")
+
+
 def sparql(query):
     data = urllib.parse.urlencode({"query": PREFIXES + query}).encode()
     last = None
     for attempt in range(4):
-        req = urllib.request.Request(ENDPOINT, data=data, headers={"User-Agent": UA, "Accept": "application/sparql-results+json"})
         try:
-            with urllib.request.urlopen(req, timeout=300) as r:
-                return json.loads(r.read().decode("utf-8"), strict=False)["results"]["bindings"]
+            body = _post(ENDPOINT, data)
+            return json.loads(body.decode("utf-8"), strict=False)["results"]["bindings"]
         except Exception as e:  # truncated stream, 429, 5xx
             last = e
             print("retry", attempt, repr(e)[:200], flush=True)
