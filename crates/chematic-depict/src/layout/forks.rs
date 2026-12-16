@@ -120,8 +120,10 @@ fn add_fallback_moves(
 
 /// Turns branches at narrow forks of one component to the middle of the
 /// widest gap left by the other two bonds, keeping a turn only when the
-/// component has no more clashes and no more crossings after it. Endpoints
-/// of declared E/Z bonds are left alone.
+/// component has no more clashes and no more crossings after it. A fork that
+/// no turn can open is tried once more with its group flipped to the other
+/// side of a two-connected parent (an isopropoxy group boxed in on one side
+/// of the C–O–C angle). Endpoints of declared E/Z bonds are left alone.
 pub(super) fn widen_narrow_forks(mol: &Molecule, atoms: &[AtomIdx], placed: &mut [Option<Point>]) {
     if atoms.len() < 4 || atoms.len() > 300 {
         return;
@@ -136,6 +138,7 @@ pub(super) fn widen_narrow_forks(mol: &Molecule, atoms: &[AtomIdx], placed: &mut
         .collect();
     let mut sorted = atoms.to_vec();
     sorted.sort_unstable();
+    let limit = atoms.len() / 2 + 2;
     for &atom in &sorted {
         if mol.degree(atom) != 3
             || min_gap(mol, atom, placed) >= NARROW
@@ -144,77 +147,133 @@ pub(super) fn widen_narrow_forks(mol: &Molecule, atoms: &[AtomIdx], placed: &mut
         {
             continue;
         }
-        let Some(o) = placed[atom.0 as usize] else {
-            continue;
-        };
-        let (base_clash, base_cross) = counts(placed);
-        let neighbours: Vec<AtomIdx> = mol.neighbors(atom).map(|(n, _)| n).collect();
-        let limit = atoms.len() / 2 + 2;
-        let sides: Vec<Option<Vec<AtomIdx>>> = neighbours
-            .iter()
-            .map(|&n| side(mol, atom, n, limit))
-            .collect();
-        let dir = |n: AtomIdx| angle(o, placed[n.0 as usize].unwrap_or(o));
-        // Candidate moves: (side index, new direction) for one or two sides.
-        let mut moves: Vec<Vec<(usize, f64)>> = Vec::new();
-        for k in 0..3 {
-            let (a, b) = (dir(neighbours[(k + 1) % 3]), dir(neighbours[(k + 2) % 3]));
-            // One side to either bisector of the other two bonds.
-            let mid = (a + b) / 2.0;
-            moves.push(vec![(k, mid)]);
-            moves.push(vec![(k, mid + std::f64::consts::PI)]);
-            // Two sides to 120° either side of the third, which stays.
-            let anchor = dir(neighbours[k]);
-            let (i, j) = ((k + 1) % 3, (k + 2) % 3);
-            let third = 2.0 * std::f64::consts::FRAC_PI_3;
-            moves.push(vec![(i, anchor + third), (j, anchor - third)]);
-            moves.push(vec![(i, anchor - third), (j, anchor + third)]);
-        }
-        let mut best: Option<(f64, usize, Vec<Option<Point>>)> = None;
-        for pass in 0..3 {
-            if pass > 0 && best.is_some() {
-                break;
-            }
-            add_fallback_moves(pass, &neighbours, &sides, dir, &mut moves);
-            for mv in std::mem::take(&mut moves) {
-                if mv.iter().any(|&(k, _)| sides[k].is_none()) {
-                    continue;
-                }
-                let mut trial = placed.to_vec();
-                let mut size = 0;
-                for &(k, target) in &mv {
-                    let moved = sides[k].as_ref().unwrap();
-                    size += moved.len();
-                    let (s, c) = (target - dir(neighbours[k])).sin_cos();
-                    for &m in moved {
-                        if let Some(p) = placed[m.0 as usize] {
-                            let (dx, dy) = (p.x - o.x, p.y - o.y);
-                            trial[m.0 as usize] =
-                                Some(Point::new(o.x + c * dx - s * dy, o.y + s * dx + c * dy));
-                        }
-                    }
-                }
-                let g = min_gap(mol, atom, &trial);
-                if g < NARROW {
-                    continue;
-                }
-                let (clash, cross) = counts(&trial);
-                if clash > base_clash || cross > base_cross {
-                    continue;
-                }
-                // Fewest atoms moved, then the widest fork.
-                if best
-                    .as_ref()
-                    .is_none_or(|(bg, bn, _)| (size, -g) < (*bn, -*bg))
-                {
-                    best = Some((g, size, trial));
-                }
-            }
-        }
-        if let Some((_, _, trial)) = best {
+        let base = counts(placed);
+        let trial = widest_turn(mol, atom, placed, limit, base, &counts).or_else(|| {
+            let flipped = flip_at_parent(mol, atom, placed, limit, &ez_endpoints)?;
+            widest_turn(mol, atom, &flipped, limit, base, &counts)
+        });
+        if let Some(trial) = trial {
             placed.copy_from_slice(&trial);
         }
     }
+}
+
+/// Clash and crossing counts of a trial placement.
+type DefectCount<'a> = dyn Fn(&[Option<Point>]) -> (usize, usize) + 'a;
+
+/// `placed` with `atom`'s group mirrored across the bond line of its
+/// parent: the one neighbour on the large side, when that parent is
+/// two-connected, acyclic and not an E/Z endpoint. The mirror keeps every
+/// bond length and the angle at the parent.
+fn flip_at_parent(
+    mol: &Molecule,
+    atom: AtomIdx,
+    placed: &[Option<Point>],
+    limit: usize,
+    ez_endpoints: &HashSet<AtomIdx>,
+) -> Option<Vec<Option<Point>>> {
+    let mut large = mol
+        .neighbors(atom)
+        .map(|(n, _)| n)
+        .filter(|&n| side(mol, atom, n, limit).is_none());
+    let parent = large.next()?;
+    if large.next().is_some() || mol.degree(parent) != 2 || ez_endpoints.contains(&parent) {
+        return None;
+    }
+    let grand = mol.neighbors(parent).map(|(n, _)| n).find(|&n| n != atom)?;
+    let group = side(mol, parent, atom, limit)?;
+    let (p, g) = (placed[parent.0 as usize]?, placed[grand.0 as usize]?);
+    let (ux, uy) = (p.x - g.x, p.y - g.y);
+    let norm = (ux * ux + uy * uy).sqrt();
+    if norm < 1e-9 {
+        return None;
+    }
+    let (ux, uy) = (ux / norm, uy / norm);
+    let mut trial = placed.to_vec();
+    for &m in &group {
+        let q = placed[m.0 as usize]?;
+        let (dx, dy) = (q.x - p.x, q.y - p.y);
+        let along = dx * ux + dy * uy;
+        let (rx, ry) = (2.0 * along * ux - dx, 2.0 * along * uy - dy);
+        trial[m.0 as usize] = Some(Point::new(p.x + rx, p.y + ry));
+    }
+    Some(trial)
+}
+
+/// The turn of one or two branches at `atom` that opens its fork in
+/// `placed` with no more clashes or crossings than `base`: fewest atoms
+/// moved, then the widest fork.
+fn widest_turn(
+    mol: &Molecule,
+    atom: AtomIdx,
+    placed: &[Option<Point>],
+    limit: usize,
+    base: (usize, usize),
+    counts: &DefectCount<'_>,
+) -> Option<Vec<Option<Point>>> {
+    let o = placed[atom.0 as usize]?;
+    let neighbours: Vec<AtomIdx> = mol.neighbors(atom).map(|(n, _)| n).collect();
+    let sides: Vec<Option<Vec<AtomIdx>>> = neighbours
+        .iter()
+        .map(|&n| side(mol, atom, n, limit))
+        .collect();
+    let dir = |n: AtomIdx| angle(o, placed[n.0 as usize].unwrap_or(o));
+    // Candidate moves: (side index, new direction) for one or two sides.
+    let mut moves: Vec<Vec<(usize, f64)>> = Vec::new();
+    for k in 0..3 {
+        let (a, b) = (dir(neighbours[(k + 1) % 3]), dir(neighbours[(k + 2) % 3]));
+        // One side to either bisector of the other two bonds.
+        let mid = (a + b) / 2.0;
+        moves.push(vec![(k, mid)]);
+        moves.push(vec![(k, mid + std::f64::consts::PI)]);
+        // Two sides to 120° either side of the third, which stays.
+        let anchor = dir(neighbours[k]);
+        let (i, j) = ((k + 1) % 3, (k + 2) % 3);
+        let third = 2.0 * std::f64::consts::FRAC_PI_3;
+        moves.push(vec![(i, anchor + third), (j, anchor - third)]);
+        moves.push(vec![(i, anchor - third), (j, anchor + third)]);
+    }
+    let mut best: Option<(f64, usize, Vec<Option<Point>>)> = None;
+    for pass in 0..3 {
+        if pass > 0 && best.is_some() {
+            break;
+        }
+        add_fallback_moves(pass, &neighbours, &sides, dir, &mut moves);
+        for mv in std::mem::take(&mut moves) {
+            if mv.iter().any(|&(k, _)| sides[k].is_none()) {
+                continue;
+            }
+            let mut trial = placed.to_vec();
+            let mut size = 0;
+            for &(k, target) in &mv {
+                let moved = sides[k].as_ref().unwrap();
+                size += moved.len();
+                let (s, c) = (target - dir(neighbours[k])).sin_cos();
+                for &m in moved {
+                    if let Some(p) = placed[m.0 as usize] {
+                        let (dx, dy) = (p.x - o.x, p.y - o.y);
+                        trial[m.0 as usize] =
+                            Some(Point::new(o.x + c * dx - s * dy, o.y + s * dx + c * dy));
+                    }
+                }
+            }
+            let g = min_gap(mol, atom, &trial);
+            if g < NARROW {
+                continue;
+            }
+            let (clash, cross) = counts(&trial);
+            if clash > base.0 || cross > base.1 {
+                continue;
+            }
+            if best
+                .as_ref()
+                .is_none_or(|(bg, bn, _)| (size, -g) < (*bn, -*bg))
+            {
+                best = Some((g, size, trial));
+            }
+        }
+    }
+    best.map(|(_, _, trial)| trial)
 }
 
 #[cfg(test)]
@@ -351,6 +410,42 @@ mod tests {
         assert!(in_ring(&mol, AtomIdx(5)) && !in_ring(&mol, AtomIdx(6)));
         let placed = vec![None; 9];
         assert_eq!(min_gap(&mol, AtomIdx(6), &placed), std::f64::consts::TAU);
+    }
+
+    #[test]
+    fn boxed_in_isopropoxy_flips_and_opens() {
+        let smi = "CC(C)Oc1cccc(-n2c(CCc3c[nH]c4cc(Br)ccc34)nc3ccccc3c2=O)c1";
+        let mol = chematic_smiles::parse(smi).unwrap();
+        let layout = compute_layout(&mol);
+        assert_eq!(narrow_atoms(&mol, &layout), 0);
+        let placed: Vec<_> = layout.coords.iter().copied().map(Some).collect();
+        let atoms: Vec<_> = mol.atoms().map(|(a, _)| a).collect();
+        let bonds = component_bonds(&mol, &atoms);
+        assert_eq!(
+            layout_defects(&atoms, &bonds, &Bonded(&mol), &placed),
+            (0, 0)
+        );
+    }
+
+    #[test]
+    fn flip_needs_a_two_connected_acyclic_parent() {
+        // Parent C is three-connected: no flip.
+        let mol = chematic_smiles::parse("CC(C)C(C)CCCC").unwrap();
+        let placed: Vec<_> = compute_layout(&mol).coords.into_iter().map(Some).collect();
+        assert!(flip_at_parent(&mol, AtomIdx(1), &placed, 5, &HashSet::default()).is_none());
+        // Ether parent: mirrored group keeps the bond lengths.
+        let mol = chematic_smiles::parse("CC(C)OCCCCC").unwrap();
+        let placed: Vec<_> = compute_layout(&mol).coords.into_iter().map(Some).collect();
+        let flipped = flip_at_parent(&mol, AtomIdx(1), &placed, 5, &HashSet::default()).unwrap();
+        let d = |p: &[Option<Point>], a: usize, b: usize| {
+            let (x, y) = (p[a].unwrap(), p[b].unwrap());
+            ((x.x - y.x).powi(2) + (x.y - y.y).powi(2)).sqrt()
+        };
+        assert!((d(&flipped, 1, 3) - d(&placed, 1, 3)).abs() < 1e-9);
+        assert!((d(&flipped, 0, 1) - d(&placed, 0, 1)).abs() < 1e-9);
+        assert_eq!(flipped[4], placed[4]);
+        let ez: HashSet<AtomIdx> = [AtomIdx(3)].into_iter().collect();
+        assert!(flip_at_parent(&mol, AtomIdx(1), &placed, 5, &ez).is_none());
     }
 
     #[test]

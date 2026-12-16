@@ -40,6 +40,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- 2D layout: a narrow fork that no turn of its branches can open (an
+  isopropoxy group boxed in by a neighbouring ring) is tried again with the
+  group mirrored across its two-connected parent's bond, kept only with no
+  more clashes or crossings. On the rdkit-js 10k development set rows with a
+  narrow fork drop from 8 to 5 (narrow atoms 10 to 5); clash and crossing
+  counts are unchanged.
 - SMARTS `d` (non-hydrogen degree) counts hydrogen neighbours with an isotope
   label above 1, as RDKit does: `[2H]C([2H])Cl` has a `d3` carbon.
 - Ring augmentation for aromaticity perception adds at most 128 rings to the
