@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Build chematic-resolver's offline CJK compound-name dictionary from Wikidata.
+
+Wikidata (CC0) has Japanese, Chinese and Korean labels and aliases on items that
+carry a standard InChIKey (P235). This script downloads them through the public
+SPARQL endpoint and writes two sorted, deterministic TSV files:
+
+  names.tsv      name<TAB>lang<TAB>qid           (lang: ja, zh, ko)
+  compounds.tsv  qid<TAB>inchikey<TAB>smiles<TAB>cas<TAB>cid
+
+Names are normalised exactly as chematic_resolver::normalize_name does
+(full-width ASCII -> ASCII, Unicode dashes -> '-', whitespace collapsed).
+Multiple values in a cell are joined with '|'. Stdlib only.
+
+Usage: python -I scripts/generators/wikidata_cjk_compound_names.py OUT_DIR
+"""
+import json
+import sys
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+UA = "chematic-dictionary-builder/0.1 (+https://github.com/kent-tokyo/chematic)"
+ENDPOINT = "https://query.wikidata.org/sparql"
+LANG_CODES = {
+    "ja": ["ja"],
+    "zh": ["zh", "zh-hans", "zh-hant", "zh-cn", "zh-tw", "zh-hk", "zh-sg"],
+    "ko": ["ko"],
+}
+
+
+def sparql(query):
+    data = urllib.parse.urlencode({"query": query, "format": "json"}).encode()
+    last = None
+    for attempt in range(4):
+        req = urllib.request.Request(ENDPOINT, data=data, headers={"User-Agent": UA, "Accept": "application/sparql-results+json"})
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                return json.loads(r.read().decode("utf-8"), strict=False)["results"]["bindings"]
+        except Exception as e:  # truncated stream, 429, 5xx
+            last = e
+            print("retry", attempt, repr(e)[:200], flush=True)
+            time.sleep(15 * (attempt + 1))
+    raise last
+
+
+def normalize_name(name):
+    out, pending = [], False
+    for c in name:
+        o = ord(c)
+        if c == "　":
+            c = " "
+        elif 0x2010 <= o <= 0x2015 or o == 0x2212:
+            c = "-"
+        elif 0xFF01 <= o <= 0xFF5E:
+            c = chr(o - 0xFEE0)
+        if c.isspace():
+            pending = bool(out)
+            continue
+        if pending:
+            out.append(" ")
+            pending = False
+        out.append(c)
+    return "".join(out)
+
+
+def qid(uri):
+    return uri.rsplit("/", 1)[1]
+
+
+def clean(v):
+    return v.replace("\t", " ").replace("\n", " ").replace("\r", " ").strip()
+
+
+def main():
+    out = Path(sys.argv[1])
+    out.mkdir(parents=True, exist_ok=True)
+    names = set()
+    items = set()
+    for lang, codes in LANG_CODES.items():
+        for code in codes:
+            for pred in ("rdfs:label", "skos:altLabel"):
+                q = f'SELECT ?item ?n WHERE {{ ?item wdt:P235 ?ik . ?item {pred} ?n . FILTER(LANG(?n) = "{code}") }}'
+                rows = sparql(q)
+                print(lang, code, pred, len(rows), flush=True)
+                for r in rows:
+                    n = normalize_name(clean(r["n"]["value"]))
+                    if n:
+                        names.add((n, lang, qid(r["item"]["value"])))
+                        items.add(qid(r["item"]["value"]))
+                time.sleep(2)
+    print("names", len(names), "items", len(items), flush=True)
+
+    props = {"ik": "P235", "smi": "P233", "iso": "P2017", "cas": "P231", "cid": "P662"}
+    vals = {k: {} for k in props}
+    item_list = sorted(items)
+    for i in range(0, len(item_list), 2000):
+        chunk = " ".join(f"wd:{x}" for x in item_list[i:i + 2000])
+        for key, p in props.items():
+            rows = sparql(f"SELECT ?item ?v WHERE {{ VALUES ?item {{ {chunk} }} ?item wdt:{p} ?v . }}")
+            for r in rows:
+                vals[key].setdefault(qid(r["item"]["value"]), set()).add(clean(r["v"]["value"]))
+            time.sleep(1)
+        print("structures", min(i + 2000, len(item_list)), "/", len(item_list), flush=True)
+
+    with open(out / "names.tsv", "w", encoding="utf-8", newline="\n") as f:
+        for n, lang, q in sorted(names):
+            f.write(f"{n}\t{lang}\t{q}\n")
+    with open(out / "compounds.tsv", "w", encoding="utf-8", newline="\n") as f:
+        for q in item_list:
+            iks = sorted(vals["ik"].get(q, ()))
+            if not iks:
+                continue
+            smiles = sorted(vals["iso"].get(q) or vals["smi"].get(q) or ())
+            row = [q, "|".join(iks), "|".join(smiles), "|".join(sorted(vals["cas"].get(q, ()))), "|".join(sorted(vals["cid"].get(q, ()), key=lambda c: (len(c), c)))]
+            f.write("\t".join(row) + "\n")
+    for p in ("names.tsv", "compounds.tsv"):
+        print(p, (out / p).stat().st_size, "bytes", flush=True)
+
+
+if __name__ == "__main__":
+    main()
