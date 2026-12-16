@@ -66,6 +66,7 @@ jobs:
           ls /tmp/cif | wc -l
       - name: Compare
         run: |
+          set -o pipefail
           python scripts/validation/mmcif_sasa_freesasa.py --output /tmp/results.json /tmp/cif/*.cif.gz \
             | tee /tmp/log.txt
-          grep SUMMARY /tmp/log.txt >> "$GITHUB_STEP_SUMMARY"
+          grep SUMMARY /tmp/log.txt >> "$GITHUB_STEP_SUMMARY" || true

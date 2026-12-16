@@ -22,6 +22,8 @@ import argparse
 import gzip
 import json
 import platform
+import subprocess
+import sys
 from pathlib import Path
 
 import chematic
@@ -77,27 +79,44 @@ def compare(path: Path, points: int, probe: float) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("files", nargs="+", type=Path)
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("files", nargs="*", type=Path)
+    parser.add_argument("--output", type=Path)
     parser.add_argument("--points", type=int, default=100)
     parser.add_argument("--probe", type=float, default=1.4)
+    parser.add_argument("--one", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
     freesasa.setVerbosity(freesasa.silent)
+    if args.one is not None:
+        try:
+            row = compare(args.one, args.points, args.probe)
+        except Exception as error:  # noqa: BLE001 - every refusal is recorded
+            row = {"file": args.one.name, "refused": f"{type(error).__name__}: {error}"}
+        print(json.dumps(row))
+        return 0
     rows = []
     for path in args.files:
-        try:
-            rows.append(compare(path, args.points, args.probe))
-        except Exception as error:  # noqa: BLE001 - every refusal is recorded
-            rows.append({"file": path.name, "refused": f"{type(error).__name__}: {error}"})
+        # One child process per file: a crash in either library is recorded
+        # against that file instead of ending the run.
+        child = subprocess.run(
+            [sys.executable, __file__, "--one", str(path), "--points", str(args.points),
+             "--probe", str(args.probe)],
+            capture_output=True, text=True, check=False,
+        )
+        if child.returncode == 0 and child.stdout.strip():
+            row = json.loads(child.stdout.strip().splitlines()[-1])
+        else:
+            tail = (child.stderr.strip().splitlines() or [""])[-1]
+            row = {"file": path.name, "refused": f"exit {child.returncode}: {tail}"}
+        print(json.dumps(row), flush=True)
+        rows.append(row)
     report = {
         "schema": "chematic.mmcif-sasa-freesasa.v1",
         "versions": {"chematic": chematic.__version__, "python": platform.python_version()},
         "options": {"sphere_points": args.points, "probe_radius": args.probe},
         "rows": rows,
     }
-    args.output.write_text(json.dumps(report, indent=2) + "\n")
-    for row in rows:
-        print(json.dumps(row))
+    if args.output is not None:
+        args.output.write_text(json.dumps(report, indent=2) + "\n")
     measured = [r for r in rows if "refused" not in r]
     passed = all(r["max_atom_area_difference"] <= 1e-9 and r["radius_mismatches"] == 0 for r in measured)
     print(f"SUMMARY files={len(rows)} measured={len(measured)} refused={len(rows) - len(measured)} "

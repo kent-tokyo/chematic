@@ -61,7 +61,10 @@ fn totals_equal_freesasa_on_the_same_atoms_and_radii() {
         assert_eq!(sasa.atoms.len(), atoms);
         close(sasa.total, total);
         close(sasa.polar + sasa.apolar + sasa.unclassified, sasa.total);
-        close(sasa.residues.iter().map(|r| r.total).sum::<f64>(), sasa.total);
+        close(
+            sasa.residues.iter().map(|r| r.total).sum::<f64>(),
+            sasa.total,
+        );
         close(sasa.atoms.iter().map(|a| a.area).sum::<f64>(), sasa.total);
     }
 }
@@ -75,10 +78,11 @@ fn crambin_splits_polar_and_apolar_with_protor_radii() {
     close(sasa.polar, 1018.4158333455739);
     close(sasa.apolar, 1982.715973941178);
     assert_eq!(sasa.unclassified, 0.0);
-    assert!(sasa
-        .atoms
-        .iter()
-        .all(|a| a.radius_source == MmcifSasaRadiusSource::ProtOr));
+    assert!(
+        sasa.atoms
+            .iter()
+            .all(|a| a.radius_source == MmcifSasaRadiusSource::ProtOr)
+    );
     let first = &sasa.residues[0];
     assert_eq!(first.residue_index, 0);
     close(first.total, 77.20300583378929);
