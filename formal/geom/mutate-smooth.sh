@@ -43,7 +43,7 @@ PY
   echo "$out" | tail -1
   if grep -q "^\(REPLAY_MISMATCH\|WITNESS_EXCLUDED\) " <<<"$out"; then
     echo "mutant '$mutant' killed"
-    grep -c "^WITNESS_EXCLUDED " <<<"$out" | sed 's/^/  witness-excluded verdicts: /'
+    echo "  witness-excluded verdicts: $(grep -c "^WITNESS_EXCLUDED " <<<"$out" || true)"
   else
     echo "mutant '$mutant' survived" >&2
     status=1
