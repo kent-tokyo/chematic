@@ -26,7 +26,7 @@ import urllib.request
 from pathlib import Path
 
 UA = "chematic-dictionary-builder/0.1 (+https://github.com/kent-tokyo/chematic)"
-ENDPOINT = "https://qlever.cs.uni-freiburg.de/api/wikidata"
+ENDPOINT = "https://qlever.dev/api/wikidata"
 PREFIXES = """PREFIX wd: <http://www.wikidata.org/entity/>
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -70,7 +70,10 @@ def sparql(query):
         except Exception as e:  # truncated stream, 429, 5xx
             last = e
             print("retry", attempt, repr(e)[:200], flush=True)
-            time.sleep(15 * (attempt + 1))
+            wait = 15 * (attempt + 1)
+            if isinstance(e, urllib.error.HTTPError) and e.code == 429:
+                wait = max(int(e.headers.get("Retry-After") or 0), 90 * (attempt + 1))
+            time.sleep(wait)
     raise last
 
 
@@ -124,23 +127,30 @@ def main():
                     if n:
                         names.add((n, lang, qid(r["item"]["value"])))
                         items.add(qid(r["item"]["value"]))
-                time.sleep(2)
+                time.sleep(5)
     print("names", len(names), "items", len(items), flush=True)
     if len(items) < 10000:
         sys.exit(f"only {len(items)} items: endpoint result looks truncated")
 
     props = {"ik": "P235", "smi": "P233", "iso": "P2017", "cas": "P231", "cid": "P662"}
     vals = {k: {} for k in props}
+    all_codes = ", ".join(f'"{c}"' for codes in LANG_CODES.values() for c in codes)
+    for key, p in props.items():
+        # One query per property over every item with a CJK label or alias
+        # (a few requests instead of thousands of VALUES chunks).
+        q = (
+            "SELECT DISTINCT ?item ?v WHERE { ?item wdt:P235 ?ik . "
+            "?item rdfs:label|skos:altLabel ?n . "
+            f"FILTER(LANG(?n) IN ({all_codes})) . ?item wdt:{p} ?v . }}"
+        )
+        rows = sparql(q)
+        for r in rows:
+            q_id = qid(r["item"]["value"])
+            if q_id in items:
+                vals[key].setdefault(q_id, set()).add(clean(r["v"]["value"]))
+        print("property", p, len(rows), flush=True)
+        time.sleep(5)
     item_list = sorted(items)
-    for i in range(0, len(item_list), 2000):
-        chunk = " ".join(f"wd:{x}" for x in item_list[i:i + 2000])
-        for key, p in props.items():
-            rows = sparql(f"SELECT ?item ?v WHERE {{ VALUES ?item {{ {chunk} }} ?item wdt:{p} ?v . }}")
-            for r in rows:
-                vals[key].setdefault(qid(r["item"]["value"]), set()).add(clean(r["v"]["value"]))
-            time.sleep(1)
-        print("structures", min(i + 2000, len(item_list)), "/", len(item_list), flush=True)
-
     with open(out / "names.tsv", "w", encoding="utf-8", newline="\n") as f:
         for n, lang, q in sorted(names):
             f.write(f"{n}\t{lang}\t{q}\n")
