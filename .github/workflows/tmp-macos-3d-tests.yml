@@ -1,0 +1,25 @@
+name: tmp macOS 3D tests probe
+on:
+  push:
+    branches: [claude/3d-macos-test-probe]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest]
+        profile: [release, dev]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: chematic-3d + chematic-ff tests
+        run: |
+          uname -a
+          flag=""; [ "${{ matrix.profile }}" = release ] && flag="--release"
+          cargo test $flag --no-fail-fast -p chematic-3d -p chematic-ff 2>&1 | tee test.log || true
+          echo "==== FAILURES ===="
+          grep -E "^test .* FAILED|^---- |panicked at|test result: FAILED" test.log | head -100
