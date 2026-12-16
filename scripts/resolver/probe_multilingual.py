@@ -25,14 +25,27 @@ def http_json(url, data=None, timeout=60):
         return json.loads(r.read().decode("utf-8"), strict=False)
 
 
-def wikidata_sample(lang, n, seed, limit):
-    langs = ",".join(f'"{l}"' for l in LANGS[lang])
-    q = f"""SELECT ?item ?ik ?label WHERE {{
+def wikidata_rows(code, limit):
+    q = f"""SELECT ?ik ?label WHERE {{
   ?item wdt:P235 ?ik .
-  ?item rdfs:label ?label . FILTER(LANG(?label) IN ({langs}))
+  ?item rdfs:label ?label . FILTER(LANG(?label) = "{code}")
 }} LIMIT {limit}"""
     url = "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(q)
-    rows = http_json(url, timeout=120)["results"]["bindings"]
+    last = None
+    for attempt in range(3):
+        try:
+            return http_json(url, timeout=300)["results"]["bindings"]
+        except Exception as e:  # truncated stream / 5xx: retry
+            last = e
+            print("wikidata retry", code, repr(e)[:200], flush=True)
+            time.sleep(10 * (attempt + 1))
+    raise last
+
+
+def wikidata_sample(lang, n, seed, limit):
+    rows = []
+    for code in LANGS[lang]:
+        rows += wikidata_rows(code, limit)
     by_label = {}
     for r in rows:
         lab = r["label"]["value"].strip()
@@ -44,16 +57,29 @@ def wikidata_sample(lang, n, seed, limit):
     return items[:n], len(rows)
 
 
+PUG = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/property/InChIKey,IUPACName,SMILES/JSON"
+
+
 def pubchem_lookup(name):
-    enc = urllib.parse.quote(name, safe="")
-    url = f"https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/{enc}/property/InChIKey,IUPACName,SMILES/JSON"
+    """Same request shape as chematic-resolver: POST name=<utf-8 urlencoded>."""
+    data = urllib.parse.urlencode({"name": name}).encode("ascii")
     try:
-        body = http_json(url)
+        body = http_json(PUG, data=data)
     except urllib.error.HTTPError as e:
         if e.code == 404:
             return []
         raise
     return body.get("PropertyTable", {}).get("Properties", [])
+
+
+def controls():
+    for name in ["aspirin", "アスピリン", "阿司匹林", "아스피린", "50-78-2"]:
+        try:
+            props = pubchem_lookup(name)
+            print("control", name, [(p.get("CID"), p.get("InChIKey")) for p in props][:3], flush=True)
+        except Exception as e:  # noqa: BLE001
+            print("control", name, "ERROR", repr(e), getattr(e, "read", lambda: b"")()[:300], flush=True)
+        time.sleep(0.3)
 
 
 def classify(props, ik):
@@ -76,6 +102,7 @@ def main():
     ap.add_argument("--out", default="probe.json")
     a = ap.parse_args()
     report = {"seed": a.seed, "n": a.n, "langs": {}}
+    controls()
     for lang in a.langs.split(","):
         sample, pool = wikidata_sample(lang, a.n, a.seed, a.limit)
         counts, rows = {}, []
