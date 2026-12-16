@@ -76,6 +76,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Python `convert_format` between drawing formats (MOL/SDF/V3000 to MOL,
+  SDF, V3000 or CDXML) now writes the source file's own 2D drawing instead
+  of a fresh layout, as RDKit does. A double bond whose E/Z only stereo in
+  its otherwise equal branches defines (graph perception cannot see it) is
+  kept as drawn on file coordinates rather than written "either"; chematic's
+  own layouts still write it "either". CIP Validation Suite hard cases:
+  stereo losses 293 -> 245, flips unchanged.
+
 - On macOS arm64, RDKit-compatible distance bounds, seeded ETKDG coordinates
   and MMFF94 energies and optimization now round multiply-adds as RDKit's
   clang-built macOS arm64 wheel does, and match RDKit 2026.09.3 there bit for
