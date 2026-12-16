@@ -1,0 +1,632 @@
+{
+ "protocol": "benchmarks/2026-12-16-3d-pdb-holdout-v7/PROTOCOL.md",
+ "parity": {
+  "linux": {
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+   "rdkit": "2026.09.3",
+   "chematic": "1.3.7",
+   "molecules": 299,
+   "excluded": 1,
+   "lanes": {
+    "bounds": {
+     "compared": 299,
+     "matched": 299,
+     "max_delta": 0.0
+    },
+    "etkdg": {
+     "compared": 299,
+     "matched": 299,
+     "max_delta": 0.0
+    },
+    "mmff_energy": {
+     "compared": 299,
+     "matched": 299,
+     "max_delta": 0.0
+    },
+    "mmff_optimize": {
+     "compared": 297,
+     "matched": 297,
+     "max_delta": 0.0
+    }
+   }
+  },
+  "windows": {
+   "platform": "Windows-2025Server-10.0.26100-SP0",
+   "rdkit": "2026.09.3",
+   "chematic": "1.3.7",
+   "molecules": 299,
+   "excluded": 1,
+   "lanes": {
+    "bounds": {
+     "compared": 299,
+     "matched": 299,
+     "max_delta": 0.0
+    },
+    "etkdg": {
+     "compared": 299,
+     "matched": 299,
+     "max_delta": 0.0
+    },
+    "mmff_energy": {
+     "compared": 299,
+     "matched": 299,
+     "max_delta": 0.0
+    },
+    "mmff_optimize": {
+     "compared": 297,
+     "matched": 297,
+     "max_delta": 0.0
+    }
+   }
+  },
+  "macos": {
+   "platform": "macOS-26.7.3-arm64-arm-64bit",
+   "rdkit": "2026.09.3",
+   "chematic": "1.3.7",
+   "molecules": 299,
+   "excluded": 1,
+   "lanes": {
+    "bounds": {
+     "compared": 299,
+     "matched": 0,
+     "max_delta": 7.105427357601002e-15
+    },
+    "etkdg": {
+     "compared": 299,
+     "matched": 94,
+     "max_delta": 9.761319260462642
+    },
+    "mmff_energy": {
+     "compared": 299,
+     "matched": 299,
+     "max_delta": 1.7053025658242404e-13
+    },
+    "mmff_optimize": {
+     "compared": 297,
+     "matched": 288,
+     "max_delta": 0.12302133168629101
+    }
+   }
+  }
+ },
+ "seeds": {
+  "1": {
+   "molecules": 300,
+   "common": 299,
+   "arms": {
+    "chematic": {
+     "by_order": {
+      "top1": {
+       "returned": 108
+      },
+      "top5": {
+       "returned": 162
+      },
+      "top10": {
+       "returned": 188
+      }
+     },
+     "top1": 108,
+     "either_order_top1": 140,
+     "top5": 162,
+     "either_order_top5": 188,
+     "top10": 188,
+     "either_order_top10": 206,
+     "outcomes": {
+      "ok": 299,
+      "embedding_failed": 1
+     }
+    },
+    "chematic-compact10-distance": {
+     "by_order": {
+      "top1": {
+       "returned": 107
+      },
+      "top5": {
+       "returned": 193
+      },
+      "top10": {
+       "returned": 210
+      }
+     },
+     "top1": 107,
+     "either_order_top1": 107,
+     "top5": 193,
+     "either_order_top5": 193,
+     "top10": 210,
+     "either_order_top10": 210,
+     "outcomes": {
+      "ok": 299,
+      "embedding_failed": 1
+     }
+    },
+    "rdkit-v3": {
+     "by_order": {
+      "top1": {
+       "returned": 108,
+       "energy": 114
+      },
+      "top5": {
+       "returned": 162,
+       "energy": 160
+      },
+      "top10": {
+       "returned": 188,
+       "energy": 179
+      }
+     },
+     "top1": 114,
+     "either_order_top1": 140,
+     "top5": 162,
+     "either_order_top5": 188,
+     "top10": 188,
+     "either_order_top10": 206,
+     "outcomes": {
+      "ok": 299,
+      "timeout": 1
+     }
+    },
+    "rdkit-v3-postmin10": {
+     "by_order": {
+      "top1": {
+       "returned": 114,
+       "energy": 114
+      },
+      "top5": {
+       "returned": 182,
+       "energy": 182
+      },
+      "top10": {
+       "returned": 200,
+       "energy": 200
+      }
+     },
+     "top1": 114,
+     "either_order_top1": 114,
+     "top5": 182,
+     "either_order_top5": 182,
+     "top10": 200,
+     "either_order_top10": 200,
+     "outcomes": {
+      "ok": 299,
+      "error": 1
+     }
+    },
+    "rdkit-v3-postmin10-distance": {
+     "by_order": {
+      "top1": {
+       "returned": 107,
+       "energy": 107
+      },
+      "top5": {
+       "returned": 193,
+       "energy": 193
+      },
+      "top10": {
+       "returned": 210,
+       "energy": 210
+      }
+     },
+     "top1": 107,
+     "either_order_top1": 107,
+     "top5": 193,
+     "either_order_top5": 193,
+     "top10": 210,
+     "either_order_top10": 210,
+     "outcomes": {
+      "ok": 299,
+      "embedding_failed": 1
+     }
+    },
+    "rdkit-v3-prune10": {
+     "by_order": {
+      "top1": {
+       "returned": 118,
+       "energy": 118
+      },
+      "top5": {
+       "returned": 176,
+       "energy": 176
+      },
+      "top10": {
+       "returned": 198,
+       "energy": 198
+      }
+     },
+     "top1": 118,
+     "either_order_top1": 118,
+     "top5": 176,
+     "either_order_top5": 176,
+     "top10": 198,
+     "either_order_top10": 198,
+     "outcomes": {
+      "ok": 299,
+      "timeout": 1
+     }
+    }
+   },
+   "timeouts": {
+    "chematic": 0,
+    "chematic-compact10-distance": 0,
+    "rdkit-v3": 1,
+    "rdkit-v3-postmin10": 0,
+    "rdkit-v3-postmin10-distance": 0,
+    "rdkit-v3-prune10": 1
+   }
+  },
+  "42": {
+   "molecules": 300,
+   "common": 299,
+   "arms": {
+    "chematic": {
+     "by_order": {
+      "top1": {
+       "returned": 109
+      },
+      "top5": {
+       "returned": 159
+      },
+      "top10": {
+       "returned": 175
+      }
+     },
+     "top1": 109,
+     "either_order_top1": 143,
+     "top5": 159,
+     "either_order_top5": 185,
+     "top10": 175,
+     "either_order_top10": 201,
+     "outcomes": {
+      "ok": 299,
+      "embedding_failed": 1
+     }
+    },
+    "chematic-compact10-distance": {
+     "by_order": {
+      "top1": {
+       "returned": 120
+      },
+      "top5": {
+       "returned": 190
+      },
+      "top10": {
+       "returned": 203
+      }
+     },
+     "top1": 120,
+     "either_order_top1": 120,
+     "top5": 190,
+     "either_order_top5": 190,
+     "top10": 203,
+     "either_order_top10": 203,
+     "outcomes": {
+      "ok": 299,
+      "embedding_failed": 1
+     }
+    },
+    "rdkit-v3": {
+     "by_order": {
+      "top1": {
+       "returned": 109,
+       "energy": 119
+      },
+      "top5": {
+       "returned": 159,
+       "energy": 159
+      },
+      "top10": {
+       "returned": 175,
+       "energy": 176
+      }
+     },
+     "top1": 119,
+     "either_order_top1": 143,
+     "top5": 159,
+     "either_order_top5": 185,
+     "top10": 176,
+     "either_order_top10": 201,
+     "outcomes": {
+      "ok": 299,
+      "timeout": 1
+     }
+    },
+    "rdkit-v3-postmin10": {
+     "by_order": {
+      "top1": {
+       "returned": 118,
+       "energy": 118
+      },
+      "top5": {
+       "returned": 183,
+       "energy": 183
+      },
+      "top10": {
+       "returned": 206,
+       "energy": 206
+      }
+     },
+     "top1": 118,
+     "either_order_top1": 118,
+     "top5": 183,
+     "either_order_top5": 183,
+     "top10": 206,
+     "either_order_top10": 206,
+     "outcomes": {
+      "ok": 299,
+      "error": 1
+     }
+    },
+    "rdkit-v3-postmin10-distance": {
+     "by_order": {
+      "top1": {
+       "returned": 120,
+       "energy": 120
+      },
+      "top5": {
+       "returned": 190,
+       "energy": 190
+      },
+      "top10": {
+       "returned": 203,
+       "energy": 203
+      }
+     },
+     "top1": 120,
+     "either_order_top1": 120,
+     "top5": 190,
+     "either_order_top5": 190,
+     "top10": 203,
+     "either_order_top10": 203,
+     "outcomes": {
+      "ok": 299,
+      "embedding_failed": 1
+     }
+    },
+    "rdkit-v3-prune10": {
+     "by_order": {
+      "top1": {
+       "returned": 108,
+       "energy": 108
+      },
+      "top5": {
+       "returned": 177,
+       "energy": 177
+      },
+      "top10": {
+       "returned": 192,
+       "energy": 192
+      }
+     },
+     "top1": 108,
+     "either_order_top1": 108,
+     "top5": 177,
+     "either_order_top5": 177,
+     "top10": 192,
+     "either_order_top10": 192,
+     "outcomes": {
+      "ok": 299,
+      "error": 1
+     }
+    }
+   },
+   "timeouts": {
+    "chematic": 0,
+    "chematic-compact10-distance": 0,
+    "rdkit-v3": 1,
+    "rdkit-v3-postmin10": 0,
+    "rdkit-v3-postmin10-distance": 0,
+    "rdkit-v3-prune10": 0
+   }
+  },
+  "2026": {
+   "molecules": 300,
+   "common": 299,
+   "arms": {
+    "chematic": {
+     "by_order": {
+      "top1": {
+       "returned": 107
+      },
+      "top5": {
+       "returned": 162
+      },
+      "top10": {
+       "returned": 183
+      }
+     },
+     "top1": 107,
+     "either_order_top1": 136,
+     "top5": 162,
+     "either_order_top5": 185,
+     "top10": 183,
+     "either_order_top10": 201,
+     "outcomes": {
+      "ok": 299,
+      "embedding_failed": 1
+     }
+    },
+    "chematic-compact10-distance": {
+     "by_order": {
+      "top1": {
+       "returned": 126
+      },
+      "top5": {
+       "returned": 190
+      },
+      "top10": {
+       "returned": 199
+      }
+     },
+     "top1": 126,
+     "either_order_top1": 126,
+     "top5": 190,
+     "either_order_top5": 190,
+     "top10": 199,
+     "either_order_top10": 199,
+     "outcomes": {
+      "ok": 299,
+      "embedding_failed": 1
+     }
+    },
+    "rdkit-v3": {
+     "by_order": {
+      "top1": {
+       "returned": 107,
+       "energy": 113
+      },
+      "top5": {
+       "returned": 162,
+       "energy": 158
+      },
+      "top10": {
+       "returned": 183,
+       "energy": 176
+      }
+     },
+     "top1": 113,
+     "either_order_top1": 136,
+     "top5": 162,
+     "either_order_top5": 185,
+     "top10": 183,
+     "either_order_top10": 201,
+     "outcomes": {
+      "ok": 299,
+      "timeout": 1
+     }
+    },
+    "rdkit-v3-postmin10": {
+     "by_order": {
+      "top1": {
+       "returned": 113,
+       "energy": 113
+      },
+      "top5": {
+       "returned": 189,
+       "energy": 189
+      },
+      "top10": {
+       "returned": 202,
+       "energy": 202
+      }
+     },
+     "top1": 113,
+     "either_order_top1": 113,
+     "top5": 189,
+     "either_order_top5": 189,
+     "top10": 202,
+     "either_order_top10": 202,
+     "outcomes": {
+      "ok": 299,
+      "error": 1
+     }
+    },
+    "rdkit-v3-postmin10-distance": {
+     "by_order": {
+      "top1": {
+       "returned": 126,
+       "energy": 126
+      },
+      "top5": {
+       "returned": 190,
+       "energy": 190
+      },
+      "top10": {
+       "returned": 199,
+       "energy": 199
+      }
+     },
+     "top1": 126,
+     "either_order_top1": 126,
+     "top5": 190,
+     "either_order_top5": 190,
+     "top10": 199,
+     "either_order_top10": 199,
+     "outcomes": {
+      "ok": 299,
+      "embedding_failed": 1
+     }
+    },
+    "rdkit-v3-prune10": {
+     "by_order": {
+      "top1": {
+       "returned": 116,
+       "energy": 115
+      },
+      "top5": {
+       "returned": 175,
+       "energy": 175
+      },
+      "top10": {
+       "returned": 192,
+       "energy": 192
+      }
+     },
+     "top1": 116,
+     "either_order_top1": 116,
+     "top5": 175,
+     "either_order_top5": 175,
+     "top10": 192,
+     "either_order_top10": 192,
+     "outcomes": {
+      "ok": 299,
+      "timeout": 1
+     }
+    }
+   },
+   "timeouts": {
+    "chematic": 0,
+    "chematic-compact10-distance": 0,
+    "rdkit-v3": 1,
+    "rdkit-v3-postmin10": 0,
+    "rdkit-v3-postmin10-distance": 0,
+    "rdkit-v3-prune10": 1
+   }
+  }
+ },
+ "totals": {
+  "chematic": {
+   "top1": 324,
+   "top5": 483,
+   "top10": 546
+  },
+  "chematic-compact10-distance": {
+   "top1": 353,
+   "top5": 573,
+   "top10": 612
+  },
+  "rdkit-v3": {
+   "top1": 346,
+   "top5": 483,
+   "top10": 547
+  },
+  "rdkit-v3-postmin10": {
+   "top1": 345,
+   "top5": 554,
+   "top10": 608
+  },
+  "rdkit-v3-postmin10-distance": {
+   "top1": 353,
+   "top5": 573,
+   "top10": 612
+  },
+  "rdkit-v3-prune10": {
+   "top1": 342,
+   "top5": 528,
+   "top10": 582
+  }
+ },
+ "verdict": {
+  "1_parity_linux_windows_every_lane": true,
+  "2_top5_total_at_least_every_rdkit": true,
+  "3_top10_total_at_least_every_rdkit": true,
+  "4_top1_total_above_every_rdkit_default_recipe": true,
+  "5_top1_total_at_least_rdkit_same_recipe": true,
+  "6_no_chematic_timeouts": true
+ },
+ "secondary": {
+  "parity_macos_every_lane": false,
+  "top1_total_above_rdkit_same_recipe": false,
+  "top5_total_above_every_rdkit": false
+ },
+ "pass": true
+}
