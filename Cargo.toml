@@ -22,6 +22,7 @@ members = [
     "crates/chematic",
     "crates/chematic-iupac",
     "crates/chematic-resolver",
+    "crates/chematic-names-cjk",
     "crates/chematic-mcp",
     "crates/chematic-cli",
     "crates/chematic-py",

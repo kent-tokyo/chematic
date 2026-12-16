@@ -23,6 +23,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `resolve_all` returns every match. `provider` is required, so nothing is
   sent unless asked. HTTP uses the standard library.
 - MCP: new `resolve_compound` tool (24 tools in total).
+- New optional data package `chematic-names-cjk` (crate and Python package,
+  CC0 data from Wikidata): 44,626 Japanese/Chinese/Korean compound names
+  for 20,802 compounds with InChIKey/SMILES/CAS/CID, 1.3 MB compressed.
+  PubChem's name search has almost no CJK names, so these names are looked
+  up locally and only the InChIKey is sent to PubChem. It is not part of
+  any default install: `pip install chematic[names]`, cargo feature
+  `cjk-names` on `chematic-resolver` / `chematic-mcp`.
+  `chematic.resolve(name, provider="local")` resolves offline.
 
 - Rust can search several fingerprint snapshot queries with different
   thresholds and result limits in one verified pass, with per-query work
