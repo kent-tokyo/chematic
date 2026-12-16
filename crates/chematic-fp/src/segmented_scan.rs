@@ -4,6 +4,7 @@
 //! scan, not a memory map: every invocation reads and hashes all snapshots.
 //! Global IDs are offsets into the caller-supplied segment order. The snapshot
 //! checksum detects corruption, but does not authenticate data or the order.
+use crate::io_errors::{alloc_error, input_error};
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 use std::fs::File;
@@ -96,12 +97,12 @@ fn merge_hits(
         let hit = Hit(
             offset
                 .checked_add(id)
-                .ok_or_else(|| invalid("global ID overflow"))?,
+                .ok_or_else(input_error("global ID overflow"))?,
             score,
         );
         if heap.len() < k {
             heap.try_reserve(1)
-                .map_err(|_| io::Error::other("cannot allocate results"))?;
+                .map_err(alloc_error("cannot allocate results"))?;
             heap.push(hit);
         } else if heap.peek().is_some_and(|worst| hit < *worst) {
             heap.pop();
@@ -129,7 +130,7 @@ pub fn scan_segments<R: Read, I: IntoIterator<Item = io::Result<R>>>(
     let mut heaps: Vec<BinaryHeap<Hit>> = Vec::new();
     heaps
         .try_reserve_exact(queries.len())
-        .map_err(|_| io::Error::other("cannot allocate queries"))?;
+        .map_err(alloc_error("cannot allocate queries"))?;
     heaps.resize_with(queries.len(), BinaryHeap::new);
     let mut counts = vec![0usize; queries.len()];
     let mut lengths = Vec::new();
@@ -154,17 +155,17 @@ pub fn scan_segments<R: Read, I: IntoIterator<Item = io::Result<R>>>(
         let count = reports[0].entries_scanned;
         lengths
             .try_reserve(1)
-            .map_err(|_| io::Error::other("cannot allocate segment lengths"))?;
+            .map_err(alloc_error("cannot allocate segment lengths"))?;
         lengths.push(count);
         for (i, report) in reports.into_iter().enumerate() {
             counts[i] = counts[i]
                 .checked_add(report.matching_count)
-                .ok_or_else(|| invalid("match count overflow"))?;
+                .ok_or_else(input_error("match count overflow"))?;
             merge_hits(&mut heaps[i], report.hits, total, options.k)?;
         }
         total = total
             .checked_add(count)
-            .ok_or_else(|| invalid("entry count overflow"))?;
+            .ok_or_else(input_error("entry count overflow"))?;
     }
     if lengths.is_empty() {
         return Err(invalid("no segments"));

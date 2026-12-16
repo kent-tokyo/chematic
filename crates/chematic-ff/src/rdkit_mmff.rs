@@ -28,9 +28,11 @@ use std::cell::RefCell;
 mod consistent_optimization;
 mod dielectric;
 mod nonbonded;
+mod pair_terms;
 mod partial_charges;
 pub use dielectric::MmffDielectricError;
 use nonbonded::mmff_nonbonded_terms;
+pub use pair_terms::FormalNonbondedTerm;
 pub use partial_charges::MmffPartialChargeError;
 
 use crate::mmff94_minimizer::{MinimizerError, rdkit_prepared_parts_typed};
