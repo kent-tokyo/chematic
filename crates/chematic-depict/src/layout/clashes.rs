@@ -1,6 +1,7 @@
 //! Crossing detection and deterministic local clash relief.
 
 use super::*;
+use crate::fmath::DetMath;
 // ---------------------------------------------------------------------------
 // Bond crossing detection
 // ---------------------------------------------------------------------------
@@ -515,7 +516,7 @@ pub(super) fn relieve_clashes_pass(
                             &[30.0, -30.0, 60.0, -60.0]
                         };
                         for &deg in wide {
-                            turns[n_turns] = deg.to_radians().sin_cos();
+                            turns[n_turns] = deg.to_radians().dsin_cos();
                             n_turns += 1;
                         }
                     }
@@ -534,7 +535,7 @@ pub(super) fn relieve_clashes_pass(
                             .filter(|&(nb, _)| nb != root)
                             .map(|(nb, _)| {
                                 let q = at(nb);
-                                (q.y - pp.y).atan2(q.x - pp.x)
+                                (q.y - pp.y).datan2(q.x - pp.x)
                             })
                             .collect()
                     } else {
@@ -545,7 +546,7 @@ pub(super) fn relieve_clashes_pass(
                             // A turn must leave the hinge's bonds 30 degrees
                             // apart (`moved` starts with the root).
                             let np = apply(k, at(moved[0]));
-                            let dir = (np.y - pp.y).atan2(np.x - pp.x);
+                            let dir = (np.y - pp.y).datan2(np.x - pp.x);
                             // A three-atom group (a carboxyl) turned past 60
                             // degrees keeps them 60 degrees apart, so that it
                             // does not open a narrow fork.

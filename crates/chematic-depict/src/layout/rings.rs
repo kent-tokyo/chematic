@@ -1,6 +1,7 @@
 //! Ring-system grouping and deterministic geometric placement.
 
 use super::*;
+use crate::fmath::DetMath;
 // ---------------------------------------------------------------------------
 // Ring system grouping
 // ---------------------------------------------------------------------------
@@ -370,7 +371,7 @@ pub(super) fn untangle_bridged_system(
                         // Coincident atoms: separate along a fixed direction
                         // depending only on the pair's order.
                         let angle = (i * 7 + j * 13) as f64;
-                        (angle.cos(), angle.sin())
+                        (angle.dcos(), angle.dsin())
                     };
                     sx += w * (x[j].x + d * ux);
                     sy += w * (x[j].y + d * uy);
@@ -634,9 +635,9 @@ pub(super) fn porphyrin_core(adj: &[Vec<usize>], old: &[Point]) -> Option<Vec<Po
         return None;
     }
     // Coordinates in bond lengths.
-    let r5 = 1.0 / (2.0 * 36f64.to_radians().sin());
-    let (c72, s72) = (72f64.to_radians().cos(), 72f64.to_radians().sin());
-    let (c36, s36) = (36f64.to_radians().cos(), 36f64.to_radians().sin());
+    let r5 = 1.0 / (2.0 * 36f64.to_radians().dsin());
+    let (c72, s72) = (72f64.to_radians().dcos(), 72f64.to_radians().dsin());
+    let (c36, s36) = (36f64.to_radians().dcos(), 36f64.to_radians().dsin());
     // Pentagon centre distance: the meso atom lies on the exterior bisector
     // of the fusion carbon and on the 45° line.
     let d = r5 * c72 + c72 + r5 * s72 + s72;
@@ -644,7 +645,7 @@ pub(super) fn porphyrin_core(adj: &[Vec<usize>], old: &[Point]) -> Option<Vec<Po
         let mut x = vec![Point::new(0.0, 0.0); n];
         for (k, &(p, flipped)) in order[..4].iter().enumerate() {
             let theta = k as f64 * std::f64::consts::FRAC_PI_2;
-            let (ux, uy) = (theta.cos(), theta.sin());
+            let (ux, uy) = (theta.dcos(), theta.dsin());
             let (vx, vy) = (-uy, ux);
             let at = |a: f64, b: f64| {
                 Point::new(
@@ -663,8 +664,8 @@ pub(super) fn porphyrin_core(adj: &[Vec<usize>], old: &[Point]) -> Option<Vec<Po
             let phi = theta + std::f64::consts::FRAC_PI_4;
             let rm = std::f64::consts::SQRT_2 * (d - r5 * c72 - c72);
             x[m] = Point::new(
-                rm * phi.cos() * BOND_LEN,
-                mirror * rm * phi.sin() * BOND_LEN,
+                rm * phi.dcos() * BOND_LEN,
+                mirror * rm * phi.dsin() * BOND_LEN,
             );
         }
         x
@@ -696,8 +697,8 @@ pub(super) fn turn_onto(x: &[Point], old: &[Point]) -> Vec<Point> {
         num += ax * by - ay * bx;
         den += ax * bx + ay * by;
     }
-    let theta = num.atan2(den);
-    let (sin, cos) = theta.sin_cos();
+    let theta = num.datan2(den);
+    let (sin, cos) = theta.dsin_cos();
     x.iter()
         .map(|p| {
             let (dx, dy) = (p.x - cx.x, p.y - cx.y);
@@ -799,7 +800,7 @@ pub(super) fn adamantane_cage(
                 den += x[i].x * bx + x[i].y * by;
                 sq += x[i].x * x[i].x + x[i].y * x[i].y + bx * bx + by * by;
             }
-            let key = (inside, sq - 2.0 * num.hypot(den));
+            let key = (inside, sq - 2.0 * num.dhypot(den));
             if best
                 .as_ref()
                 .is_none_or(|(k, _)| key.0 < k.0 || (key.0 == k.0 && key.1 < k.1 - 1e-9))
@@ -848,7 +849,7 @@ pub(super) fn place_bridged_ring(ring: &[AtomIdx], placed: &mut [Option<Point>])
     // a and b are `run + 1` polygon steps apart through the new atoms; the
     // polygon is scaled so they land exactly on it (tropane's six-ring on
     // the pentagon's 1,3-pair: bonds 0.93 long).
-    let chord = 2.0 * ring_radius(n) * (std::f64::consts::PI * (run + 1) as f64 / n as f64).sin();
+    let chord = 2.0 * ring_radius(n) * (std::f64::consts::PI * (run + 1) as f64 / n as f64).dsin();
     if d < 1e-9 || chord < 1e-9 || !(0.75..=1.33).contains(&(d / chord)) {
         return false;
     }
@@ -859,14 +860,14 @@ pub(super) fn place_bridged_ring(ring: &[AtomIdx], placed: &mut [Option<Point>])
     let (px, py) = (-uy, ux);
     let walks = |center: Point| walk_directions(pa, pb, center, n, run);
     let positions = |center: Point, sign: f64| -> Vec<Point> {
-        let angle_a = (pa.y - center.y).atan2(pa.x - center.x);
+        let angle_a = (pa.y - center.y).datan2(pa.x - center.x);
         let step = 2.0 * std::f64::consts::PI / n as f64;
         (1..=run)
             .map(|k| {
                 let angle = angle_a + sign * step * k as f64;
                 Point::new(
-                    center.x + radius * angle.cos(),
-                    center.y + radius * angle.sin(),
+                    center.x + radius * angle.dcos(),
+                    center.y + radius * angle.dsin(),
                 )
             })
             .collect()
@@ -908,7 +909,7 @@ pub(super) fn place_bridged_ring(ring: &[AtomIdx], placed: &mut [Option<Point>])
             (1..=run)
                 .map(|k| {
                     let t = k as f64 / (run + 1) as f64;
-                    let off = bulge * d * (std::f64::consts::PI * t).sin();
+                    let off = bulge * d * (std::f64::consts::PI * t).dsin();
                     Point::new(
                         pa.x + (pb.x - pa.x) * t + px * off,
                         pa.y + (pb.y - pa.y) * t + py * off,
@@ -938,8 +939,8 @@ pub(super) fn place_bridged_ring(ring: &[AtomIdx], placed: &mut [Option<Point>])
 /// clashes tell them apart (pyrene's last ring: its four placed atoms fill
 /// one side, and the free side is the other way round).
 fn walk_directions(pa: Point, pb: Point, center: Point, n: usize, run: usize) -> Vec<f64> {
-    let angle_a = (pa.y - center.y).atan2(pa.x - center.x);
-    let angle_b = (pb.y - center.y).atan2(pb.x - center.x);
+    let angle_a = (pa.y - center.y).datan2(pa.x - center.x);
+    let angle_b = (pb.y - center.y).datan2(pb.x - center.x);
     let step = 2.0 * std::f64::consts::PI / n as f64;
     let mut ccw = angle_b - angle_a;
     while ccw < 0.0 {
@@ -1014,8 +1015,8 @@ pub(super) fn place_regular_ring(ring: &[AtomIdx], placed: &mut [Option<Point>])
     for (i, &atom) in ring.iter().enumerate() {
         if placed[atom.0 as usize].is_none() {
             let angle = start_angle - (2.0 * std::f64::consts::PI * i as f64) / n as f64;
-            let x = radius * angle.cos();
-            let y = -radius * angle.sin(); // SVG y increases downward.
+            let x = radius * angle.dcos();
+            let y = -radius * angle.dsin(); // SVG y increases downward.
             placed[atom.0 as usize] = Some(Point::new(x, y));
         }
     }
@@ -1058,14 +1059,14 @@ pub(super) fn place_ring_anchored(
     let perp_y = dx / edge_len;
 
     // Apothem: distance from midpoint of an edge to the center of a regular n-gon.
-    let apothem = radius * (std::f64::consts::PI / n as f64).cos();
+    let apothem = radius * (std::f64::consts::PI / n as f64).dcos();
 
     let cand1 = Point::new(mid.x + perp_x * apothem, mid.y + perp_y * apothem);
     let cand2 = Point::new(mid.x - perp_x * apothem, mid.y - perp_y * apothem);
     let steps_forward = (idx2 + n - idx1) % n; // steps from idx1 to idx2 in ring order.
     let candidate_geometry = |center: Point| {
-        let angle_to_a1 = (p1.y - center.y).atan2(p1.x - center.x);
-        let angle_to_a2 = (p2.y - center.y).atan2(p2.x - center.x);
+        let angle_to_a1 = (p1.y - center.y).datan2(p1.x - center.x);
+        let angle_to_a2 = (p2.y - center.y).datan2(p2.x - center.x);
         let mut delta = angle_to_a2 - angle_to_a1;
         while delta > std::f64::consts::PI {
             delta -= 2.0 * std::f64::consts::PI;
@@ -1092,8 +1093,8 @@ pub(super) fn place_ring_anchored(
                 let steps = (ring_idx + n - idx1) % n;
                 let angle = angle_to_a1 + steps as f64 * angle_step;
                 let expected = Point::new(
-                    center.x + radius * angle.cos(),
-                    center.y + radius * angle.sin(),
+                    center.x + radius * angle.dcos(),
+                    center.y + radius * angle.dsin(),
                 );
                 Some(expected.dist(&actual))
             })
@@ -1121,8 +1122,8 @@ pub(super) fn place_ring_anchored(
                 .filter(|&step| {
                     let angle = angle_to_a1 + step as f64 * angle_step;
                     let p = Point::new(
-                        center.x + radius * angle.cos(),
-                        center.y + radius * angle.sin(),
+                        center.x + radius * angle.dcos(),
+                        center.y + radius * angle.dsin(),
                     );
                     placed.iter().flatten().any(|q| q.dist(&p) < 0.5 * BOND_LEN)
                 })
@@ -1170,8 +1171,8 @@ fn place_unplaced_ring_atoms(
         }
 
         let angle = angle_to_a1 + step as f64 * angle_step;
-        let x = center.x + radius * angle.cos();
-        let y = center.y + radius * angle.sin();
+        let x = center.x + radius * angle.dcos();
+        let y = center.y + radius * angle.dsin();
         placed[atom.0 as usize] = Some(Point::new(x, y));
     }
 }
@@ -1200,11 +1201,11 @@ pub(super) fn place_first_ring_anchored(
 
     let radius = ring_radius(n);
     let center = Point::new(
-        entry_pos.x + radius * dir.cos(),
-        entry_pos.y + radius * dir.sin(),
+        entry_pos.x + radius * dir.dcos(),
+        entry_pos.y + radius * dir.dsin(),
     );
     let idx0 = ring.iter().position(|&a| a == entry_atom).unwrap_or(0);
-    let angle_to_entry = (entry_pos.y - center.y).atan2(entry_pos.x - center.x);
+    let angle_to_entry = (entry_pos.y - center.y).datan2(entry_pos.x - center.x);
     // Clockwise, matching place_regular_ring's convention.
     let angle_step = -2.0 * std::f64::consts::PI / n as f64;
 
@@ -1215,8 +1216,8 @@ pub(super) fn place_first_ring_anchored(
             continue;
         }
         let angle = angle_to_entry + step as f64 * angle_step;
-        let x = center.x + radius * angle.cos();
-        let y = center.y + radius * angle.sin();
+        let x = center.x + radius * angle.dcos();
+        let y = center.y + radius * angle.dsin();
         placed[atom.0 as usize] = Some(Point::new(x, y));
     }
 }
@@ -1239,7 +1240,7 @@ pub(super) fn centroid_of_placed(placed: &[Option<Point>]) -> Option<Point> {
 /// chain/exocyclic attachment) has no incoming bond direction to continue.
 pub(super) fn direction_away_from_centroid(entry_pos: Point, placed: &[Option<Point>]) -> f64 {
     match centroid_of_placed(placed) {
-        Some(c) if c.dist(&entry_pos) > 1e-9 => (entry_pos.y - c.y).atan2(entry_pos.x - c.x),
+        Some(c) if c.dist(&entry_pos) > 1e-9 => (entry_pos.y - c.y).datan2(entry_pos.x - c.x),
         _ => 0.0,
     }
 }
@@ -1270,5 +1271,5 @@ pub(super) fn ring_radius(n: usize) -> f64 {
     if n < 3 {
         return BOND_LEN;
     }
-    BOND_LEN / (2.0 * (std::f64::consts::PI / n as f64).sin())
+    BOND_LEN / (2.0 * (std::f64::consts::PI / n as f64).dsin())
 }
