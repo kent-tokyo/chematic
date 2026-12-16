@@ -45,4 +45,9 @@ unclassified. `results.json` keeps each row.
   refusals are counted and listed, never counted as matches.
 - Once run, the set is development data.
 
-Result: pending the workflow run.
+Result (run 49795547730, commit 9df1c811, 2026-12-16): **pass.** 67 of
+264,843 entries selected, 67 downloaded, 67 measured, 0 refused.
+480,910 heavy atoms (494 to 38,760 per entry; 41,517 hydrogens skipped);
+480,776 with a FreeSASA ProtOr radius, 134 on element radii. Maximum
+per-atom area difference 0.0 Å² (bit-identical totals on every entry) and
+0 radius mismatches. The set is now development data.
