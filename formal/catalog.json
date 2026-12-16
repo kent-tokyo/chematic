@@ -79,6 +79,25 @@
         "Fp.Exact",
         "Challenges.Check"
       ]
+    },
+    "geom": {
+      "root": "formal/geom/lean",
+      "workflow": ".github/workflows/formal-geom.yml",
+      "readme": "formal/geom/README.md",
+      "statements": "Challenges/Statements.lean",
+      "statement_check": "Challenges/Check.lean",
+      "modules": [
+        "Geom",
+        "Challenges"
+      ],
+      "imports": [
+        "Geom.Rigid",
+        "Geom.Smooth",
+        "Geom.Deriv",
+        "Geom.Mmff",
+        "Geom.Chiral",
+        "Challenges.Check"
+      ]
     }
   },
   "areas": {
@@ -90,7 +109,11 @@
     "fpsearch": "Fingerprint similarity search pruning and ranking",
     "cyclebasis": "Ring perception (SSSR as a cycle basis)",
     "aromaticity": "Aromatize/kekulize round trip (valence-preserving bond assignment)",
-    "canon": "Canonical SMILES (equal strings mean isomorphic molecules)"
+    "canon": "Canonical SMILES (equal strings mean isomorphic molecules)",
+    "rmsd": "Rigid superposition (RMSD)",
+    "dgbounds": "Distance-geometry bound smoothing",
+    "forcefield": "MMFF94 energy and analytic gradient",
+    "stereo3d": "R/S and E/Z from 3D coordinates"
   },
   "theorems": [
     {
@@ -1584,9 +1607,361 @@
         "formal/graph/run.sh",
         "formal/graph/mutate-canon.sh"
       ]
+    },
+    {
+      "id": "geom.fits_invariant",
+      "declaration": "Geom.fits_invariant",
+      "project": "geom",
+      "file": "Geom/Rigid.lean",
+      "role": "main",
+      "area": "rmsd",
+      "claim": "Moving either point set by a proper rigid motion does not change which squared deviations a proper superposition can attain, so the optimal RMSD does not depend on the input poses.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-3d/src/align.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ],
+      "comparator": "Challenges.Geom.fits_invariant"
+    },
+    {
+      "id": "geom.translate_bound",
+      "declaration": "Geom.translate_bound",
+      "project": "geom",
+      "file": "Geom/Rigid.lean",
+      "role": "main",
+      "area": "rmsd",
+      "claim": "For a fixed rotation no translation gives a smaller sum of squared deviations than n·Σ|d_i|² − |Σd_i|² (over n).",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-3d/src/align.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ],
+      "comparator": "Challenges.Geom.translate_bound"
+    },
+    {
+      "id": "geom.translate_attained",
+      "declaration": "Geom.translate_attained",
+      "project": "geom",
+      "file": "Geom/Rigid.lean",
+      "role": "main",
+      "area": "rmsd",
+      "claim": "The centroid shift attains that bound.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-3d/src/align.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ],
+      "comparator": "Challenges.Geom.translate_attained"
+    },
+    {
+      "id": "geom.ssd_motion",
+      "declaration": "Geom.ssd_motion",
+      "project": "geom",
+      "file": "Geom/Rigid.lean",
+      "role": "supporting",
+      "area": "rmsd",
+      "claim": "Moving both sets by the same proper motion keeps the sum of squared deviations.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-3d/src/align.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ]
+    },
+    {
+      "id": "geom.nsq_app",
+      "declaration": "Geom.nsq_app",
+      "project": "geom",
+      "file": "Geom/Rigid.lean",
+      "role": "supporting",
+      "area": "rmsd",
+      "claim": "An orthogonal matrix keeps squared lengths.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-3d/src/align.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ]
+    },
+    {
+      "id": "geom.smooth_sound",
+      "declaration": "Geom.Smooth.smooth_sound",
+      "project": "geom",
+      "file": "Geom/Smooth.lean",
+      "role": "main",
+      "area": "dgbounds",
+      "claim": "Triangle smoothing of a bounds matrix (the RDKit loop, tolerance ≤ 1) never excludes a metric that satisfied the input bounds.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-3d/src/rdkit_embed/dg.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ],
+      "comparator": "Challenges.Geom.smooth_sound"
+    },
+    {
+      "id": "geom.smooth_none",
+      "declaration": "Geom.Smooth.smooth_none",
+      "project": "geom",
+      "file": "Geom/Smooth.lean",
+      "role": "main",
+      "area": "dgbounds",
+      "claim": "Smoothing reports inconsistent bounds only when no metric satisfies them.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-3d/src/rdkit_embed/dg.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ],
+      "comparator": "Challenges.Geom.smooth_none"
+    },
+    {
+      "id": "geom.step_sound",
+      "declaration": "Geom.Smooth.step_sound",
+      "project": "geom",
+      "file": "Geom/Smooth.lean",
+      "role": "supporting",
+      "area": "dgbounds",
+      "claim": "One update step (i, j through k) keeps every metric inside the bounds.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-3d/src/rdkit_embed/dg.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ]
+    },
+    {
+      "id": "geom.bond_deriv",
+      "declaration": "Geom.Mmff.bond_deriv",
+      "project": "geom",
+      "file": "Geom/Mmff.lean",
+      "role": "main",
+      "area": "forcefield",
+      "claim": "bond_grad's closed-form dE/dr is the derivative of bond_energy's quartic stretch term at every distance.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-ff/src/rdkit_mmff.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ],
+      "comparator": "Challenges.Geom.bond_deriv"
+    },
+    {
+      "id": "geom.vdw_deriv",
+      "declaration": "Geom.Mmff.vdw_deriv",
+      "project": "geom",
+      "file": "Geom/Mmff.lean",
+      "role": "main",
+      "area": "forcefield",
+      "claim": "nonbonded_grad's buffered 14-7 dE/dr is the derivative of vdw_energy for r > 0, R* > 0.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-ff/src/rdkit_mmff.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ],
+      "comparator": "Challenges.Geom.vdw_deriv"
+    },
+    {
+      "id": "geom.ele_const_deriv",
+      "declaration": "Geom.Mmff.ele_const_deriv",
+      "project": "geom",
+      "file": "Geom/Mmff.lean",
+      "role": "main",
+      "area": "forcefield",
+      "claim": "The constant-dielectric electrostatic dE/dr is the derivative of 332.0716 q s/(r + 0.05) for r > 0.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-ff/src/rdkit_mmff.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ],
+      "comparator": "Challenges.Geom.ele_const_deriv"
+    },
+    {
+      "id": "geom.ele_dist_deriv",
+      "declaration": "Geom.Mmff.ele_dist_deriv",
+      "project": "geom",
+      "file": "Geom/Mmff.lean",
+      "role": "main",
+      "area": "forcefield",
+      "claim": "The distance-dielectric electrostatic dE/dr is the derivative of 332.0716 q s/(r + 0.05)² for r > 0.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-ff/src/rdkit_mmff.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ],
+      "comparator": "Challenges.Geom.ele_dist_deriv"
+    },
+    {
+      "id": "geom.vol_affine",
+      "declaration": "Geom.vol_affine",
+      "project": "geom",
+      "file": "Geom/Chiral.lean",
+      "role": "main",
+      "area": "stereo3d",
+      "claim": "signed_volume of four points moved by x ↦ A x + t is det A times the original, so rotations and translations keep R/S and reflections swap it.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-3d/src/stereo3d.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ],
+      "comparator": "Challenges.Geom.vol_affine"
+    },
+    {
+      "id": "geom.vol_rot",
+      "declaration": "Geom.vol_rot",
+      "project": "geom",
+      "file": "Geom/Chiral.lean",
+      "role": "supporting",
+      "area": "stereo3d",
+      "claim": "A proper motion keeps the signed volume.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-3d/src/stereo3d.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ]
+    },
+    {
+      "id": "geom.vol_mirror",
+      "declaration": "Geom.vol_mirror",
+      "project": "geom",
+      "file": "Geom/Chiral.lean",
+      "role": "supporting",
+      "area": "stereo3d",
+      "claim": "A map with determinant −1 negates the signed volume.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-3d/src/stereo3d.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ]
+    },
+    {
+      "id": "geom.vol_swap12",
+      "declaration": "Geom.vol_swap12",
+      "project": "geom",
+      "file": "Geom/Chiral.lean",
+      "role": "supporting",
+      "area": "stereo3d",
+      "claim": "Exchanging the first two neighbours negates the signed volume.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-3d/src/stereo3d.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ]
+    },
+    {
+      "id": "geom.vol_swap23",
+      "declaration": "Geom.vol_swap23",
+      "project": "geom",
+      "file": "Geom/Chiral.lean",
+      "role": "supporting",
+      "area": "stereo3d",
+      "claim": "Exchanging the second and third neighbours negates the signed volume.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-3d/src/stereo3d.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ]
+    },
+    {
+      "id": "geom.vol_swap34",
+      "declaration": "Geom.vol_swap34",
+      "project": "geom",
+      "file": "Geom/Chiral.lean",
+      "role": "supporting",
+      "area": "stereo3d",
+      "claim": "Exchanging the third and fourth neighbours negates the signed volume.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-3d/src/stereo3d.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ]
+    },
+    {
+      "id": "geom.binet_cauchy",
+      "declaration": "Geom.binet_cauchy",
+      "project": "geom",
+      "file": "Geom/Chiral.lean",
+      "role": "supporting",
+      "area": "stereo3d",
+      "claim": "(a × b)·(c × d) = (a·c)(b·d) − (a·d)(b·c).",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-3d/src/stereo3d.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ]
+    },
+    {
+      "id": "geom.dihedral_dot_motion",
+      "declaration": "Geom.dihedral_dot_motion",
+      "project": "geom",
+      "file": "Geom/Chiral.lean",
+      "role": "main",
+      "area": "stereo3d",
+      "claim": "The dihedral cosine numerator n1·n2 that decides E/Z is unchanged by any orthogonal map (proper or not) plus translation.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-3d/src/stereo3d.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ],
+      "comparator": "Challenges.Geom.dihedral_dot_motion"
     }
   ],
   "assumptions": {
-    "fp": "Fp.Rounding: IEEE 754 binary64 division is monotone and i/u < 1 rounds below 1.0 for u <= 4096; checked on every fraction with denominator <= 4096 by `fp-check float-facts`."
+    "fp": "Fp.Rounding: IEEE 754 binary64 division is monotone and i/u < 1 rounds below 1.0 for u <= 4096; checked on every fraction with denominator <= 4096 by `fp-check float-facts`.",
+    "geom": "All statements are over exact rationals. The Rust f64 results are compared with the exact model within stated tolerances, and the MMFF checker applies the chain-rule factor (p_i - p_j)/r to the proved dE/dr; that factor is not proved."
   }
 }
