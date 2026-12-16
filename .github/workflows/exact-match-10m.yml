@@ -54,8 +54,8 @@ jobs:
         run: |
           python -m venv /tmp/base && /tmp/base/bin/pip install -q base/*.whl
           python -m venv /tmp/cand && /tmp/cand/bin/pip install -q cand/*.whl
-          /tmp/base/bin/python -c "import chematic; print('base', chematic.__version__)"
-          /tmp/cand/bin/python -c "import chematic; print('candidate', chematic.__version__)"
+          /tmp/base/bin/python -c "import importlib.metadata as m, chematic; print('base', m.version('chematic'))"
+          /tmp/cand/bin/python -c "import importlib.metadata as m, chematic; print('candidate', m.version('chematic'))"
       - name: Run arms (ABBA)
         run: |
           S=scripts/benchmarks/bench_exact_match_repro.py
