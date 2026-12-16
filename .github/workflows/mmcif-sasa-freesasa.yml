@@ -37,6 +37,7 @@ jobs:
         run: |
           maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
           python -m pip install --no-deps dist/chematic-*.whl
+          python -m pip install --require-hashes -r .github/requirements/numpy.txt
           python -m pip install --require-hashes -r .github/requirements/freesasa-2.2.1.txt
       - name: Select entries (pre-registered rule)
         run: |
