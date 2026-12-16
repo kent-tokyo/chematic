@@ -396,6 +396,8 @@ pub use prepared::PreparedQuery;
 mod anchored;
 mod prefilter;
 pub use anchored::{AnchoredQuerySet, first_anchored_match_per_atom};
+mod degree;
+pub(crate) use degree::smarts_heavy_degree;
 mod ring_count;
 mod set;
 pub(crate) use prefilter::passes_size_and_element_screen;
@@ -1071,11 +1073,7 @@ fn eval_atom_primitive(p: &AtomPrimitive, idx: AtomIdx, ctx: &EvalCtx<'_>) -> bo
             hetero_neighbor_count(ctx.mol, idx, true) == usize::from(*n)
         }
         AtomPrimitive::HeavyDegree(n) => {
-            ctx.mol
-                .neighbors(idx)
-                .filter(|(nb, _)| ctx.mol.atom(*nb).element.atomic_number() != 1)
-                .count()
-                == usize::from(*n)
+            crate::match_vf2::smarts_heavy_degree(ctx.mol, idx) == usize::from(*n)
         }
     }
 }

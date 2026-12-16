@@ -183,12 +183,14 @@ def test_mcs_smarts_reports_unsupported_square_planar_stereo():
 def test_bond_compare_order_matches_rdkit_compare_order():
     # RDKit CompareOrder (FMCS default): single and aromatic bonds may match.
     mols = [ch.from_smiles("c1ccccc1CC"), ch.from_smiles("C1CCCCC1CC")]
-    exact, _ = ch.find_mcs_smarts_checked(mols, bond_count_first=True)
+    exact, _ = ch.find_mcs_smarts_checked(mols, bond_compare="order_or_aromatic")
     order, _ = ch.find_mcs_smarts_checked(
         mols, bond_compare="order", bond_count_first=True
     )
     assert exact == "[#6]-[#6]-[#6]"
     assert order.count("[#6]") == 8
+    # Both are the defaults now, as in RDKit FindMCS.
+    assert ch.find_mcs_smarts_checked(mols) == (order, False)
     assert ch.find_mcs_smarts_checked(
         mols, bond_compare=ch.McsBondCompare.ORDER, bond_count_first=True
     ) == (order, False)
@@ -256,3 +258,17 @@ def test_explicit_node_limit_still_applies_with_timeout():
             max_search_nodes=1_000,
         )
     assert error.value.category == "resource_limit"
+
+
+def test_defaults_finish_rdkit_hard_chembl_pairs():
+    # ChEMBL 36 pairs that stopped at the former 1,000,000-node default;
+    # RDKit 2026.09.3 FindMCS (CompareOrder, bond-first) sizes are recorded.
+    import json
+    from pathlib import Path
+
+    fixture = Path(__file__).resolve().parents[3] / "scripts/benchmarks/fixtures/mcs_chembl36_early_stops.json"
+    for case in json.loads(fixture.read_text())["pairs"]:
+        mols = [ch.from_smiles(smiles) for _id, smiles in case["molecules"]]
+        mcs, timed_out = ch.find_mcs_checked(mols)
+        assert not timed_out
+        assert (mcs.atom_count, len(mcs.bond_table)) == (case["reference_atoms"], case["reference_bonds"])

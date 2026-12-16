@@ -987,11 +987,7 @@ fn eval_atom_primitive(p: &AtomPrimitive, idx: AtomIdx, ctx: &EvalCtx<'_>) -> bo
             hetero_neighbor_count(ctx.mol, idx, true) == usize::from(*n)
         }
         AtomPrimitive::HeavyDegree(n) => {
-            ctx.mol
-                .neighbors(idx)
-                .filter(|(nb, _)| ctx.mol.atom(*nb).element.atomic_number() != 1)
-                .count()
-                == usize::from(*n)
+            crate::match_vf2::smarts_heavy_degree(ctx.mol, idx) == usize::from(*n)
         }
     }
 }

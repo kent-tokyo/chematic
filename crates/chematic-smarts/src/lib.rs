@@ -47,9 +47,9 @@ pub use match_vf2::{
     has_match_with_config,
 };
 pub use mcs::{
-    AtomCompare, BondCompare, McsAtomComparison, McsBondComparison, McsConfig, McsObjective,
-    McsOptionsError, McsOutcome, McsRdkitOptions, McsRingCompare, find_mcs,
-    find_mcs_with_comparison_checked, find_mcs_with_config, find_mcs_with_config_checked,
+    AtomCompare, BondCompare, DEFAULT_MAX_SEARCH_NODES, McsAtomComparison, McsBondComparison,
+    McsConfig, McsObjective, McsOptionsError, McsOutcome, McsRdkitOptions, McsRingCompare,
+    find_mcs, find_mcs_with_comparison_checked, find_mcs_with_config, find_mcs_with_config_checked,
     find_mcs_with_objective_checked, find_mcs_with_options_checked,
     find_mcs_with_rdkit_any_heavy_checked, find_mcs_with_rdkit_any_heavy_objective_checked,
     find_mcs_with_rdkit_view_checked,

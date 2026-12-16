@@ -285,7 +285,7 @@ class SmartsQuery:
     def match_indices_rdkit_parity_batch(
         self,
         batch: MoleculeBatch,
-        profile: str = "2026.03.6",
+        profile: str = "2026.09.1",
         use_chirality: bool = False,
     ) -> tuple[list[int], list[tuple[int, str]]]:
         """Sorted hit indices and (index, reason) refusals."""
@@ -2418,13 +2418,14 @@ class Mol:
         ...
 
     def find_matches_rdkit_parity(
-        self, smarts: str, profile: Literal["2026.03.6", "2026.09.1"] = "2026.03.6"
+        self, smarts: str, profile: Literal["2026.03.6", "2026.09.1"] = "2026.09.1"
     ) -> SmartsParityResult:
-        """Opt-in RDKit 2026.03.6-style match sets with explicit refusal.
+        """Opt-in RDKit-style match sets with explicit refusal.
 
-        ``profile="2026.09.1"`` counts ``[R<n>]`` rings in RDKit 2026.09.1's
-        ring list (all relevant cycles); nothing is then refused as
-        ``ring_model_ambiguous``. Any other profile raises ``ValueError``.
+        The default ``profile="2026.09.1"`` counts ``[R<n>]`` rings in RDKit
+        2026.09.1's ring list (all relevant cycles); nothing is then refused
+        as ``ring_model_ambiguous``. ``profile="2026.03.6"`` (the default
+        through 1.3.x) uses RDKit 2026.03.6's symmetrized SSSR. Any other profile raises ``ValueError``.
 
         ``status == "ok"`` provides sorted atom-index sets in ``matches``;
         an empty list means a completed search with no match. For
@@ -6314,7 +6315,7 @@ def find_mcs(
     ring_matches_ring_only: bool = False,
     complete_rings_only: bool = False,
     atom_compare: McsAtomComparison = "elements",
-    bond_compare: McsBondComparison = "order_or_aromatic",
+    bond_compare: McsBondComparison = "order",
     match_chiral_tag: bool = False,
     match_charge: bool = False,
     match_isotope: bool = False,
@@ -6324,6 +6325,7 @@ def find_mcs(
     match_valences: bool = False,
     ring_compare: McsRingComparison = "ignore",
     seed_smarts: Optional[str] = None,
+    bond_count_first: bool = True,
 ) -> Optional[Mol]:
     """Find the Maximum Common Substructure (MCS) of a list of molecules.
 
@@ -6335,9 +6337,12 @@ def find_mcs(
     ``atom_compare`` is one of ``"elements"`` (default), ``"any_heavy_atom"``,
     ``"rdkit_any_heavy_atom"``, ``"any"``, or ``"isotopes"`` (RDKit
     ``CompareIsotopes``: atoms match by isotope label only, giving ``[N*]``).
-    ``bond_compare`` is one of ``"order_or_aromatic"`` (default, RDKit
-    ``CompareOrderExact``), ``"order"`` (RDKit ``CompareOrder``: single and
-    aromatic bonds may match) or ``"any"``.
+    ``bond_compare`` is one of ``"order"`` (default, RDKit ``CompareOrder``:
+    single and aromatic bonds may match), ``"order_or_aromatic"`` (RDKit
+    ``CompareOrderExact``) or ``"any"``. ``bond_count_first=True`` (default)
+    maximizes bonds first, as RDKit ``FindMCS`` does with
+    ``maximizeBonds=True``; ``False`` maximizes atoms first. Through 1.3.x the
+    defaults were ``"order_or_aromatic"`` and atom-first.
     Typed choices are :class:`McsAtomCompare` and :class:`McsBondCompare`.
     The result is a first-input-side concrete projection. It preserves the
     formal charge and isotope constraints selected by ``match_charge`` and
@@ -6366,7 +6371,7 @@ def find_mcs_checked(
     ring_matches_ring_only: bool = False,
     complete_rings_only: bool = False,
     atom_compare: McsAtomComparison = "elements",
-    bond_compare: McsBondComparison = "order_or_aromatic",
+    bond_compare: McsBondComparison = "order",
     match_chiral_tag: bool = False,
     match_charge: bool = False,
     match_isotope: bool = False,
@@ -6377,6 +6382,7 @@ def find_mcs_checked(
     match_valences: bool = False,
     ring_compare: McsRingComparison = "ignore",
     seed_smarts: Optional[str] = None,
+    bond_count_first: bool = True,
 ) -> tuple[Optional[Mol], bool]:
     """Like :func:`find_mcs`, but also reports whether ``timeout_ms`` was reached
     before the search finished exhaustively.
@@ -6390,7 +6396,7 @@ def find_mcs_checked(
     or search-node limit is reached, raises ``ChematicInputError`` with category
     ``"resource_limit"`` and code ``"mcs_resource_limit"`` instead of returning
     ``was_timed_out=False``. Without ``timeout_ms`` the search stops at a default
-    node limit; with ``timeout_ms`` the timeout alone bounds it, as in RDKit
+    limit of 20,000,000 search nodes; with ``timeout_ms`` the timeout alone bounds it, as in RDKit
     ``FindMCS``. ``max_search_nodes`` sets a node limit in either case.
 
     Example::
@@ -6409,13 +6415,13 @@ def find_mcs_smarts_checked(
     ring_matches_ring_only: bool = False,
     complete_rings_only: bool = False,
     atom_compare: McsAtomComparison = "elements",
-    bond_compare: McsBondComparison = "order_or_aromatic",
+    bond_compare: McsBondComparison = "order",
     maximize_bonds: bool = True,
     max_search_nodes: Optional[int] = None,
     *,
     match_charge: bool = False,
     match_isotope: bool = False,
-    bond_count_first: bool = False,
+    bond_count_first: bool = True,
     match_chiral_tag: bool = False,
     rdkit_view: bool = False,
     threshold: float = 1.0,
@@ -6435,7 +6441,8 @@ def find_mcs_smarts_checked(
     Unlike :func:`find_mcs_checked`, this retains all observed atom and bond
     alternatives under relaxed comparison. A resource limit raises
     ``ChematicInputError``. Charge and isotope constraints are preserved when
-    requested. Set ``bond_count_first=True`` to maximize bonds first, then atoms.
+    requested. ``bond_count_first=True`` (default, RDKit ``maximizeBonds``)
+    maximizes bonds first, then atoms; ``False`` maximizes atoms first.
     Set ``match_chiral_tag=True`` to retain absolute tetrahedral orientation
     with at least three common bonds and chirality presence on smaller frames.
     ``rdkit_view=True`` searches RDKit-parity aromatic and cleanup views.
