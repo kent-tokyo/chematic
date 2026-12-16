@@ -2,8 +2,11 @@
 """Build chematic-resolver's offline CJK compound-name dictionary from Wikidata.
 
 Wikidata (CC0) has Japanese, Chinese and Korean labels and aliases on items that
-carry a standard InChIKey (P235). This script downloads them through the public
-SPARQL endpoint and writes two sorted, deterministic TSV files:
+carry a standard InChIKey (P235). This script downloads them through a public
+SPARQL endpoint over the Wikidata graph (default: the QLever Wikidata
+endpoint of the University of Freiburg, which returns complete results
+where query.wikidata.org's 60-second limit truncates them; pass
+--endpoint https://query.wikidata.org/sparql to use WDQS) and writes two sorted, deterministic TSV files:
 
   names.tsv      name<TAB>lang<TAB>qid           (lang: ja, zh, ko)
   compounds.tsv  qid<TAB>inchikey<TAB>smiles<TAB>cas<TAB>cid
@@ -12,7 +15,7 @@ Names are normalised exactly as chematic_resolver::normalize_name does
 (full-width ASCII -> ASCII, Unicode dashes -> '-', whitespace collapsed).
 Multiple values in a cell are joined with '|'. Stdlib only.
 
-Usage: python -I scripts/generators/wikidata_cjk_compound_names.py OUT_DIR
+Usage: python -I scripts/generators/wikidata_cjk_compound_names.py OUT_DIR [--endpoint URL]
 """
 import json
 import sys
@@ -22,7 +25,12 @@ import urllib.request
 from pathlib import Path
 
 UA = "chematic-dictionary-builder/0.1 (+https://github.com/kent-tokyo/chematic)"
-ENDPOINT = "https://query.wikidata.org/sparql"
+ENDPOINT = "https://qlever.cs.uni-freiburg.de/api/wikidata"
+PREFIXES = """PREFIX wd: <http://www.wikidata.org/entity/>
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+"""
 LANG_CODES = {
     "ja": ["ja"],
     "zh": ["zh", "zh-hans", "zh-hant", "zh-cn", "zh-tw", "zh-hk", "zh-sg"],
@@ -31,7 +39,7 @@ LANG_CODES = {
 
 
 def sparql(query):
-    data = urllib.parse.urlencode({"query": query, "format": "json"}).encode()
+    data = urllib.parse.urlencode({"query": PREFIXES + query}).encode()
     last = None
     for attempt in range(4):
         req = urllib.request.Request(ENDPOINT, data=data, headers={"User-Agent": UA, "Accept": "application/sparql-results+json"})
@@ -74,7 +82,13 @@ def clean(v):
 
 
 def main():
-    out = Path(sys.argv[1])
+    global ENDPOINT
+    args = sys.argv[1:]
+    if "--endpoint" in args:
+        i = args.index("--endpoint")
+        ENDPOINT = args[i + 1]
+        del args[i:i + 2]
+    out = Path(args[0])
     out.mkdir(parents=True, exist_ok=True)
     names = set()
     items = set()
@@ -91,6 +105,8 @@ def main():
                         items.add(qid(r["item"]["value"]))
                 time.sleep(2)
     print("names", len(names), "items", len(items), flush=True)
+    if len(items) < 10000:
+        sys.exit(f"only {len(items)} items: endpoint result looks truncated")
 
     props = {"ik": "P235", "smi": "P233", "iso": "P2017", "cas": "P231", "cid": "P662"}
     vals = {k: {} for k in props}
