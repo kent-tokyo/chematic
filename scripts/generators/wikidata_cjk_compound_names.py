@@ -116,40 +116,36 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     names = set()
     items = set()
-    for lang, codes in LANG_CODES.items():
-        for code in codes:
-            for pred in ("rdfs:label", "skos:altLabel"):
-                q = f'SELECT ?item ?n WHERE {{ ?item wdt:P235 ?ik . ?item {pred} ?n . FILTER(LANG(?n) = "{code}") }}'
-                rows = sparql(q)
-                print(lang, code, pred, len(rows), flush=True)
-                for r in rows:
-                    n = normalize_name(clean(r["n"]["value"]))
-                    if n:
-                        names.add((n, lang, qid(r["item"]["value"])))
-                        items.add(qid(r["item"]["value"]))
-                time.sleep(5)
+    code_lang = {c: lang for lang, codes in LANG_CODES.items() for c in codes}
+    all_codes = ", ".join(f'"{c}"' for c in code_lang)
+    props = {"ik": "ik", "smi": "smi", "iso": "iso", "cas": "cas", "cid": "cid"}
+    vals = {k: {} for k in props}
+    # One query for everything: public endpoints rate-limit many small ones.
+    q = (
+        "SELECT ?item ?n ?ik ?smi ?iso ?cas ?cid WHERE { ?item wdt:P235 ?ik . "
+        "?item rdfs:label|skos:altLabel ?n . "
+        f"FILTER(LANG(?n) IN ({all_codes})) "
+        "OPTIONAL { ?item wdt:P233 ?smi } OPTIONAL { ?item wdt:P2017 ?iso } "
+        "OPTIONAL { ?item wdt:P231 ?cas } OPTIONAL { ?item wdt:P662 ?cid } }"
+    )
+    rows = sparql(q)
+    print("rows", len(rows), flush=True)
+    for r in rows:
+        q_id = qid(r["item"]["value"])
+        lang = code_lang.get(r["n"].get("xml:lang", "").lower())
+        n = normalize_name(clean(r["n"]["value"]))
+        if not lang or not n:
+            continue
+        names.add((n, lang, q_id))
+        items.add(q_id)
+        for key in props:
+            if key in r:
+                vals[key].setdefault(q_id, set()).add(clean(r[key]["value"]))
+    for lang in LANG_CODES:
+        print(lang, "names", sum(1 for x in names if x[1] == lang), flush=True)
     print("names", len(names), "items", len(items), flush=True)
     if len(items) < 10000:
         sys.exit(f"only {len(items)} items: endpoint result looks truncated")
-
-    props = {"ik": "P235", "smi": "P233", "iso": "P2017", "cas": "P231", "cid": "P662"}
-    vals = {k: {} for k in props}
-    all_codes = ", ".join(f'"{c}"' for codes in LANG_CODES.values() for c in codes)
-    for key, p in props.items():
-        # One query per property over every item with a CJK label or alias
-        # (a few requests instead of thousands of VALUES chunks).
-        q = (
-            "SELECT DISTINCT ?item ?v WHERE { ?item wdt:P235 ?ik . "
-            "?item rdfs:label|skos:altLabel ?n . "
-            f"FILTER(LANG(?n) IN ({all_codes})) . ?item wdt:{p} ?v . }}"
-        )
-        rows = sparql(q)
-        for r in rows:
-            q_id = qid(r["item"]["value"])
-            if q_id in items:
-                vals[key].setdefault(q_id, set()).add(clean(r["v"]["value"]))
-        print("property", p, len(rows), flush=True)
-        time.sleep(5)
     item_list = sorted(items)
     with open(out / "names.tsv", "w", encoding="utf-8", newline="\n") as f:
         for n, lang, q in sorted(names):
