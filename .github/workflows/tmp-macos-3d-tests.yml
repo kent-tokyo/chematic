@@ -16,10 +16,10 @@ jobs:
           path: fma
       - uses: dtolnay/rust-toolchain@stable
       - name: seed search
+        if: false
         run: |
           cd probe/seedsearch && cargo run -q --release -- ../smiles.txt | tee hits.txt
       - name: chematic-3d + chematic-ff tests
-        if: false
         working-directory: fma
         run: |
           uname -a
