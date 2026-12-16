@@ -10,11 +10,12 @@ on:
   workflow_call:
 
 concurrency:
-  # Main pushes cancel obsolete main-push runs. Nightly and manually or
+  # Main pushes never cancel a running main-push run; GitHub keeps only the
+  # newest pending one, so a merge burst still collapses. Nightly and manually or
   # release-triggered runs use separate groups, so they do not cancel a main
   # qualification run for a specific commit.
   group: coverage-${{ github.event_name == 'schedule' && 'nightly' || github.event_name == 'push' && github.ref == 'refs/heads/main' && 'main' || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+  cancel-in-progress: false
 
 permissions:
   contents: read

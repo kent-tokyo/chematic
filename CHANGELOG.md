@@ -18,17 +18,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   It chooses between a sequential read and a candidate-only read from the
   candidate count (for batches, the union over all queries); results are the
   same either way.
+- Rust `chematic_smarts::find_mcs_rdkit_default_checked` and
+  `find_mcs_rdkit_checked` run MCS with RDKit `FindMCS`'s defaults
+  (`CompareOrder` bonds, bond-first objective) and report early stops. The
+  existing `find_mcs*` functions keep their defaults (`CompareOrderExact`,
+  atom-first), so Rust callers see no change.
 
 ### Changed
+
+- The WASM MCS functions (`mcs_smiles_json`, `mcs_smiles_json_with_ring_config`)
+  and the MCP `find_mcs` / `find_mcs_checked` tools now use RDKit `FindMCS`'s
+  defaults, like Python. WASM option defaults are `bondCompare: "order"` and
+  `bondCountFirst: true`; pass `{bondCompare: "order_or_aromatic",
+  bondCountFirst: false, maxSearchNodes: 1000000}` for the 1.3.x results.
 
 - The Python MCS functions (`find_mcs`, `find_mcs_checked`,
   `find_mcs_smarts_checked`) now default to RDKit `FindMCS`'s defaults:
   `bond_compare="order"` (RDKit `CompareOrder`: single and aromatic bonds
   may match) and bond-first optimisation (`bond_count_first=True`, new on
   `find_mcs` and `find_mcs_checked`). Through 1.3.x the defaults were
-  `"order_or_aromatic"` (`CompareOrderExact`) and atom-first; pass those to
-  keep the old results. The Rust `McsConfig` comparator default is
-  unchanged.
+  `"order_or_aromatic"` (`CompareOrderExact`) and atom-first; pass
+  `bond_compare="order_or_aromatic", bond_count_first=False,
+  max_search_nodes=1_000_000` to keep the 1.3.x results. The Rust
+  `find_mcs*` defaults are unchanged; use `find_mcs_rdkit_default_checked`
+  for the RDKit defaults in Rust.
 - The default MCS search-node limit (used when no `timeout_ms` is given) is
   20,000,000 instead of 1,000,000 (`chematic_smarts::DEFAULT_MAX_SEARCH_NODES`),
   so pairs RDKit finishes in seconds, such as the three ChEMBL 36 pairs in
@@ -46,6 +59,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   more clashes or crossings. On the rdkit-js 10k development set rows with a
   narrow fork drop from 8 to 5 (narrow atoms 10 to 5); clash and crossing
   counts are unchanged.
+- MOL V2000/V3000 readers: atoms without a valence field take RDKit's
+  default valence for Ge, Te, Sb, Bi, Pb, Po, Al, Ga, In, Mg and Ca too, so
+  `[GeH3]` no longer loses its hydrogens when read from a molfile (CIP
+  Validation Suite VS015).
 - Drawings written with chematic's own layout (MOL V2000/V3000, CDXML,
   `convert_format`): a double bond made stereogenic only by a stereocentre
   or another double bond across a ring (`C/C=C1\CC[C@H](C)CC1`), or by

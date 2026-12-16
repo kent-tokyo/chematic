@@ -1,9 +1,11 @@
-name: Isomer identity / conversion truth (hard cases, CIP Validation Suite)
+name: Isomer identity / conversion truth (hard cases, CIP Validation Suite + CCD categories)
 
 # Hard cases of benchmarks/2026-12-10-isomer-conversion-truth/PROTOCOL.md
 # (amendment 4): the CIP Validation Suite v1.0 (Hanson et al., J. Chem. Inf.
 # Model. 2018, 58, doi:10.1021/acs.jcim.8b00324), fetched from its repository
 # and checked against pinned SHA-256s, graded by the toolkit-free referee.
+# Amendment 6 adds CCD hard-case categories (components first released
+# 2010-2017, 15 per category, referee/categories.py).
 
 on:
   workflow_dispatch:
@@ -12,6 +14,13 @@ on:
       - scripts/validation/isomer_truth/**
       - .github/workflows/isomer-truth-hard.yml
       - .github/requirements/isomer-truth.txt
+      # chematic code that the candidate job's results depend on
+      - crates/chematic-mol/src/stereo_depiction/**
+      - crates/chematic-mol/src/stereo_depiction.rs
+      - crates/chematic-mol/src/cdxml.rs
+      - crates/chematic-mol/src/mol2000/**
+      - crates/chematic-mol/src/mol3000/**
+      - crates/chematic-smiles/src/writer.rs
 
 permissions:
   contents: read
@@ -25,7 +34,7 @@ env:
 jobs:
   hard:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -47,9 +56,20 @@ jobs:
         run: |
           python scripts/validation/isomer_truth/run_truth.py --cipvs suite \
             --tools chematic rdkit openbabel cdk --out hard --print-failures 3000 | tee hard.log
+      - name: Fetch components.cif
+        run: |
+          curl -fsSL --retry 4 -o components.cif.gz https://files.wwpdb.org/pub/pdb/data/monomers/components.cif.gz
+          sha256sum components.cif.gz | tee components.sha256
+      - name: CCD hard-category run
+        run: |
+          python scripts/validation/isomer_truth/run_truth.py --components components.cif.gz \
+            --since 2010-01-01 --until 2017-12-31 --per-category 15 \
+            --tools chematic rdkit openbabel cdk --out hardccd --print-failures 3000 | tee hardccd.log
       - name: Summary
         if: always()
-        run: cat hard/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+        run: |
+          { cat hard/summary.md; cat components.sha256; cat hardccd/summary.md; } \
+            >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
@@ -57,3 +77,46 @@ jobs:
           path: |
             hard/
             hard.log
+            hardccd/
+            hardccd.log
+            components.sha256
+
+  # Development evidence, reported apart from the published-wheel results:
+  # the chematic wheel built from this commit, on the same suite and referee.
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Tools and candidate wheel
+        run: |
+          python -m pip install --require-hashes -r .github/requirements/isomer-truth.txt
+          python -m pip install --require-hashes -r .github/requirements/maturin.txt
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          python -m pip install --force-reinstall --no-deps dist/*.whl
+          git rev-parse HEAD | tee dist/source-sha.txt
+      - name: Fetch suite (SHA-256 checked by the loader)
+        run: |
+          mkdir -p suite
+          for f in compounds.smi compounds_2d.sdf compounds_3d.sdf; do
+            curl -fsSL --retry 4 -o "suite/$f" "$SUITE_URL/$f"
+          done
+      - name: Candidate run (chematic built from this commit)
+        run: |
+          python scripts/validation/isomer_truth/run_truth.py --cipvs suite \
+            --tools chematic --out candidate --print-failures 3000 | tee candidate.log
+      - name: Summary
+        if: always()
+        run: |
+          { echo "## chematic built from $(cat dist/source-sha.txt) (not published)"; cat candidate/summary.md; } \
+            >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: isomer-truth-hard-candidate
+          path: |
+            candidate/
+            candidate.log

@@ -8,7 +8,7 @@
 #![forbid(unsafe_code)]
 
 use chematic_core::Molecule;
-use chematic_smarts::{McsConfig, McsOutcome, find_mcs_with_config_checked};
+use chematic_smarts::{McsConfig, McsOutcome, find_mcs_rdkit_checked};
 use serde_json::{Value, json};
 
 use super::{ToolCallError, parse_mol_arg, qmol_to_molecule};
@@ -18,7 +18,9 @@ const MCS_MAX_MOLECULES: usize = 20;
 const MCS_MAX_ATOMS: usize = 200;
 const MCS_TIMEOUT_MS: u64 = 5_000;
 
-/// The search settings both MCS tools use.
+/// The search settings both MCS tools use: RDKit `FindMCS` defaults
+/// (`CompareOrder` bonds, bond-first; see [`find_mcs_rdkit_checked`]) with a
+/// 5 s timeout.
 fn mcs_config() -> McsConfig {
     McsConfig {
         timeout_ms: Some(MCS_TIMEOUT_MS),
@@ -75,7 +77,7 @@ fn run_mcs(
     config: &McsConfig,
 ) -> (serde_json::Map<String, Value>, &'static str) {
     let refs: Vec<&Molecule> = mols.iter().collect();
-    let outcome = find_mcs_with_config_checked(&refs, config);
+    let outcome = find_mcs_rdkit_checked(&refs, config);
     let status = search_status(&outcome);
     let qmol = outcome.into_query();
     let payload = if qmol.atoms.is_empty() {

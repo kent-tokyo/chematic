@@ -131,11 +131,12 @@ fn default_atom_compare() -> AtomCompareJson {
     AtomCompareJson::Elements
 }
 fn default_bond_compare() -> BondCompareJson {
-    BondCompareJson::OrderOrAromatic
+    BondCompareJson::Order
 }
 
-/// JSON config for [`mcs_smiles_json_with_config`] -- every field optional,
-/// defaulting to exactly `McsConfig::default()`'s value.
+/// JSON config for [`mcs_smiles_json_with_config`] -- every field optional.
+/// `bondCompare` defaults to `"order"` and `bondCountFirst` to `true` (RDKit
+/// `FindMCS` defaults, as in Python); the rest default to `McsConfig::default()`.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct McsConfigJson {
@@ -163,7 +164,7 @@ struct McsConfigJson {
     match_isotope: bool,
     #[serde(default = "default_true")]
     maximize_bonds: bool,
-    #[serde(default)]
+    #[serde(default = "default_true")]
     bond_count_first: bool,
     #[serde(default)]
     rdkit_view: bool,

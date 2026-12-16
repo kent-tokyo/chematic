@@ -1012,6 +1012,18 @@ fn ctfile_default_valence_retains_nonorganic_hydrogens() {
         ("Se", 3, 0, 1),
         ("Sn", 3, 0, 1),
         ("Se", 1, 1, 0),
+        // RDKit 2026.09 MolFromMolBlock valences (CIP Validation Suite VS015).
+        ("Ge", 1, 0, 3),
+        ("Te", 1, 0, 1),
+        ("Sb", 1, 0, 2),
+        ("Bi", 1, 0, 2),
+        ("Pb", 1, 0, 1),
+        ("Po", 1, 0, 1),
+        ("Al", 1, 0, 2),
+        ("Ga", 1, 0, 2),
+        ("In", 1, 0, 2),
+        ("Mg", 1, 0, 1),
+        ("Ca", 1, 0, 1),
     ] {
         let mut line = atom_line.to_string();
         line.replace_range(31..34, &format!("{symbol:<3}"));

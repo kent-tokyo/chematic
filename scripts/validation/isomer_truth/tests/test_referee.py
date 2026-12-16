@@ -154,3 +154,21 @@ class Inputs(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Categories(unittest.TestCase):
+    def test_hard_case_categories(self):
+        from referee import categories as C
+        cases = {
+            "C[S@](=O)c1ccccc1": "hetero_centre",
+            "C1=2[N@@]3CC4=C([N@](CC2C=C(C=C1)C)C3)C=CC(=C4)C": "bridgehead_n",
+            "C1CCC/C=C\\CCCC1": "medium_ring_ez",
+            "CC1(C)[C@@H]2CC[C@@]1(C)C(=O)C2": "bridgehead_c",
+            "[2H][C@](C)(O)c1ccccc1": "isotope_centre",
+            "C[N+](C)(C)[C@@H](C)C(=O)O": "charged_neighbour",
+            "C/C=C/C=C/C": "conjugated_ez",
+            "C[C@H]1C[C@@H](C)C[C@H](C)C[C@@H](C)C[C@H](C)C[C@@H]1C": "many_centres",
+            "CCO": None,
+        }
+        for smi, want in cases.items():
+            self.assertEqual(C.category(I.cleanup(S.parse(smi))), want, smi)

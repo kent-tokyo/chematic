@@ -1,0 +1,23 @@
+# Statement hashes for formal/catalog.json (see formal/README.md).
+# <declaration> <hash of statement + project definitions it uses> <number of definitions>
+# Regenerate with: AUDIT_UPDATE=1 formal/audit.sh geom
+Geom.fits_invariant ffda5ca6809e4901 31
+Geom.translate_bound 02faeb92d30a754e 13
+Geom.translate_attained 0fb52ca1e36904de 14
+Geom.ssd_motion cf210be18a8faa51 30
+Geom.nsq_app 7b8b3aa3fa59cd53 22
+Geom.Smooth.smooth_sound 78c8224bce55814f 15
+Geom.Smooth.smooth_none a6996ffeea414540 15
+Geom.Smooth.step_sound b62325bdd4091b4b 12
+Geom.Mmff.bond_deriv 88cb304287bd374f 17
+Geom.Mmff.vdw_deriv d3ebe6d325a63189 16
+Geom.Mmff.ele_const_deriv e359b8b8fa4e405c 17
+Geom.Mmff.ele_dist_deriv 485ba14f3e4258a5 17
+Geom.vol_affine 94a56f5212db05bb 23
+Geom.vol_rot c7bce8a7837f0eb4 27
+Geom.vol_mirror 905174ef012373cf 23
+Geom.vol_swap12 9d63d313591f0bc0 8
+Geom.vol_swap23 416451c4c2ef4c55 8
+Geom.vol_swap34 36fe79acc0c96d12 8
+Geom.binet_cauchy 387e6af53b8786ab 7
+Geom.dihedral_dot_motion 532ca578efd2c896 26
