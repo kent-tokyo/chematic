@@ -12,6 +12,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- New crate `chematic-resolver`: resolve compound names in any language
+  (English, Japanese, Chinese, Korean), CAS numbers, SMILES, InChI,
+  InChIKey and PubChem CIDs through PubChem PUG REST. Network access is
+  opt-in: the default build has no network code (`http` feature or a
+  caller-supplied transport). Several matches are reported as `ambiguous` /
+  `ambiguous_stereo` instead of taking the first hit. Synonyms can be
+  filtered by language (by script; Han-only names count as both ja and zh).
+- Python: `chematic.resolve(query, provider="pubchem")` returns one
+  `Compound` (`cid`, `iupac_name`, `smiles`, `inchikey`, `synonyms(lang=)`,
+  `molecule()`); it raises `AmbiguousNameError` when several compounds match.
+  `resolve_all` returns every match. `provider` is required, so nothing is
+  sent unless asked. HTTP uses the standard library.
+- MCP: new `resolve_compound` tool (24 tools in total).
+- New optional data package `chematic-names-cjk` (crate and Python package,
+  CC0 data from Wikidata): 44,626 Japanese/Chinese/Korean compound names
+  for 20,802 compounds with InChIKey/SMILES/CAS/CID, 1.3 MB compressed.
+  PubChem's name search has almost no CJK names, so these names are looked
+  up locally and only the InChIKey is sent to PubChem. It is not part of
+  any default install. In 1.3.8 it is published on crates.io only (cargo
+  feature `cjk-names` on `chematic-resolver` / `chematic-mcp`); the Python
+  package behind `pip install "chematic[names]"` and
+  `chematic.resolve(name, provider="local")` follows in a later release.
 - `MmcifStructure.sasa(selection)` (Rust `MmcifMacromolecule::sasa`):
   Shrake-Rupley solvent-accessible surface area of an mmCIF selection, per
   atom and per residue, split into polar, apolar and unclassified, with
@@ -62,6 +84,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- MCP `name_to_smiles` now goes through `chematic-resolver`: it accepts
+  full-width characters, reads PubChem's current `SMILES` property (and the
+  older `IsomericSMILES`), adds `cid` to its result, and fails with
+  `PUBCHEM_AMBIGUOUS` (candidates in the error details) instead of returning
+  the first hit when a name matches several compounds.
 - The WASM MCS functions (`mcs_smiles_json`, `mcs_smiles_json_with_ring_config`)
   and the MCP `find_mcs` / `find_mcs_checked` tools now use RDKit `FindMCS`'s
   defaults, like Python. WASM option defaults are `bondCompare: "order"` and
@@ -88,6 +115,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   pass `profile="2026.03.6"` for the previous default.
 
 ### Fixed
+
+- Python `convert_format` between drawing formats (MOL/SDF/V3000 to MOL,
+  SDF, V3000 or CDXML) now writes the source file's own 2D drawing instead
+  of a fresh layout, as RDKit does. A double bond whose E/Z only stereo in
+  its otherwise equal branches defines (graph perception cannot see it) is
+  kept as drawn on file coordinates rather than written "either"; chematic's
+  own layouts still write it "either". CIP Validation Suite hard cases:
+  stereo losses 293 -> 245, flips unchanged.
 
 - On macOS arm64, RDKit-compatible distance bounds, seeded ETKDG coordinates
   and MMFF94 energies and optimization now round multiply-adds as RDKit's

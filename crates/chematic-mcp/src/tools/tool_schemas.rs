@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 /// Number of tools this server exposes. A single source of truth so
 /// registry-invariant tests (`exactly N unique names`, negative controls
 /// for "duplicate a tool name" / "remove a tool") never hardcode `20` twice.
-pub const TOOL_COUNT: usize = 23;
+pub const TOOL_COUNT: usize = 24;
 
 pub fn list_tools() -> Value {
     let tools = vec![
@@ -31,6 +31,7 @@ pub fn list_tools() -> Value {
         boiled_egg_schema(),
         lipinski_check_schema(),
         name_to_smiles_schema(),
+        resolve_compound_schema(),
         retrosynthesis_schema(),
         smiles_to_moljson_schema(),
         moljson_to_smiles_schema(),
@@ -721,7 +722,7 @@ fn name_to_smiles_schema() -> Value {
     json!(
         {
                     "name": "name_to_smiles",
-                    "description": "Convert a chemical name (IUPAC, trivial, or trade name) to an isomeric SMILES string via the PubChem REST API. Requires internet access. Examples: 'aspirin', 'caffeine', 'ibuprofen', '2-propanol'.",
+                    "description": "Convert a chemical name (IUPAC, trivial, or trade name, in any language such as English, Japanese, Chinese or Korean) to an isomeric SMILES string via the PubChem REST API. Sends the name to PubChem: do not use for confidential names. Fails with PUBCHEM_AMBIGUOUS (candidates in error details) when the name matches several compounds; use resolve_compound then. Examples: 'aspirin', 'アスピリン', '阿司匹林', '아스피린'.",
                     "inputSchema": {
                         "type": "object",
                         "additionalProperties": false,
@@ -736,9 +737,63 @@ fn name_to_smiles_schema() -> Value {
                         "properties": {
                             "name": { "type": "string" },
                             "smiles": { "type": "string" },
-                            "source": { "type": "string" }
+                            "source": { "type": "string" },
+                            "cid": { "type": "integer", "minimum": 1 }
                         },
                         "required": ["name", "smiles", "source"]
+                    }
+                }
+    )
+}
+
+fn resolve_compound_schema() -> Value {
+    let opt_str = json!({ "type": ["string", "null"] });
+    json!(
+        {
+                    "name": "resolve_compound",
+                    "description": "Resolve a compound name (English, Japanese, Chinese, Korean...), CAS number, SMILES, InChI, InChIKey or PubChem CID to PubChem compound records (CID, IUPAC name, SMILES, InChI, InChIKey, formula), optionally with synonyms filtered by language. Never picks the first of several hits: status is unique, ambiguous_stereo (same skeleton, different stereo/isotopes), ambiguous or not_found. Sends the query to PubChem: do not use for confidential structures or names. Han-only names cannot be split into ja/zh and are listed under both.",
+                    "inputSchema": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "query": { "type": "string", "description": "Name, CAS number, SMILES, InChI, InChIKey or CID", "minLength": 1, "maxLength": 500 },
+                            "kind": { "type": "string", "enum": ["auto", "name", "cas", "smiles", "inchi", "inchikey", "cid"], "description": "How to read query (default auto: CAS, InChIKey, InChI and 'CID 123' are recognised, everything else is a name; SMILES must be given explicitly)" },
+                            "synonym_langs": { "type": "array", "items": { "type": "string", "enum": ["en", "ja", "zh", "ko"] }, "maxItems": 4, "description": "Also return up to 50 synonyms per language (only when status is unique)" }
+                        },
+                        "required": ["query"]
+                    },
+                    "outputSchema": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "query": { "type": "string" },
+                            "kind": { "type": "string" },
+                            "provider": { "type": "string" },
+                            "status": { "type": "string", "enum": ["unique", "ambiguous_stereo", "ambiguous", "not_found"] },
+                            "total_candidates": { "type": "integer", "minimum": 0 },
+                            "candidates": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "cid": { "type": "integer", "minimum": 1 },
+                                        "iupac_name": opt_str,
+                                        "smiles": opt_str,
+                                        "connectivity_smiles": opt_str,
+                                        "inchi": opt_str,
+                                        "inchikey": opt_str,
+                                        "molecular_formula": opt_str
+                                    },
+                                    "required": ["cid"]
+                                }
+                            },
+                            "synonyms": {
+                                "type": "object",
+                                "additionalProperties": { "type": "array", "items": { "type": "string" } }
+                            }
+                        },
+                        "required": ["query", "kind", "provider", "status", "total_candidates", "candidates"]
                     }
                 }
     )

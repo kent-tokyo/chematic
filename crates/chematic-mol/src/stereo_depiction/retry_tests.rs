@@ -142,3 +142,20 @@ fn ez_with_both_substituents_on_one_side_is_not_expressed() {
         Some(true)
     );
 }
+
+/// With file coordinates, a double bond whose E/Z only stereo in its
+/// branches defines is left as drawn (the file is its only record); with
+/// chematic's own layout it is marked "either".
+#[test]
+fn branch_stereo_ez_keeps_file_drawing() {
+    let mol = chematic_smiles::parse("CC=C1C[C@@]2(C1)CC(=CC)C2").unwrap();
+    let own = stereo_depiction(&mol, &[]);
+    assert_eq!(own.unspecified_double_bonds.len(), 2);
+    // Our own layout written back records nothing: still "either".
+    let again = stereo_depiction(&mol, &own.coords);
+    assert_eq!(again.unspecified_double_bonds.len(), 2);
+    // The same drawing from a file (here moved by 1 Å) is kept as drawn.
+    let moved: Vec<_> = own.coords.iter().map(|&(x, y)| (x + 1.0, y)).collect();
+    let file = stereo_depiction(&mol, &moved);
+    assert!(file.unspecified_double_bonds.is_empty());
+}

@@ -1,11 +1,11 @@
 # chematic-mcp
 
-Local, tools-only MCP server for chematic. It exposes 23 cheminformatics tools
+Local, tools-only MCP server for chematic. It exposes 24 cheminformatics tools
 over stdio by default, with an opt-in self-hosted Streamable HTTP transport.
 
 There is no hosted endpoint, authentication, OAuth, or service SLA. Twenty-two
-tools run locally; `name_to_smiles` is the only tool that calls an external
-service (PubChem).
+tools run locally; `name_to_smiles` and `resolve_compound` are the only tools
+that call an external service (PubChem).
 
 ## Install and configure
 
@@ -95,7 +95,7 @@ curl -s http://127.0.0.1:3000/mcp \
 
 | Area | Tools |
 |---|---|
-| Name resolution | `name_to_smiles` |
+| Name resolution | `name_to_smiles`, `resolve_compound` |
 | Parsing | `parse_smiles`, `canonical_smiles` |
 | Properties | `calc_properties`, `lipinski_check`, `sa_score` |
 | Filters | `pains_check`, `brenk_check` |
@@ -109,10 +109,24 @@ The registry in `src/tools.rs` is the source of truth.
 
 ## Network and privacy
 
-`name_to_smiles` sends the supplied chemical name to the public PubChem REST
-API over HTTPS with a 10-second timeout. The other 22 tools do not perform
-network I/O. Do not use `name_to_smiles` for a proprietary name unless that
-external disclosure is acceptable.
+`name_to_smiles` and `resolve_compound` send the supplied name or identifier
+to the public PubChem REST API over HTTPS (30-second timeout, at most four
+requests per second per server process, User-Agent `chematic-resolver/<version>`
+only). The other 22 tools do not perform network I/O. Do not use either tool
+for a proprietary name or structure unless that external disclosure is
+acceptable.
+
+Both tools accept names in any language (English, Japanese, Chinese, Korean)
+and go through the `chematic-resolver` crate. When a name matches several
+PubChem compounds, neither picks the first hit: `name_to_smiles` fails with
+`PUBCHEM_AMBIGUOUS` and lists the candidates in the error details, and
+`resolve_compound` returns every candidate with status `ambiguous` (different
+structures) or `ambiguous_stereo` (same skeleton, different stereo, isotopes
+or charge). `resolve_compound` also takes CAS numbers, SMILES, InChI,
+InChIKey and CIDs, and can return synonyms per language (`synonym_langs`).
+PubChem synonyms carry no language tag, so the language comes from the
+script: Hangul is Korean, kana is Japanese, and Han-only names are listed
+under both `ja` and `zh`.
 
 ## Design and verification
 
