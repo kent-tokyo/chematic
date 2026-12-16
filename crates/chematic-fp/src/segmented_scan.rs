@@ -62,6 +62,55 @@ fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
 }
 
+fn validate_scan_options(query_count: usize, options: &SegmentedScanOptions) -> io::Result<()> {
+    if query_count == 0 || query_count > options.max_queries {
+        return Err(invalid("query count outside limit"));
+    }
+    if options.max_segments == 0 {
+        return Err(invalid("segment count outside limit"));
+    }
+    if !options.threshold.is_finite() || !(0.0..=1.0).contains(&options.threshold) {
+        return Err(invalid("invalid threshold"));
+    }
+    if options.k > options.max_results {
+        return Err(invalid("result limit exceeded"));
+    }
+    if query_count
+        .checked_mul(options.k)
+        .filter(|n| *n <= options.max_total_results)
+        .is_none()
+    {
+        return Err(invalid("total result limit exceeded"));
+    }
+    Ok(())
+}
+
+/// Offset one segment's hits to global IDs and keep the best `k` in `heap`.
+fn merge_hits(
+    heap: &mut BinaryHeap<Hit>,
+    hits: Vec<(usize, f64)>,
+    offset: usize,
+    k: usize,
+) -> io::Result<()> {
+    for (id, score) in hits {
+        let hit = Hit(
+            offset
+                .checked_add(id)
+                .ok_or_else(|| invalid("global ID overflow"))?,
+            score,
+        );
+        if heap.len() < k {
+            heap.try_reserve(1)
+                .map_err(|_| io::Error::other("cannot allocate results"))?;
+            heap.push(hit);
+        } else if heap.peek().is_some_and(|worst| hit < *worst) {
+            heap.pop();
+            heap.push(hit);
+        }
+    }
+    Ok(())
+}
+
 /// Search streams in their supplied order, reading each exactly once for all queries.
 ///
 /// A segment must be a complete, independently valid snapshot of `profile`.
@@ -76,26 +125,7 @@ pub fn scan_segments<R: Read, I: IntoIterator<Item = io::Result<R>>>(
     queries: &[BitVec2048],
     options: SegmentedScanOptions,
 ) -> io::Result<SegmentedScanReport> {
-    if queries.is_empty() || queries.len() > options.max_queries {
-        return Err(invalid("query count outside limit"));
-    }
-    if options.max_segments == 0 {
-        return Err(invalid("segment count outside limit"));
-    }
-    if !options.threshold.is_finite() || !(0.0..=1.0).contains(&options.threshold) {
-        return Err(invalid("invalid threshold"));
-    }
-    if options.k > options.max_results {
-        return Err(invalid("result limit exceeded"));
-    }
-    if queries
-        .len()
-        .checked_mul(options.k)
-        .filter(|n| *n <= options.max_total_results)
-        .is_none()
-    {
-        return Err(invalid("total result limit exceeded"));
-    }
+    validate_scan_options(queries.len(), &options)?;
     let mut heaps: Vec<BinaryHeap<Hit>> = Vec::new();
     heaps
         .try_reserve_exact(queries.len())
@@ -130,23 +160,7 @@ pub fn scan_segments<R: Read, I: IntoIterator<Item = io::Result<R>>>(
             counts[i] = counts[i]
                 .checked_add(report.matching_count)
                 .ok_or_else(|| invalid("match count overflow"))?;
-            let heap = &mut heaps[i];
-            for (id, score) in report.hits {
-                let hit = Hit(
-                    total
-                        .checked_add(id)
-                        .ok_or_else(|| invalid("global ID overflow"))?,
-                    score,
-                );
-                if heap.len() < options.k {
-                    heap.try_reserve(1)
-                        .map_err(|_| io::Error::other("cannot allocate results"))?;
-                    heap.push(hit);
-                } else if heap.peek().is_some_and(|worst| hit < *worst) {
-                    heap.pop();
-                    heap.push(hit);
-                }
-            }
+            merge_hits(&mut heaps[i], report.hits, total, options.k)?;
         }
         total = total
             .checked_add(count)
