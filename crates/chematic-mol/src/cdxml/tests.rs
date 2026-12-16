@@ -1103,3 +1103,14 @@ fn wavy_carrier_begins_at_the_double_bond() {
         .unwrap();
     assert!(begin == 2 || begin == 3, "{}", wavy[0]);
 }
+
+/// A declared E/Z that chematic's own layout cannot draw unambiguously
+/// (both ring bonds of a fusion atom on one side) is written wavy, not as
+/// the geometry a reader would take for the other isomer.
+#[test]
+fn undrawable_declared_ez_is_written_wavy() {
+    let mol = chematic_smiles::parse("C=12CCC=C3CC(C2)CC(=C\\CC3)/CCC1").unwrap();
+    let written = write_cdxml(&mol, &[]);
+    // Two undeclared ring double bonds plus the declared one.
+    assert_eq!(written.matches("Wavy").count(), 3, "{written}");
+}

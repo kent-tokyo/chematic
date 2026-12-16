@@ -385,3 +385,12 @@ Referee changes found with the 2018 pilot:
    constrained to the same normalized value (they were constrained to
    opposite values, which made some trisubstituted conjugated alkenes
    unwritable, VS049).
+5. **Referee reader: E/Z needs a trigonal end.** In a 2D drawing (MOL,
+   CDXML, CDX), a double bond whose end has its two substituents drawn on
+   the same side of the bond axis (or one on the axis) has no defined E/Z:
+   the reader takes no configuration from it and flags `ambiguous_ez`, which
+   turns a resulting loss into `ambiguous_drawing`, as `ambiguous_wedge`
+   does for wedges. Before, the reader took the first substituent as the
+   reference, so the outcome of such a drawing depended on atom order (found
+   on VS293, where a fused 10-membered ring is drawn with both ring bonds of
+   a fusion atom on one side). Applies to every tool.

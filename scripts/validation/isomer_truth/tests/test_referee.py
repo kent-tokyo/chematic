@@ -86,6 +86,31 @@ M  END
         self.assertTrue(I.identical(m, S.parse("F[C@@H](Cl)Br")))
         self.assertFalse(I.identical(m, S.parse("F[C@H](Cl)Br")))
 
+    def test_ez_both_substituents_one_side_is_ambiguous(self):
+        # 2-methylbut-2-ene-like end: C1 carries C0 and C4 drawn on one side
+        # of the double bond C1=C2, so its E/Z is undefined.
+        block = """
+  referee         2D
+
+  5  4  0  0  0  0  0  0  0  0999 V2000
+   -1.0000    0.8000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.3000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.0000    0.8000    0.0000 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+   -0.6000    1.2000    0.0000 Br  0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0
+  2  3  2  0
+  3  4  1  0
+  2  5  1  0
+M  END
+"""
+        m = M.parse(block)
+        self.assertNotIn((1, 2), m.db)
+        self.assertIn(("ambiguous_ez", (1, 2)), m.flags)
+        # Drawn apart, the same bond is read.
+        m = M.parse(block.replace("   -0.6000    1.2000", "   -0.6000   -1.2000"))
+        self.assertIn((1, 2), m.db)
+
 
 
 class Ccd(unittest.TestCase):
