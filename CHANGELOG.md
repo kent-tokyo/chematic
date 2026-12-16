@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `MmcifStructure.sasa(selection)` (Rust `MmcifMacromolecule::sasa`):
+  Shrake-Rupley solvent-accessible surface area of an mmCIF selection, per
+  atom and per residue, split into polar, apolar and unclassified, with
+  ProtOr radii (FreeSASA's default classifier) for standard amino-acid and
+  nucleotide atoms. Per-atom areas equal FreeSASA 2.2.1's Shrake-Rupley
+  result on the same atoms. Selections spanning models or alternate
+  locations, and elements without a radius, are refused.
 - Rust can search several fingerprint snapshot queries with different
   thresholds and result limits in one verified pass, with per-query work
   counts.
@@ -59,6 +66,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   bit on the 492-molecule platform sample (ETKDG was 206/492). Linux x86-64
   and Windows results are unchanged; Linux arm64 is recorded, not matched. See
   [the record](benchmarks/2026-12-16-macos-arm64-3d-parity/README.md).
+- Python `Mol.rdkit_mol_block_2d()` warns with `StereoLossWarning` when the
+  molecule has square-planar, trigonal-bipyramidal or octahedral centres,
+  which a MOL block cannot hold (the block is unchanged; `strict=True`
+  raises). The stereo-loss message calls them "non-tetrahedral centres"
+  instead of "square-planar centres".
+- 2D layout: a narrow fork that no turn of its branches can open (an
+  isopropoxy group boxed in by a neighbouring ring) is tried again with the
+  group mirrored across its two-connected parent's bond, kept only with no
+  more clashes or crossings. On the rdkit-js 10k development set rows with a
+  narrow fork drop from 8 to 5 (narrow atoms 10 to 5); clash and crossing
+  counts are unchanged.
 - MOL V2000/V3000 readers: atoms without a valence field take RDKit's
   default valence for Ge, Te, Sb, Bi, Pb, Po, Al, Ga, In, Mg and Ca too, so
   `[GeH3]` no longer loses its hydrogens when read from a molfile (CIP

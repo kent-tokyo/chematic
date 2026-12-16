@@ -98,7 +98,7 @@ fn stereo_loss_report_names_each_dropped_channel() {
     for expected in [
         "tetrahedral centres",
         "E/Z written as either",
-        "square-planar centres",
+        "non-tetrahedral centres",
         "enhanced stereo groups",
     ] {
         assert!(message.contains(expected), "{message}");

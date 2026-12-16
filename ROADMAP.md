@@ -72,7 +72,9 @@ Goal: read a protein, nucleic-acid and ligand complex once, select the part that
 
 Each phase closes only when results equal the existing APIs on the same input, an independent all-pairs distance check agrees, and written files read back (also by an independent parser) with the same coordinates and identifiers.
 
-Next candidates, to be scoped one by one: crystal symmetry operations for macromolecular entries, modified amino acids and nucleotides, glycans and other branched entities, NMR multi-model statistics, backbone φ/ψ, solvent-accessible surface area (SASA), BinaryCIF, confidence annotations of predicted structures. Out of scope: structure prediction, production molecular dynamics, crystallographic refinement, cryo-EM image processing and a full molecular viewer.
+Solvent-accessible surface area of a selection (Shrake-Rupley, ProtOr radii, per atom and residue, polar/apolar) is on `main` for the next release; per-atom areas equal FreeSASA 2.2.1 on the same atoms and radii ([reference](docs/reference/mmcif-sasa.md)).
+
+Next candidates, to be scoped one by one: crystal symmetry operations for macromolecular entries, modified amino acids and nucleotides, glycans and other branched entities, NMR multi-model statistics, backbone φ/ψ, BinaryCIF, confidence annotations of predicted structures. Out of scope: structure prediction, production molecular dynamics, crystallographic refinement, cryo-EM image processing and a full molecular viewer.
 
 ## Evidence rules
 

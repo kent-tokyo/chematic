@@ -806,10 +806,23 @@ impl Mol {
     ///
     /// Raises ``ValueError`` like :attr:`rdkit_smiles`.
     ///
+    /// Non-tetrahedral centres (no MOL field) warn with
+    /// :class:`StereoLossWarning`; ``strict=True`` raises ``ValueError``.
+    ///
     ///     print(chematic.from_smiles("C[C@H](O)F").rdkit_mol_block_2d())
-    fn rdkit_mol_block_2d(&self) -> PyResult<String> {
-        chematic_smiles::rdkit_mol_block_2d(&self.inner)
-            .map_err(|e| PyValueError::new_err(e.to_string()))
+    #[pyo3(signature = (strict = false))]
+    fn rdkit_mol_block_2d(&self, py: Python<'_>, strict: bool) -> PyResult<String> {
+        let block = chematic_smiles::rdkit_mol_block_2d(&self.inner)
+            .map_err(|e| PyValueError::new_err(e.to_string()))?;
+        let non_tetrahedral = |a: &chematic_core::Atom| {
+            a.chirality != chematic_core::Chirality::None && !a.chirality.is_tetrahedral()
+        };
+        let centres = self.inner.atoms().filter(|(_, a)| non_tetrahedral(a));
+        let loss = chematic_mol::MolStereoLoss {
+            non_tetrahedral_centres: centres.map(|(idx, _)| idx).collect(),
+            ..Default::default()
+        };
+        strict_mol_block(py, block, &loss, strict)
     }
 
     /// Canonical SMILES together with the atom output order.
@@ -1287,7 +1300,8 @@ impl Mol {
     /// molecule's stereo: ``(block, report)`` where ``report`` has
     /// ``centres`` (atom indices written without a wedge), ``double_bonds``
     /// (bond indices of declared E/Z written "either"),
-    /// ``non_tetrahedral_centres`` (square-planar atoms) and
+    /// ``non_tetrahedral_centres`` (square-planar, trigonal-bipyramidal and
+    /// octahedral atoms) and
     /// ``stereo_groups_dropped``. All empty / ``False``: nothing lost.
     ///
     ///     block, report = mol.to_mol_block_with_report()
