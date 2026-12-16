@@ -1076,3 +1076,41 @@ fn wedge_to_alkene_carbon_is_not_written_as_ez_marker() {
         "{smiles}"
     );
 }
+
+/// A wavy single bond that marks a double bond "either" begins at the
+/// double-bond atom, so readers that take a wavy bond's begin atom as the
+/// one it marks find the double bond.
+#[test]
+fn wavy_carrier_begins_at_the_double_bond() {
+    let cdxml = r#"<CDXML><fragment>
+<n id="1" Element="6" p="0 0"/>
+<n id="2" Element="6" p="10 5"/>
+<n id="3" Element="6" p="20 0"/>
+<n id="4" Element="6" p="30 5"/>
+<b B="1" E="2" Display="Wavy"/>
+<b B="2" E="3" Order="2"/>
+<b B="3" E="4"/>
+</fragment></CDXML>"#;
+    let (mol, coords) = parse_cdxml(cdxml).unwrap();
+    let written = write_cdxml(&mol, &coords);
+    let wavy: Vec<&str> = written.lines().filter(|l| l.contains("Wavy")).collect();
+    assert_eq!(wavy.len(), 1, "{written}");
+    let begin: usize = wavy[0]
+        .split("B=\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .and_then(|n| n.parse().ok())
+        .unwrap();
+    assert!(begin == 2 || begin == 3, "{}", wavy[0]);
+}
+
+/// A declared E/Z that chematic's own layout cannot draw unambiguously
+/// (both ring bonds of a fusion atom on one side) is written wavy, not as
+/// the geometry a reader would take for the other isomer.
+#[test]
+fn undrawable_declared_ez_is_written_wavy() {
+    let mol = chematic_smiles::parse("C=12CCC=C3CC(C2)CC(=C\\CC3)/CCC1").unwrap();
+    let written = write_cdxml(&mol, &[]);
+    // Two undeclared ring double bonds plus the declared one.
+    assert_eq!(written.matches("Wavy").count(), 3, "{written}");
+}

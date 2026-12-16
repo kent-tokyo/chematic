@@ -38,8 +38,11 @@ def make_inputs(name, truth, coords3d):
             for old, new in enumerate(perm):
                 xyz[new] = coords3d[old]
         inp = {}
-        for attempt in range(5):
-            smi = RS.write(mol, seed=seed_of(name, f"{order}:smi:{attempt}"))
+        for attempt in range(20):
+            try:
+                smi = RS.write(mol, seed=seed_of(name, f"{order}:smi:{attempt}"))
+            except RS.Unsupported:
+                continue  # e.g. E/Z whose only single bonds close rings in this order
             parsed = RS.parse(smi)
             if not parsed.flags and I.identical(parsed, truth):
                 inp["smi"] = smi
@@ -65,7 +68,14 @@ def make_inputs(name, truth, coords3d):
                 inp["cdxml"] = RX.write(mol, c2, wedges)
                 break
         else:
-            notes.append(f"{order}:drawing_unreadable")
+            source = getattr(truth, "drawing2d", None)
+            if order == "orig" and source is not None:
+                # hard cases: the source's own 2D drawing (already checked
+                # identical to the truth); no V3000/CDXML rewrite of it
+                inp["mol"] = source
+                notes.append(f"{order}:drawing_from_source")
+            else:
+                notes.append(f"{order}:drawing_unreadable")
         out[order] = inp
     return out, notes
 
@@ -89,7 +99,8 @@ def grade_path(adapter, truth, inputs, src, dst):
     res = I.grade(truth, out)
     if out.flags:
         res["flags"] = sorted({f[0] for f in out.flags})
-        if res["outcome"] == "stereo_loss" and "ambiguous_wedge" in res["flags"]:
+        if res["outcome"] == "stereo_loss" and (
+                "ambiguous_wedge" in res["flags"] or "ambiguous_ez" in res["flags"]):
             res["outcome"] = "ambiguous_drawing"
     if res["outcome"] != "correct":
         res["output"] = text[:8000]

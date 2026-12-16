@@ -170,6 +170,10 @@ fn file_scan_matches_readers_and_reports_missing_files() {
     )
     .unwrap();
     assert_eq!(file, reader);
+    let mut one = opts(0.0, 5);
+    one.max_segments = 1;
+    let err = scan_segment_files(&[a.path(), b.path()], FpType::Ecfp4, &q, one).unwrap_err();
+    assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
     assert!(
         scan_segment_files(
             &[a.path(), std::path::Path::new("/this/path/does/not/exist")],

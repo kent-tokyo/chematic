@@ -92,7 +92,8 @@ fn ez_labels(mol: &Molecule) -> HashMap<BondIdx, chematic_core::atom::CipCode> {
 
 /// Whether `coords` draw the stereo double bond `bond` with the geometry
 /// its markers in `mol` declare; `None` when there are no markers on both
-/// ends or a marked substituent lies on the double-bond axis.
+/// ends or a marked substituent lies on the double-bond axis. An end whose
+/// two substituents are drawn on one side of the axis is not as declared.
 fn ez_drawn_as_declared(mol: &Molecule, coords: &[(f64, f64)], bond: BondIdx) -> Option<bool> {
     let (p, q) = (mol.bond(bond).atom1, mol.bond(bond).atom2);
     let (s1, up1) = marked_substituent(mol, p, q)?;
@@ -105,6 +106,20 @@ fn ez_drawn_as_declared(mol: &Molecule, coords: &[(f64, f64)], bond: BondIdx) ->
         (cross.abs() > 1e-6).then_some(cross > 0.0)
     };
     let (g1, g2) = (side(p, s1)?, side(q, s2)?);
+    // The other substituent of an end must sit across the axis from the
+    // marked one: drawn on the same side (or on the axis), a reader that
+    // takes it as the reference sees the opposite isomer.
+    let apart = |end: AtomIdx, partner: AtomIdx, marked: AtomIdx, g: bool| {
+        mol.neighbors(end).all(|(nb, bi)| {
+            nb == partner
+                || nb == marked
+                || mol.bond(bi).order == BondOrder::Dative
+                || side(end, nb) == Some(!g)
+        })
+    };
+    if !apart(p, q, s1, g1) || !apart(q, p, s2, g2) {
+        return Some(false);
+    }
     Some((g1 == g2) == (up1 == up2))
 }
 
@@ -519,6 +534,14 @@ fn depict_double_bonds(
 ) -> (HashMap<BondIdx, chematic_core::atom::CipCode>, Vec<BondIdx>) {
     let target = ez_labels(mol);
     let mut bonds: Vec<BondIdx> = target.keys().copied().collect();
+    // Declared by markers but without a CIP label (E/Z set only by a
+    // stereocentre across a ring): draw the declared geometry too.
+    bonds.extend(mol.bonds().map(|(bi, _)| bi).filter(|&bi| {
+        mol.bond(bi).order == BondOrder::Double
+            && !target.contains_key(&bi)
+            && !in_ring_smaller_than(mol, bi, 8)
+            && unspecified::declared_by_markers(mol, bi)
+    }));
     bonds.sort_by_key(|bond| bond.0);
     for &bond in &bonds {
         if given || ez_drawn_as_declared(mol, &out.coords, bond) != Some(false) {

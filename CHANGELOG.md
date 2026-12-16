@@ -45,6 +45,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   which a MOL block cannot hold (the block is unchanged; `strict=True`
   raises). The stereo-loss message calls them "non-tetrahedral centres"
   instead of "square-planar centres".
+- Drawings written with chematic's own layout (MOL V2000/V3000, CDXML,
+  `convert_format`): a double bond made stereogenic only by a stereocentre
+  or another double bond across a ring (`C/C=C1\CC[C@H](C)CC1`), or by
+  two open-chain branches that differ only in E/Z (`CC=C(C/C=C\C)C/C=C/C`), is now
+  drawn as its `/` `\` markers declare, and written "either" (wavy in
+  CDXML) when it has none. Before, the fresh layout drew it in an arbitrary
+  geometry that readers took as E or Z. On the CIP Validation Suite hard
+  cases (276 structures, 6,378 conversions), silent E/Z or R/S inversions
+  52 → 6. CDXML "either" marks (wavy single bonds) now begin at the
+  double-bond atom, so readers that read the wavy bond's begin atom find it.
+  A declared E/Z that the layout can only draw with both substituents of an
+  end on one side (fused medium rings) is written "either" instead of as a
+  drawing that readers may take as the other isomer.
 - SMARTS `d` (non-hydrogen degree) counts hydrogen neighbours with an isotope
   label above 1, as RDKit does: `[2H]C([2H])Cl` has a `d3` carbon.
 - Ring augmentation for aromaticity perception adds at most 128 rings to the

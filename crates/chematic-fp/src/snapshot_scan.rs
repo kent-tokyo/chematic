@@ -4,6 +4,7 @@
 //! persistent database. Fingerprints remain on the input stream and only the
 //! best `k` hits are retained. Every query rereads and hashes the full input;
 //! checksums detect accidental corruption but do not authenticate the source.
+use crate::io_errors::{alloc_error, data_error_from, input_error};
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 use std::io::{self, Read};
@@ -132,9 +133,10 @@ pub fn scan_snapshot_batch<R: Read>(
             "query count outside limit",
         ));
     }
-    let requested = queries.len().checked_mul(options.k).ok_or_else(|| {
-        io::Error::new(io::ErrorKind::InvalidInput, "total result count overflows")
-    })?;
+    let requested = queries
+        .len()
+        .checked_mul(options.k)
+        .ok_or_else(input_error("total result count overflows"))?;
     if requested > max_total_results {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
@@ -144,7 +146,7 @@ pub fn scan_snapshot_batch<R: Read>(
     let mut requests = Vec::new();
     requests
         .try_reserve_exact(queries.len())
-        .map_err(|_| io::Error::other("cannot allocate queries"))?;
+        .map_err(alloc_error("cannot allocate queries"))?;
     requests.extend(queries.iter().map(|fingerprint| SnapshotQuery {
         fingerprint,
         threshold: options.threshold,
@@ -243,9 +245,7 @@ fn validate_mixed_limits(
     let requested = queries
         .iter()
         .try_fold(0usize, |sum, query| sum.checked_add(query.k))
-        .ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidInput, "total result count overflows")
-        })?;
+        .ok_or_else(input_error("total result count overflows"))?;
     if requested > limits.max_total_results {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
@@ -281,7 +281,7 @@ fn read_snapshot_header<R: Read>(
     let mut count_bytes = [0u8; 8];
     read_hashed(input, hash, &mut count_bytes)?;
     let count = usize::try_from(u64::from_le_bytes(count_bytes))
-        .map_err(|_| invalid("fingerprint count is too large"))?;
+        .map_err(data_error_from("fingerprint count is too large"))?;
     if count > max_entries {
         return Err(invalid("fingerprint count exceeds limit"));
     }
@@ -380,12 +380,12 @@ fn finish_scan<const COLLECT_STATS: bool>(
     let mut reports = Vec::new();
     reports
         .try_reserve_exact(searches.len())
-        .map_err(|_| io::Error::other("cannot allocate reports"))?;
+        .map_err(alloc_error("cannot allocate reports"))?;
     let mut stats = Vec::new();
     if COLLECT_STATS {
         stats
             .try_reserve_exact(searches.len())
-            .map_err(|_| io::Error::other("cannot allocate stats"))?;
+            .map_err(alloc_error("cannot allocate stats"))?;
     }
     for state in searches {
         if COLLECT_STATS {
@@ -398,7 +398,7 @@ fn finish_scan<const COLLECT_STATS: bool>(
         }
         let mut hits = Vec::new();
         hits.try_reserve_exact(state.best.len())
-            .map_err(|_| io::Error::other("cannot allocate result list"))?;
+            .map_err(alloc_error("cannot allocate result list"))?;
         hits.extend(
             state
                 .best
@@ -430,11 +430,11 @@ fn scan_snapshot_inner<R: Read, const COLLECT_STATS: bool>(
     let mut searches = Vec::new();
     searches
         .try_reserve_exact(queries.len())
-        .map_err(|_| io::Error::other("cannot allocate search states"))?;
+        .map_err(alloc_error("cannot allocate search states"))?;
     for query in queries {
         let mut best = BinaryHeap::<Hit>::new();
         best.try_reserve(query.k.min(count))
-            .map_err(|_| io::Error::other("cannot allocate result heap"))?;
+            .map_err(alloc_error("cannot allocate result heap"))?;
         searches.push(ScanState {
             query_count: query.fingerprint.popcount(),
             matching_count: 0,
