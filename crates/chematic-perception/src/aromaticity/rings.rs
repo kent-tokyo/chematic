@@ -97,6 +97,18 @@ fn ring_atoms_from_bond_set(mol: &Molecule, bonds: &[BondIdx]) -> Option<Vec<Ato
 /// only adds a ring if it is strictly smaller than *both* parents, ensuring
 /// that envelope rings (e.g. the 10-membered perimeter of naphthalene) are
 /// never introduced.
+///
+/// The search is bounded. On dense graphs that are not molecules (for example
+/// a recognition model's implausible bond table, or a complete bipartite
+/// graph) the same-size XOR rule would otherwise keep adding rings until every
+/// cycle of that size is enumerated, and the three-ring pass is cubic in the
+/// ring count. Augmentation therefore stops after [`AUGMENT_MAX_ADDED_RINGS`]
+/// added rings or [`AUGMENT_WORK_BUDGET`] candidate pair/triple visits,
+/// whichever comes first, and returns the rings found so far. Real molecules
+/// stay far below both limits (at most 63 added rings and about 75,000 visits
+/// over the 48,806 SMILES of the repository's ChEMBL, NCI, RDKit-JS browser,
+/// RDKit accuracy, stress and descriptor-census corpora), so their output is
+/// unchanged.
 pub fn augmented_ring_set(mol: &Molecule, sssr_rings: &[Vec<AtomIdx>]) -> Vec<Vec<AtomIdx>> {
     if sssr_rings.len() < 2 {
         return sssr_rings.to_vec();
@@ -115,16 +127,26 @@ pub fn augmented_ring_set(mol: &Molecule, sssr_rings: &[Vec<AtomIdx>]) -> Vec<Ve
         // Rings added during a pass join the search in the next pass.
         let n = state.rings.len();
         let pairs = state.pair_pass(n);
+        if state.exhausted() {
+            break;
+        }
         // 3-ring XOR: catches small rings that require XOR of 3 SSSR rings
         // when no intermediate 2-ring XOR produces a valid smaller ring.
         let triples = state.triple_pass(n);
-        if !pairs && !triples {
+        if (!pairs && !triples) || state.exhausted() {
             break;
         }
     }
 
     state.rings
 }
+
+/// Most rings [`augmented_ring_set`] adds on top of the SSSR.
+pub const AUGMENT_MAX_ADDED_RINGS: usize = 512;
+
+/// Most candidate ring pairs and triples [`augmented_ring_set`] visits in one
+/// call, counted across all passes.
+pub const AUGMENT_WORK_BUDGET: u64 = 4_000_000;
 
 /// Working state of [`augmented_ring_set`].
 struct RingAugmentation<'m> {
@@ -146,6 +168,10 @@ struct RingAugmentation<'m> {
     scratch: CycleScratch,
     xor_ij: Vec<BondIdx>,
     xor_buf: Vec<BondIdx>,
+    /// Candidate visits left before the search stops ([`AUGMENT_WORK_BUDGET`]).
+    budget: u64,
+    /// Ring count at which the search stops ([`AUGMENT_MAX_ADDED_RINGS`]).
+    ring_limit: usize,
 }
 
 impl<'m> RingAugmentation<'m> {
@@ -162,6 +188,8 @@ impl<'m> RingAugmentation<'m> {
             scratch: CycleScratch::new(mol.atom_count()),
             xor_ij: Vec::new(),
             xor_buf: Vec::new(),
+            budget: AUGMENT_WORK_BUDGET,
+            ring_limit: sssr_rings.len().saturating_add(AUGMENT_MAX_ADDED_RINGS),
         };
         for ring in sssr_rings {
             let mut key = ring.clone();
@@ -187,6 +215,20 @@ impl<'m> RingAugmentation<'m> {
         self.rings.push(ring);
     }
 
+    /// Whether the search must stop: work budget spent or ring cap reached.
+    fn exhausted(&self) -> bool {
+        self.budget == 0 || self.rings.len() >= self.ring_limit
+    }
+
+    /// Spend one unit of the work budget. Returns `false` once it is spent.
+    fn spend(&mut self) -> bool {
+        if self.exhausted() {
+            return false;
+        }
+        self.budget -= 1;
+        true
+    }
+
     fn shares_atom(&self, a: usize, b: usize) -> bool {
         let w = self.words;
         let a = &self.atom_bits[a * w..(a + 1) * w];
@@ -199,6 +241,9 @@ impl<'m> RingAugmentation<'m> {
         let mut changed = false;
         for i in 0..n {
             for j in (i + 1)..n {
+                if !self.spend() {
+                    return changed;
+                }
                 // Only consider pairs that share atoms (fused rings).
                 if !self.shares_atom(i, j) {
                     continue;
@@ -241,6 +286,11 @@ impl<'m> RingAugmentation<'m> {
                 }
                 let pair_max = self.rings[i].len().max(self.rings[j].len());
                 for k in (j + 1)..n {
+                    if !self.spend() {
+                        self.xor_ij = xor_ij;
+                        self.xor_buf = xor;
+                        return changed;
+                    }
                     if !self.shares_atom(k, i) && !self.shares_atom(k, j) {
                         continue;
                     }

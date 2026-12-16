@@ -1925,4 +1925,58 @@ mod electron_trace_boundary_contract_tests {
             }
         }
     }
+
+}
+
+#[cfg(test)]
+mod dense_ring_augmentation_tests {
+    use super::*;
+    use chematic_core::{Atom, BondOrder, Element, MoleculeBuilder};
+
+    /// Complete bipartite graph K(n,n) of carbons, with one double bond so
+    /// aromaticity perception has something to classify (issue #2215).
+    fn complete_bipartite_carbons(n: usize) -> chematic_core::Molecule {
+        let mut b = MoleculeBuilder::new();
+        let left: Vec<_> = (0..n).map(|_| b.add_atom(Atom::new(Element::C))).collect();
+        let right: Vec<_> = (0..n).map(|_| b.add_atom(Atom::new(Element::C))).collect();
+        for (x, &l) in left.iter().enumerate() {
+            for (y, &r) in right.iter().enumerate() {
+                let order = if x == 0 && y == 0 {
+                    BondOrder::Double
+                } else {
+                    BondOrder::Single
+                };
+                b.add_bond(l, r, order).unwrap();
+            }
+        }
+        b.build()
+    }
+
+    #[test]
+    fn augmented_ring_set_is_bounded_on_dense_graphs() {
+        // Issue #2215: same-size XOR rings made augmentation enumerate every
+        // 4-cycle of K(n,n) (C(n,2)^2 rings) and the cubic triple pass never
+        // returned for n = 12.
+        let mol = complete_bipartite_carbons(12);
+        let sssr = find_sssr(&mol);
+        let rings = augmented_ring_set(&mol, sssr.rings());
+        assert!(rings.len() > sssr.rings().len());
+        assert!(rings.len() <= sssr.rings().len() + AUGMENT_MAX_ADDED_RINGS);
+        // SSSR rings come first and unchanged.
+        assert_eq!(&rings[..sssr.rings().len()], sssr.rings());
+        // The MOL reader reaches augmentation through aromaticity perception.
+        let model = assign_aromaticity(&mol);
+        assert!(mol.atoms().all(|(idx, _)| !model.is_atom_aromatic(idx)));
+    }
+
+    #[test]
+    fn augmented_ring_set_small_dense_graph_still_complete() {
+        // Below both limits the search still converges: K(4,4) has
+        // C(4,2)^2 = 36 four-cycles and augmentation recovers all of them.
+        let mol = complete_bipartite_carbons(4);
+        let sssr = find_sssr(&mol);
+        let rings = augmented_ring_set(&mol, sssr.rings());
+        assert_eq!(rings.len(), 36);
+        assert!(rings.iter().all(|r| r.len() == 4));
+    }
 }

@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Ring augmentation for aromaticity perception is bounded on dense ring
+  systems. An implausible bond table (for example from a structure-recognition
+  model) no longer blocks the MOL reader; augmentation stops after 512 added
+  rings or 4,000,000 candidate visits. Output on real molecules is unchanged
+  ([#2215](https://github.com/kent-tokyo/chematic/issues/2215)).
+
 ## [1.3.7] - 2026-12-14
 
 ### Added
