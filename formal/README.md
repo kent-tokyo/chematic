@@ -8,6 +8,7 @@ depend on it.
 | --- | --- |
 | [kekule](kekule/README.md) | Kekulé assignment (graph part): checker and reference search |
 | [graph](graph/README.md) | Graph edits and renumbering, MCS certificates and pruning bounds, SMARTS screens and matching, ring atoms |
+| [fp](fp/README.md) | Tanimoto threshold and top-k search: pruning never drops a hit, ranking equals a full scan |
 
 ## What "proved" means here
 
@@ -71,7 +72,7 @@ pins those definitions by hash.
 
 ## Audit: axioms, `sorry`, statement lock
 
-`formal/audit.sh graph` (or `kekule`) builds the project and then, in Lean:
+`formal/audit.sh graph` (or `kekule`, `fp`) builds the project and then, in Lean:
 
 * checks every theorem in the project's modules, proofs and challenges
   alike, with `collectAxioms`: only `allowed_axioms` from the catalog may

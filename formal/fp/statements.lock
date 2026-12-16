@@ -1,0 +1,18 @@
+# Statement hashes for formal/catalog.json (see formal/README.md).
+# <declaration> <hash of statement + project definitions it uses> <number of definitions>
+# Regenerate with: AUDIT_UPDATE=1 formal/audit.sh fp
+Fp.population_sound 644ce6ad202ac8c3 10
+Fp.minIntersection_sound deb3a76ba183674d 10
+Fp.minIntersection_le 9b76ab426f17701d 9
+Fp.score_mono 39dfe7097163d184 4
+Fp.dist_add_inter e5e9b5ffbf3003e1 5
+Fp.fold_dist_le d601041a4ca595f3 6
+Fp.eq_of_inter d72dba0e05a68832 3
+Fp.keep_iff 94ead6f71cbbe6dc 24
+Fp.topK_perm 7edc4c54465b8972 7
+Fp.bounded_eq_topK b353d1608f7fbade 8
+Fp.rank_topK 74a9278cd2375a59 7
+Fp.threshold_search_eq e2c29b30b461ba0c 34
+Fp.threshold_search_bounded_eq 6430793dc98a85af 35
+Fp.one_le_score_iff 06020e0bfeaa195e 7
+Fp.exact_path_eq e4747f772ccecd05 22

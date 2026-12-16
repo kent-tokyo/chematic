@@ -13,6 +13,7 @@ on:
       - .github/workflows/formal-audit.yml
       - .github/workflows/formal-graph.yml
       - .github/workflows/formal-kekule.yml
+      - .github/workflows/formal-fp.yml
 
 permissions:
   contents: read
@@ -48,5 +49,7 @@ jobs:
         run: formal/audit.sh kekule
       - name: Audit the graph proofs
         run: formal/audit.sh graph
+      - name: Audit the fingerprint search proofs
+        run: formal/audit.sh fp
       - name: Mutants (weakened statements, sorry, extra axiom) must be caught
         run: formal/audit/mutate.sh
