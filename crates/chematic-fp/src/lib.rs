@@ -34,6 +34,7 @@ pub mod fold_density;
 pub mod fps;
 pub mod graph_features;
 pub mod hdf;
+mod io_errors;
 pub mod layered;
 pub mod lsh;
 pub mod maccs;

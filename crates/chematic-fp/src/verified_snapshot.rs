@@ -4,6 +4,7 @@
 //! checksum, and builds an in-memory population-to-ID index. The caller's
 //! file can then be replaced or changed without changing the private copy.
 //! This is an ephemeral search handle, not an authenticated or mmap database.
+use crate::io_errors::{alloc_error, input_error};
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 use std::io::{self, Read, Seek, SeekFrom, Write};
@@ -158,9 +159,7 @@ impl VerifiedSnapshot {
         let max_bytes = (max_entries as u64)
             .checked_mul(256)
             .and_then(|n| n.checked_add(305))
-            .ok_or_else(|| {
-                io::Error::new(io::ErrorKind::InvalidInput, "snapshot limit overflows")
-            })?;
+            .ok_or_else(input_error("snapshot limit overflows"))?;
         let mut file = tempfile::tempfile()?;
         let copied = io::copy(&mut source.by_ref().take(max_bytes + 1), &mut file)?;
         if copied > max_bytes {
@@ -194,7 +193,7 @@ impl VerifiedSnapshot {
             let population = bytes.iter().map(|byte| byte.count_ones()).sum::<u32>() as usize;
             buckets[population]
                 .try_reserve(1)
-                .map_err(|_| io::Error::other("cannot allocate population index"))?;
+                .map_err(alloc_error("cannot allocate population index"))?;
             buckets[population].push(id as u32);
         }
         Ok(Self {
@@ -287,9 +286,9 @@ impl VerifiedSnapshot {
                     "invalid query options",
                 ));
             }
-            total = total.checked_add(q.k).ok_or_else(|| {
-                io::Error::new(io::ErrorKind::InvalidInput, "total result count overflows")
-            })?;
+            total = total
+                .checked_add(q.k)
+                .ok_or_else(input_error("total result count overflows"))?;
         }
         if total > limits.max_total_results {
             return Err(io::Error::new(
@@ -305,11 +304,11 @@ impl VerifiedSnapshot {
         let mut states = Vec::new();
         states
             .try_reserve_exact(queries.len())
-            .map_err(|_| io::Error::other("cannot allocate query state"))?;
+            .map_err(alloc_error("cannot allocate query state"))?;
         for q in queries {
             let mut heap = BinaryHeap::new();
             heap.try_reserve(q.k.min(self.count))
-                .map_err(|_| io::Error::other("cannot allocate results"))?;
+                .map_err(alloc_error("cannot allocate results"))?;
             states.push(QueryState {
                 query: *q,
                 count: q.fingerprint.popcount(),
@@ -382,7 +381,7 @@ impl VerifiedSnapshot {
     ) -> io::Result<usize> {
         let mut ids = Vec::new();
         ids.try_reserve_exact(plan.union)
-            .map_err(|_| io::Error::other("cannot allocate candidate list"))?;
+            .map_err(alloc_error("cannot allocate candidate list"))?;
         for (population, bucket) in self.buckets.iter().enumerate() {
             if !plan.accepts(population).is_empty() {
                 ids.extend_from_slice(bucket);
@@ -514,7 +513,7 @@ fn alloc_block() -> io::Result<Vec<u8>> {
     let mut buffer = Vec::new();
     buffer
         .try_reserve_exact(BLOCK_ENTRIES * 256)
-        .map_err(|_| io::Error::other("cannot allocate read buffer"))?;
+        .map_err(alloc_error("cannot allocate read buffer"))?;
     buffer.resize(BLOCK_ENTRIES * 256, 0);
     Ok(buffer)
 }
@@ -531,10 +530,10 @@ fn finish_batch(
     let mut candidates_per_query = Vec::new();
     reports
         .try_reserve_exact(states.len())
-        .map_err(|_| io::Error::other("cannot allocate reports"))?;
+        .map_err(alloc_error("cannot allocate reports"))?;
     candidates_per_query
         .try_reserve_exact(states.len())
-        .map_err(|_| io::Error::other("cannot allocate candidates"))?;
+        .map_err(alloc_error("cannot allocate candidates"))?;
     for state in states {
         let mut hits: Vec<_> = state
             .heap
