@@ -15,10 +15,12 @@ jobs:
           python-version: '3.12'
       - run: |
           python -c "import platform; print(platform.platform())"
+          pip install -q rdkit==2026.9.3
+          python tmpprobe/stages.py tmpprobe/stage_smiles.json stages.json
           python tmpprobe/applelibm.py tmpprobe/libm_missing.txt libm_table.tsv
           wc -l libm_table.tsv
           git config user.name 'github-actions[bot]'
           git config user.email '41898+github-actions[bot]@users.noreply.github.com'
           git checkout -b "bench/applelibm-${GITHUB_RUN_ID}"
-          git add -f libm_table.tsv && git commit -qm "Apple libm table (run ${GITHUB_RUN_ID})"
+          git add -f libm_table.tsv stages.json && git commit -qm "Apple libm table (run ${GITHUB_RUN_ID})"
           git push origin "bench/applelibm-${GITHUB_RUN_ID}"
