@@ -1,5 +1,6 @@
 import Kekule.Spec
 import Kekule.Search
+import Kekule.RoundTrip
 
 /-!
 # Frozen statements of the main Kekulé theorems
@@ -19,5 +20,20 @@ def checkKekule_iff : Prop :=
 def search_none_iff : Prop :=
   ∀ (edges : List Edge) (S : List Nat), S.Nodup →
     (search (restrict edges S) S = none ↔ ¬ ∃ D, IsKekule (restrict edges S) S D)
+
+section RoundTrip
+open _root_.Kekule.RoundTrip
+
+def roundTrip_sound : Prop :=
+  ∀ {bs : List RBond} {hB hA : List Nat} {cB cA : List Int},
+    checkRoundTrip bs hB hA cB cA = true →
+      (∀ b ∈ bs, b.arom = false → b.after = b.before) ∧
+      hA = hB ∧ cA = cB ∧
+      (∀ v, val RBond.after bs v = val RBond.before bs v) ∧
+      (∀ S : List Nat, (∀ v ∈ S, 1 ≤ dbl RBond.before bs v) →
+        IsKekule (aromEdges bs) S (doubles bs)) ∧
+      (∀ e ∈ doubles bs, ∀ v, touches e v = true → 1 ≤ dbl RBond.before bs v)
+
+end RoundTrip
 
 end Challenges.Kekule

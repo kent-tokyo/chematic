@@ -7,6 +7,9 @@ import Graph.Screen
 import Graph.BondScreen
 import Graph.BondMatch
 import Graph.Ring
+import Graph.CycleSpace
+import Graph.Canon
+import Graph.CanonStereo
 
 /-!
 # Frozen statements of the main graph theorems
@@ -136,5 +139,38 @@ def onCycle_iff : Prop :=
   ∀ (n : Nat) (bonds : List (Nat × Nat)) (v : Nat), onCycle n bonds v = true ↔ OnCycle n bonds v
 
 end Ring
+
+section CycleSpace
+open _root_.Graph.CycleSpace
+
+def checkBasis_sound : Prop :=
+  ∀ {bonds : List (Nat × Nat)} {rings : List (List Nat)} {order ends K : List Nat} {B : List V},
+    checkBasis bonds rings order ends K B = true →
+      (∀ r ∈ rings, IsRing bonds r) ∧
+      (∀ x ∈ rings.map (ringVec bonds), InSpace bonds x) ∧
+      Independent (rings.map (ringVec bonds)) ∧
+      ∀ x, InSpace bonds x → ∃ s : Nat → Bool, comb s (rings.map (ringVec bonds)) = x
+
+end CycleSpace
+
+section Canon
+open _root_.Graph.Canon
+
+def sameCanon_iso : Prop :=
+  ∀ {G H P : LGraph} {f g : Nat → Nat},
+    checkIso G P f = true → checkIso P H g = true → IsIso G H (g ∘ f)
+
+end Canon
+
+section CanonStereo
+open _root_.Graph.Canon _root_.Graph.CanonStereo
+
+def sameCanonStereo_iso : Prop :=
+  ∀ {G H P : LGraph} {cG cH cP : List Center} {f g : Nat → Nat},
+    checkIso G P f = true → checkIso P H g = true →
+    checkStereo cG cP f P.atoms.length = true → checkStereo cP cH g H.atoms.length = true →
+    IsIso G H (g ∘ f) ∧ StereoIso cG cH (g ∘ f)
+
+end CanonStereo
 
 end Challenges.Graph

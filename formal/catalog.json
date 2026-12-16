@@ -33,6 +33,9 @@
         "Graph.BondScreen",
         "Graph.BondMatch",
         "Graph.Ring",
+        "Graph.CycleSpace",
+        "Graph.Canon",
+        "Graph.CanonStereo",
         "Graph.Remap",
         "Challenges.Check"
       ]
@@ -50,6 +53,7 @@
       "imports": [
         "Kekule.Spec",
         "Kekule.Search",
+        "Kekule.RoundTrip",
         "Challenges.Check"
       ]
     },
@@ -81,7 +85,10 @@
     "mcs": "Maximum common substructure",
     "smarts": "SMARTS screens and matching",
     "ring": "Ring atoms ([R])",
-    "fpsearch": "Fingerprint similarity search pruning and ranking"
+    "fpsearch": "Fingerprint similarity search pruning and ranking",
+    "cyclebasis": "Ring perception (SSSR as a cycle basis)",
+    "aromaticity": "Aromatize/kekulize round trip (valence-preserving bond assignment)",
+    "canon": "Canonical SMILES (equal strings mean isomorphic molecules)"
   },
   "theorems": [
     {
@@ -1147,6 +1154,309 @@
         "formal/fp/run.sh"
       ],
       "comparator": "Challenges.Fp.exact_path_eq"
+    },
+    {
+      "id": "cyclebasis.check_basis_sound",
+      "declaration": "Graph.CycleSpace.checkBasis_sound",
+      "project": "graph",
+      "file": "Graph/CycleSpace.lean",
+      "role": "main",
+      "area": "cyclebasis",
+      "claim": "A ring set that passes the certificate check consists of simple cycles whose bond sets are independent and span the cycle space, i.e. it is a cycle basis.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-perception/src/sssr/basis.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-cycle-basis.sh"
+      ],
+      "comparator": "Challenges.Graph.checkBasis_sound"
+    },
+    {
+      "id": "cyclebasis.peel_zero",
+      "declaration": "Graph.CycleSpace.peel_zero",
+      "project": "graph",
+      "file": "Graph/CycleSpace.lean",
+      "role": "supporting",
+      "area": "cyclebasis",
+      "claim": "A cycle-space bond set that uses only bonds of a peelable forest is empty.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-perception/src/sssr/basis.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-cycle-basis.sh"
+      ]
+    },
+    {
+      "id": "cyclebasis.inspace_comb",
+      "declaration": "Graph.CycleSpace.inSpace_comb",
+      "project": "graph",
+      "file": "Graph/CycleSpace.lean",
+      "role": "supporting",
+      "area": "cyclebasis",
+      "claim": "XOR combinations of cycle-space bond sets stay in the cycle space.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-perception/src/sssr/basis.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-cycle-basis.sh"
+      ]
+    },
+    {
+      "id": "cyclebasis.restrict_comb",
+      "declaration": "Graph.CycleSpace.restrict_comb",
+      "project": "graph",
+      "file": "Graph/CycleSpace.lean",
+      "role": "supporting",
+      "area": "cyclebasis",
+      "claim": "Restricting to the non-forest bonds commutes with XOR combination.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-perception/src/sssr/basis.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-cycle-basis.sh"
+      ]
+    },
+    {
+      "id": "cyclebasis.comb_assoc",
+      "declaration": "Graph.CycleSpace.comb_assoc",
+      "project": "graph",
+      "file": "Graph/CycleSpace.lean",
+      "role": "supporting",
+      "area": "cyclebasis",
+      "claim": "XOR combination is associative across a matrix product over GF(2).",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-perception/src/sssr/basis.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-cycle-basis.sh"
+      ]
+    },
+    {
+      "id": "roundtrip.round_trip_sound",
+      "declaration": "Kekule.RoundTrip.roundTrip_sound",
+      "project": "kekule",
+      "file": "Kekule/RoundTrip.lean",
+      "role": "main",
+      "area": "aromaticity",
+      "claim": "A round trip that passes the check keeps every atom's valence, hydrogens and charge, changes only aromatic bonds, and its aromatic double bonds form a Kekulé assignment covering exactly the atoms that had one before.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/kekulization.rs",
+        "crates/chematic-perception/src/aromaticity.rs"
+      ],
+      "evidence": [
+        "formal/kekule/run.sh",
+        "formal/kekule/mutate-roundtrip.sh"
+      ],
+      "comparator": "Challenges.Kekule.roundTrip_sound"
+    },
+    {
+      "id": "roundtrip.val_dbl",
+      "declaration": "Kekule.RoundTrip.val_dbl",
+      "project": "kekule",
+      "file": "Kekule/RoundTrip.lean",
+      "role": "supporting",
+      "area": "aromaticity",
+      "claim": "At every atom, the change in bond-order sum equals the change in the number of aromatic double bonds.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/kekulization.rs",
+        "crates/chematic-perception/src/aromaticity.rs"
+      ],
+      "evidence": [
+        "formal/kekule/run.sh",
+        "formal/kekule/mutate-roundtrip.sh"
+      ]
+    },
+    {
+      "id": "roundtrip.doubles_pairwise",
+      "declaration": "Kekule.RoundTrip.doubles_pairwise",
+      "project": "kekule",
+      "file": "Kekule/RoundTrip.lean",
+      "role": "supporting",
+      "area": "aromaticity",
+      "claim": "If no atom has two aromatic double bonds, the aromatic double bonds share no atom.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-core/src/kekulization.rs",
+        "crates/chematic-perception/src/aromaticity.rs"
+      ],
+      "evidence": [
+        "formal/kekule/run.sh",
+        "formal/kekule/mutate-roundtrip.sh"
+      ]
+    },
+    {
+      "id": "canon.same_canon_iso",
+      "declaration": "Graph.Canon.sameCanon_iso",
+      "project": "graph",
+      "file": "Graph/Canon.lean",
+      "role": "main",
+      "area": "canon",
+      "claim": "Two molecules whose canonical SMILES parse to the same graph, with checked certificates, are isomorphic (atom labels and bonds).",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ],
+      "comparator": "Challenges.Graph.sameCanon_iso"
+    },
+    {
+      "id": "canon.check_iso_sound",
+      "declaration": "Graph.Canon.checkIso_sound",
+      "project": "graph",
+      "file": "Graph/Canon.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "The executable isomorphism check implies a label-preserving bijection carrying the bonds exactly.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ]
+    },
+    {
+      "id": "canon.iso_trans",
+      "declaration": "Graph.Canon.iso_trans",
+      "project": "graph",
+      "file": "Graph/Canon.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "Isomorphisms of labelled graphs compose.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ]
+    },
+    {
+      "id": "canon.same_canon_stereo_iso",
+      "declaration": "Graph.CanonStereo.sameCanonStereo_iso",
+      "project": "graph",
+      "file": "Graph/CanonStereo.lean",
+      "role": "main",
+      "area": "canon",
+      "claim": "Two molecules whose canonical SMILES parse to the same graph, with checked certificates including stereo, are isomorphic with every tetrahedral configuration kept.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ],
+      "comparator": "Challenges.Graph.sameCanonStereo_iso"
+    },
+    {
+      "id": "canon.inv_map",
+      "declaration": "Graph.CanonStereo.inv_map",
+      "project": "graph",
+      "file": "Graph/CanonStereo.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "Relabelling a ligand list by an injective map changes its inversion parity by the number of pairs the map reverses.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ]
+    },
+    {
+      "id": "canon.flips_perm",
+      "declaration": "Graph.CanonStereo.flips_perm",
+      "project": "graph",
+      "file": "Graph/CanonStereo.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "The number of ligand pairs a map reverses does not depend on the order the ligands are listed in.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ]
+    },
+    {
+      "id": "canon.stereo_trans",
+      "declaration": "Graph.CanonStereo.stereo_trans",
+      "project": "graph",
+      "file": "Graph/CanonStereo.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "Tetrahedral configurations compose along isomorphisms.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ]
+    },
+    {
+      "id": "canon.check_stereo_sound",
+      "declaration": "Graph.CanonStereo.checkStereo_sound",
+      "project": "graph",
+      "file": "Graph/CanonStereo.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "The executable stereo check implies that every center maps to a center with the same configuration.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ]
     }
   ],
   "assumptions": {

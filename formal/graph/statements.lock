@@ -42,3 +42,16 @@ Graph.Ring.mem_grow 558ace74c820a9ae 9
 Graph.Ring.length_le_of_nodup 00000000edd8b1e7 0
 Graph.Ring.search_eq b3662a0872357a7c 6
 Graph.Ring.onCycle_iff 87297ccfcf147d7b 12
+Graph.CycleSpace.checkBasis_sound 381b380c73b89a02 23
+Graph.CycleSpace.peel_zero aada1318ca1649f6 9
+Graph.CycleSpace.inSpace_comb a658f05f0bac719e 11
+Graph.CycleSpace.restrict_comb 14e0813e8ee9cedf 7
+Graph.CycleSpace.comb_assoc 3f68f3ec2c5ef9a8 5
+Graph.Canon.sameCanon_iso a8657ab9c4bf7f31 12
+Graph.Canon.checkIso_sound bb0c8130d4917c09 12
+Graph.Canon.iso_trans 93ed93052dfd8755 10
+Graph.CanonStereo.sameCanonStereo_iso fc1e9444d29fd618 21
+Graph.CanonStereo.inv_map 3bd8407961292f79 5
+Graph.CanonStereo.flips_perm ca3dc342ce449bd5 4
+Graph.CanonStereo.stereo_trans e71f812276dee506 18
+Graph.CanonStereo.checkStereo_sound 807352450450b431 10
