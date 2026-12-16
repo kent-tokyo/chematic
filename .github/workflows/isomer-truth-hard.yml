@@ -14,6 +14,13 @@ on:
       - scripts/validation/isomer_truth/**
       - .github/workflows/isomer-truth-hard.yml
       - .github/requirements/isomer-truth.txt
+      # chematic code that the candidate job's results depend on
+      - crates/chematic-mol/src/stereo_depiction/**
+      - crates/chematic-mol/src/stereo_depiction.rs
+      - crates/chematic-mol/src/cdxml.rs
+      - crates/chematic-mol/src/mol2000/**
+      - crates/chematic-mol/src/mol3000/**
+      - crates/chematic-smiles/src/writer.rs
 
 permissions:
   contents: read
@@ -73,3 +80,43 @@ jobs:
             hardccd/
             hardccd.log
             components.sha256
+
+  # Development evidence, reported apart from the published-wheel results:
+  # the chematic wheel built from this commit, on the same suite and referee.
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Tools and candidate wheel
+        run: |
+          python -m pip install --require-hashes -r .github/requirements/isomer-truth.txt
+          python -m pip install --require-hashes -r .github/requirements/maturin.txt
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          python -m pip install --force-reinstall --no-deps dist/*.whl
+          git rev-parse HEAD | tee dist/source-sha.txt
+      - name: Fetch suite (SHA-256 checked by the loader)
+        run: |
+          mkdir -p suite
+          for f in compounds.smi compounds_2d.sdf compounds_3d.sdf; do
+            curl -fsSL --retry 4 -o "suite/$f" "$SUITE_URL/$f"
+          done
+      - name: Candidate run (chematic built from this commit)
+        run: |
+          python scripts/validation/isomer_truth/run_truth.py --cipvs suite \
+            --tools chematic --out candidate --print-failures 3000 | tee candidate.log
+      - name: Summary
+        if: always()
+        run: |
+          { echo "## chematic built from $(cat dist/source-sha.txt) (not published)"; cat candidate/summary.md; } \
+            >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: isomer-truth-hard-candidate
+          path: |
+            candidate/
+            candidate.log
