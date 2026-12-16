@@ -365,7 +365,7 @@ impl VerifiedSnapshot {
             let len = (self.count - start).min(BLOCK_ENTRIES);
             let block = &mut buffer[..len * 256];
             self.read_at(start, block)?;
-            for (offset, bytes) in block.chunks_exact(256).enumerate() {
+            for (offset, bytes) in block.as_chunks::<256>().0.iter().enumerate() {
                 plan.score(states, start + offset, bytes);
             }
             start += len;
