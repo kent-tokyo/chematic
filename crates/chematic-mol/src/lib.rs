@@ -492,7 +492,7 @@ pub use rxn::{
 pub use rxn_v3000::{parse_rxn_v3000, parse_rxn_v3000_with_limits, write_rxn_v3000};
 pub use sdf::{
     ConformerEnsemble, SdfBatch, SdfBatchProgress, SdfBatchReader, SdfCompression, SdfDataset,
-    SdfFileReader, SdfIndexedBatch, SdfInput, SdfParseLimits, SdfReader, SdfRecord,
+    SdfFileReader, SdfIndexedBatch, SdfInput, SdfParseLimits, SdfRawRecord, SdfReader, SdfRecord,
     SdfRecordMetadata, SdfRecordReader, SdfSelectionError, SdfSelectionLimits, SdfSourceLimits,
     SdfSourceSummary, parse_sdf_with_limits, read_sdf_conformer_ensembles, roundtrip_sdf_source,
     roundtrip_sdf_source_with_limits, single_sdf_mol_block, single_sdf_mol_block_with_limits,

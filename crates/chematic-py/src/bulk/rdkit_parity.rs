@@ -10,7 +10,7 @@ use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use rayon::prelude::*;
 
-fn map_smiles<T: Send>(
+pub(super) fn map_smiles<T: Send>(
     py: Python<'_>,
     smiles: &[String],
     n_threads: Option<usize>,

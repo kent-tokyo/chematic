@@ -1,3 +1,4 @@
+use super::super::SdfRecord;
 use super::*;
 use std::io::{self, BufRead, Read};
 
@@ -175,12 +176,28 @@ fn compare(
     };
     let mut candidate =
         SdfFileReader::with_limits_and_diagnostics(source.clone(), limits, diagnostics);
+    // next_raw framing + SdfRawRecord::parse must give the iterator's items.
+    let mut raw = SdfFileReader::with_limits_and_diagnostics(source.clone(), limits, diagnostics);
     let mut reference = SdfFileReader::with_limits_and_diagnostics(source, limits, diagnostics);
     reference.block = Vec::with_capacity(2048);
     let mut records = 0;
     loop {
         let a = candidate.next();
         let b = reference_next(&mut reference);
+        let c = raw
+            .next_raw()
+            .map(|item| item.and_then(|record| record.parse()));
+        assert_eq!(
+            raw.reader.position, reference.reader.position,
+            "raw position"
+        );
+        assert_eq!(raw.done, reference.done, "raw termination state");
+        match (&c, &b) {
+            (None, None) => {}
+            (Some(Ok(c)), Some(Ok(b))) => assert_record_equal(c, b),
+            (Some(Err(c)), Some(Err(b))) => assert_eq!(c, b),
+            _ => panic!("different raw outcome"),
+        }
         assert_eq!(
             candidate.reader.position, reference.reader.position,
             "source position"
@@ -205,6 +222,7 @@ fn compare(
         }
     }
     assert!(candidate.next().is_none());
+    assert!(raw.next_raw().is_none());
     assert!(reference_next(&mut reference).is_none());
     records
 }

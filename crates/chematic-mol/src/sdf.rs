@@ -573,12 +573,57 @@ impl<R: std::io::BufRead> Iterator for SdfFileReader<R> {
     type Item = Result<SdfRecord, MolParseError>;
 
     fn next(&mut self) -> Option<Self::Item> {
+        self.next_with(Self::parse_block)
+    }
+}
+
+/// One complete SDF record's text, framed and limit-checked by
+/// [`SdfFileReader::next_raw`] but not yet parsed.
+///
+/// [`Self::parse`] gives exactly the item [`SdfFileReader`]'s iterator would
+/// have yielded for the same record, so framing can stay sequential while
+/// records are parsed on several threads.
+#[derive(Debug, Clone)]
+pub struct SdfRawRecord {
+    bytes: Vec<u8>,
+    diagnostics: bool,
+}
+
+impl SdfRawRecord {
+    /// Parse the record as the reader that framed it would have.
+    pub fn parse(&self) -> Result<SdfRecord, MolParseError> {
+        SdfFileReader::<std::io::Empty>::parse_block(&self.bytes, self.diagnostics)
+    }
+}
+
+impl<R: std::io::BufRead> SdfFileReader<R> {
+    /// Frame the next record without parsing it.
+    ///
+    /// Yields the same sequence as the iterator, with each `Ok` record left
+    /// as an [`SdfRawRecord`]: I/O and resource-limit errors appear at the
+    /// same position and end the stream, and parse errors surface from
+    /// [`SdfRawRecord::parse`].
+    pub fn next_raw(&mut self) -> Option<Result<SdfRawRecord, MolParseError>> {
+        self.next_with(|bytes, diagnostics| {
+            Ok(SdfRawRecord {
+                bytes: bytes.to_vec(),
+                diagnostics,
+            })
+        })
+    }
+
+    fn next_with<T>(
+        &mut self,
+        finish: impl FnOnce(&[u8], bool) -> Result<T, MolParseError>,
+    ) -> Option<Result<T, MolParseError>> {
         if self.done {
             return None;
         }
-        if let Some(record) = self.next_buffered() {
+        let mut finish = Some(finish);
+        if let Some(record) = self.next_buffered(&mut finish) {
             return Some(record);
         }
+        let finish = finish.expect("buffered path consumes the finisher only when it returns");
         loop {
             match self.fill_next_block() {
                 Ok(false) => return None,
@@ -594,10 +639,7 @@ impl<R: std::io::BufRead> Iterator for SdfFileReader<R> {
             self.done = true;
             return Some(Err(error));
         }
-        match Self::parse_block(&self.block, self.diagnostics) {
-            Ok(record) => Some(Ok(record)),
-            Err(error) => Some(Err(error)),
-        }
+        Some(finish(&self.block, self.diagnostics))
     }
 }
 

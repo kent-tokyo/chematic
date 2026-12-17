@@ -51,6 +51,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Python bulk APIs that run on several cores with the GIL released and give
+  exactly the per-row results: `chematic.bulk.canonical_smiles`
+  (`Mol.smiles`), `bulk.rdkit_smiles` (`Mol.rdkit_smiles`; `None` where it
+  raises), `bulk.inchi` and `bulk.inchikey` take a list of SMILES and
+  `n_threads`; `bulk.read_sdf(path, ...)` returns
+  `list(iter_sdf_checked(path, ...))`, framing records in file order and
+  parsing them in parallel. On a 4-core Linux host: canonical SMILES, RDKit
+  SMILES and InChI about 3.6x faster than per-row calls on 22.7k SMILES;
+  SDF reading about 2.3x on 10k records. Rust: `SdfFileReader::next_raw` and
+  `SdfRawRecord::parse` split framing from parsing with identical results.
+- `chematic.bulk.descriptors` and `bulk.descriptors_array` release the GIL
+  while computing (results unchanged).
 - 3D preset for poses close to crystal structures: Python
   `mol.pose_accuracy_conformers()`, JavaScript `pose_accuracy_conformers_json(seed)`
   and Rust `pose_accuracy_conformer_ensemble`. It is exactly the compact
