@@ -23,12 +23,26 @@ page](formal-verification.md) lists the theorems and the size of each check.
 These checks run as non-required `formal-*.yml` workflows on the pull
 requests that touch the covered code, not as part of a release run.
 
-## v1.3.8 release verification
+## v1.3.8 published release
 
-The release workflow qualifies the tagged source and verifies the published
-Python distributions. Public APIs are compared with v1.3.7. The
-[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.8.json)
-tracks the registry, GitHub Release and documentation checks.
+The tag points to `17c9573936d4d20b2c662111fbeb054b0f71d03f`.
+The [release workflow](https://github.com/kent-tokyo/chematic/actions/runs/49913639678)
+ran CI, Coverage and Security itself because a macOS job of the `main` CI
+run on that commit got no runner. crates.io serves 24 crates, including the
+new `chematic-resolver` and `chematic-names-cjk`; npm serves the full and
+lite packages, and PyPI serves 30 wheels for CPython 3.9 through 3.14 and
+one source distribution. All downloaded registry files matched their
+recorded digests, and the crates and the full npm package identify the tag
+commit. The docs.rs package reference and GitHub Pages display v1.3.8.
+`chematic-names-cjk` is not yet published on PyPI.
+
+The first v1.3.8 tag (on `64448dec`) did not start the release workflow
+because the called CI and Security workflows needed a permission the caller
+did not grant (#2245). The second tag was withdrawn before publication so
+that #2244 could be included. Nothing was published from either.
+
+[Channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.8.json)
+· [Artifact verification](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-artifacts-v1.3.8-verification-2026-12-17.json)
 
 ## v1.3.7 published release
 
