@@ -157,6 +157,13 @@ impl Molecule {
     /// Whether this center uses the SMILES reader's neutral trivalent-N
     /// lone-pair parity convention, with three non-hydrogen ligands. This is
     /// a syntax compatibility rule, not a prediction of nitrogen stability.
+    ///
+    /// The rule only applies where RDKit itself keeps the centre: RDKit drops
+    /// three-coordinate nitrogen stereo on an atom with a conjugated bond
+    /// (`isAtomPotentialTetrahedralCenter`), e.g. the aryl-bonded bridgehead
+    /// nitrogens of Tröger's base, so there is no RDKit spelling to match and
+    /// those tags keep their OpenSMILES meaning (lone pair in the implicit-H
+    /// slot), as CDK, Open Babel and the CIP Validation Suite read them.
     #[doc(hidden)]
     pub fn has_smiles_trivalent_nitrogen_parity(&self, idx: AtomIdx) -> bool {
         let atom = self.atom(idx);
@@ -172,6 +179,23 @@ impl Molecule {
                         self.bond(bond).order,
                         BondOrder::Single | BondOrder::Up | BondOrder::Down
                     )
+                    && !self.has_multiple_or_aromatic_bond(neighbor)
+            })
+    }
+
+    /// Whether `idx` is aromatic or carries a double, triple, quadruple or
+    /// aromatic bond: a nitrogen lone pair next to it is conjugated in RDKit's
+    /// sense.
+    fn has_multiple_or_aromatic_bond(&self, idx: AtomIdx) -> bool {
+        self.atom(idx).aromatic
+            || self.neighbors(idx).any(|(_, bond)| {
+                matches!(
+                    self.bond(bond).order,
+                    BondOrder::Double
+                        | BondOrder::Triple
+                        | BondOrder::Quadruple
+                        | BondOrder::Aromatic
+                )
             })
     }
 

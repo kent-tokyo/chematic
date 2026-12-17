@@ -1651,3 +1651,32 @@ fn relative_double_bond_label_changes_under_reflection_of_one_pseudoasymmetric_e
         assert_eq!(labels, want.into_iter().collect::<Vec<_>>(), "{text}");
     }
 }
+
+/// Tröger's base from the CIP Validation Suite (VS132, 6S,14S). Its
+/// aryl-bonded bridgehead nitrogens are conjugated, so RDKit keeps no
+/// stereo there and the tags keep their OpenSMILES meaning: the suite's own
+/// spelling reads as (S,S) (1.3.8 read it as the impossible (R,S)) and every
+/// SMILES the writers produce reads back the same.
+#[test]
+fn troger_base_nitrogens_keep_opensmiles_meaning() {
+    let smiles = "CC=1C=CC=2[N@@]3CC=4C=C(C=CC4[N@](CC2C1)C3)C";
+    let labels = |mol: &Molecule| {
+        let result = assign_cip_with_mode(mol, CipMode::Accurate).unwrap();
+        mol.atoms()
+            .filter(|(_, a)| a.element == chematic_core::Element::N)
+            .map(|(idx, _)| result.get(idx))
+            .collect::<Vec<_>>()
+    };
+    let mol = chematic_smiles::parse(smiles).unwrap();
+    let s = Some(CipCode::S);
+    assert_eq!(labels(&mol), vec![s, s]);
+    let mut spellings = vec![
+        chematic_smiles::writer::write(&mol),
+        chematic_smiles::canonical_smiles(&mol),
+    ];
+    spellings.extend((1..=8).map(|seed| chematic_smiles::random_smiles(&mol, seed)));
+    for spelling in spellings {
+        let back = chematic_smiles::parse(&spelling).unwrap();
+        assert_eq!(labels(&back), vec![s, s], "{spelling}");
+    }
+}

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE CDXML SYSTEM "http://www.cambridgesoft.com/xml/cdxml.dtd" >
+<CDXML BondLength="14.4"><page id="1"><fragment id="2">
+<n id="10" p="87.96 50.00"/>
+<n id="11" p="98.65 63.19"/>
+<n id="12" p="108.17 67.84"/>
+<n id="13" p="121.36 65.51"/>
+<n id="14" p="112.16 61.01"/>
+<n id="15" p="135.97 66.99"/>
+<n id="16" p="148.43 65.05"/>
+<n id="17" p="86.10 73.76"/>
+<n id="18" p="75.75 61.26"/>
+<n id="19" p="60.94 60.32"/>
+<n id="20" p="50.00 72.69"/>
+<b id="21" B="10" E="11"/>
+<b id="22" B="10" E="18"/>
+<b id="23" B="11" E="12" Display="WedgedHashBegin"/>
+<b id="24" B="11" E="14"/>
+<b id="25" B="11" E="17"/>
+<b id="26" B="12" E="13"/>
+<b id="27" B="13" E="14"/>
+<b id="28" B="13" E="15" Order="2"/>
+<b id="29" B="15" E="16"/>
+<b id="30" B="17" E="18"/>
+<b id="31" B="18" E="19" Order="2"/>
+<b id="32" B="19" E="20"/>
+</fragment></page></CDXML>
