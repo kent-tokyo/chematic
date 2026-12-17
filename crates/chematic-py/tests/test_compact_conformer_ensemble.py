@@ -160,3 +160,12 @@ def test_basin_first_pick():
     assert rest == sorted(rest)
     with pytest.raises(ValueError):
         mh.compact_conformer_ensemble(4, first="median")
+
+
+def test_pose_accuracy_preset_is_compact10_with_distance_dielectric():
+    mh = chematic.from_smiles("OCC(N)C(=O)O").add_hydrogens()
+    preset = mh.pose_accuracy_conformers(random_seed=7)
+    explicit = mh.compact_conformer_ensemble(10, dielectric="distance", random_seed=7)
+    assert preset == explicit
+    assert preset["embedded"] == 50
+    assert 1 <= len(preset["conformers"]) <= 10

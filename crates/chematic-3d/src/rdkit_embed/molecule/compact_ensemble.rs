@@ -269,6 +269,34 @@ pub fn compact_conformer_ensemble_with_dielectric(
     .map(|out| out.ensemble)
 }
 
+/// Named preset for poses close to experimental (crystal) structures: 50
+/// ETKDGv3 candidates minimized and ranked with MMFF94's distance-dependent
+/// dielectric (ε = 4), reduced to at most 10 conformers at least 1 Å apart.
+///
+/// Exactly [`compact_conformer_ensemble_with_dielectric`] with
+/// [`CompactEnsembleOptions::default`] and `CompactDielectric::Distance(4.0)`;
+/// only the random seed is a parameter. It costs one MMFF94
+/// minimization per candidate. In the pre-registered PDB holdout v7
+/// (`benchmarks/2026-12-16-3d-pdb-holdout-v7`) it placed a conformer within
+/// 1 Å of the crystal pose for 39.4% (top 1) and 68.2% (top 10) of 897 cases,
+/// against 38.6% and 61.0% for RDKit 2026.09.3's default ETKDGv3 + MMFF94.
+/// The defaults of the other functions stay RDKit-compatible.
+pub fn pose_accuracy_conformer_ensemble(
+    mh: &Molecule,
+    random_seed: i32,
+) -> Result<CompactEnsemble, RdkitEmbedMmffError> {
+    let embed = RdkitEmbedOptions {
+        random_seed,
+        ..Default::default()
+    };
+    compact_conformer_ensemble_with_dielectric(
+        mh,
+        &embed,
+        &CompactEnsembleOptions::default(),
+        CompactDielectric::Distance(4.0),
+    )
+}
+
 /// [`compact_conformer_ensemble_with_dielectric`] with the first conformer
 /// chosen by `first` (see [`CompactFirst`]). `CompactFirst::LowestEnergy`
 /// gives exactly [`compact_conformer_ensemble_with_dielectric`].
@@ -490,6 +518,32 @@ mod tests {
 
     fn mol(smiles: &str) -> Molecule {
         chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap())
+    }
+
+    #[test]
+    fn pose_accuracy_preset_is_compact10_with_distance_dielectric() {
+        let mh = mol("OCC(N)C(=O)O");
+        let preset = pose_accuracy_conformer_ensemble(&mh, 7).unwrap();
+        let embed = RdkitEmbedOptions {
+            random_seed: 7,
+            ..Default::default()
+        };
+        let explicit = compact_conformer_ensemble_with_dielectric(
+            &mh,
+            &embed,
+            &CompactEnsembleOptions::default(),
+            CompactDielectric::Distance(4.0),
+        )
+        .unwrap();
+        assert_eq!(preset.embedded, 50);
+        assert!(!preset.conformers.is_empty() && preset.conformers.len() <= 10);
+        assert_eq!(preset.force_field, explicit.force_field);
+        assert_eq!(preset.conformers.len(), explicit.conformers.len());
+        for (a, b) in preset.conformers.iter().zip(&explicit.conformers) {
+            assert_eq!(a.candidate_index, b.candidate_index);
+            assert_eq!(a.coords, b.coords);
+            assert_eq!(a.energy, b.energy);
+        }
     }
 
     #[test]

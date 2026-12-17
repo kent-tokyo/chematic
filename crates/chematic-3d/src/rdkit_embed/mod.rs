@@ -88,7 +88,8 @@ pub use molecule::{
     CompactEnsembleOptions, CompactFilledEnsemble, CompactFirst, UffTerminalRescueReport,
     compact_conformer_ensemble, compact_conformer_ensemble_with_dielectric,
     compact_conformer_ensemble_with_fill, compact_conformer_ensemble_with_fill_and_dielectric,
-    compact_conformer_ensemble_with_selection, uff_terminal_angle_rescue,
+    compact_conformer_ensemble_with_selection, pose_accuracy_conformer_ensemble,
+    uff_terminal_angle_rescue,
 };
 pub use molecule::{
     RdkitEmbedExtraOptions, RdkitEmbedFailureCounts, rdkit_embed_molecule_ext,

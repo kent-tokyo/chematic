@@ -45,6 +45,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   less memory per parsed molecule on the RDKit.js 10k corpus; parsing speed
   and every output are unchanged.
 
+### Added
+
+- 3D preset for poses close to crystal structures: Python
+  `mol.pose_accuracy_conformers()`, JavaScript `pose_accuracy_conformers_json(seed)`
+  and Rust `pose_accuracy_conformer_ensemble`. It is exactly the compact
+  ensemble with 10 conformers and MMFF94's distance-dependent dielectric
+  (`compact_conformer_ensemble(10, dielectric="distance")`), now available from
+  JavaScript too. Opt-in; the 3D defaults stay RDKit-compatible.
+
 ## [1.3.8] - 2026-12-16
 
 ### Added

@@ -350,11 +350,15 @@ compact ensemble with MMFF94's distance-dependent dielectric:
 
 ```python
 mol = chematic.from_smiles(smiles).add_hydrogens()
+result = mol.pose_accuracy_conformers()  # preset
+# the same as:
 result = mol.compact_conformer_ensemble(10, dielectric="distance")
 ```
 
-Rust: `compact_conformer_ensemble_with_dielectric` with
-`CompactDielectric::Distance(4.0)`. This is an opt-in recipe; the defaults
+Rust: `chematic_3d::rdkit_embed::pose_accuracy_conformer_ensemble(&mh, 42)`
+(or `compact_conformer_ensemble_with_dielectric` with
+`CompactDielectric::Distance(4.0)`). JavaScript:
+`mh.pose_accuracy_conformers_json(42)`. This is an opt-in recipe; the defaults
 stay RDKit-compatible. In the pre-registered
 [PDB holdout v7](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-16-3d-pdb-holdout-v7/judge.md)
 (PDB ligands released 2016-01..06, three seeds, 897 scored cases), the share

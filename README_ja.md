@@ -62,7 +62,7 @@ Python wheelはC/C++コンパイラを必要とせず、ブラウザではWebAss
 - SMILESやSDFから分子を読み込み、分子量、LogP、トポロジカル極性表面積（TPSA）を計算する。
 - SMARTSで指定した部分構造を探す。構造が似た分子を探すには、MorganフィンガープリントとTanimoto係数を使う。
 - 複数の分子から最大共通部分構造（MCS）を求める。
-- RDKit互換のETKDGv3で3D配座を生成し、MMFF94またはUFFで最適化する。v1.3.5 から、ランダム座標からの開始（`useRandomCoords`）、失敗理由の集計（`trackFailures`）、タイムアウトなど、RDKitの埋め込みオプションも使える。結晶構造に近い配座が欲しいときは `compact_conformer_ensemble(10, dielectric="distance")` を推奨する（[推奨手順](docs/reference/checked-conformer-ensembles.md#recommended-for-pose-accuracy)）。
+- RDKit互換のETKDGv3で3D配座を生成し、MMFF94またはUFFで最適化する。v1.3.5 から、ランダム座標からの開始（`useRandomCoords`）、失敗理由の集計（`trackFailures`）、タイムアウトなど、RDKitの埋め込みオプションも使える。結晶構造に近い配座が欲しいときは `pose_accuracy_conformers()` (= `compact_conformer_ensemble(10, dielectric="distance")`) を推奨する（[推奨手順](docs/reference/checked-conformer-ensembles.md#recommended-for-pose-accuracy)）。
 - 分子にIUPAC形式の名前を付ける（実験的）。v1.3.5 から汎用の命名処理が加わり、より多くの医薬品様の構造に名前を付けられる（よく使われる30分子のうち22分子。アスピリン、イブプロフェンなど）。以前は誤った名前を付けていた構造（同位体やラジカルなど）は、名前を付けずに拒否する。
 - 分子と反応をSVGで描画し、ブラウザやレポートに表示する。
 - IUPACライブラリで標準InChIとInChIKeyを計算する（Rust、Python、WASM）。
