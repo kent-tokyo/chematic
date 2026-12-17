@@ -27,7 +27,7 @@ as the native build.
 
 ```toml
 [dependencies]
-chematic-inchi = { version = "1.3.8", features = ["native-inchi"] }
+chematic-inchi = { version = "1.3.9", features = ["native-inchi"] }
 ```
 
 ```rust

@@ -1,6 +1,6 @@
 # chematic roadmap
 
-> Release line: **v1.3.8**. Changes on `main` since then are listed under [Unreleased](CHANGELOG.md#unreleased) and go into the next patch release.
+> Release line: **v1.3.9**. Changes on `main` since then are listed under [Unreleased](CHANGELOG.md#unreleased) and go into the next patch release.
 
 chematic shares one Rust chemistry core across Rust, Python, Node and WASM. The priorities are correctness, explicit limits and reproducible evidence.
 
@@ -23,6 +23,8 @@ chematic shares one Rust chemistry core across Rust, Python, Node and WASM. The 
 - v1.3.7 restores prepared fingerprint search acceleration and adds snapshot inspection and scanning with bounded memory. The release also adds checked coordinate comparison and ensemble screening, and streams SMILES imports in Explorer.
 
 - v1.3.8 makes MCS default to RDKit `FindMCS` settings in Python, WASM and MCP, adds batched and segmented fingerprint snapshot searches with automatic read selection, and stops drawings from silently inverting E/Z.
+
+- v1.3.9 adds multi-core Python bulk APIs (canonical SMILES, RDKit SMILES, InChI, SDF reading) with per-row-identical results, a pose-accuracy 3D preset for Rust, Python and JavaScript, and smaller molecules and faster fingerprint index builds. It also fixes ring-coupled exocyclic E/Z from drawings and Tröger's-base-type nitrogen stereo.
 
 See [validation](docs/reference/validation.md), the [benchmark index](benchmarks/README.md) and the [open-work ledger](docs/reference/roadmap-open-work.md).
 

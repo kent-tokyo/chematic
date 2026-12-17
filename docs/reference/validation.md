@@ -23,6 +23,13 @@ page](formal-verification.md) lists the theorems and the size of each check.
 These checks run as non-required `formal-*.yml` workflows on the pull
 requests that touch the covered code, not as part of a release run.
 
+## v1.3.9 release verification
+
+The release workflow qualifies the tagged source and verifies the published
+Python distributions. Public APIs are compared with v1.3.8. The
+[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.9.json)
+tracks the registry, GitHub Release and documentation checks.
+
 ## v1.3.8 published release
 
 The tag points to `17c9573936d4d20b2c662111fbeb054b0f71d03f`.
