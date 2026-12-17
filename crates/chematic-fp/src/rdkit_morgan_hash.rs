@@ -77,7 +77,7 @@ use chematic_perception::ring_atom_flags;
 use rustc_hash::{FxHashMap, FxHashSet};
 use smallvec::SmallVec;
 
-use crate::ecfp::{MAX_ECFP_RADIUS, rdkit_isotope_delta, rdkit_total_degree, rdkit_total_h_count};
+use crate::ecfp::{MAX_ECFP_RADIUS, rdkit_isotope_delta, rdkit_total_degree_and_h_count};
 use crate::morgan_environment::BondSet;
 
 /// `gboost::hash_combine`: `seed ^= hasher(v) + 0x9e3779b9 + (seed<<6) +
@@ -145,8 +145,9 @@ fn connectivity_invariant(mol: &Molecule, idx: AtomIdx, ring_atoms: &[bool]) -> 
             atom.element.atomic_number() as u32
         },
     );
-    hash = hash_combine(hash, rdkit_total_degree(mol, idx) as u32);
-    hash = hash_combine(hash, rdkit_total_h_count(mol, idx) as u32);
+    let (total_degree, total_h) = rdkit_total_degree_and_h_count(mol, idx);
+    hash = hash_combine(hash, total_degree as u32);
+    hash = hash_combine(hash, total_h as u32);
     hash = hash_combine(hash, (atom.charge as i32) as u32);
     hash = hash_combine(hash, rdkit_isotope_delta(mol, idx) as u32);
     if ring_atoms.get(idx.0 as usize).copied().unwrap_or(false) {
@@ -976,6 +977,7 @@ mod rdkit_ground_truth_radius0 {
 #[cfg(test)]
 mod direct_connectivity_hash_tests {
     use super::*;
+    use crate::ecfp::{rdkit_total_degree, rdkit_total_h_count};
 
     fn frozen_connectivity_invariant(mol: &Molecule, idx: AtomIdx, ring_atoms: &[bool]) -> u32 {
         let atom = mol.atom(idx);

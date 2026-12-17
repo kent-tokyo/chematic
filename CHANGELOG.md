@@ -31,6 +31,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- RDKit-compatible Morgan fingerprints compute each atom's implicit
+  hydrogen count once instead of twice (about 7% fewer instructions for
+  Morgan on the RDKit.js 10k corpus). Fingerprints are unchanged.
+
 - Python: `PreparedFingerprintIndex.from_smiles` takes `threads=` (1 to 64,
   default 1) to compute fingerprints in parallel, runs without the GIL and
   reads the input in blocks instead of copying the whole SMILES list. The
