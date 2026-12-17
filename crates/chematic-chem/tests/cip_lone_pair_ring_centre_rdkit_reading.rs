@@ -63,11 +63,15 @@ fn rdkit_model_retains_pinned_ring_lone_pair_labels() {
 
 #[test]
 fn hanson_vs132_native_cip_preserves_ligand_order_through_serialization() {
-    // Hanson et al., ValidationSuite (VS132). The unsanitized RDKit reader
-    // assigns R and S; sanitization drops these nitrogen stereotags.
+    // Hanson et al., ValidationSuite (VS132, 6S,14S). The unsanitized RDKit
+    // reader applies its ring-closure lone-pair rule and assigns R and S (a
+    // combination Tröger's base cannot have); sanitization then drops these
+    // aryl-bonded nitrogen stereotags, so there is no RDKit result to match
+    // and the native reader keeps the OpenSMILES meaning, as CDK, Open Babel
+    // and the suite's 3D structure do.
     let native = parse("CC=1C=CC=2[N@@]3CC=4C=C(C=CC4[N@](CC2C1)C3)C").unwrap();
     let assigned = assign_cip_with_mode(&native, CipMode::Accurate).unwrap();
-    for (index, expected) in [(AtomIdx(5), CipCode::R), (AtomIdx(13), CipCode::S)] {
+    for (index, expected) in [(AtomIdx(5), CipCode::S), (AtomIdx(13), CipCode::S)] {
         assert_eq!(assigned.get(index), Some(expected));
         assert!(!cip_label_depends_on_smiles_spelling(&native, index));
     }
@@ -92,9 +96,7 @@ fn hanson_vs132_native_cip_preserves_ligand_order_through_serialization() {
             .filter(|&&(idx, _)| reread.atom(idx).element == chematic_core::Element::N)
             .map(|&(_, label)| label)
             .collect();
-        assert_eq!(nitrogen_labels.len(), 2, "{text}");
-        assert!(nitrogen_labels.contains(&CipCode::R), "{text}");
-        assert!(nitrogen_labels.contains(&CipCode::S), "{text}");
+        assert_eq!(nitrogen_labels, [CipCode::S, CipCode::S], "{text}");
     }
 }
 
