@@ -1,0 +1,108 @@
+name: Similarity search at 1M and 10M rows (chematic, FPSim2, RDKit)
+
+# Development evidence, not a merge gate. See
+# scripts/benchmarks/bench_search_scale.py: PubChem CID-SMILES prefix,
+# 2048-bit Morgan radius 2, thresholds 0.3-1.0, cold first answer with the
+# page cache dropped, peak RSS, 1/2/4 threads (GitHub hosted runners have 4
+# vCPUs, so 8/16 are not measured here), every hit list graded against an
+# exact integer-popcount referee. The auto-select job checks the
+# VerifiedSnapshot read-selection rule (sequential when candidates >= 90%).
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+    paths:
+      - '.github/workflows/search-scale.yml'
+      - 'scripts/benchmarks/bench_search_scale.py'
+      - 'crates/chematic-fp/examples/verified_snapshot_access_bench.rs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: search-scale-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  PUBCHEM_URL: https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/CID-SMILES.gz
+  # Queries come from rows after this line for both sizes.
+  QUERY_START: '10000000'
+  PREFIX_LINES: '10050000'
+
+jobs:
+  scale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        rows: ['1000000', '10000000']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup || true
+          df -h /
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --require-hashes -r .github/requirements/maturin-fpsim2.txt
+      - name: Build chematic wheel from this commit
+        run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          python -m pip install dist/chematic-*.whl
+          git rev-parse HEAD | tee source-sha.txt
+      - name: Download the CID-SMILES prefix
+        run: |
+          (curl -sSL --retry 3 "$PUBCHEM_URL" | gzip -dc | head -n "$PREFIX_LINES" | cut -f2 > /tmp/corpus.smi) || true
+          test "$(wc -l < /tmp/corpus.smi)" -eq "$PREFIX_LINES"
+          sha256sum /tmp/corpus.smi | tee corpus-sha256.txt
+      - name: Prepare rows and queries
+        run: |
+          python scripts/benchmarks/bench_search_scale.py prepare --smiles /tmp/corpus.smi \
+            --rows ${{ matrix.rows }} --queries 20 --query-start-line "$QUERY_START" --out /tmp/s
+          rm /tmp/corpus.smi
+      - name: Exact referee
+        run: python scripts/benchmarks/bench_search_scale.py referee --out /tmp/s > /dev/null
+      - name: Build chematic snapshot
+        run: python scripts/benchmarks/bench_search_scale.py build --arm chematic --out /tmp/s
+      - name: Build FPSim2 HDF5
+        run: python scripts/benchmarks/bench_search_scale.py build --arm fpsim2 --out /tmp/s
+      - name: Run arms (fresh process each, page cache dropped)
+        run: python scripts/benchmarks/bench_search_scale.py run --blocks 2 --rdkit-blocks 1 --threads 1 2 4 --out /tmp/s
+      - name: Report
+        run: |
+          python scripts/benchmarks/bench_search_scale.py report --out /tmp/s | tee table.md
+          cat table.md >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p results
+          cp /tmp/s/summary.json /tmp/s/queries.json /tmp/s/build-*.json /tmp/s/ref/hit_counts.json \
+            table.md source-sha.txt corpus-sha256.txt results/
+          gzip -c /tmp/s/raw.json > results/raw.json.gz
+          echo "--- summary.json"; cat /tmp/s/summary.json
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: search-scale-${{ matrix.rows }}
+          path: results/
+          retention-days: 30
+
+  auto-select:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
+      - name: Download a 1M CID-SMILES prefix
+        run: |
+          (curl -sSL --retry 3 "$PUBCHEM_URL" | gzip -dc | head -n 1000000 | cut -f2 > /tmp/corpus.smi) || true
+          test "$(wc -l < /tmp/corpus.smi)" -eq 1000000
+      - name: VerifiedSnapshot access policies (Auto vs Sequential vs Candidates)
+        run: |
+          cargo run --locked --release -p chematic-fp --example verified_snapshot_access_bench -- /tmp/corpus.smi 1 \
+            | tee policy.txt
+          { echo '```'; cat policy.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
