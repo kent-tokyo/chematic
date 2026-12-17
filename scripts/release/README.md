@@ -37,6 +37,16 @@ crates.io checksums and source commit, npm version and integrity, and the
 smoke and chemistry jobs, the GitHub Release and its metadata asset, and the
 version shown on docs.rs and the project site.
 
+The same run builds the pure-Python `chematic-names-cjk` wheel (the
+dictionary behind `pip install "chematic[names]"`), publishes it to PyPI after
+`chematic` and checks in fresh environments that `chematic[names]==X` installs
+and resolves Japanese, Chinese and Korean names offline, and that plain
+`chematic==X` does not pull it ([`check_names_cjk_dist.py`](check_names_cjk_dist.py)).
+Its jobs do not gate the GitHub Release. PyPI must trust `publish-pypi.yml`
+(environment `pypi`) for the `chematic-names-cjk` project. To publish it for a
+tag that was released without it, run the Release workflow manually from
+`main` with `names_cjk_tag` set to that tag; nothing else is published.
+
 If only some channels publish, check each registry before retrying. Retry
 against the same tag and, where possible, the original artifacts. The
 published-wheel jobs download their exact wheel or source distribution using

@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Release: the Release workflow now builds, publishes and verifies the
+  `chematic-names-cjk` package, so `pip install "chematic[names]"` works for
+  new releases (1.3.8 published `chematic` without it). A manual run with
+  `names_cjk_tag` publishes it for an existing tag. CI installs the built
+  dictionary wheel and resolves Japanese, Chinese and Korean names offline.
+
 ### Changed
 
 - Python: `PreparedFingerprintIndex.from_smiles` takes `threads=` (1 to 64,
