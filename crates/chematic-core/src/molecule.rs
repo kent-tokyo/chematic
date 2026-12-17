@@ -68,7 +68,7 @@ pub struct Molecule {
     /// (`A`, `Q`, …) wildcard atoms.
     /// Kept outside [`Atom`] so chemistry primitives and the public atom
     /// struct remain stable and element-focused.
-    r_groups: std::collections::HashMap<u32, WildcardLabel>,
+    r_groups: crate::lazy_map::LazyMap<u32, WildcardLabel>,
     /// Enhanced stereo groups (ChemDraw V3000 Absolute / Or / And).
     stereo_groups: Vec<StereoGroup>,
     /// Bond members aligned one-to-one with `stereo_groups`.
@@ -84,31 +84,31 @@ pub struct Molecule {
     /// [`STEREO_VACANT_SENTINEL`] for each unoccupied non-tetrahedral site.
     /// Populated by the SMILES parser; absent for atoms
     /// not parsed from SMILES or without recorded stereo.
-    stereo_neighbor_order: std::collections::HashMap<u32, Vec<u32>>,
+    stereo_neighbor_order: crate::lazy_map::LazyMap<u32, Vec<u32>>,
     /// Directional (`/`, `\`) bond marker, stashed for bonds whose `order` was
     /// overwritten to `Aromatic` (e.g. an exocyclic C=N adjacent to an
     /// aromatic ring atom — `order` must stay `Aromatic` for SMARTS `:a`
     /// matching, but the E/Z direction would otherwise be lost). Keyed by
     /// bond index; value is `BondOrder::Up` or `BondOrder::Down`. Absent for
     /// bonds whose direction is already carried directly by `order`.
-    bond_directions: std::collections::HashMap<u32, BondOrder>,
+    bond_directions: crate::lazy_map::LazyMap<u32, BondOrder>,
     /// Parser-side anchor endpoint for a directional marker stashed on an
     /// aromatic bond. This preserves which endpoint introduced the marker
     /// when atom/bond indices are rebuilt during canonical search.
-    bond_direction_anchors: std::collections::HashMap<u32, AtomIdx>,
+    bond_direction_anchors: crate::lazy_map::LazyMap<u32, AtomIdx>,
     /// Double bonds whose configuration was explicitly unspecified by an
     /// interchange source (for example V3000 `CFG=2`). Kept separately from
     /// directional bond markers so real coordinates on an ordinary graph can
     /// still express E/Z instead of being treated as unknown.
-    unspecified_bond_stereo: std::collections::HashSet<u32>,
+    unspecified_bond_stereo: crate::lazy_map::LazySet<u32>,
     /// Atropisomer (axial) configurations, keyed by bond index.
-    atropisomers: std::collections::HashMap<u32, crate::bond::Atropisomer>,
+    atropisomers: crate::lazy_map::LazyMap<u32, crate::bond::Atropisomer>,
     /// SMILES ring-closure bonds, keyed by bond index: the ring label in the
     /// high 32 bits and the label's occurrence in the low 32. Recorded by the
     /// SMILES parser so [`Molecule::rdkit_bond_order`] can list bonds the way
     /// RDKit's parser creates them; empty for other inputs and cleared by any
     /// edit that renumbers bonds.
-    smiles_ring_closure_keys: std::collections::HashMap<u32, u64>,
+    smiles_ring_closure_keys: crate::lazy_map::LazyMap<u32, u64>,
     /// Memoized derived perception data (SSSR, aromatic view, ...). Cleared
     /// by every mutation and empty after `clone()`.
     derived: crate::derived_cache::DerivedCache,

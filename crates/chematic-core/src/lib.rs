@@ -29,6 +29,7 @@ pub mod element;
 pub mod extension;
 pub mod ez_markers;
 pub mod kekulization;
+mod lazy_map;
 pub mod molecule;
 pub mod nontetrahedral;
 pub mod stereo_geometry;
