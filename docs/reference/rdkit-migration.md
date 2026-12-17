@@ -6,17 +6,17 @@ calls, the [compatibility scope](compatibility-scope.md) for supported options,
 and the [validation report](validation.md) for versioned results. To upgrade
 code that already uses chematic Cleanup, see [Cleanup migration](cleanup-migration.md).
 
-## Upgrading from 1.3.x: MCS defaults now follow RDKit
+## Upgrading from 1.3.7 or earlier: MCS defaults follow RDKit since 1.3.8
 
-From the release after 1.3.8, the MCS defaults in Python, JavaScript (WASM)
-and the MCP tools are RDKit `rdFMCS.FindMCS`'s: `CompareOrder` bonds (a
+Since 1.3.8, the MCS defaults in Python, JavaScript (WASM) and the MCP tools
+are RDKit `rdFMCS.FindMCS`'s: `CompareOrder` bonds (a
 single bond may match an aromatic bond) and bond-first optimisation
-(`maximizeBonds`). Through 1.3.x they were `CompareOrderExact` and
+(`maximizeBonds`). Through 1.3.7 they were `CompareOrderExact` and
 atom-first, so the same call can now return a different, usually larger,
 substructure. The default search-node limit also rose from 1,000,000 to
 20,000,000. Rust's `find_mcs*` functions keep their old defaults.
 
-| | New default (RDKit) | Keep the 1.3.x result |
+| | Default since 1.3.8 (RDKit) | Keep the 1.3.7 result |
 |---|---|---|
 | Python `find_mcs`, `find_mcs_checked`, `find_mcs_smarts_checked` | `bond_compare="order"`, `bond_count_first=True` | `bond_compare="order_or_aromatic", bond_count_first=False, max_search_nodes=1_000_000` |
 | JavaScript `mcs_smiles_json_with_config` (`mcs_smiles_json` and `mcs_smiles_json_with_ring_config` always use the new defaults) | `{"bondCompare": "order", "bondCountFirst": true}` | `{"bondCompare": "order_or_aromatic", "bondCountFirst": false, "maxSearchNodes": 1000000}` |
@@ -30,7 +30,7 @@ mols = [chematic.from_smiles(s) for s in ("c1ccccc1CC", "C1=CC=CC=C1CCO")]
 rdkit_like, timed_out = chematic.find_mcs_checked(mols)  # RDKit FindMCS defaults
 old, old_timed_out = chematic.find_mcs_checked(
     mols, bond_compare="order_or_aromatic", bond_count_first=False,
-    max_search_nodes=1_000_000)  # the 1.3.x result
+    max_search_nodes=1_000_000)  # the 1.3.7 result
 ```
 
 ```js
@@ -40,7 +40,7 @@ const old = JSON.parse(mcs_smiles_json_with_config(json, JSON.stringify(
   { bondCompare: "order_or_aromatic", bondCountFirst: false, maxSearchNodes: 1000000 })));
 ```
 
-If you stored MCS results or SMARTS made by 1.3.x, either pin the old
+If you stored MCS results or SMARTS made by 1.3.7 or earlier, either pin the old
 options or regenerate and review them; do not mix the two in one dataset.
 
 ## Core calls in Python, Rust and JavaScript
@@ -90,7 +90,7 @@ see the boundaries below.
 | Reactions | `AllChem.ReactionFromSmarts(...).RunReactants(...)` | `chematic.run_smirks(...)` | Bounded template application, not full SMIRKS parity. Reactant templates are SMARTS queries (`X`, `D`, `;`, `,`, `!`, `$()`); product templates follow RDKit's product semantics (query-only features dropped, element changes applied, unspelled charge and H kept from the reactant) and products must pass RDKit's sanitize valence rules. Canonical SMILES spelling differs from RDKit's; compare by InChIKey or re-canonicalize. |
 | Tautomers | `rdMolStandardize.TautomerEnumerator` | `mol.rdkit_canonical_tautomer()`, `mol.rdkit_tautomers()` | Named RDKit 2026.03.1-compatible profile; preserve refusals and compare on your corpus. |
 | MCS | `rdFMCS.FindMCS(mols)` | `chematic.find_mcs(...)` / `find_mcs_checked(...)` | Check timeout separately from no match; checked resource-limit exhaustion raises a typed error. |
-| MCS options | `FindMCS(..., threshold=, matchValences=, ringCompare=, seedSmarts=)` | Same keywords on `find_mcs*`: `threshold=`, `match_valences=`, `ring_compare="ignore" / "permissive" / "strict"`, `seed_smarts=` | The defaults are RDKit's (`bond_compare="order"` = `CompareOrder`, `bond_count_first=True` = `maximizeBonds`); through 1.3.x they were `"order_or_aromatic"` and atom-first, so pass `bond_compare="order_or_aromatic", bond_count_first=False, max_search_nodes=1_000_000` for the 1.3.x results. WASM (`bondCompare`, `bondCountFirst`) and the MCP `find_mcs` tools use the same RDKit defaults. In Rust, `find_mcs_rdkit_default_checked` / `find_mcs_rdkit_checked` use them; the older `find_mcs*` functions keep `CompareOrderExact` and atom-first. With `threshold < 1`, chirality, complete rings, ring fusion and seeds raise `ValueError`. |
+| MCS options | `FindMCS(..., threshold=, matchValences=, ringCompare=, seedSmarts=)` | Same keywords on `find_mcs*`: `threshold=`, `match_valences=`, `ring_compare="ignore" / "permissive" / "strict"`, `seed_smarts=` | The defaults are RDKit's (`bond_compare="order"` = `CompareOrder`, `bond_count_first=True` = `maximizeBonds`); through 1.3.7 they were `"order_or_aromatic"` and atom-first, so pass `bond_compare="order_or_aromatic", bond_count_first=False, max_search_nodes=1_000_000` for the 1.3.7 results. WASM (`bondCompare`, `bondCountFirst`) and the MCP `find_mcs` tools use the same RDKit defaults. In Rust, `find_mcs_rdkit_default_checked` / `find_mcs_rdkit_checked` use them; the older `find_mcs*` functions keep `CompareOrderExact` and atom-first. With `threshold < 1`, chirality, complete rings, ring fusion and seeds raise `ValueError`. |
 | Batch processing | Python loops / `BulkTanimotoSimilarity` | `chematic.bulk.*`, `descriptors_df(...)` | Preserve original input index and all failure outcomes. |
 | Browser | `@rdkit/rdkit` | `@kent-tokyo/chematic` | Compare the published packages on the same operation and host. |
 
