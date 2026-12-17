@@ -23,10 +23,10 @@ png = ["dep:tiny-skia"]
 pdf = ["dep:harumi"]
 
 [dependencies]
-chematic-core = { path = "../chematic-core", version = "1.3.8" }
-chematic-perception = { path = "../chematic-perception", version = "1.3.8" }
-chematic-rxn = { path = "../chematic-rxn", version = "1.3.8" }
-chematic-smiles = { path = "../chematic-smiles", version = "1.3.8" }
+chematic-core = { path = "../chematic-core", version = "1.3.9" }
+chematic-perception = { path = "../chematic-perception", version = "1.3.9" }
+chematic-rxn = { path = "../chematic-rxn", version = "1.3.9" }
+chematic-smiles = { path = "../chematic-smiles", version = "1.3.9" }
 libm = "0.2"
 rustc-hash = "2"
 serde = { version = "1", features = ["derive"] }
