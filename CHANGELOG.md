@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- MOL, V3000 and CDXML reading: an exocyclic double bond whose two ring
+  neighbours differ only through another stereo element in the same ring
+  (1,3-diethylidenecyclobutane, a 3-substituted alkylidenecyclobutane, spiro
+  and cyclohexylidene analogues; CIP Validation Suite VS188, VS190, VS214,
+  VS248, VS299) keeps its drawn E/Z, as the SMILES reader already did. 1.3.8
+  dropped it and wrote such bonds "either" from CDXML to MOL.
 - SMILES: three-coordinate nitrogen stereo on an atom with a conjugated
   bond (e.g. the aryl-bonded bridgehead nitrogens of Tröger's base) is read
   and written with its OpenSMILES meaning. The RDKit lone-pair spelling for a

@@ -661,9 +661,7 @@ fn resolve_end_3d(
     axis: (f64, f64, f64),
     axis_sq: f64,
 ) -> Result<(BondIdx, (f64, f64, f64)), EndOutcome> {
-    if subs.len() == 2
-        && compare_branches(mol, end, subs[0].0, subs[1].0) == std::cmp::Ordering::Equal
-    {
+    if subs.len() == 2 && equivalent_substituents(mol, end, subs[0].0, subs[1].0) {
         return Err(EndOutcome::NonStereogenic);
     }
     let mut first_failure = None;
@@ -696,6 +694,64 @@ fn resolve_end_3d(
     Err(EndOutcome::Failed(
         first_failure.unwrap_or(EzDirectionRejectionReason::CarrierConflict),
     ))
+}
+
+/// Whether the two substituents `a` and `b` of alkene end `end` make the
+/// end non-stereogenic. Topologically equivalent ring neighbours of an
+/// exocyclic double bond still give E/Z when the ring through them holds
+/// another stereo element -- a stereocentre or another exocyclic double
+/// bond -- whose configuration tells the two ring branches apart, as in
+/// 1,3-diethylidenecyclobutane or (S)-3-propyl-1-(bromomethylidene)cyclobutane
+/// (CIP Validation Suite VS188, VS248; RDKit's non-legacy perception keeps
+/// these, its legacy perception drops them). The SMILES reader already keeps
+/// such marks, so drawings now read the same as their SMILES.
+fn equivalent_substituents(mol: &Molecule, end: AtomIdx, a: AtomIdx, b: AtomIdx) -> bool {
+    compare_branches(mol, end, a, b) == std::cmp::Ordering::Equal
+        && !ring_holds_other_stereo_element(mol, end, a, b)
+}
+
+fn ring_holds_other_stereo_element(mol: &Molecule, end: AtomIdx, a: AtomIdx, b: AtomIdx) -> bool {
+    // Shortest path a -> b that avoids `end`: with `end`, the ring the
+    // double bond hangs from.
+    let n = mol.atom_count();
+    let mut prev = vec![u32::MAX; n];
+    let mut seen = vec![false; n];
+    seen[end.0 as usize] = true;
+    seen[a.0 as usize] = true;
+    let mut queue = std::collections::VecDeque::from([a]);
+    let mut found = false;
+    while let Some(x) = queue.pop_front() {
+        if x == b {
+            found = true;
+            break;
+        }
+        for (nb, bond) in mol.neighbors(x) {
+            if mol.bond(bond).order == BondOrder::Dative || seen[nb.0 as usize] {
+                continue;
+            }
+            seen[nb.0 as usize] = true;
+            prev[nb.0 as usize] = x.0;
+            queue.push_back(nb);
+        }
+    }
+    if !found {
+        return false;
+    }
+    let mut ring = vec![b];
+    let mut x = b;
+    while x != a {
+        x = AtomIdx(prev[x.0 as usize]);
+        ring.push(x);
+    }
+    ring.iter().any(|&x| {
+        mol.atom(x).chirality.is_tetrahedral()
+            || mol.neighbors(x).any(|(nb, bond)| {
+                mol.bond(bond).order == BondOrder::Double
+                    && !ring.contains(&nb)
+                    && nb != end
+                    && mol.neighbors(nb).count() > 1
+            })
+    })
 }
 
 fn coord3d(
@@ -744,9 +800,7 @@ fn resolve_end(
     axis_origin: (f64, f64),
     axis: (f64, f64),
 ) -> EndOutcome {
-    if subs.len() == 2
-        && compare_branches(mol, end, subs[0].0, subs[1].0) == std::cmp::Ordering::Equal
-    {
+    if subs.len() == 2 && equivalent_substituents(mol, end, subs[0].0, subs[1].0) {
         return EndOutcome::NonStereogenic;
     }
 
