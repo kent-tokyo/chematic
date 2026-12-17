@@ -1,7 +1,7 @@
 //! Borrow complete, bounded SDF records already exposed by a BufRead source.
 //! Incomplete records and resource-limit cases retain the original line reader.
 
-use super::{MolParseError, SdfFileReader, SdfParseLimits, SdfRecord};
+use super::{MolParseError, SdfFileReader, SdfParseLimits};
 use std::io::{BufRead, ErrorKind};
 
 fn record_span(
@@ -38,7 +38,10 @@ fn record_span(
 impl<R: BufRead> SdfFileReader<R> {
     // None asks the caller to use its original line reader. Empty complete
     // records are consumed iteratively without allocating a result wrapper.
-    pub(super) fn next_buffered(&mut self) -> Option<Result<SdfRecord, MolParseError>> {
+    pub(super) fn next_buffered<T>(
+        &mut self,
+        finish: &mut Option<impl FnOnce(&[u8], bool) -> Result<T, MolParseError>>,
+    ) -> Option<Result<T, MolParseError>> {
         loop {
             let available = match self.reader.fill_buf() {
                 Ok(available) => available,
@@ -56,7 +59,8 @@ impl<R: BufRead> SdfFileReader<R> {
                 continue;
             }
             self.records_read += 1;
-            let result = Self::parse_block(&available[..end], self.diagnostics);
+            let finish = finish.take().expect("finisher is used once");
+            let result = finish(&available[..end], self.diagnostics);
             // The borrowed record is no longer needed after the complete parse.
             self.reader.consume(consumed);
             return Some(result);

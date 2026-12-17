@@ -10,6 +10,12 @@ use crate::bulk_rdkit::rdkit_descriptors;
 #[path = "bulk/rdkit_parity.rs"]
 mod rdkit_parity;
 use rdkit_parity::{rdkit_morgan, rdkit_tpsa};
+#[path = "bulk/identifiers.rs"]
+mod identifiers;
+use identifiers::{canonical_smiles, inchi, inchikey, rdkit_smiles};
+#[path = "bulk/sdf.rs"]
+mod sdf;
+use sdf::read_sdf;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -983,11 +989,13 @@ pub fn maccs<'py>(py: Python<'py>, smiles: Vec<String>) -> Bound<'py, PyArray2<u
 ///     df = pd.DataFrame(chematic.bulk.descriptors(smiles_list))
 #[pyfunction]
 pub fn descriptors<'py>(py: Python<'py>, smiles: Vec<String>) -> PyResult<Vec<Bound<'py, PyDict>>> {
-    let records = smiles
-        .par_iter()
-        .filter_map(|smiles| chematic_smiles::parse(smiles).ok())
-        .map(|molecule| compute_descriptor_record(&molecule))
-        .collect::<Vec<_>>();
+    let records = py.detach(|| {
+        smiles
+            .par_iter()
+            .filter_map(|smiles| chematic_smiles::parse(smiles).ok())
+            .map(|molecule| compute_descriptor_record(&molecule))
+            .collect::<Vec<_>>()
+    });
     records
         .into_iter()
         .map(|record| descriptor_record_to_pydict(py, record))
@@ -1016,11 +1024,13 @@ pub fn descriptors_array<'py>(
     columns: Vec<String>,
 ) -> PyResult<Bound<'py, pyo3::types::PyDict>> {
     let plan = DescriptorColumnPlan::new(&columns)?;
-    let rows = smiles
-        .par_iter()
-        .filter_map(|smiles| chematic_smiles::parse(smiles).ok())
-        .map(|molecule| SelectedDescriptorContext::new(&molecule, &plan).into_row())
-        .collect::<Vec<_>>();
+    let rows = py.detach(|| {
+        smiles
+            .par_iter()
+            .filter_map(|smiles| chematic_smiles::parse(smiles).ok())
+            .map(|molecule| SelectedDescriptorContext::new(&molecule, &plan).into_row())
+            .collect::<Vec<_>>()
+    });
     materialize_descriptor_columns(py, &rows, &columns)
 }
 
@@ -1407,5 +1417,10 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         rdkit_descriptors,
         rdkit_tpsa,
         rdkit_morgan,
+        canonical_smiles,
+        rdkit_smiles,
+        inchi,
+        inchikey,
+        read_sdf,
     )
 }

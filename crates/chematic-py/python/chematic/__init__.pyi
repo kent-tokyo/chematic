@@ -7322,6 +7322,74 @@ class bulk:
         ...
 
     @staticmethod
+    def canonical_smiles(
+        smiles: list[str], n_threads: Optional[int] = None
+    ) -> list[Optional[str]]:
+        """chematic canonical SMILES (``Mol.smiles``) for every SMILES.
+
+        Parses and writes in Rust with the GIL released. ``None`` marks a
+        SMILES that does not parse. ``n_threads=None`` uses all cores;
+        ``n_threads=1`` runs on one thread.
+        """
+        ...
+
+    @staticmethod
+    def rdkit_smiles(
+        smiles: list[str], n_threads: Optional[int] = None
+    ) -> list[Optional[str]]:
+        """RDKit-compatible canonical SMILES (``Mol.rdkit_smiles``) for every SMILES.
+
+        Parses and writes in Rust with the GIL released. ``None`` marks a
+        SMILES that does not parse or a molecule for which
+        ``Mol.rdkit_smiles`` raises ``ValueError``. ``n_threads=None`` uses
+        all cores; ``n_threads=1`` runs on one thread.
+        """
+        ...
+
+    @staticmethod
+    def inchi(
+        smiles: list[str], n_threads: Optional[int] = None
+    ) -> list[Optional[str]]:
+        """Pure-Rust InChI (``Mol.inchi``) for every SMILES.
+
+        ``None`` marks a SMILES that does not parse. Runs with the GIL
+        released; ``n_threads=None`` uses all cores.
+        """
+        ...
+
+    @staticmethod
+    def inchikey(
+        smiles: list[str], n_threads: Optional[int] = None
+    ) -> list[Optional[str]]:
+        """Pure-Rust InChIKey (``Mol.inchikey``) for every SMILES.
+
+        ``None`` marks a SMILES that does not parse. Runs with the GIL
+        released; ``n_threads=None`` uses all cores.
+        """
+        ...
+
+    @staticmethod
+    def read_sdf(
+        path: _FileSystemPath,
+        *,
+        compression: Literal["plain", "gzip", "auto"] = "plain",
+        max_input_bytes: Optional[int] = None,
+        max_record_bytes: Optional[int] = None,
+        max_line_bytes: Optional[int] = None,
+        max_records: Optional[int] = None,
+        n_threads: Optional[int] = None,
+    ) -> list[tuple[int, Optional[SdfRecord], Optional[str]]]:
+        """Read a whole SDF file, parsing records on several threads.
+
+        Returns exactly ``list(iter_sdf_checked(path, ...))``: one
+        ``(index, record, error)`` tuple per non-empty record, with exactly
+        one of ``record`` and ``error`` set; a read or resource-limit error is
+        the last tuple. ``n_threads=None`` uses all cores; ``n_threads=1``
+        runs on one thread. Holds the whole result in memory.
+        """
+        ...
+
+    @staticmethod
     def ecfp4(smiles: list[str]) -> ndarray:
         """Compute ECFP4 fingerprints in parallel.
 

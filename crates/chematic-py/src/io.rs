@@ -171,7 +171,7 @@ fn parse_to_iter(content: &str) -> SdfIter {
     }
 }
 
-fn py_sdf_record(rec: chematic_mol::SdfRecord) -> PySdfRecord {
+pub(crate) fn py_sdf_record(rec: chematic_mol::SdfRecord) -> PySdfRecord {
     PySdfRecord {
         mol: Mol {
             num_rings_cache: Default::default(),
@@ -288,6 +288,37 @@ pub fn iter_sdf_checked(
     max_line_bytes: Option<usize>,
     max_records: Option<usize>,
 ) -> PyResult<SdfCheckedIter> {
+    Ok(SdfCheckedIter {
+        inner: checked_sdf_reader(
+            &path,
+            compression,
+            [
+                max_input_bytes,
+                max_record_bytes,
+                max_line_bytes,
+                max_records,
+            ],
+        )?,
+        next_index: 0,
+    })
+}
+
+pub(crate) type CheckedSdfReader =
+    chematic_mol::SdfFileReader<chematic_mol::SdfInput<std::fs::File>>;
+
+/// Open `path` as `iter_sdf_checked` does. `limits` are `max_input_bytes`,
+/// `max_record_bytes`, `max_line_bytes` and `max_records`, in that order.
+pub(crate) fn checked_sdf_reader(
+    path: &std::path::Path,
+    compression: &str,
+    limits: [Option<usize>; 4],
+) -> PyResult<CheckedSdfReader> {
+    let [
+        max_input_bytes,
+        max_record_bytes,
+        max_line_bytes,
+        max_records,
+    ] = limits;
     let compression = match compression {
         "plain" => chematic_mol::SdfCompression::Plain,
         "gzip" => chematic_mol::SdfCompression::Gzip,
@@ -322,14 +353,11 @@ pub fn iter_sdf_checked(
             *field = value;
         }
     }
-    let file = std::fs::File::open(&path)
+    let file = std::fs::File::open(path)
         .map_err(|e| pyo3::exceptions::PyIOError::new_err(format!("{}: {e}", path.display())))?;
     let input = chematic_mol::SdfInput::new(file, compression)
         .map_err(|error| pyo3::exceptions::PyIOError::new_err(error.to_string()))?;
-    Ok(SdfCheckedIter {
-        inner: chematic_mol::SdfFileReader::with_limits(input, limits),
-        next_index: 0,
-    })
+    Ok(chematic_mol::SdfFileReader::with_limits(input, limits))
 }
 
 /// Iterate over batches of SDF records from a file (streaming).
@@ -407,11 +435,11 @@ pub struct SdfFileIter {
 /// Streaming SDF iterator which preserves rejected record positions.
 #[pyclass]
 pub struct SdfCheckedIter {
-    inner: chematic_mol::SdfFileReader<chematic_mol::SdfInput<std::fs::File>>,
+    inner: CheckedSdfReader,
     next_index: usize,
 }
 
-type CheckedSdfItem = (usize, Option<PySdfRecord>, Option<String>);
+pub(crate) type CheckedSdfItem = (usize, Option<PySdfRecord>, Option<String>);
 
 #[pymethods]
 impl SdfCheckedIter {
