@@ -142,6 +142,7 @@ pub enum EcfpInvariantMode {
 /// counted once via `mol.neighbors`, so only `implicit_hcount` is added on
 /// top (verified: `[H]C([H])([H])[H]`'s carbon gets the same invariant as
 /// plain `C`'s — both total 4).
+#[cfg(test)] // Reference for the fused version below.
 pub(crate) fn rdkit_total_degree(mol: &Molecule, idx: AtomIdx) -> u16 {
     let atom = mol.atom(idx);
     let graph_degree = mol.neighbors(idx).count() as u16;
@@ -161,6 +162,7 @@ pub(crate) fn rdkit_total_degree(mol: &Molecule, idx: AtomIdx) -> u16 {
 /// graph, combined into one count regardless of how they're spelled
 /// (verified: a mixed implicit/explicit-H atom gets the same invariant as
 /// its all-implicit or all-explicit spelling of the same total H count).
+#[cfg(test)] // Reference for the fused version below.
 pub(crate) fn rdkit_total_h_count(mol: &Molecule, idx: AtomIdx) -> u8 {
     let atom = mol.atom(idx);
     let explicit_h = mol
@@ -176,6 +178,30 @@ pub(crate) fn rdkit_total_h_count(mol: &Molecule, idx: AtomIdx) -> u8 {
         implicit_hcount(mol, idx)
     };
     inferred_or_bracket_h.saturating_add(explicit_h)
+}
+
+/// [`rdkit_total_degree`] and [`rdkit_total_h_count`] together, with one
+/// implicit-H inference and one neighbour pass instead of two of each.
+pub(crate) fn rdkit_total_degree_and_h_count(mol: &Molecule, idx: AtomIdx) -> (u16, u8) {
+    let atom = mol.atom(idx);
+    let inferred_or_bracket_h = if atom.wildcard {
+        atom.hydrogen_count.unwrap_or(0)
+    } else {
+        implicit_hcount(mol, idx)
+    };
+    let mut graph_degree = 0u16;
+    let mut explicit_h = 0u8;
+    for (nb, _) in mol.neighbors(idx) {
+        graph_degree += 1;
+        let neighbor = mol.atom(nb);
+        if !neighbor.wildcard && neighbor.element.atomic_number() == 1 {
+            explicit_h += 1;
+        }
+    }
+    (
+        graph_degree + inferred_or_bracket_h as u16,
+        inferred_or_bracket_h.saturating_add(explicit_h),
+    )
 }
 
 /// Exact `deltaMass` for a given `(atomic_number, mass_number)` isotope, via
@@ -256,8 +282,9 @@ fn rdkit_connectivity_invariant_bytes(
     let atom = mol.atom(idx);
     let mut bytes: SmallVec<[u8; 16]> = SmallVec::new();
     bytes.push(atom.element.atomic_number());
-    bytes.extend_from_slice(&rdkit_total_degree(mol, idx).to_le_bytes());
-    bytes.push(rdkit_total_h_count(mol, idx));
+    let (total_degree, total_h) = rdkit_total_degree_and_h_count(mol, idx);
+    bytes.extend_from_slice(&total_degree.to_le_bytes());
+    bytes.push(total_h);
     // Full i8 range, injective (unlike Chematic mode's `+8` clamp, which
     // collides charges outside roughly -8..+247) — a new public
     // "RdkitMorgan" invariant has no reason to inherit that collision.
