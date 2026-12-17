@@ -465,7 +465,7 @@ jobs:
 
   recover-v122-pypi:
     name: Recover v1.2.2 PyPI publication
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.names_cjk_tag == ''
     runs-on: ubuntu-24.04
     environment:
       name: pypi
