@@ -468,6 +468,15 @@ jobs:
         run: .venv/bin/python -m unittest scripts.tests.test_cdxml_bond_observer -q
       - name: Run pytest (chematic-py)
         run: .venv/bin/python -m pytest crates/chematic-py/tests/ -q
+      # chematic[names] must stay installable: build the chematic-names-cjk
+      # wheel the release publishes and resolve ja/zh/ko names with it.
+      - name: chematic-names-cjk wheel install smoke
+        run: |
+          .venv/bin/python scripts/release/check_names_cjk_dist.py build --out dist/names-cjk
+          .venv/bin/python scripts/release/check_names_cjk_dist.py check-dist --dist dist/names-cjk --version "$(.venv/bin/python -c 'import tomllib;print(tomllib.load(open("crates/chematic-names-cjk/python/pyproject.toml","rb"))["project"]["version"])')"
+          .venv/bin/pip install --no-deps --quiet dist/names-cjk/*.whl
+          .venv/bin/python scripts/release/check_names_cjk_dist.py smoke --python .venv/bin/python
+          .venv/bin/pip uninstall --yes --quiet chematic-names-cjk
       - name: PDBQT numeric preservation contract
         run: |
           .venv/bin/python -m unittest scripts.tests.test_pdbqt_atom_data -q

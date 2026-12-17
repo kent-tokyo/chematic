@@ -6,6 +6,14 @@ on:
   push:
     tags: ['v[0-9]*.[0-9]*.[0-9]*']
   workflow_dispatch:
+    inputs:
+      names_cjk_tag:
+        description: >-
+          Publish only chematic-names-cjk from this existing release tag
+          (e.g. v1.3.8), for a release whose dictionary package was not
+          published. Leave empty to do nothing.
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -283,6 +291,92 @@ jobs:
           skip-existing: true
       - name: Verify published file hashes against the built distributions
         run: python scripts/release/check_pypi_dist.py --dist dist --version "${GITHUB_REF_NAME#v}" --verify-published
+
+  # chematic[names] depends on chematic-names-cjk (pure-Python offline
+  # CJK dictionary). It is built and published separately from the chematic
+  # wheels so a problem with it never blocks the main channels. A manual
+  # dispatch with names_cjk_tag backfills it for an already released tag.
+  names-cjk-dist:
+    name: Build chematic-names-cjk
+    needs: [preflight, qualified]
+    if: >-
+      ${{ !cancelled() && (
+        (github.event_name == 'push' && needs.qualified.result == 'success'
+         && !contains(github.ref_name, '-'))
+        || (github.event_name == 'workflow_dispatch' && inputs.names_cjk_tag != '')) }}
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - name: Choose release tag
+        id: ver
+        env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.names_cjk_tag }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a release tag: $TAG"; exit 1; }
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: refs/tags/${{ steps.ver.outputs.tag }}
+      # A backfill checks out the old tag, whose tree may predate the
+      # build script; take the script from the workflow's own revision.
+      - name: Fetch build script from the workflow revision
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git show "$GITHUB_SHA:scripts/release/check_names_cjk_dist.py" > scripts/release/check_names_cjk_dist.py
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+      - name: Build and check the wheel
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          python scripts/release/check_names_cjk_dist.py build --out dist-names-cjk
+          python scripts/release/check_names_cjk_dist.py check-dist --dist dist-names-cjk --version "$VERSION"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: names-cjk-dist
+          path: dist-names-cjk
+          if-no-files-found: error
+
+  publish-names-cjk:
+    name: Publish chematic-names-cjk to PyPI
+    needs: [names-cjk-dist, publish]
+    # On a tag push, publish only after chematic itself is on PyPI.
+    if: >-
+      ${{ !cancelled() && needs.names-cjk-dist.result == 'success'
+      && (github.event_name == 'workflow_dispatch' || needs.publish.result == 'success') }}
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/chematic-names-cjk/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: names-cjk-dist
+          path: dist-names-cjk
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+        with:
+          packages-dir: dist-names-cjk/
+          skip-existing: true
+
+  names-cjk-published-smoke:
+    name: Verify pip install chematic[names]
+    needs: [names-cjk-dist, publish-names-cjk]
+    if: ${{ !cancelled() && needs.publish-names-cjk.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+      - name: Install chematic[names] from PyPI and resolve CJK names offline
+        run: python scripts/release/check_names_cjk_dist.py published --version "${{ needs.names-cjk-dist.outputs.version }}"
 
   published-wheel-smoke:
     name: Verify published wheels
