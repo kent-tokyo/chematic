@@ -64,7 +64,7 @@ fn main() {
     ];
     println!("single query, median ms/search over 100 queries x {repeats}");
     println!("thr   scan    auto    seq     cand    cand%  auto-choice");
-    for threshold in [0.7, 0.9, 0.99, 1.0] {
+    for threshold in [0.3, 0.5, 0.7, 0.9, 0.99, 1.0] {
         let mut scan = Vec::new();
         let mut per_policy = vec![Vec::new(); 3];
         let mut shares = Vec::new();
@@ -103,7 +103,7 @@ fn main() {
         max_results_per_query: 10,
         max_total_results: 1000,
     };
-    for threshold in [0.7, 0.9, 0.99, 1.0] {
+    for threshold in [0.3, 0.5, 0.7, 0.9, 0.99, 1.0] {
         let batch: Vec<_> = queries
             .iter()
             .map(|fingerprint| VerifiedQuery {

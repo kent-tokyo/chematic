@@ -1,0 +1,460 @@
+#!/usr/bin/env python3
+"""Fingerprint similarity search at one and ten million molecules.
+
+Compares chematic ``PreparedFingerprintIndex``, FPSim2 and RDKit
+``BulkTanimotoSimilarity`` on the same SMILES rows with 2048-bit radius-2
+Morgan fingerprints, and grades every hit list against an exact brute-force
+referee computed with integer popcounts in NumPy.
+
+Subcommands (run in this order):
+
+``prepare``  Fingerprint the first ``--rows`` RDKit-readable SMILES of a
+             one-SMILES-per-line file in ``--workers`` processes. Writes
+             ``db.smi``, ``fps.bin`` (packed RDKit bits, 256 bytes per row) and
+             ``queries.json``: half are database rows at evenly spaced
+             positions (``inside``), half are readable rows from
+             ``--query-start-line`` on (``outside``, never in the database).
+``referee``  For each query, the exact intersection popcount with every row
+             (``ref/q<i>.npy``, uint16). A row is a hit at threshold ``t``
+             when ``c * 100 >= round(t * 100) * (a + b - c)``: integer
+             arithmetic, no rounding.
+``build``    Build the persistent index of one arm: chematic snapshot
+             (``from_smiles`` with all cores, then ``save_snapshot``) or FPSim2
+             HDF5 (``create_db_file``). RDKit has no persistent index.
+``run``      Fresh worker process per arm and block, page cache dropped
+             before each worker when ``sudo -n`` is available. Each worker
+             reports: cold first answer (from before ``import`` through index
+             load and the first query), warm per-query latency on one thread
+             at every threshold, total time for all queries with 1/2/4…
+             threads, peak RSS, and hit-list differences from the referee.
+``report``   Medians over blocks; ``summary.json`` and a Markdown table.
+
+Timing covers query fingerprinting, the search and Python result creation
+with every hit returned. Each RDKit search is one ``BulkTanimotoSimilarity``
+call plus a NumPy threshold filter; its cold path parses and fingerprints the
+database because RDKit has no on-disk index.
+"""
+from __future__ import annotations
+
+import time
+
+PROCESS_START = time.perf_counter()
+
+import argparse
+import hashlib
+import json
+import math
+import os
+import platform
+import resource
+import statistics
+import subprocess
+import sys
+from pathlib import Path
+
+THRESHOLDS = (0.3, 0.5, 0.7, 0.9, 0.99, 1.0)
+ARMS = ("chematic", "fpsim2", "rdkit")
+FP_BYTES = 256
+
+
+def rdkit_fp_bytes(smiles_list):
+    """Packed 2048-bit Morgan radius-2 bits, or None for unreadable SMILES."""
+    import numpy as np
+    from rdkit import Chem, RDLogger
+    from rdkit.Chem import rdFingerprintGenerator
+
+    RDLogger.DisableLog("rdApp.*")
+    gen = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
+    out = []
+    for smi in smiles_list:
+        mol = Chem.MolFromSmiles(smi) if smi else None
+        out.append(None if mol is None else np.packbits(gen.GetFingerprintAsNumPy(mol)).tobytes())
+    return out
+
+
+def _chunk_worker(chunk):
+    return chunk, rdkit_fp_bytes(chunk)
+
+
+def read_chunks(path, size, start=0):
+    chunk = []
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line_number, line in enumerate(f):
+            if line_number < start:
+                continue
+            chunk.append(line.split()[0] if line.strip() else "")
+            if len(chunk) == size:
+                yield chunk
+                chunk = []
+    if chunk:
+        yield chunk
+
+
+def prepare(a):
+    import multiprocessing as mp
+
+    if a.rows <= 0 or a.queries < 2 or a.queries % 2:
+        raise ValueError("rows must be positive and queries a positive even number")
+    a.out.mkdir(parents=True, exist_ok=True)
+    accepted = rejected = 0
+    t = time.perf_counter()
+    with mp.Pool(a.workers) as pool, open(a.out / "db.smi", "w") as db, open(a.out / "fps.bin", "wb") as fps:
+        for chunk, bits in pool.imap(_chunk_worker, read_chunks(a.smiles, 20_000)):
+            for smi, fp in zip(chunk, bits):
+                if accepted == a.rows:
+                    break
+                if fp is None:
+                    rejected += 1
+                    continue
+                db.write(smi + "\n")
+                fps.write(fp)
+                accepted += 1
+            if accepted == a.rows:
+                pool.terminate()
+                break
+    if accepted != a.rows:
+        raise ValueError(f"only {accepted} readable rows before end of input")
+    half = a.queries // 2
+    db_rows = (a.out / "db.smi").read_text().splitlines()
+    inside = [{"set": "inside", "db_position": p, "smiles": db_rows[p]}
+              for p in (round(i * (a.rows - 1) / (half - 1)) if half > 1 else 0 for i in range(half))]
+    outside = []
+    for chunk in read_chunks(a.smiles, a.query_stride, a.query_start_line):
+        smi = chunk[0]
+        if rdkit_fp_bytes([smi])[0] is not None:
+            outside.append({"set": "outside", "smiles": smi})
+        if len(outside) == half:
+            break
+    if len(outside) != half:
+        raise ValueError("not enough readable query rows after --query-start-line")
+    meta = {"db_rows": accepted, "rejected_before_quota": rejected,
+            "prepare_s": time.perf_counter() - t,
+            "db_sha256": hashlib.sha256((a.out / "db.smi").read_bytes()).hexdigest()}
+    (a.out / "queries.json").write_text(json.dumps({"queries": inside + outside, "meta": meta}, indent=1))
+    print(json.dumps(meta))
+
+
+def load_dataset(out):
+    q = json.loads((out / "queries.json").read_text())
+    return q["queries"], q["meta"]
+
+
+def db_matrix(out, rows):
+    import numpy as np
+    return np.memmap(out / "fps.bin", dtype=np.uint8, mode="r", shape=(rows, FP_BYTES))
+
+
+def referee(a):
+    import numpy as np
+
+    queries, meta = load_dataset(a.out)
+    n = meta["db_rows"]
+    fps = db_matrix(a.out, n)
+    (a.out / "ref").mkdir(exist_ok=True)
+    pop = np.empty(n, dtype=np.uint16)
+    step = 500_000
+    for s in range(0, n, step):
+        pop[s:s + step] = np.bitwise_count(fps[s:s + step]).sum(axis=1, dtype=np.uint16)
+    np.save(a.out / "ref" / "pop.npy", pop)
+    counts = {}
+    for i, q in enumerate(queries):
+        qfp = np.frombuffer(rdkit_fp_bytes([q["smiles"]])[0], dtype=np.uint8)
+        c = np.empty(n, dtype=np.uint16)
+        for s in range(0, n, step):
+            c[s:s + step] = np.bitwise_count(fps[s:s + step] & qfp).sum(axis=1, dtype=np.uint16)
+        np.save(a.out / "ref" / f"q{i}.npy", c)
+        b = int(np.bitwise_count(qfp).sum())
+        counts[str(i)] = {str(t): int(expected_mask(c, pop, b, t).sum()) for t in THRESHOLDS}
+    (a.out / "ref" / "query_pop.json").write_text(json.dumps(
+        [int(np.bitwise_count(np.frombuffer(rdkit_fp_bytes([q["smiles"]])[0], dtype=np.uint8)).sum())
+         for q in queries]))
+    (a.out / "ref" / "hit_counts.json").write_text(json.dumps(counts, indent=1))
+    print(json.dumps(counts))
+
+
+def expected_mask(c, pop, b, t):
+    import numpy as np
+    c = c.astype(np.int64)
+    union = pop.astype(np.int64) + b - c
+    num = round(t * 100)
+    # Two empty fingerprints have no defined similarity; no tool returns them.
+    return (c * 100 >= num * union) & (union > 0)
+
+
+def build(a):
+    queries, meta = load_dataset(a.out)
+    n = meta["db_rows"]
+    t = time.perf_counter()
+    rec = {"arm": a.arm, "rows": n}
+    if a.arm == "chematic":
+        import chematic
+        db = (a.out / "db.smi").read_text().splitlines()
+        index = chematic.PreparedFingerprintIndex.from_smiles(
+            db, fp="rdkit_ecfp4", population_sorted=True, threads=os.cpu_count())
+        rec["index_s"] = time.perf_counter() - t
+        rec["failed_rows"] = len(index.failed_indices())
+        del db
+        t2 = time.perf_counter()
+        index.save_snapshot(a.out / "chematic.snap", max_metadata_bytes=1 << 34)
+        rec["save_s"] = time.perf_counter() - t2
+        rec["file_bytes"] = (a.out / "chematic.snap").stat().st_size
+        rec["version"] = chematic.__version__
+        rec["build_threads"] = os.cpu_count()
+    elif a.arm == "fpsim2":
+        import importlib.metadata
+        from FPSim2.io import create_db_file
+        from rdkit import RDLogger
+        RDLogger.DisableLog("rdApp.*")
+        with open(a.out / "db.smi") as f:
+            create_db_file(((line.rstrip("\n"), i + 1) for i, line in enumerate(f)),
+                           str(a.out / "fpsim2.h5"), "smiles", "Morgan", {"radius": 2, "fpSize": 2048})
+        rec["index_s"] = time.perf_counter() - t
+        rec["file_bytes"] = (a.out / "fpsim2.h5").stat().st_size
+        rec["version"] = importlib.metadata.version("FPSim2")
+        rec["build_threads"] = 1
+    else:
+        raise ValueError("only chematic and fpsim2 have a persistent index")
+    rec["build_s"] = time.perf_counter() - t
+    rec["peak_rss_kib"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    (a.out / f"build-{a.arm}.json").write_text(json.dumps(rec, indent=1))
+    print(json.dumps(rec))
+
+
+def worker(a):
+    queries, meta = load_dataset(a.out)
+    n = meta["db_rows"]
+    rec = {"arm": a.arm, "block": a.block, "rows": n,
+           "host": {"platform": platform.platform(), "python": platform.python_version(),
+                    "cpus": os.cpu_count()}}
+    first = queries[(a.block * 7) % len(queries)]["smiles"]
+    t_import = time.perf_counter()
+    if a.arm == "chematic":
+        import chematic
+        rec["import_s"] = time.perf_counter() - t_import
+        t = time.perf_counter()
+        index = chematic.PreparedFingerprintIndex.load_snapshot(
+            a.out / "chematic.snap", max_entries=n, max_metadata_bytes=1 << 34)
+        rec["load_s"] = time.perf_counter() - t
+        rec["version"] = chematic.__version__
+
+        def search(smi, thr):
+            return [h[0] for h in index.search_threshold(smi, thr, k=n)], None
+
+        def batch(smiles, thr, threads):
+            res = index.search_threshold_batch(
+                [(s, thr, n) for s in smiles], threads=threads, max_queries=len(smiles),
+                max_results_per_query=n, max_total_results=n * len(smiles))
+            return [len(r) for r in res]
+    elif a.arm == "fpsim2":
+        import importlib.metadata
+        from FPSim2 import FPSim2Engine
+        rec["import_s"] = time.perf_counter() - t_import
+        t = time.perf_counter()
+        engine = FPSim2Engine(str(a.out / "fpsim2.h5"))
+        rec["load_s"] = time.perf_counter() - t
+        rec["version"] = importlib.metadata.version("FPSim2")
+
+        def search(smi, thr):
+            return [int(i) - 1 for i, _ in engine.similarity(smi, thr, n_workers=1)], None
+
+        def batch(smiles, thr, threads):
+            return [len(engine.similarity(s, thr, n_workers=threads)) for s in smiles]
+    else:
+        import numpy as np
+        from rdkit import Chem, DataStructs, RDLogger, __version__ as rdkit_version
+        from rdkit.Chem import rdFingerprintGenerator
+        RDLogger.DisableLog("rdApp.*")
+        rec["import_s"] = time.perf_counter() - t_import
+        rec["version"] = rdkit_version
+        gen = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
+        t = time.perf_counter()
+        with open(a.out / "db.smi") as f:
+            fps = [gen.GetFingerprint(Chem.MolFromSmiles(line.rstrip("\n"))) for line in f]
+        rec["load_s"] = time.perf_counter() - t
+
+        def search(smi, thr):
+            scores = np.asarray(DataStructs.BulkTanimotoSimilarity(
+                gen.GetFingerprint(Chem.MolFromSmiles(smi)), fps))
+            return np.flatnonzero(scores >= thr).tolist(), None
+
+        batch = None
+    t = time.perf_counter()
+    search(first, 0.7)
+    rec["first_query_ms"] = (time.perf_counter() - t) * 1e3
+    rec["cold_first_answer_s"] = time.perf_counter() - PROCESS_START
+
+    # Warm single-thread latency at every threshold.
+    rows = []
+    hits_by = {}
+    for thr in THRESHOLDS:
+        for i, q in enumerate(queries):
+            t = time.perf_counter()
+            ids, _ = search(q["smiles"], thr)
+            ms = (time.perf_counter() - t) * 1e3
+            rows.append({"i": i, "set": q["set"], "threshold": thr, "ms": ms, "hits": len(ids)})
+            hits_by[(i, thr)] = ids
+    rec["queries"] = rows
+
+    lanes = []
+    if batch is not None:
+        smiles = [q["smiles"] for q in queries]
+        for threads in a.threads:
+            for thr in THRESHOLDS:
+                t = time.perf_counter()
+                counts = batch(smiles, thr, threads)
+                lanes.append({"threads": threads, "threshold": thr, "queries": len(smiles),
+                              "total_s": time.perf_counter() - t, "hits": sum(counts)})
+    rec["thread_lanes"] = lanes
+    rec["peak_rss_kib"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    rec["exactness"] = grade(a.out, queries, n, hits_by)
+    print(json.dumps(rec, allow_nan=False))
+
+
+def grade(out, queries, n, hits_by):
+    """Missing/extra hit IDs per threshold against the integer referee."""
+    import numpy as np
+    pop = np.load(out / "ref" / "pop.npy")
+    qpop = json.loads((out / "ref" / "query_pop.json").read_text())
+    result = {str(t): {"missing": 0, "extra": 0, "queries_differing": 0, "boundary_rows": 0} for t in THRESHOLDS}
+    for i in range(len(queries)):
+        c = np.load(out / "ref" / f"q{i}.npy")
+        for thr in THRESHOLDS:
+            mask = expected_mask(c, pop, qpop[i], thr)
+            got = np.zeros(n, dtype=bool)
+            ids = np.asarray(hits_by[(i, thr)], dtype=np.int64)
+            got[ids] = True
+            missing = int((mask & ~got).sum())
+            extra = int((got & ~mask).sum())
+            union = pop.astype(np.int64) + qpop[i] - c
+            boundary = int(((c.astype(np.int64) * 100) == round(thr * 100) * union).sum())
+            r = result[str(thr)]
+            r["missing"] += missing
+            r["extra"] += extra
+            r["queries_differing"] += bool(missing or extra)
+            r["boundary_rows"] += boundary
+    return result
+
+
+def drop_caches():
+    res = subprocess.run(["sudo", "-n", "sh", "-c", "sync; echo 3 > /proc/sys/vm/drop_caches"],
+                         capture_output=True)
+    return res.returncode == 0
+
+
+def run(a):
+    out = []
+    arms = [arm for arm in ARMS if arm in a.arms]
+    for block in range(a.blocks):
+        order = arms[block % len(arms):] + arms[: block % len(arms)]
+        for arm in order:
+            if arm == "rdkit" and block >= a.rdkit_blocks:
+                continue
+            cold = drop_caches()
+            res = subprocess.run([sys.executable, __file__, "worker", "--out", str(a.out), "--arm", arm,
+                                  "--block", str(block), "--threads", *map(str, a.threads)],
+                                 check=True, capture_output=True, text=True)
+            rec = json.loads(res.stdout.strip().splitlines()[-1])
+            rec["page_cache_dropped"] = cold
+            out.append(rec)
+            ex = sum(v["missing"] + v["extra"] for v in rec["exactness"].values())
+            print(f"block {block} {arm}: cold {rec['cold_first_answer_s']:.2f}s load {rec['load_s']:.2f}s "
+                  f"first {rec['first_query_ms']:.1f}ms rss {rec['peak_rss_kib'] / 1048576:.2f}GiB "
+                  f"diff-vs-exact {ex}", flush=True)
+    (a.out / "raw.json").write_text(json.dumps(out, allow_nan=False))
+
+
+def pct(v, q):
+    v = sorted(v)
+    return v[max(0, math.ceil(len(v) * q / 100) - 1)]
+
+
+def report(a):
+    raw = json.loads((a.out / "raw.json").read_text())
+    queries, meta = load_dataset(a.out)
+    builds = {arm: json.loads((a.out / f"build-{arm}.json").read_text())
+              for arm in ("chematic", "fpsim2") if (a.out / f"build-{arm}.json").exists()}
+    summary = {"rows": meta["db_rows"], "queries": len(queries), "thresholds": THRESHOLDS,
+               "db_sha256": meta["db_sha256"], "builds": builds, "arms": {}}
+    for arm in ARMS:
+        recs = [r for r in raw if r["arm"] == arm]
+        if not recs:
+            continue
+        s = {"version": recs[0]["version"], "blocks": len(recs), "host": recs[0]["host"],
+             "page_cache_dropped": all(r["page_cache_dropped"] for r in recs),
+             "cold_first_answer_s": statistics.median(r["cold_first_answer_s"] for r in recs),
+             "load_s": statistics.median(r["load_s"] for r in recs),
+             "first_query_ms": statistics.median(r["first_query_ms"] for r in recs),
+             "peak_rss_gib": statistics.median(r["peak_rss_kib"] for r in recs) / 1048576,
+             "latency_ms": {}, "thread_lanes_s": {}, "exactness": recs[0]["exactness"]}
+        for thr in THRESHOLDS:
+            ms = [q["ms"] for r in recs for q in r["queries"] if q["threshold"] == thr]
+            hits = [q["hits"] for r in recs for q in r["queries"] if q["threshold"] == thr]
+            s["latency_ms"][str(thr)] = {"median": statistics.median(ms), "p95": pct(ms, 95),
+                                         "median_hits": statistics.median(hits)}
+        for lane in {(x["threads"], x["threshold"]) for r in recs for x in r["thread_lanes"]}:
+            v = [x["total_s"] for r in recs for x in r["thread_lanes"] if (x["threads"], x["threshold"]) == lane]
+            s["thread_lanes_s"][f"{lane[0]}t@{lane[1]}"] = statistics.median(v)
+        if any(r["exactness"] != s["exactness"] for r in recs):
+            raise ValueError(f"{arm}: hit lists changed between blocks")
+        summary["arms"][arm] = s
+    (a.out / "summary.json").write_text(json.dumps(summary, indent=1, allow_nan=False))
+    print(f"### {meta['db_rows']:,} rows, {len(queries)} queries\n")
+    print("| Arm | Version | Index build s | Index file MB | Cold first answer s | Peak RSS GiB | "
+          + " | ".join(f"{t} med/p95 ms" for t in THRESHOLDS) + " | Hit-ID diffs vs exact |")
+    print("|---|---|---:|---:|---:|---:|" + "---:|" * len(THRESHOLDS) + "---:|")
+    for arm, s in summary["arms"].items():
+        b = builds.get(arm, {})
+        lat = " | ".join(f"{s['latency_ms'][str(t)]['median']:.2f} / {s['latency_ms'][str(t)]['p95']:.2f}"
+                         for t in THRESHOLDS)
+        diffs = sum(v["missing"] + v["extra"] for v in s["exactness"].values())
+        print(f"| {arm} | {s['version']} | {b.get('build_s', s['load_s']):.1f} | "
+              f"{b.get('file_bytes', 0) / 1e6:.0f} | {s['cold_first_answer_s']:.2f} | {s['peak_rss_gib']:.2f} | "
+              f"{lat} | {diffs} |")
+    print("\nTotal seconds for all queries (threads x threshold):\n")
+    lanes = sorted({k for s in summary["arms"].values() for k in s["thread_lanes_s"]},
+                   key=lambda k: (int(k.split("t@")[0]), float(k.split("@")[1])))
+    print("| Lane | " + " | ".join(a for a, s in summary["arms"].items() if s["thread_lanes_s"]) + " |")
+    print("|---|" + "---:|" * sum(1 for s in summary["arms"].values() if s["thread_lanes_s"]))
+    for k in lanes:
+        print(f"| {k} | " + " | ".join(f"{s['thread_lanes_s'].get(k, float('nan')):.3f}"
+                                       for s in summary["arms"].values() if s["thread_lanes_s"]) + " |")
+    print("\nMedian hits per query: " + ", ".join(
+        f"{t}: {summary['arms']['chematic']['latency_ms'][str(t)]['median_hits']:g}" for t in THRESHOLDS
+        if "chematic" in summary["arms"]))
+    print("\nExact-referee differences (missing/extra per threshold):\n")
+    for arm, s in summary["arms"].items():
+        print(f"- {arm}: " + ", ".join(f"{t}: {v['missing']}/{v['extra']}" for t, v in s["exactness"].items()))
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    pp = sub.add_parser("prepare")
+    pp.add_argument("--smiles", type=Path, required=True)
+    pp.add_argument("--rows", type=int, required=True)
+    pp.add_argument("--queries", type=int, default=20)
+    pp.add_argument("--query-start-line", type=int, required=True)
+    pp.add_argument("--query-stride", type=int, default=1000)
+    pp.add_argument("--workers", type=int, default=os.cpu_count())
+    pb = sub.add_parser("build")
+    pb.add_argument("--arm", choices=("chematic", "fpsim2"), required=True)
+    pw = sub.add_parser("worker")
+    pw.add_argument("--arm", choices=ARMS, required=True)
+    pw.add_argument("--block", type=int, default=0)
+    pw.add_argument("--threads", type=int, nargs="+", default=[1])
+    pr = sub.add_parser("run")
+    pr.add_argument("--blocks", type=int, default=2)
+    pr.add_argument("--rdkit-blocks", type=int, default=1)
+    pr.add_argument("--arms", nargs="+", default=list(ARMS))
+    pr.add_argument("--threads", type=int, nargs="+", default=[1, 2, 4])
+    sub.add_parser("referee")
+    sub.add_parser("report")
+    for s in sub.choices.values():
+        s.add_argument("--out", type=Path, required=True)
+    a = p.parse_args()
+    {"prepare": prepare, "referee": referee, "build": build, "worker": worker,
+     "run": run, "report": report}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()
