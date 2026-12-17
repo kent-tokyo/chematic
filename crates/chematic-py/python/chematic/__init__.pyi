@@ -1060,6 +1060,12 @@ class Mol:
         keep energy order."""
         ...
 
+    def pose_accuracy_conformers(self, *, random_seed: int = 42) -> dict[str, Any]:
+        """Preset for poses close to crystal structures: exactly
+        ``compact_conformer_ensemble(10, dielectric="distance", random_seed=random_seed)``.
+        Opt-in; other defaults stay RDKit-compatible. Call on ``add_hydrogens()`` output."""
+        ...
+
     def compact_conformer_ensemble_with_fill(
         self,
         max_conformers: int = 10,

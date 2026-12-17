@@ -59,7 +59,16 @@ impl MolHandle {
             random_seed,
             max_iters,
             None,
+            false,
         )
+    }
+
+    /// Preset for poses close to crystal structures: 50 ETKDGv3 candidates,
+    /// MMFF94 with a distance-dependent dielectric (ε = 4), at most 10
+    /// conformers 1 Å apart. Same JSON as `compact_conformer_ensemble_json`.
+    /// Opt-in; the other functions keep RDKit-compatible defaults.
+    pub fn pose_accuracy_conformers_json(&self, random_seed: i32) -> Result<String, JsValue> {
+        self.compact_impl(10, 50, 1.0, random_seed, 500, None, true)
     }
 
     /// Keep the ordinary compact result as a prefix, then fill spare slots
@@ -82,11 +91,13 @@ impl MolHandle {
             random_seed,
             max_iters,
             Some(fill_rms_threshold),
+            false,
         )
     }
 }
 
 impl MolHandle {
+    #[allow(clippy::too_many_arguments)] // private helper shared by three exports
     fn compact_impl(
         &self,
         max_conformers: usize,
@@ -95,6 +106,7 @@ impl MolHandle {
         random_seed: i32,
         max_iters: u32,
         fill: Option<f64>,
+        distance_dielectric: bool,
     ) -> Result<String, JsValue> {
         enforce_wasm_molecule_size(&self.inner)?;
         if self.inner.atom_count() > MAX_ATOMS {
@@ -126,9 +138,19 @@ impl MolHandle {
             .map_err(error)?;
             (filled.ensemble, Some(filled.primary_count))
         } else {
+            let dielectric = if distance_dielectric {
+                chematic_3d::rdkit_embed::CompactDielectric::Distance(4.0)
+            } else {
+                chematic_3d::rdkit_embed::CompactDielectric::Constant(1.0)
+            };
             (
-                chematic_3d::rdkit_embed::compact_conformer_ensemble(&self.inner, &embed, &options)
-                    .map_err(error)?,
+                chematic_3d::rdkit_embed::compact_conformer_ensemble_with_dielectric(
+                    &self.inner,
+                    &embed,
+                    &options,
+                    dielectric,
+                )
+                .map_err(error)?,
                 None,
             )
         };

@@ -112,6 +112,28 @@ impl Mol {
         ensemble_dict(py, ensemble)
     }
 
+    /// Named preset for poses close to crystal structures: exactly
+    /// `compact_conformer_ensemble(10, dielectric="distance",
+    /// random_seed=random_seed)` (50 ETKDGv3 candidates, MMFF94 with a
+    /// distance-dependent dielectric, at most 10 conformers 1 Å apart).
+    /// Returns the same dict. Call on `add_hydrogens()` output. The defaults
+    /// of `compact_conformer_ensemble` and the embedding methods stay
+    /// RDKit-compatible; this preset is opt-in.
+    #[pyo3(signature = (*, random_seed = 42))]
+    fn pose_accuracy_conformers<'py>(
+        &self,
+        py: Python<'py>,
+        random_seed: i32,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        let mol = self.inner.clone();
+        let ensemble = py
+            .detach(move || {
+                chematic_3d::rdkit_embed::pose_accuracy_conformer_ensemble(&mol, random_seed)
+            })
+            .map_err(|error| PyValueError::new_err(error.to_string()))?;
+        ensemble_dict(py, ensemble)
+    }
+
     /// Keep the ordinary compact result first, then fill any remaining slots
     /// at a smaller RMS threshold. `primary_count` marks the ordinary prefix;
     /// supplemental conformers need only meet `fill_rms_threshold`.

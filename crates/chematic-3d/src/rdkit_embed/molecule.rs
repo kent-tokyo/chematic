@@ -24,6 +24,7 @@ pub use compact_ensemble::{
     CompactEnsembleOptions, CompactFilledEnsemble, CompactFirst, compact_conformer_ensemble,
     compact_conformer_ensemble_with_dielectric, compact_conformer_ensemble_with_fill,
     compact_conformer_ensemble_with_fill_and_dielectric, compact_conformer_ensemble_with_selection,
+    pose_accuracy_conformer_ensemble,
 };
 
 #[path = "molecule/prepared_corrected.rs"]
