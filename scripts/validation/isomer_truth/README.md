@@ -32,7 +32,9 @@ round-trip check. This check alone does not independently establish stereo
 equivalence; the pinned referee grades the VS249 output separately. Its
 permuted 2D drawing is excluded by the input generator. In the generated VS254
 2D drawings, the MOL reader reports degenerate geometry at two centers and
-the referee grades MOL→SMILES as stereo loss. VS254's input contains nearly
+the referee grades MOL→SMILES as stereo loss. MOL→CDXML now retains the source
+coordinates and wedges and grades correct in both generated atom orders; this
+does not establish that the ambiguous stereochemistry was inferred. VS254's input contains nearly
 overlapping projected branches, so assigning stereo solely to remove the
 diagnostic needs separate evidence. The local-parity reader also rejects
 nearly same-direction flat bonds instead of treating them as the opposite-

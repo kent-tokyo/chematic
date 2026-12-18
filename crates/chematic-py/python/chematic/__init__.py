@@ -169,6 +169,18 @@ _DRAWING_SOURCES = {"mol", "mol_v3000"}
 _DRAWING_TARGETS = {"mol", "sdf", "mol_v3000", "cdxml"}
 
 
+def _source_wedges_as_cdxml(mol, xyz):
+    """Keep source marks on their original coordinates when graph read-back agrees."""
+    try:
+        cdxy = [[p[0] * 9.6, -p[1] * 9.6] for p in xyz]
+        output = mol.to_cdxml(cdxy, preserve_wedges=True)
+        if from_cdxml(output).smiles == mol.smiles:
+            return output
+    except ValueError:
+        pass
+    return None
+
+
 def _drawing_on_source_layout(text, source, target, name):
     """Rewrite a 2D molfile drawing as another drawing on its own layout.
 
@@ -184,6 +196,25 @@ def _drawing_on_source_layout(text, source, target, name):
             abs(p[0]) < 1e-9 and abs(p[1]) < 1e-9 for p in xyz):
         return None
     xy = [[p[0], p[1]] for p in xyz]
+    # Freshly assigning wedges to the parsed graph loses marks that the input
+    # reader deliberately left unresolved. For a 2D source, preserve those
+    # original marks and coordinates rather than infer missing configuration.
+    header = text.splitlines()[1:2]
+    # Limit this shortcut to zero-z layouts with no double bonds. A shared
+    # carrier can otherwise need a wavy E/Z mark as well as a source wedge.
+    if (target == "cdxml" and header and "3D" not in header[0].upper()
+            and all(p[2] == 0.0 for p in xyz)
+            and all(bond[2] != "DOUBLE" for bond in mol.bond_table)):
+        diagnostics_reader = (from_mol_block_with_diagnostics if source == "mol"
+                              else from_mol_v3000_with_diagnostics)
+        try:
+            _, _, _, diagnostics = diagnostics_reader(text)
+            if diagnostics and all(d["reason"] == "degenerate_geometry" for d in diagnostics):
+                preserved = _source_wedges_as_cdxml(mol, xyz)
+                if preserved is not None:
+                    return preserved
+        except ValueError:
+            pass
     try:
         block = mol.to_mol_block_2d(xy, strict=True)
         if target == "mol":
@@ -199,14 +230,7 @@ def _drawing_on_source_layout(text, source, target, name):
         # The layout may carry valid source wedges even when assigning new
         # wedges fails. Keep those marks on their original coordinates, then
         # verify the graph and perceived stereo before accepting the output.
-        try:
-            cdxy = [[p[0] * 9.6, -p[1] * 9.6] for p in xyz]
-            output = mol.to_cdxml(cdxy, preserve_wedges=True)
-            if from_cdxml(output).smiles == mol.smiles:
-                return output
-        except ValueError:
-            pass
-        return None
+        return _source_wedges_as_cdxml(mol, xyz)
 
 
 
