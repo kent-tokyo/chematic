@@ -70,3 +70,5 @@ mod xtc_write;
 
 #[path = "topology.rs"]
 mod topology;
+#[path = "selection.rs"]
+mod selection;

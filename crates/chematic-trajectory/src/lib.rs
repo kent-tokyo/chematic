@@ -18,6 +18,7 @@ pub mod periodic;
 pub mod periodic_contacts;
 pub mod periodic_geometry;
 pub mod rdf;
+pub mod selection;
 pub mod stream;
 pub mod topology;
 pub mod trr;

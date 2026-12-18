@@ -6,6 +6,8 @@ use chematic_trajectory::bytes_io::{
     read_frames_with_convention, write_frames, write_frames_lossless_metadata,
 };
 use chematic_trajectory::dcd::DcdCellConvention;
+
+use chematic_trajectory::selection::AtomSelection;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict};
@@ -45,6 +47,40 @@ pub(crate) fn dict_frame(d: &Bound<'_, PyDict>) -> PyResult<Frame> {
         time_ps: get(d, "time_ps")?,
         step: get(d, "step")?,
     })
+}
+
+/// Ordered atom indices for projecting frames with the same atom order.
+#[pyclass(name = "TrajectoryAtomSelection", frozen)]
+struct PyTrajectoryAtomSelection {
+    inner: AtomSelection,
+}
+
+#[pymethods]
+impl PyTrajectoryAtomSelection {
+    #[new]
+    fn new(atom_count: usize, indices: Vec<usize>) -> PyResult<Self> {
+        let inner = AtomSelection::new(atom_count, indices)
+            .map_err(|e| PyValueError::new_err(format!("trajectory selection: {e:?}")))?;
+        Ok(Self { inner })
+    }
+
+    #[getter]
+    fn indices(&self) -> Vec<usize> {
+        self.inner.indices().to_vec()
+    }
+
+    fn project<'py>(
+        &self,
+        py: Python<'py>,
+        frame: &Bound<'py, PyDict>,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        let frame = dict_frame(frame)?;
+        let projected = self
+            .inner
+            .project(&frame)
+            .map_err(|e| PyValueError::new_err(format!("trajectory projection: {e:?}")))?;
+        frame_dict(py, projected)
+    }
 }
 
 /// Read every frame of an XTC, TRR or DCD file given as bytes.
@@ -147,6 +183,7 @@ fn trajectory_metadata_losses(
 }
 
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PyTrajectoryAtomSelection>()?;
     module.add_function(wrap_pyfunction!(read_trajectory, module)?)?;
     module.add_function(wrap_pyfunction!(write_trajectory, module)?)?;
     module.add_function(wrap_pyfunction!(trajectory_metadata_losses, module)?)?;

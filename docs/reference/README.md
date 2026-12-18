@@ -14,6 +14,8 @@ Start with the site [home page](../index.md), the curated navigation in
 - [Format capabilities](format-capabilities.md)
 - [GRO trajectory reading and writing](gro-trajectory.md)
 - [TRR-specific frames in Python](trr-native.md)
+
+- [Trajectory atom selection](trajectory-atom-selection.md)
 - [Errors and limits](error-and-limits.md)
 
 Historical audits live under `docs/archive/`; active plans live under

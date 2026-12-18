@@ -12,6 +12,8 @@ use chematic_trajectory::stream::{
     ChunkFrame, ChunkedReader, StreamLimits, read_single_frame,
     read_single_frame_with_dcd_reference,
 };
+
+use chematic_trajectory::selection::AtomSelection;
 use wasm_bindgen::prelude::*;
 
 /// Atoms per frame for chunked reading (a 2,000,000-atom frame is 48 MB of
@@ -92,6 +94,48 @@ impl From<ChunkFrame> for TrajectoryStreamFrame {
             offset: c.offset,
             length: c.length,
         }
+    }
+}
+
+/// Ordered zero-based indices for extracting atoms from streamed frames.
+/// The caller must verify atom correspondence and unwrap periodic motion if
+/// needed. Input frames must all have `atom_count` atoms in the same order.
+#[wasm_bindgen]
+pub struct TrajectoryAtomSelection {
+    inner: AtomSelection,
+}
+
+#[wasm_bindgen]
+impl TrajectoryAtomSelection {
+    #[wasm_bindgen(constructor)]
+    pub fn new(atom_count: usize, indices: &[u32]) -> Result<TrajectoryAtomSelection, JsValue> {
+        if atom_count > MAX_STREAM_ATOMS || indices.len() > MAX_STREAM_ATOMS {
+            return Err(JsValue::from_str(
+                "trajectory selection exceeds the atom limit",
+            ));
+        }
+        let indices = indices.iter().map(|&i| i as usize).collect();
+        let inner = AtomSelection::new(atom_count, indices)
+            .map_err(|e| JsValue::from_str(&format!("trajectory selection: {e:?}")))?;
+        Ok(Self { inner })
+    }
+
+    /// Project coordinates, velocities and forces in the requested order.
+    /// Cell, time and step are retained. The returned offset and byte length
+    /// still refer to the original, unprojected frame in the source file.
+    pub fn project(
+        &self,
+        source: &TrajectoryStreamFrame,
+    ) -> Result<TrajectoryStreamFrame, JsValue> {
+        let frame = self
+            .inner
+            .project(&source.frame)
+            .map_err(|e| JsValue::from_str(&format!("trajectory projection: {e:?}")))?;
+        Ok(TrajectoryStreamFrame {
+            frame,
+            offset: source.offset,
+            length: source.length,
+        })
     }
 }
 
