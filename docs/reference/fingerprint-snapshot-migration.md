@@ -128,3 +128,18 @@ The destination must not exist. An incompatible fingerprint, corrupt source,
 invalid SMILES, invalid mapping or exceeded limit aborts migration without
 publishing it. Migration recomputes every fingerprint. It validates the saved
 index data, not any external identifiers stored outside the snapshot.
+
+Python callers can inspect the declared header before deciding whether to load
+or migrate:
+
+```python
+info = chematic.PreparedFingerprintIndex.inspect_snapshot("old.cidx")
+print(info["producer_version"], info["fingerprint_profile"], info["entries"])
+print(info["version_compatible"], info["checksum_verified"])
+```
+
+This reads only the envelope and fingerprint headers. Every returned field is
+unverified. `version_compatible` reflects the header's claimed compatibility,
+not whether the file is intact or the query fingerprints are suitable. The
+`checksum_verified` field is always `False`; loading or migration performs the
+separate integrity checks described above.

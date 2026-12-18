@@ -337,6 +337,38 @@ impl PyPreparedFingerprintIndex {
         py.detach(|| index_snapshot::load(&path, max_entries, max_metadata_bytes))
     }
 
+    /// Inspect declared snapshot metadata without validating file checksums.
+    /// A compatible header does not guarantee that loading will succeed.
+    #[staticmethod]
+    #[pyo3(signature = (path, *, max_metadata_bytes = 268_435_456))]
+    fn inspect_snapshot<'py>(
+        py: Python<'py>,
+        #[pyo3(from_py_with=crate::filesystem::path)] path: std::path::PathBuf,
+        max_metadata_bytes: usize,
+    ) -> PyResult<Bound<'py, pyo3::types::PyDict>> {
+        let (envelope, header) =
+            py.detach(|| index_snapshot::inspect(&path, max_metadata_bytes))?;
+        let profile = match header.profile {
+            chematic_fp::FpType::Ecfp4 => "ecfp4",
+            chematic_fp::FpType::Ecfp6 => "ecfp6",
+            chematic_fp::FpType::Ecfp4Chiral => "ecfp4_chiral",
+            chematic_fp::FpType::Fcfp4 => "fcfp4",
+            chematic_fp::FpType::Maccs => "maccs",
+            chematic_fp::FpType::TopoPath => "topo_path",
+            chematic_fp::FpType::RdkitEcfp4 => "rdkit_ecfp4",
+        };
+        let result = pyo3::types::PyDict::new(py);
+        result.set_item("envelope_version", envelope)?;
+        result.set_item("fingerprint_format_version", header.format_version)?;
+        result.set_item("producer_version", header.producer_version)?;
+        result.set_item("fingerprint_profile", profile)?;
+        result.set_item("algorithm_epoch", header.algorithm_epoch)?;
+        result.set_item("entries", header.entries)?;
+        result.set_item("version_compatible", header.version_compatible)?;
+        result.set_item("checksum_verified", false)?;
+        Ok(result)
+    }
+
     /// Recompute and compare all fingerprints before migrating an old Python snapshot.
     /// The destination must not exist. Returns the source producer version.
     #[staticmethod]

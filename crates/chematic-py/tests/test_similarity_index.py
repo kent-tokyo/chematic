@@ -386,3 +386,28 @@ def test_migrate_legacy_snapshot_recomputes_and_preserves_python_metadata(tmp_pa
     with pytest.raises((OSError, ValueError), match="fingerprint differs"):
         chematic.PreparedFingerprintIndex.migrate_legacy_snapshot(source, bad_target, max_entries=len(rows))
     assert not bad_target.exists()
+
+@pytest.mark.parametrize("profile", ["ecfp4", "ecfp6", "ecfp4_chiral", "fcfp4", "maccs", "topo_path", "rdkit_ecfp4"])
+@pytest.mark.parametrize("portable", [False, True])
+def test_snapshot_header_inspection_is_explicitly_unverified(tmp_path, profile, portable):
+    index = chematic.PreparedFingerprintIndex.from_smiles(["C", "CCO", "invalid[["], fp=profile)
+    path = tmp_path / "index.cidx"
+    index.save_snapshot(path, portable=portable)
+    header = chematic.PreparedFingerprintIndex.inspect_snapshot(path)
+    assert header["envelope_version"] == (2 if portable else 1)
+    assert header["fingerprint_format_version"] == (2 if portable else 1)
+    assert header["fingerprint_profile"] == profile
+    assert header["entries"] == 2
+    assert header["version_compatible"] is True
+    assert header["checksum_verified"] is False
+    assert (header["algorithm_epoch"] is not None) == portable
+    # Inspection makes no checksum claim, even if the remaining bytes are corrupt.
+    raw = bytearray(path.read_bytes())
+    raw[-1] ^= 1
+    path.write_bytes(raw)
+    assert chematic.PreparedFingerprintIndex.inspect_snapshot(path)["checksum_verified"] is False
+    with pytest.raises((ValueError, OSError)):
+        chematic.PreparedFingerprintIndex.inspect_snapshot(path, max_metadata_bytes=0)
+    path.write_bytes(raw[:12])
+    with pytest.raises((ValueError, OSError)):
+        chematic.PreparedFingerprintIndex.inspect_snapshot(path)

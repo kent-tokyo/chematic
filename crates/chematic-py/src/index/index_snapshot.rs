@@ -351,3 +351,45 @@ pub(super) fn migrate_legacy(
     split::save(&migrated, destination, limit, true)?;
     Ok(producer)
 }
+
+/// Read declared metadata only; neither envelope nor fingerprint checksums
+/// are verified. This must not be used as proof of source identity or integrity.
+pub(super) fn inspect(
+    path: &Path,
+    max_metadata_bytes: usize,
+) -> PyResult<(u8, chematic_fp::search::SnapshotHeader)> {
+    let mut file = std::fs::File::open(path).map_err(ioerr)?;
+    let file_len = file.metadata().map_err(ioerr)?.len();
+    let mut magic = [0u8; 8];
+    file.read_exact(&mut magic).map_err(ioerr)?;
+    let envelope = if &magic == MAGIC {
+        1
+    } else if &magic == split::MAGIC {
+        2
+    } else {
+        return Err(invalid("invalid Python index snapshot magic"));
+    };
+    let meta_len = read_u64(&mut file).map_err(ioerr)?;
+    if meta_len > max_metadata_bytes as u64 {
+        return Err(invalid("index metadata exceeds max_metadata_bytes"));
+    }
+    let length_pos = 16u64
+        .checked_add(meta_len)
+        .ok_or_else(|| invalid("metadata size overflow"))?;
+    if length_pos.checked_add(40).is_none_or(|n| n > file_len) {
+        return Err(invalid("truncated index snapshot"));
+    }
+    file.seek(SeekFrom::Start(length_pos)).map_err(ioerr)?;
+    let snapshot_len = read_u64(&mut file).map_err(ioerr)?;
+    let end = length_pos
+        .checked_add(8)
+        .and_then(|n| n.checked_add(snapshot_len))
+        .and_then(|n| n.checked_add(32))
+        .ok_or_else(|| invalid("snapshot size overflow"))?;
+    if end > file_len || (envelope == 1 && end != file_len) {
+        return Err(invalid("index snapshot length mismatch"));
+    }
+    let header = chematic_fp::search::inspect_snapshot_header((&mut file).take(snapshot_len))
+        .map_err(ioerr)?;
+    Ok((envelope, header))
+}
