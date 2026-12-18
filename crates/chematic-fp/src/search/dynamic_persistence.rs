@@ -121,10 +121,12 @@ impl DynamicFingerprintIndex {
             return Err(bad("fingerprint snapshot exceeds size limit"));
         }
         let mut slice = (&mut input).take(length);
-        let index = PreparedFingerprintIndex::read_snapshot(&mut slice, count)?;
+        let (index, canonical) =
+            PreparedFingerprintIndex::read_snapshot_with_canonical(&mut slice, count)?;
         if slice.limit() != 0 || index.len() != count {
             return Err(bad("fingerprint count or length mismatch"));
         }
+        let mut full_hash = input.hash.clone();
         let digest: [u8; 32] = input.hash.finalize().into();
         let mut actual = [0u8; 32];
         input.inner.read_exact(&mut actual)?;
@@ -140,13 +142,18 @@ impl DynamicFingerprintIndex {
                 Err(e) => return Err(e),
             }
         }
+        let snapshot_digest = std::sync::OnceLock::new();
+        if canonical {
+            full_hash.update(actual);
+            let _ = snapshot_digest.set(full_hash.finalize().into());
+        }
         Ok(Self {
             index,
             ids,
             live,
             next_id,
             active,
-            snapshot_digest: std::sync::OnceLock::new(),
+            snapshot_digest,
         })
     }
     /// Write and atomically replace a snapshot in its destination directory.

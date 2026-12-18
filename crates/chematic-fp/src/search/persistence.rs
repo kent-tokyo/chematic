@@ -350,7 +350,7 @@ pub(crate) fn read_compatible_snapshot_header<R: Read>(
     hash: &mut Sha256,
     max_entries: usize,
     receipt: Option<&LegacySnapshotReceipt>,
-) -> io::Result<(FpType, usize, bool)> {
+) -> io::Result<(FpType, usize, bool, bool)> {
     let mut magic = [0u8; 8];
     read_hashed(input, hash, &mut magic)?;
     if &magic != MAGIC && &magic != PORTABLE_MAGIC {
@@ -422,7 +422,8 @@ pub(crate) fn read_compatible_snapshot_header<R: Read>(
             ));
         }
     }
-    Ok((fp_type, count, portable))
+    let canonical_header = portable && version == env!("CARGO_PKG_VERSION").as_bytes();
+    Ok((fp_type, count, portable, canonical_header))
 }
 
 pub(crate) fn read_snapshot_fingerprint<R: Read>(
@@ -430,9 +431,19 @@ pub(crate) fn read_snapshot_fingerprint<R: Read>(
     hash: &mut Sha256,
     portable: bool,
 ) -> io::Result<BitVec2048> {
-    Ok(if portable {
+    read_snapshot_fingerprint_with_encoding(input, hash, portable).map(|(fp, _)| fp)
+}
+
+fn read_snapshot_fingerprint_with_encoding<R: Read>(
+    input: &mut R,
+    hash: &mut Sha256,
+    portable: bool,
+) -> io::Result<(BitVec2048, Option<u8>)> {
+    let mut encoding = None;
+    let fp = if portable {
         let mut tag = [0u8; 1];
         read_hashed(input, hash, &mut tag)?;
+        encoding = Some(tag[0]);
         match tag[0] {
             0 => {
                 let mut bytes = [0u8; 256];
@@ -483,7 +494,8 @@ pub(crate) fn read_snapshot_fingerprint<R: Read>(
             *word = u64::from_le_bytes(*chunk);
         }
         BitVec2048::from_words(words)
-    })
+    };
+    Ok((fp, encoding))
 }
 
 pub(crate) fn verify_snapshot_end<R: Read>(input: &mut R, hash: Sha256) -> io::Result<()> {
@@ -661,17 +673,37 @@ impl PreparedFingerprintIndex {
     }
 
     fn read_snapshot_inner<R: Read>(
-        mut input: R,
+        input: R,
         max_entries: usize,
         receipt: Option<&LegacySnapshotReceipt>,
     ) -> io::Result<Self> {
+        Self::read_snapshot_inner_with_canonical(input, max_entries, receipt)
+            .map(|(index, _)| index)
+    }
+
+    /// Read and verify a snapshot while identifying byte-for-byte canonical
+    /// CHFPIDX2 encoding for this producer. This is an internal optimization;
+    /// compatible but noncanonical streams remain accepted.
+    pub(crate) fn read_snapshot_with_canonical<R: Read>(
+        input: R,
+        max_entries: usize,
+    ) -> io::Result<(Self, bool)> {
+        Self::read_snapshot_inner_with_canonical(input, max_entries, None)
+    }
+
+    fn read_snapshot_inner_with_canonical<R: Read>(
+        mut input: R,
+        max_entries: usize,
+        receipt: Option<&LegacySnapshotReceipt>,
+    ) -> io::Result<(Self, bool)> {
         let mut hash = Sha256::new();
-        let (fp_type, count, portable) =
+        let (fp_type, count, portable, mut canonical) =
             read_compatible_snapshot_header(&mut input, &mut hash, max_entries, receipt)?;
         let mut fingerprints = Vec::new();
         let mut popcounts = Vec::new();
         for _ in 0..count {
-            let fp = read_snapshot_fingerprint(&mut input, &mut hash, portable)?;
+            let (fp, encoding) =
+                read_snapshot_fingerprint_with_encoding(&mut input, &mut hash, portable)?;
             // Reserve only after the corresponding input arrives, so a short
             // stream cannot cause an allocation based solely on its header.
             if fingerprints.len() == fingerprints.capacity() {
@@ -686,7 +718,9 @@ impl PreparedFingerprintIndex {
                     .try_reserve(chunk)
                     .map_err(|_| io::Error::other("cannot allocate popcounts"))?;
             }
-            popcounts.push(fp.popcount());
+            let count = fp.popcount();
+            canonical &= encoding == Some(if count <= 127 { 1 } else { 0 });
+            popcounts.push(count);
             fingerprints.push(fp);
         }
         if let Some(receipt) = receipt {
@@ -698,12 +732,15 @@ impl PreparedFingerprintIndex {
             }
         }
         verify_snapshot_end(&mut input, hash)?;
-        Ok(Self {
-            fp_type,
-            fingerprints,
-            popcount_buckets: super::build_popcount_buckets(&popcounts),
-            popcounts,
-        })
+        Ok((
+            Self {
+                fp_type,
+                fingerprints,
+                popcount_buckets: super::build_popcount_buckets(&popcounts),
+                popcounts,
+            },
+            canonical,
+        ))
     }
 }
 

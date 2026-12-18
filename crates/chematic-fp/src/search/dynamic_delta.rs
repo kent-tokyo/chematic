@@ -433,9 +433,8 @@ mod digest_cache_tests {
         let mut saved = Vec::new();
         restored.write_snapshot(&mut saved).unwrap();
         let reloaded = DynamicFingerprintIndex::read_snapshot(saved.as_slice(), 2).unwrap();
-        // A compatible portable input need not have the canonical encoding
-        // or producer version, so its input hash is not cached as output hash.
-        assert!(reloaded.snapshot_digest.get().is_none());
+        // A snapshot just written by this version is byte-for-byte canonical.
+        assert!(reloaded.snapshot_digest.get().is_some());
         assert_eq!(check(&reloaded), check(&target));
     }
 
@@ -489,5 +488,61 @@ mod digest_cache_tests {
         assert!(restored.snapshot_digest.get().is_none());
         assert_ne!(check(&restored).as_slice(), raw_digest.as_slice());
         assert_eq!(check(&restored), check(&index));
+    }
+
+    #[test]
+    fn dense_sparse_boundary_controls_read_cache_safely() {
+        let mut index = DynamicFingerprintIndex::new(FpType::Ecfp4);
+        for count in [127, 128] {
+            let mut fp = BitVec2048::new();
+            for bit in 0..count {
+                fp.set(bit);
+            }
+            index.index.push_fingerprint(fp);
+            index.ids.push(index.next_id);
+            index.live.push(true);
+            index.next_id += 1;
+            index.active += 1;
+        }
+        let mut canonical = Vec::new();
+        index.write_snapshot(&mut canonical).unwrap();
+        let restored = DynamicFingerprintIndex::read_snapshot(canonical.as_slice(), 2).unwrap();
+        assert_eq!(
+            restored.snapshot_digest.get().copied(),
+            Some(Sha256::digest(&canonical).into())
+        );
+        assert_eq!(check(&restored), check(&index));
+
+        // Rewrite the first, 127-bit sparse record in valid dense form.
+        // The reader accepts it, but canonical output would choose sparse.
+        let size_pos = 24 + 2 * 9;
+        let length =
+            u64::from_le_bytes(canonical[size_pos..size_pos + 8].try_into().unwrap()) as usize;
+        let start = size_pos + 8;
+        let end = start + length;
+        let header = 8 + 1 + canonical[start + 8] as usize + 1 + 4 + 8;
+        let rec = start + header;
+        assert_eq!(&canonical[rec..rec + 2], &[1, 127]);
+        let mut dense = [0u8; 256];
+        for chunk in canonical[rec + 2..rec + 256].chunks_exact(2) {
+            let bit = u16::from_le_bytes([chunk[0], chunk[1]]) as usize;
+            dense[bit / 8] |= 1 << (bit % 8);
+        }
+        let mut core = canonical[start..rec].to_vec();
+        core.push(0);
+        core.extend_from_slice(&dense);
+        core.extend_from_slice(&canonical[rec + 256..end - 32]);
+        core.extend_from_slice(&Sha256::digest(&core));
+        let mut altered = canonical[..size_pos].to_vec();
+        altered.extend_from_slice(&(core.len() as u64).to_le_bytes());
+        altered.extend_from_slice(&core);
+        altered.extend_from_slice(&Sha256::digest(&altered));
+        let restored = DynamicFingerprintIndex::read_snapshot(altered.as_slice(), 2).unwrap();
+        assert!(restored.snapshot_digest.get().is_none());
+        assert_eq!(check(&restored), check(&index));
+        assert_ne!(
+            check(&restored).as_slice(),
+            Sha256::digest(&altered).as_slice()
+        );
     }
 }

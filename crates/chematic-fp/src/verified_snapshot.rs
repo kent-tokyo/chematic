@@ -234,7 +234,7 @@ impl VerifiedSnapshot {
         };
         use sha2::Sha256;
         let mut hash = Sha256::default();
-        let (profile, count, portable) =
+        let (profile, count, portable, _) =
             read_compatible_snapshot_header(&mut source, &mut hash, max_entries, None)?;
         if !portable || profile != expected_profile {
             return Err(io::Error::new(
