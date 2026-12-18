@@ -15,7 +15,7 @@ fn format(name: &str) -> PyResult<TrajectoryFormat> {
         .ok_or_else(|| PyValueError::new_err("format must be 'xtc', 'trr' or 'dcd'"))
 }
 
-fn frame_dict<'py>(py: Python<'py>, frame: Frame) -> PyResult<Bound<'py, PyDict>> {
+pub(crate) fn frame_dict<'py>(py: Python<'py>, frame: Frame) -> PyResult<Bound<'py, PyDict>> {
     let d = PyDict::new(py);
     d.set_item("positions", frame.positions)?;
     d.set_item("velocities", frame.velocities)?;
@@ -26,7 +26,7 @@ fn frame_dict<'py>(py: Python<'py>, frame: Frame) -> PyResult<Bound<'py, PyDict>
     Ok(d)
 }
 
-fn dict_frame(d: &Bound<'_, PyDict>) -> PyResult<Frame> {
+pub(crate) fn dict_frame(d: &Bound<'_, PyDict>) -> PyResult<Frame> {
     fn get<'py, T: FromPyObjectOwned<'py>>(
         d: &Bound<'py, PyDict>,
         key: &str,

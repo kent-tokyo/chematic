@@ -35,6 +35,8 @@ mod dlpoly_stream;
 mod dlpoly_stream_errors;
 #[path = "gro.rs"]
 mod gro;
+#[path = "gro_write.rs"]
+mod gro_write;
 #[path = "periodic_contacts.rs"]
 mod periodic_contacts;
 #[path = "periodic_errors.rs"]

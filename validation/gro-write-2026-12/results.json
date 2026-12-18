@@ -1,0 +1,80 @@
+{
+  "environment": {
+    "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "chemfiles": "0.10.4",
+    "numpy": "2.5.3",
+    "binary_sha256": "45e18401622b2fbac8d9e9c8cdf122127f358e31a59b40c7a270067330fea94d"
+  },
+  "results": [
+    {
+      "fixture": "mda-multiframe",
+      "source_sha256": "4406c5bd48369b8f9a5648c9f8fc7503ad4c2a204fa4809ac342ff73474b8559",
+      "output_sha256": "7fb40fa0c3c1d449ccafa7f0fb925d2ab508bbd672305a6878a240d748ea0885",
+      "frames": [
+        {
+          "atoms": 6,
+          "names_equal": true,
+          "residues_equal": true,
+          "positions_max_abs_angstrom": 0.0,
+          "cell_max_abs_angstrom": 0.0,
+          "velocities_present": [
+            true,
+            true
+          ],
+          "velocities_max_abs": 0.0
+        },
+        {
+          "atoms": 6,
+          "names_equal": true,
+          "residues_equal": true,
+          "positions_max_abs_angstrom": 0.0,
+          "cell_max_abs_angstrom": 0.0,
+          "velocities_present": [
+            true,
+            true
+          ],
+          "velocities_max_abs": 0.0
+        }
+      ]
+    },
+    {
+      "fixture": "mda-velocity",
+      "source_sha256": "466185b90d0b07f24652a930bea8ae064c6787aa48f7da60093e4c814678f49d",
+      "output_sha256": "f2f31935383cd84ecf8a535b783627ea097978978cf976b6019b54269949ed2f",
+      "frames": [
+        {
+          "atoms": 5,
+          "names_equal": true,
+          "residues_equal": true,
+          "positions_max_abs_angstrom": 0.0,
+          "cell_max_abs_angstrom": 0.0,
+          "velocities_present": [
+            true,
+            true
+          ],
+          "velocities_max_abs": 0.0
+        }
+      ]
+    },
+    {
+      "fixture": "openbabel-cell",
+      "source_sha256": "38384a06e37ae2e62d479a195247ab5bfadae8e1d3eccd58cf0f91f5074ccebd",
+      "output_sha256": "6ef735dce9e7da831f569718715bc8b2c94cd76e36d65a19eb25d98a8ce160e0",
+      "frames": [
+        {
+          "atoms": 12,
+          "names_equal": true,
+          "residues_equal": true,
+          "positions_max_abs_angstrom": 0.0,
+          "cell_max_abs_angstrom": 0.0,
+          "velocities_present": [
+            true,
+            true
+          ],
+          "velocities_max_abs": 0.0
+        }
+      ]
+    }
+  ]
+}

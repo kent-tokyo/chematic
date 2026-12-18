@@ -9,6 +9,10 @@ mod trajectory;
 #[cfg(feature = "trajectory")]
 pub use trajectory::*;
 #[cfg(feature = "trajectory")]
+mod trajectory_gro;
+#[cfg(feature = "trajectory")]
+pub use trajectory_gro::*;
+#[cfg(feature = "trajectory")]
 mod trajectory_io;
 #[cfg(feature = "trajectory")]
 pub use trajectory_io::*;
