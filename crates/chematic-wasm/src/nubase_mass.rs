@@ -6,6 +6,31 @@ use crate::MolHandle;
 
 #[wasm_bindgen]
 impl MolHandle {
+    /// Bounded approximate isotope peaks using NUBASE2020 masses.
+    pub fn isotope_distribution_approximate_nubase2020_json(
+        &self,
+        bin_width_da: f64,
+        max_discarded_probability: f64,
+        max_peaks: usize,
+        max_intermediate_peaks: usize,
+        max_interactions: usize,
+    ) -> Result<String, JsValue> {
+        let options = crate::isotope_approx_binding::options(
+            bin_width_da,
+            max_discarded_probability,
+            max_peaks,
+            max_intermediate_peaks,
+            max_interactions,
+        )?;
+        let result = chematic_chem::isotope_distribution_approximate_with_mass_lookup(
+            &self.inner,
+            options,
+            |element, a| evaluated_mass(element, a).map(|mass| mass.atomic_mass_u()),
+        )
+        .map_err(|e| JsValue::from_str(&format!("isotope approximation: {e}")))?;
+        crate::isotope_approx_binding::serialize(result)
+    }
+
     /// Neutral isotope peaks using NUBASE2020 masses and RDKit abundances.
     /// Each JSON object has `mass` (u) and normalized `abundance` fields.
     pub fn isotope_distribution_nubase2020_json(&self, resolution: f64) -> Result<String, JsValue> {

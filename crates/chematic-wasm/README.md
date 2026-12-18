@@ -322,3 +322,9 @@ masses, does not propagate mass uncertainty, and throws if a required mass or
 abundance is absent. The existing `isotope_distribution_json` retains its
 RDKit-compatible masses and formatting. The NUBASE method returns full
 floating-point values instead of rounding masses to four decimal places.
+
+`MolHandle.isotope_distribution_approximate_nubase2020_json` provides the
+same mass source for approximate spectra. Its five parameters, output fields,
+browser work limits and probability-budget semantics match
+`isotope_distribution_approximate_json`. Abundance and uncertainty limitations
+remain the same as for the exact NUBASE method.
