@@ -28,6 +28,31 @@ canonical result hashes under the candidate. This does not prove the three
 new ensembles are optimal or independently verify every pruning decision.
 No timing or general success-rate claim is made from this sample.
 
+## Full exposed 128-molecule batch
+
+We also ran the same two development wheels on all 128 entries in
+`input-128.json` (SHA-256
+`16ee44cbc738b51753f1b92f7d62f8e5b4e8c85fe0a1d0efd0913367ce5dfcc5`),
+with the same per-molecule options and eight batch threads. The baseline
+completed 125 and returned the symmetry-limit error for IDs 11, 27 and 112;
+the candidate completed all 128. Each of the 125 baseline successes had an
+identical hash of its complete canonicalized result in the candidate. The
+three newly completed cases again retained 3, 2 and 2 conformers. Results
+and per-case hashes are in `batch-128-baseline.json` and
+`batch-128-candidate.json`.
+
+The baseline and candidate were each run once, in that order, taking 71.56
+and 66.89 seconds respectively. These are unoptimized debug builds without
+CPU isolation or replicated order; the numbers do not establish a speedup or
+the release-build scaling target. Hash agreement and the absence of errors
+do not independently establish geometry quality or numerical soundness.
+Reproduce with the appropriate wheel installed:
+
+```sh
+python validation/conformer-partial-alignment-2026-12/batch-128.py \
+  validation/conformer-partial-alignment-2026-12/input-128.json > result.json
+```
+
 The mathematical screen uses a lower bound on the optimal alignment residual
 of the already mapped atoms. A Jacobi-transformed quaternion matrix and a
 Gershgorin upper bound on its largest eigenvalue provide the bound in exact
