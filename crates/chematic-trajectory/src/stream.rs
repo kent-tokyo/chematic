@@ -92,6 +92,9 @@ impl<R: Read> FrameReader<R> {
     }
 }
 
+/// Streaming reader that replays the bytes consumed for format detection.
+pub type DetectedFrameReader<R> = FrameReader<std::io::Chain<Cursor<Vec<u8>>, R>>;
+
 /// Detect a supported binary trajectory from its header and construct a
 /// streaming reader. The input may be non-seekable; the inspected bytes are
 /// replayed to the decoder. Detection does not validate the complete file.
@@ -99,13 +102,7 @@ pub fn open_detected<R: Read>(
     mut input: R,
     limits: StreamLimits,
     dcd_angles: impl Into<DcdCellConvention>,
-) -> Result<
-    (
-        TrajectoryFormat,
-        FrameReader<std::io::Chain<Cursor<Vec<u8>>, R>>,
-    ),
-    String,
-> {
+) -> Result<(TrajectoryFormat, DetectedFrameReader<R>), String> {
     let mut prefix = [0u8; 8];
     input
         .read_exact(&mut prefix)
