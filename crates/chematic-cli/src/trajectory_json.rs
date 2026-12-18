@@ -66,10 +66,7 @@ fn frame_to_json(f: &Frame) -> Value {
 /// their presence while reading, before projecting the source into that frame.
 type SourceLosses = Vec<(usize, &'static str)>;
 
-fn read_trr(
-    bytes: &[u8],
-    limits: &TrajectoryLimits,
-) -> Result<(Vec<Frame>, SourceLosses), String> {
+fn read_trr(bytes: &[u8], limits: &TrajectoryLimits) -> Result<(Vec<Frame>, SourceLosses), String> {
     let mut frames = Vec::new();
     let mut losses = Vec::new();
     for result in TrrReader::new(bytes, limits.max_bytes, limits.max_atoms, limits.max_frames) {
