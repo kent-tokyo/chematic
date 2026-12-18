@@ -1,5 +1,22 @@
 # Element searches in the CLI and MCP
 
+[日本語](element-search-ja.md) · [中文](element-search-zh.md)
+
+In Python, find group 17 elements with melting points from 170 K through
+300 K (both bounds are inclusive):
+
+```python
+from chematic import elements
+
+matches = elements.search(group=17, ranges={"melting_point_k": (170, 300)})
+print([(e.atomic_number, e.symbol) for e in matches])
+# [(17, 'Cl'), (35, 'Br')]
+```
+
+Use `None` for an open bound. `(None, None)` requires a known value, and
+missing values never match. See the [WASM reference](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-wasm/README.md#element-properties)
+for the optional `elements` feature and its JSON search interface.
+
 The `element-search` CLI command returns matching atomic numbers and symbols
 in atomic-number order. All supplied conditions are combined. For example:
 
@@ -31,4 +48,4 @@ Waals radius), `ionization_energy_ev`, `electron_affinity_ev`,
 `melting_point_k`, `boiling_point_k`, and `density_g_cm3`. Missing values
 never match a range or a minimum electronegativity. These are PubChem snapshot
 values; measurement conditions and source limitations are described in
-[`chematic-elements`](../../crates/chematic-elements/README.md).
+[`chematic-elements`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-elements/README.md).
