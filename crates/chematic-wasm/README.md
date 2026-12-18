@@ -288,17 +288,21 @@ ChemDraw/RXN compatibility.
 ## Building from source
 
 ```sh
-wasm-pack build --target bundler --release -- --features surface,trajectory
+wasm-pack build --target bundler --release -- --features elements,surface,trajectory
 ```
 
-The `surface` and `trajectory` Cargo features are optional and disabled by
-default for source builds. Enable either or both to include their bindings.
-The npm and Playground release workflows enable both. Without a feature its
+The `elements`, `surface`, and `trajectory` Cargo features are optional and
+disabled by default for source builds. Enable the desired features to include
+their bindings. The npm and Playground release workflows enable all three.
+Without a feature its
 exports are absent; the generated declarations match that build.
 
 ### Element properties
 
+Enable the optional `elements` feature to include the detailed element data.
 `element_info_json("Fe")` returns a JSON object containing PubChem periodic-table properties, or `null` for an unknown name or symbol. Missing numeric
 values are `null`. Atomic radii are van der Waals radii in pm and density is
 in g/cm³ at 0 °C and 1 atm. See `chematic-elements/README.md` for the source
-snapshot and provenance. This API is in the full WASM package.
+snapshot and provenance. Shell populations, outer-shell counts, and group-style
+valence counts are separate fields; the latter is a convention, not a bond
+prediction. Without `elements`, this API and the detailed table are absent.

@@ -34,6 +34,22 @@ impl ElementInfo {
     fn electron_configuration(&self) -> &'static str {
         properties(self.element).electron_configuration
     }
+    /// Electron populations for principal shells 1 through 7.
+    #[getter]
+    fn electron_shells(&self) -> (u8, u8, u8, u8, u8, u8, u8) {
+        let [a, b, c, d, e, f, g] = chematic_elements::electron_shells(self.element);
+        (a, b, c, d, e, f, g)
+    }
+    /// Electrons in the outermost occupied principal shell.
+    #[getter]
+    fn outer_shell_electrons(&self) -> u8 {
+        chematic_elements::outer_shell_electrons(self.element)
+    }
+    /// Group-style convention; not the number participating in any given bond.
+    #[getter]
+    fn group_style_valence_electrons(&self) -> u8 {
+        chematic_elements::group_style_valence_electrons(self.element)
+    }
     #[getter]
     fn oxidation_states(&self) -> &'static str {
         properties(self.element).oxidation_states

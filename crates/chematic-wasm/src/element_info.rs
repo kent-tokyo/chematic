@@ -4,7 +4,9 @@ use wasm_bindgen::prelude::*;
 /// Look up an element by English name or symbol, ignoring ASCII case.
 /// Returns a JSON object or `null` when the name is unknown. Numeric fields
 /// are `null` when unavailable. Atomic radii are van der Waals radii in pm;
-/// density is in g/cm³ at 0 °C and 1 atm.
+/// density is in g/cm³ at 0 °C and 1 atm. Group-style valence and
+/// outer-shell electron counts use different conventions; the former is
+/// not a prediction of the electrons in a particular chemical bond.
 #[wasm_bindgen]
 pub fn element_info_json(query: &str) -> String {
     let Some(element) = chematic_elements::find(query) else {
@@ -18,6 +20,9 @@ pub fn element_info_json(query: &str) -> String {
         "period": chematic_elements::period(element),
         "group": chematic_elements::group(element),
         "electron_configuration": p.electron_configuration,
+        "electron_shells": chematic_elements::electron_shells(element),
+        "outer_shell_electrons": chematic_elements::outer_shell_electrons(element),
+        "group_style_valence_electrons": chematic_elements::group_style_valence_electrons(element),
         "oxidation_states": p.oxidation_states,
         "standard_state": p.standard_state,
         "category": p.category,

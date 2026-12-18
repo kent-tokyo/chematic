@@ -73,7 +73,7 @@ jobs:
           echo "$PWD/binaryen-version_119/bin" >> "$GITHUB_PATH"
       - name: Build WASM (--target web)
         working-directory: crates/chematic-wasm
-        run: wasm-pack build --target web --release -d ../../demo/pkg/ -- --features surface,trajectory,standard-inchi
+        run: wasm-pack build --target web --release -d ../../demo/pkg/ -- --features elements,surface,trajectory,standard-inchi
       - name: Build Lite WASM for Explorer
         working-directory: crates/chematic-wasm-lite
         run: wasm-pack build --target web --release -d ../../demo/pkg-lite/

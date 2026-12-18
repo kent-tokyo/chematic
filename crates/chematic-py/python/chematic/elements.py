@@ -2,6 +2,8 @@
 
 Radii are van der Waals radii in pm. Densities are g/cm³ at 0 °C and 1 atm.
 The snapshot can include predictions and missing values.
+``outer_shell_electrons`` and ``group_style_valence_electrons`` are different
+quantities; the latter is a periodic-table convention, not a bond prediction.
 """
 from __future__ import annotations
 

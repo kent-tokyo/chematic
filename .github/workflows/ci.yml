@@ -928,7 +928,7 @@ jobs:
 
           (
             cd crates/chematic-wasm
-            wasm-pack build --target nodejs --out-dir pkg-node --release -- --features surface,trajectory,standard-inchi
+            wasm-pack build --target nodejs --out-dir pkg-node --release -- --features elements,surface,trajectory,standard-inchi
           ) > "$RUNNER_TEMP/chematic-wasm-node.log" 2>&1 &
           node_build=$!
 
@@ -938,7 +938,7 @@ jobs:
           (
             cd crates/chematic-wasm
             WASM_PACK_CACHE="$RUNNER_TEMP/wasm-pack-web" \
-              wasm-pack build --target web --out-dir pkg-web --release -- --features surface,trajectory,standard-inchi
+              wasm-pack build --target web --out-dir pkg-web --release -- --features elements,surface,trajectory,standard-inchi
           ) > "$RUNNER_TEMP/chematic-wasm-web.log" 2>&1 &
           web_build=$!
 
