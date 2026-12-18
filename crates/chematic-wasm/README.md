@@ -295,3 +295,17 @@ The `surface` and `trajectory` Cargo features are optional and disabled by
 default for source builds. Enable either or both to include their bindings.
 The npm and Playground release workflows enable both. Without a feature its
 exports are absent; the generated declarations match that build.
+
+### Point-charge potential grid (`surface` feature)
+
+`point_charge_potential_grid_json(requestJson)` evaluates a classical
+point-charge model supplied by the caller. The JSON request contains
+`sites: [{position: [x,y,z], charge_e}]`, `origin: [x,y,z]`, three `axes`
+step vectors, `shape: [nx,ny,nz]`, and `epsilon_r`. Coordinates and step
+vectors are in Å; charge is in elementary-charge units. Output includes the
+same grid geometry, potential values in volts, the relative permittivity and
+`value_order: "i_j_k_k_fastest"`. This model does not compute charges or an
+electron density and excludes periodic images and dielectric boundaries.
+Points coinciding with a site return an error. The request is bounded to
+250,000 grid points and 5,000,000 charge–point interactions. Build with the
+optional `surface` feature to expose this function.
