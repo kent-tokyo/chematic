@@ -36,8 +36,12 @@ def py_read(path, fmt):
 
 
 def cli_read(cli, path, fmt):
-    out = subprocess.run([cli, "trajectory-convert", "--input-format", fmt, "--output-format", "json",
-                          "-i", str(path)], capture_output=True, text=True, check=True)
+    command = [cli, "trajectory-convert", "--input-format", fmt, "--output-format", "json",
+               "-i", str(path)]
+    if fmt == "trr":
+        # This parity lane compares common frames, which omit native TRR fields.
+        command.append("--allow-metadata-loss")
+    out = subprocess.run(command, capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
 
