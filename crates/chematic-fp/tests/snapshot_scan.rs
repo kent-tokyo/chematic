@@ -770,3 +770,41 @@ fn portable_snapshot_roundtrips_profiles_and_rejects_unknown_algorithm_epochs() 
         assert!(PreparedFingerprintIndex::read_snapshot(data.as_slice(), 6).is_err());
     }
 }
+
+#[test]
+fn migration_verifies_legacy_input_before_writing_and_preserves_search() {
+    use chematic_fp::search::{inspect_snapshot_header, migrate_legacy_snapshot};
+    let (index, source) = snapshot(FpType::Ecfp4);
+    let mut output = Vec::new();
+    migrate_legacy_snapshot(source.as_slice(), &mut output, 7).unwrap();
+    assert_eq!(
+        inspect_snapshot_header(output.as_slice())
+            .unwrap()
+            .format_version,
+        2
+    );
+    let restored = PreparedFingerprintIndex::read_snapshot(output.as_slice(), 7).unwrap();
+    for query in [chematic_fp::ecfp4(&molecules()[0]), BitVec2048::new()] {
+        for threshold in [0.0, 0.3, 0.7, 1.0] {
+            assert_eq!(
+                index.search_fp_threshold(&query, threshold, 7),
+                restored.search_fp_threshold(&query, threshold, 7)
+            );
+        }
+    }
+    let mut damaged = source.clone();
+    let end = damaged.len() - 1;
+    damaged[end] ^= 1;
+    for invalid in [
+        damaged.as_slice(),
+        &source[..source.len() - 1],
+        output.as_slice(),
+    ] {
+        let mut destination = Vec::new();
+        assert!(migrate_legacy_snapshot(invalid, &mut destination, 7).is_err());
+        assert!(destination.is_empty());
+    }
+    let mut destination = Vec::new();
+    assert!(migrate_legacy_snapshot(source.as_slice(), &mut destination, 6).is_err());
+    assert!(destination.is_empty());
+}

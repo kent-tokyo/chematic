@@ -83,6 +83,32 @@ pub fn inspect_snapshot_header<R: Read>(mut input: R) -> io::Result<SnapshotHead
     })
 }
 
+/// Verify and migrate a compatible CHFPIDX1 stream to CHFPIDX2.
+///
+/// The legacy input must have been produced by this exact crate version, since
+/// CHFPIDX1 does not contain an algorithm epoch. Reads and validates the whole
+/// source before writing any output. The destination may be partially written
+/// if writing fails; callers publishing files should use an atomic replacement.
+/// Memory use is proportional to the number of fingerprints. External IDs and
+/// molecules are not included in either format.
+pub fn migrate_legacy_snapshot<R: Read, W: Write>(
+    mut input: R,
+    output: W,
+    max_entries: usize,
+) -> io::Result<()> {
+    let mut magic = [0; 8];
+    input.read_exact(&mut magic)?;
+    if &magic != MAGIC {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "expected CHFPIDX1 legacy snapshot",
+        ));
+    }
+    let stream = std::io::Cursor::new(magic).chain(input);
+    let index = PreparedFingerprintIndex::read_snapshot(stream, max_entries)?;
+    index.write_portable_snapshot(output)
+}
+
 fn profile_id(profile: FpType) -> u8 {
     match profile {
         FpType::Ecfp4 => 0,
@@ -201,7 +227,27 @@ impl PreparedFingerprintIndex {
         write_hashed(&mut out, &mut hash, &ALGORITHM_EPOCH_1_3_9.to_le_bytes())?;
         write_hashed(&mut out, &mut hash, &count.to_le_bytes())?;
         for fp in &self.fingerprints {
-            write_hashed(&mut out, &mut hash, &fp.to_le_bytes())?;
+            let bits = fp.popcount();
+            if bits <= 127 {
+                // Sparse encoding stores sorted little-endian u16 bit positions.
+                let mut encoded = [0u8; 256];
+                encoded[0] = 1;
+                encoded[1] = bits as u8;
+                let mut end = 2;
+                for (byte_index, &byte) in fp.to_le_bytes().iter().enumerate() {
+                    let mut remaining = byte;
+                    while remaining != 0 {
+                        let bit = byte_index * 8 + remaining.trailing_zeros() as usize;
+                        encoded[end..end + 2].copy_from_slice(&(bit as u16).to_le_bytes());
+                        end += 2;
+                        remaining &= remaining - 1;
+                    }
+                }
+                write_hashed(&mut out, &mut hash, &encoded[..end])?;
+            } else {
+                write_hashed(&mut out, &mut hash, &[0])?;
+                write_hashed(&mut out, &mut hash, &fp.to_le_bytes())?;
+            }
         }
         out.write_all(&hash.finalize())
     }
@@ -231,14 +277,19 @@ impl PreparedFingerprintIndex {
     /// Read and verify a snapshot file under the caller's entry limit.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn load_snapshot_file(path: &std::path::Path, max_entries: usize) -> io::Result<Self> {
-        let file = std::fs::File::open(path)?;
+        use std::io::{Seek, SeekFrom};
+        let mut file = std::fs::File::open(path)?;
         let metadata = file.metadata()?;
         // Reject impossible declared counts before reserving memory. The
         // shortest header has an empty version; actual snapshots are longer.
         // Non-regular files retain stream semantics and the caller's limit.
         let limit = if metadata.is_file() {
             const MIN_OVERHEAD: u64 = 8 + 1 + 1 + 8 + 32;
-            let possible = metadata.len().saturating_sub(MIN_OVERHEAD) / 256;
+            let mut magic = [0u8; 8];
+            file.read_exact(&mut magic)?;
+            file.seek(SeekFrom::Start(0))?;
+            let minimum_entry_bytes = if &magic == PORTABLE_MAGIC { 2 } else { 256 };
+            let possible = metadata.len().saturating_sub(MIN_OVERHEAD) / minimum_entry_bytes;
             max_entries.min(usize::try_from(possible).unwrap_or(usize::MAX))
         } else {
             max_entries
@@ -301,8 +352,60 @@ impl PreparedFingerprintIndex {
         let mut fingerprints = Vec::new();
         let mut popcounts = Vec::new();
         for _ in 0..count {
-            let mut bytes = [0u8; 256];
-            read_hashed(&mut input, &mut hash, &mut bytes)?;
+            let fp = if portable {
+                let mut tag = [0u8; 1];
+                read_hashed(&mut input, &mut hash, &mut tag)?;
+                match tag[0] {
+                    0 => {
+                        let mut bytes = [0u8; 256];
+                        read_hashed(&mut input, &mut hash, &mut bytes)?;
+                        let mut words = [0u64; 32];
+                        for (word, chunk) in words.iter_mut().zip(bytes.as_chunks::<8>().0) {
+                            *word = u64::from_le_bytes(*chunk);
+                        }
+                        BitVec2048::from_words(words)
+                    }
+                    1 => {
+                        read_hashed(&mut input, &mut hash, &mut tag)?;
+                        if tag[0] > 127 {
+                            return Err(io::Error::new(
+                                io::ErrorKind::InvalidData,
+                                "invalid sparse fingerprint length",
+                            ));
+                        }
+                        let mut fp = BitVec2048::new();
+                        let mut previous = None;
+                        for _ in 0..tag[0] {
+                            let mut value = [0u8; 2];
+                            read_hashed(&mut input, &mut hash, &mut value)?;
+                            let bit = usize::from(u16::from_le_bytes(value));
+                            if bit >= 2048 || previous.is_some_and(|p| bit <= p) {
+                                return Err(io::Error::new(
+                                    io::ErrorKind::InvalidData,
+                                    "invalid sparse fingerprint position",
+                                ));
+                            }
+                            fp.set(bit);
+                            previous = Some(bit);
+                        }
+                        fp
+                    }
+                    _ => {
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidData,
+                            "unknown fingerprint encoding",
+                        ));
+                    }
+                }
+            } else {
+                let mut bytes = [0u8; 256];
+                read_hashed(&mut input, &mut hash, &mut bytes)?;
+                let mut words = [0u64; 32];
+                for (word, chunk) in words.iter_mut().zip(bytes.as_chunks::<8>().0) {
+                    *word = u64::from_le_bytes(*chunk);
+                }
+                BitVec2048::from_words(words)
+            };
             // Reserve only after the corresponding input arrives, so a short
             // stream cannot cause an allocation based solely on its header.
             if fingerprints.len() == fingerprints.capacity() {
@@ -317,11 +420,6 @@ impl PreparedFingerprintIndex {
                     .try_reserve(chunk)
                     .map_err(|_| io::Error::other("cannot allocate popcounts"))?;
             }
-            let mut words = [0u64; 32];
-            for (word, chunk) in words.iter_mut().zip(bytes.as_chunks::<8>().0) {
-                *word = u64::from_le_bytes(*chunk);
-            }
-            let fp = BitVec2048::from_words(words);
             popcounts.push(fp.popcount());
             fingerprints.push(fp);
         }
@@ -574,5 +672,52 @@ mod tests {
                 .is_err()
         );
         assert_eq!(std::fs::read(&path).unwrap(), original);
+    }
+    #[test]
+    fn portable_sparse_and_dense_encodings_round_trip_and_validate() {
+        let mut index = PreparedFingerprintIndex::new(&[], FpType::Ecfp4);
+        for bits in [0usize, 1, 127, 128, 2048] {
+            let mut fp = BitVec2048::new();
+            for bit in 0..bits {
+                fp.set(bit);
+            }
+            index.push_fingerprint(fp);
+        }
+        let mut bytes = Vec::new();
+        index.write_portable_snapshot(&mut bytes).unwrap();
+        let restored = PreparedFingerprintIndex::read_snapshot(bytes.as_slice(), 5).unwrap();
+        assert_eq!(restored.fingerprints, index.fingerprints);
+        // Two bytes for the empty fingerprint, four for one bit, 256 for
+        // 127 bits, and 257 bytes for each dense fingerprint.
+        let header_len = 8 + 1 + env!("CARGO_PKG_VERSION").len() + 1 + 4 + 8;
+        assert_eq!(bytes.len(), header_len + 2 + 4 + 256 + 257 + 257 + 32);
+        let file = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(file.path(), &bytes).unwrap();
+        assert_eq!(
+            PreparedFingerprintIndex::load_snapshot_file(file.path(), 5)
+                .unwrap()
+                .fingerprints,
+            index.fingerprints
+        );
+        assert!(PreparedFingerprintIndex::load_snapshot_file(file.path(), 4).is_err());
+        let mut bad_tag = bytes.clone();
+        bad_tag[header_len] = 2;
+        assert!(PreparedFingerprintIndex::read_snapshot(bad_tag.as_slice(), 5).is_err());
+        let mut bad_count = bytes.clone();
+        bad_count[header_len + 1] = 128;
+        assert!(PreparedFingerprintIndex::read_snapshot(bad_count.as_slice(), 5).is_err());
+        let mut bad_position = bytes.clone();
+        // Second entry has one bit; its position must be below 2048.
+        bad_position[header_len + 4] = 0xff;
+        bad_position[header_len + 5] = 0xff;
+        assert!(PreparedFingerprintIndex::read_snapshot(bad_position.as_slice(), 5).is_err());
+        let mut bad_order = bytes.clone();
+        let third = header_len + 2 + 4;
+        bad_order[third + 4] = 0;
+        bad_order[third + 5] = 0;
+        assert!(PreparedFingerprintIndex::read_snapshot(bad_order.as_slice(), 5).is_err());
+        for end in 0..bytes.len() {
+            assert!(PreparedFingerprintIndex::read_snapshot(&bytes[..end], 5).is_err());
+        }
     }
 }

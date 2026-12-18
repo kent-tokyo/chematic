@@ -49,7 +49,10 @@ The number excludes heap allocations and is not a portable ABI guarantee.
 It records the format marker, producer version, fingerprint profile and an
 algorithm compatibility epoch separately. `read_snapshot` accepts this format
 only when the profile and algorithm epoch are supported, and verifies the full
-checksum and end of stream. The epoch identifies the 1.3.9 profile algorithms.
+checksum and end of stream. Each fingerprint chooses a sparse encoding for at
+most 127 set bits or a dense encoding otherwise. Sparse entries store strictly
+increasing bit positions and are validated before use. Compression reduces disk
+space for sparse fingerprints; the current reader expands them in memory. The epoch identifies the 1.3.9 profile algorithms.
 When a change affects generated bits or their interpretation, the epoch must
 change and compatibility must be re-established with reference fixtures.
 A checksum detects accidental corruption, not malicious replacement.
@@ -60,3 +63,21 @@ scans and Python's index envelope do not support CHFPIDX2. CHFPIDX1 snapshots
 remain bound to their exact producer version. Reading an old snapshot and
 writing a new one requires a version that can safely read the original; this
 does not infer compatibility from an unverified version string.
+
+Rust callers can convert a CHFPIDX1 stream from the current crate version using
+`chematic_fp::search::migrate_legacy_snapshot(input, output, max_entries)`.
+The function verifies the complete input before writing the destination and
+preserves input-order fingerprint IDs. It does not migrate Python metadata or
+external IDs. For a file destination, write to a temporary file and replace the
+original only after successful completion and validation.
+
+The example tool provides a no-overwrite file workflow:
+
+```sh
+cargo run -p chematic-fp --example migrate_fingerprint_snapshot -- old.idx new.idx 1000000
+```
+
+The destination must not already exist. The example writes a temporary file in
+the destination directory, syncs it, and publishes it only after conversion.
+It does not sync the destination directory for power-loss durability. Confirm
+search equivalence and preserve the old file before switching consumers.
