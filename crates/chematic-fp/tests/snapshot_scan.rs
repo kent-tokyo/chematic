@@ -674,3 +674,42 @@ fn incompatible_snapshot_errors_identify_both_versions() {
         assert!(message.contains("rebuild"));
     }
 }
+
+#[test]
+fn snapshot_header_diagnostics_are_bounded_and_unverified() {
+    use chematic_fp::search::inspect_snapshot_header;
+    let (_, data) = snapshot(FpType::Ecfp4);
+    let mut cursor = Cursor::new(&data);
+    let info = inspect_snapshot_header(&mut cursor).unwrap();
+    assert_eq!(info.format_version, 1);
+    assert_eq!(info.producer_version, env!("CARGO_PKG_VERSION"));
+    assert_eq!(info.profile, FpType::Ecfp4);
+    assert_eq!(info.entries, 7);
+    assert!(info.version_compatible);
+    assert_eq!(
+        cursor.position() as usize,
+        8 + 1 + info.producer_version.len() + 1 + 8
+    );
+    // Header inspection does not claim to validate trailing data or checksum.
+    let header_len = cursor.position() as usize;
+    assert_eq!(inspect_snapshot_header(&data[..header_len]).unwrap(), info);
+    for end in 0..header_len {
+        assert!(
+            inspect_snapshot_header(&data[..end]).is_err(),
+            "truncated at {end}"
+        );
+    }
+    let mut other = data.clone();
+    other[9] = b'X';
+    assert!(
+        !inspect_snapshot_header(other.as_slice())
+            .unwrap()
+            .version_compatible
+    );
+    let mut unknown_profile = data.clone();
+    unknown_profile[9 + info.producer_version.len()] = 255;
+    assert!(inspect_snapshot_header(unknown_profile.as_slice()).is_err());
+    let mut invalid_utf8 = data.clone();
+    invalid_utf8[9] = 255;
+    assert!(inspect_snapshot_header(invalid_utf8.as_slice()).is_err());
+}

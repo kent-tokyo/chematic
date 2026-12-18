@@ -7,6 +7,63 @@ use super::{BitVec2048, FpType, PopulationSortedFingerprintIndex, PreparedFinger
 
 const MAGIC: &[u8; 8] = b"CHFPIDX1";
 
+/// Unverified metadata declared in a CHFPIDX1 snapshot header.
+///
+/// Header inspection does not validate the checksum or read fingerprint data.
+/// Do not trust these values until the complete snapshot has been verified.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SnapshotHeader {
+    /// On-disk encoding version, independent of the package version.
+    pub format_version: u8,
+    /// Version of the crate that created this legacy snapshot.
+    pub producer_version: String,
+    /// Declared fingerprint profile. Query fingerprints must use the same profile.
+    pub profile: FpType,
+    /// Number of fingerprints declared in the header.
+    pub entries: u64,
+    /// Whether the current reader accepts the declared producer version.
+    /// A true value does not mean that the file is valid or authenticated.
+    pub version_compatible: bool,
+}
+
+/// Inspect the header of a legacy fingerprint snapshot without allocating index data.
+///
+/// Consumes only the header from `input`. The returned data is unverified and
+/// must not be used as evidence that the file is complete, uncorrupted, or safe.
+/// Complete verification is performed by `PreparedFingerprintIndex::read_snapshot`.
+pub fn inspect_snapshot_header<R: Read>(mut input: R) -> io::Result<SnapshotHeader> {
+    let mut magic = [0; 8];
+    input.read_exact(&mut magic)?;
+    if &magic != MAGIC {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid fingerprint snapshot magic",
+        ));
+    }
+    let mut byte = [0; 1];
+    input.read_exact(&mut byte)?;
+    let mut version = vec![0; byte[0] as usize];
+    input.read_exact(&mut version)?;
+    let version_compatible = version == env!("CARGO_PKG_VERSION").as_bytes();
+    let producer_version = String::from_utf8(version).map_err(|_| {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid snapshot producer version",
+        )
+    })?;
+    input.read_exact(&mut byte)?;
+    let profile = profile_from_id(byte[0])?;
+    let mut count = [0; 8];
+    input.read_exact(&mut count)?;
+    Ok(SnapshotHeader {
+        format_version: 1,
+        producer_version,
+        profile,
+        entries: u64::from_le_bytes(count),
+        version_compatible,
+    })
+}
+
 fn profile_id(profile: FpType) -> u8 {
     match profile {
         FpType::Ecfp4 => 0,

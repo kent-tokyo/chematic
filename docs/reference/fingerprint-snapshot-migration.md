@@ -29,3 +29,16 @@ positions and external ID mapping as well. A successful round trip only proves
 that the new index is internally consistent. It does not establish that two
 versions generate identical fingerprints. Never edit the saved version string
 to bypass compatibility checks.
+
+Rust callers can inspect a raw `CHFPIDX1` fingerprint snapshot header with
+`chematic_fp::search::inspect_snapshot_header`. It reports the format version,
+producer version, profile, entry count and whether the current reader accepts
+the producer version. This reads only the header. It does not verify the
+checksum, complete contents, provenance, or Python's `CHPYIDX1` envelope.
+Load the complete snapshot with the appropriate API before trusting it.
+
+To monitor the inline Rust `Molecule` size for a specific build target, record
+`rustc --version`, target, features and the output of
+`cargo run -p chematic-core --example check_molecule_size`. Passing a previously
+measured byte count as the sole argument makes the example fail when it changes.
+The number excludes heap allocations and is not a portable ABI guarantee.
