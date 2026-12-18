@@ -34,6 +34,23 @@ pub enum TrajectoryFormat {
 }
 
 impl TrajectoryFormat {
+    /// Detect XTC, TRR or DCD from the file header. This identifies a format,
+    /// but full validation remains the reader's responsibility.
+    /// DCD detection accepts the CORD header and both byte orders.
+    pub fn detect(prefix: &[u8]) -> Option<Self> {
+        let first: [u8; 4] = prefix.get(..4)?.try_into().ok()?;
+        match i32::from_be_bytes(first) {
+            1995 => Some(Self::Xtc),
+            1993 => Some(Self::Trr),
+            _ if (i32::from_le_bytes(first) == 84 || i32::from_be_bytes(first) == 84)
+                && prefix.get(4..8) == Some(b"CORD".as_slice()) =>
+            {
+                Some(Self::Dcd)
+            }
+            _ => None,
+        }
+    }
+
     /// `"xtc"`, `"trr"` or `"dcd"` (case-insensitive).
     pub fn parse(name: &str) -> Option<Self> {
         match name.to_ascii_lowercase().as_str() {

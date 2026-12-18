@@ -92,6 +92,33 @@ impl<R: Read> FrameReader<R> {
     }
 }
 
+/// Detect a supported binary trajectory from its header and construct a
+/// streaming reader. The input may be non-seekable; the inspected bytes are
+/// replayed to the decoder. Detection does not validate the complete file.
+pub fn open_detected<R: Read>(
+    mut input: R,
+    limits: StreamLimits,
+    dcd_angles: impl Into<DcdCellConvention>,
+) -> Result<
+    (
+        TrajectoryFormat,
+        FrameReader<std::io::Chain<Cursor<Vec<u8>>, R>>,
+    ),
+    String,
+> {
+    let mut prefix = [0u8; 8];
+    input
+        .read_exact(&mut prefix)
+        .map_err(|e| format!("trajectory header: {e}"))?;
+    let format = TrajectoryFormat::detect(&prefix)
+        .ok_or_else(|| "unrecognized trajectory header".to_owned())?;
+    let replay = Cursor::new(prefix.to_vec()).chain(input);
+    Ok((
+        format,
+        FrameReader::new(replay, format, limits, dcd_angles)?,
+    ))
+}
+
 impl<R: Read> Iterator for FrameReader<R> {
     type Item = Result<Frame, String>;
     fn next(&mut self) -> Option<Self::Item> {

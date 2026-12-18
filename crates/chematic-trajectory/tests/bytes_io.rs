@@ -179,3 +179,53 @@ fn dcd_refuses_rotated_cell_but_keeps_standard_triclinic_cell() {
     mirrored[0].cell = Some([[10., 0., 0.], [0., -20., 0.], [0., 0., 30.]]);
     assert!(write_frames(&mirrored, TrajectoryFormat::Dcd, &settings, &limits).is_err());
 }
+
+#[test]
+fn detects_and_streams_binary_formats_without_losing_header() {
+    use chematic_trajectory::stream::{StreamLimits, open_detected};
+    use std::io::Cursor;
+    let original = frames(3, false);
+    for format in [
+        TrajectoryFormat::Xtc,
+        TrajectoryFormat::Trr,
+        TrajectoryFormat::Dcd,
+    ] {
+        let bytes = write_frames(
+            &original,
+            format,
+            &TrajectoryWriteSettings::default(),
+            &TrajectoryLimits::default(),
+        )
+        .unwrap();
+        assert_eq!(TrajectoryFormat::detect(&bytes), Some(format));
+        let (detected, reader) = open_detected(
+            Cursor::new(bytes),
+            StreamLimits::default(),
+            CellAngles::Cosines,
+        )
+        .unwrap();
+        assert_eq!(detected, format);
+        let decoded: Vec<_> = reader.collect::<Result<_, _>>().unwrap();
+        assert_eq!(decoded.len(), original.len());
+        for (expected, actual) in original.iter().zip(decoded.iter()) {
+            close(&expected.positions, &actual.positions, 0.006);
+        }
+    }
+    assert_eq!(TrajectoryFormat::detect(b"garbage!"), None);
+    assert_eq!(
+        TrajectoryFormat::detect(&[84, 0, 0, 0, b'C', b'O', b'R', b'D']),
+        Some(TrajectoryFormat::Dcd)
+    );
+    assert_eq!(
+        TrajectoryFormat::detect(&[0, 0, 0, 84, b'C', b'O', b'R', b'D']),
+        Some(TrajectoryFormat::Dcd)
+    );
+    assert!(
+        open_detected(
+            Cursor::new(b"short"),
+            StreamLimits::default(),
+            CellAngles::Cosines
+        )
+        .is_err()
+    );
+}
