@@ -387,6 +387,40 @@ mod stereo3d_numeric_guard_tests {
     }
 
     #[test]
+    fn all_neighbor_orders_reject_a_scaled_nearly_planar_center() {
+        for mirror in [-1.0, 1.0] {
+            let coords = Coords3D {
+                points: vec![
+                    Point3::new(5000.0, -7000.0, 3000.0),
+                    Point3::new(6000.0, -7000.0, 3000.0),
+                    Point3::new(5000.0, -6000.0, 3000.0),
+                    Point3::new(4000.0, -7000.0, 3000.0 + mirror * 1e-5),
+                    Point3::new(5000.0, -8000.0, 3000.0 - mirror * 1e-5),
+                ],
+            };
+            for a in 1..=4 {
+                for b in 1..=4 {
+                    for c in 1..=4 {
+                        for d in 1..=4 {
+                            if [a, b, c, d]
+                                .iter()
+                                .enumerate()
+                                .any(|(i, x)| [a, b, c, d][..i].contains(x))
+                            {
+                                continue;
+                            }
+                            assert_eq!(
+                                tetrahedral_chirality_from_3d(&[a, b, c, d], AtomIdx(0), &coords),
+                                None
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn tetrahedral_parity_rejects_nonfinite_volume_and_near_planar_geometry() {
         let order = [1, 2, 3, STEREO_H_SENTINEL];
         let coords = |scale: f64, height: f64| Coords3D {
