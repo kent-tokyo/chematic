@@ -8898,3 +8898,8 @@ def ipc_exact_coefficients(mol: Mol) -> Optional[list[int]]:
 def ipc_exact(mol: Mol) -> Optional[tuple[float, float]]:
     """``(Ipc, AvgIpc)`` from the exact integer characteristic polynomial."""
     ...
+
+
+def isotope_catalog(atomic_number: int) -> list[tuple[int, float, float | None]]:
+    """Nuclide mass number, mass in Da and natural abundance fraction or None."""
+    ...
