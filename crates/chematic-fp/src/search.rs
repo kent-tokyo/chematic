@@ -650,6 +650,27 @@ impl PopulationSortedFingerprintIndex {
         // then eliminate candidates without reading their full fingerprints.
         let query_fold = ((threshold >= 0.7 || adaptive_heap) && !self.parity_folds.is_empty())
             .then(|| query_fp.parity_fold_128());
+        macro_rules! score_candidate {
+            ($index:expr, $population:expr, $minimum:expr) => {{
+                let intersection = query_fp.intersection_popcount(&self.fingerprints[$index]);
+                if intersection >= $minimum {
+                    let score = popcount_tanimoto(intersection, query_count, $population);
+                    if score >= threshold {
+                        let hit = (self.original_indices[$index], score);
+                        if use_heap {
+                            let hit = HeapHit(hit);
+                            if heap.len() < k {
+                                heap.push(hit);
+                            } else if hit < *heap.peek().expect("nonzero k") {
+                                *heap.peek_mut().expect("nonzero k") = hit;
+                            }
+                        } else {
+                            scores.push(hit);
+                        }
+                    }
+                }
+            }};
+        }
         for population in lo..=hi {
             // Compute the smallest passing intersection once per population,
             // using the same floating-point score as the final result.
@@ -663,12 +684,30 @@ impl PopulationSortedFingerprintIndex {
             // |query XOR candidate| is the sum of their populations minus
             // twice their intersection. Use the same inclusive cutoff here.
             let mut max_distance = query_count + population - 2 * min_intersection;
-            for i in self.offsets[population as usize]..self.offsets[population as usize + 1] {
+            let range = self.offsets[population as usize]..self.offsets[population as usize + 1];
+            if !adaptive_heap {
+                // The cutoff is fixed for this bucket. Keep the parity choice
+                // outside the hot loop for high-threshold and all-hit queries.
+                let population_fold = query_fold.filter(|_| max_distance < 128);
+                for i in range {
+                    if let Some(query_fold) = population_fold {
+                        let [a, b] = self.parity_folds[i];
+                        let lower_bound =
+                            (query_fold[0] ^ a).count_ones() + (query_fold[1] ^ b).count_ones();
+                        if lower_bound > max_distance {
+                            continue;
+                        }
+                    }
+                    score_candidate!(i, population, min_intersection);
+                }
+                continue;
+            }
+            for i in range {
                 // Refresh periodically rather than for each fingerprint. A
                 // stale bound is only weaker and never drops a valid result.
                 // Keep the cutoff inclusive so tied scores can replace a hit
                 // with a larger original ID.
-                if adaptive_heap && i % 64 == 0 && heap.len() == k {
+                if i % 64 == 0 && heap.len() == k {
                     let cutoff = threshold.max(heap.peek().expect("full heap").0.1);
                     min_intersection = min_passing_intersection(query_count, population, cutoff);
                     if min_intersection > query_count.min(population) {
@@ -684,26 +723,7 @@ impl PopulationSortedFingerprintIndex {
                         continue;
                     }
                 }
-                let fp = &self.fingerprints[i];
-                let intersection = query_fp.intersection_popcount(fp);
-                if intersection < min_intersection {
-                    continue;
-                }
-                let score = popcount_tanimoto(intersection, query_count, population);
-                if score < threshold {
-                    continue;
-                }
-                let hit = (self.original_indices[i], score);
-                if use_heap {
-                    let hit = HeapHit(hit);
-                    if heap.len() < k {
-                        heap.push(hit);
-                    } else if hit < *heap.peek().expect("nonzero k") {
-                        *heap.peek_mut().expect("nonzero k") = hit;
-                    }
-                } else {
-                    scores.push(hit);
-                }
+                score_candidate!(i, population, min_intersection);
             }
         }
         if use_heap {

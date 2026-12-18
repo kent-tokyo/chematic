@@ -23,14 +23,15 @@ Subcommands (run in this order):
              HDF5 (``create_db_file``). RDKit has no persistent index.
 ``run``      Fresh worker process per arm and block, page cache dropped
              before each worker when ``sudo -n`` is available. Each worker
-             reports: cold first answer (from before ``import`` through index
-             load and the first query), warm per-query latency on one thread
+             reports: fresh-process first answer (from before ``import``
+             through index load and the first query), per-query latency on one thread
              at every threshold, total time for all queries with 1/2/4…
              threads, peak RSS, and hit-list differences from the referee.
 ``report``   Medians over blocks; ``summary.json`` and a Markdown table.
 
 Timing covers query fingerprinting, the search and Python result creation
-with every hit returned. Each RDKit search is one ``BulkTanimotoSimilarity``
+with every hit returned. Page-cache state is recorded separately; an undropped
+cache must not be interpreted as a cold-disk result. Each RDKit search is one ``BulkTanimotoSimilarity``
 call plus a NumPy threshold filter; its cold path parses and fingerprints the
 database because RDKit has no on-disk index.
 """
@@ -55,6 +56,12 @@ from pathlib import Path
 THRESHOLDS = (0.3, 0.5, 0.7, 0.9, 0.99, 1.0)
 ARMS = ("chematic", "fpsim2", "rdkit")
 FP_BYTES = 256
+
+
+def peak_rss_kib():
+    """Normalize getrusage's bytes on macOS and KiB on Linux to KiB."""
+    value = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return value // 1024 if sys.platform == "darwin" else value
 
 
 def rdkit_fp_bytes(smiles_list):
@@ -182,6 +189,10 @@ def expected_mask(c, pop, b, t):
 
 
 def build(a):
+    if a.build_threads is None or a.build_threads < 1:
+        raise ValueError("build threads must be positive")
+    if a.portable and a.arm != "chematic":
+        raise ValueError("portable snapshots are only supported by the chematic arm")
     queries, meta = load_dataset(a.out)
     n = meta["db_rows"]
     t = time.perf_counter()
@@ -190,16 +201,20 @@ def build(a):
         import chematic
         db = (a.out / "db.smi").read_text().splitlines()
         index = chematic.PreparedFingerprintIndex.from_smiles(
-            db, fp="rdkit_ecfp4", population_sorted=True, threads=os.cpu_count())
+            db, fp="rdkit_ecfp4", population_sorted=True, threads=a.build_threads)
         rec["index_s"] = time.perf_counter() - t
         rec["failed_rows"] = len(index.failed_indices())
         del db
         t2 = time.perf_counter()
-        index.save_snapshot(a.out / "chematic.snap", max_metadata_bytes=1 << 34)
+        if a.portable:
+            index.save_snapshot(a.out / "chematic.snap", portable=True, max_metadata_bytes=1 << 34)
+        else:
+            index.save_snapshot(a.out / "chematic.snap", max_metadata_bytes=1 << 34)
         rec["save_s"] = time.perf_counter() - t2
         rec["file_bytes"] = (a.out / "chematic.snap").stat().st_size
         rec["version"] = chematic.__version__
-        rec["build_threads"] = os.cpu_count()
+        rec["build_threads"] = a.build_threads
+        rec["portable"] = a.portable
     elif a.arm == "fpsim2":
         import importlib.metadata
         from FPSim2.io import create_db_file
@@ -215,12 +230,14 @@ def build(a):
     else:
         raise ValueError("only chematic and fpsim2 have a persistent index")
     rec["build_s"] = time.perf_counter() - t
-    rec["peak_rss_kib"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    rec["peak_rss_kib"] = peak_rss_kib()
     (a.out / f"build-{a.arm}.json").write_text(json.dumps(rec, indent=1))
     print(json.dumps(rec))
 
 
 def worker(a):
+    if a.snapshot is not None and a.arm != "chematic":
+        raise ValueError("a snapshot path is only supported by the chematic arm")
     queries, meta = load_dataset(a.out)
     n = meta["db_rows"]
     rec = {"arm": a.arm, "block": a.block, "rows": n,
@@ -233,7 +250,7 @@ def worker(a):
         rec["import_s"] = time.perf_counter() - t_import
         t = time.perf_counter()
         index = chematic.PreparedFingerprintIndex.load_snapshot(
-            a.out / "chematic.snap", max_entries=n, max_metadata_bytes=1 << 34)
+            a.snapshot or a.out / "chematic.snap", max_entries=n, max_metadata_bytes=1 << 34)
         rec["load_s"] = time.perf_counter() - t
         rec["version"] = chematic.__version__
 
@@ -305,7 +322,7 @@ def worker(a):
                 lanes.append({"threads": threads, "threshold": thr, "queries": len(smiles),
                               "total_s": time.perf_counter() - t, "hits": sum(counts)})
     rec["thread_lanes"] = lanes
-    rec["peak_rss_kib"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    rec["peak_rss_kib"] = peak_rss_kib()
     rec["exactness"] = grade(a.out, queries, n, hits_by)
     print(json.dumps(rec, allow_nan=False))
 
@@ -315,14 +332,19 @@ def grade(out, queries, n, hits_by):
     import numpy as np
     pop = np.load(out / "ref" / "pop.npy")
     qpop = json.loads((out / "ref" / "query_pop.json").read_text())
-    result = {str(t): {"missing": 0, "extra": 0, "queries_differing": 0, "boundary_rows": 0} for t in THRESHOLDS}
+    result = {str(t): {"missing": 0, "extra": 0, "duplicates": 0, "invalid_ids": 0,
+                       "queries_differing": 0, "boundary_rows": 0} for t in THRESHOLDS}
     for i in range(len(queries)):
         c = np.load(out / "ref" / f"q{i}.npy")
         for thr in THRESHOLDS:
             mask = expected_mask(c, pop, qpop[i], thr)
             got = np.zeros(n, dtype=bool)
             ids = np.asarray(hits_by[(i, thr)], dtype=np.int64)
-            got[ids] = True
+            valid = ids[(ids >= 0) & (ids < n)]
+            invalid = len(ids) - len(valid)
+            unique = np.unique(valid)
+            duplicates = len(valid) - len(unique)
+            got[unique] = True
             missing = int((mask & ~got).sum())
             extra = int((got & ~mask).sum())
             union = pop.astype(np.int64) + qpop[i] - c
@@ -330,12 +352,16 @@ def grade(out, queries, n, hits_by):
             r = result[str(thr)]
             r["missing"] += missing
             r["extra"] += extra
-            r["queries_differing"] += bool(missing or extra)
+            r["duplicates"] += duplicates
+            r["invalid_ids"] += invalid
+            r["queries_differing"] += bool(missing or extra or duplicates or invalid)
             r["boundary_rows"] += boundary
     return result
 
 
 def drop_caches():
+    if sys.platform != "linux":
+        return False
     res = subprocess.run(["sudo", "-n", "sh", "-c", "sync; echo 3 > /proc/sys/vm/drop_caches"],
                          capture_output=True)
     return res.returncode == 0
@@ -356,8 +382,9 @@ def run(a):
             rec = json.loads(res.stdout.strip().splitlines()[-1])
             rec["page_cache_dropped"] = cold
             out.append(rec)
-            ex = sum(v["missing"] + v["extra"] for v in rec["exactness"].values())
-            print(f"block {block} {arm}: cold {rec['cold_first_answer_s']:.2f}s load {rec['load_s']:.2f}s "
+            ex = sum(v["missing"] + v["extra"] + v["duplicates"] + v["invalid_ids"]
+                     for v in rec["exactness"].values())
+            print(f"block {block} {arm}: startup-to-first {rec['cold_first_answer_s']:.2f}s load {rec['load_s']:.2f}s "
                   f"first {rec['first_query_ms']:.1f}ms rss {rec['peak_rss_kib'] / 1048576:.2f}GiB "
                   f"diff-vs-exact {ex}", flush=True)
     (a.out / "raw.json").write_text(json.dumps(out, allow_nan=False))
@@ -399,14 +426,15 @@ def report(a):
         summary["arms"][arm] = s
     (a.out / "summary.json").write_text(json.dumps(summary, indent=1, allow_nan=False))
     print(f"### {meta['db_rows']:,} rows, {len(queries)} queries\n")
-    print("| Arm | Version | Index build s | Index file MB | Cold first answer s | Peak RSS GiB | "
+    print("| Arm | Version | Index build s | Index file MB | First answer s | Peak RSS GiB | "
           + " | ".join(f"{t} med/p95 ms" for t in THRESHOLDS) + " | Hit-ID diffs vs exact |")
     print("|---|---|---:|---:|---:|---:|" + "---:|" * len(THRESHOLDS) + "---:|")
     for arm, s in summary["arms"].items():
         b = builds.get(arm, {})
         lat = " | ".join(f"{s['latency_ms'][str(t)]['median']:.2f} / {s['latency_ms'][str(t)]['p95']:.2f}"
                          for t in THRESHOLDS)
-        diffs = sum(v["missing"] + v["extra"] for v in s["exactness"].values())
+        diffs = sum(v["missing"] + v["extra"] + v.get("duplicates", 0)
+                    + v.get("invalid_ids", 0) for v in s["exactness"].values())
         print(f"| {arm} | {s['version']} | {b.get('build_s', s['load_s']):.1f} | "
               f"{b.get('file_bytes', 0) / 1e6:.0f} | {s['cold_first_answer_s']:.2f} | {s['peak_rss_gib']:.2f} | "
               f"{lat} | {diffs} |")
@@ -438,8 +466,11 @@ def main():
     pp.add_argument("--workers", type=int, default=os.cpu_count())
     pb = sub.add_parser("build")
     pb.add_argument("--arm", choices=("chematic", "fpsim2"), required=True)
+    pb.add_argument("--build-threads", type=int, default=os.cpu_count(), help="chematic index builder threads")
+    pb.add_argument("--portable", action="store_true", help="save opt-in portable chematic snapshot")
     pw = sub.add_parser("worker")
     pw.add_argument("--arm", choices=ARMS, required=True)
+    pw.add_argument("--snapshot", type=Path, help="optional chematic snapshot path")
     pw.add_argument("--block", type=int, default=0)
     pw.add_argument("--threads", type=int, nargs="+", default=[1])
     pr = sub.add_parser("run")

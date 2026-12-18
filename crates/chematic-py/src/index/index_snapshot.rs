@@ -249,9 +249,11 @@ pub(super) fn load(
     let metadata = read_verified_metadata(&mut file, payload_len, meta_len)?;
     file.seek(SeekFrom::Start(snapshot_len_pos + 8))
         .map_err(ioerr)?;
-    let index =
-        chematic_fp::PreparedFingerprintIndex::read_snapshot(file.take(snapshot_len), max_entries)
-            .map_err(ioerr)?;
+    let index = chematic_fp::PreparedFingerprintIndex::read_snapshot(
+        std::io::BufReader::new(file.take(snapshot_len)),
+        max_entries,
+    )
+    .map_err(ioerr)?;
     if metadata.smiles.len() != index.len()
         || !valid_mapping_parts(
             &metadata.original_indices,

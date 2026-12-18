@@ -232,10 +232,16 @@ pub(super) fn load(
     hash.update(&meta);
     hash.update(snapshot_len.to_le_bytes());
     let index = {
-        let stream = HashingReader {
-            inner: (&mut file).take(snapshot_len),
-            hash: &mut hash,
-        };
+        // Bound the buffered reader to the embedded core so prefetch cannot
+        // consume the following outer checksum or SMILES section. Hash below
+        // the buffer to update the outer digest once per block, not per bit.
+        let stream = std::io::BufReader::with_capacity(
+            64 * 1024,
+            HashingReader {
+                inner: (&mut file).take(snapshot_len),
+                hash: &mut hash,
+            },
+        );
         chematic_fp::PreparedFingerprintIndex::read_snapshot(stream, max_entries).map_err(ioerr)?
     };
     let mut expected = [0u8; 32];
