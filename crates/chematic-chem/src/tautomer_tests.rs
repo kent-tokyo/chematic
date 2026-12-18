@@ -1151,6 +1151,47 @@ mod tests {
     // ── RDKit PR #9128: E/Z stereo on exocyclic double bonds (hydrazones/imines) ──
 
     #[test]
+    fn citronellal_enol_canonicalizes_to_the_aldehyde() {
+        let expected = canonical_smiles(&parse("CC(C)=CCC[C@H](C)CC=O").unwrap());
+        for input in [
+            "CC(C)=CCC[C@H](C)/C=C/O",
+            r"CC(C)=CCC[C@H](C)/C=C\O",
+        ] {
+            let molecule = parse(input).unwrap();
+            let output = canonical_tautomer(&molecule);
+            assert_eq!(canonical_smiles(&output), expected, "{input}");
+            assert_eq!(canonical_smiles(&canonical_tautomer(&output)), expected);
+        }
+    }
+
+    #[test]
+    fn aldehyde_enol_conversion_preserves_unrelated_alkene_stereo() {
+        let input = parse("F/C=C/CC/C=C/O").unwrap();
+        let expected = parse("F/C=C/CCCC=O").unwrap();
+        assert_eq!(
+            canonical_smiles(&canonical_tautomer(&input)),
+            canonical_smiles(&expected)
+        );
+
+        // The middle slash specifies both conjugated double bonds.
+        let shared_marker = parse("F/C=C/C=C/O").unwrap();
+        assert_eq!(
+            canonical_smiles(&canonical_tautomer(&shared_marker)),
+            canonical_smiles(&shared_marker)
+        );
+        let blocked = TautomerConfig {
+            blocked_bonds: [input.bond_between(AtomIdx(5), AtomIdx(6)).unwrap().0]
+                .into_iter()
+                .collect(),
+            ..TautomerConfig::default()
+        };
+        assert_eq!(
+            canonical_smiles(&canonical_tautomer_with_config(&input, &blocked)),
+            canonical_smiles(&input)
+        );
+    }
+
+    #[test]
     fn test_hydrazone_ez_stereo_preserved_in_canonical_tautomer() {
         // E-hydrazone and Z-hydrazone are DIFFERENT compounds.
         // The tautomer search must not merge them while deduplicating forms.
