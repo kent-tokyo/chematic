@@ -139,11 +139,19 @@ pub fn embed_smiles_batch_v2(
     threads: usize,
     add_hydrogens: bool,
 ) -> Result<Vec<Result<EnsembleV2Result, SmilesBatchError>>, BatchError> {
+    if threads == 0 {
+        return Err(BatchError::ZeroThreads);
+    }
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    if threads != 1 {
+        return Err(BatchError::ThreadsUnavailable);
+    }
     let limits = chematic_smiles::SmilesParseLimits {
         max_input_bytes: 100_000,
         max_atoms: 10_000,
         max_bonds: 20_000,
     };
+    let mut molecules = Vec::with_capacity(inputs.len());
     let parsed: Vec<_> = inputs
         .iter()
         .map(|text| {
@@ -157,12 +165,9 @@ pub fn embed_smiles_batch_v2(
             if mol.atom_count() > 10_000 {
                 return Err(SmilesBatchError::AtomLimit);
             }
-            Ok(mol)
+            molecules.push(mol);
+            Ok(())
         })
-        .collect();
-    let molecules: Vec<_> = parsed
-        .iter()
-        .filter_map(|entry| entry.as_ref().ok().cloned())
         .collect();
     let mut results = embed_batch_v2(&molecules, config, threads)?.into_iter();
     Ok(parsed
@@ -191,6 +196,35 @@ mod smiles_batch_tests {
         assert_eq!(out[0].as_ref().unwrap().ensemble.mol().atom_count(), 9);
         assert!(matches!(&out[1], Err(SmilesBatchError::Parse(_))));
         assert_eq!(out[2].as_ref().unwrap().ensemble.mol().atom_count(), 3);
+        assert!(matches!(
+            embed_smiles_batch_v2(&input, &config, 0, true),
+            Err(BatchError::ZeroThreads)
+        ));
+    }
+
+    #[test]
+    fn interleaved_failures_and_configuration_errors_keep_their_positions() {
+        let input = ["C1CC", "O", "C1CC", "CCO", "C1CC"]
+            .into_iter()
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        let mut config =
+            EnsembleV2Config::new(PipelineV2Config::minimal(ForceFieldPolicy::None), 1, 42);
+        config.rmsd_threshold = -1.0;
+        let out = embed_smiles_batch_v2(&input, &config, 2, true).unwrap();
+        assert_eq!(out.len(), input.len());
+        for (i, item) in out.iter().enumerate() {
+            if i == 1 || i == 3 {
+                assert!(matches!(item, Err(SmilesBatchError::Configuration(_))));
+            } else {
+                assert!(matches!(item, Err(SmilesBatchError::Parse(_))));
+            }
+        }
+        assert!(
+            embed_smiles_batch_v2(&[], &config, 1, true)
+                .unwrap()
+                .is_empty()
+        );
         assert!(matches!(
             embed_smiles_batch_v2(&input, &config, 0, true),
             Err(BatchError::ZeroThreads)

@@ -47,31 +47,7 @@ pub(super) fn run(args: &Value) -> Result<Value, ToolCallError> {
     let count = uint("conformers", 1, 1, 10)? as usize;
     let threads = uint("threads", 1, 1, 4)? as usize;
     let seed = uint("seed", 42, 0, u32::MAX as u64)?;
-    let rms = match args.get("prune_rms") {
-        None => 0.5,
-        Some(v) => v
-            .as_f64()
-            .ok_or_else(|| ToolCallError::invalid_args("prune_rms must be a number"))?,
-    };
-    if !rms.is_finite() || !(0.0..=10.0).contains(&rms) {
-        return Err(ToolCallError::invalid_args("prune_rms must be 0..=10"));
-    }
-    let policy = match args.get("optimize") {
-        None => ForceFieldPolicy::None,
-        Some(v) => match v.as_str() {
-            Some("none") => ForceFieldPolicy::None,
-            Some("mmff94") => ForceFieldPolicy::Mmff94BondAngleStrict,
-            Some("uff") => ForceFieldPolicy::UffOnly,
-            Some("mmff94_uff_fallback") => ForceFieldPolicy::Mmff94WithUffFallback,
-            _ => return Err(ToolCallError::invalid_args("unknown optimize policy")),
-        },
-    };
-    let add_h = match args.get("add_hydrogens") {
-        None => true,
-        Some(v) => v
-            .as_bool()
-            .ok_or_else(|| ToolCallError::invalid_args("add_hydrogens must be boolean"))?,
-    };
+    let (rms, policy, add_h) = execution_options(args)?;
     // Limit molecule size before invoking the ensemble generator, and isolate
     // malformed inputs. This is a parse limit, not a chemistry success claim.
     let limits = chematic_smiles::SmilesParseLimits {
@@ -106,50 +82,7 @@ pub(super) fn run(args: &Value) -> Result<Value, ToolCallError> {
         .map_err(|e| ToolCallError::domain("BATCH_EXECUTOR", format!("batch executor: {e:?}")))?;
     for (i, result) in indices.into_iter().zip(batch) {
         let smiles = &inputs[i];
-        let value = match result {
-            Err(e) => {
-                let (stage, message) = match e {
-                    SmilesBatchError::Parse(s) => ("parse", s),
-                    SmilesBatchError::AtomLimit => {
-                        ("hydrogens", "atom limit after hydrogen addition".to_owned())
-                    }
-                    SmilesBatchError::Configuration(e) => ("configuration", e.to_string()),
-                };
-                json!({"smiles":smiles,"status":"error","stage":stage,"error":message})
-            }
-            Ok(r) => {
-                let mol = r.ensemble.mol();
-                let symbols: Vec<_> = mol.atoms().map(|(_, a)| a.element.symbol()).collect();
-                let coords: Vec<_> = (0..r.ensemble.conformer_count())
-                    .map(|i| {
-                        let c = r.ensemble.get_conformer(i).expect("valid conformer index");
-                        (0..mol.atom_count())
-                            .map(|j| {
-                                let p = c.get(AtomIdx(j as u32));
-                                [p.x, p.y, p.z]
-                            })
-                            .collect::<Vec<_>>()
-                    })
-                    .collect();
-                let attempts:Vec<_>=r.attempts.iter().map(|a| match &a.outcome {
-                    Ok(s) => {
-                        let disposition=match &s.disposition {
-                            ConformerDisposition::Kept{conformer_index} => json!({"kind":"kept","conformer_index":conformer_index}),
-                            ConformerDisposition::PrunedAsDuplicate{representative_attempt_index,rmsd,symmetric} => json!({"kind":"pruned","representative_attempt_index":representative_attempt_index,"rmsd":rmsd,"symmetric":symmetric}),
-                            other => json!({"kind":"unknown","detail":format!("{other:?}")}),
-                        };
-                        json!({"attempt_index":a.attempt_index,"seed":a.seed,"status":"success","energy":s.energy,"force_field":s.actual_force_field_used.as_str(),"fallback_reason":s.fallback_reason.as_ref().map(|e|format!("{e:?}")),"disposition":disposition})
-                    }
-                    Err(e) => json!({"attempt_index":a.attempt_index,"seed":a.seed,"status":"failure","stage":format!("{:?}",e.stage),"reason":format!("{:?}",e.cause)}),
-                }).collect();
-                let termination = match r.termination {
-                    EnsembleTermination::Completed => "completed",
-                    EnsembleTermination::TimedOut => "timed_out",
-                    _ => "unknown",
-                };
-                json!({"smiles":smiles,"status":if coords.is_empty(){"no_conformers"}else{"ok"},"atom_symbols":symbols,"conformers_angstrom":coords,"attempts":attempts,"termination":termination,"mixed_force_field":r.mixed_force_field})
-            }
-        };
+        let value = result_json(smiles, result);
         output[i] = Some(value);
     }
     let result = json!({"results":output.into_iter().map(|v|v.expect("each input has an outcome")).collect::<Vec<_>>()});
@@ -161,4 +94,83 @@ pub(super) fn run(args: &Value) -> Result<Value, ToolCallError> {
         ));
     }
     Ok(result)
+}
+
+fn result_json(
+    smiles: &str,
+    result: Result<chematic_3d::EnsembleV2Result, SmilesBatchError>,
+) -> Value {
+    match result {
+        Err(e) => {
+            let (stage, message) = match e {
+                SmilesBatchError::Parse(s) => ("parse", s),
+                SmilesBatchError::AtomLimit => {
+                    ("hydrogens", "atom limit after hydrogen addition".to_owned())
+                }
+                SmilesBatchError::Configuration(e) => ("configuration", e.to_string()),
+            };
+            json!({"smiles":smiles,"status":"error","stage":stage,"error":message})
+        }
+        Ok(r) => {
+            let mol = r.ensemble.mol();
+            let symbols: Vec<_> = mol.atoms().map(|(_, a)| a.element.symbol()).collect();
+            let coords: Vec<_> = (0..r.ensemble.conformer_count())
+                .map(|i| {
+                    let c = r.ensemble.get_conformer(i).expect("valid conformer index");
+                    (0..mol.atom_count())
+                        .map(|j| {
+                            let p = c.get(AtomIdx(j as u32));
+                            [p.x, p.y, p.z]
+                        })
+                        .collect::<Vec<_>>()
+                })
+                .collect();
+            let attempts:Vec<_>=r.attempts.iter().map(|a| match &a.outcome {
+                    Ok(s) => {
+                        let disposition=match &s.disposition {
+                            ConformerDisposition::Kept{conformer_index} => json!({"kind":"kept","conformer_index":conformer_index}),
+                            ConformerDisposition::PrunedAsDuplicate{representative_attempt_index,rmsd,symmetric} => json!({"kind":"pruned","representative_attempt_index":representative_attempt_index,"rmsd":rmsd,"symmetric":symmetric}),
+                            other => json!({"kind":"unknown","detail":format!("{other:?}")}),
+                        };
+                        json!({"attempt_index":a.attempt_index,"seed":a.seed,"status":"success","energy":s.energy,"force_field":s.actual_force_field_used.as_str(),"fallback_reason":s.fallback_reason.as_ref().map(|e|format!("{e:?}")),"disposition":disposition})
+                    }
+                    Err(e) => json!({"attempt_index":a.attempt_index,"seed":a.seed,"status":"failure","stage":format!("{:?}",e.stage),"reason":format!("{:?}",e.cause)}),
+                }).collect();
+            let termination = match r.termination {
+                EnsembleTermination::Completed => "completed",
+                EnsembleTermination::TimedOut => "timed_out",
+                _ => "unknown",
+            };
+            json!({"smiles":smiles,"status":if coords.is_empty(){"no_conformers"}else{"ok"},"atom_symbols":symbols,"conformers_angstrom":coords,"attempts":attempts,"termination":termination,"mixed_force_field":r.mixed_force_field})
+        }
+    }
+}
+
+fn execution_options(args: &Value) -> Result<(f64, ForceFieldPolicy, bool), ToolCallError> {
+    let rms = match args.get("prune_rms") {
+        None => 0.5,
+        Some(v) => v
+            .as_f64()
+            .ok_or_else(|| ToolCallError::invalid_args("prune_rms must be a number"))?,
+    };
+    if !rms.is_finite() || !(0.0..=10.0).contains(&rms) {
+        return Err(ToolCallError::invalid_args("prune_rms must be 0..=10"));
+    }
+    let policy = match args.get("optimize") {
+        None => ForceFieldPolicy::None,
+        Some(v) => match v.as_str() {
+            Some("none") => ForceFieldPolicy::None,
+            Some("mmff94") => ForceFieldPolicy::Mmff94BondAngleStrict,
+            Some("uff") => ForceFieldPolicy::UffOnly,
+            Some("mmff94_uff_fallback") => ForceFieldPolicy::Mmff94WithUffFallback,
+            _ => return Err(ToolCallError::invalid_args("unknown optimize policy")),
+        },
+    };
+    let add_h = match args.get("add_hydrogens") {
+        None => true,
+        Some(v) => v
+            .as_bool()
+            .ok_or_else(|| ToolCallError::invalid_args("add_hydrogens must be boolean"))?,
+    };
+    Ok((rms, policy, add_h))
 }
