@@ -10,11 +10,27 @@ from unittest.mock import patch
 
 import bounded_cipvs_3d
 import compare_cipvs_3d
+import runner
 import sample_cipvs_3d
 from referee import cipvs
 
 
 class BoundedCipvsTests(unittest.TestCase):
+    def test_conversion_timeouts_are_not_reported_as_failures(self):
+        class Adapter:
+            def __init__(self, error):
+                self.error = error
+
+            def convert(self, src, data, dst):
+                raise self.error
+
+        for error in (TimeoutError("deadline"), subprocess.TimeoutExpired("probe", 1)):
+            self.assertEqual(runner.grade_path(Adapter(error), None, {"mol3d": "x"}, "mol3d", "smi"),
+                             {"outcome": "timeout"})
+        result = runner.grade_path(Adapter(ValueError("bad input")), None, {"mol3d": "x"}, "mol3d", "smi")
+        self.assertEqual(result["outcome"], "failed")
+        self.assertIn("bad input", result["error"])
+
     def test_native_adapter_runs_only_the_supported_conversion(self):
         # Use the running Python executable so this contract also runs on
         # platforms without POSIX /bin/cat or /usr/bin/false.

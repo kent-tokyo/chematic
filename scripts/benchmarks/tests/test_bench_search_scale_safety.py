@@ -105,7 +105,9 @@ class StreamingRefereeTests(unittest.TestCase):
             lines = ["CCO", "invalid!", "C", "O", "CCN", "CC"] * 20
             source.write_text("\n".join(lines) + "\n")
             fifo = root / "source.fifo"
-            os.mkfifo(fifo)
+            use_fifo = hasattr(os, "mkfifo")
+            if use_fifo:
+                os.mkfifo(fifo)
             common = ["--rows", "12", "--queries", "4", "--query-start-line", "31",
                       "--query-stride", "3", "--workers", "1", "--omit-fingerprints"]
             normal = root / "normal"
@@ -118,13 +120,16 @@ class StreamingRefereeTests(unittest.TestCase):
                         destination.write(source.read_text())
                 except BrokenPipeError:
                     pass
-            feeder = threading.Thread(target=feed, daemon=True)
-            feeder.start()
-            subprocess.run([sys.executable, str(path), "prepare", "--smiles", str(fifo),
+            feeder = threading.Thread(target=feed, daemon=True) if use_fifo else None
+            if feeder is not None:
+                feeder.start()
+            source_path = fifo if use_fifo else source
+            subprocess.run([sys.executable, str(path), "prepare", "--smiles", str(source_path),
                             "--out", str(streamed), "--single-pass", *common],
                            check=True, capture_output=True, text=True, timeout=30)
-            feeder.join(timeout=5)
-            self.assertFalse(feeder.is_alive())
+            if feeder is not None:
+                feeder.join(timeout=5)
+                self.assertFalse(feeder.is_alive())
             self.assertEqual((normal / "db.smi").read_bytes(), (streamed / "db.smi").read_bytes())
             normal_meta = json.loads((normal / "queries.json").read_text())
             streamed_meta = json.loads((streamed / "queries.json").read_text())
