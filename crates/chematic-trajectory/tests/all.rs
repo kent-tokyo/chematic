@@ -7,6 +7,8 @@ mod analysis;
 mod analysis_errors;
 #[path = "bytes_io.rs"]
 mod bytes_io;
+#[path = "chemfiles_fixture_regressions.rs"]
+mod chemfiles_fixture_regressions;
 #[path = "coverage_gaps.rs"]
 mod coverage_gaps;
 #[path = "dcd.rs"]
