@@ -1,0 +1,16 @@
+{"id": "VS261", "order": "orig", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS261", "order": "perm", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS262", "order": "orig", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS262", "order": "perm", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS263", "order": "orig", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS263", "order": "perm", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS264", "order": "orig", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS264", "order": "perm", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS265", "order": "orig", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS265", "order": "perm", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS266", "order": "orig", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS266", "order": "perm", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS267", "order": "orig", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS267", "order": "perm", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS268", "order": "orig", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS268", "order": "perm", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}

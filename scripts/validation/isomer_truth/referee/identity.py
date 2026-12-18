@@ -140,6 +140,10 @@ def cleanup(mol: Mol) -> Mol:
     out = mol.copy()
     for c in [c for c in out.tetra if _tautomeric_centre(out, c)]:
         del out.tetra[c]
+    # With no specified stereo, automorphisms cannot remove anything and
+    # enumerating them can exceed the symmetry limit on ordinary mixtures.
+    if not specified_elements(out):
+        return out
     g = constitution_graph(out)
     autos = list(mappings(out, out, g, g))
     changed = True

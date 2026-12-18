@@ -172,3 +172,16 @@ class Categories(unittest.TestCase):
         }
         for smi, want in cases.items():
             self.assertEqual(C.category(I.cleanup(S.parse(smi))), want, smi)
+
+
+class SymmetricUnspecifiedStereo(unittest.TestCase):
+    def test_cleanup_preserves_unspecified_symmetric_mixture_under_mapping_limit(self):
+        from unittest.mock import patch
+
+        molecule = S.parse("C.C.C.C")
+        with patch.object(I, "MAX_MAPPINGS", 1):
+            result = I.cleanup(molecule)
+        self.assertEqual(result.tetra, {})
+        self.assertFalse(any(value is not None for value in result.db.values()))
+        self.assertEqual(len(result.atoms), len(molecule.atoms))
+        self.assertEqual(result.bonds, molecule.bonds)
