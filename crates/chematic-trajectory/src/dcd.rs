@@ -449,27 +449,47 @@ impl<R: Read> DcdReader<R> {
             Err(DcdError::Truncated)
         }
     }
+    fn read_cell(&mut self, marker: i32) -> Result<[f64; 6], DcdError> {
+        if marker != 48 {
+            return Err(DcdError::Invalid("cell marker"));
+        }
+        let mut data = [0; 48];
+        self.exact(&mut data)?;
+        if self.marker()? != 48 {
+            return Err(DcdError::Invalid("cell trailer"));
+        }
+        let cell =
+            std::array::from_fn(|i| self.endian.f64(data[i * 8..i * 8 + 8].try_into().unwrap()));
+        if cell.iter().any(|value| !value.is_finite()) {
+            return Err(DcdError::Invalid("nonfinite cell"));
+        }
+        Ok(cell)
+    }
+    fn read_fourth(&mut self, size: usize) -> Result<Vec<f64>, DcdError> {
+        if self.marker()? != size as i32 {
+            return Err(DcdError::Invalid("fourth coordinate marker"));
+        }
+        let mut bytes = vec![0; size];
+        self.exact(&mut bytes)?;
+        if self.marker()? != size as i32 {
+            return Err(DcdError::Invalid("fourth coordinate trailer"));
+        }
+        let fourth: Vec<f64> = bytes
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|&b| f64::from(self.endian.f32(b)))
+            .collect();
+        if fourth.iter().any(|v| !v.is_finite()) {
+            return Err(DcdError::Invalid("nonfinite fourth coordinate"));
+        }
+        Ok(fourth)
+    }
     fn frame(&mut self, first: i32) -> Result<DcdFrame, DcdError> {
-        let mut pending = Some(first);
-        let raw_cell = if self.has_cell {
-            if pending.take() != Some(48) {
-                return Err(DcdError::Invalid("cell marker"));
-            }
-            let mut data = [0; 48];
-            self.exact(&mut data)?;
-            if self.marker()? != 48 {
-                return Err(DcdError::Invalid("cell trailer"));
-            }
-            let mut cell = [0.; 6];
-            for (i, v) in cell.iter_mut().enumerate() {
-                *v = self.endian.f64(data[i * 8..i * 8 + 8].try_into().unwrap());
-            }
-            if cell.iter().any(|v| !v.is_finite()) {
-                return Err(DcdError::Invalid("nonfinite cell"));
-            }
-            Some(cell)
+        let (mut pending, raw_cell) = if self.has_cell {
+            (None, Some(self.read_cell(first)?))
         } else {
-            None
+            (Some(first), None)
         };
         let partial = self.fixed_count != 0 && self.index > 0;
         let count = if partial {
@@ -511,24 +531,7 @@ impl<R: Read> DcdReader<R> {
             }
         }
         if self.has_fourth {
-            if self.marker()? != size as i32 {
-                return Err(DcdError::Invalid("fourth coordinate marker"));
-            }
-            let mut bytes = vec![0; size];
-            self.exact(&mut bytes)?;
-            if self.marker()? != size as i32 {
-                return Err(DcdError::Invalid("fourth coordinate trailer"));
-            }
-            let fourth: Vec<f64> = bytes
-                .as_chunks::<4>()
-                .0
-                .iter()
-                .map(|&b| f64::from(self.endian.f32(b)))
-                .collect();
-            if fourth.iter().any(|v| !v.is_finite()) {
-                return Err(DcdError::Invalid("nonfinite fourth coordinate"));
-            }
-            self.fourth = Some(fourth);
+            self.fourth = Some(self.read_fourth(size)?);
         }
         if self.fixed_count != 0 && self.index == 0 {
             self.fixed_reference = Some(positions.clone());
