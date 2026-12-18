@@ -205,7 +205,15 @@ class SymmetricUnspecifiedStereo(unittest.TestCase):
                 expected = {tuple(sorted(m.items())) for m in unrestricted if I.stereo_equal(mol, target, m)}
                 actual = {tuple(sorted(m.items())) for m in restricted if I.stereo_equal(mol, target, m)}
                 self.assertEqual(actual, expected, smi)
-                self.assertEqual(I._stereo_automorphism_exists(mol, target, graph), bool(expected), smi)
+                self.assertEqual(I._stereo_isomorphism_exists(mol, target, graph, graph), bool(expected), smi)
+
+    def test_pruned_isomorphism_matches_unrestricted_across_distinct_molecules(self):
+        pairs = SAME + DIFFERENT + [("C[C@H](F)Cl", "C[C@H](F)Br"), ("C", "CC")]
+        for left, right in pairs:
+            a, b = I.cleanup(S.parse(left)), I.cleanup(S.parse(right))
+            expected = any(I.stereo_equal(a, b, mapping) for mapping in I.mappings(a, b))
+            actual = I._stereo_isomorphism_exists(a, b, I._stereo_support_graph(a), I._stereo_support_graph(b))
+            self.assertEqual(actual, expected, (left, right))
 
     def test_cleanup_preserves_unspecified_symmetric_mixture_under_mapping_limit(self):
         from unittest.mock import patch

@@ -151,8 +151,11 @@ def _stereo_support_graph(mol: Mol) -> nx.Graph:
     return g
 
 
-def _stereo_automorphism_exists(a: Mol, b: Mol, graph: nx.Graph) -> bool:
-    """Find a stereo-preserving automorphism, pruning completed stereo units."""
+def _stereo_isomorphism_exists(a: Mol, b: Mol, graph_a: nx.Graph, graph_b: nx.Graph) -> bool:
+    """Find a stereo-preserving mapping, pruning completed stereo units."""
+    if (graph_a.number_of_nodes() != graph_b.number_of_nodes()
+            or graph_a.number_of_edges() != graph_b.number_of_edges()):
+        return False
     class StereoMatcher(GraphMatcher):
         explored = 0
 
@@ -176,7 +179,7 @@ def _stereo_automorphism_exists(a: Mol, b: Mol, graph: nx.Graph) -> bool:
                         return False
             return True
 
-    gm = StereoMatcher(graph, graph, node_match=lambda x, y: x["lab"] == y["lab"],
+    gm = StereoMatcher(graph_a, graph_b, node_match=lambda x, y: x["lab"] == y["lab"],
                        edge_match=lambda x, y: x["lab"] == y["lab"])
     return any(stereo_equal(a, b, m) for m in gm.isomorphisms_iter())
 
@@ -196,7 +199,7 @@ def cleanup(mol: Mol) -> Mol:
         g = _stereo_support_graph(out)
         for el in specified_elements(out):
             inv = invert(out, el)
-            if _stereo_automorphism_exists(out, inv, g):
+            if _stereo_isomorphism_exists(out, inv, g, g):
                 if el[0] == "t":
                     del out.tetra[el[1]]
                 else:
@@ -282,7 +285,7 @@ def cleanup_cages(mol: Mol) -> Mol:
             n, s = inv.tetra[c]
             inv.tetra[c] = (n, -s)
         g = _stereo_support_graph(out)
-        if _stereo_automorphism_exists(out, inv, g):
+        if _stereo_isomorphism_exists(out, inv, g, g):
             for c in members:
                 del out.tetra[c]
     return out
@@ -290,7 +293,7 @@ def cleanup_cages(mol: Mol) -> Mol:
 
 def identical(a: Mol, b: Mol) -> bool:
     a, b = cleanup(a), cleanup(b)
-    return any(stereo_equal(a, b, m) for m in mappings(a, b))
+    return _stereo_isomorphism_exists(a, b, _stereo_support_graph(a), _stereo_support_graph(b))
 
 
 OUTCOME_ORDER = ["stereo_flip", "stereo_loss", "false_assignment"]
