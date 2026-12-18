@@ -59,8 +59,9 @@ A checksum detects accidental corruption, not malicious replacement.
 
 The default `write_snapshot` remains CHFPIDX1. The CHFPIDX2 writer is opt-in
 and supports the Rust prepared-index reader, sequential snapshot scans and the
-Python index envelope. The separate `VerifiedSnapshot` fixed-offset random
-access path rejects CHFPIDX2 until variable-width offsets are supported.
+Python index envelope. The `VerifiedSnapshot` random-access path expands CHFPIDX2 into a private
+fixed-width temporary file at open. It verifies the whole input before exposing
+results. This requires temporary disk space and adds an opening cost.
 CHFPIDX1 snapshots
 remain bound to their exact producer version. Reading an old snapshot and
 writing a new one requires a version that can safely read the original; this

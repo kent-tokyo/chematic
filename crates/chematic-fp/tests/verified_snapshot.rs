@@ -408,7 +408,7 @@ fn batch_auto_policy_uses_candidate_union_and_matches_single_searches() {
 }
 
 #[test]
-fn verified_random_access_rejects_variable_width_portable_snapshots() {
+fn verified_random_access_supports_portable_snapshots() {
     let molecules: Vec<_> = ["CCO", "C", "CCN"]
         .iter()
         .map(|s| chematic_smiles::parse(s).unwrap())
@@ -416,20 +416,21 @@ fn verified_random_access_rejects_variable_width_portable_snapshots() {
     let index = PreparedFingerprintIndex::try_new(&molecules, FpType::Ecfp4).unwrap();
     let mut portable = Vec::new();
     index.write_portable_snapshot(&mut portable).unwrap();
-    // Sequential portable scans are supported, but the random-access reader
-    // must reject them until it has a variable-width offset table.
-    assert!(
-        scan_snapshot(
-            portable.as_slice(),
-            FpType::Ecfp4,
-            &BitVec2048::new(),
-            options(0.0, 1)
-        )
-        .is_ok()
-    );
-    let error = match VerifiedSnapshot::open(portable.as_slice(), FpType::Ecfp4, 3) {
-        Ok(_) => panic!("variable-width snapshot was accepted for fixed-offset access"),
-        Err(error) => error,
-    };
-    assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+    let mut verified = VerifiedSnapshot::open(portable.as_slice(), FpType::Ecfp4, 3).unwrap();
+    let query = chematic_fp::ecfp4(&molecules[0]);
+    let expected =
+        scan_snapshot(portable.as_slice(), FpType::Ecfp4, &query, options(0.0, 3)).unwrap();
+    for policy in [
+        VerifiedAccessPolicy::Auto,
+        VerifiedAccessPolicy::Sequential,
+        VerifiedAccessPolicy::Candidates,
+    ] {
+        verified.set_access_policy(policy);
+        let (result, _) = verified.search(&query, options(0.0, 3)).unwrap();
+        assert_eq!(result.hits, expected.hits);
+        assert_eq!(result.matching_count, expected.matching_count);
+    }
+    let last = portable.len() - 1;
+    portable[last] ^= 1;
+    assert!(VerifiedSnapshot::open(portable.as_slice(), FpType::Ecfp4, 3).is_err());
 }

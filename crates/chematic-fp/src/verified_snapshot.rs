@@ -145,7 +145,7 @@ impl VerifiedSnapshot {
     /// The checksum detects accidental corruption; it does not authenticate
     /// the source. Copying consumes temporary disk space and may fail if the
     /// filesystem lacks capacity. Profiles and crate versions must match.
-    /// Fixed-offset random access currently requires CHFPIDX1.
+    /// CHFPIDX2 is expanded into a private fixed-width temporary file.
     pub fn open<R: Read>(
         mut source: R,
         expected_profile: FpType,
@@ -158,8 +158,8 @@ impl VerifiedSnapshot {
             ));
         }
         let max_bytes = (max_entries as u64)
-            .checked_mul(256)
-            .and_then(|n| n.checked_add(305))
+            .checked_mul(257)
+            .and_then(|n| n.checked_add(309))
             .ok_or_else(input_error("snapshot limit overflows"))?;
         let mut file = tempfile::tempfile()?;
         let copied = io::copy(&mut source.by_ref().take(max_bytes + 1), &mut file)?;
@@ -173,8 +173,10 @@ impl VerifiedSnapshot {
         file.seek(SeekFrom::Start(0))?;
         let mut magic = [0u8; 8];
         file.read_exact(&mut magic)?;
-        // This access path uses fixed-size record offsets; compressed
-        // CHFPIDX2 entries require a separate offset index.
+        if &magic == b"CHFPIDX2" {
+            file.seek(SeekFrom::Start(0))?;
+            return Self::open_portable(file, expected_profile, max_entries);
+        }
         if &magic != b"CHFPIDX1" {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
@@ -213,6 +215,52 @@ impl VerifiedSnapshot {
             profile: expected_profile,
             count: verified.entries_scanned,
             fingerprint_offset,
+            buckets,
+            policy: VerifiedAccessPolicy::Auto,
+        })
+    }
+
+    // Expand the verified portable stream into a fixed-width private file.
+    // This preserves search semantics without holding all fingerprints in RAM.
+    fn open_portable(
+        mut source: std::fs::File,
+        expected_profile: FpType,
+        max_entries: usize,
+    ) -> io::Result<Self> {
+        use crate::search::persistence::{
+            read_compatible_snapshot_header, read_snapshot_fingerprint, verify_snapshot_end,
+        };
+        use sha2::Sha256;
+        let mut hash = Sha256::default();
+        let (profile, count, portable) =
+            read_compatible_snapshot_header(&mut source, &mut hash, max_entries, None)?;
+        if !portable || profile != expected_profile {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "fingerprint profile or format mismatch",
+            ));
+        }
+        let mut file = tempfile::tempfile()?;
+        let mut buckets: Vec<Vec<u32>> = vec![Vec::new(); 2049];
+        {
+            let mut out = io::BufWriter::new(&mut file);
+            for id in 0..count {
+                let fp = read_snapshot_fingerprint(&mut source, &mut hash, true)?;
+                let population = fp.popcount() as usize;
+                buckets[population]
+                    .try_reserve(1)
+                    .map_err(alloc_error("cannot allocate population index"))?;
+                buckets[population].push(id as u32);
+                out.write_all(&fp.to_le_bytes())?;
+            }
+            out.flush()?;
+        }
+        verify_snapshot_end(&mut source, hash)?;
+        Ok(Self {
+            file,
+            profile,
+            count,
+            fingerprint_offset: 0,
             buckets,
             policy: VerifiedAccessPolicy::Auto,
         })
