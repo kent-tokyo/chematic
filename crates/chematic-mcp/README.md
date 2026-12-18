@@ -112,8 +112,12 @@ The registry in `src/tools.rs` is the source of truth.
 `data_base64` and a required `output_format` (`xtc`, `trr`, or `dcd`). It
 normally detects the input format, or accepts `input_format` explicitly. It
 returns base64 bytes, frame and atom counts, the output precision description,
-and per-frame step/time fields that the output would omit. DCD output refuses
-such metadata loss by default; `allow_metadata_loss: true` acknowledges it.
+per-frame step/time fields that the output would omit, and TRR-specific fields
+lost when projecting the input to common frames. Conversion refuses these
+losses by default; `allow_metadata_loss: true` acknowledges them. Each TRR frame
+reports `lambda` even when zero; `virial` and `pressure` are reported when
+present. The report describes field presence rather than values. TRR output
+uses the writer's default lambda of zero and omits virial and pressure.
 The DCD reader defaults to cosine cell angles; pass `dcd_cell_angles: degrees`
 for files using degrees. Velocities or forces that an output cannot store are
 rejected. Numeric rounding or quantization can occur even with no listed
