@@ -20,6 +20,10 @@ the cutoff. Grouping is done once at construction and uses temporary memory.
 same IDs, scores and tie order. Measured search and construction times are in
 the [2026-12-08 record](https://github.com/kent-tokyo/chematic/tree/main/benchmarks/2026-12-08-similarity-near-threshold).
 Actual speed and memory use depend on the data, cutoff, query and machine.
+For sorted indexes with at least 4,096 eligible entries, low-cutoff searches
+requesting at most 16 hits can tighten their candidate bound using the current
+worst retained score. Ties remain eligible and are ordered by original ID;
+this optimization does not change the requested threshold or result contract.
 
 Invalid inputs and fingerprint preparation failures are skipped. Use
 `index.failed_indices()` to inspect their **original input positions**. Search

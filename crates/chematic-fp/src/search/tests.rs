@@ -876,3 +876,44 @@ fn prepared_fingerprint_profile_must_match_the_index() {
     let mut index = PreparedFingerprintIndex::new(&[], FpType::Ecfp4);
     index.push_prepared(PreparedFingerprint::try_new(&benzene(), FpType::Maccs).unwrap());
 }
+
+#[test]
+fn low_threshold_top_k_pruning_preserves_exact_hits_and_ties() {
+    let mut seed = 0x1234_5678_9abc_def0u64;
+    let mut next = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed
+    };
+    let mut fps: Vec<BitVec2048> = Vec::new();
+    for i in 0..6000 {
+        if i % 7 == 0 && !fps.is_empty() {
+            fps.push(fps[(i / 7) % fps.len()].clone());
+            continue;
+        }
+        let mut fp = BitVec2048::new();
+        for _ in 0..(next() % 180) {
+            fp.set((next() % 2048) as usize);
+        }
+        fps.push(fp);
+    }
+    let index = PreparedFingerprintIndex {
+        fp_type: FpType::Ecfp4,
+        popcounts: fps.iter().map(BitVec2048::popcount).collect(),
+        fingerprints: fps.clone(),
+        popcount_buckets: None,
+    };
+    let sorted = index.clone().into_population_sorted();
+    for query in [&fps[0], &fps[57], &fps[2048], &fps[5999]] {
+        for threshold in [0., 0.1, 0.3, 0.5, 0.6999999999999998, 0.7] {
+            for k in [1, 5, 16, 17] {
+                assert_eq!(
+                    sorted.search_fp_threshold(query, threshold, k),
+                    index.search_fp_threshold(query, threshold, k),
+                    "threshold={threshold}, k={k}"
+                );
+            }
+        }
+    }
+}
