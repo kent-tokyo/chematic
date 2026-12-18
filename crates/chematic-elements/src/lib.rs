@@ -5,6 +5,7 @@
 #![forbid(unsafe_code)]
 
 mod data;
+pub mod search;
 
 pub use chematic_core::Element;
 

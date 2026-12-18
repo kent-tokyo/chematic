@@ -13,3 +13,10 @@ labeled calculated or predicted; consult `electron_configuration` for that
 label. `outer_shell_electrons` counts electrons in the outermost occupied
 principal shell and is not a general chemical valence-electron definition,
 particularly for transition metals.
+
+`search::search` combines optional period, group, periodic-table block,
+PubChem category and minimum Pauling electronegativity filters. Results are
+ordered by atomic number. Missing electronegativity never meets a specified
+minimum. Block classification uses the La/Ac group-3 layout, assigns Ce–Lu
+and Th–Lr to the f block, and treats He as s block. This describes the chosen
+table layout rather than the last occupied orbital.
