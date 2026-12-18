@@ -269,12 +269,28 @@ fn signed_volume3(p1: Point3, p2: Point3, p3: Point3, p4: Point3) -> f64 {
     a.x * (b.y * c.z - b.z * c.y) - a.y * (b.x * c.z - b.z * c.x) + a.z * (b.x * c.y - b.y * c.x)
 }
 
+// Also reject nearly coplanar directions independently of the coordinate
+// scale. The absolute RDKit-compatible cutoff alone grows cubically on
+// scaling, and can otherwise assign parity to an effectively flat center.
+fn near_planar_directions(p1: Point3, p2: Point3, p3: Point3, pivot: Point3) -> bool {
+    let unit = |point: Point3| {
+        let v = point.sub(&pivot);
+        let norm = v.x.hypot(v.y).hypot(v.z);
+        (norm.is_finite() && norm > 0.0).then(|| Point3::new(v.x / norm, v.y / norm, v.z / norm))
+    };
+    let (Some(a), Some(b), Some(c)) = (unit(p1), unit(p2), unit(p3)) else {
+        return true;
+    };
+    signed_volume3(a, b, c, Point3::new(0.0, 0.0, 0.0)).abs() <= 1e-6
+}
+
 /// Infer the local tetrahedral tag from a real conformer's coordinates, as
 /// RDKit's `assignChiralTypesFrom3D` does: the triple product of the first
 /// three neighbours of `order` about the centre, unspecified within
 /// [`RDKIT_ZERO_VOLUME_TOL`]. A fourth neighbour (or the implicit hydrogen
 /// sentinel) is the last slot of `order` and does not enter the volume, so a
-/// distorted centre gets the same tag RDKit gives it.
+/// distorted centre usually gets the same tag RDKit gives it. In addition,
+/// near-coplanar directions are rejected independent of coordinate scale.
 fn tetrahedral_chirality_from_3d(
     order: &[u32],
     center: AtomIdx,
@@ -293,17 +309,19 @@ fn tetrahedral_chirality_from_3d(
     if !volume.is_finite() {
         return None;
     }
-    if volume.abs() <= RDKIT_ZERO_VOLUME_TOL {
+    let mut near_planar = near_planar_directions(p0, p1, p2, pivot);
+    if volume.abs() <= RDKIT_ZERO_VOLUME_TOL || near_planar {
         // The first three neighbours are coplanar with the centre; RDKit
         // then reads the volume with the fourth in place of the third.
         if let Some(p3) = get(order[3]) {
             volume = -signed_volume3(p0, p1, p3, pivot);
+            near_planar = near_planar_directions(p0, p1, p3, pivot);
         }
     }
     if !volume.is_finite() {
         return None;
     }
-    (volume.abs() > RDKIT_ZERO_VOLUME_TOL).then_some(if volume < 0.0 {
+    (volume.abs() > RDKIT_ZERO_VOLUME_TOL && !near_planar).then_some(if volume < 0.0 {
         Chirality::Clockwise
     } else {
         Chirality::CounterClockwise
@@ -313,6 +331,94 @@ fn tetrahedral_chirality_from_3d(
 #[cfg(test)]
 mod stereo3d_numeric_guard_tests {
     use super::*;
+
+    #[test]
+    fn near_planar_geometry_does_not_acquire_stereo_when_scaled_up() {
+        let order = [1, 2, 3, STEREO_H_SENTINEL];
+        for scale in [1.0, 100.0, 1000.0] {
+            let coords = Coords3D {
+                points: vec![
+                    Point3::new(0.0, 0.0, 0.0),
+                    Point3::new(scale, 0.0, 0.0),
+                    Point3::new(0.0, scale, 0.0),
+                    Point3::new(scale, scale, 1e-7 * scale),
+                ],
+            };
+            assert_eq!(
+                tetrahedral_chirality_from_3d(&order, AtomIdx(0), &coords),
+                None
+            );
+        }
+    }
+
+    #[test]
+    fn well_separated_scaled_centers_keep_opposite_parities() {
+        let order = [1, 2, 3, STEREO_H_SENTINEL];
+        for scale in [100.0, 1000.0] {
+            let coords = |height: f64| Coords3D {
+                points: vec![
+                    Point3::new(0.0, 0.0, 0.0),
+                    Point3::new(scale, 0.0, 0.0),
+                    Point3::new(0.0, scale, 0.0),
+                    Point3::new(scale, scale, height * scale),
+                ],
+            };
+            let positive = tetrahedral_chirality_from_3d(&order, AtomIdx(0), &coords(1e-3));
+            let negative = tetrahedral_chirality_from_3d(&order, AtomIdx(0), &coords(-1e-3));
+            assert!(positive.is_some() && negative.is_some() && positive != negative);
+        }
+    }
+
+    #[test]
+    fn near_planar_first_three_can_use_unambiguous_fourth_neighbor() {
+        let order = [1, 2, 3, 4];
+        let coords = |height: f64| Coords3D {
+            points: vec![
+                Point3::new(0.0, 0.0, 0.0),
+                Point3::new(1000.0, 0.0, 0.0),
+                Point3::new(0.0, 1000.0, 0.0),
+                Point3::new(1000.0, 1000.0, 1e-4),
+                Point3::new(0.0, 0.0, height),
+            ],
+        };
+        let positive = tetrahedral_chirality_from_3d(&order, AtomIdx(0), &coords(1000.0));
+        let negative = tetrahedral_chirality_from_3d(&order, AtomIdx(0), &coords(-1000.0));
+        assert!(positive.is_some() && negative.is_some() && positive != negative);
+    }
+
+    #[test]
+    fn all_neighbor_orders_reject_a_scaled_nearly_planar_center() {
+        for mirror in [-1.0, 1.0] {
+            let coords = Coords3D {
+                points: vec![
+                    Point3::new(5000.0, -7000.0, 3000.0),
+                    Point3::new(6000.0, -7000.0, 3000.0),
+                    Point3::new(5000.0, -6000.0, 3000.0),
+                    Point3::new(4000.0, -7000.0, 3000.0 + mirror * 1e-5),
+                    Point3::new(5000.0, -8000.0, 3000.0 - mirror * 1e-5),
+                ],
+            };
+            for a in 1..=4 {
+                for b in 1..=4 {
+                    for c in 1..=4 {
+                        for d in 1..=4 {
+                            if [a, b, c, d]
+                                .iter()
+                                .enumerate()
+                                .any(|(i, x)| [a, b, c, d][..i].contains(x))
+                            {
+                                continue;
+                            }
+                            assert_eq!(
+                                tetrahedral_chirality_from_3d(&[a, b, c, d], AtomIdx(0), &coords),
+                                None
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn tetrahedral_parity_rejects_nonfinite_volume_and_near_planar_geometry() {

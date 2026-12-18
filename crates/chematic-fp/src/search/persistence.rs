@@ -463,10 +463,11 @@ fn read_snapshot_fingerprint_with_encoding<R: Read>(
                 }
                 let mut fp = BitVec2048::new();
                 let mut previous = None;
-                for _ in 0..tag[0] {
-                    let mut value = [0u8; 2];
-                    read_hashed(input, hash, &mut value)?;
-                    let bit = usize::from(u16::from_le_bytes(value));
+                let mut positions = [0u8; 254];
+                let bytes = &mut positions[..usize::from(tag[0]) * 2];
+                read_hashed(input, hash, bytes)?;
+                for value in bytes.as_chunks::<2>().0 {
+                    let bit = usize::from(u16::from_le_bytes(*value));
                     if bit >= 2048 || previous.is_some_and(|p| bit <= p) {
                         return Err(io::Error::new(
                             io::ErrorKind::InvalidData,
@@ -1025,6 +1026,47 @@ mod tests {
         for end in 0..bytes.len() {
             assert!(PreparedFingerprintIndex::read_snapshot(&bytes[..end], 5).is_err());
         }
+    }
+
+    #[test]
+    fn sparse_positions_are_read_in_one_bounded_chunk_and_allow_short_reads() {
+        struct CountingReader<'a> {
+            bytes: &'a [u8],
+            calls: usize,
+            maximum: usize,
+        }
+        impl Read for CountingReader<'_> {
+            fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
+                self.calls += 1;
+                let length = out.len().min(self.bytes.len()).min(self.maximum);
+                out[..length].copy_from_slice(&self.bytes[..length]);
+                self.bytes = &self.bytes[length..];
+                Ok(length)
+            }
+        }
+        let mut index = PreparedFingerprintIndex::new(&[], FpType::Ecfp4);
+        let mut fp = BitVec2048::new();
+        for bit in 0..127 {
+            fp.set(bit * 11);
+        }
+        index.push_fingerprint(fp);
+        let mut snapshot = Vec::new();
+        index.write_portable_snapshot(&mut snapshot).unwrap();
+        let mut reader = CountingReader {
+            bytes: &snapshot,
+            calls: 0,
+            maximum: usize::MAX,
+        };
+        let actual = PreparedFingerprintIndex::read_snapshot(&mut reader, 1).unwrap();
+        assert_eq!(actual.fingerprints, index.fingerprints);
+        assert!(reader.calls < 20, "{} read calls", reader.calls);
+        let mut short = CountingReader {
+            bytes: &snapshot,
+            calls: 0,
+            maximum: 3,
+        };
+        let actual = PreparedFingerprintIndex::read_snapshot(&mut short, 1).unwrap();
+        assert_eq!(actual.fingerprints, index.fingerprints);
     }
     #[test]
     fn portable_sorted_snapshot_matches_original_bytes() {

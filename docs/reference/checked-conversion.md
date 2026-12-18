@@ -62,6 +62,16 @@ policy syntax works in Python, WASM and the checked CLI. In Rust, pass
 reported Rust `policy` is the chemical policy; each record's acceptance
 also accounts for the required fields.
 
+For MOL/SDF input, Python can additionally request
+`convert_checked(text, "sdf", "smi", check_input_stereo=True)`. The Rust
+equivalent is `hub_convert_checked_with_input_stereo`. These opt-in checks
+report unresolved source 2D wedge/hash or double-bond geometry as unverified;
+`strict` and `allow_loss` reject the affected record, while `report_only`
+reports it. Ordinary checked conversion retains its existing behavior.
+The check does not determine unspecified stereo. Records containing 3D
+coordinates and non-MOL/SDF inputs are rejected rather than silently treated
+as verified. The source is parsed twice.
+
 ## What it catches
 
 On the first 1,000 molecules of the RDKit-JS browser corpus written from

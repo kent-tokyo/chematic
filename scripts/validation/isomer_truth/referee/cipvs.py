@@ -40,8 +40,7 @@ def verify(directory):
             raise ValueError(f"{name}: sha256 {got} != pinned {digest}")
 
 
-def load(directory):
-    """Yield (name, truth, info); truth is None when excluded (info says why)."""
+def _records(directory):
     verify(directory)
     with open(os.path.join(directory, "compounds.smi")) as fh:
         rows = [ln.rstrip("\n").split("\t") for ln in fh if ln.strip()]
@@ -49,26 +48,40 @@ def load(directory):
     b3 = _blocks(os.path.join(directory, "compounds_3d.sdf"))
     if not (len(rows) == len(b2) == len(b3)):
         raise ValueError("suite files differ in length")
-    for row, x2, x3 in zip(rows, b2, b3):
-        smi, name = row[0], row[1]
-        units = row[4] if len(row) > 4 else ""
-        info = {"units": units, "rule": row[3] if len(row) > 3 else ""}
-        if x2.splitlines()[0].strip() != name or x3.splitlines()[0].strip() != name:
-            raise ValueError(f"{name}: files out of step")
-        if set(filter(None, units.split(","))) & UNREPRESENTED:
-            yield name, None, {**info, "excluded": "unit_not_in_referee_model"}
-            continue
-        try:
-            full = RM.parse(x3)
-            m2 = RM.parse(x2)
-            ms = RS.parse(smi)
-        except Exception as exc:  # noqa: BLE001
-            yield name, None, {**info, "excluded": f"unreadable:{type(exc).__name__}"}
-            continue
-        truth = cleanup(fold_hydrogens(full.copy()))
-        if not (identical(truth, m2) and identical(truth, ms)):
-            yield name, None, {**info, "excluded": "encodings_disagree"}
-            continue
-        truth.full = full
-        truth.drawing2d = x2.split("M  END")[0] + "M  END\n"
-        yield name, truth, info
+    return list(zip(rows, b2, b3))
+
+
+def _case(row, x2, x3):
+    smi, name = row[0], row[1]
+    units = row[4] if len(row) > 4 else ""
+    info = {"units": units, "rule": row[3] if len(row) > 3 else ""}
+    if x2.splitlines()[0].strip() != name or x3.splitlines()[0].strip() != name:
+        raise ValueError(f"{name}: files out of step")
+    if set(filter(None, units.split(","))) & UNREPRESENTED:
+        return name, None, {**info, "excluded": "unit_not_in_referee_model"}
+    try:
+        full = RM.parse(x3)
+        m2 = RM.parse(x2)
+        ms = RS.parse(smi)
+    except Exception as exc:  # noqa: BLE001
+        return name, None, {**info, "excluded": f"unreadable:{type(exc).__name__}"}
+    truth = cleanup(fold_hydrogens(full.copy()))
+    if not (identical(truth, m2) and identical(truth, ms)):
+        return name, None, {**info, "excluded": "encodings_disagree"}
+    truth.full = full
+    truth.drawing2d = x2.split("M  END")[0] + "M  END\n"
+    return name, truth, info
+
+
+def load_case(directory, index):
+    """Load one zero-based source record, including the standard hash checks."""
+    records = _records(directory)
+    if index < 0 or index >= len(records):
+        raise IndexError("CIPVS record index out of range")
+    return _case(*records[index])
+
+
+def load(directory):
+    """Yield (name, truth, info); truth is None when excluded (info says why)."""
+    for record in _records(directory):
+        yield _case(*record)

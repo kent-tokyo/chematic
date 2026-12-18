@@ -1,0 +1,70 @@
+{"id": "VS220", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS220", "order": "perm", "outcome": "excluded_input"}
+{"id": "VS221", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS221", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS222", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS222", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS223", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS223", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS224", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS224", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS225", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS225", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS226", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS226", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS227", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS227", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS228", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS228", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS229", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS229", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS230", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS230", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS231", "order": "orig", "outcome": "excluded_truth", "reason": "unit_not_in_referee_model"}
+{"id": "VS231", "order": "perm", "outcome": "excluded_truth", "reason": "unit_not_in_referee_model"}
+{"id": "VS232", "order": "orig", "outcome": "excluded_truth", "reason": "unit_not_in_referee_model"}
+{"id": "VS232", "order": "perm", "outcome": "excluded_truth", "reason": "unit_not_in_referee_model"}
+{"id": "VS233", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS233", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS234", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS234", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS235", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS235", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS236", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS236", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS237", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS237", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS238", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS238", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS239", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS239", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS240", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS240", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS241", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS241", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS242", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS242", "order": "perm", "outcome": "excluded_input"}
+{"id": "VS243", "order": "orig", "outcome": "excluded_truth", "reason": "unit_not_in_referee_model"}
+{"id": "VS243", "order": "perm", "outcome": "excluded_truth", "reason": "unit_not_in_referee_model"}
+{"id": "VS244", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS244", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS245", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS245", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS246", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS246", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS247", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS247", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS248", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS248", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS249", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS249", "order": "perm", "outcome": "excluded_input"}
+{"id": "VS250", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS250", "order": "perm", "outcome": "excluded_input"}
+{"id": "VS251", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS251", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS252", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS252", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS253", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS253", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS254", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS254", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}

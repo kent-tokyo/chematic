@@ -95,9 +95,11 @@ pub fn build_segment_manifest<P: AsRef<Path>>(
         .try_reserve_exact(paths.len())
         .map_err(|_| io::Error::other("cannot allocate segment manifest"))?;
     let mut total = 0usize;
-    for path in paths {
+    for (segment, path) in paths.iter().enumerate() {
         let mut input = HashReader {
-            inner: BufReader::new(File::open(path)?),
+            inner: BufReader::new(File::open(path).map_err(|error| {
+                io::Error::new(error.kind(), format!("segment {segment}: {error}"))
+            })?),
             hash: Sha256::new(),
             bytes: 0,
             expected: None,
@@ -112,7 +114,8 @@ pub fn build_segment_manifest<P: AsRef<Path>>(
                 max_entries: max_entries - total,
                 max_results: 0,
             },
-        )?;
+        )
+        .map_err(|error| io::Error::new(error.kind(), format!("segment {segment}: {error}")))?;
         total = total
             .checked_add(report.entries_scanned)
             .ok_or_else(|| invalid("entry count overflow"))?;
@@ -159,13 +162,18 @@ pub fn scan_manifest_files<P: AsRef<Path>>(
             })
         });
     let result = scan_segments(streams, profile, queries, options)?;
-    if result
+    for (segment, (length, identity)) in result
         .segment_lengths
         .iter()
         .zip(&manifest.segments)
-        .any(|(length, identity)| u64::try_from(*length).ok() != Some(identity.entries))
+        .enumerate()
     {
-        return Err(invalid("segment count differs from manifest"));
+        if u64::try_from(*length).ok() != Some(identity.entries) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("segment {segment}: count differs from manifest"),
+            ));
+        }
     }
     Ok(result)
 }
@@ -231,16 +239,24 @@ pub fn scan_manifest_selection<P: AsRef<Path>>(
     for &segment in selected {
         let identity = &manifest.segments[segment];
         let input = HashReader {
-            inner: BufReader::new(File::open(&paths[segment])?),
+            inner: BufReader::new(File::open(&paths[segment]).map_err(|error| {
+                io::Error::new(error.kind(), format!("segment {segment}: {error}"))
+            })?),
             hash: Sha256::new(),
             bytes: 0,
             expected: Some(identity.clone()),
         };
         let mut single_options = options;
         single_options.max_segments = 1;
-        let result = scan_segments([Ok(input)], profile, queries, single_options)?;
+        let result =
+            scan_segments([Ok(input)], profile, queries, single_options).map_err(|error| {
+                io::Error::new(error.kind(), format!("selected segment {segment}: {error}"))
+            })?;
         if u64::try_from(result.entries_scanned).ok() != Some(identity.entries) {
-            return Err(invalid("segment count differs from manifest"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("segment {segment}: count differs from manifest"),
+            ));
         }
         verified = verified
             .checked_add(result.entries_scanned)

@@ -1,0 +1,10 @@
+{
+ "arm": "fpsim2",
+ "rows": 1000000,
+ "index_s": 91.4885651250006,
+ "file_bytes": 115363857,
+ "version": "0.7.5",
+ "build_threads": 1,
+ "build_s": 91.48938637500032,
+ "peak_rss_kib": 394912
+}

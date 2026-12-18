@@ -292,8 +292,11 @@ pub(super) fn diff_molecules<'py>(
 /// ``title``, ``accepted``, ``output``, ``diff`` (as
 /// :func:`diff_molecules`), ``fields`` (chemical-independent field checks) and
 /// ``error``. The checks use chematic's readers; other readers can differ.
+/// ``check_input_stereo=True`` additionally rejects unresolved 2D source
+/// stereo under strict and allow-loss policies. It supports 2D MOL/SDF inputs
+/// only and does not establish stereo that was absent from the source.
 #[pyfunction]
-#[pyo3(signature = (text, input_format, output_format, *, policy="strict", file_name=None, all_frames=false, perceive_bonds=true, bond_tolerance=None, pdb_explicit_connectivity=false))]
+#[pyo3(signature = (text, input_format, output_format, *, policy="strict", file_name=None, all_frames=false, perceive_bonds=true, bond_tolerance=None, pdb_explicit_connectivity=false, check_input_stereo=false))]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn convert_checked<'py>(
     py: Python<'py>,
@@ -306,6 +309,7 @@ pub(super) fn convert_checked<'py>(
     perceive_bonds: bool,
     bond_tolerance: Option<f64>,
     pdb_explicit_connectivity: bool,
+    check_input_stereo: bool,
 ) -> PyResult<Bound<'py, PyDict>> {
     let policy = chematic_mol::HubCheckSpec::parse(policy)
         .ok_or_else(|| PyValueError::new_err("policy must be strict, allow_loss or report_only, optionally followed by +title, +properties, +coordinates, +cell, +formal_charges, +partial_charges, +charge, +multiplicity, +energy, +residues and/or +dimensionality"))?;
@@ -321,14 +325,13 @@ pub(super) fn convert_checked<'py>(
         bond_tolerance,
         pdb_explicit_connectivity,
     )?;
-    let result = chematic_mol::hub_convert_checked_with_spec(
-        text.as_bytes(),
-        input,
-        output_format,
-        &options,
-        policy,
-    )
-    .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let converter = if check_input_stereo {
+        chematic_mol::hub_convert_checked_with_input_stereo
+    } else {
+        chematic_mol::hub_convert_checked_with_spec
+    };
+    let result = converter(text.as_bytes(), input, output_format, &options, policy)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
     let mut value =
         serde_json::to_value(&result).map_err(|e| PyValueError::new_err(e.to_string()))?;
     let binary = result.output_format == "cdx";

@@ -53,6 +53,28 @@ pub struct DynamicSearchStats {
     /// Whether selective population buckets avoided scanning every slot.
     pub used_population_buckets: bool,
 }
+
+/// Approximate retained heap capacity, excluding allocator overhead and query temporaries.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct DynamicIndexMemoryStats {
+    pub fingerprint_bytes: usize,
+    pub popcount_bytes: usize,
+    pub stable_id_bytes: usize,
+    pub live_flags_bytes: usize,
+    /// Bucket vector headers plus their retained index capacities.
+    pub population_bucket_bytes: usize,
+}
+
+impl DynamicIndexMemoryStats {
+    /// Sum of the estimated heap capacities, not process RSS.
+    pub fn total_bytes(&self) -> usize {
+        self.fingerprint_bytes
+            + self.popcount_bytes
+            + self.stable_id_bytes
+            + self.live_flags_bytes
+            + self.population_bucket_bytes
+    }
+}
 impl DynamicFingerprintIndex {
     pub fn new(profile: FpType) -> Self {
         Self {
@@ -75,6 +97,23 @@ impl DynamicFingerprintIndex {
     }
     pub fn profile(&self) -> FpType {
         self.index.fp_type()
+    }
+    /// Estimate retained heap capacity; excludes allocator overhead, stack and query heaps.
+    pub fn memory_stats(&self) -> DynamicIndexMemoryStats {
+        let buckets = self.index.popcount_buckets.as_ref();
+        DynamicIndexMemoryStats {
+            fingerprint_bytes: self.index.fingerprints.capacity()
+                * std::mem::size_of::<BitVec2048>(),
+            popcount_bytes: self.index.popcounts.capacity() * std::mem::size_of::<u32>(),
+            stable_id_bytes: self.ids.capacity() * std::mem::size_of::<usize>(),
+            live_flags_bytes: self.live.capacity() * std::mem::size_of::<bool>(),
+            population_bucket_bytes: buckets.map_or(0, |b| {
+                b.capacity() * std::mem::size_of::<Vec<usize>>()
+                    + b.iter()
+                        .map(|bucket| bucket.capacity() * std::mem::size_of::<usize>())
+                        .sum::<usize>()
+            }),
+        }
     }
     /// Add a molecule and return its never-reused stable ID.
     pub fn try_push(&mut self, mol: &Molecule) -> Result<usize, DynamicIndexError> {
@@ -106,7 +145,8 @@ impl DynamicFingerprintIndex {
         self.active -= 1;
         true
     }
-    /// Drop tombstoned fingerprints and rebuild the population screen.
+    /// Drop tombstoned fingerprints, release excess vector capacity where
+    /// possible, and rebuild the population screen.
     /// Live IDs and the next assigned ID remain unchanged.
     pub fn compact(&mut self) -> usize {
         let removed = self.ids.len() - self.active;
@@ -134,6 +174,10 @@ impl DynamicFingerprintIndex {
         });
         self.live.clear();
         self.live.resize(self.active, true);
+        self.index.fingerprints.shrink_to_fit();
+        self.index.popcounts.shrink_to_fit();
+        self.ids.shrink_to_fit();
+        self.live.shrink_to_fit();
         self.index.popcount_buckets = build_popcount_buckets(&self.index.popcounts);
         removed
     }
