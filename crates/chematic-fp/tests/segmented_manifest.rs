@@ -150,7 +150,8 @@ fn range_writer_partitions_index_into_independent_verified_segments() {
         result.queries[0].hits,
         index.search_fp_threshold(&query, 0.0, 10)
     );
-    for range in [6..7, 4..3, 0..6] {
+    for (start, end) in [(6, 7), (4, 3), (0, 6)] {
+        let range = start..end;
         let mut bytes = Vec::new();
         assert!(
             index
