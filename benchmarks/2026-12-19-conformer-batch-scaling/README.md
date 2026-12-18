@@ -1,10 +1,9 @@
 # Preliminary batch conformer scaling
 
-This is a **debug-build diagnostic**, not a release-performance benchmark or
-a comparison with sci-form or RDKit. An attempted optimized build on an
-external volume failed after that volume became unavailable. No release result
-was obtained. These measurements do not establish the roadmap's 8-core
-release-performance target.
+This record contains a debug-build diagnostic and a later release-build run.
+Neither is a speed comparison with sci-form or RDKit. Both use the same exposed
+128-input workload and report ratios for this machine and configuration, not
+general performance guarantees.
 
 ## Workload and provenance
 
@@ -24,7 +23,7 @@ successful row below means at least one conformer, not necessarily all 10.
 The timer includes construction of the thread pool and Python return values;
 it excludes Python import, input loading, configuration and output hashing.
 
-The test used Chematic 1.3.9 at commit
+The debug test used Chematic 1.3.9 at commit
 `f52fb80183d2890903cb73cffbb6bc0cefacc00e`, a CPython 3.13 macOS arm64 wheel
 built with the **dev profile** using rustc 1.100.0 and maturin 1.13.3.
 The wheel SHA-256 is
@@ -36,7 +35,7 @@ order alternated 1/8, 8/1, 1/8. There was no separate warmup. Peak RSS is
 the child process lifetime high-water mark, including imports and Python,
 not allocation by the batch alone.
 
-## Observations
+## Debug observations
 
 | Threads | Times, seconds | Median | Process peak RSS range |
 | ---: | --- | ---: | ---: |
@@ -54,6 +53,41 @@ The captured machine-readable observations are in `debug-results.json`.
 The revision, wheel hash and build-profile fields were appended from the build
 record after measurement; the numerical observations were not changed.
 
+## Release observations
+
+A separate CPython 3.13 wheel was built from clean commit
+`b243b57ecf799895c2ed2be252cbf8a0a2cb1fcd` using the workspace release profile
+(`opt-level=3`, LTO enabled, one codegen unit), rustc 1.100.0 and maturin
+1.13.3. Its SHA-256 is
+`ae8d061edccb8cde8ba5e63e6aa3542b934408e52f8fb8db84921abfdcdbf57e`.
+The installed native extension's SHA-256 was checked against the wheel and
+matched (`2b5513896b28ae3d9e963ef8d0c718c8156b8a2e659f2cec9242586720cd48cf`).
+The version is still 1.3.9 with unreleased changes. The source code under
+`crates/` is unchanged from the debug candidate `f52fb80183d2890903cb73cffbb6bc0cefacc00e`.
+
+The machine was an Apple M4 with 16 GiB RAM and 10 physical/logical cores:
+four performance and six efficiency cores, as reported by `sysctl`. No CPU
+affinity, load isolation, frequency or per-core scheduling was controlled. The
+1-minute system load averages immediately before and after the measurement
+were 3.58 and 3.24. These readings do not establish that the machine was idle
+or attribute load to the benchmark. The original workload, three alternating
+1/8 and 8/1 process pairs, and no separate warmup were retained.
+
+| Threads | Times, seconds | Median | Process peak RSS range |
+| ---: | --- | ---: | ---: |
+| 1 | 3.653, 4.070, 4.064 | 4.064 s | 67.08–67.29 MB |
+| 8 | 0.664, 0.785, 0.678 | 0.678 s | 68.75–69.01 MB |
+
+The ratio of medians was **6.00×** for this measured workload. Every input
+returned at least one conformer in each run, and all six digests matched. The
+digest includes coordinates, atom symbols, termination and per-input errors,
+but excludes timing diagnostics. Peak RSS is the whole child process including
+imports. The complete unrounded observations are in `release-results.json`.
+This is evidence for the stated run, not a controlled general 8-core guarantee:
+the heterogeneous cores and background load were not controlled. The task does
+not include force-field optimization, RMSD pruning, output-quality validation or
+a speed comparison with other libraries.
+
 ## Reproduction and remaining work
 
 Install a wheel built from the intended revision in an isolated Python
@@ -66,8 +100,8 @@ python measure.py --rounds 3 --source-revision REVISION \
 
 The script records those supplied provenance strings; it does not verify the
 wheel hash or repository revision itself. Reproduction may yield different
-times and environment paths. Build the final release profile and repeat with
-controlled machine load and known physical-core topology before evaluating the
-4× target. A comparable sci-form/RDKit speed comparison additionally requires
+times and environment paths. Repeat with controlled machine load and known
+core scheduling before making a broader claim about the 4× target. A comparable
+sci-form/RDKit speed comparison additionally requires
 matched output, conformer counts, optimization and threading semantics, plus
 independent geometry and failure checks. None is claimed here.
