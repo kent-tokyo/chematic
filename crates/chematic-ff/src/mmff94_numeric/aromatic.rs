@@ -140,8 +140,40 @@ fn mmff_aromatic_pass(
 ) -> (Molecule, Vec<bool>) {
     let mut pass = MmffAromaticityPass::new(kmol.atom_count(), rings.len());
     pass.resolve(kmol, rings, hybridization);
-    let view = build_mmff_aromatic_view(kmol, rings, &pass.aromatic, &pass.ring_accepted);
+    let mut view = build_mmff_aromatic_view(kmol, rings, &pass.aromatic, &pass.ring_accepted);
+    restore_porphyrin_meso_bonds(&mut view, kmol, rings);
     (view, pass.ring_accepted)
+}
+
+/// Keep the Kekulé orders at carbon bridges between pyrrole units of a
+/// neutral porphyrin. These meso carbons are outside the smaller rings, so
+/// the macrocycle alone cannot make their bonds aromatic for MMFF94.
+fn restore_porphyrin_meso_bonds(view: &mut Molecule, kekule: &Molecule, rings: &[Vec<AtomIdx>]) {
+    for ring in rings.iter().filter(|ring| ring.len() == 16) {
+        if !ring.iter().all(|&idx| {
+            let atom = kekule.atom(idx);
+            atom.charge == 0 && matches!(atom.element, Element::C | Element::N)
+        }) || ring.iter().filter(|&&idx| kekule.atom(idx).element == Element::N).count() != 4
+        {
+            continue;
+        }
+        for (position, &atom) in ring.iter().enumerate() {
+            if kekule.atom(atom).element != Element::C
+                || rings.iter().any(|r| matches!(r.len(), 5 | 6) && r.contains(&atom))
+            {
+                continue;
+            }
+            let neighbors = [ring[(position + 15) % 16], ring[(position + 1) % 16]];
+            for neighbor in neighbors {
+                if kekule.atom(neighbor).element == Element::C
+                    && let Some((index, bond)) = kekule.bond_between(atom, neighbor)
+                    && view.bond(index).order == BondOrder::Aromatic
+                {
+                    view.set_bond_order(index, bond.order);
+                }
+            }
+        }
+    }
 }
 
 struct MmffAromaticityPass {
