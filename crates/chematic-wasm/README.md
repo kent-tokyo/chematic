@@ -332,3 +332,36 @@ of nuclear physics properties”, *Chinese Physics C* 45 (2021) 030001,
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The data were
 filtered to ground states and sorted by atomic and mass number. Isomers are not
 included. A newer NUBASE2026 evaluation is available.
+
+## Evaluated nuclide masses
+
+Build with `--features nuclear-data` to include NUBASE2020 ground-state
+mass data and expose `evaluated_nuclide_mass_json(atomicNumber, massNumber)`.
+For example, `JSON.parse(evaluated_nuclide_mass_json(20, 52))` returns the
+evaluated calcium-52 mass, the source mass excess and uncertainty in keV,
+their estimate flags, and the converted mass and uncertainty in u. Missing
+isotopes return JSON `null`; invalid, non-integral or non-finite inputs throw.
+Conversion uses the CODATA 2018 factor used by AME2020, and the converted
+uncertainty excludes uncertainty in that factor. Isomers are not included.
+This opt-in API does not replace the RDKit-compatible mass table.
+
+The mass data are derived from F. G. Kondev, M. Wang, W. J. Huang, S. Naimi
+and G. Audi, “The NUBASE2020 evaluation of nuclear physics properties”,
+Chinese Physics C 45 (2021) 030001, https://doi.org/10.1088/1674-1137/abddae,
+licensed under https://creativecommons.org/licenses/by/3.0/. The source
+evaluation is from 2020; floating-point digits do not imply source precision.
+The `nuclear-data` feature is not enabled in a default build.
+
+With this feature, `MolHandle.isotope_distribution_nubase2020_json(resolution)`
+calculates bounded neutral isotope peaks using NUBASE2020 masses and the
+existing RDKit-compatible natural abundances. It includes source-estimated
+masses, does not propagate mass uncertainty, and throws if a required mass or
+abundance is absent. The existing `isotope_distribution_json` retains its
+RDKit-compatible masses and formatting. The NUBASE method returns full
+floating-point values instead of rounding masses to four decimal places.
+
+`MolHandle.isotope_distribution_approximate_nubase2020_json` provides the
+same mass source for approximate spectra. Its five parameters, output fields,
+browser work limits and probability-budget semantics match
+`isotope_distribution_approximate_json`. Abundance and uncertainty limitations
+remain the same as for the exact NUBASE method.

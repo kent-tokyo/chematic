@@ -9,6 +9,7 @@ pub(crate) fn element_peaks(
     element: Element,
     count: usize,
     limit: usize,
+    mass_lookup: &impl Fn(Element, u16) -> Option<f64>,
 ) -> Result<Vec<(f64, f64)>, IsotopeDistributionError> {
     let abundances = chematic_core::atomic_weight::natural_isotope_abundances(element);
     if abundances.is_empty() {
@@ -17,7 +18,8 @@ pub(crate) fn element_peaks(
     let isotopes = abundances
         .iter()
         .map(|&(a, p)| {
-            chematic_core::atomic_weight::isotope_mass(element, a)
+            mass_lookup(element, a)
+                .filter(|mass| mass.is_finite() && *mass > 0.0)
                 .map(|mass| (mass, p.ln()))
                 .ok_or(IsotopeDistributionError::UnknownIsotope {
                     element,
@@ -99,15 +101,19 @@ mod tests {
     use super::*;
     #[test]
     fn carbon_two_matches_binomial_and_large_count_is_bounded() {
-        let mut peaks = element_peaks(Element::C, 2, 3).unwrap();
+        let lookup = chematic_core::atomic_weight::isotope_mass;
+        let mut peaks = element_peaks(Element::C, 2, 3, &lookup).unwrap();
         peaks.sort_by(|a, b| a.0.total_cmp(&b.0));
         assert_eq!(peaks.len(), 3);
         let ratio = 2.0 * 0.0107 / 0.9893;
         assert!((peaks[1].1 / peaks[0].1 - ratio).abs() < 1e-12);
         assert!((peaks[2].1 / peaks[0].1 - (0.0107_f64 / 0.9893).powi(2)).abs() < 1e-12);
-        assert_eq!(element_peaks(Element::C, 50, 100).unwrap().len(), 51);
+        assert_eq!(
+            element_peaks(Element::C, 50, 100, &lookup).unwrap().len(),
+            51
+        );
         assert!(matches!(
-            element_peaks(Element::C, 50, 50),
+            element_peaks(Element::C, 50, 50, &lookup),
             Err(IsotopeDistributionError::PeakLimitExceeded { .. })
         ));
     }
