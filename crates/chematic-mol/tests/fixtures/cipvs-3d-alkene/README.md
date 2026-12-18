@@ -8,3 +8,6 @@ tetrahedral configuration. VS272 has no valid permuted 2D input under this
 referee, so only its original 2D drawing is included. All expected SMILES in
 the test were independently graded against the suite's 3D truth; alternate
 carrier choices can represent the same configuration.
+
+VS191 exercises a different case: the two linear ligands of one alkene have
+the same constitution but opposite 3D geometries at their own double bonds.

@@ -4,6 +4,26 @@ use chematic_mol::{parse_cdxml, parse_mol, parse_mol_v3000, parse_mol_with_coord
 use chematic_smiles::canonical_smiles;
 
 #[test]
+fn vs191_distinguishes_alkene_branches_by_their_own_3d_geometry() {
+    // The independent referee graded this spelling against 3D suite truth.
+    let expected = r"C(/C/C(=C\[C@H](C=C(C/C=C\C)C/C=C\C)O)C/C=C/C)=C/C";
+    for input in [
+        include_str!("fixtures/cipvs-3d-alkene/VS191-orig.mol"),
+        include_str!("fixtures/cipvs-3d-alkene/VS191-perm.mol"),
+    ] {
+        let (mol, _) = parse_mol(input).unwrap();
+        assert_eq!(canonical_smiles(&mol), expected);
+    }
+    for input in [
+        include_str!("fixtures/cipvs-3d-alkene/VS191-orig.v3000"),
+        include_str!("fixtures/cipvs-3d-alkene/VS191-perm.v3000"),
+    ] {
+        let (mol, _) = parse_mol_v3000(input).unwrap();
+        assert_eq!(canonical_smiles(&mol), expected);
+    }
+}
+
+#[test]
 fn alkene_with_enantiomorphic_substituents_survives_3d_reading() {
     for (input, truth) in [
         (

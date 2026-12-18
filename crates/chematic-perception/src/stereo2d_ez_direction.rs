@@ -661,7 +661,10 @@ fn resolve_end_3d(
     axis: (f64, f64, f64),
     axis_sq: f64,
 ) -> Result<(BondIdx, (f64, f64, f64)), EndOutcome> {
-    if subs.len() == 2 && equivalent_substituents(mol, end, subs[0].0, subs[1].0) {
+    if subs.len() == 2
+        && equivalent_substituents(mol, end, subs[0].0, subs[1].0)
+        && !linear_alkene_arms_differ_3d(mol, coords, end, subs[0], subs[1])
+    {
         return Err(EndOutcome::NonStereogenic);
     }
     let mut first_failure = None;
@@ -694,6 +697,130 @@ fn resolve_end_3d(
     Err(EndOutcome::Failed(
         first_failure.unwrap_or(EzDirectionRejectionReason::CarrierConflict),
     ))
+}
+
+/// Detect a difference between otherwise identical, non-branching ligands
+/// when one of their internal double bonds has opposite 3D geometry. Restrict
+/// this to simple paths with matching atom/bond attributes; more complicated
+/// ligands need a full stereo-aware graph-isomorphism comparison.
+fn linear_alkene_arms_differ_3d(
+    mol: &Molecule,
+    coords: &[(f64, f64, f64)],
+    end: AtomIdx,
+    a: (AtomIdx, BondIdx),
+    b: (AtomIdx, BondIdx),
+) -> bool {
+    fn path(
+        mol: &Molecule,
+        end: AtomIdx,
+        first: (AtomIdx, BondIdx),
+    ) -> Option<(Vec<AtomIdx>, Vec<BondIdx>)> {
+        let mut atoms = vec![end, first.0];
+        let mut bonds = vec![first.1];
+        loop {
+            let current = *atoms.last()?;
+            if atoms[..atoms.len() - 1].contains(&current) || atoms.len() > 33 {
+                return None;
+            }
+            let previous = atoms[atoms.len() - 2];
+            let mut next = mol.neighbors(current).filter(|(n, _)| *n != previous);
+            match (next.next(), next.next()) {
+                (None, _) => return Some((atoms, bonds)),
+                (Some((atom, bond)), None) => {
+                    atoms.push(atom);
+                    bonds.push(bond);
+                }
+                _ => return None,
+            }
+        }
+    }
+    let (Some((aa, ab)), Some((ba, bb))) = (path(mol, end, a), path(mol, end, b)) else {
+        return false;
+    };
+    if aa.len() != ba.len() || aa.len() < 4 || aa[1..].iter().any(|v| ba[1..].contains(v)) {
+        return false;
+    }
+    for (&x, &y) in aa[1..].iter().zip(&ba[1..]) {
+        let x = mol.atom(x);
+        let y = mol.atom(y);
+        if (
+            x.element,
+            x.isotope,
+            x.charge,
+            x.hydrogen_count,
+            x.aromatic,
+            x.wildcard,
+        ) != (
+            y.element,
+            y.isotope,
+            y.charge,
+            y.hydrogen_count,
+            y.aromatic,
+            y.wildcard,
+        ) {
+            return false;
+        }
+    }
+    let mut different = false;
+    for i in 0..ab.len() {
+        let (x, y) = (mol.bond(ab[i]), mol.bond(bb[i]));
+        if x.order != y.order
+            || !matches!(x.order, BondOrder::Single | BondOrder::Double)
+            || mol.bond_direction(ab[i]).is_some()
+            || mol.bond_direction(bb[i]).is_some()
+            || mol.bond_stereo_is_unspecified(ab[i])
+            || mol.bond_stereo_is_unspecified(bb[i])
+        {
+            return false;
+        }
+        if x.order != BondOrder::Double {
+            continue;
+        }
+        if i == 0 || i + 2 >= aa.len() {
+            return false;
+        }
+        // This narrow proof covers isolated C(H)=C(H) units. In particular,
+        // do not infer geometry at cumulenes, charged centers or heteroatoms.
+        if mol.bond(ab[i - 1]).order != BondOrder::Single
+            || mol.bond(ab[i + 1]).order != BondOrder::Single
+            || [aa[i], aa[i + 1], ba[i], ba[i + 1]].into_iter().any(|idx| {
+                let atom = mol.atom(idx);
+                atom.element != Element::C
+                    || atom.charge != 0
+                    || chematic_core::implicit_hcount(mol, idx) != 1
+            })
+        {
+            return false;
+        }
+        let geometry = |atoms: &[AtomIdx]| -> Option<bool> {
+            let p0 = coord3d(coords, atoms[i - 1]).ok()?;
+            let p1 = coord3d(coords, atoms[i]).ok()?;
+            let p2 = coord3d(coords, atoms[i + 1]).ok()?;
+            let p3 = coord3d(coords, atoms[i + 2]).ok()?;
+            let axis = sub3d(p2, p1);
+            let axis_sq = dot3d(axis, axis);
+            if axis_sq < AXIS_EPS * AXIS_EPS {
+                return None;
+            }
+            let transverse = |v: (f64, f64, f64)| {
+                let p = dot3d(v, axis) / axis_sq;
+                (v.0 - p * axis.0, v.1 - p * axis.1, v.2 - p * axis.2)
+            };
+            let u = transverse(sub3d(p0, p1));
+            let v = transverse(sub3d(p3, p2));
+            let lengths = (dot3d(u, u) * dot3d(v, v)).sqrt();
+            if lengths < AXIS_EPS * AXIS_EPS {
+                return None;
+            }
+            let cosine = dot3d(u, v) / lengths;
+            (cosine.abs() >= 0.25).then_some(cosine > 0.0)
+        };
+        let (Some(x), Some(y)) = (geometry(&aa), geometry(&ba)) else {
+            return false;
+        };
+        different |= x != y;
+    }
+    different
 }
 
 /// Whether the two substituents `a` and `b` of alkene end `end` make the
@@ -1233,6 +1360,50 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn linear_alkene_branches_require_distinct_unambiguous_3d_geometry() {
+        let mut b = MoleculeBuilder::new();
+        let atoms: Vec<_> = (0..10).map(|_| b.add_atom(Atom::new(Element::C))).collect();
+        let a = b.add_bond(atoms[0], atoms[1], BondOrder::Single).unwrap();
+        b.add_bond(atoms[1], atoms[2], BondOrder::Single).unwrap();
+        let double_a = b.add_bond(atoms[2], atoms[3], BondOrder::Double).unwrap();
+        b.add_bond(atoms[3], atoms[4], BondOrder::Single).unwrap();
+        let bb = b.add_bond(atoms[0], atoms[5], BondOrder::Single).unwrap();
+        b.add_bond(atoms[5], atoms[6], BondOrder::Single).unwrap();
+        b.add_bond(atoms[6], atoms[7], BondOrder::Double).unwrap();
+        b.add_bond(atoms[7], atoms[8], BondOrder::Single).unwrap();
+        b.add_bond(atoms[0], atoms[9], BondOrder::Double).unwrap();
+        let mol = b.build();
+        let mut xyz = vec![
+            (0., 0., 0.),
+            (1., 2., 0.),
+            (1., 1., 0.),
+            (2., 1., 0.),
+            (2., 2., 0.),
+            (1., -2., 0.),
+            (1., -1., 0.),
+            (2., -1., 0.),
+            (2., 0., 0.),
+            (0., 0., 1.),
+        ];
+        let check = |mol: &Molecule, coords: &[(f64, f64, f64)]| {
+            linear_alkene_arms_differ_3d(mol, coords, atoms[0], (atoms[1], a), (atoms[5], bb))
+        };
+        assert!(check(&mol, &xyz));
+        let rotated: Vec<_> = xyz
+            .iter()
+            .map(|&(x, y, z)| (z + 8., x - 2., y + 3.))
+            .collect();
+        assert!(check(&mol, &rotated));
+        let mut unknown = mol.clone();
+        unknown.set_bond_stereo_unspecified(double_a);
+        assert!(!check(&unknown, &xyz));
+        xyz[8].1 = -2.; // Both internal double bonds now have the same geometry.
+        assert!(!check(&mol, &xyz));
+        xyz[8].1 = -1.; // A collinear substituent cannot define E/Z.
+        assert!(!check(&mol, &xyz));
     }
 
     #[test]
