@@ -24,6 +24,7 @@ function applyLang(newLang) {
     if (el) el.textContent = t(key);
   }
   document.getElementById('loading-text').textContent = t('app.loading');
+  refreshIsotopeText();
   document.getElementById('smiles-input').placeholder = t('desc.placeholder');
   document.getElementById('sim-a').placeholder = t('desc.placeholder');
   document.getElementById('sim-b').placeholder = t('desc.placeholder');
@@ -174,6 +175,7 @@ let molFromQcschemaMolecule, qcschemaMoleculeCoordsJson;
 let molFromOrcaInput, orcaInputToJson, orcaOutputToJson;
 let lammpsDataToJson, lammpsTrajectoryToJson;
 let lastMol = null;
+let lastCalculatedSmiles = null;
 let lastSimResults = null;
 let lastReportJson = null;
 let highlightedAtoms = [];
@@ -1145,6 +1147,8 @@ function calculate() {
 
   if (lastMol) { try { lastMol.free(); } catch (_) {} }
   lastMol = mol;
+  lastCalculatedSmiles = smiles;
+  resetIsotopeSpectrum();
   highlightedAtoms = [];
   groupColorMap = {};
   activeGroupName = null;
@@ -1171,6 +1175,101 @@ function calculate() {
   } else {
     viewer3dMolDirty = true;
   }
+}
+
+// Isotope enumeration happens in a worker, keeping the input responsive.
+let isotopeWorker = null;
+let isotopeResult = null;
+function isotopeStatus(key, detail = '') {
+  const el = document.getElementById('isotope-status');
+  el.dataset.key = key; el.dataset.detail = detail;
+  el.textContent = key ? `${t(key)}${detail}` : '';
+}
+function refreshIsotopeText() {
+  const status = document.getElementById('isotope-status');
+  if (!status) return;
+  if (status.dataset.key) status.textContent = `${t(status.dataset.key)}${status.dataset.detail || ''}`;
+  if (isotopeResult) {
+    const axis = document.getElementById('isotope-axis-label');
+    if (axis) axis.textContent = t('isotope.mass');
+    const count = Math.min(500, isotopeResult.filter(p => p.abundance >= 0.0001).length);
+    document.getElementById('isotope-chart-note').textContent = `${t('isotope.chart')} ${count} / ${isotopeResult.length}. ${t('isotope.top')}`;
+  }
+}
+function resetIsotopeSpectrum() {
+  if (isotopeWorker) { isotopeWorker.terminate(); isotopeWorker = null; }
+  isotopeResult = null;
+  document.getElementById('isotope-output').hidden = true;
+  document.getElementById('isotope-generate').disabled = false;
+  isotopeStatus('');
+}
+function drawIsotopeSpectrum(peaks) {
+  const svg = document.getElementById('isotope-spectrum');
+  const body = document.getElementById('isotope-peaks');
+  svg.replaceChildren(); body.replaceChildren();
+  const strongest = [...peaks].sort((a,b) => b.abundance-a.abundance);
+  const displayed = strongest.filter(p => p.abundance >= 0.0001).slice(0,500).sort((a,b) => a.mass-b.mass);
+  const min = displayed[0].mass, max = displayed[displayed.length-1].mass;
+  const pad = Math.max((max-min)*0.04, 0.5), left = min-pad, span = max-min+2*pad;
+  const ns = 'http://www.w3.org/2000/svg';
+  const node = (name, attrs, text) => {
+    const item = document.createElementNS(ns,name);
+    for (const [k,v] of Object.entries(attrs)) item.setAttribute(k,String(v));
+    if (text !== undefined) item.textContent = text;
+    svg.appendChild(item); return item;
+  };
+  node('line',{x1:54,y1:222,x2:700,y2:222,stroke:'currentColor'});
+  node('line',{x1:54,y1:25,x2:54,y2:222,stroke:'currentColor'});
+  node('text',{x:54,y:245,fill:'currentColor','font-size':12},left.toFixed(2));
+  node('text',{x:700,y:245,fill:'currentColor','font-size':12,'text-anchor':'end'},(left+span).toFixed(2));
+  node('text',{id:'isotope-axis-label',x:377,y:263,fill:'currentColor','font-size':12,'text-anchor':'middle'},t('isotope.mass'));
+  node('text',{x:48,y:29,fill:'currentColor','font-size':12,'text-anchor':'end'},'100%');
+  node('text',{x:48,y:222,fill:'currentColor','font-size':12,'text-anchor':'end'},'0%');
+  for (const peak of displayed) {
+    const x = 54 + (peak.mass-left)/span*646;
+    const line = node('line',{x1:x,y1:222,x2:x,y2:222-peak.abundance*192,stroke:'#4f8ef7','stroke-width':2});
+    const title = document.createElementNS(ns,'title');
+    title.textContent = `${peak.mass.toFixed(4)} Da · ${(peak.abundance*100).toFixed(2)}%`;
+    line.appendChild(title);
+  }
+  for (const peak of strongest.slice(0,10)) {
+    const tr = document.createElement('tr');
+    for (const value of [peak.mass.toFixed(4), peak.abundance < 0.0001 ? '<0.01' : (peak.abundance*100).toFixed(2)]) {
+      const td = document.createElement('td'); td.textContent = value; tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  }
+  refreshIsotopeText();
+}
+function generateIsotopeSpectrum() {
+  const resolution = Number(document.getElementById('isotope-resolution').value);
+  if (!Number.isFinite(resolution) || resolution < 0.001 || resolution > 1) { isotopeStatus('isotope.invalid'); return; }
+  if (!lastCalculatedSmiles || !wasmReady) { isotopeStatus('error.wasm'); return; }
+  if (isotopeWorker) isotopeWorker.terminate();
+  document.getElementById('isotope-output').hidden = true;
+  document.getElementById('isotope-generate').disabled = true;
+  isotopeStatus('isotope.calculating');
+  const worker = new Worker('./isotope-worker.js',{type:'module'});
+  isotopeWorker = worker;
+  const finish = () => { worker.terminate(); if (isotopeWorker === worker) isotopeWorker = null; document.getElementById('isotope-generate').disabled = false; };
+  worker.onmessage = ({data}) => {
+    if (isotopeWorker !== worker) return;
+    finish();
+    if (data.kind === 'unavailable') { isotopeStatus('isotope.unavailable'); return; }
+    if (data.kind !== 'result') {
+      const key = {unsupported:'isotope.unsupported',unknownIsotope:'isotope.unknown_isotope',limit:'isotope.limit'}[data.kind] || 'isotope.failure';
+      isotopeStatus(key); return;
+    }
+    if (!Array.isArray(data.peaks) || !data.peaks.length || !data.peaks.every(p => Number.isFinite(p.mass) && Number.isFinite(p.abundance) && p.abundance >= 0 && p.abundance <= 1)) {
+      isotopeStatus('isotope.failure'); return;
+    }
+    isotopeResult = data.peaks;
+    isotopeStatus('isotope.ready', ` ${data.peaks.length}`);
+    document.getElementById('isotope-output').hidden = false;
+    drawIsotopeSpectrum(data.peaks);
+  };
+  worker.onerror = () => { if (isotopeWorker === worker) { finish(); isotopeStatus('isotope.failure'); } };
+  worker.postMessage({smiles:lastCalculatedSmiles,resolution,version:WASM_ASSET_VERSION});
 }
 
 // ============================================================
@@ -2180,6 +2279,8 @@ function initFormatsTab() {
 
   // Formats & Materials
   initFormatsTab();
+
+  document.getElementById('isotope-generate').addEventListener('click', generateIsotopeSpectrum);
 
   // 3D style buttons
   document.querySelectorAll('[data-style]').forEach(btn => {
