@@ -1,6 +1,6 @@
-//! Explicit mapping from mmCIF atom rows to trajectory frame positions.
+//! Explicit mapping from structure atom rows to trajectory frame positions.
 use crate::Frame;
-use chematic_mol::{MmcifSelection, MmcifStructure};
+use chematic_mol::{MmcifSelection, MmcifStructure, PdbSelectionReport};
 use std::collections::HashSet;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -8,6 +8,7 @@ pub enum TopologySelectionError {
     EmptySelection,
     InvalidSourceRow(usize),
     DuplicateSourceRow(usize),
+    DuplicateSelectedRow(usize),
     SelectedRowNotMapped(usize),
     AtomCountMismatch,
     NonFiniteValue,
@@ -15,9 +16,9 @@ pub enum TopologySelectionError {
 }
 
 /// Validated mapping of a source selection into frame indices. `frame_to_row`
-/// maps every frame atom to a zero-based `_atom_site` row in the supplied
-/// structure. It may describe a subset of the structure but must not repeat
-/// a row. This checks the mapping's shape, not chemical identity or whether
+/// maps every frame atom to a zero-based source atom row. It may describe a
+/// subset of the structure but must not repeat a row. This checks the mapping's
+/// shape, not chemical identity or whether
 /// a trajectory actually has the asserted atom order.
 #[derive(Debug, Clone)]
 pub struct MappedSelection {
@@ -32,8 +33,33 @@ impl MappedSelection {
         frame_to_row: &[usize],
         selection: &MmcifSelection,
     ) -> Result<Self, TopologySelectionError> {
-        let source_count = structure.document().atom_ids.len();
-        if selection.is_empty() {
+        Self::from_rows(
+            structure.document().atom_ids.len(),
+            frame_to_row,
+            selection.atom_indices(),
+        )
+    }
+
+    /// Map a PDB atom selection using the report's zero-based ATOM/HETATM
+    /// source indices. The caller must verify the supplied trajectory order;
+    /// matching lengths or serial numbers do not prove chemical identity.
+    pub fn from_pdb(
+        report: &PdbSelectionReport,
+        frame_to_row: &[usize],
+    ) -> Result<Self, TopologySelectionError> {
+        Self::from_rows(
+            report.source_atom_count,
+            frame_to_row,
+            &report.selected_source_indices,
+        )
+    }
+
+    fn from_rows(
+        source_count: usize,
+        frame_to_row: &[usize],
+        selected_rows: &[usize],
+    ) -> Result<Self, TopologySelectionError> {
+        if selected_rows.is_empty() {
             return Err(TopologySelectionError::EmptySelection);
         }
         let mut seen = HashSet::with_capacity(frame_to_row.len());
@@ -45,9 +71,13 @@ impl MappedSelection {
                 return Err(TopologySelectionError::DuplicateSourceRow(row));
             }
         }
-        for &row in selection.atom_indices() {
+        let mut selected = HashSet::with_capacity(selected_rows.len());
+        for &row in selected_rows {
             if row >= source_count {
                 return Err(TopologySelectionError::InvalidSourceRow(row));
+            }
+            if !selected.insert(row) {
+                return Err(TopologySelectionError::DuplicateSelectedRow(row));
             }
             if !seen.contains(&row) {
                 return Err(TopologySelectionError::SelectedRowNotMapped(row));
@@ -57,7 +87,7 @@ impl MappedSelection {
             .iter()
             .copied()
             .enumerate()
-            .filter(|(_, row)| selection.contains(*row))
+            .filter(|(_, row)| selected.contains(row))
             .unzip();
         Ok(Self {
             frame_count: frame_to_row.len(),
@@ -69,7 +99,7 @@ impl MappedSelection {
     pub fn frame_indices(&self) -> &[usize] {
         &self.frame_indices
     }
-    /// Corresponding mmCIF source rows, in frame order.
+    /// Corresponding structure source rows, in frame order.
     pub fn source_rows(&self) -> &[usize] {
         &self.source_rows
     }

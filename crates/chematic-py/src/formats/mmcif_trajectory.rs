@@ -29,6 +29,24 @@ impl PyMmcifStructure {
 
 #[pymethods]
 impl PyTrajectorySelection {
+    /// Map selected PDB ATOM/HETATM source rows to trajectory indices.
+    /// The caller must verify that frame_to_row matches the trajectory order.
+    #[staticmethod]
+    #[pyo3(signature = (text, selected_rows, frame_to_row, *, allow_metadata_loss = false))]
+    fn from_pdb(
+        text: &str,
+        selected_rows: Vec<usize>,
+        frame_to_row: Vec<usize>,
+        allow_metadata_loss: bool,
+    ) -> PyResult<Self> {
+        let report =
+            chematic_mol::select_pdb_atoms(text, Some(&selected_rows), allow_metadata_loss)
+                .map_err(|e| PyValueError::new_err(format!("PDB selection: {e}")))?;
+        let inner = MappedSelection::from_pdb(&report, &frame_to_row)
+            .map_err(|e| PyValueError::new_err(format!("trajectory mapping: {e:?}")))?;
+        Ok(Self { inner })
+    }
+
     #[getter]
     fn frame_indices(&self) -> Vec<usize> {
         self.inner.frame_indices().to_vec()
