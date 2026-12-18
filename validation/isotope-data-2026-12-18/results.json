@@ -1,0 +1,2806 @@
+{
+  "environment": {
+    "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "rdkit": "2025.09.3",
+    "molmass": "2025.11.11",
+    "table_sha256": "1a1fc97cf82c3d2fffb5d10188454c60f897226baee75f565de0b4c7f10a0b43",
+    "mass_number_range": [
+      1,
+      511
+    ]
+  },
+  "counts": {
+    "table": 3111,
+    "rdkit": 3111,
+    "rdkit_missing": 0,
+    "rdkit_extra": 0,
+    "rdkit_differences": 0,
+    "molmass_overlap": 308,
+    "abundance_table": 288,
+    "abundance_rdkit": 288,
+    "abundance_missing": 0,
+    "abundance_extra": 0,
+    "abundance_differences": 0
+  },
+  "rdkit_missing": [],
+  "rdkit_extra": [],
+  "rdkit_differences": [],
+  "abundance_missing": [],
+  "abundance_extra": [],
+  "abundance_differences": [],
+  "molmass_comparisons": [
+    {
+      "z": 104,
+      "a": 267,
+      "symbol": "Rf",
+      "rdkit_mass": 267.12153,
+      "molmass_mass": 267.12179,
+      "difference_da": -0.0002599999999688407,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 58,
+      "a": 136,
+      "symbol": "Ce",
+      "rdkit_mass": 135.907172,
+      "molmass_mass": 135.90712921,
+      "difference_da": 4.279000000906308e-05,
+      "molmass_abundance": 0.00185
+    },
+    {
+      "z": 52,
+      "a": 120,
+      "symbol": "Te",
+      "rdkit_mass": 119.90402,
+      "molmass_mass": 119.9040593,
+      "difference_da": -3.929999999741085e-05,
+      "molmass_abundance": 0.0009
+    },
+    {
+      "z": 54,
+      "a": 126,
+      "symbol": "Xe",
+      "rdkit_mass": 125.904274,
+      "molmass_mass": 125.9042983,
+      "difference_da": -2.4299999992649646e-05,
+      "molmass_abundance": 0.00089
+    },
+    {
+      "z": 103,
+      "a": 262,
+      "symbol": "Lr",
+      "rdkit_mass": 262.10963,
+      "molmass_mass": 262.10961,
+      "difference_da": 2.0000000006348273e-05,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 46,
+      "a": 110,
+      "symbol": "Pd",
+      "rdkit_mass": 109.905153,
+      "molmass_mass": 109.9051722,
+      "difference_da": -1.9199999996999395e-05,
+      "molmass_abundance": 0.1172
+    },
+    {
+      "z": 20,
+      "a": 48,
+      "symbol": "Ca",
+      "rdkit_mass": 47.952534,
+      "molmass_mass": 47.95252276,
+      "difference_da": 1.1239999999190786e-05,
+      "molmass_abundance": 0.00187
+    },
+    {
+      "z": 60,
+      "a": 150,
+      "symbol": "Nd",
+      "rdkit_mass": 149.920891,
+      "molmass_mass": 149.9209022,
+      "difference_da": -1.1199999988775744e-05,
+      "molmass_abundance": 0.05638
+    },
+    {
+      "z": 68,
+      "a": 162,
+      "symbol": "Er",
+      "rdkit_mass": 161.928778,
+      "molmass_mass": 161.9287884,
+      "difference_da": -1.0400000007848575e-05,
+      "molmass_abundance": 0.00139
+    },
+    {
+      "z": 36,
+      "a": 84,
+      "symbol": "Kr",
+      "rdkit_mass": 83.911507,
+      "molmass_mass": 83.9114977282,
+      "difference_da": 9.271799996213304e-06,
+      "molmass_abundance": 0.56987
+    },
+    {
+      "z": 36,
+      "a": 83,
+      "symbol": "Kr",
+      "rdkit_mass": 82.914136,
+      "molmass_mass": 82.91412716,
+      "difference_da": 8.839999992460434e-06,
+      "molmass_abundance": 0.115
+    },
+    {
+      "z": 68,
+      "a": 164,
+      "symbol": "Er",
+      "rdkit_mass": 163.9292,
+      "molmass_mass": 163.9292088,
+      "difference_da": -8.79999998915082e-06,
+      "molmass_abundance": 0.01601
+    },
+    {
+      "z": 64,
+      "a": 152,
+      "symbol": "Gd",
+      "rdkit_mass": 151.919791,
+      "molmass_mass": 151.9197995,
+      "difference_da": -8.500000006961272e-06,
+      "molmass_abundance": 0.002
+    },
+    {
+      "z": 64,
+      "a": 155,
+      "symbol": "Gd",
+      "rdkit_mass": 154.922622,
+      "molmass_mass": 154.9226305,
+      "difference_da": -8.500000006961272e-06,
+      "molmass_abundance": 0.148
+    },
+    {
+      "z": 64,
+      "a": 156,
+      "symbol": "Gd",
+      "rdkit_mass": 155.9221227,
+      "molmass_mass": 155.9221312,
+      "difference_da": -8.500000006961272e-06,
+      "molmass_abundance": 0.2047
+    },
+    {
+      "z": 64,
+      "a": 157,
+      "symbol": "Gd",
+      "rdkit_mass": 156.9239601,
+      "molmass_mass": 156.9239686,
+      "difference_da": -8.500000006961272e-06,
+      "molmass_abundance": 0.1565
+    },
+    {
+      "z": 64,
+      "a": 154,
+      "symbol": "Gd",
+      "rdkit_mass": 153.9208656,
+      "molmass_mass": 153.9208741,
+      "difference_da": -8.499999978539563e-06,
+      "molmass_abundance": 0.0218
+    },
+    {
+      "z": 64,
+      "a": 158,
+      "symbol": "Gd",
+      "rdkit_mass": 157.9241039,
+      "molmass_mass": 157.9241123,
+      "difference_da": -8.39999998447638e-06,
+      "molmass_abundance": 0.2484
+    },
+    {
+      "z": 64,
+      "a": 160,
+      "symbol": "Gd",
+      "rdkit_mass": 159.9270541,
+      "molmass_mass": 159.9270624,
+      "difference_da": -8.300000018834908e-06,
+      "molmass_abundance": 0.2186
+    },
+    {
+      "z": 39,
+      "a": 89,
+      "symbol": "Y",
+      "rdkit_mass": 88.9058483,
+      "molmass_mass": 88.9058403,
+      "difference_da": 8.000000008223651e-06,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 65,
+      "a": 159,
+      "symbol": "Tb",
+      "rdkit_mass": 158.9253468,
+      "molmass_mass": 158.9253547,
+      "difference_da": -7.900000014160469e-06,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 44,
+      "a": 96,
+      "symbol": "Ru",
+      "rdkit_mass": 95.907598,
+      "molmass_mass": 95.90759025,
+      "difference_da": 7.749999994643986e-06,
+      "molmass_abundance": 0.0554
+    },
+    {
+      "z": 63,
+      "a": 153,
+      "symbol": "Eu",
+      "rdkit_mass": 152.9212303,
+      "molmass_mass": 152.921238,
+      "difference_da": -7.699999997612395e-06,
+      "molmass_abundance": 0.5219
+    },
+    {
+      "z": 62,
+      "a": 154,
+      "symbol": "Sm",
+      "rdkit_mass": 153.9222093,
+      "molmass_mass": 153.9222169,
+      "difference_da": -7.600000003549212e-06,
+      "molmass_abundance": 0.2275
+    },
+    {
+      "z": 63,
+      "a": 151,
+      "symbol": "Eu",
+      "rdkit_mass": 150.9198502,
+      "molmass_mass": 150.9198578,
+      "difference_da": -7.599999975127503e-06,
+      "molmass_abundance": 0.4781
+    },
+    {
+      "z": 62,
+      "a": 144,
+      "symbol": "Sm",
+      "rdkit_mass": 143.911999,
+      "molmass_mass": 143.9120065,
+      "difference_da": -7.49999998106432e-06,
+      "molmass_abundance": 0.0307
+    },
+    {
+      "z": 62,
+      "a": 150,
+      "symbol": "Sm",
+      "rdkit_mass": 149.9172755,
+      "molmass_mass": 149.9172829,
+      "difference_da": -7.400000015422847e-06,
+      "molmass_abundance": 0.0738
+    },
+    {
+      "z": 70,
+      "a": 168,
+      "symbol": "Yb",
+      "rdkit_mass": 167.933897,
+      "molmass_mass": 167.9338896,
+      "difference_da": 7.400000015422847e-06,
+      "molmass_abundance": 0.00123
+    },
+    {
+      "z": 62,
+      "a": 149,
+      "symbol": "Sm",
+      "rdkit_mass": 148.9171847,
+      "molmass_mass": 148.9171921,
+      "difference_da": -7.399999987001138e-06,
+      "molmass_abundance": 0.1382
+    },
+    {
+      "z": 62,
+      "a": 152,
+      "symbol": "Sm",
+      "rdkit_mass": 151.9197324,
+      "molmass_mass": 151.9197397,
+      "difference_da": -7.300000021359665e-06,
+      "molmass_abundance": 0.2675
+    },
+    {
+      "z": 66,
+      "a": 162,
+      "symbol": "Dy",
+      "rdkit_mass": 161.9267984,
+      "molmass_mass": 161.9268056,
+      "difference_da": -7.199999998874773e-06,
+      "molmass_abundance": 0.25475
+    },
+    {
+      "z": 48,
+      "a": 116,
+      "symbol": "Cd",
+      "rdkit_mass": 115.904756,
+      "molmass_mass": 115.90476315,
+      "difference_da": -7.149999987632327e-06,
+      "molmass_abundance": 0.0749
+    },
+    {
+      "z": 66,
+      "a": 160,
+      "symbol": "Dy",
+      "rdkit_mass": 159.9251975,
+      "molmass_mass": 159.9252046,
+      "difference_da": -7.100000004811591e-06,
+      "molmass_abundance": 0.02329
+    },
+    {
+      "z": 66,
+      "a": 161,
+      "symbol": "Dy",
+      "rdkit_mass": 160.9269334,
+      "molmass_mass": 160.9269405,
+      "difference_da": -7.100000004811591e-06,
+      "molmass_abundance": 0.18889
+    },
+    {
+      "z": 66,
+      "a": 163,
+      "symbol": "Dy",
+      "rdkit_mass": 162.9287312,
+      "molmass_mass": 162.9287383,
+      "difference_da": -7.100000004811591e-06,
+      "molmass_abundance": 0.24896
+    },
+    {
+      "z": 66,
+      "a": 164,
+      "symbol": "Dy",
+      "rdkit_mass": 163.9291748,
+      "molmass_mass": 163.9291819,
+      "difference_da": -7.100000004811591e-06,
+      "molmass_abundance": 0.2826
+    },
+    {
+      "z": 72,
+      "a": 179,
+      "symbol": "Hf",
+      "rdkit_mass": 178.9458161,
+      "molmass_mass": 178.9458232,
+      "difference_da": -7.100000004811591e-06,
+      "molmass_abundance": 0.1362
+    },
+    {
+      "z": 72,
+      "a": 178,
+      "symbol": "Hf",
+      "rdkit_mass": 177.9436988,
+      "molmass_mass": 177.9437058,
+      "difference_da": -7.000000010748408e-06,
+      "molmass_abundance": 0.2728
+    },
+    {
+      "z": 72,
+      "a": 180,
+      "symbol": "Hf",
+      "rdkit_mass": 179.94655,
+      "molmass_mass": 179.946557,
+      "difference_da": -7.000000010748408e-06,
+      "molmass_abundance": 0.3508
+    },
+    {
+      "z": 72,
+      "a": 177,
+      "symbol": "Hf",
+      "rdkit_mass": 176.9432207,
+      "molmass_mass": 176.9432277,
+      "difference_da": -6.999999982326699e-06,
+      "molmass_abundance": 0.186
+    },
+    {
+      "z": 50,
+      "a": 120,
+      "symbol": "Sn",
+      "rdkit_mass": 119.9021947,
+      "molmass_mass": 119.90220163,
+      "difference_da": -6.929999997851155e-06,
+      "molmass_abundance": 0.3258
+    },
+    {
+      "z": 61,
+      "a": 145,
+      "symbol": "Pm",
+      "rdkit_mass": 144.912749,
+      "molmass_mass": 144.9127559,
+      "difference_da": -6.900000016685226e-06,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 66,
+      "a": 158,
+      "symbol": "Dy",
+      "rdkit_mass": 157.924409,
+      "molmass_mass": 157.9244159,
+      "difference_da": -6.900000016685226e-06,
+      "molmass_abundance": 0.00095
+    },
+    {
+      "z": 46,
+      "a": 102,
+      "symbol": "Pd",
+      "rdkit_mass": 101.905609,
+      "molmass_mass": 101.9056022,
+      "difference_da": 6.799999994200334e-06,
+      "molmass_abundance": 0.0102
+    },
+    {
+      "z": 74,
+      "a": 180,
+      "symbol": "W",
+      "rdkit_mass": 179.946704,
+      "molmass_mass": 179.9467108,
+      "difference_da": -6.799999994200334e-06,
+      "molmass_abundance": 0.0012
+    },
+    {
+      "z": 40,
+      "a": 90,
+      "symbol": "Zr",
+      "rdkit_mass": 89.9047044,
+      "molmass_mass": 89.9046977,
+      "difference_da": 6.700000000137152e-06,
+      "molmass_abundance": 0.5145
+    },
+    {
+      "z": 67,
+      "a": 165,
+      "symbol": "Ho",
+      "rdkit_mass": 164.9303221,
+      "molmass_mass": 164.9303288,
+      "difference_da": -6.700000000137152e-06,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 48,
+      "a": 114,
+      "symbol": "Cd",
+      "rdkit_mass": 113.9033585,
+      "molmass_mass": 113.90336509,
+      "difference_da": -6.589999998141138e-06,
+      "molmass_abundance": 0.2873
+    },
+    {
+      "z": 62,
+      "a": 147,
+      "symbol": "Sm",
+      "rdkit_mass": 146.9148979,
+      "molmass_mass": 146.9149044,
+      "difference_da": -6.500000012010787e-06,
+      "molmass_abundance": 0.1499
+    },
+    {
+      "z": 62,
+      "a": 148,
+      "symbol": "Sm",
+      "rdkit_mass": 147.9148227,
+      "molmass_mass": 147.9148292,
+      "difference_da": -6.500000012010787e-06,
+      "molmass_abundance": 0.1124
+    },
+    {
+      "z": 68,
+      "a": 168,
+      "symbol": "Er",
+      "rdkit_mass": 167.9323702,
+      "molmass_mass": 167.9323767,
+      "difference_da": -6.499999983589078e-06,
+      "molmass_abundance": 0.26978
+    },
+    {
+      "z": 48,
+      "a": 113,
+      "symbol": "Cd",
+      "rdkit_mass": 112.9044017,
+      "molmass_mass": 112.90440813,
+      "difference_da": -6.429999999113534e-06,
+      "molmass_abundance": 0.1222
+    },
+    {
+      "z": 58,
+      "a": 142,
+      "symbol": "Ce",
+      "rdkit_mass": 141.909244,
+      "molmass_mass": 141.9092504,
+      "difference_da": -6.399999989525895e-06,
+      "molmass_abundance": 0.11114
+    },
+    {
+      "z": 68,
+      "a": 166,
+      "symbol": "Er",
+      "rdkit_mass": 165.9302931,
+      "molmass_mass": 165.9302995,
+      "difference_da": -6.399999989525895e-06,
+      "molmass_abundance": 0.33503
+    },
+    {
+      "z": 68,
+      "a": 167,
+      "symbol": "Er",
+      "rdkit_mass": 166.9320482,
+      "molmass_mass": 166.9320546,
+      "difference_da": -6.399999989525895e-06,
+      "molmass_abundance": 0.22869
+    },
+    {
+      "z": 60,
+      "a": 148,
+      "symbol": "Nd",
+      "rdkit_mass": 147.916893,
+      "molmass_mass": 147.9168993,
+      "difference_da": -6.300000023884422e-06,
+      "molmass_abundance": 0.05756
+    },
+    {
+      "z": 40,
+      "a": 91,
+      "symbol": "Zr",
+      "rdkit_mass": 90.9056458,
+      "molmass_mass": 90.9056396,
+      "difference_da": 6.2000000013995304e-06,
+      "molmass_abundance": 0.1122
+    },
+    {
+      "z": 40,
+      "a": 92,
+      "symbol": "Zr",
+      "rdkit_mass": 91.9050408,
+      "molmass_mass": 91.9050347,
+      "difference_da": 6.099999993125493e-06,
+      "molmass_abundance": 0.1715
+    },
+    {
+      "z": 45,
+      "a": 103,
+      "symbol": "Rh",
+      "rdkit_mass": 102.905504,
+      "molmass_mass": 102.905498,
+      "difference_da": 5.999999999062311e-06,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 38,
+      "a": 84,
+      "symbol": "Sr",
+      "rdkit_mass": 83.913425,
+      "molmass_mass": 83.9134191,
+      "difference_da": 5.900000004999129e-06,
+      "molmass_abundance": 0.0056
+    },
+    {
+      "z": 68,
+      "a": 170,
+      "symbol": "Er",
+      "rdkit_mass": 169.9354643,
+      "molmass_mass": 169.9354702,
+      "difference_da": -5.899999990788274e-06,
+      "molmass_abundance": 0.1491
+    },
+    {
+      "z": 50,
+      "a": 112,
+      "symbol": "Sn",
+      "rdkit_mass": 111.904818,
+      "molmass_mass": 111.90482387,
+      "difference_da": -5.86999999541149e-06,
+      "molmass_abundance": 0.0097
+    },
+    {
+      "z": 60,
+      "a": 142,
+      "symbol": "Nd",
+      "rdkit_mass": 141.9077233,
+      "molmass_mass": 141.907729,
+      "difference_da": -5.700000002661909e-06,
+      "molmass_abundance": 0.27152
+    },
+    {
+      "z": 60,
+      "a": 143,
+      "symbol": "Nd",
+      "rdkit_mass": 142.9098143,
+      "molmass_mass": 142.90982,
+      "difference_da": -5.700000002661909e-06,
+      "molmass_abundance": 0.12174
+    },
+    {
+      "z": 60,
+      "a": 144,
+      "symbol": "Nd",
+      "rdkit_mass": 143.9100873,
+      "molmass_mass": 143.910093,
+      "difference_da": -5.700000002661909e-06,
+      "molmass_abundance": 0.23798
+    },
+    {
+      "z": 60,
+      "a": 145,
+      "symbol": "Nd",
+      "rdkit_mass": 144.9125736,
+      "molmass_mass": 144.9125793,
+      "difference_da": -5.700000002661909e-06,
+      "molmass_abundance": 0.08293
+    },
+    {
+      "z": 60,
+      "a": 146,
+      "symbol": "Nd",
+      "rdkit_mass": 145.9131169,
+      "molmass_mass": 145.9131226,
+      "difference_da": -5.700000002661909e-06,
+      "molmass_abundance": 0.17189
+    },
+    {
+      "z": 46,
+      "a": 106,
+      "symbol": "Pd",
+      "rdkit_mass": 105.903486,
+      "molmass_mass": 105.9034804,
+      "difference_da": 5.599999994387872e-06,
+      "molmass_abundance": 0.2733
+    },
+    {
+      "z": 44,
+      "a": 104,
+      "symbol": "Ru",
+      "rdkit_mass": 103.905433,
+      "molmass_mass": 103.9054275,
+      "difference_da": 5.50000000032469e-06,
+      "molmass_abundance": 0.1862
+    },
+    {
+      "z": 46,
+      "a": 104,
+      "symbol": "Pd",
+      "rdkit_mass": 103.904036,
+      "molmass_mass": 103.9040305,
+      "difference_da": 5.50000000032469e-06,
+      "molmass_abundance": 0.1114
+    },
+    {
+      "z": 46,
+      "a": 105,
+      "symbol": "Pd",
+      "rdkit_mass": 104.905085,
+      "molmass_mass": 104.9050796,
+      "difference_da": 5.400000006261507e-06,
+      "molmass_abundance": 0.2233
+    },
+    {
+      "z": 47,
+      "a": 107,
+      "symbol": "Ag",
+      "rdkit_mass": 106.905097,
+      "molmass_mass": 106.9050916,
+      "difference_da": 5.3999999920506525e-06,
+      "molmass_abundance": 0.51839
+    },
+    {
+      "z": 42,
+      "a": 100,
+      "symbol": "Mo",
+      "rdkit_mass": 99.907477,
+      "molmass_mass": 99.9074718,
+      "difference_da": 5.200000003924288e-06,
+      "molmass_abundance": 0.0982
+    },
+    {
+      "z": 44,
+      "a": 99,
+      "symbol": "Ru",
+      "rdkit_mass": 98.9059393,
+      "molmass_mass": 98.9059341,
+      "difference_da": 5.200000003924288e-06,
+      "molmass_abundance": 0.1276
+    },
+    {
+      "z": 44,
+      "a": 101,
+      "symbol": "Ru",
+      "rdkit_mass": 100.9055821,
+      "molmass_mass": 100.9055769,
+      "difference_da": 5.200000003924288e-06,
+      "molmass_abundance": 0.1706
+    },
+    {
+      "z": 44,
+      "a": 102,
+      "symbol": "Ru",
+      "rdkit_mass": 101.9043493,
+      "molmass_mass": 101.9043441,
+      "difference_da": 5.200000003924288e-06,
+      "molmass_abundance": 0.3155
+    },
+    {
+      "z": 44,
+      "a": 100,
+      "symbol": "Ru",
+      "rdkit_mass": 99.9042195,
+      "molmass_mass": 99.9042143,
+      "difference_da": 5.199999989713433e-06,
+      "molmass_abundance": 0.126
+    },
+    {
+      "z": 41,
+      "a": 93,
+      "symbol": "Nb",
+      "rdkit_mass": 92.9063781,
+      "molmass_mass": 92.906373,
+      "difference_da": 5.099999995650251e-06,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 48,
+      "a": 112,
+      "symbol": "Cd",
+      "rdkit_mass": 111.9027578,
+      "molmass_mass": 111.90276287,
+      "difference_da": -5.070000000273467e-06,
+      "molmass_abundance": 0.2413
+    },
+    {
+      "z": 50,
+      "a": 122,
+      "symbol": "Sn",
+      "rdkit_mass": 121.903439,
+      "molmass_mass": 121.9034438,
+      "difference_da": -4.799999999249849e-06,
+      "molmass_abundance": 0.0463
+    },
+    {
+      "z": 59,
+      "a": 141,
+      "symbol": "Pr",
+      "rdkit_mass": 140.9076528,
+      "molmass_mass": 140.9076576,
+      "difference_da": -4.799999999249849e-06,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 77,
+      "a": 193,
+      "symbol": "Ir",
+      "rdkit_mass": 192.9629264,
+      "molmass_mass": 192.9629216,
+      "difference_da": 4.799999999249849e-06,
+      "molmass_abundance": 0.627
+    },
+    {
+      "z": 48,
+      "a": 111,
+      "symbol": "Cd",
+      "rdkit_mass": 110.9041781,
+      "molmass_mass": 110.90418287,
+      "difference_da": -4.770000003873065e-06,
+      "molmass_abundance": 0.128
+    },
+    {
+      "z": 70,
+      "a": 176,
+      "symbol": "Yb",
+      "rdkit_mass": 175.9425717,
+      "molmass_mass": 175.9425764,
+      "difference_da": -4.700000005186666e-06,
+      "molmass_abundance": 0.12996
+    },
+    {
+      "z": 77,
+      "a": 191,
+      "symbol": "Ir",
+      "rdkit_mass": 190.960594,
+      "molmass_mass": 190.9605893,
+      "difference_da": 4.699999976764957e-06,
+      "molmass_abundance": 0.373
+    },
+    {
+      "z": 70,
+      "a": 170,
+      "symbol": "Yb",
+      "rdkit_mass": 169.9347618,
+      "molmass_mass": 169.9347664,
+      "difference_da": -4.600000011123484e-06,
+      "molmass_abundance": 0.02982
+    },
+    {
+      "z": 69,
+      "a": 169,
+      "symbol": "Tm",
+      "rdkit_mass": 168.9342133,
+      "molmass_mass": 168.9342179,
+      "difference_da": -4.5999999827017746e-06,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 54,
+      "a": 136,
+      "symbol": "Xe",
+      "rdkit_mass": 135.907219,
+      "molmass_mass": 135.907214484,
+      "difference_da": 4.515999989962438e-06,
+      "molmass_abundance": 0.088573
+    },
+    {
+      "z": 48,
+      "a": 110,
+      "symbol": "Cd",
+      "rdkit_mass": 109.9030021,
+      "molmass_mass": 109.90300661,
+      "difference_da": -4.510000010782278e-06,
+      "molmass_abundance": 0.1249
+    },
+    {
+      "z": 58,
+      "a": 140,
+      "symbol": "Ce",
+      "rdkit_mass": 139.9054387,
+      "molmass_mass": 139.9054431,
+      "difference_da": -4.400000022997119e-06,
+      "molmass_abundance": 0.8845
+    },
+    {
+      "z": 40,
+      "a": 94,
+      "symbol": "Zr",
+      "rdkit_mass": 93.9063152,
+      "molmass_mass": 93.9063108,
+      "difference_da": 4.39999999457541e-06,
+      "molmass_abundance": 0.1738
+    },
+    {
+      "z": 70,
+      "a": 171,
+      "symbol": "Yb",
+      "rdkit_mass": 170.9363258,
+      "molmass_mass": 170.9363302,
+      "difference_da": -4.39999999457541e-06,
+      "molmass_abundance": 0.1409
+    },
+    {
+      "z": 70,
+      "a": 172,
+      "symbol": "Yb",
+      "rdkit_mass": 171.9363815,
+      "molmass_mass": 171.9363859,
+      "difference_da": -4.39999999457541e-06,
+      "molmass_abundance": 0.2168
+    },
+    {
+      "z": 22,
+      "a": 49,
+      "symbol": "Ti",
+      "rdkit_mass": 48.94787,
+      "molmass_mass": 48.94786568,
+      "difference_da": 4.320000002167035e-06,
+      "molmass_abundance": 0.0541
+    },
+    {
+      "z": 22,
+      "a": 48,
+      "symbol": "Ti",
+      "rdkit_mass": 47.9479463,
+      "molmass_mass": 47.94794198,
+      "difference_da": 4.3199999950616075e-06,
+      "molmass_abundance": 0.7372
+    },
+    {
+      "z": 22,
+      "a": 47,
+      "symbol": "Ti",
+      "rdkit_mass": 46.9517631,
+      "molmass_mass": 46.95175879,
+      "difference_da": 4.310000001339631e-06,
+      "molmass_abundance": 0.0744
+    },
+    {
+      "z": 22,
+      "a": 50,
+      "symbol": "Ti",
+      "rdkit_mass": 49.9447912,
+      "molmass_mass": 49.94478689,
+      "difference_da": 4.309999994234204e-06,
+      "molmass_abundance": 0.0518
+    },
+    {
+      "z": 70,
+      "a": 173,
+      "symbol": "Yb",
+      "rdkit_mass": 172.9382108,
+      "molmass_mass": 172.9382151,
+      "difference_da": -4.300000000512227e-06,
+      "molmass_abundance": 0.16103
+    },
+    {
+      "z": 70,
+      "a": 174,
+      "symbol": "Yb",
+      "rdkit_mass": 173.9388621,
+      "molmass_mass": 173.9388664,
+      "difference_da": -4.300000000512227e-06,
+      "molmass_abundance": 0.32026
+    },
+    {
+      "z": 22,
+      "a": 46,
+      "symbol": "Ti",
+      "rdkit_mass": 45.9526316,
+      "molmass_mass": 45.95262772,
+      "difference_da": 3.879999994182981e-06,
+      "molmass_abundance": 0.0825
+    },
+    {
+      "z": 49,
+      "a": 113,
+      "symbol": "In",
+      "rdkit_mass": 112.904058,
+      "molmass_mass": 112.90406184,
+      "difference_da": -3.839999990873366e-06,
+      "molmass_abundance": 0.0429
+    },
+    {
+      "z": 50,
+      "a": 114,
+      "symbol": "Sn",
+      "rdkit_mass": 113.902779,
+      "molmass_mass": 113.9027827,
+      "difference_da": -3.7000000077114237e-06,
+      "molmass_abundance": 0.0066
+    },
+    {
+      "z": 76,
+      "a": 192,
+      "symbol": "Os",
+      "rdkit_mass": 191.9614807,
+      "molmass_mass": 191.961477,
+      "difference_da": 3.7000000077114237e-06,
+      "molmass_abundance": 0.4078
+    },
+    {
+      "z": 51,
+      "a": 121,
+      "symbol": "Sb",
+      "rdkit_mass": 120.9038157,
+      "molmass_mass": 120.903812,
+      "difference_da": 3.699999993500569e-06,
+      "molmass_abundance": 0.5721
+    },
+    {
+      "z": 21,
+      "a": 45,
+      "symbol": "Sc",
+      "rdkit_mass": 44.9559119,
+      "molmass_mass": 44.95590828,
+      "difference_da": 3.6199999939867666e-06,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 20,
+      "a": 46,
+      "symbol": "Ca",
+      "rdkit_mass": 45.9536926,
+      "molmass_mass": 45.953689,
+      "difference_da": 3.5999999994373866e-06,
+      "molmass_abundance": 4e-05
+    },
+    {
+      "z": 43,
+      "a": 98,
+      "symbol": "Tc",
+      "rdkit_mass": 97.907216,
+      "molmass_mass": 97.9072124,
+      "difference_da": 3.5999999994373866e-06,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 50,
+      "a": 118,
+      "symbol": "Sn",
+      "rdkit_mass": 117.901603,
+      "molmass_mass": 117.90160657,
+      "difference_da": -3.570000004060603e-06,
+      "molmass_abundance": 0.2422
+    },
+    {
+      "z": 42,
+      "a": 94,
+      "symbol": "Mo",
+      "rdkit_mass": 93.9050883,
+      "molmass_mass": 93.9050849,
+      "difference_da": 3.399999997100167e-06,
+      "molmass_abundance": 0.0915
+    },
+    {
+      "z": 71,
+      "a": 175,
+      "symbol": "Lu",
+      "rdkit_mass": 174.9407718,
+      "molmass_mass": 174.9407752,
+      "difference_da": -3.399999997100167e-06,
+      "molmass_abundance": 0.97401
+    },
+    {
+      "z": 71,
+      "a": 176,
+      "symbol": "Lu",
+      "rdkit_mass": 175.9426863,
+      "molmass_mass": 175.9426897,
+      "difference_da": -3.399999997100167e-06,
+      "molmass_abundance": 0.02599
+    },
+    {
+      "z": 42,
+      "a": 96,
+      "symbol": "Mo",
+      "rdkit_mass": 95.9046795,
+      "molmass_mass": 95.90467612,
+      "difference_da": 3.3799999954453597e-06,
+      "molmass_abundance": 0.1667
+    },
+    {
+      "z": 42,
+      "a": 97,
+      "symbol": "Mo",
+      "rdkit_mass": 96.9060215,
+      "molmass_mass": 96.90601812,
+      "difference_da": 3.3799999954453597e-06,
+      "molmass_abundance": 0.096
+    },
+    {
+      "z": 42,
+      "a": 98,
+      "symbol": "Mo",
+      "rdkit_mass": 97.9054082,
+      "molmass_mass": 97.90540482,
+      "difference_da": 3.3799999954453597e-06,
+      "molmass_abundance": 0.2439
+    },
+    {
+      "z": 42,
+      "a": 95,
+      "symbol": "Mo",
+      "rdkit_mass": 94.9058421,
+      "molmass_mass": 94.90583877,
+      "difference_da": 3.3299999984137685e-06,
+      "molmass_abundance": 0.1584
+    },
+    {
+      "z": 47,
+      "a": 109,
+      "symbol": "Ag",
+      "rdkit_mass": 108.904752,
+      "molmass_mass": 108.9047553,
+      "difference_da": -3.3000000030369847e-06,
+      "molmass_abundance": 0.48161
+    },
+    {
+      "z": 76,
+      "a": 189,
+      "symbol": "Os",
+      "rdkit_mass": 188.9581475,
+      "molmass_mass": 188.9581442,
+      "difference_da": 3.3000000030369847e-06,
+      "molmass_abundance": 0.1615
+    },
+    {
+      "z": 76,
+      "a": 190,
+      "symbol": "Os",
+      "rdkit_mass": 189.958447,
+      "molmass_mass": 189.9584437,
+      "difference_da": 3.3000000030369847e-06,
+      "molmass_abundance": 0.2626
+    },
+    {
+      "z": 76,
+      "a": 186,
+      "symbol": "Os",
+      "rdkit_mass": 185.9538382,
+      "molmass_mass": 185.953835,
+      "difference_da": 3.2000000089738023e-06,
+      "molmass_abundance": 0.0159
+    },
+    {
+      "z": 50,
+      "a": 119,
+      "symbol": "Sn",
+      "rdkit_mass": 118.903308,
+      "molmass_mass": 118.90331117,
+      "difference_da": -3.169999999386164e-06,
+      "molmass_abundance": 0.0859
+    },
+    {
+      "z": 76,
+      "a": 187,
+      "symbol": "Os",
+      "rdkit_mass": 186.9557505,
+      "molmass_mass": 186.9557474,
+      "difference_da": 3.0999999864889105e-06,
+      "molmass_abundance": 0.0196
+    },
+    {
+      "z": 42,
+      "a": 92,
+      "symbol": "Mo",
+      "rdkit_mass": 91.906811,
+      "molmass_mass": 91.90680796,
+      "difference_da": 3.0400000099461977e-06,
+      "molmass_abundance": 0.1453
+    },
+    {
+      "z": 75,
+      "a": 187,
+      "symbol": "Re",
+      "rdkit_mass": 186.9557531,
+      "molmass_mass": 186.9557501,
+      "difference_da": 3.0000000208474376e-06,
+      "molmass_abundance": 0.626
+    },
+    {
+      "z": 57,
+      "a": 139,
+      "symbol": "La",
+      "rdkit_mass": 138.9063533,
+      "molmass_mass": 138.9063563,
+      "difference_da": -2.999999992425728e-06,
+      "molmass_abundance": 0.9991119
+    },
+    {
+      "z": 76,
+      "a": 188,
+      "symbol": "Os",
+      "rdkit_mass": 187.9558382,
+      "molmass_mass": 187.9558352,
+      "difference_da": 2.999999992425728e-06,
+      "molmass_abundance": 0.1324
+    },
+    {
+      "z": 57,
+      "a": 138,
+      "symbol": "La",
+      "rdkit_mass": 137.907112,
+      "molmass_mass": 137.9071149,
+      "difference_da": -2.8999999983625457e-06,
+      "molmass_abundance": 0.0008881
+    },
+    {
+      "z": 50,
+      "a": 124,
+      "symbol": "Sn",
+      "rdkit_mass": 123.9052739,
+      "molmass_mass": 123.9052766,
+      "difference_da": -2.6999999960253263e-06,
+      "molmass_abundance": 0.0579
+    },
+    {
+      "z": 50,
+      "a": 115,
+      "symbol": "Sn",
+      "rdkit_mass": 114.903342,
+      "molmass_mass": 114.903344699,
+      "difference_da": -2.699000006600727e-06,
+      "molmass_abundance": 0.0034
+    },
+    {
+      "z": 23,
+      "a": 50,
+      "symbol": "V",
+      "rdkit_mass": 49.9471585,
+      "molmass_mass": 49.94715601,
+      "difference_da": 2.4899999999661304e-06,
+      "molmass_abundance": 0.0025
+    },
+    {
+      "z": 23,
+      "a": 51,
+      "symbol": "V",
+      "rdkit_mass": 50.9439595,
+      "molmass_mass": 50.94395704,
+      "difference_da": 2.4599999974839193e-06,
+      "molmass_abundance": 0.9975
+    },
+    {
+      "z": 24,
+      "a": 50,
+      "symbol": "Cr",
+      "rdkit_mass": 49.9460442,
+      "molmass_mass": 49.94604183,
+      "difference_da": 2.3700000042481406e-06,
+      "molmass_abundance": 0.04345
+    },
+    {
+      "z": 78,
+      "a": 190,
+      "symbol": "Pt",
+      "rdkit_mass": 189.959932,
+      "molmass_mass": 189.9599297,
+      "difference_da": 2.300000005561742e-06,
+      "molmass_abundance": 0.00012
+    },
+    {
+      "z": 40,
+      "a": 96,
+      "symbol": "Zr",
+      "rdkit_mass": 95.9082734,
+      "molmass_mass": 95.9082714,
+      "difference_da": 1.9999999949504854e-06,
+      "molmass_abundance": 0.028
+    },
+    {
+      "z": 50,
+      "a": 117,
+      "symbol": "Sn",
+      "rdkit_mass": 116.902952,
+      "molmass_mass": 116.90295398,
+      "difference_da": -1.9800000075065327e-06,
+      "molmass_abundance": 0.0768
+    },
+    {
+      "z": 33,
+      "a": 75,
+      "symbol": "As",
+      "rdkit_mass": 74.9215965,
+      "molmass_mass": 74.92159457,
+      "difference_da": 1.9300000104749415e-06,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 78,
+      "a": 198,
+      "symbol": "Pt",
+      "rdkit_mass": 197.967893,
+      "molmass_mass": 197.9678949,
+      "difference_da": -1.900000000887303e-06,
+      "molmass_abundance": 0.07356
+    },
+    {
+      "z": 52,
+      "a": 128,
+      "symbol": "Te",
+      "rdkit_mass": 127.9044631,
+      "molmass_mass": 127.90446128,
+      "difference_da": 1.8199999942680734e-06,
+      "molmass_abundance": 0.3174
+    },
+    {
+      "z": 50,
+      "a": 116,
+      "symbol": "Sn",
+      "rdkit_mass": 115.901741,
+      "molmass_mass": 115.9017428,
+      "difference_da": -1.799999992613266e-06,
+      "molmass_abundance": 0.1454
+    },
+    {
+      "z": 66,
+      "a": 156,
+      "symbol": "Dy",
+      "rdkit_mass": 155.924283,
+      "molmass_mass": 155.9242847,
+      "difference_da": -1.6999999843392288e-06,
+      "molmass_abundance": 0.00056
+    },
+    {
+      "z": 54,
+      "a": 131,
+      "symbol": "Xe",
+      "rdkit_mass": 130.9050824,
+      "molmass_mass": 130.90508406,
+      "difference_da": -1.6600000094513234e-06,
+      "molmass_abundance": 0.212324
+    },
+    {
+      "z": 52,
+      "a": 130,
+      "symbol": "Te",
+      "rdkit_mass": 129.9062244,
+      "molmass_mass": 129.906222748,
+      "difference_da": 1.6520000087894005e-06,
+      "molmass_abundance": 0.3408
+    },
+    {
+      "z": 98,
+      "a": 251,
+      "symbol": "Cf",
+      "rdkit_mass": 251.079587,
+      "molmass_mass": 251.0795886,
+      "difference_da": -1.5999999902760464e-06,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 54,
+      "a": 132,
+      "symbol": "Xe",
+      "rdkit_mass": 131.9041535,
+      "molmass_mass": 131.9041550856,
+      "difference_da": -1.585599989084585e-06,
+      "molmass_abundance": 0.269086
+    },
+    {
+      "z": 26,
+      "a": 54,
+      "symbol": "Fe",
+      "rdkit_mass": 53.9396105,
+      "molmass_mass": 53.93960899,
+      "difference_da": 1.5099999970402678e-06,
+      "molmass_abundance": 0.05845
+    },
+    {
+      "z": 54,
+      "a": 129,
+      "symbol": "Xe",
+      "rdkit_mass": 128.9047794,
+      "molmass_mass": 128.9047808611,
+      "difference_da": -1.4610999983233341e-06,
+      "molmass_abundance": 0.264006
+    },
+    {
+      "z": 8,
+      "a": 18,
+      "symbol": "O",
+      "rdkit_mass": 17.999161,
+      "molmass_mass": 17.99915961286,
+      "difference_da": 1.3871399993092837e-06,
+      "molmass_abundance": 0.00205
+    },
+    {
+      "z": 32,
+      "a": 70,
+      "symbol": "Ge",
+      "rdkit_mass": 69.9242474,
+      "molmass_mass": 69.92424875,
+      "difference_da": -1.3500000051180905e-06,
+      "molmass_abundance": 0.2057
+    },
+    {
+      "z": 54,
+      "a": 130,
+      "symbol": "Xe",
+      "rdkit_mass": 129.903508,
+      "molmass_mass": 129.903509349,
+      "difference_da": -1.3490000014826364e-06,
+      "molmass_abundance": 0.04071
+    },
+    {
+      "z": 94,
+      "a": 244,
+      "symbol": "Pu",
+      "rdkit_mass": 244.064204,
+      "molmass_mass": 244.0642053,
+      "difference_da": -1.3000000080864993e-06,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 74,
+      "a": 186,
+      "symbol": "W",
+      "rdkit_mass": 185.9543641,
+      "molmass_mass": 185.9543628,
+      "difference_da": 1.2999999796647899e-06,
+      "molmass_abundance": 0.2843
+    },
+    {
+      "z": 31,
+      "a": 71,
+      "symbol": "Ga",
+      "rdkit_mass": 70.9247013,
+      "molmass_mass": 70.92470258,
+      "difference_da": -1.2800000064316919e-06,
+      "molmass_abundance": 0.39892
+    },
+    {
+      "z": 24,
+      "a": 52,
+      "symbol": "Cr",
+      "rdkit_mass": 51.9405075,
+      "molmass_mass": 51.94050623,
+      "difference_da": 1.2700000056042882e-06,
+      "molmass_abundance": 0.83789
+    },
+    {
+      "z": 24,
+      "a": 53,
+      "symbol": "Cr",
+      "rdkit_mass": 52.9406494,
+      "molmass_mass": 52.94064815,
+      "difference_da": 1.2499999968440534e-06,
+      "molmass_abundance": 0.09501
+    },
+    {
+      "z": 24,
+      "a": 54,
+      "symbol": "Cr",
+      "rdkit_mass": 53.9388804,
+      "molmass_mass": 53.93887916,
+      "difference_da": 1.240000003122077e-06,
+      "molmass_abundance": 0.02365
+    },
+    {
+      "z": 25,
+      "a": 55,
+      "symbol": "Mn",
+      "rdkit_mass": 54.9380451,
+      "molmass_mass": 54.93804391,
+      "difference_da": 1.1899999989850585e-06,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 26,
+      "a": 58,
+      "symbol": "Fe",
+      "rdkit_mass": 57.9332756,
+      "molmass_mass": 57.93327443,
+      "difference_da": 1.1700000044356784e-06,
+      "molmass_abundance": 0.00282
+    },
+    {
+      "z": 26,
+      "a": 56,
+      "symbol": "Fe",
+      "rdkit_mass": 55.9349375,
+      "molmass_mass": 55.93493633,
+      "difference_da": 1.169999997330251e-06,
+      "molmass_abundance": 0.91754
+    },
+    {
+      "z": 26,
+      "a": 57,
+      "symbol": "Fe",
+      "rdkit_mass": 56.935394,
+      "molmass_mass": 56.93539284,
+      "difference_da": 1.1600000036082747e-06,
+      "molmass_abundance": 0.02119
+    },
+    {
+      "z": 3,
+      "a": 7,
+      "symbol": "Li",
+      "rdkit_mass": 7.01600455,
+      "molmass_mass": 7.0160034366,
+      "difference_da": 1.1133999997525734e-06,
+      "molmass_abundance": 0.9241
+    },
+    {
+      "z": 100,
+      "a": 257,
+      "symbol": "Fm",
+      "rdkit_mass": 257.095105,
+      "molmass_mass": 257.0951061,
+      "difference_da": -1.1000000199601345e-06,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 53,
+      "a": 127,
+      "symbol": "I",
+      "rdkit_mass": 126.904473,
+      "molmass_mass": 126.9044719,
+      "difference_da": 1.099999991538425e-06,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 54,
+      "a": 124,
+      "symbol": "Xe",
+      "rdkit_mass": 123.905893,
+      "molmass_mass": 123.905892,
+      "difference_da": 1.0000000116860974e-06,
+      "molmass_abundance": 0.000952
+    },
+    {
+      "z": 72,
+      "a": 176,
+      "symbol": "Hf",
+      "rdkit_mass": 175.9414086,
+      "molmass_mass": 175.9414076,
+      "difference_da": 9.999999974752427e-07,
+      "molmass_abundance": 0.0526
+    },
+    {
+      "z": 36,
+      "a": 80,
+      "symbol": "Kr",
+      "rdkit_mass": 79.916379,
+      "molmass_mass": 79.91637808,
+      "difference_da": 9.200000050668677e-07,
+      "molmass_abundance": 0.02286
+    },
+    {
+      "z": 35,
+      "a": 81,
+      "symbol": "Br",
+      "rdkit_mass": 80.9162906,
+      "molmass_mass": 80.9162897,
+      "difference_da": 9.000000034120603e-07,
+      "molmass_abundance": 0.4931
+    },
+    {
+      "z": 48,
+      "a": 106,
+      "symbol": "Cd",
+      "rdkit_mass": 105.906459,
+      "molmass_mass": 105.9064599,
+      "difference_da": -9.000000034120603e-07,
+      "molmass_abundance": 0.0125
+    },
+    {
+      "z": 36,
+      "a": 82,
+      "symbol": "Kr",
+      "rdkit_mass": 81.9134836,
+      "molmass_mass": 81.91348273,
+      "difference_da": 8.700000080352766e-07,
+      "molmass_abundance": 0.11593
+    },
+    {
+      "z": 4,
+      "a": 9,
+      "symbol": "Be",
+      "rdkit_mass": 9.0121822,
+      "molmass_mass": 9.012183065,
+      "difference_da": -8.650000005161473e-07,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 28,
+      "a": 64,
+      "symbol": "Ni",
+      "rdkit_mass": 63.927966,
+      "molmass_mass": 63.92796682,
+      "difference_da": -8.20000003898258e-07,
+      "molmass_abundance": 0.009255
+    },
+    {
+      "z": 52,
+      "a": 124,
+      "symbol": "Te",
+      "rdkit_mass": 123.9028179,
+      "molmass_mass": 123.9028171,
+      "difference_da": 8.000000093488779e-07,
+      "molmass_abundance": 0.0474
+    },
+    {
+      "z": 52,
+      "a": 125,
+      "symbol": "Te",
+      "rdkit_mass": 124.9044307,
+      "molmass_mass": 124.9044299,
+      "difference_da": 8.000000093488779e-07,
+      "molmass_abundance": 0.0707
+    },
+    {
+      "z": 52,
+      "a": 126,
+      "symbol": "Te",
+      "rdkit_mass": 125.9033117,
+      "molmass_mass": 125.9033109,
+      "difference_da": 8.000000093488779e-07,
+      "molmass_abundance": 0.1884
+    },
+    {
+      "z": 51,
+      "a": 123,
+      "symbol": "Sb",
+      "rdkit_mass": 122.904214,
+      "molmass_mass": 122.9042132,
+      "difference_da": 7.999999951380232e-07,
+      "molmass_abundance": 0.4279
+    },
+    {
+      "z": 49,
+      "a": 115,
+      "symbol": "In",
+      "rdkit_mass": 114.903878,
+      "molmass_mass": 114.903878776,
+      "difference_da": -7.759999931522543e-07,
+      "molmass_abundance": 0.9571
+    },
+    {
+      "z": 80,
+      "a": 199,
+      "symbol": "Hg",
+      "rdkit_mass": 198.9682799,
+      "molmass_mass": 198.96828064,
+      "difference_da": -7.39999990173601e-07,
+      "molmass_abundance": 0.1687
+    },
+    {
+      "z": 27,
+      "a": 59,
+      "symbol": "Co",
+      "rdkit_mass": 58.933195,
+      "molmass_mass": 58.93319429,
+      "difference_da": 7.099999947968172e-07,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 78,
+      "a": 192,
+      "symbol": "Pt",
+      "rdkit_mass": 191.961038,
+      "molmass_mass": 191.9610387,
+      "difference_da": -6.999999868639861e-07,
+      "molmass_abundance": 0.00782
+    },
+    {
+      "z": 76,
+      "a": 184,
+      "symbol": "Os",
+      "rdkit_mass": 183.9524891,
+      "molmass_mass": 183.9524885,
+      "difference_da": 6.000000212225132e-07,
+      "molmass_abundance": 0.0002
+    },
+    {
+      "z": 78,
+      "a": 194,
+      "symbol": "Pt",
+      "rdkit_mass": 193.9626803,
+      "molmass_mass": 193.9626809,
+      "difference_da": -6.000000212225132e-07,
+      "molmass_abundance": 0.3286
+    },
+    {
+      "z": 48,
+      "a": 108,
+      "symbol": "Cd",
+      "rdkit_mass": 107.904184,
+      "molmass_mass": 107.9041834,
+      "difference_da": 6.000000070116585e-07,
+      "molmass_abundance": 0.0089
+    },
+    {
+      "z": 78,
+      "a": 195,
+      "symbol": "Pt",
+      "rdkit_mass": 194.9647911,
+      "molmass_mass": 194.9647917,
+      "difference_da": -5.999999928008037e-07,
+      "molmass_abundance": 0.3378
+    },
+    {
+      "z": 80,
+      "a": 200,
+      "symbol": "Hg",
+      "rdkit_mass": 199.968326,
+      "molmass_mass": 199.96832659,
+      "difference_da": -5.900000132896821e-07,
+      "molmass_abundance": 0.231
+    },
+    {
+      "z": 78,
+      "a": 196,
+      "symbol": "Pt",
+      "rdkit_mass": 195.9649515,
+      "molmass_mass": 195.96495209,
+      "difference_da": -5.899999848679727e-07,
+      "molmass_abundance": 0.2521
+    },
+    {
+      "z": 80,
+      "a": 201,
+      "symbol": "Hg",
+      "rdkit_mass": 200.9703023,
+      "molmass_mass": 200.97030284,
+      "difference_da": -5.400000020472362e-07,
+      "molmass_abundance": 0.1318
+    },
+    {
+      "z": 28,
+      "a": 60,
+      "symbol": "Ni",
+      "rdkit_mass": 59.9307864,
+      "molmass_mass": 59.93078588,
+      "difference_da": 5.200000003924288e-07,
+      "molmass_abundance": 0.26223
+    },
+    {
+      "z": 19,
+      "a": 41,
+      "symbol": "K",
+      "rdkit_mass": 40.96182576,
+      "molmass_mass": 40.9618252579,
+      "difference_da": 5.02100000687733e-07,
+      "molmass_abundance": 0.067302
+    },
+    {
+      "z": 34,
+      "a": 80,
+      "symbol": "Se",
+      "rdkit_mass": 79.9165213,
+      "molmass_mass": 79.9165218,
+      "difference_da": -4.999999987376214e-07,
+      "molmass_abundance": 0.4961
+    },
+    {
+      "z": 35,
+      "a": 79,
+      "symbol": "Br",
+      "rdkit_mass": 78.9183371,
+      "molmass_mass": 78.9183376,
+      "difference_da": -4.999999987376214e-07,
+      "molmass_abundance": 0.5069
+    },
+    {
+      "z": 75,
+      "a": 185,
+      "symbol": "Re",
+      "rdkit_mass": 184.952955,
+      "molmass_mass": 184.9529545,
+      "difference_da": 4.999999987376214e-07,
+      "molmass_abundance": 0.374
+    },
+    {
+      "z": 86,
+      "a": 222,
+      "symbol": "Rn",
+      "rdkit_mass": 222.0175777,
+      "molmass_mass": 222.0175782,
+      "difference_da": -4.999999987376214e-07,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 88,
+      "a": 226,
+      "symbol": "Ra",
+      "rdkit_mass": 226.0254098,
+      "molmass_mass": 226.0254103,
+      "difference_da": -4.999999987376214e-07,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 90,
+      "a": 232,
+      "symbol": "Th",
+      "rdkit_mass": 232.0380553,
+      "molmass_mass": 232.0380558,
+      "difference_da": -4.999999987376214e-07,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 101,
+      "a": 258,
+      "symbol": "Md",
+      "rdkit_mass": 258.098431,
+      "molmass_mass": 258.0984315,
+      "difference_da": -4.999999987376214e-07,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 28,
+      "a": 58,
+      "symbol": "Ni",
+      "rdkit_mass": 57.9353429,
+      "molmass_mass": 57.93534241,
+      "difference_da": 4.90000005015645e-07,
+      "molmass_abundance": 0.68077
+    },
+    {
+      "z": 34,
+      "a": 74,
+      "symbol": "Se",
+      "rdkit_mass": 73.9224764,
+      "molmass_mass": 73.922475934,
+      "difference_da": 4.659999888190214e-07,
+      "molmass_abundance": 0.0089
+    },
+    {
+      "z": 30,
+      "a": 67,
+      "symbol": "Zn",
+      "rdkit_mass": 66.9271273,
+      "molmass_mass": 66.92712775,
+      "difference_da": -4.5000000170603016e-07,
+      "molmass_abundance": 0.0404
+    },
+    {
+      "z": 28,
+      "a": 61,
+      "symbol": "Ni",
+      "rdkit_mass": 60.931056,
+      "molmass_mass": 60.93105557,
+      "difference_da": 4.3000000005122274e-07,
+      "molmass_abundance": 0.011399
+    },
+    {
+      "z": 30,
+      "a": 66,
+      "symbol": "Zn",
+      "rdkit_mass": 65.9260334,
+      "molmass_mass": 65.92603381,
+      "difference_da": -4.1000001260727004e-07,
+      "molmass_abundance": 0.2773
+    },
+    {
+      "z": 38,
+      "a": 87,
+      "symbol": "Sr",
+      "rdkit_mass": 86.9088771,
+      "molmass_mass": 86.9088775,
+      "difference_da": -4.0000000467443897e-07,
+      "molmass_abundance": 0.07
+    },
+    {
+      "z": 38,
+      "a": 88,
+      "symbol": "Sr",
+      "rdkit_mass": 87.9056121,
+      "molmass_mass": 87.9056125,
+      "difference_da": -4.0000000467443897e-07,
+      "molmass_abundance": 0.8258
+    },
+    {
+      "z": 46,
+      "a": 108,
+      "symbol": "Pd",
+      "rdkit_mass": 107.903892,
+      "molmass_mass": 107.9038916,
+      "difference_da": 4.0000000467443897e-07,
+      "molmass_abundance": 0.2646
+    },
+    {
+      "z": 52,
+      "a": 122,
+      "symbol": "Te",
+      "rdkit_mass": 121.9030439,
+      "molmass_mass": 121.9030435,
+      "difference_da": 4.0000000467443897e-07,
+      "molmass_abundance": 0.0255
+    },
+    {
+      "z": 80,
+      "a": 196,
+      "symbol": "Hg",
+      "rdkit_mass": 195.965833,
+      "molmass_mass": 195.9658326,
+      "difference_da": 4.0000000467443897e-07,
+      "molmass_abundance": 0.0015
+    },
+    {
+      "z": 80,
+      "a": 198,
+      "symbol": "Hg",
+      "rdkit_mass": 197.966769,
+      "molmass_mass": 197.9667686,
+      "difference_da": 4.0000000467443897e-07,
+      "molmass_abundance": 0.0997
+    },
+    {
+      "z": 80,
+      "a": 202,
+      "symbol": "Hg",
+      "rdkit_mass": 201.970643,
+      "molmass_mass": 201.9706434,
+      "difference_da": -4.0000000467443897e-07,
+      "molmass_abundance": 0.2986
+    },
+    {
+      "z": 81,
+      "a": 203,
+      "symbol": "Tl",
+      "rdkit_mass": 202.9723442,
+      "molmass_mass": 202.9723446,
+      "difference_da": -4.0000000467443897e-07,
+      "molmass_abundance": 0.2952
+    },
+    {
+      "z": 82,
+      "a": 206,
+      "symbol": "Pb",
+      "rdkit_mass": 205.9744653,
+      "molmass_mass": 205.9744657,
+      "difference_da": -4.0000000467443897e-07,
+      "molmass_abundance": 0.241
+    },
+    {
+      "z": 82,
+      "a": 207,
+      "symbol": "Pb",
+      "rdkit_mass": 206.9758969,
+      "molmass_mass": 206.9758973,
+      "difference_da": -4.0000000467443897e-07,
+      "molmass_abundance": 0.221
+    },
+    {
+      "z": 82,
+      "a": 208,
+      "symbol": "Pb",
+      "rdkit_mass": 207.9766521,
+      "molmass_mass": 207.9766525,
+      "difference_da": -4.0000000467443897e-07,
+      "molmass_abundance": 0.524
+    },
+    {
+      "z": 83,
+      "a": 209,
+      "symbol": "Bi",
+      "rdkit_mass": 208.9803987,
+      "molmass_mass": 208.9803991,
+      "difference_da": -4.0000000467443897e-07,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 84,
+      "a": 209,
+      "symbol": "Po",
+      "rdkit_mass": 208.9824304,
+      "molmass_mass": 208.9824308,
+      "difference_da": -4.0000000467443897e-07,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 38,
+      "a": 86,
+      "symbol": "Sr",
+      "rdkit_mass": 85.9092602,
+      "molmass_mass": 85.9092606,
+      "difference_da": -3.9999999046358425e-07,
+      "molmass_abundance": 0.0986
+    },
+    {
+      "z": 82,
+      "a": 204,
+      "symbol": "Pb",
+      "rdkit_mass": 203.9730436,
+      "molmass_mass": 203.973044,
+      "difference_da": -3.9999997625272954e-07,
+      "molmass_abundance": 0.014
+    },
+    {
+      "z": 15,
+      "a": 31,
+      "symbol": "P",
+      "rdkit_mass": 30.97376163,
+      "molmass_mass": 30.97376199842,
+      "difference_da": -3.684200002851412e-07,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 30,
+      "a": 68,
+      "symbol": "Zn",
+      "rdkit_mass": 67.9248442,
+      "molmass_mass": 67.92484455,
+      "difference_da": -3.500000076428478e-07,
+      "molmass_abundance": 0.1845
+    },
+    {
+      "z": 19,
+      "a": 40,
+      "symbol": "K",
+      "rdkit_mass": 39.96399848,
+      "molmass_mass": 39.963998166,
+      "difference_da": 3.1399999755876706e-07,
+      "molmass_abundance": 0.000117
+    },
+    {
+      "z": 81,
+      "a": 205,
+      "symbol": "Tl",
+      "rdkit_mass": 204.9744275,
+      "molmass_mass": 204.9744278,
+      "difference_da": -3.000000106112566e-07,
+      "molmass_abundance": 0.7048
+    },
+    {
+      "z": 54,
+      "a": 128,
+      "symbol": "Xe",
+      "rdkit_mass": 127.9035313,
+      "molmass_mass": 127.903531,
+      "difference_da": 2.9999999640040187e-07,
+      "molmass_abundance": 0.019102
+    },
+    {
+      "z": 97,
+      "a": 247,
+      "symbol": "Bk",
+      "rdkit_mass": 247.070307,
+      "molmass_mass": 247.0703073,
+      "difference_da": -2.9999998218954715e-07,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 18,
+      "a": 38,
+      "symbol": "Ar",
+      "rdkit_mass": 37.9627324,
+      "molmass_mass": 37.96273211,
+      "difference_da": 2.900000026784255e-07,
+      "molmass_abundance": 0.000629
+    },
+    {
+      "z": 74,
+      "a": 184,
+      "symbol": "W",
+      "rdkit_mass": 183.9509312,
+      "molmass_mass": 183.95093092,
+      "difference_da": 2.800000231673039e-07,
+      "molmass_abundance": 0.3064
+    },
+    {
+      "z": 28,
+      "a": 62,
+      "symbol": "Ni",
+      "rdkit_mass": 61.9283451,
+      "molmass_mass": 61.92834537,
+      "difference_da": -2.700000010236181e-07,
+      "molmass_abundance": 0.036346
+    },
+    {
+      "z": 56,
+      "a": 137,
+      "symbol": "Ba",
+      "rdkit_mass": 136.9058274,
+      "molmass_mass": 136.90582714,
+      "difference_da": 2.599999788799323e-07,
+      "molmass_abundance": 0.11232
+    },
+    {
+      "z": 74,
+      "a": 182,
+      "symbol": "W",
+      "rdkit_mass": 181.9482042,
+      "molmass_mass": 181.94820394,
+      "difference_da": 2.599999788799323e-07,
+      "molmass_abundance": 0.265
+    },
+    {
+      "z": 74,
+      "a": 183,
+      "symbol": "W",
+      "rdkit_mass": 182.950223,
+      "molmass_mass": 182.95022275,
+      "difference_da": 2.499999993688107e-07,
+      "molmass_abundance": 0.1431
+    },
+    {
+      "z": 20,
+      "a": 44,
+      "symbol": "Ca",
+      "rdkit_mass": 43.9554818,
+      "molmass_mass": 43.95548156,
+      "difference_da": 2.3999999854140697e-07,
+      "molmass_abundance": 0.02086
+    },
+    {
+      "z": 56,
+      "a": 134,
+      "symbol": "Ba",
+      "rdkit_mass": 133.9045084,
+      "molmass_mass": 133.90450818,
+      "difference_da": 2.200000039920269e-07,
+      "molmass_abundance": 0.02417
+    },
+    {
+      "z": 56,
+      "a": 135,
+      "symbol": "Ba",
+      "rdkit_mass": 134.9056886,
+      "molmass_mass": 134.90568838,
+      "difference_da": 2.200000039920269e-07,
+      "molmass_abundance": 0.06592
+    },
+    {
+      "z": 29,
+      "a": 63,
+      "symbol": "Cu",
+      "rdkit_mass": 62.9295975,
+      "molmass_mass": 62.92959772,
+      "difference_da": -2.1999999688659955e-07,
+      "molmass_abundance": 0.6915
+    },
+    {
+      "z": 89,
+      "a": 227,
+      "symbol": "Ac",
+      "rdkit_mass": 227.0277521,
+      "molmass_mass": 227.0277523,
+      "difference_da": -2.000000165480742e-07,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 92,
+      "a": 235,
+      "symbol": "U",
+      "rdkit_mass": 235.0439299,
+      "molmass_mass": 235.0439301,
+      "difference_da": -2.000000165480742e-07,
+      "molmass_abundance": 0.007204
+    },
+    {
+      "z": 93,
+      "a": 237,
+      "symbol": "Np",
+      "rdkit_mass": 237.0481734,
+      "molmass_mass": 237.0481736,
+      "difference_da": -2.000000165480742e-07,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 29,
+      "a": 65,
+      "symbol": "Cu",
+      "rdkit_mass": 64.9277895,
+      "molmass_mass": 64.9277897,
+      "difference_da": -2.0000000233721948e-07,
+      "molmass_abundance": 0.3085
+    },
+    {
+      "z": 44,
+      "a": 98,
+      "symbol": "Ru",
+      "rdkit_mass": 97.905287,
+      "molmass_mass": 97.9052868,
+      "difference_da": 2.0000000233721948e-07,
+      "molmass_abundance": 0.0187
+    },
+    {
+      "z": 52,
+      "a": 123,
+      "symbol": "Te",
+      "rdkit_mass": 122.90427,
+      "molmass_mass": 122.9042698,
+      "difference_da": 2.0000000233721948e-07,
+      "molmass_abundance": 0.0089
+    },
+    {
+      "z": 56,
+      "a": 132,
+      "symbol": "Ba",
+      "rdkit_mass": 131.9050613,
+      "molmass_mass": 131.9050611,
+      "difference_da": 1.9999998812636477e-07,
+      "molmass_abundance": 0.00101
+    },
+    {
+      "z": 56,
+      "a": 138,
+      "symbol": "Ba",
+      "rdkit_mass": 137.9052472,
+      "molmass_mass": 137.905247,
+      "difference_da": 1.9999998812636477e-07,
+      "molmass_abundance": 0.71698
+    },
+    {
+      "z": 91,
+      "a": 231,
+      "symbol": "Pa",
+      "rdkit_mass": 231.035884,
+      "molmass_mass": 231.0358842,
+      "difference_da": -1.9999998812636477e-07,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 92,
+      "a": 234,
+      "symbol": "U",
+      "rdkit_mass": 234.0409521,
+      "molmass_mass": 234.0409523,
+      "difference_da": -1.9999998812636477e-07,
+      "molmass_abundance": 5.4e-05
+    },
+    {
+      "z": 92,
+      "a": 238,
+      "symbol": "U",
+      "rdkit_mass": 238.0507882,
+      "molmass_mass": 238.0507884,
+      "difference_da": -1.9999998812636477e-07,
+      "molmass_abundance": 0.992742
+    },
+    {
+      "z": 95,
+      "a": 243,
+      "symbol": "Am",
+      "rdkit_mass": 243.0613811,
+      "molmass_mass": 243.0613813,
+      "difference_da": -1.9999998812636477e-07,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 19,
+      "a": 39,
+      "symbol": "K",
+      "rdkit_mass": 38.96370668,
+      "molmass_mass": 38.9637064864,
+      "difference_da": 1.936000018076811e-07,
+      "molmass_abundance": 0.932581
+    },
+    {
+      "z": 30,
+      "a": 64,
+      "symbol": "Zn",
+      "rdkit_mass": 63.9291422,
+      "molmass_mass": 63.92914201,
+      "difference_da": 1.9000000150981577e-07,
+      "molmass_abundance": 0.4917
+    },
+    {
+      "z": 20,
+      "a": 42,
+      "symbol": "Ca",
+      "rdkit_mass": 41.95861801,
+      "molmass_mass": 41.95861783,
+      "difference_da": 1.8000000068241206e-07,
+      "molmass_abundance": 0.00647
+    },
+    {
+      "z": 34,
+      "a": 78,
+      "symbol": "Se",
+      "rdkit_mass": 77.9173091,
+      "molmass_mass": 77.91730928,
+      "difference_da": -1.8000000068241206e-07,
+      "molmass_abundance": 0.2377
+    },
+    {
+      "z": 16,
+      "a": 32,
+      "symbol": "S",
+      "rdkit_mass": 31.972071,
+      "molmass_mass": 31.9720711744,
+      "difference_da": -1.74400000219066e-07,
+      "molmass_abundance": 0.9499
+    },
+    {
+      "z": 56,
+      "a": 136,
+      "symbol": "Ba",
+      "rdkit_mass": 135.9045759,
+      "molmass_mass": 135.90457573,
+      "difference_da": 1.69999992749581e-07,
+      "molmass_abundance": 0.07854
+    },
+    {
+      "z": 54,
+      "a": 134,
+      "symbol": "Xe",
+      "rdkit_mass": 133.9053945,
+      "molmass_mass": 133.90539466,
+      "difference_da": -1.6000001323845936e-07,
+      "molmass_abundance": 0.104357
+    },
+    {
+      "z": 20,
+      "a": 43,
+      "symbol": "Ca",
+      "rdkit_mass": 42.9587666,
+      "molmass_mass": 42.95876644,
+      "difference_da": 1.5999999902760464e-07,
+      "molmass_abundance": 0.00135
+    },
+    {
+      "z": 34,
+      "a": 77,
+      "symbol": "Se",
+      "rdkit_mass": 76.919914,
+      "molmass_mass": 76.919914154,
+      "difference_da": -1.5399999142573506e-07,
+      "molmass_abundance": 0.0763
+    },
+    {
+      "z": 16,
+      "a": 33,
+      "symbol": "S",
+      "rdkit_mass": 32.97145876,
+      "molmass_mass": 32.9714589098,
+      "difference_da": -1.4980000173636654e-07,
+      "molmass_abundance": 0.0075
+    },
+    {
+      "z": 36,
+      "a": 78,
+      "symbol": "Kr",
+      "rdkit_mass": 77.9203648,
+      "molmass_mass": 77.92036494,
+      "difference_da": -1.3999999737279722e-07,
+      "molmass_abundance": 0.00355
+    },
+    {
+      "z": 32,
+      "a": 76,
+      "symbol": "Ge",
+      "rdkit_mass": 75.9214026,
+      "molmass_mass": 75.921402726,
+      "difference_da": -1.260000033198594e-07,
+      "molmass_abundance": 0.0773
+    },
+    {
+      "z": 20,
+      "a": 40,
+      "symbol": "Ca",
+      "rdkit_mass": 39.96259098,
+      "molmass_mass": 39.962590863,
+      "difference_da": 1.1699999902248237e-07,
+      "molmass_abundance": 0.96941
+    },
+    {
+      "z": 16,
+      "a": 34,
+      "symbol": "S",
+      "rdkit_mass": 33.9678669,
+      "molmass_mass": 33.967867004,
+      "difference_da": -1.0400000149957123e-07,
+      "molmass_abundance": 0.0425
+    },
+    {
+      "z": 34,
+      "a": 76,
+      "symbol": "Se",
+      "rdkit_mass": 75.9192136,
+      "molmass_mass": 75.919213704,
+      "difference_da": -1.0399999439414387e-07,
+      "molmass_abundance": 0.0937
+    },
+    {
+      "z": 36,
+      "a": 86,
+      "symbol": "Kr",
+      "rdkit_mass": 85.91061073,
+      "molmass_mass": 85.9106106269,
+      "difference_da": 1.0310000675417541e-07,
+      "molmass_abundance": 0.17279
+    },
+    {
+      "z": 31,
+      "a": 69,
+      "symbol": "Ga",
+      "rdkit_mass": 68.9255736,
+      "molmass_mass": 68.9255735,
+      "difference_da": 1.000000082740371e-07,
+      "molmass_abundance": 0.60108
+    },
+    {
+      "z": 13,
+      "a": 27,
+      "symbol": "Al",
+      "rdkit_mass": 26.98153863,
+      "molmass_mass": 26.98153853,
+      "difference_da": 9.999999761589606e-08,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 30,
+      "a": 70,
+      "symbol": "Zn",
+      "rdkit_mass": 69.9253193,
+      "molmass_mass": 69.9253192,
+      "difference_da": 9.999999406318238e-08,
+      "molmass_abundance": 0.0061
+    },
+    {
+      "z": 34,
+      "a": 82,
+      "symbol": "Se",
+      "rdkit_mass": 81.9166994,
+      "molmass_mass": 81.9166995,
+      "difference_da": -9.999999406318238e-08,
+      "molmass_abundance": 0.0873
+    },
+    {
+      "z": 56,
+      "a": 130,
+      "symbol": "Ba",
+      "rdkit_mass": 129.9063208,
+      "molmass_mass": 129.9063207,
+      "difference_da": 9.999999406318238e-08,
+      "molmass_abundance": 0.00106
+    },
+    {
+      "z": 72,
+      "a": 174,
+      "symbol": "Hf",
+      "rdkit_mass": 173.940046,
+      "molmass_mass": 173.9400461,
+      "difference_da": -9.999999406318238e-08,
+      "molmass_abundance": 0.0016
+    },
+    {
+      "z": 85,
+      "a": 210,
+      "symbol": "At",
+      "rdkit_mass": 209.987148,
+      "molmass_mass": 209.9871479,
+      "difference_da": 9.999999406318238e-08,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 87,
+      "a": 223,
+      "symbol": "Fr",
+      "rdkit_mass": 223.0197359,
+      "molmass_mass": 223.019736,
+      "difference_da": -9.999999406318238e-08,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 96,
+      "a": 247,
+      "symbol": "Cm",
+      "rdkit_mass": 247.070354,
+      "molmass_mass": 247.0703541,
+      "difference_da": -9.999999406318238e-08,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 3,
+      "a": 6,
+      "symbol": "Li",
+      "rdkit_mass": 6.015122795,
+      "molmass_mass": 6.0151228874,
+      "difference_da": -9.23999996516045e-08,
+      "molmass_abundance": 0.0759
+    },
+    {
+      "z": 79,
+      "a": 197,
+      "symbol": "Au",
+      "rdkit_mass": 196.9665687,
+      "molmass_mass": 196.96656879,
+      "difference_da": -8.999998613035132e-08,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 80,
+      "a": 204,
+      "symbol": "Hg",
+      "rdkit_mass": 203.9734939,
+      "molmass_mass": 203.97349398,
+      "difference_da": -8.000000661922968e-08,
+      "molmass_abundance": 0.0687
+    },
+    {
+      "z": 55,
+      "a": 133,
+      "symbol": "Cs",
+      "rdkit_mass": 132.9054519,
+      "molmass_mass": 132.905451961,
+      "difference_da": -6.100000859987631e-08,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 9,
+      "a": 19,
+      "symbol": "F",
+      "rdkit_mass": 18.99840322,
+      "molmass_mass": 18.99840316273,
+      "difference_da": 5.727000029764895e-08,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 8,
+      "a": 17,
+      "symbol": "O",
+      "rdkit_mass": 16.9991317,
+      "molmass_mass": 16.9991317565,
+      "difference_da": -5.649999934576044e-08,
+      "molmass_abundance": 0.00038
+    },
+    {
+      "z": 32,
+      "a": 73,
+      "symbol": "Ge",
+      "rdkit_mass": 72.9234589,
+      "molmass_mass": 72.923458956,
+      "difference_da": -5.6000004633460776e-08,
+      "molmass_abundance": 0.0775
+    },
+    {
+      "z": 12,
+      "a": 25,
+      "symbol": "Mg",
+      "rdkit_mass": 24.98583692,
+      "molmass_mass": 24.985836976,
+      "difference_da": -5.60000010807471e-08,
+      "molmass_abundance": 0.1
+    },
+    {
+      "z": 16,
+      "a": 36,
+      "symbol": "S",
+      "rdkit_mass": 35.96708076,
+      "molmass_mass": 35.96708071,
+      "difference_da": 5.000000413701855e-08,
+      "molmass_abundance": 0.0001
+    },
+    {
+      "z": 5,
+      "a": 10,
+      "symbol": "B",
+      "rdkit_mass": 10.012937,
+      "molmass_mass": 10.01293695,
+      "difference_da": 5.000000058430487e-08,
+      "molmass_abundance": 0.199
+    },
+    {
+      "z": 5,
+      "a": 11,
+      "symbol": "B",
+      "rdkit_mass": 11.0093054,
+      "molmass_mass": 11.00930536,
+      "difference_da": 3.999999975690116e-08,
+      "molmass_abundance": 0.801
+    },
+    {
+      "z": 32,
+      "a": 74,
+      "symbol": "Ge",
+      "rdkit_mass": 73.9211778,
+      "molmass_mass": 73.921177761,
+      "difference_da": 3.899999967416079e-08,
+      "molmass_abundance": 0.365
+    },
+    {
+      "z": 12,
+      "a": 26,
+      "symbol": "Mg",
+      "rdkit_mass": 25.98259293,
+      "molmass_mass": 25.982592968,
+      "difference_da": -3.799999959142042e-08,
+      "molmass_abundance": 0.1101
+    },
+    {
+      "z": 14,
+      "a": 29,
+      "symbol": "Si",
+      "rdkit_mass": 28.9764947,
+      "molmass_mass": 28.9764946649,
+      "difference_da": 3.510000112783018e-08,
+      "molmass_abundance": 0.04685
+    },
+    {
+      "z": 14,
+      "a": 30,
+      "symbol": "Si",
+      "rdkit_mass": 29.97377017,
+      "molmass_mass": 29.973770136,
+      "difference_da": 3.4000002813172614e-08,
+      "molmass_abundance": 0.03092
+    },
+    {
+      "z": 32,
+      "a": 72,
+      "symbol": "Ge",
+      "rdkit_mass": 71.9220758,
+      "molmass_mass": 71.922075826,
+      "difference_da": -2.599999504582229e-08,
+      "molmass_abundance": 0.2745
+    },
+    {
+      "z": 17,
+      "a": 37,
+      "symbol": "Cl",
+      "rdkit_mass": 36.96590259,
+      "molmass_mass": 36.965902602,
+      "difference_da": -1.2000000992884452e-08,
+      "molmass_abundance": 0.2424
+    },
+    {
+      "z": 18,
+      "a": 36,
+      "symbol": "Ar",
+      "rdkit_mass": 35.96754511,
+      "molmass_mass": 35.967545105,
+      "difference_da": 5.000003966415534e-09,
+      "molmass_abundance": 0.003336
+    },
+    {
+      "z": 10,
+      "a": 21,
+      "symbol": "Ne",
+      "rdkit_mass": 20.99384668,
+      "molmass_mass": 20.993846685,
+      "difference_da": -5.000000413701855e-09,
+      "molmass_abundance": 0.0027
+    },
+    {
+      "z": 6,
+      "a": 13,
+      "symbol": "C",
+      "rdkit_mass": 13.00335484,
+      "molmass_mass": 13.00335483507,
+      "difference_da": 4.929999519731609e-09,
+      "molmass_abundance": 0.0107
+    },
+    {
+      "z": 14,
+      "a": 28,
+      "symbol": "Si",
+      "rdkit_mass": 27.97692653,
+      "molmass_mass": 27.97692653465,
+      "difference_da": -4.650001272921145e-09,
+      "molmass_abundance": 0.92223
+    },
+    {
+      "z": 7,
+      "a": 14,
+      "symbol": "N",
+      "rdkit_mass": 14.003074,
+      "molmass_mass": 14.00307400443,
+      "difference_da": -4.429999478361424e-09,
+      "molmass_abundance": 0.99636
+    },
+    {
+      "z": 10,
+      "a": 22,
+      "symbol": "Ne",
+      "rdkit_mass": 21.99138511,
+      "molmass_mass": 21.991385114,
+      "difference_da": -4.000000330961484e-09,
+      "molmass_abundance": 0.0925
+    },
+    {
+      "z": 10,
+      "a": 20,
+      "symbol": "Ne",
+      "rdkit_mass": 19.99244018,
+      "molmass_mass": 19.9924401762,
+      "difference_da": 3.80000031441341e-09,
+      "molmass_abundance": 0.9048
+    },
+    {
+      "z": 18,
+      "a": 40,
+      "symbol": "Ar",
+      "rdkit_mass": 39.96238312,
+      "molmass_mass": 39.9623831237,
+      "difference_da": -3.700002082496212e-09,
+      "molmass_abundance": 0.996035
+    },
+    {
+      "z": 12,
+      "a": 24,
+      "symbol": "Mg",
+      "rdkit_mass": 23.9850417,
+      "molmass_mass": 23.985041697,
+      "difference_da": 3.000000248221113e-09,
+      "molmass_abundance": 0.7899
+    },
+    {
+      "z": 37,
+      "a": 85,
+      "symbol": "Rb",
+      "rdkit_mass": 84.91178974,
+      "molmass_mass": 84.9117897379,
+      "difference_da": 2.100009055538976e-09,
+      "molmass_abundance": 0.7217
+    },
+    {
+      "z": 11,
+      "a": 23,
+      "symbol": "Na",
+      "rdkit_mass": 22.98976928,
+      "molmass_mass": 22.989769282,
+      "difference_da": -2.000000165480742e-09,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 17,
+      "a": 35,
+      "symbol": "Cl",
+      "rdkit_mass": 34.96885268,
+      "molmass_mass": 34.968852682,
+      "difference_da": -2.000000165480742e-09,
+      "molmass_abundance": 0.7576
+    },
+    {
+      "z": 7,
+      "a": 15,
+      "symbol": "N",
+      "rdkit_mass": 15.0001089,
+      "molmass_mass": 15.00010889888,
+      "difference_da": 1.1200000926692155e-09,
+      "molmass_abundance": 0.00364
+    },
+    {
+      "z": 2,
+      "a": 3,
+      "symbol": "He",
+      "rdkit_mass": 3.016029319,
+      "molmass_mass": 3.0160293201,
+      "difference_da": -1.100000091014408e-09,
+      "molmass_abundance": 1.34e-06
+    },
+    {
+      "z": 37,
+      "a": 87,
+      "symbol": "Rb",
+      "rdkit_mass": 86.90918053,
+      "molmass_mass": 86.909180531,
+      "difference_da": -1.0000036354540498e-09,
+      "molmass_abundance": 0.2783
+    },
+    {
+      "z": 8,
+      "a": 16,
+      "symbol": "O",
+      "rdkit_mass": 15.99491462,
+      "molmass_mass": 15.99491461957,
+      "difference_da": 4.2999914739993983e-10,
+      "molmass_abundance": 0.99757
+    },
+    {
+      "z": 1,
+      "a": 1,
+      "symbol": "H",
+      "rdkit_mass": 1.007825032,
+      "molmass_mass": 1.00782503223,
+      "difference_da": -2.3000001903028533e-10,
+      "molmass_abundance": 0.999885
+    },
+    {
+      "z": 2,
+      "a": 4,
+      "symbol": "He",
+      "rdkit_mass": 4.002603254,
+      "molmass_mass": 4.00260325413,
+      "difference_da": -1.3000001075624823e-10,
+      "molmass_abundance": 0.99999866
+    },
+    {
+      "z": 1,
+      "a": 2,
+      "symbol": "H",
+      "rdkit_mass": 2.014101778,
+      "molmass_mass": 2.01410177812,
+      "difference_da": -1.2000000992884452e-10,
+      "molmass_abundance": 0.000115
+    },
+    {
+      "z": 6,
+      "a": 12,
+      "symbol": "C",
+      "rdkit_mass": 12.0,
+      "molmass_mass": 12.0,
+      "difference_da": 0.0,
+      "molmass_abundance": 0.9893
+    },
+    {
+      "z": 58,
+      "a": 138,
+      "symbol": "Ce",
+      "rdkit_mass": 137.905991,
+      "molmass_mass": 137.905991,
+      "difference_da": 0.0,
+      "molmass_abundance": 0.00251
+    },
+    {
+      "z": 73,
+      "a": 180,
+      "symbol": "Ta",
+      "rdkit_mass": 179.9474648,
+      "molmass_mass": 179.9474648,
+      "difference_da": 0.0,
+      "molmass_abundance": 0.0001201
+    },
+    {
+      "z": 73,
+      "a": 181,
+      "symbol": "Ta",
+      "rdkit_mass": 180.9479958,
+      "molmass_mass": 180.9479958,
+      "difference_da": 0.0,
+      "molmass_abundance": 0.9998799
+    },
+    {
+      "z": 99,
+      "a": 252,
+      "symbol": "Es",
+      "rdkit_mass": 252.08298,
+      "molmass_mass": 252.08298,
+      "difference_da": 0.0,
+      "molmass_abundance": 1.0
+    },
+    {
+      "z": 102,
+      "a": 259,
+      "symbol": "No",
+      "rdkit_mass": 259.10103,
+      "molmass_mass": 259.10103,
+      "difference_da": 0.0,
+      "molmass_abundance": 1.0
+    }
+  ]
+}
