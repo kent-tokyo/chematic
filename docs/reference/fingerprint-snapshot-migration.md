@@ -188,8 +188,24 @@ exhaustive equivalence proof.
 Rust's `DynamicFingerprintIndex` provides monotonically increasing stable IDs,
 logical deletion and explicit compaction. `write_snapshot` and
 `save_snapshot_atomic` preserve IDs and tombstones in a checksummed CHDYN001
-file. Reloading requires a caller-supplied slot limit. Snapshots rewrite the
-complete index; individual updates are not yet journaled to disk.
+file. Reloading requires a caller-supplied slot limit. A full snapshot rewrites
+the complete index.
+
+`base.write_delta(&target, writer)` writes only added fingerprints, deleted
+IDs and pruned tombstones in a checksummed CHDDEL01 delta. After loading the
+same base, `apply_delta(reader, max_changes, max_slots)` restores the exact
+target state, so another delta can use it as its base. Mismatched bases,
+truncated or corrupt data, reintroduced IDs and invalid operations fail before
+the caller's index is changed. The limits count each deletion, prune and
+addition separately, and bound the final number of slots. The checksum detects
+corruption but does not authenticate data.
+
+These are Rust stream APIs: the caller manages atomic publication, the base and
+the ordered delta files. Writing hashes and compares the entire in-memory base;
+applying hashes it again and clones it before validation completes, so this is
+not a low-memory journal or an O(changes) operation. Delta base identity also
+depends on the current snapshot serialization and producer version. Cross-
+version delta replay and concurrent writers have not been established.
 
 `search_fp_threshold_with_stats` reports examined slots, live candidates
 passing the population bound, exact comparisons and matches before top-k

@@ -4,6 +4,8 @@
 //! journal changes. Search uses population bounds and retains at most k hits.
 #[path = "dynamic_persistence.rs"]
 mod persistence;
+#[path = "dynamic_delta.rs"]
+mod delta;
 
 use super::{
     BitVec2048, FpType, HeapHit, Molecule, PreparedFingerprintError, PreparedFingerprintIndex,

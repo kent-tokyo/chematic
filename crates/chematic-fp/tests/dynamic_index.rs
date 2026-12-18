@@ -221,3 +221,139 @@ fn snapshots_reject_truncation_corruption_invalid_mapping_and_limits() {
         );
     }
 }
+
+#[test]
+fn delta_replays_appends_deletions_and_compaction_without_reusing_ids() {
+    let molecules: Vec<_> = ["CCO", "C", "CCN", "c1ccccc1"]
+        .iter()
+        .map(|s| chematic_smiles::parse(s).unwrap())
+        .collect();
+    let mut base = DynamicFingerprintIndex::new(FpType::Ecfp4);
+    for mol in &molecules {
+        base.try_push(mol).unwrap();
+    }
+    assert!(base.remove(1));
+    let mut target = base.clone();
+    assert!(target.remove(0));
+    assert_eq!(target.compact(), 2);
+    assert_eq!(target.try_push(&molecules[0]).unwrap(), 4);
+    assert_eq!(target.try_push(&molecules[1]).unwrap(), 5);
+    assert!(target.remove(5));
+    assert_eq!(target.compact(), 1);
+    assert_eq!(target.try_push(&molecules[2]).unwrap(), 6);
+    let mut delta = Vec::new();
+    base.write_delta(&target, &mut delta).unwrap();
+    let mut replay = base.clone();
+    replay.apply_delta(delta.as_slice(), 5, 4).unwrap();
+    assert_eq!(replay.len(), target.len());
+    for mol in &molecules {
+        let query = chematic_fp::ecfp4(mol);
+        for threshold in [0.0, 0.3, 0.7, 1.0] {
+            assert_eq!(
+                replay.search_fp_threshold(&query, threshold, 10),
+                target.search_fp_threshold(&query, threshold, 10)
+            );
+        }
+    }
+    let mut next_target = target.clone();
+    assert_eq!(next_target.try_push(&molecules[0]).unwrap(), 7);
+    let mut next_delta = Vec::new();
+    target.write_delta(&next_target, &mut next_delta).unwrap();
+    replay.apply_delta(next_delta.as_slice(), 1, 5).unwrap();
+    assert_eq!(replay.try_push(&molecules[0]).unwrap(), 8);
+}
+
+#[test]
+fn delta_rejects_wrong_base_corruption_truncation_and_limits_without_mutation() {
+    let m = chematic_smiles::parse("CCO").unwrap();
+    let mut base = DynamicFingerprintIndex::new(FpType::Ecfp4);
+    base.try_push(&m).unwrap();
+    let mut target = base.clone();
+    target.try_push(&m).unwrap();
+    let mut delta = Vec::new();
+    base.write_delta(&target, &mut delta).unwrap();
+    let query = chematic_fp::ecfp4(&m);
+    let expected = base.search_fp_threshold(&query, 0.0, 10);
+    for end in 0..delta.len() {
+        let mut index = base.clone();
+        assert!(index.apply_delta(&delta[..end], 3, 3).is_err());
+        assert_eq!(index.search_fp_threshold(&query, 0.0, 10), expected);
+    }
+    let mut corrupt = delta.clone();
+    corrupt[50] ^= 1;
+    let mut index = base.clone();
+    assert!(index.apply_delta(corrupt.as_slice(), 3, 3).is_err());
+    assert!(index.apply_delta(delta.as_slice(), 0, 3).is_err());
+    assert!(index.apply_delta(delta.as_slice(), 3, 1).is_err());
+    let mut different_base = DynamicFingerprintIndex::new(FpType::Ecfp4);
+    different_base
+        .try_push(&chematic_smiles::parse("CCN").unwrap())
+        .unwrap();
+    assert!(different_base.apply_delta(delta.as_slice(), 3, 3).is_err());
+    assert_eq!(index.search_fp_threshold(&query, 0.0, 10), expected);
+    let mut extra = delta.clone();
+    extra.push(0);
+    assert!(index.apply_delta(extra.as_slice(), 3, 3).is_err());
+}
+
+#[test]
+fn delta_rejects_semantically_invalid_but_checksummed_operations() {
+    use sha2::{Digest, Sha256};
+    let m = chematic_smiles::parse("CCO").unwrap();
+    let mut base = DynamicFingerprintIndex::new(FpType::Ecfp4);
+    base.try_push(&m).unwrap();
+    let mut target = base.clone();
+    assert!(target.remove(0));
+    target.try_push(&m).unwrap();
+    let mut bytes = Vec::new();
+    base.write_delta(&target, &mut bytes).unwrap();
+    // Header 72 bytes, one deleted ID, then one new ID and its live flag.
+    for (offset, value) in [(72usize, 1u8), (80, 0), (88, 2), (40, 0)] {
+        let mut malformed = bytes.clone();
+        malformed[offset] = value;
+        let end = malformed.len() - 32;
+        let digest = Sha256::digest(&malformed[..end]);
+        malformed[end..].copy_from_slice(&digest);
+        let mut restored = base.clone();
+        assert!(
+            restored.apply_delta(malformed.as_slice(), 2, 2).is_err(),
+            "{offset}"
+        );
+        assert_eq!(restored.len(), 1);
+        assert_eq!(restored.try_push(&m).unwrap(), 1);
+    }
+}
+
+#[test]
+fn delta_file_replays_after_restart_and_matches_target_snapshot() {
+    let molecule = chematic_smiles::parse("CCO").unwrap();
+    let mut base = DynamicFingerprintIndex::new(FpType::Ecfp4);
+    for _ in 0..256 {
+        base.try_push(&molecule).unwrap();
+    }
+    let directory = tempfile::tempdir().unwrap();
+    let base_path = directory.path().join("base.idx");
+    base.save_snapshot_atomic(&base_path).unwrap();
+    let mut target = base.clone();
+    target.try_push(&molecule).unwrap();
+    assert!(target.remove(2));
+    let delta_path = directory.path().join("update.delta");
+    let mut file = std::fs::File::create(&delta_path).unwrap();
+    base.write_delta(&target, &mut file).unwrap();
+    drop(file);
+    assert!(
+        std::fs::metadata(&delta_path).unwrap().len()
+            < std::fs::metadata(&base_path).unwrap().len()
+    );
+    let mut restarted =
+        DynamicFingerprintIndex::read_snapshot(std::fs::File::open(base_path).unwrap(), 256)
+            .unwrap();
+    restarted
+        .apply_delta(std::fs::File::open(delta_path).unwrap(), 2, 257)
+        .unwrap();
+    let mut actual = Vec::new();
+    let mut expected = Vec::new();
+    restarted.write_snapshot(&mut actual).unwrap();
+    target.write_snapshot(&mut expected).unwrap();
+    assert_eq!(actual, expected);
+}
