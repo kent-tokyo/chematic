@@ -22,6 +22,28 @@ def worker(start, end, output):
     from rdkit.Chem import AllChem, rdMolAlign
     from rdkit.Geometry import Point3D
     rdBase.DisableLog('rdApp.error')
+
+    def indexed_edges(mol):
+        return {(min(b.GetBeginAtomIdx(), b.GetEndAtomIdx()), max(b.GetBeginAtomIdx(), b.GetEndAtomIdx()), str(b.GetBondType())) for b in mol.GetBonds()}
+
+    def normalized_graph_matches(reference, raw_bonds):
+        graph = Chem.RWMol()
+        for atom in reference.GetAtoms():
+            copy = Chem.Atom(atom)
+            copy.SetIsAromatic(False)
+            graph.AddAtom(copy)
+        kinds = {'SINGLE': Chem.BondType.SINGLE, 'DOUBLE': Chem.BondType.DOUBLE,
+                 'TRIPLE': Chem.BondType.TRIPLE, 'AROMATIC': Chem.BondType.AROMATIC}
+        for a, b, label in raw_bonds:
+            kind = kinds[label]
+            graph.AddBond(a, b, kind)
+            if kind == Chem.BondType.AROMATIC:
+                graph.GetAtomWithIdx(a).SetIsAromatic(True)
+                graph.GetAtomWithIdx(b).SetIsAromatic(True)
+        candidate = graph.GetMol()
+        Chem.SanitizeMol(candidate)
+        return indexed_edges(candidate) == indexed_edges(reference)
+
     cases = json.loads((HERE / 'input.json').read_text())['rows']
     rows = []
     for idx in range(start, end):
@@ -30,6 +52,7 @@ def worker(start, end, output):
         reference_graph = Chem.MolFromSmiles(smiles)
         h_graph = Chem.AddHs(reference_graph)
         expected = [a.GetAtomicNum() for a in h_graph.GetAtoms()]
+        expected_charges = [a.GetFormalCharge() for a in h_graph.GetAtoms()]
         expected_bond_graph = {(min(b.GetBeginAtomIdx(), b.GetEndAtomIdx()), max(b.GetBeginAtomIdx(), b.GetEndAtomIdx()), str(b.GetBondType())) for b in h_graph.GetBonds()}
         results, mols = {}, {}
         order = ['rdkit', 'chematic', 'sci_form']
@@ -50,16 +73,18 @@ def worker(start, end, output):
                     if [a[1] for a in mol.atom_table] != expected:
                         raise ValueError('atom element order or composition differs')
                     graph = {(min(b[0], b[1]), max(b[0], b[1]), b[2]) for b in mol.bond_table}
-                    if graph != expected_bond_graph:
-                        raise ValueError('atom-indexed bond graph differs')
+                    if [a[2] for a in mol.atom_table] != expected_charges:
+                        raise ValueError('atom-indexed formal charges differ')
+                    if graph != expected_bond_graph and not normalized_graph_matches(h_graph, [b[:3] for b in mol.bond_table]):
+                        raise ValueError('atom-indexed bond graph differs after normalization')
                     coords = mol.rdkit_embed(random_seed=42, use_macrocycle_torsions=False, use_macrocycle_14_config=False)
                 else:
                     result = sci_form.embed(smiles, 42)
                     if list(result.elements) != expected:
                         raise ValueError('atom element order or composition differs')
                     graph = {(min(b[0], b[1]), max(b[0], b[1]), b[2]) for b in result.bonds}
-                    if graph != expected_bond_graph:
-                        raise ValueError('atom-indexed bond graph differs')
+                    if graph != expected_bond_graph and not normalized_graph_matches(h_graph, result.bonds):
+                        raise ValueError('atom-indexed bond graph differs after normalization')
                     coords = [result.coords[i:i+3] for i in range(0, len(result.coords), 3)]
                 if len(coords) != len(expected) or not all(len(v) == 3 and all(math.isfinite(x) for x in v) for v in coords):
                     raise ValueError('invalid coordinate count or nonfinite value')
