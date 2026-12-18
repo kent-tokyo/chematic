@@ -34,8 +34,9 @@ def read_trajectory(
 def write_trajectory(
     frames: list[dict[str, Any]], format: str, *, xtc_precision: float = ...,
     trr_double: bool = ..., trr_lambda: float = ..., dcd_first_step: int = ...,
-    dcd_stride: int = ..., dcd_delta_akma: float = ...,
+    dcd_stride: int = ..., dcd_delta_akma: float = ..., require_metadata: bool = ...,
 ) -> bytes: ...
+def trajectory_metadata_losses(frames: list[dict[str, Any]], format: str) -> list[tuple[int, str]]: ...
 class TrajectoryReader:
     """XTC/TRR/DCD file of any size: ``len``, ``reader[i]``, ``reader[a:b]``
     (indexed, seeking) and ``for frame in reader`` (sequential). Frames are
