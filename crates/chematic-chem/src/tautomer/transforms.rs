@@ -372,6 +372,9 @@ fn canonical_directional_aldehyde(mol: &Molecule, config: &TautomerConfig) -> Mo
                     return None;
                 }
                 let markers = enol_alkene_markers(&current, carbon, alpha)?;
+                if markers.iter().any(|bond| config.blocked_bonds.contains(bond)) {
+                    return None;
+                }
                 let mut next = transfer_hydrogen(
                     &current, oxygen, carbon, alpha, &config.blocked_atoms, &config.blocked_bonds,
                 )?;
@@ -395,6 +398,7 @@ fn enol_alkene_markers(mol: &Molecule, carbon: AtomIdx, alpha: AtomIdx) -> Optio
     let (alkene, _) = mol.bond_between(carbon, alpha)?;
     let mut markers = Vec::new();
     for center in [carbon, alpha] {
+        let before = markers.len();
         for (neighbor, bond) in mol.neighbors(center) {
             if !matches!(mol.bond(bond).order, BondOrder::Up | BondOrder::Down)
                 && mol.bond_direction(bond).is_none()
@@ -409,8 +413,12 @@ fn enol_alkene_markers(mol: &Molecule, carbon: AtomIdx, alpha: AtomIdx) -> Optio
             }
             markers.push(bond);
         }
+        // A marker on only one side does not specify this alkene's E/Z.
+        if markers.len() == before {
+            return None;
+        }
     }
-    (!markers.is_empty()).then_some(markers)
+    Some(markers)
 }
 
 /// Find all (donor, bridge, acceptor) triples matching the rule in `mol`.
