@@ -142,20 +142,124 @@ pub fn rdkit_average_atomic_weight(element: Element) -> f64 {
     }
 }
 
-/// RDKit periodic-table nuclide mass in daltons. Unknown isotope labels
-/// use their integer mass number, matching the descriptor and CIP callers.
-pub fn rdkit_isotope_mass(element: Element, isotope: u16) -> f64 {
+/// Look up a nuclide mass in daltons. Returns `None` when the isotope is absent.
+pub fn isotope_mass(element: Element, isotope: u16) -> Option<f64> {
     let key = (element.atomic_number(), isotope);
     RDKIT_ISOTOPE_MASS_TABLE
         .binary_search_by_key(&key, |&(z, a, _)| (z, a))
-        .map_or(f64::from(isotope), |index| {
-            RDKIT_ISOTOPE_MASS_TABLE[index].2
+        .ok()
+        .map(|index| RDKIT_ISOTOPE_MASS_TABLE[index].2)
+}
+
+/// Natural isotope mass numbers and abundance fractions from RDKit 2025.09.3.
+///
+/// An empty slice means the source provides no natural composition. Values are
+/// representative terrestrial abundances and can differ between samples.
+pub fn natural_isotope_abundances(element: Element) -> &'static [(u16, f64)] {
+    crate::rdkit_isotope_abundances::abundances(element.atomic_number())
+}
+
+/// A nuclide in the RDKit 2025.09.3 mass table.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct IsotopeRecord {
+    pub mass_number: u16,
+    /// Nuclide mass in daltons.
+    pub mass_da: f64,
+    /// Positive representative terrestrial fraction recorded in the source.
+    /// `None` means no positive abundance was supplied; it does not establish
+    /// whether the nuclide is unstable, absent in nature, or merely unreported.
+    pub natural_abundance: Option<f64>,
+}
+
+/// Enumerate every source-table nuclide for an element, ordered by mass number.
+/// Masses and positive natural abundances are from RDKit 2025.09.3. This
+/// catalogue does not provide half-lives or classify nuclear stability.
+pub fn isotopes(
+    element: Element,
+) -> impl ExactSizeIterator<Item = IsotopeRecord> + DoubleEndedIterator {
+    let z = element.atomic_number();
+    let first = RDKIT_ISOTOPE_MASS_TABLE.partition_point(|&(number, _, _)| number < z);
+    let end = RDKIT_ISOTOPE_MASS_TABLE.partition_point(|&(number, _, _)| number <= z);
+    let abundances = natural_isotope_abundances(element);
+    RDKIT_ISOTOPE_MASS_TABLE[first..end]
+        .iter()
+        .map(move |&(_, mass_number, mass_da)| IsotopeRecord {
+            mass_number,
+            mass_da,
+            natural_abundance: abundances
+                .iter()
+                .find_map(|&(a, fraction)| (a == mass_number).then_some(fraction)),
         })
+}
+
+/// RDKit periodic-table nuclide mass in daltons. Unknown isotope labels
+/// use their integer mass number, matching the descriptor and CIP callers.
+pub fn rdkit_isotope_mass(element: Element, isotope: u16) -> f64 {
+    isotope_mass(element, isotope).unwrap_or(f64::from(isotope))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn natural_abundances_have_masses_and_sum_to_one() {
+        let mut covered = 0;
+        for z in 1..=118 {
+            let element = Element::from_atomic_number(z).unwrap();
+            let isotopes = natural_isotope_abundances(element);
+            if isotopes.is_empty() {
+                continue;
+            }
+            covered += 1;
+            let sum: f64 = isotopes
+                .iter()
+                .map(|&(a, abundance)| {
+                    assert!(isotope_mass(element, a).is_some(), "{element:?}-{a}");
+                    assert!(abundance > 0.0 && abundance <= 1.0);
+                    abundance
+                })
+                .sum();
+            assert!((sum - 1.0).abs() < 0.002, "{element:?} {sum}");
+        }
+        assert!(covered >= 80);
+        assert_eq!(natural_isotope_abundances(Element::TC), &[]);
+    }
+
+    #[test]
+    fn isotope_catalog_covers_table_and_marks_unreported_abundance() {
+        let mut total = 0;
+        for z in 1..=118 {
+            let element = Element::from_atomic_number(z).unwrap();
+            let entries: Vec<_> = isotopes(element).collect();
+            total += entries.len();
+            assert!(
+                entries
+                    .windows(2)
+                    .all(|pair| pair[0].mass_number < pair[1].mass_number)
+            );
+            for entry in entries {
+                assert_eq!(
+                    isotope_mass(element, entry.mass_number),
+                    Some(entry.mass_da)
+                );
+                if let Some(fraction) = entry.natural_abundance {
+                    assert!(fraction > 0.0 && fraction <= 1.0);
+                }
+            }
+        }
+        assert_eq!(total, 3111);
+        let fe56 = isotopes(Element::FE).find(|x| x.mass_number == 56).unwrap();
+        assert!((fe56.natural_abundance.unwrap() - 0.91754).abs() < 1e-10);
+        assert!(isotopes(Element::TC).all(|x| x.natural_abundance.is_none()));
+    }
+
+    #[test]
+    fn checked_lookup_distinguishes_unknown_isotopes() {
+        assert!((isotope_mass(Element::C, 13).unwrap() - 13.00335484).abs() < 1e-6);
+        assert_eq!(isotope_mass(Element::C, 999), None);
+        assert_eq!(rdkit_isotope_mass(Element::C, 999), 999.0);
+    }
 
     #[test]
     fn generated_nuclide_table_is_sorted_and_complete() {
