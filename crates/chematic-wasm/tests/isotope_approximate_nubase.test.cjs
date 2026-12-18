@@ -21,5 +21,13 @@ assert.throws(() => fe.isotope_distribution_approximate_nubase2020_json(1e-3, 0,
 assert.throws(() => methane.isotope_distribution_approximate_nubase2020_json(1e-3, 0, 10000, 100000, 1), /resource limit/);
 const missing = wasm.parse_smiles('[999Ca]');
 assert.throws(() => missing.isotope_distribution_approximate_nubase2020_json(...opts), /unavailable/);
-for (const mol of [fe, ca, methane, missing]) mol.free();
+const naturalTa = wasm.parse_smiles('[Ta]');
+const labeledTa = wasm.parse_smiles('[180Ta]');
+const naturalMass = JSON.parse(naturalTa.isotope_distribution_nubase2020_json(0))[0].mass;
+const groundMass = JSON.parse(wasm.evaluated_nuclide_mass_json(73, 180)).atomic_mass_u;
+assert(Math.abs(naturalMass - groundMass - 75.3 / 931494.10242) < 1e-10);
+assert(Math.abs(JSON.parse(labeledTa.isotope_distribution_nubase2020_json(0))[0].mass - groundMass) < 1e-10);
+assert(Math.abs(JSON.parse(naturalTa.isotope_distribution_approximate_nubase2020_json(...opts)).peaks[0].mass_da - naturalMass) < 1e-10);
+assert(Math.abs(JSON.parse(labeledTa.isotope_distribution_approximate_nubase2020_json(...opts)).peaks[0].mass_da - groundMass) < 1e-10);
+for (const mol of [fe, ca, methane, missing, naturalTa, labeledTa]) mol.free();
 console.log('NUBASE approximate isotope distribution: passed');
