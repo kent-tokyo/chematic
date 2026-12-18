@@ -717,3 +717,10 @@ footer {
 }
 .rgroup-info .matched { color: var(--pass); }
 .rgroup-info .unmatched { color: var(--fail); }
+
+/* Theoretical isotope spectrum */
+.isotope-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.7rem; margin:.75rem 0; }
+.isotope-actions input { width:6rem; padding:.35rem; }
+#isotope-spectrum { width:100%; height:auto; display:block; background:var(--surface); border:1px solid var(--border); border-radius:8px; }
+#isotope-chart-note { color:var(--muted); font-size:.85rem; }
+#isotope-output[hidden] { display:none; }
