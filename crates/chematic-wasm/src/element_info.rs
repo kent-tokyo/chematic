@@ -9,6 +9,14 @@ struct ElementSearchInput {
     block: Option<String>,
     category: Option<String>,
     min_electronegativity: Option<f64>,
+    ranges: Option<std::collections::BTreeMap<String, RangeInput>>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RangeInput {
+    min: Option<f64>,
+    max: Option<f64>,
 }
 
 /// Search by a JSON object containing optional `period`, `group`, `block`,
@@ -17,7 +25,9 @@ struct ElementSearchInput {
 /// match a minimum. Unknown fields and invalid block names are rejected.
 #[wasm_bindgen]
 pub fn search_elements_json(query: &str) -> Result<String, JsValue> {
-    use chematic_elements::search::{Block, ElementFilter, search};
+    use chematic_elements::search::{
+        Block, ElementFilter, NumericProperty, PropertyRange, search_with_ranges,
+    };
     if query.len() > 4096 {
         return Err(JsValue::from_str("element search query exceeds 4096 bytes"));
     }
@@ -40,7 +50,21 @@ pub fn search_elements_json(query: &str) -> Result<String, JsValue> {
         category: input.category.as_deref(),
         min_electronegativity: input.min_electronegativity,
     };
-    let matches: Vec<_> = search(&filter)
+    let ranges: Vec<_> = input
+        .ranges
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(name, range)| {
+            let property = NumericProperty::parse(&name)
+                .ok_or_else(|| JsValue::from_str(&format!("unknown numeric property: {name}")))?;
+            Ok(PropertyRange {
+                property,
+                min: range.min,
+                max: range.max,
+            })
+        })
+        .collect::<Result<_, JsValue>>()?;
+    let matches: Vec<_> = search_with_ranges(&filter, &ranges)
         .into_iter()
         .map(|e| serde_json::json!({"atomic_number": e.atomic_number(), "symbol": e.symbol()}))
         .collect();

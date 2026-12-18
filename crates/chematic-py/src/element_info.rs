@@ -109,15 +109,18 @@ fn element_info(query: &str) -> Option<ElementInfo> {
 /// Filter elements in atomic-number order. Missing electronegativities do
 /// not match a minimum. Invalid block names are rejected.
 #[pyfunction]
-#[pyo3(signature = (*, period=None, group=None, block=None, category=None, min_electronegativity=None))]
+#[pyo3(signature = (*, period=None, group=None, block=None, category=None, min_electronegativity=None, ranges=None))]
 fn search_elements(
     period: Option<u8>,
     group: Option<u8>,
     block: Option<&str>,
     category: Option<&str>,
     min_electronegativity: Option<f64>,
+    ranges: Option<std::collections::BTreeMap<String, (Option<f64>, Option<f64>)>>,
 ) -> PyResult<Vec<ElementInfo>> {
-    use chematic_elements::search::{Block, ElementFilter, search};
+    use chematic_elements::search::{
+        Block, ElementFilter, NumericProperty, PropertyRange, search_with_ranges,
+    };
     let block = match block {
         None => None,
         Some(value) => Some(match value.to_ascii_lowercase().as_str() {
@@ -135,7 +138,17 @@ fn search_elements(
         category,
         min_electronegativity,
     };
-    Ok(search(&filter)
+    let ranges: Vec<_> = ranges
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(name, (min, max))| {
+            let property = NumericProperty::parse(&name).ok_or_else(|| {
+                PyValueError::new_err(format!("unknown numeric property: {name}"))
+            })?;
+            Ok(PropertyRange { property, min, max })
+        })
+        .collect::<PyResult<_>>()?;
+    Ok(search_with_ranges(&filter, &ranges)
         .into_iter()
         .map(|element| ElementInfo { element })
         .collect())
