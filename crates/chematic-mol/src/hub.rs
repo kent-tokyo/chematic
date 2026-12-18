@@ -39,6 +39,8 @@ mod dft;
 mod graph;
 #[cfg(feature = "crystal")]
 pub(crate) use graph::{MIN_BOND, max_bonds, perceive_bonded_3d, stereo_from_3d};
+#[path = "hub/checked_input_stereo.rs"]
+mod checked_input_stereo;
 #[path = "hub/inchi.rs"]
 mod inchi;
 #[path = "hub/legacy.rs"]
@@ -140,6 +142,7 @@ pub use checked::{
     hub_check_structure_with_options, hub_check_structure_with_spec, hub_convert_checked,
     hub_convert_checked_with_options, hub_convert_checked_with_spec,
 };
+pub use checked_input_stereo::hub_convert_checked_with_input_stereo;
 pub use detect::{hub_detect_format, hub_detect_output_program};
 pub use mol2_checked::{
     HubCheckedMol2Conversion, HubCheckedMol2Record, HubMol2CheckOptions,

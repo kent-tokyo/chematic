@@ -8224,12 +8224,14 @@ def convert_checked(
     perceive_bonds: bool = True,
     bond_tolerance: Optional[float] = None,
     pdb_explicit_connectivity: bool = False,
+    check_input_stereo: bool = False,
 ) -> dict[str, Any]:
     """Convert and check every record: write it alone, read it back, compare.
 
     The result has ``accepted``, ``rejected``, ``output`` (accepted records;
     ``bytes`` for CDX) and ``records`` (``index``, ``title``, ``accepted``,
-    ``output``, ``diff``, ``fields``, ``error``).
+    ``output``, ``diff``, ``fields``, ``error``). ``check_input_stereo``
+    additionally checks for unresolved source MOL/SDF 2D stereo diagnostics.
     """
     ...
 
