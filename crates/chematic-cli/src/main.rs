@@ -10,6 +10,7 @@ use std::path::PathBuf;
 mod checked_cli;
 mod conversion_format;
 mod dispatch;
+mod element_cli;
 mod format_record;
 mod fract;
 mod gpr;
@@ -88,6 +89,8 @@ enum Command {
     TrajectoryXtcToExtxyz(trajectory_cli::Options),
     /// Convert XTC / TRR / DCD to or from frame JSON (Å, Å/ps, kJ/(mol Å), ps).
     TrajectoryConvert(trajectory_json::Options),
+    /// Look up a chemical element by name, symbol, or atomic number.
+    Element(element_cli::Options),
     /// Validate every record of an SDF file; exit 1 if any record is rejected.
     Validate(sdf_validate_cli::ValidateArgs),
     /// Inspect or rewrite one bounded format-specific record without graph projection.
