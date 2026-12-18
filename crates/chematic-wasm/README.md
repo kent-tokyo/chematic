@@ -295,3 +295,22 @@ The `surface` and `trajectory` Cargo features are optional and disabled by
 default for source builds. Enable either or both to include their bindings.
 The npm and Playground release workflows enable both. Without a feature its
 exports are absent; the generated declarations match that build.
+
+## Evaluated nuclide masses
+
+Build with `--features nuclear-data` to include NUBASE2020 ground-state
+mass data and expose `evaluated_nuclide_mass_json(atomicNumber, massNumber)`.
+For example, `JSON.parse(evaluated_nuclide_mass_json(20, 52))` returns the
+evaluated calcium-52 mass, the source mass excess and uncertainty in keV,
+their estimate flags, and the converted mass and uncertainty in u. Missing
+isotopes return JSON `null`; invalid, non-integral or non-finite inputs throw.
+Conversion uses the CODATA 2018 factor used by AME2020, and the converted
+uncertainty excludes uncertainty in that factor. Isomers are not included.
+This opt-in API does not replace the RDKit-compatible mass table.
+
+The mass data are derived from F. G. Kondev, M. Wang, W. J. Huang, S. Naimi
+and G. Audi, “The NUBASE2020 evaluation of nuclear physics properties”,
+Chinese Physics C 45 (2021) 030001, https://doi.org/10.1088/1674-1137/abddae,
+licensed under https://creativecommons.org/licenses/by/3.0/. The source
+evaluation is from 2020; floating-point digits do not imply source precision.
+The `nuclear-data` feature is not enabled in a default build.
