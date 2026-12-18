@@ -28,6 +28,10 @@ canonical result hashes under the candidate. This does not prove the three
 new ensembles are optimal or independently verify every pruning decision.
 No timing or general success-rate claim is made from this sample.
 
+The three newly completed cases were subsequently checked using their
+recorded atom mappings and an independent graph and RMSD calculation; see
+[witness-check](witness-check/README.md).
+
 ## Full exposed 128-molecule batch
 
 We also ran the same two development wheels on all 128 entries in
