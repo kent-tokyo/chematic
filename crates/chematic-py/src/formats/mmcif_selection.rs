@@ -335,5 +335,8 @@ impl PyMmcifSelection {
 
 pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyMmcifStructure>()?;
-    m.add_class::<PyMmcifSelection>()
+    m.add_class::<PyMmcifSelection>()?;
+    #[cfg(feature = "trajectory")]
+    super::mmcif_trajectory::register(m)?;
+    Ok(())
 }
