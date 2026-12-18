@@ -153,6 +153,7 @@ pub use hydrogen::{add_hydrogens, add_stereocenter_hydrogens, remove_hydrogens};
 pub use ifg::{FunctionalGroup, identify_functional_groups};
 pub use isotope_distribution::{
     IsotopeDistributionError, isotope_distribution, isotope_distribution_checked,
+    isotope_distribution_checked_with_mass_lookup,
 };
 pub use logd::{logd_from_logp, logd_profile, logd_simple};
 pub use mlp::{MLP_SOLUBILITY_TRAINED, mlp_solubility};

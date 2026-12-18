@@ -367,6 +367,7 @@ dependencies = [
  "chematic-core",
  "chematic-fp",
  "chematic-iupac",
+ "chematic-nuclear-data",
  "chematic-perception",
  "chematic-smarts",
  "chematic-smiles",
