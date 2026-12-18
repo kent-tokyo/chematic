@@ -113,10 +113,11 @@ class MappedSnapshot:
                 else:
                     packed_ids, smiles_size, smiles_digest = _parse_mapped_metadata(
                         data[16:16 + meta_len], max_entries)
-                    self._ids = array("Q")
-                    self._ids.frombytes(packed_ids)
+                    # The native parser returns validated native-endian u64
+                    # values. View them directly while compacting instead of
+                    # allocating a second full-width ID array.
+                    self._ids = _compact_ids(memoryview(packed_ids).cast("Q"))
                     del packed_ids
-                    self._ids = _compact_ids(self._ids)
                 size_pos = 16 + meta_len
                 core_size = int.from_bytes(data[size_pos:size_pos + 8], "little")
                 start = size_pos + 8

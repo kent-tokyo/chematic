@@ -293,9 +293,16 @@ def test_original_row_id_width_is_safe_and_mapping_survives_rejected_rows(tmp_pa
     assert list(small) == [0, 2, 0xFFFFFFFF]
     if array("I").itemsize == 4:
         assert small.itemsize == 4
+    packed = array("Q", [0, 2, 0xFFFFFFFF]).tobytes()
+    assert list(_compact_ids(memoryview(packed).cast("Q"))) == [0, 2, 0xFFFFFFFF]
+    assert list(_compact_ids(memoryview(b"").cast("Q"))) == []
     wide = _compact_ids([0, 2, 0x100000000])
     assert wide.itemsize == 8
     assert list(wide) == [0, 2, 0x100000000]
+    wide_packed = array("Q", wide).tobytes()
+    wide_view = _compact_ids(memoryview(wide_packed).cast("Q"))
+    assert wide_view.itemsize == 8
+    assert list(wide_view) == list(wide)
     rows = ["CCO", "invalid[[", "O", "CCO"]
     index = chematic.PreparedFingerprintIndex.from_smiles(rows, fp="ecfp4")
     for portable in (False, True):
