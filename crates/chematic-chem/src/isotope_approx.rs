@@ -221,6 +221,17 @@ pub fn isotope_distribution_approximate_with_mass_lookup(
     options: ApproximateIsotopeOptions,
     mass_lookup: impl Fn(Element, u16) -> Option<f64>,
 ) -> Result<ApproximateIsotopeDistribution, ApproximateIsotopeError> {
+    isotope_distribution_approximate_with_mass_lookups(mol, options, &mass_lookup, &mass_lookup)
+}
+
+/// Approximate a distribution with separate natural and explicit-label masses.
+/// Both lookups follow the validation contract of the single-lookup API.
+pub fn isotope_distribution_approximate_with_mass_lookups(
+    mol: &Molecule,
+    options: ApproximateIsotopeOptions,
+    natural_mass: impl Fn(Element, u16) -> Option<f64>,
+    labeled_mass_lookup: impl Fn(Element, u16) -> Option<f64>,
+) -> Result<ApproximateIsotopeDistribution, ApproximateIsotopeError> {
     use ApproximateIsotopeError as Error;
     if !options.bin_width_da.is_finite()
         || options.bin_width_da <= 0.0
@@ -239,7 +250,7 @@ pub fn isotope_distribution_approximate_with_mass_lookup(
             return Err(Error::UnsupportedWildcard);
         }
         if let Some(a) = atom.isotope {
-            labeled_mass += lookup_mass(&mass_lookup, atom.element, a)?;
+            labeled_mass += lookup_mass(&labeled_mass_lookup, atom.element, a)?;
         } else {
             let z = usize::from(atom.element.atomic_number());
             counts[z] = counts[z].checked_add(1).ok_or(Error::ResourceLimit)?;
@@ -277,7 +288,7 @@ pub fn isotope_distribution_approximate_with_mass_lookup(
         let isotopes = abundances
             .iter()
             .map(|&(a, p)| {
-                let mass = lookup_mass(&mass_lookup, element, a)?;
+                let mass = lookup_mass(&natural_mass, element, a)?;
                 Ok((mass, p / total))
             })
             .collect::<Result<Vec<_>, Error>>()?;
@@ -329,6 +340,42 @@ mod tests {
             max_intermediate_peaks: 100_000,
             max_interactions: 1_000_000,
         }
+    }
+
+    #[test]
+    fn natural_and_explicit_tantalum_use_distinct_nuclear_states() {
+        let natural =
+            |e, a| chematic_nuclear_data::natural_evaluated_mass(e, a).map(|m| m.atomic_mass_u());
+        let ground = |e, a| chematic_nuclear_data::evaluated_mass(e, a).map(|m| m.atomic_mass_u());
+        let mol = parse("[Ta]").unwrap();
+        let exact =
+            crate::isotope_distribution_checked_with_mass_lookups(&mol, 0.0, 100, natural, ground)
+                .unwrap();
+        let approx =
+            isotope_distribution_approximate_with_mass_lookups(&mol, options(), natural, ground)
+                .unwrap();
+        let natural_180 = natural(Element::TA, 180).unwrap();
+        let ground_180 = ground(Element::TA, 180).unwrap();
+        assert!((exact[0].0 - natural_180).abs() < 1e-12);
+        assert!((approx.peaks[0].mass_da - natural_180).abs() < 1e-12);
+        let labeled = parse("[180Ta]").unwrap();
+        let explicit = crate::isotope_distribution_checked_with_mass_lookups(
+            &labeled, 0.0, 100, natural, ground,
+        )
+        .unwrap();
+        let explicit_approx = isotope_distribution_approximate_with_mass_lookups(
+            &labeled,
+            options(),
+            natural,
+            ground,
+        )
+        .unwrap();
+        assert!((explicit[0].0 - ground_180).abs() < 1e-12);
+        assert!((explicit_approx.peaks[0].mass_da - ground_180).abs() < 1e-12);
+        assert!(
+            (natural_180 - ground_180 - 75.3 / chematic_nuclear_data::AME2020_KEV_PER_U).abs()
+                < 1e-12
+        );
     }
 
     #[test]

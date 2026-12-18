@@ -6,18 +6,21 @@ calculation and peak limit. For example, with `chematic-nuclear-data` enabled
 as an application dependency:
 
 ```rust,ignore
-use chematic_chem::isotope_distribution_checked_with_mass_lookup;
-use chematic_nuclear_data::evaluated_mass;
+use chematic_chem::isotope_distribution_checked_with_mass_lookups;
+use chematic_nuclear_data::{evaluated_mass, natural_evaluated_mass};
 
-let peaks = isotope_distribution_checked_with_mass_lookup(
+let peaks = isotope_distribution_checked_with_mass_lookups(
     &molecule, 0.001, 10_000,
+    |element, mass_number| natural_evaluated_mass(element, mass_number)
+        .map(|record| record.atomic_mass_u()),
     |element, mass_number| evaluated_mass(element, mass_number)
         .map(|record| record.atomic_mass_u()),
 )?;
 ```
 
-The lookup is used for every natural isotope in the abundance table, every
-explicitly labeled atom, and implicit hydrogen. It must return a deterministic,
+The two-lookup API separates natural isotopes (including implicit hydrogen)
+from explicitly labeled atoms. The single-lookup API uses the same function
+for both. Each lookup must return a deterministic,
 positive finite mass in u. Missing or invalid masses result in `UnknownIsotope`;
 the calculation never falls back to a different source. Callers that do not
 want estimated NUBASE masses can inspect `mass_estimated` and
@@ -38,3 +41,9 @@ Python exposes the same choice on `mol.isotope_distribution_approximate`
 using the keyword `mass_source="nubase2020"`. Estimated source masses are
 included, natural abundance remains RDKit-compatible, and uncertainty is not
 propagated into the resulting peaks or probability accounting.
+
+Natural Ta-180 is the long-lived Ta-180m isomer. The natural NUBASE lookup uses
+its mass excess; the ground-state lookup uses Ta-180's different ground-state
+mass. An explicit `[180Ta]` label selects the ground state in this API because
+the label does not encode a nuclear isomer. The approximate API offers the
+same separation via `isotope_distribution_approximate_with_mass_lookups`.

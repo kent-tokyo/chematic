@@ -459,9 +459,13 @@ impl Mol {
         let result = py
             .detach(move || {
                 if use_nubase {
-                    chematic_chem::isotope_distribution_approximate_with_mass_lookup(
+                    chematic_chem::isotope_distribution_approximate_with_mass_lookups(
                         &mol,
                         options,
+                        |element, a| {
+                            chematic_nuclear_data::natural_evaluated_mass(element, a)
+                                .map(|mass| mass.atomic_mass_u())
+                        },
                         |element, a| {
                             chematic_nuclear_data::evaluated_mass(element, a)
                                 .map(|mass| mass.atomic_mass_u())
