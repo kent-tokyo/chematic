@@ -295,3 +295,10 @@ The `surface` and `trajectory` Cargo features are optional and disabled by
 default for source builds. Enable either or both to include their bindings.
 The npm and Playground release workflows enable both. Without a feature its
 exports are absent; the generated declarations match that build.
+
+### Element properties
+
+`element_info_json("Fe")` returns a JSON object containing PubChem periodic-table properties, or `null` for an unknown name or symbol. Missing numeric
+values are `null`. Atomic radii are van der Waals radii in pm and density is
+in g/cm³ at 0 °C and 1 atm. See `chematic-elements/README.md` for the source
+snapshot and provenance. This API is in the full WASM package.
