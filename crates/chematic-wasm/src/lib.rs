@@ -24,6 +24,10 @@ mod trajectory_io;
 #[cfg(feature = "trajectory")]
 pub use trajectory_io::*;
 #[cfg(feature = "trajectory")]
+mod trr_native;
+#[cfg(feature = "trajectory")]
+pub use trr_native::*;
+#[cfg(feature = "trajectory")]
 mod trajectory_stream;
 #[cfg(feature = "trajectory")]
 pub use trajectory_stream::*;

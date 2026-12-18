@@ -108,3 +108,40 @@ fn common_frame_preserves_optional_force_semantics() {
     raw.positions = None;
     assert!(raw.to_frame().is_none());
 }
+
+#[test]
+fn reports_precision_per_frame_and_preserves_it_when_switching_writer() {
+    use chematic_trajectory::trr::TrrFrame;
+    use chematic_trajectory::trr_write::{Precision, TrrWriter};
+    let mut frame = TrrFrame {
+        positions: Some(vec![[1.0, 2.0, 3.0]]),
+        velocities: Some(vec![[0.1, 0.2, 0.3]]),
+        forces: Some(vec![[4.0, 5.0, 6.0]]),
+        cell: None,
+        virial: Some([[1.25; 3]; 3]),
+        pressure: None,
+        step: 42,
+        time_ps: 3.5,
+        lambda: 0.25,
+    };
+    let mut writer = TrrWriter::new(Vec::new(), Precision::Single, 10, 3, 100_000, 100_000);
+    writer.write_frame(&frame).unwrap();
+    writer.set_precision(Precision::Double);
+    frame.pressure = Some([[2.5; 3]; 3]);
+    frame.virial = None;
+    frame.lambda = 0.625;
+    writer.write_frame(&frame).unwrap();
+    let bytes = writer.into_inner();
+    let mut reader = TrrReader::new(&bytes[..], bytes.len() as u64, 10, 3);
+    assert_eq!(reader.last_precision_bytes(), None);
+    let first = reader.next().unwrap().unwrap();
+    assert_eq!(reader.last_precision_bytes(), Some(4));
+    assert_eq!(first.lambda, 0.25);
+    assert_eq!(first.virial, Some([[1.25; 3]; 3]));
+    let second = reader.next().unwrap().unwrap();
+    assert_eq!(reader.last_precision_bytes(), Some(8));
+    assert_eq!(second.lambda, 0.625);
+    assert_eq!(second.pressure, Some([[2.5; 3]; 3]));
+    assert!(reader.next().is_none());
+    assert_eq!(reader.last_precision_bytes(), Some(8));
+}
