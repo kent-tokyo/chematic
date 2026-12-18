@@ -17,7 +17,7 @@ use super::mol::{BondStereo, BondType, ChiralTag, Mol};
 use super::rank::rank_mol_atoms;
 use super::sanitize::{adjust_hs, set_conjugation, set_hybridization};
 use super::smarts_match::{self, Query};
-use super::stereo::legacy_stereo_perception;
+use super::stereo::{is_atom_bridgehead, legacy_stereo_perception};
 use super::{RdkitSmilesError, RdkitSmilesParams, aromaticity, write};
 
 /// `defaults::defaultTautomerTransforms`: name, SMARTS, bond types,
@@ -761,9 +761,35 @@ pub(crate) fn enumerate_with_callback(
     Ok(res)
 }
 
+/// Single carbon bonds in small bridged rings where a new double bond
+/// would produce a strained bridgehead alkene (RDKit #9849). This check
+/// leaves exocyclic double bonds and pre-existing bridgehead alkenes alone.
+fn small_bridgehead_bonds(mol: &Mol) -> Vec<usize> {
+    let Some(rings) = &mol.rings else {
+        return Vec::new();
+    };
+    mol.bonds
+        .iter()
+        .enumerate()
+        .filter(|&(idx, bond)| {
+            bond.bt == BondType::Single
+                && mol.atoms[bond.begin].anum == 6
+                && mol.atoms[bond.end].anum == 6
+                && !rings.bond_members(idx).is_empty()
+                && rings
+                    .bond_members(idx)
+                    .iter()
+                    .all(|&ring| rings.bond_rings[ring].len() < 8)
+                && (is_atom_bridgehead(mol, bond.begin) || is_atom_bridgehead(mol, bond.end))
+        })
+        .map(|(idx, _)| idx)
+        .collect()
+}
+
 /// `TautomerEnumerator::canonicalize(mol)` (default scoring): the
 /// canonical tautomer, with `assignStereochemistry(cleanIt, force)` run on
 /// it, and its score.
+/// A candidate that creates a small-ring bridgehead alkene is excluded.
 pub(crate) fn canonicalize(mol: &Mol) -> Result<(Mol, i32), RdkitSmilesError> {
     let settings = Settings {
         reassign_stereo: false,
@@ -778,7 +804,14 @@ pub(crate) fn canonicalize(mol: &Mol) -> Result<(Mol, i32), RdkitSmilesError> {
         let (k, t) = res.tautomers.iter().next().expect("one tautomer");
         best = Some((k, t, score_tautomer_filtered(&t.mol, &terms), 0));
     } else {
+        let bridgehead_bonds = small_bridgehead_bonds(mol);
         for (k, t) in &res.tautomers {
+            if bridgehead_bonds
+                .iter()
+                .any(|&b| t.mol.bonds[b].bt == BondType::Double)
+            {
+                continue;
+            }
             let score = score_tautomer_filtered(&t.mol, &terms);
             let stereo = count_specified_stereo(&t.mol);
             let better = best.is_none_or(|(bk, _, bs, bst)| {

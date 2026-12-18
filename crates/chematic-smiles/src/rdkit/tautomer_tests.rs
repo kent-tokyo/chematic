@@ -228,3 +228,10 @@ fn max_transforms_reached() {
         Ok("CC1CC(=O)C2C(=O)c3c(O)ccc(O)c3CC2C1")
     );
 }
+
+#[test]
+fn verbenone_canonicalization_does_not_create_a_bridgehead_alkene() {
+    let input = "CC1=CC(=O)C2CC1C2(C)C";
+    let molecule = crate::parse(input).unwrap();
+    assert_eq!(crate::rdkit_canonical_tautomer(&molecule).unwrap(), input);
+}

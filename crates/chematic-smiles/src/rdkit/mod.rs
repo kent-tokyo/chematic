@@ -981,11 +981,10 @@ pub fn rdkit_mol_from_mol2_block(
     })
 }
 
-/// `Chem.MolToSmiles(rdMolStandardize.TautomerEnumerator().Canonicalize(m))`
-/// for `m = Chem.MolFromSmiles(s)` (RDKit 2026.03.1, default
-/// `CleanupParameters`): the port of `TautomerEnumerator::canonicalize`
-/// (transforms, enumeration order and limits, `scoreTautomer`, ties broken
-/// by the smaller canonical SMILES).
+/// RDKit-compatible `TautomerEnumerator::canonicalize` with default
+/// cleanup parameters, scoring, and ordered enumeration.
+/// Candidates that introduce a double bond at a small-ring bridgehead
+/// are excluded from canonical selection (RDKit #9849).
 ///
 /// ```
 /// let mol = chematic_smiles::parse("Oc1ccccn1").unwrap();
