@@ -136,3 +136,92 @@ fn dcd_refuses_a_rotated_cell_and_names_xtc_or_trr() {
         assert!(ok, "{format}: {err}");
     }
 }
+
+#[test]
+fn dcd_metadata_loss_requires_acknowledgement_and_reports_each_field() {
+    let dir = std::env::temp_dir().join(format!("chematic-traj-cli-loss-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("frames.json");
+    let output = dir.join("frames.dcd");
+    std::fs::write(
+        &input,
+        r#"[{"positions":[[0,0,0]],"step":4,"time_ps":1.25},{"positions":[[1,0,0]],"step":5}]"#,
+    )
+    .unwrap();
+    std::fs::write(&output, b"keep existing file").unwrap();
+    let run = |acknowledge: bool| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_chematic"));
+        cmd.args([
+            "trajectory-convert",
+            "--input-format",
+            "json",
+            "--output-format",
+            "dcd",
+            "-i",
+        ])
+        .arg(&input)
+        .arg("-o")
+        .arg(&output);
+        if acknowledge {
+            cmd.arg("--allow-metadata-loss");
+        }
+        cmd.output().unwrap()
+    };
+    let rejected = run(false);
+    assert!(!rejected.status.success());
+    assert!(String::from_utf8_lossy(&rejected.stderr).contains("--allow-metadata-loss"));
+    assert_eq!(std::fs::read(&output).unwrap(), b"keep existing file");
+    let accepted = run(true);
+    let stderr = String::from_utf8_lossy(&accepted.stderr);
+    assert!(accepted.status.success(), "{stderr}");
+    for loss in ["frame 0 step", "frame 0 time_ps", "frame 1 step"] {
+        assert!(stderr.contains(loss), "missing {loss}: {stderr}");
+    }
+    assert_eq!(stderr.matches("metadata loss:").count(), 3);
+    let (ok, json, err) = convert(output.to_str().unwrap(), "auto", "json", None);
+    assert!(ok, "{err}");
+    assert_eq!(
+        serde_json::from_slice::<Value>(&json)
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+}
+
+#[test]
+fn rejects_wrong_json_metadata_types_instead_of_dropping_them() {
+    let dir = std::env::temp_dir().join(format!("chematic-traj-cli-types-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    for (field, value) in [("time_ps", "\"not a time\""), ("step", "1.5")] {
+        let input = dir.join(format!("{field}.json"));
+        std::fs::write(
+            &input,
+            format!("[{{\"positions\":[[0,0,0]],\"{field}\":{value}}}]"),
+        )
+        .unwrap();
+        let (ok, _, err) = convert(input.to_str().unwrap(), "json", "json", None);
+        assert!(!ok && err.contains(&format!("invalid {field}")), "{err}");
+    }
+    let (ok, _, err) = convert(&fixture("mda-3frames.json"), "auto", "json", None);
+    assert!(
+        !ok && err.contains("unrecognized trajectory header"),
+        "{err}"
+    );
+}
+
+#[test]
+fn auto_detects_each_binary_format() {
+    for file in ["mda-9.xtc", "mda-3frames.trr", "mda-3frames.dcd"] {
+        let (ok, out, err) = convert(&fixture(file), "auto", "json", None);
+        assert!(ok, "{file}: {err}");
+        assert!(
+            !serde_json::from_slice::<Value>(&out)
+                .unwrap()
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+    }
+}
