@@ -1,0 +1,1 @@
+{"source_sha256": "1c47371dcbe37f4e0a141bf545b72bf238de2761fa3894fa251a552d84728d3e", "molecules": 4000, "input_rows": 4004, "segments": 4, "rejected": 4, "queries": 10, "thresholds": [0.0, 0.5, 0.7, 1.0], "limits": [10, 4004], "comparisons": 80, "mismatches": 0, "elapsed_s": 2.98707716699937, "version": "1.3.9"}

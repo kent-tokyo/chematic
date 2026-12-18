@@ -61,7 +61,8 @@ class MappedSnapshot:
     Checksums are not signatures.
     """
 
-    def __init__(self, path, *, version, profile, max_entries, max_metadata_bytes=64 * 1024 * 1024):
+    def __init__(self, path, *, version, profile, max_entries, max_metadata_bytes=64 * 1024 * 1024,
+                 _verify_input_rows=False):
         if type(max_entries) is not int or max_entries < 0:
             raise ValueError("max_entries must be a nonnegative integer")
         if type(max_metadata_bytes) is not int or max_metadata_bytes < 0:
@@ -96,6 +97,7 @@ class MappedSnapshot:
             data = self._map
             magic = data[:8]
             metadata = None
+            input_rows = None
             if magic in (b"CHPYIDX1", b"CHPYIDX2", b"CHPYIDX3"):
                 if copied < 56:
                     raise ValueError("truncated Python snapshot")
@@ -118,6 +120,13 @@ class MappedSnapshot:
                     # allocating a second full-width ID array.
                     self._ids = _compact_ids(memoryview(packed_ids).cast("Q"))
                     del packed_ids
+                    if _verify_input_rows:
+                        # The native parser above validated both ordered lists.
+                        # Decode again only for segmented search, where the exact
+                        # trailing-rejected-row count determines later global IDs.
+                        mapping = json.loads(data[16:16 + meta_len], object_pairs_hook=_unique_object)
+                        input_rows = len(mapping["original_indices"]) + len(mapping["failed_indices"])
+                        del mapping
                 size_pos = 16 + meta_len
                 core_size = int.from_bytes(data[size_pos:size_pos + 8], "little")
                 start = size_pos + 8
@@ -170,8 +179,11 @@ class MappedSnapshot:
                         any(not isinstance(row, str) for row in smiles)):
                     raise ValueError("invalid SMILES metadata")
                 self._ids = _compact_ids(metadata["original_indices"])
+                if _verify_input_rows:
+                    input_rows = len(metadata["original_indices"]) + len(metadata["failed_indices"])
             elif self._ids is not None and len(self._ids) != self.count:
                 raise ValueError("invalid original-index mapping")
+            self._input_rows = input_rows if magic.startswith(b"CHPYIDX") else self.count
             if portable:
                 # Offsets are absolute within the private mapping. Use 32-bit
                 # storage only when every record offset is representable.

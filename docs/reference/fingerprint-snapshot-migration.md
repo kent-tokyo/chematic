@@ -307,3 +307,32 @@ and converted to packed IDs; legacy CHPYIDX1 metadata is parsed in Python.
 Both paths parse metadata in memory and are limited by `max_metadata_bytes`
 (64 MiB by default). No 10-million-entry
 startup, memory, throughput or cold-cache targets have been demonstrated.
+
+### Search ordered snapshot segments with bounded temporary disk
+
+`SegmentedMappedSnapshot` is an experimental Python helper for exact top-k
+search across an ordered collection of snapshot files. It opens, verifies and
+scans one private temporary copy at a time, merging results by descending
+score and then global input row ID:
+
+```python
+from chematic.segmented_mapped_snapshot import SegmentedMappedSnapshot
+
+# Counts include every input row, including failed rows at the end.
+segments = [("part-000.idx", 100_000), ("part-001.idx", 82_000)]
+scanner = SegmentedMappedSnapshot(segments, version="1.3.9", profile=0)
+hits = scanner.search(query_fingerprint_bytes, threshold=0.7, limit=10)
+```
+
+Each declared count is checked against the verified snapshot's original and
+failed row mappings, or the record count for a raw snapshot. An incorrect
+count, unreadable segment or integrity failure aborts the search without
+returning partial hits. This also handles a segment containing only rejected
+rows. Checking counts decodes Python envelope metadata a second time, subject
+to `max_metadata_bytes`, so temporary memory is proportional to that metadata.
+The private temporary copy requires enough disk for the largest segment and
+is made and verified on **every search**; this is not a direct zero-copy mmap.
+The supplied order and set of files are not an authenticated or atomic
+manifest: the caller must keep a consistent dataset generation. Checksums
+detect corruption but do not prove provenance. No throughput or memory
+claim is made for million-row segments until measured.
