@@ -162,6 +162,28 @@
       </div>
     </section>
 
+    <section id="section-isotope" aria-labelledby="isotope-title">
+      <h3 id="isotope-title"></h3>
+      <p id="isotope-description"></p>
+      <div class="isotope-actions">
+        <label for="isotope-mode" id="isotope-mode-label"></label>
+        <select id="isotope-mode"><option value="exact" id="isotope-mode-exact"></option><option value="approximate" id="isotope-mode-approximate"></option></select>
+        <label for="isotope-mass-source" id="isotope-mass-source-label"></label>
+        <select id="isotope-mass-source"><option value="rdkit" id="isotope-mass-rdkit"></option><option value="nubase2020" id="isotope-mass-nubase"></option></select>
+        <label for="isotope-resolution" id="isotope-resolution-label"></label>
+        <input id="isotope-resolution" type="number" min="0.001" max="1" step="0.001" value="0.01">
+        <button id="isotope-generate" class="btn" type="button"></button>
+        <span id="isotope-status" role="status" aria-live="polite"></span>
+      </div>
+      <p id="isotope-mass-source-note" hidden><span id="isotope-mass-source-note-text"></span> <a href="https://doi.org/10.1088/1674-1137/abddae" target="_blank" rel="noopener noreferrer">NUBASE2020</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a></p>
+      <div id="isotope-output" hidden>
+        <p id="isotope-approximation-note" hidden></p>
+        <svg id="isotope-spectrum" viewBox="0 0 720 270" role="img" aria-labelledby="isotope-title isotope-description"></svg>
+        <p id="isotope-chart-note"></p>
+        <div class="table-wrap"><table><thead><tr><th id="isotope-mass-heading"></th><th id="isotope-intensity-heading"></th></tr></thead><tbody id="isotope-peaks"></tbody></table></div>
+      </div>
+    </section>
+
     <!-- SDF / MOL Upload -->
     <section id="section-sdf" class="rxn-eq-section">
       <h3 class="rxn-eq-heading" id="h-sdf-title"></h3>

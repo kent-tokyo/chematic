@@ -734,3 +734,10 @@ footer {
 .periodic-detail dl { display: grid; grid-template-columns: minmax(11rem, 1fr) minmax(0, 2fr); gap: .45rem 1rem; }
 .periodic-detail dt { font-weight: 600; }
 .periodic-detail dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Theoretical isotope spectrum */
+.isotope-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.7rem; margin:.75rem 0; }
+.isotope-actions input { width:6rem; padding:.35rem; }
+#isotope-spectrum { width:100%; height:auto; display:block; background:var(--surface); border:1px solid var(--border); border-radius:8px; }
+#isotope-chart-note { color:var(--muted); font-size:.85rem; }
+#isotope-output[hidden] { display:none; }
