@@ -278,6 +278,10 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
         m.py().get_type::<mol_methods::StereoLossWarning>(),
     )?;
     m.add_class::<ensemble_v2::PyEnsembleV2Config>()?;
+    m.add_function(wrap_pyfunction!(
+        ensemble_v2::conformer_ensemble_batch_v2,
+        m
+    )?)?;
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
 
     // bulk submodule
