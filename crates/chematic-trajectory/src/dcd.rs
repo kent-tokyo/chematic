@@ -1,4 +1,4 @@
-//! Bounded DCD reader for 32-bit Fortran records without fixed atoms.
+//! Bounded DCD reader for 32- or 64-bit Fortran records without fixed atoms.
 use std::io::{self, Read};
 
 #[derive(Debug)]
@@ -208,6 +208,7 @@ impl DcdFrame {
 pub struct DcdReader<R> {
     inner: R,
     endian: DcdByteOrder,
+    marker_bytes: usize,
     atoms: usize,
     frames: usize,
     max_frames: usize,
@@ -225,21 +226,27 @@ impl<R: Read> DcdReader<R> {
         max_atoms: usize,
         max_frames: usize,
     ) -> Result<Self, DcdError> {
-        let mut first = [0; 4];
-        if max_bytes < 4 {
+        let mut first = [0; 8];
+        if max_bytes < 8 {
             return Err(DcdError::Limit);
         }
         inner.read_exact(&mut first).map_err(read_error)?;
-        let endian = if i32::from_le_bytes(first) == 84 {
-            DcdByteOrder::Little
-        } else if i32::from_be_bytes(first) == 84 {
-            DcdByteOrder::Big
+        let marker: [u8; 4] = first[..4].try_into().unwrap();
+        let (endian, marker_bytes) = if i64::from_le_bytes(first) == 84 {
+            (DcdByteOrder::Little, 8)
+        } else if i64::from_be_bytes(first) == 84 {
+            (DcdByteOrder::Big, 8)
+        } else if i32::from_le_bytes(marker) == 84 {
+            (DcdByteOrder::Little, 4)
+        } else if i32::from_be_bytes(marker) == 84 {
+            (DcdByteOrder::Big, 4)
         } else {
             return Err(DcdError::Invalid("header marker"));
         };
         let mut r = Self {
             inner,
             endian,
+            marker_bytes,
             atoms: 0,
             frames: 0,
             max_frames,
@@ -249,13 +256,18 @@ impl<R: Read> DcdReader<R> {
                 raw: [0; 84],
                 byte_order: endian,
             },
-            remaining: max_bytes - 4,
+            remaining: max_bytes - 8,
             budget: max_bytes,
             done: false,
         };
         let mut header = [0u8; 84];
-        r.exact(&mut header)?;
-        if &header[..4] != b"CORD" || r.int()? != 84 {
+        if marker_bytes == 4 {
+            header[..4].copy_from_slice(&first[4..]);
+            r.exact(&mut header[4..])?;
+        } else {
+            r.exact(&mut header)?;
+        }
+        if &header[..4] != b"CORD" || r.marker()? != 84 {
             return Err(DcdError::Invalid("header"));
         }
         let word = |i: usize| endian.i32(header[4 + i * 4..8 + i * 4].try_into().unwrap());
@@ -285,7 +297,7 @@ impl<R: Read> DcdReader<R> {
         // dcdplugin and MDAnalysis, the lines are read by NTITLE; the record
         // length markers must agree with each other, not with NTITLE (some
         // writers store a stale length).
-        let marker = self.int()?;
+        let marker = self.marker()?;
         let title_count =
             usize::try_from(self.int()?).map_err(|_| DcdError::Invalid("title record"))?;
         if title_count > 12_500 {
@@ -293,17 +305,17 @@ impl<R: Read> DcdReader<R> {
         }
         let mut title = vec![0; title_count * 80];
         self.exact(&mut title)?;
-        if self.int()? != marker {
+        if self.marker()? != marker {
             return Err(DcdError::Invalid("title record"));
         }
-        if self.int()? != 4 {
+        if self.marker()? != 4 {
             return Err(DcdError::Invalid("atom marker"));
         }
         self.atoms = usize::try_from(self.int()?).map_err(|_| DcdError::Invalid("atom count"))?;
         if self.atoms == 0 || self.atoms > max_atoms {
             return Err(DcdError::Limit);
         }
-        if self.int()? != 4 {
+        if self.marker()? != 4 {
             return Err(DcdError::Invalid("atom trailer"));
         }
         Ok(())
@@ -325,19 +337,34 @@ impl<R: Read> DcdReader<R> {
         self.exact(&mut b)?;
         Ok(self.endian.i32(b))
     }
-    /// The first record marker of the next frame; `None` when the input
-    /// (or the byte budget) ends exactly here.
+    fn marker_value(&self, bytes: &[u8]) -> Result<i32, DcdError> {
+        if bytes.len() == 4 {
+            return Ok(self.endian.i32(bytes.try_into().unwrap()));
+        }
+        let bytes: [u8; 8] = bytes.try_into().unwrap();
+        let value = match self.endian {
+            DcdByteOrder::Little => i64::from_le_bytes(bytes),
+            DcdByteOrder::Big => i64::from_be_bytes(bytes),
+        };
+        i32::try_from(value).map_err(|_| DcdError::Invalid("record marker"))
+    }
+    fn marker(&mut self) -> Result<i32, DcdError> {
+        let mut bytes = [0; 8];
+        self.exact(&mut bytes[..self.marker_bytes])?;
+        self.marker_value(&bytes[..self.marker_bytes])
+    }
+    /// The first record marker of the next frame; `None` on clean EOF.
     fn first_marker(&mut self) -> Result<Option<i32>, DcdError> {
         if self.remaining == 0 {
             return Ok(None);
         }
-        if self.remaining < 4 {
+        if self.remaining < self.marker_bytes as u64 {
             return Err(DcdError::Limit);
         }
-        let mut b = [0u8; 4];
+        let mut bytes = [0u8; 8];
         let mut filled = 0;
-        while filled < 4 {
-            match self.inner.read(&mut b[filled..]) {
+        while filled < self.marker_bytes {
+            match self.inner.read(&mut bytes[filled..self.marker_bytes]) {
                 Ok(0) => break,
                 Ok(n) => filled += n,
                 Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
@@ -345,10 +372,12 @@ impl<R: Read> DcdReader<R> {
             }
         }
         self.remaining -= filled as u64;
-        match filled {
-            0 => Ok(None),
-            4 => Ok(Some(self.endian.i32(b))),
-            _ => Err(DcdError::Truncated),
+        if filled == 0 {
+            Ok(None)
+        } else if filled == self.marker_bytes {
+            self.marker_value(&bytes[..filled]).map(Some)
+        } else {
+            Err(DcdError::Truncated)
         }
     }
     fn frame(&mut self, first: i32) -> Result<DcdFrame, DcdError> {
@@ -359,7 +388,7 @@ impl<R: Read> DcdReader<R> {
             }
             let mut data = [0; 48];
             self.exact(&mut data)?;
-            if self.int()? != 48 {
+            if self.marker()? != 48 {
                 return Err(DcdError::Invalid("cell trailer"));
             }
             let mut cell = [0.; 6];
@@ -381,14 +410,14 @@ impl<R: Read> DcdReader<R> {
         for axis in 0..3 {
             let marker = match pending.take() {
                 Some(m) => m,
-                None => self.int()?,
+                None => self.marker()?,
             };
             if marker != size as i32 {
                 return Err(DcdError::Invalid("coordinate marker"));
             }
             let mut bytes = vec![0; size];
             self.exact(&mut bytes)?;
-            if self.int()? != size as i32 {
+            if self.marker()? != size as i32 {
                 return Err(DcdError::Invalid("coordinate trailer"));
             }
             for (i, point) in positions.iter_mut().enumerate() {

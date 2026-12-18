@@ -13,6 +13,8 @@ mod chemfiles_fixture_regressions;
 mod coverage_gaps;
 #[path = "dcd.rs"]
 mod dcd;
+#[path = "dcd_64bit.rs"]
+mod dcd_64bit;
 #[path = "dcd_errors.rs"]
 mod dcd_errors;
 #[path = "dcd_index.rs"]

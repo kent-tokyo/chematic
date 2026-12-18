@@ -37,8 +37,15 @@ pub enum TrajectoryFormat {
 impl TrajectoryFormat {
     /// Detect XTC, TRR or DCD from the file header. This identifies a format,
     /// but full validation remains the reader's responsibility.
-    /// DCD detection accepts the CORD header and both byte orders.
+    /// DCD detection accepts 32- or 64-bit CORD markers in either byte order.
+    /// The 64-bit form requires at least 12 prefix bytes.
     pub fn detect(prefix: &[u8]) -> Option<Self> {
+        if let Some(first) = prefix.get(..8).and_then(|v| <[u8; 8]>::try_from(v).ok())
+            && (i64::from_le_bytes(first) == 84 || i64::from_be_bytes(first) == 84)
+            && prefix.get(8..12) == Some(b"CORD".as_slice())
+        {
+            return Some(Self::Dcd);
+        }
         let first: [u8; 4] = prefix.get(..4)?.try_into().ok()?;
         match i32::from_be_bytes(first) {
             1995 => Some(Self::Xtc),
