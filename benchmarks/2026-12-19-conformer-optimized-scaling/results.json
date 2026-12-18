@@ -1,0 +1,5420 @@
+{
+  "schema_version": 1,
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "logical_cpus": 10,
+  "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "chematic_module": "/private/tmp/chematic-symmetry-release-python/chematic/__init__.py",
+  "source_revision": "44dd1245ae31731babc93760242e0c307545bfe2",
+  "wheel_sha256": "2d6b00f685a398569ad9af9be2b1785840378a8eb31e757d68537bc79281058c",
+  "build_profile": "release",
+  "input_sha256": "16ee44cbc738b51753f1b92f7d62f8e5b4e8c85fe0a1d0efd0913367ce5dfcc5",
+  "rss_units": "bytes on macOS; KiB on Linux",
+  "runs": [
+    {
+      "threads": 1,
+      "seconds": 13.88599766599873,
+      "peak_rss_raw": 107970560,
+      "counts": {
+        "successful_attempts": 1150,
+        "fallback_attempts": 0,
+        "pruned_attempts": 633,
+        "molecules_with_conformers": 115,
+        "molecules_without_conformers": 0,
+        "kept_conformers": 517,
+        "molecule_errors": 13
+      },
+      "cases": [
+        {
+          "nci_id": "1",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "2",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "3",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "4",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "5",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "7",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "8",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "9",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "10",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "11",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "12",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "13",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "14",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "15",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "16",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "17",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "19",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "20",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "21",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "22",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "23",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "24",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "25",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "26",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "27",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "28",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "29",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "30",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "31",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "32",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "33",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "34",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "35",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "36",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "37",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "38",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "39",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "40",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "41",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "42",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "43",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "44",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "46",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "47",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "49",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "50",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "51",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "52",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "53",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "54",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "55",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "56",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "57",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "59",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "60",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "61",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "62",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "63",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "64",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "66",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "67",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "68",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "69",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "70",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "71",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "72",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "73",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "74",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "75",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "76",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "77",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "79",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "80",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "81",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "82",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "83",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "84",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "85",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "86",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "87",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "88",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "89",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "90",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "91",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "92",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "93",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "94",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "95",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "96",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "97",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "98",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "99",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "100",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "101",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "102",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "103",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "104",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "105",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "106",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "108",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "109",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "110",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "111",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "112",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "113",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "114",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "115",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "120",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "121",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "122",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "123",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "124",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "125",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "126",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "127",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "128",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "129",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "130",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "132",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "133",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "134",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "135",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "136",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "137",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "138",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "139",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "140",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "141",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        }
+      ],
+      "digest_sha256": "6da45de954d52132d59a50115c24e788c192d826e874c1394c65aadc55e82ac9"
+    },
+    {
+      "threads": 8,
+      "seconds": 2.5305977500029257,
+      "peak_rss_raw": 121929728,
+      "counts": {
+        "successful_attempts": 1150,
+        "fallback_attempts": 0,
+        "pruned_attempts": 633,
+        "molecules_with_conformers": 115,
+        "molecules_without_conformers": 0,
+        "kept_conformers": 517,
+        "molecule_errors": 13
+      },
+      "cases": [
+        {
+          "nci_id": "1",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "2",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "3",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "4",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "5",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "7",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "8",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "9",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "10",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "11",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "12",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "13",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "14",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "15",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "16",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "17",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "19",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "20",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "21",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "22",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "23",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "24",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "25",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "26",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "27",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "28",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "29",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "30",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "31",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "32",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "33",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "34",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "35",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "36",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "37",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "38",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "39",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "40",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "41",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "42",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "43",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "44",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "46",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "47",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "49",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "50",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "51",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "52",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "53",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "54",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "55",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "56",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "57",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "59",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "60",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "61",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "62",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "63",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "64",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "66",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "67",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "68",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "69",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "70",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "71",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "72",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "73",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "74",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "75",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "76",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "77",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "79",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "80",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "81",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "82",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "83",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "84",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "85",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "86",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "87",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "88",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "89",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "90",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "91",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "92",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "93",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "94",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "95",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "96",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "97",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "98",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "99",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "100",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "101",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "102",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "103",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "104",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "105",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "106",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "108",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "109",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "110",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "111",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "112",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "113",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "114",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "115",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "120",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "121",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "122",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "123",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "124",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "125",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "126",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "127",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "128",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "129",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "130",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "132",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "133",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "134",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "135",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "136",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "137",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "138",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "139",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "140",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "141",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        }
+      ],
+      "digest_sha256": "6da45de954d52132d59a50115c24e788c192d826e874c1394c65aadc55e82ac9"
+    },
+    {
+      "threads": 8,
+      "seconds": 2.488097082998138,
+      "peak_rss_raw": 112820224,
+      "counts": {
+        "successful_attempts": 1150,
+        "fallback_attempts": 0,
+        "pruned_attempts": 633,
+        "molecules_with_conformers": 115,
+        "molecules_without_conformers": 0,
+        "kept_conformers": 517,
+        "molecule_errors": 13
+      },
+      "cases": [
+        {
+          "nci_id": "1",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "2",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "3",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "4",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "5",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "7",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "8",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "9",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "10",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "11",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "12",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "13",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "14",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "15",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "16",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "17",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "19",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "20",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "21",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "22",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "23",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "24",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "25",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "26",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "27",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "28",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "29",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "30",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "31",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "32",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "33",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "34",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "35",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "36",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "37",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "38",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "39",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "40",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "41",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "42",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "43",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "44",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "46",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "47",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "49",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "50",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "51",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "52",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "53",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "54",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "55",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "56",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "57",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "59",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "60",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "61",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "62",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "63",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "64",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "66",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "67",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "68",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "69",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "70",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "71",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "72",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "73",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "74",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "75",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "76",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "77",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "79",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "80",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "81",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "82",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "83",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "84",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "85",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "86",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "87",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "88",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "89",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "90",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "91",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "92",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "93",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "94",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "95",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "96",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "97",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "98",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "99",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "100",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "101",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "102",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "103",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "104",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "105",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "106",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "108",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "109",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "110",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "111",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "112",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "113",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "114",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "115",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "120",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "121",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "122",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "123",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "124",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "125",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "126",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "127",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "128",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "129",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "130",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "132",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "133",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "134",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "135",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "136",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "137",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "138",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "139",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "140",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "141",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        }
+      ],
+      "digest_sha256": "6da45de954d52132d59a50115c24e788c192d826e874c1394c65aadc55e82ac9"
+    },
+    {
+      "threads": 1,
+      "seconds": 12.18753495800047,
+      "peak_rss_raw": 108625920,
+      "counts": {
+        "successful_attempts": 1150,
+        "fallback_attempts": 0,
+        "pruned_attempts": 633,
+        "molecules_with_conformers": 115,
+        "molecules_without_conformers": 0,
+        "kept_conformers": 517,
+        "molecule_errors": 13
+      },
+      "cases": [
+        {
+          "nci_id": "1",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "2",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "3",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "4",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "5",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "7",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "8",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "9",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "10",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "11",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "12",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "13",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "14",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "15",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "16",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "17",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "19",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "20",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "21",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "22",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "23",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "24",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "25",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "26",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "27",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "28",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "29",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "30",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "31",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "32",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "33",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "34",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "35",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "36",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "37",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "38",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "39",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "40",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "41",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "42",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "43",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "44",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "46",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "47",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "49",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "50",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "51",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "52",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "53",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "54",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "55",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "56",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "57",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "59",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "60",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "61",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "62",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "63",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "64",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "66",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "67",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "68",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "69",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "70",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "71",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "72",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "73",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "74",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "75",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "76",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "77",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "79",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "80",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "81",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "82",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "83",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "84",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "85",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "86",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "87",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "88",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "89",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "90",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "91",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "92",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "93",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "94",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "95",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "96",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "97",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "98",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "99",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "100",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "101",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "102",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "103",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "104",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "105",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "106",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "108",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "109",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "110",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "111",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "112",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "113",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "114",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "115",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "120",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "121",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "122",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "123",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "124",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "125",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "126",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "127",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "128",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "129",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "130",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "132",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "133",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "134",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "135",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "136",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "137",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "138",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "139",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "140",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "141",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        }
+      ],
+      "digest_sha256": "6da45de954d52132d59a50115c24e788c192d826e874c1394c65aadc55e82ac9"
+    },
+    {
+      "threads": 1,
+      "seconds": 12.16470333399775,
+      "peak_rss_raw": 108396544,
+      "counts": {
+        "successful_attempts": 1150,
+        "fallback_attempts": 0,
+        "pruned_attempts": 633,
+        "molecules_with_conformers": 115,
+        "molecules_without_conformers": 0,
+        "kept_conformers": 517,
+        "molecule_errors": 13
+      },
+      "cases": [
+        {
+          "nci_id": "1",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "2",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "3",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "4",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "5",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "7",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "8",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "9",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "10",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "11",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "12",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "13",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "14",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "15",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "16",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "17",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "19",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "20",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "21",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "22",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "23",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "24",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "25",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "26",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "27",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "28",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "29",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "30",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "31",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "32",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "33",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "34",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "35",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "36",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "37",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "38",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "39",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "40",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "41",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "42",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "43",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "44",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "46",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "47",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "49",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "50",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "51",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "52",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "53",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "54",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "55",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "56",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "57",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "59",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "60",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "61",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "62",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "63",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "64",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "66",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "67",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "68",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "69",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "70",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "71",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "72",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "73",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "74",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "75",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "76",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "77",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "79",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "80",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "81",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "82",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "83",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "84",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "85",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "86",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "87",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "88",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "89",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "90",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "91",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "92",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "93",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "94",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "95",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "96",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "97",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "98",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "99",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "100",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "101",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "102",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "103",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "104",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "105",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "106",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "108",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "109",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "110",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "111",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "112",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "113",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "114",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "115",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "120",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "121",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "122",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "123",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "124",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "125",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "126",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "127",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "128",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "129",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "130",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "132",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "133",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "134",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "135",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "136",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "137",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "138",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "139",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "140",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "141",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        }
+      ],
+      "digest_sha256": "6da45de954d52132d59a50115c24e788c192d826e874c1394c65aadc55e82ac9"
+    },
+    {
+      "threads": 8,
+      "seconds": 2.3482432500022696,
+      "peak_rss_raw": 113983488,
+      "counts": {
+        "successful_attempts": 1150,
+        "fallback_attempts": 0,
+        "pruned_attempts": 633,
+        "molecules_with_conformers": 115,
+        "molecules_without_conformers": 0,
+        "kept_conformers": 517,
+        "molecule_errors": 13
+      },
+      "cases": [
+        {
+          "nci_id": "1",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "2",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "3",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "4",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "5",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "7",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "8",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "9",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "10",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "11",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "12",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "13",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "14",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "15",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "16",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "17",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "19",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "20",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "21",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "22",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "23",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "24",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "25",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "26",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "27",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "28",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "29",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "30",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "31",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "32",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "33",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "34",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "35",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "36",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "37",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "38",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "39",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "40",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "41",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "42",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "43",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "44",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "46",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "47",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "49",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "50",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "51",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "52",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "53",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "54",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "55",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "56",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "57",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "59",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "60",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "61",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "62",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "63",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "64",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "66",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "67",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "68",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "69",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "70",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "71",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "72",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "73",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "74",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "75",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "76",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "77",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "79",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "80",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "81",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "82",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "83",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "84",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "85",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "86",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "87",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "88",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "89",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "90",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "91",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "92",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "93",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "94",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "95",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "96",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "97",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "98",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "99",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "100",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "101",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "102",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "103",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "104",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "105",
+          "status": "ok",
+          "kept": 5,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "106",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "108",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "109",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "110",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "111",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "112",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "113",
+          "status": "ok",
+          "kept": 7,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "114",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "115",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "120",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "121",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "122",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "123",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "124",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "125",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "126",
+          "status": "ok",
+          "kept": 4,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "127",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "128",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "129",
+          "status": "ok",
+          "kept": 1,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "130",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "132",
+          "status": "ok",
+          "kept": 6,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "133",
+          "status": "ok",
+          "kept": 9,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "134",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "135",
+          "status": "ok",
+          "kept": 8,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "136",
+          "status": "error",
+          "stage": "configuration",
+          "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly"
+        },
+        {
+          "nci_id": "137",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "138",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "139",
+          "status": "ok",
+          "kept": 2,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "140",
+          "status": "ok",
+          "kept": 10,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        },
+        {
+          "nci_id": "141",
+          "status": "ok",
+          "kept": 3,
+          "successful_attempts": 10,
+          "failed_attempts": 0
+        }
+      ],
+      "digest_sha256": "6da45de954d52132d59a50115c24e788c192d826e874c1394c65aadc55e82ac9"
+    }
+  ],
+  "median_seconds_1_thread": 12.18753495800047,
+  "median_seconds_8_threads": 2.488097082998138,
+  "median_speedup_8_over_1": 4.89833577687997,
+  "all_digests_match": true,
+  "source_revision_original_argument": "44dd1245a7d4",
+  "source_revision_note": "Corrected after measurement from the checked-out Git HEAD; the original supplied argument was invalid. Numerical observations were not changed."
+}
