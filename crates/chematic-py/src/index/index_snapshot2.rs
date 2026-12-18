@@ -17,6 +17,35 @@ impl<R: Read> Read for HashingReader<'_, R> {
     }
 }
 
+/// Hash and count serialized SMILES without buffering a second copy.
+struct LimitedHashWriter<W> {
+    inner: W,
+    hash: Sha256,
+    bytes: usize,
+    limit: usize,
+}
+impl<W: Write> Write for LimitedHashWriter<W> {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        let size = self
+            .bytes
+            .checked_add(buf.len())
+            .filter(|n| *n <= self.limit)
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "index metadata exceeds max_metadata_bytes",
+                )
+            })?;
+        self.inner.write_all(buf)?;
+        self.hash.update(buf);
+        self.bytes = size;
+        Ok(buf.len())
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.inner.flush()
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Metadata2 {
@@ -42,21 +71,27 @@ pub(super) fn save(
     limit: usize,
     no_clobber: bool,
 ) -> PyResult<()> {
-    let smiles = serde_json::to_vec(index.smiles.rows()?).map_err(|e| invalid(&e.to_string()))?;
-    if smiles.len() > limit {
-        return Err(invalid("index metadata exceeds max_metadata_bytes"));
-    }
+    let smiles = index.smiles.rows()?;
+    let mut measure = LimitedHashWriter {
+        inner: io::sink(),
+        hash: Sha256::new(),
+        bytes: 0,
+        limit,
+    };
+    serde_json::to_writer(&mut measure, smiles).map_err(|e| invalid(&e.to_string()))?;
+    let smiles_bytes = measure.bytes;
+    let smiles_digest: [u8; 32] = measure.hash.finalize().into();
     let metadata = MetadataRef2 {
         original_indices: &index.original_indices,
         failed_indices: &index.failed_indices,
         population_sorted: matches!(index.inner, PreparedIndexStorage::PopulationSorted(_)),
-        smiles_bytes: smiles.len(),
-        smiles_digest: Sha256::digest(&smiles).into(),
+        smiles_bytes,
+        smiles_digest,
     };
     let metadata = serde_json::to_vec(&metadata).map_err(|e| invalid(&e.to_string()))?;
     if metadata
         .len()
-        .checked_add(smiles.len())
+        .checked_add(smiles_bytes)
         .is_none_or(|size| size > limit)
     {
         return Err(invalid("index metadata exceeds max_metadata_bytes"));
@@ -92,7 +127,20 @@ pub(super) fn save(
     file.seek(SeekFrom::Start(0)).map_err(ioerr)?;
     let digest = hash_prefix(file, end).map_err(ioerr)?;
     file.write_all(&digest).map_err(ioerr)?;
-    file.write_all(&smiles).map_err(ioerr)?;
+    {
+        let out = io::BufWriter::new(&mut *file);
+        let mut checked = LimitedHashWriter {
+            inner: out,
+            hash: Sha256::new(),
+            bytes: 0,
+            limit: smiles_bytes,
+        };
+        serde_json::to_writer(&mut checked, smiles).map_err(|e| invalid(&e.to_string()))?;
+        checked.flush().map_err(ioerr)?;
+        if checked.bytes != smiles_bytes || checked.hash.finalize().as_slice() != smiles_digest {
+            return Err(invalid("SMILES metadata changed while saving"));
+        }
+    }
     file.sync_all().map_err(ioerr)?;
     if no_clobber {
         tmp.persist_noclobber(path).map_err(|e| ioerr(e.error))?;

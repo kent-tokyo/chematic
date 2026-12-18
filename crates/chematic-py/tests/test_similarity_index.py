@@ -411,3 +411,18 @@ def test_snapshot_header_inspection_is_explicitly_unverified(tmp_path, profile, 
     path.write_bytes(raw[:12])
     with pytest.raises((ValueError, OSError)):
         chematic.PreparedFingerprintIndex.inspect_snapshot(path)
+
+
+def test_portable_save_limit_preserves_destination_and_resave_is_identical(tmp_path):
+    rows = ["CCO", "invalid[[", "C/C=C/C", "c1ccccc1"] * 30
+    index = chematic.PreparedFingerprintIndex.from_smiles(rows, fp="rdkit_ecfp4")
+    path = tmp_path / "index.cidx"
+    index.save_snapshot(path, portable=True)
+    original = path.read_bytes()
+    with pytest.raises(ValueError, match="max_metadata_bytes"):
+        index.save_snapshot(path, portable=True, max_metadata_bytes=1)
+    assert path.read_bytes() == original
+    restored = chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=len(rows))
+    copy = tmp_path / "copy.cidx"
+    restored.save_snapshot(copy, portable=True)
+    assert copy.read_bytes() == original
