@@ -15,7 +15,7 @@ export function pdbSerials(text) {
 // count and PDB parser order checks cannot prove that correspondence.
 export function initTrajectoryPlayer(t, version) {
   const el = id => document.getElementById(id);
-  let worker = null, viewer = null, model = null, frames = null, timer = null, busy = false, generation = 0;
+  let worker = null, viewer = null, model = null, frames = null, timer = null, busy = false, generation = 0, requestedFrame = null;
   const samplePdb = [
     'HETATM    1  O   HOH A   1       0.000   0.000   0.000  1.00  0.00           O',
     'HETATM    2  H1  HOH A   1       0.960   0.000   0.000  1.00  0.00           H',
@@ -34,23 +34,32 @@ export function initTrajectoryPlayer(t, version) {
   const stop = () => { if (timer) clearInterval(timer); timer=null; refresh(); };
   const reset = () => {
     generation++;
-    if (worker) worker.terminate(); worker=null; stop(); frames=null; model=null;
+    if (worker) worker.terminate(); worker=null; stop(); frames=null; model=null; requestedFrame=null;
     if (viewer) {viewer.clear();viewer.render();}
     el('trajectory-output').hidden=true; el('trajectory-load').disabled=false; el('trajectory-example').disabled=false;
     status('');
   };
   async function showFrame(i) {
-    if (!frames || !model || busy) return;
+    if (!frames || !model) return;
+    requestedFrame=i;
+    if (busy) return;
     busy=true;
-    const activeFrames=frames, activeModel=model;
     try {
-      await activeModel.setFrame(i);
-      if (frames!==activeFrames || model!==activeModel) return;
-      viewer.render();
-      el('trajectory-frame').value=String(i);
-      const frame=activeFrames[i];
-      const time=Number.isFinite(frame.time_ps) ? ` · ${frame.time_ps.toFixed(3)} ps` : '';
-      el('trajectory-frame-info').textContent=`${i+1} / ${frames.length}${time}`;
+      while (requestedFrame !== null && frames && model) {
+        const next=requestedFrame, activeFrames=frames, activeModel=model;
+        requestedFrame=null;
+        await activeModel.setFrame(next);
+        if (frames!==activeFrames || model!==activeModel) continue;
+        // A newer seek supersedes the completed one.
+        if (requestedFrame !== null) continue;
+        viewer.render();
+        el('trajectory-frame').value=String(next);
+        const frame=activeFrames[next];
+        const time=Number.isFinite(frame.time_ps) ? ` · ${frame.time_ps.toFixed(3)} ps` : '';
+        el('trajectory-frame-info').textContent=`${next+1} / ${activeFrames.length}${time}`;
+      }
+    } catch (_) {
+      stop(); status('trajectory.failure');
     } finally { busy=false; }
   }
   function render(pdb, serials, decoded, example) {
