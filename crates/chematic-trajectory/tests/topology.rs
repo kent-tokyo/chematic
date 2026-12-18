@@ -97,3 +97,29 @@ fn rejects_invalid_rows_and_nonfinite_frame_values() {
         TopologySelectionError::NonFiniteValue
     );
 }
+
+#[test]
+fn alignment_uses_mapped_atoms_and_rejects_bad_dimensions() {
+    let structure = parse_mmcif_structure(STRUCTURE).unwrap();
+    let selection = MmcifSelection::from_atom_indices([0, 2]);
+    let map = MappedSelection::new(&structure, &[2, 1, 0], &selection).unwrap();
+    let reference = Frame {
+        positions: vec![[0., 0., 0.], [9., 9., 9.], [1., 0., 0.]],
+        velocities: None,
+        forces: None,
+        cell: None,
+        time_ps: None,
+        step: None,
+    };
+    let mobile = Frame {
+        positions: vec![[2., 1., 0.], [-9., 0., 0.], [3., 1., 0.]],
+        ..reference.clone()
+    };
+    assert!(map.aligned_rmsd(&reference, &mobile).unwrap().rmsd < 1e-10);
+    let mut bad = mobile.clone();
+    bad.positions.pop();
+    assert_eq!(
+        map.aligned_rmsd(&reference, &bad).unwrap_err(),
+        TopologySelectionError::AtomCountMismatch
+    );
+}

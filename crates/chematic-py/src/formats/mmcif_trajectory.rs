@@ -37,6 +37,21 @@ impl PyTrajectorySelection {
     fn source_rows(&self) -> Vec<usize> {
         self.inner.source_rows().to_vec()
     }
+    /// Fit and score the selected atoms between two full frames. Coordinates
+    /// must use the same atom mapping and be unwrapped before alignment.
+    fn aligned_rmsd(
+        &self,
+        reference: &Bound<'_, PyDict>,
+        mobile: &Bound<'_, PyDict>,
+    ) -> PyResult<f64> {
+        let reference = crate::trajectory_io::dict_frame(reference)?;
+        let mobile = crate::trajectory_io::dict_frame(mobile)?;
+        self.inner
+            .aligned_rmsd(&reference, &mobile)
+            .map(|result| result.rmsd)
+            .map_err(|e| PyValueError::new_err(format!("trajectory alignment: {e:?}")))
+    }
+
     /// Project coordinates, velocities and forces in frame order, retaining
     /// cell, time and step. Does not perform periodic unwrapping.
     fn project<'py>(

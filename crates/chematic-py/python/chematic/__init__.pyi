@@ -8902,6 +8902,7 @@ def ipc_exact(mol: Mol) -> Optional[tuple[float, float]]:
 
 
 class TrajectorySelection:
+    def aligned_rmsd(self, reference: dict[str, Any], mobile: dict[str, Any]) -> float: ...
     @property
     def frame_indices(self) -> list[int]: ...
     @property
