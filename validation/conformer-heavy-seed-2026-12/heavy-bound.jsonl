@@ -1,0 +1,3 @@
+{"id": "11", "ok": false, "kept": 0, "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly", "seconds": 3.960704082994198, "peak_rss_bytes": 69353472}
+{"id": "27", "ok": false, "kept": 0, "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly", "seconds": 2.87800441699801, "peak_rss_bytes": 69222400}
+{"id": "112", "ok": false, "kept": 0, "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly", "seconds": 3.6164928750004037, "peak_rss_bytes": 69238784}
