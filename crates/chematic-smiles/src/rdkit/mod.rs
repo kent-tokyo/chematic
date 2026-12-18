@@ -117,9 +117,9 @@ impl core::fmt::Display for RdkitSmilesError {
 
 impl std::error::Error for RdkitSmilesError {}
 
-/// The canonical SMILES RDKit 2026.03.1 writes for `mol`:
-/// `Chem.MolToSmiles(Chem.MolFromSmiles(s))` for the SMILES `s` chematic
-/// parsed `mol` from (see the module documentation).
+/// RDKit-compatible canonical SMILES for `mol`, following RDKit 2026.03.1.
+/// Linked polycyclic stereocenters retain their input configuration where
+/// the legacy RDKit writer can change it (RDKit #9907).
 ///
 /// ```
 /// let mol = chematic_smiles::parse("OC(=O)[C@@H]1CCCN1").unwrap();
