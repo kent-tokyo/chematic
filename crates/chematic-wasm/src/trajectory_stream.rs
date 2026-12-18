@@ -25,7 +25,7 @@ fn parse(
     let format = TrajectoryFormat::parse(format)
         .ok_or_else(|| JsValue::from_str("format must be 'xtc', 'trr' or 'dcd'"))?;
     let angles = DcdCellConvention::parse(dcd_cell_angles).ok_or_else(|| {
-        JsValue::from_str("dcd_cell_angles must be 'cosines', 'degrees', 'charmm-matrix' or 'auto'")
+        JsValue::from_str("dcd_cell_angles must be 'cosines', 'degrees', 'charmm-matrix', 'auto' or 'unambiguous'")
     })?;
     Ok((format, angles))
 }
@@ -99,7 +99,8 @@ impl From<ChunkFrame> for TrajectoryStreamFrame {
 /// `push` per chunk, take frames with `next_frame` until it returns
 /// `undefined`, and call `finish` after the last chunk (it refuses a file
 /// that ends inside a frame). The file size is not limited.
-/// `dcd_cell_angles`: `"cosines"`, `"degrees"`, `"charmm-matrix"` or `"auto"`.
+/// `dcd_cell_angles`: `"cosines"`, `"degrees"`, `"charmm-matrix"`, `"auto"`,
+/// or `"unambiguous"` to reject conflicting valid interpretations.
 #[wasm_bindgen]
 pub struct TrajectoryChunkReader {
     inner: ChunkedReader,

@@ -57,7 +57,7 @@ fn parse_format(format: Option<&str>, path: &Path) -> PyResult<TrajectoryFormat>
 fn parse_angles(name: &str) -> PyResult<DcdCellConvention> {
     DcdCellConvention::parse(name).ok_or_else(|| {
         PyValueError::new_err(
-            "dcd_cell_angles must be 'cosines', 'degrees', 'charmm-matrix' or 'auto'",
+            "dcd_cell_angles must be 'cosines', 'degrees', 'charmm-matrix', 'auto' or 'unambiguous'",
         )
     })
 }
@@ -76,7 +76,8 @@ fn open(path: &Path) -> PyResult<BufReader<File>> {
 /// without an index. Each frame is a dict of numpy arrays (see
 /// :func:`read_trajectory` for keys and units). ``format`` defaults to the
 /// file extension. ``dcd_cell_angles``: ``"cosines"`` (default),
-/// ``"degrees"``, ``"charmm-matrix"`` (CHARMM c36 symmetric box) or
+/// ``"degrees"``, ``"charmm-matrix"`` (CHARMM c36 symmetric box),
+/// ``"unambiguous"`` (reject conflicting valid interpretations), or
 /// ``"auto"`` (the VMD / MDAnalysis per-frame guess). The file must not
 /// change while the reader is in use.
 #[pyclass(name = "TrajectoryReader", unsendable)]
