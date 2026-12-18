@@ -31,3 +31,16 @@ their own limitations; the NUBASE source and conversion are documented in
 [`chematic-nuclear-data`](../../crates/chematic-nuclear-data/README.md).
 The existing `isotope_distribution_checked` uses the same mass table as before.
 The separately approximated API does not yet accept a mass lookup.
+
+Python callers can request the same source explicitly:
+
+```python
+import chematic
+
+peaks = chematic.from_smiles("[52Ca]").isotope_distribution(mass_source="nubase2020")
+```
+
+The default is `mass_source="rdkit"`; unknown source names and missing
+required masses raise `ValueError`. NUBASE2020 can contain estimated masses,
+which this convenience option includes. The calculation continues to use
+RDKit-compatible natural abundances and does not propagate mass uncertainty.

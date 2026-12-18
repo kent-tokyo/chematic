@@ -2878,10 +2878,11 @@ class Mol:
         """
         ...
 
-    def isotope_distribution(self, resolution: float = 0.001, max_peaks: int = 1_000_000) -> list[tuple[float, float]]:
+    def isotope_distribution(self, resolution: float = 0.001, max_peaks: int = 1_000_000, *, mass_source: Literal["rdkit", "nubase2020"] = "rdkit") -> list[tuple[float, float]]:
         """Isotopic distribution — list of ``(mass, relative_intensity)`` pairs.
 
-        The highest-intensity peak is normalised to 1.0.
+        The highest-intensity peak is normalised to 1.0. ``mass_source`` is
+        ``"rdkit"`` or ``"nubase2020"``; natural abundances remain RDKit's.
         """
         ...
 
