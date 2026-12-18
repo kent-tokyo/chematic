@@ -15,3 +15,19 @@ def test_format_detection_and_metadata_loss():
     assert decoded[0]['step'] is None
     with pytest.raises(ValueError, match='unrecognized'):
         chematic.read_trajectory(b'garbage!', 'auto')
+
+
+def test_dcd_charmm_cell_in_bytes_api():
+    import struct
+    frames = [{'positions': [[0., 0., 0.]], 'cell': [[30., 0., 0.], [0., 31., 0.], [0., 0., 32.]]}]
+    data = chematic.write_trajectory(frames, 'dcd')
+    marker = struct.pack('<i', 48) + struct.pack('<d', 30.)
+    patched = struct.pack('<6d', 30., -2., 31., 3., 4., 32.)
+    assert data.count(marker) == 1
+    offset = data.index(marker) + 4
+    data = data[:offset] + patched + data[offset + 48:]
+    with pytest.raises(ValueError):
+        chematic.read_trajectory(data, 'dcd')
+    for convention in ('auto', 'charmm-matrix'):
+        result = chematic.read_trajectory(data, 'dcd', dcd_cell_angles=convention)
+        assert result[0]['cell'] == [[30., -2., 3.], [-2., 31., 4.], [3., 4., 32.]]

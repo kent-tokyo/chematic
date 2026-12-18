@@ -4,9 +4,10 @@
 //! `time_ps` and `step`; absent data is null.
 use chematic_trajectory::Frame;
 use chematic_trajectory::bytes_io::{
-    TrajectoryFormat, TrajectoryLimits, TrajectoryWriteSettings, read_frames, write_frames,
+    TrajectoryFormat, TrajectoryLimits, TrajectoryWriteSettings, read_frames_with_convention,
+    write_frames,
 };
-use chematic_trajectory::dcd::CellAngles;
+use chematic_trajectory::dcd::DcdCellConvention;
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::prelude::*;
 
@@ -43,23 +44,18 @@ fn format(name: &str) -> Result<TrajectoryFormat, JsValue> {
 
 /// Read every frame of an XTC, TRR or DCD file; returns a JSON array of
 /// frames. `dcd_cell_angles`: `"cosines"` (CHARMM/NAMD, chematic) or
-/// `"degrees"`.
+/// `"degrees"`, `"charmm-matrix"`, or heuristic `"auto"`. The heuristic can
+/// misclassify an ambiguous positive shape matrix.
 #[wasm_bindgen]
 pub fn read_trajectory_json(
     data: &[u8],
     format: &str,
     dcd_cell_angles: &str,
 ) -> Result<String, JsValue> {
-    let angles = match dcd_cell_angles {
-        "cosines" => CellAngles::Cosines,
-        "degrees" => CellAngles::Degrees,
-        _ => {
-            return Err(JsValue::from_str(
-                "dcd_cell_angles must be 'cosines' or 'degrees'",
-            ));
-        }
-    };
-    let frames = read_frames(data, self::format(format)?, &limits(), angles)
+    let angles = DcdCellConvention::parse(dcd_cell_angles).ok_or_else(|| {
+        JsValue::from_str("dcd_cell_angles must be 'cosines', 'degrees', 'charmm-matrix' or 'auto'")
+    })?;
+    let frames = read_frames_with_convention(data, self::format(format)?, &limits(), angles)
         .map_err(|e| JsValue::from_str(&e))?;
     let json: Vec<JsonFrame> = frames
         .into_iter()

@@ -19,7 +19,7 @@
 //! XTC and TRR store the full cell matrix.
 
 use crate::Frame;
-use crate::dcd::{CellAngles, DcdFrame, DcdReader};
+use crate::dcd::{CellAngles, DcdCellConvention, DcdFrame, DcdReader};
 use crate::dcd_write::{DcdWriteOptions, DcdWriter};
 use crate::trr::{TrrFrame, TrrReader};
 use crate::trr_write::{Precision, TrrWriter};
@@ -118,6 +118,18 @@ pub fn read_frames(
     limits: &TrajectoryLimits,
     dcd_angles: CellAngles,
 ) -> Result<Vec<Frame>, String> {
+    read_frames_with_convention(bytes, format, limits, dcd_angles.into())
+}
+
+/// Read frames with any supported DCD cell convention. `Auto` is a heuristic
+/// and can misclassify ambiguous positive shape matrices; choose an explicit
+/// convention when the producer is known.
+pub fn read_frames_with_convention(
+    bytes: &[u8],
+    format: TrajectoryFormat,
+    limits: &TrajectoryLimits,
+    dcd_convention: DcdCellConvention,
+) -> Result<Vec<Frame>, String> {
     if bytes.len() as u64 > limits.max_bytes {
         return Err("input exceeds the byte limit".into());
     }
@@ -138,7 +150,7 @@ pub fn read_frames(
             .map_err(|e| format!("DCD: {e:?}"))?
             .map(|f| {
                 f.map_err(|e| format!("DCD: {e:?}"))?
-                    .to_frame(dcd_angles)
+                    .to_frame_with(dcd_convention)
                     .map_err(|e| format!("DCD: {e:?}"))
             })
             .collect(),

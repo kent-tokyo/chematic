@@ -2,10 +2,10 @@
 //! (`chematic_trajectory::bytes_io`).
 use chematic_trajectory::Frame;
 use chematic_trajectory::bytes_io::{
-    TrajectoryFormat, TrajectoryLimits, TrajectoryWriteSettings, metadata_losses, read_frames,
-    write_frames, write_frames_lossless_metadata,
+    TrajectoryFormat, TrajectoryLimits, TrajectoryWriteSettings, metadata_losses,
+    read_frames_with_convention, write_frames, write_frames_lossless_metadata,
 };
-use chematic_trajectory::dcd::CellAngles;
+use chematic_trajectory::dcd::DcdCellConvention;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict};
@@ -54,7 +54,9 @@ fn dict_frame(d: &Bound<'_, PyDict>) -> PyResult<Frame> {
 /// None. XTC has no velocities or forces, DCD stores no step or time per
 /// frame. ``dcd_cell_angles`` says how DCD cell angles are stored:
 /// ``"cosines"`` (CHARMM/NAMD and chematic) or ``"degrees"``. Set
-/// ``format="auto"`` to detect XTC, TRR or DCD from the header.
+/// ``format="auto"`` to detect XTC, TRR or DCD from the header. Cell
+/// conventions also accept ``"charmm-matrix"`` or heuristic ``"auto"``;
+/// the latter may misclassify ambiguous positive shape matrices.
 #[pyfunction]
 #[pyo3(signature = (data, format, *, dcd_cell_angles = "cosines"))]
 fn read_trajectory<'py>(
@@ -63,22 +65,18 @@ fn read_trajectory<'py>(
     format: &str,
     dcd_cell_angles: &str,
 ) -> PyResult<Vec<Bound<'py, PyDict>>> {
-    let angles = match dcd_cell_angles {
-        "cosines" => CellAngles::Cosines,
-        "degrees" => CellAngles::Degrees,
-        _ => {
-            return Err(PyValueError::new_err(
-                "dcd_cell_angles must be 'cosines' or 'degrees'",
-            ));
-        }
-    };
+    let angles = DcdCellConvention::parse(dcd_cell_angles).ok_or_else(|| {
+        PyValueError::new_err(
+            "dcd_cell_angles must be 'cosines', 'degrees', 'charmm-matrix' or 'auto'",
+        )
+    })?;
     let fmt = if format.eq_ignore_ascii_case("auto") {
         TrajectoryFormat::detect(data)
             .ok_or_else(|| PyValueError::new_err("unrecognized trajectory header"))?
     } else {
         self::format(format)?
     };
-    let frames = read_frames(data, fmt, &TrajectoryLimits::default(), angles)
+    let frames = read_frames_with_convention(data, fmt, &TrajectoryLimits::default(), angles)
         .map_err(PyValueError::new_err)?;
     frames.into_iter().map(|f| frame_dict(py, f)).collect()
 }
