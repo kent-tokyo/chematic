@@ -140,3 +140,90 @@ fn range_writer_partitions_index_into_independent_verified_segments() {
         assert!(bytes.is_empty());
     }
 }
+
+#[test]
+fn selected_segments_preserve_global_ids_without_opening_others() {
+    use chematic_fp::disk_segmented::manifest::scan_manifest_selection;
+    let (_dir, paths) = fixture();
+    let manifest = build_segment_manifest(&paths, FpType::Ecfp4, 4, 10).unwrap();
+    let queries = [
+        chematic_fp::ecfp4(&chematic_smiles::parse("CCO").unwrap()),
+        BitVec2048::new(),
+    ];
+    let all = scan_manifest_files(&paths, &manifest, FpType::Ecfp4, &queries, opts(10)).unwrap();
+    let partial = scan_manifest_selection(
+        &paths,
+        &manifest,
+        &[0, 2],
+        FpType::Ecfp4,
+        &queries,
+        opts(10),
+    )
+    .unwrap();
+    assert_eq!(partial.selected_segments, [0, 2]);
+    assert_eq!(partial.entries_verified, 4);
+    assert_eq!(partial.declared_total_entries, 5);
+    for (got, full) in partial.queries.iter().zip(&all.queries) {
+        let expected: Vec<_> = full
+            .hits
+            .iter()
+            .copied()
+            .filter(|(id, _)| *id != 2)
+            .collect();
+        assert_eq!(got.hits, expected);
+        assert_eq!(got.matching_count, expected.len());
+    }
+    let top = scan_manifest_selection(&paths, &manifest, &[0, 2], FpType::Ecfp4, &queries, opts(1))
+        .unwrap();
+    for (top, full) in top.queries.iter().zip(&partial.queries) {
+        assert_eq!(top.hits, full.hits[..1]);
+        assert_eq!(top.matching_count, full.matching_count);
+    }
+    std::fs::remove_file(&paths[1]).unwrap();
+    assert!(
+        scan_manifest_selection(&paths, &manifest, &[0, 2], FpType::Ecfp4, &queries, opts(0))
+            .is_ok()
+    );
+    assert!(scan_manifest_files(&paths, &manifest, FpType::Ecfp4, &queries, opts(0)).is_err());
+    let mut corrupt = std::fs::read(&paths[2]).unwrap();
+    *corrupt.last_mut().unwrap() ^= 1;
+    std::fs::write(&paths[2], corrupt).unwrap();
+    assert!(
+        scan_manifest_selection(&paths, &manifest, &[0, 2], FpType::Ecfp4, &queries, opts(0))
+            .is_err()
+    );
+}
+
+#[test]
+fn selected_segment_search_rejects_invalid_selection_and_manifest_limits() {
+    use chematic_fp::disk_segmented::manifest::scan_manifest_selection;
+    let (_dir, paths) = fixture();
+    let manifest = build_segment_manifest(&paths, FpType::Ecfp4, 4, 10).unwrap();
+    let queries = [BitVec2048::new()];
+    for selection in [&[][..], &[0, 0], &[2, 1], &[3]] {
+        assert!(
+            scan_manifest_selection(
+                &paths,
+                &manifest,
+                selection,
+                FpType::Ecfp4,
+                &queries,
+                opts(1)
+            )
+            .is_err()
+        );
+    }
+    let mut o = opts(1);
+    o.max_entries = 4;
+    assert!(scan_manifest_selection(&paths, &manifest, &[0], FpType::Ecfp4, &queries, o).is_err());
+    let mut wrong = manifest.clone();
+    wrong.segments[2].entries = u64::MAX;
+    assert!(
+        scan_manifest_selection(&paths, &wrong, &[0], FpType::Ecfp4, &queries, opts(1)).is_err()
+    );
+    let mut wrong = manifest.clone();
+    wrong.segments[0].entries = 1;
+    assert!(
+        scan_manifest_selection(&paths, &wrong, &[0], FpType::Ecfp4, &queries, opts(1)).is_err()
+    );
+}

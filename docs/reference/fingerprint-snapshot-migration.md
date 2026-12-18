@@ -242,6 +242,9 @@ scanning and withholds all results if any file, count or ordering differs.
 The manifest implements serde serialization. Keep it in trusted storage: its
 hashes detect accidental corruption and replacement, but they are not
 signatures and do not authenticate a manifest supplied by an attacker.
-Building and searching read every segment; this is not memory-mapped or a
-partial-file search. Publication and source-to-ID mapping remain the caller's
-responsibility.
+Building the manifest and `scan_manifest_files` read every segment.
+`scan_manifest_selection` instead reads only selected whole segments and
+returns IDs relative to the full manifest. Unselected files are not checked;
+their declared counts are trusted when calculating global ID offsets. This is
+not memory-mapped or a partial-file search. Publication and source-to-ID
+mapping remain the caller's responsibility.
