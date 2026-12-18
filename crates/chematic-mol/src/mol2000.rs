@@ -290,6 +290,9 @@ fn tetrahedral_chirality_from_3d(
         return None;
     };
     let mut volume = signed_volume3(p0, p1, p2, pivot);
+    if !volume.is_finite() {
+        return None;
+    }
     if volume.abs() <= RDKIT_ZERO_VOLUME_TOL {
         // The first three neighbours are coplanar with the centre; RDKit
         // then reads the volume with the fourth in place of the third.
@@ -297,11 +300,71 @@ fn tetrahedral_chirality_from_3d(
             volume = -signed_volume3(p0, p1, p3, pivot);
         }
     }
+    if !volume.is_finite() {
+        return None;
+    }
     (volume.abs() > RDKIT_ZERO_VOLUME_TOL).then_some(if volume < 0.0 {
         Chirality::Clockwise
     } else {
         Chirality::CounterClockwise
     })
+}
+
+#[cfg(test)]
+mod stereo3d_numeric_guard_tests {
+    use super::*;
+
+    #[test]
+    fn tetrahedral_parity_rejects_nonfinite_volume_and_near_planar_geometry() {
+        let order = [1, 2, 3, STEREO_H_SENTINEL];
+        let coords = |scale: f64, height: f64| Coords3D {
+            points: vec![
+                Point3::new(0.0, 0.0, 0.0),
+                Point3::new(scale, 0.0, 0.0),
+                Point3::new(0.0, scale, 0.0),
+                Point3::new(0.0, 0.0, height),
+            ],
+        };
+        for height in [-0.1, -0.099, 0.0, 0.099, 0.1] {
+            for permutation in [order, [2, 1, 3, STEREO_H_SENTINEL]] {
+                assert_eq!(
+                    tetrahedral_chirality_from_3d(&permutation, AtomIdx(0), &coords(1.0, height)),
+                    None
+                );
+            }
+        }
+        let positive = tetrahedral_chirality_from_3d(&order, AtomIdx(0), &coords(1.0, 0.101));
+        let negative = tetrahedral_chirality_from_3d(&order, AtomIdx(0), &coords(1.0, -0.101));
+        assert!(positive.is_some() && negative.is_some() && positive != negative);
+        assert_eq!(
+            tetrahedral_chirality_from_3d(&order, AtomIdx(0), &coords(1e200, 1e200)),
+            None
+        );
+        assert_eq!(
+            tetrahedral_chirality_from_3d(&order, AtomIdx(0), &coords(1.0, f64::INFINITY)),
+            None
+        );
+        let fallback_overflow = Coords3D {
+            points: vec![
+                Point3::new(0.0, 0.0, 0.0),
+                Point3::new(1.0, 0.0, 0.0),
+                Point3::new(0.0, 1e200, 0.0),
+                Point3::new(0.0, 0.0, 0.0),
+                Point3::new(0.0, 0.0, 1e200),
+            ],
+        };
+        assert_eq!(
+            tetrahedral_chirality_from_3d(&[1, 2, 3, 4], AtomIdx(0), &fallback_overflow),
+            None
+        );
+    }
+
+    #[test]
+    fn v3000_extreme_coordinates_do_not_create_tetrahedral_stereo() {
+        let input = "extreme\n  test              3D\n\n  0  0  0  0  0  0            999 V3000\nM  V30 BEGIN CTAB\nM  V30 COUNTS 4 3 0 0 0\nM  V30 BEGIN ATOM\nM  V30 1 C 0 0 0 0\nM  V30 2 F 1e200 0 0 0\nM  V30 3 Cl 0 1e200 0 0\nM  V30 4 Br 0 0 1e200 0\nM  V30 END ATOM\nM  V30 BEGIN BOND\nM  V30 1 1 1 2\nM  V30 2 1 1 3\nM  V30 3 1 1 4\nM  V30 END BOND\nM  V30 END CTAB\nM  END\n";
+        let (mol, _) = crate::parse_mol_v3000(input).unwrap();
+        assert!(!mol.atom(AtomIdx(0)).chirality.is_tetrahedral());
+    }
 }
 
 #[path = "mol2000/stereo3d_rdkit.rs"]
