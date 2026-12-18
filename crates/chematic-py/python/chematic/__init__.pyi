@@ -15,6 +15,19 @@ Quick start::
 from __future__ import annotations
 from typing import Protocol, SupportsIndex, TypedDict
 
+class EvaluatedNuclideMass(TypedDict):
+    mass_number: int
+    mass_excess_kev: float
+    uncertainty_kev: float
+    mass_estimated: bool
+    uncertainty_estimated: bool
+    atomic_mass_u: float
+    uncertainty_u: float
+
+def evaluated_nuclide_mass(atomic_number: int, mass_number: int) -> EvaluatedNuclideMass | None:
+    """NUBASE2020 ground-state mass, or None if the isotope is absent."""
+    ...
+
 class TrajectoryRmsf:
     """Online population RMSF; align or unwrap frames before adding them."""
     def __init__(self, atom_count: int) -> None: ...
