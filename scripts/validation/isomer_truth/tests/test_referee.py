@@ -175,6 +175,18 @@ class Categories(unittest.TestCase):
 
 
 class SymmetricUnspecifiedStereo(unittest.TestCase):
+    def test_phosphine_topology_screen_is_conservative(self):
+        import scan_cipvs_phosphines as scan
+
+        for smiles, expected in [
+            ("P(C)(F)Cl", 1),
+            ("P(C)(C)C", 1),  # the screen does not decide ligand equivalence
+            ("[P+](C)(F)Cl", 0),
+            ("P(C)(F)=O", 0),
+            ("P(C)(F)(Cl)Br", 0),
+        ]:
+            self.assertEqual(len(scan.candidate_atoms(S.parse(smiles))), expected, smiles)
+
     def test_cleanup_prunes_inverted_center_before_permuting_spectators(self):
         from unittest.mock import patch
 

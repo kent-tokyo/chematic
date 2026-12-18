@@ -48,3 +48,8 @@ checks against a directly built Rust reader and writer. Build the probe with
 `target/debug/examples/cipvs_mol_to_smiles` as the path. This tests that native
 path rather than the Python `convert_format` binding; report comparisons across
 those paths as such. The probe exits with an error when MOL parsing fails.
+
+`scan_cipvs_phosphines.py SUITE_DIRECTORY` screens generated 3D inputs for a
+broad neutral trivalent phosphorus topology. It does not decide whether the
+ligands are distinct or assign stereochemistry, and it reports exclusions.
+Its atom indices use the referee's H-folded model.
