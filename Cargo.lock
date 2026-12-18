@@ -686,6 +686,7 @@ dependencies = [
  "chematic-inchi",
  "chematic-iupac",
  "chematic-mol",
+ "chematic-nuclear-data",
  "chematic-perception",
  "chematic-rxn",
  "chematic-smarts",

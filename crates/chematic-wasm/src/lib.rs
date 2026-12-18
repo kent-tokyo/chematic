@@ -4,6 +4,10 @@
 //! descriptors from JavaScript/TypeScript via `wasm-bindgen`.
 
 mod bounded_record;
+#[cfg(feature = "nuclear-data")]
+mod nubase_mass;
+#[cfg(feature = "nuclear-data")]
+pub use nubase_mass::*;
 #[cfg(feature = "trajectory")]
 mod trajectory;
 #[cfg(feature = "trajectory")]
