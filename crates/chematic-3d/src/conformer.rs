@@ -11,6 +11,8 @@ use chematic_smarts::{
 use crate::align::align_coords;
 use crate::coords::Coords3D;
 
+#[path = "conformer/partial_alignment_bound.rs"]
+mod partial_alignment_bound;
 #[path = "conformer/partial_distance_bound.rs"]
 mod partial_distance_bound;
 #[path = "conformer/symmetry_witness.rs"]
