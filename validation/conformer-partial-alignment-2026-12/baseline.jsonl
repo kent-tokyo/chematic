@@ -1,0 +1,13 @@
+{"id": "11", "ok": false, "kept": 0, "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly", "sha256": "46c7fdf36c25a5fa2effd5c30d74b07fc37d6167e039d13631094dc273e1137c"}
+{"id": "17", "ok": true, "kept": 10, "error": null, "sha256": "f6ee121f3c070fddb4ef0959770e5fb8e0f19163d33d1b37e8dc205229b49c4b"}
+{"id": "27", "ok": false, "kept": 0, "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly", "sha256": "46c7fdf36c25a5fa2effd5c30d74b07fc37d6167e039d13631094dc273e1137c"}
+{"id": "62", "ok": true, "kept": 10, "error": null, "sha256": "d16aaaa631c5ad0b0884759a97be4a4df8d9283943d48b813ed2f211bb2a866e"}
+{"id": "68", "ok": true, "kept": 2, "error": null, "sha256": "b494925724becf8026dee2b22c98187342e6b759195b994d2371e8e18c825f48"}
+{"id": "85", "ok": true, "kept": 1, "error": null, "sha256": "50aa45efa4bc95cbd41ec2c889dddef40c4235eb1c1a956b911ee51a58184a49"}
+{"id": "90", "ok": true, "kept": 10, "error": null, "sha256": "3bdcd8d5606122e3488885d47fa86433350cb2228a0ef42ba5577dfc83b2264d"}
+{"id": "103", "ok": true, "kept": 10, "error": null, "sha256": "459ae7fd70394790cb2e135e553e0bfe36ec80907202e4b406b058c13b3a45ed"}
+{"id": "108", "ok": true, "kept": 10, "error": null, "sha256": "6ed2a65caea7a7660bc398b68b2b5b2364c3455d0cdbf8716f08f6702dc2af54"}
+{"id": "110", "ok": true, "kept": 10, "error": null, "sha256": "f160ffc5294ae6a2d6fe48d43710e1559108069b99cbff84abb29187a2fcae79"}
+{"id": "112", "ok": false, "kept": 0, "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly", "sha256": "46c7fdf36c25a5fa2effd5c30d74b07fc37d6167e039d13631094dc273e1137c"}
+{"id": "134", "ok": true, "kept": 9, "error": null, "sha256": "92b01a60eada83f5776805eddf37a35aafe7b5389d36f6d56f33bb219540c3a1"}
+{"id": "136", "ok": true, "kept": 10, "error": null, "sha256": "aad8f15a3f107eba45011cffec416c9007a69c077b13b769c10ce561d3622c45"}
