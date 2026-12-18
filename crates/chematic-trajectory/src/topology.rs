@@ -11,6 +11,7 @@ pub enum TopologySelectionError {
     SelectedRowNotMapped(usize),
     AtomCountMismatch,
     NonFiniteValue,
+    Analysis(crate::Error),
 }
 
 /// Validated mapping of a source selection into frame indices. `frame_to_row`
@@ -71,6 +72,23 @@ impl MappedSelection {
     /// Corresponding mmCIF source rows, in frame order.
     pub fn source_rows(&self) -> &[usize] {
         &self.source_rows
+    }
+
+    /// Fit and score selected atoms between two full frames, returning the
+    /// proper-rotation alignment and RMSD in Å. Atom order must be the same
+    /// mapping for both frames; callers must unwrap periodic motion first.
+    pub fn aligned_rmsd(
+        &self,
+        reference: &Frame,
+        mobile: &Frame,
+    ) -> Result<chematic_3d::AlignResult, TopologySelectionError> {
+        if reference.positions.len() != self.frame_count
+            || mobile.positions.len() != self.frame_count
+        {
+            return Err(TopologySelectionError::AtomCountMismatch);
+        }
+        crate::aligned_rmsd(&reference.positions, &mobile.positions, &self.frame_indices)
+            .map_err(TopologySelectionError::Analysis)
     }
 
     /// Project a frame, preserving cell, step and time. Positions, velocities

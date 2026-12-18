@@ -44,3 +44,13 @@ def test_mapping_and_projection_of_numpy_frames():
     other = chematic.MmcifStructure.from_text(STRUCTURE)
     with pytest.raises(ValueError, match='different'):
         other.map_trajectory_selection(selected, [2, 1, 0])
+
+
+def test_selected_alignment_ignores_other_atoms():
+    structure = chematic.MmcifStructure.from_text(STRUCTURE)
+    mapping = structure.map_trajectory_selection(structure.selection([0, 2]), [2, 1, 0])
+    ref = {'positions': [[0., 0., 0.], [9., 9., 9.], [1., 0., 0.]]}
+    mobile = {'positions': [[2., 1., 0.], [-9., 0., 0.], [3., 1., 0.]]}
+    assert mapping.aligned_rmsd(ref, mobile) == pytest.approx(0., abs=1e-10)
+    with pytest.raises(ValueError, match='AtomCountMismatch'):
+        mapping.aligned_rmsd(ref, {'positions': [[0., 0., 0.]]})
