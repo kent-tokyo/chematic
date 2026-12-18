@@ -143,6 +143,7 @@ fn tools_list_contains_exactly_tool_count_unique_names() {
 /// the "actually call it and expect success" step is skipped.
 fn sample_arguments() -> Vec<(&'static str, Value)> {
     vec![
+        ("element_info", json!({ "query": "Fe" })),
         ("parse_smiles", json!({ "smiles": "c1ccccc1" })),
         ("calc_properties", json!({ "smiles": "c1ccccc1" })),
         ("ecfp4", json!({ "smiles": "c1ccccc1" })),
