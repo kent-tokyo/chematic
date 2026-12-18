@@ -111,7 +111,7 @@ fn header_refusals() {
     let fixed = dcd(1, 2, false, &[(8, 1)]);
     assert!(matches!(
         open(&fixed),
-        Err(DcdError::Unsupported("fixed atoms"))
+        Err(DcdError::Invalid("free atom marker"))
     ));
     let four = dcd(1, 2, false, &[(11, 1)]);
     assert!(matches!(

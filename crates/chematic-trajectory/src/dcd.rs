@@ -1,4 +1,4 @@
-//! Bounded DCD reader for 32- or 64-bit Fortran records without fixed atoms.
+//! Bounded DCD reader for 32- or 64-bit Fortran records.
 use std::io::{self, Read};
 
 #[derive(Debug)]
@@ -210,6 +210,9 @@ pub struct DcdReader<R> {
     endian: DcdByteOrder,
     marker_bytes: usize,
     atoms: usize,
+    fixed_count: usize,
+    free_indices: Vec<usize>,
+    fixed_reference: Option<Vec<[f64; 3]>>,
     frames: usize,
     max_frames: usize,
     index: usize,
@@ -248,6 +251,9 @@ impl<R: Read> DcdReader<R> {
             endian,
             marker_bytes,
             atoms: 0,
+            fixed_count: 0,
+            free_indices: Vec::new(),
+            fixed_reference: None,
             frames: 0,
             max_frames,
             index: 0,
@@ -275,9 +281,8 @@ impl<R: Read> DcdReader<R> {
         if r.frames > max_frames {
             return Err(DcdError::Limit);
         }
-        if word(8) != 0 {
-            return Err(DcdError::Unsupported("fixed atoms"));
-        }
+        r.fixed_count =
+            usize::try_from(word(8)).map_err(|_| DcdError::Invalid("fixed atom count"))?;
         let charmm = word(19) != 0;
         if charmm && word(11) != 0 {
             return Err(DcdError::Unsupported("four-dimensional coordinates"));
@@ -285,6 +290,7 @@ impl<R: Read> DcdReader<R> {
         r.has_cell = charmm && word(10) != 0;
         r.header.raw = header;
         r.read_title_and_atoms(max_atoms)?;
+        r.read_free_indices()?;
         Ok(r)
     }
     /// Source control record, retained without interpreting its time units.
@@ -318,6 +324,52 @@ impl<R: Read> DcdReader<R> {
         if self.marker()? != 4 {
             return Err(DcdError::Invalid("atom trailer"));
         }
+        Ok(())
+    }
+    fn read_free_indices(&mut self) -> Result<(), DcdError> {
+        if self.fixed_count == 0 {
+            return Ok(());
+        }
+        let free = self
+            .atoms
+            .checked_sub(self.fixed_count)
+            .ok_or(DcdError::Invalid("fixed atom count"))?;
+        let size = free
+            .checked_mul(4)
+            .and_then(|n| i32::try_from(n).ok())
+            .ok_or(DcdError::Limit)?;
+        if self.marker()? != size {
+            return Err(DcdError::Invalid("free atom marker"));
+        }
+        let mut seen = vec![false; self.atoms];
+        for _ in 0..free {
+            let index = usize::try_from(self.int()?)
+                .ok()
+                .and_then(|n| n.checked_sub(1))
+                .filter(|&n| n < self.atoms)
+                .ok_or(DcdError::Invalid("free atom index"))?;
+            if std::mem::replace(&mut seen[index], true) {
+                return Err(DcdError::Invalid("duplicate free atom index"));
+            }
+            self.free_indices.push(index);
+        }
+        if self.marker()? != size {
+            return Err(DcdError::Invalid("free atom trailer"));
+        }
+        Ok(())
+    }
+    pub(crate) fn has_fixed_atoms(&self) -> bool {
+        self.fixed_count != 0
+    }
+    pub(crate) fn use_fixed_reference(&mut self, positions: &[[f64; 3]]) -> Result<(), DcdError> {
+        if !self.has_fixed_atoms()
+            || positions.len() != self.atoms
+            || positions.iter().flatten().any(|v| !v.is_finite())
+        {
+            return Err(DcdError::Invalid("fixed atom reference"));
+        }
+        self.fixed_reference = Some(positions.to_vec());
+        self.index = 1;
         Ok(())
     }
     /// Bytes consumed from the beginning of this reader.
@@ -402,12 +454,24 @@ impl<R: Read> DcdReader<R> {
         } else {
             None
         };
-        let size = self.atoms.checked_mul(4).ok_or(DcdError::Limit)?;
+        let partial = self.fixed_count != 0 && self.index > 0;
+        let count = if partial {
+            self.free_indices.len()
+        } else {
+            self.atoms
+        };
+        let size = count.checked_mul(4).ok_or(DcdError::Limit)?;
         if size > i32::MAX as usize || size as u64 > self.remaining {
             return Err(DcdError::Limit);
         }
-        let mut positions = vec![[0.; 3]; self.atoms];
-        for axis in 0..3 {
+        let mut positions = if partial {
+            self.fixed_reference
+                .clone()
+                .ok_or(DcdError::Invalid("missing fixed atom reference"))?
+        } else {
+            vec![[0.; 3]; self.atoms]
+        };
+        for axis in [0_usize, 1, 2] {
             let marker = match pending.take() {
                 Some(m) => m,
                 None => self.marker()?,
@@ -420,13 +484,17 @@ impl<R: Read> DcdReader<R> {
             if self.marker()? != size as i32 {
                 return Err(DcdError::Invalid("coordinate trailer"));
             }
-            for (i, point) in positions.iter_mut().enumerate() {
-                point[axis] =
-                    f64::from(self.endian.f32(bytes[i * 4..i * 4 + 4].try_into().unwrap()));
-                if !point[axis].is_finite() {
+            for i in 0..count {
+                let target = if partial { self.free_indices[i] } else { i };
+                let value = f64::from(self.endian.f32(bytes[i * 4..i * 4 + 4].try_into().unwrap()));
+                if !value.is_finite() {
                     return Err(DcdError::Invalid("nonfinite coordinate"));
                 }
+                positions[target][axis] = value;
             }
+        }
+        if self.fixed_count != 0 && self.index == 0 {
+            self.fixed_reference = Some(positions.clone());
         }
         Ok(DcdFrame {
             positions,

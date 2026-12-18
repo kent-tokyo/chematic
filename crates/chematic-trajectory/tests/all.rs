@@ -15,6 +15,8 @@ mod dcd;
 mod dcd_64bit;
 #[path = "dcd_errors.rs"]
 mod dcd_errors;
+#[path = "dcd_fixed.rs"]
+mod dcd_fixed;
 #[path = "dcd_index.rs"]
 mod dcd_index;
 #[path = "dcd_write.rs"]
