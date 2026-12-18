@@ -117,3 +117,135 @@ mod tests {
         assert!(lifetimes(Element::C).map(|r| r.mass_number).is_sorted());
     }
 }
+
+/// A nuclide assembled from the independently sourced mass and lifetime tables.
+/// Either source can lack an entry. Missing abundance does not imply instability.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Nuclide {
+    pub mass_number: u16,
+    /// RDKit 2025.09.3 mass in daltons, when present in that table.
+    pub mass_da: Option<f64>,
+    /// RDKit 2025.09.3 representative natural fraction, when reported positive.
+    pub natural_abundance: Option<f64>,
+    /// NUBASE2020 ground-state evaluation, when present.
+    pub lifetime: Option<LifetimeRecord>,
+}
+
+/// Join the independent tables for one isotope, or return `None` when neither
+/// table contains it. No missing mass or abundance is synthesized.
+pub fn nuclide(element: Element, mass_number: u16) -> Option<Nuclide> {
+    let mass = chematic_core::atomic_weight::isotope_mass(element, mass_number);
+    let lifetime = lifetime(element, mass_number);
+    if mass.is_none() && lifetime.is_none() {
+        return None;
+    }
+    let abundance = chematic_core::atomic_weight::natural_isotope_abundances(element)
+        .iter()
+        .find_map(|&(number, value)| (number == mass_number).then_some(value));
+    Some(Nuclide {
+        mass_number,
+        mass_da: mass,
+        natural_abundance: abundance,
+        lifetime,
+    })
+}
+
+/// Return the union of both tables, ordered by mass number. This includes
+/// records which appear in only one of the two evaluations.
+pub fn nuclides(element: Element) -> Vec<Nuclide> {
+    let mut masses = chematic_core::atomic_weight::isotopes(element).peekable();
+    let mut lives = lifetimes(element).peekable();
+    let mut result = Vec::new();
+    loop {
+        match (masses.peek(), lives.peek()) {
+            (Some(m), Some(l)) if m.mass_number == l.mass_number => {
+                let (Some(m), Some(l)) = (masses.next(), lives.next()) else {
+                    unreachable!()
+                };
+                result.push(Nuclide {
+                    mass_number: m.mass_number,
+                    mass_da: Some(m.mass_da),
+                    natural_abundance: m.natural_abundance,
+                    lifetime: Some(l),
+                });
+            }
+            (Some(m), Some(l)) if m.mass_number < l.mass_number => {
+                let Some(m) = masses.next() else {
+                    unreachable!()
+                };
+                result.push(Nuclide {
+                    mass_number: m.mass_number,
+                    mass_da: Some(m.mass_da),
+                    natural_abundance: m.natural_abundance,
+                    lifetime: None,
+                });
+            }
+            (Some(_), None) => {
+                let Some(m) = masses.next() else {
+                    unreachable!()
+                };
+                result.push(Nuclide {
+                    mass_number: m.mass_number,
+                    mass_da: Some(m.mass_da),
+                    natural_abundance: m.natural_abundance,
+                    lifetime: None,
+                });
+            }
+            (_, Some(_)) => {
+                let Some(l) = lives.next() else {
+                    unreachable!()
+                };
+                result.push(Nuclide {
+                    mass_number: l.mass_number,
+                    mass_da: None,
+                    natural_abundance: None,
+                    lifetime: Some(l),
+                });
+            }
+            (None, None) => break,
+        }
+    }
+    result
+}
+
+#[cfg(test)]
+mod joined_tests {
+    use super::*;
+
+    #[test]
+    fn every_element_union_matches_individual_lookups() {
+        let (mut both, mut mass_only, mut lifetime_only) = (0, 0, 0);
+        for z in 1..=118 {
+            let element = Element::from_atomic_number(z).unwrap();
+            let records = nuclides(element);
+            assert!(
+                records
+                    .windows(2)
+                    .all(|pair| pair[0].mass_number < pair[1].mass_number)
+            );
+            assert_eq!(
+                records.iter().filter(|r| r.mass_da.is_some()).count(),
+                chematic_core::atomic_weight::isotopes(element).len()
+            );
+            assert_eq!(
+                records.iter().filter(|r| r.lifetime.is_some()).count(),
+                lifetimes(element).len()
+            );
+            for row in records {
+                assert_eq!(Some(row), nuclide(element, row.mass_number));
+                match (row.mass_da, row.lifetime) {
+                    (Some(_), Some(_)) => both += 1,
+                    (Some(_), None) => mass_only += 1,
+                    (None, Some(_)) => lifetime_only += 1,
+                    (None, None) => panic!("empty row"),
+                }
+            }
+        }
+        assert_eq!((both, mass_only, lifetime_only), (3111, 0, 446));
+        assert_eq!(nuclide(Element::C, 500), None);
+        let carbon = nuclide(Element::C, 12).unwrap();
+        assert_eq!(carbon.mass_da, Some(12.0));
+        assert!(carbon.natural_abundance.unwrap() > 0.98);
+        assert_eq!(carbon.lifetime.unwrap().kind, LifetimeKind::Stable);
+    }
+}
