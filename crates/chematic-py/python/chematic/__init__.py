@@ -194,6 +194,18 @@ def _drawing_on_source_layout(text, source, target, name):
             return mol.to_mol_v3000(xy, name=name, strict=True)
         return convert(block, "sdf", "cdxml")
     except ValueError:
+        if target != "cdxml":
+            return None
+        # The layout may carry valid source wedges even when assigning new
+        # wedges fails. Keep those marks on their original coordinates, then
+        # verify the graph and perceived stereo before accepting the output.
+        try:
+            cdxy = [[p[0] * 9.6, -p[1] * 9.6] for p in xyz]
+            output = mol.to_cdxml(cdxy, preserve_wedges=True)
+            if from_cdxml(output).smiles == mol.smiles:
+                return output
+        except ValueError:
+            pass
         return None
 
 

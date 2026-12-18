@@ -14,3 +14,5 @@ the same constitution but opposite 3D geometries at their own double bonds.
 VS293 exercises a carbon bridgehead whose ring ligands are distinguished by
 the configurations of ring alkenes. The test also reflects its 3D coordinates
 to verify that the assigned tetrahedral configuration reverses.
+VS249's original 2D drawing is used by the Python CDXML conversion regression;
+its permuted 2D drawing is excluded by the input generator.

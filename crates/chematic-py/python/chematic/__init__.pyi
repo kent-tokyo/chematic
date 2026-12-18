@@ -1597,6 +1597,12 @@ class Mol:
         """
         ...
 
+    def to_cdxml(
+        self, coords: list[list[float]] | None = None, *, preserve_wedges: bool = False
+    ) -> str:
+        """Write CDXML; preserve_wedges requires the original Y-down coordinates."""
+        ...
+
     def to_mol_block(self, strict: bool = False) -> str:
         """Serialize to MDL MOL V2000 format with 2D coordinates.
 

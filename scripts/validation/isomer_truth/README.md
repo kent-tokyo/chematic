@@ -24,8 +24,13 @@ uses the installed chematic package to report selected original/permuted
 the selection. The suite loader verifies all three source-file hashes before
 grading; an unavailable generated input is reported as `excluded_input`.
 
-On the 1.3.9 follow-up branch, the original VS249 drawing grades correct for
-MOL→SMILES but loses one stereo element on MOL→CDXML. In the generated VS254
+On the 1.3.9 follow-up branch, the original VS249 drawing now grades correct
+for both MOL→SMILES and MOL→CDXML. When fresh wedge selection cannot express
+every centre on the input layout, the Python format bridge can retain the
+original 2D coordinates and wedges, subject to a chematic canonical-SMILES
+round-trip check. This check alone does not independently establish stereo
+equivalence; the pinned referee grades the VS249 output separately. Its
+permuted 2D drawing is excluded by the input generator. In the generated VS254
 2D drawings, the MOL reader reports degenerate geometry at two centers and
 the referee grades MOL→SMILES as stereo loss. VS254's input contains nearly
 overlapping projected branches, so assigning stereo solely to remove the

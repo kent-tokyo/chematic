@@ -1458,19 +1458,39 @@ impl Mol {
     /// in ChemDraw's Y-down convention. If omitted, atoms are written at
     /// ``(0, 0)``.
     ///
+    /// ``preserve_wedges`` retains existing directional bonds instead of
+    /// selecting new ones. Use it only with their original 2D coordinates,
+    /// converted to CDXML's Y-down units; this does not validate the marks.
+    ///
     /// Targets self-round-trip correctness (``chematic.from_cdxml`` can read
     /// what this writes), not full ChemDraw-application compatibility.
     ///
     ///     cdxml = mol.to_cdxml()
     ///     cdxml_with_layout = mol.to_cdxml(coords_2d)
-    #[pyo3(signature = (coords = None))]
-    fn to_cdxml(&self, coords: Option<Vec<[f64; 2]>>) -> String {
+    #[pyo3(signature = (coords = None, *, preserve_wedges = false))]
+    fn to_cdxml(&self, coords: Option<Vec<[f64; 2]>>, preserve_wedges: bool) -> PyResult<String> {
         let coords_2d: Vec<(f64, f64)> = coords
             .unwrap_or_default()
             .iter()
             .map(|xy| (xy[0], xy[1]))
             .collect();
-        chematic_mol::write_cdxml(&self.inner, &coords_2d)
+        if preserve_wedges {
+            if coords_2d.len() != self.inner.atom_count()
+                || coords_2d
+                    .iter()
+                    .any(|(x, y)| !x.is_finite() || !y.is_finite())
+            {
+                return Err(PyValueError::new_err(
+                    "preserving wedges requires finite coordinates for every atom",
+                ));
+            }
+            Ok(chematic_mol::cdxml::write_cdxml_with_source_wedges(
+                &self.inner,
+                &coords_2d,
+            ))
+        } else {
+            Ok(chematic_mol::write_cdxml(&self.inner, &coords_2d))
+        }
     }
 
     /// Write this molecule to AutoDock PDBQT format.

@@ -1069,6 +1069,16 @@ fn is_b_tag(line: &str) -> bool {
 /// molecule that has tetrahedral stereo, chematic's stereo depiction is used
 /// (14.4-point bonds), since atoms all at the origin cannot carry wedges.
 pub fn write_cdxml(mol: &Molecule, coords: &[(f64, f64)]) -> String {
+    write_cdxml_impl(mol, coords, false)
+}
+
+/// Write existing directional bond marks on their original 2D coordinates.
+/// The caller must ensure the marks actually describe those coordinates.
+pub fn write_cdxml_with_source_wedges(mol: &Molecule, coords: &[(f64, f64)]) -> String {
+    write_cdxml_impl(mol, coords, true)
+}
+
+fn write_cdxml_impl(mol: &Molecule, coords: &[(f64, f64)], preserve_wedges: bool) -> String {
     let laid_out;
     let drawn;
     let (mol, coords) = if coords.is_empty()
@@ -1123,7 +1133,11 @@ pub fn write_cdxml(mol: &Molecule, coords: &[(f64, f64)]) -> String {
     }
 
     let wavy = wavy_carrier_bonds(mol);
-    let wedges = stereo_wedges(mol, coords);
+    let wedges = if preserve_wedges {
+        None
+    } else {
+        stereo_wedges(mol, coords)
+    };
     for (bond_index, bond) in mol.bonds() {
         let (mut b, mut e) = (bond.atom1.0 + 1, bond.atom2.0 + 1);
         // With chosen wedges, each centre's wedge is drawn from it and every
