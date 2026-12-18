@@ -308,6 +308,117 @@ pub fn embed_ensemble_v2_json(mol: &MolHandle, config_json: &str) -> String {
     }
 }
 
+/// Generate ensembles from a JSON array of SMILES using one WASM worker.
+/// Uses the same explicit configuration and per-attempt result format as
+/// `embed_ensemble_v2_json`. Every input has an independent result or error;
+/// coordinates and atom symbols share the output molecule's atom order.
+#[wasm_bindgen]
+pub fn embed_smiles_batch_v2_json(
+    smiles_json: &str,
+    config_json: &str,
+    add_hydrogens: bool,
+) -> String {
+    use chematic_3d::batch_v2::{SmilesBatchError, embed_smiles_batch_v2};
+    use serde_json::json;
+    if smiles_json.len() > WASM_MAX_INPUT_BYTES || config_json.len() > WASM_MAX_INPUT_BYTES {
+        return wasm_input_error_json(FailureCauseJson::InvalidConfig {
+            message: "input exceeds byte limit".into(),
+        });
+    }
+    let inputs: Vec<String> = match serde_json::from_str(smiles_json) {
+        Ok(v) => v,
+        Err(e) => {
+            return wasm_input_error_json(FailureCauseJson::InvalidConfig {
+                message: format!("expected a JSON array of SMILES: {e}"),
+            });
+        }
+    };
+    if inputs.is_empty() || inputs.len() > 16 {
+        return wasm_input_error_json(FailureCauseJson::InvalidConfig {
+            message: "batch must contain 1 to 16 molecules".into(),
+        });
+    }
+    let config = match parse_ensemble_config(config_json) {
+        Ok(c) => c,
+        Err(message) => return wasm_input_error_json(FailureCauseJson::InvalidConfig { message }),
+    };
+    if config.count == 0
+        || config.count > 10
+        || !config.rmsd_threshold.is_finite()
+        || config.rmsd_threshold < 0.0
+    {
+        return wasm_input_error_json(FailureCauseJson::InvalidConfig {
+            message: "count must be 1..=10 and rmsdThreshold finite and nonnegative".into(),
+        });
+    }
+    let limits = chematic_smiles::SmilesParseLimits {
+        max_input_bytes: 4096,
+        max_atoms: 128,
+        max_bonds: 256,
+    };
+    let mut valid = Vec::new();
+    let mut indices = Vec::new();
+    let mut output = vec![None; inputs.len()];
+    for (i, smiles) in inputs.iter().enumerate() {
+        match chematic_smiles::parse_with_limits(smiles, &limits) {
+            Ok(mol) if !add_hydrogens || chematic_chem::add_hydrogens(&mol).atom_count() <= 256 => {
+                valid.push(smiles.clone());
+                indices.push(i);
+            }
+            Ok(_) => {
+                output[i] = Some(
+                    json!({"smiles":smiles,"ok":false,"stage":"hydrogens","error":"atom limit after adding hydrogens (256)"}),
+                )
+            }
+            Err(e) => {
+                output[i] =
+                    Some(json!({"smiles":smiles,"ok":false,"stage":"parse","error":e.to_string()}))
+            }
+        }
+    }
+    let batch = match embed_smiles_batch_v2(&valid, &config, 1, add_hydrogens) {
+        Ok(batch) => batch,
+        Err(e) => {
+            return wasm_input_error_json(FailureCauseJson::InvalidConfig {
+                message: format!("batch executor: {e:?}"),
+            });
+        }
+    };
+    for (i, result) in indices.into_iter().zip(batch) {
+        let value = match result {
+            Ok(result) => {
+                let symbols: Vec<_> = result
+                    .ensemble
+                    .mol()
+                    .atoms()
+                    .map(|(_, a)| a.element.symbol())
+                    .collect();
+                let envelope: serde_json::Value = serde_json::from_str(&result_to_json(&result))
+                    .expect("valid ensemble result JSON");
+                json!({"smiles":inputs[i],"ok":true,"atomSymbols":symbols,"result":envelope["result"]})
+            }
+            Err(e) => {
+                let (stage, message) = match e {
+                    SmilesBatchError::Parse(s) => ("parse", s),
+                    SmilesBatchError::AtomLimit => {
+                        ("hydrogens", "atom limit after adding hydrogens".to_string())
+                    }
+                    SmilesBatchError::Configuration(e) => ("configuration", e.to_string()),
+                };
+                json!({"smiles":inputs[i],"ok":false,"stage":stage,"error":message})
+            }
+        };
+        output[i] = Some(value);
+    }
+    let result = json!({"schemaVersion":SCHEMA_VERSION,"ok":true,"results":output.into_iter().map(|v|v.expect("each input has an outcome")).collect::<Vec<_>>()}).to_string();
+    if result.len() > crate::WASM_MAX_OUTPUT_BYTES {
+        return wasm_input_error_json(FailureCauseJson::InvalidConfig {
+            message: "batch output exceeds byte limit".into(),
+        });
+    }
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -341,6 +452,37 @@ mod tests {
                 "ensembleTimeoutMs": {ensemble_timeout_ms}
             }}"#
         )
+    }
+
+    #[test]
+    fn smiles_batch_isolates_errors_and_returns_ordered_coordinates() {
+        let config = safe_config_json(2, 42, "null");
+        let input = r#"["CCO","C1CC","O"]"#;
+        let a: serde_json::Value =
+            serde_json::from_str(&embed_smiles_batch_v2_json(input, &config, true)).unwrap();
+        let b: serde_json::Value =
+            serde_json::from_str(&embed_smiles_batch_v2_json(input, &config, true)).unwrap();
+        assert_eq!(a, b);
+        assert_eq!(a["ok"], true);
+        assert_eq!(a["results"][0]["atomSymbols"].as_array().unwrap().len(), 9);
+        assert_eq!(
+            a["results"][0]["result"]["conformers"][0]
+                .as_array()
+                .unwrap()
+                .len(),
+            9
+        );
+        assert_eq!(a["results"][1]["ok"], false);
+        assert_eq!(a["results"][1]["stage"], "parse");
+        assert_eq!(a["results"][2]["ok"], true);
+        let oversized = format!("[\"{}\",\"O\"]", "C".repeat(129));
+        let limited: serde_json::Value =
+            serde_json::from_str(&embed_smiles_batch_v2_json(&oversized, &config, true)).unwrap();
+        assert_eq!(limited["results"][0]["stage"], "parse");
+        assert_eq!(limited["results"][1]["ok"], true);
+        let rejected: serde_json::Value =
+            serde_json::from_str(&embed_smiles_batch_v2_json("[]", &config, true)).unwrap();
+        assert_eq!(rejected["ok"], false);
     }
 
     #[test]
