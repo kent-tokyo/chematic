@@ -237,6 +237,12 @@ version delta replay and concurrent writers have not been established.
 passing the population bound, exact comparisons and matches before top-k
 truncation. Selective population buckets may avoid visiting most slots; the
 reported counts describe the executed path, not estimated disk or memory I/O.
+`memory_stats()` separately estimates the index's retained heap capacities for
+fingerprints, population counts, stable IDs, live flags, and population buckets.
+This excludes allocator overhead, stack objects, temporary query allocations,
+and unrelated process memory, so it is not a measurement of RSS. Logical
+deletion does not free the retained capacity; compaction may rebuild buckets but
+does not promise that vector allocations shrink.
 Results have the same inclusive threshold and stable-ID tie order as the
 ordinary dynamic search. Zero `k` or an invalid threshold produces no work
 and zero counts.

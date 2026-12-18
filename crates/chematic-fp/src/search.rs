@@ -8,7 +8,9 @@
 //! computes the database fingerprints once and reuses them for every search.
 
 mod dynamic;
-pub use dynamic::{DynamicFingerprintIndex, DynamicIndexError, DynamicSearchStats};
+pub use dynamic::{
+    DynamicFingerprintIndex, DynamicIndexError, DynamicIndexMemoryStats, DynamicSearchStats,
+};
 pub(crate) mod persistence;
 pub use persistence::{
     LegacySnapshotReceipt, SnapshotHeader, certify_legacy_snapshot_against,

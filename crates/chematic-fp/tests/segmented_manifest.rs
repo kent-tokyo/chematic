@@ -99,6 +99,26 @@ fn manifest_rejects_reordered_replaced_corrupt_or_forged_segments() {
 }
 
 #[test]
+fn corruption_reports_the_failing_segment_in_full_and_selected_scans() {
+    use chematic_fp::disk_segmented::manifest::scan_manifest_selection;
+    let (_dir, paths) = fixture();
+    let manifest = build_segment_manifest(&paths, FpType::Ecfp4, 4, 10).unwrap();
+    let mut bytes = std::fs::read(&paths[2]).unwrap();
+    *bytes.last_mut().unwrap() ^= 1;
+    std::fs::write(&paths[2], bytes).unwrap();
+    let query = [BitVec2048::new()];
+    let err = scan_manifest_files(&paths, &manifest, FpType::Ecfp4, &query, opts(0)).unwrap_err();
+    assert_eq!(err.kind(), std::io::ErrorKind::InvalidData);
+    assert!(err.to_string().contains("segment 2"), "{err}");
+    let err = scan_manifest_selection(&paths, &manifest, &[2], FpType::Ecfp4, &query, opts(0))
+        .unwrap_err();
+    assert_eq!(err.kind(), std::io::ErrorKind::InvalidData);
+    assert!(err.to_string().contains("selected segment 2"), "{err}");
+    let err = build_segment_manifest(&paths, FpType::Ecfp4, 4, 10).unwrap_err();
+    assert!(err.to_string().contains("segment 2"), "{err}");
+}
+
+#[test]
 fn range_writer_partitions_index_into_independent_verified_segments() {
     let molecules: Vec<_> = ["C", "CCO", "CCN", "c1ccccc1", "O"]
         .iter()

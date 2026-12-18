@@ -1,6 +1,29 @@
 use chematic_fp::search::{DynamicFingerprintIndex, FpType, PreparedFingerprintIndex};
 
 #[test]
+fn memory_diagnostics_report_retained_capacity_and_bucket_rebuild() {
+    let mol = chematic_smiles::parse("CCO").unwrap();
+    let mut index = DynamicFingerprintIndex::new(FpType::Ecfp4);
+    assert_eq!(index.memory_stats().total_bytes(), 0);
+    for _ in 0..4096 {
+        index.try_push(&mol).unwrap();
+    }
+    let before = index.memory_stats();
+    assert!(before.fingerprint_bytes >= 4096 * 256);
+    assert!(before.stable_id_bytes >= 4096 * std::mem::size_of::<usize>());
+    assert!(before.live_flags_bytes >= 4096);
+    assert!(before.population_bucket_bytes > 0);
+    for id in 0..3 {
+        assert!(index.remove(id));
+    }
+    assert_eq!(index.memory_stats(), before);
+    assert_eq!(index.compact(), 3);
+    let after = index.memory_stats();
+    assert_eq!(after.population_bucket_bytes, 0);
+    assert!(after.total_bytes() < before.total_bytes());
+}
+
+#[test]
 fn deletes_and_compacts_without_changing_stable_ids_or_search_order() {
     let molecules: Vec<_> = ["CCO", "C", "CCO", "CCN", "c1ccccc1", "CCO"]
         .iter()

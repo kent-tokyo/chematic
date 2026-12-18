@@ -138,12 +138,14 @@ pub fn scan_segments<R: Read, I: IntoIterator<Item = io::Result<R>>>(
     let mut counts = vec![0usize; queries.len()];
     let mut lengths = Vec::new();
     let mut total = 0usize;
-    for stream in streams {
+    for (segment, stream) in streams.into_iter().enumerate() {
         if lengths.len() >= options.max_segments {
             return Err(invalid("segment count exceeds limit"));
         }
+        let input = stream
+            .map_err(|error| io::Error::new(error.kind(), format!("segment {segment}: {error}")))?;
         let reports = scan_snapshot_batch(
-            stream?,
+            input,
             profile,
             queries,
             SnapshotScanOptions {
@@ -154,7 +156,8 @@ pub fn scan_segments<R: Read, I: IntoIterator<Item = io::Result<R>>>(
             },
             options.max_queries,
             options.max_total_results,
-        )?;
+        )
+        .map_err(|error| io::Error::new(error.kind(), format!("segment {segment}: {error}")))?;
         let count = reports[0].entries_scanned;
         lengths
             .try_reserve(1)
