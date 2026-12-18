@@ -2,7 +2,8 @@
 //! (`chematic_trajectory::bytes_io`).
 use chematic_trajectory::Frame;
 use chematic_trajectory::bytes_io::{
-    TrajectoryFormat, TrajectoryLimits, TrajectoryWriteSettings, read_frames, write_frames,
+    TrajectoryFormat, TrajectoryLimits, TrajectoryWriteSettings, metadata_losses, read_frames,
+    write_frames, write_frames_lossless_metadata,
 };
 use chematic_trajectory::dcd::CellAngles;
 use pyo3::exceptions::PyValueError;
@@ -52,7 +53,8 @@ fn dict_frame(d: &Bound<'_, PyDict>) -> PyResult<Frame> {
 /// (Å/ps), ``forces`` (kJ/(mol Å)), ``time_ps`` and ``step``; absent data is
 /// None. XTC has no velocities or forces, DCD stores no step or time per
 /// frame. ``dcd_cell_angles`` says how DCD cell angles are stored:
-/// ``"cosines"`` (CHARMM/NAMD and chematic) or ``"degrees"``.
+/// ``"cosines"`` (CHARMM/NAMD and chematic) or ``"degrees"``. Set
+/// ``format="auto"`` to detect XTC, TRR or DCD from the header.
 #[pyfunction]
 #[pyo3(signature = (data, format, *, dcd_cell_angles = "cosines"))]
 fn read_trajectory<'py>(
@@ -70,7 +72,12 @@ fn read_trajectory<'py>(
             ));
         }
     };
-    let fmt = self::format(format)?;
+    let fmt = if format.eq_ignore_ascii_case("auto") {
+        TrajectoryFormat::detect(data)
+            .ok_or_else(|| PyValueError::new_err("unrecognized trajectory header"))?
+    } else {
+        self::format(format)?
+    };
     let frames = read_frames(data, fmt, &TrajectoryLimits::default(), angles)
         .map_err(PyValueError::new_err)?;
     frames.into_iter().map(|f| frame_dict(py, f)).collect()
@@ -80,8 +87,10 @@ fn read_trajectory<'py>(
 /// DCD bytes. Data a format cannot store (velocities or forces in XTC/DCD) is
 /// refused, not dropped. TRR needs ``step`` and ``time_ps`` on every frame.
 /// DCD keeps the cell as lengths and angles (standard orientation on reading).
+/// Use ``require_metadata=True`` to refuse DCD output that would omit per-frame
+/// step or time. Numeric precision differences are not included in this check.
 #[pyfunction]
-#[pyo3(signature = (frames, format, *, xtc_precision = 1000.0, trr_double = false, trr_lambda = 0.0, dcd_first_step = 0, dcd_stride = 1, dcd_delta_akma = 0.020_454_83))]
+#[pyo3(signature = (frames, format, *, xtc_precision = 1000.0, trr_double = false, trr_lambda = 0.0, dcd_first_step = 0, dcd_stride = 1, dcd_delta_akma = 0.020_454_83, require_metadata = false))]
 #[allow(clippy::too_many_arguments)]
 fn write_trajectory<'py>(
     py: Python<'py>,
@@ -93,6 +102,7 @@ fn write_trajectory<'py>(
     dcd_first_step: i32,
     dcd_stride: i32,
     dcd_delta_akma: f32,
+    require_metadata: bool,
 ) -> PyResult<Bound<'py, PyBytes>> {
     let fmt = self::format(format)?;
     let frames: Vec<Frame> = frames.iter().map(dict_frame).collect::<PyResult<_>>()?;
@@ -104,13 +114,42 @@ fn write_trajectory<'py>(
         dcd_stride,
         dcd_delta_akma,
     };
-    let bytes = write_frames(&frames, fmt, &settings, &TrajectoryLimits::default())
-        .map_err(PyValueError::new_err)?;
+    let bytes = if require_metadata {
+        write_frames_lossless_metadata(&frames, fmt, &settings, &TrajectoryLimits::default())
+    } else {
+        write_frames(&frames, fmt, &settings, &TrajectoryLimits::default())
+    }
+    .map_err(PyValueError::new_err)?;
     Ok(PyBytes::new(py, &bytes))
+}
+
+/// Return `(frame_index, field)` entries for metadata omitted by the output format.
+/// Does not report numeric precision changes or validate the complete frame.
+#[pyfunction]
+fn trajectory_metadata_losses(
+    frames: Vec<Bound<'_, PyDict>>,
+    format: &str,
+) -> PyResult<Vec<(usize, &'static str)>> {
+    let format = self::format(format)?;
+    let frames: Vec<Frame> = frames.iter().map(dict_frame).collect::<PyResult<_>>()?;
+    Ok(metadata_losses(&frames, format)
+        .into_iter()
+        .map(|loss| {
+            use chematic_trajectory::bytes_io::LostFrameMetadata;
+            (
+                loss.frame_index,
+                match loss.field {
+                    LostFrameMetadata::Step => "step",
+                    LostFrameMetadata::Time => "time_ps",
+                },
+            )
+        })
+        .collect())
 }
 
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(read_trajectory, module)?)?;
     module.add_function(wrap_pyfunction!(write_trajectory, module)?)?;
+    module.add_function(wrap_pyfunction!(trajectory_metadata_losses, module)?)?;
     Ok(())
 }
