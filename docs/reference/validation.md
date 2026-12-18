@@ -23,12 +23,22 @@ page](formal-verification.md) lists the theorems and the size of each check.
 These checks run as non-required `formal-*.yml` workflows on the pull
 requests that touch the covered code, not as part of a release run.
 
-## v1.3.9 release verification
+## v1.3.9 published release
 
-The release workflow qualifies the tagged source and verifies the published
-Python distributions. Public APIs are compared with v1.3.8. The
-[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.9.json)
-tracks the registry, GitHub Release and documentation checks.
+The tag points to `297eac7ea411d7b5971b323cac03e941ea65cb8a`.
+The [release workflow](https://github.com/kent-tokyo/chematic/actions/runs/50177659403)
+reused the successful `main` CI, Coverage and Security runs on that commit
+(the first attempt ran its own qualification while the `main` Security run
+had failed to download cargo-deny, and stopped before publishing when a macOS
+job got no runner). crates.io serves 24 crates, npm serves the full and lite
+packages, and PyPI serves 30 wheels for CPython 3.9 through 3.14, one source
+distribution and `chematic-names-cjk` 1.3.9. All downloaded registry files
+matched their recorded digests, and the crates and the full npm package
+identify the tag commit. The docs.rs package reference and GitHub Pages
+display v1.3.9.
+
+[Channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.9.json)
+· [Artifact verification](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-artifacts-v1.3.9-verification-2026-12-18.json)
 
 ## v1.3.8 published release
 

@@ -3,46 +3,52 @@
   "release": {
     "version": "1.3.9",
     "tag": "v1.3.9",
-    "commit": null
+    "commit": "297eac7ea411d7b5971b323cac03e941ea65cb8a"
   },
-  "checked_at": null,
-  "release_ready": false,
+  "checked_at": "2026-12-18T02:05:00+00:00",
+  "release_ready": true,
   "channels": [
     {
       "id": "github_release",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://github.com/kent-tokyo/chematic/releases/tag/v1.3.9",
-      "detail": "Pending verification of published v1.3.9."
+      "detail": "Public immutable release created by the Release workflow (https://github.com/kent-tokyo/chematic/actions/runs/50177659403, attempt 3), with the release metadata asset.",
+      "observed_version": "1.3.9"
     },
     {
       "id": "npm",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://www.npmjs.com/package/@kent-tokyo/chematic/v/1.3.9",
-      "detail": "Pending verification of published v1.3.9."
+      "detail": "@kent-tokyo/chematic reports the tag commit and its downloaded tarball matches the registry integrity value. @kent-tokyo/chematic-lite 1.3.9 is published (version checked).",
+      "observed_version": "1.3.9"
     },
     {
       "id": "pypi",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://pypi.org/project/chematic/1.3.9/",
-      "detail": "Pending verification of published v1.3.9."
+      "detail": "30 wheels for CPython 3.9 through 3.14 on five platform targets and one sdist. Each file matches the PyPI SHA-256 digest and the build hash. Published runtime and chemistry checks passed. chematic-names-cjk 1.3.9 is published (version checked).",
+      "observed_version": "1.3.9"
     },
     {
       "id": "crates_io",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://crates.io/crates/chematic/1.3.9",
-      "detail": "Pending verification of published v1.3.9."
+      "detail": "All 24 publishable crates are available and unyanked. Index SHA-256 values match the downloaded files, and each .cargo_vcs_info.json identifies the tag commit.",
+      "observed_version": "1.3.9"
     },
     {
       "id": "docs_rs",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://docs.rs/chematic/1.3.9/chematic/",
-      "detail": "Pending verification of published v1.3.9."
+      "detail": "The published facade crate documentation identifies chematic 1.3.9.",
+      "observed_version": "1.3.9"
     },
     {
       "id": "site",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://kent-tokyo.github.io/chematic/",
-      "detail": "Pending verification of published v1.3.9."
+      "detail": "The deployed GitHub Pages home displays v1.3.9.",
+      "observed_version": "1.3.9"
     }
   ]
 }
