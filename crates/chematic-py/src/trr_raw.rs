@@ -46,6 +46,28 @@ fn read_trr_native<'py>(py: Python<'py>, data: &[u8]) -> PyResult<Vec<Bound<'py,
 }
 
 fn frame_from_dict(d: &Bound<'_, PyDict>) -> PyResult<(TrrFrame, Precision)> {
+    const KEYS: &[&str] = &[
+        "positions",
+        "velocities",
+        "forces",
+        "cell",
+        "virial",
+        "pressure",
+        "step",
+        "time_ps",
+        "lambda",
+        "precision",
+    ];
+    for (key, _) in d.iter() {
+        let name: &str = key
+            .extract()
+            .map_err(|_| PyValueError::new_err("TRR: frame keys must be strings"))?;
+        if !KEYS.contains(&name) {
+            return Err(PyValueError::new_err(format!(
+                "TRR: unknown field {name:?}"
+            )));
+        }
+    }
     fn optional<'py, T: FromPyObjectOwned<'py>>(
         d: &Bound<'py, PyDict>,
         key: &str,

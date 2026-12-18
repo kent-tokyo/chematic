@@ -16,6 +16,8 @@ Frames are dictionaries. Positions and cell are in Å, velocities in Å/ps,
 forces in kJ/(mol nm); virial and pressure are returned as stored by the TRR
 reader. `step`, `time_ps`, `lambda` and `precision` (`single` or `double`)
 are required for writing; missing array blocks are represented by `None`.
+The writer rejects unknown and non-string dictionary keys to avoid silently
+discarding fields.
 All frames must have a consistent atom count. Input and output use the
 whole-file trajectory limits, including 256 MiB; these functions are not a
 streaming API. The writer validates the frames and may round values when

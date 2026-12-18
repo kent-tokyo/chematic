@@ -45,3 +45,7 @@ def test_real_trr_and_rejections():
         chematic.write_trr_native([frame])
     with pytest.raises(ValueError):
         chematic.write_trr_native([])
+    with pytest.raises(ValueError, match='unknown field.*pressure_extra'):
+        chematic.write_trr_native([{**make_frame('single'), 'pressure_extra': 1}])
+    with pytest.raises(ValueError, match='frame keys must be strings'):
+        chematic.write_trr_native([{**make_frame('single'), 1: 'unexpected'}])
