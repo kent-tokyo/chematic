@@ -41,3 +41,10 @@ nearly same-direction flat bonds instead of treating them as the opposite-
 direction T-shaped convention; both atom orders are regression fixtures.
 These observations are limited to the
 generated suite drawings and do not establish a general failure rate.
+
+`sample_cipvs_3d.py` also accepts `--native-converter PATH` for 3D MOL-to-SMILES
+checks against a directly built Rust reader and writer. Build the probe with
+`cargo build -p chematic-mol --example cipvs_mol_to_smiles` and pass
+`target/debug/examples/cipvs_mol_to_smiles` as the path. This tests that native
+path rather than the Python `convert_format` binding; report comparisons across
+those paths as such. The probe exits with an error when MOL parsing fails.

@@ -10,10 +10,19 @@ from unittest.mock import patch
 
 import bounded_cipvs_3d
 import compare_cipvs_3d
+import sample_cipvs_3d
 from referee import cipvs
 
 
 class BoundedCipvsTests(unittest.TestCase):
+    def test_native_adapter_runs_only_the_supported_conversion(self):
+        adapter = sample_cipvs_3d.NativeMolAdapter("/bin/cat")
+        self.assertEqual(adapter.convert("mol", "test\n", "smi"), "test")
+        with self.assertRaises(ValueError):
+            adapter.convert("smi", "C", "mol")
+        with self.assertRaises(subprocess.CalledProcessError):
+            sample_cipvs_3d.NativeMolAdapter("/usr/bin/false").convert("mol", "x", "smi")
+
     def test_direct_case_uses_same_parser_and_rejects_invalid_indices(self):
         records = [(["C", "VS001"], "2d", "3d")]
         with patch.object(cipvs, "_records", return_value=records), patch.object(cipvs, "_case", return_value=("VS001", None, {"excluded": "example"})) as case:
