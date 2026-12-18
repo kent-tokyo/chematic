@@ -10,6 +10,9 @@ pub use element_info::*;
 mod nuclide_info;
 #[cfg(feature = "nuclear-data")]
 pub use nuclide_info::*;
+
+mod isotope_catalog;
+pub use isotope_catalog::*;
 mod bounded_record;
 mod isotope_approx_binding;
 #[cfg(feature = "nuclear-data")]
