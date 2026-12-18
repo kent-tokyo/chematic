@@ -74,3 +74,8 @@ add `maxSymmetryMappings` and `maxSymmetryVisits` to the existing configuration
 object. Omitted or null values retain the same defaults. The limits apply per
 comparison, and larger budgets can block the JavaScript thread for longer;
 run long searches in a worker when appropriate.
+
+The CLI accepts `--max-symmetry-mappings` and `--max-symmetry-visits`; the
+MCP `generate_3d_batch` tool accepts `max_symmetry_mappings` and
+`max_symmetry_visits`. Their defaults and accepted ranges are the same as
+Python's. Both apply the limits per comparison; neither sets a batch deadline.

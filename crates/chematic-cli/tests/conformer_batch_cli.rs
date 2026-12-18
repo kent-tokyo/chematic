@@ -77,6 +77,14 @@ fn rejects_bad_options_and_input_without_partial_output() {
     for (args, input) in [
         (vec!["conformer-batch", "--threads", "0"], "[]"),
         (vec!["conformer-batch", "--prune-rms", "-1"], "[]"),
+        (
+            vec!["conformer-batch", "--max-symmetry-mappings", "0"],
+            "[]",
+        ),
+        (
+            vec!["conformer-batch", "--max-symmetry-visits", "100000001"],
+            "[]",
+        ),
         (vec!["conformer-batch"], "[1]"),
     ] {
         let output = run(&args, input);
@@ -84,4 +92,46 @@ fn rejects_bad_options_and_input_without_partial_output() {
         assert!(output.stdout.is_empty());
         assert!(!output.stderr.is_empty());
     }
+}
+
+#[test]
+fn symmetry_budget_is_applied_per_molecule() {
+    let input = r#"["CCO","CC(C)(C)c1cc(O)c(C(C)(C)C)cc1O"]"#;
+    let options = ["conformer-batch", "--conformers", "2", "--prune-rms", "10"];
+    let normal = run(&options, input);
+    assert!(
+        normal.status.success(),
+        "{}",
+        String::from_utf8_lossy(&normal.stderr)
+    );
+    let normal: serde_json::Value = serde_json::from_slice(&normal.stdout).unwrap();
+    assert_eq!(normal["results"][1]["status"], "ok");
+    let limited = run(
+        &[
+            "conformer-batch",
+            "--conformers",
+            "2",
+            "--prune-rms",
+            "10",
+            "--max-symmetry-mappings",
+            "1",
+            "--max-symmetry-visits",
+            "1",
+        ],
+        input,
+    );
+    assert!(
+        limited.status.success(),
+        "{}",
+        String::from_utf8_lossy(&limited.stderr)
+    );
+    let limited: serde_json::Value = serde_json::from_slice(&limited.stdout).unwrap();
+    assert_eq!(limited["results"][0]["status"], "ok");
+    assert_eq!(limited["results"][1]["stage"], "configuration");
+    assert!(
+        limited["results"][1]["error"]
+            .as_str()
+            .unwrap()
+            .contains("symmetry-aware pruning exceeded")
+    );
 }

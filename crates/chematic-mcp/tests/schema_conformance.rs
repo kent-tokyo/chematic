@@ -529,6 +529,37 @@ fn batch_conformer_tool_isolates_failures_and_is_reproducible_across_threads() {
 }
 
 #[test]
+fn batch_conformer_tool_honors_symmetry_budgets() {
+    let smiles = json!(["CCO", "CC(C)(C)c1cc(O)c(C(C)(C)C)cc1O"]);
+    let normal = call_tool_modern(
+        "generate_3d_batch",
+        json!({"smiles":smiles,"conformers":2,"prune_rms":10.0}),
+    );
+    assert_eq!(
+        normal["result"]["structuredContent"]["results"][1]["status"],
+        "ok"
+    );
+    let limited = call_tool_modern(
+        "generate_3d_batch",
+        json!({"smiles":smiles,"conformers":2,"prune_rms":10.0,"max_symmetry_mappings":1,"max_symmetry_visits":1}),
+    );
+    let entries = &limited["result"]["structuredContent"]["results"];
+    assert_eq!(entries[0]["status"], "ok");
+    assert_eq!(entries[1]["stage"], "configuration");
+    assert!(
+        entries[1]["error"]
+            .as_str()
+            .unwrap()
+            .contains("symmetry-aware pruning exceeded")
+    );
+    let invalid = call_tool_modern(
+        "generate_3d_batch",
+        json!({"smiles":["CC"],"max_symmetry_mappings":0}),
+    );
+    assert_eq!(invalid["error"]["code"], -32602);
+}
+
+#[test]
 fn batch_conformer_tool_supports_optimization_and_isolates_size_limits() {
     let too_large = "C".repeat(129);
     let response = call_tool_modern(

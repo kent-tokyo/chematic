@@ -1,8 +1,10 @@
 //! Bounded JSON interface to the molecule-batch conformer pipeline.
 use std::path::PathBuf;
 
-use chematic_3d::batch_v2::{SmilesBatchError, embed_smiles_batch_v2};
-use chematic_3d::ensemble_v2::{ConformerDisposition, EnsembleTermination, EnsembleV2Config};
+use chematic_3d::batch_v2::{SmilesBatchError, embed_smiles_batch_v2_with_symmetry_budget};
+use chematic_3d::ensemble_v2::{
+    ConformerDisposition, EnsembleTermination, EnsembleV2Config, SymmetrySearchBudget,
+};
 use chematic_3d::minimize::ForceFieldPolicy;
 use chematic_3d::pipeline_v2::PipelineV2Config;
 use chematic_core::AtomIdx;
@@ -40,6 +42,12 @@ pub(super) struct Options {
     /// Symmetry-aware duplicate threshold in angstroms; zero disables pruning.
     #[arg(long, default_value_t = 0.5)]
     prune_rms: f64,
+    /// Maximum mappings examined per streaming symmetry comparison.
+    #[arg(long, default_value_t = 10_000)]
+    max_symmetry_mappings: usize,
+    /// Maximum VF2 visits per streaming symmetry comparison.
+    #[arg(long, default_value_t = 1_000_000)]
+    max_symmetry_visits: u64,
     /// Do not append explicit hydrogens before generating coordinates.
     #[arg(long)]
     no_add_hydrogens: bool,
@@ -52,6 +60,12 @@ pub(super) fn run(o: Options) -> Result<(), String> {
     if !o.prune_rms.is_finite() || o.prune_rms < 0.0 {
         return Err("--prune-rms must be finite and nonnegative".into());
     }
+    let budget = SymmetrySearchBudget {
+        max_mappings: o.max_symmetry_mappings,
+        max_visits: o.max_symmetry_visits,
+    }
+    .validate()
+    .map_err(|e| e.to_string())?;
     let text = super::read_limited_input(o.input.as_ref(), 16 * 1024 * 1024)?;
     let smiles: Vec<String> = serde_json::from_str(&text)
         .map_err(|e| format!("expected JSON array of SMILES strings: {e}"))?;
@@ -66,8 +80,14 @@ pub(super) fn run(o: Options) -> Result<(), String> {
     };
     let mut config = EnsembleV2Config::new(PipelineV2Config::minimal(policy), o.conformers, o.seed);
     config.rmsd_threshold = o.prune_rms;
-    let results = embed_smiles_batch_v2(&smiles, &config, o.threads, !o.no_add_hydrogens)
-        .map_err(|e| format!("batch executor: {e:?}"))?;
+    let results = embed_smiles_batch_v2_with_symmetry_budget(
+        &smiles,
+        &config,
+        o.threads,
+        !o.no_add_hydrogens,
+        budget,
+    )
+    .map_err(|e| format!("batch executor: {e:?}"))?;
     let mut entries = Vec::with_capacity(results.len());
     for (smiles, result) in smiles.into_iter().zip(results) {
         let value = match result {

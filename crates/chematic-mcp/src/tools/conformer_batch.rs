@@ -1,7 +1,9 @@
 //! Bounded MCP access to the batch 3D ensemble generator.
 use super::ToolCallError;
-use chematic_3d::batch_v2::{SmilesBatchError, embed_smiles_batch_v2};
-use chematic_3d::ensemble_v2::{ConformerDisposition, EnsembleTermination, EnsembleV2Config};
+use chematic_3d::batch_v2::{SmilesBatchError, embed_smiles_batch_v2_with_symmetry_budget};
+use chematic_3d::ensemble_v2::{
+    ConformerDisposition, EnsembleTermination, EnsembleV2Config, SymmetrySearchBudget,
+};
 use chematic_3d::minimize::ForceFieldPolicy;
 use chematic_3d::pipeline_v2::PipelineV2Config;
 use chematic_core::AtomIdx;
@@ -46,6 +48,10 @@ pub(super) fn run(args: &Value) -> Result<Value, ToolCallError> {
     };
     let count = uint("conformers", 1, 1, 10)? as usize;
     let threads = uint("threads", 1, 1, 4)? as usize;
+    let budget = SymmetrySearchBudget {
+        max_mappings: uint("max_symmetry_mappings", 10_000, 1, 1_000_000)? as usize,
+        max_visits: uint("max_symmetry_visits", 1_000_000, 1, 100_000_000)?,
+    };
     let seed = uint("seed", 42, 0, u32::MAX as u64)?;
     let (rms, policy, add_h) = execution_options(args)?;
     // Limit molecule size before invoking the ensemble generator, and isolate
@@ -78,7 +84,7 @@ pub(super) fn run(args: &Value) -> Result<Value, ToolCallError> {
     }
     let mut config = EnsembleV2Config::new(PipelineV2Config::minimal(policy), count, seed);
     config.rmsd_threshold = rms;
-    let batch = embed_smiles_batch_v2(&valid, &config, threads, add_h)
+    let batch = embed_smiles_batch_v2_with_symmetry_budget(&valid, &config, threads, add_h, budget)
         .map_err(|e| ToolCallError::domain("BATCH_EXECUTOR", format!("batch executor: {e:?}")))?;
     for (i, result) in indices.into_iter().zip(batch) {
         let smiles = &inputs[i];

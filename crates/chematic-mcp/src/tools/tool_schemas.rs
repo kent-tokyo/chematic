@@ -527,6 +527,8 @@ fn generate_3d_batch_schema() -> Value {
                 "threads": {"type":"integer", "minimum":1, "maximum":4},
                 "seed": {"type":"integer", "minimum":0, "maximum":4294967295_u64},
                 "prune_rms": {"type":"number", "minimum":0, "maximum":10},
+                "max_symmetry_mappings": {"type":"integer", "minimum":1, "maximum":1000000, "description":"Per-comparison streaming symmetry mapping limit"},
+                "max_symmetry_visits": {"type":"integer", "minimum":1, "maximum":100000000, "description":"Per-comparison streaming symmetry visit limit"},
                 "optimize": {"type":"string", "enum":["none", "mmff94", "uff", "mmff94_uff_fallback"]},
                 "add_hydrogens": {"type":"boolean"}
             }, "required":["smiles"]
