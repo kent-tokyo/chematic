@@ -182,3 +182,19 @@ profile bit streams for a small fixture against hashes produced by the public
 and assign an appropriate new epoch; do not treat updating the fixture hash as
 proof of backward compatibility. The fixture is a regression guard, not an
 exhaustive equivalence proof.
+
+## Incremental in-memory index
+
+Rust's `DynamicFingerprintIndex` provides monotonically increasing stable IDs,
+logical deletion and explicit compaction. `write_snapshot` and
+`save_snapshot_atomic` preserve IDs and tombstones in a checksummed CHDYN001
+file. Reloading requires a caller-supplied slot limit. Snapshots rewrite the
+complete index; individual updates are not yet journaled to disk.
+
+`search_fp_threshold_with_stats` reports examined slots, live candidates
+passing the population bound, exact comparisons and matches before top-k
+truncation. Selective population buckets may avoid visiting most slots; the
+reported counts describe the executed path, not estimated disk or memory I/O.
+Results have the same inclusive threshold and stable-ID tie order as the
+ordinary dynamic search. Zero `k` or an invalid threshold produces no work
+and zero counts.

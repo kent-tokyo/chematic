@@ -90,6 +90,58 @@ fn compaction_rebuilds_population_buckets_at_the_boundary() {
 }
 
 #[test]
+fn diagnostic_counts_reflect_tombstones_and_selective_buckets() {
+    use chematic_fp::bitvec::BitVec2048;
+    let mol = chematic_smiles::parse("CCO").unwrap();
+    let mut index = DynamicFingerprintIndex::new(FpType::Ecfp4);
+    for _ in 0..4096 {
+        index.try_push(&mol).unwrap();
+    }
+    assert!(index.remove(5));
+    let (hits, stats) = index.search_fp_threshold_with_stats(&BitVec2048::new(), 1.0, 3);
+    assert!(hits.is_empty());
+    assert!(stats.used_population_buckets);
+    assert_eq!(stats.slots_examined, 0);
+    assert_eq!(stats.exact_comparisons, 0);
+
+    let query = chematic_fp::ecfp4(&mol);
+    let (hits, stats) = index.search_fp_threshold_with_stats(&query, 0.0, 3);
+    assert_eq!(hits, index.search_fp_threshold(&query, 0.0, 3));
+    assert!(!stats.used_population_buckets);
+    assert_eq!(stats.slots_examined, 4096);
+    assert_eq!(stats.population_candidates, 4095);
+    assert_eq!(stats.exact_comparisons, 4095);
+    assert_eq!(stats.matching_candidates, 4095);
+    let (hits, stats) = index.search_fp_threshold_with_stats(&query, f64::NAN, 3);
+    assert!(hits.is_empty());
+    assert_eq!(stats, Default::default());
+}
+
+#[test]
+fn selective_bucket_search_keeps_stable_ids_after_deletion_and_compaction() {
+    let common = chematic_smiles::parse("CCO").unwrap();
+    let rare = chematic_smiles::parse("C").unwrap();
+    let mut index = DynamicFingerprintIndex::new(FpType::Ecfp4);
+    for _ in 0..4096 {
+        index.try_push(&common).unwrap();
+    }
+    let deleted = index.try_push(&rare).unwrap();
+    let retained = index.try_push(&rare).unwrap();
+    assert!(index.remove(deleted));
+    let q = chematic_fp::ecfp4(&rare);
+    let (hits, stats) = index.search_fp_threshold_with_stats(&q, 1.0, 10);
+    assert!(stats.used_population_buckets);
+    assert_eq!(stats.slots_examined, 2);
+    assert_eq!(stats.exact_comparisons, 1);
+    assert_eq!(hits, [(retained, 1.0)]);
+    assert_eq!(index.compact(), 1);
+    let (compacted, stats) = index.search_fp_threshold_with_stats(&q, 1.0, 10);
+    assert!(stats.used_population_buckets);
+    assert_eq!(stats.slots_examined, 1);
+    assert_eq!(compacted, hits);
+}
+
+#[test]
 fn snapshots_preserve_tombstones_ids_and_search_across_restart() {
     let molecules: Vec<_> = ["CCO", "C", "CCN", "CCO"]
         .iter()

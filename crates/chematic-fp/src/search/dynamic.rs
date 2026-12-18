@@ -35,6 +35,21 @@ pub struct DynamicFingerprintIndex {
     next_id: usize,
     active: usize,
 }
+
+/// Work performed by one dynamic-index query. Tombstones are never scored.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct DynamicSearchStats {
+    /// Index slots examined, including tombstones.
+    pub slots_examined: usize,
+    /// Live entries remaining after the population bound.
+    pub population_candidates: usize,
+    /// Fingerprints compared exactly against the query.
+    pub exact_comparisons: usize,
+    /// Candidates meeting the threshold, before the top-k limit.
+    pub matching_candidates: usize,
+    /// Whether selective population buckets avoided scanning every slot.
+    pub used_population_buckets: bool,
+}
 impl DynamicFingerprintIndex {
     pub fn new(profile: FpType) -> Self {
         Self {
@@ -123,30 +138,69 @@ impl DynamicFingerprintIndex {
         threshold: f64,
         k: usize,
     ) -> Vec<(usize, f64)> {
+        self.search_fp_threshold_with_stats(query, threshold, k).0
+    }
+
+    /// Search and report the actual work performed. Invalid thresholds and
+    /// zero `k` return no hits and zero counts, as in `search_fp_threshold`.
+    pub fn search_fp_threshold_with_stats(
+        &self,
+        query: &BitVec2048,
+        threshold: f64,
+        k: usize,
+    ) -> (Vec<(usize, f64)>, DynamicSearchStats) {
+        let mut stats = DynamicSearchStats::default();
         if k == 0 || !threshold.is_finite() || !(0.0..=1.0).contains(&threshold) {
-            return Vec::new();
+            return (Vec::new(), stats);
         }
         let query_count = query.popcount();
         let (lo, hi) = population_bounds(query_count, threshold);
         let mut best = std::collections::BinaryHeap::with_capacity(k.min(self.active));
-        for (i, fingerprint) in self.index.fingerprints.iter().enumerate() {
+        let mut examine = |i: usize| {
+            stats.slots_examined += 1;
             let population = self.index.popcounts[i];
             if !self.live[i] || population < lo || population > hi {
-                continue;
+                return;
             }
-            let score = query.tanimoto_with_counts_f64(fingerprint, query_count, population);
+            stats.population_candidates += 1;
+            stats.exact_comparisons += 1;
+            let score = query.tanimoto_with_counts_f64(
+                &self.index.fingerprints[i],
+                query_count,
+                population,
+            );
             if score < threshold {
-                continue;
+                return;
             }
+            stats.matching_candidates += 1;
             let hit = HeapHit((self.ids[i], score));
             if best.len() < k {
                 best.push(hit);
             } else if hit < *best.peek().expect("nonzero k") {
                 *best.peek_mut().expect("nonzero k") = hit;
             }
+        };
+        let eligible = self
+            .index
+            .popcount_buckets
+            .as_ref()
+            .map(|b| &b[lo as usize..=hi as usize]);
+        let selective =
+            eligible.is_some_and(|b| b.iter().map(Vec::len).sum::<usize>() <= self.ids.len() / 16);
+        if selective {
+            for bucket in eligible.expect("selective buckets exist") {
+                for &i in bucket {
+                    examine(i);
+                }
+            }
+        } else {
+            for i in 0..self.ids.len() {
+                examine(i);
+            }
         }
+        stats.used_population_buckets = selective;
         let mut hits: Vec<_> = best.into_iter().map(|hit| hit.0).collect();
         hits.sort_unstable_by(compare_rank);
-        hits
+        (hits, stats)
     }
 }
