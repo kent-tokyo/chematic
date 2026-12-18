@@ -1,11 +1,13 @@
 //! Incremental in-memory indexes with stable insertion IDs and tombstones.
 //!
-//! This is an in-memory update layer, not an on-disk journal. Searches ask the
-//! underlying index for all threshold hits before filtering deleted entries,
-//! so memory use and latency can grow with the number of matches.
+//! Updates are made in memory; snapshots persist the current state but do not
+//! journal changes. Search uses population bounds and retains at most k hits.
+#[path = "dynamic_persistence.rs"]
+mod persistence;
+
 use super::{
-    BitVec2048, FpType, Molecule, PreparedFingerprintError, PreparedFingerprintIndex,
-    build_popcount_buckets,
+    BitVec2048, FpType, HeapHit, Molecule, PreparedFingerprintError, PreparedFingerprintIndex,
+    build_popcount_buckets, compare_rank, population_bounds,
 };
 
 #[derive(Debug)]
@@ -24,7 +26,7 @@ impl std::fmt::Display for DynamicIndexError {
 impl std::error::Error for DynamicIndexError {}
 
 /// Exact in-memory search with stable IDs, append, logical deletion and compaction.
-/// IDs are not reused. This type does not persist updates across processes.
+/// IDs are not reused. Snapshots persist state, not individual updates.
 #[derive(Debug, Clone)]
 pub struct DynamicFingerprintIndex {
     index: PreparedFingerprintIndex,
@@ -121,14 +123,30 @@ impl DynamicFingerprintIndex {
         threshold: f64,
         k: usize,
     ) -> Vec<(usize, f64)> {
-        if k == 0 {
+        if k == 0 || !threshold.is_finite() || !(0.0..=1.0).contains(&threshold) {
             return Vec::new();
         }
-        self.index
-            .search_fp_threshold(query, threshold, self.index.len())
-            .into_iter()
-            .filter_map(|(i, score)| self.live[i].then_some((self.ids[i], score)))
-            .take(k)
-            .collect()
+        let query_count = query.popcount();
+        let (lo, hi) = population_bounds(query_count, threshold);
+        let mut best = std::collections::BinaryHeap::with_capacity(k.min(self.active));
+        for (i, fingerprint) in self.index.fingerprints.iter().enumerate() {
+            let population = self.index.popcounts[i];
+            if !self.live[i] || population < lo || population > hi {
+                continue;
+            }
+            let score = query.tanimoto_with_counts_f64(fingerprint, query_count, population);
+            if score < threshold {
+                continue;
+            }
+            let hit = HeapHit((self.ids[i], score));
+            if best.len() < k {
+                best.push(hit);
+            } else if hit < *best.peek().expect("nonzero k") {
+                *best.peek_mut().expect("nonzero k") = hit;
+            }
+        }
+        let mut hits: Vec<_> = best.into_iter().map(|hit| hit.0).collect();
+        hits.sort_unstable_by(compare_rank);
+        hits
     }
 }
