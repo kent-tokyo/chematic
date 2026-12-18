@@ -20,7 +20,7 @@ import sys
 
 # Allow direct execution from any working directory.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from scripts.lib.evidence_io import sha256_file as sha256
+from scripts.lib.evidence_io import read_json, sha256_file as sha256
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -143,7 +143,7 @@ def npm_package_provenance(package_dir: Path) -> dict[str, object]:
     if not lock_path.is_file():
         return {"lock_status": "not_found"}
     try:
-        entry = json.loads(lock_path.read_text(encoding="utf-8")).get("packages", {}).get(
+        entry = read_json(lock_path).get("packages", {}).get(
             "node_modules/@rdkit/rdkit"
         )
     except (json.JSONDecodeError, OSError):
@@ -249,7 +249,7 @@ def main() -> int:
     package_json = json.loads((args.rdkit_package / "package.json").read_text())
     schematic_package_json = args.schematic_dir / "package.json"
     schematic_package = (
-        json.loads(schematic_package_json.read_text(encoding="utf-8"))
+        read_json(schematic_package_json)
         if schematic_package_json.is_file() else None
     )
     document = {

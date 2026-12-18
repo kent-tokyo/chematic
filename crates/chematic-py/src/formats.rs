@@ -1169,7 +1169,8 @@ fn from_rxn_file(text: &str) -> PyResult<String> {
     Ok(chematic_rxn::write_reaction(&rxn))
 }
 
-/// Convert a reaction SMILES string to MDL RXN V2000 (default) or V3000.
+/// Convert a reaction SMILES string to MDL RXN V2000 or V3000.
+/// By default, use V2000 unless a reactant or product map exceeds 999.
 ///
 /// With ``v3000=True`` the input may be reaction CXSMILES with enhanced
 /// stereo atom groups; agents are written to an ``AGENT`` section and stereo

@@ -16,7 +16,7 @@ from typing import Any
 
 # Allow direct execution from any working directory.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from scripts.lib.evidence_io import sha256_file as digest
+from scripts.lib.evidence_io import read_json, sha256_file as digest
 
 
 def read_rows(path: Path, smiles: list[str], query_count: int) -> list[dict[str, Any]]:
@@ -228,14 +228,14 @@ def main() -> int:
     ):
         parser.add_argument(f"--{name}", required=True, type=Path)
     args = parser.parse_args()
-    config = json.loads(args.build_config.read_text(encoding="utf-8"))
+    config = read_json(args.build_config)
     if config.get("schema_version") != 1:
         raise ValueError("unsupported build config")
     root = args.build_config.resolve().parents[1]
     corpus = root / config["corpus"]
     queries_path = root / config["queries"]
     smiles = corpus.read_text(encoding="utf-8").splitlines()
-    queries = json.loads(queries_path.read_text(encoding="utf-8"))["queries"]
+    queries = read_json(queries_path)["queries"]
     if (
         len(smiles) != config["expected_rows"]
         or len(queries) != config["expected_queries"]

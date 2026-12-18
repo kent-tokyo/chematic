@@ -1,0 +1,1645 @@
+{
+  "environment": {
+    "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "dcd_cell_angles": "auto"
+  },
+  "rows": [
+    {
+      "source": "mda",
+      "path": "SiN_tric_namd.dcd",
+      "bytes": 66896,
+      "sha256": "efb6eafcb35885f07650d4aea6b80cfc41f001e8cfee22fa447a890651d70b02",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 1
+      },
+      "MDAnalysis": {
+        "frames": 1,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 1,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "mda",
+      "path": "adk_dims.dcd",
+      "bytes": 3931724,
+      "sha256": "859a5bd9e7de45a0f2401f7971c5ffc296168e7c23f6f65382bde7c1686c19f1",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 98
+      },
+      "MDAnalysis": {
+        "frames": 98,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 98,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "mda",
+      "path": "adk_dims2.dcd",
+      "bytes": 4097820,
+      "sha256": "10a1740a6c05bd8dfd8107195d778f7f96f3c3b8aec48833d79a80e9b18843c6",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 102
+      },
+      "MDAnalysis": {
+        "frames": 102,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 102,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "mda",
+      "path": "adk_gbis_tmd-fast1_NAMD.dcd",
+      "bytes": 4011876,
+      "sha256": "bd6dbe3fb419f15cc619d806f723675a676a3511252943e7bdbf7284787939ef",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 100
+      },
+      "MDAnalysis": {
+        "frames": 100,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 100,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "mda",
+      "path": "adk_oplsaa.trr",
+      "bytes": 11444640,
+      "sha256": "4ed7b3a50e0eb8e9ef66e01c1023408faa8ab336ef4ea6e27b44793051b97d07",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 10
+      },
+      "MDAnalysis": {
+        "frames": 10,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 3.814697265625e-06
+        }
+      },
+      "mdtraj": {
+        "frames": 10,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "mda",
+      "path": "adk_oplsaa.xtc",
+      "bytes": 1651716,
+      "sha256": "64684e9b45de961920d38e42ecddd191a38965a41273e52a8c5936dd9e211d1e",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 10
+      },
+      "MDAnalysis": {
+        "frames": 10,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 1.4038085936363132e-05
+        }
+      },
+      "mdtraj": {
+        "frames": 10,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 1.0452270501559724e-05
+        }
+      }
+    },
+    {
+      "source": "mda",
+      "path": "analysis/YiiP_lipids.xtc",
+      "bytes": 822240,
+      "sha256": "414a4bd3c4b68c019ef08765615dc05049ae76632effbd8da2c5fe2fd75a2be4",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 5
+      },
+      "MDAnalysis": {
+        "frames": 5,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 1.4038085936363132e-05
+        }
+      },
+      "mdtraj": {
+        "frames": 5,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 1.0528564459377776e-05
+        }
+      }
+    },
+    {
+      "source": "mda",
+      "path": "aux_edr.xtc",
+      "bytes": 496328,
+      "sha256": "244f09bd4fe2dfb9ad1a1b24136307fb27d40e7d4ef88ef91cf901f486ff5973",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 4
+      },
+      "MDAnalysis": {
+        "frames": 4,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 9.155273431815658e-06
+        }
+      },
+      "mdtraj": {
+        "frames": 4,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 5.683898919528474e-06
+        }
+      }
+    },
+    {
+      "source": "mda",
+      "path": "cobrotoxin.trr",
+      "bytes": 2093940,
+      "sha256": "538ab0f1608117a7480ea202db26fc7f79e3a682eeb682d22d94303d00771344",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 3
+      },
+      "MDAnalysis": {
+        "frames": 3,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 1.9073486328125e-06
+        }
+      },
+      "mdtraj": {
+        "frames": 3,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "mda",
+      "path": "cobrotoxin.xtc",
+      "bytes": 197736,
+      "sha256": "878c18c843b5a18eca495c637cfeaf0d0e265d7b6bc349b093a9154e957386fd",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 3
+      },
+      "MDAnalysis": {
+        "frames": 3,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 6.713867186647349e-06
+        }
+      },
+      "mdtraj": {
+        "frames": 3,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 4.882812497442046e-06
+        }
+      }
+    },
+    {
+      "source": "mda",
+      "path": "coordinates/test.dcd",
+      "bytes": 1056,
+      "sha256": "a38e8c53fe16f06a3ef32021026378e9db4844ef12bb61e1c935a8da7cd3dac0",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 5
+      },
+      "MDAnalysis": {
+        "frames": 5,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 5,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "mda",
+      "path": "coordinates/test.trr",
+      "bytes": 1500,
+      "sha256": "82199ae1803d8391e4eb70672c0e7b14b22912e0d35606a4a0c2963f97a4b76e",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 5
+      },
+      "MDAnalysis": {
+        "frames": 5,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 7.62939453125e-06
+        }
+      },
+      "mdtraj": {
+        "frames": 5,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "mda",
+      "path": "coordinates/test.xtc",
+      "bytes": 580,
+      "sha256": "4988977c3d2b191f70357b9c4b8fbd7d316c55547d12d8b76c75625f20477587",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 5
+      },
+      "MDAnalysis": {
+        "frames": 5,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 7.62939453125e-06
+        }
+      },
+      "mdtraj": {
+        "frames": 5,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "mda",
+      "path": "empty.dcd",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "error": "ValueError: DCD: Truncated"
+      },
+      "MDAnalysis": {
+        "error": "OSError: Reading DCD header failed: premature EOF found in DCD file"
+      },
+      "mdtraj": {
+        "error": "OSError: Could not open file: <file>"
+      }
+    },
+    {
+      "source": "mda",
+      "path": "lammps/ifabp_apo_100mM.dcd",
+      "bytes": 745936,
+      "sha256": "67b2ed5494507c95f886c1a0addb09637265bfc08c72966812b519311a24e7a8",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 5
+      },
+      "MDAnalysis": {
+        "frames": 5,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 5,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "mda",
+      "path": "surface.trr",
+      "bytes": 1320,
+      "sha256": "21ff87c4a324e739620fbae2badb17b924b17eb2c5a39109090b793bf526bda2",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 1
+      },
+      "MDAnalysis": {
+        "frames": 1,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 4.76837158203125e-07
+        }
+      },
+      "mdtraj": {
+        "frames": 1,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "mda",
+      "path": "tip125_tric_C36.dcd",
+      "bytes": 46396,
+      "sha256": "abf33a7f95dcca0e537f8db62d3e3e5116d55a5989bcbba8805d30b2242a2b4a",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 10
+      },
+      "MDAnalysis": {
+        "frames": 10,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 10,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "mda",
+      "path": "trr_test_only_10_frame_10_atoms.trr",
+      "bytes": 4800,
+      "sha256": "56ecd35ca26108feaf90631ca1317b67b40448c4d9050307530e11fe5fe6f9e7",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 10
+      },
+      "MDAnalysis": {
+        "frames": 10,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 10,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "mda",
+      "path": "watdyn.dcd",
+      "bytes": 2876,
+      "sha256": "a82272ab316df0172938a829b9b5f2e58f479c040b8d7b423fe6e91610c75870",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 10
+      },
+      "MDAnalysis": {
+        "frames": 10,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 10,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "mda",
+      "path": "xtc_test_only_10_frame_10_atoms.xtc",
+      "bytes": 1040,
+      "sha256": "3290237388599bdd467f6e801e23d4d293e835afcb48a9006419f92d8a2ab427",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 10
+      },
+      "MDAnalysis": {
+        "frames": 10,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 7.62939453125e-06
+        }
+      },
+      "mdtraj": {
+        "frames": 10,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 4.76837158203125e-06
+        }
+      }
+    },
+    {
+      "source": "mda",
+      "path": "xyz_random_walk.xtc",
+      "bytes": 57380,
+      "sha256": "4e637182fe6c08264fe557494d7c2592aaa5bc266fe432c7f24873987744fa14",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 100
+      },
+      "MDAnalysis": {
+        "frames": 100,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 4.577636715907829e-06
+        }
+      },
+      "mdtraj": {
+        "frames": 100,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 4.272460934373612e-06
+        }
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "dcd/4d-dynamic.dcd",
+      "bytes": 2596,
+      "sha256": "ec36eee1aad5cc49d41c801020a8c974092eea4a97292cd93e013a4f1bf94b04",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "error": "ValueError: DCD: Unsupported(\"four-dimensional coordinates\")"
+      },
+      "MDAnalysis": {
+        "error": "ValueError: could not broadcast input array from shape (27,4) into shape (27,3)"
+      },
+      "mdtraj": {
+        "frames": 5
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "dcd/fixed-atoms.dcd",
+      "bytes": 1500,
+      "sha256": "66e266bd76eb80d161c5244072165330b4f5d284d10299858d7b9e59d427b9f4",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "error": "ValueError: DCD: Unsupported(\"fixed atoms\")"
+      },
+      "MDAnalysis": {
+        "frames": 10
+      },
+      "mdtraj": {
+        "frames": 10
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "dcd/mrmd_h2so4-32bit-be.dcd",
+      "bytes": 5836,
+      "sha256": "2f847e6defed8665aa9550a7d1764d689f85b74948db77a29767805928c407d1",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 50
+      },
+      "MDAnalysis": {
+        "frames": 50,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 50,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "dcd/mrmd_h2so4-64bit-be.dcd",
+      "bytes": 7060,
+      "sha256": "21c92dc4d98f5823785d1b29e553a2de1abdb4334b08eb3eacc34d52b3d79e8d",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "error": "ValueError: DCD: Invalid(\"header marker\")"
+      },
+      "MDAnalysis": {
+        "error": "OSError: Reading DCD header failed: format of DCD file is wrong"
+      },
+      "mdtraj": {
+        "frames": 50
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "dcd/mrmd_h2so4-64bit-le.dcd",
+      "bytes": 7060,
+      "sha256": "fe9b7e7427c8c830fb1b5c0ff3dc4d88779bbf5e6222a16db2e04adb6265b1ee",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "error": "ValueError: DCD: Invalid(\"header\")"
+      },
+      "MDAnalysis": {
+        "error": "OSError: Reading DCD header failed: format of DCD file is wrong"
+      },
+      "mdtraj": {
+        "frames": 50
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "dcd/nopbc.dcd",
+      "bytes": 193716,
+      "sha256": "13bba1ba1f2e66d6e465f765846460f936a202e9734d7c945c56923e47539529",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 40
+      },
+      "MDAnalysis": {
+        "frames": 40,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 40,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "dcd/triclinic-namd.dcd",
+      "bytes": 120344,
+      "sha256": "c7094ff63ce7b5ef78dbe6a179d630fb31f8e08fb19ae6fdd568e9370f12cfc3",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 1
+      },
+      "MDAnalysis": {
+        "frames": 1,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 1,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "dcd/triclinic-octane-cos.dcd",
+      "bytes": 2876,
+      "sha256": "617d34ae97d88c39af8e887e639a1ee7c41bcc9512dc6eaf577e0b40d5e31ef4",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 10
+      },
+      "MDAnalysis": {
+        "frames": 10,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 10,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "dcd/triclinic-octane-direct.dcd",
+      "bytes": 2716,
+      "sha256": "e9f9f739b22bd1f86c3034e05af28e6fe5eb45020b13e77df31999a366c589f1",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 10
+      },
+      "MDAnalysis": {
+        "frames": 10,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 10,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "dcd/triclinic-octane-vectors.dcd",
+      "bytes": 2876,
+      "sha256": "1d50010b55b97ad147d11fefbbe582a91c954fed07ab4f8c5b4d8992a194ca56",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 10
+      },
+      "MDAnalysis": {
+        "frames": 10,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 10,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "dcd/water.dcd",
+      "bytes": 364676,
+      "sha256": "e7a24b0422a4fa12d464e35dc60218f5666f348a91e825c00820926a733e7b33",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 100
+      },
+      "MDAnalysis": {
+        "frames": 100,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 100,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "dcd/withpbc.dcd",
+      "bytes": 649684,
+      "sha256": "8d607ce6b8e8986e5b0362e9b04fcb8c15ee3725e86f3ef8d8929587598d3fb2",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 146
+      },
+      "MDAnalysis": {
+        "frames": 146,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 146,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "trr/1aki.trr",
+      "bytes": 5526864,
+      "sha256": "a1fceb7c978275417c16c088c1998992e953542245a089f24bcf0d8bf1383f08",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 6
+      },
+      "MDAnalysis": {
+        "frames": 6,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 3.814697265625e-06
+        }
+      },
+      "mdtraj": {
+        "frames": 6,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "trr/cell_shapes.trr",
+      "bytes": 684,
+      "sha256": "018ffb8f9e41db868d1ccd54526a8499de9bee8f44eed7b930f184e234e9f803",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 3
+      },
+      "MDAnalysis": {
+        "frames": 3,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 2.384185791015625e-07
+        }
+      },
+      "mdtraj": {
+        "frames": 3,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "trr/cell_shapes_d.trr",
+      "bytes": 1140,
+      "sha256": "da7b32840c8d9f66b07466ac835edf93e86a00bd8b2beb36d69eac4e88f1358b",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 3
+      },
+      "MDAnalysis": {
+        "frames": 3,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 2.384185791015625e-07
+        }
+      },
+      "mdtraj": {
+        "frames": 3,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "trr/ubiquitin.trr",
+      "bytes": 1473000,
+      "sha256": "fb47c2855e67655558400b52197567bdf160c605ab780be962b2386cb7d91cb1",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 2
+      },
+      "MDAnalysis": {
+        "frames": 2,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 1.9073486328125e-06
+        }
+      },
+      "mdtraj": {
+        "frames": 2,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "trr/ubiquitin_d.trr",
+      "bytes": 2945848,
+      "sha256": "7bc21193b5fc298c1dd99ea17270b6ca6bbe9baf421b70ca817512bb3b65a35a",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 2
+      },
+      "MDAnalysis": {
+        "frames": 2,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 1.9073486328125e-06
+        }
+      },
+      "mdtraj": {
+        "frames": 2,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "trr/water.trr",
+      "bytes": 368400,
+      "sha256": "d308b9f1ea3c6cb94bf0170b29fcbcead5fb55a43b07ca28cbfd2c14619a10f0",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 100
+      },
+      "MDAnalysis": {
+        "frames": 100,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 4.76837158203125e-07
+        }
+      },
+      "mdtraj": {
+        "frames": 100,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "xtc/cell_shapes.xtc",
+      "bytes": 456,
+      "sha256": "767b19207ab74882caca18566f1a1006b3d363bcf84a17b1d0df160eac9a1939",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 3
+      },
+      "MDAnalysis": {
+        "frames": 3,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 6.103515625e-05
+        }
+      },
+      "mdtraj": {
+        "frames": 3,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 7.62939453125e-05
+        }
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "xtc/large_diff.xtc",
+      "bytes": 696,
+      "sha256": "4af93a7344de9ce9f0dc0081fa705c3f73c6cf5984f657c02baf9ac70d9d2daa",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 4
+      },
+      "MDAnalysis": {
+        "frames": 4,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 6.103515625e-05
+        }
+      },
+      "mdtraj": {
+        "frames": 4,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.25
+        }
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "xtc/ubiquitin.xtc",
+      "bytes": 18305312,
+      "sha256": "4f7ef144c485822de89c53622a7faa9355f89c714b41b7dd69d99ad3efc5a73d",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 251
+      },
+      "MDAnalysis": {
+        "frames": 251,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 7.019042968181566e-06
+        }
+      },
+      "mdtraj": {
+        "frames": 251,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 5.3405761732960855e-06
+        }
+      }
+    },
+    {
+      "source": "chemfiles",
+      "path": "xtc/ubiquitin_faux2023magic.xtc",
+      "bytes": 18306316,
+      "sha256": "f1e146d6bb7ee53d076e1179c832f337b757442bb44f8e1c651308c0d0c1ac73",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "error": "ValueError: XTC: Invalid(\"magic\")"
+      },
+      "MDAnalysis": {
+        "error": "OSError: XDR read error = magic"
+      },
+      "mdtraj": {
+        "error": "OSError: Malformed XTC file. Number of atoms <= 0. Are you sure this is a valid GROMACS xtc file?"
+      }
+    },
+    {
+      "source": "mdtraj",
+      "path": "data/1am7_corrected.xtc",
+      "bytes": 487908,
+      "sha256": "48d51feb9de6135cda9d906fdfb2f49ccd3aa1a146c34c3092f4451f0c82dbc3",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 51
+      },
+      "MDAnalysis": {
+        "frames": 51,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 9.155273431815658e-06
+        }
+      },
+      "mdtraj": {
+        "frames": 51,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 5.683898919528474e-06
+        }
+      }
+    },
+    {
+      "source": "mdtraj",
+      "path": "data/1am7_uncorrected.xtc",
+      "bytes": 490188,
+      "sha256": "cdc31fb1909c99a2b5d9ba1f2c21c322e1d7cdc536955b52ded90614c719831f",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 51
+      },
+      "MDAnalysis": {
+        "frames": 51,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 7.019042968181566e-06
+        }
+      },
+      "mdtraj": {
+        "frames": 51,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 5.226135250779862e-06
+        }
+      }
+    },
+    {
+      "source": "mdtraj",
+      "path": "data/ala_dipeptide.dcd",
+      "bytes": 44940,
+      "sha256": "61d64b194b85e33800241e8ce0965715d8b2209dfcfe5fcd78f060ebb1ab1cf3",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 3
+      },
+      "MDAnalysis": {
+        "frames": 3,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 3,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "mdtraj",
+      "path": "data/alanine-dipeptide-explicit.dcd",
+      "bytes": 546436,
+      "sha256": "8f13022bd1ee2de040f220392e18d4f038c5de48b17b87df1a53e8f116fe5624",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 20
+      },
+      "MDAnalysis": {
+        "frames": 20,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 20,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "mdtraj",
+      "path": "data/frame0.dcd",
+      "bytes": 172620,
+      "sha256": "b1cb9adb46066cf3379b25a5cdae1891d243d494d633270dbc7ef58df955f62f",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 501
+      },
+      "MDAnalysis": {
+        "frames": 501,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 501,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "mdtraj",
+      "path": "data/frame0.trr",
+      "bytes": 456912,
+      "sha256": "a8f65ed04c22e04b48a8091394247037ae12be345c88945cee694eca47f1f9b3",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 501
+      },
+      "MDAnalysis": {
+        "frames": 501,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 4.76837158203125e-07
+        }
+      },
+      "mdtraj": {
+        "frames": 501,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "mdtraj",
+      "path": "data/frame0.xtc",
+      "bytes": 72416,
+      "sha256": "501c8882439009916abc58592264e20cb98bca0019297f2bb46f9755efa04a0e",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 501
+      },
+      "MDAnalysis": {
+        "frames": 501,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 1.1444091789769573e-06
+        }
+      },
+      "mdtraj": {
+        "frames": 501,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 9.059905998753948e-07
+        }
+      }
+    },
+    {
+      "source": "mdtraj",
+      "path": "data/monolayer.xtc",
+      "bytes": 1369940,
+      "sha256": "f2f1f5676361b5da87b25a3a6b96525551dd538836fc5ad8cc33f4d142ec0687",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 101
+      },
+      "MDAnalysis": {
+        "frames": 101,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 7.019042968181566e-06
+        }
+      },
+      "mdtraj": {
+        "frames": 101,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 5.302429201492487e-06
+        }
+      }
+    },
+    {
+      "source": "mdtraj",
+      "path": "data/test_hoomdxml.dcd",
+      "bytes": 1665156,
+      "sha256": "d50417a747f58096da54ad978c3ea13271393a6dcd126c140d520ed2168faedc",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 21
+      },
+      "MDAnalysis": {
+        "frames": 21,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      },
+      "mdtraj": {
+        "frames": 21,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 0.0
+        }
+      }
+    },
+    {
+      "source": "mdtraj",
+      "path": "data/tip3p_300K_1ATM.xtc",
+      "bytes": 1126384,
+      "sha256": "7d98d042e0a2941e2513a2d9a48670e16f83f86aa66482f48a5d3874389a69e2",
+      "worker_exit": 0,
+      "versions": {
+        "chematic": "1.3.9",
+        "MDAnalysis": "2.11.0",
+        "mdtraj": "1.11.2",
+        "numpy": "2.5.5"
+      },
+      "chematic": {
+        "frames": 401
+      },
+      "MDAnalysis": {
+        "frames": 401,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 2.441406248721023e-06
+        }
+      },
+      "mdtraj": {
+        "frames": 401,
+        "comparison": {
+          "frame_count_match": true,
+          "shape_match": true,
+          "max_position_error_angstrom": 2.079010009481408e-06
+        }
+      }
+    }
+  ]
+}

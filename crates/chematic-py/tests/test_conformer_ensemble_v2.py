@@ -230,3 +230,18 @@ def test_conformer_ensemble_behavior_unchanged():
     assert len(ensemble) >= 1
     for conformer in ensemble:
         _assert_consistent_indexing(mol, conformer)
+
+
+def test_batch_matches_serial_and_checks_threads():
+    import pytest
+    mols = [chematic.from_smiles(s) for s in ("CCO", "CCC", "C1CCCCC1")]
+    config = _config(count=2, base_seed=42)
+    serial = chematic.conformer_ensemble_batch_v2(mols, config, threads=1)
+    parallel = chematic.conformer_ensemble_batch_v2(mols, config, threads=2)
+    assert len(serial) == len(mols)
+    assert [item["result"]["conformers"] for item in serial] == [item["result"]["conformers"] for item in parallel]
+    assert all(item["result"]["conformers"] for item in serial)
+    with pytest.raises(ValueError):
+        chematic.conformer_ensemble_batch_v2(mols, config, threads=0)
+    errors = chematic.conformer_ensemble_batch_v2(mols, _config(rmsd_threshold=-1), threads=2)
+    assert all("error" in item for item in errors)
