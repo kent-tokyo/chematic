@@ -16,10 +16,17 @@ pub fn for_each_embedding(
     config: &MatchConfig,
     mut visit: impl FnMut(&[u32]),
 ) -> bool {
-    visit_embeddings(query, mol, config, None, |mapping| {
-        visit(mapping);
-        true
-    })
+    visit_embeddings(
+        query,
+        mol,
+        config,
+        None,
+        |_, _| true,
+        |mapping| {
+            visit(mapping);
+            true
+        },
+    )
 }
 
 impl PreparedQuery {
@@ -35,6 +42,7 @@ impl PreparedQuery {
             mol,
             config,
             Some(self.plan.clone()),
+            |_, _| true,
             |mapping| {
                 visit(mapping);
                 true
@@ -51,7 +59,22 @@ pub fn for_each_embedding_until(
     config: &MatchConfig,
     visit: impl FnMut(&[u32]) -> bool,
 ) -> bool {
-    visit_embeddings(query, mol, config, None, visit)
+    visit_embeddings(query, mol, config, None, |_, _| true, visit)
+}
+
+/// Visit embeddings while optionally rejecting partial mappings. Unmapped
+/// entries are `u32::MAX`; `depth` counts mapped query atoms. `may_extend`
+/// must return false only for branches the caller can safely discard. A false
+/// return from `visit` stops the search. The returned flag indicates visit
+/// budget exhaustion, not whether a branch was pruned or the visitor stopped.
+pub fn for_each_embedding_until_pruned(
+    query: &QueryMolecule,
+    mol: &Molecule,
+    config: &MatchConfig,
+    may_extend: impl FnMut(&[u32], usize) -> bool,
+    visit: impl FnMut(&[u32]) -> bool,
+) -> bool {
+    visit_embeddings(query, mol, config, None, may_extend, visit)
 }
 
 /// Whether the default matcher finds enough different target-atom sets.
@@ -90,12 +113,19 @@ pub fn has_at_least_distinct_embeddings(
         return has_match_with_config(query, mol, &config);
     }
     let mut sets = FxHashSet::default();
-    visit_embeddings(query, mol, &config, None, |mapping| {
-        let mut atoms = mapping.to_vec();
-        atoms.sort_unstable();
-        sets.insert(atoms);
-        sets.len() < count
-    });
+    visit_embeddings(
+        query,
+        mol,
+        &config,
+        None,
+        |_, _| true,
+        |mapping| {
+            let mut atoms = mapping.to_vec();
+            atoms.sort_unstable();
+            sets.insert(atoms);
+            sets.len() < count
+        },
+    );
     sets.len() == count
 }
 
@@ -104,6 +134,7 @@ fn visit_embeddings(
     mol: &Molecule,
     config: &MatchConfig,
     plan: Option<std::sync::Arc<PlanInfo>>,
+    mut may_extend: impl FnMut(&[u32], usize) -> bool,
     mut visit: impl FnMut(&[u32]) -> bool,
 ) -> bool {
     if query.atoms.is_empty() || query.atoms.len() > mol.atom_count() {
@@ -134,7 +165,7 @@ fn visit_embeddings(
         Some(plan) => MapState::with_plan(query, mol.atom_count(), plan, &ctx),
         None => MapState::new(query, mol.atom_count(), None, &ctx),
     };
-    visit_recursive(query, &ctx, &mut st, &mut visit);
+    visit_recursive(query, &ctx, &mut st, &mut may_extend, &mut visit);
     ctx.budget_exhausted.get()
 }
 
@@ -144,6 +175,7 @@ fn visit_recursive(
     query: &QueryMolecule,
     ctx: &EvalCtx<'_>,
     st: &mut MapState,
+    may_extend: &mut impl FnMut(&[u32], usize) -> bool,
     visit: &mut impl FnMut(&[u32]) -> bool,
 ) -> bool {
     let remaining = ctx.visit_budget.get();
@@ -181,7 +213,8 @@ fn visit_recursive(
             continue;
         }
         st.set(q_next, t_idx);
-        let keep_visiting = visit_recursive(query, ctx, st, visit);
+        let keep_visiting =
+            !may_extend(&st.q2t, st.count) || visit_recursive(query, ctx, st, may_extend, visit);
         st.unset(q_next, t_idx);
         if !keep_visiting {
             return false;

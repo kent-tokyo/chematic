@@ -39,3 +39,8 @@ it does not bound all embedding, force-field, or legacy RMSD operations. To
 run such a molecule with this CLI, `--prune-rms 0` disables pruning. Python and
 Rust callers may instead disable symmetry-aware pruning and use fixed-index
 RMSD; this can keep symmetry-equivalent structures as separate conformers.
+
+During the streaming search, partial mappings whose pairwise distance
+discrepancy already exceeds a conservative RMSD lower bound are skipped. This
+can reduce the search but does not guarantee completion within the limits.
+For large or numerically extreme inputs, the distance screen is disabled.

@@ -1,6 +1,6 @@
 //! Bounded witness search for symmetry-aware ensemble pruning.
 use super::*;
-use chematic_smarts::for_each_embedding_until;
+use chematic_smarts::for_each_embedding_until_pruned;
 
 impl ConformerEnsemble {
     /// Find a symmetry-consistent witness below threshold without collecting
@@ -33,24 +33,37 @@ impl ConformerEnsemble {
             let mut count = 0usize;
             let mut stopped_at_limit = false;
             let mut witness = None;
-            let exhausted = for_each_embedding_until(&query, &self.mol, &config, |mapping| {
-                if count == max_mappings {
-                    stopped_at_limit = true;
-                    return false;
-                }
-                count += 1;
-                let mut relabelled = Coords3D::new_zeroed(n);
-                for (i, &target) in mapping.iter().enumerate() {
-                    relabelled.set(AtomIdx(i as u32), existing.get(AtomIdx(target)));
-                }
-                let rmsd = kabsch_rmsd(coords, &relabelled, n);
-                if rmsd < threshold {
-                    witness = Some(rmsd);
-                    false
-                } else {
-                    true
-                }
-            });
+            let distance_bound = super::partial_distance_bound::PartialDistanceBound::new(
+                coords, existing, threshold,
+            );
+            let exhausted = for_each_embedding_until_pruned(
+                &query,
+                &self.mol,
+                &config,
+                |mapping, depth| {
+                    distance_bound
+                        .as_ref()
+                        .is_none_or(|bound| bound.may_extend(mapping, depth))
+                },
+                |mapping| {
+                    if count == max_mappings {
+                        stopped_at_limit = true;
+                        return false;
+                    }
+                    count += 1;
+                    let mut relabelled = Coords3D::new_zeroed(n);
+                    for (i, &target) in mapping.iter().enumerate() {
+                        relabelled.set(AtomIdx(i as u32), existing.get(AtomIdx(target)));
+                    }
+                    let rmsd = kabsch_rmsd(coords, &relabelled, n);
+                    if rmsd < threshold {
+                        witness = Some(rmsd);
+                        false
+                    } else {
+                        true
+                    }
+                },
+            );
             if let Some(rmsd) = witness {
                 return Ok(Some((index, rmsd)));
             }
