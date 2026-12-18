@@ -53,3 +53,9 @@ those paths as such. The probe exits with an error when MOL parsing fails.
 broad neutral trivalent phosphorus topology. It does not decide whether the
 ligands are distinct or assign stereochemistry, and it reports exclusions.
 Its atom indices use the referee's H-folded model.
+
+The optional `scan_sdf_phosphines.py SDF...` screen uses RDKit to report a
+broad phosphorus topology and input hashes for SDF files; it does not assess
+stereochemical correctness. Inputs must remain stable while the separate hash
+and parser reads occur. Its RDKit-dependent unit test is skipped if RDKit is
+not installed; the referee itself remains toolkit-free.
