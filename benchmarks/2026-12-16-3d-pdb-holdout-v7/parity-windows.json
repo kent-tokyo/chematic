@@ -4,7 +4,7 @@
  "machine": "AMD64",
  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
  "rdkit": "2026.09.3",
- "chematic": "1.3.7",
+ "chematic": "1.3.9",
  "chematic_path": "C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\chematic\\__init__.py",
  "corpus": "pdb-ligands-2016h1-v7.sdf",
  "corpus_sha256": "fc322151a9a0b7cfd10d234313511e6023684aa8b0e76bedc5ad034a28188549",
