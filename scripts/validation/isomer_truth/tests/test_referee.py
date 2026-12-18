@@ -175,6 +175,38 @@ class Categories(unittest.TestCase):
 
 
 class SymmetricUnspecifiedStereo(unittest.TestCase):
+    def test_cleanup_prunes_inverted_center_before_permuting_spectators(self):
+        from unittest.mock import patch
+
+        molecule = S.parse("C[C@H](F)Cl.C.C.C.C.C.C.C.C")
+        with patch.object(I, "MAX_MAPPINGS", 2):
+            with self.assertRaises(I.TooSymmetric):
+                list(I.mappings(molecule, molecule))
+            result = I.cleanup(molecule)
+        self.assertEqual(result.tetra, molecule.tetra)
+        self.assertEqual(result.bonds, molecule.bonds)
+
+    def test_stereo_search_limit_reports_indeterminate(self):
+        from unittest.mock import patch
+
+        molecule = S.parse("C[C@H](F)Cl")
+        with patch.object(I, "MAX_STEREO_SEARCH_STATES", 1):
+            with self.assertRaises(I.TooSymmetric):
+                I.cleanup(molecule)
+
+    def test_support_colors_preserve_all_stereo_valid_automorphisms(self):
+        for smi in ("F/C=C/F", "C[C@H]1CC[C@@H](C)CC1",
+                    "O[C@H]1[C@@H](O)[C@@H](O)1", "C[C@H](O)C"):
+            mol = S.parse(smi)
+            graph = I._stereo_support_graph(mol)
+            unrestricted = list(I.mappings(mol, mol))
+            restricted = list(I.mappings(mol, mol, graph, graph))
+            for target in [mol, *(I.invert(mol, el) for el in I.specified_elements(mol))]:
+                expected = {tuple(sorted(m.items())) for m in unrestricted if I.stereo_equal(mol, target, m)}
+                actual = {tuple(sorted(m.items())) for m in restricted if I.stereo_equal(mol, target, m)}
+                self.assertEqual(actual, expected, smi)
+                self.assertEqual(I._stereo_automorphism_exists(mol, target, graph), bool(expected), smi)
+
     def test_cleanup_preserves_unspecified_symmetric_mixture_under_mapping_limit(self):
         from unittest.mock import patch
 
