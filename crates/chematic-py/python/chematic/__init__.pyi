@@ -2900,11 +2900,13 @@ class Mol:
     def isotope_distribution_approximate(
         self, bin_width_da: float = 0.001, max_discarded_probability: float = 1e-6,
         max_peaks: int = 10_000, max_intermediate_peaks: int = 100_000,
-        max_interactions: int = 5_000_000,
+        max_interactions: int = 5_000_000, *,
+        mass_source: Literal["rdkit", "nubase2020"] = "rdkit",
     ) -> ApproximateIsotopeDistribution:
         """Approximate neutral isotope peaks with probability and work limits.
 
         Probability accounting is an estimate, not a certified per-peak error.
+        Mass source defaults to RDKit; natural abundances always use RDKit's table.
         Missing isotope data, impossible budgets and resource limits raise ValueError.
         """
         ...

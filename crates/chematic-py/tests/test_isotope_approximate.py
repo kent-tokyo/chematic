@@ -38,3 +38,28 @@ def test_large_molecule_limits_and_failure_are_explicit():
         chematic.from_smiles('[Tc]').isotope_distribution_approximate()
     with pytest.raises(ValueError, match='options'):
         mol.isotope_distribution_approximate(bin_width_da=0.0)
+
+
+def test_evaluated_masses_default_and_work_limits():
+    iron = chematic.from_smiles('[Fe]')
+    opts = dict(bin_width_da=1e-7, max_discarded_probability=0.0)
+    default = iron.isotope_distribution_approximate(**opts)
+    assert default == iron.isotope_distribution_approximate(**opts, mass_source='rdkit')
+    evaluated = iron.isotope_distribution_approximate(**opts, mass_source='nubase2020')
+    assert evaluated['peaks'][1]['mass_da'] == pytest.approx(55.93493554, abs=1e-8)
+    assert evaluated['peaks'][1]['relative_intensity'] == 1.0
+    assert evaluated['discarded_probability'] == 0.0
+
+    calcium = chematic.from_smiles('[52Ca]')
+    assert calcium.isotope_distribution_approximate(**opts, mass_source='nubase2020')['peaks'][0]['mass_da'] == pytest.approx(51.9632136, abs=2e-8)
+    methane = chematic.from_smiles('[13CH4]')
+    peak = methane.isotope_distribution_approximate(**opts, mass_source='nubase2020')['peaks'][0]
+    expected = (chematic.evaluated_nuclide_mass(6, 13)['atomic_mass_u']
+                + 4 * chematic.evaluated_nuclide_mass(1, 1)['atomic_mass_u'])
+    assert peak['mass_da'] == pytest.approx(expected, abs=1e-10)
+    with pytest.raises(ValueError, match='mass_source'):
+        iron.isotope_distribution_approximate(mass_source='unknown')
+    with pytest.raises(ValueError, match='unavailable'):
+        chematic.from_smiles('[999Ca]').isotope_distribution_approximate(mass_source='nubase2020')
+    with pytest.raises(ValueError, match='resource limit'):
+        methane.isotope_distribution_approximate(max_interactions=1, mass_source='nubase2020')
