@@ -4,11 +4,13 @@
 use chematic_mol::{GroParseLimits, parse_gro_with_limits};
 use chematic_trajectory::Frame;
 use chematic_trajectory::bytes_io::{
-    TrajectoryFormat, TrajectoryLimits, TrajectoryWriteSettings, read_frames, write_frames,
+    LostFrameMetadata, TrajectoryFormat, TrajectoryLimits, TrajectoryWriteSettings,
+    metadata_losses, read_frames, write_frames,
 };
 use chematic_trajectory::dcd::CellAngles;
 use chematic_trajectory::gro::GroTrajectoryReader;
 use chematic_trajectory::gro_write::GroTrajectoryWriter;
+use chematic_trajectory::trr::TrrReader;
 use clap::Args;
 use serde_json::{Value, json};
 use std::io::Cursor;
@@ -16,7 +18,7 @@ use std::path::PathBuf;
 
 #[derive(Args, Debug)]
 pub(super) struct Options {
-    /// xtc, trr, dcd, gro or json.
+    /// auto (binary formats), xtc, trr, dcd, gro or json.
     #[arg(long)]
     input_format: String,
     /// xtc, trr, dcd, gro or json.
@@ -30,6 +32,9 @@ pub(super) struct Options {
     /// How DCD cell angles are stored: cosines (CHARMM/NAMD, chematic) or degrees.
     #[arg(long, default_value = "cosines")]
     dcd_cell_angles: String,
+    /// Allow reported loss of per-frame metadata or TRR-specific fields.
+    #[arg(long)]
+    allow_metadata_loss: bool,
     /// Decimal places for GRO coordinates in nm (1 through 9).
     #[arg(long, default_value_t = 3)]
     gro_precision: usize,
@@ -150,8 +155,12 @@ fn frame_from_json(value: &Value) -> Result<Frame, String> {
         cell: opt("cell")
             .map(|v| serde_json::from_value(v.clone()).map_err(|e| format!("invalid cell: {e}")))
             .transpose()?,
-        time_ps: opt("time_ps").and_then(Value::as_f64),
-        step: opt("step").and_then(Value::as_i64),
+        time_ps: opt("time_ps")
+            .map(|v| serde_json::from_value(v.clone()).map_err(|e| format!("invalid time_ps: {e}")))
+            .transpose()?,
+        step: opt("step")
+            .map(|v| serde_json::from_value(v.clone()).map_err(|e| format!("invalid step: {e}")))
+            .transpose()?,
     })
 }
 
@@ -160,6 +169,28 @@ fn frame_to_json(f: &Frame) -> Value {
         "positions": f.positions, "velocities": f.velocities, "forces": f.forces,
         "cell": f.cell, "time_ps": f.time_ps, "step": f.step,
     })
+}
+
+/// The common frame has no TRR lambda, virial, or pressure fields. Record
+/// their presence while reading, before projecting the source into that frame.
+type SourceLosses = Vec<(usize, &'static str)>;
+
+fn read_trr(bytes: &[u8], limits: &TrajectoryLimits) -> Result<(Vec<Frame>, SourceLosses), String> {
+    let mut frames = Vec::new();
+    let mut losses = Vec::new();
+    for result in TrrReader::new(bytes, limits.max_bytes, limits.max_atoms, limits.max_frames) {
+        let trr = result.map_err(|e| format!("TRR: {e:?}"))?;
+        let index = frames.len();
+        losses.push((index, "lambda"));
+        if trr.virial.is_some() {
+            losses.push((index, "virial"));
+        }
+        if trr.pressure.is_some() {
+            losses.push((index, "pressure"));
+        }
+        frames.push(trr.to_frame().ok_or("TRR: frame without positions")?);
+    }
+    Ok((frames, losses))
 }
 
 pub(super) fn convert(o: Options) -> Result<(), String> {
@@ -181,28 +212,66 @@ pub(super) fn convert(o: Options) -> Result<(), String> {
     let format = |name: &str| {
         TrajectoryFormat::parse(name).ok_or_else(|| format!("unknown trajectory format {name:?}"))
     };
-    let frames = if o.input_format == "json" {
+    let (frames, source_losses) = if o.input_format == "json" {
         let value: Value =
             serde_json::from_slice(&bytes).map_err(|e| format!("invalid JSON: {e}"))?;
-        value
+        let frames = value
             .as_array()
             .ok_or("JSON input must be an array of frames")?
             .iter()
             .map(frame_from_json)
-            .collect::<Result<Vec<_>, _>>()?
+            .collect::<Result<Vec<_>, _>>()?;
+        (frames, Vec::new())
     } else {
-        read_frames(&bytes, format(&o.input_format)?, &limits, angles)?
+        let input_format = if o.input_format == "auto" {
+            TrajectoryFormat::detect(&bytes).ok_or("unrecognized trajectory header")?
+        } else {
+            format(&o.input_format)?
+        };
+        if input_format == TrajectoryFormat::Trr {
+            read_trr(&bytes, &limits)?
+        } else {
+            (
+                read_frames(&bytes, input_format, &limits, angles)?,
+                Vec::new(),
+            )
+        }
     };
+    if !source_losses.is_empty() && !o.allow_metadata_loss {
+        return Err(format!(
+            "conversion would omit {} TRR source fields; use --allow-metadata-loss to acknowledge and report them",
+            source_losses.len()
+        ));
+    }
     let out = if o.output_format == "json" {
         let array: Vec<Value> = frames.iter().map(frame_to_json).collect();
         format!("{}\n", Value::Array(array)).into_bytes()
     } else {
-        write_frames(
+        let output_format = format(&o.output_format)?;
+        let out = write_frames(
             &frames,
-            format(&o.output_format)?,
+            output_format,
             &TrajectoryWriteSettings::default(),
             &limits,
-        )?
+        )?;
+        let losses = metadata_losses(&frames, output_format);
+        if !losses.is_empty() && !o.allow_metadata_loss {
+            return Err(format!(
+                "conversion would omit {} per-frame metadata fields; use --allow-metadata-loss to acknowledge and report them",
+                losses.len()
+            ));
+        }
+        for loss in losses {
+            let field = match loss.field {
+                LostFrameMetadata::Step => "step",
+                LostFrameMetadata::Time => "time_ps",
+            };
+            eprintln!("metadata loss: frame {} {field}", loss.frame_index);
+        }
+        out
     };
+    for (frame, field) in source_losses {
+        eprintln!("source field loss: frame {frame} {field}");
+    }
     super::hub_cli::write_output_bytes(o.output.as_ref(), &out)
 }
