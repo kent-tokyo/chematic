@@ -9,11 +9,12 @@ use serde_json::{Value, json};
 /// Number of tools this server exposes. A single source of truth so
 /// registry-invariant tests (`exactly N unique names`, negative controls
 /// for "duplicate a tool name" / "remove a tool") never hardcode `20` twice.
-pub const TOOL_COUNT: usize = 26;
+pub const TOOL_COUNT: usize = 27;
 
 pub fn list_tools() -> Value {
     let tools = vec![
         element_info_schema(),
+        search_elements_schema(),
         parse_smiles_schema(),
         calc_properties_schema(),
         ecfp4_schema(),
@@ -42,6 +43,32 @@ pub fn list_tools() -> Value {
     ];
     debug_assert_eq!(tools.len(), TOOL_COUNT);
     json!({ "tools": tools })
+}
+
+fn search_elements_schema() -> Value {
+    let bound = json!({"type":"object","additionalProperties":false,
+        "properties":{"min":{"type":["number","null"]},"max":{"type":["number","null"]}}});
+    json!({
+        "name":"search_elements",
+        "description":"Find elements using combined periodic-table filters and inclusive physical-property ranges. Missing values do not match a range.",
+        "inputSchema":{"type":"object","additionalProperties":false,"properties":{
+            "period":{"type":["integer","null"],"minimum":0,"maximum":255},
+            "group":{"type":["integer","null"],"minimum":0,"maximum":255},
+            "block":{"type":["string","null"],"maxLength":1},
+            "category":{"type":["string","null"],"maxLength":64},
+            "min_electronegativity":{"type":["number","null"]},
+            "ranges":{"type":["object","null"],"additionalProperties":false,"properties":{
+                "electronegativity":bound, "atomic_radius_pm":bound,
+                "ionization_energy_ev":bound, "electron_affinity_ev":bound,
+                "melting_point_k":bound, "boiling_point_k":bound, "density_g_cm3":bound
+            }}
+        }},
+        "outputSchema":{"type":"object","additionalProperties":false,
+            "properties":{"results":{"type":"array","maxItems":118,"items":{
+                "type":"object","additionalProperties":false,"properties":{
+                    "atomic_number":{"type":"integer","minimum":1,"maximum":118},"symbol":{"type":"string"}},
+                "required":["atomic_number","symbol"]}}},"required":["results"]}
+    })
 }
 
 fn element_info_schema() -> Value {

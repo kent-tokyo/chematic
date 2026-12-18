@@ -3,7 +3,9 @@
 //! Exposes a small, ergonomic API for parsing SMILES and computing molecular
 //! descriptors from JavaScript/TypeScript via `wasm-bindgen`.
 
+#[cfg(feature = "elements")]
 mod element_info;
+#[cfg(feature = "elements")]
 pub use element_info::*;
 
 #[cfg(feature = "nuclear-data")]

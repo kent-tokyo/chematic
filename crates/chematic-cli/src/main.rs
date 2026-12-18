@@ -91,6 +91,8 @@ enum Command {
     TrajectoryConvert(trajectory_json::Options),
     /// Look up a chemical element by name, symbol, or atomic number.
     Element(element_cli::Options),
+    /// Search chemical elements by periodic-table and property filters.
+    ElementSearch(element_cli::SearchOptions),
     /// Validate every record of an SDF file; exit 1 if any record is rejected.
     Validate(sdf_validate_cli::ValidateArgs),
     /// Inspect or rewrite one bounded format-specific record without graph projection.
