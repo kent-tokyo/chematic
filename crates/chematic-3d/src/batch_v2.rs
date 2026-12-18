@@ -81,6 +81,7 @@ mod tests {
         for ((mol, a), b) in molecules.iter().zip(serial).zip(parallel) {
             let a = a.unwrap();
             let b = b.unwrap();
+            assert!(a.ensemble.conformer_count() > 0);
             assert_eq!(a.ensemble.conformer_count(), b.ensemble.conformer_count());
             for i in 0..a.ensemble.conformer_count() {
                 for atom in 0..mol.atom_count() {
