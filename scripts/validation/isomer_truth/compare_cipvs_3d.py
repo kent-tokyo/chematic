@@ -25,13 +25,18 @@ def main():
     baseline, candidate = read(args.baseline), read(args.candidate)
     if not baseline or baseline.keys() != candidate.keys():
         parser.error("inputs must have the same nonempty set of molecule/order keys")
-    transitions = collections.Counter((baseline[key]["outcome"], candidate[key]["outcome"]) for key in baseline)
+    unavailable = {"timeout", "worker_error", "excluded_input", "excluded"}
+    compared = [key for key in baseline if baseline[key]["outcome"] not in unavailable
+                and candidate[key]["outcome"] not in unavailable]
+    transitions = collections.Counter((baseline[key]["outcome"], candidate[key]["outcome"]) for key in compared)
     result = {
         "count": len(baseline),
+        "compared": len(compared),
+        "incomparable": len(baseline) - len(compared),
         "baseline_outcomes": dict(collections.Counter(row["outcome"] for row in baseline.values())),
         "candidate_outcomes": dict(collections.Counter(row["outcome"] for row in candidate.values())),
         "transitions": {f"{a} -> {b}": n for (a, b), n in sorted(transitions.items())},
-        "changes": [{"id": key[0], "order": key[1], "baseline": baseline[key]["outcome"], "candidate": candidate[key]["outcome"]} for key in sorted(baseline) if baseline[key]["outcome"] != candidate[key]["outcome"]],
+        "changes": [{"id": key[0], "order": key[1], "baseline": baseline[key]["outcome"], "candidate": candidate[key]["outcome"]} for key in sorted(compared) if baseline[key]["outcome"] != candidate[key]["outcome"]],
     }
     print(json.dumps(result, indent=2))
 
