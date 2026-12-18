@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 /// Number of tools this server exposes. A single source of truth so
 /// registry-invariant tests (`exactly N unique names`, negative controls
 /// for "duplicate a tool name" / "remove a tool") never hardcode `20` twice.
-pub const TOOL_COUNT: usize = 24;
+pub const TOOL_COUNT: usize = 25;
 
 pub fn list_tools() -> Value {
     let tools = vec![
@@ -24,6 +24,7 @@ pub fn list_tools() -> Value {
         find_mcs_schema(),
         find_mcs_checked_schema(),
         generate_3d_schema(),
+        generate_3d_batch_schema(),
         pains_check_schema(),
         brenk_check_schema(),
         sa_score_schema(),
@@ -511,6 +512,39 @@ fn generate_3d_schema() -> Value {
                     }
                 }
     )
+}
+
+fn generate_3d_batch_schema() -> Value {
+    json!({
+        "name": "generate_3d_batch",
+        "description": "Generate bounded 3D conformer ensembles for SMILES; reports individual failures and attempt diagnostics.",
+        "inputSchema": {
+            "type":"object", "additionalProperties":false,
+            "properties": {
+                "smiles": {"type":"array", "minItems":1, "maxItems":16,
+                    "items":{"type":"string", "minLength":1, "maxLength":4096}},
+                "conformers": {"type":"integer", "minimum":1, "maximum":10},
+                "threads": {"type":"integer", "minimum":1, "maximum":4},
+                "seed": {"type":"integer", "minimum":0, "maximum":4294967295_u64},
+                "prune_rms": {"type":"number", "minimum":0, "maximum":10},
+                "optimize": {"type":"string", "enum":["none", "mmff94", "uff", "mmff94_uff_fallback"]},
+                "add_hydrogens": {"type":"boolean"}
+            }, "required":["smiles"]
+        },
+        "outputSchema": {
+            "type":"object", "additionalProperties":false,
+            "properties": {"results": {"type":"array", "items": {
+                "type":"object", "properties": {
+                    "smiles":{"type":"string"}, "status":{"type":"string", "enum":["ok","error","no_conformers"]},
+                    "stage":{"type":"string"}, "error":{"type":"string"},
+                    "atom_symbols":{"type":"array", "items":{"type":"string"}},
+                    "conformers_angstrom":{"type":"array", "items":{"type":"array", "items":{"type":"array", "minItems":3, "maxItems":3, "items":{"type":"number"}}}},
+                    "attempts":{"type":"array", "items":{"type":"object"}},
+                    "termination":{"type":"string"}, "mixed_force_field":{"type":"boolean"}
+                }, "required":["smiles","status"], "additionalProperties":false
+            }}}, "required":["results"]
+        }
+    })
 }
 
 fn pains_check_schema() -> Value {

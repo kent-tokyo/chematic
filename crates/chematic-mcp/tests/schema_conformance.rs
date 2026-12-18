@@ -172,6 +172,10 @@ fn sample_arguments() -> Vec<(&'static str, Value)> {
             json!({ "smiles_list": ["c1ccccc1", "c1ccccc1O"] }),
         ),
         ("generate_3d", json!({ "smiles": "CCO" })),
+        (
+            "generate_3d_batch",
+            json!({ "smiles": ["CCO", "C1CC"], "conformers": 1 }),
+        ),
         ("pains_check", json!({ "smiles": "CCO" })),
         ("brenk_check", json!({ "smiles": "CCO" })),
         ("sa_score", json!({ "smiles": "CCO" })),
@@ -478,4 +482,66 @@ fn negative_control_deeply_nested_request_is_detected() {
     let deep = "[".repeat(200) + &"]".repeat(200);
     let resp = chematic_mcp::handle_line(&deep).unwrap();
     assert_eq!(resp["error"]["code"], -32600);
+}
+
+#[test]
+fn batch_conformer_tool_isolates_failures_and_is_reproducible_across_threads() {
+    let args = json!({"smiles":["CCO", "C1CC", "O"], "conformers":2, "seed":42, "threads":1});
+    let serial = call_tool_modern("generate_3d_batch", args.clone());
+    let parallel = call_tool_modern(
+        "generate_3d_batch",
+        json!({"smiles":["CCO", "C1CC", "O"], "conformers":2, "seed":42, "threads":2}),
+    );
+    assert!(serial.get("error").is_none(), "{serial}");
+    let values = &serial["result"]["structuredContent"];
+    assert_eq!(values, &parallel["result"]["structuredContent"]);
+    assert_eq!(values["results"][0]["status"], "ok");
+    assert_eq!(
+        values["results"][0]["atom_symbols"]
+            .as_array()
+            .unwrap()
+            .len(),
+        9
+    );
+    assert_eq!(
+        values["results"][0]["conformers_angstrom"][0]
+            .as_array()
+            .unwrap()
+            .len(),
+        9
+    );
+    assert_eq!(values["results"][1]["status"], "error");
+    assert_eq!(values["results"][1]["stage"], "parse");
+    assert_eq!(values["results"][2]["status"], "ok");
+    let list = modern_tools_list();
+    let schema = &list["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|x| x["name"] == "generate_3d_batch")
+        .unwrap()["outputSchema"];
+    jsonschema::validator_for(schema)
+        .unwrap()
+        .validate(values)
+        .unwrap();
+    let invalid = call_tool_modern("generate_3d_batch", json!({"smiles":["CC"],"threads":0}));
+    assert_eq!(invalid["error"]["code"], -32602);
+}
+
+#[test]
+fn batch_conformer_tool_supports_optimization_and_isolates_size_limits() {
+    let too_large = "C".repeat(129);
+    let response = call_tool_modern(
+        "generate_3d_batch",
+        json!({
+            "smiles":[too_large, "CCO"], "conformers":1, "optimize":"mmff94_uff_fallback"
+        }),
+    );
+    let rows = &response["result"]["structuredContent"]["results"];
+    assert_eq!(rows[0]["status"], "error");
+    assert_eq!(rows[0]["stage"], "parse");
+    assert_eq!(rows[1]["status"], "ok");
+    assert_eq!(rows[1]["attempts"][0]["status"], "success");
+    assert_ne!(rows[1]["attempts"][0]["force_field"], "none");
+    assert!(rows[1]["attempts"][0]["energy"].is_number());
 }

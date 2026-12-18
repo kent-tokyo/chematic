@@ -101,18 +101,29 @@ curl -s http://127.0.0.1:3000/mcp \
 | Filters | `pains_check`, `brenk_check` |
 | ADMET | `admet_profile`, `boiled_egg` |
 | Search | `ecfp4`, `tanimoto`, `smarts_match`, `explain_smarts`, `compare_smarts`, `find_mcs`, `find_mcs_checked` |
-| 3D | `generate_3d` |
+| 3D | `generate_3d`, `generate_3d_batch` |
 | Reactions | `retrosynthesis` |
 | Formats and LLM context | `smiles_to_moljson`, `moljson_to_smiles`, `representation_router`, `molecule_context_pack` |
 
 The registry in `src/tools.rs` is the source of truth.
+
+`generate_3d_batch` accepts an array of 1–16 SMILES and optional `conformers`
+(1–10, default 1), `threads` (1–4), `seed`, `prune_rms`, `add_hydrogens`, and
+`optimize` (`none`, `mmff94`, `uff`, or `mmff94_uff_fallback`). It returns
+ordered per-input outcomes, atom symbols, coordinates in Å and per-attempt
+force-field, energy and pruning diagnostics. Parse or size failures affect only
+their input; `no_conformers` means no attempt produced a retained structure.
+The tool checks at most 128 atoms before and 256 atoms after adding hydrogens.
+Results above 300,000 serialized bytes return an output-limit error; request a
+smaller batch. The batch runs locally and does not call a remote service. A
+fixed seed is reproducible on the same environment across worker counts.
 
 ## Network and privacy
 
 `name_to_smiles` and `resolve_compound` send the supplied name or identifier
 to the public PubChem REST API over HTTPS (30-second timeout, at most four
 requests per second per server process, User-Agent `chematic-resolver/<version>`
-only). The other 22 tools do not perform network I/O. Do not use either tool
+only). The other 23 tools do not perform network I/O. Do not use either tool
 for a proprietary name or structure unless that external disclosure is
 acceptable.
 
