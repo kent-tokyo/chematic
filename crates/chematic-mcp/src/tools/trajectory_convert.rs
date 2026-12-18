@@ -2,7 +2,7 @@
 use super::ToolCallError;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use chematic_trajectory::bytes_io::{
-    LostFrameMetadata, TrajectoryFormat, TrajectoryLimits, TrajectoryWriteSettings,
+    LostFrameMetadata, MetadataLoss, TrajectoryFormat, TrajectoryLimits, TrajectoryWriteSettings,
     metadata_losses, read_frames, write_frames,
 };
 use chematic_trajectory::dcd::CellAngles;
@@ -37,19 +37,7 @@ pub(super) fn run(args: &Value) -> Result<Value, ToolCallError> {
         TrajectoryFormat::Trr => "trr",
         TrajectoryFormat::Dcd => "dcd",
     };
-    let input_format = match args.get("input_format") {
-        None => TrajectoryFormat::detect(&bytes).ok_or_else(|| {
-            ToolCallError::domain("UNKNOWN_FORMAT", "could not detect input format")
-        })?,
-        Some(v) => match v.as_str() {
-            Some("auto") => TrajectoryFormat::detect(&bytes).ok_or_else(|| {
-                ToolCallError::domain("UNKNOWN_FORMAT", "could not detect input format")
-            })?,
-            Some(s) => TrajectoryFormat::parse(s)
-                .ok_or_else(|| ToolCallError::invalid_args("unknown input_format"))?,
-            None => return Err(ToolCallError::invalid_args("input_format must be a string")),
-        },
-    };
+    let input_format = input_format(args.get("input_format"), &bytes)?;
     let output_format = args
         .get("output_format")
         .and_then(Value::as_str)
@@ -89,7 +77,11 @@ pub(super) fn run(args: &Value) -> Result<Value, ToolCallError> {
     }
     let losses = metadata_losses(&frames, output_format);
     if !losses.is_empty() && !allow_loss {
-        return Err(ToolCallError::Domain {code:"METADATA_LOSS",message:"conversion would omit per-frame metadata; set allow_metadata_loss to acknowledge it".into(),details:json!({"metadata_losses":losses.iter().map(|loss| json!({"frame_index":loss.frame_index,"field":match loss.field {LostFrameMetadata::Step=>"step",LostFrameMetadata::Time=>"time"}})).collect::<Vec<_>>()})});
+        return Err(ToolCallError::Domain {
+            code: "METADATA_LOSS",
+            message: "conversion would omit per-frame metadata; set allow_metadata_loss to acknowledge it".into(),
+            details: json!({"metadata_losses": loss_details(&losses)}),
+        });
     }
     let settings = TrajectoryWriteSettings {
         trr_double: double,
@@ -103,7 +95,41 @@ pub(super) fn run(args: &Value) -> Result<Value, ToolCallError> {
         TrajectoryFormat::Trr => "TRR float32",
         TrajectoryFormat::Dcd => "DCD float32; cell encoded as lengths and angles",
     };
-    Ok(
-        json!({"input_format":name(input_format),"output_format":name(output_format),"data_base64":STANDARD.encode(out),"frames":frames.len(),"atoms":frames[0].positions.len(),"metadata_losses":losses.iter().map(|loss|json!({"frame_index":loss.frame_index,"field":match loss.field {LostFrameMetadata::Step=>"step",LostFrameMetadata::Time=>"time"}})).collect::<Vec<_>>(),"precision":precision}),
-    )
+    Ok(json!({
+        "input_format": name(input_format),
+        "output_format": name(output_format),
+        "data_base64": STANDARD.encode(out),
+        "frames": frames.len(),
+        "atoms": frames[0].positions.len(),
+        "metadata_losses": loss_details(&losses),
+        "precision": precision,
+    }))
+}
+
+fn input_format(value: Option<&Value>, bytes: &[u8]) -> Result<TrajectoryFormat, ToolCallError> {
+    let name = match value {
+        None => "auto",
+        Some(value) => value
+            .as_str()
+            .ok_or_else(|| ToolCallError::invalid_args("input_format must be a string"))?,
+    };
+    if name == "auto" {
+        return TrajectoryFormat::detect(bytes).ok_or_else(|| {
+            ToolCallError::domain("UNKNOWN_FORMAT", "could not detect input format")
+        });
+    }
+    TrajectoryFormat::parse(name).ok_or_else(|| ToolCallError::invalid_args("unknown input_format"))
+}
+
+fn loss_details(losses: &[MetadataLoss]) -> Vec<Value> {
+    losses
+        .iter()
+        .map(|loss| {
+            let field = match loss.field {
+                LostFrameMetadata::Step => "step",
+                LostFrameMetadata::Time => "time",
+            };
+            json!({"frame_index": loss.frame_index, "field": field})
+        })
+        .collect()
 }
