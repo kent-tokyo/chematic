@@ -74,6 +74,20 @@ fn mmff_rings(mol: &Molecule) -> Vec<Vec<AtomIdx>> {
 pub fn assign_mmff94_numeric_types_with_view(
     mol: &Molecule,
 ) -> Result<(Vec<u8>, Molecule), NumericTypeError> {
+    assign_mmff94_types(mol, true)
+}
+
+/// Type the graph as RDKit does for the explicitly RDKit-compatible API.
+pub(crate) fn assign_rdkit_mmff94_numeric_types_with_view(
+    mol: &Molecule,
+) -> Result<(Vec<u8>, Molecule), NumericTypeError> {
+    assign_mmff94_types(mol, false)
+}
+
+fn assign_mmff94_types(
+    mol: &Molecule,
+    correct_bond_orders: bool,
+) -> Result<(Vec<u8>, Molecule), NumericTypeError> {
     let n = mol.atom_count();
     let mut types = vec![0u8; n];
     // RDKit 2026.09 consumes relevant cycles. Their order also affects its
@@ -90,7 +104,7 @@ pub fn assign_mmff94_numeric_types_with_view(
     // `assign_*_type`/`aromatic_*_type` function's existing `atom.aromatic`
     // and `BondOrder::Aromatic` checks stay correct for MMFF94 purposes
     // without needing their own signatures changed.
-    let mmff_mol = compute_mmff94_aromatic_view(mol, &rings)?;
+    let mmff_mol = mmff94_aromatic_view(mol, &rings, correct_bond_orders)?;
 
     for (i, ty) in types.iter_mut().enumerate().take(n) {
         let idx = AtomIdx(i as u32);

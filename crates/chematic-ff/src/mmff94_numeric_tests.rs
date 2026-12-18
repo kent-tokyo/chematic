@@ -37,7 +37,12 @@ mod tests {
     fn tropone_uses_conjugated_single_parameters_next_to_its_carbonyl() {
         let tropone = parse("O=C1C=CC=CC=C1").unwrap();
         let (types, view) = assign_mmff94_numeric_types_with_view(&tropone).unwrap();
+        let (_, rdkit_view) = assign_rdkit_mmff94_numeric_types_with_view(&tropone).unwrap();
         for neighbor in [2, 7] {
+            let (_, rdkit_bond) = rdkit_view
+                .bond_between(AtomIdx(1), AtomIdx(neighbor))
+                .unwrap();
+            assert_eq!(rdkit_bond.order, BondOrder::Aromatic);
             let (_, bond) = view.bond_between(AtomIdx(1), AtomIdx(neighbor)).unwrap();
             assert_eq!(bond.order, BondOrder::Single);
             assert_eq!(
