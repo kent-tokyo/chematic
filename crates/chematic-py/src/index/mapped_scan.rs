@@ -1,0 +1,136 @@
+//! Bounded native scans of copied chunks from the Python mapped snapshot.
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
+use std::cmp::Ordering;
+use std::collections::BinaryHeap;
+
+#[derive(Clone, Copy, Debug)]
+struct Hit {
+    score: f64,
+    id: usize,
+}
+impl PartialEq for Hit {
+    fn eq(&self, other: &Self) -> bool {
+        self.score == other.score && self.id == other.id
+    }
+}
+impl Eq for Hit {}
+impl PartialOrd for Hit {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+impl Ord for Hit {
+    // The worst hit is on top: lower score, then larger input ID.
+    fn cmp(&self, other: &Self) -> Ordering {
+        other
+            .score
+            .total_cmp(&self.score)
+            .then(self.id.cmp(&other.id))
+    }
+}
+
+/// Search a bounded contiguous chunk of already-verified core records.
+/// The bytes are immutable copies owned by Python, so scanning can release
+/// the GIL without relying on the lifetime of a mutable external file.
+#[pyfunction]
+#[pyo3(name = "_scan_mapped_chunk")]
+fn scan_chunk(
+    py: Python<'_>,
+    query: &[u8],
+    records: &[u8],
+    count: usize,
+    portable: bool,
+    threshold: f64,
+    limit: usize,
+) -> PyResult<Vec<(usize, f64)>> {
+    if query.len() != 256 || !threshold.is_finite() || !(0.0..=1.0).contains(&threshold) {
+        return Err(PyValueError::new_err("invalid fingerprint or threshold"));
+    }
+    py.detach(|| scan(query, records, count, portable, threshold, limit))
+        .map_err(PyValueError::new_err)
+}
+
+fn scan(
+    query: &[u8],
+    records: &[u8],
+    count: usize,
+    portable: bool,
+    threshold: f64,
+    limit: usize,
+) -> Result<Vec<(usize, f64)>, &'static str> {
+    let query_count = crate::fingerprint_similarity::popcount(query);
+    let mut heap: BinaryHeap<Hit> = BinaryHeap::new();
+    let mut pos = 0usize;
+    for id in 0..count {
+        let (intersection, fp_count) = if portable {
+            let tag = *records.get(pos).ok_or("truncated fingerprint")?;
+            pos += 1;
+            match tag {
+                0 => dense(query, records, &mut pos)?,
+                1 => {
+                    let n = usize::from(*records.get(pos).ok_or("truncated fingerprint")?);
+                    pos += 1;
+                    if n > 127 {
+                        return Err("invalid sparse fingerprint length");
+                    }
+                    let end = pos.checked_add(n * 2).ok_or("invalid fingerprint length")?;
+                    let bits = records.get(pos..end).ok_or("truncated fingerprint")?;
+                    let mut previous = None;
+                    let mut intersection = 0u64;
+                    for chunk in bits.chunks_exact(2) {
+                        let bit = usize::from(u16::from_le_bytes([chunk[0], chunk[1]]));
+                        if bit >= 2048 || previous.is_some_and(|p| bit <= p) {
+                            return Err("invalid sparse fingerprint position");
+                        }
+                        previous = Some(bit);
+                        intersection += u64::from((query[bit / 8] >> (bit % 8)) & 1);
+                    }
+                    pos = end;
+                    (intersection, n as u64)
+                }
+                _ => return Err("unknown fingerprint encoding"),
+            }
+        } else {
+            dense(query, records, &mut pos)?
+        };
+        let union = query_count + fp_count - intersection;
+        let score = if union == 0 {
+            1.0
+        } else {
+            intersection as f64 / union as f64
+        };
+        if score >= threshold && limit != 0 {
+            let hit = Hit { score, id };
+            if heap.len() < limit {
+                heap.push(hit);
+            } else if heap.peek().is_some_and(|worst| hit < *worst) {
+                heap.pop();
+                heap.push(hit);
+            }
+        }
+    }
+    if pos != records.len() {
+        return Err("trailing fingerprint bytes");
+    }
+    Ok(heap.into_iter().map(|hit| (hit.id, hit.score)).collect())
+}
+
+fn dense(query: &[u8], records: &[u8], pos: &mut usize) -> Result<(u64, u64), &'static str> {
+    let end = pos.checked_add(256).ok_or("invalid fingerprint length")?;
+    let bytes = records.get(*pos..end).ok_or("truncated fingerprint")?;
+    *pos = end;
+    let mut both = 0u64;
+    let mut population = 0u64;
+    for (a, b) in query.chunks_exact(8).zip(bytes.chunks_exact(8)) {
+        let q = u64::from_le_bytes(a.try_into().expect("eight-byte chunk"));
+        let fp = u64::from_le_bytes(b.try_into().expect("eight-byte chunk"));
+        both += u64::from((q & fp).count_ones());
+        population += u64::from(fp.count_ones());
+    }
+    Ok((both, population))
+}
+
+pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_function(wrap_pyfunction!(scan_chunk, m)?)
+}

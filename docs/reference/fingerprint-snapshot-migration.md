@@ -278,8 +278,10 @@ ECFP6, chiral ECFP4, FCFP4, MACCS, topological path and RDKit ECFP4.
 The caller is responsible for supplying a query fingerprint in the right
 profile: packed bytes do not identify their algorithm.
 
-This is a Python full scan, not the optimized Rust search, and may be slow.
-It requires temporary disk space equal to the input size, up to eight bytes
+This is a full scan, not the optimized in-memory index: Python copies chunks
+of at most 4,096 records into Rust, which scores each chunk without holding
+the GIL. Python merges the per-chunk top-k results. It requires temporary
+disk space equal to the input size, up to eight bytes
 per portable fingerprint for offsets and eight bytes per Python-envelope
 entry for its original row ID. Envelope metadata is parsed in memory and
 limited by `max_metadata_bytes` (64 MiB by default). No 10-million-entry

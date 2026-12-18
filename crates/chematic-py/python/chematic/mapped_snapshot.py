@@ -1,8 +1,9 @@
 """Experimental read-only mapped search for fingerprint snapshots.
 
 A private temporary copy is verified before use; the source is never mapped
-because an external truncation of a mapped file can crash the process. This
-reference scanner runs in Python and is not the optimized in-memory index.
+because an external truncation of a mapped file can crash the process. Search
+uses bounded copies passed to native Rust; it is not the optimized in-memory
+index.
 """
 
 from array import array
@@ -13,6 +14,7 @@ import json
 import math
 import mmap
 import tempfile
+from .chematic import _scan_mapped_chunk
 
 
 _PORTABLE_EPOCH = 0x00010309
@@ -144,6 +146,7 @@ class MappedSnapshot:
             self.count = int.from_bytes(data[pos:pos + 8], "little")
             self.profile = profile
             self._offset = pos + 8
+            self._records_end = end - 32
             if self.count > max_entries:
                 raise ValueError("snapshot entry count exceeds limit")
             if metadata is not None:
@@ -222,7 +225,8 @@ class MappedSnapshot:
         """Return ``(input_id, score)`` ordered by score then ID.
 
         Query bytes must be a packed 2048-bit fingerprint of the same profile.
-        This Python reference scans every record, with a heap bounded by limit.
+        This scan visits every record, copies at most 4096 records at a time,
+        and keeps a heap bounded by limit.
         """
         if self._map is None:
             raise ValueError("snapshot is closed")
@@ -234,31 +238,20 @@ class MappedSnapshot:
             raise ValueError("limit must be a nonnegative integer")
         if not limit:
             return []
-        q = int.from_bytes(query, "little")
-        q_count = q.bit_count()
         heap = []
-        for i in range(self.count):
+        for first in range(0, self.count, 4096):
+            last = min(first + 4096, self.count)
             if self._offsets is None:
-                start = self._offset + i * 256
-                fp = int.from_bytes(self._map[start:start + 256], "little")
-                intersection = (q & fp).bit_count()
-                count = fp.bit_count()
+                start = self._offset + first * 256
+                end = self._offset + last * 256
             else:
-                start = self._offsets[i]
-                if self._map[start] == 0:
-                    fp = int.from_bytes(self._map[start + 1:start + 257], "little")
-                    intersection = (q & fp).bit_count()
-                    count = fp.bit_count()
-                else:
-                    count = self._map[start + 1]
-                    intersection = 0
-                    for pos in range(start + 2, start + 2 + count * 2, 2):
-                        bit = int.from_bytes(self._map[pos:pos + 2], "little")
-                        intersection += (query[bit // 8] >> (bit % 8)) & 1
-            union = q_count + count - intersection
-            score = intersection / union if union else 1.0
-            if score >= threshold:
-                item = (score, -i)
+                start = self._offsets[first]
+                end = self._offsets[last] if last < self.count else self._records_end
+            cutoff = max(threshold, heap[0][0]) if len(heap) == limit else threshold
+            for local_id, score in _scan_mapped_chunk(
+                    query, self._map[start:end], last - first,
+                    self._offsets is not None, cutoff, limit):
+                item = (score, -(first + local_id))
                 if len(heap) < limit:
                     heapq.heappush(heap, item)
                 elif item > heap[0]:

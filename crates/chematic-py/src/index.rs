@@ -2,6 +2,7 @@ mod compact_strings;
 mod dedup_smiles;
 mod index_snapshot;
 mod lazy_smiles;
+mod mapped_scan;
 
 use compact_strings::CompactStrings;
 use lazy_smiles::SmilesStorage;
@@ -548,5 +549,6 @@ impl PyPreparedFingerprintIndex {
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PySimilarityIndex>()?;
     m.add_class::<PyPreparedFingerprintIndex>()?;
+    mapped_scan::register(m)?;
     Ok(())
 }

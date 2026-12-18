@@ -191,3 +191,30 @@ def test_portable_reference_scan_matches_integer_bruteforce(tmp_path):
                 for limit in (1, 10, len(counts)):
                     assert mapped.search(query.to_bytes(256, "little"), threshold=threshold,
                                          limit=limit) == expected[:limit]
+
+
+@pytest.mark.parametrize("portable", [False, True])
+def test_native_scan_matches_across_chunk_boundaries_and_ties(tmp_path, portable):
+    rows = ["C", "O", "CCO"] * 3000
+    rows[4095] = "not a SMILES[["
+    index = chematic.PreparedFingerprintIndex.from_smiles(rows, fp="ecfp4")
+    path = tmp_path / "chunks.idx"
+    index.save_snapshot(path, portable=portable)
+    with MappedSnapshot(path, version=chematic.__version__, profile=0, max_entries=len(rows)) as mapped:
+        for smiles in ["C", "CCO"]:
+            query = chematic.from_smiles(smiles).ecfp4()
+            for threshold in (0.0, 0.7, 1.0):
+                for limit in (1, 10, 5000):
+                    assert mapped.search(query, threshold=threshold, limit=limit) == (
+                        index.search_threshold(smiles, threshold, k=limit))
+
+
+def test_native_chunk_scanner_rejects_invalid_records():
+    from chematic.chematic import _scan_mapped_chunk
+
+    for records, count, portable in [
+        (bytes(255), 1, False), (bytes(257), 1, False), (b"\x02", 1, True),
+        (b"\x01\x02\x01\x00\x01\x00", 1, True),
+    ]:
+        with pytest.raises(ValueError):
+            _scan_mapped_chunk(bytes(256), records, count, portable, 0.5, 10)
