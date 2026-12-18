@@ -88,6 +88,8 @@ mod trajectory;
 mod trajectory_io;
 #[cfg(feature = "trajectory")]
 mod trajectory_stream;
+#[cfg(feature = "trajectory")]
+mod trr_raw;
 mod volumetric;
 
 mod bulk;
@@ -314,6 +316,8 @@ fn register_structure_analysis(m: &Bound<'_, PyModule>) -> PyResult<()> {
     trajectory_io::register(m)?;
     #[cfg(feature = "trajectory")]
     trajectory_stream::register(m)?;
+    #[cfg(feature = "trajectory")]
+    trr_raw::register(m)?;
     Ok(())
 }
 

@@ -172,6 +172,7 @@ pub struct TrrReader<R> {
     max_frames: usize,
     frames: usize,
     atom_count: Option<usize>,
+    last_precision_bytes: Option<usize>,
     done: bool,
 }
 impl<R: Read> TrrReader<R> {
@@ -182,12 +183,18 @@ impl<R: Read> TrrReader<R> {
             max_frames,
             frames: 0,
             atom_count: None,
+            last_precision_bytes: None,
             done: false,
         }
     }
     /// Number of bytes consumed since construction.
     pub fn consumed(&self) -> u64 {
         self.xdr.consumed()
+    }
+    /// Width of real numbers in the last successfully read frame: 4 or 8.
+    /// Before the first frame, this returns `None`.
+    pub fn last_precision_bytes(&self) -> Option<usize> {
+        self.last_precision_bytes
     }
     fn header(&mut self, magic: i32) -> Result<([usize; 10], usize, usize), TrrError> {
         if magic != 1993 {
@@ -250,6 +257,7 @@ impl<R: Read> TrrReader<R> {
         let velocities = block(if sizes[8] == 0 { 0 } else { atoms }, 10.)?;
         let forces = block(if sizes[9] == 0 { 0 } else { atoms }, 1.)?;
         self.atom_count = Some(atoms);
+        self.last_precision_bytes = Some(width);
         Ok(TrrFrame {
             positions,
             velocities,
