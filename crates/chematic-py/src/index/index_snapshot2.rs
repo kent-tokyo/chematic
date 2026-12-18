@@ -269,6 +269,7 @@ pub(super) fn load(
             expanded_limit: limit,
             digest: metadata.smiles_digest,
             cached: OnceLock::new(),
+            expanded: OnceLock::new(),
         },
     })
 }

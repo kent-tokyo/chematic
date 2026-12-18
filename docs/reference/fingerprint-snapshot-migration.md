@@ -78,6 +78,9 @@ search and input mappings are unchanged. SMILES integrity and dictionary IDs
 are checked on first access, and both encoded metadata and expanded SMILES text
 are bounded by `max_metadata_bytes`. Deduplication needs additional memory to
 build its dictionary and may not save space for mostly unique short strings.
+After loading CHPYIDX3, `get_smiles` caches the verified dictionary and its
+row IDs without expanding repeated strings. Saving the index again expands
+the rows and caches that expansion; this can require substantially more memory.
 
 Rust callers can convert a CHFPIDX1 stream from the current crate version using
 `chematic_fp::search::migrate_legacy_snapshot(input, output, max_entries)`.

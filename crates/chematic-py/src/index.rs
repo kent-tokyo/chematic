@@ -522,8 +522,7 @@ impl PyPreparedFingerprintIndex {
     /// Return the valid SMILES stored by the index, in compact index order.
     fn get_smiles(&self, index: usize) -> PyResult<&str> {
         self.smiles
-            .rows()?
-            .get(index)
+            .get(index)?
             .ok_or_else(|| PyValueError::new_err(format!("index {index} out of range")))
     }
 

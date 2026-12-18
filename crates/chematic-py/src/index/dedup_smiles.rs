@@ -54,7 +54,33 @@ impl<'a> Dictionary<'a> {
     }
 }
 
-pub(super) fn decode(data: &[u8], count: usize, limit: usize) -> Result<CompactStrings, String> {
+/// A verified dictionary and row map. Keep repeated strings once on reads;
+/// only writers that need the expanded sequence materialize every row.
+pub(super) struct DecodedDictionary {
+    unique: CompactStrings,
+    ids: Vec<u32>,
+}
+
+impl DecodedDictionary {
+    pub(super) fn get(&self, index: usize) -> Option<&str> {
+        self.unique.get(*self.ids.get(index)? as usize)
+    }
+
+    pub(super) fn expand(&self) -> Result<CompactStrings, String> {
+        let mut rows = CompactStrings::default();
+        for &id in &self.ids {
+            rows.try_push(
+                self.unique
+                    .get(id as usize)
+                    .ok_or("SMILES dictionary ID out of range")?,
+            )?;
+        }
+        rows.shrink_to_fit();
+        Ok(rows)
+    }
+}
+
+pub(super) fn decode(data: &[u8], count: usize, limit: usize) -> Result<DecodedDictionary, String> {
     fn u32_at(data: &[u8], pos: &mut usize) -> Result<u32, String> {
         let end = pos.checked_add(4).ok_or("dictionary offset overflow")?;
         let bytes = data.get(*pos..end).ok_or("truncated SMILES dictionary")?;
@@ -72,22 +98,21 @@ pub(super) fn decode(data: &[u8], count: usize, limit: usize) -> Result<CompactS
     if unique_count > count || unique_count > available / 4 {
         return Err("SMILES dictionary count exceeds rows or data".into());
     }
-    let mut unique = Vec::new();
-    unique
-        .try_reserve_exact(unique_count)
-        .map_err(|_| "cannot allocate SMILES dictionary")?;
+    let mut unique = CompactStrings::default();
     for _ in 0..unique_count {
         let len = u32_at(data, &mut pos)? as usize;
         let end = pos.checked_add(len).ok_or("dictionary offset overflow")?;
         let slice = data.get(pos..end).ok_or("truncated SMILES dictionary")?;
-        unique.push(std::str::from_utf8(slice).map_err(|_| "invalid SMILES UTF-8")?);
+        unique.try_push(std::str::from_utf8(slice).map_err(|_| "invalid SMILES UTF-8")?)?;
         pos = end;
     }
     if data.len().checked_sub(pos) != Some(ids_len) {
         return Err("SMILES ID count differs from index".into());
     }
     let mut expanded = 0usize;
-    let mut rows = CompactStrings::default();
+    let mut ids = Vec::new();
+    ids.try_reserve_exact(count)
+        .map_err(|_| "cannot allocate SMILES IDs")?;
     for _ in 0..count {
         let id = u32_at(data, &mut pos)? as usize;
         let row = unique.get(id).ok_or("SMILES dictionary ID out of range")?;
@@ -95,8 +120,8 @@ pub(super) fn decode(data: &[u8], count: usize, limit: usize) -> Result<CompactS
             .checked_add(row.len())
             .filter(|&n| n <= limit)
             .ok_or("expanded SMILES exceed max_metadata_bytes")?;
-        rows.try_push(row)?;
+        ids.push(u32::try_from(id).map_err(|_| "SMILES dictionary ID out of range")?);
     }
-    rows.shrink_to_fit();
-    Ok(rows)
+    unique.shrink_to_fit();
+    Ok(DecodedDictionary { unique, ids })
 }

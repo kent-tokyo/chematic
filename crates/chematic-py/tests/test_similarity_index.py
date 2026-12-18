@@ -514,3 +514,21 @@ def test_deduplicated_snapshot_empty_index(tmp_path):
     copy = tmp_path / "copy"
     loaded.save_snapshot(copy, portable=True, deduplicate_smiles=True)
     assert copy.read_bytes() == path.read_bytes()
+
+
+def test_deduplicated_random_access_and_resave_to_each_format(tmp_path):
+    rows = ["CCO", "C", "c1ccccc1", "CCO", "N"] * 240
+    index = chematic.PreparedFingerprintIndex.from_smiles(rows)
+    path = tmp_path / "dedup"
+    index.save_snapshot(path, portable=True, deduplicate_smiles=True)
+    restored = chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=len(rows))
+    for i in (len(rows) - 1, 0, 599, 600, 13):
+        assert restored.get_smiles(i) == rows[i]
+    with pytest.raises(ValueError, match="out of range"):
+        restored.get_smiles(len(rows))
+    for portable, dedup in ((False, False), (True, False), (True, True)):
+        out = tmp_path / f"copy-{portable}-{dedup}"
+        restored.save_snapshot(out, portable=portable, deduplicate_smiles=dedup)
+        copy = chematic.PreparedFingerprintIndex.load_snapshot(out, max_entries=len(rows))
+        assert [copy.get_smiles(i) for i in (0, 599, len(rows) - 1)] == [rows[0], rows[599], rows[-1]]
+        assert copy.search_threshold("CCO", .7, k=20) == index.search_threshold("CCO", .7, k=20)
