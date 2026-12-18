@@ -1,6 +1,9 @@
 //! Bounded DCD reader for 32-bit Fortran records without fixed atoms.
 use std::io::{self, Read};
 
+#[path = "dcd_unambiguous.rs"]
+mod unambiguous;
+
 #[derive(Debug)]
 pub enum DcdError {
     Io(io::Error),
@@ -99,6 +102,9 @@ pub enum DcdCellConvention {
     /// matrix with only positive entries and off-diagonals up to 180 is
     /// indistinguishable from degrees and is read as degrees.
     Auto,
+    /// Require all numerically valid interpretations to agree on the cell metric.
+    /// Returns an error if the stored values admit materially different cells.
+    Unambiguous,
 }
 
 impl From<CellAngles> for DcdCellConvention {
@@ -111,13 +117,14 @@ impl From<CellAngles> for DcdCellConvention {
 }
 
 impl DcdCellConvention {
-    /// `"degrees"`, `"cosines"`, `"charmm-matrix"` or `"auto"`.
+    /// `"degrees"`, `"cosines"`, `"charmm-matrix"`, `"auto"` or `"unambiguous"`.
     pub fn parse(name: &str) -> Option<Self> {
         match name {
             "degrees" => Some(Self::Degrees),
             "cosines" => Some(Self::Cosines),
             "charmm-matrix" => Some(Self::CharmmShapeMatrix),
             "auto" => Some(Self::Auto),
+            "unambiguous" => Some(Self::Unambiguous),
             _ => None,
         }
     }
@@ -141,6 +148,9 @@ impl DcdFrame {
         };
         if v.iter().all(|&x| x == 0.0) {
             return Ok(None);
+        }
+        if convention == DcdCellConvention::Unambiguous {
+            return unambiguous::resolve(self).map(Some);
         }
         let convention = match convention {
             DcdCellConvention::Auto if [v[1], v[3], v[4]].iter().all(|x| x.abs() <= 1.0) => {

@@ -56,7 +56,8 @@ fn dict_frame(d: &Bound<'_, PyDict>) -> PyResult<Frame> {
 /// ``"cosines"`` (CHARMM/NAMD and chematic) or ``"degrees"``. Set
 /// ``format="auto"`` to detect XTC, TRR or DCD from the header. Cell
 /// conventions also accept ``"charmm-matrix"`` or heuristic ``"auto"``;
-/// the latter may misclassify ambiguous positive shape matrices.
+/// the latter may misclassify ambiguous positive shape matrices. Use
+/// ``"unambiguous"`` to reject conflicting valid cell interpretations.
 #[pyfunction]
 #[pyo3(signature = (data, format, *, dcd_cell_angles = "cosines"))]
 fn read_trajectory<'py>(
@@ -67,7 +68,7 @@ fn read_trajectory<'py>(
 ) -> PyResult<Vec<Bound<'py, PyDict>>> {
     let angles = DcdCellConvention::parse(dcd_cell_angles).ok_or_else(|| {
         PyValueError::new_err(
-            "dcd_cell_angles must be 'cosines', 'degrees', 'charmm-matrix' or 'auto'",
+            "dcd_cell_angles must be 'cosines', 'degrees', 'charmm-matrix', 'auto' or 'unambiguous'",
         )
     })?;
     let fmt = if format.eq_ignore_ascii_case("auto") {

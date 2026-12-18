@@ -45,7 +45,8 @@ fn format(name: &str) -> Result<TrajectoryFormat, JsValue> {
 /// Read every frame of an XTC, TRR or DCD file; returns a JSON array of
 /// frames. `dcd_cell_angles`: `"cosines"` (CHARMM/NAMD, chematic) or
 /// `"degrees"`, `"charmm-matrix"`, or heuristic `"auto"`. The heuristic can
-/// misclassify an ambiguous positive shape matrix.
+/// misclassify an ambiguous positive shape matrix. `"unambiguous"` rejects
+/// conflicting numerically valid interpretations.
 #[wasm_bindgen]
 pub fn read_trajectory_json(
     data: &[u8],
@@ -53,7 +54,7 @@ pub fn read_trajectory_json(
     dcd_cell_angles: &str,
 ) -> Result<String, JsValue> {
     let angles = DcdCellConvention::parse(dcd_cell_angles).ok_or_else(|| {
-        JsValue::from_str("dcd_cell_angles must be 'cosines', 'degrees', 'charmm-matrix' or 'auto'")
+        JsValue::from_str("dcd_cell_angles must be 'cosines', 'degrees', 'charmm-matrix', 'auto' or 'unambiguous'")
     })?;
     let frames = read_frames_with_convention(data, self::format(format)?, &limits(), angles)
         .map_err(|e| JsValue::from_str(&e))?;

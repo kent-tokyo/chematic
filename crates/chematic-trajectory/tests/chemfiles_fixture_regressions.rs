@@ -52,4 +52,53 @@ fn charmm_matrix_fixture_requires_explicit_convention() {
         }
     }
     assert!(max_difference > 1.0);
+    assert!(matches!(
+        frame.cell_matrix_with(DcdCellConvention::Unambiguous),
+        Err(chematic_trajectory::dcd::DcdError::Invalid(
+            "ambiguous cell convention"
+        ))
+    ));
+}
+
+#[test]
+fn unambiguous_cell_preserves_equivalent_or_unique_interpretations() {
+    use chematic_trajectory::dcd::{DcdError, DcdFrame};
+    let frame = |raw_cell| DcdFrame {
+        positions: vec![],
+        raw_cell,
+    };
+    assert!(
+        frame(None)
+            .cell_matrix_with(DcdCellConvention::Unambiguous)
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        frame(Some([0.0; 6]))
+            .cell_matrix_with(DcdCellConvention::Unambiguous)
+            .unwrap()
+            .is_none()
+    );
+    let orthogonal = frame(Some([30., 0., 31., 0., 0., 32.]));
+    let cell = orthogonal
+        .cell_matrix_with(DcdCellConvention::Unambiguous)
+        .unwrap()
+        .unwrap();
+    assert!((cell[0][0] - 30.0).abs() < 1e-10);
+    let skew = frame(Some([30., -2., 31., 3., 4., 32.]));
+    assert_eq!(
+        skew.cell_matrix_with(DcdCellConvention::Unambiguous)
+            .unwrap(),
+        skew.cell_matrix_with(DcdCellConvention::CharmmShapeMatrix)
+            .unwrap()
+    );
+    let invalid = frame(Some([1., f64::NAN, 2., 0., 0., 3.]));
+    assert!(matches!(
+        invalid.cell_matrix_with(DcdCellConvention::Unambiguous),
+        Err(DcdError::Invalid(_))
+    ));
+    assert_eq!(
+        DcdCellConvention::parse("unambiguous"),
+        Some(DcdCellConvention::Unambiguous)
+    );
 }

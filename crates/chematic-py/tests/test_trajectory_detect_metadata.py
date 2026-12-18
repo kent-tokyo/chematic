@@ -31,3 +31,21 @@ def test_dcd_charmm_cell_in_bytes_api():
     for convention in ('auto', 'charmm-matrix'):
         result = chematic.read_trajectory(data, 'dcd', dcd_cell_angles=convention)
         assert result[0]['cell'] == [[30., -2., 3.], [-2., 31., 4.], [3., 4., 32.]]
+
+
+def test_unambiguous_cell_refuses_real_ambiguous_fixture():
+    from pathlib import Path
+    path = (Path(__file__).resolve().parents[2] / 'chematic-trajectory/tests/fixtures'
+            / 'chemfiles-charmm-matrix.dcd')
+    data = path.read_bytes()
+    assert chematic.read_trajectory(data, 'dcd', dcd_cell_angles='charmm-matrix')
+    with pytest.raises(ValueError, match='ambiguous cell convention'):
+        chematic.read_trajectory(data, 'dcd', dcd_cell_angles='unambiguous')
+    reader = chematic.TrajectoryReader(path, dcd_cell_angles='unambiguous')
+    with pytest.raises(ValueError, match='ambiguous cell convention'):
+        list(reader)
+
+    simple = [{'positions': [[0., 0., 0.]], 'cell': [[30., 0., 0.], [0., 31., 0.], [0., 0., 32.]]}]
+    unambiguous = chematic.read_trajectory(chematic.write_trajectory(simple, 'dcd'), 'dcd',
+                                           dcd_cell_angles='unambiguous')
+    assert len(unambiguous) == 1
