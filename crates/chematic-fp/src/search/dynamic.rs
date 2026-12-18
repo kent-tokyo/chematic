@@ -2,10 +2,10 @@
 //!
 //! Updates are made in memory; snapshots persist the current state but do not
 //! journal changes. Search uses population bounds and retains at most k hits.
-#[path = "dynamic_persistence.rs"]
-mod persistence;
 #[path = "dynamic_delta.rs"]
 mod delta;
+#[path = "dynamic_persistence.rs"]
+mod persistence;
 
 use super::{
     BitVec2048, FpType, HeapHit, Molecule, PreparedFingerprintError, PreparedFingerprintIndex,
@@ -36,6 +36,7 @@ pub struct DynamicFingerprintIndex {
     live: Vec<bool>,
     next_id: usize,
     active: usize,
+    snapshot_digest: std::sync::OnceLock<[u8; 32]>,
 }
 
 /// Work performed by one dynamic-index query. Tombstones are never scored.
@@ -60,6 +61,7 @@ impl DynamicFingerprintIndex {
             live: Vec::new(),
             next_id: 0,
             active: 0,
+            snapshot_digest: std::sync::OnceLock::new(),
         }
     }
     pub fn len(&self) -> usize {
@@ -80,6 +82,7 @@ impl DynamicFingerprintIndex {
             .next_id
             .checked_add(1)
             .ok_or(DynamicIndexError::IdExhausted)?;
+        self.snapshot_digest.take();
         self.index
             .try_push(mol)
             .map_err(DynamicIndexError::Fingerprint)?;
@@ -98,6 +101,7 @@ impl DynamicFingerprintIndex {
         if !self.live[i] {
             return false;
         }
+        self.snapshot_digest.take();
         self.live[i] = false;
         self.active -= 1;
         true
@@ -109,6 +113,7 @@ impl DynamicFingerprintIndex {
         if removed == 0 {
             return 0;
         }
+        self.snapshot_digest.take();
         let mut i = 0usize;
         self.index.fingerprints.retain(|_| {
             let keep = self.live[i];

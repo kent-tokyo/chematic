@@ -70,7 +70,12 @@ impl DynamicFingerprintIndex {
         }
         out.write_all(&portable_size(&self.index)?.to_le_bytes())?;
         self.index.write_portable_snapshot(&mut out)?;
-        out.inner.write_all(&out.hash.finalize())
+        let mut full_hash = out.hash.clone();
+        let checksum = out.hash.finalize();
+        out.inner.write_all(&checksum)?;
+        full_hash.update(checksum);
+        let _ = self.snapshot_digest.set(full_hash.finalize().into());
+        Ok(())
     }
     /// Restore a snapshot after verifying both checksums and all ID invariants.
     /// Limits apply before allocation. Results are withheld on any error.
@@ -141,6 +146,7 @@ impl DynamicFingerprintIndex {
             live,
             next_id,
             active,
+            snapshot_digest: std::sync::OnceLock::new(),
         })
     }
     /// Write and atomically replace a snapshot in its destination directory.

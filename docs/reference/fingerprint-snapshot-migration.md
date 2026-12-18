@@ -218,8 +218,13 @@ corruption but does not authenticate data.
 `save_delta_atomic(&target, path)` publishes a delta by writing and syncing a
 temporary file before replacing the destination. It does not sync the parent
 directory. Callers manage the base and ordered delta files; the stream API
-leaves publication to the caller. Writing hashes and compares the entire in-memory base;
-applying hashes it again, so this is not an O(changes) operation. Deltas
+leaves publication to the caller. A successful snapshot write caches its
+canonical full-file digest, reused for later delta base checks until the index
+changes. A loaded snapshot does not seed this cache: portable input can use a
+different producer version or encoding than the current canonical writer. The
+first base check after load or mutation hashes the full index. Writing a delta
+also compares the full base with the target, so this is not an O(changes)
+operation. Deltas
 validate appends, tombstone deletions and pruning before applying them without
 cloning the fingerprint array. Pruning rebuilds the population buckets and
 reallocation to append can still temporarily increase memory. Delta base identity also

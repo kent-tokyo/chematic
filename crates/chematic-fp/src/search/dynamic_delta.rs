@@ -29,20 +29,15 @@ fn retain_except<T>(values: &mut Vec<T>, positions: &[usize]) {
         !remove
     });
 }
-struct HashSink(Sha256);
-impl Write for HashSink {
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        self.0.update(bytes);
-        Ok(bytes.len())
-    }
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
-}
 fn fingerprint(index: &DynamicFingerprintIndex) -> io::Result<[u8; 32]> {
-    let mut sink = HashSink(Sha256::new());
-    index.write_snapshot(&mut sink)?;
-    Ok(sink.0.finalize().into())
+    if let Some(digest) = index.snapshot_digest.get() {
+        return Ok(*digest);
+    }
+    index.write_snapshot(io::sink())?;
+    Ok(*index
+        .snapshot_digest
+        .get()
+        .expect("successful snapshot caches digest"))
 }
 
 impl DynamicFingerprintIndex {
@@ -364,6 +359,7 @@ impl DynamicFingerprintIndex {
                 new_buckets = Some(buckets);
             }
         }
+        self.snapshot_digest.take();
         if pruned > 0 {
             self.index.popcount_buckets = new_buckets;
         } else if let Some(buckets) = new_buckets {
@@ -392,5 +388,106 @@ impl DynamicFingerprintIndex {
         }
         self.next_id = next;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod digest_cache_tests {
+    use super::*;
+    use crate::search::FpType;
+
+    fn check(index: &DynamicFingerprintIndex) -> [u8; 32] {
+        let digest = fingerprint(index).unwrap();
+        let mut bytes = Vec::new();
+        index.write_snapshot(&mut bytes).unwrap();
+        assert_eq!(digest.as_slice(), Sha256::digest(bytes).as_slice());
+        assert_eq!(index.snapshot_digest.get(), Some(&digest));
+        digest
+    }
+
+    #[test]
+    fn digest_tracks_mutations_clones_reload_and_delta_replay() {
+        let mol = chematic_smiles::parse("CCO").unwrap();
+        let mut base = DynamicFingerprintIndex::new(FpType::Ecfp4);
+        base.try_push(&mol).unwrap();
+        let base_digest = check(&base);
+        let mut target = base.clone();
+        assert_eq!(target.snapshot_digest.get(), Some(&base_digest));
+        target.try_push(&mol).unwrap();
+        assert!(target.snapshot_digest.get().is_none());
+        let appended = check(&target);
+        assert_ne!(base_digest, appended);
+        assert!(target.remove(0));
+        assert!(target.snapshot_digest.get().is_none());
+        let deleted = check(&target);
+        assert_ne!(appended, deleted);
+        assert_eq!(target.compact(), 1);
+        assert!(target.snapshot_digest.get().is_none());
+        assert_ne!(deleted, check(&target));
+        let mut delta = Vec::new();
+        base.write_delta(&target, &mut delta).unwrap();
+        let mut restored = base.clone();
+        restored.apply_delta(delta.as_slice(), 3, 2).unwrap();
+        assert!(restored.snapshot_digest.get().is_none());
+        assert_eq!(check(&restored), check(&target));
+        let mut saved = Vec::new();
+        restored.write_snapshot(&mut saved).unwrap();
+        let reloaded = DynamicFingerprintIndex::read_snapshot(saved.as_slice(), 2).unwrap();
+        // A compatible portable input need not have the canonical encoding
+        // or producer version, so its input hash is not cached as output hash.
+        assert!(reloaded.snapshot_digest.get().is_none());
+        assert_eq!(check(&reloaded), check(&target));
+    }
+
+    #[test]
+    fn failed_snapshot_write_does_not_cache_partial_digest() {
+        struct FailAfter(usize);
+        impl Write for FailAfter {
+            fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+                if self.0 == 0 {
+                    return Err(io::Error::other("intentional write failure"));
+                }
+                let n = self.0.min(bytes.len());
+                self.0 -= n;
+                Ok(n)
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+        let mut bytes = Vec::new();
+        DynamicFingerprintIndex::new(FpType::Ecfp4)
+            .write_snapshot(&mut bytes)
+            .unwrap();
+        for remaining in [0, bytes.len() - 1] {
+            let index = DynamicFingerprintIndex::new(FpType::Ecfp4);
+            assert!(index.write_snapshot(FailAfter(remaining)).is_err());
+            assert!(index.snapshot_digest.get().is_none());
+            check(&index);
+        }
+    }
+
+    #[test]
+    fn compatible_noncanonical_snapshot_is_not_used_as_canonical_identity() {
+        let mol = chematic_smiles::parse("CCO").unwrap();
+        let mut index = DynamicFingerprintIndex::new(FpType::Ecfp4);
+        index.try_push(&mol).unwrap();
+        let mut data = Vec::new();
+        index.write_snapshot(&mut data).unwrap();
+        let size_pos = 24 + 9; // header plus one ID/flag pair
+        let len = u64::from_le_bytes(data[size_pos..size_pos + 8].try_into().unwrap()) as usize;
+        let start = size_pos + 8;
+        let end = start + len;
+        assert_eq!(&data[start..start + 8], b"CHFPIDX2");
+        data[start + 9] = b'9'; // Different producer, same algorithm epoch.
+        let inner = Sha256::digest(&data[start..end - 32]);
+        data[end - 32..end].copy_from_slice(&inner);
+        let outer = Sha256::digest(&data[..end]);
+        data[end..end + 32].copy_from_slice(&outer);
+        let raw_digest = Sha256::digest(&data);
+        let restored = DynamicFingerprintIndex::read_snapshot(data.as_slice(), 1).unwrap();
+        assert!(restored.snapshot_digest.get().is_none());
+        assert_ne!(check(&restored).as_slice(), raw_digest.as_slice());
+        assert_eq!(check(&restored), check(&index));
     }
 }
