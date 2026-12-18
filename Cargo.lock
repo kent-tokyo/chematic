@@ -445,6 +445,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "chematic-elements"
+version = "1.3.9"
+dependencies = [
+ "chematic-core",
+]
+
+[[package]]
 name = "chematic-ewald"
 version = "1.3.9"
 
