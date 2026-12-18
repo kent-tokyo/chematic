@@ -119,3 +119,81 @@ mod tests {
         );
     }
 }
+
+/// Per-input failure before or during ensemble configuration.
+#[derive(Debug)]
+pub enum SmilesBatchError {
+    Parse(String),
+    AtomLimit,
+    Configuration(EnsembleV2ConfigError),
+}
+
+/// Parse SMILES and generate ensembles for valid inputs. Results remain in
+/// input order, including errors. When requested, explicit hydrogens are
+/// appended by `chematic_chem::add_hydrogens`; the resulting ensemble carries
+/// that atom order. Each input is limited to 100,000 bytes, 10,000 atoms and
+/// 20,000 bonds before hydrogen addition, and 10,000 atoms afterwards.
+pub fn embed_smiles_batch_v2(
+    inputs: &[String],
+    config: &EnsembleV2Config,
+    threads: usize,
+    add_hydrogens: bool,
+) -> Result<Vec<Result<EnsembleV2Result, SmilesBatchError>>, BatchError> {
+    let limits = chematic_smiles::SmilesParseLimits {
+        max_input_bytes: 100_000,
+        max_atoms: 10_000,
+        max_bonds: 20_000,
+    };
+    let parsed: Vec<_> = inputs
+        .iter()
+        .map(|text| {
+            let mol = chematic_smiles::parse_with_limits(text, &limits)
+                .map_err(|e| SmilesBatchError::Parse(e.to_string()))?;
+            let mol = if add_hydrogens {
+                chematic_chem::add_hydrogens(&mol)
+            } else {
+                mol
+            };
+            if mol.atom_count() > 10_000 {
+                return Err(SmilesBatchError::AtomLimit);
+            }
+            Ok(mol)
+        })
+        .collect();
+    let molecules: Vec<_> = parsed
+        .iter()
+        .filter_map(|entry| entry.as_ref().ok().cloned())
+        .collect();
+    let mut results = embed_batch_v2(&molecules, config, threads)?.into_iter();
+    Ok(parsed
+        .into_iter()
+        .map(|entry| match entry {
+            Ok(_) => results
+                .next()
+                .expect("one result per parsed molecule")
+                .map_err(SmilesBatchError::Configuration),
+            Err(error) => Err(error),
+        })
+        .collect())
+}
+
+#[cfg(test)]
+mod smiles_batch_tests {
+    use super::*;
+    use crate::{minimize::ForceFieldPolicy, pipeline_v2::PipelineV2Config};
+    #[test]
+    fn preserves_input_order_and_isolates_parse_errors() {
+        let input = vec!["CCO".to_owned(), "C1CC".to_owned(), "O".to_owned()];
+        let config =
+            EnsembleV2Config::new(PipelineV2Config::minimal(ForceFieldPolicy::None), 1, 42);
+        let out = embed_smiles_batch_v2(&input, &config, 2, true).unwrap();
+        assert_eq!(out.len(), 3);
+        assert_eq!(out[0].as_ref().unwrap().ensemble.mol().atom_count(), 9);
+        assert!(matches!(&out[1], Err(SmilesBatchError::Parse(_))));
+        assert_eq!(out[2].as_ref().unwrap().ensemble.mol().atom_count(), 3);
+        assert!(matches!(
+            embed_smiles_batch_v2(&input, &config, 0, true),
+            Err(BatchError::ZeroThreads)
+        ));
+    }
+}

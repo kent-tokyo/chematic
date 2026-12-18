@@ -354,9 +354,65 @@ pub fn conformer_ensemble_batch_v2<'py>(
         .collect()
 }
 
+/// Parse SMILES and generate an ensemble for each valid input. Entries contain
+/// `result` and `atom_symbols` or `error` and `stage`, in input order.
+#[pyfunction]
+#[pyo3(signature = (smiles, config, threads = 1, add_hydrogens = true))]
+pub fn conformer_ensemble_smiles_batch_v2<'py>(
+    py: Python<'py>,
+    smiles: Vec<String>,
+    config: &PyEnsembleV2Config,
+    threads: usize,
+    add_hydrogens: bool,
+) -> PyResult<Vec<Bound<'py, PyDict>>> {
+    use chematic_3d::batch_v2::SmilesBatchError;
+    let config = config.inner.clone();
+    let results = py
+        .detach(move || {
+            chematic_3d::batch_v2::embed_smiles_batch_v2(&smiles, &config, threads, add_hydrogens)
+        })
+        .map_err(|e| PyValueError::new_err(format!("batch executor: {e:?}")))?;
+    results
+        .into_iter()
+        .map(|result| {
+            let entry = PyDict::new(py);
+            match result {
+                Ok(result) => {
+                    let symbols: Vec<_> = result
+                        .ensemble
+                        .mol()
+                        .atoms()
+                        .map(|(_, atom)| atom.element.symbol())
+                        .collect();
+                    entry.set_item("atom_symbols", symbols)?;
+                    entry.set_item("result", ensemble_v2_result_dict(py, &result)?)?;
+                }
+                Err(error) => {
+                    let (stage, message) = match error {
+                        SmilesBatchError::Parse(message) => ("parse", message),
+                        SmilesBatchError::AtomLimit => {
+                            ("hydrogens", "atom limit after adding hydrogens".to_owned())
+                        }
+                        SmilesBatchError::Configuration(error) => {
+                            ("configuration", error.to_string())
+                        }
+                    };
+                    entry.set_item("stage", stage)?;
+                    entry.set_item("error", message)?;
+                }
+            }
+            Ok(entry)
+        })
+        .collect()
+}
+
 /// Register ensemble configuration and batch functions.
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyEnsembleV2Config>()?;
     module.add_function(wrap_pyfunction!(conformer_ensemble_batch_v2, module)?)?;
+    module.add_function(wrap_pyfunction!(
+        conformer_ensemble_smiles_batch_v2,
+        module
+    )?)?;
     Ok(())
 }
