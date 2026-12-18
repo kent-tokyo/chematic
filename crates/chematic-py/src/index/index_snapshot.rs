@@ -47,7 +47,7 @@ pub(super) fn save(
     portable: bool,
 ) -> PyResult<()> {
     if portable {
-        return split::save(index, path, limit);
+        return split::save(index, path, limit, false);
     }
     let metadata = MetadataRef {
         original_indices: &index.original_indices,
@@ -155,17 +155,42 @@ fn read_verified_metadata(
     payload_len: u64,
     meta_len: u64,
 ) -> PyResult<Metadata> {
-    file.seek(SeekFrom::Start(0)).map_err(ioerr)?;
-    let actual = hash_prefix(file, payload_len).map_err(ioerr)?;
+    let remainder = payload_len
+        .checked_sub(16)
+        .and_then(|n| n.checked_sub(meta_len))
+        .ok_or_else(|| invalid("metadata size overflow"))?;
+    file.seek(SeekFrom::Start(16)).map_err(ioerr)?;
+    let size = usize::try_from(meta_len).map_err(|_| invalid("metadata length too large"))?;
+    let mut meta = Vec::new();
+    meta.try_reserve_exact(size)
+        .map_err(|_| invalid("cannot allocate index metadata"))?;
+    meta.resize(size, 0);
+    file.read_exact(&mut meta).map_err(ioerr)?;
+    // Hash the metadata bytes that are actually deserialized, not a separate
+    // reread that might have changed while the file was being processed.
+    let mut hash = Sha256::new();
+    hash.update(MAGIC);
+    hash.update(meta_len.to_le_bytes());
+    hash.update(&meta);
+    {
+        let mut reader = (&mut *file).take(remainder);
+        let mut buf = [0; 64 * 1024];
+        loop {
+            let n = reader.read(&mut buf).map_err(ioerr)?;
+            if n == 0 {
+                break;
+            }
+            hash.update(&buf[..n]);
+        }
+        if reader.limit() != 0 {
+            return Err(invalid("snapshot truncated"));
+        }
+    }
     let mut expected = [0u8; 32];
     file.read_exact(&mut expected).map_err(ioerr)?;
-    if actual != expected {
+    if hash.finalize().as_slice() != expected {
         return Err(invalid("index snapshot checksum mismatch"));
     }
-    file.seek(SeekFrom::Start(16)).map_err(ioerr)?;
-    let meta_len = usize::try_from(meta_len).map_err(|_| invalid("metadata length too large"))?;
-    let mut meta = vec![0; meta_len];
-    file.read_exact(&mut meta).map_err(ioerr)?;
     serde_json::from_slice(&meta).map_err(|e| invalid(&e.to_string()))
 }
 
@@ -240,4 +265,89 @@ pub(super) fn load(
         smiles: SmilesStorage::Ready(metadata.smiles),
         failed_indices: metadata.failed_indices,
     })
+}
+
+/// Rebuild and compare every fingerprint before migrating a CHPYIDX1 file.
+pub(super) fn migrate_legacy(
+    source: &Path,
+    destination: &Path,
+    max_entries: usize,
+    limit: usize,
+) -> PyResult<String> {
+    use chematic_fp::search::{inspect_snapshot_header, verify_legacy_snapshot_against};
+    let mut file = std::fs::File::open(source).map_err(ioerr)?;
+    let file_len = file.metadata().map_err(ioerr)?.len();
+    let mut magic = [0; 8];
+    file.read_exact(&mut magic).map_err(ioerr)?;
+    if &magic != MAGIC {
+        return Err(invalid("expected CHPYIDX1 legacy snapshot"));
+    }
+    let meta_len = read_u64(&mut file).map_err(ioerr)?;
+    if meta_len > limit as u64 {
+        return Err(invalid("index metadata exceeds max_metadata_bytes"));
+    }
+    let length_pos = 16u64
+        .checked_add(meta_len)
+        .ok_or_else(|| invalid("metadata size overflow"))?;
+    if length_pos.checked_add(40).is_none_or(|n| n > file_len) {
+        return Err(invalid("truncated index snapshot"));
+    }
+    file.seek(SeekFrom::Start(length_pos)).map_err(ioerr)?;
+    let snapshot_len = read_u64(&mut file).map_err(ioerr)?;
+    let max_snapshot = (max_entries as u64)
+        .checked_mul(256)
+        .and_then(|n| n.checked_add(305))
+        .ok_or_else(|| invalid("max_entries is too large"))?;
+    if snapshot_len > max_snapshot {
+        return Err(invalid("index snapshot exceeds max_entries"));
+    }
+    let payload_len = length_pos
+        .checked_add(8)
+        .and_then(|n| n.checked_add(snapshot_len))
+        .ok_or_else(|| invalid("snapshot size overflow"))?;
+    if payload_len.checked_add(32) != Some(file_len) {
+        return Err(invalid("index snapshot length mismatch"));
+    }
+    let metadata = read_verified_metadata(&mut file, payload_len, meta_len)?;
+    file.seek(SeekFrom::Start(length_pos + 8)).map_err(ioerr)?;
+    let header = inspect_snapshot_header((&mut file).take(snapshot_len)).map_err(ioerr)?;
+    if header.format_version != 1 {
+        return Err(invalid("expected CHFPIDX1 legacy fingerprint snapshot"));
+    }
+    if header.entries > max_entries as u64 {
+        return Err(invalid("index snapshot exceeds max_entries"));
+    }
+    let count =
+        usize::try_from(header.entries).map_err(|_| invalid("fingerprint count too large"))?;
+    if metadata.smiles.len() != count
+        || !valid_mapping_parts(&metadata.original_indices, &metadata.failed_indices, count)
+    {
+        return Err(invalid("invalid original-index mapping"));
+    }
+    let mut rebuilt = chematic_fp::PreparedFingerprintIndex::try_new(&[], header.profile)
+        .map_err(|e| invalid(&e.to_string()))?;
+    for (i, smiles) in metadata.smiles.iter().enumerate() {
+        let mol = chematic_smiles::parse(smiles)
+            .map_err(|e| invalid(&format!("SMILES at compact index {i}: {e}")))?;
+        rebuilt
+            .try_push(&mol)
+            .map_err(|e| invalid(&e.to_string()))?;
+    }
+    file.seek(SeekFrom::Start(length_pos + 8)).map_err(ioerr)?;
+    let producer =
+        verify_legacy_snapshot_against((&mut file).take(snapshot_len), &rebuilt, max_entries)
+            .map_err(ioerr)?;
+    let inner = if metadata.population_sorted {
+        PreparedIndexStorage::PopulationSorted(rebuilt.into_population_sorted())
+    } else {
+        PreparedIndexStorage::Original(rebuilt)
+    };
+    let migrated = PyPreparedFingerprintIndex {
+        inner,
+        original_indices: metadata.original_indices,
+        failed_indices: metadata.failed_indices,
+        smiles: SmilesStorage::Ready(metadata.smiles),
+    };
+    split::save(&migrated, destination, limit, true)?;
+    Ok(producer)
 }

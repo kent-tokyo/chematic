@@ -108,3 +108,23 @@ mapping separately. This process performs fingerprint recomputation and uses
 memory for the rebuilt index. It verifies compatibility for this index, not for
 all inputs or all versions. The destination must not already exist. Both
 examples operate on raw CHFPIDX1 snapshots, not Python CHPYIDX1 envelopes.
+
+For a Python CHPYIDX1 snapshot, the Python migration API validates the outer
+checksum and stored input mapping, rebuilds fingerprints from all saved valid
+SMILES, and compares every fingerprint to the legacy stream before publishing
+a CHPYIDX2 destination. It retains the original input positions and rejected
+positions:
+
+```python
+producer = chematic.PreparedFingerprintIndex.migrate_legacy_snapshot(
+    "old.cidx", "new.cidx", max_entries=1_000_000
+)
+index = chematic.PreparedFingerprintIndex.load_snapshot(
+    "new.cidx", max_entries=1_000_000
+)
+```
+
+The destination must not exist. An incompatible fingerprint, corrupt source,
+invalid SMILES, invalid mapping or exceeded limit aborts migration without
+publishing it. Migration recomputes every fingerprint. It validates the saved
+index data, not any external identifiers stored outside the snapshot.

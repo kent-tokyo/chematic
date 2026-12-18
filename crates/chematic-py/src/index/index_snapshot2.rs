@@ -36,7 +36,12 @@ struct MetadataRef2<'a> {
     smiles_digest: [u8; 32],
 }
 
-pub(super) fn save(index: &PyPreparedFingerprintIndex, path: &Path, limit: usize) -> PyResult<()> {
+pub(super) fn save(
+    index: &PyPreparedFingerprintIndex,
+    path: &Path,
+    limit: usize,
+    no_clobber: bool,
+) -> PyResult<()> {
     let smiles = serde_json::to_vec(index.smiles.rows()?).map_err(|e| invalid(&e.to_string()))?;
     if smiles.len() > limit {
         return Err(invalid("index metadata exceeds max_metadata_bytes"));
@@ -89,7 +94,11 @@ pub(super) fn save(index: &PyPreparedFingerprintIndex, path: &Path, limit: usize
     file.write_all(&digest).map_err(ioerr)?;
     file.write_all(&smiles).map_err(ioerr)?;
     file.sync_all().map_err(ioerr)?;
-    tmp.persist(path).map_err(|e| ioerr(e.error))?;
+    if no_clobber {
+        tmp.persist_noclobber(path).map_err(|e| ioerr(e.error))?;
+    } else {
+        tmp.persist(path).map_err(|e| ioerr(e.error))?;
+    }
     Ok(())
 }
 

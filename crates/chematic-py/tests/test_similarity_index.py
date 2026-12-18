@@ -337,3 +337,52 @@ def test_portable_empty_snapshot_and_metadata_limit(tmp_path):
         loaded.get_smiles(0)
     with pytest.raises(ValueError):
         chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=0, max_metadata_bytes=1)
+
+@pytest.mark.parametrize("population_sorted", [False, True])
+def test_migrate_legacy_snapshot_recomputes_and_preserves_python_metadata(tmp_path, population_sorted):
+    import hashlib
+    import struct
+
+    rows = ["CCO", "invalid[[", "C", "c1ccccc1", "CCO"]
+    source = tmp_path / "old.idx"
+    target = tmp_path / "new.idx"
+    index = chematic.PreparedFingerprintIndex.from_smiles(rows, fp="rdkit_ecfp4", population_sorted=population_sorted)
+    index.save_snapshot(source)
+    # Emulate an older producer and recompute both the inner and outer checksums.
+    data = bytearray(source.read_bytes())
+    metadata_len = struct.unpack_from("<Q", data, 8)[0]
+    length_at = 16 + metadata_len
+    fp_len = struct.unpack_from("<Q", data, length_at)[0]
+    start = length_at + 8
+    assert data[start:start + 8] == b"CHFPIDX1"
+    version_len = data[start + 8]
+    data[start + 9:start + 9 + version_len] = b"X" * version_len
+    inner_end = start + fp_len
+    data[inner_end - 32:inner_end] = hashlib.sha256(data[start:inner_end - 32]).digest()
+    data[-32:] = hashlib.sha256(data[:-32]).digest()
+    source.write_bytes(data)
+    producer = chematic.PreparedFingerprintIndex.migrate_legacy_snapshot(source, target, max_entries=len(rows))
+    assert producer == "X" * version_len
+    restored = chematic.PreparedFingerprintIndex.load_snapshot(target, max_entries=len(rows))
+    assert restored.failed_indices() == [1]
+    assert [restored.get_smiles(i) for i in range(len(restored))] == [index.get_smiles(i) for i in range(len(index))]
+    for query in ["CCO", "C", "c1ccccc1"]:
+        for threshold in [0.0, 0.7, 0.9, 1.0]:
+            assert restored.search_threshold(query, threshold, k=10) == index.search_threshold(query, threshold, k=10)
+    before = target.read_bytes()
+    with pytest.raises((OSError, ValueError)):
+        chematic.PreparedFingerprintIndex.migrate_legacy_snapshot(source, target, max_entries=len(rows))
+    assert target.read_bytes() == before
+    with pytest.raises((OSError, ValueError)):
+        chematic.PreparedFingerprintIndex.migrate_legacy_snapshot(source, tmp_path / "too-small.idx", max_entries=1)
+    assert not (tmp_path / "too-small.idx").exists()
+    # Mutate one fingerprint while keeping both checksums internally consistent.
+    fp_start = start + 9 + version_len + 1 + 8
+    data[fp_start] ^= 1
+    data[inner_end - 32:inner_end] = hashlib.sha256(data[start:inner_end - 32]).digest()
+    data[-32:] = hashlib.sha256(data[:-32]).digest()
+    source.write_bytes(data)
+    bad_target = tmp_path / "bad.idx"
+    with pytest.raises((OSError, ValueError), match="fingerprint differs"):
+        chematic.PreparedFingerprintIndex.migrate_legacy_snapshot(source, bad_target, max_entries=len(rows))
+    assert not bad_target.exists()

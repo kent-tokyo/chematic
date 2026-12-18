@@ -337,6 +337,22 @@ impl PyPreparedFingerprintIndex {
         py.detach(|| index_snapshot::load(&path, max_entries, max_metadata_bytes))
     }
 
+    /// Recompute and compare all fingerprints before migrating an old Python snapshot.
+    /// The destination must not exist. Returns the source producer version.
+    #[staticmethod]
+    #[pyo3(signature = (source, destination, *, max_entries, max_metadata_bytes = 268_435_456))]
+    fn migrate_legacy_snapshot(
+        py: Python<'_>,
+        #[pyo3(from_py_with=crate::filesystem::path)] source: std::path::PathBuf,
+        #[pyo3(from_py_with=crate::filesystem::path)] destination: std::path::PathBuf,
+        max_entries: usize,
+        max_metadata_bytes: usize,
+    ) -> PyResult<String> {
+        py.detach(|| {
+            index_snapshot::migrate_legacy(&source, &destination, max_entries, max_metadata_bytes)
+        })
+    }
+
     /// Search the prepared database and return ``(original_index, score)``.
     #[pyo3(signature = (query, k = 10))]
     fn search(&self, query: &str, k: usize) -> PyResult<Vec<(usize, f64)>> {
