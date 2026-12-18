@@ -118,7 +118,7 @@ impl core::fmt::Display for RdkitSmilesError {
 impl std::error::Error for RdkitSmilesError {}
 
 /// RDKit-compatible canonical SMILES for `mol`, following RDKit 2026.03.1.
-/// Linked polycyclic stereocenters retain their input configuration where
+/// Linked cubane-like stereocenters retain their input configuration where
 /// the legacy RDKit writer can change it (RDKit #9907).
 ///
 /// ```

@@ -370,13 +370,23 @@ fn orient_tetrahedral(mol: &mut Mol, a: usize, swaps_odd: bool) {
     }
 }
 
-// A member of three or more perceived rings can carry cage configuration
-// beyond the relative labels of a monocycle or simple fused ring. Choosing
-// an arbitrary reference for that group can invert individual cage centers.
-fn ring_stereo_includes_cage_center(mol: &Mol, atom: usize, linked: &[i32]) -> bool {
+// At a cubane-like vertex three four-membered faces meet. Choosing an
+// arbitrary reference for its linked group can invert individual centers.
+fn ring_stereo_includes_cubane_vertex(mol: &Mol, atom: usize, linked: &[i32]) -> bool {
+    let Some(rings) = &mol.rings else {
+        return false;
+    };
     std::iter::once(atom)
         .chain(linked.iter().map(|link| (link.unsigned_abs() - 1) as usize))
-        .any(|index| mol.num_atom_rings(index) >= 3)
+        .any(|index| {
+            rings
+                .atom_members(index)
+                .iter()
+                .filter(|&&ring| rings.atom_rings[ring].len() == 4)
+                .take(3)
+                .count()
+                == 3
+        })
 }
 
 fn orient_linked_ring_centers(
@@ -387,7 +397,7 @@ fn orient_linked_ring_centers(
     atom_visit: &[usize],
     adjusted: &mut [bool],
 ) {
-    if ring_stereo_includes_cage_center(mol, atom, linked) {
+    if ring_stereo_includes_cubane_vertex(mol, atom, linked) {
         if swaps_odd[atom] {
             mol.atoms[atom].invert_chirality();
         }
