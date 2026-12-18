@@ -50,6 +50,32 @@ class SearchScaleSafetyTests(unittest.TestCase):
                 self.assertEqual(result["invalid_ids"], 2)
                 self.assertEqual(result["queries_differing"], 1)
 
+    def test_incremental_grading_matches_batch_and_releases_hits(self):
+        import gc
+        import weakref
+        class Hits(list):
+            pass
+        with tempfile.TemporaryDirectory() as directory:
+            out = pathlib.Path(directory)
+            (out / "ref").mkdir()
+            np.save(out / "ref" / "pop.npy", np.array([1, 1], dtype=np.uint16))
+            np.save(out / "ref" / "q0.npy", np.array([1, 0], dtype=np.uint16))
+            (out / "ref" / "query_pop.json").write_text(json.dumps([1]))
+            hits = {(0, threshold): [0, 0, -1, 2] for threshold in bench.THRESHOLDS}
+            expected = bench.grade(out, [{}], 2, hits)
+            grader = bench.GradeAccumulator(out, 1, 2)
+            for threshold in reversed(bench.THRESHOLDS):
+                batch = Hits(hits[(0, threshold)])
+                reference = weakref.ref(batch)
+                grader.add(0, threshold, batch)
+                del batch
+                gc.collect()
+                self.assertIsNone(reference())
+            self.assertEqual(grader.result, expected)
+            grader.close()
+
+
+
 class StreamingRefereeTests(unittest.TestCase):
     def test_prepare_can_omit_fingerprint_matrix_without_changing_dataset(self):
         import subprocess

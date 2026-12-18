@@ -398,18 +398,20 @@ def worker(a):
 
     # Warm single-thread latency at every threshold.
     rows = []
-    hits_by = {}
+    grader = GradeAccumulator(a.out, len(queries), n)
+    rec["grading_mode"] = "per-query"
     for thr in THRESHOLDS:
         for i, q in enumerate(queries):
             t = time.perf_counter()
             ids, _ = search(q["smiles"], thr)
             ms = (time.perf_counter() - t) * 1e3
             rows.append({"i": i, "set": q["set"], "threshold": thr, "ms": ms, "hits": len(ids)})
-            hits_by[(i, thr)] = ids
+            grader.add(i, thr, ids)
+            del ids
     rec["queries"] = rows
 
     lanes = []
-    if batch is not None:
+    if batch is not None and not getattr(a, "skip_batch", False):
         smiles = [q["smiles"] for q in queries]
         for threads in a.threads:
             for thr in THRESHOLDS:
@@ -419,40 +421,65 @@ def worker(a):
                               "total_s": time.perf_counter() - t, "hits": sum(counts)})
     rec["thread_lanes"] = lanes
     rec["peak_rss_kib"] = peak_rss_kib()
-    rec["exactness"] = grade(a.out, queries, n, hits_by)
+    rec["exactness"] = grader.result
+    grader.close()
     print(json.dumps(rec, allow_nan=False))
+
+
+class GradeAccumulator:
+    """Grade one hit list at a time without retaining other queries' hits."""
+    def __init__(self, out, query_count, n):
+        import numpy as np
+        self.n = n
+        self.pop = np.load(out / "ref" / "pop.npy", mmap_mode="r")
+        self.qpop = json.loads((out / "ref" / "query_pop.json").read_text())
+        if len(self.pop) != n or len(self.qpop) != query_count:
+            raise ValueError("reference dimensions differ from the dataset")
+        self.intersections = [np.load(out / "ref" / f"q{i}.npy", mmap_mode="r")
+                              for i in range(query_count)]
+        if any(len(c) != n for c in self.intersections):
+            raise ValueError("reference dimensions differ from the dataset")
+        self.result = {str(t): {"missing": 0, "extra": 0, "duplicates": 0, "invalid_ids": 0,
+                                "queries_differing": 0, "boundary_rows": 0} for t in THRESHOLDS}
+
+    def close(self):
+        for mapping in [self.pop, *self.intersections]:
+            mapping._mmap.close()
+
+    def add(self, query_index, threshold, hits):
+        import numpy as np
+        c = self.intersections[query_index]
+        mask = expected_mask(c, self.pop, self.qpop[query_index], threshold)
+        got = np.zeros(self.n, dtype=bool)
+        ids = np.asarray(hits, dtype=np.int64)
+        valid = ids[(ids >= 0) & (ids < self.n)]
+        invalid = len(ids) - len(valid)
+        unique = np.unique(valid)
+        duplicates = len(valid) - len(unique)
+        got[unique] = True
+        missing = int((mask & ~got).sum())
+        extra = int((got & ~mask).sum())
+        union = self.pop.astype(np.int64) + self.qpop[query_index] - c
+        boundary = int(((c.astype(np.int64) * 100) == round(threshold * 100) * union).sum())
+        r = self.result[str(threshold)]
+        r["missing"] += missing
+        r["extra"] += extra
+        r["duplicates"] += duplicates
+        r["invalid_ids"] += invalid
+        r["queries_differing"] += bool(missing or extra or duplicates or invalid)
+        r["boundary_rows"] += boundary
 
 
 def grade(out, queries, n, hits_by):
     """Missing/extra hit IDs per threshold against the integer referee."""
-    import numpy as np
-    pop = np.load(out / "ref" / "pop.npy")
-    qpop = json.loads((out / "ref" / "query_pop.json").read_text())
-    result = {str(t): {"missing": 0, "extra": 0, "duplicates": 0, "invalid_ids": 0,
-                       "queries_differing": 0, "boundary_rows": 0} for t in THRESHOLDS}
-    for i in range(len(queries)):
-        c = np.load(out / "ref" / f"q{i}.npy")
-        for thr in THRESHOLDS:
-            mask = expected_mask(c, pop, qpop[i], thr)
-            got = np.zeros(n, dtype=bool)
-            ids = np.asarray(hits_by[(i, thr)], dtype=np.int64)
-            valid = ids[(ids >= 0) & (ids < n)]
-            invalid = len(ids) - len(valid)
-            unique = np.unique(valid)
-            duplicates = len(valid) - len(unique)
-            got[unique] = True
-            missing = int((mask & ~got).sum())
-            extra = int((got & ~mask).sum())
-            union = pop.astype(np.int64) + qpop[i] - c
-            boundary = int(((c.astype(np.int64) * 100) == round(thr * 100) * union).sum())
-            r = result[str(thr)]
-            r["missing"] += missing
-            r["extra"] += extra
-            r["duplicates"] += duplicates
-            r["invalid_ids"] += invalid
-            r["queries_differing"] += bool(missing or extra or duplicates or invalid)
-            r["boundary_rows"] += boundary
-    return result
+    grader = GradeAccumulator(out, len(queries), n)
+    try:
+        for i in range(len(queries)):
+            for threshold in THRESHOLDS:
+                grader.add(i, threshold, hits_by[(i, threshold)])
+        return grader.result
+    finally:
+        grader.close()
 
 
 def drop_caches():
@@ -472,8 +499,11 @@ def run(a):
             if arm == "rdkit" and block >= a.rdkit_blocks:
                 continue
             cold = drop_caches()
-            res = subprocess.run([sys.executable, __file__, "worker", "--out", str(a.out), "--arm", arm,
-                                  "--block", str(block), "--threads", *map(str, a.threads)],
+            command = [sys.executable, __file__, "worker", "--out", str(a.out), "--arm", arm,
+                       "--block", str(block), "--threads", *map(str, a.threads)]
+            if a.skip_batch:
+                command.append("--skip-batch")
+            res = subprocess.run(command,
                                  check=True, capture_output=True, text=True)
             rec = json.loads(res.stdout.strip().splitlines()[-1])
             rec["page_cache_dropped"] = cold
@@ -570,11 +600,13 @@ def main():
     pw.add_argument("--snapshot", type=Path, help="optional chematic snapshot path")
     pw.add_argument("--block", type=int, default=0)
     pw.add_argument("--threads", type=int, nargs="+", default=[1])
+    pw.add_argument("--skip-batch", action="store_true", help="omit high-memory batch lanes")
     pr = sub.add_parser("run")
     pr.add_argument("--blocks", type=int, default=2)
     pr.add_argument("--rdkit-blocks", type=int, default=1)
     pr.add_argument("--arms", nargs="+", default=list(ARMS))
     pr.add_argument("--threads", type=int, nargs="+", default=[1, 2, 4])
+    pr.add_argument("--skip-batch", action="store_true", help="omit high-memory batch lanes")
     sub.add_parser("referee")
     ps = sub.add_parser("referee-stream")
     ps.add_argument("--chunk-size", type=int, default=20000)
