@@ -217,6 +217,8 @@ pub struct DcdReader<R> {
     max_frames: usize,
     index: usize,
     has_cell: bool,
+    has_fourth: bool,
+    fourth: Option<Vec<f64>>,
     header: DcdHeader,
     remaining: u64,
     budget: u64,
@@ -224,10 +226,19 @@ pub struct DcdReader<R> {
 }
 impl<R: Read> DcdReader<R> {
     pub fn new(
+        inner: R,
+        max_bytes: u64,
+        max_atoms: usize,
+        max_frames: usize,
+    ) -> Result<Self, DcdError> {
+        Self::new_inner(inner, max_bytes, max_atoms, max_frames, false)
+    }
+    fn new_inner(
         mut inner: R,
         max_bytes: u64,
         max_atoms: usize,
         max_frames: usize,
+        allow_fourth: bool,
     ) -> Result<Self, DcdError> {
         let mut first = [0; 8];
         if max_bytes < 8 {
@@ -258,6 +269,8 @@ impl<R: Read> DcdReader<R> {
             max_frames,
             index: 0,
             has_cell: false,
+            has_fourth: false,
+            fourth: None,
             header: DcdHeader {
                 raw: [0; 84],
                 byte_order: endian,
@@ -284,8 +297,12 @@ impl<R: Read> DcdReader<R> {
         r.fixed_count =
             usize::try_from(word(8)).map_err(|_| DcdError::Invalid("fixed atom count"))?;
         let charmm = word(19) != 0;
-        if charmm && word(11) != 0 {
+        r.has_fourth = charmm && word(11) != 0;
+        if r.has_fourth && !allow_fourth {
             return Err(DcdError::Unsupported("four-dimensional coordinates"));
+        }
+        if r.has_fourth && r.fixed_count != 0 {
+            return Err(DcdError::Unsupported("four-dimensional fixed atoms"));
         }
         r.has_cell = charmm && word(10) != 0;
         r.header.raw = header;
@@ -493,6 +510,26 @@ impl<R: Read> DcdReader<R> {
                 positions[target][axis] = value;
             }
         }
+        if self.has_fourth {
+            if self.marker()? != size as i32 {
+                return Err(DcdError::Invalid("fourth coordinate marker"));
+            }
+            let mut bytes = vec![0; size];
+            self.exact(&mut bytes)?;
+            if self.marker()? != size as i32 {
+                return Err(DcdError::Invalid("fourth coordinate trailer"));
+            }
+            let fourth: Vec<f64> = bytes
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|&b| f64::from(self.endian.f32(b)))
+                .collect();
+            if fourth.iter().any(|v| !v.is_finite()) {
+                return Err(DcdError::Invalid("nonfinite fourth coordinate"));
+            }
+            self.fourth = Some(fourth);
+        }
         if self.fixed_count != 0 && self.index == 0 {
             self.fixed_reference = Some(positions.clone());
         }
@@ -550,5 +587,56 @@ impl<R: Read> Iterator for DcdReader<R> {
                 Some(Err(e))
             }
         }
+    }
+}
+
+/// A four-dimensional source frame. The fourth component is returned as
+/// stored; its meaning and units depend on the program that wrote the file.
+#[derive(Debug)]
+pub struct DcdFourDimensionalFrame {
+    pub spatial: DcdFrame,
+    pub fourth: Vec<f64>,
+}
+
+/// Reader for DCD files with a fourth coordinate record. Unlike `DcdReader`,
+/// this preserves the fourth component and does not silently project to 3D.
+/// Files combining fourth coordinates and fixed atoms are not supported.
+pub struct DcdFourDimensionalReader<R> {
+    inner: DcdReader<R>,
+}
+
+impl<R: Read> DcdFourDimensionalReader<R> {
+    pub fn new(
+        input: R,
+        max_bytes: u64,
+        max_atoms: usize,
+        max_frames: usize,
+    ) -> Result<Self, DcdError> {
+        let inner = DcdReader::new_inner(input, max_bytes, max_atoms, max_frames, true)?;
+        if !inner.has_fourth {
+            return Err(DcdError::Invalid("missing fourth coordinate flag"));
+        }
+        Ok(Self { inner })
+    }
+    pub fn header(&self) -> &DcdHeader {
+        self.inner.header()
+    }
+    pub fn consumed(&self) -> u64 {
+        self.inner.consumed()
+    }
+}
+
+impl<R: Read> Iterator for DcdFourDimensionalReader<R> {
+    type Item = Result<DcdFourDimensionalFrame, DcdError>;
+    fn next(&mut self) -> Option<Self::Item> {
+        self.inner.next().map(|result| {
+            result.and_then(|spatial| {
+                self.inner
+                    .fourth
+                    .take()
+                    .map(|fourth| DcdFourDimensionalFrame { spatial, fourth })
+                    .ok_or(DcdError::Invalid("missing fourth coordinates"))
+            })
+        })
     }
 }

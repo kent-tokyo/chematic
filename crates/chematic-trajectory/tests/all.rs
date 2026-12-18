@@ -19,6 +19,8 @@ mod dcd_64bit;
 mod dcd_errors;
 #[path = "dcd_fixed.rs"]
 mod dcd_fixed;
+#[path = "dcd_four_dimensional.rs"]
+mod dcd_four_dimensional;
 #[path = "dcd_index.rs"]
 mod dcd_index;
 #[path = "dcd_write.rs"]
