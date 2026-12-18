@@ -1,7 +1,9 @@
 // Build a nodejs WASM package, then set CHEMATIC_WASM_NODE to its JS entry.
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-const wasm=createRequire(import.meta.url)(process.env.CHEMATIC_WASM_NODE);
+const wasm = createRequire(import.meta.url)(
+  process.env.CHEMATIC_WASM_NODE ?? "../pkg-node/chematic_wasm.js",
+);
 const water=wasm.parse_smiles('O');
 const result=JSON.parse(water.isotope_distribution_approximate_json(1e-5,0,10000,100000,1000000));
 const exact=JSON.parse(water.isotope_distribution_json(0));
