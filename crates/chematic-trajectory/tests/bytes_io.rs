@@ -229,3 +229,52 @@ fn detects_and_streams_binary_formats_without_losing_header() {
         .is_err()
     );
 }
+
+#[test]
+fn dcd_metadata_loss_is_reported_and_checked_write_refuses_it() {
+    use chematic_trajectory::bytes_io::{
+        LostFrameMetadata, MetadataLoss, metadata_losses, write_frames_lossless_metadata,
+    };
+    let frames = frames(3, false);
+    let losses = metadata_losses(&frames, TrajectoryFormat::Dcd);
+    assert_eq!(losses.len(), 4);
+    assert_eq!(
+        losses[0],
+        MetadataLoss {
+            frame_index: 0,
+            field: LostFrameMetadata::Step
+        }
+    );
+    assert_eq!(
+        losses[1],
+        MetadataLoss {
+            frame_index: 0,
+            field: LostFrameMetadata::Time
+        }
+    );
+    assert!(metadata_losses(&frames, TrajectoryFormat::Xtc).is_empty());
+    assert!(metadata_losses(&frames, TrajectoryFormat::Trr).is_empty());
+    assert!(
+        write_frames_lossless_metadata(
+            &frames,
+            TrajectoryFormat::Dcd,
+            &TrajectoryWriteSettings::default(),
+            &TrajectoryLimits::default()
+        )
+        .is_err()
+    );
+    let mut without_metadata = frames;
+    for frame in &mut without_metadata {
+        frame.step = None;
+        frame.time_ps = None;
+    }
+    assert!(
+        write_frames_lossless_metadata(
+            &without_metadata,
+            TrajectoryFormat::Dcd,
+            &TrajectoryWriteSettings::default(),
+            &TrajectoryLimits::default()
+        )
+        .is_ok()
+    );
+}
