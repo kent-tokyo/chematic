@@ -162,14 +162,14 @@ fn condensed_formula_branches_and_diagnostics_preserve_context() {
 fn isotope_envelopes_are_sorted_normalized_and_keep_explicit_labels_pure() {
     use chematic_core::{Atom, Element};
     // Single atoms with H suppressed isolate natural isotope tables from
-    // convolution. The peak count includes only abundances above pruning.
+    // convolution. The peak count follows the natural-abundance source table.
     for (element, peaks) in [
         (Element::F, 1),
         (Element::NA, 1),
         (Element::SI, 3),
         (Element::P, 1),
         (Element::S, 4),
-        (Element::K, 2),
+        (Element::K, 3),
         (Element::AS, 1),
         (Element::SE, 6),
         (Element::I, 1),
@@ -190,11 +190,11 @@ fn isotope_envelopes_are_sorted_normalized_and_keep_explicit_labels_pure() {
         assert!(distribution.iter().any(|&(_, intensity)| intensity == 1.0));
         let mut builder = MoleculeBuilder::new();
         let mut atom = mol.atom(chematic_core::AtomIdx(0)).clone();
-        atom.isotope = Some(99);
+        atom.isotope = Some(u16::MAX);
         builder.add_atom(atom);
         assert_eq!(
             crate::isotope_distribution(&builder.build(), 0.0),
-            vec![(99.0, 1.0)]
+            Vec::<(f64, f64)>::new()
         );
     }
 }

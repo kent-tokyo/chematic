@@ -1,10 +1,14 @@
-//! NUBASE2020 ground-state half-life records, with original qualifiers.
+//! NUBASE2020 ground-state half-life and evaluated mass records.
 //!
 //! This opt-in crate ships the 2020 evaluation, not the newer 2026 evaluation.
 //! See the README for attribution, data terms, and the meaning of source text.
 #![forbid(unsafe_code)]
 mod data;
+mod mass;
 use chematic_core::Element;
+pub use mass::{
+    AME2020_KEV_PER_U, EvaluatedMass, evaluated_mass, evaluated_masses, natural_evaluated_mass,
+};
 
 /// The source's classification of the ground-state half-life field.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

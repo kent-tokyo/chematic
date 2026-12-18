@@ -12,7 +12,15 @@ pub use element_info::*;
 mod nuclide_info;
 #[cfg(feature = "nuclear-data")]
 pub use nuclide_info::*;
+
+mod isotope_catalog;
+pub use isotope_catalog::*;
 mod bounded_record;
+mod isotope_approx_binding;
+#[cfg(feature = "nuclear-data")]
+mod nubase_mass;
+#[cfg(feature = "nuclear-data")]
+pub use nubase_mass::*;
 #[cfg(feature = "trajectory")]
 mod trajectory;
 #[cfg(feature = "trajectory")]
@@ -739,17 +747,63 @@ impl MolHandle {
         format!("[{}]", items.join(","))
     }
 
-    /// Isotope distribution as JSON.
+    /// Neutral isotope distribution as JSON without fixed-decimal rounding.
     ///
     /// Returns `[{"mass":100.0,"abundance":0.9},...]` sorted by mass.
-    /// `resolution`: m/z bin width in Da (e.g. `0.1` for nominal, `0.01` for high-res).
-    pub fn isotope_distribution_json(&self, resolution: f64) -> String {
-        let dist = chematic_chem::isotope_distribution(&self.inner, resolution);
-        let items: Vec<String> = dist
-            .iter()
-            .map(|(mass, abund)| format!(r#"{{"mass":{mass:.4},"abundance":{abund:.6}}}"#))
-            .collect();
-        format!("[{}]", items.join(","))
+    /// `resolution` is the peak-merging threshold in Da. Output exceeding
+    /// the WASM byte limit is rejected.
+    pub fn isotope_distribution_json(&self, resolution: f64) -> Result<String, JsValue> {
+        let dist = chematic_chem::isotope_distribution_checked(&self.inner, resolution, 1_000_000)
+            .map_err(|e| JsValue::from_str(&format!("isotope distribution: {e:?}")))?;
+        let mut out = String::from("[");
+        for (mass, abundance) in dist {
+            let item =
+                serde_json::to_string(&serde_json::json!({"mass":mass,"abundance":abundance}))
+                    .map_err(|e| JsValue::from_str(&format!("isotope JSON: {e}")))?;
+            let separator = usize::from(out.len() > 1);
+            if out
+                .len()
+                .saturating_add(separator)
+                .saturating_add(item.len())
+                .saturating_add(1)
+                > WASM_MAX_OUTPUT_BYTES
+            {
+                return Err(JsValue::from_str(
+                    "isotope distribution output exceeds the WASM output limit",
+                ));
+            }
+            if separator != 0 {
+                out.push(',');
+            }
+            out.push_str(&item);
+        }
+        out.push(']');
+        Ok(out)
+    }
+
+    /// Approximate neutral isotope distribution as JSON. Coordinates are not
+    /// involved; `bin_width_da` and the three limits have the same meaning as
+    /// the Rust API. Probability accounting is an estimate, not a certified
+    /// per-peak bound. Browser work is capped at 10,000 retained peaks,
+    /// 100,000 intermediate products and 5,000,000 interactions.
+    pub fn isotope_distribution_approximate_json(
+        &self,
+        bin_width_da: f64,
+        max_discarded_probability: f64,
+        max_peaks: usize,
+        max_intermediate_peaks: usize,
+        max_interactions: usize,
+    ) -> Result<String, JsValue> {
+        let options = isotope_approx_binding::options(
+            bin_width_da,
+            max_discarded_probability,
+            max_peaks,
+            max_intermediate_peaks,
+            max_interactions,
+        )?;
+        let result = chematic_chem::isotope_distribution_approximate(&self.inner, options)
+            .map_err(|e| JsValue::from_str(&format!("isotope approximation: {e}")))?;
+        isotope_approx_binding::serialize(result)
     }
 
     /// Randić connectivity index (χ₀).

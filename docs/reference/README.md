@@ -11,6 +11,7 @@ Start with the site [home page](../index.md), the curated navigation in
 - [Validation evidence](validation.md)
 - [Crystal, structure and polymer validation](crystal-polymer-validation.md)
 - [Benchmark method](benchmark.md)
+- [Approximate isotope distributions](isotope-approximation.md)
 - [Format capabilities](format-capabilities.md)
 - [GRO trajectory reading and writing](gro-trajectory.md)
 - [TRR-specific frames in Python](trr-native.md)

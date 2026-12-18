@@ -55,6 +55,7 @@ mod graph_features;
 mod lammps;
 mod misc;
 mod mol_methods;
+mod nubase_mass;
 mod nucleic_acid;
 mod nuclide_info;
 #[cfg(feature = "trajectory")]
@@ -100,6 +101,7 @@ mod bulk;
 mod bulk_rdkit;
 mod index;
 mod io;
+mod isotope_catalog;
 
 // ---------------------------------------------------------------------------
 // Mol — the main Python-facing molecule wrapper
@@ -295,7 +297,10 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     register_io_and_index(m)?;
 
     nuclide_info::register(m)?;
+
+    isotope_catalog::register(m)?;
     formats::register(m)?;
+    nubase_mass::register(m)?;
     reactions::register(m)?;
     scaffold_split::register(m)?;
     similarity::register(m)?;
