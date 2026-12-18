@@ -68,7 +68,7 @@ mod xtc_index;
 #[path = "xtc_write.rs"]
 mod xtc_write;
 
-#[path = "topology.rs"]
-mod topology;
 #[path = "selection.rs"]
 mod selection;
+#[path = "topology.rs"]
+mod topology;

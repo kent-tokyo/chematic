@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
-const w = createRequire(import.meta.url)(process.env.CHEMATIC_WASM_MODULE);
+const w = createRequire(import.meta.url)(
+  process.env.CHEMATIC_WASM_MODULE ?? "../pkg-node/chematic_wasm.js",
+);
 const fixture = readFileSync(new URL('../../chematic-trajectory/tests/fixtures/chemfiles-charmm-matrix.dcd', import.meta.url));
 assert.ok(JSON.parse(w.read_trajectory_json(fixture, 'dcd', 'charmm-matrix')).length);
 assert.throws(() => w.read_trajectory_json(fixture, 'dcd', 'unambiguous'), /ambiguous cell convention/);

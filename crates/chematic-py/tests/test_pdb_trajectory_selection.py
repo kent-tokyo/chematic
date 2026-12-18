@@ -6,7 +6,7 @@ import chematic
 
 def test_pdb_selection_projects_explicit_frame_mapping():
     pdb = (Path(__file__).resolve().parents[3] /
-           'validation/openbabel_issues/pdb-selection/rich.pdb').read_text()
+           'validation/openbabel_issues/pdb-selection/rich.pdb').read_text(encoding="utf-8")
     mapping = chematic.TrajectorySelection.from_pdb(pdb, [4, 2, 0], [4, 2, 1, 0, 3, 5])
     assert mapping.frame_indices == [0, 1, 3]
     assert mapping.source_rows == [4, 2, 0]

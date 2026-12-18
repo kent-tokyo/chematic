@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-const w = createRequire(import.meta.url)(process.env.CHEMATIC_WASM_MODULE);
+const w = createRequire(import.meta.url)(
+  process.env.CHEMATIC_WASM_MODULE ?? "../pkg-node/chematic_wasm.js",
+);
 const dir = new URL('../../chematic-trajectory/tests/fixtures/', import.meta.url);
 const ref = JSON.parse(readFileSync(new URL('chemfiles-4d-dynamic.json', dir)));
 for (const file of ['chemfiles-4d-dynamic.dcd', 'chemfiles-4d-dynamic-64-le.dcd', 'chemfiles-4d-dynamic-64-be.dcd']) {

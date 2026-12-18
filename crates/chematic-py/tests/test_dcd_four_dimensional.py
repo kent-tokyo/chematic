@@ -14,7 +14,7 @@ FIXTURES = Path(__file__).resolve().parents[2] / 'chematic-trajectory' / 'tests'
     'chemfiles-4d-dynamic-64-be.dcd',
 ])
 def test_four_dimensional_dcd_stream(name):
-    reference = json.loads((FIXTURES / 'chemfiles-4d-dynamic.json').read_text())
+    reference = json.loads((FIXTURES / 'chemfiles-4d-dynamic.json').read_text(encoding="utf-8"))
     frames = list(chematic.DcdFourDimensionalReader(FIXTURES / name))
     assert len(frames) == 5
     for i, frame in enumerate(frames):
