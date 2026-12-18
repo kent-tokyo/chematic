@@ -6,7 +6,9 @@
 mod data;
 mod mass;
 use chematic_core::Element;
-pub use mass::{AME2020_KEV_PER_U, EvaluatedMass, evaluated_mass, evaluated_masses};
+pub use mass::{
+    AME2020_KEV_PER_U, EvaluatedMass, evaluated_mass, evaluated_masses, natural_evaluated_mass,
+};
 
 /// The source's classification of the ground-state half-life field.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

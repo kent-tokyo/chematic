@@ -4,7 +4,9 @@ Opt-in access to the NUBASE2020 evaluation of ground-state half-lives and
 mass excesses. The 3,557 lifetime records retain the original value, unit, and uncertainty text, including
 limits and estimates. An entry marked `stbl` means stable in that evaluation;
 it is not a claim of absolute stability. A blank value means unknown. Isomeric
-states are not included. NUBASE2026 is newer and is not included here.
+states are not included in the ground-state catalogue. The natural-mass
+lookup separately includes Ta-180m, as explained below. NUBASE2026 is newer
+and is not included here.
 
 Data source: F. G. Kondev, M. Wang, W. J. Huang, S. Naimi and G. Audi,
 “The NUBASE2020 evaluation of nuclear physics properties”, *Chinese Physics C*
@@ -39,7 +41,13 @@ separate flags for the source's `#` estimates. `atomic_mass_u()` computes
 factor used in AME2020. `uncertainty_u()` converts the source uncertainty;
 it excludes uncertainty in that constant. Floating-point output may contain
 more digits than the source precision warrants. Missing isotopes return
-`None`. Isomers and the neutron are excluded. See
+`None`. Isomers and the neutron are excluded from the ground-state catalogue. See
 [the source-data comparison](../../validation/isotope-nubase-mass-2026-12/README.md)
 for differences from the existing RDKit-compatible isotope mass table.
 Neither the existing table nor descriptors that use it are changed by this API.
+
+`natural_evaluated_mass` uses the NUBASE2020 mass-excess record for Ta-180m
+when asked for Ta-180, since that is the naturally occurring long-lived state.
+Other mass numbers use the ground-state lookup. It does not supply isotope
+abundances or enumerate isomers. The bundled source row identifies Ta-180m
+with mass excess −48858.3 keV and uncertainty 1.6 keV.

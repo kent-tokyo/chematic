@@ -1,5 +1,5 @@
 use chematic_core::Element;
-use chematic_nuclear_data::evaluated_mass;
+use chematic_nuclear_data::{evaluated_mass, natural_evaluated_mass};
 use wasm_bindgen::prelude::*;
 
 use crate::MolHandle;
@@ -22,9 +22,10 @@ impl MolHandle {
             max_intermediate_peaks,
             max_interactions,
         )?;
-        let result = chematic_chem::isotope_distribution_approximate_with_mass_lookup(
+        let result = chematic_chem::isotope_distribution_approximate_with_mass_lookups(
             &self.inner,
             options,
+            |element, a| natural_evaluated_mass(element, a).map(|mass| mass.atomic_mass_u()),
             |element, a| evaluated_mass(element, a).map(|mass| mass.atomic_mass_u()),
         )
         .map_err(|e| JsValue::from_str(&format!("isotope approximation: {e}")))?;
@@ -34,10 +35,13 @@ impl MolHandle {
     /// Neutral isotope peaks using NUBASE2020 masses and RDKit abundances.
     /// Each JSON object has `mass` (u) and normalized `abundance` fields.
     pub fn isotope_distribution_nubase2020_json(&self, resolution: f64) -> Result<String, JsValue> {
-        let dist = chematic_chem::isotope_distribution_checked_with_mass_lookup(
+        let dist = chematic_chem::isotope_distribution_checked_with_mass_lookups(
             &self.inner,
             resolution,
             1_000_000,
+            |element, mass_number| {
+                natural_evaluated_mass(element, mass_number).map(|mass| mass.atomic_mass_u())
+            },
             |element, mass_number| {
                 evaluated_mass(element, mass_number).map(|mass| mass.atomic_mass_u())
             },
