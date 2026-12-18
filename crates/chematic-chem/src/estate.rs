@@ -73,12 +73,14 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
         let z = atom.element.atomic_number();
         let pqn = principal_quantum_number(z);
         let zv = valence_electrons(z) as f64;
-        let h_total = implicit_hcount(mol, idx) as f64 + atom.hydrogen_count.unwrap_or(0) as f64;
-        let delta_v = (zv - h_total).max(0.0);
-        let delta = mol
+        let bonded_hydrogens = mol
             .neighbors(idx)
-            .filter(|(nb, _)| heavy_set.contains(&(nb.0 as usize)))
-            .count() as f64;
+            .filter(|(neighbor, _)| mol.atom(*neighbor).element.atomic_number() == 1)
+            .count();
+        // implicit_hcount already includes bracket H counts, but not H atoms.
+        let h_total = implicit_hcount(mol, idx) as f64 + bonded_hydrogens as f64;
+        let delta_v = (zv - h_total).max(0.0);
+        let delta = (mol.degree(idx) - bonded_hydrogens) as f64;
 
         let base = (2.0 / pqn).powi(2) * delta_v + 1.0;
         intrinsic[i] = if delta > 0.0 { base / delta } else { base };
@@ -154,6 +156,19 @@ pub fn estate_all(mol: &Molecule) -> (f64, f64, f64) {
 mod tests {
     use super::*;
     use chematic_smiles::parse;
+
+    #[test]
+    fn formaldehyde_estate_is_independent_of_hydrogen_representation() {
+        for smiles in ["C=O", "[CH2]=O", "[H]C([H])=O"] {
+            let molecule = parse(smiles).unwrap();
+            let indices = estate_indices(&molecule);
+            let heavy_values: Vec<_> = heavy_indices(&molecule)
+                .into_iter()
+                .map(|atom| indices[atom])
+                .collect();
+            assert_eq!(heavy_values, [2.0, 8.0], "{smiles}");
+        }
+    }
 
     #[test]
     fn ethane_symmetric_estate() {
