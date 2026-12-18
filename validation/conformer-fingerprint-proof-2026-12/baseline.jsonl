@@ -1,0 +1,13 @@
+{"id": "11", "ok": false, "kept": 0, "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly", "seconds": 3.086646584000846, "peak_rss_bytes": 68976640}
+{"id": "17", "ok": true, "kept": 10, "error": null, "seconds": 7.055916290999448, "peak_rss_bytes": 84213760}
+{"id": "27", "ok": false, "kept": 0, "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly", "seconds": 3.03689370900247, "peak_rss_bytes": 69058560}
+{"id": "62", "ok": true, "kept": 10, "error": null, "seconds": 12.421185958002752, "peak_rss_bytes": 70041600}
+{"id": "68", "ok": true, "kept": 2, "error": null, "seconds": 4.793366207995859, "peak_rss_bytes": 70189056}
+{"id": "85", "ok": true, "kept": 1, "error": null, "seconds": 2.072392000001855, "peak_rss_bytes": 69861376}
+{"id": "90", "ok": true, "kept": 10, "error": null, "seconds": 3.6732098329957807, "peak_rss_bytes": 69648384}
+{"id": "103", "ok": true, "kept": 10, "error": null, "seconds": 4.500491499995405, "peak_rss_bytes": 69582848}
+{"id": "108", "ok": true, "kept": 10, "error": null, "seconds": 5.363748499999929, "peak_rss_bytes": 70713344}
+{"id": "110", "ok": true, "kept": 10, "error": null, "seconds": 4.539366834003886, "peak_rss_bytes": 70172672}
+{"id": "112", "ok": false, "kept": 0, "error": "symmetry-aware pruning exceeded its search limit (10000 mappings or 1000000 visits); disable symmetric pruning or pruning explicitly", "seconds": 3.3278994169959333, "peak_rss_bytes": 68878336}
+{"id": "134", "ok": true, "kept": 9, "error": null, "seconds": 3.1221263330007787, "peak_rss_bytes": 69533696}
+{"id": "136", "ok": true, "kept": 10, "error": null, "seconds": 5.385767457999464, "peak_rss_bytes": 69877760}
