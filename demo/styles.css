@@ -717,3 +717,14 @@ footer {
 }
 .rgroup-info .matched { color: var(--pass); }
 .rgroup-info .unmatched { color: var(--fail); }
+
+/* Side-by-side conformer comparison */
+.conformer-section { margin-top: 1.5rem; }
+.conformer-section p { color: var(--muted); }
+.conformer-actions { display:flex; gap:.75rem; align-items:center; flex-wrap:wrap; margin-bottom:1rem; }
+.conformer-actions input { width:4.5rem; margin-left:.35rem; padding:.35rem; }
+.conformer-comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.conformer-comparison[hidden] { display:none; }
+.conformer-comparison label { margin-right:.5rem; }
+.conformer-view { height:300px; margin-top:.5rem; background:#080a0f; border-radius:8px; overflow:hidden; position:relative; }
+@media (max-width: 600px) { .conformer-comparison { grid-template-columns:1fr; } .conformer-view { height:260px; } }
