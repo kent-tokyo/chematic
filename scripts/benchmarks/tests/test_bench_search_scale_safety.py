@@ -15,6 +15,23 @@ spec.loader.exec_module(bench)
 
 
 class SearchScaleSafetyTests(unittest.TestCase):
+    def test_in_memory_dataset_checks_the_bytes_and_row_count(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as directory:
+            source = pathlib.Path(directory) / "db.smi"
+            source.write_bytes(b"CCO\nCCN\n")
+            meta = {"db_rows": 2, "db_sha256": hashlib.sha256(source.read_bytes()).hexdigest()}
+            self.assertEqual(bench.verified_database_rows(source, meta), ["CCO", "CCN"])
+            source.write_bytes(b"CCO\nCCC\n")
+            with self.assertRaisesRegex(ValueError, "hash differs"):
+                bench.verified_database_rows(source, meta)
+            source.write_bytes(b"CCO\nCCN")
+            with self.assertRaisesRegex(ValueError, "missing newline"):
+                bench.verified_database_rows(source, meta)
+            source.write_bytes(b"CCO\nCCN\n")
+            with self.assertRaisesRegex(ValueError, "row count"):
+                bench.verified_database_rows(source, {**meta, "db_rows": 3})
+
     def test_peak_rss_normalizes_macos_bytes_to_kib(self):
         with patch.object(bench.resource, "getrusage", return_value=types.SimpleNamespace(ru_maxrss=4096)):
             with patch.object(bench.sys, "platform", "darwin"):
@@ -77,6 +94,44 @@ class SearchScaleSafetyTests(unittest.TestCase):
 
 
 class StreamingRefereeTests(unittest.TestCase):
+    def test_single_pass_matches_seekable_input_with_rejections_and_fifo(self):
+        import os
+        import subprocess
+        import sys
+        import threading
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source = root / "source.smi"
+            lines = ["CCO", "invalid!", "C", "O", "CCN", "CC"] * 20
+            source.write_text("\n".join(lines) + "\n")
+            fifo = root / "source.fifo"
+            os.mkfifo(fifo)
+            common = ["--rows", "12", "--queries", "4", "--query-start-line", "31",
+                      "--query-stride", "3", "--workers", "1", "--omit-fingerprints"]
+            normal = root / "normal"
+            streamed = root / "streamed"
+            subprocess.run([sys.executable, str(path), "prepare", "--smiles", str(source),
+                            "--out", str(normal), *common], check=True, capture_output=True, text=True)
+            def feed():
+                try:
+                    with fifo.open("w") as destination:
+                        destination.write(source.read_text())
+                except BrokenPipeError:
+                    pass
+            feeder = threading.Thread(target=feed, daemon=True)
+            feeder.start()
+            subprocess.run([sys.executable, str(path), "prepare", "--smiles", str(fifo),
+                            "--out", str(streamed), "--single-pass", *common],
+                           check=True, capture_output=True, text=True, timeout=30)
+            feeder.join(timeout=5)
+            self.assertFalse(feeder.is_alive())
+            self.assertEqual((normal / "db.smi").read_bytes(), (streamed / "db.smi").read_bytes())
+            normal_meta = json.loads((normal / "queries.json").read_text())
+            streamed_meta = json.loads((streamed / "queries.json").read_text())
+            self.assertEqual(normal_meta["queries"], streamed_meta["queries"])
+            for key in ("db_rows", "rejected_before_quota", "db_sha256"):
+                self.assertEqual(normal_meta["meta"][key], streamed_meta["meta"][key])
+
     def test_prepare_can_omit_fingerprint_matrix_without_changing_dataset(self):
         import subprocess
         import sys
@@ -119,22 +174,29 @@ class StreamingRefereeTests(unittest.TestCase):
             root = pathlib.Path(root)
             dense = root / 'dense'
             stream = root / 'stream'
+            compact = root / 'compact'
             dense.mkdir()
             stream.mkdir()
+            compact.mkdir()
             meta = {'db_rows': len(smiles)}
             data = json.dumps({'queries': queries, 'meta': meta})
-            for directory in (dense, stream):
+            for directory in (dense, stream, compact):
                 (directory / 'queries.json').write_text(data)
                 (directory / 'db.smi').write_text('\n'.join(smiles) + '\n')
             (dense / 'fps.bin').write_bytes(b''.join(bench.rdkit_fp_bytes(smiles)))
             with contextlib.redirect_stdout(io.StringIO()):
                 bench.referee(types.SimpleNamespace(out=dense))
                 bench.referee_stream(types.SimpleNamespace(out=stream, chunk_size=7))
+                bench.referee_stream(types.SimpleNamespace(out=compact, chunk_size=7, compact=True))
             for name in ['pop.npy', 'q0.npy', 'q1.npy']:
                 np.testing.assert_array_equal(np.load(dense / 'ref' / name), np.load(stream / 'ref' / name))
+                np.testing.assert_array_equal(np.load(dense / 'ref' / name), np.load(compact / 'ref' / name))
+            self.assertEqual(np.load(compact / 'ref' / 'q0.npy').dtype, np.uint8)
             for name in ['query_pop.json', 'hit_counts.json']:
                 self.assertEqual(json.loads((dense / 'ref' / name).read_text()),
                                  json.loads((stream / 'ref' / name).read_text()))
+                self.assertEqual(json.loads((dense / 'ref' / name).read_text()),
+                                 json.loads((compact / 'ref' / name).read_text()))
             with self.assertRaises(FileExistsError):
                 bench.referee_stream(types.SimpleNamespace(out=stream, chunk_size=7))
             shutil.rmtree(stream / 'ref')
@@ -145,6 +207,27 @@ class StreamingRefereeTests(unittest.TestCase):
 
 
 class StreamingReferenceMutationTests(unittest.TestCase):
+    def test_compact_reference_keeps_wide_intersections_for_large_queries(self):
+        import contextlib
+        import io
+        with tempfile.TemporaryDirectory() as directory:
+            out = pathlib.Path(directory)
+            (out / "db.smi").write_text("synthetic-db\n")
+            (out / "queries.json").write_text(json.dumps({
+                "queries": [{"smiles": "synthetic-255"}, {"smiles": "synthetic-256"}],
+                "meta": {"db_rows": 1},
+            }))
+            def make_fp(smiles):
+                return [(b"\xff" * 31 + (b"\xfe" if value == "synthetic-255" else b"\xff")
+                         + b"\0" * 224) for value in smiles]
+            with patch.object(bench, "rdkit_fp_bytes", side_effect=make_fp), \
+                 contextlib.redirect_stdout(io.StringIO()):
+                bench.referee_stream(types.SimpleNamespace(out=out, chunk_size=1, compact=True))
+            low = np.load(out / "ref" / "q0.npy")
+            high = np.load(out / "ref" / "q1.npy")
+            self.assertEqual((low.dtype, int(low[0])), (np.dtype(np.uint8), 255))
+            self.assertEqual((high.dtype, int(high[0])), (np.dtype(np.uint16), 256))
+
     def test_changed_input_is_rejected_and_all_mappings_are_closed(self):
         import hashlib
         import contextlib

@@ -104,8 +104,8 @@ def read_chunks(path, size, start=0):
 def prepare(a):
     import multiprocessing as mp
 
-    if a.rows <= 0 or a.queries < 2 or a.queries % 2:
-        raise ValueError("rows must be positive and queries a positive even number")
+    if a.rows <= 0 or a.queries < 2 or a.queries % 2 or a.query_stride <= 0:
+        raise ValueError("rows and query stride must be positive and queries a positive even number")
     a.out.mkdir(parents=True, exist_ok=True)
     if getattr(a, "omit_fingerprints", False) and (a.out / "fps.bin").exists():
         raise FileExistsError("fps.bin already exists; use a new output directory")
@@ -113,6 +113,10 @@ def prepare(a):
     half = a.queries // 2
     positions = {round(i * (a.rows - 1) / (half - 1)) if half > 1 else 0 for i in range(half)}
     inside_rows = {}
+    outside = []
+    single_pass = getattr(a, "single_pass", False)
+    line_number = 0
+    done = False
     db_hash = hashlib.sha256()
     t = time.perf_counter()
     fp_output = (contextlib.nullcontext(None) if getattr(a, "omit_fingerprints", False)
@@ -121,9 +125,21 @@ def prepare(a):
         for chunk, bits in pool.imap(_chunk_worker, read_chunks(a.smiles, 20_000)):
             for smi, fp in zip(chunk, bits):
                 if accepted == a.rows:
-                    break
+                    if not single_pass:
+                        break
+                    if a.query_start_line < accepted + rejected:
+                        raise ValueError("outside query range overlaps the database source rows")
+                    if (line_number >= a.query_start_line and
+                            (line_number - a.query_start_line) % a.query_stride == 0 and fp is not None):
+                        outside.append({"set": "outside", "smiles": smi})
+                        if len(outside) == half:
+                            done = True
+                            break
+                    line_number += 1
+                    continue
                 if fp is None:
                     rejected += 1
+                    line_number += 1
                     continue
                 row = smi + "\n"
                 db.write(row)
@@ -133,7 +149,8 @@ def prepare(a):
                 if fps is not None:
                     fps.write(fp)
                 accepted += 1
-            if accepted == a.rows:
+                line_number += 1
+            if done or (accepted == a.rows and not single_pass):
                 pool.terminate()
                 break
     if accepted != a.rows:
@@ -142,13 +159,13 @@ def prepare(a):
         raise ValueError("outside query range overlaps the database source rows")
     inside = [{"set": "inside", "db_position": p, "smiles": inside_rows[p]}
               for p in (round(i * (a.rows - 1) / (half - 1)) if half > 1 else 0 for i in range(half))]
-    outside = []
-    for chunk in read_chunks(a.smiles, a.query_stride, a.query_start_line):
-        smi = chunk[0]
-        if rdkit_fp_bytes([smi])[0] is not None:
-            outside.append({"set": "outside", "smiles": smi})
-        if len(outside) == half:
-            break
+    if not single_pass:
+        for chunk in read_chunks(a.smiles, a.query_stride, a.query_start_line):
+            smi = chunk[0]
+            if rdkit_fp_bytes([smi])[0] is not None:
+                outside.append({"set": "outside", "smiles": smi})
+            if len(outside) == half:
+                break
     if len(outside) != half:
         raise ValueError("not enough readable query rows after --query-start-line")
     meta = {"db_rows": accepted, "rejected_before_quota": rejected,
@@ -225,8 +242,10 @@ def referee_stream(a):
             pop = np.lib.format.open_memmap(temp / "pop.npy", mode="w+", dtype=np.uint16, shape=(n,))
             mappings.append(pop)
             intersections = []
-            for i in range(len(queries)):
-                mapping = np.lib.format.open_memmap(temp / f"q{i}.npy", mode="w+", dtype=np.uint16, shape=(n,))
+            for i, population in enumerate(qpop):
+                # An intersection can never contain more bits than its query.
+                dtype = np.uint8 if getattr(a, "compact", False) and population <= 255 else np.uint16
+                mapping = np.lib.format.open_memmap(temp / f"q{i}.npy", mode="w+", dtype=dtype, shape=(n,))
                 intersections.append(mapping)
                 mappings.append(mapping)
             digest = hashlib.sha256()
@@ -283,7 +302,7 @@ def _score_dtype(c, pop, b, t):
     # uint16 values, a 2048-bit query, and thresholds in [0, 1] cannot
     # overflow signed 32-bit even before validating physical bit counts.
     # Preserve the old int64 behavior for other callers and input types.
-    if (c.dtype == np.uint16 and pop.dtype == np.uint16
+    if (c.dtype in (np.dtype(np.uint8), np.dtype(np.uint16)) and pop.dtype == np.uint16
             and isinstance(b, (int, np.integer)) and 0 <= b <= 2048
             and 0 <= t <= 1):
         return np.int32
@@ -346,9 +365,27 @@ def build(a):
     print(json.dumps(rec))
 
 
+def verified_database_rows(path, meta):
+    """Read exactly the dataset whose digest and row count were recorded."""
+    digest = hashlib.sha256()
+    rows = []
+    with path.open("rb") as source:
+        for line in source:
+            digest.update(line)
+            if not line.endswith(b"\n"):
+                raise ValueError("database row missing newline")
+            rows.append(line[:-1].decode("utf-8"))
+    if len(rows) != meta["db_rows"] or digest.hexdigest() != meta["db_sha256"]:
+        raise ValueError("database row count or hash differs from prepared dataset")
+    return rows
+
+
 def worker(a):
     if a.snapshot is not None and a.arm != "chematic":
         raise ValueError("a snapshot path is only supported by the chematic arm")
+    memory_threads = getattr(a, "build_in_memory", None)
+    if memory_threads is not None and (a.arm != "chematic" or a.snapshot is not None or memory_threads < 1):
+        raise ValueError("in-memory construction requires the chematic arm, positive threads and no snapshot")
     queries, meta = load_dataset(a.out)
     n = meta["db_rows"]
     rec = {"arm": a.arm, "block": a.block, "rows": n,
@@ -360,9 +397,22 @@ def worker(a):
         import chematic
         rec["import_s"] = time.perf_counter() - t_import
         t = time.perf_counter()
-        index = chematic.PreparedFingerprintIndex.load_snapshot(
-            a.snapshot or a.out / "chematic.snap", max_entries=n, max_metadata_bytes=1 << 34)
-        rec["load_s"] = time.perf_counter() - t
+        if memory_threads is None:
+            index = chematic.PreparedFingerprintIndex.load_snapshot(
+                a.snapshot or a.out / "chematic.snap", max_entries=n, max_metadata_bytes=1 << 34)
+            rec["load_s"] = time.perf_counter() - t
+            rec["index_source"] = "snapshot"
+        else:
+            db = verified_database_rows(a.out / "db.smi", meta)
+            index = chematic.PreparedFingerprintIndex.from_smiles(
+                db, fp="rdkit_ecfp4", population_sorted=True, threads=memory_threads)
+            del db
+            rec["build_s"] = time.perf_counter() - t
+            rec["build_threads"] = memory_threads
+            rec["failed_rows"] = len(index.failed_indices())
+            if rec["failed_rows"]:
+                raise ValueError("index rejected rows from the reference dataset")
+            rec["index_source"] = "in_memory"
         rec["version"] = chematic.__version__
 
         def search(smi, thr):
@@ -608,6 +658,7 @@ def main():
     pp.add_argument("--query-stride", type=int, default=1000)
     pp.add_argument("--workers", type=int, default=os.cpu_count())
     pp.add_argument("--omit-fingerprints", action="store_true", help="do not write the 256-byte-per-row reference matrix")
+    pp.add_argument("--single-pass", action="store_true", help="read the input once, including outside queries")
     pb = sub.add_parser("build")
     pb.add_argument("--arm", choices=("chematic", "fpsim2"), required=True)
     pb.add_argument("--build-threads", type=int, default=os.cpu_count(), help="chematic index builder threads")
@@ -615,6 +666,8 @@ def main():
     pw = sub.add_parser("worker")
     pw.add_argument("--arm", choices=ARMS, required=True)
     pw.add_argument("--snapshot", type=Path, help="optional chematic snapshot path")
+    pw.add_argument("--build-in-memory", type=int, metavar="THREADS",
+                    help="build the chematic index in memory, without writing a snapshot")
     pw.add_argument("--block", type=int, default=0)
     pw.add_argument("--threads", type=int, nargs="+", default=[1])
     pw.add_argument("--skip-batch", action="store_true", help="omit high-memory batch lanes")
@@ -627,6 +680,7 @@ def main():
     sub.add_parser("referee")
     ps = sub.add_parser("referee-stream")
     ps.add_argument("--chunk-size", type=int, default=20000)
+    ps.add_argument("--compact", action="store_true", help="store intersections in eight bits when the query population permits")
     sub.add_parser("report")
     for s in sub.choices.values():
         s.add_argument("--out", type=Path, required=True)
