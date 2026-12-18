@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use chematic_trajectory::Frame;
 use chematic_trajectory::bytes_io::TrajectoryFormat;
-use chematic_trajectory::dcd::DcdCellConvention;
+use chematic_trajectory::dcd::{DcdCellConvention, DcdFourDimensionalReader};
 use chematic_trajectory::stream::{FrameReader, IndexedTrajectory, StreamLimits};
 use ndarray::Array2;
 use numpy::IntoPyArray;
@@ -215,8 +215,85 @@ impl PyTrajectoryFrames {
     }
 }
 
+/// Sequential DCD reader that retains the source's fourth coordinate.
+///
+/// Each frame contains ``positions`` and ``cell`` in Å and ``fourth`` as a
+/// one-dimensional array. The fourth component's meaning and units are set
+/// by the source program. Files combining fixed atoms and fourth coordinates
+/// are not supported.
+#[pyclass(name = "DcdFourDimensionalReader", unsendable)]
+pub struct PyDcdFourDimensionalReader {
+    reader: Option<DcdFourDimensionalReader<BufReader<File>>>,
+    angles: DcdCellConvention,
+}
+
+#[pymethods]
+impl PyDcdFourDimensionalReader {
+    #[new]
+    #[pyo3(signature = (path, *, dcd_cell_angles = "cosines"))]
+    fn new(path: PathBuf, dcd_cell_angles: &str) -> PyResult<Self> {
+        let angles = parse_angles(dcd_cell_angles)?;
+        let limits = StreamLimits::default();
+        let reader = DcdFourDimensionalReader::new(
+            open(&path)?,
+            u64::MAX,
+            limits.max_atoms,
+            limits.max_frames,
+        )
+        .map_err(|e| PyValueError::new_err(format!("DCD: {e:?}")))?;
+        Ok(Self {
+            reader: Some(reader),
+            angles,
+        })
+    }
+
+    fn __iter__(slf: PyRef<'_, Self>) -> PyRef<'_, Self> {
+        slf
+    }
+
+    fn __next__<'py>(&mut self, py: Python<'py>) -> PyResult<Option<Bound<'py, PyDict>>> {
+        let Some(reader) = &mut self.reader else {
+            return Ok(None);
+        };
+        let Some(frame) = py.detach(|| reader.next()) else {
+            self.reader = None;
+            return Ok(None);
+        };
+        let frame = frame.map_err(|e| PyValueError::new_err(format!("DCD: {e:?}")))?;
+        let cell = frame
+            .spatial
+            .cell_matrix_with(self.angles)
+            .map_err(|e| PyValueError::new_err(format!("DCD: {e:?}")))?;
+        let result = PyDict::new(py);
+        result.set_item("positions", points(py, frame.spatial.positions))?;
+        result.set_item("cell", cell.map(|c| points(py, c.to_vec())))?;
+        result.set_item("fourth", frame.fourth.into_pyarray(py))?;
+        Ok(Some(result))
+    }
+
+    /// Close the file; subsequent iteration ends immediately.
+    fn close(&mut self) {
+        self.reader = None;
+    }
+
+    fn __enter__(slf: Py<Self>) -> Py<Self> {
+        slf
+    }
+
+    fn __exit__(
+        &mut self,
+        _ty: &Bound<'_, PyAny>,
+        _value: &Bound<'_, PyAny>,
+        _tb: &Bound<'_, PyAny>,
+    ) -> bool {
+        self.close();
+        false
+    }
+}
+
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyTrajectoryReader>()?;
     module.add_class::<PyTrajectoryFrames>()?;
+    module.add_class::<PyDcdFourDimensionalReader>()?;
     Ok(())
 }
