@@ -219,10 +219,10 @@ corruption but does not authenticate data.
 temporary file before replacing the destination. It does not sync the parent
 directory. Callers manage the base and ordered delta files; the stream API
 leaves publication to the caller. Writing hashes and compares the entire in-memory base;
-applying hashes it again, so this is not an O(changes) operation. Deltas with
-only appends and tombstone deletions validate all operations before applying
-them without cloning the index. Reallocation to append can still temporarily
-increase memory, and deltas that prune tombstones still clone the index. Delta base identity also
+applying hashes it again, so this is not an O(changes) operation. Deltas
+validate appends, tombstone deletions and pruning before applying them without
+cloning the fingerprint array. Pruning rebuilds the population buckets and
+reallocation to append can still temporarily increase memory. Delta base identity also
 depends on the current snapshot serialization and producer version. Cross-
 version delta replay and concurrent writers have not been established.
 

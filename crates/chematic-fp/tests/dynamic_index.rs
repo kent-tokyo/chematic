@@ -324,6 +324,124 @@ fn unpruned_delta_with_late_invalid_addition_does_not_delete_or_append() {
 }
 
 #[test]
+fn pruned_delta_rebuilds_population_buckets_on_both_sides_of_threshold() {
+    use chematic_fp::bitvec::BitVec2048;
+    let molecule = chematic_smiles::parse("CCO").unwrap();
+    let other = chematic_smiles::parse("C").unwrap();
+    let mut base = DynamicFingerprintIndex::new(FpType::Ecfp4);
+    for _ in 0..4100 {
+        base.try_push(&molecule).unwrap();
+    }
+    for id in [0, 2, 10] {
+        assert!(base.remove(id));
+    }
+    for batch in 0..2 {
+        let mut target = base.clone();
+        if batch == 0 {
+            assert!(target.remove(1));
+        } else {
+            for id in [3, 4, 5, 6, 7] {
+                assert!(target.remove(id));
+            }
+        }
+        let pruned = target.compact();
+        if batch == 0 {
+            for _ in 0..3 {
+                target.try_push(&other).unwrap();
+            }
+        }
+        let mut delta = Vec::new();
+        base.write_delta(&target, &mut delta).unwrap();
+        base.apply_delta(delta.as_slice(), pruned * 2 + 4, 4103)
+            .unwrap();
+        let mut actual = Vec::new();
+        let mut expected = Vec::new();
+        base.write_snapshot(&mut actual).unwrap();
+        target.write_snapshot(&mut expected).unwrap();
+        assert_eq!(actual, expected);
+        let (_, stats) = base.search_fp_threshold_with_stats(&BitVec2048::new(), 1.0, 3);
+        assert_eq!(stats.used_population_buckets, base.allocated_len() >= 4096);
+        let query = chematic_fp::ecfp4(&other);
+        for threshold in [0.0, 0.7, 1.0] {
+            assert_eq!(
+                base.search_fp_threshold(&query, threshold, 10),
+                target.search_fp_threshold(&query, threshold, 10)
+            );
+        }
+    }
+}
+
+#[test]
+fn pruned_delta_rejects_pruning_live_row_without_state_changes() {
+    use sha2::{Digest, Sha256};
+    let molecule = chematic_smiles::parse("CCO").unwrap();
+    let mut base = DynamicFingerprintIndex::new(FpType::Ecfp4);
+    for _ in 0..3 {
+        base.try_push(&molecule).unwrap();
+    }
+    assert!(base.remove(0));
+    let mut target = base.clone();
+    target.compact();
+    let mut delta = Vec::new();
+    base.write_delta(&target, &mut delta).unwrap();
+    // Replace the pruned tombstone ID with an existing live ID and rehash.
+    delta[72] = 1;
+    let end = delta.len() - 32;
+    let digest = Sha256::digest(&delta[..end]);
+    delta[end..].copy_from_slice(&digest);
+    let mut before = Vec::new();
+    base.write_snapshot(&mut before).unwrap();
+    assert!(base.apply_delta(delta.as_slice(), 1, 3).is_err());
+    let mut after = Vec::new();
+    base.write_snapshot(&mut after).unwrap();
+    assert_eq!(before, after);
+}
+
+#[test]
+fn dynamic_delta_sequences_match_full_snapshots() {
+    let molecules: Vec<_> = ["C", "CCO", "CCN", "c1ccccc1"]
+        .iter()
+        .map(|s| chematic_smiles::parse(s).unwrap())
+        .collect();
+    let mut base = DynamicFingerprintIndex::new(FpType::Ecfp4);
+    let mut next_id = 0usize;
+    let mut state = 0x6274_57ab_u64;
+    for cycle in 0..80 {
+        let mut target = base.clone();
+        for _ in 0..6 {
+            state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+            if state & 1 == 0 && next_id > 0 {
+                target.remove((state as usize >> 8) % next_id);
+            } else {
+                assert_eq!(
+                    target
+                        .try_push(&molecules[(state as usize >> 8) % molecules.len()])
+                        .unwrap(),
+                    next_id
+                );
+                next_id += 1;
+            }
+        }
+        if cycle % 3 == 0 {
+            target.compact();
+        }
+        let mut delta = Vec::new();
+        base.write_delta(&target, &mut delta).unwrap();
+        base.apply_delta(delta.as_slice(), 20, next_id).unwrap();
+        let mut actual = Vec::new();
+        let mut expected = Vec::new();
+        base.write_snapshot(&mut actual).unwrap();
+        target.write_snapshot(&mut expected).unwrap();
+        assert_eq!(actual, expected, "cycle {cycle}");
+        let query = chematic_fp::ecfp4(&molecules[cycle % molecules.len()]);
+        assert_eq!(
+            base.search_fp_threshold(&query, 0.7, 10),
+            target.search_fp_threshold(&query, 0.7, 10)
+        );
+    }
+}
+
+#[test]
 fn delta_rejects_wrong_base_corruption_truncation_and_limits_without_mutation() {
     let m = chematic_smiles::parse("CCO").unwrap();
     let mut base = DynamicFingerprintIndex::new(FpType::Ecfp4);
