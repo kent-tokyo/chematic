@@ -406,3 +406,30 @@ fn batch_auto_policy_uses_candidate_union_and_matches_single_searches() {
         }
     }
 }
+
+#[test]
+fn verified_random_access_rejects_variable_width_portable_snapshots() {
+    let molecules: Vec<_> = ["CCO", "C", "CCN"]
+        .iter()
+        .map(|s| chematic_smiles::parse(s).unwrap())
+        .collect();
+    let index = PreparedFingerprintIndex::try_new(&molecules, FpType::Ecfp4).unwrap();
+    let mut portable = Vec::new();
+    index.write_portable_snapshot(&mut portable).unwrap();
+    // Sequential portable scans are supported, but the random-access reader
+    // must reject them until it has a variable-width offset table.
+    assert!(
+        scan_snapshot(
+            portable.as_slice(),
+            FpType::Ecfp4,
+            &BitVec2048::new(),
+            options(0.0, 1)
+        )
+        .is_ok()
+    );
+    let error = match VerifiedSnapshot::open(portable.as_slice(), FpType::Ecfp4, 3) {
+        Ok(_) => panic!("variable-width snapshot was accepted for fixed-offset access"),
+        Err(error) => error,
+    };
+    assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+}

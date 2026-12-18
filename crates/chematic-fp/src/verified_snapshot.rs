@@ -145,6 +145,7 @@ impl VerifiedSnapshot {
     /// The checksum detects accidental corruption; it does not authenticate
     /// the source. Copying consumes temporary disk space and may fail if the
     /// filesystem lacks capacity. Profiles and crate versions must match.
+    /// Fixed-offset random access currently requires CHFPIDX1.
     pub fn open<R: Read>(
         mut source: R,
         expected_profile: FpType,
@@ -169,6 +170,17 @@ impl VerifiedSnapshot {
             ));
         }
         file.flush()?;
+        file.seek(SeekFrom::Start(0))?;
+        let mut magic = [0u8; 8];
+        file.read_exact(&mut magic)?;
+        // This access path uses fixed-size record offsets; compressed
+        // CHFPIDX2 entries require a separate offset index.
+        if &magic != b"CHFPIDX1" {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "verified random access requires CHFPIDX1",
+            ));
+        }
         file.seek(SeekFrom::Start(0))?;
         let verified = scan_snapshot(
             &mut file,

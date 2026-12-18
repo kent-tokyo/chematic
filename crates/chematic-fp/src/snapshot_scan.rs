@@ -1,10 +1,10 @@
 //! Bounded-memory sequential searches over versioned fingerprint snapshots.
 //!
-//! This is a scan of the `CHFPIDX1` snapshot format, not a memory map or a
+//! This is a scan of the `CHFPIDX1` and `CHFPIDX2` snapshot formats, not a memory map or a
 //! persistent database. Fingerprints remain on the input stream and only the
 //! best `k` hits are retained. Every query rereads and hashes the full input;
 //! checksums detect accidental corruption but do not authenticate the source.
-use crate::io_errors::{alloc_error, data_error_from, input_error};
+use crate::io_errors::{alloc_error, input_error};
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 use std::io::{self, Read};
@@ -14,7 +14,9 @@ use sha2::{Digest, Sha256};
 use crate::bitvec::BitVec2048;
 use crate::search::FpType;
 
-const MAGIC: &[u8; 8] = b"CHFPIDX1";
+use crate::search::persistence::{
+    read_compatible_snapshot_header, read_snapshot_fingerprint, verify_snapshot_end,
+};
 
 /// Resource and query limits for an exact Tanimoto scan.
 #[derive(Debug, Clone, Copy)]
@@ -44,25 +46,6 @@ fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
 }
 
-fn profile_from_id(id: u8) -> io::Result<FpType> {
-    match id {
-        0 => Ok(FpType::Ecfp4),
-        1 => Ok(FpType::Ecfp6),
-        2 => Ok(FpType::Ecfp4Chiral),
-        3 => Ok(FpType::Fcfp4),
-        4 => Ok(FpType::Maccs),
-        5 => Ok(FpType::TopoPath),
-        6 => Ok(FpType::RdkitEcfp4),
-        _ => Err(invalid("unknown fingerprint profile")),
-    }
-}
-
-fn read_hashed<R: Read>(input: &mut R, hash: &mut Sha256, bytes: &mut [u8]) -> io::Result<()> {
-    input.read_exact(bytes)?;
-    hash.update(bytes);
-    Ok(())
-}
-
 // The largest heap item is the worst retained hit: lower score first, then
 // higher insertion index. Scores are finite by construction.
 #[derive(Debug, PartialEq)]
@@ -85,8 +68,7 @@ impl PartialOrd for Hit {
 /// Scan a finite snapshot stream and return results only after verifying it.
 ///
 /// `expected_profile` must describe how the caller constructed `query`; this
-/// function cannot validate the provenance of the query bits. The stream's
-/// crate version and profile must match exactly. Input is read through EOF to
+/// function cannot validate the provenance of the query bits. The stream's compatibility metadata and profile must match. Input is read through EOF to
 /// validate the checksum and reject trailing bytes even when `k == 0`.
 /// Runtime is O(entries * fingerprint width + matches * log(max(k, 1))); memory is
 /// O(min(k, entries)). For files, use a buffered reader. Concurrent or
@@ -255,59 +237,6 @@ fn validate_mixed_limits(
     Ok(())
 }
 
-fn read_snapshot_header<R: Read>(
-    input: &mut R,
-    hash: &mut Sha256,
-    expected_profile: FpType,
-    max_entries: usize,
-) -> io::Result<(FpType, usize)> {
-    let mut magic = [0u8; 8];
-    read_hashed(input, hash, &mut magic)?;
-    if &magic != MAGIC {
-        return Err(invalid("invalid fingerprint snapshot magic"));
-    }
-    let mut byte = [0u8; 1];
-    read_hashed(input, hash, &mut byte)?;
-    let mut version = vec![0u8; byte[0] as usize];
-    read_hashed(input, hash, &mut version)?;
-    if version != env!("CARGO_PKG_VERSION").as_bytes() {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            format!(
-                "fingerprint snapshot version differs: saved {:?}, running {:?}; rebuild the index with the running version",
-                String::from_utf8_lossy(&version),
-                env!("CARGO_PKG_VERSION")
-            ),
-        ));
-    }
-    read_hashed(input, hash, &mut byte)?;
-    let profile = profile_from_id(byte[0])?;
-    if profile != expected_profile {
-        return Err(invalid("fingerprint profile differs from query profile"));
-    }
-    let mut count_bytes = [0u8; 8];
-    read_hashed(input, hash, &mut count_bytes)?;
-    let count = usize::try_from(u64::from_le_bytes(count_bytes))
-        .map_err(data_error_from("fingerprint count is too large"))?;
-    if count > max_entries {
-        return Err(invalid("fingerprint count exceeds limit"));
-    }
-    Ok((profile, count))
-}
-
-fn verify_snapshot_end(input: &mut impl Read, hash: Sha256) -> io::Result<()> {
-    let mut checksum = [0u8; 32];
-    input.read_exact(&mut checksum)?;
-    if checksum.as_slice() != hash.finalize().as_slice() {
-        return Err(invalid("fingerprint snapshot checksum mismatch"));
-    }
-    let mut trailing = [0u8; 1];
-    if input.read(&mut trailing)? != 0 {
-        return Err(invalid("trailing fingerprint snapshot data"));
-    }
-    Ok(())
-}
-
 fn validate_scan_queries(queries: &[SnapshotQuery<'_>], max_results: usize) -> io::Result<()> {
     for query in queries {
         if !query.threshold.is_finite() || !(0.0..=1.0).contains(&query.threshold) {
@@ -432,8 +361,11 @@ fn scan_snapshot_inner<R: Read, const COLLECT_STATS: bool>(
 ) -> io::Result<(Vec<SnapshotScanReport>, Vec<SnapshotScanStats>)> {
     validate_scan_queries(queries, max_results)?;
     let mut hash = Sha256::new();
-    let (profile, count) =
-        read_snapshot_header(&mut input, &mut hash, expected_profile, max_entries)?;
+    let (profile, count, portable) =
+        read_compatible_snapshot_header(&mut input, &mut hash, max_entries)?;
+    if profile != expected_profile {
+        return Err(invalid("fingerprint profile differs from query profile"));
+    }
     let mut searches = Vec::new();
     searches
         .try_reserve_exact(queries.len())
@@ -450,18 +382,8 @@ fn scan_snapshot_inner<R: Read, const COLLECT_STATS: bool>(
         });
     }
     for index in 0..count {
-        let mut bytes = [0u8; 256];
-        read_hashed(&mut input, &mut hash, &mut bytes)?;
-        let mut words = [0u64; 32];
-        for (word, chunk) in words.iter_mut().zip(bytes.as_chunks::<8>().0) {
-            *word = u64::from_le_bytes(*chunk);
-        }
-        score_entry::<COLLECT_STATS>(
-            queries,
-            &mut searches,
-            index,
-            &BitVec2048::from_words(words),
-        );
+        let fingerprint = read_snapshot_fingerprint(&mut input, &mut hash, portable)?;
+        score_entry::<COLLECT_STATS>(queries, &mut searches, index, &fingerprint);
     }
     verify_snapshot_end(&mut input, hash)?;
     finish_scan::<COLLECT_STATS>(profile, count, searches)

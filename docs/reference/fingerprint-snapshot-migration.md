@@ -58,8 +58,10 @@ change and compatibility must be re-established with reference fixtures.
 A checksum detects accidental corruption, not malicious replacement.
 
 The default `write_snapshot` remains CHFPIDX1. The CHFPIDX2 writer is opt-in
-and supports the Rust prepared-index reader and Python index envelope. Streaming
-snapshot scans do not yet support CHFPIDX2. CHFPIDX1 snapshots
+and supports the Rust prepared-index reader, sequential snapshot scans and the
+Python index envelope. The separate `VerifiedSnapshot` fixed-offset random
+access path rejects CHFPIDX2 until variable-width offsets are supported.
+CHFPIDX1 snapshots
 remain bound to their exact producer version. Reading an old snapshot and
 writing a new one requires a version that can safely read the original; this
 does not infer compatibility from an unverified version string.

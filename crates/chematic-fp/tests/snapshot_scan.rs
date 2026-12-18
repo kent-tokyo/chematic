@@ -740,6 +740,19 @@ fn portable_snapshot_roundtrips_profiles_and_rejects_unknown_algorithm_epochs() 
             index.search_fp_threshold(&query, 0.3, 10),
             loaded.search_fp_threshold(&query, 0.3, 10)
         );
+        for threshold in [0.0, 0.3, 0.7, 1.0] {
+            for k in [0, 1, 7, 10] {
+                let actual =
+                    scan_snapshot(data.as_slice(), profile, &query, options(threshold, k)).unwrap();
+                assert_eq!(actual.hits, index.search_fp_threshold(&query, threshold, k));
+                assert_eq!(
+                    actual.matching_count,
+                    index
+                        .search_fp_threshold(&query, threshold, index.len())
+                        .len()
+                );
+            }
+        }
         // A different producer version is allowed only with the same epoch.
         let mut different_producer = data.clone();
         different_producer[9] = b'X';
@@ -762,10 +775,12 @@ fn portable_snapshot_roundtrips_profiles_and_rejects_unknown_algorithm_epochs() 
                 .version_compatible
         );
         assert!(PreparedFingerprintIndex::read_snapshot(bad_epoch.as_slice(), 100).is_err());
+        assert!(scan_snapshot(bad_epoch.as_slice(), profile, &query, options(0.7, 1)).is_err());
         let mut corrupt = data.clone();
         let last = corrupt.len() - 1;
         corrupt[last] ^= 1;
         assert!(PreparedFingerprintIndex::read_snapshot(corrupt.as_slice(), 100).is_err());
+        assert!(scan_snapshot(corrupt.as_slice(), profile, &query, options(0.7, 0)).is_err());
         assert!(PreparedFingerprintIndex::read_snapshot(&data[..data.len() - 1], 100).is_err());
         assert!(PreparedFingerprintIndex::read_snapshot(data.as_slice(), 6).is_err());
     }
@@ -866,4 +881,52 @@ fn cross_version_legacy_migration_requires_exact_rebuilt_fingerprints() {
         let other = PreparedFingerprintIndex::try_new(&molecules()[..6], profile).unwrap();
         assert!(verify_legacy_snapshot_against(source.as_slice(), &other, 7).is_err());
     }
+}
+
+#[test]
+fn portable_mixed_queries_match_in_memory_and_report_valid_statistics() {
+    use chematic_fp::snapshot_scan::{
+        SnapshotMixedLimits, SnapshotQuery, scan_snapshot_mixed_with_stats,
+    };
+    let (index, _) = snapshot(FpType::Ecfp4);
+    let mut data = Vec::new();
+    index.write_portable_snapshot(&mut data).unwrap();
+    let q1 = chematic_fp::ecfp4(&molecules()[0]);
+    let q2 = BitVec2048::new();
+    let queries = [
+        SnapshotQuery {
+            fingerprint: &q1,
+            threshold: 0.7,
+            k: 3,
+        },
+        SnapshotQuery {
+            fingerprint: &q2,
+            threshold: 0.0,
+            k: 5,
+        },
+    ];
+    let limits = SnapshotMixedLimits {
+        max_entries: 7,
+        max_queries: 2,
+        max_results_per_query: 5,
+        max_total_results: 8,
+    };
+    let (reports, stats) =
+        scan_snapshot_mixed_with_stats(data.as_slice(), FpType::Ecfp4, &queries, limits).unwrap();
+    for ((query, report), stat) in queries.iter().zip(reports).zip(stats) {
+        assert_eq!(
+            report.hits,
+            index.search_fp_threshold(query.fingerprint, query.threshold, query.k)
+        );
+        assert_eq!(stat.entries, 7);
+        assert_eq!(stat.matches, report.matching_count);
+        assert_eq!(stat.exact_comparisons + stat.population_rejected, 7);
+    }
+    let mut corrupted = data.clone();
+    let end = corrupted.len() - 1;
+    corrupted[end] ^= 1;
+    assert!(
+        scan_snapshot_mixed_with_stats(corrupted.as_slice(), FpType::Ecfp4, &queries, limits)
+            .is_err()
+    );
 }
