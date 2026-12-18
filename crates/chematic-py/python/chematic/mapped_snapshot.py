@@ -14,7 +14,7 @@ import json
 import math
 import mmap
 import tempfile
-from .chematic import _index_mapped_chunk, _scan_mapped_chunk
+from .chematic import _index_mapped_chunk, _parse_mapped_metadata, _scan_mapped_chunk
 
 
 _PORTABLE_EPOCH = 0x00010309
@@ -88,17 +88,20 @@ class MappedSnapshot:
                 meta_len = int.from_bytes(data[8:16], "little")
                 if meta_len > max_metadata_bytes or 16 + meta_len + 40 > copied:
                     raise ValueError("invalid snapshot metadata length")
-                try:
-                    metadata = json.loads(data[16:16 + meta_len], object_pairs_hook=_unique_object)
-                except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-                    raise ValueError("invalid snapshot metadata") from exc
-                if not isinstance(metadata, dict):
-                    raise ValueError("invalid snapshot metadata")
-                expected_fields = {"original_indices", "failed_indices", "population_sorted"}
-                expected_fields |= ({"smiles"} if magic == b"CHPYIDX1" else
-                                    {"smiles_bytes", "smiles_digest"})
-                if set(metadata) != expected_fields:
-                    raise ValueError("invalid snapshot metadata fields")
+                if magic == b"CHPYIDX1":
+                    try:
+                        metadata = json.loads(data[16:16 + meta_len], object_pairs_hook=_unique_object)
+                    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                        raise ValueError("invalid snapshot metadata") from exc
+                    if (not isinstance(metadata, dict) or set(metadata) !=
+                            {"original_indices", "failed_indices", "population_sorted", "smiles"}):
+                        raise ValueError("invalid snapshot metadata fields")
+                else:
+                    packed_ids, smiles_size, smiles_digest = _parse_mapped_metadata(
+                        data[16:16 + meta_len], max_entries)
+                    self._ids = array("Q")
+                    self._ids.frombytes(packed_ids)
+                    del packed_ids
                 size_pos = 16 + meta_len
                 core_size = int.from_bytes(data[size_pos:size_pos + 8], "little")
                 start = size_pos + 8
@@ -110,15 +113,10 @@ class MappedSnapshot:
                     if end + 32 != copied:
                         raise ValueError("snapshot length mismatch")
                 else:
-                    smiles_size = metadata.get("smiles_bytes")
-                    smiles_digest = metadata.get("smiles_digest")
-                    if (type(smiles_size) is not int or smiles_size < 0 or
-                            meta_len + smiles_size > max_metadata_bytes or
-                            end + 32 + smiles_size != copied or
-                            not isinstance(smiles_digest, list) or len(smiles_digest) != 32 or
-                            any(type(b) is not int or not 0 <= b < 256 for b in smiles_digest)):
+                    if (meta_len + smiles_size > max_metadata_bytes or
+                            end + 32 + smiles_size != copied):
                         raise ValueError("invalid SMILES metadata")
-                    if not hmac.compare_digest(self._digest(end + 32, copied), bytes(smiles_digest)):
+                    if not hmac.compare_digest(self._digest(end + 32, copied), smiles_digest):
                         raise ValueError("SMILES checksum mismatch")
             else:
                 start, end = 0, copied
@@ -151,12 +149,13 @@ class MappedSnapshot:
                 raise ValueError("snapshot entry count exceeds limit")
             if metadata is not None:
                 self._validate_mapping(metadata)
-                if magic == b"CHPYIDX1":
-                    smiles = metadata["smiles"]
-                    if (not isinstance(smiles, list) or len(smiles) != self.count or
-                            any(not isinstance(row, str) for row in smiles)):
-                        raise ValueError("invalid SMILES metadata")
+                smiles = metadata["smiles"]
+                if (not isinstance(smiles, list) or len(smiles) != self.count or
+                        any(not isinstance(row, str) for row in smiles)):
+                    raise ValueError("invalid SMILES metadata")
                 self._ids = array("Q", metadata["original_indices"])
+            elif self._ids is not None and len(self._ids) != self.count:
+                raise ValueError("invalid original-index mapping")
             if portable:
                 self._offsets = array("Q")
                 pos = self._offset

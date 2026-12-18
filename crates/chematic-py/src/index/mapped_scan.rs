@@ -2,6 +2,7 @@
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
+use serde::Deserialize;
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
@@ -200,7 +201,79 @@ fn index_records(
     Ok((offsets, pos))
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SplitMetadata {
+    original_indices: Vec<u64>,
+    failed_indices: Vec<u64>,
+    population_sorted: bool,
+    smiles_bytes: u64,
+    smiles_digest: [u8; 32],
+}
+
+/// Validate split-envelope metadata without expanding each row ID into a
+/// separate Python integer. Returned IDs use native-endian packed u64 values.
+#[pyfunction]
+#[pyo3(name = "_parse_mapped_metadata")]
+fn parse_metadata(
+    py: Python<'_>,
+    raw: &[u8],
+    max_entries: usize,
+) -> PyResult<(Py<PyBytes>, u64, Py<PyBytes>)> {
+    let (ids, smiles_bytes, digest) = py
+        .detach(|| parse_split_metadata(raw, max_entries))
+        .map_err(PyValueError::new_err)?;
+    Ok((
+        PyBytes::new(py, &ids).unbind(),
+        smiles_bytes,
+        PyBytes::new(py, &digest).unbind(),
+    ))
+}
+
+fn parse_split_metadata(
+    raw: &[u8],
+    max_entries: usize,
+) -> Result<(Vec<u8>, u64, [u8; 32]), String> {
+    let meta: SplitMetadata = serde_json::from_slice(raw)
+        .map_err(|error| format!("invalid snapshot metadata: {error}"))?;
+    if meta.original_indices.len() > max_entries {
+        return Err("snapshot entry count exceeds limit".into());
+    }
+    let total = meta
+        .original_indices
+        .len()
+        .checked_add(meta.failed_indices.len())
+        .ok_or("mapping length overflow")?;
+    let mut good = meta.original_indices.iter().peekable();
+    let mut bad = meta.failed_indices.iter().peekable();
+    for value in 0..total {
+        let expected = u64::try_from(value).map_err(|_| "mapping index overflow")?;
+        if good.peek().is_some_and(|&&id| id == expected) {
+            good.next();
+        } else if bad.peek().is_some_and(|&&id| id == expected) {
+            bad.next();
+        } else {
+            return Err("invalid original-index mapping".into());
+        }
+    }
+    let bytes = meta
+        .original_indices
+        .len()
+        .checked_mul(8)
+        .ok_or("mapping length overflow")?;
+    let mut packed = Vec::new();
+    packed
+        .try_reserve_exact(bytes)
+        .map_err(|_| "cannot allocate index mapping")?;
+    for id in meta.original_indices {
+        packed.extend_from_slice(&id.to_ne_bytes());
+    }
+    let _ = meta.population_sorted; // Search scans insertion order in both layouts.
+    Ok((packed, meta.smiles_bytes, meta.smiles_digest))
+}
+
 pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(scan_chunk, m)?)?;
-    m.add_function(wrap_pyfunction!(index_chunk, m)?)
+    m.add_function(wrap_pyfunction!(index_chunk, m)?)?;
+    m.add_function(wrap_pyfunction!(parse_metadata, m)?)
 }

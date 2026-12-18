@@ -235,3 +235,27 @@ def test_native_chunk_index_validates_boundaries_and_absolute_offsets():
                        (b"", 4097)]:
         with pytest.raises(ValueError):
             _index_mapped_chunk(raw, count, 0)
+
+
+def test_native_split_metadata_rejects_malformed_fields_and_mapping():
+    import json
+    from array import array
+    from chematic.chematic import _parse_mapped_metadata
+
+    base = {"original_indices": [0, 2], "failed_indices": [1],
+            "population_sorted": True, "smiles_bytes": 10, "smiles_digest": [0] * 32}
+    packed, size, digest = _parse_mapped_metadata(json.dumps(base).encode(), 2)
+    ids = array("Q")
+    ids.frombytes(packed)
+    assert (list(ids), size, digest) == ([0, 2], 10, bytes(32))
+    for changes, limit in [
+        ({"original_indices": [0, 0]}, 2), ({"failed_indices": [True]}, 2),
+        ({"smiles_bytes": -1}, 2), ({"smiles_digest": [0] * 31}, 2),
+        ({"unknown": 1}, 2), ({}, 1),
+    ]:
+        with pytest.raises(ValueError):
+            _parse_mapped_metadata(json.dumps(base | changes).encode(), limit)
+    duplicate = json.dumps(base).replace('"smiles_bytes": 10',
+                                         '"smiles_bytes": 10, "smiles_bytes": 10')
+    with pytest.raises(ValueError):
+        _parse_mapped_metadata(duplicate.encode(), 2)

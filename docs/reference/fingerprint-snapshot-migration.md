@@ -283,6 +283,8 @@ of at most 4,096 records into Rust, which scores each chunk without holding
 the GIL. Python merges the per-chunk top-k results. It requires temporary
 disk space equal to the input size, up to eight bytes
 per portable fingerprint for offsets and eight bytes per Python-envelope
-entry for its original row ID. Envelope metadata is parsed in memory and
-limited by `max_metadata_bytes` (64 MiB by default). No 10-million-entry
+entry for its original row ID. Split-envelope metadata is parsed in Rust
+and converted to packed IDs; legacy CHPYIDX1 metadata is parsed in Python.
+Both paths parse metadata in memory and are limited by `max_metadata_bytes`
+(64 MiB by default). No 10-million-entry
 startup, memory, throughput or cold-cache targets have been demonstrated.
