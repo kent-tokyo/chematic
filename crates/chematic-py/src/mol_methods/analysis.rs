@@ -420,6 +420,49 @@ impl Mol {
             .map_err(|e| PyValueError::new_err(format!("isotope distribution: {e:?}")))
     }
 
+    /// Approximate neutral isotope peaks with explicit probability and work limits.
+    ///
+    /// Returned probability accounting is floating-point, not a certified
+    /// per-peak error bound. See the isotope approximation reference.
+    #[pyo3(signature = (bin_width_da = 0.001, max_discarded_probability = 1e-6,
+        max_peaks = 10_000, max_intermediate_peaks = 100_000, max_interactions = 5_000_000))]
+    fn isotope_distribution_approximate<'py>(
+        &self,
+        py: Python<'py>,
+        bin_width_da: f64,
+        max_discarded_probability: f64,
+        max_peaks: usize,
+        max_intermediate_peaks: usize,
+        max_interactions: usize,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        let mol = self.inner.clone();
+        let options = chematic_chem::ApproximateIsotopeOptions {
+            bin_width_da,
+            max_discarded_probability,
+            max_peaks,
+            max_intermediate_peaks,
+            max_interactions,
+        };
+        let result = py
+            .detach(move || chematic_chem::isotope_distribution_approximate(&mol, options))
+            .map_err(|e| PyValueError::new_err(format!("isotope approximation: {e}")))?;
+        let peaks = PyList::empty(py);
+        for peak in result.peaks {
+            let row = PyDict::new(py);
+            row.set_item("mass_da", peak.mass_da)?;
+            row.set_item("relative_intensity", peak.relative_intensity)?;
+            row.set_item("probability", peak.probability)?;
+            peaks.append(row)?;
+        }
+        let out = PyDict::new(py);
+        out.set_item("peaks", peaks)?;
+        out.set_item("discarded_probability", result.discarded_probability)?;
+        out.set_item("retained_probability", result.retained_probability)?;
+        out.set_item("mass_error_bound_da", result.mass_error_bound_da)?;
+        out.set_item("interactions", result.interactions)?;
+        Ok(out)
+    }
+
     // -----------------------------------------------------------------------
     // Chemical analysis (extended)
     // -----------------------------------------------------------------------

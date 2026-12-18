@@ -43,3 +43,21 @@ error bound; probabilities too small to represent may underflow to zero. Do not
 interpret the requested probability budget as a bound on individual peak
 intensities or on the difference from experimental spectra. The checked API
 remains available when this approximation is unsuitable.
+
+Python exposes the same calculation on a molecule:
+
+```python
+import chematic
+result = chematic.from_smiles("CCO").isotope_distribution_approximate(
+    bin_width_da=0.001, max_discarded_probability=1e-6,
+    max_peaks=512, max_intermediate_peaks=4096, max_interactions=1_000_000,
+)
+print(result["peaks"], result["discarded_probability"])
+```
+
+WebAssembly exposes `mol.isotope_distribution_approximate_json(binWidthDa,
+maxDiscardedProbability, maxPeaks, maxIntermediatePeaks, maxInteractions)`.
+It returns the same field names as Python in a JSON string. Browser calls may
+request at most 10,000 retained peaks, 100,000 intermediate products and
+5,000,000 interactions; malformed requests or an exceeded limit throw. Both
+interfaces retain the floating-point and repeated-binning qualifications above.
