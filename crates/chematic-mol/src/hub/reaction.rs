@@ -12,6 +12,7 @@ use std::fmt::Write as _;
 
 use chematic_core::Molecule;
 
+use super::graph::oversized_v2000_atom_map;
 use super::write::smiles_graph;
 use super::{HubOptions, HubStructure};
 
@@ -228,6 +229,15 @@ pub(super) fn write_rxn(all: &[HubStructure], o: &HubOptions) -> Result<String, 
         return Err(format!("RXN holds one reaction, got {}", rs.len()));
     }
     let r = &rs[0];
+    if let Some(map) = all
+        .iter()
+        .filter_map(|s| s.molecule.as_ref())
+        .find_map(oversized_v2000_atom_map)
+    {
+        return Err(format!(
+            "RXN V2000 cannot represent atom map {map}; use RXN V3000 to preserve it"
+        ));
+    }
     let mut out = format!("$RXN\n{}\n      chematic\n\n", r.title);
     let _ = write!(out, "{:3}{:3}", r.parts[0].len(), r.parts[2].len());
     if !r.parts[1].is_empty() {

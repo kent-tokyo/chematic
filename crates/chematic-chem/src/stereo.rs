@@ -85,8 +85,9 @@ pub fn invert_stereocenter(mol: &Molecule, idx: AtomIdx) -> Molecule {
 /// At most 2^6 = 64 combinations are enumerated; returns empty vector if n > 6.
 ///
 /// Each candidate receives relative tetrahedral parity in an explicit neighbour
-/// frame; `Clockwise`/`CounterClockwise` are not absolute R/S labels. Deduplicates by
-/// canonical SMILES.
+/// frame; `Clockwise`/`CounterClockwise` are not absolute R/S labels. Drops
+/// old outgoing wedges at newly assigned centers when they do not carry
+/// alkene direction. Deduplicates by canonical SMILES.
 pub fn enumerate_stereoisomers(mol: &Molecule) -> Vec<Molecule> {
     use chematic_smiles::canonical_smiles;
 
@@ -106,6 +107,20 @@ pub fn enumerate_stereoisomers(mol: &Molecule) -> Vec<Molecule> {
 
     if n == 0 {
         return vec![mol.clone()];
+    }
+
+    // A CTfile wedge is anchored at atom1. Leave incoming wedges alone and
+    // preserve directions on alkene flanks, which share the Up/Down encoding.
+    let mut template = mol.clone();
+    for (index, bond) in mol.bonds() {
+        if matches!(bond.order, BondOrder::Up | BondOrder::Down)
+            && unspecified.contains(&bond.atom1)
+            && !mol
+                .neighbors(bond.atom2)
+                .any(|(_, adjacent)| mol.bond(adjacent).order == BondOrder::Double)
+        {
+            template.set_bond_order(index, BondOrder::Single);
+        }
     }
 
     let mut seen = std::collections::HashSet::new();
@@ -129,7 +144,7 @@ pub fn enumerate_stereoisomers(mol: &Molecule) -> Vec<Molecule> {
         // Clone retains the indexed graph, tags, R labels, enhanced groups,
         // ring-closure metadata and existing stereo frames. Derived caches
         // start empty; only the selected atoms' declaration and frame change.
-        let mut isomer = mol.clone();
+        let mut isomer = template.clone();
         // CIP priorities can change through a newly assigned neighbouring
         // center (Rule 5), even at a fixed center. Recompute derived labels.
         for (idx, atom) in mol.atoms() {
@@ -237,6 +252,45 @@ mod tests {
 
     fn mol(s: &str) -> Molecule {
         parse(s).unwrap_or_else(|e| panic!("parse '{s}': {e}"))
+    }
+
+    #[test]
+    fn enumeration_drops_stale_outgoing_wedge_at_a_new_center() {
+        let mut molecule = mol("CF");
+        let center = AtomIdx(0);
+        for element in [
+            chematic_core::Element::CL,
+            chematic_core::Element::BR,
+            chematic_core::Element::I,
+        ] {
+            let neighbor = molecule.add_atom(Atom::new(element));
+            molecule
+                .add_bond(center, neighbor, BondOrder::Single)
+                .unwrap();
+        }
+        // Capture a drawing with an outgoing wedge and no atom parity.
+        let wedge = molecule.bond_between(center, AtomIdx(1)).unwrap().0;
+        molecule.set_bond_order(wedge, BondOrder::Up);
+        let isomers = enumerate_stereoisomers(&molecule);
+        assert_eq!(isomers.len(), 2);
+        assert!(isomers.iter().all(|isomer| {
+            isomer.bond(wedge).order == BondOrder::Single
+                && isomer.atom(center).chirality != Chirality::None
+        }));
+    }
+
+    #[test]
+    fn enumeration_preserves_a_direction_into_an_alkene() {
+        let input = mol("FC(Cl)/C=C/F");
+        let bond = input.bond_between(AtomIdx(1), AtomIdx(3)).unwrap().0;
+        assert_eq!(input.bond(bond).order, BondOrder::Up);
+        let isomers = enumerate_stereoisomers(&input);
+        assert_eq!(isomers.len(), 2);
+        assert!(
+            isomers
+                .iter()
+                .all(|isomer| isomer.bond(bond).order == BondOrder::Up)
+        );
     }
 
     #[test]
