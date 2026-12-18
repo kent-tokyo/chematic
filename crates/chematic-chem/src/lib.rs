@@ -155,6 +155,7 @@ pub use ifg::{FunctionalGroup, identify_functional_groups};
 pub use isotope_approx::{
     ApproximateIsotopeDistribution, ApproximateIsotopeError, ApproximateIsotopeOptions,
     ApproximateIsotopePeak, isotope_distribution_approximate,
+    isotope_distribution_approximate_with_mass_lookup,
 };
 pub use isotope_distribution::{
     IsotopeDistributionError, isotope_distribution, isotope_distribution_checked,

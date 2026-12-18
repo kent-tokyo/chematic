@@ -83,6 +83,110 @@ impl std::fmt::Display for ApproximateIsotopeError {
 }
 impl std::error::Error for ApproximateIsotopeError {}
 
+struct ApproximationState {
+    options: ApproximateIsotopeOptions,
+    distribution: Vec<(f64, f64)>,
+    discarded: f64,
+    interactions: usize,
+    remaining_atoms: usize,
+}
+
+impl ApproximationState {
+    fn step(&mut self, isotopes: &[(f64, f64)]) -> Result<(), ApproximateIsotopeError> {
+        use ApproximateIsotopeError as Error;
+        let products = self
+            .distribution
+            .len()
+            .checked_mul(isotopes.len())
+            .ok_or(Error::ResourceLimit)?;
+        self.interactions = self
+            .interactions
+            .checked_add(products)
+            .ok_or(Error::ResourceLimit)?;
+        if products > self.options.max_intermediate_peaks
+            || self.interactions > self.options.max_interactions
+        {
+            return Err(Error::ResourceLimit);
+        }
+        let mut bins = Vec::with_capacity(products);
+        for &(mass, probability) in &self.distribution {
+            for &(isotope_mass, fraction) in isotopes {
+                let m = mass + isotope_mass;
+                let p = probability * fraction;
+                if p == 0.0 {
+                    continue;
+                }
+                let bin = (m / self.options.bin_width_da).floor();
+                // Integer keys remain exactly representable as f64 below 2^53.
+                if !bin.is_finite() || !(0.0..9_007_199_254_740_992.0).contains(&bin) {
+                    return Err(Error::MassBinOutOfRange);
+                }
+                bins.push((bin as u64, m, p));
+            }
+        }
+        bins.sort_unstable_by_key(|&(key, _, _)| key);
+        let mut merged: Vec<(u64, f64, f64)> = Vec::with_capacity(bins.len());
+        for (key, mass, p) in bins {
+            if let Some(last) = merged.last_mut().filter(|last| last.0 == key) {
+                let sum = last.2 + p;
+                last.1 += (mass - last.1) * (p / sum);
+                last.2 = sum;
+            } else {
+                merged.push((key, mass, p));
+            }
+        }
+        merged.sort_unstable_by(|a, b| a.2.total_cmp(&b.2).then(a.0.cmp(&b.0)));
+        let remaining_budget = (self.options.max_discarded_probability - self.discarded).max(0.0);
+        let reserved = remaining_budget / self.remaining_atoms as f64;
+        let mandatory = merged.len().saturating_sub(self.options.max_peaks);
+        let mut remove = 0usize;
+        let mut removed_probability = 0.0;
+        while remove + 1 < merged.len() {
+            let next = removed_probability + merged[remove].2;
+            let allowed = if remove < mandatory {
+                remaining_budget
+            } else {
+                reserved
+            };
+            if next > allowed {
+                break;
+            }
+            removed_probability = next;
+            remove += 1;
+        }
+        if remove < mandatory {
+            let required: f64 = merged[..mandatory].iter().map(|x| x.2).sum();
+            return Err(Error::ToleranceExceeded {
+                required,
+                remaining: remaining_budget,
+            });
+        }
+        self.discarded += removed_probability;
+        self.distribution = merged
+            .into_iter()
+            .skip(remove)
+            .map(|(_, m, p)| (m, p))
+            .collect();
+        self.remaining_atoms -= 1;
+        Ok(())
+    }
+}
+
+fn lookup_mass(
+    lookup: &impl Fn(Element, u16) -> Option<f64>,
+    element: Element,
+    mass_number: u16,
+) -> Result<f64, ApproximateIsotopeError> {
+    lookup(element, mass_number)
+        .filter(|mass| mass.is_finite() && *mass > 0.0)
+        .ok_or(ApproximateIsotopeError::Input(
+            IsotopeDistributionError::UnknownIsotope {
+                element,
+                mass_number,
+            },
+        ))
+}
+
 /// Approximate the neutral isotope distribution of `mol` with bounded work.
 ///
 /// Input isotope fractions for each element are normalized to sum to one;
@@ -99,6 +203,23 @@ impl std::error::Error for ApproximateIsotopeError {}
 pub fn isotope_distribution_approximate(
     mol: &Molecule,
     options: ApproximateIsotopeOptions,
+) -> Result<ApproximateIsotopeDistribution, ApproximateIsotopeError> {
+    isotope_distribution_approximate_with_mass_lookup(
+        mol,
+        options,
+        chematic_core::atomic_weight::isotope_mass,
+    )
+}
+
+/// Approximate a neutral isotope distribution using explicit caller-selected masses.
+///
+/// The deterministic lookup supplies positive, finite masses in u. Missing or
+/// invalid values return `UnknownIsotope` without fallback. Natural abundance
+/// fractions and approximation limits are unchanged from the default API.
+pub fn isotope_distribution_approximate_with_mass_lookup(
+    mol: &Molecule,
+    options: ApproximateIsotopeOptions,
+    mass_lookup: impl Fn(Element, u16) -> Option<f64>,
 ) -> Result<ApproximateIsotopeDistribution, ApproximateIsotopeError> {
     use ApproximateIsotopeError as Error;
     if !options.bin_width_da.is_finite()
@@ -118,13 +239,7 @@ pub fn isotope_distribution_approximate(
             return Err(Error::UnsupportedWildcard);
         }
         if let Some(a) = atom.isotope {
-            labeled_mass += chematic_core::atomic_weight::isotope_mass(atom.element, a)
-                .ok_or_else(|| {
-                    Error::Input(IsotopeDistributionError::UnknownIsotope {
-                        element: atom.element,
-                        mass_number: a,
-                    })
-                })?;
+            labeled_mass += lookup_mass(&mass_lookup, atom.element, a)?;
         } else {
             let z = usize::from(atom.element.atomic_number());
             counts[z] = counts[z].checked_add(1).ok_or(Error::ResourceLimit)?;
@@ -137,10 +252,13 @@ pub fn isotope_distribution_approximate(
         .iter()
         .try_fold(0usize, |sum, &n| sum.checked_add(n))
         .ok_or(Error::ResourceLimit)?;
-    let mut remaining_atoms = total_atoms;
-    let mut distribution = vec![(labeled_mass, 1.0_f64)];
-    let mut discarded = 0.0_f64;
-    let mut interactions = 0usize;
+    let mut state = ApproximationState {
+        options,
+        distribution: vec![(labeled_mass, 1.0)],
+        discarded: 0.0,
+        interactions: 0,
+        remaining_atoms: total_atoms,
+    };
     for (z, &count) in counts.iter().enumerate().skip(1) {
         if count == 0 {
             continue;
@@ -159,90 +277,20 @@ pub fn isotope_distribution_approximate(
         let isotopes = abundances
             .iter()
             .map(|&(a, p)| {
-                let mass =
-                    chematic_core::atomic_weight::isotope_mass(element, a).ok_or_else(|| {
-                        Error::Input(IsotopeDistributionError::UnknownIsotope {
-                            element,
-                            mass_number: a,
-                        })
-                    })?;
+                let mass = lookup_mass(&mass_lookup, element, a)?;
                 Ok((mass, p / total))
             })
             .collect::<Result<Vec<_>, Error>>()?;
         for _ in 0..count {
-            let products = distribution
-                .len()
-                .checked_mul(isotopes.len())
-                .ok_or(Error::ResourceLimit)?;
-            interactions = interactions
-                .checked_add(products)
-                .ok_or(Error::ResourceLimit)?;
-            if products > options.max_intermediate_peaks || interactions > options.max_interactions
-            {
-                return Err(Error::ResourceLimit);
-            }
-            let mut bins = Vec::with_capacity(products);
-            for &(mass, probability) in &distribution {
-                for &(isotope_mass, fraction) in &isotopes {
-                    let m = mass + isotope_mass;
-                    let p = probability * fraction;
-                    if p == 0.0 {
-                        continue;
-                    }
-                    let bin = (m / options.bin_width_da).floor();
-                    // Integer keys remain exactly representable as f64 below 2^53.
-                    if !bin.is_finite() || !(0.0..9_007_199_254_740_992.0).contains(&bin) {
-                        return Err(Error::MassBinOutOfRange);
-                    }
-                    bins.push((bin as u64, m, p));
-                }
-            }
-            bins.sort_unstable_by_key(|&(key, _, _)| key);
-            let mut merged: Vec<(u64, f64, f64)> = Vec::with_capacity(bins.len());
-            for (key, mass, p) in bins {
-                if let Some(last) = merged.last_mut().filter(|last| last.0 == key) {
-                    let sum = last.2 + p;
-                    last.1 += (mass - last.1) * (p / sum);
-                    last.2 = sum;
-                } else {
-                    merged.push((key, mass, p));
-                }
-            }
-            merged.sort_unstable_by(|a, b| a.2.total_cmp(&b.2).then(a.0.cmp(&b.0)));
-            let remaining_budget = (options.max_discarded_probability - discarded).max(0.0);
-            let reserved = remaining_budget / remaining_atoms as f64;
-            let mandatory = merged.len().saturating_sub(options.max_peaks);
-            let mut remove = 0usize;
-            let mut removed_probability = 0.0;
-            while remove + 1 < merged.len() {
-                let next = removed_probability + merged[remove].2;
-                let allowed = if remove < mandatory {
-                    remaining_budget
-                } else {
-                    reserved
-                };
-                if next > allowed {
-                    break;
-                }
-                removed_probability = next;
-                remove += 1;
-            }
-            if remove < mandatory {
-                let required: f64 = merged[..mandatory].iter().map(|x| x.2).sum();
-                return Err(Error::ToleranceExceeded {
-                    required,
-                    remaining: remaining_budget,
-                });
-            }
-            discarded += removed_probability;
-            distribution = merged
-                .into_iter()
-                .skip(remove)
-                .map(|(_, m, p)| (m, p))
-                .collect();
-            remaining_atoms -= 1;
+            state.step(&isotopes)?;
         }
     }
+    let ApproximationState {
+        mut distribution,
+        discarded,
+        interactions,
+        ..
+    } = state;
     distribution.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
     let retained_probability: f64 = distribution.iter().map(|p| p.1).sum();
     let max = distribution.iter().map(|p| p.1).fold(0.0_f64, f64::max);
@@ -387,6 +435,63 @@ mod tests {
             isotope_distribution_approximate(&parse("[Tc]").unwrap(), options()),
             Err(ApproximateIsotopeError::Input(
                 IsotopeDistributionError::UnsupportedElement(_)
+            ))
+        ));
+    }
+
+    #[test]
+    fn evaluated_masses_match_checked_distribution_and_preserve_limits() {
+        let nubase = |element, a| {
+            chematic_nuclear_data::evaluated_mass(element, a).map(|mass| mass.atomic_mass_u())
+        };
+        for smiles in ["[Fe]", "[52Ca]", "[13CH4]", "CCl"] {
+            let mol = parse(smiles).unwrap();
+            let opts = ApproximateIsotopeOptions {
+                bin_width_da: 1e-7,
+                ..options()
+            };
+            let approx =
+                isotope_distribution_approximate_with_mass_lookup(&mol, opts, nubase).unwrap();
+            let exact = crate::isotope_distribution::isotope_distribution_checked_with_mass_lookup(
+                &mol, 0.0, 100_000, nubase,
+            )
+            .unwrap();
+            assert_eq!(approx.peaks.len(), exact.len(), "{smiles}");
+            for (a, b) in approx.peaks.iter().zip(exact) {
+                assert!((a.mass_da - b.0).abs() < 1e-8, "{smiles}");
+                assert!((a.relative_intensity - b.1).abs() < 1e-10, "{smiles}");
+            }
+            assert_eq!(approx.discarded_probability, 0.0);
+        }
+        let methane = parse("[13CH4]").unwrap();
+        let no_hydrogen = |element, a| {
+            (element != Element::H)
+                .then(|| nubase(element, a))
+                .flatten()
+        };
+        assert!(matches!(
+            isotope_distribution_approximate_with_mass_lookup(&methane, options(), no_hydrogen),
+            Err(ApproximateIsotopeError::Input(
+                IsotopeDistributionError::UnknownIsotope {
+                    element: Element::H,
+                    ..
+                }
+            ))
+        ));
+        let cap = ApproximateIsotopeOptions {
+            max_interactions: 1,
+            ..options()
+        };
+        assert_eq!(
+            isotope_distribution_approximate_with_mass_lookup(&methane, cap, nubase).unwrap_err(),
+            ApproximateIsotopeError::ResourceLimit
+        );
+        assert!(matches!(
+            isotope_distribution_approximate_with_mass_lookup(&methane, options(), |_, _| Some(
+                f64::NAN
+            )),
+            Err(ApproximateIsotopeError::Input(
+                IsotopeDistributionError::UnknownIsotope { .. }
             ))
         ));
     }

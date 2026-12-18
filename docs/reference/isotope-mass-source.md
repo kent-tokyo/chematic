@@ -30,4 +30,6 @@ the source mass uncertainty. The input evaluation and its estimates have
 their own limitations; the NUBASE source and conversion are documented in
 [`chematic-nuclear-data`](../../crates/chematic-nuclear-data/README.md).
 The existing `isotope_distribution_checked` uses the same mass table as before.
-The separately approximated API does not yet accept a mass lookup.
+The separately approximated calculation also accepts the lookup through
+`isotope_distribution_approximate_with_mass_lookup`; its binning, pruning,
+and work limits remain in effect. Its existing default API remains unchanged.
