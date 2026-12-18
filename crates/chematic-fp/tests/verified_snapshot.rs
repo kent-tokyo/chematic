@@ -417,6 +417,7 @@ fn verified_random_access_supports_portable_snapshots() {
     let mut portable = Vec::new();
     index.write_portable_snapshot(&mut portable).unwrap();
     let mut verified = VerifiedSnapshot::open(portable.as_slice(), FpType::Ecfp4, 3).unwrap();
+    assert_eq!(verified.backing_file_len().unwrap(), portable.len() as u64);
     let query = chematic_fp::ecfp4(&molecules[0]);
     let expected =
         scan_snapshot(portable.as_slice(), FpType::Ecfp4, &query, options(0.0, 3)).unwrap();
@@ -433,4 +434,117 @@ fn verified_random_access_supports_portable_snapshots() {
     let last = portable.len() - 1;
     portable[last] ^= 1;
     assert!(VerifiedSnapshot::open(portable.as_slice(), FpType::Ecfp4, 3).is_err());
+}
+
+#[test]
+fn portable_variable_records_match_scan_across_blocks_and_policies() {
+    let fps = synthetic_fingerprints(700);
+    let version = env!("CARGO_PKG_VERSION").as_bytes();
+    let mut bytes = b"CHFPIDX2".to_vec();
+    bytes.push(version.len() as u8);
+    bytes.extend_from_slice(version);
+    bytes.push(0); // Ecfp4
+    bytes.extend_from_slice(&0x0001_0309u32.to_le_bytes());
+    bytes.extend_from_slice(&(fps.len() as u64).to_le_bytes());
+    for fp in &fps {
+        if fp.popcount() <= 127 {
+            bytes.push(1);
+            bytes.push(fp.popcount() as u8);
+            for i in 0..2048 {
+                if fp.get(i) {
+                    bytes.extend_from_slice(&(i as u16).to_le_bytes());
+                }
+            }
+        } else {
+            bytes.push(0);
+            bytes.extend_from_slice(&fp.to_le_bytes());
+        }
+    }
+    bytes.extend_from_slice(&Sha256::digest(&bytes));
+    let mut handle = VerifiedSnapshot::open(bytes.as_slice(), FpType::Ecfp4, fps.len()).unwrap();
+    assert_eq!(handle.backing_file_len().unwrap(), bytes.len() as u64);
+    for query in [&fps[0], &fps[3], &fps[257], &fps[699]] {
+        for threshold in [0., 0.3, 0.7, 0.95, 1.] {
+            let opts = SnapshotScanOptions {
+                threshold,
+                k: 10,
+                max_entries: fps.len(),
+                max_results: 10,
+            };
+            let expected = scan_snapshot(bytes.as_slice(), FpType::Ecfp4, query, opts).unwrap();
+            for policy in [
+                VerifiedAccessPolicy::Auto,
+                VerifiedAccessPolicy::Sequential,
+                VerifiedAccessPolicy::Candidates,
+            ] {
+                handle.set_access_policy(policy);
+                let (got, stats) = handle.search(query, opts).unwrap();
+                assert_eq!(got.hits, expected.hits, "{policy:?}, threshold={threshold}");
+                assert_eq!(got.matching_count, expected.matching_count);
+                assert_eq!(stats.fingerprints_read, expected_reads(&stats, fps.len()));
+            }
+        }
+    }
+    let queries = [
+        VerifiedQuery {
+            fingerprint: &fps[3],
+            threshold: 0.7,
+            k: 10,
+        },
+        VerifiedQuery {
+            fingerprint: &fps[257],
+            threshold: 0.95,
+            k: 5,
+        },
+    ];
+    let limits = VerifiedBatchLimits {
+        max_queries: 2,
+        max_results_per_query: 10,
+        max_total_results: 15,
+    };
+    for policy in [
+        VerifiedAccessPolicy::Sequential,
+        VerifiedAccessPolicy::Candidates,
+    ] {
+        handle.set_access_policy(policy);
+        let batch = handle.search_batch(&queries, limits).unwrap();
+        for (query, report) in queries.iter().zip(&batch.reports) {
+            let expected = scan_snapshot(
+                bytes.as_slice(),
+                FpType::Ecfp4,
+                query.fingerprint,
+                SnapshotScanOptions {
+                    threshold: query.threshold,
+                    k: query.k,
+                    max_entries: fps.len(),
+                    max_results: 10,
+                },
+            )
+            .unwrap();
+            assert_eq!(report.hits, expected.hits);
+            assert_eq!(report.matching_count, expected.matching_count);
+        }
+    }
+}
+
+#[test]
+fn empty_portable_snapshot_has_a_valid_private_backing_file() {
+    let index = PreparedFingerprintIndex::new(&[], FpType::Ecfp4);
+    let mut bytes = Vec::new();
+    index.write_portable_snapshot(&mut bytes).unwrap();
+    let mut handle = VerifiedSnapshot::open(bytes.as_slice(), FpType::Ecfp4, 0).unwrap();
+    assert_eq!(handle.backing_file_len().unwrap(), bytes.len() as u64);
+    let (report, stats) = handle
+        .search(
+            &BitVec2048::new(),
+            SnapshotScanOptions {
+                threshold: 0.,
+                k: 0,
+                max_entries: 0,
+                max_results: 0,
+            },
+        )
+        .unwrap();
+    assert!(report.hits.is_empty());
+    assert_eq!(stats.fingerprints_read, 0);
 }
