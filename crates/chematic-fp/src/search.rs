@@ -7,6 +7,8 @@
 //! [`PreparedFingerprintIndex`] is the reusable path for repeated queries: it
 //! computes the database fingerprints once and reuses them for every search.
 
+mod dynamic;
+pub use dynamic::{DynamicFingerprintIndex, DynamicIndexError};
 pub(crate) mod persistence;
 pub use persistence::{
     LegacySnapshotReceipt, SnapshotHeader, certify_legacy_snapshot_against,
