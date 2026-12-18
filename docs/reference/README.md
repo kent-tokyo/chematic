@@ -12,6 +12,7 @@ Start with the site [home page](../index.md), the curated navigation in
 - [Crystal, structure and polymer validation](crystal-polymer-validation.md)
 - [Benchmark method](benchmark.md)
 - [Format capabilities](format-capabilities.md)
+- [GRO trajectory reading and writing](gro-trajectory.md)
 - [Errors and limits](error-and-limits.md)
 
 Historical audits live under `docs/archive/`; active plans live under

@@ -12,6 +12,7 @@ pub mod distribution;
 pub mod dlpoly;
 pub mod dlpoly_stream;
 pub mod gro;
+pub mod gro_write;
 pub mod lammps;
 pub mod periodic;
 pub mod periodic_contacts;

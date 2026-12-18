@@ -136,3 +136,69 @@ fn dcd_refuses_a_rotated_cell_and_names_xtc_or_trr() {
         assert!(ok, "{format}: {err}");
     }
 }
+
+#[test]
+fn gro_records_round_trip_and_reject_unrepresentable_fields() {
+    let dir = std::env::temp_dir().join(format!("chematic-gro-cli-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let source = dir.join("two.gro");
+    let atom = |x: f64| {
+        format!(
+            "{:5}{:<5}{:>5}{:5}{:8.3}{:8.3}{:8.3}{:8.4}{:8.4}{:8.4}\n",
+            1, "SOL", "OW", 1, x, 0.2, 0.3, 0.1, 0.2, 0.3
+        )
+    };
+    let text = format!(
+        "first\n    1\n{}   1.0 1.0 1.0\nsecond\n    1\n{}   1.0 1.0 1.0\n",
+        atom(0.1),
+        atom(0.4)
+    );
+    std::fs::write(&source, text).unwrap();
+    let (ok, json, err) = convert(source.to_str().unwrap(), "gro", "json", None);
+    assert!(ok, "{err}");
+    let mut records: Value = serde_json::from_slice(&json).unwrap();
+    assert_eq!(records.as_array().unwrap().len(), 2);
+    assert_eq!(records[1]["frame"]["positions"][0][0], 4.0);
+    assert!(
+        records[0]["source_text"]
+            .as_str()
+            .unwrap()
+            .starts_with("first\n")
+    );
+    let path = dir.join("records.json");
+    std::fs::write(&path, &json).unwrap();
+    let output = dir.join("out.gro");
+    let (ok, _, err) = convert(path.to_str().unwrap(), "json", "gro", Some(&output));
+    assert!(ok, "{err}");
+    let (ok, roundtrip, err) = convert(output.to_str().unwrap(), "gro", "json", None);
+    assert!(ok, "{err}");
+    let read: Value = serde_json::from_slice(&roundtrip).unwrap();
+    assert_eq!(read[0]["frame"], records[0]["frame"]);
+    assert_eq!(read[1]["frame"], records[1]["frame"]);
+    assert!(
+        read[1]["source_text"]
+            .as_str()
+            .unwrap()
+            .starts_with("second\n")
+    );
+    records[0]["frame"]["step"] = 1.into();
+    std::fs::write(&path, serde_json::to_vec(&records).unwrap()).unwrap();
+    let rejected = dir.join("rejected.gro");
+    let (ok, _, err) = convert(path.to_str().unwrap(), "json", "gro", Some(&rejected));
+    assert!(!ok && err.contains("step"), "{err}");
+    assert!(!rejected.exists());
+    records[0]["frame"]["step"] = Value::Null;
+    records[0]["frame"]["time_ps"] = "bad".into();
+    std::fs::write(&path, serde_json::to_vec(&records).unwrap()).unwrap();
+    let (ok, _, err) = convert(path.to_str().unwrap(), "json", "gro", Some(&rejected));
+    assert!(!ok && err.contains("invalid time"), "{err}");
+    assert!(!rejected.exists());
+    records[0]["frame"]["time_ps"] = Value::Null;
+    records[0]["frame"]["unexpected"] = 1.into();
+    std::fs::write(&path, serde_json::to_vec(&records).unwrap()).unwrap();
+    let (ok, _, err) = convert(path.to_str().unwrap(), "json", "gro", Some(&rejected));
+    assert!(!ok && err.contains("unknown frame field"), "{err}");
+    assert!(!rejected.exists());
+    let (ok, _, err) = convert(source.to_str().unwrap(), "gro", "xtc", None);
+    assert!(!ok && err.contains("cannot be silently discarded"), "{err}");
+}

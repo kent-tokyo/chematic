@@ -51,13 +51,15 @@ cell encodings differ between writers, so select the source convention explicitl
 when known. The optional `Auto` convention is a heuristic and can misclassify
 ambiguous values. DCD time units are not inferred.
 
-The GRO adapter reads concatenated frames with explicit byte, atom, line and
+The GRO adapter reads and writes concatenated frames with explicit byte, atom, line and
 frame limits. Positions, velocities and box vectors are converted from nm and
 nm/ps to Å and Å/ps; an all-zero box becomes `None`. Atom and residue labels
 and numbers must remain in the same row order. Repeated identical labels and
 numbers cannot independently establish atom identity; topology correspondence
 remains the caller's responsibility. Title, names and source text remain on
 the source frame. GRO title time is not inferred.
+The writer retains labels and cell/velocity data, with explicit numeric
+rounding and loss checks; see the [GRO reference](../../docs/reference/gro-trajectory.md).
 
 The DL-POLY HISTORY adapter iterates a previously parsed document and sorts
 records by atom ID, checking that the name associated with each ID stays the
