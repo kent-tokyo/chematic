@@ -1,0 +1,20 @@
+{
+  "source": "first 1000000 RDKit-readable PubChem rows from the previously recorded corpus",
+  "rows": 1000000,
+  "unique_smiles": 999762,
+  "input_dataset_sha256": "c2ef7a75450129fb2620d1764a6e4c10c098dc3979aa13ce9274a02e565c124a",
+  "source_portable_snapshot_sha256": "8d6119a322c904a4d337b64ef16fc36a1e3c23768054aa3c41c4bb4e2d94f8a2",
+  "deduplicated_snapshot_bytes": 140029362,
+  "deduplicated_snapshot_sha256": "dc16ec338253592267d35bba29c440ab56224f7a040de88d88907bda76100aac",
+  "baseline_extension_sha256": "f30d9333b550bfdab21d70ee7149012ff58de6194ab674cd490c286cc2b76481",
+  "candidate_extension_sha256": "4db3b0b6cad8ec16a3c5892aea7076fe635952b268856db5fc3cf12a9f1e388b",
+  "host": {
+    "cpu": "Apple M4",
+    "platform": "macOS 27.2.1",
+    "python": "3.13.6",
+    "rust": "1.100.0"
+  },
+  "build": "same unoptimized local profile with debug info disabled; only the recorded three Rust source files changed",
+  "cache": "OS page cache not dropped",
+  "method": "three alternating fresh processes per build; output byte-compared with input in bounded 1 MiB chunks; process RSS includes loading, resaving and comparison"
+}

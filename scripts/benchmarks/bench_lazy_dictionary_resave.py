@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate and resave a duplicate-heavy synthetic portable snapshot.
+"""Generate, convert and resave portable dictionary snapshots.
 
 Use separate processes with identical build settings for old/new comparisons.
 The generated fingerprint record is copied from a valid one-row snapshot; the
@@ -19,16 +19,34 @@ def digest(data):
     return hashlib.sha256(data).digest()
 
 
+def compare_files(source, output):
+    """Compare and hash both files with bounded memory."""
+    source_hash = hashlib.sha256()
+    output_hash = hashlib.sha256()
+    with source.open("rb") as left, output.open("rb") as right:
+        while True:
+            a = left.read(1024 * 1024)
+            b = right.read(1024 * 1024)
+            if a != b:
+                raise AssertionError("resaved bytes differ")
+            if not a:
+                break
+            source_hash.update(a)
+            output_hash.update(b)
+    return source_hash.hexdigest(), output_hash.hexdigest()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("prepare", "run"))
+    parser.add_argument("mode", choices=("prepare", "convert", "run"))
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--rows", type=int, default=100000)
     parser.add_argument("--smiles-length", type=int, default=1000)
+    parser.add_argument("--max-metadata-bytes", type=int, default=268435456)
     args = parser.parse_args()
-    if args.rows <= 0 or args.smiles_length <= 0:
-        parser.error("rows and SMILES length must be positive")
+    if args.rows <= 0 or args.smiles_length <= 0 or args.max_metadata_bytes < 0:
+        parser.error("rows and SMILES length must be positive, and metadata limit nonnegative")
     if args.mode == "prepare":
         if args.source.exists():
             raise FileExistsError("source already exists")
@@ -71,18 +89,28 @@ def main():
         return
     if args.output is None or args.output.exists() or args.output.resolve() == args.source.resolve():
         raise ValueError("a new output path different from source is required")
-    index = chematic.PreparedFingerprintIndex.load_snapshot(args.source, max_entries=args.rows)
+    index = chematic.PreparedFingerprintIndex.load_snapshot(
+        args.source, max_entries=args.rows, max_metadata_bytes=args.max_metadata_bytes)
     if len(index) != args.rows:
         raise ValueError("row count differs")
     start = time.perf_counter()
-    index.save_snapshot(args.output, portable=True, deduplicate_smiles=True)
+    index.save_snapshot(args.output, portable=True, deduplicate_smiles=True,
+                        max_metadata_bytes=args.max_metadata_bytes)
     elapsed = time.perf_counter() - start
-    source_bytes = args.source.read_bytes()
-    output_bytes = args.output.read_bytes()
-    if source_bytes != output_bytes:
-        raise AssertionError("resaved bytes differ")
-    print(json.dumps({"rows": args.rows, "source_bytes": len(source_bytes),
-                      "source_sha256": digest(source_bytes).hex(), "output_sha256": digest(output_bytes).hex(),
+    if args.mode == "convert":
+        output_hash_state = hashlib.sha256()
+        with args.output.open("rb") as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                output_hash_state.update(block)
+        output_hash = output_hash_state.hexdigest()
+        print(json.dumps({"rows": args.rows, "output_bytes": args.output.stat().st_size,
+                          "output_sha256": output_hash, "failed_rows": len(index.failed_indices()),
+                          "elapsed_s": elapsed, "peak_rss_raw": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+                          "peak_rss_units": "bytes on macOS, KiB on Linux"}))
+        return
+    source_hash, output_hash = compare_files(args.source, args.output)
+    print(json.dumps({"rows": args.rows, "source_bytes": args.source.stat().st_size,
+                      "source_sha256": source_hash, "output_sha256": output_hash,
                       "elapsed_s": elapsed, "peak_rss_raw": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
                       "peak_rss_units": "bytes on macOS, KiB on Linux"}))
 
