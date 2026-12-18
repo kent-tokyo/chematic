@@ -4,6 +4,47 @@ use chematic_mol::{parse_cdxml, parse_mol, parse_mol_v3000, parse_mol_with_coord
 use chematic_smiles::canonical_smiles;
 
 #[test]
+fn vs249_and_vs254_3d_stereo_survives_atom_order_and_ctab_versions() {
+    // Each input and expected output was graded independently against the
+    // pinned CIPVS 3D truth by scripts/validation/isomer_truth/referee.
+    let cases = [
+        (
+            [
+                include_str!("fixtures/cipvs-3d-alkene/VS249-orig.3d.mol"),
+                include_str!("fixtures/cipvs-3d-alkene/VS249-perm.3d.mol"),
+            ],
+            [
+                include_str!("fixtures/cipvs-3d-alkene/VS249-orig.3d.v3000"),
+                include_str!("fixtures/cipvs-3d-alkene/VS249-perm.3d.v3000"),
+            ],
+            "Cl[C@@H](C([C@@H](C)Cl)[C@@H](C)Cl)[C@@H]([C@H](Cl)[C@@H]([C@H](Cl)C)[C@H](C)Cl)[C@@H](Br)C[C@@H](C[C@@H](Br)[C@@H]([C@H]([C@@H]([C@H](Cl)C)[C@@H](Cl)C)Cl)[C@H](Cl)C([C@H](C)Cl)[C@H](C)Cl)O",
+        ),
+        (
+            [
+                include_str!("fixtures/cipvs-3d-alkene/VS254-orig.3d.mol"),
+                include_str!("fixtures/cipvs-3d-alkene/VS254-perm.3d.mol"),
+            ],
+            [
+                include_str!("fixtures/cipvs-3d-alkene/VS254-orig.3d.v3000"),
+                include_str!("fixtures/cipvs-3d-alkene/VS254-perm.3d.v3000"),
+            ],
+            "[C@@H]1([C@@H](Cl)[C@@H]([C@@H](Cl)[C@H]([C@@H]1Cl)Cl)Cl)Cl",
+        ),
+    ];
+    for (v2000, v3000, expected) in cases {
+        for input in v2000 {
+            assert_eq!(canonical_smiles(&parse_mol(input).unwrap().0), expected);
+        }
+        for input in v3000 {
+            assert_eq!(
+                canonical_smiles(&parse_mol_v3000(input).unwrap().0),
+                expected
+            );
+        }
+    }
+}
+
+#[test]
 fn vs254_nearly_overlapping_2d_branches_remain_unspecified() {
     use chematic_core::AtomIdx;
     use chematic_mol::mol2000::read_mol_with_diagnostics;

@@ -19,3 +19,5 @@ its permuted 2D drawing is excluded by the input generator.
 VS254's two 2D drawings include nearly overlapping bonds at two centres;
 those centres are deliberately left unspecified rather than inferred from
 the original 3D truth, which is unavailable to a 2D file reader.
+The VS249 and VS254 V2000 and V3000 3D inputs and their expected SMILES were
+independently graded against the pinned suite's 3D truth in both atom orders.
