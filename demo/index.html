@@ -485,6 +485,20 @@
           </div>
         </div>
       </section>
+      <section class="potential-section" aria-labelledby="potential-title">
+        <h3 id="potential-title"></h3><p id="potential-description"></p>
+        <div class="potential-controls">
+          <label for="potential-offset" id="potential-offset-label"></label>
+          <input id="potential-offset" type="number" min="-3" max="3" step="0.5" value="1.5">
+          <button id="potential-generate" class="btn" type="button"></button>
+          <span id="potential-status" role="status" aria-live="polite"></span>
+        </div>
+        <div id="potential-output" hidden>
+          <canvas id="potential-canvas" width="486" height="486" role="img" aria-labelledby="potential-title potential-description"></canvas>
+          <div class="potential-legend"><span id="potential-negative"></span><span class="potential-gradient"></span><span id="potential-positive"></span></div>
+          <p id="potential-note"></p>
+        </div>
+      </section>
     </section>
   </div><!-- /tab-3d -->
 

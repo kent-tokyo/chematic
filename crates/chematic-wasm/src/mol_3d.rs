@@ -97,6 +97,18 @@ pub fn gasteiger_charges_json(mol: &MolHandle) -> String {
     format!("[{}]", parts.join(","))
 }
 
+/// Strict Gasteiger charges in atom order, refusing missing parameters or
+/// non-finite values instead of using the permissive zero-parameter fallback.
+#[wasm_bindgen]
+pub fn gasteiger_charges_checked_json(mol: &MolHandle) -> String {
+    match chematic_chem::gasteiger::gasteiger_charges_strict(&mol.inner) {
+        Some(charges) if charges.iter().all(|q| q.is_finite()) => {
+            serde_json::json!({"ok":true,"charges":charges}).to_string()
+        }
+        _ => serde_json::json!({"ok":false,"error":"unsupported_or_nonfinite_charges"}).to_string(),
+    }
+}
+
 /// MMFF94 partial charges (BCI table, ±0.1e accuracy) as a JSON array of f64.
 ///
 /// Uses Bond Charge Increment (BCI) model (Halgren 1996) for 25 common bond types.
