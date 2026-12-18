@@ -207,5 +207,23 @@ class StreamingReferenceMutationTests(unittest.TestCase):
             self.assertFalse((out / 'ref').exists())
 
 
+class ExactArithmeticTests(unittest.TestCase):
+    def test_uint16_fast_path_matches_int64_at_boundaries_and_random_values(self):
+        rng = np.random.default_rng(517)
+        pop = np.concatenate((np.array([0, 1, 2048, 65535], dtype=np.uint16),
+                              rng.integers(0, 65536, 10000, dtype=np.uint16)))
+        counts = np.concatenate((np.array([0, 1, 0, 65535], dtype=np.uint16),
+                                 rng.integers(0, 65536, 10000, dtype=np.uint16)))
+        for b in (0, 1, 2048):
+            for threshold in bench.THRESHOLDS:
+                c64 = counts.astype(np.int64)
+                union = pop.astype(np.int64) + b - c64
+                expected = (c64 * 100 >= round(threshold * 100) * union) & (union > 0)
+                np.testing.assert_array_equal(bench.expected_mask(counts, pop, b, threshold), expected)
+                self.assertEqual(bench._score_dtype(counts, pop, b, threshold), np.int32)
+        self.assertEqual(bench._score_dtype(counts.astype(np.int64), pop, 1, 0.7), np.int64)
+        self.assertEqual(bench._score_dtype(counts, pop, 2049, 0.7), np.int64)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -275,10 +275,23 @@ def _stream_reference_chunk(chunk, position, total, pop, intersections, query_fp
     return end
 
 
-def expected_mask(c, pop, b, t):
+def _score_dtype(c, pop, b, t):
+    """Use exact int32 arithmetic for the normal uint16 reference arrays."""
     import numpy as np
-    c = c.astype(np.int64)
-    union = pop.astype(np.int64) + b - c
+    # uint16 values, a 2048-bit query, and thresholds in [0, 1] cannot
+    # overflow signed 32-bit even before validating physical bit counts.
+    # Preserve the old int64 behavior for other callers and input types.
+    if (c.dtype == np.uint16 and pop.dtype == np.uint16
+            and isinstance(b, (int, np.integer)) and 0 <= b <= 2048
+            and 0 <= t <= 1):
+        return np.int32
+    return np.int64
+
+
+def expected_mask(c, pop, b, t):
+    dtype = _score_dtype(c, pop, b, t)
+    c = c.astype(dtype)
+    union = pop.astype(dtype) + b - c
     num = round(t * 100)
     # Two empty fingerprints have no defined similarity; no tool returns them.
     return (c * 100 >= num * union) & (union > 0)
@@ -459,8 +472,10 @@ class GradeAccumulator:
         got[unique] = True
         missing = int((mask & ~got).sum())
         extra = int((got & ~mask).sum())
-        union = self.pop.astype(np.int64) + self.qpop[query_index] - c
-        boundary = int(((c.astype(np.int64) * 100) == round(threshold * 100) * union).sum())
+        dtype = _score_dtype(c, self.pop, self.qpop[query_index], threshold)
+        intersection = c.astype(dtype)
+        union = self.pop.astype(dtype) + self.qpop[query_index] - intersection
+        boundary = int(((intersection * 100) == round(threshold * 100) * union).sum())
         r = self.result[str(threshold)]
         r["missing"] += missing
         r["extra"] += extra

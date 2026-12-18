@@ -1,0 +1,1 @@
+{"rows": 1000000, "queries": 20, "thresholds": 6, "comparisons": 120, "measurements": {"int64": {"traced_peak_bytes": 33001392, "hits": 10}, "int32": {"traced_peak_bytes": 17001408, "hits": 10}}, "note": "Tracked allocations for one mask; inputs preexisting, not process RSS."}

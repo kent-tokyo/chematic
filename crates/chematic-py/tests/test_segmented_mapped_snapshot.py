@@ -254,3 +254,29 @@ def test_segment_count_accepts_valid_noncanonical_metadata(tmp_path, mode):
     bad_count = SegmentedMappedSnapshot([(path, 3)], version=chematic.__version__, profile=0)
     with pytest.raises(ValueError, match="input_rows differs"):
         bad_count.search(chematic.from_smiles("O").ecfp4())
+
+
+def test_validated_failed_row_count_matches_full_json_across_mappings():
+    import json
+    import random
+    from array import array
+    from chematic.chematic import _parse_mapped_metadata
+    from chematic.mapped_snapshot import _failed_rows_from_validated_metadata
+
+    rng = random.Random(0xC0FFEE)
+    for case in range(200):
+        count = rng.randrange(400)
+        failed = sorted(rng.sample(range(count), rng.randrange(count + 1)))
+        rejected = set(failed)
+        accepted = [i for i in range(count) if i not in rejected]
+        metadata = {"original_indices": accepted, "failed_indices": failed,
+                    "population_sorted": bool(case % 2), "smiles_bytes": 0,
+                    "smiles_digest": [0] * 32}
+        raw = json.dumps(metadata, indent=(2 if case % 3 == 0 else None)).encode()
+        if case % 4 == 0:
+            raw = raw.replace(b'"failed_indices"', b'"failed_\\u0069ndices"')
+        packed, _, _ = _parse_mapped_metadata(raw, len(accepted))
+        ids = array("Q")
+        ids.frombytes(packed)
+        assert list(ids) == accepted
+        assert len(ids) + _failed_rows_from_validated_metadata(raw) == count
