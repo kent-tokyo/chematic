@@ -10,7 +10,8 @@ import chematic
 @pytest.mark.skipif(not hasattr(chematic, 'TrajectoryReader'), reason='trajectory feature not built')
 def test_fixed_atom_dcd_buffer_and_indexed_reads():
     root = Path(__file__).resolve().parents[2] / 'chematic-trajectory/tests/fixtures'
-    expected = json.loads((root / 'chemfiles-fixed-atoms.json').read_text())['positions_angstrom']
+    fixture = (root / 'chemfiles-fixed-atoms.json').read_text(encoding='utf-8')
+    expected = json.loads(fixture)['positions_angstrom']
     for name in ['chemfiles-fixed-atoms.dcd', 'chemfiles-fixed-atoms-64-le.dcd', 'chemfiles-fixed-atoms-64-be.dcd']:
         path = root / name
         buffered = chematic.read_trajectory(path.read_bytes(), 'auto')
