@@ -8,7 +8,10 @@ use std::collections::VecDeque;
 use chematic_trajectory::Frame;
 use chematic_trajectory::bytes_io::TrajectoryFormat;
 use chematic_trajectory::dcd::DcdCellConvention;
-use chematic_trajectory::stream::{ChunkFrame, ChunkedReader, StreamLimits, read_single_frame};
+use chematic_trajectory::stream::{
+    ChunkFrame, ChunkedReader, StreamLimits, read_single_frame,
+    read_single_frame_with_dcd_reference,
+};
 use wasm_bindgen::prelude::*;
 
 /// Atoms per frame for chunked reading (a 2,000,000-atom frame is 48 MB of
@@ -167,6 +170,41 @@ pub fn read_trajectory_frame(
         dcd_header.as_deref(),
         MAX_STREAM_ATOMS,
         angles,
+    )
+    .map_err(|e| JsValue::from_str(&e))?;
+    Ok(TrajectoryStreamFrame {
+        frame,
+        offset: 0,
+        length: bytes.len() as u64,
+    })
+}
+
+/// Decode a later frame from a fixed-atom DCD trajectory using positions from
+/// its first frame. `reference_positions` is a flat Float64Array in Å, from
+/// the same unchanged trajectory. The caller is responsible for matching it
+/// to the source; incorrect reference coordinates cannot be detected here.
+#[wasm_bindgen]
+pub fn read_fixed_dcd_frame(
+    bytes: &[u8],
+    dcd_header: &[u8],
+    reference_positions: &[f64],
+    dcd_cell_angles: &str,
+) -> Result<TrajectoryStreamFrame, JsValue> {
+    let (_, angles) = parse("dcd", dcd_cell_angles)?;
+    let (reference, remainder) = reference_positions.as_chunks::<3>();
+    if !remainder.is_empty() || reference.len() > MAX_STREAM_ATOMS {
+        return Err(JsValue::from_str(
+            "reference positions must contain three numbers per atom within the atom limit",
+        ));
+    }
+    let reference = reference.to_vec();
+    let frame = read_single_frame_with_dcd_reference(
+        bytes,
+        TrajectoryFormat::Dcd,
+        Some(dcd_header),
+        MAX_STREAM_ATOMS,
+        angles,
+        Some(&reference),
     )
     .map_err(|e| JsValue::from_str(&e))?;
     Ok(TrajectoryStreamFrame {
