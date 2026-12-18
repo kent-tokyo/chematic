@@ -308,6 +308,8 @@ fn tetrahedral_chirality_from_3d(
 mod stereo3d_rdkit;
 #[path = "mol2000/stereo3d_ring.rs"]
 mod stereo3d_ring;
+#[path = "mol2000/stereo3d_ring_alkene.rs"]
+mod stereo3d_ring_alkene;
 use stereo3d_rdkit::perceive_rdkit_3d_centers;
 use stereo3d_ring::additional_3d_ring_centers;
 
@@ -356,6 +358,7 @@ pub(crate) fn perceive_tetrahedral_from_3d(mol: &mut Molecule, conformer: &Coord
         .collect();
     perceive_tetrahedral_from_3d_with_mode(mol, conformer, false);
     perceive_rdkit_3d_centers(mol, conformer, &file_tagged);
+    stereo3d_ring_alkene::perceive_ring_alkene_bridgeheads(mol, conformer);
 }
 
 /// MOL2 has no parity declaration, so its full 3D atom inventory can carry

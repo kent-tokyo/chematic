@@ -11,3 +11,6 @@ carrier choices can represent the same configuration.
 
 VS191 exercises a different case: the two linear ligands of one alkene have
 the same constitution but opposite 3D geometries at their own double bonds.
+VS293 exercises a carbon bridgehead whose ring ligands are distinguished by
+the configurations of ring alkenes. The test also reflects its 3D coordinates
+to verify that the assigned tetrahedral configuration reverses.

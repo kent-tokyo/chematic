@@ -4,6 +4,34 @@ use chematic_mol::{parse_cdxml, parse_mol, parse_mol_v3000, parse_mol_with_coord
 use chematic_smiles::canonical_smiles;
 
 #[test]
+fn vs293_bridgehead_stereo_depends_on_ring_alkenes() {
+    let expected = r"C/1=C/2CC/C=C\3CC/C=C(\C[C@@H](C3)C2)CC1";
+    let mirror = r"C/1=C/2CC/C=C\3CC/C=C(\C[C@H](C3)C2)CC1";
+    for input in [
+        include_str!("fixtures/cipvs-3d-alkene/VS293-orig.mol"),
+        include_str!("fixtures/cipvs-3d-alkene/VS293-perm.mol"),
+    ] {
+        let (mol, _) = parse_mol(input).unwrap();
+        assert_eq!(canonical_smiles(&mol), expected);
+        let mut lines: Vec<String> = input.lines().map(str::to_owned).collect();
+        let count: usize = lines[3][0..3].trim().parse().unwrap();
+        for line in &mut lines[4..4 + count] {
+            let z: f64 = line[20..30].trim().parse().unwrap();
+            line.replace_range(20..30, &format!("{:10.4}", -z));
+        }
+        let (mirrored, _) = parse_mol(&(lines.join("\n") + "\n")).unwrap();
+        assert_eq!(canonical_smiles(&mirrored), mirror);
+    }
+    for input in [
+        include_str!("fixtures/cipvs-3d-alkene/VS293-orig.v3000"),
+        include_str!("fixtures/cipvs-3d-alkene/VS293-perm.v3000"),
+    ] {
+        let (mol, _) = parse_mol_v3000(input).unwrap();
+        assert_eq!(canonical_smiles(&mol), expected);
+    }
+}
+
+#[test]
 fn vs191_distinguishes_alkene_branches_by_their_own_3d_geometry() {
     // The independent referee graded this spelling against 3D suite truth.
     let expected = r"C(/C/C(=C\[C@H](C=C(C/C=C\C)C/C=C\C)O)C/C=C/C)=C/C";

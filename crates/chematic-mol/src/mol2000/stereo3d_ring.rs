@@ -18,7 +18,7 @@ fn same_ring_component(mol: &Molecule, ring_bonds: &[bool], start: AtomIdx, goal
     false
 }
 
-fn ring_component_labels(mol: &Molecule, ring_bonds: &[bool]) -> Vec<usize> {
+pub(super) fn ring_component_labels(mol: &Molecule, ring_bonds: &[bool]) -> Vec<usize> {
     let mut labels = vec![usize::MAX; mol.atom_count()];
     let mut next_label = 0;
     for (start, _) in mol.atoms() {
