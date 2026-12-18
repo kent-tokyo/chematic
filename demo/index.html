@@ -47,6 +47,7 @@
     <button class="tab-btn"        data-tab="tab-report"  data-cat="cat-analysis"  id="tb-report"  role="tab" style="display:none"></button>
     <button class="tab-btn"        data-tab="tab-rxn"     data-cat="cat-reactions" id="tb-rxn"     role="tab" style="display:none"></button>
     <button class="tab-btn"        data-tab="tab-formats" data-cat="cat-data"      id="tb-formats" role="tab" style="display:none"></button>
+    <button class="tab-btn" data-tab="tab-periodic" data-cat="cat-data" id="tb-periodic" role="tab" style="display:none">Periodic table</button>
     <button class="tab-btn"        data-tab="tab-gallery" data-cat="cat-data"      id="tb-gallery" role="tab" style="display:none"></button>
     <button class="tab-btn"        data-tab="tab-dynamics" data-cat="cat-labs"     id="tb-dynamics" role="tab" style="display:none"></button>
   </div>
@@ -451,6 +452,19 @@
   </div><!-- /tab-gallery -->
 
   <!-- Tab: Formats & Materials -->
+  <section class="tab-panel" id="tab-periodic" role="tabpanel" aria-labelledby="tb-periodic">
+    <h2 id="periodic-title">Explore the elements</h2>
+    <p id="periodic-intro"></p>
+    <label for="periodic-query" id="periodic-search-label">Search elements</label>
+    <input id="periodic-query" type="search" autocomplete="off">
+    <div class="periodic-scroller"><div id="periodic-grid" class="periodic-grid"></div></div>
+    <section class="periodic-detail" aria-live="polite">
+      <h3 id="periodic-selected"></h3>
+      <dl id="periodic-properties"></dl>
+      <a id="periodic-source" href="https://pubchem.ncbi.nlm.nih.gov/periodic-table/" target="_blank" rel="noopener"></a>
+    </section>
+  </section>
+
   <div class="tab-panel" id="tab-formats" role="tabpanel">
     <section id="section-formats">
       <h2 id="h-formats-title"></h2>

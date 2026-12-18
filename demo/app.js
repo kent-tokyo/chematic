@@ -1,4 +1,5 @@
 import { T, STATIC_IDS } from './translations.js';
+import { initializePeriodicTable, setPeriodicLanguage } from './periodic-table.js';
 
 // ============================================================
 // i18n
@@ -33,6 +34,7 @@ function applyLang(newLang) {
   const btnReport = document.getElementById('btn-report');
   if (btnReport) btnReport.textContent = t('report.button');
 
+  setPeriodicLanguage(lang);
   renderRuleCards(lastMol);
   renderSimTable(lastSimResults);
   renderGallery();
@@ -281,6 +283,7 @@ async function initWasm() {
     lammpsTrajectoryToJson   = mod.lammps_trajectory_to_json;
     // Store in window namespace for easy access in dynamic handlers
     window.chemWasm = mod;
+    initializePeriodicTable(mod, lang);
     wasmReady = true;
   } catch (e) {
     document.getElementById('loading-text').textContent = 'WASM load failed: ' + String(e);
