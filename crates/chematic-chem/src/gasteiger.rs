@@ -94,7 +94,8 @@ pub fn gasteiger_charges(mol: &Molecule) -> Vec<f64> {
 
 /// [`gasteiger_charges`] with RDKit's `throwOnParamFailure=true`: `None`
 /// when an atom has no parameters for its element and hybridization.
-pub(crate) fn gasteiger_charges_strict(mol: &Molecule) -> Option<Vec<f64>> {
+/// Non-finite results must still be checked by the caller.
+pub fn gasteiger_charges_strict(mol: &Molecule) -> Option<Vec<f64>> {
     gasteiger_charges_impl(mol, true)
 }
 
