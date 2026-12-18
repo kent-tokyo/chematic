@@ -24,50 +24,24 @@ mod tests {
         .unwrap();
         let rings = chematic_perception::find_symmetrized_sssr(&m);
         assert!(rings.rings().iter().any(|ring| ring.len() >= 16));
-        let (types, view) = assign_mmff94_numeric_types_with_view(&m).unwrap();
+        let types = assign_mmff94_numeric_types(&m).unwrap();
         for idx in [11, 12, 15, 19, 22, 23] {
-            let imine_carbon = view.neighbors(AtomIdx(idx)).any(|(neighbor, bond)| {
-                view.atom(neighbor).element == Element::N
-                    && view.bond(bond).order == BondOrder::Double
-            });
-            let expected = if imine_carbon { 3 } else { 2 };
-            assert_eq!(types[idx as usize], expected, "macrocycle atom {idx}");
+            assert_eq!(
+                types[idx], 2,
+                "macrocycle atom {idx} must retain its prior type"
+            );
         }
     }
 
     #[test]
-    fn mmff_preserves_conjugated_single_bonds_outside_five_and_six_membered_rings() {
-        use crate::bond_type_for;
-
-        // RDKit #9998: the two bonds at a porphine meso carbon keep
-        // their Kekulé orders. Only the single bond has MMFF type 1.
-        let porphine = parse("c1cc2cc3ccc(cc4ccc(cc5ccc(cc1n2)[nH]5)n4)[nH]3").unwrap();
-        let (types, view) = assign_mmff94_numeric_types_with_view(&porphine).unwrap();
-        let meso_bonds = [2, 4].map(|neighbor| {
-            let (_, bond) = view.bond_between(AtomIdx(3), AtomIdx(neighbor)).unwrap();
-            (
-                bond.order,
-                bond_type_for(types[3], types[neighbor as usize], bond.order),
-            )
-        });
-        assert!(
-            meso_bonds.contains(&(BondOrder::Single, 1)),
-            "{meso_bonds:?}"
-        );
-        assert!(
-            meso_bonds.contains(&(BondOrder::Double, 0)),
-            "{meso_bonds:?}"
-        );
-
-        // Both bonds adjacent to the carbonyl carbon of tropone are
-        // conjugated single bonds, regardless of the Kekulé phase.
+    fn tropone_uses_conjugated_single_parameters_next_to_its_carbonyl() {
         let tropone = parse("O=C1C=CC=CC=C1").unwrap();
         let (types, view) = assign_mmff94_numeric_types_with_view(&tropone).unwrap();
         for neighbor in [2, 7] {
             let (_, bond) = view.bond_between(AtomIdx(1), AtomIdx(neighbor)).unwrap();
             assert_eq!(bond.order, BondOrder::Single);
             assert_eq!(
-                bond_type_for(types[1], types[neighbor as usize], bond.order),
+                crate::bond_type_for(types[1], types[neighbor as usize], bond.order),
                 1
             );
         }

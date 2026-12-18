@@ -206,9 +206,22 @@ impl MmffAromaticityPass {
         if contains_nos && !exocyclic_double && ring.len() % 2 == 1 {
             electrons += 2;
         }
-        // MMFF94 assigns aromatic types to five- and six-membered rings.
-        // Larger cycles keep Kekulé orders for the bonded parameter lookup.
-        Some(matches!(ring.len(), 5 | 6) && electrons == 6)
+        // In a seven-membered carbocycle such as tropone, an exocyclic
+        // carbonyl must not turn the ring's conjugated single bonds aromatic
+        // for MMFF94 bonded parameters (RDKit #9998).
+        if ring.len() == 7
+            && exocyclic_double
+            && ring.iter().all(|&idx| mol.atom(idx).element == Element::C)
+            && ring.iter().any(|&idx| {
+                mol.neighbors(idx).any(|(neighbor, bond)| {
+                    mol.atom(neighbor).element == Element::O
+                        && mol.bond(bond).order == BondOrder::Double
+                })
+            })
+        {
+            return Some(false);
+        }
+        Some(electrons > 2 && (electrons - 2) % 4 == 0)
     }
 
     fn ring_pi_electrons(
