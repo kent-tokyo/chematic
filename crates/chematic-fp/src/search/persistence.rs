@@ -171,6 +171,48 @@ fn write_snapshot_parts<'a, W: Write>(
     out.write_all(&hash.finalize())
 }
 
+fn write_portable_snapshot_parts<'a, W: Write>(
+    mut out: W,
+    profile: FpType,
+    count: usize,
+    fingerprints: impl Iterator<Item = &'a BitVec2048>,
+) -> io::Result<()> {
+    let version = env!("CARGO_PKG_VERSION").as_bytes();
+    let len = u8::try_from(version.len()).map_err(|_| io::Error::other("version too long"))?;
+    let count = u64::try_from(count).map_err(|_| io::Error::other("index too large"))?;
+    let mut hash = Sha256::new();
+    write_hashed(&mut out, &mut hash, PORTABLE_MAGIC)?;
+    write_hashed(&mut out, &mut hash, &[len])?;
+    write_hashed(&mut out, &mut hash, version)?;
+    write_hashed(&mut out, &mut hash, &[profile_id(profile)])?;
+    write_hashed(&mut out, &mut hash, &ALGORITHM_EPOCH_1_3_9.to_le_bytes())?;
+    write_hashed(&mut out, &mut hash, &count.to_le_bytes())?;
+    for fp in fingerprints {
+        let bits = fp.popcount();
+        if bits <= 127 {
+            // Sparse encoding stores sorted little-endian u16 bit positions.
+            let mut encoded = [0u8; 256];
+            encoded[0] = 1;
+            encoded[1] = bits as u8;
+            let mut end = 2;
+            for (byte_index, &byte) in fp.to_le_bytes().iter().enumerate() {
+                let mut remaining = byte;
+                while remaining != 0 {
+                    let bit = byte_index * 8 + remaining.trailing_zeros() as usize;
+                    encoded[end..end + 2].copy_from_slice(&(bit as u16).to_le_bytes());
+                    end += 2;
+                    remaining &= remaining - 1;
+                }
+            }
+            write_hashed(&mut out, &mut hash, &encoded[..end])?;
+        } else {
+            write_hashed(&mut out, &mut hash, &[0])?;
+            write_hashed(&mut out, &mut hash, &fp.to_le_bytes())?;
+        }
+    }
+    out.write_all(&hash.finalize())
+}
+
 impl PopulationSortedFingerprintIndex {
     /// Write an insertion-order snapshot without consuming this sorted index
     /// or cloning fingerprint data. Uses one `usize` per entry for a temporary
@@ -185,6 +227,23 @@ impl PopulationSortedFingerprintIndex {
             inverse[original] = position;
         }
         write_snapshot_parts(
+            out,
+            self.fp_type,
+            self.len(),
+            inverse.into_iter().map(|i| &self.fingerprints[i]),
+        )
+    }
+    /// Write CHFPIDX2 in original insertion order without cloning fingerprints.
+    pub fn write_portable_snapshot<W: Write>(&self, out: W) -> io::Result<()> {
+        let mut inverse = Vec::new();
+        inverse
+            .try_reserve_exact(self.len())
+            .map_err(|_| io::Error::other("cannot allocate inverse permutation"))?;
+        inverse.resize(self.len(), 0usize);
+        for (position, &original) in self.original_indices.iter().enumerate() {
+            inverse[original] = position;
+        }
+        write_portable_snapshot_parts(
             out,
             self.fp_type,
             self.len(),
@@ -214,42 +273,9 @@ impl PreparedFingerprintIndex {
     /// Unlike CHFPIDX1, compatibility is tied to the fingerprint algorithm
     /// epoch and profile, rather than the producing crate version. The producer
     /// version remains in the header for provenance. This format is not yet
-    /// supported by streaming scans or the Python snapshot envelope.
-    pub fn write_portable_snapshot<W: Write>(&self, mut out: W) -> io::Result<()> {
-        let version = env!("CARGO_PKG_VERSION").as_bytes();
-        let len = u8::try_from(version.len()).map_err(|_| io::Error::other("version too long"))?;
-        let count = u64::try_from(self.len()).map_err(|_| io::Error::other("index too large"))?;
-        let mut hash = Sha256::new();
-        write_hashed(&mut out, &mut hash, PORTABLE_MAGIC)?;
-        write_hashed(&mut out, &mut hash, &[len])?;
-        write_hashed(&mut out, &mut hash, version)?;
-        write_hashed(&mut out, &mut hash, &[profile_id(self.fp_type)])?;
-        write_hashed(&mut out, &mut hash, &ALGORITHM_EPOCH_1_3_9.to_le_bytes())?;
-        write_hashed(&mut out, &mut hash, &count.to_le_bytes())?;
-        for fp in &self.fingerprints {
-            let bits = fp.popcount();
-            if bits <= 127 {
-                // Sparse encoding stores sorted little-endian u16 bit positions.
-                let mut encoded = [0u8; 256];
-                encoded[0] = 1;
-                encoded[1] = bits as u8;
-                let mut end = 2;
-                for (byte_index, &byte) in fp.to_le_bytes().iter().enumerate() {
-                    let mut remaining = byte;
-                    while remaining != 0 {
-                        let bit = byte_index * 8 + remaining.trailing_zeros() as usize;
-                        encoded[end..end + 2].copy_from_slice(&(bit as u16).to_le_bytes());
-                        end += 2;
-                        remaining &= remaining - 1;
-                    }
-                }
-                write_hashed(&mut out, &mut hash, &encoded[..end])?;
-            } else {
-                write_hashed(&mut out, &mut hash, &[0])?;
-                write_hashed(&mut out, &mut hash, &fp.to_le_bytes())?;
-            }
-        }
-        out.write_all(&hash.finalize())
+    /// supported by streaming scans.
+    pub fn write_portable_snapshot<W: Write>(&self, out: W) -> io::Result<()> {
+        write_portable_snapshot_parts(out, self.fp_type, self.len(), self.fingerprints.iter())
     }
 
     /// Write a snapshot to a temporary file in the destination directory and
@@ -719,5 +745,25 @@ mod tests {
         for end in 0..bytes.len() {
             assert!(PreparedFingerprintIndex::read_snapshot(&bytes[..end], 5).is_err());
         }
+    }
+    #[test]
+    fn portable_sorted_snapshot_matches_original_bytes() {
+        let molecules: Vec<_> = ["CCO", "C", "CCN", "c1ccccc1", "CCO"]
+            .iter()
+            .map(|s| chematic_smiles::parse(s).unwrap())
+            .collect();
+        let index = PreparedFingerprintIndex::try_new(&molecules, FpType::RdkitEcfp4).unwrap();
+        let sorted = index.clone().into_population_sorted();
+        let mut a = Vec::new();
+        let mut b = Vec::new();
+        index.write_portable_snapshot(&mut a).unwrap();
+        sorted.write_portable_snapshot(&mut b).unwrap();
+        assert_eq!(a, b);
+        let restored =
+            PreparedFingerprintIndex::read_snapshot(b.as_slice(), molecules.len()).unwrap();
+        assert_eq!(
+            index.search_fp_threshold(&index.fingerprints[0], 0.7, 10),
+            restored.search_fp_threshold(&index.fingerprints[0], 0.7, 10)
+        );
     }
 }

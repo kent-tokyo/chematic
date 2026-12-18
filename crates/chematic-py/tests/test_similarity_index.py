@@ -245,3 +245,27 @@ def test_population_screen_count_is_a_bounded_candidate_count():
     unsorted = chematic.PreparedFingerprintIndex.from_smiles(rows, population_sorted=False)
     with pytest.raises(ValueError, match="population_sorted"):
         unsorted.population_screen_count("CCO", 0.9)
+
+@pytest.mark.parametrize("population_sorted", [False, True])
+def test_portable_snapshot_preserves_mapping_and_search(tmp_path, population_sorted):
+    rows = ["CCO", "invalid[[", "C", "c1ccccc1", "CCO"]
+    index = chematic.PreparedFingerprintIndex.from_smiles(
+        rows, fp="rdkit_ecfp4", population_sorted=population_sorted
+    )
+    path = tmp_path / "portable.cidx"
+    index.save_snapshot(path, portable=True)
+    raw = path.read_bytes()
+    assert b"CHFPIDX2" in raw
+    restored = chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=len(rows))
+    assert restored.failed_indices() == index.failed_indices()
+    assert [restored.get_smiles(i) for i in range(len(restored))] == [index.get_smiles(i) for i in range(len(index))]
+    for query in ["CCO", "C", "c1ccccc1"]:
+        for threshold in [0.0, 0.7, 0.9, 1.0]:
+            assert restored.search_threshold(query, threshold, k=10) == index.search_threshold(query, threshold, k=10)
+    with pytest.raises((ValueError, OSError)):
+        chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=1)
+    raw = bytearray(raw)
+    raw[-1] ^= 1
+    path.write_bytes(raw)
+    with pytest.raises((ValueError, OSError)):
+        chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=len(rows))

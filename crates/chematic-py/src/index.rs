@@ -310,14 +310,16 @@ impl PyPreparedFingerprintIndex {
     }
 
     /// Save the index and its original input mapping to one checksummed file.
-    #[pyo3(signature = (path, *, max_metadata_bytes = 268_435_456))]
+    /// Set portable=True to opt into compressed CHFPIDX2 fingerprints.
+    #[pyo3(signature = (path, *, max_metadata_bytes = 268_435_456, portable = false))]
     fn save_snapshot(
         &self,
         py: Python<'_>,
         #[pyo3(from_py_with=crate::filesystem::path)] path: std::path::PathBuf,
         max_metadata_bytes: usize,
+        portable: bool,
     ) -> PyResult<()> {
-        py.detach(|| index_snapshot::save(self, &path, max_metadata_bytes))
+        py.detach(|| index_snapshot::save(self, &path, max_metadata_bytes, portable))
     }
 
     /// Load a snapshot without parsing molecules or recomputing fingerprints.

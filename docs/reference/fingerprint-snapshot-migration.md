@@ -58,8 +58,8 @@ change and compatibility must be re-established with reference fixtures.
 A checksum detects accidental corruption, not malicious replacement.
 
 The default `write_snapshot` remains CHFPIDX1. The CHFPIDX2 writer is opt-in
-and currently supports the Rust prepared-index reader only. Streaming snapshot
-scans and Python's index envelope do not support CHFPIDX2. CHFPIDX1 snapshots
+and supports the Rust prepared-index reader and Python index envelope. Streaming
+snapshot scans do not yet support CHFPIDX2. CHFPIDX1 snapshots
 remain bound to their exact producer version. Reading an old snapshot and
 writing a new one requires a version that can safely read the original; this
 does not infer compatibility from an unverified version string.
@@ -81,3 +81,9 @@ The destination must not already exist. The example writes a temporary file in
 the destination directory, syncs it, and publishes it only after conversion.
 It does not sync the destination directory for power-loss durability. Confirm
 search equivalence and preserve the old file before switching consumers.
+
+Python users can opt in with `index.save_snapshot(path, portable=True)` and
+load with the existing `PreparedFingerprintIndex.load_snapshot` API. The Python
+envelope still includes the SMILES and input mapping in its metadata, so this
+does not yet provide lazy metadata loading. Existing releases cannot read the
+new fingerprint encoding. Keep the old file until the new one is verified.

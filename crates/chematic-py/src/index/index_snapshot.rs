@@ -37,7 +37,12 @@ fn invalid(message: &str) -> PyErr {
     PyValueError::new_err(message.to_string())
 }
 
-pub(super) fn save(index: &PyPreparedFingerprintIndex, path: &Path, limit: usize) -> PyResult<()> {
+pub(super) fn save(
+    index: &PyPreparedFingerprintIndex,
+    path: &Path,
+    limit: usize,
+    portable: bool,
+) -> PyResult<()> {
     let metadata = MetadataRef {
         original_indices: &index.original_indices,
         failed_indices: &index.failed_indices,
@@ -63,9 +68,17 @@ pub(super) fn save(index: &PyPreparedFingerprintIndex, path: &Path, limit: usize
     let start = file.stream_position().map_err(ioerr)?;
     {
         let mut out = io::BufWriter::new(&mut *file);
-        match &index.inner {
-            PreparedIndexStorage::Original(inner) => inner.write_snapshot(&mut out),
-            PreparedIndexStorage::PopulationSorted(inner) => inner.write_snapshot(&mut out),
+        match (&index.inner, portable) {
+            (PreparedIndexStorage::Original(inner), false) => inner.write_snapshot(&mut out),
+            (PreparedIndexStorage::PopulationSorted(inner), false) => {
+                inner.write_snapshot(&mut out)
+            }
+            (PreparedIndexStorage::Original(inner), true) => {
+                inner.write_portable_snapshot(&mut out)
+            }
+            (PreparedIndexStorage::PopulationSorted(inner), true) => {
+                inner.write_portable_snapshot(&mut out)
+            }
         }
         .map_err(ioerr)?;
         out.flush().map_err(ioerr)?;
@@ -179,8 +192,8 @@ pub(super) fn load(
         .map_err(ioerr)?;
     let snapshot_len = read_u64(&mut file).map_err(ioerr)?;
     let max_snapshot = (max_entries as u64)
-        .checked_mul(256)
-        .and_then(|n| n.checked_add(305))
+        .checked_mul(257)
+        .and_then(|n| n.checked_add(309))
         .ok_or_else(|| invalid("max_entries is too large"))?;
     if snapshot_len > max_snapshot {
         return Err(invalid("index snapshot exceeds max_entries"));
