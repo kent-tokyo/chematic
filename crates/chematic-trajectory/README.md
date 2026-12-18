@@ -42,6 +42,10 @@ supported. Errors terminate iteration.
 `DcdReader` reads DCD trajectories with 32- or 64-bit Fortran record markers
 and explicit limits. It supports either byte order and fixed-atom trajectories, rejects
 four-dimensional coordinates, and preserves unit-cell values as stored.
+`DcdFourDimensionalReader` is a separate opt-in reader that retains the fourth
+coordinate as well as the three spatial coordinates. Its fourth-coordinate
+units and interpretation depend on the writer. Files combining fixed atoms
+and a fourth coordinate are not supported.
 Fixed-atom streaming and indexing retain the first frame as a reference. DCD
 cell encodings differ between writers, so select the source convention explicitly
 when known. The optional `Auto` convention is a heuristic and can misclassify
