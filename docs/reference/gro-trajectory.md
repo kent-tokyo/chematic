@@ -54,5 +54,17 @@ to 64 MiB and 100,000 frames. Unknown record or frame keys are rejected.
 With the WASM `trajectory` feature, `read_gro_trajectory_json(text)` and
 `write_gro_trajectory(records_json, precision)` use the same record shape.
 Each input, output and JSON document is limited to 16 MiB; each frame is
-limited to 10,000 atoms. These functions are not streaming APIs. CLI
-trajectory conversion does not yet expose GRO writing.
+limited to 10,000 atoms. These functions are not streaming APIs.
+
+The CLI uses the same records when converting GRO to and from JSON:
+
+```sh
+chematic trajectory-convert --input-format gro --output-format json -i input.gro -o frames.json
+chematic trajectory-convert --input-format json --output-format gro -i frames.json -o output.gro --gro-precision 3
+```
+
+The whole-file input and output limit is 64 MiB. GRO-to-GRO is also supported.
+Direct conversion between GRO and binary trajectories is refused because the
+common frame does not carry GRO labels and titles, while binary formats may
+carry fields GRO cannot encode. Convert and inspect records explicitly if an
+application has a policy for those differences.
