@@ -504,6 +504,18 @@ fn sulfur_lone_pair_3d_candidate(mol: &Molecule, idx: AtomIdx, neighbors: &[Atom
             }))
 }
 
+fn phosphine_lone_pair_3d_candidate(mol: &Molecule, idx: AtomIdx, neighbors: &[AtomIdx]) -> bool {
+    let atom = mol.atom(idx);
+    atom.element == Element::P
+        && atom.charge == 0
+        && neighbors.len() == 3
+        && chematic_core::implicit_hcount(mol, idx) == 0
+        && mol
+            .neighbors(idx)
+            .all(|(_, bond)| mol.bond(bond).order == BondOrder::Single)
+        && chematic_perception::substituent_signatures_distinct(mol, idx, neighbors)
+}
+
 fn has_disallowed_3d_tetrahedral_bond(mol: &Molecule, idx: AtomIdx) -> bool {
     let atom = mol.atom(idx);
     mol.neighbors(idx).any(|(neighbor, bond)| {
@@ -526,7 +538,32 @@ pub(crate) fn perceive_tetrahedral_from_3d(mol: &mut Molecule, conformer: &Coord
         .map(|(idx, _)| idx)
         .collect();
     perceive_tetrahedral_from_3d_with_mode(mol, conformer, false);
+    // The RDKit-compatible pass does not classify trivalent phosphines as
+    // candidates. Retain only the independently guarded 3D assignments when
+    // that pass drops them; the geometric degeneracy checks have already run.
+    let phosphines: Vec<_> = mol
+        .atoms()
+        .filter(|(_, atom)| atom.element == Element::P && atom.chirality.is_tetrahedral())
+        .filter_map(|(idx, atom)| {
+            let neighbors: Vec<_> = mol.neighbors(idx).map(|(neighbor, _)| neighbor).collect();
+            phosphine_lone_pair_3d_candidate(mol, idx, &neighbors).then(|| {
+                (
+                    idx,
+                    atom.chirality,
+                    mol.stereo_neighbor_order(idx).map(|v| v.to_vec()),
+                )
+            })
+        })
+        .collect();
     perceive_rdkit_3d_centers(mol, conformer, &file_tagged);
+    for (idx, chirality, order) in phosphines {
+        if mol.atom(idx).chirality == Chirality::None
+            && let Some(order) = order
+        {
+            mol.set_stereo_neighbor_order(idx, order);
+            mol.set_chirality(idx, chirality);
+        }
+    }
     stereo3d_ring_alkene::perceive_ring_alkene_bridgeheads(mol, conformer);
 }
 
@@ -594,7 +631,8 @@ fn perceive_tetrahedral_from_3d_with_mode(
                 let neighbors: Vec<AtomIdx> =
                     order.iter().map(|&neighbor| AtomIdx(neighbor)).collect();
                 let sulfur_lone_pair = sulfur_lone_pair_3d_candidate(mol, idx, &neighbors);
-                if !ordinary_centers.contains(&idx) && !sulfur_lone_pair {
+                let phosphine_lone_pair = phosphine_lone_pair_3d_candidate(mol, idx, &neighbors);
+                if !ordinary_centers.contains(&idx) && !sulfur_lone_pair && !phosphine_lone_pair {
                     return None;
                 }
                 if ordinary_centers.contains(&idx)

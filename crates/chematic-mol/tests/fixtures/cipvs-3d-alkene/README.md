@@ -21,3 +21,7 @@ those centres are deliberately left unspecified rather than inferred from
 the original 3D truth, which is unavailable to a 2D file reader.
 The VS249 and VS254 V2000 and V3000 3D inputs and their expected SMILES were
 independently graded against the pinned suite's 3D truth in both atom orders.
+VS138 exercises a neutral trivalent phosphorus with a stereogenic lone pair;
+its V2000 and V3000 3D inputs use original and permuted atom orders. The
+expected SMILES and its reflected enantiomer were graded against the pinned
+3D truth by the toolkit-independent referee.
