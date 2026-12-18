@@ -112,7 +112,7 @@ fn symmetry_budget_is_applied_per_molecule() {
             "--conformers",
             "2",
             "--prune-rms",
-            "10",
+            "0.5",
             "--max-symmetry-mappings",
             "1",
             "--max-symmetry-visits",

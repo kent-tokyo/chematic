@@ -26,6 +26,7 @@ held-out comparison or a complete MMFF validation.
 | Baseline | both search-limit errors | both search-limit errors |
 | Check partial bound every 4 depths | both search-limit errors | both search-limit errors |
 | Continue to later conformers | both search-limit errors | both search-limit errors |
+| Check identity mapping before streaming | both search-limit errors | both search-limit errors |
 
 Checking every four depths was an uncommitted one-line experiment and is not
 part of the change: it did not resolve these two cases. Continuing after an
@@ -48,6 +49,15 @@ Wheel SHA-256 values:
 - baseline: `cf0831ee4c668f96311ccbae158f1a6fcfe71695cd0db898a907d2da05d0de86`
 - every-four candidate: `34c92dba615ecc59b89f5c76df781de3a6eb2691df2281b3f678f943630d1e20`
 - later-witness candidate: `550f0a862a3504a061d1a55da0762585c781ce0a13eb29cb07734709fc26e291`
+- identity-witness candidate: `f1cef364894850b327173f25ccfa2d09b2c3cfe2bd2607f32cb486cff9b3203a`
+
+The identity-witness build additionally tests one fixed-index alignment before
+each bounded streaming comparison. It can prove duplication when that
+alignment is below threshold without enumerating graph mappings; otherwise
+the bounded search still decides or fails explicitly. Its results for these
+two cases are in `identity-witness.jsonl`. The wheel was built with this
+production change before the corresponding test additions. This shortcut does
+not resolve either selected case and is not evidence of a general speedup.
 
 To repeat one arm, install its wheel into an isolated environment and run
 `python validation/conformer-later-witness-2026-12/probe.py`. The script

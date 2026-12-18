@@ -15,7 +15,10 @@ const config = {
 const input = JSON.stringify(['CCO', 'CC(C)(C)c1cc(O)c(C(C)(C)C)cc1O']);
 const call = c => JSON.parse(w.embed_smiles_batch_v2_json(input, JSON.stringify(c), true));
 assert.equal(call(config).results[1].ok, true);
-const limited = call({...config, maxSymmetryMappings: 1, maxSymmetryVisits: 1});
+const identityWitness = call({...config, maxSymmetryMappings: 1, maxSymmetryVisits: 1});
+assert.equal(identityWitness.results[1].ok, true);
+assert.equal(identityWitness.results[1].result.conformers.length, 1);
+const limited = call({...config, rmsdThreshold: 0.5, maxSymmetryMappings: 1, maxSymmetryVisits: 1});
 assert.equal(limited.results[0].ok, true);
 assert.equal(limited.results[1].ok, false);
 assert.match(limited.results[1].error, /symmetry-aware pruning exceeded/);

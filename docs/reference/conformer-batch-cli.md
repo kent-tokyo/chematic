@@ -31,6 +31,9 @@ within 10,000 mappings, 1,000,000 atom-mapping entries, and 1,000,000 VF2
 visits. If that search exceeds a limit, a bounded streaming search can still
 prune a candidate when it finds a valid mapping below the threshold. The
 reported RMSD in this path is a witness, not necessarily the global minimum.
+Before each streaming comparison, a fixed-index alignment can independently
+prove duplication using the identity mapping. This single alignment is outside
+the streaming mapping and visit budgets; it cannot prove uniqueness.
 If the streaming search cannot decide within its limits, the molecule fails
 explicitly; no truncated search is treated as proof of uniqueness. The
 effective mapping limit is reduced for large molecules. Other batch entries

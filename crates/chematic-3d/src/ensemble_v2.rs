@@ -770,6 +770,18 @@ mod tests {
             result
                 .ensemble
                 .find_duplicate_symmetry_witness(coords, 1.0, 10_000, 1)
+                .unwrap()
+                .is_some()
+        );
+        let mut far = coords.clone();
+        let atom = AtomIdx(0);
+        let mut point = far.get(atom);
+        point.x += 100.0;
+        far.set(atom, point);
+        assert!(
+            result
+                .ensemble
+                .find_duplicate_symmetry_witness(&far, 0.1, 10_000, 1)
                 .is_err()
         );
         let witness = result
@@ -788,10 +800,7 @@ mod tests {
             max_mappings: 1,
             max_visits: 1,
         };
-        assert!(matches!(
-            embed_ensemble_v2_with_symmetry_budget(&mol, &config, tiny),
-            Err(EnsembleV2ConfigError::SymmetrySearchLimitExceeded { .. })
-        ));
+        assert!(embed_ensemble_v2_with_symmetry_budget(&mol, &config, tiny).is_ok());
         assert!(
             embed_ensemble_v2_with_symmetry_budget(&mol, &config, SymmetrySearchBudget::default())
                 .is_ok()

@@ -541,7 +541,7 @@ fn batch_conformer_tool_honors_symmetry_budgets() {
     );
     let limited = call_tool_modern(
         "generate_3d_batch",
-        json!({"smiles":smiles,"conformers":2,"prune_rms":10.0,"max_symmetry_mappings":1,"max_symmetry_visits":1}),
+        json!({"smiles":smiles,"conformers":2,"prune_rms":0.5,"max_symmetry_mappings":1,"max_symmetry_visits":1}),
     );
     let entries = &limited["result"]["structuredContent"]["results"];
     assert_eq!(entries[0]["status"], "ok");

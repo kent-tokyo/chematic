@@ -31,6 +31,14 @@ impl ConformerEnsemble {
             if n == 0 {
                 return Ok(Some((index, 0.0)));
             }
+            // The identity is always a graph automorphism. This single
+            // fixed-index check is separate from the bounded VF2 traversal.
+            if max_mappings > 0 && max_visits > 0 {
+                let identity_rmsd = kabsch_rmsd(coords, existing, n);
+                if identity_rmsd < threshold {
+                    return Ok(Some((index, identity_rmsd)));
+                }
+            }
             let mut count = 0usize;
             let mut stopped_at_limit = false;
             let mut witness = None;
@@ -82,6 +90,36 @@ impl ConformerEnsemble {
 mod tests {
     use super::*;
     use crate::coords::Point3;
+
+    #[test]
+    fn identity_witness_precedes_bounded_symmetry_search() {
+        let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("CC").unwrap());
+        let n = mol.atom_count();
+        let mut coords = Coords3D::new_zeroed(n);
+        for i in 0..n {
+            coords.set(
+                AtomIdx(i as u32),
+                Point3::new(i as f64, (i * i) as f64, 0.0),
+            );
+        }
+        let ensemble = ConformerEnsemble::with_conformer(mol, coords.clone()).unwrap();
+        assert!(matches!(
+            ensemble.find_duplicate_symmetry_witness(&coords, 0.01, 1, 1),
+            Ok(Some((0, _)))
+        ));
+        assert!(
+            ensemble
+                .find_duplicate_symmetry_witness(&coords, 0.01, 0, 1)
+                .is_err()
+        );
+        let mut different = coords;
+        different.set(AtomIdx(0), Point3::new(100.0, 100.0, 0.0));
+        assert!(
+            ensemble
+                .find_duplicate_symmetry_witness(&different, 0.01, 1, 1)
+                .is_err()
+        );
+    }
 
     #[test]
     fn later_witness_survives_an_incomplete_earlier_comparison() {
