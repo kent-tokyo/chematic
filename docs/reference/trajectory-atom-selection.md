@@ -53,6 +53,21 @@ explicitly supplied. Neither parser nor mapping verifies the trajectory's
 chemical identity, model correspondence, or atom order. The caller must do so
 and unwrap coordinates where needed before analysis.
 
+With the WebAssembly `trajectory` feature, map the same rows as follows:
+
+```javascript
+const mapping = JSON.parse(wasm.trajectory_pdb_selection_json(
+  pdbText, JSON.stringify([0, 2]), JSON.stringify([2, 1, 0]), false,
+));
+// mapping.frame_indices is [0, 2]; mapping.source_rows is [2, 0].
+```
+
+The final boolean opts into PDB metadata loss when true. The PDB text and each
+JSON argument are limited to 1 MB, and each row list to 10,000 atoms. Indices
+refer to zero-based ATOM/HETATM rows, not PDB serial numbers. Pass the frame
+indices to a trajectory atom-selection API using the same frame atom count;
+the caller remains responsible for verifying atom correspondence.
+
 Python provides `chematic.TrajectoryAtomSelection(atom_count, indices)` with a
 `project(frame)` method accepting the same frame dictionaries returned by the
 trajectory reader. Apply it to each frame as it is read to avoid collecting
