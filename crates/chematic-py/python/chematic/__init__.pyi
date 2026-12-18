@@ -15,6 +15,19 @@ Quick start::
 from __future__ import annotations
 from typing import Protocol, SupportsIndex, TypedDict
 
+class EvaluatedNuclideMass(TypedDict):
+    mass_number: int
+    mass_excess_kev: float
+    uncertainty_kev: float
+    mass_estimated: bool
+    uncertainty_estimated: bool
+    atomic_mass_u: float
+    uncertainty_u: float
+
+def evaluated_nuclide_mass(atomic_number: int, mass_number: int) -> EvaluatedNuclideMass | None:
+    """NUBASE2020 ground-state mass, or None if the isotope is absent."""
+    ...
+
 class TrajectoryRmsf:
     """Online population RMSF; align or unwrap frames before adding them."""
     def __init__(self, atom_count: int) -> None: ...
@@ -476,6 +489,18 @@ class _CheckedCorrectedEmbeddingResult(TypedDict):
     geometry_rejections: int
     stereo_rejections: int
     unevaluable_stereo: int
+
+class ApproximateIsotopePeak(TypedDict):
+    mass_da: float
+    relative_intensity: float
+    probability: float
+
+class ApproximateIsotopeDistribution(TypedDict):
+    peaks: list[ApproximateIsotopePeak]
+    discarded_probability: float
+    retained_probability: float
+    mass_error_bound_da: float
+    interactions: int
 
 class Mol:
     def uff_terminal_angle_rescue(self, coords: Sequence[Sequence[float]], *, max_iters: int = 200,
@@ -2865,10 +2890,25 @@ class Mol:
         """
         ...
 
-    def isotope_distribution(self, resolution: float = 0.001, max_peaks: int = 1_000_000) -> list[tuple[float, float]]:
+    def isotope_distribution(self, resolution: float = 0.001, max_peaks: int = 1_000_000, *, mass_source: Literal["rdkit", "nubase2020"] = "rdkit") -> list[tuple[float, float]]:
         """Isotopic distribution — list of ``(mass, relative_intensity)`` pairs.
 
-        The highest-intensity peak is normalised to 1.0.
+        The highest-intensity peak is normalised to 1.0. ``mass_source`` is
+        ``"rdkit"`` or ``"nubase2020"``; natural abundances remain RDKit's.
+        """
+        ...
+
+    def isotope_distribution_approximate(
+        self, bin_width_da: float = 0.001, max_discarded_probability: float = 1e-6,
+        max_peaks: int = 10_000, max_intermediate_peaks: int = 100_000,
+        max_interactions: int = 5_000_000, *,
+        mass_source: Literal["rdkit", "nubase2020"] = "rdkit",
+    ) -> ApproximateIsotopeDistribution:
+        """Approximate neutral isotope peaks with probability and work limits.
+
+        Probability accounting is an estimate, not a certified per-peak error.
+        Mass source defaults to RDKit; natural abundances always use RDKit's table.
+        Missing isotope data, impossible budgets and resource limits raise ValueError.
         """
         ...
 

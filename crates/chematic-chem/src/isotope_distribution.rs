@@ -197,6 +197,24 @@ pub fn isotope_distribution_checked_with_mass_lookup(
     max_peaks: usize,
     mass_lookup: impl Fn(Element, u16) -> Option<f64>,
 ) -> Result<Vec<(f64, f64)>, IsotopeDistributionError> {
+    isotope_distribution_checked_with_mass_lookups(
+        mol,
+        resolution,
+        max_peaks,
+        &mass_lookup,
+        &mass_lookup,
+    )
+}
+
+/// Calculate with separate mass lookups for natural and explicitly labeled atoms.
+/// Both have the same validation and no-fallback contract as the single lookup API.
+pub fn isotope_distribution_checked_with_mass_lookups(
+    mol: &Molecule,
+    resolution: f64,
+    max_peaks: usize,
+    natural_mass: impl Fn(Element, u16) -> Option<f64>,
+    labeled_mass_lookup: impl Fn(Element, u16) -> Option<f64>,
+) -> Result<Vec<(f64, f64)>, IsotopeDistributionError> {
     if !resolution.is_finite() || resolution < 0.0 {
         return Err(IsotopeDistributionError::InvalidResolution);
     }
@@ -207,7 +225,7 @@ pub fn isotope_distribution_checked_with_mass_lookup(
     let mut labeled_mass = 0.0;
     for (idx, atom) in mol.atoms() {
         if let Some(mass_number) = atom.isotope {
-            labeled_mass += mass_lookup(atom.element, mass_number)
+            labeled_mass += labeled_mass_lookup(atom.element, mass_number)
                 .filter(|mass| mass.is_finite() && *mass > 0.0)
                 .ok_or(IsotopeDistributionError::UnknownIsotope {
                     element: atom.element,
@@ -225,7 +243,8 @@ pub fn isotope_distribution_checked_with_mass_lookup(
         }
         let element =
             Element::from_atomic_number(atomic_number as u8).expect("valid atomic number");
-        let peaks = crate::isotope_grouped::element_peaks(element, count, max_peaks, &mass_lookup)?;
+        let peaks =
+            crate::isotope_grouped::element_peaks(element, count, max_peaks, &natural_mass)?;
         if dist
             .len()
             .checked_mul(peaks.len())

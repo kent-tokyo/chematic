@@ -8,7 +8,7 @@ mod data;
 /// CODATA 2018 atomic mass constant energy equivalent, in keV, used by AME2020.
 pub const AME2020_KEV_PER_U: f64 = 931_494.102_42;
 
-/// One NUBASE2020 ground-state mass-excess entry.
+/// One NUBASE2020 mass-excess entry.
 ///
 /// The uncertainty and estimated flags describe the source evaluation; they
 /// do not account for uncertainty in the conversion constant or another source.
@@ -56,6 +56,26 @@ pub fn evaluated_mass(element: Element, mass_number: u16) -> Option<EvaluatedMas
         .map(|i| record(&data::DATA[i]))
 }
 
+/// Mass for the state represented by the terrestrial natural isotope table.
+///
+/// Naturally occurring Ta-180 is the long-lived isomer Ta-180m, rather than
+/// the short-lived ground state returned by [`evaluated_mass`]. Other entries
+/// use their ground-state masses. This does not supply natural abundances.
+pub fn natural_evaluated_mass(element: Element, mass_number: u16) -> Option<EvaluatedMass> {
+    if element == Element::TA && mass_number == 180 {
+        // NUBASE2020 180 0731: mass excess -48858.3(1.6) keV.
+        Some(EvaluatedMass {
+            mass_number: 180,
+            mass_excess_kev: -48_858.3,
+            uncertainty_kev: 1.6,
+            mass_estimated: false,
+            uncertainty_estimated: false,
+        })
+    } else {
+        evaluated_mass(element, mass_number)
+    }
+}
+
 /// Enumerate an element's evaluated ground-state masses in mass-number order.
 pub fn evaluated_masses(
     element: Element,
@@ -69,6 +89,34 @@ pub fn evaluated_masses(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn natural_tantalum_180_uses_the_source_isomer_not_ground_state() {
+        let source = include_str!("../data/nubase_4.mas20.txt");
+        let row = source
+            .lines()
+            .find(|line| line.starts_with("180 0731"))
+            .unwrap();
+        let natural = natural_evaluated_mass(Element::TA, 180).unwrap();
+        let ground = evaluated_mass(Element::TA, 180).unwrap();
+        assert_eq!(
+            natural.mass_excess_kev,
+            row[18..31].trim().parse::<f64>().unwrap()
+        );
+        assert_eq!(
+            natural.uncertainty_kev,
+            row[31..42].trim().parse::<f64>().unwrap()
+        );
+        assert!(
+            (natural.atomic_mass_u() - ground.atomic_mass_u() - 75.3 / AME2020_KEV_PER_U).abs()
+                < 1e-12
+        );
+        assert_eq!(
+            natural_evaluated_mass(Element::C, 12),
+            evaluated_mass(Element::C, 12)
+        );
+        assert_eq!(natural_evaluated_mass(Element::C, 500), None);
+    }
 
     #[test]
     fn all_entries_match_source_fields_and_flags() {

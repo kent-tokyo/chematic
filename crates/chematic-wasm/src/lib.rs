@@ -4,6 +4,11 @@
 //! descriptors from JavaScript/TypeScript via `wasm-bindgen`.
 
 mod bounded_record;
+mod isotope_approx_binding;
+#[cfg(feature = "nuclear-data")]
+mod nubase_mass;
+#[cfg(feature = "nuclear-data")]
+pub use nubase_mass::*;
 #[cfg(feature = "trajectory")]
 mod trajectory;
 #[cfg(feature = "trajectory")]
@@ -734,6 +739,31 @@ impl MolHandle {
             .map(|(mass, abund)| format!(r#"{{"mass":{mass:.4},"abundance":{abund:.6}}}"#))
             .collect();
         Ok(format!("[{}]", items.join(",")))
+    }
+
+    /// Approximate neutral isotope distribution as JSON. Coordinates are not
+    /// involved; `bin_width_da` and the three limits have the same meaning as
+    /// the Rust API. Probability accounting is an estimate, not a certified
+    /// per-peak bound. Browser work is capped at 10,000 retained peaks,
+    /// 100,000 intermediate products and 5,000,000 interactions.
+    pub fn isotope_distribution_approximate_json(
+        &self,
+        bin_width_da: f64,
+        max_discarded_probability: f64,
+        max_peaks: usize,
+        max_intermediate_peaks: usize,
+        max_interactions: usize,
+    ) -> Result<String, JsValue> {
+        let options = isotope_approx_binding::options(
+            bin_width_da,
+            max_discarded_probability,
+            max_peaks,
+            max_intermediate_peaks,
+            max_interactions,
+        )?;
+        let result = chematic_chem::isotope_distribution_approximate(&self.inner, options)
+            .map_err(|e| JsValue::from_str(&format!("isotope approximation: {e}")))?;
+        isotope_approx_binding::serialize(result)
     }
 
     /// Randić connectivity index (χ₀).
