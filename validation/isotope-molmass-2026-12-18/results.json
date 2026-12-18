@@ -1,0 +1,1014 @@
+{
+  "environment": {
+    "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "chematic": "1.3.9",
+    "molmass": "2025.11.11",
+    "rdkit_formula_check": "2025.09.3",
+    "input_sha256": "d5a86faa66cd39699d4bd47739d0c7294df2ed0d16b5fa4b00913aeb10e2fed5",
+    "min_reference_intensity": 0.0001,
+    "max_peaks": 1000000
+  },
+  "rows": [
+    {
+      "name": "13TX_NUK",
+      "smiles": "O=C(O)c1cc2sccc2s1",
+      "formula": "C7H4O2S2",
+      "reference_peaks": 6,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 8.361833661751916e-05,
+      "max_relative_intensity_error": 0.0009180139535821114,
+      "status": "ok"
+    },
+    {
+      "name": "4D3L_HHD",
+      "smiles": "O=C(O)CCC[C@H](O)CC(=O)O",
+      "formula": "C7H12O5",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.3050621703314391e-06,
+      "max_relative_intensity_error": 6.938893903907228e-17,
+      "status": "ok"
+    },
+    {
+      "name": "4UFY_M3W",
+      "smiles": "Cc1ccc(-c2nc3c(C)cccc3c(=O)[nH]2)cc1",
+      "formula": "C16H14N2O",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 5.7497506986692315e-06,
+      "max_relative_intensity_error": 8.058883073736034e-05,
+      "status": "ok"
+    },
+    {
+      "name": "4UHG_SZ5",
+      "smiles": "Cc1ccc(-c2nc3ccccc3c(=O)[nH]2)cc1",
+      "formula": "C15H12N2O",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 5.899005401488466e-06,
+      "max_relative_intensity_error": 8.058883073733258e-05,
+      "status": "ok"
+    },
+    {
+      "name": "4UI7_VT3",
+      "smiles": "Cc1ccc(-c2nc3c(O)cccc3c(=O)[nH]2)cc1",
+      "formula": "C15H12N2O2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 4.615574283661772e-06,
+      "max_relative_intensity_error": 8.058883073733258e-05,
+      "status": "ok"
+    },
+    {
+      "name": "4WZC_1UC",
+      "smiles": "N/C(C(=O)O)=C(\\C=C\\C=O)C(=O)O",
+      "formula": "C7H7NO5",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 2.9875515679123055e-06,
+      "max_relative_intensity_error": 4.029441536879119e-05,
+      "status": "ok"
+    },
+    {
+      "name": "4XDG_3ZU",
+      "smiles": "COc1ccc2c(c1)C(=O)C(c1ccc(N)cc1)=[N+]2[O-]",
+      "formula": "C15H12N2O3",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 4.561082391774107e-06,
+      "max_relative_intensity_error": 8.058883073736034e-05,
+      "status": "ok"
+    },
+    {
+      "name": "4XT4_44W",
+      "smiles": "CC1=Nc2c(nc(N)[nH]c2=O)NC1",
+      "formula": "C7H9N5O",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.767933932228516e-05,
+      "max_relative_intensity_error": 0.0002014720768438033,
+      "status": "ok"
+    },
+    {
+      "name": "4Y36_45L",
+      "smiles": "Cc1cccc(C(=O)NN)c1",
+      "formula": "C8H10N2O",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 6.998505739375105e-06,
+      "max_relative_intensity_error": 8.058883073741585e-05,
+      "status": "ok"
+    },
+    {
+      "name": "4Y3A_45O",
+      "smiles": "C[C@@H]1C[C@H](C)CN(Cc2nc(N)nc(N(C)C)n2)C1",
+      "formula": "C13H24N6",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 2.4375671614507155e-05,
+      "max_relative_intensity_error": 0.00024176649221280266,
+      "status": "ok"
+    },
+    {
+      "name": "4Y3D_45N",
+      "smiles": "c1cc2c(cc1CNC1CCCC1)OCO2",
+      "formula": "C13H17NO2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 2.0359333916530886e-06,
+      "max_relative_intensity_error": 4.029441536898548e-05,
+      "status": "ok"
+    },
+    {
+      "name": "4Y3S_46L",
+      "smiles": "CN(C)c1ccc(C(=O)O)cn1",
+      "formula": "C8H10N2O2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 5.560775719004596e-06,
+      "max_relative_intensity_error": 8.05888307374436e-05,
+      "status": "ok"
+    },
+    {
+      "name": "4Y41_46O",
+      "smiles": "c1cc2c(cc1[C@H]1CCCN1)OCCO2",
+      "formula": "C12H15NO2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 2.0602394670277135e-06,
+      "max_relative_intensity_error": 4.029441536881895e-05,
+      "status": "ok"
+    },
+    {
+      "name": "4Y43_46T",
+      "smiles": "CC(C)/N=C1\\C=CC=CC\\C1=N/C(C)C",
+      "formula": "C13H20N2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.0061959926588315e-05,
+      "max_relative_intensity_error": 8.058883073780443e-05,
+      "status": "ok"
+    },
+    {
+      "name": "4Y4A_47G",
+      "smiles": "COc1ccc(CN)cc1O",
+      "formula": "C8H11NO2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 2.6735987432857655e-06,
+      "max_relative_intensity_error": 4.029441536866629e-05,
+      "status": "ok"
+    },
+    {
+      "name": "4Y4E_46R",
+      "smiles": "O=C(NCC(F)(F)F)c1ccon1",
+      "formula": "C6H5F3N2O2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 6.209124194356264e-06,
+      "max_relative_intensity_error": 8.058883073749912e-05,
+      "status": "ok"
+    },
+    {
+      "name": "4Y4T_46X",
+      "smiles": "N#Cc1c(N)n[nH]c1N1CCCC1",
+      "formula": "C8H11N5",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 2.951097755499177e-05,
+      "max_relative_intensity_error": 0.00020147207684373392,
+      "status": "ok"
+    },
+    {
+      "name": "4Y53_47B",
+      "smiles": "Fc1ccc(-c2cn3ccnc3nn2)cc1F",
+      "formula": "C11H6F2N4",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 2.0466294472498703e-05,
+      "max_relative_intensity_error": 0.0001611776614746374,
+      "status": "ok"
+    },
+    {
+      "name": "4Y5A_47M",
+      "smiles": "NCc1ccc(C(F)(F)F)o1",
+      "formula": "C6H6F3NO",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 3.312422109047475e-06,
+      "max_relative_intensity_error": 4.029441536874956e-05,
+      "status": "ok"
+    },
+    {
+      "name": "4YD5_4AV",
+      "smiles": "CNCc1cc([N+](=O)[O-])ccc1Cl",
+      "formula": "C8H9ClN2O2",
+      "reference_peaks": 6,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 5.5123263109635445e-06,
+      "max_relative_intensity_error": 0.00034095186317373294,
+      "status": "ok"
+    },
+    {
+      "name": "4YK0_986",
+      "smiles": "C[C@@H]1CC(=O)Nc2ccccc2N1",
+      "formula": "C10H12N2O",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 6.642728209271809e-06,
+      "max_relative_intensity_error": 8.058883073745748e-05,
+      "status": "ok"
+    },
+    {
+      "name": "4YKQ_4EO",
+      "smiles": "CCc1cc(-n2c(=O)[nH]c3ccccc32)c(O)cc1O",
+      "formula": "C15H14N2O3",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 4.562072660974081e-06,
+      "max_relative_intensity_error": 8.05888307373881e-05,
+      "status": "ok"
+    },
+    {
+      "name": "4YKU_4ER",
+      "smiles": "Nc1nc(N)nc(-c2ccccc2Cl)n1",
+      "formula": "C9H8ClN5",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.8454711181448147e-05,
+      "max_relative_intensity_error": 0.000325608365391139,
+      "status": "ok"
+    },
+    {
+      "name": "4YKX_4ET",
+      "smiles": "O=C(c1ccc(O)cc1)c1cc(Cl)ccc1O",
+      "formula": "C13H9ClO3",
+      "reference_peaks": 6,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.062966987319669e-06,
+      "max_relative_intensity_error": 0.0003483657327398304,
+      "status": "ok"
+    },
+    {
+      "name": "4YM9_4E4",
+      "smiles": "CCC(CC)(CO)C(=O)Nc1ccc(C)nc1",
+      "formula": "C13H20N2O2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 4.785865144185664e-06,
+      "max_relative_intensity_error": 8.058883073774892e-05,
+      "status": "ok"
+    },
+    {
+      "name": "4YNC_4EG",
+      "smiles": "COC(=O)/C=C(\\C#N)c1ccccc1",
+      "formula": "C11H9NO2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 2.0923910426517978e-06,
+      "max_relative_intensity_error": 4.0294415368402614e-05,
+      "status": "ok"
+    },
+    {
+      "name": "4YQ6_4FX",
+      "smiles": "COc1ccccc1CNc1ccc(C(N)=O)cn1",
+      "formula": "C14H15N3O2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 7.2651430400583195e-06,
+      "max_relative_intensity_error": 0.00012088324610609602,
+      "status": "ok"
+    },
+    {
+      "name": "4YQ8_4FV",
+      "smiles": "Nc1nonc1C(=O)N[C@@H]1CC[C@H](O)C1",
+      "formula": "C8H12N4O3",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.0172107892003623e-05,
+      "max_relative_intensity_error": 0.00016117766147492885,
+      "status": "ok"
+    },
+    {
+      "name": "4YQ9_4GO",
+      "smiles": "NC(=O)c1ccc(NC2CCCC2)nc1",
+      "formula": "C11H15N3O",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 9.802255391377912e-06,
+      "max_relative_intensity_error": 0.00012088324610595724,
+      "status": "ok"
+    },
+    {
+      "name": "4YQA_4GN",
+      "smiles": "NC(=O)c1ccc(NCC2CCCC2)nc1",
+      "formula": "C12H17N3O",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 9.559522993640712e-06,
+      "max_relative_intensity_error": 0.00012088324610629031,
+      "status": "ok"
+    },
+    {
+      "name": "4YQJ_4GT",
+      "smiles": "NC(=O)c1cnc(NC2CCCC2)nc1N",
+      "formula": "C10H15N5O",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.627570867412942e-05,
+      "max_relative_intensity_error": 0.00020147207684378943,
+      "status": "ok"
+    },
+    {
+      "name": "4YQK_4GS",
+      "smiles": "Nc1nonc1C(=O)NC1CCNCC1",
+      "formula": "C8H13N5O2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.398729580159852e-05,
+      "max_relative_intensity_error": 0.00020147207684366453,
+      "status": "ok"
+    },
+    {
+      "name": "4YQO_4H1",
+      "smiles": "NC[C@H]1CCC[C@@H](CNc2ccc(C(N)=O)cn2)C1",
+      "formula": "C14H22N4O",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.1939817056827451e-05,
+      "max_relative_intensity_error": 0.0001611776614748317,
+      "status": "ok"
+    },
+    {
+      "name": "4YTQ_TGD",
+      "smiles": "CC(=O)[C@@H](O)[C@@H](O)[C@H](O)CO",
+      "formula": "C6H12O5",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.3298990211296768e-06,
+      "max_relative_intensity_error": 2.7755575615628914e-17,
+      "status": "ok"
+    },
+    {
+      "name": "4ZOJ_61L",
+      "smiles": "CSc1cccc(C)c1Nc1cc(C)ccc1C(=O)O",
+      "formula": "C16H17NO2S",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 0.0006285659925993059,
+      "max_relative_intensity_error": 0.00047684269470188445,
+      "status": "ok"
+    },
+    {
+      "name": "4ZSG_4QX",
+      "smiles": "CC(C)NC(=O)n1nc(N)nc1Nc1ccc(Cl)cc1",
+      "formula": "C12H15ClN6O",
+      "reference_peaks": 6,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.8058379339436215e-05,
+      "max_relative_intensity_error": 0.0003120373944195953,
+      "status": "ok"
+    },
+    {
+      "name": "4ZVZ_4TF",
+      "smiles": "CCCOC[C@@H]1C[C@H]2O[C@@H]1[C@H](C(=O)O)[C@@H]2C(=O)O",
+      "formula": "C12H18O6",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.8334195033276046e-06,
+      "max_relative_intensity_error": 2.7755575615628914e-17,
+      "status": "ok"
+    },
+    {
+      "name": "4ZX2_4TE",
+      "smiles": "C[C@H]1C[C@@H]2O[C@H]1[C@@H](C(=O)O)[C@H]2C(=O)O",
+      "formula": "C9H12O5",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.2453315889615624e-06,
+      "max_relative_intensity_error": 1.5265566588595902e-16,
+      "status": "ok"
+    },
+    {
+      "name": "5A7C_5D4",
+      "smiles": "CC(=O)NCCCCCCNC(C)=O",
+      "formula": "C10H20N2O2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 5.1354623167299e-06,
+      "max_relative_intensity_error": 8.058883073749912e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5A7Q_KCH",
+      "smiles": "Nc1ccc(O)c(-c2cc(C(=O)O)ccn2)c1",
+      "formula": "C12H10N2O3",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 4.161192265428326e-06,
+      "max_relative_intensity_error": 8.058883073749912e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5ANG_WY3",
+      "smiles": "O=c1cc(CN2CCOCC2)c2ccc(O)cc2o1",
+      "formula": "C14H15NO4",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.5830401594030263e-06,
+      "max_relative_intensity_error": 4.029441536868017e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5ANJ_ZXC",
+      "smiles": "O=C(Nc1ncnc2[nH]cnc12)c1cccs1",
+      "formula": "C10H7N5OS",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 0.0007647125421783585,
+      "max_relative_intensity_error": 0.0004903240746881796,
+      "status": "ok"
+    },
+    {
+      "name": "5ANK_RJI",
+      "smiles": "NC(=O)[C@H]1C(=O)NC(=O)N(c2ccccc2)C1=O",
+      "formula": "C11H9N3O4",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 6.1737749490475835e-06,
+      "max_relative_intensity_error": 0.00012088324610590173,
+      "status": "ok"
+    },
+    {
+      "name": "5BXO_4XP",
+      "smiles": "Cn1cc(CCCc2cn(C)nn2)nn1",
+      "formula": "C9H14N6",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 3.075961927834214e-05,
+      "max_relative_intensity_error": 0.0002417664922125945,
+      "status": "ok"
+    },
+    {
+      "name": "5BZC_4WT",
+      "smiles": "CC1(C)CNCc2ccccc21",
+      "formula": "C11H15N",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 6.280847628659103e-06,
+      "max_relative_intensity_error": 4.029441536841649e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5BZE_68N",
+      "smiles": "OC[C@H]1NCCc2ccccc21",
+      "formula": "C10H13NO",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 3.025594793371056e-06,
+      "max_relative_intensity_error": 4.029441536873568e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5BZE_6BT",
+      "smiles": "OC[C@@H]1NCCc2ccccc21",
+      "formula": "C10H13NO",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 3.025594793371056e-06,
+      "max_relative_intensity_error": 4.029441536873568e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5BZJ_4WN",
+      "smiles": "Cn1ccnc1CCN1CCc2cccc(N)c2C1",
+      "formula": "C15H20N4",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.6051106968006934e-05,
+      "max_relative_intensity_error": 0.00016117766147491497,
+      "status": "ok"
+    },
+    {
+      "name": "5BZK_4WP",
+      "smiles": "COC(=O)CCN1CCc2ccccc2C1",
+      "formula": "C13H17NO2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 2.0359333916530886e-06,
+      "max_relative_intensity_error": 4.029441536898548e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5BZL_4WO",
+      "smiles": "COC(=O)CCN1CCc2cccc(N)c2C1",
+      "formula": "C13H18N2O2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 4.785112054150886e-06,
+      "max_relative_intensity_error": 8.05888307376934e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5BZM_4X8",
+      "smiles": "Cc1c(N)ccnc1CN1CCc2cccc(N)c2C1",
+      "formula": "C16H20N4",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.521158253581234e-05,
+      "max_relative_intensity_error": 0.0001611776614748872,
+      "status": "ok"
+    },
+    {
+      "name": "5BZT_4XJ",
+      "smiles": "COCC(COC)N1CCc2cccc(N)c2C1",
+      "formula": "C14H22N2O2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 4.70003226382687e-06,
+      "max_relative_intensity_error": 8.058883073736034e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5CGA_KP6",
+      "smiles": "Cc1nn(C)c(C)c1CCO",
+      "formula": "C8H14N2O",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 7.000020787018002e-06,
+      "max_relative_intensity_error": 8.058883073741585e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5CPH_EVO",
+      "smiles": "O=C1Nc2ccccc2/C1=C\\c1cccnc1",
+      "formula": "C14H10N2O",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 6.04760649025593e-06,
+      "max_relative_intensity_error": 8.058883073736034e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5CPN_531",
+      "smiles": "CC(=O)[C@H]1CCCN(Cc2ccccc2)C1",
+      "formula": "C14H19NO",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 2.8416486657079076e-06,
+      "max_relative_intensity_error": 4.0294415368652414e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5CPO_XEN",
+      "smiles": "CCCCN1C=C(C(N)=O)CCC1",
+      "formula": "C10H18N2O",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 6.6460405037105375e-06,
+      "max_relative_intensity_error": 8.05888307374436e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5D4A_57Q",
+      "smiles": "O=C(O)CCn1c(-c2ccccc2)cc2ccccc21",
+      "formula": "C17H15NO2",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 2.2606984657613793e-06,
+      "max_relative_intensity_error": 4.029441536779199e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5E2K_BX4",
+      "smiles": "Nc1cccc(-c2ccc(S(N)(=O)=O)cc2)c1",
+      "formula": "C12H12N2O2S",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 0.0007457611319523494,
+      "max_relative_intensity_error": 0.00047657735179713195,
+      "status": "ok"
+    },
+    {
+      "name": "5E2S_5CX",
+      "smiles": "CC(C)c1ccccc1-c1ccc(S(N)(=O)=O)cc1",
+      "formula": "C15H17NO2S",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 0.0006663824078714242,
+      "max_relative_intensity_error": 0.00047521356973989626,
+      "status": "ok"
+    },
+    {
+      "name": "5E3D_5JL",
+      "smiles": "O=c1[nH]c(=S)[nH]c2[nH]c(=S)[nH]c12",
+      "formula": "C5H4N4OS2",
+      "reference_peaks": 6,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 0.00014713630201868,
+      "max_relative_intensity_error": 0.0009295900235965077,
+      "status": "ok"
+    },
+    {
+      "name": "5E3G_5JQ",
+      "smiles": "O=c1[nH]c2[nH]c(=S)[nH]c(=O)c2[nH]1",
+      "formula": "C5H4N4O2S",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 0.0008107309074603108,
+      "max_relative_intensity_error": 0.00046933524698012513,
+      "status": "ok"
+    },
+    {
+      "name": "5EAD_5L9",
+      "smiles": "O[C@@](Cc1ccccc1Cl)(Cn1cncn1)C1(Cl)CC1",
+      "formula": "C14H15Cl2N3O",
+      "reference_peaks": 7,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 6.890390295666293e-06,
+      "max_relative_intensity_error": 0.0006772845895747226,
+      "status": "ok"
+    },
+    {
+      "name": "5EH5_XCZ",
+      "smiles": "Cc1ccnc(S(N)(=O)=O)n1",
+      "formula": "C5H7N3O2S",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 0.0008507956529797411,
+      "max_relative_intensity_error": 0.00046557294047685355,
+      "status": "ok"
+    },
+    {
+      "name": "5EH8_5O6",
+      "smiles": "COc1ccc(/C(C)=C/C(=O)O)cc1",
+      "formula": "C11H12O3",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.0701037354010623e-06,
+      "max_relative_intensity_error": 3.191891195797325e-16,
+      "status": "ok"
+    },
+    {
+      "name": "5EHW_5OO",
+      "smiles": "O=C(O)/C=C/c1ccc(Cl)cc1Cl",
+      "formula": "C9H6Cl2O2",
+      "reference_peaks": 7,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 8.208554049815575e-07,
+      "max_relative_intensity_error": 0.0006967314654798828,
+      "status": "ok"
+    },
+    {
+      "name": "5EKH_5RD",
+      "smiles": "CCCCNCc1ccc(S(N)(=O)=O)cc1",
+      "formula": "C11H18N2O2S",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 0.0007817123186555364,
+      "max_relative_intensity_error": 0.0004746441633102366,
+      "status": "ok"
+    },
+    {
+      "name": "5EKM_TG5",
+      "smiles": "CCCCNCC(=O)Nc1ccc(S(N)(=O)=O)cc1",
+      "formula": "C12H19N3O3S",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 0.0006428902760262645,
+      "max_relative_intensity_error": 0.00048348539150916414,
+      "status": "ok"
+    },
+    {
+      "name": "5ELV_5PX",
+      "smiles": "O=S1(=O)NCN(C2CC2)c2ccc(O)cc21",
+      "formula": "C10H12N2O3S",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 0.0007287206946671176,
+      "max_relative_intensity_error": 0.0004725202012861515,
+      "status": "ok"
+    },
+    {
+      "name": "5ELY_5PU",
+      "smiles": "O=C(CC[C@H](Cc1ccc(C(=O)O)cc1)C(=O)O)NO",
+      "formula": "C13H15NO6",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.6889857192836644e-06,
+      "max_relative_intensity_error": 4.029441536906875e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5ENB_5Q5",
+      "smiles": "Cc1ccccc1NC(N)=S",
+      "formula": "C8H10N2S",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 0.0011147143113134916,
+      "max_relative_intensity_error": 0.00046812822889538697,
+      "status": "ok"
+    },
+    {
+      "name": "5ENC_5QD",
+      "smiles": "CC(=O)NCc1c(Cl)cccc1Cl",
+      "formula": "C9H9Cl2NO",
+      "reference_peaks": 7,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 2.571412665020034e-06,
+      "max_relative_intensity_error": 0.0006927520857519243,
+      "status": "ok"
+    },
+    {
+      "name": "5ENE_5Q8",
+      "smiles": "N#Cc1nc(Cc2ccccc2)oc1N",
+      "formula": "C11H9N3O",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 9.800362050782496e-06,
+      "max_relative_intensity_error": 0.00012088324610590173,
+      "status": "ok"
+    },
+    {
+      "name": "5ENF_5Q7",
+      "smiles": "CC(C)Cc1nc(C#N)c(N)o1",
+      "formula": "C8H11N3O",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.0609728576582711e-05,
+      "max_relative_intensity_error": 0.00012088324610615153,
+      "status": "ok"
+    },
+    {
+      "name": "5ENI_5QA",
+      "smiles": "O=C(CO)NCc1c(Cl)cccc1Cl",
+      "formula": "C9H9Cl2NO2",
+      "reference_peaks": 7,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 2.4076609861367615e-06,
+      "max_relative_intensity_error": 0.000692736736575772,
+      "status": "ok"
+    },
+    {
+      "name": "5EP2_AZU",
+      "smiles": "CC(C)(C)COC(=O)CSc1n[nH]c(=O)[nH]c1=O",
+      "formula": "C10H15N3O4S",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 0.0006338888658206088,
+      "max_relative_intensity_error": 0.00047846559243260034,
+      "status": "ok"
+    },
+    {
+      "name": "5EPS_5QX",
+      "smiles": "CN1C(=O)CNc2ccccc21",
+      "formula": "C9H10N2O",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 6.806020508065558e-06,
+      "max_relative_intensity_error": 8.05888307376379e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5ETD_5RN",
+      "smiles": "CC(=O)c1c[nH]c2ccccc12",
+      "formula": "C10H9NO",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 3.022318821876979e-06,
+      "max_relative_intensity_error": 4.029441536873568e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5ETK_5RU",
+      "smiles": "Nc1nc2[nH]c(SCc3ccccc3F)nc2c(=O)[nH]1",
+      "formula": "C12H10FN5OS",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 0.0007008063270177445,
+      "max_relative_intensity_error": 0.0004971764166770906,
+      "status": "ok"
+    },
+    {
+      "name": "5F25_5TU",
+      "smiles": "Cc1cc(-c2ccc(C(N)=O)cc2)cn(C)c1=O",
+      "formula": "C14H14N2O2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 4.6969144591457734e-06,
+      "max_relative_intensity_error": 8.05888307373881e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5F27_5TT",
+      "smiles": "CNCc1ccc(N2CCCCC2)cc1",
+      "formula": "C13H20N2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.0061959926588315e-05,
+      "max_relative_intensity_error": 8.058883073780443e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5F2P_5TY",
+      "smiles": "CN(C)c1ncc2c(=O)n(C)ccc2n1",
+      "formula": "C10H12N4O",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.3258564337093048e-05,
+      "max_relative_intensity_error": 0.00016117766147499824,
+      "status": "ok"
+    },
+    {
+      "name": "5F3Z_5V5",
+      "smiles": "COc1ccc(CC(=O)O)cc1-c1cccs1",
+      "formula": "C13H12O3S",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 0.000701724303098672,
+      "max_relative_intensity_error": 0.00046543317673732737,
+      "status": "ok"
+    },
+    {
+      "name": "5F41_5V6",
+      "smiles": "COc1ccc(CC(=O)O)cc1-c1ccsc1",
+      "formula": "C13H12O3S",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 0.000701724303098672,
+      "max_relative_intensity_error": 0.00046543317673732737,
+      "status": "ok"
+    },
+    {
+      "name": "5F4Z_5V4",
+      "smiles": "O[C@@H]1Cc2ccccc2[C@H]1O",
+      "formula": "C9H10O2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.0868836852750974e-06,
+      "max_relative_intensity_error": 1.3877787807814457e-16,
+      "status": "ok"
+    },
+    {
+      "name": "5FDC_5WN",
+      "smiles": "NS(=O)(=O)NCc1csc2ccccc12",
+      "formula": "C9H10N2O2S2",
+      "reference_peaks": 6,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 6.67252147934505e-05,
+      "max_relative_intensity_error": 0.0009341369014169293,
+      "status": "ok"
+    },
+    {
+      "name": "5FDI_5WM",
+      "smiles": "NS(=O)(=O)NCC1=CS(=O)(=O)c2ccccc21",
+      "formula": "C9H10N2O4S2",
+      "reference_peaks": 6,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 4.343281318597292e-05,
+      "max_relative_intensity_error": 0.0009343664099501214,
+      "status": "ok"
+    },
+    {
+      "name": "5FF4_5ZZ",
+      "smiles": "CC1(C)S[C@](C)(C(=O)O)N[C@@H]1C(=O)O",
+      "formula": "C8H13NO4S",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 0.0007229688604866169,
+      "max_relative_intensity_error": 0.00046385515355323176,
+      "status": "ok"
+    },
+    {
+      "name": "5FKY_2J4",
+      "smiles": "NC1=N[C@@H]2[C@@H](O)[C@H](O)[C@@H](CO)O[C@@H]2S1",
+      "formula": "C7H12N2O4S",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 0.000712391615394381,
+      "max_relative_intensity_error": 0.00046639811236479783,
+      "status": "ok"
+    },
+    {
+      "name": "5FLO_J4K",
+      "smiles": "Clc1ccc(OCc2nnn[nH]2)cc1",
+      "formula": "C8H7ClN4O",
+      "reference_peaks": 6,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.396099455064359e-05,
+      "max_relative_intensity_error": 0.0003324523108205746,
+      "status": "ok"
+    },
+    {
+      "name": "5FLP_6J5",
+      "smiles": "Clc1ccccc1OCc1nnn[nH]1",
+      "formula": "C8H7ClN4O",
+      "reference_peaks": 6,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.396099455064359e-05,
+      "max_relative_intensity_error": 0.0003324523108205746,
+      "status": "ok"
+    },
+    {
+      "name": "5FNI_YIH",
+      "smiles": "Clc1ccc(OCc2nn[n-]n2)cc1Cl",
+      "formula": "C8H5Cl2N4O-",
+      "reference_peaks": 7,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 0.0005596157696459159,
+      "max_relative_intensity_error": 0.0006808551186867629,
+      "status": "ok"
+    },
+    {
+      "name": "5FPB_HA6",
+      "smiles": "O=c1[nH]c(Oc2cn[nH]c2)nc2cnccc12",
+      "formula": "C10H7N5O2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.3199848609701803e-05,
+      "max_relative_intensity_error": 0.00020147207684378943,
+      "status": "ok"
+    },
+    {
+      "name": "5G4M_O82",
+      "smiles": "CNCc1ccc2c(c1)c1ccccc1n2CCF",
+      "formula": "C16H17FN2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 8.2600515725062e-06,
+      "max_relative_intensity_error": 8.058883073736034e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5HHZ_ZME",
+      "smiles": "Cc1ccn(-c2ncnc3[nH]cnc23)c1",
+      "formula": "C10H9N5",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 2.5757492835509765e-05,
+      "max_relative_intensity_error": 0.00020147207684373392,
+      "status": "ok"
+    },
+    {
+      "name": "5HVT_NVS",
+      "smiles": "COc1ccc(N2Cc3ccc(O)cc3OC2=O)cc1",
+      "formula": "C15H13NO4",
+      "reference_peaks": 5,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.4840937865301385e-06,
+      "max_relative_intensity_error": 4.029441536862466e-05,
+      "status": "ok"
+    },
+    {
+      "name": "5IBF_69W",
+      "smiles": "Nc1cccc(-c2cccc(-c3cn[nH]c3N)c2)c1",
+      "formula": "C15H14N4",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.6073110884917696e-05,
+      "max_relative_intensity_error": 0.0001611776614748872,
+      "status": "ok"
+    },
+    {
+      "name": "5IOR_DUS",
+      "smiles": "O=c1ccn([C@H]2C[C@H](O)[C@@H](COS(=O)(=O)O)O2)c(=O)[nH]1",
+      "formula": "C9H12N2O8S",
+      "reference_peaks": 6,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 0.0005345427856582319,
+      "max_relative_intensity_error": 0.00047081889442399105,
+      "status": "ok"
+    },
+    {
+      "name": "5J8L_TGJ",
+      "smiles": "CC(=O)[C@H](O)[C@H](O)[C@@H](O)CO",
+      "formula": "C6H12O5",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.3298990211296768e-06,
+      "max_relative_intensity_error": 2.7755575615628914e-17,
+      "status": "ok"
+    },
+    {
+      "name": "5JE0_AZ8",
+      "smiles": "O=c1[nH]c(=O)c2ncnnc2[nH]1",
+      "formula": "C5H3N5O2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.589560744719165e-05,
+      "max_relative_intensity_error": 0.0002014720768437478,
+      "status": "ok"
+    },
+    {
+      "name": "5JE5_AZ9",
+      "smiles": "Cn1c(=O)[nH]c2nncnc2c1=O",
+      "formula": "C6H5N5O2",
+      "reference_peaks": 4,
+      "missing_nominal_peaks": [],
+      "max_centroid_error_da": 1.5127935228065326e-05,
+      "max_relative_intensity_error": 0.00020147207684378943,
+      "status": "ok"
+    }
+  ]
+}
