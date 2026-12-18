@@ -9,7 +9,7 @@ FIXTURES = Path(__file__).resolve().parents[2] / "chematic-mol" / "tests" / "fix
 
 @pytest.mark.parametrize("order", ["orig", "perm"])
 def test_opt_in_reports_unresolved_input_wedges(order):
-    text = (FIXTURES / f"VS254-{order}.2d.mol").read_text()
+    text = (FIXTURES / f"VS254-{order}.2d.mol").read_text(encoding="utf-8")
     legacy = chematic.convert_checked(text, "mol", "smi", policy="report_only")
     assert legacy["accepted"] == 1
     # The graph-only comparison has already discarded the ambiguous notation.
@@ -30,6 +30,6 @@ def test_opt_in_reports_unresolved_input_wedges(order):
 def test_unsupported_input_fails_closed():
     with pytest.raises(ValueError, match="only for MOL/SDF"):
         chematic.convert_checked("CCO\n", "smi", "sdf", check_input_stereo=True)
-    text = (FIXTURES / "VS254-orig.3d.mol").read_text()
+    text = (FIXTURES / "VS254-orig.3d.mol").read_text(encoding="utf-8")
     with pytest.raises(ValueError, match="supports 2D only"):
         chematic.convert_checked(text, "mol", "smi", check_input_stereo=True)

@@ -11,7 +11,7 @@ FIXTURE = (Path(__file__).resolve().parents[2] / "chematic-mol" / "tests" /
 
 
 def test_cdxml_retains_original_wedges_when_redrawing_cannot_express_stereo():
-    source = FIXTURE.read_text()
+    source = FIXTURE.read_text(encoding="utf-8")
     mol, _, coords = chematic.from_mol_block_with_coords_3d(source)
     xy = [[x, y] for x, y, _ in coords]
     with pytest.raises(ValueError):
@@ -39,7 +39,7 @@ def test_preserving_wedges_requires_complete_finite_coordinates():
 @pytest.mark.parametrize("order", ["orig", "perm"])
 def test_unresolved_source_wedges_keep_their_coordinates_in_cdxml(order):
     path = FIXTURE.with_name(f"VS254-{order}.2d.mol")
-    source = path.read_text()
+    source = path.read_text(encoding="utf-8")
     mol, _, xyz = chematic.from_mol_block_with_coords_3d(source)
     _, _, _, diagnostics = chematic.from_mol_block_with_diagnostics(source)
     assert len(diagnostics) == 2

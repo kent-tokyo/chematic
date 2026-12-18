@@ -15,8 +15,9 @@ MUTANTS = [
     ),
     (
         "parity fold screen also drops the boundary distance",
-        "if lower_bound > max_distance {",
-        "if lower_bound >= max_distance {",
+        # Target the fixed-cutoff loop. The adaptive loop has its own bound.
+        "\n                        if lower_bound > max_distance {",
+        "\n                        if lower_bound >= max_distance {",
         "FALSE_NEGATIVE",
     ),
     (

@@ -14,7 +14,7 @@ CORPUS = Path(__file__).resolve().parents[3] / "validation/benchmark_corpora/pdb
 
 @pytest.mark.parametrize("name", ["5E4A_5JW", "5E23_L32"])
 def test_symmetric_oxime_has_no_rdkit_stereogenic_elements(name):
-    text = CORPUS.read_text()
+    text = CORPUS.read_text(encoding="utf-8")
     record = next(row.lstrip("\n") for row in text.split("$$$$") if row.strip() and row.strip().splitlines()[0] == name)
     source = Chem.MolFromMolBlock(record, removeHs=False)
     assert source is not None

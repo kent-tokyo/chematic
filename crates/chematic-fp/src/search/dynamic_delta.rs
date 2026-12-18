@@ -524,8 +524,8 @@ mod digest_cache_tests {
         let rec = start + header;
         assert_eq!(&canonical[rec..rec + 2], &[1, 127]);
         let mut dense = [0u8; 256];
-        for chunk in canonical[rec + 2..rec + 256].chunks_exact(2) {
-            let bit = u16::from_le_bytes([chunk[0], chunk[1]]) as usize;
+        for &chunk in canonical[rec + 2..rec + 256].as_chunks::<2>().0 {
+            let bit = u16::from_le_bytes(chunk) as usize;
             dense[bit / 8] |= 1 << (bit % 8);
         }
         let mut core = canonical[start..rec].to_vec();
