@@ -152,6 +152,66 @@ fn normalise(mut peaks: Vec<(f64, f64)>) -> Vec<(f64, f64)> {
 // Public API
 // ---------------------------------------------------------------------------
 
+/// Errors from the bounded isotope distribution calculation.
+#[derive(Debug, Clone, PartialEq)]
+pub enum IsotopeDistributionError {
+    InvalidResolution,
+    UnsupportedElement(Element),
+    UnknownIsotope { element: Element, mass_number: u16 },
+    PeakLimitExceeded { limit: usize },
+}
+
+/// Calculate a neutral isotope mass distribution using the available abundance table.
+///
+/// Unknown natural abundances and isotope labels are reported rather than
+/// approximated. `max_peaks` bounds intermediate combinations before allocation.
+/// Returned intensities are normalized to the highest peak. Masses are in Da,
+/// without ionization or charge corrections.
+pub fn isotope_distribution_checked(
+    mol: &Molecule,
+    resolution: f64,
+    max_peaks: usize,
+) -> Result<Vec<(f64, f64)>, IsotopeDistributionError> {
+    if !resolution.is_finite() || resolution < 0.0 {
+        return Err(IsotopeDistributionError::InvalidResolution);
+    }
+    if max_peaks == 0 {
+        return Err(IsotopeDistributionError::PeakLimitExceeded { limit: max_peaks });
+    }
+    let mut dist = vec![(0.0, 1.0)];
+    let mut add = |peaks: &[(f64, f64)]| -> Result<(), IsotopeDistributionError> {
+        if dist
+            .len()
+            .checked_mul(peaks.len())
+            .is_none_or(|n| n > max_peaks)
+        {
+            return Err(IsotopeDistributionError::PeakLimitExceeded { limit: max_peaks });
+        }
+        dist = convolve(&dist, peaks);
+        Ok(())
+    };
+    for (idx, atom) in mol.atoms() {
+        if let Some(mass_number) = atom.isotope {
+            let mass = chematic_core::atomic_weight::isotope_mass(atom.element, mass_number)
+                .ok_or(IsotopeDistributionError::UnknownIsotope {
+                    element: atom.element,
+                    mass_number,
+                })?;
+            add(&[(mass, 1.0)])?;
+        } else {
+            let peaks = isotopes(atom.element);
+            if peaks == [(0.0, 1.0)] {
+                return Err(IsotopeDistributionError::UnsupportedElement(atom.element));
+            }
+            add(peaks)?;
+        }
+        for _ in 0..implicit_hcount(mol, idx) {
+            add(isotopes(Element::H))?;
+        }
+    }
+    Ok(normalise(merge_peaks(dist, resolution)))
+}
+
 /// Compute the theoretical isotope distribution of `mol`.
 ///
 /// Returns a list of `(m/z, relative_intensity)` pairs sorted by mass.
@@ -205,6 +265,26 @@ pub fn isotope_distribution(mol: &Molecule, resolution: f64) -> Vec<(f64, f64)> 
 mod tests {
     use super::*;
     use chematic_smiles::parse;
+
+    #[test]
+    fn checked_distribution_rejects_missing_data_and_limits() {
+        let iron = parse("[Fe]").unwrap();
+        assert_eq!(
+            isotope_distribution_checked(&iron, 0.0, 100),
+            Err(IsotopeDistributionError::UnsupportedElement(Element::FE))
+        );
+        let labeled = parse("[13CH4]").unwrap();
+        let peaks = isotope_distribution_checked(&labeled, 0.0, 100).unwrap();
+        assert!((peaks[0].0 - (13.00335484 + 4.0 * 1.00783)).abs() < 1e-6);
+        assert!(matches!(
+            isotope_distribution_checked(&labeled, 0.0, 1),
+            Err(IsotopeDistributionError::PeakLimitExceeded { .. })
+        ));
+        assert_eq!(
+            isotope_distribution_checked(&iron, f64::NAN, 100),
+            Err(IsotopeDistributionError::InvalidResolution)
+        );
+    }
 
     #[test]
     fn isotope_tables_cover_supported_elements_and_monoisotopic_fallback() {

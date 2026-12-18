@@ -142,20 +142,31 @@ pub fn rdkit_average_atomic_weight(element: Element) -> f64 {
     }
 }
 
-/// RDKit periodic-table nuclide mass in daltons. Unknown isotope labels
-/// use their integer mass number, matching the descriptor and CIP callers.
-pub fn rdkit_isotope_mass(element: Element, isotope: u16) -> f64 {
+/// Look up a nuclide mass in daltons. Returns `None` when the isotope is absent.
+pub fn isotope_mass(element: Element, isotope: u16) -> Option<f64> {
     let key = (element.atomic_number(), isotope);
     RDKIT_ISOTOPE_MASS_TABLE
         .binary_search_by_key(&key, |&(z, a, _)| (z, a))
-        .map_or(f64::from(isotope), |index| {
-            RDKIT_ISOTOPE_MASS_TABLE[index].2
-        })
+        .ok()
+        .map(|index| RDKIT_ISOTOPE_MASS_TABLE[index].2)
+}
+
+/// RDKit periodic-table nuclide mass in daltons. Unknown isotope labels
+/// use their integer mass number, matching the descriptor and CIP callers.
+pub fn rdkit_isotope_mass(element: Element, isotope: u16) -> f64 {
+    isotope_mass(element, isotope).unwrap_or(f64::from(isotope))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn checked_lookup_distinguishes_unknown_isotopes() {
+        assert!((isotope_mass(Element::C, 13).unwrap() - 13.00335484).abs() < 1e-6);
+        assert_eq!(isotope_mass(Element::C, 999), None);
+        assert_eq!(rdkit_isotope_mass(Element::C, 999), 999.0);
+    }
 
     #[test]
     fn generated_nuclide_table_is_sorted_and_complete() {
