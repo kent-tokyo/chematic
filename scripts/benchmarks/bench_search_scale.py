@@ -14,6 +14,8 @@ Subcommands (run in this order):
              ``queries.json``: half are database rows at evenly spaced
              positions (``inside``), half are readable rows from
              ``--query-start-line`` on (``outside``, never in the database).
+``referee-stream`` computes the same reference in bounded chunks without
+             retaining ``fps.bin``; use ``prepare --omit-fingerprints``.
 ``referee``  For each query, the exact intersection popcount with every row
              (``ref/q<i>.npy``, uint16). A row is a hit at threshold ``t``
              when ``c * 100 >= round(t * 100) * (a + b - c)``: integer
@@ -42,6 +44,7 @@ import time
 PROCESS_START = time.perf_counter()
 
 import argparse
+import contextlib
 import hashlib
 import json
 import math
@@ -50,6 +53,7 @@ import platform
 import resource
 import statistics
 import subprocess
+import tempfile
 import sys
 from pathlib import Path
 
@@ -103,9 +107,17 @@ def prepare(a):
     if a.rows <= 0 or a.queries < 2 or a.queries % 2:
         raise ValueError("rows must be positive and queries a positive even number")
     a.out.mkdir(parents=True, exist_ok=True)
+    if getattr(a, "omit_fingerprints", False) and (a.out / "fps.bin").exists():
+        raise FileExistsError("fps.bin already exists; use a new output directory")
     accepted = rejected = 0
+    half = a.queries // 2
+    positions = {round(i * (a.rows - 1) / (half - 1)) if half > 1 else 0 for i in range(half)}
+    inside_rows = {}
+    db_hash = hashlib.sha256()
     t = time.perf_counter()
-    with mp.Pool(a.workers) as pool, open(a.out / "db.smi", "w") as db, open(a.out / "fps.bin", "wb") as fps:
+    fp_output = (contextlib.nullcontext(None) if getattr(a, "omit_fingerprints", False)
+                 else open(a.out / "fps.bin", "wb"))
+    with mp.Pool(a.workers) as pool, open(a.out / "db.smi", "w", encoding="utf-8", newline="\n") as db, fp_output as fps:
         for chunk, bits in pool.imap(_chunk_worker, read_chunks(a.smiles, 20_000)):
             for smi, fp in zip(chunk, bits):
                 if accepted == a.rows:
@@ -113,17 +125,20 @@ def prepare(a):
                 if fp is None:
                     rejected += 1
                     continue
-                db.write(smi + "\n")
-                fps.write(fp)
+                row = smi + "\n"
+                db.write(row)
+                db_hash.update(row.encode("utf-8"))
+                if accepted in positions:
+                    inside_rows[accepted] = smi
+                if fps is not None:
+                    fps.write(fp)
                 accepted += 1
             if accepted == a.rows:
                 pool.terminate()
                 break
     if accepted != a.rows:
         raise ValueError(f"only {accepted} readable rows before end of input")
-    half = a.queries // 2
-    db_rows = (a.out / "db.smi").read_text().splitlines()
-    inside = [{"set": "inside", "db_position": p, "smiles": db_rows[p]}
+    inside = [{"set": "inside", "db_position": p, "smiles": inside_rows[p]}
               for p in (round(i * (a.rows - 1) / (half - 1)) if half > 1 else 0 for i in range(half))]
     outside = []
     for chunk in read_chunks(a.smiles, a.query_stride, a.query_start_line):
@@ -136,7 +151,8 @@ def prepare(a):
         raise ValueError("not enough readable query rows after --query-start-line")
     meta = {"db_rows": accepted, "rejected_before_quota": rejected,
             "prepare_s": time.perf_counter() - t,
-            "db_sha256": hashlib.sha256((a.out / "db.smi").read_bytes()).hexdigest()}
+            "db_sha256": db_hash.hexdigest(),
+            "fingerprints_stored": fps is not None}
     (a.out / "queries.json").write_text(json.dumps({"queries": inside + outside, "meta": meta}, indent=1))
     print(json.dumps(meta))
 
@@ -176,6 +192,64 @@ def referee(a):
         [int(np.bitwise_count(np.frombuffer(rdkit_fp_bytes([q["smiles"]])[0], dtype=np.uint8)).sum())
          for q in queries]))
     (a.out / "ref" / "hit_counts.json").write_text(json.dumps(counts, indent=1))
+    print(json.dumps(counts))
+
+
+def referee_stream(a):
+    """Build the exact integer referee in bounded chunks without fps.bin."""
+    import numpy as np
+
+    if a.chunk_size < 1:
+        raise ValueError("chunk size must be positive")
+    queries, meta = load_dataset(a.out)
+    n = meta["db_rows"]
+    if n < 1 or not queries:
+        raise ValueError("dataset and query set must be nonempty")
+    expected_digest = meta.get("db_sha256")
+    if expected_digest is not None:
+        digest = hashlib.sha256()
+        with (a.out / "db.smi").open("rb") as source:
+            for block in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(block)
+        if digest.hexdigest() != expected_digest:
+            raise ValueError("database hash differs from metadata")
+    raw_queries = rdkit_fp_bytes([q["smiles"] for q in queries])
+    if any(fp is None for fp in raw_queries):
+        raise ValueError("invalid query SMILES")
+    query_fps = [np.frombuffer(fp, dtype=np.uint8) for fp in raw_queries]
+    qpop = [int(np.bitwise_count(fp).sum()) for fp in query_fps]
+    final = a.out / "ref"
+    if final.exists():
+        raise FileExistsError("ref already exists; use a new output directory")
+    # Publish only complete reference sets; interrupted runs remove their files.
+    with tempfile.TemporaryDirectory(prefix="ref-stream-", dir=a.out) as tmp:
+        temp = Path(tmp)
+        pop = np.lib.format.open_memmap(temp / "pop.npy", mode="w+", dtype=np.uint16, shape=(n,))
+        intersections = [np.lib.format.open_memmap(temp / f"q{i}.npy", mode="w+", dtype=np.uint16, shape=(n,))
+                         for i in range(len(queries))]
+        position = 0
+        for chunk in read_chunks(a.out / "db.smi", a.chunk_size):
+            end = position + len(chunk)
+            if end > n:
+                raise ValueError("database row count exceeds metadata")
+            raw = rdkit_fp_bytes(chunk)
+            if any(fp is None for fp in raw):
+                raise ValueError("database contains invalid SMILES")
+            matrix = np.frombuffer(b"".join(raw), dtype=np.uint8).reshape(len(raw), FP_BYTES)
+            pop[position:end] = np.bitwise_count(matrix).sum(axis=1, dtype=np.uint16)
+            for fp, counts in zip(query_fps, intersections):
+                counts[position:end] = np.bitwise_count(matrix & fp).sum(axis=1, dtype=np.uint16)
+            position = end
+        if position != n:
+            raise ValueError("database row count differs from metadata")
+        counts = {str(i): {str(t): int(expected_mask(c, pop, qpop[i], t).sum())
+                           for t in THRESHOLDS} for i, c in enumerate(intersections)}
+        (temp / "query_pop.json").write_text(json.dumps(qpop))
+        (temp / "hit_counts.json").write_text(json.dumps(counts, indent=1))
+        for mapping in [pop, *intersections]:
+            mapping.flush()
+        del mapping, pop, intersections
+        temp.rename(final)
     print(json.dumps(counts))
 
 
@@ -464,6 +538,7 @@ def main():
     pp.add_argument("--query-start-line", type=int, required=True)
     pp.add_argument("--query-stride", type=int, default=1000)
     pp.add_argument("--workers", type=int, default=os.cpu_count())
+    pp.add_argument("--omit-fingerprints", action="store_true", help="do not write the 256-byte-per-row reference matrix")
     pb = sub.add_parser("build")
     pb.add_argument("--arm", choices=("chematic", "fpsim2"), required=True)
     pb.add_argument("--build-threads", type=int, default=os.cpu_count(), help="chematic index builder threads")
@@ -479,11 +554,13 @@ def main():
     pr.add_argument("--arms", nargs="+", default=list(ARMS))
     pr.add_argument("--threads", type=int, nargs="+", default=[1, 2, 4])
     sub.add_parser("referee")
+    ps = sub.add_parser("referee-stream")
+    ps.add_argument("--chunk-size", type=int, default=20000)
     sub.add_parser("report")
     for s in sub.choices.values():
         s.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
-    {"prepare": prepare, "referee": referee, "build": build, "worker": worker,
+    {"prepare": prepare, "referee": referee, "referee-stream": referee_stream, "build": build, "worker": worker,
      "run": run, "report": report}[a.cmd](a)
 
 

@@ -53,3 +53,61 @@ class SearchScaleSafetyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class StreamingRefereeTests(unittest.TestCase):
+    def test_prepare_can_omit_fingerprint_matrix_without_changing_dataset(self):
+        import subprocess
+        import sys
+        with tempfile.TemporaryDirectory() as root:
+            root = pathlib.Path(root)
+            source = root / "source.smi"
+            source.write_text("\n".join(["CCO", "C", "O", "CCN"] * 10) + "\n")
+            outputs = [root / "dense", root / "stream"]
+            for out, omit in zip(outputs, (False, True)):
+                command = [sys.executable, str(path), "prepare", "--smiles", str(source),
+                           "--rows", "10", "--queries", "2", "--query-start-line", "20",
+                           "--query-stride", "1", "--workers", "1", "--out", str(out)]
+                if omit:
+                    command.append("--omit-fingerprints")
+                subprocess.run(command, check=True, capture_output=True, text=True)
+            self.assertEqual((outputs[0] / "db.smi").read_bytes(), (outputs[1] / "db.smi").read_bytes())
+            dense = json.loads((outputs[0] / "queries.json").read_text())
+            stream = json.loads((outputs[1] / "queries.json").read_text())
+            self.assertEqual(dense["queries"], stream["queries"])
+            self.assertEqual(dense["meta"]["db_sha256"], stream["meta"]["db_sha256"])
+            self.assertTrue((outputs[0] / "fps.bin").exists())
+            self.assertFalse((outputs[1] / "fps.bin").exists())
+
+    def test_streamed_reference_matches_matrix_reference_and_is_atomic(self):
+        import contextlib
+        import io
+        import shutil
+        smiles = ['CCO', 'C', 'O', 'c1ccccc1', 'CCN', 'N'] * 5
+        queries = [{'smiles': 'CCO'}, {'smiles': 'N'}]
+        with tempfile.TemporaryDirectory() as root:
+            root = pathlib.Path(root)
+            dense = root / 'dense'
+            stream = root / 'stream'
+            dense.mkdir()
+            stream.mkdir()
+            meta = {'db_rows': len(smiles)}
+            data = json.dumps({'queries': queries, 'meta': meta})
+            for directory in (dense, stream):
+                (directory / 'queries.json').write_text(data)
+                (directory / 'db.smi').write_text('\n'.join(smiles) + '\n')
+            (dense / 'fps.bin').write_bytes(b''.join(bench.rdkit_fp_bytes(smiles)))
+            with contextlib.redirect_stdout(io.StringIO()):
+                bench.referee(types.SimpleNamespace(out=dense))
+                bench.referee_stream(types.SimpleNamespace(out=stream, chunk_size=7))
+            for name in ['pop.npy', 'q0.npy', 'q1.npy']:
+                np.testing.assert_array_equal(np.load(dense / 'ref' / name), np.load(stream / 'ref' / name))
+            for name in ['query_pop.json', 'hit_counts.json']:
+                self.assertEqual(json.loads((dense / 'ref' / name).read_text()),
+                                 json.loads((stream / 'ref' / name).read_text()))
+            with self.assertRaises(FileExistsError):
+                bench.referee_stream(types.SimpleNamespace(out=stream, chunk_size=7))
+            shutil.rmtree(stream / 'ref')
+            (stream / 'db.smi').write_text('invalid[[' + '\n')
+            with self.assertRaises(ValueError):
+                bench.referee_stream(types.SimpleNamespace(out=stream, chunk_size=7))
+            self.assertFalse((stream / 'ref').exists())
