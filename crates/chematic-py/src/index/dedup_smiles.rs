@@ -1,7 +1,7 @@
 //! Bounded dictionary encoding for repeated SMILES rows.
 use super::CompactStrings;
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     io::{self, Write},
 };
 
@@ -59,9 +59,45 @@ impl<'a> Dictionary<'a> {
 pub(super) struct DecodedDictionary {
     unique: CompactStrings,
     ids: Vec<u32>,
+    expanded_bytes: usize,
 }
 
 impl DecodedDictionary {
+    pub(super) fn expanded_bytes(&self) -> usize {
+        self.expanded_bytes
+    }
+
+    /// Writers assign unique rows in first-seen order, with no unused or
+    /// duplicate dictionary entries. Noncanonical but valid input must use
+    /// the regular re-encoding path to preserve deterministic snapshots.
+    pub(super) fn is_canonical(&self) -> Result<bool, String> {
+        let mut unique = HashSet::new();
+        unique
+            .try_reserve(self.unique.len())
+            .map_err(|_| "cannot allocate SMILES dictionary validation")?;
+        for row in self.unique.iter() {
+            if !unique.insert(row) {
+                return Ok(false);
+            }
+        }
+        let mut seen = Vec::new();
+        seen.try_reserve_exact(self.unique.len())
+            .map_err(|_| "cannot allocate SMILES dictionary validation")?;
+        seen.resize(self.unique.len(), false);
+        let mut next = 0usize;
+        for &id in &self.ids {
+            let id = id as usize;
+            if !seen[id] {
+                if id != next {
+                    return Ok(false);
+                }
+                seen[id] = true;
+                next += 1;
+            }
+        }
+        Ok(next == self.unique.len())
+    }
+
     pub(super) fn get(&self, index: usize) -> Option<&str> {
         self.unique.get(*self.ids.get(index)? as usize)
     }
@@ -123,5 +159,9 @@ pub(super) fn decode(data: &[u8], count: usize, limit: usize) -> Result<DecodedD
         ids.push(u32::try_from(id).map_err(|_| "SMILES dictionary ID out of range")?);
     }
     unique.shrink_to_fit();
-    Ok(DecodedDictionary { unique, ids })
+    Ok(DecodedDictionary {
+        unique,
+        ids,
+        expanded_bytes: expanded,
+    })
 }

@@ -3,7 +3,7 @@ use super::{CompactStrings, dedup_smiles::DecodedDictionary};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use sha2::{Digest, Sha256};
-use std::io::{Read, Seek, SeekFrom};
+use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::sync::{Mutex, OnceLock};
 
 pub(super) enum VerifiedSmiles {
@@ -76,6 +76,72 @@ impl SmilesStorage {
             .map_err(|e| PyValueError::new_err(e.clone()))
     }
 
+    /// Return the verified encoded dictionary metadata without expanding rows.
+    /// Preserve the existing save limit on the total expanded text size.
+    pub(super) fn reusable_dictionary(&self, limit: usize) -> PyResult<Option<(usize, [u8; 32])>> {
+        let Self::Lazy {
+            size,
+            deduplicated: true,
+            digest,
+            ..
+        } = self
+        else {
+            return Ok(None);
+        };
+        let VerifiedSmiles::Dictionary(dictionary) = self.verified()? else {
+            return Err(PyValueError::new_err("invalid SMILES dictionary state"));
+        };
+        if dictionary.expanded_bytes() > limit {
+            return Err(PyValueError::new_err(
+                "expanded SMILES exceed max_metadata_bytes",
+            ));
+        }
+        if !dictionary.is_canonical().map_err(PyValueError::new_err)? {
+            return Ok(None);
+        }
+        Ok(Some((*size, *digest)))
+    }
+
+    /// Copy the original encoded bytes. The caller must hash the actual bytes
+    /// copied against the verified digest before publishing the destination.
+    pub(super) fn copy_encoded(&self, out: &mut impl Write) -> io::Result<()> {
+        let Self::Lazy {
+            file,
+            offset,
+            size,
+            deduplicated: true,
+            ..
+        } = self
+        else {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "no encoded dictionary",
+            ));
+        };
+        let mut file = file
+            .lock()
+            .map_err(|_| io::Error::other("SMILES file lock poisoned"))?;
+        file.seek(SeekFrom::Start(*offset))?;
+        let size = u64::try_from(*size).map_err(|_| io::Error::other("SMILES size overflows"))?;
+        let expected_end = offset
+            .checked_add(size)
+            .ok_or_else(|| io::Error::other("SMILES size overflows"))?;
+        if file.metadata()?.len() != expected_end {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "SMILES source length changed",
+            ));
+        }
+        let copied = io::copy(&mut (&mut *file).take(size), out)?;
+        if copied != size || file.metadata()?.len() != expected_end {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "SMILES source length changed",
+            ));
+        }
+        Ok(())
+    }
+
     pub(super) fn get(&self, index: usize) -> PyResult<Option<&str>> {
         match self {
             Self::Ready(rows) => Ok(rows.get(index)),
@@ -86,7 +152,7 @@ impl SmilesStorage {
         }
     }
 
-    /// Saving the index needs all rows, so expand a dictionary only then.
+    /// Expand a dictionary only for callers that need the complete row sequence.
     pub(super) fn rows(&self) -> PyResult<&CompactStrings> {
         match self {
             Self::Ready(rows) => Ok(rows),

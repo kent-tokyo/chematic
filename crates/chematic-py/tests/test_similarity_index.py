@@ -532,3 +532,107 @@ def test_deduplicated_random_access_and_resave_to_each_format(tmp_path):
         copy = chematic.PreparedFingerprintIndex.load_snapshot(out, max_entries=len(rows))
         assert [copy.get_smiles(i) for i in (0, 599, len(rows) - 1)] == [rows[0], rows[599], rows[-1]]
         assert copy.search_threshold("CCO", .7, k=20) == index.search_threshold("CCO", .7, k=20)
+
+
+def test_deduplicated_lazy_resave_detects_source_changes_after_cached_read(tmp_path):
+    rows = ["C", "CCO", "C", "invalid[["]
+    index = chematic.PreparedFingerprintIndex.from_smiles(rows)
+    source = tmp_path / "source"
+    index.save_snapshot(source, portable=True, deduplicate_smiles=True)
+    loaded = chematic.PreparedFingerprintIndex.load_snapshot(source, max_entries=len(rows))
+    assert loaded.get_smiles(0) == "C"  # Cache a successfully verified dictionary.
+    altered = bytearray(source.read_bytes())
+    altered[-1] ^= 1
+    source.write_bytes(altered)
+    destination = tmp_path / "destination"
+    destination.write_bytes(b"unchanged")
+    with pytest.raises(ValueError, match="SMILES metadata"):
+        loaded.save_snapshot(destination, portable=True, deduplicate_smiles=True)
+    assert destination.read_bytes() == b"unchanged"
+
+
+def test_deduplicated_lazy_resave_keeps_expanded_save_limit(tmp_path):
+    import json
+
+    rows = ["C" * 80] * 100
+    index = chematic.PreparedFingerprintIndex.from_smiles(rows)
+    source = tmp_path / "source"
+    index.save_snapshot(source, portable=True, deduplicate_smiles=True)
+    raw = source.read_bytes()
+    meta_len = int.from_bytes(raw[8:16], "little")
+    metadata = json.loads(raw[16:16 + meta_len])
+    limit = meta_len + metadata["smiles_bytes"]
+    assert limit < sum(map(len, rows))
+    loaded = chematic.PreparedFingerprintIndex.load_snapshot(source, max_entries=len(rows))
+    destination = tmp_path / "destination"
+    destination.write_bytes(b"unchanged")
+    with pytest.raises(ValueError, match="expanded SMILES"):
+        loaded.save_snapshot(destination, portable=True, deduplicate_smiles=True,
+                             max_metadata_bytes=limit)
+    assert destination.read_bytes() == b"unchanged"
+
+
+def test_deduplicated_lazy_resave_can_atomically_replace_source(tmp_path):
+    rows = ["CCO", "C", "CCO", "invalid[["] * 20
+    index = chematic.PreparedFingerprintIndex.from_smiles(rows)
+    source = tmp_path / "source"
+    index.save_snapshot(source, portable=True, deduplicate_smiles=True)
+    expected = source.read_bytes()
+    loaded = chematic.PreparedFingerprintIndex.load_snapshot(source, max_entries=len(rows))
+    loaded.save_snapshot(source, portable=True, deduplicate_smiles=True)
+    assert source.read_bytes() == expected
+    reread = chematic.PreparedFingerprintIndex.load_snapshot(source, max_entries=len(rows))
+    assert reread.search_threshold("CCO", 0.7, k=20) == index.search_threshold("CCO", 0.7, k=20)
+
+
+@pytest.mark.parametrize("noncanonical", ["reordered", "duplicate"])
+def test_deduplicated_lazy_resave_normalizes_valid_noncanonical_dictionary(tmp_path, noncanonical):
+    import hashlib
+    import json
+    import struct
+
+    rows = ["C", "O"] if noncanonical == "reordered" else ["C", "C"]
+    index = chematic.PreparedFingerprintIndex.from_smiles(rows)
+    source = tmp_path / "source"
+    index.save_snapshot(source, portable=True, deduplicate_smiles=True)
+    canonical = source.read_bytes()
+    meta_len = int.from_bytes(canonical[8:16], "little")
+    meta = json.loads(canonical[16:16 + meta_len])
+    pos = 16 + meta_len
+    core_len = int.from_bytes(canonical[pos:pos + 8], "little")
+    core = canonical[pos + 8:pos + 8 + core_len]
+    values = ["O", "C"] if noncanonical == "reordered" else ["C", "C"]
+    ids = [1, 0] if noncanonical == "reordered" else [0, 1]
+    dictionary = struct.pack("<I", len(values))
+    for value in values:
+        encoded = value.encode()
+        dictionary += struct.pack("<I", len(encoded)) + encoded
+    dictionary += b"".join(struct.pack("<I", value) for value in ids)
+    meta["smiles_bytes"] = len(dictionary)
+    meta["smiles_digest"] = list(hashlib.sha256(dictionary).digest())
+    encoded_meta = json.dumps(meta, separators=(",", ":")).encode()
+    prefix = b"CHPYIDX3" + len(encoded_meta).to_bytes(8, "little") + encoded_meta + len(core).to_bytes(8, "little") + core
+    source.write_bytes(prefix + hashlib.sha256(prefix).digest() + dictionary)
+    loaded = chematic.PreparedFingerprintIndex.load_snapshot(source, max_entries=len(rows))
+    destination = tmp_path / "normalized"
+    loaded.save_snapshot(destination, portable=True, deduplicate_smiles=True)
+    assert destination.read_bytes() == canonical
+    restored = chematic.PreparedFingerprintIndex.load_snapshot(destination, max_entries=len(rows))
+    assert [restored.get_smiles(i) for i in range(len(rows))] == rows
+
+
+@pytest.mark.parametrize("mutation", ["append", "truncate"])
+def test_deduplicated_lazy_resave_rejects_changed_source_length(tmp_path, mutation):
+    rows = ["C", "CCO", "C"]
+    index = chematic.PreparedFingerprintIndex.from_smiles(rows)
+    source = tmp_path / "source"
+    index.save_snapshot(source, portable=True, deduplicate_smiles=True)
+    loaded = chematic.PreparedFingerprintIndex.load_snapshot(source, max_entries=len(rows))
+    assert loaded.get_smiles(0) == "C"
+    original = source.read_bytes()
+    source.write_bytes(original + b"x" if mutation == "append" else original[:-1])
+    destination = tmp_path / "destination"
+    destination.write_bytes(b"unchanged")
+    with pytest.raises(ValueError, match="SMILES source length changed"):
+        loaded.save_snapshot(destination, portable=True, deduplicate_smiles=True)
+    assert destination.read_bytes() == b"unchanged"

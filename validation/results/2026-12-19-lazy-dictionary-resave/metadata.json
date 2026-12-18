@@ -1,0 +1,16 @@
+{
+  "base_commit": "a5d6b84d7887c63a941f7aa20c400b634b4e0ee1",
+  "rust_patch_sha256": "3cf179375548d48054d912004eb7048ed314ed0ab7dd839f98e94e5c19278d5e",
+  "old_extension_sha256": "f30d9333b550bfdab21d70ee7149012ff58de6194ab674cd490c286cc2b76481",
+  "new_extension_sha256": "4db3b0b6cad8ec16a3c5892aea7076fe635952b268856db5fc3cf12a9f1e388b",
+  "host": {
+    "cpu": "Apple M4",
+    "platform": "macOS 27.2.1",
+    "python": "3.13.6",
+    "rust": "1.100.0"
+  },
+  "build": "local dev, debug info disabled, same target and flags; only the three Rust files in the patch differ",
+  "cache": "OS page cache not dropped",
+  "workload": "100000 copies of one 1000-character SMILES, synthetic CHPYIDX3, three alternating fresh-process runs per build",
+  "peak_rss": "process peak including snapshot load, save and post-save byte verification"
+}

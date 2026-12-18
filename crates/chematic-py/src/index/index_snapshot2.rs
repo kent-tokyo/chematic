@@ -84,25 +84,46 @@ pub(super) fn save(
     no_clobber: bool,
     deduplicate_smiles: bool,
 ) -> PyResult<()> {
-    let smiles = index.smiles.rows()?;
-    let dictionary = deduplicate_smiles
-        .then(|| super::super::dedup_smiles::Dictionary::build(smiles, limit))
-        .transpose()
-        .map_err(|e| invalid(&e))?;
+    // Reuse a verified lazy dictionary for a same-format save. Other format
+    // conversions still serialize from the complete row sequence.
+    let reusable = if deduplicate_smiles {
+        index.smiles.reusable_dictionary(limit)?
+    } else {
+        None
+    };
+    let smiles = if reusable.is_some() {
+        None
+    } else {
+        Some(index.smiles.rows()?)
+    };
+    let dictionary = match (deduplicate_smiles, smiles) {
+        (true, Some(rows)) => Some(
+            super::super::dedup_smiles::Dictionary::build(rows, limit).map_err(|e| invalid(&e))?,
+        ),
+        _ => None,
+    };
     let magic = if deduplicate_smiles {
         DEDUP_MAGIC
     } else {
         MAGIC
     };
-    let mut measure = LimitedHashWriter {
-        inner: io::sink(),
-        hash: Sha256::new(),
-        bytes: 0,
-        limit,
+    let (smiles_bytes, smiles_digest) = if let Some(metadata) = reusable {
+        metadata
+    } else {
+        let mut measure = LimitedHashWriter {
+            inner: io::sink(),
+            hash: Sha256::new(),
+            bytes: 0,
+            limit,
+        };
+        write_smiles(
+            &mut measure,
+            smiles.expect("rows required"),
+            dictionary.as_ref(),
+        )
+        .map_err(|e| invalid(&e.to_string()))?;
+        (measure.bytes, measure.hash.finalize().into())
     };
-    write_smiles(&mut measure, smiles, dictionary.as_ref()).map_err(|e| invalid(&e.to_string()))?;
-    let smiles_bytes = measure.bytes;
-    let smiles_digest: [u8; 32] = measure.hash.finalize().into();
     let metadata = MetadataRef2 {
         original_indices: &index.original_indices,
         failed_indices: &index.failed_indices,
@@ -157,8 +178,16 @@ pub(super) fn save(
             bytes: 0,
             limit: smiles_bytes,
         };
-        write_smiles(&mut checked, smiles, dictionary.as_ref())
-            .map_err(|e| invalid(&e.to_string()))?;
+        if reusable.is_some() {
+            index.smiles.copy_encoded(&mut checked)
+        } else {
+            write_smiles(
+                &mut checked,
+                smiles.expect("rows required"),
+                dictionary.as_ref(),
+            )
+        }
+        .map_err(|e| invalid(&e.to_string()))?;
         checked.flush().map_err(ioerr)?;
         if checked.bytes != smiles_bytes || checked.hash.finalize().as_slice() != smiles_digest {
             return Err(invalid("SMILES metadata changed while saving"));
