@@ -565,6 +565,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "chematic-nuclear-data"
+version = "1.3.9"
+dependencies = [
+ "chematic-core",
+]
+
+[[package]]
 name = "chematic-perception"
 version = "1.3.9"
 dependencies = [
@@ -591,6 +598,7 @@ dependencies = [
  "chematic-inchi",
  "chematic-iupac",
  "chematic-mol",
+ "chematic-nuclear-data",
  "chematic-perception",
  "chematic-resolver",
  "chematic-rxn",
@@ -691,6 +699,7 @@ dependencies = [
  "chematic-inchi",
  "chematic-iupac",
  "chematic-mol",
+ "chematic-nuclear-data",
  "chematic-perception",
  "chematic-rxn",
  "chematic-smarts",

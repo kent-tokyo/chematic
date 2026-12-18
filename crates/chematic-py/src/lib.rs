@@ -56,6 +56,7 @@ mod lammps;
 mod misc;
 mod mol_methods;
 mod nucleic_acid;
+mod nuclide_info;
 #[cfg(feature = "trajectory")]
 mod periodic_spatial;
 mod pickle;
@@ -289,6 +290,7 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
 
     register_io_and_index(m)?;
 
+    nuclide_info::register(m)?;
     formats::register(m)?;
     reactions::register(m)?;
     scaffold_split::register(m)?;

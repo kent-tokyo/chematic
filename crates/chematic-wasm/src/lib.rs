@@ -5,6 +5,11 @@
 
 mod element_info;
 pub use element_info::*;
+
+#[cfg(feature = "nuclear-data")]
+mod nuclide_info;
+#[cfg(feature = "nuclear-data")]
+pub use nuclide_info::*;
 mod bounded_record;
 #[cfg(feature = "trajectory")]
 mod trajectory;

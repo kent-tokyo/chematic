@@ -288,12 +288,13 @@ ChemDraw/RXN compatibility.
 ## Building from source
 
 ```sh
-wasm-pack build --target bundler --release -- --features surface,trajectory
+wasm-pack build --target bundler --release -- --features nuclear-data,surface,trajectory
 ```
 
-The `surface` and `trajectory` Cargo features are optional and disabled by
-default for source builds. Enable either or both to include their bindings.
-The npm and Playground release workflows enable both. Without a feature its
+The `nuclear-data`, `surface`, and `trajectory` Cargo features are optional and
+disabled by default for source builds. Enable the desired features to include
+their bindings. The npm and Playground release workflows enable all three.
+Without a feature its
 exports are absent; the generated declarations match that build.
 
 ### Random access to fixed-atom DCD frames
@@ -316,3 +317,18 @@ to require the format explicitly.
 values are `null`. Atomic radii are van der Waals radii in pm and density is
 in g/cm³ at 0 °C and 1 atm. See `chematic-elements/README.md` for the source
 snapshot and provenance. This API is in the full WASM package.
+
+## Nuclear lifetime data attribution
+
+Enable the optional `nuclear-data` Cargo feature to include
+`nuclide_info_json` and its detailed data. Without it, the function and its
+NUBASE data dependency are absent from the source build. Full npm and
+Playground builds enable this feature.
+
+`nuclide_info_json` includes ground-state lifetime fields extracted from F. G.
+Kondev, M. Wang, W. J. Huang, S. Naimi and G. Audi, “The NUBASE2020 evaluation
+of nuclear physics properties”, *Chinese Physics C* 45 (2021) 030001,
+[doi:10.1088/1674-1137/abddae](https://doi.org/10.1088/1674-1137/abddae),
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The data were
+filtered to ground states and sorted by atomic and mass number. Isomers are not
+included. A newer NUBASE2026 evaluation is available.

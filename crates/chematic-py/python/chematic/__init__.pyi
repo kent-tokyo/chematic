@@ -8941,6 +8941,22 @@ class ElementInfo:
 def element_info(query: str) -> ElementInfo | None: ...
 from . import elements as elements
 
+class NuclideLifetime(TypedDict):
+    kind: str
+    value: str
+    unit: str
+    uncertainty: str
+
+class NuclideInfo(TypedDict):
+    mass_number: int
+    mass_da: float | None
+    natural_abundance: float | None
+    lifetime: NuclideLifetime | None
+
+def nuclide_info(atomic_number: int) -> list[NuclideInfo]:
+    """Join RDKit mass and abundance with NUBASE2020 lifetime records."""
+    ...
+
 class EnsembleV2Config:
     def __init__(self, per_conformer: PipelineV2Config, count: int, base_seed: int, rmsd_threshold: float = 0.5, use_symmetric_rmsd_pruning: bool = True, ensemble_timeout_ms: int | None = None) -> None: ...
     @property
