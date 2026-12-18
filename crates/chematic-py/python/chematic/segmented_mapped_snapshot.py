@@ -21,9 +21,9 @@ class SegmentedMappedSnapshot:
     they are used to construct global IDs. Each search verifies each snapshot
     and uses a temporary private copy of only one segment at a time. It returns
     no result when any segment fails. The ordered segment list is supplied by
-    the caller and is not an authenticated or atomic manifest. Checking row
-    counts decodes each Python envelope metadata again, within its configured
-    byte limit, and adds temporary memory proportional to that metadata.
+    the caller and is not an authenticated or atomic manifest. Row counts
+    use the already validated metadata; unusual escaped key spellings fall
+    back to decoding it again within the configured metadata byte limit.
     """
 
     def __init__(self, segments, *, version, profile, max_metadata_bytes=64 * 1024 * 1024):

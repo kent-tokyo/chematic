@@ -13,6 +13,7 @@ import hmac
 import json
 import math
 import mmap
+import re
 import tempfile
 from .chematic import _index_mapped_chunk, _parse_mapped_metadata, _scan_mapped_chunk
 
@@ -39,6 +40,24 @@ def _compact_ids(ids):
     if array("I").itemsize == 4 and (not ids or ids[-1] <= 0xFFFFFFFF):
         return array("I", ids)
     return array("Q", ids)
+
+
+_FAILED_INDICES = re.compile(rb'"failed_indices"[ \t\r\n]*:[ \t\r\n]*\[([0-9, \t\r\n]*)\]')
+
+
+def _failed_rows_from_validated_metadata(raw):
+    """Count rejected rows after the native schema/mapping validator ran.
+
+    Canonical JSON needs no per-ID Python objects. Unusual but valid escaped
+    key spellings fall back to the full JSON parser for compatibility.
+    """
+    match = _FAILED_INDICES.search(raw)
+    if match is None:
+        return len(json.loads(raw, object_pairs_hook=_unique_object)["failed_indices"])
+    start, end = match.span(1)
+    if not any(48 <= value <= 57 for value in memoryview(raw)[start:end]):
+        return 0
+    return 1 + raw.count(b",", start, end)
 
 
 class MappedSnapshot:
@@ -113,20 +132,19 @@ class MappedSnapshot:
                             {"original_indices", "failed_indices", "population_sorted", "smiles"}):
                         raise ValueError("invalid snapshot metadata fields")
                 else:
+                    raw_metadata = data[16:16 + meta_len]
                     packed_ids, smiles_size, smiles_digest = _parse_mapped_metadata(
-                        data[16:16 + meta_len], max_entries)
+                        raw_metadata, max_entries)
                     # The native parser returns validated native-endian u64
                     # values. View them directly while compacting instead of
                     # allocating a second full-width ID array.
                     self._ids = _compact_ids(memoryview(packed_ids).cast("Q"))
                     del packed_ids
                     if _verify_input_rows:
-                        # The native parser above validated both ordered lists.
-                        # Decode again only for segmented search, where the exact
-                        # trailing-rejected-row count determines later global IDs.
-                        mapping = json.loads(data[16:16 + meta_len], object_pairs_hook=_unique_object)
-                        input_rows = len(mapping["original_indices"]) + len(mapping["failed_indices"])
-                        del mapping
+                        # Native validation already checked ordered, disjoint
+                        # row mappings. Count rejects without expanding IDs.
+                        input_rows = len(self._ids) + _failed_rows_from_validated_metadata(raw_metadata)
+                    del raw_metadata
                 size_pos = 16 + meta_len
                 core_size = int.from_bytes(data[size_pos:size_pos + 8], "little")
                 start = size_pos + 8

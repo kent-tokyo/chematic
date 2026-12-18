@@ -227,3 +227,30 @@ def test_manifest_selection_keeps_global_ids_and_skips_unselected_files(tmp_path
     for invalid in ([], [2, 0], [0, 0], [-1], [3], [True]):
         with pytest.raises(ValueError, match="strictly increasing"):
             bound.search(query, selected_segments=invalid)
+
+
+@pytest.mark.parametrize("mode", ["whitespace", "escaped-key"])
+def test_segment_count_accepts_valid_noncanonical_metadata(tmp_path, mode):
+    import hashlib
+    import json
+
+    segments = build_segments(tmp_path, [["C", "bad[[", "O", "bad[["]], mode="portable")
+    path = segments[0][0]
+    data = path.read_bytes()
+    old_len = int.from_bytes(data[8:16], "little")
+    old_meta_end = 16 + old_len
+    metadata = json.loads(data[16:old_meta_end])
+    new_meta = json.dumps(metadata, indent=2).encode()
+    if mode == "escaped-key":
+        new_meta = new_meta.replace(b'"failed_indices"', b'"failed_\\u0069ndices"')
+    core_size = int.from_bytes(data[old_meta_end:old_meta_end + 8], "little")
+    old_end = old_meta_end + 8 + core_size
+    prefix = data[:8] + len(new_meta).to_bytes(8, "little") + new_meta + data[old_meta_end:old_end]
+    path.write_bytes(prefix + hashlib.sha256(prefix).digest() + data[old_end + 32:])
+    scanner = SegmentedMappedSnapshot([(path, 4)], version=chematic.__version__, profile=0)
+    manifest = scanner.build_manifest()
+    bound = SegmentedMappedSnapshot.from_manifest([path], manifest, version=chematic.__version__, profile=0)
+    assert bound.search(chematic.from_smiles("O").ecfp4(), threshold=1) == [(2, 1.0)]
+    bad_count = SegmentedMappedSnapshot([(path, 3)], version=chematic.__version__, profile=0)
+    with pytest.raises(ValueError, match="input_rows differs"):
+        bad_count.search(chematic.from_smiles("O").ecfp4())

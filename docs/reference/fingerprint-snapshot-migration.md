@@ -328,8 +328,11 @@ Each declared count is checked against the verified snapshot's original and
 failed row mappings, or the record count for a raw snapshot. An incorrect
 count, unreadable segment or integrity failure aborts the search without
 returning partial hits. This also handles a segment containing only rejected
-rows. Checking counts decodes Python envelope metadata a second time, subject
-to `max_metadata_bytes`, so temporary memory is proportional to that metadata.
+rows. For normal split-envelope metadata, rejected rows are counted after
+native mapping validation without expanding their ID arrays a second time.
+Unusual escaped JSON key spellings fall back to full metadata decoding, which
+can use temporary memory proportional to that metadata; `max_metadata_bytes`
+remains in force.
 The private temporary copy requires enough disk for the largest segment and
 is made and verified on **every search**; this is not a direct zero-copy mmap.
 By default, the supplied order and set of files are not bound together. To
