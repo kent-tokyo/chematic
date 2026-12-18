@@ -1,0 +1,95 @@
+{
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "atoms": 100000,
+  "files": [
+    {
+      "path": "small.dcd",
+      "bytes": 108002356,
+      "sha256": "993f33ca1cfe77d232ad58e52b57443e198d790ba88463161b61d9cdfac001b6",
+      "frames_expected": 90,
+      "chematic": [
+        {
+          "seconds": 1.0756754160011042,
+          "max_rss_bytes": 6160384,
+          "output": {
+            "frames": 90,
+            "checksum": 8070.741
+          }
+        },
+        {
+          "seconds": 1.093648291000136,
+          "max_rss_bytes": 6160384,
+          "output": {
+            "frames": 90,
+            "checksum": 8070.741
+          }
+        },
+        {
+          "seconds": 1.099957667000126,
+          "max_rss_bytes": 6160384,
+          "output": {
+            "frames": 90,
+            "checksum": 8070.741
+          }
+        }
+      ],
+      "chemfiles": [
+        {
+          "seconds": 0.2318825000002107,
+          "max_rss_bytes": 154075136,
+          "output": {
+            "frames": 90,
+            "checksum": 8070.741,
+            "version": "0.10.4"
+          }
+        }
+      ],
+      "checksum_spread": 0.0
+    },
+    {
+      "path": "large.dcd",
+      "bytes": 1080021796,
+      "sha256": "8fe63a86dd54c309e4fc473febe4c78bed44739b1905ff67bf93db0195ed1c3b",
+      "frames_expected": 900,
+      "chematic": [
+        {
+          "seconds": 10.743007082999611,
+          "max_rss_bytes": 6160384,
+          "output": {
+            "frames": 900,
+            "checksum": 80981.514
+          }
+        },
+        {
+          "seconds": 10.865692666999166,
+          "max_rss_bytes": 6160384,
+          "output": {
+            "frames": 900,
+            "checksum": 80981.514
+          }
+        },
+        {
+          "seconds": 10.869452667000587,
+          "max_rss_bytes": 6160384,
+          "output": {
+            "frames": 900,
+            "checksum": 80981.514
+          }
+        }
+      ],
+      "chemfiles": [
+        {
+          "seconds": 1.5800269169994863,
+          "max_rss_bytes": 1126203392,
+          "output": {
+            "frames": 900,
+            "checksum": 80981.514,
+            "version": "0.10.4"
+          }
+        }
+      ],
+      "checksum_spread": 0.0
+    }
+  ]
+}
