@@ -1,0 +1,14 @@
+[package]
+name = "isotope-rust-competitor-validation"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+chematic-core = { path = "../../crates/chematic-core" }
+chematic-nuclear-data = { path = "../../crates/chematic-nuclear-data" }
+elements_rs = "=0.2.9"
+mendeleev = "=0.8.4"
+serde_json = "1"
