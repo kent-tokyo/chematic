@@ -27,3 +27,11 @@ and angles; a cell outside its standard orientation is rejected. Use
 `--dcd-cell-angles degrees` for a DCD input storing angles in degrees, or the
 default `cosines` for cosine-form cells. The CLI currently reads and writes
 whole files with a 64 MiB input limit; it is not a streaming converter.
+
+TRR input carries additional per-frame data that the common frame does not
+represent: lambda is always present, and virial and pressure may be present.
+Their omission also requires `--allow-metadata-loss`, including when the
+output is JSON or TRR. Reports identify field presence rather than its value.
+When writing TRR, lambda is reset to the writer default (zero), and virial and
+pressure are omitted. The loss report is not a complete audit of binary header
+fields or numeric precision.

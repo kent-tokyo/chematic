@@ -7,6 +7,7 @@ use chematic_trajectory::bytes_io::{
     metadata_losses, read_frames, write_frames,
 };
 use chematic_trajectory::dcd::CellAngles;
+use chematic_trajectory::trr::TrrReader;
 use clap::Args;
 use serde_json::{Value, json};
 use std::path::PathBuf;
@@ -27,7 +28,7 @@ pub(super) struct Options {
     /// How DCD cell angles are stored: cosines (CHARMM/NAMD, chematic) or degrees.
     #[arg(long, default_value = "cosines")]
     dcd_cell_angles: String,
-    /// Allow loss of per-frame step or time metadata, reporting each loss on stderr.
+    /// Allow reported loss of per-frame metadata or TRR-specific fields.
     #[arg(long)]
     allow_metadata_loss: bool,
 }
@@ -61,6 +62,31 @@ fn frame_to_json(f: &Frame) -> Value {
     })
 }
 
+/// The common frame has no TRR lambda, virial, or pressure fields. Record
+/// their presence while reading, before projecting the source into that frame.
+type SourceLosses = Vec<(usize, &'static str)>;
+
+fn read_trr(
+    bytes: &[u8],
+    limits: &TrajectoryLimits,
+) -> Result<(Vec<Frame>, SourceLosses), String> {
+    let mut frames = Vec::new();
+    let mut losses = Vec::new();
+    for result in TrrReader::new(bytes, limits.max_bytes, limits.max_atoms, limits.max_frames) {
+        let trr = result.map_err(|e| format!("TRR: {e:?}"))?;
+        let index = frames.len();
+        losses.push((index, "lambda"));
+        if trr.virial.is_some() {
+            losses.push((index, "virial"));
+        }
+        if trr.pressure.is_some() {
+            losses.push((index, "pressure"));
+        }
+        frames.push(trr.to_frame().ok_or("TRR: frame without positions")?);
+    }
+    Ok((frames, losses))
+}
+
 pub(super) fn convert(o: Options) -> Result<(), String> {
     // The CLI's whole-file input cap (64 MiB).
     let limits = TrajectoryLimits {
@@ -76,23 +102,37 @@ pub(super) fn convert(o: Options) -> Result<(), String> {
     let format = |name: &str| {
         TrajectoryFormat::parse(name).ok_or_else(|| format!("unknown trajectory format {name:?}"))
     };
-    let frames = if o.input_format == "json" {
+    let (frames, source_losses) = if o.input_format == "json" {
         let value: Value =
             serde_json::from_slice(&bytes).map_err(|e| format!("invalid JSON: {e}"))?;
-        value
+        let frames = value
             .as_array()
             .ok_or("JSON input must be an array of frames")?
             .iter()
             .map(frame_from_json)
-            .collect::<Result<Vec<_>, _>>()?
+            .collect::<Result<Vec<_>, _>>()?;
+        (frames, Vec::new())
     } else {
         let input_format = if o.input_format == "auto" {
             TrajectoryFormat::detect(&bytes).ok_or("unrecognized trajectory header")?
         } else {
             format(&o.input_format)?
         };
-        read_frames(&bytes, input_format, &limits, angles)?
+        if input_format == TrajectoryFormat::Trr {
+            read_trr(&bytes, &limits)?
+        } else {
+            (
+                read_frames(&bytes, input_format, &limits, angles)?,
+                Vec::new(),
+            )
+        }
     };
+    if !source_losses.is_empty() && !o.allow_metadata_loss {
+        return Err(format!(
+            "conversion would omit {} TRR source fields; use --allow-metadata-loss to acknowledge and report them",
+            source_losses.len()
+        ));
+    }
     let out = if o.output_format == "json" {
         let array: Vec<Value> = frames.iter().map(frame_to_json).collect();
         format!("{}\n", Value::Array(array)).into_bytes()
@@ -120,5 +160,8 @@ pub(super) fn convert(o: Options) -> Result<(), String> {
         }
         out
     };
+    for (frame, field) in source_losses {
+        eprintln!("source field loss: frame {frame} {field}");
+    }
     super::hub_cli::write_output_bytes(o.output.as_ref(), &out)
 }
