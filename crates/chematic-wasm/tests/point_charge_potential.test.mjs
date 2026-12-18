@@ -2,7 +2,9 @@
 // Run with CHEMATIC_WASM_NODE=<absolute path to chematic_wasm.js> node <this file>.
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-const wasm = createRequire(import.meta.url)(process.env.CHEMATIC_WASM_NODE);
+const wasm = createRequire(import.meta.url)(
+  process.env.CHEMATIC_WASM_NODE ?? "../pkg-node/chematic_wasm.js",
+);
 const input = {sites:[{position:[0,0,0],charge_e:1}],origin:[1,0,0],
   axes:[[1,0,0],[0,1,0],[0,0,1]],shape:[2,1,1],epsilon_r:2};
 const grid=JSON.parse(wasm.point_charge_potential_grid_json(JSON.stringify(input)));
