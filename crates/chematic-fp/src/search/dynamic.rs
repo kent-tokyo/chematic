@@ -145,7 +145,8 @@ impl DynamicFingerprintIndex {
         self.active -= 1;
         true
     }
-    /// Drop tombstoned fingerprints and rebuild the population screen.
+    /// Drop tombstoned fingerprints, release excess vector capacity where
+    /// possible, and rebuild the population screen.
     /// Live IDs and the next assigned ID remain unchanged.
     pub fn compact(&mut self) -> usize {
         let removed = self.ids.len() - self.active;
@@ -173,6 +174,10 @@ impl DynamicFingerprintIndex {
         });
         self.live.clear();
         self.live.resize(self.active, true);
+        self.index.fingerprints.shrink_to_fit();
+        self.index.popcounts.shrink_to_fit();
+        self.ids.shrink_to_fit();
+        self.live.shrink_to_fit();
         self.index.popcount_buckets = build_popcount_buckets(&self.index.popcounts);
         removed
     }

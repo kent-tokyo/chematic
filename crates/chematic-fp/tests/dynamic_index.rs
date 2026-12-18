@@ -24,6 +24,33 @@ fn memory_diagnostics_report_retained_capacity_and_bucket_rebuild() {
 }
 
 #[test]
+fn compaction_releases_deleted_fingerprint_capacity() {
+    let mol = chematic_smiles::parse("CCO").unwrap();
+    let query = chematic_fp::ecfp4(&mol);
+    let mut index = DynamicFingerprintIndex::new(FpType::Ecfp4);
+    for _ in 0..1024 {
+        index.try_push(&mol).unwrap();
+    }
+    let before = index.memory_stats();
+    for id in 0..1020 {
+        assert!(index.remove(id));
+    }
+    assert_eq!(index.compact(), 1020);
+    let after = index.memory_stats();
+    assert!(after.fingerprint_bytes < before.fingerprint_bytes);
+    assert!(after.total_bytes() < before.total_bytes());
+    assert_eq!(
+        index
+            .search_fp_threshold(&query, 1.0, 10)
+            .iter()
+            .map(|x| x.0)
+            .collect::<Vec<_>>(),
+        [1020, 1021, 1022, 1023]
+    );
+    assert_eq!(index.try_push(&mol).unwrap(), 1024);
+}
+
+#[test]
 fn deletes_and_compacts_without_changing_stable_ids_or_search_order() {
     let molecules: Vec<_> = ["CCO", "C", "CCO", "CCN", "c1ccccc1", "CCO"]
         .iter()
