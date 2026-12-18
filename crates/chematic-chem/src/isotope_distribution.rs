@@ -199,14 +199,35 @@ pub fn isotope_distribution_checked(
                 })?;
             add(&[(mass, 1.0)])?;
         } else {
-            let peaks = isotopes(atom.element);
-            if peaks == [(0.0, 1.0)] {
+            let abundances = chematic_core::atomic_weight::natural_isotope_abundances(atom.element);
+            if abundances.is_empty() {
                 return Err(IsotopeDistributionError::UnsupportedElement(atom.element));
             }
-            add(peaks)?;
+            let peaks = abundances
+                .iter()
+                .map(|&(mass_number, fraction)| {
+                    chematic_core::atomic_weight::isotope_mass(atom.element, mass_number)
+                        .map(|mass| (mass, fraction))
+                        .ok_or(IsotopeDistributionError::UnknownIsotope {
+                            element: atom.element,
+                            mass_number,
+                        })
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            add(&peaks)?;
         }
+        let hydrogen = chematic_core::atomic_weight::natural_isotope_abundances(Element::H)
+            .iter()
+            .map(|&(a, fraction)| {
+                (
+                    chematic_core::atomic_weight::isotope_mass(Element::H, a)
+                        .expect("hydrogen isotope mass"),
+                    fraction,
+                )
+            })
+            .collect::<Vec<_>>();
         for _ in 0..implicit_hcount(mol, idx) {
-            add(isotopes(Element::H))?;
+            add(&hydrogen)?;
         }
     }
     Ok(normalise(merge_peaks(dist, resolution)))
@@ -267,15 +288,24 @@ mod tests {
     use chematic_smiles::parse;
 
     #[test]
-    fn checked_distribution_rejects_missing_data_and_limits() {
+    fn checked_iron_distribution_uses_natural_isotopes() {
         let iron = parse("[Fe]").unwrap();
+        let peaks = isotope_distribution_checked(&iron, 0.0, 100).unwrap();
+        assert_eq!(peaks.len(), 4);
+        assert!((peaks[1].0 - 55.9349375).abs() < 0.00001);
+        assert_eq!(peaks[1].1, 1.0);
+    }
+
+    #[test]
+    fn checked_distribution_rejects_missing_data_and_limits() {
+        let iron = parse("[Tc]").unwrap();
         assert_eq!(
             isotope_distribution_checked(&iron, 0.0, 100),
-            Err(IsotopeDistributionError::UnsupportedElement(Element::FE))
+            Err(IsotopeDistributionError::UnsupportedElement(Element::TC))
         );
         let labeled = parse("[13CH4]").unwrap();
         let peaks = isotope_distribution_checked(&labeled, 0.0, 100).unwrap();
-        assert!((peaks[0].0 - (13.00335484 + 4.0 * 1.00783)).abs() < 1e-6);
+        assert!((peaks[0].0 - (13.00335484 + 4.0 * 1.007825032)).abs() < 1e-6);
         assert!(matches!(
             isotope_distribution_checked(&labeled, 0.0, 1),
             Err(IsotopeDistributionError::PeakLimitExceeded { .. })
