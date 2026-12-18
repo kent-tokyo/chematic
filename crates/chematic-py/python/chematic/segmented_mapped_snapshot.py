@@ -107,17 +107,34 @@ class SegmentedMappedSnapshot:
                                 "sha256": mapped._digest(0, len(mapped._map)).hex()})
         return {"version": 1, "profile": self._profile, "segments": records}
 
-    def search(self, query, *, threshold=0.7, limit=10):
-        """Return global ``(input_id, score)`` ordered by score then ID."""
+    def search(self, query, *, threshold=0.7, limit=10, selected_segments=None):
+        """Return global ``(input_id, score)`` ordered by score then ID.
+
+        A selected subset requires a bound manifest and a nonempty, strictly
+        increasing sequence of segment indexes. Unselected files are neither
+        opened nor verified; their global offsets rely on the trusted manifest.
+        """
         if not isinstance(query, bytes) or len(query) != 256:
             raise ValueError("query must be 256 packed fingerprint bytes")
         if not math.isfinite(threshold) or not 0 <= threshold <= 1:
             raise ValueError("threshold must be finite and between 0 and 1")
         if type(limit) is not int or limit < 0:
             raise ValueError("limit must be a nonnegative integer")
+        selected = None
+        if selected_segments is not None:
+            if self._expected is None:
+                raise ValueError("segment selection requires a bound manifest")
+            selected = list(selected_segments)
+            if (not selected or any(type(i) is not int or i < 0 or i >= len(self._segments) for i in selected)
+                    or any(a >= b for a, b in zip(selected, selected[1:]))):
+                raise ValueError("selected segments must be strictly increasing valid indexes")
+            selected = set(selected)
         heap = []
         base = 0
         for index, (path, rows) in enumerate(self._segments):
+            if selected is not None and index not in selected:
+                base += rows
+                continue
             with MappedSnapshot(path, version=self._version, profile=self._profile,
                                 max_entries=rows, max_metadata_bytes=self._max_metadata_bytes,
                                 _verify_input_rows=True) as mapped:

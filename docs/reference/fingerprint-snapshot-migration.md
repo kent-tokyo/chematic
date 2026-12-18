@@ -352,3 +352,16 @@ Python envelope manifest is distinct from the Rust raw-snapshot manifest.
 Neither is a signature or an atomic database snapshot: callers must protect
 the manifest and freeze the source dataset while creating it. No throughput
 or memory claim is made for million-row segments until measured.
+
+A manifest-bound scanner can limit a query to selected segments:
+
+```python
+hits = bound.search(query_fingerprint_bytes, threshold=0.7, limit=10,
+                    selected_segments=[0, 2])
+```
+
+Indexes must be nonempty, unique and strictly increasing. Returned IDs retain
+positions in the entire ordered dataset. Only selected segment files are
+opened and verified; offsets for unselected segments come from the trusted
+manifest, and those files may be missing or damaged without this query
+noticing. Selection is rejected when no manifest is bound.

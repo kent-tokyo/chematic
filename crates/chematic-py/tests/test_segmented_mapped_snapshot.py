@@ -98,7 +98,12 @@ def test_repeat_benchmark_validates_results_and_disk_reserve(tmp_path):
     bound = subprocess.run([sys.executable, str(script), "scan", *common, "--reserve-bytes", "0", "--bind-manifest"],
                            check=True, capture_output=True, text=True)
     assert json.loads(bound.stdout)["manifest_bound"] is True
-    refused = subprocess.run([sys.executable, str(script), "scan", *common,
+    selected = [*common, "--bind-manifest", "--selected", "0", "2"]
+    subprocess.run([sys.executable, str(script), "reference", *selected], check=True, capture_output=True)
+    result = subprocess.run([sys.executable, str(script), "scan", *selected, "--reserve-bytes", "0"],
+                            check=True, capture_output=True, text=True)
+    assert json.loads(result.stdout)["searched_rows"] == 6
+    refused = subprocess.run([sys.executable, str(script), "scan", *selected,
                               "--reserve-bytes", str(1 << 80)], capture_output=True, text=True)
     assert refused.returncode != 0
     assert "insufficient free disk" in refused.stderr
@@ -195,3 +200,30 @@ def test_manifest_hashes_private_copy_if_source_changes_during_search(tmp_path, 
     assert bound.search(query, threshold=1) == [(0, 1.0)]
     with pytest.raises(ValueError, match="differs from the manifest"):
         bound.search(query, threshold=1)
+
+
+def test_manifest_selection_keeps_global_ids_and_skips_unselected_files(tmp_path):
+    chunks = [["C", "bad[[", "CCO", "bad[["], ["O", "CCO", "C"], ["bad[[", "CCO"]]
+    segments = build_segments(tmp_path, chunks)
+    full = chematic.PreparedFingerprintIndex.from_smiles(sum(chunks, []), fp="ecfp4")
+    plain = SegmentedMappedSnapshot(segments, version=chematic.__version__, profile=0)
+    bound = SegmentedMappedSnapshot.from_manifest([p for p, _ in segments], plain.build_manifest(),
+                                                  version=chematic.__version__, profile=0)
+    query = chematic.from_smiles("CCO").ecfp4()
+    for threshold in (0.0, 0.7, 1.0):
+        for limit in (1, 10):
+            expected = [hit for hit in full.search_threshold("CCO", threshold, k=len(sum(chunks, [])))
+                        if hit[0] < 4 or hit[0] >= 7][:limit]
+            assert bound.search(query, threshold=threshold, limit=limit, selected_segments=[0, 2]) == expected
+            assert bound.search(query, threshold=threshold, limit=limit, selected_segments=[0, 1, 2]) == (
+                full.search_threshold("CCO", threshold, k=limit))
+    # Unselected files are deliberately not checked, even when absent.
+    segments[1][0].unlink()
+    assert bound.search(query, threshold=1, limit=10, selected_segments=[0, 2]) == [(2, 1.0), (8, 1.0)]
+    with pytest.raises(OSError):
+        bound.search(query, selected_segments=[0, 1, 2])
+    with pytest.raises(ValueError, match="requires a bound manifest"):
+        plain.search(query, selected_segments=[0])
+    for invalid in ([], [2, 0], [0, 0], [-1], [3], [True]):
+        with pytest.raises(ValueError, match="strictly increasing"):
+            bound.search(query, selected_segments=invalid)

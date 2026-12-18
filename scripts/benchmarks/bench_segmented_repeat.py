@@ -39,11 +39,18 @@ def main():
     parser.add_argument("--profile", type=int, default=6)
     parser.add_argument("--reserve-bytes", type=int, default=1024**3)
     parser.add_argument("--bind-manifest", action="store_true", help="verify each segment against a digest-bound manifest")
+    parser.add_argument("--selected", type=int, nargs="+", help="strictly increasing segment indexes to scan")
     args = parser.parse_args()
     if args.segment_rows <= 0 or args.segments <= 0 or args.limit <= 0 or args.reserve_bytes < 0:
         parser.error("counts and limit must be positive, and reserve must be nonnegative")
     if args.profile != 6:
         parser.error("this check uses the RDKit ECFP4 fingerprint profile 6")
+    if args.selected is not None:
+        if (any(i < 0 or i >= args.segments for i in args.selected)
+                or any(a >= b for a, b in zip(args.selected, args.selected[1:]))):
+            parser.error("selected segment indexes must be valid and strictly increasing")
+        if not args.bind_manifest:
+            parser.error("selection requires --bind-manifest")
     query = json.loads(args.queries.read_text())["queries"][args.query_index]["smiles"]
     fingerprint = chematic.from_smiles(query).rdkit_ecfp4()
     source_hash = sha256(args.snapshot)
@@ -53,11 +60,13 @@ def main():
         if len(index) != args.segment_rows or index.failed_indices():
             raise ValueError("reference requires one fully accepted segment of the declared size")
         result = {"snapshot_sha256": source_hash, "query": query, "rows": args.segment_rows,
-                  "segments": args.segments, "limit": args.limit, "thresholds": {}}
+                  "segments": args.segments, "selected_segments": args.selected,
+                  "limit": args.limit, "thresholds": {}}
         for threshold in args.thresholds:
             hits = index.search_threshold(query, threshold, k=args.limit)
             repeated = [(row + part * args.segment_rows, score)
-                        for part in range(args.segments) for row, score in hits]
+                        for part in (args.selected if args.selected is not None else range(args.segments))
+                        for row, score in hits]
             result["thresholds"][str(threshold)] = sorted(repeated, key=lambda x: (-x[1], x[0]))[:args.limit]
         args.reference.write_text(json.dumps(result, indent=2) + "\n")
         return
@@ -66,7 +75,7 @@ def main():
     expected = json.loads(args.reference.read_text())
     if (expected["snapshot_sha256"] != source_hash or expected["query"] != query
             or expected["rows"] != args.segment_rows or expected["segments"] != args.segments
-            or expected["limit"] != args.limit):
+            or expected["limit"] != args.limit or expected.get("selected_segments") != args.selected):
         raise ValueError("reference does not match the selected snapshot, query or dimensions")
     original = module.MappedSnapshot
     free_before_copy = []
@@ -93,7 +102,7 @@ def main():
     results = []
     for threshold in args.thresholds:
         start = time.perf_counter()
-        hits = scanner.search(fingerprint, threshold=threshold, limit=args.limit)
+        hits = scanner.search(fingerprint, threshold=threshold, limit=args.limit, selected_segments=args.selected)
         elapsed = time.perf_counter() - start
         if [list(hit) for hit in hits] != expected["thresholds"][str(threshold)]:
             raise AssertionError(f"top-k differs from reference at {threshold}")
@@ -101,6 +110,8 @@ def main():
     print(json.dumps({"snapshot_sha256": source_hash, "query": query,
                       "logical_rows": args.segment_rows * args.segments,
                       "source_rows": args.segment_rows,
+                      "selected_segments": args.selected,
+                      "searched_rows": args.segment_rows * (len(args.selected) if args.selected is not None else args.segments),
                       "same_file_repeated": True, "manifest_bound": args.bind_manifest, "results": results,
                       "peak_rss_raw": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
                       "peak_rss_units": "bytes on macOS, KiB on Linux",
