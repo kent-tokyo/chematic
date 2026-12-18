@@ -26,10 +26,14 @@ threshold uses symmetry-aware RMSD. The same seed gives repeatable results in
 the same environment, independent of the worker count. The command caps input
 at 16 MiB, 1,000 molecules and 2,000 total attempts; output is capped at 64 MiB.
 
-Symmetry-aware ensemble pruning fails explicitly for a molecule when an exact
-search exceeds 10,000 mappings, 1,000,000 atom-mapping entries, or 1,000,000
-VF2 visits. The effective mapping limit is reduced for large molecules, and the
-search may hold one additional mapping to detect truncation. Other batch entries
+Symmetry-aware ensemble pruning first attempts to enumerate exact mappings
+within 10,000 mappings, 1,000,000 atom-mapping entries, and 1,000,000 VF2
+visits. If that search exceeds a limit, a bounded streaming search can still
+prune a candidate when it finds a valid mapping below the threshold. The
+reported RMSD in this path is a witness, not necessarily the global minimum.
+If the streaming search cannot decide within its limits, the molecule fails
+explicitly; no truncated search is treated as proof of uniqueness. The
+effective mapping limit is reduced for large molecules. Other batch entries
 are still processed. The limit avoids accepting an incomplete symmetry search;
 it does not bound all embedding, force-field, or legacy RMSD operations. To
 run such a molecule with this CLI, `--prune-rms 0` disables pruning. Python and

@@ -11,6 +11,9 @@ use chematic_smarts::{
 use crate::align::align_coords;
 use crate::coords::Coords3D;
 
+#[path = "conformer/symmetry_witness.rs"]
+mod symmetry_witness;
+
 // ---------------------------------------------------------------------------
 // Error type
 // ---------------------------------------------------------------------------
@@ -1370,6 +1373,31 @@ mod tests {
         assert!(
             ens.is_duplicate_symmetric(&swapped, 0.05),
             "symmetric RMSD should treat the swap as a duplicate (automorphism-only difference)"
+        );
+        let witness = ens
+            .find_duplicate_symmetry_witness(&swapped, 0.05, 10_000, 1_000_000)
+            .unwrap();
+        assert!(witness.is_some_and(|(index, rmsd)| index == 0 && rmsd < 0.05));
+        assert!(
+            ens.find_duplicate_symmetry_witness(&swapped, 0.05, 0, 1_000_000)
+                .is_err()
+        );
+        let mut far = swapped.clone();
+        for i in 0..n {
+            let p = far.get(AtomIdx(i as u32));
+            far.set(
+                AtomIdx(i as u32),
+                Point3 {
+                    x: p.x * 10.0,
+                    y: p.y * 10.0,
+                    z: p.z * 10.0,
+                },
+            );
+        }
+        assert!(
+            ens.find_duplicate_symmetry_witness(&far, 0.05, 10_000, 1_000_000)
+                .unwrap()
+                .is_none()
         );
     }
 

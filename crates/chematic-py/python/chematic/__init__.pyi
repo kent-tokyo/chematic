@@ -8901,8 +8901,8 @@ def ipc_exact(mol: Mol) -> Optional[tuple[float, float]]:
 
 
 class EnsembleV2Config:
-    """Ensemble options. Symmetry-aware pruning fails explicitly when its
-    exact mapping search exceeds resource limits. Set
+    """Ensemble options. Symmetry-aware pruning fails explicitly when it
+    cannot decide a comparison within the search limits. Set
     ``use_symmetric_rmsd_pruning=False`` for fixed-index RMSD, or set
     ``rmsd_threshold=0`` to disable pruning; these change the selection rule.
     """
