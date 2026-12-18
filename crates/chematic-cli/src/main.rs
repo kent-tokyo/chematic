@@ -9,6 +9,7 @@ use std::path::PathBuf;
 
 mod checked_cli;
 mod conversion_format;
+mod conformer_batch_cli;
 mod dispatch;
 mod format_record;
 mod fract;
@@ -88,6 +89,8 @@ enum Command {
     TrajectoryXtcToExtxyz(trajectory_cli::Options),
     /// Convert XTC / TRR / DCD to or from frame JSON (Å, Å/ps, kJ/(mol Å), ps).
     TrajectoryConvert(trajectory_json::Options),
+    /// Generate 3D conformer ensembles from a JSON array of SMILES.
+    ConformerBatch(conformer_batch_cli::Options),
     /// Validate every record of an SDF file; exit 1 if any record is rejected.
     Validate(sdf_validate_cli::ValidateArgs),
     /// Inspect or rewrite one bounded format-specific record without graph projection.

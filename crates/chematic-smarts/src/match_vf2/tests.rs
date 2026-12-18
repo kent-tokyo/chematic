@@ -569,6 +569,58 @@ fn prepared_query_visits_the_same_embeddings() {
 }
 
 #[test]
+fn pruned_visitor_respects_partial_filter_and_budget() {
+    let query = parse_smarts("C~C").unwrap();
+    let mol = parse("CCC").unwrap();
+    let config = MatchConfig::default();
+    let mut all = Vec::new();
+    let plain = for_each_embedding_until(&query, &mol, &config, |m| {
+        all.push(m.to_vec());
+        true
+    });
+    let mut same = Vec::new();
+    let unfiltered = for_each_embedding_until_pruned(
+        &query,
+        &mol,
+        &config,
+        |_, _| true,
+        |m| {
+            same.push(m.to_vec());
+            true
+        },
+    );
+    assert_eq!((all.clone(), plain), (same, unfiltered));
+    let mut restricted = Vec::new();
+    let exhausted = for_each_embedding_until_pruned(
+        &query,
+        &mol,
+        &config,
+        |m, _| m[0] == u32::MAX || m[0] == 0,
+        |m| {
+            restricted.push(m.to_vec());
+            true
+        },
+    );
+    assert!(!exhausted);
+    assert!(!restricted.is_empty());
+    assert_eq!(
+        restricted,
+        all.into_iter().filter(|m| m[0] == 0).collect::<Vec<_>>()
+    );
+    let budget = MatchConfig {
+        max_visit_budget: Some(1),
+        ..config
+    };
+    assert!(for_each_embedding_until_pruned(
+        &query,
+        &mol,
+        &budget,
+        |_, _| true,
+        |_| true
+    ));
+}
+
+#[test]
 fn single_atom_threshold_matches_full_unique_search() {
     for pattern in [
         "[!#6;!#1;!H0]",

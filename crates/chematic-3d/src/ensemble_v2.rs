@@ -125,7 +125,11 @@ pub struct EnsembleV2Config {
     /// When `true` (default), duplicate-checking uses
     /// [`crate::conformer::rmsd_symmetric`] (automorphism-aware — correct on
     /// molecules with interchangeable substituents, e.g. `-CF3`, at the cost
-    /// of enumerating automorphisms per comparison). When `false`, uses the
+    /// of enumerating automorphisms per comparison). The ensemble rejects
+    /// searches that exceed [`MAX_ENSEMBLE_SYMMETRY_MAPPINGS`] or
+    /// [`MAX_ENSEMBLE_SYMMETRY_VISITS`] use a bounded witness search. It
+    /// rejects a candidate only with a valid below-threshold mapping and
+    /// returns an error if it cannot decide within the budget. When `false`, uses the
     /// cheaper plain Kabsch RMSD ([`ConformerEnsemble::is_duplicate`]),
     /// which can treat truly-identical conformers as distinct on such
     /// molecules.
@@ -172,6 +176,47 @@ pub enum EnsembleV2ConfigError {
     /// finite value — never `NaN`, infinite, or negative. Carries the
     /// rejected value.
     InvalidRmsdThreshold(f64),
+    /// Exhaustive symmetry-aware pruning exceeded a search resource limit.
+    SymmetrySearchLimitExceeded {
+        max_mappings: usize,
+        max_visits: u64,
+    },
+    /// A requested streaming-search budget is zero or exceeds the hard cap.
+    InvalidSymmetrySearchBudget,
+}
+
+/// Maximum number of automorphisms enumerated for exact ensemble pruning.
+pub const MAX_ENSEMBLE_SYMMETRY_MAPPINGS: usize = 10_000;
+/// Maximum atom-to-atom mapping entries retained by the symmetry preflight.
+pub const MAX_ENSEMBLE_SYMMETRY_MAPPING_ENTRIES: usize = 1_000_000;
+/// Maximum VF2 state visits in the ensemble symmetry preflight.
+pub const MAX_ENSEMBLE_SYMMETRY_VISITS: u64 = 1_000_000;
+
+/// Per-comparison budget for the streaming witness search. Cached mapping
+/// allocation retains its separate fixed limits. Larger budgets can make a
+/// single comparison substantially slower; no total wall-time limit is implied.
+#[derive(Debug, Clone, Copy)]
+pub struct SymmetrySearchBudget {
+    pub max_mappings: usize,
+    pub max_visits: u64,
+}
+impl Default for SymmetrySearchBudget {
+    fn default() -> Self {
+        Self {
+            max_mappings: MAX_ENSEMBLE_SYMMETRY_MAPPINGS,
+            max_visits: MAX_ENSEMBLE_SYMMETRY_VISITS,
+        }
+    }
+}
+impl SymmetrySearchBudget {
+    pub fn validate(self) -> Result<Self, EnsembleV2ConfigError> {
+        if !(1..=1_000_000).contains(&self.max_mappings)
+            || !(1..=100_000_000).contains(&self.max_visits)
+        {
+            return Err(EnsembleV2ConfigError::InvalidSymmetrySearchBudget);
+        }
+        Ok(self)
+    }
 }
 
 impl std::fmt::Display for EnsembleV2ConfigError {
@@ -183,6 +228,17 @@ impl std::fmt::Display for EnsembleV2ConfigError {
                     "rmsd_threshold must be 0.0 or a positive finite value, got {v}"
                 )
             }
+            EnsembleV2ConfigError::SymmetrySearchLimitExceeded {
+                max_mappings,
+                max_visits,
+            } => write!(
+                f,
+                "symmetry-aware pruning exceeded its search limit ({max_mappings} mappings or {max_visits} visits); disable symmetric pruning or pruning explicitly"
+            ),
+            EnsembleV2ConfigError::InvalidSymmetrySearchBudget => write!(
+                f,
+                "symmetry budget must be 1..=1000000 mappings and 1..=100000000 visits"
+            ),
         }
     }
 }
@@ -220,7 +276,9 @@ pub enum ConformerDisposition {
     PrunedAsDuplicate {
         /// `attempt_index` of the kept conformer this one duplicated.
         representative_attempt_index: usize,
-        /// The RMSD (Å) that triggered pruning — always `< rmsd_threshold`.
+        /// RMSD (Å) of the symmetry mapping that triggered pruning, always
+        /// `< rmsd_threshold`. On the bounded witness path it need not be
+        /// the minimum RMSD over all mappings.
         rmsd: f64,
         /// Whether symmetric (automorphism-aware) or plain Kabsch RMSD was
         /// used for this comparison (`config.use_symmetric_rmsd_pruning`).
@@ -300,10 +358,10 @@ pub struct EnsembleV2Result {
 /// `actual_force_field_used` group (see the module docs for why generation
 /// and selection are strictly separate phases).
 ///
-/// Returns `Err(EnsembleV2ConfigError)` only for a config that can never
-/// succeed regardless of `mol` or how many attempts run (currently: an
-/// invalid `rmsd_threshold`) — never for a per-molecule outcome, which is
-/// always a `EnsembleV2Result` with per-attempt detail in `attempts`.
+/// Returns `Err(EnsembleV2ConfigError)` for invalid configuration or when
+/// symmetry-aware selection cannot decide within its search budget. On a
+/// budget error the partially generated ensemble is not returned. Individual
+/// generation failures otherwise remain recorded in `attempts`.
 ///
 /// `count == 0` returns an empty, `Completed` ensemble with zero attempts
 /// immediately, matching
@@ -313,7 +371,16 @@ pub fn embed_ensemble_v2(
     mol: &Molecule,
     config: &EnsembleV2Config,
 ) -> Result<EnsembleV2Result, EnsembleV2ConfigError> {
-    embed_ensemble_v2_impl(mol, config, false)
+    embed_ensemble_v2_impl(mol, config, false, SymmetrySearchBudget::default())
+}
+
+/// Generate an ensemble with an explicit per-comparison symmetry budget.
+pub fn embed_ensemble_v2_with_symmetry_budget(
+    mol: &Molecule,
+    config: &EnsembleV2Config,
+    budget: SymmetrySearchBudget,
+) -> Result<EnsembleV2Result, EnsembleV2ConfigError> {
+    embed_ensemble_v2_impl(mol, config, false, budget)
 }
 
 /// Generate a conformer ensemble with independent attempts executed in
@@ -330,14 +397,25 @@ pub fn embed_ensemble_v2_parallel(
     mol: &Molecule,
     config: &EnsembleV2Config,
 ) -> Result<EnsembleV2Result, EnsembleV2ConfigError> {
-    embed_ensemble_v2_impl(mol, config, true)
+    embed_ensemble_v2_impl(mol, config, true, SymmetrySearchBudget::default())
+}
+
+/// Parallel attempt generation with an explicit per-comparison symmetry budget.
+pub fn embed_ensemble_v2_parallel_with_symmetry_budget(
+    mol: &Molecule,
+    config: &EnsembleV2Config,
+    budget: SymmetrySearchBudget,
+) -> Result<EnsembleV2Result, EnsembleV2ConfigError> {
+    embed_ensemble_v2_impl(mol, config, true, budget)
 }
 
 fn embed_ensemble_v2_impl(
     mol: &Molecule,
     config: &EnsembleV2Config,
     parallel: bool,
+    budget: SymmetrySearchBudget,
 ) -> Result<EnsembleV2Result, EnsembleV2ConfigError> {
+    let budget = budget.validate()?;
     let valid_rmsd_threshold = config.rmsd_threshold == 0.0
         || (config.rmsd_threshold.is_finite() && config.rmsd_threshold > 0.0);
     if !valid_rmsd_threshold {
@@ -368,12 +446,38 @@ fn embed_ensemble_v2_impl(
     // greedily dedup WITHIN each group only.
     // -----------------------------------------------------------------
     let successes: Vec<&RawSuccess> = raw.iter().filter_map(|(_, o)| o.as_ref().ok()).collect();
+    let same_group_pair = successes.iter().enumerate().any(|(i, first)| {
+        successes[i + 1..]
+            .iter()
+            .any(|other| first.actual_force_field_used == other.actual_force_field_used)
+    });
+    let mappings =
+        if config.rmsd_threshold > 0.0 && config.use_symmetric_rmsd_pruning && same_group_pair {
+            let mapping_limit = MAX_ENSEMBLE_SYMMETRY_MAPPINGS
+                .min(MAX_ENSEMBLE_SYMMETRY_MAPPING_ENTRIES / mol.atom_count().max(1));
+            if mapping_limit == 0 {
+                return Err(EnsembleV2ConfigError::SymmetrySearchLimitExceeded {
+                    max_mappings: mapping_limit,
+                    max_visits: MAX_ENSEMBLE_SYMMETRY_VISITS,
+                });
+            }
+            crate::conformer::bounded_symmetry_mappings(
+                mol,
+                mapping_limit,
+                MAX_ENSEMBLE_SYMMETRY_VISITS,
+            )
+            .ok()
+        } else {
+            None
+        };
     let selection = select_ensemble(
         mol,
         &successes,
         config.rmsd_threshold,
         config.use_symmetric_rmsd_pruning,
-    );
+        mappings.as_deref(),
+        budget,
+    )?;
 
     let mut dispositions = selection.dispositions;
     let attempts = raw
@@ -483,6 +587,29 @@ struct SelectionResult {
     mixed_force_field: bool,
 }
 
+fn group_duplicate(
+    group: &ConformerEnsemble,
+    coords: &Coords3D,
+    threshold: f64,
+    symmetric: bool,
+    mappings: Option<&[Vec<chematic_core::AtomIdx>]>,
+    budget: SymmetrySearchBudget,
+) -> Result<Option<(usize, f64)>, EnsembleV2ConfigError> {
+    if !symmetric {
+        return Ok(group.find_duplicate(coords, threshold));
+    }
+    if let Some(mappings) = mappings {
+        return Ok(group.find_duplicate_with_mappings(coords, threshold, mappings));
+    }
+    let mapping_limit = budget.max_mappings;
+    group
+        .find_duplicate_symmetry_witness(coords, threshold, mapping_limit, budget.max_visits)
+        .map_err(|_| EnsembleV2ConfigError::SymmetrySearchLimitExceeded {
+            max_mappings: mapping_limit,
+            max_visits: budget.max_visits,
+        })
+}
+
 /// Phase 2 in isolation: group `successes` by `actual_force_field_used`
 /// (first-seen order), sort each group by ascending energy (attempts with no
 /// usable energy last, tie-broken by `attempt_index`), then greedily dedup
@@ -497,7 +624,9 @@ fn select_ensemble(
     successes: &[&RawSuccess],
     rmsd_threshold: f64,
     use_symmetric_rmsd_pruning: bool,
-) -> SelectionResult {
+    mappings: Option<&[Vec<chematic_core::AtomIdx>]>,
+    budget: SymmetrySearchBudget,
+) -> Result<SelectionResult, EnsembleV2ConfigError> {
     let mut group_order: Vec<ForceFieldPolicy> = Vec::new();
     for s in successes {
         if !group_order.contains(&s.actual_force_field_used) {
@@ -537,11 +666,14 @@ fn select_ensemble(
         let mut group_attempt_indices: Vec<usize> = Vec::new();
 
         for candidate in candidates {
-            let dup = if use_symmetric_rmsd_pruning {
-                group_scratch.find_duplicate_symmetric(&candidate.coords, rmsd_threshold)
-            } else {
-                group_scratch.find_duplicate(&candidate.coords, rmsd_threshold)
-            };
+            let dup = group_duplicate(
+                &group_scratch,
+                &candidate.coords,
+                rmsd_threshold,
+                use_symmetric_rmsd_pruning,
+                mappings,
+                budget,
+            )?;
 
             match dup {
                 Some((existing_idx, rmsd)) => {
@@ -588,11 +720,11 @@ fn select_ensemble(
         seen.len() > 1
     };
 
-    SelectionResult {
+    Ok(SelectionResult {
         ensemble,
         dispositions,
         mixed_force_field,
-    }
+    })
 }
 
 #[cfg(test)]
@@ -624,6 +756,82 @@ mod tests {
         assert!(!result.mixed_force_field);
         assert_eq!(result.termination, EnsembleTermination::Completed);
         assert_eq!(result.requested_count, 0);
+    }
+
+    #[test]
+    fn high_symmetry_uses_witness_and_limits_uncertain_searches() {
+        let mol = chematic_chem::add_hydrogens(&parse("CC(C)(C)c1cc(O)c(C(C)(C)C)cc1O").unwrap());
+        let mut config = config_none(2, 42);
+        config.rmsd_threshold = 1e6;
+        let result = embed_ensemble_v2(&mol, &config).unwrap();
+        assert_eq!(result.ensemble.conformer_count(), 1);
+        let coords = result.ensemble.get_conformer(0).unwrap();
+        assert!(
+            result
+                .ensemble
+                .find_duplicate_symmetry_witness(coords, 1.0, 10_000, 1)
+                .unwrap()
+                .is_some()
+        );
+        let mut far = coords.clone();
+        let atom = AtomIdx(0);
+        let mut point = far.get(atom);
+        point.x += 100.0;
+        far.set(atom, point);
+        assert!(
+            result
+                .ensemble
+                .find_duplicate_symmetry_witness(&far, 0.1, 10_000, 1)
+                .is_err()
+        );
+        let witness = result
+            .ensemble
+            .find_duplicate_symmetry_witness(coords, 1.0, 10_000, 1_000_000)
+            .unwrap();
+        assert!(witness.is_some_and(|(_, rmsd)| rmsd < 1.0));
+    }
+
+    #[test]
+    fn explicit_symmetry_budget_is_validated_and_used() {
+        let mol = chematic_chem::add_hydrogens(&parse("CC(C)(C)c1cc(O)c(C(C)(C)C)cc1O").unwrap());
+        let mut config = config_none(2, 42);
+        config.rmsd_threshold = 1e6;
+        let tiny = SymmetrySearchBudget {
+            max_mappings: 1,
+            max_visits: 1,
+        };
+        assert!(embed_ensemble_v2_with_symmetry_budget(&mol, &config, tiny).is_ok());
+        assert!(
+            embed_ensemble_v2_with_symmetry_budget(&mol, &config, SymmetrySearchBudget::default())
+                .is_ok()
+        );
+        let invalid = SymmetrySearchBudget {
+            max_mappings: 0,
+            max_visits: 1,
+        };
+        assert!(matches!(
+            embed_ensemble_v2_with_symmetry_budget(&mol, &config, invalid),
+            Err(EnsembleV2ConfigError::InvalidSymmetrySearchBudget)
+        ));
+    }
+
+    #[test]
+    fn bounded_symmetry_fails_on_visit_exhaustion_and_matches_exact_result() {
+        let mol = chematic_chem::add_hydrogens(&parse("CCO").unwrap());
+        assert!(crate::conformer::bounded_symmetry_mappings(&mol, 10_000, 1).is_err());
+        let mappings =
+            crate::conformer::bounded_symmetry_mappings(&mol, 10_000, 1_000_000).unwrap();
+        let mut cached = config_none(4, 99);
+        cached.rmsd_threshold = 0.5;
+        let result = embed_ensemble_v2(&mol, &cached).unwrap();
+        let conformers = &result.ensemble;
+        for i in 0..conformers.conformer_count() {
+            let coords = conformers.get_conformer(i).unwrap();
+            assert_eq!(
+                conformers.find_duplicate_with_mappings(coords, 0.5, &mappings),
+                conformers.find_duplicate_symmetric(coords, 0.5)
+            );
+        }
     }
 
     #[test]
@@ -903,7 +1111,15 @@ mod tests {
         };
         let successes = [&high_energy, &low_energy];
 
-        let selection = select_ensemble(&mol, &successes, 1.0, true);
+        let selection = select_ensemble(
+            &mol,
+            &successes,
+            1.0,
+            true,
+            None,
+            SymmetrySearchBudget::default(),
+        )
+        .unwrap();
         assert_eq!(
             selection.ensemble.conformer_count(),
             1,
@@ -952,7 +1168,15 @@ mod tests {
         };
         let successes = [&uff_fallback, &mmff94];
 
-        let selection = select_ensemble(&mol, &successes, 1.0, true);
+        let selection = select_ensemble(
+            &mol,
+            &successes,
+            1.0,
+            true,
+            None,
+            SymmetrySearchBudget::default(),
+        )
+        .unwrap();
         assert_eq!(
             selection.ensemble.conformer_count(),
             2,
@@ -988,7 +1212,15 @@ mod tests {
         };
         let successes = [&representative, &duplicate];
 
-        let selection = select_ensemble(&mol, &successes, 1.0, false); // plain Kabsch this time
+        let selection = select_ensemble(
+            &mol,
+            &successes,
+            1.0,
+            false,
+            None,
+            SymmetrySearchBudget::default(),
+        )
+        .unwrap(); // plain Kabsch this time
         match &selection.dispositions[&1] {
             ConformerDisposition::PrunedAsDuplicate {
                 representative_attempt_index,
@@ -1024,7 +1256,15 @@ mod tests {
             fallback_reason: None,
         };
         let successes = [&a, &b];
-        let selection = select_ensemble(&mol, &successes, 1.0, true);
+        let selection = select_ensemble(
+            &mol,
+            &successes,
+            1.0,
+            true,
+            None,
+            SymmetrySearchBudget::default(),
+        )
+        .unwrap();
         assert_eq!(selection.ensemble.conformer_count(), 2);
         assert!(matches!(
             selection.dispositions[&0],
@@ -1054,7 +1294,15 @@ mod tests {
             fallback_reason: None,
         };
         let successes = [&first, &second];
-        let selection = select_ensemble(&mol, &successes, 1.0, true);
+        let selection = select_ensemble(
+            &mol,
+            &successes,
+            1.0,
+            true,
+            None,
+            SymmetrySearchBudget::default(),
+        )
+        .unwrap();
         assert_eq!(selection.ensemble.conformer_count(), 2);
         // Both kept (distinct geometry); order among them is attempt order
         // since neither has energy.

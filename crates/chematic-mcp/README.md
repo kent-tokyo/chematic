@@ -101,7 +101,7 @@ curl -s http://127.0.0.1:3000/mcp \
 | Filters | `pains_check`, `brenk_check` |
 | ADMET | `admet_profile`, `boiled_egg` |
 | Search | `ecfp4`, `tanimoto`, `smarts_match`, `explain_smarts`, `compare_smarts`, `find_mcs`, `find_mcs_checked` |
-| 3D | `generate_3d` |
+| 3D | `generate_3d`, `generate_3d_batch` |
 | Trajectories | `convert_trajectory` |
 | Reactions | `retrosynthesis` |
 | Formats and LLM context | `smiles_to_moljson`, `moljson_to_smiles`, `representation_router`, `molecule_context_pack` |
@@ -126,6 +126,17 @@ oriented matrix. `trr_double: true` requests double-precision TRR output.
 Inputs and outputs are limited to 200,000 decoded bytes, 2,048 atoms and 128
 frames. This tool processes supplied bytes locally and does not open file paths
 or contact a network service.
+
+`generate_3d_batch` accepts an array of 1–16 SMILES and optional `conformers`
+(1–10, default 1), `threads` (1–4), `seed`, `prune_rms`, `add_hydrogens`, and
+`optimize` (`none`, `mmff94`, `uff`, or `mmff94_uff_fallback`). It returns
+ordered per-input outcomes, atom symbols, coordinates in Å and per-attempt
+force-field, energy and pruning diagnostics. Parse or size failures affect only
+their input; `no_conformers` means no attempt produced a retained structure.
+The tool checks at most 128 atoms before and 256 atoms after adding hydrogens.
+Results above 300,000 serialized bytes return an output-limit error; request a
+smaller batch. The batch runs locally and does not call a remote service. A
+fixed seed is reproducible on the same environment across worker counts.
 
 ## Network and privacy
 

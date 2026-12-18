@@ -245,3 +245,14 @@ def test_batch_matches_serial_and_checks_threads():
         chematic.conformer_ensemble_batch_v2(mols, config, threads=0)
     errors = chematic.conformer_ensemble_batch_v2(mols, _config(rmsd_threshold=-1), threads=2)
     assert all("error" in item for item in errors)
+
+
+def test_smiles_batch_preserves_errors_and_atom_order():
+    config = _config(count=1, base_seed=42)
+    rows = chematic.conformer_ensemble_smiles_batch_v2(['CCO', 'C1CC', 'O'], config, threads=2)
+    assert len(rows) == 3
+    assert rows[0]['atom_symbols'] == ['C', 'C', 'O', 'H', 'H', 'H', 'H', 'H', 'H']
+    assert rows[0]['result']['conformers']
+    assert rows[1]['stage'] == 'parse' and rows[1]['error']
+    assert rows[2]['atom_symbols'] == ['O', 'H', 'H']
+    assert rows[2]['result']['conformers']
