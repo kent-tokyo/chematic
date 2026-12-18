@@ -226,3 +226,22 @@ reported counts describe the executed path, not estimated disk or memory I/O.
 Results have the same inclusive threshold and stable-ID tie order as the
 ordinary dynamic search. Zero `k` or an invalid threshold produces no work
 and zero counts.
+
+## Independent segments and an ordered manifest
+
+`PreparedFingerprintIndex::write_portable_snapshot_range` writes a half-open
+range as an independent CHFPIDX2 stream without cloning its fingerprints.
+The caller chooses non-overlapping ranges, preserves their order and atomically
+publishes the segment files. Segment-local IDs begin at zero; concatenating
+the ranges in input order restores the original IDs.
+
+Rust's `disk_segmented::manifest::build_segment_manifest` verifies the segments
+and records their byte lengths, entry counts and SHA-256 digests in order.
+`scan_manifest_files` checks each supplied file against this manifest while
+scanning and withholds all results if any file, count or ordering differs.
+The manifest implements serde serialization. Keep it in trusted storage: its
+hashes detect accidental corruption and replacement, but they are not
+signatures and do not authenticate a manifest supplied by an attacker.
+Building and searching read every segment; this is not memory-mapped or a
+partial-file search. Publication and source-to-ID mapping remain the caller's
+responsibility.

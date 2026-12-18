@@ -577,6 +577,24 @@ impl PreparedFingerprintIndex {
         write_portable_snapshot_parts(out, self.fp_type, self.len(), self.fingerprints.iter())
     }
 
+    /// Write a half-open range as an independent CHFPIDX2 segment without
+    /// cloning fingerprints. Segment-local IDs start at zero; a caller must
+    /// retain segment order to reconstruct original IDs. Invalid ranges fail
+    /// before writing, while an I/O failure may leave partial output.
+    pub fn write_portable_snapshot_range<W: Write>(
+        &self,
+        range: std::ops::Range<usize>,
+        out: W,
+    ) -> io::Result<()> {
+        let slice = self.fingerprints.get(range).ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "fingerprint range outside index",
+            )
+        })?;
+        write_portable_snapshot_parts(out, self.fp_type, slice.len(), slice.iter())
+    }
+
     /// Write a snapshot to a temporary file in the destination directory and
     /// atomically replace the destination once writing and file sync succeed.
     /// The parent directory is not synced; callers needing crash durability

@@ -15,6 +15,9 @@ use crate::bitvec::BitVec2048;
 use crate::search::FpType;
 use crate::snapshot_scan::{SnapshotScanOptions, scan_snapshot_batch};
 
+#[path = "segmented_manifest.rs"]
+pub mod manifest;
+
 /// Caller-controlled bounds for a segmented scan.
 #[derive(Debug, Clone, Copy)]
 pub struct SegmentedScanOptions {
