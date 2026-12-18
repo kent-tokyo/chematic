@@ -18,7 +18,7 @@ pub struct ElementProperties {
     pub category: &'static str,
     /// Pauling electronegativity, if supplied.
     pub electronegativity: Option<f64>,
-    /// Atomic radius in picometres, if supplied.
+    /// Van der Waals radius in picometres, if supplied.
     pub atomic_radius_pm: Option<f64>,
     /// First ionization energy in electronvolts, if supplied.
     pub ionization_energy_ev: Option<f64>,
@@ -28,7 +28,7 @@ pub struct ElementProperties {
     pub melting_point_k: Option<f64>,
     /// Boiling point in kelvin, if supplied.
     pub boiling_point_k: Option<f64>,
-    /// Density in grams per cubic centimetre, if supplied.
+    /// Density in grams per cubic centimetre at 0 °C and 1 atm, if supplied.
     pub density_g_cm3: Option<f64>,
 }
 
