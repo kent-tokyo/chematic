@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 use chematic_mol::{GridError, VolumetricGrid};
 mod classic_table;
+pub mod electrostatic;
 pub mod mesh;
 
 #[derive(Debug)]
