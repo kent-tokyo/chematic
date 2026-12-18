@@ -353,3 +353,10 @@ pub fn conformer_ensemble_batch_v2<'py>(
         })
         .collect()
 }
+
+/// Register ensemble configuration and batch functions.
+pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PyEnsembleV2Config>()?;
+    module.add_function(wrap_pyfunction!(conformer_ensemble_batch_v2, module)?)?;
+    Ok(())
+}
