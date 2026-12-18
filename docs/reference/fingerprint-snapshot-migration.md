@@ -173,3 +173,11 @@ These operations apply to raw CHFPIDX1 files, not Python envelopes. Receipt
 creation recomputes every fingerprint once. `receipt.json` is created without
 overwriting an existing file; it must be protected after creation. A CHFPIDX2
 migration remains the appropriate option when Python metadata must be retained.
+
+The CHFPIDX2 algorithm epoch is guarded by
+`crates/chematic-fp/tests/snapshot_epoch_139.rs`. It compares all seven
+profile bit streams for a small fixture against hashes produced by the public
+1.3.9 wheel. If a change affects fingerprints, review the compatibility contract
+and assign an appropriate new epoch; do not treat updating the fixture hash as
+proof of backward compatibility. The fixture is a regression guard, not an
+exhaustive equivalence proof.
