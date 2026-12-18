@@ -5551,7 +5551,8 @@ def from_rxn_file(text: str) -> str:
     ...
 
 def to_rxn_file(reaction_smiles: str, v3000: bool = False) -> str:
-    """Convert a reaction SMILES string to MDL RXN V2000 (default) or V3000.
+    """Convert a reaction SMILES string to MDL RXN V2000 or V3000.
+    By default, use V2000 unless a reactant or product map exceeds 999.
 
     With ``v3000=True`` the input may be reaction CXSMILES with enhanced
     stereo atom groups. Agents go to an ``AGENT`` section, and stereo is kept

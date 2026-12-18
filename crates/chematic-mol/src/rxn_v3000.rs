@@ -250,7 +250,7 @@ fn append_section(out: &mut String, name: &str, mols: &[Molecule]) {
 
 /// Write a [`Reaction`] as an MDL RXN V3000 string.
 ///
-/// Unlike [`crate::write_rxn_file`] (V2000), agents are written to an
+/// In V3000, agents are written to an
 /// `AGENT` section, and every component keeps its stereo: tetrahedral
 /// centres as wedge/hash bonds on generated 2D coordinates, double bonds by
 /// geometry, and enhanced stereo groups as V3000 collections.

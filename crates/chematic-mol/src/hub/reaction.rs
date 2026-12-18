@@ -196,6 +196,81 @@ pub(super) fn reactions(all: &[HubStructure]) -> Result<Vec<Reaction<'_>>, Strin
     Ok(out.into_iter().map(|(_, r)| r).collect())
 }
 
+pub(super) fn has_reaction_tags(all: &[HubStructure]) -> bool {
+    all.iter()
+        .any(|s| s.property("reaction").is_some() && s.property("reaction_role").is_some())
+}
+
+/// Write one reaction with its components placed around a horizontal arrow.
+pub(super) fn write_cdxml(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
+    let grouped = reactions(all)?;
+    let [reaction] = grouped.as_slice() else {
+        return Err(format!(
+            "CDXML export holds one reaction, got {}",
+            grouped.len()
+        ));
+    };
+    if all.len() > crate::reaction_cdxml::MAX_REACTION_CDXML_COMPONENTS {
+        return Err("CDXML export supports at most 32 reaction components".into());
+    }
+    let graphs = |structures: &[&HubStructure]| {
+        structures
+            .iter()
+            .map(|s| super::graph::graph(s, o).map(|mol| mol.into_owned()))
+            .collect::<Result<Vec<_>, _>>()
+    };
+    let graphs = chematic_rxn::Reaction {
+        reactants: graphs(&reaction.parts[0])?,
+        agents: graphs(&reaction.parts[1])?,
+        products: graphs(&reaction.parts[2])?,
+    };
+    crate::reaction_cdxml::validate_graphs(&graphs).map_err(|e| e.to_string())?;
+
+    let mut coordinates = Vec::with_capacity(all.len());
+    let mut place =
+        |structures: &[&HubStructure], molecules: &[Molecule], start: f64, above: bool| {
+            // The hub coordinates use Å and y up. The reaction writer uses
+            // a 30 point bond length and y down.
+            const POINTS_PER_ANGSTROM: f64 = 30.0 / 1.5;
+            const GAP: f64 = 30.0;
+            let mut next = start;
+            for (structure, molecule) in structures.iter().zip(molecules) {
+                let (points, _) = super::graph::positions_or_layout(structure, molecule)?;
+                let mut left = f64::INFINITY;
+                let mut right = f64::NEG_INFINITY;
+                let mut top = f64::INFINITY;
+                let mut bottom = f64::NEG_INFINITY;
+                for &[x, y, _] in &points {
+                    left = left.min(x);
+                    right = right.max(x);
+                    top = top.min(y);
+                    bottom = bottom.max(y);
+                }
+                let center_y = if above { top } else { (top + bottom) / 2.0 };
+                let offset_y = if above { -GAP } else { 0.0 };
+                coordinates.push(
+                    points
+                        .iter()
+                        .map(|&[x, y, _]| {
+                            [
+                                next + (x - left) * POINTS_PER_ANGSTROM,
+                                offset_y + (center_y - y) * POINTS_PER_ANGSTROM,
+                            ]
+                        })
+                        .collect(),
+                );
+                next += (right - left) * POINTS_PER_ANGSTROM + GAP;
+            }
+            Ok::<_, String>(next)
+        };
+    let tail = place(&reaction.parts[0], &graphs.reactants, 0.0, false)?;
+    let after_agents = place(&reaction.parts[1], &graphs.agents, tail, true)?;
+    let head = after_agents.max(tail + 60.0);
+    place(&reaction.parts[2], &graphs.products, head + 30.0, false)?;
+    crate::write_reaction_cdxml_checked(&graphs, &coordinates, [[tail, 0.0], [head, 0.0]])
+        .map_err(|e| e.to_string())
+}
+
 pub(super) fn write_rsmi(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
     let mut out = String::new();
     for r in reactions(all)? {

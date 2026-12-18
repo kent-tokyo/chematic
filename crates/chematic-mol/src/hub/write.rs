@@ -38,6 +38,7 @@ pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<St
             let (p, _) = positions_or_layout(s, &m)?;
             Ok(crate::write_cjson(&m, &tuples3(&p)))
         }),
+        "cdxml" if super::reaction::has_reaction_tags(all) => super::reaction::write_cdxml(all, o),
         "cdxml" => single(all, "cdxml", |s| {
             let (m, p) = chemdraw(s, &*graph(s, o)?)?;
             // Å, y up -> CDXML points (14.4 pt bonds for 1.5 Å), y down.
@@ -45,6 +46,9 @@ pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<St
             let pts: Vec<(f64, f64)> = p.iter().map(|q| (q.0 * k, -q.1 * k)).collect();
             Ok(crate::write_cdxml(&m, &pts))
         }),
+        "cdx" if super::reaction::has_reaction_tags(all) => {
+            Err("CDX reaction export is unsupported; use CDXML".into())
+        }
         "cdx" => {
             let cdxml = write("cdxml", all, o)?;
             Ok(super::cdx::base64_encode(&super::cdx::from_cdxml(&cdxml)?))
