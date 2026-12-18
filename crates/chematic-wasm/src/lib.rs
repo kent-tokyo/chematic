@@ -736,6 +736,50 @@ impl MolHandle {
         Ok(format!("[{}]", items.join(",")))
     }
 
+    /// Approximate neutral isotope distribution as JSON. Coordinates are not
+    /// involved; `bin_width_da` and the three limits have the same meaning as
+    /// the Rust API. Probability accounting is an estimate, not a certified
+    /// per-peak bound. Browser work is capped at 10,000 retained peaks,
+    /// 100,000 intermediate products and 5,000,000 interactions.
+    pub fn isotope_distribution_approximate_json(
+        &self,
+        bin_width_da: f64,
+        max_discarded_probability: f64,
+        max_peaks: usize,
+        max_intermediate_peaks: usize,
+        max_interactions: usize,
+    ) -> Result<String, JsValue> {
+        if max_peaks > 10_000 || max_intermediate_peaks > 100_000 || max_interactions > 5_000_000 {
+            return Err(JsValue::from_str(
+                "isotope approximation: browser limit exceeded",
+            ));
+        }
+        let options = chematic_chem::ApproximateIsotopeOptions {
+            bin_width_da,
+            max_discarded_probability,
+            max_peaks,
+            max_intermediate_peaks,
+            max_interactions,
+        };
+        let result = chematic_chem::isotope_distribution_approximate(&self.inner, options)
+            .map_err(|e| JsValue::from_str(&format!("isotope approximation: {e}")))?;
+        let peaks: Vec<_> = result.peaks.iter().map(|p| serde_json::json!({
+            "mass_da":p.mass_da, "relative_intensity":p.relative_intensity, "probability":p.probability,
+        })).collect();
+        let out = serde_json::json!({"peaks":peaks,
+            "discarded_probability":result.discarded_probability,
+            "retained_probability":result.retained_probability,
+            "mass_error_bound_da":result.mass_error_bound_da,
+            "interactions":result.interactions})
+        .to_string();
+        if out.len() > WASM_MAX_OUTPUT_BYTES {
+            return Err(JsValue::from_str(
+                "isotope approximation: output limit exceeded",
+            ));
+        }
+        Ok(out)
+    }
+
     /// Randić connectivity index (χ₀).
     ///
     /// χ₀ = Σ 1/√(d_i × d_j) over all bonds, where d is heavy-atom degree.
