@@ -15,7 +15,9 @@ with tempfile.TemporaryDirectory() as d:
   path=Path(d)/f'{i}.idx';index.save_snapshot(path,portable=True)
   segments.append((path,len(chunk)))
  full=chematic.PreparedFingerprintIndex.from_smiles(all_rows,fp='ecfp4')
- scan=SegmentedMappedSnapshot(segments,version=chematic.__version__,profile=0)
+ unbound=SegmentedMappedSnapshot(segments,version=chematic.__version__,profile=0)
+ manifest=unbound.build_manifest()
+ scan=SegmentedMappedSnapshot.from_manifest([path for path,_ in segments],manifest,version=chematic.__version__,profile=0)
  comparisons=0
  for smi in rows[::400]:
   query=chematic.from_smiles(smi).ecfp4()
@@ -25,4 +27,4 @@ with tempfile.TemporaryDirectory() as d:
     expected=full.search_threshold(smi,threshold,k=limit)
     if actual!=expected: raise RuntimeError(f'mismatch {smi} {threshold} {limit}')
     comparisons+=1
- print(json.dumps({'source_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'molecules':len(rows),'input_rows':len(all_rows),'segments':len(chunks),'rejected':4,'queries':10,'thresholds':[0.0,0.5,0.7,1.0],'limits':[10,4004],'comparisons':comparisons,'mismatches':0,'elapsed_s':time.perf_counter()-t,'version':chematic.__version__}))
+ print(json.dumps({'source_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'molecules':len(rows),'input_rows':len(all_rows),'segments':len(chunks),'manifest_bound':True,'rejected':4,'queries':10,'thresholds':[0.0,0.5,0.7,1.0],'limits':[10,4004],'comparisons':comparisons,'mismatches':0,'elapsed_s':time.perf_counter()-t,'version':chematic.__version__}))

@@ -332,7 +332,23 @@ rows. Checking counts decodes Python envelope metadata a second time, subject
 to `max_metadata_bytes`, so temporary memory is proportional to that metadata.
 The private temporary copy requires enough disk for the largest segment and
 is made and verified on **every search**; this is not a direct zero-copy mmap.
-The supplied order and set of files are not an authenticated or atomic
-manifest: the caller must keep a consistent dataset generation. Checksums
-detect corruption but do not prove provenance. No throughput or memory
-claim is made for million-row segments until measured.
+By default, the supplied order and set of files are not bound together. To
+bind each ordered segment to its exact verified bytes, build a manifest while
+the dataset is frozen and keep that manifest in trusted storage:
+
+```python
+manifest = scanner.build_manifest()
+# Persist the manifest in trusted storage and provide paths in the same order.
+bound = SegmentedMappedSnapshot.from_manifest(
+    ["part-000.idx", "part-001.idx"], manifest, version="1.3.9", profile=0
+)
+hits = bound.search(query_fingerprint_bytes, threshold=0.7, limit=10)
+```
+
+The Python manifest records profile, original input-row counts, byte lengths
+and SHA-256 digests. Each search checks those identities against the private
+copies it actually scans; a mismatch aborts without partial results. This
+Python envelope manifest is distinct from the Rust raw-snapshot manifest.
+Neither is a signature or an atomic database snapshot: callers must protect
+the manifest and freeze the source dataset while creating it. No throughput
+or memory claim is made for million-row segments until measured.

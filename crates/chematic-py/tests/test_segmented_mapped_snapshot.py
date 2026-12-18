@@ -99,3 +99,96 @@ def test_repeat_benchmark_validates_results_and_disk_reserve(tmp_path):
                               "--reserve-bytes", str(1 << 80)], capture_output=True, text=True)
     assert refused.returncode != 0
     assert "insufficient free disk" in refused.stderr
+
+
+def test_manifest_binds_order_and_valid_snapshot_bytes(tmp_path):
+    import json
+
+    segments = build_segments(tmp_path, [["C", "CCO"], ["O", "CCO"]])
+    scanner = SegmentedMappedSnapshot(segments, version=chematic.__version__, profile=0)
+    manifest = json.loads(json.dumps(scanner.build_manifest()))
+    paths = [path for path, _ in segments]
+    bound = SegmentedMappedSnapshot.from_manifest(paths, manifest, version=chematic.__version__, profile=0)
+    query = chematic.from_smiles("CCO").ecfp4()
+    assert bound.search(query, threshold=0, limit=10) == scanner.search(query, threshold=0, limit=10)
+    # The bound object owns immutable copies of expected identities.
+    manifest["segments"][0]["sha256"] = "0" * 64
+    assert bound.search(query, threshold=0, limit=10) == scanner.search(query, threshold=0, limit=10)
+    # A valid but different snapshot with the same row count must not pass.
+    paths[1].write_bytes(paths[0].read_bytes())
+    with pytest.raises(ValueError, match="segment 1.*manifest"):
+        bound.search(query, threshold=0, limit=10)
+    with pytest.raises(ValueError, match="segment 1.*manifest"):
+        bound.search(query, limit=0)
+    with pytest.raises(ValueError, match="segment 1.*manifest"):
+        bound.build_manifest()
+
+
+def test_manifest_rejects_reordering_and_malformed_records(tmp_path):
+    segments = build_segments(tmp_path, [["C", "CCO"], ["O", "CCO"]])
+    scanner = SegmentedMappedSnapshot(segments, version=chematic.__version__, profile=0)
+    manifest = scanner.build_manifest()
+    paths = [path for path, _ in segments]
+    reversed_scanner = SegmentedMappedSnapshot.from_manifest(paths[::-1], manifest,
+                                                             version=chematic.__version__, profile=0)
+    with pytest.raises(ValueError, match="segment 0.*manifest"):
+        reversed_scanner.search(chematic.from_smiles("CCO").ecfp4())
+    for invalid in [
+        {**manifest, "version": True},
+        {**manifest, "profile": True},
+        {**manifest, "extra": 1},
+        {**manifest, "segments": [{**manifest["segments"][0], "sha256": "g" * 64}, manifest["segments"][1]]},
+        {**manifest, "segments": [{**manifest["segments"][0], "rows": True}, manifest["segments"][1]]},
+    ]:
+        with pytest.raises(ValueError):
+            SegmentedMappedSnapshot.from_manifest(paths, invalid, version=chematic.__version__, profile=0)
+    with pytest.raises(ValueError):
+        SegmentedMappedSnapshot.from_manifest(paths[:1], manifest, version=chematic.__version__, profile=0)
+
+
+def test_manifest_detects_different_valid_bytes_of_identical_length(tmp_path):
+    def raw_core(smiles, name):
+        path = tmp_path / name
+        index = chematic.PreparedFingerprintIndex.from_smiles([smiles], fp="ecfp4")
+        index.save_snapshot(path, portable=True)
+        data = path.read_bytes()
+        size_pos = 16 + int.from_bytes(data[8:16], "little")
+        length = int.from_bytes(data[size_pos:size_pos + 8], "little")
+        path.write_bytes(data[size_pos + 8:size_pos + 8 + length])
+        return path
+
+    first = raw_core("Cl", "first.idx")
+    replacement = raw_core("Br", "replacement.idx")
+    assert first.stat().st_size == replacement.stat().st_size
+    assert first.read_bytes() != replacement.read_bytes()
+    scanner = SegmentedMappedSnapshot([(first, 1)], version=chematic.__version__, profile=0)
+    manifest = scanner.build_manifest()
+    bound = SegmentedMappedSnapshot.from_manifest([first], manifest, version=chematic.__version__, profile=0)
+    first.write_bytes(replacement.read_bytes())
+    with pytest.raises(ValueError, match="differs from the manifest"):
+        bound.search(chematic.from_smiles("Cl").ecfp4())
+
+
+def test_manifest_hashes_private_copy_if_source_changes_during_search(tmp_path, monkeypatch):
+    import chematic.segmented_mapped_snapshot as module
+
+    segments = build_segments(tmp_path, [["C"], ["O"]])
+    first, replacement = segments[0][0], segments[1][0]
+    original = SegmentedMappedSnapshot([segments[0]], version=chematic.__version__, profile=0)
+    bound = SegmentedMappedSnapshot.from_manifest([first], original.build_manifest(),
+                                                  version=chematic.__version__, profile=0)
+    real_mapped = module.MappedSnapshot
+    changed = False
+    class ReplaceAfterCopy(real_mapped):
+        def __enter__(self):
+            nonlocal changed
+            result = super().__enter__()
+            if not changed:
+                first.write_bytes(replacement.read_bytes())
+                changed = True
+            return result
+    monkeypatch.setattr(module, "MappedSnapshot", ReplaceAfterCopy)
+    query = chematic.from_smiles("C").ecfp4()
+    assert bound.search(query, threshold=1) == [(0, 1.0)]
+    with pytest.raises(ValueError, match="differs from the manifest"):
+        bound.search(query, threshold=1)
