@@ -109,6 +109,106 @@ pub fn migrate_legacy_snapshot<R: Read, W: Write>(
     index.write_portable_snapshot(output)
 }
 
+/// Verify a CHFPIDX1 snapshot against a freshly rebuilt current index.
+///
+/// Every stored fingerprint must match the corresponding rebuilt fingerprint
+/// byte for byte, and the profile, count, checksum and end of stream must
+/// match. This permits safe, data-specific migration across producer versions
+/// without asserting that the versions are universally compatible. The caller
+/// must rebuild `expected` using the same ordered input and retain external IDs.
+/// The returned producer version is reported only after verification succeeds.
+/// Checksums do not authenticate the file or its claimed provenance.
+pub fn verify_legacy_snapshot_against<R: Read>(
+    mut input: R,
+    expected: &PreparedFingerprintIndex,
+    max_entries: usize,
+) -> io::Result<String> {
+    let mut hash = Sha256::new();
+    let mut magic = [0u8; 8];
+    read_hashed(&mut input, &mut hash, &mut magic)?;
+    if &magic != MAGIC {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "expected CHFPIDX1 legacy snapshot",
+        ));
+    }
+    let mut byte = [0u8; 1];
+    read_hashed(&mut input, &mut hash, &mut byte)?;
+    let mut version = vec![0u8; byte[0] as usize];
+    read_hashed(&mut input, &mut hash, &mut version)?;
+    let version = String::from_utf8(version).map_err(|_| {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid snapshot producer version",
+        )
+    })?;
+    read_hashed(&mut input, &mut hash, &mut byte)?;
+    if profile_from_id(byte[0])? != expected.fp_type {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "fingerprint profile differs from rebuilt index",
+        ));
+    }
+    let mut count = [0u8; 8];
+    read_hashed(&mut input, &mut hash, &mut count)?;
+    let count = usize::try_from(u64::from_le_bytes(count)).map_err(|_| {
+        io::Error::new(io::ErrorKind::InvalidData, "fingerprint count is too large")
+    })?;
+    if count > max_entries || count != expected.len() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "fingerprint count differs from rebuilt index or exceeds limit",
+        ));
+    }
+    let mut bytes = [0u8; 256];
+    for (i, fingerprint) in expected.fingerprints.iter().enumerate() {
+        read_hashed(&mut input, &mut hash, &mut bytes)?;
+        if bytes != fingerprint.to_le_bytes() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("fingerprint differs at input index {i}"),
+            ));
+        }
+    }
+    let mut checksum = [0u8; 32];
+    input.read_exact(&mut checksum)?;
+    if checksum.as_slice() != hash.finalize().as_slice() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "fingerprint snapshot checksum mismatch",
+        ));
+    }
+    let mut extra = [0u8; 1];
+    loop {
+        match input.read(&mut extra) {
+            Ok(0) => break,
+            Ok(_) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "trailing fingerprint snapshot data",
+                ));
+            }
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(version)
+}
+
+/// Migrate a legacy snapshot only after verifying every fingerprint against a
+/// freshly rebuilt index. No output is written until input validation succeeds.
+/// An output I/O failure may leave partial data. Publish files atomically.
+pub fn migrate_legacy_snapshot_against<R: Read, W: Write>(
+    input: R,
+    output: W,
+    expected: &PreparedFingerprintIndex,
+    max_entries: usize,
+) -> io::Result<String> {
+    let version = verify_legacy_snapshot_against(input, expected, max_entries)?;
+    expected.write_portable_snapshot(output)?;
+    Ok(version)
+}
+
 fn profile_id(profile: FpType) -> u8 {
     match profile {
         FpType::Ecfp4 => 0,

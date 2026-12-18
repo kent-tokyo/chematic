@@ -92,3 +92,19 @@ is reported at first access, not at initial load. The open file handle is kept
 until the index is released. SHA-256 detects accidental corruption and does not
 authenticate the source. Existing releases cannot read this format. Keep the
 old file until the new one is verified.
+
+For a CHFPIDX1 snapshot created by a different crate version, the checked
+migration example rebuilds the current fingerprint for every original SMILES
+and compares every stored bit in order before writing CHFPIDX2:
+
+```sh
+cargo run -p chematic-fp --example migrate_fingerprint_snapshot_verified -- old.idx original.smi new.idx 1000000
+```
+
+`original.smi` must contain precisely the valid indexed molecules, one SMILES
+per line, in index order. Invalid rows fail rather than being skipped. The
+caller must retain and validate any rejected input positions and external ID
+mapping separately. This process performs fingerprint recomputation and uses
+memory for the rebuilt index. It verifies compatibility for this index, not for
+all inputs or all versions. The destination must not already exist. Both
+examples operate on raw CHFPIDX1 snapshots, not Python CHPYIDX1 envelopes.

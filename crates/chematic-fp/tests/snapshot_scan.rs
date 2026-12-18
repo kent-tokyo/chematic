@@ -808,3 +808,62 @@ fn migration_verifies_legacy_input_before_writing_and_preserves_search() {
     assert!(migrate_legacy_snapshot(source.as_slice(), &mut destination, 6).is_err());
     assert!(destination.is_empty());
 }
+
+#[test]
+fn cross_version_legacy_migration_requires_exact_rebuilt_fingerprints() {
+    use chematic_fp::search::{migrate_legacy_snapshot_against, verify_legacy_snapshot_against};
+    use sha2::{Digest, Sha256};
+    for profile in [
+        FpType::Ecfp4,
+        FpType::Ecfp6,
+        FpType::Ecfp4Chiral,
+        FpType::Fcfp4,
+        FpType::Maccs,
+        FpType::TopoPath,
+        FpType::RdkitEcfp4,
+    ] {
+        let (index, mut source) = snapshot(profile);
+        let len = source[8] as usize;
+        source[9..9 + len].fill(b'1');
+        let end = source.len() - 32;
+        let digest = Sha256::digest(&source[..end]);
+        source[end..].copy_from_slice(&digest);
+        let producer = "1".repeat(len);
+        assert_eq!(
+            verify_legacy_snapshot_against(source.as_slice(), &index, 7).unwrap(),
+            producer
+        );
+        let mut migrated = Vec::new();
+        assert_eq!(
+            migrate_legacy_snapshot_against(source.as_slice(), &mut migrated, &index, 7).unwrap(),
+            producer
+        );
+        let new_index = PreparedFingerprintIndex::read_snapshot(migrated.as_slice(), 7).unwrap();
+        for query in [chematic_fp::ecfp4(&molecules()[0]), BitVec2048::new()] {
+            for threshold in [0.0, 0.3, 0.7, 1.0] {
+                assert_eq!(
+                    index.search_fp_threshold(&query, threshold, 7),
+                    new_index.search_fp_threshold(&query, threshold, 7)
+                );
+            }
+        }
+        let mut different = source.clone();
+        different[9 + len + 1 + 8] ^= 1;
+        let end = different.len() - 32;
+        let digest = Sha256::digest(&different[..end]);
+        different[end..].copy_from_slice(&digest);
+        let mut output = Vec::new();
+        assert!(
+            migrate_legacy_snapshot_against(different.as_slice(), &mut output, &index, 7).is_err()
+        );
+        assert!(output.is_empty());
+        let mut damaged = source.clone();
+        let last = damaged.len() - 1;
+        damaged[last] ^= 1;
+        assert!(verify_legacy_snapshot_against(damaged.as_slice(), &index, 7).is_err());
+        assert!(verify_legacy_snapshot_against(&source[..source.len() - 1], &index, 7).is_err());
+        assert!(verify_legacy_snapshot_against(source.as_slice(), &index, 6).is_err());
+        let other = PreparedFingerprintIndex::try_new(&molecules()[..6], profile).unwrap();
+        assert!(verify_legacy_snapshot_against(source.as_slice(), &other, 7).is_err());
+    }
+}

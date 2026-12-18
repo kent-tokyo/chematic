@@ -8,7 +8,10 @@
 //! computes the database fingerprints once and reuses them for every search.
 
 mod persistence;
-pub use persistence::{SnapshotHeader, inspect_snapshot_header, migrate_legacy_snapshot};
+pub use persistence::{
+    SnapshotHeader, inspect_snapshot_header, migrate_legacy_snapshot,
+    migrate_legacy_snapshot_against, verify_legacy_snapshot_against,
+};
 
 use chematic_core::Molecule;
 
