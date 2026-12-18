@@ -261,8 +261,8 @@ impl DynamicFingerprintIndex {
             let mut bytes = [0u8; 256];
             r.read_exact(&mut bytes)?;
             let mut words = [0u64; 32];
-            for (word, chunk) in words.iter_mut().zip(bytes.chunks_exact(8)) {
-                *word = u64::from_le_bytes(chunk.try_into().expect("eight bytes"));
+            for (word, chunk) in words.iter_mut().zip(bytes.as_chunks::<8>().0) {
+                *word = u64::from_le_bytes(*chunk);
             }
             let fp = BitVec2048::from_words(words);
             let count = fp.popcount();

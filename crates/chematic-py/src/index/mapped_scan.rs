@@ -80,7 +80,7 @@ fn scan(
                     let bits = records.get(pos..end).ok_or("truncated fingerprint")?;
                     let mut previous = None;
                     let mut intersection = 0u64;
-                    for chunk in bits.chunks_exact(2) {
+                    for chunk in bits.as_chunks::<2>().0 {
                         let bit = usize::from(u16::from_le_bytes([chunk[0], chunk[1]]));
                         if bit >= 2048 || previous.is_some_and(|p| bit <= p) {
                             return Err("invalid sparse fingerprint position");
@@ -124,9 +124,14 @@ fn dense(query: &[u8], records: &[u8], pos: &mut usize) -> Result<(u64, u64), &'
     *pos = end;
     let mut both = 0u64;
     let mut population = 0u64;
-    for (a, b) in query.chunks_exact(8).zip(bytes.chunks_exact(8)) {
-        let q = u64::from_le_bytes(a.try_into().expect("eight-byte chunk"));
-        let fp = u64::from_le_bytes(b.try_into().expect("eight-byte chunk"));
+    for (a, b) in query
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .zip(bytes.as_chunks::<8>().0)
+    {
+        let q = u64::from_le_bytes(*a);
+        let fp = u64::from_le_bytes(*b);
         both += u64::from((q & fp).count_ones());
         population += u64::from(fp.count_ones());
     }
@@ -186,7 +191,7 @@ fn index_records(
                     .get(pos..end)
                     .ok_or("truncated sparse fingerprint")?;
                 let mut previous = None;
-                for chunk in encoded.chunks_exact(2) {
+                for chunk in encoded.as_chunks::<2>().0 {
                     let bit = u16::from_le_bytes([chunk[0], chunk[1]]);
                     if bit >= 2048 || previous.is_some_and(|p| bit <= p) {
                         return Err("invalid sparse fingerprint position");

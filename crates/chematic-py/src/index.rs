@@ -328,9 +328,19 @@ impl PyPreparedFingerprintIndex {
         deduplicate_smiles: bool,
     ) -> PyResult<()> {
         if deduplicate_smiles && !portable {
-            return Err(PyValueError::new_err("deduplicate_smiles requires portable=True"));
+            return Err(PyValueError::new_err(
+                "deduplicate_smiles requires portable=True",
+            ));
         }
-        py.detach(|| index_snapshot::save(self, &path, max_metadata_bytes, portable, deduplicate_smiles))
+        py.detach(|| {
+            index_snapshot::save(
+                self,
+                &path,
+                max_metadata_bytes,
+                portable,
+                deduplicate_smiles,
+            )
+        })
     }
 
     /// Load a snapshot without parsing molecules or recomputing fingerprints.

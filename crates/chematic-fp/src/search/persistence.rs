@@ -370,16 +370,15 @@ pub(crate) fn read_compatible_snapshot_header<R: Read>(
             "legacy receipt requires CHFPIDX1",
         ));
     }
-    if let Some(receipt) = receipt {
-        if receipt.format != 1
+    if let Some(receipt) = receipt
+        && (receipt.format != 1
             || receipt.algorithm_epoch != ALGORITHM_EPOCH_1_3_9
-            || version != receipt.producer_version.as_bytes()
-        {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "legacy snapshot receipt mismatch",
-            ));
-        }
+            || version != receipt.producer_version.as_bytes())
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "legacy snapshot receipt mismatch",
+        ));
     }
     if !portable && receipt.is_none() && version != env!("CARGO_PKG_VERSION").as_bytes() {
         return Err(io::Error::new(
@@ -414,13 +413,13 @@ pub(crate) fn read_compatible_snapshot_header<R: Read>(
             "fingerprint count exceeds limit",
         ));
     }
-    if let Some(receipt) = receipt {
-        if receipt.profile_id != profile_id(fp_type) || receipt.entries != count as u64 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "legacy snapshot receipt mismatch",
-            ));
-        }
+    if let Some(receipt) = receipt
+        && (receipt.profile_id != profile_id(fp_type) || receipt.entries != count as u64)
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "legacy snapshot receipt mismatch",
+        ));
     }
     let canonical_header = portable && version == env!("CARGO_PKG_VERSION").as_bytes();
     Ok((fp_type, count, portable, canonical_header))
@@ -723,13 +722,13 @@ impl PreparedFingerprintIndex {
             popcounts.push(count);
             fingerprints.push(fp);
         }
-        if let Some(receipt) = receipt {
-            if hash.clone().finalize().as_slice() != receipt.content_sha256 {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "legacy snapshot receipt checksum mismatch",
-                ));
-            }
+        if let Some(receipt) = receipt
+            && hash.clone().finalize().as_slice() != receipt.content_sha256
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "legacy snapshot receipt checksum mismatch",
+            ));
         }
         verify_snapshot_end(&mut input, hash)?;
         Ok((

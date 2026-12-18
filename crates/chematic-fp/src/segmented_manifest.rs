@@ -58,12 +58,11 @@ impl<R: Read> Read for HashReader<R> {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         let n = self.inner.read(buf)?;
         if n == 0 && !buf.is_empty() {
-            if let Some(expected) = &self.expected {
-                if self.bytes != expected.bytes
-                    || self.hash.clone().finalize().as_slice() != expected.sha256
-                {
-                    return Err(invalid("segment differs from manifest"));
-                }
+            if let Some(expected) = &self.expected
+                && (self.bytes != expected.bytes
+                    || self.hash.clone().finalize().as_slice() != expected.sha256)
+            {
+                return Err(invalid("segment differs from manifest"));
             }
         } else {
             self.hash.update(&buf[..n]);
