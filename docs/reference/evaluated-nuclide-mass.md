@@ -20,5 +20,5 @@ AME2020; the converted uncertainty omits uncertainty in that constant.
 These values derive from the [NUBASE2020 evaluation](https://doi.org/10.1088/1674-1137/abddae)
 and are distributed under CC BY 3.0. Floating-point digits do not imply source
 precision. Existing RDKit-compatible mass calculations continue to use their
-own table; see the [comparison](../../validation/isotope-nubase-mass-2026-12/README.md)
+own table; see the [comparison](https://github.com/kent-tokyo/chematic/blob/main/validation/isotope-nubase-mass-2026-12/README.md)
 for differences between the evaluations.

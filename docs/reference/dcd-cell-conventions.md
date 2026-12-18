@@ -37,4 +37,4 @@ for ambiguous values.
 The `chemfiles-charmm-matrix.dcd` fixture demonstrates the distinction: the
 heuristic and `charmm-matrix` return different metrics, and `unambiguous`
 rejects it. The fixture and its CC0 source are identified in
-[`chemfiles-fixtures.md`](../../crates/chematic-trajectory/tests/fixtures/chemfiles-fixtures.md).
+[`chemfiles-fixtures.md`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-trajectory/tests/fixtures/chemfiles-fixtures.md).
