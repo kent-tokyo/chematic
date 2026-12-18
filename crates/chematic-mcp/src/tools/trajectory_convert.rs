@@ -1,11 +1,13 @@
 //! In-memory trajectory conversion with explicit metadata-loss reporting.
 use super::ToolCallError;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
+use chematic_trajectory::Frame;
 use chematic_trajectory::bytes_io::{
     LostFrameMetadata, MetadataLoss, TrajectoryFormat, TrajectoryLimits, TrajectoryWriteSettings,
     metadata_losses, read_frames, write_frames,
 };
 use chematic_trajectory::dcd::CellAngles;
+use chematic_trajectory::trr::TrrReader;
 use serde_json::{Value, json};
 
 pub(super) fn run(args: &Value) -> Result<Value, ToolCallError> {
@@ -61,7 +63,7 @@ pub(super) fn run(args: &Value) -> Result<Value, ToolCallError> {
     };
     let allow_loss = boolean("allow_metadata_loss")?;
     let double = boolean("trr_double")?;
-    let frames = read_frames(&bytes, input_format, &limits, angles)
+    let (frames, source_losses) = read_source(&bytes, input_format, &limits, angles)
         .map_err(|e| ToolCallError::domain("TRAJECTORY_READ", e))?;
     if frames.is_empty() {
         return Err(ToolCallError::domain(
@@ -76,11 +78,11 @@ pub(super) fn run(args: &Value) -> Result<Value, ToolCallError> {
         ));
     }
     let losses = metadata_losses(&frames, output_format);
-    if !losses.is_empty() && !allow_loss {
+    if (!losses.is_empty() || !source_losses.is_empty()) && !allow_loss {
         return Err(ToolCallError::Domain {
             code: "METADATA_LOSS",
-            message: "conversion would omit per-frame metadata; set allow_metadata_loss to acknowledge it".into(),
-            details: json!({"metadata_losses": loss_details(&losses)}),
+            message: "conversion would omit source fields or per-frame metadata; set allow_metadata_loss to acknowledge it".into(),
+            details: json!({"metadata_losses": loss_details(&losses), "source_losses": source_losses}),
         });
     }
     let settings = TrajectoryWriteSettings {
@@ -102,8 +104,39 @@ pub(super) fn run(args: &Value) -> Result<Value, ToolCallError> {
         "frames": frames.len(),
         "atoms": frames[0].positions.len(),
         "metadata_losses": loss_details(&losses),
+        "source_losses": source_losses,
         "precision": precision,
     }))
+}
+
+type SourceRead = (Vec<Frame>, Vec<Value>);
+
+/// Inspect TRR-specific fields before converting to the common frame, which
+/// cannot represent them. Other formats keep their existing reading path.
+fn read_source(
+    bytes: &[u8],
+    format: TrajectoryFormat,
+    limits: &TrajectoryLimits,
+    angles: CellAngles,
+) -> Result<SourceRead, String> {
+    if format != TrajectoryFormat::Trr {
+        return Ok((read_frames(bytes, format, limits, angles)?, Vec::new()));
+    }
+    let mut frames = Vec::new();
+    let mut losses = Vec::new();
+    for result in TrrReader::new(bytes, limits.max_bytes, limits.max_atoms, limits.max_frames) {
+        let frame = result.map_err(|e| format!("TRR: {e:?}"))?;
+        let i = frames.len();
+        losses.push(json!({"frame_index":i,"field":"lambda"}));
+        if frame.virial.is_some() {
+            losses.push(json!({"frame_index":i,"field":"virial"}));
+        }
+        if frame.pressure.is_some() {
+            losses.push(json!({"frame_index":i,"field":"pressure"}));
+        }
+        frames.push(frame.to_frame().ok_or("TRR: frame without positions")?);
+    }
+    Ok((frames, losses))
 }
 
 fn input_format(value: Option<&Value>, bytes: &[u8]) -> Result<TrajectoryFormat, ToolCallError> {

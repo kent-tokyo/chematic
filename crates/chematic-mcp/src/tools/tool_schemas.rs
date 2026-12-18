@@ -541,8 +541,12 @@ fn convert_trajectory_schema() -> Value {
                     "type":"object","additionalProperties":false,
                     "properties":{"frame_index":{"type":"integer","minimum":0}, "field":{"type":"string","enum":["step","time"]}},
                     "required":["frame_index","field"]}},
+                "source_losses":{"type":"array","items":{
+                    "type":"object","additionalProperties":false,
+                    "properties":{"frame_index":{"type":"integer","minimum":0}, "field":{"type":"string","enum":["lambda","virial","pressure"]}},
+                    "required":["frame_index","field"]}},
                 "precision":{"type":"string"}
-            },"required":["input_format","output_format","data_base64","frames","atoms","metadata_losses","precision"]
+            },"required":["input_format","output_format","data_base64","frames","atoms","metadata_losses","source_losses","precision"]
         }
     })
 }
