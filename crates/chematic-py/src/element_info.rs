@@ -1,5 +1,6 @@
 //! Python access to the PubChem element property snapshot.
 use chematic_elements::{Element, properties};
+use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 
 /// Chemical element and its PubChem property snapshot.
@@ -105,8 +106,44 @@ fn element_info(query: &str) -> Option<ElementInfo> {
     chematic_elements::find(query).map(|element| ElementInfo { element })
 }
 
+/// Filter elements in atomic-number order. Missing electronegativities do
+/// not match a minimum. Invalid block names are rejected.
+#[pyfunction]
+#[pyo3(signature = (*, period=None, group=None, block=None, category=None, min_electronegativity=None))]
+fn search_elements(
+    period: Option<u8>,
+    group: Option<u8>,
+    block: Option<&str>,
+    category: Option<&str>,
+    min_electronegativity: Option<f64>,
+) -> PyResult<Vec<ElementInfo>> {
+    use chematic_elements::search::{Block, ElementFilter, search};
+    let block = match block {
+        None => None,
+        Some(value) => Some(match value.to_ascii_lowercase().as_str() {
+            "s" => Block::S,
+            "p" => Block::P,
+            "d" => Block::D,
+            "f" => Block::F,
+            _ => return Err(PyValueError::new_err("block must be s, p, d or f")),
+        }),
+    };
+    let filter = ElementFilter {
+        period,
+        group,
+        block,
+        category,
+        min_electronegativity,
+    };
+    Ok(search(&filter)
+        .into_iter()
+        .map(|element| ElementInfo { element })
+        .collect())
+}
+
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<ElementInfo>()?;
     m.add_function(wrap_pyfunction!(element_info, m)?)?;
+    m.add_function(wrap_pyfunction!(search_elements, m)?)?;
     Ok(())
 }

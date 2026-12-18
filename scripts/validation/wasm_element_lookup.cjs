@@ -14,4 +14,12 @@ assert.equal(JSON.parse(wasm.element_info_json('Lu')).group_style_valence_electr
 assert.equal(JSON.parse(wasm.element_info_json('No')).group_style_valence_electrons, 16);
 assert.equal(JSON.parse(wasm.element_info_json('Og')).electronegativity, null);
 assert.equal(JSON.parse(wasm.element_info_json('invalid')), null);
+const search = query => JSON.parse(wasm.search_elements_json(JSON.stringify(query)));
+assert.deepEqual(search({group:17,min_electronegativity:3}).map(row => row.symbol), ['F','Cl']);
+assert.deepEqual(search({period:2,block:'P'}).map(row => row.symbol), ['B','C','N','O','F','Ne']);
+assert.equal(search({}).length, 118);
+assert.deepEqual(search({group:19}), []);
+assert.throws(() => search({block:'g'}), /block/);
+assert.throws(() => search({typo:1}), /unknown field/);
+assert.throws(() => wasm.search_elements_json(' '.repeat(4097)), /4096 bytes/);
 console.log('Node WASM element lookup passed');

@@ -1,4 +1,5 @@
 from chematic import elements
+import pytest
 
 
 def test_element_lookup_and_missing_data():
@@ -15,3 +16,14 @@ def test_element_lookup_and_missing_data():
     assert elements.get('FE').symbol == 'Fe'
     assert elements.get('Og').electronegativity is None
     assert elements.get('nonsense') is None
+
+
+def test_filtered_search():
+    assert [e.symbol for e in elements.search(group=17, min_electronegativity=3.0)] == ['F', 'Cl']
+    assert [e.symbol for e in elements.search(period=2, block='P')] == ['B', 'C', 'N', 'O', 'F', 'Ne']
+    assert [e.symbol for e in elements.search(period=1, category='noble GAS')] == ['He']
+    assert len(elements.search()) == 118
+    assert elements.search(group=19) == []
+    assert elements.search(min_electronegativity=float('nan')) == []
+    with pytest.raises(ValueError, match='block'):
+        elements.search(block='g')

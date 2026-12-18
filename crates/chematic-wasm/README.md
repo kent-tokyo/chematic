@@ -306,3 +306,12 @@ in g/cm³ at 0 °C and 1 atm. See `chematic-elements/README.md` for the source
 snapshot and provenance. Shell populations, outer-shell counts, and group-style
 valence counts are separate fields; the latter is a convention, not a bond
 prediction. Without `elements`, this API and the detailed table are absent.
+
+With that feature, `search_elements_json('{"group":17,"min_electronegativity":3}')`
+returns atomic numbers and symbols in atomic-number order. Optional filters
+are `period`, `group`, `block` (`s`, `p`, `d`, `f`), `category`, and
+`min_electronegativity`; they are combined with AND. Missing electronegativity
+does not satisfy a minimum. Period or group integers from 0 to 255 that are
+outside their valid ranges return an empty array. Values outside 0–255,
+unknown fields and block names throw. The block is a periodic-table layout
+convention as described in `chematic-elements/README.md`.
