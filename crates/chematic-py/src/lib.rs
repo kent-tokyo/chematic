@@ -296,11 +296,7 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
 
     register_io_and_index(m)?;
 
-    nuclide_info::register(m)?;
-
-    isotope_catalog::register(m)?;
-    formats::register(m)?;
-    nubase_mass::register(m)?;
+    register_formats_and_isotopes(m)?;
     reactions::register(m)?;
     scaffold_split::register(m)?;
     similarity::register(m)?;
@@ -313,6 +309,13 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     register_structure_analysis(m)?;
 
     Ok(())
+}
+
+fn register_formats_and_isotopes(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    nuclide_info::register(m)?;
+    isotope_catalog::register(m)?;
+    formats::register(m)?;
+    nubase_mass::register(m)
 }
 
 fn register_structure_analysis(m: &Bound<'_, PyModule>) -> PyResult<()> {
