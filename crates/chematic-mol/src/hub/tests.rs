@@ -345,6 +345,41 @@ fn stated_positive_charge_makes_pyridinium() {
 }
 
 #[test]
+fn xyz_glycine_preserves_both_formal_charges_in_sdf() {
+    // All ten atoms of zwitterionic glycine, including the five hydrogens.
+    const XYZ: &str = "10
+glycine
+N     -1.038110   -0.320117   -0.325997
+C     -0.026916    0.487308    0.353678
+C      1.347777   -0.025484    0.053715
+O      1.975882    0.397368   -0.952198
+O      1.913875   -1.007712    0.856276
+H     -0.980765   -1.313610   -0.003109
+H     -1.986489    0.056196   -0.097470
+H     -0.896331   -0.275672   -1.361595
+H     -0.110032    1.546847    0.024813
+H     -0.198892    0.454875    1.451888
+";
+    let options = HubOptions::default();
+    for (comment, oxygen_charge) in [("glycine", -1), ("glycine charge=1", 0)] {
+        let input = XYZ.replace("glycine", comment);
+        let sdf = hub_convert(&input, "xyz", "sdf", &options).unwrap();
+        let records = hub_read("sdf", &sdf, &options).unwrap();
+        let molecule = records[0].molecule.as_ref().unwrap();
+        assert_eq!(molecule.atom_count(), 10);
+        assert_eq!(molecule.atom(chematic_core::AtomIdx(0)).charge, 1);
+        let oxygen_charges: Vec<_> = molecule
+            .atoms()
+            .filter(|(_, atom)| atom.element == chematic_core::Element::O)
+            .map(|(_, atom)| atom.charge)
+            .collect();
+        assert_eq!(oxygen_charges.iter().copied().sum::<i8>(), oxygen_charge);
+    }
+    // An isolated carboxyl radical still requires an explicit charge.
+    assert_ne!(xyz_smiles(ACETATE_XYZ, None), can("CC(=O)[O-]"));
+}
+
+#[test]
 fn xyz_comment_charge_key_is_read() {
     let with_key = ACETATE_XYZ.replace("\nacetate\n", "\nacetate charge=-1\n");
     let s = hub_read("xyz", &with_key, &HubOptions::default()).unwrap();
