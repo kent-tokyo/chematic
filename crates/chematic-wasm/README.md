@@ -295,3 +295,17 @@ The `surface` and `trajectory` Cargo features are optional and disabled by
 default for source builds. Enable either or both to include their bindings.
 The npm and Playground release workflows enable both. Without a feature its
 exports are absent; the generated declarations match that build.
+
+### Random access to fixed-atom DCD frames
+
+For a fixed-atom DCD trajectory, later frame records contain only free-atom
+coordinates. Keep the first frame's `positions()` and the reader's
+`dcd_header()`, together with each frame's byte offset and length. After reading
+a later byte range, call `read_fixed_dcd_frame(frameBytes, header, firstPositions,
+'cosines')`. The reference must belong to the same unchanged trajectory; a
+same-sized reference from another file cannot be detected. As with other DCD
+reads, choose the cell convention used by the producing program.
+
+`read_trajectory_json` also accepts `"auto"` as its format argument for
+header-based detection of XTC, TRR and DCD. `TrajectoryChunkReader` continues
+to require the format explicitly.
