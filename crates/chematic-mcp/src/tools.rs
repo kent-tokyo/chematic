@@ -9,8 +9,8 @@
 
 #![forbid(unsafe_code)]
 
-mod resolve;
 mod element_search;
+mod resolve;
 mod search_diagnostics;
 mod smarts_compare;
 mod smarts_explain;
