@@ -3,6 +3,8 @@
 //! Exposes a small, ergonomic API for parsing SMILES and computing molecular
 //! descriptors from JavaScript/TypeScript via `wasm-bindgen`.
 
+mod isotope_catalog;
+pub use isotope_catalog::*;
 mod bounded_record;
 #[cfg(feature = "trajectory")]
 mod trajectory;
