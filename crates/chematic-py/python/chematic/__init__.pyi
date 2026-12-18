@@ -8901,6 +8901,11 @@ def ipc_exact(mol: Mol) -> Optional[tuple[float, float]]:
 
 
 class EnsembleV2Config:
+    """Ensemble options. Symmetry-aware pruning fails explicitly when its
+    exact mapping search exceeds resource limits. Set
+    ``use_symmetric_rmsd_pruning=False`` for fixed-index RMSD, or set
+    ``rmsd_threshold=0`` to disable pruning; these change the selection rule.
+    """
     def __init__(self, per_conformer: PipelineV2Config, count: int, base_seed: int, rmsd_threshold: float = 0.5, use_symmetric_rmsd_pruning: bool = True, ensemble_timeout_ms: int | None = None) -> None: ...
     @property
     def count(self) -> int: ...

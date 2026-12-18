@@ -25,3 +25,13 @@ are not comparable. `--prune-rms 0` disables duplicate pruning; a positive
 threshold uses symmetry-aware RMSD. The same seed gives repeatable results in
 the same environment, independent of the worker count. The command caps input
 at 16 MiB, 1,000 molecules and 2,000 total attempts; output is capped at 64 MiB.
+
+Symmetry-aware ensemble pruning fails explicitly for a molecule when an exact
+search exceeds 10,000 mappings, 1,000,000 atom-mapping entries, or 1,000,000
+VF2 visits. The effective mapping limit is reduced for large molecules, and the
+search may hold one additional mapping to detect truncation. Other batch entries
+are still processed. The limit avoids accepting an incomplete symmetry search;
+it does not bound all embedding, force-field, or legacy RMSD operations. To
+run such a molecule with this CLI, `--prune-rms 0` disables pruning. Python and
+Rust callers may instead disable symmetry-aware pruning and use fixed-index
+RMSD; this can keep symmetry-equivalent structures as separate conformers.
