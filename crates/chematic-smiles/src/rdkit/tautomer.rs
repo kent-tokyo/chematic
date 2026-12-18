@@ -764,7 +764,7 @@ pub(crate) fn enumerate_with_callback(
 /// Single carbon bonds in small bridged rings where a new double bond
 /// would produce a strained bridgehead alkene (RDKit #9849). This check
 /// leaves exocyclic double bonds and pre-existing bridgehead alkenes alone.
-fn small_bridgehead_bonds(mol: &Mol) -> Vec<usize> {
+fn small_bridgehead_bonds(mol: &Mol, modified_bonds: &[bool]) -> Vec<usize> {
     let Some(rings) = &mol.rings else {
         return Vec::new();
     };
@@ -772,7 +772,8 @@ fn small_bridgehead_bonds(mol: &Mol) -> Vec<usize> {
         .iter()
         .enumerate()
         .filter(|&(idx, bond)| {
-            bond.bt == BondType::Single
+            modified_bonds[idx]
+                && bond.bt == BondType::Single
                 && mol.atoms[bond.begin].anum == 6
                 && mol.atoms[bond.end].anum == 6
                 && !rings.bond_members(idx).is_empty()
@@ -804,7 +805,7 @@ pub(crate) fn canonicalize(mol: &Mol) -> Result<(Mol, i32), RdkitSmilesError> {
         let (k, t) = res.tautomers.iter().next().expect("one tautomer");
         best = Some((k, t, score_tautomer_filtered(&t.mol, &terms), 0));
     } else {
-        let bridgehead_bonds = small_bridgehead_bonds(mol);
+        let bridgehead_bonds = small_bridgehead_bonds(mol, &res.modified_bonds);
         for (k, t) in &res.tautomers {
             if bridgehead_bonds
                 .iter()
