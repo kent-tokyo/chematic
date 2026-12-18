@@ -35,3 +35,11 @@ Python provides `chematic.TrajectoryAtomSelection(atom_count, indices)` with a
 `project(frame)` method accepting the same frame dictionaries returned by the
 trajectory reader. Apply it to each frame as it is read to avoid collecting
 the entire trajectory. The object checks array shapes, not atom identities.
+
+With the trajectory-enabled WebAssembly package, construct
+`new TrajectoryAtomSelection(atomCount, new Uint32Array(indices))` and call
+`selection.project(frame)` on a `TrajectoryStreamFrame` from
+`TrajectoryChunkReader` or `read_trajectory_frame`. The result has the same
+frame interface and preserves metadata; its `offset` and `byte_length` still
+locate the original full frame in the input file. Free projected frames and
+the selection when done. The selection accepts at most 2,000,000 input atoms.
