@@ -79,7 +79,7 @@ fn axes_to_pyarray<'py>(py: Python<'py>, axes: [[f64; 3]; 3]) -> Bound<'py, PyAr
 /// :meth:`checked_index`.
 #[pyclass(name = "VolumetricGrid")]
 pub struct PyVolumetricGrid {
-    inner: chematic_mol::VolumetricGrid,
+    pub(crate) inner: chematic_mol::VolumetricGrid,
 }
 
 #[pymethods]

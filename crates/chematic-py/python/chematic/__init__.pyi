@@ -8898,3 +8898,6 @@ def ipc_exact_coefficients(mol: Mol) -> Optional[list[int]]:
 def ipc_exact(mol: Mol) -> Optional[tuple[float, float]]:
     """``(Ipc, AvgIpc)`` from the exact integer characteristic polynomial."""
     ...
+
+
+def point_charge_potential_grid(positions: list[tuple[float, float, float]], charges: list[float], origin: tuple[float, float, float], axes: list[tuple[float, float, float]], shape: tuple[int, int, int], *, epsilon_r: float = 1.0, max_points: int = 1_000_000, max_interactions: int = 100_000_000) -> VolumetricGrid: ...
