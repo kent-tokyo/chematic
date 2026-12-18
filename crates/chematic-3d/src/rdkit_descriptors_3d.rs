@@ -27,6 +27,8 @@
 //! more than one fragment RDKit's GETAWAY loops over every integer up to its
 //! `1e8` "disconnected" distance (tens of seconds); this port visits only the
 //! distances that occur and returns the same values.
+//! Intrinsic-state weighting uses the number of heavy neighbors for the
+//! Kier–Hall divisor, correcting RDKit #9962.
 
 use chematic_chem::rdkit_n_outer_elecs;
 use chematic_core::{AtomIdx, Molecule};
@@ -257,25 +259,25 @@ impl Prepared {
         self.z.iter().map(|&z| RCOV[z - 1] / RCOV[5]).collect()
     }
 
-    /// `GetIState` / `GetIStateDrag` (identical formulas in RDKit).
+    /// Kier–Hall intrinsic state with the heavy-neighbor divisor (RDKit #9962).
     fn istate(&self, mol: &Molecule) -> Vec<f64> {
         (0..self.n)
             .map(|i| {
                 let idx = AtomIdx(i as u32);
                 let z = self.z[i];
-                let degree = mol.neighbors(idx).count() as i32;
+                let degree = mol.degree(idx);
                 if degree == 0 || z <= 1 {
                     return 1.0;
                 }
-                // getTotalNumHs(includeNeighbors = true)
-                let h = i32::from(chematic_core::implicit_hcount(mol, idx))
-                    + mol
-                        .neighbors(idx)
-                        .filter(|(nb, _)| mol.atom(*nb).element.atomic_number() == 1)
-                        .count() as i32;
+                let bonded_hydrogens = mol
+                    .neighbors(idx)
+                    .filter(|(nb, _)| mol.atom(*nb).element.atomic_number() == 1)
+                    .count();
+                let h =
+                    i32::from(chematic_core::implicit_hcount(mol, idx)) + bonded_hydrogens as i32;
                 let dv = f64::from(i32::from(rdkit_n_outer_elecs(z as u8)) - h);
                 let pqn = principal_quantum_number(z) as f64;
-                let d = f64::from(degree - h);
+                let d = (degree - bonded_hydrogens) as f64;
                 if d > 0.0 {
                     (1000.0 * (4.0 / (pqn * pqn) * dv + 1.0) / d).round() / 1000.0
                 } else {
@@ -1192,6 +1194,28 @@ mod tests {
         assert!((v[0] - 1.0).abs() < 1e-12 && (v[1] - 3.0).abs() < 1e-12);
         let (vals, _) = sym_eigen(vec![1.0, 0.0, 0.0, 1.0], 2);
         assert_eq!(vals, vec![1.0, 1.0]);
+    }
+
+    #[test]
+    fn istate_weights_count_heavy_neighbors_with_any_hydrogen_representation() {
+        let cases = [
+            ("C=O", vec![3.0, 7.0]),
+            ("[CH2]=O", vec![3.0, 7.0]),
+            ("[H]C([H])=O", vec![1.0, 3.0, 1.0, 7.0]),
+        ];
+        for (smiles, expected) in cases {
+            let molecule = chematic_smiles::parse(smiles).unwrap();
+            let coords = vec![[0.0; 3]; molecule.atom_count()];
+            let prepared = Prepared::new(&molecule, &coords).unwrap();
+            assert_eq!(prepared.istate(&molecule), expected, "{smiles}");
+        }
+
+        // I-state-weighted lag 1 for a single bond of length 1 equals
+        // the product of the two intrinsic states.
+        let formaldehyde = chematic_smiles::parse("C=O").unwrap();
+        let descriptors =
+            rdkit_autocorr3d(&formaldehyde, &[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]).unwrap();
+        assert_eq!(descriptors[60], 21.0);
     }
 
     #[test]
