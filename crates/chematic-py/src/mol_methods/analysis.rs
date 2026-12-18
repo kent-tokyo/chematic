@@ -412,12 +412,40 @@ impl Mol {
             .collect()
     }
 
-    /// Neutral isotope masses and relative intensities. Missing isotope data
-    /// or a peak limit violation raises ValueError.
-    #[pyo3(signature = (resolution = 0.001, max_peaks = 1_000_000))]
-    fn isotope_distribution(&self, resolution: f64, max_peaks: usize) -> PyResult<Vec<(f64, f64)>> {
-        chematic_chem::isotope_distribution_checked(&self.inner, resolution, max_peaks)
-            .map_err(|e| PyValueError::new_err(format!("isotope distribution: {e:?}")))
+    /// Neutral isotope masses and relative intensities. Choose RDKit-compatible
+    /// masses (default) or NUBASE2020 masses; natural abundances remain RDKit's.
+    /// Missing isotope data or a peak limit violation raises ValueError.
+    #[pyo3(signature = (resolution = 0.001, max_peaks = 1_000_000, *, mass_source = "rdkit"))]
+    fn isotope_distribution(
+        &self,
+        resolution: f64,
+        max_peaks: usize,
+        mass_source: &str,
+    ) -> PyResult<Vec<(f64, f64)>> {
+        let result = match mass_source {
+            "rdkit" => {
+                chematic_chem::isotope_distribution_checked(&self.inner, resolution, max_peaks)
+            }
+            "nubase2020" => chematic_chem::isotope_distribution_checked_with_mass_lookups(
+                &self.inner,
+                resolution,
+                max_peaks,
+                |element, mass_number| {
+                    chematic_nuclear_data::natural_evaluated_mass(element, mass_number)
+                        .map(|mass| mass.atomic_mass_u())
+                },
+                |element, mass_number| {
+                    chematic_nuclear_data::evaluated_mass(element, mass_number)
+                        .map(|mass| mass.atomic_mass_u())
+                },
+            ),
+            _ => {
+                return Err(PyValueError::new_err(
+                    "mass_source must be 'rdkit' or 'nubase2020'",
+                ));
+            }
+        };
+        result.map_err(|e| PyValueError::new_err(format!("isotope distribution: {e:?}")))
     }
 
     /// Approximate neutral isotope peaks with explicit probability and work limits.
@@ -459,9 +487,13 @@ impl Mol {
         let result = py
             .detach(move || {
                 if use_nubase {
-                    chematic_chem::isotope_distribution_approximate_with_mass_lookup(
+                    chematic_chem::isotope_distribution_approximate_with_mass_lookups(
                         &mol,
                         options,
+                        |element, a| {
+                            chematic_nuclear_data::natural_evaluated_mass(element, a)
+                                .map(|mass| mass.atomic_mass_u())
+                        },
                         |element, a| {
                             chematic_nuclear_data::evaluated_mass(element, a)
                                 .map(|mass| mass.atomic_mass_u())
