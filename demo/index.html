@@ -499,6 +499,23 @@
           <p id="potential-note"></p>
         </div>
       </section>
+      <section class="conformer-section" aria-labelledby="conformer-title">
+        <h3 id="conformer-title"></h3>
+        <p id="conformer-description"></p>
+        <div class="conformer-actions">
+          <label><span id="conformer-count-label"></span>
+            <input id="conformer-count" type="number" min="2" max="10" value="5">
+          </label>
+          <button id="conformer-generate" class="btn" type="button"></button>
+          <span id="conformer-status" role="status" aria-live="polite"></span>
+        </div>
+        <div id="conformer-comparison" class="conformer-comparison" hidden>
+          <div><label for="conformer-left" id="conformer-left-label"></label>
+            <select id="conformer-left"></select><div id="conformer-view-left" class="conformer-view"></div></div>
+          <div><label for="conformer-right" id="conformer-right-label"></label>
+            <select id="conformer-right"></select><div id="conformer-view-right" class="conformer-view"></div></div>
+        </div>
+      </section>
     </section>
   </div><!-- /tab-3d -->
 

@@ -8,6 +8,7 @@ use std::io::{self, Read, Write};
 use std::path::PathBuf;
 
 mod checked_cli;
+mod conformer_batch_cli;
 mod conversion_format;
 mod dispatch;
 mod element_cli;
@@ -93,6 +94,9 @@ enum Command {
     Element(element_cli::Options),
     /// Search chemical elements by periodic-table and property filters.
     ElementSearch(element_cli::SearchOptions),
+
+    /// Generate 3D conformer ensembles from a JSON array of SMILES.
+    ConformerBatch(conformer_batch_cli::Options),
     /// Validate every record of an SDF file; exit 1 if any record is rejected.
     Validate(sdf_validate_cli::ValidateArgs),
     /// Inspect or rewrite one bounded format-specific record without graph projection.

@@ -5,11 +5,18 @@ use std::fmt;
 use chematic_core::{AtomIdx, BondOrder, Molecule};
 use chematic_smarts::{
     AtomPrimitive, AtomQuery, BondPrimitive, BondQuery, MatchConfig, QueryMolecule,
-    find_matches_with_config,
+    find_matches_with_config, find_matches_with_rings_and_config_checked,
 };
 
 use crate::align::align_coords;
 use crate::coords::Coords3D;
+
+#[path = "conformer/partial_alignment_bound.rs"]
+mod partial_alignment_bound;
+#[path = "conformer/partial_distance_bound.rs"]
+mod partial_distance_bound;
+#[path = "conformer/symmetry_witness.rs"]
+mod symmetry_witness;
 
 // ---------------------------------------------------------------------------
 // Error type
@@ -377,11 +384,25 @@ impl ConformerEnsemble {
         } else {
             symmetry_mappings(&self.mol)
         };
+        self.find_duplicate_with_mappings(coords, rmsd_threshold, &mappings)
+    }
+
+    /// Search using mappings already verified complete for this molecule.
+    pub(crate) fn find_duplicate_with_mappings(
+        &self,
+        coords: &Coords3D,
+        rmsd_threshold: f64,
+        mappings: &[Vec<AtomIdx>],
+    ) -> Option<(usize, f64)> {
+        let n = self.mol.atom_count();
+        if rmsd_threshold <= 0.0 || coords.atom_count() != n {
+            return None;
+        }
         self.conformers
             .iter()
             .enumerate()
             .filter(|(_, existing)| existing.atom_count() == n)
-            .map(|(i, existing)| (i, rmsd_with_mappings(coords, existing, &mappings, n)))
+            .map(|(i, existing)| (i, rmsd_with_mappings(coords, existing, mappings, n)))
             .find(|(_, rmsd)| *rmsd < rmsd_threshold)
     }
 
@@ -478,6 +499,32 @@ fn symmetry_mappings(mol: &Molecule) -> Vec<Vec<AtomIdx>> {
         .iter()
         .map(|m| (0..n).map(|qi| m[&qi]).collect())
         .collect()
+}
+
+/// Return all mappings only when the bounded search completed without truncation.
+pub(crate) fn bounded_symmetry_mappings(
+    mol: &Molecule,
+    limit: usize,
+    visits: u64,
+) -> Result<Vec<Vec<AtomIdx>>, ()> {
+    let query = molecule_self_query(mol);
+    let config = MatchConfig {
+        uniquify: false,
+        max_matches: Some(limit.saturating_add(1)),
+        max_visit_budget: Some(visits),
+        ..MatchConfig::default()
+    };
+    let rings = chematic_perception::find_sssr(mol);
+    let (mappings, exhausted) =
+        find_matches_with_rings_and_config_checked(&query, mol, &rings, &config);
+    if exhausted || mappings.len() > limit {
+        return Err(());
+    }
+    let n = mol.atom_count();
+    Ok(mappings
+        .iter()
+        .map(|mapping| (0..n).map(|i| mapping[&i]).collect())
+        .collect())
 }
 
 fn rmsd_with_mappings(
@@ -1330,6 +1377,31 @@ mod tests {
         assert!(
             ens.is_duplicate_symmetric(&swapped, 0.05),
             "symmetric RMSD should treat the swap as a duplicate (automorphism-only difference)"
+        );
+        let witness = ens
+            .find_duplicate_symmetry_witness(&swapped, 0.05, 10_000, 1_000_000)
+            .unwrap();
+        assert!(witness.is_some_and(|(index, rmsd)| index == 0 && rmsd < 0.05));
+        assert!(
+            ens.find_duplicate_symmetry_witness(&swapped, 0.05, 0, 1_000_000)
+                .is_err()
+        );
+        let mut far = swapped.clone();
+        for i in 0..n {
+            let p = far.get(AtomIdx(i as u32));
+            far.set(
+                AtomIdx(i as u32),
+                Point3 {
+                    x: p.x * 10.0,
+                    y: p.y * 10.0,
+                    z: p.z * 10.0,
+                },
+            );
+        }
+        assert!(
+            ens.find_duplicate_symmetry_witness(&far, 0.05, 10_000, 1_000_000)
+                .unwrap()
+                .is_none()
         );
     }
 

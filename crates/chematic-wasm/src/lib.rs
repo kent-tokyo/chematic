@@ -188,7 +188,7 @@ mod tests;
 mod uff_report;
 mod uff_terminal_rescue;
 
-pub use ensemble_v2::embed_ensemble_v2_json;
+pub use ensemble_v2::{embed_ensemble_v2_json, embed_smiles_batch_v2_json};
 pub use format_io::*;
 pub use hin::*;
 pub use mol_3d::*;

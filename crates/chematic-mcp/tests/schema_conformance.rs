@@ -181,6 +181,10 @@ fn sample_arguments() -> Vec<(&'static str, Value)> {
             "convert_trajectory",
             json!({"data_base64": trajectory_fixture(), "output_format":"trr", "allow_metadata_loss":true}),
         ),
+        (
+            "generate_3d_batch",
+            json!({ "smiles": ["CCO", "C1CC"], "conformers": 1 }),
+        ),
         ("pains_check", json!({ "smiles": "CCO" })),
         ("brenk_check", json!({ "smiles": "CCO" })),
         ("sa_score", json!({ "smiles": "CCO" })),
@@ -717,4 +721,97 @@ fn element_search_combines_ranges_and_rejects_unknown_fields() {
         let invalid = call_tool_modern("search_elements", args);
         assert_eq!(invalid["error"]["code"], -32602, "{invalid}");
     }
+}
+
+#[test]
+fn batch_conformer_tool_isolates_failures_and_is_reproducible_across_threads() {
+    let args = json!({"smiles":["CCO", "C1CC", "O"], "conformers":2, "seed":42, "threads":1});
+    let serial = call_tool_modern("generate_3d_batch", args.clone());
+    let parallel = call_tool_modern(
+        "generate_3d_batch",
+        json!({"smiles":["CCO", "C1CC", "O"], "conformers":2, "seed":42, "threads":2}),
+    );
+    assert!(serial.get("error").is_none(), "{serial}");
+    let values = &serial["result"]["structuredContent"];
+    assert_eq!(values, &parallel["result"]["structuredContent"]);
+    assert_eq!(values["results"][0]["status"], "ok");
+    assert_eq!(
+        values["results"][0]["atom_symbols"]
+            .as_array()
+            .unwrap()
+            .len(),
+        9
+    );
+    assert_eq!(
+        values["results"][0]["conformers_angstrom"][0]
+            .as_array()
+            .unwrap()
+            .len(),
+        9
+    );
+    assert_eq!(values["results"][1]["status"], "error");
+    assert_eq!(values["results"][1]["stage"], "parse");
+    assert_eq!(values["results"][2]["status"], "ok");
+    let list = modern_tools_list();
+    let schema = &list["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|x| x["name"] == "generate_3d_batch")
+        .unwrap()["outputSchema"];
+    jsonschema::validator_for(schema)
+        .unwrap()
+        .validate(values)
+        .unwrap();
+    let invalid = call_tool_modern("generate_3d_batch", json!({"smiles":["CC"],"threads":0}));
+    assert_eq!(invalid["error"]["code"], -32602);
+}
+
+#[test]
+fn batch_conformer_tool_honors_symmetry_budgets() {
+    let smiles = json!(["CCO", "CC(C)(C)c1cc(O)c(C(C)(C)C)cc1O"]);
+    let normal = call_tool_modern(
+        "generate_3d_batch",
+        json!({"smiles":smiles,"conformers":2,"prune_rms":10.0}),
+    );
+    assert_eq!(
+        normal["result"]["structuredContent"]["results"][1]["status"],
+        "ok"
+    );
+    let limited = call_tool_modern(
+        "generate_3d_batch",
+        json!({"smiles":smiles,"conformers":2,"prune_rms":0.5,"max_symmetry_mappings":1,"max_symmetry_visits":1}),
+    );
+    let entries = &limited["result"]["structuredContent"]["results"];
+    assert_eq!(entries[0]["status"], "ok");
+    assert_eq!(entries[1]["stage"], "configuration");
+    assert!(
+        entries[1]["error"]
+            .as_str()
+            .unwrap()
+            .contains("symmetry-aware pruning exceeded")
+    );
+    let invalid = call_tool_modern(
+        "generate_3d_batch",
+        json!({"smiles":["CC"],"max_symmetry_mappings":0}),
+    );
+    assert_eq!(invalid["error"]["code"], -32602);
+}
+
+#[test]
+fn batch_conformer_tool_supports_optimization_and_isolates_size_limits() {
+    let too_large = "C".repeat(129);
+    let response = call_tool_modern(
+        "generate_3d_batch",
+        json!({
+            "smiles":[too_large, "CCO"], "conformers":1, "optimize":"mmff94_uff_fallback"
+        }),
+    );
+    let rows = &response["result"]["structuredContent"]["results"];
+    assert_eq!(rows[0]["status"], "error");
+    assert_eq!(rows[0]["stage"], "parse");
+    assert_eq!(rows[1]["status"], "ok");
+    assert_eq!(rows[1]["attempts"][0]["status"], "success");
+    assert_ne!(rows[1]["attempts"][0]["force_field"], "none");
+    assert!(rows[1]["attempts"][0]["energy"].is_number());
 }

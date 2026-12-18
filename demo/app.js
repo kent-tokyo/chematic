@@ -33,6 +33,8 @@ function applyLang(newLang) {
   refreshIsotopeText();
 
   refreshPotentialText();
+
+  refreshConformerLanguage();
   document.getElementById('smiles-input').placeholder = t('desc.placeholder');
   document.getElementById('sim-a').placeholder = t('desc.placeholder');
   document.getElementById('sim-b').placeholder = t('desc.placeholder');
@@ -434,6 +436,98 @@ function generatePotential() {
   };
   worker.onerror=()=>{if(potentialWorker===worker){finish();potentialStatus('potential.failure');}};
   worker.postMessage({smiles:lastCalculatedSmiles,offset,version:WASM_ASSET_VERSION});
+}
+
+// Two independently rotatable views of conformers generated in a worker.
+let conformerWorker = null;
+let conformerData = null;
+const conformerViewers = {left:null, right:null};
+
+function setConformerStatus(key, detail = '') {
+  const status = document.getElementById('conformer-status');
+  status.dataset.key = key;
+  status.dataset.detail = detail;
+  status.textContent = key ? `${t(key)}${detail}` : '';
+}
+
+function refreshConformerLanguage() {
+  const status = document.getElementById('conformer-status');
+  if (!status) return;
+  if (status.dataset.key) status.textContent = `${t(status.dataset.key)}${status.dataset.detail || ''}`;
+  for (const side of ['left','right']) {
+    document.querySelectorAll(`#conformer-${side} option`).forEach((option, i) => { option.textContent = `${t('conformer.option')} ${i+1}`; });
+  }
+}
+
+function resetConformerComparison() {
+  if (conformerWorker) { conformerWorker.terminate(); conformerWorker = null; }
+  conformerData = null;
+  document.getElementById('conformer-comparison').hidden = true;
+  setConformerStatus('');
+  document.getElementById('conformer-generate').disabled = false;
+}
+
+function conformerXyz(symbols, coords) {
+  if (symbols.length !== coords.length || !coords.every(p => p.length === 3 && p.every(Number.isFinite))) {
+    throw new Error('Invalid coordinates');
+  }
+  return `${symbols.length}\nConformer\n` + symbols.map((symbol, i) => `${symbol} ${coords[i].join(' ')}`).join('\n') + '\n';
+}
+
+function drawConformer(side) {
+  if (!conformerData || !globalThis.$3Dmol) return;
+  const select = document.getElementById(`conformer-${side}`);
+  const container = document.getElementById(`conformer-view-${side}`);
+  if (!conformerViewers[side]) {
+    conformerViewers[side] = $3Dmol.createViewer(container, {backgroundColor:'#080a0f'});
+  }
+  const viewer = conformerViewers[side];
+  viewer.resize();
+  viewer.clear();
+  viewer.addModel(conformerXyz(conformerData.atomSymbols, conformerData.result.conformers[Number(select.value)]), 'xyz');
+  viewer.setStyle({}, {stick:{colorscheme:'Jmol',radius:0.12},sphere:{colorscheme:'Jmol',scale:0.3}});
+  viewer.zoomTo();
+  viewer.render();
+}
+
+function generateConformerComparison() {
+  const count = Number(document.getElementById('conformer-count').value);
+  if (!Number.isInteger(count) || count < 2 || count > 10) { setConformerStatus('conformer.invalid'); return; }
+  if (!lastCalculatedSmiles || !wasmReady) { setConformerStatus('error.wasm'); return; }
+  if (!viewer3d || !globalThis.$3Dmol) { setConformerStatus('conformer.viewer_error'); return; }
+  if (conformerWorker) conformerWorker.terminate();
+  document.getElementById('conformer-comparison').hidden = true;
+  document.getElementById('conformer-generate').disabled = true;
+  setConformerStatus('conformer.generating');
+  const worker = new Worker('./conformer-worker.js', {type:'module'});
+  conformerWorker = worker;
+  const finish = () => { worker.terminate(); if (conformerWorker === worker) conformerWorker = null; document.getElementById('conformer-generate').disabled = false; };
+  worker.onmessage = ({data}) => {
+    if (conformerWorker !== worker) return;
+    finish();
+    if (data.kind === 'unavailable') { setConformerStatus('conformer.unavailable'); return; }
+    if (data.kind === 'error') { setConformerStatus('conformer.failure', ` ${data.message}`); return; }
+    const row = data.payload?.results?.[0];
+    if (!data.payload?.ok || !row?.ok) { setConformerStatus('conformer.failure', ` ${row?.error || ''}`); return; }
+    const conformers = row.result.conformers;
+    if (!conformers.length) { setConformerStatus('conformer.none'); return; }
+    conformerData = row;
+    for (const side of ['left','right']) {
+      const select = document.getElementById(`conformer-${side}`);
+      select.replaceChildren();
+      conformers.forEach((_, i) => {
+        const option = document.createElement('option');
+        option.value = String(i); option.textContent = `${t('conformer.option')} ${i+1}`;
+        select.appendChild(option);
+      });
+      select.value = side === 'right' && conformers.length > 1 ? '1' : '0';
+    }
+    document.getElementById('conformer-comparison').hidden = false;
+    setConformerStatus('conformer.ready', ` ${conformers.length} / ${count}`);
+    requestAnimationFrame(() => { if (conformerData === row) { drawConformer('left'); drawConformer('right'); } });
+  };
+  worker.onerror = () => { if (conformerWorker === worker) { finish(); setConformerStatus('conformer.failure'); } };
+  worker.postMessage({smiles:lastCalculatedSmiles, count, version:WASM_ASSET_VERSION});
 }
 
 // Apply style without calling render (render3d calls render at the end)
@@ -1236,6 +1330,8 @@ function calculate() {
   resetIsotopeSpectrum();
 
   resetPotential();
+
+  resetConformerComparison();
   highlightedAtoms = [];
   groupColorMap = {};
   activeGroupName = null;
@@ -2389,6 +2485,16 @@ function initFormatsTab() {
   document.getElementById('isotope-mass-source').addEventListener('change', () => { resetIsotopeSpectrum(); refreshIsotopeText(); });
 
   document.getElementById('potential-generate').addEventListener('click', generatePotential);
+
+  document.getElementById('conformer-generate').addEventListener('click', generateConformerComparison);
+  window.addEventListener('resize', () => {
+    if (conformerData && !document.getElementById('conformer-comparison').hidden) {
+      for (const side of ['left','right']) { conformerViewers[side]?.resize(); conformerViewers[side]?.render(); }
+    }
+  });
+  for (const side of ['left','right']) {
+    document.getElementById(`conformer-${side}`).addEventListener('change', () => drawConformer(side));
+  }
 
   // 3D style buttons
   document.querySelectorAll('[data-style]').forEach(btn => {

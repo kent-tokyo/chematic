@@ -399,3 +399,28 @@ electron density and excludes periodic images and dielectric boundaries.
 Points coinciding with a site return an error. The request is bounded to
 250,000 grid points and 5,000,000 charge–point interactions. Build with the
 optional `surface` feature to expose this function.
+
+### Batch conformer generation
+
+`embed_smiles_batch_v2_json(smilesJson, configJson, addHydrogens)` generates an
+ensemble per SMILES using the same explicit configuration and result fields as
+`embed_ensemble_v2_json`. The outer result is `{schemaVersion, ok, results}`.
+Each input result retains its `smiles`, `ok`, `atomSymbols` and ensemble
+`result`, or an error `stage` and message. Coordinates follow `atomSymbols` and
+are in Å. A successful entry may contain no retained conformers; inspect its
+attempts. Invalid inputs do not discard results for other entries.
+
+For browser resource bounds the function accepts 1–16 inputs, 1–10 attempts
+per input, at most 4,096 SMILES bytes, 128 input atoms and 256 atoms after
+hydrogen addition. It runs synchronously on one thread. Move it to a Web Worker
+if blocking the UI is undesirable. Seeded results are reproducible in the same
+environment; timeout settings depend on elapsed time. Use the complete
+`perConformer`, `count`, `baseSeed`, `rmsdThreshold`,
+`useSymmetricRmsdPruning` and `ensembleTimeoutMs` config documented by the
+single-molecule ensemble API. The example configuration and assertions are in
+[`tests/conformer_batch.test.mjs`](tests/conformer_batch.test.mjs).
+
+For a Node smoke test, build the nodejs target and point `CHEMATIC_WASM_NODE`
+to its `chematic_wasm.js`; run that `.mjs` file with Node. For the browser
+smoke, build the `web` target, copy `tests/conformer_batch.browser.html` into
+the output directory as `index.html`, serve it locally and open it in a browser.

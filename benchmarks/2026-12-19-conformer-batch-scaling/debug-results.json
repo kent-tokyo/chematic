@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "processor": "arm",
+  "logical_cpus": 10,
+  "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "chematic_module": "/private/tmp/chematic-batch-scaling-debug-python/chematic/__init__.py",
+  "input_sha256": "16ee44cbc738b51753f1b92f7d62f8e5b4e8c85fe0a1d0efd0913367ce5dfcc5",
+  "rss_units": "bytes on macOS; KiB on Linux",
+  "scope": "10 unoptimized embedding attempts per input; no RMSD pruning; explicit hydrogens",
+  "runs": [
+    {
+      "threads": 1,
+      "seconds": 44.871456708999176,
+      "peak_rss_raw": 78462976,
+      "input_count": 128,
+      "success_with_conformers": 128,
+      "digest_sha256": "16112854aba741cc6540e7b1d1a0576a6a7b12c3b1831e7ee7337cb84d29d770"
+    },
+    {
+      "threads": 8,
+      "seconds": 10.118447749999177,
+      "peak_rss_raw": 80281600,
+      "input_count": 128,
+      "success_with_conformers": 128,
+      "digest_sha256": "16112854aba741cc6540e7b1d1a0576a6a7b12c3b1831e7ee7337cb84d29d770"
+    },
+    {
+      "threads": 8,
+      "seconds": 9.60834895899825,
+      "peak_rss_raw": 80576512,
+      "input_count": 128,
+      "success_with_conformers": 128,
+      "digest_sha256": "16112854aba741cc6540e7b1d1a0576a6a7b12c3b1831e7ee7337cb84d29d770"
+    },
+    {
+      "threads": 1,
+      "seconds": 43.08973404200151,
+      "peak_rss_raw": 78446592,
+      "input_count": 128,
+      "success_with_conformers": 128,
+      "digest_sha256": "16112854aba741cc6540e7b1d1a0576a6a7b12c3b1831e7ee7337cb84d29d770"
+    },
+    {
+      "threads": 1,
+      "seconds": 43.35475616599797,
+      "peak_rss_raw": 78282752,
+      "input_count": 128,
+      "success_with_conformers": 128,
+      "digest_sha256": "16112854aba741cc6540e7b1d1a0576a6a7b12c3b1831e7ee7337cb84d29d770"
+    },
+    {
+      "threads": 8,
+      "seconds": 9.069990833999327,
+      "peak_rss_raw": 80265216,
+      "input_count": 128,
+      "success_with_conformers": 128,
+      "digest_sha256": "16112854aba741cc6540e7b1d1a0576a6a7b12c3b1831e7ee7337cb84d29d770"
+    }
+  ],
+  "median_seconds_1_thread": 43.35475616599797,
+  "median_seconds_8_threads": 9.60834895899825,
+  "median_speedup_8_over_1": 4.512196252551392,
+  "all_coordinate_digests_match": true,
+  "source_revision": "f52fb80183d2890903cb73cffbb6bc0cefacc00e",
+  "wheel_sha256": "41fd03af7d6d7f12dfedf932a86c3e78f69f564ca48ed845f28aecb64cb05ff7",
+  "build_profile": "dev (unoptimized)"
+}
