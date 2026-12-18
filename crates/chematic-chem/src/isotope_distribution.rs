@@ -164,7 +164,9 @@ pub enum IsotopeDistributionError {
 /// Calculate a neutral isotope mass distribution using the available abundance table.
 ///
 /// Unknown natural abundances and isotope labels are reported rather than
-/// approximated. `max_peaks` bounds intermediate combinations before allocation.
+/// approximated. Atoms of each element are grouped into multinomial isotope
+/// compositions. `max_peaks` bounds intermediate combinations before allocation.
+/// Probabilities too small to represent in f64 are omitted.
 /// Returned intensities are normalized to the highest peak. Masses are in Da,
 /// without ionization or charge corrections.
 pub fn isotope_distribution_checked(
@@ -178,18 +180,28 @@ pub fn isotope_distribution_checked(
     if max_peaks == 0 {
         return Err(IsotopeDistributionError::PeakLimitExceeded { limit: max_peaks });
     }
-    let hydrogen = chematic_core::atomic_weight::natural_isotope_abundances(Element::H)
-        .iter()
-        .map(|&(a, fraction)| {
-            (
-                chematic_core::atomic_weight::isotope_mass(Element::H, a)
-                    .expect("hydrogen isotope mass"),
-                fraction,
-            )
-        })
-        .collect::<Vec<_>>();
-    let mut dist = vec![(0.0, 1.0)];
-    let mut add = |peaks: &[(f64, f64)]| -> Result<(), IsotopeDistributionError> {
+    let mut counts = [0usize; 119];
+    let mut labeled_mass = 0.0;
+    for (idx, atom) in mol.atoms() {
+        if let Some(mass_number) = atom.isotope {
+            labeled_mass += chematic_core::atomic_weight::isotope_mass(atom.element, mass_number)
+                .ok_or(IsotopeDistributionError::UnknownIsotope {
+                element: atom.element,
+                mass_number,
+            })?;
+        } else {
+            counts[usize::from(atom.element.atomic_number())] += 1;
+        }
+        counts[1] += implicit_hcount(mol, idx) as usize;
+    }
+    let mut dist = vec![(labeled_mass, 1.0)];
+    for (atomic_number, count) in counts.iter().copied().enumerate().skip(1) {
+        if count == 0 {
+            continue;
+        }
+        let element =
+            Element::from_atomic_number(atomic_number as u8).expect("valid atomic number");
+        let peaks = crate::isotope_grouped::element_peaks(element, count, max_peaks)?;
         if dist
             .len()
             .checked_mul(peaks.len())
@@ -197,38 +209,8 @@ pub fn isotope_distribution_checked(
         {
             return Err(IsotopeDistributionError::PeakLimitExceeded { limit: max_peaks });
         }
-        dist = convolve(&dist, peaks);
-        Ok(())
-    };
-    for (idx, atom) in mol.atoms() {
-        if let Some(mass_number) = atom.isotope {
-            let mass = chematic_core::atomic_weight::isotope_mass(atom.element, mass_number)
-                .ok_or(IsotopeDistributionError::UnknownIsotope {
-                    element: atom.element,
-                    mass_number,
-                })?;
-            add(&[(mass, 1.0)])?;
-        } else {
-            let abundances = chematic_core::atomic_weight::natural_isotope_abundances(atom.element);
-            if abundances.is_empty() {
-                return Err(IsotopeDistributionError::UnsupportedElement(atom.element));
-            }
-            let peaks = abundances
-                .iter()
-                .map(|&(mass_number, fraction)| {
-                    chematic_core::atomic_weight::isotope_mass(atom.element, mass_number)
-                        .map(|mass| (mass, fraction))
-                        .ok_or(IsotopeDistributionError::UnknownIsotope {
-                            element: atom.element,
-                            mass_number,
-                        })
-                })
-                .collect::<Result<Vec<_>, _>>()?;
-            add(&peaks)?;
-        }
-        for _ in 0..implicit_hcount(mol, idx) {
-            add(&hydrogen)?;
-        }
+        dist = convolve(&dist, &peaks);
+        dist.retain(|&(_, intensity)| intensity > 0.0);
     }
     Ok(normalise(merge_peaks(dist, resolution)))
 }
@@ -286,6 +268,22 @@ pub fn isotope_distribution(mol: &Molecule, resolution: f64) -> Vec<(f64, f64)> 
 mod tests {
     use super::*;
     use chematic_smiles::parse;
+
+    #[test]
+    fn checked_large_alkane_groups_indistinguishable_atoms() {
+        let mol = parse(&"C".repeat(50)).unwrap();
+        let peaks = isotope_distribution_checked(&mol, 0.0, 10_000).unwrap();
+        assert!(peaks.len() > 4_000 && peaks.len() <= 51 * 103);
+        assert!(
+            peaks
+                .iter()
+                .all(|&(mass, intensity)| mass.is_finite() && intensity > 0.0)
+        );
+        assert!(matches!(
+            isotope_distribution_checked(&mol, 0.0, 100),
+            Err(IsotopeDistributionError::PeakLimitExceeded { .. })
+        ));
+    }
 
     #[test]
     fn checked_iron_distribution_uses_natural_isotopes() {
