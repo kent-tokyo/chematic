@@ -68,3 +68,9 @@ the separate memory limits for the cached mapping set. The existing ensemble
 timeout is checked between generation attempts and does not impose a deadline
 on pruning. Rust provides `SymmetrySearchBudget` and explicit-budget ensemble
 and batch functions; existing functions keep their default behavior.
+
+For WebAssembly `embed_ensemble_v2_json` and `embed_smiles_batch_v2_json`,
+add `maxSymmetryMappings` and `maxSymmetryVisits` to the existing configuration
+object. Omitted or null values retain the same defaults. The limits apply per
+comparison, and larger budgets can block the JavaScript thread for longer;
+run long searches in a worker when appropriate.

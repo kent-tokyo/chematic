@@ -11,7 +11,7 @@
 //! `{"perConformer": <the same object embed_pipeline_v2_json's config_json
 //! parses>, "count": <u32>, "baseSeed": <u64>, "rmsdThreshold": <f64>,
 //! "useSymmetricRmsdPruning": <bool>, "ensembleTimeoutMs": <u64 | null>}`.
-//! Every field is required (deny_unknown_fields, no silent defaults) --
+//! Those original fields are required (deny_unknown_fields) --
 //! matches `PipelineV2ConfigJson`'s own closed-config convention in this
 //! crate rather than the Python binding's optional-keyword-argument defaults
 //! (`rmsd_threshold = 0.5`, etc.): this is a brand-new WASM API with no
@@ -19,12 +19,13 @@
 //! crate's dominant "explicit, nothing silently defaulted" JSON convention
 //! instead. `ensembleTimeoutMs` uses the same "key must be present, value may
 //! be null" convention as `embedTimeoutMs`/`totalTimeoutMs`.
+//! `maxSymmetryMappings` and `maxSymmetryVisits` are optional additions; when
+//! omitted or null they retain the existing streaming-search defaults.
 //!
 //! # Error asymmetry with `embed_pipeline_v2_json`
 //!
-//! Same asymmetry as the Python binding: `embed_ensemble_v2` itself only
-//! rejects a config that could never succeed regardless of the molecule
-//! (currently: an invalid `rmsdThreshold`) -- an ensemble where every attempt
+//! An invalid configuration or an undecidable bounded symmetry search is an
+//! error. An ensemble where every generation attempt
 //! failed and zero conformers were kept is still a normal `{"ok": true,
 //! "result": {...}}` response, with per-attempt detail in `result.attempts`.
 //! A caller must not assume `ok: true` implies `result.conformers.length >
@@ -36,9 +37,8 @@
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::prelude::*;
 
-use chematic_3d::{
-    ConformerAttempt, ConformerDisposition, EnsembleV2Config, EnsembleV2Result, embed_ensemble_v2,
-};
+use chematic_3d::ensemble_v2::{SymmetrySearchBudget, embed_ensemble_v2_with_symmetry_budget};
+use chematic_3d::{ConformerAttempt, ConformerDisposition, EnsembleV2Config, EnsembleV2Result};
 
 use crate::pipeline_v2::{
     ErrorEnvelopeJson, FailureCauseJson, FiniteF64, ForceFieldBridgeErrorJson,
@@ -63,25 +63,39 @@ struct EnsembleV2ConfigJson {
     use_symmetric_rmsd_pruning: bool,
     #[serde(deserialize_with = "deserialize_present")]
     ensemble_timeout_ms: Option<Option<u64>>,
+    max_symmetry_mappings: Option<usize>,
+    max_symmetry_visits: Option<u64>,
 }
 
 impl EnsembleV2ConfigJson {
-    fn into_ensemble_config(self) -> Result<EnsembleV2Config, String> {
+    fn into_ensemble_config(self) -> Result<(EnsembleV2Config, SymmetrySearchBudget), String> {
         let ensemble_timeout_ms = self.ensemble_timeout_ms.ok_or_else(|| {
             "missing field `ensembleTimeoutMs` (must be present; value may be null)".to_string()
         })?;
-        Ok(EnsembleV2Config {
-            per_conformer: self.per_conformer.into_pipeline_config()?,
-            count: self.count,
-            base_seed: self.base_seed,
-            rmsd_threshold: self.rmsd_threshold,
-            use_symmetric_rmsd_pruning: self.use_symmetric_rmsd_pruning,
-            ensemble_timeout_ms,
-        })
+        let defaults = SymmetrySearchBudget::default();
+        let budget = SymmetrySearchBudget {
+            max_mappings: self.max_symmetry_mappings.unwrap_or(defaults.max_mappings),
+            max_visits: self.max_symmetry_visits.unwrap_or(defaults.max_visits),
+        }
+        .validate()
+        .map_err(|e| e.to_string())?;
+        Ok((
+            EnsembleV2Config {
+                per_conformer: self.per_conformer.into_pipeline_config()?,
+                count: self.count,
+                base_seed: self.base_seed,
+                rmsd_threshold: self.rmsd_threshold,
+                use_symmetric_rmsd_pruning: self.use_symmetric_rmsd_pruning,
+                ensemble_timeout_ms,
+            },
+            budget,
+        ))
     }
 }
 
-fn parse_ensemble_config(config_json: &str) -> Result<EnsembleV2Config, String> {
+fn parse_ensemble_config(
+    config_json: &str,
+) -> Result<(EnsembleV2Config, SymmetrySearchBudget), String> {
     let parsed: EnsembleV2ConfigJson =
         serde_json::from_str(config_json).map_err(|e| e.to_string())?;
     parsed.into_ensemble_config()
@@ -275,8 +289,7 @@ fn result_to_json(r: &EnsembleV2Result) -> String {
 /// Never throws. Always returns a JSON string tagged `schemaVersion: 1` and
 /// `ok: true`/`false`. `ok: false` covers both a WASM-level rejection
 /// (oversized input, too many atoms, malformed/incomplete config JSON) and a
-/// config `embed_ensemble_v2` itself rejects (currently only an invalid
-/// `rmsdThreshold`) -- distinguished by `error.stage` /
+/// config or symmetry search `embed_ensemble_v2` rejects -- distinguished by `error.stage` /
 /// `error.cause.kind`, same as `embed_pipeline_v2_json`.
 #[wasm_bindgen]
 pub fn embed_ensemble_v2_json(mol: &MolHandle, config_json: &str) -> String {
@@ -293,14 +306,14 @@ pub fn embed_ensemble_v2_json(mol: &MolHandle, config_json: &str) -> String {
         });
     }
 
-    let config = match parse_ensemble_config(config_json) {
+    let (config, budget) = match parse_ensemble_config(config_json) {
         Ok(c) => c,
         Err(message) => {
             return wasm_input_error_json(FailureCauseJson::InvalidConfig { message });
         }
     };
 
-    match embed_ensemble_v2(&mol.inner, &config) {
+    match embed_ensemble_v2_with_symmetry_budget(&mol.inner, &config, budget) {
         Ok(result) => result_to_json(&result),
         Err(e) => wasm_input_error_json(FailureCauseJson::InvalidConfig {
             message: e.to_string(),
@@ -318,7 +331,7 @@ pub fn embed_smiles_batch_v2_json(
     config_json: &str,
     add_hydrogens: bool,
 ) -> String {
-    use chematic_3d::batch_v2::{SmilesBatchError, embed_smiles_batch_v2};
+    use chematic_3d::batch_v2::{SmilesBatchError, embed_smiles_batch_v2_with_symmetry_budget};
     use serde_json::json;
     if smiles_json.len() > WASM_MAX_INPUT_BYTES || config_json.len() > WASM_MAX_INPUT_BYTES {
         return wasm_input_error_json(FailureCauseJson::InvalidConfig {
@@ -338,7 +351,7 @@ pub fn embed_smiles_batch_v2_json(
             message: "batch must contain 1 to 16 molecules".into(),
         });
     }
-    let config = match parse_ensemble_config(config_json) {
+    let (config, budget) = match parse_ensemble_config(config_json) {
         Ok(c) => c,
         Err(message) => return wasm_input_error_json(FailureCauseJson::InvalidConfig { message }),
     };
@@ -376,14 +389,16 @@ pub fn embed_smiles_batch_v2_json(
             }
         }
     }
-    let batch = match embed_smiles_batch_v2(&valid, &config, 1, add_hydrogens) {
-        Ok(batch) => batch,
-        Err(e) => {
-            return wasm_input_error_json(FailureCauseJson::InvalidConfig {
-                message: format!("batch executor: {e:?}"),
-            });
-        }
-    };
+    let batch =
+        match embed_smiles_batch_v2_with_symmetry_budget(&valid, &config, 1, add_hydrogens, budget)
+        {
+            Ok(batch) => batch,
+            Err(e) => {
+                return wasm_input_error_json(FailureCauseJson::InvalidConfig {
+                    message: format!("batch executor: {e:?}"),
+                });
+            }
+        };
     for (i, result) in indices.into_iter().zip(batch) {
         let value = match result {
             Ok(result) => {
@@ -483,6 +498,49 @@ mod tests {
         let rejected: serde_json::Value =
             serde_json::from_str(&embed_smiles_batch_v2_json("[]", &config, true)).unwrap();
         assert_eq!(rejected["ok"], false);
+    }
+
+    #[test]
+    fn symmetry_budget_defaults_and_explicit_limits_are_honored() {
+        let mut config: serde_json::Value =
+            serde_json::from_str(&safe_config_json(2, 42, "null")).unwrap();
+        config["rmsdThreshold"] = serde_json::json!(1_000_000.0);
+        let input = r#"["CCO","CC(C)(C)c1cc(O)c(C(C)(C)C)cc1O"]"#;
+        let default: serde_json::Value = serde_json::from_str(&embed_smiles_batch_v2_json(
+            input,
+            &config.to_string(),
+            true,
+        ))
+        .unwrap();
+        assert_eq!(default["results"][1]["ok"], true);
+        config["maxSymmetryMappings"] = serde_json::json!(1);
+        config["maxSymmetryVisits"] = serde_json::json!(1);
+        let limited: serde_json::Value = serde_json::from_str(&embed_smiles_batch_v2_json(
+            input,
+            &config.to_string(),
+            true,
+        ))
+        .unwrap();
+        assert_eq!(limited["results"][0]["ok"], true);
+        assert_eq!(limited["results"][1]["ok"], false);
+        assert!(
+            limited["results"][1]["error"]
+                .as_str()
+                .unwrap()
+                .contains("symmetry-aware pruning exceeded")
+        );
+        config["maxSymmetryMappings"] = serde_json::json!(0);
+        let invalid: serde_json::Value = serde_json::from_str(&embed_smiles_batch_v2_json(
+            input,
+            &config.to_string(),
+            true,
+        ))
+        .unwrap();
+        assert_eq!(invalid["ok"], false);
+        let mol = parse_smiles("CCO").unwrap();
+        let invalid_single: serde_json::Value =
+            serde_json::from_str(&embed_ensemble_v2_json(&mol, &config.to_string())).unwrap();
+        assert_eq!(invalid_single["ok"], false);
     }
 
     #[test]
