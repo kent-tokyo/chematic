@@ -259,3 +259,27 @@ def test_native_split_metadata_rejects_malformed_fields_and_mapping():
                                          '"smiles_bytes": 10, "smiles_bytes": 10')
     with pytest.raises(ValueError):
         _parse_mapped_metadata(duplicate.encode(), 2)
+
+
+@pytest.mark.parametrize("force_wide", [False, True])
+def test_portable_offsets_use_bounded_storage_and_select_wide_when_needed(tmp_path, monkeypatch, force_wide):
+    from array import array
+    import chematic.mapped_snapshot as mapped_module
+    from chematic.mapped_snapshot import _offset_type
+
+    assert _offset_type(0x1_0000_0000) == "Q"
+    assert _offset_type(0xFFFFFFFF) == ("I" if array("I").itemsize == 4 else "Q")
+    if force_wide:
+        monkeypatch.setattr(mapped_module, "_offset_type", lambda _: "Q")
+    rows = ["C", "O", "CCO"] * 1400
+    index = chematic.PreparedFingerprintIndex.from_smiles(rows, fp="ecfp4")
+    path = tmp_path / "offset-width.idx"
+    index.save_snapshot(path, portable=True)
+    with MappedSnapshot(path, version=chematic.__version__, profile=0, max_entries=len(rows)) as mapped:
+        if force_wide:
+            assert mapped._offsets.itemsize == 8
+        elif array("I").itemsize == 4:
+            assert mapped._offsets.itemsize == 4
+        assert len(mapped._offsets) == len(rows)
+        query = chematic.from_smiles("CCO").ecfp4()
+        assert mapped.search(query, threshold=0.7, limit=20) == index.search_threshold("CCO", 0.7, k=20)

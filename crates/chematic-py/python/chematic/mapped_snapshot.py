@@ -29,6 +29,11 @@ def _unique_object(pairs):
     return result
 
 
+def _offset_type(records_end):
+    """Choose storage for absolute offsets without truncation."""
+    return "I" if array("I").itemsize == 4 and records_end <= 0xFFFFFFFF else "Q"
+
+
 class MappedSnapshot:
     """Search a private, integrity-checked copy of a fingerprint snapshot.
 
@@ -40,7 +45,8 @@ class MappedSnapshot:
     Rejected rows and SMILES are not otherwise exposed by this scanner.
 
     The full source is copied to temporary storage and hashed; portable record
-    offsets use eight bytes per accepted fingerprint, and Python-envelope ID
+    offsets use four bytes per accepted fingerprint when absolute offsets fit
+    in 32 bits, and eight bytes otherwise. Python-envelope ID
     maps use another eight bytes per accepted fingerprint. Python envelope
     metadata is parsed in memory, subject to ``max_metadata_bytes``. Detached
     SMILES sections are checksum-verified but not decoded or validated.
@@ -157,7 +163,10 @@ class MappedSnapshot:
             elif self._ids is not None and len(self._ids) != self.count:
                 raise ValueError("invalid original-index mapping")
             if portable:
-                self._offsets = array("Q")
+                # Offsets are absolute within the private mapping. Use 32-bit
+                # storage only when every record offset is representable.
+                offset_type = _offset_type(end - 32)
+                self._offsets = array(offset_type)
                 pos = self._offset
                 remaining = self.count
                 while remaining:
@@ -166,7 +175,12 @@ class MappedSnapshot:
                     # copy contains the complete batch whenever it exists.
                     chunk = data[pos:min(pos + batch * 257, end - 32)]
                     offsets, consumed = _index_mapped_chunk(chunk, batch, pos)
-                    self._offsets.frombytes(offsets)
+                    if offset_type == "Q":
+                        self._offsets.frombytes(offsets)
+                    else:
+                        native_offsets = array("Q")
+                        native_offsets.frombytes(offsets)
+                        self._offsets.extend(iter(native_offsets))
                     pos += consumed
                     remaining -= batch
                 if pos != end - 32:
