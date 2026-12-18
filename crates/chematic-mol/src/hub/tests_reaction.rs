@@ -73,6 +73,36 @@ fn rxn_v2000_round_trip_keeps_roles_order_maps_and_stereo() {
 }
 
 #[test]
+fn rxn_v2000_refuses_a_map_number_that_would_be_truncated() {
+    let reaction = "[CH3:1000][OH:2]>>[CH2:1000]=[O:2]";
+    let structures = hub_read("rsmi", reaction, &o()).unwrap();
+    let error = hub_write("rxn", &structures, &o()).unwrap_err().to_string();
+    assert!(error.contains("atom map 1000"), "{error}");
+    let v3000 = crate::write_rxn_v3000(&chematic_rxn::parse_reaction(reaction).unwrap());
+    let back = hub_read("rxn", &v3000, &o()).unwrap();
+    assert_eq!(hub_write("rsmi", &back, &o()).unwrap().trim(), reaction);
+}
+
+#[test]
+fn sdf_uses_v3000_for_map_numbers_that_v2000_cannot_represent() {
+    for (map, version) in [(999, "V2000"), (1000, "V3000"), (65535, "V3000")] {
+        let smiles = format!("[CH3:{map}][OH:2]");
+        let structures = hub_read("smi", &smiles, &o()).unwrap();
+        let sdf = hub_write("sdf", &structures, &o()).unwrap();
+        assert!(sdf.lines().nth(3).unwrap().ends_with(version), "map {map}");
+        let back = hub_read("sdf", &sdf, &o()).unwrap();
+        let molecule = back[0].molecule.as_ref().unwrap();
+        assert_eq!(
+            molecule
+                .atoms()
+                .map(|(_, atom)| atom.atom_map)
+                .collect::<Vec<_>>(),
+            [Some(map), Some(2)]
+        );
+    }
+}
+
+#[test]
 fn rxn_v3000_is_read() {
     let r = chematic_rxn::parse_reaction("CC(=O)O.OCC>>CC(=O)OCC").unwrap();
     let text = crate::write_rxn_v3000(&r);
