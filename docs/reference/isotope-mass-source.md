@@ -37,8 +37,9 @@ The separately approximated calculation also accepts the lookup through
 `isotope_distribution_approximate_with_mass_lookup`; its binning, pruning,
 and work limits remain in effect. Its existing default API remains unchanged.
 
-Python exposes the same choice on `mol.isotope_distribution_approximate`
-using the keyword `mass_source="nubase2020"`. Estimated source masses are
+Python exposes the same choice on `mol.isotope_distribution` and
+`mol.isotope_distribution_approximate` using the keyword
+`mass_source="nubase2020"`. Estimated source masses are
 included, natural abundance remains RDKit-compatible, and uncertainty is not
 propagated into the resulting peaks or probability accounting.
 

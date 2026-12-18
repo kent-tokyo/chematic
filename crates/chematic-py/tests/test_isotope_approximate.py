@@ -72,3 +72,7 @@ def test_nubase_natural_tantalum_uses_isomer():
     ground = chematic.evaluated_nuclide_mass(73, 180)['atomic_mass_u']
     assert labeled == pytest.approx(ground, abs=1e-10)
     assert natural - ground == pytest.approx(75.3 / 931494.10242, abs=1e-10)
+    natural_exact = chematic.from_smiles('[Ta]').isotope_distribution(resolution=0.0, mass_source='nubase2020')[0][0]
+    labeled_exact = chematic.from_smiles('[180Ta]').isotope_distribution(resolution=0.0, mass_source='nubase2020')[0][0]
+    assert natural_exact == pytest.approx(natural, abs=1e-10)
+    assert labeled_exact == pytest.approx(ground, abs=1e-10)
