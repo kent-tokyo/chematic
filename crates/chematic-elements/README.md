@@ -24,3 +24,10 @@ two outer-shell electrons in this snapshot but a group-style count of eight.
 The [version-pinned element comparison](../../validation/element-competitor-2026-12/README.md)
 records 118-element field and value differences against mendeleev and
 elements_rs, including important source and definition limitations.
+
+`search::search` combines optional period, group, periodic-table block,
+PubChem category and minimum Pauling electronegativity filters. Results are
+ordered by atomic number. Missing electronegativity never meets a specified
+minimum. Block classification uses the La/Ac group-3 layout, assigns Ce–Lu
+and Th–Lr to the f block, and treats He as s block. This describes the chosen
+table layout rather than the last occupied orbital.
