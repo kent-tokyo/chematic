@@ -13,3 +13,7 @@ labeled calculated or predicted; consult `electron_configuration` for that
 label. `outer_shell_electrons` counts electrons in the outermost occupied
 principal shell and is not a general chemical valence-electron definition,
 particularly for transition metals.
+
+The [version-pinned element comparison](../../validation/element-competitor-2026-12/README.md)
+records 118-element field and value differences against mendeleev and
+elements_rs, including important source and definition limitations.
