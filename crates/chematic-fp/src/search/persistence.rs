@@ -109,6 +109,22 @@ pub fn migrate_legacy_snapshot<R: Read, W: Write>(
     index.write_portable_snapshot(output)
 }
 
+/// Evidence that one legacy snapshot matched an index rebuilt by this algorithm.
+///
+/// Store this record in trusted storage. The checksum binds the complete legacy
+/// snapshot bytes but is not a signature. A forged record can authorize an
+/// incompatible snapshot. External identifiers are not part of the snapshot.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LegacySnapshotReceipt {
+    format: u8,
+    algorithm_epoch: u32,
+    producer_version: String,
+    profile_id: u8,
+    entries: u64,
+    content_sha256: [u8; 32],
+}
+
 /// Verify a CHFPIDX1 snapshot against a freshly rebuilt current index.
 ///
 /// Every stored fingerprint must match the corresponding rebuilt fingerprint
@@ -118,11 +134,11 @@ pub fn migrate_legacy_snapshot<R: Read, W: Write>(
 /// must rebuild `expected` using the same ordered input and retain external IDs.
 /// The returned producer version is reported only after verification succeeds.
 /// Checksums do not authenticate the file or its claimed provenance.
-pub fn verify_legacy_snapshot_against<R: Read>(
+pub fn certify_legacy_snapshot_against<R: Read>(
     mut input: R,
     expected: &PreparedFingerprintIndex,
     max_entries: usize,
-) -> io::Result<String> {
+) -> io::Result<LegacySnapshotReceipt> {
     let mut hash = Sha256::new();
     let mut magic = [0u8; 8];
     read_hashed(&mut input, &mut hash, &mut magic)?;
@@ -192,7 +208,23 @@ pub fn verify_legacy_snapshot_against<R: Read>(
             Err(e) => return Err(e),
         }
     }
-    Ok(version)
+    Ok(LegacySnapshotReceipt {
+        format: 1,
+        algorithm_epoch: ALGORITHM_EPOCH_1_3_9,
+        producer_version: version,
+        profile_id: profile_id(expected.fp_type),
+        entries: count as u64,
+        content_sha256: checksum,
+    })
+}
+
+/// Verify a legacy snapshot and return its declared producer version.
+pub fn verify_legacy_snapshot_against<R: Read>(
+    input: R,
+    expected: &PreparedFingerprintIndex,
+    max_entries: usize,
+) -> io::Result<String> {
+    Ok(certify_legacy_snapshot_against(input, expected, max_entries)?.producer_version)
 }
 
 /// Migrate a legacy snapshot only after verifying every fingerprint against a
@@ -317,6 +349,7 @@ pub(crate) fn read_compatible_snapshot_header<R: Read>(
     input: &mut R,
     hash: &mut Sha256,
     max_entries: usize,
+    receipt: Option<&LegacySnapshotReceipt>,
 ) -> io::Result<(FpType, usize, bool)> {
     let mut magic = [0u8; 8];
     read_hashed(input, hash, &mut magic)?;
@@ -331,7 +364,24 @@ pub(crate) fn read_compatible_snapshot_header<R: Read>(
     read_hashed(input, hash, &mut n)?;
     let mut version = vec![0u8; n[0] as usize];
     read_hashed(input, hash, &mut version)?;
-    if !portable && version != env!("CARGO_PKG_VERSION").as_bytes() {
+    if receipt.is_some() && portable {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "legacy receipt requires CHFPIDX1",
+        ));
+    }
+    if let Some(receipt) = receipt {
+        if receipt.format != 1
+            || receipt.algorithm_epoch != ALGORITHM_EPOCH_1_3_9
+            || version != receipt.producer_version.as_bytes()
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "legacy snapshot receipt mismatch",
+            ));
+        }
+    }
+    if !portable && receipt.is_none() && version != env!("CARGO_PKG_VERSION").as_bytes() {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             format!(
@@ -363,6 +413,14 @@ pub(crate) fn read_compatible_snapshot_header<R: Read>(
             io::ErrorKind::InvalidData,
             "fingerprint count exceeds limit",
         ));
+    }
+    if let Some(receipt) = receipt {
+        if receipt.profile_id != profile_id(fp_type) || receipt.entries != count as u64 {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "legacy snapshot receipt mismatch",
+            ));
+        }
     }
     Ok((fp_type, count, portable))
 }
@@ -568,10 +626,30 @@ impl PreparedFingerprintIndex {
     ///
     /// This consumes a finite stream to EOF, rejects trailing data and validates
     /// the checksum. Derived popcounts are reconstructed from stored bits.
-    pub fn read_snapshot<R: Read>(mut input: R, max_entries: usize) -> io::Result<Self> {
+    pub fn read_snapshot<R: Read>(input: R, max_entries: usize) -> io::Result<Self> {
+        Self::read_snapshot_inner(input, max_entries, None)
+    }
+
+    /// Read a CHFPIDX1 snapshot using a receipt stored in trusted storage.
+    /// The receipt must come from `certify_legacy_snapshot_against` and remain
+    /// bound to this exact file and algorithm epoch. Its checksum is not a
+    /// signature. An untrusted receipt can cause incompatible bits to be used.
+    pub fn read_legacy_snapshot_with_receipt<R: Read>(
+        input: R,
+        max_entries: usize,
+        receipt: &LegacySnapshotReceipt,
+    ) -> io::Result<Self> {
+        Self::read_snapshot_inner(input, max_entries, Some(receipt))
+    }
+
+    fn read_snapshot_inner<R: Read>(
+        mut input: R,
+        max_entries: usize,
+        receipt: Option<&LegacySnapshotReceipt>,
+    ) -> io::Result<Self> {
         let mut hash = Sha256::new();
         let (fp_type, count, portable) =
-            read_compatible_snapshot_header(&mut input, &mut hash, max_entries)?;
+            read_compatible_snapshot_header(&mut input, &mut hash, max_entries, receipt)?;
         let mut fingerprints = Vec::new();
         let mut popcounts = Vec::new();
         for _ in 0..count {
@@ -592,6 +670,14 @@ impl PreparedFingerprintIndex {
             }
             popcounts.push(fp.popcount());
             fingerprints.push(fp);
+        }
+        if let Some(receipt) = receipt {
+            if hash.clone().finalize().as_slice() != receipt.content_sha256 {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "legacy snapshot receipt checksum mismatch",
+                ));
+            }
         }
         verify_snapshot_end(&mut input, hash)?;
         Ok(Self {

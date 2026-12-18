@@ -362,7 +362,7 @@ fn scan_snapshot_inner<R: Read, const COLLECT_STATS: bool>(
     validate_scan_queries(queries, max_results)?;
     let mut hash = Sha256::new();
     let (profile, count, portable) =
-        read_compatible_snapshot_header(&mut input, &mut hash, max_entries)?;
+        read_compatible_snapshot_header(&mut input, &mut hash, max_entries, None)?;
     if profile != expected_profile {
         return Err(invalid("fingerprint profile differs from query profile"));
     }

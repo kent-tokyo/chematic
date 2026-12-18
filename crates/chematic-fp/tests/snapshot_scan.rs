@@ -930,3 +930,68 @@ fn portable_mixed_queries_match_in_memory_and_report_valid_statistics() {
             .is_err()
     );
 }
+
+#[test]
+fn trusted_receipt_reopens_only_the_verified_legacy_file() {
+    use chematic_fp::search::{LegacySnapshotReceipt, certify_legacy_snapshot_against};
+    use sha2::{Digest, Sha256};
+    let (index, mut legacy) = snapshot(FpType::Ecfp4);
+    let version_len = legacy[8] as usize;
+    legacy[9] = b'X';
+    let end = legacy.len() - 32;
+    let checksum = Sha256::digest(&legacy[..end]);
+    legacy[end..].copy_from_slice(&checksum);
+    assert!(PreparedFingerprintIndex::read_snapshot(legacy.as_slice(), 7).is_err());
+    let receipt = certify_legacy_snapshot_against(legacy.as_slice(), &index, 7).unwrap();
+    let json = serde_json::to_vec(&receipt).unwrap();
+    let receipt: LegacySnapshotReceipt = serde_json::from_slice(&json).unwrap();
+    let restored =
+        PreparedFingerprintIndex::read_legacy_snapshot_with_receipt(legacy.as_slice(), 7, &receipt)
+            .unwrap();
+    for query in [chematic_fp::ecfp4(&molecules()[0]), BitVec2048::new()] {
+        for threshold in [0.0, 0.3, 0.7, 1.0] {
+            assert_eq!(
+                restored.search_fp_threshold(&query, threshold, 7),
+                index.search_fp_threshold(&query, threshold, 7)
+            );
+        }
+    }
+    assert!(
+        PreparedFingerprintIndex::read_legacy_snapshot_with_receipt(legacy.as_slice(), 6, &receipt)
+            .is_err()
+    );
+    let mut other = legacy.clone();
+    other[9 + version_len + 1 + 8] ^= 1;
+    let end = other.len() - 32;
+    let checksum = Sha256::digest(&other[..end]);
+    other[end..].copy_from_slice(&checksum);
+    assert!(
+        PreparedFingerprintIndex::read_legacy_snapshot_with_receipt(other.as_slice(), 7, &receipt)
+            .is_err()
+    );
+    assert!(
+        PreparedFingerprintIndex::read_legacy_snapshot_with_receipt(
+            &legacy[..legacy.len() - 1],
+            7,
+            &receipt
+        )
+        .is_err()
+    );
+    let mut wrong_receipt: serde_json::Value = serde_json::from_slice(&json).unwrap();
+    wrong_receipt["algorithm_epoch"] = 0.into();
+    let wrong: LegacySnapshotReceipt = serde_json::from_value(wrong_receipt).unwrap();
+    assert!(
+        PreparedFingerprintIndex::read_legacy_snapshot_with_receipt(legacy.as_slice(), 7, &wrong)
+            .is_err()
+    );
+    let mut portable = Vec::new();
+    index.write_portable_snapshot(&mut portable).unwrap();
+    assert!(
+        PreparedFingerprintIndex::read_legacy_snapshot_with_receipt(
+            portable.as_slice(),
+            7,
+            &receipt
+        )
+        .is_err()
+    );
+}

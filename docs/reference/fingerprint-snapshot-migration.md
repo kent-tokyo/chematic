@@ -145,3 +145,31 @@ unverified. `version_compatible` reflects the header's claimed compatibility,
 not whether the file is intact or the query fingerprints are suitable. The
 `checksum_verified` field is always `False`; loading or migration performs the
 separate integrity checks described above.
+
+## Reopening a validated CHFPIDX1 file without recomputing
+
+Rust callers can use `certify_legacy_snapshot_against` after rebuilding and
+comparing an index once. It returns a serializable `LegacySnapshotReceipt` that
+binds that exact legacy stream, its profile and count to the current algorithm
+epoch. Later, `PreparedFingerprintIndex::read_legacy_snapshot_with_receipt`
+loads and checks the same stream without recalculating fingerprints. Changed
+snapshot bytes, limits, profile, producer, format or algorithm epoch are
+rejected. The default reader remains version-bound.
+
+The receipt is an integrity record, **not a signature**. Store it in trusted,
+access-controlled storage. A receipt supplied or modified by an untrusted party
+can authorize an incompatible index. The checksum does not authenticate the
+snapshot or prove external input-to-ID mapping. Recreate the receipt from the
+original ordered input after a fingerprint algorithm epoch changes.
+
+The example offers separate certification and later loading:
+
+```sh
+cargo run -p chematic-fp --example legacy_snapshot_receipt -- certify old.idx original.smi receipt.json 1000000
+cargo run -p chematic-fp --example legacy_snapshot_receipt -- load old.idx receipt.json 1000000
+```
+
+These operations apply to raw CHFPIDX1 files, not Python envelopes. Receipt
+creation recomputes every fingerprint once. `receipt.json` is created without
+overwriting an existing file; it must be protected after creation. A CHFPIDX2
+migration remains the appropriate option when Python metadata must be retained.
