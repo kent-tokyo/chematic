@@ -8,8 +8,8 @@ use std::io::{self, Read, Write};
 use std::path::PathBuf;
 
 mod checked_cli;
-mod conversion_format;
 mod conformer_batch_cli;
+mod conversion_format;
 mod dispatch;
 mod format_record;
 mod fract;
