@@ -7,7 +7,7 @@ use chematic_trajectory::bytes_io::{
     TrajectoryFormat, TrajectoryLimits, TrajectoryWriteSettings, read_frames_with_convention,
     write_frames,
 };
-use chematic_trajectory::dcd::DcdCellConvention;
+use chematic_trajectory::dcd::{DcdCellConvention, DcdFourDimensionalReader};
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::prelude::*;
 
@@ -40,6 +40,49 @@ fn limits() -> TrajectoryLimits {
 fn format(name: &str) -> Result<TrajectoryFormat, JsValue> {
     TrajectoryFormat::parse(name)
         .ok_or_else(|| JsValue::from_str("format must be 'xtc', 'trr' or 'dcd'"))
+}
+
+/// Read a four-dimensional DCD without dropping its fourth component. The
+/// returned JSON frames contain `positions`, `cell` and `fourth`. The source
+/// program defines the meaning and units of the fourth component. Files with
+/// both fixed atoms and fourth coordinates are not supported.
+#[wasm_bindgen]
+pub fn read_dcd_four_dimensional_json(
+    data: &[u8],
+    dcd_cell_angles: &str,
+) -> Result<String, JsValue> {
+    if data.len() > MAX_BYTES {
+        return Err(JsValue::from_str("input exceeds the WASM byte limit"));
+    }
+    let angles = DcdCellConvention::parse(dcd_cell_angles).ok_or_else(|| {
+        JsValue::from_str("dcd_cell_angles must be 'cosines', 'degrees', 'charmm-matrix' or 'auto'")
+    })?;
+    let limits = limits();
+    let reader =
+        DcdFourDimensionalReader::new(data, limits.max_bytes, limits.max_atoms, limits.max_frames)
+            .map_err(|e| JsValue::from_str(&format!("DCD: {e:?}")))?;
+    let mut output = String::from("[");
+    for frame in reader {
+        let frame = frame.map_err(|e| JsValue::from_str(&format!("DCD: {e:?}")))?;
+        let cell = frame
+            .spatial
+            .cell_matrix_with(angles)
+            .map_err(|e| JsValue::from_str(&format!("DCD: {e:?}")))?;
+        let json = serde_json::json!({"positions": frame.spatial.positions, "cell": cell, "fourth": frame.fourth}).to_string();
+        let extra = json
+            .len()
+            .saturating_add(usize::from(output.len() > 1))
+            .saturating_add(1);
+        if output.len().saturating_add(extra) > MAX_BYTES {
+            return Err(JsValue::from_str("output exceeds the WASM output limit"));
+        }
+        if output.len() > 1 {
+            output.push(',');
+        }
+        output.push_str(&json);
+    }
+    output.push(']');
+    Ok(output)
 }
 
 /// Read every frame of an XTC, TRR or DCD file; returns a JSON array of
