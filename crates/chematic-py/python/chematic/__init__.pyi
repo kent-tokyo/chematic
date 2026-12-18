@@ -8898,3 +8898,20 @@ def ipc_exact_coefficients(mol: Mol) -> Optional[list[int]]:
 def ipc_exact(mol: Mol) -> Optional[tuple[float, float]]:
     """``(Ipc, AvgIpc)`` from the exact integer characteristic polynomial."""
     ...
+
+
+class NuclideLifetime(TypedDict):
+    kind: str
+    value: str
+    unit: str
+    uncertainty: str
+
+class NuclideInfo(TypedDict):
+    mass_number: int
+    mass_da: float | None
+    natural_abundance: float | None
+    lifetime: NuclideLifetime | None
+
+def nuclide_info(atomic_number: int) -> list[NuclideInfo]:
+    """Join RDKit mass and abundance with NUBASE2020 lifetime records."""
+    ...

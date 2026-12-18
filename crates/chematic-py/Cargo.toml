@@ -37,6 +37,7 @@ rayon = "1"
 rustc-hash = "2"
 ndarray = { version = "0.17", default-features = false }
 chematic-core       = { path = "../chematic-core",       version = "1.3.9" }
+chematic-nuclear-data = { path = "../chematic-nuclear-data", version = "1.3.9" }
 chematic-smiles     = { path = "../chematic-smiles",     version = "1.3.9", features = ["batch-json"] }
 chematic-perception = { path = "../chematic-perception", version = "1.3.9" }
 chematic-chem       = { path = "../chematic-chem",       version = "1.3.9", features = ["rdkit-sa-score-table"] }
