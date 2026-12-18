@@ -42,6 +42,45 @@ fn reaction_smiles_round_trip_with_agents_maps_and_titles() {
 }
 
 #[test]
+fn reaction_smiles_to_cdxml_keeps_component_roles_and_arrow() {
+    for (input, agents, product) in [("CCO.OCC>>CCC", "", "4"), ("CCO.OCC>O>CCC", "4", "5")] {
+        let written = hub_convert(input, "rsmi", "cdxml", &o()).unwrap();
+        let xml = roxmltree::Document::parse(&written).unwrap();
+        let step = xml.descendants().find(|n| n.has_tag_name("step")).unwrap();
+        assert_eq!(step.attribute("ReactionStepReactants"), Some("2 3"));
+        assert_eq!(
+            step.attribute("ReactionStepObjectsAboveArrow"),
+            Some(agents)
+        );
+        assert_eq!(step.attribute("ReactionStepProducts"), Some(product));
+
+        let page = step.parent().unwrap().parent().unwrap();
+        for id in ["2", "3", agents, product]
+            .into_iter()
+            .filter(|id| !id.is_empty())
+        {
+            assert!(
+                page.children().any(|node| {
+                    node.has_tag_name("fragment") && node.attribute("id") == Some(id)
+                })
+            );
+        }
+        let arrow_id = step.attribute("ReactionStepArrows").unwrap();
+        assert!(
+            page.children().any(|node| {
+                node.has_tag_name("arrow") && node.attribute("id") == Some(arrow_id)
+            })
+        );
+    }
+
+    let mapped = hub_convert("[CH3:1]O>>[CH3:1]Cl", "rsmi", "cdxml", &o()).unwrap_err();
+    assert!(mapped.to_string().contains("atom maps are unsupported"));
+    let multiple = hub_convert("CCO>>CC=O\nCC=O>>CCO", "rsmi", "cdxml", &o()).unwrap_err();
+    assert!(multiple.to_string().contains("holds one reaction, got 2"));
+    assert!(hub_convert("CCO>>CC=O", "rsmi", "cdx", &o()).is_err());
+}
+
+#[test]
 fn rxn_v2000_round_trip_keeps_roles_order_maps_and_stereo() {
     let v = hub_read(
         "rsmi",
