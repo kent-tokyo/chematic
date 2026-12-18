@@ -8,21 +8,21 @@
     "chematic-compact10-distance": {
      "by_order": {
       "top1": {
-       "returned": 103
+       "returned": 104
       },
       "top5": {
-       "returned": 168
+       "returned": 169
       },
       "top10": {
-       "returned": 184
+       "returned": 185
       }
      },
-     "top1": 103,
-     "either_order_top1": 103,
-     "top5": 168,
-     "either_order_top5": 169,
-     "top10": 184,
-     "either_order_top10": 184,
+     "top1": 104,
+     "either_order_top1": 104,
+     "top5": 169,
+     "either_order_top5": 170,
+     "top10": 185,
+     "either_order_top10": 185,
      "outcomes": {
       "ok": 299,
       "force_field_unsupported": 1
@@ -31,21 +31,21 @@
     "chematic-compact10-distance-basin": {
      "by_order": {
       "top1": {
-       "returned": 103
+       "returned": 105
       },
       "top5": {
-       "returned": 161
+       "returned": 169
       },
       "top10": {
-       "returned": 180
+       "returned": 185
       }
      },
-     "top1": 103,
-     "either_order_top1": 124,
-     "top5": 161,
-     "either_order_top5": 163,
-     "top10": 180,
-     "either_order_top10": 180,
+     "top1": 105,
+     "either_order_top1": 119,
+     "top5": 169,
+     "either_order_top5": 171,
+     "top10": 185,
+     "either_order_top10": 185,
      "outcomes": {
       "ok": 299,
       "force_field_unsupported": 1
@@ -106,24 +106,24 @@
     "rdkit-v3-postmin10-distance": {
      "by_order": {
       "top1": {
-       "returned": 103,
-       "energy": 103
+       "returned": 104,
+       "energy": 104
       },
       "top5": {
-       "returned": 168,
-       "energy": 169
+       "returned": 169,
+       "energy": 170
       },
       "top10": {
-       "returned": 184,
-       "energy": 184
+       "returned": 185,
+       "energy": 185
       }
      },
-     "top1": 103,
-     "either_order_top1": 103,
-     "top5": 169,
-     "either_order_top5": 169,
-     "top10": 184,
-     "either_order_top10": 184,
+     "top1": 104,
+     "either_order_top1": 104,
+     "top5": 170,
+     "either_order_top5": 170,
+     "top10": 185,
+     "either_order_top10": 185,
      "outcomes": {
       "ok": 299,
       "force_field_unsupported": 1
@@ -172,7 +172,7 @@
     "chematic-compact10-distance": {
      "by_order": {
       "top1": {
-       "returned": 104
+       "returned": 105
       },
       "top5": {
        "returned": 168
@@ -181,8 +181,8 @@
        "returned": 187
       }
      },
-     "top1": 104,
-     "either_order_top1": 104,
+     "top1": 105,
+     "either_order_top1": 105,
      "top5": 168,
      "either_order_top5": 168,
      "top10": 187,
@@ -195,21 +195,21 @@
     "chematic-compact10-distance-basin": {
      "by_order": {
       "top1": {
-       "returned": 107
+       "returned": 111
       },
       "top5": {
-       "returned": 166
+       "returned": 169
       },
       "top10": {
-       "returned": 183
+       "returned": 187
       }
      },
-     "top1": 107,
-     "either_order_top1": 120,
-     "top5": 166,
-     "either_order_top5": 166,
-     "top10": 183,
-     "either_order_top10": 183,
+     "top1": 111,
+     "either_order_top1": 116,
+     "top5": 169,
+     "either_order_top5": 169,
+     "top10": 187,
+     "either_order_top10": 187,
      "outcomes": {
       "ok": 299,
       "force_field_unsupported": 1
@@ -218,7 +218,7 @@
     "rdkit-v3": {
      "by_order": {
       "top1": {
-       "returned": 79,
+       "returned": 78,
        "energy": 94
       },
       "top5": {
@@ -270,8 +270,8 @@
     "rdkit-v3-postmin10-distance": {
      "by_order": {
       "top1": {
-       "returned": 104,
-       "energy": 104
+       "returned": 105,
+       "energy": 105
       },
       "top5": {
        "returned": 168,
@@ -282,8 +282,8 @@
        "energy": 187
       }
      },
-     "top1": 104,
-     "either_order_top1": 104,
+     "top1": 105,
+     "either_order_top1": 105,
      "top5": 168,
      "either_order_top5": 168,
      "top10": 187,
@@ -296,8 +296,8 @@
     "rdkit-v3-prune10": {
      "by_order": {
       "top1": {
-       "returned": 90,
-       "energy": 90
+       "returned": 89,
+       "energy": 89
       },
       "top5": {
        "returned": 150,
@@ -308,8 +308,8 @@
        "energy": 165
       }
      },
-     "top1": 90,
-     "either_order_top1": 90,
+     "top1": 89,
+     "either_order_top1": 89,
      "top5": 150,
      "either_order_top5": 150,
      "top10": 165,
@@ -359,21 +359,21 @@
     "chematic-compact10-distance-basin": {
      "by_order": {
       "top1": {
-       "returned": 105
+       "returned": 107
       },
       "top5": {
-       "returned": 165
+       "returned": 169
       },
       "top10": {
-       "returned": 183
+       "returned": 187
       }
      },
-     "top1": 105,
-     "either_order_top1": 119,
-     "top5": 165,
-     "either_order_top5": 166,
-     "top10": 183,
-     "either_order_top10": 183,
+     "top1": 107,
+     "either_order_top1": 116,
+     "top5": 169,
+     "either_order_top5": 169,
+     "top10": 187,
+     "either_order_top10": 187,
      "outcomes": {
       "ok": 299,
       "force_field_unsupported": 1
@@ -383,7 +383,7 @@
      "by_order": {
       "top1": {
        "returned": 88,
-       "energy": 94
+       "energy": 93
       },
       "top5": {
        "returned": 139,
@@ -394,7 +394,7 @@
        "energy": 142
       }
      },
-     "top1": 94,
+     "top1": 93,
      "either_order_top1": 115,
      "top5": 139,
      "either_order_top5": 154,
@@ -408,8 +408,8 @@
     "rdkit-v3-postmin10": {
      "by_order": {
       "top1": {
-       "returned": 94,
-       "energy": 94
+       "returned": 93,
+       "energy": 93
       },
       "top5": {
        "returned": 152,
@@ -420,8 +420,8 @@
        "energy": 171
       }
      },
-     "top1": 94,
-     "either_order_top1": 94,
+     "top1": 93,
+     "either_order_top1": 93,
      "top5": 152,
      "either_order_top5": 152,
      "top10": 171,
@@ -460,8 +460,8 @@
     "rdkit-v3-prune10": {
      "by_order": {
       "top1": {
-       "returned": 89,
-       "energy": 89
+       "returned": 88,
+       "energy": 88
       },
       "top5": {
        "returned": 149,
@@ -472,8 +472,8 @@
        "energy": 168
       }
      },
-     "top1": 89,
-     "either_order_top1": 89,
+     "top1": 88,
+     "either_order_top1": 88,
      "top5": 150,
      "either_order_top5": 150,
      "top10": 168,
@@ -496,40 +496,40 @@
  },
  "totals": {
   "chematic-compact10-distance": {
-   "top1": 312,
-   "top5": 504,
-   "top10": 558
+   "top1": 314,
+   "top5": 505,
+   "top10": 559
   },
   "chematic-compact10-distance-basin": {
-   "top1": 315,
-   "top5": 492,
-   "top10": 546
+   "top1": 323,
+   "top5": 507,
+   "top10": 559
   },
   "rdkit-v3": {
-   "top1": 278,
+   "top1": 277,
    "top5": 421,
    "top10": 495
   },
   "rdkit-v3-postmin10": {
-   "top1": 278,
+   "top1": 277,
    "top5": 465,
    "top10": 529
   },
   "rdkit-v3-postmin10-distance": {
-   "top1": 312,
-   "top5": 505,
-   "top10": 558
+   "top1": 314,
+   "top5": 506,
+   "top10": 559
   },
   "rdkit-v3-prune10": {
-   "top1": 275,
+   "top1": 273,
    "top5": 451,
    "top10": 508
   }
  },
  "verdict": {
   "1_top1_total_above_every_rdkit": true,
-  "2_top5_total_at_least_every_rdkit": false,
+  "2_top5_total_at_least_every_rdkit": true,
   "3_no_chematic_timeouts": true
  },
- "pass": false
+ "pass": true
 }
