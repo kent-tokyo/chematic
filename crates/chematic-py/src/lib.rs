@@ -42,6 +42,7 @@ mod cml_named;
 mod conformer_pruning;
 mod crystal;
 mod descriptor_distances;
+mod element_info;
 mod ensemble_v2;
 mod errors;
 mod feature_patterns;
@@ -278,6 +279,7 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
         m.py().get_type::<mol_methods::StereoLossWarning>(),
     )?;
     m.add_class::<ensemble_v2::PyEnsembleV2Config>()?;
+    element_info::register(m)?;
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
 
     // bulk submodule
