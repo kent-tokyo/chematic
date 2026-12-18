@@ -206,13 +206,6 @@ def referee_stream(a):
     if n < 1 or not queries:
         raise ValueError("dataset and query set must be nonempty")
     expected_digest = meta.get("db_sha256")
-    if expected_digest is not None:
-        digest = hashlib.sha256()
-        with (a.out / "db.smi").open("rb") as source:
-            for block in iter(lambda: source.read(1024 * 1024), b""):
-                digest.update(block)
-        if digest.hexdigest() != expected_digest:
-            raise ValueError("database hash differs from metadata")
     raw_queries = rdkit_fp_bytes([q["smiles"] for q in queries])
     if any(fp is None for fp in raw_queries):
         raise ValueError("invalid query SMILES")
@@ -221,36 +214,65 @@ def referee_stream(a):
     final = a.out / "ref"
     if final.exists():
         raise FileExistsError("ref already exists; use a new output directory")
-    # Publish only complete reference sets; interrupted runs remove their files.
+    # Publish only complete reference sets; close mappings before cleanup or
+    # renaming, including on failure (required on Windows).
     with tempfile.TemporaryDirectory(prefix="ref-stream-", dir=a.out) as tmp:
         temp = Path(tmp)
-        pop = np.lib.format.open_memmap(temp / "pop.npy", mode="w+", dtype=np.uint16, shape=(n,))
-        intersections = [np.lib.format.open_memmap(temp / f"q{i}.npy", mode="w+", dtype=np.uint16, shape=(n,))
-                         for i in range(len(queries))]
-        position = 0
-        for chunk in read_chunks(a.out / "db.smi", a.chunk_size):
-            end = position + len(chunk)
-            if end > n:
-                raise ValueError("database row count exceeds metadata")
-            raw = rdkit_fp_bytes(chunk)
-            if any(fp is None for fp in raw):
-                raise ValueError("database contains invalid SMILES")
-            matrix = np.frombuffer(b"".join(raw), dtype=np.uint8).reshape(len(raw), FP_BYTES)
-            pop[position:end] = np.bitwise_count(matrix).sum(axis=1, dtype=np.uint16)
-            for fp, counts in zip(query_fps, intersections):
-                counts[position:end] = np.bitwise_count(matrix & fp).sum(axis=1, dtype=np.uint16)
-            position = end
-        if position != n:
-            raise ValueError("database row count differs from metadata")
-        counts = {str(i): {str(t): int(expected_mask(c, pop, qpop[i], t).sum())
-                           for t in THRESHOLDS} for i, c in enumerate(intersections)}
-        (temp / "query_pop.json").write_text(json.dumps(qpop))
-        (temp / "hit_counts.json").write_text(json.dumps(counts, indent=1))
-        for mapping in [pop, *intersections]:
-            mapping.flush()
-        del mapping, pop, intersections
+        mappings = []
+        try:
+            pop = np.lib.format.open_memmap(temp / "pop.npy", mode="w+", dtype=np.uint16, shape=(n,))
+            mappings.append(pop)
+            intersections = []
+            for i in range(len(queries)):
+                mapping = np.lib.format.open_memmap(temp / f"q{i}.npy", mode="w+", dtype=np.uint16, shape=(n,))
+                intersections.append(mapping)
+                mappings.append(mapping)
+            digest = hashlib.sha256()
+            position = 0
+            # Hash the same bytes that supply fingerprints, so an input file
+            # changed during processing cannot pass a separate earlier check.
+            with (a.out / "db.smi").open("rb") as source:
+                chunk = []
+                for raw_line in source:
+                    digest.update(raw_line)
+                    line = raw_line.decode("utf-8").strip()
+                    chunk.append(line.split()[0] if line else "")
+                    if len(chunk) == a.chunk_size:
+                        position = _stream_reference_chunk(chunk, position, n, pop, intersections, query_fps)
+                        chunk = []
+                if chunk:
+                    position = _stream_reference_chunk(chunk, position, n, pop, intersections, query_fps)
+            if position != n:
+                raise ValueError("database row count differs from metadata")
+            if expected_digest is not None and digest.hexdigest() != expected_digest:
+                raise ValueError("database hash differs from metadata")
+            counts = {str(i): {str(t): int(expected_mask(c, pop, qpop[i], t).sum())
+                               for t in THRESHOLDS} for i, c in enumerate(intersections)}
+            (temp / "query_pop.json").write_text(json.dumps(qpop))
+            (temp / "hit_counts.json").write_text(json.dumps(counts, indent=1))
+            for mapping in mappings:
+                mapping.flush()
+        finally:
+            for mapping in mappings:
+                mapping._mmap.close()
         temp.rename(final)
     print(json.dumps(counts))
+
+
+def _stream_reference_chunk(chunk, position, total, pop, intersections, query_fps):
+    import numpy as np
+
+    end = position + len(chunk)
+    if end > total:
+        raise ValueError("database row count exceeds metadata")
+    raw = rdkit_fp_bytes(chunk)
+    if any(fp is None for fp in raw):
+        raise ValueError("database contains invalid SMILES")
+    matrix = np.frombuffer(b"".join(raw), dtype=np.uint8).reshape(len(raw), FP_BYTES)
+    pop[position:end] = np.bitwise_count(matrix).sum(axis=1, dtype=np.uint16)
+    for fp, counts in zip(query_fps, intersections):
+        counts[position:end] = np.bitwise_count(matrix & fp).sum(axis=1, dtype=np.uint16)
+    return end
 
 
 def expected_mask(c, pop, b, t):

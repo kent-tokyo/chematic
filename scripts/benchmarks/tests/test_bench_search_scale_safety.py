@@ -50,10 +50,6 @@ class SearchScaleSafetyTests(unittest.TestCase):
                 self.assertEqual(result["invalid_ids"], 2)
                 self.assertEqual(result["queries_differing"], 1)
 
-
-if __name__ == "__main__":
-    unittest.main()
-
 class StreamingRefereeTests(unittest.TestCase):
     def test_prepare_can_omit_fingerprint_matrix_without_changing_dataset(self):
         import subprocess
@@ -111,3 +107,79 @@ class StreamingRefereeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 bench.referee_stream(types.SimpleNamespace(out=stream, chunk_size=7))
             self.assertFalse((stream / 'ref').exists())
+
+
+class StreamingReferenceMutationTests(unittest.TestCase):
+    def test_changed_input_is_rejected_and_all_mappings_are_closed(self):
+        import hashlib
+        import contextlib
+        import io
+        with tempfile.TemporaryDirectory() as root:
+            out = pathlib.Path(root)
+            contents = ("CCO\n" * 30).encode()
+            (out / "db.smi").write_bytes(contents)
+            (out / "queries.json").write_text(json.dumps({
+                "queries": [{"smiles": "CCO"}],
+                "meta": {"db_rows": 30, "db_sha256": hashlib.sha256(contents).hexdigest()},
+            }))
+            original_chunk = bench._stream_reference_chunk
+            original_open = np.lib.format.open_memmap
+            mappings = []
+            mutated = False
+            def open_mapping(*args, **kwargs):
+                mapping = original_open(*args, **kwargs)
+                mappings.append(mapping)
+                return mapping
+            def mutate_once(*args):
+                nonlocal mutated
+                result = original_chunk(*args)
+                if not mutated:
+                    with (out / "db.smi").open("ab") as source:
+                        source.write(b"C\n")
+                    mutated = True
+                return result
+            with patch.object(np.lib.format, "open_memmap", side_effect=open_mapping), \
+                 patch.object(bench, "_stream_reference_chunk", side_effect=mutate_once), \
+                 contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(ValueError):
+                    bench.referee_stream(types.SimpleNamespace(out=out, chunk_size=7))
+            self.assertTrue(mutated)
+            self.assertTrue(mappings)
+            self.assertTrue(all(m._mmap.closed for m in mappings))
+            self.assertFalse((out / "ref").exists())
+            self.assertFalse(list(out.glob("ref-stream-*")))
+
+    def test_same_length_mutation_is_detected_by_streamed_hash(self):
+        import hashlib
+        import contextlib
+        import io
+        with tempfile.TemporaryDirectory() as root:
+            out = pathlib.Path(root)
+            contents = b'CCO\n' * 3000
+            path = out / 'db.smi'
+            path.write_bytes(contents)
+            (out / 'queries.json').write_text(json.dumps({
+                'queries': [{'smiles': 'CCO'}],
+                'meta': {'db_rows': 3000, 'db_sha256': hashlib.sha256(contents).hexdigest()},
+            }))
+            original = bench._stream_reference_chunk
+            mutated = False
+            def mutate_once(*args):
+                nonlocal mutated
+                result = original(*args)
+                if not mutated:
+                    with path.open('r+b') as source:
+                        source.seek(11000)
+                        source.write(b'NCC\n')
+                    mutated = True
+                return result
+            with patch.object(bench, '_stream_reference_chunk', side_effect=mutate_once), \
+                 contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaisesRegex(ValueError, 'hash differs'):
+                    bench.referee_stream(types.SimpleNamespace(out=out, chunk_size=7))
+            self.assertTrue(mutated)
+            self.assertFalse((out / 'ref').exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
