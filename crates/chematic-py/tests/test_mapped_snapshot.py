@@ -283,3 +283,27 @@ def test_portable_offsets_use_bounded_storage_and_select_wide_when_needed(tmp_pa
         assert len(mapped._offsets) == len(rows)
         query = chematic.from_smiles("CCO").ecfp4()
         assert mapped.search(query, threshold=0.7, limit=20) == index.search_threshold("CCO", 0.7, k=20)
+
+
+def test_original_row_id_width_is_safe_and_mapping_survives_rejected_rows(tmp_path):
+    from array import array
+    from chematic.mapped_snapshot import _compact_ids
+
+    small = _compact_ids([0, 2, 0xFFFFFFFF])
+    assert list(small) == [0, 2, 0xFFFFFFFF]
+    if array("I").itemsize == 4:
+        assert small.itemsize == 4
+    wide = _compact_ids([0, 2, 0x100000000])
+    assert wide.itemsize == 8
+    assert list(wide) == [0, 2, 0x100000000]
+    rows = ["CCO", "invalid[[", "O", "CCO"]
+    index = chematic.PreparedFingerprintIndex.from_smiles(rows, fp="ecfp4")
+    for portable in (False, True):
+        path = tmp_path / f"ids-{portable}.idx"
+        index.save_snapshot(path, portable=portable)
+        with MappedSnapshot(path, version=chematic.__version__, profile=0, max_entries=len(rows)) as mapped:
+            assert list(mapped._ids) == [0, 2, 3]
+            if array("I").itemsize == 4:
+                assert mapped._ids.itemsize == 4
+            query = chematic.from_smiles("CCO").ecfp4()
+            assert mapped.search(query, threshold=0, limit=4) == index.search_threshold("CCO", 0, k=4)

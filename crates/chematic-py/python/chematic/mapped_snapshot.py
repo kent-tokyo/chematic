@@ -34,6 +34,13 @@ def _offset_type(records_end):
     return "I" if array("I").itemsize == 4 and records_end <= 0xFFFFFFFF else "Q"
 
 
+def _compact_ids(ids):
+    """Compact a validated, increasing sequence of input row IDs."""
+    if array("I").itemsize == 4 and (not ids or ids[-1] <= 0xFFFFFFFF):
+        return array("I", ids)
+    return array("Q", ids)
+
+
 class MappedSnapshot:
     """Search a private, integrity-checked copy of a fingerprint snapshot.
 
@@ -46,9 +53,10 @@ class MappedSnapshot:
 
     The full source is copied to temporary storage and hashed; portable record
     offsets use four bytes per accepted fingerprint when absolute offsets fit
-    in 32 bits, and eight bytes otherwise. Python-envelope ID
-    maps use another eight bytes per accepted fingerprint. Python envelope
-    metadata is parsed in memory, subject to ``max_metadata_bytes``. Detached
+    in 32 bits, and eight bytes otherwise. Python-envelope row ID maps use
+    four or eight bytes per accepted fingerprint depending on the largest ID.
+    Python envelope metadata is parsed in memory, subject to
+    ``max_metadata_bytes``. Detached
     SMILES sections are checksum-verified but not decoded or validated.
     Checksums are not signatures.
     """
@@ -108,6 +116,7 @@ class MappedSnapshot:
                     self._ids = array("Q")
                     self._ids.frombytes(packed_ids)
                     del packed_ids
+                    self._ids = _compact_ids(self._ids)
                 size_pos = 16 + meta_len
                 core_size = int.from_bytes(data[size_pos:size_pos + 8], "little")
                 start = size_pos + 8
@@ -159,7 +168,7 @@ class MappedSnapshot:
                 if (not isinstance(smiles, list) or len(smiles) != self.count or
                         any(not isinstance(row, str) for row in smiles)):
                     raise ValueError("invalid SMILES metadata")
-                self._ids = array("Q", metadata["original_indices"])
+                self._ids = _compact_ids(metadata["original_indices"])
             elif self._ids is not None and len(self._ids) != self.count:
                 raise ValueError("invalid original-index mapping")
             if portable:
