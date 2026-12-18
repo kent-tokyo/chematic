@@ -206,7 +206,9 @@ impl MmffAromaticityPass {
         if contains_nos && !exocyclic_double && ring.len() % 2 == 1 {
             electrons += 2;
         }
-        Some(electrons > 2 && (electrons - 2) % 4 == 0)
+        // MMFF94 assigns aromatic types to five- and six-membered rings.
+        // Larger cycles keep Kekulé orders for the bonded parameter lookup.
+        Some(matches!(ring.len(), 5 | 6) && electrons == 6)
     }
 
     fn ring_pi_electrons(
