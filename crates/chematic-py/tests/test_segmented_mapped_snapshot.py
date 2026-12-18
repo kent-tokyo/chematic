@@ -74,3 +74,28 @@ def test_all_rejected_segment_keeps_global_row_numbers(tmp_path):
                                        version=chematic.__version__, profile=0)
     with pytest.raises(ValueError, match="input_rows differs"):
         incorrect.search(chematic.from_smiles("CCO").ecfp4())
+
+
+def test_repeat_benchmark_validates_results_and_disk_reserve(tmp_path):
+    import json
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    index = chematic.PreparedFingerprintIndex.from_smiles(["C", "O", "CCO"], fp="rdkit_ecfp4")
+    snapshot = tmp_path / "repeat.idx"
+    index.save_snapshot(snapshot, portable=True)
+    queries = tmp_path / "queries.json"
+    queries.write_text(json.dumps({"queries": [{"smiles": "CCO"}]}))
+    reference = tmp_path / "reference.json"
+    script = Path(__file__).resolve().parents[3] / "scripts/benchmarks/bench_segmented_repeat.py"
+    common = ["--snapshot", str(snapshot), "--reference", str(reference), "--queries", str(queries),
+              "--segment-rows", "3", "--segments", "3", "--thresholds", "0.3", "0.7"]
+    subprocess.run([sys.executable, str(script), "reference", *common], check=True, capture_output=True)
+    result = subprocess.run([sys.executable, str(script), "scan", *common, "--reserve-bytes", "0"],
+                            check=True, capture_output=True, text=True)
+    assert json.loads(result.stdout)["logical_rows"] == 9
+    refused = subprocess.run([sys.executable, str(script), "scan", *common,
+                              "--reserve-bytes", str(1 << 80)], capture_output=True, text=True)
+    assert refused.returncode != 0
+    assert "insufficient free disk" in refused.stderr

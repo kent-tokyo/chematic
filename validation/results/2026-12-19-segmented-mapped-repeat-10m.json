@@ -1,0 +1,71 @@
+{
+  "snapshot_sha256": "8d6119a322c904a4d337b64ef16fc36a1e3c23768054aa3c41c4bb4e2d94f8a2",
+  "query": "C[Si](C)(C)CCOCN1C(=C2C=CC=CC2=N1)C(C3=CC=CC=C3)O",
+  "logical_rows": 10000000,
+  "same_file_repeated": true,
+  "results": [
+    {
+      "threshold": 0.3,
+      "hits": [
+        [
+          525400,
+          0.3958333333333333
+        ],
+        [
+          1525400,
+          0.3958333333333333
+        ],
+        [
+          2525400,
+          0.3958333333333333
+        ],
+        [
+          3525400,
+          0.3958333333333333
+        ],
+        [
+          4525400,
+          0.3958333333333333
+        ],
+        [
+          5525400,
+          0.3958333333333333
+        ],
+        [
+          6525400,
+          0.3958333333333333
+        ],
+        [
+          7525400,
+          0.3958333333333333
+        ],
+        [
+          8525400,
+          0.3958333333333333
+        ],
+        [
+          9525400,
+          0.3958333333333333
+        ]
+      ],
+      "elapsed_s": 3.953839457997674
+    },
+    {
+      "threshold": 0.7,
+      "hits": [],
+      "elapsed_s": 3.782606249998935
+    }
+  ],
+  "peak_rss_raw": 540950528,
+  "peak_rss_units": "bytes on macOS, KiB on Linux",
+  "min_free_before_copy": 1310720000,
+  "page_cache": "not cleared",
+  "source_rows": 1000000,
+  "host": {
+    "cpu": "Apple M4",
+    "platform": "macOS 27.2.1",
+    "python": "3.13.6"
+  },
+  "native_extension_sha256": "bed4bc40cf3d9e238a3edc8f6f62a75e5c204ac9b90839708259d37646c412d9",
+  "note": "One query; repeated copy of one million source rows, which themselves may contain duplicates. Warm page cache; not an FPSim2 or cold-cache comparison."
+}
