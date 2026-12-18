@@ -168,7 +168,11 @@ impl PreparedFingerprintIndex {
         if version != env!("CARGO_PKG_VERSION").as_bytes() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
-                "fingerprint snapshot version differs",
+                format!(
+                    "fingerprint snapshot version differs: saved {:?}, running {:?}; rebuild the index with the running version",
+                    String::from_utf8_lossy(&version),
+                    env!("CARGO_PKG_VERSION")
+                ),
             ));
         }
         read_hashed(&mut input, &mut hash, &mut n)?;

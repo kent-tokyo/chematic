@@ -651,3 +651,26 @@ fn mixed_stats_never_return_partial_reports_on_bad_stream() {
         io::ErrorKind::InvalidInput
     );
 }
+
+#[test]
+fn incompatible_snapshot_errors_identify_both_versions() {
+    let (_, mut bytes) = snapshot(FpType::Ecfp4);
+    let len = bytes[8] as usize;
+    bytes[9..9 + len].fill(b'X');
+    let saved = "X".repeat(len);
+    let load_error = PreparedFingerprintIndex::read_snapshot(bytes.as_slice(), 100).unwrap_err();
+    let scan_error = scan_snapshot(
+        bytes.as_slice(),
+        FpType::Ecfp4,
+        &BitVec2048::new(),
+        options(0.7, 1),
+    )
+    .unwrap_err();
+    for error in [load_error, scan_error] {
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        let message = error.to_string();
+        assert!(message.contains(&saved));
+        assert!(message.contains(env!("CARGO_PKG_VERSION")));
+        assert!(message.contains("rebuild"));
+    }
+}

@@ -271,7 +271,14 @@ fn read_snapshot_header<R: Read>(
     let mut version = vec![0u8; byte[0] as usize];
     read_hashed(input, hash, &mut version)?;
     if version != env!("CARGO_PKG_VERSION").as_bytes() {
-        return Err(invalid("fingerprint snapshot version differs"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!(
+                "fingerprint snapshot version differs: saved {:?}, running {:?}; rebuild the index with the running version",
+                String::from_utf8_lossy(&version),
+                env!("CARGO_PKG_VERSION")
+            ),
+        ));
     }
     read_hashed(input, hash, &mut byte)?;
     let profile = profile_from_id(byte[0])?;
