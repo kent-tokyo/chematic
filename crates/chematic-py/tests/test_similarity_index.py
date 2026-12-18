@@ -267,5 +267,73 @@ def test_portable_snapshot_preserves_mapping_and_search(tmp_path, population_sor
     raw = bytearray(raw)
     raw[-1] ^= 1
     path.write_bytes(raw)
+    # The separately stored SMILES are verified at first access.
+    damaged = chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=len(rows))
+    assert damaged.search_threshold("CCO", 0.7, k=10) == index.search_threshold("CCO", 0.7, k=10)
+    with pytest.raises(ValueError, match="SMILES metadata checksum"):
+        damaged.get_smiles(0)
+
+
+def test_portable_lazy_smiles_detect_modification_after_loading(tmp_path):
+    rows = ["CCO", "C", "c1ccccc1"]
+    index = chematic.PreparedFingerprintIndex.from_smiles(rows)
+    path = tmp_path / "index.cidx"
+    index.save_snapshot(path, portable=True)
+    lazy = chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=3)
+    # Alter the SMILES region after loading but before first access.
+    raw = bytearray(path.read_bytes())
+    raw[-2] ^= 1
+    path.write_bytes(raw)
+    assert lazy.search("CCO") == index.search("CCO")
+    with pytest.raises(ValueError, match="SMILES metadata checksum"):
+        lazy.get_smiles(0)
+    with pytest.raises(ValueError, match="SMILES metadata checksum"):
+        lazy.save_snapshot(tmp_path / "copy.cidx", portable=True)
+
+
+def test_portable_lazy_smiles_survive_atomic_path_replacement(tmp_path):
+    rows = ["CCO", "C", "c1ccccc1"]
+    index = chematic.PreparedFingerprintIndex.from_smiles(rows)
+    path = tmp_path / "index.cidx"
+    index.save_snapshot(path, portable=True)
+    lazy = chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=3)
+    replacement = tmp_path / "replacement"
+    replacement.write_bytes(b"different file")
+    replacement.replace(path)
+    assert [lazy.get_smiles(i) for i in range(3)] == rows
+    out = tmp_path / "copy.cidx"
+    lazy.save_snapshot(out, portable=True)
+    loaded = chematic.PreparedFingerprintIndex.load_snapshot(out, max_entries=3)
+    assert [loaded.get_smiles(i) for i in range(3)] == rows
+
+@pytest.mark.parametrize("mutation", ["metadata", "fingerprint", "truncate", "append"])
+def test_portable_snapshot_rejects_core_corruption(tmp_path, mutation):
+    index = chematic.PreparedFingerprintIndex.from_smiles(["CCO", "C"])
+    path = tmp_path / "index.cidx"
+    index.save_snapshot(path, portable=True)
+    raw = bytearray(path.read_bytes())
+    metadata_length = int.from_bytes(raw[8:16], "little")
+    if mutation == "metadata":
+        raw[16] ^= 1
+    elif mutation == "fingerprint":
+        raw[16 + metadata_length + 8] ^= 1
+    elif mutation == "truncate":
+        raw.pop()
+    else:
+        raw.append(0)
+    path.write_bytes(raw)
     with pytest.raises((ValueError, OSError)):
-        chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=len(rows))
+        chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=2)
+
+
+def test_portable_empty_snapshot_and_metadata_limit(tmp_path):
+    index = chematic.PreparedFingerprintIndex.from_smiles([])
+    path = tmp_path / "empty.cidx"
+    index.save_snapshot(path, portable=True)
+    loaded = chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=0)
+    assert len(loaded) == 0
+    assert loaded.search("C") == []
+    with pytest.raises(ValueError):
+        loaded.get_smiles(0)
+    with pytest.raises(ValueError):
+        chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=0, max_metadata_bytes=1)

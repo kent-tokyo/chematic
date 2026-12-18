@@ -83,7 +83,12 @@ It does not sync the destination directory for power-loss durability. Confirm
 search equivalence and preserve the old file before switching consumers.
 
 Python users can opt in with `index.save_snapshot(path, portable=True)` and
-load with the existing `PreparedFingerprintIndex.load_snapshot` API. The Python
-envelope still includes the SMILES and input mapping in its metadata, so this
-does not yet provide lazy metadata loading. Existing releases cannot read the
-new fingerprint encoding. Keep the old file until the new one is verified.
+load with the existing `PreparedFingerprintIndex.load_snapshot` API. This uses
+a CHPYIDX2 envelope, separating the search data and input-ID mapping from the
+SMILES section. The search data and mapping are verified during load. The
+SMILES section is loaded and verified on the first `get_smiles` call or when
+saving the index again. Consequently corruption confined to the SMILES section
+is reported at first access, not at initial load. The open file handle is kept
+until the index is released. SHA-256 detects accidental corruption and does not
+authenticate the source. Existing releases cannot read this format. Keep the
+old file until the new one is verified.

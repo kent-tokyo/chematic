@@ -1,0 +1,191 @@
+//! Split Python snapshot with separately verified, lazily loaded SMILES.
+use super::*;
+use std::fs::File;
+use std::sync::{Mutex, OnceLock};
+
+pub(super) const MAGIC: &[u8; 8] = b"CHPYIDX2";
+
+struct HashingReader<'a, R> {
+    inner: R,
+    hash: &'a mut Sha256,
+}
+impl<R: Read> Read for HashingReader<'_, R> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let n = self.inner.read(buf)?;
+        self.hash.update(&buf[..n]);
+        Ok(n)
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Metadata2 {
+    original_indices: Vec<usize>,
+    failed_indices: Vec<usize>,
+    population_sorted: bool,
+    smiles_bytes: usize,
+    smiles_digest: [u8; 32],
+}
+
+#[derive(Serialize)]
+struct MetadataRef2<'a> {
+    original_indices: &'a [usize],
+    failed_indices: &'a [usize],
+    population_sorted: bool,
+    smiles_bytes: usize,
+    smiles_digest: [u8; 32],
+}
+
+pub(super) fn save(index: &PyPreparedFingerprintIndex, path: &Path, limit: usize) -> PyResult<()> {
+    let smiles = serde_json::to_vec(index.smiles.rows()?).map_err(|e| invalid(&e.to_string()))?;
+    if smiles.len() > limit {
+        return Err(invalid("index metadata exceeds max_metadata_bytes"));
+    }
+    let metadata = MetadataRef2 {
+        original_indices: &index.original_indices,
+        failed_indices: &index.failed_indices,
+        population_sorted: matches!(index.inner, PreparedIndexStorage::PopulationSorted(_)),
+        smiles_bytes: smiles.len(),
+        smiles_digest: Sha256::digest(&smiles).into(),
+    };
+    let metadata = serde_json::to_vec(&metadata).map_err(|e| invalid(&e.to_string()))?;
+    if metadata
+        .len()
+        .checked_add(smiles.len())
+        .is_none_or(|size| size > limit)
+    {
+        return Err(invalid("index metadata exceeds max_metadata_bytes"));
+    }
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let mut tmp = tempfile::NamedTempFile::new_in(parent).map_err(ioerr)?;
+    let file = tmp.as_file_mut();
+    file.write_all(MAGIC).map_err(ioerr)?;
+    file.write_all(&(metadata.len() as u64).to_le_bytes())
+        .map_err(ioerr)?;
+    file.write_all(&metadata).map_err(ioerr)?;
+    let size_position = file.stream_position().map_err(ioerr)?;
+    file.write_all(&0u64.to_le_bytes()).map_err(ioerr)?;
+    let start = file.stream_position().map_err(ioerr)?;
+    {
+        let mut out = io::BufWriter::new(&mut *file);
+        match &index.inner {
+            PreparedIndexStorage::Original(inner) => inner.write_portable_snapshot(&mut out),
+            PreparedIndexStorage::PopulationSorted(inner) => {
+                inner.write_portable_snapshot(&mut out)
+            }
+        }
+        .map_err(ioerr)?;
+        out.flush().map_err(ioerr)?;
+    }
+    let end = file.stream_position().map_err(ioerr)?;
+    file.seek(SeekFrom::Start(size_position)).map_err(ioerr)?;
+    file.write_all(&(end - start).to_le_bytes())
+        .map_err(ioerr)?;
+    file.seek(SeekFrom::Start(0)).map_err(ioerr)?;
+    let digest = hash_prefix(file, end).map_err(ioerr)?;
+    file.write_all(&digest).map_err(ioerr)?;
+    file.write_all(&smiles).map_err(ioerr)?;
+    file.sync_all().map_err(ioerr)?;
+    tmp.persist(path).map_err(|e| ioerr(e.error))?;
+    Ok(())
+}
+
+// `file` is positioned just after the magic. A separate digest allows search
+// to begin without reading SMILES; the SMILES section is checked on first use.
+pub(super) fn load(
+    mut file: File,
+    file_len: u64,
+    max_entries: usize,
+    limit: usize,
+) -> PyResult<PyPreparedFingerprintIndex> {
+    let meta_len = read_u64(&mut file).map_err(ioerr)?;
+    if meta_len > limit as u64 {
+        return Err(invalid("index metadata exceeds max_metadata_bytes"));
+    }
+    let snapshot_len_pos = 16u64
+        .checked_add(meta_len)
+        .ok_or_else(|| invalid("metadata size overflow"))?;
+    if snapshot_len_pos
+        .checked_add(40)
+        .is_none_or(|n| n > file_len)
+    {
+        return Err(invalid("truncated index snapshot"));
+    }
+    let mut meta =
+        vec![0; usize::try_from(meta_len).map_err(|_| invalid("metadata length too large"))?];
+    file.read_exact(&mut meta).map_err(ioerr)?;
+    let metadata: Metadata2 = serde_json::from_slice(&meta).map_err(|e| invalid(&e.to_string()))?;
+    if meta
+        .len()
+        .checked_add(metadata.smiles_bytes)
+        .is_none_or(|n| n > limit)
+    {
+        return Err(invalid("index metadata exceeds max_metadata_bytes"));
+    }
+    let snapshot_len = read_u64(&mut file).map_err(ioerr)?;
+    let max_snapshot = (max_entries as u64)
+        .checked_mul(257)
+        .and_then(|n| n.checked_add(309))
+        .ok_or_else(|| invalid("max_entries is too large"))?;
+    if snapshot_len > max_snapshot {
+        return Err(invalid("index snapshot exceeds max_entries"));
+    }
+    let core_end = snapshot_len_pos
+        .checked_add(8)
+        .and_then(|n| n.checked_add(snapshot_len))
+        .ok_or_else(|| invalid("snapshot size overflow"))?;
+    let smiles_offset = core_end
+        .checked_add(32)
+        .ok_or_else(|| invalid("snapshot size overflow"))?;
+    if smiles_offset.checked_add(metadata.smiles_bytes as u64) != Some(file_len) {
+        return Err(invalid("index snapshot length mismatch"));
+    }
+    // Hash the exact bytes used to construct the index. This binds the
+    // already-parsed metadata to the fingerprint stream in a single pass.
+    let mut hash = Sha256::new();
+    hash.update(MAGIC);
+    hash.update(meta_len.to_le_bytes());
+    hash.update(&meta);
+    hash.update(snapshot_len.to_le_bytes());
+    let index = {
+        let stream = HashingReader {
+            inner: (&mut file).take(snapshot_len),
+            hash: &mut hash,
+        };
+        chematic_fp::PreparedFingerprintIndex::read_snapshot(stream, max_entries).map_err(ioerr)?
+    };
+    let mut expected = [0u8; 32];
+    file.read_exact(&mut expected).map_err(ioerr)?;
+    if hash.finalize().as_slice() != expected {
+        return Err(invalid("index snapshot checksum mismatch"));
+    }
+    if !valid_mapping_parts(
+        &metadata.original_indices,
+        &metadata.failed_indices,
+        index.len(),
+    ) {
+        return Err(invalid("invalid original-index mapping"));
+    }
+    let count = index.len();
+    let inner = if metadata.population_sorted {
+        PreparedIndexStorage::PopulationSorted(index.into_population_sorted())
+    } else {
+        PreparedIndexStorage::Original(index)
+    };
+    Ok(PyPreparedFingerprintIndex {
+        inner,
+        original_indices: metadata.original_indices,
+        failed_indices: metadata.failed_indices,
+        smiles: SmilesStorage::Lazy {
+            file: Mutex::new(file),
+            offset: smiles_offset,
+            size: metadata.smiles_bytes,
+            count,
+            digest: metadata.smiles_digest,
+            cached: OnceLock::new(),
+        },
+    })
+}

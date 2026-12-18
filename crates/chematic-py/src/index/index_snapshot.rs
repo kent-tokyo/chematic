@@ -7,7 +7,10 @@ use pyo3::prelude::*;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+use super::lazy_smiles::SmilesStorage;
 use super::{CompactStrings, PreparedIndexStorage, PyPreparedFingerprintIndex};
+#[path = "index_snapshot2.rs"]
+mod split;
 
 const MAGIC: &[u8; 8] = b"CHPYIDX1";
 
@@ -43,10 +46,13 @@ pub(super) fn save(
     limit: usize,
     portable: bool,
 ) -> PyResult<()> {
+    if portable {
+        return split::save(index, path, limit);
+    }
     let metadata = MetadataRef {
         original_indices: &index.original_indices,
         failed_indices: &index.failed_indices,
-        smiles: &index.smiles,
+        smiles: index.smiles.rows()?,
         population_sorted: matches!(index.inner, PreparedIndexStorage::PopulationSorted(_)),
     };
     let metadata = serde_json::to_vec(&metadata).map_err(|e| invalid(&e.to_string()))?;
@@ -121,16 +127,16 @@ fn read_u64(file: &mut std::fs::File) -> io::Result<u64> {
     Ok(u64::from_le_bytes(bytes))
 }
 
-fn valid_mapping(m: &Metadata, count: usize) -> bool {
-    if m.original_indices.len() != count || m.smiles.len() != count {
+fn valid_mapping_parts(original: &[usize], failed: &[usize], count: usize) -> bool {
+    if original.len() != count {
         return false;
     }
-    let Some(total) = count.checked_add(m.failed_indices.len()) else {
+    let Some(total) = count.checked_add(failed.len()) else {
         return false;
     };
     let (mut good, mut bad) = (
-        m.original_indices.iter().copied().peekable(),
-        m.failed_indices.iter().copied().peekable(),
+        original.iter().copied().peekable(),
+        failed.iter().copied().peekable(),
     );
     for expected in 0..total {
         if good.peek() == Some(&expected) {
@@ -172,6 +178,9 @@ pub(super) fn load(
     let file_len = file.metadata().map_err(ioerr)?.len();
     let mut magic = [0u8; 8];
     file.read_exact(&mut magic).map_err(ioerr)?;
+    if &magic == split::MAGIC {
+        return split::load(file, file_len, max_entries, max_metadata_bytes);
+    }
     if &magic != MAGIC {
         return Err(invalid("invalid Python index snapshot magic"));
     }
@@ -211,7 +220,13 @@ pub(super) fn load(
     let index =
         chematic_fp::PreparedFingerprintIndex::read_snapshot(file.take(snapshot_len), max_entries)
             .map_err(ioerr)?;
-    if !valid_mapping(&metadata, index.len()) {
+    if metadata.smiles.len() != index.len()
+        || !valid_mapping_parts(
+            &metadata.original_indices,
+            &metadata.failed_indices,
+            index.len(),
+        )
+    {
         return Err(invalid("invalid original-index mapping"));
     }
     let inner = if metadata.population_sorted {
@@ -222,7 +237,7 @@ pub(super) fn load(
     Ok(PyPreparedFingerprintIndex {
         inner,
         original_indices: metadata.original_indices,
-        smiles: metadata.smiles,
+        smiles: SmilesStorage::Ready(metadata.smiles),
         failed_indices: metadata.failed_indices,
     })
 }

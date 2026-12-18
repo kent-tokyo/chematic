@@ -1,7 +1,9 @@
 mod compact_strings;
 mod index_snapshot;
+mod lazy_smiles;
 
 use compact_strings::CompactStrings;
+use lazy_smiles::SmilesStorage;
 
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -208,7 +210,7 @@ fn prepare_block(
 pub struct PyPreparedFingerprintIndex {
     inner: PreparedIndexStorage,
     original_indices: Vec<usize>,
-    smiles: CompactStrings,
+    smiles: SmilesStorage,
     failed_indices: Vec<usize>,
 }
 
@@ -304,13 +306,14 @@ impl PyPreparedFingerprintIndex {
         Ok(Self {
             inner,
             original_indices,
-            smiles: valid_smiles,
+            smiles: SmilesStorage::Ready(valid_smiles),
             failed_indices,
         })
     }
 
     /// Save the index and its original input mapping to one checksummed file.
-    /// Set portable=True to opt into compressed CHFPIDX2 fingerprints.
+    /// Set portable=True to use compressed fingerprints and separate SMILES.
+    /// SMILES are verified and loaded on first access after restoration.
     #[pyo3(signature = (path, *, max_metadata_bytes = 268_435_456, portable = false))]
     fn save_snapshot(
         &self,
@@ -463,6 +466,7 @@ impl PyPreparedFingerprintIndex {
     /// Return the valid SMILES stored by the index, in compact index order.
     fn get_smiles(&self, index: usize) -> PyResult<&str> {
         self.smiles
+            .rows()?
             .get(index)
             .ok_or_else(|| PyValueError::new_err(format!("index {index} out of range")))
     }
