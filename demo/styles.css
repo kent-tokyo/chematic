@@ -717,3 +717,13 @@ footer {
 }
 .rgroup-info .matched { color: var(--pass); }
 .rgroup-info .unmatched { color: var(--fail); }
+
+/* Molecular trajectory player */
+.trajectory-section { margin-top:1.5rem; }
+.trajectory-section p { color:var(--muted); }
+.trajectory-controls { display:flex; flex-wrap:wrap; gap:.65rem; align-items:center; margin:.75rem 0; }
+.trajectory-controls input[type=file] { max-width:15rem; }
+.trajectory-controls input[type=range] { flex:1; min-width:10rem; }
+#trajectory-view { height:400px; background:#080a0f; border-radius:8px; position:relative; }
+#trajectory-output[hidden] { display:none; }
+@media (max-width:600px) { #trajectory-view { height:300px; } }

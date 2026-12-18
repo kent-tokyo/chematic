@@ -439,6 +439,29 @@
         </div>
       </div>
       <div id="error-3d" class="error-banner hidden"></div>
+      <section class="trajectory-section" aria-labelledby="trajectory-title">
+        <h3 id="trajectory-title"></h3><p id="trajectory-description"></p>
+        <div class="trajectory-controls">
+          <label for="trajectory-topology" id="trajectory-topology-label"></label><input id="trajectory-topology" type="file" accept=".pdb">
+          <label for="trajectory-file" id="trajectory-file-label"></label><input id="trajectory-file" type="file" accept=".xtc,.trr,.dcd">
+          <label for="trajectory-format" id="trajectory-format-label"></label><select id="trajectory-format"><option value="xtc">XTC</option><option value="trr">TRR</option><option value="dcd">DCD</option></select>
+          <label for="trajectory-angles" id="trajectory-angles-label"></label><select id="trajectory-angles"><option value="cosines">Cosines</option><option value="degrees">Degrees</option></select>
+          <label><input id="trajectory-order" type="checkbox"> <span id="trajectory-order-label"></span></label>
+          <button id="trajectory-load" class="btn" type="button"></button>
+          <button id="trajectory-example" class="btn-outline" type="button"></button>
+        </div>
+        <p id="trajectory-note"></p>
+        <p id="trajectory-status" role="status" aria-live="polite"></p>
+        <div id="trajectory-output" hidden>
+          <div id="trajectory-view"></div>
+          <div class="trajectory-controls">
+            <button id="trajectory-play" class="btn-outline" type="button"></button>
+            <label for="trajectory-frame" id="trajectory-frame-label"></label>
+            <input id="trajectory-frame" type="range" min="0" max="0" value="0">
+            <span id="trajectory-frame-info"></span>
+          </div>
+        </div>
+      </section>
     </section>
   </div><!-- /tab-3d -->
 

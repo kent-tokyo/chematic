@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {pdbSerials} from '../trajectory-player.js';
+const atom=(serial, alt=' ') => `HETATM${String(serial).padStart(5)}  O  ${alt}HOH A   1       0.000   0.000   0.000  1.00  0.00           O`;
+assert.deepEqual(pdbSerials([atom(1),atom(2),'END'].join('\n')),[1,2]);
+assert.equal(pdbSerials([atom(1),atom(1)].join('\n')),null);
+assert.equal(pdbSerials([atom(1,'A')].join('\n')),null);
+assert.equal(pdbSerials(['MODEL        1',atom(1),'ENDMDL','MODEL        2',atom(2),'ENDMDL'].join('\n')),null);
+assert.equal(pdbSerials('HETATM    1'),null);
+assert.equal(pdbSerials('END'),null);
+console.log('Trajectory PDB order checks passed');
