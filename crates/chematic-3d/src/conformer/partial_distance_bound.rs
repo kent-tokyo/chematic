@@ -66,7 +66,7 @@ impl PartialDistanceBound {
     /// makes this screen deliberately conservative rather than an exact
     /// boundary classifier.
     pub(super) fn may_extend(&self, mapping: &[u32], depth: usize) -> bool {
-        if depth < 8 || (depth % 8 != 0 && depth != self.n) {
+        if depth < 8 || (!depth.is_multiple_of(8) && depth != self.n) {
             return true;
         }
         let limit = depth as f64 * self.per_mapped_limit + self.margin;
