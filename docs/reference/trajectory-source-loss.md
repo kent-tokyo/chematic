@@ -20,7 +20,17 @@ input returns an error rather than a partial report.
 
 Rust provides `bytes_io::read_frames_with_source_losses` and the
 `TrrSourceField` enum. This API uses the same whole-file input limits as the
-existing reader. Its empty report for XTC or DCD only means that it found no
+existing reader. In a WebAssembly build with the `trajectory` feature, use:
+
+```javascript
+const result = JSON.parse(wasm.read_trajectory_with_source_losses_json(
+  bytes, 'auto', 'cosines',
+));
+// result.frames contains common frames; result.losses contains [index, field] pairs.
+```
+
+The WebAssembly API has the same whole-buffer input and output limits as the
+existing WASM trajectory reader. An empty report for XTC or DCD only means that it found no
 TRR-specific fields: it is not a complete audit of their headers, numerical
 precision, quantization or all possible information loss. The existing
 `trajectory_metadata_losses` reports a separate issue: per-frame step and time
