@@ -3,9 +3,10 @@
 use chematic_trajectory::Frame;
 use chematic_trajectory::bytes_io::{
     TrajectoryFormat, TrajectoryLimits, TrajectoryWriteSettings, metadata_losses,
-    read_frames_with_convention, write_frames, write_frames_lossless_metadata,
+    read_frames_with_convention, read_frames_with_source_losses, write_frames,
+    write_frames_lossless_metadata,
 };
-use chematic_trajectory::dcd::DcdCellConvention;
+use chematic_trajectory::dcd::{CellAngles, DcdCellConvention};
 
 use chematic_trajectory::selection::AtomSelection;
 use pyo3::exceptions::PyValueError;
@@ -118,6 +119,55 @@ fn read_trajectory<'py>(
     frames.into_iter().map(|f| frame_dict(py, f)).collect()
 }
 
+/// Read frames and report TRR fields omitted by the common frame format.
+/// This is not a complete audit of XTC or DCD headers or numeric precision.
+#[pyfunction]
+#[pyo3(signature = (data, format, *, dcd_cell_angles = "cosines"))]
+fn read_trajectory_with_source_losses<'py>(
+    py: Python<'py>,
+    data: &[u8],
+    format: &str,
+    dcd_cell_angles: &str,
+) -> PyResult<(Vec<Bound<'py, PyDict>>, Vec<(usize, &'static str)>)> {
+    let angles = match dcd_cell_angles {
+        "cosines" => CellAngles::Cosines,
+        "degrees" => CellAngles::Degrees,
+        _ => {
+            return Err(PyValueError::new_err(
+                "dcd_cell_angles must be 'cosines' or 'degrees'",
+            ));
+        }
+    };
+    let fmt = if format.eq_ignore_ascii_case("auto") {
+        TrajectoryFormat::detect(data)
+            .ok_or_else(|| PyValueError::new_err("unrecognized trajectory header"))?
+    } else {
+        self::format(format)?
+    };
+    let (frames, losses) =
+        read_frames_with_source_losses(data, fmt, &TrajectoryLimits::default(), angles)
+            .map_err(PyValueError::new_err)?;
+    let frames = frames
+        .into_iter()
+        .map(|frame| frame_dict(py, frame))
+        .collect::<PyResult<_>>()?;
+    let losses = losses
+        .into_iter()
+        .map(|loss| {
+            use chematic_trajectory::bytes_io::TrrSourceField;
+            (
+                loss.frame_index,
+                match loss.field {
+                    TrrSourceField::Lambda => "lambda",
+                    TrrSourceField::Virial => "virial",
+                    TrrSourceField::Pressure => "pressure",
+                },
+            )
+        })
+        .collect();
+    Ok((frames, losses))
+}
+
 /// Write frames (dicts as returned by :func:`read_trajectory`) as XTC, TRR or
 /// DCD bytes. Data a format cannot store (velocities or forces in XTC/DCD) is
 /// refused, not dropped. TRR needs ``step`` and ``time_ps`` on every frame.
@@ -185,6 +235,8 @@ fn trajectory_metadata_losses(
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyTrajectoryAtomSelection>()?;
     module.add_function(wrap_pyfunction!(read_trajectory, module)?)?;
+    let read_with_losses = wrap_pyfunction!(read_trajectory_with_source_losses, module)?;
+    module.add_function(read_with_losses)?;
     module.add_function(wrap_pyfunction!(write_trajectory, module)?)?;
     module.add_function(wrap_pyfunction!(trajectory_metadata_losses, module)?)?;
     Ok(())

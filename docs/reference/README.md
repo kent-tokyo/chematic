@@ -21,3 +21,5 @@ Start with the site [home page](../index.md), the curated navigation in
 Historical audits live under `docs/archive/`; active plans live under
 `docs/plans/`. New reference pages should be linked from an existing entry
 point or added to the curated MkDocs navigation.
+
+- [TRR source-field loss reporting](trajectory-source-loss.md)
