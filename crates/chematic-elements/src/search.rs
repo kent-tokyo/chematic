@@ -65,6 +65,78 @@ pub fn search(filter: &ElementFilter<'_>) -> Vec<Element> {
         .collect()
 }
 
+/// Numeric properties of the PubChem snapshot. Units are part of each name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NumericProperty {
+    Electronegativity,
+    AtomicRadiusPm,
+    IonizationEnergyEv,
+    ElectronAffinityEv,
+    MeltingPointK,
+    BoilingPointK,
+    DensityGCm3,
+}
+
+impl NumericProperty {
+    /// Parse the API field name, which is case-sensitive and includes units.
+    pub fn parse(name: &str) -> Option<Self> {
+        Some(match name {
+            "electronegativity" => Self::Electronegativity,
+            "atomic_radius_pm" => Self::AtomicRadiusPm,
+            "ionization_energy_ev" => Self::IonizationEnergyEv,
+            "electron_affinity_ev" => Self::ElectronAffinityEv,
+            "melting_point_k" => Self::MeltingPointK,
+            "boiling_point_k" => Self::BoilingPointK,
+            "density_g_cm3" => Self::DensityGCm3,
+            _ => return None,
+        })
+    }
+
+    fn value(self, element: Element) -> Option<f64> {
+        let p = properties(element);
+        match self {
+            Self::Electronegativity => p.electronegativity,
+            Self::AtomicRadiusPm => p.atomic_radius_pm,
+            Self::IonizationEnergyEv => p.ionization_energy_ev,
+            Self::ElectronAffinityEv => p.electron_affinity_ev,
+            Self::MeltingPointK => p.melting_point_k,
+            Self::BoilingPointK => p.boiling_point_k,
+            Self::DensityGCm3 => p.density_g_cm3,
+        }
+    }
+}
+
+/// Inclusive range on one property. A range without bounds tests existence.
+/// A missing property never matches a specified range.
+#[derive(Debug, Clone, Copy)]
+pub struct PropertyRange {
+    pub property: NumericProperty,
+    pub min: Option<f64>,
+    pub max: Option<f64>,
+}
+
+/// Combine the basic filter with all numeric ranges, in atomic-number order.
+/// Non-finite bounds or a lower bound above the upper bound match nothing.
+pub fn search_with_ranges(filter: &ElementFilter<'_>, ranges: &[PropertyRange]) -> Vec<Element> {
+    if ranges.iter().any(|r| {
+        r.min.is_some_and(|v| !v.is_finite())
+            || r.max.is_some_and(|v| !v.is_finite())
+            || matches!((r.min, r.max), (Some(a), Some(b)) if a > b)
+    }) {
+        return Vec::new();
+    }
+    search(filter)
+        .into_iter()
+        .filter(|&e| {
+            ranges.iter().all(|r| {
+                r.property.value(e).is_some_and(|v| {
+                    r.min.is_none_or(|min| v >= min) && r.max.is_none_or(|max| v <= max)
+                })
+            })
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -139,5 +211,71 @@ mod tests {
             .is_empty()
         );
         assert_eq!(search(&ElementFilter::default()).len(), 118);
+    }
+
+    #[test]
+    fn numeric_ranges_are_inclusive_combined_and_require_known_values() {
+        let range = PropertyRange {
+            property: NumericProperty::Electronegativity,
+            min: Some(3.16),
+            max: Some(3.16),
+        };
+        assert_eq!(
+            search_with_ranges(&ElementFilter::default(), &[range]),
+            vec![Element::CL]
+        );
+        let with_group = ElementFilter {
+            group: Some(17),
+            ..Default::default()
+        };
+        let melting = PropertyRange {
+            property: NumericProperty::MeltingPointK,
+            min: Some(170.),
+            max: Some(300.),
+        };
+        assert_eq!(
+            search_with_ranges(&with_group, &[melting]),
+            vec![Element::CL, Element::BR]
+        );
+        let exists = PropertyRange {
+            property: NumericProperty::Electronegativity,
+            min: None,
+            max: None,
+        };
+        assert!(!search_with_ranges(&ElementFilter::default(), &[exists]).contains(&Element::OG));
+        for invalid in [
+            PropertyRange {
+                min: Some(f64::NAN),
+                ..range
+            },
+            PropertyRange {
+                min: Some(4.),
+                max: Some(3.),
+                ..range
+            },
+        ] {
+            assert!(search_with_ranges(&ElementFilter::default(), &[invalid]).is_empty());
+        }
+        assert_eq!(
+            NumericProperty::parse("density_g_cm3"),
+            Some(NumericProperty::DensityGCm3)
+        );
+        assert_eq!(NumericProperty::parse("density"), None);
+        for (property, value) in [
+            (NumericProperty::Electronegativity, 1.83),
+            (NumericProperty::AtomicRadiusPm, 194.),
+            (NumericProperty::IonizationEnergyEv, 7.902),
+            (NumericProperty::ElectronAffinityEv, 0.163),
+            (NumericProperty::MeltingPointK, 1811.),
+            (NumericProperty::BoilingPointK, 3134.),
+            (NumericProperty::DensityGCm3, 7.874),
+        ] {
+            let exact = PropertyRange {
+                property,
+                min: Some(value),
+                max: Some(value),
+            };
+            assert!(search_with_ranges(&ElementFilter::default(), &[exact]).contains(&Element::FE));
+        }
     }
 }

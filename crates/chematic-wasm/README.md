@@ -315,3 +315,11 @@ does not satisfy a minimum. Period or group integers from 0 to 255 that are
 outside their valid ranges return an empty array. Values outside 0–255,
 unknown fields and block names throw. The block is a periodic-table layout
 convention as described in `chematic-elements/README.md`.
+
+`ranges` additionally combines inclusive numeric bounds, for example
+`{"group":17,"ranges":{"melting_point_k":{"min":170,"max":300}}}`.
+Omitted or null bounds are open; an empty range requires the value to exist.
+Supported names are `electronegativity`, `atomic_radius_pm`,
+`ionization_energy_ev`, `electron_affinity_ev`, `melting_point_k`,
+`boiling_point_k`, and `density_g_cm3`. Missing values never match a range,
+reversed bounds match nothing, and unknown property or bound names throw.

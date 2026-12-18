@@ -80,6 +80,9 @@ nav:
     - Researchers: reference/researchers.md
     - Cookbook (EN): reference/cookbook.md
     - Cookbook (日本語): reference/cookbook_ja.md
+    - Element Search (EN): reference/element-search.md
+    - 元素の条件検索 (日本語): reference/element-search-ja.md
+    - 元素条件搜索 (中文): reference/element-search-zh.md
     - "RDKit Migration: Check Compatibility": reference/rdkit-migration.md
     - "RDKit Migration: Translate Code": reference/rdkit_cheatsheet.md
   - Formats & Bindings:

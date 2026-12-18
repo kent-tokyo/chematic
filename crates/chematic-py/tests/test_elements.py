@@ -27,3 +27,9 @@ def test_filtered_search():
     assert elements.search(min_electronegativity=float('nan')) == []
     with pytest.raises(ValueError, match='block'):
         elements.search(block='g')
+    assert [e.symbol for e in elements.search(group=17, ranges={'melting_point_k': (170, 300)})] == ['Cl', 'Br']
+    assert [e.symbol for e in elements.search(ranges={'electronegativity': (3.16, 3.16)})] == ['Cl']
+    assert 'Og' not in [e.symbol for e in elements.search(ranges={'electronegativity': (None, None)})]
+    assert elements.search(ranges={'melting_point_k': (400, 300)}) == []
+    with pytest.raises(ValueError, match='property'):
+        elements.search(ranges={'density': (None, None)})
