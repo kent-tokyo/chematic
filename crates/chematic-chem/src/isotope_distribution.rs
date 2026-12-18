@@ -290,6 +290,26 @@ mod tests {
     }
 
     #[test]
+    fn checked_large_alkane_merged_distribution_remains_finite() {
+        // C50H102 has isotope tails small enough for cross-element products
+        // to underflow. The merge still needs finite masses and intensities.
+        let mol = parse(&"C".repeat(50)).unwrap();
+        let peaks = isotope_distribution_checked(&mol, 0.01, 10_000).unwrap();
+        assert!(peaks.len() > 1);
+        assert!(
+            peaks
+                .iter()
+                .all(|&(m, p)| m.is_finite() && p.is_finite() && p > 0.0)
+        );
+        assert!(peaks.windows(2).all(|w| w[0].0 <= w[1].0));
+        let dominant = peaks.iter().max_by(|a, b| a.1.total_cmp(&b.1)).unwrap();
+        let expected = 50.0 * chematic_core::atomic_weight::isotope_mass(Element::C, 12).unwrap()
+            + 102.0 * chematic_core::atomic_weight::isotope_mass(Element::H, 1).unwrap();
+        assert!((dominant.0 - expected).abs() < 0.01, "{dominant:?}");
+        assert_eq!(dominant.1, 1.0);
+    }
+
+    #[test]
     fn checked_iron_distribution_uses_natural_isotopes() {
         let iron = parse("[Fe]").unwrap();
         let peaks = isotope_distribution_checked(&iron, 0.0, 100).unwrap();
