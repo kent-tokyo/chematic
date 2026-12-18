@@ -278,3 +278,54 @@ fn dcd_metadata_loss_is_reported_and_checked_write_refuses_it() {
         .is_ok()
     );
 }
+
+#[test]
+fn whole_file_read_supports_charmm_shape_and_auto() {
+    use chematic_trajectory::bytes_io::read_frames_with_convention;
+    use chematic_trajectory::dcd::{DcdCellConvention, DcdFrame};
+    use chematic_trajectory::dcd_write::{DcdWriteOptions, DcdWriter};
+    let options = DcdWriteOptions {
+        atoms: 1,
+        expected_frames: 1,
+        has_cell: true,
+        first_step: 0,
+        stride: 1,
+        delta_akma: 1.0,
+        max_atoms: 10,
+        max_frames: 10,
+        max_frame_bytes: 4096,
+    };
+    let mut writer = DcdWriter::new(Vec::new(), options).unwrap();
+    writer
+        .write_frame(&DcdFrame {
+            positions: vec![[0.0; 3]],
+            raw_cell: Some([30.0, 0.0, 31.0, 0.0, 0.0, 32.0]),
+        })
+        .unwrap();
+    let mut bytes = writer.finish().unwrap();
+    let before: Vec<u8> = [30.0_f64, 0.0, 31.0, 0.0, 0.0, 32.0]
+        .iter()
+        .flat_map(|v| v.to_le_bytes())
+        .collect();
+    let after: Vec<u8> = [30.0_f64, -2.0, 31.0, 3.0, 4.0, 32.0]
+        .iter()
+        .flat_map(|v| v.to_le_bytes())
+        .collect();
+    let offset = bytes
+        .windows(before.len())
+        .position(|v| v == before)
+        .unwrap();
+    bytes[offset..offset + after.len()].copy_from_slice(&after);
+    let limits = TrajectoryLimits::default();
+    assert!(read_frames(&bytes, TrajectoryFormat::Dcd, &limits, CellAngles::Cosines).is_err());
+    let expected = [[30.0, -2.0, 3.0], [-2.0, 31.0, 4.0], [3.0, 4.0, 32.0]];
+    for convention in [
+        DcdCellConvention::CharmmShapeMatrix,
+        DcdCellConvention::Auto,
+    ] {
+        let frames =
+            read_frames_with_convention(&bytes, TrajectoryFormat::Dcd, &limits, convention)
+                .unwrap();
+        assert_eq!(frames[0].cell, Some(expected));
+    }
+}
