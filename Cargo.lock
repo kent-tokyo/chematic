@@ -510,6 +510,7 @@ dependencies = [
 name = "chematic-mcp"
 version = "1.3.9"
 dependencies = [
+ "base64",
  "chematic-3d",
  "chematic-chem",
  "chematic-core",
@@ -520,6 +521,7 @@ dependencies = [
  "chematic-resolver",
  "chematic-smarts",
  "chematic-smiles",
+ "chematic-trajectory",
  "jsonschema",
  "serde_json",
 ]
