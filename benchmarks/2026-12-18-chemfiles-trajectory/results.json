@@ -1,0 +1,234 @@
+{
+  "environment": {
+    "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "chematic": "1.3.9",
+    "chemfiles": "0.10.4",
+    "numpy": "2.5.3",
+    "dcd_cell_angles": "cosines"
+  },
+  "rows": [
+    {
+      "path": "SiN_tric_namd.dcd",
+      "sha256": "efb6eafcb35885f07650d4aea6b80cfc41f001e8cfee22fa447a890651d70b02",
+      "bytes": 66896,
+      "chematic_frames": 1,
+      "chemfiles_frames": 1,
+      "max_position_error_angstrom": 0.0,
+      "max_cell_gram_error_angstrom2": 2.2737367544323206e-13,
+      "cells_compared": 1,
+      "shape_mismatch": false
+    },
+    {
+      "path": "adk_dims.dcd",
+      "sha256": "859a5bd9e7de45a0f2401f7971c5ffc296168e7c23f6f65382bde7c1686c19f1",
+      "bytes": 3931724,
+      "chematic_frames": 98,
+      "chemfiles_frames": 98,
+      "max_position_error_angstrom": 0.0,
+      "max_cell_gram_error_angstrom2": 0.0,
+      "cells_compared": 0,
+      "shape_mismatch": false
+    },
+    {
+      "path": "adk_dims2.dcd",
+      "sha256": "10a1740a6c05bd8dfd8107195d778f7f96f3c3b8aec48833d79a80e9b18843c6",
+      "bytes": 4097820,
+      "chematic_frames": 102,
+      "chemfiles_frames": 102,
+      "max_position_error_angstrom": 0.0,
+      "max_cell_gram_error_angstrom2": 0.0,
+      "cells_compared": 0,
+      "shape_mismatch": false
+    },
+    {
+      "path": "adk_gbis_tmd-fast1_NAMD.dcd",
+      "sha256": "bd6dbe3fb419f15cc619d806f723675a676a3511252943e7bdbf7284787939ef",
+      "bytes": 4011876,
+      "chematic_frames": 100,
+      "chemfiles_frames": 100,
+      "max_position_error_angstrom": 0.0,
+      "max_cell_gram_error_angstrom2": 0.0,
+      "cells_compared": 0,
+      "shape_mismatch": false
+    },
+    {
+      "path": "adk_oplsaa.trr",
+      "sha256": "4ed7b3a50e0eb8e9ef66e01c1023408faa8ab336ef4ea6e27b44793051b97d07",
+      "bytes": 11444640,
+      "chematic_frames": 10,
+      "chemfiles_frames": 10,
+      "max_position_error_angstrom": 0.0,
+      "max_cell_gram_error_angstrom2": 0.0,
+      "cells_compared": 10,
+      "shape_mismatch": false
+    },
+    {
+      "path": "adk_oplsaa.xtc",
+      "sha256": "64684e9b45de961920d38e42ecddd191a38965a41273e52a8c5936dd9e211d1e",
+      "bytes": 1651716,
+      "chematic_frames": 10,
+      "chemfiles_frames": 10,
+      "max_position_error_angstrom": 1.0452270501559724e-05,
+      "max_cell_gram_error_angstrom2": 0.0,
+      "cells_compared": 10,
+      "shape_mismatch": false
+    },
+    {
+      "path": "analysis/YiiP_lipids.xtc",
+      "sha256": "414a4bd3c4b68c019ef08765615dc05049ae76632effbd8da2c5fe2fd75a2be4",
+      "bytes": 822240,
+      "chematic_frames": 5,
+      "chemfiles_frames": 5,
+      "max_position_error_angstrom": 1.0528564459377776e-05,
+      "max_cell_gram_error_angstrom2": 0.0,
+      "cells_compared": 5,
+      "shape_mismatch": false
+    },
+    {
+      "path": "aux_edr.xtc",
+      "sha256": "244f09bd4fe2dfb9ad1a1b24136307fb27d40e7d4ef88ef91cf901f486ff5973",
+      "bytes": 496328,
+      "chematic_frames": 4,
+      "chemfiles_frames": 4,
+      "max_position_error_angstrom": 5.683898919528474e-06,
+      "max_cell_gram_error_angstrom2": 0.0,
+      "cells_compared": 4,
+      "shape_mismatch": false
+    },
+    {
+      "path": "cobrotoxin.trr",
+      "sha256": "538ab0f1608117a7480ea202db26fc7f79e3a682eeb682d22d94303d00771344",
+      "bytes": 2093940,
+      "chematic_frames": 3,
+      "chemfiles_frames": 3,
+      "max_position_error_angstrom": 0.0,
+      "max_cell_gram_error_angstrom2": 0.0,
+      "cells_compared": 3,
+      "shape_mismatch": false
+    },
+    {
+      "path": "cobrotoxin.xtc",
+      "sha256": "878c18c843b5a18eca495c637cfeaf0d0e265d7b6bc349b093a9154e957386fd",
+      "bytes": 197736,
+      "chematic_frames": 3,
+      "chemfiles_frames": 3,
+      "max_position_error_angstrom": 4.882812497442046e-06,
+      "max_cell_gram_error_angstrom2": 0.0,
+      "cells_compared": 3,
+      "shape_mismatch": false
+    },
+    {
+      "path": "coordinates/test.dcd",
+      "sha256": "a38e8c53fe16f06a3ef32021026378e9db4844ef12bb61e1c935a8da7cd3dac0",
+      "bytes": 1056,
+      "default_error": "ValueError: DCD: Invalid(\"cell angle\")",
+      "chematic_frames": 5,
+      "dcd_cell_angles": "degrees",
+      "chemfiles_error": "ChemfilesError: invalid fortran record marker, expected 164 got 1077936128"
+    },
+    {
+      "path": "coordinates/test.trr",
+      "sha256": "82199ae1803d8391e4eb70672c0e7b14b22912e0d35606a4a0c2963f97a4b76e",
+      "bytes": 1500,
+      "chematic_frames": 5,
+      "chemfiles_frames": 5,
+      "max_position_error_angstrom": 0.0,
+      "max_cell_gram_error_angstrom2": 0.0,
+      "cells_compared": 5,
+      "shape_mismatch": false
+    },
+    {
+      "path": "coordinates/test.xtc",
+      "sha256": "4988977c3d2b191f70357b9c4b8fbd7d316c55547d12d8b76c75625f20477587",
+      "bytes": 580,
+      "chematic_frames": 5,
+      "chemfiles_frames": 5,
+      "max_position_error_angstrom": 0.0,
+      "max_cell_gram_error_angstrom2": 0.0,
+      "cells_compared": 5,
+      "shape_mismatch": false
+    },
+    {
+      "path": "empty.dcd",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "default_error": "ValueError: DCD: Truncated",
+      "chematic_error": "ValueError: DCD: Truncated"
+    },
+    {
+      "path": "lammps/ifabp_apo_100mM.dcd",
+      "sha256": "67b2ed5494507c95f886c1a0addb09637265bfc08c72966812b519311a24e7a8",
+      "bytes": 745936,
+      "chematic_frames": 5,
+      "chemfiles_frames": 5,
+      "max_position_error_angstrom": 0.0,
+      "max_cell_gram_error_angstrom2": 2.524354896707238e-29,
+      "cells_compared": 5,
+      "shape_mismatch": false
+    },
+    {
+      "path": "surface.trr",
+      "sha256": "21ff87c4a324e739620fbae2badb17b924b17eb2c5a39109090b793bf526bda2",
+      "bytes": 1320,
+      "chematic_frames": 1,
+      "chemfiles_frames": 1,
+      "max_position_error_angstrom": 0.0,
+      "max_cell_gram_error_angstrom2": 0.0,
+      "cells_compared": 1,
+      "shape_mismatch": false
+    },
+    {
+      "path": "tip125_tric_C36.dcd",
+      "sha256": "abf33a7f95dcca0e537f8db62d3e3e5116d55a5989bcbba8805d30b2242a2b4a",
+      "bytes": 46396,
+      "default_error": "ValueError: DCD: Invalid(\"cell angle\")",
+      "chematic_error": "ValueError: DCD: Invalid(\"cell angle\")"
+    },
+    {
+      "path": "trr_test_only_10_frame_10_atoms.trr",
+      "sha256": "56ecd35ca26108feaf90631ca1317b67b40448c4d9050307530e11fe5fe6f9e7",
+      "bytes": 4800,
+      "chematic_frames": 10,
+      "chemfiles_frames": 10,
+      "max_position_error_angstrom": 0.0,
+      "max_cell_gram_error_angstrom2": 0.0,
+      "cells_compared": 10,
+      "shape_mismatch": false
+    },
+    {
+      "path": "watdyn.dcd",
+      "sha256": "a82272ab316df0172938a829b9b5f2e58f479c040b8d7b423fe6e91610c75870",
+      "bytes": 2876,
+      "chematic_frames": 10,
+      "chemfiles_frames": 10,
+      "max_position_error_angstrom": 0.0,
+      "max_cell_gram_error_angstrom2": 0.0,
+      "cells_compared": 10,
+      "shape_mismatch": false
+    },
+    {
+      "path": "xtc_test_only_10_frame_10_atoms.xtc",
+      "sha256": "3290237388599bdd467f6e801e23d4d293e835afcb48a9006419f92d8a2ab427",
+      "bytes": 1040,
+      "chematic_frames": 10,
+      "chemfiles_frames": 10,
+      "max_position_error_angstrom": 4.76837158203125e-06,
+      "max_cell_gram_error_angstrom2": 0.0,
+      "cells_compared": 10,
+      "shape_mismatch": false
+    },
+    {
+      "path": "xyz_random_walk.xtc",
+      "sha256": "4e637182fe6c08264fe557494d7c2592aaa5bc266fe432c7f24873987744fa14",
+      "bytes": 57380,
+      "chematic_frames": 100,
+      "chemfiles_frames": 100,
+      "cell_presence_mismatch": true,
+      "max_position_error_angstrom": 4.272460934373612e-06,
+      "max_cell_gram_error_angstrom2": 0.0,
+      "cells_compared": 0,
+      "shape_mismatch": false
+    }
+  ]
+}
