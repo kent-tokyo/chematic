@@ -40,6 +40,12 @@ run such a molecule with this CLI, `--prune-rms 0` disables pruning. Python and
 Rust callers may instead disable symmetry-aware pruning and use fixed-index
 RMSD; this can keep symmetry-equivalent structures as separate conformers.
 
+When an earlier comparison exceeds its limit, later retained conformers are
+still checked: a valid symmetry mapping to any one of them proves duplication.
+If none produces a witness and at least one comparison was incomplete, the
+search still fails explicitly. Budgets apply separately to each comparison,
+so checking further conformers can increase total runtime.
+
 During the streaming search, partial mappings whose pairwise distance
 discrepancy already exceeds a conservative RMSD lower bound are skipped. This
 can reduce the search but does not guarantee completion within the limits.

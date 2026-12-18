@@ -23,6 +23,7 @@ impl ConformerEnsemble {
             max_visit_budget: Some(max_visits),
             ..MatchConfig::default()
         };
+        let mut incomplete = false;
         for (index, existing) in self.conformers.iter().enumerate() {
             if existing.atom_count() != n {
                 continue;
@@ -68,9 +69,43 @@ impl ConformerEnsemble {
                 return Ok(Some((index, rmsd)));
             }
             if exhausted || stopped_at_limit {
-                return Err(());
+                // Another conformer can still prove duplication. Remember the
+                // incomplete comparison so absence is never treated as proof.
+                incomplete = true;
             }
         }
-        Ok(None)
+        if incomplete { Err(()) } else { Ok(None) }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::coords::Point3;
+
+    #[test]
+    fn later_witness_survives_an_incomplete_earlier_comparison() {
+        let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("CC").unwrap());
+        let n = mol.atom_count();
+        let mut candidate = Coords3D::new_zeroed(n);
+        let mut distant = Coords3D::new_zeroed(n);
+        for i in 0..n {
+            let p = Point3::new(i as f64, (i * i) as f64, (i * i * i) as f64);
+            candidate.set(AtomIdx(i as u32), p);
+            distant.set(
+                AtomIdx(i as u32),
+                Point3::new(p.x * 5.0, p.y * 5.0, p.z * 5.0),
+            );
+        }
+        let mut ensemble = ConformerEnsemble::with_conformer(mol, distant).unwrap();
+        ensemble.add_conformer(candidate.clone()).unwrap();
+        let result = ensemble.find_duplicate_symmetry_witness(&candidate, 1e-7, 1, 100);
+        assert!(matches!(result, Ok(Some((1, _)))), "{result:?}");
+        ensemble.conformers.pop();
+        assert!(
+            ensemble
+                .find_duplicate_symmetry_witness(&candidate, 1e-7, 1, 100)
+                .is_err()
+        );
     }
 }

@@ -1,0 +1,15 @@
+{
+  "source_sha256": "b5e6987b7f0dd3e009116a109c52188290c96149c3e6accf53151b0bd3bfa59b",
+  "rows": [
+    {
+      "nci_id": "11",
+      "smiles": "CC(C)(C)C1=C(O)C=C(C(=C1)O)C(C)(C)C",
+      "canonical_smiles": "CC(C)(C)c1cc(O)c(C(C)(C)C)cc1O"
+    },
+    {
+      "nci_id": "112",
+      "smiles": "CC1=C(C)C(=C(C[N+](C)(C)C)C(=C1)C)C",
+      "canonical_smiles": "Cc1cc(C)c(C[N+](C)(C)C)c(C)c1C"
+    }
+  ]
+}
