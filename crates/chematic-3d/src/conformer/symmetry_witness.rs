@@ -45,6 +45,9 @@ impl ConformerEnsemble {
             let distance_bound = super::partial_distance_bound::PartialDistanceBound::new(
                 coords, existing, threshold,
             );
+            let alignment_bound = super::partial_alignment_bound::PartialAlignmentBound::new(
+                coords, existing, threshold,
+            );
             let exhausted = for_each_embedding_until_pruned(
                 &query,
                 &self.mol,
@@ -53,6 +56,9 @@ impl ConformerEnsemble {
                     distance_bound
                         .as_ref()
                         .is_none_or(|bound| bound.may_extend(mapping, depth))
+                        && alignment_bound
+                            .as_ref()
+                            .is_none_or(|bound| bound.may_extend(mapping, depth))
                 },
                 |mapping| {
                     if count == max_mappings {
