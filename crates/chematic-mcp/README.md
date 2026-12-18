@@ -102,17 +102,37 @@ curl -s http://127.0.0.1:3000/mcp \
 | ADMET | `admet_profile`, `boiled_egg` |
 | Search | `ecfp4`, `tanimoto`, `smarts_match`, `explain_smarts`, `compare_smarts`, `find_mcs`, `find_mcs_checked` |
 | 3D | `generate_3d` |
+| Trajectories | `convert_trajectory` |
 | Reactions | `retrosynthesis` |
 | Formats and LLM context | `smiles_to_moljson`, `moljson_to_smiles`, `representation_router`, `molecule_context_pack` |
 
 The registry in `src/tools.rs` is the source of truth.
+
+`convert_trajectory` takes base64-encoded XTC, TRR or DCD bytes in
+`data_base64` and a required `output_format` (`xtc`, `trr`, or `dcd`). It
+normally detects the input format, or accepts `input_format` explicitly. It
+returns base64 bytes, frame and atom counts, the output precision description,
+per-frame step/time fields that the output would omit, and TRR-specific fields
+lost when projecting the input to common frames. Conversion refuses these
+losses by default; `allow_metadata_loss: true` acknowledges them. Each TRR frame
+reports `lambda` even when zero; `virial` and `pressure` are reported when
+present. The report describes field presence rather than values. TRR output
+uses the writer's default lambda of zero and omits virial and pressure.
+The DCD reader defaults to cosine cell angles; pass `dcd_cell_angles: degrees`
+for files using degrees. Velocities or forces that an output cannot store are
+rejected. Numeric rounding or quantization can occur even with no listed
+metadata loss; DCD also stores cell lengths and angles rather than an arbitrary
+oriented matrix. `trr_double: true` requests double-precision TRR output.
+Inputs and outputs are limited to 200,000 decoded bytes, 2,048 atoms and 128
+frames. This tool processes supplied bytes locally and does not open file paths
+or contact a network service.
 
 ## Network and privacy
 
 `name_to_smiles` and `resolve_compound` send the supplied name or identifier
 to the public PubChem REST API over HTTPS (30-second timeout, at most four
 requests per second per server process, User-Agent `chematic-resolver/<version>`
-only). The other 22 tools do not perform network I/O. Do not use either tool
+only). The other 23 tools do not perform network I/O. Do not use either tool
 for a proprietary name or structure unless that external disclosure is
 acceptable.
 

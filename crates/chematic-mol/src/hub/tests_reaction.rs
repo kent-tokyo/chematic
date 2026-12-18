@@ -42,6 +42,45 @@ fn reaction_smiles_round_trip_with_agents_maps_and_titles() {
 }
 
 #[test]
+fn reaction_smiles_to_cdxml_keeps_component_roles_and_arrow() {
+    for (input, agents, product) in [("CCO.OCC>>CCC", "", "4"), ("CCO.OCC>O>CCC", "4", "5")] {
+        let written = hub_convert(input, "rsmi", "cdxml", &o()).unwrap();
+        let xml = roxmltree::Document::parse(&written).unwrap();
+        let step = xml.descendants().find(|n| n.has_tag_name("step")).unwrap();
+        assert_eq!(step.attribute("ReactionStepReactants"), Some("2 3"));
+        assert_eq!(
+            step.attribute("ReactionStepObjectsAboveArrow"),
+            Some(agents)
+        );
+        assert_eq!(step.attribute("ReactionStepProducts"), Some(product));
+
+        let page = step.parent().unwrap().parent().unwrap();
+        for id in ["2", "3", agents, product]
+            .into_iter()
+            .filter(|id| !id.is_empty())
+        {
+            assert!(
+                page.children().any(|node| {
+                    node.has_tag_name("fragment") && node.attribute("id") == Some(id)
+                })
+            );
+        }
+        let arrow_id = step.attribute("ReactionStepArrows").unwrap();
+        assert!(
+            page.children().any(|node| {
+                node.has_tag_name("arrow") && node.attribute("id") == Some(arrow_id)
+            })
+        );
+    }
+
+    let mapped = hub_convert("[CH3:1]O>>[CH3:1]Cl", "rsmi", "cdxml", &o()).unwrap_err();
+    assert!(mapped.to_string().contains("atom maps are unsupported"));
+    let multiple = hub_convert("CCO>>CC=O\nCC=O>>CCO", "rsmi", "cdxml", &o()).unwrap_err();
+    assert!(multiple.to_string().contains("holds one reaction, got 2"));
+    assert!(hub_convert("CCO>>CC=O", "rsmi", "cdx", &o()).is_err());
+}
+
+#[test]
 fn rxn_v2000_round_trip_keeps_roles_order_maps_and_stereo() {
     let v = hub_read(
         "rsmi",
@@ -70,6 +109,36 @@ fn rxn_v2000_round_trip_keeps_roles_order_maps_and_stereo() {
             .unwrap()
             .contains("\n  1  1\n$MOL")
     );
+}
+
+#[test]
+fn rxn_v2000_refuses_a_map_number_that_would_be_truncated() {
+    let reaction = "[CH3:1000][OH:2]>>[CH2:1000]=[O:2]";
+    let structures = hub_read("rsmi", reaction, &o()).unwrap();
+    let error = hub_write("rxn", &structures, &o()).unwrap_err().to_string();
+    assert!(error.contains("atom map 1000"), "{error}");
+    let v3000 = crate::write_rxn_v3000(&chematic_rxn::parse_reaction(reaction).unwrap());
+    let back = hub_read("rxn", &v3000, &o()).unwrap();
+    assert_eq!(hub_write("rsmi", &back, &o()).unwrap().trim(), reaction);
+}
+
+#[test]
+fn sdf_uses_v3000_for_map_numbers_that_v2000_cannot_represent() {
+    for (map, version) in [(999, "V2000"), (1000, "V3000"), (65535, "V3000")] {
+        let smiles = format!("[CH3:{map}][OH:2]");
+        let structures = hub_read("smi", &smiles, &o()).unwrap();
+        let sdf = hub_write("sdf", &structures, &o()).unwrap();
+        assert!(sdf.lines().nth(3).unwrap().ends_with(version), "map {map}");
+        let back = hub_read("sdf", &sdf, &o()).unwrap();
+        let molecule = back[0].molecule.as_ref().unwrap();
+        assert_eq!(
+            molecule
+                .atoms()
+                .map(|(_, atom)| atom.atom_map)
+                .collect::<Vec<_>>(),
+            [Some(map), Some(2)]
+        );
+    }
 }
 
 #[test]

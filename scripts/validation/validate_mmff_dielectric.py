@@ -16,7 +16,7 @@ from rdkit.Chem import AllChem
 
 # Allow execution from outside the repository root.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from scripts.lib.evidence_io import sha256_bytes as sha
+from scripts.lib.evidence_io import read_json, sha256_bytes as sha
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / 'validation/openbabel_issues/mmff-dielectric/cases.json'
@@ -91,7 +91,7 @@ def main():
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
     assert rdBase.rdkitVersion == '2026.09.1'
-    data = json.loads(FIXTURE.read_text(encoding='utf-8'))
+    data = read_json(FIXTURE)
     goldens = check_goldens(data)
     raw = []
     max_energy = max_gradient = max_opt_energy = max_opt_coord = 0.
