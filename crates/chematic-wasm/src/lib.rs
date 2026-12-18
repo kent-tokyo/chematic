@@ -726,13 +726,14 @@ impl MolHandle {
     ///
     /// Returns `[{"mass":100.0,"abundance":0.9},...]` sorted by mass.
     /// `resolution`: m/z bin width in Da (e.g. `0.1` for nominal, `0.01` for high-res).
-    pub fn isotope_distribution_json(&self, resolution: f64) -> String {
-        let dist = chematic_chem::isotope_distribution(&self.inner, resolution);
+    pub fn isotope_distribution_json(&self, resolution: f64) -> Result<String, JsValue> {
+        let dist = chematic_chem::isotope_distribution_checked(&self.inner, resolution, 1_000_000)
+            .map_err(|e| JsValue::from_str(&format!("isotope distribution: {e:?}")))?;
         let items: Vec<String> = dist
             .iter()
             .map(|(mass, abund)| format!(r#"{{"mass":{mass:.4},"abundance":{abund:.6}}}"#))
             .collect();
-        format!("[{}]", items.join(","))
+        Ok(format!("[{}]", items.join(",")))
     }
 
     /// Randić connectivity index (χ₀).

@@ -412,11 +412,12 @@ impl Mol {
             .collect()
     }
 
-    /// Isotopic distribution — list of ``(mass, relative_intensity)`` pairs.
-    ///
-    /// The highest-intensity peak is normalised to 1.0.
-    fn isotope_distribution(&self) -> Vec<(f64, f64)> {
-        chematic_chem::isotope_distribution(&self.inner, 0.001)
+    /// Neutral isotope masses and relative intensities. Missing isotope data
+    /// or a peak limit violation raises ValueError.
+    #[pyo3(signature = (resolution = 0.001, max_peaks = 1_000_000))]
+    fn isotope_distribution(&self, resolution: f64, max_peaks: usize) -> PyResult<Vec<(f64, f64)>> {
+        chematic_chem::isotope_distribution_checked(&self.inner, resolution, max_peaks)
+            .map_err(|e| PyValueError::new_err(format!("isotope distribution: {e:?}")))
     }
 
     // -----------------------------------------------------------------------

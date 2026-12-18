@@ -2865,7 +2865,7 @@ class Mol:
         """
         ...
 
-    def isotope_distribution(self) -> list[tuple[float, float]]:
+    def isotope_distribution(self, resolution: float = 0.001, max_peaks: int = 1_000_000) -> list[tuple[float, float]]:
         """Isotopic distribution — list of ``(mass, relative_intensity)`` pairs.
 
         The highest-intensity peak is normalised to 1.0.
