@@ -1,11 +1,14 @@
 import { T, STATIC_IDS } from './translations.js';
 import { initializePeriodicTable, setPeriodicLanguage } from './periodic-table.js';
 
+import { initTrajectoryPlayer } from './trajectory-player.js';
+
 // ============================================================
 // i18n
 // ============================================================
 
 
+let trajectoryPlayer = null;
 let lang = 'en';
 function t(key) { return (T[lang] && T[lang][key]) || T.en[key] || key; }
 
@@ -25,6 +28,7 @@ function applyLang(newLang) {
     if (el) el.textContent = t(key);
   }
   document.getElementById('loading-text').textContent = t('app.loading');
+  trajectoryPlayer?.refresh();
   document.getElementById('smiles-input').placeholder = t('desc.placeholder');
   document.getElementById('sim-a').placeholder = t('desc.placeholder');
   document.getElementById('sim-b').placeholder = t('desc.placeholder');
@@ -2183,6 +2187,8 @@ function initFormatsTab() {
 
   // Formats & Materials
   initFormatsTab();
+
+  trajectoryPlayer = initTrajectoryPlayer(t, WASM_ASSET_VERSION);
 
   // 3D style buttons
   document.querySelectorAll('[data-style]').forEach(btn => {
