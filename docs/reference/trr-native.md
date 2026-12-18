@@ -1,4 +1,4 @@
-# TRR-specific frames in Python
+# TRR-specific frames in Python and WebAssembly
 
 `read_trr_native` and `write_trr_native` preserve TRR fields that the common
 trajectory frame does not represent: per-frame lambda, virial, pressure and
@@ -22,3 +22,10 @@ streaming API. The writer validates the frames and may round values when
 writing single precision. It does not promise byte-identical reproduction:
 unsupported legacy blocks are rejected and the source `nre` header value is
 not retained. Use the common trajectory APIs for formats other than TRR.
+
+With the WebAssembly `trajectory` feature, `read_trr_native_json(bytes)`
+returns a JSON array with the same field names and units, and
+`write_trr_native(framesJson)` writes it back. These whole-file functions
+limit input, output, and frame JSON to 16 MiB and each frame to 10,000 atoms.
+The writer rejects unknown fields and requires the same scalar fields as the
+Python API. Missing optional array fields are treated as absent.
