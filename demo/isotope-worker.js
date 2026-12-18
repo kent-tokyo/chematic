@@ -5,7 +5,10 @@ self.onmessage = async ({data}) => {
     const wasm = await import(`./pkg/chematic_wasm.js?v=${encodeURIComponent(data.version)}`);
     await wasm.default(`./pkg/chematic_wasm_bg.wasm?v=${encodeURIComponent(data.version)}`);
     mol = wasm.parse_smiles(data.smiles);
-    const method = data.mode === 'approximate' ? 'isotope_distribution_approximate_json' : 'isotope_distribution_json';
+    const nubase = data.massSource === 'nubase2020';
+    const method = data.mode === 'approximate'
+      ? (nubase ? 'isotope_distribution_approximate_nubase2020_json' : 'isotope_distribution_approximate_json')
+      : (nubase ? 'isotope_distribution_nubase2020_json' : 'isotope_distribution_json');
     if (typeof mol[method] !== 'function') {
       self.postMessage({kind:'unavailable'}); return;
     }

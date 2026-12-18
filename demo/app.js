@@ -176,6 +176,7 @@ let molFromOrcaInput, orcaInputToJson, orcaOutputToJson;
 let lammpsDataToJson, lammpsTrajectoryToJson;
 let lastMol = null;
 let lastCalculatedSmiles = null;
+let calcTimer = null;
 let lastSimResults = null;
 let lastReportJson = null;
 let highlightedAtoms = [];
@@ -191,7 +192,7 @@ let groupColorMap = {};
 // Keep the shipped WASM assets cache-busted when the binary changes. Without
 // this, a browser can retain an older wasm-bindgen JS/wasm pair after a Pages
 // deployment and display stale chemistry results until its cache expires.
-const WASM_ASSET_VERSION = '1.3.9';
+const WASM_ASSET_VERSION = '1.3.9-nubase1';
 
 // Formats a byte count as a human-readable "X.X MB" / "XXX KB" string.
 function formatBytes(n) {
@@ -1136,6 +1137,8 @@ function clearError(id) {
 // Calculate descriptors
 // ============================================================
 function calculate() {
+  clearTimeout(calcTimer);
+  calcTimer = null;
   clearError('error-desc');
   const smiles = document.getElementById('smiles-input').value.trim();
   if (!smiles) { showError('error-desc', t('error.empty')); return; }
@@ -1191,6 +1194,9 @@ function refreshIsotopeText() {
   if (!status) return;
   if (status.dataset.key) status.textContent = `${t(status.dataset.key)}${status.dataset.detail || ''}`;
   document.getElementById('isotope-resolution-label').textContent = t(document.getElementById('isotope-mode').value === 'approximate' ? 'isotope.bin_width' : 'isotope.resolution');
+  const sourceNote = document.getElementById('isotope-mass-source-note');
+  sourceNote.hidden = document.getElementById('isotope-mass-source').value !== 'nubase2020';
+  document.getElementById('isotope-mass-source-note-text').textContent = t('isotope.nubase_note');
   const note = document.getElementById('isotope-approximation-note');
   note.hidden = !isotopeApproximation;
   if (isotopeApproximation) note.textContent = `${t('isotope.approx_note')} ${t('isotope.discarded')} ${isotopeApproximation.discarded.toExponential(3)}; ${t('isotope.mass_bound')} ${isotopeApproximation.bound.toPrecision(4)} Da. ${t('isotope.bound_note')}`;
@@ -1212,6 +1218,7 @@ function resetIsotopeSpectrum() {
 function drawIsotopeSpectrum(peaks) {
   const svg = document.getElementById('isotope-spectrum');
   const body = document.getElementById('isotope-peaks');
+  const massDigits = document.getElementById('isotope-mass-source').value === 'nubase2020' ? 6 : 4;
   svg.replaceChildren(); body.replaceChildren();
   const strongest = [...peaks].sort((a,b) => b.abundance-a.abundance);
   const displayed = strongest.filter(p => p.abundance >= 0.0001).slice(0,500).sort((a,b) => a.mass-b.mass);
@@ -1235,12 +1242,12 @@ function drawIsotopeSpectrum(peaks) {
     const x = 54 + (peak.mass-left)/span*646;
     const line = node('line',{x1:x,y1:222,x2:x,y2:222-peak.abundance*192,stroke:'#4f8ef7','stroke-width':2});
     const title = document.createElementNS(ns,'title');
-    title.textContent = `${peak.mass.toFixed(4)} Da · ${(peak.abundance*100).toFixed(2)}%`;
+    title.textContent = `${peak.mass.toFixed(massDigits)} Da · ${(peak.abundance*100).toFixed(2)}%`;
     line.appendChild(title);
   }
   for (const peak of strongest.slice(0,10)) {
     const tr = document.createElement('tr');
-    for (const value of [peak.mass.toFixed(4), peak.abundance < 0.0001 ? '<0.01' : (peak.abundance*100).toFixed(2)]) {
+    for (const value of [peak.mass.toFixed(massDigits), peak.abundance < 0.0001 ? '<0.01' : (peak.abundance*100).toFixed(2)]) {
       const td = document.createElement('td'); td.textContent = value; tr.appendChild(td);
     }
     body.appendChild(tr);
@@ -1250,6 +1257,7 @@ function drawIsotopeSpectrum(peaks) {
 function generateIsotopeSpectrum() {
   const resolution = Number(document.getElementById('isotope-resolution').value);
   const mode = document.getElementById('isotope-mode').value;
+  const massSource = document.getElementById('isotope-mass-source').value;
   if (!Number.isFinite(resolution) || resolution < 0.001 || resolution > 1) { isotopeStatus('isotope.invalid'); return; }
   if (!lastCalculatedSmiles || !wasmReady) { isotopeStatus('error.wasm'); return; }
   if (isotopeWorker) isotopeWorker.terminate();
@@ -1280,7 +1288,7 @@ function generateIsotopeSpectrum() {
     drawIsotopeSpectrum(data.peaks);
   };
   worker.onerror = () => { if (isotopeWorker === worker) { finish(); isotopeStatus('isotope.failure'); } };
-  worker.postMessage({smiles:lastCalculatedSmiles,resolution,mode,version:WASM_ASSET_VERSION});
+  worker.postMessage({smiles:lastCalculatedSmiles,resolution,mode,massSource,version:WASM_ASSET_VERSION});
 }
 
 // ============================================================
@@ -2184,7 +2192,6 @@ function initFormatsTab() {
   document.getElementById('smiles-input').addEventListener('keydown', e => {
     if (e.key === 'Enter') calculate();
   });
-  let calcTimer;
   document.getElementById('smiles-input').addEventListener('input', () => {
     clearTimeout(calcTimer);
     calcTimer = setTimeout(() => { if (wasmReady) calculate(); }, 350);
@@ -2293,6 +2300,7 @@ function initFormatsTab() {
 
   document.getElementById('isotope-generate').addEventListener('click', generateIsotopeSpectrum);
   document.getElementById('isotope-mode').addEventListener('change', () => { resetIsotopeSpectrum(); refreshIsotopeText(); });
+  document.getElementById('isotope-mass-source').addEventListener('change', () => { resetIsotopeSpectrum(); refreshIsotopeText(); });
 
   // 3D style buttons
   document.querySelectorAll('[data-style]').forEach(btn => {
