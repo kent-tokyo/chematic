@@ -1,0 +1,382 @@
+{
+  "environment": {
+    "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "binary_sha256": {
+      "chematic": "0ff6973eab4b366c184dfd992fdc8e369670ff5e1b6e54ef374a9f7887fe3b38",
+      "chemfiles": "95a7385a449f0a2f202b85bb590211707dee18b3f87c87d25391391d302e3cef"
+    }
+  },
+  "results": [
+    {
+      "format": "dcd",
+      "filename": "test_hoomdxml.dcd",
+      "bytes": 1665156,
+      "sha256": "d50417a747f58096da54ad978c3ea13271393a6dcd126c140d520ed2168faedc",
+      "expected_frames": 21,
+      "expected_atoms": 6600,
+      "runs": [
+        {
+          "arm": "chematic",
+          "seconds": 0.002679999997781124,
+          "frames": 21,
+          "checksum": -36.898
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.0049513749981997535,
+          "frames": 21,
+          "checksum": -36.898
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.004994167000404559,
+          "frames": 21,
+          "checksum": -36.898
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.00242837500263704,
+          "frames": 21,
+          "checksum": -36.898
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.002322334003110882,
+          "frames": 21,
+          "checksum": -36.898
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.00462895799864782,
+          "frames": 21,
+          "checksum": -36.898
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.004682165999838617,
+          "frames": 21,
+          "checksum": -36.898
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.0023652919990126975,
+          "frames": 21,
+          "checksum": -36.898
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.002137333001883235,
+          "frames": 21,
+          "checksum": -36.898
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.004779041999427136,
+          "frames": 21,
+          "checksum": -36.898
+        }
+      ],
+      "median_seconds": {
+        "chematic": 0.0023652919990126975,
+        "chemfiles": 0.004779041999427136
+      }
+    },
+    {
+      "format": "xtc",
+      "filename": "tip3p_300K_1ATM.xtc",
+      "bytes": 1126384,
+      "sha256": "7d98d042e0a2941e2513a2d9a48670e16f83f86aa66482f48a5d3874389a69e2",
+      "expected_frames": 401,
+      "expected_atoms": 774,
+      "runs": [
+        {
+          "arm": "chematic",
+          "seconds": 0.004760874995554332,
+          "frames": 401,
+          "checksum": 3645.56
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.010968333997880109,
+          "frames": 401,
+          "checksum": 3645.56
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.01102958399860654,
+          "frames": 401,
+          "checksum": 3645.56
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.004705792001914233,
+          "frames": 401,
+          "checksum": 3645.56
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.004682207996665966,
+          "frames": 401,
+          "checksum": 3645.56
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.01110799999878509,
+          "frames": 401,
+          "checksum": 3645.56
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.011250250005105045,
+          "frames": 401,
+          "checksum": 3645.56
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.00488000000041211,
+          "frames": 401,
+          "checksum": 3645.56
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.00475479200395057,
+          "frames": 401,
+          "checksum": 3645.56
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.011084625002695248,
+          "frames": 401,
+          "checksum": 3645.56
+        }
+      ],
+      "median_seconds": {
+        "chematic": 0.00475479200395057,
+        "chemfiles": 0.011084625002695248
+      }
+    },
+    {
+      "format": "xtc",
+      "filename": "ubiquitin.xtc",
+      "bytes": 18305312,
+      "sha256": "4f7ef144c485822de89c53622a7faa9355f89c714b41b7dd69d99ad3efc5a73d",
+      "expected_frames": 251,
+      "expected_atoms": 20455,
+      "runs": [
+        {
+          "arm": "chematic",
+          "seconds": 0.03617566599859856,
+          "frames": 251,
+          "checksum": 10869.74
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.1537639579983079,
+          "frames": 251,
+          "checksum": 10869.741
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.15448812499380438,
+          "frames": 251,
+          "checksum": 10869.741
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.03639883299911162,
+          "frames": 251,
+          "checksum": 10869.74
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.03630712499580113,
+          "frames": 251,
+          "checksum": 10869.74
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.15460929200344253,
+          "frames": 251,
+          "checksum": 10869.741
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.1539431249984773,
+          "frames": 251,
+          "checksum": 10869.741
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.03680141699442174,
+          "frames": 251,
+          "checksum": 10869.74
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.03719183299836004,
+          "frames": 251,
+          "checksum": 10869.74
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.1553997500013793,
+          "frames": 251,
+          "checksum": 10869.741
+        }
+      ],
+      "median_seconds": {
+        "chematic": 0.03639883299911162,
+        "chemfiles": 0.15448812499380438
+      }
+    },
+    {
+      "format": "trr",
+      "filename": "ubiquitin.trr",
+      "bytes": 1473000,
+      "sha256": "fb47c2855e67655558400b52197567bdf160c605ab780be962b2386cb7d91cb1",
+      "expected_frames": 2,
+      "expected_atoms": 20455,
+      "runs": [
+        {
+          "arm": "chematic",
+          "seconds": 0.003555458999471739,
+          "frames": 2,
+          "checksum": 85.904
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.0035628749974421225,
+          "frames": 2,
+          "checksum": 85.904
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.0035491670059855096,
+          "frames": 2,
+          "checksum": 85.904
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.0035753339980146848,
+          "frames": 2,
+          "checksum": 85.904
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.003584165999200195,
+          "frames": 2,
+          "checksum": 85.904
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.0034536669991211966,
+          "frames": 2,
+          "checksum": 85.904
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.0035362920025363564,
+          "frames": 2,
+          "checksum": 85.904
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.0036135830014245585,
+          "frames": 2,
+          "checksum": 85.904
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.0035753750053117983,
+          "frames": 2,
+          "checksum": 85.904
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.0035960000022896565,
+          "frames": 2,
+          "checksum": 85.904
+        }
+      ],
+      "median_seconds": {
+        "chematic": 0.0035753750053117983,
+        "chemfiles": 0.0035491670059855096
+      }
+    },
+    {
+      "format": "trr",
+      "filename": "1aki.trr",
+      "bytes": 5526864,
+      "sha256": "a1fceb7c978275417c16c088c1998992e953542245a089f24bcf0d8bf1383f08",
+      "expected_frames": 6,
+      "expected_atoms": 38376,
+      "runs": [
+        {
+          "arm": "chematic",
+          "seconds": 0.007900249998783693,
+          "frames": 6,
+          "checksum": 401.47
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.007340459000261035,
+          "frames": 6,
+          "checksum": 401.47
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.007301625002583023,
+          "frames": 6,
+          "checksum": 401.47
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.0075310829997761175,
+          "frames": 6,
+          "checksum": 401.47
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.007806292000168469,
+          "frames": 6,
+          "checksum": 401.47
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.007182959001511335,
+          "frames": 6,
+          "checksum": 401.47
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.007291750000149477,
+          "frames": 6,
+          "checksum": 401.47
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.007851750000554603,
+          "frames": 6,
+          "checksum": 401.47
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.0074111249996349216,
+          "frames": 6,
+          "checksum": 401.47
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.0072803750008461066,
+          "frames": 6,
+          "checksum": 401.47
+        }
+      ],
+      "median_seconds": {
+        "chematic": 0.007806292000168469,
+        "chemfiles": 0.007291750000149477
+      }
+    }
+  ]
+}
