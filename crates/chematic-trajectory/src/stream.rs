@@ -103,7 +103,7 @@ pub fn open_detected<R: Read>(
     limits: StreamLimits,
     dcd_angles: impl Into<DcdCellConvention>,
 ) -> Result<(TrajectoryFormat, DetectedFrameReader<R>), String> {
-    let mut prefix = [0u8; 8];
+    let mut prefix = [0u8; 12];
     input
         .read_exact(&mut prefix)
         .map_err(|e| format!("trajectory header: {e}"))?;

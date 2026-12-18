@@ -39,12 +39,12 @@ vectors are converted from nm to Å. Precision is stored by XTC in the file;
 coordinate quantization is inherent. The newer large-system magic is not
 supported. Errors terminate iteration.
 
-`DcdReader` reads 32-bit Fortran-record DCD trajectories with explicit limits.
-It supports either byte order, rejects fixed atoms and four-dimensional
-coordinates, and preserves unit-cell values as stored. Call `cell_matrix` with
-an explicit angle convention (degrees or cosines); DCD writers differ and the
-reader does not guess. DCD time units are not inferred. Other DCD variants,
-including 64-bit record markers, are not supported.
+`DcdReader` reads DCD trajectories with 32- or 64-bit Fortran record markers
+and explicit limits. It supports either byte order, rejects fixed atoms and
+four-dimensional coordinates, and preserves unit-cell values as stored. DCD
+cell encodings differ between writers, so select the source convention explicitly
+when known. The optional `Auto` convention is a heuristic and can misclassify
+ambiguous values. DCD time units are not inferred.
 
 The GRO adapter reads concatenated frames with explicit byte, atom, line and
 frame limits. Positions, velocities and box vectors are converted from nm and
