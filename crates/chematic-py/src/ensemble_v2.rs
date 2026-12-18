@@ -33,10 +33,7 @@
 //! force-field context lives in the parallel `result["conformer_provenance"]`
 //! list, and the full untrimmed record lives in `result["attempts"]`.
 
-use chematic_3d::{
-    ConformerAttempt, ConformerDisposition, EnsembleV2Result, embed_ensemble_v2,
-    embed_ensemble_v2_parallel,
-};
+use chematic_3d::{ConformerAttempt, ConformerDisposition, EnsembleV2Result};
 use chematic_core::Molecule;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -62,6 +59,7 @@ use crate::pipeline_v2::{
 #[derive(Clone)]
 pub struct PyEnsembleV2Config {
     pub(crate) inner: chematic_3d::EnsembleV2Config,
+    symmetry_budget: chematic_3d::ensemble_v2::SymmetrySearchBudget,
 }
 
 #[pymethods]
@@ -92,6 +90,12 @@ impl PyEnsembleV2Config {
     /// all `count` attempts combined, checked between attempts only.
     /// Distinct from `per_conformer`'s own `total_timeout_ms`, which
     /// budgets a single attempt.
+    ///
+    /// `max_symmetry_mappings` and `max_symmetry_visits` set per-comparison
+    /// limits for streaming witness searches. Increasing them can cost much
+    /// more time; they do not set a wall-clock deadline. Cache allocation
+    /// retains independent limits. Values must be 1..=1,000,000 mappings and
+    /// 1..=100,000,000 visits.
     #[new]
     #[pyo3(signature = (
         per_conformer,
@@ -100,7 +104,10 @@ impl PyEnsembleV2Config {
         rmsd_threshold = 0.5,
         use_symmetric_rmsd_pruning = true,
         ensemble_timeout_ms = None,
+        max_symmetry_mappings = 10_000,
+        max_symmetry_visits = 1_000_000,
     ))]
+    #[allow(clippy::too_many_arguments)]
     fn new(
         per_conformer: &PyPipelineV2Config,
         count: usize,
@@ -108,8 +115,16 @@ impl PyEnsembleV2Config {
         rmsd_threshold: f64,
         use_symmetric_rmsd_pruning: bool,
         ensemble_timeout_ms: Option<u64>,
-    ) -> Self {
-        Self {
+        max_symmetry_mappings: usize,
+        max_symmetry_visits: u64,
+    ) -> PyResult<Self> {
+        let symmetry_budget = chematic_3d::ensemble_v2::SymmetrySearchBudget {
+            max_mappings: max_symmetry_mappings,
+            max_visits: max_symmetry_visits,
+        }
+        .validate()
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+        Ok(Self {
             inner: chematic_3d::EnsembleV2Config {
                 per_conformer: per_conformer.inner.clone(),
                 count,
@@ -118,7 +133,8 @@ impl PyEnsembleV2Config {
                 use_symmetric_rmsd_pruning,
                 ensemble_timeout_ms,
             },
-        }
+            symmetry_budget,
+        })
     }
 
     #[getter]
@@ -142,6 +158,14 @@ impl PyEnsembleV2Config {
         self.inner.ensemble_timeout_ms
     }
     #[getter]
+    fn max_symmetry_mappings(&self) -> usize {
+        self.symmetry_budget.max_mappings
+    }
+    #[getter]
+    fn max_symmetry_visits(&self) -> u64 {
+        self.symmetry_budget.max_visits
+    }
+    #[getter]
     fn per_conformer(&self) -> PyPipelineV2Config {
         PyPipelineV2Config {
             inner: self.inner.per_conformer.clone(),
@@ -151,12 +175,15 @@ impl PyEnsembleV2Config {
     fn __repr__(&self) -> String {
         format!(
             "EnsembleV2Config(count={}, base_seed={}, rmsd_threshold={}, \
-             use_symmetric_rmsd_pruning={}, ensemble_timeout_ms={:?})",
+             use_symmetric_rmsd_pruning={}, ensemble_timeout_ms={:?}, \
+             max_symmetry_mappings={}, max_symmetry_visits={})",
             self.count(),
             self.base_seed(),
             self.rmsd_threshold(),
             self.use_symmetric_rmsd_pruning(),
             self.ensemble_timeout_ms(),
+            self.max_symmetry_mappings(),
+            self.max_symmetry_visits(),
         )
     }
 }
@@ -309,12 +336,15 @@ pub fn run_embed_ensemble_v2<'py>(
     parallel: bool,
 ) -> PyResult<Bound<'py, PyDict>> {
     let mol = mol.clone();
+    let budget = config.symmetry_budget;
     let config = config.inner.clone();
     let result = py.detach(move || {
         if parallel {
-            embed_ensemble_v2_parallel(&mol, &config)
+            chematic_3d::ensemble_v2::embed_ensemble_v2_parallel_with_symmetry_budget(
+                &mol, &config, budget,
+            )
         } else {
-            embed_ensemble_v2(&mol, &config)
+            chematic_3d::ensemble_v2::embed_ensemble_v2_with_symmetry_budget(&mol, &config, budget)
         }
     });
     match result {
@@ -337,9 +367,14 @@ pub fn conformer_ensemble_batch_v2<'py>(
         .iter()
         .map(|m| (*m.borrow(py).inner).clone())
         .collect();
+    let budget = config.symmetry_budget;
     let config = config.inner.clone();
     let results = py
-        .detach(move || chematic_3d::batch_v2::embed_batch_v2(&molecules, &config, threads))
+        .detach(move || {
+            chematic_3d::batch_v2::embed_batch_v2_with_symmetry_budget(
+                &molecules, &config, threads, budget,
+            )
+        })
         .map_err(|e| PyValueError::new_err(format!("batch executor: {e:?}")))?;
     results
         .into_iter()
@@ -366,10 +401,17 @@ pub fn conformer_ensemble_smiles_batch_v2<'py>(
     add_hydrogens: bool,
 ) -> PyResult<Vec<Bound<'py, PyDict>>> {
     use chematic_3d::batch_v2::SmilesBatchError;
+    let budget = config.symmetry_budget;
     let config = config.inner.clone();
     let results = py
         .detach(move || {
-            chematic_3d::batch_v2::embed_smiles_batch_v2(&smiles, &config, threads, add_hydrogens)
+            chematic_3d::batch_v2::embed_smiles_batch_v2_with_symmetry_budget(
+                &smiles,
+                &config,
+                threads,
+                add_hydrogens,
+                budget,
+            )
         })
         .map_err(|e| PyValueError::new_err(format!("batch executor: {e:?}")))?;
     results

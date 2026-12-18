@@ -44,3 +44,27 @@ During the streaming search, partial mappings whose pairwise distance
 discrepancy already exceeds a conservative RMSD lower bound are skipped. This
 can reduce the search but does not guarantee completion within the limits.
 For large or numerically extreme inputs, the distance screen is disabled.
+
+Python callers can explicitly raise the per-comparison streaming-search budget
+without changing the pruning rule:
+
+```python
+import chematic
+
+per_conformer = chematic.PipelineV2Config.safe(
+    force_field="none", stereo_policy="verify_only",
+    ring_torsion_policy="diagnostic_only",
+)
+config = chematic.EnsembleV2Config(
+    per_conformer, count=10, base_seed=42,
+    max_symmetry_mappings=100_000, max_symmetry_visits=10_000_000,
+)
+```
+
+The defaults are 10,000 mappings and 1,000,000 visits; accepted ranges are
+1–1,000,000 mappings and 1–100,000,000 visits. Larger values can take much
+longer and apply to each comparison, not the whole batch. They do not change
+the separate memory limits for the cached mapping set. The existing ensemble
+timeout is checked between generation attempts and does not impose a deadline
+on pruning. Rust provides `SymmetrySearchBudget` and explicit-budget ensemble
+and batch functions; existing functions keep their default behavior.

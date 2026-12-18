@@ -1,7 +1,8 @@
 //! Parallel conformer generation across independent molecules.
 
 use crate::ensemble_v2::{
-    EnsembleV2Config, EnsembleV2ConfigError, EnsembleV2Result, embed_ensemble_v2,
+    EnsembleV2Config, EnsembleV2ConfigError, EnsembleV2Result, SymmetrySearchBudget,
+    embed_ensemble_v2_with_symmetry_budget,
 };
 use chematic_core::Molecule;
 #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
@@ -26,6 +27,16 @@ pub fn embed_batch_v2(
     config: &EnsembleV2Config,
     threads: usize,
 ) -> Result<Vec<Result<EnsembleV2Result, EnsembleV2ConfigError>>, BatchError> {
+    embed_batch_v2_with_symmetry_budget(molecules, config, threads, SymmetrySearchBudget::default())
+}
+
+/// Batch generation with an explicit streaming symmetry budget per comparison.
+pub fn embed_batch_v2_with_symmetry_budget(
+    molecules: &[Molecule],
+    config: &EnsembleV2Config,
+    threads: usize,
+    budget: SymmetrySearchBudget,
+) -> Result<Vec<Result<EnsembleV2Result, EnsembleV2ConfigError>>, BatchError> {
     if threads == 0 {
         return Err(BatchError::ZeroThreads);
     }
@@ -36,7 +47,7 @@ pub fn embed_batch_v2(
         }
         Ok(molecules
             .iter()
-            .map(|mol| embed_ensemble_v2(mol, config))
+            .map(|mol| embed_ensemble_v2_with_symmetry_budget(mol, config, budget))
             .collect())
     }
     #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
@@ -44,7 +55,7 @@ pub fn embed_batch_v2(
         if threads == 1 {
             return Ok(molecules
                 .iter()
-                .map(|mol| embed_ensemble_v2(mol, config))
+                .map(|mol| embed_ensemble_v2_with_symmetry_budget(mol, config, budget))
                 .collect());
         }
         let pool = rayon::ThreadPoolBuilder::new()
@@ -54,7 +65,7 @@ pub fn embed_batch_v2(
         Ok(pool.install(|| {
             molecules
                 .par_iter()
-                .map(|mol| embed_ensemble_v2(mol, config))
+                .map(|mol| embed_ensemble_v2_with_symmetry_budget(mol, config, budget))
                 .collect()
         }))
     }
@@ -139,6 +150,23 @@ pub fn embed_smiles_batch_v2(
     threads: usize,
     add_hydrogens: bool,
 ) -> Result<Vec<Result<EnsembleV2Result, SmilesBatchError>>, BatchError> {
+    embed_smiles_batch_v2_with_symmetry_budget(
+        inputs,
+        config,
+        threads,
+        add_hydrogens,
+        SymmetrySearchBudget::default(),
+    )
+}
+
+/// SMILES batch generation with an explicit streaming symmetry budget.
+pub fn embed_smiles_batch_v2_with_symmetry_budget(
+    inputs: &[String],
+    config: &EnsembleV2Config,
+    threads: usize,
+    add_hydrogens: bool,
+    budget: SymmetrySearchBudget,
+) -> Result<Vec<Result<EnsembleV2Result, SmilesBatchError>>, BatchError> {
     if threads == 0 {
         return Err(BatchError::ZeroThreads);
     }
@@ -169,7 +197,8 @@ pub fn embed_smiles_batch_v2(
             Ok(())
         })
         .collect();
-    let mut results = embed_batch_v2(&molecules, config, threads)?.into_iter();
+    let mut results =
+        embed_batch_v2_with_symmetry_budget(&molecules, config, threads, budget)?.into_iter();
     Ok(parsed
         .into_iter()
         .map(|entry| match entry {
