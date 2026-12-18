@@ -66,7 +66,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::aromaticity::{AromaticityModel, assign_aromaticity};
 use crate::cip_priority::compare_branches;
-use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule};
+use chematic_core::{AtomIdx, BondIdx, BondOrder, Chirality, Element, Molecule, STEREO_H_SENTINEL};
 
 /// Tolerance below which a coordinate vector or 2D cross product is treated
 /// as exactly zero.
@@ -708,6 +708,63 @@ fn resolve_end_3d(
 fn equivalent_substituents(mol: &Molecule, end: AtomIdx, a: AtomIdx, b: AtomIdx) -> bool {
     compare_branches(mol, end, a, b) == std::cmp::Ordering::Equal
         && !ring_holds_other_stereo_element(mol, end, a, b)
+        && !opposite_distinct_tetrahedral_roots(mol, a, b)
+}
+
+/// Distinguish two otherwise equal branches when their root atoms have
+/// opposite *intrinsic* tetrahedral parity. Raw @/@@ tags cannot be compared:
+/// they refer to each atom's recorded neighbor order. Only use centers whose
+/// four ligands are all distinguishable without relying on stereo, so the
+/// ordering below is independent of atom numbering and cannot manufacture a
+/// distinction at a pseudoasymmetric or unresolved center.
+fn opposite_distinct_tetrahedral_roots(mol: &Molecule, a: AtomIdx, b: AtomIdx) -> bool {
+    fn parity(mol: &Molecule, center: AtomIdx) -> Option<bool> {
+        let clockwise = match mol.atom(center).chirality {
+            Chirality::Clockwise => true,
+            Chirality::CounterClockwise => false,
+            _ => return None,
+        };
+        if mol.is_allene_stereo(center) {
+            return None;
+        }
+        let order = mol.stereo_neighbor_order(center)?;
+        if order.len() != 4 {
+            return None;
+        }
+        let actual: Vec<_> = mol.neighbors(center).map(|(n, _)| n.0).collect();
+        if order.iter().filter(|&&n| n != STEREO_H_SENTINEL).count() != actual.len()
+            || actual
+                .iter()
+                .any(|n| order.iter().filter(|&&x| x == *n).count() != 1)
+            || order.iter().filter(|&&n| n == STEREO_H_SENTINEL).count() > 1
+        {
+            return None;
+        }
+        let compare = |x: u32, y: u32| match (x == STEREO_H_SENTINEL, y == STEREO_H_SENTINEL) {
+            (true, true) => std::cmp::Ordering::Equal,
+            (true, false) if mol.atom(AtomIdx(y)).element == Element::H => {
+                std::cmp::Ordering::Equal
+            }
+            (false, true) if mol.atom(AtomIdx(x)).element == Element::H => {
+                std::cmp::Ordering::Equal
+            }
+            (true, false) => std::cmp::Ordering::Less,
+            (false, true) => std::cmp::Ordering::Greater,
+            (false, false) => compare_branches(mol, center, AtomIdx(x), AtomIdx(y)),
+        };
+        let mut odd = false;
+        for i in 0..4 {
+            for j in i + 1..4 {
+                match compare(order[i], order[j]) {
+                    std::cmp::Ordering::Equal => return None,
+                    std::cmp::Ordering::Greater => odd = !odd,
+                    std::cmp::Ordering::Less => {}
+                }
+            }
+        }
+        Some(clockwise ^ odd)
+    }
+    matches!((parity(mol, a), parity(mol, b)), (Some(x), Some(y)) if x != y)
 }
 
 fn ring_holds_other_stereo_element(mol: &Molecule, end: AtomIdx, a: AtomIdx, b: AtomIdx) -> bool {
@@ -1138,6 +1195,44 @@ mod tests {
             assert!(mol.bond_direction(BondIdx(bidx as u32)).is_none());
         }
         let _ = db;
+    }
+
+    #[test]
+    fn alkene_branches_distinguish_opposite_tetrahedral_roots() {
+        // Both branches have the same atom graph. Their configurations differ
+        // only in the first example: swapping the branch ligand order reverses
+        // the meaning of an otherwise identical @ marker.
+        for (smi, equivalent) in [
+            (r"CC=C([C@H](Cl)C)[C@H](C)Cl", false),
+            (r"CC=C([C@H](Cl)C)[C@@H](C)Cl", true),
+            (r"CC=C(C(Cl)C)C(Cl)C", true),
+        ] {
+            let original = chematic_smiles::parse(smi).unwrap();
+            let n = original.atom_count();
+            for shift in 0..n {
+                let order: Vec<_> = (0..n).map(|i| AtomIdx(((i + shift) % n) as u32)).collect();
+                let mol = original.renumber_atoms(&order).unwrap();
+                let (_, db) = mol
+                    .bonds()
+                    .find(|(_, b)| b.order == BondOrder::Double)
+                    .unwrap();
+                let end = [db.atom1, db.atom2]
+                    .into_iter()
+                    .find(|&idx| mol.neighbors(idx).count() == 3)
+                    .unwrap();
+                let other = if end == db.atom1 { db.atom2 } else { db.atom1 };
+                let subs: Vec<_> = mol
+                    .neighbors(end)
+                    .filter(|(idx, _)| *idx != other)
+                    .collect();
+                assert_eq!(subs.len(), 2);
+                assert_eq!(
+                    equivalent_substituents(&mol, end, subs[0].0, subs[1].0),
+                    equivalent,
+                    "{smi}"
+                );
+            }
+        }
     }
 
     #[test]

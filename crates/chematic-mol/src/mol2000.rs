@@ -509,6 +509,35 @@ pub(crate) fn apply_ctab_ez_directions(
     apply_ez_directions_from_2d_ex(mol, coords, unspecified_ez)
 }
 
+/// Retry a direction-free 3D CTAB after tetrahedral perception: newly
+/// assigned ligand stereo can distinguish previously identical arms.
+pub(crate) fn retry_ctab_ez_after_3d(
+    mol: &mut Molecule,
+    coords: &[(f64, f64)],
+    raw_z: &[f64],
+    dimension: CoordinateDimension,
+    rank: GeometryRank,
+    unspecified_ez: &std::collections::HashSet<BondIdx>,
+) -> Option<Vec<EzDirectionDiagnostic>> {
+    if rank == GeometryRank::ThreeD
+        && dimension != CoordinateDimension::TwoD
+        && unspecified_ez.is_empty()
+        && !mol
+            .bonds()
+            .any(|(idx, _)| mol.bond_direction(idx).is_some())
+    {
+        Some(apply_ctab_ez_directions(
+            mol,
+            coords,
+            raw_z,
+            dimension,
+            unspecified_ez,
+        ))
+    } else {
+        None
+    }
+}
+
 /// The XY projection of a puckered ring can put the two alkene substituents
 /// on the wrong apparent sides of a double bond. Correct an already inferred
 /// direction only when the ring alkene has one unshared carrier at each end.

@@ -1043,7 +1043,7 @@ fn finish_v3000_report(
     let stereo_diagnostics =
         crate::ctab_atropisomer::apply_ctab_wedge_stereo(&mut mol, &parser.coords, &parser.raw_z);
     let dimension = crate::mol2000::parse_dimension_code(line2);
-    let ez_diagnostics = crate::mol2000::apply_ctab_ez_directions(
+    let mut ez_diagnostics = crate::mol2000::apply_ctab_ez_directions(
         &mut mol,
         &parser.coords,
         &parser.raw_z,
@@ -1052,6 +1052,16 @@ fn finish_v3000_report(
     );
     let (conformer, geometry_rank, stereo3d_diagnostics, square_planar_diagnostics) =
         v3000_geometry(&mut mol, &parser.coords, &parser.raw_z, dimension);
+    if let Some(retried) = crate::mol2000::retry_ctab_ez_after_3d(
+        &mut mol,
+        &parser.coords,
+        &parser.raw_z,
+        dimension,
+        geometry_rank,
+        &parser.unspecified_ez,
+    ) {
+        ez_diagnostics = retried;
+    }
     let report = MolReadReport {
         mol,
         metadata,
