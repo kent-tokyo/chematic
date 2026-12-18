@@ -3,6 +3,8 @@
 //! Exposes a small, ergonomic API for parsing SMILES and computing molecular
 //! descriptors from JavaScript/TypeScript via `wasm-bindgen`.
 
+mod element_info;
+pub use element_info::*;
 mod bounded_record;
 #[cfg(feature = "trajectory")]
 mod trajectory;
