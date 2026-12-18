@@ -10,6 +10,7 @@
 #![forbid(unsafe_code)]
 
 mod resolve;
+mod element_search;
 mod search_diagnostics;
 mod smarts_compare;
 mod smarts_explain;
@@ -378,6 +379,7 @@ fn tool_element_info(args: &Value) -> Result<Value, ToolCallError> {
 pub fn call_tool(name: &str, args: &Value) -> Result<Value, ToolCallError> {
     match name {
         "element_info" => tool_element_info(args),
+        "search_elements" => element_search::run(args),
         "parse_smiles" => tool_parse_smiles(args),
         "calc_properties" => tool_calc_properties(args),
         "ecfp4" => tool_ecfp4(args),

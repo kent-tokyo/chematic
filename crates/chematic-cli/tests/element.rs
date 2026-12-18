@@ -29,3 +29,42 @@ fn element_lookup_handles_names_numbers_and_missing_values() {
             .success()
     );
 }
+
+#[test]
+fn element_search_combines_filters_and_bounds() {
+    let binary = env!("CARGO_BIN_EXE_chematic");
+    let out = Command::new(binary)
+        .args([
+            "element-search",
+            "--group",
+            "17",
+            "--range",
+            "melting_point_k:170:300",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let value: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(
+        value["results"],
+        serde_json::json!([{"atomic_number":17,"symbol":"Cl"},{"atomic_number":35,"symbol":"Br"}])
+    );
+    for args in [
+        vec!["element-search", "--block", "g"],
+        vec!["element-search", "--range", "unknown::"],
+        vec!["element-search", "--range", "density_g_cm3:bad:5"],
+    ] {
+        assert!(
+            !Command::new(binary)
+                .args(args)
+                .output()
+                .unwrap()
+                .status
+                .success()
+        );
+    }
+}

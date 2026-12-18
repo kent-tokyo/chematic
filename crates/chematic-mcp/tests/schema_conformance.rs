@@ -144,6 +144,10 @@ fn tools_list_contains_exactly_tool_count_unique_names() {
 fn sample_arguments() -> Vec<(&'static str, Value)> {
     vec![
         ("element_info", json!({ "query": "Fe" })),
+        (
+            "search_elements",
+            json!({ "group":17,"min_electronegativity":3.0 }),
+        ),
         ("parse_smiles", json!({ "smiles": "c1ccccc1" })),
         ("calc_properties", json!({ "smiles": "c1ccccc1" })),
         ("ecfp4", json!({ "smiles": "c1ccccc1" })),
@@ -479,4 +483,59 @@ fn negative_control_deeply_nested_request_is_detected() {
     let deep = "[".repeat(200) + &"]".repeat(200);
     let resp = chematic_mcp::handle_line(&deep).unwrap();
     assert_eq!(resp["error"]["code"], -32600);
+}
+
+#[test]
+fn element_search_combines_ranges_and_rejects_unknown_fields() {
+    let response = call_tool_modern(
+        "search_elements",
+        json!({
+            "group":17,"ranges":{"melting_point_k":{"min":170,"max":300}}
+        }),
+    );
+    let value = &response["result"]["structuredContent"];
+    assert_eq!(
+        value["results"],
+        json!([
+            {"atomic_number":17,"symbol":"Cl"}, {"atomic_number":35,"symbol":"Br"}
+        ])
+    );
+    let known = call_tool_modern(
+        "search_elements",
+        json!({"ranges":{"electronegativity":{}}}),
+    );
+    assert!(
+        !known["result"]["structuredContent"]["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row["symbol"] == "Og")
+    );
+    let reversed = call_tool_modern(
+        "search_elements",
+        json!({"ranges":{"melting_point_k":{"min":400,"max":300}}}),
+    );
+    assert_eq!(
+        reversed["result"]["structuredContent"]["results"],
+        json!([])
+    );
+    let list = modern_tools_list();
+    let schema = &list["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["name"] == "search_elements")
+        .unwrap()["outputSchema"];
+    jsonschema::validator_for(schema)
+        .unwrap()
+        .validate(value)
+        .unwrap();
+    for args in [
+        json!({"block":"g"}),
+        json!({"ranges":{"unknown":{}}}),
+        json!({"typo":1}),
+    ] {
+        let invalid = call_tool_modern("search_elements", args);
+        assert_eq!(invalid["error"]["code"], -32602, "{invalid}");
+    }
 }

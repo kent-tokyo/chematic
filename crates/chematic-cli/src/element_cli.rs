@@ -31,3 +31,78 @@ pub(crate) fn run(options: Options) -> Result<(), String> {
     println!("{value}");
     Ok(())
 }
+
+/// Filter elements. Multiple conditions must all match.
+#[derive(Args, Debug)]
+pub(crate) struct SearchOptions {
+    #[arg(long)]
+    period: Option<u8>,
+    #[arg(long)]
+    group: Option<u8>,
+    /// Periodic-table block: s, p, d or f.
+    #[arg(long)]
+    block: Option<String>,
+    /// PubChem category, compared without ASCII case.
+    #[arg(long)]
+    category: Option<String>,
+    /// Minimum Pauling electronegativity.
+    #[arg(long)]
+    min_electronegativity: Option<f64>,
+    /// Inclusive range FIELD:MIN:MAX; omit a bound to leave it open. Repeatable.
+    #[arg(long = "range", value_name = "FIELD:MIN:MAX")]
+    ranges: Vec<String>,
+}
+
+pub(crate) fn search(options: SearchOptions) -> Result<(), String> {
+    use chematic_elements::search::{
+        Block, ElementFilter, NumericProperty, PropertyRange, search_with_ranges,
+    };
+    let block = options
+        .block
+        .as_deref()
+        .map(|s| match s.to_ascii_lowercase().as_str() {
+            "s" => Ok(Block::S),
+            "p" => Ok(Block::P),
+            "d" => Ok(Block::D),
+            "f" => Ok(Block::F),
+            _ => Err("block must be s, p, d or f".to_owned()),
+        })
+        .transpose()?;
+    let mut ranges = Vec::new();
+    for range in &options.ranges {
+        let parts: Vec<_> = range.split(':').collect();
+        if parts.len() != 3 {
+            return Err("range must be FIELD:MIN:MAX".into());
+        }
+        let property = NumericProperty::parse(parts[0])
+            .ok_or_else(|| format!("unknown numeric property: {}", parts[0]))?;
+        let bound = |value: &str| -> Result<Option<f64>, String> {
+            if value.is_empty() {
+                Ok(None)
+            } else {
+                value
+                    .parse()
+                    .map(Some)
+                    .map_err(|_| format!("invalid range bound: {value}"))
+            }
+        };
+        ranges.push(PropertyRange {
+            property,
+            min: bound(parts[1])?,
+            max: bound(parts[2])?,
+        });
+    }
+    let filter = ElementFilter {
+        period: options.period,
+        group: options.group,
+        block,
+        category: options.category.as_deref(),
+        min_electronegativity: options.min_electronegativity,
+    };
+    let results: Vec<_> = search_with_ranges(&filter, &ranges)
+        .into_iter()
+        .map(|e| serde_json::json!({"atomic_number":e.atomic_number(), "symbol":e.symbol()}))
+        .collect();
+    println!("{}", serde_json::json!({"results":results}));
+    Ok(())
+}

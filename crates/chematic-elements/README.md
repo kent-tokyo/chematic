@@ -31,3 +31,6 @@ ordered by atomic number. Missing electronegativity never meets a specified
 minimum. Block classification uses the La/Ac group-3 layout, assigns Ce–Lu
 and Th–Lr to the f block, and treats He as s block. This describes the chosen
 table layout rather than the last occupied orbital.
+
+The [CLI and MCP search reference](../../docs/reference/element-search.md)
+documents property names, units, inclusive bounds, and missing-value behavior.
