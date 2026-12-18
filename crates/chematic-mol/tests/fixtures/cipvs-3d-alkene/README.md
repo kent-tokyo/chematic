@@ -16,3 +16,6 @@ the configurations of ring alkenes. The test also reflects its 3D coordinates
 to verify that the assigned tetrahedral configuration reverses.
 VS249's original 2D drawing is used by the Python CDXML conversion regression;
 its permuted 2D drawing is excluded by the input generator.
+VS254's two 2D drawings include nearly overlapping bonds at two centres;
+those centres are deliberately left unspecified rather than inferred from
+the original 3D truth, which is unavailable to a 2D file reader.

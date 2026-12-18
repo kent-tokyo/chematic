@@ -34,5 +34,8 @@ permuted 2D drawing is excluded by the input generator. In the generated VS254
 2D drawings, the MOL reader reports degenerate geometry at two centers and
 the referee grades MOL→SMILES as stereo loss. VS254's input contains nearly
 overlapping projected branches, so assigning stereo solely to remove the
-diagnostic needs separate evidence. These observations are limited to the
+diagnostic needs separate evidence. The local-parity reader also rejects
+nearly same-direction flat bonds instead of treating them as the opposite-
+direction T-shaped convention; both atom orders are regression fixtures.
+These observations are limited to the
 generated suite drawings and do not establish a general failure rate.

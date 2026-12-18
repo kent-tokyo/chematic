@@ -4,6 +4,34 @@ use chematic_mol::{parse_cdxml, parse_mol, parse_mol_v3000, parse_mol_with_coord
 use chematic_smiles::canonical_smiles;
 
 #[test]
+fn vs254_nearly_overlapping_2d_branches_remain_unspecified() {
+    use chematic_core::AtomIdx;
+    use chematic_mol::mol2000::read_mol_with_diagnostics;
+    use chematic_perception::stereo2d_local::StereoRejectionReason;
+
+    for (input, centers) in [
+        (
+            include_str!("fixtures/cipvs-3d-alkene/VS254-orig.2d.mol"),
+            [1, 4],
+        ),
+        (
+            include_str!("fixtures/cipvs-3d-alkene/VS254-perm.2d.mol"),
+            [7, 11],
+        ),
+    ] {
+        let report = read_mol_with_diagnostics(input).unwrap();
+        for center in centers {
+            let atom = AtomIdx(center);
+            assert!(!report.mol.atom(atom).chirality.is_tetrahedral());
+            assert!(report.stereo_diagnostics.iter().any(|diagnostic| {
+                diagnostic.atom == atom
+                    && diagnostic.reason == StereoRejectionReason::DegenerateGeometry
+            }));
+        }
+    }
+}
+
+#[test]
 fn vs293_bridgehead_stereo_depends_on_ring_alkenes() {
     let expected = r"C/1=C/2CC/C=C\3CC/C=C(\C[C@@H](C3)C2)CC1";
     let mirror = r"C/1=C/2CC/C=C\3CC/C=C(\C[C@H](C3)C2)CC1";
