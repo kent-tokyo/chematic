@@ -717,3 +717,13 @@ footer {
 }
 .rgroup-info .matched { color: var(--pass); }
 .rgroup-info .unmatched { color: var(--fail); }
+
+/* Point-charge potential slice */
+.potential-section { margin-top:1.5rem; }
+.potential-section p { color:var(--muted); }
+.potential-controls { display:flex; flex-wrap:wrap; align-items:center; gap:.7rem; margin:.75rem 0; }
+.potential-controls input { width:5rem; padding:.35rem; }
+#potential-canvas { display:block; width:min(100%,486px); height:auto; border:1px solid var(--border); border-radius:8px; }
+.potential-legend { display:flex; align-items:center; gap:.5rem; max-width:486px; margin-top:.5rem; font-size:.8rem; }
+.potential-gradient { flex:1; height:.7rem; background:linear-gradient(to right,#b2182b,#f7f7f7,#2166ac); border-radius:4px; }
+#potential-output[hidden] { display:none; }
