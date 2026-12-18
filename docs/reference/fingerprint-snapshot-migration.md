@@ -212,8 +212,10 @@ the caller's index is changed. The limits count each deletion, prune and
 addition separately, and bound the final number of slots. The checksum detects
 corruption but does not authenticate data.
 
-These are Rust stream APIs: the caller manages atomic publication, the base and
-the ordered delta files. Writing hashes and compares the entire in-memory base;
+`save_delta_atomic(&target, path)` publishes a delta by writing and syncing a
+temporary file before replacing the destination. It does not sync the parent
+directory. Callers manage the base and ordered delta files; the stream API
+leaves publication to the caller. Writing hashes and compares the entire in-memory base;
 applying hashes it again and clones it before validation completes, so this is
 not a low-memory journal or an O(changes) operation. Delta base identity also
 depends on the current snapshot serialization and producer version. Cross-

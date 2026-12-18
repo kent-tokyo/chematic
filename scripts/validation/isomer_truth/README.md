@@ -17,3 +17,17 @@ Open Babel, CDK or chematic.
 Tests: `python -m unittest discover -s scripts/validation/isomer_truth/tests`
 (needs `networkx`). CDXML/CDX readers, the input generator and the tool
 adapters come next.
+
+For the pinned CIP Validation Suite files, `probe_cipvs.py SUITE_DIRECTORY`
+uses the installed chematic package to report selected original/permuted
+3D MOL→SMILES and MOL→CDXML cases as JSON lines. `--ids VS249 VS254` limits
+the selection. The suite loader verifies all three source-file hashes before
+grading; an unavailable generated input is reported as `excluded_input`.
+
+On the 1.3.9 follow-up branch, the original VS249 drawing grades correct for
+MOL→SMILES but loses one stereo element on MOL→CDXML. In the generated VS254
+2D drawings, the MOL reader reports degenerate geometry at two centers and
+the referee grades MOL→SMILES as stereo loss. VS254's input contains nearly
+overlapping projected branches, so assigning stereo solely to remove the
+diagnostic needs separate evidence. These observations are limited to the
+generated suite drawings and do not establish a general failure rate.

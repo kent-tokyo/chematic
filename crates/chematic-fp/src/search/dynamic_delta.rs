@@ -105,6 +105,26 @@ impl DynamicFingerprintIndex {
         out.write_all(&hash.finalize())
     }
 
+    /// Write a delta to a temporary file and atomically replace `path` only
+    /// after writing and syncing succeed. The parent directory is not synced;
+    /// callers requiring power-loss durability must sync it separately.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn save_delta_atomic(&self, target: &Self, path: &std::path::Path) -> io::Result<()> {
+        let parent = path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(std::path::Path::new("."));
+        let mut tmp = tempfile::NamedTempFile::new_in(parent)?;
+        {
+            let mut writer = io::BufWriter::new(tmp.as_file_mut());
+            self.write_delta(target, &mut writer)?;
+            writer.flush()?;
+        }
+        tmp.as_file().sync_all()?;
+        tmp.persist(path).map_err(|error| error.error)?;
+        Ok(())
+    }
+
     /// Validate and apply a delta without changing `self` on error. Limits
     /// cover operations and allocated slots before any index mutation.
     pub fn apply_delta<R: Read>(

@@ -357,3 +357,28 @@ fn delta_file_replays_after_restart_and_matches_target_snapshot() {
     target.write_snapshot(&mut expected).unwrap();
     assert_eq!(actual, expected);
 }
+
+#[test]
+fn atomic_delta_save_preserves_destination_on_error_and_replays() {
+    let mol = chematic_smiles::parse("CCO").unwrap();
+    let mut base = DynamicFingerprintIndex::new(FpType::Ecfp4);
+    base.try_push(&mol).unwrap();
+    let mut target = base.clone();
+    target.try_push(&mol).unwrap();
+    let incompatible = DynamicFingerprintIndex::new(FpType::Ecfp6);
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("update.delta");
+    std::fs::write(&path, b"previous").unwrap();
+    assert!(base.save_delta_atomic(&incompatible, &path).is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), b"previous");
+    base.save_delta_atomic(&target, &path).unwrap();
+    let mut restarted = base.clone();
+    restarted
+        .apply_delta(std::fs::File::open(&path).unwrap(), 1, 2)
+        .unwrap();
+    let mut actual = Vec::new();
+    let mut expected = Vec::new();
+    restarted.write_snapshot(&mut actual).unwrap();
+    target.write_snapshot(&mut expected).unwrap();
+    assert_eq!(actual, expected);
+}
