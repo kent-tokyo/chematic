@@ -54,6 +54,7 @@ mod graph_features;
 mod lammps;
 mod misc;
 mod mol_methods;
+mod nubase_mass;
 mod nucleic_acid;
 #[cfg(feature = "trajectory")]
 mod periodic_spatial;
@@ -288,6 +289,7 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     register_io_and_index(m)?;
 
     formats::register(m)?;
+    nubase_mass::register(m)?;
     reactions::register(m)?;
     scaffold_split::register(m)?;
     similarity::register(m)?;
