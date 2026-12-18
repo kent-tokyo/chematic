@@ -6,8 +6,13 @@ use sha2::{Digest, Sha256};
 use super::{BitVec2048, FpType, PopulationSortedFingerprintIndex, PreparedFingerprintIndex};
 
 const MAGIC: &[u8; 8] = b"CHFPIDX1";
+const PORTABLE_MAGIC: &[u8; 8] = b"CHFPIDX2";
+// This identifies the 1.3.9 implementations of the seven profiles. A change
+// to generated bits, interpretation, or query semantics MUST receive a new
+// identifier, even if the snapshot encoding remains unchanged.
+const ALGORITHM_EPOCH_1_3_9: u32 = 0x0001_0309;
 
-/// Unverified metadata declared in a CHFPIDX1 snapshot header.
+/// Unverified metadata declared in a CHFPIDX1 or CHFPIDX2 snapshot header.
 ///
 /// Header inspection does not validate the checksum or read fingerprint data.
 /// Do not trust these values until the complete snapshot has been verified.
@@ -17,16 +22,18 @@ pub struct SnapshotHeader {
     pub format_version: u8,
     /// Version of the crate that created this legacy snapshot.
     pub producer_version: String,
+    /// Algorithm compatibility epoch for CHFPIDX2, absent in CHFPIDX1.
+    pub algorithm_epoch: Option<u32>,
     /// Declared fingerprint profile. Query fingerprints must use the same profile.
     pub profile: FpType,
     /// Number of fingerprints declared in the header.
     pub entries: u64,
-    /// Whether the current reader accepts the declared producer version.
+    /// Whether the current reader accepts the declared compatibility metadata.
     /// A true value does not mean that the file is valid or authenticated.
     pub version_compatible: bool,
 }
 
-/// Inspect the header of a legacy fingerprint snapshot without allocating index data.
+/// Inspect the header of a fingerprint snapshot without allocating index data.
 ///
 /// Consumes only the header from `input`. The returned data is unverified and
 /// must not be used as evidence that the file is complete, uncorrupted, or safe.
@@ -34,7 +41,7 @@ pub struct SnapshotHeader {
 pub fn inspect_snapshot_header<R: Read>(mut input: R) -> io::Result<SnapshotHeader> {
     let mut magic = [0; 8];
     input.read_exact(&mut magic)?;
-    if &magic != MAGIC {
+    if &magic != MAGIC && &magic != PORTABLE_MAGIC {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             "invalid fingerprint snapshot magic",
@@ -44,7 +51,7 @@ pub fn inspect_snapshot_header<R: Read>(mut input: R) -> io::Result<SnapshotHead
     input.read_exact(&mut byte)?;
     let mut version = vec![0; byte[0] as usize];
     input.read_exact(&mut version)?;
-    let version_compatible = version == env!("CARGO_PKG_VERSION").as_bytes();
+    let legacy_compatible = version == env!("CARGO_PKG_VERSION").as_bytes();
     let producer_version = String::from_utf8(version).map_err(|_| {
         io::Error::new(
             io::ErrorKind::InvalidData,
@@ -53,11 +60,23 @@ pub fn inspect_snapshot_header<R: Read>(mut input: R) -> io::Result<SnapshotHead
     })?;
     input.read_exact(&mut byte)?;
     let profile = profile_from_id(byte[0])?;
+    let algorithm_epoch = if &magic == PORTABLE_MAGIC {
+        let mut epoch = [0; 4];
+        input.read_exact(&mut epoch)?;
+        Some(u32::from_le_bytes(epoch))
+    } else {
+        None
+    };
+    let version_compatible = match algorithm_epoch {
+        Some(epoch) => epoch == ALGORITHM_EPOCH_1_3_9,
+        None => legacy_compatible,
+    };
     let mut count = [0; 8];
     input.read_exact(&mut count)?;
     Ok(SnapshotHeader {
-        format_version: 1,
+        format_version: if algorithm_epoch.is_some() { 2 } else { 1 },
         producer_version,
+        algorithm_epoch,
         profile,
         entries: u64::from_le_bytes(count),
         version_compatible,
@@ -164,6 +183,29 @@ impl PreparedFingerprintIndex {
         )
     }
 
+    /// Write the opt-in CHFPIDX2 encoding with a fingerprint algorithm epoch.
+    ///
+    /// Unlike CHFPIDX1, compatibility is tied to the fingerprint algorithm
+    /// epoch and profile, rather than the producing crate version. The producer
+    /// version remains in the header for provenance. This format is not yet
+    /// supported by streaming scans or the Python snapshot envelope.
+    pub fn write_portable_snapshot<W: Write>(&self, mut out: W) -> io::Result<()> {
+        let version = env!("CARGO_PKG_VERSION").as_bytes();
+        let len = u8::try_from(version.len()).map_err(|_| io::Error::other("version too long"))?;
+        let count = u64::try_from(self.len()).map_err(|_| io::Error::other("index too large"))?;
+        let mut hash = Sha256::new();
+        write_hashed(&mut out, &mut hash, PORTABLE_MAGIC)?;
+        write_hashed(&mut out, &mut hash, &[len])?;
+        write_hashed(&mut out, &mut hash, version)?;
+        write_hashed(&mut out, &mut hash, &[profile_id(self.fp_type)])?;
+        write_hashed(&mut out, &mut hash, &ALGORITHM_EPOCH_1_3_9.to_le_bytes())?;
+        write_hashed(&mut out, &mut hash, &count.to_le_bytes())?;
+        for fp in &self.fingerprints {
+            write_hashed(&mut out, &mut hash, &fp.to_le_bytes())?;
+        }
+        out.write_all(&hash.finalize())
+    }
+
     /// Write a snapshot to a temporary file in the destination directory and
     /// atomically replace the destination once writing and file sync succeed.
     /// The parent directory is not synced; callers needing crash durability
@@ -212,17 +254,18 @@ impl PreparedFingerprintIndex {
         let mut hash = Sha256::new();
         let mut magic = [0u8; 8];
         read_hashed(&mut input, &mut hash, &mut magic)?;
-        if &magic != MAGIC {
+        if &magic != MAGIC && &magic != PORTABLE_MAGIC {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "invalid fingerprint snapshot magic",
             ));
         }
+        let portable = &magic == PORTABLE_MAGIC;
         let mut n = [0u8; 1];
         read_hashed(&mut input, &mut hash, &mut n)?;
         let mut version = vec![0u8; n[0] as usize];
         read_hashed(&mut input, &mut hash, &mut version)?;
-        if version != env!("CARGO_PKG_VERSION").as_bytes() {
+        if !portable && version != env!("CARGO_PKG_VERSION").as_bytes() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 format!(
@@ -234,6 +277,16 @@ impl PreparedFingerprintIndex {
         }
         read_hashed(&mut input, &mut hash, &mut n)?;
         let fp_type = profile_from_id(n[0])?;
+        if portable {
+            let mut epoch = [0u8; 4];
+            read_hashed(&mut input, &mut hash, &mut epoch)?;
+            if u32::from_le_bytes(epoch) != ALGORITHM_EPOCH_1_3_9 {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "unsupported fingerprint algorithm epoch",
+                ));
+            }
+        }
         let mut count_bytes = [0u8; 8];
         read_hashed(&mut input, &mut hash, &mut count_bytes)?;
         let count = usize::try_from(u64::from_le_bytes(count_bytes)).map_err(|_| {

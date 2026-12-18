@@ -713,3 +713,60 @@ fn snapshot_header_diagnostics_are_bounded_and_unverified() {
     invalid_utf8[9] = 255;
     assert!(inspect_snapshot_header(invalid_utf8.as_slice()).is_err());
 }
+
+#[test]
+fn portable_snapshot_roundtrips_profiles_and_rejects_unknown_algorithm_epochs() {
+    use chematic_fp::search::inspect_snapshot_header;
+    use sha2::{Digest, Sha256};
+    for profile in [
+        FpType::Ecfp4,
+        FpType::Ecfp6,
+        FpType::Ecfp4Chiral,
+        FpType::Fcfp4,
+        FpType::Maccs,
+        FpType::TopoPath,
+        FpType::RdkitEcfp4,
+    ] {
+        let (index, _) = snapshot(profile);
+        let mut data = Vec::new();
+        index.write_portable_snapshot(&mut data).unwrap();
+        let info = inspect_snapshot_header(data.as_slice()).unwrap();
+        assert_eq!(info.format_version, 2);
+        assert!(info.version_compatible);
+        assert!(info.algorithm_epoch.is_some());
+        let query = chematic_fp::ecfp4(&molecules()[0]);
+        let loaded = PreparedFingerprintIndex::read_snapshot(data.as_slice(), 100).unwrap();
+        assert_eq!(
+            index.search_fp_threshold(&query, 0.3, 10),
+            loaded.search_fp_threshold(&query, 0.3, 10)
+        );
+        // A different producer version is allowed only with the same epoch.
+        let mut different_producer = data.clone();
+        different_producer[9] = b'X';
+        let checksum_start = different_producer.len() - 32;
+        let hash = Sha256::digest(&different_producer[..checksum_start]);
+        different_producer[checksum_start..].copy_from_slice(&hash);
+        assert!(
+            inspect_snapshot_header(different_producer.as_slice())
+                .unwrap()
+                .version_compatible
+        );
+        assert!(
+            PreparedFingerprintIndex::read_snapshot(different_producer.as_slice(), 100).is_ok()
+        );
+        let mut bad_epoch = data.clone();
+        bad_epoch[10 + info.producer_version.len()] ^= 0x80;
+        assert!(
+            !inspect_snapshot_header(bad_epoch.as_slice())
+                .unwrap()
+                .version_compatible
+        );
+        assert!(PreparedFingerprintIndex::read_snapshot(bad_epoch.as_slice(), 100).is_err());
+        let mut corrupt = data.clone();
+        let last = corrupt.len() - 1;
+        corrupt[last] ^= 1;
+        assert!(PreparedFingerprintIndex::read_snapshot(corrupt.as_slice(), 100).is_err());
+        assert!(PreparedFingerprintIndex::read_snapshot(&data[..data.len() - 1], 100).is_err());
+        assert!(PreparedFingerprintIndex::read_snapshot(data.as_slice(), 6).is_err());
+    }
+}

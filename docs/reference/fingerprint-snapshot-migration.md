@@ -42,3 +42,21 @@ To monitor the inline Rust `Molecule` size for a specific build target, record
 `cargo run -p chematic-core --example check_molecule_size`. Passing a previously
 measured byte count as the sole argument makes the example fail when it changes.
 The number excludes heap allocations and is not a portable ABI guarantee.
+
+## Opt-in Rust format with an algorithm epoch
+
+`PreparedFingerprintIndex::write_portable_snapshot` writes `CHFPIDX2`.
+It records the format marker, producer version, fingerprint profile and an
+algorithm compatibility epoch separately. `read_snapshot` accepts this format
+only when the profile and algorithm epoch are supported, and verifies the full
+checksum and end of stream. The epoch identifies the 1.3.9 profile algorithms.
+When a change affects generated bits or their interpretation, the epoch must
+change and compatibility must be re-established with reference fixtures.
+A checksum detects accidental corruption, not malicious replacement.
+
+The default `write_snapshot` remains CHFPIDX1. The CHFPIDX2 writer is opt-in
+and currently supports the Rust prepared-index reader only. Streaming snapshot
+scans and Python's index envelope do not support CHFPIDX2. CHFPIDX1 snapshots
+remain bound to their exact producer version. Reading an old snapshot and
+writing a new one requires a version that can safely read the original; this
+does not infer compatibility from an unverified version string.
