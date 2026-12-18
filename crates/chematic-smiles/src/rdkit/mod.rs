@@ -117,9 +117,9 @@ impl core::fmt::Display for RdkitSmilesError {
 
 impl std::error::Error for RdkitSmilesError {}
 
-/// RDKit-compatible canonical SMILES for `mol`, following RDKit 2026.03.1.
-/// Linked cubane-like stereocenters retain their input configuration where
-/// the legacy RDKit writer can change it (RDKit #9907).
+/// The canonical SMILES RDKit 2026.03.1 writes for `mol`:
+/// `Chem.MolToSmiles(Chem.MolFromSmiles(s))` for the SMILES `s` chematic
+/// parsed `mol` from (see the module documentation).
 ///
 /// ```
 /// let mol = chematic_smiles::parse("OC(=O)[C@@H]1CCCN1").unwrap();
@@ -981,10 +981,11 @@ pub fn rdkit_mol_from_mol2_block(
     })
 }
 
-/// RDKit-compatible `TautomerEnumerator::canonicalize` with default
-/// cleanup parameters, scoring, and ordered enumeration.
-/// Candidates that introduce a double bond at a small-ring bridgehead
-/// are excluded from canonical selection (RDKit #9849).
+/// `Chem.MolToSmiles(rdMolStandardize.TautomerEnumerator().Canonicalize(m))`
+/// for `m = Chem.MolFromSmiles(s)` (RDKit 2026.03.1, default
+/// `CleanupParameters`): the port of `TautomerEnumerator::canonicalize`
+/// (transforms, enumeration order and limits, `scoreTautomer`, ties broken
+/// by the smaller canonical SMILES).
 ///
 /// ```
 /// let mol = chematic_smiles::parse("Oc1ccccn1").unwrap();
