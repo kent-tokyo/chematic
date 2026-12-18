@@ -4,6 +4,8 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 
 /// Chemical element and its PubChem property snapshot.
+type ElementPropertyRanges = std::collections::BTreeMap<String, (Option<f64>, Option<f64>)>;
+
 #[pyclass(name = "ElementInfo", frozen)]
 struct ElementInfo {
     element: Element,
@@ -116,7 +118,7 @@ fn search_elements(
     block: Option<&str>,
     category: Option<&str>,
     min_electronegativity: Option<f64>,
-    ranges: Option<std::collections::BTreeMap<String, (Option<f64>, Option<f64>)>>,
+    ranges: Option<ElementPropertyRanges>,
 ) -> PyResult<Vec<ElementInfo>> {
     use chematic_elements::search::{
         Block, ElementFilter, NumericProperty, PropertyRange, search_with_ranges,
