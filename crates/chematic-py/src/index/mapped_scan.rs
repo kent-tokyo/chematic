@@ -1,6 +1,7 @@
 //! Bounded native scans of copied chunks from the Python mapped snapshot.
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
+use pyo3::types::PyBytes;
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
@@ -131,6 +132,75 @@ fn dense(query: &[u8], records: &[u8], pos: &mut usize) -> Result<(u64, u64), &'
     Ok((both, population))
 }
 
+/// Validate at most 4096 variable-length records and return native-endian
+/// absolute offsets as packed u64 bytes, plus the consumed byte count.
+#[pyfunction]
+#[pyo3(name = "_index_mapped_chunk")]
+fn index_chunk(
+    py: Python<'_>,
+    records: &[u8],
+    count: usize,
+    absolute_start: u64,
+) -> PyResult<(Py<PyBytes>, usize)> {
+    if count > 4096 {
+        return Err(PyValueError::new_err("too many records in one chunk"));
+    }
+    let (offsets, consumed) = py
+        .detach(|| index_records(records, count, absolute_start))
+        .map_err(PyValueError::new_err)?;
+    Ok((PyBytes::new(py, &offsets).unbind(), consumed))
+}
+
+fn index_records(
+    records: &[u8],
+    count: usize,
+    absolute_start: u64,
+) -> Result<(Vec<u8>, usize), &'static str> {
+    let mut offsets = Vec::with_capacity(count * 8);
+    let mut pos = 0usize;
+    for _ in 0..count {
+        let absolute = absolute_start
+            .checked_add(u64::try_from(pos).map_err(|_| "offset overflow")?)
+            .ok_or("offset overflow")?;
+        offsets.extend_from_slice(&absolute.to_ne_bytes());
+        let tag = *records.get(pos).ok_or("truncated fingerprint record")?;
+        pos += 1;
+        match tag {
+            0 => {
+                pos = pos.checked_add(256).ok_or("fingerprint length overflow")?;
+                if pos > records.len() {
+                    return Err("truncated fingerprint record");
+                }
+            }
+            1 => {
+                let bits = usize::from(*records.get(pos).ok_or("truncated sparse fingerprint")?);
+                pos += 1;
+                if bits > 127 {
+                    return Err("invalid sparse fingerprint length");
+                }
+                let end = pos
+                    .checked_add(bits * 2)
+                    .ok_or("fingerprint length overflow")?;
+                let encoded = records
+                    .get(pos..end)
+                    .ok_or("truncated sparse fingerprint")?;
+                let mut previous = None;
+                for chunk in encoded.chunks_exact(2) {
+                    let bit = u16::from_le_bytes([chunk[0], chunk[1]]);
+                    if bit >= 2048 || previous.is_some_and(|p| bit <= p) {
+                        return Err("invalid sparse fingerprint position");
+                    }
+                    previous = Some(bit);
+                }
+                pos = end;
+            }
+            _ => return Err("unknown fingerprint encoding"),
+        }
+    }
+    Ok((offsets, pos))
+}
+
 pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_function(wrap_pyfunction!(scan_chunk, m)?)
+    m.add_function(wrap_pyfunction!(scan_chunk, m)?)?;
+    m.add_function(wrap_pyfunction!(index_chunk, m)?)
 }

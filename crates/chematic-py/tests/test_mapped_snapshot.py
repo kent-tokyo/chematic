@@ -218,3 +218,20 @@ def test_native_chunk_scanner_rejects_invalid_records():
     ]:
         with pytest.raises(ValueError):
             _scan_mapped_chunk(bytes(256), records, count, portable, 0.5, 10)
+
+
+def test_native_chunk_index_validates_boundaries_and_absolute_offsets():
+    from array import array
+    from chematic.chematic import _index_mapped_chunk
+
+    records = b"\x01\x00" + b"\x00" + bytes(256) + b"\x01\x01\xff\x07"
+    packed, used = _index_mapped_chunk(records + b"next", 3, 1000)
+    offsets = array("Q")
+    offsets.frombytes(packed)
+    assert list(offsets) == [1000, 1002, 1259]
+    assert used == len(records)
+    for raw, count in [(b"\x00" + bytes(255), 1), (b"\x01\x01\x00", 1),
+                       (b"\x01\x02\x01\x00\x01\x00", 1), (b"\xff", 1),
+                       (b"", 4097)]:
+        with pytest.raises(ValueError):
+            _index_mapped_chunk(raw, count, 0)

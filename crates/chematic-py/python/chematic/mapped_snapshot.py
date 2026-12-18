@@ -14,7 +14,7 @@ import json
 import math
 import mmap
 import tempfile
-from .chematic import _scan_mapped_chunk
+from .chematic import _index_mapped_chunk, _scan_mapped_chunk
 
 
 _PORTABLE_EPOCH = 0x00010309
@@ -160,32 +160,16 @@ class MappedSnapshot:
             if portable:
                 self._offsets = array("Q")
                 pos = self._offset
-                for _ in range(self.count):
-                    if pos >= end - 32:
-                        raise ValueError("truncated fingerprint record")
-                    self._offsets.append(pos)
-                    tag = data[pos]
-                    pos += 1
-                    if tag == 0:
-                        pos += 256
-                    elif tag == 1:
-                        if pos >= end - 32:
-                            raise ValueError("truncated sparse fingerprint")
-                        bits = data[pos]
-                        pos += 1
-                        if bits > 127 or pos + 2 * bits > end - 32:
-                            raise ValueError("invalid sparse fingerprint length")
-                        previous = -1
-                        for bit_pos in range(pos, pos + 2 * bits, 2):
-                            bit = int.from_bytes(data[bit_pos:bit_pos + 2], "little")
-                            if bit >= 2048 or bit <= previous:
-                                raise ValueError("invalid sparse fingerprint position")
-                            previous = bit
-                        pos += 2 * bits
-                    else:
-                        raise ValueError("unknown fingerprint encoding")
-                    if pos > end - 32:
-                        raise ValueError("truncated fingerprint record")
+                remaining = self.count
+                while remaining:
+                    batch = min(remaining, 4096)
+                    # 257 is the largest legal encoded record, so a bounded
+                    # copy contains the complete batch whenever it exists.
+                    chunk = data[pos:min(pos + batch * 257, end - 32)]
+                    offsets, consumed = _index_mapped_chunk(chunk, batch, pos)
+                    self._offsets.frombytes(offsets)
+                    pos += consumed
+                    remaining -= batch
                 if pos != end - 32:
                     raise ValueError("snapshot length or entry count is invalid")
             elif self._offset + self.count * 256 != end - 32:
