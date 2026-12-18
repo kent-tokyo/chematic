@@ -145,6 +145,67 @@ pub fn read_frames(
     }
 }
 
+/// TRR-specific data omitted when a TRR frame is projected into [`Frame`].
+/// A TRR lambda is stored on every frame, including when its value is zero.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrrSourceField {
+    Lambda,
+    Virial,
+    Pressure,
+}
+
+/// A source field omitted by projection to the common frame representation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SourceFieldLoss {
+    pub frame_index: usize,
+    pub field: TrrSourceField,
+}
+
+/// Read frames and report TRR lambda, virial and pressure fields omitted by
+/// conversion to [`Frame`]. The report is not a complete audit of DCD or XTC
+/// headers, raw encodings, or numeric precision. No partial result is returned
+/// on malformed input or resource-limit failure.
+pub fn read_frames_with_source_losses(
+    bytes: &[u8],
+    format: TrajectoryFormat,
+    limits: &TrajectoryLimits,
+    dcd_angles: CellAngles,
+) -> Result<(Vec<Frame>, Vec<SourceFieldLoss>), String> {
+    if format != TrajectoryFormat::Trr {
+        return Ok((read_frames(bytes, format, limits, dcd_angles)?, Vec::new()));
+    }
+    if bytes.len() as u64 > limits.max_bytes {
+        return Err("input exceeds the byte limit".into());
+    }
+    let mut frames = Vec::new();
+    let mut losses = Vec::new();
+    for result in TrrReader::new(bytes, limits.max_bytes, limits.max_atoms, limits.max_frames) {
+        let trr = result.map_err(|e| format!("TRR: {e:?}"))?;
+        let frame_index = frames.len();
+        let frame = trr
+            .to_frame()
+            .ok_or_else(|| "TRR: frame without positions".to_owned())?;
+        losses.push(SourceFieldLoss {
+            frame_index,
+            field: TrrSourceField::Lambda,
+        });
+        if trr.virial.is_some() {
+            losses.push(SourceFieldLoss {
+                frame_index,
+                field: TrrSourceField::Virial,
+            });
+        }
+        if trr.pressure.is_some() {
+            losses.push(SourceFieldLoss {
+                frame_index,
+                field: TrrSourceField::Pressure,
+            });
+        }
+        frames.push(frame);
+    }
+    Ok((frames, losses))
+}
+
 /// DCD unit-cell record `[A, cos gamma, B, cos beta, cos alpha, C]` of `cell`.
 ///
 /// DCD stores only lengths and angles, so a reader rebuilds the cell in the

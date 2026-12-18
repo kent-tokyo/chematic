@@ -1,6 +1,7 @@
 use chematic_trajectory::Frame;
 use chematic_trajectory::bytes_io::{
-    TrajectoryFormat, TrajectoryLimits, TrajectoryWriteSettings, read_frames, write_frames,
+    SourceFieldLoss, TrajectoryFormat, TrajectoryLimits, TrajectoryWriteSettings, TrrSourceField,
+    read_frames, read_frames_with_source_losses, write_frames,
 };
 use chematic_trajectory::dcd::CellAngles;
 
@@ -49,6 +50,68 @@ fn trr_keeps_positions_velocities_forces_cell_step_time() {
         close(&a.cell.unwrap(), &b.cell.unwrap(), 1e-5);
         assert_eq!((a.step, a.time_ps), (b.step, b.time_ps));
     }
+}
+
+#[test]
+fn reports_trr_source_fields_omitted_by_common_frames() {
+    use chematic_trajectory::trr::TrrFrame;
+    use chematic_trajectory::trr_write::{Precision, TrrWriter};
+    let mut writer = TrrWriter::new(Vec::new(), Precision::Double, 10, 3, 100_000, 100_000);
+    let mut frame = TrrFrame::from_frame(&frames(2, true)[0], 0.0).unwrap();
+    frame.virial = Some([[1.0; 3]; 3]);
+    writer.write_frame(&frame).unwrap();
+    frame.virial = None;
+    frame.pressure = Some([[2.0; 3]; 3]);
+    frame.lambda = 0.5;
+    writer.write_frame(&frame).unwrap();
+    let bytes = writer.into_inner();
+    let limits = TrajectoryLimits::default();
+    let (parsed, losses) =
+        read_frames_with_source_losses(&bytes, TrajectoryFormat::Trr, &limits, CellAngles::Cosines)
+            .unwrap();
+    assert_eq!(parsed.len(), 2);
+    close(&parsed[0].positions, &frames(2, true)[0].positions, 1e-12);
+    assert_eq!(
+        losses,
+        vec![
+            SourceFieldLoss {
+                frame_index: 0,
+                field: TrrSourceField::Lambda
+            },
+            SourceFieldLoss {
+                frame_index: 0,
+                field: TrrSourceField::Virial
+            },
+            SourceFieldLoss {
+                frame_index: 1,
+                field: TrrSourceField::Lambda
+            },
+            SourceFieldLoss {
+                frame_index: 1,
+                field: TrrSourceField::Pressure
+            },
+        ]
+    );
+    assert!(
+        read_frames_with_source_losses(
+            &bytes[..bytes.len() - 1],
+            TrajectoryFormat::Trr,
+            &limits,
+            CellAngles::Cosines
+        )
+        .is_err()
+    );
+    let xtc = write_frames(
+        &frames(3, false),
+        TrajectoryFormat::Xtc,
+        &TrajectoryWriteSettings::default(),
+        &limits,
+    )
+    .unwrap();
+    let (_, losses) =
+        read_frames_with_source_losses(&xtc, TrajectoryFormat::Xtc, &limits, CellAngles::Cosines)
+            .unwrap();
+    assert!(losses.is_empty());
 }
 
 #[test]

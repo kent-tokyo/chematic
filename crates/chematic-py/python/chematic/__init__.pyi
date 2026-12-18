@@ -31,6 +31,9 @@ def trajectory_aligned_rmsd(
 def read_trajectory(
     data: bytes, format: str, *, dcd_cell_angles: str = ...,
 ) -> list[dict[str, Any]]: ...
+def read_trajectory_with_source_losses(
+    data: bytes, format: str, *, dcd_cell_angles: str = ...,
+) -> tuple[list[dict[str, Any]], list[tuple[int, str]]]: ...
 def write_trajectory(
     frames: list[dict[str, Any]], format: str, *, xtc_precision: float = ...,
     trr_double: bool = ..., trr_lambda: float = ..., dcd_first_step: int = ...,
