@@ -1,4 +1,5 @@
 mod compact_strings;
+mod dedup_smiles;
 mod index_snapshot;
 mod lazy_smiles;
 
@@ -314,15 +315,21 @@ impl PyPreparedFingerprintIndex {
     /// Save the index and its original input mapping to one checksummed file.
     /// Set portable=True to use compressed fingerprints and separate SMILES.
     /// SMILES are verified and loaded on first access after restoration.
-    #[pyo3(signature = (path, *, max_metadata_bytes = 268_435_456, portable = false))]
+    /// With portable=True, deduplicate_smiles=True stores repeated SMILES in
+    /// a dictionary-based CHPYIDX3 envelope; older readers cannot open it.
+    #[pyo3(signature = (path, *, max_metadata_bytes = 268_435_456, portable = false, deduplicate_smiles = false))]
     fn save_snapshot(
         &self,
         py: Python<'_>,
         #[pyo3(from_py_with=crate::filesystem::path)] path: std::path::PathBuf,
         max_metadata_bytes: usize,
         portable: bool,
+        deduplicate_smiles: bool,
     ) -> PyResult<()> {
-        py.detach(|| index_snapshot::save(self, &path, max_metadata_bytes, portable))
+        if deduplicate_smiles && !portable {
+            return Err(PyValueError::new_err("deduplicate_smiles requires portable=True"));
+        }
+        py.detach(|| index_snapshot::save(self, &path, max_metadata_bytes, portable, deduplicate_smiles))
     }
 
     /// Load a snapshot without parsing molecules or recomputing fingerprints.

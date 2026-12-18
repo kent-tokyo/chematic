@@ -13,6 +13,8 @@ pub(super) enum SmilesStorage {
         offset: u64,
         size: usize,
         count: usize,
+        deduplicated: bool,
+        expanded_limit: usize,
         digest: [u8; 32],
         cached: OnceLock<Result<CompactStrings, String>>,
     },
@@ -27,6 +29,8 @@ impl SmilesStorage {
                 offset,
                 size,
                 count,
+                deduplicated,
+                expanded_limit,
                 digest,
                 cached,
             } => {
@@ -44,8 +48,11 @@ impl SmilesStorage {
                     if Sha256::digest(&data).as_slice() != digest {
                         return Err("SMILES metadata checksum mismatch".to_string());
                     }
-                    let rows: CompactStrings =
-                        serde_json::from_slice(&data).map_err(|e| e.to_string())?;
+                    let rows: CompactStrings = if *deduplicated {
+                        super::dedup_smiles::decode(&data, *count, *expanded_limit)?
+                    } else {
+                        serde_json::from_slice(&data).map_err(|e| e.to_string())?
+                    };
                     if rows.len() != *count {
                         return Err("SMILES count differs from index".to_string());
                     }

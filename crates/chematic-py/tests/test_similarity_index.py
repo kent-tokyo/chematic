@@ -426,3 +426,91 @@ def test_portable_save_limit_preserves_destination_and_resave_is_identical(tmp_p
     copy = tmp_path / "copy.cidx"
     restored.save_snapshot(copy, portable=True)
     assert copy.read_bytes() == original
+
+@pytest.mark.parametrize("population_sorted", [False, True])
+def test_deduplicated_snapshot_roundtrip_and_lazy_integrity(tmp_path, population_sorted):
+    rows = ["CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC", "C", "invalid[["] * 200
+    index = chematic.PreparedFingerprintIndex.from_smiles(rows, population_sorted=population_sorted)
+    old, new = tmp_path / "portable", tmp_path / "dedup"
+    index.save_snapshot(old, portable=True)
+    index.save_snapshot(new, portable=True, deduplicate_smiles=True)
+    assert new.read_bytes()[:8] == b"CHPYIDX3"
+    assert chematic.PreparedFingerprintIndex.inspect_snapshot(new)["envelope_version"] == 3
+    assert new.stat().st_size < old.stat().st_size
+    loaded = chematic.PreparedFingerprintIndex.load_snapshot(new, max_entries=len(rows))
+    assert loaded.failed_indices() == index.failed_indices()
+    assert [loaded.get_smiles(i) for i in range(len(loaded))] == [index.get_smiles(i) for i in range(len(index))]
+    assert loaded.search_threshold("C", 0.0, k=20) == index.search_threshold("C", 0.0, k=20)
+    rewritten = tmp_path / "rewritten"
+    loaded.save_snapshot(rewritten, portable=True, deduplicate_smiles=True)
+    assert rewritten.read_bytes() == new.read_bytes()
+    with pytest.raises(ValueError, match="requires portable"):
+        index.save_snapshot(tmp_path / "invalid", deduplicate_smiles=True)
+    raw = bytearray(new.read_bytes())
+    raw[-1] ^= 1
+    new.write_bytes(raw)
+    damaged = chematic.PreparedFingerprintIndex.load_snapshot(new, max_entries=len(rows))
+    assert damaged.search("C", k=3) == index.search("C", k=3)
+    with pytest.raises(ValueError, match="SMILES metadata checksum"):
+        damaged.get_smiles(0)
+
+
+@pytest.mark.parametrize("mutation", ["id", "count", "utf8", "truncate"])
+def test_deduplicated_snapshot_rejects_forged_dictionary_ids(tmp_path, mutation):
+    import hashlib
+    import json
+    index = chematic.PreparedFingerprintIndex.from_smiles(["CCO", "C", "CCO"])
+    path = tmp_path / "index"
+    index.save_snapshot(path, portable=True, deduplicate_smiles=True)
+    data = path.read_bytes()
+    length = int.from_bytes(data[8:16], "little")
+    meta = json.loads(data[16:16 + length])
+    size_pos = 16 + length
+    snapshot_size = int.from_bytes(data[size_pos:size_pos + 8], "little")
+    snapshot = data[size_pos + 8:size_pos + 8 + snapshot_size]
+    dictionary = bytearray(data[size_pos + 8 + snapshot_size + 32:])
+    if mutation == "id":
+        dictionary[-4:] = (0xffffffff).to_bytes(4, "little")
+    elif mutation == "count":
+        dictionary[:4] = (0xffffffff).to_bytes(4, "little")
+    elif mutation == "utf8":
+        dictionary[8] = 0xff
+    else:
+        dictionary.pop()
+    meta["smiles_bytes"] = len(dictionary)
+    meta["smiles_digest"] = list(hashlib.sha256(dictionary).digest())
+    encoded = json.dumps(meta, separators=(",", ":")).encode()
+    prefix = b"CHPYIDX3" + len(encoded).to_bytes(8, "little") + encoded + len(snapshot).to_bytes(8, "little") + snapshot
+    path.write_bytes(prefix + hashlib.sha256(prefix).digest() + dictionary)
+    loaded = chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=3)
+    with pytest.raises(ValueError):
+        loaded.get_smiles(0)
+
+
+def test_deduplicated_snapshot_enforces_expansion_limit(tmp_path):
+    import json
+    rows = ["C" * 80] * 100
+    index = chematic.PreparedFingerprintIndex.from_smiles(rows)
+    path = tmp_path / "index"
+    index.save_snapshot(path, portable=True, deduplicate_smiles=True)
+    data = path.read_bytes()
+    length = int.from_bytes(data[8:16], "little")
+    meta = json.loads(data[16:16 + length])
+    limit = length + meta["smiles_bytes"]
+    assert limit < sum(map(len, rows))
+    loaded = chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=len(rows), max_metadata_bytes=limit)
+    assert loaded.search("C", k=1)
+    with pytest.raises(ValueError, match="expanded SMILES"):
+        loaded.get_smiles(0)
+
+
+def test_deduplicated_snapshot_empty_index(tmp_path):
+    index = chematic.PreparedFingerprintIndex.from_smiles([])
+    path = tmp_path / "empty"
+    index.save_snapshot(path, portable=True, deduplicate_smiles=True)
+    loaded = chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=0)
+    assert len(loaded) == 0
+    assert loaded.search("C") == []
+    copy = tmp_path / "copy"
+    loaded.save_snapshot(copy, portable=True, deduplicate_smiles=True)
+    assert copy.read_bytes() == path.read_bytes()

@@ -45,9 +45,10 @@ pub(super) fn save(
     path: &Path,
     limit: usize,
     portable: bool,
+    deduplicate_smiles: bool,
 ) -> PyResult<()> {
     if portable {
-        return split::save(index, path, limit, false);
+        return split::save(index, path, limit, false, deduplicate_smiles);
     }
     let metadata = MetadataRef {
         original_indices: &index.original_indices,
@@ -203,8 +204,14 @@ pub(super) fn load(
     let file_len = file.metadata().map_err(ioerr)?.len();
     let mut magic = [0u8; 8];
     file.read_exact(&mut magic).map_err(ioerr)?;
-    if &magic == split::MAGIC {
-        return split::load(file, file_len, max_entries, max_metadata_bytes);
+    if &magic == split::MAGIC || &magic == split::DEDUP_MAGIC {
+        return split::load(
+            file,
+            file_len,
+            max_entries,
+            max_metadata_bytes,
+            &magic == split::DEDUP_MAGIC,
+        );
     }
     if &magic != MAGIC {
         return Err(invalid("invalid Python index snapshot magic"));
@@ -348,7 +355,7 @@ pub(super) fn migrate_legacy(
         failed_indices: metadata.failed_indices,
         smiles: SmilesStorage::Ready(metadata.smiles),
     };
-    split::save(&migrated, destination, limit, true)?;
+    split::save(&migrated, destination, limit, true, false)?;
     Ok(producer)
 }
 
@@ -366,6 +373,8 @@ pub(super) fn inspect(
         1
     } else if &magic == split::MAGIC {
         2
+    } else if &magic == split::DEDUP_MAGIC {
+        3
     } else {
         return Err(invalid("invalid Python index snapshot magic"));
     };

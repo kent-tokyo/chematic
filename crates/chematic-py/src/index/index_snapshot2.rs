@@ -4,6 +4,18 @@ use std::fs::File;
 use std::sync::{Mutex, OnceLock};
 
 pub(super) const MAGIC: &[u8; 8] = b"CHPYIDX2";
+pub(super) const DEDUP_MAGIC: &[u8; 8] = b"CHPYIDX3";
+
+fn write_smiles<W: Write>(
+    out: &mut W,
+    rows: &CompactStrings,
+    dictionary: Option<&super::super::dedup_smiles::Dictionary<'_>>,
+) -> io::Result<()> {
+    match dictionary {
+        Some(dictionary) => dictionary.write(out),
+        None => serde_json::to_writer(out, rows).map_err(io::Error::other),
+    }
+}
 
 struct HashingReader<'a, R> {
     inner: R,
@@ -70,15 +82,25 @@ pub(super) fn save(
     path: &Path,
     limit: usize,
     no_clobber: bool,
+    deduplicate_smiles: bool,
 ) -> PyResult<()> {
     let smiles = index.smiles.rows()?;
+    let dictionary = deduplicate_smiles
+        .then(|| super::super::dedup_smiles::Dictionary::build(smiles, limit))
+        .transpose()
+        .map_err(|e| invalid(&e))?;
+    let magic = if deduplicate_smiles {
+        DEDUP_MAGIC
+    } else {
+        MAGIC
+    };
     let mut measure = LimitedHashWriter {
         inner: io::sink(),
         hash: Sha256::new(),
         bytes: 0,
         limit,
     };
-    serde_json::to_writer(&mut measure, smiles).map_err(|e| invalid(&e.to_string()))?;
+    write_smiles(&mut measure, smiles, dictionary.as_ref()).map_err(|e| invalid(&e.to_string()))?;
     let smiles_bytes = measure.bytes;
     let smiles_digest: [u8; 32] = measure.hash.finalize().into();
     let metadata = MetadataRef2 {
@@ -102,7 +124,7 @@ pub(super) fn save(
         .unwrap_or(Path::new("."));
     let mut tmp = tempfile::NamedTempFile::new_in(parent).map_err(ioerr)?;
     let file = tmp.as_file_mut();
-    file.write_all(MAGIC).map_err(ioerr)?;
+    file.write_all(magic).map_err(ioerr)?;
     file.write_all(&(metadata.len() as u64).to_le_bytes())
         .map_err(ioerr)?;
     file.write_all(&metadata).map_err(ioerr)?;
@@ -135,7 +157,8 @@ pub(super) fn save(
             bytes: 0,
             limit: smiles_bytes,
         };
-        serde_json::to_writer(&mut checked, smiles).map_err(|e| invalid(&e.to_string()))?;
+        write_smiles(&mut checked, smiles, dictionary.as_ref())
+            .map_err(|e| invalid(&e.to_string()))?;
         checked.flush().map_err(ioerr)?;
         if checked.bytes != smiles_bytes || checked.hash.finalize().as_slice() != smiles_digest {
             return Err(invalid("SMILES metadata changed while saving"));
@@ -157,6 +180,7 @@ pub(super) fn load(
     file_len: u64,
     max_entries: usize,
     limit: usize,
+    deduplicated: bool,
 ) -> PyResult<PyPreparedFingerprintIndex> {
     let meta_len = read_u64(&mut file).map_err(ioerr)?;
     if meta_len > limit as u64 {
@@ -203,7 +227,7 @@ pub(super) fn load(
     // Hash the exact bytes used to construct the index. This binds the
     // already-parsed metadata to the fingerprint stream in a single pass.
     let mut hash = Sha256::new();
-    hash.update(MAGIC);
+    hash.update(if deduplicated { DEDUP_MAGIC } else { MAGIC });
     hash.update(meta_len.to_le_bytes());
     hash.update(&meta);
     hash.update(snapshot_len.to_le_bytes());
@@ -241,6 +265,8 @@ pub(super) fn load(
             offset: smiles_offset,
             size: metadata.smiles_bytes,
             count,
+            deduplicated,
+            expanded_limit: limit,
             digest: metadata.smiles_digest,
             cached: OnceLock::new(),
         },

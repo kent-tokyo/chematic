@@ -70,6 +70,15 @@ remain bound to their exact producer version. Reading an old snapshot and
 writing a new one requires a version that can safely read the original; this
 does not infer compatibility from an unverified version string.
 
+Python callers can opt in to dictionary encoding of repeated SMILES with
+`index.save_snapshot(path, portable=True, deduplicate_smiles=True)`. This uses
+the distinct CHPYIDX3 envelope, which older versions cannot read; existing
+default and `portable=True` calls keep their earlier formats. Fingerprint
+search and input mappings are unchanged. SMILES integrity and dictionary IDs
+are checked on first access, and both encoded metadata and expanded SMILES text
+are bounded by `max_metadata_bytes`. Deduplication needs additional memory to
+build its dictionary and may not save space for mostly unique short strings.
+
 Rust callers can convert a CHFPIDX1 stream from the current crate version using
 `chematic_fp::search::migrate_legacy_snapshot(input, output, max_entries)`.
 The function verifies the complete input before writing the destination and
