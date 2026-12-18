@@ -288,12 +288,12 @@ ChemDraw/RXN compatibility.
 ## Building from source
 
 ```sh
-wasm-pack build --target bundler --release -- --features nuclear-data,surface,trajectory
+wasm-pack build --target bundler --release -- --features elements,nuclear-data,surface,trajectory
 ```
 
-The `nuclear-data`, `surface`, and `trajectory` Cargo features are optional and
+The `elements`, `nuclear-data`, `surface`, and `trajectory` Cargo features are optional and
 disabled by default for source builds. Enable the desired features to include
-their bindings. The npm and Playground release workflows enable all three.
+their bindings. The npm and Playground release workflows enable all four.
 Without a feature its
 exports are absent; the generated declarations match that build.
 
@@ -313,10 +313,30 @@ to require the format explicitly.
 
 ### Element properties
 
+Enable the optional `elements` feature to include the detailed element data.
 `element_info_json("Fe")` returns a JSON object containing PubChem periodic-table properties, or `null` for an unknown name or symbol. Missing numeric
 values are `null`. Atomic radii are van der Waals radii in pm and density is
 in g/cm³ at 0 °C and 1 atm. See `chematic-elements/README.md` for the source
-snapshot and provenance. This API is in the full WASM package.
+snapshot and provenance. Shell populations, outer-shell counts, and group-style
+valence counts are separate fields; the latter is a convention, not a bond
+prediction. Without `elements`, this API and the detailed table are absent.
+
+With that feature, `search_elements_json('{"group":17,"min_electronegativity":3}')`
+returns atomic numbers and symbols in atomic-number order. Optional filters
+are `period`, `group`, `block` (`s`, `p`, `d`, `f`), `category`, and
+`min_electronegativity`; they are combined with AND. Missing electronegativity
+does not satisfy a minimum. Period or group integers from 0 to 255 that are
+outside their valid ranges return an empty array. Values outside 0–255,
+unknown fields and block names throw. The block is a periodic-table layout
+convention as described in `chematic-elements/README.md`.
+
+`ranges` additionally combines inclusive numeric bounds, for example
+`{"group":17,"ranges":{"melting_point_k":{"min":170,"max":300}}}`.
+Omitted or null bounds are open; an empty range requires the value to exist.
+Supported names are `electronegativity`, `atomic_radius_pm`,
+`ionization_energy_ev`, `electron_affinity_ev`, `melting_point_k`,
+`boiling_point_k`, and `density_g_cm3`. Missing values never match a range,
+reversed bounds match nothing, and unknown property or bound names throw.
 
 ## Nuclear lifetime data attribution
 

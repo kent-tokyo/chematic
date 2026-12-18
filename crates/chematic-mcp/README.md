@@ -3,9 +3,12 @@
 Local, tools-only MCP server for chematic. It exposes 26 cheminformatics tools
 over stdio by default, with an opt-in self-hosted Streamable HTTP transport.
 
-There is no hosted endpoint, authentication, OAuth, or service SLA. Twenty-three
+There is no hosted endpoint, authentication, OAuth, or service SLA. Twenty-four
 tools run locally; `name_to_smiles` and `resolve_compound` are the only tools
 that call an external service (PubChem).
+
+The local `search_elements` tool combines periodic-table filters and numeric
+property ranges; see the [element search reference](../../docs/reference/element-search.md).
 
 ## Install and configure
 

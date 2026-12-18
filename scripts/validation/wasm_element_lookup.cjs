@@ -1,4 +1,4 @@
-// Usage: node scripts/validation/wasm_element_lookup.cjs /path/to/nodejs/pkg
+// Build with --features elements, then pass the generated Node package directory.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 if (!process.argv[2]) throw new Error('pass the generated wasm-pack Node package directory');
@@ -7,6 +7,25 @@ const iron = JSON.parse(wasm.element_info_json('iron'));
 assert.equal(iron.symbol, 'Fe');
 assert.equal(iron.atomic_number, 26);
 assert.equal(iron.group, 8);
+assert.deepEqual(iron.electron_shells, [2, 8, 14, 2, 0, 0, 0]);
+assert.equal(iron.outer_shell_electrons, 2);
+assert.equal(iron.group_style_valence_electrons, 8);
+assert.equal(JSON.parse(wasm.element_info_json('Lu')).group_style_valence_electrons, 3);
+assert.equal(JSON.parse(wasm.element_info_json('No')).group_style_valence_electrons, 16);
 assert.equal(JSON.parse(wasm.element_info_json('Og')).electronegativity, null);
 assert.equal(JSON.parse(wasm.element_info_json('invalid')), null);
+const search = query => JSON.parse(wasm.search_elements_json(JSON.stringify(query)));
+assert.deepEqual(search({group:17,min_electronegativity:3}).map(row => row.symbol), ['F','Cl']);
+assert.deepEqual(search({period:2,block:'P'}).map(row => row.symbol), ['B','C','N','O','F','Ne']);
+assert.equal(search({}).length, 118);
+assert.deepEqual(search({group:19}), []);
+assert.throws(() => search({block:'g'}), /block/);
+assert.throws(() => search({typo:1}), /unknown field/);
+assert.throws(() => wasm.search_elements_json(' '.repeat(4097)), /4096 bytes/);
+assert.deepEqual(search({group:17,ranges:{melting_point_k:{min:170,max:300}}}).map(e=>e.symbol), ['Cl','Br']);
+assert.deepEqual(search({ranges:{electronegativity:{min:3.16,max:3.16}}}).map(e=>e.symbol), ['Cl']);
+assert(!search({ranges:{electronegativity:{}}}).some(e=>e.symbol==='Og'));
+assert.deepEqual(search({ranges:{melting_point_k:{min:400,max:300}}}), []);
+assert.throws(()=>search({ranges:{density:{}}}), /unknown numeric property/);
+assert.throws(()=>search({ranges:{melting_point_k:{minimum:170}}}), /unknown field/);
 console.log('Node WASM element lookup passed');

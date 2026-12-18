@@ -90,6 +90,29 @@ pub fn outer_shell_electrons(element: Element) -> u8 {
         .unwrap_or(0)
 }
 
+/// A group-style valence-electron descriptor for a neutral element.
+///
+/// Main-group values follow the group number (with helium = 2); transition
+/// metals use groups 3 through 12. For the f-block this convention counts
+/// from Ce/Th = 4 through Yb/No = 16, with Lu/Lr = 3. It is a periodic-table
+/// convention, not a count derived from the actual electron configuration,
+/// a list of allowed bond valences, or a prediction of chemical reactivity.
+/// The number of electrons participating in a particular bond depends on the
+/// chemical environment. See [`outer_shell_electrons`] for a different count.
+pub fn group_style_valence_electrons(element: Element) -> u8 {
+    match element.atomic_number() {
+        2 => 2,
+        58..=70 => element.atomic_number() - 54,
+        71 => 3,
+        90..=102 => element.atomic_number() - 86,
+        103 => 3,
+        _ => {
+            let group = group(element).expect("all other elements have a group");
+            if group <= 12 { group } else { group - 10 }
+        }
+    }
+}
+
 /// Find an element by its English name or symbol, ignoring ASCII case.
 pub fn find(query: &str) -> Option<Element> {
     (1..=118)
@@ -142,5 +165,32 @@ mod tests {
                 .electron_configuration
                 .contains("predicted")
         );
+    }
+
+    #[test]
+    fn group_style_valence_is_defined_for_all_elements() {
+        for n in 1..=118 {
+            let value = group_style_valence_electrons(Element::from_atomic_number(n).unwrap());
+            assert!((1..=16).contains(&value), "atomic number {n}");
+        }
+        for (element, count) in [
+            (Element::H, 1),
+            (Element::HE, 2),
+            (Element::C, 4),
+            (Element::NE, 8),
+            (Element::FE, 8),
+            (Element::CU, 11),
+            (Element::ZN, 12),
+            (Element::CE, 4),
+            (Element::YB, 16),
+            (Element::LU, 3),
+            (Element::U, 6),
+            (Element::NO, 16),
+            (Element::LR, 3),
+            (Element::OG, 8),
+        ] {
+            assert_eq!(group_style_valence_electrons(element), count);
+        }
+        assert_eq!(outer_shell_electrons(Element::FE), 2);
     }
 }
