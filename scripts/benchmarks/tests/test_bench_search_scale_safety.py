@@ -99,6 +99,15 @@ class StreamingRefereeTests(unittest.TestCase):
             self.assertEqual(dense["meta"]["db_sha256"], stream["meta"]["db_sha256"])
             self.assertTrue((outputs[0] / "fps.bin").exists())
             self.assertFalse((outputs[1] / "fps.bin").exists())
+            overlap = root / "overlap"
+            command = [sys.executable, str(path), "prepare", "--smiles", str(source),
+                       "--rows", "10", "--queries", "2", "--query-start-line", "5",
+                       "--query-stride", "1", "--workers", "1", "--out", str(overlap),
+                       "--omit-fingerprints"]
+            failed = subprocess.run(command, capture_output=True, text=True)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn("overlaps", failed.stderr)
+            self.assertFalse((overlap / "queries.json").exists())
 
     def test_streamed_reference_matches_matrix_reference_and_is_atomic(self):
         import contextlib

@@ -138,6 +138,8 @@ def prepare(a):
                 break
     if accepted != a.rows:
         raise ValueError(f"only {accepted} readable rows before end of input")
+    if a.query_start_line < accepted + rejected:
+        raise ValueError("outside query range overlaps the database source rows")
     inside = [{"set": "inside", "db_position": p, "smiles": inside_rows[p]}
               for p in (round(i * (a.rows - 1) / (half - 1)) if half > 1 else 0 for i in range(half))]
     outside = []
