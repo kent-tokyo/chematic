@@ -288,15 +288,21 @@ ChemDraw/RXN compatibility.
 ## Building from source
 
 ```sh
-wasm-pack build --target bundler --release -- --features surface,trajectory
+wasm-pack build --target bundler --release -- --features nuclear-data,surface,trajectory
 ```
 
-The `surface` and `trajectory` Cargo features are optional and disabled by
-default for source builds. Enable either or both to include their bindings.
-The npm and Playground release workflows enable both. Without a feature its
+The `nuclear-data`, `surface`, and `trajectory` Cargo features are optional and
+disabled by default for source builds. Enable the desired features to include
+their bindings. The npm and Playground release workflows enable all three.
+Without a feature its
 exports are absent; the generated declarations match that build.
 
 ## Nuclear lifetime data attribution
+
+Enable the optional `nuclear-data` Cargo feature to include
+`nuclide_info_json` and its detailed data. Without it, the function and its
+NUBASE data dependency are absent from the source build. Full npm and
+Playground builds enable this feature.
 
 `nuclide_info_json` includes ground-state lifetime fields extracted from F. G.
 Kondev, M. Wang, W. J. Huang, S. Naimi and G. Audi, “The NUBASE2020 evaluation

@@ -1,3 +1,4 @@
+// Build the Node package with --features nuclear-data before running.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const wasm = require(path.resolve(process.argv[2], 'chematic_wasm.js'));
