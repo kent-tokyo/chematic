@@ -12,6 +12,11 @@ fn main() {
         let e = other[usize::from(z - 1)];
         assert_eq!(m.atomic_number(), u32::from(z));
         assert_eq!(e.atomic_number(), z);
+        assert_eq!(
+            chematic_elements::group_style_valence_electrons(c),
+            e.valence_electrons(),
+            "group-style valence for atomic number {z}"
+        );
         let p = chematic_elements::properties(c);
         rows.push(json!({
             "z": z,

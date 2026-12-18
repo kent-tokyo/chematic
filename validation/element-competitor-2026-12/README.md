@@ -5,13 +5,14 @@ libraries' data are independent or that matching values are experimentally
 correct. `results.json` records every element, including missing values; the
 comparison code is in `src/main.rs` and package versions are fixed in
 `Cargo.lock`. It was run against the `chematic-elements` development state at
-commit `f886fa73fa372e291bd595c8ca7c7fffda004807`, Rust `mendeleev` 0.8.4,
+commit `f886fa73fa372e291bd595c8ca7c7fffda004807` with the group-style
+valence API added, Rust `mendeleev` 0.8.4,
 and `elements_rs` 0.2.9. This is not the unrelated Python `mendeleev` package.
 The Chematic PubChem CSV SHA-256 was
 `c1354b71e83eeb7909dc6989c102284fc3a60b27f4d9405f1e5b3f9afd5bf1be`.
 
-Run from the repository root at that Chematic state (or the descendant that
-adds this comparison, provided its element source is unchanged):
+Run from the repository root at the descendant that adds the group-style API,
+provided its element source is unchanged:
 
 ```sh
 cargo run --locked --manifest-path validation/element-competitor-2026-12/Cargo.toml \
@@ -32,7 +33,7 @@ values, not a scientifically meaningful tolerance.
 | Atomic number, symbol, name | Yes | Yes | Yes |
 | Group, period | Yes | Yes | Not compared |
 | Electron configuration | Source text and shell counts | Structured configuration | Structured orbitals |
-| Valence electrons | Outermost shell only; not general valence | Configuration exposes subshells | Group-style descriptor |
+| Valence electrons | Outermost shell and a separate group-style descriptor | Configuration exposes subshells | Group-style descriptor |
 | Pauling electronegativity | Optional | Not in inspected API | Optional |
 | First ionization energy and electron affinity | Optional, eV | Optional, eV | Not in inspected element API |
 | Melting point, boiling point, density | Optional | Optional | Not in inspected element API |
@@ -77,6 +78,11 @@ separately lists a 13.2 °C solid transition and a 231.9 °C melting point,
 near Chematic's 505.08 K value. These examples show why a number called a
 melting point cannot be compared safely without phase and conditions. They do
 not resolve every phase or source discrepancy in the table.
+
+Chematic's group-style descriptor matches elements_rs's group-style valence
+count for all 118 elements, as asserted by the comparison program. This is a
+comparison of conventions, not independent validation of the electrons in a
+particular molecule or a ground-state configuration calculation.
 
 Chematic's outer-shell count differs from elements_rs's group-style valence
 count for 68 elements; these are different definitions, not 68 proven errors.
