@@ -95,6 +95,9 @@ def test_repeat_benchmark_validates_results_and_disk_reserve(tmp_path):
     result = subprocess.run([sys.executable, str(script), "scan", *common, "--reserve-bytes", "0"],
                             check=True, capture_output=True, text=True)
     assert json.loads(result.stdout)["logical_rows"] == 9
+    bound = subprocess.run([sys.executable, str(script), "scan", *common, "--reserve-bytes", "0", "--bind-manifest"],
+                           check=True, capture_output=True, text=True)
+    assert json.loads(bound.stdout)["manifest_bound"] is True
     refused = subprocess.run([sys.executable, str(script), "scan", *common,
                               "--reserve-bytes", str(1 << 80)], capture_output=True, text=True)
     assert refused.returncode != 0

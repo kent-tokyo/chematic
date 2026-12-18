@@ -38,6 +38,7 @@ def main():
     parser.add_argument("--limit", type=int, default=10)
     parser.add_argument("--profile", type=int, default=6)
     parser.add_argument("--reserve-bytes", type=int, default=1024**3)
+    parser.add_argument("--bind-manifest", action="store_true", help="verify each segment against a digest-bound manifest")
     args = parser.parse_args()
     if args.segment_rows <= 0 or args.segments <= 0 or args.limit <= 0 or args.reserve_bytes < 0:
         parser.error("counts and limit must be positive, and reserve must be nonnegative")
@@ -79,9 +80,16 @@ def main():
             super().__init__(*values, **options)
 
     module.MappedSnapshot = GuardedMappedSnapshot
-    scanner = module.SegmentedMappedSnapshot(
-        [(args.snapshot, args.segment_rows)] * args.segments,
-        version=chematic.__version__, profile=args.profile, max_metadata_bytes=1 << 34)
+    if args.bind_manifest:
+        record = {"rows": args.segment_rows, "bytes": args.snapshot.stat().st_size, "sha256": source_hash}
+        manifest = {"version": 1, "profile": args.profile, "segments": [record.copy() for _ in range(args.segments)]}
+        scanner = module.SegmentedMappedSnapshot.from_manifest(
+            [args.snapshot] * args.segments, manifest, version=chematic.__version__,
+            profile=args.profile, max_metadata_bytes=1 << 34)
+    else:
+        scanner = module.SegmentedMappedSnapshot(
+            [(args.snapshot, args.segment_rows)] * args.segments,
+            version=chematic.__version__, profile=args.profile, max_metadata_bytes=1 << 34)
     results = []
     for threshold in args.thresholds:
         start = time.perf_counter()
@@ -93,7 +101,7 @@ def main():
     print(json.dumps({"snapshot_sha256": source_hash, "query": query,
                       "logical_rows": args.segment_rows * args.segments,
                       "source_rows": args.segment_rows,
-                      "same_file_repeated": True, "results": results,
+                      "same_file_repeated": True, "manifest_bound": args.bind_manifest, "results": results,
                       "peak_rss_raw": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
                       "peak_rss_units": "bytes on macOS, KiB on Linux",
                       "min_free_before_copy": min(free_before_copy),
