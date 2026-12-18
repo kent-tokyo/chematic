@@ -2,6 +2,30 @@ use chematic_core::Element;
 use chematic_nuclear_data::evaluated_mass;
 use wasm_bindgen::prelude::*;
 
+use crate::MolHandle;
+
+#[wasm_bindgen]
+impl MolHandle {
+    /// Neutral isotope peaks using NUBASE2020 masses and RDKit abundances.
+    /// Each JSON object has `mass` (u) and normalized `abundance` fields.
+    pub fn isotope_distribution_nubase2020_json(&self, resolution: f64) -> Result<String, JsValue> {
+        let dist = chematic_chem::isotope_distribution_checked_with_mass_lookup(
+            &self.inner,
+            resolution,
+            1_000_000,
+            |element, mass_number| {
+                evaluated_mass(element, mass_number).map(|mass| mass.atomic_mass_u())
+            },
+        )
+        .map_err(|e| JsValue::from_str(&format!("isotope distribution: {e:?}")))?;
+        let rows: Vec<_> = dist
+            .into_iter()
+            .map(|(mass, abundance)| serde_json::json!({"mass": mass, "abundance": abundance}))
+            .collect();
+        serde_json::to_string(&rows).map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+}
+
 /// Return a NUBASE2020 ground-state mass as JSON, or JSON null when absent.
 #[wasm_bindgen]
 pub fn evaluated_nuclide_mass_json(

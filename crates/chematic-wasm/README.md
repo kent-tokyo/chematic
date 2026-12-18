@@ -314,3 +314,11 @@ Chinese Physics C 45 (2021) 030001, https://doi.org/10.1088/1674-1137/abddae,
 licensed under https://creativecommons.org/licenses/by/3.0/. The source
 evaluation is from 2020; floating-point digits do not imply source precision.
 The `nuclear-data` feature is not enabled in a default build.
+
+With this feature, `MolHandle.isotope_distribution_nubase2020_json(resolution)`
+calculates bounded neutral isotope peaks using NUBASE2020 masses and the
+existing RDKit-compatible natural abundances. It includes source-estimated
+masses, does not propagate mass uncertainty, and throws if a required mass or
+abundance is absent. The existing `isotope_distribution_json` retains its
+RDKit-compatible masses and formatting. The NUBASE method returns full
+floating-point values instead of rounding masses to four decimal places.
