@@ -19,14 +19,13 @@ nums = {'electronegativity': 'Electronegativity', 'atomic_radius_pm': 'AtomicRad
         'density_g_cm3': 'Density'}
 print('//! Generated from the checked-in PubChem periodic table CSV.')
 print('use crate::ElementProperties;')
+print('#[rustfmt::skip]')
 print('pub(crate) static PROPERTIES: [ElementProperties; 118] = [')
 for number, row in enumerate(rows, 1):
     assert int(row['AtomicNumber']) == number
-    print('    ElementProperties {')
-    for rust, column in fields.items():
-        print(f'        {rust}: {json.dumps(row[column])},')
+    values = [f'{rust}: {json.dumps(row[column])}' for rust, column in fields.items()]
     for rust, column in nums.items():
         value = row[column]
-        print(f'        {rust}: {"Some(" + repr(float(value)) + ")" if value else "None"},')
-    print('    },')
+        values.append(f'{rust}: {"Some(" + repr(float(value)) + ")" if value else "None"}')
+    print('    ElementProperties { ' + ', '.join(values) + ' },')
 print('];')
