@@ -15,7 +15,7 @@ from summarize_public_package_3d import paired_speedup, quality_summary, timing_
 
 # Allow direct execution from any working directory.
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from scripts.lib.evidence_io import sha256_file as digest
+from scripts.lib.evidence_io import read_json as load_json, sha256_file as digest
 
 
 RESULTS = ROOT / "validation/results/mmff94-public-v1026-20260926"
@@ -25,10 +25,6 @@ ARMS = {
     "chematic": "chematic_pipeline_v2_mmff94_strict_stereo_safe",
     "rdkit": "rdkit_etkdgv3_mmff94",
 }
-
-
-def load_json(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def load_jsonl(path: Path) -> list[dict]:

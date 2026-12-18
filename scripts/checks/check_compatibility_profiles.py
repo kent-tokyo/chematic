@@ -9,6 +9,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from scripts.lib.evidence_io import read_json
 PROFILES = ROOT / "validation" / "compatibility_profiles.json"
 REQUIRED_IDS = {
     "smiles_parse_write", "canonical_identity", "aromaticity", "cip_labels",
@@ -19,7 +21,7 @@ REQUIRED_KEYS = {"id", "api", "bindings", "support_status", "profile", "comparis
 
 def main() -> int:
     try:
-        document = json.loads(PROFILES.read_text(encoding="utf-8"))
+        document = read_json(PROFILES)
     except (OSError, json.JSONDecodeError) as exc:
         print(f"Compatibility profiles invalid: {exc}", file=sys.stderr)
         return 1

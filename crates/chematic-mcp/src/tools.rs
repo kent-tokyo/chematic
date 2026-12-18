@@ -14,6 +14,7 @@ mod search_diagnostics;
 mod smarts_compare;
 mod smarts_explain;
 mod tool_schemas;
+mod trajectory_convert;
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
@@ -389,6 +390,7 @@ pub fn call_tool(name: &str, args: &Value) -> Result<Value, ToolCallError> {
         "explain_smarts" => smarts_explain::tool_explain_smarts(args),
         "compare_smarts" => smarts_compare::tool_compare_smarts(args),
         "generate_3d" => tool_generate_3d(args),
+        "convert_trajectory" => trajectory_convert::run(args),
         "pains_check" => tool_pains_check(args),
         "brenk_check" => tool_brenk_check(args),
         "sa_score" => tool_sa_score(args),

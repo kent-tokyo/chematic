@@ -11,8 +11,9 @@
 //! | TRR | f32 or f64 | yes | yes | yes | yes |
 //! | DCD | f32 | lengths and angles only | no | no | header only |
 //!
-//! A frame carrying data the format cannot store is refused, never silently
-//! reduced. DCD keeps the cell as lengths and angle cosines and readers rebuild
+//! The writer refuses velocities and forces when the format cannot store them.
+//! DCD discards per-frame step and time. Use [`write_frames_lossless_metadata`]
+//! to reject this loss or [`metadata_losses`] to report it. DCD keeps the cell as lengths and angle cosines and readers rebuild
 //! it in the standard orientation (a along +x, b in the xy plane), so a DCD
 //! write refuses a cell in any other orientation ([`DCD_CELL_ORIENTATION`]);
 //! XTC and TRR store the full cell matrix.
@@ -34,6 +35,23 @@ pub enum TrajectoryFormat {
 }
 
 impl TrajectoryFormat {
+    /// Detect XTC, TRR or DCD from the file header. This identifies a format,
+    /// but full validation remains the reader's responsibility.
+    /// DCD detection accepts the CORD header and both byte orders.
+    pub fn detect(prefix: &[u8]) -> Option<Self> {
+        let first: [u8; 4] = prefix.get(..4)?.try_into().ok()?;
+        match i32::from_be_bytes(first) {
+            1995 => Some(Self::Xtc),
+            1993 => Some(Self::Trr),
+            _ if (i32::from_le_bytes(first) == 84 || i32::from_be_bytes(first) == 84)
+                && prefix.get(4..8) == Some(b"CORD".as_slice()) =>
+            {
+                Some(Self::Dcd)
+            }
+            _ => None,
+        }
+    }
+
     /// `"xtc"`, `"trr"` or `"dcd"` (case-insensitive).
     pub fn parse(name: &str) -> Option<Self> {
         match name.to_ascii_lowercase().as_str() {
@@ -155,6 +173,61 @@ fn dcd_raw_cell(cell: &[[f64; 3]; 3]) -> Result<[f64; 6], String> {
 pub const DCD_CELL_ORIENTATION: &str = "DCD: the cell is not in the standard orientation \
 (a along +x, b in the xy plane); DCD stores only cell lengths and angles, so periodic \
 distances would change. Write XTC or TRR to keep this cell";
+
+/// Metadata that cannot be represented as a per-frame field in the output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LostFrameMetadata {
+    Step,
+    Time,
+}
+
+/// One per-frame metadata field that would be omitted by a conversion.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MetadataLoss {
+    pub frame_index: usize,
+    pub field: LostFrameMetadata,
+}
+
+/// Report per-frame step and time values that the selected output cannot retain.
+/// DCD header timing settings are independent from the input frame metadata.
+/// This does not validate frames or report numeric precision changes.
+pub fn metadata_losses(frames: &[Frame], format: TrajectoryFormat) -> Vec<MetadataLoss> {
+    let mut losses = Vec::new();
+    if format == TrajectoryFormat::Dcd {
+        for (frame_index, frame) in frames.iter().enumerate() {
+            if frame.step.is_some() {
+                losses.push(MetadataLoss {
+                    frame_index,
+                    field: LostFrameMetadata::Step,
+                });
+            }
+            if frame.time_ps.is_some() {
+                losses.push(MetadataLoss {
+                    frame_index,
+                    field: LostFrameMetadata::Time,
+                });
+            }
+        }
+    }
+    losses
+}
+
+/// Write frames only if all per-frame step and time fields can be retained.
+/// Numeric precision changes are governed by the selected format and settings.
+pub fn write_frames_lossless_metadata(
+    frames: &[Frame],
+    format: TrajectoryFormat,
+    settings: &TrajectoryWriteSettings,
+    limits: &TrajectoryLimits,
+) -> Result<Vec<u8>, String> {
+    let losses = metadata_losses(frames, format);
+    if !losses.is_empty() {
+        return Err(format!(
+            "{format:?}: per-frame metadata would be lost: {losses:?}"
+        ));
+    }
+    write_frames(frames, format, settings, limits)
+}
 
 /// Write `frames` as one file. Every frame must have the same atom count and
 /// only data the format stores (see the module table).

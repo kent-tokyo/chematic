@@ -19,7 +19,8 @@
 //!    and matches again (pyridinium, iminium); a negative one goes to atoms
 //!    left one bond short, electronegative ones first. Atoms still short of
 //!    valence keep no implicit hydrogens (radicals); hydrogens are never
-//!    invented.
+//!    invented. Without a stated charge, an explicit ammonium can balance
+//!    deprotonated carboxylates in the same connected component.
 //!
 //! When the format may omit hydrogens (PDB) and the structure has no
 //! hydrogen atom, hydrogens are taken as implicit instead: an atom may only gain
@@ -112,6 +113,9 @@ fn perceive_with(
     }
     p.assign();
     p.repair();
+    if total_charge.is_none() && !implicit_h {
+        p.infer_ammonium_carboxylates();
+    }
     p.distribute_charge(total_charge);
     p.build(implicit_h)
 }
@@ -370,6 +374,83 @@ impl<'a> Perception<'a> {
             && self.neighbors[j]
                 .iter()
                 .any(|&k| self.target[k] > self.degree[k] as i32)
+    }
+
+    /// Infer carboxylate charges in a zwitterion with explicit ammonium H
+    /// atoms. Keep separate components and ambiguous charge assignments out
+    /// of this inference.
+    fn infer_ammonium_carboxylates(&mut self) {
+        let ammoniums: Vec<usize> = self
+            .elements
+            .iter()
+            .enumerate()
+            .filter_map(|(i, &e)| {
+                (e == Some(Element::N)
+                    && self.degree[i] == 4
+                    && self.charge[i] == 1
+                    && self.neighbors[i]
+                        .iter()
+                        .any(|&j| self.elements[j] == Some(Element::H)))
+                .then_some(i)
+            })
+            .collect();
+        if ammoniums.is_empty() {
+            return;
+        }
+
+        let left = self.leftover();
+        let candidates: Vec<bool> = self
+            .neighbors
+            .iter()
+            .enumerate()
+            .map(|(i, neighbors)| {
+                let [carbon] = neighbors.as_slice() else {
+                    return false;
+                };
+                let carbon = *carbon;
+                self.elements[i] == Some(Element::O)
+                    && self.charge[i] == 0
+                    && left[i] == 1
+                    && self.elements[carbon] == Some(Element::C)
+                    && self.degree[carbon] == 3
+                    && self.charge[carbon] == 0
+                    && left[carbon] == 0
+                    && self.neighbors[carbon].iter().any(|&j| {
+                        self.elements[j] == Some(Element::O)
+                            && self.degree[j] == 1
+                            && self.charge[j] == 0
+                            && left[j] == 0
+                    })
+            })
+            .collect();
+
+        let mut visited = vec![false; self.elements.len()];
+        for seed in ammoniums {
+            if visited[seed] {
+                continue;
+            }
+            let mut stack = vec![seed];
+            visited[seed] = true;
+            let mut net_charge = 0;
+            let mut carboxylates = Vec::new();
+            while let Some(i) = stack.pop() {
+                net_charge += i32::from(self.charge[i]) - i32::from(self.anion(i, &left));
+                if candidates[i] {
+                    carboxylates.push(i);
+                }
+                for &neighbor in &self.neighbors[i] {
+                    if !visited[neighbor] {
+                        visited[neighbor] = true;
+                        stack.push(neighbor);
+                    }
+                }
+            }
+            if net_charge >= carboxylates.len() as i32 {
+                for i in carboxylates {
+                    self.charge[i] = -1;
+                }
+            }
+        }
     }
 
     /// A stated total charge: a positive one makes onium centres first (see

@@ -36,6 +36,7 @@ pub mod stereo_geometry;
 pub mod stereo_group;
 pub mod valence;
 
+mod rdkit_isotope_abundances;
 mod rdkit_isotope_mass_table;
 
 // Re-export the most commonly used types at crate root.

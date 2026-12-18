@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 /// Number of tools this server exposes. A single source of truth so
 /// registry-invariant tests (`exactly N unique names`, negative controls
 /// for "duplicate a tool name" / "remove a tool") never hardcode `20` twice.
-pub const TOOL_COUNT: usize = 25;
+pub const TOOL_COUNT: usize = 26;
 
 pub fn list_tools() -> Value {
     let tools = vec![
@@ -25,6 +25,7 @@ pub fn list_tools() -> Value {
         find_mcs_schema(),
         find_mcs_checked_schema(),
         generate_3d_schema(),
+        convert_trajectory_schema(),
         pains_check_schema(),
         brenk_check_schema(),
         sa_score_schema(),
@@ -532,6 +533,39 @@ fn generate_3d_schema() -> Value {
                     }
                 }
     )
+}
+
+fn convert_trajectory_schema() -> Value {
+    json!({
+        "name":"convert_trajectory",
+        "description":"Convert bounded XTC, TRR and DCD binary trajectories encoded as base64, reporting per-frame metadata loss.",
+        "inputSchema":{
+            "type":"object", "additionalProperties":false,
+            "properties":{
+                "data_base64":{"type":"string","minLength":1,"maxLength":266668},
+                "input_format":{"type":"string","enum":["auto","xtc","trr","dcd"]},
+                "output_format":{"type":"string","enum":["xtc","trr","dcd"]},
+                "dcd_cell_angles":{"type":"string","enum":["cosines","degrees"]},
+                "allow_metadata_loss":{"type":"boolean"},
+                "trr_double":{"type":"boolean"}
+            },"required":["data_base64","output_format"]
+        },
+        "outputSchema":{
+            "type":"object", "additionalProperties":false,
+            "properties":{
+                "input_format":{"type":"string","enum":["xtc","trr","dcd"]},
+                "output_format":{"type":"string","enum":["xtc","trr","dcd"]},
+                "data_base64":{"type":"string"},
+                "frames":{"type":"integer","minimum":1},
+                "atoms":{"type":"integer","minimum":1},
+                "metadata_losses":{"type":"array","items":{
+                    "type":"object","additionalProperties":false,
+                    "properties":{"frame_index":{"type":"integer","minimum":0}, "field":{"type":"string","enum":["step","time"]}},
+                    "required":["frame_index","field"]}},
+                "precision":{"type":"string"}
+            },"required":["input_format","output_format","data_base64","frames","atoms","metadata_losses","precision"]
+        }
+    })
 }
 
 fn pains_check_schema() -> Value {

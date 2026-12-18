@@ -4,7 +4,10 @@ use std::fmt::Write as _;
 
 use chematic_core::Molecule;
 
-use super::graph::{coords3d, elements, graph, positions, positions_or_layout, tuples2, tuples3};
+use super::graph::{
+    coords3d, elements, graph, oversized_v2000_atom_map, positions, positions_or_layout, tuples2,
+    tuples3,
+};
 use super::write_more::charge_multiplicity;
 use super::{HubOptions, HubStructure};
 
@@ -35,6 +38,7 @@ pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<St
             let (p, _) = positions_or_layout(s, &m)?;
             Ok(crate::write_cjson(&m, &tuples3(&p)))
         }),
+        "cdxml" if super::reaction::has_reaction_tags(all) => super::reaction::write_cdxml(all, o),
         "cdxml" => single(all, "cdxml", |s| {
             let (m, p) = chemdraw(s, &*graph(s, o)?)?;
             // Å, y up -> CDXML points (14.4 pt bonds for 1.5 Å), y down.
@@ -42,6 +46,9 @@ pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<St
             let pts: Vec<(f64, f64)> = p.iter().map(|q| (q.0 * k, -q.1 * k)).collect();
             Ok(crate::write_cdxml(&m, &pts))
         }),
+        "cdx" if super::reaction::has_reaction_tags(all) => {
+            Err("CDX reaction export is unsupported; use CDXML".into())
+        }
         "cdx" => {
             let cdxml = write("cdxml", all, o)?;
             Ok(super::cdx::base64_encode(&super::cdx::from_cdxml(&cdxml)?))
@@ -332,23 +339,23 @@ fn sdf(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
             name: one_line(&s.title),
             ..crate::MolMetadata::default()
         };
-        // V2000 has no dative bond type; its writer projects these bonds to
-        // single bonds. V3000 type 9 preserves both the kind and direction.
-        let has_dative = m
+        // V3000 carries dative bonds and atom maps wider than three digits.
+        let needs_v3000 = m
             .bonds()
-            .any(|(_, bond)| bond.order == chematic_core::BondOrder::Dative);
+            .any(|(_, bond)| bond.order == chematic_core::BondOrder::Dative)
+            || oversized_v2000_atom_map(&m).is_some();
         // No coordinates: chematic's own drawing, which marks double bonds
         // without declared E/Z "either" so the drawing does not assign one.
-        // Dative bonds need V3000, so those graphs take the layout path below.
-        if s.positions.is_none() && !has_dative {
+        // Graphs needing V3000 take the layout path below.
+        if s.positions.is_none() && !needs_v3000 {
             out.push_str(&crate::write_laid_out_mol(&m, &meta).0);
             sdf_tail(&mut out, s);
             continue;
         }
         let (p, flat) = positions_or_layout(s, &m).map_err(|e| prefix(all.len(), k, e))?;
-        let block = if has_dative && flat {
+        let block = if needs_v3000 && flat {
             crate::mol3000::write_mol_v3000_with_file_coords(&m, &meta, &tuples2(&p))
-        } else if has_dative {
+        } else if needs_v3000 {
             crate::write_mol_v3000_with_conformer(&m, &meta, &coords3d(&p))
         } else if flat {
             crate::write_mol_with_coords(&m, &meta, &tuples2(&p))

@@ -40,6 +40,7 @@ from .chematic import (
     bulk,
 )
 from .chematic import (
+    conformer_ensemble_batch_v2,
     from_smiles,
     from_mol_block,
     from_inchi,

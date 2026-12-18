@@ -344,8 +344,19 @@ fn parse_rxn_v2000_with_limits(
     })
 }
 
-/// Write a [`Reaction`] as an MDL RXN V2000 string.
+/// Write a [`Reaction`] as MDL RXN V2000, or V3000 when a reactant or
+/// product has an atom map that exceeds the V2000 three-digit field.
 pub fn write_rxn_file(rxn: &Reaction) -> String {
+    if rxn
+        .reactants
+        .iter()
+        .chain(&rxn.products)
+        .flat_map(|mol| mol.atoms())
+        .any(|(_, atom)| atom.atom_map.is_some_and(|map| map > 999))
+    {
+        return crate::write_rxn_v3000(rxn);
+    }
+
     use crate::mol2000::{MolMetadata, write_mol};
 
     let mut out = String::new();
@@ -468,6 +479,18 @@ mod tests {
                 parse_rxn_file(&malformed),
                 Err(RxnParseError::BadCountLine)
             ));
+        }
+    }
+
+    #[test]
+    fn rxn_file_keeps_atom_maps_beyond_the_v2000_field() {
+        for (map, expected_header) in [(999, "$RXN"), (1000, "$RXN V3000")] {
+            let input = format!("[CH3:{map}]O>>[CH3:{map}]Cl");
+            let reaction = chematic_rxn::parse_reaction(&input).unwrap();
+            let written = write_rxn_file(&reaction);
+            assert_eq!(written.lines().next(), Some(expected_header));
+            let parsed = parse_rxn_file(&written).unwrap();
+            assert_eq!(chematic_rxn::write_reaction(&parsed), input);
         }
     }
 
