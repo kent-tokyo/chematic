@@ -28,6 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+from scripts.lib.evidence_io import read_json
 from scripts.lib.refactor_budget_scanner import (
     collect,
     function_metrics,
@@ -132,7 +133,7 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        config = json.loads(args.baseline.read_text(encoding="utf-8"))
+        config = read_json(args.baseline)
     except (OSError, json.JSONDecodeError) as exc:
         print(f"refactor budget check failed: {exc}", file=sys.stderr)
         return 2
