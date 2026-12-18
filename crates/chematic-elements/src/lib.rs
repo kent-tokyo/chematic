@@ -6,6 +6,7 @@
 
 mod data;
 pub mod search;
+pub mod provenance;
 
 pub use chematic_core::Element;
 

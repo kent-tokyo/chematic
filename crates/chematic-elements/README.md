@@ -14,9 +14,23 @@ label. `outer_shell_electrons` counts electrons in the outermost occupied
 principal shell and is not a general chemical valence-electron definition,
 particularly for transition metals.
 
+
 `search::search` combines optional period, group, periodic-table block,
 PubChem category and minimum Pauling electronegativity filters. Results are
 ordered by atomic number. Missing electronegativity never meets a specified
 minimum. Block classification uses the La/Ac group-3 layout, assigns Ce–Lu
 and Th–Lr to the f block, and treats He as s block. This describes the chosen
 table layout rather than the last occupied orbital.
+`provenance::field_metadata` returns the CSV column, units, and snapshot source
+for each property. `provenance::PUBCHEM_PERIODIC_TABLE` includes the retrieval
+date and the bundled CSV's SHA-256. This identifies the immediate data source,
+not the original experiment, individual value's certainty, or its downstream
+reuse terms. Consult the source for those details.
+
+```rust
+use chematic_elements::provenance::{field_metadata, PropertyField};
+let metadata = field_metadata(PropertyField::AtomicRadius);
+assert_eq!(metadata.unit, Some("pm"));
+assert_eq!(metadata.definition, "van der Waals radius");
+assert_eq!(metadata.source.name, "PubChem Periodic Table");
+```
