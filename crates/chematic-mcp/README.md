@@ -1,9 +1,9 @@
 # chematic-mcp
 
-Local, tools-only MCP server for chematic. It exposes 24 cheminformatics tools
+Local, tools-only MCP server for chematic. It exposes 26 cheminformatics tools
 over stdio by default, with an opt-in self-hosted Streamable HTTP transport.
 
-There is no hosted endpoint, authentication, OAuth, or service SLA. Twenty-two
+There is no hosted endpoint, authentication, OAuth, or service SLA. Twenty-three
 tools run locally; `name_to_smiles` and `resolve_compound` are the only tools
 that call an external service (PubChem).
 
@@ -132,7 +132,7 @@ or contact a network service.
 `name_to_smiles` and `resolve_compound` send the supplied name or identifier
 to the public PubChem REST API over HTTPS (30-second timeout, at most four
 requests per second per server process, User-Agent `chematic-resolver/<version>`
-only). The other 23 tools do not perform network I/O. Do not use either tool
+only). The other 24 tools do not perform network I/O. Do not use either tool
 for a proprietary name or structure unless that external disclosure is
 acceptable.
 

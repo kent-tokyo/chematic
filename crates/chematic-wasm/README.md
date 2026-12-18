@@ -309,3 +309,10 @@ reads, choose the cell convention used by the producing program.
 `read_trajectory_json` also accepts `"auto"` as its format argument for
 header-based detection of XTC, TRR and DCD. `TrajectoryChunkReader` continues
 to require the format explicitly.
+
+### Element properties
+
+`element_info_json("Fe")` returns a JSON object containing PubChem periodic-table properties, or `null` for an unknown name or symbol. Missing numeric
+values are `null`. Atomic radii are van der Waals radii in pm and density is
+in g/cm³ at 0 °C and 1 atm. See `chematic-elements/README.md` for the source
+snapshot and provenance. This API is in the full WASM package.

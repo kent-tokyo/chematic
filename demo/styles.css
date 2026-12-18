@@ -717,3 +717,20 @@ footer {
 }
 .rgroup-info .matched { color: var(--pass); }
 .rgroup-info .unmatched { color: var(--fail); }
+
+/* Periodic table: retain the conventional 18-column layout on small screens. */
+#periodic-search-label { display: block; margin-top: 1rem; font-weight: 600; }
+#periodic-query { width: min(100%, 24rem); padding: .6rem .75rem; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+#periodic-query:focus-visible { outline: 2px solid var(--accent); }
+.periodic-scroller { overflow-x: auto; margin: 1rem 0; }
+.periodic-grid { display: grid; grid-template-columns: repeat(18, minmax(42px, 1fr)); grid-template-rows: repeat(9, 48px); gap: 3px; min-width: 807px; }
+.periodic-element { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px; cursor: pointer; border: 1px solid var(--border, #ddd); border-radius: 4px; background: var(--surface, #fff); color: inherit; }
+.periodic-element small { font-size: 0.62rem; }
+.periodic-element strong { font-size: 0.95rem; }
+.periodic-element[aria-pressed="true"] { outline: 2px solid #238c7a; outline-offset: -2px; }
+.periodic-element:focus-visible { outline: 3px solid #4f8ef7; }
+.periodic-dimmed { opacity: 0.3; }
+.periodic-detail { padding: 1rem; border: 1px solid var(--border, #ddd); border-radius: 8px; }
+.periodic-detail dl { display: grid; grid-template-columns: minmax(11rem, 1fr) minmax(0, 2fr); gap: .45rem 1rem; }
+.periodic-detail dt { font-weight: 600; }
+.periodic-detail dd { margin: 0; overflow-wrap: anywhere; }
