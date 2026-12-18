@@ -187,6 +187,9 @@ impl DynamicFingerprintIndex {
         if expected != body_len as u64 {
             return Err(bad("delta length mismatch"));
         }
+        if pruned == 0 {
+            return self.apply_unpruned_delta(&mut r, next, deleted, added);
+        }
         let mut next_index = self.clone();
         let mut last = None;
         for _ in 0..deleted {
@@ -296,6 +299,131 @@ impl DynamicFingerprintIndex {
         next_index.next_id = next;
         next_index.index.popcount_buckets = build_popcount_buckets(&next_index.index.popcounts);
         *self = next_index;
+        Ok(())
+    }
+
+    /// Validate ordinary append/tombstone changes before touching logical
+    /// state. Reserving capacity may change allocations on failure, but no
+    /// IDs, fingerprints, flags or search results change until validation and
+    /// all required reservations succeed.
+    fn apply_unpruned_delta(
+        &mut self,
+        r: &mut Cursor<&[u8]>,
+        next: usize,
+        deleted: usize,
+        added: usize,
+    ) -> io::Result<()> {
+        let mut removed = Vec::new();
+        removed
+            .try_reserve_exact(deleted)
+            .map_err(|_| bad("cannot allocate deleted IDs"))?;
+        let mut last = None;
+        for _ in 0..deleted {
+            let id = to_usize(u64read(r)?)?;
+            let pos = self
+                .ids
+                .binary_search(&id)
+                .map_err(|_| bad("invalid deleted ID"))?;
+            if last.is_some_and(|prev| id <= prev) || !self.live[pos] {
+                return Err(bad("invalid deleted ID"));
+            }
+            removed.push(pos);
+            last = Some(id);
+        }
+        let mut additions = Vec::new();
+        additions
+            .try_reserve_exact(added)
+            .map_err(|_| bad("cannot allocate delta additions"))?;
+        last = None;
+        for _ in 0..added {
+            let id = to_usize(u64read(r)?)?;
+            let mut flag = [0u8; 1];
+            r.read_exact(&mut flag)?;
+            if id < self.next_id || id >= next || last.is_some_and(|prev| id <= prev) || flag[0] > 1
+            {
+                return Err(bad("invalid added ID or flag"));
+            }
+            let mut bytes = [0u8; 256];
+            r.read_exact(&mut bytes)?;
+            let mut words = [0u64; 32];
+            for (word, chunk) in words.iter_mut().zip(bytes.chunks_exact(8)) {
+                *word = u64::from_le_bytes(chunk.try_into().expect("eight bytes"));
+            }
+            let fp = BitVec2048::from_words(words);
+            let count = fp.popcount();
+            additions.push((id, flag[0] == 1, fp, count));
+            last = Some(id);
+        }
+        self.ids
+            .try_reserve(added)
+            .map_err(|_| bad("cannot allocate delta IDs"))?;
+        self.live
+            .try_reserve(added)
+            .map_err(|_| bad("cannot allocate delta flags"))?;
+        self.index
+            .fingerprints
+            .try_reserve(added)
+            .map_err(|_| bad("cannot allocate delta fingerprints"))?;
+        self.index
+            .popcounts
+            .try_reserve(added)
+            .map_err(|_| bad("cannot allocate delta counts"))?;
+
+        // Pre-reserve every affected bucket before changing logical state.
+        // When crossing the bucket threshold, construct the replacement from
+        // existing and added populations before committing the update.
+        let mut new_buckets = None;
+        if added > 0 {
+            let mut counts = [0usize; 2049];
+            for (_, _, _, count) in &additions {
+                counts[*count as usize] += 1;
+            }
+            if let Some(buckets) = &mut self.index.popcount_buckets {
+                for (bucket, &n) in buckets.iter_mut().zip(&counts) {
+                    bucket
+                        .try_reserve(n)
+                        .map_err(|_| bad("cannot allocate population buckets"))?;
+                }
+            } else if self.ids.len() + added >= super::super::POPCOUNT_BUCKET_MIN_ENTRIES {
+                for &count in &self.index.popcounts {
+                    counts[count as usize] += 1;
+                }
+                let mut buckets = Vec::new();
+                buckets
+                    .try_reserve_exact(2049)
+                    .map_err(|_| bad("cannot allocate population buckets"))?;
+                for n in counts {
+                    let mut bucket = Vec::new();
+                    bucket
+                        .try_reserve_exact(n)
+                        .map_err(|_| bad("cannot allocate population buckets"))?;
+                    buckets.push(bucket);
+                }
+                for (i, &count) in self.index.popcounts.iter().enumerate() {
+                    buckets[count as usize].push(i);
+                }
+                new_buckets = Some(buckets);
+            }
+        }
+        if let Some(buckets) = new_buckets {
+            self.index.popcount_buckets = Some(buckets);
+        }
+        for pos in removed {
+            self.live[pos] = false;
+            self.active -= 1;
+        }
+        for (id, live, fp, count) in additions {
+            let pos = self.ids.len();
+            self.ids.push(id);
+            self.live.push(live);
+            self.index.fingerprints.push(fp);
+            self.index.popcounts.push(count);
+            if let Some(buckets) = &mut self.index.popcount_buckets {
+                buckets[count as usize].push(pos);
+            }
+            self.active += usize::from(live);
+        }
+        self.next_id = next;
         Ok(())
     }
 }

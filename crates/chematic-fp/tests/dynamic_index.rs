@@ -264,6 +264,66 @@ fn delta_replays_appends_deletions_and_compaction_without_reusing_ids() {
 }
 
 #[test]
+fn unpruned_delta_preserves_buckets_and_ids_at_population_boundary() {
+    use chematic_fp::bitvec::BitVec2048;
+    let molecule = chematic_smiles::parse("CCO").unwrap();
+    let other = chematic_smiles::parse("C").unwrap();
+    let mut base = DynamicFingerprintIndex::new(FpType::Ecfp4);
+    for _ in 0..4095 {
+        base.try_push(&molecule).unwrap();
+    }
+    for batch in 0..2 {
+        let mut target = base.clone();
+        assert!(target.remove(batch));
+        assert_eq!(target.try_push(&other).unwrap(), 4095 + batch);
+        let mut delta = Vec::new();
+        base.write_delta(&target, &mut delta).unwrap();
+        base.apply_delta(delta.as_slice(), 2, 4097).unwrap();
+        let mut a = Vec::new();
+        let mut b = Vec::new();
+        base.write_snapshot(&mut a).unwrap();
+        target.write_snapshot(&mut b).unwrap();
+        assert_eq!(a, b);
+        let (hits, stats) = base.search_fp_threshold_with_stats(&BitVec2048::new(), 1.0, 5);
+        assert!(hits.is_empty());
+        assert!(stats.used_population_buckets);
+        assert_eq!(stats.slots_examined, 0);
+        let query = chematic_fp::ecfp4(&other);
+        assert_eq!(
+            base.search_fp_threshold(&query, 0.0, 10),
+            target.search_fp_threshold(&query, 0.0, 10)
+        );
+    }
+}
+
+#[test]
+fn unpruned_delta_with_late_invalid_addition_does_not_delete_or_append() {
+    use sha2::{Digest, Sha256};
+    let molecule = chematic_smiles::parse("CCO").unwrap();
+    let mut base = DynamicFingerprintIndex::new(FpType::Ecfp4);
+    base.try_push(&molecule).unwrap();
+    let mut target = base.clone();
+    assert!(target.remove(0));
+    target.try_push(&molecule).unwrap();
+    target.try_push(&molecule).unwrap();
+    let mut delta = Vec::new();
+    base.write_delta(&target, &mut delta).unwrap();
+    // The final addition has an invalid live flag, after a valid deletion and addition.
+    let flag = 72 + 8 + 265 + 8;
+    delta[flag] = 2;
+    let end = delta.len() - 32;
+    let digest = Sha256::digest(&delta[..end]);
+    delta[end..].copy_from_slice(&digest);
+    let mut before = Vec::new();
+    base.write_snapshot(&mut before).unwrap();
+    assert!(base.apply_delta(delta.as_slice(), 3, 3).is_err());
+    let mut after = Vec::new();
+    base.write_snapshot(&mut after).unwrap();
+    assert_eq!(before, after);
+    assert_eq!(base.try_push(&molecule).unwrap(), 1);
+}
+
+#[test]
 fn delta_rejects_wrong_base_corruption_truncation_and_limits_without_mutation() {
     let m = chematic_smiles::parse("CCO").unwrap();
     let mut base = DynamicFingerprintIndex::new(FpType::Ecfp4);
