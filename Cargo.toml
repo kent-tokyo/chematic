@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "crates/chematic-core",
+    "crates/chematic-elements",
     "crates/chematic-nuclear-data",
     "crates/chematic-smiles",
     "crates/chematic-perception",

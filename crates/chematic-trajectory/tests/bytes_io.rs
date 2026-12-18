@@ -179,3 +179,102 @@ fn dcd_refuses_rotated_cell_but_keeps_standard_triclinic_cell() {
     mirrored[0].cell = Some([[10., 0., 0.], [0., -20., 0.], [0., 0., 30.]]);
     assert!(write_frames(&mirrored, TrajectoryFormat::Dcd, &settings, &limits).is_err());
 }
+
+#[test]
+fn detects_and_streams_binary_formats_without_losing_header() {
+    use chematic_trajectory::stream::{StreamLimits, open_detected};
+    use std::io::Cursor;
+    let original = frames(3, false);
+    for format in [
+        TrajectoryFormat::Xtc,
+        TrajectoryFormat::Trr,
+        TrajectoryFormat::Dcd,
+    ] {
+        let bytes = write_frames(
+            &original,
+            format,
+            &TrajectoryWriteSettings::default(),
+            &TrajectoryLimits::default(),
+        )
+        .unwrap();
+        assert_eq!(TrajectoryFormat::detect(&bytes), Some(format));
+        let (detected, reader) = open_detected(
+            Cursor::new(bytes),
+            StreamLimits::default(),
+            CellAngles::Cosines,
+        )
+        .unwrap();
+        assert_eq!(detected, format);
+        let decoded: Vec<_> = reader.collect::<Result<_, _>>().unwrap();
+        assert_eq!(decoded.len(), original.len());
+        for (expected, actual) in original.iter().zip(decoded.iter()) {
+            close(&expected.positions, &actual.positions, 0.006);
+        }
+    }
+    assert_eq!(TrajectoryFormat::detect(b"garbage!"), None);
+    assert_eq!(
+        TrajectoryFormat::detect(&[84, 0, 0, 0, b'C', b'O', b'R', b'D']),
+        Some(TrajectoryFormat::Dcd)
+    );
+    assert_eq!(
+        TrajectoryFormat::detect(&[0, 0, 0, 84, b'C', b'O', b'R', b'D']),
+        Some(TrajectoryFormat::Dcd)
+    );
+    assert!(
+        open_detected(
+            Cursor::new(b"short"),
+            StreamLimits::default(),
+            CellAngles::Cosines
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn dcd_metadata_loss_is_reported_and_checked_write_refuses_it() {
+    use chematic_trajectory::bytes_io::{
+        LostFrameMetadata, MetadataLoss, metadata_losses, write_frames_lossless_metadata,
+    };
+    let frames = frames(3, false);
+    let losses = metadata_losses(&frames, TrajectoryFormat::Dcd);
+    assert_eq!(losses.len(), 4);
+    assert_eq!(
+        losses[0],
+        MetadataLoss {
+            frame_index: 0,
+            field: LostFrameMetadata::Step
+        }
+    );
+    assert_eq!(
+        losses[1],
+        MetadataLoss {
+            frame_index: 0,
+            field: LostFrameMetadata::Time
+        }
+    );
+    assert!(metadata_losses(&frames, TrajectoryFormat::Xtc).is_empty());
+    assert!(metadata_losses(&frames, TrajectoryFormat::Trr).is_empty());
+    assert!(
+        write_frames_lossless_metadata(
+            &frames,
+            TrajectoryFormat::Dcd,
+            &TrajectoryWriteSettings::default(),
+            &TrajectoryLimits::default()
+        )
+        .is_err()
+    );
+    let mut without_metadata = frames;
+    for frame in &mut without_metadata {
+        frame.step = None;
+        frame.time_ps = None;
+    }
+    assert!(
+        write_frames_lossless_metadata(
+            &without_metadata,
+            TrajectoryFormat::Dcd,
+            &TrajectoryWriteSettings::default(),
+            &TrajectoryLimits::default()
+        )
+        .is_ok()
+    );
+}
