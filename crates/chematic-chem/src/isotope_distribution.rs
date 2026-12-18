@@ -178,6 +178,16 @@ pub fn isotope_distribution_checked(
     if max_peaks == 0 {
         return Err(IsotopeDistributionError::PeakLimitExceeded { limit: max_peaks });
     }
+    let hydrogen = chematic_core::atomic_weight::natural_isotope_abundances(Element::H)
+        .iter()
+        .map(|&(a, fraction)| {
+            (
+                chematic_core::atomic_weight::isotope_mass(Element::H, a)
+                    .expect("hydrogen isotope mass"),
+                fraction,
+            )
+        })
+        .collect::<Vec<_>>();
     let mut dist = vec![(0.0, 1.0)];
     let mut add = |peaks: &[(f64, f64)]| -> Result<(), IsotopeDistributionError> {
         if dist
@@ -216,16 +226,6 @@ pub fn isotope_distribution_checked(
                 .collect::<Result<Vec<_>, _>>()?;
             add(&peaks)?;
         }
-        let hydrogen = chematic_core::atomic_weight::natural_isotope_abundances(Element::H)
-            .iter()
-            .map(|&(a, fraction)| {
-                (
-                    chematic_core::atomic_weight::isotope_mass(Element::H, a)
-                        .expect("hydrogen isotope mass"),
-                    fraction,
-                )
-            })
-            .collect::<Vec<_>>();
         for _ in 0..implicit_hcount(mol, idx) {
             add(&hydrogen)?;
         }
