@@ -747,6 +747,9 @@ fn ring_holds_other_stereo_element(mol: &Molecule, end: AtomIdx, a: AtomIdx, b: 
         mol.atom(x).chirality.is_tetrahedral()
             || mol.neighbors(x).any(|(nb, bond)| {
                 mol.bond(bond).order == BondOrder::Double
+                    // A fused aromatic or other small-ring bond may leave the
+                    // selected shortest path without being a stereo element.
+                    && !in_ring_smaller_than(mol, bond, 8)
                     && !ring.contains(&nb)
                     && nb != end
                     && mol.neighbors(nb).count() > 1
