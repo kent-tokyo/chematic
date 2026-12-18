@@ -78,3 +78,116 @@ def test_zero_fingerprints_and_invalid_queries(tmp_path):
                                         (bytes(256), 0, -1)]:
             with pytest.raises(ValueError):
                 mapped.search(query, threshold=threshold, limit=limit)
+
+
+@pytest.mark.parametrize("portable,dedup", [(False, False), (True, False), (True, True)])
+@pytest.mark.parametrize("sorted_index", [False, True])
+def test_python_snapshot_formats_with_rejected_rows(tmp_path, portable, dedup, sorted_index):
+    rows = ["CCO", "invalid[[", "C", "CCO", "O", "c1ccccc1"]
+    index = chematic.PreparedFingerprintIndex.from_smiles(
+        rows, fp="ecfp4", population_sorted=sorted_index
+    )
+    path = tmp_path / "python.idx"
+    index.save_snapshot(path, portable=portable, deduplicate_smiles=dedup)
+    # Portable compatibility depends on algorithm epoch, not producer version.
+    version = "unrelated" if portable else chematic.__version__
+    with MappedSnapshot(path, version=version, profile=0, max_entries=len(rows)) as mapped:
+        for smiles in ["C", "CCO", "N"]:
+            query = chematic.from_smiles(smiles).ecfp4()
+            for threshold in (0.0, 0.5, 0.7, 1.0):
+                expected = index.search_threshold(smiles, threshold, k=len(rows))
+                got = mapped.search(query, threshold=threshold, limit=len(rows))
+                assert [x[0] for x in got] == [x[0] for x in expected]
+                assert [x[1] for x in got] == pytest.approx([x[1] for x in expected])
+    with pytest.raises(ValueError):
+        MappedSnapshot(path, version=version, profile=0, max_entries=len(index) - 1)
+    with pytest.raises(ValueError):
+        MappedSnapshot(path, version=version, profile=0, max_entries=len(rows), max_metadata_bytes=1)
+
+
+def test_portable_dense_sparse_and_structural_corruption(tmp_path):
+    version = b"1.3.9"
+    header = b"CHFPIDX2" + bytes([len(version)]) + version + bytes([0])
+    header += (0x00010309).to_bytes(4, "little") + (3).to_bytes(8, "little")
+    # Empty, two bits and a fully populated dense fingerprint.
+    records = b"\x01\x00" + b"\x01\x02\x00\x00\xff\x07" + b"\x00" + bytes([255]) * 256
+    content = header + records
+    path = tmp_path / "portable.idx"
+    path.write_bytes(content + hashlib.sha256(content).digest())
+    with MappedSnapshot(path, version="later", profile=0, max_entries=3) as mapped:
+        query = bytes([1]) + bytes(255)
+        assert mapped.search(query, threshold=0, limit=3) == [(1, 0.5), (2, 1 / 2048), (0, 0.0)]
+    # A forged valid digest must not bypass sparse-order and epoch checks.
+    for offset, replacement in [(len(header) + 4, b"\xff\x07\x00\x00"),
+                                (9 + len(version) + 1, b"\x00\x00\x00\x00")]:
+        forged = bytearray(content)
+        forged[offset:offset + len(replacement)] = replacement
+        path.write_bytes(forged + hashlib.sha256(forged).digest())
+        with pytest.raises(ValueError):
+            MappedSnapshot(path, version="later", profile=0, max_entries=3)
+
+
+@pytest.mark.parametrize("dedup", [False, True])
+def test_python_envelope_checks_smiles_and_mapping(tmp_path, dedup):
+    import json
+
+    index = chematic.PreparedFingerprintIndex.from_smiles(["C", "bad[[", "O"], fp="ecfp4")
+    path = tmp_path / "python.idx"
+    index.save_snapshot(path, portable=True, deduplicate_smiles=dedup)
+    data = bytearray(path.read_bytes())
+    data[-1] ^= 1
+    path.write_bytes(data)
+    with pytest.raises(ValueError, match="SMILES checksum"):
+        MappedSnapshot(path, version="any", profile=0, max_entries=3)
+    index.save_snapshot(path, portable=True, deduplicate_smiles=dedup)
+    data = bytearray(path.read_bytes())
+    meta_len = int.from_bytes(data[8:16], "little")
+    meta = json.loads(data[16:16 + meta_len])
+    meta["original_indices"] = [0, 0]
+    edited = json.dumps(meta, separators=(",", ":")).encode()
+    assert len(edited) == meta_len
+    data[16:16 + meta_len] = edited
+    size_pos = 16 + meta_len
+    end = size_pos + 8 + int.from_bytes(data[size_pos:size_pos + 8], "little")
+    data[end:end + 32] = hashlib.sha256(data[:end]).digest()
+    path.write_bytes(data)
+    with pytest.raises(ValueError, match="mapping"):
+        MappedSnapshot(path, version="any", profile=0, max_entries=3)
+
+
+def test_portable_reference_scan_matches_integer_bruteforce(tmp_path):
+    import random
+
+    rng = random.Random(8314)
+    counts = [0, 1, 2, 126, 127, 128, 255, 2048] + [rng.randrange(300) for _ in range(90)]
+    fingerprints = []
+    records = bytearray()
+    for count in counts:
+        positions = sorted(rng.sample(range(2048), count))
+        fp = sum(1 << bit for bit in positions)
+        fingerprints.append(fp)
+        if count <= 127:
+            records.extend((1, count))
+            for bit in positions:
+                records.extend(bit.to_bytes(2, "little"))
+        else:
+            records.append(0)
+            records.extend(fp.to_bytes(256, "little"))
+    version = b"1.3.9"
+    header = b"CHFPIDX2" + bytes([len(version)]) + version + bytes([0])
+    header += (0x00010309).to_bytes(4, "little") + len(counts).to_bytes(8, "little")
+    content = header + records
+    path = tmp_path / "random.idx"
+    path.write_bytes(content + hashlib.sha256(content).digest())
+    with MappedSnapshot(path, version="different", profile=0, max_entries=len(counts)) as mapped:
+        for query in [0, fingerprints[1], fingerprints[4], fingerprints[-1]]:
+            scores = []
+            for i, fp in enumerate(fingerprints):
+                union = (query | fp).bit_count()
+                scores.append((i, (query & fp).bit_count() / union if union else 1.0))
+            for threshold in (0.0, 0.1, 0.5, 1.0):
+                expected = sorted((x for x in scores if x[1] >= threshold),
+                                  key=lambda x: (-x[1], x[0]))
+                for limit in (1, 10, len(counts)):
+                    assert mapped.search(query.to_bytes(256, "little"), threshold=threshold,
+                                         limit=limit) == expected[:limit]

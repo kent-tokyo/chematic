@@ -250,3 +250,37 @@ returns IDs relative to the full manifest. Unselected files are not checked;
 their declared counts are trusted when calculating global ID offsets. This is
 not memory-mapped or a partial-file search. Publication and source-to-ID
 mapping remain the caller's responsibility.
+
+## Experimental mapped reference scan
+
+Python can scan raw CHFPIDX1/2 and Python CHPYIDX1/2/3 snapshots through a
+read-only memory map. This experimental implementation copies the complete
+file to private temporary storage before mapping it, so the source can be
+replaced or truncated without invalidating the mapping. It verifies the
+core and envelope checksums, the profile and the legacy version or portable
+algorithm epoch before search. Detached SMILES sections are hashed but are
+not decoded or semantically validated by this search-only interface.
+
+```python
+from chematic import from_smiles
+from chematic.mapped_snapshot import MappedSnapshot
+
+# Profile 0 is ECFP4. The query and index must use the same profile.
+with MappedSnapshot("index.cidx", version="1.3.9", profile=0,
+                    max_entries=1_000_000) as index:
+    matches = index.search(from_smiles("CCO").ecfp4(), threshold=0.7, limit=10)
+```
+
+Python envelopes return original input row IDs, including gaps for rejected
+rows; raw Rust snapshots return core insertion IDs. Results are sorted by
+descending score and then ascending ID. Profiles 0–6 correspond to ECFP4,
+ECFP6, chiral ECFP4, FCFP4, MACCS, topological path and RDKit ECFP4.
+The caller is responsible for supplying a query fingerprint in the right
+profile: packed bytes do not identify their algorithm.
+
+This is a Python full scan, not the optimized Rust search, and may be slow.
+It requires temporary disk space equal to the input size, up to eight bytes
+per portable fingerprint for offsets and eight bytes per Python-envelope
+entry for its original row ID. Envelope metadata is parsed in memory and
+limited by `max_metadata_bytes` (64 MiB by default). No 10-million-entry
+startup, memory, throughput or cold-cache targets have been demonstrated.
