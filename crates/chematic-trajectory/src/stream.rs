@@ -39,7 +39,8 @@ impl Default for StreamLimits {
 }
 
 /// Retained DCD header bytes: the largest title record the DCD reader
-/// accepts (1,000,004 bytes) plus the fixed records.
+/// accepts (1,000,004 bytes) plus the non-index fixed records.
+/// A fixed-atom trajectory can add up to four bytes per atom.
 const MAX_DCD_HEADER: usize = 1_000_200;
 
 fn xtc_error(e: XtcError) -> String {
@@ -183,8 +184,14 @@ impl<R: Read + Seek> IndexedTrajectory<R> {
                     .map_err(|e| format!("TRR: {e:?}"))?,
             ),
             TrajectoryFormat::Dcd => Index::Dcd(
-                DcdIndex::build(&mut input, u64::MAX, max_atoms, max_frames, MAX_DCD_HEADER)
-                    .map_err(|e| format!("DCD: {e:?}"))?,
+                DcdIndex::build(
+                    &mut input,
+                    u64::MAX,
+                    max_atoms,
+                    max_frames,
+                    MAX_DCD_HEADER.saturating_add(max_atoms.saturating_mul(4)),
+                )
+                .map_err(|e| format!("DCD: {e:?}"))?,
                 dcd_angles,
             ),
         };
@@ -255,6 +262,8 @@ enum Attempt {
 struct DcdState {
     header: Vec<u8>,
     declared: usize,
+    fixed: bool,
+    fixed_reference: Option<Vec<[f64; 3]>>,
 }
 
 /// Frames decoded from byte chunks pushed in order. A frame is returned once
@@ -298,6 +307,8 @@ impl ChunkedReader {
 
     /// The DCD header bytes (control record, title and atom count), once
     /// read. Prefix them to one frame's bytes for [`read_single_frame`].
+    /// A later fixed-atom DCD frame also needs the first frame coordinates;
+    /// use [`IndexedTrajectory`] for random access to those files.
     pub fn dcd_header(&self) -> Option<&[u8]> {
         self.dcd.as_ref().map(|d| d.header.as_slice())
     }
@@ -343,6 +354,12 @@ impl ChunkedReader {
                         return Err("atom count changed between frames".into());
                     }
                     self.atoms = Some(frame.positions.len());
+                    if let Some(state) = &mut self.dcd
+                        && state.fixed
+                        && state.fixed_reference.is_none()
+                    {
+                        state.fixed_reference = Some(frame.positions.clone());
+                    }
                     self.frames += 1;
                     out.push(ChunkFrame {
                         offset: self.offset,
@@ -397,6 +414,9 @@ impl ChunkedReader {
         if self.format != TrajectoryFormat::Dcd && data.is_empty() {
             return Ok(Attempt::Done);
         }
+        if self.format == TrajectoryFormat::Dcd && data.is_empty() && self.dcd.is_some() {
+            return Ok(Attempt::NeedMore);
+        }
         if self.frames >= max_frames {
             return Err(format!("{}: Limit", self.format_name()));
         }
@@ -443,6 +463,8 @@ impl ChunkedReader {
                     self.dcd = Some(DcdState {
                         header: data[..length].to_vec(),
                         declared,
+                        fixed: r.has_fixed_atoms(),
+                        fixed_reference: None,
                     });
                     self.start += length;
                     self.offset += length as u64;
@@ -459,6 +481,9 @@ impl ChunkedReader {
         let header_len = state.header.len() as u64;
         let source = Cursor::new(&state.header).chain(data);
         let mut r = DcdReader::new(source, u64::MAX, max_atoms, max_frames).map_err(dcd_error)?;
+        if let Some(reference) = &state.fixed_reference {
+            r.use_fixed_reference(reference).map_err(dcd_error)?;
+        }
         match r.next() {
             Some(Ok(f)) => {
                 let length = (r.consumed() - header_len) as usize;
@@ -475,7 +500,8 @@ impl ChunkedReader {
 
 /// Decode exactly one frame from `bytes` (for example a byte range found by
 /// [`ChunkedReader`] or an index). DCD frames need the file's header bytes
-/// ([`ChunkedReader::dcd_header`]) in `dcd_header`.
+/// ([`ChunkedReader::dcd_header`]) in `dcd_header`. Later fixed-atom
+/// frames require [`read_single_frame_with_dcd_reference`] instead.
 pub fn read_single_frame(
     bytes: &[u8],
     format: TrajectoryFormat,
@@ -483,6 +509,23 @@ pub fn read_single_frame(
     max_atoms: usize,
     dcd_angles: impl Into<DcdCellConvention>,
 ) -> Result<Frame, String> {
+    read_single_frame_with_dcd_reference(bytes, format, dcd_header, max_atoms, dcd_angles, None)
+}
+
+/// Decode a single frame, with the original first-frame positions for later
+/// frames in fixed-atom DCD files. `reference` is valid only for DCD and must
+/// come from the same trajectory. Supply `None` for its first frame.
+pub fn read_single_frame_with_dcd_reference(
+    bytes: &[u8],
+    format: TrajectoryFormat,
+    dcd_header: Option<&[u8]>,
+    max_atoms: usize,
+    dcd_angles: impl Into<DcdCellConvention>,
+    reference: Option<&[[f64; 3]]>,
+) -> Result<Frame, String> {
+    if reference.is_some() && format != TrajectoryFormat::Dcd {
+        return Err("a DCD reference requires DCD format".into());
+    }
     let dcd_angles = dcd_angles.into();
     let exact = |consumed: u64, total: u64| {
         if consumed == total {
@@ -510,6 +553,9 @@ pub fn read_single_frame(
             let total = total + header.len() as u64;
             let source = Cursor::new(header).chain(bytes);
             let mut r = DcdReader::new(source, total, max_atoms, usize::MAX).map_err(dcd_error)?;
+            if let Some(reference) = reference {
+                r.use_fixed_reference(reference).map_err(dcd_error)?;
+            }
             let frame = dcd_frame(r.next().ok_or("DCD: no frame")?, dcd_angles)?;
             exact(r.consumed(), total)?;
             Ok(frame)

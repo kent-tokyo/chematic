@@ -30,6 +30,7 @@ pub struct DcdIndex {
     header: Vec<u8>,
     header_metadata: DcdHeader,
     offsets: Vec<u64>,
+    fixed_reference: Option<Vec<[f64; 3]>>,
     end: u64,
     max_atoms: usize,
     max_frames: usize,
@@ -38,8 +39,10 @@ impl DcdIndex {
     /// Scan from the current position, validating every declared frame.
     /// Retained header memory is bounded by `max_header_bytes`; parsing the
     /// header may temporarily allocate a title record of up to 1,000,004 bytes
-    /// before that limit is checked. Scanning retains one decoded frame and
-    /// offsets bounded by `max_frames`.
+    /// before that limit is checked. A free-atom index may temporarily allocate
+    /// memory proportional to `max_atoms`. Fixed-atom files retain their first
+    /// frame as a reference, in addition to one decoded frame and offsets
+    /// bounded by `max_frames`.
     pub fn build<R: Read + Seek>(
         input: &mut R,
         max_bytes: u64,
@@ -55,13 +58,18 @@ impl DcdIndex {
             return Err(DcdIndexError::Limit);
         }
         let mut offsets = Vec::new();
+        let fixed = reader.has_fixed_atoms();
+        let mut fixed_reference = None;
         loop {
             let pos = start
                 .checked_add(reader.consumed())
                 .ok_or(DcdIndexError::InvalidOffset)?;
             match reader.next() {
                 Some(frame) => {
-                    frame?;
+                    let frame = frame?;
+                    if fixed && fixed_reference.is_none() {
+                        fixed_reference = Some(frame.positions);
+                    }
                     offsets.push(pos);
                 }
                 None => break,
@@ -77,6 +85,7 @@ impl DcdIndex {
             header,
             header_metadata,
             offsets,
+            fixed_reference,
             end,
             max_atoms,
             max_frames,
@@ -110,6 +119,11 @@ impl DcdIndex {
             .ok_or(DcdIndexError::InvalidOffset)?;
         let source = Cursor::new(&self.header).chain(input.take(len));
         let mut reader = DcdReader::new(source, total, self.max_atoms, self.max_frames)?;
+        if index > 0
+            && let Some(reference) = &self.fixed_reference
+        {
+            reader.use_fixed_reference(reference)?;
+        }
         let frame = reader.next().ok_or(DcdIndexError::SourceChanged)??;
         if reader.consumed() != total {
             return Err(DcdIndexError::SourceChanged);

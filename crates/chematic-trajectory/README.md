@@ -40,8 +40,9 @@ coordinate quantization is inherent. The newer large-system magic is not
 supported. Errors terminate iteration.
 
 `DcdReader` reads DCD trajectories with 32- or 64-bit Fortran record markers
-and explicit limits. It supports either byte order, rejects fixed atoms and
-four-dimensional coordinates, and preserves unit-cell values as stored. DCD
+and explicit limits. It supports either byte order and fixed-atom trajectories, rejects
+four-dimensional coordinates, and preserves unit-cell values as stored.
+Fixed-atom streaming and indexing retain the first frame as a reference. DCD
 cell encodings differ between writers, so select the source convention explicitly
 when known. The optional `Auto` convention is a heuristic and can misclassify
 ambiguous values. DCD time units are not inferred.
