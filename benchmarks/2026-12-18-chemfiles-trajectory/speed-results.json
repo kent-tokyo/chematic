@@ -1,0 +1,179 @@
+{
+  "environment": {
+    "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "chematic": "1.3.9",
+    "chemfiles": "0.10.4",
+    "numpy": "2.5.3"
+  },
+  "results": [
+    {
+      "format": "dcd",
+      "filename": "test_hoomdxml.dcd",
+      "bytes": 1665156,
+      "sha256": "d50417a747f58096da54ad978c3ea13271393a6dcd126c140d520ed2168faedc",
+      "runs": [
+        {
+          "arm": "chematic",
+          "seconds": 0.044130499998573214,
+          "frames": 21,
+          "atoms": 6600,
+          "sample_coordinate_sum": -61.158969305455685
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.00966537500062259,
+          "frames": 21,
+          "atoms": 6600,
+          "sample_coordinate_sum": -61.158969305455685
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.00987945799715817,
+          "frames": 21,
+          "atoms": 6600,
+          "sample_coordinate_sum": -61.158969305455685
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.04501845900085755,
+          "frames": 21,
+          "atoms": 6600,
+          "sample_coordinate_sum": -61.158969305455685
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.04478945799928624,
+          "frames": 21,
+          "atoms": 6600,
+          "sample_coordinate_sum": -61.158969305455685
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.009885749997920357,
+          "frames": 21,
+          "atoms": 6600,
+          "sample_coordinate_sum": -61.158969305455685
+        }
+      ],
+      "max_position_error_angstrom": 0.0,
+      "sample_coordinate_sum_difference": 0.0,
+      "median_seconds": {
+        "chematic": 0.04478945799928624,
+        "chemfiles": 0.00987945799715817
+      }
+    },
+    {
+      "format": "xtc",
+      "filename": "tip3p_300K_1ATM.xtc",
+      "bytes": 1126384,
+      "sha256": "7d98d042e0a2941e2513a2d9a48670e16f83f86aa66482f48a5d3874389a69e2",
+      "runs": [
+        {
+          "arm": "chematic",
+          "seconds": 0.1349324170005275,
+          "frames": 401,
+          "atoms": 774,
+          "sample_coordinate_sum": 24968.7
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.03207449999899836,
+          "frames": 401,
+          "atoms": 774,
+          "sample_coordinate_sum": 24968.70119538973
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.03255637500114972,
+          "frames": 401,
+          "atoms": 774,
+          "sample_coordinate_sum": 24968.70119538973
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.1337064580002334,
+          "frames": 401,
+          "atoms": 774,
+          "sample_coordinate_sum": 24968.7
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.13688600000023143,
+          "frames": 401,
+          "atoms": 774,
+          "sample_coordinate_sum": 24968.7
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.031893583000055514,
+          "frames": 401,
+          "atoms": 774,
+          "sample_coordinate_sum": 24968.70119538973
+        }
+      ],
+      "max_position_error_angstrom": 2.079010009481408e-06,
+      "sample_coordinate_sum_difference": 0.0011953897301282268,
+      "median_seconds": {
+        "chematic": 0.1349324170005275,
+        "chemfiles": 0.03207449999899836
+      }
+    },
+    {
+      "format": "trr",
+      "filename": "ubiquitin.trr",
+      "bytes": 1473000,
+      "sha256": "fb47c2855e67655558400b52197567bdf160c605ab780be962b2386cb7d91cb1",
+      "runs": [
+        {
+          "arm": "chematic",
+          "seconds": 0.04457820799871115,
+          "frames": 2,
+          "atoms": 20455,
+          "sample_coordinate_sum": 318.2185709476471
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.0026551249975454994,
+          "frames": 2,
+          "atoms": 20455,
+          "sample_coordinate_sum": 318.2185709476471
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.002489874997991137,
+          "frames": 2,
+          "atoms": 20455,
+          "sample_coordinate_sum": 318.2185709476471
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.04442304099939065,
+          "frames": 2,
+          "atoms": 20455,
+          "sample_coordinate_sum": 318.2185709476471
+        },
+        {
+          "arm": "chematic",
+          "seconds": 0.04427962499903515,
+          "frames": 2,
+          "atoms": 20455,
+          "sample_coordinate_sum": 318.2185709476471
+        },
+        {
+          "arm": "chemfiles",
+          "seconds": 0.0025706250016810372,
+          "frames": 2,
+          "atoms": 20455,
+          "sample_coordinate_sum": 318.2185709476471
+        }
+      ],
+      "max_position_error_angstrom": 0.0,
+      "sample_coordinate_sum_difference": 0.0,
+      "median_seconds": {
+        "chematic": 0.04442304099939065,
+        "chemfiles": 0.0025706250016810372
+      }
+    }
+  ]
+}
