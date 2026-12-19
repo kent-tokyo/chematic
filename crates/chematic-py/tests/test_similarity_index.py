@@ -1,4 +1,6 @@
 """Tests for SimilarityIndex (LSH-based approximate nearest neighbor search)."""
+import sys
+
 import pytest
 import chematic
 
@@ -299,12 +301,24 @@ def test_portable_lazy_smiles_survive_atomic_path_replacement(tmp_path):
     lazy = chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=3)
     replacement = tmp_path / "replacement"
     replacement.write_bytes(b"different file")
-    replacement.replace(path)
+    blocked = False
+    try:
+        replacement.replace(path)
+    except PermissionError:
+        if sys.platform != "win32":
+            raise
+        # MoveFileEx may refuse to replace an open destination on Windows.
+        # In that case the original handle and path must remain usable.
+        blocked = True
     assert [lazy.get_smiles(i) for i in range(3)] == rows
     out = tmp_path / "copy.cidx"
     lazy.save_snapshot(out, portable=True)
     loaded = chematic.PreparedFingerprintIndex.load_snapshot(out, max_entries=3)
     assert [loaded.get_smiles(i) for i in range(3)] == rows
+    if blocked:
+        del lazy
+        replacement.replace(path)
+        assert path.read_bytes() == b"different file"
 
 @pytest.mark.parametrize("mutation", ["metadata", "fingerprint", "truncate", "append"])
 def test_portable_snapshot_rejects_core_corruption(tmp_path, mutation):
