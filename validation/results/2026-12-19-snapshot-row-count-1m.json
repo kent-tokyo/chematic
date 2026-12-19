@@ -1,0 +1,26 @@
+{
+  "metadata_bytes": 6889112,
+  "accepted_rows": 1000000,
+  "results": [
+    {
+      "method": "full-json",
+      "input_rows": 1000000,
+      "elapsed_s": 0.29529791599998134,
+      "traced_peak_bytes": 43333168
+    },
+    {
+      "method": "validated-count",
+      "input_rows": 1000000,
+      "elapsed_s": 0.0017532500023662578,
+      "traced_peak_bytes": 1270
+    }
+  ],
+  "runs": 1,
+  "snapshot_sha256": "8d6119a322c904a4d337b64ef16fc36a1e3c23768054aa3c41c4bb4e2d94f8a2",
+  "host": {
+    "cpu": "Apple M4",
+    "platform": "macOS 27.2.1",
+    "python": "3.13.6"
+  },
+  "note": "Single measurement, excludes preallocated metadata, native validation, total process RSS and disk IO."
+}

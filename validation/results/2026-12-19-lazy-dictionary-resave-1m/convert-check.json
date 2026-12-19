@@ -1,0 +1,1 @@
+{"rows": 1000000, "output_bytes": 140029362, "output_sha256": "dc16ec338253592267d35bba29c440ab56224f7a040de88d88907bda76100aac", "failed_rows": 0, "elapsed_s": 7.274227083002188, "peak_rss_raw": 567541760, "peak_rss_units": "bytes on macOS, KiB on Linux"}

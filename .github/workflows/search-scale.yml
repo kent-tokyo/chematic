@@ -26,9 +26,10 @@ concurrency:
 
 env:
   PUBCHEM_URL: https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/CID-SMILES.gz
-  # Queries come from rows after this line for both sizes.
-  QUERY_START: '10000000'
-  PREFIX_LINES: '10050000'
+  # Keep one query cohort for both sizes. Leave room for rejected SMILES
+  # while selecting the ten million readable database rows.
+  QUERY_START: '10100000'
+  PREFIX_LINES: '10150000'
 
 jobs:
   scale:

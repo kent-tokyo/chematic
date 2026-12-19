@@ -1638,6 +1638,12 @@ class Mol:
         """
         ...
 
+    def to_cdxml(
+        self, coords: list[list[float]] | None = None, *, preserve_wedges: bool = False
+    ) -> str:
+        """Write CDXML; preserve_wedges requires the original Y-down coordinates."""
+        ...
+
     def to_mol_block(self, strict: bool = False) -> str:
         """Serialize to MDL MOL V2000 format with 2D coordinates.
 
@@ -6790,7 +6796,11 @@ class PreparedFingerprintIndex:
         smiles: Iterable[str], fp: str = "ecfp4", *, population_sorted: bool = True,
         threads: int = 1,
     ) -> PreparedFingerprintIndex: ...
-    def save_snapshot(self, path: _FileSystemPath, *, max_metadata_bytes: int = 268_435_456) -> None: ...
+    def save_snapshot(self, path: _FileSystemPath, *, max_metadata_bytes: int = 268_435_456, portable: bool = False, deduplicate_smiles: bool = False) -> None: ...
+    @staticmethod
+    def migrate_legacy_snapshot(source: _FileSystemPath, destination: _FileSystemPath, *, max_entries: int, max_metadata_bytes: int = 268_435_456) -> str: ...
+    @staticmethod
+    def inspect_snapshot(path: _FileSystemPath, *, max_metadata_bytes: int = 268_435_456) -> dict[str, object]: ...
     @staticmethod
     def load_snapshot(path: _FileSystemPath, *, max_entries: int, max_metadata_bytes: int = 268_435_456) -> PreparedFingerprintIndex: ...
     def search(self, query: str, k: int = 10) -> list[tuple[int, float]]: ...
@@ -8272,12 +8282,14 @@ def convert_checked(
     perceive_bonds: bool = True,
     bond_tolerance: Optional[float] = None,
     pdb_explicit_connectivity: bool = False,
+    check_input_stereo: bool = False,
 ) -> dict[str, Any]:
     """Convert and check every record: write it alone, read it back, compare.
 
     The result has ``accepted``, ``rejected``, ``output`` (accepted records;
     ``bytes`` for CDX) and ``records`` (``index``, ``title``, ``accepted``,
-    ``output``, ``diff``, ``fields``, ``error``).
+    ``output``, ``diff``, ``fields``, ``error``). ``check_input_stereo``
+    additionally checks for unresolved source MOL/SDF 2D stereo diagnostics.
     """
     ...
 

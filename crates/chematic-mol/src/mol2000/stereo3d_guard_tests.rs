@@ -100,23 +100,25 @@ fn compare(mol: &Molecule, coords: &Coords3D) {
     let mut actual = mol.clone();
     frozen_perceive_tetrahedral_from_3d(&mut expected, coords);
     perceive_tetrahedral_from_3d(&mut actual, coords);
-    // The intentional CTAB extension permits P=N as one tetrahedral slot.
-    // Remove only newly recovered imino-P tags before comparing with the
-    // frozen baseline; every other atom and graph field must still match.
-    let added_imino_phosphorus: Vec<_> = actual
+    // Remove only the two intentional phosphorus additions before comparing
+    // all other atom and graph fields with the frozen baseline.
+    let added_phosphorus: Vec<_> = actual
         .atoms()
         .filter(|(idx, atom)| {
             atom.element == Element::P
                 && atom.chirality.is_tetrahedral()
                 && expected.atom(*idx).chirality == Chirality::None
-                && actual.neighbors(*idx).any(|(neighbor, bond)| {
+                && (actual.neighbors(*idx).any(|(neighbor, bond)| {
                     actual.atom(neighbor).element == Element::N
                         && actual.bond(bond).order == BondOrder::Double
+                }) || {
+                    let neighbors: Vec<_> = actual.neighbors(*idx).map(|(n, _)| n).collect();
+                    phosphine_lone_pair_3d_candidate(&actual, *idx, &neighbors)
                 })
         })
         .map(|(idx, _)| idx)
         .collect();
-    for idx in added_imino_phosphorus {
+    for idx in added_phosphorus {
         actual.set_chirality(idx, Chirality::None);
         actual.clear_stereo_neighbor_order(idx);
     }
@@ -124,7 +126,7 @@ fn compare(mol: &Molecule, coords: &Coords3D) {
 }
 
 #[test]
-fn only_imino_phosphorus_additions_change_pinned_14072_graphs() {
+fn only_supported_phosphorus_additions_change_pinned_14072_graphs() {
     let corpora = [
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
@@ -171,6 +173,26 @@ fn all_five_vertex_graphs_and_reflections_keep_original_assignments() {
 }
 
 #[test]
+fn phosphine_candidate_requires_distinct_neutral_single_bonded_ligands() {
+    for (smiles, expected) in [
+        ("P(C)(F)Cl", true),
+        ("P(C)(C)F", false),
+        ("[P+](C)(F)Cl", false),
+        ("P(C)(F)=O", false),
+        ("P(C)(F)(Cl)Br", false),
+    ] {
+        let mol = chematic_smiles::parse_template(smiles).unwrap();
+        let (idx, _) = mol.atoms().find(|(_, a)| a.element == Element::P).unwrap();
+        let neighbors: Vec<_> = mol.neighbors(idx).map(|(n, _)| n).collect();
+        assert_eq!(
+            phosphine_lone_pair_3d_candidate(&mol, idx, &neighbors),
+            expected,
+            "{smiles}"
+        );
+    }
+}
+
+#[test]
 fn candidate_boundaries_lone_pairs_rings_and_existing_stereo_are_preserved() {
     for smiles in [
         "C",
@@ -189,6 +211,10 @@ fn candidate_boundaries_lone_pairs_rings_and_existing_stereo_are_preserved() {
         "CS(=O)CC",
         "C[Se+](F)Cl",
         "CP(=O)(O)CC",
+        "P(C)(C)C",
+        "P(C)(F)Cl",
+        "[P+](C)(F)Cl",
+        "P(C)(F)=O",
         "[Pt@SP1](Cl)(Br)(I)F",
         "[P](F)(Cl)(Br)(I)N",
         "[Fe](C)(N)(O)(F)(Cl)Br",

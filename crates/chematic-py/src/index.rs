@@ -1,7 +1,11 @@
 mod compact_strings;
+mod dedup_smiles;
 mod index_snapshot;
+mod lazy_smiles;
+mod mapped_scan;
 
 use compact_strings::CompactStrings;
+use lazy_smiles::SmilesStorage;
 
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -208,7 +212,7 @@ fn prepare_block(
 pub struct PyPreparedFingerprintIndex {
     inner: PreparedIndexStorage,
     original_indices: Vec<usize>,
-    smiles: CompactStrings,
+    smiles: SmilesStorage,
     failed_indices: Vec<usize>,
 }
 
@@ -304,20 +308,39 @@ impl PyPreparedFingerprintIndex {
         Ok(Self {
             inner,
             original_indices,
-            smiles: valid_smiles,
+            smiles: SmilesStorage::Ready(valid_smiles),
             failed_indices,
         })
     }
 
     /// Save the index and its original input mapping to one checksummed file.
-    #[pyo3(signature = (path, *, max_metadata_bytes = 268_435_456))]
+    /// Set portable=True to use compressed fingerprints and separate SMILES.
+    /// SMILES are verified and loaded on first access after restoration.
+    /// With portable=True, deduplicate_smiles=True stores repeated SMILES in
+    /// a dictionary-based CHPYIDX3 envelope; older readers cannot open it.
+    #[pyo3(signature = (path, *, max_metadata_bytes = 268_435_456, portable = false, deduplicate_smiles = false))]
     fn save_snapshot(
         &self,
         py: Python<'_>,
         #[pyo3(from_py_with=crate::filesystem::path)] path: std::path::PathBuf,
         max_metadata_bytes: usize,
+        portable: bool,
+        deduplicate_smiles: bool,
     ) -> PyResult<()> {
-        py.detach(|| index_snapshot::save(self, &path, max_metadata_bytes))
+        if deduplicate_smiles && !portable {
+            return Err(PyValueError::new_err(
+                "deduplicate_smiles requires portable=True",
+            ));
+        }
+        py.detach(|| {
+            index_snapshot::save(
+                self,
+                &path,
+                max_metadata_bytes,
+                portable,
+                deduplicate_smiles,
+            )
+        })
     }
 
     /// Load a snapshot without parsing molecules or recomputing fingerprints.
@@ -330,6 +353,54 @@ impl PyPreparedFingerprintIndex {
         max_metadata_bytes: usize,
     ) -> PyResult<Self> {
         py.detach(|| index_snapshot::load(&path, max_entries, max_metadata_bytes))
+    }
+
+    /// Inspect declared snapshot metadata without validating file checksums.
+    /// A compatible header does not guarantee that loading will succeed.
+    #[staticmethod]
+    #[pyo3(signature = (path, *, max_metadata_bytes = 268_435_456))]
+    fn inspect_snapshot<'py>(
+        py: Python<'py>,
+        #[pyo3(from_py_with=crate::filesystem::path)] path: std::path::PathBuf,
+        max_metadata_bytes: usize,
+    ) -> PyResult<Bound<'py, pyo3::types::PyDict>> {
+        let (envelope, header) =
+            py.detach(|| index_snapshot::inspect(&path, max_metadata_bytes))?;
+        let profile = match header.profile {
+            chematic_fp::FpType::Ecfp4 => "ecfp4",
+            chematic_fp::FpType::Ecfp6 => "ecfp6",
+            chematic_fp::FpType::Ecfp4Chiral => "ecfp4_chiral",
+            chematic_fp::FpType::Fcfp4 => "fcfp4",
+            chematic_fp::FpType::Maccs => "maccs",
+            chematic_fp::FpType::TopoPath => "topo_path",
+            chematic_fp::FpType::RdkitEcfp4 => "rdkit_ecfp4",
+        };
+        let result = pyo3::types::PyDict::new(py);
+        result.set_item("envelope_version", envelope)?;
+        result.set_item("fingerprint_format_version", header.format_version)?;
+        result.set_item("producer_version", header.producer_version)?;
+        result.set_item("fingerprint_profile", profile)?;
+        result.set_item("algorithm_epoch", header.algorithm_epoch)?;
+        result.set_item("entries", header.entries)?;
+        result.set_item("version_compatible", header.version_compatible)?;
+        result.set_item("checksum_verified", false)?;
+        Ok(result)
+    }
+
+    /// Recompute and compare all fingerprints before migrating an old Python snapshot.
+    /// The destination must not exist. Returns the source producer version.
+    #[staticmethod]
+    #[pyo3(signature = (source, destination, *, max_entries, max_metadata_bytes = 268_435_456))]
+    fn migrate_legacy_snapshot(
+        py: Python<'_>,
+        #[pyo3(from_py_with=crate::filesystem::path)] source: std::path::PathBuf,
+        #[pyo3(from_py_with=crate::filesystem::path)] destination: std::path::PathBuf,
+        max_entries: usize,
+        max_metadata_bytes: usize,
+    ) -> PyResult<String> {
+        py.detach(|| {
+            index_snapshot::migrate_legacy(&source, &destination, max_entries, max_metadata_bytes)
+        })
     }
 
     /// Search the prepared database and return ``(original_index, score)``.
@@ -461,7 +532,7 @@ impl PyPreparedFingerprintIndex {
     /// Return the valid SMILES stored by the index, in compact index order.
     fn get_smiles(&self, index: usize) -> PyResult<&str> {
         self.smiles
-            .get(index)
+            .get(index)?
             .ok_or_else(|| PyValueError::new_err(format!("index {index} out of range")))
     }
 
@@ -487,5 +558,6 @@ impl PyPreparedFingerprintIndex {
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PySimilarityIndex>()?;
     m.add_class::<PyPreparedFingerprintIndex>()?;
+    mapped_scan::register(m)?;
     Ok(())
 }

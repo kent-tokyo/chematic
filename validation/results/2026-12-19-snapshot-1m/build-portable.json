@@ -1,0 +1,13 @@
+{
+ "arm": "chematic",
+ "rows": 1000000,
+ "index_s": 4.396303375000571,
+ "failed_rows": 0,
+ "save_s": 0.8252771669976937,
+ "file_bytes": 135054951,
+ "version": "1.3.9",
+ "build_threads": 4,
+ "portable": true,
+ "build_s": 5.227673208999477,
+ "peak_rss_kib": 574912
+}

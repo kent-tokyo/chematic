@@ -1,0 +1,101 @@
+{
+ "queries": [
+  {
+   "set": "inside",
+   "db_position": 0,
+   "smiles": "CC(=O)OC(CC(=O)[O-])C[N+](C)(C)C"
+  },
+  {
+   "set": "inside",
+   "db_position": 1111111,
+   "smiles": "CN(C)C1=CC=C(C=C1)/C=C\\2/C(=O)N(C(=O)S2)C3=CC(=CC=C3)Cl"
+  },
+  {
+   "set": "inside",
+   "db_position": 2222222,
+   "smiles": "CC(C)N(C1=CC=CC=C1)C(=O)CN2C(=O)C(=O)N(C2=O)C3CCCC3"
+  },
+  {
+   "set": "inside",
+   "db_position": 3333333,
+   "smiles": "CCOC1=C(C=C(C=C1)C=NNC(=O)CN2CCN(CC2)CC3=CC=C(C=C3)C)OC"
+  },
+  {
+   "set": "inside",
+   "db_position": 4444444,
+   "smiles": "CCOC1=CC=CC(=C1)C(=O)NNC(=O)COC2=CC=C(C=C2)C3=CC=CC=C3"
+  },
+  {
+   "set": "inside",
+   "db_position": 5555555,
+   "smiles": "CC(=O)N(CC1=CC=C(C=C1)Cl)[C@@H]2CC(=C[C@@H]([C@H]2O)OC3=C(C=C(C=C3I)CO)OC)C(=O)NCCO"
+  },
+  {
+   "set": "inside",
+   "db_position": 6666666,
+   "smiles": "CC(C)NC(=O)N(CC1CC1)CC2=C(C=CC(=C2)NC(=O)C3CCC3)N(C)C"
+  },
+  {
+   "set": "inside",
+   "db_position": 7777777,
+   "smiles": "C[C@@H](C1=CC(=C(C=C1Cl)Cl)F)NC(=O)CC2=CNC3=CC=CC=C32"
+  },
+  {
+   "set": "inside",
+   "db_position": 8888888,
+   "smiles": "CN1CCN(CC1)CC2C(SC3=CC=CC=C3NC2=O)C4=CC=CC=C4.Cl"
+  },
+  {
+   "set": "inside",
+   "db_position": 9999999,
+   "smiles": "C1CCC2(CC1)CC(=O)C(C(=O)C2)C(=O)NC3=CC(=C(C=C3)Cl)Cl"
+  },
+  {
+   "set": "outside",
+   "smiles": "CN(CC1=CC=CO1)C(=N)C2=CC=C(C=C2)C3=NOC(C3)CNC(=O)C4=CC=C(S4)Cl"
+  },
+  {
+   "set": "outside",
+   "smiles": "CC(=O)NC1=CC=CC(=C1)C2CCN(CC2)CCCNC3=NC4=CC=CC=C4N3CC5=CC(=C(C=C5)F)F"
+  },
+  {
+   "set": "outside",
+   "smiles": "CC(C)(C)[Si](C)(C)O[C@H]1CC(OC1OCC2=CC(=C(C=C2[N+](=O)[O-])OC)OC)OCC3=CC(=C(C=C3[N+](=O)[O-])OC)OC"
+  },
+  {
+   "set": "outside",
+   "smiles": "CC(C)(C)OC(=O)N1C=C(N=C1)CO"
+  },
+  {
+   "set": "outside",
+   "smiles": "C1C[C@H](N(C1)C(=O)CN[C@H]2CC[C@H](C2)CN3C=CC=N3)C#N"
+  },
+  {
+   "set": "outside",
+   "smiles": "CN1C2CCC1CC(C2)OC(=O)NC3=C(C=CC(=C3)F)C4=CSC=C4"
+  },
+  {
+   "set": "outside",
+   "smiles": "CC1=C(C=C(C=C1)F)C2=CN(C(=S)N2C3=CC=C(C=C3)Cl)CC4=CN=CC=C4"
+  },
+  {
+   "set": "outside",
+   "smiles": "C1CC(CCC1CCCCN=C(N)NC(=O)C2=C(N=C(C(=N2)Cl)N)N)OC(CO)CO"
+  },
+  {
+   "set": "outside",
+   "smiles": "C1CC(=C(C2=C1C=C(C=C2)OCC3=C(C=C(C=C3)C(F)(F)F)C(F)(F)F)Cl)CN4CC(C4)C(=O)O"
+  },
+  {
+   "set": "outside",
+   "smiles": "CC1=CC(=C(C(=C1)C)S(=O)(=O)N[C@@H](CNC(=O)CO[C@@H]2C[C@H](N(C2)C(=O)CC(C)CC(C)(C)C)CNC3=CC=CC=N3)C(=O)O)C"
+  }
+ ],
+ "meta": {
+  "db_rows": 10000000,
+  "rejected_before_quota": 215,
+  "prepare_s": 243.61586525000166,
+  "db_sha256": "ef45e7809848e6213f7e0db1403ba08cd4618229e7ee08fb23416e48c8f8e290",
+  "fingerprints_stored": false
+ }
+}

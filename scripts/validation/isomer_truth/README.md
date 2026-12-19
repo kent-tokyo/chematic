@@ -17,3 +17,45 @@ Open Babel, CDK or chematic.
 Tests: `python -m unittest discover -s scripts/validation/isomer_truth/tests`
 (needs `networkx`). CDXML/CDX readers, the input generator and the tool
 adapters come next.
+
+For the pinned CIP Validation Suite files, `probe_cipvs.py SUITE_DIRECTORY`
+uses the installed chematic package to report selected original/permuted
+3D MOL→SMILES and MOL→CDXML cases as JSON lines. `--ids VS249 VS254` limits
+the selection. The suite loader verifies all three source-file hashes before
+grading; an unavailable generated input is reported as `excluded_input`.
+
+On the 1.3.9 follow-up branch, the original VS249 drawing now grades correct
+for both MOL→SMILES and MOL→CDXML. When fresh wedge selection cannot express
+every centre on the input layout, the Python format bridge can retain the
+original 2D coordinates and wedges, subject to a chematic canonical-SMILES
+round-trip check. This check alone does not independently establish stereo
+equivalence; the pinned referee grades the VS249 output separately. Its
+permuted 2D drawing is excluded by the input generator. In the generated VS254
+2D drawings, the MOL reader reports degenerate geometry at two centers and
+the referee grades MOL→SMILES as stereo loss. MOL→CDXML now retains the source
+coordinates and wedges and grades correct in both generated atom orders; this
+does not establish that the ambiguous stereochemistry was inferred. VS254's input contains nearly
+overlapping projected branches, so assigning stereo solely to remove the
+diagnostic needs separate evidence. The local-parity reader also rejects
+nearly same-direction flat bonds instead of treating them as the opposite-
+direction T-shaped convention; both atom orders are regression fixtures.
+These observations are limited to the
+generated suite drawings and do not establish a general failure rate.
+
+`sample_cipvs_3d.py` also accepts `--native-converter PATH` for 3D MOL-to-SMILES
+checks against a directly built Rust reader and writer. Build the probe with
+`cargo build -p chematic-mol --example cipvs_mol_to_smiles` and pass
+`target/debug/examples/cipvs_mol_to_smiles` as the path. This tests that native
+path rather than the Python `convert_format` binding; report comparisons across
+those paths as such. The probe exits with an error when MOL parsing fails.
+
+`scan_cipvs_phosphines.py SUITE_DIRECTORY` screens generated 3D inputs for a
+broad neutral trivalent phosphorus topology. It does not decide whether the
+ligands are distinct or assign stereochemistry, and it reports exclusions.
+Its atom indices use the referee's H-folded model.
+
+The optional `scan_sdf_phosphines.py SDF...` screen uses RDKit to report a
+broad phosphorus topology and input hashes for SDF files; it does not assess
+stereochemical correctness. Inputs must remain stable while the separate hash
+and parser reads occur. Its RDKit-dependent unit test is skipped if RDKit is
+not installed; the referee itself remains toolkit-free.

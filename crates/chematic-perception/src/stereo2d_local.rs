@@ -550,6 +550,14 @@ fn tetrahedral_3_implicit_h(
             && second_len_sq > VOLUME_EPS
             && cross * cross <= T_SHAPE_SINE_SQ_EPS * first_len_sq * second_len_sq
         {
+            // The CT-file T convention requires the flat bonds to point in
+            // opposite directions. Near-overlapping bonds have no reliable
+            // angular order; reflecting the drawing can otherwise reverse a
+            // guessed configuration while leaving the topology unchanged.
+            let dot = first_dx.mul_add(second_dx, first_dy * second_dy);
+            if dot >= 0.0 {
+                return Err(StereoRejectionReason::DegenerateGeometry);
+            }
             let opposite_z = -adjusted[wedge].z;
             adjusted[flat[0]].z = opposite_z;
             adjusted[flat[1]].z = opposite_z;
@@ -663,6 +671,38 @@ mod tests {
     /// P1-A0 diagnosis fixtures) so no accidental coplanarity sneaks in.
     fn quad_positions() -> [(f64, f64); 4] {
         [(-1.0, 0.4), (0.9, 0.7), (-0.5, -1.1), (0.8, -0.6)]
+    }
+
+    #[test]
+    fn overlapping_flat_bonds_do_not_imply_t_shaped_stereo() {
+        let mut b = MoleculeBuilder::new();
+        let c = b.add_atom(Atom::new(Element::C));
+        let f = b.add_atom(Atom::new(Element::F));
+        let cl = b.add_atom(Atom::new(Element::CL));
+        let br = b.add_atom(Atom::new(Element::BR));
+        b.add_bond(c, f, BondOrder::Up).unwrap();
+        b.add_bond(c, cl, BondOrder::Single).unwrap();
+        b.add_bond(c, br, BondOrder::Single).unwrap();
+        let mol = b.build();
+        for scale in [0.1, 1.0, 10.0] {
+            for y in [-0.005, 0.005] {
+                let coords = [
+                    (0.0, 0.0),
+                    (0.0, scale),
+                    (scale, 0.0),
+                    (1.1 * scale, y * scale),
+                ];
+                assert!(matches!(
+                    classify_local_parity_with(&mol, &coords, c, false, false),
+                    ParityOutcome::Rejected(StereoRejectionReason::DegenerateGeometry)
+                ));
+            }
+        }
+        // The established T shorthand has flat bonds in opposite directions.
+        let opposite = [(0.0, 0.0), (0.0, 1.0), (1.0, 0.0), (-1.0, 0.0)];
+        assert!(local_parity_from_wedges(&mol, &opposite, c).is_some());
+        let separated = [(0.0, 0.0), (0.0, 1.0), (1.0, 0.0), (1.0, 0.04)];
+        assert!(local_parity_from_wedges(&mol, &separated, c).is_some());
     }
 
     fn chfclbr(wedge_on_first: bool) -> (Molecule, Vec<(f64, f64)>, AtomIdx) {

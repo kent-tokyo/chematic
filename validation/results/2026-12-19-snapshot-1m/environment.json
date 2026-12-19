@@ -1,0 +1,43 @@
+{
+  "host": {
+    "cpu": "Apple M4",
+    "cpu_cores": 10,
+    "memory_bytes": 17179869184,
+    "macos": "27.2.1",
+    "python": "3.13.6",
+    "numpy": "2.5.3",
+    "rdkit": "2025.09.3",
+    "fpsim2": "0.7.5"
+  },
+  "source": {
+    "url": "https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/CID-SMILES.gz",
+    "last_modified": "2026-12-16T20:44:04Z",
+    "source_rows": 10050000,
+    "smiles_sha256": "7b52b7980ebc8764246489b8b40d5f88526376cdc5acbbce12089cdb8a5e2b47",
+    "raw_prefix_sha256": "d4bf2bee2f24cc7aa03440a9c45dd53fab58cc702ed4c9beeb7a522d88bac2c2"
+  },
+  "database": {
+    "rows": 1000000,
+    "rejected_before_quota": 30,
+    "sha256": "c2ef7a75450129fb2620d1764a6e4c10c098dc3979aa13ce9274a02e565c124a",
+    "queries": 20,
+    "query_definition": "10 inside first 1M; 10 from after raw row 10M with stride 1000"
+  },
+  "wheels": {
+    "public_1.3.9_sha256": "db13e726df111b1a2e435906a6399463c3772ee71e653f685265293ceddf01ab",
+    "pre_buffer_candidate_sha256": "7f08bdb398fbdc49fd5da251cca091acf79322d9de3afa51d3356986857f4ef7",
+    "buffered_candidate_sha256": "d59532dda32c8f0c52c2de239564927a6b8224aa3f5e929538f65240816ed44d",
+    "buffered_source_commit": "579244a67ecd57961af10feeb1dca5741b0558b5",
+    "buffered_source_patch_sha256": "7ca2137c3e29f6d54d10b9ed06113c72448460ecce0d89c59e58374b21ec1425",
+    "final_candidate_sha256": "64c5812489fc1ed36e2b3a050730a40127bc772fcd0459f58290aca2a011b9c8",
+    "final_source_commit": "579244a67ecd57961af10feeb1dca5741b0558b5",
+    "final_source_patch_sha256": "1f52f634ed957addbed355eb78858eff414dfb13e1a20e83a85bab5141371d25"
+  },
+  "cache": "OS page cache was not dropped; all load and query timings are cache-warm observations",
+  "notes": [
+    "Search is single-threaded.",
+    "Both chematic indexes built with four threads; FPSim2 build used one.",
+    "FPSim2 build ran concurrently with a Rust build, so build times are not directly comparable.",
+    "Reported full-search peak RSS includes the reference data and result grading."
+  ]
+}
