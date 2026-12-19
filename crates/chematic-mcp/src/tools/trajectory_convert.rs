@@ -217,6 +217,34 @@ mod tests {
     }
 
     #[test]
+    fn header_only_dcd_is_reported_as_empty_trajectory() {
+        let frame = Frame {
+            positions: vec![[1.0, 2.0, 3.0]],
+            velocities: None,
+            forces: None,
+            cell: None,
+            time_ps: None,
+            step: None,
+        };
+        let mut data = write_frames(
+            &[frame],
+            TrajectoryFormat::Dcd,
+            &TrajectoryWriteSettings::default(),
+            &TrajectoryLimits::default(),
+        )
+        .unwrap();
+        data.truncate(196);
+        assert!(matches!(
+            run(&json!({"data_base64": STANDARD.encode(data),
+            "input_format": "dcd", "output_format": "trr"})),
+            Err(ToolCallError::Domain {
+                code: "EMPTY_TRAJECTORY",
+                ..
+            })
+        ));
+    }
+
+    #[test]
     fn converts_frames_and_reports_metadata_loss() {
         let frames = vec![Frame {
             positions: vec![[1.0, 2.0, 3.0], [2.0, 3.0, 4.0]],

@@ -1053,6 +1053,43 @@ mod tests {
     use super::*;
     use chematic_smiles::parse;
 
+    #[test]
+    fn planar_boron_seed_and_degenerate_centroids_have_finite_directions() {
+        let mol = parse("B(F)(F)F").unwrap();
+        let mut coords = Coords3D::new_zeroed(mol.atom_count());
+        let mut placed = vec![false; mol.atom_count()];
+        assert_eq!(centroid_of_placed_xy(&coords, &placed), None);
+        assert_eq!(
+            direction_away_from_centroid_xy(Point3::zero(), &coords, &placed),
+            (1.0, 0.0)
+        );
+        placed[0] = true;
+        assert_eq!(
+            direction_away_from_centroid_xy(Point3::zero(), &coords, &placed),
+            (1.0, 0.0)
+        );
+        let atom_systems = HashMap::new();
+        let mut worklist = VecDeque::new();
+        dfs_place_connectivity_ordered(
+            &mol,
+            AtomIdx(0),
+            &mut placed,
+            &mut coords,
+            &[],
+            &atom_systems,
+            &mut [],
+            &mut worklist,
+        );
+        assert!(placed.iter().all(|&value| value));
+        for index in 1..mol.atom_count() {
+            let point = coords.get(AtomIdx(index as u32));
+            assert!(point.x.is_finite() && point.y.is_finite());
+            assert!(point.z.abs() < 1e-12);
+            assert!(point.distance(&Point3::zero()) > 1.0);
+        }
+        assert!(min_pairwise_distance(&coords, mol.atom_count()) > 1.0);
+    }
+
     // Acceptance oracle for every fixture below: the RFC's own measured
     // worst-bonded-pair-distance table (docs/rfcs/
     // dg_connectivity_ordered_placement_rfc.md §2), cross-checked against
