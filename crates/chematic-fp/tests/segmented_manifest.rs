@@ -248,3 +248,36 @@ fn selected_segment_search_rejects_invalid_selection_and_manifest_limits() {
         scan_manifest_selection(&paths, &wrong, &[0], FpType::Ecfp4, &queries, opts(1)).is_err()
     );
 }
+
+#[test]
+fn manifest_keeps_each_profile_and_reports_missing_selected_files() {
+    use chematic_fp::disk_segmented::manifest::scan_manifest_selection;
+    let dir = tempfile::tempdir().unwrap();
+    let mol = chematic_smiles::parse("CCO").unwrap();
+    for (profile, expected) in [
+        (FpType::Ecfp4, "ecfp4"),
+        (FpType::Ecfp6, "ecfp6"),
+        (FpType::Ecfp4Chiral, "ecfp4_chiral"),
+        (FpType::Fcfp4, "fcfp4"),
+        (FpType::Maccs, "maccs"),
+        (FpType::TopoPath, "topo_path"),
+        (FpType::RdkitEcfp4, "rdkit_ecfp4"),
+    ] {
+        let path = dir.path().join(format!("{expected}.idx"));
+        let index = PreparedFingerprintIndex::try_new(std::slice::from_ref(&mol), profile).unwrap();
+        index
+            .write_portable_snapshot(std::fs::File::create(&path).unwrap())
+            .unwrap();
+        let paths = [path];
+        let manifest = build_segment_manifest(&paths, profile, 1, 1).unwrap();
+        assert_eq!(manifest.profile, expected);
+        let query = [BitVec2048::new()];
+        assert!(scan_manifest_selection(&paths, &manifest, &[0], profile, &query, opts(1)).is_ok());
+        std::fs::remove_file(&paths[0]).unwrap();
+        let error =
+            scan_manifest_selection(&paths, &manifest, &[0], profile, &query, opts(1)).unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
+        assert!(error.to_string().contains("segment 0"));
+        assert!(build_segment_manifest(&paths, profile, 1, 1).is_err());
+    }
+}
