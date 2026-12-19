@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import subprocess
 import time
 
 from referee import cdxml as RX
@@ -87,6 +88,8 @@ def grade_path(adapter, truth, inputs, src, dst):
     t0 = time.perf_counter()
     try:
         text = adapter.convert(fmt_in, inputs[src], dst)
+    except (TimeoutError, subprocess.TimeoutExpired):
+        return {"outcome": "timeout"}
     except Exception as exc:  # noqa: BLE001
         return {"outcome": "failed", "error": f"{type(exc).__name__}: {exc}"[:200]}
     dt = time.perf_counter() - t0

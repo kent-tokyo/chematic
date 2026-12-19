@@ -7,7 +7,16 @@
 //! [`PreparedFingerprintIndex`] is the reusable path for repeated queries: it
 //! computes the database fingerprints once and reuses them for every search.
 
-mod persistence;
+mod dynamic;
+pub use dynamic::{
+    DynamicFingerprintIndex, DynamicIndexError, DynamicIndexMemoryStats, DynamicSearchStats,
+};
+pub(crate) mod persistence;
+pub use persistence::{
+    LegacySnapshotReceipt, SnapshotHeader, certify_legacy_snapshot_against,
+    inspect_snapshot_header, migrate_legacy_snapshot, migrate_legacy_snapshot_against,
+    verify_legacy_snapshot_against,
+};
 
 use chematic_core::Molecule;
 
@@ -616,78 +625,118 @@ impl PopulationSortedFingerprintIndex {
         }
         let query_count = query_fp.popcount();
         if threshold == 1.0 {
-            // Each population bucket is built in insertion order, and the
-            // stable grouping preserves it. All exact scores tie, so the
-            // first k equal fingerprints are already the final ranking.
-            let start = self.offsets[query_count as usize];
-            let end = self.offsets[query_count as usize + 1];
-            let query_fold = (!self.parity_folds.is_empty()).then(|| query_fp.parity_fold_128());
-            return (start..end)
-                .filter(|&i| query_fold.is_none_or(|fold| self.parity_folds[i] == fold))
-                .filter(|&i| self.fingerprints[i] == *query_fp)
-                .take(k)
-                .map(|i| (self.original_indices[i], 1.0))
-                .collect();
+            return self.exact_fingerprint_hits(query_fp, query_count, k);
         }
         let (lo, hi) = population_bounds(query_count, threshold);
         let eligible = self.offsets[hi as usize + 1] - self.offsets[lo as usize];
         let use_heap = k <= 16 && eligible >= 4096;
-        let mut heap = std::collections::BinaryHeap::with_capacity(if use_heap { k } else { 0 });
+        let adaptive_heap = use_heap && threshold < 0.7;
+        let mut heap: std::collections::BinaryHeap<HeapHit> =
+            std::collections::BinaryHeap::with_capacity(if use_heap { k } else { 0 });
         let mut scores = Vec::new();
-        // Broad threshold searches can pass the screen too often to repay
-        // its extra reads. Keep their original full-scan path.
-        let query_fold =
-            (threshold >= 0.7 && !self.parity_folds.is_empty()).then(|| query_fp.parity_fold_128());
+        // For small top-k queries the current worst retained score can become
+        // much stricter than a low requested threshold. The parity bound can
+        // then eliminate candidates without reading their full fingerprints.
+        let query_fold = ((threshold >= 0.7 || adaptive_heap) && !self.parity_folds.is_empty())
+            .then(|| query_fp.parity_fold_128());
+        macro_rules! score_candidate {
+            ($index:expr, $population:expr, $minimum:expr) => {{
+                let intersection = query_fp.intersection_popcount(&self.fingerprints[$index]);
+                if intersection >= $minimum {
+                    let score = popcount_tanimoto(intersection, query_count, $population);
+                    if score >= threshold {
+                        let hit = (self.original_indices[$index], score);
+                        if use_heap {
+                            retain_top_hit(&mut heap, k, HeapHit(hit));
+                        } else {
+                            scores.push(hit);
+                        }
+                    }
+                }
+            }};
+        }
         for population in lo..=hi {
             // Compute the smallest passing intersection once per population,
             // using the same floating-point score as the final result.
             if self.offsets[population as usize] == self.offsets[population as usize + 1] {
                 continue;
             }
-            let min_intersection = min_passing_intersection(query_count, population, threshold);
+            let mut min_intersection = min_passing_intersection(query_count, population, threshold);
             if min_intersection > query_count.min(population) {
                 continue;
             }
             // |query XOR candidate| is the sum of their populations minus
             // twice their intersection. Use the same inclusive cutoff here.
-            let max_distance = query_count + population - 2 * min_intersection;
-            let population_fold = query_fold.filter(|_| max_distance < 128);
-            for i in self.offsets[population as usize]..self.offsets[population as usize + 1] {
-                if let Some(query_fold) = population_fold {
-                    let [a, b] = self.parity_folds[i];
-                    let lower_bound =
-                        (query_fold[0] ^ a).count_ones() + (query_fold[1] ^ b).count_ones();
-                    if lower_bound > max_distance {
+            let mut max_distance = query_count + population - 2 * min_intersection;
+            let range = self.offsets[population as usize]..self.offsets[population as usize + 1];
+            if !adaptive_heap {
+                // The cutoff is fixed for this bucket. Keep the parity choice
+                // outside the hot loop for high-threshold and all-hit queries.
+                let population_fold = query_fold.filter(|_| max_distance < 128);
+                for i in range {
+                    if self.fold_distance_exceeds(population_fold, i, max_distance) {
                         continue;
                     }
+                    score_candidate!(i, population, min_intersection);
                 }
-                let fp = &self.fingerprints[i];
-                let intersection = query_fp.intersection_popcount(fp);
-                if intersection < min_intersection {
-                    continue;
-                }
-                let score = popcount_tanimoto(intersection, query_count, population);
-                if score < threshold {
-                    continue;
-                }
-                let hit = (self.original_indices[i], score);
-                if use_heap {
-                    let hit = HeapHit(hit);
-                    if heap.len() < k {
-                        heap.push(hit);
-                    } else if hit < *heap.peek().expect("nonzero k") {
-                        *heap.peek_mut().expect("nonzero k") = hit;
+                continue;
+            }
+            for i in range {
+                // Refresh periodically rather than for each fingerprint. A
+                // stale bound is only weaker and never drops a valid result.
+                // Keep the cutoff inclusive so tied scores can replace a hit
+                // with a larger original ID.
+                if i % 64 == 0 && heap.len() == k {
+                    let cutoff = threshold.max(heap.peek().expect("full heap").0.1);
+                    min_intersection = min_passing_intersection(query_count, population, cutoff);
+                    if min_intersection > query_count.min(population) {
+                        break;
                     }
-                } else {
-                    scores.push(hit);
+                    max_distance = query_count + population - 2 * min_intersection;
                 }
+                let population_fold = query_fold.filter(|_| max_distance < 128);
+                if self.fold_distance_exceeds(population_fold, i, max_distance) {
+                    continue;
+                }
+                score_candidate!(i, population, min_intersection);
             }
         }
-        if use_heap {
-            scores = heap.into_iter().map(|hit| hit.0).collect();
-        }
+        scores.extend(heap.into_iter().map(|hit| hit.0));
         rank_top_k(&mut scores, k);
         scores
+    }
+
+    #[inline]
+    fn fold_distance_exceeds(
+        &self,
+        query_fold: Option<[u64; 2]>,
+        index: usize,
+        max_distance: u32,
+    ) -> bool {
+        query_fold.is_some_and(|[qa, qb]| {
+            let [ca, cb] = self.parity_folds[index];
+            (qa ^ ca).count_ones() + (qb ^ cb).count_ones() > max_distance
+        })
+    }
+
+    fn exact_fingerprint_hits(
+        &self,
+        query_fp: &BitVec2048,
+        query_count: u32,
+        k: usize,
+    ) -> Vec<(usize, f64)> {
+        // Each population bucket is built in insertion order, and the
+        // stable grouping preserves it. All exact scores tie, so the
+        // first k equal fingerprints are already the final ranking.
+        let start = self.offsets[query_count as usize];
+        let end = self.offsets[query_count as usize + 1];
+        let query_fold = (!self.parity_folds.is_empty()).then(|| query_fp.parity_fold_128());
+        (start..end)
+            .filter(|&i| query_fold.is_none_or(|fold| self.parity_folds[i] == fold))
+            .filter(|&i| self.fingerprints[i] == *query_fp)
+            .take(k)
+            .map(|i| (self.original_indices[i], 1.0))
+            .collect()
     }
 }
 
@@ -930,6 +979,15 @@ fn small_top_k(
 /// Keep the exact top-k set while avoiding a full sort of the candidate list.
 /// Both selection and final ordering use the public deterministic contract:
 /// similarity descending, then database index ascending.
+#[inline]
+fn retain_top_hit(heap: &mut std::collections::BinaryHeap<HeapHit>, k: usize, hit: HeapHit) {
+    if heap.len() < k {
+        heap.push(hit);
+    } else if hit < *heap.peek().expect("nonzero k") {
+        *heap.peek_mut().expect("nonzero k") = hit;
+    }
+}
+
 fn rank_top_k(scores: &mut Vec<(usize, f64)>, k: usize) {
     if scores.len() > k {
         scores.select_nth_unstable_by(k - 1, compare_rank);

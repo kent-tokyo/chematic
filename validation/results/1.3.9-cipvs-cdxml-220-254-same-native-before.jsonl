@@ -1,0 +1,70 @@
+{"id": "VS220", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS220", "order": "perm", "outcome": "excluded_input"}
+{"id": "VS221", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS221", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS222", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS222", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS223", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS223", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS224", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS224", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS225", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS225", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS226", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS226", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS227", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS227", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS228", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS228", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS229", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS229", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS230", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS230", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS231", "order": "orig", "outcome": "excluded_truth", "reason": "unit_not_in_referee_model"}
+{"id": "VS231", "order": "perm", "outcome": "excluded_truth", "reason": "unit_not_in_referee_model"}
+{"id": "VS232", "order": "orig", "outcome": "excluded_truth", "reason": "unit_not_in_referee_model"}
+{"id": "VS232", "order": "perm", "outcome": "excluded_truth", "reason": "unit_not_in_referee_model"}
+{"id": "VS233", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS233", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS234", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS234", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS235", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS235", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS236", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS236", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS237", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS237", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS238", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS238", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS239", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS239", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS240", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS240", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS241", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS241", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS242", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS242", "order": "perm", "outcome": "excluded_input"}
+{"id": "VS243", "order": "orig", "outcome": "excluded_truth", "reason": "unit_not_in_referee_model"}
+{"id": "VS243", "order": "perm", "outcome": "excluded_truth", "reason": "unit_not_in_referee_model"}
+{"id": "VS244", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS244", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS245", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS245", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS246", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS246", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS247", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS247", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS248", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS248", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS249", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS249", "order": "perm", "outcome": "excluded_input"}
+{"id": "VS250", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS250", "order": "perm", "outcome": "excluded_input"}
+{"id": "VS251", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS251", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS252", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS252", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS253", "order": "orig", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS253", "order": "perm", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS254", "order": "orig", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 2, "false_assignment": 0, "output": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<CDXML>\n<page>\n<fragment>\n<n id=\"1\" p=\"7.64352 0.3888\" Element=\"6\"/>\n<n id=\"2\" p=\"14.160960000000001 4.91136\" Element=\"6\"/>\n<n id=\"3\" p=\"7.44096 0.41759999999999997\" Element=\"6\"/>\n<n id=\"4\" p=\"-7.636799999999999 0.79296\" Element=\"6\"/>\n<n id=\"5\" p=\"-13.87776 5.65152\" Element=\"6\"/>\n<n id=\"6\" p=\"-7.436159999999999 0.76896\" Element=\"6\"/>\n<n id=\"7\" p=\"14.554559999999999 -14.815679999999999\" Element=\"17\" NumHydrogens=\"0\"/>\n<n id=\"8\" p=\"16.07808 22.035839999999997\" Element=\"17\" NumHydrogens=\"0\"/>\n<n id=\"9\" p=\"14.252159999999998 -14.82528\" Element=\"17\" NumHydrogens=\"0\"/>\n<n id=\"10\" p=\"-15.30336 -14.05344\" Element=\"17\" NumHydrogens=\"0\"/>\n<n id=\"11\" p=\"-14.867519999999999 22.85184\" Element=\"17\" NumHydrogens=\"0\"/>\n<n id=\"12\" p=\"-15.008639999999998 -14.12448\" Element=\"17\" NumHydrogens=\"0\"/>\n<b B=\"1\" E=\"2\" Order=\"1\"/>\n<b B=\"1\" E=\"6\" Order=\"1\"/>\n<b B=\"1\" E=\"7\" Order=\"1\" Display=\"WedgedHashBegin\"/>\n<b B=\"2\" E=\"3\" Order=\"1\"/>\n<b B=\"2\" E=\"8\" Order=\"1\"/>\n<b B=\"3\" E=\"4\" Order=\"1\"/>\n<b B=\"3\" E=\"9\" Order=\"1\" Display=\"WedgeBegin\"/>\n<b B=\"4\" E=\"5\" Order=\"1\"/>\n<b B=\"4\" E=\"10\" Order=\"1\" Display=\"WedgeBegin\"/>\n<b B=\"5\" E=\"6\" Order=\"1\"/>\n<b B=\"5\" E=\"11\" Order=\"1\"/>\n<b B=\"6\" E=\"12\" Order=\"1\" Display=\"WedgedHashBegin\"/>\n</fragment>\n</page>\n</CDXML>\n"}
+{"id": "VS254", "order": "perm", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 2, "false_assignment": 0, "output": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<CDXML>\n<page>\n<fragment>\n<n id=\"1\" p=\"7.44096 0.41759999999999997\" Element=\"6\"/>\n<n id=\"2\" p=\"-15.008639999999998 -14.12448\" Element=\"17\" NumHydrogens=\"0\"/>\n<n id=\"3\" p=\"-14.867519999999999 22.85184\" Element=\"17\" NumHydrogens=\"0\"/>\n<n id=\"4\" p=\"-7.436159999999999 0.76896\" Element=\"6\"/>\n<n id=\"5\" p=\"-15.30336 -14.05344\" Element=\"17\" NumHydrogens=\"0\"/>\n<n id=\"6\" p=\"16.07808 22.035839999999997\" Element=\"17\" NumHydrogens=\"0\"/>\n<n id=\"7\" p=\"-7.636799999999999 0.79296\" Element=\"6\"/>\n<n id=\"8\" p=\"14.160960000000001 4.91136\" Element=\"6\"/>\n<n id=\"9\" p=\"7.64352 0.3888\" Element=\"6\"/>\n<n id=\"10\" p=\"14.252159999999998 -14.82528\" Element=\"17\" NumHydrogens=\"0\"/>\n<n id=\"11\" p=\"14.554559999999999 -14.815679999999999\" Element=\"17\" NumHydrogens=\"0\"/>\n<n id=\"12\" p=\"-13.87776 5.65152\" Element=\"6\"/>\n<b B=\"1\" E=\"7\" Order=\"1\"/>\n<b B=\"1\" E=\"8\" Order=\"1\"/>\n<b B=\"1\" E=\"10\" Order=\"1\" Display=\"WedgeBegin\"/>\n<b B=\"4\" E=\"2\" Order=\"1\" Display=\"WedgedHashBegin\"/>\n<b B=\"12\" E=\"3\" Order=\"1\"/>\n<b B=\"4\" E=\"9\" Order=\"1\"/>\n<b B=\"4\" E=\"12\" Order=\"1\"/>\n<b B=\"7\" E=\"5\" Order=\"1\" Display=\"WedgeBegin\"/>\n<b B=\"8\" E=\"6\" Order=\"1\"/>\n<b B=\"7\" E=\"12\" Order=\"1\"/>\n<b B=\"8\" E=\"9\" Order=\"1\"/>\n<b B=\"9\" E=\"11\" Order=\"1\" Display=\"WedgedHashBegin\"/>\n</fragment>\n</page>\n</CDXML>\n"}

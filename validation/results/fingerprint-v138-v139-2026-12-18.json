@@ -1,0 +1,106 @@
+{
+  "comparison": "PyPI 1.3.8 wheel versus pristine v1.3.9 tag debug build",
+  "platform": "macOS arm64",
+  "python": "3.13.6",
+  "scope": "CHFPIDX1 fingerprint bytes in accepted input order. No cross-version compatibility guarantee beyond evaluated rows.",
+  "datasets": [
+    {
+      "description": "rdkit-js-browser-10k-v1.smi",
+      "input_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+      "rows": 10000,
+      "profiles": [
+        {
+          "bits_sha256": "233680cb5a9a4ac7c7ce8883c6b3030a9aaef301f69ff3a0415dc9706ecf8cf9",
+          "count": 10000,
+          "failed": [],
+          "profile": "ecfp4"
+        },
+        {
+          "bits_sha256": "f41fd7648ebacb52566aa8ada466cd7f93fc02df22789549d62bde86b0b5dcf1",
+          "count": 10000,
+          "failed": [],
+          "profile": "ecfp6"
+        },
+        {
+          "bits_sha256": "cdc4594229192a15b132a7e70b407d4e433d305dc93fe72a1984552e4ff16116",
+          "count": 10000,
+          "failed": [],
+          "profile": "ecfp4_chiral"
+        },
+        {
+          "bits_sha256": "a39a86464558b948adca3e69165918bce03a1fc57d78de0910e2e2257075a42d",
+          "count": 10000,
+          "failed": [],
+          "profile": "fcfp4"
+        },
+        {
+          "bits_sha256": "e1e0b3ac2a788ef54ffc4d2449c948e8b7defe5a3f1f1b63af163f90915b8d12",
+          "count": 10000,
+          "failed": [],
+          "profile": "maccs"
+        },
+        {
+          "bits_sha256": "fe0a43f1520e4215ec3b693bf9351db6b96368edff11e953489dec928cfcc914",
+          "count": 10000,
+          "failed": [],
+          "profile": "topo_path"
+        },
+        {
+          "bits_sha256": "f82421a9f7abd08a41f528ad0a6671c1e7754f4d68730fe566d1b0e389de8fe4",
+          "count": 10000,
+          "failed": [],
+          "profile": "rdkit_ecfp4"
+        }
+      ]
+    },
+    {
+      "description": "smiles fields in stereo_torture_suite_development.jsonl, cip_label_corpus.jsonl, cip_residual_classification_corpus.jsonl, concatenated in that order",
+      "input_sha256": "a51cb61b1f8c7ed5f825a951b439dfb8830d5303f4fa87008aec862764f60afd",
+      "rows": 636,
+      "profiles": [
+        {
+          "bits_sha256": "cb3642d8a8ddc7aeb5a31a88b4bc9bdc86efa4deb9f86530b6fd7ee8f72c5276",
+          "count": 636,
+          "failed": [],
+          "profile": "ecfp4"
+        },
+        {
+          "bits_sha256": "6204cbf107ff6151140c510862f3cbb5093bd0bfe52ce9871a80c26d5d9eb447",
+          "count": 636,
+          "failed": [],
+          "profile": "ecfp6"
+        },
+        {
+          "bits_sha256": "cd52bbeb0bb85f107cef1c43d7440a73efaf320630060fab94e2aff2137a1a9c",
+          "count": 636,
+          "failed": [],
+          "profile": "ecfp4_chiral"
+        },
+        {
+          "bits_sha256": "fbf29b362368dba8622598f3af03d6729c85b3355b4f3cc1678676157aaf6460",
+          "count": 636,
+          "failed": [],
+          "profile": "fcfp4"
+        },
+        {
+          "bits_sha256": "e1aea9714beb34aa9d0b3fd76f07078655047d69a135ef977d8f9cbc6b191631",
+          "count": 636,
+          "failed": [],
+          "profile": "maccs"
+        },
+        {
+          "bits_sha256": "a238f821891179f5c68d3911b1316635da0c054f64902a4fcd3ed7c9e24f44c6",
+          "count": 636,
+          "failed": [],
+          "profile": "topo_path"
+        },
+        {
+          "bits_sha256": "b1b03bbbba1161872e19b9e3af26f76962f9ae89965e323f11d68f6ef9615b66",
+          "count": 636,
+          "failed": [],
+          "profile": "rdkit_ecfp4"
+        }
+      ]
+    }
+  ]
+}

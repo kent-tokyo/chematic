@@ -45,7 +45,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Rust: `PreparedFingerprintIndex::reserve`, `PreparedFingerprint` and
   `PreparedFingerprintIndex::push_prepared` let callers prepare fingerprints
   on several threads and append them in input order.
-- Rust: a `Molecule` value is 208 bytes instead of 568. Its rarely used
+- Rust: a `Molecule` value is 288 bytes instead of 568 on macOS arm64 with Rust 1.100.0. Its rarely used
   metadata tables (stereo neighbour order, bond directions, R-group labels,
   atropisomers, ring-closure keys, …) are allocated on first use. About 6%
   less memory per parsed molecule on the RDKit.js 10k corpus; parsing speed

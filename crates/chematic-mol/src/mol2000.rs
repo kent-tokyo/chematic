@@ -269,12 +269,28 @@ fn signed_volume3(p1: Point3, p2: Point3, p3: Point3, p4: Point3) -> f64 {
     a.x * (b.y * c.z - b.z * c.y) - a.y * (b.x * c.z - b.z * c.x) + a.z * (b.x * c.y - b.y * c.x)
 }
 
+// Also reject nearly coplanar directions independently of the coordinate
+// scale. The absolute RDKit-compatible cutoff alone grows cubically on
+// scaling, and can otherwise assign parity to an effectively flat center.
+fn near_planar_directions(p1: Point3, p2: Point3, p3: Point3, pivot: Point3) -> bool {
+    let unit = |point: Point3| {
+        let v = point.sub(&pivot);
+        let norm = v.x.hypot(v.y).hypot(v.z);
+        (norm.is_finite() && norm > 0.0).then(|| Point3::new(v.x / norm, v.y / norm, v.z / norm))
+    };
+    let (Some(a), Some(b), Some(c)) = (unit(p1), unit(p2), unit(p3)) else {
+        return true;
+    };
+    signed_volume3(a, b, c, Point3::new(0.0, 0.0, 0.0)).abs() <= 1e-6
+}
+
 /// Infer the local tetrahedral tag from a real conformer's coordinates, as
 /// RDKit's `assignChiralTypesFrom3D` does: the triple product of the first
 /// three neighbours of `order` about the centre, unspecified within
 /// [`RDKIT_ZERO_VOLUME_TOL`]. A fourth neighbour (or the implicit hydrogen
 /// sentinel) is the last slot of `order` and does not enter the volume, so a
-/// distorted centre gets the same tag RDKit gives it.
+/// distorted centre usually gets the same tag RDKit gives it. In addition,
+/// near-coplanar directions are rejected independent of coordinate scale.
 fn tetrahedral_chirality_from_3d(
     order: &[u32],
     center: AtomIdx,
@@ -290,24 +306,179 @@ fn tetrahedral_chirality_from_3d(
         return None;
     };
     let mut volume = signed_volume3(p0, p1, p2, pivot);
-    if volume.abs() <= RDKIT_ZERO_VOLUME_TOL {
+    if !volume.is_finite() {
+        return None;
+    }
+    let mut near_planar = near_planar_directions(p0, p1, p2, pivot);
+    if volume.abs() <= RDKIT_ZERO_VOLUME_TOL || near_planar {
         // The first three neighbours are coplanar with the centre; RDKit
         // then reads the volume with the fourth in place of the third.
         if let Some(p3) = get(order[3]) {
             volume = -signed_volume3(p0, p1, p3, pivot);
+            near_planar = near_planar_directions(p0, p1, p3, pivot);
         }
     }
-    (volume.abs() > RDKIT_ZERO_VOLUME_TOL).then_some(if volume < 0.0 {
+    if !volume.is_finite() {
+        return None;
+    }
+    (volume.abs() > RDKIT_ZERO_VOLUME_TOL && !near_planar).then_some(if volume < 0.0 {
         Chirality::Clockwise
     } else {
         Chirality::CounterClockwise
     })
 }
 
+#[cfg(test)]
+mod stereo3d_numeric_guard_tests {
+    use super::*;
+
+    #[test]
+    fn near_planar_geometry_does_not_acquire_stereo_when_scaled_up() {
+        let order = [1, 2, 3, STEREO_H_SENTINEL];
+        for scale in [1.0, 100.0, 1000.0] {
+            let coords = Coords3D {
+                points: vec![
+                    Point3::new(0.0, 0.0, 0.0),
+                    Point3::new(scale, 0.0, 0.0),
+                    Point3::new(0.0, scale, 0.0),
+                    Point3::new(scale, scale, 1e-7 * scale),
+                ],
+            };
+            assert_eq!(
+                tetrahedral_chirality_from_3d(&order, AtomIdx(0), &coords),
+                None
+            );
+        }
+    }
+
+    #[test]
+    fn well_separated_scaled_centers_keep_opposite_parities() {
+        let order = [1, 2, 3, STEREO_H_SENTINEL];
+        for scale in [100.0, 1000.0] {
+            let coords = |height: f64| Coords3D {
+                points: vec![
+                    Point3::new(0.0, 0.0, 0.0),
+                    Point3::new(scale, 0.0, 0.0),
+                    Point3::new(0.0, scale, 0.0),
+                    Point3::new(scale, scale, height * scale),
+                ],
+            };
+            let positive = tetrahedral_chirality_from_3d(&order, AtomIdx(0), &coords(1e-3));
+            let negative = tetrahedral_chirality_from_3d(&order, AtomIdx(0), &coords(-1e-3));
+            assert!(positive.is_some() && negative.is_some() && positive != negative);
+        }
+    }
+
+    #[test]
+    fn near_planar_first_three_can_use_unambiguous_fourth_neighbor() {
+        let order = [1, 2, 3, 4];
+        let coords = |height: f64| Coords3D {
+            points: vec![
+                Point3::new(0.0, 0.0, 0.0),
+                Point3::new(1000.0, 0.0, 0.0),
+                Point3::new(0.0, 1000.0, 0.0),
+                Point3::new(1000.0, 1000.0, 1e-4),
+                Point3::new(0.0, 0.0, height),
+            ],
+        };
+        let positive = tetrahedral_chirality_from_3d(&order, AtomIdx(0), &coords(1000.0));
+        let negative = tetrahedral_chirality_from_3d(&order, AtomIdx(0), &coords(-1000.0));
+        assert!(positive.is_some() && negative.is_some() && positive != negative);
+    }
+
+    #[test]
+    fn all_neighbor_orders_reject_a_scaled_nearly_planar_center() {
+        for mirror in [-1.0, 1.0] {
+            let coords = Coords3D {
+                points: vec![
+                    Point3::new(5000.0, -7000.0, 3000.0),
+                    Point3::new(6000.0, -7000.0, 3000.0),
+                    Point3::new(5000.0, -6000.0, 3000.0),
+                    Point3::new(4000.0, -7000.0, 3000.0 + mirror * 1e-5),
+                    Point3::new(5000.0, -8000.0, 3000.0 - mirror * 1e-5),
+                ],
+            };
+            for a in 1..=4 {
+                for b in 1..=4 {
+                    for c in 1..=4 {
+                        for d in 1..=4 {
+                            if [a, b, c, d]
+                                .iter()
+                                .enumerate()
+                                .any(|(i, x)| [a, b, c, d][..i].contains(x))
+                            {
+                                continue;
+                            }
+                            assert_eq!(
+                                tetrahedral_chirality_from_3d(&[a, b, c, d], AtomIdx(0), &coords),
+                                None
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn tetrahedral_parity_rejects_nonfinite_volume_and_near_planar_geometry() {
+        let order = [1, 2, 3, STEREO_H_SENTINEL];
+        let coords = |scale: f64, height: f64| Coords3D {
+            points: vec![
+                Point3::new(0.0, 0.0, 0.0),
+                Point3::new(scale, 0.0, 0.0),
+                Point3::new(0.0, scale, 0.0),
+                Point3::new(0.0, 0.0, height),
+            ],
+        };
+        for height in [-0.1, -0.099, 0.0, 0.099, 0.1] {
+            for permutation in [order, [2, 1, 3, STEREO_H_SENTINEL]] {
+                assert_eq!(
+                    tetrahedral_chirality_from_3d(&permutation, AtomIdx(0), &coords(1.0, height)),
+                    None
+                );
+            }
+        }
+        let positive = tetrahedral_chirality_from_3d(&order, AtomIdx(0), &coords(1.0, 0.101));
+        let negative = tetrahedral_chirality_from_3d(&order, AtomIdx(0), &coords(1.0, -0.101));
+        assert!(positive.is_some() && negative.is_some() && positive != negative);
+        assert_eq!(
+            tetrahedral_chirality_from_3d(&order, AtomIdx(0), &coords(1e200, 1e200)),
+            None
+        );
+        assert_eq!(
+            tetrahedral_chirality_from_3d(&order, AtomIdx(0), &coords(1.0, f64::INFINITY)),
+            None
+        );
+        let fallback_overflow = Coords3D {
+            points: vec![
+                Point3::new(0.0, 0.0, 0.0),
+                Point3::new(1.0, 0.0, 0.0),
+                Point3::new(0.0, 1e200, 0.0),
+                Point3::new(0.0, 0.0, 0.0),
+                Point3::new(0.0, 0.0, 1e200),
+            ],
+        };
+        assert_eq!(
+            tetrahedral_chirality_from_3d(&[1, 2, 3, 4], AtomIdx(0), &fallback_overflow),
+            None
+        );
+    }
+
+    #[test]
+    fn v3000_extreme_coordinates_do_not_create_tetrahedral_stereo() {
+        let input = "extreme\n  test              3D\n\n  0  0  0  0  0  0            999 V3000\nM  V30 BEGIN CTAB\nM  V30 COUNTS 4 3 0 0 0\nM  V30 BEGIN ATOM\nM  V30 1 C 0 0 0 0\nM  V30 2 F 1e200 0 0 0\nM  V30 3 Cl 0 1e200 0 0\nM  V30 4 Br 0 0 1e200 0\nM  V30 END ATOM\nM  V30 BEGIN BOND\nM  V30 1 1 1 2\nM  V30 2 1 1 3\nM  V30 3 1 1 4\nM  V30 END BOND\nM  V30 END CTAB\nM  END\n";
+        let (mol, _) = crate::parse_mol_v3000(input).unwrap();
+        assert!(!mol.atom(AtomIdx(0)).chirality.is_tetrahedral());
+    }
+}
+
 #[path = "mol2000/stereo3d_rdkit.rs"]
 mod stereo3d_rdkit;
 #[path = "mol2000/stereo3d_ring.rs"]
 mod stereo3d_ring;
+#[path = "mol2000/stereo3d_ring_alkene.rs"]
+mod stereo3d_ring_alkene;
 use stereo3d_rdkit::perceive_rdkit_3d_centers;
 use stereo3d_ring::additional_3d_ring_centers;
 
@@ -333,6 +504,18 @@ fn sulfur_lone_pair_3d_candidate(mol: &Molecule, idx: AtomIdx, neighbors: &[Atom
             }))
 }
 
+fn phosphine_lone_pair_3d_candidate(mol: &Molecule, idx: AtomIdx, neighbors: &[AtomIdx]) -> bool {
+    let atom = mol.atom(idx);
+    atom.element == Element::P
+        && atom.charge == 0
+        && neighbors.len() == 3
+        && chematic_core::implicit_hcount(mol, idx) == 0
+        && mol
+            .neighbors(idx)
+            .all(|(_, bond)| mol.bond(bond).order == BondOrder::Single)
+        && chematic_perception::substituent_signatures_distinct(mol, idx, neighbors)
+}
+
 fn has_disallowed_3d_tetrahedral_bond(mol: &Molecule, idx: AtomIdx) -> bool {
     let atom = mol.atom(idx);
     mol.neighbors(idx).any(|(neighbor, bond)| {
@@ -355,7 +538,33 @@ pub(crate) fn perceive_tetrahedral_from_3d(mol: &mut Molecule, conformer: &Coord
         .map(|(idx, _)| idx)
         .collect();
     perceive_tetrahedral_from_3d_with_mode(mol, conformer, false);
+    // The RDKit-compatible pass does not classify trivalent phosphines as
+    // candidates. Retain only the independently guarded 3D assignments when
+    // that pass drops them; the geometric degeneracy checks have already run.
+    let phosphines: Vec<_> = mol
+        .atoms()
+        .filter(|(_, atom)| atom.element == Element::P && atom.chirality.is_tetrahedral())
+        .filter_map(|(idx, atom)| {
+            let neighbors: Vec<_> = mol.neighbors(idx).map(|(neighbor, _)| neighbor).collect();
+            phosphine_lone_pair_3d_candidate(mol, idx, &neighbors).then(|| {
+                (
+                    idx,
+                    atom.chirality,
+                    mol.stereo_neighbor_order(idx).map(|v| v.to_vec()),
+                )
+            })
+        })
+        .collect();
     perceive_rdkit_3d_centers(mol, conformer, &file_tagged);
+    for (idx, chirality, order) in phosphines {
+        if mol.atom(idx).chirality == Chirality::None
+            && let Some(order) = order
+        {
+            mol.set_stereo_neighbor_order(idx, order);
+            mol.set_chirality(idx, chirality);
+        }
+    }
+    stereo3d_ring_alkene::perceive_ring_alkene_bridgeheads(mol, conformer);
 }
 
 /// MOL2 has no parity declaration, so its full 3D atom inventory can carry
@@ -422,7 +631,8 @@ fn perceive_tetrahedral_from_3d_with_mode(
                 let neighbors: Vec<AtomIdx> =
                     order.iter().map(|&neighbor| AtomIdx(neighbor)).collect();
                 let sulfur_lone_pair = sulfur_lone_pair_3d_candidate(mol, idx, &neighbors);
-                if !ordinary_centers.contains(&idx) && !sulfur_lone_pair {
+                let phosphine_lone_pair = phosphine_lone_pair_3d_candidate(mol, idx, &neighbors);
+                if !ordinary_centers.contains(&idx) && !sulfur_lone_pair && !phosphine_lone_pair {
                     return None;
                 }
                 if ordinary_centers.contains(&idx)
@@ -507,6 +717,35 @@ pub(crate) fn apply_ctab_ez_directions(
         }
     }
     apply_ez_directions_from_2d_ex(mol, coords, unspecified_ez)
+}
+
+/// Retry a direction-free 3D CTAB after tetrahedral perception: newly
+/// assigned ligand stereo can distinguish previously identical arms.
+pub(crate) fn retry_ctab_ez_after_3d(
+    mol: &mut Molecule,
+    coords: &[(f64, f64)],
+    raw_z: &[f64],
+    dimension: CoordinateDimension,
+    rank: GeometryRank,
+    unspecified_ez: &std::collections::HashSet<BondIdx>,
+) -> Option<Vec<EzDirectionDiagnostic>> {
+    if rank == GeometryRank::ThreeD
+        && dimension != CoordinateDimension::TwoD
+        && unspecified_ez.is_empty()
+        && !mol
+            .bonds()
+            .any(|(idx, _)| mol.bond_direction(idx).is_some())
+    {
+        Some(apply_ctab_ez_directions(
+            mol,
+            coords,
+            raw_z,
+            dimension,
+            unspecified_ez,
+        ))
+    } else {
+        None
+    }
 }
 
 /// The XY projection of a puckered ring can put the two alkene substituents
@@ -1126,332 +1365,7 @@ mod tests;
 /// for the design and `tests/square_planar_mol_io.rs` for the
 /// reader/writer/renumbering integration tests.
 #[cfg(test)]
-mod square_planar_tests {
-    use super::*;
-
-    /// Build the 4 neighbor positions (in trans_pairs() slot order) for an
-    /// ideal, undistorted square-planar arrangement matching `tag` -- reuses
-    /// `trans_pairs()` (not a hand-picked per-tag layout) so this generator
-    /// and `classify_square_planar_geometry` agree by construction on what
-    /// "matches the tag" means. All points share z = 1.5 (nonzero, to avoid
-    /// the FlatZero ambiguity -- see RFC §10).
-    fn ideal_square_planar_neighbors(tag: SquarePlanarPermutation) -> [Point3; 4] {
-        let [(a, b), (c, d)] = tag.trans_pairs();
-        let mut pts = [Point3::zero(); 4];
-        let at = |deg: f64| -> Point3 {
-            let r = deg.to_radians();
-            Point3::new(1.5 * r.cos(), 1.5 * r.sin(), 1.5)
-        };
-        pts[a as usize] = at(45.0);
-        pts[b as usize] = at(225.0); // trans to a
-        pts[c as usize] = at(135.0);
-        pts[d as usize] = at(315.0); // trans to c
-        pts
-    }
-
-    #[test]
-    fn classify_recovers_all_three_tags_from_ideal_geometry() {
-        // Center must share the neighbors' z=1.5 plane (see
-        // `ideal_square_planar_neighbors`) -- coplanarity is center-relative.
-        let center = Point3::new(0.0, 0.0, 1.5);
-        for tag in [
-            SquarePlanarPermutation::SP1,
-            SquarePlanarPermutation::SP2,
-            SquarePlanarPermutation::SP3,
-        ] {
-            let neighbors = ideal_square_planar_neighbors(tag);
-            assert_eq!(
-                classify_square_planar_geometry(center, neighbors),
-                Ok(tag),
-                "failed to recover {tag:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn classify_rejects_genuinely_tetrahedral_geometry_as_not_coplanar() {
-        // Ideal tetrahedral directions (unit vectors), scaled -- never
-        // coplanar with the center.
-        let center = Point3::zero();
-        let neighbors = [
-            Point3::new(1.0, 1.0, 1.0),
-            Point3::new(1.0, -1.0, -1.0),
-            Point3::new(-1.0, 1.0, -1.0),
-            Point3::new(-1.0, -1.0, 1.0),
-        ];
-        let result = classify_square_planar_geometry(center, neighbors);
-        assert_eq!(result, Err(SquarePlanarRejectionReason::NotCoplanar));
-        assert!(result.unwrap_err().to_string().contains("not coplanar"));
-    }
-
-    #[test]
-    fn classify_rejects_degenerate_coincident_neighbor() {
-        let center = Point3::zero();
-        let mut neighbors = ideal_square_planar_neighbors(SquarePlanarPermutation::SP1);
-        neighbors[0] = center; // coincides with the center itself
-        let result = classify_square_planar_geometry(center, neighbors);
-        assert_eq!(
-            result,
-            Err(SquarePlanarRejectionReason::DegenerateBondVector)
-        );
-        assert!(
-            result
-                .unwrap_err()
-                .to_string()
-                .contains("degenerate bond vector")
-        );
-    }
-
-    #[test]
-    fn classify_rejects_ambiguous_geometry_with_no_trans_pair() {
-        // All 4 neighbors clustered within one 90-degree quadrant -- coplanar,
-        // but no two are ever close to trans (180 degrees) apart.
-        let center = Point3::new(0.0, 0.0, 1.5);
-        let at = |deg: f64| -> Point3 {
-            let r = deg.to_radians();
-            Point3::new(1.5 * r.cos(), 1.5 * r.sin(), 1.5)
-        };
-        let neighbors = [at(0.0), at(20.0), at(40.0), at(60.0)];
-        let result = classify_square_planar_geometry(center, neighbors);
-        assert_eq!(
-            result,
-            Err(SquarePlanarRejectionReason::AmbiguousTransPairing)
-        );
-        assert!(result.unwrap_err().to_string().contains("trans-pairing"));
-    }
-
-    /// Build a 5-atom (center + 4 ligand) molecule plus a matching `Coords3D`
-    /// conformer encoding `tag`'s ideal geometry. `center_element` lets
-    /// callers probe the element-eligibility gate (RFC §6).
-    fn square_planar_fixture(
-        center_element: Element,
-        tag: SquarePlanarPermutation,
-    ) -> (Molecule, Coords3D) {
-        let mut b = MoleculeBuilder::new();
-        let center = b.add_atom(Atom::new(center_element));
-        let cl1 = b.add_atom(Atom::new(Element::CL));
-        let cl2 = b.add_atom(Atom::new(Element::CL));
-        let n1 = b.add_atom(Atom::new(Element::N));
-        let n2 = b.add_atom(Atom::new(Element::N));
-        b.add_bond(center, cl1, BondOrder::Single).unwrap();
-        b.add_bond(center, cl2, BondOrder::Single).unwrap();
-        b.add_bond(center, n1, BondOrder::Single).unwrap();
-        b.add_bond(center, n2, BondOrder::Single).unwrap();
-        let mol = b.build();
-
-        let neighbor_pts = ideal_square_planar_neighbors(tag);
-        let points = vec![
-            Point3::new(0.0, 0.0, 1.5), // center
-            neighbor_pts[0],
-            neighbor_pts[1],
-            neighbor_pts[2],
-            neighbor_pts[3],
-        ];
-        (mol, Coords3D { points })
-    }
-
-    #[test]
-    fn perceive_assigns_all_three_tags_for_an_undefined_valence_element() {
-        for tag in [
-            SquarePlanarPermutation::SP1,
-            SquarePlanarPermutation::SP2,
-            SquarePlanarPermutation::SP3,
-        ] {
-            let (mut mol, conformer) = square_planar_fixture(Element::PT, tag);
-            let diagnostics = perceive_square_planar_from_3d(&mut mol, &conformer);
-            assert!(
-                diagnostics.is_empty(),
-                "{tag:?}: unexpected {diagnostics:?}"
-            );
-            assert_eq!(mol.atom(AtomIdx(0)).chirality, Chirality::SquarePlanar(tag));
-            assert_eq!(
-                mol.stereo_neighbor_order(AtomIdx(0)),
-                Some([1u32, 2, 3, 4].as_slice())
-            );
-        }
-    }
-
-    #[test]
-    fn perceive_never_tags_an_element_with_a_defined_valence() {
-        // Identical coplanar-square coordinates, but Carbon has a defined
-        // (organic-subset) valence list -- RDKit itself does not perceive
-        // non-tetrahedral chirality for such elements either (RFC §4/§6),
-        // even from geometrically-square coordinates.
-        let (mut mol, conformer) = square_planar_fixture(Element::C, SquarePlanarPermutation::SP1);
-        let diagnostics = perceive_square_planar_from_3d(&mut mol, &conformer);
-        assert!(diagnostics.is_empty());
-        assert_eq!(mol.atom(AtomIdx(0)).chirality, Chirality::None);
-    }
-
-    #[test]
-    fn perceive_reports_a_diagnostic_for_coplanar_but_ambiguous_geometry() {
-        let mut b = MoleculeBuilder::new();
-        let center = b.add_atom(Atom::new(Element::PT));
-        let cl1 = b.add_atom(Atom::new(Element::CL));
-        let cl2 = b.add_atom(Atom::new(Element::CL));
-        let n1 = b.add_atom(Atom::new(Element::N));
-        let n2 = b.add_atom(Atom::new(Element::N));
-        b.add_bond(center, cl1, BondOrder::Single).unwrap();
-        b.add_bond(center, cl2, BondOrder::Single).unwrap();
-        b.add_bond(center, n1, BondOrder::Single).unwrap();
-        b.add_bond(center, n2, BondOrder::Single).unwrap();
-        let mut mol = b.build();
-
-        let at = |deg: f64| -> Point3 {
-            let r = deg.to_radians();
-            Point3::new(1.5 * r.cos(), 1.5 * r.sin(), 1.5)
-        };
-        let points = vec![
-            Point3::new(0.0, 0.0, 1.5),
-            at(0.0),
-            at(20.0),
-            at(40.0),
-            at(60.0),
-        ];
-        let conformer = Coords3D { points };
-
-        let diagnostics = perceive_square_planar_from_3d(&mut mol, &conformer);
-        assert_eq!(
-            diagnostics,
-            vec![SquarePlanarPerceptionDiagnostic {
-                atom: AtomIdx(0),
-                reason: SquarePlanarRejectionReason::AmbiguousTransPairing,
-            }]
-        );
-        assert_eq!(mol.atom(AtomIdx(0)).chirality, Chirality::None);
-    }
-
-    #[test]
-    fn validate_is_a_no_op_for_a_molecule_with_no_square_planar_atom() {
-        let (mol, _conformer) = square_planar_fixture(Element::PT, SquarePlanarPermutation::SP1);
-        // No chirality was set on this fixture yet (perceive was never
-        // called) -- validate must be Ok regardless of conformer presence.
-        assert!(validate_square_planar_for_write(&mol, None, MolFormat::V2000).is_ok());
-    }
-
-    #[test]
-    fn validate_rejects_no_conformer_supplied() {
-        let (mut mol, _conformer) =
-            square_planar_fixture(Element::PT, SquarePlanarPermutation::SP1);
-        mol.set_chirality(
-            AtomIdx(0),
-            Chirality::SquarePlanar(SquarePlanarPermutation::SP1),
-        );
-        mol.set_stereo_neighbor_order(AtomIdx(0), vec![1, 2, 3, 4]);
-        let err = validate_square_planar_for_write(&mol, None, MolFormat::V2000).unwrap_err();
-        assert_eq!(err.reason, UnsupportedStereoReason::NoConformerSupplied);
-        assert_eq!(err.format, MolFormat::V2000);
-        assert_eq!(err.geometry, StereoGeometry::SquarePlanar);
-        assert!(
-            err.to_string()
-                .contains("atom 0 (SquarePlanar stereo) to MOL V2000")
-        );
-        assert!(err.to_string().contains("no 3D conformer supplied"));
-    }
-
-    #[test]
-    fn validate_rejects_whole_molecule_flat_conformer() {
-        let (mut mol, mut conformer) =
-            square_planar_fixture(Element::PT, SquarePlanarPermutation::SP1);
-        mol.set_chirality(
-            AtomIdx(0),
-            Chirality::SquarePlanar(SquarePlanarPermutation::SP1),
-        );
-        mol.set_stereo_neighbor_order(AtomIdx(0), vec![1, 2, 3, 4]);
-        // Flatten every z to exactly 0 -- the ordinary "2D depiction, no
-        // real 3D data" case (RFC §10), indistinguishable from wedge-only
-        // MOL input by this crate's own reader.
-        for p in &mut conformer.points {
-            p.z = 0.0;
-        }
-        let err =
-            validate_square_planar_for_write(&mol, Some(&conformer), MolFormat::V3000).unwrap_err();
-        assert_eq!(
-            err.reason,
-            UnsupportedStereoReason::WholeMoleculeConformerFlat
-        );
-        assert!(err.to_string().contains("MOL V3000"));
-        assert!(err.to_string().contains("flat/indeterminate"));
-    }
-
-    #[test]
-    fn validate_rejects_geometry_tag_mismatch() {
-        // Declare SP1 but supply SP2-shaped coordinates.
-        let (mut mol, conformer) = square_planar_fixture(Element::PT, SquarePlanarPermutation::SP2);
-        mol.set_chirality(
-            AtomIdx(0),
-            Chirality::SquarePlanar(SquarePlanarPermutation::SP1),
-        );
-        mol.set_stereo_neighbor_order(AtomIdx(0), vec![1, 2, 3, 4]);
-        let err =
-            validate_square_planar_for_write(&mol, Some(&conformer), MolFormat::V2000).unwrap_err();
-        assert_eq!(
-            err.reason,
-            UnsupportedStereoReason::GeometryTagMismatch {
-                computed: SquarePlanarPermutation::SP2
-            }
-        );
-        assert!(err.to_string().contains("geometry encodes SP2"));
-        assert!(err.to_string().contains("does not match the declared tag"));
-    }
-
-    #[test]
-    fn validate_rejects_implicit_hydrogen_neighbor_slot() {
-        let (mut mol, conformer) = square_planar_fixture(Element::PT, SquarePlanarPermutation::SP1);
-        mol.set_chirality(
-            AtomIdx(0),
-            Chirality::SquarePlanar(SquarePlanarPermutation::SP1),
-        );
-        mol.set_stereo_neighbor_order(AtomIdx(0), vec![1, 2, 3, STEREO_H_SENTINEL]);
-        let err =
-            validate_square_planar_for_write(&mol, Some(&conformer), MolFormat::V2000).unwrap_err();
-        assert_eq!(
-            err.reason,
-            UnsupportedStereoReason::ImplicitHydrogenNeighbor
-        );
-        assert!(err.to_string().contains("implicit-hydrogen slot"));
-    }
-
-    #[test]
-    fn validate_accepts_matching_geometry_and_checked_writer_produces_output() {
-        let (mut mol, conformer) = square_planar_fixture(Element::PT, SquarePlanarPermutation::SP1);
-        mol.set_chirality(
-            AtomIdx(0),
-            Chirality::SquarePlanar(SquarePlanarPermutation::SP1),
-        );
-        mol.set_stereo_neighbor_order(AtomIdx(0), vec![1, 2, 3, 4]);
-        assert!(validate_square_planar_for_write(&mol, Some(&conformer), MolFormat::V2000).is_ok());
-
-        let block = write_mol_with_conformer_checked(&mol, &MolMetadata::default(), &conformer)
-            .expect("matching geometry must write successfully");
-        assert!(block.contains("V2000"));
-        assert!(block.contains("Pt"));
-    }
-
-    /// The `wedge_vs_3d_conflicts` regression this PR fixes: before the
-    /// `is_tetrahedral()` gate, ANY non-`None` chirality (not just
-    /// `Chirality::None`) fell through into a computation that only ever
-    /// produces `Chirality::Clockwise`/`CounterClockwise` and compares that
-    /// against `atom.chirality` -- which can never equal
-    /// `Chirality::SquarePlanar`, so every square-planar-tagged atom with a
-    /// real conformer would have been flagged as a spurious
-    /// `WedgeVs3DParityConflict`, regardless of whether its geometry was
-    /// actually self-consistent.
-    #[test]
-    fn wedge_vs_3d_conflicts_skips_square_planar_chirality() {
-        let (mut mol, conformer) = square_planar_fixture(Element::PT, SquarePlanarPermutation::SP1);
-        mol.set_chirality(
-            AtomIdx(0),
-            Chirality::SquarePlanar(SquarePlanarPermutation::SP1),
-        );
-        mol.set_stereo_neighbor_order(AtomIdx(0), vec![1, 2, 3, 4]);
-        let diagnostics = wedge_vs_3d_conflicts(&mol, &conformer);
-        assert!(
-            diagnostics.is_empty(),
-            "square-planar chirality must never reach the tetrahedral-only conflict check: {diagnostics:?}"
-        );
-    }
-}
+mod square_planar_tests;
 
 #[cfg(test)]
 mod stereo_loss_message_boundary_tests {

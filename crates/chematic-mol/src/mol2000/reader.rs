@@ -850,7 +850,7 @@ fn diagnostic_report(
 ) -> MolReadReport {
     let stereo_diagnostics =
         crate::ctab_atropisomer::apply_ctab_wedge_stereo(&mut mol, &coords, &raw_z);
-    let ez_diagnostics = super::apply_ctab_ez_directions(
+    let mut ez_diagnostics = super::apply_ctab_ez_directions(
         &mut mol,
         &coords,
         &raw_z,
@@ -859,6 +859,20 @@ fn diagnostic_report(
     );
     let (conformer, geometry_rank, stereo3d_diagnostics, square_planar_diagnostics) =
         geometry_diagnostics(&mut mol, &coords, &raw_z, coordinate_dimension);
+    // 3D tetrahedral perception can distinguish the two ligands of an
+    // alkene that looked identical to the initial topology-only pass. Retry
+    // only when the first pass produced no directions at all, so no existing
+    // carrier or explicit unspecified-geometry marker can be overwritten.
+    if let Some(retried) = super::retry_ctab_ez_after_3d(
+        &mut mol,
+        &coords,
+        &raw_z,
+        coordinate_dimension,
+        geometry_rank,
+        unspecified_ez,
+    ) {
+        ez_diagnostics = retried;
+    }
     if geometry_rank == GeometryRank::FlatZero
         && coords.iter().all(|&(x, y)| x == 0.0 && y == 0.0)
         && raw_z.iter().all(|&z| z == 0.0)

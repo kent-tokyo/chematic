@@ -1,0 +1,56 @@
+{"id": "VS273", "order": "orig", "path": "mol3d->smi", "outcome": "timeout"}
+{"id": "VS273", "order": "perm", "path": "mol3d->smi", "outcome": "timeout"}
+{"id": "VS274", "order": "orig", "path": "mol3d->smi", "outcome": "timeout"}
+{"id": "VS274", "order": "perm", "path": "mol3d->smi", "outcome": "timeout"}
+{"id": "VS275", "order": "orig", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS275", "order": "perm", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS276", "order": "orig", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS276", "order": "perm", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS277", "order": "orig", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS277", "order": "perm", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS278", "order": "orig", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS278", "order": "perm", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS279", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "[C@@H]2(C)CC[C@@H](CC2)CC(C[C@@H]1CC[C@@H](C)CC1)O"}
+{"id": "VS279", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "[C@@H]2(C)CC[C@@H](CC2)CC(C[C@@H]1CC[C@@H](C)CC1)O"}
+{"id": "VS280", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 5, "false_assignment": 0, "output": "C6C24C1(CC6)CCCC15CCCC35C2(CCC4)CCC3"}
+{"id": "VS280", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 5, "false_assignment": 0, "output": "C6C24C1(CC6)CCCC15CCCC35C2(CCC4)CCC3"}
+{"id": "VS281", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C123C4=CC=C1CCCCC2=CC=C3CCCC4"}
+{"id": "VS281", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C123C4=CC=C1CCCCC2=CC=C3CCCC4"}
+{"id": "VS282", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C123C4=CC=C1CCCCC2=CC=C3CCCC4"}
+{"id": "VS282", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C123C4=CC=C1CCCCC2=CC=C3CCCC4"}
+{"id": "VS283", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C3C1=CCCC2=CCCC(=CC3)C12"}
+{"id": "VS283", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C3C1=CCCC2=CCCC(=CC3)C12"}
+{"id": "VS284", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C3C1=CCCC2=CCCC(=CC3)C12"}
+{"id": "VS284", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C3C1=CCCC2=CCCC(=CC3)C12"}
+{"id": "VS285", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C2CNC1(C2=O)NCCC1=O"}
+{"id": "VS285", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C2CNC1(C2=O)NCCC1=O"}
+{"id": "VS286", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C1C3(C[C@@]4(CCCC4)CC3)CC[C@@]12CCCC2"}
+{"id": "VS286", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C1C3(C[C@@]4(CCCC4)CC3)CC[C@@]12CCCC2"}
+{"id": "VS287", "order": "orig", "path": "mol3d->smi", "outcome": "excluded_input", "reason": "unit_not_in_referee_model"}
+{"id": "VS287", "order": "perm", "path": "mol3d->smi", "outcome": "excluded_input", "reason": "unit_not_in_referee_model"}
+{"id": "VS288", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C12(C(CCC2)=O)C(CCC1)=O"}
+{"id": "VS288", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C12(C(CCC2)=O)C(CCC1)=O"}
+{"id": "VS289", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C13=CCC=2C1C(=CC3)CC=2"}
+{"id": "VS289", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C13=CCC=2C1C(=CC3)CC=2"}
+{"id": "VS290", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C13=CCC=2C1C(=CC3)CC=2"}
+{"id": "VS290", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C13=CCC=2C1C(=CC3)CC=2"}
+{"id": "VS291", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C2CCC1(O2)OCCC1"}
+{"id": "VS291", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C2CCC1(O2)OCCC1"}
+{"id": "VS292", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C=34C12C(CC4)=CC=C1CCC2=CC=3"}
+{"id": "VS292", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "C=34C12C(CC4)=CC=C1CCC2=CC=3"}
+{"id": "VS293", "order": "orig", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS293", "order": "perm", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS294", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "[C@@H]2(O)[C@H](O)OC1(O2)O[C@@H]([C@@H](O1)O)O"}
+{"id": "VS294", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "[C@@H]2(O)[C@H](O)OC1(O2)O[C@@H]([C@@H](O1)O)O"}
+{"id": "VS295", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "[C@@H]2(O)[C@H](O)OC1(O2)O[C@@H]([C@@H](O1)O)O"}
+{"id": "VS295", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 1, "false_assignment": 0, "output": "[C@@H]2(O)[C@H](O)OC1(O2)O[C@@H]([C@@H](O1)O)O"}
+{"id": "VS296", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 3, "false_assignment": 0, "output": "C4[C@@]1(CCC3(C4)CC[C@@]2(CC3)CCCCO2)OCCCC1"}
+{"id": "VS296", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 3, "false_assignment": 0, "output": "C4[C@@]1(CCC3(C4)CC[C@@]2(CC3)CCCCO2)OCCCC1"}
+{"id": "VS297", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 3, "false_assignment": 0, "output": "O1CCC[C@@]12CCC4(CC[C@@]3(CC4)CCCO3)CC2"}
+{"id": "VS297", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 3, "false_assignment": 0, "output": "O1CCC[C@@]12CCC4(CC[C@@]3(CC4)CCCO3)CC2"}
+{"id": "VS298", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 3, "false_assignment": 0, "output": "C1[C@@H](CC12C[C@@H](Cl)C2)Cl"}
+{"id": "VS298", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 3, "false_assignment": 0, "output": "C1[C@@H](CC12C[C@@H](Cl)C2)Cl"}
+{"id": "VS299", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 3, "false_assignment": 0, "output": "C(C)=C2CC1(C2)CC(=CC)C1"}
+{"id": "VS299", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 3, "false_assignment": 0, "output": "C(C)=C2CC1(C2)CC(=CC)C1"}
+{"id": "VS300", "order": "orig", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 3, "false_assignment": 0, "output": "C(O)(CC56C4=CCCC6=CCCC5=CCC4)CC23C=1CCC=C3CCC=C2CCC=1"}
+{"id": "VS300", "order": "perm", "path": "mol3d->smi", "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 3, "false_assignment": 0, "output": "C(O)(CC56C4=CCCC6=CCCC5=CCC4)CC23C=1CCC=C3CCC=C2CCC=1"}

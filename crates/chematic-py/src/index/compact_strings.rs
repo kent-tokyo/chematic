@@ -13,6 +13,16 @@ pub(super) struct CompactStrings {
 }
 
 impl CompactStrings {
+    pub(super) fn try_push(&mut self, row: &str) -> Result<(), String> {
+        self.text
+            .try_reserve(row.len())
+            .map_err(|_| "cannot allocate SMILES text".to_string())?;
+        self.ends
+            .try_reserve(1)
+            .map_err(|_| "cannot allocate SMILES offsets".to_string())?;
+        self.push(row);
+        Ok(())
+    }
     pub(super) fn push(&mut self, row: &str) {
         self.text.push_str(row);
         self.ends.push(self.text.len());

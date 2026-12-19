@@ -1,0 +1,4 @@
+{"id": "VS273", "order": "orig", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS273", "order": "perm", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS274", "order": "orig", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS274", "order": "perm", "path": "mol3d->smi", "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}

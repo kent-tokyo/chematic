@@ -15,8 +15,9 @@ MUTANTS = [
     ),
     (
         "parity fold screen also drops the boundary distance",
-        "if lower_bound > max_distance {",
-        "if lower_bound >= max_distance {",
+        # Both cutoff paths share this parity-distance comparison.
+        "(qa ^ ca).count_ones() + (qb ^ cb).count_ones() > max_distance",
+        "(qa ^ ca).count_ones() + (qb ^ cb).count_ones() >= max_distance",
         "FALSE_NEGATIVE",
     ),
     (
@@ -33,7 +34,7 @@ MUTANTS = [
     ),
     (
         "threshold 1.0 path trusts an equal parity fold without comparing bits",
-        "                .filter(|&i| self.fingerprints[i] == *query_fp)\n",
+        "            .filter(|&i| self.fingerprints[i] == *query_fp)\n",
         "",
         "FALSE_POSITIVE",
     ),

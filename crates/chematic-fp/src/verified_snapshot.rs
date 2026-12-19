@@ -16,13 +16,14 @@ use crate::snapshot_scan::{SnapshotScanOptions, scan_snapshot};
 /// A private, verified snapshot and a compact index of bit populations.
 ///
 /// Space is one temporary snapshot copy plus approximately four bytes per
-/// indexed fingerprint, excluding allocator overhead. Opening needs multiple
-/// full passes. Dropping the handle closes the temporary file.
+/// indexed fingerprint; portable variable-width snapshots need another eight
+/// bytes per fingerprint for offsets. Dropping closes the temporary file.
 pub struct VerifiedSnapshot {
     file: std::fs::File,
     profile: FpType,
     count: usize,
     fingerprint_offset: u64,
+    portable_offsets: Option<Vec<u64>>,
     buckets: Vec<Vec<u32>>,
     policy: VerifiedAccessPolicy,
 }
@@ -145,6 +146,7 @@ impl VerifiedSnapshot {
     /// The checksum detects accidental corruption; it does not authenticate
     /// the source. Copying consumes temporary disk space and may fail if the
     /// filesystem lacks capacity. Profiles and crate versions must match.
+    /// CHFPIDX2 stays compressed in the private temporary file.
     pub fn open<R: Read>(
         mut source: R,
         expected_profile: FpType,
@@ -157,8 +159,8 @@ impl VerifiedSnapshot {
             ));
         }
         let max_bytes = (max_entries as u64)
-            .checked_mul(256)
-            .and_then(|n| n.checked_add(305))
+            .checked_mul(257)
+            .and_then(|n| n.checked_add(309))
             .ok_or_else(input_error("snapshot limit overflows"))?;
         let mut file = tempfile::tempfile()?;
         let copied = io::copy(&mut source.by_ref().take(max_bytes + 1), &mut file)?;
@@ -169,6 +171,19 @@ impl VerifiedSnapshot {
             ));
         }
         file.flush()?;
+        file.seek(SeekFrom::Start(0))?;
+        let mut magic = [0u8; 8];
+        file.read_exact(&mut magic)?;
+        if &magic == b"CHFPIDX2" {
+            file.seek(SeekFrom::Start(0))?;
+            return Self::open_portable(file, expected_profile, max_entries);
+        }
+        if &magic != b"CHFPIDX1" {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "verified random access requires CHFPIDX1",
+            ));
+        }
         file.seek(SeekFrom::Start(0))?;
         let verified = scan_snapshot(
             &mut file,
@@ -201,6 +216,63 @@ impl VerifiedSnapshot {
             profile: expected_profile,
             count: verified.entries_scanned,
             fingerprint_offset,
+            portable_offsets: None,
+            buckets,
+            policy: VerifiedAccessPolicy::Auto,
+        })
+    }
+
+    // Verify portable records while indexing their byte offsets. Retain the
+    // compressed private copy so opening never writes an expanded second file.
+    fn open_portable(
+        mut source: std::fs::File,
+        expected_profile: FpType,
+        max_entries: usize,
+    ) -> io::Result<Self> {
+        use crate::search::persistence::{
+            read_compatible_snapshot_header, read_snapshot_fingerprint, verify_snapshot_end,
+        };
+        use sha2::Sha256;
+        let mut hash = Sha256::default();
+        let (profile, count, portable, _) =
+            read_compatible_snapshot_header(&mut source, &mut hash, max_entries, None)?;
+        if !portable || profile != expected_profile {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "fingerprint profile or format mismatch",
+            ));
+        }
+        let mut buckets: Vec<Vec<u32>> = vec![Vec::new(); 2049];
+        let mut offsets = Vec::new();
+        offsets
+            .try_reserve_exact(
+                count
+                    .checked_add(1)
+                    .ok_or_else(input_error("offset count overflows"))?,
+            )
+            .map_err(alloc_error("cannot allocate fingerprint offsets"))?;
+        let position = source.stream_position()?;
+        let mut reader = CountingReader {
+            inner: io::BufReader::new(&mut source),
+            position,
+        };
+        for id in 0..count {
+            offsets.push(reader.position);
+            let fp = read_snapshot_fingerprint(&mut reader, &mut hash, true)?;
+            let population = fp.popcount() as usize;
+            buckets[population]
+                .try_reserve(1)
+                .map_err(alloc_error("cannot allocate population index"))?;
+            buckets[population].push(id as u32);
+        }
+        offsets.push(reader.position);
+        verify_snapshot_end(&mut reader, hash)?;
+        Ok(Self {
+            file: source,
+            profile,
+            count,
+            fingerprint_offset: 0,
+            portable_offsets: Some(offsets),
             buckets,
             policy: VerifiedAccessPolicy::Auto,
         })
@@ -214,6 +286,11 @@ impl VerifiedSnapshot {
     }
     pub fn profile(&self) -> FpType {
         self.profile
+    }
+    /// Logical length of the private backing file, including snapshot headers
+    /// and checksums. This is not an operating-system disk-allocation count.
+    pub fn backing_file_len(&self) -> io::Result<u64> {
+        Ok(self.file.metadata()?.len())
     }
     pub fn access_policy(&self) -> VerifiedAccessPolicy {
         self.policy
@@ -358,6 +435,17 @@ impl VerifiedSnapshot {
         plan: &ReadPlan,
         states: &mut [QueryState<'_>],
     ) -> io::Result<usize> {
+        if let Some(offsets) = &self.portable_offsets {
+            use crate::search::persistence::read_snapshot_fingerprint;
+            self.file.seek(SeekFrom::Start(offsets[0]))?;
+            let mut reader = io::BufReader::new(&mut self.file);
+            let mut hash = sha2::Sha256::default();
+            for id in 0..self.count {
+                let fp = read_snapshot_fingerprint(&mut reader, &mut hash, true)?;
+                plan.score_fp(states, id, &fp);
+            }
+            return Ok(self.count);
+        }
         let mut buffer = alloc_block()?;
         let mut start = 0usize;
         while start < self.count {
@@ -388,6 +476,41 @@ impl VerifiedSnapshot {
             }
         }
         ids.sort_unstable();
+        if let Some(offsets) = &self.portable_offsets {
+            use crate::search::persistence::read_snapshot_fingerprint;
+            let mut buffer = Vec::new();
+            buffer
+                .try_reserve_exact(BLOCK_ENTRIES * 257)
+                .map_err(alloc_error("cannot allocate read buffer"))?;
+            let mut rest = ids.as_slice();
+            while let Some(&first) = rest.first() {
+                let mut run = 1;
+                while run < rest.len()
+                    && ((rest[run] - rest[run - 1]) as usize) <= MAX_GAP_ENTRIES
+                    && ((rest[run] - first) as usize) < BLOCK_ENTRIES
+                {
+                    run += 1;
+                }
+                let (group, tail) = rest.split_at(run);
+                rest = tail;
+                let start = offsets[first as usize];
+                let end = offsets[group[group.len() - 1] as usize + 1];
+                let size = usize::try_from(end - start)
+                    .map_err(|_| io::Error::other("portable read size overflow"))?;
+                buffer.resize(size, 0);
+                self.file.seek(SeekFrom::Start(start))?;
+                self.file.read_exact(&mut buffer)?;
+                for &id in group {
+                    let begin = (offsets[id as usize] - start) as usize;
+                    let end = (offsets[id as usize + 1] - start) as usize;
+                    let mut reader = &buffer[begin..end];
+                    let fp =
+                        read_snapshot_fingerprint(&mut reader, &mut sha2::Sha256::default(), true)?;
+                    plan.score_fp(states, id as usize, &fp);
+                }
+            }
+            return Ok(plan.union);
+        }
         let mut buffer = alloc_block()?;
         let mut rest = ids.as_slice();
         while let Some(&first) = rest.first() {
@@ -409,6 +532,21 @@ impl VerifiedSnapshot {
             }
         }
         Ok(plan.union)
+    }
+}
+
+struct CountingReader<R> {
+    inner: R,
+    position: u64,
+}
+impl<R: Read> Read for CountingReader<R> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let n = self.inner.read(buf)?;
+        self.position = self
+            .position
+            .checked_add(n as u64)
+            .ok_or_else(input_error("snapshot offset overflows"))?;
+        Ok(n)
     }
 }
 
@@ -482,6 +620,10 @@ impl ReadPlan {
             *word = u64::from_le_bytes(*chunk);
         }
         let fp = BitVec2048::from_words(words);
+        self.score_fp(states, id, &fp);
+    }
+
+    fn score_fp(&self, states: &mut [QueryState<'_>], id: usize, fp: &BitVec2048) {
         let population = fp.popcount();
         for &index in self.accepts(population as usize) {
             let state = &mut states[index as usize];
@@ -489,7 +631,7 @@ impl ReadPlan {
                 state
                     .query
                     .fingerprint
-                    .tanimoto_with_counts_f64(&fp, state.count, population);
+                    .tanimoto_with_counts_f64(fp, state.count, population);
             if score < state.query.threshold {
                 continue;
             }

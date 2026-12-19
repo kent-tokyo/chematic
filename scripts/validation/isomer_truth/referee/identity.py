@@ -20,6 +20,7 @@ from networkx.algorithms.isomorphism import GraphMatcher
 from .model import Mol, key, perm_sign, ring_bond_size
 
 MAX_MAPPINGS = 20000
+MAX_STEREO_SEARCH_STATES = 2_000_000
 
 
 class TooSymmetric(RuntimeError):
@@ -135,19 +136,70 @@ def specified_elements(mol: Mol) -> list:
            [("d", k) for k in sorted(mol.db) if mol.db[k] is not None]
 
 
+def _stereo_support_graph(mol: Mol) -> nx.Graph:
+    """Color stereo locations, without encoding or comparing their parity.
+
+    Every mapping accepted by stereo_equal must map specified tetrahedral
+    centers and specified double bonds onto the same kind of location. These
+    colors therefore discard only mappings that stereo_equal would reject.
+    """
+    g = constitution_graph(mol)
+    for c in g.nodes:
+        g.nodes[c]["lab"] = (g.nodes[c]["lab"], c in mol.tetra)
+    for a, b in g.edges:
+        g.edges[a, b]["lab"] = (g.edges[a, b]["lab"], mol.db.get(key(a, b)) is not None)
+    return g
+
+
+def _stereo_isomorphism_exists(a: Mol, b: Mol, graph_a: nx.Graph, graph_b: nx.Graph) -> bool:
+    """Find a stereo-preserving mapping, pruning completed stereo units."""
+    if (graph_a.number_of_nodes() != graph_b.number_of_nodes()
+            or graph_a.number_of_edges() != graph_b.number_of_edges()):
+        return False
+    class StereoMatcher(GraphMatcher):
+        explored = 0
+
+        def semantic_feasibility(self, n1, n2):
+            self.explored += 1
+            if self.explored > MAX_STEREO_SEARCH_STATES:
+                raise TooSymmetric("too many partial stereo mappings")
+            if not super().semantic_feasibility(n1, n2):
+                return False
+            partial = self.core_1.copy()
+            partial[n1] = n2
+            for c, (neighbors, _) in a.tetra.items():
+                if c in partial and all(x == -1 or x in partial for x in neighbors):
+                    if tetra_relation(a, b, partial, c) != 1:
+                        return False
+            for bond, value in a.db.items():
+                if value is None:
+                    continue
+                if all(x in partial for x in (*bond, value[0], value[1])):
+                    if db_relation(a, b, partial, bond) != 1:
+                        return False
+            return True
+
+    gm = StereoMatcher(graph_a, graph_b, node_match=lambda x, y: x["lab"] == y["lab"],
+                       edge_match=lambda x, y: x["lab"] == y["lab"])
+    return any(stereo_equal(a, b, m) for m in gm.isomorphisms_iter())
+
+
 def cleanup(mol: Mol) -> Mol:
     """Drop specifications on non-stereogenic elements (fixed point)."""
     out = mol.copy()
     for c in [c for c in out.tetra if _tautomeric_centre(out, c)]:
         del out.tetra[c]
-    g = constitution_graph(out)
-    autos = list(mappings(out, out, g, g))
+    # With no specified stereo, automorphisms cannot remove anything and
+    # enumerating them can exceed the symmetry limit on ordinary mixtures.
+    if not specified_elements(out):
+        return out
     changed = True
     while changed:
         changed = False
+        g = _stereo_support_graph(out)
         for el in specified_elements(out):
             inv = invert(out, el)
-            if any(stereo_equal(out, inv, m) for m in autos):
+            if _stereo_isomorphism_exists(out, inv, g, g):
                 if el[0] == "t":
                     del out.tetra[el[1]]
                 else:
@@ -225,8 +277,6 @@ def cleanup_cages(mol: Mol) -> Mol:
     if not groups:
         return mol
     out = mol.copy()
-    g = constitution_graph(out)
-    autos = list(mappings(out, out, g, g))
     for members in groups.values():
         if len(members) < 2:
             continue
@@ -234,7 +284,8 @@ def cleanup_cages(mol: Mol) -> Mol:
         for c in members:
             n, s = inv.tetra[c]
             inv.tetra[c] = (n, -s)
-        if any(stereo_equal(out, inv, m) for m in autos):
+        g = _stereo_support_graph(out)
+        if _stereo_isomorphism_exists(out, inv, g, g):
             for c in members:
                 del out.tetra[c]
     return out
@@ -242,7 +293,7 @@ def cleanup_cages(mol: Mol) -> Mol:
 
 def identical(a: Mol, b: Mol) -> bool:
     a, b = cleanup(a), cleanup(b)
-    return any(stereo_equal(a, b, m) for m in mappings(a, b))
+    return _stereo_isomorphism_exists(a, b, _stereo_support_graph(a), _stereo_support_graph(b))
 
 
 OUTCOME_ORDER = ["stereo_flip", "stereo_loss", "false_assignment"]
