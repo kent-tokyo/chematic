@@ -131,7 +131,7 @@ fn logd_profile_json_has_ph_fields() {
 #[test]
 fn isotope_distribution_json_nonempty() {
     let h = parse("C");
-    let json = h.isotope_distribution_json(0.1);
+    let json = h.isotope_distribution_json(0.1).unwrap();
     assert!(json.starts_with('['), "should be JSON array: {json}");
     assert!(
         json.contains(r#""mass":"#),

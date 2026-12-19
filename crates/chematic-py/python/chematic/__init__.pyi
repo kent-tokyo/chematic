@@ -477,6 +477,18 @@ class _CheckedCorrectedEmbeddingResult(TypedDict):
     stereo_rejections: int
     unevaluable_stereo: int
 
+class ApproximateIsotopePeak(TypedDict):
+    mass_da: float
+    relative_intensity: float
+    probability: float
+
+class ApproximateIsotopeDistribution(TypedDict):
+    peaks: list[ApproximateIsotopePeak]
+    discarded_probability: float
+    retained_probability: float
+    mass_error_bound_da: float
+    interactions: int
+
 class Mol:
     def uff_terminal_angle_rescue(self, coords: Sequence[Sequence[float]], *, max_iters: int = 200,
                                   gradient_tolerance: float = 0.01, max_trials: int = 16) -> dict[str, Any]:
@@ -2865,10 +2877,22 @@ class Mol:
         """
         ...
 
-    def isotope_distribution(self) -> list[tuple[float, float]]:
+    def isotope_distribution(self, resolution: float = 0.001, max_peaks: int = 1_000_000) -> list[tuple[float, float]]:
         """Isotopic distribution — list of ``(mass, relative_intensity)`` pairs.
 
         The highest-intensity peak is normalised to 1.0.
+        """
+        ...
+
+    def isotope_distribution_approximate(
+        self, bin_width_da: float = 0.001, max_discarded_probability: float = 1e-6,
+        max_peaks: int = 10_000, max_intermediate_peaks: int = 100_000,
+        max_interactions: int = 5_000_000,
+    ) -> ApproximateIsotopeDistribution:
+        """Approximate neutral isotope peaks with probability and work limits.
+
+        Probability accounting is an estimate, not a certified per-peak error.
+        Missing isotope data, impossible budgets and resource limits raise ValueError.
         """
         ...
 
