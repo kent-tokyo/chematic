@@ -361,11 +361,25 @@ fn canonical_collision_separates_different_verified_identities() {
             _ => KeyOutcome::Unavailable,
         }
     });
-    assert_eq!(report.groups, vec![VerifiedGroup { members: vec![0, 2, 3] }]);
-    assert_eq!(report.canonical_collisions, vec![CanonicalCollision {
-        canonical_key_members: vec![0, 1, 2],
-        verified_subgroups: vec![vec![0, 2], vec![1]],
-    }]);
+    assert_eq!(
+        report.groups,
+        vec![VerifiedGroup {
+            members: vec![0, 2, 3]
+        }]
+    );
+    assert_eq!(
+        report.canonical_collisions,
+        vec![CanonicalCollision {
+            canonical_key_members: vec![0, 1, 2],
+            verified_subgroups: vec![vec![0, 2], vec![1]],
+        }]
+    );
     assert_eq!(report.verification_unavailable, vec![4]);
-    assert_eq!(report.canonical_splits, vec![CanonicalSplit { members: vec![0, 2, 3], canonical_subgroups: vec![vec![0, 2], vec![3]] }]);
+    assert_eq!(
+        report.canonical_splits,
+        vec![CanonicalSplit {
+            members: vec![0, 2, 3],
+            canonical_subgroups: vec![vec![0, 2], vec![3]]
+        }]
+    );
 }

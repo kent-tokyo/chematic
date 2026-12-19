@@ -565,5 +565,8 @@ fn open_rejects_oversized_input_and_unrecognized_header() {
         Err(error) => error,
     };
     assert_eq!(error.kind(), io::ErrorKind::InvalidData);
-    assert_eq!(error.to_string(), "verified random access requires CHFPIDX1");
+    assert_eq!(
+        error.to_string(),
+        "verified random access requires CHFPIDX1"
+    );
 }
