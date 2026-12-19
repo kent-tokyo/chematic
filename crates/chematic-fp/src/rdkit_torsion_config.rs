@@ -12,7 +12,7 @@ use crate::rdkit_count_simulation::{
 use crate::rdkit_morgan_hash::hash_vec;
 use crate::rdkit_torsion::{
     CODE_SIZE, atom_code, chirality_bits, legacy_atom_stereo, orient_torsion_codes,
-    orient_triangle_torsion_codes, pack_torsion_codes, torsion_endpoint_code,
+    pack_torsion_codes, torsion_endpoint_code,
 };
 
 const MAX_ATOMS: usize = (u64::BITS as usize - 1) / CODE_SIZE as usize;
@@ -128,13 +128,7 @@ fn make_fingerprint(
             let interior = index > 0 && index + 1 < path.len();
             *code = endpoint_codes[path[index].0 as usize] - u32::from(interior);
         }
-        if let [start, _, _, end] = path
-            && start == end
-        {
-            orient_triangle_torsion_codes(codes);
-        } else {
-            orient_torsion_codes(codes);
-        }
+        orient_torsion_codes(codes);
         counts.add(hash_vec(codes));
         let count = sparse
             .entry(pack_torsion_codes(codes, code_size))

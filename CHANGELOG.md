@@ -19,7 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
-- RDKit-compatible topological torsion fingerprints for triangular rings are invariant to atom order.
+- RDKit-compatible topological torsion fingerprints retain RDKit behavior for triangular rings.
 - XYZ to SDF conversion preserves zwitterion charges.
 - Trajectory conversion reports source metadata that cannot be represented in the output format.
 - WASM tests load their built packages explicitly, and conformer batch checks require generated conformers.

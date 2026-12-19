@@ -166,3 +166,74 @@ fn loss_details(losses: &[MetadataLoss]) -> Vec<Value> {
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn converts_frames_and_reports_metadata_loss() {
+        let frames = vec![Frame {
+            positions: vec![[1.0, 2.0, 3.0], [2.0, 3.0, 4.0]],
+            velocities: None,
+            forces: None,
+            cell: None,
+            time_ps: Some(1.5),
+            step: Some(3),
+        }];
+        let input = write_frames(
+            &frames,
+            TrajectoryFormat::Trr,
+            &TrajectoryWriteSettings::default(),
+            &TrajectoryLimits::default(),
+        )
+        .unwrap();
+        let data = STANDARD.encode(input);
+        let args = json!({"data_base64": data, "output_format": "dcd"});
+        let err = run(&args).unwrap_err();
+        assert!(matches!(
+            err,
+            ToolCallError::Domain {
+                code: "METADATA_LOSS",
+                ..
+            }
+        ));
+        let converted = run(&json!({
+            "data_base64": data, "output_format": "dcd", "allow_metadata_loss": true
+        }))
+        .unwrap();
+        assert_eq!(converted["frames"], 1);
+        assert_eq!(converted["atoms"], 2);
+        assert_eq!(converted["input_format"], "trr");
+        assert_eq!(converted["output_format"], "dcd");
+        assert!(
+            converted["source_losses"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|v| v["field"] == "lambda")
+        );
+        assert!(
+            !STANDARD
+                .decode(converted["data_base64"].as_str().unwrap())
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn refuses_invalid_inputs_and_options() {
+        for args in [
+            json!({}),
+            json!({"data_base64": ""}),
+            json!({"data_base64": "!"}),
+            json!({"data_base64": "AAAA", "output_format": "xtc"}),
+            json!({"data_base64": "AAAA", "input_format": "bad", "output_format": "xtc"}),
+            json!({"data_base64": "AAAA", "input_format": "xtc", "output_format": "bad"}),
+            json!({"data_base64": "AAAA", "input_format": "xtc", "output_format": "dcd", "dcd_cell_angles": "bad"}),
+            json!({"data_base64": "AAAA", "input_format": "xtc", "output_format": "dcd", "trr_double": 1}),
+        ] {
+            assert!(run(&args).is_err(), "{args}");
+        }
+    }
+}
