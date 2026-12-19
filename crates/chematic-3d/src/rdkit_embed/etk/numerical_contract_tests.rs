@@ -693,3 +693,30 @@ fn all_in_one_forced_amide_weight_matches_five_percent() {
         assert!((a - 0.05 * b).abs() < 1e-8);
     }
 }
+
+#[test]
+fn electrostatic_gradient_matches_energy_and_handles_coincident_atoms() {
+    let field = Etk3dField {
+        contribs: vec![Contrib::Electrostatics(vec![EleC {
+            i: 0,
+            j: 1,
+            charge_term: -0.4,
+        }])],
+    };
+    let positions = [0.2, -0.3, 0.7, 1.1, 0.4, -0.2];
+    let mut gradient = [0.0; 6];
+    field.grad(&positions, &mut gradient);
+    let h = 1e-5;
+    for i in 0..positions.len() {
+        let mut plus = positions;
+        let mut minus = positions;
+        plus[i] += h;
+        minus[i] -= h;
+        let expected = (field.energy(&plus) - field.energy(&minus)) / (2.0 * h);
+        assert!((gradient[i] - expected).abs() < 1e-7, "component {i}");
+        assert!((gradient[i] + gradient[(i + 3) % 6]).abs() < 1e-12);
+    }
+    let mut gradient = [0.0; 6];
+    field.grad(&[0.0; 6], &mut gradient);
+    assert_eq!(gradient, [0.02, 0.02, 0.02, -0.02, -0.02, -0.02]);
+}
