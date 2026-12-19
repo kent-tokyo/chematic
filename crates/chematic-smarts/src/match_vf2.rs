@@ -388,7 +388,8 @@ fn find_matches_impl(
 
 mod embedding_visitor;
 pub use embedding_visitor::{
-    for_each_embedding, for_each_embedding_until, has_at_least_distinct_embeddings,
+    for_each_embedding, for_each_embedding_until, for_each_embedding_until_pruned,
+    has_at_least_distinct_embeddings,
 };
 mod prepared;
 pub use prepared::PreparedQuery;

@@ -13,8 +13,16 @@ Start with the site [home page](../index.md), the curated navigation in
 - [Benchmark method](benchmark.md)
 - [Approximate isotope distributions](isotope-approximation.md)
 - [Format capabilities](format-capabilities.md)
+- [GRO trajectory reading and writing](gro-trajectory.md)
+- [TRR-specific frames in Python](trr-native.md)
+- [Trajectory atom selection](trajectory-atom-selection.md)
+- [Trajectory conversion CLI](trajectory-convert.md)
+
+- [Batch conformer generation from the CLI](conformer-batch-cli.md)
 - [Errors and limits](error-and-limits.md)
 
 Historical audits live under `docs/archive/`; active plans live under
 `docs/plans/`. New reference pages should be linked from an existing entry
 point or added to the curated MkDocs navigation.
+
+- [TRR source-field loss reporting](trajectory-source-loss.md)

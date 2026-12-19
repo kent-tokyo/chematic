@@ -9,6 +9,9 @@
 
 #![forbid(unsafe_code)]
 
+mod element_search;
+
+mod conformer_batch;
 mod resolve;
 mod search_diagnostics;
 mod smarts_compare;
@@ -347,6 +350,30 @@ fn component_count(mol: &chematic_core::Molecule) -> usize {
 
 pub use tool_schemas::{TOOL_COUNT, list_tools};
 
+fn tool_element_info(args: &Value) -> Result<Value, ToolCallError> {
+    let query = get_str(args, "query")?;
+    let element = query
+        .parse::<u8>()
+        .ok()
+        .and_then(Element::from_atomic_number)
+        .or_else(|| chematic_elements::find(query))
+        .ok_or_else(|| {
+            ToolCallError::domain("UNKNOWN_ELEMENT", format!("Unknown element: {query}"))
+        })?;
+    let p = chematic_elements::properties(element);
+    Ok(json!({
+        "atomic_number": element.atomic_number(), "symbol": element.symbol(), "name": p.name,
+        "period": chematic_elements::period(element), "group": chematic_elements::group(element),
+        "electron_configuration": p.electron_configuration, "oxidation_states": p.oxidation_states,
+        "category": p.category, "standard_state": p.standard_state,
+        "electronegativity_pauling": p.electronegativity, "atomic_radius_vdw_pm": p.atomic_radius_pm,
+        "ionization_energy_ev": p.ionization_energy_ev, "electron_affinity_ev": p.electron_affinity_ev,
+        "melting_point_k": p.melting_point_k, "boiling_point_k": p.boiling_point_k,
+        "density_g_cm3_stp": p.density_g_cm3,
+        "source": "PubChem periodic table, snapshot 2026-12-18"
+    }))
+}
+
 // ── tool dispatch ─────────────────────────────────────────────────────────────
 
 /// Dispatch a `tools/call` by name. Returns the bare JSON payload on
@@ -354,6 +381,8 @@ pub use tool_schemas::{TOOL_COUNT, list_tools};
 /// protocol era.
 pub fn call_tool(name: &str, args: &Value) -> Result<Value, ToolCallError> {
     match name {
+        "element_info" => tool_element_info(args),
+        "search_elements" => element_search::run(args),
         "parse_smiles" => tool_parse_smiles(args),
         "calc_properties" => tool_calc_properties(args),
         "ecfp4" => tool_ecfp4(args),
@@ -366,6 +395,7 @@ pub fn call_tool(name: &str, args: &Value) -> Result<Value, ToolCallError> {
         "compare_smarts" => smarts_compare::tool_compare_smarts(args),
         "generate_3d" => tool_generate_3d(args),
         "convert_trajectory" => trajectory_convert::run(args),
+        "generate_3d_batch" => conformer_batch::run(args),
         "pains_check" => tool_pains_check(args),
         "brenk_check" => tool_brenk_check(args),
         "sa_score" => tool_sa_score(args),
@@ -1147,5 +1177,31 @@ mod tests {
     fn test_unknown_tool_is_invalid_args() {
         let result = call_tool("does_not_exist", &json!({}));
         assert!(result.unwrap_err().is_invalid_args());
+    }
+}
+
+#[cfg(test)]
+mod element_info_tests {
+
+    use super::*;
+    #[test]
+    fn element_lookup_and_error_contract() {
+        for query in ["Fe", "iron", "26"] {
+            let result = call_tool("element_info", &json!({"query": query})).unwrap();
+            assert_eq!(result["atomic_number"], 26);
+            assert_eq!(result["symbol"], "Fe");
+        }
+        let og = call_tool("element_info", &json!({"query": "Og"})).unwrap();
+        assert!(og["electronegativity_pauling"].is_null());
+        assert!(
+            !call_tool("element_info", &json!({"query": "invalid"}))
+                .unwrap_err()
+                .is_invalid_args()
+        );
+        assert!(
+            call_tool("element_info", &json!({}))
+                .unwrap_err()
+                .is_invalid_args()
+        );
     }
 }

@@ -169,6 +169,8 @@ mod mmcif_sasa;
 mod mmcif_secondary;
 mod mmcif_selection;
 mod mmcif_structure;
+#[cfg(feature = "trajectory")]
+mod mmcif_trajectory;
 use mmcif_connections::*;
 use mmcif_geometry::*;
 use mmcif_pdb::*;

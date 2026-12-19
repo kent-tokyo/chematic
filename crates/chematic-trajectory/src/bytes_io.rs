@@ -19,7 +19,7 @@
 //! XTC and TRR store the full cell matrix.
 
 use crate::Frame;
-use crate::dcd::{CellAngles, DcdFrame, DcdReader};
+use crate::dcd::{CellAngles, DcdCellConvention, DcdFrame, DcdReader};
 use crate::dcd_write::{DcdWriteOptions, DcdWriter};
 use crate::trr::{TrrFrame, TrrReader};
 use crate::trr_write::{Precision, TrrWriter};
@@ -37,8 +37,15 @@ pub enum TrajectoryFormat {
 impl TrajectoryFormat {
     /// Detect XTC, TRR or DCD from the file header. This identifies a format,
     /// but full validation remains the reader's responsibility.
-    /// DCD detection accepts the CORD header and both byte orders.
+    /// DCD detection accepts 32- or 64-bit CORD markers in either byte order.
+    /// The 64-bit form requires at least 12 prefix bytes.
     pub fn detect(prefix: &[u8]) -> Option<Self> {
+        if let Some(first) = prefix.get(..8).and_then(|v| <[u8; 8]>::try_from(v).ok())
+            && (i64::from_le_bytes(first) == 84 || i64::from_be_bytes(first) == 84)
+            && prefix.get(8..12) == Some(b"CORD".as_slice())
+        {
+            return Some(Self::Dcd);
+        }
         let first: [u8; 4] = prefix.get(..4)?.try_into().ok()?;
         match i32::from_be_bytes(first) {
             1995 => Some(Self::Xtc),
@@ -118,6 +125,18 @@ pub fn read_frames(
     limits: &TrajectoryLimits,
     dcd_angles: CellAngles,
 ) -> Result<Vec<Frame>, String> {
+    read_frames_with_convention(bytes, format, limits, dcd_angles.into())
+}
+
+/// Read frames with any supported DCD cell convention. `Auto` is a heuristic
+/// and can misclassify ambiguous positive shape matrices; choose an explicit
+/// convention when the producer is known.
+pub fn read_frames_with_convention(
+    bytes: &[u8],
+    format: TrajectoryFormat,
+    limits: &TrajectoryLimits,
+    dcd_convention: DcdCellConvention,
+) -> Result<Vec<Frame>, String> {
     if bytes.len() as u64 > limits.max_bytes {
         return Err("input exceeds the byte limit".into());
     }
@@ -138,11 +157,72 @@ pub fn read_frames(
             .map_err(|e| format!("DCD: {e:?}"))?
             .map(|f| {
                 f.map_err(|e| format!("DCD: {e:?}"))?
-                    .to_frame(dcd_angles)
+                    .to_frame_with(dcd_convention)
                     .map_err(|e| format!("DCD: {e:?}"))
             })
             .collect(),
     }
+}
+
+/// TRR-specific data omitted when a TRR frame is projected into [`Frame`].
+/// A TRR lambda is stored on every frame, including when its value is zero.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrrSourceField {
+    Lambda,
+    Virial,
+    Pressure,
+}
+
+/// A source field omitted by projection to the common frame representation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SourceFieldLoss {
+    pub frame_index: usize,
+    pub field: TrrSourceField,
+}
+
+/// Read frames and report TRR lambda, virial and pressure fields omitted by
+/// conversion to [`Frame`]. The report is not a complete audit of DCD or XTC
+/// headers, raw encodings, or numeric precision. No partial result is returned
+/// on malformed input or resource-limit failure.
+pub fn read_frames_with_source_losses(
+    bytes: &[u8],
+    format: TrajectoryFormat,
+    limits: &TrajectoryLimits,
+    dcd_angles: CellAngles,
+) -> Result<(Vec<Frame>, Vec<SourceFieldLoss>), String> {
+    if format != TrajectoryFormat::Trr {
+        return Ok((read_frames(bytes, format, limits, dcd_angles)?, Vec::new()));
+    }
+    if bytes.len() as u64 > limits.max_bytes {
+        return Err("input exceeds the byte limit".into());
+    }
+    let mut frames = Vec::new();
+    let mut losses = Vec::new();
+    for result in TrrReader::new(bytes, limits.max_bytes, limits.max_atoms, limits.max_frames) {
+        let trr = result.map_err(|e| format!("TRR: {e:?}"))?;
+        let frame_index = frames.len();
+        let frame = trr
+            .to_frame()
+            .ok_or_else(|| "TRR: frame without positions".to_owned())?;
+        losses.push(SourceFieldLoss {
+            frame_index,
+            field: TrrSourceField::Lambda,
+        });
+        if trr.virial.is_some() {
+            losses.push(SourceFieldLoss {
+                frame_index,
+                field: TrrSourceField::Virial,
+            });
+        }
+        if trr.pressure.is_some() {
+            losses.push(SourceFieldLoss {
+                frame_index,
+                field: TrrSourceField::Pressure,
+            });
+        }
+        frames.push(frame);
+    }
+    Ok((frames, losses))
 }
 
 /// DCD unit-cell record `[A, cos gamma, B, cos beta, cos alpha, C]` of `cell`.

@@ -7,12 +7,20 @@ mod analysis;
 mod analysis_errors;
 #[path = "bytes_io.rs"]
 mod bytes_io;
+#[path = "chemfiles_fixture_regressions.rs"]
+mod chemfiles_fixture_regressions;
 #[path = "coverage_gaps.rs"]
 mod coverage_gaps;
 #[path = "dcd.rs"]
 mod dcd;
+#[path = "dcd_64bit.rs"]
+mod dcd_64bit;
 #[path = "dcd_errors.rs"]
 mod dcd_errors;
+#[path = "dcd_fixed.rs"]
+mod dcd_fixed;
+#[path = "dcd_four_dimensional.rs"]
+mod dcd_four_dimensional;
 #[path = "dcd_index.rs"]
 mod dcd_index;
 #[path = "dcd_write.rs"]
@@ -27,6 +35,8 @@ mod dlpoly_stream;
 mod dlpoly_stream_errors;
 #[path = "gro.rs"]
 mod gro;
+#[path = "gro_write.rs"]
+mod gro_write;
 #[path = "periodic_contacts.rs"]
 mod periodic_contacts;
 #[path = "periodic_errors.rs"]
@@ -58,5 +68,7 @@ mod xtc_index;
 #[path = "xtc_write.rs"]
 mod xtc_write;
 
+#[path = "selection.rs"]
+mod selection;
 #[path = "topology.rs"]
 mod topology;

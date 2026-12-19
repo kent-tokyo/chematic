@@ -1,10 +1,14 @@
 import { T, STATIC_IDS } from './translations.js';
+import { initializePeriodicTable, setPeriodicLanguage } from './periodic-table.js';
+
+import { initTrajectoryPlayer } from './trajectory-player.js';
 
 // ============================================================
 // i18n
 // ============================================================
 
 
+let trajectoryPlayer = null;
 let lang = 'en';
 function t(key) { return (T[lang] && T[lang][key]) || T.en[key] || key; }
 
@@ -24,7 +28,13 @@ function applyLang(newLang) {
     if (el) el.textContent = t(key);
   }
   document.getElementById('loading-text').textContent = t('app.loading');
+  trajectoryPlayer?.refresh();
+
+  refreshIsotopeText();
+
   refreshPotentialText();
+
+  refreshConformerLanguage();
   document.getElementById('smiles-input').placeholder = t('desc.placeholder');
   document.getElementById('sim-a').placeholder = t('desc.placeholder');
   document.getElementById('sim-b').placeholder = t('desc.placeholder');
@@ -34,6 +44,7 @@ function applyLang(newLang) {
   const btnReport = document.getElementById('btn-report');
   if (btnReport) btnReport.textContent = t('report.button');
 
+  setPeriodicLanguage(lang);
   renderRuleCards(lastMol);
   renderSimTable(lastSimResults);
   renderGallery();
@@ -176,6 +187,8 @@ let molFromOrcaInput, orcaInputToJson, orcaOutputToJson;
 let lammpsDataToJson, lammpsTrajectoryToJson;
 let lastMol = null;
 let lastCalculatedSmiles = null;
+let calcTimer = null;
+
 let lastSimResults = null;
 let lastReportJson = null;
 let highlightedAtoms = [];
@@ -283,6 +296,7 @@ async function initWasm() {
     lammpsTrajectoryToJson   = mod.lammps_trajectory_to_json;
     // Store in window namespace for easy access in dynamic handlers
     window.chemWasm = mod;
+    initializePeriodicTable(mod, lang);
     wasmReady = true;
   } catch (e) {
     document.getElementById('loading-text').textContent = 'WASM load failed: ' + String(e);
@@ -422,6 +436,98 @@ function generatePotential() {
   };
   worker.onerror=()=>{if(potentialWorker===worker){finish();potentialStatus('potential.failure');}};
   worker.postMessage({smiles:lastCalculatedSmiles,offset,version:WASM_ASSET_VERSION});
+}
+
+// Two independently rotatable views of conformers generated in a worker.
+let conformerWorker = null;
+let conformerData = null;
+const conformerViewers = {left:null, right:null};
+
+function setConformerStatus(key, detail = '') {
+  const status = document.getElementById('conformer-status');
+  status.dataset.key = key;
+  status.dataset.detail = detail;
+  status.textContent = key ? `${t(key)}${detail}` : '';
+}
+
+function refreshConformerLanguage() {
+  const status = document.getElementById('conformer-status');
+  if (!status) return;
+  if (status.dataset.key) status.textContent = `${t(status.dataset.key)}${status.dataset.detail || ''}`;
+  for (const side of ['left','right']) {
+    document.querySelectorAll(`#conformer-${side} option`).forEach((option, i) => { option.textContent = `${t('conformer.option')} ${i+1}`; });
+  }
+}
+
+function resetConformerComparison() {
+  if (conformerWorker) { conformerWorker.terminate(); conformerWorker = null; }
+  conformerData = null;
+  document.getElementById('conformer-comparison').hidden = true;
+  setConformerStatus('');
+  document.getElementById('conformer-generate').disabled = false;
+}
+
+function conformerXyz(symbols, coords) {
+  if (symbols.length !== coords.length || !coords.every(p => p.length === 3 && p.every(Number.isFinite))) {
+    throw new Error('Invalid coordinates');
+  }
+  return `${symbols.length}\nConformer\n` + symbols.map((symbol, i) => `${symbol} ${coords[i].join(' ')}`).join('\n') + '\n';
+}
+
+function drawConformer(side) {
+  if (!conformerData || !globalThis.$3Dmol) return;
+  const select = document.getElementById(`conformer-${side}`);
+  const container = document.getElementById(`conformer-view-${side}`);
+  if (!conformerViewers[side]) {
+    conformerViewers[side] = $3Dmol.createViewer(container, {backgroundColor:'#080a0f'});
+  }
+  const viewer = conformerViewers[side];
+  viewer.resize();
+  viewer.clear();
+  viewer.addModel(conformerXyz(conformerData.atomSymbols, conformerData.result.conformers[Number(select.value)]), 'xyz');
+  viewer.setStyle({}, {stick:{colorscheme:'Jmol',radius:0.12},sphere:{colorscheme:'Jmol',scale:0.3}});
+  viewer.zoomTo();
+  viewer.render();
+}
+
+function generateConformerComparison() {
+  const count = Number(document.getElementById('conformer-count').value);
+  if (!Number.isInteger(count) || count < 2 || count > 10) { setConformerStatus('conformer.invalid'); return; }
+  if (!lastCalculatedSmiles || !wasmReady) { setConformerStatus('error.wasm'); return; }
+  if (!viewer3d || !globalThis.$3Dmol) { setConformerStatus('conformer.viewer_error'); return; }
+  if (conformerWorker) conformerWorker.terminate();
+  document.getElementById('conformer-comparison').hidden = true;
+  document.getElementById('conformer-generate').disabled = true;
+  setConformerStatus('conformer.generating');
+  const worker = new Worker('./conformer-worker.js', {type:'module'});
+  conformerWorker = worker;
+  const finish = () => { worker.terminate(); if (conformerWorker === worker) conformerWorker = null; document.getElementById('conformer-generate').disabled = false; };
+  worker.onmessage = ({data}) => {
+    if (conformerWorker !== worker) return;
+    finish();
+    if (data.kind === 'unavailable') { setConformerStatus('conformer.unavailable'); return; }
+    if (data.kind === 'error') { setConformerStatus('conformer.failure', ` ${data.message}`); return; }
+    const row = data.payload?.results?.[0];
+    if (!data.payload?.ok || !row?.ok) { setConformerStatus('conformer.failure', ` ${row?.error || ''}`); return; }
+    const conformers = row.result.conformers;
+    if (!conformers.length) { setConformerStatus('conformer.none'); return; }
+    conformerData = row;
+    for (const side of ['left','right']) {
+      const select = document.getElementById(`conformer-${side}`);
+      select.replaceChildren();
+      conformers.forEach((_, i) => {
+        const option = document.createElement('option');
+        option.value = String(i); option.textContent = `${t('conformer.option')} ${i+1}`;
+        select.appendChild(option);
+      });
+      select.value = side === 'right' && conformers.length > 1 ? '1' : '0';
+    }
+    document.getElementById('conformer-comparison').hidden = false;
+    setConformerStatus('conformer.ready', ` ${conformers.length} / ${count}`);
+    requestAnimationFrame(() => { if (conformerData === row) { drawConformer('left'); drawConformer('right'); } });
+  };
+  worker.onerror = () => { if (conformerWorker === worker) { finish(); setConformerStatus('conformer.failure'); } };
+  worker.postMessage({smiles:lastCalculatedSmiles, count, version:WASM_ASSET_VERSION});
 }
 
 // Apply style without calling render (render3d calls render at the end)
@@ -1207,6 +1313,8 @@ function clearError(id) {
 // Calculate descriptors
 // ============================================================
 function calculate() {
+  clearTimeout(calcTimer);
+  calcTimer = null;
   clearError('error-desc');
   const smiles = document.getElementById('smiles-input').value.trim();
   if (!smiles) { showError('error-desc', t('error.empty')); return; }
@@ -1219,7 +1327,11 @@ function calculate() {
   if (lastMol) { try { lastMol.free(); } catch (_) {} }
   lastMol = mol;
   lastCalculatedSmiles = smiles;
+  resetIsotopeSpectrum();
+
   resetPotential();
+
+  resetConformerComparison();
   highlightedAtoms = [];
   groupColorMap = {};
   activeGroupName = null;
@@ -1246,6 +1358,117 @@ function calculate() {
   } else {
     viewer3dMolDirty = true;
   }
+}
+
+// Isotope enumeration happens in a worker, keeping the input responsive.
+let isotopeWorker = null;
+let isotopeResult = null;
+let isotopeApproximation = null;
+function isotopeStatus(key, detail = '') {
+  const el = document.getElementById('isotope-status');
+  el.dataset.key = key; el.dataset.detail = detail;
+  el.textContent = key ? `${t(key)}${detail}` : '';
+}
+function refreshIsotopeText() {
+  const status = document.getElementById('isotope-status');
+  if (!status) return;
+  if (status.dataset.key) status.textContent = `${t(status.dataset.key)}${status.dataset.detail || ''}`;
+  document.getElementById('isotope-resolution-label').textContent = t(document.getElementById('isotope-mode').value === 'approximate' ? 'isotope.bin_width' : 'isotope.resolution');
+  const sourceNote = document.getElementById('isotope-mass-source-note');
+  sourceNote.hidden = document.getElementById('isotope-mass-source').value !== 'nubase2020';
+  document.getElementById('isotope-mass-source-note-text').textContent = t('isotope.nubase_note');
+  const note = document.getElementById('isotope-approximation-note');
+  note.hidden = !isotopeApproximation;
+  if (isotopeApproximation) note.textContent = `${t('isotope.approx_note')} ${t('isotope.discarded')} ${isotopeApproximation.discarded.toExponential(3)}; ${t('isotope.mass_bound')} ${isotopeApproximation.bound.toPrecision(4)} Da. ${t('isotope.bound_note')}`;
+  if (isotopeResult) {
+    const axis = document.getElementById('isotope-axis-label');
+    if (axis) axis.textContent = t('isotope.mass');
+    const count = Math.min(500, isotopeResult.filter(p => p.abundance >= 0.0001).length);
+    document.getElementById('isotope-chart-note').textContent = `${t('isotope.chart')} ${count} / ${isotopeResult.length}. ${t('isotope.top')}`;
+  }
+}
+function resetIsotopeSpectrum() {
+  if (isotopeWorker) { isotopeWorker.terminate(); isotopeWorker = null; }
+  isotopeResult = null;
+  isotopeApproximation = null;
+  document.getElementById('isotope-output').hidden = true;
+  document.getElementById('isotope-generate').disabled = false;
+  isotopeStatus('');
+}
+function drawIsotopeSpectrum(peaks) {
+  const svg = document.getElementById('isotope-spectrum');
+  const body = document.getElementById('isotope-peaks');
+  const massDigits = document.getElementById('isotope-mass-source').value === 'nubase2020' ? 6 : 4;
+  svg.replaceChildren(); body.replaceChildren();
+  const strongest = [...peaks].sort((a,b) => b.abundance-a.abundance);
+  const displayed = strongest.filter(p => p.abundance >= 0.0001).slice(0,500).sort((a,b) => a.mass-b.mass);
+  const min = displayed[0].mass, max = displayed[displayed.length-1].mass;
+  const pad = Math.max((max-min)*0.04, 0.5), left = min-pad, span = max-min+2*pad;
+  const ns = 'http://www.w3.org/2000/svg';
+  const node = (name, attrs, text) => {
+    const item = document.createElementNS(ns,name);
+    for (const [k,v] of Object.entries(attrs)) item.setAttribute(k,String(v));
+    if (text !== undefined) item.textContent = text;
+    svg.appendChild(item); return item;
+  };
+  node('line',{x1:54,y1:222,x2:700,y2:222,stroke:'currentColor'});
+  node('line',{x1:54,y1:25,x2:54,y2:222,stroke:'currentColor'});
+  node('text',{x:54,y:245,fill:'currentColor','font-size':12},left.toFixed(2));
+  node('text',{x:700,y:245,fill:'currentColor','font-size':12,'text-anchor':'end'},(left+span).toFixed(2));
+  node('text',{id:'isotope-axis-label',x:377,y:263,fill:'currentColor','font-size':12,'text-anchor':'middle'},t('isotope.mass'));
+  node('text',{x:48,y:29,fill:'currentColor','font-size':12,'text-anchor':'end'},'100%');
+  node('text',{x:48,y:222,fill:'currentColor','font-size':12,'text-anchor':'end'},'0%');
+  for (const peak of displayed) {
+    const x = 54 + (peak.mass-left)/span*646;
+    const line = node('line',{x1:x,y1:222,x2:x,y2:222-peak.abundance*192,stroke:'#4f8ef7','stroke-width':2});
+    const title = document.createElementNS(ns,'title');
+    title.textContent = `${peak.mass.toFixed(massDigits)} Da · ${(peak.abundance*100).toFixed(2)}%`;
+    line.appendChild(title);
+  }
+  for (const peak of strongest.slice(0,10)) {
+    const tr = document.createElement('tr');
+    for (const value of [peak.mass.toFixed(massDigits), peak.abundance < 0.0001 ? '<0.01' : (peak.abundance*100).toFixed(2)]) {
+      const td = document.createElement('td'); td.textContent = value; tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  }
+  refreshIsotopeText();
+}
+function generateIsotopeSpectrum() {
+  const resolution = Number(document.getElementById('isotope-resolution').value);
+  const mode = document.getElementById('isotope-mode').value;
+  const massSource = document.getElementById('isotope-mass-source').value;
+  if (!Number.isFinite(resolution) || resolution < 0.001 || resolution > 1) { isotopeStatus('isotope.invalid'); return; }
+  if (!lastCalculatedSmiles || !wasmReady) { isotopeStatus('error.wasm'); return; }
+  if (isotopeWorker) isotopeWorker.terminate();
+  document.getElementById('isotope-output').hidden = true;
+  document.getElementById('isotope-generate').disabled = true;
+  isotopeStatus('isotope.calculating');
+  const worker = new Worker('./isotope-worker.js',{type:'module'});
+  isotopeWorker = worker;
+  const finish = () => { worker.terminate(); if (isotopeWorker === worker) isotopeWorker = null; document.getElementById('isotope-generate').disabled = false; };
+  worker.onmessage = ({data}) => {
+    if (isotopeWorker !== worker) return;
+    finish();
+    if (data.kind === 'unavailable') { isotopeStatus('isotope.unavailable'); return; }
+    if (data.kind !== 'result') {
+      const key = {unsupported:'isotope.unsupported',unknownIsotope:'isotope.unknown_isotope',limit:'isotope.limit'}[data.kind] || 'isotope.failure';
+      isotopeStatus(key); return;
+    }
+    if (!Array.isArray(data.peaks) || !data.peaks.length || !data.peaks.every(p => Number.isFinite(p.mass) && Number.isFinite(p.abundance) && p.abundance >= 0 && p.abundance <= 1)) {
+      isotopeStatus('isotope.failure'); return;
+    }
+    if (mode === 'approximate' && (!data.approximation || !Number.isFinite(data.approximation.discarded) || data.approximation.discarded < 0 || !Number.isFinite(data.approximation.bound) || data.approximation.bound < 0)) {
+      isotopeStatus('isotope.failure'); return;
+    }
+    isotopeResult = data.peaks;
+    isotopeApproximation = mode === 'approximate' ? data.approximation : null;
+    isotopeStatus('isotope.ready', ` ${data.peaks.length}`);
+    document.getElementById('isotope-output').hidden = false;
+    drawIsotopeSpectrum(data.peaks);
+  };
+  worker.onerror = () => { if (isotopeWorker === worker) { finish(); isotopeStatus('isotope.failure'); } };
+  worker.postMessage({smiles:lastCalculatedSmiles,resolution,mode,massSource,version:WASM_ASSET_VERSION});
 }
 
 // ============================================================
@@ -2149,7 +2372,6 @@ function initFormatsTab() {
   document.getElementById('smiles-input').addEventListener('keydown', e => {
     if (e.key === 'Enter') calculate();
   });
-  let calcTimer;
   document.getElementById('smiles-input').addEventListener('input', () => {
     clearTimeout(calcTimer);
     calcTimer = setTimeout(() => { if (wasmReady) calculate(); }, 350);
@@ -2256,7 +2478,23 @@ function initFormatsTab() {
   // Formats & Materials
   initFormatsTab();
 
+  trajectoryPlayer = initTrajectoryPlayer(t, WASM_ASSET_VERSION);
+
+  document.getElementById('isotope-generate').addEventListener('click', generateIsotopeSpectrum);
+  document.getElementById('isotope-mode').addEventListener('change', () => { resetIsotopeSpectrum(); refreshIsotopeText(); });
+  document.getElementById('isotope-mass-source').addEventListener('change', () => { resetIsotopeSpectrum(); refreshIsotopeText(); });
+
   document.getElementById('potential-generate').addEventListener('click', generatePotential);
+
+  document.getElementById('conformer-generate').addEventListener('click', generateConformerComparison);
+  window.addEventListener('resize', () => {
+    if (conformerData && !document.getElementById('conformer-comparison').hidden) {
+      for (const side of ['left','right']) { conformerViewers[side]?.resize(); conformerViewers[side]?.render(); }
+    }
+  });
+  for (const side of ['left','right']) {
+    document.getElementById(`conformer-${side}`).addEventListener('change', () => drawConformer(side));
+  }
 
   // 3D style buttons
   document.querySelectorAll('[data-style]').forEach(btn => {

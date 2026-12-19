@@ -58,7 +58,7 @@ means the operation is not exposed on that binding.
 | Ketcher KET (`ket`) | bounded R/W | — | — | Rust molecular graph and coordinate subset; rich KET and reactions are not covered by this row |
 | Gaussian Z-matrix (`gzmat`) | bounded W | bounded W | — | Geometry template from caller-selected references; no deck parser |
 | GAMESS input (`gamin`, `inp`) | bounded W | bounded W | — | Geometry template; calculation controls are not inferred |
-| GRO (`gro`) | bounded R | bounded R | — | Fixed-width single-frame records; no writer |
+| [GRO (`gro`)](gro-trajectory.md) | bounded R/W | bounded R/W | bounded R/W | Labeled frames; Python/WASM whole-file trajectory APIs |
 | MDL RXN (`rxn`) | bounded R/W | bounded R/W | bounded R/W | V2000 document profile across bindings; Rust and Python additionally expose V3000 |
 | Reaction SMILES (`rsmi`) | bounded R/W | bounded R/W | bounded R/W | Reaction graph representation; checked conversion limits apply |
 | Ghemical (`gpr`) | bounded R/W | bounded R/W | bounded R/W | [Version 100, one nm coordinate set and optional partial charges](gpr-preservation.md); CLI also available |

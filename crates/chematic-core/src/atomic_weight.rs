@@ -159,6 +159,39 @@ pub fn natural_isotope_abundances(element: Element) -> &'static [(u16, f64)] {
     crate::rdkit_isotope_abundances::abundances(element.atomic_number())
 }
 
+/// A nuclide in the RDKit 2025.09.3 mass table.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct IsotopeRecord {
+    pub mass_number: u16,
+    /// Nuclide mass in daltons.
+    pub mass_da: f64,
+    /// Positive representative terrestrial fraction recorded in the source.
+    /// `None` means no positive abundance was supplied; it does not establish
+    /// whether the nuclide is unstable, absent in nature, or merely unreported.
+    pub natural_abundance: Option<f64>,
+}
+
+/// Enumerate every source-table nuclide for an element, ordered by mass number.
+/// Masses and positive natural abundances are from RDKit 2025.09.3. This
+/// catalogue does not provide half-lives or classify nuclear stability.
+pub fn isotopes(
+    element: Element,
+) -> impl ExactSizeIterator<Item = IsotopeRecord> + DoubleEndedIterator {
+    let z = element.atomic_number();
+    let first = RDKIT_ISOTOPE_MASS_TABLE.partition_point(|&(number, _, _)| number < z);
+    let end = RDKIT_ISOTOPE_MASS_TABLE.partition_point(|&(number, _, _)| number <= z);
+    let abundances = natural_isotope_abundances(element);
+    RDKIT_ISOTOPE_MASS_TABLE[first..end]
+        .iter()
+        .map(move |&(_, mass_number, mass_da)| IsotopeRecord {
+            mass_number,
+            mass_da,
+            natural_abundance: abundances
+                .iter()
+                .find_map(|&(a, fraction)| (a == mass_number).then_some(fraction)),
+        })
+}
+
 /// RDKit periodic-table nuclide mass in daltons. Unknown isotope labels
 /// use their integer mass number, matching the descriptor and CIP callers.
 pub fn rdkit_isotope_mass(element: Element, isotope: u16) -> f64 {
@@ -191,6 +224,34 @@ mod tests {
         }
         assert!(covered >= 80);
         assert_eq!(natural_isotope_abundances(Element::TC), &[]);
+    }
+
+    #[test]
+    fn isotope_catalog_covers_table_and_marks_unreported_abundance() {
+        let mut total = 0;
+        for z in 1..=118 {
+            let element = Element::from_atomic_number(z).unwrap();
+            let entries: Vec<_> = isotopes(element).collect();
+            total += entries.len();
+            assert!(
+                entries
+                    .windows(2)
+                    .all(|pair| pair[0].mass_number < pair[1].mass_number)
+            );
+            for entry in entries {
+                assert_eq!(
+                    isotope_mass(element, entry.mass_number),
+                    Some(entry.mass_da)
+                );
+                if let Some(fraction) = entry.natural_abundance {
+                    assert!(fraction > 0.0 && fraction <= 1.0);
+                }
+            }
+        }
+        assert_eq!(total, 3111);
+        let fe56 = isotopes(Element::FE).find(|x| x.mass_number == 56).unwrap();
+        assert!((fe56.natural_abundance.unwrap() - 0.91754).abs() < 1e-10);
+        assert!(isotopes(Element::TC).all(|x| x.natural_abundance.is_none()));
     }
 
     #[test]

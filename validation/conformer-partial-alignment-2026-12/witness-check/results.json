@@ -1,0 +1,162 @@
+{
+  "rdkit": "2025.09.3",
+  "numpy": "2.5.3",
+  "cases": [
+    {
+      "id": "11",
+      "atom_count": 38,
+      "pruned_witnesses": [
+        {
+          "attempt": 5,
+          "representative": 8,
+          "rdkit_graph_numpy_rmsd": 0.40264585301897166,
+          "reported_rmsd": 0.4026458530189717
+        },
+        {
+          "attempt": 6,
+          "representative": 2,
+          "rdkit_graph_numpy_rmsd": 0.49541058350901607,
+          "reported_rmsd": 0.495410583509016
+        },
+        {
+          "attempt": 0,
+          "representative": 8,
+          "rdkit_graph_numpy_rmsd": 0.31901824545143115,
+          "reported_rmsd": 0.3190182454514312
+        },
+        {
+          "attempt": 3,
+          "representative": 8,
+          "rdkit_graph_numpy_rmsd": 0.3190177774488338,
+          "reported_rmsd": 0.31901777744883403
+        },
+        {
+          "attempt": 4,
+          "representative": 9,
+          "rdkit_graph_numpy_rmsd": 0.403470582818713,
+          "reported_rmsd": 0.40347058281871295
+        },
+        {
+          "attempt": 7,
+          "representative": 2,
+          "rdkit_graph_numpy_rmsd": 0.31045591168399145,
+          "reported_rmsd": 0.3104559116839916
+        },
+        {
+          "attempt": 1,
+          "representative": 2,
+          "rdkit_graph_numpy_rmsd": 0.31042487344750397,
+          "reported_rmsd": 0.31042487344750397
+        }
+      ]
+    },
+    {
+      "id": "27",
+      "atom_count": 36,
+      "pruned_witnesses": [
+        {
+          "attempt": 8,
+          "representative": 5,
+          "rdkit_graph_numpy_rmsd": 0.2939181412425599,
+          "reported_rmsd": 0.29391814124256
+        },
+        {
+          "attempt": 6,
+          "representative": 5,
+          "rdkit_graph_numpy_rmsd": 0.2939177720067959,
+          "reported_rmsd": 0.29391777200679575
+        },
+        {
+          "attempt": 1,
+          "representative": 5,
+          "rdkit_graph_numpy_rmsd": 0.2939189612969089,
+          "reported_rmsd": 0.293918961296909
+        },
+        {
+          "attempt": 2,
+          "representative": 5,
+          "rdkit_graph_numpy_rmsd": 0.4213214238637812,
+          "reported_rmsd": 0.4213214238637808
+        },
+        {
+          "attempt": 7,
+          "representative": 5,
+          "rdkit_graph_numpy_rmsd": 0.4173055760437042,
+          "reported_rmsd": 0.4173055760437044
+        },
+        {
+          "attempt": 0,
+          "representative": 5,
+          "rdkit_graph_numpy_rmsd": 0.41729800146774126,
+          "reported_rmsd": 0.41729800146774126
+        },
+        {
+          "attempt": 3,
+          "representative": 5,
+          "rdkit_graph_numpy_rmsd": 0.41725950252842053,
+          "reported_rmsd": 0.4172595025284206
+        },
+        {
+          "attempt": 9,
+          "representative": 4,
+          "rdkit_graph_numpy_rmsd": 0.3306892846718602,
+          "reported_rmsd": 0.3306892846718602
+        }
+      ]
+    },
+    {
+      "id": "112",
+      "atom_count": 39,
+      "pruned_witnesses": [
+        {
+          "attempt": 0,
+          "representative": 8,
+          "rdkit_graph_numpy_rmsd": 0.4905831813590815,
+          "reported_rmsd": 0.4905831813590812
+        },
+        {
+          "attempt": 1,
+          "representative": 8,
+          "rdkit_graph_numpy_rmsd": 0.40011370569888915,
+          "reported_rmsd": 0.400113705698889
+        },
+        {
+          "attempt": 7,
+          "representative": 8,
+          "rdkit_graph_numpy_rmsd": 0.49699172309694184,
+          "reported_rmsd": 0.49699172309694184
+        },
+        {
+          "attempt": 2,
+          "representative": 3,
+          "rdkit_graph_numpy_rmsd": 0.39521091738638003,
+          "reported_rmsd": 0.3952109173863802
+        },
+        {
+          "attempt": 6,
+          "representative": 8,
+          "rdkit_graph_numpy_rmsd": 0.4001182692100529,
+          "reported_rmsd": 0.4001182692100527
+        },
+        {
+          "attempt": 9,
+          "representative": 8,
+          "rdkit_graph_numpy_rmsd": 0.4248360807730504,
+          "reported_rmsd": 0.42483608077305013
+        },
+        {
+          "attempt": 4,
+          "representative": 8,
+          "rdkit_graph_numpy_rmsd": 0.42573162991626123,
+          "reported_rmsd": 0.42573162991626157
+        },
+        {
+          "attempt": 5,
+          "representative": 3,
+          "rdkit_graph_numpy_rmsd": 0.45056474699790555,
+          "reported_rmsd": 0.4505647469979053
+        }
+      ]
+    }
+  ]
+}

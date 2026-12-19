@@ -9,10 +9,12 @@ use serde_json::{Value, json};
 /// Number of tools this server exposes. A single source of truth so
 /// registry-invariant tests (`exactly N unique names`, negative controls
 /// for "duplicate a tool name" / "remove a tool") never hardcode `20` twice.
-pub const TOOL_COUNT: usize = 25;
+pub const TOOL_COUNT: usize = 28;
 
 pub fn list_tools() -> Value {
     let tools = vec![
+        element_info_schema(),
+        search_elements_schema(),
         parse_smiles_schema(),
         calc_properties_schema(),
         ecfp4_schema(),
@@ -25,6 +27,7 @@ pub fn list_tools() -> Value {
         find_mcs_checked_schema(),
         generate_3d_schema(),
         convert_trajectory_schema(),
+        generate_3d_batch_schema(),
         pains_check_schema(),
         brenk_check_schema(),
         sa_score_schema(),
@@ -41,6 +44,52 @@ pub fn list_tools() -> Value {
     ];
     debug_assert_eq!(tools.len(), TOOL_COUNT);
     json!({ "tools": tools })
+}
+
+fn search_elements_schema() -> Value {
+    let bound = json!({"type":"object","additionalProperties":false,
+        "properties":{"min":{"type":["number","null"]},"max":{"type":["number","null"]}}});
+    json!({
+        "name":"search_elements",
+        "description":"Find elements using combined periodic-table filters and inclusive physical-property ranges. Missing values do not match a range.",
+        "inputSchema":{"type":"object","additionalProperties":false,"properties":{
+            "period":{"type":["integer","null"],"minimum":0,"maximum":255},
+            "group":{"type":["integer","null"],"minimum":0,"maximum":255},
+            "block":{"type":["string","null"],"maxLength":1},
+            "category":{"type":["string","null"],"maxLength":64},
+            "min_electronegativity":{"type":["number","null"]},
+            "ranges":{"type":["object","null"],"additionalProperties":false,"properties":{
+                "electronegativity":bound, "atomic_radius_pm":bound,
+                "ionization_energy_ev":bound, "electron_affinity_ev":bound,
+                "melting_point_k":bound, "boiling_point_k":bound, "density_g_cm3":bound
+            }}
+        }},
+        "outputSchema":{"type":"object","additionalProperties":false,
+            "properties":{"results":{"type":"array","maxItems":118,"items":{
+                "type":"object","additionalProperties":false,"properties":{
+                    "atomic_number":{"type":"integer","minimum":1,"maximum":118},"symbol":{"type":"string"}},
+                "required":["atomic_number","symbol"]}}},"required":["results"]}
+    })
+}
+
+fn element_info_schema() -> Value {
+    json!({
+        "name": "element_info",
+        "description": "Look up PubChem element properties by English name, symbol or atomic number. Missing measurements are null.",
+        "inputSchema": {"type":"object", "additionalProperties":false,
+            "properties":{"query":{"type":"string", "minLength":1, "maxLength":64}}, "required":["query"]},
+        "outputSchema": {"type":"object", "additionalProperties":false,
+            "properties": {
+                "atomic_number":{"type":"integer"}, "symbol":{"type":"string"}, "name":{"type":"string"},
+                "period":{"type":"integer"}, "group":{"type":["integer","null"]},
+                "electron_configuration":{"type":"string"}, "oxidation_states":{"type":"string"},
+                "category":{"type":"string"}, "standard_state":{"type":"string"},
+                "electronegativity_pauling":{"type":["number","null"]}, "atomic_radius_vdw_pm":{"type":["number","null"]},
+                "ionization_energy_ev":{"type":["number","null"]}, "electron_affinity_ev":{"type":["number","null"]},
+                "melting_point_k":{"type":["number","null"]}, "boiling_point_k":{"type":["number","null"]},
+                "density_g_cm3_stp":{"type":["number","null"]}, "source":{"type":"string"}
+            }, "required":["atomic_number","symbol","name","period","group","electron_configuration","oxidation_states","category","standard_state","electronegativity_pauling","atomic_radius_vdw_pm","ionization_energy_ev","electron_affinity_ev","melting_point_k","boiling_point_k","density_g_cm3_stp","source"]}
+    })
 }
 
 fn parse_smiles_schema() -> Value {
@@ -547,6 +596,41 @@ fn convert_trajectory_schema() -> Value {
                     "required":["frame_index","field"]}},
                 "precision":{"type":"string"}
             },"required":["input_format","output_format","data_base64","frames","atoms","metadata_losses","source_losses","precision"]
+        }
+    })
+}
+
+fn generate_3d_batch_schema() -> Value {
+    json!({
+        "name": "generate_3d_batch",
+        "description": "Generate bounded 3D conformer ensembles for SMILES; reports individual failures and attempt diagnostics.",
+        "inputSchema": {
+            "type":"object", "additionalProperties":false,
+            "properties": {
+                "smiles": {"type":"array", "minItems":1, "maxItems":16,
+                    "items":{"type":"string", "minLength":1, "maxLength":4096}},
+                "conformers": {"type":"integer", "minimum":1, "maximum":10},
+                "threads": {"type":"integer", "minimum":1, "maximum":4},
+                "seed": {"type":"integer", "minimum":0, "maximum":4294967295_u64},
+                "prune_rms": {"type":"number", "minimum":0, "maximum":10},
+                "max_symmetry_mappings": {"type":"integer", "minimum":1, "maximum":1000000, "description":"Per-comparison streaming symmetry mapping limit"},
+                "max_symmetry_visits": {"type":"integer", "minimum":1, "maximum":100000000, "description":"Per-comparison streaming symmetry visit limit"},
+                "optimize": {"type":"string", "enum":["none", "mmff94", "uff", "mmff94_uff_fallback"]},
+                "add_hydrogens": {"type":"boolean"}
+            }, "required":["smiles"]
+        },
+        "outputSchema": {
+            "type":"object", "additionalProperties":false,
+            "properties": {"results": {"type":"array", "items": {
+                "type":"object", "properties": {
+                    "smiles":{"type":"string"}, "status":{"type":"string", "enum":["ok","error","no_conformers"]},
+                    "stage":{"type":"string"}, "error":{"type":"string"},
+                    "atom_symbols":{"type":"array", "items":{"type":"string"}},
+                    "conformers_angstrom":{"type":"array", "items":{"type":"array", "items":{"type":"array", "minItems":3, "maxItems":3, "items":{"type":"number"}}}},
+                    "attempts":{"type":"array", "items":{"type":"object"}},
+                    "termination":{"type":"string"}, "mixed_force_field":{"type":"boolean"}
+                }, "required":["smiles","status"], "additionalProperties":false
+            }}}, "required":["results"]
         }
     })
 }

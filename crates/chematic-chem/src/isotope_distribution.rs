@@ -97,6 +97,47 @@ pub fn isotope_distribution_checked(
     resolution: f64,
     max_peaks: usize,
 ) -> Result<Vec<(f64, f64)>, IsotopeDistributionError> {
+    isotope_distribution_checked_with_mass_lookup(
+        mol,
+        resolution,
+        max_peaks,
+        chematic_core::atomic_weight::isotope_mass,
+    )
+}
+
+/// Calculate a bounded neutral isotope distribution using caller-selected masses.
+///
+/// `mass_lookup` returns a positive finite mass in u for each element and mass
+/// number, or `None` when unavailable. It must be deterministic during one
+/// calculation. Missing, non-finite or non-positive masses produce
+/// `UnknownIsotope`; no fallback mass table is consulted. The lookup applies
+/// to natural isotopes, explicitly labeled atoms, and implicit hydrogens.
+/// Natural abundance fractions still come from the RDKit-compatible table.
+/// Other limits and normalization are the same as [`isotope_distribution_checked`].
+pub fn isotope_distribution_checked_with_mass_lookup(
+    mol: &Molecule,
+    resolution: f64,
+    max_peaks: usize,
+    mass_lookup: impl Fn(Element, u16) -> Option<f64>,
+) -> Result<Vec<(f64, f64)>, IsotopeDistributionError> {
+    isotope_distribution_checked_with_mass_lookups(
+        mol,
+        resolution,
+        max_peaks,
+        &mass_lookup,
+        &mass_lookup,
+    )
+}
+
+/// Calculate with separate mass lookups for natural and explicitly labeled atoms.
+/// Both have the same validation and no-fallback contract as the single lookup API.
+pub fn isotope_distribution_checked_with_mass_lookups(
+    mol: &Molecule,
+    resolution: f64,
+    max_peaks: usize,
+    natural_mass: impl Fn(Element, u16) -> Option<f64>,
+    labeled_mass_lookup: impl Fn(Element, u16) -> Option<f64>,
+) -> Result<Vec<(f64, f64)>, IsotopeDistributionError> {
     if !resolution.is_finite() || resolution < 0.0 {
         return Err(IsotopeDistributionError::InvalidResolution);
     }
@@ -107,11 +148,12 @@ pub fn isotope_distribution_checked(
     let mut labeled_mass = 0.0;
     for (idx, atom) in mol.atoms() {
         if let Some(mass_number) = atom.isotope {
-            labeled_mass += chematic_core::atomic_weight::isotope_mass(atom.element, mass_number)
+            labeled_mass += labeled_mass_lookup(atom.element, mass_number)
+                .filter(|mass| mass.is_finite() && *mass > 0.0)
                 .ok_or(IsotopeDistributionError::UnknownIsotope {
-                element: atom.element,
-                mass_number,
-            })?;
+                    element: atom.element,
+                    mass_number,
+                })?;
         } else {
             counts[usize::from(atom.element.atomic_number())] += 1;
         }
@@ -124,7 +166,8 @@ pub fn isotope_distribution_checked(
         }
         let element =
             Element::from_atomic_number(atomic_number as u8).expect("valid atomic number");
-        let peaks = crate::isotope_grouped::element_peaks(element, count, max_peaks)?;
+        let peaks =
+            crate::isotope_grouped::element_peaks(element, count, max_peaks, &natural_mass)?;
         if dist
             .len()
             .checked_mul(peaks.len())
@@ -207,6 +250,53 @@ mod tests {
         assert_eq!(peaks.len(), 4);
         assert!((peaks[1].0 - 55.9349375).abs() < 0.00001);
         assert_eq!(peaks[1].1, 1.0);
+    }
+
+    #[test]
+    fn checked_distribution_accepts_evaluated_mass_source_without_fallback() {
+        let nubase = |element, a| {
+            chematic_nuclear_data::evaluated_mass(element, a).map(|mass| mass.atomic_mass_u())
+        };
+        let iron = parse("[Fe]").unwrap();
+        let original = isotope_distribution_checked(&iron, 0.0, 100).unwrap();
+        let evaluated =
+            isotope_distribution_checked_with_mass_lookup(&iron, 0.0, 100, nubase).unwrap();
+        assert_eq!(original.len(), 4);
+        assert_eq!(evaluated.len(), 4);
+        for (old, new) in original.iter().zip(&evaluated) {
+            assert_eq!(old.1, new.1); // Same natural abundances, different masses.
+        }
+        assert!((evaluated[1].0 - 55.934_935_54).abs() < 1e-8);
+        assert!((original[1].0 - evaluated[1].0).abs() > 1e-6);
+
+        let labeled = parse("[52Ca]").unwrap();
+        let peak =
+            isotope_distribution_checked_with_mass_lookup(&labeled, 0.0, 100, nubase).unwrap()[0];
+        assert!((peak.0 - 51.963_213_6).abs() < 2e-8);
+
+        let methane = parse("[13CH4]").unwrap();
+        let peaks =
+            isotope_distribution_checked_with_mass_lookup(&methane, 0.0, 100, nubase).unwrap();
+        let expected = nubase(Element::C, 13).unwrap() + 4.0 * nubase(Element::H, 1).unwrap();
+        assert!((peaks[0].0 - expected).abs() < 1e-10);
+        let no_hydrogen = |element, a| {
+            (element != Element::H)
+                .then(|| nubase(element, a))
+                .flatten()
+        };
+        assert_eq!(
+            isotope_distribution_checked_with_mass_lookup(&methane, 0.0, 100, no_hydrogen),
+            Err(IsotopeDistributionError::UnknownIsotope {
+                element: Element::H,
+                mass_number: 1
+            })
+        );
+        assert!(matches!(
+            isotope_distribution_checked_with_mass_lookup(&labeled, 0.0, 100, |_, _| Some(
+                f64::NAN
+            )),
+            Err(IsotopeDistributionError::UnknownIsotope { .. })
+        ));
     }
 
     #[test]

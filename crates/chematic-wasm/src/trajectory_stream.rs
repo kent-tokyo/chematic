@@ -8,7 +8,12 @@ use std::collections::VecDeque;
 use chematic_trajectory::Frame;
 use chematic_trajectory::bytes_io::TrajectoryFormat;
 use chematic_trajectory::dcd::DcdCellConvention;
-use chematic_trajectory::stream::{ChunkFrame, ChunkedReader, StreamLimits, read_single_frame};
+use chematic_trajectory::stream::{
+    ChunkFrame, ChunkedReader, StreamLimits, read_single_frame,
+    read_single_frame_with_dcd_reference,
+};
+
+use chematic_trajectory::selection::AtomSelection;
 use wasm_bindgen::prelude::*;
 
 /// Atoms per frame for chunked reading (a 2,000,000-atom frame is 48 MB of
@@ -22,7 +27,7 @@ fn parse(
     let format = TrajectoryFormat::parse(format)
         .ok_or_else(|| JsValue::from_str("format must be 'xtc', 'trr' or 'dcd'"))?;
     let angles = DcdCellConvention::parse(dcd_cell_angles).ok_or_else(|| {
-        JsValue::from_str("dcd_cell_angles must be 'cosines', 'degrees', 'charmm-matrix' or 'auto'")
+        JsValue::from_str("dcd_cell_angles must be 'cosines', 'degrees', 'charmm-matrix', 'auto' or 'unambiguous'")
     })?;
     Ok((format, angles))
 }
@@ -92,11 +97,54 @@ impl From<ChunkFrame> for TrajectoryStreamFrame {
     }
 }
 
+/// Ordered zero-based indices for extracting atoms from streamed frames.
+/// The caller must verify atom correspondence and unwrap periodic motion if
+/// needed. Input frames must all have `atom_count` atoms in the same order.
+#[wasm_bindgen]
+pub struct TrajectoryAtomSelection {
+    inner: AtomSelection,
+}
+
+#[wasm_bindgen]
+impl TrajectoryAtomSelection {
+    #[wasm_bindgen(constructor)]
+    pub fn new(atom_count: usize, indices: &[u32]) -> Result<TrajectoryAtomSelection, JsValue> {
+        if atom_count > MAX_STREAM_ATOMS || indices.len() > MAX_STREAM_ATOMS {
+            return Err(JsValue::from_str(
+                "trajectory selection exceeds the atom limit",
+            ));
+        }
+        let indices = indices.iter().map(|&i| i as usize).collect();
+        let inner = AtomSelection::new(atom_count, indices)
+            .map_err(|e| JsValue::from_str(&format!("trajectory selection: {e:?}")))?;
+        Ok(Self { inner })
+    }
+
+    /// Project coordinates, velocities and forces in the requested order.
+    /// Cell, time and step are retained. The returned offset and byte length
+    /// still refer to the original, unprojected frame in the source file.
+    pub fn project(
+        &self,
+        source: &TrajectoryStreamFrame,
+    ) -> Result<TrajectoryStreamFrame, JsValue> {
+        let frame = self
+            .inner
+            .project(&source.frame)
+            .map_err(|e| JsValue::from_str(&format!("trajectory projection: {e:?}")))?;
+        Ok(TrajectoryStreamFrame {
+            frame,
+            offset: source.offset,
+            length: source.length,
+        })
+    }
+}
+
 /// Decode XTC, TRR or DCD frames from chunks pushed in file order. Call
 /// `push` per chunk, take frames with `next_frame` until it returns
 /// `undefined`, and call `finish` after the last chunk (it refuses a file
 /// that ends inside a frame). The file size is not limited.
-/// `dcd_cell_angles`: `"cosines"`, `"degrees"`, `"charmm-matrix"` or `"auto"`.
+/// `dcd_cell_angles`: `"cosines"`, `"degrees"`, `"charmm-matrix"`, `"auto"`,
+/// or `"unambiguous"` to reject conflicting valid interpretations.
 #[wasm_bindgen]
 pub struct TrajectoryChunkReader {
     inner: ChunkedReader,
@@ -167,6 +215,41 @@ pub fn read_trajectory_frame(
         dcd_header.as_deref(),
         MAX_STREAM_ATOMS,
         angles,
+    )
+    .map_err(|e| JsValue::from_str(&e))?;
+    Ok(TrajectoryStreamFrame {
+        frame,
+        offset: 0,
+        length: bytes.len() as u64,
+    })
+}
+
+/// Decode a later frame from a fixed-atom DCD trajectory using positions from
+/// its first frame. `reference_positions` is a flat Float64Array in Å, from
+/// the same unchanged trajectory. The caller is responsible for matching it
+/// to the source; incorrect reference coordinates cannot be detected here.
+#[wasm_bindgen]
+pub fn read_fixed_dcd_frame(
+    bytes: &[u8],
+    dcd_header: &[u8],
+    reference_positions: &[f64],
+    dcd_cell_angles: &str,
+) -> Result<TrajectoryStreamFrame, JsValue> {
+    let (_, angles) = parse("dcd", dcd_cell_angles)?;
+    let (reference, remainder) = reference_positions.as_chunks::<3>();
+    if !remainder.is_empty() || reference.len() > MAX_STREAM_ATOMS {
+        return Err(JsValue::from_str(
+            "reference positions must contain three numbers per atom within the atom limit",
+        ));
+    }
+    let reference = reference.to_vec();
+    let frame = read_single_frame_with_dcd_reference(
+        bytes,
+        TrajectoryFormat::Dcd,
+        Some(dcd_header),
+        MAX_STREAM_ATOMS,
+        angles,
+        Some(&reference),
     )
     .map_err(|e| JsValue::from_str(&e))?;
     Ok(TrajectoryStreamFrame {

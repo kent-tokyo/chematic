@@ -66,6 +66,41 @@ fn maps_explicit_atom_order_and_projects_all_arrays() {
 }
 
 #[test]
+fn maps_pdb_selection_to_frame_order_and_checks_rows() {
+    let pdb = include_str!("../../../validation/openbabel_issues/pdb-selection/rich.pdb");
+    let mut selection = chematic_mol::select_pdb_atoms(pdb, Some(&[4, 2, 0]), false).unwrap();
+    let map = MappedSelection::from_pdb(&selection, &[4, 2, 1, 0, 3, 5]).unwrap();
+    assert_eq!(map.frame_indices(), &[0, 1, 3]);
+    assert_eq!(map.source_rows(), &[4, 2, 0]);
+    let frame = Frame {
+        positions: (0..6).map(|i| [i as f64, 0., 0.]).collect(),
+        velocities: None,
+        forces: None,
+        cell: None,
+        time_ps: None,
+        step: None,
+    };
+    assert_eq!(
+        map.project(&frame).unwrap().positions,
+        vec![[0., 0., 0.], [1., 0., 0.], [3., 0., 0.]]
+    );
+    assert_eq!(
+        MappedSelection::from_pdb(&selection, &[4, 2, 1]).unwrap_err(),
+        TopologySelectionError::SelectedRowNotMapped(0)
+    );
+    selection.selected_source_indices.push(0);
+    assert_eq!(
+        MappedSelection::from_pdb(&selection, &[4, 2, 1, 0, 3, 5]).unwrap_err(),
+        TopologySelectionError::DuplicateSelectedRow(0)
+    );
+    selection.selected_source_indices = vec![6];
+    assert_eq!(
+        MappedSelection::from_pdb(&selection, &[4, 2, 1, 0, 3, 5]).unwrap_err(),
+        TopologySelectionError::InvalidSourceRow(6)
+    );
+}
+
+#[test]
 fn rejects_invalid_rows_and_nonfinite_frame_values() {
     let structure = parse_mmcif_structure(STRUCTURE).unwrap();
     let selection = MmcifSelection::from_atom_indices([0]);
@@ -95,5 +130,31 @@ fn rejects_invalid_rows_and_nonfinite_frame_values() {
     assert_eq!(
         map.project(&frame).unwrap_err(),
         TopologySelectionError::NonFiniteValue
+    );
+}
+
+#[test]
+fn alignment_uses_mapped_atoms_and_rejects_bad_dimensions() {
+    let structure = parse_mmcif_structure(STRUCTURE).unwrap();
+    let selection = MmcifSelection::from_atom_indices([0, 2]);
+    let map = MappedSelection::new(&structure, &[2, 1, 0], &selection).unwrap();
+    let reference = Frame {
+        positions: vec![[0., 0., 0.], [9., 9., 9.], [1., 0., 0.]],
+        velocities: None,
+        forces: None,
+        cell: None,
+        time_ps: None,
+        step: None,
+    };
+    let mobile = Frame {
+        positions: vec![[2., 1., 0.], [-9., 0., 0.], [3., 1., 0.]],
+        ..reference.clone()
+    };
+    assert!(map.aligned_rmsd(&reference, &mobile).unwrap().rmsd < 1e-10);
+    let mut bad = mobile.clone();
+    bad.positions.pop();
+    assert_eq!(
+        map.aligned_rmsd(&reference, &bad).unwrap_err(),
+        TopologySelectionError::AtomCountMismatch
     );
 }

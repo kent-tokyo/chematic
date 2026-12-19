@@ -1,0 +1,646 @@
+{
+  "source_sha256": "b5e6987b7f0dd3e009116a109c52188290c96149c3e6accf53151b0bd3bfa59b",
+  "selection": "first 128 records from the exposed NCI1000 comparison input",
+  "rows": [
+    {
+      "nci_id": "1",
+      "smiles": "CC1=CC(=O)C=CC1=O",
+      "canonical_smiles": "CC1=CC(=O)C=CC1=O"
+    },
+    {
+      "nci_id": "2",
+      "smiles": "S(SC1=NC2=CC=CC=C2S1)C3=NC4=C(S3)C=CC=C4",
+      "canonical_smiles": "c1ccc2sc(SSc3nc4ccccc4s3)nc2c1"
+    },
+    {
+      "nci_id": "3",
+      "smiles": "OC1=C(Cl)C=C(C=C1[N+]([O-])=O)[N+]([O-])=O",
+      "canonical_smiles": "O=[N+]([O-])c1cc(Cl)c(O)c([N+](=O)[O-])c1"
+    },
+    {
+      "nci_id": "4",
+      "smiles": "[O-][N+](=O)C1=CNC(=N)S1",
+      "canonical_smiles": "N=c1[nH]cc([N+](=O)[O-])s1"
+    },
+    {
+      "nci_id": "5",
+      "smiles": "NC1=CC2=C(C=C1)C(=O)C3=C(C=CC=C3)C2=O",
+      "canonical_smiles": "Nc1ccc2c(c1)C(=O)c1ccccc1C2=O"
+    },
+    {
+      "nci_id": "7",
+      "smiles": "CN(C)C1=C(Cl)C(=O)C2=C(C=CC=C2)C1=O",
+      "canonical_smiles": "CN(C)C1=C(Cl)C(=O)c2ccccc2C1=O"
+    },
+    {
+      "nci_id": "8",
+      "smiles": "CC1=C(C2=C(C=C1)C(=O)C3=CC=CC=C3C2=O)[N+]([O-])=O",
+      "canonical_smiles": "Cc1ccc2c(c1[N+](=O)[O-])C(=O)c1ccccc1C2=O"
+    },
+    {
+      "nci_id": "9",
+      "smiles": "CC(=NO)C(C)=NO",
+      "canonical_smiles": "CC(=NO)C(C)=NO"
+    },
+    {
+      "nci_id": "10",
+      "smiles": "C1=CC=C(C=C1)P(C2=CC=CC=C2)C3=CC=CC=C3",
+      "canonical_smiles": "c1ccc(P(c2ccccc2)c2ccccc2)cc1"
+    },
+    {
+      "nci_id": "11",
+      "smiles": "CC(C)(C)C1=C(O)C=C(C(=C1)O)C(C)(C)C",
+      "canonical_smiles": "CC(C)(C)c1cc(O)c(C(C)(C)C)cc1O"
+    },
+    {
+      "nci_id": "12",
+      "smiles": "CC1=NN(C(=O)C1)C2=CC=CC=C2",
+      "canonical_smiles": "CC1=NN(c2ccccc2)C(=O)C1"
+    },
+    {
+      "nci_id": "13",
+      "smiles": "NC1=CC=NC2=C1C=CC(=C2)Cl",
+      "canonical_smiles": "Nc1ccnc2cc(Cl)ccc12"
+    },
+    {
+      "nci_id": "14",
+      "smiles": "CCCCCC[CH]1CCCCN1",
+      "canonical_smiles": "CCCCCCC1CCCCN1"
+    },
+    {
+      "nci_id": "15",
+      "smiles": "O=CC1=C2C=CC=CC2=CC3=C1C=CC=C3",
+      "canonical_smiles": "O=Cc1c2ccccc2cc2ccccc12"
+    },
+    {
+      "nci_id": "16",
+      "smiles": "BrN1C(=O)CCC1=O",
+      "canonical_smiles": "O=C1CCC(=O)N1Br"
+    },
+    {
+      "nci_id": "17",
+      "smiles": "CCCCCCCCCCCCCCCC1=C(N)C=CC(=C1)O",
+      "canonical_smiles": "CCCCCCCCCCCCCCCc1cc(O)ccc1N"
+    },
+    {
+      "nci_id": "19",
+      "smiles": "CCCCSCC",
+      "canonical_smiles": "CCCCSCC"
+    },
+    {
+      "nci_id": "20",
+      "smiles": "CC(=O)NC1=NC2=C(C=C1)C(=CC=N2)O",
+      "canonical_smiles": "CC(=O)Nc1ccc2c(O)ccnc2n1"
+    },
+    {
+      "nci_id": "21",
+      "smiles": "CC1=C2C=CC(=NC2=NC(=C1)O)N",
+      "canonical_smiles": "Cc1cc(O)nc2nc(N)ccc12"
+    },
+    {
+      "nci_id": "22",
+      "smiles": "CCOC(=O)C1=CN=C2N=C(N)C=CC2=C1O",
+      "canonical_smiles": "CCOC(=O)c1cnc2nc(N)ccc2c1O"
+    },
+    {
+      "nci_id": "23",
+      "smiles": "CC1=CC(=NC=C1)N=CC2=CC=CC=C2",
+      "canonical_smiles": "Cc1ccnc(N=Cc2ccccc2)c1"
+    },
+    {
+      "nci_id": "24",
+      "smiles": "C[N+](C)(C)CC1=CC=CC=C1",
+      "canonical_smiles": "C[N+](C)(C)Cc1ccccc1"
+    },
+    {
+      "nci_id": "25",
+      "smiles": "C[N+](C)(C)C(=O)C1=CC=CC=C1",
+      "canonical_smiles": "C[N+](C)(C)C(=O)c1ccccc1"
+    },
+    {
+      "nci_id": "26",
+      "smiles": "ICCC(C1=CC=CC=C1)(C2=CC=CC=C2)C3=CC=CC=C3",
+      "canonical_smiles": "ICCC(c1ccccc1)(c1ccccc1)c1ccccc1"
+    },
+    {
+      "nci_id": "27",
+      "smiles": "CC1=CC(=C(C[N+](C)(C)C)C(=C1)C)C",
+      "canonical_smiles": "Cc1cc(C)c(C[N+](C)(C)C)c(C)c1"
+    },
+    {
+      "nci_id": "28",
+      "smiles": "C[C](O)(CC(O)=O)C1=CC=C(C=C1)[N+]([O-])=O",
+      "canonical_smiles": "CC(O)(CC(=O)O)c1ccc([N+](=O)[O-])cc1"
+    },
+    {
+      "nci_id": "29",
+      "smiles": "CC1=CC=C(C=C1)C(=O)C2=CC=C(Cl)C=C2",
+      "canonical_smiles": "Cc1ccc(C(=O)c2ccc(Cl)cc2)cc1"
+    },
+    {
+      "nci_id": "30",
+      "smiles": "ON=CC1=CC=C(O)C=C1",
+      "canonical_smiles": "ON=Cc1ccc(O)cc1"
+    },
+    {
+      "nci_id": "31",
+      "smiles": "CC1=CC(=C(N)C(=C1)C)C",
+      "canonical_smiles": "Cc1cc(C)c(N)c(C)c1"
+    },
+    {
+      "nci_id": "32",
+      "smiles": "CC1=CC=C(C=C1)C(=O)C2=CC=C(C=C2)[N+]([O-])=O",
+      "canonical_smiles": "Cc1ccc(C(=O)c2ccc([N+](=O)[O-])cc2)cc1"
+    },
+    {
+      "nci_id": "33",
+      "smiles": "CC(O)(C1=CC=CC=C1)C2=CC=CC=C2",
+      "canonical_smiles": "CC(O)(c1ccccc1)c1ccccc1"
+    },
+    {
+      "nci_id": "34",
+      "smiles": "ON=CC1=CC(=CC=C1)[N+]([O-])=O",
+      "canonical_smiles": "O=[N+]([O-])c1cccc(C=NO)c1"
+    },
+    {
+      "nci_id": "35",
+      "smiles": "OC1=C2C=CC(=CC2=NC=C1[N+]([O-])=O)Cl",
+      "canonical_smiles": "O=[N+]([O-])c1cnc2cc(Cl)ccc2c1O"
+    },
+    {
+      "nci_id": "36",
+      "smiles": "CC1=CC=CC2=NC=C(C)C(=C12)Cl",
+      "canonical_smiles": "Cc1cnc2cccc(C)c2c1Cl"
+    },
+    {
+      "nci_id": "37",
+      "smiles": "CCC(CC)([CH](OC(N)=O)C1=CC=CC=C1)C2=CC=CC=C2",
+      "canonical_smiles": "CCC(CC)(c1ccccc1)C(OC(N)=O)c1ccccc1"
+    },
+    {
+      "nci_id": "38",
+      "smiles": "ON=C(CC1=CC=CC=C1)[CH](C#N)C2=CC=CC=C2",
+      "canonical_smiles": "N#CC(C(Cc1ccccc1)=NO)c1ccccc1"
+    },
+    {
+      "nci_id": "39",
+      "smiles": "O[CH](CC1=CC=CC=C1)C2=CC=CC=C2",
+      "canonical_smiles": "OC(Cc1ccccc1)c1ccccc1"
+    },
+    {
+      "nci_id": "40",
+      "smiles": "COC1=CC=C(CC2=CC=C(OC)C=C2)C=C1",
+      "canonical_smiles": "COc1ccc(Cc2ccc(OC)cc2)cc1"
+    },
+    {
+      "nci_id": "41",
+      "smiles": "CN(C)[CH](C1=CC=CC=C1)C2=C(C)C=CC=C2",
+      "canonical_smiles": "Cc1ccccc1C(c1ccccc1)N(C)C"
+    },
+    {
+      "nci_id": "42",
+      "smiles": "COC1=CC(=C(N)C(=C1)[N+]([O-])=O)[N+]([O-])=O",
+      "canonical_smiles": "COc1cc([N+](=O)[O-])c(N)c([N+](=O)[O-])c1"
+    },
+    {
+      "nci_id": "43",
+      "smiles": "NN=C(C1=CC=CC=C1)C2=CC=CC=C2",
+      "canonical_smiles": "NN=C(c1ccccc1)c1ccccc1"
+    },
+    {
+      "nci_id": "44",
+      "smiles": "COC1=CC=C(C=C1)C=NO",
+      "canonical_smiles": "COc1ccc(C=NO)cc1"
+    },
+    {
+      "nci_id": "46",
+      "smiles": "C1=CC=C(C=C1)N=C(C2=CC=CC=C2)C3=CC=CC=C3",
+      "canonical_smiles": "c1ccc(N=C(c2ccccc2)c2ccccc2)cc1"
+    },
+    {
+      "nci_id": "47",
+      "smiles": "CC1=C(C2=CC=CC=C2)C(=C3C=CC=CC3=N1)O",
+      "canonical_smiles": "Cc1nc2ccccc2c(O)c1-c1ccccc1"
+    },
+    {
+      "nci_id": "49",
+      "smiles": "OC(=O)[CH](CC1=CC=CC=C1)C2=CC=CC=C2",
+      "canonical_smiles": "O=C(O)C(Cc1ccccc1)c1ccccc1"
+    },
+    {
+      "nci_id": "50",
+      "smiles": "CCC1=C(N)C=C(C)N=C1",
+      "canonical_smiles": "CCc1cnc(C)cc1N"
+    },
+    {
+      "nci_id": "51",
+      "smiles": "CC1=C(C2=CC=CC=C2)C(=C3C=CC=CC3=N1)OC4=CC=CC=C4",
+      "canonical_smiles": "Cc1nc2ccccc2c(Oc2ccccc2)c1-c1ccccc1"
+    },
+    {
+      "nci_id": "52",
+      "smiles": "N#C[CH](C(C1=CC=CC=C1)C2=CC=CC=C2)C3=CC=CC=C3",
+      "canonical_smiles": "N#CC(c1ccccc1)C(c1ccccc1)c1ccccc1"
+    },
+    {
+      "nci_id": "53",
+      "smiles": "C[CH](C#N)N(C)C",
+      "canonical_smiles": "CC(C#N)N(C)C"
+    },
+    {
+      "nci_id": "54",
+      "smiles": "CC(=O)[CH]1CC2=C(C=CC=C2)C1=O",
+      "canonical_smiles": "CC(=O)C1Cc2ccccc2C1=O"
+    },
+    {
+      "nci_id": "55",
+      "smiles": "O=S(CC1=CC=CC=C1)CC2=CC=CC=C2",
+      "canonical_smiles": "O=S(Cc1ccccc1)Cc1ccccc1"
+    },
+    {
+      "nci_id": "56",
+      "smiles": "C[CH](C1=CC=CC=C1)[C](C)(C#N)C2=CC=CC=C2",
+      "canonical_smiles": "CC(c1ccccc1)C(C)(C#N)c1ccccc1"
+    },
+    {
+      "nci_id": "57",
+      "smiles": "CC1=C2CCCCC2=NC(=N1)O",
+      "canonical_smiles": "Cc1nc(O)nc2c1CCCC2"
+    },
+    {
+      "nci_id": "59",
+      "smiles": "OC1=C2C=CC=CC2=C(N=N1)C3=CC=CC=C3",
+      "canonical_smiles": "Oc1nnc(-c2ccccc2)c2ccccc12"
+    },
+    {
+      "nci_id": "60",
+      "smiles": "CC(C)(C(N)=O)C1=CC=CC=C1",
+      "canonical_smiles": "CC(C)(C(N)=O)c1ccccc1"
+    },
+    {
+      "nci_id": "61",
+      "smiles": "OC(=O)C(C1=CC=CC=C1)(C2=CC=CC=C2)C3=CC=CC=C3",
+      "canonical_smiles": "O=C(O)C(c1ccccc1)(c1ccccc1)c1ccccc1"
+    },
+    {
+      "nci_id": "62",
+      "smiles": "CCC[N+](CCC)(CCC)CC1=CC=CC=C1",
+      "canonical_smiles": "CCC[N+](CCC)(CCC)Cc1ccccc1"
+    },
+    {
+      "nci_id": "63",
+      "smiles": "CC1=CC(=C(CC(=O)C2=CC=CC=C2)C(=C1)C)C",
+      "canonical_smiles": "Cc1cc(C)c(CC(=O)c2ccccc2)c(C)c1"
+    },
+    {
+      "nci_id": "64",
+      "smiles": "COC(C1=CC=CC=C1)(C2=CC=CC=C2)C3=CC=CC=C3",
+      "canonical_smiles": "COC(c1ccccc1)(c1ccccc1)c1ccccc1"
+    },
+    {
+      "nci_id": "66",
+      "smiles": "CC(=O)C(CC1=CC=CC=C1)(C2=CC=CC=C2)C3=CC=CC=C3",
+      "canonical_smiles": "CC(=O)C(Cc1ccccc1)(c1ccccc1)c1ccccc1"
+    },
+    {
+      "nci_id": "67",
+      "smiles": "O=S(=O)(CC1=CC=CC=C1)CC2=CC=CC=C2",
+      "canonical_smiles": "O=S(=O)(Cc1ccccc1)Cc1ccccc1"
+    },
+    {
+      "nci_id": "68",
+      "smiles": "CC(C)(C)OC(=O)C(C1=CC=CC=C1)C2=CC=CC=C2",
+      "canonical_smiles": "CC(C)(C)OC(=O)C(c1ccccc1)c1ccccc1"
+    },
+    {
+      "nci_id": "69",
+      "smiles": "N#CC(CC1=CC=CC=C1)(C2=CC=CC=C2)C3=CC=CC=C3",
+      "canonical_smiles": "N#CC(Cc1ccccc1)(c1ccccc1)c1ccccc1"
+    },
+    {
+      "nci_id": "70",
+      "smiles": "CC(=CC1=CC=CC=C1)C2=CC=CC=C2",
+      "canonical_smiles": "CC(=Cc1ccccc1)c1ccccc1"
+    },
+    {
+      "nci_id": "71",
+      "smiles": "N#C[CH](CC1=CC=CC=C1)C2=CC=CC=C2",
+      "canonical_smiles": "N#CC(Cc1ccccc1)c1ccccc1"
+    },
+    {
+      "nci_id": "72",
+      "smiles": "C[C](O)([CH](C(O)=O)C1=CC=CC=C1)C2=CC=CC=C2",
+      "canonical_smiles": "CC(O)(c1ccccc1)C(C(=O)O)c1ccccc1"
+    },
+    {
+      "nci_id": "73",
+      "smiles": "C[CH]([CH](C(O)=O)C1=CC=CC=C1)C2=CC=CC=C2",
+      "canonical_smiles": "CC(c1ccccc1)C(C(=O)O)c1ccccc1"
+    },
+    {
+      "nci_id": "74",
+      "smiles": "ON=CC1=CC=C(Cl)C=C1",
+      "canonical_smiles": "ON=Cc1ccc(Cl)cc1"
+    },
+    {
+      "nci_id": "75",
+      "smiles": "COC(C1=CC=CC=C1)C2=CC=CC=C2",
+      "canonical_smiles": "COC(c1ccccc1)c1ccccc1"
+    },
+    {
+      "nci_id": "76",
+      "smiles": "O=C(NC(C1=CC=CC=C1)C2=CC=CC=C2)C3=CC=CC=C3",
+      "canonical_smiles": "O=C(NC(c1ccccc1)c1ccccc1)c1ccccc1"
+    },
+    {
+      "nci_id": "77",
+      "smiles": "C[N+](C)(CC1=CC=CC=C1)CC2=CC=CC=C2",
+      "canonical_smiles": "C[N+](C)(Cc1ccccc1)Cc1ccccc1"
+    },
+    {
+      "nci_id": "79",
+      "smiles": "ON=CC1=CC2=C(OCO2)C=C1",
+      "canonical_smiles": "ON=Cc1ccc2c(c1)OCO2"
+    },
+    {
+      "nci_id": "80",
+      "smiles": "CCOC(=O)C(NC(=O)C1=CC=CC=C1)C(=O)OCC",
+      "canonical_smiles": "CCOC(=O)C(NC(=O)c1ccccc1)C(=O)OCC"
+    },
+    {
+      "nci_id": "81",
+      "smiles": "NC1=CC=C(Cl)N=C1",
+      "canonical_smiles": "Nc1ccc(Cl)nc1"
+    },
+    {
+      "nci_id": "82",
+      "smiles": "C1CCN(CC1)C(C2=CC=CC=C2)C3=CC=CC=C3",
+      "canonical_smiles": "c1ccc(C(c2ccccc2)N2CCCCC2)cc1"
+    },
+    {
+      "nci_id": "83",
+      "smiles": "CCOC(=O)C1=C(O)C2=CC=C(Cl)C(=C2N=C1)C",
+      "canonical_smiles": "CCOC(=O)c1cnc2c(C)c(Cl)ccc2c1O"
+    },
+    {
+      "nci_id": "84",
+      "smiles": "CCN(CC)C(=O)C=CC1=CC=CC=C1",
+      "canonical_smiles": "CCN(CC)C(=O)C=Cc1ccccc1"
+    },
+    {
+      "nci_id": "85",
+      "smiles": "C[N+](C)(C)CC1=CC=C(C=C1)[N+]([O-])=O",
+      "canonical_smiles": "C[N+](C)(C)Cc1ccc([N+](=O)[O-])cc1"
+    },
+    {
+      "nci_id": "86",
+      "smiles": "C[N+](C)(C)CC1=CC=CC(=C1)[N+]([O-])=O",
+      "canonical_smiles": "C[N+](C)(C)Cc1cccc([N+](=O)[O-])c1"
+    },
+    {
+      "nci_id": "87",
+      "smiles": "O=C(C[CH](N1CCCCC1)C2=CC=CC=C2)C3=CC=CC=C3",
+      "canonical_smiles": "O=C(CC(c1ccccc1)N1CCCCC1)c1ccccc1"
+    },
+    {
+      "nci_id": "88",
+      "smiles": "COC(N(C)C)(C1=CC=CC=C1)C2=CC=CC=C2",
+      "canonical_smiles": "COC(c1ccccc1)(c1ccccc1)N(C)C"
+    },
+    {
+      "nci_id": "89",
+      "smiles": "CN(C)CCC(=O)C1=CC=CC=C1",
+      "canonical_smiles": "CN(C)CCC(=O)c1ccccc1"
+    },
+    {
+      "nci_id": "90",
+      "smiles": "CCCCN(CCCC)C(C)=O",
+      "canonical_smiles": "CCCCN(CCCC)C(C)=O"
+    },
+    {
+      "nci_id": "91",
+      "smiles": "CC1=C(CO)C=CC=C1",
+      "canonical_smiles": "Cc1ccccc1CO"
+    },
+    {
+      "nci_id": "92",
+      "smiles": "CCN(CC)CCC(=O)OC",
+      "canonical_smiles": "CCN(CC)CCC(=O)OC"
+    },
+    {
+      "nci_id": "93",
+      "smiles": "Cl[CH](CC1=CC=CC=C1)C2=CC=CC=C2",
+      "canonical_smiles": "ClC(Cc1ccccc1)c1ccccc1"
+    },
+    {
+      "nci_id": "94",
+      "smiles": "CC(C)CC(=O)CC(C)=O",
+      "canonical_smiles": "CC(=O)CC(=O)CC(C)C"
+    },
+    {
+      "nci_id": "95",
+      "smiles": "CCN(CC)CCC#N",
+      "canonical_smiles": "CCN(CC)CCC#N"
+    },
+    {
+      "nci_id": "96",
+      "smiles": "COC1=CC=C(CC#N)C=C1",
+      "canonical_smiles": "COc1ccc(CC#N)cc1"
+    },
+    {
+      "nci_id": "97",
+      "smiles": "CN(CC1=CC=CC=C1)C2=CC=CC=C2",
+      "canonical_smiles": "CN(Cc1ccccc1)c1ccccc1"
+    },
+    {
+      "nci_id": "98",
+      "smiles": "COC1=CC=C(C=C1)C(C)(C)C#N",
+      "canonical_smiles": "COc1ccc(C(C)(C)C#N)cc1"
+    },
+    {
+      "nci_id": "99",
+      "smiles": "CCC(CC)([CH](O)C1=CC=CC=C1)C2=CC=CC=C2",
+      "canonical_smiles": "CCC(CC)(c1ccccc1)C(O)c1ccccc1"
+    },
+    {
+      "nci_id": "100",
+      "smiles": "CC(OC(=O)C1=CC=CC=C1)=CC2=CC=CC=C2",
+      "canonical_smiles": "CC(=Cc1ccccc1)OC(=O)c1ccccc1"
+    },
+    {
+      "nci_id": "101",
+      "smiles": "CCN(CC)C(C)=O",
+      "canonical_smiles": "CCN(CC)C(C)=O"
+    },
+    {
+      "nci_id": "102",
+      "smiles": "CCCCO[CH](N1CCCCC1)C2=CC=CC=C2",
+      "canonical_smiles": "CCCCOC(c1ccccc1)N1CCCCC1"
+    },
+    {
+      "nci_id": "103",
+      "smiles": "CCCCCCCCN(CC)CC",
+      "canonical_smiles": "CCCCCCCCN(CC)CC"
+    },
+    {
+      "nci_id": "104",
+      "smiles": "CCO[CH](C)C1=CC=CC=C1",
+      "canonical_smiles": "CCOC(C)c1ccccc1"
+    },
+    {
+      "nci_id": "105",
+      "smiles": "CCN(CC)C(=O)CC",
+      "canonical_smiles": "CCC(=O)N(CC)CC"
+    },
+    {
+      "nci_id": "106",
+      "smiles": "CCCCOC(OCCCC)C1=CC=CC=C1",
+      "canonical_smiles": "CCCCOC(OCCCC)c1ccccc1"
+    },
+    {
+      "nci_id": "108",
+      "smiles": "CCN(CC)CCCCCCNC1=C2C=CC(=CC2=NC=C1)Cl",
+      "canonical_smiles": "CCN(CC)CCCCCCNc1ccnc2cc(Cl)ccc12"
+    },
+    {
+      "nci_id": "109",
+      "smiles": "CC(=O)C1=CC(=C(O)C(=C1)C)C",
+      "canonical_smiles": "CC(=O)c1cc(C)c(O)c(C)c1"
+    },
+    {
+      "nci_id": "110",
+      "smiles": "CCOC(=O)C1=CC=C(C=C1)S(=O)(=O)N(CC)CC",
+      "canonical_smiles": "CCOC(=O)c1ccc(S(=O)(=O)N(CC)CC)cc1"
+    },
+    {
+      "nci_id": "111",
+      "smiles": "CC(=O)C1=CC=NC=C1",
+      "canonical_smiles": "CC(=O)c1ccncc1"
+    },
+    {
+      "nci_id": "112",
+      "smiles": "CC1=C(C)C(=C(C[N+](C)(C)C)C(=C1)C)C",
+      "canonical_smiles": "Cc1cc(C)c(C[N+](C)(C)C)c(C)c1C"
+    },
+    {
+      "nci_id": "113",
+      "smiles": "OCC(F)(F)C(F)F",
+      "canonical_smiles": "OCC(F)(F)C(F)F"
+    },
+    {
+      "nci_id": "114",
+      "smiles": "OCC(F)(F)C(F)(F)C(F)(F)C(F)F",
+      "canonical_smiles": "OCC(F)(F)C(F)(F)C(F)(F)C(F)F"
+    },
+    {
+      "nci_id": "115",
+      "smiles": "OCC(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)F",
+      "canonical_smiles": "OCC(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)F"
+    },
+    {
+      "nci_id": "120",
+      "smiles": "CN1C2=C(SC3=C1C=CC=C3)C=CC=C2",
+      "canonical_smiles": "CN1c2ccccc2Sc2ccccc21"
+    },
+    {
+      "nci_id": "121",
+      "smiles": "CCN1C2=C(SC3=C1C=CC=C3)C=CC=C2",
+      "canonical_smiles": "CCN1c2ccccc2Sc2ccccc21"
+    },
+    {
+      "nci_id": "122",
+      "smiles": "CCN1C2=C(C=CC=C2)[S](=O)C3=C1C=CC(=C3)[N+]([O-])=O",
+      "canonical_smiles": "CCN1c2ccccc2S(=O)c2cc([N+](=O)[O-])ccc21"
+    },
+    {
+      "nci_id": "123",
+      "smiles": "CN1C2=C(C=CC=C2)S(=O)C3=C1C=CC=C3",
+      "canonical_smiles": "CN1c2ccccc2S(=O)c2ccccc21"
+    },
+    {
+      "nci_id": "124",
+      "smiles": "ClCC(=O)C1=CC2=C(SC3=CC=CC=C3N2)C=C1",
+      "canonical_smiles": "O=C(CCl)c1ccc2c(c1)Nc1ccccc1S2"
+    },
+    {
+      "nci_id": "125",
+      "smiles": "CC[N+]([O-])(CC)CCCN1C2=C(C=CC=C2)S(=O)C3=C1C=CC=C3",
+      "canonical_smiles": "CC[N+]([O-])(CC)CCCN1c2ccccc2S(=O)c2ccccc21"
+    },
+    {
+      "nci_id": "126",
+      "smiles": "COC(=O)C1=C2NC3=CC=CC=C3SC2=CC=C1",
+      "canonical_smiles": "COC(=O)c1cccc2c1Nc1ccccc1S2"
+    },
+    {
+      "nci_id": "127",
+      "smiles": "CC(=O)N1C2=C(SC3=C1C=C(C=C3)C(=O)CCl)C=CC=C2",
+      "canonical_smiles": "CC(=O)N1c2ccccc2Sc2ccc(C(=O)CCl)cc21"
+    },
+    {
+      "nci_id": "128",
+      "smiles": "CC(=O)N1C2=C(SC3=C1C=CC4=C3C=CC=C4)C=CC=C2",
+      "canonical_smiles": "CC(=O)N1c2ccccc2Sc2c1ccc1ccccc21"
+    },
+    {
+      "nci_id": "129",
+      "smiles": "S1C2=CC3=CC=CC=C3C=C2N=C1C4=CC=CC=C4",
+      "canonical_smiles": "c1ccc(-c2nc3cc4ccccc4cc3s2)cc1"
+    },
+    {
+      "nci_id": "130",
+      "smiles": "O=C1CSC2=C(N1)C=CC=C2",
+      "canonical_smiles": "O=C1CSc2ccccc2N1"
+    },
+    {
+      "nci_id": "132",
+      "smiles": "CCN(CC)N=O",
+      "canonical_smiles": "CCN(CC)N=O"
+    },
+    {
+      "nci_id": "133",
+      "smiles": "CCCN(CCC)N=O",
+      "canonical_smiles": "CCCN(CCC)N=O"
+    },
+    {
+      "nci_id": "134",
+      "smiles": "CC(C)CN(CC(C)C)N=O",
+      "canonical_smiles": "CC(C)CN(CC(C)C)N=O"
+    },
+    {
+      "nci_id": "135",
+      "smiles": "CCCCN(CC)N=O",
+      "canonical_smiles": "CCCCN(CC)N=O"
+    },
+    {
+      "nci_id": "136",
+      "smiles": "CCCC[CH](CC)CN(C[CH](CC)CCCC)N=O",
+      "canonical_smiles": "CCCCC(CC)CN(CC(CC)CCCC)N=O"
+    },
+    {
+      "nci_id": "137",
+      "smiles": "CN(N=O)C1=CC=CC=C1",
+      "canonical_smiles": "CN(N=O)c1ccccc1"
+    },
+    {
+      "nci_id": "138",
+      "smiles": "O=NN1CCCCC1",
+      "canonical_smiles": "O=NN1CCCCC1"
+    },
+    {
+      "nci_id": "139",
+      "smiles": "O=NN1CCOCC1",
+      "canonical_smiles": "O=NN1CCOCC1"
+    },
+    {
+      "nci_id": "140",
+      "smiles": "CCCCOC(=O)C=CC(=O)OCCCC",
+      "canonical_smiles": "CCCCOC(=O)C=CC(=O)OCCCC"
+    },
+    {
+      "nci_id": "141",
+      "smiles": "OC(=O)CBr",
+      "canonical_smiles": "O=C(O)CBr"
+    }
+  ]
+}

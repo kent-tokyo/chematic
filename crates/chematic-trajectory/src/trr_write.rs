@@ -66,6 +66,10 @@ impl<W: Write> TrrWriter<W> {
     pub fn into_inner(self) -> W {
         self.output
     }
+    /// Select the precision for subsequent frames. Existing frames are not changed.
+    pub fn set_precision(&mut self, precision: Precision) {
+        self.precision = precision;
+    }
     fn frame_atoms(&self, frame: &TrrFrame) -> Result<usize, TrrWriteError> {
         let vectors = [&frame.positions, &frame.velocities, &frame.forces];
         let atoms = vectors

@@ -718,6 +718,40 @@ footer {
 .rgroup-info .matched { color: var(--pass); }
 .rgroup-info .unmatched { color: var(--fail); }
 
+/* Periodic table: retain the conventional 18-column layout on small screens. */
+#periodic-search-label { display: block; margin-top: 1rem; font-weight: 600; }
+#periodic-query { width: min(100%, 24rem); padding: .6rem .75rem; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+#periodic-query:focus-visible { outline: 2px solid var(--accent); }
+.periodic-scroller { overflow-x: auto; margin: 1rem 0; }
+.periodic-grid { display: grid; grid-template-columns: repeat(18, minmax(42px, 1fr)); grid-template-rows: repeat(9, 48px); gap: 3px; min-width: 807px; }
+.periodic-element { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px; cursor: pointer; border: 1px solid var(--border, #ddd); border-radius: 4px; background: var(--surface, #fff); color: inherit; }
+.periodic-element small { font-size: 0.62rem; }
+.periodic-element strong { font-size: 0.95rem; }
+.periodic-element[aria-pressed="true"] { outline: 2px solid #238c7a; outline-offset: -2px; }
+.periodic-element:focus-visible { outline: 3px solid #4f8ef7; }
+.periodic-dimmed { opacity: 0.3; }
+.periodic-detail { padding: 1rem; border: 1px solid var(--border, #ddd); border-radius: 8px; }
+.periodic-detail dl { display: grid; grid-template-columns: minmax(11rem, 1fr) minmax(0, 2fr); gap: .45rem 1rem; }
+.periodic-detail dt { font-weight: 600; }
+.periodic-detail dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Molecular trajectory player */
+.trajectory-section { margin-top:1.5rem; }
+.trajectory-section p { color:var(--muted); }
+.trajectory-controls { display:flex; flex-wrap:wrap; gap:.65rem; align-items:center; margin:.75rem 0; }
+.trajectory-controls input[type=file] { max-width:15rem; }
+.trajectory-controls input[type=range] { flex:1; min-width:10rem; }
+#trajectory-view { height:400px; background:#080a0f; border-radius:8px; position:relative; }
+#trajectory-output[hidden] { display:none; }
+@media (max-width:600px) { #trajectory-view { height:300px; } }
+
+/* Theoretical isotope spectrum */
+.isotope-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.7rem; margin:.75rem 0; }
+.isotope-actions input { width:6rem; padding:.35rem; }
+#isotope-spectrum { width:100%; height:auto; display:block; background:var(--surface); border:1px solid var(--border); border-radius:8px; }
+#isotope-chart-note { color:var(--muted); font-size:.85rem; }
+#isotope-output[hidden] { display:none; }
+
 /* Point-charge potential slice */
 .potential-section { margin-top:1.5rem; }
 .potential-section p { color:var(--muted); }
@@ -727,3 +761,14 @@ footer {
 .potential-legend { display:flex; align-items:center; gap:.5rem; max-width:486px; margin-top:.5rem; font-size:.8rem; }
 .potential-gradient { flex:1; height:.7rem; background:linear-gradient(to right,#b2182b,#f7f7f7,#2166ac); border-radius:4px; }
 #potential-output[hidden] { display:none; }
+
+/* Side-by-side conformer comparison */
+.conformer-section { margin-top: 1.5rem; }
+.conformer-section p { color: var(--muted); }
+.conformer-actions { display:flex; gap:.75rem; align-items:center; flex-wrap:wrap; margin-bottom:1rem; }
+.conformer-actions input { width:4.5rem; margin-left:.35rem; padding:.35rem; }
+.conformer-comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.conformer-comparison[hidden] { display:none; }
+.conformer-comparison label { margin-right:.5rem; }
+.conformer-view { height:300px; margin-top:.5rem; background:#080a0f; border-radius:8px; overflow:hidden; position:relative; }
+@media (max-width: 600px) { .conformer-comparison { grid-template-columns:1fr; } .conformer-view { height:260px; } }

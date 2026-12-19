@@ -288,13 +288,103 @@ ChemDraw/RXN compatibility.
 ## Building from source
 
 ```sh
-wasm-pack build --target bundler --release -- --features surface,trajectory
+wasm-pack build --target bundler --release -- --features elements,nuclear-data,surface,trajectory
 ```
 
-The `surface` and `trajectory` Cargo features are optional and disabled by
-default for source builds. Enable either or both to include their bindings.
-The npm and Playground release workflows enable both. Without a feature its
+The `elements`, `nuclear-data`, `surface`, and `trajectory` Cargo features are optional and
+disabled by default for source builds. Enable the desired features to include
+their bindings. The npm and Playground release workflows enable all four.
+Without a feature its
 exports are absent; the generated declarations match that build.
+
+### Random access to fixed-atom DCD frames
+
+For a fixed-atom DCD trajectory, later frame records contain only free-atom
+coordinates. Keep the first frame's `positions()` and the reader's
+`dcd_header()`, together with each frame's byte offset and length. After reading
+a later byte range, call `read_fixed_dcd_frame(frameBytes, header, firstPositions,
+'cosines')`. The reference must belong to the same unchanged trajectory; a
+same-sized reference from another file cannot be detected. As with other DCD
+reads, choose the cell convention used by the producing program.
+
+`read_trajectory_json` also accepts `"auto"` as its format argument for
+header-based detection of XTC, TRR and DCD. `TrajectoryChunkReader` continues
+to require the format explicitly.
+
+### Element properties
+
+Enable the optional `elements` feature to include the detailed element data.
+`element_info_json("Fe")` returns a JSON object containing PubChem periodic-table properties, or `null` for an unknown name or symbol. Missing numeric
+values are `null`. Atomic radii are van der Waals radii in pm and density is
+in g/cm³ at 0 °C and 1 atm. See `chematic-elements/README.md` for the source
+snapshot and provenance. Shell populations, outer-shell counts, and group-style
+valence counts are separate fields; the latter is a convention, not a bond
+prediction. Without `elements`, this API and the detailed table are absent.
+
+With that feature, `search_elements_json('{"group":17,"min_electronegativity":3}')`
+returns atomic numbers and symbols in atomic-number order. Optional filters
+are `period`, `group`, `block` (`s`, `p`, `d`, `f`), `category`, and
+`min_electronegativity`; they are combined with AND. Missing electronegativity
+does not satisfy a minimum. Period or group integers from 0 to 255 that are
+outside their valid ranges return an empty array. Values outside 0–255,
+unknown fields and block names throw. The block is a periodic-table layout
+convention as described in `chematic-elements/README.md`.
+
+`ranges` additionally combines inclusive numeric bounds, for example
+`{"group":17,"ranges":{"melting_point_k":{"min":170,"max":300}}}`.
+Omitted or null bounds are open; an empty range requires the value to exist.
+Supported names are `electronegativity`, `atomic_radius_pm`,
+`ionization_energy_ev`, `electron_affinity_ev`, `melting_point_k`,
+`boiling_point_k`, and `density_g_cm3`. Missing values never match a range,
+reversed bounds match nothing, and unknown property or bound names throw.
+
+## Nuclear lifetime data attribution
+
+Enable the optional `nuclear-data` Cargo feature to include
+`nuclide_info_json` and its detailed data. Without it, the function and its
+NUBASE data dependency are absent from the source build. Full npm and
+Playground builds enable this feature.
+
+`nuclide_info_json` includes ground-state lifetime fields extracted from F. G.
+Kondev, M. Wang, W. J. Huang, S. Naimi and G. Audi, “The NUBASE2020 evaluation
+of nuclear physics properties”, *Chinese Physics C* 45 (2021) 030001,
+[doi:10.1088/1674-1137/abddae](https://doi.org/10.1088/1674-1137/abddae),
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The data were
+filtered to ground states and sorted by atomic and mass number. Isomers are not
+included. A newer NUBASE2026 evaluation is available.
+
+## Evaluated nuclide masses
+
+Build with `--features nuclear-data` to include NUBASE2020 ground-state
+mass data and expose `evaluated_nuclide_mass_json(atomicNumber, massNumber)`.
+For example, `JSON.parse(evaluated_nuclide_mass_json(20, 52))` returns the
+evaluated calcium-52 mass, the source mass excess and uncertainty in keV,
+their estimate flags, and the converted mass and uncertainty in u. Missing
+isotopes return JSON `null`; invalid, non-integral or non-finite inputs throw.
+Conversion uses the CODATA 2018 factor used by AME2020, and the converted
+uncertainty excludes uncertainty in that factor. Isomers are not included.
+This opt-in API does not replace the RDKit-compatible mass table.
+
+The mass data are derived from F. G. Kondev, M. Wang, W. J. Huang, S. Naimi
+and G. Audi, “The NUBASE2020 evaluation of nuclear physics properties”,
+Chinese Physics C 45 (2021) 030001, https://doi.org/10.1088/1674-1137/abddae,
+licensed under https://creativecommons.org/licenses/by/3.0/. The source
+evaluation is from 2020; floating-point digits do not imply source precision.
+The `nuclear-data` feature is not enabled in a default build.
+
+With this feature, `MolHandle.isotope_distribution_nubase2020_json(resolution)`
+calculates bounded neutral isotope peaks using NUBASE2020 masses and the
+existing RDKit-compatible natural abundances. It includes source-estimated
+masses, does not propagate mass uncertainty, and throws if a required mass or
+abundance is absent. The existing `isotope_distribution_json` retains its
+RDKit-compatible masses and formatting. The NUBASE method returns full
+floating-point values instead of rounding masses to four decimal places.
+
+`MolHandle.isotope_distribution_approximate_nubase2020_json` provides the
+same mass source for approximate spectra. Its five parameters, output fields,
+browser work limits and probability-budget semantics match
+`isotope_distribution_approximate_json`. Abundance and uncertainty limitations
+remain the same as for the exact NUBASE method.
 
 ### Point-charge potential grid (`surface` feature)
 
@@ -309,3 +399,28 @@ electron density and excludes periodic images and dielectric boundaries.
 Points coinciding with a site return an error. The request is bounded to
 250,000 grid points and 5,000,000 charge–point interactions. Build with the
 optional `surface` feature to expose this function.
+
+### Batch conformer generation
+
+`embed_smiles_batch_v2_json(smilesJson, configJson, addHydrogens)` generates an
+ensemble per SMILES using the same explicit configuration and result fields as
+`embed_ensemble_v2_json`. The outer result is `{schemaVersion, ok, results}`.
+Each input result retains its `smiles`, `ok`, `atomSymbols` and ensemble
+`result`, or an error `stage` and message. Coordinates follow `atomSymbols` and
+are in Å. A successful entry may contain no retained conformers; inspect its
+attempts. Invalid inputs do not discard results for other entries.
+
+For browser resource bounds the function accepts 1–16 inputs, 1–10 attempts
+per input, at most 4,096 SMILES bytes, 128 input atoms and 256 atoms after
+hydrogen addition. It runs synchronously on one thread. Move it to a Web Worker
+if blocking the UI is undesirable. Seeded results are reproducible in the same
+environment; timeout settings depend on elapsed time. Use the complete
+`perConformer`, `count`, `baseSeed`, `rmsdThreshold`,
+`useSymmetricRmsdPruning` and `ensembleTimeoutMs` config documented by the
+single-molecule ensemble API. The example configuration and assertions are in
+[`tests/conformer_batch.test.mjs`](tests/conformer_batch.test.mjs).
+
+For a Node smoke test, build the nodejs target and point `CHEMATIC_WASM_NODE`
+to its `chematic_wasm.js`; run that `.mjs` file with Node. For the browser
+smoke, build the `web` target, copy `tests/conformer_batch.browser.html` into
+the output directory as `index.html`, serve it locally and open it in a browser.

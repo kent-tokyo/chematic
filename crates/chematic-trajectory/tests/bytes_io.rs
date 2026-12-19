@@ -1,6 +1,7 @@
 use chematic_trajectory::Frame;
 use chematic_trajectory::bytes_io::{
-    TrajectoryFormat, TrajectoryLimits, TrajectoryWriteSettings, read_frames, write_frames,
+    SourceFieldLoss, TrajectoryFormat, TrajectoryLimits, TrajectoryWriteSettings, TrrSourceField,
+    read_frames, read_frames_with_source_losses, write_frames,
 };
 use chematic_trajectory::dcd::CellAngles;
 
@@ -49,6 +50,68 @@ fn trr_keeps_positions_velocities_forces_cell_step_time() {
         close(&a.cell.unwrap(), &b.cell.unwrap(), 1e-5);
         assert_eq!((a.step, a.time_ps), (b.step, b.time_ps));
     }
+}
+
+#[test]
+fn reports_trr_source_fields_omitted_by_common_frames() {
+    use chematic_trajectory::trr::TrrFrame;
+    use chematic_trajectory::trr_write::{Precision, TrrWriter};
+    let mut writer = TrrWriter::new(Vec::new(), Precision::Double, 10, 3, 100_000, 100_000);
+    let mut frame = TrrFrame::from_frame(&frames(2, true)[0], 0.0).unwrap();
+    frame.virial = Some([[1.0; 3]; 3]);
+    writer.write_frame(&frame).unwrap();
+    frame.virial = None;
+    frame.pressure = Some([[2.0; 3]; 3]);
+    frame.lambda = 0.5;
+    writer.write_frame(&frame).unwrap();
+    let bytes = writer.into_inner();
+    let limits = TrajectoryLimits::default();
+    let (parsed, losses) =
+        read_frames_with_source_losses(&bytes, TrajectoryFormat::Trr, &limits, CellAngles::Cosines)
+            .unwrap();
+    assert_eq!(parsed.len(), 2);
+    close(&parsed[0].positions, &frames(2, true)[0].positions, 1e-12);
+    assert_eq!(
+        losses,
+        vec![
+            SourceFieldLoss {
+                frame_index: 0,
+                field: TrrSourceField::Lambda
+            },
+            SourceFieldLoss {
+                frame_index: 0,
+                field: TrrSourceField::Virial
+            },
+            SourceFieldLoss {
+                frame_index: 1,
+                field: TrrSourceField::Lambda
+            },
+            SourceFieldLoss {
+                frame_index: 1,
+                field: TrrSourceField::Pressure
+            },
+        ]
+    );
+    assert!(
+        read_frames_with_source_losses(
+            &bytes[..bytes.len() - 1],
+            TrajectoryFormat::Trr,
+            &limits,
+            CellAngles::Cosines
+        )
+        .is_err()
+    );
+    let xtc = write_frames(
+        &frames(3, false),
+        TrajectoryFormat::Xtc,
+        &TrajectoryWriteSettings::default(),
+        &limits,
+    )
+    .unwrap();
+    let (_, losses) =
+        read_frames_with_source_losses(&xtc, TrajectoryFormat::Xtc, &limits, CellAngles::Cosines)
+            .unwrap();
+    assert!(losses.is_empty());
 }
 
 #[test]
@@ -277,4 +340,55 @@ fn dcd_metadata_loss_is_reported_and_checked_write_refuses_it() {
         )
         .is_ok()
     );
+}
+
+#[test]
+fn whole_file_read_supports_charmm_shape_and_auto() {
+    use chematic_trajectory::bytes_io::read_frames_with_convention;
+    use chematic_trajectory::dcd::{DcdCellConvention, DcdFrame};
+    use chematic_trajectory::dcd_write::{DcdWriteOptions, DcdWriter};
+    let options = DcdWriteOptions {
+        atoms: 1,
+        expected_frames: 1,
+        has_cell: true,
+        first_step: 0,
+        stride: 1,
+        delta_akma: 1.0,
+        max_atoms: 10,
+        max_frames: 10,
+        max_frame_bytes: 4096,
+    };
+    let mut writer = DcdWriter::new(Vec::new(), options).unwrap();
+    writer
+        .write_frame(&DcdFrame {
+            positions: vec![[0.0; 3]],
+            raw_cell: Some([30.0, 0.0, 31.0, 0.0, 0.0, 32.0]),
+        })
+        .unwrap();
+    let mut bytes = writer.finish().unwrap();
+    let before: Vec<u8> = [30.0_f64, 0.0, 31.0, 0.0, 0.0, 32.0]
+        .iter()
+        .flat_map(|v| v.to_le_bytes())
+        .collect();
+    let after: Vec<u8> = [30.0_f64, -2.0, 31.0, 3.0, 4.0, 32.0]
+        .iter()
+        .flat_map(|v| v.to_le_bytes())
+        .collect();
+    let offset = bytes
+        .windows(before.len())
+        .position(|v| v == before)
+        .unwrap();
+    bytes[offset..offset + after.len()].copy_from_slice(&after);
+    let limits = TrajectoryLimits::default();
+    assert!(read_frames(&bytes, TrajectoryFormat::Dcd, &limits, CellAngles::Cosines).is_err());
+    let expected = [[30.0, -2.0, 3.0], [-2.0, 31.0, 4.0], [3.0, 4.0, 32.0]];
+    for convention in [
+        DcdCellConvention::CharmmShapeMatrix,
+        DcdCellConvention::Auto,
+    ] {
+        let frames =
+            read_frames_with_convention(&bytes, TrajectoryFormat::Dcd, &limits, convention)
+                .unwrap();
+        assert_eq!(frames[0].cell, Some(expected));
+    }
 }

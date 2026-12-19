@@ -52,7 +52,7 @@ jobs:
       - name: Build full package as published
         run: |
           git rev-parse HEAD | tee source-sha.txt
-          (cd crates/chematic-wasm && wasm-pack build --target web --scope kent-tokyo --release -d pkg -- --features surface,trajectory,standard-inchi)
+          (cd crates/chematic-wasm && wasm-pack build --target web --scope kent-tokyo --release -d pkg -- --features elements,nuclear-data,surface,trajectory,standard-inchi)
           wasm-opt -O3 -o crates/chematic-wasm/pkg/chematic_wasm_bg.wasm crates/chematic-wasm/pkg/chematic_wasm_bg.wasm
           node -e "const f='crates/chematic-wasm/pkg/package.json',p=JSON.parse(require('fs').readFileSync(f,'utf8'));p.name='@kent-tokyo/chematic';require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
       - name: Build lite package as published

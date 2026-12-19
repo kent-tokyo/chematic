@@ -13,6 +13,10 @@ pub(super) fn run(cli: Cli) -> Result<(), String> {
         } => normalize_table::run(&input, &output, &smiles_column, &format, &fields),
         Command::TrajectoryXtcToExtxyz(options) => trajectory_cli::convert(options),
         Command::TrajectoryConvert(options) => trajectory_json::convert(options),
+        Command::Element(options) => element_cli::run(options),
+        Command::ElementSearch(options) => element_cli::search(options),
+
+        Command::ConformerBatch(options) => conformer_batch_cli::run(options),
         Command::Diff(args) => checked_cli::diff(&args),
         Command::SmartsDiff(args) => smarts_rewrite_cli::run(&args),
         Command::StereoDetermination(args) => smarts_stereo_cli::run(&args),

@@ -26,6 +26,19 @@ test('TRR keeps positions, velocities, forces, cell, step and time', () => {
   }
 });
 
+test('TRR source loss report includes lambda for every frame', () => {
+  const bytes = w.write_trajectory(JSON.stringify(frames), 'trr');
+  const result = JSON.parse(w.read_trajectory_with_source_losses_json(bytes, 'auto', 'cosines'));
+  assert.equal(result.frames.length, 2);
+  assert.deepEqual(result.losses, [[0, 'lambda'], [1, 'lambda']]);
+  assert.equal(result.frames[1].step, 1000);
+  assert.throws(() => w.read_trajectory_with_source_losses_json(bytes.slice(0, -1), 'trr', 'cosines'));
+  assert.throws(() => w.read_trajectory_with_source_losses_json(bytes, 'auto', 'invalid'));
+  const plain = frames.map(({velocities, forces, ...rest}) => rest);
+  const xtc = w.write_trajectory(JSON.stringify(plain), 'xtc');
+  assert.deepEqual(JSON.parse(w.read_trajectory_with_source_losses_json(xtc, 'xtc', 'cosines')).losses, []);
+});
+
 test('XTC and DCD keep positions and cell, refuse forces', () => {
   const plain = frames.map(({velocities, forces, ...rest}) => rest);
   for (const [fmt, tol] of [['xtc', 0.006], ['dcd', 1e-5]]) {

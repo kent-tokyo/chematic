@@ -42,6 +42,7 @@ mod cml_named;
 mod conformer_pruning;
 mod crystal;
 mod descriptor_distances;
+mod element_info;
 mod ensemble_v2;
 mod errors;
 mod feature_patterns;
@@ -54,7 +55,9 @@ mod graph_features;
 mod lammps;
 mod misc;
 mod mol_methods;
+mod nubase_mass;
 mod nucleic_acid;
+mod nuclide_info;
 #[cfg(feature = "trajectory")]
 mod periodic_spatial;
 mod pickle;
@@ -85,15 +88,20 @@ mod tautomer_pick;
 #[cfg(feature = "trajectory")]
 mod trajectory;
 #[cfg(feature = "trajectory")]
+mod trajectory_gro;
+#[cfg(feature = "trajectory")]
 mod trajectory_io;
 #[cfg(feature = "trajectory")]
 mod trajectory_stream;
+#[cfg(feature = "trajectory")]
+mod trr_raw;
 mod volumetric;
 
 mod bulk;
 mod bulk_rdkit;
 mod index;
 mod io;
+mod isotope_catalog;
 
 // ---------------------------------------------------------------------------
 // Mol — the main Python-facing molecule wrapper
@@ -278,6 +286,7 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
         m.py().get_type::<mol_methods::StereoLossWarning>(),
     )?;
     ensemble_v2::register(m)?;
+    element_info::register(m)?;
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
 
     // bulk submodule
@@ -287,7 +296,7 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
 
     register_io_and_index(m)?;
 
-    formats::register(m)?;
+    register_formats_and_isotopes(m)?;
     reactions::register(m)?;
     scaffold_split::register(m)?;
     similarity::register(m)?;
@@ -302,6 +311,13 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     Ok(())
 }
 
+fn register_formats_and_isotopes(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    nuclide_info::register(m)?;
+    isotope_catalog::register(m)?;
+    formats::register(m)?;
+    nubase_mass::register(m)
+}
+
 fn register_structure_analysis(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crystal::register(m)?;
     radius_graph::register(m)?;
@@ -313,7 +329,11 @@ fn register_structure_analysis(m: &Bound<'_, PyModule>) -> PyResult<()> {
     #[cfg(feature = "trajectory")]
     trajectory_io::register(m)?;
     #[cfg(feature = "trajectory")]
+    trajectory_gro::register(m)?;
+    #[cfg(feature = "trajectory")]
     trajectory_stream::register(m)?;
+    #[cfg(feature = "trajectory")]
+    trr_raw::register(m)?;
     Ok(())
 }
 

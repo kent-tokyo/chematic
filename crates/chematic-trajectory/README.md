@@ -39,20 +39,27 @@ vectors are converted from nm to Å. Precision is stored by XTC in the file;
 coordinate quantization is inherent. The newer large-system magic is not
 supported. Errors terminate iteration.
 
-`DcdReader` reads 32-bit Fortran-record DCD trajectories with explicit limits.
-It supports either byte order, rejects fixed atoms and four-dimensional
-coordinates, and preserves unit-cell values as stored. Call `cell_matrix` with
-an explicit angle convention (degrees or cosines); DCD writers differ and the
-reader does not guess. DCD time units are not inferred. Other DCD variants,
-including 64-bit record markers, are not supported.
+`DcdReader` reads DCD trajectories with 32- or 64-bit Fortran record markers
+and explicit limits. It supports either byte order and fixed-atom trajectories, rejects
+four-dimensional coordinates, and preserves unit-cell values as stored.
+`DcdFourDimensionalReader` is a separate opt-in reader that retains the fourth
+coordinate as well as the three spatial coordinates. Its fourth-coordinate
+units and interpretation depend on the writer. Files combining fixed atoms
+and a fourth coordinate are not supported.
+Fixed-atom streaming and indexing retain the first frame as a reference. DCD
+cell encodings differ between writers, so select the source convention explicitly
+when known. The optional `Auto` convention is a heuristic and can misclassify
+ambiguous values. DCD time units are not inferred.
 
-The GRO adapter reads concatenated frames with explicit byte, atom, line and
+The GRO adapter reads and writes concatenated frames with explicit byte, atom, line and
 frame limits. Positions, velocities and box vectors are converted from nm and
 nm/ps to Å and Å/ps; an all-zero box becomes `None`. Atom and residue labels
 and numbers must remain in the same row order. Repeated identical labels and
 numbers cannot independently establish atom identity; topology correspondence
 remains the caller's responsibility. Title, names and source text remain on
 the source frame. GRO title time is not inferred.
+The writer retains labels and cell/velocity data, with explicit numeric
+rounding and loss checks; see the [GRO reference](../../docs/reference/gro-trajectory.md).
 
 The DL-POLY HISTORY adapter iterates a previously parsed document and sorts
 records by atom ID, checking that the name associated with each ID stays the

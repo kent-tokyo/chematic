@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>WASM batch smoke</title><pre id="result">running</pre>
+<script type="module">
+import init, {embed_smiles_batch_v2_json} from './chematic_wasm.js';
+try {
+ await init();
+ const cfg={perConformer:{embedSeed:7,maxAttempts:8,embedTimeoutMs:null,useExpTorsions:false,useSmallRingTorsions:false,useMacrocycleTorsions:false,useMacrocycle14Bounds:false,includeLegacyTorsionHeuristic:false,stereoPolicy:'ignore',failOnUnevaluableStereo:false,forceFieldPolicy:'none',forceFieldMaxIterations:200,gateMmff94TorsionOop:false,gateMmff94StretchBend:false,ringTorsionPolicy:'fail_closed',totalTimeoutMs:null},count:2,baseSeed:42,rmsdThreshold:0.5,useSymmetricRmsdPruning:true,ensembleTimeoutMs:null};
+ const run=()=>JSON.parse(embed_smiles_batch_v2_json('["CCO","C1CC","O"]',JSON.stringify(cfg),true));
+ const a=run(),b=run();
+ if (!a.ok || a.results[0].atomSymbols.length!==9 || a.results[0].result.conformers[0].length!==9 || a.results[1].stage!=='parse' || !a.results[2].ok || JSON.stringify(a)!==JSON.stringify(b)) throw new Error('unexpected batch results');
+ document.querySelector('#result').textContent='PASS: browser WASM batch generation, error isolation, reproducibility';
+} catch(e) {document.querySelector('#result').textContent='FAIL: '+(e.stack||e);}
+</script>

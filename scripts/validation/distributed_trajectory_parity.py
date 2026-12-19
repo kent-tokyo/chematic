@@ -36,8 +36,12 @@ def py_read(path, fmt):
 
 
 def cli_read(cli, path, fmt):
-    out = subprocess.run([cli, "trajectory-convert", "--input-format", fmt, "--output-format", "json",
-                          "-i", str(path)], capture_output=True, text=True, check=True)
+    command = [cli, "trajectory-convert", "--input-format", fmt, "--output-format", "json",
+               "-i", str(path)]
+    if fmt == "trr":
+        # This parity lane compares common frames, which omit native TRR fields.
+        command.append("--allow-metadata-loss")
+    out = subprocess.run(command, capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
 
@@ -131,8 +135,12 @@ def main():
             src.write_text(json.dumps(frames))
             files = {"python": tmp / f"py.{fmt}", "cli": tmp / f"cli.{fmt}", "wasm": tmp / f"wasm.{fmt}"}
             files["python"].write_bytes(chematic.write_trajectory(frames, fmt))
-            subprocess.run([args.cli, "trajectory-convert", "--input-format", "json", "--output-format", fmt,
-                            "-i", str(src), "-o", str(files["cli"])], check=True)
+            cli_command = [args.cli, "trajectory-convert", "--input-format", "json",
+                           "--output-format", fmt, "-i", str(src), "-o", str(files["cli"])]
+            if fmt == "dcd":
+                # The expected round trip below already accounts for these omissions.
+                cli_command.append("--allow-metadata-loss")
+            subprocess.run(cli_command, check=True)
             subprocess.run(["node", str(HERE / "trajectory_wasm_io.cjs"), args.wasm_pkg, "write", str(src), fmt,
                             str(files["wasm"])], check=True)
             blobs = {k: v.read_bytes() for k, v in files.items()}

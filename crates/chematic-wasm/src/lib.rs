@@ -3,15 +3,40 @@
 //! Exposes a small, ergonomic API for parsing SMILES and computing molecular
 //! descriptors from JavaScript/TypeScript via `wasm-bindgen`.
 
+#[cfg(feature = "elements")]
+mod element_info;
+#[cfg(feature = "elements")]
+pub use element_info::*;
+
+#[cfg(feature = "nuclear-data")]
+mod nuclide_info;
+#[cfg(feature = "nuclear-data")]
+pub use nuclide_info::*;
+
+mod isotope_catalog;
+pub use isotope_catalog::*;
 mod bounded_record;
+mod isotope_approx_binding;
+#[cfg(feature = "nuclear-data")]
+mod nubase_mass;
+#[cfg(feature = "nuclear-data")]
+pub use nubase_mass::*;
 #[cfg(feature = "trajectory")]
 mod trajectory;
 #[cfg(feature = "trajectory")]
 pub use trajectory::*;
 #[cfg(feature = "trajectory")]
+mod trajectory_gro;
+#[cfg(feature = "trajectory")]
+pub use trajectory_gro::*;
+#[cfg(feature = "trajectory")]
 mod trajectory_io;
 #[cfg(feature = "trajectory")]
 pub use trajectory_io::*;
+#[cfg(feature = "trajectory")]
+mod trr_native;
+#[cfg(feature = "trajectory")]
+pub use trr_native::*;
 #[cfg(feature = "trajectory")]
 mod trajectory_stream;
 #[cfg(feature = "trajectory")]
@@ -163,7 +188,7 @@ mod tests;
 mod uff_report;
 mod uff_terminal_rescue;
 
-pub use ensemble_v2::embed_ensemble_v2_json;
+pub use ensemble_v2::{embed_ensemble_v2_json, embed_smiles_batch_v2_json};
 pub use format_io::*;
 pub use hin::*;
 pub use mol_3d::*;
@@ -769,35 +794,16 @@ impl MolHandle {
         max_intermediate_peaks: usize,
         max_interactions: usize,
     ) -> Result<String, JsValue> {
-        if max_peaks > 10_000 || max_intermediate_peaks > 100_000 || max_interactions > 5_000_000 {
-            return Err(JsValue::from_str(
-                "isotope approximation: browser limit exceeded",
-            ));
-        }
-        let options = chematic_chem::ApproximateIsotopeOptions {
+        let options = isotope_approx_binding::options(
             bin_width_da,
             max_discarded_probability,
             max_peaks,
             max_intermediate_peaks,
             max_interactions,
-        };
+        )?;
         let result = chematic_chem::isotope_distribution_approximate(&self.inner, options)
             .map_err(|e| JsValue::from_str(&format!("isotope approximation: {e}")))?;
-        let peaks: Vec<_> = result.peaks.iter().map(|p| serde_json::json!({
-            "mass_da":p.mass_da, "relative_intensity":p.relative_intensity, "probability":p.probability,
-        })).collect();
-        let out = serde_json::json!({"peaks":peaks,
-            "discarded_probability":result.discarded_probability,
-            "retained_probability":result.retained_probability,
-            "mass_error_bound_da":result.mass_error_bound_da,
-            "interactions":result.interactions})
-        .to_string();
-        if out.len() > WASM_MAX_OUTPUT_BYTES {
-            return Err(JsValue::from_str(
-                "isotope approximation: output limit exceeded",
-            ));
-        }
-        Ok(out)
+        isotope_approx_binding::serialize(result)
     }
 
     /// Randić connectivity index (χ₀).

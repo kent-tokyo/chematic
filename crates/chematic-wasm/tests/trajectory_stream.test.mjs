@@ -66,3 +66,32 @@ test('truncated input and bad arguments are refused', () => {
   for (const angles of ['degrees', 'charmm-matrix', 'auto']) new w.TrajectoryChunkReader('dcd', angles).free();
   assert.throws(() => w.read_trajectory_frame(bytes, 'xtc', undefined, 'cosines'), /exactly one frame/);
 });
+
+test('atom selections project streamed frames in the requested order', () => {
+  const bytes = w.write_trajectory(JSON.stringify(frames), 'trr');
+  const {r, out} = stream(bytes, 'trr', 67);
+  const selection = new w.TrajectoryAtomSelection(12, new Uint32Array([9, 0, 4]));
+  const wrongCount = new w.TrajectoryAtomSelection(11, new Uint32Array([0]));
+  assert.throws(() => wrongCount.project(out[0]), /AtomCountMismatch/);
+  wrongCount.free();
+  for (const [i, source] of out.entries()) {
+    const projected = selection.project(source);
+    assert.equal(projected.atom_count, 3);
+    const pick = data => [9, 0, 4].flatMap(index => Array.from(data).slice(index * 3, index * 3 + 3));
+    assert.deepEqual(Array.from(projected.positions()), pick(source.positions()));
+    assert.deepEqual(Array.from(projected.velocities()), pick(source.velocities()));
+    assert.deepEqual(Array.from(projected.forces()), pick(source.forces()));
+    assert.deepEqual(Array.from(projected.cell()), Array.from(source.cell()));
+    assert.equal(projected.step, source.step);
+    assert.equal(projected.time_ps, source.time_ps);
+    assert.equal(projected.offset, source.offset);
+    assert.equal(projected.byte_length, source.byte_length);
+    assert.equal(projected.step, 1000 * i);
+    projected.free(); source.free();
+  }
+  assert.throws(() => new w.TrajectoryAtomSelection(12, new Uint32Array([])), /EmptySelection/);
+  assert.throws(() => new w.TrajectoryAtomSelection(12, new Uint32Array([1, 1])), /InvalidSelection/);
+  assert.throws(() => new w.TrajectoryAtomSelection(12, new Uint32Array([12])), /InvalidSelection/);
+  assert.throws(() => new w.TrajectoryAtomSelection(2000001, new Uint32Array([0])), /atom limit/);
+  selection.free(); r.free();
+});
