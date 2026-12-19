@@ -506,21 +506,31 @@ mod tests {
             serde_json::from_str(&safe_config_json(2, 42, "null")).unwrap();
         config["rmsdThreshold"] = serde_json::json!(1_000_000.0);
         let input = r#"["CCO","CC(C)(C)c1cc(O)c(C(C)(C)C)cc1O"]"#;
-        let default: serde_json::Value = serde_json::from_str(&embed_smiles_batch_v2_json(
-            input,
-            &config.to_string(),
-            true,
-        ))
-        .unwrap();
+        let run = |config: &serde_json::Value| -> serde_json::Value {
+            serde_json::from_str(&embed_smiles_batch_v2_json(
+                input,
+                &config.to_string(),
+                true,
+            ))
+            .unwrap()
+        };
+        let default = run(&config);
         assert_eq!(default["results"][1]["ok"], true);
+
         config["maxSymmetryMappings"] = serde_json::json!(1);
         config["maxSymmetryVisits"] = serde_json::json!(1);
-        let limited: serde_json::Value = serde_json::from_str(&embed_smiles_batch_v2_json(
-            input,
-            &config.to_string(),
-            true,
-        ))
-        .unwrap();
+        let identity_witness = run(&config);
+        assert_eq!(identity_witness["results"][1]["ok"], true);
+        assert_eq!(
+            identity_witness["results"][1]["result"]["conformers"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+
+        config["rmsdThreshold"] = serde_json::json!(0.5);
+        let limited = run(&config);
         assert_eq!(limited["results"][0]["ok"], true);
         assert_eq!(limited["results"][1]["ok"], false);
         assert!(
@@ -530,12 +540,7 @@ mod tests {
                 .contains("symmetry-aware pruning exceeded")
         );
         config["maxSymmetryMappings"] = serde_json::json!(0);
-        let invalid: serde_json::Value = serde_json::from_str(&embed_smiles_batch_v2_json(
-            input,
-            &config.to_string(),
-            true,
-        ))
-        .unwrap();
+        let invalid = run(&config);
         assert_eq!(invalid["ok"], false);
         let mol = parse_smiles("CCO").unwrap();
         let invalid_single: serde_json::Value =
