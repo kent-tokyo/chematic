@@ -24,6 +24,7 @@ function applyLang(newLang) {
     if (el) el.textContent = t(key);
   }
   document.getElementById('loading-text').textContent = t('app.loading');
+  refreshPotentialText();
   document.getElementById('smiles-input').placeholder = t('desc.placeholder');
   document.getElementById('sim-a').placeholder = t('desc.placeholder');
   document.getElementById('sim-b').placeholder = t('desc.placeholder');
@@ -174,6 +175,7 @@ let molFromQcschemaMolecule, qcschemaMoleculeCoordsJson;
 let molFromOrcaInput, orcaInputToJson, orcaOutputToJson;
 let lammpsDataToJson, lammpsTrajectoryToJson;
 let lastMol = null;
+let lastCalculatedSmiles = null;
 let lastSimResults = null;
 let lastReportJson = null;
 let highlightedAtoms = [];
@@ -349,6 +351,77 @@ function render3d(mol) {
   } catch (e) {
     showError('error-3d', '3D render error: ' + String(e));
   }
+}
+
+// A 2D slice of the classical point-charge potential, not a quantum surface.
+let potentialWorker = null;
+function potentialStatus(key, detail = '') {
+  const el = document.getElementById('potential-status');
+  el.dataset.key = key; el.dataset.detail = detail;
+  el.textContent = key ? `${t(key)}${detail}` : '';
+}
+function refreshPotentialText() {
+  const status = document.getElementById('potential-status');
+  if (status?.dataset.key) status.textContent = `${t(status.dataset.key)}${status.dataset.detail || ''}`;
+}
+function resetPotential() {
+  if (potentialWorker) { potentialWorker.terminate(); potentialWorker = null; }
+  document.getElementById('potential-output').hidden = true;
+  document.getElementById('potential-generate').disabled = false;
+  potentialStatus('');
+}
+function drawPotential(grid, coords) {
+  const [nx,ny,nz] = grid.shape;
+  if (nx !== 81 || ny !== 81 || nz !== 1 || grid.values.length !== nx*ny || !grid.values.every(Number.isFinite)) throw new Error('invalid grid');
+  const canvas = document.getElementById('potential-canvas'), ctx = canvas.getContext('2d');
+  const pixels = document.createElement('canvas'); pixels.width=nx; pixels.height=ny;
+  const pctx = pixels.getContext('2d'), image = pctx.createImageData(nx,ny);
+  const mix = (a,b,t) => Math.round(a+(b-a)*t);
+  for (let i=0;i<nx;i++) for (let j=0;j<ny;j++) {
+    const value=Math.max(-1,Math.min(1,grid.values[i*ny+j]));
+    const from=[247,247,247], to=value<0?[178,24,43]:[33,102,172], f=Math.abs(value);
+    const k=((ny-1-j)*nx+i)*4;
+    for (let c=0;c<3;c++) image.data[k+c]=mix(from[c],to[c],f);
+    image.data[k+3]=255;
+  }
+  pctx.putImageData(image,0,0);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(pixels,0,0,canvas.width,canvas.height);
+  const ox=grid.origin[0], oy=grid.origin[1], step=grid.axes[0][0];
+  for (const p of coords) {
+    const x=(p[0]-ox)/(step*(nx-1))*canvas.width;
+    const y=canvas.height-(p[1]-oy)/(step*(ny-1))*canvas.height;
+    ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fillStyle='#111'; ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=1; ctx.stroke();
+  }
+}
+function generatePotential() {
+  const offset=Number(document.getElementById('potential-offset').value);
+  if (!Number.isFinite(offset) || offset < -3 || offset > 3) { potentialStatus('potential.invalid'); return; }
+  if (!lastCalculatedSmiles || !wasmReady) { potentialStatus('error.wasm'); return; }
+  if (potentialWorker) potentialWorker.terminate();
+  document.getElementById('potential-output').hidden=true;
+  document.getElementById('potential-generate').disabled=true;
+  potentialStatus('potential.calculating');
+  const worker=new Worker('./potential-worker.js',{type:'module'}); potentialWorker=worker;
+  const finish=()=>{worker.terminate(); if (potentialWorker === worker) potentialWorker=null; document.getElementById('potential-generate').disabled=false;};
+  worker.onmessage=({data})=>{
+    if (potentialWorker !== worker) return;
+    finish();
+    if (data.kind !== 'result') {
+      const key={unsupported:'potential.unsupported',singular:'potential.singular',unavailable:'potential.unavailable',limit:'potential.limit'}[data.kind] || 'potential.failure';
+      potentialStatus(key); return;
+    }
+    try {
+      drawPotential(data.grid,data.coords);
+      const values=data.grid.values;
+      const min=values.reduce((a,b)=>Math.min(a,b),Infinity), max=values.reduce((a,b)=>Math.max(a,b),-Infinity);
+      const width = (data.grid.axes[0][0] * (data.grid.shape[0]-1)).toFixed(1);
+      potentialStatus('potential.ready', ` ${min.toFixed(2)}…${max.toFixed(2)} V · ${width} × ${width} Å`);
+      document.getElementById('potential-output').hidden=false;
+    } catch (_) { potentialStatus('potential.failure'); }
+  };
+  worker.onerror=()=>{if(potentialWorker===worker){finish();potentialStatus('potential.failure');}};
+  worker.postMessage({smiles:lastCalculatedSmiles,offset,version:WASM_ASSET_VERSION});
 }
 
 // Apply style without calling render (render3d calls render at the end)
@@ -1145,6 +1218,8 @@ function calculate() {
 
   if (lastMol) { try { lastMol.free(); } catch (_) {} }
   lastMol = mol;
+  lastCalculatedSmiles = smiles;
+  resetPotential();
   highlightedAtoms = [];
   groupColorMap = {};
   activeGroupName = null;
@@ -2180,6 +2255,8 @@ function initFormatsTab() {
 
   // Formats & Materials
   initFormatsTab();
+
+  document.getElementById('potential-generate').addEventListener('click', generatePotential);
 
   // 3D style buttons
   document.querySelectorAll('[data-style]').forEach(btn => {

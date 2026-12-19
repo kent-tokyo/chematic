@@ -14,6 +14,13 @@ pub(crate) use bonds::{MIN_BOND, max_bonds};
 pub(in crate::hub) mod residues;
 use super::HubResidueAtom;
 
+/// Return the first atom map that cannot fit the V2000 fixed-width field.
+pub(super) fn oversized_v2000_atom_map(mol: &Molecule) -> Option<u16> {
+    mol.atoms()
+        .filter_map(|(_, atom)| atom.atom_map)
+        .find(|&map| map > 999)
+}
+
 /// Element of every atom; refuses dummy atoms.
 pub(super) fn elements(s: &HubStructure) -> Result<Vec<Element>, String> {
     s.atomic_numbers

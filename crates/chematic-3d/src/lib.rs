@@ -12,6 +12,7 @@
 
 pub mod align;
 pub mod aromatic_geometry;
+pub mod batch_v2;
 pub(crate) mod clock;
 pub mod conformer;
 pub mod conformer_prune;

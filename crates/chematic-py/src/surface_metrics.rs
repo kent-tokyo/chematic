@@ -27,7 +27,56 @@ fn surface_mesh_metrics<'py>(
     result.set_item("signed_volume", metrics.signed_volume)?;
     Ok(result)
 }
+/// Evaluate classical point-charge potential on a grid. Positions are in Å,
+/// charges in elementary-charge units, and grid values in volts. This does not
+/// calculate an electronic density or include periodic images.
+#[pyfunction]
+#[pyo3(signature = (positions, charges, origin, axes, shape, *, epsilon_r=1.0, max_points=1_000_000, max_interactions=100_000_000))]
+#[allow(clippy::too_many_arguments)]
+fn point_charge_potential_grid(
+    py: Python<'_>,
+    positions: Vec<[f64; 3]>,
+    charges: Vec<f64>,
+    origin: [f64; 3],
+    axes: [[f64; 3]; 3],
+    shape: [usize; 3],
+    epsilon_r: f64,
+    max_points: usize,
+    max_interactions: usize,
+) -> PyResult<crate::volumetric::PyVolumetricGrid> {
+    if positions.len() != charges.len() {
+        return Err(PyValueError::new_err(
+            "positions and charges must have the same length",
+        ));
+    }
+    let sites = positions
+        .into_iter()
+        .zip(charges)
+        .map(
+            |(position, charge_e)| chematic_surface::electrostatic::ChargeSite {
+                position,
+                charge_e,
+            },
+        )
+        .collect::<Vec<_>>();
+    let grid = py
+        .detach(move || {
+            chematic_surface::electrostatic::point_charge_potential_grid(
+                &sites,
+                origin,
+                axes,
+                shape,
+                epsilon_r,
+                max_points,
+                max_interactions,
+            )
+        })
+        .map_err(|error| PyValueError::new_err(format!("point-charge potential: {error:?}")))?;
+    Ok(crate::volumetric::PyVolumetricGrid { inner: grid })
+}
+
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(surface_mesh_metrics, module)?)?;
+    module.add_function(wrap_pyfunction!(point_charge_potential_grid, module)?)?;
     Ok(())
 }

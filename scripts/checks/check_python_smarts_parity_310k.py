@@ -22,7 +22,7 @@ import chematic
 
 # Allow direct execution from any working directory.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from scripts.lib.evidence_io import sha256_file as sha256
+from scripts.lib.evidence_io import read_json, sha256_file as sha256
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi"
@@ -83,14 +83,14 @@ def main() -> int:
     module_path = Path(chematic.__file__).resolve()
     if not module_path.is_relative_to(args.module_root.resolve()):
         parser.error(f"imported {module_path}, not the isolated wheel")
-    query_doc = json.loads(QUERIES.read_text(encoding="utf-8"))
+    query_doc = read_json(QUERIES)
     queries = query_doc["queries"]
     if len(queries) != 31 or len(set(queries)) != 31:
         raise ValueError("query list is not the pinned 31-query matrix")
     corpus = CORPUS.read_text(encoding="utf-8").splitlines()
     if len(corpus) != 10_000:
         raise ValueError("corpus row count changed")
-    classification = json.loads(CLASSIFICATION.read_text(encoding="utf-8"))
+    classification = read_json(CLASSIFICATION)
     originally_wrong = {
         (row["input_index"], cell["query"])
         for row in classification["smarts"]["rows"] for cell in row["cells"]

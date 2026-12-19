@@ -89,30 +89,16 @@ fn check_graph(mol: &Molecule, component: usize) -> Result<(), ReactionCdxmlErro
     }
     Ok(())
 }
-fn validate(
-    r: &Reaction,
-    coords: &[Vec<[f64; 2]>],
-    arrow: [[f64; 2]; 2],
-) -> Result<(), ReactionCdxmlError> {
+pub(crate) fn validate_graphs(r: &Reaction) -> Result<(), ReactionCdxmlError> {
     let count = components(r).count();
     if r.reactants.is_empty() || r.products.is_empty() || count > MAX_REACTION_CDXML_COMPONENTS {
         return Err(invalid(
             "requires reactants and products, with at most 32 total components",
         ));
     }
-    if coords.len() != count {
-        return Err(invalid(
-            "coordinate rows must match reactants, then agents, then products",
-        ));
-    }
-    if !arrow.into_iter().all(point_valid) || arrow[0] == arrow[1] {
-        return Err(invalid(
-            "arrow requires distinct finite endpoints within +/-1000000",
-        ));
-    }
     let mut atoms = 0;
     let mut bonds = 0;
-    for (i, (mol, points)) in components(r).zip(coords).enumerate() {
+    for (i, mol) in components(r).enumerate() {
         atoms += mol.atom_count();
         bonds += mol.bond_count();
         if mol.atom_count() == 0
@@ -124,15 +110,36 @@ fn validate(
                 "supports nonempty components of at most 256 atoms, 1024 total atoms and 4096 bonds",
             ));
         }
+        check_graph(mol, i)?;
+    }
+    Ok(())
+}
+
+fn validate_coordinates(
+    r: &Reaction,
+    coords: &[Vec<[f64; 2]>],
+    arrow: [[f64; 2]; 2],
+) -> Result<(), ReactionCdxmlError> {
+    if coords.len() != components(r).count() {
+        return Err(invalid(
+            "coordinate rows must match reactants, then agents, then products",
+        ));
+    }
+    if !arrow.into_iter().all(point_valid) || arrow[0] == arrow[1] {
+        return Err(invalid(
+            "arrow requires distinct finite endpoints within +/-1000000",
+        ));
+    }
+    for (mol, points) in components(r).zip(coords) {
         if points.len() != mol.atom_count() || !points.iter().copied().all(point_valid) {
             return Err(invalid(
                 "coordinates require one finite pair per atom within +/-1000000",
             ));
         }
-        check_graph(mol, i)?;
     }
     Ok(())
 }
+
 fn fragment(out: &mut String, mol: &Molecule, coords: &[[f64; 2]], id: usize, next: &mut usize) {
     writeln!(out, "<fragment id=\"{id}\">").unwrap();
     let first = *next;
@@ -194,7 +201,8 @@ pub fn write_reaction_cdxml_checked(
     coordinates: &[Vec<[f64; 2]>],
     arrow: [[f64; 2]; 2],
 ) -> Result<String, ReactionCdxmlError> {
-    validate(r, coordinates, arrow)?;
+    validate_graphs(r)?;
+    validate_coordinates(r, coordinates, arrow)?;
     let n = components(r).count();
     let mut out = String::new();
     // All numeric attributes use bounded-width scientific notation. This cap

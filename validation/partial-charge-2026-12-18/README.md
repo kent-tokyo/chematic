@@ -1,0 +1,9 @@
+# Partial charges against RDKit
+
+This exploratory source-wheel check compares Gasteiger and EEM partial charges using the same explicit-hydrogen atom order, atomic numbers, formal charges, bonds and RDKit-generated coordinates. The fixed set contains 100 molecules previously used in the 3D holdout v7 record, plus hydroxide, ammonium, sodium and chloride controls appended in the script. It is not an independent holdout or a comparison to experimental or quantum reference charges.
+
+The run used the local macOS arm64 CPython 3.13 chematic wheel built from commit `3d42552c7`, SHA-256 `6beb05151a591909f27f18e3218a05b6b41a566bbd51df97b7846949712fd467`, and RDKit 2025.09.3. The wheel identifies itself as 1.3.9 but includes unreleased batch work. Seed 42 was used for RDKit embedding. All 104 explicit-H graphs matched the checks above and embedded successfully.
+
+Gasteiger values were finite for both implementations on all 104 cases, with maximum per-atom absolute difference 1.12e-16 elementary charges. Among the original 100, 99 had zero formal charge. Their maximum paired EEM difference was 1.17e-13; the remaining molecule had charge -1 and a maximum per-atom difference of 0.197. All four added ions showed an EEM distinction: for the three supported controls, chematic's EEM sums preserved formal charge while this RDKit version returned the opposite sign; chematic refused sodium because its EEM parameter set does not cover it. Across all chematic EEM successes, the largest absolute charge-conservation error was 1.18e-15. Full values and failures are in `results.json`.
+
+These outcomes do not establish general accuracy, coverage beyond this set, or behavior of other RDKit versions. Run `python compare.py > results.json` with the identified versions. RDKit and chematic use the same supplied coordinates in the EEM comparison; the coordinates are not experimental references.

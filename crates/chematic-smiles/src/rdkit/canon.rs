@@ -3,7 +3,7 @@
 //! `/` `\` directions written around stereo double bonds.
 
 use super::RdkitSmilesError;
-use super::mol::{BondDir, BondStereo, BondType, ChiralTag, Mol, insert_implicit_nbors};
+use super::mol::{BondDir, BondStereo, BondType, ChiralTag, Mol, RingInfo, insert_implicit_nbors};
 use super::stereo::is_atom_potential_tetrahedral_center;
 use super::write::MinstdRand;
 
@@ -292,6 +292,74 @@ pub(crate) struct Canonicalized {
     pub stack: Vec<StackElem>,
 }
 
+/// Label rings connected by shared bonds. Rings meeting only at a spiro
+/// atom retain separate labels.
+fn bond_fused_ring_systems(rings: &RingInfo) -> Vec<usize> {
+    let mut systems = vec![usize::MAX; rings.bond_rings.len()];
+    let mut pending = Vec::new();
+    for root in 0..systems.len() {
+        if systems[root] != usize::MAX {
+            continue;
+        }
+        systems[root] = root;
+        pending.push(root);
+        while let Some(ring) = pending.pop() {
+            for &bond in &rings.bond_rings[ring] {
+                for &neighbor in rings.bond_members(bond) {
+                    if systems[neighbor] == usize::MAX {
+                        systems[neighbor] = root;
+                        pending.push(neighbor);
+                    }
+                }
+            }
+        }
+    }
+    systems
+}
+
+fn ring_stereo_group_can_be_normalized(
+    atom: usize,
+    partners: &[i32],
+    rings: &RingInfo,
+    systems: &[usize],
+) -> bool {
+    let any_ring_in_system = |atom: usize, system| {
+        rings
+            .atom_members(atom)
+            .iter()
+            .any(|&ring| systems[ring] == system)
+    };
+    rings.atom_members(atom).iter().any(|&ring| {
+        let system = systems[ring];
+        partners
+            .iter()
+            .all(|partner| any_ring_in_system((partner.unsigned_abs() - 1) as usize, system))
+    })
+}
+
+/// Legacy perception can link centers across spiro junctions. For output,
+/// keep those atoms' individual parities instead of choosing a common
+/// relative orientation for stereocentres in independent rings (RDKit #9391).
+fn prepare_ring_stereo(mol: &mut Mol, isomeric: bool) -> Vec<bool> {
+    if isomeric
+        && let Some(rings) = &mol.rings
+        && mol
+            .atoms
+            .iter()
+            .any(|atom| atom.ring_stereo_atoms.is_some())
+    {
+        let systems = bond_fused_ring_systems(rings);
+        for (a, atom) in mol.atoms.iter_mut().enumerate() {
+            if let Some(linked) = &atom.ring_stereo_atoms
+                && !ring_stereo_group_can_be_normalized(a, linked, rings, &systems)
+            {
+                atom.ring_stereo_atoms = None;
+            }
+        }
+    }
+    vec![false; mol.atoms.len()]
+}
+
 /// `chiralAtomNeedsTagInversion` with the property cache in place.
 fn chiral_atom_needs_tag_inversion(
     mol: &Mol,
@@ -307,8 +375,7 @@ fn chiral_atom_needs_tag_inversion(
         .iter()
         .any(|&b| mol.bonds[b].bt.as_double() > 1.0);
     mol.degree(a) == 3
-        && ((is_first && atom.num_explicit_hs == 1)
-            || (!fourth_valence && num_closures == 1 && !unsaturated))
+        && ((is_first && fourth_valence) || (!fourth_valence && num_closures == 1 && !unsaturated))
 }
 
 /// `Canon::canonicalizeFragment(mol, atomIdx, colors, ranks, molStack, ...,
@@ -485,7 +552,7 @@ pub(crate) fn canonicalize_fragment_with(
     canonicalize_double_bonds(mol, &mut st, &stack)?;
 
     // Chirality relative to the output order (incl. ring stereo).
-    let mut ring_adjusted = vec![false; n];
+    let mut ring_adjusted = prepare_ring_stereo(mol, isomeric);
     for e in &stack {
         let StackElem::Atom(a) = *e else { continue };
         if !isomeric
@@ -1115,6 +1182,58 @@ mod tests {
             let first = canonical(text).unwrap_or_else(|e| panic!("{text}: {e}"));
             let second = canonical(&first).unwrap_or_else(|e| panic!("{text} -> {first}: {e}"));
             assert_eq!(first, second, "{text}");
+        }
+    }
+
+    #[test]
+    fn rooted_bridgeheads_round_trip_with_implicit_or_explicit_hydrogen() {
+        // RDKit #9646. Maps keep correspondence at the two bridgeheads.
+        let input = "[CH:1]1=[CH:2][C@H:3]2[O:4][C@@H:5]1[CH2:6][CH2:7]2";
+        for implicit in [false, true] {
+            let mut molecule = crate::parse(input).unwrap();
+            if implicit {
+                for atom in [chematic_core::AtomIdx(2), chematic_core::AtomIdx(4)] {
+                    molecule.set_hydrogen_count(atom, None);
+                }
+            }
+            let expected = super::super::rdkit_canonical_smiles(&molecule).unwrap();
+            for root in [0, 2, 4] {
+                let options = super::super::RdkitSmilesParams {
+                    canonical: false,
+                    rooted_at_atom: Some(root),
+                    ..Default::default()
+                };
+                let written = super::super::rdkit_smiles(&molecule, &options).unwrap();
+                assert_eq!(canonical(&written).unwrap(), expected, "{written}");
+            }
+        }
+    }
+
+    #[test]
+    fn spiro_stereoisomers_are_stable_under_rdkit_compatible_writing() {
+        // RDKit #9391 is also reproducible with carbon in place of nitrogen.
+        for input in [
+            "C[N@+]1(F)CCC2(CC[C@H](Cl)CC2)CC1",
+            "C[C@]1(F)CCC2(CC[C@H](Cl)CC2)CC1",
+        ] {
+            let first = canonical(input).unwrap();
+            let second = canonical(&first).unwrap();
+            assert_eq!(first, second, "{input}");
+            let original = crate::parse(input).unwrap();
+            let written = crate::parse(&first).unwrap();
+            assert_eq!(
+                crate::canonical_smiles(&original),
+                crate::canonical_smiles(&written),
+                "{input} -> {first}"
+            );
+            assert_eq!(
+                first
+                    .split(']')
+                    .filter(|bracket| bracket.contains('@'))
+                    .count(),
+                2,
+                "{first}"
+            );
         }
     }
 

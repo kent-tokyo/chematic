@@ -131,7 +131,7 @@ fn logd_profile_json_has_ph_fields() {
 #[test]
 fn isotope_distribution_json_nonempty() {
     let h = parse("C");
-    let json = h.isotope_distribution_json(0.1);
+    let json = h.isotope_distribution_json(0.1).unwrap();
     assert!(json.starts_with('['), "should be JSON array: {json}");
     assert!(
         json.contains(r#""mass":"#),
@@ -4302,4 +4302,18 @@ fn protein_projection_json_is_consistent_for_pdb_and_mmcif() {
         assert_eq!(projection["chains"][0]["sequence"], "AM");
         assert_eq!(projection["chains"][0]["residues"][1]["modified"], true);
     }
+}
+
+#[test]
+fn checked_gasteiger_reports_supported_and_unsupported_atoms() {
+    let ethanol = add_hydrogens(&parse("CCO"));
+    let result: serde_json::Value =
+        serde_json::from_str(&gasteiger_charges_checked_json(&ethanol)).unwrap();
+    assert_eq!(result["ok"], true);
+    let charges = result["charges"].as_array().unwrap();
+    assert_eq!(charges.len(), ethanol.atom_count());
+    assert!(charges.iter().all(|q| q.as_f64().unwrap().is_finite()));
+    let unsupported: serde_json::Value =
+        serde_json::from_str(&gasteiger_charges_checked_json(&parse("[Tc]"))).unwrap();
+    assert_eq!(unsupported["ok"], false);
 }

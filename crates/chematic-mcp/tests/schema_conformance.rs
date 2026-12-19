@@ -172,6 +172,10 @@ fn sample_arguments() -> Vec<(&'static str, Value)> {
             json!({ "smiles_list": ["c1ccccc1", "c1ccccc1O"] }),
         ),
         ("generate_3d", json!({ "smiles": "CCO" })),
+        (
+            "convert_trajectory",
+            json!({"data_base64": trajectory_fixture(), "output_format":"trr", "allow_metadata_loss":true}),
+        ),
         ("pains_check", json!({ "smiles": "CCO" })),
         ("brenk_check", json!({ "smiles": "CCO" })),
         ("sa_score", json!({ "smiles": "CCO" })),
@@ -478,4 +482,179 @@ fn negative_control_deeply_nested_request_is_detected() {
     let deep = "[".repeat(200) + &"]".repeat(200);
     let resp = chematic_mcp::handle_line(&deep).unwrap();
     assert_eq!(resp["error"]["code"], -32600);
+}
+
+fn trajectory_fixture() -> String {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use chematic_trajectory::{
+        Frame,
+        bytes_io::{TrajectoryFormat, TrajectoryLimits, TrajectoryWriteSettings, write_frames},
+    };
+    let frames = vec![Frame {
+        positions: vec![[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]],
+        velocities: None,
+        forces: None,
+        cell: Some([[10.0, 0.0, 0.0], [0.0, 10.0, 0.0], [0.0, 0.0, 10.0]]),
+        step: Some(17),
+        time_ps: Some(2.5),
+    }];
+    STANDARD.encode(
+        write_frames(
+            &frames,
+            TrajectoryFormat::Trr,
+            &TrajectoryWriteSettings::default(),
+            &TrajectoryLimits::default(),
+        )
+        .unwrap(),
+    )
+}
+
+#[test]
+fn trajectory_tool_reports_loss_and_preserves_coordinates() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use chematic_trajectory::{
+        bytes_io::{TrajectoryFormat, TrajectoryLimits, read_frames},
+        dcd::CellAngles,
+    };
+    let data = trajectory_fixture();
+    let refused = call_tool_modern(
+        "convert_trajectory",
+        json!({"data_base64":data,"output_format":"dcd"}),
+    );
+    assert_eq!(refused["result"]["isError"], true, "{refused}");
+    assert_eq!(
+        refused["result"]["structuredContent"]["error"]["code"],
+        "METADATA_LOSS"
+    );
+    assert_eq!(
+        refused["result"]["structuredContent"]["error"]["details"]["metadata_losses"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    let accepted = call_tool_modern(
+        "convert_trajectory",
+        json!({"data_base64":data,"output_format":"dcd","allow_metadata_loss":true}),
+    );
+    let payload = &accepted["result"]["structuredContent"];
+    assert_eq!(payload["input_format"], "trr", "{accepted}");
+    assert_eq!(payload["frames"], 1);
+    assert_eq!(payload["atoms"], 2);
+    assert_eq!(payload["metadata_losses"].as_array().unwrap().len(), 2);
+    let out = STANDARD
+        .decode(payload["data_base64"].as_str().unwrap())
+        .unwrap();
+    let frames = read_frames(
+        &out,
+        TrajectoryFormat::Dcd,
+        &TrajectoryLimits::default(),
+        CellAngles::Cosines,
+    )
+    .unwrap();
+    for (a, b) in frames[0]
+        .positions
+        .iter()
+        .flatten()
+        .zip([1., 2., 3., 4., 5., 6.])
+    {
+        assert!((a - b).abs() < 1e-5);
+    }
+    let invalid = call_tool_modern(
+        "convert_trajectory",
+        json!({"data_base64":"not*base64","output_format":"trr"}),
+    );
+    assert_eq!(
+        invalid["result"]["structuredContent"]["error"]["code"],
+        "INVALID_BASE64"
+    );
+}
+
+#[test]
+fn trajectory_tool_rejects_velocity_loss_and_reports_double_precision() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use chematic_trajectory::{
+        Frame,
+        bytes_io::{TrajectoryFormat, TrajectoryLimits, TrajectoryWriteSettings, write_frames},
+    };
+    let frame = Frame {
+        positions: vec![[1.0, 2.0, 3.0]],
+        velocities: Some(vec![[0.1, 0.2, 0.3]]),
+        forces: None,
+        cell: None,
+        time_ps: Some(1.0),
+        step: Some(1),
+    };
+    let bytes = write_frames(
+        &[frame],
+        TrajectoryFormat::Trr,
+        &TrajectoryWriteSettings::default(),
+        &TrajectoryLimits::default(),
+    )
+    .unwrap();
+    let encoded = STANDARD.encode(bytes);
+    let rejected = call_tool_modern(
+        "convert_trajectory",
+        json!({"data_base64":encoded,"output_format":"xtc","allow_metadata_loss":true}),
+    );
+    assert_eq!(
+        rejected["result"]["structuredContent"]["error"]["code"], "TRAJECTORY_WRITE",
+        "{rejected}"
+    );
+    let accepted = call_tool_modern(
+        "convert_trajectory",
+        json!({"data_base64":encoded,"output_format":"trr","trr_double":true,"allow_metadata_loss":true}),
+    );
+    assert_eq!(
+        accepted["result"]["structuredContent"]["precision"], "TRR float64",
+        "{accepted}"
+    );
+}
+
+#[test]
+fn trajectory_tool_reports_trr_source_fields_before_projection() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use chematic_trajectory::{
+        Frame,
+        trr::TrrFrame,
+        trr_write::{Precision, TrrWriter},
+    };
+    let common = Frame {
+        positions: vec![[1.0, 2.0, 3.0]],
+        velocities: None,
+        forces: None,
+        cell: None,
+        step: Some(1),
+        time_ps: Some(2.0),
+    };
+    let mut frame = TrrFrame::from_frame(&common, 0.0).unwrap();
+    frame.virial = Some([[1.0; 3]; 3]);
+    let mut writer = TrrWriter::new(Vec::new(), Precision::Double, 10, 3, 100_000, 100_000);
+    writer.write_frame(&frame).unwrap();
+    frame.virial = None;
+    frame.pressure = Some([[2.0; 3]; 3]);
+    frame.lambda = 0.5;
+    writer.write_frame(&frame).unwrap();
+    let data = STANDARD.encode(writer.into_inner());
+    let expected = json!([
+        {"frame_index":0,"field":"lambda"}, {"frame_index":0,"field":"virial"},
+        {"frame_index":1,"field":"lambda"}, {"frame_index":1,"field":"pressure"}
+    ]);
+    for format in ["trr", "dcd"] {
+        let refused = call_tool_modern(
+            "convert_trajectory",
+            json!({"data_base64":data,"output_format":format}),
+        );
+        let error = &refused["result"]["structuredContent"]["error"];
+        assert_eq!(error["code"], "METADATA_LOSS", "{refused}");
+        assert_eq!(error["details"]["source_losses"], expected);
+        let accepted = call_tool_modern(
+            "convert_trajectory",
+            json!({"data_base64":data,"output_format":format,"allow_metadata_loss":true}),
+        );
+        assert_eq!(
+            accepted["result"]["structuredContent"]["source_losses"], expected,
+            "{accepted}"
+        );
+    }
 }

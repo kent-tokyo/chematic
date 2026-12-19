@@ -477,6 +477,18 @@ class _CheckedCorrectedEmbeddingResult(TypedDict):
     stereo_rejections: int
     unevaluable_stereo: int
 
+class ApproximateIsotopePeak(TypedDict):
+    mass_da: float
+    relative_intensity: float
+    probability: float
+
+class ApproximateIsotopeDistribution(TypedDict):
+    peaks: list[ApproximateIsotopePeak]
+    discarded_probability: float
+    retained_probability: float
+    mass_error_bound_da: float
+    interactions: int
+
 class Mol:
     def uff_terminal_angle_rescue(self, coords: Sequence[Sequence[float]], *, max_iters: int = 200,
                                   gradient_tolerance: float = 0.01, max_trials: int = 16) -> dict[str, Any]:
@@ -2871,10 +2883,22 @@ class Mol:
         """
         ...
 
-    def isotope_distribution(self) -> list[tuple[float, float]]:
+    def isotope_distribution(self, resolution: float = 0.001, max_peaks: int = 1_000_000) -> list[tuple[float, float]]:
         """Isotopic distribution — list of ``(mass, relative_intensity)`` pairs.
 
         The highest-intensity peak is normalised to 1.0.
+        """
+        ...
+
+    def isotope_distribution_approximate(
+        self, bin_width_da: float = 0.001, max_discarded_probability: float = 1e-6,
+        max_peaks: int = 10_000, max_intermediate_peaks: int = 100_000,
+        max_interactions: int = 5_000_000,
+    ) -> ApproximateIsotopeDistribution:
+        """Approximate neutral isotope peaks with probability and work limits.
+
+        Probability accounting is an estimate, not a certified per-peak error.
+        Missing isotope data, impossible budgets and resource limits raise ValueError.
         """
         ...
 
@@ -5557,7 +5581,8 @@ def from_rxn_file(text: str) -> str:
     ...
 
 def to_rxn_file(reaction_smiles: str, v3000: bool = False) -> str:
-    """Convert a reaction SMILES string to MDL RXN V2000 (default) or V3000.
+    """Convert a reaction SMILES string to MDL RXN V2000 or V3000.
+    By default, use V2000 unless a reactant or product map exceeds 999.
 
     With ``v3000=True`` the input may be reaction CXSMILES with enhanced
     stereo atom groups. Agents go to an ``AGENT`` section, and stereo is kept
@@ -8910,3 +8935,23 @@ def ipc_exact_coefficients(mol: Mol) -> Optional[list[int]]:
 def ipc_exact(mol: Mol) -> Optional[tuple[float, float]]:
     """``(Ipc, AvgIpc)`` from the exact integer characteristic polynomial."""
     ...
+
+
+def point_charge_potential_grid(positions: list[tuple[float, float, float]], charges: list[float], origin: tuple[float, float, float], axes: list[tuple[float, float, float]], shape: tuple[int, int, int], *, epsilon_r: float = 1.0, max_points: int = 1_000_000, max_interactions: int = 100_000_000) -> VolumetricGrid: ...
+
+class EnsembleV2Config:
+    def __init__(self, per_conformer: PipelineV2Config, count: int, base_seed: int, rmsd_threshold: float = 0.5, use_symmetric_rmsd_pruning: bool = True, ensemble_timeout_ms: int | None = None) -> None: ...
+    @property
+    def count(self) -> int: ...
+    @property
+    def base_seed(self) -> int: ...
+    @property
+    def rmsd_threshold(self) -> float: ...
+    @property
+    def use_symmetric_rmsd_pruning(self) -> bool: ...
+    @property
+    def ensemble_timeout_ms(self) -> int | None: ...
+    @property
+    def per_conformer(self) -> PipelineV2Config: ...
+
+def conformer_ensemble_batch_v2(molecules: list[Mol], config: EnsembleV2Config, threads: int = 1) -> list[dict[str, object]]: ...

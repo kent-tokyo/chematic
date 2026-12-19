@@ -34,8 +34,10 @@ pub mod hash;
 mod heavy_graph;
 pub mod hydrogen;
 pub mod ifg;
+pub mod isotope_approx;
 pub mod isotope_distribution;
 mod isotope_formula;
+mod isotope_grouped;
 pub mod rdkit_sa_score;
 pub use bridgeheads::{Bridgehead, bridgehead_atoms, find_bridgeheads, num_bridgehead_atoms_v3};
 pub use isotope_formula::calc_mol_formula_with_isotopes;
@@ -150,7 +152,13 @@ pub use genotox::{
 pub use hash::{are_identical, mol_hash, stable_are_identical};
 pub use hydrogen::{add_hydrogens, add_stereocenter_hydrogens, remove_hydrogens};
 pub use ifg::{FunctionalGroup, identify_functional_groups};
-pub use isotope_distribution::isotope_distribution;
+pub use isotope_approx::{
+    ApproximateIsotopeDistribution, ApproximateIsotopeError, ApproximateIsotopeOptions,
+    ApproximateIsotopePeak, isotope_distribution_approximate,
+};
+pub use isotope_distribution::{
+    IsotopeDistributionError, isotope_distribution, isotope_distribution_checked,
+};
 pub use logd::{logd_from_logp, logd_profile, logd_simple};
 pub use mlp::{MLP_SOLUBILITY_TRAINED, mlp_solubility};
 pub use mmff94_bci::{

@@ -322,3 +322,41 @@ pub fn run_embed_ensemble_v2<'py>(
         Err(e) => Err(PyValueError::new_err(e.to_string())),
     }
 }
+
+/// Generate ensembles for multiple molecules while preserving input order.
+/// Each result is a dictionary with either `result` or `error`.
+#[pyfunction]
+#[pyo3(signature = (molecules, config, threads = 1))]
+pub fn conformer_ensemble_batch_v2<'py>(
+    py: Python<'py>,
+    molecules: Vec<Py<crate::Mol>>,
+    config: &PyEnsembleV2Config,
+    threads: usize,
+) -> PyResult<Vec<Bound<'py, PyDict>>> {
+    let molecules: Vec<Molecule> = molecules
+        .iter()
+        .map(|m| (*m.borrow(py).inner).clone())
+        .collect();
+    let config = config.inner.clone();
+    let results = py
+        .detach(move || chematic_3d::batch_v2::embed_batch_v2(&molecules, &config, threads))
+        .map_err(|e| PyValueError::new_err(format!("batch executor: {e:?}")))?;
+    results
+        .into_iter()
+        .map(|result| {
+            let entry = PyDict::new(py);
+            match result {
+                Ok(result) => entry.set_item("result", ensemble_v2_result_dict(py, &result)?)?,
+                Err(error) => entry.set_item("error", error.to_string())?,
+            }
+            Ok(entry)
+        })
+        .collect()
+}
+
+/// Register ensemble configuration and batch functions.
+pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PyEnsembleV2Config>()?;
+    module.add_function(wrap_pyfunction!(conformer_ensemble_batch_v2, module)?)?;
+    Ok(())
+}
