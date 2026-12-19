@@ -214,6 +214,20 @@ mod tests {
     }
 
     #[test]
+    fn reports_hydrogen_limit_and_batch_row_errors() {
+        let oversized = "C".repeat(100);
+        let out = run(&json!({"smiles": [oversized]})).unwrap();
+        assert_eq!(out["results"][0]["status"], "error");
+        assert_eq!(out["results"][0]["stage"], "hydrogens");
+        assert!(out["results"][0]["error"].as_str().unwrap().contains("256"));
+        let parse = result_json("bad", Err(SmilesBatchError::Parse("bad input".into())));
+        assert_eq!(parse["stage"], "parse");
+        assert_eq!(parse["error"], "bad input");
+        let atom_limit = result_json("C", Err(SmilesBatchError::AtomLimit));
+        assert_eq!(atom_limit["stage"], "hydrogens");
+    }
+
+    #[test]
     fn accepts_all_force_field_options_and_rejects_out_of_range_numbers() {
         for policy in ["none", "mmff94", "uff", "mmff94_uff_fallback"] {
             assert!(execution_options(&json!({"optimize": policy})).is_ok());

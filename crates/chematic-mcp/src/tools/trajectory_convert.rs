@@ -172,6 +172,51 @@ mod tests {
     use super::*;
 
     #[test]
+    fn enforces_decoded_limit_and_roundtrips_xtc() {
+        let oversized = STANDARD.encode(vec![0u8; 200_001]);
+        assert!(matches!(
+            run(&json!({"data_base64": oversized})),
+            Err(ToolCallError::Domain {
+                code: "INPUT_LIMIT",
+                ..
+            })
+        ));
+        let invalid = STANDARD.encode(b"not a trajectory");
+        assert!(matches!(
+            run(&json!({"data_base64": invalid, "input_format": "dcd", "output_format": "xtc"})),
+            Err(ToolCallError::Domain {
+                code: "TRAJECTORY_READ",
+                ..
+            })
+        ));
+        let frames = vec![Frame {
+            positions: vec![[1.0, 2.0, 3.0]],
+            velocities: None,
+            forces: None,
+            cell: Some([[20.0, 0.0, 0.0], [0.0, 21.0, 0.0], [0.0, 0.0, 22.0]]),
+            time_ps: Some(0.0),
+            step: Some(0),
+        }];
+        let bytes = write_frames(
+            &frames,
+            TrajectoryFormat::Xtc,
+            &TrajectoryWriteSettings::default(),
+            &TrajectoryLimits::default(),
+        )
+        .unwrap();
+        for angles in ["cosines", "degrees"] {
+            let result = run(&json!({"data_base64": STANDARD.encode(&bytes),
+                "input_format": "xtc", "output_format": "xtc", "dcd_cell_angles": angles,
+                "allow_metadata_loss": true}))
+            .unwrap();
+            assert_eq!(result["input_format"], "xtc");
+            assert_eq!(result["output_format"], "xtc");
+            assert_eq!(result["atoms"], 1);
+            assert!(result["precision"].as_str().unwrap().contains("XTC"));
+        }
+    }
+
+    #[test]
     fn converts_frames_and_reports_metadata_loss() {
         let frames = vec![Frame {
             positions: vec![[1.0, 2.0, 3.0], [2.0, 3.0, 4.0]],

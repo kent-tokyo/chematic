@@ -1173,7 +1173,7 @@ mod tests {
             num_iso_h: [0, 0, 1, 0],
             ..Default::default()
         };
-        let mol = rdkit_molecule_from_inchi_output(&[atom.clone()], &[]).unwrap();
+        let mol = rdkit_molecule_from_inchi_output(std::slice::from_ref(&atom), &[]).unwrap();
         assert_eq!(mol.atom_count(), 2);
         assert_eq!(mol.atom(AtomIdx(0)).isotope, Some(13));
         assert_eq!(mol.atom(AtomIdx(1)).isotope, Some(2));
