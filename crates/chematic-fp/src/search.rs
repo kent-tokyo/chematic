@@ -625,18 +625,7 @@ impl PopulationSortedFingerprintIndex {
         }
         let query_count = query_fp.popcount();
         if threshold == 1.0 {
-            // Each population bucket is built in insertion order, and the
-            // stable grouping preserves it. All exact scores tie, so the
-            // first k equal fingerprints are already the final ranking.
-            let start = self.offsets[query_count as usize];
-            let end = self.offsets[query_count as usize + 1];
-            let query_fold = (!self.parity_folds.is_empty()).then(|| query_fp.parity_fold_128());
-            return (start..end)
-                .filter(|&i| query_fold.is_none_or(|fold| self.parity_folds[i] == fold))
-                .filter(|&i| self.fingerprints[i] == *query_fp)
-                .take(k)
-                .map(|i| (self.original_indices[i], 1.0))
-                .collect();
+            return self.exact_fingerprint_hits(query_fp, query_count, k);
         }
         let (lo, hi) = population_bounds(query_count, threshold);
         let eligible = self.offsets[hi as usize + 1] - self.offsets[lo as usize];
@@ -658,12 +647,7 @@ impl PopulationSortedFingerprintIndex {
                     if score >= threshold {
                         let hit = (self.original_indices[$index], score);
                         if use_heap {
-                            let hit = HeapHit(hit);
-                            if heap.len() < k {
-                                heap.push(hit);
-                            } else if hit < *heap.peek().expect("nonzero k") {
-                                *heap.peek_mut().expect("nonzero k") = hit;
-                            }
+                            retain_top_hit(&mut heap, k, HeapHit(hit));
                         } else {
                             scores.push(hit);
                         }
@@ -690,13 +674,8 @@ impl PopulationSortedFingerprintIndex {
                 // outside the hot loop for high-threshold and all-hit queries.
                 let population_fold = query_fold.filter(|_| max_distance < 128);
                 for i in range {
-                    if let Some(query_fold) = population_fold {
-                        let [a, b] = self.parity_folds[i];
-                        let lower_bound =
-                            (query_fold[0] ^ a).count_ones() + (query_fold[1] ^ b).count_ones();
-                        if lower_bound > max_distance {
-                            continue;
-                        }
+                    if self.fold_distance_exceeds(population_fold, i, max_distance) {
+                        continue;
                     }
                     score_candidate!(i, population, min_intersection);
                 }
@@ -715,22 +694,49 @@ impl PopulationSortedFingerprintIndex {
                     }
                     max_distance = query_count + population - 2 * min_intersection;
                 }
-                if let Some(query_fold) = query_fold.filter(|_| max_distance < 128) {
-                    let [a, b] = self.parity_folds[i];
-                    let lower_bound =
-                        (query_fold[0] ^ a).count_ones() + (query_fold[1] ^ b).count_ones();
-                    if lower_bound > max_distance {
-                        continue;
-                    }
+                let population_fold = query_fold.filter(|_| max_distance < 128);
+                if self.fold_distance_exceeds(population_fold, i, max_distance) {
+                    continue;
                 }
                 score_candidate!(i, population, min_intersection);
             }
         }
-        if use_heap {
-            scores = heap.into_iter().map(|hit| hit.0).collect();
-        }
+        scores.extend(heap.into_iter().map(|hit| hit.0));
         rank_top_k(&mut scores, k);
         scores
+    }
+
+    #[inline]
+    fn fold_distance_exceeds(
+        &self,
+        query_fold: Option<[u64; 2]>,
+        index: usize,
+        max_distance: u32,
+    ) -> bool {
+        query_fold.is_some_and(|[qa, qb]| {
+            let [ca, cb] = self.parity_folds[index];
+            (qa ^ ca).count_ones() + (qb ^ cb).count_ones() > max_distance
+        })
+    }
+
+    fn exact_fingerprint_hits(
+        &self,
+        query_fp: &BitVec2048,
+        query_count: u32,
+        k: usize,
+    ) -> Vec<(usize, f64)> {
+        // Each population bucket is built in insertion order, and the
+        // stable grouping preserves it. All exact scores tie, so the
+        // first k equal fingerprints are already the final ranking.
+        let start = self.offsets[query_count as usize];
+        let end = self.offsets[query_count as usize + 1];
+        let query_fold = (!self.parity_folds.is_empty()).then(|| query_fp.parity_fold_128());
+        (start..end)
+            .filter(|&i| query_fold.is_none_or(|fold| self.parity_folds[i] == fold))
+            .filter(|&i| self.fingerprints[i] == *query_fp)
+            .take(k)
+            .map(|i| (self.original_indices[i], 1.0))
+            .collect()
     }
 }
 
@@ -973,6 +979,15 @@ fn small_top_k(
 /// Keep the exact top-k set while avoiding a full sort of the candidate list.
 /// Both selection and final ordering use the public deterministic contract:
 /// similarity descending, then database index ascending.
+#[inline]
+fn retain_top_hit(heap: &mut std::collections::BinaryHeap<HeapHit>, k: usize, hit: HeapHit) {
+    if heap.len() < k {
+        heap.push(hit);
+    } else if hit < *heap.peek().expect("nonzero k") {
+        *heap.peek_mut().expect("nonzero k") = hit;
+    }
+}
+
 fn rank_top_k(scores: &mut Vec<(usize, f64)>, k: usize) {
     if scores.len() > k {
         scores.select_nth_unstable_by(k - 1, compare_rank);

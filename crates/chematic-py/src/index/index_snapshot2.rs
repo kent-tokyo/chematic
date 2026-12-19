@@ -145,31 +145,7 @@ pub(super) fn save(
         .unwrap_or(Path::new("."));
     let mut tmp = tempfile::NamedTempFile::new_in(parent).map_err(ioerr)?;
     let file = tmp.as_file_mut();
-    file.write_all(magic).map_err(ioerr)?;
-    file.write_all(&(metadata.len() as u64).to_le_bytes())
-        .map_err(ioerr)?;
-    file.write_all(&metadata).map_err(ioerr)?;
-    let size_position = file.stream_position().map_err(ioerr)?;
-    file.write_all(&0u64.to_le_bytes()).map_err(ioerr)?;
-    let start = file.stream_position().map_err(ioerr)?;
-    {
-        let mut out = io::BufWriter::new(&mut *file);
-        match &index.inner {
-            PreparedIndexStorage::Original(inner) => inner.write_portable_snapshot(&mut out),
-            PreparedIndexStorage::PopulationSorted(inner) => {
-                inner.write_portable_snapshot(&mut out)
-            }
-        }
-        .map_err(ioerr)?;
-        out.flush().map_err(ioerr)?;
-    }
-    let end = file.stream_position().map_err(ioerr)?;
-    file.seek(SeekFrom::Start(size_position)).map_err(ioerr)?;
-    file.write_all(&(end - start).to_le_bytes())
-        .map_err(ioerr)?;
-    file.seek(SeekFrom::Start(0)).map_err(ioerr)?;
-    let digest = hash_prefix(file, end).map_err(ioerr)?;
-    file.write_all(&digest).map_err(ioerr)?;
+    write_snapshot_prefix(file, &index.inner, magic, &metadata)?;
     {
         let out = io::BufWriter::new(&mut *file);
         let mut checked = LimitedHashWriter {
@@ -199,6 +175,40 @@ pub(super) fn save(
     } else {
         tmp.persist(path).map_err(|e| ioerr(e.error))?;
     }
+    Ok(())
+}
+
+fn write_snapshot_prefix(
+    file: &mut File,
+    index: &PreparedIndexStorage,
+    magic: &[u8; 8],
+    metadata: &[u8],
+) -> PyResult<()> {
+    file.write_all(magic).map_err(ioerr)?;
+    file.write_all(&(metadata.len() as u64).to_le_bytes())
+        .map_err(ioerr)?;
+    file.write_all(metadata).map_err(ioerr)?;
+    let size_position = file.stream_position().map_err(ioerr)?;
+    file.write_all(&0u64.to_le_bytes()).map_err(ioerr)?;
+    let start = file.stream_position().map_err(ioerr)?;
+    {
+        let mut out = io::BufWriter::new(&mut *file);
+        match index {
+            PreparedIndexStorage::Original(inner) => inner.write_portable_snapshot(&mut out),
+            PreparedIndexStorage::PopulationSorted(inner) => {
+                inner.write_portable_snapshot(&mut out)
+            }
+        }
+        .map_err(ioerr)?;
+        out.flush().map_err(ioerr)?;
+    }
+    let end = file.stream_position().map_err(ioerr)?;
+    file.seek(SeekFrom::Start(size_position)).map_err(ioerr)?;
+    file.write_all(&(end - start).to_le_bytes())
+        .map_err(ioerr)?;
+    file.seek(SeekFrom::Start(0)).map_err(ioerr)?;
+    let digest = hash_prefix(file, end).map_err(ioerr)?;
+    file.write_all(&digest).map_err(ioerr)?;
     Ok(())
 }
 

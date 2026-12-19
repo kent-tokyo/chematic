@@ -345,25 +345,11 @@ fn write_portable_snapshot_parts<'a, W: Write>(
     out.write_all(&hash.finalize())
 }
 
-pub(crate) fn read_compatible_snapshot_header<R: Read>(
-    input: &mut R,
-    hash: &mut Sha256,
-    max_entries: usize,
+fn validate_snapshot_version(
+    portable: bool,
+    version: &[u8],
     receipt: Option<&LegacySnapshotReceipt>,
-) -> io::Result<(FpType, usize, bool, bool)> {
-    let mut magic = [0u8; 8];
-    read_hashed(input, hash, &mut magic)?;
-    if &magic != MAGIC && &magic != PORTABLE_MAGIC {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "invalid fingerprint snapshot magic",
-        ));
-    }
-    let portable = &magic == PORTABLE_MAGIC;
-    let mut n = [0u8; 1];
-    read_hashed(input, hash, &mut n)?;
-    let mut version = vec![0u8; n[0] as usize];
-    read_hashed(input, hash, &mut version)?;
+) -> io::Result<()> {
     if receipt.is_some() && portable {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
@@ -385,11 +371,34 @@ pub(crate) fn read_compatible_snapshot_header<R: Read>(
             io::ErrorKind::InvalidData,
             format!(
                 "fingerprint snapshot version differs: saved {:?}, running {:?}; rebuild the index with the running version",
-                String::from_utf8_lossy(&version),
+                String::from_utf8_lossy(version),
                 env!("CARGO_PKG_VERSION")
             ),
         ));
     }
+    Ok(())
+}
+
+pub(crate) fn read_compatible_snapshot_header<R: Read>(
+    input: &mut R,
+    hash: &mut Sha256,
+    max_entries: usize,
+    receipt: Option<&LegacySnapshotReceipt>,
+) -> io::Result<(FpType, usize, bool, bool)> {
+    let mut magic = [0u8; 8];
+    read_hashed(input, hash, &mut magic)?;
+    if &magic != MAGIC && &magic != PORTABLE_MAGIC {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid fingerprint snapshot magic",
+        ));
+    }
+    let portable = &magic == PORTABLE_MAGIC;
+    let mut n = [0u8; 1];
+    read_hashed(input, hash, &mut n)?;
+    let mut version = vec![0u8; n[0] as usize];
+    read_hashed(input, hash, &mut version)?;
+    validate_snapshot_version(portable, &version, receipt)?;
     read_hashed(input, hash, &mut n)?;
     let fp_type = profile_from_id(n[0])?;
     if portable {

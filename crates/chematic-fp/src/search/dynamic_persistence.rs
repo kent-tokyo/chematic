@@ -41,6 +41,32 @@ fn read_u64(input: &mut impl Read) -> io::Result<u64> {
     input.read_exact(&mut b)?;
     Ok(u64::from_le_bytes(b))
 }
+fn read_id_mapping(
+    input: &mut impl Read,
+    count: usize,
+    next_id: usize,
+) -> io::Result<(Vec<usize>, Vec<bool>, usize)> {
+    let mut ids = Vec::new();
+    let mut live = Vec::new();
+    let mut active = 0usize;
+    for i in 0..count {
+        let id = u64_to_usize(read_u64(input)?)?;
+        let mut flag = [0];
+        input.read_exact(&mut flag)?;
+        if id >= next_id || (i > 0 && id <= ids[i - 1]) || flag[0] > 1 {
+            return Err(bad("invalid dynamic snapshot mapping"));
+        }
+        ids.try_reserve(1)
+            .map_err(|_| io::Error::other("cannot allocate IDs"))?;
+        live.try_reserve(1)
+            .map_err(|_| io::Error::other("cannot allocate tombstones"))?;
+        ids.push(id);
+        live.push(flag[0] == 1);
+        active += usize::from(flag[0]);
+    }
+    Ok((ids, live, active))
+}
+
 fn portable_size(index: &PreparedFingerprintIndex) -> io::Result<u64> {
     let mut size = 8u64 + 1 + env!("CARGO_PKG_VERSION").len() as u64 + 1 + 4 + 8 + 32;
     for fp in &index.fingerprints {
@@ -94,24 +120,7 @@ impl DynamicFingerprintIndex {
         if count > max_slots {
             return Err(bad("dynamic snapshot exceeds slot limit"));
         }
-        let mut ids = Vec::new();
-        let mut live = Vec::new();
-        let mut active = 0usize;
-        for i in 0..count {
-            let id = u64_to_usize(read_u64(&mut input)?)?;
-            let mut flag = [0];
-            input.read_exact(&mut flag)?;
-            if id >= next_id || (i > 0 && id <= ids[i - 1]) || flag[0] > 1 {
-                return Err(bad("invalid dynamic snapshot mapping"));
-            }
-            ids.try_reserve(1)
-                .map_err(|_| io::Error::other("cannot allocate IDs"))?;
-            live.try_reserve(1)
-                .map_err(|_| io::Error::other("cannot allocate tombstones"))?;
-            ids.push(id);
-            live.push(flag[0] == 1);
-            active += usize::from(flag[0]);
-        }
+        let (ids, live, active) = read_id_mapping(&mut input, count, next_id)?;
         let length = read_u64(&mut input)?;
         let limit = (count as u64)
             .checked_mul(257)

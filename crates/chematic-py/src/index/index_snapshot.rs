@@ -276,22 +276,18 @@ pub(super) fn load(
     })
 }
 
-/// Rebuild and compare every fingerprint before migrating a CHPYIDX1 file.
-pub(super) fn migrate_legacy(
-    source: &Path,
-    destination: &Path,
+fn read_legacy_migration_envelope(
+    file: &mut std::fs::File,
     max_entries: usize,
     limit: usize,
-) -> PyResult<String> {
-    use chematic_fp::search::{inspect_snapshot_header, verify_legacy_snapshot_against};
-    let mut file = std::fs::File::open(source).map_err(ioerr)?;
+) -> PyResult<(u64, u64, Metadata)> {
     let file_len = file.metadata().map_err(ioerr)?.len();
     let mut magic = [0; 8];
     file.read_exact(&mut magic).map_err(ioerr)?;
     if &magic != MAGIC {
         return Err(invalid("expected CHPYIDX1 legacy snapshot"));
     }
-    let meta_len = read_u64(&mut file).map_err(ioerr)?;
+    let meta_len = read_u64(file).map_err(ioerr)?;
     if meta_len > limit as u64 {
         return Err(invalid("index metadata exceeds max_metadata_bytes"));
     }
@@ -302,7 +298,7 @@ pub(super) fn migrate_legacy(
         return Err(invalid("truncated index snapshot"));
     }
     file.seek(SeekFrom::Start(length_pos)).map_err(ioerr)?;
-    let snapshot_len = read_u64(&mut file).map_err(ioerr)?;
+    let snapshot_len = read_u64(file).map_err(ioerr)?;
     let max_snapshot = (max_entries as u64)
         .checked_mul(256)
         .and_then(|n| n.checked_add(305))
@@ -317,8 +313,22 @@ pub(super) fn migrate_legacy(
     if payload_len.checked_add(32) != Some(file_len) {
         return Err(invalid("index snapshot length mismatch"));
     }
-    let metadata = read_verified_metadata(&mut file, payload_len, meta_len)?;
-    file.seek(SeekFrom::Start(length_pos + 8)).map_err(ioerr)?;
+    let metadata = read_verified_metadata(file, payload_len, meta_len)?;
+    Ok((length_pos + 8, snapshot_len, metadata))
+}
+
+/// Rebuild and compare every fingerprint before migrating a CHPYIDX1 file.
+pub(super) fn migrate_legacy(
+    source: &Path,
+    destination: &Path,
+    max_entries: usize,
+    limit: usize,
+) -> PyResult<String> {
+    use chematic_fp::search::{inspect_snapshot_header, verify_legacy_snapshot_against};
+    let mut file = std::fs::File::open(source).map_err(ioerr)?;
+    let (snapshot_start, snapshot_len, metadata) =
+        read_legacy_migration_envelope(&mut file, max_entries, limit)?;
+    file.seek(SeekFrom::Start(snapshot_start)).map_err(ioerr)?;
     let header = inspect_snapshot_header((&mut file).take(snapshot_len)).map_err(ioerr)?;
     if header.format_version != 1 {
         return Err(invalid("expected CHFPIDX1 legacy fingerprint snapshot"));
@@ -342,7 +352,7 @@ pub(super) fn migrate_legacy(
             .try_push(&mol)
             .map_err(|e| invalid(&e.to_string()))?;
     }
-    file.seek(SeekFrom::Start(length_pos + 8)).map_err(ioerr)?;
+    file.seek(SeekFrom::Start(snapshot_start)).map_err(ioerr)?;
     let producer =
         verify_legacy_snapshot_against((&mut file).take(snapshot_len), &rebuilt, max_entries)
             .map_err(ioerr)?;

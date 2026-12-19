@@ -190,6 +190,27 @@ pub struct SelectedSegmentReport {
     pub queries: Vec<SegmentedQueryReport>,
 }
 
+fn declared_segment_offsets(
+    manifest: &SegmentManifest,
+    max_entries: usize,
+) -> io::Result<(Vec<usize>, usize)> {
+    let mut offsets = Vec::new();
+    offsets
+        .try_reserve_exact(manifest.segments.len())
+        .map_err(|_| io::Error::other("cannot allocate segment offsets"))?;
+    let mut declared = 0usize;
+    for segment in &manifest.segments {
+        offsets.push(declared);
+        let count = usize::try_from(segment.entries)
+            .map_err(|_| invalid("segment count exceeds platform"))?;
+        declared = declared
+            .checked_add(count)
+            .filter(|n| *n <= max_entries)
+            .ok_or_else(|| invalid("declared entry count exceeds limit"))?;
+    }
+    Ok((offsets, declared))
+}
+
 /// Search selected segments without opening the others. Selection must be a
 /// nonempty, strictly increasing list of indexes into `paths` and `manifest`.
 /// Selected files are fully checked against the manifest; unselected files
@@ -215,20 +236,7 @@ pub fn scan_manifest_selection<P: AsRef<Path>>(
     {
         return Err(invalid("invalid manifest or segment selection"));
     }
-    let mut offsets = Vec::new();
-    offsets
-        .try_reserve_exact(paths.len())
-        .map_err(|_| io::Error::other("cannot allocate segment offsets"))?;
-    let mut declared = 0usize;
-    for segment in &manifest.segments {
-        offsets.push(declared);
-        let count = usize::try_from(segment.entries)
-            .map_err(|_| invalid("segment count exceeds platform"))?;
-        declared = declared
-            .checked_add(count)
-            .filter(|n| *n <= options.max_entries)
-            .ok_or_else(|| invalid("declared entry count exceeds limit"))?;
-    }
+    let (offsets, declared) = declared_segment_offsets(manifest, options.max_entries)?;
     let mut heaps: Vec<BinaryHeap<Hit>> = Vec::new();
     heaps
         .try_reserve_exact(queries.len())
