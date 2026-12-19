@@ -548,3 +548,22 @@ fn empty_portable_snapshot_has_a_valid_private_backing_file() {
     assert!(report.hits.is_empty());
     assert_eq!(stats.fingerprints_read, 0);
 }
+
+#[test]
+fn open_rejects_oversized_input_and_unrecognized_header() {
+    let oversized = vec![0; 310];
+    let error = match VerifiedSnapshot::open(oversized.as_slice(), FpType::Ecfp4, 0) {
+        Ok(_) => panic!("oversized input accepted"),
+        Err(error) => error,
+    };
+    assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+    assert_eq!(error.to_string(), "snapshot exceeds size limit");
+
+    let unknown_header = [0u8; 8];
+    let error = match VerifiedSnapshot::open(unknown_header.as_slice(), FpType::Ecfp4, 0) {
+        Ok(_) => panic!("unknown header accepted"),
+        Err(error) => error,
+    };
+    assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+    assert_eq!(error.to_string(), "verified random access requires CHFPIDX1");
+}
