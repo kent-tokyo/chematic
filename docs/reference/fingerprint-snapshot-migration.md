@@ -111,8 +111,9 @@ SMILES section is loaded and verified on the first `get_smiles` call or when
 saving the index again. Consequently corruption confined to the SMILES section
 is reported at first access, not at initial load. The open file handle is kept
 until the index is released. On Windows, replacing that open path with
-`os.replace` can fail with `PermissionError`; release all indexes using the
-file before replacing it. SHA-256 detects accidental corruption and does not
+`os.replace` or saving a loaded index back to that path can fail with an
+access error. Save to a different path, or release all indexes using the file
+before replacing it. SHA-256 detects accidental corruption and does not
 authenticate the source. Existing releases cannot read this format. Keep the
 old file until the new one is verified.
 

@@ -593,7 +593,20 @@ def test_deduplicated_lazy_resave_can_atomically_replace_source(tmp_path):
     index.save_snapshot(source, portable=True, deduplicate_smiles=True)
     expected = source.read_bytes()
     loaded = chematic.PreparedFingerprintIndex.load_snapshot(source, max_entries=len(rows))
-    loaded.save_snapshot(source, portable=True, deduplicate_smiles=True)
+    try:
+        loaded.save_snapshot(source, portable=True, deduplicate_smiles=True)
+    except OSError as error:
+        # Windows may refuse atomic replacement while this index holds the
+        # source open. The failure must leave the original file untouched.
+        # The binding currently forwards io::Error as a message, so
+        # `winerror` is not populated on this OSError.
+        if sys.platform != "win32" or "(os error 5)" not in str(error):
+            raise
+        assert source.read_bytes() == expected
+        assert loaded.get_smiles(0) == rows[0]
+        alternative = tmp_path / "alternative"
+        loaded.save_snapshot(alternative, portable=True, deduplicate_smiles=True)
+        assert alternative.read_bytes() == expected
     assert source.read_bytes() == expected
     reread = chematic.PreparedFingerprintIndex.load_snapshot(source, max_entries=len(rows))
     assert reread.search_threshold("CCO", 0.7, k=20) == index.search_threshold("CCO", 0.7, k=20)
