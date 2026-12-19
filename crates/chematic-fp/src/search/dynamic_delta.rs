@@ -454,6 +454,48 @@ mod digest_cache_tests {
     }
 
     #[test]
+    fn delta_rejects_reintroduced_ids_and_changed_existing_entries() {
+        let ethanol = chematic_smiles::parse("CCO").unwrap();
+        let benzene = chematic_smiles::parse("c1ccccc1").unwrap();
+        let mut original = DynamicFingerprintIndex::new(FpType::Ecfp4);
+        original.try_push(&ethanol).unwrap();
+        original.try_push(&benzene).unwrap();
+
+        for removed in [0, 1] {
+            let mut compacted = original.clone();
+            assert!(compacted.remove(removed));
+            assert_eq!(compacted.compact(), 1);
+            assert!(compacted.write_delta(&original, Vec::new()).is_err());
+        }
+        let mut deleted = original.clone();
+        assert!(deleted.remove(0));
+        assert!(deleted.write_delta(&original, Vec::new()).is_err());
+        let mut changed = original.clone();
+        changed.index.fingerprints[0] = changed.index.fingerprints[1].clone();
+        assert!(original.write_delta(&changed, Vec::new()).is_err());
+    }
+
+    #[test]
+    fn invalid_delta_headers_do_not_mutate_the_base() {
+        let mol = chematic_smiles::parse("CCO").unwrap();
+        let base = DynamicFingerprintIndex::new(FpType::Ecfp4);
+        let mut target = base.clone();
+        target.try_push(&mol).unwrap();
+        let mut valid = Vec::new();
+        base.write_delta(&target, &mut valid).unwrap();
+        for offset in [0, 48] {
+            let mut malformed = valid.clone();
+            malformed[offset] ^= 1;
+            let body_len = malformed.len() - 32;
+            let checksum = Sha256::digest(&malformed[..body_len]);
+            malformed[body_len..].copy_from_slice(&checksum);
+            let mut restored = base.clone();
+            assert!(restored.apply_delta(malformed.as_slice(), 3, 3).is_err());
+            assert_eq!(check(&restored), check(&base));
+        }
+    }
+
+    #[test]
     fn digest_tracks_mutations_clones_reload_and_delta_replay() {
         let mol = chematic_smiles::parse("CCO").unwrap();
         let mut base = DynamicFingerprintIndex::new(FpType::Ecfp4);
