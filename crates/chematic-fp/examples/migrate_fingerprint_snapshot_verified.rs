@@ -64,10 +64,9 @@ fn migrate(source: &Path, smiles: &Path, destination: &Path, max: usize) -> io::
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     let mut temporary = tempfile::NamedTempFile::new_in(parent)?;
-    let version;
     {
         let mut writer = BufWriter::new(temporary.as_file_mut());
-        version = migrate_legacy_snapshot_against(
+        migrate_legacy_snapshot_against(
             BufReader::new(File::open(source)?),
             &mut writer,
             &rebuilt,
@@ -79,10 +78,7 @@ fn migrate(source: &Path, smiles: &Path, destination: &Path, max: usize) -> io::
     temporary
         .persist_noclobber(destination)
         .map_err(|e| e.error)?;
-    println!(
-        "verified {} fingerprints from producer {version}",
-        rebuilt.len()
-    );
+    println!("verified {} fingerprints", rebuilt.len());
     Ok(())
 }
 
