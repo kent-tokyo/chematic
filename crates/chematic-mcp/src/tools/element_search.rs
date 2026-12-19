@@ -76,3 +76,41 @@ pub(super) fn run(args: &Value) -> Result<Value, ToolCallError> {
         .collect();
     Ok(json!({"results":results}))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn filters_blocks_and_ranges_and_rejects_invalid_input() {
+        for block in ["s", "P", "d", "f"] {
+            assert!(
+                !run(&json!({"block": block})).unwrap()["results"]
+                    .as_array()
+                    .unwrap()
+                    .is_empty()
+            );
+        }
+        let filtered =
+            run(&json!({"period": 2, "block": "p", "ranges": {"electronegativity": {"min": 3.0}}}))
+                .unwrap();
+        let symbols: Vec<_> = filtered["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| e["symbol"].as_str().unwrap())
+            .collect();
+        assert!(symbols.contains(&"O"));
+        assert!(symbols.contains(&"F"));
+        assert!(!symbols.contains(&"C"));
+        for invalid in [
+            json!({"category": "x".repeat(65)}),
+            json!({"block": "g"}),
+            json!({"ranges": {"not_a_property": {"min": 1.0}}}),
+            json!({"ranges": {"electronegativity": {"min": "bad"}}}),
+            json!({"unexpected": true}),
+        ] {
+            assert!(run(&invalid).is_err(), "{invalid}");
+        }
+    }
+}
