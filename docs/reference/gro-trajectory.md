@@ -42,7 +42,7 @@ time and step in the common model are refused, since this API does not define
 how to encode them. The template title is copied verbatim: any time written
 in the title is not interpreted or synchronized with the common frame. An
 absent common cell is written as a zero box. See
-[the independent-reader checks](../../validation/gro-write-2026-12/README.md)
+[the independent-reader checks](https://github.com/kent-tokyo/chematic/blob/main/validation/gro-write-2026-12/README.md)
 for tested fixtures and limits.
 
 Python's `read_gro_trajectory(text)` returns a list of records containing a

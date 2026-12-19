@@ -193,6 +193,16 @@ fn read_trr(bytes: &[u8], limits: &TrajectoryLimits) -> Result<(Vec<Frame>, Sour
     Ok((frames, losses))
 }
 
+fn read_json_frames(bytes: &[u8]) -> Result<Vec<Frame>, String> {
+    let value: Value = serde_json::from_slice(bytes).map_err(|e| format!("invalid JSON: {e}"))?;
+    value
+        .as_array()
+        .ok_or("JSON input must be an array of frames")?
+        .iter()
+        .map(frame_from_json)
+        .collect()
+}
+
 pub(super) fn convert(o: Options) -> Result<(), String> {
     // The CLI's whole-file input cap (64 MiB).
     let limits = TrajectoryLimits {
@@ -213,15 +223,7 @@ pub(super) fn convert(o: Options) -> Result<(), String> {
         TrajectoryFormat::parse(name).ok_or_else(|| format!("unknown trajectory format {name:?}"))
     };
     let (frames, source_losses) = if o.input_format == "json" {
-        let value: Value =
-            serde_json::from_slice(&bytes).map_err(|e| format!("invalid JSON: {e}"))?;
-        let frames = value
-            .as_array()
-            .ok_or("JSON input must be an array of frames")?
-            .iter()
-            .map(frame_from_json)
-            .collect::<Result<Vec<_>, _>>()?;
-        (frames, Vec::new())
+        (read_json_frames(&bytes)?, Vec::new())
     } else {
         let input_format = if o.input_format == "auto" {
             TrajectoryFormat::detect(&bytes).ok_or("unrecognized trajectory header")?
