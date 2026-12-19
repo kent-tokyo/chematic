@@ -1166,6 +1166,33 @@ mod tests {
     }
 
     #[test]
+    fn inchi_adapter_preserves_isotopes_and_rejects_unsupported_bonds() {
+        let atom = InchiOutputAtom {
+            element: "C".into(),
+            isotopic_mass: 10001,
+            num_iso_h: [0, 0, 1, 0],
+            ..Default::default()
+        };
+        let mol = rdkit_molecule_from_inchi_output(&[atom.clone()], &[]).unwrap();
+        assert_eq!(mol.atom_count(), 2);
+        assert_eq!(mol.atom(AtomIdx(0)).isotope, Some(13));
+        assert_eq!(mol.atom(AtomIdx(1)).isotope, Some(2));
+        let mut invalid = atom.clone();
+        invalid.element = "NotAnElement".into();
+        assert!(rdkit_molecule_from_inchi_output(&[invalid], &[]).is_err());
+        for (bond_type, stereo) in [(9, 0), (1, 1)] {
+            let mut first = atom.clone();
+            first.num_iso_h = [0; 4];
+            first.bonds.push((1, bond_type, stereo));
+            let second = InchiOutputAtom {
+                element: "C".into(),
+                ..Default::default()
+            };
+            assert!(rdkit_molecule_from_inchi_output(&[first, second], &[]).is_err());
+        }
+    }
+
+    #[test]
     fn bond_direction_constraints_detect_conflicts() {
         let mut mol = graph(&[(6, 0); 4], &[(0, 1, S), (1, 2, S), (2, 3, S)]);
         assert!(assign_bond_dirs(&mut mol, &[(0, 1)], &[(1, 2)]));
