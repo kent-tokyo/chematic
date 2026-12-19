@@ -64,3 +64,15 @@ fn rejects_missing_flag_invalid_values_and_truncation() {
             .unwrap();
     assert!(truncated.by_ref().any(|frame| frame.is_err()));
 }
+
+#[test]
+fn four_dimensional_reader_reports_header_and_consumed_bytes() {
+    let bytes = include_bytes!("fixtures/chemfiles-4d-dynamic.dcd");
+    let mut reader = DcdFourDimensionalReader::new(&bytes[..], bytes.len() as u64, 27, 5).unwrap();
+    assert_eq!(&reader.header().raw()[..4], b"CORD");
+    let before = reader.consumed();
+    assert!(before > 0);
+    reader.next().unwrap().unwrap();
+    assert!(reader.consumed() > before);
+    assert!(reader.consumed() <= bytes.len() as u64);
+}

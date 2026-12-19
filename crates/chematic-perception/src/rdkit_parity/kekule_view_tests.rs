@@ -138,3 +138,15 @@ fn saturated_heteroatom_cycle_beside_a_multiple_bond_matches_rdkit() {
         }
     }
 }
+
+#[test]
+fn aromatic_bond_requires_both_endpoints_in_the_aromatic_atom_set() {
+    let molecule = chematic_smiles::parse("CC").unwrap();
+    let bonds = [BondIdx(0)].into_iter().collect();
+    let mut atoms = [AtomIdx(0)].into_iter().collect();
+    let error = validate_aromaticity_invariants(&molecule, &atoms, &bonds).unwrap_err();
+    assert!(matches!(error, AromaticityError::InternalInvariantViolation { .. }));
+    assert!(error.to_string().contains("non-aromatic endpoint atom"));
+    atoms.insert(AtomIdx(1));
+    assert!(validate_aromaticity_invariants(&molecule, &atoms, &bonds).is_ok());
+}

@@ -596,4 +596,58 @@ mod tests {
             ApproximateIsotopeError::UnsupportedWildcard
         );
     }
+
+    #[test]
+    fn approximation_failures_explain_their_cause() {
+        let mol = parse("ClCl").unwrap();
+        let cases = [
+            (
+                ApproximateIsotopeOptions {
+                    bin_width_da: 0.0,
+                    ..options()
+                },
+                "invalid isotope approximation options",
+            ),
+            (
+                ApproximateIsotopeOptions {
+                    max_interactions: 1,
+                    ..options()
+                },
+                "isotope approximation resource limit exceeded",
+            ),
+            (
+                ApproximateIsotopeOptions {
+                    bin_width_da: 1e-18,
+                    ..options()
+                },
+                "mass bin index is outside the supported range",
+            ),
+        ];
+        for (options, message) in cases {
+            assert_eq!(
+                isotope_distribution_approximate(&mol, options)
+                    .unwrap_err()
+                    .to_string(),
+                message
+            );
+        }
+        let wildcard =
+            isotope_distribution_approximate(&parse("*").unwrap(), options()).unwrap_err();
+        assert_eq!(
+            wildcard.to_string(),
+            "wildcard atoms have no isotope distribution"
+        );
+        let input =
+            isotope_distribution_approximate(&parse("[Tc]").unwrap(), options()).unwrap_err();
+        assert!(input.to_string().contains("isotope data unavailable"));
+        let limited = isotope_distribution_approximate(
+            &mol,
+            ApproximateIsotopeOptions {
+                max_peaks: 1,
+                ..options()
+            },
+        )
+        .unwrap_err();
+        assert!(limited.to_string().contains("exceeding remaining budget"));
+    }
 }
