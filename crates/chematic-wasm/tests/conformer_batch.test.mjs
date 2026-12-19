@@ -1,8 +1,12 @@
 // Build: wasm-pack build crates/chematic-wasm --target nodejs --dev --out-dir <dir>
-// Run: CHEMATIC_WASM_NODE=<dir>/chematic_wasm.js node crates/chematic-wasm/tests/conformer_batch.test.mjs
+// Run: CHEMATIC_WASM_MODULE=/absolute/dir/chematic_wasm.js node crates/chematic-wasm/tests/conformer_batch.test.mjs
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-const wasm = createRequire(import.meta.url)(process.env.CHEMATIC_WASM_NODE);
+const wasm = createRequire(import.meta.url)(
+  process.env.CHEMATIC_WASM_MODULE
+    ?? process.env.CHEMATIC_WASM_NODE
+    ?? '../pkg-node/chematic_wasm.js',
+);
 const config = JSON.stringify({
   perConformer: {embedSeed:7, maxAttempts:8, embedTimeoutMs:null,
     useExpTorsions:false, useSmallRingTorsions:false, useMacrocycleTorsions:false,
