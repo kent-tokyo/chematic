@@ -437,6 +437,57 @@ fn orient_tetrahedral(mol: &mut Mol, a: usize, swaps_odd: bool) {
     }
 }
 
+// At a cubane-like vertex three four-membered faces meet. Choosing an
+// arbitrary reference for its linked group can invert individual centers.
+fn ring_stereo_includes_cubane_vertex(mol: &Mol, atom: usize, linked: &[i32]) -> bool {
+    let Some(rings) = &mol.rings else {
+        return false;
+    };
+    std::iter::once(atom)
+        .chain(linked.iter().map(|link| (link.unsigned_abs() - 1) as usize))
+        .any(|index| {
+            rings
+                .atom_members(index)
+                .iter()
+                .filter(|&&ring| rings.atom_rings[ring].len() == 4)
+                .take(3)
+                .count()
+                == 3
+        })
+}
+
+fn orient_linked_ring_centers(
+    mol: &mut Mol,
+    atom: usize,
+    linked: &[i32],
+    swaps_odd: &[bool],
+    atom_visit: &[usize],
+    adjusted: &mut [bool],
+) {
+    if ring_stereo_includes_cubane_vertex(mol, atom, linked) {
+        if swaps_odd[atom] {
+            mol.atoms[atom].invert_chirality();
+        }
+        return;
+    }
+
+    if !adjusted[atom] {
+        mol.atoms[atom].chiral = ChiralTag::Ccw;
+        adjusted[atom] = true;
+    }
+    for &link in linked {
+        let neighbor = (link.unsigned_abs() - 1) as usize;
+        if adjusted[neighbor] || atom_visit[neighbor] <= atom_visit[atom] {
+            continue;
+        }
+        mol.atoms[neighbor].chiral = mol.atoms[atom].chiral;
+        if (link < 0) ^ swaps_odd[atom] ^ swaps_odd[neighbor] {
+            mol.atoms[neighbor].invert_chirality();
+        }
+        adjusted[neighbor] = true;
+    }
+}
+
 pub(crate) fn canonicalize_fragment_with(
     mol: &mut Mol,
     start: usize,
@@ -561,28 +612,15 @@ pub(crate) fn canonicalize_fragment_with(
         {
             continue;
         }
-        if let Some(rsa) = mol.atoms[a].ring_stereo_atoms.clone() {
-            if !ring_adjusted[a] {
-                mol.atoms[a].chiral = ChiralTag::Ccw;
-                ring_adjusted[a] = true;
-            }
-            for nbr_v in rsa {
-                let nbr = (nbr_v.unsigned_abs() - 1) as usize;
-                if !ring_adjusted[nbr] && st.atom_visit[nbr] > st.atom_visit[a] {
-                    mol.atoms[nbr].chiral = mol.atoms[a].chiral;
-                    if nbr_v < 0 {
-                        mol.atoms[nbr].invert_chirality();
-                    }
-                    if num_swaps_odd[a] {
-                        if !num_swaps_odd[nbr] {
-                            mol.atoms[nbr].invert_chirality();
-                        }
-                    } else if num_swaps_odd[nbr] {
-                        mol.atoms[nbr].invert_chirality();
-                    }
-                    ring_adjusted[nbr] = true;
-                }
-            }
+        if let Some(linked) = mol.atoms[a].ring_stereo_atoms.clone() {
+            orient_linked_ring_centers(
+                mol,
+                a,
+                &linked,
+                &num_swaps_odd,
+                &st.atom_visit,
+                &mut ring_adjusted,
+            );
         } else if mol.atoms[a].chiral.is_tetrahedral() {
             orient_tetrahedral(mol, a, num_swaps_odd[a]);
         } else if permutation[a] != 0 {
@@ -1162,6 +1200,27 @@ mod tests {
     fn canonical(text: &str) -> Result<String, RdkitSmilesError> {
         let molecule = crate::parse(text).expect("test SMILES parses");
         super::super::rdkit_canonical_smiles(&molecule)
+    }
+
+    #[test]
+    fn cubane_ring_centers_keep_their_configuration_on_write() {
+        // RDKit #9907: the cage tags must stay attached to the same
+        // configurations even when the output changes traversal order.
+        let input = "CN[C@]12[C@H]3[C@@H]4[C@H]1[C@H]1[C@@H]2[C@H]3[C@@]41[C@@H](C)C(=O)O";
+        let molecule = crate::parse(input).unwrap();
+        let expected = crate::canonical_smiles(&molecule);
+        let first = canonical(input).unwrap();
+        assert_eq!(canonical(&first).unwrap(), first);
+
+        let random =
+            super::super::rdkit_random_smiles(&molecule, 16, 42, &Default::default()).unwrap();
+        for written in std::iter::once(first).chain(random) {
+            assert_eq!(
+                crate::canonical_smiles(&crate::parse(&written).unwrap()),
+                expected,
+                "{written}"
+            );
+        }
     }
 
     #[test]

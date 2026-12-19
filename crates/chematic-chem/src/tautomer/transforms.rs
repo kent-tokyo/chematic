@@ -355,6 +355,72 @@ fn has_directional_bond(mol: &Molecule) -> bool {
     })
 }
 
+/// Normalize an aldehyde enol with E/Z specified on the consumed C=C
+/// (RDKit #9849). Other directional transforms still require a stereo policy.
+fn canonical_directional_aldehyde(mol: &Molecule, config: &TautomerConfig) -> Molecule {
+    if !config.enabled_rules.is_empty() && !config.enabled_rules.contains(&0) {
+        return mol.clone();
+    }
+
+    let mut current = mol.clone();
+    let rank = atom_rank(mol);
+    for _ in 0..config.max_iter {
+        let next = find_matches(&current, &RULES[0], &rank)
+            .into_iter()
+            .find_map(|(oxygen, carbon, alpha)| {
+                if current.degree(oxygen) != 1 || implicit_hcount(&current, carbon) != 1 {
+                    return None;
+                }
+                let markers = enol_alkene_markers(&current, carbon, alpha)?;
+                if markers.iter().any(|bond| config.blocked_bonds.contains(bond)) {
+                    return None;
+                }
+                let mut next = transfer_hydrogen(
+                    &current, oxygen, carbon, alpha, &config.blocked_atoms, &config.blocked_bonds,
+                )?;
+                for bond in markers {
+                    next.clear_bond_direction(bond);
+                    if matches!(next.bond(bond).order, BondOrder::Up | BondOrder::Down) {
+                        next.set_bond_order(bond, BondOrder::Single);
+                    }
+                }
+                Some(next)
+            });
+        let Some(next) = next else { break };
+        current = next;
+    }
+    clear_moved_stereo(mol, &mut current);
+    current
+}
+
+/// A marker shared with another double bond cannot be discarded.
+fn enol_alkene_markers(mol: &Molecule, carbon: AtomIdx, alpha: AtomIdx) -> Option<Vec<BondIdx>> {
+    let (alkene, _) = mol.bond_between(carbon, alpha)?;
+    let mut markers = Vec::new();
+    for center in [carbon, alpha] {
+        let before = markers.len();
+        for (neighbor, bond) in mol.neighbors(center) {
+            if !matches!(mol.bond(bond).order, BondOrder::Up | BondOrder::Down)
+                && mol.bond_direction(bond).is_none()
+            {
+                continue;
+            }
+            if [center, neighbor].into_iter().any(|atom| {
+                mol.neighbors(atom)
+                    .any(|(_, other)| other != alkene && mol.bond(other).order == BondOrder::Double)
+            }) {
+                return None;
+            }
+            markers.push(bond);
+        }
+        // A marker on only one side does not specify this alkene's E/Z.
+        if markers.len() == before {
+            return None;
+        }
+    }
+    Some(markers)
+}
+
 /// Find all (donor, bridge, acceptor) triples matching the rule in `mol`.
 /// For path_len=3: donor-bridge-acceptor (standard 1,3-shift)
 /// For path_len=5: donor-b1-b2-b3-acceptor (1,5-shift) where b2 is stored in "bridge"

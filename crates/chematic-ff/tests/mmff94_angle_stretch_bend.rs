@@ -20,3 +20,9 @@ fn biphenyl_stretch_bend_uses_periodic_row_default() {
     assert_eq!(mmff94_stbn(1, 37, 37, 37, 6, 6, 6), Some((0.3, 0.3)));
     assert_eq!(mmff94_stbn(0, 37, 37, 37, 6, 6, 6), Some((-0.411, -0.411)));
 }
+
+#[test]
+fn class_two_vinylic_stretch_bend_uses_fitted_constants() {
+    // Open Babel #3003: use the fitted row rather than the carbon default.
+    assert_eq!(mmff94_stbn(2, 2, 2, 2, 6, 6, 6), Some((0.219, 0.250)));
+}

@@ -8,6 +8,14 @@ pub fn compute_mmff94_aromatic_view(
     mol: &Molecule,
     rings: &[Vec<AtomIdx>],
 ) -> Result<Molecule, NumericTypeError> {
+    mmff94_aromatic_view(mol, rings, true)
+}
+
+fn mmff94_aromatic_view(
+    mol: &Molecule,
+    rings: &[Vec<AtomIdx>],
+    correct_bond_orders: bool,
+) -> Result<Molecule, NumericTypeError> {
     if rings.is_empty() {
         return Ok(mol.clone());
     }
@@ -62,7 +70,7 @@ pub fn compute_mmff94_aromatic_view(
             // pass rejects keeps its double bonds, so it falls through.
             if let Some(rings_of_systems) = isolated_aromatic_rings(base, &rings) {
                 let kmol = chematic_core::apply_kekule(base, &kek);
-                let (view, accepted) = mmff_aromatic_pass(&kmol, &rings, &hybridization);
+                let (view, accepted) = mmff_aromatic_pass(&kmol, &rings, &hybridization, correct_bond_orders);
                 if rings_of_systems.iter().all(|&r| accepted[r]) {
                     return Ok(view);
                 }
@@ -81,7 +89,7 @@ pub fn compute_mmff94_aromatic_view(
         }
     };
 
-    Ok(mmff_aromatic_pass(&kmol, &rings, &hybridization).0)
+    Ok(mmff_aromatic_pass(&kmol, &rings, &hybridization, correct_bond_orders).0)
 }
 
 /// For each aromatic system of `base` (connected aromatic bonds), the index
@@ -137,25 +145,62 @@ fn mmff_aromatic_pass(
     kmol: &Molecule,
     rings: &[Vec<AtomIdx>],
     hybridization: &[Option<u8>],
+    correct_bond_orders: bool,
 ) -> (Molecule, Vec<bool>) {
-    let mut pass = MmffAromaticityPass::new(kmol.atom_count(), rings.len());
+    let mut pass = MmffAromaticityPass::new(kmol.atom_count(), rings.len(), correct_bond_orders);
     pass.resolve(kmol, rings, hybridization);
-    let view = build_mmff_aromatic_view(kmol, rings, &pass.aromatic, &pass.ring_accepted);
+    let mut view = build_mmff_aromatic_view(kmol, rings, &pass.aromatic, &pass.ring_accepted);
+    if correct_bond_orders {
+        restore_porphyrin_meso_bonds(&mut view, kmol, rings);
+    }
     (view, pass.ring_accepted)
+}
+
+/// Keep the Kekulé orders at carbon bridges between pyrrole units of a
+/// neutral porphyrin. These meso carbons are outside the smaller rings, so
+/// the macrocycle alone cannot make their bonds aromatic for MMFF94.
+fn restore_porphyrin_meso_bonds(view: &mut Molecule, kekule: &Molecule, rings: &[Vec<AtomIdx>]) {
+    for ring in rings.iter().filter(|ring| ring.len() == 16) {
+        if !ring.iter().all(|&idx| {
+            let atom = kekule.atom(idx);
+            atom.charge == 0 && matches!(atom.element, Element::C | Element::N)
+        }) || ring.iter().filter(|&&idx| kekule.atom(idx).element == Element::N).count() != 4
+        {
+            continue;
+        }
+        for (position, &atom) in ring.iter().enumerate() {
+            if kekule.atom(atom).element != Element::C
+                || rings.iter().any(|r| matches!(r.len(), 5 | 6) && r.contains(&atom))
+            {
+                continue;
+            }
+            let neighbors = [ring[(position + 15) % 16], ring[(position + 1) % 16]];
+            for neighbor in neighbors {
+                if kekule.atom(neighbor).element == Element::C
+                    && let Some((index, bond)) = kekule.bond_between(atom, neighbor)
+                    && view.bond(index).order == BondOrder::Aromatic
+                {
+                    view.set_bond_order(index, bond.order);
+                }
+            }
+        }
+    }
 }
 
 struct MmffAromaticityPass {
     resolved: Vec<bool>,
     aromatic: Vec<bool>,
     ring_accepted: Vec<bool>,
+    correct_bond_orders: bool,
 }
 
 impl MmffAromaticityPass {
-    fn new(atom_count: usize, ring_count: usize) -> Self {
+    fn new(atom_count: usize, ring_count: usize, correct_bond_orders: bool) -> Self {
         Self {
             resolved: vec![false; atom_count],
             aromatic: vec![false; atom_count],
             ring_accepted: vec![false; ring_count],
+            correct_bond_orders,
         }
     }
 
@@ -205,6 +250,22 @@ impl MmffAromaticityPass {
         }
         if contains_nos && !exocyclic_double && ring.len() % 2 == 1 {
             electrons += 2;
+        }
+        // In a seven-membered carbocycle such as tropone, an exocyclic
+        // carbonyl must not turn the ring's conjugated single bonds aromatic
+        // for MMFF94 bonded parameters (RDKit #9998).
+        if self.correct_bond_orders
+            && ring.len() == 7
+            && exocyclic_double
+            && ring.iter().all(|&idx| mol.atom(idx).element == Element::C)
+            && ring.iter().any(|&idx| {
+                mol.neighbors(idx).any(|(neighbor, bond)| {
+                    mol.atom(neighbor).element == Element::O
+                        && mol.bond(bond).order == BondOrder::Double
+                })
+            })
+        {
+            return Some(false);
         }
         Some(electrons > 2 && (electrons - 2) % 4 == 0)
     }

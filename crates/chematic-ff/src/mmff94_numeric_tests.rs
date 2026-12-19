@@ -33,6 +33,44 @@ mod tests {
         }
     }
 
+    #[test]
+    fn tropone_uses_conjugated_single_parameters_next_to_its_carbonyl() {
+        let tropone = parse("O=C1C=CC=CC=C1").unwrap();
+        let (types, view) = assign_mmff94_numeric_types_with_view(&tropone).unwrap();
+        let (_, rdkit_view) = assign_rdkit_mmff94_numeric_types_with_view(&tropone).unwrap();
+        for neighbor in [2, 7] {
+            let (_, rdkit_bond) = rdkit_view
+                .bond_between(AtomIdx(1), AtomIdx(neighbor))
+                .unwrap();
+            assert_eq!(rdkit_bond.order, BondOrder::Aromatic);
+            let (_, bond) = view.bond_between(AtomIdx(1), AtomIdx(neighbor)).unwrap();
+            assert_eq!(bond.order, BondOrder::Single);
+            assert_eq!(
+                crate::bond_type_for(types[1], types[neighbor as usize], bond.order),
+                1
+            );
+        }
+    }
+
+    #[test]
+    fn porphine_meso_bonds_keep_their_kekule_orders_for_mmff_parameters() {
+        let porphine = parse("c1cc2cc3ccc(cc4ccc(cc5ccc(cc1n2)[nH]5)n4)[nH]3").unwrap();
+        let (types, view) = assign_mmff94_numeric_types_with_view(&porphine).unwrap();
+        let meso_bonds = [2, 4].map(|neighbor| {
+            let (_, bond) = view.bond_between(AtomIdx(3), AtomIdx(neighbor)).unwrap();
+            let mmff_type = crate::bond_type_for(types[3], types[neighbor as usize], bond.order);
+            (bond.order, mmff_type)
+        });
+        assert!(
+            meso_bonds.contains(&(BondOrder::Single, 1)),
+            "{meso_bonds:?}"
+        );
+        assert!(
+            meso_bonds.contains(&(BondOrder::Double, 0)),
+            "{meso_bonds:?}"
+        );
+    }
+
     fn mol(s: &str) -> Molecule {
         parse(s).unwrap()
     }

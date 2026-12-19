@@ -227,11 +227,8 @@ pub fn canonical_tautomer(mol: &Molecule) -> Molecule {
 /// never changes across a tautomer-search step), so the result is
 /// independent of the caller's parse/atom-insertion order.
 pub fn canonical_tautomer_with_config(mol: &Molecule, config: &TautomerConfig) -> Molecule {
-    // Preserve E/Z-bearing inputs verbatim until a transform can carry their
-    // directional markers onto the new double bond.  Returning the original
-    // form is preferable to silently collapsing distinct stereoisomers.
     if has_directional_bond(mol) {
-        return mol.clone();
+        return canonical_directional_aldehyde(mol, config);
     }
     let rank = atom_rank(mol);
 

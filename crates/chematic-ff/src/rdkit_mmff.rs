@@ -37,7 +37,7 @@ pub use partial_charges::MmffPartialChargeError;
 
 use crate::mmff94_minimizer::{MinimizerError, rdkit_prepared_parts_typed};
 use crate::mmff94_numeric::{
-    assign_mmff94_numeric_types_with_view, mmff94_charges_rdkit_order_typed,
+    assign_rdkit_mmff94_numeric_types_with_view, mmff94_charges_rdkit_order_typed,
 };
 
 const MDYNE_A_TO_KCAL_MOL: f64 = 143.9325;
@@ -506,8 +506,8 @@ impl RdkitMmffField {
         let mmffs = variant == MmffVariant::Mmff94s;
         let n = mol.atom_count();
         // Type once: the bond/torsion/oop parts, the charges and the angle
-        // parts all read the same `assign_mmff94_numeric_types_with_view`.
-        let (typed, typed_view) = assign_mmff94_numeric_types_with_view(mol)?;
+        // parts all read the same `assign_rdkit_mmff94_numeric_types_with_view`.
+        let (typed, typed_view) = assign_rdkit_mmff94_numeric_types_with_view(mol)?;
         let (parts, types, view) = rdkit_prepared_parts_typed(typed, typed_view);
         let (order, adj) = rdkit_adjacency(mol);
         let nbrs: Vec<Vec<usize>> = adj

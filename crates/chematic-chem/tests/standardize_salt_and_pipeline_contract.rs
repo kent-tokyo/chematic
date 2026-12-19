@@ -63,11 +63,15 @@ fn step_names_are_unique_snake_case() {
 #[test]
 fn disconnect_metals_keeps_directional_bonds() {
     let mol = parse("F/C=C/O[Na]").unwrap();
-    let out = standardize(&mol, &StandardizeOptions::default());
+    let options = StandardizeOptions {
+        canonical_tautomer: false,
+        ..StandardizeOptions::default()
+    };
+    let out = standardize(&mol, &options);
     let smi = canonical_smiles(&out);
     assert!(smi.contains('/') || smi.contains('\\'), "{smi}");
     assert!(!smi.contains("Na") || smi.contains('.'), "{smi}");
-    let (_, report) = StandardizationPipeline::new(StandardizeOptions::default()).run(&mol);
+    let (_, report) = StandardizationPipeline::new(options).run(&mol);
     assert!(
         report
             .steps

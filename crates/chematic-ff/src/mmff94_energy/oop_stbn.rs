@@ -124,7 +124,7 @@ pub static MMFF94_OOP: &[(u8, u8, u8, u8, f64)] = &[
     (56, 57, 56, 56, 0.1580),
 ];
 
-/// MMFF94 Stretch-Bend parameters (282 entries, Halgren MMFF.V)
+/// MMFF94 Stretch-Bend parameters (283 entries, Halgren MMFF.V)
 /// Format: (stretch_bend_type, type_i, type_j, type_k, kba_ijk, kba_kji)
 /// E_sb = 2.51210 × (kba_ijk × Δr_ij + kba_kji × Δr_kj) × Δθ (degrees)
 ///
@@ -407,6 +407,9 @@ pub static MMFF94_STBN: &[(u8, u8, u8, u8, f64, f64)] = &[
     (2, 1, 3, 2, 0.2460, 0.4090),
     (2, 1, 3, 3, 0.3030, 0.1450),
     (2, 1, 3, 37, 0.2170, 0.2070),
+    // Original class-2 row, independently preserved in Tinker's MMFF94
+    // table (Open Babel #3003).
+    (2, 2, 2, 2, 0.2190, 0.2500),
     (2, 2, 2, 3, 0.1550, 0.1120),
     (2, 2, 2, 37, 0.1430, 0.1720),
     (2, 5, 2, 37, 0.1530, 0.2880),

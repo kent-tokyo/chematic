@@ -27,6 +27,8 @@
 //! more than one fragment RDKit's GETAWAY loops over every integer up to its
 //! `1e8` "disconnected" distance (tens of seconds); this port visits only the
 //! distances that occur and returns the same values.
+//! For corrected Kier–Hall weighting (RDKit #9962), pass the result of
+//! [`kier_hall_intrinsic_state_weights`] to a custom-weight descriptor.
 
 use chematic_chem::rdkit_n_outer_elecs;
 use chematic_core::{AtomIdx, Molecule};
@@ -257,34 +259,6 @@ impl Prepared {
         self.z.iter().map(|&z| RCOV[z - 1] / RCOV[5]).collect()
     }
 
-    /// `GetIState` / `GetIStateDrag` (identical formulas in RDKit).
-    fn istate(&self, mol: &Molecule) -> Vec<f64> {
-        (0..self.n)
-            .map(|i| {
-                let idx = AtomIdx(i as u32);
-                let z = self.z[i];
-                let degree = mol.neighbors(idx).count() as i32;
-                if degree == 0 || z <= 1 {
-                    return 1.0;
-                }
-                // getTotalNumHs(includeNeighbors = true)
-                let h = i32::from(chematic_core::implicit_hcount(mol, idx))
-                    + mol
-                        .neighbors(idx)
-                        .filter(|(nb, _)| mol.atom(*nb).element.atomic_number() == 1)
-                        .count() as i32;
-                let dv = f64::from(i32::from(rdkit_n_outer_elecs(z as u8)) - h);
-                let pqn = principal_quantum_number(z) as f64;
-                let d = f64::from(degree - h);
-                if d > 0.0 {
-                    (1000.0 * (4.0 / (pqn * pqn) * dv + 1.0) / d).round() / 1000.0
-                } else {
-                    1.0
-                }
-            })
-            .collect()
-    }
-
     /// The seven standard weightings, in RDKit's u, m, v, e, p, i, s order.
     fn standard_weights(&self, mol: &Molecule) -> [Vec<f64>; 7] {
         [
@@ -294,9 +268,48 @@ impl Prepared {
             self.table(&NEG),
             self.table(&POL),
             self.table(&IONPOL),
-            self.istate(mol),
+            intrinsic_state_weights(mol, true),
         ]
     }
+}
+
+/// Kier–Hall intrinsic states using the heavy-neighbor count as the divisor.
+///
+/// Pass these weights to a custom-weight 3D descriptor. The default
+/// RDKit-compatible descriptors reproduce RDKit 2026.09.3, including its
+/// implicit-hydrogen divisor behavior (RDKit #9962).
+pub fn kier_hall_intrinsic_state_weights(mol: &Molecule) -> Vec<f64> {
+    intrinsic_state_weights(mol, false)
+}
+
+fn intrinsic_state_weights(mol: &Molecule, rdkit_legacy: bool) -> Vec<f64> {
+    mol.atoms()
+        .map(|(idx, atom)| {
+            let z = atom.element.atomic_number();
+            let degree = mol.degree(idx);
+            if degree == 0 || z <= 1 {
+                return 1.0;
+            }
+            let bonded_hydrogens = mol
+                .neighbors(idx)
+                .filter(|(nb, _)| mol.atom(*nb).element.atomic_number() == 1)
+                .count() as i32;
+            let hydrogens = i32::from(chematic_core::implicit_hcount(mol, idx)) + bonded_hydrogens;
+            let subtract = if rdkit_legacy {
+                hydrogens
+            } else {
+                bonded_hydrogens
+            };
+            let divisor = (degree as i32 - subtract) as f64;
+            if divisor <= 0.0 {
+                return 1.0;
+            }
+            let valence_electrons = f64::from(i32::from(rdkit_n_outer_elecs(z)) - hydrogens);
+            let period = principal_quantum_number(z as usize) as f64;
+            (1000.0 * (4.0 / (period * period) * valence_electrons + 1.0) / divisor).round()
+                / 1000.0
+        })
+        .collect()
 }
 
 fn principal_quantum_number(z: usize) -> u32 {
@@ -1192,6 +1205,33 @@ mod tests {
         assert!((v[0] - 1.0).abs() < 1e-12 && (v[1] - 3.0).abs() < 1e-12);
         let (vals, _) = sym_eigen(vec![1.0, 0.0, 0.0, 1.0], 2);
         assert_eq!(vals, vec![1.0, 1.0]);
+    }
+
+    #[test]
+    fn istate_weights_count_heavy_neighbors_with_any_hydrogen_representation() {
+        let cases = [
+            ("C=O", vec![3.0, 7.0]),
+            ("[CH2]=O", vec![3.0, 7.0]),
+            ("[H]C([H])=O", vec![1.0, 3.0, 1.0, 7.0]),
+        ];
+        for (smiles, expected) in cases {
+            let molecule = chematic_smiles::parse(smiles).unwrap();
+            assert_eq!(
+                kier_hall_intrinsic_state_weights(&molecule),
+                expected,
+                "{smiles}"
+            );
+        }
+
+        // I-state-weighted lag 1 for a single bond of length 1 equals
+        // the product of the two intrinsic states.
+        let formaldehyde = chematic_smiles::parse("C=O").unwrap();
+        let coordinates = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
+        let weights = kier_hall_intrinsic_state_weights(&formaldehyde);
+        let corrected = rdkit_autocorr3d_custom(&formaldehyde, &coordinates, &weights).unwrap();
+        let legacy = rdkit_autocorr3d(&formaldehyde, &coordinates).unwrap();
+        assert_eq!(corrected[0], 21.0);
+        assert_eq!(legacy[60], 7.0);
     }
 
     #[test]
