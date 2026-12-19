@@ -273,6 +273,15 @@ mod tests {
     }
 
     #[test]
+    fn public_resolver_rejects_missing_query_before_network_access() {
+        assert!(
+            tool_resolve_compound(&json!({}))
+                .unwrap_err()
+                .is_invalid_args()
+        );
+    }
+
+    #[test]
     fn resolve_compound_reports_candidates_and_synonyms() {
         let t = Fixture::new(vec![
             props(json!([{"CID":2244,"SMILES":"CC(=O)OC1=CC=CC=C1C(=O)O",
@@ -281,13 +290,14 @@ mod tests {
                 "Synonym":["aspirin","アスピリン","阿司匹林","아스피린"]}]}})),
         ]);
         let v = resolve_compound_with(
-            &json!({"query":"アセチルサリチル酸","synonym_langs":["ko","zh-Hans","ja"]}),
+            &json!({"query":"アセチルサリチル酸","synonym_langs":["en","ko","zh-Hans","ja"]}),
             &t,
         )
         .unwrap();
         assert_eq!(v["status"], "unique");
         assert_eq!(v["kind"], "name");
         assert_eq!(v["candidates"][0]["cid"], 2244);
+        assert_eq!(v["synonyms"]["en"], json!(["aspirin"]));
         assert_eq!(v["synonyms"]["ko"], json!(["아스피린"]));
         assert_eq!(v["synonyms"]["zh"], json!(["阿司匹林"]));
         assert_eq!(v["synonyms"]["ja"], json!(["アスピリン", "阿司匹林"]));

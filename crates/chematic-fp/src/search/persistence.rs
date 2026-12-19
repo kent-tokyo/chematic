@@ -760,7 +760,9 @@ mod tests {
     #[test]
     fn legacy_certification_checks_input_and_receipt_metadata() {
         let mol = chematic_smiles::parse("CCO").unwrap();
-        let index = PreparedFingerprintIndex::try_new(&[mol], FpType::Ecfp4).unwrap();
+        let index =
+            PreparedFingerprintIndex::try_new(std::slice::from_ref(&mol), FpType::Ecfp4).unwrap();
+        let other_profile = PreparedFingerprintIndex::try_new(&[mol], FpType::Maccs).unwrap();
         let other = PreparedFingerprintIndex::new(&[], FpType::Ecfp4);
         let mut bytes = Vec::new();
         index.write_snapshot(&mut bytes).unwrap();
@@ -775,6 +777,10 @@ mod tests {
             .is_ok()
         );
         assert!(certify_legacy_snapshot_against(bytes.as_slice(), &other, 1).is_err());
+        let error =
+            certify_legacy_snapshot_against(bytes.as_slice(), &other_profile, 1).unwrap_err();
+        assert!(error.to_string().contains("profile differs"));
+        assert!(inspect_snapshot_header(b"BADMAGIC".as_slice()).is_err());
         assert!(certify_legacy_snapshot_against(bytes.as_slice(), &index, 0).is_err());
         let mut corrupt = bytes.clone();
         corrupt[0] ^= 1;
