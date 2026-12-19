@@ -693,3 +693,85 @@ fn all_in_one_forced_amide_weight_matches_five_percent() {
         assert!((a - 0.05 * b).abs() < 1e-8);
     }
 }
+
+#[test]
+fn electrostatic_gradient_matches_energy_and_handles_coincident_atoms() {
+    let field = Etk3dField {
+        contribs: vec![Contrib::Electrostatics(vec![EleC {
+            i: 0,
+            j: 1,
+            charge_term: -0.4,
+        }])],
+    };
+    let positions = [0.2, -0.3, 0.7, 1.1, 0.4, -0.2];
+    let mut gradient = [0.0; 6];
+    field.grad(&positions, &mut gradient);
+    let h = 1e-5;
+    for i in 0..positions.len() {
+        let mut plus = positions;
+        let mut minus = positions;
+        plus[i] += h;
+        minus[i] -= h;
+        let expected = (field.energy(&plus) - field.energy(&minus)) / (2.0 * h);
+        assert!((gradient[i] - expected).abs() < 1e-7, "component {i}");
+        assert!((gradient[i] + gradient[(i + 3) % 6]).abs() < 1e-12);
+    }
+    let mut gradient = [0.0; 6];
+    field.grad(&[0.0; 6], &mut gradient);
+    assert_eq!(gradient, [0.02, 0.02, 0.02, -0.02, -0.02, -0.02]);
+}
+
+#[test]
+fn gaussian_minimization_reduces_valid_torsion_energy() {
+    use crate::rdkit_embed::gaussian_torsion::GaussianPeak;
+    use crate::rdkit_embed::gaussian_torsion_field::{GaussianTorsionField, GaussianTorsionTerm};
+    let mut bounds = BoundsMatrix::new(4);
+    for i in 0..4 {
+        for j in i + 1..4 {
+            bounds.set_lower(i, j, 0.1);
+            bounds.set_upper(i, j, 10.0);
+        }
+    }
+    let details = CrystalFfDetails {
+        bounds_mat_force_scaling: 1.0,
+        ..Default::default()
+    };
+    let field = GaussianTorsionField::new(
+        4,
+        vec![GaussianTorsionTerm {
+            atoms: [0, 1, 2, 3],
+            peaks: vec![GaussianPeak {
+                height: 1.0,
+                position: 0.0,
+                width: 1.0,
+            }],
+            scale: 1.0,
+        }],
+    )
+    .unwrap();
+    let start = [0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.5, 0.8];
+    let energy = |positions: &[f64; 12]| {
+        let coordinates: [[f64; 3]; 4] =
+            std::array::from_fn(|i| [positions[3 * i], positions[3 * i + 1], positions[3 * i + 2]]);
+        field.evaluate(&coordinates).unwrap().energy
+    };
+    for corrected in [false, true] {
+        let mut positions = start;
+        assert_eq!(
+            minimize_gaussian_etdg(
+                &mut positions,
+                &bounds,
+                &details,
+                &[[0, 1, 2, 3]],
+                &[],
+                &field,
+                1e-3,
+                false,
+                corrected
+            ),
+            Some(true)
+        );
+        assert!(energy(&positions) <= energy(&start) + 1e-9);
+        assert!(positions.iter().all(|v| v.is_finite()));
+    }
+}

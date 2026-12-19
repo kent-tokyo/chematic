@@ -629,3 +629,35 @@ fn flush_segment(segment: &mut String, out: &mut String, width: &mut usize) {
     *width += segment.len();
     segment.clear();
 }
+
+#[cfg(test)]
+mod input_contract_tests {
+    use super::*;
+
+    #[test]
+    fn v3000_lists_and_continuations_validate_input() {
+        assert_eq!(list("(2 10 20)", 7).unwrap(), vec![10, 20]);
+        for invalid in ["2 10 20", "(2 10)", "(1 nope)", "(0 1)"] {
+            assert!(list(invalid, 7).is_err(), "{invalid}");
+        }
+        assert_eq!(
+            split_endpoints("CFG=1 ENDPTS=(2 4 8)"),
+            ("CFG=1".to_owned(), Some(vec![4, 8]))
+        );
+        assert_eq!(
+            split_endpoints("ENDPTS=(2 0 8)"),
+            ("ENDPTS=(2 0 8)".to_owned(), None)
+        );
+        let input = "M  V30 BEGIN ATOM\nM  V30 10 C 0 -\nM  V30 0 0 0\nM  V30 END ATOM\nM  V30 BEGIN BOND\nM  V30 20 1 10 10\nM  V30 END BOND\nM  V30 BEGIN SGROUP\nM  V30 1 SUP 0 ATOMS=(1 10)\nM  V30 END SGROUP\n";
+        let ids = ctab_ids(input);
+        assert_eq!(ids.atom(10, 1).unwrap(), AtomIdx(0));
+        assert_eq!(ids.bond(20, 1).unwrap(), BondIdx(0));
+        assert!(ids.atom(11, 1).is_err());
+        assert!(ids.bond(21, 1).is_err());
+        assert_eq!(ids.sgroups.len(), 1);
+        assert_eq!(
+            tokens("LABEL=\"two words\" ATOMS=(2 10 20)"),
+            vec!["LABEL=\"two words\"", "ATOMS=(2 10 20)"]
+        );
+    }
+}

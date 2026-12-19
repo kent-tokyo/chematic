@@ -1092,6 +1092,54 @@ mod primitive_contract_tests {
     use super::*;
 
     #[test]
+    fn implicit_valence_respects_strict_and_permissive_modes() {
+        assert_eq!(
+            aromatic_implicit_valence(0, 2, 3, &[3, 5], true).unwrap(),
+            1
+        );
+        assert_eq!(
+            aromatic_implicit_valence(0, 5, 3, &[3, 5], true).unwrap(),
+            0
+        );
+        assert!(aromatic_implicit_valence(0, 4, 3, &[3, 5], true).is_err());
+        assert_eq!(
+            aromatic_implicit_valence(0, 4, 3, &[3, 5], false).unwrap(),
+            0
+        );
+        assert_eq!(
+            aliphatic_implicit_valence(0, 6, 3, &[4], &[4], true).unwrap(),
+            1
+        );
+        assert!(aliphatic_implicit_valence(0, 6, 5, &[4], &[4], true).is_err());
+        assert_eq!(
+            aliphatic_implicit_valence(0, 6, 5, &[4], &[4], false).unwrap(),
+            0
+        );
+    }
+
+    #[test]
+    fn invalid_non_tetrahedral_frames_do_not_invent_stereochemistry() {
+        let mut center = Atom::new(78);
+        center.chiral = ChiralTag::SquarePlanar;
+        center.chiral_perm = 0;
+        let mut mol = star(center, 4);
+        assert_eq!(mol.chiral_across_atom(0, 1), None);
+        assert_eq!(mol.tb_axial_atom(0, 1), None);
+        assert!(!mol.is_tb_axial_atom(0, 1));
+        mol.atoms[0].chiral_perm = 1;
+        assert_eq!(mol.chiral_permutation(0, &[None], false), 0);
+        mol.atoms[0].chiral = ChiralTag::TrigonalBipyramidal;
+        mol.atoms[0].chiral_perm = 0;
+        assert!(!mol.is_tb_axial_atom(0, 1));
+        mol.atoms[0].chiral_perm = 1;
+        assert!(!mol.is_tb_axial_atom(0, 99));
+        let mut too_many = Atom::new(78);
+        too_many.chiral = ChiralTag::SquarePlanar;
+        too_many.chiral_perm = 1;
+        assert_eq!(star(too_many, 5).chiral_across_atom(0, 1), None);
+    }
+
+    #[test]
     fn strict_aromatic_valence_keeps_overvalence_guard_and_dative_direction() {
         let mut center = Atom::new(6);
         center.aromatic = true;

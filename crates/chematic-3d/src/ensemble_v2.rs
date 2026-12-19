@@ -813,6 +813,19 @@ mod tests {
             embed_ensemble_v2_with_symmetry_budget(&mol, &config, invalid),
             Err(EnsembleV2ConfigError::InvalidSymmetrySearchBudget)
         ));
+        assert!(matches!(
+            embed_ensemble_v2_parallel_with_symmetry_budget(&mol, &config, invalid),
+            Err(EnsembleV2ConfigError::InvalidSymmetrySearchBudget)
+        ));
+        let sequential = embed_ensemble_v2_with_symmetry_budget(&mol, &config, tiny).unwrap();
+        let parallel =
+            embed_ensemble_v2_parallel_with_symmetry_budget(&mol, &config, tiny).unwrap();
+        assert_eq!(sequential.termination, parallel.termination);
+        assert_eq!(
+            sequential.ensemble.conformer_count(),
+            parallel.ensemble.conformer_count()
+        );
+        assert_eq!(sequential.attempts.len(), parallel.attempts.len());
     }
 
     #[test]

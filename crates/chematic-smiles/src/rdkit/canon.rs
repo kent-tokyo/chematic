@@ -1414,3 +1414,7 @@ mod tests {
         assert!(canonicalize_double_bond(&mut copy, &mut unvisited, dbl).is_err());
     }
 }
+
+#[cfg(test)]
+#[path = "canon_direction_tests.rs"]
+mod direction_tests;

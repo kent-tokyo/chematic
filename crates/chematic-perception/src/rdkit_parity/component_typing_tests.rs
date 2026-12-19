@@ -118,3 +118,24 @@ fn exocyclic_donor_order_matches_rdkit_periodic_table() {
     assert!(!more_electronegative(16, 8));
     assert!(!more_electronegative(6, 6));
 }
+
+#[test]
+fn donor_classification_handles_halogen_table_and_multiple_wildcards() {
+    for (atomic_number, electrons) in [(1, 1), (9, 7), (17, 7), (35, 7), (53, 7)] {
+        assert_eq!(outer_shell_electrons(atomic_number), Some(electrons));
+    }
+    assert_eq!(outer_shell_electrons(118), None);
+    assert_eq!(bond_order_contrib(BondOrder::Quadruple), 4.0);
+    let mol = chematic_core::MoleculeBuilder::new().build();
+    let atoms = [AtomIdx(0), AtomIdx(1), AtomIdx(2)];
+    assert!(apply_huckel(&mol, &atoms, &[
+        ElectronDonorType::Any, ElectronDonorType::None, ElectronDonorType::None,
+    ]));
+    assert!(!apply_huckel(&mol, &atoms, &[
+        ElectronDonorType::Any, ElectronDonorType::Any, ElectronDonorType::OneElectron,
+    ]));
+    let mut bonds = FxHashSet::default();
+    bonds.insert(BondIdx(1));
+    assert!(RingBondLookup::contains(&bonds, &BondIdx(1)));
+    assert!(!RingBondLookup::contains(&bonds, &BondIdx(0)));
+}

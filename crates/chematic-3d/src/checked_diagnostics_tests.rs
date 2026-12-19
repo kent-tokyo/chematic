@@ -329,3 +329,45 @@ fn strict_pdb_reports_a_partial_optional_field_on_its_source_line() {
         }))
     ));
 }
+
+#[test]
+fn ensemble_rejects_out_of_range_coordinates_without_hiding_later_frames() {
+    use crate::geometry_check::ensemble::FrameScreenOutcome;
+    use chematic_core::{AtomIdx, Point3};
+
+    let mol = parse("CC").unwrap();
+    let mut overflow = Coords3D::new_zeroed(2);
+    overflow.set(AtomIdx(0), Point3::new(f64::MAX, 0.0, 0.0));
+    overflow.set(AtomIdx(1), Point3::new(-f64::MAX, 0.0, 0.0));
+    let invalid = Coords3D::new_zeroed(1);
+    let valid = Coords3D::new_zeroed(2);
+    let limits = EnsembleScreenLimits {
+        max_frames: 3,
+        max_coordinate_points: 5,
+        max_pairs_per_frame: 1,
+        max_total_pairs: 3,
+    };
+    let report = screen_ensemble(
+        &mol,
+        &[overflow, invalid, valid],
+        &GeometryCheckConfig::default(),
+        limits,
+    )
+    .unwrap();
+    assert_eq!(report.invalid, 2);
+    assert!(matches!(
+        report.frames[0],
+        FrameScreenOutcome::Invalid {
+            index: 0,
+            error: GeometryCheckError::CoordinateRange { atom: AtomIdx(0) }
+        }
+    ));
+    assert!(matches!(
+        report.frames[1],
+        FrameScreenOutcome::Invalid { index: 1, .. }
+    ));
+    assert!(matches!(
+        report.frames[2],
+        FrameScreenOutcome::Checked { index: 2, .. }
+    ));
+}

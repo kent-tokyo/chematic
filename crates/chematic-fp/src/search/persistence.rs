@@ -758,6 +758,69 @@ mod tests {
     use super::*;
 
     #[test]
+    fn legacy_certification_checks_input_and_receipt_metadata() {
+        let mol = chematic_smiles::parse("CCO").unwrap();
+        let index =
+            PreparedFingerprintIndex::try_new(std::slice::from_ref(&mol), FpType::Ecfp4).unwrap();
+        let other_profile = PreparedFingerprintIndex::try_new(&[mol], FpType::Maccs).unwrap();
+        let other = PreparedFingerprintIndex::new(&[], FpType::Ecfp4);
+        let mut bytes = Vec::new();
+        index.write_snapshot(&mut bytes).unwrap();
+        let receipt = certify_legacy_snapshot_against(bytes.as_slice(), &index, 1).unwrap();
+        assert_eq!(receipt.entries, 1);
+        assert!(
+            PreparedFingerprintIndex::read_legacy_snapshot_with_receipt(
+                bytes.as_slice(),
+                1,
+                &receipt
+            )
+            .is_ok()
+        );
+        assert!(certify_legacy_snapshot_against(bytes.as_slice(), &other, 1).is_err());
+        let error =
+            certify_legacy_snapshot_against(bytes.as_slice(), &other_profile, 1).unwrap_err();
+        assert!(error.to_string().contains("profile differs"));
+        assert!(inspect_snapshot_header(b"BADMAGIC".as_slice()).is_err());
+        assert!(certify_legacy_snapshot_against(bytes.as_slice(), &index, 0).is_err());
+        let mut corrupt = bytes.clone();
+        corrupt[0] ^= 1;
+        assert!(certify_legacy_snapshot_against(corrupt.as_slice(), &index, 1).is_err());
+        let mut corrupt = bytes.clone();
+        corrupt[9] = 0xff;
+        assert!(certify_legacy_snapshot_against(corrupt.as_slice(), &index, 1).is_err());
+        let mut corrupt = bytes.clone();
+        let fingerprint_offset = 9 + bytes[8] as usize + 1 + 8;
+        corrupt[fingerprint_offset] ^= 1;
+        assert!(certify_legacy_snapshot_against(corrupt.as_slice(), &index, 1).is_err());
+        let mut corrupt = bytes.clone();
+        *corrupt.last_mut().unwrap() ^= 1;
+        assert!(certify_legacy_snapshot_against(corrupt.as_slice(), &index, 1).is_err());
+        let mut corrupt = bytes.clone();
+        corrupt.push(0);
+        assert!(certify_legacy_snapshot_against(corrupt.as_slice(), &index, 1).is_err());
+        let mut wrong_receipt = receipt.clone();
+        wrong_receipt.entries = 0;
+        assert!(
+            PreparedFingerprintIndex::read_legacy_snapshot_with_receipt(
+                bytes.as_slice(),
+                1,
+                &wrong_receipt
+            )
+            .is_err()
+        );
+        let mut wrong_receipt = receipt;
+        wrong_receipt.producer_version.push('x');
+        assert!(
+            PreparedFingerprintIndex::read_legacy_snapshot_with_receipt(
+                bytes.as_slice(),
+                1,
+                &wrong_receipt
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
     fn snapshot_accepts_an_interrupted_eof_read() {
         struct InterruptedEof {
             cursor: std::io::Cursor<Vec<u8>>,

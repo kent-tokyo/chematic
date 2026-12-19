@@ -180,3 +180,65 @@ fn execution_options(args: &Value) -> Result<(f64, ForceFieldPolicy, bool), Tool
     };
     Ok((rms, policy, add_h))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn validates_options_and_keeps_failed_rows_aligned() {
+        for value in [
+            json!({}),
+            json!({"smiles": []}),
+            json!({"smiles": [null]}),
+            json!({"smiles": [""]}),
+            json!({"smiles": ["C"], "conformers": 0}),
+            json!({"smiles": ["C"], "threads": 5}),
+            json!({"smiles": ["C"], "seed": -1}),
+            json!({"smiles": ["C"], "max_symmetry_visits": 0}),
+            json!({"smiles": ["C"], "prune_rms": -1.0}),
+            json!({"smiles": ["C"], "optimize": "invalid"}),
+            json!({"smiles": ["C"], "add_hydrogens": "yes"}),
+        ] {
+            assert!(run(&value).is_err(), "{value}");
+        }
+        let output = run(&json!({"smiles": ["C1", "C"], "conformers": 1})).unwrap();
+        let rows = output["results"].as_array().unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["smiles"], "C1");
+        assert_eq!(rows[0]["status"], "error");
+        assert_eq!(rows[0]["stage"], "parse");
+        assert_eq!(rows[1]["smiles"], "C");
+        assert_eq!(rows[1]["status"], "ok");
+        assert_eq!(rows[1]["atom_symbols"].as_array().unwrap().len(), 5);
+    }
+
+    #[test]
+    fn reports_hydrogen_limit_and_batch_row_errors() {
+        let oversized = "C".repeat(100);
+        let out = run(&json!({"smiles": [oversized]})).unwrap();
+        assert_eq!(out["results"][0]["status"], "error");
+        assert_eq!(out["results"][0]["stage"], "hydrogens");
+        assert!(out["results"][0]["error"].as_str().unwrap().contains("256"));
+        let parse = result_json("bad", Err(SmilesBatchError::Parse("bad input".into())));
+        assert_eq!(parse["stage"], "parse");
+        assert_eq!(parse["error"], "bad input");
+        let atom_limit = result_json("C", Err(SmilesBatchError::AtomLimit));
+        assert_eq!(atom_limit["stage"], "hydrogens");
+    }
+
+    #[test]
+    fn accepts_all_force_field_options_and_rejects_out_of_range_numbers() {
+        for policy in ["none", "mmff94", "uff", "mmff94_uff_fallback"] {
+            assert!(execution_options(&json!({"optimize": policy})).is_ok());
+        }
+        for args in [
+            json!({"prune_rms": 10.1}),
+            json!({"prune_rms": "bad"}),
+            json!({"add_hydrogens": null}),
+            json!({"optimize": null}),
+        ] {
+            assert!(execution_options(&args).is_err(), "{args}");
+        }
+    }
+}

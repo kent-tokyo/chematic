@@ -724,4 +724,40 @@ mod tests {
              materialize_implicit_h_for_chirality (post-refinement safety net), got {passes}/5"
         );
     }
+    #[test]
+    fn adjusted_embedding_handles_empty_and_single_atom_inputs() {
+        let params = EmbedParameters::default();
+        let empty = chematic_core::MoleculeBuilder::new().build();
+        let (coordinates, stats) =
+            embed_distance_geometry_v2_with_adjustments(&empty, &params, &[]).unwrap();
+        assert!(coordinates.points.is_empty());
+        assert_eq!(stats.attempts_used, 0);
+        let one = parse("[He]").unwrap();
+        let (coordinates, stats) =
+            embed_distance_geometry_v2_with_adjustments(&one, &params, &[]).unwrap();
+        assert_eq!(coordinates.points.len(), 1);
+        assert_eq!(coordinates.get(AtomIdx(0)), Point3::zero());
+        assert_eq!(stats.attempts_used, 1);
+    }
+    #[test]
+    fn contradictory_bond_and_stereo_bounds_are_rejected() {
+        let bonded = parse("CC").unwrap();
+        let lower = vec![vec![0.0, 2.0], vec![2.0, 0.0]];
+        let upper = vec![vec![0.0, 1.0], vec![1.0, 0.0]];
+        assert_eq!(
+            validate_bond_bounds(&bonded, &lower, &upper),
+            Err(EmbedFailureCause::BoundsConstructionFailed)
+        );
+        assert!(validate_bond_bounds(&bonded, &upper, &lower).is_ok());
+        let alkene = parse("F/C=C/F").unwrap();
+        let n = alkene.atom_count();
+        let mut lower = vec![vec![0.0; n]; n];
+        let mut upper = vec![vec![1000.0; n]; n];
+        lower[0][3] = 100.0;
+        lower[3][0] = 100.0;
+        assert_eq!(
+            apply_declared_ez_bounds(&alkene, &mut lower, &mut upper),
+            Err(EmbedFailureCause::BoundsConstructionFailed)
+        );
+    }
 }

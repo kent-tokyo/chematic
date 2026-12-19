@@ -8,6 +8,31 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.10] - 2026-12-19
+
+### Added
+
+- Python and WASM expose evaluated isotope masses and approximate isotope distributions, including labeled isotope envelopes.
+- Trajectory tools support additional DCD and TRR frame fields and GRO writing and conversion.
+- Conformer deduplication supports bounded symmetry search and independently validated witnesses.
+- WASM exposes point-charge potential grids.
+- Search ordered, manifest-verified fingerprint snapshot segments, with selection of individual segments and Python mapped-file support.
+- Filter elements by physical-property ranges and inspect electron counts through the supported bindings, CLI and MCP.
+- Trajectory readers support atom selection and mapping PDB selections to trajectory frames.
+- Checked MOL/SDF conversion can report unresolved input stereo before round-trip comparison.
+- The Playground adds isotope spectra, point-charge potential slices, conformer comparisons and trajectory playback.
+
+### Fixed
+
+- RDKit-compatible topological torsion fingerprints retain RDKit behavior for triangular rings.
+- XYZ to SDF conversion preserves zwitterion charges.
+- Preserve reaction roles in CDXML, wide atom maps in RXN, and unresolved 2D wedges in CDXML conversion.
+- Preserve bridgehead and spiro stereochemistry in SMILES output and trivalent phosphine stereo from 3D coordinates.
+- Correct selected MMFF94 parameters and bond-order handling, and count hydrogens consistently in EState descriptors.
+- The segmented-search benchmark runs on Windows, where peak RSS is unavailable from Python's resource module.
+- Trajectory conversion reports source metadata that cannot be represented in the output format.
+- WASM tests load their built packages explicitly, and conformer batch checks require generated conformers.
+
 ## [1.3.9] - 2026-12-18
 
 ### Fixed

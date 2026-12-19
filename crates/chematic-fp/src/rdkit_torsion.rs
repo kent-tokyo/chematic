@@ -7,13 +7,11 @@
 //! `AtomPairs.cpp`, `TopologicalTorsionGenerator.cpp`, `Atom.cpp`). The current
 //! fixed-corpus comparison uses RDKit 2026.09.1.
 //!
-//! Before the triangle closure correction (RDKit #9871), the CLI comparison was
+//! Against RDKit 2026.09.1's generator, the pinned CLI comparison is
 //! 4,072/4,072 exact on `stress-v1.smi`, 10,000/10,000 on the browser corpus,
 //! and 5,000/5,000 on `descriptor_census_corpus.smi`. These fixed-corpus
 //! results do not establish universal bit-exactness. A separate substituted
 //! cyclopropane stress set is in `validation/results/rdkit-torsion-triangle-parity-2026-10-25.json`.
-//! A triangle contributes one closure, encoded from its lowest atom invariant
-//! so renumbering the atoms cannot change the fingerprint.
 
 use chematic_core::{AtomIdx, BondOrder, Chirality, Molecule};
 use rustc_hash::FxHashMap;
@@ -566,16 +564,6 @@ pub(crate) fn orient_torsion_codes(codes: &mut [u32]) {
     }
 }
 
-/// Canonicalize a triangle closure across both rotations and reversals.
-/// Interior codes already carry a one-unit deduction; undo it before
-/// comparing each atom as a possible endpoint.
-pub(crate) fn orient_triangle_torsion_codes(codes: &mut [u32]) {
-    let mut invariants = [codes[0], codes[1].wrapping_add(1), codes[2].wrapping_add(1)];
-    invariants.sort_unstable();
-    let [start, middle, end] = invariants;
-    codes.copy_from_slice(&[start, middle.wrapping_sub(1), end.wrapping_sub(1), start]);
-}
-
 pub(crate) fn pack_torsion_codes(codes: &[u32], code_size: u32) -> u64 {
     codes
         .iter()
@@ -589,11 +577,7 @@ fn torsion_hash(endpoint_codes: &[u32], path: &[AtomIdx; 4]) -> u32 {
     let mut codes = path.map(|atom| endpoint_codes[atom.0 as usize]);
     codes[1] -= 1;
     codes[2] -= 1;
-    if path[0] == path[3] {
-        orient_triangle_torsion_codes(&mut codes);
-    } else {
-        orient_torsion_codes(&mut codes);
-    }
+    orient_torsion_codes(&mut codes);
     hash_vec(&codes)
 }
 
@@ -619,9 +603,7 @@ pub(crate) fn torsion_endpoint_code(atom_code: u32) -> u32 {
 /// scheme) and this function produce structurally different bit patterns
 /// even before considering the atom-code/hashing differences.
 ///
-/// Three-membered-ring closures use an atom-order-independent encoding
-/// (RDKit #9871). Recompute previously stored torsion fingerprints for
-/// molecules with three-membered rings before comparing across versions.
+/// Three-membered-ring closures are enumerated by [`visit_triangle_closures`].
 pub fn rdkit_torsion_fp(mol: &Molecule) -> BitVec2048 {
     chematic_smiles::with_rdkit_model_molecule(mol, rdkit_torsion_fp_impl)
 }
@@ -672,11 +654,7 @@ fn torsion_code_counts(mol: &Molecule, endpoint_code: impl Fn(AtomIdx) -> u32) -
         let mut codes = path.map(|atom| endpoint_codes[atom.0 as usize]);
         codes[1] = codes[1].wrapping_sub(1);
         codes[2] = codes[2].wrapping_sub(1);
-        if path[0] == path[3] {
-            orient_triangle_torsion_codes(&mut codes);
-        } else {
-            orient_torsion_codes(&mut codes);
-        }
+        orient_torsion_codes(&mut codes);
         let count = counts
             .entry(pack_torsion_codes(&codes, CODE_SIZE))
             .or_default();
@@ -962,32 +940,6 @@ mod tests {
     }
 
     #[test]
-    fn substituted_triangle_torsion_codes_are_invariant_to_atom_order() {
-        // RDKit #9871 gives different triangle closure codes to these
-        // two spellings of N-methylaziridine.
-        let first = mol("CN1CC1");
-        let second = mol("C1CN1C");
-        assert_eq!(
-            rdkit_torsion_sparse_counts(&first),
-            rdkit_torsion_sparse_counts(&second)
-        );
-        assert_eq!(
-            rdkit_legacy_torsion_counts(&first),
-            rdkit_legacy_torsion_counts(&second)
-        );
-        assert_eq!(
-            rdkit_torsion_counts(&first, 2048),
-            rdkit_torsion_counts(&second, 2048)
-        );
-        assert_eq!(rdkit_torsion_fp(&first), rdkit_torsion_fp(&second));
-        let config = crate::rdkit_torsion_config::RdkitTorsionConfig::default();
-        assert_eq!(
-            crate::rdkit_torsion_config::rdkit_torsion_config(&first, &config).unwrap(),
-            crate::rdkit_torsion_config::rdkit_torsion_config(&second, &config).unwrap()
-        );
-    }
-
-    #[test]
     fn triangle_closure_empty_for_larger_rings() {
         let m = mol("C1CCC1"); // 4-membered ring, no triangle
         assert!(triangle_closure_paths(&m).is_empty());
@@ -1010,15 +962,12 @@ mod tests {
     }
 
     #[test]
-    fn asymmetric_cyclopropane_keeps_open_path_codes_and_one_canonical_closure() {
-        // The five open codes still match RDKit 2026.09.1.
-        // For the closed path, the unsubstituted carbon has the lowest
-        // atom invariant and its code appears at both endpoints.
+    fn asymmetric_cyclopropane_sparse_counts_match_rdkit_2026_09_1() {
         let m = mol("FC1C(Cl)C1");
         assert_eq!(
             rdkit_torsion_sparse_counts(&m),
             vec![
-                (4437852705, 1),
+                (4572069922, 1),
                 (17188536354, 1),
                 (17188536865, 1),
                 (34368405538, 1),

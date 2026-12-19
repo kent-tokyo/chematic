@@ -243,3 +243,17 @@ fn first_stage_checks_dimension_and_skips_a_satisfied_start() {
     assert!(field.evaluate(&far).is_err());
     assert!(field.evaluate_first_stage(&far).is_err());
 }
+
+#[test]
+fn staged_optimizer_reports_evaluation_failure() {
+    let mut coordinates = vec![1.0, 2.0, 3.0];
+    let original = coordinates.clone();
+    let result = run_stage(&mut coordinates, 1e-4, 10, |_| {
+        Err(CombinedFieldError::NonFiniteSum)
+    });
+    assert!(matches!(
+        result,
+        Err(CombinedFieldError::OptimizationFailed)
+    ));
+    assert_eq!(coordinates, original);
+}

@@ -52,9 +52,9 @@ npm install @kent-tokyo/chematic
 
 自 1.3.5 起，只需要 SMILES、SMARTS、指纹、常用描述符和 2D SVG 的网页可以使用更小的 `@kent-tokyo/chematic-lite` 包（gzip 后约 0.75 MB，完整包为 4.8 MB，结果与完整包相同；[README](crates/chematic-wasm-lite/README.md)）。
 
-### v1.3.9 范围
+### v1.3.10 范围
 
-当前版本为 **v1.3.9**。参见[更新记录](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.9)和[发布验证](docs/reference/validation.md)。下一版本的变更见[未发布条目](CHANGELOG.md#unreleased)。
+当前版本为 **v1.3.10**。参见[更新记录](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.10)和[发布验证](docs/reference/validation.md)。下一版本的变更见[未发布条目](CHANGELOG.md#unreleased)。
 
 ## 分子搜索与分析
 

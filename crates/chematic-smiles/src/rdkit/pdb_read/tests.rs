@@ -488,3 +488,17 @@ fn numeric_symbol_geometry_and_residue_helpers_cover_boundaries() {
     };
     assert!(!is_bonded(&entry(0.0, 0.0), &entry(0.0, 6.0)));
 }
+
+#[test]
+fn unsanitized_pdb_conversion_rejects_unrepresentable_hydrogens_and_radicals() {
+    let mut mol = Mol::default();
+    let mut atom = Atom::new(6);
+    atom.num_explicit_hs = 1;
+    mol.add_atom(atom);
+    assert!(to_chematic(&mol, false).is_err());
+    mol.atoms[0].num_explicit_hs = 0;
+    mol.atoms[0].radicals = 1;
+    assert!(to_chematic(&mol, false).is_err());
+    mol.atoms[0].no_implicit = true;
+    assert!(to_chematic(&mol, false).is_ok());
+}

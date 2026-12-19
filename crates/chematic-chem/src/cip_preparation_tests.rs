@@ -263,3 +263,19 @@ fn accurate_fallback_skips_only_discarded_legacy_work() {
         }
     }
 }
+
+#[test]
+fn cip_helpers_preserve_empty_and_disconnected_cases() {
+    let mol = chematic_smiles::parse("C1CC1.C").unwrap();
+    assert!(bond_is_in_ring(&mol, AtomIdx(0), AtomIdx(1)));
+    assert!(!bond_is_in_ring(&mol, AtomIdx(0), AtomIdx(3)));
+    assert_eq!(rank_substituents(&mol, AtomIdx(0), &[]), Some(vec![]));
+    assert_eq!(
+        cip_unresolved_reason(chematic_cip::SkipReason::BudgetExceeded),
+        Some(CipUnresolvedReason::BudgetExceeded)
+    );
+    assert_eq!(
+        cip_unresolved_reason(chematic_cip::SkipReason::NotFourSubstituents),
+        None
+    );
+}

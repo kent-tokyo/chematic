@@ -219,3 +219,72 @@ fn checkpoint_identity_preserves_non_utf8_path_bytes() {
     let path = Path::new(std::ffi::OsStr::from_bytes(raw));
     assert_eq!(path_identity_bytes(path).unwrap(), raw);
 }
+
+#[test]
+fn checkpoint_rejects_inconsistent_counts_and_missing_outputs() {
+    let good = serde_json::json!({
+        "next_index": 2, "byte_offset": 10, "line": 2,
+        "totals": {"records": 2, "accepted": 1, "rejected": 1, "rejected_by_cause": {"parse": 1}},
+        "outputs": {"output": 0, "report": 0, "rejected": 0}
+    });
+    assert!(validate_checkpoint_progress(&good).is_ok());
+    let mut bad = good.clone();
+    bad["totals"]["rejected_by_cause"]["parse"] = 0.into();
+    assert!(
+        validate_checkpoint_progress(&bad)
+            .unwrap_err()
+            .contains("cause counts")
+    );
+    bad = good.clone();
+    bad["totals"]["rejected_by_cause"]["parse"] = "not a count".into();
+    assert!(
+        validate_checkpoint_progress(&bad)
+            .unwrap_err()
+            .contains("cause count")
+    );
+    let dir = tempfile::tempdir().unwrap();
+    let output = dir.path().join("out.sdf");
+    let output_name = output.to_str().unwrap();
+    let args = convert_args(&[
+        "--input-format",
+        "smi",
+        "--output-format",
+        "sdf",
+        "-o",
+        output_name,
+    ]);
+    assert!(
+        validate_resume_outputs(&args, &serde_json::json!({"outputs": {}}))
+            .unwrap_err()
+            .contains("missing")
+    );
+    assert!(validate_resume_outputs(&args, &good).is_err());
+    std::fs::write(&output, b"x").unwrap();
+    let mut oversized = good.clone();
+    oversized["outputs"]["output"] = 2.into();
+    assert!(
+        validate_resume_outputs(&args, &oversized)
+            .unwrap_err()
+            .contains("shorter")
+    );
+    assert!(validate_resume_outputs(&args, &good).is_ok());
+}
+
+#[test]
+fn checkpoint_rejects_unknown_policy_before_restoring_outputs() {
+    let dir = tempfile::tempdir().unwrap();
+    let checkpoint = dir.path().join("checkpoint.json");
+    let spec = chematic_mol::HubCheckSpec::from(chematic_mol::HubCheckOptions::from(
+        chematic_mol::HubCheckPolicy::Strict,
+    ));
+    let config = serde_json::json!({});
+    std::fs::write(
+        &checkpoint,
+        r#"{"schema":"chematic-convert-checked-checkpoint/1","policy":"unknown"}"#,
+    )
+    .unwrap();
+    let error = read_checkpoint(&checkpoint, spec, None, &config, &config).unwrap_err();
+    assert!(error.contains("unsupported checkpoint policy"));
+    std::fs::write(&checkpoint, b"{").unwrap();
+    assert!(read_checkpoint(&checkpoint, spec, None, &config, &config).is_err());
+}

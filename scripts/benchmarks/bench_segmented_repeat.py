@@ -8,13 +8,17 @@ logical row scale, not a diverse corpus or an FPSim2 comparison.
 import argparse
 import hashlib
 import json
-import resource
 import shutil
 import tempfile
 import time
 from pathlib import Path
 
 import chematic
+
+try:
+    import resource
+except ImportError:
+    resource = None
 
 
 def sha256(path):
@@ -113,8 +117,8 @@ def main():
                       "selected_segments": args.selected,
                       "searched_rows": args.segment_rows * (len(args.selected) if args.selected is not None else args.segments),
                       "same_file_repeated": True, "manifest_bound": args.bind_manifest, "results": results,
-                      "peak_rss_raw": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-                      "peak_rss_units": "bytes on macOS, KiB on Linux",
+                      "peak_rss_raw": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss if resource else None,
+                      "peak_rss_units": "bytes on macOS, KiB on Linux" if resource else None,
                       "min_free_before_copy": min(free_before_copy),
                       "page_cache": "not cleared"}))
 
