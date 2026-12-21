@@ -40,6 +40,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- The RDKit migration guides, Japanese cookbook, quickstart notebook and READMEs
+  direct InChI and InChIKey users to the standard APIs.
 - Reuse an exact fingerprint hit for low-threshold Top-1 searches instead of
   scanning the index again; tied hits retain original input order.
 - Skip unnecessary 3D stereo refinement for centres with identical simple

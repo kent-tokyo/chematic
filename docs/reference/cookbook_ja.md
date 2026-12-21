@@ -140,12 +140,14 @@ display(SVG(chematic.depict_grid([aspirin, ibuprofen], cols=2)))
 
 ## InChIを変換する
 
-```python
-print(aspirin.inchi)
-print(aspirin.inchikey)
+データベース照合や交換には、PyPIのwheelに含まれる標準版を使います。`inchi`と`inchikey`は標準ではない識別子を返します。保存済みの値がある場合は[InChI移行ガイド](inchi-migration.md)を参照してください。
 
-roundtrip = chematic.from_inchi(aspirin.inchi)
-assert roundtrip.smiles == aspirin.smiles
+```python
+print(aspirin.standard_inchi)
+print(aspirin.standard_inchikey)  # BSYNRYMUTXBXSQ-UHFFFAOYSA-N
+
+roundtrip = chematic.from_inchi(aspirin.standard_inchi)
+assert roundtrip.standard_inchikey == aspirin.standard_inchikey
 ```
 
 API全体は[Python API](language-bindings.md)、RDKitからの移行は[RDKit対応表](rdkit_cheatsheet.md)を参照してください。

@@ -56,10 +56,10 @@ The same operations in the three bindings. JavaScript names are the
 | RDKit Morgan r2, 2048 bits | `GetMorganGenerator(radius=2, fpSize=2048).GetFingerprint(m)` | `mol.rdkit_ecfp4_numpy()` | `chematic_fp::rdkit_morgan_ecfp4_bitvec(&mol)?` | `rdkit_ecfp4_bitvec(mol)` |
 | Threshold search over a library | `DataStructs.BulkTanimotoSimilarity` + filter | `PreparedFingerprintIndex.from_smiles(db, fp="rdkit_ecfp4").search_threshold(q, 0.7, k=n)` | `chematic_fp::PreparedFingerprintIndex::try_new(&mols, chematic_fp::FpType::RdkitEcfp4)?` then `try_search_threshold` | `new RdkitSearchIndex(dbJson).search_json_threshold_precise(q, 0.7, k)` (up to 1,024 rows per index) |
 | MCS with RDKit defaults | `rdFMCS.FindMCS(mols)` | `chematic.find_mcs_checked(mols)` | `chematic_smarts::find_mcs_rdkit_default_checked(&refs)` | `mcs_smiles_json_with_config(json, "{}")` |
-| InChI / InChIKey | `Chem.MolToInchi(m)`, `Chem.MolToInchiKey(m)` | `mol.inchi`, `mol.inchikey` | `chematic_inchi::inchi(&mol)`, `chematic_inchi::inchi_key(&inchi)` | `mol.to_inchi()`, `mol.to_inchikey()` |
+| InChI / InChIKey | `Chem.MolToInchi(m)`, `Chem.MolToInchiKey(m)` | `mol.standard_inchi`, `mol.standard_inchikey` | `chematic_inchi::standard_inchi(&mol)?`, `chematic_inchi::standard_inchi_key(&inchi)?` (`native-inchi`) | `mol.to_standard_inchi()`, `mol.to_standard_inchikey()` |
 
-The default `mol.inchi` is chematic's pure-Rust InChI, not Standard InChI;
-see the boundaries below.
+`mol.inchi` and `mol.inchikey` (and `to_inchi()` / `to_inchikey()`) are
+chematic's pure-Rust identifiers, not Standard InChI; see the boundaries below.
 
 ## API map
 
@@ -172,8 +172,9 @@ The reproducible CLI regression gate is
   with equal scores ordered by input index. Use a positive threshold if those
   rows should be excluded.
 - **InChI:** the default pure-Rust `mol.inchi`/`mol.inchikey` path is not
-  Standard InChI. `mol.standard_inchi`/`standard_inchikey` require the
-  optional `native-inchi` feature and its C library.
+  Standard InChI; do not use it for database lookup. The PyPI wheels include
+  `mol.standard_inchi`/`standard_inchikey`. Rust builds and source builds need
+  the optional `native-inchi` feature and a C compiler.
 - **3D:** `generate_3d`, `embed_pipeline_v2`, MMFF94 and related force-field
   paths remain Experimental. v1.0.40 adds a named fixed-seed RDKit-compatible
   ETKDGv3 path: the recorded Linux x86-64 source comparison matches all

@@ -64,7 +64,7 @@ npm install @kent-tokyo/chematic
 - 用与 RDKit 兼容的 ETKDGv3 生成 3D 构象，并用 MMFF94 或 UFF 优化。自 v1.3.5 起，也可使用 RDKit 的嵌入选项，如随机坐标起始（`useRandomCoords`）、失败原因统计（`trackFailures`）和超时。需要接近晶体结构的构象时，推荐使用 `pose_accuracy_conformers()` (= `compact_conformer_ensemble(10, dielectric="distance")`)（[推荐方法](docs/reference/checked-conformer-ensembles.md#recommended-for-pose-accuracy)）。
 - 为分子生成 IUPAC 风格的名称（实验性）。自 v1.3.5 起加入通用命名器，可命名更多类药结构（30 个常见分子中的 22 个，如阿司匹林和布洛芬）；以前会被误命名的结构（同位素、自由基等）现在会被拒绝。
 - 将分子和反应绘制为 SVG，用于网页和报告。
-- 使用 IUPAC 库计算标准 InChI 和 InChIKey（Rust、Python 和 WASM）。
+- 使用 IUPAC 库计算标准 InChI 和 InChIKey（Rust、Python 和 WASM）。数据库检索请使用标准 API；纯 Rust 的 `inchi` 和 `inchi_key` 生成的是非标准标识符。详见 [API 与迁移指南](docs/reference/inchi-migration.md)。
 - 从 mmCIF 读取蛋白质、核酸和配体复合物：基于 CCD 的配体提取、序列、生物组装体、接触、叠合、二硫键、金属配位和二级结构。1.3.5 新增：用统一的 API 选择原子、提取选区的局部环境（包括跨组装体副本），以及将选区写出为 mmCIF 或 PDB、将配体写出为 SDF 和 JSON（[结构生物学计划](ROADMAP.md#structural-biology-plan)）。
 - 从小分子晶体 CIF 构建完整且对称不重复的分子，也支持只给出空间群的 CIF（`cif_molecules` 及已与 gemmi、spglib 核对的空间群表，自 1.3.5 起；[晶体范围](docs/reference/crystal_scope.md)、[空间群](docs/reference/space-groups.md)）。BigSMILES 现在也能读写无规共聚物（[BigSMILES](docs/reference/bigsmiles.md)）。
 - 在使用数据之前先检查（自 1.3.5 起）：逐条检查 SDF 文件（`chematic validate`），对每种输出格式写出后读回核对（`chematic convert --checked`），按方面比较两个文件或分子（`chematic diff`），并解释 SMARTS 查询为何不匹配（[SMARTS 不匹配说明](docs/reference/smarts-explain.md)、[SDF 检查](docs/reference/sdf-validate.md)、[带检查的转换](docs/reference/checked-conversion.md)）。
