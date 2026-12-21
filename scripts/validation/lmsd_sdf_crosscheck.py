@@ -29,8 +29,9 @@ with zipfile.ZipFile(archive_path) as archive, archive.open("structures.sdf") as
             raise ValueError(f"duplicate LM_ID: {identifier}")
         found.add(identifier)
         try:
-            key = Chem.MolToInchiKey(molecule)
-            result = {"id": identifier, "sdf_key": key, "lmsd_key": wanted[identifier]["lmsd_key"]}
+            inchi = Chem.MolToInchi(molecule)
+            key = Chem.InchiToInchiKey(inchi)
+            result = {"id": identifier, "sdf_key": key, "lmsd_key": wanted[identifier]["lmsd_key"], "sdf_inchi": inchi, "lmsd_inchi": molecule.GetProp("INCHI") if molecule.HasProp("INCHI") else None}
             counts["matches" if key == result["lmsd_key"] else "mismatches"] += 1
         except Exception as exc:
             result = {"id": identifier, "error": f"{type(exc).__name__}: {exc}"}
