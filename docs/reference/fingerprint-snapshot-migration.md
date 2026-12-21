@@ -364,6 +364,23 @@ can use temporary memory proportional to that metadata; `max_metadata_bytes`
 remains in force.
 The private temporary copy requires enough disk for the largest segment and
 is made and verified on **every search**; this is not a direct zero-copy mmap.
+For several queries over the same dataset, `search_many` verifies and copies
+each selected segment once per batch:
+
+```python
+results = scanner.search_many([first_fingerprint, second_fingerprint],
+                              threshold=0.7, limit=10)
+```
+
+Results retain query order and the same per-query ranking as `search`. The
+batch accepts 1–1,024 packed fingerprints and caps `len(queries) * limit` at
+one million heap entries, in addition to the output lists, query data and the
+private segment copy. A segment failure raises without returning partial
+results. `selected_segments` has the same manifest requirement as `search`.
+Files must remain a consistent dataset generation; a caller-trusted manifest
+binds their bytes but is not a signature or atomic filesystem snapshot. A
+small synthetic warm-cache comparison and its limits are recorded in
+[`benchmarks/2026-12-22-segmented-batch`](../../benchmarks/2026-12-22-segmented-batch/README.md).
 By default, the supplied order and set of files are not bound together. To
 bind each ordered segment to its exact verified bytes, build a manifest while
 the dataset is frozen and keep that manifest in trusted storage:

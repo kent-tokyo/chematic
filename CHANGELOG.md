@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `SegmentedMappedSnapshot.search_many` amortizes verified temporary copies
+  across a bounded batch of fingerprint queries.
 - The parallel SDF batch iterator supports context-managed cleanup on early
   exit or exceptions.
 - Python snapshot loading accepts `verify_smiles=True` to validate and cache

@@ -5,6 +5,7 @@ an experimental integration helper, not a persistent authenticated manifest.
 """
 
 import heapq
+import itertools
 import hmac
 import math
 import os
@@ -120,15 +121,7 @@ class SegmentedMappedSnapshot:
             raise ValueError("threshold must be finite and between 0 and 1")
         if type(limit) is not int or limit < 0:
             raise ValueError("limit must be a nonnegative integer")
-        selected = None
-        if selected_segments is not None:
-            if self._expected is None:
-                raise ValueError("segment selection requires a bound manifest")
-            selected = list(selected_segments)
-            if (not selected or any(type(i) is not int or i < 0 or i >= len(self._segments) for i in selected)
-                    or any(a >= b for a, b in zip(selected, selected[1:]))):
-                raise ValueError("selected segments must be strictly increasing valid indexes")
-            selected = set(selected)
+        selected = self._selected_segments(selected_segments)
         heap = []
         base = 0
         for index, (path, rows) in enumerate(self._segments):
@@ -147,3 +140,58 @@ class SegmentedMappedSnapshot:
                         heapq.heapreplace(heap, item)
             base += rows
         return [(-neg_id, score) for score, neg_id in sorted(heap, reverse=True)]
+
+
+    def _selected_segments(self, selected_segments):
+        if selected_segments is None:
+            return None
+        if self._expected is None:
+            raise ValueError("segment selection requires a bound manifest")
+        selected = list(itertools.islice(iter(selected_segments), len(self._segments) + 1))
+        if (not selected or any(type(i) is not int or i < 0 or i >= len(self._segments) for i in selected)
+                or any(a >= b for a, b in zip(selected, selected[1:]))):
+            raise ValueError("selected segments must be strictly increasing valid indexes")
+        return set(selected)
+
+    def search_many(self, queries, *, threshold=0.7, limit=10, selected_segments=None):
+        """Search up to 1024 fingerprints while verifying each segment once.
+
+        Return one ordered result list per query. A batch may retain at most
+        one million heap entries (``len(queries) * limit``), in addition to
+        query data, output lists, and one private segment copy. No partial results are returned on error.
+        Dataset generation is bound only when a trusted manifest is supplied.
+        """
+        if isinstance(queries, (bytes, bytearray, str)):
+            raise ValueError("queries must be an iterable of packed fingerprints")
+        queries = list(itertools.islice(iter(queries), 1025))
+        if not 1 <= len(queries) <= 1024:
+            raise ValueError("queries must contain between 1 and 1024 fingerprints")
+        if any(not isinstance(query, bytes) or len(query) != 256 for query in queries):
+            raise ValueError("each query must be 256 packed fingerprint bytes")
+        if not math.isfinite(threshold) or not 0 <= threshold <= 1:
+            raise ValueError("threshold must be finite and between 0 and 1")
+        if type(limit) is not int or limit < 0:
+            raise ValueError("limit must be a nonnegative integer")
+        if len(queries) * limit > 1_000_000:
+            raise ValueError("batch exceeds the one-million-hit limit")
+        selected = self._selected_segments(selected_segments)
+        heaps = [[] for _ in queries]
+        base = 0
+        for index, (path, rows) in enumerate(self._segments):
+            if selected is not None and index not in selected:
+                base += rows
+                continue
+            with MappedSnapshot(path, version=self._version, profile=self._profile,
+                                max_entries=rows, max_metadata_bytes=self._max_metadata_bytes,
+                                _verify_input_rows=True) as mapped:
+                self._validate_segment(index, rows, mapped)
+                for query, heap in zip(queries, heaps):
+                    for local_id, score in mapped.search(query, threshold=threshold, limit=limit):
+                        item = (score, -(base + local_id))
+                        if len(heap) < limit:
+                            heapq.heappush(heap, item)
+                        elif item > heap[0]:
+                            heapq.heapreplace(heap, item)
+            base += rows
+        return [[(-neg_id, score) for score, neg_id in sorted(heap, reverse=True)]
+                for heap in heaps]
