@@ -309,30 +309,13 @@ fn reject_declared_axial_stereo(mol: &Molecule) -> Result<(), InchiError> {
     Ok(())
 }
 
-/// Shared worker behind [`standard_inchi`] and [`standard_inchi_no_stereo`].
-/// `options` is either null (default: full stereo) or a NUL-terminated
-/// options string understood by the InChI C library's option parser.
-fn generate_standard_inchi(
+/// Convert the input graph, falling back to RDKit-model bond orders only
+/// when the original aromatic bonds cannot be kekulized.
+fn inchi_input_atoms(
     mol: &Molecule,
-    options: *const c_char,
-    positions: Option<&[[f64; 3]]>,
-) -> Result<String, InchiError> {
-    if options.is_null()
-        && mol
-            .atoms()
-            .any(|(idx, _)| mol.is_allene_stereo(idx) && convert::allene_stereo(mol, idx).is_none())
-    {
-        return Err(InchiError::InvalidInput(
-            "standard InChI generation does not support this declared allene/cumulene axial stereo"
-                .into(),
-        ));
-    }
-    let cleaned = convert::rdkit_halogen_oxo_cleanup(mol);
-    let mol = cleaned.as_ref().unwrap_or(mol);
-    let reverted = convert::rdkit_reverse_cleanup(mol);
-    let mol = reverted.as_ref().unwrap_or(mol);
-    let (mut atoms, mut stereo) = match convert::mol_to_inchi_atoms(mol) {
-        Ok(result) => result,
+) -> Result<(Vec<ffi::InchiAtom>, Vec<ffi::InchiStereo0D>), InchiError> {
+    match convert::mol_to_inchi_atoms(mol) {
+        Ok(result) => Ok(result),
         Err(ConvertError::KekulizationFailed(msg)) => {
             // Only attempt recovery after the ordinary path refused the graph.
             // The model can normalize or discard information; accept it only
@@ -361,9 +344,34 @@ fn generate_standard_inchi(
                 let restored = chematic_core::apply_kekule(mol, &bonds);
                 convert::mol_to_inchi_atoms(&restored).ok()
             })
-            .ok_or(InchiError::KekulizationFailed(msg))?
+            .ok_or(InchiError::KekulizationFailed(msg))
         }
-    };
+    }
+}
+
+/// Shared worker behind [`standard_inchi`] and [`standard_inchi_no_stereo`].
+/// `options` is either null (default: full stereo) or a NUL-terminated
+/// options string understood by the InChI C library's option parser.
+fn generate_standard_inchi(
+    mol: &Molecule,
+    options: *const c_char,
+    positions: Option<&[[f64; 3]]>,
+) -> Result<String, InchiError> {
+    if options.is_null()
+        && mol
+            .atoms()
+            .any(|(idx, _)| mol.is_allene_stereo(idx) && convert::allene_stereo(mol, idx).is_none())
+    {
+        return Err(InchiError::InvalidInput(
+            "standard InChI generation does not support this declared allene/cumulene axial stereo"
+                .into(),
+        ));
+    }
+    let cleaned = convert::rdkit_halogen_oxo_cleanup(mol);
+    let mol = cleaned.as_ref().unwrap_or(mol);
+    let reverted = convert::rdkit_reverse_cleanup(mol);
+    let mol = reverted.as_ref().unwrap_or(mol);
+    let (mut atoms, mut stereo) = inchi_input_atoms(mol)?;
     // The first `atom_count` InChI atoms are the graph atoms in index order.
     if let Some(p) = positions.filter(|p| p.len() == mol.atom_count()) {
         for (a, q) in atoms.iter_mut().zip(p) {
