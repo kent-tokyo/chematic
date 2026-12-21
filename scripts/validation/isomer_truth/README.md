@@ -23,6 +23,11 @@ uses the installed chematic package to report selected original/permuted
 3D MOL→SMILES and MOL→CDXML cases as JSON lines. `--ids VS249 VS254` limits
 the selection. The suite loader verifies all three source-file hashes before
 grading; an unavailable generated input is reported as `excluded_input`.
+Pass `--all-paths` to grade all 12 paths in `runner.PATHS` for each atom
+order. For bounded batch comparisons, run each ID in a separate process with
+an external timeout and retain partial output: a missing row after timeout is
+not a success. One such comparison is recorded in
+`validation/results/2026-12-22-cipvs-seven/`.
 
 On the 1.3.9 follow-up branch, the original VS249 drawing now grades correct
 for both MOL→SMILES and MOL→CDXML. When fresh wedge selection cannot express

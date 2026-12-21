@@ -12,12 +12,34 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import bounded_cipvs_3d
 import compare_cipvs_3d
+import probe_cipvs
 import runner
 import sample_cipvs_3d
 from referee import cipvs
 
 
 class BoundedCipvsTests(unittest.TestCase):
+    def test_probe_full_matrix_keeps_the_default_narrow_mode(self):
+        class Truth:
+            coords = []
+
+        class Adapter:
+            version = "test"
+
+        for extra, expected in (([], 4), (["--all-paths"], 24)):
+            output = io.StringIO()
+            args = ["probe", "unused", "--ids", "VS001", *extra]
+            with (patch.object(sys, "argv", args),
+                  patch.object(probe_cipvs.cipvs, "load", return_value=[("VS001", Truth(), {})]),
+                  patch.object(probe_cipvs.adapters, "ChematicAdapter", return_value=Adapter()),
+                  patch.object(probe_cipvs.runner, "make_inputs", return_value=({"orig": {}, "perm": {}}, [])),
+                  patch.object(probe_cipvs.runner, "grade_path", return_value={"outcome": "correct"}),
+                  contextlib.redirect_stdout(output)):
+                probe_cipvs.main()
+            rows = [json.loads(line) for line in output.getvalue().splitlines()]
+            self.assertEqual(len(rows), expected)
+            self.assertEqual(len({(row["order"], row["path"]) for row in rows}), expected)
+
     def test_conversion_timeouts_are_not_reported_as_failures(self):
         class Adapter:
             def __init__(self, error):

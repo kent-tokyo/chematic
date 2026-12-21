@@ -21,6 +21,8 @@ def main():
     parser.add_argument("--ids", nargs="+", default=[
         "VS191", "VS229", "VS245", "VS249", "VS254", "VS272", "VS293",
     ])
+    parser.add_argument("--all-paths", action="store_true",
+                        help="grade all 12 reference conversion paths, not only the two default paths")
     args = parser.parse_args()
     wanted = set(args.ids)
     found = set()
@@ -30,16 +32,17 @@ def main():
             continue
         found.add(name)
         if truth is None:
-            print(json.dumps({"id": name, "outcome": "excluded", "reason": info["excluded"]}))
+            print(json.dumps({"id": name, "outcome": "excluded", "reason": info["excluded"]}), flush=True)
             if found == wanted:
                 break
             continue
         inputs, notes = runner.make_inputs(name, truth, truth.coords)
         for order, variants in inputs.items():
-            for src, dst in (("mol3d", "smi"), ("mol", "cdxml")):
+            paths = runner.PATHS if args.all_paths else (("mol3d", "smi"), ("mol", "cdxml"))
+            for src, dst in paths:
                 result = runner.grade_path(adapter, truth, variants, src, dst)
                 print(json.dumps({"id": name, "order": order, "path": f"{src}->{dst}",
-                                  "version": adapter.version, "notes": notes, **result}))
+                                  "version": adapter.version, "notes": notes, **result}), flush=True)
         if found == wanted:
             break
     if missing := wanted - found:

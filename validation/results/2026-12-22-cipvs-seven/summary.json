@@ -1,0 +1,68 @@
+{
+  "release": "GitHub Actions v1.3.10 macOS arm64 CPython 3.13 wheel",
+  "release_sha256": "df9a373201f4990ea7d5d430cd884c0dccd654122ed14b01a768faa774e56cd2",
+  "candidate_commit": "ee44590da9bd3e9f43679f13a2c21374f24fc706",
+  "candidate_build": "local debug macOS arm64 CPython 3.13 wheel",
+  "candidate_sha256": "6dc3c85a35ae2e346c49898aa289f95d4a2a7c4dcd8b2f1cb93f95bc8c42b93f",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.6",
+  "conditions": 168,
+  "transitions": {
+    "correct -> correct": 84,
+    "excluded_input -> excluded_input": 29,
+    "stereo_loss -> stereo_loss": 55
+  },
+  "candidate_stereo_loss_by_path": {
+    "cdxml->mol": 7,
+    "cdxml->smi": 6,
+    "mol->mol3": 3,
+    "mol->smi": 6,
+    "mol3->mol": 3,
+    "mol3->smi": 6,
+    "smi->cdxml": 8,
+    "smi->mol": 8,
+    "smi->mol3": 8
+  },
+  "candidate_excluded_by_path": {
+    "cdxml->mol": 5,
+    "cdxml->smi": 5,
+    "mol->cdxml": 3,
+    "mol->mol3": 3,
+    "mol->smi": 3,
+    "mol3->mol": 5,
+    "mol3->smi": 5
+  },
+  "molecules": {
+    "VS138": {
+      "correct": 18,
+      "stereo_loss": 6
+    },
+    "VS191": {
+      "correct": 16,
+      "stereo_loss": 8
+    },
+    "VS249": {
+      "correct": 8,
+      "stereo_loss": 9,
+      "excluded_input": 7
+    },
+    "VS254": {
+      "correct": 12,
+      "stereo_loss": 12
+    },
+    "VS270": {
+      "correct": 7,
+      "stereo_loss": 6,
+      "excluded_input": 11
+    },
+    "VS275": {
+      "correct": 7,
+      "stereo_loss": 6,
+      "excluded_input": 11
+    },
+    "VS293": {
+      "correct": 16,
+      "stereo_loss": 8
+    }
+  }
+}
