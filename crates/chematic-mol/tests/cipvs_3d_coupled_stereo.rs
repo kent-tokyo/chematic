@@ -120,3 +120,16 @@ fn symmetric_cages_and_spiro_rings_preserve_graded_baseline() {
         assert_eq!(canonical_smiles(&mol), expected, "ring-control-{number}");
     }
 }
+
+#[test]
+fn unresolved_cage_candidates_do_not_gain_false_stereo() {
+    // This PDB-derived ligand has two tentative ring centres that accurate
+    // CIP does not resolve. Retain the other stereocentres while abstaining
+    // on these candidates, even if their ranking requires deeper symmetry.
+    let input = std::fs::read_to_string(format!("{DIR}hard-symmetry-11gv.mol")).unwrap();
+    let (mol, _) = parse_mol(&input).unwrap();
+    assert_eq!(
+        canonical_smiles(&mol),
+        "N1(C)C(C=CN=C1NC5=NNC(=C5)[C@H]4CC[C@H](C4)OC(=O)NC23CC(C3)C2)=O"
+    );
+}

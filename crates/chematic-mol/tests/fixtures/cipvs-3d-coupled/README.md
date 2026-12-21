@@ -26,3 +26,9 @@ stereo-free source SMILES. Their graded baseline spellings are retained in
 `ring-controls.tsv` to detect changes. One baseline spelling contains
 redundant tetrahedral marks that the referee classifies as non-stereogenic;
 this check does not claim the writer suppresses all such marks.
+
+`hard-symmetry-11gv.mol` is extracted from the repository's
+`pdb-recent-ligands-2026h2-v1.sdf` as `11GV_A1DEQ`. The independent isomer
+referee classified its baseline and candidate outputs as correct. It exercises
+unresolved provisional cage centres in a molecule with other real stereo;
+its input corpus was available during development and is not a holdout.
