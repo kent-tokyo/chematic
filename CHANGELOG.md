@@ -17,6 +17,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Published-wheel verification distinguishes connection failures from a
+  missing PyPI distribution even when `PIP_RETRIES=0`.
 - Crates.io retry reconciliation stops when any registry observation is
   unavailable, instead of treating a later 404 as conclusive absence.
 

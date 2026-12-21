@@ -44,6 +44,8 @@ class DownloadTest(unittest.TestCase):
         command = retry.args[0]
         self.assertIn("--only-binary=:all:", command)
         self.assertIn("--no-cache-dir", command)
+        self.assertEqual(command[command.index("--retries") + 1], "1")
+        self.assertEqual(command[command.index("--timeout") + 1], "10")
         self.assertEqual(command[-3:], ["--dest", "artifact", "chematic==1.3.7"])
 
     def test_sdist_retries_without_falling_back_to_a_wheel(self):
@@ -60,6 +62,8 @@ class DownloadTest(unittest.TestCase):
         for output in (
             "Could not fetch URL https://pypi.org/simple/chematic/: TLS verification failed\n"
             + MISSING,
+            "WARNING: Retrying (Retry(total=0)) after connection broken by "
+            "NameResolutionError: DNS failed\n" + MISSING,
             "ERROR: Preparing metadata did not run successfully.\n",
         ):
             with self.subTest(output=output):

@@ -63,7 +63,9 @@ repair a provenance mismatch in an immutable release.
 
 The published-wheel jobs download their exact wheel or source distribution using
 [`download_pypi_artifact.py`](download_pypi_artifact.py). On a no-matching-distribution
-response, they retry the download for up to five minutes. The verification
+response, they retry the download for up to five minutes. Pip uses one bounded
+connection retry even if `PIP_RETRIES=0`, so DNS or connection failures are
+reported instead of being mistaken for a missing artifact. The verification
 installs the file already downloaded for that runner. If the index remains
 stale, confirm the required file is visible and rerun only failed verification
 jobs. Other install and chemistry failures still fail their job. The

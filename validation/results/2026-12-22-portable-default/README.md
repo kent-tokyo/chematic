@@ -34,3 +34,14 @@ The related 138 Python tests cover index round trips, explicit legacy format,
 portable and deduplicated envelopes, corruption, mapped and segmented search,
 process restart and RDKit parity. Portable SMILES are checked lazily, as
 covered by the default-format corruption test.
+
+A subsequent check used the macOS arm64 CPython 3.13 wheel downloaded from
+the successful tagged GitHub Actions release run `50459323068`, artifact
+`wheels-macos-aarch64-py3.13`. Its SHA-256 was
+`df9a373201f4990ea7d5d430cd884c0dccd654122ed14b01a768faa774e56cd2`.
+It loaded the same 14 indexes and matched the same 70 search results. The
+existing channel record states that the PyPI downloads matched their registry
+hashes at an earlier verification time; it does not record the individual
+hash needed to establish that this artifact is byte-identical. PyPI was
+unreachable during this subsequent check, so this is a release-workflow
+artifact comparison, not a fresh PyPI download or registry-hash verification.
