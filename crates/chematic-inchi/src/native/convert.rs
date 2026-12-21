@@ -284,39 +284,8 @@ pub(super) fn allene_stereo(mol: &Molecule, center: AtomIdx) -> Option<([AtomIdx
     Some(([x, a, b, y], if even { 2 } else { 1 }))
 }
 
-/// Convert a `Molecule` into the atom + stereo lists required by the IUPAC InChI C API.
-///
-/// Aromatic bonds are Kekulized first. Tetrahedral stereo is derived from CIP R/S codes:
-/// neighbors are sorted by decreasing CIP priority, then CIP R → EVEN parity, S → ODD.
-/// Chiral centres with bracket-H (e.g. `[C@H]`) get an explicit H atom appended to the
-/// atom list so the Stereo0D neighbor array can reference it by index.
-pub fn mol_to_inchi_atoms(
-    mol: &Molecule,
-) -> Result<(Vec<InchiAtom>, Vec<InchiStereo0D>), ConvertError> {
-    // RDKit's SMILES sanitization removes non-stereogenic tetrahedral tags
-    // before MolToInchi. Preserve the declared tags when its model cannot
-    // represent the input or cannot retain the original atom indices.
-    let legacy_tags = mol
-        .atoms()
-        .any(|(_, atom)| atom.chirality.is_tetrahedral())
-        .then(|| chematic_smiles::rdkit_legacy_stereo(mol))
-        .and_then(Result::ok)
-        .map(|stereo| stereo.atom_tagged);
-    // Kekulize aromatic bonds.
-    let kekulized_mol;
-    let mol = if mol.bonds().any(|(_, b)| b.order == BondOrder::Aromatic) {
-        match kekulize(mol) {
-            Ok(kekule) => {
-                kekulized_mol = apply_kekule(mol, &kekule);
-                &kekulized_mol
-            }
-            Err(e) => return Err(ConvertError::KekulizationFailed(e.to_string())),
-        }
-    } else {
-        mol
-    };
-
-    // --- Phase 1: map heavy atoms to 0-based InChI indices -------------------
+/// Phase 1: every graph atom in order, and its 0-based InChI index.
+fn inchi_atom_order(mol: &Molecule) -> (Vec<AtomIdx>, HashMap<AtomIdx, i16>) {
     let mut heavy_order: Vec<AtomIdx> = Vec::new();
     let mut inchi_idx: HashMap<AtomIdx, i16> = HashMap::new();
 
@@ -330,27 +299,34 @@ pub fn mol_to_inchi_atoms(
         inchi_idx.insert(aidx, idx);
         heavy_order.push(aidx);
     }
+    (heavy_order, inchi_idx)
+}
 
-    // --- Phase 2: gather stereo info & find centres that need explicit H -----
-    // tetrahedral_stereo_neighbors returns CIP code + 4 neighbors sorted by
-    // DECREASING CIP priority. AtomIdx(u32::MAX) is the virtual-H sentinel
-    // (bracket-H, e.g. `[C@H]`); a real graph H atom (e.g. `[C@](Br)(Cl)(F)[H]`
-    // or an isotope thereof) shows up here as its own real AtomIdx instead,
-    // since chematic-chem's stereo_neighbors reads it straight out of the
-    // molecule graph. Either way, H is never in `heavy_order`/`inchi_idx`
-    // (Phase 1 deliberately excludes it), so neither can be referenced by
-    // Stereo0D without a manufactured stand-in atom (Phase 4).
-    //
-    // stereo_data: (center_aidx, CipCode, [p4, p3, p2, p1])
-    // stereo_h: (center_aidx, InChI index of the manufactured H atom, its source)
+/// `(center, parity, neighbors)` of each tetrahedral centre.
+type TetrahedralCentres = Vec<(AtomIdx, i8, [AtomIdx; 4])>;
+
+/// Phase 2: gather stereo info & find centres that need explicit H.
+/// tetrahedral_stereo_neighbors returns CIP code + 4 neighbors sorted by
+/// DECREASING CIP priority. AtomIdx(u32::MAX) is the virtual-H sentinel
+/// (bracket-H, e.g. `[C@H]`); a real graph H atom (e.g. `[C@](Br)(Cl)(F)[H]`
+/// or an isotope thereof) shows up here as its own real AtomIdx instead,
+/// since chematic-chem's stereo_neighbors reads it straight out of the
+/// molecule graph. Either way, H is never in `heavy_order`/`inchi_idx`
+/// (Phase 1 deliberately excludes it), so neither can be referenced by
+/// Stereo0D without a manufactured stand-in atom (Phase 4).
+///
+/// stereo_data: (center_aidx, CipCode, [p4, p3, p2, p1])
+/// stereo_h: (center_aidx, InChI index of the manufactured H atom, its source)
+fn tetrahedral_centres(
+    mol: &Molecule,
+    heavy_order: &[AtomIdx],
+    legacy_tags: Option<&[bool]>,
+) -> (TetrahedralCentres, Vec<(AtomIdx, i16)>) {
     let mut stereo_data: Vec<(AtomIdx, i8, [AtomIdx; 4])> = Vec::new();
     let mut stereo_h: Vec<(AtomIdx, i16)> = Vec::new(); // ordered by heavy_order
 
-    for &aidx in &heavy_order {
-        if legacy_tags
-            .as_ref()
-            .is_some_and(|tags| !tags[aidx.0 as usize])
-        {
+    for &aidx in heavy_order {
+        if legacy_tags.is_some_and(|tags| !tags[aidx.0 as usize]) {
             continue;
         }
         // The parity comes from the SMILES itself wherever the parser kept the
@@ -373,86 +349,92 @@ pub fn mol_to_inchi_atoms(
         }
         stereo_data.push((aidx, parity, sorted_nbrs));
     }
+    (stereo_data, stereo_h)
+}
 
-    let h_idx_for: HashMap<AtomIdx, i16> = stereo_h.iter().copied().collect();
+/// Phase 3: the InchiAtom of one graph atom.
+fn graph_atom(
+    mol: &Molecule,
+    aidx: AtomIdx,
+    inchi_idx: &HashMap<AtomIdx, i16>,
+    h_idx_for: &HashMap<AtomIdx, i16>,
+) -> InchiAtom {
+    let atom = mol.atom(aidx);
+    let mut ca = InchiAtom::default();
 
-    // --- Phase 3: build InchiAtom list (heavy atoms) -------------------------
-    let mut c_atoms: Vec<InchiAtom> = Vec::with_capacity(heavy_order.len() + stereo_h.len());
+    for (i, b) in atom.element.symbol().bytes().enumerate().take(5) {
+        ca.elname[i] = b as c_char;
+    }
 
-    for &aidx in &heavy_order {
-        let atom = mol.atom(aidx);
-        let mut ca = InchiAtom::default();
-
-        for (i, b) in atom.element.symbol().bytes().enumerate().take(5) {
-            ca.elname[i] = b as c_char;
+    // Half-adjacency bonds (only list j when j < self).
+    let self_ni = inchi_idx[&aidx];
+    let mut nb = 0i16;
+    for (neigh_idx, bond_idx) in mol.neighbors(aidx) {
+        let ni = inchi_idx[&neigh_idx];
+        if ni >= self_ni || nb as usize >= MAXVAL {
+            continue;
         }
-
-        // Half-adjacency bonds (only list j when j < self).
-        let self_ni = inchi_idx[&aidx];
-        let mut nb = 0i16;
-        for (neigh_idx, bond_idx) in mol.neighbors(aidx) {
-            let ni = inchi_idx[&neigh_idx];
-            if ni >= self_ni || nb as usize >= MAXVAL {
-                continue;
-            }
-            ca.neighbor[nb as usize] = ni;
-            ca.bond_type[nb as usize] = match mol.bond(bond_idx).order {
-                BondOrder::Single | BondOrder::Up | BondOrder::Down | BondOrder::Dative => 1,
-                BondOrder::Double => 2,
-                BondOrder::Triple => 3,
-                BondOrder::Aromatic => 4,
-                _ => 1,
-            };
-            nb += 1;
-        }
-        ca.num_bonds = nb;
-
-        // Graph hydrogens are atoms of their own; only implicit ones (never
-        // isotopic) are counted here, as RDKit counts them.
-        let implicit_h = mol.implicit_hydrogen_count(aidx);
-        let plain = if rdkit_library_adds_hydrogens(mol, aidx, implicit_h) {
-            -1
-        } else {
-            implicit_h as i8
+        ca.neighbor[nb as usize] = ni;
+        ca.bond_type[nb as usize] = match mol.bond(bond_idx).order {
+            BondOrder::Single | BondOrder::Up | BondOrder::Down | BondOrder::Dative => 1,
+            BondOrder::Double => 2,
+            BondOrder::Triple => 3,
+            BondOrder::Aromatic => 4,
+            _ => 1,
         };
-        // A bracket hydrogen passed as a stereo atom is not counted twice.
-        ca.num_iso_h = [
-            plain - i8::from(plain > 0 && h_idx_for.contains_key(&aidx)),
-            0,
-            0,
-            0,
-        ];
-
-        // As in RDKit, mass number zero denotes an unspecified isotope.
-        if let Some(mass) = atom.isotope.filter(|&mass| mass != 0) {
-            ca.isotopic_mass = rdkit_isotopic_mass(atom.element, mass);
-        }
-        ca.charge = atom.charge;
-
-        c_atoms.push(ca);
+        nb += 1;
     }
+    ca.num_bonds = nb;
 
-    // --- Phase 4: add explicit H atoms in the same order as stereo_h ---------
-    // Iterate in stereo_h order (which matches heavy_order) to guarantee indices.
-    for &(center_aidx, h_inchi_idx) in &stereo_h {
-        debug_assert_eq!(h_inchi_idx as usize, c_atoms.len());
-        let center_inchi = *inchi_idx.get(&center_aidx).unwrap();
-        let mut h_atom = InchiAtom::default();
-        h_atom.elname[0] = b'H' as c_char;
-        // List bond H→center (half-adjacency: H has higher index, so lists the lower).
-        h_atom.num_bonds = 1;
-        h_atom.neighbor[0] = center_inchi;
-        h_atom.bond_type[0] = 1;
-        c_atoms.push(h_atom);
+    // Graph hydrogens are atoms of their own; only implicit ones (never
+    // isotopic) are counted here, as RDKit counts them.
+    let implicit_h = mol.implicit_hydrogen_count(aidx);
+    let plain = if rdkit_library_adds_hydrogens(mol, aidx, implicit_h) {
+        -1
+    } else {
+        implicit_h as i8
+    };
+    // A bracket hydrogen passed as a stereo atom is not counted twice.
+    ca.num_iso_h = [
+        plain - i8::from(plain > 0 && h_idx_for.contains_key(&aidx)),
+        0,
+        0,
+        0,
+    ];
+
+    // As in RDKit, mass number zero denotes an unspecified isotope.
+    if let Some(mass) = atom.isotope.filter(|&mass| mass != 0) {
+        ca.isotopic_mass = rdkit_isotopic_mass(atom.element, mass);
     }
+    ca.charge = atom.charge;
+    ca
+}
 
-    // --- Phase 5: build Stereo0D descriptors (tetrahedral) -------------------
-    //
-    // CIP R (CW from lowest priority = neighbor[3]) → EVEN (2)
-    // CIP S (CCW from lowest priority) → ODD (1)
+/// An explicit H atom bonded to `center_inchi`. H has the higher index, so it
+/// lists the bond (half-adjacency).
+fn manufactured_hydrogen(center_inchi: i16) -> InchiAtom {
+    let mut h_atom = InchiAtom::default();
+    h_atom.elname[0] = b'H' as c_char;
+    h_atom.num_bonds = 1;
+    h_atom.neighbor[0] = center_inchi;
+    h_atom.bond_type[0] = 1;
+    h_atom
+}
+
+/// Phase 5: build Stereo0D descriptors (tetrahedral).
+///
+/// CIP R (CW from lowest priority = neighbor[3]) → EVEN (2)
+/// CIP S (CCW from lowest priority) → ODD (1)
+fn centre_stereo(
+    mol: &Molecule,
+    heavy_order: &[AtomIdx],
+    inchi_idx: &HashMap<AtomIdx, i16>,
+    h_idx_for: &HashMap<AtomIdx, i16>,
+    stereo_data: &[(AtomIdx, i8, [AtomIdx; 4])],
+) -> Vec<InchiStereo0D> {
     let mut stereo: Vec<InchiStereo0D> = Vec::new();
 
-    for (center_aidx, parity, sorted_nbrs) in &stereo_data {
+    for (center_aidx, parity, sorted_nbrs) in stereo_data {
         let center_ni = inchi_idx[center_aidx];
         // The bracket-H sentinel routes through its manufactured atom from
         // Phase 4; every graph atom has its own index.
@@ -471,7 +453,7 @@ pub fn mol_to_inchi_atoms(
         });
     }
 
-    for &center in &heavy_order {
+    for &center in heavy_order {
         if mol.is_allene_stereo(center)
             && let Some((neighbors, parity)) = allene_stereo(mol, center)
         {
@@ -483,30 +465,37 @@ pub fn mol_to_inchi_atoms(
             });
         }
     }
+    stereo
+}
 
-    // --- Phase 6: build Stereo0D descriptors (E/Z double bond) -------------------
-    //
-    // For each double bond, look for Up/Down stereo bonds on non-H substituents.
-    // Same direction (both up or both down) → Z (zusammen) → ODD (1).
-    // Opposite directions → E (entgegen) → EVEN (2).
-    // central_atom = -1 (NO_ATOM), stereo_type = 1 (DoubleBond).
-    //
-    // is_up(alkene_end, sub) mirrors substituent_is_up in chematic-chem/cip.rs:
-    //   Up bond: atom1 == alkene_end → true
-    //   Down bond: atom1 == sub → true (i.e. atom1 != alkene_end)
-    //
-    // A ring bond adjacent to an exocyclic double bond (e.g. a mancude ring
-    // flanking an imine) can carry its real `/`/`\` direction in
-    // `Molecule::bond_direction`'s side channel while the bond's own `order`
-    // is Aromatic pre-kekulization, or Single/Double post-kekulization
-    // (`apply_kekule` preserves the stash verbatim on the same bond index --
-    // it only ever updates `order`, never resolves the stash into it). Read
-    // that stash first so this doesn't depend on which of the two ring
-    // bonds happened to carry the literal marker. (No CIP-priority ranking
-    // is needed here, unlike chematic-chem's own E/Z label: InChI's Stereo0D
-    // format encodes the parity relative to whichever specific substituent
-    // is fed in, so any one determinate substituent per end is sufficient
-    // -- see `inchi_api.h`'s 0D stereo notes.)
+/// Phase 6: build Stereo0D descriptors (E/Z double bond).
+///
+/// For each double bond, look for Up/Down stereo bonds on non-H substituents.
+/// Same direction (both up or both down) → Z (zusammen) → ODD (1).
+/// Opposite directions → E (entgegen) → EVEN (2).
+/// central_atom = -1 (NO_ATOM), stereo_type = 1 (DoubleBond).
+///
+/// is_up(alkene_end, sub) mirrors substituent_is_up in chematic-chem/cip.rs:
+///   Up bond: atom1 == alkene_end → true
+///   Down bond: atom1 == sub → true (i.e. atom1 != alkene_end)
+///
+/// A ring bond adjacent to an exocyclic double bond (e.g. a mancude ring
+/// flanking an imine) can carry its real `/`/`\` direction in
+/// `Molecule::bond_direction`'s side channel while the bond's own `order`
+/// is Aromatic pre-kekulization, or Single/Double post-kekulization
+/// (`apply_kekule` preserves the stash verbatim on the same bond index --
+/// it only ever updates `order`, never resolves the stash into it). Read
+/// that stash first so this doesn't depend on which of the two ring
+/// bonds happened to carry the literal marker. (No CIP-priority ranking
+/// is needed here, unlike chematic-chem's own E/Z label: InChI's Stereo0D
+/// format encodes the parity relative to whichever specific substituent
+/// is fed in, so any one determinate substituent per end is sufficient
+/// -- see `inchi_api.h`'s 0D stereo notes.)
+fn double_bond_stereo(
+    mol: &Molecule,
+    inchi_idx: &HashMap<AtomIdx, i16>,
+    stereo: &mut Vec<InchiStereo0D>,
+) {
     let find_stereo_sub = |alkene_end: AtomIdx, other: AtomIdx| -> Option<(i16, bool)> {
         for (nb, bond_idx) in mol.neighbors(alkene_end) {
             if nb == other {
@@ -550,6 +539,59 @@ pub fn mol_to_inchi_atoms(
             parity,
         });
     }
+}
+
+/// Convert a `Molecule` into the atom + stereo lists required by the IUPAC InChI C API.
+///
+/// Aromatic bonds are Kekulized first. Tetrahedral stereo is derived from CIP R/S codes:
+/// neighbors are sorted by decreasing CIP priority, then CIP R → EVEN parity, S → ODD.
+/// Chiral centres with bracket-H (e.g. `[C@H]`) get an explicit H atom appended to the
+/// atom list so the Stereo0D neighbor array can reference it by index.
+pub fn mol_to_inchi_atoms(
+    mol: &Molecule,
+) -> Result<(Vec<InchiAtom>, Vec<InchiStereo0D>), ConvertError> {
+    // RDKit's SMILES sanitization removes non-stereogenic tetrahedral tags
+    // before MolToInchi. Preserve the declared tags when its model cannot
+    // represent the input or cannot retain the original atom indices.
+    let legacy_tags = mol
+        .atoms()
+        .any(|(_, atom)| atom.chirality.is_tetrahedral())
+        .then(|| chematic_smiles::rdkit_legacy_stereo(mol))
+        .and_then(Result::ok)
+        .map(|stereo| stereo.atom_tagged);
+    // Kekulize aromatic bonds.
+    let kekulized_mol;
+    let mol = if mol.bonds().any(|(_, b)| b.order == BondOrder::Aromatic) {
+        match kekulize(mol) {
+            Ok(kekule) => {
+                kekulized_mol = apply_kekule(mol, &kekule);
+                &kekulized_mol
+            }
+            Err(e) => return Err(ConvertError::KekulizationFailed(e.to_string())),
+        }
+    } else {
+        mol
+    };
+
+    let (heavy_order, inchi_idx) = inchi_atom_order(mol);
+    let (stereo_data, stereo_h) = tetrahedral_centres(mol, &heavy_order, legacy_tags.as_deref());
+    let h_idx_for: HashMap<AtomIdx, i16> = stereo_h.iter().copied().collect();
+
+    // Phase 3: graph atoms.
+    let mut c_atoms: Vec<InchiAtom> = Vec::with_capacity(heavy_order.len() + stereo_h.len());
+    for &aidx in &heavy_order {
+        c_atoms.push(graph_atom(mol, aidx, &inchi_idx, &h_idx_for));
+    }
+
+    // Phase 4: add explicit H atoms in the same order as stereo_h.
+    // Iterate in stereo_h order (which matches heavy_order) to guarantee indices.
+    for &(center_aidx, h_inchi_idx) in &stereo_h {
+        debug_assert_eq!(h_inchi_idx as usize, c_atoms.len());
+        c_atoms.push(manufactured_hydrogen(inchi_idx[&center_aidx]));
+    }
+
+    let mut stereo = centre_stereo(mol, &heavy_order, &inchi_idx, &h_idx_for, &stereo_data);
+    double_bond_stereo(mol, &inchi_idx, &mut stereo);
 
     Ok((c_atoms, stereo))
 }

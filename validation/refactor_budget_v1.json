@@ -67,10 +67,6 @@
       "decisions": 58,
       "lines": 173
     },
-    "crates/chematic-inchi/src/native/convert.rs::mol_to_inchi_atoms#1": {
-      "decisions": 41,
-      "lines": 323
-    },
     "crates/chematic-perception/src/rdkit_sssr_order.rs::libstdcxx_sort#1": {
       "decisions": 30,
       "lines": 153
