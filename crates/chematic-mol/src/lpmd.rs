@@ -225,13 +225,7 @@ fn color(token: &str) -> Result<(), LpmdError> {
 /// Editable JSON refuses duplicate keys recursively, unknown fields and numbers
 /// in place of authoritative decimal strings.
 pub fn parse_lpmd_json(text: &str, limits: &LpmdParseLimits) -> Result<LpmdDocument, LpmdError> {
-    if text.len() > limits.max_input_bytes {
-        return Err(error(0, "JSON byte limit exceeded"));
-    }
-    let value: crate::cjson_record::UniqueValue =
-        serde_json::from_str(text).map_err(|e| error(0, e.to_string()))?;
-    let document: LpmdDocument =
-        serde_json::from_value(value.0).map_err(|e| error(0, e.to_string()))?;
+    let document: LpmdDocument = crate::record_json::parse(text, limits.max_input_bytes, error)?;
     document.validate_with_limits(limits)?;
     Ok(document)
 }

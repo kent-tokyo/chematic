@@ -1,14 +1,16 @@
 use super::{LpmdError, error};
-use crate::numeric_token::{is_plain_decimal, underflowed_to_zero};
+use crate::numeric_token::{BoundedDecimalError, parse_bounded_decimal};
 pub(super) fn number(token: &str) -> Result<f64, LpmdError> {
-    if token.len() > 256 || !is_plain_decimal(token) {
-        return Err(error(0, "invalid decimal or token exceeds 256 bytes"));
-    }
-    let value: f64 = token.parse().map_err(|_| error(0, "invalid decimal"))?;
-    if !value.is_finite() || underflowed_to_zero(token, value) {
-        return Err(error(0, "nonfinite or underflowed decimal"));
-    }
-    Ok(value)
+    parse_bounded_decimal(token).map_err(|e| {
+        error(
+            0,
+            match e {
+                BoundedDecimalError::Token => "invalid decimal or token exceeds 256 bytes",
+                BoundedDecimalError::Parse => "invalid decimal",
+                BoundedDecimalError::Range => "nonfinite or underflowed decimal",
+            },
+        )
+    })
 }
 pub(super) fn valid_cell(cell: &[[String; 3]; 3]) -> Result<(), LpmdError> {
     let mut scaled = [[0f64; 3]; 3];

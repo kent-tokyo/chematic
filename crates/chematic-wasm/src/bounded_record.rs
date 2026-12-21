@@ -23,6 +23,16 @@ fn check_atoms(label: &str, atoms: usize) -> Result<(), JsValue> {
     Ok(())
 }
 
+pub(crate) fn failure(e: impl Display) -> JsValue {
+    JsValue::from_str(&e.to_string())
+}
+
+/// Serialize `value` and cap the output size.
+pub(crate) fn to_bounded_json<T: Serialize>(label: &str, value: &T) -> Result<String, JsValue> {
+    let out = serde_json::to_string(value).map_err(failure)?;
+    check_output(label, out)
+}
+
 fn check_output(label: &str, out: String) -> Result<String, JsValue> {
     if out.len() > WASM_MAX_OUTPUT_BYTES {
         return Err(JsValue::from_str(&format!("{label} output limit exceeded")));
@@ -38,10 +48,9 @@ pub(crate) fn read_json<T: Serialize, E: Display>(
     atoms: impl FnOnce(&T) -> usize,
 ) -> Result<String, JsValue> {
     check_input(label, text)?;
-    let record = parse(text).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let record = parse(text).map_err(failure)?;
     check_atoms(label, atoms(&record))?;
-    let out = serde_json::to_string(&record).map_err(|e| JsValue::from_str(&e.to_string()))?;
-    check_output(label, out)
+    to_bounded_json(label, &record)
 }
 
 /// Deserialize a JSON record and write it as format text with `write`.
@@ -52,8 +61,8 @@ pub(crate) fn write_json<T: DeserializeOwned, E: Display>(
     atoms: impl FnOnce(&T) -> usize,
 ) -> Result<String, JsValue> {
     check_input(label, text)?;
-    let record: T = serde_json::from_str(text).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let record: T = serde_json::from_str(text).map_err(failure)?;
     check_atoms(label, atoms(&record))?;
-    let out = write(&record).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let out = write(&record).map_err(failure)?;
     check_output(label, out)
 }
