@@ -1,0 +1,41 @@
+"""Recheck LMSD/SMILES key mismatches using the original SDF structures."""
+import hashlib
+import json
+import sys
+import zipfile
+from collections import Counter
+
+from rdkit import Chem, RDLogger
+
+RDLogger.DisableLog("rdApp.*")
+archive_path, input_path, output_path = sys.argv[1:]
+with open(archive_path, "rb") as source:
+    digest = hashlib.file_digest(source, "sha256").hexdigest()
+if digest != "d95bba9ca112b326855747ec44bc3963be0c0c427a8159e2e492068e8b917065":
+    raise ValueError(f"unexpected LMSD dataset SHA-256: {digest}")
+with open(input_path, encoding="utf-8") as source:
+    rows = [json.loads(line) for line in source]
+wanted = {row["id"]: row for row in rows if row["rdkit"].get("value") != row["lmsd_key"]}
+found = set()
+counts = Counter()
+with zipfile.ZipFile(archive_path) as archive, archive.open("structures.sdf") as source, open(output_path, "w", encoding="utf-8") as out:
+    for molecule in Chem.ForwardSDMolSupplier(source, removeHs=False):
+        if molecule is None or not molecule.HasProp("LM_ID"):
+            continue
+        identifier = molecule.GetProp("LM_ID")
+        if identifier not in wanted:
+            continue
+        if identifier in found:
+            raise ValueError(f"duplicate LM_ID: {identifier}")
+        found.add(identifier)
+        try:
+            key = Chem.MolToInchiKey(molecule)
+            result = {"id": identifier, "sdf_key": key, "lmsd_key": wanted[identifier]["lmsd_key"]}
+            counts["matches" if key == result["lmsd_key"] else "mismatches"] += 1
+        except Exception as exc:
+            result = {"id": identifier, "error": f"{type(exc).__name__}: {exc}"}
+            counts["errors"] += 1
+        out.write(json.dumps(result) + "\n")
+if found != wanted.keys():
+    raise ValueError(f"missing or unreadable SDF records: {sorted(wanted.keys() - found)}")
+print(json.dumps(dict(counts), sort_keys=True))
