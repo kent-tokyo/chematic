@@ -46,6 +46,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - CDXML `AbnormalValence` and `Radical` now set the hydrogen count. An
   `ElementList` node, or a `Nickname`/`Fragment` node with no nested fragment,
   is refused instead of read as carbon; tolerant parsing keeps it as `*`.
+- CXSMILES radicals (`^n:`) and `c:`, `t:` and `ctu:` now change the molecule,
+  as RDKit reads them.
+- Wedges on a trivalent arsine, and E/Z of a P=N bond whose phosphorus also
+  has a double bond, are read from molfiles.
 - Bound phosphine ligand comparison, normalize ordinary hydrogens, and distinguish asymmetric ring arms.
 - Read wedge-defined neutral trivalent phosphorus stereo from MOL, V3000
   and CDXML when its substituents are distinguishable.
