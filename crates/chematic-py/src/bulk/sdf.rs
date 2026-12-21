@@ -131,9 +131,7 @@ impl ParallelSdfBatchIter {
     }
 
     fn __next__(&mut self, py: Python<'_>) -> Option<Vec<CheckedSdfItem>> {
-        if self.reader.is_none() {
-            return None;
-        }
+        self.reader.as_ref()?;
         let parsed: Vec<ParsedItem> = py.detach(|| {
             let mut chunk = Vec::with_capacity(self.batch_size);
             let mut bytes = 0usize;
