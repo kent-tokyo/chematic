@@ -35,28 +35,6 @@ fn duplicate_terminal_ligands(mol: &Molecule, center: AtomIdx) -> bool {
         .any(|(i, a)| terminals[..i].contains(a))
 }
 
-#[cfg(test)]
-mod terminal_tests {
-    use super::*;
-
-    #[test]
-    fn identical_terminals_are_skipped_but_isotopes_remain_distinct() {
-        for (smiles, duplicate) in [
-            ("CC(C)O", true),
-            ("[13CH3]C(C)O", false),
-            ("FC(F)(F)Cl", true),
-            ("[18F]C(F)(Cl)Br", false),
-        ] {
-            let mol = chematic_smiles::parse(smiles).unwrap();
-            assert_eq!(
-                duplicate_terminal_ligands(&mol, AtomIdx(1)),
-                duplicate,
-                "{smiles}"
-            );
-        }
-    }
-}
-
 /// Keep only potential tetrahedral centres resolved by the accurate CIP engine.
 /// Failure or an unresolved comparison never authorizes a geometry assignment.
 fn resolved_potential_centers(mol: &Molecule, wanted: &[AtomIdx]) -> Option<Vec<usize>> {
@@ -184,6 +162,28 @@ pub(super) fn verify_centers(mol: &mut Molecule, conformer: &Coords3D, centers: 
         for &idx in centers {
             mol.set_chirality(idx, Chirality::None);
             mol.clear_stereo_neighbor_order(idx);
+        }
+    }
+}
+
+#[cfg(test)]
+mod terminal_tests {
+    use super::*;
+
+    #[test]
+    fn identical_terminals_are_skipped_but_isotopes_remain_distinct() {
+        for (smiles, duplicate) in [
+            ("CC(C)O", true),
+            ("[13CH3]C(C)O", false),
+            ("FC(F)(F)Cl", true),
+            ("[18F]C(F)(Cl)Br", false),
+        ] {
+            let mol = chematic_smiles::parse(smiles).unwrap();
+            assert_eq!(
+                duplicate_terminal_ligands(&mol, AtomIdx(1)),
+                duplicate,
+                "{smiles}"
+            );
         }
     }
 }
