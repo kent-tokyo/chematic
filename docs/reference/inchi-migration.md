@@ -26,10 +26,19 @@ Compare the same molecular representation and normalization policy: salts,
 charges, isotopes, stereochemistry and SMILES sanitization can change a key.
 Use the RDKit SMILES model below when matching RDKit-generated SMILES keys.
 
+Enable `chematic-inchi` with the `native-inchi` feature and add
+`chematic-smiles` to parse this example.
+
 ```rust
 use chematic_inchi::{standard_inchi, standard_inchi_key};
-let inchi = standard_inchi(&molecule)?; // enable the native-inchi Cargo feature
-let key = standard_inchi_key(&inchi)?;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let molecule = chematic_smiles::parse("CCO")?;
+    let inchi = standard_inchi(&molecule)?;
+    let key = standard_inchi_key(&inchi)?;
+    assert_eq!(key, "LFQSCWFLJHTTHZ-UHFFFAOYSA-N");
+    Ok(())
+}
 ```
 
 ```python
