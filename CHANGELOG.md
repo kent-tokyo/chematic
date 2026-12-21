@@ -39,6 +39,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A POSCAR whose lattice vectors span no volume is refused instead of giving a
   CIF with NaN cell values, and atoms in different non-zero SHELX `PART`s are
   no longer bonded to each other.
+- CDXML `AbnormalValence` and `Radical` now set the hydrogen count. An
+  `ElementList` node, or a `Nickname`/`Fragment` node with no nested fragment,
+  is refused instead of read as carbon; tolerant parsing keeps it as `*`.
 - Bound phosphine ligand comparison, normalize ordinary hydrogens, and distinguish asymmetric ring arms.
 - Read wedge-defined neutral trivalent phosphorus stereo from MOL, V3000
   and CDXML when its substituents are distinguishable.

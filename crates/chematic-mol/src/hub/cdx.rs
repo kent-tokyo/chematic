@@ -35,6 +35,9 @@ const ISOTOPE: u16 = 0x0420;
 const CHARGE: u16 = 0x0421;
 const HYDROGENS: u16 = 0x042b;
 const BOND_ORDERING: u16 = 0x0431;
+const ELEMENT_LIST: u16 = 0x0403;
+const RADICAL: u16 = 0x0422;
+const ABNORMAL_VALENCE: u16 = 0x0429;
 const GENERIC_NICKNAME: u16 = 0x0433;
 const ORDER: u16 = 0x0600;
 const DISPLAY: u16 = 0x0601;
@@ -150,6 +153,21 @@ fn attribute(object: u16, tag: u16, data: &[u8]) -> Option<(&'static str, String
         }
         (0x8004, NODE_TYPE) => ("NodeType", named(NODE_TYPES)?),
         (0x8004, ELEMENT) => ("Element", uint(data)?.to_string()),
+        (0x8004, ELEMENT_LIST) => ("ElementList", String::new()),
+        (0x8004, RADICAL) => {
+            const NAMES: &[&str] = &["None", "Singlet", "Doublet", "Triplet"];
+            ("Radical", named(NAMES)?)
+        }
+        // Implied boolean: present means yes, a zero byte means no.
+        (0x8004, ABNORMAL_VALENCE) => (
+            "AbnormalValence",
+            if data.first() == Some(&0) {
+                "no"
+            } else {
+                "yes"
+            }
+            .into(),
+        ),
         (0x8004, ISOTOPE) => ("Isotope", int(data)?.to_string()),
         (0x8004, CHARGE) => ("Charge", int(data)?.to_string()),
         (0x8004, HYDROGENS) => ("NumHydrogens", uint(data)?.to_string()),

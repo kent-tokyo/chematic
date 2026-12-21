@@ -158,6 +158,31 @@ impl FragAccum {
         Ok(())
     }
 
+    /// An abbreviation with no nested fragment says nothing about its atoms:
+    /// refuse it, or keep it as a dummy atom when parsing tolerantly.
+    pub(super) fn replace_unexpanded_abbreviations(
+        &mut self,
+        molecule_index: usize,
+        ctx: &mut super::ParseCtx,
+    ) -> Result<(), CdxmlError> {
+        for atom in self.atoms.iter_mut().filter(|atom| atom.abbreviation) {
+            if !ctx.tolerant {
+                return Err(unexpandable(
+                    &format!("node {}", atom.id),
+                    "it has no nested fragment",
+                ));
+            }
+            atom.wildcard = true;
+            ctx.diagnose(
+                molecule_index,
+                "unexpanded_abbreviation",
+                Some(&atom.id),
+                "abbreviation node has no nested fragment; read as a wildcard atom (*)".into(),
+            );
+        }
+        Ok(())
+    }
+
     fn splice(&mut self, expansion: Expansion) -> Result<(), CdxmlError> {
         let Expansion {
             node_id,

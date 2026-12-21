@@ -317,6 +317,8 @@ struct AtomRec {
     charge: i8,
     isotope: Option<u16>,
     hydrogens: Option<u8>,
+    /// Unpaired electrons of the `Radical` attribute.
+    radical: u8,
     wildcard: bool,
     r_group: Option<WildcardLabel>,
     x: f64,
@@ -474,8 +476,18 @@ impl FragAccum {
                 .add_bond(indices[&begin], indices[&end], bond.order)
                 .map_err(|_| CdxmlError::UnknownAtomRef(format!("{} {}", bond.begin, bond.end)))?;
         }
+        let mut molecule = builder.build();
+        for (index, rec) in self.atoms.iter().enumerate() {
+            if rec.radical > 0 {
+                crate::mol3000::apply_radical_hydrogens(
+                    &mut molecule,
+                    indices[&index],
+                    rec.radical,
+                );
+            }
+        }
         Ok(BuiltFragment {
-            molecule: builder.build(),
+            molecule,
             indices,
             coords,
         })
@@ -594,14 +606,7 @@ impl FragAccum {
         let molecule_index = results.len();
         self.expand_abbreviations(limits)?;
         self.drop_top_level_connection_points(molecule_index, ctx);
-        for atom in self.atoms.iter().filter(|atom| atom.abbreviation) {
-            ctx.diagnose(
-                molecule_index,
-                "unexpanded_abbreviation",
-                Some(&atom.id),
-                "abbreviation node has no nested fragment; kept as a carbon placeholder".into(),
-            );
-        }
+        self.replace_unexpanded_abbreviations(molecule_index, ctx)?;
         if self.is_empty() {
             *self = Self::default();
             return Ok(());
@@ -689,6 +694,14 @@ fn cdxml_generic_label(label: &str) -> Option<GenericLabel> {
 fn cdxml_atom_kind(
     attrs: &HashMap<String, String>,
 ) -> Result<(Element, bool, Option<WildcardLabel>), CdxmlError> {
+    // A list of alternative elements is a query, not the carbon that a
+    // missing `Element` would otherwise default to.
+    if attrs.get("NodeType").map(String::as_str) == Some("ElementList") {
+        let list = attrs.get("ElementList").map_or("", String::as_str);
+        return Err(CdxmlError::UnsupportedPseudoatomLabel(format!(
+            "ElementList {list}"
+        )));
+    }
     let pseudo = if attrs.get("NodeType").map(String::as_str) == Some("GenericNickname") {
         Some(attrs.get("GenericNickname").cloned().ok_or_else(|| {
             CdxmlError::UnsupportedPseudoatomLabel("missing GenericNickname attribute".into())
@@ -769,6 +782,23 @@ fn cdxml_coords(attrs: &HashMap<String, String>) -> Result<(f64, f64), CdxmlErro
     ))
 }
 
+/// `NumHydrogens`, or none at all when an abnormal valence states no count.
+fn cdxml_hydrogens(attrs: &HashMap<String, String>) -> Option<u8> {
+    let abnormal = attrs.get("AbnormalValence").map(String::as_str) == Some("yes");
+    attrs
+        .get("NumHydrogens")
+        .and_then(|value| value.trim().parse().ok())
+        .or(abnormal.then_some(0))
+}
+
+fn cdxml_radical_electrons(attrs: &HashMap<String, String>) -> u8 {
+    match attrs.get("Radical").map(String::as_str) {
+        Some("Singlet" | "Triplet") => 2,
+        Some("Doublet") => 1,
+        _ => 0,
+    }
+}
+
 fn push_cdxml_atom(
     accumulator: &mut FragAccum,
     line: &str,
@@ -819,7 +849,8 @@ fn push_cdxml_atom(
         isotope: number("Isotope")
             .and_then(|v| v.parse::<u16>().ok())
             .filter(|&value| value > 0),
-        hydrogens: number("NumHydrogens").and_then(|v| v.parse().ok()),
+        hydrogens: cdxml_hydrogens(&attrs),
+        radical: cdxml_radical_electrons(&attrs),
         wildcard,
         r_group,
         x,
