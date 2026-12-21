@@ -357,6 +357,13 @@ fn generate_standard_inchi(
     options: *const c_char,
     positions: Option<&[[f64; 3]]>,
 ) -> Result<String, InchiError> {
+    // InChI has no dummy atom. A wildcard holds a placeholder carbon, which
+    // must not reach the library as a real one.
+    if mol.atoms().any(|(_, a)| a.wildcard) {
+        return Err(InchiError::InvalidInput(
+            "standard InChI is not defined for wildcard (*) atoms".into(),
+        ));
+    }
     if options.is_null()
         && mol
             .atoms()

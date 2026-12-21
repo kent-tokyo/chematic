@@ -93,7 +93,7 @@ fn mrv_rejects_queries_and_ambiguous_atom_or_bond_records() {
             "R-group",
         ),
         (
-            "<atomArray><atom id=\"a1\" elementType=\"*\"/></atomArray>",
+            "<atomArray><atom id=\"a1\" elementType=\"*\" mrvQueryProps=\"L,C,N:\"/></atomArray>",
             "wildcard",
         ),
         (

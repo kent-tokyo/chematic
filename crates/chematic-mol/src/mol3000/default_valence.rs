@@ -50,3 +50,28 @@ pub(crate) fn apply_radical_hydrogens(mol: &mut Molecule, atom: AtomIdx, radical
         Some(normal_valence.saturating_sub(drawn.saturating_add(radical_deficit))),
     );
 }
+
+/// Unpaired electrons that a stored hydrogen count implies on a neutral C, N
+/// or O atom: the inverse of [`apply_radical_hydrogens`], for writers whose
+/// format states radicals rather than hydrogen counts.
+pub(crate) fn radical_electrons(mol: &Molecule, atom: AtomIdx) -> u8 {
+    let identity = mol.atom(atom);
+    let Some(hydrogens) = identity.hydrogen_count else {
+        return 0;
+    };
+    if identity.wildcard
+        || identity.charge != 0
+        || !matches!(identity.element, Element::C | Element::N | Element::O)
+    {
+        return 0;
+    }
+    let Some(&normal_valence) = identity.element.normal_valences().first() else {
+        return 0;
+    };
+    let aromatic_bonds = mol
+        .neighbors(atom)
+        .filter(|&(_, bond)| mol.bond(bond).order == BondOrder::Aromatic)
+        .count() as u8;
+    let drawn = super::v3000_valence_bond_order_sum(mol, atom).saturating_add(aromatic_bonds / 2);
+    normal_valence.saturating_sub(drawn.saturating_add(hydrogens))
+}
