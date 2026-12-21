@@ -967,11 +967,18 @@ jobs:
           for f in crates/chematic-wasm/tests/*.test.mjs; do
             case "$f" in
               *_web_target.test.mjs) continue ;; # run by the Web-target smoke step
+              */standard_inchi_disabled.test.mjs) continue ;; # requires a separate build
             esac
             echo "::group::$f"
             node "$f"
             echo "::endgroup::"
           done
+      - name: Standard InChI APIs with the feature disabled
+        working-directory: crates/chematic-wasm
+        run: |
+          package_dir="$RUNNER_TEMP/chematic-wasm-no-standard-inchi"
+          wasm-pack build --target nodejs --out-dir "$package_dir" --dev -- --no-default-features
+          node tests/standard_inchi_disabled.test.mjs "$package_dir"
       - name: Lite package matches the full package and stays small
         run: node crates/chematic-wasm-lite/tests/lite_parity.test.mjs
       - name: Python and WASM declaration compatibility

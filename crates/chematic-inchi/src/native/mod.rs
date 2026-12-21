@@ -156,8 +156,9 @@ pub fn rdkit_mol_from_inchi(inchi: &str) -> Result<Molecule, InchiError> {
 /// Layers included: formula, connectivity (/c), hydrogen (/h), charge (/q if non-zero),
 /// isotope (/i if present), tetrahedral stereo (/t, /m, /s) and E/Z double bond stereo (/b).
 ///
-/// Returns an `Err` only if the C library signals an error. Warnings are accepted
-/// as success (return code 1).
+/// Preserves declared axial stereo of allenes. Returns an error for declared
+/// axial stereo on longer cumulenes, or if conversion or the C library fails.
+/// C library warnings are accepted as success (return code 1).
 pub fn standard_inchi(mol: &Molecule) -> Result<String, InchiError> {
     generate_standard_inchi(mol, std::ptr::null(), None)
 }
@@ -170,6 +171,9 @@ pub fn standard_inchi(mol: &Molecule) -> Result<String, InchiError> {
 /// Sanitization failures and failed projections are returned as errors. This
 /// does not promise parity for all other RDKit sanitization or stereo rules.
 pub fn standard_inchi_rdkit_hydrogen_model(mol: &Molecule) -> Result<String, InchiError> {
+    // Hydrogen suppression can erase the axial metadata before standard_inchi
+    // sees it, so reject it on the original graph.
+    reject_declared_axial_stereo(mol)?;
     if !mol.atoms().any(|(_, a)| a.element.atomic_number() == 1) {
         return standard_inchi(mol);
     }
@@ -295,20 +299,23 @@ fn aromatic_fallback_preserves_graph(original: &Molecule, model: &Molecule) -> b
     true
 }
 
-/// Shared worker behind [`standard_inchi`] and [`standard_inchi_no_stereo`].
-/// `options` is either null (default: full stereo) or a NUL-terminated
-/// options string understood by the InChI C library's option parser.
-fn generate_standard_inchi(
+fn reject_declared_axial_stereo(mol: &Molecule) -> Result<(), InchiError> {
+    if mol.atoms().any(|(idx, _)| mol.is_allene_stereo(idx)) {
+        return Err(InchiError::InvalidInput(
+            "standard InChI generation does not yet support declared allene/cumulene axial stereo"
+                .into(),
+        ));
+    }
+    Ok(())
+}
+
+/// Convert the input graph, falling back to RDKit-model bond orders only
+/// when the original aromatic bonds cannot be kekulized.
+fn inchi_input_atoms(
     mol: &Molecule,
-    options: *const c_char,
-    positions: Option<&[[f64; 3]]>,
-) -> Result<String, InchiError> {
-    let cleaned = convert::rdkit_halogen_oxo_cleanup(mol);
-    let mol = cleaned.as_ref().unwrap_or(mol);
-    let reverted = convert::rdkit_reverse_cleanup(mol);
-    let mol = reverted.as_ref().unwrap_or(mol);
-    let (mut atoms, mut stereo) = match convert::mol_to_inchi_atoms(mol) {
-        Ok(result) => result,
+) -> Result<(Vec<ffi::InchiAtom>, Vec<ffi::InchiStereo0D>), InchiError> {
+    match convert::mol_to_inchi_atoms(mol) {
+        Ok(result) => Ok(result),
         Err(ConvertError::KekulizationFailed(msg)) => {
             // Only attempt recovery after the ordinary path refused the graph.
             // The model can normalize or discard information; accept it only
@@ -337,9 +344,34 @@ fn generate_standard_inchi(
                 let restored = chematic_core::apply_kekule(mol, &bonds);
                 convert::mol_to_inchi_atoms(&restored).ok()
             })
-            .ok_or(InchiError::KekulizationFailed(msg))?
+            .ok_or(InchiError::KekulizationFailed(msg))
         }
-    };
+    }
+}
+
+/// Shared worker behind [`standard_inchi`] and [`standard_inchi_no_stereo`].
+/// `options` is either null (default: full stereo) or a NUL-terminated
+/// options string understood by the InChI C library's option parser.
+fn generate_standard_inchi(
+    mol: &Molecule,
+    options: *const c_char,
+    positions: Option<&[[f64; 3]]>,
+) -> Result<String, InchiError> {
+    if options.is_null()
+        && mol
+            .atoms()
+            .any(|(idx, _)| mol.is_allene_stereo(idx) && convert::allene_stereo(mol, idx).is_none())
+    {
+        return Err(InchiError::InvalidInput(
+            "standard InChI generation does not support this declared allene/cumulene axial stereo"
+                .into(),
+        ));
+    }
+    let cleaned = convert::rdkit_halogen_oxo_cleanup(mol);
+    let mol = cleaned.as_ref().unwrap_or(mol);
+    let reverted = convert::rdkit_reverse_cleanup(mol);
+    let mol = reverted.as_ref().unwrap_or(mol);
+    let (mut atoms, mut stereo) = inchi_input_atoms(mol)?;
     // The first `atom_count` InChI atoms are the graph atoms in index order.
     if let Some(p) = positions.filter(|p| p.len() == mol.atom_count()) {
         for (a, q) in atoms.iter_mut().zip(p) {

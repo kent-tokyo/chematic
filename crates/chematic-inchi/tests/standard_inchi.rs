@@ -258,3 +258,48 @@ fn corpus_smoke_issue_11() {
         "{lib_err} unexpected C-library errors (see LIB-ERROR lines above)"
     );
 }
+
+// Reference keys from InChI's Molfile reader using two mirror-image 3D
+// geometries per graph. The axes and substituent positions are documented
+// in the LMSD validation report.
+#[test]
+fn allene_axial_stereo_matches_3d_references() {
+    for (smiles, key) in [
+        ("FC(Cl)=[C@AL1]=C(Br)I", "ICJKEPTXAWKWBN-SFOWXEAESA-N"),
+        ("FC(Cl)=[C@AL2]=C(Br)I", "ICJKEPTXAWKWBN-PVQJCKRUSA-N"),
+        ("IC(Br)=[C@AL1]=C(Cl)F", "ICJKEPTXAWKWBN-SFOWXEAESA-N"),
+        ("ClC(F)=[C@AL2]=C(Br)I", "ICJKEPTXAWKWBN-SFOWXEAESA-N"),
+        ("CC=[C@]=CCl", "ATIACLGGQZJTFO-VKHMYHEASA-N"),
+        ("CC([H])=[C@]=C([H])Cl", "ATIACLGGQZJTFO-VKHMYHEASA-N"),
+        ("[2H]C=[C@]=C(Br)I", "AYWUVVLUZBNLLK-WXFRSGHQSA-N"),
+        ("[2H]C=[C@@]=C(Br)I", "AYWUVVLUZBNLLK-IMKSVOIDSA-N"),
+        ("FC(Cl)=[C@AL1]=C1COCCC1", "SNCMCJVDQVJEGL-BYPYZUCNSA-N"),
+        ("FC(Cl)=[C@AL2]=C1COCCC1", "SNCMCJVDQVJEGL-SCSAIBSYSA-N"),
+        ("FC(Cl)=[C@AL2]=C(COCCC1)1", "SNCMCJVDQVJEGL-BYPYZUCNSA-N"),
+        // LMFA07040146 stores the same configuration in SMILES and Molfile.
+        (
+            "C1(CCC(=O)O1)C([H])=[C@]=C([H])C#CC#CC",
+            "YKVMBZUGPYHYLZ-RGENBBCFSA-N",
+        ),
+    ] {
+        let inchi = standard_inchi(&parse(smiles).unwrap()).unwrap();
+        assert_eq!(
+            standard_inchi_key(&inchi).unwrap(),
+            key,
+            "{smiles}: {inchi}"
+        );
+    }
+}
+
+#[test]
+fn longer_declared_axial_stereo_is_rejected_instead_of_discarded() {
+    let mol = parse("FC(Cl)=C=[C@AL1]=C=C(Br)I").unwrap();
+    assert!(mol.atoms().any(|(idx, _)| mol.is_allene_stereo(idx)));
+    assert!(
+        standard_inchi(&mol)
+            .unwrap_err()
+            .to_string()
+            .contains("allene/cumulene axial stereo")
+    );
+    assert!(standard_inchi(&parse("CC=C=CC").unwrap()).is_ok());
+}
