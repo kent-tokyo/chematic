@@ -8,6 +8,8 @@ referee computed with integer popcounts in NumPy.
 
 Subcommands (run in this order):
 
+``preflight`` checks an explicit disk budget without reserving space. Include
+             temporary files and all indexes in the budget.
 ``prepare``  Fingerprint the first ``--rows`` RDKit-readable SMILES of a
              one-SMILES-per-line file in ``--workers`` processes. Writes
              ``db.smi``, ``fps.bin`` (packed RDKit bits, 256 bytes per row) and
@@ -51,6 +53,7 @@ import math
 import os
 import platform
 import resource
+import shutil
 import statistics
 import subprocess
 import tempfile
@@ -101,14 +104,48 @@ def read_chunks(path, size, start=0):
         yield chunk
 
 
+def preflight(a):
+    """Report whether the caller's storage budget fits without writing data.
+
+    The budget must include all indexes, referee outputs and temporary files;
+    free space is a point-in-time observation, not a reservation.
+    """
+    if a.required_gib <= 0 or a.reserve_gib < 0:
+        raise ValueError("required GiB must be positive and reserve nonnegative")
+    if not a.out.is_dir():
+        raise ValueError("output directory must already exist")
+    usage = shutil.disk_usage(a.out)
+    required = (a.required_gib + a.reserve_gib) * 1024**3
+    result = {"output_directory": str(a.out.resolve()), "free_bytes": usage.free,
+              "required_bytes": a.required_gib * 1024**3,
+              "reserve_bytes": a.reserve_gib * 1024**3,
+              "enough_space": usage.free >= required,
+              "space_reserved": False}
+    print(json.dumps(result))
+    if not result["enough_space"]:
+        raise RuntimeError("insufficient free space for the requested budget and reserve")
+
+
 def prepare(a):
     import multiprocessing as mp
 
     if a.rows <= 0 or a.queries < 2 or a.queries % 2 or a.query_stride <= 0:
         raise ValueError("rows and query stride must be positive and queries a positive even number")
     a.out.mkdir(parents=True, exist_ok=True)
-    if getattr(a, "omit_fingerprints", False) and (a.out / "fps.bin").exists():
-        raise FileExistsError("fps.bin already exists; use a new output directory")
+    # Never truncate a prior benchmark run, including an existing reference
+    # fingerprint file when this run omits fingerprints.
+    for name in ("db.smi", "fps.bin", "queries.json"):
+        if (a.out / name).exists():
+            raise FileExistsError(f"{name} already exists; use a new output directory")
+    reserve_gib = getattr(a, "reserve_gib", 2)
+    if reserve_gib < 0:
+        raise ValueError("reserve GiB must be nonnegative")
+    reserve = reserve_gib * 1024**3
+    # This is only the known lower bound for the raw fingerprint file; the
+    # full run needs more space for SMILES, indexes and the referee outputs.
+    fingerprint_bytes = 0 if getattr(a, "omit_fingerprints", False) else a.rows * FP_BYTES
+    if shutil.disk_usage(a.out).free < reserve + fingerprint_bytes:
+        raise RuntimeError("insufficient disk space for fingerprint output and reserve")
     accepted = rejected = 0
     half = a.queries // 2
     positions = {round(i * (a.rows - 1) / (half - 1)) if half > 1 else 0 for i in range(half)}
@@ -120,9 +157,12 @@ def prepare(a):
     db_hash = hashlib.sha256()
     t = time.perf_counter()
     fp_output = (contextlib.nullcontext(None) if getattr(a, "omit_fingerprints", False)
-                 else open(a.out / "fps.bin", "wb"))
-    with mp.Pool(a.workers) as pool, open(a.out / "db.smi", "w", encoding="utf-8", newline="\n") as db, fp_output as fps:
+                 else open(a.out / "fps.bin", "xb"))
+    with mp.Pool(a.workers) as pool, open(a.out / "db.smi", "x", encoding="utf-8", newline="\n") as db, fp_output as fps:
         for chunk, bits in pool.imap(_chunk_worker, read_chunks(a.smiles, 20_000)):
+            # Other processes can consume space after the initial check.
+            if shutil.disk_usage(a.out).free < reserve:
+                raise RuntimeError("disk reserve exhausted during preparation; partial outputs retained")
             for smi, fp in zip(chunk, bits):
                 if accepted == a.rows:
                     if not single_pass:
@@ -172,7 +212,8 @@ def prepare(a):
             "prepare_s": time.perf_counter() - t,
             "db_sha256": db_hash.hexdigest(),
             "fingerprints_stored": fps is not None}
-    (a.out / "queries.json").write_text(json.dumps({"queries": inside + outside, "meta": meta}, indent=1))
+    with (a.out / "queries.json").open("x", encoding="utf-8") as output:
+        output.write(json.dumps({"queries": inside + outside, "meta": meta}, indent=1))
     print(json.dumps(meta))
 
 
@@ -650,6 +691,11 @@ def report(a):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
+    pf = sub.add_parser("preflight", help="check an explicit disk budget without writing artifacts")
+    pf.add_argument("--required-gib", type=int, required=True,
+                    help="budget for all outputs and temporary files")
+    pf.add_argument("--reserve-gib", type=int, default=2,
+                    help="free space to leave unused (default: 2 GiB)")
     pp = sub.add_parser("prepare")
     pp.add_argument("--smiles", type=Path, required=True)
     pp.add_argument("--rows", type=int, required=True)
@@ -659,6 +705,8 @@ def main():
     pp.add_argument("--workers", type=int, default=os.cpu_count())
     pp.add_argument("--omit-fingerprints", action="store_true", help="do not write the 256-byte-per-row reference matrix")
     pp.add_argument("--single-pass", action="store_true", help="read the input once, including outside queries")
+    pp.add_argument("--reserve-gib", type=int, default=2,
+                    help="minimum free disk space to retain during preparation (default: 2 GiB)")
     pb = sub.add_parser("build")
     pb.add_argument("--arm", choices=("chematic", "fpsim2"), required=True)
     pb.add_argument("--build-threads", type=int, default=os.cpu_count(), help="chematic index builder threads")
@@ -685,7 +733,7 @@ def main():
     for s in sub.choices.values():
         s.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
-    {"prepare": prepare, "referee": referee, "referee-stream": referee_stream, "build": build, "worker": worker,
+    {"preflight": preflight, "prepare": prepare, "referee": referee, "referee-stream": referee_stream, "build": build, "worker": worker,
      "run": run, "report": report}[a.cmd](a)
 
 

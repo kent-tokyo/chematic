@@ -59,3 +59,11 @@ broad phosphorus topology and input hashes for SDF files; it does not assess
 stereochemical correctness. Inputs must remain stable while the separate hash
 and parser reads occur. Its RDKit-dependent unit test is skipped if RDKit is
 not installed; the referee itself remains toolkit-free.
+
+The `validation/results/1.3.10-cipvs-vs246-248-readback.jsonl` readback
+records the source build based on main commit `11835f1253b878e321409b28edc615a2a2f4f1b7`
+through the Python conversion API on
+2026-12-21. For VS246, VS247 and VS248, both generated atom orders lose two
+stereo elements on 3D MOL → SMILES; the corresponding 2D MOL → CDXML cases
+grade correct. This reproduces the unresolved cases; it does not establish a
+cause or justify inferring a configuration from ambiguous geometry.

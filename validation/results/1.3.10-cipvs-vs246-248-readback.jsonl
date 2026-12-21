@@ -1,0 +1,12 @@
+{"id": "VS246", "order": "orig", "path": "mol3d->smi", "version": "1.3.10", "notes": [], "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 2, "false_assignment": 0, "output": "C1(CCC(CC1)=CC)C"}
+{"id": "VS246", "order": "orig", "path": "mol->cdxml", "version": "1.3.10", "notes": [], "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS246", "order": "perm", "path": "mol3d->smi", "version": "1.3.10", "notes": [], "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 2, "false_assignment": 0, "output": "C1(CCC(CC1)=CC)C"}
+{"id": "VS246", "order": "perm", "path": "mol->cdxml", "version": "1.3.10", "notes": [], "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS247", "order": "orig", "path": "mol3d->smi", "version": "1.3.10", "notes": [], "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 2, "false_assignment": 0, "output": "C1CC(C)CCC1=NO"}
+{"id": "VS247", "order": "orig", "path": "mol->cdxml", "version": "1.3.10", "notes": [], "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS247", "order": "perm", "path": "mol3d->smi", "version": "1.3.10", "notes": [], "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 2, "false_assignment": 0, "output": "C1CC(C)CCC1=NO"}
+{"id": "VS247", "order": "perm", "path": "mol->cdxml", "version": "1.3.10", "notes": [], "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS248", "order": "orig", "path": "mol3d->smi", "version": "1.3.10", "notes": [], "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 2, "false_assignment": 0, "output": "C1(CCC)CC(=CBr)C1"}
+{"id": "VS248", "order": "orig", "path": "mol->cdxml", "version": "1.3.10", "notes": [], "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}
+{"id": "VS248", "order": "perm", "path": "mol3d->smi", "version": "1.3.10", "notes": [], "outcome": "stereo_loss", "stereo_flip": 0, "stereo_loss": 2, "false_assignment": 0, "output": "C1(CCC)CC(=CBr)C1"}
+{"id": "VS248", "order": "perm", "path": "mol->cdxml", "version": "1.3.10", "notes": [], "outcome": "correct", "stereo_flip": 0, "stereo_loss": 0, "false_assignment": 0}

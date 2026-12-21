@@ -106,9 +106,9 @@ pub use rdkit_rdk::{
 };
 pub use rdkit_torsion::{
     RdkitAtomCodeExplanation, RdkitTorsionDiagnosticError, explain_rdkit_atom_code,
-    explain_rdkit_topological_torsion_code, rdkit_atom_code, rdkit_legacy_torsion_counts,
-    rdkit_topological_torsion_path_code, rdkit_torsion_counts, rdkit_torsion_fp,
-    rdkit_torsion_sparse_counts,
+    explain_rdkit_topological_torsion_code, invariant_torsion_sparse_counts, rdkit_atom_code,
+    rdkit_legacy_torsion_counts, rdkit_topological_torsion_path_code, rdkit_torsion_counts,
+    rdkit_torsion_fp, rdkit_torsion_sparse_counts,
 };
 pub use rdkit_torsion_config::{
     RdkitTorsionConfig, RdkitTorsionError, RdkitTorsionResult, rdkit_torsion_config,

@@ -32,3 +32,14 @@ computes Open Babel FP2 fingerprints or compatibility for all FPS variants.
 
 Run `cargo test -p chematic-fp --test openbabel_fps_contract --offline` for
 the fixture test.
+
+## Atom-order-independent triangle torsions
+
+`Molecule.invariant_torsion_sparse_counts()` in Python and
+`chematic_fp::invariant_torsion_sparse_counts` in Rust provide an opt-in
+sparse count representation. For three-membered rings, they choose a
+triangle closure code independently of which atom was numbered first. Other
+four-atom paths retain the same coding as the RDKit-compatible sparse torsion
+API. This representation can differ from RDKit for triangles; use the same
+mode for every molecule being compared, and keep the standard
+`rdkit_torsion_sparse_counts` when RDKit parity is required.

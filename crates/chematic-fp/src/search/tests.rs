@@ -905,8 +905,22 @@ fn low_threshold_top_k_pruning_preserves_exact_hits_and_ties() {
         popcount_buckets: None,
     };
     let sorted = index.clone().into_population_sorted();
-    for query in [&fps[0], &fps[57], &fps[2048], &fps[5999]] {
-        for threshold in [0., 0.1, 0.3, 0.5, 0.6999999999999998, 0.7] {
+    let mut outside = BitVec2048::new();
+    for bit in (0..2048).step_by(3) {
+        outside.set(bit);
+    }
+    assert!(!fps.contains(&outside));
+    for query in [&fps[0], &fps[57], &fps[2048], &fps[5999], &outside] {
+        for threshold in [
+            0.,
+            0.1,
+            0.3,
+            0.39999999999999997,
+            0.4,
+            0.5,
+            0.6999999999999998,
+            0.7,
+        ] {
             for k in [1, 5, 16, 17] {
                 assert_eq!(
                     sorted.search_fp_threshold(query, threshold, k),

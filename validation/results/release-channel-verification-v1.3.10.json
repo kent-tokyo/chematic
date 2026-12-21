@@ -3,34 +3,38 @@
   "release": {
     "version": "1.3.10",
     "tag": "v1.3.10",
-    "commit": null
+    "commit": "5e433072333ad068649ed31986ded1a0e2c7bd79"
   },
-  "checked_at": null,
+  "checked_at": "2026-12-21T13:45:30Z",
   "release_ready": false,
   "channels": [
     {
       "id": "github_release",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://github.com/kent-tokyo/chematic/releases/tag/v1.3.10",
-      "detail": "Pending publication verification."
+      "detail": "Release and tag resolve to the release commit; release publication metadata was inspected.",
+      "observed_version": "1.3.10"
     },
     {
       "id": "npm",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://www.npmjs.com/package/@kent-tokyo/chematic/v/1.3.10",
-      "detail": "Pending publication verification."
+      "detail": "Both standard and lite 1.3.10 tarballs were downloaded; package version, gitHead and registry integrity matched.",
+      "observed_version": "1.3.10"
     },
     {
       "id": "pypi",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://pypi.org/project/chematic/1.3.10/",
-      "detail": "Pending publication verification."
+      "detail": "All 30 expected wheels and one source distribution were downloaded and matched the registry SHA-256 hashes. The macOS arm64 CPython 3.13 wheel was installed and used for a search smoke test; other distributions were not installed.",
+      "observed_version": "1.3.10"
     },
     {
       "id": "crates_io",
-      "status": "not_measured",
+      "status": "mismatch",
       "url": "https://crates.io/crates/chematic/1.3.10",
-      "detail": "Pending publication verification."
+      "detail": "All 26 version 1.3.10 crates were present, not yanked and matched registry checksums. chematic-wasm records commit 5d6d186e98ef3f5c00e781497df6905ba70bf151 rather than the tagged commit; both commits have tree cc1934248c8354b2ffac663abe006bc39776d146. Other crates matched the tagged commit.",
+      "observed_version": "1.3.10"
     },
     {
       "id": "docs_rs",

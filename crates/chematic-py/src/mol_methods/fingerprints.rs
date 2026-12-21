@@ -598,6 +598,14 @@ impl Mol {
             .collect()
     }
 
+    /// Sparse torsion counts with atom-order-independent triangle closures.
+    /// This opt-in representation may differ from RDKit for three-membered rings.
+    fn invariant_torsion_sparse_counts(&self) -> std::collections::BTreeMap<u64, u32> {
+        chematic_fp::invariant_torsion_sparse_counts(&self.inner)
+            .into_iter()
+            .collect()
+    }
+
     /// RDKit 2026.03.1's legacy
     /// ``rdMolDescriptors.GetTopologicalTorsionFingerprint(m).GetNonzeroElements()``
     /// (unhashed 64-bit torsion codes).

@@ -103,6 +103,19 @@ the destination directory, syncs it, and publishes it only after conversion.
 It does not sync the destination directory for power-loss durability. Confirm
 search equivalence and preserve the old file before switching consumers.
 
+### Default format and older readers
+
+The Python default remains the legacy envelope: changing it would make newly
+saved files unreadable by deployed 1.3.9 consumers. On 2026-12-21, a local
+macOS arm64 check used the published 1.3.9 Python package and a source build
+at `11835f1253b878e321409b28edc615a2a2f4f1b7` (package version 1.3.10).
+A three-row 1.3.9 snapshot migrated successfully to portable format and returned
+the same result for one query at threshold 0.7; the 1.3.9 reader rejected the
+migrated file because its envelope is unsupported. This is a compatibility
+smoke test, not a comprehensive performance or chemistry validation. Upgrade
+all readers, preserve the old file, and compare the application's own search
+results before switching writers to `portable=True`.
+
 Python users can opt in with `index.save_snapshot(path, portable=True)` and
 load with the existing `PreparedFingerprintIndex.load_snapshot` API. This uses
 a CHPYIDX2 envelope, separating the search data and input-ID mapping from the

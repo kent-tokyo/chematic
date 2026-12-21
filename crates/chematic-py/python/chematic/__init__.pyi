@@ -1369,6 +1369,9 @@ class Mol:
     def rdkit_torsion_sparse_counts(self) -> dict[int, int]:
         """``GetTopologicalTorsionGenerator().GetSparseCountFingerprint(m)`` elements."""
         ...
+    def invariant_torsion_sparse_counts(self) -> dict[int, int]:
+        """Sparse torsions with atom-order-independent triangle closures."""
+        ...
     def rdkit_legacy_torsion_counts(self) -> dict[int, int]:
         """``rdMolDescriptors.GetTopologicalTorsionFingerprint(m)`` elements."""
         ...
@@ -7432,6 +7435,32 @@ class bulk:
 
         ``None`` marks a SMILES that does not parse. Runs with the GIL
         released; ``n_threads=None`` uses all cores.
+        """
+        ...
+
+    class ParallelSdfBatchIter:
+        @property
+        def closed(self) -> bool: ...
+        def close(self) -> None: ...
+        def __iter__(self) -> bulk.ParallelSdfBatchIter: ...
+        def __next__(self) -> list[tuple[int, Optional[SdfRecord], Optional[str]]]: ...
+
+    @staticmethod
+    def iter_sdf(
+        path: _FileSystemPath, *, batch_size: int = 1024, max_batch_bytes: int = 67108864,
+        compression: Literal["plain", "gzip", "auto"] = "plain",
+        max_input_bytes: Optional[int] = None,
+        max_record_bytes: Optional[int] = None,
+        max_line_bytes: Optional[int] = None,
+        max_records: Optional[int] = None,
+        n_threads: Optional[int] = None,
+    ) -> bulk.ParallelSdfBatchIter:
+        """Stream checked records in input-order batches with parallel parsing.
+
+        The byte budget applies to framed input per batch. One larger record
+        may be emitted alone and one look-ahead record may be buffered. Parsed
+        results use additional memory. Reader input and record-count limits
+        still apply, and gzip trailers are checked when consumed to EOF.
         """
         ...
 

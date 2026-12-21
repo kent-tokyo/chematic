@@ -100,3 +100,58 @@ def test_bulk_read_sdf_rejects_bad_arguments(tmp_path):
         chematic.bulk.read_sdf(path, max_records=0)
     with pytest.raises(OSError):
         chematic.bulk.read_sdf(tmp_path / "missing.sdf")
+
+
+@pytest.mark.parametrize("n_threads", [None, 1, 2])
+@pytest.mark.parametrize("kwargs", [{}, {"max_records": 7}, {"max_record_bytes": 300}])
+def test_bulk_iter_sdf_preserves_checked_records_and_boundaries(tmp_path, kwargs, n_threads):
+    path = tmp_path / "mols.sdf"
+    path.write_text(_sdf_text())
+    expected = [_key(x) for x in chematic.iter_sdf_checked(path, **kwargs)]
+    batches = list(chematic.bulk.iter_sdf(path, batch_size=3, max_batch_bytes=400,
+                                         n_threads=n_threads, **kwargs))
+    assert batches and all(0 < len(batch) <= 3 for batch in batches)
+    assert [_key(item) for batch in batches for item in batch] == expected
+    if len(expected) > 3:
+        assert len(batches) > 1
+
+
+def test_bulk_iter_sdf_gzip_and_invalid_limits(tmp_path):
+    path = tmp_path / "mols.sdf.gz"
+    with gzip.open(path, "wt") as handle:
+        handle.write(_sdf_text())
+    expected = [_key(x) for x in chematic.iter_sdf_checked(path, compression="auto")]
+    got = [_key(item) for batch in chematic.bulk.iter_sdf(path, compression="auto", n_threads=2)
+           for item in batch]
+    assert got == expected
+    for kwargs in ({"batch_size": 0}, {"batch_size": 4097}, {"max_batch_bytes": 0},
+                   {"compression": "zip"}, {"max_records": 0}):
+        with pytest.raises(ValueError):
+            chematic.bulk.iter_sdf(path, **kwargs)
+
+
+def test_bulk_iter_sdf_can_close_early(tmp_path):
+    path = tmp_path / "mols.sdf"
+    path.write_text(_sdf_text())
+    stream = chematic.bulk.iter_sdf(path, batch_size=1, max_batch_bytes=1)
+    assert not stream.closed
+    assert len(next(stream)) == 1
+    stream.close()
+    stream.close()
+    assert stream.closed
+    assert list(stream) == []
+
+    stream = chematic.bulk.iter_sdf(path, batch_size=2)
+    list(stream)
+    assert stream.closed
+
+
+def test_bulk_iter_sdf_reports_truncated_gzip_trailer(tmp_path):
+    path = tmp_path / "truncated.sdf.gz"
+    data = gzip.compress(_sdf_text().encode())
+    path.write_bytes(data[:-4])
+    expected = [_key(x) for x in chematic.iter_sdf_checked(path, compression="gzip")]
+    got = [_key(item) for batch in chematic.bulk.iter_sdf(path, compression="gzip", batch_size=2)
+           for item in batch]
+    assert got == expected
+    assert expected[-1][2] is not None

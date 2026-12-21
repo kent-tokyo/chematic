@@ -630,7 +630,15 @@ impl PopulationSortedFingerprintIndex {
         let (lo, hi) = population_bounds(query_count, threshold);
         let eligible = self.offsets[hi as usize + 1] - self.offsets[lo as usize];
         let use_heap = k <= 16 && eligible >= 4096;
-        let adaptive_heap = use_heap && threshold < 0.7;
+        // At low thresholds direct scoring avoids screening overhead for
+        // queries without an exact match. A present query benefits from the
+        // adaptive cutoff once its exact hit is encountered.
+        let adaptive_heap = use_heap
+            && threshold < 0.7
+            && (threshold >= 0.4
+                || !self
+                    .exact_fingerprint_hits(query_fp, query_count, 1)
+                    .is_empty());
         let mut heap: std::collections::BinaryHeap<HeapHit> =
             std::collections::BinaryHeap::with_capacity(if use_heap { k } else { 0 });
         let mut scores = Vec::new();
