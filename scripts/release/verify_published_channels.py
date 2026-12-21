@@ -7,13 +7,13 @@ Writes a JSON report of the registry observations used by the checked-in
 * crates.io: every publishable workspace crate exists at the version, the
   downloaded ``.crate`` SHA-256 equals the sparse-index checksum, and its
   ``.cargo_vcs_info.json`` names the tag commit.
-* npm: ``@kent-tokyo/chematic`` exists at the version, its ``gitHead`` is the
-  tag commit, and the tarball SHA-512 equals the registry ``integrity``.
+* npm: both full and lite packages exist at the version, their ``gitHead`` is
+  the tag commit, and each tarball SHA-512 equals its registry ``integrity``.
 * PyPI: the release has one sdist and the expected wheel count, and each
   file's downloaded SHA-256 equals the digest PyPI reports.
+* GitHub: the release is public and its tag resolves to the expected commit.
 
-GitHub Release, docs.rs and the project site are checked separately and are
-not part of this report.
+docs.rs and the project site are checked separately and are not in this report.
 
 Usage: verify_published_channels.py VERSION COMMIT OUTPUT.json
 """
@@ -31,10 +31,14 @@ import tomllib
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from scripts.release.check_pypi_dist import PYTHONS, PYTHONS_BEFORE_1_3_4, check_layout
+
 USER_AGENT = "chematic-release-verification"
-EXPECTED_WHEELS = 30
 
 
 def fetch(url: str) -> bytes:
@@ -56,7 +60,7 @@ def publishable_crates(commit: str) -> list[str]:
         except subprocess.CalledProcessError:
             continue
         package = tomllib.loads(text).get("package", {})
-        if package.get("publish", True) is not False:
+        if package.get("publish", True) not in (False, []):
             names.append(package["name"])
     return names
 
@@ -82,29 +86,32 @@ def check_crates(version: str, commit: str) -> dict:
         data = fetch(f"https://static.crates.io/crates/{name}/{name}-{version}.crate")
         row["sha256"] = hashlib.sha256(data).hexdigest()
         row["index_checksum_match"] = row["sha256"] == entry["cksum"]
-        row["yanked"] = entry.get("yanked", False)
+        row["yanked"] = entry.get("yanked")
         with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as archive:
             member = archive.extractfile(f"{name}-{version}/.cargo_vcs_info.json")
             vcs = json.load(member) if member else {}
         row["vcs_sha1"] = vcs.get("git", {}).get("sha1")
         row["vcs_match"] = row["vcs_sha1"] == commit
         rows.append(row)
-    ok = all(r.get("index_checksum_match") and r.get("vcs_match") and not r.get("yanked") for r in rows)
+    ok = bool(rows) and all(r.get("index_checksum_match") and r.get("vcs_match")
+                            and r.get("yanked") is False for r in rows)
     return {"ok": ok, "crate_count": len(rows), "crates": rows}
 
 
-def check_npm(version: str, commit: str) -> dict:
-    meta = json.loads(fetch(f"https://registry.npmjs.org/@kent-tokyo%2fchematic/{version}"))
+def check_npm(version: str, commit: str, package: str = "@kent-tokyo/chematic") -> dict:
+    meta = json.loads(fetch(f"https://registry.npmjs.org/{quote(package, safe='')}/{version}"))
     tarball = fetch(meta["dist"]["tarball"])
     integrity = "sha512-" + base64.b64encode(hashlib.sha512(tarball).digest()).decode()
     result = {
+        "name": meta.get("name"),
         "version": meta.get("version"),
         "git_head": meta.get("gitHead"),
         "git_head_match": meta.get("gitHead") == commit,
         "tarball_sha256": hashlib.sha256(tarball).hexdigest(),
         "integrity_match": integrity == meta["dist"].get("integrity"),
     }
-    result["ok"] = result["version"] == version and result["git_head_match"] and result["integrity_match"]
+    result["ok"] = (result["name"] == package and result["version"] == version
+                    and result["git_head_match"] and result["integrity_match"])
     return result
 
 
@@ -119,12 +126,51 @@ def check_pypi(version: str) -> dict:
             "packagetype": item["packagetype"],
             "sha256": digest,
             "digest_match": digest == item["digests"]["sha256"],
-            "yanked": item.get("yanked", False),
+            "yanked": item.get("yanked"),
         })
     wheels = sum(f["packagetype"] == "bdist_wheel" for f in files)
     sdists = sum(f["packagetype"] == "sdist" for f in files)
-    ok = wheels == EXPECTED_WHEELS and sdists == 1 and all(f["digest_match"] and not f["yanked"] for f in files)
-    return {"ok": ok, "wheel_count": wheels, "sdist_count": sdists, "files": files}
+    names = [f["filename"] for f in files]
+    layout_error = None
+    try:
+        if len(set(names)) != len(names):
+            raise ValueError("duplicate distribution filename")
+        parts = tuple(int(part) for part in version.split("."))
+        if len(parts) != 3:
+            raise ValueError("unsupported release version")
+        check_layout(set(names), version, PYTHONS if parts >= (1, 3, 4) else PYTHONS_BEFORE_1_3_4)
+    except ValueError as exc:
+        layout_error = str(exc)
+    expected_wheels = len(PYTHONS if parts >= (1, 3, 4) else PYTHONS_BEFORE_1_3_4) * 5 if layout_error is None else 0
+    ok = (meta.get("info", {}).get("version") == version and layout_error is None
+          and wheels == expected_wheels and sdists == 1
+          and all(f["digest_match"] and f["yanked"] is False
+                  and f["packagetype"] == ("bdist_wheel" if f["filename"].endswith(".whl") else "sdist")
+                  for f in files))
+    return {"ok": ok, "wheel_count": wheels, "sdist_count": sdists,
+            "layout_error": layout_error, "files": files}
+
+
+def check_github_release(version: str, commit: str) -> dict:
+    tag = f"v{version}"
+    root = "https://api.github.com/repos/kent-tokyo/chematic"
+    release = json.loads(fetch(f"{root}/releases/tags/{tag}"))
+    tag_commit = json.loads(fetch(f"{root}/commits/{tag}"))
+    result = {"tag": release.get("tag_name"), "draft": release.get("draft"),
+              "prerelease": release.get("prerelease"), "published_at": release.get("published_at"),
+              "tag_commit": tag_commit.get("sha")}
+    result["ok"] = (result["tag"] == tag and result["tag_commit"] == commit
+                    and result["draft"] is False and result["prerelease"] is False
+                    and bool(result["published_at"]))
+    return result
+
+
+def observe(check, *args) -> dict:
+    """Retain a failure for one channel without hiding the other observations."""
+    try:
+        return check(*args)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, tarfile.TarError, subprocess.SubprocessError) as exc:
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
 
 def main() -> int:
@@ -133,16 +179,18 @@ def main() -> int:
         return 2
     version, commit, output = sys.argv[1:]
     report = {
-        "schema_version": 1,
+        "schema_version": 2,
         "version": version,
         "commit": commit,
         "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "crates_io": check_crates(version, commit),
-        "npm": check_npm(version, commit),
-        "pypi": check_pypi(version),
+        "crates_io": observe(check_crates, version, commit),
+        "npm": observe(check_npm, version, commit),
+        "npm_lite": observe(check_npm, version, commit, "@kent-tokyo/chematic-lite"),
+        "pypi": observe(check_pypi, version),
+        "github_release": observe(check_github_release, version, commit),
     }
     Path(output).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    status = {k: report[k]["ok"] for k in ("crates_io", "npm", "pypi")}
+    status = {k: report[k]["ok"] for k in ("crates_io", "npm", "npm_lite", "pypi", "github_release")}
     print(json.dumps(status))
     return 0 if all(status.values()) else 1
 

@@ -142,6 +142,14 @@ impl SmilesStorage {
         Ok(())
     }
 
+    /// Verify and cache lazy metadata without expanding a deduplicated dictionary.
+    pub(super) fn verify(&self) -> PyResult<()> {
+        match self {
+            Self::Ready(_) => Ok(()),
+            Self::Lazy { .. } => self.verified().map(|_| ()),
+        }
+    }
+
     pub(super) fn get(&self, index: usize) -> PyResult<Option<&str>> {
         match self {
             Self::Ready(rows) => Ok(rows.get(index)),

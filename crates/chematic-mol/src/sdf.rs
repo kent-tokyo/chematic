@@ -590,6 +590,11 @@ pub struct SdfRawRecord {
 }
 
 impl SdfRawRecord {
+    /// Number of framed source bytes, before parsing.
+    pub fn len_bytes(&self) -> usize {
+        self.bytes.len()
+    }
+
     /// Parse the record as the reader that framed it would have.
     pub fn parse(&self) -> Result<SdfRecord, MolParseError> {
         SdfFileReader::<std::io::Empty>::parse_block(&self.bytes, self.diagnostics)

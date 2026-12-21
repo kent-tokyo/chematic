@@ -1,10 +1,11 @@
 # Migrating fingerprint snapshots
 
-Snapshots created by current releases record the exact chematic crate version.
-A different version rejects the snapshot even when the fingerprint profile has
-not changed. Preserve the original input, its order, fingerprint profile and
-processing options so the index can be rebuilt after upgrading. Keep the old
-snapshot until the new index has been validated.
+Legacy CHFPIDX1 snapshots require an exact producer-version match, even when
+the fingerprint profile has not changed. Portable CHFPIDX2 snapshots use an
+independent algorithm compatibility epoch instead. Preserve the original input,
+its order, fingerprint profile and processing options so the index can be
+rebuilt after upgrading. Keep the old snapshot until the new index has been
+validated.
 
 For example, use the same ordered SMILES and fingerprint profile as the old
 index:
@@ -72,8 +73,8 @@ does not infer compatibility from an unverified version string.
 
 Python callers can opt in to dictionary encoding of repeated SMILES with
 `index.save_snapshot(path, portable=True, deduplicate_smiles=True)`. This uses
-the distinct CHPYIDX3 envelope, which older versions cannot read; existing
-default and `portable=True` calls keep their earlier formats. Fingerprint
+the distinct CHPYIDX3 envelope. The regular portable default uses CHPYIDX2;
+`portable=False` explicitly selects CHPYIDX1. Fingerprint
 search and input mappings are unchanged. SMILES integrity and dictionary IDs
 are checked on first access, and both encoded metadata and expanded SMILES text
 are bounded by `max_metadata_bytes`. Deduplication needs additional memory to
@@ -103,19 +104,41 @@ the destination directory, syncs it, and publishes it only after conversion.
 It does not sync the destination directory for power-loss durability. Confirm
 search equivalence and preserve the old file before switching consumers.
 
-Python users can opt in with `index.save_snapshot(path, portable=True)` and
-load with the existing `PreparedFingerprintIndex.load_snapshot` API. This uses
-a CHPYIDX2 envelope, separating the search data and input-ID mapping from the
-SMILES section. The search data and mapping are verified during load. The
+### Default format and older readers
+
+Python `save_snapshot` now defaults to the portable CHPYIDX2 envelope.
+The 1.3.10 reader supports CHPYIDX2; 1.3.9 and earlier Python readers do
+not. Set `portable=False` to select CHPYIDX1 explicitly. Its fingerprint
+section still requires the exact producer version, so this option alone does
+not make a snapshot saved by 1.3.10 readable by 1.3.9. Existing legacy files
+remain readable by matching-version readers; for older files use the verified
+migration workflow below. Upgrade readers, retain the original data and old
+snapshot, and validate the application's search results before changing writers.
+
+On 2026-12-21, a local macOS arm64 smoke test used the published 1.3.9 Python
+package and a source build at `11835f1253b878e321409b28edc615a2a2f4f1b7`
+(package version 1.3.10). A three-row 1.3.9 snapshot migrated to portable
+format and returned the same result for one query at threshold 0.7; 1.3.9
+rejected the migrated envelope. A later local 1.3.10 source build produced
+both CHPYIDX1 and CHPYIDX2: the 1.3.9 reader rejected the former due to the
+version mismatch and the latter due to the envelope. These are compatibility
+smoke tests, not comprehensive performance or chemistry validation.
+
+`index.save_snapshot(path)` now writes a CHPYIDX2 envelope, separating the
+search data and input-ID mapping from the SMILES section. The search data and mapping are verified during load. The
 SMILES section is loaded and verified on the first `get_smiles` call or when
 saving the index again. Consequently corruption confined to the SMILES section
-is reported at first access, not at initial load. The open file handle is kept
-until the index is released. On Windows, replacing that open path with
+is reported at first access, not at initial load. Call
+`load_snapshot(path, max_entries=..., verify_smiles=True)` to verify and cache
+the SMILES section during loading. This uses memory for the verified metadata;
+a deduplicated dictionary remains compact rather than expanding all rows. It
+validates the snapshot bytes and metadata, not chemical identity or provenance.
+The open file handle is kept until the index is released. On Windows, replacing that open path with
 `os.replace` or saving a loaded index back to that path can fail with an
 access error. Save to a different path, or release all indexes using the file
 before replacing it. SHA-256 detects accidental corruption and does not
-authenticate the source. Existing releases cannot read this format. Keep the
-old file until the new one is verified.
+authenticate the source. Python 1.3.10 supports this format; older readers do
+not. Keep the old file until the new one is verified.
 
 For a CHFPIDX1 snapshot created by a different crate version, the checked
 migration example rebuilds the current fingerprint for every original SMILES
@@ -341,6 +364,27 @@ can use temporary memory proportional to that metadata; `max_metadata_bytes`
 remains in force.
 The private temporary copy requires enough disk for the largest segment and
 is made and verified on **every search**; this is not a direct zero-copy mmap.
+For several queries over the same dataset, `search_many` verifies and copies
+each selected segment once per batch:
+
+```python
+results = scanner.search_many([first_fingerprint, second_fingerprint],
+                              threshold=0.7, limit=10)
+# Optional per-query settings override the corresponding scalar settings.
+results = scanner.search_many([first_fingerprint, second_fingerprint],
+                              thresholds=[0.7, 0.9], limits=[10, 3])
+```
+
+Results retain query order and the same per-query ranking as `search`. Scalar
+settings are still validated when their per-query overrides are given. The
+batch accepts 1–1,024 packed fingerprints and caps the sum of per-query
+limits at one million heap entries, in addition to the output lists, query data and the
+private segment copy. A segment failure raises without returning partial
+results. `selected_segments` has the same manifest requirement as `search`.
+Files must remain a consistent dataset generation; a caller-trusted manifest
+binds their bytes but is not a signature or atomic filesystem snapshot. A
+small synthetic and one-million-row warm-cache comparisons and their limits are recorded in
+[`benchmarks/2026-12-22-segmented-batch`](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-22-segmented-batch/README.md).
 By default, the supplied order and set of files are not bound together. To
 bind each ordered segment to its exact verified bytes, build a manifest while
 the dataset is frozen and keep that manifest in trusted storage:

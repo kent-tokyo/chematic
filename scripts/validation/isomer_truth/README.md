@@ -23,6 +23,11 @@ uses the installed chematic package to report selected original/permuted
 3D MOL→SMILES and MOL→CDXML cases as JSON lines. `--ids VS249 VS254` limits
 the selection. The suite loader verifies all three source-file hashes before
 grading; an unavailable generated input is reported as `excluded_input`.
+Pass `--all-paths` to grade all 12 paths in `runner.PATHS` for each atom
+order. For bounded batch comparisons, run each ID in a separate process with
+an external timeout and retain partial output: a missing row after timeout is
+not a success. One such comparison is recorded in
+`validation/results/2026-12-22-cipvs-seven/`.
 
 On the 1.3.9 follow-up branch, the original VS249 drawing now grades correct
 for both MOL→SMILES and MOL→CDXML. When fresh wedge selection cannot express
@@ -59,3 +64,18 @@ broad phosphorus topology and input hashes for SDF files; it does not assess
 stereochemical correctness. Inputs must remain stable while the separate hash
 and parser reads occur. Its RDKit-dependent unit test is skipped if RDKit is
 not installed; the referee itself remains toolkit-free.
+
+The `validation/results/1.3.10-cipvs-vs246-248-readback.jsonl` readback
+records the source build based on main commit `11835f1253b878e321409b28edc615a2a2f4f1b7`
+through the Python conversion API on
+2026-12-21. For VS246, VS247 and VS248, both generated atom orders lose two
+stereo elements on 3D MOL → SMILES; the corresponding 2D MOL → CDXML cases
+grade correct. This reproduces the unresolved cases; it does not establish a
+cause or justify inferring a configuration from ambiguous geometry.
+
+The subsequent coupled-stereo candidate and the matching native baseline were
+compared over the modeled CIPVS 3D inputs and 300 existing PDB-derived records;
+see [`2026-12-21-coupled-stereo`](../../../validation/results/2026-12-21-coupled-stereo/README.md)
+for raw outcomes, exclusions, input hashes and scope. `compare_native_sdf.py`
+grades each SDF record in a bounded POSIX process group, records failures and
+timeouts, and refuses to overwrite an existing report.

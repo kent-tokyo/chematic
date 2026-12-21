@@ -10,7 +10,7 @@ def build_segments(tmp_path, chunks, mode="portable"):
         index = chematic.PreparedFingerprintIndex.from_smiles(rows, fp="ecfp4")
         path = tmp_path / f"segment-{i}.idx"
         if mode == "legacy":
-            index.save_snapshot(path)
+            index.save_snapshot(path, portable=False)
         else:
             index.save_snapshot(path, portable=True, deduplicate_smiles=(mode == "deduplicated"))
         result.append((path, len(rows)))
@@ -280,3 +280,155 @@ def test_validated_failed_row_count_matches_full_json_across_mappings():
         ids.frombytes(packed)
         assert list(ids) == accepted
         assert len(ids) + _failed_rows_from_validated_metadata(raw) == count
+
+
+@pytest.mark.parametrize("mode", ["legacy", "portable", "deduplicated"])
+@pytest.mark.parametrize("threshold,limit", [(0.0, 10), (0.7, 3), (1.0, 2), (0.0, 0)])
+def test_search_many_matches_individual_search_and_opens_each_segment_once(
+        tmp_path, monkeypatch, mode, threshold, limit):
+    import chematic.segmented_mapped_snapshot as module
+
+    chunks = [["C", "invalid[[", "CCO"], ["O", "CCO", "C"], ["bad[[", "CCO"]]
+    segments = build_segments(tmp_path, chunks, mode=mode)
+    scanner = SegmentedMappedSnapshot(segments, version=chematic.__version__, profile=0)
+    queries = [chematic.from_smiles(s).ecfp4() for s in ("C", "CCO", "N")]
+    expected = [scanner.search(q, threshold=threshold, limit=limit) for q in queries]
+    original = module.MappedSnapshot
+    opened = []
+
+    def counted(path, **kwargs):
+        opened.append(path)
+        return original(path, **kwargs)
+
+    monkeypatch.setattr(module, "MappedSnapshot", counted)
+    assert scanner.search_many(iter(queries), threshold=threshold, limit=limit) == expected
+    assert opened == [str(path) for path, _ in segments]
+
+
+def test_search_many_manifest_selection_and_late_failure_are_atomic(tmp_path):
+    segments = build_segments(tmp_path, [["C", "CCO"], ["O", "CCO"], ["N", "C"]])
+    scanner = SegmentedMappedSnapshot(segments, version=chematic.__version__, profile=0)
+    manifest = scanner.build_manifest()
+    bound = SegmentedMappedSnapshot.from_manifest(
+        [path for path, _ in segments], manifest, version=chematic.__version__, profile=0
+    )
+    queries = [chematic.from_smiles(s).ecfp4() for s in ("C", "CCO")]
+    assert bound.search_many(queries, threshold=0, limit=5, selected_segments=[0, 2]) == [
+        bound.search(q, threshold=0, limit=5, selected_segments=[0, 2]) for q in queries
+    ]
+    segments[1][0].write_bytes(b"corrupt")
+    with pytest.raises(ValueError):
+        bound.search_many(queries, limit=0)
+    # Unselected segments are deliberately not read; offsets are manifest-bound.
+    assert bound.search_many(queries, selected_segments=[0, 2])
+
+
+@pytest.mark.parametrize("mode", ["legacy", "portable", "deduplicated"])
+@pytest.mark.parametrize("selected", [[0, 1], [1]])
+def test_search_many_supports_per_query_thresholds_and_limits(tmp_path, mode, selected, monkeypatch):
+    import chematic.segmented_mapped_snapshot as module
+
+    segments = build_segments(tmp_path, [["C", "CCO", "bad!"], ["N", "CCO", "C"]], mode=mode)
+    scanner = SegmentedMappedSnapshot(segments, version=chematic.__version__, profile=0)
+    bound = SegmentedMappedSnapshot.from_manifest(
+        [path for path, _ in segments], scanner.build_manifest(),
+        version=chematic.__version__, profile=0,
+    )
+    queries = [chematic.from_smiles(s).ecfp4() for s in ("C", "CCO", "N", "CCO")]
+    thresholds = [0.0, 1.0, 0.7, 0.5]
+    limits = [3, 1, 0, 2]
+    expected = [bound.search(q, threshold=t, limit=k, selected_segments=selected)
+                for q, t, k in zip(queries, thresholds, limits)]
+    original = module.MappedSnapshot
+    opened = []
+
+    def counted(path, **kwargs):
+        opened.append(path)
+        return original(path, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(module, "MappedSnapshot", counted)
+        assert bound.search_many(iter(queries), thresholds=iter(thresholds), limits=iter(limits),
+                                 selected_segments=selected) == expected
+    assert opened == [str(segments[i][0]) for i in selected]
+    assert expected[2] == []
+    assert bound.search_many(queries, thresholds=thresholds, limit=2, selected_segments=selected) == [
+        bound.search(q, threshold=t, limit=2, selected_segments=selected)
+        for q, t in zip(queries, thresholds)
+    ]
+    assert bound.search_many(queries, threshold=0.5, limits=limits, selected_segments=selected) == [
+        bound.search(q, threshold=0.5, limit=k, selected_segments=selected)
+        for q, k in zip(queries, limits)
+    ]
+
+
+def test_search_many_rejects_bad_inputs_before_opening_segments(tmp_path, monkeypatch):
+    import itertools
+    import chematic.segmented_mapped_snapshot as module
+
+    segments = build_segments(tmp_path, [["C"]])
+    scanner = SegmentedMappedSnapshot(segments, version=chematic.__version__, profile=0)
+    monkeypatch.setattr(module, "MappedSnapshot", lambda *a, **kw: pytest.fail("opened a segment"))
+    query = chematic.from_smiles("C").ecfp4()
+    for queries in ([], [b"short"], query, itertools.repeat(query, 1025)):
+        with pytest.raises(ValueError):
+            scanner.search_many(queries)
+    for kwargs in ({"limit": -1}, {"limit": 1_000_001}, {"threshold": float("nan")},
+                   {"selected_segments": [0]}):
+        with pytest.raises(ValueError):
+            scanner.search_many([query], **kwargs)
+    for kwargs in ({"thresholds": []}, {"thresholds": [float("nan")]},
+                   {"thresholds": ["bad"]}, {"thresholds": [10 ** 1000]},
+                   {"thresholds": itertools.repeat(0.5)},
+                   {"limits": []}, {"limits": [-1]}, {"limits": [True]},
+                   {"limits": [1_000_001]}, {"limits": itertools.repeat(1)}):
+        with pytest.raises(ValueError):
+            scanner.search_many([query], **kwargs)
+    with pytest.raises(ValueError, match="one-million-hit"):
+        scanner.search_many([query, query], limits=[500_001, 500_000])
+
+
+def test_search_many_rejects_unbounded_segment_selection(tmp_path):
+    import itertools
+
+    segments = build_segments(tmp_path, [["C"], ["O"]])
+    scanner = SegmentedMappedSnapshot(segments, version=chematic.__version__, profile=0)
+    bound = SegmentedMappedSnapshot.from_manifest(
+        [path for path, _ in segments], scanner.build_manifest(),
+        version=chematic.__version__, profile=0,
+    )
+    with pytest.raises(ValueError, match="strictly increasing"):
+        bound.search_many([chematic.from_smiles("C").ecfp4()],
+                          selected_segments=itertools.cycle([0, 1]))
+
+
+def test_batch_benchmark_validates_output_and_disk_reserve(tmp_path):
+    import json
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    path = tmp_path / "index.idx"
+    chematic.PreparedFingerprintIndex.from_smiles(["C", "O"]).save_snapshot(path)
+    script = Path(__file__).resolve().parents[3] / "scripts/benchmarks/bench_segmented_batch.py"
+    command = [sys.executable, str(script), "--snapshot", str(path), "--rows", "2",
+               "--segments", "2", "--queries", "C", "O", "--rounds", "2"]
+    result = subprocess.run([*command, "--reserve-bytes", "0"], capture_output=True, text=True, check=True)
+    payload = json.loads(result.stdout)
+    assert len(payload["samples"]) == 4
+    assert payload["same_file_repeated"] is True
+    rdkit_path = tmp_path / "rdkit.idx"
+    chematic.PreparedFingerprintIndex.from_smiles(["C", "O"], fp="rdkit_ecfp4").save_snapshot(rdkit_path)
+    rdkit_command = [sys.executable, str(script), "--snapshot", str(rdkit_path), "--rows", "2",
+                     "--segments", "1", "--profile", "6", "--queries", "C", "O", "--rounds", "1",
+                     "--reserve-bytes", "0"]
+    rdkit_result = subprocess.run(rdkit_command, capture_output=True, text=True, check=True)
+    assert json.loads(rdkit_result.stdout)["profile"] == 6
+    refused = subprocess.run([*command, "--reserve-bytes", str(1 << 80)], capture_output=True, text=True)
+    assert refused.returncode != 0
+    assert "insufficient free disk" in refused.stderr
+    invalid = subprocess.run([sys.executable, str(script), "--snapshot", str(tmp_path / "missing"),
+                              "--rows", "2", "--queries", "C", "--limit", "1000001"],
+                             capture_output=True, text=True)
+    assert invalid.returncode != 0
+    assert "aggregate hit limit" in invalid.stderr

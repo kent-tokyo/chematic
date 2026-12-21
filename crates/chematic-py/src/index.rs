@@ -314,11 +314,12 @@ impl PyPreparedFingerprintIndex {
     }
 
     /// Save the index and its original input mapping to one checksummed file.
-    /// Set portable=True to use compressed fingerprints and separate SMILES.
+    /// By default, use compressed fingerprints and separately stored SMILES.
+    /// Set portable=False for the legacy version-bound CHPYIDX1 format.
     /// SMILES are verified and loaded on first access after restoration.
     /// With portable=True, deduplicate_smiles=True stores repeated SMILES in
     /// a dictionary-based CHPYIDX3 envelope; older readers cannot open it.
-    #[pyo3(signature = (path, *, max_metadata_bytes = 268_435_456, portable = false, deduplicate_smiles = false))]
+    #[pyo3(signature = (path, *, max_metadata_bytes = 268_435_456, portable = true, deduplicate_smiles = false))]
     fn save_snapshot(
         &self,
         py: Python<'_>,
@@ -344,15 +345,24 @@ impl PyPreparedFingerprintIndex {
     }
 
     /// Load a snapshot without parsing molecules or recomputing fingerprints.
+    /// Set verify_smiles=True to verify and cache all SMILES metadata immediately.
+    /// This uses additional memory and avoids expanding deduplicated rows.
     #[staticmethod]
-    #[pyo3(signature = (path, *, max_entries, max_metadata_bytes = 268_435_456))]
+    #[pyo3(signature = (path, *, max_entries, max_metadata_bytes = 268_435_456, verify_smiles = false))]
     fn load_snapshot(
         py: Python<'_>,
         #[pyo3(from_py_with=crate::filesystem::path)] path: std::path::PathBuf,
         max_entries: usize,
         max_metadata_bytes: usize,
+        verify_smiles: bool,
     ) -> PyResult<Self> {
-        py.detach(|| index_snapshot::load(&path, max_entries, max_metadata_bytes))
+        py.detach(|| {
+            let index = index_snapshot::load(&path, max_entries, max_metadata_bytes)?;
+            if verify_smiles {
+                index.smiles.verify()?;
+            }
+            Ok(index)
+        })
     }
 
     /// Inspect declared snapshot metadata without validating file checksums.

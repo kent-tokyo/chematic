@@ -10,7 +10,7 @@ import pytest
 def snapshot(tmp_path):
     path = tmp_path / "index.cidx"
     index = chematic.PreparedFingerprintIndex.from_smiles(["CCO", "invalid[[", "c1ccccc1"], fp="rdkit_ecfp4")
-    index.save_snapshot(path)
+    index.save_snapshot(path, portable=False)
     return path, path.read_bytes()
 
 

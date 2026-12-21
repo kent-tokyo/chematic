@@ -8,7 +8,7 @@ from chematic.mapped_snapshot import MappedSnapshot
 
 def core_snapshot(index, path):
     envelope = path.with_suffix(".envelope")
-    index.save_snapshot(envelope)
+    index.save_snapshot(envelope, portable=False)
     data = envelope.read_bytes()
     assert data[:8] == b"CHPYIDX1"
     pos = 16 + int.from_bytes(data[8:16], "little")

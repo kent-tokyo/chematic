@@ -36,6 +36,9 @@ def download(
     command = [
         sys.executable, "-m", "pip", "download", "--disable-pip-version-check",
         "--no-input", "--no-color", "--no-cache-dir", "--no-deps", binary_policy,
+        # Override PIP_RETRIES=0: without a retry, pip can hide DNS failures
+        # behind the same "no matching distribution" text as index lag.
+        "--retries", "1", "--timeout", "10",
         "--dest", str(dest), requirement,
     ]
     deadline = time.monotonic() + wait_seconds

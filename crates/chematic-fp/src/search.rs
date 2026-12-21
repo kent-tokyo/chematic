@@ -630,7 +630,11 @@ impl PopulationSortedFingerprintIndex {
         let (lo, hi) = population_bounds(query_count, threshold);
         let eligible = self.offsets[hi as usize + 1] - self.offsets[lo as usize];
         let use_heap = k <= 16 && eligible >= 4096;
-        let adaptive_heap = use_heap && threshold < 0.7;
+        let (adaptive_heap, exact_top_one) =
+            self.adaptive_search_strategy(query_fp, query_count, threshold, use_heap, k);
+        if let Some(hit) = exact_top_one {
+            return vec![hit];
+        }
         let mut heap: std::collections::BinaryHeap<HeapHit> =
             std::collections::BinaryHeap::with_capacity(if use_heap { k } else { 0 });
         let mut scores = Vec::new();
@@ -704,6 +708,31 @@ impl PopulationSortedFingerprintIndex {
         scores.extend(heap.into_iter().map(|hit| hit.0));
         rank_top_k(&mut scores, k);
         scores
+    }
+
+    /// At low thresholds, avoid fold screening for queries without an exact
+    /// match. A top-1 exact hit can be returned directly; other exact hits
+    /// benefit from the adaptive cutoff when encountered.
+    #[inline]
+    fn adaptive_search_strategy(
+        &self,
+        query_fp: &BitVec2048,
+        query_count: u32,
+        threshold: f64,
+        use_heap: bool,
+        k: usize,
+    ) -> (bool, Option<(usize, f64)>) {
+        if !use_heap || threshold >= 0.7 {
+            return (false, None);
+        }
+        if threshold >= 0.4 {
+            return (true, None);
+        }
+        let exact = self.exact_fingerprint_hits(query_fp, query_count, 1);
+        if k == 1 && !exact.is_empty() {
+            return (false, exact.first().copied());
+        }
+        (!exact.is_empty(), None)
     }
 
     #[inline]

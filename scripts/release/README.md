@@ -49,9 +49,23 @@ tag that was released without it, run the Release workflow manually from
 
 If only some channels publish, check each registry before retrying. Retry
 against the same tag and, where possible, the original artifacts. The
-published-wheel jobs download their exact wheel or source distribution using
+crates.io job now packages each crate from the exact clean tagged checkout,
+checks its recorded Git commit, and reconciles any existing or ambiguously
+published version against the local package SHA-256. A checksum mismatch,
+yanked version or unavailable registry is an error, not a reason to skip.
+Transient Cargo errors and sparse-index propagation have bounded retries.
+After an uncertain Cargo failure, a retry requires a full reconciliation window
+of missing responses; any unavailable observation makes the outcome uncertain,
+so the job stops unless a matching published checksum is later observed. A 404
+can be stale, so an `already exists` response is accepted only after
+the registry reports the matching checksum. No package is republished to
+repair a provenance mismatch in an immutable release.
+
+The published-wheel jobs download their exact wheel or source distribution using
 [`download_pypi_artifact.py`](download_pypi_artifact.py). On a no-matching-distribution
-response, they retry the download for up to five minutes. The verification
+response, they retry the download for up to five minutes. Pip uses one bounded
+connection retry even if `PIP_RETRIES=0`, so DNS or connection failures are
+reported instead of being mistaken for a missing artifact. The verification
 installs the file already downloaded for that runner. If the index remains
 stale, confirm the required file is visible and rerun only failed verification
 jobs. Other install and chemistry failures still fail their job. The

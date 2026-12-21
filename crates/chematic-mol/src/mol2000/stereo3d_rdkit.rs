@@ -265,6 +265,14 @@ pub(super) fn perceive_rdkit_3d_centers(
                 .ok()
                 .map(|legacy| legacy.atom_tagged),
         };
+    let newly_retained = super::stereo3d_coupled::candidate_centers(
+        mol,
+        conformer,
+        &trial,
+        &assigned,
+        &checked,
+        kept_tags.as_deref(),
+    );
     for idx in dropped {
         mol.set_chirality(idx, Chirality::None);
         mol.clear_stereo_neighbor_order(idx);
@@ -273,7 +281,8 @@ pub(super) fn perceive_rdkit_3d_centers(
         let keep = !chirality.is_tetrahedral()
             || kept_tags
                 .as_ref()
-                .is_some_and(|tags| tags.get(idx.0 as usize) == Some(&true));
+                .is_some_and(|tags| tags.get(idx.0 as usize) == Some(&true))
+            || newly_retained.contains(&idx);
         if keep {
             mol.set_stereo_neighbor_order(idx, order);
             mol.set_chirality(idx, chirality);
@@ -281,12 +290,13 @@ pub(super) fn perceive_rdkit_3d_centers(
     }
     if let Some(tags) = kept_tags {
         for idx in checked {
-            if tags.get(idx.0 as usize) == Some(&false) {
+            if tags.get(idx.0 as usize) == Some(&false) && !newly_retained.contains(&idx) {
                 mol.set_chirality(idx, Chirality::None);
                 mol.clear_stereo_neighbor_order(idx);
             }
         }
     }
+    super::stereo3d_coupled::verify_centers(mol, conformer, &newly_retained);
 }
 
 #[cfg(test)]

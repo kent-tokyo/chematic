@@ -15,7 +15,7 @@ mod identifiers;
 use identifiers::{canonical_smiles, inchi, inchikey, rdkit_smiles};
 #[path = "bulk/sdf.rs"]
 mod sdf;
-use sdf::read_sdf;
+use sdf::{ParallelSdfBatchIter, iter_sdf, read_sdf};
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -1422,5 +1422,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         inchi,
         inchikey,
         read_sdf,
-    )
+        iter_sdf,
+    )?;
+    m.add_class::<ParallelSdfBatchIter>()
 }

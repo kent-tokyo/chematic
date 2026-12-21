@@ -12,7 +12,7 @@
 //!   is chemically meaningless.
 
 use crate::find_sssr;
-use chematic_core::{AtomIdx, BondOrder, Chirality, Molecule};
+use chematic_core::{AtomIdx, BondIdx, BondOrder, Chirality, Element, Molecule};
 use std::collections::{HashSet, VecDeque};
 use std::fmt;
 
@@ -168,7 +168,26 @@ pub fn substituent_signatures_distinct(
     center: AtomIdx,
     starts: &[AtomIdx],
 ) -> bool {
-    let signatures: Vec<Vec<(u64, u8)>> = starts
+    substituent_signatures_with_budget::<false, false>(mol, center, starts, 0).unwrap_or(false)
+}
+
+/// Compare depth-aware, hydrogen-normalized signatures with a path-work budget.
+pub(crate) fn bounded_substituent_signatures_distinct(
+    mol: &Molecule,
+    center: AtomIdx,
+    starts: &[AtomIdx],
+    max_work: usize,
+) -> Option<bool> {
+    substituent_signatures_with_budget::<true, true>(mol, center, starts, max_work)
+}
+
+fn substituent_signatures_with_budget<const BOUNDED: bool, const KEEP_DEPTH: bool>(
+    mol: &Molecule,
+    center: AtomIdx,
+    starts: &[AtomIdx],
+    mut remaining: usize,
+) -> Option<bool> {
+    let signatures: Vec<Vec<(u8, u64, u32, u8)>> = starts
         .iter()
         .map(|&start| {
             let mut layers = Vec::new();
@@ -179,6 +198,9 @@ pub fn substituent_signatures_distinct(
                 visited
             })]);
             while let Some((node, parent, depth, visited)) = queue.pop_front() {
+                if BOUNDED {
+                    remaining = remaining.checked_sub(1)?;
+                }
                 if depth > 12 {
                     continue;
                 }
@@ -186,7 +208,16 @@ pub fn substituent_signatures_distinct(
                     .bond_between(node, parent)
                     .map(|(_, bond)| bond_order_key(bond.order))
                     .unwrap_or(0);
-                layers.push((atom_key_for_rank(mol, node), incoming_order));
+                layers.push((
+                    if KEEP_DEPTH { depth as u8 } else { 0 },
+                    atom_key_for_rank(mol, node),
+                    if KEEP_DEPTH {
+                        signature_hydrogens(mol, node, &mut remaining)?
+                    } else {
+                        0
+                    },
+                    incoming_order,
+                ));
                 if depth == 12 {
                     continue;
                 }
@@ -194,29 +225,60 @@ pub fn substituent_signatures_distinct(
                     if next == parent || next == center {
                         continue;
                     }
+                    if BOUNDED {
+                        remaining = remaining.checked_sub(1)?;
+                    }
+                    if KEEP_DEPTH && ordinary_terminal_hydrogen(mol, next, bond) {
+                        continue;
+                    }
                     let mut child_visited = visited.clone();
                     if child_visited.insert(next) {
                         queue.push_back((next, node, depth + 1, child_visited));
                     } else {
                         layers.push((
+                            if KEEP_DEPTH { (depth + 1) as u8 } else { 0 },
                             atom_key_for_rank(mol, next),
+                            if KEEP_DEPTH {
+                                signature_hydrogens(mol, next, &mut remaining)?
+                            } else {
+                                0
+                            },
                             bond_order_key(mol.bond(bond).order),
                         ));
                     }
                 }
             }
             layers.sort_unstable();
-            layers
+            Some(layers)
         })
-        .collect();
+        .collect::<Option<_>>()?;
     for i in 0..signatures.len() {
         for j in (i + 1)..signatures.len() {
             if signatures[i] == signatures[j] {
-                return false;
+                return Some(false);
             }
         }
     }
-    true
+    Some(true)
+}
+
+fn ordinary_terminal_hydrogen(mol: &Molecule, idx: AtomIdx, bond: BondIdx) -> bool {
+    let atom = mol.atom(idx);
+    atom.element == Element::H
+        && atom.isotope.is_none()
+        && atom.charge == 0
+        && !atom.wildcard
+        && mol.degree(idx) == 1
+        && mol.bond(bond).order == BondOrder::Single
+}
+
+fn signature_hydrogens(mol: &Molecule, idx: AtomIdx, remaining: &mut usize) -> Option<u32> {
+    let mut count = u32::from(chematic_core::implicit_hcount(mol, idx));
+    for (neighbor, bond) in mol.neighbors(idx) {
+        *remaining = remaining.checked_sub(1)?;
+        count += u32::from(ordinary_terminal_hydrogen(mol, neighbor, bond));
+    }
+    Some(count)
 }
 
 fn atom_key_for_rank(mol: &Molecule, idx: AtomIdx) -> u64 {
@@ -402,6 +464,42 @@ pub fn stereo_completeness(mol: &Molecule) -> StereoCompleteness {
 mod tests {
     use super::*;
     use chematic_smiles::parse;
+
+    #[test]
+    fn bounded_ligand_comparison_preserves_unbounded_distinctions() {
+        for smiles in ["CP(F)Cl", "CP(C)F", "C1CCP(C2CC2)C1"] {
+            let mol = parse(smiles).unwrap();
+            let (center, _) = mol
+                .atoms()
+                .find(|(_, atom)| atom.element == chematic_core::Element::P)
+                .unwrap();
+            let neighbors: Vec<_> = mol.neighbors(center).map(|(idx, _)| idx).collect();
+            let old = substituent_signatures_distinct(&mol, center, &neighbors);
+            let new = bounded_substituent_signatures_distinct(&mol, center, &neighbors, 32_768);
+            assert!(new.is_some() && (!old || new == Some(true)), "{smiles}");
+            assert_eq!(
+                bounded_substituent_signatures_distinct(&mol, center, &neighbors, 0),
+                None
+            );
+        }
+    }
+
+    #[test]
+    fn depth_aware_ligands_distinguish_an_asymmetric_ring_without_breaking_symmetry() {
+        for (smiles, expected) in [("C1CP(C=C1)c1ccccc1", true), ("C1CCP(CC1)c1ccccc1", false)] {
+            let mol = parse(smiles).unwrap();
+            let (center, _) = mol
+                .atoms()
+                .find(|(_, atom)| atom.element == chematic_core::Element::P)
+                .unwrap();
+            let neighbors: Vec<_> = mol.neighbors(center).map(|(idx, _)| idx).collect();
+            assert_eq!(
+                bounded_substituent_signatures_distinct(&mol, center, &neighbors, 32_768),
+                Some(expected),
+                "{smiles}"
+            );
+        }
+    }
 
     #[test]
     fn test_valid_chiral_center_no_errors() {

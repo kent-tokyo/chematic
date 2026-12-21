@@ -8,6 +8,43 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `SegmentedMappedSnapshot.search_many` accepts per-query thresholds and
+  result limits while sharing each segment's verified copy across the batch.
+- `SegmentedMappedSnapshot.search_many` amortizes verified temporary copies
+  across a bounded batch of fingerprint queries.
+- The parallel SDF batch iterator supports context-managed cleanup on early
+  exit or exceptions.
+- Python snapshot loading accepts `verify_smiles=True` to validate and cache
+  the SMILES metadata during loading, including deduplicated snapshots.
+
+### Fixed
+
+- Bound phosphine ligand comparison, normalize ordinary hydrogens, and distinguish asymmetric ring arms.
+- Read wedge-defined neutral trivalent phosphorus stereo from MOL, V3000
+  and CDXML when its substituents are distinguishable.
+- Recover some 3D acyclic tetrahedral stereo when remote, retained stereo
+  distinguishes the substituents and the geometry and CIP checks agree.
+- Recover some constrained bridgehead nitrogen stereochemistry from 3D MOL
+  coordinates using conservative ring and geometry checks. Uncertain or
+  explicitly unspecified cases remain unassigned.
+- Published-wheel verification distinguishes connection failures from a
+  missing PyPI distribution even when `PIP_RETRIES=0`.
+- Crates.io retry reconciliation stops when any registry observation is
+  unavailable, instead of treating a later 404 as conclusive absence.
+
+### Changed
+
+- Reuse an exact fingerprint hit for low-threshold Top-1 searches instead of
+  scanning the index again; tied hits retain original input order.
+- Skip unnecessary 3D stereo refinement for centres with identical simple
+  terminal ligands, while keeping isotope-distinct ligands eligible.
+- Python prepared fingerprint indexes save in the portable CHPYIDX2 format by
+  default. Use `portable=False` for the version-bound legacy envelope; readers
+  before 1.3.10 cannot open CHPYIDX2. Portable SMILES integrity is checked on
+  first access rather than during index load.
+
 ## [1.3.10] - 2026-12-19
 
 ### Added

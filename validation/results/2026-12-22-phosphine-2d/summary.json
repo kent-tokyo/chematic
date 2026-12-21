@@ -1,0 +1,57 @@
+{
+  "baseline_commit": "cbfad7818cba3ffb7f25050f6e061cbe5f445085",
+  "candidate": "local source with phosphine change in this PR",
+  "wheel_sha256": "47f92358e9c276a185dfd051835110e951fd0bfab267b0f8688573b44325b1e6",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "conditions": 168,
+  "transitions": {
+    "correct -> correct": 84,
+    "excluded_input -> excluded_input": 29,
+    "stereo_loss -> correct": 6,
+    "stereo_loss -> stereo_loss": 49
+  },
+  "changes": [
+    {
+      "id": "VS138",
+      "order": "orig",
+      "path": "cdxml->smi",
+      "before": "stereo_loss",
+      "after": "correct"
+    },
+    {
+      "id": "VS138",
+      "order": "orig",
+      "path": "mol->smi",
+      "before": "stereo_loss",
+      "after": "correct"
+    },
+    {
+      "id": "VS138",
+      "order": "orig",
+      "path": "mol3->smi",
+      "before": "stereo_loss",
+      "after": "correct"
+    },
+    {
+      "id": "VS138",
+      "order": "perm",
+      "path": "cdxml->smi",
+      "before": "stereo_loss",
+      "after": "correct"
+    },
+    {
+      "id": "VS138",
+      "order": "perm",
+      "path": "mol->smi",
+      "before": "stereo_loss",
+      "after": "correct"
+    },
+    {
+      "id": "VS138",
+      "order": "perm",
+      "path": "mol3->smi",
+      "before": "stereo_loss",
+      "after": "correct"
+    }
+  ]
+}

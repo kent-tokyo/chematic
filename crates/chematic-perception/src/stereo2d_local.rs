@@ -69,7 +69,8 @@ pub enum StereoRejectionReason {
     /// The atom passed the degree-3-or-4 tetrahedral-candidate gate, but its
     /// coordination cannot represent the supported tetrahedral shapes
     /// (for example, a degree-3 center with neither an implicit hydrogen nor
-    /// a supported stereogenic lone pair). An atom
+    /// a supported stereogenic lone pair), or its bounded phosphine ligand
+    /// comparison cannot complete. An atom
     /// outside that gate entirely (degree other than 3 or 4) is
     /// [`ParityOutcome::NotRequested`] instead, even when it carries its own
     /// wedge/hash bond -- see [`classify_local_parity`]'s doc comment.
@@ -159,6 +160,10 @@ fn classify_local_parity_with(
         // S(=O)(R)R (valence 4) when a wedge defines the centre.
         3 if is_stereogenic_chalcogen_lone_pair(mol, center) => geometry()
             .and_then(|()| tetrahedral_3_implicit_h(mol, coords, center, &nbs, ctab_atom1_only)),
+        // Neutral trivalent phosphines can retain a pyramidal lone-pair
+        // configuration when the three substituents are distinguishable.
+        3 if is_stereogenic_phosphine_lone_pair(mol, center, &nbs) => geometry()
+            .and_then(|()| tetrahedral_3_implicit_h(mol, coords, center, &nbs, ctab_atom1_only)),
         // A three-membered ring or a three-path bridgehead prevents rapid
         // inversion of a pyramidal tertiary N. Ordinary tertiary amines do
         // not acquire a stable stereo tag from a wedge.
@@ -184,10 +189,55 @@ fn classify_local_parity_with(
                     order.remove(0);
                 }
             }
+            if ctab_atom1_only
+                && nbs.len() == 3
+                && mol.atom(center).element == Element::P
+                && chematic_core::implicit_hcount(mol, center) == 0
+            {
+                order.pop(); // CTAB geometry supplied a virtual lone-pair sentinel.
+            }
             ParityOutcome::Assigned(chirality, order)
         }
         Err(reason) => ParityOutcome::Rejected(reason),
     }
+}
+
+fn is_stereogenic_phosphine_lone_pair(
+    mol: &Molecule,
+    center: AtomIdx,
+    neighbors: &[AtomIdx],
+) -> bool {
+    let atom = mol.atom(center);
+    if !(atom.element == chematic_core::Element::P
+        && atom.charge == 0
+        && !atom.aromatic
+        && neighbors.len() == 3
+        && chematic_core::implicit_hcount(mol, center) == 0
+        && mol.neighbors(center).all(|(_, bond)| {
+            !mol.bond_stereo_is_unspecified(bond)
+                && matches!(
+                    mol.bond(bond).order,
+                    BondOrder::Single | BondOrder::Up | BondOrder::Down
+                )
+        }))
+    {
+        return false;
+    }
+    // Wedges encode stereo, not bond multiplicity. Normalize them before
+    // comparing ligands so a wedge alone cannot make identical arms distinct.
+    let mut topology = mol.clone();
+    let directional: Vec<_> = topology
+        .bonds()
+        .filter(|(_, bond)| matches!(bond.order, BondOrder::Up | BondOrder::Down))
+        .map(|(idx, _)| idx)
+        .collect();
+    for idx in directional {
+        topology.set_bond_order(idx, BondOrder::Single);
+    }
+    crate::stereo_validation::bounded_substituent_signatures_distinct(
+        &topology, center, neighbors, 32_768,
+    )
+    .unwrap_or(false)
 }
 
 fn is_stereogenic_chalcogen_lone_pair(mol: &Molecule, center: AtomIdx) -> bool {
@@ -661,6 +711,10 @@ pub fn apply_ctab_local_parity_from_wedges_with_diagnostics(
     }
     diagnostics
 }
+
+#[cfg(test)]
+#[path = "stereo2d_phosphine_tests.rs"]
+mod phosphine_tests;
 
 #[cfg(test)]
 mod tests {

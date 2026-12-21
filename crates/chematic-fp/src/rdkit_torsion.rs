@@ -676,6 +676,45 @@ pub fn rdkit_torsion_sparse_counts(mol: &Molecule) -> Vec<(u64, u32)> {
     })
 }
 
+/// Sparse torsion counts with triangle closure codes independent of atom order.
+///
+/// Simple four-atom paths use the same codes as [`rdkit_torsion_sparse_counts`].
+/// For a three-atom ring, the smallest code over its three possible starting
+/// atoms is used once. This opt-in representation intentionally differs from
+/// RDKit for some triangles and must not be mixed with RDKit fingerprints.
+pub fn invariant_torsion_sparse_counts(mol: &Molecule) -> Vec<(u64, u32)> {
+    chematic_perception::with_rdkit_parity_view(mol, |view| {
+        let m = view.unwrap_or(mol);
+        let endpoints: Vec<_> = m
+            .atoms()
+            .map(|(a, _)| torsion_endpoint_code(atom_code(m, a, 0)))
+            .collect();
+        let code = |path: [AtomIdx; 4]| {
+            let mut codes = path.map(|a| endpoints[a.0 as usize]);
+            codes[1] = codes[1].wrapping_sub(1);
+            codes[2] = codes[2].wrapping_sub(1);
+            orient_torsion_codes(&mut codes);
+            pack_torsion_codes(&codes, CODE_SIZE)
+        };
+        let mut counts = FxHashMap::<u64, u32>::default();
+        visit_four_atom_paths(m, |path| {
+            let count = counts.entry(code(path)).or_default();
+            *count = count.saturating_add(1);
+        });
+        visit_triangle_closures(m, |[a, b, c, _]| {
+            let key = [code([a, b, c, a]), code([b, c, a, b]), code([c, a, b, c])]
+                .into_iter()
+                .min()
+                .unwrap();
+            let count = counts.entry(key).or_default();
+            *count = count.saturating_add(1);
+        });
+        let mut result: Vec<_> = counts.into_iter().collect();
+        result.sort_unstable_by_key(|&(key, _)| key);
+        result
+    })
+}
+
 /// RDKit's legacy `rdMolDescriptors.GetTopologicalTorsionFingerprint(mol)`
 /// (`AtomPairs::getTopologicalTorsionFingerprint`, targetSize 4, no
 /// chirality): atom codes `getAtomCode - 1` (one less on the interior
@@ -988,6 +1027,48 @@ mod tests {
                 (47253308160, 1),
             ]
         );
+    }
+
+    #[test]
+    fn invariant_torsion_triangle_does_not_depend_on_input_atom_order() {
+        for representations in [
+            ["CN1CC1", "C1CN1C"],
+            ["FC1C(Cl)C1Br", "ClC1C(Br)C1F"],
+            ["CCCC", "C(CC)C"],
+        ] {
+            assert_eq!(
+                invariant_torsion_sparse_counts(&mol(representations[0])),
+                invariant_torsion_sparse_counts(&mol(representations[1]))
+            );
+        }
+    }
+
+    #[test]
+    fn invariant_torsions_survive_atom_renumbering() {
+        for smiles in ["CN1CC1", "FC1C(Cl)C1Br", "C1CC1", "C1CC2C1C2", "CCOCC"] {
+            let original = mol(smiles);
+            let expected = invariant_torsion_sparse_counts(&original);
+            let mut order: Vec<_> = (0..original.atom_count())
+                .map(|i| AtomIdx(i as u32))
+                .collect();
+            for _ in 0..order.len() {
+                let renumbered = original.renumber_atoms(&order).unwrap();
+                assert_eq!(
+                    expected,
+                    invariant_torsion_sparse_counts(&renumbered),
+                    "{smiles}"
+                );
+                order.reverse();
+                let renumbered = original.renumber_atoms(&order).unwrap();
+                assert_eq!(
+                    expected,
+                    invariant_torsion_sparse_counts(&renumbered),
+                    "{smiles}"
+                );
+                order.reverse();
+                order.rotate_left(1);
+            }
+        }
     }
 
     #[test]
