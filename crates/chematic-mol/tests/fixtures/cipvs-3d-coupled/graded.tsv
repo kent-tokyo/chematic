@@ -1,0 +1,17 @@
+VS246	orig	[C@@H]1(CC/C(CC1)=C\C)C
+VS246	perm	[C@@H]1(CCC(/CC1)=C\C)C
+VS247	orig	C/1C[C@H](C)CCC1=N\O
+VS247	perm	C/1C[C@H](C)CCC1=N\O
+VS248	orig	[C@@H]1(CCC)CC(=C/Br)\C1
+VS248	perm	[C@@H]1(CCC)C/C(=C\Br)C1
+VS299	orig	C(/C)=C2\C[C@@]1(C2)C/C(=C/C)C1
+VS299	perm	C(/C)=C2\C[C@@]1(C2)C/C(=C/C)C1
+VS246	orig-v3000	[C@@H]1(CC/C(CC1)=C\C)C
+VS246	perm-v3000	[C@@H]1(CCC(/CC1)=C\C)C
+VS247	orig-v3000	C/1C[C@H](C)CCC1=N\O
+VS247	perm-v3000	C/1C[C@H](C)CCC1=N\O
+VS248	orig-v3000	[C@@H]1(CCC)CC(=C/Br)\C1
+VS248	perm-v3000	[C@@H]1(CCC)C/C(=C\Br)C1
+VS299	orig-v3000	C(/C)=C2\C[C@@]1(C2)C/C(=C/C)C1
+VS299	perm-v3000	C(/C)=C2\C[C@@]1(C2)C/C(=C/C)C1
+VS246	orig-explicit	[H]C1([C@@](C([H])([H])[H])(C([H])([H])C(/C(C1([H])[H])=C([H])\C([H])([H])[H])([H])[H])[H])[H]

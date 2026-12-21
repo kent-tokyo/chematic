@@ -34,7 +34,7 @@ class ChannelChecks(unittest.TestCase):
     def test_pypi_requires_full_matrix_and_correct_types(self):
         meta, data = sample_distributions()
         def fetch(url):
-            return json.dumps(meta).encode() if "pypi.org" in url else data
+            return json.dumps(meta).encode() if url == f"https://pypi.org/pypi/chematic/{VERSION}/json" else data
         with patch.object(verify, "fetch", side_effect=fetch):
             good = verify.check_pypi(VERSION)
             self.assertTrue(good["ok"])
@@ -48,7 +48,7 @@ class ChannelChecks(unittest.TestCase):
     def test_pypi_rejects_duplicate_and_missing_targets_at_same_count(self):
         meta, data = sample_distributions()
         meta["urls"][0] = dict(meta["urls"][1])
-        with patch.object(verify, "fetch", side_effect=lambda url: json.dumps(meta).encode() if "pypi.org" in url else data):
+        with patch.object(verify, "fetch", side_effect=lambda url: json.dumps(meta).encode() if url == f"https://pypi.org/pypi/chematic/{VERSION}/json" else data):
             result = verify.check_pypi(VERSION)
         self.assertFalse(result["ok"])
         self.assertIn("duplicate", result["layout_error"])
@@ -56,7 +56,7 @@ class ChannelChecks(unittest.TestCase):
     def test_pypi_rejects_hash_and_version_mismatch(self):
         meta, data = sample_distributions()
         meta["urls"][0]["digests"] = {"sha256": "0" * 64}
-        with patch.object(verify, "fetch", side_effect=lambda url: json.dumps(meta).encode() if "pypi.org" in url else data):
+        with patch.object(verify, "fetch", side_effect=lambda url: json.dumps(meta).encode() if url == f"https://pypi.org/pypi/chematic/{VERSION}/json" else data):
             self.assertFalse(verify.check_pypi(VERSION)["ok"])
             meta["urls"][0]["digests"]["sha256"] = hashlib.sha256(data).hexdigest()
             meta["info"]["version"] = "1.3.9"

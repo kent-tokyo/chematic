@@ -89,11 +89,12 @@ pub use rdkit::{
     rdkit_mol_from_xyz_block, rdkit_mol_hash, rdkit_mol_view, rdkit_molecule_from_inchi_output,
     rdkit_murcko_scaffold, rdkit_num_atoms, rdkit_num_pi_electrons, rdkit_parsed_molecule,
     rdkit_paths_of_length, rdkit_paths_of_length_with_limits, rdkit_pdb_block, rdkit_pick_tautomer,
-    rdkit_random_smiles, rdkit_random_smiles_with, rdkit_reaction_to_smarts, rdkit_sanitized_model,
-    rdkit_sanitized_molecule, rdkit_shortest_path, rdkit_smarts, rdkit_smarts_to_smarts,
-    rdkit_smiles, rdkit_stereoisomer_count, rdkit_stereoisomer_smiles, rdkit_subgraphs_of_length,
-    rdkit_tautomer_score, rdkit_unique_subgraphs_of_length, register_rdkit_model_hook,
-    with_rdkit_model_molecule, with_rdkit_model_scalar, with_rdkit_model_scalar_shortcut,
+    rdkit_potential_tetrahedral_indices, rdkit_random_smiles, rdkit_random_smiles_with,
+    rdkit_reaction_to_smarts, rdkit_sanitized_model, rdkit_sanitized_molecule, rdkit_shortest_path,
+    rdkit_smarts, rdkit_smarts_to_smarts, rdkit_smiles, rdkit_stereoisomer_count,
+    rdkit_stereoisomer_smiles, rdkit_subgraphs_of_length, rdkit_tautomer_score,
+    rdkit_unique_subgraphs_of_length, register_rdkit_model_hook, with_rdkit_model_molecule,
+    with_rdkit_model_scalar, with_rdkit_model_scalar_shortcut,
 };
 pub use rooted::{ROOTED_SMILES_MAX_ATOMS, RootedSmilesError, write_rooted_checked};
 pub use smi_file::{

@@ -1,0 +1,20 @@
+# Coupled 3D tetrahedral and exocyclic alkene stereo
+
+These original and permuted 3D V2000 and V3000 records are generated from the pinned CIP
+Validation Suite inputs by `scripts/validation/isomer_truth/runner.py`. The
+independent, toolkit-free referee graded each of the corresponding output
+SMILES in `graded.tsv` as identical to the suite truth. Different spellings in
+the two atom orders are independently graded; this fixture does not claim the
+canonical writer itself is atom-order invariant.
+
+The two `symmetric-*.mol` controls were generated from `CC=C1CCCCC1` and
+`CC=C1CC(C)(C)C1` using RDKit 2025.09.3, explicit hydrogens, and embedding
+seed 42. Neither ring can acquire E/Z stereochemistry by changing its spatial
+conformation. They check that the new recovery path does not create stereo.
+
+`VS246-orig-explicit.mol` adds hydrogen coordinates to the original VS246
+structure using RDKit 2025.09.3. The explicitly unknown double-bond flag
+written by RDKit with `includeStereo=False` was removed for the positive
+geometry test; both its input and the resulting SMILES were independently
+graded against VS246. A separate test restores that flag and confirms it
+prevents speculative recovery.

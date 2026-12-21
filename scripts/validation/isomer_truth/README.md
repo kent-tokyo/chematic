@@ -67,3 +67,10 @@ through the Python conversion API on
 stereo elements on 3D MOL → SMILES; the corresponding 2D MOL → CDXML cases
 grade correct. This reproduces the unresolved cases; it does not establish a
 cause or justify inferring a configuration from ambiguous geometry.
+
+The subsequent coupled-stereo candidate and the matching native baseline were
+compared over the modeled CIPVS 3D inputs and 300 existing PDB-derived records;
+see [`2026-12-21-coupled-stereo`](../../../validation/results/2026-12-21-coupled-stereo/README.md)
+for raw outcomes, exclusions, input hashes and scope. `compare_native_sdf.py`
+grades each SDF record in a bounded POSIX process group, records failures and
+timeouts, and refuses to overwrite an existing report.

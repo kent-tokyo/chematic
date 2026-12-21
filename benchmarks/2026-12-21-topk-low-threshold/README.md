@@ -32,3 +32,7 @@ additional run are preserved in the result file. The final candidate first
 checks for an exact fingerprint, retaining adaptive screening when one is
 present; it is still a heuristic and must be re-evaluated on other data and
 hardware.
+
+The measured candidate predates extraction of the same strategy decision into
+an inline helper for the refactor budget. Result correctness was retested after
+extraction; the final source's performance was not remeasured.

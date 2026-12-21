@@ -144,3 +144,28 @@ pub fn rdkit_valence_and_radical_electrons(mol: &Molecule) -> Result<(u32, u32),
     }
     Ok((u32::try_from(valence).unwrap_or(0), radicals))
 }
+
+/// Potential tetrahedral atom indices in the original molecule under RDKit's
+/// iterative stereo-symmetry refinement, before legacy stereo cleanup.
+/// A potential centre is not a claim that its configuration is specified.
+pub fn rdkit_potential_tetrahedral_indices(mol: &Molecule) -> Result<Vec<usize>, RdkitSmilesError> {
+    if mol.atom_count() == 0 {
+        return Ok(Vec::new());
+    }
+    let mut model = crate::rdkit::parse::from_chematic(mol)?;
+    let kept = if crate::rdkit::has_added_hydrogens(mol) {
+        crate::rdkit::sanitize::sanitize_keeping_hs(&mut model)?;
+        (0..model.atoms.len()).collect()
+    } else {
+        crate::rdkit::sanitize::remove_hs(&mut model, true)?
+    };
+    find_potential_stereo(&model)
+        .into_iter()
+        .filter(|info| info.kind == StereoType::AtomTetrahedral)
+        .map(|info| {
+            kept.get(info.centered_on).copied().ok_or_else(|| {
+                RdkitSmilesError::Unsupported("potential stereo atom mapping".into())
+            })
+        })
+        .collect()
+}

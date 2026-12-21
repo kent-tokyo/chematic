@@ -473,6 +473,8 @@ mod stereo3d_numeric_guard_tests {
     }
 }
 
+#[path = "mol2000/stereo3d_coupled.rs"]
+mod stereo3d_coupled;
 #[path = "mol2000/stereo3d_rdkit.rs"]
 mod stereo3d_rdkit;
 #[path = "mol2000/stereo3d_ring.rs"]
