@@ -7,6 +7,7 @@ amortization, not diverse large-dataset performance or cold-start latency.
 import argparse
 import hashlib
 import json
+import math
 import platform
 import shutil
 import statistics
@@ -34,6 +35,8 @@ def main():
     parser.add_argument("--queries", nargs="+", required=True)
     parser.add_argument("--threshold", type=float, default=0.7)
     parser.add_argument("--limit", type=int, default=10)
+    parser.add_argument("--profile", type=int, choices=(0, 6), default=0,
+                        help="0=ECFP4, 6=RDKit-compatible ECFP4")
     parser.add_argument("--rounds", type=int, default=6)
     parser.add_argument("--reserve-bytes", type=int, default=1024**3)
     args = parser.parse_args()
@@ -41,6 +44,11 @@ def main():
         parser.error("invalid row, segment or round count")
     if args.reserve_bytes < 0:
         parser.error("reserve-bytes must be nonnegative")
+    if (not 1 <= len(args.queries) <= 1024 or args.limit < 0
+            or len(args.queries) * args.limit > 1_000_000):
+        parser.error("query count or aggregate hit limit exceeds batch bounds")
+    if not math.isfinite(args.threshold) or not 0 <= args.threshold <= 1:
+        parser.error("threshold must be finite and between 0 and 1")
     source_size = args.snapshot.stat().st_size
     original = module.MappedSnapshot
 
@@ -52,9 +60,12 @@ def main():
 
     module.MappedSnapshot = GuardedMappedSnapshot
     scanner = module.SegmentedMappedSnapshot(
-        [(args.snapshot, args.rows)] * args.segments, version=chematic.__version__, profile=0
+        [(args.snapshot, args.rows)] * args.segments, version=chematic.__version__, profile=args.profile
     )
-    queries = [chematic.from_smiles(text).ecfp4() for text in args.queries]
+    queries = [
+        (mol.ecfp4() if args.profile == 0 else mol.rdkit_ecfp4())
+        for mol in (chematic.from_smiles(text) for text in args.queries)
+    ]
     samples, expected = [], None
     for iteration in range(args.rounds):
         modes = ("separate", "batch") if iteration % 2 == 0 else ("batch", "separate")
@@ -75,7 +86,8 @@ def main():
     print(json.dumps({
         "snapshot_sha256": sha256(args.snapshot), "snapshot_bytes": source_size,
         "rows_per_segment": args.rows, "segments": args.segments,
-        "same_file_repeated": True, "queries": args.queries, "threshold": args.threshold,
+        "same_file_repeated": True, "profile": args.profile,
+        "queries": args.queries, "threshold": args.threshold,
         "limit": args.limit, "output_sha256": expected, "samples": samples,
         "median_ms": medians, "platform": platform.platform(),
         "python": platform.python_version(), "chematic": chematic.__version__,

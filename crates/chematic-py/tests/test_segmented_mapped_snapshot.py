@@ -369,6 +369,18 @@ def test_batch_benchmark_validates_output_and_disk_reserve(tmp_path):
     payload = json.loads(result.stdout)
     assert len(payload["samples"]) == 4
     assert payload["same_file_repeated"] is True
+    rdkit_path = tmp_path / "rdkit.idx"
+    chematic.PreparedFingerprintIndex.from_smiles(["C", "O"], fp="rdkit_ecfp4").save_snapshot(rdkit_path)
+    rdkit_command = [sys.executable, str(script), "--snapshot", str(rdkit_path), "--rows", "2",
+                     "--segments", "1", "--profile", "6", "--queries", "C", "O", "--rounds", "1",
+                     "--reserve-bytes", "0"]
+    rdkit_result = subprocess.run(rdkit_command, capture_output=True, text=True, check=True)
+    assert json.loads(rdkit_result.stdout)["profile"] == 6
     refused = subprocess.run([*command, "--reserve-bytes", str(1 << 80)], capture_output=True, text=True)
     assert refused.returncode != 0
     assert "insufficient free disk" in refused.stderr
+    invalid = subprocess.run([sys.executable, str(script), "--snapshot", str(tmp_path / "missing"),
+                              "--rows", "2", "--queries", "C", "--limit", "1000001"],
+                             capture_output=True, text=True)
+    assert invalid.returncode != 0
+    assert "aggregate hit limit" in invalid.stderr

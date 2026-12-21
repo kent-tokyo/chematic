@@ -30,3 +30,24 @@ reservation; concurrent writes or a growing source can still exhaust space.
 File and output hashes are included in the result; changing the producer
 version can change the file hash. Use an independently selected corpus and release builds before drawing
 general performance conclusions.
+
+## Previously recorded million-row snapshot
+
+A second local macOS arm64, CPython 3.13.6 run used the previously recorded
+one-million-row CHPYIDX3 snapshot. Its SHA-256 matched the existing
+[`2026-12-19-lazy-dictionary-resave-1m` metadata](../../validation/results/2026-12-19-lazy-dictionary-resave-1m/metadata.json),
+which describes the first one million RDKit-readable PubChem rows and 999,762
+unique SMILES; that provenance and uniqueness were not independently
+reconstructed here. The input was one 140,029,362-byte segment, RDKit ECFP4
+(profile 6), with queries `CCO`, `c1ccccc1`, `CC(=O)O`, and `CCN`, threshold
+0.7, and top-k 10. Over three alternating pairs with an uncleared page cache,
+the median total was 4,669.5 ms for four separate searches and 2,547.3 ms for
+one batch. The result digests matched across all runs; this compares the two
+search paths, not an independent RDKit oracle. Raw timings, input/output hashes
+and configuration are in `local-million-results.json`.
+
+The scanner still makes one private temporary copy of the segment per batch.
+This measurement uses a local debug build, one host, four queries and a warm
+cache; it does not establish cold-start, 10-million-row, peak-RSS or FPSim2
+performance. The benchmark accepts `--profile 6` for RDKit-compatible ECFP4
+and requires the original snapshot to reproduce these exact bytes.

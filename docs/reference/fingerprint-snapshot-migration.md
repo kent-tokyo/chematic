@@ -379,7 +379,7 @@ private segment copy. A segment failure raises without returning partial
 results. `selected_segments` has the same manifest requirement as `search`.
 Files must remain a consistent dataset generation; a caller-trusted manifest
 binds their bytes but is not a signature or atomic filesystem snapshot. A
-small synthetic warm-cache comparison and its limits are recorded in
+small synthetic and one-million-row warm-cache comparisons and their limits are recorded in
 [`benchmarks/2026-12-22-segmented-batch`](../../benchmarks/2026-12-22-segmented-batch/README.md).
 By default, the supplied order and set of files are not bound together. To
 bind each ordered segment to its exact verified bytes, build a manifest while
