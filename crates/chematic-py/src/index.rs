@@ -314,11 +314,12 @@ impl PyPreparedFingerprintIndex {
     }
 
     /// Save the index and its original input mapping to one checksummed file.
-    /// Set portable=True to use compressed fingerprints and separate SMILES.
+    /// By default, use compressed fingerprints and separately stored SMILES.
+    /// Set portable=False for the legacy version-bound CHPYIDX1 format.
     /// SMILES are verified and loaded on first access after restoration.
     /// With portable=True, deduplicate_smiles=True stores repeated SMILES in
     /// a dictionary-based CHPYIDX3 envelope; older readers cannot open it.
-    #[pyo3(signature = (path, *, max_metadata_bytes = 268_435_456, portable = false, deduplicate_smiles = false))]
+    #[pyo3(signature = (path, *, max_metadata_bytes = 268_435_456, portable = true, deduplicate_smiles = false))]
     fn save_snapshot(
         &self,
         py: Python<'_>,

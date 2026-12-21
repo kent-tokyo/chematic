@@ -8,6 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Python prepared fingerprint indexes save in the portable CHPYIDX2 format by
+  default. Use `portable=False` for the version-bound legacy envelope; readers
+  before 1.3.10 cannot open CHPYIDX2. Portable SMILES integrity is checked on
+  first access rather than during index load.
+
 ## [1.3.10] - 2026-12-19
 
 ### Added

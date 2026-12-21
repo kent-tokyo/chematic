@@ -1,10 +1,11 @@
 # Migrating fingerprint snapshots
 
-Snapshots created by current releases record the exact chematic crate version.
-A different version rejects the snapshot even when the fingerprint profile has
-not changed. Preserve the original input, its order, fingerprint profile and
-processing options so the index can be rebuilt after upgrading. Keep the old
-snapshot until the new index has been validated.
+Legacy CHFPIDX1 snapshots require an exact producer-version match, even when
+the fingerprint profile has not changed. Portable CHFPIDX2 snapshots use an
+independent algorithm compatibility epoch instead. Preserve the original input,
+its order, fingerprint profile and processing options so the index can be
+rebuilt after upgrading. Keep the old snapshot until the new index has been
+validated.
 
 For example, use the same ordered SMILES and fingerprint profile as the old
 index:
@@ -72,8 +73,8 @@ does not infer compatibility from an unverified version string.
 
 Python callers can opt in to dictionary encoding of repeated SMILES with
 `index.save_snapshot(path, portable=True, deduplicate_smiles=True)`. This uses
-the distinct CHPYIDX3 envelope, which older versions cannot read; existing
-default and `portable=True` calls keep their earlier formats. Fingerprint
+the distinct CHPYIDX3 envelope. The regular portable default uses CHPYIDX2;
+`portable=False` explicitly selects CHPYIDX1. Fingerprint
 search and input mappings are unchanged. SMILES integrity and dictionary IDs
 are checked on first access, and both encoded metadata and expanded SMILES text
 are bounded by `max_metadata_bytes`. Deduplication needs additional memory to
@@ -105,21 +106,26 @@ search equivalence and preserve the old file before switching consumers.
 
 ### Default format and older readers
 
-The Python default remains the legacy envelope: changing it would make newly
-saved files unreadable by deployed 1.3.9 consumers. On 2026-12-21, a local
-macOS arm64 check used the published 1.3.9 Python package and a source build
-at `11835f1253b878e321409b28edc615a2a2f4f1b7` (package version 1.3.10).
-A three-row 1.3.9 snapshot migrated successfully to portable format and returned
-the same result for one query at threshold 0.7; the 1.3.9 reader rejected the
-migrated file because its envelope is unsupported. This is a compatibility
-smoke test, not a comprehensive performance or chemistry validation. Upgrade
-all readers, preserve the old file, and compare the application's own search
-results before switching writers to `portable=True`.
+Python `save_snapshot` now defaults to the portable CHPYIDX2 envelope.
+The 1.3.10 reader supports CHPYIDX2; 1.3.9 and earlier Python readers do
+not. Set `portable=False` to select CHPYIDX1 explicitly. Its fingerprint
+section still requires the exact producer version, so this option alone does
+not make a snapshot saved by 1.3.10 readable by 1.3.9. Existing legacy files
+remain readable by matching-version readers; for older files use the verified
+migration workflow below. Upgrade readers, retain the original data and old
+snapshot, and validate the application's search results before changing writers.
 
-Python users can opt in with `index.save_snapshot(path, portable=True)` and
-load with the existing `PreparedFingerprintIndex.load_snapshot` API. This uses
-a CHPYIDX2 envelope, separating the search data and input-ID mapping from the
-SMILES section. The search data and mapping are verified during load. The
+On 2026-12-21, a local macOS arm64 smoke test used the published 1.3.9 Python
+package and a source build at `11835f1253b878e321409b28edc615a2a2f4f1b7`
+(package version 1.3.10). A three-row 1.3.9 snapshot migrated to portable
+format and returned the same result for one query at threshold 0.7; 1.3.9
+rejected the migrated envelope. A later local 1.3.10 source build produced
+both CHPYIDX1 and CHPYIDX2: the 1.3.9 reader rejected the former due to the
+version mismatch and the latter due to the envelope. These are compatibility
+smoke tests, not comprehensive performance or chemistry validation.
+
+`index.save_snapshot(path)` now writes a CHPYIDX2 envelope, separating the
+search data and input-ID mapping from the SMILES section. The search data and mapping are verified during load. The
 SMILES section is loaded and verified on the first `get_smiles` call or when
 saving the index again. Consequently corruption confined to the SMILES section
 is reported at first access, not at initial load. The open file handle is kept
@@ -127,8 +133,8 @@ until the index is released. On Windows, replacing that open path with
 `os.replace` or saving a loaded index back to that path can fail with an
 access error. Save to a different path, or release all indexes using the file
 before replacing it. SHA-256 detects accidental corruption and does not
-authenticate the source. Existing releases cannot read this format. Keep the
-old file until the new one is verified.
+authenticate the source. Python 1.3.10 supports this format; older readers do
+not. Keep the old file until the new one is verified.
 
 For a CHFPIDX1 snapshot created by a different crate version, the checked
 migration example rebuilds the current fingerprint for every original SMILES

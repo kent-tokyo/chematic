@@ -10,7 +10,7 @@ def build_segments(tmp_path, chunks, mode="portable"):
         index = chematic.PreparedFingerprintIndex.from_smiles(rows, fp="ecfp4")
         path = tmp_path / f"segment-{i}.idx"
         if mode == "legacy":
-            index.save_snapshot(path)
+            index.save_snapshot(path, portable=False)
         else:
             index.save_snapshot(path, portable=True, deduplicate_smiles=(mode == "deduplicated"))
         result.append((path, len(rows)))
