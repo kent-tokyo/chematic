@@ -354,6 +354,10 @@ jobs:
         run: cargo test -p chematic-inchi --features native-inchi --quiet
       - name: Facade crate with native-inchi feature
         run: cargo test -p chematic --features native-inchi --quiet
+      - name: WASM bindings with standard-inchi feature
+        run: cargo test -p chematic-wasm --features standard-inchi --lib --quiet inchi
+      - name: MCP server without native-inchi
+        run: cargo test -p chematic-mcp --no-default-features --quiet
 
   test-python-314:
     name: Test (Python 3.14 wheel)

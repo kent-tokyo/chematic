@@ -58,8 +58,8 @@ The same operations in the three bindings. JavaScript names are the
 | MCS with RDKit defaults | `rdFMCS.FindMCS(mols)` | `chematic.find_mcs_checked(mols)` | `chematic_smarts::find_mcs_rdkit_default_checked(&refs)` | `mcs_smiles_json_with_config(json, "{}")` |
 | InChI / InChIKey | `Chem.MolToInchi(m)`, `Chem.MolToInchiKey(m)` | `mol.standard_inchi`, `mol.standard_inchikey` | `chematic_inchi::standard_inchi(&mol)?`, `chematic_inchi::standard_inchi_key(&inchi)?` (`native-inchi`) | `mol.to_standard_inchi()`, `mol.to_standard_inchikey()` |
 
-`mol.inchi` and `mol.inchikey` (and `to_inchi()` / `to_inchikey()`) are
-chematic's pure-Rust identifiers, not Standard InChI; see the boundaries below.
+`mol.approximate_inchi` and `mol.approximate_inchikey` are chematic's pure-Rust
+identifiers, not Standard InChI; see the boundaries below.
 
 ## API map
 
@@ -171,8 +171,8 @@ The reproducible CLI regression gate is
   fingerprint searches include zero-similarity rows when needed to fill `k`,
   with equal scores ordered by input index. Use a positive threshold if those
   rows should be excluded.
-- **InChI:** the default pure-Rust `mol.inchi`/`mol.inchikey` path is not
-  Standard InChI; do not use it for database lookup. The PyPI wheels include
+- **InChI:** the pure-Rust `mol.approximate_inchi`/`approximate_inchikey` path is
+  not Standard InChI; do not use it for database lookup. The PyPI wheels include
   `mol.standard_inchi`/`standard_inchikey`. Rust builds and source builds need
   the optional `native-inchi` feature and a C compiler.
 - **3D:** `generate_3d`, `embed_pipeline_v2`, MMFF94 and related force-field

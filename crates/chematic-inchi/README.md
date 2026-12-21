@@ -5,7 +5,7 @@ InChI and InChIKey generation for Rust. Two modes:
 | Mode | Function | Compliance | WASM |
 |------|----------|-----------|------|
 | **Standard** (`native-inchi` feature) | `standard_inchi` / `standard_inchi_key` | Bit-exact with IUPAC InChI 1.07.5 | `wasm32-unknown-unknown` with clang (bundled C library shim) |
-| **Approximate** (default) | `inchi` / `inchi_key` | Non-standard (`InChI=1/`, key flag `NA`) — different canonical order, no tautomer normalization | Yes (zero C deps) |
+| **Approximate** (default) | `approximate_inchi` / `approximate_inchi_key` | Non-standard (`InChI=1/`, key flag `NA`) — different canonical order, no tautomer normalization | Yes (zero C deps) |
 
 ## Standard IUPAC InChI (`native-inchi` feature)
 
@@ -58,19 +58,19 @@ charge (/q, /p), and isotope (/i).
 
 ## Approximate InChI (WASM / zero-C-dependency fallback)
 
-The default `inchi()` / `inchi_key()` functions are **not standard IUPAC InChI**. They use
-a different canonical ordering and do not implement tautomer or mobile-H normalization.
+The `approximate_inchi()` / `approximate_inchi_key()` functions are **not standard IUPAC InChI**. Their old names, `inchi()` / `inchi_key()`, are deprecated since 1.3.11.
+They use a different canonical ordering and do not implement tautomer or mobile-H normalization.
 The same molecule can get a different key from a different SMILES spelling, so
 do not use these values for database lookup or deduplication.
 Use them only when WASM compatibility or a zero-C-dependency build is required.
 
 ```rust
-use chematic_inchi::inchi;
+use chematic_inchi::approximate_inchi;
 use chematic_smiles::parse;
 
 let mol = parse("c1ccccc1").expect("benzene");
 // Non-standard approximation — does NOT match the IUPAC reference:
-let approx = inchi(&mol);
+let approx = approximate_inchi(&mol);
 ```
 
 ## Dependencies

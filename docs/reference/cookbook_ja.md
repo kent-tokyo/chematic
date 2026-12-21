@@ -140,7 +140,7 @@ display(SVG(chematic.depict_grid([aspirin, ibuprofen], cols=2)))
 
 ## InChIを変換する
 
-データベース照合や交換には、PyPIのwheelに含まれる標準版を使います。`inchi`と`inchikey`は標準ではない識別子を返します。保存済みの値がある場合は[InChI移行ガイド](inchi-migration.md)を参照してください。
+データベース照合や交換には、PyPIのwheelに含まれる標準版を使います。`approximate_inchi`と`approximate_inchikey`（旧`inchi`・`inchikey`）は標準ではない識別子を返します。保存済みの値がある場合は[InChI移行ガイド](inchi-migration.md)を参照してください。
 
 ```python
 print(aspirin.standard_inchi)
