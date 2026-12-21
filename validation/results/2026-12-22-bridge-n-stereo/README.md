@@ -27,6 +27,15 @@ heuristics, not a proof of nitrogen inversion stability. Broader independent
 positive and negative chemistry, and performance on other platforms, remain
 to be evaluated.
 
+`heterocycle-comparison.json` adds a computationally generated, previously
+recorded heterocycle with a different bridgehead nitrogen scaffold. The
+baseline lost nitrogen stereo in all 20 combinations of ten atom-order
+rotations and reflection; the candidate was correct in all 20, as graded
+from coordinates by the toolkit-free referee. Fixture provenance and the
+important difference between the input SMILES and the generated nitrogen
+geometry are documented in the fixture README. This generated example is
+not an experimental structure or a broad independent holdout.
+
 `native-release-timings.json` records 12 alternating warm-cache process
 pairs on the 300-record PDB v1 corpus using native release builds. Median
 total conversion time was 41.22 ms for the baseline and 40.77 ms for the

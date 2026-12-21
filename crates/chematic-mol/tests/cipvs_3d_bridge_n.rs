@@ -39,10 +39,27 @@ fn explicitly_unknown_bond_blocks_bridge_nitrogen_recovery() {
         .unwrap();
     lines[line].replace_range(9..12, "  4");
     let (mol, _) = parse_mol(&(lines.join("\n") + "\n")).unwrap();
-    assert!(
-        mol.bonds()
-            .any(|(idx, _)| mol.bond_stereo_is_unspecified(idx))
-    );
+    assert!(mol
+        .bonds()
+        .any(|(idx, _)| mol.bond_stereo_is_unspecified(idx)));
     let output = canonical_smiles(&mol);
     assert!(!output.contains("[N@"), "{output}");
+}
+
+#[test]
+fn generated_heterocycle_recovers_3d_nitrogen_stereo() {
+    for order in ["0", "7"] {
+        for mirror in [false, true] {
+            let suffix = if mirror { "-mirror" } else { "" };
+            let input =
+                std::fs::read_to_string(format!("{DIR}heterocycle-{order}{suffix}.mol")).unwrap();
+            let (mol, _) = parse_mol(&input).unwrap();
+            let expected = if mirror {
+                "C2=C(C5=NC[C@]4(O5)[C@H]3CC[N@@](C4)C3)C1=CC=CC=C1N2C"
+            } else {
+                "C2=C(C5=NC[C@@]4(O5)[C@@H]3CC[N@](C4)C3)C1=CC=CC=C1N2C"
+            };
+            assert_eq!(canonical_smiles(&mol), expected, "{order}{suffix}");
+        }
+    }
 }
