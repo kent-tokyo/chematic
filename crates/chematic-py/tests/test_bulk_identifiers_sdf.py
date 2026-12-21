@@ -146,6 +146,29 @@ def test_bulk_iter_sdf_can_close_early(tmp_path):
     assert stream.closed
 
 
+@pytest.mark.parametrize("compression", ["plain", "gzip"])
+def test_bulk_iter_sdf_context_closes_on_early_exit_and_exception(tmp_path, compression):
+    path = tmp_path / "mols.sdf"
+    if compression == "gzip":
+        path.write_bytes(gzip.compress(_sdf_text().encode()))
+    else:
+        path.write_text(_sdf_text(), encoding="utf-8")
+    stream = chematic.bulk.iter_sdf(path, compression=compression, batch_size=1,
+                                    max_batch_bytes=1, n_threads=2)
+    with pytest.raises(RuntimeError, match="stop"):
+        with stream as active:
+            assert active is stream
+            assert len(next(active)) == 1
+            raise RuntimeError("stop")
+    assert stream.closed
+    assert list(stream) == []
+    stream.close()
+    with chematic.bulk.iter_sdf(path, compression=compression, batch_size=1) as normal:
+        assert len(next(normal)) == 1
+    assert normal.closed
+    assert list(normal) == []
+
+
 def test_bulk_iter_sdf_reports_truncated_gzip_trailer(tmp_path):
     path = tmp_path / "truncated.sdf.gz"
     data = gzip.compress(_sdf_text().encode())

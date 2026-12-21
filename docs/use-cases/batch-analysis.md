@@ -71,24 +71,22 @@ parallel and preserves the same `(source_index, record, error)` accounting as
 ```python
 import chematic
 
-stream = chematic.bulk.iter_sdf(
+with chematic.bulk.iter_sdf(
     "library.sdf.gz", compression="auto", n_threads=4,
     batch_size=512, max_batch_bytes=32 * 1024 * 1024,
     max_records=1_500_000, max_input_bytes=10 * 1024**3,
-)
-try:
+) as stream:
     for batch in stream:
         for source_index, record, error in batch:
             if error is not None:
                 print(source_index, error)
             else:
                 print(source_index, record.smiles)
-finally:
-    stream.close()
 ```
 
-The byte budget covers framed source bytes in a batch, not parsed molecules or
-Python objects. One larger record may be processed alone and a look-ahead record
+The context manager closes the reader when the block exits, including on an
+exception. The byte budget covers framed source bytes in a batch, not parsed
+molecules or Python objects. One larger record may be processed alone and a look-ahead record
 may be buffered; `max_record_bytes` limits individual records. The limits in
 the example are illustrative, and the SDF defaults otherwise apply. Consume a
 gzip stream through EOF to verify its trailer; closing early does not verify it.

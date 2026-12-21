@@ -125,6 +125,21 @@ impl ParallelSdfBatchIter {
         self.pool = None;
     }
 
+    /// Use a context manager to close the reader even if iteration stops early.
+    fn __enter__(slf: PyRef<'_, Self>) -> PyRef<'_, Self> {
+        slf
+    }
+
+    fn __exit__(
+        &mut self,
+        _exc_type: Option<&Bound<'_, PyAny>>,
+        _exc_val: Option<&Bound<'_, PyAny>>,
+        _exc_tb: Option<&Bound<'_, PyAny>>,
+    ) -> bool {
+        self.close();
+        false
+    }
+
     #[getter]
     fn closed(&self) -> bool {
         self.reader.is_none()
