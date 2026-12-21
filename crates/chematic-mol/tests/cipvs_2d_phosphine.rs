@@ -53,6 +53,33 @@ fn independent_small_phosphine_wedges_match_reference_smiles() {
 }
 
 #[test]
+fn asymmetric_ring_arms_are_distinguished_without_tagging_symmetric_rings() {
+    for order in ["0", "4"] {
+        for (suffix, source) in [
+            (".mol", "C1C[P@](C=C1)C2=CC=CC=C2"),
+            ("-mirror.mol", "C1C[P@@](C=C1)C2=CC=CC=C2"),
+        ] {
+            let input =
+                std::fs::read_to_string(format!("{DIR}pubchem-565349-{order}{suffix}")).unwrap();
+            let actual = parse_mol(&input).unwrap().0;
+            let reference = chematic_smiles::parse(source).unwrap();
+            assert_eq!(
+                canonical_smiles(&actual),
+                canonical_smiles(&reference),
+                "{order}{suffix}"
+            );
+        }
+    }
+    let input = std::fs::read_to_string(format!("{DIR}symmetric-ring-wedge.mol")).unwrap();
+    let actual = parse_mol(&input).unwrap().0;
+    let (_, phosphorus) = actual
+        .atoms()
+        .find(|(_, atom)| atom.element == chematic_core::Element::P)
+        .unwrap();
+    assert_eq!(phosphorus.chirality, chematic_core::Chirality::None);
+}
+
+#[test]
 fn unknown_and_incoming_wedges_do_not_specify_phosphorus() {
     let input = std::fs::read_to_string(format!("{DIR}VS138-orig.mol")).unwrap();
     let original: Vec<String> = input.lines().map(str::to_owned).collect();

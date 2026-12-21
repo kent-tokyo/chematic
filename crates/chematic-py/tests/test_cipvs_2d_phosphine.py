@@ -15,3 +15,13 @@ def test_phosphine_from_mol_v3000_and_cdxml():
             expected = ("C=1C=C(C=CC=1)[P@@](C)CCC" if suffix == "-mirror.mol"
                         else "C=1C=C(C=CC=1)[P@](C)CCC")
             assert chematic.convert_format(text, source, "smiles").strip() == expected
+
+
+def test_phosphorus_in_asymmetric_ring_from_mol():
+    for order in ("0", "4"):
+        for suffix, source in ((".mol", "C1C[P@](C=C1)C2=CC=CC=C2"),
+                               ("-mirror.mol", "C1C[P@@](C=C1)C2=CC=CC=C2")):
+            text = (FIXTURES / f"pubchem-565349-{order}{suffix}").read_text(encoding="utf-8")
+            assert chematic.convert_format(text, "mol", "smiles").strip() == (
+                chematic.convert_format(source, "smiles", "smiles").strip()
+            )

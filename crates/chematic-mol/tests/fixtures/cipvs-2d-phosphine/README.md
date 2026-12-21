@@ -12,3 +12,9 @@ structures drawn with RDKit 2025.09.3 from the corresponding `C[P@](F)Cl`,
 referee graded each 2D MOL against its source SMILES before these fixtures
 were used. They test two simple ligand combinations, not broad experimental
 validation of all trivalent phosphorus chemistry.
+
+The `pubchem-565349` files are generated from source line 565349 of the
+previously used PubChem corpus, in two atom orders and their reflected forms.
+The toolkit-free referee compared the drawings with the source SMILES. The
+`symmetric-ring-wedge` fixture checks that equivalent ring arms do not acquire
+phosphorus stereo. These are development fixtures, not a holdout set.
