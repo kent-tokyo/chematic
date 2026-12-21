@@ -1,7 +1,7 @@
 //! Checked single-record UniChem XYZ: title, atom count, atomic number + XYZ.
 //! Decimal coordinates remain authoritative strings in Angstrom. No bond,
 //! charge, isotope, H or stereo inference; trailing records/columns refuse.
-use crate::numeric_token::{is_plain_decimal, underflowed_to_zero};
+use crate::numeric_token::{BoundedDecimalError, parse_bounded_decimal};
 use serde::{Deserialize, Serialize};
 mod reader;
 pub use reader::{parse_unixyz, parse_unixyz_with_limits};
@@ -76,28 +76,22 @@ pub fn parse_unixyz_json(
     text: &str,
     limits: &UnixyzParseLimits,
 ) -> Result<UnixyzRecord, UnixyzError> {
-    if text.len() > limits.max_input_bytes {
-        return Err(error(0, "JSON byte limit exceeded"));
-    }
-    let value: crate::cjson_record::UniqueValue =
-        serde_json::from_str(text).map_err(|e| error(0, e.to_string()))?;
-    let record: UnixyzRecord =
-        serde_json::from_value(value.0).map_err(|e| error(0, e.to_string()))?;
+    let record: UnixyzRecord = crate::record_json::parse(text, limits.max_input_bytes, error)?;
     record.validate_with_limits(limits)?;
     Ok(record)
 }
 /// Checked binary64 nominal value. The unchanged decimal token stays authoritative.
 pub fn unixyz_nominal_value(token: &str) -> Result<f64, UnixyzError> {
-    if token.len() > 256 || !is_plain_decimal(token) {
-        return Err(error(0, "invalid decimal or token exceeds 256 bytes"));
-    }
-    let value: f64 = token
-        .parse()
-        .map_err(|_| error(0, "invalid nominal value"))?;
-    if !value.is_finite() || underflowed_to_zero(token, value) {
-        return Err(error(0, "non-finite or underflowed coordinate"));
-    }
-    Ok(value)
+    parse_bounded_decimal(token).map_err(|e| {
+        error(
+            0,
+            match e {
+                BoundedDecimalError::Token => "invalid decimal or token exceeds 256 bytes",
+                BoundedDecimalError::Parse => "invalid nominal value",
+                BoundedDecimalError::Range => "non-finite or underflowed coordinate",
+            },
+        )
+    })
 }
 fn check_line(line: &str, number: usize, limits: &UnixyzParseLimits) -> Result<(), UnixyzError> {
     if crate::line_limits::invalid_line(line, limits.max_line_len) {

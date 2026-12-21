@@ -1,4 +1,5 @@
 use super::*;
+use crate::bounded_record::{failure, to_bounded_json};
 fn limits() -> chematic_mol::Gromos96ParseLimits {
     chematic_mol::Gromos96ParseLimits {
         max_input_bytes: WASM_MAX_INPUT_BYTES,
@@ -6,15 +7,8 @@ fn limits() -> chematic_mol::Gromos96ParseLimits {
         ..Default::default()
     }
 }
-fn failure(e: impl core::fmt::Display) -> JsValue {
-    JsValue::from_str(&e.to_string())
-}
 fn json<T: serde::Serialize>(value: &T) -> Result<String, JsValue> {
-    let text = serde_json::to_string(value).map_err(failure)?;
-    if text.len() > WASM_MAX_OUTPUT_BYTES {
-        return Err(JsValue::from_str("GROMOS96 JSON output limit exceeded"));
-    }
-    Ok(text)
+    to_bounded_json("GROMOS96 JSON", value)
 }
 /// Read geometry as editable JSON, with all blocks, fixed-width payload and caller-owned length-unit context.
 #[wasm_bindgen]

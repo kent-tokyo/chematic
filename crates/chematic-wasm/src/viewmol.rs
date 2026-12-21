@@ -1,4 +1,5 @@
 use super::*;
+use crate::bounded_record::{failure, to_bounded_json};
 fn limits() -> chematic_mol::ViewmolParseLimits {
     chematic_mol::ViewmolParseLimits {
         max_input_bytes: WASM_MAX_INPUT_BYTES,
@@ -6,15 +7,8 @@ fn limits() -> chematic_mol::ViewmolParseLimits {
         ..Default::default()
     }
 }
-fn failure(e: impl core::fmt::Display) -> JsValue {
-    JsValue::from_str(&e.to_string())
-}
 fn json<T: serde::Serialize>(value: &T) -> Result<String, JsValue> {
-    let text = serde_json::to_string(value).map_err(failure)?;
-    if text.len() > WASM_MAX_OUTPUT_BYTES {
-        return Err(JsValue::from_str("ViewMol JSON output limit exceeded"));
-    }
-    Ok(text)
+    to_bounded_json("ViewMol JSON", value)
 }
 /// Read geometry as editable JSON, with raw factor/coordinate strings and fixed axes.
 #[wasm_bindgen]

@@ -24,6 +24,27 @@ pub(super) enum RecordFormat {
     Pos,
 }
 
+/// Newline-terminated output of `serde_json::to_string_pretty`.
+pub(super) fn pretty_line(json: serde_json::Result<String>) -> Result<String, String> {
+    let json = json.map_err(|e| e.to_string())?;
+    Ok(format!("{json}\n"))
+}
+
+/// Print a parsed record as JSON when `inspect`, else rewrite it with `write`.
+pub(super) fn emit<R, E: std::fmt::Display>(
+    record: Result<R, E>,
+    inspect: bool,
+    to_json: impl FnOnce(&R) -> serde_json::Result<String>,
+    write: impl FnOnce(&R) -> Result<String, E>,
+) -> Result<String, String> {
+    let record = record.map_err(|e| e.to_string())?;
+    if inspect {
+        pretty_line(to_json(&record))
+    } else {
+        write(&record).map_err(|e| e.to_string())
+    }
+}
+
 /// Reject JSON fields that the selected record type cannot represent.
 fn reject_unrepresented(
     input: &serde_json::Value,

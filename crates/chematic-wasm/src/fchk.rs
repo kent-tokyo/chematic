@@ -1,12 +1,10 @@
 use super::*;
+use crate::bounded_record::{failure, to_bounded_json};
 fn limits() -> chematic_mol::FchkLimits {
     chematic_mol::FchkLimits {
         max_input_bytes: WASM_MAX_INPUT_BYTES,
         ..Default::default()
     }
-}
-fn failure(e: impl core::fmt::Display) -> JsValue {
-    JsValue::from_str(&e.to_string())
 }
 /// Read a Gaussian formatted checkpoint as editable JSON
 /// `{"title", "job_line", "sections": [{"name", "value": {"<Kind>": ...}}]}`;
@@ -14,11 +12,7 @@ fn failure(e: impl core::fmt::Display) -> JsValue {
 #[wasm_bindgen]
 pub fn parse_fchk_json(text: &str) -> Result<String, JsValue> {
     let record = chematic_mol::parse_fchk_with_limits(text, &limits()).map_err(failure)?;
-    let json = serde_json::to_string(&record).map_err(failure)?;
-    if json.len() > WASM_MAX_OUTPUT_BYTES {
-        return Err(JsValue::from_str("fchk JSON output limit exceeded"));
-    }
-    Ok(json)
+    to_bounded_json("fchk JSON", &record)
 }
 /// Write a record from `parse_fchk_json` in Gaussian's layout.
 #[wasm_bindgen]
