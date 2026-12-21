@@ -15,7 +15,7 @@ mod xyz_batch;
 use dataset::PySdfDataset;
 use smiles_table::{PySmilesMolSupplier, PySmilesWriter, parse_delimiter};
 use tdt::{PyTdtMolSupplier, PyTdtWriter};
-use xyz_batch::XyzBatchIter;
+use xyz_batch::{XyzBatchIter, iter_extxyz_batched, iter_xyz_batched};
 
 // ---------------------------------------------------------------------------
 // PySdfRecord — one entry from an SDF file
@@ -951,7 +951,7 @@ fn register_functions(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(iter_sdf_checked, m)?)?;
     m.add_function(wrap_pyfunction!(iter_sdf_str, m)?)?;
     m.add_function(wrap_pyfunction!(iter_sdf_batched, m)?)?;
-    m.add_function(wrap_pyfunction!(xyz_batch::iter_xyz_batched, m)?)?;
-    m.add_function(wrap_pyfunction!(xyz_batch::iter_extxyz_batched, m)?)?;
+    m.add_function(wrap_pyfunction!(iter_xyz_batched, m)?)?;
+    m.add_function(wrap_pyfunction!(iter_extxyz_batched, m)?)?;
     Ok(())
 }
