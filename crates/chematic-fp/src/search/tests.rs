@@ -517,11 +517,13 @@ fn small_top_k_matches_full_ranking_with_ties_and_empty_fingerprints() {
         popcounts: fps.iter().map(BitVec2048::popcount).collect(),
         fingerprints: fps,
     };
+    let sorted = index.clone().into_population_sorted();
     for query in [BitVec2048::new(), index.fingerprints[321].clone()] {
         let all = index.search_fp(&query, index.len());
         for k in [1, 2, 10, 16, 17] {
             assert_eq!(index.search_fp(&query, k), all[..k]);
             assert_eq!(index.search_fp_threshold(&query, 0.0, k), all[..k]);
+            assert_eq!(sorted.search_fp_threshold(&query, 0.0, k), all[..k]);
         }
     }
 }
@@ -910,6 +912,16 @@ fn low_threshold_top_k_pruning_preserves_exact_hits_and_ties() {
         outside.set(bit);
     }
     assert!(!fps.contains(&outside));
+    let exact = &fps[57];
+    let expected = index.search_fp_threshold(exact, 0.3, 1);
+    let (adaptive, direct) = sorted.adaptive_search_strategy(exact, exact.popcount(), 0.3, true, 1);
+    assert!(!adaptive);
+    assert_eq!(direct, expected.first().copied());
+    let (adaptive, direct) = sorted.adaptive_search_strategy(exact, exact.popcount(), 0.3, true, 5);
+    assert!(adaptive && direct.is_none());
+    let (adaptive, direct) =
+        sorted.adaptive_search_strategy(&outside, outside.popcount(), 0.3, true, 1);
+    assert!(!adaptive && direct.is_none());
     for query in [&fps[0], &fps[57], &fps[2048], &fps[5999], &outside] {
         for threshold in [
             0.,

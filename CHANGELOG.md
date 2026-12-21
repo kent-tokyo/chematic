@@ -33,6 +33,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Reuse an exact fingerprint hit for low-threshold Top-1 searches instead of
+  scanning the index again; tied hits retain original input order.
 - Skip unnecessary 3D stereo refinement for centres with identical simple
   terminal ligands, while keeping isotope-distinct ligands eligible.
 - Python prepared fingerprint indexes save in the portable CHPYIDX2 format by
