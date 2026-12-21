@@ -13,7 +13,8 @@ use rdkit_parity::{rdkit_morgan, rdkit_tpsa};
 #[path = "bulk/identifiers.rs"]
 mod identifiers;
 use identifiers::{
-    canonical_smiles, inchi, inchikey, rdkit_smiles, standard_inchi, standard_inchikey,
+    approximate_inchi, approximate_inchikey, canonical_smiles, inchi, inchikey, rdkit_smiles,
+    standard_inchi, standard_inchikey,
 };
 #[path = "bulk/sdf.rs"]
 mod sdf;
@@ -1423,6 +1424,8 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         rdkit_smiles,
         inchi,
         inchikey,
+        approximate_inchi,
+        approximate_inchikey,
         standard_inchi,
         standard_inchikey,
         read_sdf,

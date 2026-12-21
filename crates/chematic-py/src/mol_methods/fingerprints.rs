@@ -898,11 +898,13 @@ impl Mol {
     /// CML and MolJSON outperform SMILES on structural reasoning tasks.
     ///
     /// Args:
-    ///     format: one of ``"canonical_smiles"``, ``"smiles"``, ``"inchi"``,
-    ///             ``"inchikey"``, ``"standard_inchi"``, ``"standard_inchikey"``,
-    ///             ``"moljson"``, ``"cml"``, ``"markdown"``. ``"inchi"`` and
-    ///             ``"inchikey"`` are non-standard; use the ``standard_`` forms
-    ///             for database lookup.
+    ///     format: one of ``"canonical_smiles"``, ``"smiles"``,
+    ///             ``"standard_inchi"``, ``"standard_inchikey"``,
+    ///             ``"approximate_inchi"``, ``"approximate_inchikey"``,
+    ///             ``"moljson"``, ``"cml"``, ``"markdown"``. The ``approximate_``
+    ///             forms are non-standard; use the ``standard_`` forms for
+    ///             database lookup. ``"inchi"`` and ``"inchikey"`` are
+    ///             deprecated names of the ``approximate_`` forms.
     ///
     ///     # Task-aware: use chematic.best_representation(task) to pick format
     ///     fmt = chematic.best_representation("structural_reasoning")  # → "moljson"
@@ -910,15 +912,34 @@ impl Mol {
     ///
     ///     # Direct format selection:
     ///     mol.to_llm_text("moljson")
-    ///     mol.to_llm_text("inchi")
+    ///     mol.to_llm_text("standard_inchi")
     ///     mol.to_llm_text("markdown")   # multi-field summary
-    fn to_llm_text(&self, format: &str) -> PyResult<String> {
+    fn to_llm_text(&self, py: Python<'_>, format: &str) -> PyResult<String> {
         match format {
             "canonical_smiles" | "smiles" => Ok(chematic_smiles::canonical_smiles(&self.inner)),
-            "inchi" => Ok(chematic_inchi::inchi(&self.inner)),
+            "approximate_inchi" => Ok(chematic_inchi::approximate_inchi(&self.inner)),
+            "approximate_inchikey" => Ok(chematic_inchi::approximate_inchi_key(
+                &chematic_inchi::approximate_inchi(&self.inner),
+            )),
+            "inchi" => {
+                crate::warn_inchi_deprecated(
+                    py,
+                    "to_llm_text(\"inchi\")",
+                    "standard_inchi",
+                    "approximate_inchi",
+                )?;
+                Ok(chematic_inchi::approximate_inchi(&self.inner))
+            }
             "inchikey" => {
-                let i = chematic_inchi::inchi(&self.inner);
-                Ok(chematic_inchi::inchi_key(&i))
+                crate::warn_inchi_deprecated(
+                    py,
+                    "to_llm_text(\"inchikey\")",
+                    "standard_inchikey",
+                    "approximate_inchikey",
+                )?;
+                Ok(chematic_inchi::approximate_inchi_key(
+                    &chematic_inchi::approximate_inchi(&self.inner),
+                ))
             }
             #[cfg(feature = "native-inchi")]
             "standard_inchi" => chematic_inchi::standard_inchi(&self.inner)
@@ -937,7 +958,7 @@ impl Mol {
             "cml" => Ok(chematic_mol::write_cml(&self.inner, None)),
             "markdown" => {
                 let smi = chematic_smiles::canonical_smiles(&self.inner);
-                let inchi = chematic_inchi::inchi(&self.inner);
+                let inchi = chematic_inchi::approximate_inchi(&self.inner);
                 let mw = chematic_chem::molecular_weight(&self.inner);
                 let hac = chematic_chem::heavy_atom_count(&self.inner);
                 Ok(format!(
@@ -946,7 +967,7 @@ impl Mol {
                 ))
             }
             _ => Err(PyValueError::new_err(format!(
-                "Unknown format '{format}'. Choose: canonical_smiles, inchi, inchikey, standard_inchi, standard_inchikey, moljson, cml, markdown"
+                "Unknown format '{format}'. Choose: canonical_smiles, approximate_inchi, approximate_inchikey, standard_inchi, standard_inchikey, moljson, cml, markdown"
             ))),
         }
     }

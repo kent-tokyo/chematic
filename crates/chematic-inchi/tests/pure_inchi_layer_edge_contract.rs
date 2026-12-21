@@ -1,7 +1,7 @@
 //! Edges of the pure-Rust InChI approximation (not standard InChI): hydrogen
 //! only molecules, explicit hydrogen atoms, charge layers, short InChIKey
 //! inputs and reaction InChI blocks.
-use chematic_inchi::{inchi, inchi_key, reaction_inchi};
+use chematic_inchi::{approximate_inchi, approximate_inchi_key, reaction_inchi};
 
 fn parse(s: &str) -> chematic_core::Molecule {
     chematic_smiles::parse(s).unwrap()
@@ -9,31 +9,34 @@ fn parse(s: &str) -> chematic_core::Molecule {
 
 #[test]
 fn hydrogen_only_and_explicit_hydrogen_molecules_have_no_h_layer() {
-    let h2 = inchi(&parse("[H][H]"));
+    let h2 = approximate_inchi(&parse("[H][H]"));
     assert!(h2.starts_with("InChI=1/H2") && !h2.contains("/c"), "{h2}");
-    let explicit = inchi(&chematic_chem::add_hydrogens(&parse("C1CC1O")));
+    let explicit = approximate_inchi(&chematic_chem::add_hydrogens(&parse("C1CC1O")));
     assert!(
         explicit.contains("/c") && !explicit.contains("/h"),
         "{explicit}"
     );
-    let cf4 = inchi(&parse("FC(F)(F)F"));
+    let cf4 = approximate_inchi(&parse("FC(F)(F)F"));
     assert!(!cf4.contains("/h"), "{cf4}");
 }
 
 #[test]
 fn charged_molecules_get_a_charge_layer() {
-    assert!(inchi(&parse("[NH4+]")).ends_with("/q+1"));
-    assert!(inchi(&parse("[O-]C(=O)C")).ends_with("/q-1"));
+    assert!(approximate_inchi(&parse("[NH4+]")).ends_with("/q+1"));
+    assert!(approximate_inchi(&parse("[O-]C(=O)C")).ends_with("/q-1"));
 }
 
 #[test]
 fn inchi_keys_accept_short_inputs() {
     for input in ["abc", "InChI=1S/CH4", "InChI=1S/CH4/h1H4", ""] {
-        let key = inchi_key(input);
+        let key = approximate_inchi_key(input);
         assert_eq!(key.len(), 27, "{input:?}");
         assert!(key.ends_with("-N"), "{input:?}");
     }
-    assert_ne!(inchi_key("InChI=1S/CH4"), inchi_key("InChI=1S/CH4/h1H4"));
+    assert_ne!(
+        approximate_inchi_key("InChI=1S/CH4"),
+        approximate_inchi_key("InChI=1S/CH4/h1H4")
+    );
 }
 
 #[test]
@@ -62,15 +65,15 @@ fn pre_1_3_5_pure_rust_identifiers_map_to_current_ones() {
         "OC(=O)/C=C/C(=O)O",
         "[NH4+].[Cl-]",
     ] {
-        let current = chematic_inchi::inchi(&parse(smiles));
+        let current = chematic_inchi::approximate_inchi(&parse(smiles));
         let body = current
             .strip_prefix("InChI=1/")
             .expect("non-standard marker");
         let stored = format!("InChI=1S/{body}");
         assert_eq!(stored.replacen("InChI=1S/", "InChI=1/", 1), current);
-        let key = chematic_inchi::inchi_key(&current);
+        let key = chematic_inchi::approximate_inchi_key(&current);
         assert_eq!(
-            chematic_inchi::inchi_key(&stored),
+            chematic_inchi::approximate_inchi_key(&stored),
             key,
             "prefix does not enter the hashes"
         );

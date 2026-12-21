@@ -41,9 +41,23 @@ pub fn rdkit_smiles(
     })
 }
 
-/// Pure-Rust InChI (``Mol.inchi``) for every SMILES, in input order;
-/// ``None`` for a SMILES that does not parse. Runs with the GIL released;
+/// Non-standard pure-Rust identifier (``Mol.approximate_inchi``) for every SMILES,
+/// in input order; ``None`` for a SMILES that does not parse. Use
+/// ``bulk.standard_inchi`` for database lookup. Runs with the GIL released;
 /// ``n_threads=None`` uses all cores, ``n_threads=1`` one thread.
+#[pyfunction]
+#[pyo3(signature = (smiles, n_threads = None))]
+pub fn approximate_inchi(
+    py: Python<'_>,
+    smiles: Vec<String>,
+    n_threads: Option<usize>,
+) -> PyResult<Vec<Option<String>>> {
+    map_smiles(py, &smiles, n_threads, |mol| {
+        Some(chematic_inchi::approximate_inchi(mol))
+    })
+}
+
+/// Deprecated name of ``bulk.approximate_inchi``; warns once per call.
 #[pyfunction]
 #[pyo3(signature = (smiles, n_threads = None))]
 pub fn inchi(
@@ -51,14 +65,29 @@ pub fn inchi(
     smiles: Vec<String>,
     n_threads: Option<usize>,
 ) -> PyResult<Vec<Option<String>>> {
+    crate::warn_inchi_deprecated(py, "bulk.inchi", "standard_inchi", "approximate_inchi")?;
+    approximate_inchi(py, smiles, n_threads)
+}
+
+/// Non-standard pure-Rust identifier (``Mol.approximate_inchikey``) for every SMILES,
+/// in input order; ``None`` for a SMILES that does not parse. Use
+/// ``bulk.standard_inchikey`` for database lookup. Runs with the GIL released;
+/// ``n_threads=None`` uses all cores, ``n_threads=1`` one thread.
+#[pyfunction]
+#[pyo3(signature = (smiles, n_threads = None))]
+pub fn approximate_inchikey(
+    py: Python<'_>,
+    smiles: Vec<String>,
+    n_threads: Option<usize>,
+) -> PyResult<Vec<Option<String>>> {
     map_smiles(py, &smiles, n_threads, |mol| {
-        Some(chematic_inchi::inchi(mol))
+        Some(chematic_inchi::approximate_inchi_key(
+            &chematic_inchi::approximate_inchi(mol),
+        ))
     })
 }
 
-/// Pure-Rust InChIKey (``Mol.inchikey``) for every SMILES, in input order;
-/// ``None`` for a SMILES that does not parse. Runs with the GIL released;
-/// ``n_threads=None`` uses all cores, ``n_threads=1`` one thread.
+/// Deprecated name of ``bulk.approximate_inchikey``; warns once per call.
 #[pyfunction]
 #[pyo3(signature = (smiles, n_threads = None))]
 pub fn inchikey(
@@ -66,9 +95,13 @@ pub fn inchikey(
     smiles: Vec<String>,
     n_threads: Option<usize>,
 ) -> PyResult<Vec<Option<String>>> {
-    map_smiles(py, &smiles, n_threads, |mol| {
-        Some(chematic_inchi::inchi_key(&chematic_inchi::inchi(mol)))
-    })
+    crate::warn_inchi_deprecated(
+        py,
+        "bulk.inchikey",
+        "standard_inchikey",
+        "approximate_inchikey",
+    )?;
+    approximate_inchikey(py, smiles, n_threads)
 }
 
 /// Standard IUPAC InChI (``Mol.standard_inchi``) for every SMILES, in

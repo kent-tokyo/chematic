@@ -115,8 +115,8 @@ def test_python_smiles_validity_contract_rejects(smiles):
 @pytest.mark.parametrize("case", _DOCUMENT["inchi_contract"]["cases"])
 def test_python_inchi_contract(case):
     mol = chematic.from_smiles(case["smiles"])
-    assert mol.inchi == case["inchi"]
-    assert mol.inchikey == case["inchikey"]
+    assert mol.approximate_inchi == case["inchi"]
+    assert mol.approximate_inchikey == case["inchikey"]
 
 
 @pytest.mark.parametrize("case", _DOCUMENT["fragment_parent_contract"]["cases"])

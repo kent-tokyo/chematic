@@ -776,8 +776,14 @@ fn shared_smiles_validity_contract_matches() {
 #[test]
 fn inchi_helpers_reject_oversized_input_before_parse() {
     let smiles = "C".repeat(super::WASM_MAX_INPUT_BYTES + 1);
-    assert!(inchi_from_smiles(&smiles).starts_with("error:SMILES exceeds maximum input size"));
-    assert!(inchikey_from_smiles(&smiles).starts_with("error:SMILES exceeds maximum input size"));
+    assert!(
+        approximate_inchi_from_smiles(&smiles)
+            .starts_with("error:SMILES exceeds maximum input size")
+    );
+    assert!(
+        approximate_inchikey_from_smiles(&smiles)
+            .starts_with("error:SMILES exceeds maximum input size")
+    );
 }
 
 #[test]
@@ -4330,4 +4336,19 @@ fn enumerate_stereo_isomers_carries_standard_identifiers() {
     let json = enumerate_stereo_isomers_json(&chiral).unwrap();
     assert!(json.contains("JVTAAEKCZFNVCJ-REOHCLBHSA-N"));
     assert!(json.contains("JVTAAEKCZFNVCJ-UWTATZPHSA-N"));
+}
+
+#[test]
+fn deprecated_inchi_names_return_the_same_values() {
+    let mol = parse_smiles("CCO").unwrap();
+    assert_eq!(mol.to_inchi(), mol.approximate_inchi());
+    assert_eq!(mol.to_inchikey(), mol.approximate_inchikey());
+    assert_eq!(
+        inchi_from_smiles("CCO"),
+        approximate_inchi_from_smiles("CCO")
+    );
+    assert_eq!(
+        inchikey_from_smiles("CCO"),
+        approximate_inchikey_from_smiles("CCO")
+    );
 }

@@ -1,4 +1,4 @@
-//! Kekule-S0: `chematic_inchi::inchi`'s stereo layers (`/t`, `/m`, `/s`)
+//! Kekule-S0: `chematic_inchi::approximate_inchi`'s stereo layers (`/t`, `/m`, `/s`)
 //! must be unchanged whether a molecule is InChI-generated directly from its
 //! parsed (possibly aromatic-form) SMILES, or from the same molecule after
 //! an explicit `chematic_core::kekulize`+`apply_kekule` round trip first --
@@ -11,9 +11,9 @@
 //! layers) directly rather than an atom-mapped table.
 //!
 //! **Scoping note**: for molecules whose stereocenter sits on/near a ring
-//! that itself needs kekulization, comparing `inchi(direct)` against
-//! `inchi(via_kekulize)` conflates two *different* bugs. Confirmed by direct
-//! check: `chematic_inchi::inchi`'s own canonical numbering (`/c`, `/h`
+//! that itself needs kekulization, comparing `approximate_inchi(direct)` against
+//! `approximate_inchi(via_kekulize)` conflates two *different* bugs. Confirmed by direct
+//! check: `chematic_inchi::approximate_inchi`'s own canonical numbering (`/c`, `/h`
 //! layers) is representation-dependent (aromatic-form vs Kekulé-form input
 //! produce different atom numbering) for a fully **achiral** aromatic
 //! molecule too (`c1ccc(cc1)C(F)Cl`) -- this is a separate, pre-existing gap
@@ -21,7 +21,7 @@
 //! `stereo_neighbor_order` and out of scope for Kekule-S0 (which is scoped
 //! to `apply_kekule` alone; see `docs/` for the follow-up this surfaces).
 //! For ring-adjacent stereocenters, this suite instead checks
-//! `inchi(via_kekulize(a))` against `inchi(via_kekulize(b))` for a true
+//! `approximate_inchi(via_kekulize(a))` against `approximate_inchi(via_kekulize(b))` for a true
 //! enantiomer pair `(a, b)`: both go through the *same* kekulize pipeline,
 //! so the pre-existing numbering instability cancels out, and the
 //! comparison isolates exactly what Kekule-S0 controls -- does the fix
@@ -42,7 +42,7 @@
 //! evidence the fix changed InChI's behavior.
 
 use chematic_core::{apply_kekule, kekulize};
-use chematic_inchi::inchi;
+use chematic_inchi::approximate_inchi;
 use chematic_smiles::parse;
 
 /// Extract everything from `/t` onward (the stereo-relevant tail: `/t`,
@@ -57,8 +57,8 @@ fn assert_inchi_stereo_invariant(smi: &str) {
     let k = kekulize(&raw).expect("kekulizable");
     let kekulized = apply_kekule(&raw, &k);
 
-    let direct = inchi(&raw);
-    let via_kekulize = inchi(&kekulized);
+    let direct = approximate_inchi(&raw);
+    let via_kekulize = approximate_inchi(&kekulized);
 
     assert_eq!(
         stereo_tail(&direct),
@@ -88,11 +88,11 @@ fn stereo_tail_present_where_expected() {
     // actually exercise the /t (and for 2+ stereocenters, /m) layers --
     // guards against the invariance test above passing vacuously because
     // neither side has a stereo layer at all.
-    let single = inchi(&parse("N[C@@H](C)C(=O)O").unwrap());
+    let single = approximate_inchi(&parse("N[C@@H](C)C(=O)O").unwrap());
     assert!(stereo_tail(&single).starts_with("/t"), "{single}");
     assert!(!stereo_tail(&single).contains("/m"), "{single}");
 
-    let double = inchi(&parse("C[C@H](O)[C@@H](O)C(=O)O").unwrap());
+    let double = approximate_inchi(&parse("C[C@H](O)[C@@H](O)C(=O)O").unwrap());
     assert!(stereo_tail(&double).contains("/m"), "{double}");
 }
 
@@ -116,7 +116,7 @@ fn ring_adjacent_enantiomer_pairs_mirror_correctly_via_kekulize() {
     fn via_kekulize(smi: &str) -> String {
         let raw = parse(smi).expect("valid SMILES");
         let k = kekulize(&raw).expect("kekulizable");
-        inchi(&apply_kekule(&raw, &k))
+        approximate_inchi(&apply_kekule(&raw, &k))
     }
 
     fn non_stereo_layers(inchi_str: &str) -> &str {

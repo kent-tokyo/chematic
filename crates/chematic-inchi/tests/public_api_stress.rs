@@ -7,8 +7,8 @@ use chematic_inchi::dedup::{
     deduplicate_verified_with_accurate_cip_preflight, group_candidates,
 };
 use chematic_inchi::{
-    InchiParseLimits, build_inchi_index, inchi, inchi_key, parse_inchi, parse_inchi_with_limits,
-    rdkit_mol_from_inchi, standard_inchi, standard_inchi_key,
+    InchiParseLimits, approximate_inchi, approximate_inchi_key, build_inchi_index, parse_inchi,
+    parse_inchi_with_limits, rdkit_mol_from_inchi, standard_inchi, standard_inchi_key,
 };
 use chematic_smiles::parse;
 
@@ -27,9 +27,9 @@ fn inchi_roundtrip_and_identity_surface_handles_special_chemistry() {
             continue;
         }
 
-        let approx = inchi(&mol);
+        let approx = approximate_inchi(&mol);
         let _ = build_inchi_index(&mol);
-        let _ = inchi_key(&approx);
+        let _ = approximate_inchi_key(&approx);
         let _ = parse_inchi(&approx);
         let _ = parse_inchi_with_limits(&approx, &InchiParseLimits::default());
 
@@ -108,8 +108,8 @@ fn approximate_inchi_roundtrips_the_full_special_chemistry_corpus() {
             continue;
         }
         parsed += 1;
-        let value = inchi(&mol);
-        let _ = inchi_key(&value);
+        let value = approximate_inchi(&mol);
+        let _ = approximate_inchi_key(&value);
         let _ = build_inchi_index(&mol);
         if parse_inchi(&value).is_ok() {
             reparsed += 1;
