@@ -1,5 +1,6 @@
 //! Explicit mapping from structure atom rows to trajectory frame positions.
 use crate::Frame;
+use crate::selection::{ProjectionFault, project_frame};
 use chematic_mol::{MmcifSelection, MmcifStructure, PdbSelectionReport};
 use std::collections::HashSet;
 
@@ -124,41 +125,9 @@ impl MappedSelection {
     /// Project a frame, preserving cell, step and time. Positions, velocities
     /// and forces are reordered consistently. No periodic unwrapping is done.
     pub fn project(&self, frame: &Frame) -> Result<Frame, TopologySelectionError> {
-        fn project_vectors(
-            data: &[[f64; 3]],
-            count: usize,
-            indices: &[usize],
-        ) -> Result<Vec<[f64; 3]>, TopologySelectionError> {
-            if data.len() != count {
-                return Err(TopologySelectionError::AtomCountMismatch);
-            }
-            if data.iter().flatten().any(|v| !v.is_finite()) {
-                return Err(TopologySelectionError::NonFiniteValue);
-            }
-            Ok(indices.iter().map(|&i| data[i]).collect())
-        }
-        if frame
-            .cell
-            .is_some_and(|cell| cell.iter().flatten().any(|x| !x.is_finite()))
-            || frame.time_ps.is_some_and(|x| !x.is_finite())
-        {
-            return Err(TopologySelectionError::NonFiniteValue);
-        }
-        Ok(Frame {
-            positions: project_vectors(&frame.positions, self.frame_count, &self.frame_indices)?,
-            velocities: frame
-                .velocities
-                .as_deref()
-                .map(|v| project_vectors(v, self.frame_count, &self.frame_indices))
-                .transpose()?,
-            forces: frame
-                .forces
-                .as_deref()
-                .map(|v| project_vectors(v, self.frame_count, &self.frame_indices))
-                .transpose()?,
-            cell: frame.cell,
-            time_ps: frame.time_ps,
-            step: frame.step,
+        project_frame(frame, self.frame_count, &self.frame_indices).map_err(|fault| match fault {
+            ProjectionFault::AtomCount => TopologySelectionError::AtomCountMismatch,
+            ProjectionFault::NonFinite => TopologySelectionError::NonFiniteValue,
         })
     }
 }

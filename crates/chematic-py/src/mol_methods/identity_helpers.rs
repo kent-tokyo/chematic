@@ -139,3 +139,41 @@ pub(super) fn map_rdkit_embed_error(error: RdkitEmbedError) -> PyErr {
         _ => PyValueError::new_err(error.to_string()),
     }
 }
+
+type CheckedEnsemble = fn(
+    &chematic_core::Molecule,
+    usize,
+    &chematic_3d::rdkit_embed::RdkitEmbedOptions,
+    u32,
+    u32,
+) -> Result<
+    Vec<chematic_3d::rdkit_embed::RdkitMmffConformer>,
+    chematic_3d::rdkit_embed::RdkitEmbedMmffError,
+>;
+
+/// Run one checked MMFF ensemble generator without the GIL.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn run_checked_ensemble(
+    py: Python<'_>,
+    mol: std::sync::Arc<chematic_core::Molecule>,
+    generate: CheckedEnsemble,
+    num_confs: usize,
+    random_seed: i32,
+    max_iterations: u32,
+    max_mmff_iters: u32,
+    repair_mmff_iters: u32,
+) -> PyResult<Vec<PyRdkitMmffConformer>> {
+    let options = chematic_3d::rdkit_embed::RdkitEmbedOptions {
+        random_seed,
+        max_iterations,
+        ..Default::default()
+    };
+    py.detach(move || generate(&mol, num_confs, &options, max_mmff_iters, repair_mmff_iters))
+        .map(|conformers| {
+            conformers
+                .into_iter()
+                .map(|conformer| (conformer.status, conformer.energy, conformer.coords))
+                .collect()
+        })
+        .map_err(|error| PyValueError::new_err(error.to_string()))
+}
