@@ -17,8 +17,8 @@ pip install chematic
 | `Chem.MolToSmiles(m)` | `m.smiles` | Canonical chematic output |
 | `Chem.MolFromMolBlock(b)` | `chematic.from_mol_block(b)` | Use checked/source-preserving APIs when loss reporting matters |
 | `Chem.inchi.MolFromInchi(s)` | `chematic.from_inchi(s)` | Standard InChI support |
-| `Chem.inchi.MolToInchi(m)` | `m.inchi` |  |
-| `Chem.inchi.MolToInchiKey(m)` | `m.inchikey` |  |
+| `Chem.inchi.MolToInchi(m)` | `m.standard_inchi` | `m.inchi` is non-standard |
+| `Chem.inchi.MolToInchiKey(m)` | `m.standard_inchikey` | Use this for database lookup; `m.inchikey` is non-standard |
 | `SDMolSupplier(path)` | `chematic.iter_sdf(path)` | Streaming records |
 
 ## Descriptors and filters

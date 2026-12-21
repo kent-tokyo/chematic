@@ -12,6 +12,10 @@ like a standard one. Its values never matched IUPAC InChI (caffeine gave
 `JOIXJCDIBOFYFZ-...` instead of `RYYVLZVUVIJVGH-UHFFFAOYSA-N`). From 1.3.5 it
 is marked as non-standard. The standard generator is unchanged.
 
+The pure-Rust values also depend on how the molecule is written: aromatic and
+Kekulé SMILES of caffeine give different keys. Do not use them for database
+lookup or for deduplication.
+
 ## Am I affected?
 
 Only if you **stored** output of the pure-Rust APIs in the second row (for
@@ -27,7 +31,10 @@ charges, isotopes, stereochemistry and SMILES sanitization can change a key.
 Use the RDKit SMILES model below when matching RDKit-generated SMILES keys.
 
 Enable `chematic-inchi` with the `native-inchi` feature and add
-`chematic-smiles` to parse this example.
+`chematic-smiles` to parse this example. With the `chematic` facade crate,
+enable its `native-inchi` feature (new in 1.3.11; not part of `full`) and use
+`chematic::inchi` and `chematic::smiles`. Both routes need a C compiler, and
+`wasm32` targets need clang.
 
 ```rust
 use chematic_inchi::{standard_inchi, standard_inchi_key};
