@@ -109,3 +109,14 @@ fn explicitly_unknown_v3000_double_bond_blocks_recovery() {
     assert!(!output.contains('/') && !output.contains('\\'), "{output}");
     assert!(!output.contains('@'), "{output}");
 }
+
+#[test]
+fn symmetric_cages_and_spiro_rings_preserve_graded_baseline() {
+    let table = std::fs::read_to_string(format!("{DIR}ring-controls.tsv")).unwrap();
+    for row in table.lines() {
+        let (number, expected) = row.split_once('\t').unwrap();
+        let input = std::fs::read_to_string(format!("{DIR}ring-control-{number}.mol")).unwrap();
+        let (mol, _) = parse_mol(&input).unwrap();
+        assert_eq!(canonical_smiles(&mol), expected, "ring-control-{number}");
+    }
+}

@@ -18,3 +18,11 @@ written by RDKit with `includeStereo=False` was removed for the positive
 geometry test; both its input and the resulting SMILES were independently
 graded against VS246. A separate test restores that flag and confirms it
 prevents speculative recovery.
+
+`ring-control-0` through `ring-control-3` are symmetric cage and spiro
+molecules generated with RDKit 2025.09.3 and embedding seed 42. Their 3D MOL
+inputs and outputs were checked by the toolkit-free referee against their
+stereo-free source SMILES. Their graded baseline spellings are retained in
+`ring-controls.tsv` to detect changes. One baseline spelling contains
+redundant tetrahedral marks that the referee classifies as non-stereogenic;
+this check does not claim the writer suppresses all such marks.
