@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Python `bulk.standard_inchi` / `bulk.standard_inchikey`, and the
+  `standard_inchi` / `standard_inchikey` formats of `Mol.to_llm_text`.
+- WASM `enumerate_stereo_isomers_json` rows also carry `standard_inchi` and
+  `standard_inchikey` in `standard-inchi` builds.
 - The `chematic` facade crate has a `native-inchi` feature for standard InChI
   and InChIKey. It needs a C compiler and is not part of `full`.
 - `SegmentedMappedSnapshot.search_many` accepts per-query thresholds and
@@ -40,6 +44,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- MCP `representation_router` and `molecule_context_pack` return standard
+  InChI (`InChI=1S/...`) instead of the non-standard `InChI=1/...`. Building
+  `chematic-mcp` now needs a C compiler unless default features are disabled.
+  `identifiers.inchi` is `null`, with `inchi_error`, when InChI is refused.
 - The RDKit migration guides, Japanese cookbook, quickstart notebook and READMEs
   direct InChI and InChIKey users to the standard APIs.
 - Reuse an exact fingerprint hit for low-threshold Top-1 searches instead of

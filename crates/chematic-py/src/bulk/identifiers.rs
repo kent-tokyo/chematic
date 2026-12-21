@@ -70,3 +70,59 @@ pub fn inchikey(
         Some(chematic_inchi::inchi_key(&chematic_inchi::inchi(mol)))
     })
 }
+
+/// Standard IUPAC InChI (``Mol.standard_inchi``) for every SMILES, in
+/// input order; ``None`` for a SMILES that does not parse or a molecule the
+/// InChI library refuses. Raises ``RuntimeError`` in a build without the
+/// ``native-inchi`` feature. Runs with the GIL released; ``n_threads=None``
+/// uses all cores, ``n_threads=1`` one thread.
+#[pyfunction]
+#[pyo3(signature = (smiles, n_threads = None))]
+pub fn standard_inchi(
+    py: Python<'_>,
+    smiles: Vec<String>,
+    n_threads: Option<usize>,
+) -> PyResult<Vec<Option<String>>> {
+    #[cfg(feature = "native-inchi")]
+    {
+        map_smiles(py, &smiles, n_threads, |mol| {
+            chematic_inchi::standard_inchi(mol).ok()
+        })
+    }
+    #[cfg(not(feature = "native-inchi"))]
+    {
+        let _ = (py, smiles, n_threads);
+        Err(pyo3::exceptions::PyRuntimeError::new_err(
+            "standard_inchi requires the native-inchi feature",
+        ))
+    }
+}
+
+/// Standard IUPAC InChIKey (``Mol.standard_inchikey``), for database lookup, for every SMILES, in
+/// input order; ``None`` for a SMILES that does not parse or a molecule the
+/// InChI library refuses. Raises ``RuntimeError`` in a build without the
+/// ``native-inchi`` feature. Runs with the GIL released; ``n_threads=None``
+/// uses all cores, ``n_threads=1`` one thread.
+#[pyfunction]
+#[pyo3(signature = (smiles, n_threads = None))]
+pub fn standard_inchikey(
+    py: Python<'_>,
+    smiles: Vec<String>,
+    n_threads: Option<usize>,
+) -> PyResult<Vec<Option<String>>> {
+    #[cfg(feature = "native-inchi")]
+    {
+        map_smiles(py, &smiles, n_threads, |mol| {
+            chematic_inchi::standard_inchi(mol)
+                .and_then(|inchi| chematic_inchi::standard_inchi_key(&inchi))
+                .ok()
+        })
+    }
+    #[cfg(not(feature = "native-inchi"))]
+    {
+        let _ = (py, smiles, n_threads);
+        Err(pyo3::exceptions::PyRuntimeError::new_err(
+            "standard_inchikey requires the native-inchi feature",
+        ))
+    }
+}

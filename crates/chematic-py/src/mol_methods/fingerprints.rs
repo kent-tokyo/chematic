@@ -899,7 +899,10 @@ impl Mol {
     ///
     /// Args:
     ///     format: one of ``"canonical_smiles"``, ``"smiles"``, ``"inchi"``,
-    ///             ``"inchikey"``, ``"moljson"``, ``"cml"``, ``"markdown"``
+    ///             ``"inchikey"``, ``"standard_inchi"``, ``"standard_inchikey"``,
+    ///             ``"moljson"``, ``"cml"``, ``"markdown"``. ``"inchi"`` and
+    ///             ``"inchikey"`` are non-standard; use the ``standard_`` forms
+    ///             for database lookup.
     ///
     ///     # Task-aware: use chematic.best_representation(task) to pick format
     ///     fmt = chematic.best_representation("structural_reasoning")  # → "moljson"
@@ -917,6 +920,19 @@ impl Mol {
                 let i = chematic_inchi::inchi(&self.inner);
                 Ok(chematic_inchi::inchi_key(&i))
             }
+            #[cfg(feature = "native-inchi")]
+            "standard_inchi" => chematic_inchi::standard_inchi(&self.inner)
+                .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string())),
+            #[cfg(feature = "native-inchi")]
+            "standard_inchikey" => chematic_inchi::standard_inchi(&self.inner)
+                .and_then(|inchi| chematic_inchi::standard_inchi_key(&inchi))
+                .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string())),
+            #[cfg(not(feature = "native-inchi"))]
+            "standard_inchi" | "standard_inchikey" => {
+                Err(pyo3::exceptions::PyRuntimeError::new_err(
+                    "standard InChI requires the native-inchi feature",
+                ))
+            }
             "moljson" => Ok(chematic_mol::write_moljson(&self.inner)),
             "cml" => Ok(chematic_mol::write_cml(&self.inner, None)),
             "markdown" => {
@@ -930,7 +946,7 @@ impl Mol {
                 ))
             }
             _ => Err(PyValueError::new_err(format!(
-                "Unknown format '{format}'. Choose: canonical_smiles, inchi, inchikey, moljson, cml, markdown"
+                "Unknown format '{format}'. Choose: canonical_smiles, inchi, inchikey, standard_inchi, standard_inchikey, moljson, cml, markdown"
             ))),
         }
     }

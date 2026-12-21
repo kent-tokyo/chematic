@@ -502,6 +502,39 @@ fn standard_input(smiles: &str) -> Result<chematic_core::Molecule, JsValue> {
     Ok(mol)
 }
 
+/// One row of `enumerate_stereo_isomers_json`. `inchi` and `inchikey` are the
+/// non-standard pure-Rust identifiers; `standard_inchi` and `standard_inchikey`
+/// are added with the `standard-inchi` feature and are `null` when the IUPAC
+/// library refuses the molecule.
+pub(crate) fn stereo_isomer_json(smiles: &str, mol: &chematic_core::Molecule) -> String {
+    let inchi = chematic_inchi::inchi(mol);
+    let inchikey = chematic_inchi::inchi_key(&inchi);
+    #[cfg(feature = "standard-inchi")]
+    let standard = {
+        let quoted = |value: Option<String>| match value {
+            Some(value) => format!("\"{}\"", escape_json_string(&value)),
+            None => "null".to_owned(),
+        };
+        let standard = chematic_inchi::standard_inchi(mol).ok();
+        let key = standard
+            .as_deref()
+            .and_then(|inchi| chematic_inchi::standard_inchi_key(inchi).ok());
+        format!(
+            r#","standard_inchi":{},"standard_inchikey":{}"#,
+            quoted(standard),
+            quoted(key)
+        )
+    };
+    #[cfg(not(feature = "standard-inchi"))]
+    let standard = "";
+    format!(
+        r#"{{"smiles":"{}","inchi":"{}","inchikey":"{}"{standard}}}"#,
+        escape_json_string(smiles),
+        escape_json_string(&inchi),
+        escape_json_string(&inchikey),
+    )
+}
+
 #[cfg(feature = "standard-inchi")]
 pub(crate) fn standard_inchi_of(mol: &chematic_core::Molecule) -> Result<String, JsValue> {
     chematic_inchi::standard_inchi(mol).map_err(|e| JsValue::from_str(&e.to_string()))

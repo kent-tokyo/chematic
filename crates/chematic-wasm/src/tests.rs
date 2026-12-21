@@ -4317,3 +4317,17 @@ fn checked_gasteiger_reports_supported_and_unsupported_atoms() {
         serde_json::from_str(&gasteiger_charges_checked_json(&parse("[Tc]"))).unwrap();
     assert_eq!(unsupported["ok"], false);
 }
+
+#[cfg(feature = "standard-inchi")]
+#[test]
+fn enumerate_stereo_isomers_carries_standard_identifiers() {
+    let mol = parse_smiles("CCO").unwrap();
+    let json = enumerate_stereo_isomers_json(&mol).unwrap();
+    assert!(json.contains(r#""standard_inchi":"InChI=1S/C2H6O/c1-2-3/h3H,2H2,1H3""#));
+    assert!(json.contains(r#""standard_inchikey":"LFQSCWFLJHTTHZ-UHFFFAOYSA-N""#));
+
+    let chiral = parse_smiles("CC(O)C(=O)O").unwrap();
+    let json = enumerate_stereo_isomers_json(&chiral).unwrap();
+    assert!(json.contains("JVTAAEKCZFNVCJ-REOHCLBHSA-N"));
+    assert!(json.contains("JVTAAEKCZFNVCJ-UWTATZPHSA-N"));
+}

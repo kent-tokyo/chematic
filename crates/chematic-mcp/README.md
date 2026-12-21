@@ -111,6 +111,12 @@ curl -s http://127.0.0.1:3000/mcp \
 
 The registry in `src/tools.rs` is the source of truth.
 
+`representation_router` (`identification` / `exact_match`) and
+`molecule_context_pack` return standard InChI (`InChI=1S/...`). This uses the
+default `native-inchi` feature, so building the server needs a C compiler. A
+build with `--no-default-features` reports InChI as unavailable instead of
+returning a non-standard identifier.
+
 `convert_trajectory` takes base64-encoded XTC, TRR or DCD bytes in
 `data_base64` and a required `output_format` (`xtc`, `trr`, or `dcd`). It
 normally detects the input format, or accepts `input_format` explicitly. It

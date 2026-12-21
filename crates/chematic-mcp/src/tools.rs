@@ -24,7 +24,6 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use chematic_3d::{generate_and_minimize_dreiding, write_xyz};
 use chematic_core::{Atom, AtomIdx, BondOrder, Element, MoleculeBuilder};
 use chematic_fp::{BitVec2048, ecfp4, tanimoto_ecfp4};
-use chematic_inchi::inchi;
 use chematic_mol::{MolJsonParseLimits, parse_moljson_with_limits, write_cml, write_moljson};
 use chematic_perception::find_sssr;
 use chematic_smarts::{
@@ -739,6 +738,22 @@ fn tool_moljson_to_smiles(args: &Value) -> Result<Value, ToolCallError> {
     Ok(json!({ "canonical_smiles": chematic_smiles::canonical_smiles(&mol) }))
 }
 
+/// Standard IUPAC InChI. The pure-Rust approximation is deliberately not used
+/// as a fallback: it would pass for an identifier that matches no database.
+#[cfg(feature = "native-inchi")]
+fn standard_inchi_text(mol: &chematic_core::Molecule) -> Result<String, ToolCallError> {
+    chematic_inchi::standard_inchi(mol)
+        .map_err(|e| ToolCallError::domain("inchi_unavailable", e.to_string()))
+}
+
+#[cfg(not(feature = "native-inchi"))]
+fn standard_inchi_text(_mol: &chematic_core::Molecule) -> Result<String, ToolCallError> {
+    Err(ToolCallError::domain(
+        "inchi_unavailable",
+        "standard InChI needs chematic-mcp built with the native-inchi feature",
+    ))
+}
+
 fn tool_representation_router(args: &Value) -> Result<Value, ToolCallError> {
     let smiles = get_str(args, "smiles")?;
     let task = args
@@ -750,7 +765,7 @@ fn tool_representation_router(args: &Value) -> Result<Value, ToolCallError> {
         "structural_reasoning" | "shortest_path" | "graph_reasoning" => {
             ("moljson", write_moljson(&mol))
         }
-        "identification" | "exact_match" => ("inchi", inchi(&mol)),
+        "identification" | "exact_match" => ("inchi", standard_inchi_text(&mol)?),
         "editing" => ("cml", write_cml(&mol, None)),
         _ => ("canonical_smiles", chematic_smiles::canonical_smiles(&mol)),
     };
@@ -788,7 +803,6 @@ fn tool_molecule_context_pack(args: &Value) -> Result<Value, ToolCallError> {
     let brenk_ok = brenk_passes(&mol);
     let pains_list = pains_matches(&mol);
     let brenk_list = brenk_matches(&mol);
-    let inchi_str = inchi(&mol);
     let moljson_str = write_moljson(&mol);
     let canonical = chematic_smiles::canonical_smiles(&mol);
 
@@ -829,14 +843,22 @@ fn tool_molecule_context_pack(args: &Value) -> Result<Value, ToolCallError> {
             Ok(json!({ "format": "prompt", "context": prompt }))
         }
         _ => {
-            // json (default)
+            // json (default). An InChI refusal must not lose the other fields.
+            let mut identifiers = json!({
+                "smiles": canonical,
+                "inchi": null,
+                "mw": mw,
+                "exact_mass": em,
+            });
+            match standard_inchi_text(&mol) {
+                Ok(inchi) => identifiers["inchi"] = Value::String(inchi),
+                Err(ToolCallError::Domain { message, .. }) => {
+                    identifiers["inchi_error"] = Value::String(message);
+                }
+                Err(other) => return Err(other),
+            }
             Ok(json!({
-                "identifiers": {
-                    "smiles": canonical,
-                    "inchi": inchi_str,
-                    "mw": mw,
-                    "exact_mass": em,
-                },
+                "identifiers": identifiers,
                 "properties": {
                     "logp": logp, "tpsa": tp,
                     "hbd": hbd, "hba": hba,
@@ -1148,11 +1170,35 @@ mod tests {
             ("editing", "cml"),
             ("default", "canonical_smiles"),
         ] {
+            if format == "inchi" && !cfg!(feature = "native-inchi") {
+                assert!(
+                    tool_representation_router(&json!({"smiles": "CCO", "task": task})).is_err()
+                );
+                continue;
+            }
             let value =
                 tool_representation_router(&json!({"smiles": "CCO", "task": task})).unwrap();
             assert_eq!(value["format"], format);
             assert!(!value["representation"].as_str().unwrap().is_empty());
         }
+    }
+
+    #[cfg(feature = "native-inchi")]
+    #[test]
+    fn identification_outputs_are_standard_inchi() {
+        // L-alanine, with a stereocentre.
+        let expected = "InChI=1S/C3H7NO2/c1-2(4)3(5)6/h2H,4H2,1H3,(H,5,6)/t2-/m0/s1";
+        let smiles = "C[C@@H](C(=O)O)N";
+        let routed =
+            tool_representation_router(&json!({"smiles": smiles, "task": "exact_match"})).unwrap();
+        assert_eq!(routed["representation"], expected);
+        let pack = tool_molecule_context_pack(&json!({"smiles": smiles})).unwrap();
+        assert_eq!(pack["identifiers"]["inchi"], expected);
+        assert_eq!(
+            tool_representation_router(&json!({"smiles": "CCO", "task": "identification"}))
+                .unwrap()["representation"],
+            "InChI=1S/C2H6O/c1-2-3/h3H,2H2,1H3"
+        );
     }
 
     #[test]

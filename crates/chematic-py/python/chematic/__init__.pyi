@@ -7438,6 +7438,28 @@ class bulk:
         """
         ...
 
+    @staticmethod
+    def standard_inchi(
+        smiles: list[str], n_threads: Optional[int] = None
+    ) -> list[Optional[str]]:
+        """Standard IUPAC output (``Mol.standard_inchi``) for every SMILES.
+
+        ``None`` marks a SMILES that does not parse or a molecule the InChI
+        library refuses. Requires ``native-inchi`` (included in PyPI wheels).
+        """
+        ...
+
+    @staticmethod
+    def standard_inchikey(
+        smiles: list[str], n_threads: Optional[int] = None
+    ) -> list[Optional[str]]:
+        """Standard IUPAC output (``Mol.standard_inchikey``) for every SMILES.
+
+        ``None`` marks a SMILES that does not parse or a molecule the InChI
+        library refuses. Requires ``native-inchi`` (included in PyPI wheels).
+        """
+        ...
+
     class ParallelSdfBatchIter:
         @property
         def closed(self) -> bool: ...
