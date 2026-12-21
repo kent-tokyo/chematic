@@ -46,6 +46,22 @@ pub(super) fn positions(s: &HubStructure) -> Result<&[[f64; 3]], String> {
     }
 }
 
+/// The perceived graph of a disordered structure, without bonds between
+/// atoms of different non-zero parts.
+pub(super) fn graph_by_parts(s: &HubStructure, parts: &[i32], tolerance: f64) -> Molecule {
+    let elements: Vec<_> = s
+        .atomic_numbers
+        .iter()
+        .map(|&z| Element::from_atomic_number(z))
+        .collect();
+    let positions = s.positions.as_deref().unwrap_or_default();
+    let mut m = bonds::perceive_allowed(&elements, positions, tolerance, |i, j| {
+        parts[i] == 0 || parts[j] == 0 || parts[i] == parts[j]
+    });
+    stereo_from_positions(&mut m, positions);
+    m
+}
+
 /// The molecular graph: the source graph, else bonds perceived from the
 /// coordinates, else atoms without bonds.
 pub(super) fn graph<'a>(
@@ -94,9 +110,7 @@ pub(super) fn graph<'a>(
         );
         apply_formal_charges(s, &mut m);
         if !s.two_dimensional {
-            // Tetrahedral and double-bond stereo from the geometry.
-            crate::mol2_tripos::perceive_mol2_stereo_from_coordinates(&mut m, &tuples3(p));
-            super::read_more::clear_invertible_nitrogens(&mut m);
+            stereo_from_positions(&mut m, p);
         }
         return Ok(Cow::Owned(m));
     }
@@ -194,8 +208,7 @@ pub(crate) fn perceive_bonded_3d(
 
 /// Tetrahedral and double-bond stereo of a perceived molecule from its 3D
 /// coordinates, as the hub assigns it.
-#[cfg(feature = "crystal")]
-pub(crate) fn stereo_from_3d(m: &mut Molecule, positions: &[[f64; 3]]) {
+pub(crate) fn stereo_from_positions(m: &mut Molecule, positions: &[[f64; 3]]) {
     crate::mol2_tripos::perceive_mol2_stereo_from_coordinates(m, &tuples3(positions));
     super::read_more::clear_invertible_nitrogens(m);
 }

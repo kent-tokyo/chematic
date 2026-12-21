@@ -75,6 +75,22 @@ pub(crate) fn perceive(
     )
 }
 
+/// [`perceive`] without the bonds `allowed` rejects, such as those between
+/// alternative disorder parts.
+pub(crate) fn perceive_allowed(
+    elements: &[Option<Element>],
+    positions: &[[f64; 3]],
+    tolerance: f64,
+    allowed: impl Fn(usize, usize) -> bool,
+) -> Molecule {
+    let mut neighbors = connectivity(elements, positions, tolerance);
+    for (i, list) in neighbors.iter_mut().enumerate() {
+        list.retain(|&j| allowed(i, j));
+    }
+    trim_overbonded(elements, positions, &mut neighbors);
+    perceive_with(elements, positions, neighbors, false, None, None)
+}
+
 /// [`perceive`] on a connectivity the caller already knows (sorted neighbor
 /// lists, no bond to a dummy atom).
 #[cfg(feature = "crystal")]

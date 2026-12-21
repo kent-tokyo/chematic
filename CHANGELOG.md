@@ -36,6 +36,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   string is now the same after every rewrite (RDKit issue 8780 family).
 - Standard InChI output keeps or orients allene and cyclic sulfoxide stereo
   that was previously lost or swapped (#2400, #2401).
+- A POSCAR whose lattice vectors span no volume is refused instead of giving a
+  CIF with NaN cell values, and atoms in different non-zero SHELX `PART`s are
+  no longer bonded to each other.
 - Bound phosphine ligand comparison, normalize ordinary hydrogens, and distinguish asymmetric ring arms.
 - Read wedge-defined neutral trivalent phosphorus stereo from MOL, V3000
   and CDXML when its substituents are distinguishable.

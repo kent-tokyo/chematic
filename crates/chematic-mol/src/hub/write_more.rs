@@ -361,7 +361,11 @@ fn cif(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
             gamma: a[2],
         }
     });
-    Ok(crate::write_cif(&m, &tuples3(p), cell.as_ref()))
+    let coords = tuples3(p);
+    // Refuses a degenerate cell or non-finite coordinates instead of writing
+    // NaN fractions.
+    crate::write_cif_checked(&m, &coords, cell.as_ref()).map_err(err)?;
+    Ok(crate::write_cif(&m, &coords, cell.as_ref()))
 }
 
 fn cssr(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
