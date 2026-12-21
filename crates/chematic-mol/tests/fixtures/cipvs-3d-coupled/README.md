@@ -19,6 +19,11 @@ SMILES were graded against the suite truth.
 does not create a central stereocentre while opposite stereo is preserved.
 The toolkit-free referee graded their generated 3D coordinates and output.
 
+The `isotope-methyl` and `isotope-fluoro` controls were generated with RDKit
+2025.09.3 and embedding seed 97 from `C[C@H]([13CH3])O` and
+`[18F][C@](F)(Cl)Br`. The toolkit-free referee graded their geometry and
+output; they check that isotopic differences still distinguish ligands.
+
 The two `symmetric-*.mol` controls were generated from `CC=C1CCCCC1` and
 `CC=C1CC(C)(C)C1` using RDKit 2025.09.3, explicit hydrogens, and embedding
 seed 42. Neither ring can acquire E/Z stereochemistry by changing its spatial

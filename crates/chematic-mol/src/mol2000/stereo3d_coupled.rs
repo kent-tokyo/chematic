@@ -1,6 +1,62 @@
 //! Bounded, fail-closed recovery of ring- and alkene-coupled 3D stereo.
 use super::*;
 
+// Two identical terminal methyls or halogens cannot be distinguished by
+// stereo elsewhere in the molecule. Keep isotopically different ligands.
+fn duplicate_terminal_ligands(mol: &Molecule, center: AtomIdx) -> bool {
+    let terminals: Vec<_> = mol
+        .neighbors(center)
+        .filter_map(|(idx, bond)| {
+            let atom = mol.atom(idx);
+            if mol.degree(idx) != 1
+                || atom.wildcard
+                || atom.aromatic
+                || atom.charge != 0
+                || mol.bond(bond).order != BondOrder::Single
+                || !matches!(
+                    atom.element,
+                    Element::C | Element::F | Element::CL | Element::BR | Element::I
+                )
+            {
+                return None;
+            }
+            let hydrogens = chematic_core::implicit_hcount(mol, idx);
+            if (atom.element == Element::C && hydrogens != 3)
+                || (atom.element != Element::C && hydrogens != 0)
+            {
+                return None;
+            }
+            Some((atom.element, atom.isotope, hydrogens))
+        })
+        .collect();
+    terminals
+        .iter()
+        .enumerate()
+        .any(|(i, a)| terminals[..i].contains(a))
+}
+
+#[cfg(test)]
+mod terminal_tests {
+    use super::*;
+
+    #[test]
+    fn identical_terminals_are_skipped_but_isotopes_remain_distinct() {
+        for (smiles, duplicate) in [
+            ("CC(C)O", true),
+            ("[13CH3]C(C)O", false),
+            ("FC(F)(F)Cl", true),
+            ("[18F]C(F)(Cl)Br", false),
+        ] {
+            let mol = chematic_smiles::parse(smiles).unwrap();
+            assert_eq!(
+                duplicate_terminal_ligands(&mol, AtomIdx(1)),
+                duplicate,
+                "{smiles}"
+            );
+        }
+    }
+}
+
 /// Keep only potential tetrahedral centres resolved by the accurate CIP engine.
 /// Failure or an unresolved comparison never authorizes a geometry assignment.
 fn resolved_potential_centers(mol: &Molecule, wanted: &[AtomIdx]) -> Option<Vec<usize>> {
@@ -60,6 +116,7 @@ pub(super) fn candidate_centers(
                 .filter(|idx| tags.get(idx.0 as usize) == Some(&false)),
         )
         .collect();
+    rejected.retain(|&idx| !duplicate_terminal_ligands(mol, idx));
     if rejected.is_empty()
         || mol.bonds().any(|(idx, _)| {
             mol.bond_stereo_is_unspecified(idx) || mol.bond_direction(idx).is_some()

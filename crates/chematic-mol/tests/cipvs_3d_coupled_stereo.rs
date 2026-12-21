@@ -73,6 +73,18 @@ fn acyclic_ligands_respect_remote_stereo_and_identical_substituents() {
 }
 
 #[test]
+fn isotopically_distinct_terminal_ligands_remain_stereogenic() {
+    for (name, expected) in [
+        ("isotope-methyl", "[C@@H](C)([13CH3])O"),
+        ("isotope-fluoro", "[18F][C@@](Br)(Cl)F"),
+    ] {
+        let input = std::fs::read_to_string(format!("{DIR}{name}.mol")).unwrap();
+        let (mol, _) = parse_mol(&input).unwrap();
+        assert_eq!(canonical_smiles(&mol), expected, "{name}");
+    }
+}
+
+#[test]
 fn explicitly_wavy_bond_blocks_provisional_recovery() {
     let input = std::fs::read_to_string(format!("{DIR}VS246-orig.mol")).unwrap();
     let mut lines: Vec<String> = input.lines().map(str::to_owned).collect();
