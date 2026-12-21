@@ -1,0 +1,16 @@
+# LMSD InChIKey comparison
+
+The LMSD SDF ZIP downloaded from LIPID MAPS has SHA-256 `d95bba9ca112b326855747ec44bc3963be0c0c427a8159e2e492068e8b917065`, matching the 2026-12-20 dataset recorded by [dioxus](https://github.com/Adafede/dioxus/blob/fb661f7ee0b1b82ad79e19e8d71356bf7995699f/data/manifest.toml). LMSD data is attributed to LIPID MAPS, CC BY 4.0. The dataset itself is not included here.
+
+Run `python scripts/validation/lmsd_inchikey_comparison.py LMSD.zip results.jsonl` with chematic 1.3.10 and RDKit 2025.09.3 installed. The script selects the 3,000 eligible records with the smallest SHA-256 of LM_ID, with LM_ID as the tie-breaker. `sample_ids.txt` records the resulting ordered IDs. Eligibility requires nonempty LM_ID, SMILES and INCHI_KEY fields. This is an independently selected sample; the 3,000 records used in the external report have not been identified.
+
+This measurement used the published macOS arm64 CPython 3.13 wheel of chematic 1.3.10 and RDKit 2025.09.3. A local 1.3.10 build produced byte-identical per-row JSONL results. Every row parsed and produced all four keys. Results below are exact whole-key comparisons over 3,000 records.
+
+| Generated key | Matches LMSD | Matches RDKit |
+| --- | ---: | ---: |
+| RDKit | 2,950 | 3,000 |
+| chematic nonstandard | 0 | 0 |
+| chematic standard | 2,952 | 2,998 |
+| chematic standard RDKit SMILES model | 2,950 | 3,000 |
+
+Of the 50 LMSD vs RDKit differences, 27 differ in the first key block and 23 share the first block but differ elsewhere. These counts identify the affected key blocks, not the underlying chemical causes. The two standard chematic vs RDKit mismatches are LMST03020628 and LMST03020616; for both, the graph-preserving chematic standard key equals LMSD and the RDKit SMILES model equals RDKit. Input processing differs, and additional structural analysis is required before assigning a cause. Rows including inputs, outputs and errors are produced in the requested JSONL output.

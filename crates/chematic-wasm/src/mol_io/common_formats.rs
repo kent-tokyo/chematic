@@ -442,7 +442,8 @@ pub fn smiles_to_pdbqt(smiles: &str, coords_json: &str, charges_json: &str, name
 
 /// Non-standard InChI-like string from SMILES (pure-Rust, starts with
 /// `InChI=1/`). It is not IUPAC standard InChI and does not match standard
-/// InChI strings or keys; the WASM package has no standard InChI generator.
+/// InChI strings or keys. Use `standard_inchi_from_smiles` from a build with
+/// the `standard-inchi` feature for standard InChI.
 ///
 /// Returns `"error:<msg>"` on parse failure.
 #[wasm_bindgen]
@@ -462,7 +463,8 @@ pub fn inchi_from_smiles(smiles: &str) -> String {
 
 /// Non-standard InChIKey-shaped identifier from SMILES (27 characters, second
 /// block ends in `NA`). It is not a standard IUPAC InChIKey and must not be
-/// compared with one.
+/// compared with one. Use `standard_inchikey_from_smiles` from a build with
+/// the `standard-inchi` feature for database lookup.
 ///
 /// Returns `"error:<msg>"` on parse failure.
 #[wasm_bindgen]

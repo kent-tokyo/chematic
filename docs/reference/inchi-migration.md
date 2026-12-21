@@ -21,8 +21,16 @@ RDKit are not affected.
 
 ## Option 1: switch to standard InChI (recommended)
 
-Regenerate the identifiers from the stored structures with the standard
-generator. They then match RDKit, PubChem and other toolkits.
+Regenerate identifiers from the stored structures with the standard generator.
+Compare the same molecular representation and normalization policy: salts,
+charges, isotopes, stereochemistry and SMILES sanitization can change a key.
+Use the RDKit SMILES model below when matching RDKit-generated SMILES keys.
+
+```rust
+use chematic_inchi::{standard_inchi, standard_inchi_key};
+let inchi = standard_inchi(&molecule)?; // enable the native-inchi Cargo feature
+let key = standard_inchi_key(&inchi)?;
+```
 
 ```python
 import chematic
