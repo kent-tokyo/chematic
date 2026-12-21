@@ -36,41 +36,9 @@ impl AtomSelection {
     /// Project all per-atom arrays in the same order, retaining cell, time,
     /// and step. Malformed lengths or non-finite frame values are rejected.
     pub fn project(&self, frame: &Frame) -> Result<Frame, Error> {
-        fn select(
-            data: &[[f64; 3]],
-            count: usize,
-            indices: &[usize],
-        ) -> Result<Vec<[f64; 3]>, Error> {
-            if data.len() != count {
-                return Err(Error::AtomCountMismatch);
-            }
-            if data.iter().flatten().any(|value| !value.is_finite()) {
-                return Err(Error::NonFiniteCoordinate);
-            }
-            Ok(indices.iter().map(|&i| data[i]).collect())
-        }
-        if frame
-            .cell
-            .is_some_and(|cell| cell.iter().flatten().any(|x| !x.is_finite()))
-            || frame.time_ps.is_some_and(|time| !time.is_finite())
-        {
-            return Err(Error::NonFiniteCoordinate);
-        }
-        Ok(Frame {
-            positions: select(&frame.positions, self.atom_count, &self.indices)?,
-            velocities: frame
-                .velocities
-                .as_deref()
-                .map(|v| select(v, self.atom_count, &self.indices))
-                .transpose()?,
-            forces: frame
-                .forces
-                .as_deref()
-                .map(|v| select(v, self.atom_count, &self.indices))
-                .transpose()?,
-            cell: frame.cell,
-            time_ps: frame.time_ps,
-            step: frame.step,
+        project_frame(frame, self.atom_count, &self.indices).map_err(|fault| match fault {
+            ProjectionFault::AtomCount => Error::AtomCountMismatch,
+            ProjectionFault::NonFinite => Error::NonFiniteCoordinate,
         })
     }
 
@@ -114,4 +82,42 @@ where
                 .map_err(SelectionStreamError::Projection)
         })
     }
+}
+
+pub(crate) enum ProjectionFault {
+    AtomCount,
+    NonFinite,
+}
+
+/// Reorder the per-atom arrays of a frame by `indices`, checking cell and time,
+/// then positions, velocities and forces. `count` is the required atom count.
+pub(crate) fn project_frame(
+    frame: &Frame,
+    count: usize,
+    indices: &[usize],
+) -> Result<Frame, ProjectionFault> {
+    let select = |data: &[[f64; 3]]| -> Result<Vec<[f64; 3]>, ProjectionFault> {
+        if data.len() != count {
+            return Err(ProjectionFault::AtomCount);
+        }
+        if data.iter().flatten().any(|value| !value.is_finite()) {
+            return Err(ProjectionFault::NonFinite);
+        }
+        Ok(indices.iter().map(|&i| data[i]).collect())
+    };
+    if frame
+        .cell
+        .is_some_and(|cell| cell.iter().flatten().any(|x| !x.is_finite()))
+        || frame.time_ps.is_some_and(|time| !time.is_finite())
+    {
+        return Err(ProjectionFault::NonFinite);
+    }
+    Ok(Frame {
+        positions: select(&frame.positions)?,
+        velocities: frame.velocities.as_deref().map(select).transpose()?,
+        forces: frame.forces.as_deref().map(select).transpose()?,
+        cell: frame.cell,
+        time_ps: frame.time_ps,
+        step: frame.step,
+    })
 }

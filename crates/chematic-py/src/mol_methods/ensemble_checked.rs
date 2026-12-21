@@ -1,4 +1,4 @@
-use super::identity_helpers::PyRdkitMmffConformer;
+use super::identity_helpers::{PyRdkitMmffConformer, run_checked_ensemble};
 use super::*;
 
 type FallbackConformer = (i32, Option<f64>, Vec<[f64; 3]>, Option<String>);
@@ -362,31 +362,16 @@ impl Mol {
         max_mmff_iters: u32,
         repair_mmff_iters: u32,
     ) -> PyResult<Vec<PyRdkitMmffConformer>> {
-        use chematic_3d::rdkit_embed::{
-            RdkitEmbedOptions, etkdg_embed_multiple_confs_mmff_compatible_checked,
-        };
-        let options = RdkitEmbedOptions {
+        run_checked_ensemble(
+            py,
+            self.inner.clone(),
+            chematic_3d::rdkit_embed::etkdg_embed_multiple_confs_mmff_compatible_checked,
+            num_confs,
             random_seed,
             max_iterations,
-            ..Default::default()
-        };
-        let mol = self.inner.clone();
-        py.detach(move || {
-            etkdg_embed_multiple_confs_mmff_compatible_checked(
-                &mol,
-                num_confs,
-                &options,
-                max_mmff_iters,
-                repair_mmff_iters,
-            )
-        })
-        .map(|conformers| {
-            conformers
-                .into_iter()
-                .map(|conformer| (conformer.status, conformer.energy, conformer.coords))
-                .collect()
-        })
-        .map_err(|error| PyValueError::new_err(error.to_string()))
+            max_mmff_iters,
+            repair_mmff_iters,
+        )
     }
 
     /// Split one checked ensemble between compatibility and corrected gradients.
@@ -402,31 +387,16 @@ impl Mol {
         max_mmff_iters: u32,
         repair_mmff_iters: u32,
     ) -> PyResult<Vec<PyRdkitMmffConformer>> {
-        use chematic_3d::rdkit_embed::{
-            RdkitEmbedOptions, etkdg_embed_multiple_confs_mmff_mixed_checked,
-        };
-        let options = RdkitEmbedOptions {
+        run_checked_ensemble(
+            py,
+            self.inner.clone(),
+            chematic_3d::rdkit_embed::etkdg_embed_multiple_confs_mmff_mixed_checked,
+            num_confs,
             random_seed,
             max_iterations,
-            ..Default::default()
-        };
-        let mol = self.inner.clone();
-        py.detach(move || {
-            etkdg_embed_multiple_confs_mmff_mixed_checked(
-                &mol,
-                num_confs,
-                &options,
-                max_mmff_iters,
-                repair_mmff_iters,
-            )
-        })
-        .map(|conformers| {
-            conformers
-                .into_iter()
-                .map(|conformer| (conformer.status, conformer.energy, conformer.coords))
-                .collect()
-        })
-        .map_err(|error| PyValueError::new_err(error.to_string()))
+            max_mmff_iters,
+            repair_mmff_iters,
+        )
     }
 }
 
