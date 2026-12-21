@@ -222,58 +222,79 @@ pub(crate) fn from_chematic_ordered(
             out.atoms[a].chiral_perm = p;
             continue;
         }
-        // SMILES bond order (`GetBondOrdering`): the written neighbours
-        // without the bracket H.
-        let mut smiles_bonds = Vec::with_capacity(text.len());
-        for &nb in text {
-            if matches!(nb, STEREO_H_SENTINEL | STEREO_VACANT_SENTINEL) {
-                continue;
-            }
-            let (bidx, _) = mol
-                .bond_between(aidx, AtomIdx(nb))
-                .ok_or_else(|| unsupported("stereo neighbour order out of sync"))?;
-            smiles_bonds.push(rd_index[bidx.0 as usize]);
-        }
-        let mut sorted_smiles = smiles_bonds.clone();
-        sorted_smiles.sort_unstable();
-        let mut sorted_ref = out.atom_bonds[a].clone();
-        sorted_ref.sort_unstable();
-        if sorted_smiles != sorted_ref {
-            return Err(unsupported("stereo neighbour order out of sync"));
-        }
-        let mut n_swaps = count_swaps(&smiles_bonds, &out.atom_bonds[a]);
-        // `chiralAtomNeedsTagInversion` with the parser's state (no property
-        // cache yet: only an explicit H is a fourth valence).
-        let degree = out.degree(a);
-        let is_start = !mol
-            .neighbors(aidx)
-            .any(|(nb, b)| (nb.0 as usize) < a && !is_closure[b.0 as usize]);
-        let n_hs = out.atoms[a].num_explicit_hs;
-        let n_closures = mol.smiles_ring_closure_count(aidx);
-        let unsaturated = out.atom_bonds[a]
-            .iter()
-            .any(|&b| out.bonds[b].bt.as_double() > 1.0);
-        if degree == 3 && text.contains(&STEREO_H_SENTINEL) {
-            // Readers and reaction products may record the H in any ligand
-            // slot. Move that recorded slot to RDKit's implicit-H-last order;
-            // atom indices alone only describe a molecule parsed from SMILES.
-            let h_slot = text.iter().position(|&n| n == STEREO_H_SENTINEL).unwrap();
-            n_swaps += text.len() - 1 - h_slot;
-        } else if degree == 3
-            && ((is_start && n_hs == 1) || (n_hs != 1 && n_closures == 1 && !unsaturated))
-        {
-            n_swaps += 1;
-        }
-        let mut tag = written;
-        if n_swaps % 2 == 1 {
-            tag = match tag {
-                ChiralTag::Cw => ChiralTag::Ccw,
-                _ => ChiralTag::Cw,
-            };
-        }
-        out.atoms[a].chiral = tag;
+        out.atoms[a].chiral =
+            tetrahedral_tag_in_bond_order(mol, &out, aidx, written, text, &rd_index, &is_closure)?;
     }
     with_stereo_groups(mol, out)
+}
+
+/// Convert ordered SMILES ligands to the RDKit parser's bond-order parity.
+fn tetrahedral_tag_in_bond_order(
+    mol: &Molecule,
+    out: &Mol,
+    aidx: AtomIdx,
+    written: ChiralTag,
+    text: &[u32],
+    rd_index: &[usize],
+    is_closure: &[bool],
+) -> Result<ChiralTag, RdkitSmilesError> {
+    let a = aidx.0 as usize;
+    let atom = mol.atom(aidx);
+    // SMILES bond order (`GetBondOrdering`): the written neighbours
+    // without the bracket H.
+    let mut smiles_bonds = Vec::with_capacity(text.len());
+    for &nb in text {
+        if matches!(nb, STEREO_H_SENTINEL | STEREO_VACANT_SENTINEL) {
+            continue;
+        }
+        let (bidx, _) = mol
+            .bond_between(aidx, AtomIdx(nb))
+            .ok_or_else(|| unsupported("stereo neighbour order out of sync"))?;
+        smiles_bonds.push(rd_index[bidx.0 as usize]);
+    }
+    let mut sorted_smiles = smiles_bonds.clone();
+    sorted_smiles.sort_unstable();
+    let mut sorted_ref = out.atom_bonds[a].clone();
+    sorted_ref.sort_unstable();
+    if sorted_smiles != sorted_ref {
+        return Err(unsupported("stereo neighbour order out of sync"));
+    }
+    let mut n_swaps = count_swaps(&smiles_bonds, &out.atom_bonds[a]);
+    // `chiralAtomNeedsTagInversion` with the parser's state (no property
+    // cache yet: only an explicit H is a fourth valence).
+    let degree = out.degree(a);
+    let is_start = !mol
+        .neighbors(aidx)
+        .any(|(nb, b)| (nb.0 as usize) < a && !is_closure[b.0 as usize]);
+    let n_hs = out.atoms[a].num_explicit_hs;
+    let n_closures = mol.smiles_ring_closure_count(aidx);
+    let unsaturated = out.atom_bonds[a]
+        .iter()
+        .any(|&b| out.bonds[b].bt.as_double() > 1.0);
+    // A charge-separated sulfoxide has a recorded lone pair, not an
+    // explicit H. The RDKit SMILES profile applies its own ring-closure
+    // inversion rule to this tag.
+    let charged_sulfur_lone_pair =
+        n_hs == 0 && atom.element == chematic_core::Element::S && atom.charge == 1;
+    if degree == 3 && text.contains(&STEREO_H_SENTINEL) && !charged_sulfur_lone_pair {
+        // Readers and reaction products may record the H in any ligand
+        // slot. Move that recorded slot to RDKit's implicit-H-last order;
+        // atom indices alone only describe a molecule parsed from SMILES.
+        let h_slot = text.iter().position(|&n| n == STEREO_H_SENTINEL).unwrap();
+        n_swaps += text.len() - 1 - h_slot;
+    } else if degree == 3
+        && ((is_start && n_hs == 1) || (n_hs != 1 && n_closures == 1 && !unsaturated))
+    {
+        n_swaps += 1;
+    }
+    let mut tag = written;
+    if n_swaps % 2 == 1 {
+        tag = match tag {
+            ChiralTag::Cw => ChiralTag::Ccw,
+            _ => ChiralTag::Cw,
+        };
+    }
+    Ok(tag)
 }
 
 /// Enhanced stereo groups (CXSMILES `a:`, `o<n>:`, `&<n>:`; V3000

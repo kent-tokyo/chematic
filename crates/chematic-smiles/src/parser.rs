@@ -368,6 +368,7 @@ impl<'a> Parser<'a> {
         let mut molecule = mol.build();
         normalize_ring_wildcards(&mut molecule);
         stereo::retain_vacant_sites(&mut molecule, &tagged_atoms);
+        stereo::retain_charged_sulfoxide_lone_pairs(&mut molecule, &tagged_atoms, &fragment_starts);
         crate::allene::normalize_allene_stereo(
             &mut molecule,
             &tagged_atoms,

@@ -2,7 +2,9 @@ use std::collections::HashMap;
 use std::os::raw::c_char;
 
 use chematic_chem::tetrahedral_stereo_neighbors;
-use chematic_core::{AtomIdx, BondOrder, Chirality, CipCode, Molecule, apply_kekule, kekulize};
+use chematic_core::{
+    AtomIdx, BondOrder, Chirality, CipCode, Molecule, STEREO_H_SENTINEL, apply_kekule, kekulize,
+};
 
 use super::ffi::{InchiAtom, InchiStereo0D, MAXVAL};
 
@@ -122,7 +124,12 @@ fn smiles_order_parity(mol: &Molecule, aidx: AtomIdx) -> Option<(i8, [AtomIdx; 4
         n < chematic_core::STEREO_VACANT_SENTINEL
             && mol.atom(AtomIdx(n)).element == chematic_core::Element::H
     });
-    if explicit_h {
+    // A recorded sulfur lone pair is also represented by the center itself
+    // in InChI. Unlike a bracket hydrogen it must not create an extra atom.
+    let sulfur_lone_pair = mol.atom(aidx).element == chematic_core::Element::S
+        && mol.degree(aidx) == 3
+        && mol.implicit_hydrogen_count(aidx) == 0;
+    if explicit_h || sulfur_lone_pair {
         for n in &mut order {
             if *n == chematic_core::STEREO_H_SENTINEL {
                 *n = aidx.0;
@@ -237,6 +244,44 @@ pub(super) fn rdkit_halogen_oxo_cleanup(mol: &Molecule) -> Option<Molecule> {
         m.set_charge(idx, double_bonds.len() as i8);
     }
     out
+}
+
+/// InChI Stereo0D describes an allene as X-A=C=B-Y, with one reference
+/// ligand at each end. The SMILES frame stores both ordered ligands at each
+/// end. Exchanging the two ligands on one end reverses the parity.
+pub(super) fn allene_stereo(mol: &Molecule, center: AtomIdx) -> Option<([AtomIdx; 4], i8)> {
+    let [a, x, other_x, b, y, other_y]: [u32; 6] =
+        mol.stereo_neighbor_order(center)?.try_into().ok()?;
+    let terminal = |end, first, second| {
+        let end = AtomIdx(end);
+        if mol.bond_between(center, end)?.1.order != BondOrder::Double {
+            return None;
+        }
+        let reference = |atom| {
+            let atom = AtomIdx(atom);
+            mol.bond_between(end, atom).map(|_| atom)
+        };
+        // Prefer a heavy reference ligand when possible. An isotopic H can
+        // still serve as the reference when its partner is implicit H.
+        if let Some(first) = reference(first)
+            && mol.atom(first).element.atomic_number() != 1
+        {
+            return Some((end, first, false));
+        }
+        if let Some(second) = reference(second) {
+            return Some((end, second, true));
+        }
+        reference(first).map(|first| (end, first, false))
+    };
+    if a == b || x == other_x || y == other_y || a == STEREO_H_SENTINEL || b == STEREO_H_SENTINEL {
+        return None;
+    }
+    let (a, x, swap_x) = terminal(a, x, other_x)?;
+    let (b, y, swap_y) = terminal(b, y, other_y)?;
+    // For the first ligand at each end, @AL1 maps to even: their
+    // projection, viewed down the axis, runs clockwise from X to Y.
+    let even = (mol.atom(center).chirality == Chirality::CounterClockwise) ^ swap_x ^ swap_y;
+    Some(([x, a, b, y], if even { 2 } else { 1 }))
 }
 
 /// Convert a `Molecule` into the atom + stereo lists required by the IUPAC InChI C API.
@@ -424,6 +469,19 @@ pub fn mol_to_inchi_atoms(
             stereo_type: 2,
             parity: *parity,
         });
+    }
+
+    for &center in &heavy_order {
+        if mol.is_allene_stereo(center)
+            && let Some((neighbors, parity)) = allene_stereo(mol, center)
+        {
+            stereo.push(InchiStereo0D {
+                neighbor: neighbors.map(|neighbor| inchi_idx[&neighbor]),
+                central_atom: inchi_idx[&center],
+                stereo_type: 3, // INCHI_StereoType_Allene
+                parity,
+            });
+        }
     }
 
     // --- Phase 6: build Stereo0D descriptors (E/Z double bond) -------------------

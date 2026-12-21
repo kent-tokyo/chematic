@@ -21,8 +21,25 @@ RDKit are not affected.
 
 ## Option 1: switch to standard InChI (recommended)
 
-Regenerate the identifiers from the stored structures with the standard
-generator. They then match RDKit, PubChem and other toolkits.
+Regenerate identifiers from the stored structures with the standard generator.
+Compare the same molecular representation and normalization policy: salts,
+charges, isotopes, stereochemistry and SMILES sanitization can change a key.
+Use the RDKit SMILES model below when matching RDKit-generated SMILES keys.
+
+Enable `chematic-inchi` with the `native-inchi` feature and add
+`chematic-smiles` to parse this example.
+
+```rust
+use chematic_inchi::{standard_inchi, standard_inchi_key};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let molecule = chematic_smiles::parse("CCO")?;
+    let inchi = standard_inchi(&molecule)?;
+    let key = standard_inchi_key(&inchi)?;
+    assert_eq!(key, "LFQSCWFLJHTTHZ-UHFFFAOYSA-N");
+    Ok(())
+}
+```
 
 ```python
 import chematic
@@ -77,3 +94,15 @@ package built from the same commit are compared on 19,999 molecules by the
 (`scripts/validation/distributed_standard_inchi_parity.py`); the native and
 wasm32 builds of the library are compared in
 [validation/results/wasm-standard-inchi-2026-12-10](https://github.com/kent-tokyo/chematic/blob/main/validation/results/wasm-standard-inchi-2026-12-10/README.md).
+
+### Declared allene and cumulene stereo
+
+The graph-preserving standard InChI API passes explicitly declared allene
+(C=C=C) axial stereo to the reference InChI library. Earlier versions could
+discard the configuration and return the same identifier for distinct
+stereoisomers. Declared axial stereo on longer cumulenes returns an error.
+
+The separate opt-in RDKit SMILES model can discard allene stereo during its
+projection. Use the graph-preserving API when axial configuration matters.
+The RDKit hydrogen model rejects declared allene/cumulene axial stereo before
+its hydrogen suppression step.

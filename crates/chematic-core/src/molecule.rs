@@ -49,7 +49,7 @@ impl std::error::Error for MolError {}
 ///
 /// Representation: atom list + bond list + per-atom adjacency list.
 /// No external graph library is used; all graph traversal is domain-aware.
-/// Sentinel used in `stereo_neighbor_order` to represent the implicit H in a bracket atom.
+/// Virtual ligand in `stereo_neighbor_order` for bracket H or a sulfur lone pair.
 pub const STEREO_H_SENTINEL: u32 = u32::MAX;
 /// Unoccupied coordination site in a partial non-tetrahedral SMILES center.
 /// Distinct from an implicit H: both may occur in the same ligand order.
