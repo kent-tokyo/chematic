@@ -97,12 +97,12 @@ wasm32 builds of the library are compared in
 
 ### Declared allene and cumulene stereo
 
-The graph-preserving standard InChI API and the RDKit hydrogen model reject
-explicitly declared allene or cumulene axial stereo. Earlier versions could
-silently discard that configuration and return the same identifier for distinct
-stereoisomers. The error is intentional until the native adapter can preserve
-this stereo reliably. This also applies to coordinate-based standard generation.
-An allene with no declared axial configuration is not rejected for this reason.
+The graph-preserving standard InChI API passes explicitly declared allene
+(C=C=C) axial stereo to the reference InChI library. Earlier versions could
+discard the configuration and return the same identifier for distinct
+stereoisomers. Declared axial stereo on longer cumulenes returns an error.
 
-The separate opt-in RDKit SMILES model can discard allene stereo as part of its
-projection. Its output must not be used to establish axial stereochemical identity.
+The separate opt-in RDKit SMILES model can discard allene stereo during its
+projection. Use the graph-preserving API when axial configuration matters.
+The RDKit hydrogen model rejects declared allene/cumulene axial stereo before
+its hydrogen suppression step.

@@ -156,9 +156,9 @@ pub fn rdkit_mol_from_inchi(inchi: &str) -> Result<Molecule, InchiError> {
 /// Layers included: formula, connectivity (/c), hydrogen (/h), charge (/q if non-zero),
 /// isotope (/i if present), tetrahedral stereo (/t, /m, /s) and E/Z double bond stereo (/b).
 ///
-/// Returns an error for unsupported declared allene/cumulene axial stereo,
-/// or if conversion or the C library fails. C library warnings are accepted
-/// as success (return code 1).
+/// Preserves declared axial stereo of allenes. Returns an error for declared
+/// axial stereo on longer cumulenes, or if conversion or the C library fails.
+/// C library warnings are accepted as success (return code 1).
 pub fn standard_inchi(mol: &Molecule) -> Result<String, InchiError> {
     generate_standard_inchi(mol, std::ptr::null(), None)
 }
@@ -317,11 +317,15 @@ fn generate_standard_inchi(
     options: *const c_char,
     positions: Option<&[[f64; 3]]>,
 ) -> Result<String, InchiError> {
-    // The adapter currently lacks InChI's allene Stereo0D encoding. Refuse
-    // declared axial stereo rather than return a key that silently loses it.
-    // The internal SNon profile intentionally omits all stereo and is exempt.
-    if options.is_null() {
-        reject_declared_axial_stereo(mol)?;
+    if options.is_null()
+        && mol
+            .atoms()
+            .any(|(idx, _)| mol.is_allene_stereo(idx) && convert::allene_stereo(mol, idx).is_none())
+    {
+        return Err(InchiError::InvalidInput(
+            "standard InChI generation does not support this declared allene/cumulene axial stereo"
+                .into(),
+        ));
     }
     let cleaned = convert::rdkit_halogen_oxo_cleanup(mol);
     let mol = cleaned.as_ref().unwrap_or(mol);
