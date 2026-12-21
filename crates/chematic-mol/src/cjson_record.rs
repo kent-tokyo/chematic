@@ -218,6 +218,88 @@ fn object<'a>(value: &'a Value, field: &'static str) -> Result<&'a Map<String, V
 fn array<'a>(value: &'a Value, field: &'static str) -> Result<&'a Vec<Value>, CjsonError> {
     value.as_array().ok_or_else(|| invalid(field))
 }
+fn validate_partial_charges(root: &Map<String, Value>, n: usize) -> Result<(), CjsonError> {
+    if let Some(datasets) = root.get("partialCharges") {
+        for values in object(datasets, "partialCharges")?.values() {
+            let values = array(values, "partialCharges dataset")?;
+            if values.len() != n
+                || values
+                    .iter()
+                    .any(|v| !v.as_f64().is_some_and(f64::is_finite))
+            {
+                return Err(invalid("partialCharges dataset"));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Per-atom arrays must match the number of elements.
+fn validate_atom_arrays(atoms: &Map<String, Value>, n: usize) -> Result<(), CjsonError> {
+    for (key, field) in [
+        ("formalCharges", "atoms.formalCharges"),
+        ("isotopes", "atoms.isotopes"),
+    ] {
+        if let Some(value) = atoms.get(key)
+            && array(value, field)?.len() != n
+        {
+            return Err(invalid(field));
+        }
+    }
+    if let Some(coords) = atoms.get("coords") {
+        let coords = object(coords, "atoms.coords")?;
+        if let Some(value) = coords.get("3d")
+            && array(value, "atoms.coords.3d")?.len() != n.saturating_mul(3)
+        {
+            return Err(invalid("atoms.coords.3d"));
+        }
+    }
+    Ok(())
+}
+
+fn validate_bonds(bonds: &Value) -> Result<(), CjsonError> {
+    let bonds = object(bonds, "bonds")?;
+    let connections = object(
+        bonds
+            .get("connections")
+            .ok_or(CjsonError::MissingField("bonds.connections"))?,
+        "bonds.connections",
+    )?;
+    let indices = array(
+        connections
+            .get("index")
+            .ok_or(CjsonError::MissingField("bonds.connections.index"))?,
+        "bonds.connections.index",
+    )?;
+    if !indices.len().is_multiple_of(2) {
+        return Err(CjsonError::OddBondIndexList);
+    }
+    if let Some(orders) = bonds.get("order") {
+        let orders = array(orders, "bonds.order")?;
+        if orders.len() != indices.len() / 2 {
+            return Err(invalid("bonds.order"));
+        }
+        for value in orders {
+            if !matches!(value.as_f64(), Some(1.0 | 1.5 | 2.0 | 3.0 | 4.0)) {
+                return Err(invalid("bonds.order"));
+            }
+        }
+    }
+    let mut edges = HashSet::new();
+    for pair in indices.as_chunks::<2>().0 {
+        let a = pair[0]
+            .as_u64()
+            .ok_or_else(|| invalid("bonds.connections.index"))?;
+        let b = pair[1]
+            .as_u64()
+            .ok_or_else(|| invalid("bonds.connections.index"))?;
+        if a == b || !edges.insert((a.min(b), a.max(b))) {
+            return Err(invalid("bonds.connections.index"));
+        }
+    }
+    Ok(())
+}
+
 fn validate_projection(value: &Value) -> Result<(), CjsonError> {
     let root = object(value, "root")?;
     if let Some(version) = root.get("chemicalJson")
@@ -250,76 +332,10 @@ fn validate_projection(value: &Value) -> Result<(), CjsonError> {
             return Err(invalid("properties.name"));
         }
     }
-    if let Some(datasets) = root.get("partialCharges") {
-        for values in object(datasets, "partialCharges")?.values() {
-            let values = array(values, "partialCharges dataset")?;
-            if values.len() != n
-                || values
-                    .iter()
-                    .any(|v| !v.as_f64().is_some_and(f64::is_finite))
-            {
-                return Err(invalid("partialCharges dataset"));
-            }
-        }
-    }
-    for (key, field) in [
-        ("formalCharges", "atoms.formalCharges"),
-        ("isotopes", "atoms.isotopes"),
-    ] {
-        if let Some(value) = atoms.get(key)
-            && array(value, field)?.len() != n
-        {
-            return Err(invalid(field));
-        }
-    }
-    if let Some(coords) = atoms.get("coords") {
-        let coords = object(coords, "atoms.coords")?;
-        if let Some(value) = coords.get("3d")
-            && array(value, "atoms.coords.3d")?.len() != n.saturating_mul(3)
-        {
-            return Err(invalid("atoms.coords.3d"));
-        }
-    }
+    validate_partial_charges(root, n)?;
+    validate_atom_arrays(atoms, n)?;
     if let Some(bonds) = root.get("bonds") {
-        let bonds = object(bonds, "bonds")?;
-        let connections = object(
-            bonds
-                .get("connections")
-                .ok_or(CjsonError::MissingField("bonds.connections"))?,
-            "bonds.connections",
-        )?;
-        let indices = array(
-            connections
-                .get("index")
-                .ok_or(CjsonError::MissingField("bonds.connections.index"))?,
-            "bonds.connections.index",
-        )?;
-        if !indices.len().is_multiple_of(2) {
-            return Err(CjsonError::OddBondIndexList);
-        }
-        if let Some(orders) = bonds.get("order") {
-            let orders = array(orders, "bonds.order")?;
-            if orders.len() != indices.len() / 2 {
-                return Err(invalid("bonds.order"));
-            }
-            for value in orders {
-                if !matches!(value.as_f64(), Some(1.0 | 1.5 | 2.0 | 3.0 | 4.0)) {
-                    return Err(invalid("bonds.order"));
-                }
-            }
-        }
-        let mut edges = HashSet::new();
-        for pair in indices.as_chunks::<2>().0 {
-            let a = pair[0]
-                .as_u64()
-                .ok_or_else(|| invalid("bonds.connections.index"))?;
-            let b = pair[1]
-                .as_u64()
-                .ok_or_else(|| invalid("bonds.connections.index"))?;
-            if a == b || !edges.insert((a.min(b), a.max(b))) {
-                return Err(invalid("bonds.connections.index"));
-            }
-        }
+        validate_bonds(bonds)?;
     }
     Ok(())
 }

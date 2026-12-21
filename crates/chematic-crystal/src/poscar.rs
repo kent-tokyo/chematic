@@ -338,30 +338,14 @@ fn expand_atom_elements(
     Ok(elements)
 }
 
-/// Parse a POSCAR (or CONTCAR) file. See the module docs for exactly which
-/// format variants are supported.
-pub fn parse_poscar(text: &str) -> Result<PoscarDocument, PoscarError> {
-    let lines: Vec<&str> = text.lines().collect();
-    if lines.is_empty() {
-        return Err(PoscarError::Empty);
-    }
-
-    // Positional header parsing (no blank-line stripping): line 1 (the
-    // comment) is legitimately free-form and may itself be blank, so
-    // treating blank lines as section separators here (as this module does
-    // for the *trailing* velocities/predictor-corrector sections) would
-    // silently shift every following field by one line.
-    let mut i = 0usize; // 0-indexed cursor into `lines`
-
-    let comment = lines[i].to_string();
-    i += 1;
-
-    let scale_line = *lines.get(i).ok_or(PoscarError::MissingLine {
-        line: i + 1,
+/// The scale-factor line: one number, or three positive per-axis factors.
+fn parse_scale_factors(lines: &[&str], i: &mut usize) -> Result<Vec<f64>, PoscarError> {
+    let scale_line = *lines.get(*i).ok_or(PoscarError::MissingLine {
+        line: *i + 1,
         detail: "scale factor",
     })?;
-    let scale_line_no = i + 1;
-    i += 1;
+    let scale_line_no = *i + 1;
+    *i += 1;
     let scale_tokens: Vec<f64> = scale_line
         .split_whitespace()
         .map(|t| {
@@ -393,35 +377,45 @@ pub fn parse_poscar(text: &str) -> Result<PoscarDocument, PoscarError> {
         });
     }
 
+    Ok(scale_tokens)
+}
+
+/// The three unscaled lattice-vector lines.
+fn parse_lattice_rows(lines: &[&str], i: &mut usize) -> Result<[[f64; 3]; 3], PoscarError> {
     let mut raw_matrix = [[0.0f64; 3]; 3];
     for row in raw_matrix.iter_mut() {
-        let line = *lines.get(i).ok_or(PoscarError::MissingLine {
-            line: i + 1,
+        let line = *lines.get(*i).ok_or(PoscarError::MissingLine {
+            line: *i + 1,
             detail: "lattice vector",
         })?;
         let toks: Vec<&str> = line.split_whitespace().collect();
         if toks.len() < 3 {
             return Err(PoscarError::InvalidLine {
-                line: i + 1,
+                line: *i + 1,
                 detail: format!("lattice vector needs 3 numbers, got '{line}'"),
             });
         }
         for (c, tok) in toks[..3].iter().enumerate() {
             let v: f64 = tok.parse().map_err(|_| PoscarError::InvalidLine {
-                line: i + 1,
+                line: *i + 1,
                 detail: format!("cannot parse lattice component '{tok}'"),
             })?;
             if !v.is_finite() {
                 return Err(PoscarError::NonFiniteValue {
-                    line: i + 1,
+                    line: *i + 1,
                     detail: "lattice vector component".to_string(),
                 });
             }
             row[c] = v;
         }
-        i += 1;
+        *i += 1;
     }
 
+    Ok(raw_matrix)
+}
+
+/// Per-column scale factors derived from the scale line.
+fn column_scale(scale_tokens: &[f64], raw_matrix: [[f64; 3]; 3]) -> [f64; 3] {
     // Per-column scale factor: uniform (all 3 = the single value, with the
     // negative/volume-target case pre-resolved to a linear factor) or the
     // 3-component per-axis form. Applying the *same* column-scale array to
@@ -430,7 +424,7 @@ pub fn parse_poscar(text: &str) -> Result<PoscarDocument, PoscarError> {
     // and is what the VASP wiki's own wording for the 3-component form
     // describes (it names both "the lattice vectors" and "'Cartesian' mode
     // ion positions" as scaled by the same per-axis factors).
-    let col_scale: [f64; 3] = if scale_tokens.len() == 3 {
+    if scale_tokens.len() == 3 {
         [scale_tokens[0], scale_tokens[1], scale_tokens[2]]
     } else {
         let s = scale_tokens[0];
@@ -441,33 +435,29 @@ pub fn parse_poscar(text: &str) -> Result<PoscarDocument, PoscarError> {
             s
         };
         [factor, factor, factor]
-    };
-    let mut matrix = raw_matrix;
-    for row in matrix.iter_mut() {
-        for c in 0..3 {
-            row[c] *= col_scale[c];
-        }
     }
-    let lattice = Lattice::from_matrix(matrix)?;
+}
 
+/// The species-name line.
+fn parse_species_line(lines: &[&str], i: &mut usize) -> Result<Vec<Element>, PoscarError> {
     // Species-name line vs. VASP 4's implicit-order atom-count line: if
     // every token here parses as an integer, this is actually the
     // atom-count line (no species-name line present) -- see module docs.
-    let header_line = *lines.get(i).ok_or(PoscarError::MissingLine {
-        line: i + 1,
+    let header_line = *lines.get(*i).ok_or(PoscarError::MissingLine {
+        line: *i + 1,
         detail: "species-name line",
     })?;
     let header_tokens: Vec<&str> = header_line.split_whitespace().collect();
     if header_tokens.is_empty() {
         return Err(PoscarError::InvalidLine {
-            line: i + 1,
+            line: *i + 1,
             detail: "species-name line is empty".to_string(),
         });
     }
     if header_tokens.iter().all(|t| t.parse::<u64>().is_ok()) {
         return Err(PoscarError::Vasp4NotSupported);
     }
-    let species_line_no = i + 1;
+    let species_line_no = *i + 1;
     let species_order: Vec<Element> = header_tokens
         .iter()
         .map(|t| {
@@ -477,40 +467,71 @@ pub fn parse_poscar(text: &str) -> Result<PoscarDocument, PoscarError> {
             })
         })
         .collect::<Result<_, _>>()?;
-    i += 1;
+    *i += 1;
 
-    let counts_line = *lines.get(i).ok_or(PoscarError::MissingLine {
-        line: i + 1,
-        detail: "atom-count line",
-    })?;
-    let counts_line_no = i + 1;
-    let (counts, n_sites) = parse_atom_counts(counts_line, counts_line_no, species_order.len())?;
-    i += 1;
+    Ok(species_order)
+}
 
+/// The optional `Selective dynamics` line and the coordinate-mode line, as
+/// `(has_selective, cartesian)`.
+fn parse_coordinate_mode(lines: &[&str], i: &mut usize) -> Result<(bool, bool), PoscarError> {
     // Optional "Selective dynamics" line, then the coordinate-mode line.
     // Only the first character is significant, case-insensitively, exactly
     // matching VASP's own parsing rule (see module docs).
     let mut has_selective = false;
-    let mut mode_line = *lines.get(i).ok_or(PoscarError::MissingLine {
-        line: i + 1,
+    let mut mode_line = *lines.get(*i).ok_or(PoscarError::MissingLine {
+        line: *i + 1,
         detail: "coordinate-mode line",
     })?;
     if first_char_matches(mode_line, 's') {
         has_selective = true;
-        i += 1;
-        mode_line = *lines.get(i).ok_or(PoscarError::MissingLine {
-            line: i + 1,
+        *i += 1;
+        mode_line = *lines.get(*i).ok_or(PoscarError::MissingLine {
+            line: *i + 1,
             detail: "coordinate-mode line",
         })?;
     }
     let cartesian = first_char_matches(mode_line, 'c') || first_char_matches(mode_line, 'k');
-    i += 1;
+    *i += 1;
 
-    let atom_elements = expand_atom_elements(&counts, &species_order, n_sites, &lines[i..])?;
+    Ok((has_selective, cartesian))
+}
+
+/// The first three fields of one atom coordinate line.
+fn parse_coordinate_line(toks: &[&str], line_no: usize) -> Result<[f64; 3], PoscarError> {
+    let mut xyz = [0.0f64; 3];
+    for (c, tok) in toks[..3].iter().enumerate() {
+        let v: f64 = tok.parse().map_err(|_| PoscarError::InvalidLine {
+            line: line_no,
+            detail: format!("cannot parse coordinate '{tok}'"),
+        })?;
+        if !v.is_finite() {
+            return Err(PoscarError::NonFiniteValue {
+                line: line_no,
+                detail: "atom coordinate".to_string(),
+            });
+        }
+        xyz[c] = v;
+    }
+    Ok(xyz)
+}
+
+/// Fractional coordinates and selective-dynamics flags of every atom.
+type AtomRows = (Vec<[f64; 3]>, Vec<[bool; 3]>);
+
+fn parse_atom_rows(
+    lines: &[&str],
+    i: &mut usize,
+    n_sites: usize,
+    has_selective: bool,
+    cartesian: bool,
+    col_scale: [f64; 3],
+    lattice: &Lattice,
+) -> Result<AtomRows, PoscarError> {
     let mut fractional: Vec<[f64; 3]> = Vec::with_capacity(n_sites);
     let mut selective_flags: Vec<[bool; 3]> = Vec::with_capacity(n_sites);
     for _ in 0..n_sites {
-        let Some(&line) = lines.get(i) else {
+        let Some(&line) = lines.get(*i) else {
             return Err(PoscarError::AtomCountMismatch {
                 declared: n_sites,
                 found: fractional.len(),
@@ -532,24 +553,11 @@ pub fn parse_poscar(text: &str) -> Result<PoscarDocument, PoscarError> {
         let need = if has_selective { 6 } else { 3 };
         if toks.len() < need {
             return Err(PoscarError::InvalidLine {
-                line: i + 1,
+                line: *i + 1,
                 detail: format!("atom coordinate line needs {need} field(s), got '{line}'"),
             });
         }
-        let mut xyz = [0.0f64; 3];
-        for (c, tok) in toks[..3].iter().enumerate() {
-            let v: f64 = tok.parse().map_err(|_| PoscarError::InvalidLine {
-                line: i + 1,
-                detail: format!("cannot parse coordinate '{tok}'"),
-            })?;
-            if !v.is_finite() {
-                return Err(PoscarError::NonFiniteValue {
-                    line: i + 1,
-                    detail: "atom coordinate".to_string(),
-                });
-            }
-            xyz[c] = v;
-        }
+        let xyz = parse_coordinate_line(&toks, *i + 1)?;
         let frac = if cartesian {
             let cart = [
                 xyz[0] * col_scale[0],
@@ -568,8 +576,63 @@ pub fn parse_poscar(text: &str) -> Result<PoscarDocument, PoscarError> {
             }
             selective_flags.push(flags);
         }
-        i += 1;
+        *i += 1;
     }
+
+    Ok((fractional, selective_flags))
+}
+
+/// Parse a POSCAR (or CONTCAR) file. See the module docs for exactly which
+/// format variants are supported.
+pub fn parse_poscar(text: &str) -> Result<PoscarDocument, PoscarError> {
+    let lines: Vec<&str> = text.lines().collect();
+    if lines.is_empty() {
+        return Err(PoscarError::Empty);
+    }
+
+    // Positional header parsing (no blank-line stripping): line 1 (the
+    // comment) is legitimately free-form and may itself be blank, so
+    // treating blank lines as section separators here (as this module does
+    // for the *trailing* velocities/predictor-corrector sections) would
+    // silently shift every following field by one line.
+    let mut i = 0usize; // 0-indexed cursor into `lines`
+
+    let comment = lines[i].to_string();
+    i += 1;
+
+    let scale_tokens = parse_scale_factors(&lines, &mut i)?;
+    let raw_matrix = parse_lattice_rows(&lines, &mut i)?;
+    let col_scale = column_scale(&scale_tokens, raw_matrix);
+    let mut matrix = raw_matrix;
+    for row in matrix.iter_mut() {
+        for c in 0..3 {
+            row[c] *= col_scale[c];
+        }
+    }
+    let lattice = Lattice::from_matrix(matrix)?;
+
+    let species_order = parse_species_line(&lines, &mut i)?;
+
+    let counts_line = *lines.get(i).ok_or(PoscarError::MissingLine {
+        line: i + 1,
+        detail: "atom-count line",
+    })?;
+    let counts_line_no = i + 1;
+    let (counts, n_sites) = parse_atom_counts(counts_line, counts_line_no, species_order.len())?;
+    i += 1;
+
+    let (has_selective, cartesian) = parse_coordinate_mode(&lines, &mut i)?;
+
+    let atom_elements = expand_atom_elements(&counts, &species_order, n_sites, &lines[i..])?;
+    let (fractional, selective_flags) = parse_atom_rows(
+        &lines,
+        &mut i,
+        n_sites,
+        has_selective,
+        cartesian,
+        col_scale,
+        &lattice,
+    )?;
 
     let mut sites = Vec::with_capacity(n_sites);
     for (&elem, &frac) in atom_elements.iter().zip(fractional.iter()) {
