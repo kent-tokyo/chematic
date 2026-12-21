@@ -21,6 +21,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Read wedge-defined neutral trivalent phosphorus stereo from MOL, V3000
+  and CDXML when its substituents are distinguishable.
 - Recover some 3D acyclic tetrahedral stereo when remote, retained stereo
   distinguishes the substituents and the geometry and CIP checks agree.
 - Recover some constrained bridgehead nitrogen stereochemistry from 3D MOL

@@ -159,6 +159,10 @@ fn classify_local_parity_with(
         // S(=O)(R)R (valence 4) when a wedge defines the centre.
         3 if is_stereogenic_chalcogen_lone_pair(mol, center) => geometry()
             .and_then(|()| tetrahedral_3_implicit_h(mol, coords, center, &nbs, ctab_atom1_only)),
+        // Neutral trivalent phosphines can retain a pyramidal lone-pair
+        // configuration when the three substituents are distinguishable.
+        3 if is_stereogenic_phosphine_lone_pair(mol, center, &nbs) => geometry()
+            .and_then(|()| tetrahedral_3_implicit_h(mol, coords, center, &nbs, ctab_atom1_only)),
         // A three-membered ring or a three-path bridgehead prevents rapid
         // inversion of a pyramidal tertiary N. Ordinary tertiary amines do
         // not acquire a stable stereo tag from a wedge.
@@ -184,10 +188,52 @@ fn classify_local_parity_with(
                     order.remove(0);
                 }
             }
+            if ctab_atom1_only
+                && nbs.len() == 3
+                && mol.atom(center).element == Element::P
+                && chematic_core::implicit_hcount(mol, center) == 0
+            {
+                order.pop(); // CTAB geometry supplied a virtual lone-pair sentinel.
+            }
             ParityOutcome::Assigned(chirality, order)
         }
         Err(reason) => ParityOutcome::Rejected(reason),
     }
+}
+
+fn is_stereogenic_phosphine_lone_pair(
+    mol: &Molecule,
+    center: AtomIdx,
+    neighbors: &[AtomIdx],
+) -> bool {
+    let atom = mol.atom(center);
+    if !(atom.element == chematic_core::Element::P
+        && atom.charge == 0
+        && !atom.aromatic
+        && neighbors.len() == 3
+        && chematic_core::implicit_hcount(mol, center) == 0
+        && mol.neighbors(center).all(|(_, bond)| {
+            !mol.bond_stereo_is_unspecified(bond)
+                && matches!(
+                    mol.bond(bond).order,
+                    BondOrder::Single | BondOrder::Up | BondOrder::Down
+                )
+        }))
+    {
+        return false;
+    }
+    // Wedges encode stereo, not bond multiplicity. Normalize them before
+    // comparing ligands so a wedge alone cannot make identical arms distinct.
+    let mut topology = mol.clone();
+    let directional: Vec<_> = topology
+        .bonds()
+        .filter(|(_, bond)| matches!(bond.order, BondOrder::Up | BondOrder::Down))
+        .map(|(idx, _)| idx)
+        .collect();
+    for idx in directional {
+        topology.set_bond_order(idx, BondOrder::Single);
+    }
+    crate::substituent_signatures_distinct(&topology, center, neighbors)
 }
 
 fn is_stereogenic_chalcogen_lone_pair(mol: &Molecule, center: AtomIdx) -> bool {
@@ -666,6 +712,79 @@ pub fn apply_ctab_local_parity_from_wedges_with_diagnostics(
 mod tests {
     use super::*;
     use chematic_core::{Atom, BondOrder, Element, MoleculeBuilder};
+
+    #[test]
+    fn phosphine_wedge_does_not_distinguish_identical_ligands() {
+        for isotope in [None, Some(13)] {
+            let mut builder = MoleculeBuilder::new();
+            let p = builder.add_atom(Atom::new(Element::P));
+            let c1 = builder.add_atom(Atom::new(Element::C));
+            let mut other = Atom::new(Element::C);
+            other.isotope = isotope;
+            let c2 = builder.add_atom(other);
+            let f = builder.add_atom(Atom::new(Element::F));
+            builder.add_bond(p, c1, BondOrder::Up).unwrap();
+            builder.add_bond(p, c2, BondOrder::Single).unwrap();
+            builder.add_bond(p, f, BondOrder::Single).unwrap();
+            let mut mol = builder.build();
+            let diagnostics = apply_ctab_local_parity_from_wedges_with_diagnostics(
+                &mut mol,
+                &[(0.0, 0.0), (1.0, 0.0), (-0.5, 1.0), (-0.5, -1.0)],
+            );
+            if isotope.is_some() {
+                assert!(diagnostics.is_empty());
+                assert!(mol.atom(p).chirality.is_tetrahedral());
+                assert_eq!(mol.stereo_neighbor_order(p).unwrap().len(), 3);
+            } else {
+                assert_eq!(mol.atom(p).chirality, Chirality::None);
+                assert_eq!(
+                    diagnostics[0].reason,
+                    StereoRejectionReason::UnsupportedCoordination
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn unknown_phosphine_bond_prevents_wedge_assignment() {
+        let mut builder = MoleculeBuilder::new();
+        let p = builder.add_atom(Atom::new(Element::P));
+        let c = builder.add_atom(Atom::new(Element::C));
+        let f = builder.add_atom(Atom::new(Element::F));
+        let cl = builder.add_atom(Atom::new(Element::CL));
+        builder.add_bond(p, c, BondOrder::Up).unwrap();
+        let unknown = builder.add_bond(p, f, BondOrder::Single).unwrap();
+        builder.add_bond(p, cl, BondOrder::Single).unwrap();
+        let mut mol = builder.build();
+        mol.set_bond_stereo_unspecified(unknown);
+        let diagnostics = apply_ctab_local_parity_from_wedges_with_diagnostics(
+            &mut mol,
+            &[(0.0, 0.0), (1.0, 0.0), (-0.5, 1.0), (-0.5, -1.0)],
+        );
+        assert_eq!(mol.atom(p).chirality, Chirality::None);
+        assert_eq!(
+            diagnostics[0].reason,
+            StereoRejectionReason::UnsupportedCoordination
+        );
+    }
+
+    #[test]
+    fn phosphine_lone_pair_requires_neutral_single_bonded_phosphorus() {
+        for (charge, bond_order) in [(1, BondOrder::Single), (0, BondOrder::Double)] {
+            let mut builder = MoleculeBuilder::new();
+            let mut atom = Atom::new(Element::P);
+            atom.charge = charge;
+            let p = builder.add_atom(atom);
+            let c = builder.add_atom(Atom::new(Element::C));
+            let f = builder.add_atom(Atom::new(Element::F));
+            let cl = builder.add_atom(Atom::new(Element::CL));
+            builder.add_bond(p, c, BondOrder::Up).unwrap();
+            builder.add_bond(p, f, bond_order).unwrap();
+            builder.add_bond(p, cl, BondOrder::Single).unwrap();
+            let mol = builder.build();
+            assert!(!is_stereogenic_phosphine_lone_pair(&mol, p, &[c, f, cl]));
+        }
+    }
 
     /// Asymmetric, non-degenerate 4-position layout (same shape used by the
     /// P1-A0 diagnosis fixtures) so no accidental coplanarity sneaks in.
