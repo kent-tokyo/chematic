@@ -128,8 +128,12 @@ smoke tests, not comprehensive performance or chemistry validation.
 search data and input-ID mapping from the SMILES section. The search data and mapping are verified during load. The
 SMILES section is loaded and verified on the first `get_smiles` call or when
 saving the index again. Consequently corruption confined to the SMILES section
-is reported at first access, not at initial load. The open file handle is kept
-until the index is released. On Windows, replacing that open path with
+is reported at first access, not at initial load. Call
+`load_snapshot(path, max_entries=..., verify_smiles=True)` to verify and cache
+the SMILES section during loading. This uses memory for the verified metadata;
+a deduplicated dictionary remains compact rather than expanding all rows. It
+validates the snapshot bytes and metadata, not chemical identity or provenance.
+The open file handle is kept until the index is released. On Windows, replacing that open path with
 `os.replace` or saving a loaded index back to that path can fail with an
 access error. Save to a different path, or release all indexes using the file
 before replacing it. SHA-256 detects accidental corruption and does not

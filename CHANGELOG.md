@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Python snapshot loading accepts `verify_smiles=True` to validate and cache
+  the SMILES metadata during loading, including deduplicated snapshots.
+
 ### Changed
 
 - Python prepared fingerprint indexes save in the portable CHPYIDX2 format by
