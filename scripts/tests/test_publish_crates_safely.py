@@ -79,6 +79,31 @@ class RegistryReconciliationTests(unittest.TestCase):
                                 sleep=lambda _: None)
         self.assertEqual(calls, ["demo"])
 
+    def test_mixed_unknown_and_missing_after_error_never_retries(self):
+        calls = []
+        def run(name):
+            calls.append(name)
+            return cargo_result(101, "HTTP 500")
+        observations_after_error = [("missing", None)] * 3 + [("unknown", None)] + [("missing", None)] * 4
+        with self.assertRaisesRegex(publish.PublicationError, "unavailable"):
+            publish.publish_one("demo", "1.2.3", MATCH, run=run,
+                                observe=observations(("missing", None), *observations_after_error),
+                                sleep=lambda _: None)
+        self.assertEqual(calls, ["demo"])
+
+    def test_no_observations_never_implies_absence(self):
+        state = publish.reconcile("demo", "1.2.3", MATCH, attempts=0,
+                                  observe=lambda *_: self.fail("unexpected observation"),
+                                  sleep=lambda _: self.fail("unexpected sleep"))
+        self.assertEqual(state, "unknown")
+
+    def test_unknown_then_missing_can_still_be_resolved_by_match(self):
+        state = publish.reconcile("demo", "1.2.3", MATCH,
+                                  observe=observations(("unknown", None), ("missing", None),
+                                                       ("present", MATCH)),
+                                  sleep=lambda _: None)
+        self.assertEqual(state, "matched")
+
     def test_already_exists_without_verified_checksum_fails(self):
         calls = []
         def run(name):

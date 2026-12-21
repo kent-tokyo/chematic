@@ -15,6 +15,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Python snapshot loading accepts `verify_smiles=True` to validate and cache
   the SMILES metadata during loading, including deduplicated snapshots.
 
+### Fixed
+
+- Crates.io retry reconciliation stops when any registry observation is
+  unavailable, instead of treating a later 404 as conclusive absence.
+
 ### Changed
 
 - Python prepared fingerprint indexes save in the portable CHPYIDX2 format by

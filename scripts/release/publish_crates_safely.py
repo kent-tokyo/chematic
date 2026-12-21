@@ -83,7 +83,7 @@ def registry_observation(name: str, version: str) -> tuple[str, str | None]:
 def reconcile(name: str, version: str, expected: str, *, observe=registry_observation,
               sleep=time.sleep, attempts: int = 8, delay: float = 5) -> str:
     """Wait for a conclusive matching observation; mismatch fails closed."""
-    last = "unknown"
+    saw_unknown = False
     for number in range(attempts):
         state, digest = observe(name, version)
         if state == "present":
@@ -92,10 +92,14 @@ def reconcile(name: str, version: str, expected: str, *, observe=registry_observ
             return "matched"
         if state not in ("missing", "unknown"):
             raise PublicationError("invalid registry observation")
-        last = state
+        saw_unknown |= state == "unknown"
         if number + 1 < attempts:
             sleep(delay)
-    return last
+    # A final 404 does not erase earlier unavailable observations. In
+    # particular, after an ambiguous upload failure the version may have
+    # appeared and disappeared behind inconsistent registry responses. Only
+    # a complete window of missing responses permits another publish attempt.
+    return "unknown" if saw_unknown or attempts == 0 else "missing"
 
 
 def publish_one(name: str, version: str, expected: str, *, run, observe=registry_observation,

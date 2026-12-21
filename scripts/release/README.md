@@ -53,8 +53,11 @@ crates.io job now packages each crate from the exact clean tagged checkout,
 checks its recorded Git commit, and reconciles any existing or ambiguously
 published version against the local package SHA-256. A checksum mismatch,
 yanked version or unavailable registry is an error, not a reason to skip.
-Transient Cargo errors and sparse-index propagation have bounded retries;
-a 404 can be stale, so an `already exists` response is accepted only after
+Transient Cargo errors and sparse-index propagation have bounded retries.
+After an uncertain Cargo failure, a retry requires a full reconciliation window
+of missing responses; any unavailable observation makes the outcome uncertain,
+so the job stops unless a matching published checksum is later observed. A 404
+can be stale, so an `already exists` response is accepted only after
 the registry reports the matching checksum. No package is republished to
 repair a provenance mismatch in an immutable release.
 
