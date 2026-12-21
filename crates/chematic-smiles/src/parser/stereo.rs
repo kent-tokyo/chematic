@@ -1,6 +1,9 @@
 //! Parse-time ligand positions for stereocenters, including vacant sites.
 
-use chematic_core::{Atom, AtomIdx, Chirality, Molecule, STEREO_VACANT_SENTINEL};
+use chematic_core::{
+    Atom, AtomIdx, BondOrder, Chirality, Element, Molecule, STEREO_H_SENTINEL,
+    STEREO_VACANT_SENTINEL,
+};
 
 use super::{Parser, StereoEntry};
 
@@ -34,6 +37,53 @@ pub(super) fn retain_vacant_sites(molecule: &mut Molecule, tagged_atoms: &[AtomI
                 position..position,
                 std::iter::repeat_n(STEREO_VACANT_SENTINEL, missing - 1),
             );
+            molecule.set_stereo_neighbor_order(center, order);
+        }
+    }
+}
+
+/// Record the virtual ligand of a charge-separated sulfoxide. Like the
+/// sulfur lone pair in a Molfile stereo frame, it uses the virtual-H sentinel.
+/// It takes the first SMILES slot at a component root, otherwise the slot
+/// after the incoming atom. Keep it ahead of ring digits and branches.
+pub(super) fn retain_charged_sulfoxide_lone_pairs(
+    molecule: &mut Molecule,
+    tagged_atoms: &[AtomIdx],
+    fragment_starts: &[AtomIdx],
+) {
+    for &center in tagged_atoms {
+        let sulfur = molecule.atom(center);
+        if sulfur.element != Element::S || sulfur.charge != 1 || !sulfur.chirality.is_tetrahedral()
+        {
+            continue;
+        }
+        let Some(order) = molecule.stereo_neighbor_order(center) else {
+            continue;
+        };
+        if order.len() != 3 || molecule.degree(center) != 3 {
+            continue;
+        }
+        let mutually_single = |(_, bond)| {
+            matches!(
+                molecule.bond(bond).order,
+                BondOrder::Single | BondOrder::Up | BondOrder::Down
+            )
+        };
+        if !molecule.neighbors(center).all(mutually_single) {
+            continue;
+        }
+        let carbons = molecule
+            .neighbors(center)
+            .filter(|&(ligand, _)| molecule.atom(ligand).element == Element::C)
+            .count();
+        let terminal_oxide = molecule.neighbors(center).any(|(ligand, _)| {
+            let atom = molecule.atom(ligand);
+            atom.element == Element::O && atom.charge == -1 && molecule.degree(ligand) == 1
+        });
+        if carbons == 2 && terminal_oxide {
+            let mut order = order.to_vec();
+            let slot = usize::from(fragment_starts.binary_search(&center).is_err());
+            order.insert(slot, STEREO_H_SENTINEL);
             molecule.set_stereo_neighbor_order(center, order);
         }
     }

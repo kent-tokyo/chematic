@@ -129,8 +129,8 @@ sulfoxide sulfur. The raw Molfile and RDKit SMILES outputs agree for these
 rows. In a smaller cyclic sulfoxide, RDKit's SMILES path yields opposite
 parity when rewriting S=O as [S+]-[O-] with the same lexical stereo order,
 while direct InChI from matched 3D coordinates gives the same key for both
-forms. The candidate retains its sulfur handling pending a confirmed
-correction. The other pre-existing chematic/RDKit differences are confined
+forms. The allene candidate retained the sulfur handling for a separate
+follow-up. Its other pre-existing chematic/RDKit differences are confined
 to 18 sterol records where the chematic standard key matches the registered
 key and raw Molfile key.
 
@@ -158,3 +158,28 @@ implicit H, ring digit order, and the matching SMILES/Molfile for
 LMFA07040146. A four-double-bond cumulene returned the same achiral key for
 both 3D mirror images in the reference Molfile path. Declared axial stereo
 on longer cumulenes therefore continues to produce an explicit error.
+
+
+## Follow-up on the cyclic sulfoxide pair
+
+LMST03020051 and LMST03020052 differ only in their declared sulfur configuration.
+The graph-preserving SMILES path previously returned the registered keys in
+reverse order. The original SDF molfiles, passed directly to reference InChI,
+and Open Babel 3.2.1 on the original charged SMILES independently reproduce the
+two registered keys. Both records start with the tagged sulfur. For this
+charge-separated sulfoxide class, the reader now records its lone pair as a
+virtual ligand before ring digits and branches at a component start, or after
+the preceding atom elsewhere. The native adapter uses the sulfur index for that
+virtual ligand. Canonical SMILES round-trips preserve both corrected keys.
+
+| LMSD ID | Standard key after correction |
+| --- | --- |
+| LMST03020051 | WOGXXUYWQKFSGA-UGMXJWQDSA-N |
+| LMST03020052 | WOGXXUYWQKFSGA-HBOBPDLOSA-N |
+
+On the same 50,070 eligible records, standard results changed only for these
+two IDs. Registration matches rose from 49,126 to 49,128, with 939 differences
+and three parse errors. The nonstandard keys changed on four related rows
+(LMST03020049 through LMST03020052), reflecting the stereo now recorded in the
+parsed graph. The RDKit SMILES model results were identical. The fixed ChEMBL
+and PubChem samples, 3,000 inputs each, remained byte-identical per row.

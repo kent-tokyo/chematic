@@ -851,9 +851,9 @@ impl Molecule {
 
     /// SMILES-text-order neighbor sequence for a chiral atom.
     ///
-    /// Returns `None` for atoms not parsed from SMILES or without stereo.
-    /// The slice contains neighbor atom indices in SMILES text order;
-    /// [`STEREO_H_SENTINEL`] marks bracket H; [`STEREO_VACANT_SENTINEL`]
+    /// Returns `None` if no order was recorded for this atom.
+    /// The slice contains ordered neighbor indices and virtual ligands.
+    /// [`STEREO_H_SENTINEL`] marks bracket H or a sulfur lone pair; [`STEREO_VACANT_SENTINEL`]
     /// marks an unoccupied non-tetrahedral coordination site.
     ///
     /// # Invariant
