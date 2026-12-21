@@ -19,6 +19,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Recover some constrained bridgehead nitrogen stereochemistry from 3D MOL
+  coordinates using conservative ring and geometry checks. Uncertain or
+  explicitly unspecified cases remain unassigned.
 - Published-wheel verification distinguishes connection failures from a
   missing PyPI distribution even when `PIP_RETRIES=0`.
 - Crates.io retry reconciliation stops when any registry observation is

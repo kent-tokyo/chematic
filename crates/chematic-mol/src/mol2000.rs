@@ -567,7 +567,11 @@ pub(crate) fn perceive_tetrahedral_from_3d(mol: &mut Molecule, conformer: &Coord
         }
     }
     stereo3d_ring_alkene::perceive_ring_alkene_bridgeheads(mol, conformer);
+    stereo3d_bridge_n::perceive_bridged_nitrogen_from_3d(mol, conformer);
 }
+
+#[path = "mol2000/stereo3d_bridge_n.rs"]
+mod stereo3d_bridge_n;
 
 /// MOL2 has no parity declaration, so its full 3D atom inventory can carry
 /// additional paired-ring configurations. Its broader ring-CH candidate
