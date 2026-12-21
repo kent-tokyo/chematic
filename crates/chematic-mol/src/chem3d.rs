@@ -72,11 +72,7 @@ pub struct Chem3dError {
 
 impl std::fmt::Display for Chem3dError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.line == 0 {
-            write!(f, "Chem3D: {}", self.message)
-        } else {
-            write!(f, "Chem3D line {}: {}", self.line, self.message)
-        }
+        crate::line_cursor::fmt_line_error(f, "Chem3D", self.line, &self.message)
     }
 }
 

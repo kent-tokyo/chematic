@@ -7,6 +7,7 @@ use super::{
     MOLPRO_BOHR_ANGSTROM, MolproEnergy, MolproError, MolproFrame, MolproFrameSource, MolproLimits,
     MolproOutput, error,
 };
+use crate::line_cursor::LineCursor;
 
 /// Read a Molpro output with default limits.
 pub fn parse_molpro_output(input: &str) -> Result<MolproOutput, MolproError> {
@@ -14,10 +15,7 @@ pub fn parse_molpro_output(input: &str) -> Result<MolproOutput, MolproError> {
 }
 
 fn number(token: &str, line: usize) -> Result<f64, MolproError> {
-    match token.parse::<f64>() {
-        Ok(v) if v.is_finite() => Ok(v),
-        _ => Err(error(line, format!("invalid number '{token}'"))),
-    }
+    crate::finite_number::parse(token, line, error)
 }
 
 /// `(method, state, value)` of `!RHF STATE 1.1 Energy  -76.0` or
@@ -35,8 +33,7 @@ fn energy_line(trimmed: &str) -> Option<(&str, Option<&str>, &str)> {
 }
 
 struct Reader<'a> {
-    lines: Vec<&'a str>,
-    index: usize,
+    cursor: LineCursor<'a>,
     limits: MolproLimits,
     out: MolproOutput,
     atoms: usize,
@@ -52,8 +49,7 @@ pub fn parse_molpro_output_with_limits(
         return Err(error(0, "input byte limit exceeded"));
     }
     let mut reader = Reader {
-        lines: input.lines().collect(),
-        index: 0,
+        cursor: LineCursor::new(input),
         limits: *limits,
         out: MolproOutput {
             version: None,
@@ -66,9 +62,7 @@ pub fn parse_molpro_output_with_limits(
         },
         atoms: 0,
     };
-    while reader.index < reader.lines.len() {
-        let line = reader.lines[reader.index];
-        reader.index += 1;
+    while let Some(line) = reader.cursor.advance() {
         reader.line(line)?;
     }
     if reader.out.frames.is_empty() {
@@ -78,19 +72,6 @@ pub fn parse_molpro_output_with_limits(
 }
 
 impl<'a> Reader<'a> {
-    fn here(&self) -> usize {
-        self.index
-    }
-
-    fn next_line(&mut self) -> Result<&'a str, MolproError> {
-        let line = *self
-            .lines
-            .get(self.index)
-            .ok_or_else(|| error(self.index, "unexpected end of file"))?;
-        self.index += 1;
-        Ok(line)
-    }
-
     fn line(&mut self, line: &'a str) -> Result<(), MolproError> {
         let trimmed = line.trim();
         if trimmed == "ATOMIC COORDINATES" {
@@ -98,12 +79,12 @@ impl<'a> Reader<'a> {
         } else if trimmed == "Current geometry (xyz format, in Angstrom)" {
             self.current_geometry()?;
         } else if let Some((method, state, value)) = energy_line(trimmed) {
-            let hartree = number(value, self.here())?;
+            let hartree = number(value, self.cursor.here())?;
             self.out.energies.push(MolproEnergy {
                 method: method.to_string(),
                 state: state.map(str::to_string),
                 hartree,
-                line: self.here(),
+                line: self.cursor.here(),
             });
         } else if let Some(rest) = trimmed.strip_prefix("NUMBER OF ELECTRONS:") {
             if self.out.charge.is_none() {
@@ -123,7 +104,7 @@ impl<'a> Reader<'a> {
 
     /// `35+   34-    SPACE SYMMETRY=1 …`, against the first frame's charges.
     fn electrons(&mut self, rest: &str) -> Result<(), MolproError> {
-        let line = self.here();
+        let line = self.cursor.here();
         let mut tokens = rest.split_whitespace();
         let mut count = |suffix: char| -> Result<i64, MolproError> {
             let token = tokens.next().unwrap_or("");
@@ -174,9 +155,9 @@ impl<'a> Reader<'a> {
     /// Blank, column header, blank, then `NR ATOM CHARGE X Y Z` rows (bohr)
     /// up to a blank line.
     fn atomic_coordinates(&mut self) -> Result<(), MolproError> {
-        let at = self.here();
+        let at = self.cursor.here();
         for _ in 0..3 {
-            self.next_line()?;
+            self.cursor.next_line(error)?;
         }
         let mut frame = MolproFrame {
             source: MolproFrameSource::AtomicCoordinates,
@@ -188,8 +169,8 @@ impl<'a> Reader<'a> {
             energy: None,
         };
         loop {
-            let text = self.next_line()?;
-            let line = self.here();
+            let text = self.cursor.next_line(error)?;
+            let line = self.cursor.here();
             let tokens: Vec<&str> = text.split_whitespace().collect();
             if tokens.is_empty() {
                 break;
@@ -214,17 +195,20 @@ impl<'a> Reader<'a> {
     /// Blank, atom count, comment (`… ENERGY=-382.04`), then that many
     /// `Symbol x y z` rows (Å).
     fn current_geometry(&mut self) -> Result<(), MolproError> {
-        let at = self.here();
-        self.next_line()?;
-        let count_text = self.next_line()?.trim();
-        let count = count_text
-            .parse::<usize>()
-            .map_err(|_| error(self.here(), format!("invalid atom count '{count_text}'")))?;
-        let comment = self.next_line()?;
+        let at = self.cursor.here();
+        self.cursor.next_line(error)?;
+        let count_text = self.cursor.next_line(error)?.trim();
+        let count = count_text.parse::<usize>().map_err(|_| {
+            error(
+                self.cursor.here(),
+                format!("invalid atom count '{count_text}'"),
+            )
+        })?;
+        let comment = self.cursor.next_line(error)?;
         let energy = match comment.split_once("ENERGY=") {
             Some((_, value)) => {
                 let token = value.split_whitespace().next().unwrap_or("");
-                Some(number(token, self.here())?)
+                Some(number(token, self.cursor.here())?)
             }
             None => None,
         };
@@ -238,8 +222,8 @@ impl<'a> Reader<'a> {
             energy,
         };
         for _ in 0..count {
-            let text = self.next_line()?;
-            let line = self.here();
+            let text = self.cursor.next_line(error)?;
+            let line = self.cursor.here();
             let tokens: Vec<&str> = text.split_whitespace().collect();
             if tokens.len() != 4 {
                 return Err(error(line, "expected 'symbol x y z'"));

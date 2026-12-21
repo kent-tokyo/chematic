@@ -143,11 +143,7 @@ pub struct FchkError {
 
 impl std::fmt::Display for FchkError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.line == 0 {
-            write!(f, "fchk: {}", self.message)
-        } else {
-            write!(f, "fchk line {}: {}", self.line, self.message)
-        }
+        crate::line_cursor::fmt_line_error(f, "fchk", self.line, &self.message)
     }
 }
 

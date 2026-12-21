@@ -88,11 +88,7 @@ pub struct CssrError {
 
 impl std::fmt::Display for CssrError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.line == 0 {
-            write!(f, "CSSR: {}", self.message)
-        } else {
-            write!(f, "CSSR line {}: {}", self.line, self.message)
-        }
+        crate::line_cursor::fmt_line_error(f, "CSSR", self.line, &self.message)
     }
 }
 

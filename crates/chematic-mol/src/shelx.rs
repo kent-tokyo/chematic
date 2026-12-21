@@ -115,11 +115,7 @@ pub struct ShelxError {
 
 impl std::fmt::Display for ShelxError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.line == 0 {
-            write!(f, "SHELX: {}", self.message)
-        } else {
-            write!(f, "SHELX line {}: {}", self.line, self.message)
-        }
+        crate::line_cursor::fmt_line_error(f, "SHELX", self.line, &self.message)
     }
 }
 

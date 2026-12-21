@@ -3,6 +3,7 @@
 use chematic_core::Element;
 
 use super::{AdfError, AdfFrame, AdfFrameSource, AdfLimits, AdfOutput, error};
+use crate::line_cursor::LineCursor;
 
 /// Read an ADF output with default limits.
 pub fn parse_adf_output(input: &str) -> Result<AdfOutput, AdfError> {
@@ -25,8 +26,7 @@ fn label_element(label: &str) -> Option<Element> {
 }
 
 struct Reader<'a> {
-    lines: Vec<&'a str>,
-    index: usize,
+    cursor: LineCursor<'a>,
     limits: AdfLimits,
     out: AdfOutput,
     final_next: bool,
@@ -43,8 +43,7 @@ pub fn parse_adf_output_with_limits(
         return Err(error(0, "input byte limit exceeded"));
     }
     let mut reader = Reader {
-        lines: input.lines().collect(),
-        index: 0,
+        cursor: LineCursor::new(input),
         limits: *limits,
         out: AdfOutput {
             version: None,
@@ -62,9 +61,7 @@ pub fn parse_adf_output_with_limits(
         final_next: false,
         atoms: 0,
     };
-    while reader.index < reader.lines.len() {
-        let line = reader.lines[reader.index];
-        reader.index += 1;
+    while let Some(line) = reader.cursor.advance() {
         reader.line(line)?;
     }
     if reader.out.frames.is_empty() {
@@ -74,19 +71,6 @@ pub fn parse_adf_output_with_limits(
 }
 
 impl<'a> Reader<'a> {
-    fn here(&self) -> usize {
-        self.index
-    }
-
-    fn next_line(&mut self) -> Result<&'a str, AdfError> {
-        let line = *self
-            .lines
-            .get(self.index)
-            .ok_or_else(|| error(self.index, "unexpected end of file"))?;
-        self.index += 1;
-        Ok(line)
-    }
-
     fn line(&mut self, line: &'a str) -> Result<(), AdfError> {
         let trimmed = line.trim();
         if line == " ATOMS" && self.out.frames.is_empty() {
@@ -95,12 +79,14 @@ impl<'a> Reader<'a> {
             self.cartesian()?;
         } else if let Some(rest) = line.strip_prefix("Total Bonding Energy:") {
             let token = rest.split_whitespace().next().unwrap_or("");
-            let hartree = number(token, self.here())?;
-            self.out.bonding_energies.push((self.here(), hartree));
+            let hartree = number(token, self.cursor.here())?;
+            self.out
+                .bonding_energies
+                .push((self.cursor.here(), hartree));
         } else if let Some(rest) = trimmed.strip_prefix("current energy") {
             self.step_energy(rest.trim().trim_end_matches("Hartree"))?;
         } else if trimmed.starts_with("Energy  old :") {
-            let next = self.next_line()?.trim();
+            let next = self.cursor.next_line(error)?.trim();
             let value = next.strip_prefix("new :").unwrap_or("x");
             self.step_energy(value)?;
         } else if let Some(rest) = line.strip_prefix(" Net Charge:") {
@@ -122,8 +108,8 @@ impl<'a> Reader<'a> {
     }
 
     fn step_energy(&mut self, value: &str) -> Result<(), AdfError> {
-        let hartree = number(value.trim(), self.here())?;
-        self.out.step_energies.push((self.here(), hartree));
+        let hartree = number(value.trim(), self.cursor.here())?;
+        self.out.step_energies.push((self.cursor.here(), hartree));
         Ok(())
     }
 
@@ -133,15 +119,22 @@ impl<'a> Reader<'a> {
         let token = rest.split_whitespace().next().unwrap_or("");
         let charge = token
             .parse::<i32>()
-            .map_err(|_| error(self.here(), format!("invalid charge '{token}'")))?;
-        let next = self.lines.get(self.index).map_or("", |l| l.trim());
+            .map_err(|_| error(self.cursor.here(), format!("invalid charge '{token}'")))?;
+        let next = self
+            .cursor
+            .lines
+            .get(self.cursor.index)
+            .map_or("", |l| l.trim());
         let mut multiplicity = 1;
         if let Some(rest) = next.strip_prefix("Spin polar:") {
-            self.index += 1;
+            self.cursor.index += 1;
             let token = rest.split_whitespace().next().unwrap_or("");
-            let polar = token
-                .parse::<i32>()
-                .map_err(|_| error(self.here(), format!("invalid spin polarization '{token}'")))?;
+            let polar = token.parse::<i32>().map_err(|_| {
+                error(
+                    self.cursor.here(),
+                    format!("invalid spin polarization '{token}'"),
+                )
+            })?;
             multiplicity = polar.unsigned_abs() + 1;
         }
         self.out.charge = Some(charge);
@@ -171,14 +164,14 @@ impl<'a> Reader<'a> {
     /// Three header lines, then `n label x y z nucl core mass` rows (Å) up
     /// to a blank line.
     fn atoms_table(&mut self) -> Result<(), AdfError> {
-        let at = self.here();
+        let at = self.cursor.here();
         for _ in 0..3 {
-            self.next_line()?;
+            self.cursor.next_line(error)?;
         }
         let mut positions = Vec::new();
         loop {
-            let text = self.next_line()?;
-            let line = self.here();
+            let text = self.cursor.next_line(error)?;
+            let line = self.cursor.here();
             let tokens: Vec<&str> = text.split_whitespace().collect();
             if tokens.is_empty() {
                 break;
@@ -208,14 +201,14 @@ impl<'a> Reader<'a> {
     /// Five header lines, then one `n label bx by bz ax ay az …` row per
     /// `ATOMS` atom, with the Å columns read.
     fn cartesian(&mut self) -> Result<(), AdfError> {
-        let at = self.here();
+        let at = self.cursor.here();
         for _ in 0..5 {
-            self.next_line()?;
+            self.cursor.next_line(error)?;
         }
         let mut positions = Vec::with_capacity(self.out.elements.len());
         for k in 0..self.out.elements.len() {
-            let text = self.next_line()?;
-            let line = self.here();
+            let text = self.cursor.next_line(error)?;
+            let line = self.cursor.here();
             let tokens: Vec<&str> = text.split_whitespace().collect();
             if tokens.len() < 8 || tokens[0].parse::<usize>().is_err() {
                 return Err(error(line, "expected 'n label bohr×3 angstrom×3'"));

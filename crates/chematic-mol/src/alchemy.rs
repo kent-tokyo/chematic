@@ -101,11 +101,7 @@ pub struct AlchemyError {
 
 impl std::fmt::Display for AlchemyError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.line == 0 {
-            write!(f, "Alchemy: {}", self.message)
-        } else {
-            write!(f, "Alchemy line {}: {}", self.line, self.message)
-        }
+        crate::line_cursor::fmt_line_error(f, "Alchemy", self.line, &self.message)
     }
 }
 

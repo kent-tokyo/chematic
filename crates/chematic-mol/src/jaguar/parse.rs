@@ -5,6 +5,7 @@ use crate::element_symbol::leading_label_element as label_element;
 use super::{
     JaguarEnergy, JaguarError, JaguarFrame, JaguarFrameSource, JaguarLimits, JaguarOutput, error,
 };
+use crate::line_cursor::LineCursor;
 
 /// Read a Jaguar log with default limits.
 pub fn parse_jaguar_output(input: &str) -> Result<JaguarOutput, JaguarError> {
@@ -12,10 +13,7 @@ pub fn parse_jaguar_output(input: &str) -> Result<JaguarOutput, JaguarError> {
 }
 
 fn number(token: &str, line: usize) -> Result<f64, JaguarError> {
-    match token.parse::<f64>() {
-        Ok(v) if v.is_finite() => Ok(v),
-        _ => Err(error(line, format!("invalid number '{token}'"))),
-    }
+    crate::finite_number::parse(token, line, error)
 }
 
 fn frame_source(trimmed: &str) -> Option<JaguarFrameSource> {
@@ -29,8 +27,7 @@ fn frame_source(trimmed: &str) -> Option<JaguarFrameSource> {
 }
 
 struct Reader<'a> {
-    lines: Vec<&'a str>,
-    index: usize,
+    cursor: LineCursor<'a>,
     limits: JaguarLimits,
     out: JaguarOutput,
     atoms: usize,
@@ -47,8 +44,7 @@ pub fn parse_jaguar_output_with_limits(
         return Err(error(0, "input byte limit exceeded"));
     }
     let mut reader = Reader {
-        lines: input.lines().collect(),
-        index: 0,
+        cursor: LineCursor::new(input),
         limits: *limits,
         out: JaguarOutput {
             version: None,
@@ -61,9 +57,7 @@ pub fn parse_jaguar_output_with_limits(
         },
         atoms: 0,
     };
-    while reader.index < reader.lines.len() {
-        let line = reader.lines[reader.index];
-        reader.index += 1;
+    while let Some(line) = reader.cursor.advance() {
         reader.line(line)?;
     }
     if reader.out.frames.is_empty() {
@@ -73,19 +67,6 @@ pub fn parse_jaguar_output_with_limits(
 }
 
 impl<'a> Reader<'a> {
-    fn here(&self) -> usize {
-        self.index
-    }
-
-    fn next_line(&mut self) -> Result<&'a str, JaguarError> {
-        let line = *self
-            .lines
-            .get(self.index)
-            .ok_or_else(|| error(self.index, "unexpected end of file"))?;
-        self.index += 1;
-        Ok(line)
-    }
-
     fn line(&mut self, line: &'a str) -> Result<(), JaguarError> {
         let trimmed = line.trim();
         if let Some(source) = frame_source(trimmed) {
@@ -94,19 +75,19 @@ impl<'a> Reader<'a> {
             self.scf_energy(rest)?;
         } else if let Some(rest) = trimmed.strip_prefix("Total LMP2 Energy") {
             let token = rest.trim_start_matches('.').trim();
-            let hartree = number(token, self.here())?;
+            let hartree = number(token, self.cursor.here())?;
             self.push_energy("LMP2", hartree);
         } else if let Some(rest) = trimmed.strip_prefix("net molecular charge:") {
             let v = rest.trim();
             let charge = v
                 .parse::<i32>()
-                .map_err(|_| error(self.here(), format!("invalid charge '{v}'")))?;
+                .map_err(|_| error(self.cursor.here(), format!("invalid charge '{v}'")))?;
             self.out.charge.get_or_insert(charge);
         } else if let Some(rest) = trimmed.strip_prefix("multiplicity:") {
             let v = rest.trim();
             let mult = v
                 .parse::<u32>()
-                .map_err(|_| error(self.here(), format!("invalid multiplicity '{v}'")))?;
+                .map_err(|_| error(self.cursor.here(), format!("invalid multiplicity '{v}'")))?;
             self.out.multiplicity.get_or_insert(mult);
         } else if self.out.version.is_none() && trimmed.contains("Jaguar version") {
             let text = trimmed.split("Jaguar version").nth(1).unwrap_or("");
@@ -125,7 +106,7 @@ impl<'a> Reader<'a> {
         self.out.energies.push(JaguarEnergy {
             method: method.to_string(),
             hartree,
-            line: self.here(),
+            line: self.cursor.here(),
         });
     }
 
@@ -135,9 +116,14 @@ impl<'a> Reader<'a> {
         let at = tokens.iter().position(|t| *t == "hartrees");
         let (method, value) = match at {
             Some(k) if k >= 2 => (tokens[..k - 1].join(" "), tokens[k - 1]),
-            _ => return Err(error(self.here(), "expected 'method value hartrees'")),
+            _ => {
+                return Err(error(
+                    self.cursor.here(),
+                    "expected 'method value hartrees'",
+                ));
+            }
         };
-        let hartree = number(value, self.here())?;
+        let hartree = number(value, self.cursor.here())?;
         if let Some(frame) = self.out.frames.last_mut()
             && frame.energy.is_none()
         {
@@ -149,11 +135,11 @@ impl<'a> Reader<'a> {
 
     /// `angstroms`, a column header, then `label x y z` rows to a blank line.
     fn geometry(&mut self, source: JaguarFrameSource) -> Result<(), JaguarError> {
-        let at = self.here();
-        if self.next_line()?.trim() != "angstroms" {
-            return Err(error(self.here(), "expected 'angstroms'"));
+        let at = self.cursor.here();
+        if self.cursor.next_line(error)?.trim() != "angstroms" {
+            return Err(error(self.cursor.here(), "expected 'angstroms'"));
         }
-        self.next_line()?;
+        self.cursor.next_line(error)?;
         let mut frame = JaguarFrame {
             source,
             line: at,
@@ -163,8 +149,8 @@ impl<'a> Reader<'a> {
             energy: None,
         };
         loop {
-            let text = self.next_line()?;
-            let line = self.here();
+            let text = self.cursor.next_line(error)?;
+            let line = self.cursor.here();
             let tokens: Vec<&str> = text.split_whitespace().collect();
             if tokens.is_empty() {
                 break;

@@ -4,6 +4,7 @@ use super::{
     PWSCF_BOHR_ANGSTROM, PwscfError, PwscfFrame, PwscfFrameSource, PwscfLimits, PwscfOutput,
     PwscfRun, error, pwscf_label_element,
 };
+use crate::line_cursor::LineCursor;
 
 type Mat3 = [[f64; 3]; 3];
 
@@ -65,8 +66,7 @@ struct Header {
 }
 
 struct Reader<'a> {
-    lines: Vec<&'a str>,
-    index: usize,
+    cursor: LineCursor<'a>,
     limits: PwscfLimits,
     runs: Vec<PwscfRun>,
     header: Option<Header>,
@@ -87,8 +87,7 @@ pub fn parse_pwscf_output_with_limits(
         return Err(error(0, "input byte limit exceeded"));
     }
     let mut reader = Reader {
-        lines: input.lines().collect(),
-        index: 0,
+        cursor: LineCursor::new(input),
         limits: *limits,
         runs: Vec::new(),
         header: None,
@@ -97,9 +96,7 @@ pub fn parse_pwscf_output_with_limits(
         in_final: false,
         frames: 0,
     };
-    while reader.index < reader.lines.len() {
-        let line = reader.lines[reader.index];
-        reader.index += 1;
+    while let Some(line) = reader.cursor.advance() {
         reader.line(line)?;
     }
     if reader.header.is_some() {
@@ -113,19 +110,6 @@ pub fn parse_pwscf_output_with_limits(
 
 impl<'a> Reader<'a> {
     /// 1-based number of the line just consumed.
-    fn here(&self) -> usize {
-        self.index
-    }
-
-    fn next_line(&mut self) -> Result<&'a str, PwscfError> {
-        let line = *self
-            .lines
-            .get(self.index)
-            .ok_or_else(|| error(self.index, "unexpected end of file"))?;
-        self.index += 1;
-        Ok(line)
-    }
-
     fn frame(&mut self) -> Option<&mut PwscfFrame> {
         self.runs.last_mut()?.frames.last_mut()
     }
@@ -158,7 +142,7 @@ impl<'a> Reader<'a> {
     fn start_run(&mut self, line: &str) -> Result<(), PwscfError> {
         if self.header.is_some() {
             return Err(error(
-                self.here(),
+                self.cursor.here(),
                 "a run started before the previous run listed its atoms",
             ));
         }
@@ -176,7 +160,7 @@ impl<'a> Reader<'a> {
     }
 
     fn header_line(&mut self, line: &str) -> Result<(), PwscfError> {
-        let at = self.here();
+        let at = self.cursor.here();
         let header = self.header.as_mut().expect("header");
         if line.contains("celldm(1)=") && header.alat_bohr.is_none() {
             let token = line
@@ -197,8 +181,8 @@ impl<'a> Reader<'a> {
         } else if line.contains("crystal axes:") {
             let mut axes = [[0.0; 3]; 3];
             for row in &mut axes {
-                let text = self.next_line()?;
-                *row = paren_triple(text, self.here())?;
+                let text = self.cursor.next_line(error)?;
+                *row = paren_triple(text, self.cursor.here())?;
             }
             self.header.as_mut().expect("header").axes = Some(axes);
         } else if line.contains("positions (alat units)") {
@@ -208,7 +192,7 @@ impl<'a> Reader<'a> {
     }
 
     fn header_positions(&mut self) -> Result<(), PwscfError> {
-        let at = self.here();
+        let at = self.cursor.here();
         let header = self.header.take().expect("header");
         let (Some(alat), Some(nat), Some(axes)) = (header.alat_bohr, header.nat, header.axes)
         else {
@@ -220,8 +204,8 @@ impl<'a> Reader<'a> {
         let unit = alat * PWSCF_BOHR_ANGSTROM;
         let mut frame = self.new_frame(PwscfFrameSource::Header, at, scale(axes, unit))?;
         for _ in 0..nat {
-            let text = self.next_line()?;
-            let line = self.here();
+            let text = self.cursor.next_line(error)?;
+            let line = self.cursor.here();
             let label = text
                 .split_whitespace()
                 .nth(1)
@@ -270,7 +254,7 @@ impl<'a> Reader<'a> {
 
     /// `CELL_PARAMETERS (alat= 12.0)`, `(bohr)`, `(angstrom)`.
     fn cell_card(&mut self, card: &str) -> Result<Mat3, PwscfError> {
-        let at = self.here();
+        let at = self.cursor.here();
         let lower = card.to_ascii_lowercase();
         let unit = if let Some(rest) = lower.split("alat=").nth(1) {
             let token = rest.trim_end().trim_end_matches(')').trim();
@@ -286,14 +270,14 @@ impl<'a> Reader<'a> {
         };
         let mut cell = [[0.0; 3]; 3];
         for row in &mut cell {
-            let text = self.next_line()?;
-            *row = triple(text.split_whitespace(), self.here())?;
+            let text = self.cursor.next_line(error)?;
+            *row = triple(text.split_whitespace(), self.cursor.here())?;
         }
         Ok(scale(cell, unit))
     }
 
     fn positions_card(&mut self, card: &str) -> Result<(), PwscfError> {
-        let at = self.here();
+        let at = self.cursor.here();
         let lower = card.to_ascii_lowercase();
         let previous = self.frame().map(|f| f.cell).expect("run has a frame");
         let cell = self.pending_cell.take().unwrap_or(previous);
@@ -317,8 +301,8 @@ impl<'a> Reader<'a> {
         };
         let mut frame = self.new_frame(source, at, cell)?;
         for _ in 0..self.nat {
-            let text = self.next_line()?;
-            let line = self.here();
+            let text = self.cursor.next_line(error)?;
+            let line = self.cursor.here();
             let mut tokens = text.split_whitespace();
             let label = tokens
                 .next()
@@ -337,7 +321,7 @@ impl<'a> Reader<'a> {
     }
 
     fn result_line(&mut self, line: &str, trimmed: &str) -> Result<(), PwscfError> {
-        let at = self.here();
+        let at = self.cursor.here();
         if trimmed.starts_with('!') && trimmed.contains("total energy") {
             let energy = after_equals(trimmed, at)?;
             self.frame().expect("frame").energy_ry = Some(energy);
@@ -347,12 +331,12 @@ impl<'a> Reader<'a> {
         } else if trimmed.starts_with("total   stress") {
             let mut stress = [[0.0; 3]; 3];
             for row in &mut stress {
-                let text = self.next_line()?;
+                let text = self.cursor.next_line(error)?;
                 let tokens: Vec<&str> = text.split_whitespace().collect();
                 if tokens.len() != 6 {
-                    return Err(error(self.here(), "expected six stress numbers"));
+                    return Err(error(self.cursor.here(), "expected six stress numbers"));
                 }
-                *row = triple(tokens[..3].iter().copied(), self.here())?;
+                *row = triple(tokens[..3].iter().copied(), self.cursor.here())?;
             }
             self.frame().expect("frame").stress = Some(stress);
         } else if trimmed.starts_with("Final energy") {
@@ -369,8 +353,8 @@ impl<'a> Reader<'a> {
     fn forces(&mut self) -> Result<Vec<[f64; 3]>, PwscfError> {
         let mut forces = Vec::with_capacity(self.nat);
         while forces.len() < self.nat {
-            let text = self.next_line()?;
-            let line = self.here();
+            let text = self.cursor.next_line(error)?;
+            let line = self.cursor.here();
             let trimmed = text.trim_start();
             if trimmed.is_empty() {
                 continue;

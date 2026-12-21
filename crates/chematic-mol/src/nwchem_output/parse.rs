@@ -6,6 +6,7 @@ use super::{
     NWCHEM_ANGSTROM_BOHR, NwchemGradient, NwchemOutput, NwchemOutputEnergy, NwchemOutputError,
     NwchemOutputFrame, NwchemOutputLimits, error,
 };
+use crate::line_cursor::LineCursor;
 
 /// Read an NWChem log with default limits.
 pub fn parse_nwchem_output(input: &str) -> Result<NwchemOutput, NwchemOutputError> {
@@ -41,8 +42,7 @@ pub fn nwchem_tag_element(tag: &str) -> Option<Option<Element>> {
 }
 
 struct Reader<'a> {
-    lines: Vec<&'a str>,
-    index: usize,
+    cursor: LineCursor<'a>,
     limits: NwchemOutputLimits,
     out: NwchemOutput,
     step: Option<usize>,
@@ -60,8 +60,7 @@ pub fn parse_nwchem_output_with_limits(
         return Err(error(0, "input byte limit exceeded"));
     }
     let mut reader = Reader {
-        lines: input.lines().collect(),
-        index: 0,
+        cursor: LineCursor::new(input),
         limits: *limits,
         out: NwchemOutput {
             version: None,
@@ -76,9 +75,7 @@ pub fn parse_nwchem_output_with_limits(
         step: None,
         atoms: 0,
     };
-    while reader.index < reader.lines.len() {
-        let line = reader.lines[reader.index];
-        reader.index += 1;
+    while let Some(line) = reader.cursor.advance() {
         reader.line(line)?;
     }
     if reader.out.frames.is_empty() {
@@ -121,19 +118,6 @@ fn energy_line(trimmed: &str) -> Option<(&str, &str)> {
 }
 
 impl<'a> Reader<'a> {
-    fn here(&self) -> usize {
-        self.index
-    }
-
-    fn next_line(&mut self) -> Result<&'a str, NwchemOutputError> {
-        let line = *self
-            .lines
-            .get(self.index)
-            .ok_or_else(|| error(self.index, "unexpected end of file"))?;
-        self.index += 1;
-        Ok(line)
-    }
-
     fn line(&mut self, line: &'a str) -> Result<(), NwchemOutputError> {
         let trimmed = line.trim();
         if let Some(name) = geometry_name(trimmed) {
@@ -175,7 +159,7 @@ impl<'a> Reader<'a> {
         if !head.trim().eq_ignore_ascii_case("charge") {
             return Ok(());
         }
-        let v = number(value.trim(), self.here())?;
+        let v = number(value.trim(), self.cursor.here())?;
         self.out.charge = Some(v.round() as i32);
         Ok(())
     }
@@ -183,9 +167,12 @@ impl<'a> Reader<'a> {
     /// SCF `open shells     =     1`: multiplicity 2·n + 1 (high spin).
     fn open_shells(&mut self, trimmed: &str) -> Result<(), NwchemOutputError> {
         let token = trimmed.split('=').nth(1).unwrap_or("").trim();
-        let n = token
-            .parse::<u32>()
-            .map_err(|_| error(self.here(), format!("invalid open-shell count '{token}'")))?;
+        let n = token.parse::<u32>().map_err(|_| {
+            error(
+                self.cursor.here(),
+                format!("invalid open-shell count '{token}'"),
+            )
+        })?;
         self.out.multiplicity = Some(2 * n + 1);
         Ok(())
     }
@@ -197,13 +184,18 @@ impl<'a> Reader<'a> {
             .parse::<u32>()
             .ok()
             .or_else(|| multiplicity_word(token))
-            .ok_or_else(|| error(self.here(), format!("invalid multiplicity '{token}'")))?;
+            .ok_or_else(|| {
+                error(
+                    self.cursor.here(),
+                    format!("invalid multiplicity '{token}'"),
+                )
+            })?;
         self.out.multiplicity = Some(mult);
         Ok(())
     }
 
     fn energy(&mut self, method: &str, value: &str) -> Result<(), NwchemOutputError> {
-        let at = self.here();
+        let at = self.cursor.here();
         let token = value.split_whitespace().next().unwrap_or("");
         let hartree = number(token, at)?;
         if matches!(method, "SCF" | "DFT")
@@ -223,19 +215,22 @@ impl<'a> Reader<'a> {
     /// Header, dashes, blank, units line, blank, column header, dashes,
     /// then `No. Tag Charge X Y Z` rows up to a blank line.
     fn geometry(&mut self, name: &str) -> Result<(), NwchemOutputError> {
-        let at = self.here();
-        self.next_line()?;
-        self.next_line()?;
-        let units = self.next_line()?.trim();
+        let at = self.cursor.here();
+        self.cursor.next_line(error)?;
+        self.cursor.next_line(error)?;
+        let units = self.cursor.next_line(error)?.trim();
         let scale = if units.starts_with("Output coordinates in angstroms") {
             1.0
         } else if units.starts_with("Output coordinates in a.u.") {
             1.0 / NWCHEM_ANGSTROM_BOHR
         } else {
-            return Err(error(self.here(), "expected 'Output coordinates in …'"));
+            return Err(error(
+                self.cursor.here(),
+                "expected 'Output coordinates in …'",
+            ));
         };
         for _ in 0..3 {
-            self.next_line()?;
+            self.cursor.next_line(error)?;
         }
         let mut frame = NwchemOutputFrame {
             line: at,
@@ -248,7 +243,7 @@ impl<'a> Reader<'a> {
             energy: None,
         };
         loop {
-            let text = self.next_line()?;
+            let text = self.cursor.next_line(error)?;
             if text.trim().is_empty() {
                 break;
             }
@@ -267,9 +262,9 @@ impl<'a> Reader<'a> {
     /// Blank, two header lines, then `1 C x y z gx gy gz` rows (bohr) up
     /// to a blank line.
     fn gradient(&mut self, method: &str) -> Result<(), NwchemOutputError> {
-        let at = self.here();
+        let at = self.cursor.here();
         for _ in 0..3 {
-            self.next_line()?;
+            self.cursor.next_line(error)?;
         }
         let mut g = NwchemGradient {
             line: at,
@@ -279,8 +274,8 @@ impl<'a> Reader<'a> {
             gradient: Vec::new(),
         };
         loop {
-            let text = self.next_line()?;
-            let line = self.here();
+            let text = self.cursor.next_line(error)?;
+            let line = self.cursor.here();
             let tokens: Vec<&str> = text.split_whitespace().collect();
             if tokens.is_empty() {
                 break;
@@ -319,7 +314,7 @@ impl<'a> Reader<'a> {
         scale: f64,
         frame: &mut NwchemOutputFrame,
     ) -> Result<(), NwchemOutputError> {
-        let line = self.here();
+        let line = self.cursor.here();
         let tokens: Vec<&str> = text.split_whitespace().collect();
         if tokens.len() != 6 || tokens[0].parse::<usize>().is_err() {
             return Err(error(line, "expected 'No. Tag Charge X Y Z'"));

@@ -93,11 +93,7 @@ pub struct BiosymCarError {
 
 impl std::fmt::Display for BiosymCarError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.line == 0 {
-            write!(f, "CAR: {}", self.message)
-        } else {
-            write!(f, "CAR line {}: {}", self.line, self.message)
-        }
+        crate::line_cursor::fmt_line_error(f, "CAR", self.line, &self.message)
     }
 }
 

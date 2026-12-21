@@ -117,11 +117,7 @@ pub struct CastepError {
 
 impl std::fmt::Display for CastepError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.line == 0 {
-            write!(f, ".castep: {}", self.message)
-        } else {
-            write!(f, ".castep line {}: {}", self.line, self.message)
-        }
+        crate::line_cursor::fmt_line_error(f, ".castep", self.line, &self.message)
     }
 }
 

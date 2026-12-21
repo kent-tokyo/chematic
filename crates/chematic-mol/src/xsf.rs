@@ -140,11 +140,7 @@ pub struct XsfError {
 
 impl std::fmt::Display for XsfError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.line == 0 {
-            write!(f, "xsf: {}", self.message)
-        } else {
-            write!(f, "xsf line {}: {}", self.line, self.message)
-        }
+        crate::line_cursor::fmt_line_error(f, "xsf", self.line, &self.message)
     }
 }
 

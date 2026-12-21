@@ -80,11 +80,7 @@ pub struct QchemError {
 
 impl std::fmt::Display for QchemError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.line == 0 {
-            write!(f, "Q-Chem output: {}", self.message)
-        } else {
-            write!(f, "Q-Chem output line {}: {}", self.line, self.message)
-        }
+        crate::line_cursor::fmt_line_error(f, "Q-Chem output", self.line, &self.message)
     }
 }
 
