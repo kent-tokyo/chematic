@@ -13,6 +13,13 @@ import os
 from .mapped_snapshot import MappedSnapshot
 
 
+def _valid_threshold(value):
+    try:
+        return math.isfinite(value) and 0 <= value <= 1
+    except (TypeError, OverflowError):
+        return False
+
+
 class SegmentedMappedSnapshot:
     """Search snapshots as contiguous ranges of original input rows.
 
@@ -153,12 +160,17 @@ class SegmentedMappedSnapshot:
             raise ValueError("selected segments must be strictly increasing valid indexes")
         return set(selected)
 
-    def search_many(self, queries, *, threshold=0.7, limit=10, selected_segments=None):
+    def search_many(self, queries, *, threshold=0.7, limit=10, thresholds=None, limits=None,
+                    selected_segments=None):
         """Search up to 1024 fingerprints while verifying each segment once.
 
-        Return one ordered result list per query. A batch may retain at most
-        one million heap entries (``len(queries) * limit``), in addition to
-        query data, output lists, and one private segment copy. No partial results are returned on error.
+        Return one ordered result list per query. ``thresholds`` and
+        ``limits``, when supplied, override the respective scalar for each
+        query and must have exactly one entry per query. Scalars are still
+        validated when overridden. A batch may retain at
+        most one million heap entries (the sum of per-query limits), in addition
+        to query data, output lists, and one private segment copy. No partial
+        results are returned on error.
         Dataset generation is bound only when a trusted manifest is supplied.
         """
         if isinstance(queries, (bytes, bytearray, str)):
@@ -172,7 +184,20 @@ class SegmentedMappedSnapshot:
             raise ValueError("threshold must be finite and between 0 and 1")
         if type(limit) is not int or limit < 0:
             raise ValueError("limit must be a nonnegative integer")
-        if len(queries) * limit > 1_000_000:
+        if thresholds is None:
+            thresholds = [threshold] * len(queries)
+        else:
+            thresholds = list(itertools.islice(iter(thresholds), len(queries) + 1))
+            if len(thresholds) != len(queries) or any(not _valid_threshold(t) for t in thresholds):
+                raise ValueError("thresholds must contain one finite value between 0 and 1 per query")
+        if limits is None:
+            limits = [limit] * len(queries)
+        else:
+            limits = list(itertools.islice(iter(limits), len(queries) + 1))
+            if (len(limits) != len(queries)
+                    or any(type(k) is not int or k < 0 for k in limits)):
+                raise ValueError("limits must contain one nonnegative integer per query")
+        if sum(limits) > 1_000_000:
             raise ValueError("batch exceeds the one-million-hit limit")
         selected = self._selected_segments(selected_segments)
         heaps = [[] for _ in queries]
@@ -185,10 +210,10 @@ class SegmentedMappedSnapshot:
                                 max_entries=rows, max_metadata_bytes=self._max_metadata_bytes,
                                 _verify_input_rows=True) as mapped:
                 self._validate_segment(index, rows, mapped)
-                for query, heap in zip(queries, heaps):
-                    for local_id, score in mapped.search(query, threshold=threshold, limit=limit):
+                for query, heap, query_threshold, query_limit in zip(queries, heaps, thresholds, limits):
+                    for local_id, score in mapped.search(query, threshold=query_threshold, limit=query_limit):
                         item = (score, -(base + local_id))
-                        if len(heap) < limit:
+                        if len(heap) < query_limit:
                             heapq.heappush(heap, item)
                         elif item > heap[0]:
                             heapq.heapreplace(heap, item)

@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `SegmentedMappedSnapshot.search_many` accepts per-query thresholds and
+  result limits while sharing each segment's verified copy across the batch.
 - `SegmentedMappedSnapshot.search_many` amortizes verified temporary copies
   across a bounded batch of fingerprint queries.
 - The parallel SDF batch iterator supports context-managed cleanup on early

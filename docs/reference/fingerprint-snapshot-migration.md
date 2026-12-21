@@ -370,11 +370,15 @@ each selected segment once per batch:
 ```python
 results = scanner.search_many([first_fingerprint, second_fingerprint],
                               threshold=0.7, limit=10)
+# Optional per-query settings override the corresponding scalar settings.
+results = scanner.search_many([first_fingerprint, second_fingerprint],
+                              thresholds=[0.7, 0.9], limits=[10, 3])
 ```
 
-Results retain query order and the same per-query ranking as `search`. The
-batch accepts 1–1,024 packed fingerprints and caps `len(queries) * limit` at
-one million heap entries, in addition to the output lists, query data and the
+Results retain query order and the same per-query ranking as `search`. Scalar
+settings are still validated when their per-query overrides are given. The
+batch accepts 1–1,024 packed fingerprints and caps the sum of per-query
+limits at one million heap entries, in addition to the output lists, query data and the
 private segment copy. A segment failure raises without returning partial
 results. `selected_segments` has the same manifest requirement as `search`.
 Files must remain a consistent dataset generation; a caller-trusted manifest

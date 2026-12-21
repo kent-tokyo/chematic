@@ -323,6 +323,45 @@ def test_search_many_manifest_selection_and_late_failure_are_atomic(tmp_path):
     assert bound.search_many(queries, selected_segments=[0, 2])
 
 
+@pytest.mark.parametrize("mode", ["legacy", "portable", "deduplicated"])
+@pytest.mark.parametrize("selected", [[0, 1], [1]])
+def test_search_many_supports_per_query_thresholds_and_limits(tmp_path, mode, selected, monkeypatch):
+    import chematic.segmented_mapped_snapshot as module
+
+    segments = build_segments(tmp_path, [["C", "CCO", "bad!"], ["N", "CCO", "C"]], mode=mode)
+    scanner = SegmentedMappedSnapshot(segments, version=chematic.__version__, profile=0)
+    bound = SegmentedMappedSnapshot.from_manifest(
+        [path for path, _ in segments], scanner.build_manifest(),
+        version=chematic.__version__, profile=0,
+    )
+    queries = [chematic.from_smiles(s).ecfp4() for s in ("C", "CCO", "N", "CCO")]
+    thresholds = [0.0, 1.0, 0.7, 0.5]
+    limits = [3, 1, 0, 2]
+    expected = [bound.search(q, threshold=t, limit=k, selected_segments=selected)
+                for q, t, k in zip(queries, thresholds, limits)]
+    original = module.MappedSnapshot
+    opened = []
+
+    def counted(path, **kwargs):
+        opened.append(path)
+        return original(path, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(module, "MappedSnapshot", counted)
+        assert bound.search_many(iter(queries), thresholds=iter(thresholds), limits=iter(limits),
+                                 selected_segments=selected) == expected
+    assert opened == [str(segments[i][0]) for i in selected]
+    assert expected[2] == []
+    assert bound.search_many(queries, thresholds=thresholds, limit=2, selected_segments=selected) == [
+        bound.search(q, threshold=t, limit=2, selected_segments=selected)
+        for q, t in zip(queries, thresholds)
+    ]
+    assert bound.search_many(queries, threshold=0.5, limits=limits, selected_segments=selected) == [
+        bound.search(q, threshold=0.5, limit=k, selected_segments=selected)
+        for q, k in zip(queries, limits)
+    ]
+
+
 def test_search_many_rejects_bad_inputs_before_opening_segments(tmp_path, monkeypatch):
     import itertools
     import chematic.segmented_mapped_snapshot as module
@@ -338,6 +377,15 @@ def test_search_many_rejects_bad_inputs_before_opening_segments(tmp_path, monkey
                    {"selected_segments": [0]}):
         with pytest.raises(ValueError):
             scanner.search_many([query], **kwargs)
+    for kwargs in ({"thresholds": []}, {"thresholds": [float("nan")]},
+                   {"thresholds": ["bad"]}, {"thresholds": [10 ** 1000]},
+                   {"thresholds": itertools.repeat(0.5)},
+                   {"limits": []}, {"limits": [-1]}, {"limits": [True]},
+                   {"limits": [1_000_001]}, {"limits": itertools.repeat(1)}):
+        with pytest.raises(ValueError):
+            scanner.search_many([query], **kwargs)
+    with pytest.raises(ValueError, match="one-million-hit"):
+        scanner.search_many([query, query], limits=[500_001, 500_000])
 
 
 def test_search_many_rejects_unbounded_segment_selection(tmp_path):
