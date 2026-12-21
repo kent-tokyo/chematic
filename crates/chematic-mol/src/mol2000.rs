@@ -508,7 +508,7 @@ fn sulfur_lone_pair_3d_candidate(mol: &Molecule, idx: AtomIdx, neighbors: &[Atom
 
 fn phosphine_lone_pair_3d_candidate(mol: &Molecule, idx: AtomIdx, neighbors: &[AtomIdx]) -> bool {
     let atom = mol.atom(idx);
-    matches!(atom.element, Element::P | Element::AS)
+    atom.element == Element::P
         && atom.charge == 0
         && neighbors.len() == 3
         && chematic_core::implicit_hcount(mol, idx) == 0
@@ -545,9 +545,7 @@ pub(crate) fn perceive_tetrahedral_from_3d(mol: &mut Molecule, conformer: &Coord
     // that pass drops them; the geometric degeneracy checks have already run.
     let phosphines: Vec<_> = mol
         .atoms()
-        .filter(|(_, atom)| {
-            matches!(atom.element, Element::P | Element::AS) && atom.chirality.is_tetrahedral()
-        })
+        .filter(|(_, atom)| atom.element == Element::P && atom.chirality.is_tetrahedral())
         .filter_map(|(idx, atom)| {
             let neighbors: Vec<_> = mol.neighbors(idx).map(|(neighbor, _)| neighbor).collect();
             phosphine_lone_pair_3d_candidate(mol, idx, &neighbors).then(|| {
