@@ -524,12 +524,30 @@ pub fn standard_inchi_from_smiles(smiles: &str) -> Result<String, JsValue> {
     standard_inchi_of(&standard_input(smiles)?)
 }
 
+/// Report the feature needed to generate standard InChI in custom builds.
+#[cfg(not(feature = "standard-inchi"))]
+#[wasm_bindgen]
+pub fn standard_inchi_from_smiles(_smiles: &str) -> Result<String, JsValue> {
+    Err(JsValue::from_str(
+        "standard_inchi_from_smiles requires the standard-inchi feature",
+    ))
+}
+
 /// Standard IUPAC InChIKey (`XXXXXXXXXXXXXX-XXXXXXXXSA-N`) from SMILES; see
 /// [`standard_inchi_from_smiles`].
 #[cfg(feature = "standard-inchi")]
 #[wasm_bindgen]
 pub fn standard_inchikey_from_smiles(smiles: &str) -> Result<String, JsValue> {
     standard_inchikey_of(&standard_input(smiles)?)
+}
+
+/// Report the feature needed to generate standard InChIKey in custom builds.
+#[cfg(not(feature = "standard-inchi"))]
+#[wasm_bindgen]
+pub fn standard_inchikey_from_smiles(_smiles: &str) -> Result<String, JsValue> {
+    Err(JsValue::from_str(
+        "standard_inchikey_from_smiles requires the standard-inchi feature",
+    ))
 }
 
 /// Retain exact single Cartesian GJF source without regenerating job sections.
