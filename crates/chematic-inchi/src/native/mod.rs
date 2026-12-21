@@ -156,7 +156,8 @@ pub fn rdkit_mol_from_inchi(inchi: &str) -> Result<Molecule, InchiError> {
 /// Layers included: formula, connectivity (/c), hydrogen (/h), charge (/q if non-zero),
 /// isotope (/i if present), tetrahedral stereo (/t, /m, /s) and E/Z double bond stereo (/b).
 ///
-/// Returns an `Err` only if the C library signals an error. Warnings are accepted
+/// Returns an error for unsupported declared allene/cumulene axial stereo,
+/// or if conversion or the C library fails. C library warnings are accepted
 /// as success (return code 1).
 pub fn standard_inchi(mol: &Molecule) -> Result<String, InchiError> {
     generate_standard_inchi(mol, std::ptr::null(), None)
@@ -170,6 +171,9 @@ pub fn standard_inchi(mol: &Molecule) -> Result<String, InchiError> {
 /// Sanitization failures and failed projections are returned as errors. This
 /// does not promise parity for all other RDKit sanitization or stereo rules.
 pub fn standard_inchi_rdkit_hydrogen_model(mol: &Molecule) -> Result<String, InchiError> {
+    // Hydrogen suppression can erase the axial metadata before standard_inchi
+    // sees it, so reject it on the original graph.
+    reject_declared_axial_stereo(mol)?;
     if !mol.atoms().any(|(_, a)| a.element.atomic_number() == 1) {
         return standard_inchi(mol);
     }
@@ -295,6 +299,16 @@ fn aromatic_fallback_preserves_graph(original: &Molecule, model: &Molecule) -> b
     true
 }
 
+fn reject_declared_axial_stereo(mol: &Molecule) -> Result<(), InchiError> {
+    if mol.atoms().any(|(idx, _)| mol.is_allene_stereo(idx)) {
+        return Err(InchiError::InvalidInput(
+            "standard InChI generation does not yet support declared allene/cumulene axial stereo"
+                .into(),
+        ));
+    }
+    Ok(())
+}
+
 /// Shared worker behind [`standard_inchi`] and [`standard_inchi_no_stereo`].
 /// `options` is either null (default: full stereo) or a NUL-terminated
 /// options string understood by the InChI C library's option parser.
@@ -303,6 +317,12 @@ fn generate_standard_inchi(
     options: *const c_char,
     positions: Option<&[[f64; 3]]>,
 ) -> Result<String, InchiError> {
+    // The adapter currently lacks InChI's allene Stereo0D encoding. Refuse
+    // declared axial stereo rather than return a key that silently loses it.
+    // The internal SNon profile intentionally omits all stereo and is exempt.
+    if options.is_null() {
+        reject_declared_axial_stereo(mol)?;
+    }
     let cleaned = convert::rdkit_halogen_oxo_cleanup(mol);
     let mol = cleaned.as_ref().unwrap_or(mol);
     let reverted = convert::rdkit_reverse_cleanup(mol);

@@ -6,6 +6,7 @@ import zipfile
 from collections import Counter
 
 from rdkit import Chem, RDLogger
+from rdkit.Chem import rdMolDescriptors
 
 RDLogger.DisableLog("rdApp.*")
 archive_path, input_path, output_path = sys.argv[1:]
@@ -35,8 +36,31 @@ with zipfile.ZipFile(archive_path) as archive, archive.open("structures.sdf") as
             smiles_inchi = Chem.MolToInchi(smiles_molecule)
             inchi = Chem.MolToInchi(molecule)
             key = Chem.InchiToInchiKey(inchi)
-            result = {"id": identifier, "sdf_key": key, "lmsd_key": wanted[identifier]["lmsd_key"], "sdf_inchi": inchi, "smiles_inchi": smiles_inchi, "lmsd_inchi": molecule.GetProp("INCHI") if molecule.HasProp("INCHI") else None}
+            # Compare the actual SDF structure with its SMILES property. Remove
+            # explicit H only on a copy for representation-independent graph and
+            # formula comparison; retain the original graph for its InChI.
+            sdf_no_h = Chem.RemoveHs(molecule)
+            smiles_graph = Chem.MolToSmiles(smiles_molecule, isomericSmiles=False)
+            sdf_graph = Chem.MolToSmiles(sdf_no_h, isomericSmiles=False)
+            smiles_formula = rdMolDescriptors.CalcMolFormula(smiles_molecule)
+            sdf_formula = rdMolDescriptors.CalcMolFormula(sdf_no_h)
+            result = {
+                "id": identifier,
+                "sdf_key": key,
+                "sdf_no_explicit_h_key": Chem.MolToInchiKey(sdf_no_h),
+                "lmsd_key": wanted[identifier]["lmsd_key"],
+                "sdf_inchi": inchi,
+                "smiles_inchi": smiles_inchi,
+                "lmsd_inchi": molecule.GetProp("INCHI") if molecule.HasProp("INCHI") else None,
+                "smiles_formula": smiles_formula,
+                "sdf_formula": sdf_formula,
+                "same_nonisomeric_graph": smiles_graph == sdf_graph,
+                "smiles_isomeric": Chem.MolToSmiles(smiles_molecule, isomericSmiles=True),
+                "sdf_isomeric": Chem.MolToSmiles(sdf_no_h, isomericSmiles=True),
+            }
             counts["matches" if key == result["lmsd_key"] else "mismatches"] += 1
+            counts["same_formula" if smiles_formula == sdf_formula else "different_formula"] += 1
+            counts["same_nonisomeric_graph" if smiles_graph == sdf_graph else "different_nonisomeric_graph"] += 1
         except Exception as exc:
             result = {"id": identifier, "error": f"{type(exc).__name__}: {exc}"}
             counts["errors"] += 1

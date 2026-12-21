@@ -94,3 +94,15 @@ package built from the same commit are compared on 19,999 molecules by the
 (`scripts/validation/distributed_standard_inchi_parity.py`); the native and
 wasm32 builds of the library are compared in
 [validation/results/wasm-standard-inchi-2026-12-10](https://github.com/kent-tokyo/chematic/blob/main/validation/results/wasm-standard-inchi-2026-12-10/README.md).
+
+### Declared allene and cumulene stereo
+
+The graph-preserving standard InChI API and the RDKit hydrogen model reject
+explicitly declared allene or cumulene axial stereo. Earlier versions could
+silently discard that configuration and return the same identifier for distinct
+stereoisomers. The error is intentional until the native adapter can preserve
+this stereo reliably. This also applies to coordinate-based standard generation.
+An allene with no declared axial configuration is not rejected for this reason.
+
+The separate opt-in RDKit SMILES model can discard allene stereo as part of its
+projection. Its output must not be used to establish axial stereochemical identity.

@@ -258,3 +258,24 @@ fn corpus_smoke_issue_11() {
         "{lib_err} unexpected C-library errors (see LIB-ERROR lines above)"
     );
 }
+
+#[test]
+fn declared_allene_stereo_is_rejected_instead_of_silently_dropped() {
+    for smiles in [
+        "C1(CCC(=O)O1)C([H])=[C@]=C([H])C#CC#CC",
+        "C1(CCC(=O)O1)C([H])=[C@@]=C([H])C#CC#CC",
+        "CC=[C@]=C1CC[C@H](CC1)CC",
+    ] {
+        let mol = parse(smiles).unwrap();
+        let error = standard_inchi(&mol).unwrap_err().to_string();
+        assert!(
+            error.contains("allene/cumulene axial stereo"),
+            "{smiles}: {error}"
+        );
+        assert!(chematic_inchi::standard_inchi_rdkit_hydrogen_model(&mol).is_err());
+        let coordinates = vec![[0.0; 3]; mol.atom_count()];
+        assert!(chematic_inchi::standard_inchi_with_positions(&mol, &coordinates).is_err());
+    }
+    // An unspecified allene has no declared configuration to discard.
+    assert!(standard_inchi(&parse("CC=C=CC").unwrap()).is_ok());
+}

@@ -22,3 +22,44 @@ For `CCO`, the published Python wheel and npm WASM package and the locally built
 A locally built Python wheel without `native-inchi` raised `RuntimeError` naming `native-inchi` for both `standard_inchi` and `standard_inchikey`. A local WASM nodejs build without `standard-inchi` raised errors naming `standard-inchi` for both standalone standard InChI functions, as exercised by `crates/chematic-wasm/tests/standard_inchi_disabled.test.mjs`.
 
 Comparing the RDKit SMILES-derived InChI with the LMSD INCHI field, all 27 first-block differences also differ in formula, connectivity and hydrogen layers. Among the remaining 23, 17 differ only in the double-bond stereo layer (`/b`), three only in the tetrahedral stereo layer (`/t`), and three differ in combinations of stereo layers (`/b`, `/t`, `/m` or `/s`). These are output-layer classifications; the cause in the input structures has not been determined for each record.
+
+## Follow-up: input structure and stereo differences
+
+The expanded cross-check reports molecular formulas, non-isomeric canonical
+graphs and both isomeric SMILES representations in JSONL. On the original 50
+rows, 27 have different formulas and different non-isomeric graphs between
+the LMSD SMILES field and SDF structure. All 27 SDF-derived keys match the LMSD
+key. This is a disagreement between representations in the dataset, rather than
+evidence that the SMILES-to-InChI conversion calculated the wrong key.
+
+The other 23 have equal formulas and equal non-isomeric canonical graphs. For
+16, the RDKit isomeric SMILES differ and the SDF-derived key matches LMSD. For
+seven of these, the SMILES interpretation lacks one or more double-bond stereo
+assignments present in the SDF interpretation; other cases require separate
+stereo analysis. These comparisons do not prove which input is chemically correct.
+
+Among the six SDF-derived keys that still differ from LMSD, LMFA07040146,
+LMPR01070330, LMPR01070331 and LMPR01070891 have cumulene/allene structure
+corresponding to the differing stereo layer. Three of their SMILES explicitly
+declare axial stereo; LMPR01070891 does not. RDKit 2025.09.3 does not recover
+the registered axial configuration in these cases. LMST03020616 instead has an
+unspecified tetrahedral centre in the RDKit SDF output, while LMSD specifies it.
+LMPR0103700004 has a different tetrahedral stereo assignment in the RDKit SMILES
+and SDF interpretations, and the registered InChI leaves that centre unspecified.
+
+LMST03020628 illustrates an additional serialization limitation: the SDF-derived
+InChI reproduces LMSD, but its RDKit isomeric SMILES serializes identically to the
+SMILES-field interpretation, whose InChI differs. Thus equal RDKit isomeric SMILES
+are not proof of equal retained input stereo.
+
+The measurements above describe released chematic 1.3.10. That version can silently
+discard explicitly declared axial stereo in the graph-preserving standard API. The
+current source rejects such inputs rather than returning an identifier that loses
+the declaration; it does not yet generate their stereospecific keys. The opt-in
+RDKit SMILES model has a separately documented lossy projection.
+
+Re-running the same 3,000 inputs with a locally built Python wheel containing
+the guard produced errors for exactly LMFA07040146, LMPR01070330 and
+LMPR01070331. All other fields and rows were identical to the released-wheel
+results. Of the remaining 2,997 standard outputs, 2,952 match LMSD and 45 do
+not. The separate RDKit SMILES model still produces the original 3,000 results.
