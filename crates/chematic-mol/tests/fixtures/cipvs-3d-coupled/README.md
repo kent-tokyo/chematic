@@ -7,6 +7,18 @@ SMILES in `graded.tsv` as identical to the suite truth. Different spellings in
 the two atom orders are independently graded; this fixture does not claim the
 canonical writer itself is atom-order invariant.
 
+VS279 has an acyclic centre whose two ring-containing substituents differ
+through remote stereochemistry. Its V2000 files are generated from the pinned
+suite; V3000 files are written by the toolkit-free referee. The corresponding
+SMILES were graded against the suite truth.
+
+`acyclic-same.mol` and `acyclic-opposite.mol` were generated with RDKit
+2025.09.3 using explicit hydrogens and embedding seed 17 from respectively
+`OC(C)(C[C@H](F)Cl)C[C@H](F)Cl` and
+`OC(C)(C[C@H](F)Cl)C[C@@H](F)Cl`. They test that identical remote stereo
+does not create a central stereocentre while opposite stereo is preserved.
+The toolkit-free referee graded their generated 3D coordinates and output.
+
 The two `symmetric-*.mol` controls were generated from `CC=C1CCCCC1` and
 `CC=C1CC(C)(C)C1` using RDKit 2025.09.3, explicit hydrogens, and embedding
 seed 42. Neither ring can acquire E/Z stereochemistry by changing its spatial

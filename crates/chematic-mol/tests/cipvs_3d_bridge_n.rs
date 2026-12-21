@@ -39,9 +39,10 @@ fn explicitly_unknown_bond_blocks_bridge_nitrogen_recovery() {
         .unwrap();
     lines[line].replace_range(9..12, "  4");
     let (mol, _) = parse_mol(&(lines.join("\n") + "\n")).unwrap();
-    assert!(mol
-        .bonds()
-        .any(|(idx, _)| mol.bond_stereo_is_unspecified(idx)));
+    assert!(
+        mol.bonds()
+            .any(|(idx, _)| mol.bond_stereo_is_unspecified(idx))
+    );
     let output = canonical_smiles(&mol);
     assert!(!output.contains("[N@"), "{output}");
 }

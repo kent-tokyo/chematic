@@ -19,6 +19,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Recover some 3D acyclic tetrahedral stereo when remote, retained stereo
+  distinguishes the substituents and the geometry and CIP checks agree.
 - Recover some constrained bridgehead nitrogen stereochemistry from 3D MOL
   coordinates using conservative ring and geometry checks. Uncertain or
   explicitly unspecified cases remain unassigned.

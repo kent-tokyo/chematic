@@ -61,6 +61,18 @@ fn symmetric_ring_3d_does_not_gain_stereo() {
 }
 
 #[test]
+fn acyclic_ligands_respect_remote_stereo_and_identical_substituents() {
+    for (name, expected) in [
+        ("same", "F[C@@H](CC(C)(C[C@@H](Cl)F)O)Cl"),
+        ("opposite", "F[C@@H](C[C@](C)(C[C@H](Cl)F)O)Cl"),
+    ] {
+        let input = std::fs::read_to_string(format!("{DIR}acyclic-{name}.mol")).unwrap();
+        let (mol, _) = parse_mol(&input).unwrap();
+        assert_eq!(canonical_smiles(&mol), expected, "{name}");
+    }
+}
+
+#[test]
 fn explicitly_wavy_bond_blocks_provisional_recovery() {
     let input = std::fs::read_to_string(format!("{DIR}VS246-orig.mol")).unwrap();
     let mut lines: Vec<String> = input.lines().map(str::to_owned).collect();

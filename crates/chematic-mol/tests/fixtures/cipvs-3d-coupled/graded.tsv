@@ -35,3 +35,7 @@ VS298	orig	C1[C@@H](C[C@@]12C[C@H](Cl)C2)Cl
 VS298	orig-v3000	C1[C@@H](C[C@@]12C[C@H](Cl)C2)Cl
 VS298	perm	C1[C@@H](C[C@@]12C[C@H](Cl)C2)Cl
 VS298	perm-v3000	C1[C@@H](C[C@@]12C[C@H](Cl)C2)Cl
+VS279	orig	[C@@H]2(C)CC[C@@H](CC2)C[C@H](C[C@@H]1CC[C@@H](C)CC1)O
+VS279	orig-v3000	[C@@H]2(C)CC[C@@H](CC2)C[C@H](C[C@@H]1CC[C@@H](C)CC1)O
+VS279	perm	[C@@H]2(C)CC[C@@H](CC2)C[C@H](C[C@@H]1CC[C@@H](C)CC1)O
+VS279	perm-v3000	[C@@H]2(C)CC[C@@H](CC2)C[C@H](C[C@@H]1CC[C@@H](C)CC1)O

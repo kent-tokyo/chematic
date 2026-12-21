@@ -76,7 +76,11 @@ pub(super) fn candidate_centers(
             .count()
             == 2
     };
-    if !has_double && !rejected.iter().copied().any(in_ring) {
+    // Acyclic centres can become stereogenic when two ligand branches differ
+    // only in already-retained tetrahedral stereo. They still have to pass
+    // both symmetry/CIP checks below, including rechecking the final molecule.
+    let has_retained_stereo = tags.iter().filter(|&&tag| tag).take(2).count() == 2;
+    if !has_double && !rejected.iter().copied().any(in_ring) && !has_retained_stereo {
         return Vec::new();
     }
     let mut refinement_trial = trial.clone();
@@ -84,13 +88,15 @@ pub(super) fn candidate_centers(
         let xyz: Vec<_> = conformer.points.iter().map(|p| (p.x, p.y, p.z)).collect();
         apply_ez_directions_from_3d(&mut refinement_trial, &xyz);
     }
-    // Keep the existing alkene-dependent path for all candidate centres;
-    // without resolved alkene directions, recover only ring-coupled centres.
+    // Without alkene directions or retained tetrahedral stereo, only a
+    // ring-coupled centre can be resolved by the available evidence.
     if !refinement_trial
         .bonds()
         .any(|(idx, _)| refinement_trial.bond_direction(idx).is_some())
     {
-        rejected.retain(|idx| in_ring(*idx));
+        if !has_retained_stereo {
+            rejected.retain(|idx| in_ring(*idx));
+        }
         if rejected.is_empty() {
             return Vec::new();
         }
