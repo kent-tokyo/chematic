@@ -110,6 +110,7 @@ pub mod error;
 pub mod exyz;
 mod finite_number;
 mod line_cursor;
+mod record_json;
 pub mod tinker;
 pub use tinker::{
     TinkerAtom, TinkerCell, TinkerError, TinkerParseLimits, TinkerXyz, parse_tinker_xyz,

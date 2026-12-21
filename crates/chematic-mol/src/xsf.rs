@@ -241,12 +241,7 @@ fn triple(tokens: &[String; 3]) -> Result<[f64; 3], XsfError> {
 /// Strict editable-record JSON: unknown and duplicate keys refuse, and the
 /// record must be writable.
 pub fn parse_xsf_json(text: &str, limits: &XsfLimits) -> Result<XsfRecord, XsfError> {
-    if text.len() > limits.max_input_bytes {
-        return Err(error(0, "JSON byte limit exceeded"));
-    }
-    let value: crate::cjson_record::UniqueValue =
-        serde_json::from_str(text).map_err(|e| error(0, e.to_string()))?;
-    let record: XsfRecord = serde_json::from_value(value.0).map_err(|e| error(0, e.to_string()))?;
+    let record: XsfRecord = crate::record_json::parse(text, limits.max_input_bytes, error)?;
     write::validate(&record, limits)?;
     Ok(record)
 }

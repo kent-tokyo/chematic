@@ -1,4 +1,5 @@
 use super::*;
+use crate::bounded_record::{failure, to_bounded_json};
 fn limits() -> chematic_mol::XsfLimits {
     chematic_mol::XsfLimits {
         max_input_bytes: WASM_MAX_INPUT_BYTES,
@@ -6,19 +7,12 @@ fn limits() -> chematic_mol::XsfLimits {
         ..Default::default()
     }
 }
-fn failure(e: impl core::fmt::Display) -> JsValue {
-    JsValue::from_str(&e.to_string())
-}
 /// Read an XCrySDen XSF/AXSF file as editable JSON; numbers stay source
 /// decimal strings.
 #[wasm_bindgen]
 pub fn parse_xsf_json(text: &str) -> Result<String, JsValue> {
     let record = chematic_mol::parse_xsf_with_limits(text, &limits()).map_err(failure)?;
-    let json = serde_json::to_string(&record).map_err(failure)?;
-    if json.len() > WASM_MAX_OUTPUT_BYTES {
-        return Err(JsValue::from_str("XSF JSON output limit exceeded"));
-    }
-    Ok(json)
+    to_bounded_json("XSF JSON", &record)
 }
 /// Write a record from `parse_xsf_json`.
 #[wasm_bindgen]

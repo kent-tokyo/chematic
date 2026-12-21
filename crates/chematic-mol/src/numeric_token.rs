@@ -42,6 +42,30 @@ pub(crate) fn is_plain_decimal(s: &str) -> bool {
     i == bytes.len()
 }
 
+/// Why [`parse_bounded_decimal`] refused a token.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum BoundedDecimalError {
+    /// Longer than 256 bytes or not [`is_plain_decimal`].
+    Token,
+    /// `str::parse` refused the token.
+    Parse,
+    /// Not finite, or underflowed to zero.
+    Range,
+}
+
+/// Parse a plain decimal of at most 256 bytes that neither overflows nor
+/// underflows binary64.
+pub(crate) fn parse_bounded_decimal(token: &str) -> Result<f64, BoundedDecimalError> {
+    if token.len() > 256 || !is_plain_decimal(token) {
+        return Err(BoundedDecimalError::Token);
+    }
+    let value: f64 = token.parse().map_err(|_| BoundedDecimalError::Parse)?;
+    if !value.is_finite() || underflowed_to_zero(token, value) {
+        return Err(BoundedDecimalError::Range);
+    }
+    Ok(value)
+}
+
 /// `true` when `value` parsed from `token` is zero although the mantissa
 /// (the text before any `e`/`E`/`d`/`D` exponent marker) has a nonzero digit,
 /// i.e. the decimal underflowed binary64.

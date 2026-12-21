@@ -352,6 +352,8 @@ jobs:
         run: cargo test -p chematic-inchi --features native-inchi --lib --quiet
       - name: Integration tests with native-inchi feature
         run: cargo test -p chematic-inchi --features native-inchi --quiet
+      - name: Facade crate with native-inchi feature
+        run: cargo test -p chematic --features native-inchi --quiet
 
   test-python-314:
     name: Test (Python 3.14 wheel)

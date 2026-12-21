@@ -275,13 +275,7 @@ impl FchkRecord {
 /// Strict editable-record JSON: unknown and duplicate keys refuse, and the
 /// record must be writable (see [`write_fchk`]).
 pub fn parse_fchk_json(text: &str, limits: &FchkLimits) -> Result<FchkRecord, FchkError> {
-    if text.len() > limits.max_input_bytes {
-        return Err(error(0, "JSON byte limit exceeded"));
-    }
-    let value: crate::cjson_record::UniqueValue =
-        serde_json::from_str(text).map_err(|e| error(0, e.to_string()))?;
-    let record: FchkRecord =
-        serde_json::from_value(value.0).map_err(|e| error(0, e.to_string()))?;
+    let record: FchkRecord = crate::record_json::parse(text, limits.max_input_bytes, error)?;
     write::validate(&record, limits)?;
     Ok(record)
 }

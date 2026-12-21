@@ -153,13 +153,8 @@ pub fn parse_gromos96_json(
     text: &str,
     limits: &Gromos96ParseLimits,
 ) -> Result<Gromos96Document, Gromos96Error> {
-    if text.len() > limits.max_input_bytes {
-        return Err(error(0, "JSON byte limit exceeded"));
-    }
-    let value: crate::cjson_record::UniqueValue =
-        serde_json::from_str(text).map_err(|e| error(0, e.to_string()))?;
     let document: Gromos96Document =
-        serde_json::from_value(value.0).map_err(|e| error(0, e.to_string()))?;
+        crate::record_json::parse(text, limits.max_input_bytes, error)?;
     document.validate_with_limits(limits)?;
     Ok(document)
 }

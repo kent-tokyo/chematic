@@ -27,6 +27,9 @@ threed      = ["perception", "dep:chematic-3d"]
 inchi       = ["chem", "dep:chematic-inchi"]
 iupac       = ["dep:chematic-iupac"]
 crystal     = ["dep:chematic-crystal", "chematic-mol?/crystal"]
+# Standard (IUPAC) InChI/InChIKey. Compiles the bundled IUPAC C library, so it
+# needs a C compiler and is deliberately left out of `inchi` and `full`.
+native-inchi = ["inchi", "chematic-inchi/native-inchi", "chematic-mol?/native-inchi"]
 # `full` is the aggregate of every optional facade capability (not scoped
 # to Molecule-only features) -- a user who writes `features = ["full"]`
 # expects everything, `crystal` included. `chematic-crystal`'s
@@ -47,6 +50,10 @@ crystal     = ["dep:chematic-crystal", "chematic-mol?/crystal"]
 # them -- exactly the "enabled full but one thing doesn't work" surprise
 # this facade's own `full` contract is meant to rule out.
 full        = ["smiles", "perception", "mol", "depict", "fp", "chem", "smarts", "rxn", "threed", "inchi", "iupac", "crystal"]
+
+[[test]]
+name = "standard_inchi"
+required-features = ["native-inchi"]
 
 [package.metadata.docs.rs]
 all-features = true

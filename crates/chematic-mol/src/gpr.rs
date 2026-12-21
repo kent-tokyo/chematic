@@ -1,7 +1,7 @@
 //! Checked Ghemical gpr 100, one coordinate set, explicit S/D/T/C bonds.
 //! Raw nm coordinate and partial-charge decimals remain authoritative strings.
 //! No bond/charge perception, implicit H inference or molecular projection.
-use crate::numeric_token::{is_plain_decimal, underflowed_to_zero};
+use crate::numeric_token::{BoundedDecimalError, parse_bounded_decimal};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 mod reader;
@@ -162,12 +162,7 @@ fn validate_ids(ids: impl Iterator<Item = u32>, n: usize) -> Result<(), GprError
 }
 /// Strict editable-record JSON: unknown and recursively duplicate keys refuse.
 pub fn parse_gpr_json(text: &str, limits: &GprParseLimits) -> Result<GprRecord, GprError> {
-    if text.len() > limits.max_input_bytes {
-        return Err(error(0, "JSON byte limit exceeded"));
-    }
-    let value: crate::cjson_record::UniqueValue =
-        serde_json::from_str(text).map_err(|e| error(0, e.to_string()))?;
-    let record: GprRecord = serde_json::from_value(value.0).map_err(|e| error(0, e.to_string()))?;
+    let record: GprRecord = crate::record_json::parse(text, limits.max_input_bytes, error)?;
     record.validate_with_limits(limits)?;
     Ok(record)
 }
@@ -176,12 +171,14 @@ pub fn gpr_nominal_value(token: &str) -> Result<f64, GprError> {
     real(token)
 }
 fn real(token: &str) -> Result<f64, GprError> {
-    if token.len() > 256 || !is_plain_decimal(token) {
-        return Err(error(0, "invalid decimal or token exceeds 256 bytes"));
-    }
-    let value: f64 = token.parse().map_err(|_| error(0, "invalid real value"))?;
-    if !value.is_finite() || underflowed_to_zero(token, value) {
-        return Err(error(0, "non-finite or underflowed decimal"));
-    }
-    Ok(value)
+    parse_bounded_decimal(token).map_err(|e| {
+        error(
+            0,
+            match e {
+                BoundedDecimalError::Token => "invalid decimal or token exceeds 256 bytes",
+                BoundedDecimalError::Parse => "invalid real value",
+                BoundedDecimalError::Range => "non-finite or underflowed decimal",
+            },
+        )
+    })
 }

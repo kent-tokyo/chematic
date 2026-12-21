@@ -1,7 +1,7 @@
 //! Checked ViewMol geometry: $coord factor, optional $title, fixed-axis flags.
 //! Raw coordinates and scale stay authoritative decimal strings. Unrepresented
 //! vibrational, cell, orbital and trajectory groups refuse rather than disappear.
-use crate::numeric_token::{is_plain_decimal, underflowed_to_zero};
+use crate::numeric_token::{BoundedDecimalError, parse_bounded_decimal};
 use serde::{Deserialize, Serialize};
 mod reader;
 mod writer;
@@ -148,27 +148,21 @@ pub fn parse_viewmol_json(
     text: &str,
     limits: &ViewmolParseLimits,
 ) -> Result<ViewmolRecord, ViewmolError> {
-    if text.len() > limits.max_input_bytes {
-        return Err(error(0, "JSON byte limit exceeded"));
-    }
-    let value: crate::cjson_record::UniqueValue =
-        serde_json::from_str(text).map_err(|e| error(0, e.to_string()))?;
-    let record: ViewmolRecord =
-        serde_json::from_value(value.0).map_err(|e| error(0, e.to_string()))?;
+    let record: ViewmolRecord = crate::record_json::parse(text, limits.max_input_bytes, error)?;
     record.validate_with_limits(limits)?;
     Ok(record)
 }
 fn number(token: &str) -> Result<f64, ViewmolError> {
-    if token.len() > 256 || !is_plain_decimal(token) {
-        return Err(error(0, "invalid decimal or token exceeds 256 bytes"));
-    }
-    let v: f64 = token
-        .parse()
-        .map_err(|_| error(0, "invalid nominal value"))?;
-    if !v.is_finite() || underflowed_to_zero(token, v) {
-        return Err(error(0, "non-finite or underflowed decimal"));
-    }
-    Ok(v)
+    parse_bounded_decimal(token).map_err(|e| {
+        error(
+            0,
+            match e {
+                BoundedDecimalError::Token => "invalid decimal or token exceeds 256 bytes",
+                BoundedDecimalError::Parse => "invalid nominal value",
+                BoundedDecimalError::Range => "non-finite or underflowed decimal",
+            },
+        )
+    })
 }
 fn check_line(line: &str, n: usize, limits: &ViewmolParseLimits) -> Result<(), ViewmolError> {
     if crate::line_limits::invalid_line(line, limits.max_line_len) {
