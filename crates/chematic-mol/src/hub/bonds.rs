@@ -292,6 +292,9 @@ impl<'a> Perception<'a> {
             if e.atomic_number() == 7 && self.charge[j] == 0 && matches!(self.degree[j], 2 | 3) {
                 self.charge[j] = 1;
                 self.target[j] += 1;
+                if self.degree[j] == 3 && self.elements[i] == Some(Element::O) {
+                    self.prefer_oxide_anion(i);
+                }
                 if self.degree[j] == 2
                     && self.charge[i] == 0
                     && matches!(self.elements[i].map(|e| e.atomic_number()), Some(6 | 7))
@@ -306,6 +309,33 @@ impl<'a> Perception<'a> {
             }
         }
         false
+    }
+
+    /// Make the terminal oxygen `i` of a cationic nitrogen O⁻ instead of
+    /// =O when only that lets the rest of the molecule pair up, as in an
+    /// aromatic N-oxide. A nitro group pairs equally well either way and
+    /// keeps its =O.
+    fn prefer_oxide_anion(&mut self, i: usize) {
+        let double = self.unpaired_after_assigning();
+        self.charge[i] -= 1;
+        self.target[i] -= 1;
+        if self.unpaired_after_assigning() >= double {
+            self.charge[i] += 1;
+            self.target[i] += 1;
+        }
+    }
+
+    /// Unfilled valence of everything but terminal chalcogens (which can
+    /// become anions), with bond orders assigned for the current targets.
+    fn unpaired_after_assigning(&mut self) -> i32 {
+        self.assign();
+        let left = self.leftover();
+        (0..self.elements.len())
+            .filter(|&i| {
+                self.degree[i] != 1 || !matches!(self.elements[i], Some(Element::O | Element::S))
+            })
+            .map(|i| left[i].max(0))
+            .sum()
     }
 
     fn anion(&self, i: usize, left: &[i32]) -> bool {

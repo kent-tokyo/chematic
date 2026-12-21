@@ -34,6 +34,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Canonical SMILES of macrocyclic quinoid rings no longer writes a `/` or `\`
   marker that also specifies a neighbouring unspecified double bond, so the
   string is now the same after every rewrite (RDKit issue 8780 family).
+- XYZ input: an aromatic N-oxide with a short N-O bond is read as
+  `[n+]-[O-]` (Open Babel issues 1360, 2366).
+- The molecular formula of `N#N=O` is `N2O`, matching its mass, instead of
+  `HN2O-`. RDKit reports `HN2O-` for this drawing.
 - Standard InChI output keeps or orients allene and cyclic sulfoxide stereo
   that was previously lost or swapped (#2400, #2401).
 - A POSCAR whose lattice vectors span no volume is refused instead of giving a

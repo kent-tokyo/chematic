@@ -16,6 +16,9 @@ use std::fmt::Write;
 /// implied. Atom maps, stereo and isotope locations are not encoded. The
 /// existing isotope-blind formula and core explicit-atom formula are unchanged.
 pub fn calc_mol_formula_with_isotopes(mol: &Molecule) -> String {
+    if crate::descriptors::has_pentavalent_nitrogen_chain(mol) {
+        return formula(mol);
+    }
     chematic_smiles::with_rdkit_model_molecule(mol, formula)
 }
 
