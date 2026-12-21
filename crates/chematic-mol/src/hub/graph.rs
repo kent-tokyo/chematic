@@ -58,7 +58,7 @@ pub(super) fn graph_by_parts(s: &HubStructure, parts: &[i32], tolerance: f64) ->
     let mut m = bonds::perceive_allowed(&elements, positions, tolerance, |i, j| {
         parts[i] == 0 || parts[j] == 0 || parts[i] == parts[j]
     });
-    stereo_from_positions(&mut m, positions);
+    stereo_from_3d(&mut m, positions);
     m
 }
 
@@ -110,7 +110,7 @@ pub(super) fn graph<'a>(
         );
         apply_formal_charges(s, &mut m);
         if !s.two_dimensional {
-            stereo_from_positions(&mut m, p);
+            stereo_from_3d(&mut m, p);
         }
         return Ok(Cow::Owned(m));
     }
@@ -208,7 +208,7 @@ pub(crate) fn perceive_bonded_3d(
 
 /// Tetrahedral and double-bond stereo of a perceived molecule from its 3D
 /// coordinates, as the hub assigns it.
-pub(crate) fn stereo_from_positions(m: &mut Molecule, positions: &[[f64; 3]]) {
+pub(crate) fn stereo_from_3d(m: &mut Molecule, positions: &[[f64; 3]]) {
     crate::mol2_tripos::perceive_mol2_stereo_from_coordinates(m, &tuples3(positions));
     super::read_more::clear_invertible_nitrogens(m);
 }
