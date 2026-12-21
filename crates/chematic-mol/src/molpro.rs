@@ -105,11 +105,7 @@ pub struct MolproError {
 
 impl std::fmt::Display for MolproError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.line == 0 {
-            write!(f, "Molpro output: {}", self.message)
-        } else {
-            write!(f, "Molpro output line {}: {}", self.line, self.message)
-        }
+        crate::line_cursor::fmt_line_error(f, "Molpro output", self.line, &self.message)
     }
 }
 

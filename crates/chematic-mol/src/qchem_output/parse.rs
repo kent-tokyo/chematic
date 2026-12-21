@@ -3,6 +3,7 @@
 use chematic_core::Element;
 
 use super::{QCHEM_BOHR_ANGSTROM, QchemError, QchemFrame, QchemLimits, QchemOutput, error};
+use crate::line_cursor::LineCursor;
 
 /// Read a Q-Chem log with default limits.
 pub fn parse_qchem_output(input: &str) -> Result<QchemOutput, QchemError> {
@@ -23,8 +24,7 @@ fn symbol_element(token: &str) -> Option<Element> {
 }
 
 struct Reader<'a> {
-    lines: Vec<&'a str>,
-    index: usize,
+    cursor: LineCursor<'a>,
     limits: QchemLimits,
     out: QchemOutput,
     molecule_seen: bool,
@@ -40,8 +40,7 @@ pub fn parse_qchem_output_with_limits(
         return Err(error(0, "input byte limit exceeded"));
     }
     let mut reader = Reader {
-        lines: input.lines().collect(),
-        index: 0,
+        cursor: LineCursor::new(input),
         limits: *limits,
         out: QchemOutput {
             version: None,
@@ -55,9 +54,7 @@ pub fn parse_qchem_output_with_limits(
         },
         molecule_seen: false,
     };
-    while reader.index < reader.lines.len() {
-        let line = reader.lines[reader.index];
-        reader.index += 1;
+    while let Some(line) = reader.cursor.advance() {
         reader.line(line)?;
     }
     if reader.out.frames.is_empty() {
@@ -67,19 +64,6 @@ pub fn parse_qchem_output_with_limits(
 }
 
 impl<'a> Reader<'a> {
-    fn here(&self) -> usize {
-        self.index
-    }
-
-    fn next_line(&mut self) -> Result<&'a str, QchemError> {
-        let line = *self
-            .lines
-            .get(self.index)
-            .ok_or_else(|| error(self.index, "unexpected end of file"))?;
-        self.index += 1;
-        Ok(line)
-    }
-
     fn line(&mut self, line: &'a str) -> Result<(), QchemError> {
         let trimmed = line.trim();
         if self.out.version.is_none()
@@ -94,14 +78,14 @@ impl<'a> Reader<'a> {
             self.orientation(trimmed)?;
         } else if trimmed.starts_with("Total energy in the final basis set") {
             let token = trimmed.split_whitespace().last().unwrap_or("");
-            let energy = number(token, self.here())?;
+            let energy = number(token, self.cursor.here())?;
             self.out.scf_energies.push(energy);
             if let Some(frame) = self.out.frames.last_mut() {
                 frame.energy = Some(energy);
             }
         } else if trimmed.starts_with("Final energy is") {
             let token = trimmed.split_whitespace().last().unwrap_or("");
-            self.out.final_energy = Some(number(token, self.here())?);
+            self.out.final_energy = Some(number(token, self.cursor.here())?);
         } else if trimmed.contains("OPTIMIZATION CONVERGED") {
             self.out.optimization_converged = true;
         } else if trimmed.contains("Thank you very much for using Q-Chem") {
@@ -112,8 +96,8 @@ impl<'a> Reader<'a> {
 
     /// First line of the echoed `$molecule`: `charge multiplicity` or `read`.
     fn molecule(&mut self) -> Result<(), QchemError> {
-        let text = self.next_line()?;
-        let at = self.here();
+        let text = self.cursor.next_line(error)?;
+        let at = self.cursor.here();
         let tokens: Vec<&str> = text.split_whitespace().collect();
         if tokens
             .first()
@@ -138,7 +122,7 @@ impl<'a> Reader<'a> {
 
     /// Header, column line, dashes, then `I Atom x y z` rows up to dashes.
     fn orientation(&mut self, header: &str) -> Result<(), QchemError> {
-        let at = self.here();
+        let at = self.cursor.here();
         let unit = if header.contains("Angstroms") {
             1.0
         } else if header.contains("Bohr") {
@@ -146,8 +130,8 @@ impl<'a> Reader<'a> {
         } else {
             return Err(error(at, "unknown units in orientation header"));
         };
-        self.next_line()?;
-        self.next_line()?;
+        self.cursor.next_line(error)?;
+        self.cursor.next_line(error)?;
         let mut frame = QchemFrame {
             line: at,
             elements: Vec::new(),
@@ -155,8 +139,8 @@ impl<'a> Reader<'a> {
             energy: None,
         };
         loop {
-            let text = self.next_line()?;
-            let line = self.here();
+            let text = self.cursor.next_line(error)?;
+            let line = self.cursor.here();
             let trimmed = text.trim();
             if !trimmed.is_empty() && trimmed.bytes().all(|b| b == b'-') {
                 break;

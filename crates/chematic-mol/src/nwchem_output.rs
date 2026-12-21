@@ -121,11 +121,7 @@ pub struct NwchemOutputError {
 
 impl std::fmt::Display for NwchemOutputError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.line == 0 {
-            write!(f, "NWChem output: {}", self.message)
-        } else {
-            write!(f, "NWChem output line {}: {}", self.line, self.message)
-        }
+        crate::line_cursor::fmt_line_error(f, "NWChem output", self.line, &self.message)
     }
 }
 

@@ -103,11 +103,7 @@ pub struct GamessError {
 
 impl std::fmt::Display for GamessError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.line == 0 {
-            write!(f, "GAMESS output: {}", self.message)
-        } else {
-            write!(f, "GAMESS output line {}: {}", self.line, self.message)
-        }
+        crate::line_cursor::fmt_line_error(f, "GAMESS output", self.line, &self.message)
     }
 }
 

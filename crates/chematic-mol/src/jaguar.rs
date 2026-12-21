@@ -112,11 +112,7 @@ pub struct JaguarError {
 
 impl std::fmt::Display for JaguarError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.line == 0 {
-            write!(f, "Jaguar output: {}", self.message)
-        } else {
-            write!(f, "Jaguar output line {}: {}", self.line, self.message)
-        }
+        crate::line_cursor::fmt_line_error(f, "Jaguar output", self.line, &self.message)
     }
 }
 

@@ -100,11 +100,7 @@ pub struct AdfError {
 
 impl std::fmt::Display for AdfError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.line == 0 {
-            write!(f, "ADF output: {}", self.message)
-        } else {
-            write!(f, "ADF output line {}: {}", self.line, self.message)
-        }
+        crate::line_cursor::fmt_line_error(f, "ADF output", self.line, &self.message)
     }
 }
 

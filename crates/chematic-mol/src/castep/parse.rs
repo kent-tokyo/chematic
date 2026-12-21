@@ -3,6 +3,7 @@
 use chematic_core::Element;
 
 use super::{CastepError, CastepForces, CastepFrame, CastepLimits, CastepOutput, CastepRun, error};
+use crate::line_cursor::LineCursor;
 
 type Mat3 = [[f64; 3]; 3];
 
@@ -84,8 +85,7 @@ struct RunState {
 }
 
 struct Reader<'a> {
-    lines: Vec<&'a str>,
-    index: usize,
+    cursor: LineCursor<'a>,
     limits: CastepLimits,
     runs: Vec<CastepRun>,
     state: Option<RunState>,
@@ -103,16 +103,13 @@ pub fn parse_castep_output_with_limits(
         return Err(error(0, "input byte limit exceeded"));
     }
     let mut reader = Reader {
-        lines: input.lines().collect(),
-        index: 0,
+        cursor: LineCursor::new(input),
         limits: *limits,
         runs: Vec::new(),
         state: None,
         frames: 0,
     };
-    while reader.index < reader.lines.len() {
-        let line = reader.lines[reader.index];
-        reader.index += 1;
+    while let Some(line) = reader.cursor.advance() {
         reader.line(line)?;
     }
     reader.finish_run()?;
@@ -123,19 +120,6 @@ pub fn parse_castep_output_with_limits(
 }
 
 impl<'a> Reader<'a> {
-    fn here(&self) -> usize {
-        self.index
-    }
-
-    fn next_line(&mut self) -> Result<&'a str, CastepError> {
-        let line = *self
-            .lines
-            .get(self.index)
-            .ok_or_else(|| error(self.index, "unexpected end of file"))?;
-        self.index += 1;
-        Ok(line)
-    }
-
     fn line(&mut self, line: &'a str) -> Result<(), CastepError> {
         if line.contains("CASTEP")
             && (line.contains("Welcome") || line.contains("Materials Studio"))
@@ -148,7 +132,7 @@ impl<'a> Reader<'a> {
         let trimmed = line.trim();
         if STEP_MARKERS.iter().any(|m| trimmed.contains(m)) {
             self.push_frame()?;
-            self.state_mut().pending.line = self.here();
+            self.state_mut().pending.line = self.cursor.here();
         } else if trimmed.contains("Total number of ions in cell") {
             self.ion_count(trimmed)?;
         } else if trimmed.starts_with("Real Lattice(A)") {
@@ -175,7 +159,7 @@ impl<'a> Reader<'a> {
     }
 
     fn banner(&mut self, line: &str) -> Result<(), CastepError> {
-        let at = self.here();
+        let at = self.cursor.here();
         let version = line
             .split_whitespace()
             .skip_while(|t| !t.to_ascii_lowercase().starts_with("version"))
@@ -211,7 +195,7 @@ impl<'a> Reader<'a> {
     }
 
     fn ion_count(&mut self, trimmed: &str) -> Result<(), CastepError> {
-        let at = self.here();
+        let at = self.cursor.here();
         let token = trimmed.split('=').nth(1).map(str::trim).unwrap_or("");
         let n = token
             .parse::<usize>()
@@ -231,25 +215,27 @@ impl<'a> Reader<'a> {
     fn unit_cell(&mut self) -> Result<(), CastepError> {
         let mut cell = [[0.0; 3]; 3];
         for row in &mut cell {
-            let text = self.next_line()?;
+            let text = self.cursor.next_line(error)?;
             let tokens: Vec<&str> = text.split_whitespace().collect();
-            *row = triple(&tokens, self.here())?;
+            *row = triple(&tokens, self.cursor.here())?;
         }
         self.state_mut().cell = Some(cell);
         Ok(())
     }
 
     fn atom_count(&self) -> Result<usize, CastepError> {
-        self.state
-            .as_ref()
-            .and_then(|s| s.atoms)
-            .ok_or_else(|| error(self.here(), "table before 'Total number of ions in cell'"))
+        self.state.as_ref().and_then(|s| s.atoms).ok_or_else(|| {
+            error(
+                self.cursor.here(),
+                "table before 'Total number of ions in cell'",
+            )
+        })
     }
 
     /// Skip to the first table row (`x Si 1 u v w x` or `* Si 1 fx fy fz *`).
     fn first_row(&mut self, edge: &str) -> Result<&'a str, CastepError> {
         loop {
-            let text = self.next_line()?;
+            let text = self.cursor.next_line(error)?;
             let tokens: Vec<&str> = text.split_whitespace().collect();
             if tokens.len() >= 7 && tokens[0] == edge && tokens[2].parse::<usize>().is_ok() {
                 return Ok(text);
@@ -263,9 +249,9 @@ impl<'a> Reader<'a> {
         let mut text = self.first_row("x")?;
         for k in 0..n {
             if k > 0 {
-                text = self.next_line()?;
+                text = self.cursor.next_line(error)?;
             }
-            let at = self.here();
+            let at = self.cursor.here();
             let tokens: Vec<&str> = text.split_whitespace().collect();
             if tokens.len() < 7 || tokens[0] != "x" {
                 return Err(error(at, "expected 'x label n u v w x'"));
@@ -293,9 +279,9 @@ impl<'a> Reader<'a> {
         let mut text = self.first_row("*")?;
         for k in 0..n {
             if k > 0 {
-                text = self.next_line()?;
+                text = self.cursor.next_line(error)?;
             }
-            let at = self.here();
+            let at = self.cursor.here();
             let tokens: Vec<&str> = text.split_whitespace().collect();
             if tokens.len() != 7 || tokens[0] != "*" || tokens[6] != "*" {
                 return Err(error(at, "expected '* label n fx fy fz *'"));
@@ -319,26 +305,26 @@ impl<'a> Reader<'a> {
         let mut stress = [[0.0; 3]; 3];
         let mut row = 0;
         while row < 3 {
-            let text = self.next_line()?;
+            let text = self.cursor.next_line(error)?;
             let tokens: Vec<&str> = text.split_whitespace().collect();
             if tokens.len() == 6 && tokens[1] == ["x", "y", "z"][row] {
-                stress[row] = triple(&tokens[2..5], self.here())?;
+                stress[row] = triple(&tokens[2..5], self.cursor.here())?;
                 row += 1;
             } else if row > 0 || tokens.first() != Some(&"*") {
-                return Err(error(self.here(), "expected '* x sxx sxy sxz *'"));
+                return Err(error(self.cursor.here(), "expected '* x sxx sxy sxz *'"));
             }
         }
         let mut pressure = None;
         // `*  Pressure:  p  *`, usually after one empty `*   *` line.
         let blank = |t: &&str| t.split_whitespace().eq(["*", "*"]);
-        let skip = usize::from(self.lines.get(self.index).is_some_and(blank));
-        if let Some(text) = self.lines.get(self.index + skip)
+        let skip = usize::from(self.cursor.lines.get(self.cursor.index).is_some_and(blank));
+        if let Some(text) = self.cursor.lines.get(self.cursor.index + skip)
             && text.contains("Pressure:")
         {
-            self.index += skip + 1;
+            self.cursor.index += skip + 1;
             let tokens: Vec<&str> = text.split_whitespace().collect();
             let token = tokens.iter().skip_while(|t| **t != "Pressure:").nth(1);
-            pressure = Some(number(token.copied().unwrap_or(""), self.here())?);
+            pressure = Some(number(token.copied().unwrap_or(""), self.cursor.here())?);
         }
         let pending = &mut self.state_mut().pending;
         pending.stress = Some(stress);
@@ -347,7 +333,7 @@ impl<'a> Reader<'a> {
     }
 
     fn energy(&mut self, trimmed: &str) -> Result<(), CastepError> {
-        let at = self.here();
+        let at = self.cursor.here();
         let Some((label, rest)) = trimmed.split_once('=') else {
             return Ok(());
         };
@@ -366,7 +352,7 @@ impl<'a> Reader<'a> {
     fn push_frame(&mut self) -> Result<(), CastepError> {
         self.frames += 1;
         if self.frames > self.limits.max_frames {
-            return Err(error(self.here(), "frame limit exceeded"));
+            return Err(error(self.cursor.here(), "frame limit exceeded"));
         }
         let state = self.state.as_mut().expect("run state");
         let pending = std::mem::take(&mut state.pending);
