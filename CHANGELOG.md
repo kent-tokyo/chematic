@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- The `chematic` facade crate has a `native-inchi` feature for standard InChI
+  and InChIKey. It needs a C compiler and is not part of `full`.
 - `SegmentedMappedSnapshot.search_many` accepts per-query thresholds and
   result limits while sharing each segment's verified copy across the batch.
 - `SegmentedMappedSnapshot.search_many` amortizes verified temporary copies
@@ -21,6 +23,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Standard InChI output keeps or orients allene and cyclic sulfoxide stereo
+  that was previously lost or swapped (#2400, #2401).
 - Bound phosphine ligand comparison, normalize ordinary hydrogens, and distinguish asymmetric ring arms.
 - Read wedge-defined neutral trivalent phosphorus stereo from MOL, V3000
   and CDXML when its substituents are distinguishable.
