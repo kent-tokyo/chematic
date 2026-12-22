@@ -17,6 +17,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   zero. They now run the RDKit-compatible MMFF94 field used by Python
   `minimize_mmff94`, and are much faster. Molecules MMFF94 cannot type are
   returned unchanged.
+- **Changes 3D coordinates.** Python `Mol.generate_3d_etkdg`,
+  `bulk.generate_3d` (default method) and the WASM `generate_3d_etkdg_*`
+  functions returned unminimised start coordinates. They now return the
+  RDKit-compatible ETKDG conformer (seed 42), or DREIDING-minimised
+  coordinates when embedding fails.
 
 ### Changed
 

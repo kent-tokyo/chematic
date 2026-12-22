@@ -5,6 +5,15 @@ from pathlib import Path
 import chematic
 import pytest
 
+# Unminimised `chematic_3d::generate_coords_etkdg` output. The repair tests need
+# these imperfect starting geometries; `generate_3d_etkdg` no longer returns them.
+_START_COORDS = json.loads(
+    Path(__file__).with_name("unminimised_etkdg_start_coords.json").read_text(encoding="utf-8"))
+
+
+def start_coords(smiles):
+    return [list(point) for point in _START_COORDS[smiles]]
+
 
 def test_selenium_stereo_reports_satisfied_violated_and_unevaluable():
     path = (Path(__file__).resolve().parents[2] / "chematic-3d" / "src" /
@@ -49,7 +58,7 @@ def test_stereo_diagnostics_empty_and_invalid_coordinates():
 def test_repair_stereo_3d_recovers_development_ammonium():
     smiles = "C[N@@H+](CCNc1ccc2c3c(cccc13)C(=O)N(CCOCCO)C2=O)Cc1ccccc1B(O)O"
     mol = chematic.from_smiles(smiles)
-    before = mol.generate_3d_etkdg()
+    before = start_coords(smiles)
     assert mol.stereo_3d_diagnostics(before)["violated"] == 1
     result = mol.repair_stereo_3d(before)
     assert result["ok"] and result["fully_verified"]
@@ -63,7 +72,7 @@ def test_repair_stereo_3d_recovers_development_ammonium():
 
 def test_repair_stereo_3d_reports_ring_failure_and_unknown_stereo():
     mol = chematic.from_smiles("C1[C@@H]2CCC1CC2")
-    result = mol.repair_stereo_3d(mol.generate_3d_etkdg())
+    result = mol.repair_stereo_3d(start_coords("C1[C@@H]2CCC1CC2"))
     assert result["ok"] is False and result["fully_verified"] is False
     assert result["coordinates"] is None
     assert result["failures"] == [{"kind": "atom", "index": 1,
@@ -81,7 +90,7 @@ def test_repaired_ammonium_agrees_with_rdkit_stereo_from_coordinates():
     Chem = pytest.importorskip("rdkit.Chem")
     smiles = "C[N@@H+](CCNc1ccc2c3c(cccc13)C(=O)N(CCOCCO)C2=O)Cc1ccccc1B(O)O"
     mol = chematic.from_smiles(smiles)
-    geometry = mol.generate_3d_etkdg()
+    geometry = start_coords(smiles)
     repaired = mol.repair_stereo_3d(geometry)["coordinates"]
     reference = Chem.MolFromSmiles(smiles)
     Chem.AssignStereochemistry(reference, force=True, cleanIt=True)
@@ -103,7 +112,7 @@ def test_repair_stereo_rejects_new_clash_pairs_even_if_count_drops():
     # Exposed COD development record 532: 2 old clashes become 1 new clash.
     smiles = "C[C@@H]1OC(=O)N(C(=O)[C@H](Cc2ccccc2)NC(=O)OC(C)(C)C)[C@H]1C(=O)N[C@@H](CC(=O)OCc1ccccc1)c1ccccc1"
     mol = chematic.from_smiles(smiles)
-    coords = mol.generate_3d_etkdg()
+    coords = start_coords(smiles)
     legacy = mol.repair_stereo_3d(coords)
     assert legacy["ok"] and legacy["clash_check"] is None
     result = mol.repair_stereo_3d(coords, clash_cutoff=0.8)
@@ -119,7 +128,7 @@ def test_repair_stereo_rejects_new_clash_pairs_even_if_count_drops():
 
 def test_repair_stereo_clash_screen_success_failure_and_invalid_cutoff():
     mol = chematic.from_smiles("C[N@H+](CC)CCC")
-    coords = mol.generate_3d_etkdg()
+    coords = start_coords("C[N@H+](CC)CCC")
     passed = mol.repair_stereo_3d(coords, clash_cutoff=0.8)
     assert passed["ok"] and passed["clash_check"]["status"] == "passed"
     assert passed["clash_check"]["new"] == []
@@ -127,7 +136,7 @@ def test_repair_stereo_clash_screen_success_failure_and_invalid_cutoff():
         with pytest.raises(ValueError, match="positive"):
             mol.repair_stereo_3d(coords, clash_cutoff=cutoff)
     ring = chematic.from_smiles("C1[C@@H]2CCC1CC2")
-    failed = ring.repair_stereo_3d(ring.generate_3d_etkdg(), clash_cutoff=0.8)
+    failed = ring.repair_stereo_3d(start_coords("C1[C@@H]2CCC1CC2"), clash_cutoff=0.8)
     assert not failed["ok"] and failed["coordinates"] is None
     assert failed["clash_check"] == {"cutoff": 0.8, "status": "not_evaluated_repair_failed"}
 
@@ -135,7 +144,7 @@ def test_repair_stereo_clash_screen_success_failure_and_invalid_cutoff():
 def test_alternative_stereo_repair_recovers_checked_development_case():
     smiles = "CC[C@H](NS(=O)(=O)c1ccc(C)cc1)c1n[nH]c(=S)o1"
     mol = chematic.from_smiles(smiles)
-    coords = mol.generate_3d_etkdg()
+    coords = start_coords(smiles)
     baseline = mol.repair_stereo_3d(coords, clash_cutoff=0.8)
     assert not baseline["ok"] and baseline["clash_check"]["status"] == "rejected"
     result = mol.repair_stereo_3d(coords, clash_cutoff=0.8, max_alternative_attempts=3)
@@ -155,7 +164,7 @@ def test_alternative_stereo_repair_recovers_checked_development_case():
 def test_alternative_stereo_repair_rejects_distorted_ligand_geometry():
     smiles = "O=C1OC(c2ccccc2)=N[C@]1(Cc1ccccc1)SCc1ccccc1"
     mol = chematic.from_smiles(smiles)
-    coords = mol.generate_3d_etkdg()
+    coords = start_coords(smiles)
     result = mol.repair_stereo_3d(coords, clash_cutoff=0.8, max_alternative_attempts=3)
     assert not result["ok"] and result["coordinates"] is None
     assert result["retry"]["tetrahedral_geometry_rejections"] == 3
@@ -169,7 +178,7 @@ def test_alternative_stereo_repair_agrees_with_rdkit_on_recovered_case():
     Chem = pytest.importorskip("rdkit.Chem")
     smiles = "CC[C@H](NS(=O)(=O)c1ccc(C)cc1)c1n[nH]c(=S)o1"
     mol = chematic.from_smiles(smiles)
-    result = mol.repair_stereo_3d(mol.generate_3d_etkdg(), clash_cutoff=0.8,
+    result = mol.repair_stereo_3d(start_coords(smiles), clash_cutoff=0.8,
                                   max_alternative_attempts=3)
     assert result["ok"]
     reference = Chem.MolFromSmiles(smiles)
@@ -212,7 +221,7 @@ def test_distorted_prototype_illustrates_verifier_oracle_boundary():
 def test_tetrahedral_geometry_screen_preserves_regular_and_double_bond_results():
     smiles = "CC[C@H](NS(=O)(=O)c1ccc(C)cc1)c1n[nH]c(=S)o1"
     mol = chematic.from_smiles(smiles)
-    repair = mol.repair_stereo_3d(mol.generate_3d_etkdg(), clash_cutoff=0.8,
+    repair = mol.repair_stereo_3d(start_coords(smiles), clash_cutoff=0.8,
                                   max_alternative_attempts=3)
     assert repair["ok"]
     coords = repair["coordinates"]
@@ -321,7 +330,7 @@ def test_independently_placed_hydrogen_is_not_treated_as_reconstructed():
 
 def test_repair_can_reject_distorted_success_without_returning_coordinates():
     mol = chematic.from_smiles("O=C1OC(c2ccccc2)=N[C@]1(Cc1ccccc1)SCc1ccccc1")
-    coords = mol.generate_3d_etkdg()
+    coords = start_coords("O=C1OC(c2ccccc2)=N[C@]1(Cc1ccccc1)SCc1ccccc1")
     default = mol.repair_stereo_3d(coords)
     assert default["ok"] and default["regular_geometry_check"] is None
     assert mol.stereo_3d_diagnostics(default["coordinates"], require_regular_geometry=True)["unevaluable"] == 1
@@ -334,11 +343,11 @@ def test_repair_can_reject_distorted_success_without_returning_coordinates():
 
 def test_repair_regular_geometry_screen_success_and_failure():
     mol = chematic.from_smiles("C[N@H+](CC)CCC")
-    result = mol.repair_stereo_3d(mol.generate_3d_etkdg(), require_regular_geometry=True)
+    result = mol.repair_stereo_3d(start_coords("C[N@H+](CC)CCC"), require_regular_geometry=True)
     assert result["ok"] and result["fully_verified"]
     assert result["regular_geometry_check"] == {"status": "passed", "distorted_atoms": []}
     ring = chematic.from_smiles("C1[C@@H]2CCC1CC2")
-    result = ring.repair_stereo_3d(ring.generate_3d_etkdg(), require_regular_geometry=True)
+    result = ring.repair_stereo_3d(start_coords("C1[C@@H]2CCC1CC2"), require_regular_geometry=True)
     assert not result["ok"] and result["coordinates"] is None
     assert result["regular_geometry_check"] == {"status": "not_evaluated_repair_failed"}
     pt = chematic.from_smiles("[Pt@SP1](F)(Cl)(Br)I")
@@ -354,7 +363,7 @@ def test_repair_retries_when_only_regular_geometry_check_rejects_baseline():
     # variant 2 fixes its distorted tetrahedral geometry.
     smiles = "CC(=O)Oc1cc2c(s1)CCN([C@H](C(=O)C1CC1)c1ccccc1F)C2"
     mol = chematic.from_smiles(smiles)
-    coords = mol.generate_3d_etkdg()
+    coords = start_coords(smiles)
     baseline = mol.repair_stereo_3d(coords, clash_cutoff=0.8)
     assert baseline["ok"] and baseline["clash_check"]["status"] == "passed"
     rejected = mol.repair_stereo_3d(coords, clash_cutoff=0.8, require_regular_geometry=True)
@@ -370,7 +379,7 @@ def test_repair_retries_when_only_regular_geometry_check_rejects_baseline():
 
 def test_repair_reports_clash_and_tetrahedral_distortion_together():
     mol = chematic.from_smiles("O=C1OC(c2ccccc2)=N[C@]1(Cc1ccccc1)SCc1ccccc1")
-    result = mol.repair_stereo_3d(mol.generate_3d_etkdg(), clash_cutoff=0.8,
+    result = mol.repair_stereo_3d(start_coords("O=C1OC(c2ccccc2)=N[C@]1(Cc1ccccc1)SCc1ccccc1"), clash_cutoff=0.8,
                                   max_alternative_attempts=3, require_regular_geometry=True)
     assert not result["ok"] and result["coordinates"] is None
     assert result["clash_check"]["status"] == "rejected"

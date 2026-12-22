@@ -20,6 +20,10 @@ use chematic_core::{AtomIdx, Molecule};
 ///
 /// This function improves upon basic rule-based 3D generation by applying
 /// experimental torsion angle preferences to common structural patterns.
+///
+/// The result is not minimised and is not the RDKit ETKDG conformer. For a
+/// usable conformer, add hydrogens and call
+/// [`crate::rdkit_embed::rdkit_embed_multiple_confs_mmff`].
 pub fn generate_coords_etkdg(mol: &Molecule) -> Coords3D {
     generate_coords_etkdg_with_noise(mol, 0.0)
 }

@@ -1293,9 +1293,9 @@ pub fn substructure_match(smarts: &str, mols: Vec<Mol>) -> PyResult<Vec<usize>> 
 /// smiles : list[str]
 ///     Input SMILES strings.
 /// method : {"etkdg", "dreiding"}
-///     Force-field / algorithm used.  ``"etkdg"`` (default) applies the
-///     ETKDG knowledge base (chair/envelope rings, 80 torsion rules).
-///     ``"dreiding"`` is faster and uses the DREIDING force field only.
+///     Algorithm used.  ``"etkdg"`` (default) is RDKit-compatible ETKDG
+///     (seed 42), with DREIDING-minimised coordinates when embedding fails.
+///     ``"dreiding"`` uses the DREIDING force field only.
 ///
 /// Examples
 /// --------
@@ -1310,7 +1310,7 @@ pub fn generate_3d(smiles: Vec<String>, method: &str) -> Vec<Option<Vec<[f64; 3]
         .map(|s| {
             let mol = chematic_smiles::parse(s).ok()?;
             let coords = if use_etkdg {
-                chematic_3d::generate_coords_etkdg(&mol)
+                crate::mol_methods::embedded_coords(&mol)
             } else {
                 chematic_3d::generate_and_minimize_dreiding(&mol)
             };

@@ -3625,7 +3625,12 @@ class Mol:
         ...
 
     def generate_3d_etkdg(self) -> list[list[float]]:
-        """Generate 3D coordinates using the ETKDG algorithm (higher quality than :meth:`generate_3d`)."""
+        """Generate 3D coordinates with RDKit-compatible ETKDG (seed 42).
+
+        One ``[x, y, z]`` per atom of the molecule. Hydrogens are added for the
+        embedding and left out of the result. If embedding fails,
+        DREIDING-minimised coordinates are returned.
+        """
         ...
 
     def get_dihedral(
