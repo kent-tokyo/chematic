@@ -52,6 +52,8 @@ use chematic_perception::{apply_ez_directions_from_2d_ex, apply_local_parity_fro
 use crate::cml::parse_xml_attrs;
 use crate::record::MoleculeRecord;
 
+mod radical;
+
 // ---------------------------------------------------------------------------
 // Options / Errors
 // ---------------------------------------------------------------------------
@@ -352,6 +354,7 @@ impl XmlNode {
 struct MrvAtom {
     id: String,
     element: Element,
+    wildcard: bool,
     charge: i8,
     isotope: Option<u16>,
     radical_electrons: u8,
@@ -413,15 +416,22 @@ fn parse_atom_array(node: &XmlNode) -> Result<Vec<MrvAtom>, MrvError> {
         }
 
         let symbol = attrs.get("elementType").map(String::as_str).unwrap_or("C");
-        if symbol == "*" {
+        // A plain `*` is a dummy atom; one carrying query properties is a
+        // query atom, which this reader does not support.
+        let wildcard = symbol == "*";
+        if wildcard && attrs.contains_key("mrvQueryProps") {
             return Err(MrvError::UnsupportedFeature {
                 feature: "wildcard query atom".to_string(),
                 location: location_str(atom_node.location),
             });
         }
-        let element = Element::from_symbol(symbol).ok_or_else(|| MrvError::UnknownElement {
-            symbol: symbol.to_string(),
-        })?;
+        let element = if wildcard {
+            Element::C
+        } else {
+            Element::from_symbol(symbol).ok_or_else(|| MrvError::UnknownElement {
+                symbol: symbol.to_string(),
+            })?
+        };
 
         let charge = attrs
             .get("formalCharge")
@@ -447,6 +457,7 @@ fn parse_atom_array(node: &XmlNode) -> Result<Vec<MrvAtom>, MrvError> {
         atoms.push(MrvAtom {
             id,
             element,
+            wildcard,
             charge,
             isotope,
             radical_electrons,
@@ -679,12 +690,15 @@ fn build_mrv_atoms(atoms: &[MrvAtom], aromatic: &[bool]) -> MrvBuiltAtoms {
         either: Default::default(),
     };
     for (index, source) in atoms.iter().enumerate() {
-        let mut atom = Atom::new(source.element);
+        let mut atom = if source.wildcard {
+            Atom::wildcard()
+        } else {
+            Atom::new(source.element)
+        };
         atom.charge = source.charge;
         atom.isotope = source.isotope;
         atom.atom_map = source.atom_map;
         atom.aromatic = aromatic[index];
-        let _ = source.radical_electrons;
         built.indices.push(built.builder.add_atom(atom));
         if has_2d {
             built
@@ -829,7 +843,10 @@ pub fn parse_mrv_with_limits(
     let aromatic = mrv_aromatic_atoms(&mrv_atoms, &mrv_bonds, &positions);
     let mut built = build_mrv_atoms(&mrv_atoms, &aromatic);
     add_mrv_bonds(&mut built, &mrv_bonds, &positions)?;
-    Ok(finish_mrv_record(built))
+    let indices = built.indices.clone();
+    let mut record = finish_mrv_record(built);
+    radical::apply(&mut record.mol, &mrv_atoms, &indices);
+    Ok(record)
 }
 
 // ---------------------------------------------------------------------------
@@ -894,7 +911,14 @@ pub fn write_mrv(record: &MoleculeRecord, options: &MrvWriteOptions) -> Result<S
         let id = format!("a{}", idx.0 + 1);
         let mut attrs = vec![
             format!("id=\"{id}\""),
-            format!("elementType=\"{}\"", atom.element.symbol()),
+            format!(
+                "elementType=\"{}\"",
+                if atom.wildcard {
+                    "*"
+                } else {
+                    atom.element.symbol()
+                }
+            ),
         ];
         if let Some(coords) = &record.coordinates_2d
             && let Some(c) = coords.get(i)
@@ -912,6 +936,7 @@ pub fn write_mrv(record: &MoleculeRecord, options: &MrvWriteOptions) -> Result<S
         if atom.charge != 0 {
             attrs.push(format!("formalCharge=\"{}\"", atom.charge));
         }
+        attrs.extend(radical::attribute(mol, idx).map(str::to_string));
         if let Some(iso) = atom.isotope {
             attrs.push(format!("isotope=\"{iso}\""));
         }

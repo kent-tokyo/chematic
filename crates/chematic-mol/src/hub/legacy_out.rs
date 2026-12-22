@@ -371,8 +371,11 @@ fn write_cof(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
             g6(q[2])
         );
     }
-    for (_, bond) in m.bonds() {
-        let order = match bond.order {
+    // Kekulé orders where 1.5 would lose an aromatic atom's H (pyrrole).
+    let kekule = crate::mol2000::kekule_orders_for_writing(&m);
+    for (idx, bond) in m.bonds() {
+        let written = kekule.as_ref().and_then(|k| k.get(&idx).copied());
+        let order = match written.unwrap_or(bond.order) {
             BondOrder::Aromatic => "1.5".to_string(),
             o => format!("{:.1}", f64::from(order_number(o))),
         };

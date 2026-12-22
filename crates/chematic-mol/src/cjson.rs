@@ -259,11 +259,17 @@ fn cjson_atoms(
     let coords = cjson_coords(atoms, numbers.len())?;
     let mut builder = MoleculeBuilder::new();
     for (index, number) in numbers.iter().copied().enumerate() {
-        let element = u8::try_from(number)
-            .ok()
-            .and_then(Element::from_atomic_number)
-            .ok_or(CjsonError::UnknownAtomicNumber(number))?;
-        let mut atom = Atom::new(element);
+        // Atomic number 0 is a dummy atom.
+        let mut atom = if number == 0 {
+            Atom::wildcard()
+        } else {
+            Atom::new(
+                u8::try_from(number)
+                    .ok()
+                    .and_then(Element::from_atomic_number)
+                    .ok_or(CjsonError::UnknownAtomicNumber(number))?,
+            )
+        };
         atom.charge = charges.get(index).copied().unwrap_or(0);
         atom.isotope = isotopes.get(index).copied().flatten();
         builder.add_atom(atom);
@@ -459,15 +465,18 @@ pub fn write_cjson(mol: &Molecule, coords: &[(f64, f64, f64)]) -> String {
     use serde_json::{Value, json};
 
     let n = mol.atom_count();
+    // Kekulé orders where 1.5 would lose an aromatic atom's H (pyrrole).
+    let kekule = crate::mol2000::kekule_orders_for_writing(mol);
 
-    // Atomic numbers
+    // Atomic numbers; 0 is a dummy atom.
     let numbers: Vec<Value> = (0..n)
         .map(|i| {
-            json!(
-                mol.atom(chematic_core::AtomIdx(i as u32))
-                    .element
-                    .atomic_number()
-            )
+            let atom = mol.atom(chematic_core::AtomIdx(i as u32));
+            json!(if atom.wildcard {
+                0
+            } else {
+                atom.element.atomic_number()
+            })
         })
         .collect();
 
@@ -508,10 +517,11 @@ pub fn write_cjson(mol: &Molecule, coords: &[(f64, f64, f64)]) -> String {
     // Bonds
     let mut bond_index: Vec<u64> = Vec::new();
     let mut bond_orders: Vec<Value> = Vec::new();
-    for (_, bond) in mol.bonds() {
+    for (idx, bond) in mol.bonds() {
         bond_index.push(bond.atom1.0 as u64);
         bond_index.push(bond.atom2.0 as u64);
-        let order = bond_order_to_float(bond.order);
+        let order = kekule.as_ref().and_then(|k| k.get(&idx).copied());
+        let order = bond_order_to_float(order.unwrap_or(bond.order));
         // Integer order tokens interoperate with readers that distinguish
         // JSON integer storage from floating storage (Open Babel 3.2.1).
         bond_orders.push(if order.fract() == 0.0 {

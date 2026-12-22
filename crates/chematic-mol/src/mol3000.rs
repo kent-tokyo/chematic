@@ -25,7 +25,7 @@ const V30_PREFIX: &str = "M  V30 ";
 
 mod atom_scalars;
 mod default_valence;
-pub(crate) use default_valence::apply_radical_hydrogens;
+pub(crate) use default_valence::{apply_radical_hydrogens, radical_electrons};
 mod coordinates;
 mod either_bonds;
 pub use coordinates::parse_mol_v3000_with_coords_3d;

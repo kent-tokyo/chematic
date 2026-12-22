@@ -11,7 +11,30 @@ use super::graph::{
 use super::write_more::charge_multiplicity;
 use super::{HubOptions, HubStructure};
 
+/// Formats with no notation for a dummy atom: writing one would turn the
+/// placeholder into a real carbon.
+const NO_DUMMY_ATOM: [&str; 12] = [
+    "cac", "cif", "cof", "ct", "inchi", "inchikey", "k", "mna", "mpd", "paint", "rinchi", "xed",
+];
+
+fn refuse_dummy_atoms(id: &str, all: &[HubStructure]) -> Result<(), String> {
+    if !NO_DUMMY_ATOM.contains(&id) {
+        return Ok(());
+    }
+    let dummy = all.iter().any(|s| {
+        s.atomic_numbers.contains(&0)
+            || s.molecule
+                .as_ref()
+                .is_some_and(|m| m.atoms().any(|(_, a)| a.wildcard))
+    });
+    if dummy {
+        return Err(format!("{id} cannot represent a dummy (*) atom"));
+    }
+    Ok(())
+}
+
 pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
+    refuse_dummy_atoms(id, all)?;
     match id {
         "smi" | "can" => smiles(all, o, id == "can"),
         // Open Babel's `fix`: the SMILES alone, atoms in input order.

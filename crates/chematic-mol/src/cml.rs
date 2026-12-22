@@ -161,6 +161,7 @@ fn parse_bond_order(s: &str) -> Result<BondOrder, CmlError> {
 /// Intermediate atom data before building the `Molecule`.
 struct CmlAtomData {
     element: Element,
+    wildcard: bool,
     charge: i8,
     isotope: Option<u16>,
     atom_map: Option<u16>,
@@ -243,8 +244,13 @@ fn cml_isotope(attrs: &HashMap<String, String>) -> Result<Option<u16>, CmlError>
 
 fn parse_cml_atom(attrs: &HashMap<String, String>) -> Result<CmlAtomData, CmlError> {
     let symbol = attrs.get("elementType").map(String::as_str).unwrap_or("C");
-    let element =
-        Element::from_symbol(symbol).ok_or_else(|| CmlError::UnknownElement(symbol.to_owned()))?;
+    // `Du` (and `*`) are dummy atoms.
+    let wildcard = matches!(symbol, "Du" | "*");
+    let element = if wildcard {
+        Element::C
+    } else {
+        Element::from_symbol(symbol).ok_or_else(|| CmlError::UnknownElement(symbol.to_owned()))?
+    };
     let x2 = cml_value::<f64>(attrs, "x2")?.unwrap_or(0.0);
     let y2 = cml_value::<f64>(attrs, "y2")?.unwrap_or(0.0);
     if !x2.is_finite() {
@@ -255,6 +261,7 @@ fn parse_cml_atom(attrs: &HashMap<String, String>) -> Result<CmlAtomData, CmlErr
     }
     Ok(CmlAtomData {
         element,
+        wildcard,
         charge: cml_value(attrs, "formalCharge")?.unwrap_or(0),
         isotope: cml_isotope(attrs)?,
         atom_map: cml_value::<u16>(attrs, "mrvMap")?.filter(|&m| m > 0),
@@ -356,7 +363,11 @@ fn build_cml(
     let mut indices = Vec::with_capacity(atoms.len());
     let mut coords = Vec::with_capacity(atoms.len());
     for (index, source) in atoms.into_iter().enumerate() {
-        let mut atom = Atom::new(source.element);
+        let mut atom = if source.wildcard {
+            Atom::wildcard()
+        } else {
+            Atom::new(source.element)
+        };
         atom.charge = source.charge;
         atom.isotope = source.isotope;
         atom.atom_map = source.atom_map;
@@ -377,6 +388,10 @@ fn build_cml(
             None if explicit_h[index] > 0 => Some(0),
             None => None,
         };
+        // A dummy atom has no default valence: no stated count means zero.
+        if source.wildcard && atom.hydrogen_count.is_none() {
+            atom.hydrogen_count = Some(0);
+        }
         atom.aromatic = source.aromatic;
         indices.push(builder.add_atom(atom));
         coords.push((source.x2, source.y2));
@@ -654,7 +669,7 @@ pub(crate) fn write_cml_stereo(
     out.push_str("  <atomArray>\n");
 
     for (i, (idx, atom)) in mol.atoms().enumerate() {
-        let sym = atom.element.symbol();
+        let sym = element_type(atom);
         let mut parts = vec![
             format!("id=\"a{}\"", idx.0 + 1),
             format!("elementType=\"{sym}\""),
@@ -676,7 +691,13 @@ pub(crate) fn write_cml_stereo(
         if let Some(iso) = atom.isotope {
             parts.push(format!("isotopeNumber=\"{iso}\""));
         }
-        let h = usize::from(implicit_hcount(mol, idx))
+        // The placeholder element of a dummy atom implies no hydrogens.
+        let own_h = if atom.wildcard {
+            atom.hydrogen_count.unwrap_or(0)
+        } else {
+            implicit_hcount(mol, idx)
+        };
+        let h = usize::from(own_h)
             + mol
                 .neighbors(idx)
                 .filter(|(neighbor, _)| mol.atom(*neighbor).element == Element::H)
@@ -736,6 +757,15 @@ pub(crate) fn write_cml_stereo(
 
     out.push_str("  </bondArray>\n</molecule>\n");
     out
+}
+
+/// `Du` for a dummy atom, whose element is only a placeholder.
+fn element_type(atom: &Atom) -> &'static str {
+    if atom.wildcard {
+        "Du"
+    } else {
+        atom.element.symbol()
+    }
 }
 
 /// The CML `atomParity` of a tetrahedral centre: its four ligands in the
