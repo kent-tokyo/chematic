@@ -26,8 +26,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Conversions no longer turn a dummy atom (`*`) into carbon. CJSON, CML, MRV
   and KET write and read it; CT, COF, CIF, InChI and other formats with no
   dummy notation return an error, as does standard InChI generation. MRV now
-  reads a plain `*` atom, and KET reads `R` labels as dummy atoms (MOL2 is
-  unchanged).
+  reads a plain `*` atom, and KET reads `R` labels as dummy atoms. MOL2
+  writes and reads the SYBYL dummy type `Du`.
 - MRV and KET keep radicals on C, N and O, and CJSON, KET and COF write Kekulé
   bonds where aromatic ones would lose an N-H. CJSON, COF and CT have no
   radical field, and CT has no charge field; `convert_checked` reports these.
