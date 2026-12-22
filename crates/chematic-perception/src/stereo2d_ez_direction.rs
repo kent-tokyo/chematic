@@ -68,6 +68,8 @@ use crate::aromaticity::{AromaticityModel, assign_aromaticity};
 use crate::cip_priority::compare_branches;
 use chematic_core::{AtomIdx, BondIdx, BondOrder, Chirality, Element, Molecule, STEREO_H_SENTINEL};
 
+mod branch_ez;
+
 /// Tolerance below which a coordinate vector or 2D cross product is treated
 /// as exactly zero.
 const AXIS_EPS: f64 = 1e-6;
@@ -995,7 +997,10 @@ fn resolve_end(
     axis_origin: (f64, f64),
     axis: (f64, f64),
 ) -> EndOutcome {
-    if subs.len() == 2 && equivalent_substituents(mol, end, subs[0].0, subs[1].0) {
+    if subs.len() == 2
+        && equivalent_substituents(mol, end, subs[0].0, subs[1].0)
+        && !branch_ez::branches_differ_by_ez(mol, coords, end, subs[0].0, subs[1].0)
+    {
         return EndOutcome::NonStereogenic;
     }
 
