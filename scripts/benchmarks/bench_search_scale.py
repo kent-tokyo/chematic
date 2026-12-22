@@ -61,6 +61,8 @@ import sys
 from pathlib import Path
 
 THRESHOLDS = (0.3, 0.5, 0.7, 0.9, 0.99, 1.0)
+TOPK = 10
+TOPK_THRESHOLD = 0.3
 ARMS = ("chematic", "fpsim2", "rdkit")
 FP_BYTES = 256
 
@@ -459,6 +461,9 @@ def worker(a):
         def search(smi, thr):
             return [h[0] for h in index.search_threshold(smi, thr, k=n)], None
 
+        def topk(smi, thr):
+            return [h[0] for h in index.search_threshold(smi, thr, k=TOPK)]
+
         def batch(smiles, thr, threads):
             res = index.search_threshold_batch(
                 [(s, thr, n) for s in smiles], threads=threads, max_queries=len(smiles),
@@ -475,6 +480,9 @@ def worker(a):
 
         def search(smi, thr):
             return [int(i) - 1 for i, _ in engine.similarity(smi, thr, n_workers=1)], None
+
+        def topk(smi, thr):
+            return [int(i) - 1 for i, _ in engine.top_k(smi, TOPK, thr, n_workers=1)]
 
         def batch(smiles, thr, threads):
             return [len(engine.similarity(s, thr, n_workers=threads)) for s in smiles]
@@ -496,6 +504,13 @@ def worker(a):
                 gen.GetFingerprint(Chem.MolFromSmiles(smi)), fps))
             return np.flatnonzero(scores >= thr).tolist(), None
 
+        def topk(smi, thr):
+            scores = np.asarray(DataStructs.BulkTanimotoSimilarity(
+                gen.GetFingerprint(Chem.MolFromSmiles(smi)), fps))
+            best = np.argpartition(-scores, TOPK)[:TOPK] if len(scores) > TOPK else np.arange(len(scores))
+            best = best[scores[best] >= thr]
+            return best[np.argsort(-scores[best])].tolist()
+
         batch = None
     t = time.perf_counter()
     search(first, 0.7)
@@ -515,6 +530,17 @@ def worker(a):
             grader.add(i, thr, ids)
             del ids
     rec["queries"] = rows
+
+    topk_rows = []
+    wrong = 0
+    for i, q in enumerate(queries):
+        t = time.perf_counter()
+        ids = topk(q["smiles"], TOPK_THRESHOLD)
+        ms = (time.perf_counter() - t) * 1e3
+        topk_rows.append({"i": i, "set": q["set"], "ms": ms, "hits": len(ids)})
+        wrong += not grader.topk_is_exact(i, TOPK_THRESHOLD, TOPK, ids)
+    rec["topk"] = {"k": TOPK, "threshold": TOPK_THRESHOLD, "queries": topk_rows,
+                   "queries_differing": wrong}
 
     lanes = []
     if batch is not None and not getattr(a, "skip_batch", False):
@@ -547,6 +573,24 @@ class GradeAccumulator:
             raise ValueError("reference dimensions differ from the dataset")
         self.result = {str(t): {"missing": 0, "extra": 0, "duplicates": 0, "invalid_ids": 0,
                                 "queries_differing": 0, "boundary_rows": 0} for t in THRESHOLDS}
+
+    def topk_is_exact(self, query_index, threshold, k, hits):
+        """Whether ``hits`` carry the k best exact scores (ties in any order)."""
+        import numpy as np
+        c = self.intersections[query_index]
+        mask = expected_mask(c, self.pop, self.qpop[query_index], threshold)
+        union = self.pop.astype(np.int64) + self.qpop[query_index] - c.astype(np.int64)
+        score = np.where(mask, c / np.maximum(union, 1), -1.0)
+        count = min(k, int(mask.sum()))
+        ids = np.asarray(hits, dtype=np.int64)
+        if len(ids) != count or len(np.unique(ids)) != count:
+            return False
+        if not count:
+            return True
+        if ((ids < 0) | (ids >= self.n)).any() or not mask[ids].all():
+            return False
+        best = np.sort(np.partition(score, -count)[-count:])
+        return bool(np.array_equal(np.sort(score[ids]), best))
 
     def close(self):
         for mapping in [self.pop, *self.intersections]:
@@ -655,6 +699,10 @@ def report(a):
         for lane in {(x["threads"], x["threshold"]) for r in recs for x in r["thread_lanes"]}:
             v = [x["total_s"] for r in recs for x in r["thread_lanes"] if (x["threads"], x["threshold"]) == lane]
             s["thread_lanes_s"][f"{lane[0]}t@{lane[1]}"] = statistics.median(v)
+        ms = [q["ms"] for r in recs for q in r["topk"]["queries"]]
+        s["topk"] = {"k": recs[0]["topk"]["k"], "threshold": recs[0]["topk"]["threshold"],
+                     "median_ms": statistics.median(ms), "p95_ms": pct(ms, 95),
+                     "queries_differing": max(r["topk"]["queries_differing"] for r in recs)}
         if any(r["exactness"] != s["exactness"] for r in recs):
             raise ValueError(f"{arm}: hit lists changed between blocks")
         summary["arms"][arm] = s
@@ -672,6 +720,12 @@ def report(a):
         print(f"| {arm} | {s['version']} | {b.get('build_s', s['load_s']):.1f} | "
               f"{b.get('file_bytes', 0) / 1e6:.0f} | {s['cold_first_answer_s']:.2f} | {s['peak_rss_gib']:.2f} | "
               f"{lat} | {diffs} |")
+    print(f"\nTop-{TOPK} at {TOPK_THRESHOLD} (one thread, ms):\n")
+    print("| Arm | Median | p95 | Queries differing from exact |")
+    print("|---|---:|---:|---:|")
+    for arm, s in summary["arms"].items():
+        top = s["topk"]
+        print(f"| {arm} | {top['median_ms']:.2f} | {top['p95_ms']:.2f} | {top['queries_differing']} |")
     print("\nTotal seconds for all queries (threads x threshold):\n")
     lanes = sorted({k for s in summary["arms"].values() for k in s["thread_lanes_s"]},
                    key=lambda k: (int(k.split("t@")[0]), float(k.split("@")[1])))
