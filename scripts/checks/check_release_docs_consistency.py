@@ -161,6 +161,11 @@ def main() -> int:
                 f"{path.relative_to(ROOT)}: current dependency example is not v{release_version}"
             )
 
+    series = release_version.rsplit(".", 1)[0]
+    facade = ROOT / "crates" / "chematic" / "src" / "lib.rs"
+    if f'chematic = {{ version = "{series}"' not in facade.read_text(encoding="utf-8"):
+        errors.append(f"{facade.relative_to(ROOT)}: dependency example is not v{series}")
+
     if errors:
         print("Release documentation consistency failures:", file=sys.stderr)
         print("\n".join(errors), file=sys.stderr)

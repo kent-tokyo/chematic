@@ -18,37 +18,48 @@ Rust. Pure Rust and WASM-compatible, with selected RDKit-oriented behavior.
 ## Quick Start
 
 ```rust
-use chematic_smiles::parse;
-use chematic_smarts::{parse_smarts, find_matches};
+use chematic_smarts::{find_matches, parse_smarts};
 
-// Parse a query
-let query = parse_smarts("[#6]1-[#6]-[#6]-[#6]-[#6]-[#6]1").expect("benzene ring");
+let query = parse_smarts("c1ccccc1").expect("aromatic six-ring");
+let mol = chematic_smiles::parse("c1ccccc1O").expect("phenol");
 
-// Parse a molecule
-let mol = parse("c1ccccc1O").expect("phenol");
-
-// Find all matches
-let matches = find_matches(&query, &mol);
-println!("Found {} matches", matches.len());
-for m in matches {
-    println!("Atoms: {:?}", m.atoms);
+// Each match maps a query atom index to a molecule atom.
+for hit in find_matches(&query, &mol) {
+    println!("{hit:?}");
 }
 ```
+
+### Many patterns: use `SmartsSet`
+
+To test many SMARTS against many molecules, build one [`SmartsSet`] instead of
+matching pattern by pattern. It screens out patterns that cannot match.
+
+```rust
+use chematic_smarts::SmartsSet;
+
+let set = SmartsSet::from_smarts(["c1ccccc1", "[OX2H]", "C(=O)O"]).expect("patterns");
+let aspirin = chematic_smiles::parse("CC(=O)Oc1ccccc1C(=O)O").expect("aspirin");
+assert_eq!(set.matching_indices(&aspirin), vec![0, 1, 2]);
+```
+
+[`SmartsSet`]: ../../docs/reference/smarts-set.md
 
 ## API Overview
 
 ### SMARTS Matching
 
-- `find_matches(query: &Molecule, target: &Molecule) -> Vec<AtomMap>` — all substructure matches
-- `find_matches_with_config(query: &Molecule, target: &Molecule, config: &MatchConfig) -> Vec<AtomMap>` — with options
-- `has_match(query: &Molecule, target: &Molecule) -> bool` — fast boolean check
-- `SmartsCache::find_matches_with_rings(pattern, target, rings)` — reuse one
+- `parse_smarts(smarts) -> Result<QueryMolecule, SmartsError>`
+- `find_matches(&query, &mol)` — all substructure matches, each a map from query
+  atom index to molecule atom
+- `find_matches_with_config(&query, &mol, &config)` — with options
+- `SmartsSet` — many patterns against many molecules
+- `SmartsCache::find_matches_with_rings(pattern, mol, rings)` — reuse one
   precomputed SSSR when matching several cached patterns against one molecule
 
 ### Maximum Common Subgraph
 
-- `mcs(mol1: &Molecule, mol2: &Molecule) -> McsResult` — find largest common subgraph
-- Result includes atom/bond mappings and fragment count
+- `find_mcs(&[&mol1, &mol2]) -> QueryMolecule` — largest common substructure,
+  returned as a query; `find_mcs_with_config` takes a `McsConfig`
 
 `McsConfig::atom_compare = AtomCompare::AnyHeavyAtom` excludes explicit
 hydrogen from the result. The separate Rust entry point
@@ -63,13 +74,17 @@ this does not establish full FMCS parity.
 ### Configuration
 
 ```rust
-use chematic_smarts::MatchConfig;
+use chematic_smarts::{MatchConfig, find_matches_with_config, parse_smarts};
 
+let query = parse_smarts("C[C@H](N)O").expect("query");
+let mol = chematic_smiles::parse("C[C@H](N)O").expect("target");
 let config = MatchConfig {
-    use_chirality: true,  // consider R/S, E/Z
-    max_matches: 1000,    // limit search
+    use_chirality: true,   // enforce [@] / [@@]
+    max_matches: Some(1000),
+    ..Default::default()
 };
-let matches = chematic_smarts::find_matches_with_config(&query, &mol, &config);
+let matches = find_matches_with_config(&query, &mol, &config);
+assert_eq!(matches.len(), 1);
 ```
 
 ## Dependencies

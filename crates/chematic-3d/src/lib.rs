@@ -1075,3 +1075,8 @@ pub use sasa_checked::{CheckedSasa, SasaInputError, sasa_with_radii_checked};
 
 #[cfg(test)]
 mod checked_diagnostics_tests;
+
+/// Compiles the Rust examples in this crate's README as doctests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;
