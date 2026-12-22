@@ -412,7 +412,8 @@ impl<'a> CanonicalWriter<'a> {
                         best = Some(output);
                     }
                 }
-                return (best.unwrap_or_default(), order_of(order_probe));
+                let best = best.unwrap_or_default();
+                return (self.verified_ez_output(best), order_of(order_probe));
             }
         }
 

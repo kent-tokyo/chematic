@@ -31,6 +31,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - MRV and KET keep radicals on C, N and O, and CJSON, KET and COF write Kekulé
   bonds where aromatic ones would lose an N-H. CJSON, COF and CT have no
   radical field, and CT has no charge field; `convert_checked` reports these.
+- Canonical SMILES of macrocyclic quinoid rings no longer writes a `/` or `\`
+  marker that also specifies a neighbouring unspecified double bond, so the
+  string is now the same after every rewrite (RDKit issue 8780 family).
 - Standard InChI output keeps or orients allene and cyclic sulfoxide stereo
   that was previously lost or swapped (#2400, #2401).
 - Bound phosphine ligand comparison, normalize ordinary hydrogens, and distinguish asymmetric ring arms.

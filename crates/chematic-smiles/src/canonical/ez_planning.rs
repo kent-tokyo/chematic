@@ -809,11 +809,56 @@ impl<'a> CanonicalWriter<'a> {
     /// minimum. Enumeration order is intentionally irrelevant: no atom or
     /// bond index is a tie-breaker in the resulting public output.
     fn complete_aromatic_ez_plan(&self) -> Option<String> {
-        const MAX_SLOTS: usize = 8;
+        self.search_ez_plan(8, &[])
+    }
+
+    /// Check a fallback `output` that was chosen without the complete search.
+    /// Macrocycles have more marker slots than that search takes, and a marker
+    /// can then also specify a neighbouring double bond that was unspecified
+    /// (RDKit issue 8780 family). When the output does not read back with the
+    /// same E/Z, search again, skipping every plan that would do that.
+    fn verified_ez_output(&self, output: String) -> String {
+        let expected = ez_semantic_signature(self.mol);
+        if expected.is_empty() || Self::reads_back_as(&output, &expected) {
+            return output;
+        }
+        let unspecified = self.unspecified_end_slots(&self.complete_ez_plan_slots());
+        self.search_ez_plan(12, &unspecified).unwrap_or(output)
+    }
+
+    fn reads_back_as(output: &str, expected: &EzSemanticSignature) -> bool {
+        parse(output).is_ok_and(|reparsed| {
+            ez_direction_assignments_consistent(&reparsed)
+                && &ez_semantic_signature(&reparsed) == expected
+        })
+    }
+
+    /// For every double bond without E/Z, the slots on each of its two ends.
+    fn unspecified_end_slots(&self, slots: &[BondIdx]) -> Vec<[Vec<usize>; 2]> {
+        let specified: HashSet<BondIdx> = self
+            .extract_ez_geometry_facts()
+            .iter()
+            .map(|fact| fact.double_bond)
+            .collect();
+        let end_slots = |atom: AtomIdx| -> Vec<usize> {
+            Self::substituents(self.mol, atom)
+                .iter()
+                .filter_map(|&(_, bond)| slots.iter().position(|&slot| slot == bond))
+                .collect()
+        };
+        self.mol
+            .bonds()
+            .filter(|(idx, bond)| bond.order == BondOrder::Double && !specified.contains(idx))
+            .map(|(_, bond)| [end_slots(bond.atom1), end_slots(bond.atom2)])
+            .filter(|ends| ends.iter().all(|end| !end.is_empty()))
+            .collect()
+    }
+
+    fn search_ez_plan(&self, max_slots: usize, unspecified: &[[Vec<usize>; 2]]) -> Option<String> {
         const MAX_CANDIDATES: usize = 65_536;
 
         let slots = self.complete_ez_plan_slots();
-        if slots.is_empty() || slots.len() > MAX_SLOTS {
+        if slots.is_empty() || slots.len() > max_slots {
             return None;
         }
         let ring_slots: Vec<_> = slots
@@ -823,7 +868,8 @@ impl<'a> CanonicalWriter<'a> {
             .collect();
         let polarity_plans = 3usize.checked_pow(slots.len() as u32)?;
         let ring_plans = 1usize.checked_shl(ring_slots.len() as u32)?;
-        if polarity_plans.checked_mul(ring_plans)? > MAX_CANDIDATES {
+        // A restricted search limits what it writes, not the code universe.
+        if unspecified.is_empty() && polarity_plans.checked_mul(ring_plans)? > MAX_CANDIDATES {
             return None;
         }
 
@@ -848,8 +894,14 @@ impl<'a> CanonicalWriter<'a> {
             if marker_sets
                 .iter()
                 .any(|set| set.iter().all(|&slot| digit(slot) == 0))
+                || unspecified
+                    .iter()
+                    .any(|ends| ends.iter().all(|end| end.iter().any(|&slot| digit(slot) != 0)))
             {
                 continue;
+            }
+            if outputs.len() > MAX_CANDIDATES {
+                return None;
             }
             let mut code = polarity_code;
             let orders: SmallVec<[(BondIdx, BondOrder); 8]> = slots
@@ -918,12 +970,9 @@ impl<'a> CanonicalWriter<'a> {
         }
         outputs.sort_unstable();
         outputs.dedup();
-        outputs.into_iter().find(|output| {
-            parse(output).is_ok_and(|reparsed| {
-                ez_direction_assignments_consistent(&reparsed)
-                    && ez_semantic_signature(&reparsed) == expected
-            })
-        })
+        outputs
+            .into_iter()
+            .find(|output| Self::reads_back_as(output, &expected))
     }
 
     fn complete_ez_marker_sets(&self, slots: &[BondIdx]) -> Vec<Vec<usize>> {
