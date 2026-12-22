@@ -12,11 +12,13 @@ pub enum ForceField {
 
 /// Configuration for the minimization algorithm.
 pub struct MinimizeConfig {
-    /// Maximum number of gradient-descent steps.
+    /// Maximum number of optimizer iterations.
     pub max_steps: usize,
     /// Base step size for coordinate updates (scaled by max gradient).
+    /// Not used by the MMFF94 optimizer.
     pub step_size: f64,
     /// Convergence threshold: stop when max gradient component < this value.
+    /// For MMFF94 it is the optimizer's force tolerance.
     pub convergence: f64,
     /// Force field to use for energy calculation.
     pub force_field: ForceField,
@@ -62,8 +64,11 @@ pub fn minimize_dreiding(mol: &Molecule, coords: Coords3D) -> Coords3D {
 
 /// Minimize molecular geometry using MMFF94 force field (industry standard for small molecules).
 ///
-/// MMFF94 (Merck Molecular Force Field 94) provides high-quality geometry optimization
-/// suitable for drug-like molecules. This is the recommended force field for most use cases.
+/// Runs the RDKit-compatible MMFF94 field
+/// ([`chematic_ff::rdkit_mmff::RdkitMmffField`]) with the BFGS optimizer. Pass a
+/// molecule with explicit hydrogens. If MMFF94 cannot type the molecule, the
+/// input coordinates are returned unchanged; use [`minimize_with_policy`] to
+/// get an error or a UFF fallback instead.
 ///
 /// # Arguments
 /// * `mol` - Molecule to minimize
@@ -223,16 +228,21 @@ fn minimize_mmff94_with_config(
     coords: Coords3D,
     config: &MinimizeConfig,
 ) -> Coords3D {
-    // `minimize_with_config` already returned single-atom inputs unchanged.
-    // Assign MMFF94 types for all atoms
-    let mmff94_types = match assign_mmff94_types(mol) {
-        Ok(types) => types,
-        Err(_) => return coords, // Fall back if type assignment fails
+    let mut positions: Vec<[f64; 3]> = coords.points.iter().map(|p| [p.x, p.y, p.z]).collect();
+    let Ok(field) = chematic_ff::rdkit_mmff::RdkitMmffField::new(mol, &positions, 100.0, true)
+    else {
+        return coords;
     };
-
-    minimize_gradient_descent(mol, coords, config, |c| {
-        total_energy_mmff94(mol, c, &mmff94_types)
-    })
+    field.minimize(
+        positions.as_flattened_mut(),
+        u32::try_from(config.max_steps).unwrap_or(u32::MAX),
+        config.convergence,
+    );
+    let mut minimized = coords;
+    for (point, [x, y, z]) in minimized.points.iter_mut().zip(positions) {
+        *point = Point3::new(x, y, z);
+    }
+    minimized
 }
 
 /// Minimize molecular geometry using DREIDING parameters with custom configuration.
@@ -721,243 +731,20 @@ fn vdw_energy(mol: &Molecule, coords: &Coords3D) -> f64 {
 }
 
 // ---------------------------------------------------------------------------
-// MMFF94 Energy Calculations
-// ---------------------------------------------------------------------------
-
-fn total_energy_mmff94(
-    mol: &Molecule,
-    coords: &Coords3D,
-    mmff94_types: &[chematic_ff::MMFF94Type],
-) -> f64 {
-    let bond_e = bond_energy_mmff94(mol, coords, mmff94_types);
-    let angle_e = angle_energy_mmff94(mol, coords, mmff94_types);
-    let vdw_e = vdw_energy_mmff94(mol, coords, mmff94_types);
-
-    // Add electrostatic energy using 3D-based charges (B5 Phase 2)
-    let elec_e = electrostatic_energy_mmff94(mol, coords, mmff94_types).unwrap_or(0.0);
-
-    bond_e + angle_e + vdw_e + elec_e
-}
-
-fn bond_energy_mmff94(
-    mol: &Molecule,
-    coords: &Coords3D,
-    mmff94_types: &[chematic_ff::MMFF94Type],
-) -> f64 {
-    let mut energy = 0.0;
-
-    for (_, bond) in mol.bonds() {
-        let a1 = bond.atom1;
-        let a2 = bond.atom2;
-        let r = coords.get(a1).distance(&coords.get(a2));
-        let t1 = mmff94_types[a1.0 as usize];
-        let t2 = mmff94_types[a2.0 as usize];
-
-        if let Some(params) = mmff94_bond_params(t1, t2, bond.order) {
-            let dr = r - params.r0;
-            energy += 0.5 * params.kb * dr * dr;
-        }
-    }
-
-    energy
-}
-
-fn angle_energy_mmff94(
-    mol: &Molecule,
-    coords: &Coords3D,
-    mmff94_types: &[chematic_ff::MMFF94Type],
-) -> f64 {
-    let mut energy = 0.0;
-
-    for b_idx in 0..mol.atom_count() {
-        let b = AtomIdx(b_idx as u32);
-        let neighbors: Vec<AtomIdx> = mol.neighbors(b).map(|(nb, _)| nb).collect();
-
-        if neighbors.len() < 2 {
-            continue;
-        }
-
-        for (i, &a) in neighbors.iter().enumerate() {
-            for &c in &neighbors[i + 1..] {
-                let t1 = mmff94_types[a.0 as usize];
-                let t2 = mmff94_types[b_idx];
-                let t3 = mmff94_types[c.0 as usize];
-
-                if let Some(params) = mmff94_angle_params(t1, t2, t3) {
-                    let pb = coords.get(b);
-                    let pa = coords.get(a);
-                    let pc = coords.get(c);
-
-                    let va = pa.sub(&pb);
-                    let vc = pc.sub(&pb);
-
-                    let na = va.norm();
-                    let nc = vc.norm();
-
-                    if na < 1e-10 || nc < 1e-10 {
-                        continue;
-                    }
-
-                    let cos_theta = (va.dot(&vc) / (na * nc)).clamp(-1.0, 1.0);
-                    let theta = cos_theta.dacos();
-                    let dtheta = theta - params.theta0;
-                    energy += 0.5 * params.ka * dtheta * dtheta;
-                }
-            }
-        }
-    }
-
-    energy
-}
-
-fn vdw_energy_mmff94(
-    mol: &Molecule,
-    coords: &Coords3D,
-    mmff94_types: &[chematic_ff::MMFF94Type],
-) -> f64 {
-    let n = mol.atom_count();
-    let cutoff = VDW_CUTOFF;
-    let mut excluded: HashSet<(usize, usize)> = HashSet::new();
-
-    for (_, bond) in mol.bonds() {
-        let i = bond.atom1.0 as usize;
-        let j = bond.atom2.0 as usize;
-        excluded.insert((i.min(j), i.max(j)));
-    }
-
-    // Add 1-3 exclusions (skip vdW for atoms separated by one bond)
-    for b_idx in 0..n {
-        let b = AtomIdx(b_idx as u32);
-        let neighbors: Vec<usize> = mol.neighbors(b).map(|(nb, _)| nb.0 as usize).collect();
-        for &neighbor in &neighbors {
-            excluded.insert((b_idx.min(neighbor), b_idx.max(neighbor)));
-        }
-    }
-
-    let mut energy = 0.0;
-
-    for i in 0..n {
-        for j in (i + 1)..n {
-            if excluded.contains(&(i, j)) {
-                continue;
-            }
-
-            let ri = coords.get(AtomIdx(i as u32));
-            let rj = coords.get(AtomIdx(j as u32));
-            let d = ri.distance(&rj);
-
-            if d > cutoff {
-                continue;
-            }
-
-            let params_i = mmff94_vdw_params(mmff94_types[i]);
-            let params_j = mmff94_vdw_params(mmff94_types[j]);
-
-            // Combine using geometric mean
-            let r_ij = (params_i.r_star * params_j.r_star).sqrt();
-            let eps_ij = (params_i.epsilon * params_j.epsilon).sqrt();
-
-            // Lennard-Jones 12-6
-            if d > 0.0 {
-                let r6 = (r_ij / d).powi(6);
-                energy += eps_ij * (r6 * r6 - 2.0 * r6);
-            }
-        }
-    }
-
-    energy
-}
-
-/// Electrostatic energy using Coulomb's law with 3D-based MMFF94 charges.
-/// Uses dielectric screening (kr where k~4 for organic molecules in their own environment).
-fn electrostatic_energy_mmff94(
-    mol: &Molecule,
-    coords: &Coords3D,
-    _mmff94_types: &[chematic_ff::MMFF94Type],
-) -> Result<f64, String> {
-    // Convert coordinates to tuple format for charge calculation
-    let coord_tuples: Vec<(f64, f64, f64)> = (0..mol.atom_count())
-        .map(|i| {
-            let p = coords.get(AtomIdx(i as u32));
-            (p.x, p.y, p.z)
-        })
-        .collect();
-
-    // Calculate 3D-based MMFF94 charges
-    let charges = mmff94_charges_3d(mol, &coord_tuples)
-        .map_err(|e| format!("charge calculation failed: {}", e))?;
-
-    let n = mol.atom_count();
-    let mut energy = 0.0;
-
-    // Coulomb interactions (excluding 1-2 and 1-3 pairs which are handled by bonds/angles)
-    let mut excluded: HashSet<(usize, usize)> = HashSet::new();
-
-    // Exclude 1-2 bonded pairs
-    for (_, bond) in mol.bonds() {
-        let i = bond.atom1.0 as usize;
-        let j = bond.atom2.0 as usize;
-        excluded.insert((i.min(j), i.max(j)));
-    }
-
-    // Exclude 1-3 pairs (through one bond)
-    for b_idx in 0..n {
-        let b = AtomIdx(b_idx as u32);
-        let neighbors: Vec<usize> = mol.neighbors(b).map(|(nb, _)| nb.0 as usize).collect();
-        for &neighbor in &neighbors {
-            excluded.insert((b_idx.min(neighbor), b_idx.max(neighbor)));
-        }
-    }
-
-    let dielectric = 4.0; // Screening factor for organic molecules
-    let coulomb_const = 332.0; // kcal·Ų/(mol·e²) in Ångströms
-
-    for i in 0..n {
-        for j in (i + 1)..n {
-            // Skip bonded and 1-3 interactions (handled by bonds/angles)
-            if excluded.contains(&(i, j)) {
-                continue;
-            }
-
-            let ri = coords.get(AtomIdx(i as u32));
-            let rj = coords.get(AtomIdx(j as u32));
-            let d = ri.distance(&rj);
-
-            if d > 0.01 {
-                // Coulomb interaction: E = k * q_i * q_j / (d * dielectric)
-                let coulomb = coulomb_const * charges[i] * charges[j] / (d * dielectric);
-                energy += coulomb;
-            }
-        }
-    }
-
-    Ok(energy)
-}
-
-// ---------------------------------------------------------------------------
 // Force-field bridge (Wave 1, Agent F): real chematic-ff MMFF94/UFF
 // ---------------------------------------------------------------------------
 //
-// Everything above this point (`minimize`, `minimize_dreiding`,
-// `minimize_mmff94`, `minimize_uff`, `minimize_with_config`, and their
-// crippled bond+angle(+VdW/electrostatic)-only energy functions) is
-// UNCHANGED — kept byte-for-byte for backward compatibility, per this
-// program's hard constraint that no existing public API's default behavior
-// changes in this PR.
+// `minimize_mmff94` and `minimize_with_config` (MMFF94) above already run
+// chematic-ff's complete field, but return the input unchanged when it cannot
+// type the molecule, and report nothing about the run.
 //
 // This section is purely additive: a new opt-in entry point,
 // `minimize_with_policy`/`minimize_with_policy_gated`, that bridges to
 // chematic-ff's COMPLETE MMFF94 implementation (bond + angle + stretch-bend +
 // torsion + out-of-plane + vdW + electrostatic, real L-BFGS minimizer) and
-// its separate UFF module, instead of re-implementing a smaller, worse
-// subset of the same physics locally. See `docs/rfcs/etkdg_3d_gap_rfc.md`
-// ("mechanism 3") for the bug this fixes: `bond_energy_mmff94`/
-// `angle_energy_mmff94` above use `if let Some(params) = mmff94_bond_params(...)
-// { ... }` — when a type pair isn't covered, that internal coordinate
-// silently contributes zero energy/gradient (no restoring force) while VdW
-// repulsion still pushes atoms apart. This bridge never does that: missing
-// coverage is always a typed `Err` (`Mmff94BondAngleStrict`) or an explicitly reported
-// fallback (`Mmff94WithUffFallback`), never a silent zero.
+// its separate UFF module. Missing coverage is always a typed `Err`
+// (`Mmff94BondAngleStrict`) or an explicitly reported fallback
+// (`Mmff94WithUffFallback`), never a silent zero.
 //
 // Variant names (`Mmff94BondAngleStrict`/`Mmff94WithUffFallback`/`UffOnly`/`Dreiding`/
 // `None`) and the `requested_force_field`/`actual_force_field_used`/
