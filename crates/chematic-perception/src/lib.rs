@@ -369,3 +369,8 @@ mod tests {
 mod feature_boundary_contract_tests;
 #[cfg(test)]
 mod ranking_boundary_contract_tests;
+
+/// Compiles the Rust examples in this crate's README as doctests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

@@ -144,8 +144,8 @@ jobs:
         # Its Rust unit tests run in the Python job with that feature disabled.
         run: cargo test --workspace --exclude chematic-py --lib --quiet
       - name: README and facade doctests
-        # Add a crate here once its README examples compile.
-        run: cargo test --doc -p chematic -p chematic-3d -p chematic-depict -p chematic-smarts --features chematic/full --quiet
+        # Each crate compiles its README examples (`ReadmeDoctests` in lib.rs).
+        run: cargo test --doc --workspace --exclude chematic-py --features chematic/full --quiet
       - name: Check packaged CoordGen notice
         run: python3 -m unittest scripts.tests.test_depict_package_notice -v
       - name: PDF export contract

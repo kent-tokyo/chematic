@@ -57,10 +57,11 @@ Pure Rust molecular file format reader/writer — **SDF, MOL V2000/V3000, CML, C
 ### Parse a single molecule
 
 ```rust
-use chematic_mol::parse_mol;
+use chematic_mol::{MolMetadata, parse_mol, write_mol};
 
-let mol_str = "..."; // MOL V2000 or V3000 string
-let (mol, metadata) = parse_mol(mol_str)?;
+let ethanol = chematic_smiles::parse("CCO").expect("ethanol");
+let block = write_mol(&ethanol, &MolMetadata::default()); // or read a file
+let (mol, metadata) = parse_mol(&block).expect("MOL V2000");
 println!("Atoms: {}", mol.atom_count());
 ```
 
@@ -68,38 +69,38 @@ println!("Atoms: {}", mol.atom_count());
 
 ```rust
 use chematic_mol::SdfReader;
+use chematic_mol::{MolMetadata, write_mol};
 
-let sdf_content = "...";
-let mut reader = SdfReader::new(sdf_content.as_bytes())?;
-
-while let Some(record) = reader.next_record()? {
-    let (mol, metadata) = record.parse_mol()?;
-    println!("Molecule: {}", metadata.name);
-    // record.properties: HashMap<String, String>
+let ethanol = chematic_smiles::parse("CCO").expect("ethanol");
+let sdf = format!("{}$$$$\n", write_mol(&ethanol, &MolMetadata::default()));
+for record in SdfReader::new(&sdf) {
+    let (mol, metadata) = record.expect("valid record");
+    println!("{}: {} atoms", metadata.name, mol.atom_count());
 }
+// `SdfRecordReader` also returns coordinates and data fields.
 ```
 
 ### Preserve 2D coordinates
 
 ```rust
-use chematic_mol::parse_mol_with_coords;
+use chematic_mol::{MolMetadata, parse_mol_with_coords, write_mol};
 
-let (mol, metadata, coords) = parse_mol_with_coords(mol_str)?;
-// coords: Vec<(f64, f64)> — 2D coordinates for layout/rendering
-
-for (i, &(x, y)) in coords.iter().enumerate() {
-    println!("Atom {}: ({:.2}, {:.2})", i, x, y);
+let ethanol = chematic_smiles::parse("CCO").expect("ethanol");
+let block = write_mol(&ethanol, &MolMetadata::default());
+let (mol, metadata, coords) = parse_mol_with_coords(&block).expect("MOL V2000");
+for (i, (x, y)) in coords.iter().enumerate() {
+    println!("Atom {i}: ({x:.2}, {y:.2})");
 }
 ```
 
 ### Parse V3000 with coordinates (NEW)
 
 ```rust
-use chematic_mol::parse_mol_v3000_with_coords;
+use chematic_mol::{MolMetadata, parse_mol_v3000_with_coords, write_mol_v3000};
 
-let v3000_str = "...";
-let (mol, metadata, coords) = parse_mol_v3000_with_coords(v3000_str)?;
-// Now V3000 coordinates are available for 2D layout!
+let ethanol = chematic_smiles::parse("CCO").expect("ethanol");
+let block = write_mol_v3000(&ethanol, &MolMetadata::default(), &[]);
+let (mol, metadata, coords) = parse_mol_v3000_with_coords(&block).expect("MOL V3000");
 ```
 
 ### ChemicalJSON round-trip
@@ -107,39 +108,36 @@ let (mol, metadata, coords) = parse_mol_v3000_with_coords(v3000_str)?;
 ```rust
 use chematic_mol::{parse_cjson, write_cjson};
 
-let cjson_str = "..."; // Avogadro 2 / Open Chemistry JSON
-let (mol, coords_3d) = parse_cjson(cjson_str)?;
-// coords_3d: Vec<(f64, f64, f64)>
-
-// Write back
-let output = write_cjson(&mol, &coords_3d);
+let ethanol = chematic_smiles::parse("CCO").expect("ethanol");
+let json = write_cjson(&ethanol, &[(0.0, 0.0, 0.0), (1.5, 0.0, 0.0), (2.0, 1.4, 0.0)]);
+let (mol, coords_3d) = parse_cjson(&json).expect("Chemical JSON");
+assert_eq!(coords_3d.len(), mol.atom_count());
 ```
 
 ### Handle Y-coordinate systems
 
 ```rust
-use chematic_mol::{parse_cml, parse_cdxml};
-use chematic_depict::render_svg;
+use chematic_depict::{Layout, Point, render_svg};
+use chematic_mol::{parse_cml, write_cml};
 
-// CML: Y-up → must negate for SVG (Y-down)
-let (mol, cml_coords) = parse_cml(cml_str)?;
-let svg_coords: Vec<(f64, f64)> = cml_coords.iter()
-    .map(|(x, y)| (x, -y))  // Negate Y
-    .collect();
-render_svg(&mol, &svg_coords)?;
-
-// CDXML: Y-down → compatible with SVG, no conversion needed
-let (mol, cdxml_coords) = parse_cdxml(cdxml_str)?;
-render_svg(&mol, &cdxml_coords)?;  // Use as-is
+let ethanol = chematic_smiles::parse("CCO").expect("ethanol");
+let cml = write_cml(&ethanol, Some(&[(0.0, 0.0), (1.5, 0.0), (2.2, 1.3)]));
+let (mol, coords) = parse_cml(&cml).expect("CML");
+// CML is Y-up and SVG is Y-down, so negate Y. CDXML coordinates need no change.
+let layout = Layout {
+    coords: coords.iter().map(|&(x, y)| Point::new(x, -y)).collect(),
+};
+let svg = render_svg(&mol, &layout);
 ```
 
 ### Write molecule
 
 ```rust
-use chematic_mol::write_mol;
+use chematic_mol::{MolMetadata, write_mol};
 
-let mol_str = write_mol(&mol, &metadata);
-println!("{}", mol_str);  // V2000 format
+let ethanol = chematic_smiles::parse("CCO").expect("ethanol");
+let block = write_mol(&ethanol, &MolMetadata::default()); // V2000
+println!("{block}");
 ```
 
 ## File Format Support Matrix

@@ -47,15 +47,9 @@ WASM-compatible, with selected RDKit-oriented behavior.
 ```rust
 use chematic_rxn::parse_reaction;
 
-// Parse a reaction SMILES
-let rxn = parse_reaction("CC(C)Br.[Na+].[OH-]>>CC(C)O.[Na+].[Br-]")
-    .expect("bimolecular substitution");
-
-println!("Reactants: {}", rxn.reactant_count());
-println!("Products: {}", rxn.product_count());
-
-// Access reactants and products as Molecule objects
-for mol in rxn.reactants() {
+let rxn = parse_reaction("CC(C)Br.[OH-]>>CC(C)O.[Br-]").expect("substitution");
+println!("Reactants: {}, products: {}", rxn.reactants.len(), rxn.products.len());
+for mol in &rxn.reactants {
     println!("Atoms: {}", mol.atom_count());
 }
 ```
@@ -69,13 +63,12 @@ their existing output order.
 
 ```rust
 use chematic_rxn::PreparedReaction;
-use chematic_smiles::parse;
 
-let template = PreparedReaction::new("[C:1](=[O:2])[O:3][C:4]>>[C:1](=[O:2])O.[O:3][C:4]")?;
-let target = parse("CCOC(=O)C")?;
-let products = template.run_reactants(&[&target])?;
+let template = PreparedReaction::new("[C:1](=[O:2])[O:3][C:4]>>[C:1](=[O:2])O.[O:3][C:4]")
+    .expect("valid SMIRKS");
+let ester = chematic_smiles::parse("CCOC(=O)C").expect("ethyl acetate");
+let products = template.run_reactants(&[&ester]).expect("reaction");
 assert!(!products.is_empty());
-# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 For target banks, precompute one `RingSet` per target and use
@@ -96,15 +89,12 @@ perception.
 - `RetroResult` — `{template_name, reaction_class, precursors, precursor_smiles, max_sa_score}`
 
 ```rust
-use chematic_rxn::{retro_disconnect, DEFAULT_TEMPLATES};
-use chematic_smiles::parse;
+use chematic_rxn::{DEFAULT_TEMPLATES, retro_disconnect};
 
-let mol = parse("CC(=O)Nc1ccccc1")?;  // acetanilide
-let results = retro_disconnect(&mol, DEFAULT_TEMPLATES, 10);
-for r in &results {
-    println!("{}: {:?}", r.template_name, r.precursor_smiles);
+let mol = chematic_smiles::parse("CC(=O)Nc1ccccc1").expect("acetanilide");
+for result in retro_disconnect(&mol, DEFAULT_TEMPLATES, 10) {
+    println!("{}: {:?}", result.template_name, result.precursor_smiles);
 }
-// amide_secondary: ["CC(=O)O", "Nc1ccccc1"]
 ```
 
 ### Reaction Structure
@@ -122,14 +112,13 @@ for r in &results {
 ### Properties
 
 ```rust
-let rxn = parse_reaction("C.C>>CC")?;
-assert_eq!(rxn.reactant_count(), 2);
-assert_eq!(rxn.product_count(), 1);
-assert_eq!(rxn.agent_count(), 0);
+use chematic_rxn::parse_reaction;
 
-// Get individual molecules
-let mol1 = rxn.reactant(0).expect("first reactant");
-let prod = rxn.product(0).expect("first product");
+let rxn = parse_reaction("C.C>>CC").expect("coupling");
+assert_eq!(rxn.reactants.len(), 2);
+assert_eq!(rxn.products.len(), 1);
+assert_eq!(rxn.agents.len(), 0);
+let first_reactant = &rxn.reactants[0];
 ```
 
 ## Dependencies

@@ -244,3 +244,8 @@ mod avalon_boundary_contract_tests;
 mod rdkit_aromatic_triple_contract_tests;
 
 pub use sparse_matrix::{SparseMatrixError, SparseTanimotoMetric, sparse_tanimoto_matrix_checked};
+
+/// Compiles the Rust examples in this crate's README as doctests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

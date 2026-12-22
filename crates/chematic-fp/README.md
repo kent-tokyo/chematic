@@ -26,18 +26,13 @@ Fast molecular fingerprints for similarity search and clustering. ECFP4/6, RDKit
 ## Quick Start
 
 ```rust
-use chematic_smiles::parse;
 use chematic_fp::ecfp4;
-use chematic_fp::similarity::tanimoto;
+use chematic_smiles::parse;
 
-let mol1 = parse("c1ccccc1O").expect("phenol");
-let mol2 = parse("c1ccccc1N").expect("aniline");
-
-let fp1 = ecfp4(&mol1);
-let fp2 = ecfp4(&mol2);
-
-let similarity = tanimoto(&fp1, &fp2);
-println!("Tanimoto similarity: {:.2}", similarity);
+let phenol = parse("c1ccccc1O").expect("phenol");
+let aniline = parse("c1ccccc1N").expect("aniline");
+let similarity = ecfp4(&phenol).tanimoto(&ecfp4(&aniline));
+println!("Tanimoto similarity: {similarity:.2}");
 ```
 
 ## API Overview
@@ -57,15 +52,15 @@ println!("Tanimoto similarity: {:.2}", similarity);
 ## Configuration
 
 ```rust
-use chematic_fp::EcfpConfig;
+use chematic_fp::{EcfpConfig, ecfp};
 
+let mol = chematic_smiles::parse("C[C@H](O)F").expect("chiral alcohol");
 let config = EcfpConfig {
-    radius: 3,           // 3-bond radius ECFP6
-    use_chirality: true, // include R/S, E/Z
-    use_bond_types: true,
-    min_features: 1,
+    radius: 3, // ECFP6
+    use_chirality: true,
+    ..Default::default()
 };
-let fp = chematic_fp::ecfp(mol, &config);
+let fp = ecfp(&mol, &config);
 ```
 
 ## Dependencies

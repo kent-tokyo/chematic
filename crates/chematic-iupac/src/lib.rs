@@ -391,3 +391,8 @@ impl<'a> Namer<'a> {
         }
     }
 }
+
+/// Compiles the Rust examples in this crate's README as doctests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

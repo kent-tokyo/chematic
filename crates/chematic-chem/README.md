@@ -57,31 +57,21 @@ RDKit agreement is metric-specific rather than universal; see
 
 ```rust
 use chematic_chem::molecular_weight;
-use chematic_smiles::parse;
 
-let mol = parse("CC(=O)Oc1ccccc1C(=O)O")?; // aspirin
-let mw = molecular_weight(&mol);
-println!("MW: {:.2}", mw);
+let mol = chematic_smiles::parse("CC(=O)Oc1ccccc1C(=O)O").expect("aspirin");
+println!("MW: {:.2}", molecular_weight(&mol));
 ```
 
 ### Check drug-likeness
 
 ```rust
-use chematic_chem::{
-    lipinski_descriptor_pass,
-    veber_descriptor_pass,
-    pains_filters
-};
+use chematic_chem::{lipinski_passes, pains_matches, veber_passes};
 
-if lipinski_descriptor_pass(&mol) {
-    println!("✓ Passes Lipinski's Rule of Five");
-} else {
-    println!("✗ Violates Lipinski");
-}
-
-let pains = pains_filters(&mol);
-if !pains.is_empty() {
-    println!("PAINS alerts: {:?}", pains);
+let mol = chematic_smiles::parse("CC(=O)Oc1ccccc1C(=O)O").expect("aspirin");
+assert!(lipinski_passes(&mol));
+assert!(veber_passes(&mol));
+for name in pains_matches(&mol) {
+    println!("PAINS alert: {name}");
 }
 ```
 
@@ -90,7 +80,7 @@ if !pains.is_empty() {
 ```rust
 use chematic_chem::compare_molecules;
 
-let results = compare_molecules(&[smiles1, smiles2])?;
+let results = compare_molecules(&["c1ccccc1O", "c1ccccc1N"]).expect("valid SMILES");
 for pair in &results.pairwise {
     println!("Similarity: {:.3}", pair.similarities.ecfp4_tanimoto);
 }
@@ -99,10 +89,18 @@ for pair in &results.pairwise {
 ### Diversity picking
 
 ```rust
-use chematic_chem::maxmin_diversity;
+use chematic_chem::maxmin_picks;
+use chematic_fp::{ecfp4, BitVec2048};
 
-let picks = maxmin_diversity(&molecules, 10)?;
-println!("Selected {} diverse molecules", picks.len());
+let molecules: Vec<_> = ["CCO", "CCCO", "c1ccccc1", "CC(=O)O"]
+    .iter()
+    .map(|s| chematic_smiles::parse(s).expect("valid SMILES"))
+    .collect();
+let picks = maxmin_picks(&molecules, 2, |a, b| {
+    let (a, b): (BitVec2048, BitVec2048) = (ecfp4(a), ecfp4(b));
+    a.tanimoto(&b)
+});
+assert_eq!(picks.len(), 2);
 ```
 
 ## API Reference

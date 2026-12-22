@@ -33,7 +33,8 @@ as the native build.
 chematic-inchi = { version = "1.3.11", features = ["native-inchi"] }
 ```
 
-```rust
+```rust,ignore
+// Needs the `native-inchi` feature.
 use chematic_inchi::{standard_inchi, standard_inchi_key};
 use chematic_smiles::parse;
 

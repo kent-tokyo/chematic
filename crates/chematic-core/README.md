@@ -15,32 +15,24 @@ Core types for chematic: `Atom`, `Bond`, `Molecule`, and `Element`. Low-level gr
 ## Quick Start
 
 ```rust
-use chematic_core::{Molecule, AtomIdx, Element, BondOrder};
+use chematic_core::{Atom, BondOrder, Element, MoleculeBuilder};
 
-// Create a molecule manually (or use a parser)
-let mut mol = Molecule::new();
+// Create a molecule by hand (or use a parser such as `chematic-smiles`).
+let mut builder = MoleculeBuilder::new();
+let carbon = builder.add_atom(Atom::new(Element::C));
+for _ in 0..4 {
+    let hydrogen = builder.add_atom(Atom::new(Element::H));
+    builder
+        .add_bond(carbon, hydrogen, BondOrder::Single)
+        .expect("valid bond");
+}
+let mol = builder.build();
 
-// Add atoms (returns their indices)
-let c0 = mol.add_atom(Element::C.properties(), false);  // methane C
-let h0 = mol.add_atom(Element::H.properties(), false);
-let h1 = mol.add_atom(Element::H.properties(), false);
-let h2 = mol.add_atom(Element::H.properties(), false);
-let h3 = mol.add_atom(Element::H.properties(), false);
-
-// Add bonds
-mol.add_bond(c0, h0, BondOrder::Single);
-mol.add_bond(c0, h1, BondOrder::Single);
-mol.add_bond(c0, h2, BondOrder::Single);
-mol.add_bond(c0, h3, BondOrder::Single);
-
-// Query the graph
-println!("Atoms: {}", mol.atom_count());      // 5
-println!("Bonds: {}", mol.bond_count());      // 4
-println!("Mass: {:.2}", mol.molecular_weight());  // 16.04
-
-// Iterate neighbors
-for (neighbor_idx, bond_idx) in mol.neighbors(c0) {
-    println!("Neighbor: {}", neighbor_idx.0);
+assert_eq!(mol.atom_count(), 5);
+assert_eq!(mol.bond_count(), 4);
+assert_eq!(mol.formula(), "CH4");
+for (neighbor, _bond) in mol.neighbors(carbon) {
+    println!("Neighbor: {}", neighbor.0);
 }
 ```
 
@@ -57,11 +49,18 @@ for (neighbor_idx, bond_idx) in mol.neighbors(c0) {
 ### Molecular Properties
 
 ```rust
-let mw = mol.molecular_weight();
+use chematic_core::{Atom, AtomIdx, BondIdx, BondOrder, Element, MoleculeBuilder};
+
+let mut builder = MoleculeBuilder::new();
+let c = builder.add_atom(Atom::new(Element::C));
+let o = builder.add_atom(Atom::new(Element::O));
+builder.add_bond(c, o, BondOrder::Single).expect("valid bond");
+let mol = builder.build();
+
 let formula = mol.formula();
-let neighbors = mol.neighbors(atom_idx);
-let atom = mol.atom(atom_idx);
-let bond = mol.bond(bond_idx);
+let atom = mol.atom(AtomIdx(0));
+let bond = mol.bond(BondIdx(0));
+let neighbors: Vec<_> = mol.neighbors(AtomIdx(0)).collect();
 ```
 
 ## Element Constants
@@ -69,14 +68,15 @@ let bond = mol.bond(bond_idx);
 ```rust
 use chematic_core::Element;
 
-Element::C,     // carbon
-Element::H,     // hydrogen
-Element::N,     // nitrogen
-Element::O,     // oxygen
-Element::P,     // phosphorus
-Element::S,     // sulfur
-Element::Cl,    // chlorine
-// ...and all others
+let elements = [
+    Element::C,
+    Element::H,
+    Element::N,
+    Element::O,
+    Element::P,
+    Element::S,
+    Element::CL, // ...and all others
+];
 ```
 
 ## Dependencies
