@@ -579,7 +579,7 @@ pub(crate) fn lone_pair_centre_eligible(
 
 /// Whether a three-ligand centre with a lone pair is R, given its ligands'
 /// priority groups (highest first, each physical ligand in its own group).
-/// For a raw SMILES-derived neutral three-coordinate nitrogen, account for
+/// For a raw SMILES-derived lone-pair centre, account for
 /// the RDKit reader's single-ring-closure parity adjustment. A molecule
 /// already converted by the RDKit-compatible reader has no such provenance
 /// and already carries the adjusted tag.
@@ -611,10 +611,10 @@ pub(crate) fn lone_pair_is_r(
     // the second slot whether or not the centre has a preceding atom.
     let ranks = [ranks3[0], 1, ranks3[1], ranks3[2]];
     let is_r = is_r_from_ranks(&ranks, chirality);
-    // Keep this condition aligned with `remap_nitrogen_ring_parity` in the
+    // Keep this condition aligned with `remap_lone_pair_ring_parity` in the
     // SMILES writers: a change in ring-closure spelling must not change CIP.
-    let invert = mol.has_smiles_trivalent_nitrogen_parity(center)
-        && mol.smiles_ring_closure_count(center) == 1;
+    let invert =
+        mol.has_smiles_lone_pair_parity(center) && mol.smiles_ring_closure_count(center) == 1;
     Ok(is_r.map(|value| value ^ invert))
 }
 

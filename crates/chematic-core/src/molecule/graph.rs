@@ -3,12 +3,37 @@
 // ---------------------------------------------------------------------------
 
 impl Molecule {
+    /// Whether `idx` is a tagged centre whose SMILES tag RDKit reads through
+    /// a lone pair: a neutral trivalent nitrogen (see
+    /// [`Molecule::has_smiles_trivalent_nitrogen_parity`]), or an S, Se, P or
+    /// As with three single bonds, no hydrogen and a recorded three-neighbour
+    /// order. When such a centre has exactly one ring-closure bond, the
+    /// configuration RDKit reads is the opposite of the written tag.
+    pub fn has_smiles_lone_pair_parity(&self, idx: AtomIdx) -> bool {
+        if self.has_smiles_trivalent_nitrogen_parity(idx) {
+            return true;
+        }
+        let atom = self.atom(idx);
+        matches!(atom.element.atomic_number(), 15 | 16 | 33 | 34)
+            && atom.chirality.is_tetrahedral()
+            && self.degree(idx) == 3
+            && crate::implicit_hcount(self, idx) == 0
+            && self.neighbors(idx).all(|(_, bond)| {
+                matches!(
+                    self.bond(bond).order,
+                    BondOrder::Single | BondOrder::Up | BondOrder::Down
+                )
+            })
+            && self.stereo_neighbor_order(idx).is_some_and(|order| {
+                order.len() == 3 && !order.contains(&crate::STEREO_H_SENTINEL)
+            })
+    }
+
     // Builders that reconstruct a graph do not retain SMILES ring-closure
     // provenance. Convert its nitrogen parity convention before copying atoms.
     fn atom_for_provenance_free_rebuild(&self, idx: AtomIdx) -> Atom {
         let mut atom = self.atom(idx).clone();
-        if self.has_smiles_trivalent_nitrogen_parity(idx)
-            && self.smiles_ring_closure_count(idx) == 1
+        if self.has_smiles_lone_pair_parity(idx) && self.smiles_ring_closure_count(idx) == 1
         {
             atom.chirality = match atom.chirality {
                 crate::Chirality::Clockwise => crate::Chirality::CounterClockwise,

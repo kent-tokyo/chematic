@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- **Changes InChIKeys and canonical SMILES** of molecules with a ring S+, Se,
+  P or As (or nitrogen) stereocentre that has a lone pair and one ring-closure
+  bond, such as `C[S@+]1CC[C@H]1C`. Standard InChI, CIP labels, canonical
+  SMILES, depiction and 3D now read the tag as RDKit does. Charge-separated
+  sulfoxides (`[S+][O-]`) are unchanged.
+
 ## [1.3.11] - 2026-12-22
 
 Standard InChI is now reachable from the `chematic` crate (feature

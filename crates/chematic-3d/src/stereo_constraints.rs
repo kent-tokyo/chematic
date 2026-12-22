@@ -827,8 +827,7 @@ fn tetrahedral_constraint_for(
         // mental model -- an earlier version of this predicate used that framing
         // and got the sign backwards twice (see git history / PR discussion).
         requires_negative_volume: (atom.chirality == Chirality::CounterClockwise)
-            ^ (mol.has_smiles_trivalent_nitrogen_parity(idx)
-                && mol.smiles_ring_closure_count(idx) == 1),
+            ^ (mol.has_smiles_lone_pair_parity(idx) && mol.smiles_ring_closure_count(idx) == 1),
     })
 }
 

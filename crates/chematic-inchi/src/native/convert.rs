@@ -104,7 +104,7 @@ pub(crate) fn unresolved_specified_tetrahedral_stereo_atoms(mol: &Molecule) -> V
 /// tag or no recorded four-neighbour order (a lone-pair centre, a molecule
 /// not read from SMILES).
 fn smiles_order_parity(mol: &Molecule, aidx: AtomIdx) -> Option<(i8, [AtomIdx; 4])> {
-    let parity = match mol.atom(aidx).chirality {
+    let mut parity = match mol.atom(aidx).chirality {
         Chirality::CounterClockwise => 1i8,
         Chirality::Clockwise => 2i8,
         _ => return None,
@@ -115,6 +115,11 @@ fn smiles_order_parity(mol: &Molecule, aidx: AtomIdx) -> Option<(i8, [AtomIdx; 4
         // also when the centre is written first (`[S@](=O)(C)c1ccccc1`), as
         // RDKit reads it. InChI takes the centre itself in its place.
         order.insert(1, aidx.0);
+        // RDKit reads such a centre with one ring-closure digit
+        // (`C[S@+]1CC[C@H]1C`) with the opposite tag.
+        if mol.has_smiles_lone_pair_parity(aidx) && mol.smiles_ring_closure_count(aidx) == 1 {
+            parity = 3 - parity;
+        }
     } else if order.len() != 4 {
         return None;
     }
