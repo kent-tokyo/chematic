@@ -77,70 +77,57 @@ Pure Rust 3D coordinate generation, geometry optimization, shape analysis — **
 
 ## Quick Start
 
-### Generate 3D coordinates
+### Generate a usable conformer
+
+Add hydrogens, embed and optimize with MMFF94, then check `status`
+(0 means converged):
 
 ```rust
-use chematic_3d::generate_coords;
-use chematic_smiles::parse;
+use chematic_3d::rdkit_embed::{RdkitEmbedOptions, rdkit_embed_multiple_confs_mmff};
 
-let mol = parse("c1ccccc1")?;  // benzene
-let coords = generate_coords(&mol);
-
-for i in 0..mol.atom_count() {
-    let p = coords.get(AtomIdx(i as u32));
-    println!("Atom {}: ({:.3}, {:.3}, {:.3})", i, p.x, p.y, p.z);
-}
+let mol = chematic_smiles::parse("CC(=O)Oc1ccccc1C(=O)O").unwrap(); // aspirin
+let mol = chematic_chem::add_hydrogens(&mol);
+let conformers =
+    rdkit_embed_multiple_confs_mmff(&mol, 10, &RdkitEmbedOptions::default(), 500)
+        .expect("embedding");
+let best = conformers
+    .iter()
+    .filter(|conformer| conformer.status == 0)
+    .min_by(|a, b| a.energy.total_cmp(&b.energy))
+    .expect("at least one converged conformer");
+assert_eq!(best.coords.len(), mol.atom_count()); // [x, y, z] in Å
 ```
 
-### Optimize geometry with force field
-
-```rust
-use chematic_3d::generate_and_minimize_dreiding;
-
-let optimized = generate_and_minimize_dreiding(&mol);
-// optimized: 3D coordinates minimized with DREIDING
-```
+`generate_coords` and `generate_coords_etkdg` return unoptimized start
+coordinates, not conformers.
 
 ### Compute EEM charges
 
 ```rust
-use chematic_3d::eem_charges;
+use chematic_3d::{Coords3D, Point3, eem_charges};
+use chematic_3d::rdkit_embed::{RdkitEmbedOptions, rdkit_embed_molecule};
 
-let charges = eem_charges(&mol_with_explicit_hydrogens, &coords)?;
-assert!((charges.iter().sum::<f64>() - formal_charge).abs() < 1e-12);
-```
+let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCO").unwrap());
+let points = rdkit_embed_molecule(&mol, &RdkitEmbedOptions::default()).unwrap();
+let mut coords = Coords3D::new_zeroed(mol.atom_count());
+for (point, [x, y, z]) in coords.points.iter_mut().zip(points) {
+    *point = Point3::new(x, y, z);
+}
 
-### Apply constraint satisfaction (NEW)
-
-```rust
-use chematic_3d::{
-    generate_coords, build_constraints, satisfy_constraints,
-    generate_and_minimize_constrained
-};
-
-// One-step: DG → constraints → DREIDING
-let coords = generate_and_minimize_constrained(&mol);
-
-// Manual: control constraint iterations
-let coords = generate_coords(&mol);
-let constraints = build_constraints(&mol);
-let projected = satisfy_constraints(&coords, &mol, &constraints, 20);
+let charges = eem_charges(&mol, &coords).unwrap();
+assert!(charges.iter().sum::<f64>().abs() < 1e-9); // neutral molecule
 ```
 
 ### Run molecular dynamics
 
 ```rust
-use chematic_3d::run_md;
+use chematic_3d::{MDConfig, generate_and_minimize_dreiding, run_md};
 
-let config = MDConfig {
-    temperature: 300.0,
-    timestep: 0.001,  // fs
-    steps: 10000,
-    ..Default::default()
-};
-
-let trajectory = run_md(&mol, &coords, config)?;
-println!("MD completed: {} frames", trajectory.frames.len());
+let mol = chematic_smiles::parse("CCO").unwrap();
+let coords = generate_and_minimize_dreiding(&mol);
+let config = MDConfig { steps: 100, ..Default::default() };
+let trajectory = run_md(&mol, coords, &config);
+println!("{} frames", trajectory.frames.len());
 ```
 
 ### Calculate RMSD
@@ -148,8 +135,9 @@ println!("MD completed: {} frames", trajectory.frames.len());
 ```rust
 use chematic_3d::rmsd_no_align;
 
-let d = rmsd_no_align(&coords1, &coords2);
-println!("RMSD: {:.3} Å", d);
+let a = [[0.0, 0.0, 0.0], [1.5, 0.0, 0.0]];
+let b = [[0.0, 0.0, 0.0], [1.6, 0.0, 0.0]];
+println!("RMSD: {:.3} Å", rmsd_no_align(&a, &b));
 ```
 
 ## Performance and maturity
@@ -186,10 +174,7 @@ cargo doc --open
 
 ## Examples
 
-See `examples/` directory:
-- `3d_generation.rs` — Basic coordinate generation
-- `md_simulation.rs` — Molecular dynamics
-- `geometry_optimization.rs` — Force field minimization
+Runnable programs are in [`examples/`](examples).
 
 ## Validation
 

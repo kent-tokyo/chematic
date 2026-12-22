@@ -10,10 +10,10 @@ Simple pairwise Coulomb energy for isolated molecules:
 ```rust
 use chematic_ewald::direct_coulomb;
 
-let coords = vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
-let charges = vec![1.0, -1.0];
-let energy = direct_coulomb(&coords, &charges);
-// → -332.0637 kcal/mol (K_e * q1 * q2 / r)
+let coords = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
+let charges = [1.0, -1.0];
+let energy = direct_coulomb(&coords, &charges); // about -332.06 kcal/mol
+assert!((energy + 332.06).abs() < 0.1);
 ```
 
 ### Coulomb with Real-Space Cutoff
@@ -22,8 +22,9 @@ Efficient short-range Coulomb for periodic systems:
 ```rust
 use chematic_ewald::direct_coulomb_cutoff;
 
-let energy = direct_coulomb_cutoff(&coords, &charges, r_cut);
-// Only pairs with r < r_cut contribute
+let coords = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
+let charges = [1.0, -1.0];
+let energy = direct_coulomb_cutoff(&coords, &charges, 8.0); // pairs with r < r_cut
 ```
 
 ### Ewald Damped Coulomb (Complementary Error Function)
@@ -32,28 +33,31 @@ Smooth damping for short-range Coulomb in Ewald summation:
 ```rust
 use chematic_ewald::direct_coulomb_damped;
 
-let alpha = 3.5 / r_cut;  // Ewald splitting parameter
-let energy = direct_coulomb_damped(&coords, &charges, alpha);
-// Uses erfc(α*r) damping
+let coords = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
+let charges = [1.0, -1.0];
+let alpha = 3.5 / 8.0; // splitting parameter for r_cut = 8 Å
+let energy = direct_coulomb_damped(&coords, &charges, alpha); // erfc(alpha * r) damping
 ```
 
 ### SPME Ewald (Reciprocal Space)
 FFT-based long-range electrostatics via Smooth Particle Mesh Ewald:
 
 ```rust
-use chematic_ewald::{spme_energy, BoxVectors, PmeConfig};
+use chematic_ewald::{BoxVectors, PmeConfig, spme_energy};
 
-let box_vecs = BoxVectors::cubic(30.0);  // 30 Ų cubic box
+let coords = [[1.0, 1.0, 1.0], [3.0, 1.0, 1.0]];
+let charges = [1.0, -1.0];
+let box_vecs = BoxVectors::cubic(30.0); // 30 Å side
 let config = PmeConfig {
-    alpha: 0.0,           // Auto-compute: 3.5 / r_cut
-    kmax: [5, 5, 5],      // Reciprocal space cutoff
-    r_cut: 8.0,           // Real-space cutoff (Å)
-    mesh: [16, 16, 16],   // PME mesh size
-    spline_order: 4,      // B-spline interpolation order
+    alpha: 0.0, // 0 = choose from r_cut
+    kmax: [5, 5, 5],
+    r_cut: 8.0,
+    mesh: [16, 16, 16],
+    spline_order: 4,
+    ..Default::default()
 };
-
-let result = spme_energy(&coords, &charges, &box_vecs, &config);
-// → EwaldResult { real_energy, reciprocal_energy, self_energy, total_energy }
+let result = spme_energy(&coords, &charges, &box_vecs, &config).expect("valid input");
+println!("{:.3} kcal/mol", result.total_energy);
 ```
 
 ## SPME Algorithm
@@ -64,7 +68,7 @@ let result = spme_energy(&coords, &charges, &box_vecs, &config);
 3. **Self-energy**: Gaussian charge distribution correction
 
 ### Workflow
-```
+```text
 Input: atomic coordinates, charges, periodic box
   ↓
 1. Assign Ewald parameter α = 3.5 / r_cut
@@ -83,17 +87,10 @@ Output: total electrostatic energy
 ```rust
 use chematic_ewald::BoxVectors;
 
-// Cubic box
-let box = BoxVectors::cubic(30.0);
-
-// Triclinic box (general parallelepiped)
-let box = BoxVectors([[
-    [30.0,  0.0,  0.0],  // a vector
-    [ 0.0, 30.0,  0.0],  // b vector
-    [ 0.0,  0.0, 30.0],  // c vector
-]]);
-
-let volume = box.volume();  // Box volume in Ų
+let cubic = BoxVectors::cubic(30.0);
+// General cell: the rows are the a, b and c vectors.
+let triclinic = BoxVectors([[30.0, 0.0, 0.0], [5.0, 30.0, 0.0], [0.0, 0.0, 30.0]]);
+println!("{:.0} Å^3", triclinic.volume());
 ```
 
 ## Configuration and Accuracy
@@ -120,13 +117,10 @@ let volume = box.volume();  // Box volume in Ų
 
 Long-range electrostatics for MD simulations:
 
-```rust
-use chematic_ewald::spme_energy;
-use chematic_chem::gasteiger_charges;
-
-let charges = gasteiger_charges(&mol);
-let result = spme_energy(&coords, &charges, &box_vecs, &config);
-let e_elec = result.total_energy;
+```rust,ignore
+// Charges can come from `chematic-chem`.
+let charges = chematic_chem::gasteiger_charges(&mol);
+let energy = chematic_ewald::spme_energy(&coords, &charges, &box_vecs, &config)?.total_energy;
 ```
 
 ## WASM Usage

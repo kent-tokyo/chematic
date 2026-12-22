@@ -14,36 +14,30 @@ IUPAC systematic name generation for organic molecules. Converts SMILES to syste
 ## Quick Start
 
 ```rust
+use chematic_iupac::name;
 use chematic_smiles::parse;
-use chematic_iupac::iupac_name;
 
-let mol = parse("CC(C)O").expect("2-propanol");
-let name = iupac_name(&mol).expect("IUPAC name");
-println!("{}", name);  // Output: "2-propanol" or "propan-2-ol"
-
-let mol2 = parse("c1ccccc1O").expect("phenol");
-let name2 = iupac_name(&mol2).expect("IUPAC name");
-println!("{}", name2);  // Output: "phenol"
+for smiles in ["CC(C)O", "c1ccccc1O"] {
+    let mol = parse(smiles).expect("valid SMILES");
+    println!("{}", name(&mol).expect("supported structure"));
+}
 ```
 
 ## API Overview
 
 ### Main Function
 
-- `iupac_name(mol: &Molecule) -> Result<String, IupacError>` — generate IUPAC name
-- `iupac_name_with_options(mol: &Molecule, opts: &IupacOptions) -> Result<String, IupacError>` — with configuration
+- `name(&Molecule) -> Result<String, IupacError>` — generate an IUPAC name
+- `name_with_numbering(&Molecule) -> Result<NumberedName, IupacError>` — with the locants used
 
-### Configuration
+### Name with numbering
 
 ```rust
-use chematic_iupac::IupacOptions;
+use chematic_iupac::name_with_numbering;
 
-let opts = IupacOptions {
-    prefer_common_names: true,    // use "phenol" instead of "hydroxybenzene"
-    use_systematic_numbering: true,
-    include_stereochemistry: true,
-};
-let name = chematic_iupac::iupac_name_with_options(&mol, &opts)?;
+let mol = chematic_smiles::parse("CCO").expect("ethanol");
+let numbered = name_with_numbering(&mol).expect("supported structure");
+println!("{numbered:?}");
 ```
 
 ## Coverage

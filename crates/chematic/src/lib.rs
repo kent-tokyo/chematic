@@ -38,7 +38,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! chematic = { version = "1.1.9", features = ["full"] }
+//! chematic = { version = "1.3", features = ["full"] }
 //! ```
 //!
 //! Parse a molecule and compute properties:
@@ -66,6 +66,28 @@
 //!     chematic::depict::render_svg,
 //! );
 //! ```
+//!
+//! For 3D coordinates, embed and optimize with hydrogens and check the
+//! conformer's `status` (0 means converged). `threed::generate_coords` returns
+//! only unoptimized start coordinates.
+//!
+//! ```rust
+//! # #[cfg(all(feature = "smiles", feature = "chem", feature = "threed"))]
+//! # {
+//! use chematic::threed::rdkit_embed::{RdkitEmbedOptions, rdkit_embed_multiple_confs_mmff};
+//!
+//! let mol = chematic::chem::add_hydrogens(&chematic::smiles::parse("CCO").unwrap());
+//! let conformers =
+//!     rdkit_embed_multiple_confs_mmff(&mol, 5, &RdkitEmbedOptions::default(), 500).unwrap();
+//! assert!(conformers.iter().any(|conformer| conformer.status == 0));
+//! # }
+//! ```
+//!
+//! To screen many SMARTS patterns, use `smarts::SmartsSet` rather than matching
+//! them one at a time.
+//!
+//! Coming from an older release? See the
+//! [upgrading guide](https://kent-tokyo.github.io/chematic/reference/upgrading/).
 //!
 //! ## Feature flags
 //!

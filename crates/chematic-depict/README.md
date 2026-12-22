@@ -20,46 +20,52 @@
 ## Quick Start
 
 ```rust
-use chematic_smiles::parse;
-use chematic_depict::depict_smiles;
+use chematic_depict::depict_svg;
 
-let mol = parse("c1ccccc1O").expect("phenol");
+let mol = chematic_smiles::parse("c1ccccc1O").expect("phenol");
+let svg = depict_svg(&mol);
+assert!(svg.starts_with("<svg"));
+```
 
-let svg = depict_smiles(
-    "c1ccccc1O",
-    &Default::default(),
-).expect("depiction");
+### Stereochemistry
 
-println!("{}", svg);  // Print SVG to stdout or write to file
+`depict_svg`, and `compute_layout` with `render_svg`, do **not** draw the
+stereochemistry of a SMILES. To draw E/Z geometry and wedge or hash bonds, use
+`chematic-mol` (features `depict`):
+
+```rust,ignore
+let svg = chematic_mol::stereo_depiction::with_stereo_depiction(
+    &mol,
+    chematic_depict::render_svg,
+);
 ```
 
 ## API Overview
 
 ### Main Functions
 
-- `depict_smiles(smiles: &str, options: &DepictOptions) -> Result<String, DepictError>` — SVG from SMILES
-- `depict_molecule(mol: &Molecule, options: &DepictOptions) -> String` — SVG from Molecule
-- `depict_reaction(rxn_smiles: &str, options: &RenderOptions) -> Result<String, RenderError>` — reaction scheme SVG
-- `depict_pdf(mol: &Molecule) -> Vec<u8>` — PDF bytes (`pdf` feature)
-- `depict_pdf_opts(mol: &Molecule, opts: &RenderOptions) -> Vec<u8>` — PDF with options
-- `depict_eps(mol: &Molecule) -> String` — EPS output (always available, pure Rust)
-- `depict_eps_opts(mol: &Molecule, opts: &DepictOptions) -> String` — EPS with options
+- `depict_svg(&mol) -> String` / `depict_svg_opts(&mol, &opts)` — SVG
+- `compute_layout(&mol) -> Layout` with `render_svg(&mol, &layout)` /
+  `render_svg_opts(&mol, &layout, &opts)` — reuse a layout
+- `depict_reaction_svg(&reaction) -> String` — reaction scheme
+- `depict_eps(&mol)` / `depict_eps_opts(&mol, &opts)` — EPS
+- `depict_pdf(&mol)` / `depict_pdf_opts(&mol, &opts)` — PDF (`pdf` feature)
 
 ### Configuration
 
 ```rust
-use chematic_depict::DepictOptions;
+use chematic_core::AtomIdx;
+use chematic_depict::{RenderOptions, depict_svg_opts};
 
-let opts = DepictOptions {
-    width: 300,
-    height: 300,
-    atom_color: true,    // CPK colors
-    show_atom_labels: true,
-    highlight_atoms: vec![0, 1],  // highlight atoms 0 and 1
-    highlight_color: "#FF0000",
+let mol = chematic_smiles::parse("c1ccccc1O").expect("phenol");
+let opts = RenderOptions {
+    width: Some(300),
+    height: Some(300),
+    highlight_atoms: [AtomIdx(0), AtomIdx(1)].into_iter().collect(),
+    highlight_color: "#FF0000".to_string(),
     ..Default::default()
 };
-let svg = chematic_depict::depict_molecule(&mol, &opts);
+let svg = depict_svg_opts(&mol, &opts);
 ```
 
 ### Atom-label colors
@@ -74,8 +80,12 @@ Label text colors are separate from highlights. `RenderOptions::atom_color_map`
 3. the default CPK palette (carbon white when `dark` is set).
 
 ```rust
-use chematic_depict::{LabelColors, LabelPaletteTheme, RenderOptions, render_svg_with_label_colors};
+use chematic_depict::{
+    LabelColors, LabelPaletteTheme, RenderOptions, compute_layout, render_svg_with_label_colors,
+};
 
+let mol = chematic_smiles::parse("CSC").expect("dimethyl sulfide");
+let layout = compute_layout(&mol);
 let opts = RenderOptions { background: "#0E2231".into(), dark: true, ..Default::default() };
 let labels = LabelColors::accessible(LabelPaletteTheme::Dark).with_element(16, "#FFE066");
 let svg = render_svg_with_label_colors(&mol, &layout, &opts, &labels);

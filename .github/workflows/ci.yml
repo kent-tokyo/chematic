@@ -143,6 +143,9 @@ jobs:
         # The Python extension uses PyO3's non-linking extension-module mode.
         # Its Rust unit tests run in the Python job with that feature disabled.
         run: cargo test --workspace --exclude chematic-py --lib --quiet
+      - name: README and facade doctests
+        # Each crate compiles its README examples (`ReadmeDoctests` in lib.rs).
+        run: cargo test --doc --workspace --exclude chematic-py --features chematic/full --quiet
       - name: Check packaged CoordGen notice
         run: python3 -m unittest scripts.tests.test_depict_package_notice -v
       - name: PDF export contract

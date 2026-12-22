@@ -12,8 +12,9 @@ Pure-Rust implementation of the DREIDING and MMFF94 (full 7-term stack) force fi
 ```rust
 use chematic_ff::assign_dreiding_types;
 
-let dreiding_types = assign_dreiding_types(&mol);
-// → Vec<DREIDINGType> with one type per atom
+let mol = chematic_smiles::parse("CCO").expect("ethanol");
+let types = assign_dreiding_types(&mol); // one type per atom
+assert_eq!(types.len(), mol.atom_count());
 ```
 
 ### Force Field Parameters
@@ -23,11 +24,12 @@ let dreiding_types = assign_dreiding_types(&mol);
 - **Torsion barriers**: Dihedral angle rotation barriers
 
 ```rust
-use chematic_ff::{dreiding_bond_len, dreiding_angle, dreiding_vdw};
+use chematic_core::BondOrder;
+use chematic_ff::{DREIDINGType, dreiding_angle, dreiding_bond_len, dreiding_vdw};
 
-let r0 = dreiding_bond_len(C_3, C_2, BondOrder::Single);  // 1.540 Å
-let θ0 = dreiding_angle(C_3);                             // 109.47° (≈1.911 rad)
-let (r_vdw, well) = dreiding_vdw(C_3);                    // VDW radius & depth
+let r0 = dreiding_bond_len(DREIDINGType::C_3, DREIDINGType::C_2, BondOrder::Single);
+let theta0 = dreiding_angle(DREIDINGType::C_3); // radians
+let (r_vdw, well_depth) = dreiding_vdw(DREIDINGType::C_3);
 ```
 
 ## DREIDING Type Mapping
@@ -47,12 +49,12 @@ let (r_vdw, well) = dreiding_vdw(C_3);                    // VDW radius & depth
 
 The DREIDING force field is integrated into geometry minimization:
 
-```rust
-use chematic_3d::{minimize_dreiding, minimize_dreiding_with_config, MinimizeConfig};
+```rust,ignore
+// DREIDING minimization lives in `chematic-3d`.
+use chematic_3d::{MinimizeConfig, minimize_dreiding, minimize_dreiding_with_config};
 
-let optimized = minimize_dreiding(&mol, coords);
-// Or with custom config
-let config = MinimizeConfig { max_steps: 500, step_size: 0.1, convergence: 1e-5 };
+let optimized = minimize_dreiding(&mol, coords.clone());
+let config = MinimizeConfig { max_steps: 500, step_size: 0.1, convergence: 1e-5, ..Default::default() };
 let optimized = minimize_dreiding_with_config(&mol, coords, &config);
 ```
 
@@ -77,8 +79,10 @@ Full Merck Molecular Force Field 94 implementation with PBCI/BCI partial charges
 ```rust
 use chematic_ff::{assign_mmff94_types, mmff94_charges_bci};
 
-let types   = assign_mmff94_types(&mol).unwrap(); // → Vec<MMFF94Type>
-let charges = mmff94_charges_bci(&mol).unwrap();  // PBCI/BCI partial charges → Vec<f64>
+let mol = chematic_smiles::parse("CCO").expect("ethanol");
+let types = assign_mmff94_types(&mol).expect("MMFF94 types");
+let charges = mmff94_charges_bci(&mol).expect("partial charges");
+assert_eq!(types.len(), charges.len());
 ```
 
 ### Energy Terms (7-term stack)
@@ -96,12 +100,16 @@ let charges = mmff94_charges_bci(&mol).unwrap();  // PBCI/BCI partial charges �
 ### Minimization
 
 ```rust
-use chematic_ff::{mmff94_total_energy, minimize_mmff94_lbfgs, EnergyBreakdown};
+use chematic_ff::{minimize_mmff94_lbfgs, mmff94_energy_breakdown};
 
-let e: EnergyBreakdown = mmff94_total_energy(&mol, &coords);
-// e.bond / e.angle / e.torsion / e.vdw / e.electrostatic / e.stretch_bend / e.oop / e.total
+let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("O").expect("water"));
+let mut coords = vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [-0.3, 0.9, 0.0]];
 
-let optimized = minimize_mmff94_lbfgs(&mol, &coords, 500);  // L-BFGS, max 500 iters
+let energy = mmff94_energy_breakdown(&mol, &coords).expect("MMFF94 parameters");
+println!("bond {:.3}, total {:.3} kcal/mol", energy.bond, energy.total);
+
+let result = minimize_mmff94_lbfgs(&mol, &mut coords, 500).expect("minimized"); // L-BFGS
+assert!(result.energy <= energy.total);
 ```
 
 `EnergyBreakdown` fields: `bond`, `angle`, `torsion`, `vdw`, `electrostatic`, `stretch_bend`, `oop`, `total` (all in kcal/mol).

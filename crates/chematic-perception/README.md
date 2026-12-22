@@ -37,11 +37,11 @@ Pure Rust molecular structure perception — **ring detection, aromaticity, ster
 ```rust
 use chematic_perception::find_sssr;
 
+let mol = chematic_smiles::parse("c1ccc2ccccc2c1").expect("naphthalene");
 let rings = find_sssr(&mol);
-println!("Rings: {}", rings.ring_count());
-
+assert_eq!(rings.ring_count(), 2);
 for ring in rings.rings() {
-    println!("Ring atoms: {:?}", ring.atoms);
+    println!("Ring atoms: {ring:?}");
 }
 ```
 
@@ -50,20 +50,22 @@ for ring in rings.rings() {
 ```rust
 use chematic_perception::assign_aromaticity;
 
+let mol = chematic_smiles::parse("C1=CC=CC=C1").expect("benzene");
 let model = assign_aromaticity(&mol);
-let classifications = model.ring_classifications(&mol);
-
-for (i, ring_class) in classifications.iter().enumerate() {
-    println!("Ring {}: {:?}", i, ring_class);
+for (atoms, class, pi_electrons) in model.ring_classifications() {
+    println!("{atoms:?}: {class:?}, {pi_electrons} pi electrons");
 }
 ```
 
 ### Check for antiaromaticity (NEW)
 
 ```rust
-if model.has_antiaromaticity(&mol) {
-    let antiarom = model.antiaromatic_rings(&mol);
-    println!("Antiaromatic rings (unstable): {}", antiarom.len());
+use chematic_perception::assign_aromaticity;
+
+let mol = chematic_smiles::parse("C1=CC=C1").expect("cyclobutadiene");
+let model = assign_aromaticity(&mol);
+if model.has_antiaromaticity() {
+    println!("Antiaromatic rings: {}", model.antiaromatic_rings().len());
 }
 ```
 
@@ -72,8 +74,11 @@ if model.has_antiaromaticity(&mol) {
 ```rust
 use chematic_perception::assign_stereo_from_2d;
 
-let mol_with_stereo = assign_stereo_from_2d(&mol)?;
-// mol_with_stereo: 2D wedge/dash bonds converted to R/S
+let mol = chematic_smiles::parse("C[C@H](O)F").expect("chiral alcohol");
+// One (x, y) per atom, for example from a MOL file.
+let coords = [(0.0, 0.0), (1.0, 0.0), (1.5, 0.9), (1.5, -0.9)];
+let stereo = assign_stereo_from_2d(&mol, &coords);
+println!("{} stereocentres assigned", stereo.assignments.len());
 ```
 
 ## Algorithms

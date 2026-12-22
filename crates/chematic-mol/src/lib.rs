@@ -665,3 +665,8 @@ pub use pubchem_xml::{
 
 #[cfg(test)]
 mod format_boundary_tests;
+
+/// Compiles the Rust examples in this crate's README as doctests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

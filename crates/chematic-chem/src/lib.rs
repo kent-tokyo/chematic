@@ -251,3 +251,8 @@ pub use meso_stereo_group::{
 pub use tetrahedral_cleanup::{
     TetrahedralCleanupError, TetrahedralStereoCleanup, remove_redundant_tetrahedral_stereo,
 };
+
+/// Compiles the Rust examples in this crate's README as doctests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

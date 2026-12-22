@@ -85,6 +85,7 @@ nav:
     - 元素条件搜索 (中文): reference/element-search-zh.md
     - "RDKit Migration: Check Compatibility": reference/rdkit-migration.md
     - "RDKit Migration: Translate Code": reference/rdkit_cheatsheet.md
+    - Upgrading from older releases: reference/upgrading.md
   - Formats & Bindings:
     - Format Capability Matrix: reference/format-capabilities.md
     - Any-to-any Conversion: reference/format-conversion.md
