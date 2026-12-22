@@ -10,23 +10,36 @@ FIXTURE = (Path(__file__).resolve().parents[2] / "chematic-mol" / "tests" /
            "fixtures" / "cipvs-3d-alkene" / "VS249-orig.2d.mol")
 
 
-def test_cdxml_retains_original_wedges_when_redrawing_cannot_express_stereo():
+def _source_layout():
     source = FIXTURE.read_text(encoding="utf-8")
     mol, _, coords = chematic.from_mol_block_with_coords_3d(source)
-    xy = [[x, y] for x, y, _ in coords]
-    with pytest.raises(ValueError):
-        mol.to_mol_block_2d(xy, strict=True)
-    result = chematic.convert_format(source, "mol", "cdxml")
+    return source, mol, coords
+
+
+def _assert_on_source_layout(result, mol, coords):
     assert chematic.from_cdxml(result).smiles == mol.smiles
-    root = ElementTree.fromstring(result)
-    # This stereo carrier disappeared when an inadequate fresh layout was
-    # substituted; its original hashed wedge must survive the conversion.
-    bond = next(b for b in root.iter("b") if b.get("B") == "24" and b.get("E") == "25")
+    nodes = list(ElementTree.fromstring(result).iter("n"))
+    assert len(nodes) == len(coords)
+    for node, (x, y, _) in zip(nodes, coords):
+        ox, oy = map(float, node.get("p").split())
+        assert ox == pytest.approx(x * 9.6)
+        assert oy == pytest.approx(-y * 9.6)
+
+
+def test_cdxml_redraw_keeps_stereo_on_the_source_layout():
+    source, mol, coords = _source_layout()
+    # A narrow-end wedge now expresses every centre of VS249 on its own layout.
+    mol.to_mol_block_2d([[x, y] for x, y, _ in coords], strict=True)
+    _assert_on_source_layout(chematic.convert_format(source, "mol", "cdxml"), mol, coords)
+
+
+def test_cdxml_can_retain_the_original_wedges():
+    _, mol, coords = _source_layout()
+    result = mol.to_cdxml([[x * 9.6, -y * 9.6] for x, y, _ in coords], preserve_wedges=True)
+    _assert_on_source_layout(result, mol, coords)
+    bond = next(b for b in ElementTree.fromstring(result).iter("b")
+                if b.get("B") == "24" and b.get("E") == "25")
     assert bond.get("Display") == "WedgedHashBegin"
-    nodes = list(root.iter("n"))
-    x, y = map(float, nodes[23].get("p").split())
-    assert x == pytest.approx(coords[23][0] * 9.6)
-    assert y == pytest.approx(-coords[23][1] * 9.6)
 
 
 def test_preserving_wedges_requires_complete_finite_coordinates():
