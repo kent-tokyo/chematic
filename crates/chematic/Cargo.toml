@@ -55,6 +55,10 @@ full        = ["smiles", "perception", "mol", "depict", "fp", "chem", "smarts", 
 name = "standard_inchi"
 required-features = ["native-inchi"]
 
+[[test]]
+name = "downstream_patterns"
+required-features = ["smiles", "chem", "threed", "depict", "smarts"]
+
 [package.metadata.docs.rs]
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
