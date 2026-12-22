@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- **Changes 3D coordinates.** Rust `minimize_mmff94`, `minimize_with_config`
+  with `ForceField::MMFF94` and `generate_conformer_ensemble_mmff94` (also
+  Python `conformer_ensemble(force_field="mmff94")`) returned stretched bonds:
+  their bond term lacked a unit conversion and missing parameters counted as
+  zero. They now run the RDKit-compatible MMFF94 field used by Python
+  `minimize_mmff94`, and are much faster. Molecules MMFF94 cannot type are
+  returned unchanged.
+
 ### Changed
 
 - **Changes InChIKeys and canonical SMILES** of molecules with a ring S+, Se,

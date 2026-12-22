@@ -299,35 +299,6 @@ mod tests {
         }
     }
 
-    // ===== Phase 2: Electrostatic Energy Integration (B5) =====
-
-    #[test]
-    fn test_electrostatic_energy_methanol() {
-        // Methanol has partial charges due to O-H polarity
-        let mol = parse("CO").unwrap();
-        let c = generate_coords(&mol);
-        let mmff94_types = assign_mmff94_types(&mol).unwrap();
-
-        // Electrostatic energy should be calculable
-        let elec_e = electrostatic_energy_mmff94(&mol, &c, &mmff94_types);
-        assert!(elec_e.is_ok());
-        assert!(elec_e.unwrap().is_finite());
-    }
-
-    #[test]
-    fn test_electrostatic_energy_carboxylic_acid() {
-        // Carboxylic acids have significant charge separation
-        let mol = parse("CC(=O)O").unwrap();
-        let c = generate_coords(&mol);
-        let mmff94_types = assign_mmff94_types(&mol).unwrap();
-
-        let elec_e = electrostatic_energy_mmff94(&mol, &c, &mmff94_types);
-        assert!(elec_e.is_ok());
-        let energy = elec_e.unwrap();
-        assert!(energy.is_finite());
-        // Carboxylic acids with negative oxygen should have non-zero electrostatic energy
-    }
-
     #[test]
     fn test_mmff94_with_electrostatic_ethane() {
         // Ethane is non-polar, so electrostatic should be small
@@ -386,30 +357,6 @@ mod tests {
             let p = result.get(AtomIdx(i as u32));
             assert!(p.x.is_finite() && p.y.is_finite() && p.z.is_finite());
         }
-    }
-
-    #[test]
-    fn test_total_energy_mmff94_includes_electrostatic() {
-        // Verify that total_energy_mmff94 includes electrostatic component
-        let mol = parse("CCN").unwrap(); // Has C-N polarity
-        let c = generate_coords(&mol);
-        let mmff94_types = assign_mmff94_types(&mol).unwrap();
-
-        let total_e = total_energy_mmff94(&mol, &c, &mmff94_types);
-        let bond_e = bond_energy_mmff94(&mol, &c, &mmff94_types);
-        let angle_e = angle_energy_mmff94(&mol, &c, &mmff94_types);
-        let vdw_e = vdw_energy_mmff94(&mol, &c, &mmff94_types);
-
-        // Total should include bond + angle + vdw + electrostatic
-        let electrostatic_e = electrostatic_energy_mmff94(&mol, &c, &mmff94_types).unwrap_or(0.0);
-        let expected = bond_e + angle_e + vdw_e + electrostatic_e;
-
-        assert!(
-            (total_e - expected).abs() < 1e-6,
-            "total energy mismatch: got {}, expected {}",
-            total_e,
-            expected
-        );
     }
 }
 
@@ -693,30 +640,41 @@ mod policy_bridge_tests {
     }
 
     #[test]
-    fn old_minimize_mmff94_reproduces_mechanism3_blowup_at_this_level() {
-        // Confirm the bug reproduces starting from THIS crate's own
-        // dg::generate_coords geometry, at the minimize.rs entry point
-        // directly (`minimize_mmff94`) — not assuming the RFC's Python-path
-        // 24.3 Å number (which goes through etkdg.rs's torsion/constraint
-        // stages too) transfers unchanged to this narrower entry point.
+    fn minimize_mmff94_keeps_every_halogen_bond() {
+        // The former private energy function dropped unit conversion and
+        // missing parameters, and pushed these C-X bonds past 5 Å.
         let mol = chfclbr_mol();
-        assert_eq!(mol.atom_count(), 4, "C, F, Cl, Br heavy atoms only");
         let coords = generate_coords(&mol);
-        let before = worst_bond(&mol, &coords);
-
         let result = minimize_mmff94(&mol, coords);
         let after = worst_bond(&mol, &result);
+        assert!(after < 2.2, "C-X bond too long: {after:.2} Å");
+    }
 
-        // The old path's bond+angle energy silently zeroes for F-C-Cl,
-        // F-C-Br, Cl-C-Br (mmff94_bond_params has no halogen-halogen-via-C
-        // angle entries), leaving only VdW repulsion to act on the 3 C-X
-        // bonds — they should blow out well past any real covalent bond.
-        assert!(
-            after > 5.0,
-            "expected the old MMFF94 path to blow up C-X bonds on this molecule \
-             (before={before:.2} Å, after={after:.2} Å) — if this no longer reproduces, \
-             the mechanism-3 'before' baseline this PR cites is stale and must be re-measured"
-        );
+    #[test]
+    fn minimize_mmff94_gives_no_bond_violations_with_explicit_hydrogens() {
+        for smiles in [
+            "CCO",
+            "CC(=O)Oc1ccccc1C(=O)O",
+            "Cn1cnc2c1c(=O)n(C)c(=O)n2C",
+            "CC(O)C(=O)O",
+        ] {
+            let mol = chematic_chem::add_hydrogens(&parse(smiles).unwrap());
+            let result = minimize_mmff94(&mol, generate_coords(&mol));
+            let report = crate::check_geometry(
+                &mol,
+                &result,
+                &crate::GeometryCheckConfig {
+                    bond_relative_tolerance: 0.2,
+                    nonbonded_min_distance: 1.2,
+                },
+            )
+            .unwrap();
+            assert!(
+                report.bond_violations.is_empty(),
+                "{smiles}: {:?}",
+                report.bond_violations
+            );
+        }
     }
 
     #[test]

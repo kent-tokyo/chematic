@@ -11,8 +11,8 @@
 //! (58 entries) so this can run without Python at all.
 //!
 //! For each molecule this reports:
-//! - old path: `minimize_mmff94` (existing, crippled, silently-zeroing energy
-//!   function) worst-bond-length after minimization, starting from
+//! - old path: `minimize_mmff94` (RDKit-compatible field;
+//!   unchanged input if untyped) worst-bond-length after minimization, from
 //!   `dg::generate_coords`.
 //! - new path: `ForceFieldPolicy::Mmff94BondAngleStrict` coverage (bond/angle/
 //!   torsion/oop missing counts, cited by atom element pairs) and, via
