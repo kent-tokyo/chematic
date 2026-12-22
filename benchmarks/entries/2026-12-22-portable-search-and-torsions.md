@@ -1,0 +1,1 @@
+| [Portable 10M search and torsions](../2026-12-22-portable-search-and-torsions.md) | exact hits at 1M/10M; 10M index 1.64 GB, first answer 6.6 s, RSS 3.37 GiB; 0 torsion differences on 1,000 molecules |
