@@ -70,6 +70,7 @@ fn register_interchange_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         roundtrip_mol2_record,
         roundtrip_sdf_source,
         single_sdf_mol_block,
+        _single_sdf_record,
         project_mol2_to_cjson,
         project_cjson_to_cml,
         project_cml_to_cjson,

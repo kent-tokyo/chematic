@@ -13,7 +13,6 @@
 
 use crate::find_sssr;
 use chematic_core::{AtomIdx, BondIdx, BondOrder, Chirality, Element, Molecule};
-use std::collections::{HashSet, VecDeque};
 use std::fmt;
 
 // ---------------------------------------------------------------------------
@@ -191,13 +190,14 @@ fn substituent_signatures_with_budget<const BOUNDED: bool, const KEEP_DEPTH: boo
         .iter()
         .map(|&start| {
             let mut layers = Vec::new();
-            let mut queue = VecDeque::from([(start, center, 1usize, {
-                let mut visited = HashSet::new();
-                visited.insert(center);
-                visited.insert(start);
-                visited
-            })]);
-            while let Some((node, parent, depth, visited)) = queue.pop_front() {
+            // Path tree: (atom, index of the parent entry). Membership walks at
+            // most 12 ancestors instead of cloning a set per path.
+            let mut queue: Vec<(AtomIdx, AtomIdx, usize, usize)> =
+                vec![(start, center, 1usize, usize::MAX)];
+            let mut head = 0;
+            while let Some(&(node, parent, depth, up)) = queue.get(head) {
+                let here = head;
+                head += 1;
                 if BOUNDED {
                     remaining = remaining.checked_sub(1)?;
                 }
@@ -231,9 +231,14 @@ fn substituent_signatures_with_budget<const BOUNDED: bool, const KEEP_DEPTH: boo
                     if KEEP_DEPTH && ordinary_terminal_hydrogen(mol, next, bond) {
                         continue;
                     }
-                    let mut child_visited = visited.clone();
-                    if child_visited.insert(next) {
-                        queue.push_back((next, node, depth + 1, child_visited));
+                    let mut at = up;
+                    let mut on_path = next == node;
+                    while !on_path && at != usize::MAX {
+                        on_path = queue[at].0 == next;
+                        at = queue[at].3;
+                    }
+                    if !on_path {
+                        queue.push((next, node, depth + 1, here));
                     } else {
                         layers.push((
                             if KEEP_DEPTH { (depth + 1) as u8 } else { 0 },

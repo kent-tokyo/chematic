@@ -1,6 +1,6 @@
 use chematic_mol::{
     MolParseError, SdfSourceLimits, roundtrip_sdf_source, roundtrip_sdf_source_with_limits,
-    single_sdf_mol_block, validate_sdf_source_with_limits,
+    single_sdf_mol_block, single_sdf_record, validate_sdf_source_with_limits,
 };
 use serde_json::Value;
 const PACKET: &str = include_str!("../../../validation/sdf_source_document/cases.json");
@@ -31,6 +31,15 @@ fn every_record_and_source_byte_survive_in_all_layouts() {
                 let block = single_sdf_mol_block(&input).unwrap();
                 assert!(block.ends_with("M  END\n") || block.ends_with("M  END\r\n"));
                 assert!(!block.contains("<NOTE>"));
+                let (same, molecule) = single_sdf_record(&input).unwrap();
+                assert_eq!(same, block);
+                if let Some(molecule) = molecule {
+                    let (parsed, _) = chematic_mol::parse_mol(block).unwrap();
+                    assert_eq!(
+                        chematic_smiles::canonical_smiles(&molecule),
+                        chematic_smiles::canonical_smiles(&parsed)
+                    );
+                }
             } else {
                 assert!(single_sdf_mol_block(&input).is_err());
             }
@@ -115,4 +124,13 @@ fn zero_atom_records_are_not_empty_records() {
     let mut limits = SdfSourceLimits::default();
     limits.sdf.max_records = 1;
     assert!(roundtrip_sdf_source_with_limits(&format!("{input}{input}"), &limits).is_err());
+}
+
+#[test]
+fn single_sdf_record_hands_back_only_a_v2000_molecule() {
+    let v3000 = "v3000\n\n\n  0  0  0  0  0  0  0  0  0  0999 V3000\nM  V30 BEGIN CTAB\nM  V30 COUNTS 1 0 0 0 0\nM  V30 BEGIN ATOM\nM  V30 1 C 0 0 0 0\nM  V30 END ATOM\nM  V30 END CTAB\nM  END\n$$$$\n";
+    assert!(single_sdf_record(v3000).unwrap().1.is_none());
+    let v2000 = "one\n\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0\nM  END\n";
+    assert_eq!(single_sdf_record(v2000).unwrap().1.unwrap().atom_count(), 1);
+    assert!(single_sdf_record(&format!("{v2000}$$$$\n{v2000}")).is_err());
 }

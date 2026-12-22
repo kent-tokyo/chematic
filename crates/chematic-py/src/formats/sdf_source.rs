@@ -23,3 +23,21 @@ pub(super) fn single_sdf_mol_block(
         .map(str::to_owned)
         .map_err(|error| PyValueError::new_err(error.to_string()))
 }
+
+/// [`single_sdf_mol_block`] plus the V2000 molecule its validation parsed, so
+/// `convert_format` does not parse the same CTAB twice.
+#[pyfunction]
+pub(super) fn _single_sdf_record(
+    #[pyo3(from_py_with = serialized_text)] text: &str,
+) -> PyResult<(String, Option<Mol>)> {
+    chematic_mol::single_sdf_record(text)
+        .map(|(block, mol)| {
+            let mol = mol.map(|mol| Mol {
+                num_rings_cache: Default::default(),
+                inner: std::sync::Arc::new(mol),
+                props: Default::default(),
+            });
+            (block.to_owned(), mol)
+        })
+        .map_err(|error| PyValueError::new_err(error.to_string()))
+}

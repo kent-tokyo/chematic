@@ -322,8 +322,9 @@ def convert_format(text, input_format, output_format, /, *, coords=None,
         if coords is not None or charges is not None or name != "LIG" or comment:
             raise ValueError("SDF source-preserving conversion does not accept overrides")
         return roundtrip_sdf_source(text)
+    parsed = None
     if source in {"mol", "sdf"}:
-        text = single_sdf_mol_block(text)
+        text, parsed = _single_sdf_record(text)
         source = "mol_v3000" if text.split("\n", 4)[3].rstrip().endswith("V3000") else "mol"
     if source == target == "cml":
         if coords is not None or charges is not None or name != "LIG" or comment:
@@ -371,7 +372,7 @@ def convert_format(text, input_format, output_format, /, *, coords=None,
             if coords is None:
                 coords = parsed_coords
         else:
-            mol = from_mol_block(text)
+            mol = parsed if parsed is not None else from_mol_block(text)
     elif source == "mol_v3000":
         mol, _, parsed_coords = from_mol_v3000_with_coords_3d(text)
         if coords is None:
