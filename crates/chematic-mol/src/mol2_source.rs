@@ -7,7 +7,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use chematic_core::{Atom, AtomIdx, BondOrder, Element, Molecule, MoleculeBuilder};
+use chematic_core::{Atom, AtomIdx, BondOrder, Molecule, MoleculeBuilder};
 
 /// Source atom metadata, aligned with the record's molecule and coordinates.
 /// Partial charge is deliberately separate from [`Atom::charge`].
@@ -325,7 +325,7 @@ struct AtomLine<'a> {
     name: &'a str,
     position: (f64, f64, f64),
     atom_type: &'a str,
-    element: Element,
+    atom: Atom,
     substructure_id: Option<u32>,
     substructure_name: Option<&'a str>,
     partial_charge: Option<f64>,
@@ -411,17 +411,18 @@ fn parse_atom_line<'a>(
         })
         .transpose()?;
 
-    let element = Element::from_symbol(&sym).ok_or_else(|| Mol2Error::UnknownElement {
-        symbol: sym.clone(),
-        line: *lineno,
-    })?;
+    let atom =
+        crate::mol2_tripos::atom_for_symbol(&sym).ok_or_else(|| Mol2Error::UnknownElement {
+            symbol: sym.clone(),
+            line: *lineno,
+        })?;
 
     Ok(AtomLine {
         atom_id,
         name: parts[1],
         position: (x, y, z),
         atom_type: atom_type_raw,
-        element,
+        atom,
         substructure_id,
         substructure_name: parts.get(7).copied(),
         partial_charge,
@@ -623,7 +624,7 @@ fn parse_mol2_impl(
         let parsed = parse_atom_line(lineno, line, &atom_id_map)?;
         let (atom_id, atom_type_raw) = (parsed.atom_id, parsed.atom_type);
 
-        let mut atom = Atom::new(parsed.element);
+        let mut atom = parsed.atom;
         // An electrostatic partial charge is not a formal charge. The N.4
         // atom type explicitly identifies positively charged nitrogen.
         atom.charge = formal_charges
@@ -703,7 +704,7 @@ pub fn write_mol2_source(mol: &Molecule, coords: &[(f64, f64, f64)]) -> String {
     out.push_str("@<TRIPOS>ATOM\n");
     for (idx, atom) in mol.atoms() {
         let i = idx.0 + 1; // 1-based
-        let sym = atom.element.symbol();
+        let sym = crate::mol2_tripos::atom_symbol(atom);
         let (x, y, z) = coords
             .get(idx.0 as usize)
             .copied()

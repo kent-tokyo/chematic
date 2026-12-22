@@ -159,6 +159,26 @@ fn species_and_counts<'a>(
     }
 }
 
+/// Refuse lattice vectors that span no volume: they give no fractional
+/// coordinates, and the cell angles come out as NaN.
+fn check_cell(c: &Cell) -> Result<(), String> {
+    let cross = |a: [f64; 3], b: [f64; 3]| {
+        [
+            a[1] * b[2] - a[2] * b[1],
+            a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0],
+        ]
+    };
+    let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let volume = dot(c[0], cross(c[1], c[2])).abs();
+    let lengths: f64 = c.iter().map(|&v| dot(v, v).sqrt()).product();
+    // The negated test also refuses NaN and overflow.
+    if !(volume.is_finite() && volume > lengths * 1e-8) {
+        return Err("VASP: the lattice vectors are linearly dependent".into());
+    }
+    Ok(())
+}
+
 fn read_vasp(text: &str) -> Result<HubStructure, String> {
     let lines: Vec<&str> = text.lines().collect();
     let line = |i: usize| -> Result<&str, String> {
@@ -175,6 +195,7 @@ fn read_vasp(text: &str) -> Result<HubStructure, String> {
     }
     let scale = scale_factors(line(1)?, &raw)?;
     let cell: Cell = raw.map(|r| [0, 1, 2].map(|j| r[j] * scale[j]));
+    check_cell(&cell)?;
     // VASP 5 puts symbols before the counts (wrapped over several lines
     // for many species groups); VASP 4 has counts only.
     let (names, counts, mut i) = species_and_counts(&line)?;

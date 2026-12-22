@@ -36,7 +36,10 @@ fn dummy_atoms_survive() {
 }
 
 #[test]
-fn formats_without_a_dummy_atom_refuse_it() {
+fn formats_without_a_dummy_atom_refuse_it_and_mol2_writes_du() {
+    // Aromatic rings read back from MOL2 with bracketed atoms, so only the
+    // chain is compared as a string.
+    keeps("*CC", &["mol2"]);
     for format in ["ct", "cof", "cif", "xed", "cac", "mna", "mpd", "paint"] {
         let error = hub_convert("*CC", "smi", format, &HubOptions::default()).unwrap_err();
         assert!(error.to_string().contains("dummy"), "{format}: {error}");
@@ -75,4 +78,21 @@ fn ket_r_group_labels_are_dummy_atoms() {
         "bonds":[{"type":1,"atoms":[0,1]}]}"#;
     let smiles = hub_convert(ket, "ket", "smi", &HubOptions::default()).unwrap();
     assert!(smiles.contains('*'), "{smiles}");
+}
+
+#[test]
+fn mol2_writers_and_readers_use_the_sybyl_dummy_type() {
+    let mol = chematic_smiles::parse("*CC").unwrap();
+    let want = chematic_smiles::canonical_smiles(&mol);
+    let coords = [(0.0, 0.0, 0.0), (1.5, 0.0, 0.0), (2.0, 1.4, 0.0)];
+    for written in [
+        chematic_mol::write_mol2(&mol, &coords),
+        chematic_mol::mol2_source::write_mol2_source(&mol, &coords),
+    ] {
+        assert!(written.contains(" Du"), "{written}");
+        let (back, _) = chematic_mol::parse_mol2(&written).unwrap();
+        assert_eq!(chematic_smiles::canonical_smiles(&back), want);
+        let record = chematic_mol::mol2_source::parse_mol2_source_record(&written).unwrap();
+        assert!(record.molecule().atoms().any(|(_, a)| a.wildcard));
+    }
 }

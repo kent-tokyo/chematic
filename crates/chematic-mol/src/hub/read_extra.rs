@@ -4,7 +4,7 @@
 
 use chematic_core::{BondOrder, Element};
 
-use super::graph::arrays;
+use super::graph::{arrays, graph_by_parts};
 use super::read::{coordinate_structure, element_from_label, select};
 use super::read_more::with_graph;
 use super::{HubOptions, HubStructure};
@@ -24,7 +24,7 @@ pub(super) fn read(
         "mdff" => mdff(text),
         "orcainp" => orca_input(text),
         "dalmol" => dalton(text),
-        "ins" => shelx(text),
+        "ins" => shelx(text, o),
         // Open Babel writes `atoms.aids` where PubChem has `atoms.aid`.
         "pcjson" => pubchem_json(text)
             .or_else(|e| pubchem_json(&text.replace("\"aids\"", "\"aid\"")).map_err(|_| e)),
@@ -200,12 +200,25 @@ fn dalton(text: &str) -> Result<Vec<HubStructure>, String> {
     Ok(vec![s])
 }
 
-fn shelx(text: &str) -> Result<Vec<HubStructure>, String> {
+fn shelx(text: &str, options: &HubOptions) -> Result<Vec<HubStructure>, String> {
     let d = crate::parse_shelx(text).map_err(err)?;
     let g = d.geometry().map_err(err)?;
     let mut s = HubStructure::from_atoms(&g.elements, g.positions, d.title.unwrap_or_default());
     s.cell = Some(g.lattice);
+    let parts: Vec<i32> = d.atoms.iter().map(|a| a.part).collect();
+    if options.perceive_bonds && has_alternative_parts(&parts) {
+        s.molecule = Some(graph_by_parts(&s, &parts, options.bond_tolerance));
+    }
     Ok(vec![s])
+}
+
+/// Whether two atoms lie in different non-zero `PART`s, which are
+/// alternative positions of one group and never bonded to each other.
+fn has_alternative_parts(parts: &[i32]) -> bool {
+    let mut nonzero = parts.iter().filter(|&&p| p != 0);
+    nonzero
+        .next()
+        .is_some_and(|first| nonzero.any(|p| p != first))
 }
 
 fn pubchem(c: &crate::PubchemCompound) -> Result<HubStructure, String> {

@@ -135,7 +135,24 @@ pub fn num_ester_bonds(mol: &Molecule) -> usize {
 /// As RDKit's `CalcMolFormula`: a net charge is appended (`"C2H3O2-"`,
 /// `"O4S-2"`, `"H4N+"`) and dummy atoms are written as `*`.
 pub fn calc_mol_formula(mol: &Molecule) -> String {
+    if has_pentavalent_nitrogen_chain(mol) {
+        return calc_mol_formula_impl(mol);
+    }
     chematic_smiles::with_rdkit_model_molecule(mol, calc_mol_formula_impl)
+}
+
+/// A neutral N drawn with both a triple and a double bond (`N#N=O`). RDKit's
+/// cleanup of that drawing, which the model ports, adds a hydrogen and a
+/// charge, so the formula no longer matches the mass: count the graph itself.
+pub(crate) fn has_pentavalent_nitrogen_chain(mol: &Molecule) -> bool {
+    mol.atoms().any(|(idx, atom)| {
+        let has = |order| mol.neighbors(idx).any(|(_, b)| mol.bond(b).order == order);
+        atom.element == Element::N
+            && !atom.wildcard
+            && atom.charge == 0
+            && has(BondOrder::Triple)
+            && has(BondOrder::Double)
+    })
 }
 
 fn calc_mol_formula_impl(mol: &Molecule) -> String {
