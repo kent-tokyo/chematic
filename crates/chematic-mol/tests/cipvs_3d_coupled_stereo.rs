@@ -157,3 +157,44 @@ fn unresolved_cage_candidates_do_not_gain_false_stereo() {
         "N1(C)C(C=CN=C1NC5=NNC(=C5)[C@H]4CC[C@H](C4)OC(=O)NC23CC(C3)C2)=O"
     );
 }
+
+// Spiro (VS291) and ring-fusion (VS289) centres that RDKit does not list as
+// potential stereocentres but that have a true R or S label.
+#[test]
+fn ring_only_3d_centres_follow_geometry_in_every_layout() {
+    for (name, tag) in [
+        ("VS289-orig", "C=3[C@@]2([H])"),
+        ("VS289-perm", "C=3[C@@]2([H])"),
+        ("VS289-orig-v3000", "C=3[C@@]2([H])"),
+        ("VS289-mirror", "C=3[C@]2([H])"),
+        ("VS291-orig", "O[C@@]2("),
+        ("VS291-perm", "O[C@@]2("),
+        ("VS291-orig-v3000", "O[C@@]2("),
+        ("VS291-mirror", "O[C@]2("),
+    ] {
+        let input = std::fs::read_to_string(format!("{DIR}{name}.mol")).unwrap();
+        let (mol, _) = if name.ends_with("-v3000") {
+            parse_mol_v3000(&input).unwrap()
+        } else {
+            parse_mol(&input).unwrap()
+        };
+        let output = canonical_smiles(&mol);
+        assert!(output.contains(tag), "{name}: {output}");
+        assert_eq!(
+            output.matches('@').count(),
+            tag.matches('@').count(),
+            "{name}: {output}"
+        );
+    }
+}
+
+#[test]
+fn symmetric_spiro_and_cage_3d_does_not_gain_stereo() {
+    // spiro[4.4]nonane, adamantane, cubane, a propellane, spiro[5.5]undecane
+    for index in 0..5 {
+        let input = std::fs::read_to_string(format!("{DIR}ring-symmetric-{index}.mol")).unwrap();
+        let (mol, _) = parse_mol(&input).unwrap();
+        let output = canonical_smiles(&mol);
+        assert!(!output.contains('@'), "ring-symmetric-{index}: {output}");
+    }
+}

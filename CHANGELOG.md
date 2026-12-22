@@ -16,6 +16,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   SMILES, depiction and 3D now read the tag as RDKit does. Charge-separated
   sulfoxides (`[S+][O-]`) are unchanged.
 
+### Fixed
+
+- Reading a 3D MOL/SDF file now assigns stereo at spiro and ring-fusion centres
+  that have a true R or S label but that RDKit does not list as potential
+  stereocentres. Such molecules gain `@`/`@@` in their SMILES.
+
 ### Performance
 
 - Reading a 3D MOL/SDF file is back to 1.3.10 speed (it was 12-15% slower in

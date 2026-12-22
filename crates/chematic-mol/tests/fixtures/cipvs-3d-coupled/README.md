@@ -49,3 +49,11 @@ this check does not claim the writer suppresses all such marks.
 referee classified its baseline and candidate outputs as correct. It exercises
 unresolved provisional cage centres in a molecule with other real stereo;
 its input corpus was available during development and is not a holdout.
+
+`VS289-*` (ring fusion) and `VS291-*` (spiro) are centres that RDKit does not
+list as potential stereocentres. `orig` is the suite record; `perm`,
+`orig-v3000` and `mirror` (z negated) were written from it with RDKit 2026.09.3.
+
+`ring-symmetric-0` through `ring-symmetric-4` (spiro[4.4]nonane, adamantane,
+cubane, a propellane, spiro[5.5]undecane) were generated with RDKit 2026.09.3,
+explicit hydrogens and embedding seed 11. They must gain no stereo.

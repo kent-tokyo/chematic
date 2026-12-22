@@ -37,33 +37,46 @@ fn duplicate_terminal_ligands(mol: &Molecule, center: AtomIdx) -> bool {
 
 /// Keep only potential tetrahedral centres resolved by the accurate CIP engine.
 /// Failure or an unresolved comparison never authorizes a geometry assignment.
+///
+/// RDKit does not list every spiro or ring-fusion centre as potential, so an
+/// atom with three or more ring bonds is also considered. Such an atom is kept
+/// only for a true R or S label: a lower-case r or s depends on other centres
+/// and is not enough on its own.
 fn resolved_potential_centers(mol: &Molecule, wanted: &[AtomIdx]) -> Option<Vec<usize>> {
-    let potential: Vec<_> = chematic_smiles::rdkit_potential_tetrahedral_indices(mol)
-        .ok()?
-        .into_iter()
-        .filter(|&index| wanted.iter().any(|idx| idx.0 as usize == index))
+    use chematic_core::CipCode;
+    let potential = chematic_smiles::rdkit_potential_tetrahedral_indices(mol).ok()?;
+    let ring_flags = chematic_perception::ring_bond_flags(mol);
+    let candidates: Vec<(usize, bool)> = wanted
+        .iter()
+        .filter_map(|&idx| {
+            let listed = potential.contains(&(idx.0 as usize));
+            let ring_bonds = mol
+                .neighbors(idx)
+                .filter(|(_, bond)| ring_flags[bond.0 as usize])
+                .count();
+            (listed || ring_bonds >= 3).then_some((idx.0 as usize, listed))
+        })
         .collect();
-    if potential.is_empty() {
+    if candidates.is_empty() {
         return Some(Vec::new());
     }
     let labels =
         chematic_chem::cip::assign_cip_with_mode(mol, chematic_chem::cip::CipMode::Accurate)
             .ok()?;
     Some(
-        potential
+        candidates
             .into_iter()
-            .filter(|&index| {
+            .filter(|&(index, listed)| {
                 labels.assignments.iter().any(|&(atom, code)| {
                     atom.0 as usize == index
-                        && matches!(
-                            code,
-                            chematic_core::CipCode::R
-                                | chematic_core::CipCode::S
-                                | chematic_core::CipCode::LowerR
-                                | chematic_core::CipCode::LowerS
-                        )
+                        && match code {
+                            CipCode::R | CipCode::S => true,
+                            CipCode::LowerR | CipCode::LowerS => listed,
+                            _ => false,
+                        }
                 })
             })
+            .map(|(index, _)| index)
             .collect(),
     )
 }
