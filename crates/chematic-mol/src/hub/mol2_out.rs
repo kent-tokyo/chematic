@@ -147,6 +147,9 @@ fn sulfur_type(m: &Molecule, a: AtomIdx) -> &'static str {
 /// The SYBYL atom type of atom `a`.
 pub(super) fn sybyl_type(m: &Molecule, a: AtomIdx) -> String {
     let atom = m.atom(a);
+    if atom.wildcard {
+        return "Du".to_string();
+    }
     let e = atom.element;
     let t = match e {
         Element::C => carbon_type(m, a),
@@ -274,7 +277,7 @@ pub(super) fn write(s: &HubStructure, o: &HubOptions) -> Result<String, String> 
             .atoms()
             .map(|(idx, atom)| Mol2AtomRecord {
                 atom_id: idx.0 + 1,
-                atom_name: format!("{}{}", atom.element.symbol(), idx.0 + 1),
+                atom_name: format!("{}{}", crate::mol2_tripos::atom_symbol(atom), idx.0 + 1),
                 atom_type: types[idx.0 as usize].clone(),
                 subst_id: Some(1),
                 subst_name: Some("UNL1".into()),

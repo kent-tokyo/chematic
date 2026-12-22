@@ -460,7 +460,7 @@ fn report_lists_label_free_and_unexpanded_nodes() {
             "unexpanded_abbreviation"
         ]
     );
-    assert_eq!(canonical(&parsed.molecules[0].0), "CCC");
+    assert_eq!(canonical(&parsed.molecules[0].0), "[*]CC");
 }
 
 #[test]

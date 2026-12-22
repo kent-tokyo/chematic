@@ -39,8 +39,38 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Conversions no longer turn a dummy atom (`*`) into carbon. CJSON, CML, MRV
+  and KET write and read it; CT, COF, CIF, InChI and other formats with no
+  dummy notation return an error, as does standard InChI generation. MRV now
+  reads a plain `*` atom, and KET reads `R` labels as dummy atoms. MOL2
+  writes and reads the SYBYL dummy type `Du`.
+- MRV and KET keep radicals on C, N and O, and CJSON, KET and COF write Kekulé
+  bonds where aromatic ones would lose an N-H. CJSON, COF and CT have no
+  radical field, and CT has no charge field; `convert_checked` reports these.
+- Canonical SMILES of macrocyclic quinoid rings no longer writes a `/` or `\`
+  marker that also specifies a neighbouring unspecified double bond, so the
+  string is now the same after every rewrite (RDKit issue 8780 family).
+- XYZ input: an aromatic N-oxide with a short N-O bond is read as
+  `[n+]-[O-]` (Open Babel issues 1360, 2366).
+- The molecular formula of `N#N=O` is `N2O`, matching its mass, instead of
+  `HN2O-`. RDKit reports `HN2O-` for this drawing.
+- `write_mol_with_stereo_report`, `write_mol_v3000_with_stereo_report` and the
+  Python/WASM/CLI writers built on them now write double bonds without declared
+  E/Z as "either" on caller coordinates, so `CC=CC` no longer reads back as
+  `C/C=C/C` (RDKit issues 9356 and 9586). `write_mol_with_coords` and
+  `write_mol_v3000` still write the drawing as given.
 - Standard InChI output keeps or orients allene and cyclic sulfoxide stereo
   that was previously lost or swapped (#2400, #2401).
+- A POSCAR whose lattice vectors span no volume is refused instead of giving a
+  CIF with NaN cell values, and atoms in different non-zero SHELX `PART`s are
+  no longer bonded to each other.
+- CDXML `AbnormalValence` and `Radical` now set the hydrogen count. An
+  `ElementList` node, or a `Nickname`/`Fragment` node with no nested fragment,
+  is refused instead of read as carbon; tolerant parsing keeps it as `*`.
+- CXSMILES radicals (`^n:`) and `c:`, `t:` and `ctu:` now change the molecule,
+  as RDKit reads them.
+- Wedges on a trivalent arsine, and E/Z of a P=N bond whose phosphorus also
+  has a double bond, are read from molfiles.
 - Bound phosphine ligand comparison, normalize ordinary hydrogens, and distinguish asymmetric ring arms.
 - Read wedge-defined neutral trivalent phosphorus stereo from MOL, V3000
   and CDXML when its substituents are distinguishable.

@@ -207,7 +207,8 @@ fn parse_ket_atom(value: &serde_json::Value) -> Result<KetAtom, KetError> {
         .and_then(serde_json::Value::as_i64)
         .filter(|&count| count >= 0)
         .map(|count| count as u8);
-    atom.wildcard = label == "*";
+    // `R`, `R1`, `R#` placeholders are dummy atoms too, not carbons.
+    atom.wildcard = placeholder;
     let location = value.get("location").and_then(serde_json::Value::as_array);
     let coordinate = |index| {
         location
@@ -237,6 +238,16 @@ fn ket_bond_order(value: &serde_json::Value) -> BondOrder {
         (3, _) => BondOrder::Triple,
         (4, _) => BondOrder::Aromatic,
         _ => BondOrder::Single,
+    }
+}
+
+/// Unpaired electrons for a KET `radical` code: 1 singlet and 3 triplet hold
+/// two, 2 doublet holds one.
+fn ket_radical_electrons(value: &serde_json::Value) -> u8 {
+    match value.get("radical").and_then(serde_json::Value::as_u64) {
+        Some(1 | 3) => 2,
+        Some(2) => 1,
+        _ => 0,
     }
 }
 
@@ -303,7 +314,15 @@ pub fn parse_ket_3d_with_limits(
         coords.push(parsed.coord);
     }
     add_ket_bonds(bonds, atoms.len(), &mut builder)?;
-    Ok((builder.build(), coords))
+    let mut mol = builder.build();
+    for (index, value) in atoms.iter().enumerate() {
+        let electrons = ket_radical_electrons(value);
+        if electrons > 0 {
+            let idx = chematic_core::AtomIdx(index as u32);
+            crate::mol3000::apply_radical_hydrogens(&mut mol, idx, electrons);
+        }
+    }
+    Ok((mol, coords))
 }
 
 // ─── Writer ───────────────────────────────────────────────────────────────────
@@ -320,17 +339,25 @@ pub fn write_ket(mol: &Molecule, coords: &[(f64, f64)]) -> String {
 pub fn write_ket_3d(mol: &Molecule, coords: &[(f64, f64, f64)]) -> String {
     use serde_json::{Value, json};
 
+    // Kekulé orders where type 4 would lose an aromatic atom's H (pyrrole).
+    let kekule = crate::mol2000::kekule_orders_for_writing(mol);
+
     let atoms: Vec<Value> = (0..mol.atom_count())
         .map(|i| {
             use chematic_core::AtomIdx;
             let atom = mol.atom(AtomIdx(i as u32));
             let (x, y, z) = coords.get(i).copied().unwrap_or((0.0, 0.0, 0.0));
             let mut a = json!({
-                "label": atom.element.symbol(),
+                "label": if atom.wildcard { "*" } else { atom.element.symbol() },
                 "location": [x, y, z],
             });
             if atom.charge != 0 {
                 a["charge"] = json!(atom.charge);
+            }
+            match crate::mol3000::radical_electrons(mol, AtomIdx(i as u32)) {
+                1 => a["radical"] = json!(2),
+                2 => a["radical"] = json!(3),
+                _ => {}
             }
             if let Some(iso) = atom.isotope {
                 a["isotope"] = json!(iso);
@@ -343,7 +370,11 @@ pub fn write_ket_3d(mol: &Molecule, coords: &[(f64, f64, f64)]) -> String {
         .map(|i| {
             use chematic_core::BondIdx;
             let bond = mol.bond(BondIdx(i as u32));
-            let (bond_type, stereo) = match bond.order {
+            let order = kekule
+                .as_ref()
+                .and_then(|k| k.get(&BondIdx(i as u32)).copied())
+                .unwrap_or(bond.order);
+            let (bond_type, stereo) = match order {
                 BondOrder::Single => (1u8, 0u8),
                 BondOrder::Up => (1, 1),
                 BondOrder::Down => (1, 6),

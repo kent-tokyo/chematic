@@ -554,6 +554,25 @@ fn mol2_symbol(atom_type: &str) -> String {
         .unwrap_or_default()
 }
 
+/// The element column of an atom: `Du` is the SYBYL dummy atom (`*`).
+pub(crate) fn atom_symbol(atom: &Atom) -> &'static str {
+    if atom.wildcard {
+        "Du"
+    } else {
+        atom.element.symbol()
+    }
+}
+
+/// The atom for a capitalised SYBYL element symbol.
+pub(crate) fn atom_for_symbol(symbol: &str) -> Option<Atom> {
+    if symbol == "Du" {
+        let mut dummy = Atom::new(Element::C);
+        dummy.wildcard = true;
+        return Some(dummy);
+    }
+    Element::from_symbol(symbol).map(Atom::new)
+}
+
 fn parse_mol2_atom(
     number: usize,
     line: &str,
@@ -587,11 +606,10 @@ fn parse_mol2_atom(
         return Err(invalid("coordinates must be finite".into()));
     }
     let symbol = mol2_symbol(fields[5]);
-    let element = Element::from_symbol(&symbol).ok_or(Mol2Error::UnknownElement {
+    let mut atom = atom_for_symbol(&symbol).ok_or(Mol2Error::UnknownElement {
         symbol,
         line: number,
     })?;
-    let mut atom = Atom::new(element);
     atom.charge = formal_charges
         .get(&atom_id)
         .copied()
@@ -798,8 +816,8 @@ pub fn write_mol2_with_section_order(
             .atoms()
             .map(|(idx, atom)| Mol2AtomRecord {
                 atom_id: idx.0 + 1,
-                atom_name: format!("{}{}", atom.element.symbol(), idx.0 + 1),
-                atom_type: atom.element.symbol().to_string(),
+                atom_name: format!("{}{}", atom_symbol(atom), idx.0 + 1),
+                atom_type: atom_symbol(atom).to_string(),
                 subst_id: Some(1),
                 subst_name: Some("LIG".into()),
                 partial_charge: Some(0.0),
@@ -898,10 +916,10 @@ fn write_mol2_atom(record: &Mol2Record, idx: AtomIdx, out: &mut String) {
     let atom_id = source.map_or(idx.0 + 1, |row| row.atom_id);
     let atom_name = source
         .map(|row| row.atom_name.as_str())
-        .unwrap_or_else(|| atom.element.symbol());
+        .unwrap_or_else(|| atom_symbol(atom));
     let atom_type = source
         .map(|row| row.atom_type.as_str())
-        .unwrap_or_else(|| atom.element.symbol());
+        .unwrap_or_else(|| atom_symbol(atom));
     let (x, y, z) = record
         .coords
         .get(idx.0 as usize)

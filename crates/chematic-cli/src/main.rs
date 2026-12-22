@@ -559,7 +559,7 @@ fn convert_text(text: &str, input_format: &str, output_format: &str) -> Result<S
                 "molecule exceeds maximum atom count ({MAX_SMILES_ATOMS})"
             ));
         }
-        return Ok(chematic_mol::write_mol_v3000(&mol, &metadata, &coords));
+        return Ok(chematic_mol::write_mol_v3000_with_stereo_report(&mol, &metadata, &coords).0);
     }
     let mol = match input.as_str() {
         "smiles" => chematic_smiles::parse(text).map_err(|e| e.to_string())?,

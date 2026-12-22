@@ -7,7 +7,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use chematic_core::{Atom, AtomIdx, BondOrder, Element, Molecule, MoleculeBuilder};
+use chematic_core::{Atom, AtomIdx, BondOrder, Molecule, MoleculeBuilder};
 
 /// Source atom metadata, aligned with the record's molecule and coordinates.
 /// Partial charge is deliberately separate from [`Atom::charge`].
@@ -249,11 +249,8 @@ fn validate_source_sections(
     Ok(opaque_sections)
 }
 
-fn parse_mol2_impl(
-    s: &str,
-    limits: &Mol2ParseLimits,
-    retain_source: bool,
-) -> Result<Mol2SourceRecord, Mol2Error> {
+/// Input limits, all checked before the line list is allocated.
+fn check_source_limits(s: &str, limits: &Mol2ParseLimits) -> Result<(), Mol2Error> {
     if s.len() > limits.max_input_bytes {
         return Err(Mol2Error::ResourceLimit {
             resource: "input bytes",
@@ -291,24 +288,15 @@ fn parse_mol2_impl(
             limit: limits.max_sections,
         });
     }
-    let all_lines: Vec<(usize, &str)> = s.lines().enumerate().map(|(i, l)| (i + 1, l)).collect();
-    let (formal_charges, unity_attributes) =
-        crate::mol2_tripos::parse_unity_formal_charges(&all_lines)?;
-    let unity_has_opaque = unity_attributes.iter().any(|group| {
-        group
-            .attributes
-            .iter()
-            .any(|(name, _)| !name.eq_ignore_ascii_case("charge"))
-    });
+    Ok(())
+}
 
-    let opaque_sections = validate_source_sections(&all_lines, retain_source, unity_has_opaque)?;
-
-    // -- ATOM section ----------------------------------------------------------
-    let atom_lines = section_lines(&all_lines, "ATOM");
-    if atom_lines.is_empty() {
-        return Err(Mol2Error::MissingSection("ATOM".into()));
-    }
-
+/// Check the atom count of the `MOLECULE` header. Returns the index of the
+/// counts line and the declared bond count.
+fn check_counts_header(
+    all_lines: &[(usize, &str)],
+    atom_count: usize,
+) -> Result<(usize, Option<usize>), Mol2Error> {
     let header_index = all_lines
         .iter()
         .position(|(_, text)| text.trim().eq_ignore_ascii_case("@<TRIPOS>MOLECULE"))
@@ -320,139 +308,225 @@ fn parse_mol2_impl(
         .unwrap_or_default();
     let declared_atoms = counts.first().and_then(|value| value.parse::<usize>().ok());
     let declared_bonds = counts.get(1).and_then(|value| value.parse::<usize>().ok());
-    if declared_atoms != Some(atom_lines.len()) {
+    if declared_atoms != Some(atom_count) {
         return Err(Mol2Error::InvalidAtomLine {
             line: counts_line + 1,
             detail: format!(
                 "invalid or mismatched atom count; found {} atom records",
-                atom_lines.len()
+                atom_count
             ),
         });
     }
+    Ok((counts_line, declared_bonds))
+}
 
-    let mut builder = MoleculeBuilder::new();
-    let mut coords: Vec<(f64, f64, f64)> = Vec::new();
-    // Map from MOL2 1-based atom_id → builder AtomIdx.
-    let mut atom_id_map: HashMap<u32, AtomIdx> = HashMap::new();
-    let mut atoms = Vec::new();
-    let mut co2_oxygen = Vec::with_capacity(atom_lines.len());
-    let mut bonds = Vec::new();
+struct AtomLine<'a> {
+    atom_id: u32,
+    name: &'a str,
+    position: (f64, f64, f64),
+    atom_type: &'a str,
+    atom: Atom,
+    substructure_id: Option<u32>,
+    substructure_name: Option<&'a str>,
+    partial_charge: Option<f64>,
+}
 
-    if atom_lines.len() > limits.max_atoms {
-        return Err(Mol2Error::ResourceLimit {
-            resource: "atom records",
-            actual: atom_lines.len(),
-            limit: limits.max_atoms,
+fn parse_atom_line<'a>(
+    lineno: &usize,
+    line: &'a str,
+    atom_id_map: &HashMap<u32, AtomIdx>,
+) -> Result<AtomLine<'a>, Mol2Error> {
+    // MOL2 ATOM line format (space-separated):
+    // atom_id  atom_name  x  y  z  atom_type  [subst_id  subst_name  charge]
+    let parts: Vec<&str> = line.split_whitespace().collect();
+    if parts.len() < 6 {
+        return Err(Mol2Error::InvalidAtomLine {
+            line: *lineno,
+            detail: format!("expected at least 6 fields, got {}", parts.len()),
         });
     }
 
-    for (lineno, line) in &atom_lines {
-        // MOL2 ATOM line format (space-separated):
-        // atom_id  atom_name  x  y  z  atom_type  [subst_id  subst_name  charge]
-        let parts: Vec<&str> = line.split_whitespace().collect();
-        if parts.len() < 6 {
-            return Err(Mol2Error::InvalidAtomLine {
-                line: *lineno,
-                detail: format!("expected at least 6 fields, got {}", parts.len()),
-            });
+    let atom_id: u32 = parts[0].parse().map_err(|_| Mol2Error::InvalidAtomLine {
+        line: *lineno,
+        detail: format!("cannot parse atom_id from '{}'", parts[0]),
+    })?;
+    if atom_id == 0 || atom_id_map.contains_key(&atom_id) {
+        return Err(Mol2Error::InvalidAtomLine {
+            line: *lineno,
+            detail: format!("atom_id {atom_id} must be positive and unique"),
+        });
+    }
+
+    let x: f64 = parts[2].parse().map_err(|_| Mol2Error::InvalidAtomLine {
+        line: *lineno,
+        detail: format!("cannot parse x from '{}'", parts[2]),
+    })?;
+    let y: f64 = parts[3].parse().map_err(|_| Mol2Error::InvalidAtomLine {
+        line: *lineno,
+        detail: format!("cannot parse y from '{}'", parts[3]),
+    })?;
+    let z: f64 = parts[4].parse().map_err(|_| Mol2Error::InvalidAtomLine {
+        line: *lineno,
+        detail: format!("cannot parse z from '{}'", parts[4]),
+    })?;
+    if !x.is_finite() || !y.is_finite() || !z.is_finite() {
+        return Err(Mol2Error::InvalidAtomLine {
+            line: *lineno,
+            detail: "coordinates must be finite".into(),
+        });
+    }
+
+    // atom_type may be "C.ar", "N.3", "O.2", etc. Strip the suffix.
+    let atom_type_raw = parts[5];
+    let sym_raw = strip_atom_type(atom_type_raw);
+    // Capitalise first letter for element lookup.
+    let sym = {
+        let mut c = sym_raw.chars();
+        match c.next() {
+            None => String::new(),
+            Some(first) => first.to_uppercase().collect::<String>() + c.as_str(),
         }
+    };
 
-        let atom_id: u32 = parts[0].parse().map_err(|_| Mol2Error::InvalidAtomLine {
-            line: *lineno,
-            detail: format!("cannot parse atom_id from '{}'", parts[0]),
-        })?;
-        if atom_id == 0 || atom_id_map.contains_key(&atom_id) {
-            return Err(Mol2Error::InvalidAtomLine {
-                line: *lineno,
-                detail: format!("atom_id {atom_id} must be positive and unique"),
-            });
-        }
-
-        let x: f64 = parts[2].parse().map_err(|_| Mol2Error::InvalidAtomLine {
-            line: *lineno,
-            detail: format!("cannot parse x from '{}'", parts[2]),
-        })?;
-        let y: f64 = parts[3].parse().map_err(|_| Mol2Error::InvalidAtomLine {
-            line: *lineno,
-            detail: format!("cannot parse y from '{}'", parts[3]),
-        })?;
-        let z: f64 = parts[4].parse().map_err(|_| Mol2Error::InvalidAtomLine {
-            line: *lineno,
-            detail: format!("cannot parse z from '{}'", parts[4]),
-        })?;
-        if !x.is_finite() || !y.is_finite() || !z.is_finite() {
-            return Err(Mol2Error::InvalidAtomLine {
-                line: *lineno,
-                detail: "coordinates must be finite".into(),
-            });
-        }
-
-        // atom_type may be "C.ar", "N.3", "O.2", etc. Strip the suffix.
-        let atom_type_raw = parts[5];
-        let sym_raw = strip_atom_type(atom_type_raw);
-        // Capitalise first letter for element lookup.
-        let sym = {
-            let mut c = sym_raw.chars();
-            match c.next() {
-                None => String::new(),
-                Some(first) => first.to_uppercase().collect::<String>() + c.as_str(),
-            }
-        };
-
-        // Optional partial charge (field 9, 0-indexed as parts[8]).
-        let partial_charge = parts
-            .get(8)
-            .map(|raw| {
-                raw.parse::<f64>()
-                    .ok()
-                    .filter(|charge| charge.is_finite())
-                    .ok_or_else(|| Mol2Error::InvalidAtomLine {
-                        line: *lineno,
-                        detail: format!("partial charge '{raw}' must be a finite number"),
-                    })
-            })
-            .transpose()?;
-        let substructure_id = parts
-            .get(6)
-            .map(|raw| {
-                raw.parse::<u32>().map_err(|_| Mol2Error::InvalidAtomLine {
+    // Optional partial charge (field 9, 0-indexed as parts[8]).
+    let partial_charge = parts
+        .get(8)
+        .map(|raw| {
+            raw.parse::<f64>()
+                .ok()
+                .filter(|charge| charge.is_finite())
+                .ok_or_else(|| Mol2Error::InvalidAtomLine {
                     line: *lineno,
-                    detail: format!("invalid substructure id '{raw}'"),
+                    detail: format!("partial charge '{raw}' must be a finite number"),
                 })
+        })
+        .transpose()?;
+    let substructure_id = parts
+        .get(6)
+        .map(|raw| {
+            raw.parse::<u32>().map_err(|_| Mol2Error::InvalidAtomLine {
+                line: *lineno,
+                detail: format!("invalid substructure id '{raw}'"),
             })
-            .transpose()?;
+        })
+        .transpose()?;
 
-        let element = Element::from_symbol(&sym).ok_or_else(|| Mol2Error::UnknownElement {
+    let atom =
+        crate::mol2_tripos::atom_for_symbol(&sym).ok_or_else(|| Mol2Error::UnknownElement {
             symbol: sym.clone(),
             line: *lineno,
         })?;
 
-        let mut atom = Atom::new(element);
-        // An electrostatic partial charge is not a formal charge. The N.4
-        // atom type explicitly identifies positively charged nitrogen.
-        atom.charge = formal_charges
-            .get(&atom_id)
-            .copied()
-            .unwrap_or_else(|| i8::from(atom_type_raw == "N.4"));
+    Ok(AtomLine {
+        atom_id,
+        name: parts[1],
+        position: (x, y, z),
+        atom_type: atom_type_raw,
+        atom,
+        substructure_id,
+        substructure_name: parts.get(7).copied(),
+        partial_charge,
+    })
+}
 
-        let builder_idx = builder.add_atom(atom);
-        atom_id_map.insert(atom_id, builder_idx);
-        coords.push((x, y, z));
-        co2_oxygen.push(atom_type_raw.eq_ignore_ascii_case("O.co2"));
-        if retain_source {
-            atoms.push(Mol2SourceAtomRecord {
-                source_id: atom_id,
-                name: parts[1].to_string(),
-                atom_type: atom_type_raw.to_string(),
-                substructure_id,
-                substructure_name: parts.get(7).map(|value| value.to_string()),
-                partial_charge,
+fn bond_order(bond_type: &str, lineno: &usize) -> Result<BondOrder, Mol2Error> {
+    Ok(match bond_type {
+        "1" | "am" => BondOrder::Single,
+        "2" => BondOrder::Double,
+        "3" => BondOrder::Triple,
+        "ar" => BondOrder::Aromatic,
+        "un" => BondOrder::QueryAny,
+        "du" | "nc" => BondOrder::Zero,
+        _ => {
+            return Err(Mol2Error::InvalidBondLine {
+                line: *lineno,
+                detail: format!("unsupported bond type '{bond_type}'"),
             });
         }
+    })
+}
+
+struct BondLine<'a> {
+    bond_id: u32,
+    atom_ids: [u32; 2],
+    atoms: [AtomIdx; 2],
+    order: BondOrder,
+    bond_type: &'a str,
+}
+
+fn parse_bond_line<'a>(
+    lineno: &usize,
+    line: &'a str,
+    bond_ids: &mut HashSet<u32>,
+    atom_id_map: &HashMap<u32, AtomIdx>,
+) -> Result<BondLine<'a>, Mol2Error> {
+    // bond_id  origin_atom_id  target_atom_id  bond_type
+    let parts: Vec<&str> = line.split_whitespace().collect();
+    if parts.len() < 4 {
+        return Err(Mol2Error::InvalidBondLine {
+            line: *lineno,
+            detail: format!("expected at least 4 fields, got {}", parts.len()),
+        });
+    }
+    let bond_id: u32 = parts[0].parse().map_err(|_| Mol2Error::InvalidBondLine {
+        line: *lineno,
+        detail: format!("invalid bond_id '{}'", parts[0]),
+    })?;
+    if bond_id == 0 || !bond_ids.insert(bond_id) {
+        return Err(Mol2Error::InvalidBondLine {
+            line: *lineno,
+            detail: format!("bond_id {bond_id} must be positive and unique"),
+        });
     }
 
+    let a1_id: u32 = parts[1].parse().map_err(|_| Mol2Error::InvalidBondLine {
+        line: *lineno,
+        detail: format!("cannot parse origin atom_id from '{}'", parts[1]),
+    })?;
+    let a2_id: u32 = parts[2].parse().map_err(|_| Mol2Error::InvalidBondLine {
+        line: *lineno,
+        detail: format!("cannot parse target atom_id from '{}'", parts[2]),
+    })?;
+
+    let a1 = atom_id_map
+        .get(&a1_id)
+        .copied()
+        .ok_or_else(|| Mol2Error::InvalidBondLine {
+            line: *lineno,
+            detail: format!("atom_id {a1_id} not found"),
+        })?;
+    let a2 = atom_id_map
+        .get(&a2_id)
+        .copied()
+        .ok_or_else(|| Mol2Error::InvalidBondLine {
+            line: *lineno,
+            detail: format!("atom_id {a2_id} not found"),
+        })?;
+
+    let bond_type = parts[3];
+    let order = bond_order(bond_type, lineno)?;
+
+    Ok(BondLine {
+        bond_id,
+        atom_ids: [a1_id, a2_id],
+        atoms: [a1, a2],
+        order,
+        bond_type,
+    })
+}
+
+/// Check the `BOND` records against the header and add them to `builder`.
+/// Returns the source records when `retain_source`.
+fn add_bond_section(
+    all_lines: &[(usize, &str)],
+    builder: &mut MoleculeBuilder,
+    atom_id_map: &HashMap<u32, AtomIdx>,
+    (counts_line, declared_bonds): (usize, Option<usize>),
+    limits: &Mol2ParseLimits,
+    retain_source: bool,
+) -> Result<Vec<Mol2SourceBondRecord>, Mol2Error> {
     // -- BOND section ----------------------------------------------------------
-    let bond_lines = section_lines(&all_lines, "BOND");
+    let bond_lines = section_lines(all_lines, "BOND");
     // BOND section is optional when the header declares zero bonds.
     if declared_bonds != Some(bond_lines.len()) {
         return Err(Mol2Error::InvalidBondLine {
@@ -471,66 +545,16 @@ fn parse_mol2_impl(
             limit: limits.max_bonds,
         });
     }
+    let mut bonds = Vec::new();
     let mut bond_ids = HashSet::new();
     for (lineno, line) in &bond_lines {
-        // bond_id  origin_atom_id  target_atom_id  bond_type
-        let parts: Vec<&str> = line.split_whitespace().collect();
-        if parts.len() < 4 {
-            return Err(Mol2Error::InvalidBondLine {
-                line: *lineno,
-                detail: format!("expected at least 4 fields, got {}", parts.len()),
-            });
-        }
-        let bond_id: u32 = parts[0].parse().map_err(|_| Mol2Error::InvalidBondLine {
-            line: *lineno,
-            detail: format!("invalid bond_id '{}'", parts[0]),
-        })?;
-        if bond_id == 0 || !bond_ids.insert(bond_id) {
-            return Err(Mol2Error::InvalidBondLine {
-                line: *lineno,
-                detail: format!("bond_id {bond_id} must be positive and unique"),
-            });
-        }
-
-        let a1_id: u32 = parts[1].parse().map_err(|_| Mol2Error::InvalidBondLine {
-            line: *lineno,
-            detail: format!("cannot parse origin atom_id from '{}'", parts[1]),
-        })?;
-        let a2_id: u32 = parts[2].parse().map_err(|_| Mol2Error::InvalidBondLine {
-            line: *lineno,
-            detail: format!("cannot parse target atom_id from '{}'", parts[2]),
-        })?;
-
-        let a1 = atom_id_map
-            .get(&a1_id)
-            .copied()
-            .ok_or_else(|| Mol2Error::InvalidBondLine {
-                line: *lineno,
-                detail: format!("atom_id {a1_id} not found"),
-            })?;
-        let a2 = atom_id_map
-            .get(&a2_id)
-            .copied()
-            .ok_or_else(|| Mol2Error::InvalidBondLine {
-                line: *lineno,
-                detail: format!("atom_id {a2_id} not found"),
-            })?;
-
-        let bond_type = parts[3];
-        let order = match bond_type {
-            "1" | "am" => BondOrder::Single,
-            "2" => BondOrder::Double,
-            "3" => BondOrder::Triple,
-            "ar" => BondOrder::Aromatic,
-            "un" => BondOrder::QueryAny,
-            "du" | "nc" => BondOrder::Zero,
-            _ => {
-                return Err(Mol2Error::InvalidBondLine {
-                    line: *lineno,
-                    detail: format!("unsupported bond type '{bond_type}'"),
-                });
-            }
-        };
+        let BondLine {
+            bond_id,
+            atom_ids,
+            atoms: [a1, a2],
+            order,
+            bond_type,
+        } = parse_bond_line(lineno, line, &mut bond_ids, atom_id_map)?;
 
         if a1 == a2 {
             return Err(Mol2Error::InvalidBondLine {
@@ -547,11 +571,91 @@ fn parse_mol2_impl(
         if retain_source {
             bonds.push(Mol2SourceBondRecord {
                 source_id: bond_id,
-                atom_ids: [a1_id, a2_id],
+                atom_ids,
                 bond_type: bond_type.to_string(),
             });
         }
     }
+    Ok(bonds)
+}
+
+fn parse_mol2_impl(
+    s: &str,
+    limits: &Mol2ParseLimits,
+    retain_source: bool,
+) -> Result<Mol2SourceRecord, Mol2Error> {
+    check_source_limits(s, limits)?;
+    let all_lines: Vec<(usize, &str)> = s.lines().enumerate().map(|(i, l)| (i + 1, l)).collect();
+    let (formal_charges, unity_attributes) =
+        crate::mol2_tripos::parse_unity_formal_charges(&all_lines)?;
+    let unity_has_opaque = unity_attributes.iter().any(|group| {
+        group
+            .attributes
+            .iter()
+            .any(|(name, _)| !name.eq_ignore_ascii_case("charge"))
+    });
+
+    let opaque_sections = validate_source_sections(&all_lines, retain_source, unity_has_opaque)?;
+
+    // -- ATOM section ----------------------------------------------------------
+    let atom_lines = section_lines(&all_lines, "ATOM");
+    if atom_lines.is_empty() {
+        return Err(Mol2Error::MissingSection("ATOM".into()));
+    }
+
+    let (counts_line, declared_bonds) = check_counts_header(&all_lines, atom_lines.len())?;
+
+    let mut builder = MoleculeBuilder::new();
+    let mut coords: Vec<(f64, f64, f64)> = Vec::new();
+    // Map from MOL2 1-based atom_id → builder AtomIdx.
+    let mut atom_id_map: HashMap<u32, AtomIdx> = HashMap::new();
+    let mut atoms = Vec::new();
+    let mut co2_oxygen = Vec::with_capacity(atom_lines.len());
+
+    if atom_lines.len() > limits.max_atoms {
+        return Err(Mol2Error::ResourceLimit {
+            resource: "atom records",
+            actual: atom_lines.len(),
+            limit: limits.max_atoms,
+        });
+    }
+
+    for (lineno, line) in &atom_lines {
+        let parsed = parse_atom_line(lineno, line, &atom_id_map)?;
+        let (atom_id, atom_type_raw) = (parsed.atom_id, parsed.atom_type);
+
+        let mut atom = parsed.atom;
+        // An electrostatic partial charge is not a formal charge. The N.4
+        // atom type explicitly identifies positively charged nitrogen.
+        atom.charge = formal_charges
+            .get(&atom_id)
+            .copied()
+            .unwrap_or_else(|| i8::from(atom_type_raw == "N.4"));
+
+        let builder_idx = builder.add_atom(atom);
+        atom_id_map.insert(atom_id, builder_idx);
+        coords.push(parsed.position);
+        co2_oxygen.push(atom_type_raw.eq_ignore_ascii_case("O.co2"));
+        if retain_source {
+            atoms.push(Mol2SourceAtomRecord {
+                source_id: atom_id,
+                name: parsed.name.to_string(),
+                atom_type: atom_type_raw.to_string(),
+                substructure_id: parsed.substructure_id,
+                substructure_name: parsed.substructure_name.map(str::to_string),
+                partial_charge: parsed.partial_charge,
+            });
+        }
+    }
+
+    let bonds = add_bond_section(
+        &all_lines,
+        &mut builder,
+        &atom_id_map,
+        (counts_line, declared_bonds),
+        limits,
+        retain_source,
+    )?;
 
     let mut molecule = builder.build();
     crate::mol2_tripos::preserve_mol2_explicit_hydrogen_inventory(&mut molecule);
@@ -600,7 +704,7 @@ pub fn write_mol2_source(mol: &Molecule, coords: &[(f64, f64, f64)]) -> String {
     out.push_str("@<TRIPOS>ATOM\n");
     for (idx, atom) in mol.atoms() {
         let i = idx.0 + 1; // 1-based
-        let sym = atom.element.symbol();
+        let sym = crate::mol2_tripos::atom_symbol(atom);
         let (x, y, z) = coords
             .get(idx.0 as usize)
             .copied()

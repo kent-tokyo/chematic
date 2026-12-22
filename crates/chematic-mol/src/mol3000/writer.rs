@@ -642,6 +642,8 @@ pub(crate) fn write_mol_v3000_with_file_coords(
 
 /// [`write_mol_v3000`] that also reports the stereo the block does not carry
 /// (see [`crate::MolStereoLoss`]). An empty `coords` lays the molecule out.
+/// Unlike [`write_mol_v3000`], double bonds without declared E/Z are written
+/// `CFG=2` ("either") on non-empty `coords`.
 pub fn write_mol_v3000_with_stereo_report(
     mol: &Molecule,
     metadata: &MolMetadata,
@@ -661,10 +663,16 @@ fn write_v3000_reporting(
 
     let depiction = crate::stereo_depiction::needs_stereo_depiction(mol)
         .then(|| crate::stereo_depiction::stereo_depiction(mol, coords));
+    // The reporting path keeps unspecified double bonds unspecified.
+    let either = if collect_loss && depiction.is_none() {
+        crate::stereo_depiction::either_on_drawing(mol, coords)
+    } else {
+        Vec::new()
+    };
     let coords = depiction.as_ref().map_or(coords, |value| &value.coords);
 
     append_atoms_2d(&mut out, mol, metadata, coords);
-    append_bonds_2d(&mut out, mol, metadata, depiction.as_ref(), &[]);
+    append_bonds_2d(&mut out, mol, metadata, depiction.as_ref(), &either);
     finish_ctab(&mut out, mol, metadata);
 
     // Plain output discards this report. Keep depiction and serialization
