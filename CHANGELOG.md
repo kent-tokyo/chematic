@@ -16,9 +16,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   unchanged, except that a pattern the screen rules out is now `NotFound`
   even where the search used to run out of budget.
 - Rust: new `SmartsSet::outcomes`, one `MatchOutcome` per pattern.
-- **Changes 3D coordinates** in trailing digits: `generate_3d()` and Rust
-  `minimize_dreiding` (also the DREIDING force-field policy) use analytic
-  gradients and are far faster.
+- **Changes 3D coordinates.** `generate_3d()` and Rust `minimize_dreiding`
+  (also the DREIDING force-field policy) use analytic gradients and are far
+  faster. On 100 ChEMBL molecules the largest per-molecule atom shift had a
+  median of 0.004 Å (90th percentile 0.08 Å, maximum 1.8 Å); bond-length,
+  clash and stereo check counts were the same as before.
 - `recap_decompose` is about 1.7x faster, and `rdkit_autocorr3d` about 2x;
   their output is unchanged.
 
