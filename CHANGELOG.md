@@ -16,6 +16,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   unchanged, except that a pattern the screen rules out is now `NotFound`
   even where the search used to run out of budget.
 - Rust: new `SmartsSet::outcomes`, one `MatchOutcome` per pattern.
+- **Changes 3D coordinates** in trailing digits: `generate_3d()` and Rust
+  `minimize_dreiding` (also the DREIDING force-field policy) use analytic
+  gradients and are far faster.
+- `recap_decompose` is about 1.7x faster, and `rdkit_autocorr3d` about 2x;
+  their output is unchanged.
 
 ### Fixed
 
