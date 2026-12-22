@@ -577,8 +577,8 @@ fn run_dreiding_policy(
     let angles = dreiding_angle_targets(mol, &dreiding_types, &targets);
     let vdw = prepare_dreiding_vdw(mol, &dreiding_types);
     let e_before = total_energy_dreiding(mol, &coords, &dreiding_types, &angles, &vdw);
-    let report = minimize_gradient_descent_reporting(mol, coords, config, |candidate| {
-        total_energy_dreiding(mol, candidate, &dreiding_types, &angles, &vdw)
+    let report = minimize_gradient_descent_reporting(mol, coords, config, |candidate, grad| {
+        dreiding_gradient(mol, candidate, &dreiding_types, &angles, &vdw, grad)
     });
     let e_after = total_energy_dreiding(mol, &report.coords, &dreiding_types, &angles, &vdw);
     check_minimization_soundness(

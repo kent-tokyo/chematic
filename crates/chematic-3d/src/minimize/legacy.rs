@@ -99,12 +99,12 @@ fn minimize_gradient_descent<F>(
     mol: &Molecule,
     coords: Coords3D,
     config: &MinimizeConfig,
-    energy_fn: F,
+    gradient_fn: F,
 ) -> Coords3D
 where
-    F: Fn(&Coords3D) -> f64,
+    F: Fn(&mut Coords3D, &mut [Point3]),
 {
-    minimize_gradient_descent_reporting(mol, coords, config, energy_fn).coords
+    minimize_gradient_descent_reporting(mol, coords, config, gradient_fn).coords
 }
 
 /// Result of the internal generic gradient-descent loop, with the convergence
@@ -123,74 +123,25 @@ fn minimize_gradient_descent_reporting<F>(
     mol: &Molecule,
     coords: Coords3D,
     config: &MinimizeConfig,
-    energy_fn: F,
+    gradient_fn: F,
 ) -> GradientDescentReport
 where
-    F: Fn(&Coords3D) -> f64,
+    F: Fn(&mut Coords3D, &mut [Point3]),
 {
     // Every caller returns single-atom inputs unchanged before reaching here.
     let mut c = coords;
-    let delta = 1e-4;
+    let mut grad = vec![Point3::zero(); mol.atom_count()];
     let mut iterations = 0usize;
     let mut converged = false;
     let mut final_max_grad = 0.0f64;
 
     for _ in 0..config.max_steps {
         iterations += 1;
-        let mut grad = vec![Point3::zero(); mol.atom_count()];
-        let mut max_grad = 0.0f64;
-
-        for i in 0..mol.atom_count() {
-            let idx = AtomIdx(i as u32);
-
-            // Compute gradient components via finite differences along x, y, z
-            grad[i].x = {
-                let orig = c.get(idx);
-                let mut p = orig;
-                p.x += delta;
-                c.set(idx, p);
-                let ep = energy_fn(&c);
-                let mut p = orig;
-                p.x -= delta;
-                c.set(idx, p);
-                let em = energy_fn(&c);
-                c.set(idx, orig);
-                (ep - em) / (2.0 * delta)
-            };
-
-            grad[i].y = {
-                let orig = c.get(idx);
-                let mut p = orig;
-                p.y += delta;
-                c.set(idx, p);
-                let ep = energy_fn(&c);
-                let mut p = orig;
-                p.y -= delta;
-                c.set(idx, p);
-                let em = energy_fn(&c);
-                c.set(idx, orig);
-                (ep - em) / (2.0 * delta)
-            };
-
-            grad[i].z = {
-                let orig = c.get(idx);
-                let mut p = orig;
-                p.z += delta;
-                c.set(idx, p);
-                let ep = energy_fn(&c);
-                let mut p = orig;
-                p.z -= delta;
-                c.set(idx, p);
-                let em = energy_fn(&c);
-                c.set(idx, orig);
-                (ep - em) / (2.0 * delta)
-            };
-
-            let gmax = grad[i].x.abs().max(grad[i].y.abs()).max(grad[i].z.abs());
-            if gmax > max_grad {
-                max_grad = gmax;
-            }
-        }
+        gradient_fn(&mut c, &mut grad);
+        let max_grad = grad
+            .iter()
+            .flat_map(|g| [g.x.abs(), g.y.abs(), g.z.abs()])
+            .fold(0.0f64, f64::max);
 
         final_max_grad = max_grad;
 
@@ -219,6 +170,29 @@ where
         iterations,
         converged,
         final_max_grad,
+    }
+}
+
+/// Central-difference gradient of `energy_fn`, for fields without analytic
+/// derivatives.
+fn numeric_gradient(c: &mut Coords3D, grad: &mut [Point3], energy_fn: impl Fn(&Coords3D) -> f64) {
+    let delta = 1e-4;
+    for (i, g) in grad.iter_mut().enumerate() {
+        let idx = AtomIdx(i as u32);
+        let orig = c.get(idx);
+        let mut diff = |shift: Point3| {
+            c.set(idx, orig.add(&shift));
+            let ep = energy_fn(c);
+            c.set(idx, orig.sub(&shift));
+            let em = energy_fn(c);
+            c.set(idx, orig);
+            (ep - em) / (2.0 * delta)
+        };
+        *g = Point3::new(
+            diff(Point3::new(delta, 0.0, 0.0)),
+            diff(Point3::new(0.0, delta, 0.0)),
+            diff(Point3::new(0.0, 0.0, delta)),
+        );
     }
 }
 
@@ -262,8 +236,8 @@ pub fn minimize_dreiding_with_config(
     let angles = dreiding_angle_targets(mol, &dreiding_types, &targets);
     let vdw = prepare_dreiding_vdw(mol, &dreiding_types);
 
-    minimize_gradient_descent(mol, coords, config, |c| {
-        total_energy_dreiding(mol, c, &dreiding_types, &angles, &vdw)
+    minimize_gradient_descent(mol, coords, config, |c, grad| {
+        dreiding_gradient(mol, c, &dreiding_types, &angles, &vdw, grad)
     })
 }
 
@@ -350,7 +324,8 @@ fn angle_energy_dreiding(coords: &Coords3D, angles: &[(AtomIdx, AtomIdx, AtomIdx
 }
 
 struct DreidingVdw {
-    excluded: HashSet<(usize, usize)>,
+    /// For each atom, its 1-2 and 1-3 partners with a higher index, ascending.
+    excluded: Vec<Vec<usize>>,
     parameters: Vec<(f64, f64)>,
 }
 
@@ -359,25 +334,25 @@ fn prepare_dreiding_vdw(
     dreiding_types: &[chematic_ff::DREIDINGType],
 ) -> DreidingVdw {
     let n = mol.atom_count();
-
-    let mut excluded: HashSet<(usize, usize)> = HashSet::new();
-
+    let mut excluded: Vec<Vec<usize>> = vec![Vec::new(); n];
     for (_, bond) in mol.bonds() {
         let i = bond.atom1.0 as usize;
         let j = bond.atom2.0 as usize;
-        excluded.insert((i.min(j), i.max(j)));
+        excluded[i.min(j)].push(i.max(j));
     }
-
     for b_idx in 0..n {
         let b = AtomIdx(b_idx as u32);
         let neighbors: Vec<usize> = mol.neighbors(b).map(|(nb, _)| nb.0 as usize).collect();
         for ii in 0..neighbors.len() {
             for jj in (ii + 1)..neighbors.len() {
-                let i = neighbors[ii];
-                let j = neighbors[jj];
-                excluded.insert((i.min(j), i.max(j)));
+                let (i, j) = (neighbors[ii], neighbors[jj]);
+                excluded[i.min(j)].push(i.max(j));
             }
         }
+    }
+    for partners in &mut excluded {
+        partners.sort_unstable();
+        partners.dedup();
     }
 
     DreidingVdw {
@@ -386,11 +361,16 @@ fn prepare_dreiding_vdw(
     }
 }
 
-fn vdw_energy_dreiding(coords: &Coords3D, vdw: &DreidingVdw) -> f64 {
-    let mut energy = 0.0;
+/// Call `f(i, j, r, r0, well)` for every non-bonded pair inside the cutoff.
+fn for_each_vdw_pair(
+    coords: &Coords3D,
+    vdw: &DreidingVdw,
+    mut f: impl FnMut(usize, usize, f64, f64, f64),
+) {
     for i in 0..vdw.parameters.len() {
+        let mut excluded = vdw.excluded[i].iter().copied().peekable();
         for j in (i + 1)..vdw.parameters.len() {
-            if vdw.excluded.contains(&(i, j)) {
+            if excluded.next_if_eq(&j).is_some() {
                 continue;
             }
             let r = coords.get(AtomIdx(i as u32)).distance(&coords.get(AtomIdx(j as u32)));
@@ -399,15 +379,93 @@ fn vdw_energy_dreiding(coords: &Coords3D, vdw: &DreidingVdw) -> f64 {
             }
             let (r0_i, well_i) = vdw.parameters[i];
             let (r0_j, well_j) = vdw.parameters[j];
-            let r0 = (r0_i + r0_j) / 2.0;
-            let well = (well_i * well_j).sqrt();
-            let ratio = r0 / r;
-            let ratio6 = ratio * ratio * ratio * ratio * ratio * ratio;
-            let ratio12 = ratio6 * ratio6;
-            energy += well * (ratio12 - 2.0 * ratio6);
+            f(i, j, r, (r0_i + r0_j) / 2.0, (well_i * well_j).sqrt());
         }
     }
+}
+
+fn vdw_energy_dreiding(coords: &Coords3D, vdw: &DreidingVdw) -> f64 {
+    let mut energy = 0.0;
+    for_each_vdw_pair(coords, vdw, |_, _, r, r0, well| {
+        let ratio = r0 / r;
+        let ratio6 = ratio * ratio * ratio * ratio * ratio * ratio;
+        let ratio12 = ratio6 * ratio6;
+        energy += well * (ratio12 - 2.0 * ratio6);
+    });
     energy
+}
+
+/// Analytic gradient of [`total_energy_dreiding`], written into `grad`.
+fn dreiding_gradient(
+    mol: &Molecule,
+    coords: &Coords3D,
+    dreiding_types: &[chematic_ff::DREIDINGType],
+    angles: &[(AtomIdx, AtomIdx, AtomIdx, f64)],
+    vdw: &DreidingVdw,
+    grad: &mut [Point3],
+) {
+    grad.fill(Point3::zero());
+    let mut add = |i: usize, v: Point3, s: f64| {
+        grad[i] = Point3::new(grad[i].x + s * v.x, grad[i].y + s * v.y, grad[i].z + s * v.z);
+    };
+
+    for (_, bond) in mol.bonds() {
+        let (i, j) = (bond.atom1.0 as usize, bond.atom2.0 as usize);
+        let d = coords.get(bond.atom1).sub(&coords.get(bond.atom2));
+        let r = d.norm();
+        if r < 1e-10 {
+            continue;
+        }
+        let r0 = dreiding_bond_len(dreiding_types[i], dreiding_types[j], bond.order);
+        let s = BOND_SPRING_CONSTANT * (r - r0) / r;
+        add(i, d, s);
+        add(j, d, -s);
+    }
+
+    for &(a, b, c, target) in angles {
+        let pb = coords.get(b);
+        let va = coords.get(a).sub(&pb);
+        let vc = coords.get(c).sub(&pb);
+        let na = va.norm();
+        let nc = vc.norm();
+        if na < 1e-10 || nc < 1e-10 {
+            continue;
+        }
+        let cos_theta = (va.dot(&vc) / (na * nc)).clamp(-1.0, 1.0);
+        let cross = Point3::new(
+            va.y * vc.z - va.z * vc.y,
+            va.z * vc.x - va.x * vc.z,
+            va.x * vc.y - va.y * vc.x,
+        );
+        let sin_theta = cross.norm() / (na * nc);
+        // At an exactly straight or folded angle no direction is preferred.
+        if sin_theta < 1e-8 {
+            continue;
+        }
+        // dE/dθ · dθ/dcos
+        let k = -ANGLE_SPRING_CONSTANT * (cos_theta.dacos() - target) / sin_theta;
+        let (ia, ib, ic) = (a.0 as usize, b.0 as usize, c.0 as usize);
+        // dcos/da = c/(|a||c|) - cos·a/|a|², and likewise for c.
+        add(ia, vc, k / (na * nc));
+        add(ia, va, -k * cos_theta / (na * na));
+        add(ic, va, k / (na * nc));
+        add(ic, vc, -k * cos_theta / (nc * nc));
+        add(ib, vc, -k / (na * nc));
+        add(ib, va, k * cos_theta / (na * na));
+        add(ib, va, -k / (na * nc));
+        add(ib, vc, k * cos_theta / (nc * nc));
+    }
+
+    for_each_vdw_pair(coords, vdw, |i, j, r, r0, well| {
+        let ratio = r0 / r;
+        let ratio2 = ratio * ratio;
+        let ratio6 = ratio2 * ratio2 * ratio2;
+        // (dE/dr) / r
+        let s = 12.0 * well * (ratio6 - ratio6 * ratio6) / (r * r);
+        let d = coords.get(AtomIdx(i as u32)).sub(&coords.get(AtomIdx(j as u32)));
+        add(i, d, s);
+        add(j, d, -s);
+    });
 }
 
 /// Minimize molecular geometry using the provided configuration.
@@ -432,7 +490,9 @@ fn minimize_generic_with_config(
     config: &MinimizeConfig,
 ) -> Coords3D {
     let targets = expanded_octet_targets(mol, &coords);
-    minimize_gradient_descent(mol, coords, config, |c| total_energy(mol, c, &targets))
+    minimize_gradient_descent(mol, coords, config, |c, grad| {
+        numeric_gradient(c, grad, |c| total_energy(mol, c, &targets))
+    })
 }
 
 fn expanded_octet_targets(mol: &Molecule, coords: &Coords3D) -> Vec<(AtomIdx, AtomIdx, AtomIdx, f64)> {

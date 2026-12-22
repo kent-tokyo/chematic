@@ -1784,3 +1784,57 @@ mod diagnostic_boundary_contract_tests {
         assert_eq!(EnergyReport::None.total(), 0.0);
     }
 }
+
+#[test]
+fn dreiding_gradient_matches_central_differences() {
+    let smiles = [
+        "CCO",
+        "c1ccccc1",
+        "CC(=O)O",
+        "CC#N",
+        "C#CC",
+        "O=C=O",
+        "C1CC1",
+        "C1CCCCC1",
+        "CC(C)(C)C",
+        "c1ccncc1",
+        "CC(=O)Nc1ccccc1",
+        "CCOCC",
+        "CS(=O)(=O)N",
+        "OB(O)c1ccccc1",
+        "FC(F)(F)c1ccc(Cl)cc1",
+        "C/C=C/C",
+        "N[C@@H](C)C(=O)O",
+        "c1ccc2ccccc2c1",
+        "CC(C)Cc1ccc(cc1)C(C)C(=O)O",
+        "OP(O)(O)=O",
+    ];
+    for s in smiles {
+        let mol = chematic_smiles::parse(s).unwrap();
+        let mut coords = crate::generate_coords(&mol);
+        // Move off the rule-built geometry so no angle sits exactly straight.
+        for (i, p) in coords.points.iter_mut().enumerate() {
+            let k = i as f64;
+            p.x += 0.07 * (k * 1.3).dsin();
+            p.y += 0.07 * (k * 2.1).dcos();
+            p.z += 0.07 * (k * 0.7 + 1.0).dsin();
+        }
+        let types = assign_dreiding_types(&mol);
+        let targets = expanded_octet_targets(&mol, &coords);
+        let angles = dreiding_angle_targets(&mol, &types, &targets);
+        let vdw = prepare_dreiding_vdw(&mol, &types);
+        let mut analytic = vec![Point3::zero(); mol.atom_count()];
+        dreiding_gradient(&mol, &coords, &types, &angles, &vdw, &mut analytic);
+        let mut numeric = analytic.clone();
+        numeric_gradient(&mut coords, &mut numeric, |c| {
+            total_energy_dreiding(&mol, c, &types, &angles, &vdw)
+        });
+        for (i, (a, n)) in analytic.iter().zip(&numeric).enumerate() {
+            let scale = 1.0 + n.norm();
+            assert!(
+                a.sub(n).norm() / scale < 1e-4,
+                "{s} atom {i}: analytic {a:?} numeric {n:?}"
+            );
+        }
+    }
+}
