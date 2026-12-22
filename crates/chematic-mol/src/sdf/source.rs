@@ -62,7 +62,7 @@ fn record(
     block: &str,
     limits: &SdfSourceLimits,
     summary: &mut SdfSourceSummary,
-) -> Result<(), MolParseError> {
+) -> Result<crate::mol2000::MolReadReport, MolParseError> {
     if block.trim().is_empty() {
         return Err(MolParseError::InvalidHeader {
             line: 1,
@@ -83,7 +83,7 @@ fn record(
     bound("total atoms", total, limits.max_total_atoms)?;
     summary.records += 1;
     summary.total_atoms = total;
-    Ok(())
+    Ok(report)
 }
 
 /// Validate a nonempty local-profile SDF document without retaining graphs.
@@ -95,19 +95,28 @@ pub fn validate_sdf_source_with_limits(
     input: &str,
     limits: &SdfSourceLimits,
 ) -> Result<SdfSourceSummary, MolParseError> {
+    validate(input, limits, |_| {})
+}
+
+/// [`validate_sdf_source_with_limits`], handing each parsed record to `keep`.
+fn validate(
+    input: &str,
+    limits: &SdfSourceLimits,
+    mut keep: impl FnMut(crate::mol2000::MolReadReport),
+) -> Result<SdfSourceSummary, MolParseError> {
     bound("input bytes", input.len(), limits.sdf.max_input_bytes)?;
     let mut summary = SdfSourceSummary::default();
     let (mut start, mut offset) = (0, 0);
     for line in input.split_inclusive('\n') {
         bound("line bytes", line.len(), limits.sdf.max_line_bytes)?;
         if content(line) == "$$$$" {
-            record(&input[start..offset], limits, &mut summary)?;
+            keep(record(&input[start..offset], limits, &mut summary)?);
             start = offset + line.len();
         }
         offset += line.len();
     }
     if !input[start..].trim().is_empty() {
-        record(&input[start..], limits, &mut summary)?;
+        keep(record(&input[start..], limits, &mut summary)?);
     }
     if summary.records == 0 {
         return Err(MolParseError::UnexpectedEnd);
@@ -142,13 +151,33 @@ pub fn single_sdf_mol_block_with_limits<'a>(
     input: &'a str,
     limits: &SdfSourceLimits,
 ) -> Result<&'a str, MolParseError> {
-    let single = SdfSourceLimits {
+    single(input, limits).map(|(block, _)| block)
+}
+
+/// [`single_sdf_mol_block`] plus the molecule its validation already parsed,
+/// so a caller does not parse the same CTAB twice. The molecule is `None` for
+/// V3000, whose callers also need the source z coordinates.
+#[doc(hidden)]
+pub fn single_sdf_record(
+    input: &str,
+) -> Result<(&str, Option<chematic_core::Molecule>), MolParseError> {
+    let (block, report) = single(input, &SdfSourceLimits::default())?;
+    let v2000 = !super::is_v3000_record(block);
+    Ok((block, report.filter(|_| v2000).map(|report| report.mol)))
+}
+
+fn single<'a>(
+    input: &'a str,
+    limits: &SdfSourceLimits,
+) -> Result<(&'a str, Option<crate::mol2000::MolReadReport>), MolParseError> {
+    let one = SdfSourceLimits {
         sdf: SdfParseLimits {
             max_records: limits.sdf.max_records.min(1),
             ..limits.sdf
         },
         ..*limits
     };
-    validate_sdf_source_with_limits(input, &single)?;
-    Ok(&input[..ctab_end(input)?])
+    let mut report = None;
+    validate(input, &one, |parsed| report = Some(parsed))?;
+    Ok((&input[..ctab_end(input)?], report))
 }

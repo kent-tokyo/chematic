@@ -16,6 +16,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   SMILES, depiction and 3D now read the tag as RDKit does. Charge-separated
   sulfoxides (`[S+][O-]`) are unchanged.
 
+### Performance
+
+- Reading a 3D MOL/SDF file is back to 1.3.10 speed (it was 12-15% slower in
+  1.3.11 on two PDB ligand sets), and Python `convert_format` from MOL/SDF no
+  longer parses the same CTAB twice. Output is unchanged.
+
 ## [1.3.11] - 2026-12-22
 
 Standard InChI is now reachable from the `chematic` crate (feature
