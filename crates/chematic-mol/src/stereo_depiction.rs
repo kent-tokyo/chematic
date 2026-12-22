@@ -131,6 +131,17 @@ pub(crate) fn undeclared_stereo_double_bonds(mol: &Molecule) -> Vec<BondIdx> {
     unspecified_double_bonds(mol, &HashMap::new())
 }
 
+/// The double bonds to mark "either" when `mol` is written on caller
+/// coordinates. A stereo depiction marks its own; zero coordinates draw
+/// nothing.
+pub(crate) fn either_on_drawing(mol: &Molecule, coords: &[(f64, f64)]) -> Vec<BondIdx> {
+    if coords.is_empty() || needs_stereo_depiction(mol) {
+        Vec::new()
+    } else {
+        undeclared_stereo_double_bonds(mol)
+    }
+}
+
 /// Whether `bond` lies on a ring of fewer than `size` atoms, ignoring dative bonds.
 fn in_ring_smaller_than(mol: &Molecule, bond: BondIdx, size: usize) -> bool {
     let (start, goal) = (mol.bond(bond).atom1, mol.bond(bond).atom2);

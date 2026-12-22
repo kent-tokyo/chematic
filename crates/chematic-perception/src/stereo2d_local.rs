@@ -191,7 +191,7 @@ fn classify_local_parity_with(
             }
             if ctab_atom1_only
                 && nbs.len() == 3
-                && mol.atom(center).element == Element::P
+                && matches!(mol.atom(center).element, Element::P | Element::AS)
                 && chematic_core::implicit_hcount(mol, center) == 0
             {
                 order.pop(); // CTAB geometry supplied a virtual lone-pair sentinel.
@@ -208,8 +208,10 @@ fn is_stereogenic_phosphine_lone_pair(
     neighbors: &[AtomIdx],
 ) -> bool {
     let atom = mol.atom(center);
-    if !(atom.element == chematic_core::Element::P
-        && atom.charge == 0
+    if !(matches!(
+        atom.element,
+        chematic_core::Element::P | chematic_core::Element::AS
+    ) && atom.charge == 0
         && !atom.aromatic
         && neighbors.len() == 3
         && chematic_core::implicit_hcount(mol, center) == 0

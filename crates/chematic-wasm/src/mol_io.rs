@@ -436,7 +436,7 @@ pub fn to_mol_v3000_block(mol: &MolHandle) -> String {
         })
         .collect();
     let meta = chematic_mol::MolMetadata::default();
-    chematic_mol::write_mol_v3000(&mol.inner, &meta, &coords)
+    chematic_mol::write_mol_v3000_with_stereo_report(&mol.inner, &meta, &coords).0
 }
 
 /// Validate one V3000 MOL block and return its exact source.
@@ -880,7 +880,7 @@ pub fn sdf_from_records_json(
             comment: String::new(),
             ..Default::default()
         };
-        sdf.push_str(&chematic_mol::write_mol_with_coords(&mol, &meta, &coords));
+        sdf.push_str(&chematic_mol::write_mol_with_stereo_report(&mol, &meta, &coords).0);
 
         // SD data fields from "key\tvalue\nkey\tvalue" format.
         for pair in props_list[i].lines() {

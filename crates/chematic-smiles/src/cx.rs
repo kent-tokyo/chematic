@@ -13,6 +13,7 @@ mod atom_validation;
 mod atom_values;
 mod block_fields;
 mod bond_validation;
+mod constraints;
 pub use atom_validation::cx_validate_atom_metadata;
 pub use bond_validation::cx_validate_bond_fields;
 mod dative;
@@ -343,8 +344,14 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles, origins: &mut Vec<Option<AtomIdx
     // `wU:atom.bond` / `wD:atom.bond`: wedges RDKit reads atropisomers from.
     let mut wedges: Vec<(AtomIdx, BondIdx, Wedge)> = Vec::new();
     let mut unknown_centers = HashSet::new();
+    let mut configurations = Vec::new();
+    let mut current_configuration = None;
 
     for field in split_cx_fields(cx) {
+        if constraints::parse_field(&field, &mut current_configuration, &mut configurations) {
+            last_mv = None;
+            continue;
+        }
         if dative::parse_field(&field, &mut last_mv, &mut out.mol) {
             continue;
         }
@@ -417,6 +424,8 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles, origins: &mut Vec<Option<AtomIdx
             last_mv = None;
         }
     }
+    constraints::apply_radicals(&mut out.mol, &out.atom_radicals);
+    constraints::apply_configurations(&mut out.mol, &configurations);
     block_fields::apply_cx_stereo_groups(out, groups, &unknown_centers);
     mark_cx_wavy_double_bonds(out);
     let coords = parse_coordinates(cx, out.mol.atom_count());

@@ -532,7 +532,7 @@ fn classify_double_bond_geometry(
     // folded into "not stereogenic" -- its real (orthogonal-plane) geometry
     // is a fundamentally different shape 2D coordinates in one plane can't
     // represent, not merely "no substituent here".
-    if has_other_double_bond(mol, a1, bond_idx) || has_other_double_bond(mol, a2, bond_idx) {
+    if is_cumulated(mol, a1, bond_idx) || is_cumulated(mol, a2, bond_idx) {
         return EzOutcome::Rejected(EzDirectionRejectionReason::UnsupportedTopology);
     }
 
@@ -1086,6 +1086,13 @@ fn in_ring_smaller_than(mol: &Molecule, bond: BondIdx, size: usize) -> bool {
         }
     }
     false
+}
+
+/// A second double bond makes a linear cumulene, except on a phosphorus
+/// with three neighbors: in `C/N=P(/C)=S` the P=N bond keeps its cis/trans.
+fn is_cumulated(mol: &Molecule, atom: AtomIdx, exclude: BondIdx) -> bool {
+    has_other_double_bond(mol, atom, exclude)
+        && !(mol.atom(atom).element == chematic_core::Element::P && mol.degree(atom) >= 3)
 }
 
 fn has_other_double_bond(mol: &Molecule, atom: AtomIdx, exclude: BondIdx) -> bool {

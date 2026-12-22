@@ -182,7 +182,7 @@ fn plain_bytes_and_reporting_losses_match_frozen_writer_on_pinned_records() {
                 &record.mol,
                 &record.meta,
                 &record.coords,
-                &[],
+                &crate::stereo_depiction::either_on_drawing(&record.mol, &record.coords),
             );
             let (public_bytes, public_loss) =
                 write_mol_with_stereo_report(&record.mol, &record.meta, &record.coords);

@@ -38,6 +38,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `[n+]-[O-]` (Open Babel issues 1360, 2366).
 - The molecular formula of `N#N=O` is `N2O`, matching its mass, instead of
   `HN2O-`. RDKit reports `HN2O-` for this drawing.
+- `write_mol_with_stereo_report`, `write_mol_v3000_with_stereo_report` and the
+  Python/WASM/CLI writers built on them now write double bonds without declared
+  E/Z as "either" on caller coordinates, so `CC=CC` no longer reads back as
+  `C/C=C/C` (RDKit issues 9356 and 9586). `write_mol_with_coords` and
+  `write_mol_v3000` still write the drawing as given.
 - Standard InChI output keeps or orients allene and cyclic sulfoxide stereo
   that was previously lost or swapped (#2400, #2401).
 - A POSCAR whose lattice vectors span no volume is refused instead of giving a
@@ -46,6 +51,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - CDXML `AbnormalValence` and `Radical` now set the hydrogen count. An
   `ElementList` node, or a `Nickname`/`Fragment` node with no nested fragment,
   is refused instead of read as carbon; tolerant parsing keeps it as `*`.
+- CXSMILES radicals (`^n:`) and `c:`, `t:` and `ctu:` now change the molecule,
+  as RDKit reads them.
+- Wedges on a trivalent arsine, and E/Z of a P=N bond whose phosphorus also
+  has a double bond, are read from molfiles.
 - Bound phosphine ligand comparison, normalize ordinary hydrogens, and distinguish asymmetric ring arms.
 - Read wedge-defined neutral trivalent phosphorus stereo from MOL, V3000
   and CDXML when its substituents are distinguishable.

@@ -29,6 +29,10 @@ pub fn write_mol(mol: &Molecule, metadata: &MolMetadata) -> String {
 /// `coords[i]` is the `(x, y)` position in Ångström for atom index `i`.
 /// Atoms beyond `coords.len()` receive `(0.0, 0.0, 0.0)`.
 ///
+/// This writes the drawing as given, so a reader takes each drawn double bond
+/// as E/Z. Use [`write_mol_with_stereo_report`] to write double bonds without
+/// declared E/Z as "either" instead.
+///
 /// **Does not preserve `Chirality::SquarePlanar` stereo** -- see
 /// [`write_mol`]'s doc comment; the same 2D-only limitation applies here.
 /// Use [`write_mol_with_conformer_checked`] if `mol` may carry it.
@@ -251,6 +255,10 @@ pub(crate) fn write_mol_with_file_coords(
 /// [`write_mol_with_coords`] that also reports the stereo the block does not
 /// carry. An empty `coords` lays the molecule out (as [`write_mol`] does).
 ///
+/// Unlike [`write_mol_with_coords`], double bonds that could carry E/Z but
+/// have none declared are written "either" (stereo 3) on non-empty `coords`,
+/// so the drawing adds no configuration.
+///
 /// ```
 /// let mol = chematic_smiles::parse("C[C@H](N)O").unwrap();
 /// let (block, loss) =
@@ -263,8 +271,9 @@ pub fn write_mol_with_stereo_report(
     metadata: &MolMetadata,
     coords: &[(f64, f64)],
 ) -> (String, MolStereoLoss) {
+    let either = crate::stereo_depiction::either_on_drawing(mol, coords);
     let mut out = String::new();
-    let loss = write_v2000_reporting(&mut out, mol, metadata, coords, &[], true);
+    let loss = write_v2000_reporting(&mut out, mol, metadata, coords, &either, true);
     (out, loss)
 }
 
@@ -375,8 +384,7 @@ impl core::fmt::Display for MolStereoLoss {
 /// A layout draws every double bond cis or trans, and readers take drawn
 /// geometry as E/Z. Double bonds that could carry E/Z but have none
 /// declared are therefore written "either" (stereo 3), so the block never
-/// gains a configuration the molecule does not have. Caller-supplied
-/// coordinates ([`write_mol_with_coords`]) are data and stay unmarked.
+/// gains a configuration the molecule does not have.
 ///
 /// ```
 /// let mol = chematic_smiles::parse("CC=CC").unwrap();
