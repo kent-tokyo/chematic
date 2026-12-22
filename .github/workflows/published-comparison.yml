@@ -1,0 +1,91 @@
+name: Published wheel comparison (chematic releases vs RDKit)
+
+# Evidence, not a merge gate; started by hand after a release. Installs the PyPI wheels of three chematic
+# releases and RDKit and runs scripts/benchmarks/run_published_comparison.sh on
+# one runner. The second job repeats the README's million-row workloads
+# with the newest wheel. Nothing is built from this commit.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: published-comparison-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CHEMATIC_VERSION: 1.3.12
+
+jobs:
+  lanes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
+      - name: Run every lane, one after another
+        run: |
+          mkdir -p results
+          lscpu > results/lscpu.txt
+          git rev-parse HEAD > results/harness-sha.txt
+          bash scripts/benchmarks/run_published_comparison.sh "$RUNNER_TEMP/work" results speed search smarts-set 3d mcs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: published-comparison
+          path: results/
+
+  million:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      RAYON_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      # ChEMBL 36 mirror; extract_chembl36_million.py checks both shard hashes.
+      SHARDS: https://huggingface.co/datasets/lukaskim/ChEMBL-36/resolve/f855931b54232a39f20fdc1ab892194d0827b463/molecules
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.13'
+      - name: Install RDKit and the published wheel
+        run: |
+          python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
+          python -m pip download --no-deps --only-binary :all: -d wheel "chematic==$CHEMATIC_VERSION"
+          python -m pip install --no-deps wheel/chematic-*.whl
+          python -m venv "$RUNNER_TEMP/arrow"
+          "$RUNNER_TEMP/arrow/bin/pip" install --only-binary :all: pyarrow==26.0.1
+      - name: Prepare one million SMILES and 100 patterns
+        run: |
+          d=$RUNNER_TEMP
+          for i in 0 1; do
+            curl -fsSL --retry 4 --retry-all-errors "$SHARDS/train-0000$i-of-00003.parquet" -o "$d/$i.parquet"
+          done
+          "$d/arrow/bin/python" scripts/benchmarks/extract_chembl36_million.py "$d/0.parquet" "$d/1.parquet" "$d/million.smi"
+          pains=$(python -c 'from rdkit import RDConfig; print(RDConfig.RDDataDir + "/Pains/wehi_pains.csv")')
+          python scripts/benchmarks/extract_pains_100.py "$pains" "$d/mixed.json" --mixed
+          mkdir -p results
+          sha256sum wheel/*.whl "$d/million.smi" "$d/mixed.json" > results/inputs.sha256
+          lscpu > results/lscpu.txt
+      - name: Run three blocks per engine
+        run: |
+          d=$RUNNER_TEMP
+          python scripts/benchmarks/run_million_three_ops.py --corpus "$d/million.smi" --patterns "$d/mixed.json" \
+            --output-dir "$d/m3" --arm "published=$(command -v python)" \
+            --rdkit-python "$(command -v python)" --blocks 3 --rdkit-blocks 3
+          for op in smarts morgan tpsa; do
+            python "scripts/benchmarks/compare_million_$op.py" "$d/m3/$op-rdkit.tsv" "$d/m3/$op-published.tsv" > "results/$op-agreement.json"
+          done
+          cp "$d/m3/summary.json" "$d/m3/table.md" results/
+          cat "$d/m3/table.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: million-rows
+          path: results/
