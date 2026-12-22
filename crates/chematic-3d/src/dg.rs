@@ -326,7 +326,9 @@ pub(crate) fn connected_components(mol: &Molecule) -> Vec<Vec<AtomIdx>> {
 
 /// Generate 3D coordinates through the validated connectivity-ordered engine.
 /// The output is non-degenerate and approximates ideal bond lengths, but is
-/// not physically minimised.
+/// not physically minimised. These are start coordinates: do not use them as a
+/// structure. For a usable conformer, add hydrogens and call
+/// [`crate::rdkit_embed::rdkit_embed_multiple_confs_mmff`].
 pub fn generate_coords(mol: &Molecule) -> Coords3D {
     crate::dg_connectivity_ordered::generate_coords_connectivity_ordered(mol)
 }

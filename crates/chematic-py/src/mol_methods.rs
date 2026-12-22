@@ -59,6 +59,7 @@ mod stereo_groups;
 mod subgraphs;
 mod tautomer_control;
 mod three_d;
+pub(crate) use three_d::embedded_coords;
 mod transformations;
 mod uff_methods;
 mod uff_terminal_rescue;
