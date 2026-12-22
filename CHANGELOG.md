@@ -8,8 +8,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- **Changes InChIKeys and canonical SMILES** of molecules with a ring S+, Se,
+  P or As (or nitrogen) stereocentre that has a lone pair and one ring-closure
+  bond, such as `C[S@+]1CC[C@H]1C`. Standard InChI, CIP labels, canonical
+  SMILES, depiction and 3D now read the tag as RDKit does. Charge-separated
+  sulfoxides (`[S+][O-]`) are unchanged.
+
+## [1.3.11] - 2026-12-22
+
+Standard InChI is now reachable from the `chematic` crate (feature
+`native-inchi`), and the non-standard pure-Rust identifiers are renamed
+`approximate_*`. For database lookup, use the `standard_*` APIs.
+
 ### Added
 
+- `approximate_inchi` / `approximate_inchi_key` (Rust), `approximate_inchi` /
+  `approximate_inchikey` (Python `Mol` and `bulk`) and `approximate_*` (WASM):
+  clear names for the non-standard pure-Rust identifiers. Values are unchanged.
+- Python `bulk.standard_inchi` / `bulk.standard_inchikey`, and the
+  `standard_inchi` / `standard_inchikey` formats of `Mol.to_llm_text`.
+- WASM `enumerate_stereo_isomers_json` rows also carry `standard_inchi` and
+  `standard_inchikey` in `standard-inchi` builds.
 - The `chematic` facade crate has a `native-inchi` feature for standard InChI
   and InChIKey. It needs a C compiler and is not part of `full`.
 - `SegmentedMappedSnapshot.search_many` accepts per-query thresholds and
@@ -20,6 +41,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   exit or exceptions.
 - Python snapshot loading accepts `verify_smiles=True` to validate and cache
   the SMILES metadata during loading, including deduplicated snapshots.
+
+### Deprecated
+
+- The old names of the non-standard identifiers: Rust `inchi` / `inchi_key`,
+  Python `Mol.inchi` / `Mol.inchikey` / `bulk.inchi` / `bulk.inchikey` and the
+  `inchi` / `inchikey` formats of `to_llm_text` (`DeprecationWarning`), and WASM
+  `inchi_from_smiles` / `inchikey_from_smiles` / `to_inchi` / `to_inchikey`.
+  They keep returning the same values. Rust builds with `-D warnings` that call
+  them need the new names.
 
 ### Fixed
 
@@ -70,11 +100,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- **Changes InChIKeys and canonical SMILES** of molecules with a ring S+, Se,
-  P or As (or nitrogen) stereocentre that has a lone pair and one ring-closure
-  bond, such as `C[S@+]1CC[C@H]1C`. Standard InChI, CIP labels, canonical
-  SMILES, depiction and 3D now read the tag as RDKit does. Charge-separated
-  sulfoxides (`[S+][O-]`) are unchanged.
+- MCP `representation_router` and `molecule_context_pack` return standard
+  InChI (`InChI=1S/...`) instead of the non-standard `InChI=1/...`. Building
+  `chematic-mcp` now needs a C compiler unless default features are disabled.
+  `identifiers.inchi` is `null`, with `inchi_error`, when InChI is refused.
 - The RDKit migration guides, Japanese cookbook, quickstart notebook and READMEs
   direct InChI and InChIKey users to the standard APIs.
 - Reuse an exact fingerprint hit for low-threshold Top-1 searches instead of

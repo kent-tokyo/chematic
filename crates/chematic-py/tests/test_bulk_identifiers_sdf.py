@@ -38,8 +38,8 @@ def _per_row(getter):
     [
         ("canonical_smiles", lambda m: m.smiles),
         ("rdkit_smiles", lambda m: m.rdkit_smiles),
-        ("inchi", lambda m: m.inchi),
-        ("inchikey", lambda m: m.inchikey),
+        ("approximate_inchi", lambda m: m.approximate_inchi),
+        ("approximate_inchikey", lambda m: m.approximate_inchikey),
     ],
 )
 @pytest.mark.parametrize("n_threads", [None, 1, 2])

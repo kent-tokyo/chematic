@@ -209,7 +209,7 @@ fn standard_inchi_matches_reference_for_common_molecules() {
 fn pure_rust_inchi_is_marked_non_standard() {
     for &(name, smiles, _, _) in COMMON {
         let mol = parse(smiles).unwrap_or_else(|e| panic!("{name}: {e:?}"));
-        let approx = chematic_inchi::inchi(&mol);
+        let approx = chematic_inchi::approximate_inchi(&mol);
         assert!(approx.starts_with("InChI=1/"), "{name}: {approx}");
         assert!(!approx.starts_with("InChI=1S/"), "{name}: {approx}");
     }

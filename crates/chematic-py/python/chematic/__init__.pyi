@@ -1484,13 +1484,23 @@ class Mol:
         ...
 
     @property
+    def approximate_inchi(self) -> str:
+        """Non-standard InChI-like string (``InChI=1/``). Use ``standard_inchi`` for database lookup."""
+        ...
+
+    @property
+    def approximate_inchikey(self) -> str:
+        """Non-standard InChIKey-shaped identifier. Use ``standard_inchikey`` for database lookup."""
+        ...
+
+    @property
     def inchi(self) -> str:
-        """Non-standard InChI string (pure-Rust approximation). Use ``standard_inchi`` for IUPAC-compliant output."""
+        """Deprecated name of ``approximate_inchi``; emits ``DeprecationWarning``."""
         ...
 
     @property
     def inchikey(self) -> str:
-        """Non-standard InChIKey (pure-Rust approximation). Use ``standard_inchikey`` for IUPAC-compliant output."""
+        """Deprecated name of ``approximate_inchikey``; emits ``DeprecationWarning``."""
         ...
 
     @property
@@ -7417,10 +7427,28 @@ class bulk:
         ...
 
     @staticmethod
+    def approximate_inchi(
+        smiles: list[str], n_threads: Optional[int] = None
+    ) -> list[Optional[str]]:
+        """Non-standard pure-Rust identifier (``Mol.approximate_inchi``) for every SMILES.
+
+        ``None`` marks a SMILES that does not parse. Runs with the GIL
+        released; ``n_threads=None`` uses all cores.
+        """
+        ...
+
+    @staticmethod
     def inchi(
         smiles: list[str], n_threads: Optional[int] = None
     ) -> list[Optional[str]]:
-        """Pure-Rust InChI (``Mol.inchi``) for every SMILES.
+        """Deprecated name of ``bulk.approximate_inchi``; warns once per call."""
+        ...
+
+    @staticmethod
+    def approximate_inchikey(
+        smiles: list[str], n_threads: Optional[int] = None
+    ) -> list[Optional[str]]:
+        """Non-standard pure-Rust identifier (``Mol.approximate_inchikey``) for every SMILES.
 
         ``None`` marks a SMILES that does not parse. Runs with the GIL
         released; ``n_threads=None`` uses all cores.
@@ -7431,10 +7459,28 @@ class bulk:
     def inchikey(
         smiles: list[str], n_threads: Optional[int] = None
     ) -> list[Optional[str]]:
-        """Pure-Rust InChIKey (``Mol.inchikey``) for every SMILES.
+        """Deprecated name of ``bulk.approximate_inchikey``; warns once per call."""
+        ...
 
-        ``None`` marks a SMILES that does not parse. Runs with the GIL
-        released; ``n_threads=None`` uses all cores.
+    @staticmethod
+    def standard_inchi(
+        smiles: list[str], n_threads: Optional[int] = None
+    ) -> list[Optional[str]]:
+        """Standard IUPAC output (``Mol.standard_inchi``) for every SMILES.
+
+        ``None`` marks a SMILES that does not parse or a molecule the InChI
+        library refuses. Requires ``native-inchi`` (included in PyPI wheels).
+        """
+        ...
+
+    @staticmethod
+    def standard_inchikey(
+        smiles: list[str], n_threads: Optional[int] = None
+    ) -> list[Optional[str]]:
+        """Standard IUPAC output (``Mol.standard_inchikey``) for every SMILES.
+
+        ``None`` marks a SMILES that does not parse or a molecule the InChI
+        library refuses. Requires ``native-inchi`` (included in PyPI wheels).
         """
         ...
 

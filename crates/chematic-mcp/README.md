@@ -41,7 +41,7 @@ cargo run -p chematic-mcp --release
 
 ```toml
 [dependencies]
-chematic-mcp = { version = "1.3.10", path = "../chematic-mcp" }
+chematic-mcp = { version = "1.3.11", path = "../chematic-mcp" }
 ```
 
 ## Transports and protocol
@@ -110,6 +110,12 @@ curl -s http://127.0.0.1:3000/mcp \
 | Formats and LLM context | `smiles_to_moljson`, `moljson_to_smiles`, `representation_router`, `molecule_context_pack` |
 
 The registry in `src/tools.rs` is the source of truth.
+
+`representation_router` (`identification` / `exact_match`) and
+`molecule_context_pack` return standard InChI (`InChI=1S/...`). This uses the
+default `native-inchi` feature, so building the server needs a C compiler. A
+build with `--no-default-features` reports InChI as unavailable instead of
+returning a non-standard identifier.
 
 `convert_trajectory` takes base64-encoded XTC, TRR or DCD bytes in
 `data_base64` and a required `output_format` (`xtc`, `trr`, or `dcd`). It

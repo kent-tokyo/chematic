@@ -1,5 +1,5 @@
 //! invert_stereocenter-correctness-P0: `chematic_chem::invert_stereocenter`'s
-//! chemical output, verified through `chematic_inchi::inchi` -- a code path
+//! chemical output, verified through `chematic_inchi::approximate_inchi` -- a code path
 //! that never reads `Molecule::stereo_neighbor_order` at all (confirmed in
 //! the Kekule-S0 InChI suite), so agreement here is an independent
 //! cross-check on top of the CIP- and canonical-SMILES-based checks in
@@ -11,7 +11,7 @@
 
 use chematic_chem::invert_stereocenter;
 use chematic_core::{AtomIdx, Chirality, Molecule};
-use chematic_inchi::inchi;
+use chematic_inchi::approximate_inchi;
 use chematic_smiles::parse;
 
 fn find_by_map(m: &Molecule, map_num: u16) -> AtomIdx {
@@ -34,8 +34,8 @@ fn invert_stereocenter_matches_independent_enantiomer_inchi() {
     let d_ala = parse("N[C@H](C)C(=O)O").expect("valid SMILES");
 
     assert_eq!(
-        inchi(&inverted),
-        inchi(&d_ala),
+        approximate_inchi(&inverted),
+        approximate_inchi(&d_ala),
         "inverting L-alanine's stereocenter must produce the same InChI as \
          independently-parsed D-alanine, including the /t stereo layer"
     );
@@ -57,8 +57,8 @@ fn invert_stereocenter_flips_only_target_center_inchi() {
     let expected = parse("C[C@@H:1](O)[C@@H:2](N)C(=O)O").expect("valid SMILES");
 
     assert_eq!(
-        inchi(&inverted),
-        inchi(&expected),
+        approximate_inchi(&inverted),
+        approximate_inchi(&expected),
         "inverting only the mapped-1 center must match an independently-parsed \
          molecule with only that center's @/@@ flipped"
     );
@@ -67,8 +67,8 @@ fn invert_stereocenter_flips_only_target_center_inchi() {
         inchi_str.find("/t").map_or(inchi_str, |i| &inchi_str[..i])
     }
     assert_eq!(
-        non_stereo_layers(&inchi(&m)),
-        non_stereo_layers(&inchi(&inverted)),
+        non_stereo_layers(&approximate_inchi(&m)),
+        non_stereo_layers(&approximate_inchi(&inverted)),
         "connectivity/H-count layers must be unaffected by inverting one stereocenter"
     );
 }
@@ -86,8 +86,8 @@ fn invert_stereocenter_double_inversion_matches_original_inchi() {
     let twice = invert_stereocenter(&once, target);
 
     assert_eq!(
-        inchi(&twice),
-        inchi(&m),
+        approximate_inchi(&twice),
+        approximate_inchi(&m),
         "inverting the same center twice must reproduce the original molecule's \
          full InChI string (not just its stereo layer)"
     );

@@ -52,9 +52,9 @@ The Python wheels install without a C/C++ compiler. In the browser, WebAssembly 
 
 From 1.3.5, web pages that only need SMILES, SMARTS, fingerprints, common descriptors and 2D SVG can use the smaller `@kent-tokyo/chematic-lite` package (about 0.75 MB gzipped instead of 4.8 MB, same results as the full package; [README](crates/chematic-wasm-lite/README.md)).
 
-### v1.3.10 release boundary
+### v1.3.11 release boundary
 
-The current release is **v1.3.10**. See [release notes](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.10) and [artifact verification](docs/reference/validation.md). Upcoming changes are listed under [Unreleased](CHANGELOG.md#unreleased).
+The current release is **v1.3.11**. See [release notes](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.11) and [artifact verification](docs/reference/validation.md). Upcoming changes are listed under [Unreleased](CHANGELOG.md#unreleased).
 
 ## Molecular search and analysis
 
@@ -64,7 +64,7 @@ The current release is **v1.3.10**. See [release notes](https://github.com/kent-
 - Generate 3D conformers with RDKit-compatible ETKDGv3 and optimize them with MMFF94 or UFF. Since v1.3.5, RDKit's embedding options such as random-coordinate starts (`useRandomCoords`), failure tracking (`trackFailures`) and timeouts are also available. For poses close to crystal structures, use `pose_accuracy_conformers()` (= `compact_conformer_ensemble(10, dielectric="distance")`) ([recommended recipe](docs/reference/checked-conformer-ensembles.md#recommended-for-pose-accuracy)).
 - Name molecules in IUPAC style (experimental). Since v1.3.5 a general namer covers many more drug-like structures (22 of 30 common molecules, e.g. aspirin and ibuprofen), and structures it used to misname (isotopes, radicals and others) are refused instead.
 - Draw molecules and reactions as SVG for web pages and reports.
-- Compute standard InChI and InChIKey with the IUPAC library (Rust, Python and WASM). For database lookup, select the standard APIs; the pure-Rust `inchi` and `inchi_key` APIs produce non-standard identifiers. See the [API and migration guide](docs/reference/inchi-migration.md).
+- Compute standard InChI and InChIKey with the IUPAC library (Rust, Python and WASM). For database lookup, select the standard APIs; the pure-Rust `approximate_inchi` and `approximate_inchi_key` APIs (formerly `inchi` and `inchi_key`) produce non-standard identifiers. See the [API and migration guide](docs/reference/inchi-migration.md).
 - Read protein, nucleic-acid and ligand complexes from mmCIF: ligands via the CCD, sequences, biological assemblies, contacts, superposition, disulfides, metal coordination and secondary structure. New in 1.3.5: select atoms with one API, extract the local environment of a selection (also across assembly copies), and write selections as mmCIF or PDB and ligands as SDF and JSON ([structural biology plan](ROADMAP.md#structural-biology-plan)).
 - Build complete, symmetry-distinct molecules from small-molecule crystal CIFs, also when a CIF gives only its space group (`cif_molecules` and a space-group table checked against gemmi and spglib, new in 1.3.5; [crystal scope](docs/reference/crystal_scope.md), [space groups](docs/reference/space-groups.md)). BigSMILES now also reads and writes random copolymers ([BigSMILES](docs/reference/bigsmiles.md)).
 - Check data before you trust it (new in 1.3.5): validate SDF files record by record (`chematic validate`), convert with a read-back check for every output format (`chematic convert --checked`), compare two files or molecules aspect by aspect (`chematic diff`), and explain why a SMARTS query does not match ([SMARTS explanation](docs/reference/smarts-explain.md), [SDF validation](docs/reference/sdf-validate.md), [checked conversion](docs/reference/checked-conversion.md)).

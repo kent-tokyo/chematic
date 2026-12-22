@@ -466,8 +466,8 @@ class MolContextPack:
         self._data = {
             "identifiers": {
                 "smiles": mol.smiles,
-                "inchi": mol.inchi,
-                "inchikey": mol.inchikey,
+                "inchi": mol.approximate_inchi,
+                "inchikey": mol.approximate_inchikey,
                 "formula": mol.formula,
                 "mw": round(float(d.get("mw", 0)), 2),
                 "exact_mass": round(float(d.get("exact_mass", 0)), 4),
@@ -501,7 +501,7 @@ class MolContextPack:
             },
             "representations": {
                 "canonical_smiles": mol.smiles,
-                "inchi": mol.inchi,
+                "inchi": mol.approximate_inchi,
                 "moljson": mol.to_moljson(),
             },
         }

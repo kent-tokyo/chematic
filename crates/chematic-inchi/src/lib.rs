@@ -2,7 +2,8 @@
 //!
 //! # Default (pure Rust, WASM-compatible)
 //!
-//! [`inchi`] and [`inchi_key`] are a pure-Rust, FFI-free approximation.
+//! [`approximate_inchi`] and [`approximate_inchi_key`] are a pure-Rust, FFI-free
+//! approximation (formerly `inchi` and `inchi_key`, now deprecated).
 //! They are **not bit-exact** with the IUPAC reference implementation.
 //! Use them when WASM compatibility or zero C dependencies are required.
 //!
@@ -17,17 +18,17 @@
 //!
 //! ```toml
 //! [dependencies]
-//! chematic-inchi = { version = "1.3.10", features = ["native-inchi"] }
+//! chematic-inchi = { version = "1.3.11", features = ["native-inchi"] }
 //! ```
 //!
 //! # Examples
 //!
 //! ```ignore
 //! use chematic_smiles::parse;
-//! use chematic_inchi::{inchi, parse_inchi};
+//! use chematic_inchi::{approximate_inchi, parse_inchi};
 //!
 //! let mol = parse("c1ccccc1").expect("benzene");
-//! let inchi_str = inchi(&mol);
+//! let inchi_str = approximate_inchi(&mol);
 //!
 //! // Parse InChI back to Molecule
 //! let mol2 = parse_inchi(&inchi_str).expect("parse");
@@ -85,7 +86,7 @@ pub fn build_inchi_index(mol: &Molecule) -> HashMap<AtomIdx, usize> {
 /// InChI, enable the `native-inchi` feature and use [`standard_inchi`] instead.
 ///
 /// Layers: formula, /c, /h, /b, /t, /m, /s, /q, /i.
-pub fn inchi(mol: &Molecule) -> String {
+pub fn approximate_inchi(mol: &Molecule) -> String {
     let mut result = String::from("InChI=1/");
     let inchi_index = build_inchi_index(mol);
 
@@ -144,13 +145,31 @@ pub fn inchi(mol: &Molecule) -> String {
     result
 }
 
-/// Generate an InChIKey from an InChI string using the pure-Rust implementation.
+/// Old name of [`approximate_inchi`].
+#[deprecated(
+    since = "1.3.11",
+    note = "not standard InChI; use standard_inchi (feature native-inchi) for database lookup, or approximate_inchi"
+)]
+pub fn inchi(mol: &Molecule) -> String {
+    approximate_inchi(mol)
+}
+
+/// Generate a non-standard InChIKey-shaped identifier with the pure-Rust implementation.
 ///
 /// **Note**: this uses a non-standard SHA-256-based algorithm and does **not** match
 /// IUPAC standard InChIKeys. For standard-compliant keys, enable the `native-inchi`
 /// feature and use [`standard_inchi_key`] instead.
+pub fn approximate_inchi_key(inchi_str: &str) -> String {
+    key::approximate_inchi_key(inchi_str)
+}
+
+/// Old name of [`approximate_inchi_key`].
+#[deprecated(
+    since = "1.3.11",
+    note = "not a standard InChIKey; use standard_inchi_key (feature native-inchi) for database lookup, or approximate_inchi_key"
+)]
 pub fn inchi_key(inchi_str: &str) -> String {
-    key::inchi_key(inchi_str)
+    approximate_inchi_key(inchi_str)
 }
 
 /// Parse an InChI string back into a Molecule representation.
@@ -187,9 +206,21 @@ pub fn reaction_inchi(rxn: &chematic_rxn::Reaction) -> String {
             .to_owned()
     }
 
-    let mut r_parts: Vec<String> = rxn.reactants.iter().map(|m| strip(&inchi(m))).collect();
-    let mut p_parts: Vec<String> = rxn.products.iter().map(|m| strip(&inchi(m))).collect();
-    let mut a_parts: Vec<String> = rxn.agents.iter().map(|m| strip(&inchi(m))).collect();
+    let mut r_parts: Vec<String> = rxn
+        .reactants
+        .iter()
+        .map(|m| strip(&approximate_inchi(m)))
+        .collect();
+    let mut p_parts: Vec<String> = rxn
+        .products
+        .iter()
+        .map(|m| strip(&approximate_inchi(m)))
+        .collect();
+    let mut a_parts: Vec<String> = rxn
+        .agents
+        .iter()
+        .map(|m| strip(&approximate_inchi(m)))
+        .collect();
 
     r_parts.sort();
     p_parts.sort();
@@ -220,36 +251,47 @@ pub fn reaction_inchi(rxn: &chematic_rxn::Reaction) -> String {
 
 /// Compute an RInChIKey from a `reaction_inchi()` string.
 ///
-/// Uses the same SHA-256-based hashing as `inchi_key()`.  Not identical to the
+/// Uses the same SHA-256-based hashing as `approximate_inchi_key()`.  Not identical to the
 /// IUPAC-standard RInChIKey.
 pub fn reaction_inchi_key(rinchi: &str) -> String {
-    key::inchi_key(rinchi)
+    key::approximate_inchi_key(rinchi)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[allow(deprecated)]
+    fn deprecated_names_return_the_same_values() {
+        let mol = chematic_smiles::parse("C[C@@H](C(=O)O)N").unwrap();
+        let value = approximate_inchi(&mol);
+        assert_eq!(inchi(&mol), value);
+        let key = approximate_inchi_key(&value);
+        assert_eq!(inchi_key(&value), key);
+        assert_eq!(key::inchi_key(&value), key);
+    }
     use chematic_rxn::parse_reaction;
     use chematic_smiles::parse;
 
     #[test]
     fn test_inchi_methane() {
         let mol = parse("C").expect("methane");
-        let inchi_str = inchi(&mol);
+        let inchi_str = approximate_inchi(&mol);
         assert!(inchi_str.starts_with("InChI=1/CH4"));
     }
 
     #[test]
     fn test_inchi_ethane() {
         let mol = parse("CC").expect("ethane");
-        let inchi_str = inchi(&mol);
+        let inchi_str = approximate_inchi(&mol);
         assert!(inchi_str.starts_with("InChI=1/C2H6"));
     }
 
     #[test]
     fn test_inchi_benzene() {
         let mol = parse("c1ccccc1").expect("benzene");
-        let inchi_str = inchi(&mol);
+        let inchi_str = approximate_inchi(&mol);
         eprintln!("Benzene InChI: {}", inchi_str);
         assert!(inchi_str.starts_with("InChI=1/C6H6"));
         // Benzene's 6 ring atoms are fully symmetric, so no single numbering is
@@ -272,15 +314,15 @@ mod tests {
     #[test]
     fn test_inchi_ethanol() {
         let mol = parse("CCO").expect("ethanol");
-        let inchi_str = inchi(&mol);
+        let inchi_str = approximate_inchi(&mol);
         assert!(inchi_str.starts_with("InChI=1/C2H6O"));
     }
 
     #[test]
     fn test_inchi_key_format() {
         let mol = parse("c1ccccc1").expect("benzene");
-        let inchi_str = inchi(&mol);
-        let key = inchi_key(&inchi_str);
+        let inchi_str = approximate_inchi(&mol);
+        let key = approximate_inchi_key(&inchi_str);
         assert_eq!(key.len(), 27, "InChIKey should be 27 characters");
         assert_eq!(&key[14..15], "-", "First dash at position 14");
         assert_eq!(&key[25..26], "-", "Second dash at position 25");
@@ -289,7 +331,7 @@ mod tests {
     #[test]
     fn test_inchi_l_alanine_with_stereo_layers() {
         let mol = parse("N[C@@H](C)C(=O)O").expect("L-alanine");
-        let inchi_str = inchi(&mol);
+        let inchi_str = approximate_inchi(&mol);
         eprintln!("L-alanine InChI: {}", inchi_str);
         assert!(
             inchi_str.contains("/t"),
@@ -310,7 +352,7 @@ mod tests {
     fn test_inchi_tartaric_acid_with_relative_parity() {
         // Tartaric acid: 2R,3S configuration
         let mol = parse("C[C@H](O)[C@@H](O)C(=O)O").expect("tartaric acid");
-        let inchi_str = inchi(&mol);
+        let inchi_str = approximate_inchi(&mol);
         eprintln!("Tartaric acid InChI: {}", inchi_str);
         assert!(
             inchi_str.contains("/t"),
@@ -369,7 +411,7 @@ mod tests {
     #[test]
     fn test_inchi_ethane_no_stereo() {
         let mol = parse("CC").expect("ethane");
-        let inchi_str = inchi(&mol);
+        let inchi_str = approximate_inchi(&mol);
         eprintln!("Ethane InChI: {}", inchi_str);
         assert!(!inchi_str.contains("/t"), "Ethane should not have /t layer");
         assert!(!inchi_str.contains("/m"), "Ethane should not have /m layer");

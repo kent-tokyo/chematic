@@ -254,6 +254,26 @@ impl Mol {
     }
 }
 
+/// `DeprecationWarning` for the old names of the non-standard InChI outputs.
+pub(crate) fn warn_inchi_deprecated(
+    py: Python<'_>,
+    old: &str,
+    standard: &str,
+    approximate: &str,
+) -> PyResult<()> {
+    let message = std::ffi::CString::new(format!(
+        "{old} is not standard InChI and is deprecated; use {standard} for database \
+         lookup, or {approximate} for the same value"
+    ))?;
+    PyErr::warn(
+        py,
+        py.get_type::<pyo3::exceptions::PyDeprecationWarning>()
+            .as_any(),
+        &message,
+        1,
+    )
+}
+
 /// Pure-Rust cheminformatics — SMILES, fingerprints, 70+ descriptors, pKa, ADMET.
 ///
 /// Quick start::

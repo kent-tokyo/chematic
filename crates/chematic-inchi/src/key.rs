@@ -79,7 +79,7 @@ fn sha256(data: &[u8]) -> [u8; 32] {
 /// library, so the second block always ends with the non-standard flag `NA`
 /// and never with the standard `SA`; the result does not match a standard
 /// InChIKey.
-pub fn inchi_key(inchi_str: &str) -> String {
+pub fn approximate_inchi_key(inchi_str: &str) -> String {
     // Remove "InChI=1S/" prefix
     let inchi_content = if let Some(pos) = inchi_str.find("/") {
         &inchi_str[pos..]
@@ -143,6 +143,15 @@ fn bytes_to_base26(bytes: &[u8]) -> String {
     result
 }
 
+/// Old name of [`approximate_inchi_key`].
+#[deprecated(
+    since = "1.3.11",
+    note = "not a standard InChIKey; use standard_inchi_key (feature native-inchi) for database lookup, or approximate_inchi_key"
+)]
+pub fn inchi_key(inchi_str: &str) -> String {
+    approximate_inchi_key(inchi_str)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -174,7 +183,7 @@ mod tests {
     #[test]
     fn test_inchi_key_format() {
         let inchi = "InChI=1S/C6H6/c1-2-3-4-5-6-1/h1-6H";
-        let key = inchi_key(inchi);
+        let key = approximate_inchi_key(inchi);
         assert_eq!(key.len(), 27);
         assert_eq!(&key[14..15], "-");
         assert_eq!(&key[25..26], "-");
@@ -185,8 +194,8 @@ mod tests {
     #[test]
     fn test_inchi_key_deterministic() {
         let inchi = "InChI=1S/C6H6/c1-2-3-4-5-6-1/h1-6H";
-        let key1 = inchi_key(inchi);
-        let key2 = inchi_key(inchi);
+        let key1 = approximate_inchi_key(inchi);
+        let key2 = approximate_inchi_key(inchi);
         assert_eq!(key1, key2);
     }
 
@@ -194,8 +203,8 @@ mod tests {
     fn test_inchi_key_different_for_different_inchi() {
         let inchi1 = "InChI=1S/CH4/h1H4";
         let inchi2 = "InChI=1S/C2H6/c1-2/h1-2H3";
-        let key1 = inchi_key(inchi1);
-        let key2 = inchi_key(inchi2);
+        let key1 = approximate_inchi_key(inchi1);
+        let key2 = approximate_inchi_key(inchi2);
         assert_ne!(key1, key2);
     }
 }

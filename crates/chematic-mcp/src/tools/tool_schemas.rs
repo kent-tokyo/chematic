@@ -1084,7 +1084,8 @@ fn molecule_context_pack_schema() -> Value {
                                         "additionalProperties": false,
                                         "properties": {
                                             "smiles": { "type": "string" },
-                                            "inchi": { "type": "string" },
+                                            "inchi": { "type": ["string", "null"], "description": "Standard InChI; null when it cannot be generated" },
+                                            "inchi_error": { "type": "string" },
                                             "mw": { "type": "number" },
                                             "exact_mass": { "type": "number" }
                                         },
