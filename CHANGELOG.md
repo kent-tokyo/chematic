@@ -8,21 +8,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-### Performance
+## [1.3.12] - 2026-12-22
 
-- PAINS and Brenk alerts (`pains_*`, `brenk_*`, and the `drug_score`, `mcf`,
-  `descriptors`, `describe`, `review` and alert-highlighting paths that use
-  them) screen all patterns at once and are several times faster. Results are
-  unchanged, except that a pattern the screen rules out is now `NotFound`
-  even where the search used to run out of budget.
-- Rust: new `SmartsSet::outcomes`, one `MatchOutcome` per pattern.
-- **Changes 3D coordinates.** `generate_3d()` and Rust `minimize_dreiding`
-  (also the DREIDING force-field policy) use analytic gradients and are far
-  faster. On 100 ChEMBL molecules the largest per-molecule atom shift had a
-  median of 0.004 Å (90th percentile 0.08 Å, maximum 1.8 Å); bond-length,
-  clash and stereo check counts were the same as before.
-- `recap_decompose` is about 1.7x faster, and `rdkit_autocorr3d` about 2x;
-  their output is unchanged.
+Stereo conversion fixes, faster 3D file reading and structural-alert screening,
+and repairs to 3D coordinates from MMFF94 and ETKDG helpers. Note the entries
+under Changed and those marked "Changes 3D coordinates": some InChIKeys,
+canonical SMILES and generated coordinates differ from 1.3.11.
+
+### Changed
+
+- **Changes InChIKeys and canonical SMILES** of molecules with a ring S+, Se,
+  P or As (or nitrogen) stereocentre that has a lone pair and one ring-closure
+  bond, such as `C[S@+]1CC[C@H]1C`. Standard InChI, CIP labels, canonical
+  SMILES, depiction and 3D now read the tag as RDKit does. Charge-separated
+  sulfoxides (`[S+][O-]`) are unchanged.
 
 ### Fixed
 
@@ -38,17 +37,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   functions returned unminimised start coordinates. They now return the
   RDKit-compatible ETKDG conformer (seed 42), or DREIDING-minimised
   coordinates when embedding fails.
-
-### Changed
-
-- **Changes InChIKeys and canonical SMILES** of molecules with a ring S+, Se,
-  P or As (or nitrogen) stereocentre that has a lone pair and one ring-closure
-  bond, such as `C[S@+]1CC[C@H]1C`. Standard InChI, CIP labels, canonical
-  SMILES, depiction and 3D now read the tag as RDKit does. Charge-separated
-  sulfoxides (`[S+][O-]`) are unchanged.
-
-### Fixed
-
 - Reading a 3D MOL/SDF file now assigns stereo at spiro and ring-fusion centres
   that have a true R or S label but that RDKit does not list as potential
   stereocentres. Such molecules gain `@`/`@@` in their SMILES.
@@ -61,6 +49,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Performance
 
+- PAINS and Brenk alerts (`pains_*`, `brenk_*`, and the `drug_score`, `mcf`,
+  `descriptors`, `describe`, `review` and alert-highlighting paths that use
+  them) screen all patterns at once and are several times faster. Results are
+  unchanged, except that a pattern the screen rules out is now `NotFound`
+  even where the search used to run out of budget.
+- Rust: new `SmartsSet::outcomes`, one `MatchOutcome` per pattern.
+- **Changes 3D coordinates.** `generate_3d()` and Rust `minimize_dreiding`
+  (also the DREIDING force-field policy) use analytic gradients and are far
+  faster. On 100 ChEMBL molecules the largest per-molecule atom shift had a
+  median of 0.004 Å (90th percentile 0.08 Å, maximum 1.8 Å); bond-length,
+  clash and stereo check counts were the same as before.
+- `recap_decompose` is about 1.7x faster, and `rdkit_autocorr3d` about 2x;
+  their output is unchanged.
 - Reading a 3D MOL/SDF file is back to 1.3.10 speed (it was 12-15% slower in
   1.3.11 on two PDB ligand sets), and Python `convert_format` from MOL/SDF no
   longer parses the same CTAB twice. Output is unchanged.
