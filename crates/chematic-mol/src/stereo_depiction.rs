@@ -14,6 +14,7 @@ use std::collections::HashMap;
 
 mod ez_marker;
 mod lone_pair;
+mod narrow_end;
 pub(crate) use ez_marker::marked_substituent;
 mod t_shape;
 mod unspecified;
@@ -466,6 +467,15 @@ fn permutation_is_odd(a: &[u32], b: &[u32]) -> Option<bool> {
 /// `coords`, when non-empty and not all zero, are used instead of a fresh
 /// layout (and are not modified).
 pub fn stereo_depiction(mol: &Molecule, coords: &[(f64, f64)]) -> StereoDepiction {
+    let mut out = depict_strictly(mol, coords);
+    // Last resort, after every layout retry: it must not change which layout
+    // is chosen, nor any drawing that already expresses every centre.
+    narrow_end::wedge_by_narrow_end(mol, &mut out);
+    out
+}
+
+/// [`stereo_depiction`] with every wedge readable at both of its ends.
+fn depict_strictly(mol: &Molecule, coords: &[(f64, f64)]) -> StereoDepiction {
     let n = mol.atom_count();
     let given = coords.len() >= n && coords.iter().any(|&(x, y)| x != 0.0 || y != 0.0);
     if given {
@@ -979,37 +989,8 @@ fn place_wedges(
     let is_centre = |a: AtomIdx| centres.contains(&a);
     let in_ring = ring_bonds(mol);
     for &centre in centres {
-        let mut candidates: Vec<(u32, AtomIdx, BondIdx)> = mol
-            .neighbors(centre)
-            .filter(|&(_, b)| {
-                matches!(
-                    mol.bond(b).order,
-                    BondOrder::Single | BondOrder::Up | BondOrder::Down
-                ) && !wedges.contains_key(&b)
-                    // A wiggly bond keeps its own "unknown" mark.
-                    && !mol.bond_stereo_is_unspecified(b)
-            })
-            .map(|(nb, b)| {
-                // Prefer a terminal, non-ring, non-stereocentre neighbour
-                // that is not on a stereo double bond (a wedge there would
-                // sit next to an E/Z marker).
-                let mut rank = 0;
-                if mol.neighbors(nb).any(|(_, nbb)| ez_bonds.contains(&nbb)) {
-                    rank += 8;
-                }
-                if is_centre(nb) {
-                    rank += 4;
-                }
-                if in_ring[b.0 as usize] {
-                    rank += 2;
-                }
-                if mol.degree(nb) > 1 {
-                    rank += 1;
-                }
-                (rank, nb, b)
-            })
-            .collect();
-        candidates.sort_by_key(|&(rank, nb, _)| (rank, nb.0));
+        let candidates =
+            narrow_end::wedge_candidates(mol, centre, centres, &wedges, ez_bonds, &in_ring);
         let mut placed = false;
         for separation in [NEIGHBOUR_SEPARATION_DEG, FALLBACK_NEIGHBOUR_SEPARATION_DEG] {
             for &(_, nb, bond) in &candidates {

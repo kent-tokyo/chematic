@@ -21,6 +21,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Reading a 3D MOL/SDF file now assigns stereo at spiro and ring-fusion centres
   that have a true R or S label but that RDKit does not list as potential
   stereocentres. Such molecules gain `@`/`@@` in their SMILES.
+- Writing MOL, SDF or CDXML no longer drops stereo at centres surrounded by
+  other stereocentres: where no wedge reads consistently from both ends, one is
+  placed that reads correctly from its narrow end, which is all the formats
+  define. Drawings that already expressed every centre are unchanged.
 
 ### Performance
 

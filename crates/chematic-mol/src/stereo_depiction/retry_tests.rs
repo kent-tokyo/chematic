@@ -159,3 +159,29 @@ fn branch_stereo_ez_keeps_file_drawing() {
     let file = stereo_depiction(&mol, &moved);
     assert!(file.unspecified_double_bonds.is_empty());
 }
+
+// Chains of adjacent stereocentres (CIPVS VS249, VS270, VS278), where every
+// bond of some centre leads to a neighbour whose own wedge ends there.
+#[test]
+fn centres_among_stereocentres_get_a_narrow_end_wedge() {
+    for smiles in [
+        r"Cl[C@@H]([C@H]([C@H](Cl)[C@@H]([C@H](Cl)[C@@H]([C@@H](Cl)C)[C@@H](Cl)C)[C@H](Br)C[C@@H](O)C[C@H](Br)[C@@H]([C@@H](Cl)[C@@H]([C@H](Cl)C)[C@H](Cl)C)[C@H](Cl)[C@H]([C@@H](Cl)C)[C@H](Cl)C)[C@@H](Cl)C)C",
+        r"Cl[C@@H]([C@H]([C@H](Cl)[C@@H]([C@H](Cl)[C@@H]([C@@H](Cl)C)[C@@H](Cl)C)[C@@H](Br)C[C@@H](O)C[C@H](Br)[C@@H]([C@@H](Cl)[C@@H]([C@H](Cl)C)[C@H](Cl)C)[C@H](Cl)[C@H]([C@@H](Cl)C)[C@H](Cl)C)[C@@H](Cl)C)C",
+        r"Cl[C@@H]([C@H]([C@H](Cl)[C@@H]([C@H](Cl)[C@@H]([C@H](Cl)C)[C@@H](Cl)C)[C@H](Br)C[C@@H](O)C[C@@H](Br)[C@H]([C@H](Cl)[C@@H]([C@H](Cl)C)[C@@H](Cl)C)[C@@H](Cl)[C@H]([C@H](Cl)C)[C@@H](Cl)C)[C@@H](Cl)C)C",
+    ] {
+        let mol = chematic_smiles::parse(smiles).unwrap();
+        assert!(
+            !depict_strictly(&mol, &[]).unexpressed_centres.is_empty(),
+            "{smiles}"
+        );
+        let drawing = stereo_depiction(&mol, &[]);
+        assert!(drawing.unexpressed_centres.is_empty(), "{smiles}");
+        let block = crate::write_laid_out_mol(&mol, &crate::MolMetadata::default()).0;
+        let back = crate::parse_mol(&block).unwrap().0;
+        assert_eq!(
+            chematic_smiles::canonical_smiles(&back),
+            chematic_smiles::canonical_smiles(&mol),
+            "{smiles}"
+        );
+    }
+}
