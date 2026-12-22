@@ -1,0 +1,62 @@
+name: Stereo conversion on unseen PDB ligands (1.3.11 vs this commit)
+
+# Pre-registered run, see benchmarks/2026-12-22-stereo-pdb-holdout-2016h2/PROTOCOL.md.
+# Runs when the protocol is pushed on a work branch (once), or on dispatch.
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - benchmarks/2026-12-22-stereo-pdb-holdout-2016h2/PROTOCOL.md
+
+permissions:
+  contents: read
+
+jobs:
+  holdout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --require-hashes -r .github/requirements/maturin-rdkit-2026.9.3.txt
+      - name: Fetch the dataset
+        run: |
+          python scripts/benchmarks/fetch_pdb_recent_ligands.py --since 2016-07-01 --until 2016-12-31 --limit 600 \
+            --output holdout.sdf --manifest holdout.manifest.json
+          sha256sum holdout.sdf
+      - name: Build both wheels
+        run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist-candidate
+          git worktree add /tmp/baseline v1.3.11
+          maturin build --locked --release -m /tmp/baseline/crates/chematic-py/Cargo.toml --interpreter python --out dist-baseline
+      - name: Run and judge
+        run: |
+          for side in baseline candidate; do
+            python -m venv /tmp/venv-$side
+            /tmp/venv-$side/bin/pip install --quiet --require-hashes -r .github/requirements/isomer-truth.txt
+            /tmp/venv-$side/bin/pip install --quiet --no-deps --force-reinstall dist-$side/chematic-*.whl
+            (cd scripts/validation/isomer_truth && /tmp/venv-$side/bin/python stereo_pdb_holdout.py run \
+              "$GITHUB_WORKSPACE/holdout.sdf" --out "$GITHUB_WORKSPACE/$side.jsonl")
+          done
+          set +e
+          (cd scripts/validation/isomer_truth && /tmp/venv-candidate/bin/python stereo_pdb_holdout.py judge \
+            "$GITHUB_WORKSPACE/baseline.jsonl" "$GITHUB_WORKSPACE/candidate.jsonl") | tee judge.txt
+          status=${PIPESTATUS[0]}
+          { echo '```'; cat judge.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: stereo-pdb-holdout-2016h2
+          path: |
+            holdout.sdf
+            holdout.manifest.json
+            baseline.jsonl
+            candidate.jsonl
+            judge.txt
