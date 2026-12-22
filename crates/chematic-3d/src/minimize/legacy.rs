@@ -374,7 +374,7 @@ fn for_each_vdw_pair(
                 continue;
             }
             let r = coords.get(AtomIdx(i as u32)).distance(&coords.get(AtomIdx(j as u32)));
-            if r < 0.01 || r >= VDW_CUTOFF {
+            if !(0.01..VDW_CUTOFF).contains(&r) {
                 continue;
             }
             let (r0_i, well_i) = vdw.parameters[i];
