@@ -49,6 +49,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   other stereocentres: where no wedge reads consistently from both ends, one is
   placed that reads correctly from its narrow end, which is all the formats
   define. Drawings that already expressed every centre are unchanged.
+- Reading a 2D MOL, MOL V3000 or CDXML drawing keeps E/Z on a double bond whose
+  two substituents differ only by E/Z further along open chains.
 
 ### Performance
 

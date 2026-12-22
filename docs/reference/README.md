@@ -20,6 +20,7 @@ Start with the site [home page](../index.md), the curated navigation in
 
 - [Batch conformer generation from the CLI](conformer-batch-cli.md)
 - [Errors and limits](error-and-limits.md)
+- [Stereo that a 2D drawing cannot carry](stereo-drawing-limits.md)
 
 Historical audits live under `docs/archive/`; active plans live under
 `docs/plans/`. New reference pages should be linked from an existing entry
