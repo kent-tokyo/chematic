@@ -165,6 +165,11 @@ def main() -> int:
     facade = ROOT / "crates" / "chematic" / "src" / "lib.rs"
     if f'chematic = {{ version = "{series}"' not in facade.read_text(encoding="utf-8"):
         errors.append(f"{facade.relative_to(ROOT)}: dependency example is not v{series}")
+    for path in (ROOT / "docs" / "llms.txt", ROOT / "docs" / "reference" / "upgrading.md"):
+        if f'chematic = "{series}"' not in path.read_text(encoding="utf-8") and (
+            f'chematic = {{ version = "{series}"' not in path.read_text(encoding="utf-8")
+        ):
+            errors.append(f"{path.relative_to(ROOT)}: current series is not v{series}")
 
     if errors:
         print("Release documentation consistency failures:", file=sys.stderr)

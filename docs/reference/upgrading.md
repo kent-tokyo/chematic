@@ -1,0 +1,70 @@
+# Upgrading from an older chematic
+
+For most code, upgrading from 0.1.x, 0.4.x or 1.0.x/1.1.x is a manifest change:
+
+```toml
+[dependencies]
+chematic = { version = "1.3", features = ["smiles", "chem", "threed"] }
+```
+
+chematic needs Rust 1.88 or newer.
+
+## Changes that can stop the build
+
+Public enums are exhaustive, so a `match` on one needs a `_ =>` arm after new
+variants are added:
+
+| Since | Enum | New variants include |
+|---|---|---|
+| 0.4.29 | `Chirality` | `SquarePlanar`, `SquarePlanarUnnumbered`, `TrigonalBipyramidal` |
+| 0.4.29 | `CipCode` | `LowerR`, `LowerS` |
+| 0.4.29 | `SmilesError`, `MolParseError`, `CifError`, `XyzError` | resource-limit and input-validation errors |
+| 1.0.37 | `SmilesError`, `RGroupError`, `Chirality` | `InvalidValence`, `Canonicalization`, `SquarePlanarUnnumbered` |
+
+Also since 0.4.29:
+
+- Some structs gained fields (for example `McsConfig`, `ReactionFingerprint`,
+  `SdfRecord`). In struct literals, add `..Default::default()` where the type
+  implements it.
+- Do not rely on the numeric value of an enum variant (`as u8`); several changed.
+- `spectrophores` was removed from `chematic-3d`.
+
+## Values that changed
+
+Descriptor values follow RDKit more closely than old releases did. Compare
+stored values again after upgrading.
+
+| Molecule | Property | 0.1.94 | 1.3 |
+|---|---|---:|---:|
+| sodium acetate | TPSA | 26.30 | 40.13 |
+| sodium acetate | LogP | 0.0138 | -4.2398 |
+| caffeine | LogP | -0.9401 | -1.0293 |
+| ibuprofen | LogP | 3.0894 | 3.0732 |
+
+The 1.3 values equal RDKit 2026.09.3.
+
+Canonical SMILES and InChIKeys also change between releases when stereo or
+aromaticity handling is fixed (see the [changelog](changelog.md)). Do not
+compare strings written by different versions: canonicalize both again.
+For database lookup use standard InChI (feature `native-inchi`); the pure-Rust
+`approximate_inchi` identifiers are not standard.
+
+## Pinning a version
+
+`chematic = "=1.0.9"` pins only the facade crate: its internal dependencies use
+caret requirements, so without a `Cargo.lock` they resolve to the newest
+release. Pinning one inner crate (for example `chematic-smiles = "=1.0.9"`)
+can mix it with a newer `chematic-core` and fail to build. Commit `Cargo.lock`
+to pin a working set.
+
+## Recommended calls today
+
+| Task | Older pattern | Now |
+|---|---|---|
+| 3D structure | `generate_coords` then `minimize_mmff94` | `add_hydrogens`, `rdkit_embed_multiple_confs_mmff`, check `status` |
+| Many SMARTS against many molecules | one `find_matches` per pair | `smarts::SmartsSet` |
+| 2D drawing with stereo | `compute_layout` + `render_svg` | `mol::stereo_depiction::with_stereo_depiction` |
+| Database identifier | `inchi` / `inchi_key` | `standard_inchi` / `standard_inchi_key` |
+
+`minimize_mmff94` in releases up to 1.3.11 returns stretched bonds. Use a later
+release, or the embedding call above.

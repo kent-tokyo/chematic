@@ -150,6 +150,7 @@ additive and opt-in, and each is scoped before it is built; see the
 - [When to choose chematic](docs/reference/choosing-chematic.md)
 - [Getting started and cookbook](https://kent-tokyo.github.io/chematic/)
 - [Compatibility scope](docs/reference/compatibility-scope.md) and [RDKit migration](docs/reference/rdkit-migration.md)
+- [Upgrading from an older release](docs/reference/upgrading.md)
 - [Validation](docs/reference/validation.md) and [benchmark methodology](docs/reference/benchmark.md)
 - [Formats and bindings](docs/reference/format-capabilities.md)
 - [MCP server](crates/chematic-mcp/README.md)

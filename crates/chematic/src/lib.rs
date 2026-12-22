@@ -86,6 +86,9 @@
 //! To screen many SMARTS patterns, use `smarts::SmartsSet` rather than matching
 //! them one at a time.
 //!
+//! Coming from an older release? See the
+//! [upgrading guide](https://kent-tokyo.github.io/chematic/reference/upgrading/).
+//!
 //! ## Feature flags
 //!
 //! | Flag | Includes |
