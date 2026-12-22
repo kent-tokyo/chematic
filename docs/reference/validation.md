@@ -23,6 +23,19 @@ page](formal-verification.md) lists the theorems and the size of each check.
 These checks run as non-required `formal-*.yml` workflows on the pull
 requests that touch the covered code, not as part of a release run.
 
+## v1.3.11 published release
+
+The tag points to `48298f0aacf294ee131805ae3b139ba79a16e4cd`.
+The [release workflow](https://github.com/kent-tokyo/chematic/actions/runs/50992776038)
+passed on attempt 5; the earlier attempts stopped because macOS jobs got no
+runner. crates.io serves 26 crates, npm serves the full and lite packages, and
+PyPI serves 30 wheels, one source distribution and `chematic-names-cjk`
+1.3.11. The crates identify the tag commit. The docs.rs package reference and
+GitHub Pages display v1.3.11.
+
+[Channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.11.json)
+· [Artifact verification](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-artifacts-v1.3.11-verification-2026-12-22.json)
+
 ## v1.3.9 published release
 
 The tag points to `297eac7ea411d7b5971b323cac03e941ea65cb8a`.

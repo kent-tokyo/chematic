@@ -3,46 +3,52 @@
   "release": {
     "version": "1.3.11",
     "tag": "v1.3.11",
-    "commit": null
+    "commit": "48298f0aacf294ee131805ae3b139ba79a16e4cd"
   },
-  "checked_at": null,
-  "release_ready": false,
+  "checked_at": "2026-12-22T10:45:00+00:00",
+  "release_ready": true,
   "channels": [
     {
       "id": "github_release",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://github.com/kent-tokyo/chematic/releases/tag/v1.3.11",
-      "detail": "Pending publication verification."
+      "detail": "Release created by the Release workflow (https://github.com/kent-tokyo/chematic/actions/runs/50992776038, attempt 5), with the release metadata asset.",
+      "observed_version": "1.3.11"
     },
     {
       "id": "npm",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://www.npmjs.com/package/@kent-tokyo/chematic/v/1.3.11",
-      "detail": "Pending publication verification."
+      "detail": "Full and lite 1.3.11 packages passed verify_published_channels.py.",
+      "observed_version": "1.3.11"
     },
     {
       "id": "pypi",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://pypi.org/project/chematic/1.3.11/",
-      "detail": "Pending publication verification."
+      "detail": "30 wheels and one sdist passed verify_published_channels.py; published runtime and chemistry checks passed in the release run. chematic-names-cjk 1.3.11 is published (version checked).",
+      "observed_version": "1.3.11"
     },
     {
       "id": "crates_io",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://crates.io/crates/chematic/1.3.11",
-      "detail": "Pending publication verification."
+      "detail": "All 26 publishable crates are available and unyanked. Index checksums match the downloaded files, and each identifies the tag commit.",
+      "observed_version": "1.3.11"
     },
     {
       "id": "docs_rs",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://docs.rs/chematic/1.3.11/chematic/",
-      "detail": "Pending publication verification."
+      "detail": "The published facade crate documentation shows chematic 1.3.11.",
+      "observed_version": "1.3.11"
     },
     {
       "id": "site",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://kent-tokyo.github.io/chematic/",
-      "detail": "Pending publication verification."
+      "detail": "The deployed GitHub Pages home shows v1.3.11.",
+      "observed_version": "1.3.11"
     }
   ]
 }
