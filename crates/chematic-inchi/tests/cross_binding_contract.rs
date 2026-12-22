@@ -13,10 +13,10 @@ fn shared_inchi_contract_matches() {
     for case in contract["cases"].as_array().unwrap() {
         let smiles = case["smiles"].as_str().unwrap();
         let molecule = chematic_smiles::parse(smiles).expect("fixture SMILES must parse");
-        let inchi = chematic_inchi::inchi(&molecule);
+        let inchi = chematic_inchi::approximate_inchi(&molecule);
         assert_eq!(inchi, case["inchi"], "InChI mismatch for {smiles}");
         assert_eq!(
-            chematic_inchi::inchi_key(&inchi),
+            chematic_inchi::approximate_inchi_key(&inchi),
             case["inchikey"],
             "InChIKey mismatch for {smiles}"
         );

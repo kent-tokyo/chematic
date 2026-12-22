@@ -447,7 +447,7 @@ pub fn smiles_to_pdbqt(smiles: &str, coords_json: &str, charges_json: &str, name
 ///
 /// Returns `"error:<msg>"` on parse failure.
 #[wasm_bindgen]
-pub fn inchi_from_smiles(smiles: &str) -> String {
+pub fn approximate_inchi_from_smiles(smiles: &str) -> String {
     if smiles.len() > WASM_MAX_INPUT_BYTES {
         return format!(
             "error:SMILES exceeds maximum input size ({} > {WASM_MAX_INPUT_BYTES} bytes)",
@@ -455,10 +455,17 @@ pub fn inchi_from_smiles(smiles: &str) -> String {
         );
     }
     match chematic_smiles::parse(smiles) {
-        Ok(mol) if mol.atom_count() <= WASM_MAX_ATOMS => chematic_inchi::inchi(&mol),
+        Ok(mol) if mol.atom_count() <= WASM_MAX_ATOMS => chematic_inchi::approximate_inchi(&mol),
         Ok(_) => format!("error:SMILES exceeds maximum atom count ({WASM_MAX_ATOMS})"),
         Err(e) => format!("error:{e}"),
     }
+}
+
+/// @deprecated Not standard InChI. Use `standard_inchi_from_smiles` for database
+/// lookup, or `approximate_inchi_from_smiles` for the same value under its new name.
+#[wasm_bindgen]
+pub fn inchi_from_smiles(smiles: &str) -> String {
+    approximate_inchi_from_smiles(smiles)
 }
 
 /// Non-standard InChIKey-shaped identifier from SMILES (27 characters, second
@@ -468,7 +475,7 @@ pub fn inchi_from_smiles(smiles: &str) -> String {
 ///
 /// Returns `"error:<msg>"` on parse failure.
 #[wasm_bindgen]
-pub fn inchikey_from_smiles(smiles: &str) -> String {
+pub fn approximate_inchikey_from_smiles(smiles: &str) -> String {
     if smiles.len() > WASM_MAX_INPUT_BYTES {
         return format!(
             "error:SMILES exceeds maximum input size ({} > {WASM_MAX_INPUT_BYTES} bytes)",
@@ -477,12 +484,19 @@ pub fn inchikey_from_smiles(smiles: &str) -> String {
     }
     match chematic_smiles::parse(smiles) {
         Ok(mol) if mol.atom_count() <= WASM_MAX_ATOMS => {
-            let inchi_str = chematic_inchi::inchi(&mol);
-            chematic_inchi::inchi_key(&inchi_str)
+            let inchi_str = chematic_inchi::approximate_inchi(&mol);
+            chematic_inchi::approximate_inchi_key(&inchi_str)
         }
         Ok(_) => format!("error:SMILES exceeds maximum atom count ({WASM_MAX_ATOMS})"),
         Err(e) => format!("error:{e}"),
     }
+}
+
+/// @deprecated Not standard InChI. Use `standard_inchikey_from_smiles` for database
+/// lookup, or `approximate_inchikey_from_smiles` for the same value under its new name.
+#[wasm_bindgen]
+pub fn inchikey_from_smiles(smiles: &str) -> String {
+    approximate_inchikey_from_smiles(smiles)
 }
 
 #[cfg(feature = "standard-inchi")]
@@ -500,6 +514,39 @@ fn standard_input(smiles: &str) -> Result<chematic_core::Molecule, JsValue> {
         )));
     }
     Ok(mol)
+}
+
+/// One row of `enumerate_stereo_isomers_json`. `inchi` and `inchikey` are the
+/// non-standard pure-Rust identifiers; `standard_inchi` and `standard_inchikey`
+/// are added with the `standard-inchi` feature and are `null` when the IUPAC
+/// library refuses the molecule.
+pub(crate) fn stereo_isomer_json(smiles: &str, mol: &chematic_core::Molecule) -> String {
+    let inchi = chematic_inchi::approximate_inchi(mol);
+    let inchikey = chematic_inchi::approximate_inchi_key(&inchi);
+    #[cfg(feature = "standard-inchi")]
+    let standard = {
+        let quoted = |value: Option<String>| match value {
+            Some(value) => format!("\"{}\"", escape_json_string(&value)),
+            None => "null".to_owned(),
+        };
+        let standard = chematic_inchi::standard_inchi(mol).ok();
+        let key = standard
+            .as_deref()
+            .and_then(|inchi| chematic_inchi::standard_inchi_key(inchi).ok());
+        format!(
+            r#","standard_inchi":{},"standard_inchikey":{}"#,
+            quoted(standard),
+            quoted(key)
+        )
+    };
+    #[cfg(not(feature = "standard-inchi"))]
+    let standard = "";
+    format!(
+        r#"{{"smiles":"{}","inchi":"{}","inchikey":"{}"{standard}}}"#,
+        escape_json_string(smiles),
+        escape_json_string(&inchi),
+        escape_json_string(&inchikey),
+    )
 }
 
 #[cfg(feature = "standard-inchi")]

@@ -172,8 +172,8 @@ the chirality retained in `record.mol` from the CTAB wedge representation.
   and `chematic.bulk.rdkit_morgan` (same values as the per-molecule
   methods; `None` for a SMILES that does not parse).
 - Unreleased: more parallel bulk APIs with per-row-identical results:
-  `chematic.bulk.canonical_smiles`, `bulk.rdkit_smiles`, `bulk.inchi`,
-  `bulk.inchikey` (list of SMILES, `n_threads`) and `bulk.read_sdf`
+  `chematic.bulk.canonical_smiles`, `bulk.rdkit_smiles`, `bulk.standard_inchi`,
+  `bulk.standard_inchikey` (list of SMILES, `n_threads`) and `bulk.read_sdf`
   (same tuples as `iter_sdf_checked`, records parsed in parallel).
 - New in 1.3.6: `Mol.rdkit_mhfp` and `Mol.rdkit_secfp` provide RDKit-compatible
   MinHash fingerprints. `chematic.bulk.rdkit_descriptors` accepts SMILES and

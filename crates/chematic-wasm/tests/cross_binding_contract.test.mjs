@@ -52,8 +52,8 @@ assert.equal(fixture.batch_canonicalization_contract.schema_version, 1);
 assert.equal(fixture.smiles_validity_contract.schema_version, 1);
 assert.equal(fixture.inchi_contract.schema_version, 1);
 for (const testCase of fixture.inchi_contract.cases) {
-  assert.equal(wasm.inchi_from_smiles(testCase.smiles), testCase.inchi, testCase.smiles);
-  assert.equal(wasm.inchikey_from_smiles(testCase.smiles), testCase.inchikey, testCase.smiles);
+  assert.equal(wasm.approximate_inchi_from_smiles(testCase.smiles), testCase.inchi, testCase.smiles);
+  assert.equal(wasm.approximate_inchikey_from_smiles(testCase.smiles), testCase.inchikey, testCase.smiles);
 }
 assert.equal(fixture.fragment_parent_contract.schema_version, 1);
 for (const testCase of fixture.fragment_parent_contract.cases) {

@@ -16,6 +16,9 @@ name = "chematic-mcp"
 path = "src/main.rs"
 
 [features]
+default = ["native-inchi"]
+# Standard InChI in tool output. Compiles the bundled IUPAC C library.
+native-inchi = ["chematic-inchi/native-inchi"]
 # Embed the offline Japanese/Chinese/Korean name dictionary (adds a few MB).
 cjk-names = ["chematic-resolver/cjk-names"]
 

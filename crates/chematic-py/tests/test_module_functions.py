@@ -142,7 +142,7 @@ def test_from_inchi_invalid():
 
 
 def test_inchi_roundtrip(ethanol):
-    inchi = ethanol.inchi
+    inchi = ethanol.approximate_inchi
     mol2 = chematic.from_inchi(inchi)
     # Formulas should match
     assert mol2.formula == ethanol.formula

@@ -845,22 +845,40 @@ impl Mol {
         chematic_chem::heavy_atom_count(&self.inner)
     }
 
-    /// Non-standard InChI string (pure-Rust approximation, not IUPAC-compliant).
+    /// Non-standard InChI-like string (pure-Rust, ``InChI=1/``), not IUPAC InChI.
     ///
-    /// For standard IUPAC InChI, use :attr:`standard_inchi` (requires the
-    /// ``native-inchi`` feature at build time).
+    /// Its value can depend on the SMILES spelling of the molecule. For database
+    /// lookup use :attr:`standard_inchi`.
     #[getter]
-    fn inchi(&self) -> String {
-        chematic_inchi::inchi(&self.inner)
+    fn approximate_inchi(&self) -> String {
+        chematic_inchi::approximate_inchi(&self.inner)
     }
 
-    /// Non-standard InChIKey (pure-Rust approximation, not IUPAC-compliant).
+    /// Non-standard InChIKey-shaped identifier of :attr:`approximate_inchi`.
     ///
-    /// For standard IUPAC InChIKey, use :attr:`standard_inchikey`.
+    /// It does not match database InChIKeys; use :attr:`standard_inchikey`.
     #[getter]
-    fn inchikey(&self) -> String {
-        let s = chematic_inchi::inchi(&self.inner);
-        chematic_inchi::inchi_key(&s)
+    fn approximate_inchikey(&self) -> String {
+        chematic_inchi::approximate_inchi_key(&self.approximate_inchi())
+    }
+
+    /// Deprecated name of :attr:`approximate_inchi`.
+    #[getter]
+    fn inchi(&self, py: Python<'_>) -> PyResult<String> {
+        crate::warn_inchi_deprecated(py, "Mol.inchi", "standard_inchi", "approximate_inchi")?;
+        Ok(self.approximate_inchi())
+    }
+
+    /// Deprecated name of :attr:`approximate_inchikey`.
+    #[getter]
+    fn inchikey(&self, py: Python<'_>) -> PyResult<String> {
+        crate::warn_inchi_deprecated(
+            py,
+            "Mol.inchikey",
+            "standard_inchikey",
+            "approximate_inchikey",
+        )?;
+        Ok(self.approximate_inchikey())
     }
 
     /// Standard IUPAC InChI string via the vendored InChI C library (v1.07.5).

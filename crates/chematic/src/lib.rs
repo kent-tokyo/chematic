@@ -27,7 +27,7 @@
 //! | Reaction SMILES parsing | `rxn` | [`rxn::parse_reaction`] |
 //! | SMIRKS template application | `rxn` | [`rxn::run_reactants`] |
 //! | Standard InChI / InChIKey | `native-inchi` | `inchi::standard_inchi`, `inchi::standard_inchi_key` |
-//! | Approximate, non-standard InChI-like identifiers | `inchi` | [`inchi::inchi`], [`inchi::inchi_key`] |
+//! | Approximate, non-standard InChI-like identifiers | `inchi` | [`inchi::approximate_inchi`], [`inchi::approximate_inchi_key`] |
 //! | 3D coordinate generation | `threed` | [`threed::generate_coords`] |
 //! | XYZ / PDB I/O | `threed` | [`threed::parse_xyz`], [`threed::parse_pdb_atoms`] |
 //! | UFF-derived geometry minimization | `threed` | [`threed::minimize`] |
@@ -89,7 +89,7 @@
 //! ## InChIKey for database lookup
 //!
 //! To match keys in PubChem, ChEMBL, LIPID MAPS or other databases, enable
-//! `native-inchi` and use the standard functions. `inchi_key` does not produce a
+//! `native-inchi` and use the standard functions. `approximate_inchi_key` does not produce a
 //! standard InChIKey, and its value can change with the SMILES spelling of the
 //! same molecule. `native-inchi` needs a C compiler; `wasm32` targets need clang.
 //!

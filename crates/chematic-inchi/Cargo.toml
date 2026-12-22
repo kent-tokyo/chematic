@@ -13,6 +13,12 @@ keywords = ["inchi", "cheminformatics", "chemistry", "smiles", "molecular"]
 categories = ["science", "science::computational-chemistry::cheminformatics", "parser-implementations", "encoding"]
 readme = "README.md"
 
+# 1.3.11 deprecates `inchi` / `inchi_key` in a patch release on purpose: the
+# values are unchanged and only a warning is added. Remove this once the CI
+# semver baseline includes the deprecation.
+[package.metadata.cargo-semver-checks.lints]
+function_marked_deprecated = "warn"
+
 [features]
 # Link the vendored IUPAC InChI C library (v1.07.5) for standard-compliant
 # InChI/InChIKey generation. Requires a C compiler; for wasm32-unknown-unknown

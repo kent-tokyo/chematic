@@ -663,15 +663,26 @@ impl MolHandle {
 
     /// Non-standard InChI-like string (pure-Rust, starts with `InChI=1/`); not
     /// IUPAC standard InChI.
+    pub fn approximate_inchi(&self) -> String {
+        chematic_inchi::approximate_inchi(&self.inner)
+    }
+
+    /// @deprecated Not standard InChI. Use `to_standard_inchi`, or
+    /// `approximate_inchi` for the same value under its new name.
     pub fn to_inchi(&self) -> String {
-        chematic_inchi::inchi(&self.inner)
+        self.approximate_inchi()
     }
 
     /// Non-standard InChIKey-shaped identifier (second block ends in `NA`); not
     /// a standard IUPAC InChIKey.
+    pub fn approximate_inchikey(&self) -> String {
+        chematic_inchi::approximate_inchi_key(&self.approximate_inchi())
+    }
+
+    /// @deprecated Not a standard InChIKey. Use `to_standard_inchikey`, or
+    /// `approximate_inchikey` for the same value under its new name.
     pub fn to_inchikey(&self) -> String {
-        let inchi_str = chematic_inchi::inchi(&self.inner);
-        chematic_inchi::inchi_key(&inchi_str)
+        self.approximate_inchikey()
     }
 
     /// Standard IUPAC InChI (`InChI=1S/...`) from the bundled IUPAC InChI

@@ -62,13 +62,13 @@ def test_heavy_atoms(aspirin, ethanol):
 
 
 def test_inchi_ethanol(ethanol):
-    inchi = ethanol.inchi
+    inchi = ethanol.approximate_inchi
     assert inchi.startswith("InChI=")
     assert "C2H6O" in inchi
 
 
 def test_inchikey_ethanol(ethanol):
-    key = ethanol.inchikey
+    key = ethanol.approximate_inchikey
     assert len(key) == 27
     assert key.count("-") == 2
 

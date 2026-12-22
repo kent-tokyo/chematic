@@ -98,7 +98,7 @@ fn ops() -> Vec<Op> {
         ("stereocenters", |m| {
             chematic_chem::num_stereocenters(m).to_string()
         }),
-        ("inchi", |m| chematic_inchi::inchi(m)),
+        ("inchi", |m| chematic_inchi::approximate_inchi(m)),
         ("smarts_matches", |m| {
             let mut out = String::new();
             for q in smarts_queries() {

@@ -599,14 +599,7 @@ pub fn enumerate_stereo_isomers_json(mol: &MolHandle) -> Result<String, JsValue>
         // No unspecified centers — return the molecule's canonical SMILES as a
         // single-element array with InChI.
         let smi = chematic_smiles::canonical_smiles(m);
-        let inchi_str = chematic_inchi::inchi(m);
-        let inchikey_str = chematic_inchi::inchi_key(&inchi_str);
-        return Ok(format!(
-            r#"[{{"smiles":"{}","inchi":"{}","inchikey":"{}"}}]"#,
-            escape_json_string(&smi),
-            escape_json_string(&inchi_str),
-            escape_json_string(&inchikey_str),
-        ));
+        return Ok(format!("[{}]", crate::mol_io::stereo_isomer_json(&smi, m)));
     }
 
     let mut seen = std::collections::HashSet::new();
@@ -653,14 +646,7 @@ pub fn enumerate_stereo_isomers_json(mol: &MolHandle) -> Result<String, JsValue>
         let isomer = builder.build();
         let smi = chematic_smiles::canonical_smiles(&isomer);
         if seen.insert(smi.clone()) {
-            let inchi_str = chematic_inchi::inchi(&isomer);
-            let inchikey_str = chematic_inchi::inchi_key(&inchi_str);
-            results.push(format!(
-                r#"{{"smiles":"{}","inchi":"{}","inchikey":"{}"}}"#,
-                escape_json_string(&smi),
-                escape_json_string(&inchi_str),
-                escape_json_string(&inchikey_str),
-            ));
+            results.push(crate::mol_io::stereo_isomer_json(&smi, &isomer));
         }
     }
 

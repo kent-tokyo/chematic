@@ -170,8 +170,8 @@ def test_scaffold():
 
 def test_inchi():
     mol = chematic.from_smiles("c1ccccc1")
-    assert mol.inchi.startswith("InChI=")
-    assert len(mol.inchikey) == 27
+    assert mol.approximate_inchi.startswith("InChI=")
+    assert len(mol.approximate_inchikey) == 27
 
 
 def test_version():

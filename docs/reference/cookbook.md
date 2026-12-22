@@ -146,7 +146,8 @@ display(SVG(chematic.depict_grid([aspirin, ibuprofen], cols=2)))
 ## Generate a standard InChI and read it back
 
 Use the standard generator included in PyPI wheels for interchange. The
-pure-Rust `inchi` and `inchikey` properties produce non-standard identifiers.
+pure-Rust `approximate_inchi` and `approximate_inchikey` properties produce
+non-standard identifiers.
 See the [InChI migration guide](inchi-migration.md) for stored values.
 
 ```python
