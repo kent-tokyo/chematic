@@ -38,6 +38,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `[n+]-[O-]` (Open Babel issues 1360, 2366).
 - The molecular formula of `N#N=O` is `N2O`, matching its mass, instead of
   `HN2O-`. RDKit reports `HN2O-` for this drawing.
+- `write_mol_with_stereo_report`, `write_mol_v3000_with_stereo_report` and the
+  Python/WASM/CLI writers built on them now write double bonds without declared
+  E/Z as "either" on caller coordinates, so `CC=CC` no longer reads back as
+  `C/C=C/C` (RDKit issues 9356 and 9586). `write_mol_with_coords` and
+  `write_mol_v3000` still write the drawing as given.
 - Standard InChI output keeps or orients allene and cyclic sulfoxide stereo
   that was previously lost or swapped (#2400, #2401).
 - A POSCAR whose lattice vectors span no volume is refused instead of giving a
