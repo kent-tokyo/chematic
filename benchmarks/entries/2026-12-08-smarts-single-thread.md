@@ -1,1 +1,0 @@
-| Does avoiding a thread pool improve one-thread SMARTS batches? | [One-thread SMARTS batches](../2026-12-08-smarts-single-thread/README.md) | 20 alternating source-wheel pairs on two 1,000-row samples; batch sizes 1, 10, 100 and 1,000 |

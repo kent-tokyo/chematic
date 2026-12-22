@@ -6,18 +6,16 @@ when the stated work and outputs are equivalent.
 
 See the [speed comparison](speed-comparison.md) for timings on one million ChEMBL records and the checks used to compare results.
 
-Start with the [benchmark index](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/README.md)
-or the [historical inventory](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/archive-index.md).
+Current results against RDKit and known gaps are in the
+[benchmark index](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/README.md).
+Every retained record is in the [inventory](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/archive-index.md).
 For chemistry and release qualification, see [validation](validation.md).
 
-| Question | Record | Scope |
+| Published package results | Record | Scope |
 |---|---|---|
-| v1.3.5 published Python timing and outcomes | [SMARTS, Morgan and TPSA](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-13-wheel-135/README.md) | One million ChEMBL 36 SMILES and a repeated 1,000-row sample on Apple M4 |
-| v1.2.13 published Python timing and outcomes | [Descriptor, search, SMARTS-set, 3D and MCS comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-05-v1213-published-comparison.md) | One Linux x86-64 host and five pinned wheels |
-| v1.2.2 published Python timing | [Descriptor and MCS comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-21-v122-published-comparison.md) | One macOS arm64 host and five pinned wheels |
-| Labute ASA timing | [v1.1.8 comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-10-19-v118-published-labute-asa-cosmolkit.md) | One descriptor and one host |
-| Published Linux and macOS timing | [v1.0.42 comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-10-11-v1042-published-rdkit-packet.md) | Three chemistry lanes on two hosts |
-| Open Babel file I/O | [Format comparison](openbabel-file-io.md) | File interchange |
+| v1.3.5 Python | [SMARTS, Morgan and TPSA](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-13-wheel-135/README.md) | One million ChEMBL 36 SMILES and a repeated 1,000-row sample on Apple M4 |
+| v1.2.13 Python | [Descriptors, search, SMARTS sets, 3D and MCS](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-05-v1213-published-comparison.md) | One Linux x86-64 host |
+| v1.0.42 Python and Node | [Linux and macOS comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-10-11-v1042-published-rdkit-packet.md) | Three chemistry lanes on two hosts |
 
 ## Required provenance
 

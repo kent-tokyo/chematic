@@ -1,1 +1,0 @@
-- [2026-12-05: V3000 dative tetrahedral stereo readback](../2026-12-05-v3000-dative-stereo-readers/README.md) — six exposed inputs and local reader comparison.

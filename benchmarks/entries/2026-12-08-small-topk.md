@@ -1,1 +1,0 @@
-- [2026-12-08: Prepared fingerprint search for small top-k](../2026-12-08-small-topk/README.md)

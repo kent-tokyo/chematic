@@ -1,1 +1,0 @@
-- [2026-12-05: near-linear aromatic carbon checked-MMFF retry](../2026-12-05-aromatic-carbon-repair/README.md) — bounded repair on 402 exposed development inputs, with source-wheel comparisons and per-case records.

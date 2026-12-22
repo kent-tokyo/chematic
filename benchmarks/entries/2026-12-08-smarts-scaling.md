@@ -1,1 +1,0 @@
-| How does one-million-row SMARTS batch processing scale from 1 to 32 threads? | [SMARTS thread scaling](../2026-12-08-smarts-scaling/README.md) | Five rotating fresh-process blocks, Apple M4, Python 3.13; masks match RDKit by SHA-256 |

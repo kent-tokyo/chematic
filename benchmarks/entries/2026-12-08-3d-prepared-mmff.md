@@ -1,1 +1,0 @@
-- [2026-12-08: Prepared-molecule 3D and MMFF comparison](../2026-12-08-3d-prepared-mmff/README.md)

@@ -1,1 +1,0 @@
-| Do widened stereo depiction forks reduce narrow-fork regressions without losing annotations? | [Stereo fork regression comparison](../2026-12-14-stereo-fork-regression.md) | Exposed PubChem depiction set; geometric quality comparison against the 1.3.7 baseline, not an independent holdout |

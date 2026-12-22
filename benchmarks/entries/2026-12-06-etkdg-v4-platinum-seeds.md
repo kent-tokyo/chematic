@@ -1,1 +1,0 @@
-- [2026-12-06: ETKDGv4 seed ensembles against exposed Platinum poses](../2026-12-06-etkdg-v4-platinum-seeds/README.md) — paired 402-case development comparison of energy selection, oracle coverage and stereo.

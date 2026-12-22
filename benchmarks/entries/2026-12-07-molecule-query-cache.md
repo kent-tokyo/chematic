@@ -1,1 +1,0 @@
-| Does caching concrete molecule queries improve repeated searches? | [Molecule query cache](../2026-12-07-molecule-query-cache/README.md) | 20 paired source-build blocks each on 1,000 RDKit.js, ChEMBL and NCI rows, macOS arm64; exact baseline output agreement |

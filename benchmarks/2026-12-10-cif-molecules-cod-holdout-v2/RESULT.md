@@ -1,4 +1,4 @@
-# Result: COD unseen set v2
+# CIF → complete molecules: COD unseen set v2 result
 
 Actions run 48736871843 (dispatch on main 1b6a33fb, 2026-12-11), after the
 two amendments in `PROTOCOL.md`. Earlier dispatches of the same workflow

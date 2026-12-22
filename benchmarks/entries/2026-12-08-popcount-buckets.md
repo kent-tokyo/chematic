@@ -1,1 +1,0 @@
-- [2026-12-08: Selective Tanimoto searches with population buckets](../2026-12-08-popcount-buckets/README.md)

@@ -1,1 +1,0 @@
-- [2026-12-06: Aromatic ring change follow-up](../2026-12-06-aromatic-double-3d/README.md) — generated InChI probes and 1,000 paired 3D embeddings.

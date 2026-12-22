@@ -1,1 +1,0 @@
-- [2026-12-10: Real simulation trajectories vs MDAnalysis and mdtraj (pre-registered)](../2026-12-10-trajectory-real-files/README.md)
