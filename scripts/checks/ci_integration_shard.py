@@ -80,6 +80,12 @@ def main() -> None:
             "cargo", "test", "--locked", "-p", "chematic-crystal",
             "--test", "serde_roundtrip", "--features", "serde", "--quiet",
         ], check=True)
+    if "chematic" in packages:
+        # Skipped above: the facade has no default features.
+        subprocess.run([
+            "cargo", "test", "--locked", "-p", "chematic", "--features", "full",
+            "--test", "downstream_patterns", "--quiet",
+        ], check=True)
 
 
 if __name__ == "__main__":
