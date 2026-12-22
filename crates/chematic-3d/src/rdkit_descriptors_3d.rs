@@ -345,26 +345,23 @@ fn checked_weights(n: usize, weights: &[f64]) -> Result<(), Rdkit3dDescriptorErr
 
 fn autocorr_row(p: &Prepared, w: &[f64]) -> [f64; 10] {
     let n = p.n;
-    let mut out = [0.0; 10];
     let denom = (n * n.saturating_sub(1)) as f64;
-    for (lag, slot) in out.iter_mut().enumerate() {
-        let lag = (lag + 1) as f64;
-        let mut acc = 0.0;
-        for j in 0..n {
-            let mut col = 0.0;
-            for i in 0..n {
-                if p.topo[i * n + j] == lag {
-                    col += w[i] * p.dist3d[i * n + j];
-                }
+    // One pass serves all ten lags; each lag is summed in the same order as a
+    // pass of its own.
+    let mut acc = [0.0; 10];
+    for j in 0..n {
+        let mut col = [0.0; 10];
+        for i in 0..n {
+            let lag = p.topo[i * n + j];
+            if (1.0..=10.0).contains(&lag) {
+                col[lag as usize - 1] += w[i] * p.dist3d[i * n + j];
             }
-            acc += col * w[j];
         }
-        if acc.is_nan() {
-            acc = 0.0;
+        for (a, c) in acc.iter_mut().zip(col) {
+            *a += c * w[j];
         }
-        *slot = round3(acc / denom);
     }
-    out
+    acc.map(|a| round3(if a.is_nan() { 0.0 } else { a } / denom))
 }
 
 /// RDKit `CalcAUTOCORR3D`: 80 values (TDB01u..TDB10r).

@@ -752,8 +752,10 @@ pub fn recap_decompose(
             {
                 continue;
             }
-            let cur = nodes[n].molecule.clone();
-            for prods in run_fragment_template(smarts, &cur)? {
+            // Borrowed, not cloned: a clone drops the perception cached on
+            // the molecule, and every template would redo it.
+            let sets = run_fragment_template(smarts, &nodes[n].molecule)?;
+            for prods in sets {
                 let seq_ok = prods.iter().all(|p| {
                     if options.min_fragment_size > 0 {
                         heavy_non_dummy(p) >= options.min_fragment_size
