@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.11] - 2026-12-22
+
+Standard InChI is now reachable from the `chematic` crate (feature
+`native-inchi`), and the non-standard pure-Rust identifiers are renamed
+`approximate_*`. For database lookup, use the `standard_*` APIs.
+
 ### Added
 
 - `approximate_inchi` / `approximate_inchi_key` (Rust), `approximate_inchi` /

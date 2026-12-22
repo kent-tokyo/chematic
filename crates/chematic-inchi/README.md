@@ -30,7 +30,7 @@ as the native build.
 
 ```toml
 [dependencies]
-chematic-inchi = { version = "1.3.10", features = ["native-inchi"] }
+chematic-inchi = { version = "1.3.11", features = ["native-inchi"] }
 ```
 
 ```rust
