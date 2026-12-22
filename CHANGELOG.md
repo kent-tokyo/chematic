@@ -8,6 +8,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Performance
+
+- PAINS and Brenk alerts (`pains_*`, `brenk_*`, and the `drug_score`, `mcf`,
+  `descriptors`, `describe`, `review` and alert-highlighting paths that use
+  them) screen all patterns at once and are several times faster. Results are
+  unchanged, except that a pattern the screen rules out is now `NotFound`
+  even where the search used to run out of budget.
+- Rust: new `SmartsSet::outcomes`, one `MatchOutcome` per pattern.
+
 ### Fixed
 
 - **Changes 3D coordinates.** Rust `minimize_mmff94`, `minimize_with_config`

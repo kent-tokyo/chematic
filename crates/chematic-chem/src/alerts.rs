@@ -14,13 +14,13 @@ mod catalog;
 
 use catalog::{BRENK_SMARTS, PAINS_FAMILY_A, PAINS_FAMILY_B, PAINS_SMARTS_A, PAINS_SMARTS_B};
 use chematic_smarts::{
-    MatchConfig, MatchOutcome, QueryMolecule, find_matches_with_rings_and_config_checked,
-    has_match_bounded, parse_smarts,
+    MatchConfig, MatchOutcome, QueryMolecule, SmartsSet,
+    find_matches_with_rings_and_config_checked, parse_smarts,
 };
 
 /// Hard ceiling on VF2 recursive visits per pattern per molecule.
 ///
-/// Existence-only matching (`has_match_bounded`, below) stops enumerating once
+/// Existence-only matching ([`SmartsSet::outcomes`]) stops enumerating once
 /// a match is *found*, but on a highly symmetric target (e.g. a symmetric
 /// macrocycle) VF2 can still backtrack combinatorially just to find — or rule
 /// out — that first match. This budget caps that search. Same value already
@@ -28,7 +28,7 @@ use chematic_smarts::{
 /// `chematic-wasm`'s SMARTS entry points.
 ///
 /// **Exhaustion is not "no match".** When the budget runs out mid-pattern,
-/// `has_match_bounded` reports [`MatchOutcome::BudgetExhausted`] — a distinct
+/// the search reports [`MatchOutcome::BudgetExhausted`] — a distinct
 /// outcome from `NotFound` — and every function below folds that into the
 /// *positive* side of its return value (conservative / fail-safe: an unclear
 /// pattern is reported as if it alerted, never silently as clean). Callers
@@ -90,53 +90,59 @@ fn compiled_brenk_patterns() -> &'static [(&'static str, QueryMolecule)] {
     })
 }
 
-/// Runs `patterns` against `mol` with an existence-only, budget-bounded VF2
-/// search, returning one `(name, MatchOutcome)` per pattern — never per
-/// embedding (see `MatchOutcome::Found`'s doc: this reports *whether* a rule
-/// matched at least once, not how many times or where).
+/// The patterns compiled into one [`SmartsSet`], which screens out the
+/// patterns a molecule cannot contain before searching.
+fn alert_set(patterns: &[(&'static str, QueryMolecule)], budget: u64) -> SmartsSet {
+    SmartsSet::new(patterns.iter().map(|(_, q)| q.clone())).with_config(MatchConfig {
+        max_visit_budget: Some(budget),
+        ..Default::default()
+    })
+}
+
+static PAINS_SET: OnceLock<SmartsSet> = OnceLock::new();
+static BRENK_SET: OnceLock<SmartsSet> = OnceLock::new();
+
+fn pains_set() -> &'static SmartsSet {
+    PAINS_SET.get_or_init(|| alert_set(compiled_pains_patterns(), ALERT_MAX_VISIT_BUDGET))
+}
+
+fn brenk_set() -> &'static SmartsSet {
+    BRENK_SET.get_or_init(|| alert_set(compiled_brenk_patterns(), ALERT_MAX_VISIT_BUDGET))
+}
+
+/// Run every pattern against `mol` once, pairing each name with its outcome.
+/// Each pattern stops at its first embedding: this reports *whether* a rule
+/// matched, not how many times or where.
 ///
 /// This is the shared core behind [`pains_matches_checked`] /
 /// [`brenk_matches_checked`] and, transitively, every coarser PAINS/Brenk
-/// function in this module. Always uses the real production budget
-/// ([`ALERT_MAX_VISIT_BUDGET`]) — see [`checked_matches_with_budget`] for the
-/// budget-injectable version tests use to exercise the exhaustion path
-/// deterministically and near-instantly, without needing a specific
-/// pathological molecule or the real (slow) budget.
+/// function in this module. `set` holds `patterns`, in the same order.
 fn checked_matches(
     mol: &Molecule,
     patterns: &'static [(&'static str, QueryMolecule)],
+    set: &SmartsSet,
 ) -> Vec<(&'static str, MatchOutcome)> {
-    checked_matches_with_budget(mol, patterns, ALERT_MAX_VISIT_BUDGET)
+    let mol_h = add_explicit_hs(mol);
+    patterns
+        .iter()
+        .map(|(name, _)| *name)
+        .zip(set.outcomes(&mol_h))
+        .collect()
 }
 
-/// Like [`checked_matches`], but with an injectable visit budget instead of
-/// the hardcoded [`ALERT_MAX_VISIT_BUDGET`]. Production call sites always go
-/// through [`checked_matches`] (real budget, unchanged behaviour); this
-/// exists so tests can force `MatchOutcome::BudgetExhausted` on demand
-/// instead of relying on a real pathological molecule actually exhausting
-/// the production budget, which can take tens of seconds.
+/// [`checked_matches`] with an injectable visit budget, so tests can force
+/// `MatchOutcome::BudgetExhausted` on demand instead of relying on a real
+/// pathological molecule exhausting the production budget.
 ///
-/// For patterns that reach the VF2 recursion path, `budget: 0`
-/// deterministically produces `BudgetExhausted` on the first attempted
-/// visit. Structural early exits in [`has_match_bounded`] — e.g. a query
-/// pattern with more atoms than the target molecule — still return
-/// `NotFound` without ever consuming budget, regardless of what `budget` is
-/// set to.
+/// A pattern that reaches the search produces `BudgetExhausted` with
+/// `budget: 0`. One the screens rule out stays `NotFound`.
+#[cfg(test)]
 fn checked_matches_with_budget(
     mol: &Molecule,
     patterns: &'static [(&'static str, QueryMolecule)],
     budget: u64,
 ) -> Vec<(&'static str, MatchOutcome)> {
-    let mol_h = add_explicit_hs(mol);
-    let rings = find_sssr(&mol_h);
-    let config = MatchConfig {
-        max_visit_budget: Some(budget),
-        ..Default::default()
-    };
-    patterns
-        .iter()
-        .map(|(name, q)| (*name, has_match_bounded(q, &mol_h, &rings, &config)))
-        .collect()
+    checked_matches(mol, patterns, &alert_set(patterns, budget))
 }
 
 /// Folds a `checked_matches` result down to `Vec<name>` the same way the
@@ -160,13 +166,13 @@ fn fold_conservative(checked: Vec<(&'static str, MatchOutcome)>) -> Vec<&'static
 /// with "couldn't tell" — [`pains_matches`] necessarily folds the two
 /// together into its plain `Vec<&str>` shape (documented there).
 pub fn pains_matches_checked(mol: &Molecule) -> Vec<(&'static str, MatchOutcome)> {
-    checked_matches(mol, compiled_pains_patterns())
+    checked_matches(mol, compiled_pains_patterns(), pains_set())
 }
 
 /// Returns `(name, MatchOutcome)` for every Brenk pattern — see
 /// [`pains_matches_checked`].
 pub fn brenk_matches_checked(mol: &Molecule) -> Vec<(&'static str, MatchOutcome)> {
-    checked_matches(mol, compiled_brenk_patterns())
+    checked_matches(mol, compiled_brenk_patterns(), brenk_set())
 }
 
 /// Returns the names of all PAINS patterns that match `mol`, or whose result
@@ -259,11 +265,9 @@ fn heavy_atoms_from_matches(
 }
 
 /// Shared implementation: scan `patterns` against `mol` and return matching
-/// alert names with their heavy-atom indices. Always uses the real
-/// production budget ([`ALERT_MAX_VISIT_BUDGET`]) — see
-/// [`matches_detailed_impl_with_budget`] for the budget-injectable version
-/// tests use to exercise the "found some, then cut off" case deterministically
-/// and near-instantly.
+/// alert names with their heavy-atom indices. Only the patterns `set` cannot
+/// rule out are enumerated. `set` holds `patterns`, in the same order, and
+/// carries the visit budget.
 ///
 /// **Budget exhaustion note:** an entry with an empty `atom_indices` vec can
 /// mean one of two things — see the public doc comments on
@@ -274,19 +278,7 @@ fn heavy_atoms_from_matches(
 fn matches_detailed_impl(
     mol: &Molecule,
     patterns: &'static [(&'static str, QueryMolecule)],
-) -> Vec<(&'static str, Vec<AtomIdx>)> {
-    matches_detailed_impl_with_budget(mol, patterns, ALERT_MAX_VISIT_BUDGET)
-}
-
-/// Like [`matches_detailed_impl`], but with an injectable visit budget. Lets
-/// tests deterministically force the "some embeddings were collected, then
-/// the budget ran out mid-enumeration" case (a non-zero but insufficient
-/// budget) without needing a real pathological molecule and the real (slow)
-/// production budget.
-fn matches_detailed_impl_with_budget(
-    mol: &Molecule,
-    patterns: &'static [(&'static str, QueryMolecule)],
-    budget: u64,
+    set: &SmartsSet,
 ) -> Vec<(&'static str, Vec<AtomIdx>)> {
     let mol_h = add_explicit_hs(mol);
     let rings = find_sssr(&mol_h);
@@ -294,15 +286,13 @@ fn matches_detailed_impl_with_budget(
     // can't be existence-only — but it still gets the same visit-budget
     // safety net as the existence-only variants above, so a pathological
     // symmetric target fails fast instead of hanging.
-    let config = MatchConfig {
-        max_visit_budget: Some(budget),
-        ..Default::default()
-    };
     patterns
         .iter()
-        .filter_map(|(name, q)| {
+        .zip(set.outcomes(&mol_h))
+        .filter(|(_, outcome)| *outcome != MatchOutcome::NotFound)
+        .filter_map(|((name, q), _)| {
             let (ms, budget_exhausted) =
-                find_matches_with_rings_and_config_checked(q, &mol_h, &rings, &config);
+                find_matches_with_rings_and_config_checked(q, &mol_h, &rings, set.config());
 
             if budget_exhausted {
                 // Enumeration is incomplete -- whatever embeddings were
@@ -323,6 +313,18 @@ fn matches_detailed_impl_with_budget(
         .collect()
 }
 
+/// [`matches_detailed_impl`] with an injectable visit budget, so tests can
+/// force the "some embeddings were collected, then the budget ran out
+/// mid-enumeration" case without a pathological molecule.
+#[cfg(test)]
+fn matches_detailed_impl_with_budget(
+    mol: &Molecule,
+    patterns: &'static [(&'static str, QueryMolecule)],
+    budget: u64,
+) -> Vec<(&'static str, Vec<AtomIdx>)> {
+    matches_detailed_impl(mol, patterns, &alert_set(patterns, budget))
+}
+
 /// Like [`pains_matches`] but also returns the matched heavy-atom indices.
 ///
 /// Returns `Vec<(name, atom_indices)>` — one entry per triggered alert. The
@@ -339,7 +341,7 @@ fn matches_detailed_impl_with_budget(
 /// [`pains_matches_checked`] for the equivalent distinction on the coarser
 /// existence-only API).
 pub fn pains_matches_detailed(mol: &Molecule) -> Vec<(&'static str, Vec<AtomIdx>)> {
-    matches_detailed_impl(mol, compiled_pains_patterns())
+    matches_detailed_impl(mol, compiled_pains_patterns(), pains_set())
 }
 
 /// RDKit FilterCatalog PAINS family (`PAINS_A`, `PAINS_B`, `PAINS_C`).
@@ -389,7 +391,7 @@ pub fn pains_matches_detailed_in(
 /// only ever returned when enumeration ran to completion. See
 /// [`pains_matches_detailed`] for the full explanation.
 pub fn brenk_matches_detailed(mol: &Molecule) -> Vec<(&'static str, Vec<AtomIdx>)> {
-    matches_detailed_impl(mol, compiled_brenk_patterns())
+    matches_detailed_impl(mol, compiled_brenk_patterns(), brenk_set())
 }
 
 #[cfg(test)]

@@ -192,3 +192,48 @@ fn dense_and_hashed_edge_screens_agree() {
         }
     }
 }
+
+#[test]
+fn outcomes_reports_found_not_found_and_budget_exhausted() {
+    let mol = chematic_smiles::parse("c1ccccc1O").unwrap();
+    let patterns = ["cO", "[#7]", "cccccc"];
+    let set = SmartsSet::from_smarts(patterns).unwrap();
+    assert_eq!(
+        set.outcomes(&mol),
+        [
+            MatchOutcome::Found,
+            MatchOutcome::NotFound,
+            MatchOutcome::Found
+        ]
+    );
+
+    let starved = set.with_config(MatchConfig {
+        max_visit_budget: Some(0),
+        ..Default::default()
+    });
+    // The `[#7]` screen proves its negative without a search.
+    assert_eq!(
+        starved.outcomes(&mol),
+        [
+            MatchOutcome::BudgetExhausted,
+            MatchOutcome::NotFound,
+            MatchOutcome::BudgetExhausted
+        ]
+    );
+}
+
+#[test]
+fn outcomes_does_not_carry_exhaustion_to_the_next_pattern() {
+    let mol = chematic_smiles::parse("c1ccccc1O").unwrap();
+    // The first pattern runs out of budget; `[#8]` answers without a search.
+    let set = SmartsSet::from_smarts(["cccccc", "[#8]"])
+        .unwrap()
+        .with_config(MatchConfig {
+            max_visit_budget: Some(2),
+            ..Default::default()
+        });
+    assert_eq!(
+        set.outcomes(&mol),
+        [MatchOutcome::BudgetExhausted, MatchOutcome::Found]
+    );
+}
