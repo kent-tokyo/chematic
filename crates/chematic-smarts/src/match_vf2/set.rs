@@ -1296,6 +1296,31 @@ impl SmartsSet {
         hits.into_iter().for_each(&mut f);
     }
 
+    /// One [`MatchOutcome`] per pattern, in pattern order, like
+    /// [`has_match_bounded`] on each.
+    ///
+    /// A pattern the screens rule out is `NotFound` without a search, so it
+    /// never reports `BudgetExhausted`.
+    pub fn outcomes(&self, mol: &Molecule) -> Vec<MatchOutcome> {
+        let mut out = vec![MatchOutcome::NotFound; self.len()];
+        let ctx = new_ctx(mol, &self.config);
+        let facts = TargetFacts::new(mol);
+        let features = TargetFeatures::new(&self.index, mol, &ctx);
+        self.for_each_candidate(&facts, &features, |i, entry| {
+            // `search` returns early for some patterns without resetting it.
+            ctx.budget_exhausted.set(false);
+            out[i] = if self.search(entry, mol, &facts, &ctx) {
+                MatchOutcome::Found
+            } else if ctx.budget_exhausted.get() {
+                MatchOutcome::BudgetExhausted
+            } else {
+                MatchOutcome::NotFound
+            };
+            true
+        });
+        out
+    }
+
     /// Patterns that pass every screen for `mol`, ascending: a superset of
     /// [`matching_indices`](Self::matching_indices) computed without any
     /// search. Useful to measure or reuse the screen on its own.

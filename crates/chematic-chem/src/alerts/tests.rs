@@ -154,38 +154,34 @@ fn test_pains_di_tert_butylphenol_resolves_negative_within_budget() {
     );
 }
 
-/// Fast, deterministic default-suite replacement for the `#[ignore]`d
-/// real-budget calibration test above. Reuses the same real molecule and
-/// pattern (`tert_butyl_B(1)` on the di-tert-butylphenol scaffold -- big
-/// enough that this pattern doesn't hit `has_match_bounded`'s "query
-/// bigger than target" early exit, the same way the slow test's `Found`
-/// is never returned in that case either) but with `budget: 0` instead of
-/// the real production budget: the very first VF2 visit is already
-/// abandoned (see `match_vf2::match_recursive`'s early-exit branch), so
-/// the outcome is deterministically `BudgetExhausted` and near-instant --
-/// no backtracking search actually runs. This exercises the thing that
-/// matters -- budget exhaustion folds to a conservative alert, never
-/// silently to "no match" -- without waiting on the real (slow) budget.
+/// Budget exhaustion folds to a conservative alert, never silently to "no
+/// match". With `budget: 0` the first VF2 visit is already abandoned, so
+/// every pattern that reaches the search is deterministically
+/// `BudgetExhausted` -- including every real match. Patterns the `SmartsSet`
+/// screens rule out need no search and stay a proven `NotFound`.
 #[test]
 fn checked_matches_zero_budget_is_deterministic_budget_exhausted() {
-    let smiles = "CC(C)(C)c1cc(C(=O)/C=C/c2ccsc2)cc(C(C)(C)C)c1O";
-    let checked = checked_matches_with_budget(&mol(smiles), compiled_pains_patterns(), 0);
+    let catechol = mol("Oc1ccccc1O");
+    let expected: Vec<_> = pains_matches_checked(&catechol)
+        .into_iter()
+        .filter(|(_, outcome)| *outcome == MatchOutcome::Found)
+        .map(|(name, _)| name)
+        .collect();
+    assert!(!expected.is_empty());
 
-    let outcome = checked
-        .iter()
-        .find(|(name, _)| *name == "tert_butyl_B(1)")
-        .map(|(_, outcome)| *outcome);
-    assert_eq!(
-        outcome,
-        Some(MatchOutcome::BudgetExhausted),
-        "budget=0 must resolve tert_butyl_B(1) to BudgetExhausted -- a \
-         zero budget can never prove a negative (or a positive)"
-    );
+    let checked = checked_matches_with_budget(&catechol, compiled_pains_patterns(), 0);
     assert!(
-        fold_conservative(checked).contains(&"tert_butyl_B(1)"),
-        "BudgetExhausted must fold into the flagged/alert side, never \
-         silently dropped as if NotFound"
+        checked.iter().all(|(_, o)| *o != MatchOutcome::Found),
+        "a zero budget can never prove a positive"
     );
+    let flagged = fold_conservative(checked.clone());
+    for name in expected {
+        assert!(
+            checked.contains(&(name, MatchOutcome::BudgetExhausted)),
+            "{name} must be BudgetExhausted, not NotFound"
+        );
+        assert!(flagged.contains(&name), "{name} must stay flagged");
+    }
 }
 
 /// Regression test for a real bug: `matches_detailed_impl` used to check
@@ -248,4 +244,14 @@ fn pains_families_match_rdkit_filter_catalogs() {
     }
     assert_eq!(pains_family("het_6_imidate_A(4)"), Some(PainsFamily::C));
     assert_eq!(pains_family("not_a_pains_alert"), None);
+}
+
+/// RDKit's FilterCatalog has no hit on this molecule. The per-pattern search
+/// ran `tert_butyl_A(2)` out of budget and flagged it; the screen proves the
+/// negative.
+#[test]
+fn pains_screen_resolves_a_pattern_the_search_could_not() {
+    let diester = mol("COC(=O)C(C)(C)CCCOc1cc(OCCCC(C)(C)C(=O)OC)c(C(C)(C)C)cc1C(C)(C)C");
+    let checked = pains_matches_checked(&diester);
+    assert!(checked.contains(&("tert_butyl_A(2)", MatchOutcome::NotFound)));
 }
