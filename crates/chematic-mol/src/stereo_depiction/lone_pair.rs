@@ -8,9 +8,7 @@ use chematic_core::{AtomIdx, Chirality, Molecule};
 /// configuration the tag stands for, as the CIP and SMILES writers read it.
 pub(super) fn declared_chirality(mol: &Molecule, centre: AtomIdx) -> Chirality {
     let stored = mol.atom(centre).chirality;
-    if !(mol.has_smiles_trivalent_nitrogen_parity(centre)
-        && mol.smiles_ring_closure_count(centre) == 1)
-    {
+    if !(mol.has_smiles_lone_pair_parity(centre) && mol.smiles_ring_closure_count(centre) == 1) {
         return stored;
     }
     match stored {

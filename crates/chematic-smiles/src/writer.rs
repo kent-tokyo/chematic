@@ -12,15 +12,14 @@ use chematic_core::{
     remap_square_planar_tag, remap_tetrahedral_parity,
 };
 
-/// Preserve the RDKit SMILES reader's parity for a neutral trivalent nitrogen
-/// when the writer changes how many ring-closure bonds occur at the center.
-pub(crate) fn remap_nitrogen_ring_parity(
+/// Preserve the RDKit SMILES reader's parity for a lone-pair centre when the writer changes how many ring-closure bonds occur at the center.
+pub(crate) fn remap_lone_pair_ring_parity(
     mol: &Molecule,
     idx: AtomIdx,
     output_ring_closures: usize,
     chirality: Chirality,
 ) -> Chirality {
-    if !mol.has_smiles_trivalent_nitrogen_parity(idx)
+    if !mol.has_smiles_lone_pair_parity(idx)
         || (mol.smiles_ring_closure_count(idx) == 1) == (output_ring_closures == 1)
     {
         return chirality;
@@ -778,7 +777,7 @@ impl<'a> SmilesWriter<'a> {
                     (true, _) => Chirality::CounterClockwise,
                 };
                 let ring_count = self.atom_ring_nums.get(&idx).map_or(0, Vec::len);
-                remap_nitrogen_ring_parity(self.mol, idx, ring_count, chirality)
+                remap_lone_pair_ring_parity(self.mol, idx, ring_count, chirality)
             }
             Chirality::SquarePlanar(_) if has_two_vacant_sites(original) => {
                 remap_nontetrahedral(stored, original, &written)
