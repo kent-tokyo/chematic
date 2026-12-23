@@ -1,6 +1,7 @@
 //! `chematic-3d` — 3D coordinate generation and file formats for chematic.
 //!
 //! Provides:
+//! - [`embed_smiles_checked`]: checked, optimized 3D coordinates from SMILES.
 //! - [`generate_coords`]: rule-based 3D coordinate builder.
 //! - [`parse_pdb_atoms`], [`pdb_to_molecule`], [`write_pdb`]: PDB file support.
 //! - [`parse_xyz`], [`write_xyz`]: XYZ file support.
@@ -56,6 +57,7 @@ pub mod rdkit_tfd;
 pub mod sasa;
 pub mod sasa_checked;
 pub mod shape_descriptors;
+pub mod smiles_3d;
 pub mod spatial_selection;
 pub mod square_planar_checked;
 pub mod square_planar_embedding;
@@ -164,6 +166,7 @@ pub use shape_descriptors::{
     asphericity, eccentricity, npr1, npr2, plane_of_best_fit, pmi, pmi1, pmi2, pmi3,
     radius_of_gyration,
 };
+pub use smiles_3d::{CheckedConformer, EmbedSmilesError, EmbedSmilesOptions, embed_smiles_checked};
 pub use stereo3d::{
     StereoAssignment3D, StereoAssignment3DError, assign_stereo_from_3d, try_assign_stereo_from_3d,
 };

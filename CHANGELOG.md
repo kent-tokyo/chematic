@@ -8,6 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `chematic_3d::embed_smiles_checked` (facade: `chematic::threed`): one call from
+  SMILES to all-atom 3D coordinates (ETKDG + MMFF94), returned only when the
+  optimization converged and bond lengths, atom overlaps and declared
+  stereochemistry pass. Inputs with several fragments are refused.
+
 ## [1.3.12] - 2026-12-22
 
 Stereo conversion fixes, faster 3D file reading and structural-alert screening,
