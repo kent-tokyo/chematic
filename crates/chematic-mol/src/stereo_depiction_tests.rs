@@ -1,4 +1,3 @@
-
 use crate::mol2000::{MolMetadata, read_mol_with_diagnostics, write_mol};
 use crate::mol3000::{read_mol_v3000_with_diagnostics, write_mol_v3000};
 use chematic_smiles::{canonical_smiles, parse};
