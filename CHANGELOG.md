@@ -8,6 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.13] - 2026-12-24
+
+Error reporting and size limits for malformed or unusually large input, fixes
+to stereochemistry, charge and file round trips, faster 3D file reading, and
+`embed_smiles_checked`. Note the entries under Changed: some InChIKeys,
+pharmacophore fingerprints and written files differ from 1.3.12.
+
 ### Added
 
 - `chematic_3d::embed_smiles_checked` (facade: `chematic::threed`): one call from
@@ -52,7 +59,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   250 atoms. `SmartsError::RecursionDepthExceeded` covers the SMARTS limits.
 - The CML, CMLReact and MRV hub readers no longer fail on non-ASCII text
   before the word `molecule`.
-
 - `replace_substructs` kept the text of `/` and `\` while reversing the bond,
   which swapped E and Z (RDKit issue 4781), and dropped the replacement's own
   stereo. `replace_sidechains` dropped E/Z.

@@ -147,7 +147,7 @@ pub fn approximate_inchi(mol: &Molecule) -> String {
 
 /// Old name of [`approximate_inchi`].
 #[deprecated(
-    since = "1.3.12",
+    since = "1.3.11",
     note = "not standard InChI; use standard_inchi (feature native-inchi) for database lookup, or approximate_inchi"
 )]
 pub fn inchi(mol: &Molecule) -> String {
@@ -165,7 +165,7 @@ pub fn approximate_inchi_key(inchi_str: &str) -> String {
 
 /// Old name of [`approximate_inchi_key`].
 #[deprecated(
-    since = "1.3.12",
+    since = "1.3.11",
     note = "not a standard InChIKey; use standard_inchi_key (feature native-inchi) for database lookup, or approximate_inchi_key"
 )]
 pub fn inchi_key(inchi_str: &str) -> String {
