@@ -72,12 +72,17 @@ def rdkit_row(smi):
     out["decompose"] = guard(lambda: sorted(BRICS.BRICSDecompose(mol)))
     out["keep_non_leaf"] = guard(lambda: sorted(BRICS.BRICSDecompose(mol, keepNonLeafNodes=True)))
     out["single_pass"] = guard(lambda: sorted(BRICS.BRICSDecompose(mol, singlePass=True)))
-    rec = guard(lambda: Recap.RecapDecompose(mol))
+    # Walking the Recap tree can take far longer than building it, so both
+    # happen under the same limit.
+    def recap():
+        tree = Recap.RecapDecompose(mol)
+        return sorted(tree.GetLeaves().keys()), sorted(tree.GetAllChildren().keys())
+
+    rec = guard(recap)
     if isinstance(rec, dict):
         out["recap_leaves"] = out["recap_all"] = rec
     else:
-        out["recap_leaves"] = sorted(rec.GetLeaves().keys())
-        out["recap_all"] = sorted(rec.GetAllChildren().keys())
+        out["recap_leaves"], out["recap_all"] = rec
     return out
 
 
