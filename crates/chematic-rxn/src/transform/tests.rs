@@ -3430,3 +3430,22 @@ fn uspto_template_probes_follow_rdkit(/* scripts/validation/uspto_template_rdkit
         "COC(=O)/C(=C/c1ccccc1)N=[N+]=[N-]",
     );
 }
+
+/// A stereocentre template written without H still selects one enantiomer,
+/// in agreement with a SMARTS match using chirality.
+#[test]
+fn three_neighbour_chiral_template_selects_one_enantiomer() {
+    let query = |tag: &str| {
+        format!(
+            "[N:1][C{tag}:2]([C:3])[C:4](=[O:5])[O:6]>>[N:1][C{tag}:2]([C:3])[C:4](=[O:5])[O:6]"
+        )
+    };
+    for alanine in ["N[C@@H](C)C(=O)O", "N[C@H](C)C(=O)O"] {
+        let reactant = parse(alanine).unwrap();
+        let counts: Vec<usize> = ["@", "@@"]
+            .iter()
+            .map(|tag| run_reactants(&query(tag), &[&reactant]).unwrap().len())
+            .collect();
+        assert_eq!(counts.iter().sum::<usize>(), 1, "{alanine}: {counts:?}");
+    }
+}

@@ -399,6 +399,8 @@ struct SmilesWriter<'a> {
     atom_ring_nums: HashMap<AtomIdx, Vec<(u32, BondOrder, BondIdx)>>,
     /// Whether each atom has been serialized in phase 2.
     written: Vec<bool>,
+    /// `@AL1`/`@AL2` of each allene centre as it reads in this writing order.
+    allene_tags: HashMap<AtomIdx, Chirality>,
     /// Monotonic per `write` call. `u32` (was `u16`): one call can need more
     /// than 65 535 ring closures within the parser's atom ceiling, which
     /// overflowed in debug builds and wrapped (reusing labels) in release
@@ -418,6 +420,7 @@ impl<'a> SmilesWriter<'a> {
             ring_bonds: HashSet::new(),
             atom_ring_nums: HashMap::new(),
             written: vec![false; n],
+            allene_tags: HashMap::new(),
             next_ring: 1,
             out: String::new(),
             order: Vec::with_capacity(n),
@@ -427,6 +430,7 @@ impl<'a> SmilesWriter<'a> {
     fn write_all(mut self) -> (String, Vec<AtomIdx>) {
         // Phase 1: find all back-edges and assign ring-closure numbers.
         self.find_ring_closures();
+        self.find_allene_tags();
 
         // Phase 2: DFS serialization, one fragment at a time.
         let mut first = true;
@@ -442,6 +446,95 @@ impl<'a> SmilesWriter<'a> {
         }
 
         (self.out, self.order)
+    }
+
+    /// An allene tag refers to the order of the four terminal ligands, which
+    /// are written before and after the centre, so it is resolved up front.
+    fn find_allene_tags(&mut self) {
+        let mol = self.mol;
+        let centres: Vec<AtomIdx> = mol
+            .atoms()
+            .map(|(idx, _)| idx)
+            .filter(|&idx| mol.is_allene_stereo(idx))
+            .collect();
+        if centres.is_empty() {
+            return;
+        }
+        // The tree `write_chain` will follow: the ring bonds are already
+        // removed, so each fragment's root fixes every parent.
+        let mut parent: Vec<Option<AtomIdx>> = vec![None; mol.atom_count()];
+        let mut seen = vec![false; mol.atom_count()];
+        for root in 0..mol.atom_count() {
+            if seen[root] {
+                continue;
+            }
+            seen[root] = true;
+            let mut stack = vec![AtomIdx(root as u32)];
+            while let Some(atom) = stack.pop() {
+                for (nb, bidx) in mol.neighbors(atom) {
+                    if !seen[nb.0 as usize] && !self.ring_bonds.contains(&bidx) {
+                        seen[nb.0 as usize] = true;
+                        parent[nb.0 as usize] = Some(atom);
+                        stack.push(nb);
+                    }
+                }
+            }
+        }
+        let local_order = |atom: AtomIdx| {
+            let from = parent[atom.0 as usize];
+            let mut order: Vec<u32> = from.iter().map(|p| p.0).collect();
+            if chematic_core::implicit_hcount(mol, atom) > 0 {
+                order.push(STEREO_H_SENTINEL);
+            }
+            for &(_, _, bidx) in self.atom_ring_nums.get(&atom).into_iter().flatten() {
+                let bond = mol.bond(bidx);
+                order.push(if bond.atom1 == atom {
+                    bond.atom2.0
+                } else {
+                    bond.atom1.0
+                });
+            }
+            order.extend(
+                mol.neighbors(atom)
+                    .filter(|(nb, bidx)| Some(*nb) != from && !self.ring_bonds.contains(bidx))
+                    .map(|(nb, _)| nb.0),
+            );
+            order
+        };
+        let written_order = |centre: AtomIdx| {
+            let arms = crate::allene::allene_arms(mol, centre, &local_order(centre))?;
+            let mut order = Vec::with_capacity(6);
+            for arm in arms {
+                let mut ligands = local_order(arm.terminal);
+                ligands.retain(|&atom| atom != arm.axis_neighbor.0);
+                if ligands.len() != 2 {
+                    return None;
+                }
+                order.push(arm.terminal.0);
+                order.extend(ligands);
+            }
+            Some(order)
+        };
+        let tags: Vec<(AtomIdx, Chirality)> = centres
+            .into_iter()
+            .map(|centre| {
+                let stored = mol.atom(centre).chirality;
+                let inverted = written_order(centre).and_then(|written| {
+                    crate::allene::allene_order_is_inverted(
+                        mol.stereo_neighbor_order(centre)?,
+                        &written,
+                    )
+                });
+                let tag = match (inverted, stored) {
+                    (Some(false), tag) => tag,
+                    (Some(true), Chirality::CounterClockwise) => Chirality::Clockwise,
+                    (Some(true), Chirality::Clockwise) => Chirality::CounterClockwise,
+                    _ => Chirality::None,
+                };
+                (centre, tag)
+            })
+            .collect();
+        self.allene_tags.extend(tags);
     }
 
     fn find_ring_closures(&mut self) {
@@ -714,11 +807,8 @@ impl<'a> SmilesWriter<'a> {
         let Some(original) = self.mol.stereo_neighbor_order(idx) else {
             return stored;
         };
-        // The non-canonical traversal preserves the parse-order atom layout.
-        // Canonical serialization performs the full virtual-terminal parity
-        // remap; retaining the tag here is safer than dropping axial stereo.
         if self.mol.is_allene_stereo(idx) {
-            return stored;
+            return self.allene_tags.get(&idx).copied().unwrap_or(stored);
         }
         let mut written: Vec<u32> = Vec::with_capacity(original.len());
         if let Some(prev) = from_atom {

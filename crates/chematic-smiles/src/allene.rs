@@ -244,6 +244,24 @@ mod tests {
         }
     }
 
+    /// Rewriting an allene from another atom keeps its handedness (RDKit
+    /// issue 9678).
+    #[test]
+    fn random_smiles_keep_the_allene_enantiomer() {
+        for smiles in ["CC=[C@]=CCC", "CC(F)=[C@]=C(Cl)CC", "CC=C=[C@]=C=CCC"] {
+            let mol = crate::parse(smiles).unwrap();
+            let expected = crate::canonical_smiles(&mol);
+            for text in crate::random_smiles_vect(&mol, 60, 7) {
+                let read = crate::parse(&text).unwrap();
+                assert_eq!(
+                    crate::canonical_smiles(&read),
+                    expected,
+                    "{smiles} -> {text}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn terminal_order_rejects_remapping_to_different_atoms() {
         let original = [0, 1, 2, 3, 4, 5];

@@ -214,3 +214,14 @@ fn pure_rust_inchi_is_marked_non_standard() {
         assert!(!approx.starts_with("InChI=1S/"), "{name}: {approx}");
     }
 }
+
+/// A dative donor keeps its hydrogens (found beside the RDKit issue scan).
+#[cfg(feature = "native-inchi")]
+#[test]
+fn dative_donor_keeps_its_hydrogens() {
+    let dative = chematic_smiles::parse("N->[Pt](<-N)(Cl)Cl").unwrap();
+    assert_eq!(
+        chematic_inchi::standard_inchi(&dative).unwrap(),
+        "InChI=1S/2ClH.2H3N.Pt/h2*1H;2*1H3;/q;;;;+2/p-2"
+    );
+}

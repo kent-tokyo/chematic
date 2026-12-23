@@ -210,6 +210,16 @@ pub(super) fn smirks_chirality_ok(
             continue;
         };
 
+        // A template atom written with three neighbours and no H leaves the
+        // fourth ligand open: it takes the last position, as in a SMARTS match
+        // with `use_chirality`.
+        if tmpl_atom.chirality.is_tetrahedral() && mapped.len() == 3 && react_order.len() == 4 {
+            let mut missing = react_order.iter().filter(|atom| !mapped.contains(atom));
+            if let (Some(&last), None) = (missing.next(), missing.next()) {
+                mapped.push(last);
+            }
+        }
+
         let Some(even_parity) = permutation_parity(&mapped, react_order) else {
             if tmpl_atom.chirality.is_tetrahedral() {
                 return false; // Different neighbour sets cannot prove equal geometry.

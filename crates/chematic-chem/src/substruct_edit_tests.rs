@@ -327,3 +327,45 @@ fn no_match_returns_copies() {
     assert!(replace_sidechains(&mol, query).is_none());
     assert_eq!(query.atom_count(), 1);
 }
+
+/// Replacing a neighbour of a double bond or stereocentre keeps the
+/// configuration, however the input is written (RDKit issue 4781).
+#[test]
+fn replacement_keeps_double_bond_and_replacement_stereo() {
+    let canon = |m: &Molecule| chematic_smiles::canonical_smiles(m);
+    let text = |s: &str| canon(&parse(s).unwrap());
+    let replace = |source: &str, query: &str, replacement: &str, point: usize| {
+        let query = parse(query).unwrap();
+        let out = replace_substructs(
+            &parse(source).unwrap(),
+            SubstructQuery::Molecule(&query),
+            &parse(replacement).unwrap(),
+            false,
+            point,
+        )
+        .unwrap();
+        canon(&out[0])
+    };
+    for source in ["F/C=C/Cl", "Cl/C=C/F", "C(\\F)=C/Cl", "C(\\Cl)=C/F"] {
+        assert_eq!(replace(source, "Cl", "Br", 0), text("F/C=C/Br"), "{source}");
+    }
+    assert_eq!(replace("CCCl", "Cl", "O/C=C/F", 0), text("CCO/C=C/F"));
+    assert_eq!(
+        replace("CCCl", "Cl", "F[C@@H](O)N", 2),
+        text("CCO[C@H](F)N")
+    );
+}
+
+#[test]
+fn replaced_sidechains_keep_double_bond_stereo() {
+    let core = parse("C=C").unwrap();
+    let out = replace_sidechains(
+        &parse("F/C=C/c1ccccc1").unwrap(),
+        SubstructQuery::Molecule(&core),
+    )
+    .unwrap();
+    assert_eq!(
+        chematic_smiles::canonical_smiles(&out),
+        chematic_smiles::canonical_smiles(&parse("[1*]/C=C/[2*]").unwrap())
+    );
+}
