@@ -660,3 +660,29 @@ fn extra_cell_requirement_rejects_real_xyz_conversion() {
             .any(|field| field.field == "cell" && field.status == "lost")
     );
 }
+
+#[test]
+fn unresolved_source_stereo_is_reported_when_the_output_cannot_be_written() {
+    let input = include_str!("../../tests/fixtures/cipvs-3d-alkene/VS254-orig.2d.mol");
+    // VASP needs a unit cell, so there is no output to compare with the input.
+    let result = hub_convert_checked_with_input_stereo(
+        input.as_bytes(),
+        "mol",
+        "vasp",
+        &HubOptions::default(),
+        HubCheckSpec::from(HubCheckOptions::from(HubCheckPolicy::Strict)),
+    )
+    .unwrap();
+    assert_eq!((result.accepted, result.rejected), (0, 1));
+    let record = &result.records[0];
+    assert!(record.diff.is_none());
+    assert!(record.error.as_ref().unwrap().contains("needs a cell"));
+    let stereo: Vec<_> = record
+        .fields
+        .iter()
+        .filter(|f| f.field == "source_stereo")
+        .collect();
+    assert_eq!(stereo.len(), 1);
+    assert_eq!(stereo[0].status, "unverified");
+    assert!(stereo[0].detail.contains("wedge/hash"));
+}

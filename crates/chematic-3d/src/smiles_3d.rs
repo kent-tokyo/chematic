@@ -230,4 +230,36 @@ mod tests {
             Err(EmbedSmilesError::NoAcceptableConformer { rejected: 0 })
         ));
     }
+
+    #[test]
+    fn errors_and_conformers_are_readable() {
+        let single = EmbedSmilesError::Disconnected.to_string();
+        assert!(single.contains("single connected molecule"), "{single}");
+        let none = EmbedSmilesError::NoAcceptableConformer { rejected: 0 }.to_string();
+        assert!(none.contains("produced no conformer"), "{none}");
+        let some = EmbedSmilesError::NoAcceptableConformer { rejected: 3 }.to_string();
+        assert!(some.contains("none of 3 conformers"), "{some}");
+        // Wrapped errors keep the message of the step that failed.
+        assert_eq!(
+            run("C1CC").unwrap_err().to_string(),
+            chematic_smiles::parse("C1CC").err().unwrap().to_string()
+        );
+        assert_eq!(
+            EmbedSmilesError::Check(GeometryCheckError::EmptyMolecule).to_string(),
+            GeometryCheckError::EmptyMolecule.to_string()
+        );
+        let Err(EmbedSmilesError::Embed(inner)) = run("C[Zn]C") else {
+            panic!("zinc has no MMFF94 parameters");
+        };
+        assert_eq!(
+            EmbedSmilesError::Embed(inner.clone()).to_string(),
+            inner.to_string()
+        );
+
+        // Debug prints a summary, not the molecule and every coordinate.
+        let debug = format!("{:?}", run("CCO").unwrap());
+        assert!(debug.contains("atom_count: 9"), "{debug}");
+        assert!(debug.contains("parsed_atom_count: 3"), "{debug}");
+        assert!(!debug.contains("coords"), "{debug}");
+    }
 }
