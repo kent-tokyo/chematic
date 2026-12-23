@@ -1,1 +1,0 @@
-- [2026-12-08: Exact-threshold Tanimoto search on one million molecules](../2026-12-08-tanimoto-exact-threshold/README.md)

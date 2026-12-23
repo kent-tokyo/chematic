@@ -1,1 +1,0 @@
-- [2026-12-08: Ten-million-entry repeated-data similarity scale](../2026-12-08-ten-million-repeated/README.md)

@@ -12,7 +12,10 @@ tagged source, builds and publishes packages, and creates the GitHub Release.
    citation metadata and release examples. Move the relevant Unreleased notes
    into the versioned CHANGELOG section. Run the
    [release documentation check](../checks/check_release_docs_consistency.py)
-   and `mkdocs build --strict`.
+   and `mkdocs build --strict`. Run
+   `python3 scripts/checks/check_benchmark_index.py --write` to rebuild the
+   benchmark inventory, and update the result tables in
+   [`benchmarks/README.md`](../../benchmarks/README.md) for new records.
 3. Review the versioned published-wheel chemistry expectation manifest
    required by preflight. Check the complete distribution matrix and Python 3.9
    runner support. Verify the required checks on the versioned `main` commit.

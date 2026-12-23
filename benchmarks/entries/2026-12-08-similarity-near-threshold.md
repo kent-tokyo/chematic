@@ -1,1 +1,0 @@
-- [2026-12-08: Similarity search near 0.99 without exact matches, chematic vs FPSim2 (build, first and later queries)](../2026-12-08-similarity-near-threshold/README.md)

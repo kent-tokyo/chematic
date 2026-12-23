@@ -1,1 +1,0 @@
-- [2026-12-06: Energy-ranked diverse conformer selection](../2026-12-06-energy-ranked-diversity/README.md) — 402 exposed ligand cases, five RMS thresholds, and independent RDKit selection comparison.

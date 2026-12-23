@@ -1,1 +1,0 @@
-| Where does macOS arm64 inversion arithmetic differ and does matching it improve ETKDG? | [macOS inversion arithmetic probe](../2026-12-05-etkdg-mac-inversion.md) | 675 shared-coordinate terms; 492 + 494 exposed sample embeddings; experimental patch only |

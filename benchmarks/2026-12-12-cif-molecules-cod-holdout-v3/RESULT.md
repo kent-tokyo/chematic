@@ -1,4 +1,4 @@
-# Result: COD unseen set v3
+# CIF → complete molecules: COD unseen set v3 result
 
 Actions run 48934758598 (dispatch on main 243d86c4, 2026-12-12), the first
 and only run of the workflow pre-registered in `PROTOCOL.md`.

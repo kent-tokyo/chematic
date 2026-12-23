@@ -53,6 +53,9 @@ RELEASE_SETS = {
              {"v134": ("chematic", "1.3.4"), "v135": ("chematic", "1.3.5"),
               "v136": ("chematic", "1.3.6"), "rdkit": ("rdkit", "2026.9.3"),
               "cosmolkit": ("cosmolkit", "0.6.5")}),
+    "v1312": (("v1213", "v1311", "v1312", "rdkit"),
+              {"v1213": ("chematic", "1.2.13"), "v1311": ("chematic", "1.3.11"),
+               "v1312": ("chematic", "1.3.12"), "rdkit": ("rdkit", "2026.9.3")}),
 }
 RELEASE_SET = "v122"
 ARMS, VERSIONS = RELEASE_SETS[RELEASE_SET]
@@ -207,7 +210,7 @@ def main():
             parser.add_argument(f"--{arm}-path", type=Path)
     args = parser.parse_args()
     select_release_set(args.release_set)
-    if args.cosmolkit_version is None:
+    if args.cosmolkit_version is None and 'cosmolkit' in VERSIONS:
         args.cosmolkit_version = VERSIONS['cosmolkit'][1]
     if args.worker:
         print(json.dumps(worker(args.worker, args.v122_smarts, args.uniform_smarts)))
@@ -331,7 +334,7 @@ def main():
                                 f"competitor_over_{NEWEST}": interval})
         report["paired_repeated_search"][arm] = comparisons
     report["protocol"] = {
-        "order": f"{args.blocks} rotating blocks of five fresh processes",
+        "order": f"{args.blocks} rotating blocks of {len(ARMS)} fresh processes",
         "timeout_seconds": 2,
         "search": "prepared molecules; first and second calls timed per case",
         "validation": "RDKit checks parseability, input matches, and query graph predicates after timing; concrete molecules are converted to SMARTS",

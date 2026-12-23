@@ -1,1 +1,0 @@
-- [2026-12-06: Coordinate-blind SDF exposure screen](../2026-12-06-sdf-exposure-screen/README.md) — reusable historical graph-index screening and an exposed PDB example.

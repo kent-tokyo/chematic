@@ -199,7 +199,7 @@ def block_orders(names, blocks: int, balanced: bool = False):
 def parent(args) -> None:
     if args.blocks < 20 or args.limit < 1:
         raise ValueError("at least 20 blocks and a positive limit required")
-    names = (("older",) if args.older_wheel else ()) + ("baseline", "candidate", "rdkit", "cosmolkit")
+    names = (("older",) if args.older_wheel else ()) + ("baseline", "candidate", "rdkit") + (() if args.no_cosmolkit else ("cosmolkit",))
     if (args.older_wheel is None) != (args.older_path is None):
         raise ValueError("older wheel and installed path must be supplied together")
     orders = block_orders(names, args.blocks, args.balanced_permutations)
@@ -218,7 +218,7 @@ def parent(args) -> None:
                    for name, path in wheels.items()},
         "comparator_paths": {
             name: None if getattr(args, name + "_path") is None else str(getattr(args, name + "_path"))
-            for name in ("rdkit", "cosmolkit")
+            for name in names if name in ("rdkit", "cosmolkit")
         },
         "corpus": {"path": str(args.corpus), "sha256": sha(args.corpus.read_bytes()),
                    "offset": args.offset, "limit": args.limit},
@@ -335,6 +335,7 @@ def main():
         parser.add_argument("--" + name + "-path", type=Path)
     parser.add_argument("--rdkit-path", type=Path)
     parser.add_argument("--cosmolkit-path", type=Path)
+    parser.add_argument("--no-cosmolkit", action="store_true", help="compare with RDKit only")
     args = parser.parse_args()
     if set(args.ops.split(",")) - set(OPS + EXTRA_OPS):
         parser.error("unsupported operation")

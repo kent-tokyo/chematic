@@ -8,30 +8,23 @@ it is the better choice when a workflow needs an unsupported API or production
 For individual API mappings, see [migration](rdkit-migration.md). For actual
 support and refusal boundaries, see [compatibility scope](compatibility-scope.md).
 
-## v1.2.2 results
+## Measured agreement with RDKit 2026.09.3
 
-The published Python comparison uses hash-verified wheels for chematic
-1.2.0–1.2.2, RDKit 2026.9.2 on one macOS arm64 host.
-It covers descriptors, fingerprints and five MCS cases. The
-[benchmark report](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-21-v122-published-comparison.md)
-gives the timing boundaries and per-case output checks.
+Most of these comparisons use source builds. Each record names its version,
+molecules, options and failures.
 
-The v1.2.2 source gate matches RDKit 2026.09.1 on 4,022/4,069 comparable
-Cleanup stress rows and 9,996/10,000 broad rows. Reionize matches all
-4,072 stress rows. Later Cleanup candidate results and refusals are in the
-[Cleanup audit](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-21-cleanup-v122-regression-audit.md).
-
-## Earlier evidence
-
-| Area | Recorded evidence |
+| Area | Result |
 |---|---|
-| Chemistry and Python bindings | [v1.1.3 four-wheel packet](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-10-14-v113-published-artifact-packet.md) covers selected descriptors, fingerprints, reaction and 3D rows. |
-| Reactions | [reaction follow-up](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-10-10-v1042-regression-followups.md) record exact outputs and invalid inputs. |
-| Browser Morgan | [v1.0.30 three-browser packet](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-10-03-v1030-published-linux-three-browser-paired20.md) covers direct and prepared paths. |
-| 3D and force fields | [A6 bounds and conformer follow-up](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-10-12-a6-rdkit-2026-09-bounds-followup.md) and the [conformer evaluation index](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/README.md) retain source and package boundaries. |
+| SMARTS and MCS, default settings | [2,458,000 SMARTS pairs and 600 MCS calls](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-16-smarts-mcs-holdout/README.md) on 2,000 unseen ChEMBL molecules: no differences |
+| Stereochemistry | [1,201 unseen PDB components](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-07-stereo-holdout-v3/README.md): no differing molecule in any default lane |
+| Fingerprints, descriptors, standardization | [No unexplained mismatches](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-08-standardize-fingerprint-rdkit-parity/README.md) on 10,000 development molecules and unseen sets |
+| Reactions | [308,380 USPTO-50k template applications](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-08-uspto-template-rdkit-parity/README.md): no differences (development set) |
+| ETKDG and MMFF94 | [299 unseen PDB ligands](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md): same coordinates on Linux and Windows. macOS arm64 now matches on a [492-molecule sample](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-16-macos-arm64-3d-parity/README.md) |
+| Published wheels | [v1.3.5 on one million molecules](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-13-wheel-135/README.md) and [v1.2.13 across all lanes](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-05-v1213-published-comparison.md) |
 
-Each record describes its artifact, input set, options and failures. The
-[validation report](validation.md) links the current release and wider index.
+Known gaps and further records are in the
+[benchmark index](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/README.md). The [validation report](validation.md)
+covers release checks, and the [speed comparison](speed-comparison.md) gives timings.
 
 ## Practical differences
 
@@ -42,10 +35,9 @@ Each record describes its artifact, input set, options and failures. The
   definitions. Aromaticity, CIP and canonical identity also have explicit
   modes or fail-closed limits. Matching names do not imply identical defaults.
 - **3D:** RDKit's ETKDG and force-field workflows remain broader and more
-  mature. chematic now exposes a named fixed-seed RDKit-compatible ETKDGv3
-  path with the bounded corpus evidence above. That result does not establish
-  universal topology, ensemble-quality, platform-bitwise, or full MMFF94
-  parity for the general 3D APIs.
+  mature. The agreement above applies to chematic's named RDKit-compatible
+  ETKDGv3 and MMFF94 functions with a fixed seed, on the molecules tested. It
+  does not extend to the general 3D APIs.
 - **Torsion tables:** The Rust and Python embedding APIs support ET versions 1
   and 2, plus a restricted sequential version-4 ETDG path. An experimental
   all-in-one v4 API handles one explicit-hydrogen fragment and one conformer;

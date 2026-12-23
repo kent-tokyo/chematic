@@ -76,18 +76,30 @@ construction (Morgan radius 2, 2,048 bits, Tanimoto ≥ 0.7). The
 [wheel pilot](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-09-toolkit-landscape/README.md#published-wheel-pilot-2026-12-12)
 has no matching FPSim2 or chemfp measurement on that host.
 
-## Repeated similarity searches
+## Similarity search at 1 and 10 million rows
 
-For ten fixed queries against one million fingerprints at a Tanimoto threshold
-of 0.7, chematic 1.3.1 returned the same hit IDs as FPSim2 0.7.5 using RDKit
-2026.9.3. Scores differed by at most 2.88e-8 for those results. On the same
-Apple M4, across six alternating fresh-process pairs, the first-query median
-was 13.984 ms for chematic and 420.505 ms for FPSim2; the median over the
-remaining nine queries was 5.918 ms for chematic and **4.221 ms for FPSim2**.
-This is a narrow workload where FPSim2 is faster after its first call. Index
-construction and loading are different operations and excluded from query
-timing. See the [similarity comparison](https://github.com/kent-tokyo/chematic/blob/5f3a95045e4e280c2ecb62488dba74e068bbd39b/benchmarks/2026-12-08-million-fpsim2/README.md)
-for per-query times, setup costs and limits.
+Median time per query on one thread, for 20 queries against PubChem Morgan
+fingerprints (radius 2, 2,048 bits) on a hosted Linux runner. chematic was
+built from source after 1.3.11. All three tools returned the same hits.
+
+| Database | Tanimoto threshold | chematic | FPSim2 0.7.5 | RDKit 2026.09.3 |
+|---|---:|---:|---:|---:|
+| 1 million | 0.3 | **32.70 ms** | 42.92 ms | 199.83 ms |
+| 1 million | 0.7 | **1.62 ms** | 26.51 ms | 187.76 ms |
+| 10 million | 0.3 | **173.55 ms** | 221.32 ms | 2,607 ms |
+| 10 million | 0.7 | **10.83 ms** | 161.83 ms | 2,552 ms |
+
+At 10 million rows, building the index took 104 s for chematic and 2,378 s for
+FPSim2, and the first answer took 6.6 s for both. The chematic index file is
+larger (1.64 GB against 1.31 GB) and its peak memory slightly higher (3.37 GiB
+against 3.29 GiB). The [record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-22-portable-search-and-torsions.md)
+also covers top-10 search. An [earlier run](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-17-search-scale/README.md)
+has six thresholds and up to four threads.
+
+With the published 1.3.1 wheel on an Apple M4, FPSim2 was faster on repeated
+queries (4.221 ms against 5.918 ms at threshold 0.7). That
+[comparison](https://github.com/kent-tokyo/chematic/blob/5f3a95045e4e280c2ecb62488dba74e068bbd39b/benchmarks/2026-12-08-million-fpsim2/README.md)
+has not been repeated on macOS with a newer version.
 
 ## 3D generation and optimization
 
@@ -101,9 +113,8 @@ labels, but ten optimizations per arm did not converge. Equal seeds do not
 guarantee equivalent conformers. The [3D record](https://github.com/kent-tokyo/chematic/blob/582c4b16788933604f76de08523af917227f0adb/benchmarks/2026-12-08-3d-prepared-mmff/README.md)
 contains the protocol, raw outcomes and energy differences.
 
-These are specific datasets and a single host, not a universal ranking. The
-ten-query FPSim2 comparison above is not a substitute for independent
-large-scale or multi-host evaluation.
+These results describe the named datasets and hosts. They are not a universal
+ranking.
 
 ## From SMILES to descriptor
 

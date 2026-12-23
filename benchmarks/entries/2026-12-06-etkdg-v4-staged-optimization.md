@@ -1,1 +1,0 @@
-- [2026-12-06: ETKDGv4 two-stage molecular optimization](../2026-12-06-etkdg-v4-staged-optimization/README.md) — five shared-initial-coordinate wheel cases; full embedding and stereo acceptance remain outside scope.
