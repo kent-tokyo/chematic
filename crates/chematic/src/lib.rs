@@ -67,6 +67,18 @@
 //! );
 //! ```
 //!
+//! For checked, optimized 3D coordinates in one call:
+//!
+//! ```rust
+//! # #[cfg(feature = "threed")]
+//! # {
+//! use chematic::threed::{EmbedSmilesOptions, embed_smiles_checked};
+//!
+//! let conformer = embed_smiles_checked("CCO", &EmbedSmilesOptions::default()).unwrap();
+//! assert_eq!(conformer.coords.atom_count(), 9);
+//! # }
+//! ```
+//!
 //! For 3D coordinates, embed and optimize with hydrogens and check the
 //! conformer's `status` (0 means converged). `threed::generate_coords` returns
 //! only unoptimized start coordinates.

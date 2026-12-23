@@ -79,7 +79,17 @@ Pure Rust 3D coordinate generation, geometry optimization, shape analysis — **
 
 ### Generate a usable conformer
 
-Add hydrogens, embed and optimize with MMFF94, then check `status`
+One call returns a checked conformer, or says why there is none:
+
+```rust
+use chematic_3d::{EmbedSmilesOptions, embed_smiles_checked};
+
+let aspirin = embed_smiles_checked("CC(=O)Oc1ccccc1C(=O)O", &EmbedSmilesOptions::default())
+    .expect("conformer");
+assert_eq!(aspirin.coords.atom_count(), aspirin.molecule.atom_count()); // Å
+```
+
+For control over each step, add hydrogens, embed and optimize with MMFF94, then check `status`
 (0 means converged):
 
 ```rust
