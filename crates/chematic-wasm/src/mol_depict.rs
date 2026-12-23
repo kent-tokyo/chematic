@@ -458,6 +458,11 @@ pub fn depict_data_json(mol: &MolHandle) -> String {
         chematic_depict::depict_data_with_coords(m, &coords)
     });
 
+    depict_data_to_json(&data)
+}
+
+/// The JSON shared by `depict_data_json` and `depict_data_with_coords_json`.
+pub(crate) fn depict_data_to_json(data: &chematic_depict::DepictData) -> String {
     let atoms: Vec<String> = data
         .atoms
         .iter()
