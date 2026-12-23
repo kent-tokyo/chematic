@@ -40,6 +40,9 @@ use chematic_chem::{
 
 const MAX_MOLECULE_INPUT_BYTES: usize = 100_000;
 const MAX_MOLECULE_ATOMS: usize = 10_000;
+/// Tools that write canonical SMILES, which is much slower than linear on
+/// large symmetric molecules.
+const MAX_CANONICAL_ATOMS: usize = 1_000;
 
 // ── tool-call error taxonomy ───────────────────────────────────────────────
 
@@ -152,6 +155,20 @@ fn parse_mol_arg(smiles: &str) -> Result<chematic_core::Molecule, ToolCallError>
         ));
     }
     Ok(mol)
+}
+
+/// Refuse molecules too large for a tool to answer in reasonable time.
+fn check_atom_limit(mol: &chematic_core::Molecule, max: usize) -> Result<(), ToolCallError> {
+    if mol.atom_count() > max {
+        return Err(ToolCallError::domain(
+            "MOLECULE_TOO_LARGE",
+            format!(
+                "molecule too large for this tool ({} atoms; maximum is {max})",
+                mol.atom_count()
+            ),
+        ));
+    }
+    Ok(())
 }
 
 fn parse_moljson_arg(json: &str) -> Result<chematic_core::Molecule, ToolCallError> {
@@ -534,6 +551,7 @@ fn tool_smarts_match(args: &Value) -> Result<Value, ToolCallError> {
 fn tool_canonical_smiles(args: &Value) -> Result<Value, ToolCallError> {
     let smiles = get_str(args, "smiles")?;
     let mol = parse_mol_arg(smiles)?;
+    check_atom_limit(&mol, MAX_CANONICAL_ATOMS)?;
     Ok(json!({ "canonical": chematic_smiles::canonical_smiles(&mol) }))
 }
 
@@ -735,6 +753,7 @@ fn tool_smiles_to_moljson(args: &Value) -> Result<Value, ToolCallError> {
 fn tool_moljson_to_smiles(args: &Value) -> Result<Value, ToolCallError> {
     let json_str = get_str(args, "json")?;
     let mol = parse_moljson_arg(json_str)?;
+    check_atom_limit(&mol, MAX_CANONICAL_ATOMS)?;
     Ok(json!({ "canonical_smiles": chematic_smiles::canonical_smiles(&mol) }))
 }
 
@@ -761,6 +780,7 @@ fn tool_representation_router(args: &Value) -> Result<Value, ToolCallError> {
         .and_then(|v| v.as_str())
         .unwrap_or("default");
     let mol = parse_mol_arg(smiles)?;
+    check_atom_limit(&mol, MAX_CANONICAL_ATOMS)?;
     let (format, repr) = match task {
         "structural_reasoning" | "shortest_path" | "graph_reasoning" => {
             ("moljson", write_moljson(&mol))
@@ -788,6 +808,7 @@ fn tool_molecule_context_pack(args: &Value) -> Result<Value, ToolCallError> {
         .and_then(|v| v.as_str())
         .unwrap_or("json");
     let mol = parse_mol_arg(smiles)?;
+    check_atom_limit(&mol, MAX_CANONICAL_ATOMS)?;
     let mw = round2(molecular_weight(&mol));
     let logp = round2(logp_crippen(&mol));
     let tp = round2(tpsa(&mol));
@@ -952,6 +973,19 @@ mod tests {
         let a = args(&[("smarts", "N"), ("smiles", "c1ccccc1")]);
         let v = tool_smarts_match(&a).unwrap();
         assert_eq!(v["matches"], false);
+    }
+
+    #[test]
+    fn canonical_tools_refuse_molecules_over_their_atom_limit() {
+        let large = "C".repeat(MAX_CANONICAL_ATOMS + 1);
+        let smiles = args(&[("smiles", &large)]);
+        for tool in [
+            tool_canonical_smiles,
+            tool_molecule_context_pack,
+            tool_representation_router,
+        ] {
+            assert!(tool(&smiles).is_err());
+        }
     }
 
     #[test]

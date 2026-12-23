@@ -10,7 +10,7 @@ InChI and InChIKey generation for Rust. Two modes:
 ## Standard IUPAC InChI (`native-inchi` feature)
 
 The `chematic` facade crate exposes the same functions under `chematic::inchi`
-with its `native-inchi` feature (new in 1.3.12; not part of `full`).
+with its `native-inchi` feature (new in 1.3.11; not part of `full`).
 
 Enable the `native-inchi` feature to link the vendored IUPAC InChI C library (v1.07.5, MIT).
 For a molecule parsed from SMILES, `standard_inchi_rdkit_hydrogen_model`
@@ -30,7 +30,7 @@ as the native build.
 
 ```toml
 [dependencies]
-chematic-inchi = { version = "1.3.12", features = ["native-inchi"] }
+chematic-inchi = { version = "1.3.13", features = ["native-inchi"] }
 ```
 
 ```rust,ignore
@@ -59,7 +59,7 @@ charge (/q, /p), and isotope (/i).
 
 ## Approximate InChI (WASM / zero-C-dependency fallback)
 
-The `approximate_inchi()` / `approximate_inchi_key()` functions are **not standard IUPAC InChI**. Their old names, `inchi()` / `inchi_key()`, are deprecated since 1.3.12.
+The `approximate_inchi()` / `approximate_inchi_key()` functions are **not standard IUPAC InChI**. Their old names, `inchi()` / `inchi_key()`, are deprecated since 1.3.11.
 They use a different canonical ordering and do not implement tautomer or mobile-H normalization.
 The same molecule can get a different key from a different SMILES spelling, so
 do not use these values for database lookup or deduplication.

@@ -8,13 +8,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-### Added
-
-- `chematic_3d::embed_smiles_checked` (facade: `chematic::threed`): one call from
-  SMILES to all-atom 3D coordinates (ETKDG + MMFF94), returned only when the
-  optimization converged and bond lengths, atom overlaps and declared
-  stereochemistry pass. Inputs with several fragments are refused.
-
 ### Fixed
 
 - `parse_inchi` (and `convert` from InChI) inverted sulfoxide, phosphine and
@@ -34,6 +27,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   digit on it (`CC1COCC[S@+]1[O-]`), or with the sulfur first and no such
   digit (`[S@+]([O-])(C)CC`). Both now read as RDKit reads them; Open Babel and
   OpenSMILES give the other configuration for the first form.
+
+## [1.3.13] - 2026-12-24
+
+Error reporting and size limits for malformed or unusually large input, fixes
+to stereochemistry, charge and file round trips, faster 3D file reading, and
+`embed_smiles_checked`. Note the entries under Changed: some InChIKeys,
+pharmacophore fingerprints and written files differ from 1.3.12.
+
+### Added
+
+- `chematic_3d::embed_smiles_checked` (facade: `chematic::threed`): one call from
+  SMILES to all-atom 3D coordinates (ETKDG + MMFF94), returned only when the
+  optimization converged and bond lengths, atom overlaps and declared
+  stereochemistry pass. Inputs with several fragments are refused.
+
+### Changed
+
+- MCP `canonical_smiles`, `moljson_to_smiles`, `representation_router` and
+  `molecule_context_pack` accept at most 1,000 atoms, and `explain_smarts` at
+  most 500 (all accepted 10,000).
+- 3D starting coordinates of long chains are placed without recursion; the
+  coordinates are unchanged.
 - Reading 3D molfiles ranks only the stereocentres it has to check with the
   accurate CIP engine, and the engine ranks each digraph node once. One PDB
   ligand with a spiro centre (7O09_UXK) reads about nine times faster on the
@@ -62,7 +77,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   expression (the RDKit-compatible SMARTS writer also allows 100 nested
   `$(…)`), a 4,096 `/p` balance, and a work limit for components of more than
   250 atoms. `SmartsError::RecursionDepthExceeded` covers the SMARTS limits.
-
+- The CML, CMLReact and MRV hub readers no longer fail on non-ASCII text
+  before the word `molecule`.
 - `replace_substructs` kept the text of `/` and `\` while reversing the bond,
   which swapped E and Z (RDKit issue 4781), and dropped the replacement's own
   stereo. `replace_sidechains` dropped E/Z.

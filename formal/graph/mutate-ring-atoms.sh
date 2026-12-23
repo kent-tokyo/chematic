@@ -7,7 +7,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/target}"
-src="$root/crates/chematic-smarts/src/match_vf2.rs"
+src="$root/crates/chematic-smarts/src/match_vf2/primitives.rs"
 git -C "$root" diff --quiet -- "$src" || { echo "refusing: $src has local edits" >&2; exit 2; }
 backup="$(mktemp)"
 cp "$src" "$backup"

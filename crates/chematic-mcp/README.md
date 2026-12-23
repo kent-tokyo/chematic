@@ -41,7 +41,7 @@ cargo run -p chematic-mcp --release
 
 ```toml
 [dependencies]
-chematic-mcp = { version = "1.3.12", path = "../chematic-mcp" }
+chematic-mcp = { version = "1.3.13", path = "../chematic-mcp" }
 ```
 
 ## Transports and protocol
@@ -72,7 +72,12 @@ chematic-mcp --transport streamable-http --port 8080
 
 The listener binds to `127.0.0.1:3000` by default and serves `POST /mcp` only.
 Binding outside loopback requires `--allow-non-loopback`; put such a listener
-behind your own TLS, authentication, and network controls.
+behind your own TLS, authentication, and network controls. The server has no
+authentication, and tool calls have no time limit.
+
+Molecule arguments are limited to 10,000 atoms; `canonical_smiles`,
+`moljson_to_smiles`, `representation_router` and `molecule_context_pack` to
+1,000, and `explain_smarts` to 500.
 
 Important defaults:
 

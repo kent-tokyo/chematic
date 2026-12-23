@@ -23,7 +23,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 diagnostics = []
 
 [dependencies]
-chematic-core = { path = "../chematic-core", version = "1.3.12" }
+chematic-core = { path = "../chematic-core", version = "1.3.13" }
 rustc-hash = "2"
 smallvec = "1"
 
