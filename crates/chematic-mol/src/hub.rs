@@ -29,6 +29,8 @@ mod checked;
 mod cml_stereo;
 #[path = "hub/cmlr.rs"]
 mod cmlr;
+#[path = "hub/cx_records.rs"]
+mod cx_records;
 #[path = "hub/decks.rs"]
 mod decks;
 #[path = "hub/detect.rs"]
@@ -122,6 +124,9 @@ mod tests_stereo2d;
 #[cfg(test)]
 #[path = "hub/tests_surface.rs"]
 mod tests_surface;
+#[cfg(test)]
+#[path = "hub/tests_upstream_io.rs"]
+mod tests_upstream_io;
 #[cfg(test)]
 mod tests_vasp;
 #[path = "hub/vasp.rs"]

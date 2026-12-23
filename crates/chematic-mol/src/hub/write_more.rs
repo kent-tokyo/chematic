@@ -547,6 +547,8 @@ fn gro(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
         return Err("GRO holds at most 99,999 atoms".into());
     }
     let mut out = format!("{}\n{:5}\n", first_line(&s.title), s.atom_count());
+    // Nanometres in GRO, ångströms in PQR: both use eight-column fields.
+    check_fixed3(p, 0.1, "GRO")?;
     for (i, (q, r)) in p.iter().zip(&labels).enumerate() {
         out.push_str(&format!(
             "{:>5}{:<5}{:>5}{:>5}{:8.3}{:8.3}{:8.3}\n",
@@ -578,6 +580,18 @@ fn gro(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
     Ok(out)
 }
 
+/// Refuse coordinates that would spill out of an eight-column `%8.3f` field.
+fn check_fixed3(p: &[[f64; 3]], scale: f64, format: &str) -> Result<(), String> {
+    let wide = |v: &f64| !v.is_finite() || format!("{:.3}", v * scale).len() > 8;
+    match p.iter().position(|xyz| xyz.iter().any(wide)) {
+        Some(i) => Err(format!(
+            "atom {} has a coordinate outside the {format} 8.3 field",
+            i + 1
+        )),
+        None => Ok(()),
+    }
+}
+
 fn truncate(s: &str, n: usize) -> &str {
     s.get(..n.min(s.len())).unwrap_or(s)
 }
@@ -588,6 +602,14 @@ fn pqr(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
     let p = positions(s)?;
     let labels = residue_labels(s)?;
     let charges = s.partial_charges.as_ref();
+    check_fixed3(p, 1.0, "PQR")?;
+    // PQR is read by whitespace, so a long residue name is kept whole.
+    if let Some(i) = labels
+        .iter()
+        .position(|r| r.residue_name.trim().contains(char::is_whitespace))
+    {
+        return Err(format!("atom {} has whitespace in its residue name", i + 1));
+    }
     let mut out = String::new();
     for (i, ((e, q), r)) in elements(s)?.into_iter().zip(p).zip(&labels).enumerate() {
         let name = r.atom_name.trim();
@@ -601,7 +623,7 @@ fn pqr(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
             if r.hetero { "HETATM" } else { "ATOM" },
             (i + 1) % 100_000,
             name,
-            truncate(&r.residue_name, 3),
+            r.residue_name.trim(),
             truncate(&r.chain, 1),
             r.residue_number.rem_euclid(10_000),
             q[0],

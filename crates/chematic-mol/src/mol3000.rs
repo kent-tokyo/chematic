@@ -24,6 +24,8 @@ use crate::mol2000::{
 const V30_PREFIX: &str = "M  V30 ";
 
 mod atom_scalars;
+mod bond_order;
+use bond_order::v3000_bond_order;
 mod default_valence;
 pub(crate) use default_valence::{apply_radical_hydrogens, radical_electrons};
 mod coordinates;
@@ -450,23 +452,7 @@ fn parse_v3000_bond_line(
         })?;
 
     let kv_tokens = tokens.get(4..).unwrap_or(&[]);
-    let order = match btype_raw {
-        0 => BondOrder::Zero,
-        1 => match parse_kv(kv_tokens, "CFG") {
-            Some("1") => BondOrder::Up,
-            Some("3") => BondOrder::Down,
-            _ => BondOrder::Single,
-        },
-        2 => BondOrder::Double,
-        3 => BondOrder::Triple,
-        4 => BondOrder::Aromatic,
-        5 => BondOrder::QuerySingleOrDouble,
-        6 => BondOrder::QuerySingleOrAromatic,
-        7 => BondOrder::QueryDoubleOrAromatic,
-        8 => BondOrder::QueryAny,
-        9 => BondOrder::Dative,
-        _ => BondOrder::Single,
-    };
+    let order = v3000_bond_order(btype_raw, kv_tokens, line)?;
 
     let bidx = builder
         .add_bond(a1, a2, order)

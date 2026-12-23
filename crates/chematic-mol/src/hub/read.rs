@@ -130,18 +130,30 @@ pub(super) fn select(mut frames: Vec<HubStructure>, o: &HubOptions) -> Vec<HubSt
 
 fn smiles(text: &str) -> Result<Vec<HubStructure>, String> {
     let mut out = Vec::new();
-    for (k, record) in chematic_smiles::parse_smi_file(text)
+    let lines = text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'));
+    for (k, (record, line)) in chematic_smiles::parse_smi_file(text)
         .into_iter()
+        .zip(lines)
         .enumerate()
     {
         let (m, name) = record.map_err(|e| format!("record {}: {e}", k + 1))?;
-        out.push(HubStructure::from_molecule(m, None, name));
+        // The reader splits at the first space: the SMILES is the first word
+        // of the record's line.
+        let cx = line
+            .split_whitespace()
+            .next()
+            .and_then(|smiles| super::cx_records::read(smiles, &name));
+        out.push(cx.unwrap_or_else(|| HubStructure::from_molecule(m, None, name)));
     }
     Ok(out)
 }
 
 fn sdf(text: &str) -> Result<Vec<HubStructure>, String> {
     let mut out = Vec::new();
+    let mut blocks = text.split("\n$$$$");
     for (k, record) in crate::SdfRecordReader::new(text).enumerate() {
         let r = record.map_err(|e| format!("record {}: {e}", k + 1))?;
         let three_d = r.coordinate_dimension == crate::CoordinateDimension::ThreeD;
@@ -153,6 +165,9 @@ fn sdf(text: &str) -> Result<Vec<HubStructure>, String> {
         s.two_dimensional = !three_d && r.conformer.is_none();
         let mut props: Vec<(String, String)> = r.properties.into_iter().collect();
         props.sort();
+        if let Some(conditions) = blocks.next().and_then(super::cx_records::query_conditions) {
+            props.push((super::cx_records::QUERY_PROPERTY.into(), conditions));
+        }
         s.properties = props;
         out.push(s);
     }

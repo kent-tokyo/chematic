@@ -80,7 +80,14 @@ fn reference_parse_v3000_bond_line(
         7 => BondOrder::QueryDoubleOrAromatic,
         8 => BondOrder::QueryAny,
         9 => BondOrder::Dative,
-        _ => BondOrder::Single,
+        // Hydrogen bonds read as zero order; other codes are rejected.
+        10 => BondOrder::Zero,
+        other => {
+            return Err(MolParseError::InvalidBondLine {
+                line,
+                detail: format!("unknown bond type {other}"),
+            });
+        }
     };
 
     let bidx = builder

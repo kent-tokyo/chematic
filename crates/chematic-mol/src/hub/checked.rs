@@ -10,7 +10,8 @@
 use super::{
     HubError, HubOptions, HubStructure, graph, hub_format, hub_read_bytes, hub_write_bytes,
 };
-use crate::chem_diff::{DiffStatus, MolDiff, diff_molecules};
+use crate::chem_diff::{DiffAspect, DiffStatus, MolDiff, diff_molecules};
+use chematic_core::Molecule;
 
 /// Which comparison outcomes reject a record.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize)]
@@ -294,6 +295,59 @@ impl HubCheckedConversion {
     }
 }
 
+/// R-group numbers and query conditions, which [`diff_molecules`] does not
+/// compare. Reported only when the source has them.
+fn query_aspects(
+    source: &HubStructure,
+    back: &HubStructure,
+    a: &Molecule,
+    b: &Molecule,
+) -> Vec<DiffAspect> {
+    let numbers = |m: &Molecule| {
+        let mut n: Vec<u16> = m
+            .atoms()
+            .filter_map(|(i, _)| m.r_group_label(i).and_then(|l| l.number()))
+            .collect();
+        n.sort_unstable();
+        n
+    };
+    let conditions = |s: &HubStructure| {
+        s.properties
+            .iter()
+            .find(|(k, _)| k == super::cx_records::QUERY_PROPERTY)
+            .map(|(_, v)| v.clone())
+    };
+    let mut out = Vec::new();
+    let mut push = |aspect, kept: bool, detail: String| {
+        out.push(DiffAspect {
+            aspect,
+            status: if kept {
+                DiffStatus::Preserved
+            } else {
+                DiffStatus::Lost
+            },
+            detail: if kept { String::new() } else { detail },
+            source_atoms: Vec::new(),
+        });
+    };
+    let before = numbers(a);
+    if !before.is_empty() {
+        push(
+            "r_groups",
+            before == numbers(b),
+            format!("R-group numbers {before:?}"),
+        );
+    }
+    if let Some(c) = conditions(source) {
+        push(
+            "query_conditions",
+            conditions(back).as_ref() == Some(&c),
+            format!("query conditions {c}"),
+        );
+    }
+    out
+}
+
 fn field(field: &'static str, status: &'static str, detail: String) -> HubFieldCheck {
     HubFieldCheck {
         field,
@@ -420,21 +474,26 @@ pub(super) fn field_checks(source: &HubStructure, back: &HubStructure) -> Vec<Hu
     } else {
         field("title", "changed", format!("{title:?} -> {:?}", back.title))
     });
-    out.push(if source.properties == back.properties {
+    let data = |s: &HubStructure| -> Vec<(String, String)> {
+        let private = |(k, _): &&(String, String)| !super::cx_records::is_private(k);
+        s.properties.iter().filter(private).cloned().collect()
+    };
+    let (source_data, back_data) = (data(source), data(back));
+    out.push(if source_data == back_data {
         field("properties", "preserved", String::new())
-    } else if back.properties.is_empty() {
+    } else if back_data.is_empty() {
         field(
             "properties",
             "lost",
-            format!("{} fields", source.properties.len()),
+            format!("{} fields", source_data.len()),
         )
     } else {
         let mut counts = std::collections::HashMap::new();
-        for (name, value) in &back.properties {
+        for (name, value) in &back_data {
             *counts.entry((name, value)).or_insert(0usize) += 1;
         }
         let mut missing = 0usize;
-        for (name, value) in &source.properties {
+        for (name, value) in &source_data {
             match counts.get_mut(&(name, value)) {
                 Some(count) if *count > 0 => *count -= 1,
                 _ => missing += 1,
@@ -555,7 +614,9 @@ pub fn hub_check_structure_with_spec(
     let after = graph::graph(&back, options);
     match (before, after) {
         (Ok(a), Ok(b)) => {
-            let diff = diff_molecules(&a, &b);
+            let mut diff = diff_molecules(&a, &b);
+            diff.aspects.extend(query_aspects(source, &back, &a, &b));
+            diff.same &= diff.aspects.iter().all(|x| x.status < DiffStatus::Changed);
             record.accepted = !diff
                 .aspects
                 .iter()

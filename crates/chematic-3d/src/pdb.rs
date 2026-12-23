@@ -435,6 +435,44 @@ pub fn pdb_to_molecule(atoms: &[PdbAtom]) -> (Molecule, Coords3D) {
 // Writer
 // ---------------------------------------------------------------------------
 
+/// The first ATOM/HETATM record holding a non-blank coordinate or occupancy
+/// field that is not a finite number, as in a `********` overflow or columns
+/// shifted by a value too wide for its field. Missing fields are not errors:
+/// the lenient [`parse_pdb_atoms`] accepts short records.
+pub fn pdb_numeric_field_error(input: &str) -> Option<PdbParseError> {
+    for (index, line) in input.lines().enumerate() {
+        let record = line.get(0..6).unwrap_or("").trim_end();
+        if record != "ATOM" && record != "HETATM" {
+            continue;
+        }
+        for (field, start, end) in [
+            ("x", 30, 38),
+            ("y", 38, 46),
+            ("z", 46, 54),
+            ("occupancy", 54, 60),
+        ] {
+            let text = line.get(start..end.min(line.len())).unwrap_or("").trim();
+            if !text.is_empty() && crate::xyz::parse_xyz_real(text).is_err() {
+                return Some(PdbParseError {
+                    line: index + 1,
+                    field,
+                });
+            }
+        }
+    }
+    None
+}
+
+/// The index of the first atom whose coordinates do not fit the eight-column
+/// `%8.3f` PDB fields, which [`write_pdb`] would otherwise run together.
+pub fn pdb_oversized_atom(coords: &Coords3D) -> Option<usize> {
+    coords.points.iter().position(|p| {
+        [p.x, p.y, p.z]
+            .iter()
+            .any(|v| !v.is_finite() || format!("{v:.3}").len() > 8)
+    })
+}
+
 /// Write a molecule and its 3D coordinates as a PDB string (HETATM records).
 ///
 /// All atoms are written as `HETATM` records in a single residue ("LIG", chain A,
@@ -672,5 +710,22 @@ mod tests {
                 ..
             }))
         ));
+    }
+
+    /// Broken coordinate fields are found (gemmi issue 313), and coordinates
+    /// past `%8.3f` are flagged before writing (RDKit issue 8265).
+    #[test]
+    fn broken_and_oversized_coordinates_are_reported() {
+        assert!(super::pdb_numeric_field_error(ATOM).is_none());
+        let stars = ATOM.replace("  10.000", "********");
+        assert_eq!(super::pdb_numeric_field_error(&stars).unwrap().field, "x");
+        // A short record stays readable by the lenient parser.
+        assert!(super::pdb_numeric_field_error(&ATOM[..46]).is_none());
+        for (x, fits) in [(9999.999, true), (10000.0, false)] {
+            let coords = crate::Coords3D {
+                points: vec![crate::Point3::new(x, 0.0, 0.0)],
+            };
+            assert_eq!(super::pdb_oversized_atom(&coords).is_none(), fits, "{x}");
+        }
     }
 }
