@@ -47,6 +47,8 @@ mod mcs_smarts_roundtrip_contract;
 mod merge_query_hydrogens;
 #[path = "named_smarts_patterns_contract.rs"]
 mod named_smarts_patterns_contract;
+#[path = "nesting_limits.rs"]
+mod nesting_limits;
 #[path = "parser_security_corpus.rs"]
 mod parser_security_corpus;
 #[path = "public_api_stress.rs"]

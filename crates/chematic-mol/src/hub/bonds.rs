@@ -252,7 +252,7 @@ impl<'a> Perception<'a> {
     /// a hypervalent neighbor up a valence, or makes a nitro-like N cationic.
     fn repair(&mut self, total_charge: Option<i32>) {
         // Terminal O of an oxoanion (nitrite, hypochlorite, sulfinate) that a stated negative charge keeps singly bonded.
-        let mut anions = total_charge.map_or(0, |q| (-q).max(0));
+        let mut anions = total_charge.map_or(0, |q| q.saturating_neg().max(0));
         let mut reserved = vec![false; self.elements.len()];
         let short = self.leftover();
         for i in 0..self.elements.len() {
@@ -922,7 +922,11 @@ fn connectivity(
         for dx in -1..=1 {
             for dy in -1..=1 {
                 for dz in -1..=1 {
-                    let Some(bucket) = grid.get(&[c[0] + dx, c[1] + dy, c[2] + dz]) else {
+                    let Some(bucket) = grid.get(&[
+                        c[0].saturating_add(dx),
+                        c[1].saturating_add(dy),
+                        c[2].saturating_add(dz),
+                    ]) else {
                         continue;
                     };
                     for &j in bucket {

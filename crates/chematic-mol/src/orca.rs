@@ -462,8 +462,10 @@ pub fn parse_orca_input_with_limits(
 fn line_ends_with_end(line: &str) -> Option<usize> {
     let trimmed_end = line.trim_end();
     let last_tok_start = trimmed_end
-        .rfind(char::is_whitespace)
-        .map(|p| p + 1)
+        .char_indices()
+        .rev()
+        .find(|(_, c)| c.is_whitespace())
+        .map(|(p, c)| p + c.len_utf8())
         .unwrap_or(0);
     let last_tok = &trimmed_end[last_tok_start..];
     if !last_tok.is_empty() && last_tok.eq_ignore_ascii_case("end") {

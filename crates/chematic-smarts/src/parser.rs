@@ -38,7 +38,10 @@
 //! Implicit bond between two adjacent atoms = `BondQuery::Any`, which matches a
 //! single or aromatic bond (Daylight/RDKit semantics; `~` is the explicit any-bond).
 
+mod limits;
 mod rings;
+
+use limits::MAX_BRANCH_DEPTH;
 
 use std::collections::HashMap;
 use std::fmt;
@@ -62,7 +65,8 @@ pub enum SmartsError {
     UnclosedBranch(usize),
     /// A ring closure number was used inconsistently.
     InvalidRingClosure(u8),
-    /// Recursive SMARTS `$(…)` nesting exceeds the safety limit.
+    /// Nesting of `$(…)`, branches or expression operators exceeds the
+    /// safety limit.
     RecursionDepthExceeded,
 }
 
@@ -83,7 +87,7 @@ impl fmt::Display for SmartsError {
                 write!(f, "invalid ring closure number: {}", num)
             }
             SmartsError::RecursionDepthExceeded => {
-                write!(f, "recursive SMARTS nesting depth exceeded safety limit")
+                write!(f, "SMARTS nesting depth exceeded safety limit")
             }
         }
     }
@@ -141,6 +145,9 @@ pub fn parse_smarts_with_config(
         recursion_depth: 0,
         max_recursion_depth: max_depth,
         ring_counts: None,
+        branch_depth: 0,
+        expr_operators: 0,
+        too_deep: false,
     };
     parser.parse()
 }
@@ -160,6 +167,9 @@ pub(crate) fn parse_smarts_with_ring_counts(
         recursion_depth: 0,
         max_recursion_depth: DEFAULT_MAX_RECURSIVE_SMARTS_DEPTH,
         ring_counts: Some(Vec::new()),
+        branch_depth: 0,
+        expr_operators: 0,
+        too_deep: false,
     };
     let mut mol = parser.parse()?;
     let terms = parser.ring_counts.unwrap_or_default();
@@ -287,6 +297,12 @@ struct Parser<'a> {
     max_recursion_depth: usize,
     /// `Some` when `@{...}` bond ring-count terms are accepted; collects them.
     ring_counts: Option<Vec<RingCountTerm>>,
+    /// Current branch nesting depth.
+    branch_depth: usize,
+    /// Operators seen in the current atom or bond expression.
+    expr_operators: usize,
+    /// Set when a nesting or expression limit was exceeded.
+    too_deep: bool,
 }
 
 impl<'a> Parser<'a> {
@@ -309,6 +325,15 @@ impl<'a> Parser<'a> {
     // -- top-level -----------------------------------------------------------
 
     fn parse(&mut self) -> Result<QueryMolecule, SmartsError> {
+        let parsed = self.parse_components();
+        // Bond parsing returns `Option`, so a limit hit there surfaces here.
+        if self.too_deep {
+            return Err(SmartsError::RecursionDepthExceeded);
+        }
+        parsed
+    }
+
+    fn parse_components(&mut self) -> Result<QueryMolecule, SmartsError> {
         let mut mol = QueryMolecule::new();
         // Preserve ring-opening order for tetrahedral `@`/`@@` parity.
         let mut open_rings: HashMap<u8, (usize, Option<BondQuery>, usize)> = HashMap::new();
@@ -373,7 +398,7 @@ impl<'a> Parser<'a> {
                     let branch_start = self.pos;
                     self.advance(); // consume '('
                     let branch_bond = self.try_parse_bond();
-                    self.parse_chain(mol, Some(current), branch_bond, open_rings)?;
+                    self.parse_branch(mol, current, branch_bond, open_rings)?;
                     match self.peek() {
                         Some(b')') => {
                             self.advance(); // consume ')'
@@ -409,7 +434,7 @@ impl<'a> Parser<'a> {
                         Some(b'(') => {
                             let branch_start = self.pos;
                             self.advance(); // consume '('
-                            self.parse_chain(mol, Some(current), pending_bond, open_rings)?;
+                            self.parse_branch(mol, current, pending_bond, open_rings)?;
                             match self.peek() {
                                 Some(b')') => {
                                     self.advance();
@@ -496,6 +521,7 @@ impl<'a> Parser<'a> {
     /// ```
     fn try_parse_bond(&mut self) -> Option<BondQuery> {
         // Full Daylight precedence: `!` > implicit/`&` AND > `,` OR > `;` AND.
+        self.expr_operators = 0;
         let first = self.try_parse_bond_or()?;
         Some(self.parse_bond_low_and_tail(first))
     }
@@ -512,6 +538,9 @@ impl<'a> Parser<'a> {
     fn parse_bond_low_and_tail(&mut self, mut left: BondQuery) -> BondQuery {
         while self.peek() == Some(b';') && self.next_starts_bond_factor() {
             self.advance(); // consume ';'
+            if !self.count_operator() {
+                break;
+            }
             match self.try_parse_bond_or() {
                 Some(right) => left = BondQuery::And(Box::new(left), Box::new(right)),
                 None => break,
@@ -533,6 +562,9 @@ impl<'a> Parser<'a> {
                 // Only treat `!` as bond negation when a bond factor follows.
                 if self.next_starts_bond_factor() {
                     self.advance(); // consume '!'
+                    if !self.count_operator() {
+                        return None;
+                    }
                     let inner = self.try_parse_bond_factor()?;
                     Some(BondQuery::Not(Box::new(inner)))
                 } else {
@@ -583,7 +615,12 @@ impl<'a> Parser<'a> {
             _ => return fail(self),
         };
         self.advance(); // consume '}'
+        // Term `n` is encoded as `n` nested `Not`s, so the count is bounded too.
         let terms = self.ring_counts.as_mut()?;
+        if terms.len() >= MAX_BRANCH_DEPTH {
+            self.too_deep = true;
+            return None;
+        }
         terms.push(RingCountTerm { lo, hi, pos: at });
         Some(ring_count_marker(terms.len() - 1))
     }
@@ -635,6 +672,9 @@ impl<'a> Parser<'a> {
         // ',' → OR (only when followed by a bond token or '!')
         while self.peek() == Some(b',') && self.next_starts_bond_factor() {
             self.advance(); // consume ','
+            if !self.count_operator() {
+                break;
+            }
             let Some(right) = self.try_parse_bond_factor() else {
                 break;
             };
@@ -664,6 +704,7 @@ impl<'a> Parser<'a> {
             self.is_bond_token_at(self.pos, c) || (c == b'!' && self.next_starts_bond_factor())
         });
         if (explicit || juxtaposed)
+            && self.count_operator()
             && let Some(right) = self.try_parse_bond_factor()
         {
             let and_expr = BondQuery::And(Box::new(left), Box::new(right));
@@ -859,6 +900,7 @@ impl<'a> Parser<'a> {
     //   primitive
 
     fn parse_expr(&mut self) -> Result<AtomQuery, SmartsError> {
+        self.expr_operators = 0;
         self.parse_low_and()
     }
 
@@ -867,6 +909,7 @@ impl<'a> Parser<'a> {
         let mut left = self.parse_or()?;
         while self.peek() == Some(b';') {
             self.advance(); // consume ';'
+            self.operator()?;
             let right = self.parse_or()?;
             left = AtomQuery::And(Box::new(left), Box::new(right));
         }
@@ -878,6 +921,7 @@ impl<'a> Parser<'a> {
         let mut left = self.parse_high_and()?;
         while self.peek() == Some(b',') {
             self.advance(); // consume ','
+            self.operator()?;
             let right = self.parse_high_and()?;
             left = AtomQuery::Or(Box::new(left), Box::new(right));
         }
@@ -897,6 +941,7 @@ impl<'a> Parser<'a> {
 
             // Check whether there is a next primitive/unary.
             if self.can_start_primitive() {
+                self.operator()?;
                 let right = self.parse_unary()?;
                 left = AtomQuery::And(Box::new(left), Box::new(right));
             } else if explicit_and {
@@ -944,6 +989,7 @@ impl<'a> Parser<'a> {
     fn parse_unary(&mut self) -> Result<AtomQuery, SmartsError> {
         if self.peek() == Some(b'!') {
             self.advance(); // consume '!'
+            self.operator()?;
             let inner = self.parse_unary()?;
             return Ok(AtomQuery::Not(Box::new(inner)));
         }
@@ -986,6 +1032,9 @@ impl<'a> Parser<'a> {
             recursion_depth: self.recursion_depth + 1,
             max_recursion_depth: self.max_recursion_depth,
             ring_counts: None,
+            branch_depth: self.branch_depth + 1,
+            expr_operators: 0,
+            too_deep: false,
         }
         .parse()?;
         self.pos = end + 1;

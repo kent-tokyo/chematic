@@ -22,7 +22,7 @@ fn number(token: &str, line: usize) -> Result<f64, NwchemOutputError> {
 /// (case-insensitive), then an `X…` tag is a dummy center, then the first
 /// letter names it. `Some(None)` is a ghost or dummy, `None` an unknown tag.
 pub fn nwchem_tag_element(tag: &str) -> Option<Option<Element>> {
-    if tag.len() >= 2 && tag[..2].eq_ignore_ascii_case("bq") {
+    if tag.get(..2).is_some_and(|p| p.eq_ignore_ascii_case("bq")) {
         return Some(None);
     }
     let letters: Vec<char> = tag.chars().take_while(char::is_ascii_alphabetic).collect();
@@ -167,13 +167,17 @@ impl<'a> Reader<'a> {
     /// SCF `open shells     =     1`: multiplicity 2·n + 1 (high spin).
     fn open_shells(&mut self, trimmed: &str) -> Result<(), NwchemOutputError> {
         let token = trimmed.split('=').nth(1).unwrap_or("").trim();
-        let n = token.parse::<u32>().map_err(|_| {
-            error(
-                self.cursor.here(),
-                format!("invalid open-shell count '{token}'"),
-            )
-        })?;
-        self.out.multiplicity = Some(2 * n + 1);
+        let multiplicity = token
+            .parse::<u32>()
+            .ok()
+            .and_then(|n| n.checked_mul(2)?.checked_add(1))
+            .ok_or_else(|| {
+                error(
+                    self.cursor.here(),
+                    format!("invalid open-shell count '{token}'"),
+                )
+            })?;
+        self.out.multiplicity = Some(multiplicity);
         Ok(())
     }
 
