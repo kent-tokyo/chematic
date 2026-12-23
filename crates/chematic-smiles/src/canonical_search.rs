@@ -236,6 +236,7 @@ struct SearchNode {
 struct SearchBudget {
     nodes_visited: usize,
     automorphism_tests: usize,
+    soft_cap: Option<usize>,
 }
 
 /// Lowest-ranked non-singleton cell, without constructing a `Vec` for every
@@ -275,7 +276,19 @@ pub(crate) fn winning_individualized_ranks_with_limits(
     limits: &CanonicalizationLimits,
 ) -> Result<(Vec<u64>, String), CanonicalizationError> {
     let ranks = crate::canonical::morgan_ranks(mol);
+    search_from_ranks(mol, ranks, limits, None)
+}
 
+/// [`winning_individualized_ranks_with_limits`] from a given refined
+/// coloring. `soft_cap` bounds the search nodes without changing which
+/// pruning is used, so a search that finishes under it returns what an
+/// uncapped one would.
+pub(crate) fn search_from_ranks(
+    mol: &Molecule,
+    ranks: Vec<u64>,
+    limits: &CanonicalizationLimits,
+    soft_cap: Option<usize>,
+) -> Result<(Vec<u64>, String), CanonicalizationError> {
     // Most drug-like molecules have no Morgan-rank plateau after iterative
     // refinement.  In that case individualization cannot change the order,
     // so constructing the writer-visible colored graph and running the
@@ -291,7 +304,10 @@ pub(crate) fn winning_individualized_ranks_with_limits(
     }
 
     let graph = CanonicalColoredGraph::new_search(mol, &ranks);
-    let mut budget = SearchBudget::default();
+    let mut budget = SearchBudget {
+        soft_cap,
+        ..SearchBudget::default()
+    };
     let mut incumbent: Option<Incumbent> = None;
     search_canonical(
         mol,
@@ -351,7 +367,7 @@ fn search_canonical(
             } = node;
             budget.nodes_visited += 1;
             stats::record_node(depth);
-            if let Some(max) = limits.max_search_nodes
+            if let Some(max) = limits.max_search_nodes.or(budget.soft_cap)
                 && budget.nodes_visited > max
             {
                 stats::record_budget_exhaustion();
