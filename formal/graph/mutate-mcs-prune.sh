@@ -29,9 +29,9 @@ if mutant == "frontier":
     old = "                if state.mols[0].neighbors(frontier).all(|(neighbor, bond)| {\n"
     new = "                if true || state.mols[0].neighbors(frontier).all(|(neighbor, bond)| { // MUTANT\n"
 elif mutant == "bond-atom":
-    old = """    if let Some(bonds) = &mut state.bond_bound {
-        for (neighbor, bond) in state.mols[0].neighbors(frontier) {
-            if mapping.is_mapped(0, neighbor) && bonds.is_allowed(bond) {"""
+    old = """    let source = state.mols[0];
+    for (neighbor, bond) in source.neighbors(frontier) {
+        if mapping.is_mapped(0, neighbor) && state.source_bond_allowed(bond) {"""
     new = """    // MUTANT: also exclude the frontier atom.
     state.atom_bound.set_excluded(frontier, true);
     state.undo_atoms.push(frontier);

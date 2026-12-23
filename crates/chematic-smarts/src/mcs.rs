@@ -508,6 +508,9 @@ impl<'a> McsState<'a> {
             (objective == McsObjective::AtomCount).then(|| ReachBound::new(mols[0], &atom_bound));
         let bond_bound = (objective == McsObjective::BondCount)
             .then(|| BondUpperBound::new(mols, config, rdkit_heavy));
+        let bond_reach = bond_bound
+            .as_ref()
+            .map(|bound| BondReach::new(mols[0], bound));
         let (absolute_atom_upper_bound, absolute_bond_upper_bound) = match &bond_bound {
             Some(bonds) => (atom_bound.total().min(bonds.total() + 1), bonds.total()),
             None => (
@@ -534,8 +537,7 @@ impl<'a> McsState<'a> {
             bond_bound,
             excluded_source_bonds: vec![false; mols.first().map_or(0, |mol| mol.bond_count())],
             reach_bound,
-            bond_reach: (objective == McsObjective::BondCount)
-                .then(|| BondReach::new(mols[0].atom_count())),
+            bond_reach,
             undo_atoms: Vec::new(),
             undo_bonds: Vec::new(),
             undo_kept: Vec::new(),
@@ -543,6 +545,16 @@ impl<'a> McsState<'a> {
                 .complete_rings_only
                 .then(|| CompleteRingQuery::new(mols))
                 .flatten(),
+        }
+    }
+
+    /// Exclude a source bond in the bond-first search, or allow it again.
+    fn set_bond_excluded(&mut self, bond: BondIdx, excluded: bool) {
+        if let Some(bound) = &mut self.bond_bound {
+            bound.set_excluded(bond, excluded);
+        }
+        if let Some(reach) = &mut self.bond_reach {
+            reach.toggle(self.mols[0].bond(bond));
         }
     }
 
@@ -555,11 +567,10 @@ impl<'a> McsState<'a> {
 
     fn exclude_prior_seed(&mut self, atom: AtomIdx) {
         self.atom_bound.set_excluded(atom, true);
-        if let Some(bonds) = &mut self.bond_bound {
-            for (_, bond) in self.mols[0].neighbors(atom) {
-                if bonds.is_allowed(bond) {
-                    bonds.set_excluded(bond, true);
-                }
+        let source = self.mols[0];
+        for (_, bond) in source.neighbors(atom) {
+            if self.source_bond_allowed(bond) {
+                self.set_bond_excluded(bond, true);
             }
         }
     }
@@ -576,6 +587,31 @@ impl<'a> McsState<'a> {
             ),
             McsObjective::BondCount => (mapping.bond_count, mapping.size),
         }
+    }
+
+    /// Whether a growth of `mapping` could still win a tie with the best:
+    /// growing only appends source atoms, so a prefix that already sorts
+    /// after the best one never can.
+    fn tie_can_win(&self, mapping: &PartialMapping) -> bool {
+        let n = mapping.query_to_mol.len();
+        mcs_tiebreak_key(mapping)
+            .cmp(mcs_tiebreak_key(&self.best).take(n))
+            .is_le()
+            || mapping.query_to_mol.len() > self.best.query_to_mol.len()
+    }
+
+    /// [`Self::bounds_can_improve`], refusing growths that can only lose a tie.
+    fn bounds_can_improve_from(&self, mapping: &PartialMapping) -> bool {
+        if !self.bounds_can_improve() {
+            return false;
+        }
+        let Some(bond_bound) = &self.bond_bound else {
+            return true;
+        };
+        let bonds = bond_bound.total();
+        bonds > self.best.bond_count
+            || self.atom_bound.total().min(bonds + 1) > self.best.size
+            || self.tie_can_win(mapping)
     }
 
     fn bounds_can_improve(&self) -> bool {
@@ -725,9 +761,10 @@ fn grow(state: &mut McsState<'_>, mapping: &mut PartialMapping) {
     }
     while state.undo_bonds.len() > bonds_mark {
         let bond = state.undo_bonds.pop().expect("above mark");
-        match &mut state.bond_bound {
-            Some(bonds) => bonds.set_excluded(bond, false),
-            None => state.excluded_source_bonds[bond.0 as usize] = false,
+        if state.bond_bound.is_some() {
+            state.set_bond_excluded(bond, false);
+        } else {
+            state.excluded_source_bonds[bond.0 as usize] = false;
         }
     }
 }
@@ -772,7 +809,7 @@ fn prepare_growth_node(state: &mut McsState<'_>, mapping: &PartialMapping) -> bo
     !state.timed_out
         && !state.resource_limited
         && !state.proven_optimal
-        && state.bounds_can_improve()
+        && state.bounds_can_improve_from(mapping)
         && reachable_atoms_can_improve(state, mapping)
         && reachable_bonds_can_improve(state, mapping)
         && seed_start::feasible(state, mapping)
@@ -780,15 +817,37 @@ fn prepare_growth_node(state: &mut McsState<'_>, mapping: &PartialMapping) -> bo
 
 /// Reusable traversal storage for the connected portion of the source graph.
 struct BondReach {
+    /// `adjacency[atom]`: neighbours over still-allowed bonds, for sources of
+    /// at most 64 atoms (empty otherwise).
+    adjacency: Vec<u64>,
     seen: Vec<bool>,
     stack: Vec<AtomIdx>,
 }
 
 impl BondReach {
-    fn new(atoms: usize) -> Self {
+    fn new(source: &Molecule, bound: &BondUpperBound) -> Self {
+        let atoms = source.atom_count();
+        let mut adjacency = vec![0u64; if atoms <= 64 { atoms } else { 0 }];
+        if !adjacency.is_empty() {
+            for (index, bond) in source.bonds() {
+                if bound.is_allowed(index) {
+                    adjacency[bond.atom1.0 as usize] |= 1 << bond.atom2.0;
+                    adjacency[bond.atom2.0 as usize] |= 1 << bond.atom1.0;
+                }
+            }
+        }
         Self {
+            adjacency,
             seen: vec![false; atoms],
             stack: Vec::new(),
+        }
+    }
+
+    /// Record that the bond between `a` and `b` was excluded or allowed again.
+    fn toggle(&mut self, bond: &chematic_core::BondEntry) {
+        if !self.adjacency.is_empty() {
+            self.adjacency[bond.atom1.0 as usize] ^= 1 << bond.atom2.0;
+            self.adjacency[bond.atom2.0 as usize] ^= 1 << bond.atom1.0;
         }
     }
 }
@@ -804,8 +863,38 @@ fn reachable_bonds_can_improve(state: &mut McsState<'_>, mapping: &PartialMappin
     {
         return true;
     }
+    if let Some(reach) = &state.bond_reach
+        && !reach.adjacency.is_empty()
+    {
+        let tie = state.tie_can_win(mapping);
+        let best = &state.best;
+        let mut seen = 1u64 << mapping.query_to_mol[0][0].0;
+        let mut pending = seen;
+        let (mut atoms, mut bonds) = (0usize, 0usize);
+        while pending != 0 {
+            let atom = pending.trailing_zeros();
+            pending &= pending - 1;
+            atoms += 1;
+            let adjacent = reach.adjacency[atom as usize];
+            // Count each bond once, from its lower-index end.
+            bonds += (adjacent & (!1u64 << atom)).count_ones() as usize;
+            pending |= adjacent & !seen;
+            seen |= adjacent;
+            if bonds > best.bond_count
+                || (bonds == best.bond_count && (atoms > best.size || (tie && atoms == best.size)))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
     let Some(mut reach) = state.bond_reach.take() else {
         return true;
+    };
+    let tie = state.tie_can_win(mapping);
+    let improves = |bonds: usize, atoms: usize, best: &PartialMapping| {
+        bonds > best.bond_count
+            || (bonds == best.bond_count && (atoms > best.size || (tie && atoms == best.size)))
     };
     reach.seen.fill(false);
     reach.stack.clear();
@@ -831,15 +920,12 @@ fn reachable_bonds_can_improve(state: &mut McsState<'_>, mapping: &PartialMappin
         }
         // Once the component can tie or beat the best result, discovering
         // more of it cannot make this bound useful for pruning.
-        if bonds > state.best.bond_count
-            || (bonds == state.best.bond_count && atoms >= state.best.size)
-        {
+        if improves(bonds, atoms, &state.best) {
             state.bond_reach = Some(reach);
             return true;
         }
     }
-    let can_improve = bonds > state.best.bond_count
-        || (bonds == state.best.bond_count && atoms >= state.best.size);
+    let can_improve = improves(bonds, atoms, &state.best);
     state.bond_reach = Some(reach);
     can_improve
 }
@@ -862,12 +948,11 @@ fn exclude_frontier_bonds(state: &mut McsState<'_>, mapping: &PartialMapping, fr
     // The include branch covered every assignment in which any current
     // edge from the mapping to this vertex is common. Exclude those edges.
     // Later vertices can still connect the frontier by other edges.
-    if let Some(bonds) = &mut state.bond_bound {
-        for (neighbor, bond) in state.mols[0].neighbors(frontier) {
-            if mapping.is_mapped(0, neighbor) && bonds.is_allowed(bond) {
-                bonds.set_excluded(bond, true);
-                state.undo_bonds.push(bond);
-            }
+    let source = state.mols[0];
+    for (neighbor, bond) in source.neighbors(frontier) {
+        if mapping.is_mapped(0, neighbor) && state.source_bond_allowed(bond) {
+            state.set_bond_excluded(bond, true);
+            state.undo_bonds.push(bond);
         }
     }
 }
