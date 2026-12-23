@@ -32,7 +32,7 @@ judges.
 | `mutate-mcs-prune.sh` | Plants three wrong MCS branching / bound steps into `mcs.rs` (restored on exit) and requires the exact check to catch each. |
 | `mutate-atom-screen.sh` | Plants three wrong atom-label screens into `set.rs` / `prefilter.rs` (restored on exit) and requires the check to catch each. |
 | `mutate-screen-bonds.sh` | Temporarily puts a wrong bond/path screen into `prefilter.rs` (restored on exit) and requires the check to fail (run last by `run.sh`). |
-| `mutate-smarts-match.sh` | The same for `smarts-match` in `match_vf2.rs`: an unspecified bond that also matches a double bond. |
+| `mutate-smarts-match.sh` | The same for `smarts-match` in `match_vf2/primitives.rs`: an unspecified bond that also matches a double bond. |
 | `mutate-ring-atoms.sh` | The same for `ring-atoms`: `[R]` answered by the 2-core, which also keeps a chain joining two rings. |
 | `mutate-canon.sh` | The same for `canon`, in `chematic-smiles`' canonical writer: ties left to input atom order, a +1 charge not written, chirality tags not corrected for the written neighbour order, `@` written as `@@`. |
 | `mutate-cycle-basis.sh` | The same for `cycle-basis`, in `chematic-perception`'s SSSR: a dependent ring accepted, one ring short, ring atoms out of order. |
