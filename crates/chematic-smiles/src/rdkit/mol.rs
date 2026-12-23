@@ -759,34 +759,33 @@ impl Mol {
     /// rest, keeping their order. Ring information is reset.
     pub(crate) fn remove_atom(&mut self, idx: usize) {
         let removed: Vec<usize> = self.atom_bonds[idx].clone();
-        let mut keep = vec![true; self.bonds.len()];
-        for &b in &removed {
-            keep[b] = false;
-        }
         let mut new_bond_idx = vec![usize::MAX; self.bonds.len()];
-        let mut bonds = Vec::with_capacity(self.bonds.len());
-        for (b, bond) in self.bonds.drain(..).enumerate() {
-            if keep[b] {
-                new_bond_idx[b] = bonds.len();
-                bonds.push(bond);
+        let (mut old, mut kept) = (0, 0);
+        self.bonds.retain(|_| {
+            let keep = !removed.contains(&old);
+            if keep {
+                new_bond_idx[old] = kept;
+                kept += 1;
             }
-        }
+            old += 1;
+            keep
+        });
         let fix_atom = |x: usize| if x > idx { x - 1 } else { x };
-        for bond in &mut bonds {
+        for bond in &mut self.bonds {
             bond.begin = fix_atom(bond.begin);
             bond.end = fix_atom(bond.end);
-            bond.stereo_atoms = bond.stereo_atoms.iter().map(|&x| fix_atom(x)).collect();
+            for x in &mut bond.stereo_atoms {
+                *x = fix_atom(*x);
+            }
         }
-        self.bonds = bonds;
         self.atoms.remove(idx);
         self.atom_bonds.remove(idx);
         self.remap_stereo_groups(|x| (x != idx).then(|| fix_atom(x)));
         for list in &mut self.atom_bonds {
-            *list = list
-                .iter()
-                .filter(|&&b| keep[b])
-                .map(|&b| new_bond_idx[b])
-                .collect();
+            list.retain(|&b| new_bond_idx[b] != usize::MAX);
+            for b in list.iter_mut() {
+                *b = new_bond_idx[*b];
+            }
         }
         self.rings = None;
     }
