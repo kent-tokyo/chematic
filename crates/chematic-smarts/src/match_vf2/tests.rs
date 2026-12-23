@@ -692,3 +692,34 @@ fn bond_path_signature_is_orientation_free_and_skips_unpinned_atoms() {
         &target_bond_path_signature(&parse("ClCC(O)N").unwrap())
     ));
 }
+
+#[test]
+fn bounded_search_only_spends_budget_next_to_mapped_atoms() {
+    // Recursive atom predicates spend budget each time they reach a new atom.
+    // Trying every atom of a long chain next to the single oxygen used to
+    // cost the chain length; only its neighbours are tried now.
+    let mol = parse(&format!("{}O", "C".repeat(500))).unwrap();
+    let rings = chematic_perception::find_sssr(&mol);
+    let bounded = MatchConfig {
+        max_visit_budget: Some(100),
+        ..MatchConfig::default()
+    };
+    let cases = [
+        ("[O]~[$(*N)]", MatchOutcome::NotFound),
+        ("[O]~[$(*C)]", MatchOutcome::Found),
+    ];
+    for (smarts, expected) in cases {
+        let query = parse_smarts(smarts).unwrap();
+        assert_eq!(
+            has_match_bounded(&query, &mol, &rings, &bounded),
+            expected,
+            "{smarts}"
+        );
+        // Same mappings in the same order as the unbounded search.
+        assert_eq!(
+            find_matches_with_rings_and_config(&query, &mol, &rings, &bounded),
+            find_matches_with_rings_and_config(&query, &mol, &rings, &MatchConfig::default()),
+            "{smarts}"
+        );
+    }
+}

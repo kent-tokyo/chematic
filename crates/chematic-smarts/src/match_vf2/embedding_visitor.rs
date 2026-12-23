@@ -189,7 +189,7 @@ fn visit_recursive(
         return !mapped_chirality_compatible(query, &st.q2t, ctx) || visit(&st.q2t);
     }
     let q_next = st.info.plan[st.count];
-    let candidates = Candidates::new(q_next, st, query, ctx);
+    let candidates = Candidates::new(q_next, st, ctx);
     for t in candidates.iter() {
         let t_idx = AtomIdx(t);
         if st.used[t as usize] {

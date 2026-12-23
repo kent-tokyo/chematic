@@ -106,8 +106,7 @@ impl EvalCtx<'_> {
 
     /// `true` when query atom `q` (on a query cycle) cannot map onto target
     /// atom `t` because `t` lies on no cycle of the molecule. Exact: never
-    /// rejects a candidate that could complete an embedding. Disabled under a
-    /// visit budget (skipping work would move the cut-off point).
+    /// rejects a candidate that could complete an embedding.
     #[inline]
     fn prunes_acyclic_target(
         &self,
@@ -116,9 +115,6 @@ impl EvalCtx<'_> {
         q: usize,
         t: AtomIdx,
     ) -> bool {
-        if self.config.max_visit_budget.is_some() {
-            return false;
-        }
         // The cycle flags cost a linear pass over the molecule. Searches that
         // finish within a few hundred candidate checks (most existence
         // queries on drug-sized molecules) are cheaper without the pruning,
@@ -157,12 +153,10 @@ impl EvalCtx<'_> {
     }
 
     /// `true` when target atom `t` has fewer neighbours than query atom `q`
-    /// has query bonds, so no embedding can map `q` onto it. Exact; disabled
-    /// under a visit budget like every other pruning.
+    /// has query bonds, so no embedding can map `q` onto it. Exact.
     #[inline]
     fn prunes_low_degree(&self, st: &MapState, q: usize, t: AtomIdx) -> bool {
-        self.config.max_visit_budget.is_none()
-            && (self.mol.neighbor_slice(t).len() as u32) < st.info.qdeg[q]
+        (self.mol.neighbor_slice(t).len() as u32) < st.info.qdeg[q]
     }
 
     fn in_any_ring(&self, idx: AtomIdx) -> bool {
@@ -663,7 +657,7 @@ fn match_recursive(
 
     // Try each target atom as a candidate for q_next (ascending index order;
     // see `Candidates` for the adjacency restriction).
-    let candidates = Candidates::new(q_next, st, query, ctx);
+    let candidates = Candidates::new(q_next, st, ctx);
     for t in candidates.iter() {
         if max.is_some_and(|m| results.len() >= m) {
             break;
@@ -720,9 +714,9 @@ fn match_recursive(
 /// those — sorted ascending — yields the same accepted candidates in the same
 /// order, and therefore identical mappings, result order and map histories.
 ///
-/// With a configured `max_visit_budget` the historical full scan is kept:
-/// atom predicates containing recursive SMARTS consume budget, and skipping
-/// them would change where a bounded search is cut off.
+/// Bounded searches (`max_visit_budget`) enumerate the same candidates, so the
+/// budget is spent only on atoms that could extend the mapping.
+///
 /// Array mirror of the partial mapping used for O(1) lookups during the
 /// search. The `FxHashMap` mapping is still updated with exactly the same
 /// insert/remove sequence (its clones are the public results), so result
@@ -899,7 +893,7 @@ impl MapState {
         };
         st.q2t.clear();
         st.q2t.resize(n, UNMAPPED);
-        st.used.clear();
+        debug_assert!(st.used.iter().all(|&u| !u));
         st.used.resize(target_len, false);
         st
     }
@@ -916,7 +910,7 @@ impl MapState {
         let (mut q2t, mut used) = ctx.scratch.borrow_mut().pop().unwrap_or_default();
         q2t.clear();
         q2t.resize(n, UNMAPPED);
-        used.clear();
+        debug_assert!(used.iter().all(|&u| !u));
         used.resize(target_len, false);
         Self {
             q2t,
@@ -927,7 +921,12 @@ impl MapState {
     }
 
     /// Return the scratch buffers to `ctx` for reuse by later searches.
-    fn recycle(self, ctx: &EvalCtx<'_>) {
+    fn recycle(mut self, ctx: &EvalCtx<'_>) {
+        for &t in &self.q2t {
+            if t != UNMAPPED {
+                self.used[t as usize] = false;
+            }
+        }
         ctx.scratch.borrow_mut().push((self.q2t, self.used));
     }
     #[inline]
@@ -955,13 +954,9 @@ enum Candidates {
 }
 
 impl Candidates {
-    fn new(q: usize, st: &MapState, query: &QueryMolecule, ctx: &EvalCtx<'_>) -> Self {
+    fn new(q: usize, st: &MapState, ctx: &EvalCtx<'_>) -> Self {
         let all = Candidates::All(ctx.mol.atom_count() as u32);
-        if ctx.config.max_visit_budget.is_some() {
-            return all;
-        }
         debug_assert_eq!(st.info.plan[st.count], q);
-        let _ = query;
         let Some(anchor) = st.info.plan_anchor[st.count].and_then(|q_nb| st.get(q_nb)) else {
             return all;
         };
@@ -1086,7 +1081,7 @@ fn has_match_recursive(query: &QueryMolecule, ctx: &EvalCtx<'_>, st: &mut MapSta
     // Pick the most constrained unmapped query atom.
     let q_next = st.info.plan[st.count];
 
-    let candidates = Candidates::new(q_next, st, query, ctx);
+    let candidates = Candidates::new(q_next, st, ctx);
     for t in candidates.iter() {
         let t_idx = AtomIdx(t);
         if st.used[t as usize] {
