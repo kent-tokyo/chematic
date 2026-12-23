@@ -11,6 +11,37 @@ use crate::svg::{RenderOptions, render_mol_body, render_mol_body_opts};
 /// Padding around each molecule within its grid cell (SVG pixels).
 const PADDING: f64 = 20.0;
 
+/// Uniform cell size (from the largest molecule bounding box) and the opening
+/// `<svg>` tag of a `cols` x `rows` grid.
+fn grid_frame(layouts: &[Layout], cols: usize, rows: usize) -> (f64, f64, String) {
+    let (cell_w, cell_h) = layouts.iter().fold(
+        (
+            BOND_LEN * 2.0 + 2.0 * PADDING,
+            BOND_LEN * 2.0 + 2.0 * PADDING,
+        ),
+        |(cw, ch), l| {
+            let (min_x, min_y, max_x, max_y) = l.bounding_box();
+            let w = (max_x - min_x).max(BOND_LEN) + 2.0 * PADDING;
+            let h = (max_y - min_y).max(BOND_LEN) + 2.0 * PADDING;
+            (cw.max(w), ch.max(h))
+        },
+    );
+
+    let total_w = cols as f64 * cell_w;
+    let total_h = rows as f64 * cell_h;
+
+    let svg = format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" \
+         width=\"{}\" height=\"{}\" \
+         viewBox=\"0 0 {:.2} {:.2}\">\n",
+        total_w.round() as u32,
+        total_h.round() as u32,
+        total_w,
+        total_h,
+    );
+    (cell_w, cell_h, svg)
+}
+
 /// Render multiple molecules as a grid SVG with `cols` columns.
 ///
 /// Each molecule is centred inside a uniformly-sized cell.  The cell
@@ -39,32 +70,7 @@ pub fn depict_svg_grid_with_layouts(mols: &[&Molecule], layouts: &[Layout], cols
     let cols = cols.min(mols.len());
     let rows = mols.len().div_ceil(cols);
 
-    // Determine uniform cell size from the largest molecule bounding box.
-    let (cell_w, cell_h) = layouts.iter().fold(
-        (
-            BOND_LEN * 2.0 + 2.0 * PADDING,
-            BOND_LEN * 2.0 + 2.0 * PADDING,
-        ),
-        |(cw, ch), l| {
-            let (min_x, min_y, max_x, max_y) = l.bounding_box();
-            let w = (max_x - min_x).max(BOND_LEN) + 2.0 * PADDING;
-            let h = (max_y - min_y).max(BOND_LEN) + 2.0 * PADDING;
-            (cw.max(w), ch.max(h))
-        },
-    );
-
-    let total_w = cols as f64 * cell_w;
-    let total_h = rows as f64 * cell_h;
-
-    let mut svg = format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" \
-         width=\"{}\" height=\"{}\" \
-         viewBox=\"0 0 {:.2} {:.2}\">\n",
-        total_w.round() as u32,
-        total_h.round() as u32,
-        total_w,
-        total_h,
-    );
+    let (cell_w, cell_h, mut svg) = grid_frame(layouts, cols, rows);
 
     for (i, (mol, layout)) in mols.iter().zip(layouts.iter()).enumerate() {
         let col = (i % cols) as f64;
@@ -134,31 +140,7 @@ pub fn depict_svg_grid_with_opts_and_layouts(
     let cols = cols.min(mols.len());
     let rows = mols.len().div_ceil(cols);
 
-    let (cell_w, cell_h) = layouts.iter().fold(
-        (
-            BOND_LEN * 2.0 + 2.0 * PADDING,
-            BOND_LEN * 2.0 + 2.0 * PADDING,
-        ),
-        |(cw, ch), l| {
-            let (min_x, min_y, max_x, max_y) = l.bounding_box();
-            let w = (max_x - min_x).max(BOND_LEN) + 2.0 * PADDING;
-            let h = (max_y - min_y).max(BOND_LEN) + 2.0 * PADDING;
-            (cw.max(w), ch.max(h))
-        },
-    );
-
-    let total_w = cols as f64 * cell_w;
-    let total_h = rows as f64 * cell_h;
-
-    let mut svg = format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" \
-         width=\"{}\" height=\"{}\" \
-         viewBox=\"0 0 {:.2} {:.2}\">\n",
-        total_w.round() as u32,
-        total_h.round() as u32,
-        total_w,
-        total_h,
-    );
+    let (cell_w, cell_h, mut svg) = grid_frame(layouts, cols, rows);
 
     for (i, ((mol, opts), layout)) in mols.iter().zip(layouts.iter()).enumerate() {
         let col = (i % cols) as f64;

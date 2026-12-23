@@ -209,7 +209,7 @@ pub fn convert_with_report_with_limits(
     }
     let record =
         parse_mol2_source_record_with_limits(text, &limits.mol2).map_err(ConversionError::Parse)?;
-    let mut report = mol2_conversion_report(&target, policy);
+    let mut report = conversion_report("mol2", &target, policy);
     if target == "mol2" {
         return retain_mol2_source(text, &record, report, limits);
     }
@@ -296,10 +296,14 @@ pub fn convert_with_report_with_limits(
     ))
 }
 
-fn mol2_conversion_report(target: &str, policy: ConversionPolicy) -> ConversionReport {
+fn conversion_report(
+    input_format: &'static str,
+    target: &str,
+    policy: ConversionPolicy,
+) -> ConversionReport {
     ConversionReport {
         schema: "chematic.conversion-report.v1",
-        input_format: "mol2",
+        input_format,
         output_format: match target {
             "mol2" => "mol2",
             "cjson" => "cjson",
@@ -710,27 +714,6 @@ fn finalize_mol2_projection(
     report
 }
 
-fn cjson_conversion_report(target: &str, policy: ConversionPolicy) -> ConversionReport {
-    ConversionReport {
-        schema: "chematic.conversion-report.v1",
-        input_format: "cjson",
-        output_format: match target {
-            "cjson" => "cjson",
-            "mol2" => "mol2",
-            _ => "smiles",
-        },
-        policy,
-        status: "completed",
-        source_record_index: 0,
-        verification_scope: "exact_source_bytes",
-        candidate_graph_verified: false,
-        output: None,
-        observations: Vec::new(),
-        candidate_atom_mapping: Vec::new(),
-        candidate_bond_mapping: Vec::new(),
-    }
-}
-
 fn observe(
     report: &mut ConversionReport,
     field: &'static str,
@@ -957,7 +940,7 @@ fn convert_cjson(
         },
     )
     .map_err(ConversionError::CjsonParse)?;
-    let mut report = cjson_conversion_report(target, policy);
+    let mut report = conversion_report("cjson", target, policy);
     if target == "cjson" {
         retain_cjson_source(&record, &mut report, limits)?;
         return Ok(report);
@@ -1055,7 +1038,7 @@ mod tests {
                 ],
             ),
         ] {
-            let mut report = mol2_conversion_report("cjson", ConversionPolicy::AllowLoss);
+            let mut report = conversion_report("mol2", "cjson", ConversionPolicy::AllowLoss);
             record_mol2_cjson_metadata(
                 &record,
                 &order,

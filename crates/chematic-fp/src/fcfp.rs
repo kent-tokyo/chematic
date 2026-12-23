@@ -102,14 +102,12 @@ fn feature_class(mol: &Molecule, idx: AtomIdx) -> u8 {
 // Main entry point
 // ---------------------------------------------------------------------------
 
-/// Compute an FCFP fingerprint for `mol` using the given configuration.
-pub fn fcfp(mol: &Molecule, config: &EcfpConfig) -> BitVec2048 {
+/// Feature-class Morgan expansion: calls `record(id, atom, radius)` for every
+/// atom environment, all atoms at radius 0 first, then radius by radius.
+fn expand_environments(mol: &Molecule, radius: u32, mut record: impl FnMut(u64, u32, u32)) {
     let n = mol.atom_count();
-    let nbits = config.nbits;
-    let mut fp = BitVec2048::new();
-
     if n == 0 {
-        return fp;
+        return;
     }
 
     // --- Step 1: initial atom identifiers from feature classes ---
@@ -119,14 +117,14 @@ pub fn fcfp(mol: &Molecule, config: &EcfpConfig) -> BitVec2048 {
         let idx = AtomIdx(i as u32);
         let cls = feature_class(mol, idx);
         let id = fnv1a(&[cls]);
-        fp.set((id % nbits as u64) as usize);
+        record(id, i as u32, 0);
         ids.push(id);
     }
 
     // --- Step 2: iterative Morgan expansion ---
     let mut new_ids: Vec<u64> = vec![0u64; n];
 
-    for r in 1..=config.radius {
+    for r in 1..=radius {
         for i in 0..n {
             let idx = AtomIdx(i as u32);
 
@@ -152,12 +150,20 @@ pub fn fcfp(mol: &Molecule, config: &EcfpConfig) -> BitVec2048 {
 
             let new_id = fnv1a(&bytes);
             new_ids[i] = new_id;
-            fp.set((new_id % nbits as u64) as usize);
+            record(new_id, i as u32, r);
         }
 
         core::mem::swap(&mut ids, &mut new_ids);
     }
+}
 
+/// Compute an FCFP fingerprint for `mol` using the given configuration.
+pub fn fcfp(mol: &Molecule, config: &EcfpConfig) -> BitVec2048 {
+    let nbits = config.nbits;
+    let mut fp = BitVec2048::new();
+    expand_environments(mol, config.radius, |id, _, _| {
+        fp.set((id % nbits as u64) as usize);
+    });
     fp
 }
 
@@ -168,61 +174,11 @@ pub fn fcfp_with_bitinfo(
     mol: &Molecule,
     config: &EcfpConfig,
 ) -> (BitVec2048, FxHashMap<usize, Vec<(u32, u32)>>) {
-    let n = mol.atom_count();
-    let nbits = config.nbits;
     let mut fp = BitVec2048::new();
     let mut info: FxHashMap<usize, Vec<(u32, u32)>> = FxHashMap::default();
-
-    if n == 0 {
-        return (fp, info);
-    }
-
-    // --- Step 1: initial atom identifiers from feature classes ---
-    let mut ids: Vec<u64> = Vec::with_capacity(n);
-
-    for i in 0..n {
-        let idx = AtomIdx(i as u32);
-        let cls = feature_class(mol, idx);
-        let id = fnv1a(&[cls]);
-        record_bit(&mut fp, &mut info, id, i as u32, 0, nbits, false);
-        ids.push(id);
-    }
-
-    // --- Step 2: iterative Morgan expansion ---
-    let mut new_ids: Vec<u64> = vec![0u64; n];
-
-    for r in 1..=config.radius {
-        for i in 0..n {
-            let idx = AtomIdx(i as u32);
-
-            let mut neighbor_info: Vec<(u8, u64)> = mol
-                .neighbors(idx)
-                .map(|(nb_idx, bond_idx)| {
-                    let bond = mol.bond(bond_idx);
-                    let btype = bond_type_int(bond.order);
-                    let nb_id = ids[nb_idx.0 as usize];
-                    (btype, nb_id)
-                })
-                .collect();
-
-            neighbor_info.sort_unstable();
-
-            let mut bytes: Vec<u8> = Vec::with_capacity(1 + 8 + neighbor_info.len() * 9);
-            bytes.push(r as u8);
-            bytes.extend_from_slice(&ids[i].to_le_bytes());
-            for (btype, nb_id) in &neighbor_info {
-                bytes.push(*btype);
-                bytes.extend_from_slice(&nb_id.to_le_bytes());
-            }
-
-            let new_id = fnv1a(&bytes);
-            new_ids[i] = new_id;
-            record_bit(&mut fp, &mut info, new_id, i as u32, r, nbits, false);
-        }
-
-        core::mem::swap(&mut ids, &mut new_ids);
-    }
-
+    expand_environments(mol, config.radius, |id, atom, radius| {
+        record_bit(&mut fp, &mut info, id, atom, radius, config.nbits, false);
+    });
     (fp, info)
 }
 

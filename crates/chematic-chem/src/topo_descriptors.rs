@@ -1378,14 +1378,8 @@ pub fn gravitational_index(mol: &Molecule) -> f64 {
 
 // ─── Schultz & Gutman MTI ────────────────────────────────────────────────────
 
-/// Schultz molecular topological index (MTI).
-///
-/// MTI = Σ_{i<j} (δᵢ + δⱼ) × dᵢⱼ
-///
-/// where δᵢ is the heavy-atom degree of atom i and dᵢⱼ is the topological distance.
-///
-/// Ref: Schultz, H. P. *J. Chem. Inf. Comput. Sci.* **1989**, *29*, 227–228.
-pub fn schultz_mti(mol: &Molecule) -> u64 {
+/// Σ_{i<j} weight(δᵢ, δⱼ) × dᵢⱼ over connected heavy-atom pairs, δ the heavy degree.
+fn degree_distance_sum(mol: &Molecule, weight: fn(u64, u64) -> u64) -> u64 {
     let heavy = heavy_indices(mol);
     let n = heavy.len();
     if n == 0 {
@@ -1406,11 +1400,22 @@ pub fn schultz_mti(mol: &Molecule) -> u64 {
         for j in (i + 1)..n {
             let d = dist[i][j];
             if d < u32::MAX {
-                s += (deg[i] + deg[j]) * d as u64;
+                s += weight(deg[i], deg[j]) * d as u64;
             }
         }
     }
     s
+}
+
+/// Schultz molecular topological index (MTI).
+///
+/// MTI = Σ_{i<j} (δᵢ + δⱼ) × dᵢⱼ
+///
+/// where δᵢ is the heavy-atom degree of atom i and dᵢⱼ is the topological distance.
+///
+/// Ref: Schultz, H. P. *J. Chem. Inf. Comput. Sci.* **1989**, *29*, 227–228.
+pub fn schultz_mti(mol: &Molecule) -> u64 {
+    degree_distance_sum(mol, |a, b| a + b)
 }
 
 /// Gutman molecular topological index (MTI*).
@@ -1421,31 +1426,7 @@ pub fn schultz_mti(mol: &Molecule) -> u64 {
 ///
 /// Ref: Gutman, I. *J. Serb. Chem. Soc.* **1994**, *59*, 619–626.
 pub fn gutman_mti(mol: &Molecule) -> u64 {
-    let heavy = heavy_indices(mol);
-    let n = heavy.len();
-    if n == 0 {
-        return 0;
-    }
-    let heavy_set: FxHashSet<usize> = heavy.iter().copied().collect();
-    let deg: Vec<u64> = heavy
-        .iter()
-        .map(|&a| {
-            mol.neighbors(AtomIdx(a as u32))
-                .filter(|(nb, _)| heavy_set.contains(&(nb.0 as usize)))
-                .count() as u64
-        })
-        .collect();
-    let dist = topological_distance_matrix(mol);
-    let mut s = 0u64;
-    for i in 0..n {
-        for j in (i + 1)..n {
-            let d = dist[i][j];
-            if d < u32::MAX {
-                s += deg[i] * deg[j] * d as u64;
-            }
-        }
-    }
-    s
+    degree_distance_sum(mol, |a, b| a * b)
 }
 
 /// Total number of valence electrons (heavy atoms + implicit H).

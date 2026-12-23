@@ -764,36 +764,6 @@ fn anchor_ring_system_at_entry(
     grow_ring_system_3d(mol, system, first_ring_idx, coords, placed);
     system_placed[sys_idx] = true;
     worklist.extend(system.iter().flatten().copied());
-    let bond_len = ideal_bond_len(mol, current, nb);
-    let dir_xy = choose_ring_entry_direction_xy(
-        nb,
-        pos_current,
-        incoming_dir,
-        dir_bent,
-        bond_len,
-        coords,
-        placed,
-    );
-    let entry_pos = Point3::new(
-        pos_current.x + dir_xy.0 * bond_len,
-        pos_current.y + dir_xy.1 * bond_len,
-        pos_current.z,
-    );
-    let system = &ring_systems[sys_idx];
-    let first_ring_idx = system.iter().position(|r| r.contains(&nb)).unwrap_or(0);
-    place_first_ring_anchored_3d(
-        mol,
-        &system[first_ring_idx],
-        nb,
-        entry_pos,
-        dir_xy,
-        false,
-        coords,
-        placed,
-    );
-    grow_ring_system_3d(mol, system, first_ring_idx, coords, placed);
-    system_placed[sys_idx] = true;
-    worklist.extend(system.iter().flatten().copied());
 }
 
 fn aromatic_outward_direction(
