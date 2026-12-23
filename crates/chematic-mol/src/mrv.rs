@@ -47,11 +47,14 @@
 use std::collections::HashMap;
 
 use chematic_core::{Atom, AtomIdx, BondOrder, Element, MoleculeBuilder, RGroupLabel};
-use chematic_perception::{apply_ez_directions_from_2d_ex, apply_local_parity_from_wedges};
+use chematic_perception::{
+    apply_ctab_local_parity_from_wedges_with_diagnostics, apply_ez_directions_from_2d_ex,
+};
 
 use crate::cml::parse_xml_attrs;
 use crate::record::MoleculeRecord;
 
+mod hydrogens;
 mod radical;
 
 // ---------------------------------------------------------------------------
@@ -358,6 +361,9 @@ struct MrvAtom {
     charge: i8,
     isotope: Option<u16>,
     radical_electrons: u8,
+    /// `hydrogenCount`, or `mrvValence` (the total valence).
+    hydrogen_count: Option<u8>,
+    valence: Option<u8>,
     atom_map: Option<u16>,
     r_group: Option<RGroupLabel>,
     x2: Option<f64>,
@@ -457,6 +463,9 @@ fn parse_atom_array(node: &XmlNode) -> Result<Vec<MrvAtom>, MrvError> {
             Some(r) => parse_radical(r)?,
             None => 0,
         };
+        let number = |key: &str| attrs.get(key).and_then(|s| s.trim().parse::<u8>().ok());
+        let hydrogen_count = number("hydrogenCount");
+        let valence = number("mrvValence");
         let atom_map = attrs
             .get("mrvMap")
             .and_then(|s| s.trim().parse::<u16>().ok());
@@ -473,6 +482,8 @@ fn parse_atom_array(node: &XmlNode) -> Result<Vec<MrvAtom>, MrvError> {
             charge,
             isotope,
             radical_electrons,
+            hydrogen_count,
+            valence,
             atom_map,
             r_group,
             x2,
@@ -764,15 +775,18 @@ fn add_mrv_bonds(
     Ok(())
 }
 
-fn finish_mrv_record(mut built: MrvBuiltAtoms) -> MoleculeRecord {
+fn finish_mrv_record(mut built: MrvBuiltAtoms, atoms: &[MrvAtom]) -> MoleculeRecord {
     let mut molecule = built.builder.build();
+    // Hydrogens first: stereo perception tells substituents apart by them.
+    radical::apply(&mut molecule, atoms, &built.indices);
+    hydrogens::apply(&mut molecule, atoms, &built.indices);
     if built.has_2d {
         let coords = built
             .coords_2d
             .iter()
             .map(|&[x, y]| (x, y))
             .collect::<Vec<_>>();
-        apply_local_parity_from_wedges(&mut molecule, &coords);
+        apply_ctab_local_parity_from_wedges_with_diagnostics(&mut molecule, &coords);
         apply_ez_directions_from_2d_ex(&mut molecule, &coords, &built.either);
         for &b in &built.either {
             molecule.set_bond_stereo_unspecified(b);
@@ -806,7 +820,7 @@ fn apply_mrv_3d_stereo(
         .collect();
     let rank = crate::mol2000::classify_geometry_rank(&points);
     let projected: Vec<(f64, f64)> = coords_3d.iter().map(|&[x, y, _]| (x, y)).collect();
-    apply_local_parity_from_wedges(molecule, &projected);
+    apply_ctab_local_parity_from_wedges_with_diagnostics(molecule, &projected);
     if rank != crate::mol2000::GeometryRank::ThreeD {
         apply_ez_directions_from_2d_ex(molecule, &projected, either);
     } else {
@@ -860,10 +874,7 @@ pub fn parse_mrv_with_limits(
     let aromatic = mrv_aromatic_atoms(&mrv_atoms, &mrv_bonds, &positions);
     let mut built = build_mrv_atoms(&mrv_atoms, &aromatic);
     add_mrv_bonds(&mut built, &mrv_bonds, &positions)?;
-    let indices = built.indices.clone();
-    let mut record = finish_mrv_record(built);
-    radical::apply(&mut record.mol, &mrv_atoms, &indices);
-    Ok(record)
+    Ok(finish_mrv_record(built, &mrv_atoms))
 }
 
 // ---------------------------------------------------------------------------
@@ -957,7 +968,11 @@ pub fn write_mrv(record: &MoleculeRecord, options: &MrvWriteOptions) -> Result<S
         if atom.charge != 0 {
             attrs.push(format!("formalCharge=\"{}\"", atom.charge));
         }
-        attrs.extend(radical::attribute(mol, idx).map(str::to_string));
+        let radical = radical::attribute(mol, idx);
+        attrs.extend(radical.map(str::to_string));
+        if radical.is_none() {
+            attrs.extend(hydrogens::attribute(mol, idx));
+        }
         if let Some(iso) = atom.isotope {
             attrs.push(format!("isotope=\"{iso}\""));
         }

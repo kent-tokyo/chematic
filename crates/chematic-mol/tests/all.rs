@@ -473,6 +473,8 @@ mod unixyz_contract;
 mod unmarked_3d_stereo;
 #[path = "support/upstream_diagnostics.rs"]
 mod upstream_diagnostics;
+#[path = "upstream_io_round_trips.rs"]
+mod upstream_io_round_trips;
 #[path = "v2000_coordinate_projection.rs"]
 mod v2000_coordinate_projection;
 #[path = "v2000_isotope_output.rs"]

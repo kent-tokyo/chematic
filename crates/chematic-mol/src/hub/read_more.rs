@@ -364,7 +364,7 @@ fn ket(text: &str) -> Result<Vec<HubStructure>, String> {
             .into_iter()
             .filter(|&b| (b.0 as usize) < m.bond_count())
             .collect();
-        chematic_perception::apply_local_parity_from_wedges(&mut m, &xy);
+        chematic_perception::apply_ctab_local_parity_from_wedges_with_diagnostics(&mut m, &xy);
         chematic_perception::apply_ez_directions_from_2d_ex(&mut m, &xy, &either);
         for &b in &either {
             m.set_bond_stereo_unspecified(b);
@@ -375,7 +375,8 @@ fn ket(text: &str) -> Result<Vec<HubStructure>, String> {
     Ok(vec![s])
 }
 
-/// Indices of the KET double bonds marked cis/trans "either" (stereo 3).
+/// Indices of the KET double bonds marked cis/trans "either" (stereo 3), or
+/// next to a wavy single bond (stereo 4).
 fn ket_either_bonds(text: &str) -> Vec<chematic_core::BondIdx> {
     let root: serde_json::Value = serde_json::from_str(text).unwrap_or_default();
     let node = root
@@ -383,20 +384,30 @@ fn ket_either_bonds(text: &str) -> Vec<chematic_core::BondIdx> {
         .and_then(|r| r.get("nodes")?.get(0)?.get("$ref")?.as_str())
         .and_then(|r| root.get(r))
         .unwrap_or(&root);
-    node.get("bonds")
-        .and_then(serde_json::Value::as_array)
-        .map(|bonds| {
-            bonds
-                .iter()
-                .enumerate()
-                .filter(|(_, b)| {
-                    b.get("type").and_then(serde_json::Value::as_u64) == Some(2)
-                        && b.get("stereo").and_then(serde_json::Value::as_u64) == Some(3)
-                })
-                .map(|(k, _)| chematic_core::BondIdx(k as u32))
-                .collect()
+    let Some(bonds) = node.get("bonds").and_then(serde_json::Value::as_array) else {
+        return Vec::new();
+    };
+    let field = |b: &serde_json::Value, key: &str| b.get(key).and_then(serde_json::Value::as_u64);
+    let ends = |b: &serde_json::Value| -> Vec<u64> {
+        b.get("atoms")
+            .and_then(serde_json::Value::as_array)
+            .map(|a| a.iter().filter_map(serde_json::Value::as_u64).collect())
+            .unwrap_or_default()
+    };
+    let wavy: std::collections::HashSet<u64> = bonds
+        .iter()
+        .filter(|b| field(b, "type") == Some(1) && field(b, "stereo") == Some(4))
+        .flat_map(ends)
+        .collect();
+    bonds
+        .iter()
+        .enumerate()
+        .filter(|(_, b)| {
+            field(b, "type") == Some(2)
+                && (field(b, "stereo") == Some(3) || ends(b).iter().any(|a| wavy.contains(a)))
         })
-        .unwrap_or_default()
+        .map(|(k, _)| chematic_core::BondIdx(k as u32))
+        .collect()
 }
 
 fn mrv(text: &str) -> Result<Vec<HubStructure>, String> {

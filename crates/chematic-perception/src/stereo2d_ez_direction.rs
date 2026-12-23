@@ -844,8 +844,49 @@ fn linear_alkene_geometry(coords: &[(f64, f64, f64)], atoms: &[AtomIdx], i: usiz
 /// such marks, so drawings now read the same as their SMILES.
 fn equivalent_substituents(mol: &Molecule, end: AtomIdx, a: AtomIdx, b: AtomIdx) -> bool {
     compare_branches(mol, end, a, b) == std::cmp::Ordering::Equal
+        && charge_and_h_shells(mol, end, a) == charge_and_h_shells(mol, end, b)
         && !ring_holds_other_stereo_element(mol, end, a, b)
         && !opposite_distinct_tetrahedral_roots(mol, a, b)
+}
+
+/// The branch from `end` through `root` as (distance, element, isotope,
+/// charge, hydrogens) records. CIP ranking ignores charges and hydrogen
+/// counts, but `C(=O)O` and `C(=O)[O-]`, or `[CH2-]` and `C`, are still
+/// different groups. Bond orders are left out, so Kekulé forms agree.
+fn charge_and_h_shells(
+    mol: &Molecule,
+    end: AtomIdx,
+    root: AtomIdx,
+) -> Vec<(u32, u8, Option<u16>, i8, u8)> {
+    let mut seen = vec![false; mol.atom_count()];
+    seen[end.0 as usize] = true;
+    seen[root.0 as usize] = true;
+    let mut queue = std::collections::VecDeque::from([(root, 0u32)]);
+    let mut records = Vec::new();
+    while let Some((idx, depth)) = queue.pop_front() {
+        let atom = mol.atom(idx);
+        if atom.element == Element::H && atom.isotope.is_none() {
+            continue;
+        }
+        let explicit_h = mol
+            .neighbors(idx)
+            .filter(|&(n, _)| mol.atom(n).element == Element::H && mol.atom(n).isotope.is_none())
+            .count() as u8;
+        records.push((
+            depth,
+            atom.element.atomic_number(),
+            atom.isotope,
+            atom.charge,
+            chematic_core::implicit_hcount(mol, idx).saturating_add(explicit_h),
+        ));
+        for (next, _) in mol.neighbors(idx) {
+            if !std::mem::replace(&mut seen[next.0 as usize], true) {
+                queue.push_back((next, depth + 1));
+            }
+        }
+    }
+    records.sort_unstable();
+    records
 }
 
 /// Distinguish two otherwise equal branches when their root atoms have

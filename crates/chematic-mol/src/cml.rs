@@ -144,6 +144,7 @@ fn parse_bond_order(s: &str) -> Result<BondOrder, CmlError> {
         "1" | "S" | "single" => Ok(BondOrder::Single),
         "2" | "D" | "double" => Ok(BondOrder::Double),
         "3" | "T" | "triple" => Ok(BondOrder::Triple),
+        "4" => Ok(BondOrder::Quadruple),
         // Aromatic bonds: store as single (aromaticity is perceived from topology)
         "A" | "aromatic" => Ok(BondOrder::Aromatic),
         "any" => Ok(BondOrder::QueryAny),
@@ -293,7 +294,12 @@ fn parse_cml_bond(
     Ok(CmlBondData {
         a1: position(atoms[0])?,
         a2: position(atoms[1])?,
-        order: parse_bond_order(order_text)?,
+        // Marvin's coordination bond, from the donor to the acceptor.
+        order: if attrs.get("convention").is_some_and(|c| c == "cxn:coord") {
+            BondOrder::Dative
+        } else {
+            parse_bond_order(order_text)?
+        },
         aromatic: matches!(order_text.trim(), "A" | "aromatic"),
     })
 }
@@ -750,7 +756,8 @@ pub(crate) fn write_cml_stereo(
                 if cis { "C" } else { "T" }
             )),
             None => out.push_str(&format!(
-                "    <bond atomRefs2=\"a{a1_id} a{a2_id}\" order=\"{order_str}\"/>\n"
+                "    <bond atomRefs2=\"a{a1_id} a{a2_id}\" order=\"{order_str}\"{}/>\n",
+                coordination_convention(bond.order)
             )),
         }
     }
@@ -765,6 +772,14 @@ fn element_type(atom: &Atom) -> &'static str {
         "Du"
     } else {
         atom.element.symbol()
+    }
+}
+
+/// Marvin's mark for a coordination bond, which `order="1"` alone would lose.
+fn coordination_convention(order: BondOrder) -> &'static str {
+    match order {
+        BondOrder::Dative => " convention=\"cxn:coord\"",
+        _ => "",
     }
 }
 
@@ -797,7 +812,13 @@ fn atom_parity(mol: &Molecule, idx: chematic_core::AtomIdx) -> Option<([u32; 4],
         }
     };
     let mut order = order;
+    let mut parity = parity;
     if order.len() == 3 && !order.contains(&STEREO_H_SENTINEL) {
+        // A ring-closure digit on a SMILES lone-pair centre swaps the
+        // implied position of the pair (`C[P@]1...`).
+        if mol.has_smiles_lone_pair_parity(idx) && mol.smiles_ring_closure_count(idx) == 1 {
+            parity = -parity;
+        }
         // A lone pair (sulfoxide, phosphine): chematic, like RDKit, puts it
         // second whatever the SMILES text order.
         order.insert(1, STEREO_H_SENTINEL);
