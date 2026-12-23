@@ -39,6 +39,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Malformed or unusually large input to the SMARTS, InChI and several file
+  format readers is now reported as an error. SMARTS and InChI search now
+  have limits: 500 nested branches, 1,000 operators in one atom or bond
+  expression (the RDKit-compatible SMARTS writer also allows 100 nested
+  `$(…)`), a 4,096 `/p` balance, and a work limit for components of more than
+  250 atoms. `SmartsError::RecursionDepthExceeded` covers the SMARTS limits.
+
 - `replace_substructs` kept the text of `/` and `\` while reversing the bond,
   which swapped E and Z (RDKit issue 4781), and dropped the replacement's own
   stereo. `replace_sidechains` dropped E/Z.

@@ -384,6 +384,12 @@ fn abinit_outvars(text: &str) -> Result<HashMap<String, Vec<String>>, String> {
     Ok(vars)
 }
 
+/// Values one variable may expand to (about 33,000 atoms of positions).
+const ABINIT_MAX_VALUES: usize = 100_000;
+/// Datasets of one file, and atoms summed over them.
+const ABINIT_MAX_DATASETS: usize = 1_000;
+const ABINIT_MAX_TOTAL_ATOMS: usize = 1_000_000;
+
 /// Numbers of a value list, expanding `n*x` repeats; stops at a unit word.
 fn abinit_numbers(tokens: &[String]) -> Result<(Vec<f64>, Option<&str>), String> {
     let mut out = Vec::new();
@@ -391,7 +397,10 @@ fn abinit_numbers(tokens: &[String]) -> Result<(Vec<f64>, Option<&str>), String>
         if let Some((n, x)) = t.split_once('*') {
             let n: usize = n.parse().map_err(|_| format!("ABINIT: bad repeat {t:?}"))?;
             let x: f64 = x.parse().map_err(|_| format!("ABINIT: bad number {t:?}"))?;
-            out.extend(std::iter::repeat_n(x, n.min(1_000_000)));
+            if n > ABINIT_MAX_VALUES.saturating_sub(out.len()) {
+                return Err(format!("ABINIT: too many values at {t:?}"));
+            }
+            out.extend(std::iter::repeat_n(x, n));
         } else if let Ok(x) = t.parse::<f64>() {
             out.push(x);
         } else {
@@ -422,10 +431,16 @@ impl Outvars {
 
     fn datasets(&self) -> Result<Vec<String>, String> {
         if let Some(v) = self.list("jdtset", "")? {
+            if v.len() > ABINIT_MAX_DATASETS {
+                return Err("ABINIT: too many datasets".into());
+            }
             return Ok(v.iter().map(|x| format!("{}", *x as i64)).collect());
         }
         Ok(match self.list("ndtset", "")? {
             Some(v) if v.first().is_some_and(|&n| n >= 1.0) => {
+                if v[0] > ABINIT_MAX_DATASETS as f64 {
+                    return Err("ABINIT: too many datasets".into());
+                }
                 (1..=v[0] as i64).map(|d| d.to_string()).collect()
             }
             _ => vec![String::new()],
@@ -482,6 +497,9 @@ impl Outvars {
             .list("natom", d)?
             .and_then(|v| v.first().copied())
             .ok_or("ABINIT: no natom")? as usize;
+        if natom > ABINIT_MAX_VALUES {
+            return Err(format!("ABINIT: dataset {d}: natom {natom} is too large"));
+        }
         let typat = self.list("typat", d)?.unwrap_or_else(|| vec![1.0; natom]);
         if natom == 0 || typat.len() < natom {
             return Err(format!(
@@ -509,8 +527,16 @@ impl Outvars {
 fn abinit(text: &str) -> Result<Vec<HubStructure>, String> {
     let vars = Outvars(abinit_outvars(text)?);
     let znucl = vars.list("znucl", "")?.ok_or("ABINIT: no znucl")?;
+    let mut atoms = 0;
     vars.datasets()?
         .iter()
-        .map(|d| vars.dataset(d, &znucl))
+        .map(|d| {
+            let s = vars.dataset(d, &znucl)?;
+            atoms += s.molecule.as_ref().map_or(0, |m| m.atom_count());
+            if atoms > ABINIT_MAX_TOTAL_ATOMS {
+                return Err("ABINIT: too many atoms over all datasets".into());
+            }
+            Ok(s)
+        })
         .collect()
 }

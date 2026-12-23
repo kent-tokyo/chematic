@@ -1,8 +1,20 @@
 use super::*;
 
+/// Nesting limit for branches.
+const MAX_BRANCH_DEPTH: usize = 500;
+/// Nesting limit for recursive SMARTS `$(…)`; the writer recurses per level.
+const MAX_RECURSION: usize = 100;
+/// Limit on the logical operators of one atom or bond expression. The parser
+/// and writer recurse over the expression tree.
+const MAX_OPERATORS: usize = 1000;
+
 struct Parser<'a> {
     s: &'a [u8],
     i: usize,
+    /// Current `$(…)` nesting depth.
+    depth: usize,
+    /// Operators seen in the current atom or bond expression.
+    ops: usize,
 }
 
 const TWO_LETTER: &[&str] = &[
@@ -24,6 +36,30 @@ impl Parser<'_> {
     }
     fn err(&self, what: &str) -> RdkitSmilesError {
         unsupported(format!("SMARTS parse error at {}: {what}", self.i))
+    }
+    /// [`Self::mol`] with the branch depth bounded; the writer recurses per
+    /// branch.
+    fn bounded_mol(&mut self, recursion: bool) -> Result<QMol, RdkitSmilesError> {
+        let m = self.mol(recursion)?;
+        let mut open = 0usize;
+        for tok in &m.toks {
+            match tok {
+                Tok::Open => open += 1,
+                Tok::Close => open = open.saturating_sub(1),
+                _ => {}
+            }
+            if open > MAX_BRANCH_DEPTH {
+                return Err(self.err("nesting is too deep"));
+            }
+        }
+        Ok(m)
+    }
+    fn operator(&mut self) -> Result<(), RdkitSmilesError> {
+        self.ops += 1;
+        if self.ops > MAX_OPERATORS {
+            return Err(self.err("expression is too long"));
+        }
+        Ok(())
     }
     fn number(&mut self) -> Option<i32> {
         let start = self.i;
@@ -213,12 +249,14 @@ impl Parser<'_> {
     /// `bond_expr`, returning its query and bond type.
     fn bond_expr(&mut self) -> Result<(Node, PBt), RdkitSmilesError> {
         // ';' < ',' < '&' < implicit AND (bond_query).
+        self.ops = 0;
         self.bond_semi()
     }
     fn bond_semi(&mut self) -> Result<(Node, PBt), RdkitSmilesError> {
         let (mut q, bt) = self.bond_or()?;
         while self.peek() == Some(b';') {
             self.i += 1;
+            self.operator()?;
             let (r, _) = self.bond_or()?;
             q = bond_expand(q, r, How::And);
         }
@@ -228,6 +266,7 @@ impl Parser<'_> {
         let (mut q, bt) = self.bond_and()?;
         while self.peek() == Some(b',') {
             self.i += 1;
+            self.operator()?;
             let (r, _) = self.bond_and()?;
             q = bond_expand(q, r, How::Or);
         }
@@ -237,6 +276,7 @@ impl Parser<'_> {
         let (mut q, bt) = self.bond_query()?;
         while self.peek() == Some(b'&') {
             self.i += 1;
+            self.operator()?;
             let (r, _) = self.bond_query()?;
             q = bond_expand(q, r, How::And);
         }
@@ -248,6 +288,7 @@ impl Parser<'_> {
             self.peek(),
             Some(b'-' | b'=' | b'#' | b':' | b'~' | b'@' | b'!' | b'$' | b'/' | b'\\')
         ) {
+            self.operator()?;
             let (r, _) = self.bondd()?;
             q = bond_expand(q, r, How::And);
         }
@@ -309,6 +350,7 @@ impl Parser<'_> {
                 PBt::B(BondType::Single, BondDir::EndDownRight),
             ),
             b'!' => {
+                self.operator()?;
                 let (mut q, bt) = self.bondd()?;
                 let n = q.negation();
                 q.set_negation(!n);
@@ -353,6 +395,7 @@ impl Parser<'_> {
             }
         }
         self.i = save;
+        self.ops = 0;
         let mut q = self.atom_expr_semi()?;
         if self.peek() == Some(b':') {
             self.i += 1;
@@ -369,6 +412,7 @@ impl Parser<'_> {
         let mut a = self.atom_expr_or()?;
         while self.peek() == Some(b';') {
             self.i += 1;
+            self.operator()?;
             let b = self.atom_expr_or()?;
             a = combine_exprs(a, b, How::And);
         }
@@ -378,6 +422,7 @@ impl Parser<'_> {
         let mut a = self.atom_expr_and()?;
         while self.peek() == Some(b',') {
             self.i += 1;
+            self.operator()?;
             let b = self.atom_expr_and()?;
             a = combine_exprs(a, b, How::Or);
             a.anum = 0;
@@ -392,6 +437,7 @@ impl Parser<'_> {
                 Some(b';' | b',' | b':' | b']') | None => break,
                 _ => {}
             }
+            self.operator()?;
             let p = self.point_query()?;
             atom_expr_and_point_query(&mut a, p);
         }
@@ -402,6 +448,7 @@ impl Parser<'_> {
         match self.peek() {
             Some(b'!') => {
                 self.i += 1;
+                self.operator()?;
                 let mut p = self.point_query()?;
                 let n = p.query.negation();
                 p.query.set_negation(!n);
@@ -411,7 +458,14 @@ impl Parser<'_> {
             }
             Some(b'$') if self.peek_at(1) == Some(b'(') => {
                 self.i += 2;
-                let inner = self.mol(true)?;
+                if self.depth >= MAX_RECURSION {
+                    return Err(self.err("nesting is too deep"));
+                }
+                let outer_ops = self.ops;
+                self.depth += 1;
+                let inner = self.bounded_mol(true)?;
+                self.depth -= 1;
+                self.ops = outer_ops;
                 if self.peek() != Some(b')') {
                     return Err(self.err("unclosed recursion"));
                 }
@@ -669,8 +723,10 @@ pub(super) fn parse_template(s: &str) -> Result<QMol, RdkitSmilesError> {
     let mut p = Parser {
         s: s.as_bytes(),
         i: 0,
+        depth: 0,
+        ops: 0,
     };
-    let m = p.mol(false)?;
+    let m = p.bounded_mol(false)?;
     if p.i != s.len() {
         return Err(p.err("trailing input"));
     }

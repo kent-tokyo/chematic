@@ -190,14 +190,18 @@ fn numeric_labels(text: &str) -> String {
     let Ok(mut v) = serde_json::from_str::<serde_json::Value>(text) else {
         return text.to_string();
     };
-    for m in v["m"].as_array_mut().into_iter().flatten() {
-        for a in m["a"].as_array_mut().into_iter().flatten() {
+    // `get_mut`: indexing a value that is not an object panics.
+    let molecules = v.get_mut("m").and_then(|m| m.as_array_mut());
+    for m in molecules.into_iter().flatten() {
+        let atoms = m.get_mut("a").and_then(|a| a.as_array_mut());
+        for a in atoms.into_iter().flatten() {
             let z = a["l"].as_u64().and_then(|z| u8::try_from(z).ok());
             if let Some(e) = z.and_then(Element::from_atomic_number) {
                 a["l"] = e.symbol().into();
             }
         }
-        for b in m["b"].as_array_mut().into_iter().flatten() {
+        let bonds = m.get_mut("b").and_then(|b| b.as_array_mut());
+        for b in bonds.into_iter().flatten() {
             if let Some(b) = b.as_object_mut() {
                 b.remove("s");
             }
