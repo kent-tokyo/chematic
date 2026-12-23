@@ -153,7 +153,9 @@ impl<'a> CanonicalWriter<'a> {
             .map(|fact| (None, fact.ends.map(|end| end.atom)));
         for (double, endpoints) in direct.chain(cumulated) {
             let mut side_bonds = Vec::new();
+            let mut marked_ends = 0;
             for endpoint in endpoints {
+                let before = side_bonds.len();
                 for (_, nb_bidx) in self.mol.neighbors(endpoint) {
                     if Some(nb_bidx) == double {
                         continue;
@@ -169,6 +171,15 @@ impl<'a> CanonicalWriter<'a> {
                         side_bonds.push(nb_bidx);
                     }
                 }
+                marked_ends += usize::from(side_bonds.len() > before);
+            }
+            // Markers at one end only say nothing about this double bond:
+            // they belong to neighbouring alkenes, which flip independently.
+            if marked_ends < 2 {
+                for &b in &side_bonds {
+                    self.ez_group.entry(b).or_insert(b);
+                }
+                continue;
             }
             let Some(&first) = side_bonds.first() else {
                 continue;
@@ -417,7 +428,21 @@ impl<'a> CanonicalWriter<'a> {
             }
         }
 
-        let (out, order) = self.serialize_prepared_with_order();
+        // A double bond without E/Z must not pick it up from the markers of
+        // its neighbours; only molecules that could are re-read.
+        let may_gain_ez = !has_direct_plan
+            && !self.ez_group.is_empty()
+            && !self
+                .unspecified_end_slots(&self.complete_ez_plan_slots())
+                .is_empty();
+        let checker = may_gain_ez.then(|| self.clone());
+        let (mut out, order) = self.serialize_prepared_with_order();
+        // Searched whether or not this spelling happens to read back: another
+        // atom order of the same molecule may not.
+        if let Some(checker) = checker {
+            let unspecified = checker.unspecified_end_slots(&checker.complete_ez_plan_slots());
+            out = checker.search_ez_plan(12, &unspecified).unwrap_or(out);
+        }
         (out, if want_order { order } else { Vec::new() })
     }
 
@@ -934,10 +959,14 @@ impl<'a> CanonicalWriter<'a> {
         }
 
         let chirality = self.remap_stored_chirality(stored, original, &canonical);
-        crate::writer::remap_lone_pair_ring_parity(
+        let ring_count = self.atom_ring_nums[atom.0 as usize].len();
+        let chirality =
+            crate::writer::remap_lone_pair_ring_parity(self.mol, atom, ring_count, chirality);
+        crate::writer::remap_sulfoxide_ring_parity(
             self.mol,
             atom,
-            self.atom_ring_nums[atom.0 as usize].len(),
+            from_atom.is_none(),
+            ring_count,
             chirality,
         )
     }

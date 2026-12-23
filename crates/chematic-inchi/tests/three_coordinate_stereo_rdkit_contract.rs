@@ -42,16 +42,18 @@ fn sulfoxide_and_selenoxide_centres_keep_their_configuration() {
 
 #[test]
 fn charged_cyclic_sulfoxides_keep_the_same_configuration_when_restarted() {
-    // Open Babel 3.2.1 on the same SMILES, and the InChI Molfile reader on
-    // the original LMSD wedge bonds for LMST03020051 and LMST03020052.
+    // RDKit 2026.09.3 on the same SMILES; the InChI Molfile reader on the
+    // original LMSD wedge bonds agrees for LMST03020051 and LMST03020052.
+    // With a preceding atom and one ring closure RDKit reads the opposite of
+    // the OpenSMILES (and Open Babel) configuration.
     const MAIN_SMILES: &str = r"[S@@+]1([O-])C/C(=C\C=C2\[C@]3([H])CC[C@@]([C@@](C)([H])CCCC(O)(C)C)([H])[C@@]3(C)CCC\2)/C(=C)[C@@H](O)C1";
     let opposite = MAIN_SMILES.replacen("[S@@+]", "[S@+]", 1);
     for (smiles, key) in [
         (MAIN_SMILES, "WOGXXUYWQKFSGA-UGMXJWQDSA-N"),
         (opposite.as_str(), "WOGXXUYWQKFSGA-HBOBPDLOSA-N"),
         ("[S@+]1([O-])CC(C)CC1", "GFDQTQWMQFSCRF-NQPNHJOESA-N"),
-        ("[O-][S@+]1CC(C)CC1", "GFDQTQWMQFSCRF-NQPNHJOESA-N"),
-        ("C1C(C)CC[S@+]1[O-]", "GFDQTQWMQFSCRF-NQPNHJOESA-N"),
+        ("[O-][S@+]1CC(C)CC1", "GFDQTQWMQFSCRF-MSZQBOFLSA-N"),
+        ("C1C(C)CC[S@+]1[O-]", "GFDQTQWMQFSCRF-MSZQBOFLSA-N"),
     ] {
         let molecule = chematic_smiles::parse(smiles).unwrap();
         let assert_key = |molecule: &_| {
