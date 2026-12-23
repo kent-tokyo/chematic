@@ -7,5 +7,7 @@ mod benzoyloxy_contract;
 mod error_message_contract;
 #[path = "generated_sweep.rs"]
 mod generated_sweep;
+#[path = "parse_name.rs"]
+mod parse_name;
 #[path = "public_api_stress.rs"]
 mod public_api_stress;
