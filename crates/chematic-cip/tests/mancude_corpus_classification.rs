@@ -5,7 +5,7 @@
 //! change. Every case gets at least one tag; the test fails loudly if any case falls
 //! through unclassified.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 

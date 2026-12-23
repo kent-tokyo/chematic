@@ -1,4 +1,5 @@
 [package]
+autotests = false
 name = "chematic-perception"
 version.workspace = true
 edition.workspace = true
@@ -44,3 +45,7 @@ required-features = ["diagnostics"]
 [[example]]
 name = "rdkit_parity_full_corpus"
 required-features = ["diagnostics"]
+
+[[test]]
+name = "all"
+path = "tests/all.rs"

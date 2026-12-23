@@ -186,6 +186,5 @@ fn surviving_atom_maps_and_non_h_bond_queries_are_preserved() {
     assert_eq!(output.bonds[0].query, input.bonds[1].query);
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;

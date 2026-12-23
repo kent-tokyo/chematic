@@ -1,4 +1,5 @@
 [package]
+autotests = false
 name = "chematic-cli"
 version.workspace = true
 edition.workspace = true
@@ -42,3 +43,7 @@ chematic-smiles = { path = "../chematic-smiles", version = "1.3.12" }
 
 [dev-dependencies]
 flate2 = { version = "1.1.10", default-features = false, features = ["rust_backend"] }
+
+[[test]]
+name = "all"
+path = "tests/all.rs"

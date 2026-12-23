@@ -189,7 +189,7 @@ fn chembl_accuracy_corpus_standardized_is_canonically_idempotent() {
 }
 
 #[test]
-#[ignore = "corpus-scale canonical measurement; run with cargo test -p chematic-chem --test canonical_idempotency_corpus_standardized -- --ignored"]
+#[ignore = "corpus-scale canonical measurement; run with cargo test -p chematic-chem --test all canonical_idempotency_corpus_standardized:: -- --ignored"]
 fn nci_first_5k_corpus_standardized_is_canonically_idempotent() {
     assert_corpus_idempotent(
         "nci_first_5k_smiles_only.smi",

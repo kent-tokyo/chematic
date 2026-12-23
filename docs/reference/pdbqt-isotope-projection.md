@@ -104,7 +104,7 @@ Separate fixed-column decoding and the pinned RDKit observer validate the
 cross-binding evidence; see `validation/openbabel-3005-2026-10-24/`.
 
 ```sh
-cargo test -p chematic-mol --test pdbqt_isotope_contract --test pdbqt_checked_contract
+cargo test -p chematic-mol --test all -- pdbqt_isotope_contract:: pdbqt_checked_contract::
 python -m pytest crates/chematic-py/tests/test_pdbqt_isotopes.py crates/chematic-py/tests/test_pdbqt_checked.py
 node crates/chematic-wasm/tests/pdbqt_isotopes.test.mjs /path/to/node/chematic_wasm.js
 ```

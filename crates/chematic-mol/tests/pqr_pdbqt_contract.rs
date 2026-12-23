@@ -252,8 +252,7 @@ fn all_supported_types_roundtrip_with_matching_element() {
     }
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;
 
 #[test]

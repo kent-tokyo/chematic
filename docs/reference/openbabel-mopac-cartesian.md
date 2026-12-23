@@ -172,7 +172,8 @@ values and a normalized UTF-8/LF SHA-256. Generated recipes and their input
 hashes are recorded by `scripts/validation/validate_mopac_cartesian.py`.
 
 ```sh
-cargo test -p chematic-mol --lib --test mopac_cartesian_contract --test fhiaims_contract
+cargo test -p chematic-mol --lib
+cargo test -p chematic-mol --test all -- mopac_cartesian_contract:: fhiaims_contract::
 python -m pytest crates/chematic-py/tests/test_mopac_cartesian.py
 python scripts/validation/validate_mopac_cartesian.py --obabel /opt/homebrew/bin/obabel
 ```

@@ -1,9 +1,38 @@
 """Coverage shards split the same test binaries without gaps or overlap."""
 
 import json
+import os
+import stat
+import sys
+import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
 
-from scripts.checks.coverage_shard import assign, load_weights, test_executables
+from scripts.checks.coverage_shard import (
+    assign,
+    batches,
+    load_weights,
+    run_isolated,
+    test_executables,
+    test_names,
+)
+
+# Stands in for a libtest binary: lists five tests and runs the named ones.
+FAKE_BINARY = """#!{python}
+import os, sys
+NAMES = ["a::one", "a::two", "b::three", "b::four", "c::five"]
+if "--list" in sys.argv:
+    print("\\n".join(f"{{name}}: test" for name in NAMES))
+    sys.exit(0)
+assert os.environ["RAYON_NUM_THREADS"] == "1"
+picked = [name for name in NAMES if name in sys.argv and name != os.environ.get("DROP")]
+print(f"running {{len(picked)}} tests")
+for name in picked:
+    print(f"test {{name}} ... ok")
+sys.exit(101 if os.environ.get("FAIL") in picked else 0)
+"""
 
 
 def artifact(name, executable, test=True):
@@ -57,6 +86,35 @@ class CoverageShardTests(unittest.TestCase):
         weights = load_weights()
         self.assertTrue(weights)
         self.assertTrue(all(value > 0 for value in weights.values()))
+
+    def test_listing_keeps_tests_and_skips_benchmarks(self):
+        self.assertEqual(test_names("a::one: test\nb::speed: benchmark\n\n"), ["a::one"])
+
+    def test_batches_partition_every_test_and_separate_neighbours(self):
+        names = [f"t{index}" for index in range(10)]
+        parts = batches(names, 4)
+        self.assertEqual(sorted(name for part in parts for name in part), names)
+        self.assertEqual(parts[0], ["t0", "t4", "t8"])
+        self.assertEqual(batches(["only"], 4), [["only"]])
+
+    def run_fake(self, **extra):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory, "fake")
+            path.write_text(FAKE_BINARY.format(python=sys.executable))
+            path.chmod(path.stat().st_mode | stat.S_IXUSR)
+            output = StringIO()
+            with redirect_stdout(output):
+                status = run_isolated({"executable": str(path)}, directory, dict(os.environ, **extra))
+            return status, output.getvalue()
+
+    def test_isolated_run_executes_every_test_once(self):
+        status, output = self.run_fake()
+        self.assertEqual(status, 0)
+        self.assertEqual(output.count("... ok"), 5)
+
+    def test_isolated_run_reports_failures_and_unmatched_tests(self):
+        self.assertNotEqual(self.run_fake(FAIL="b::four")[0], 0)
+        self.assertNotEqual(self.run_fake(DROP="b::four")[0], 0)
 
     def test_shard_index_is_validated(self):
         with self.assertRaises(ValueError):

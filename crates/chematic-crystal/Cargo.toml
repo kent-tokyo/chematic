@@ -1,4 +1,5 @@
 [package]
+autotests = false
 name = "chematic-crystal"
 version.workspace = true
 edition.workspace = true
@@ -42,3 +43,7 @@ harness = false
 [[test]]
 name = "serde_roundtrip"
 required-features = ["serde"]
+
+[[test]]
+name = "all"
+path = "tests/all.rs"
