@@ -20,6 +20,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Changes InChI and InChIKeys** of molecules with a dative bond: the donor
   keeps its hydrogens. `N->[Pt](<-N)(Cl)Cl` gave two NH2 groups and now
   reads like the single-bond spelling.
+- **Changes pharmacophore features and fingerprints**: N and O are hydrogen
+  bond donors only when they carry a hydrogen (acetonitrile, trimethylamine
+  and aldehyde O no longer are), and thiol S with an implicit hydrogen now
+  is. Stored native pharmacophore fingerprints (2D and 3D) do not compare
+  with new ones.
 
 ### Fixed
 

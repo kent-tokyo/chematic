@@ -44,8 +44,8 @@ pub fn detect_features(mol: &Molecule) -> Vec<Feature> {
 
         match atom.element {
             chematic_core::Element::N => {
-                // N is donor (implicit hydrogens)
-                if atom.charge == 0 {
+                // N is donor when it carries a hydrogen (N-H)
+                if atom.charge == 0 && count_hydrogens(mol, atom_idx) > 0 {
                     features.push(Feature {
                         ftype: FeatureType::Donor,
                         atom: atom_idx,
@@ -72,12 +72,14 @@ pub fn detect_features(mol: &Molecule) -> Vec<Feature> {
                 }
             }
             chematic_core::Element::O => {
-                // O is donor (O-H implicit)
-                features.push(Feature {
-                    ftype: FeatureType::Donor,
-                    atom: atom_idx,
-                    neighbors: vec![],
-                });
+                // O is donor when it carries a hydrogen (O-H)
+                if count_hydrogens(mol, atom_idx) > 0 {
+                    features.push(Feature {
+                        ftype: FeatureType::Donor,
+                        atom: atom_idx,
+                        neighbors: vec![],
+                    });
+                }
 
                 // O acceptor (lone pair)
                 features.push(Feature {
@@ -148,15 +150,13 @@ pub fn detect_features(mol: &Molecule) -> Vec<Feature> {
     features
 }
 
-/// Count hydrogen atoms bonded to a given atom.
-fn count_hydrogens(mol: &Molecule, atom: AtomIdx) -> u8 {
-    (0..mol.atom_count())
-        .filter(|&i| {
-            let idx = AtomIdx(i as u32);
-            mol.atom(idx).element == chematic_core::Element::H
-                && mol.bond_between(atom, idx).is_some()
-        })
-        .count() as u8
+/// Hydrogens on `atom`, implicit ones and explicit H atoms together.
+fn count_hydrogens(mol: &Molecule, atom: AtomIdx) -> usize {
+    let explicit = mol
+        .neighbors(atom)
+        .filter(|&(nb, _)| mol.atom(nb).element == chematic_core::Element::H)
+        .count();
+    usize::from(chematic_core::implicit_hcount(mol, atom)) + explicit
 }
 
 /// Collect all atoms in the aromatic ring containing the given atom.
@@ -247,5 +247,22 @@ mod tests {
         let has_aromatic = features.iter().any(|f| f.ftype == FeatureType::Aromatic);
         assert!(has_donor, "aniline should have N-H donor");
         assert!(has_aromatic, "aniline should have aromatic rings");
+    }
+
+    /// Only atoms carrying a hydrogen donate (beside RDKit issue 9770).
+    #[test]
+    fn donors_carry_a_hydrogen() {
+        let donors = |smiles: &str| {
+            detect_features(&parse(smiles).unwrap())
+                .iter()
+                .filter(|f| f.ftype == FeatureType::Donor)
+                .count()
+        };
+        for smiles in ["CC#N", "CN(C)C", "CC=O", "COC", "c1ccncc1", "CSC"] {
+            assert_eq!(donors(smiles), 0, "{smiles}");
+        }
+        for smiles in ["CO", "CN", "CS", "c1cc[nH]c1", "[H]OC", "CC(=O)O"] {
+            assert_eq!(donors(smiles), 1, "{smiles}");
+        }
     }
 }
