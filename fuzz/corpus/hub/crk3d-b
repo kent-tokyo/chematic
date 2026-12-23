@@ -1,0 +1,115 @@
+crk3d
+<Property Type="ModelStructure">
+ <Structure3D>
+  <Group Charge="0" Spin="0">
+   <Atom ID="1">
+    <X>3.89711431702997446e0</X>
+    <Y>1.50000000000000022e0</Y>
+    <Z>0.00000000000000000e0</Z>
+    <Element>C</Element>
+   </Atom>
+   <Atom ID="2">
+    <X>5.19615242270663202e0</X>
+    <Y>7.50000000000000111e-1</Y>
+    <Z>0.00000000000000000e0</Z>
+    <Element>C</Element>
+   </Atom>
+   <Atom ID="3">
+    <X>5.19615242270663291e0</X>
+    <Y>-7.49999999999999889e-1</Y>
+    <Z>0.00000000000000000e0</Z>
+    <Element>C</Element>
+   </Atom>
+   <Atom ID="4">
+    <X>3.89711431702997446e0</X>
+    <Y>-1.50000000000000022e0</Y>
+    <Z>0.00000000000000000e0</Z>
+    <Element>C</Element>
+   </Atom>
+   <Atom ID="5">
+    <X>2.59807621135331646e0</X>
+    <Y>-7.50000000000000666e-1</Y>
+    <Z>0.00000000000000000e0</Z>
+    <Element>C</Element>
+   </Atom>
+   <Atom ID="6">
+    <X>2.59807621135331646e0</X>
+    <Y>7.50000000000000222e-1</Y>
+    <Z>0.00000000000000000e0</Z>
+    <Element>C</Element>
+   </Atom>
+   <Atom ID="7">
+    <X>1.29903810567665778e0</X>
+    <Y>1.50000000000000000e0</Y>
+    <Z>0.00000000000000000e0</Z>
+    <Element>C</Element>
+   </Atom>
+   <Atom ID="8">
+    <X>0.00000000000000000e0</X>
+    <Y>7.49999999999999445e-1</Y>
+    <Z>0.00000000000000000e0</Z>
+    <Element>N</Element>
+   </Atom>
+   <Atom ID="9">
+    <X>1.29903810567665734e0</X>
+    <Y>3.00000000000000000e0</Y>
+    <Z>0.00000000000000000e0</Z>
+    <Element>O</Element>
+   </Atom>
+   <Bond>
+    <From>1</From>
+    <To>2</To>
+    <Order>1.50000000000000000e0</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>2</From>
+    <To>3</To>
+    <Order>1.50000000000000000e0</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>3</From>
+    <To>4</To>
+    <Order>1.50000000000000000e0</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>4</From>
+    <To>5</To>
+    <Order>1.50000000000000000e0</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>5</From>
+    <To>6</To>
+    <Order>1.50000000000000000e0</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>1</From>
+    <To>6</To>
+    <Order>1.50000000000000000e0</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>6</From>
+    <To>7</To>
+    <Order>1.00000000000000000e0</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>7</From>
+    <To>8</To>
+    <Order>1.00000000000000000e0</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>7</From>
+    <To>9</To>
+    <Order>1.00000000000000000e0</Order>
+    <Style>0</Style>
+   </Bond>
+  </Group>
+ </Structure3D>
+</Property>

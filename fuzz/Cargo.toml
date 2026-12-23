@@ -44,4 +44,11 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "hub"
+path = "fuzz_targets/hub.rs"
+test = false
+doc = false
+bench = false
+
 [workspace]
