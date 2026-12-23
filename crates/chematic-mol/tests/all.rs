@@ -183,6 +183,8 @@ mod gjf_document;
 mod gjf_source_retention;
 #[path = "gpr_contract.rs"]
 mod gpr_contract;
+#[path = "grid_reaction_and_error_text_contract.rs"]
+mod grid_reaction_and_error_text_contract;
 #[path = "gro_contract.rs"]
 mod gro_contract;
 #[path = "gro_lammps.rs"]
