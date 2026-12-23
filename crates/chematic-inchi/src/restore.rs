@@ -58,6 +58,9 @@ const STEP_BUDGET: usize = 200_000;
 const WORK_BUDGET: usize = 50_000_000;
 /// Untried moves the search may hold across all levels, bounding its memory.
 const MAX_PENDING_MOVES: usize = 4_000_000;
+/// Steps for the zwitterion passes, which also run on structures that no
+/// assignment fits: a real zwitterion needs about one step per double bond.
+const ONIUM_STEP_BUDGET: usize = 2_000;
 
 /// Valence electrons of a main-group element, and whether it is in period 2
 /// (no expanded octet). `None` for elements left unconstrained (metals,
@@ -117,6 +120,8 @@ struct Search<'a> {
     excess_now: u32,
     allow_radicals: bool,
     steps: usize,
+    /// Whether this is a zwitterion pass.
+    onium: bool,
     /// Ring membership per atom and per bond.
     in_ring: Vec<bool>,
     ring_bond: Vec<bool>,
@@ -263,7 +268,12 @@ impl Search<'_> {
         // A restorable component needs about one step per double bond or
         // mobile hydrogen, so up to 5,000 atoms always get two per atom.
         let floor = if n <= 5_000 { 2 * n } else { 0 };
-        STEP_BUDGET.min((WORK_BUDGET / n).max(floor))
+        let budget = if self.onium {
+            ONIUM_STEP_BUDGET.max(2 * n)
+        } else {
+            STEP_BUDGET
+        };
+        budget.min((WORK_BUDGET / n).max(floor))
     }
 
     /// Depth-first search over [`Self::expand`], with an explicit stack: the
@@ -453,7 +463,7 @@ pub(crate) fn restore(sk: &Skeleton) -> Option<Restored> {
             if onium.is_empty() {
                 return None;
             }
-            [0, 2, 4, 8, u32::MAX]
+            [0, u32::MAX]
                 .into_iter()
                 .find_map(|budget| restore_pass(sk, budget, false, &onium))
         })
@@ -626,6 +636,7 @@ fn restore_pass(
         excess_now: 0,
         allow_radicals,
         steps: 0,
+        onium: !onium.is_empty(),
         in_ring: Vec::new(),
         ring_bond: Vec::new(),
     };

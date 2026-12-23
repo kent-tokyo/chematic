@@ -24,6 +24,11 @@ pub(crate) fn remap_lone_pair_ring_parity(
     {
         return chirality;
     }
+    flipped(chirality)
+}
+
+/// The other tetrahedral parity; anything else is returned as it is.
+fn flipped(chirality: Chirality) -> Chirality {
     match chirality {
         Chirality::Clockwise => Chirality::CounterClockwise,
         Chirality::CounterClockwise => Chirality::Clockwise,
@@ -50,11 +55,7 @@ pub(crate) fn remap_sulfoxide_ring_parity(
     {
         return chirality;
     }
-    match chirality {
-        Chirality::Clockwise => Chirality::CounterClockwise,
-        Chirality::CounterClockwise => Chirality::Clockwise,
-        _ => chirality,
-    }
+    flipped(chirality)
 }
 
 /// Write the `H`/`Hn` token for a bracket atom's hydrogen count.

@@ -67,3 +67,22 @@ fn equivalent_atoms_told_apart_by_map_numbers_finish() {
     let out = canonical_smiles(&parse(&smiles).unwrap());
     assert_eq!(canonical_smiles(&parse(&out).unwrap()), out);
 }
+
+#[test]
+fn plain_smiles_keeps_a_charged_sulfoxide_written_from_the_sulfur() {
+    for smiles in [
+        "[S@@+]([O-])(C)CC",
+        "[S@+]([O-])(C)CC",
+        "C[S@+]([O-])CC",
+        "CC1COCC[S@+]1[O-]",
+        "[S@+]1([O-])CC(C)OCC1",
+    ] {
+        let mol = parse(smiles).unwrap();
+        let written = chematic_smiles::write(&mol);
+        assert_eq!(
+            canonical_smiles(&parse(&written).unwrap()),
+            canonical_smiles(&mol),
+            "{smiles} -> {written}"
+        );
+    }
+}

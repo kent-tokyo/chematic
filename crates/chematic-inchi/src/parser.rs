@@ -1219,6 +1219,10 @@ mod tests {
             parse_inversion_layer("1..0", &pieces(&["2-", "", "", "3+"])),
             vec![true, false, false, false]
         );
+        assert_eq!(
+            parse_inversion_layer(".1", &pieces(&["2-", "2-"])),
+            vec![false, true]
+        );
         // A single mark carries over to later components.
         assert_eq!(
             parse_inversion_layer("1", &pieces(&["2-", "3+"])),
