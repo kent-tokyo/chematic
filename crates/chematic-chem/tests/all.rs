@@ -129,6 +129,8 @@ mod scaffold_hetero_hydrogen;
 mod scaffold_split;
 #[path = "screening_enrichment.rs"]
 mod screening_enrichment;
+#[path = "side_bond_replacement_and_tautomer_skeleton.rs"]
+mod side_bond_replacement_and_tautomer_skeleton;
 #[path = "standardize_salt_and_pipeline_contract.rs"]
 mod standardize_salt_and_pipeline_contract;
 #[path = "standardize_stereo_table_preservation.rs"]

@@ -183,6 +183,8 @@ mod gjf_document;
 mod gjf_source_retention;
 #[path = "gpr_contract.rs"]
 mod gpr_contract;
+#[path = "grid_reaction_and_error_text_contract.rs"]
+mod grid_reaction_and_error_text_contract;
 #[path = "gro_contract.rs"]
 mod gro_contract;
 #[path = "gro_lammps.rs"]
@@ -443,6 +445,8 @@ mod sdf_v3000_recognition;
 mod semantic_linkage_contract;
 #[path = "semantic_missing_alternative_contract.rs"]
 mod semantic_missing_alternative_contract;
+#[path = "side_record_and_graph_refusal.rs"]
+mod side_record_and_graph_refusal;
 #[path = "smiles_table_writer_contract.rs"]
 mod smiles_table_writer_contract;
 #[path = "space_group_hall_symbols.rs"]
