@@ -867,11 +867,17 @@ fn boron_hydride_is_saturated(mol: &Molecule, idx: AtomIdx) -> bool {
 /// explicit single bond to another aromatic atom (c1cc-ncc1) has not gained a
 /// third substituent and still needs a ring match.
 fn has_non_aromatic_substituent(mol: &Molecule, idx: AtomIdx) -> bool {
-    let heavy_degree = mol
-        .neighbors(idx)
+    // A bond `idx` donates its lone pair to (`n1ccccc1->[Fe]`) takes no
+    // valence: as in RDKit, it is not a substituent.
+    let donates = |bidx| {
+        let bond = mol.bond(bidx);
+        bond.order == BondOrder::Dative && bond.atom1 == idx
+    };
+    let substituents = || mol.neighbors(idx).filter(|&(_, bidx)| !donates(bidx));
+    let heavy_degree = substituents()
         .filter(|(n, _)| mol.atom(*n).element.atomic_number() != 1)
         .count();
-    mol.neighbors(idx).any(|(neighbor, bidx)| {
+    substituents().any(|(neighbor, bidx)| {
         let other = mol.atom(neighbor);
         let order = mol.bond(bidx).order;
         other.element.atomic_number() != 1

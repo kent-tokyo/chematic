@@ -959,10 +959,14 @@ impl<'a> CanonicalWriter<'a> {
         }
 
         let chirality = self.remap_stored_chirality(stored, original, &canonical);
-        crate::writer::remap_lone_pair_ring_parity(
+        let ring_count = self.atom_ring_nums[atom.0 as usize].len();
+        let chirality =
+            crate::writer::remap_lone_pair_ring_parity(self.mol, atom, ring_count, chirality);
+        crate::writer::remap_sulfoxide_ring_parity(
             self.mol,
             atom,
-            self.atom_ring_nums[atom.0 as usize].len(),
+            from_atom.is_none(),
+            ring_count,
             chirality,
         )
     }
