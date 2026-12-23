@@ -6,7 +6,7 @@ use super::*;
 // Gaussian Cube + OpenDX (share chematic_mol::VolumetricGrid)
 // ===========================================================================
 
-fn grid_units_str(u: chematic_mol::GridUnits) -> &'static str {
+pub(super) fn grid_units_str(u: chematic_mol::GridUnits) -> &'static str {
     match u {
         chematic_mol::GridUnits::Bohr => "bohr",
         chematic_mol::GridUnits::Angstrom => "angstrom",
