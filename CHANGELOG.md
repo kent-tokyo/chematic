@@ -25,6 +25,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   and aldehyde O no longer are), and thiol S with an implicit hydrogen now
   is. Stored native pharmacophore fingerprints (2D and 3D) do not compare
   with new ones.
+- A molecule V2000 cannot hold (more than 999 atoms or bonds, an atom map
+  above 999, a coordinate wider than ten columns) is now written as V3000 by
+  the MOL and SDF writers.
+- V3000 bond type 10 (hydrogen bond) is read as a zero-order bond, and unknown
+  bond types are refused instead of being read as single bonds.
+- Checked conversion reports lost R-group numbers and query conditions
+  (`M  SUB`, `M  UNS`, `M  RBC`), so `strict` rejects such records.
 
 ### Fixed
 
@@ -39,6 +46,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   sulfonium, phosphonium, oxonium, iodonium, diazonium and acylium cations,
   and for nitrite, hypochlorite, chlorite, sulfinate, trihalide and
   tetrachloroaluminate anions. Results without a stated charge are unchanged.
+- PDB, GRO and PQR output refuses coordinates that overflow their columns, and
+  `from_pdb` refuses coordinate fields that are not numbers. PQR keeps long
+  residue names.
+- A CXSMILES block on a SMILES record is read (coordinates, radicals, stereo
+  groups, labels) instead of becoming the title, and written back to SMILES.
+- KET and MRV keep R-group numbers.
 
 ## [1.3.12] - 2026-12-22
 

@@ -640,6 +640,22 @@ pub(crate) fn write_mol_v3000_with_file_coords(
     out
 }
 
+/// The V3000 form of a drawing a V2000 writer has already decided on.
+pub(crate) fn write_mol_v3000_drawn(
+    mol: &Molecule,
+    metadata: &MolMetadata,
+    coords: &[(f64, f64)],
+    depiction: Option<&crate::stereo_depiction::StereoDepiction>,
+    either: &[BondIdx],
+) -> String {
+    let mut out = writer_buffer(mol, metadata);
+    append_header(&mut out, mol, metadata, "  chematic\n");
+    append_atoms_2d(&mut out, mol, metadata, coords);
+    append_bonds_2d(&mut out, mol, metadata, depiction, either);
+    finish_ctab(&mut out, mol, metadata);
+    out
+}
+
 /// [`write_mol_v3000`] that also reports the stereo the block does not carry
 /// (see [`crate::MolStereoLoss`]). An empty `coords` lays the molecule out.
 /// Unlike [`write_mol_v3000`], double bonds without declared E/Z are written

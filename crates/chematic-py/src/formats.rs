@@ -907,6 +907,9 @@ fn from_inchi(inchi: &str) -> PyResult<Mol> {
 ///     mol, coords = chematic.from_pdb(open("ligand.pdb").read())
 #[pyfunction]
 fn from_pdb(pdb_str: &str) -> PyResult<(Mol, Vec<Vec<f64>>)> {
+    if let Some(error) = chematic_3d::pdb_numeric_field_error(pdb_str) {
+        return Err(PyValueError::new_err(error.to_string()));
+    }
     let atoms = chematic_3d::parse_pdb_atoms(pdb_str);
     if atoms.is_empty() {
         return Err(PyValueError::new_err(

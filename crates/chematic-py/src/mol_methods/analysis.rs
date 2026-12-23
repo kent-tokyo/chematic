@@ -685,6 +685,12 @@ impl Mol {
     /// ``coords``: ``[[x,y,z], ...]`` list (Å), one per heavy atom.
     fn to_pdb(&self, coords: Vec<[f64; 3]>) -> PyResult<String> {
         let c3d = checked_coords3d(&self.inner, &coords)?;
+        if let Some(atom) = chematic_3d::pdb_oversized_atom(&c3d) {
+            return Err(PyValueError::new_err(format!(
+                "atom {} has a coordinate outside the PDB 8.3 field",
+                atom + 1
+            )));
+        }
         Ok(chematic_3d::write_pdb(&self.inner, &c3d))
     }
 
