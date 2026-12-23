@@ -17,6 +17,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Reading 3D molfiles ranks only the stereocentres it has to check with the
+  accurate CIP engine, and the engine ranks each digraph node once. One PDB
+  ligand with a spiro centre (7O09_UXK) reads about nine times faster on the
+  development host; outputs on the PDB ligand sets are unchanged.
 - **Changes InChI and InChIKeys** of molecules with a dative bond: the donor
   keeps its hydrogens. `N->[Pt](<-N)(Cl)Cl` gave two NH2 groups and now
   reads like the single-bond spelling.

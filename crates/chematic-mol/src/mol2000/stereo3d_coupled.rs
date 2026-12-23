@@ -60,14 +60,13 @@ fn resolved_potential_centers(mol: &Molecule, wanted: &[AtomIdx]) -> Option<Vec<
     if candidates.is_empty() {
         return Some(Vec::new());
     }
-    let labels =
-        chematic_chem::cip::assign_cip_with_mode(mol, chematic_chem::cip::CipMode::Accurate)
-            .ok()?;
+    let ids: Vec<AtomIdx> = candidates.iter().map(|&(i, _)| AtomIdx(i as u32)).collect();
+    let labels = chematic_chem::cip::assign_accurate_cip_for(mol, &ids).ok()?;
     Some(
         candidates
             .into_iter()
             .filter(|&(index, listed)| {
-                labels.assignments.iter().any(|&(atom, code)| {
+                labels.iter().any(|&(atom, code)| {
                     atom.0 as usize == index
                         && match code {
                             CipCode::R | CipCode::S => true,

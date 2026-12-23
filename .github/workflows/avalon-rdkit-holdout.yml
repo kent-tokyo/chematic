@@ -7,6 +7,8 @@ name: Avalon fingerprint vs RDKit on an unseen set
 on:
   workflow_dispatch:
   push:
+    # Branch pushes only: a `paths` filter does not apply to tag pushes.
+    branches: ['**']
     paths:
       - benchmarks/2026-12-08-avalon-rdkit-parity/PROTOCOL.md
 

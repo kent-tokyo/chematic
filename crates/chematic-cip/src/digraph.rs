@@ -33,7 +33,6 @@
 //! explicit, provenance-carrying nodes instead of atom keys pooled into a shell
 //! multiset. That pooling is exactly what this crate is designed not to repeat.
 
-use std::collections::HashSet;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
@@ -104,7 +103,7 @@ struct ExpansionContext {
     child_depth: u32,
     incoming_bond_order: Option<BondOrder>,
     parent_is_root: bool,
-    ancestors: HashSet<AtomIdx>,
+    ancestors: Vec<AtomIdx>,
 }
 
 impl<'m> CipDigraph<'m> {
@@ -490,16 +489,16 @@ impl<'m> CipDigraph<'m> {
     /// unconditionally since it must terminate a matching neighbor at *any* depth in
     /// this digraph, not just at the root. Duplicate/implicit-H nodes never appear as
     /// ancestors -- they're leaves and can't have descendants to be an ancestor of.
-    fn ancestor_atoms(&self, node_id: NodeId) -> HashSet<AtomIdx> {
-        let mut set = HashSet::new();
+    fn ancestor_atoms(&self, node_id: NodeId) -> Vec<AtomIdx> {
+        let mut set = Vec::with_capacity(self.nodes[node_id.0 as usize].depth as usize + 2);
         if let Some(seed) = self.artificial_ancestor {
-            set.insert(seed);
+            set.push(seed);
         }
         let mut current = Some(node_id);
         while let Some(id) = current {
             let node = &self.nodes[id.0 as usize];
             if let CipNodeKind::Atom { atom_idx } = node.kind {
-                set.insert(atom_idx);
+                set.push(atom_idx);
             }
             current = node.parent;
         }
