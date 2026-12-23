@@ -18,6 +18,31 @@ type RdkitTorsionDetail = (
     std::collections::BTreeMap<u64, u32>,
 );
 
+/// The `{bit: [(atom_idx, radius), ...]}` map returned by the bitInfo methods.
+fn bit_info_to_python(
+    info: impl IntoIterator<Item = (usize, Vec<(u32, u32)>)>,
+) -> std::collections::HashMap<usize, Vec<(usize, usize)>> {
+    info.into_iter()
+        .map(|(bit, v)| {
+            (
+                bit,
+                v.into_iter()
+                    .map(|(a, r)| (a as usize, r as usize))
+                    .collect(),
+            )
+        })
+        .collect()
+}
+
+/// `count_simulation = False` clears the bounds; explicit bounds replace the default.
+fn set_count_bounds(bounds: &mut Option<Vec<u32>>, simulate: bool, given: Option<Vec<u32>>) {
+    if !simulate {
+        *bounds = None;
+    } else if given.is_some() {
+        *bounds = given;
+    }
+}
+
 #[pymethods]
 impl Mol {
     // -----------------------------------------------------------------------
@@ -52,18 +77,7 @@ impl Mol {
         };
         let (fp, info) = chematic_fp::ecfp_with_bitinfo(&self.inner, &cfg);
         let bytes = bitvec2048_to_bytes(&fp);
-        let dict = info
-            .into_iter()
-            .map(|(bit, v)| {
-                (
-                    bit,
-                    v.into_iter()
-                        .map(|(a, r)| (a as usize, r as usize))
-                        .collect(),
-                )
-            })
-            .collect();
-        (bytes, dict)
+        (bytes, bit_info_to_python(info))
     }
 
     /// FCFP4 (functional-class ECFP4) fingerprint as bytes (256 bytes = 2048 bits, LSB-first).
@@ -89,18 +103,7 @@ impl Mol {
         };
         let (fp, info) = chematic_fp::fcfp_with_bitinfo(&self.inner, &cfg);
         let bytes = bitvec2048_to_bytes(&fp);
-        let dict = info
-            .into_iter()
-            .map(|(bit, v)| {
-                (
-                    bit,
-                    v.into_iter()
-                        .map(|(a, r)| (a as usize, r as usize))
-                        .collect(),
-                )
-            })
-            .collect();
-        (bytes, dict)
+        (bytes, bit_info_to_python(info))
     }
 
     /// Atom-pair fingerprint as bytes (256 bytes = 2048 bits, LSB-first).
@@ -182,11 +185,7 @@ impl Mol {
             include_chirality,
             ..Default::default()
         };
-        if !count_simulation {
-            config.count_bounds = None;
-        } else if count_bounds.is_some() {
-            config.count_bounds = count_bounds;
-        }
+        set_count_bounds(&mut config.count_bounds, count_simulation, count_bounds);
         let result = chematic_fp::rdkit_atom_pair_config(&self.inner, &config)
             .map_err(|e| PyValueError::new_err(e.to_string()))?;
         Ok((
@@ -244,11 +243,7 @@ impl Mol {
             include_chirality,
             ..Default::default()
         };
-        if !count_simulation {
-            config.count_bounds = None;
-        } else if count_bounds.is_some() {
-            config.count_bounds = count_bounds;
-        }
+        set_count_bounds(&mut config.count_bounds, count_simulation, count_bounds);
         let result = chematic_fp::rdkit_torsion_config(&self.inner, &config)
             .map_err(|e| PyValueError::new_err(e.to_string()))?;
         Ok((
