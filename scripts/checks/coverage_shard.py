@@ -19,6 +19,8 @@ import json
 import os
 import subprocess
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -84,13 +86,73 @@ def assign(
     return [entry for entry in binaries if owner[entry["executable"]] == shard - 1]
 
 
+# Binaries whose tests run in several single-threaded processes. Coverage
+# counters are plain shared memory, so rayon threads of one process keep
+# stealing each other's cache lines: one chematic-3d ensemble test took 77 s
+# (295 s of CPU) on four threads and 46 s on one. Separate processes keep
+# separate counters, and each writes its own profile, so no line is lost.
+ISOLATED = {"chematic-3d::chematic_3d", "chematic-3d::public_api_stress", "chematic-3d::all"}
+BATCHES_PER_WORKER = 12
+
+
+def test_names(listing: str) -> list[str]:
+    """Test names from `<binary> --list --format terse`."""
+    return [line.removesuffix(": test") for line in listing.splitlines() if line.endswith(": test")]
+
+
+def batches(names: list[str], count: int) -> list[list[str]]:
+    """Deal names out round-robin, so slow neighbours land in different batches."""
+    return [part for part in (names[index::count] for index in range(count)) if part]
+
+
+def run_isolated(binary: dict[str, str], package_dir: str, env: dict[str, str]) -> int:
+    executable = binary["executable"]
+    listing = subprocess.run(
+        [executable, "--list", "--format", "terse"],
+        cwd=package_dir, env=env, check=True, stdout=subprocess.PIPE, text=True,
+    ).stdout
+    names = test_names(listing)
+    if not names:
+        print("no tests listed", file=sys.stderr)
+        return 1
+    workers = os.cpu_count() or 1
+    env = dict(env, RAYON_NUM_THREADS="1")
+
+    def run_batch(batch: list[str]) -> tuple[int, str]:
+        done = subprocess.run(
+            [executable, "--test-threads=1", "--exact", *batch],
+            cwd=package_dir, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, errors="replace",
+        )
+        # A filter that matches fewer tests than it names would lose coverage.
+        if done.returncode == 0 and f"running {len(batch)} test" not in done.stdout:
+            return 1, f"expected {len(batch)} tests\n{done.stdout}"
+        return done.returncode, done.stdout
+
+    status = 0
+    with ThreadPoolExecutor(workers) as pool:
+        for code, output in pool.map(run_batch, batches(names, workers * BATCHES_PER_WORKER)):
+            print(output, end="", flush=True)
+            status = status or code
+    print(f"{len(names)} tests in {workers} single-threaded processes at a time", flush=True)
+    return status
+
+
 def run(binary: dict[str, str]) -> int:
     # Match `cargo test`: run from the package root with its manifest dir set.
     package_dir = str(Path(binary["manifest_path"]).parent)
     env = dict(os.environ, CARGO_MANIFEST_DIR=package_dir)
     print(f"::group::{binary['name']}", flush=True)
-    status = subprocess.run([binary["executable"]], cwd=package_dir, env=env).returncode
+    started = time.monotonic()
+    if weight_key(binary) in ISOLATED:
+        status = run_isolated(binary, package_dir, env)
+    else:
+        status = subprocess.run([binary["executable"]], cwd=package_dir, env=env).returncode
     print("::endgroup::", flush=True)
+    seconds = time.monotonic() - started
+    if seconds >= 5:
+        # The numbers to copy into coverage_shard_weights.json.
+        print(f"{seconds:.0f} s  {weight_key(binary)}", flush=True)
     return status
 
 
