@@ -274,6 +274,5 @@ fn incomplete_unselected_absolute_frame_is_not_ignored() {
     );
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;

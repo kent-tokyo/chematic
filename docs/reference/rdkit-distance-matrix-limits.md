@@ -82,7 +82,7 @@ extension hash, comparisons and guard messages are recorded in
 
 ```sh
 CARGO_INCREMENTAL=0 cargo test -p chematic-smiles --lib --offline --quiet
-CARGO_INCREMENTAL=0 cargo test -p chematic-smiles --test rdkit_matrix_limits --offline --quiet
+CARGO_INCREMENTAL=0 cargo test -p chematic-smiles --test all --offline --quiet rdkit_matrix_limits::
 python -m pytest crates/chematic-py/tests/test_rdkit_matrix_limits.py crates/chematic-py/tests/test_rdkit_writers.py -q
 CARGO_INCREMENTAL=0 cargo clippy -p chematic-smiles -p chematic-py --all-targets --offline --no-deps -- -D warnings
 ```

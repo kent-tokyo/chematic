@@ -1,4 +1,5 @@
 [package]
+autotests = false
 name = "chematic-iupac"
 version.workspace = true
 edition.workspace = true
@@ -25,3 +26,7 @@ chematic-perception = { path = "../chematic-perception", version = "1.3.12" }
 # comment -- a version-pinned dev-dependency must resolve against the
 # registry at `cargo publish` time, which a forward reference can't satisfy.
 chematic-smiles = { path = "../chematic-smiles" }
+
+[[test]]
+name = "all"
+path = "tests/all.rs"

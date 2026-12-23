@@ -27,4 +27,5 @@ jobs:
           key: ${{ runner.os }}-cargo-test-integration-2-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-cargo-test-integration-2-
-      - run: cargo test --locked -p chematic-ff --test mmff94_fused_anion_ring_order -- --nocapture
+      - run: |
+          cargo test --locked -p chematic-ff --test all mmff94_fused_anion_ring_order:: -- --nocapture

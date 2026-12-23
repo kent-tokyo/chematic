@@ -140,7 +140,8 @@ renumbering and EXYZ regressions the scoped Python run passes 94 cases.
 
 ```sh
 python scripts/validation/validate_rdkit_graph_queries.py
-cargo test -p chematic-smiles --lib --test rdkit_graph_queries --test rdkit_matrix_limits
+cargo test -p chematic-smiles --lib
+cargo test -p chematic-smiles --test all -- rdkit_graph_queries:: rdkit_matrix_limits::
 ```
 
 The Python command requires the built candidate extension on `PYTHONPATH` and

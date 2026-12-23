@@ -71,7 +71,8 @@ legacy/RDKit outcomes as categories so the evidence JSON contains no NaN or
 Infinity literals.
 
 ```sh
-cargo test -p chematic-smiles --lib --test rdkit_matrix_3d_checked --test rdkit_matrix_limits --offline --quiet
+cargo test -p chematic-smiles --lib --offline --quiet
+cargo test -p chematic-smiles --test all --offline --quiet -- rdkit_matrix_3d_checked:: rdkit_matrix_limits::
 python3 -m pytest -q crates/chematic-py/tests/test_rdkit_matrix_3d_checked.py
 node crates/chematic-wasm/tests/checked_3d_matrix.test.mjs
 python3 scripts/validation/validate_checked_3d_matrix.py

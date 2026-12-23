@@ -1,4 +1,5 @@
 [package]
+autotests = false
 name = "chematic-smiles"
 version.workspace = true
 edition.workspace = true
@@ -47,3 +48,12 @@ chematic-fp = { path = "../chematic-fp" }
 [[bench]]
 name = "parse_bench"
 harness = false
+
+[[test]]
+name = "all"
+path = "tests/all.rs"
+
+# Asserts process-wide state, so it runs in its own process.
+[[test]]
+name = "random_default_seed_contract"
+path = "tests/random_default_seed_contract.rs"

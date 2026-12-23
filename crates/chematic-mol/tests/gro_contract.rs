@@ -241,6 +241,5 @@ fn trailing_blank_lines_obey_the_same_line_length_limit() {
     ));
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;

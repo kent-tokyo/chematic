@@ -158,6 +158,5 @@ fn writing_current_data_validates_and_never_replays_source() {
     assert!(diagnostic(write_fhiaims(&g)).is_err());
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;

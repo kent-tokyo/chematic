@@ -217,6 +217,5 @@ fn row_field_counts_and_external_cell_options_are_checked() {
     }
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;

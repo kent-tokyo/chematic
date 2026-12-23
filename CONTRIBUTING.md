@@ -76,7 +76,10 @@ The required `CI gate` check combines the Rust unit and integration tests,
 Python and WASM runtime tests, semantic interoperability checks, API
 compatibility, and MSRV. Rust integration tests are assigned to four jobs by
 `scripts/checks/ci_integration_shard.py`; new test targets are discovered through Cargo
-metadata without editing the workflow matrix. The longer Windows source-wheel
+metadata without editing the workflow matrix. Most crates link their integration
+tests into one binary (`tests/all.rs`, `autotests = false`): add a `#[path]`/`mod`
+line there for a new test file, and run one file with
+`cargo test -p <crate> --test all <file_name>::`. The longer Windows source-wheel
 and A6 cross-platform checks run on main, manual CI, and release tags; PR CI
 finishes after its `CI gate` and the other fast lanes. `Test`, `Clippy`,
 `Format Check`, and `Build Check` remain required checks. Keep the PR branch up to date with `main` before

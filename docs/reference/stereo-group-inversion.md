@@ -113,7 +113,8 @@ upstream diagnostic. InChI validates the drawn configurations, not the identity
 of an enhanced group or the number of its physically distinct alternatives.
 
 ```sh
-cargo test -p chematic-chem --lib --test stereo_group_inversion --offline --quiet
+cargo test -p chematic-chem --lib --offline --quiet
+cargo test -p chematic-chem --test all --offline --quiet stereo_group_inversion::
 python -m pytest crates/chematic-py/tests/test_stereo_group_inversion.py \
   crates/chematic-py/tests/test_stereo_groups.py \
   crates/chematic-py/tests/test_stereo_candidate_budget.py -q
