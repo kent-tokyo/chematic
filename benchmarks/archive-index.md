@@ -209,7 +209,6 @@ about later releases.
 - 2026-12-05: [Retrying unfinished quality-search conformers](2026-12-05-quality-retry.md)
 - 2026-12-05: [Quality-search stereo check on Prime development cases](2026-12-05-quality-stereo.md)
 - 2026-12-05: [Experimental relaxed ring-junction nitrogen bounds](2026-12-05-relaxed-ring-nitrogen/README.md)
-- 2026-12-05: [Published Python package comparison, v1.2.13, 2026-12-05](2026-12-05-v1213-published-comparison.md)
 - 2026-12-05: [V3000 dative tetrahedral stereo readback](2026-12-05-v3000-dative-stereo-readers/README.md)
 - 2026-12-04: [BFGS convergence with negative energies](2026-12-04-bfgs-negative-energy.md)
 - 2026-12-04: [Energy when BFGS stops before a trial](2026-12-04-bfgs-no-trial.md)
