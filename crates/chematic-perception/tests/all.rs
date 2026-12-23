@@ -11,6 +11,8 @@ mod authoritative_aromaticity_experimental_contract;
 mod cdk_1353_oxide;
 #[path = "ctab_overlap_contract.rs"]
 mod ctab_overlap_contract;
+#[path = "envelope_rings_across_fragments.rs"]
+mod envelope_rings_across_fragments;
 #[path = "halogen_oxide_cleanup_bond_orders_contract.rs"]
 mod halogen_oxide_cleanup_bond_orders_contract;
 #[path = "organometallic_choice_contract.rs"]

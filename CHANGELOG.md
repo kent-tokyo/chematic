@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Ring perception (`all_ring_list`, and with it spiro and bridgehead counts,
+  `ring_bundle` and `sa_score`) is much faster on inputs with many
+  disconnected ring systems (440 atoms: 627 ms to 0.2 ms on the development
+  host). Outputs are unchanged (#2455).
 - SMARTS searches with a visit budget (`max_visit_budget`, used by the PAINS
   and Brenk filters and by the feature fingerprints) try the same candidate
   atoms as unbounded searches instead of every atom of the molecule. Large
