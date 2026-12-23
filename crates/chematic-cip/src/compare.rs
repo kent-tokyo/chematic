@@ -325,6 +325,7 @@ pub struct CompareContext<'t> {
     /// cip_perf_memoization_107.md`) to hold a few hundred entries per resolution
     /// even on the corpus's own worst-case fixtures -- nowhere near that ceiling.
     cache: FxHashMap<PairwiseCacheKey, BranchComparison>,
+    ranked: FxHashMap<(NodeId, Option<RuleMode>), ChildIds>,
     /// Diagnostic only (never read to decide a comparison): how many
     /// `compare_ligands` calls were satisfied from `cache` instead of recomputed.
     pub cache_hits: u64,
@@ -352,6 +353,7 @@ impl<'t> CompareContext<'t> {
             fractional_comparisons: 0,
             fractional_decisions: 0,
             cache: FxHashMap::default(),
+            ranked: FxHashMap::default(),
             cache_hits: 0,
             cache_misses: 0,
             pass: None,
@@ -365,6 +367,7 @@ impl<'t> CompareContext<'t> {
             trace: Some(trace),
             ranking_parent: None,
             cache: FxHashMap::default(),
+            ranked: FxHashMap::default(),
             cache_hits: 0,
             cache_misses: 0,
             fractional_comparisons: 0,
@@ -499,6 +502,24 @@ fn rule1a2_slot_key(graph: &CipDigraph, slot: LevelSlot) -> NodeKey {
 /// are always empty -- it never gets here since [`compare_by_level`] only calls this for
 /// `LevelSlot::Node`).
 pub(crate) fn ranked_child_ids(
+    graph: &mut CipDigraph,
+    node: NodeId,
+    ctx: &mut CompareContext,
+) -> Result<ChildIds, CipCompareError> {
+    let key = (node, ctx.pass);
+    if ctx.trace.is_none()
+        && let Some(c) = ctx.ranked.get(&key)
+    {
+        return Ok(c.clone());
+    }
+    let r = ranked_child_ids_uncached(graph, node, ctx)?;
+    if ctx.trace.is_none() && r.len() > 1 {
+        ctx.ranked.insert(key, r.clone());
+    }
+    Ok(r)
+}
+
+fn ranked_child_ids_uncached(
     graph: &mut CipDigraph,
     node: NodeId,
     ctx: &mut CompareContext,

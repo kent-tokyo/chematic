@@ -10,6 +10,8 @@ name: Isomer identity / conversion truth (hard cases, CIP Validation Suite + CCD
 on:
   workflow_dispatch:
   push:
+    # Branch pushes only: a `paths` filter does not apply to tag pushes.
+    branches: ['**']
     paths:
       - scripts/validation/isomer_truth/**
       - .github/workflows/isomer-truth-hard.yml

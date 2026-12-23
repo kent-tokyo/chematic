@@ -8,6 +8,8 @@ name: Drawing-format stereo vs RDKit on unseen PDB components
 on:
   workflow_dispatch:
   push:
+    # Branch pushes only: a `paths` filter does not apply to tag pushes.
+    branches: ['**']
     paths:
       - benchmarks/2026-12-08-drawing-format-stereo-holdout/PROTOCOL-v3.md
 

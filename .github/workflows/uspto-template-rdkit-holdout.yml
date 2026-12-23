@@ -6,6 +6,8 @@ name: USPTO-50k reaction templates vs RDKit on an unseen split
 on:
   workflow_dispatch:
   push:
+    # Branch pushes only: a `paths` filter does not apply to tag pushes.
+    branches: ['**']
     paths:
       - benchmarks/2026-12-08-uspto-template-rdkit-parity/PROTOCOL.md
 

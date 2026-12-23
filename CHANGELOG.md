@@ -15,6 +15,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   optimization converged and bond lengths, atom overlaps and declared
   stereochemistry pass. Inputs with several fragments are refused.
 
+### Changed
+
+- Reading 3D molfiles ranks only the stereocentres it has to check with the
+  accurate CIP engine, and the engine ranks each digraph node once. One PDB
+  ligand with a spiro centre (7O09_UXK) reads about nine times faster on the
+  development host; outputs on the PDB ligand sets are unchanged.
+
+
 ## [1.3.12] - 2026-12-22
 
 Stereo conversion fixes, faster 3D file reading and structural-alert screening,

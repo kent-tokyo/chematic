@@ -1680,3 +1680,35 @@ fn troger_base_nitrogens_keep_opensmiles_meaning() {
         assert_eq!(labels(&back), vec![s, s], "{spelling}");
     }
 }
+
+#[test]
+fn accurate_cip_for_selected_centres_matches_the_full_assignment() {
+    for smiles in [
+        "C[C@H](N)C(=O)O",
+        "C[C@@H](O)[C@H](O)[C@@H](O)C",
+        "O[C@H]1CC[C@@H](C)CC1",
+        "C[C@]12CC[C@H]3[C@H](CC=C4C[C@@H](O)CC[C@@]43C)[C@@H]1CC[C@@H]2O",
+        "*[C@H](C)CC",
+        "CC[C@H](C)/C=C/C",
+    ] {
+        let mol = chematic_smiles::parse(smiles).unwrap();
+        let full = assign_cip_with_mode(&mol, CipMode::Accurate).unwrap();
+        let tagged: Vec<AtomIdx> = mol
+            .atoms()
+            .filter(|(_, atom)| atom.chirality.is_tetrahedral())
+            .map(|(idx, _)| idx)
+            .collect();
+        for centres in tagged.iter().map(|&c| vec![c]).chain([tagged.clone()]) {
+            let mut got = assign_accurate_cip_for(&mol, &centres).unwrap();
+            let mut want: Vec<_> = full
+                .assignments
+                .iter()
+                .copied()
+                .filter(|(idx, _)| centres.contains(idx))
+                .collect();
+            got.sort_by_key(|(idx, _)| idx.0);
+            want.sort_by_key(|(idx, _)| idx.0);
+            assert_eq!(got, want, "{smiles} {centres:?}");
+        }
+    }
+}
