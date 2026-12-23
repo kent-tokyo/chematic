@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- SMARTS searches with a visit budget (`max_visit_budget`, used by the PAINS
+  and Brenk filters and by the feature fingerprints) try the same candidate
+  atoms as unbounded searches instead of every atom of the molecule. Large
+  molecules are much faster (999 atoms: `pains_passes` 1.2 s to 2 ms on the
+  development host). A search that used to stop with `BudgetExhausted` can now
+  end as `Found` or `NotFound`, and a truncated match list can contain more
+  matches; `Found` and `NotFound` results do not change (#2448).
+
 ## [1.3.13] - 2026-12-24
 
 Error reporting and size limits for malformed or unusually large input, fixes
@@ -29,13 +39,6 @@ pharmacophore fingerprints and written files differ from 1.3.12.
   most 500 (all accepted 10,000).
 - 3D starting coordinates of long chains are placed without recursion; the
   coordinates are unchanged.
-- SMARTS searches with a visit budget (`max_visit_budget`, used by the PAINS
-  and Brenk filters and by the feature fingerprints) try the same candidate
-  atoms as unbounded searches instead of every atom of the molecule. Large
-  molecules are much faster (999 atoms: `pains_passes` 1.2 s to 2 ms on the
-  development host). A search that used to stop with `BudgetExhausted` can now
-  end as `Found` or `NotFound`, and a truncated match list can contain more
-  matches; `Found` and `NotFound` results do not change (#2448).
 - Reading 3D molfiles ranks only the stereocentres it has to check with the
   accurate CIP engine, and the engine ranks each digraph node once. One PDB
   ligand with a spiro centre (7O09_UXK) reads about nine times faster on the
