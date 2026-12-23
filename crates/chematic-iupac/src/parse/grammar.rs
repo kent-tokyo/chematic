@@ -892,6 +892,15 @@ impl<'a> Parser<'a> {
             count = n;
             found = self.suffix_word();
         }
+        // `tetrol`, `pentol`: the multiplier's `a` is dropped before a vowel.
+        if found.is_none() {
+            for (word, n) in [("tetr", 4), ("pent", 5), ("hex", 6)] {
+                if self.eat(word) {
+                    count = n;
+                    found = self.suffix_word();
+                }
+            }
+        }
         let Some((keeps_e, kind, anion)) = found else {
             self.pos = mark;
             return Ok(None);

@@ -334,12 +334,7 @@ fn implied_position(
         && group.links.is_empty();
     // Every position of an unsubstituted ring, both of ethane and both
     // nitrogens of urea are alike.
-    let alike = match group.core {
-        Core::Ring | Core::Benzene => true,
-        Core::Chain => atoms.len() == 2,
-        Core::Urea => true,
-        Core::Nitrogen => false,
-    };
+    let alike = group.core != Core::Chain || atoms.len() == 2;
     if alone && alike {
         return Ok(atoms[0]);
     }

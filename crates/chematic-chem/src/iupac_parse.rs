@@ -155,9 +155,6 @@ fn rebuild(
         if let Some(&(_, chirality)) = centres.iter().find(|c| c.0 == index) {
             atom.chirality = chirality;
             let h = chematic_core::implicit_hcount(mol, index);
-            if h > 1 {
-                return None;
-            }
             atom.hydrogen_count = Some(h);
         }
         builder.add_atom(atom);

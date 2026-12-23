@@ -19,40 +19,44 @@ struct Ring {
     nh: Option<usize>,
 }
 
-const fn aromatic(name: &'static str, atoms: &'static [u8], nh: Option<usize>) -> Ring {
-    Ring {
-        name,
-        atoms,
-        aromatic: true,
-        nh,
-    }
+macro_rules! aromatic {
+    ($name:literal, $atoms:expr, $nh:expr) => {
+        Ring {
+            name: $name,
+            atoms: $atoms,
+            aromatic: true,
+            nh: $nh,
+        }
+    };
 }
 
-const fn saturated(name: &'static str, atoms: &'static [u8]) -> Ring {
-    Ring {
-        name,
-        atoms,
-        aromatic: false,
-        nh: None,
-    }
+macro_rules! saturated {
+    ($name:literal, $atoms:expr) => {
+        Ring {
+            name: $name,
+            atoms: $atoms,
+            aromatic: false,
+            nh: None,
+        }
+    };
 }
 
 const RINGS: &[Ring] = &[
-    aromatic("pyridine", &[N, C, C, C, C, C], None),
-    aromatic("pyrimidine", &[N, C, N, C, C, C], None),
-    aromatic("pyrazine", &[N, C, C, N, C, C], None),
-    aromatic("pyridazine", &[N, N, C, C, C, C], None),
-    aromatic("furan", &[O, C, C, C, C], None),
-    aromatic("thiophene", &[S, C, C, C, C], None),
-    aromatic("pyrrole", &[N, C, C, C, C], Some(0)),
-    aromatic("imidazole", &[N, C, N, C, C], Some(0)),
-    saturated("azetidine", &[N, C, C, C]),
-    saturated("pyrrolidine", &[N, C, C, C, C]),
-    saturated("piperidine", &[N, C, C, C, C, C]),
-    saturated("azepane", &[N, C, C, C, C, C, C]),
-    saturated("piperazine", &[N, C, C, N, C, C]),
-    saturated("morpholine", &[O, C, C, N, C, C]),
-    aromatic("naphthalene", &[C; 10], None),
+    aromatic!("pyridine", &[N, C, C, C, C, C], None),
+    aromatic!("pyrimidine", &[N, C, N, C, C, C], None),
+    aromatic!("pyrazine", &[N, C, C, N, C, C], None),
+    aromatic!("pyridazine", &[N, N, C, C, C, C], None),
+    aromatic!("furan", &[O, C, C, C, C], None),
+    aromatic!("thiophene", &[S, C, C, C, C], None),
+    aromatic!("pyrrole", &[N, C, C, C, C], Some(0)),
+    aromatic!("imidazole", &[N, C, N, C, C], Some(0)),
+    saturated!("azetidine", &[N, C, C, C]),
+    saturated!("pyrrolidine", &[N, C, C, C, C]),
+    saturated!("piperidine", &[N, C, C, C, C, C]),
+    saturated!("azepane", &[N, C, C, C, C, C, C]),
+    saturated!("piperazine", &[N, C, C, N, C, C]),
+    saturated!("morpholine", &[O, C, C, N, C, C]),
+    aromatic!("naphthalene", &[C; 10], None),
 ];
 
 /// Carbons of an alkane name such as `octane`.

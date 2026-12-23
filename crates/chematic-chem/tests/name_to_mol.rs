@@ -61,6 +61,7 @@ fn impossible_descriptors_are_refused() {
         ("rac-butan-2-ol", Unsupported),
         ("cis-but-2-ene", Unsupported),
         ("(2R)-glucose", Unsupported),
+        ("(2X)-butan-2-ol", Locant),
         (many.as_str(), TooLarge),
     ];
     for (name, kind) in cases {

@@ -164,13 +164,10 @@ impl Graph {
     }
 
     pub(super) fn molecule(&self, span: &Range<usize>) -> Result<Molecule, NameError> {
-        let refuse = || NameError {
-            kind: NameErrorKind::Unsupported,
-            span: span.clone(),
-        };
         let mut builder = MoleculeBuilder::with_capacity(self.nodes.len(), self.bonds.len());
         for (index, node) in self.nodes.iter().enumerate() {
-            let element = Element::from_atomic_number(node.element).ok_or_else(refuse)?;
+            let element =
+                Element::from_atomic_number(node.element).ok_or_else(|| too_large(span))?;
             let mut atom = Atom::new(element);
             atom.aromatic = node.aromatic;
             atom.hydrogen_count = node.hydrogens;
@@ -195,7 +192,7 @@ impl Graph {
             };
             builder
                 .add_bond(AtomIdx(a as u32), AtomIdx(b as u32), order)
-                .map_err(|_| refuse())?;
+                .map_err(|_| too_large(span))?;
         }
         Ok(builder.build())
     }

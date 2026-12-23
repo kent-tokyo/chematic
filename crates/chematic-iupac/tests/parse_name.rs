@@ -151,6 +151,12 @@ fn names_read_to_the_expected_structure() {
             "CS(=O)(=O)c1ccc(C(O)=O)cc1",
         ),
         ("urea", "NC(N)=O"),
+        ("butane-1,2,3,4-tetrol", "OCC(O)C(O)CO"),
+        ("benzene-1,2,4,5-tetraol", "Oc1cc(O)c(O)cc1O"),
+        ("methylurea", "CNC(N)=O"),
+        ("methylsulfinylbenzene", "CS(=O)c1ccccc1"),
+        ("4-propanoylbenzoic acid", "CCC(=O)c1ccc(C(O)=O)cc1"),
+        ("(2-propyl)benzene", "CC(C)c1ccccc1"),
         ("1,3-dimethylurea", "CNC(=O)NC"),
         ("methyl acetate", "COC(C)=O"),
         ("ethyl 4-aminobenzoate", "CCOC(=O)c1ccc(N)cc1"),
@@ -363,5 +369,40 @@ fn shuffled_name_pieces_never_panic() {
             Ok(mol) => assert!(mol.atom_count() > 0, "{name}"),
             Err(error) => assert!(error.span.end <= name.len(), "{name}: {error}"),
         }
+    }
+}
+
+/// Refusals deeper in the grammar, and the size limits.
+#[test]
+fn rarer_refusals_and_limits() {
+    use NameErrorKind::{Locant, TooLarge, Unsupported, Valence};
+    let cases = [
+        ("but-1,2-ene".to_string(), Locant),
+        ("(trichloromethyl)methane-1,1,1,1-tetrol".into(), Valence),
+        ("(1,1,1,1-tetrachloromethyl)cyclohexane".into(), Valence),
+        ("propane-1,2,3-trial".into(), Locant),
+        ("butanetrial".into(), Locant),
+        ("4-(methyl-2-amino)phenol".into(), Unsupported),
+        ("(1,2-propyl)benzene".into(), Locant),
+        ("2-phenol".into(), Locant),
+        ("propan-1,2-ylbenzene".into(), Locant),
+        ("(ethanol)methane".into(), Unsupported),
+        ("spiro[1]propane".into(), Unsupported),
+        ("glucose hydrochloride".into(), Unsupported),
+        ("sodium methyl acetate".into(), Unsupported),
+        (format!("{}butane", "methyl".repeat(120)), TooLarge),
+        (format!("{}methane", "1,".repeat(120)), TooLarge),
+        (format!("meth{}benzene", "oxy".repeat(40)), TooLarge),
+        (
+            "1,2,3,4,5,6,7,8,9,10-decaicosyl-11,12,13,14,15,16,17,18,19,20-decaicosyl-\
+             2,3,4,5,6,7,8,9,10,11-decaicosylicosane"
+                .into(),
+            TooLarge,
+        ),
+    ];
+    for (name, kind) in cases {
+        let error = parse_name(&name).err().unwrap_or_else(|| panic!("{name}"));
+        assert_eq!(error.kind, kind, "{name}: {error}");
+        assert!(!error.to_string().is_empty());
     }
 }

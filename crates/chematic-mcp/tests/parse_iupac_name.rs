@@ -13,9 +13,9 @@ fn call(arguments: Value) -> Value {
 #[test]
 fn reads_a_name_and_refuses_an_unsupported_one() {
     let read = call(json!({"name": "ethanol"})).to_string();
-    assert!(read.contains("CCO"), "{read}");
+    assert!(read.contains("C(C)O"), "{read}");
     let refused = call(json!({"name": "glucose"})).to_string();
-    assert!(refused.contains("NAME_NOT_READ"), "{refused}");
+    assert!(refused.contains("unsupported text"), "{refused}");
     let missing = call(json!({})).to_string();
     assert!(missing.contains("name"), "{missing}");
 }
