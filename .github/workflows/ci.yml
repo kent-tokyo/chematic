@@ -149,7 +149,8 @@ jobs:
       - name: Check packaged CoordGen notice
         run: python3 -m unittest scripts.tests.test_depict_package_notice -v
       - name: PDF export contract
-        run: cargo test -p chematic-depict --features pdf --test all --quiet pdf_contract::
+        run: |
+          cargo test -p chematic-depict --features pdf --test all --quiet pdf_contract::
       - name: Refactor debt ratchet
         run: |
           python3 scripts/checks/check_refactor_budget.py
