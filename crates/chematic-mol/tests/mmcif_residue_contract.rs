@@ -346,8 +346,7 @@ fn preserves_cell_space_group_and_reports_unhandled_columns() {
     );
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;
 
 #[test]

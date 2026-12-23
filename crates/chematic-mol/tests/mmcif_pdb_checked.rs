@@ -241,8 +241,7 @@ fn inconsistent_public_documents_and_unsupported_models_fail_safely() {
     );
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;
 
 #[test]

@@ -30,7 +30,7 @@ from `CCO ethanol` and `CC ethane`; fixture SHA-256 is
 This checks interchange of existing FP2 bit strings, not whether chematic
 computes Open Babel FP2 fingerprints or compatibility for all FPS variants.
 
-Run `cargo test -p chematic-fp --test openbabel_fps_contract --offline` for
+Run `cargo test -p chematic-fp --test all --offline openbabel_fps_contract::` for
 the fixture test.
 
 ## Atom-order-independent triangle torsions

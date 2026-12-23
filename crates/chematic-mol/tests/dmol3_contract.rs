@@ -155,6 +155,5 @@ fn writer_and_projections_validate_mutated_data() {
     assert!(g.cell_angstrom().is_err());
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;

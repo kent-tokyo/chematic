@@ -187,7 +187,8 @@ fixture and compiled-extension hashes. It is a local source validation,
 not a release or hosted CI result.
 
 ```sh
-cargo test -p chematic-fp --lib --test rdkit_layered_config --offline --quiet
+cargo test -p chematic-fp --lib --offline --quiet
+cargo test -p chematic-fp --test all --offline --quiet rdkit_layered_config::
 cargo clippy -p chematic-fp -p chematic-py --all-targets --offline --no-deps -- -D warnings
 cargo fmt --all -- --check
 python -m pytest crates/chematic-py/tests/test_layered_config.py -q

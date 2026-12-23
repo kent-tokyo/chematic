@@ -162,8 +162,8 @@ DMol3 support, scientific validity, hosted CI or a published release.
 ## Reproduction and delivery
 
 ```sh
-cargo test -p chematic-mol --lib --test dmol3_contract \
-  --test mopac_cartesian_contract --test fhiaims_contract
+cargo test -p chematic-mol --lib
+cargo test -p chematic-mol --test all -- dmol3_contract:: mopac_cartesian_contract:: fhiaims_contract::
 python -m pytest crates/chematic-py/tests/test_dmol3.py
 python scripts/validation/validate_dmol3.py --obabel /opt/homebrew/bin/obabel
 ```

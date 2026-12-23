@@ -5,7 +5,7 @@
 //! evidence artifact Milestone 3B-1 designs its production representation against. Zero
 //! production behavior change this round.
 
-mod common;
+use crate::common;
 
 use serde_json::{Value, json};
 

@@ -286,6 +286,5 @@ fn graph_writer_refuses_stereo_aromaticity_maps_and_bad_coordinates() {
     assert!(diagnostic(write_cdjson_graph(&mol, &[[f64::NAN, 0., 0.]])).is_err());
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;

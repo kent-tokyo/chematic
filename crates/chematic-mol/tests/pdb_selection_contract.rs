@@ -331,6 +331,5 @@ fn structural_record_boundaries_reject_each_ambiguous_pdb_spelling() {
     }
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;

@@ -176,6 +176,5 @@ fn packed_and_native_inputs_agree_for_partial_bytes_and_words() {
     }
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;

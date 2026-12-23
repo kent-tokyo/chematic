@@ -90,6 +90,6 @@ ChemDraw-application compatibility and speed are not measured.
 PYTHONPATH=/absolute/python-package-root python3 scripts/validation/check_cdxml_bond_meaning.py \
   --wasm-module /absolute/pkg-node/chematic_wasm.js --output /tmp/cdxml-bonds.json
 python3 -m unittest scripts.tests.test_cdxml_bond_observer -q
-cargo test -p chematic-mol --test cdxml_bond_meaning
-cargo test -p chematic-cli --test cdxml_bond_meaning
+cargo test -p chematic-mol --test all cdxml_bond_meaning::
+cargo test -p chematic-cli --test all cdxml_bond_meaning::
 ```

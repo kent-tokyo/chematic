@@ -271,6 +271,5 @@ fn malformed_relative_frames_fail_even_if_other_centers_are_valid() {
     ));
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;

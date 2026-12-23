@@ -174,8 +174,8 @@ is claimed.
 ## Reproduction and delivery
 
 ```sh
-cargo test -p chematic-mol --lib --test pdb_selection_contract \
-  --test mmcif_pdb_checked --test mmcif_residue_contract
+cargo test -p chematic-mol --lib
+cargo test -p chematic-mol --test all -- pdb_selection_contract:: mmcif_pdb_checked:: mmcif_residue_contract::
 python -m pytest crates/chematic-py/tests/test_pdb_selection.py
 c++ -std=c++17 -O1 \
   validation/openbabel_issues/pdb-selection/openbabel_delete_probe.cpp \

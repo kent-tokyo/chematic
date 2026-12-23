@@ -1,4 +1,5 @@
 [package]
+autotests = false
 name = "chematic-fp"
 version.workspace = true
 edition.workspace = true
@@ -65,3 +66,7 @@ required-features = ["diagnostics"]
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 tempfile = "3"
+
+[[test]]
+name = "all"
+path = "tests/all.rs"

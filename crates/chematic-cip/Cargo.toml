@@ -1,4 +1,5 @@
 [package]
+autotests = false
 name = "chematic-cip"
 version.workspace = true
 edition.workspace = true
@@ -35,3 +36,7 @@ criterion       = { version = "0.8", features = ["html_reports"] }
 [[bench]]
 name = "mancude_overhead"
 harness = false
+
+[[test]]
+name = "all"
+path = "tests/all.rs"

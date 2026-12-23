@@ -311,6 +311,5 @@ fn builder_stereo_without_recorded_frame_keeps_ordered_adjacency() {
     assert_eq!(canonical_smiles(&out), canonical_smiles(&m));
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;

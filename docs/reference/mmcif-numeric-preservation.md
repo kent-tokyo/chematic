@@ -93,7 +93,7 @@ then run:
 PYTHONPATH=/absolute/python-package-root python3 scripts/validation/check_mmcif_numeric_preservation.py \
   --wasm-module /absolute/pkg-node/chematic_wasm.js --output /tmp/mmcif-numeric.json
 python3 -m unittest scripts.tests.test_mmcif_numeric_observer -q
-cargo test -p chematic-mol --test mmcif_numeric_preservation
+cargo test -p chematic-mol --test all mmcif_numeric_preservation::
 ```
 
 Full fixtures, before/after outputs and identities are in the

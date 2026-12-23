@@ -104,8 +104,7 @@ clang++ -std=c++17 \
 python scripts/validation/validate_pdbqt_checked.py \
   --wasm-module /path/to/node/chematic_wasm.js \
   --openbabel-probe /tmp/pdbqt-read-probe
-cargo test -p chematic-mol --test pdbqt_checked_contract \
-  --test public_api_compat_v1_1_3 --offline
+cargo test -p chematic-mol --test all --offline -- pdbqt_checked_contract:: public_api_compat_v1_1_3::
 python -m pytest crates/chematic-py/tests/test_pdbqt_checked.py -q
 node crates/chematic-wasm/tests/pdbqt_checked.test.mjs /path/to/node/chematic_wasm.js
 ```

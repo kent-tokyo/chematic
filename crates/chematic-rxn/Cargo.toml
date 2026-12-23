@@ -1,4 +1,5 @@
 [package]
+autotests = false
 name = "chematic-rxn"
 version.workspace = true
 edition.workspace = true
@@ -40,3 +41,12 @@ criterion = { version = "0.8", features = ["html_reports"] }
 [[bench]]
 name = "reaction_match_context"
 harness = false
+
+[[test]]
+name = "all"
+path = "tests/all.rs"
+
+# Asserts process-wide state, so it runs in its own process.
+[[test]]
+name = "prepared_cache"
+path = "tests/prepared_cache.rs"

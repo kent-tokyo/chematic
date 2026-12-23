@@ -112,7 +112,8 @@ normalized permutation-case hash in
 `validation/results/openbabel-mmcif-residues-2026-10-14.json`.
 
 ```sh
-cargo test -p chematic-mol --lib --test mmcif_residue_contract --test mmcif_pqr_integration --offline
+cargo test -p chematic-mol --lib --offline
+cargo test -p chematic-mol --test all --offline -- mmcif_residue_contract:: mmcif_pqr_integration::
 python -m pytest crates/chematic-py/tests/test_mmcif_residues.py crates/chematic-py/tests/test_new_formats.py crates/chematic-py/tests/test_input_errors.py
 python scripts/validation/validate_mmcif_residues.py
 ```

@@ -361,6 +361,5 @@ fn writer_handles_structure_newlines_and_rejects_reserved_continuations() {
     assert!(output.contains(&format!("$DATUM {}", "x".repeat(256))));
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;

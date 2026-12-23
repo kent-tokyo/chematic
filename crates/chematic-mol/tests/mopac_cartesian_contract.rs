@@ -200,6 +200,5 @@ fn writer_validates_current_data_instead_of_replaying_source() {
     assert!(diagnostic(write_mopac_cartesian(&g)).is_err());
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;

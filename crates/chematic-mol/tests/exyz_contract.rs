@@ -173,6 +173,5 @@ fn mutable_invalid_geometry_cannot_be_written() {
     }
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;

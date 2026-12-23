@@ -275,6 +275,5 @@ fn graph_limits_are_checked_before_perception() {
     );
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;

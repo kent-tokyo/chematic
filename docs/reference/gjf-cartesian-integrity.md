@@ -167,7 +167,7 @@ python3 scripts/validation/validate_gjf_cartesian.py --obabel /path/to/obabel
 python3 scripts/validation/validate_gjf_write.py --obabel /path/to/obabel
 python3 scripts/validation/validate_gjf_source.py --python-root /path/to/package
 python3 scripts/validation/validate_gjf_document.py --python-root /path/to/package
-cargo test -p chematic-mol --test gjf_cartesian_write
+cargo test -p chematic-mol --test all gjf_cartesian_write::
 ```
 
 Open Babel 3.2.1 advertises GJF as write-only and its local reader rejects GJF

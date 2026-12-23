@@ -17,7 +17,7 @@
 //! this milestone exists to make real, over the same 98-case scope M3B-0 established
 //! (`common::in_mancude_scope`).
 
-mod common;
+use crate::common;
 
 use chematic_cip::digraph_diff::renumber_molecule;
 use chematic_cip::{

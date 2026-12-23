@@ -104,8 +104,8 @@ checkout, then run:
 PYTHONPATH=/absolute/python-package-root python3 scripts/validation/check_cml_lexical_meaning.py \
   --wasm-module /absolute/pkg-node/chematic_wasm.js --output /tmp/cml-lexical.json
 python3 -m unittest scripts.tests.test_cml_lexical_meaning -q
-cargo test -p chematic-mol --test cml_lexical_meaning
-cargo test -p chematic-cli --test cml_lexical_meaning
+cargo test -p chematic-mol --test all cml_lexical_meaning::
+cargo test -p chematic-cli --test all cml_lexical_meaning::
 ```
 
 The comparison requires local RDKit and Open Babel. Observer negative controls

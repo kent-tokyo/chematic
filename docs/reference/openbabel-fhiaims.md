@@ -159,7 +159,8 @@ fixture is in `validation/openbabel_issues/fhiaims/contract-fixtures.json`.
 
 ```sh
 python scripts/validation/validate_fhiaims.py --obabel /path/to/obabel
-cargo test -p chematic-mol --lib --test fhiaims_contract --test exyz_contract
+cargo test -p chematic-mol --lib
+cargo test -p chematic-mol --test all -- fhiaims_contract:: exyz_contract::
 ```
 
 The Python gate requires the built candidate extension, ASE 3.27.0 and NumPy

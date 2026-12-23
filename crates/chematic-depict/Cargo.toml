@@ -1,4 +1,5 @@
 [package]
+autotests = false
 name = "chematic-depict"
 version.workspace = true
 edition.workspace = true
@@ -36,3 +37,7 @@ harumi = { version = "1.23.8", default-features = false, features = ["svg"], opt
 
 [dev-dependencies]
 lopdf = { version = "0.48", default-features = false }
+
+[[test]]
+name = "all"
+path = "tests/all.rs"

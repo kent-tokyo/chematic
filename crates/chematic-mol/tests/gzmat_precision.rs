@@ -290,6 +290,5 @@ fn large_atom_count_is_rejected_before_other_shapes() {
     );
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;

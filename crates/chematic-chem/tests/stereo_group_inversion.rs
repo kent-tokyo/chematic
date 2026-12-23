@@ -230,6 +230,5 @@ fn legacy_duplicate_atom_membership_is_preserved_and_flipped_once() {
     );
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;

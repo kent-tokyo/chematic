@@ -1,4 +1,5 @@
 [package]
+autotests = false
 name = "chematic-chem"
 version.workspace = true
 edition.workspace = true
@@ -47,3 +48,7 @@ serde_json = "1.0"
 [[bench]]
 name = "descriptor_bench"
 harness = false
+
+[[test]]
+name = "all"
+path = "tests/all.rs"

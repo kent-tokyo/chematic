@@ -2,7 +2,7 @@
 #[ignore = "slow real-budget VF2 calibration (~200ms release / ~3-5s debug \
             in isolation, but a real-budget VF2 search is a poor fit for \
             the default suite under concurrent CI load) -- run explicitly \
-            with `cargo test -p chematic-chem --test drug_score_pathological -- --ignored \
+            with `cargo test -p chematic-chem --test all drug_score_pathological:: -- --ignored \
             drug_score_pathological_macrocycle_does_not_hang`. The \
             underlying budget-exhaustion-folds-to-flagged mechanism this \
             test exercises has a fast, deterministic default-suite test \

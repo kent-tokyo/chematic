@@ -111,8 +111,10 @@ canonicalization also drops its bond member. Those behaviors are diagnostics,
 not the membership oracle for this implementation.
 
 ```sh
-cargo test -p chematic-core --lib --test checked_stereo_groups --offline --quiet
-cargo test -p chematic-mol --lib --test v3000_semantic_interop --offline --quiet
+cargo test -p chematic-core --lib --offline --quiet
+cargo test -p chematic-core --test all --offline --quiet checked_stereo_groups::
+cargo test -p chematic-mol --lib --offline --quiet
+cargo test -p chematic-mol --test all --offline --quiet v3000_semantic_interop::
 python -m pytest crates/chematic-py/tests/test_stereo_groups.py \
   crates/chematic-py/tests/test_pickle.py \
   crates/chematic-py/tests/test_stereo_candidate_budget.py -q

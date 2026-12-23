@@ -1,0 +1,11 @@
+//! All chematic-iupac integration tests in one binary, so the crate and its
+//! dependencies are linked once instead of once per file.
+
+#[path = "benzoyloxy_contract.rs"]
+mod benzoyloxy_contract;
+#[path = "error_message_contract.rs"]
+mod error_message_contract;
+#[path = "generated_sweep.rs"]
+mod generated_sweep;
+#[path = "public_api_stress.rs"]
+mod public_api_stress;

@@ -266,6 +266,5 @@ fn ordinary_native_graph_results_match_existing_api() {
     }
 }
 
-#[path = "support/upstream_diagnostics.rs"]
-mod upstream_diagnostics;
+use crate::upstream_diagnostics;
 use upstream_diagnostics::diagnostic;
