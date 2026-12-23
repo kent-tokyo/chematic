@@ -1188,51 +1188,10 @@ fn eval_bond_primitive(
     forward: bool,
     ctx: &EvalCtx<'_>,
 ) -> bool {
-    match p {
-        BondPrimitive::Single => {
-            matches!(
-                order,
-                BondOrder::Single
-                    | BondOrder::Up
-                    | BondOrder::Down
-                    | BondOrder::QuerySingleOrDouble
-                    | BondOrder::QuerySingleOrAromatic
-            )
-        }
-        BondPrimitive::Double => matches!(
-            order,
-            BondOrder::Double | BondOrder::QuerySingleOrDouble | BondOrder::QueryDoubleOrAromatic
-        ),
-        BondPrimitive::Triple => matches!(order, BondOrder::Triple),
-        BondPrimitive::Quadruple => matches!(order, BondOrder::Quadruple),
-        BondPrimitive::Aromatic => matches!(
-            order,
-            BondOrder::Aromatic
-                | BondOrder::QuerySingleOrAromatic
-                | BondOrder::QueryDoubleOrAromatic
-        ),
-        BondPrimitive::Any => true,
-        // Dative bonds are excluded from the ring model, even when both
-        // endpoints happen to lie in another ring of that model.
-        BondPrimitive::Ring => order != BondOrder::Dative && ctx.bond_atoms_share_ring(bond),
-        // `/` and `\\` match a single or aromatic bond without constraining
-        // cis/trans, as in RDKit (which ignores bond stereo when matching):
-        // `C/C` matches ethane, and the answer for `F/C=C/F` does not depend
-        // on how the target was written.
-        BondPrimitive::Up | BondPrimitive::Down => matches!(
-            order,
-            BondOrder::Single
-                | BondOrder::Up
-                | BondOrder::Down
-                | BondOrder::Aromatic
-                | BondOrder::QuerySingleOrDouble
-                | BondOrder::QuerySingleOrAromatic
-        ),
-        // Dative bond: the target's donor (its `atom1`) is the image of the
-        // query bond's atom1 for `->`, of its atom2 for `<-`.
-        BondPrimitive::DativeForward => order == BondOrder::Dative && forward,
-        BondPrimitive::DativeBackward => order == BondOrder::Dative && !forward,
-    }
+    // `@`: dative bonds are excluded from the ring model, even when both
+    // endpoints happen to lie in another ring of that model.
+    crate::match_vf2::eval_bond_order_primitive(p, order, forward)
+        .unwrap_or_else(|| order != BondOrder::Dative && ctx.bond_atoms_share_ring(bond))
 }
 
 #[cfg(test)]

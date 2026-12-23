@@ -496,6 +496,20 @@ pub(crate) fn render_svg_with_bond_colors(
 
     // Highlight atom circles (beneath bonds).
     // Union of highlight_atoms and atom_color_map keys; per-atom color overrides highlight_color.
+    write_atom_highlights(mol, layout, opts, &mut svg);
+
+    write_colored_bond_underlays(mol, layout, bond_colors, &mut svg);
+    write_bonds_highlighted(mol, layout, opts, ctx.bond_color, &mut svg);
+
+    write_atom_labels_ctx(mol, layout, &ctx, &mut svg);
+
+    svg.push_str("</svg>");
+    svg
+}
+
+/// Highlight circles for the union of `highlight_atoms` and `atom_color_map`
+/// keys, in atom order; a per-atom color overrides `highlight_color`.
+fn write_atom_highlights(mol: &Molecule, layout: &Layout, opts: &RenderOptions, svg: &mut String) {
     let atom_count = mol.atom_count();
     let default_hc = escape_xml(&opts.highlight_color);
     let mut atom_circles: Vec<(AtomIdx, String)> = Vec::new();
@@ -528,14 +542,6 @@ pub(crate) fn render_svg_with_bond_colors(
             color
         ));
     }
-
-    write_colored_bond_underlays(mol, layout, bond_colors, &mut svg);
-    write_bonds_highlighted(mol, layout, opts, ctx.bond_color, &mut svg);
-
-    write_atom_labels_ctx(mol, layout, &ctx, &mut svg);
-
-    svg.push_str("</svg>");
-    svg
 }
 
 /// Highlight underlays for bonds with their own color.
@@ -601,38 +607,7 @@ pub fn render_svg_with_metadata(
     ));
 
     // Rest of rendering is identical to render_svg_opts
-    let atom_count = mol.atom_count();
-    let default_hc = escape_xml(&opts.highlight_color);
-    let mut atom_circles: Vec<(AtomIdx, String)> = Vec::new();
-    for idx in &opts.highlight_atoms {
-        if idx.0 as usize >= atom_count {
-            continue;
-        }
-        let color = opts
-            .atom_color_map
-            .get(idx)
-            .map(|c| escape_xml(c))
-            .unwrap_or_else(|| default_hc.clone());
-        atom_circles.push((*idx, color));
-    }
-    for (idx, color) in &opts.atom_color_map {
-        if idx.0 as usize >= atom_count {
-            continue;
-        }
-        if !opts.highlight_atoms.contains(idx) {
-            atom_circles.push((*idx, escape_xml(color)));
-        }
-    }
-    atom_circles.sort_unstable_by_key(|(idx, _)| *idx);
-    for (idx, color) in &atom_circles {
-        let p = layout.get(*idx);
-        svg.push_str(&format!(
-            "  <circle cx=\"{:.2}\" cy=\"{:.2}\" r=\"16\" fill=\"{}\" opacity=\"0.5\"/>\n",
-            F2(p.x),
-            F2(p.y),
-            color
-        ));
-    }
+    write_atom_highlights(mol, layout, opts, &mut svg);
 
     write_bonds_highlighted(mol, layout, opts, ctx.bond_color, &mut svg);
 

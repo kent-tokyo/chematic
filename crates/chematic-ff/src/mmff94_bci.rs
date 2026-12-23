@@ -19,10 +19,15 @@ use chematic_core::Molecule;
 /// Negative = `to` becomes more negative (gains electron density).
 /// Antisymmetric: bci(a, b) + bci(b, a) = 0.
 pub fn bci(from: MMFF94Type, to: MMFF94Type) -> f64 {
+    // A pair absent in both directions yields `-0.0`.
+    bci_table(from, to).unwrap_or_else(|| -bci_table(to, from).unwrap_or(0.0))
+}
+
+/// Tabulated `(from, to)` → charge increment on `to`, one direction per pair.
+/// Values calibrated to MMFF94s parameters (Halgren 1996 Table III).
+fn bci_table(from: MMFF94Type, to: MMFF94Type) -> Option<f64> {
     use MMFF94Type::*;
-    // Flat lookup table: (from, to) → charge increment on `to`.
-    // Values calibrated to MMFF94s parameters (Halgren 1996 Table III).
-    match (from, to) {
+    Some(match (from, to) {
         // ------------------------------------------------------------------
         // C(sp3) — X bonds
         // ------------------------------------------------------------------
@@ -89,55 +94,8 @@ pub fn bci(from: MMFF94Type, to: MMFF94Type) -> f64 {
         // S — H bonds
         // ------------------------------------------------------------------
         (S_Thiol, H_Sulfur) => 0.1000, // H loses to S in thiol
-
-        // ------------------------------------------------------------------
-        // Antisymmetric reversal for all defined pairs
-        // ------------------------------------------------------------------
-        (a, b) => -bci_lookup(b, a), // look up the reverse and negate
-    }
-}
-
-/// Inner lookup (non-recursive) for the antisymmetric reversal.
-fn bci_lookup(from: MMFF94Type, to: MMFF94Type) -> f64 {
-    use MMFF94Type::*;
-    match (from, to) {
-        (C_sp3, O_Alcohol) => -0.2959,
-        (C_sp3, O_Ether) => -0.2488,
-        (C_sp3, O_Phenol) => -0.2959,
-        (C_sp3, N_sp3_Amine) => -0.2088,
-        (C_sp3, S_Thiol) => -0.1278,
-        (C_sp3, S_Thioether) => -0.1148,
-        (C_sp3, H_Carbon) => 0.0240,
-        (C_sp3, C_sp3) => 0.0,
-        (C_sp3, C_sp2_Alkene) => -0.0500,
-        (C_sp3, C_Aromatic) => -0.0380,
-        (C_sp3, F) => -0.4578,
-        (C_sp3, Cl) => -0.2523,
-        (C_sp3, Br) => -0.1754,
-        (C_sp3, I) => -0.0906,
-        (C_sp2_Alkene, C_sp2_Alkene) => 0.0,
-        (C_sp2_Alkene, H_Carbon) => 0.0380,
-        (C_sp2_Alkene, C_sp3) => 0.0500,
-        (C_Aromatic, H_Aromatic) => 0.0780,
-        (C_Aromatic, C_Aromatic) => 0.0,
-        (C_Aromatic, N_Aromatic_6ring | N_Aromatic_Pyridine) => -0.1500,
-        (C_Carbonyl, O_Carbonyl) => -0.4500,
-        (C_Carbonyl, C_sp3) => 0.1000,
-        (C_Carbonyl, H_Carbon) => 0.0500,
-        (C_Carboxylic, O_Carbonyl) => -0.4400,
-        (C_Carboxylic, O_Carboxylic) => -0.3600,
-        (C_Ester, O_Carbonyl) => -0.4300,
-        (C_Ester, O_Ester) => -0.3200,
-        (C_Amide, O_Amide) => -0.4200,
-        (C_Amide, N_Amide) => -0.2800,
-        (O_Alcohol, H_Oxygen) => 0.1806,
-        (O_Phenol, H_Oxygen) => 0.2106,
-        (O_Carboxylic, H_Oxygen) => 0.2500,
-        (N_sp3_Amine, H_Nitrogen) => 0.1760,
-        (N_Amide, H_Nitrogen) => 0.1900,
-        (S_Thiol, H_Sulfur) => 0.1000,
-        _ => 0.0,
-    }
+        _ => return None,
+    })
 }
 
 /// Formal charge for each MMFF94 atom type (the starting point for BCI calculation).

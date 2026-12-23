@@ -79,10 +79,6 @@
       "decisions": 28,
       "lines": 147
     },
-    "crates/chematic-rxn/src/reaction.rs::expand_atomic_number_primitives_normalized#1": {
-      "decisions": 58,
-      "lines": 303
-    },
     "crates/chematic-smiles/src/parser.rs::parse_chain#1": {
       "decisions": 27,
       "lines": 177

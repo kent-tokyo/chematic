@@ -21,6 +21,9 @@ use chematic_perception::find_sssr;
 
 use crate::query::{AtomPrimitive, AtomQuery, BondPrimitive, BondQuery, QueryMolecule};
 
+mod bond_primitive;
+pub(crate) use bond_primitive::eval_bond_order_primitive;
+
 pub(crate) use crate::match_chirality::mapped_chirality_primitive_with_map;
 
 // ---------------------------------------------------------------------------
@@ -1433,59 +1436,17 @@ fn eval_bond_primitive(
     forward: bool,
     ctx: &EvalCtx<'_>,
 ) -> bool {
-    match p {
-        BondPrimitive::Single => {
-            matches!(
-                order,
-                BondOrder::Single
-                    | BondOrder::Up
-                    | BondOrder::Down
-                    | BondOrder::QuerySingleOrDouble
-                    | BondOrder::QuerySingleOrAromatic
-            )
-        }
-        BondPrimitive::Double => matches!(
-            order,
-            BondOrder::Double | BondOrder::QuerySingleOrDouble | BondOrder::QueryDoubleOrAromatic
-        ),
-        BondPrimitive::Triple => matches!(order, BondOrder::Triple),
-        BondPrimitive::Quadruple => matches!(order, BondOrder::Quadruple),
-        BondPrimitive::Aromatic => matches!(
-            order,
-            BondOrder::Aromatic
-                | BondOrder::QuerySingleOrAromatic
-                | BondOrder::QueryDoubleOrAromatic
-        ),
-        BondPrimitive::Any => true,
-        BondPrimitive::Ring => {
-            // A bond is a "ring bond" if both its endpoints share at least one
-            // common ring. A dative bond never is: ring perception skips it
-            // (as RDKit's does), even when both ends lie on other rings.
-            order != BondOrder::Dative
-                && ctx
-                    .rings()
-                    .rings()
-                    .iter()
-                    .any(|ring| ring.contains(&a) && ring.contains(&b))
-        }
-        // `/` and `\\` match a single or aromatic bond without constraining
-        // cis/trans, as in RDKit (which ignores bond stereo when matching):
-        // `C/C` matches ethane, and the answer for `F/C=C/F` does not depend
-        // on how the target was written.
-        BondPrimitive::Up | BondPrimitive::Down => matches!(
-            order,
-            BondOrder::Single
-                | BondOrder::Up
-                | BondOrder::Down
-                | BondOrder::Aromatic
-                | BondOrder::QuerySingleOrDouble
-                | BondOrder::QuerySingleOrAromatic
-        ),
-        // Dative bond: the target's donor (its `atom1`) is the image of the
-        // query bond's atom1 for `->`, of its atom2 for `<-`.
-        BondPrimitive::DativeForward => order == BondOrder::Dative && forward,
-        BondPrimitive::DativeBackward => order == BondOrder::Dative && !forward,
-    }
+    eval_bond_order_primitive(p, order, forward).unwrap_or_else(|| {
+        // `@`: a bond is a "ring bond" if both its endpoints share at least one
+        // common ring. A dative bond never is: ring perception skips it
+        // (as RDKit's does), even when both ends lie on other rings.
+        order != BondOrder::Dative
+            && ctx
+                .rings()
+                .rings()
+                .iter()
+                .any(|ring| ring.contains(&a) && ring.contains(&b))
+    })
 }
 
 // ---------------------------------------------------------------------------

@@ -463,12 +463,331 @@ fn product_atom_spec(atom: &str, rdkit_reading: bool) -> Result<String, RxnError
         .ok_or_else(unsupported)
 }
 
+/// One `[#n…]` bracket atom split into its parts.
+struct NumberPrimitive<'a> {
+    number_text: &'a str,
+    hydrogen_count: Option<u8>,
+    charge: Option<i8>,
+    /// `:n`, or empty.
+    map_suffix: &'a str,
+    /// Nothing besides an H count, a charge and a map.
+    simple_suffix: bool,
+}
+
+/// Read the text inside the brackets; `inner` starts with `#`.
+fn scan_number_primitive(inner: &str) -> NumberPrimitive<'_> {
+    let number_end = inner[1..]
+        .bytes()
+        .position(|b| !b.is_ascii_digit())
+        .map(|p| p + 1)
+        .unwrap_or(inner.len());
+    let number_text = &inner[1..number_end];
+    let suffix = &inner[number_end..];
+    // Suffix: optional H count (`H`, `H2`) and charge (`+`, `++`, `-2`),
+    // each optionally `;`-separated, then an optional `:map`.
+    let (body, map_suffix) = match suffix.rfind(':') {
+        Some(p) if p + 1 < suffix.len() && suffix[p + 1..].bytes().all(|b| b.is_ascii_digit()) => {
+            (&suffix[..p], &suffix[p..])
+        }
+        _ => (suffix, ""),
+    };
+    let mut hydrogen_count: Option<u8> = None;
+    let mut charge: Option<i8> = None;
+    let mut simple_suffix = true;
+    let mut rest = body.as_bytes();
+    while !rest.is_empty() {
+        if rest[0] == b';' {
+            rest = &rest[1..];
+            continue;
+        }
+        match rest[0] {
+            b'H' if hydrogen_count.is_none() => {
+                let digit = rest.get(1).filter(|b| b.is_ascii_digit());
+                hydrogen_count = Some(digit.map_or(1, |d| d - b'0'));
+                rest = &rest[1 + usize::from(digit.is_some())..];
+            }
+            sign @ (b'+' | b'-') if charge.is_none() => {
+                let mut n: i8 = 1;
+                let mut used = 1;
+                if let Some(d) = rest.get(1).filter(|b| b.is_ascii_digit()) {
+                    n = (d - b'0') as i8;
+                    used = 2;
+                } else {
+                    while rest.get(used) == Some(&sign) && n < 9 {
+                        n += 1;
+                        used += 1;
+                    }
+                }
+                charge = Some(if sign == b'+' { n } else { -n });
+                rest = &rest[used..];
+            }
+            _ => {
+                simple_suffix = false;
+                break;
+            }
+        }
+    }
+    NumberPrimitive {
+        number_text,
+        hydrogen_count,
+        charge,
+        map_suffix,
+        simple_suffix,
+    }
+}
+
+/// Where a slot sits, for choosing its alternatives.
+#[derive(Clone, Copy)]
+struct SlotContext<'a> {
+    on_product_side: bool,
+    map: Option<&'a str>,
+    reactant_text: &'a str,
+    single_variant: bool,
+    /// No H count and no charge.
+    bare: bool,
+}
+
+/// How one `[#n…]` atom can be written out.
+#[derive(Clone)]
+struct Spellings {
+    symbol: &'static str,
+    aliphatic: String,
+    aromatic: String,
+    can_be_aromatic: bool,
+}
+
+fn spell_number_primitive(
+    primitive: &str,
+    parts: &NumberPrimitive<'_>,
+) -> Result<Spellings, RxnError> {
+    let NumberPrimitive {
+        number_text,
+        hydrogen_count,
+        charge,
+        map_suffix,
+        ..
+    } = *parts;
+    let atomic_number = number_text.parse::<u8>().ok();
+    let Some(atomic_number) = atomic_number.filter(|n| (1..=118).contains(n)) else {
+        return Err(RxnError::UnsupportedAtomicNumberPrimitive {
+            primitive: primitive.to_string(),
+        });
+    };
+    let Some(element) = chematic_core::Element::from_atomic_number(atomic_number) else {
+        return Err(RxnError::UnsupportedAtomicNumberPrimitive {
+            primitive: primitive.to_string(),
+        });
+    };
+    let symbol = element.symbol();
+    let mut hydrogen = match hydrogen_count {
+        None => String::new(),
+        Some(1) => "H".to_string(),
+        Some(n) => format!("H{n}"),
+    };
+    match charge {
+        Some(0) => hydrogen.push_str("+0"),
+        Some(1) => hydrogen.push('+'),
+        Some(-1) => hydrogen.push('-'),
+        Some(c) if c > 0 => hydrogen.push_str(&format!("+{c}")),
+        Some(c) => hydrogen.push_str(&format!("-{}", -i16::from(c))),
+        None => {}
+    }
+    let can_be_aromatic = matches!(atomic_number, 5 | 6 | 7 | 8 | 15 | 16);
+    let aliphatic = format!("[{symbol}{hydrogen}{map_suffix}]");
+    let aromatic = format!(
+        "[{}{}{}]",
+        symbol.to_ascii_lowercase(),
+        hydrogen,
+        map_suffix
+    );
+    Ok(Spellings {
+        symbol,
+        aliphatic,
+        aromatic,
+        can_be_aromatic,
+    })
+}
+
+/// Aromaticity spelled for a mapped reactant-side bracket atom (`[n:1]` →
+/// aromatic, `[N:1]` → aliphatic); `None` when the map is absent or the
+/// atom is itself an atomic-number primitive.
+fn reactant_case(reactant_text: &str, map: &str) -> Option<bool> {
+    let mut rest = reactant_text;
+    while let Some(open) = rest.find('[') {
+        let Some(close_rel) = rest[open + 1..].find(']') else {
+            break;
+        };
+        let inner = &rest[open + 1..open + 1 + close_rel];
+        rest = &rest[open + 1 + close_rel + 1..];
+        // Atom maps compare as numbers (`:01` is map 1).
+        if inner.rsplit_once(':').map(|(_, m)| map_number(m)) != Some(map_number(map)) {
+            continue;
+        }
+        let body = inner.trim_start_matches(|c: char| c.is_ascii_digit());
+        match body.bytes().next() {
+            Some(b'#') => return None,
+            Some(c) if c.is_ascii_lowercase() => return Some(true),
+            Some(c) if c.is_ascii_uppercase() => return Some(false),
+            _ => return None,
+        }
+    }
+    None
+}
+
+/// A text segment or an expansion slot. A slot holds its alternatives and the
+/// index of the choice group it belongs to (mapped primitives with the same
+/// map share a group).
+enum Piece {
+    Text(String),
+    Slot {
+        options: Vec<String>,
+        group: usize,
+        /// The primitive as written, for a reactant-side slot.
+        reactant_text: Option<String>,
+    },
+}
+
+/// The reaction text cut into literal segments and expansion slots.
+#[derive(Default)]
+struct Expansion {
+    pieces: Vec<Piece>,
+    /// Option count per group.
+    groups: Vec<usize>,
+    group_of_map: std::collections::HashMap<String, usize>,
+    text: String,
+}
+
+impl Expansion {
+    fn push_slot(&mut self, options: Vec<String>, group: usize, reactant_text: Option<String>) {
+        if !self.text.is_empty() {
+            self.pieces
+                .push(Piece::Text(std::mem::take(&mut self.text)));
+        }
+        self.pieces.push(Piece::Slot {
+            options,
+            group,
+            reactant_text,
+        });
+    }
+
+    /// The alternatives to write for one `[#n…]` atom.
+    fn slot_options(&self, spellings: &Spellings, context: &SlotContext<'_>) -> Vec<String> {
+        const ORGANIC_SUBSET: [&str; 10] = ["B", "C", "N", "O", "P", "S", "F", "Cl", "Br", "I"];
+        let Spellings {
+            symbol,
+            aliphatic,
+            aromatic,
+            can_be_aromatic,
+        } = spellings.clone();
+        let SlotContext {
+            on_product_side,
+            map,
+            reactant_text,
+            single_variant,
+            bare,
+        } = *context;
+        if !on_product_side {
+            if can_be_aromatic {
+                vec![aliphatic, aromatic]
+            } else {
+                vec![aliphatic]
+            }
+        } else if let Some(map) = map {
+            if self.group_of_map.contains_key(map) {
+                // Shares the reactant-side choice (same option order).
+                if can_be_aromatic {
+                    vec![aliphatic, aromatic]
+                } else {
+                    vec![aliphatic]
+                }
+            } else {
+                // RDKit's product atom takes the template's (aliphatic)
+                // aromaticity even when the reactant spells `[c:1]`; only
+                // the native expansion pairs them (#679).
+                match reactant_case(reactant_text, map) {
+                    Some(true) if can_be_aromatic && !single_variant => vec![aromatic],
+                    _ => vec![aliphatic],
+                }
+            }
+        } else if bare && ORGANIC_SUBSET.contains(&symbol) {
+            vec![symbol.to_string()]
+        } else {
+            vec![aliphatic]
+        }
+    }
+
+    /// Mapped atoms share their map's choice group; any other slot gets its own.
+    fn group_for(&mut self, map: Option<&str>, on_product_side: bool, size: usize) -> usize {
+        match map {
+            Some(map) if !on_product_side || self.group_of_map.contains_key(map) => {
+                match self.group_of_map.get(map) {
+                    Some(&group) => group,
+                    None => {
+                        let group = self.new_group(size);
+                        self.group_of_map.insert(map.to_string(), group);
+                        group
+                    }
+                }
+            }
+            _ => self.new_group(size),
+        }
+    }
+
+    fn new_group(&mut self, size: usize) -> usize {
+        self.groups.push(size);
+        self.groups.len() - 1
+    }
+
+    /// The single variant: reactant primitives as written, first option elsewhere.
+    fn written_variant(&self, capacity: usize) -> String {
+        let mut out = String::with_capacity(capacity);
+        for piece in &self.pieces {
+            match piece {
+                Piece::Text(t) => out.push_str(t),
+                Piece::Slot {
+                    reactant_text: Some(written),
+                    ..
+                } => out.push_str(written),
+                Piece::Slot { options, .. } => out.push_str(&options[0]),
+            }
+        }
+        out
+    }
+
+    /// Every choice vector in lexicographic order (first group slowest).
+    fn variants(&self, total: usize, capacity: usize) -> Vec<String> {
+        let mut choice = vec![0usize; self.groups.len()];
+        let mut variants = Vec::with_capacity(total);
+        loop {
+            let mut out = String::with_capacity(capacity);
+            for piece in &self.pieces {
+                match piece {
+                    Piece::Text(t) => out.push_str(t),
+                    Piece::Slot { options, group, .. } => out.push_str(&options[choice[*group]]),
+                }
+            }
+            variants.push(out);
+            let mut k = self.groups.len();
+            loop {
+                if k == 0 {
+                    return variants;
+                }
+                k -= 1;
+                choice[k] += 1;
+                if choice[k] < self.groups[k] {
+                    break;
+                }
+                choice[k] = 0;
+            }
+        }
+    }
+}
+
 fn expand_atomic_number_primitives_normalized(
     s: &str,
     single_variant: bool,
 ) -> Result<Vec<String>, RxnError> {
     const MAX_VARIANTS: usize = 256;
-    const ORGANIC_SUBSET: [&str; 10] = ["B", "C", "N", "O", "P", "S", "F", "Cl", "Br", "I"];
 
     // Split into `>`-separated parts outside brackets; the last part is the
     // product side when there is at least one `>`.
@@ -483,130 +802,36 @@ fn expand_atomic_number_primitives_normalized(
         ""
     };
 
-    // Aromaticity spelled for a mapped reactant-side bracket atom (`[n:1]` →
-    // aromatic, `[N:1]` → aliphatic); `None` when the map is absent or the
-    // atom is itself an atomic-number primitive.
-    let reactant_case = |map: &str| -> Option<bool> {
-        let mut rest = reactant_text;
-        while let Some(open) = rest.find('[') {
-            let Some(close_rel) = rest[open + 1..].find(']') else {
-                break;
-            };
-            let inner = &rest[open + 1..open + 1 + close_rel];
-            rest = &rest[open + 1 + close_rel + 1..];
-            // Atom maps compare as numbers (`:01` is map 1).
-            if inner.rsplit_once(':').map(|(_, m)| map_number(m)) != Some(map_number(map)) {
-                continue;
-            }
-            let body = inner.trim_start_matches(|c: char| c.is_ascii_digit());
-            match body.bytes().next() {
-                Some(b'#') => return None,
-                Some(c) if c.is_ascii_lowercase() => return Some(true),
-                Some(c) if c.is_ascii_uppercase() => return Some(false),
-                _ => return None,
-            }
-        }
-        None
-    };
-
-    // Text segments and expansion slots, in order. A slot holds its
-    // alternatives and the index of the choice group it belongs to (mapped
-    // primitives with the same map share a group).
-    enum Piece {
-        Text(String),
-        Slot {
-            options: Vec<String>,
-            group: usize,
-            /// The primitive as written, for a reactant-side slot.
-            reactant_text: Option<String>,
-        },
-    }
-    let mut pieces: Vec<Piece> = Vec::new();
-    let mut groups: Vec<usize> = Vec::new(); // option count per group
-    let mut group_of_map: std::collections::HashMap<String, usize> =
-        std::collections::HashMap::new();
-    let mut text = String::new();
+    let mut expansion = Expansion::default();
 
     let mut i = 0;
     while i < bytes.len() {
         if bytes[i] != b'[' {
             let next = s[i..].find('[').map_or(s.len(), |n| i + n);
-            text.push_str(&s[i..next]);
+            expansion.text.push_str(&s[i..next]);
             i = next;
             continue;
         }
         let start = i;
         let Some(end_rel) = s[i + 1..].find(']') else {
-            text.push_str(&s[i..]);
+            expansion.text.push_str(&s[i..]);
             break;
         };
         let end = i + 1 + end_rel;
         let primitive = &s[start..=end];
         let inner = &s[start + 1..end];
         if !inner.starts_with('#') {
-            text.push_str(primitive);
+            expansion.text.push_str(primitive);
             i = end + 1;
             continue;
         }
-        let number_end = inner[1..]
-            .bytes()
-            .position(|b| !b.is_ascii_digit())
-            .map(|p| p + 1)
-            .unwrap_or(inner.len());
-        let number_text = &inner[1..number_end];
-        let suffix = &inner[number_end..];
-        // Suffix: optional H count (`H`, `H2`) and charge (`+`, `++`, `-2`),
-        // each optionally `;`-separated, then an optional `:map`.
-        let (body, map_suffix) = match suffix.rfind(':') {
-            Some(p)
-                if p + 1 < suffix.len() && suffix[p + 1..].bytes().all(|b| b.is_ascii_digit()) =>
-            {
-                (&suffix[..p], &suffix[p..])
-            }
-            _ => (suffix, ""),
-        };
-        let mut hydrogen_count: Option<u8> = None;
-        let mut charge: Option<i8> = None;
-        let mut simple_suffix = true;
-        let mut rest = body.as_bytes();
-        while !rest.is_empty() {
-            if rest[0] == b';' {
-                rest = &rest[1..];
-                continue;
-            }
-            match rest[0] {
-                b'H' if hydrogen_count.is_none() => {
-                    let digit = rest.get(1).filter(|b| b.is_ascii_digit());
-                    hydrogen_count = Some(digit.map_or(1, |d| d - b'0'));
-                    rest = &rest[1 + usize::from(digit.is_some())..];
-                }
-                sign @ (b'+' | b'-') if charge.is_none() => {
-                    let mut n: i8 = 1;
-                    let mut used = 1;
-                    if let Some(d) = rest.get(1).filter(|b| b.is_ascii_digit()) {
-                        n = (d - b'0') as i8;
-                        used = 2;
-                    } else {
-                        while rest.get(used) == Some(&sign) && n < 9 {
-                            n += 1;
-                            used += 1;
-                        }
-                    }
-                    charge = Some(if sign == b'+' { n } else { -n });
-                    rest = &rest[used..];
-                }
-                _ => {
-                    simple_suffix = false;
-                    break;
-                }
-            }
-        }
+        let parts = scan_number_primitive(inner);
         let on_product_side = has_products && start >= product_start;
-        if number_text.is_empty() || !simple_suffix {
-            if !on_product_side && !number_text.is_empty() {
+        if parts.number_text.is_empty() || !parts.simple_suffix {
+            if !on_product_side && !parts.number_text.is_empty() {
                 // A compound reactant-side primitive (`[#6;X4:1]`) is a query
                 // the SMARTS parser handles; leave it for the template parser.
-                text.push_str(primitive);
+                expansion.text.push_str(primitive);
                 i = end + 1;
                 continue;
             }
@@ -614,105 +839,45 @@ fn expand_atomic_number_primitives_normalized(
                 primitive: primitive.to_string(),
             });
         }
-        let atomic_number = number_text.parse::<u8>().ok();
-        let Some(atomic_number) = atomic_number.filter(|n| (1..=118).contains(n)) else {
-            return Err(RxnError::UnsupportedAtomicNumberPrimitive {
-                primitive: primitive.to_string(),
-            });
-        };
-        let Some(element) = chematic_core::Element::from_atomic_number(atomic_number) else {
-            return Err(RxnError::UnsupportedAtomicNumberPrimitive {
-                primitive: primitive.to_string(),
-            });
-        };
-        let symbol = element.symbol();
-        let mut hydrogen = match hydrogen_count {
-            None => String::new(),
-            Some(1) => "H".to_string(),
-            Some(n) => format!("H{n}"),
-        };
-        match charge {
-            Some(0) => hydrogen.push_str("+0"),
-            Some(1) => hydrogen.push('+'),
-            Some(-1) => hydrogen.push('-'),
-            Some(c) if c > 0 => hydrogen.push_str(&format!("+{c}")),
-            Some(c) => hydrogen.push_str(&format!("-{}", -i16::from(c))),
-            None => {}
-        }
-        let can_be_aromatic = matches!(atomic_number, 5 | 6 | 7 | 8 | 15 | 16);
-        let aliphatic = format!("[{symbol}{hydrogen}{map_suffix}]");
-        let aromatic = format!(
-            "[{}{}{}]",
-            symbol.to_ascii_lowercase(),
-            hydrogen,
-            map_suffix
-        );
+        let spellings = spell_number_primitive(primitive, &parts)?;
+        let NumberPrimitive {
+            hydrogen_count,
+            charge,
+            map_suffix,
+            ..
+        } = parts;
         let map_key = map_suffix
             .strip_prefix(':')
             .map(|m| map_number(m).to_string());
         let map = map_key.as_deref();
 
-        let options: Vec<String> = if !on_product_side {
-            if can_be_aromatic {
-                vec![aliphatic, aromatic]
-            } else {
-                vec![aliphatic]
-            }
-        } else if let Some(map) = map {
-            if group_of_map.contains_key(map) {
-                // Shares the reactant-side choice (same option order).
-                if can_be_aromatic {
-                    vec![aliphatic, aromatic]
-                } else {
-                    vec![aliphatic]
-                }
-            } else {
-                // RDKit's product atom takes the template's (aliphatic)
-                // aromaticity even when the reactant spells `[c:1]`; only
-                // the native expansion pairs them (#679).
-                match reactant_case(map) {
-                    Some(true) if can_be_aromatic && !single_variant => vec![aromatic],
-                    _ => vec![aliphatic],
-                }
-            }
-        } else if hydrogen_count.is_none() && charge.is_none() && ORGANIC_SUBSET.contains(&symbol) {
-            vec![symbol.to_string()]
-        } else {
-            vec![aliphatic]
-        };
-
+        let options = expansion.slot_options(
+            &spellings,
+            &SlotContext {
+                on_product_side,
+                map,
+                reactant_text,
+                single_variant,
+                bare: hydrogen_count.is_none() && charge.is_none(),
+            },
+        );
         if options.len() == 1 {
-            text.push_str(&options[0]);
+            expansion.text.push_str(&options[0]);
             i = end + 1;
             continue;
         }
-        let group = match map {
-            Some(map) if !on_product_side || group_of_map.contains_key(map) => {
-                *group_of_map.entry(map.to_string()).or_insert_with(|| {
-                    groups.push(options.len());
-                    groups.len() - 1
-                })
-            }
-            _ => {
-                groups.push(options.len());
-                groups.len() - 1
-            }
-        };
-        if !text.is_empty() {
-            pieces.push(Piece::Text(std::mem::take(&mut text)));
-        }
-        pieces.push(Piece::Slot {
-            options,
-            group,
-            reactant_text: (!on_product_side).then(|| primitive.to_string()),
-        });
+        let group = expansion.group_for(map, on_product_side, options.len());
+        let written = (!on_product_side).then(|| primitive.to_string());
+        expansion.push_slot(options, group, written);
         i = end + 1;
     }
-    if !text.is_empty() {
-        pieces.push(Piece::Text(text));
+    if !expansion.text.is_empty() {
+        let text = std::mem::take(&mut expansion.text);
+        expansion.pieces.push(Piece::Text(text));
     }
 
-    let total: usize = groups
+    let total: usize = expansion
+        .groups
         .iter()
         .try_fold(1usize, |acc, &n| {
             let next = acc.saturating_mul(n);
@@ -726,45 +891,10 @@ fn expand_atomic_number_primitives_normalized(
         // carbon, and a mapped product atom keeps the matched atom's
         // aromaticity, so one variant with the reactant primitives as
         // written and aliphatic product spellings gives the same products.
-        let mut out = String::with_capacity(s.len());
-        for piece in &pieces {
-            match piece {
-                Piece::Text(t) => out.push_str(t),
-                Piece::Slot {
-                    reactant_text: Some(written),
-                    ..
-                } => out.push_str(written),
-                Piece::Slot { options, .. } => out.push_str(&options[0]),
-            }
-        }
-        return Ok(vec![out]);
+        return Ok(vec![expansion.written_variant(s.len())]);
     }
 
-    // Enumerate choice vectors in lexicographic order (first group slowest).
-    let mut choice = vec![0usize; groups.len()];
-    let mut variants = Vec::with_capacity(total);
-    loop {
-        let mut out = String::with_capacity(s.len());
-        for piece in &pieces {
-            match piece {
-                Piece::Text(t) => out.push_str(t),
-                Piece::Slot { options, group, .. } => out.push_str(&options[choice[*group]]),
-            }
-        }
-        variants.push(out);
-        let mut k = groups.len();
-        loop {
-            if k == 0 {
-                return Ok(variants);
-            }
-            k -= 1;
-            choice[k] += 1;
-            if choice[k] < groups[k] {
-                break;
-            }
-            choice[k] = 0;
-        }
-    }
+    Ok(expansion.variants(total, s.len()))
 }
 
 impl std::error::Error for RxnError {}
