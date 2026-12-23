@@ -153,7 +153,9 @@ impl<'a> CanonicalWriter<'a> {
             .map(|fact| (None, fact.ends.map(|end| end.atom)));
         for (double, endpoints) in direct.chain(cumulated) {
             let mut side_bonds = Vec::new();
+            let mut marked_ends = 0;
             for endpoint in endpoints {
+                let before = side_bonds.len();
                 for (_, nb_bidx) in self.mol.neighbors(endpoint) {
                     if Some(nb_bidx) == double {
                         continue;
@@ -169,6 +171,15 @@ impl<'a> CanonicalWriter<'a> {
                         side_bonds.push(nb_bidx);
                     }
                 }
+                marked_ends += usize::from(side_bonds.len() > before);
+            }
+            // Markers at one end only say nothing about this double bond:
+            // they belong to neighbouring alkenes, which flip independently.
+            if marked_ends < 2 {
+                for &b in &side_bonds {
+                    self.ez_group.entry(b).or_insert(b);
+                }
+                continue;
             }
             let Some(&first) = side_bonds.first() else {
                 continue;

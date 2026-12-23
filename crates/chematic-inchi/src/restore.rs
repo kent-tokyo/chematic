@@ -442,21 +442,49 @@ enum Move {
 /// divalent at sulfur. The last pass allows unpaired electrons, which InChI
 /// leaves where it disconnected a metal.
 pub(crate) fn restore(sk: &Skeleton) -> Option<Restored> {
-    [
-        (0, false),
-        (2, false),
-        (4, false),
-        (8, false),
-        (u32::MAX, false),
-        (0, true),
-        (u32::MAX, true),
-    ]
-    .into_iter()
-    .find_map(|(budget, radicals)| restore_pass(sk, budget, radicals))
-    .map(|mut r| {
-        separate_pentavalent_n(sk, &mut r);
-        r
-    })
+    let closed = [0, 2, 4, 8, u32::MAX]
+        .into_iter()
+        .find_map(|budget| restore_pass(sk, budget, false, &[]));
+    closed
+        .or_else(|| {
+            // A zwitterion: an onium atom whose counter-charge sits elsewhere
+            // in the component (betaine), so the total charge does not say so.
+            let onium = onium_sites(sk);
+            if onium.is_empty() {
+                return None;
+            }
+            [0, 2, 4, 8, u32::MAX]
+                .into_iter()
+                .find_map(|budget| restore_pass(sk, budget, false, &onium))
+        })
+        .or_else(|| {
+            [0, u32::MAX]
+                .into_iter()
+                .find_map(|budget| restore_pass(sk, budget, true, &[]))
+        })
+        .map(|mut r| {
+            separate_pentavalent_n(sk, &mut r);
+            r
+        })
+}
+
+/// Atoms whose skeleton bonds and fixed hydrogens already exceed the neutral
+/// valence by one in a way only a positive charge explains: four on N or P,
+/// three on O or S.
+fn onium_sites(sk: &Skeleton) -> Vec<usize> {
+    let mut valence = sk.hydrogens.clone();
+    for &(a, b) in &sk.bonds {
+        valence[a] += 1;
+        valence[b] += 1;
+    }
+    (0..sk.atomic_numbers.len())
+        .filter(|&a| {
+            matches!(
+                (sk.atomic_numbers[a], valence[a]),
+                (7 | 15, 4) | (8 | 16, 3)
+            ) && !sk.mobile.iter().any(|g| g.atoms.contains(&a))
+        })
+        .collect()
 }
 
 /// Rewrite neutral pentavalent nitrogen as RDKit's `MolFromInchi` cleanup
@@ -563,7 +591,12 @@ pub(crate) fn has_ring_onium_site(sk: &Skeleton) -> bool {
     })
 }
 
-fn restore_pass(sk: &Skeleton, excess_budget: u32, allow_radicals: bool) -> Option<Restored> {
+fn restore_pass(
+    sk: &Skeleton,
+    excess_budget: u32,
+    allow_radicals: bool,
+    onium: &[usize],
+) -> Option<Restored> {
     let n = sk.atomic_numbers.len();
     let mut adj = vec![Vec::new(); n];
     let mut valence: Vec<u32> = sk.hydrogens.clone();
@@ -574,15 +607,19 @@ fn restore_pass(sk: &Skeleton, excess_budget: u32, allow_radicals: bool) -> Opti
         valence[b] += 1;
     }
     let group_neg: i32 = sk.mobile.iter().map(|g| g.negative as i32).sum();
+    let mut charges = vec![0; n];
+    for &a in onium {
+        charges[a] = 1;
+    }
     let mut search = Search {
         sk,
         adj,
         orders: vec![1; sk.bonds.len()],
-        charges: vec![0; n],
+        charges,
         mobile_h: vec![0; n],
         group_h_left: sk.mobile.iter().map(|g| g.hydrogens).collect(),
         group_neg_left: sk.mobile.iter().map(|g| g.negative).collect(),
-        free_charge: sk.charge + group_neg,
+        free_charge: sk.charge + group_neg - onium.len() as i32,
         valence,
         radicals: vec![0; n],
         excess_budget,
