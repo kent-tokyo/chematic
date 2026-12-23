@@ -15,6 +15,31 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   optimization converged and bond lengths, atom overlaps and declared
   stereochemistry pass. Inputs with several fragments are refused.
 
+### Changed
+
+- **Changes InChI and InChIKeys** of molecules with a dative bond: the donor
+  keeps its hydrogens. `N->[Pt](<-N)(Cl)Cl` gave two NH2 groups and now
+  reads like the single-bond spelling.
+- **Changes pharmacophore features and fingerprints**: N and O are hydrogen
+  bond donors only when they carry a hydrogen (acetonitrile, trimethylamine
+  and aldehyde O no longer are), and thiol S with an implicit hydrogen now
+  is. Stored native pharmacophore fingerprints (2D and 3D) do not compare
+  with new ones.
+
+### Fixed
+
+- `replace_substructs` kept the text of `/` and `\` while reversing the bond,
+  which swapped E and Z (RDKit issue 4781), and dropped the replacement's own
+  stereo. `replace_sidechains` dropped E/Z.
+- A SMIRKS stereocentre written without H, such as `[C@@:2]` with three
+  neighbours, never matched.
+- `random_smiles` and `write` could swap the handedness of an allene (RDKit
+  issue 9678).
+- Bonds perceived with a stated `total_charge` now carry that charge for
+  sulfonium, phosphonium, oxonium, iodonium, diazonium and acylium cations,
+  and for nitrite, hypochlorite, chlorite, sulfinate, trihalide and
+  tetrachloroaluminate anions. Results without a stated charge are unchanged.
+
 ## [1.3.12] - 2026-12-22
 
 Stereo conversion fixes, faster 3D file reading and structural-alert screening,

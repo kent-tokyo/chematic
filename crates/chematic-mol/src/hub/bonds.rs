@@ -64,7 +64,8 @@ pub(crate) fn perceive(
     residues: Option<&[super::HubResidueAtom]>,
 ) -> Molecule {
     let mut neighbors = connectivity(elements, positions, tolerance);
-    trim_overbonded(elements, positions, &mut neighbors);
+    let cation = total_charge.is_some_and(|q| q > 0);
+    trim_overbonded(elements, positions, &mut neighbors, cation);
     perceive_with(
         elements,
         positions,
@@ -87,7 +88,7 @@ pub(crate) fn perceive_allowed(
     for (i, list) in neighbors.iter_mut().enumerate() {
         list.retain(|&j| allowed(i, j));
     }
-    trim_overbonded(elements, positions, &mut neighbors);
+    trim_overbonded(elements, positions, &mut neighbors, false);
     perceive_with(elements, positions, neighbors, false, None, None)
 }
 
@@ -128,7 +129,7 @@ fn perceive_with(
         p.cap_by_geometry();
     }
     p.assign();
-    p.repair();
+    p.repair(total_charge);
     if total_charge.is_none() && !implicit_h {
         p.infer_ammonium_carboxylates();
     }
@@ -249,7 +250,17 @@ impl<'a> Perception<'a> {
 
     /// Leftover repair rounds (bounded): a terminal atom one bond short pulls
     /// a hypervalent neighbor up a valence, or makes a nitro-like N cationic.
-    fn repair(&mut self) {
+    fn repair(&mut self, total_charge: Option<i32>) {
+        // Terminal O of an oxoanion (nitrite, hypochlorite, sulfinate) that a stated negative charge keeps singly bonded.
+        let mut anions = total_charge.map_or(0, |q| (-q).max(0));
+        let mut reserved = vec![false; self.elements.len()];
+        let short = self.leftover();
+        for i in 0..self.elements.len() {
+            if anions > 0 && short[i] == 1 && self.oxoanion_oxygen(i) {
+                reserved[i] = true;
+                anions -= 1;
+            }
+        }
         for _ in 0..4 {
             let left = self.leftover();
             if !left.iter().any(|&r| r > 0) {
@@ -258,7 +269,7 @@ impl<'a> Perception<'a> {
             let mut changed = false;
             for i in 0..self.elements.len() {
                 // Ring atoms never make a ring S or Se hypervalent.
-                if left[i] > 0 && self.degree[i] == 1 {
+                if left[i] > 0 && self.degree[i] == 1 && !reserved[i] {
                     changed |= self.raise_neighbor(i, &left);
                 }
             }
@@ -267,6 +278,24 @@ impl<'a> Perception<'a> {
             }
             self.assign();
         }
+    }
+
+    /// A terminal O on an N or halogen whose neighbours are all O, or on a
+    /// three-coordinate S or Se with a second terminal O.
+    fn oxoanion_oxygen(&self, i: usize) -> bool {
+        let is = |k: usize, z: u8| self.elements[k].is_some_and(|e| e.atomic_number() == z);
+        if !is(i, 8) || self.degree[i] != 1 {
+            return false;
+        }
+        let j = self.neighbors[i][0];
+        if (is(j, 16) || is(j, 34)) && self.degree[j] == 3 {
+            let oxygens = self.neighbors[j]
+                .iter()
+                .filter(|&&k| is(k, 8) && self.degree[k] == 1);
+            return oxygens.count() > 1;
+        }
+        let centre = (is(j, 7) && self.degree[j] == 2) || [17, 35, 53].iter().any(|&z| is(j, z));
+        centre && self.neighbors[j].iter().all(|&k| is(k, 8))
     }
 
     fn raise_neighbor(&mut self, i: usize, left: &[i32]) -> bool {
@@ -397,6 +426,78 @@ impl<'a> Perception<'a> {
         }
     }
 
+    /// Positive charge still unplaced after [`Self::add_cations`]: a diazonium
+    /// N, then an S, Se, P, halogen or O with one bond more than usual
+    /// (sulfonium, phosphonium, iodonium, oxonium), then a multiply bonded O
+    /// (acylium, nitrosonium), then a three-coordinate C one bond short.
+    fn add_hypervalent_cations(&mut self, q: i32) {
+        // The −1 beside an N+ in a diazo group is not there in a diazonium.
+        for i in 0..self.elements.len() {
+            if self.charge_deficit(q) > 0
+                && self.charge[i] == -1
+                && self.elements[i] == Some(Element::N)
+                && self.degree[i] == 1
+            {
+                self.charge[i] = 0;
+                self.target[i] += 1;
+                self.assign();
+            }
+        }
+        for zs in [&[16u8, 34, 15, 17, 35, 53, 8][..], &[][..], &[6][..]] {
+            for j in 0..self.elements.len() {
+                if self.charge_deficit(q) <= 0 {
+                    return;
+                }
+                let Some(e) = self.elements[j] else { continue };
+                let z = e.atomic_number();
+                if self.template[j] || self.charge[j] != 0 {
+                    continue;
+                }
+                if zs.is_empty() {
+                    self.try_multiply_bonded_oxonium(j);
+                    continue;
+                }
+                if !zs.contains(&z) {
+                    continue;
+                }
+                let left = self.leftover()[j];
+                // (degree of the cation, valence left over as a neutral atom)
+                let fits = match z {
+                    16 | 34 => self.degree[j] == 3 && left == 1,
+                    15 => self.degree[j] == 4 && left == 1,
+                    17 | 35 | 53 => self.degree[j] == 2 && left == 1,
+                    8 => self.degree[j] == 3 && left == 0,
+                    _ => self.degree[j] == 3 && left == 1,
+                };
+                if fits {
+                    self.charge[j] = 1;
+                    if left == 1 {
+                        self.target[j] -= 1;
+                    }
+                    self.assign();
+                }
+            }
+        }
+    }
+
+    /// Make O `j` cationic with one more bond, if that pairs up a neighbour
+    /// left short (C≡O+, N≡O+).
+    fn try_multiply_bonded_oxonium(&mut self, j: usize) {
+        if self.elements[j] != Some(Element::O) || self.degree[j] > 2 {
+            return;
+        }
+        let unpaired = |left: Vec<i32>| left.into_iter().map(|r| r.max(0)).sum::<i32>();
+        let before = unpaired(self.leftover());
+        self.target[j] += 1;
+        self.assign();
+        if unpaired(self.leftover()) < before {
+            self.charge[j] = 1;
+        } else {
+            self.target[j] -= 1;
+            self.assign();
+        }
+    }
+
     fn heavy_degree(&self, j: usize) -> usize {
         self.neighbors[j]
             .iter()
@@ -505,9 +606,25 @@ impl<'a> Perception<'a> {
     fn distribute_charge(&mut self, total_charge: Option<i32>) {
         let Some(q) = total_charge else { return };
         self.add_cations(q);
+        self.add_hypervalent_cations(q);
         let n = self.elements.len();
         let left = self.leftover();
         let mut deficit = self.charge_deficit(q);
+        // A four-coordinate Al takes a negative charge, as B does, and so
+        // does the centre of a trihalide.
+        for (i, &spare) in left.iter().enumerate() {
+            let Some(e) = self.elements[i] else { continue };
+            let takes = match e.atomic_number() {
+                13 => self.degree[i] == 4,
+                17 | 35 | 53 => self.degree[i] == 2 && spare == 1,
+                _ => false,
+            };
+            if deficit < 0 && takes && self.charge[i] == 0 {
+                self.charge[i] = -1;
+                self.target[i] = if e.atomic_number() == 13 { 4 } else { 2 };
+                deficit += 1;
+            }
+        }
         for z in [8u8, 16, 7, 6] {
             for i in 0..n {
                 if deficit >= 0 {
@@ -833,11 +950,16 @@ fn trim_overbonded(
     elements: &[Option<Element>],
     positions: &[[f64; 3]],
     neighbors: &mut [Vec<usize>],
+    cation: bool,
 ) {
     let n = elements.len();
     for i in 0..n {
         let Some(e) = elements[i] else { continue };
-        let max = max_bonds(e.atomic_number());
+        // A stated positive charge allows an oxonium O.
+        let max = match e.atomic_number() {
+            8 if cation => 3,
+            z => max_bonds(z),
+        };
         while neighbors[i].len() > max {
             let &far = neighbors[i]
                 .iter()
