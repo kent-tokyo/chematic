@@ -22,7 +22,7 @@ fn bond_reach_bound_counts_cycles_and_preserves_ties() {
 
     // Cutting the tail leaves a three-atom, three-bond cycle.
     let tail = mol.neighbors(AtomIdx(3)).next().unwrap().1;
-    state.bond_bound.as_mut().unwrap().set_excluded(tail, true);
+    state.set_bond_excluded(tail, true);
     state.undo_bonds.push(tail);
     state.best.bond_count = 3;
     state.best.size = 3;
@@ -34,17 +34,13 @@ fn bond_reach_bound_counts_cycles_and_preserves_ties() {
     assert!(reachable_bonds_can_improve(&mut state, &mapping));
 
     // Cutting a cycle edge still leaves the other route to that atom.
-    state.bond_bound.as_mut().unwrap().set_excluded(tail, false);
+    state.set_bond_excluded(tail, false);
     let cycle_edge = mol
         .neighbors(AtomIdx(0))
         .find(|(a, _)| *a == AtomIdx(1))
         .unwrap()
         .1;
-    state
-        .bond_bound
-        .as_mut()
-        .unwrap()
-        .set_excluded(cycle_edge, true);
+    state.set_bond_excluded(cycle_edge, true);
     state.undo_bonds.clear();
     state.undo_bonds.push(cycle_edge);
     state.best.bond_count = 3;
@@ -945,4 +941,46 @@ fn an_expired_deadline_reports_a_timeout() {
     };
     let outcome = find_mcs_with_config_checked(&[&a, &b], &config);
     assert!(outcome.was_timed_out());
+}
+
+fn bond_first(a: &str, b: &str, max_nodes: usize) -> (bool, usize, usize) {
+    let (a, b) = (parse(a).unwrap(), parse(b).unwrap());
+    let config = McsConfig {
+        max_search_nodes: Some(max_nodes),
+        ..McsConfig::default()
+    };
+    let outcome = find_mcs_with_options_checked(
+        &[&a, &b],
+        &config,
+        McsObjective::BondCount,
+        McsAtomComparison::Elements,
+        McsBondComparison::Order,
+        &McsRdkitOptions::default(),
+    )
+    .unwrap();
+    let limited = outcome.was_resource_limited();
+    let query = outcome.into_query();
+    (limited, query.atoms.len(), query.bonds.len())
+}
+
+#[test]
+fn bond_reach_is_the_same_on_both_sides_of_64_atoms() {
+    // 64 source atoms use the bit-set walk, 65 the general one.
+    for n in [64, 65] {
+        let chain = "C".repeat(n);
+        let shorter = format!("{}O", "C".repeat(n - 1));
+        let (limited, atoms, bonds) = bond_first(&chain, &shorter, 1_000_000);
+        assert!(!limited, "{n}");
+        assert_eq!((atoms, bonds), (n - 1, n - 2), "{n}");
+    }
+}
+
+#[test]
+fn ties_that_cannot_win_do_not_spend_the_search_budget() {
+    // Pyrene and anthracene have many equally sized matches. Exploring the
+    // ones that would lose the tie-break took more than 30,000 nodes.
+    let (limited, atoms, bonds) =
+        bond_first("c1cc2ccc3cccc4ccc(c1)c2c34", "c1ccc2cc3ccccc3cc2c1", 20_000);
+    assert!(!limited);
+    assert_eq!((atoms, bonds), (14, 15));
 }

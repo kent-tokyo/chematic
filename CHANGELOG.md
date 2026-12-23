@@ -17,6 +17,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   development host). A search that used to stop with `BudgetExhausted` can now
   end as `Found` or `NotFound`, and a truncated match list can contain more
   matches; `Found` and `NotFound` results do not change (#2448).
+- Bond-count MCS searches (the Python, WASM and MCP default) skip ties that
+  cannot win and are faster. Results are unchanged when a search finishes; a
+  search that used to stop at its node or time limit can now finish, or return
+  a different (not smaller) partial match.
 
 ## [1.3.13] - 2026-12-24
 

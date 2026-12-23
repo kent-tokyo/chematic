@@ -49,7 +49,7 @@ fn inverted_centre_search_honours_limits() {
         "C[C@H](O)CCN",
         "C[C@@H](O)CCN",
         McsConfig {
-            max_search_nodes: Some(40),
+            max_search_nodes: Some(10),
             ..McsConfig::default()
         },
     );
