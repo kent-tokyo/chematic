@@ -9,6 +9,8 @@ mod avalon_edge_order_contract;
 mod chirality_error_display_contract;
 #[path = "dynamic_index.rs"]
 mod dynamic_index;
+#[path = "dynamic_index_error_contract.rs"]
+mod dynamic_index_error_contract;
 #[path = "ecfp_special_graph_contract.rs"]
 mod ecfp_special_graph_contract;
 #[path = "empty_and_boundary_fingerprint_contract.rs"]
@@ -67,6 +69,8 @@ mod rdkit_rdk_config;
 mod reaction_fp_ecfp4_alias_contract;
 #[path = "real_corpus_topk.rs"]
 mod real_corpus_topk;
+#[path = "redundant_atom_ids_contract.rs"]
+mod redundant_atom_ids_contract;
 #[path = "search_batch.rs"]
 mod search_batch;
 #[path = "segmented_manifest.rs"]
@@ -81,6 +85,8 @@ mod snapshot_scan;
 mod sparse_matrix;
 #[path = "torsion_diagnostic_boundary.rs"]
 mod torsion_diagnostic_boundary;
+#[path = "torsion_query_bond_contract.rs"]
+mod torsion_query_bond_contract;
 #[path = "support/upstream_diagnostics.rs"]
 mod upstream_diagnostics;
 #[path = "verified_snapshot.rs"]

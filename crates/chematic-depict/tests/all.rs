@@ -7,6 +7,8 @@ mod bridged_redraw_regressions;
 mod cage_templates;
 #[path = "cross_platform_layout.rs"]
 mod cross_platform_layout;
+#[path = "eps_subscript_labels.rs"]
+mod eps_subscript_labels;
 #[path = "isolated_hydride_hill_label_contract.rs"]
 mod isolated_hydride_hill_label_contract;
 #[path = "issue1266.rs"]
