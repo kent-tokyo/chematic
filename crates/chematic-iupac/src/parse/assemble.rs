@@ -1,24 +1,20 @@
 //! Tree of parts to graph: place each feature at its locant, or at the only
 //! position it can take.
 
-use super::grammar::{Group, Kind, Locants, Prefix, Simple, Suffix, SuffixKind};
+use super::grammar::{Core, Group, Kind, Link, Locants, Prefix, Simple, Suffix, SuffixKind};
 use super::graph::Graph;
 use super::{NameError, NameErrorKind};
-use chematic_core::Molecule;
 use core::ops::Range;
 
 const C: u8 = 6;
 const N: u8 = 7;
 const O: u8 = 8;
+const S: u8 = 16;
 
 /// A group as built, with the atom its free valence is on.
-struct Fragment {
-    graph: Graph,
-    attach: usize,
-}
-
-pub(super) fn molecule(group: &Group) -> Result<Molecule, NameError> {
-    build(group, false)?.graph.molecule(&group.span)
+pub(super) struct Fragment {
+    pub(super) graph: Graph,
+    pub(super) attach: usize,
 }
 
 fn locant_error(span: &Range<usize>) -> NameError {
@@ -58,38 +54,112 @@ fn explicit(
         .collect()
 }
 
-fn build(group: &Group, substituent: bool) -> Result<Fragment, NameError> {
-    let n = group.carbons;
+/// The parent atoms in locant order.
+fn skeleton(graph: &mut Graph, group: &Group) -> Result<Vec<usize>, NameError> {
+    let span = &group.span;
+    match group.core {
+        Core::Nitrogen => Ok(vec![graph.atom(N, 0, span)?]),
+        Core::Urea => {
+            let n1 = graph.atom(N, 0, span)?;
+            let c = graph.atom(C, 0, span)?;
+            let n3 = graph.atom(N, 0, span)?;
+            graph.bond(n1, c, 1, span)?;
+            graph.bond(c, n3, 1, span)?;
+            attach_atom(graph, c, O, 2, span)?;
+            Ok(vec![n1, c, n3])
+        }
+        Core::Chain | Core::Ring | Core::Benzene => {
+            let n = group.carbons;
+            let mut atoms = Vec::with_capacity(n);
+            for _ in 0..n {
+                atoms.push(graph.atom(C, 0, span)?);
+            }
+            if let (Core::Benzene, Ok(ring)) = (group.core, <&[usize; 6]>::try_from(&atoms[..])) {
+                graph.benzene(ring);
+            } else {
+                for i in 1..n {
+                    graph.bond(atoms[i - 1], atoms[i], 1, span)?;
+                }
+                if group.core == Core::Ring {
+                    graph.bond(atoms[n - 1], atoms[0], 1, span)?;
+                }
+            }
+            Ok(atoms)
+        }
+    }
+}
+
+pub(super) fn build(group: &Group, substituent: bool) -> Result<Fragment, NameError> {
     let mut graph = Graph::default();
-    for _ in 0..n {
-        graph.atom(C, 0, &group.span)?;
-    }
-    for i in 1..n {
-        graph.bond(i - 1, i, 1, &group.span)?;
-    }
-    if group.ring {
-        graph.bond(n - 1, 0, 1, &group.span)?;
-    }
-    unsaturate(&mut graph, group)?;
+    let atoms = skeleton(&mut graph, group)?;
+    unsaturate(&mut graph, group, &atoms)?;
+    let mut nitrogens = match group.core {
+        Core::Nitrogen => atoms.clone(),
+        Core::Urea => vec![atoms[0], atoms[2]],
+        _ => Vec::new(),
+    };
     if let Some(suffix) = &group.suffix {
-        add_suffix(&mut graph, group, suffix)?;
+        nitrogens.extend(add_suffix(&mut graph, group, &atoms, suffix)?);
     }
-    if substituent && (group.attach < 1 || group.attach > n) {
+    if substituent && (group.attach < 1 || group.attach > atoms.len()) {
         return Err(locant_error(&group.span));
     }
-    let attach = group.attach.saturating_sub(1);
-    add_prefixes(&mut graph, group, substituent)?;
+    let mut attach = atoms[group.attach.saturating_sub(1).min(atoms.len() - 1)];
+    let free_valence = (substituent && group.links.is_empty()).then_some(attach);
+    add_prefixes(&mut graph, group, &atoms, &nitrogens, free_valence)?;
+    for &link in &group.links {
+        attach = add_link(&mut graph, attach, link, &group.span)?;
+    }
+    if substituent && graph.free(attach) == 0 {
+        return Err(NameError {
+            kind: NameErrorKind::Valence,
+            span: group.span.clone(),
+        });
+    }
     Ok(Fragment { graph, attach })
 }
 
-fn unsaturate(graph: &mut Graph, group: &Group) -> Result<(), NameError> {
+/// Put `link` on `from` and return the atom that now holds the free valence.
+fn add_link(
+    graph: &mut Graph,
+    from: usize,
+    link: Link,
+    span: &Range<usize>,
+) -> Result<usize, NameError> {
+    let element = match link {
+        Link::Acyl => {
+            attach_atom(graph, from, O, 2, span)?;
+            return Ok(from);
+        }
+        Link::Carbonyl | Link::Methylene => C,
+        Link::Oxy => O,
+        Link::Sulfanyl | Link::Sulfinyl | Link::Sulfonyl => S,
+    };
+    let atom = graph.atom(element, 0, span)?;
+    match link {
+        Link::Sulfinyl => graph.set_valence(atom, 4),
+        Link::Sulfonyl => graph.set_valence(atom, 6),
+        _ => {}
+    }
+    graph.bond(from, atom, 1, span)?;
+    let oxygens = match link {
+        Link::Carbonyl | Link::Sulfinyl => 1,
+        Link::Sulfonyl => 2,
+        _ => 0,
+    };
+    for _ in 0..oxygens {
+        attach_atom(graph, atom, O, 2, span)?;
+    }
+    Ok(atom)
+}
+
+fn unsaturate(graph: &mut Graph, group: &Group, atoms: &[usize]) -> Result<(), NameError> {
     let n = group.carbons;
+    let ring = group.core == Core::Ring;
     for u in &group.unsaturations {
-        let positions = if u.locants.values.is_empty() {
+        let positions = if u.locants.is_empty() {
             // `ethene`, `propyne`, and a ring's single `ene` at 1.
-            let only = u.count == 1
-                && group.unsaturations.len() == 1
-                && (n == 2 || (n == 3 && !group.ring) || group.ring);
+            let only = u.count == 1 && group.unsaturations.len() == 1 && (n == 2 || n == 3 || ring);
             if !only {
                 return Err(ambiguous(&u.span));
             }
@@ -100,16 +170,17 @@ fn unsaturate(graph: &mut Graph, group: &Group) -> Result<(), NameError> {
         for start in positions {
             let end = if start + 1 < n {
                 start + 1
-            } else if group.ring {
+            } else if ring {
                 0
             } else {
                 return Err(locant_error(&u.span));
             };
             // Cumulated bonds are valid; a second bond on one pair is not.
-            if graph.bond_order(start, end) != 1 {
+            let (a, b) = (atoms[start], atoms[end]);
+            if graph.bond_order(a, b) != 1 {
                 return Err(locant_error(&u.span));
             }
-            graph.bond(start, end, u.order - 1, &u.span)?;
+            graph.bond(a, b, u.order - 1, &u.span)?;
         }
     }
     Ok(())
@@ -117,17 +188,18 @@ fn unsaturate(graph: &mut Graph, group: &Group) -> Result<(), NameError> {
 
 /// Where each copy of the suffix goes.
 fn suffix_positions(group: &Group, suffix: &Suffix) -> Result<Vec<usize>, NameError> {
-    use SuffixKind::{Al, Amine, Nitrile, OicAcid, Ol, One, Thiol};
+    use SuffixKind::{Al, Amide, Nitrile, OicAcid, One};
     let n = group.carbons;
     let span = &suffix.span;
-    let terminal = matches!(suffix.kind, Al | OicAcid | Nitrile);
-    if terminal && group.ring {
+    let terminal = matches!(suffix.kind, Al | Amide | OicAcid | Nitrile);
+    let ring = group.core != Core::Chain;
+    if terminal && ring {
         return Err(NameError {
             kind: NameErrorKind::Unsupported,
             span: span.clone(),
         });
     }
-    if !suffix.locants.values.is_empty() {
+    if !suffix.locants.is_empty() {
         let positions = explicit(&suffix.locants, suffix.count, n, span)?;
         // A chain-end suffix is carbon 1, and a second one the other end.
         let ends = match positions.as_slice() {
@@ -153,9 +225,7 @@ fn suffix_positions(group: &Group, suffix: &Suffix) -> Result<Vec<usize>, NameEr
     // One ring suffix is at 1 by the numbering rules; on a chain the locant
     // may be left out only when one position remains.
     let plain_chain = group.unsaturations.is_empty();
-    let only = group.ring
-        || n == 1
-        || (n == 2 && plain_chain && matches!(suffix.kind, Ol | Thiol | Amine));
+    let only = ring || n == 1 || (n == 2 && plain_chain && suffix.kind != One);
     if only {
         Ok(vec![0])
     } else if suffix.kind == One && plain_chain && (n == 3 || n == 4) {
@@ -165,32 +235,75 @@ fn suffix_positions(group: &Group, suffix: &Suffix) -> Result<Vec<usize>, NameEr
     }
 }
 
-fn add_suffix(graph: &mut Graph, group: &Group, suffix: &Suffix) -> Result<(), NameError> {
+/// Add the suffix groups and return their nitrogens.
+fn add_suffix(
+    graph: &mut Graph,
+    group: &Group,
+    atoms: &[usize],
+    suffix: &Suffix,
+) -> Result<Vec<usize>, NameError> {
     use SuffixKind::{
-        Al, Amine, Carbaldehyde, Carbonitrile, CarboxylicAcid, Nitrile, OicAcid, Ol, One, Thiol,
+        Al, Amide, Amine, Carbaldehyde, Carbonitrile, Carboxamide, CarboxylicAcid, Nitrile,
+        OicAcid, Ol, One, Sulfonamide, SulfonicAcid, Thiol,
     };
     let span = &suffix.span;
-    for carbon in suffix_positions(group, suffix)? {
+    let mut nitrogens = Vec::new();
+    for position in suffix_positions(group, suffix)? {
+        let mut carbon = atoms[position];
+        if matches!(
+            suffix.kind,
+            CarboxylicAcid | Carbaldehyde | Carbonitrile | Carboxamide
+        ) {
+            let extra = graph.atom(C, 0, span)?;
+            graph.bond(carbon, extra, 1, span)?;
+            carbon = extra;
+        }
         match suffix.kind {
             Ol => attach_atom(graph, carbon, O, 1, span)?,
-            Thiol => attach_atom(graph, carbon, 16, 1, span)?,
-            Amine => attach_atom(graph, carbon, N, 1, span)?,
-            One => attach_atom(graph, carbon, O, 2, span)?,
-            Al => attach_atom(graph, carbon, O, 2, span)?,
-            OicAcid => carboxyl(graph, carbon, span)?,
-            Nitrile => attach_atom(graph, carbon, N, 3, span)?,
-            CarboxylicAcid | Carbaldehyde | Carbonitrile => {
-                let extra = graph.atom(C, 0, span)?;
-                graph.bond(carbon, extra, 1, span)?;
-                match suffix.kind {
-                    CarboxylicAcid => carboxyl(graph, extra, span)?,
-                    Carbaldehyde => attach_atom(graph, extra, O, 2, span)?,
-                    _ => attach_atom(graph, extra, N, 3, span)?,
+            Thiol => attach_atom(graph, carbon, S, 1, span)?,
+            Amine => nitrogens.push(nitrogen(graph, carbon, span)?),
+            One | Al | Carbaldehyde => attach_atom(graph, carbon, O, 2, span)?,
+            Nitrile | Carbonitrile => attach_atom(graph, carbon, N, 3, span)?,
+            OicAcid | CarboxylicAcid => {
+                attach_atom(graph, carbon, O, 2, span)?;
+                hydroxide(graph, carbon, suffix.anion, span)?;
+            }
+            Amide | Carboxamide => {
+                attach_atom(graph, carbon, O, 2, span)?;
+                nitrogens.push(nitrogen(graph, carbon, span)?);
+            }
+            SulfonicAcid | Sulfonamide => {
+                let sulfur = graph.atom(S, 0, span)?;
+                graph.set_valence(sulfur, 6);
+                graph.bond(carbon, sulfur, 1, span)?;
+                attach_atom(graph, sulfur, O, 2, span)?;
+                attach_atom(graph, sulfur, O, 2, span)?;
+                if suffix.kind == SulfonicAcid {
+                    hydroxide(graph, sulfur, suffix.anion, span)?;
+                } else {
+                    nitrogens.push(nitrogen(graph, sulfur, span)?);
                 }
             }
         }
     }
-    Ok(())
+    Ok(nitrogens)
+}
+
+fn nitrogen(graph: &mut Graph, on: usize, span: &Range<usize>) -> Result<usize, NameError> {
+    let n = graph.atom(N, 0, span)?;
+    graph.bond(on, n, 1, span)?;
+    Ok(n)
+}
+
+/// `-OH`, or `-O(-)`.
+fn hydroxide(
+    graph: &mut Graph,
+    on: usize,
+    anion: bool,
+    span: &Range<usize>,
+) -> Result<(), NameError> {
+    let o = graph.atom(O, if anion { -1 } else { 0 }, span)?;
+    graph.bond(on, o, 1, span)
 }
 
 fn attach_atom(
@@ -204,74 +317,108 @@ fn attach_atom(
     graph.bond(carbon, atom, order, span)
 }
 
-fn carboxyl(graph: &mut Graph, carbon: usize, span: &Range<usize>) -> Result<(), NameError> {
-    attach_atom(graph, carbon, O, 2, span)?;
-    attach_atom(graph, carbon, O, 1, span)
-}
-
 /// The position of a prefix written without a locant, if only one reading
 /// exists.
 fn implied_position(
     graph: &Graph,
     group: &Group,
-    substituent: bool,
+    atoms: &[usize],
+    free_valence: Option<usize>,
     prefix: &Prefix,
 ) -> Result<usize, NameError> {
-    let n = group.carbons;
     let alone = group.prefixes.len() == 1
         && prefix.count == 1
         && group.suffix.is_none()
         && group.unsaturations.is_empty()
-        && !substituent;
-    // Every position of an unsubstituted ring, and both of ethane, are alike.
-    if alone && (group.ring || n == 2) {
-        return Ok(0);
+        && free_valence.is_none()
+        && group.links.is_empty();
+    // Every position of an unsubstituted ring, both of ethane and both
+    // nitrogens of urea are alike.
+    let alike = match group.core {
+        Core::Ring | Core::Benzene => true,
+        Core::Chain => atoms.len() == 2,
+        Core::Urea => true,
+        Core::Nitrogen => false,
+    };
+    if alone && alike {
+        return Ok(atoms[0]);
     }
-    let mut open = (0..n).filter(|&i| {
-        graph.free(i) > 0 && !(substituent && i + 1 == group.attach && graph.free(i) == 1)
-    });
+    // The free valence of a substituent takes one bond of its atom.
+    let room =
+        |atom: usize| graph.free(atom) - u8::from(Some(atom) == free_valence).min(graph.free(atom));
+    let mut open = atoms.iter().copied().filter(|&a| room(a) > 0);
     match (open.next(), open.next()) {
-        (Some(only), None) => Ok(only),
+        (Some(only), None) if usize::from(room(only)) >= prefix.count || atoms.len() == 1 => {
+            Ok(only)
+        }
         _ => Err(ambiguous(&prefix.span)),
     }
 }
 
-fn add_prefixes(graph: &mut Graph, group: &Group, substituent: bool) -> Result<(), NameError> {
-    // A substituent's free valence occupies one bond of its attach carbon.
-    let attach = substituent.then(|| group.attach - 1);
-    let mut placed: Vec<(usize, &Prefix)> = Vec::new();
-    for prefix in &group.prefixes {
-        if !prefix.locants.values.is_empty() {
-            for position in explicit(&prefix.locants, prefix.count, group.carbons, &prefix.span)? {
-                placed.push((position, prefix));
-            }
+/// The atoms named by a prefix's locants.
+fn located(
+    group: &Group,
+    atoms: &[usize],
+    nitrogens: &[usize],
+    prefix: &Prefix,
+) -> Result<Vec<usize>, NameError> {
+    let locants = &prefix.locants;
+    let span = &prefix.span;
+    if let Some(distance) = locants.relative {
+        // `o-chlorotoluene` from the group at 1; `p-dichlorobenzene`.
+        let anchored =
+            group.suffix.is_some() || group.prefixes.iter().any(|p| p.locants.values == [1]);
+        let others = group.prefixes.len() - 1;
+        return match (group.core, prefix.count) {
+            (Core::Benzene, 1) if anchored => Ok(vec![atoms[distance]]),
+            (Core::Benzene, 2) if !anchored && others == 0 => Ok(vec![atoms[0], atoms[distance]]),
+            _ => Err(locant_error(span)),
+        };
+    }
+    if locants.values.len() + locants.nitrogen != prefix.count {
+        return Err(locant_error(span));
+    }
+    let carbons = Locants {
+        values: locants.values.clone(),
+        span: locants.span.clone(),
+        ..Locants::default()
+    };
+    let mut positions: Vec<usize> = explicit(&carbons, carbons.values.len(), atoms.len(), span)?
+        .into_iter()
+        .map(|i| atoms[i])
+        .collect();
+    if locants.nitrogen > 0 {
+        // `N` needs one nitrogen to mean.
+        let [n] = nitrogens else {
+            return Err(locant_error(span));
+        };
+        positions.extend(std::iter::repeat_n(*n, locants.nitrogen));
+    }
+    Ok(positions)
+}
+
+fn add_prefixes(
+    graph: &mut Graph,
+    group: &Group,
+    atoms: &[usize],
+    nitrogens: &[usize],
+    free_valence: Option<usize>,
+) -> Result<(), NameError> {
+    for prefix in group.prefixes.iter().filter(|p| !p.locants.is_empty()) {
+        for position in located(group, atoms, nitrogens, prefix)? {
+            add_prefix(graph, position, prefix)?;
         }
     }
-    for (position, prefix) in placed {
-        add_prefix(graph, position, prefix)?;
-    }
-    for prefix in &group.prefixes {
-        if prefix.locants.values.is_empty() {
-            // Several copies fit one carbon only on a one-carbon parent.
-            let position = if group.carbons == 1 {
-                0
-            } else if prefix.count == 1 {
-                implied_position(graph, group, substituent, prefix)?
-            } else {
-                return Err(ambiguous(&prefix.span));
-            };
-            for _ in 0..prefix.count {
-                add_prefix(graph, position, prefix)?;
-            }
+    for prefix in group.prefixes.iter().filter(|p| p.locants.is_empty()) {
+        // Every copy goes on the one atom of a one-atom parent.
+        let position = if atoms.len() == 1 {
+            atoms[0]
+        } else {
+            implied_position(graph, group, atoms, free_valence, prefix)?
+        };
+        for _ in 0..prefix.count {
+            add_prefix(graph, position, prefix)?;
         }
-    }
-    if let Some(carbon) = attach
-        && graph.free(carbon) == 0
-    {
-        return Err(NameError {
-            kind: NameErrorKind::Valence,
-            span: group.span.clone(),
-        });
     }
     Ok(())
 }

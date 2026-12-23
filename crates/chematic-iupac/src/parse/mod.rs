@@ -7,6 +7,8 @@
 mod assemble;
 mod grammar;
 mod graph;
+mod ring_names;
+mod words;
 
 use chematic_core::Molecule;
 use core::fmt;
@@ -61,16 +63,18 @@ impl std::error::Error for NameError {}
 
 /// Read an English systematic name into a molecule, offline.
 ///
-/// Supported: alkanes, alkenes, alkynes and cycloalkanes with up to 20 carbons
-/// per chain or ring; alkyl (also `iso`, `sec-`, `tert-`, `neo`), cycloalkyl,
-/// halo, hydroxy, amino, oxo, nitro and cyano prefixes, with parentheses and
-/// `bis`/`tris`; and the suffixes of alcohols, amines, aldehydes, ketones,
-/// carboxylic acids, nitriles and thiols. Stereodescriptors, aromatic parents
-/// and names of several words other than `... acid` are not read yet.
+/// Supported: chains and cycloalkanes with up to 20 carbons, `ene` and `yne`,
+/// and benzene; alkyl (also `iso`, `sec-`, `tert-`, `neo`), cycloalkyl,
+/// phenyl, halo, hydroxy, amino, oxo, nitro, cyano, alkoxy, acyl, acyloxy and
+/// sulfonyl prefixes, with parentheses and `bis`/`tris`; `o-`, `m-`, `p-` and
+/// `N-` locants; the suffixes of acids, amides, nitriles, aldehydes, ketones,
+/// alcohols, thiols, amines and sulfonic acids; retained names such as
+/// `toluene`, `aniline` or `acetic acid`; esters, ethers, urea, and 1:1 salts.
+/// Stereodescriptors, fused rings and heterocycles are not read.
 ///
 /// ```
-/// let mol = chematic_iupac::parse_name("2-methylpropan-1-ol").unwrap();
-/// assert_eq!(mol.atom_count(), 5);
+/// let mol = chematic_iupac::parse_name("ethyl 4-aminobenzoate").unwrap();
+/// assert_eq!(mol.atom_count(), 12);
 /// assert!(chematic_iupac::parse_name("propanol").is_err());
 /// ```
 pub fn parse_name(name: &str) -> Result<Molecule, NameError> {
@@ -91,6 +95,7 @@ pub fn parse_name(name: &str) -> Result<Molecule, NameError> {
         e
     };
     let lower = text.to_ascii_lowercase();
-    let group = grammar::Parser::new(&lower).name().map_err(shift)?;
-    assemble::molecule(&group).map_err(shift)
+    words::structure(&lower)
+        .and_then(|graph| graph.molecule(&(0..lower.len())))
+        .map_err(shift)
 }
