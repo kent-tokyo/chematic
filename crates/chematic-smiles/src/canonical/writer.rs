@@ -428,7 +428,21 @@ impl<'a> CanonicalWriter<'a> {
             }
         }
 
-        let (out, order) = self.serialize_prepared_with_order();
+        // A double bond without E/Z must not pick it up from the markers of
+        // its neighbours; only molecules that could are re-read.
+        let may_gain_ez = !has_direct_plan
+            && !self.ez_group.is_empty()
+            && !self
+                .unspecified_end_slots(&self.complete_ez_plan_slots())
+                .is_empty();
+        let checker = may_gain_ez.then(|| self.clone());
+        let (mut out, order) = self.serialize_prepared_with_order();
+        // Searched whether or not this spelling happens to read back: another
+        // atom order of the same molecule may not.
+        if let Some(checker) = checker {
+            let unspecified = checker.unspecified_end_slots(&checker.complete_ez_plan_slots());
+            out = checker.search_ez_plan(12, &unspecified).unwrap_or(out);
+        }
         (out, if want_order { order } else { Vec::new() })
     }
 
