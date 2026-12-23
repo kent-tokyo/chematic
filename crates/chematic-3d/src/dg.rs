@@ -738,8 +738,50 @@ fn place_rings(
 /// For each unplaced neighbour of `current`, compute the ideal bond length,
 /// choose a direction (bond angle from the incoming bond direction, with
 /// dihedral rotated by 120° per successive neighbour to minimise clashes),
-/// and recurse.
+/// and descend. The stack is explicit: the depth is the chain length.
 fn dfs_place(mol: &Molecule, current: AtomIdx, placed: &mut [bool], coords: &mut Coords3D) {
+    let mut stack: Vec<PlaceFrame> = Vec::new();
+    stack.extend(place_frame(mol, current, placed, coords));
+
+    while let Some(frame) = stack.last_mut() {
+        let i = frame.next;
+        let Some(&nb) = frame.unplaced_neighbors.get(i) else {
+            stack.pop();
+            continue;
+        };
+        frame.next += 1;
+        let bond_len = ideal_bond_len(mol, frame.current, nb);
+
+        // Dihedral 0°, 120°, 240° around the incoming axis spaces successive
+        // neighbours apart to minimise clashes.
+        let dihedral = (i as f64) * (2.0 * PI / 3.0);
+        let dir_final = rotate_around_axis(frame.dir_bent, frame.incoming_dir, dihedral);
+
+        let new_pos = frame.pos_current.add(&dir_final.scale(bond_len));
+        coords.set(nb, new_pos);
+        placed[nb.0 as usize] = true;
+
+        stack.extend(place_frame(mol, nb, placed, coords));
+    }
+}
+
+/// The state of [`dfs_place`] at one atom.
+struct PlaceFrame {
+    current: AtomIdx,
+    pos_current: Point3,
+    incoming_dir: Point3,
+    dir_bent: Point3,
+    unplaced_neighbors: Vec<AtomIdx>,
+    next: usize,
+}
+
+/// The frame for `current`, or `None` when it has nothing left to place.
+fn place_frame(
+    mol: &Molecule,
+    current: AtomIdx,
+    placed: &[bool],
+    coords: &Coords3D,
+) -> Option<PlaceFrame> {
     let pos_current = coords.get(current);
 
     let parent = mol
@@ -753,7 +795,7 @@ fn dfs_place(mol: &Molecule, current: AtomIdx, placed: &mut [bool], coords: &mut
         .collect();
 
     if unplaced_neighbors.is_empty() {
-        return;
+        return None;
     }
 
     // Direction from parent toward current; for the root atom pick +X.
@@ -767,20 +809,14 @@ fn dfs_place(mol: &Molecule, current: AtomIdx, placed: &mut [bool], coords: &mut
     let bend_angle = PI - angle; // complement of bond angle
     let dir_bent = rotate_around_axis(incoming_dir, perp, bend_angle);
 
-    for (i, &nb) in unplaced_neighbors.iter().enumerate() {
-        let bond_len = ideal_bond_len(mol, current, nb);
-
-        // Dihedral 0°, 120°, 240° around the incoming axis spaces successive
-        // neighbours apart to minimise clashes.
-        let dihedral = (i as f64) * (2.0 * PI / 3.0);
-        let dir_final = rotate_around_axis(dir_bent, incoming_dir, dihedral);
-
-        let new_pos = pos_current.add(&dir_final.scale(bond_len));
-        coords.set(nb, new_pos);
-        placed[nb.0 as usize] = true;
-
-        dfs_place(mol, nb, placed, coords);
-    }
+    Some(PlaceFrame {
+        current,
+        pos_current,
+        incoming_dir,
+        dir_bent,
+        unplaced_neighbors,
+        next: 0,
+    })
 }
 
 // ---------------------------------------------------------------------------

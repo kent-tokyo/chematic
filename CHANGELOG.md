@@ -17,6 +17,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- MCP `canonical_smiles`, `moljson_to_smiles`, `representation_router` and
+  `molecule_context_pack` accept at most 1,000 atoms, and `explain_smarts` at
+  most 500 (all accepted 10,000).
+- 3D starting coordinates of long chains are placed without recursion; the
+  coordinates are unchanged.
 - Reading 3D molfiles ranks only the stereocentres it has to check with the
   accurate CIP engine, and the engine ranks each digraph node once. One PDB
   ligand with a spiro centre (7O09_UXK) reads about nine times faster on the
@@ -45,6 +50,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   expression (the RDKit-compatible SMARTS writer also allows 100 nested
   `$(…)`), a 4,096 `/p` balance, and a work limit for components of more than
   250 atoms. `SmartsError::RecursionDepthExceeded` covers the SMARTS limits.
+- The CML, CMLReact and MRV hub readers no longer fail on non-ASCII text
+  before the word `molecule`.
 
 - `replace_substructs` kept the text of `/` and `\` while reversing the bond,
   which swapped E and Z (RDKit issue 4781), and dropped the replacement's own

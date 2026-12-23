@@ -252,7 +252,8 @@ fn cml_molecules(text: &str) -> Vec<String> {
         at = i + "molecule".len();
         let bytes = text.as_bytes();
         let open = i >= 1 && bytes[i - 1] == b'<';
-        let close = i >= 2 && &text[i - 2..i] == "</";
+        // Compare bytes: `i - 2` may fall inside a character.
+        let close = i >= 2 && &bytes[i - 2..i] == b"</";
         let delimited = matches!(
             bytes.get(at),
             Some(b' ' | b'>' | b'/' | b'\n' | b'\t' | b'\r')

@@ -109,6 +109,8 @@ mod cml_lexical_meaning;
 mod cml_named;
 #[path = "cml_namespace_projection.rs"]
 mod cml_namespace_projection;
+#[path = "cml_non_ascii_text.rs"]
+mod cml_non_ascii_text;
 #[path = "cml_reaction_contract.rs"]
 mod cml_reaction_contract;
 #[path = "cml_source_conversion.rs"]

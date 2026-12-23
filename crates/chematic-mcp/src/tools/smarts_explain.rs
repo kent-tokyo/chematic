@@ -25,11 +25,15 @@ pub(super) fn tool_explain_smarts(args: &Value) -> Result<Value, ToolCallError> 
 
 /// `explain_smarts` with explicit explainer limits, so tests can reach the
 /// limit outcomes with small budgets.
+/// Explaining a mismatch searches every query prefix.
+const MAX_EXPLAIN_ATOMS: usize = 500;
+
 fn explain_with_config(args: &Value, config: &ExplainConfig) -> Result<Value, ToolCallError> {
     let smarts = get_str(args, "smarts")?;
     let smiles = get_str(args, "smiles")?;
     let query = parse_smarts_arg(smarts)?;
     let mol = parse_mol_arg(smiles)?;
+    super::check_atom_limit(&mol, MAX_EXPLAIN_ATOMS)?;
     Ok(explain_parsed(smarts, &query, &mol, config))
 }
 
