@@ -129,6 +129,15 @@ jobs:
       - name: Run cargo audit
         run: cargo audit --json > audit-results.json
 
+      - name: Run cargo audit on the other lockfiles
+        run: |
+          status=0
+          for lock in $(git ls-files '*/Cargo.lock'); do
+            echo "== $lock"
+            cargo audit --no-fetch --file "$lock" || status=1
+          done
+          exit "$status"
+
       - name: Upload audit results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
