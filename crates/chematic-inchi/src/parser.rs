@@ -293,6 +293,7 @@ fn parse_inversion_layer(m: &str, tetrahedral: &[String]) -> Vec<bool> {
     let mut last = false;
     (0..tetrahedral.len())
         .map(|k| match marks.get(k) {
+            _ if tetrahedral[k].is_empty() => false,
             Some(b'0') | Some(b'1') => {
                 last = marks[k] == b'1';
                 last

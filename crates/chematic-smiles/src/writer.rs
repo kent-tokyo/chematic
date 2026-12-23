@@ -893,8 +893,7 @@ impl<'a> SmilesWriter<'a> {
                     (true, _) => Chirality::CounterClockwise,
                 };
                 let ring_count = self.atom_ring_nums.get(&idx).map_or(0, Vec::len);
-                let chirality =
-                    remap_lone_pair_ring_parity(self.mol, idx, ring_count, chirality);
+                let chirality = remap_lone_pair_ring_parity(self.mol, idx, ring_count, chirality);
                 remap_sulfoxide_ring_parity(
                     self.mol,
                     idx,
