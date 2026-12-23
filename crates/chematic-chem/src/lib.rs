@@ -44,6 +44,7 @@ pub use isotope_formula::calc_mol_formula_with_isotopes;
 pub use rdkit_sa_score::{
     RdkitSaScoreError, SaScoreTable, rdkit_sa_score, rdkit_sa_score_with_table,
 };
+pub mod iupac_parse;
 pub mod iupac_stereo;
 pub mod logd;
 pub mod meso_stereo_group;
@@ -113,6 +114,7 @@ pub use descriptors::{
     ro3_passes, rotatable_bond_atom_pairs, rotatable_bond_count, tpsa, tpsa_per_atom,
     try_balaban_j, try_ipc, usrcat, veber_passes,
 };
+pub use iupac_parse::name_to_mol;
 pub use iupac_stereo::iupac_name_stereo;
 #[cfg(feature = "serde")]
 pub use nmr::{NmrDiagnostic, NmrLimits, NmrPeak, NmrSpectrum, NmrValidation, validate_nmr_json};

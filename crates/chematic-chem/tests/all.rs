@@ -93,6 +93,8 @@ mod metal_disconnect_holdout;
 mod mmp_cut_orientation_contract;
 #[path = "moran_atom_order_invariance.rs"]
 mod moran_atom_order_invariance;
+#[path = "name_to_mol.rs"]
+mod name_to_mol;
 #[path = "native_descriptor_fallback_contract.rs"]
 mod native_descriptor_fallback_contract;
 #[path = "native_distance_matrix.rs"]

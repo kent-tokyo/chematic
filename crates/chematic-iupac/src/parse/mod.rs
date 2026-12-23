@@ -63,6 +63,9 @@ impl std::error::Error for NameError {}
 
 /// Read an English systematic name into a molecule, offline.
 ///
+/// When the parent is a chain or a ring, its atoms are the first atoms of the
+/// result, in locant order.
+///
 /// Supported: chains and cycloalkanes with up to 20 carbons, `ene` and `yne`,
 /// and benzene; alkyl (also `iso`, `sec-`, `tert-`, `neo`), cycloalkyl,
 /// phenyl, halo, hydroxy, amino, oxo, nitro, cyano, alkoxy, acyl, acyloxy and

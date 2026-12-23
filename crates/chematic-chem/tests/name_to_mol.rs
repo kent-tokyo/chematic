@@ -1,0 +1,74 @@
+//! `name_to_mol`: stereodescriptors in names (#2458).
+
+use chematic_chem::name_to_mol;
+use chematic_iupac::NameErrorKind;
+use chematic_smiles::{canonical_smiles, parse};
+
+#[test]
+fn descriptors_give_the_expected_isomer() {
+    let cases = [
+        ("(2R)-butan-2-ol", "C[C@@H](O)CC"),
+        ("(2S)-butan-2-ol", "C[C@H](O)CC"),
+        ("(R)-butan-2-ol", "C[C@@H](O)CC"),
+        ("(2S)-2-aminopropanoic acid", "C[C@H](N)C(=O)O"),
+        ("(2R)-2-aminopropanoic acid", "C[C@@H](N)C(=O)O"),
+        ("(E)-but-2-ene", "C/C=C/C"),
+        ("(Z)-but-2-ene", "C/C=C\\C"),
+        ("(2E)-but-2-ene", "C/C=C/C"),
+        ("(2E,4E)-hexa-2,4-diene", "C/C=C/C=C/C"),
+        ("(2E,4Z)-hexa-2,4-diene", "C/C=C/C=C\\C"),
+        ("(2Z,4Z)-hexa-2,4-diene", "C/C=C\\C=C/C"),
+        ("butan-2-ol", "CC(O)CC"),
+        ("methyl acetate", "COC(C)=O"),
+    ];
+    for (name, smiles) in cases {
+        let mol = name_to_mol(name).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(
+            canonical_smiles(&mol),
+            canonical_smiles(&parse(smiles).unwrap()),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn every_pair_of_centres_is_read() {
+    for first in ['R', 'S'] {
+        for second in ['R', 'S'] {
+            let name = format!("(2{first},3{second})-3-chlorobutan-2-ol");
+            let mol = name_to_mol(&name).unwrap_or_else(|e| panic!("{name}: {e}"));
+            let written = chematic_chem::iupac_name_stereo(&mol);
+            if let Ok(written) = written {
+                let back = name_to_mol(&written).unwrap_or_else(|e| panic!("{written}: {e}"));
+                assert_eq!(canonical_smiles(&back), canonical_smiles(&mol), "{name}");
+            }
+        }
+    }
+}
+
+#[test]
+fn impossible_descriptors_are_refused() {
+    use NameErrorKind::{Locant, TooLarge, Unsupported};
+    let many = format!("({}1R)-butane", "1R,".repeat(20));
+    let cases = [
+        ("(R)-butane", Locant),
+        ("(1R)-butan-2-ol", Locant),
+        ("(9R)-butan-2-ol", Locant),
+        ("(2E)-butane", Locant),
+        ("(E)-hexa-2,4-diene", Locant),
+        ("(2R)-naphthalene", Locant),
+        ("(0R)-butan-2-ol", Locant),
+        ("rac-butan-2-ol", Unsupported),
+        ("cis-but-2-ene", Unsupported),
+        ("(2R)-glucose", Unsupported),
+        (many.as_str(), TooLarge),
+    ];
+    for (name, kind) in cases {
+        let error = match name_to_mol(name) {
+            Ok(mol) => panic!("{name} read as {}", canonical_smiles(&mol)),
+            Err(error) => error,
+        };
+        assert_eq!(error.kind, kind, "{name}: {error}");
+        assert!(error.span.end <= name.len(), "{name}");
+    }
+}
