@@ -67,6 +67,8 @@ mod rdkit_rdk_config;
 mod reaction_fp_ecfp4_alias_contract;
 #[path = "real_corpus_topk.rs"]
 mod real_corpus_topk;
+#[path = "redundant_atom_ids_contract.rs"]
+mod redundant_atom_ids_contract;
 #[path = "search_batch.rs"]
 mod search_batch;
 #[path = "segmented_manifest.rs"]

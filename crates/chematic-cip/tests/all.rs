@@ -3,6 +3,8 @@
 
 #[path = "auxiliary_lone_pair.rs"]
 mod auxiliary_lone_pair;
+#[path = "centre_subset_assignment.rs"]
+mod centre_subset_assignment;
 mod common;
 #[path = "compare_digraph_error_display_contract.rs"]
 mod compare_digraph_error_display_contract;
