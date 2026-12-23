@@ -21,6 +21,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   cannot win and are faster. Results are unchanged when a search finishes; a
   search that used to stop at its node or time limit can now finish, or return
   a different (not smaller) partial match.
+- RDKit-compatible SMILES of molecules written with explicit hydrogens (3D
+  SDF files) takes about 15% fewer instructions; hydrogen removal no longer
+  rebuilds every bond list. Outputs are unchanged.
 
 ## [1.3.13] - 2026-12-24
 
