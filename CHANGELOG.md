@@ -45,6 +45,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   expression (the RDKit-compatible SMARTS writer also allows 100 nested
   `$(…)`), a 4,096 `/p` balance, and a work limit for components of more than
   250 atoms. `SmartsError::RecursionDepthExceeded` covers the SMARTS limits.
+- The CML, CMLReact and MRV hub readers no longer fail on non-ASCII text
+  before the word `molecule`.
 
 - `replace_substructs` kept the text of `/` and `\` while reversing the bond,
   which swapped E and Z (RDKit issue 4781), and dropped the replacement's own
