@@ -56,6 +56,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A CXSMILES block on a SMILES record is read (coordinates, radicals, stereo
   groups, labels) instead of becoming the title, and written back to SMILES.
 - KET and MRV keep R-group numbers.
+- Reading a 3D molfile keeps lower-case (r/s) stereocentres when inverting that
+  atom alone gives a different molecule.
+- Molfile and CDXML writers now draw ring double-bond E/Z that no previous
+  layout could show, by relaxing all atom positions together (molecules of up
+  to 96 atoms).
+
 
 ## [1.3.12] - 2026-12-22
 
