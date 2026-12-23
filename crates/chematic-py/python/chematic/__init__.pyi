@@ -4996,6 +4996,19 @@ def from_inchi(inchi: str) -> Mol:
     """
     ...
 
+def from_iupac_name(name: str) -> Mol:
+    """Read an English systematic name into a :class:`Mol`, offline.
+
+    Raises:
+        ValueError: for an unsupported or ambiguous name; no structure is
+            guessed.
+
+    Example::
+
+        mol = chematic.from_iupac_name("(2R)-butan-2-ol")
+    """
+    ...
+
 def is_valid_smiles(smiles: str | bytes) -> bool:
     """Return True if the SMILES can be parsed without error."""
     ...

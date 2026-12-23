@@ -44,6 +44,7 @@ from .chematic import (
     from_smiles,
     from_mol_block,
     from_inchi,
+    from_iupac_name,
     is_valid_smiles,
     tanimoto,
     smarts_match,

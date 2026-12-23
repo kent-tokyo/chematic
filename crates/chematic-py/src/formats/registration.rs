@@ -83,6 +83,7 @@ fn register_interchange_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         is_valid_smiles,
         is_valid_smarts,
         from_inchi,
+        from_iupac_name,
         from_pdb,
         from_pdb_conect,
         from_pdb_strict,

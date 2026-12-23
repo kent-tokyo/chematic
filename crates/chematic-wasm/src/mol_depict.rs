@@ -20,6 +20,21 @@ pub fn parse_smiles(s: &str) -> Result<MolHandle, JsValue> {
     })
 }
 
+/// Read an English systematic name (`(2R)-butan-2-ol`, `ethyl
+/// 4-aminobenzoate`) into a `MolHandle`, offline.
+///
+/// Returns a JS error that says what could not be read and where; an
+/// unsupported or ambiguous name is never guessed.
+#[wasm_bindgen]
+pub fn name_to_mol(name: &str) -> Result<MolHandle, JsValue> {
+    enforce_wasm_input_len("name", name)?;
+    let mol = chematic_chem::name_to_mol(name).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    enforce_wasm_molecule_size(&mol)?;
+    Ok(MolHandle {
+        inner: std::rc::Rc::new(mol),
+    })
+}
+
 /// Render a grid SVG from newline-separated SMILES (one per line).
 ///
 /// Lines that fail to parse are silently skipped.

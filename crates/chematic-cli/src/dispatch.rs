@@ -51,6 +51,7 @@ pub(super) fn run(cli: Cli) -> Result<(), String> {
         | Command::Formats { .. }) => run_conversion(command),
         command @ (Command::Descriptors { .. }
         | Command::Parse { .. }
+        | Command::ParseName { .. }
         | Command::Cxsmiles { .. }
         | Command::Fingerprint { .. }
         | Command::Similarity { .. }
@@ -425,6 +426,7 @@ fn run_molecule(command: Command) -> Result<(), String> {
     match command {
         Command::Descriptors { smiles } => emit_json(descriptors_json(&smiles)?),
         Command::Parse { smiles } => emit_json(parse_json(&smiles)?),
+        Command::ParseName { name } => emit_json(parse_name_json(&name)?),
         Command::Cxsmiles { cxsmiles } => emit_json(cxsmiles_json(&cxsmiles)?),
         Command::Fingerprint { smiles, algorithm } => {
             emit_json(fingerprint_json(&smiles, &algorithm)?)
