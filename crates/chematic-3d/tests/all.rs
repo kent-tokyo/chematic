@@ -51,6 +51,8 @@ mod issue1286;
 mod issue739_platform_stereo;
 #[path = "legacy_minimizer_boundaries.rs"]
 mod legacy_minimizer_boundaries;
+#[path = "long_chain.rs"]
+mod long_chain;
 #[path = "md_bond_energy_contract.rs"]
 mod md_bond_energy_contract;
 #[path = "mmff_unsupported_element.rs"]
@@ -115,5 +117,3 @@ mod xyz_count_line_length_contract;
 mod xyz_numeric_contract;
 #[path = "zero_seed_ensemble.rs"]
 mod zero_seed_ensemble;
-#[path = "long_chain.rs"]
-mod long_chain;

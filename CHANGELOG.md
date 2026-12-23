@@ -17,6 +17,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- MCP `canonical_smiles`, `moljson_to_smiles`, `representation_router` and
+  `molecule_context_pack` accept at most 1,000 atoms, and `explain_smarts` at
+  most 500 (all accepted 10,000).
+- 3D starting coordinates of long chains are placed without recursion; the
+  coordinates are unchanged.
 - Reading 3D molfiles ranks only the stereocentres it has to check with the
   accurate CIP engine, and the engine ranks each digraph node once. One PDB
   ligand with a spiro centre (7O09_UXK) reads about nine times faster on the
