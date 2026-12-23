@@ -20,7 +20,7 @@
 //! `MolFromSmiles` perception ([`rdkit_mol_stereo`]), and a SMARTS query
 //! enforces its `@`/`@@` and `/`/`\\` primitives.
 
-use chematic_core::{AtomIdx, Molecule};
+use chematic_core::{AtomIdx, BondOrder, Molecule};
 use chematic_smarts::{MatchConfig, MolMatchOptions, MolStereo, QueryMolecule};
 
 /// The stereo declarations RDKit's `useChirality` compares for `mol`: the
@@ -343,26 +343,63 @@ fn attach_replacement(
     connection_point: usize,
 ) {
     let offset = out.atom_count() as u32;
+    let shift = |a: AtomIdx| AtomIdx(a.0 + offset);
     for (_, atom) in replacement.atoms() {
         out.add_atom(atom.clone());
     }
-    for (_, bond) in replacement.bonds() {
-        let _ = out.add_bond(
-            AtomIdx(bond.atom1.0 + offset),
-            AtomIdx(bond.atom2.0 + offset),
-            bond.order,
-        );
+    // The replacement's own stereo: neighbour frames and bond directions move
+    // with it, renumbered.
+    for (i, _) in replacement.atoms() {
+        if let Some(order) = replacement.stereo_neighbor_order(i) {
+            let order = order
+                .iter()
+                .map(|&v| {
+                    if (v as usize) < replacement.atom_count() {
+                        v + offset
+                    } else {
+                        v
+                    }
+                })
+                .collect();
+            out.set_stereo_neighbor_order(shift(i), order);
+        }
     }
-    let anchor = AtomIdx(offset + connection_point as u32);
+    for (i, bond) in replacement.bonds() {
+        if let Ok(new) = out.add_bond(shift(bond.atom1), shift(bond.atom2), bond.order) {
+            if let Some(direction) = replacement.bond_direction(i) {
+                out.set_bond_direction(new, direction);
+            }
+            if let Some(end) = replacement.bond_direction_anchor(i) {
+                out.set_bond_direction_anchor(new, shift(end));
+            }
+        }
+    }
+    let anchor = shift(AtomIdx(connection_point as u32));
     // RDKit re-attaches only the bonds of the match's first atom.
     if let Some(&a) = matched.first() {
-        for (nb, b) in mol.neighbors(AtomIdx(a as u32)) {
+        let old = AtomIdx(a as u32);
+        for (nb, b) in mol.neighbors(old) {
             let n = nb.0 as usize;
             if matched.contains(&n) || removed.get(n).copied().unwrap_or(false) {
                 continue;
             }
             if out.bond_between(anchor, nb).is_none() {
-                let _ = out.add_bond(anchor, nb, mol.bond(b).order);
+                // Keep the written order of the two ends: `/` and `\\` (and a
+                // dative arrow) are read relative to it.
+                let entry = mol.bond(b);
+                let (from, to) = if entry.atom1 == old {
+                    (anchor, nb)
+                } else {
+                    (nb, anchor)
+                };
+                if let Ok(new) = out.add_bond(from, to, entry.order) {
+                    if let Some(direction) = mol.bond_direction(b) {
+                        out.set_bond_direction(new, direction);
+                    }
+                    if let Some(end) = mol.bond_direction_anchor(b) {
+                        out.set_bond_direction_anchor(new, if end == old { anchor } else { end });
+                    }
+                }
                 keep_stereo_frame(out, nb, a as u32, anchor.0);
             }
         }
@@ -429,15 +466,17 @@ pub fn replace_sidechains_with_chirality(
             keep[nb.0 as usize] = true;
         }
     }
-    // RDKit makes every bond between the core and a dummy single.
+    // RDKit makes every bond between the core and a dummy single. A `/` or `\\`
+    // bond already is one, and carries the E/Z of the core's double bond.
     let single: Vec<_> = out
         .bonds()
         .filter(|(_, b)| keep[b.atom1.0 as usize] && keep[b.atom2.0 as usize])
         .filter(|(_, b)| in_core[b.atom1.0 as usize] != in_core[b.atom2.0 as usize])
+        .filter(|(_, b)| !matches!(b.order, BondOrder::Up | BondOrder::Down))
         .map(|(i, _)| i)
         .collect();
     for bond in single {
-        out.set_bond_order(bond, chematic_core::BondOrder::Single);
+        out.set_bond_order(bond, BondOrder::Single);
     }
     // Dummies attach only to the core: drop bonds between two dummies.
     let mut between_dummies: Vec<_> = out

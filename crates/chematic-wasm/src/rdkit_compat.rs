@@ -304,6 +304,34 @@ impl RdkitReadResult {
     }
 }
 
+type RmsInputs = (Vec<[f64; 3]>, Vec<[f64; 3]>, Option<Vec<f64>>);
+
+impl MolHandle {
+    /// Limits, coordinates and weights shared by the two RMSD entry points.
+    fn rms_inputs(
+        &self,
+        probe_coords_json: &str,
+        reference_coords_json: &str,
+        max_matches: usize,
+        weights_json: Option<String>,
+    ) -> Result<RmsInputs, JsValue> {
+        validate_3d_size(self)?;
+        validate_max_matches(max_matches)?;
+        let probe = parse_coords(
+            probe_coords_json,
+            "probe_coords_json",
+            self.inner.atom_count(),
+        )?;
+        let reference = parse_coords(
+            reference_coords_json,
+            "reference_coords_json",
+            self.inner.atom_count(),
+        )?;
+        let weights = parse_optional_weights(weights_json, self.inner.atom_count())?;
+        Ok((probe, reference, weights))
+    }
+}
+
 #[wasm_bindgen]
 impl MolHandle {
     /// Generate a schema-1 versioned 2D pharmacophore fingerprint record.
@@ -510,19 +538,12 @@ impl MolHandle {
         symmetrize: bool,
         weights_json: Option<String>,
     ) -> Result<f64, JsValue> {
-        validate_3d_size(self)?;
-        validate_max_matches(max_matches)?;
-        let probe = parse_coords(
+        let (probe, reference, weights) = self.rms_inputs(
             probe_coords_json,
-            "probe_coords_json",
-            self.inner.atom_count(),
-        )?;
-        let reference = parse_coords(
             reference_coords_json,
-            "reference_coords_json",
-            self.inner.atom_count(),
+            max_matches,
+            weights_json,
         )?;
-        let weights = parse_optional_weights(weights_json, self.inner.atom_count())?;
         chematic_smiles::rdkit_best_rms(
             &self.inner,
             &probe,
@@ -647,19 +668,12 @@ impl MolHandle {
         symmetrize: bool,
         weights_json: Option<String>,
     ) -> Result<f64, JsValue> {
-        validate_3d_size(self)?;
-        validate_max_matches(max_matches)?;
-        let probe = parse_coords(
+        let (probe, reference, weights) = self.rms_inputs(
             probe_coords_json,
-            "probe_coords_json",
-            self.inner.atom_count(),
-        )?;
-        let reference = parse_coords(
             reference_coords_json,
-            "reference_coords_json",
-            self.inner.atom_count(),
+            max_matches,
+            weights_json,
         )?;
-        let weights = parse_optional_weights(weights_json, self.inner.atom_count())?;
         chematic_smiles::rdkit_calc_rms(
             &self.inner,
             &probe,

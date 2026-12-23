@@ -394,7 +394,13 @@ fn graph_atom(
     // Graph hydrogens are atoms of their own; only implicit ones (never
     // isotopic) are counted here, as RDKit counts them.
     let implicit_h = mol.implicit_hydrogen_count(aidx);
-    let plain = if rdkit_library_adds_hydrogens(mol, aidx, implicit_h) {
+    // A dative donor's lone pair takes none of its valence, but the library
+    // sees a single bond and would add one hydrogen too few: give the count.
+    let donates = mol.neighbors(aidx).any(|(_, b)| {
+        let bond = mol.bond(b);
+        bond.order == BondOrder::Dative && bond.atom1 == aidx
+    });
+    let plain = if !donates && rdkit_library_adds_hydrogens(mol, aidx, implicit_h) {
         -1
     } else {
         implicit_h as i8

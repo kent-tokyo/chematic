@@ -180,33 +180,24 @@ pub fn mmff94_charges_typed_json(mol: &MolHandle) -> String {
 /// Returns JSON: {"energy":E,"rmsd":R,"converged":true,"iterations":N} or {"error":"..."}.
 #[wasm_bindgen]
 pub fn minimize_mmff94_json(mol: &MolHandle, max_iter: u32) -> String {
-    if mol.inner.atom_count() > WASM_MAX_ATOMS {
-        return format!(
-            r#"{{"error":"molecule too large (max {} atoms)"}}"#,
-            WASM_MAX_ATOMS
-        );
-    }
-    let conf = chematic_3d::generate_coords(&mol.inner);
-    let n = mol.inner.atom_count();
-    let mut coords: Vec<[f64; 3]> = (0..n)
-        .map(|i| {
-            let p = conf.get(chematic_core::AtomIdx(i as u32));
-            [p.x, p.y, p.z]
-        })
-        .collect();
-    match chematic_ff::minimize_mmff94_full(&mol.inner, &mut coords, max_iter as usize) {
-        Ok(r) => format!(
-            r#"{{"energy":{:.4},"rmsd":{:.4},"converged":{},"iterations":{}}}"#,
-            r.energy, r.rmsd, r.converged, r.iterations
-        ),
-        Err(e) => format!(r#"{{"error":"{}"}}"#, e),
-    }
+    minimize_mmff94_with(mol, max_iter, chematic_ff::minimize_mmff94_full)
 }
 
 /// Minimize geometry using MMFF94 L-BFGS (faster convergence than steepest descent).
 /// Returns JSON: {"energy":E,"rmsd":R,"converged":true,"iterations":N} or {"error":"..."}.
 #[wasm_bindgen]
 pub fn minimize_mmff94_lbfgs_json(mol: &MolHandle, max_iter: u32) -> String {
+    minimize_mmff94_with(mol, max_iter, chematic_ff::minimize_mmff94_lbfgs)
+}
+
+type Mmff94Minimizer = fn(
+    &chematic_core::Molecule,
+    &mut [[f64; 3]],
+    usize,
+) -> Result<chematic_ff::MinimizeResult, chematic_ff::MinimizerError>;
+
+/// Size check, conformer generation and result JSON shared by both minimizers.
+fn minimize_mmff94_with(mol: &MolHandle, max_iter: u32, minimize: Mmff94Minimizer) -> String {
     if mol.inner.atom_count() > WASM_MAX_ATOMS {
         return format!(
             r#"{{"error":"molecule too large (max {} atoms)"}}"#,
@@ -221,7 +212,7 @@ pub fn minimize_mmff94_lbfgs_json(mol: &MolHandle, max_iter: u32) -> String {
             [p.x, p.y, p.z]
         })
         .collect();
-    match chematic_ff::minimize_mmff94_lbfgs(&mol.inner, &mut coords, max_iter as usize) {
+    match minimize(&mol.inner, &mut coords, max_iter as usize) {
         Ok(r) => format!(
             r#"{{"energy":{:.4},"rmsd":{:.4},"converged":{},"iterations":{}}}"#,
             r.energy, r.rmsd, r.converged, r.iterations
@@ -754,61 +745,7 @@ pub fn depict_data_with_coords_json(mol: &MolHandle, coords_json: &str) -> Strin
 
     let data = chematic_depict::depict_data_with_coords(&mol.inner, &coords);
 
-    let atoms: Vec<String> = data
-        .atoms
-        .iter()
-        .map(|a| {
-            let label = match &a.label {
-                Some(s) => format!("\"{}\"", escape_json_string(s)),
-                None => "null".to_string(),
-            };
-            let charge_suffix = if a.charge != 0 {
-                format!(",\"charge\":{}", a.charge)
-            } else {
-                String::new()
-            };
-            let label_prefix = format!("{label},");
-            format!(
-                r#"{{"idx":{},"element":"{}","x":{:.4},"y":{:.4},"label":{}"color":"{}"{}}}"#,
-                a.idx.0,
-                a.element.symbol(),
-                a.pos.x,
-                a.pos.y,
-                label_prefix,
-                escape_json_string(&a.color),
-                charge_suffix,
-            )
-        })
-        .collect();
-
-    let bond_kind = |k: &chematic_depict::DepictBondKind| match k {
-        chematic_depict::DepictBondKind::Single => "Single",
-        chematic_depict::DepictBondKind::Double => "Double",
-        chematic_depict::DepictBondKind::Triple => "Triple",
-        chematic_depict::DepictBondKind::Aromatic => "Aromatic",
-        chematic_depict::DepictBondKind::Up => "Up",
-        chematic_depict::DepictBondKind::Down => "Down",
-    };
-
-    let bonds: Vec<String> = data
-        .bonds
-        .iter()
-        .map(|b| {
-            format!(
-                r#"{{"idx":{},"atom1":{},"atom2":{},"kind":"{}"}}"#,
-                b.idx.0,
-                b.atom1.0,
-                b.atom2.0,
-                bond_kind(&b.kind)
-            )
-        })
-        .collect();
-
-    format!(
-        r#"{{"atoms":[{}],"bonds":[{}]}}"#,
-        atoms.join(","),
-        bonds.join(",")
-    )
+    crate::mol_depict::depict_data_to_json(&data)
 }
 
 // ---------------------------------------------------------------------------

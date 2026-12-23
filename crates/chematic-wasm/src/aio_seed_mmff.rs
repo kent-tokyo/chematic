@@ -54,25 +54,20 @@ fn seed_mmff_report(report: AioSeedMmffReport) -> SeedMmffReport {
     }
 }
 
-#[wasm_bindgen]
 impl MolHandle {
-    /// Generate and stereo-check MMFF94-optimized explicit-seed conformers.
-    /// `best_index` selects a converged finite-energy entry or is null. At
-    /// most 64 seeds, 512 atoms, and 10,000 MMFF iterations are supported.
-    /// Enhanced, allene and other unsupported stereochemistry is rejected.
-    pub fn etkdg_v4_aio_embed_seeds_mmff_checked_json(
+    /// Size and budget checks, seed list and options of both seed entry points.
+    fn seed_mmff_inputs(
         &self,
         seeds_json: &str,
         max_iterations: u32,
-        max_mmff_iters: u32,
-        repair_mmff_iters: u32,
+        mmff_iteration_limits: &[u32],
         corrected_gradient: bool,
-        fused_distances: bool,
-    ) -> Result<String, JsValue> {
+    ) -> Result<(Vec<i32>, RdkitEmbedOptions, AioGradientMode), JsValue> {
         validate_3d_size(self)?;
         if max_iterations > MAX_ALIGNMENT_ITERATIONS
-            || max_mmff_iters > MAX_MMFF_ITERATIONS
-            || repair_mmff_iters > MAX_MMFF_ITERATIONS
+            || mmff_iteration_limits
+                .iter()
+                .any(|&limit| limit > MAX_MMFF_ITERATIONS)
         {
             return Err(js_error(
                 "rdkit_embed_limit",
@@ -97,6 +92,31 @@ impl MolHandle {
         } else {
             AioGradientMode::RdkitCompatible
         };
+        Ok((seeds, options, mode))
+    }
+}
+
+#[wasm_bindgen]
+impl MolHandle {
+    /// Generate and stereo-check MMFF94-optimized explicit-seed conformers.
+    /// `best_index` selects a converged finite-energy entry or is null. At
+    /// most 64 seeds, 512 atoms, and 10,000 MMFF iterations are supported.
+    /// Enhanced, allene and other unsupported stereochemistry is rejected.
+    pub fn etkdg_v4_aio_embed_seeds_mmff_checked_json(
+        &self,
+        seeds_json: &str,
+        max_iterations: u32,
+        max_mmff_iters: u32,
+        repair_mmff_iters: u32,
+        corrected_gradient: bool,
+        fused_distances: bool,
+    ) -> Result<String, JsValue> {
+        let (seeds, options, mode) = self.seed_mmff_inputs(
+            seeds_json,
+            max_iterations,
+            &[max_mmff_iters, repair_mmff_iters],
+            corrected_gradient,
+        )?;
         let report = etkdg_v4_aio_embed_seeds_mmff_checked(
             &self.inner,
             &seeds,
@@ -125,35 +145,12 @@ impl MolHandle {
         corrected_gradient: bool,
         fused_distances: bool,
     ) -> Result<String, JsValue> {
-        validate_3d_size(self)?;
-        if max_iterations > MAX_ALIGNMENT_ITERATIONS
-            || max_mmff_iters > MAX_MMFF_ITERATIONS
-            || continuation_mmff_iters > MAX_MMFF_ITERATIONS
-            || repair_mmff_iters > MAX_MMFF_ITERATIONS
-        {
-            return Err(js_error(
-                "rdkit_embed_limit",
-                "embedding or MMFF iteration limit exceeded",
-            ));
-        }
-        let seeds: Vec<i32> = parse_json(seeds_json, "seeds")?;
-        if seeds.len() > 64 {
-            return Err(js_error(
-                "rdkit_embed_limit",
-                "at most 64 seeds are allowed",
-            ));
-        }
-        let options = RdkitEmbedOptions {
+        let (seeds, options, mode) = self.seed_mmff_inputs(
+            seeds_json,
             max_iterations,
-            et_version: 4,
-            use_small_ring_torsions: true,
-            ..Default::default()
-        };
-        let mode = if corrected_gradient {
-            AioGradientMode::Corrected
-        } else {
-            AioGradientMode::RdkitCompatible
-        };
+            &[max_mmff_iters, continuation_mmff_iters, repair_mmff_iters],
+            corrected_gradient,
+        )?;
         let initial = etkdg_v4_aio_embed_seeds_mmff_checked(
             &self.inner,
             &seeds,
