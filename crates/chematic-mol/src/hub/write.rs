@@ -338,11 +338,13 @@ fn smiles(all: &[HubStructure], o: &HubOptions, canonical: bool) -> Result<Strin
     let mut out = String::new();
     for (k, s) in all.iter().enumerate() {
         let m = smiles_graph(s, o).map_err(|e| prefix(all.len(), k, e))?;
-        let text = if canonical {
-            chematic_smiles::canonical_smiles(&m)
-        } else {
-            chematic_smiles::write(&m)
-        };
+        let text = super::cx_records::write(s, &m).unwrap_or_else(|| {
+            if canonical {
+                chematic_smiles::canonical_smiles(&m)
+            } else {
+                chematic_smiles::write(&m)
+            }
+        });
         out.push_str(&text);
         let title = one_line(&s.title);
         if !title.is_empty() {
@@ -437,6 +439,9 @@ pub(super) fn drawing(
 
 fn sdf_tail(out: &mut String, s: &HubStructure) {
     for (key, value) in &s.properties {
+        if super::cx_records::is_private(key) {
+            continue;
+        }
         let _ = write!(out, "> <{key}>\n{value}\n\n");
     }
     out.push_str("$$$$\n");

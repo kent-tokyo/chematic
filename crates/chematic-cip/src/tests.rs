@@ -1485,3 +1485,17 @@ fn issue_634_row_4480_back_ligand_is_ranked_hierarchically() {
         }
     }
 }
+
+#[test]
+fn child_ranking_is_computed_once_per_node() {
+    let mol = parse("C[C@H](CC(C)C)CC(C)CC").unwrap();
+    let mut graph = CipDigraph::new(&mol, AtomIdx(1), CipBudget::default_budget()).unwrap();
+    let mut ctx = CompareContext::new();
+    let root = graph.root();
+    let first = crate::compare::ranked_child_ids(&mut graph, root, &mut ctx).unwrap();
+    let work = ctx.cache_hits + ctx.cache_misses;
+    assert!(work > 0);
+    let second = crate::compare::ranked_child_ids(&mut graph, root, &mut ctx).unwrap();
+    assert_eq!(first, second);
+    assert_eq!(ctx.cache_hits + ctx.cache_misses, work);
+}

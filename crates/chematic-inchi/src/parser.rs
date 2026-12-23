@@ -598,6 +598,9 @@ fn parse_component_charge(q: &str) -> Result<i32, InchiParseError> {
         .map_err(|_| InchiParseError::Unsupported("invalid charge layer".to_string()))
 }
 
+/// Largest `/p` proton balance applied; each proton scans the skeletons.
+const MAX_PROTON_BALANCE: u32 = 4096;
+
 /// Restore every component after applying the `/p` proton balance.
 ///
 /// A removed proton comes from a mobile-hydrogen group when one has
@@ -612,6 +615,9 @@ fn restore_components(
 ) -> Result<Vec<Restored>, InchiParseError> {
     let failed = || InchiParseError::Unsupported("could not restore bond orders".to_string());
     const ACIDITY: [u8; 8] = [9, 17, 35, 53, 8, 16, 34, 7];
+    if protons.unsigned_abs() > MAX_PROTON_BALANCE {
+        return Err(failed());
+    }
     for _ in 0..protons.unsigned_abs() {
         let placed = if protons < 0 {
             remove_proton(skeletons, &ACIDITY)

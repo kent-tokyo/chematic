@@ -70,7 +70,8 @@ fn read_ct(text: &str) -> Result<HubStructure, String> {
     let atoms: usize = number(counts.first().map(String::as_str), "atom count")?;
     let bonds: usize = number(counts.get(1).map(String::as_str), "bond count")?;
     let mut b = MoleculeBuilder::new();
-    let mut pos = Vec::with_capacity(atoms);
+    // The declared count may exceed the file: size by the text at most.
+    let mut pos = Vec::with_capacity(atoms.min(text.len()));
     for k in 0..atoms {
         let line = lines.next().ok_or("ChemDraw CT: too few atom lines")?;
         let f: Vec<&str> = line.split_whitespace().collect();

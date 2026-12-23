@@ -17,6 +17,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Reading 3D molfiles ranks only the stereocentres it has to check with the
+  accurate CIP engine, and the engine ranks each digraph node once. One PDB
+  ligand with a spiro centre (7O09_UXK) reads about nine times faster on the
+  development host; outputs on the PDB ligand sets are unchanged.
 - **Changes InChI and InChIKeys** of molecules with a dative bond: the donor
   keeps its hydrogens. `N->[Pt](<-N)(Cl)Cl` gave two NH2 groups and now
   reads like the single-bond spelling.
@@ -25,8 +29,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   and aldehyde O no longer are), and thiol S with an implicit hydrogen now
   is. Stored native pharmacophore fingerprints (2D and 3D) do not compare
   with new ones.
+- A molecule V2000 cannot hold (more than 999 atoms or bonds, an atom map
+  above 999, a coordinate wider than ten columns) is now written as V3000 by
+  the MOL and SDF writers.
+- V3000 bond type 10 (hydrogen bond) is read as a zero-order bond, and unknown
+  bond types are refused instead of being read as single bonds.
+- Checked conversion reports lost R-group numbers and query conditions
+  (`M  SUB`, `M  UNS`, `M  RBC`), so `strict` rejects such records.
 
 ### Fixed
+
+- Malformed or unusually large input to the SMARTS, InChI and several file
+  format readers is now reported as an error. SMARTS and InChI search now
+  have limits: 500 nested branches, 1,000 operators in one atom or bond
+  expression (the RDKit-compatible SMARTS writer also allows 100 nested
+  `$(…)`), a 4,096 `/p` balance, and a work limit for components of more than
+  250 atoms. `SmartsError::RecursionDepthExceeded` covers the SMARTS limits.
 
 - `replace_substructs` kept the text of `/` and `\` while reversing the bond,
   which swapped E and Z (RDKit issue 4781), and dropped the replacement's own
@@ -39,6 +57,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   sulfonium, phosphonium, oxonium, iodonium, diazonium and acylium cations,
   and for nitrite, hypochlorite, chlorite, sulfinate, trihalide and
   tetrachloroaluminate anions. Results without a stated charge are unchanged.
+- PDB, GRO and PQR output refuses coordinates that overflow their columns, and
+  `from_pdb` refuses coordinate fields that are not numbers. PQR keeps long
+  residue names.
+- A CXSMILES block on a SMILES record is read (coordinates, radicals, stereo
+  groups, labels) instead of becoming the title, and written back to SMILES.
+- KET and MRV keep R-group numbers.
 
 ## [1.3.12] - 2026-12-22
 

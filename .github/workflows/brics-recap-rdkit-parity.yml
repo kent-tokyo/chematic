@@ -7,6 +7,8 @@ name: BRICS/RECAP vs RDKit (dev + unseen)
 on:
   workflow_dispatch:
   push:
+    # Branch pushes only: a `paths` filter does not apply to tag pushes.
+    branches: ['**']
     paths:
       - benchmarks/2026-12-09-brics-recap-rdkit-parity/PROTOCOL.md
   pull_request:

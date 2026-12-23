@@ -295,6 +295,33 @@ pub fn assign_accurate_cip_with_bond_labels(
     Ok((atoms, absolute_bond_labels(bonds)))
 }
 
+/// The tetrahedral labels [`CipMode::Accurate`] reports for `centres`, without
+/// ranking the other centres.
+#[doc(hidden)]
+pub fn assign_accurate_cip_for(
+    mol: &Molecule,
+    centres: &[AtomIdx],
+) -> Result<Vec<(AtomIdx, CipCode)>, CipModeError> {
+    let budget = chematic_cip::CipBudget::default_budget();
+    let r = chematic_cip::assign_cip_accurate_for(mol, budget, centres)
+        .map_err(CipModeError::Accurate)?;
+    let mut out = r.assignments;
+    for &c in centres {
+        if out.iter().any(|&(i, _)| i == c)
+            || r.skipped
+                .iter()
+                .any(|&(i, why)| i == c && cip_unresolved_reason(why).is_some())
+            || !mol.atom(c).chirality.is_tetrahedral()
+        {
+            continue;
+        }
+        if let Some(code) = assign_tetrahedral(mol, c) {
+            out.push((c, code));
+        }
+    }
+    Ok(out)
+}
+
 /// Accurate atom-keyed assignments and the full set of ordinary double-bond
 /// descriptors from the same calculation, including `seqCis` and `seqTrans`.
 pub fn assign_accurate_cip_with_double_bond_labels(

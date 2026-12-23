@@ -8,6 +8,10 @@ mod isotope_output;
 
 /// Write a `Molecule` to MOL V2000 format.
 ///
+/// A molecule V2000 cannot hold (more than 999 atoms or bonds, an atom map
+/// above 999, a coordinate wider than its ten columns) is written as V3000,
+/// by this and every other V2000 writer here.
+///
 /// Coordinates are written as 0.0 because the core `Molecule` type does not
 /// store 2D/3D coordinates.  All other atom and bond fields are derived from
 /// the molecule graph.
@@ -618,6 +622,17 @@ fn write_bond_rows(
     }
 }
 
+/// Whether V2000's fixed columns can hold this molecule: three digits for
+/// the atom and bond counts and atom maps, ten characters for a coordinate.
+fn fits_v2000(mol: &Molecule, mut coords: impl Iterator<Item = f64>) -> bool {
+    mol.atom_count() <= 999
+        && mol.bond_count() <= 999
+        && mol
+            .atoms()
+            .all(|(_, a)| a.atom_map.is_none_or(|m| m <= 999))
+        && !coords.any(|x| x >= 99_999.999_95 || x <= -9_999.999_95)
+}
+
 /// `either`: double bonds written with stereo 3 when there is no stereo
 /// depiction (see [`write_laid_out_mol`]).
 fn write_v2000_reporting(
@@ -646,6 +661,22 @@ fn write_v2000_reporting(
     let depiction = crate::stereo_depiction::needs_stereo_depiction(mol)
         .then(|| crate::stereo_depiction::stereo_depiction(mol, coords));
     let coords: &[(f64, f64)] = depiction.as_ref().map_or(coords, |d| &d.coords);
+
+    // What V2000 cannot hold is written as V3000, with the same drawing.
+    if !fits_v2000(mol, coords.iter().flat_map(|&(x, y)| [x, y])) {
+        *out = crate::mol3000::write_mol_v3000_drawn(
+            mol,
+            metadata,
+            coords,
+            depiction.as_ref(),
+            either,
+        );
+        return if collect_loss {
+            MolStereoLoss::from_depiction(mol, depiction.as_ref(), MolFormat::V3000)
+        } else {
+            MolStereoLoss::default()
+        };
+    }
 
     // Counts line (line 4)
     let natoms = mol.atom_count();
@@ -699,6 +730,10 @@ pub fn write_mol_with_conformer(
     metadata: &MolMetadata,
     conformer: &Coords3D,
 ) -> String {
+    let coords = conformer.points.iter().flat_map(|p| [p.x, p.y, p.z]);
+    if !fits_v2000(mol, coords) {
+        return crate::mol3000::write_mol_v3000_with_conformer(mol, metadata, conformer);
+    }
     let mut out = String::new();
 
     crate::mol_header::append_title(&mut out, &metadata.name);

@@ -230,7 +230,7 @@ fn query_bond_is_unsupported_feature() {
 #[test]
 fn rgroup_placeholder_atom_is_unsupported_feature() {
     let mrv = r#"<cml><MDocument><MChemicalStruct><molecule>
-            <atomArray><atom id="a1" elementType="R" rgroupRef="1"/></atomArray>
+            <atomArray><atom id="a1" elementType="R"/></atomArray>
             <bondArray/>
         </molecule></MChemicalStruct></MDocument></cml>"#;
     assert!(matches!(

@@ -8,6 +8,8 @@ name: Fingerprints, descriptors and standardization vs RDKit on unseen sets
 on:
   workflow_dispatch:
   push:
+    # Branch pushes only: a `paths` filter does not apply to tag pushes.
+    branches: ['**']
     paths:
       - benchmarks/2026-12-08-standardize-fingerprint-rdkit-parity/PROTOCOL-v2.md
 

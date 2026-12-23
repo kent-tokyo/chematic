@@ -199,6 +199,15 @@ fn read_vasp(text: &str) -> Result<HubStructure, String> {
     // VASP 5 puts symbols before the counts (wrapped over several lines
     // for many species groups); VASP 4 has counts only.
     let (names, counts, mut i) = species_and_counts(&line)?;
+    // Every atom needs a coordinate row, so larger counts are wrong; this
+    // also keeps the declared counts from sizing an allocation.
+    if counts
+        .iter()
+        .try_fold(0usize, |total, &n| total.checked_add(n))
+        .is_none_or(|total| total > lines.len())
+    {
+        return Err("VASP: more atoms declared than coordinate rows".into());
+    }
     if counts.iter().sum::<usize>() == 0 {
         return Err("VASP: no atoms".into());
     }

@@ -123,7 +123,8 @@ pub use mol_transforms::{
 pub use o3a::{O3AError, O3AResult, o3a_align};
 pub use pdb::{
     PdbAtom, PdbParseError, PdbParseLimits, PdbResourceLimitError, PdbStrictError, parse_pdb_atoms,
-    parse_pdb_atoms_strict, parse_pdb_atoms_with_limits, pdb_to_molecule, write_pdb,
+    parse_pdb_atoms_strict, parse_pdb_atoms_with_limits, pdb_numeric_field_error,
+    pdb_oversized_atom, pdb_to_molecule, write_pdb,
 };
 pub use pharmacophore_fp_3d::{
     PHARMACOPHORE_3D_V2_BINS, pharmacophore_fp_3d, pharmacophore_fp_3d_with_version,

@@ -787,7 +787,9 @@ fn split_cx_fields(cx: &str) -> Vec<String> {
 fn parse_cx_dollar_field(field: &str, out: &mut CxSmiles) {
     // Values are separate from labels; the legacy CxSmiles struct cannot store them.
     if !field.starts_with("$_AV:") {
-        parse_labels(&field[1..field.len() - 1], out);
+        // A field of a lone `$` has no labels.
+        let labels = field.get(1..field.len().saturating_sub(1));
+        parse_labels(labels.unwrap_or(""), out);
     }
 }
 

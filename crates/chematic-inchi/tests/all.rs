@@ -55,6 +55,8 @@ mod rdkit_inchi_read;
 mod rdkit_smiles_inchi;
 #[path = "rdkit_symmetric_cage_stereo.rs"]
 mod rdkit_symmetric_cage_stereo;
+#[path = "restore_limits.rs"]
+mod restore_limits;
 #[path = "ring_lone_pair_rdkit_reading.rs"]
 mod ring_lone_pair_rdkit_reading;
 #[path = "standard_inchi.rs"]

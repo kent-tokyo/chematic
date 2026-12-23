@@ -176,10 +176,15 @@ struct KetAtom {
 }
 
 fn parse_ket_atom(value: &serde_json::Value) -> Result<KetAtom, KetError> {
-    let label = value
-        .get("label")
-        .and_then(serde_json::Value::as_str)
-        .ok_or(KetError::MissingField("atom.label"))?;
+    // An R-group site has no label: `{"type": "rg-label", "refs": ["rg-7"]}`.
+    let label = if value.get("type").and_then(serde_json::Value::as_str) == Some("rg-label") {
+        "R#"
+    } else {
+        value
+            .get("label")
+            .and_then(serde_json::Value::as_str)
+            .ok_or(KetError::MissingField("atom.label"))?
+    };
     let placeholder = label == "*"
         || label == "R"
         || (label.starts_with('R')
@@ -310,7 +315,19 @@ pub fn parse_ket_3d_with_limits(
     let mut coords = Vec::with_capacity(atoms.len());
     for value in atoms {
         let parsed = parse_ket_atom(value)?;
-        builder.add_atom(parsed.atom);
+        let idx = builder.add_atom(parsed.atom);
+        let number = value
+            .get("refs")
+            .and_then(|refs| refs.get(0))
+            .and_then(serde_json::Value::as_str)
+            .and_then(|name| name.strip_prefix("rg-"))
+            .and_then(|n| n.parse().ok())
+            .and_then(chematic_core::RGroupLabel::numbered);
+        if value.get("type").and_then(serde_json::Value::as_str) == Some("rg-label")
+            && let Some(number) = number
+        {
+            builder.set_r_group(idx, number);
+        }
         coords.push(parsed.coord);
     }
     add_ket_bonds(bonds, atoms.len(), &mut builder)?;
@@ -351,6 +368,16 @@ pub fn write_ket_3d(mol: &Molecule, coords: &[(f64, f64, f64)]) -> String {
                 "label": if atom.wildcard { "*" } else { atom.element.symbol() },
                 "location": [x, y, z],
             });
+            if let Some(number) = mol
+                .r_group_label(AtomIdx(i as u32))
+                .and_then(|l| l.number())
+            {
+                a = json!({
+                    "type": "rg-label",
+                    "location": [x, y, z],
+                    "refs": [format!("rg-{number}")],
+                });
+            }
             if atom.charge != 0 {
                 a["charge"] = json!(atom.charge);
             }

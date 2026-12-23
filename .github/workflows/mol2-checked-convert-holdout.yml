@@ -6,6 +6,8 @@ name: Checked MOL2 conversion vs RDKit on unseen PDB components
 on:
   workflow_dispatch:
   push:
+    # Branch pushes only: a `paths` filter does not apply to tag pushes.
+    branches: ['**']
     paths:
       - benchmarks/2026-12-08-mol2-checked-convert/PROTOCOL.md
 

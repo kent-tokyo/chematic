@@ -24,8 +24,9 @@ const INSTRUCTIONS: &[&str] = &[
 
 fn is_instruction(word: &str) -> bool {
     let upper = word.to_ascii_uppercase();
+    // A word cut inside a character is no instruction.
     let key = if upper.len() > 4 {
-        &upper[..4]
+        upper.get(..4).unwrap_or(&upper)
     } else {
         &upper[..]
     };

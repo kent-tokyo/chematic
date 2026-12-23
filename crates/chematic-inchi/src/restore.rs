@@ -52,6 +52,12 @@ pub(crate) struct Restored {
 
 /// Search steps allowed per component before giving up.
 const STEP_BUDGET: usize = 200_000;
+/// Search steps times atoms allowed per pass: each step scans every atom, so
+/// this bounds the time on very large components. Components of up to 250
+/// atoms get the full [`STEP_BUDGET`].
+const WORK_BUDGET: usize = 50_000_000;
+/// Untried moves the search may hold across all levels, bounding its memory.
+const MAX_PENDING_MOVES: usize = 4_000_000;
 
 /// Valence electrons of a main-group element, and whether it is in period 2
 /// (no expanded octet). `None` for elements left unconstrained (metals,
@@ -252,19 +258,66 @@ impl Search<'_> {
         }
     }
 
+    fn step_limit(&self) -> usize {
+        let n = self.sk.atomic_numbers.len().max(1);
+        // A restorable component needs about one step per double bond or
+        // mobile hydrogen, so up to 5,000 atoms always get two per atom.
+        let floor = if n <= 5_000 { 2 * n } else { 0 };
+        STEP_BUDGET.min((WORK_BUDGET / n).max(floor))
+    }
+
+    /// Depth-first search over [`Self::expand`], with an explicit stack: the
+    /// depth grows with the size of the component.
     fn solve(&mut self) -> bool {
-        self.steps += 1;
-        if self.steps > STEP_BUDGET {
+        // Per level: the moves left to try and the one now applied.
+        let mut stack: Vec<(std::vec::IntoIter<Move>, Option<Move>)> = Vec::new();
+        let limit = self.step_limit();
+        let mut pending = 0usize;
+        'descend: loop {
+            match self.expand() {
+                Node::Solved => return true,
+                Node::DeadEnd => {}
+                Node::Branch(moves) => {
+                    pending += moves.len();
+                    if pending > MAX_PENDING_MOVES {
+                        return false;
+                    }
+                    stack.push((moves.into_iter(), None));
+                }
+            }
+            while let Some((moves, applied)) = stack.last_mut() {
+                if let Some(m) = applied.take() {
+                    self.apply(m, -1);
+                    if self.steps > limit {
+                        pending -= moves.len();
+                        stack.pop();
+                        continue;
+                    }
+                }
+                if let Some(m) = moves.next() {
+                    *applied = Some(m);
+                    self.apply(m, 1);
+                    continue 'descend;
+                }
+                stack.pop();
+            }
             return false;
+        }
+    }
+
+    /// Examine the current state.
+    fn expand(&mut self) -> Node {
+        self.steps += 1;
+        if self.steps > self.step_limit() {
+            return Node::DeadEnd;
         }
         let n = self.sk.atomic_numbers.len();
         self.excess_now = (0..n).map(|a| self.excess(a)).sum();
         if self.excess_now > self.excess_budget {
-            return false;
+            return Node::DeadEnd;
         }
         if self.free_charge != 0 {
-            let moves = self.charge_sites();
-            return self.try_moves(moves);
+            return Node::Branch(self.charge_sites());
         }
         // Most constrained unsatisfied atom.
         let mut best: Option<(usize, Vec<Move>)> = None;
@@ -274,7 +327,7 @@ impl Search<'_> {
             }
             let moves = self.moves(a);
             if moves.is_empty() {
-                return false;
+                return Node::DeadEnd;
             }
             // Fewest choices first; on a tie, terminal oxygens first so
             // they settle as oxo groups.
@@ -286,14 +339,13 @@ impl Search<'_> {
                 best = Some((a, moves));
             }
         }
-        let moves = match best {
-            Some((_, moves)) => moves,
+        match best {
+            Some((_, moves)) => Node::Branch(moves),
             None => match self.pending_resource() {
-                None => return true,
-                Some(moves) => moves,
+                None => Node::Solved,
+                Some(moves) => Node::Branch(moves),
             },
-        };
-        self.try_moves(moves)
+        }
     }
 
     /// Every atom is satisfied but hydrogens or charges are left to place:
@@ -361,20 +413,14 @@ impl Search<'_> {
         order.sort_by_key(|&a| rank(a));
         order.into_iter().map(|a| Move::Charge(a, sign)).collect()
     }
+}
 
-    fn try_moves(&mut self, moves: Vec<Move>) -> bool {
-        for m in moves {
-            self.apply(m, 1);
-            if self.solve() {
-                return true;
-            }
-            self.apply(m, -1);
-            if self.steps > STEP_BUDGET {
-                return false;
-            }
-        }
-        false
-    }
+/// What [`Search::expand`] found at the current state.
+enum Node {
+    Solved,
+    DeadEnd,
+    /// The moves to try, in order.
+    Branch(Vec<Move>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

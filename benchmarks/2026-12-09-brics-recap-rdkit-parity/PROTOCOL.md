@@ -30,3 +30,13 @@ Sets:
 
 Gate: zero `differ`, `chematic_error` and `rdkit_error_only` rows on both
 sets. Results: `.github/workflows/brics-recap-rdkit-parity.yml` artifacts.
+
+## Amendment 2026-12-23: time limit on RDKit calls
+
+The workflow did not finish on any of the release tags v1.3.7 to v1.3.12:
+three dev shards reached the 120-minute job limit while RDKit's Python
+BRICS/RECAP code enumerated a few polyacylated sugars and tannins. Each RDKit
+call is now limited to 60 s. A call over the limit is counted as
+`rdkit_timeout`, not compared, and listed with its SMILES in the report; it
+neither passes nor fails the gate, so a result must be quoted with that count.
+The lanes, sets and gate are otherwise unchanged.

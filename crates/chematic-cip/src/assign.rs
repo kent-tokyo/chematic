@@ -104,6 +104,25 @@ pub fn assign_cip_accurate_experimental(
     ))
 }
 
+/// [`assign_cip_accurate_experimental`] limited to the tetrahedral centres in
+/// `centres`. Each centre is ranked on its own digraph, so the labels equal the
+/// ones the full assignment reports for those atoms.
+#[doc(hidden)]
+pub fn assign_cip_accurate_for(
+    mol: &Molecule,
+    budget: CipBudget,
+    centres: &[AtomIdx],
+) -> Result<AccurateCipAssignment, CipCompareError> {
+    let probe = |mol: &Molecule, budget| {
+        let kekule = prepare_kekule_view(mol).ok();
+        let pass1 = assign_some(mol, budget, kekule.as_ref(), &|i| centres.contains(&i))?;
+        let pass2 = crate::resolver::apply_rule4b_pass(mol, budget, kekule.as_ref(), pass1);
+        Ok(apply_rule5_pass(mol, budget, kekule.as_ref(), pass2))
+    };
+    let result = probe(mol, budget)?;
+    Ok(guard_wildcard_uncertainty(mol, budget, result, probe))
+}
+
 fn guard_wildcard_uncertainty(
     mol: &Molecule,
     budget: CipBudget,
@@ -281,12 +300,21 @@ fn assign_all(
     budget: CipBudget,
     kekule: Option<&PreparedKekule<'_>>,
 ) -> Result<AccurateCipAssignment, CipCompareError> {
+    assign_some(mol, budget, kekule, &|_| true)
+}
+
+fn assign_some(
+    mol: &Molecule,
+    budget: CipBudget,
+    kekule: Option<&PreparedKekule<'_>>,
+    wanted: &dyn Fn(AtomIdx) -> bool,
+) -> Result<AccurateCipAssignment, CipCompareError> {
     let mut result = AccurateCipAssignment::default();
 
     for i in 0..mol.atom_count() {
         let idx = AtomIdx(i as u32);
         let atom = mol.atom(idx);
-        if !atom.chirality.is_tetrahedral() {
+        if !atom.chirality.is_tetrahedral() || !wanted(idx) {
             continue;
         }
 

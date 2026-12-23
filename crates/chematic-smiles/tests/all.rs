@@ -145,6 +145,8 @@ mod rdkit_rxn_smarts_parser_edge_contract;
 mod rdkit_sanitize_cleanup_edge_contract;
 #[path = "rdkit_smarts_conflicting_predicates.rs"]
 mod rdkit_smarts_conflicting_predicates;
+#[path = "rdkit_smarts_nesting_limits.rs"]
+mod rdkit_smarts_nesting_limits;
 #[path = "rdkit_smarts_quadruple_bond_contract.rs"]
 mod rdkit_smarts_quadruple_bond_contract;
 #[path = "rdkit_writer_argument_contract.rs"]

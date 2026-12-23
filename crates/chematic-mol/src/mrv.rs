@@ -46,7 +46,7 @@
 
 use std::collections::HashMap;
 
-use chematic_core::{Atom, AtomIdx, BondOrder, Element, MoleculeBuilder};
+use chematic_core::{Atom, AtomIdx, BondOrder, Element, MoleculeBuilder, RGroupLabel};
 use chematic_perception::{apply_ez_directions_from_2d_ex, apply_local_parity_from_wedges};
 
 use crate::cml::parse_xml_attrs;
@@ -359,6 +359,7 @@ struct MrvAtom {
     isotope: Option<u16>,
     radical_electrons: u8,
     atom_map: Option<u16>,
+    r_group: Option<RGroupLabel>,
     x2: Option<f64>,
     y2: Option<f64>,
     x3: Option<f64>,
@@ -382,6 +383,14 @@ fn location_str(offset: usize) -> String {
     format!("byte offset {offset}")
 }
 
+/// The number of a plain `<atom elementType="R" rgroupRef="7">` site.
+fn r_group(attrs: &HashMap<String, String>) -> Option<RGroupLabel> {
+    if attrs.get("elementType").map(String::as_str) != Some("R") {
+        return None;
+    }
+    RGroupLabel::numbered(attrs.get("rgroupRef")?.trim().parse().ok()?)
+}
+
 fn check_unsupported_atom(
     attrs: &HashMap<String, String>,
     location: usize,
@@ -392,7 +401,9 @@ fn check_unsupported_atom(
             location: location_str(location),
         });
     }
-    if attrs.get("elementType").map(String::as_str) == Some("R") || attrs.contains_key("rgroupRef")
+    if (attrs.get("elementType").map(String::as_str) == Some("R")
+        || attrs.contains_key("rgroupRef"))
+        && r_group(attrs).is_none()
     {
         return Err(MrvError::UnsupportedFeature {
             feature: "R-group placeholder atom".to_string(),
@@ -418,7 +429,8 @@ fn parse_atom_array(node: &XmlNode) -> Result<Vec<MrvAtom>, MrvError> {
         let symbol = attrs.get("elementType").map(String::as_str).unwrap_or("C");
         // A plain `*` is a dummy atom; one carrying query properties is a
         // query atom, which this reader does not support.
-        let wildcard = symbol == "*";
+        let r_group = r_group(attrs);
+        let wildcard = symbol == "*" || r_group.is_some();
         if wildcard && attrs.contains_key("mrvQueryProps") {
             return Err(MrvError::UnsupportedFeature {
                 feature: "wildcard query atom".to_string(),
@@ -462,6 +474,7 @@ fn parse_atom_array(node: &XmlNode) -> Result<Vec<MrvAtom>, MrvError> {
             isotope,
             radical_electrons,
             atom_map,
+            r_group,
             x2,
             y2,
             x3,
@@ -699,7 +712,11 @@ fn build_mrv_atoms(atoms: &[MrvAtom], aromatic: &[bool]) -> MrvBuiltAtoms {
         atom.isotope = source.isotope;
         atom.atom_map = source.atom_map;
         atom.aromatic = aromatic[index];
-        built.indices.push(built.builder.add_atom(atom));
+        let idx = built.builder.add_atom(atom);
+        if let Some(label) = source.r_group {
+            built.builder.set_r_group(idx, label);
+        }
+        built.indices.push(idx);
         if has_2d {
             built
                 .coords_2d
@@ -909,17 +926,21 @@ pub fn write_mrv(record: &MoleculeRecord, options: &MrvWriteOptions) -> Result<S
     let mut atoms_xml = String::new();
     for (i, (idx, atom)) in mol.atoms().enumerate() {
         let id = format!("a{}", idx.0 + 1);
+        let r_group = mol.r_group_label(idx).and_then(|label| label.number());
         let mut attrs = vec![
             format!("id=\"{id}\""),
             format!(
                 "elementType=\"{}\"",
-                if atom.wildcard {
-                    "*"
-                } else {
-                    atom.element.symbol()
+                match r_group {
+                    Some(_) => "R",
+                    None if atom.wildcard => "*",
+                    None => atom.element.symbol(),
                 }
             ),
         ];
+        if let Some(number) = r_group {
+            attrs.push(format!("rgroupRef=\"{number}\""));
+        }
         if let Some(coords) = &record.coordinates_2d
             && let Some(c) = coords.get(i)
         {
@@ -987,7 +1008,6 @@ pub fn write_mrv(record: &MoleculeRecord, options: &MrvWriteOptions) -> Result<S
 }
 
 #[cfg(test)]
-#[path = "mrv_tests.rs"]
 mod tests;
 
 #[cfg(test)]

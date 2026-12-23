@@ -13,8 +13,8 @@ For chemistry and release qualification, see [validation](validation.md).
 
 | Published package results | Record | Scope |
 |---|---|---|
+| v1.3.12 Python | [One million molecules, descriptors, search, SMARTS sets, 3D and MCS](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-23-wheel-1312/README.md) | GitHub-hosted Linux x86-64 |
 | v1.3.5 Python | [SMARTS, Morgan and TPSA](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-13-wheel-135/README.md) | One million ChEMBL 36 SMILES and a repeated 1,000-row sample on Apple M4 |
-| v1.2.13 Python | [Descriptors, search, SMARTS sets, 3D and MCS](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-05-v1213-published-comparison.md) | One Linux x86-64 host |
 | v1.0.42 Python and Node | [Linux and macOS comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-10-11-v1042-published-rdkit-packet.md) | Three chemistry lanes on two hosts |
 
 ## Required provenance
