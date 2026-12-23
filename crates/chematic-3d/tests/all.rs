@@ -115,3 +115,5 @@ mod xyz_count_line_length_contract;
 mod xyz_numeric_contract;
 #[path = "zero_seed_ensemble.rs"]
 mod zero_seed_ensemble;
+#[path = "long_chain.rs"]
+mod long_chain;

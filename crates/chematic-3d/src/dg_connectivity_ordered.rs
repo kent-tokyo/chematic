@@ -587,6 +587,97 @@ fn dfs_place_connectivity_ordered(
     system_placed: &mut [bool],
     worklist: &mut VecDeque<AtomIdx>,
 ) {
+    // Explicit stack: the depth is the chain length.
+    let mut stack: Vec<PlaceFrame> = Vec::new();
+    stack.extend(place_frame(mol, current, placed, coords, atom_to_system));
+
+    while let Some(frame) = stack.last_mut() {
+        let i = frame.next;
+        let Some(&nb) = frame.neighbors.get(i) else {
+            stack.pop();
+            continue;
+        };
+        frame.next += 1;
+        // `None`: the neighbours are already placed (expanded octet).
+        let Some(chain) = &frame.chain else {
+            stack.extend(place_frame(mol, nb, placed, coords, atom_to_system));
+            continue;
+        };
+        if placed[nb.0 as usize] {
+            // Already placed by an earlier iteration of this same loop (a
+            // ring system spanning two of `current`'s own neighbors --
+            // bridged-bicyclic territory, out of Phase 0/1 scope, but
+            // guarded defensively rather than double-placed).
+            continue;
+        }
+        let current = frame.current;
+
+        if let Some(&sys_idx) = atom_to_system.get(&nb) {
+            if system_placed[sys_idx] {
+                continue;
+            }
+            anchor_ring_system_at_entry(
+                mol,
+                current,
+                nb,
+                sys_idx,
+                chain.incoming_dir,
+                chain.dir_bent,
+                coords,
+                placed,
+                ring_systems,
+                system_placed,
+                worklist,
+            );
+            continue;
+        }
+
+        let dihedral = (i as f64) * (2.0 * PI / 3.0);
+        let mut dir_final = if chain.planar_boron && chain.placed_neighbor_count == 0 {
+            Point3::new(dihedral.dcos(), dihedral.dsin(), 0.0)
+        } else if chain.planar_boron {
+            rotate_around_axis(chain.dir_bent, chain.incoming_dir, (i as f64) * PI)
+        } else {
+            rotate_around_axis(chain.dir_bent, chain.incoming_dir, dihedral)
+        };
+        if let Some(outward) =
+            aromatic_outward_direction(mol, current, placed, coords, atom_to_system)
+        {
+            dir_final = outward;
+        }
+        let bond_len = ideal_bond_len(mol, current, nb);
+        let new_pos = chain.pos_current.add(&dir_final.scale(bond_len));
+        coords.set(nb, new_pos);
+        placed[nb.0 as usize] = true;
+        stack.extend(place_frame(mol, nb, placed, coords, atom_to_system));
+    }
+}
+
+/// The state of [`dfs_place_connectivity_ordered`] at one atom.
+struct PlaceFrame {
+    current: AtomIdx,
+    neighbors: Vec<AtomIdx>,
+    next: usize,
+    chain: Option<ChainGeometry>,
+}
+
+/// Where the neighbours of a chain atom go.
+struct ChainGeometry {
+    pos_current: Point3,
+    incoming_dir: Point3,
+    dir_bent: Point3,
+    planar_boron: bool,
+    placed_neighbor_count: usize,
+}
+
+/// The frame for `current`, or `None` when it has nothing left to place.
+fn place_frame(
+    mol: &Molecule,
+    current: AtomIdx,
+    placed: &mut [bool],
+    coords: &mut Coords3D,
+    atom_to_system: &HashMap<AtomIdx, usize>,
+) -> Option<PlaceFrame> {
     let pos_current = coords.get(current);
 
     let parent = mol
@@ -600,21 +691,23 @@ fn dfs_place_connectivity_ordered(
         .collect();
 
     if unplaced_neighbors.is_empty() {
-        return;
+        return None;
     }
 
-    if expand_and_recurse(
+    if place_expanded_octet(
         mol,
         current,
         &unplaced_neighbors,
-        placed,
         coords,
-        ring_systems,
+        placed,
         atom_to_system,
-        system_placed,
-        worklist,
     ) {
-        return;
+        return Some(PlaceFrame {
+            current,
+            neighbors: unplaced_neighbors,
+            next: 0,
+            chain: None,
+        });
     }
 
     let incoming_dir: Point3 = match parent {
@@ -629,63 +722,18 @@ fn dfs_place_connectivity_ordered(
     let (planar_boron, placed_neighbor_count) =
         planar_boron_placement(mol, current, placed, &unplaced_neighbors, atom_to_system);
 
-    for (i, &nb) in unplaced_neighbors.iter().enumerate() {
-        if placed[nb.0 as usize] {
-            // Already placed by an earlier iteration of this same loop (a
-            // ring system spanning two of `current`'s own neighbors --
-            // bridged-bicyclic territory, out of Phase 0/1 scope, but
-            // guarded defensively rather than double-placed).
-            continue;
-        }
-
-        if let Some(&sys_idx) = atom_to_system.get(&nb) {
-            if system_placed[sys_idx] {
-                continue;
-            }
-            anchor_ring_system_at_entry(
-                mol,
-                current,
-                nb,
-                sys_idx,
-                incoming_dir,
-                dir_bent,
-                coords,
-                placed,
-                ring_systems,
-                system_placed,
-                worklist,
-            );
-            continue;
-        }
-
-        let dihedral = (i as f64) * (2.0 * PI / 3.0);
-        let mut dir_final = if planar_boron && placed_neighbor_count == 0 {
-            Point3::new(dihedral.dcos(), dihedral.dsin(), 0.0)
-        } else if planar_boron {
-            rotate_around_axis(dir_bent, incoming_dir, (i as f64) * PI)
-        } else {
-            rotate_around_axis(dir_bent, incoming_dir, dihedral)
-        };
-        if let Some(outward) =
-            aromatic_outward_direction(mol, current, placed, coords, atom_to_system)
-        {
-            dir_final = outward;
-        }
-        let bond_len = ideal_bond_len(mol, current, nb);
-        let new_pos = pos_current.add(&dir_final.scale(bond_len));
-        coords.set(nb, new_pos);
-        placed[nb.0 as usize] = true;
-        dfs_place_connectivity_ordered(
-            mol,
-            nb,
-            placed,
-            coords,
-            ring_systems,
-            atom_to_system,
-            system_placed,
-            worklist,
-        );
-    }
+    Some(PlaceFrame {
+        current,
+        neighbors: unplaced_neighbors,
+        next: 0,
+        chain: Some(ChainGeometry {
+            pos_current,
+            incoming_dir,
+            dir_bent,
+            planar_boron,
+            placed_neighbor_count,
+        }),
+    })
 }
 
 /// Planar placement applies to a neutral, three-coordinate boron. The generic
@@ -793,36 +841,6 @@ fn aromatic_outward_direction(
     let b = coords.get(ring_neighbors[1]).sub(&position).normalize();
     let outward = a.add(&b).scale(-1.0);
     (outward.norm() > 1e-8).then(|| outward.normalize())
-}
-
-#[allow(clippy::too_many_arguments)]
-fn expand_and_recurse(
-    mol: &Molecule,
-    current: AtomIdx,
-    neighbors: &[AtomIdx],
-    placed: &mut [bool],
-    coords: &mut Coords3D,
-    ring_systems: &[Vec<Vec<AtomIdx>>],
-    atom_to_system: &HashMap<AtomIdx, usize>,
-    system_placed: &mut [bool],
-    worklist: &mut VecDeque<AtomIdx>,
-) -> bool {
-    if !place_expanded_octet(mol, current, neighbors, coords, placed, atom_to_system) {
-        return false;
-    }
-    for &neighbor in neighbors {
-        dfs_place_connectivity_ordered(
-            mol,
-            neighbor,
-            placed,
-            coords,
-            ring_systems,
-            atom_to_system,
-            system_placed,
-            worklist,
-        );
-    }
-    true
 }
 
 /// Places the neighbours of a centre with five or six electron domains (SF₆,
