@@ -449,6 +449,37 @@ pub fn ecfp_bitvec_custom(
     pack_bits(byte_count, |bit| fp.get(bit))
 }
 
+/// Parse and size-check the query and database of a nearest-neighbor request.
+/// The error is the complete `error:<msg>` return value.
+fn nearest_neighbor_inputs(
+    query_smiles: &str,
+    db_smiles_json: &str,
+) -> Result<(chematic_core::Molecule, Vec<chematic_core::Molecule>), String> {
+    let message =
+        |e: JsValue, fallback: &str| e.as_string().unwrap_or_else(|| fallback.to_string());
+    enforce_wasm_input_len("query_smiles", query_smiles)
+        .map_err(|e| format!("error:{}", message(e, "input too large")))?;
+    let query = chematic_smiles::parse(query_smiles)
+        .map_err(|e| format!("error:query parse failed: {e}"))?;
+    enforce_wasm_molecule_size(&query)
+        .map_err(|e| format!("error:{}", message(e, "molecule too large")))?;
+    let smiles_list = parse_smiles_json_array(db_smiles_json)
+        .map_err(|e| format!("error:{}", message(e, "db_smiles_json parse failed")))?;
+    let mut db = Vec::with_capacity(smiles_list.len());
+    for (idx, smiles) in smiles_list.iter().enumerate() {
+        let mol = chematic_smiles::parse(smiles)
+            .map_err(|e| format!("error:db parse failed at index {idx}: {e}"))?;
+        enforce_wasm_molecule_size(&mol).map_err(|e| {
+            format!(
+                "error:db molecule at index {idx}: {}",
+                message(e, "molecule too large")
+            )
+        })?;
+        db.push(mol);
+    }
+    Ok((query, db))
+}
+
 /// Find the k nearest neighbours of a query SMILES in a list of db SMILES.
 ///
 /// `db_smiles_json`: JSON array of SMILES strings, e.g. `["CC","c1ccccc1"]`.
@@ -456,60 +487,15 @@ pub fn ecfp_bitvec_custom(
 /// Returns `"error:<msg>"` on parse failure.
 #[wasm_bindgen]
 pub fn nearest_neighbors_json(query_smiles: &str, db_smiles_json: &str, k: usize) -> String {
-    if let Err(e) = enforce_wasm_input_len("query_smiles", query_smiles) {
-        return format!(
-            "error:{}",
-            e.as_string()
-                .unwrap_or_else(|| "input too large".to_string())
-        );
-    }
-    let query = match chematic_smiles::parse(query_smiles) {
-        Ok(m) => m,
-        Err(e) => return format!("error:query parse failed: {e}"),
+    let (query, db) = match nearest_neighbor_inputs(query_smiles, db_smiles_json) {
+        Ok(inputs) => inputs,
+        Err(message) => return message,
     };
-    if let Err(e) = enforce_wasm_molecule_size(&query) {
-        return format!(
-            "error:{}",
-            e.as_string()
-                .unwrap_or_else(|| "molecule too large".to_string())
-        );
-    }
-
-    let smiles_list = match parse_smiles_json_array(db_smiles_json) {
-        Ok(values) => values,
-        Err(e) => {
-            return format!(
-                "error:{}",
-                e.as_string()
-                    .unwrap_or_else(|| "db_smiles_json parse failed".to_string())
-            );
-        }
-    };
-    let mut db = Vec::with_capacity(smiles_list.len());
-    let mut original_indices = Vec::with_capacity(smiles_list.len());
-    for (idx, smiles) in smiles_list.iter().enumerate() {
-        let mol = match chematic_smiles::parse(smiles) {
-            Ok(mol) => mol,
-            Err(e) => return format!("error:db parse failed at index {idx}: {e}"),
-        };
-        if let Err(e) = enforce_wasm_molecule_size(&mol) {
-            return format!(
-                "error:db molecule at index {idx}: {}",
-                e.as_string()
-                    .unwrap_or_else(|| "molecule too large".to_string())
-            );
-        }
-        db.push(mol);
-        original_indices.push(idx);
-    }
 
     let results = chematic_fp::nearest_neighbors(&query, &db, k, chematic_fp::FpType::Ecfp4);
     let entries: Vec<String> = results
         .iter()
-        .map(|(i, t)| {
-            let original_idx = original_indices[*i];
-            format!("{{\"index\":{original_idx},\"tanimoto\":{t:.6}}}")
-        })
+        .map(|(i, t)| format!("{{\"index\":{i},\"tanimoto\":{t:.6}}}"))
         .collect();
     format!("[{}]", entries.join(","))
 }
@@ -523,49 +509,10 @@ pub fn nearest_neighbors_json(query_smiles: &str, db_smiles_json: &str, k: usize
 /// this API never falls back to the native profile.
 #[wasm_bindgen]
 pub fn rdkit_nearest_neighbors_json(query_smiles: &str, db_smiles_json: &str, k: usize) -> String {
-    if let Err(e) = enforce_wasm_input_len("query_smiles", query_smiles) {
-        return format!(
-            "error:{}",
-            e.as_string()
-                .unwrap_or_else(|| "input too large".to_string())
-        );
-    }
-    let query = match chematic_smiles::parse(query_smiles) {
-        Ok(m) => m,
-        Err(e) => return format!("error:query parse failed: {e}"),
+    let (query, db) = match nearest_neighbor_inputs(query_smiles, db_smiles_json) {
+        Ok(inputs) => inputs,
+        Err(message) => return message,
     };
-    if let Err(e) = enforce_wasm_molecule_size(&query) {
-        return format!(
-            "error:{}",
-            e.as_string()
-                .unwrap_or_else(|| "molecule too large".to_string())
-        );
-    }
-    let smiles_list = match parse_smiles_json_array(db_smiles_json) {
-        Ok(values) => values,
-        Err(e) => {
-            return format!(
-                "error:{}",
-                e.as_string()
-                    .unwrap_or_else(|| "db_smiles_json parse failed".to_string())
-            );
-        }
-    };
-    let mut db = Vec::with_capacity(smiles_list.len());
-    for (idx, smiles) in smiles_list.iter().enumerate() {
-        let mol = match chematic_smiles::parse(smiles) {
-            Ok(mol) => mol,
-            Err(e) => return format!("error:db parse failed at index {idx}: {e}"),
-        };
-        if let Err(e) = enforce_wasm_molecule_size(&mol) {
-            return format!(
-                "error:db molecule at index {idx}: {}",
-                e.as_string()
-                    .unwrap_or_else(|| "molecule too large".to_string())
-            );
-        }
-        db.push(mol);
-    }
 
     let results =
         match chematic_fp::try_nearest_neighbors(&query, &db, k, chematic_fp::FpType::RdkitEcfp4) {

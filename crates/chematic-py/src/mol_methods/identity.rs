@@ -1,6 +1,20 @@
 use super::identity_helpers::*;
 use super::*;
 
+/// Options of the corrected-gradient ETKDG methods.
+fn corrected_embed_options(
+    random_seed: i32,
+    max_iterations: u32,
+    et_version: u32,
+) -> chematic_3d::rdkit_embed::RdkitEmbedOptions {
+    chematic_3d::rdkit_embed::RdkitEmbedOptions {
+        random_seed,
+        max_iterations,
+        et_version,
+        ..Default::default()
+    }
+}
+
 #[pymethods]
 impl Mol {
     // -----------------------------------------------------------------------
@@ -227,13 +241,8 @@ impl Mol {
         max_iterations: u32,
         et_version: u32,
     ) -> PyResult<Vec<[f64; 3]>> {
-        use chematic_3d::rdkit_embed::{RdkitEmbedOptions, etkdg_embed_molecule_corrected};
-        let opts = RdkitEmbedOptions {
-            random_seed,
-            max_iterations,
-            et_version,
-            ..Default::default()
-        };
+        use chematic_3d::rdkit_embed::etkdg_embed_molecule_corrected;
+        let opts = corrected_embed_options(random_seed, max_iterations, et_version);
         let mol = self.inner.clone();
         py.detach(move || etkdg_embed_molecule_corrected(&mol, &opts))
             .map_err(map_rdkit_embed_error)
@@ -249,15 +258,8 @@ impl Mol {
         max_iterations: u32,
         et_version: u32,
     ) -> PyResult<Vec<[f64; 3]>> {
-        use chematic_3d::rdkit_embed::{
-            RdkitEmbedOptions, etkdg_embed_corrected_relaxed_ring_nitrogen,
-        };
-        let opts = RdkitEmbedOptions {
-            random_seed,
-            max_iterations,
-            et_version,
-            ..Default::default()
-        };
+        use chematic_3d::rdkit_embed::etkdg_embed_corrected_relaxed_ring_nitrogen;
+        let opts = corrected_embed_options(random_seed, max_iterations, et_version);
         let mol = self.inner.clone();
         py.detach(move || etkdg_embed_corrected_relaxed_ring_nitrogen(&mol, &opts))
             .map_err(map_rdkit_embed_error)
@@ -276,13 +278,8 @@ impl Mol {
         et_version: u32,
         max_seeds: usize,
     ) -> PyResult<Option<Bound<'py, PyDict>>> {
-        use chematic_3d::rdkit_embed::{RdkitEmbedOptions, etkdg_embed_corrected_with_retries};
-        let opts = RdkitEmbedOptions {
-            random_seed,
-            max_iterations,
-            et_version,
-            ..Default::default()
-        };
+        use chematic_3d::rdkit_embed::etkdg_embed_corrected_with_retries;
+        let opts = corrected_embed_options(random_seed, max_iterations, et_version);
         let mol = self.inner.clone();
         let result = py
             .detach(move || etkdg_embed_corrected_with_retries(&mol, &opts, max_seeds))
@@ -311,13 +308,8 @@ impl Mol {
         et_version: u32,
         max_seeds: usize,
     ) -> PyResult<Bound<'py, PyDict>> {
-        use chematic_3d::rdkit_embed::{RdkitEmbedOptions, etkdg_embed_corrected_checked};
-        let opts = RdkitEmbedOptions {
-            random_seed,
-            max_iterations,
-            et_version,
-            ..Default::default()
-        };
+        use chematic_3d::rdkit_embed::etkdg_embed_corrected_checked;
+        let opts = corrected_embed_options(random_seed, max_iterations, et_version);
         let mol = self.inner.clone();
         let result = py
             .detach(move || etkdg_embed_corrected_checked(&mol, &opts, max_seeds))
