@@ -505,6 +505,33 @@ fn rdkit_hybridization_uncached(f: &Facts, idx: AtomIdx) -> Option<u8> {
 mod tests {
     use super::*;
 
+    /// `mol` plus a disconnected ring of five aromatic CH, which no Kekulé
+    /// assignment fits.
+    fn with_unkekulizable_ring(mol: &Molecule) -> Molecule {
+        let mut builder = chematic_core::MoleculeBuilder::new();
+        for (_, atom) in mol.atoms() {
+            builder.add_atom(atom.clone());
+        }
+        for (_, bond) in mol.bonds() {
+            builder
+                .add_bond(bond.atom1, bond.atom2, bond.order)
+                .unwrap();
+        }
+        let ring: Vec<AtomIdx> = (0..5)
+            .map(|_| {
+                let mut atom = chematic_core::Atom::new(chematic_core::Element::C);
+                atom.aromatic = true;
+                builder.add_atom(atom)
+            })
+            .collect();
+        for k in 0..5 {
+            builder
+                .add_bond(ring[k], ring[(k + 1) % 5], BondOrder::Aromatic)
+                .unwrap();
+        }
+        builder.build()
+    }
+
     #[test]
     fn conjugation_when_global_kekulization_fails() {
         let base = "c1cc[n](->[Ru+2](<-[n]2ccccc2-c2ccccn2)<-[n]2ccccc2-c2ccccn2)cc1";
@@ -515,30 +542,35 @@ mod tests {
             (".c1cc[o+]cc1", vec![4, 4, 4, 3, 4, 4]),
         ] {
             let parsed = chematic_smiles::parse(&format!("{base}{suffix}")).unwrap();
-            let mol = chematic_smiles::rdkit_parsed_molecule(&parsed).unwrap();
-            assert!(chematic_core::kekulize(&mol).is_err());
-            for (index, &value) in expected.iter().enumerate() {
-                let idx = AtomIdx((31 + index) as u32);
-                assert_eq!(
-                    crate::match_vf2::smarts_total_valence(&mol, idx),
-                    value,
-                    "{suffix} {index}"
-                );
-            }
-            for i in [10, 11, 22, 23] {
-                assert_eq!(crate::match_vf2::smarts_total_valence(&mol, AtomIdx(i)), 4);
-                assert_eq!(rdkit_radical_electrons(&mol, AtomIdx(i)), 0);
-            }
-            for (left, right) in [(10, 11), (22, 23)] {
-                let bond = mol
-                    .neighbors(AtomIdx(left))
-                    .find(|(n, _)| n.0 == right)
-                    .unwrap()
-                    .1;
-                assert!(
-                    rdkit_bond_is_conjugated(&mol, bond),
-                    "{suffix}: {left}-{right}"
-                );
+            let whole = chematic_smiles::rdkit_parsed_molecule(&parsed).unwrap();
+            // The complex itself kekulizes (the donor N keep their ring
+            // bonds), so add a ring that makes the whole molecule fail.
+            let broken = with_unkekulizable_ring(&whole);
+            assert!(chematic_core::kekulize(&broken).is_err());
+            for mol in [whole, broken] {
+                for (index, &value) in expected.iter().enumerate() {
+                    let idx = AtomIdx((31 + index) as u32);
+                    assert_eq!(
+                        crate::match_vf2::smarts_total_valence(&mol, idx),
+                        value,
+                        "{suffix} {index}"
+                    );
+                }
+                for i in [10, 11, 22, 23] {
+                    assert_eq!(crate::match_vf2::smarts_total_valence(&mol, AtomIdx(i)), 4);
+                    assert_eq!(rdkit_radical_electrons(&mol, AtomIdx(i)), 0);
+                }
+                for (left, right) in [(10, 11), (22, 23)] {
+                    let bond = mol
+                        .neighbors(AtomIdx(left))
+                        .find(|(n, _)| n.0 == right)
+                        .unwrap()
+                        .1;
+                    assert!(
+                        rdkit_bond_is_conjugated(&mol, bond),
+                        "{suffix}: {left}-{right}"
+                    );
+                }
             }
         }
     }
