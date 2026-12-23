@@ -126,13 +126,10 @@ The phases and their closing rules are in the
 
 ## Performance and memory
 
-- Repeat the [published 1.3.5 comparison](speed-comparison.md#one-million-molecules)
-  on Linux x86-64 and Windows. The current SMARTS, Morgan and TPSA measurements
-  cover a single Apple M4. The 21 alternating pairs use a 1,000-row sample.
-- The [Linux toolkit comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-09-toolkit-landscape/README.md)
-  includes separate canonical SMILES and similarity reruns with source builds.
-  Repeat the similarity comparison with published wheels on the same host as
-  FPSim2 and chemfp. The 1.3.5 wheel pilot timed chematic alone for this task.
+- Repeat the [published 1.3.12 comparison](speed-comparison.md#one-million-molecules)
+  on macOS and Windows. It covers one Linux x86-64 host with three runs per workload.
+- Repeat the [toolkit comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-23-toolkit-landscape-1312.md)
+  on more hosts. It is one run on one Linux runner.
 - Long tail of canonical SMILES generation: the Linux 1.3.5 wheel took
   10.96 seconds on `CHEMBL558359`. On 2026-12-16 the published 1.3.7 wheel
   wrote it in 5 ms and timed every ChEMBL 36 row (2,854,815, no parse

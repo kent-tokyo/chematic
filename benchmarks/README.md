@@ -48,7 +48,7 @@ measure source builds; each record names its exact version, corpus and host.
 | Question | Result | Record |
 |---|---|---|
 | How fast is similarity search at 10 million rows? | One thread, threshold 0.7: median 10.8 ms vs FPSim2 161.8 ms and RDKit 2,552 ms, with identical hits. One hosted Linux runner, 20 queries | [Portable 10M search](2026-12-22-portable-search-and-torsions.md) · [1M and 10M scale](2026-12-17-search-scale/README.md) |
-| How does speed compare across toolkits? | RDKit, Open Babel, Indigo, CDK, FPSim2 and chemfp on one million ChEMBL molecules | [Toolkit landscape](2026-12-09-toolkit-landscape/README.md) |
+| How does speed compare across toolkits? | Published 1.3.12 wheel against RDKit, Open Babel, Indigo, CDK, FPSim2 and chemfp on ChEMBL molecules: fastest in all 17 operations, by 1.17× to 45×. One run on one host | [Toolkit comparison](2026-12-23-toolkit-landscape-1312.md) |
 | Do simulation trajectories read like MDAnalysis and mdtraj? | 20 real XTC, TRR and DCD files: 18 equal by default; 2 DCD files need their cell convention named, then agree | [Trajectory files](2026-12-10-trajectory-real-files/README.md) |
 | Does the space-group table match COD symmetry lists? | 1,132 crystals compared: 0 different cells | [Space-group check](2026-12-11-space-group-cod-check/RESULT.md) |
 | Is 3D SDF reading as fast as in 1.3.10? | Yes; MOL to SMILES conversion takes about 0.56× the time | [3D SDF read speed](2026-12-22-sdf-read-speed.md) |
@@ -78,7 +78,7 @@ Focused and older records that still answer a question not covered above.
 
 | Topic | Records |
 |---|---|
-| Published wheels | [v1.3.12, all lanes](2026-12-23-wheel-1312/README.md) · [v1.3.5 on an Apple M4](2026-12-13-wheel-135/README.md) · [Python migration 1.2.11](2026-12-01-python-migration-v1211.md) · [browser Morgan 1.0.30](2026-10-03-v1030-published-linux-three-browser-paired20.md) |
+| Published wheels | [v1.3.12, all lanes](2026-12-23-wheel-1312/README.md) · [v1.3.5 on an Apple M4](2026-12-13-wheel-135/README.md) · [1.3.4 source builds against six toolkits](2026-12-09-toolkit-landscape/README.md) · [Python migration 1.2.11](2026-12-01-python-migration-v1211.md) · [browser Morgan 1.0.30](2026-10-03-v1030-published-linux-three-browser-paired20.md) |
 | Search and MCS | [SMARTS sets](2026-11-30-smarts-set.md) · [MCS ring constraints](2026-12-01-mcs-ring-constraints.md) · [MCS node budgets](2026-12-13-mcs-node-budget/README.md) · [MCS query alternatives](2026-10-25-rdkit-mcs-query-alternatives.md) |
 | Reactions | [Reaction template sets](2026-12-03-reaction-template-set.md) · [workflow fixtures](2026-10-18-rdkit-workflows-followup.md) · [R-group columns](2026-10-22-rdkit-rgroup-auto-columns.md) |
 | Descriptors and fingerprints | [RDKit's 217 descriptors](2026-12-03-rdkit-descriptor-list.md) · [Avalon and TFD by platform](2026-12-09-cross-platform-rdkit-parity/README.md) · [core and USR accuracy](2026-10-25-rdkit-core-usr-accuracy.md) |
