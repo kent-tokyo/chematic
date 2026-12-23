@@ -47,6 +47,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           fetch-depth: 0
       # Instrumented binaries of the whole workspace no longer fit beside the
       # preinstalled SDKs: shards started failing with "No space left on
@@ -126,6 +127,8 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Require every shard to succeed
         env:
           MEASURE_RESULT: ${{ needs.measure.result }}

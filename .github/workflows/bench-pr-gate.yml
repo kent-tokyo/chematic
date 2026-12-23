@@ -41,11 +41,13 @@ jobs:
       - name: Checkout PR branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           path: pr
 
       - name: Checkout main branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           ref: main
           path: main
 
@@ -69,7 +71,7 @@ jobs:
             ${{ runner.os }}-cargo-bench-gate-
 
       - name: Install veridict
-        run: cargo install --git https://github.com/kent-tokyo/veridict --locked --quiet
+        run: cargo install veridict --version 0.19.7 --locked --quiet
 
       - name: Build & benchmark main (baseline)
         working-directory: main
@@ -170,11 +172,13 @@ jobs:
       - name: Checkout PR branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           path: pr
 
       - name: Checkout main branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           ref: main
           path: main
 
@@ -184,6 +188,7 @@ jobs:
       - name: Checkout main branch (independent null build)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           ref: main
           path: main-null
 
@@ -204,7 +209,7 @@ jobs:
             ${{ runner.os }}-cargo-criterion-gate-
 
       - name: Install veridict
-        run: cargo install --git https://github.com/kent-tokyo/veridict --locked --quiet
+        run: cargo install veridict --version 0.19.7 --locked --quiet
 
       # Compile every benchmark target used below before any timing-sensitive
       # run, so on-demand compilation (which happens before Criterion's clock
