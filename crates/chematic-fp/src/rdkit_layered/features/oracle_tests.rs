@@ -126,3 +126,21 @@ fn cyclic_paths_preserve_distinct_neighbor_counts() {
         assert_eq!(candidate.atoms.as_slice(), expected.1);
     }
 }
+
+#[test]
+fn pairwise_neighbor_counts_match_the_oracle_and_endpoint_degrees() {
+    for text in ["CC(C)(C)C", "C1NO1", "C12C3C4C1C5C2C3C45", "CCOc1ccccc1"] {
+        let mol = chematic_smiles::parse(text).unwrap();
+        for_each_subgraph(&mol, 5, |path| {
+            let counts = count_neighbors_pairwise(&mol, path);
+            let (degrees, _, expected) = frozen_path_info(&mol, path);
+            assert_eq!(counts.as_slice(), expected, "{text} {path:?}");
+            // Without self-bonds the degree shortcut gives the same count.
+            for (&bond, &count) in path.iter().zip(&counts) {
+                let bond = mol.bond(BondIdx(bond));
+                let shortcut = degrees[&bond.atom1.0] + degrees[&bond.atom2.0] - 2;
+                assert_eq!(count, shortcut, "{text} {path:?}");
+            }
+        });
+    }
+}

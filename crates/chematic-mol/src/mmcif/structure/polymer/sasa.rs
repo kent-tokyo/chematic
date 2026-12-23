@@ -455,4 +455,27 @@ mod tests {
         }
         assert!(validate_options(&MmcifSasaOptions::new().include_hydrogens(true)).is_ok());
     }
+
+    #[test]
+    fn ligand_atoms_use_element_radii_and_metals_are_refused() {
+        for (symbol, radius) in [
+            ("H", 1.10),
+            ("F", 1.47),
+            ("P", 1.80),
+            ("S", 1.80),
+            ("Cl", 1.75),
+            ("Se", 1.90),
+            ("Br", 1.85),
+            ("I", 1.98),
+        ] {
+            let element = Element::from_symbol(symbol).unwrap();
+            assert_eq!(
+                radius_for("LIG", "X1", element),
+                Some((radius, MmcifSasaRadiusSource::Element, None)),
+                "{symbol}"
+            );
+        }
+        let zinc = Element::from_symbol("Zn").unwrap();
+        assert_eq!(radius_for("ZN", "ZN", zinc), None);
+    }
 }
