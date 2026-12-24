@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `parse_rdkit_smiles` (Rust), `from_smiles_rdkit` (Python) and
+  `parse_smiles_rdkit` (JavaScript) read a SMILES string the way
+  `Chem.MolFromSmiles` does: hydrogens written as atoms removed, aromaticity
+  perceived, meaningless stereo marks dropped. SMARTS matches and canonical
+  SMILES from them compare directly with RDKit's. The default readers are
+  unchanged.
+- `name_to_mol` reads heteroaromatic, fused and substituted heterocycle
+  names, with indicated hydrogen and `hydro` prefixes. A name that fits more
+  than one tautomer is refused (#2463).
 - `predict_h1_splitting` (Rust, Python, WASM): rule-based first-order 1H
   multiplicities and J ranges for each signal. Signals it cannot call are
   `m`; measured agreement is in `docs/reference/nmr-splitting.md` (#2464).
@@ -36,6 +45,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- 2D layout keeps declared E/Z where an explicit hydrogen lay on the double-bond
+  line or on the other substituent's side.
 - `enumerate_stereoisomers` treats a methyl group written with explicit
   hydrogens like an implicit one. Molecules with explicit hydrogens could
   return no isomers because carbons carrying two such methyls counted against

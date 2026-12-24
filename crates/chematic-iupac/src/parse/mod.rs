@@ -8,6 +8,7 @@ mod assemble;
 mod grammar;
 mod graph;
 mod ring_names;
+mod ring_systems;
 mod words;
 
 use chematic_core::Molecule;
@@ -73,7 +74,12 @@ impl std::error::Error for NameError {}
 /// `N-` locants; the suffixes of acids, amides, nitriles, aldehydes, ketones,
 /// alcohols, thiols, amines and sulfonic acids; retained names such as
 /// `toluene`, `aniline` or `acetic acid`; esters, ethers, urea, and 1:1 salts.
-/// Stereodescriptors, fused rings and heterocycles are not read.
+/// Common heteroaromatic, fused (naphthalene, indole, quinoline, purine and
+/// the like) and saturated heterocyclic rings are read with locants, indicated
+/// hydrogen (`1H-`, `(1H)`), `hydro` prefixes and `yl` forms such as
+/// `2-pyridyl` or `morpholino`. A ring name whose hydrogens or positions are
+/// not fixed is refused, not guessed. Stereodescriptors and other fused rings
+/// are not read.
 ///
 /// ```
 /// let mol = chematic_iupac::parse_name("ethyl 4-aminobenzoate").unwrap();

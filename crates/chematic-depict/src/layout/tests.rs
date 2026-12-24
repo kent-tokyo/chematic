@@ -745,3 +745,47 @@ fn fused_macrocycles_keep_bonds_even() {
         }
     }
 }
+
+/// With every hydrogen written as an atom, a double-bond end could get its
+/// hydrogen on the bond line or beside the other substituent, so the drawing
+/// lost or inverted the declared E/Z.
+#[test]
+fn explicit_hydrogen_alkene_ends_keep_the_declared_geometry() {
+    use chematic_smiles::parse;
+    for smiles in [
+        r"[H]OC(C([H])([H])[H])(C([H])([H])/C([H])=C(\[H])[C@@]1([H])[C@]([H])(O[H])C([H])([H])C(=O)[C@]1([H])C([H])([H])C([H])([H])/C([H])=C(/[H])C([H])([H])C([H])([H])C(=O)OC([H])([H])[H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H]",
+        r"[H]OC([H])([H])C([H])([H])C([H])([H])C([H])([H])C(O[H])(C([H])([H])[H])C([H])([H])/C([H])=C(\[H])[C@@]1([H])[C@]([H])(O[H])C([H])([H])C(=O)[C@]1([H])C([H])([H])C([H])([H])/C([H])=C(/[H])C([H])([H])C([H])([H])C(=O)OC([H])([H])[H]",
+        r"[H]OC([H])(C([H])([H])[H])C1([H])OC([H])([H])C([H])([H])C2(C([H])([H])[H])OC2([H])C(=O)OC([H])([H])C([H])([H])C23C([H])(OC4([H])C([H])([H])C([H])(OC(=O)/C([H])=C([H])/C([H])=C/1[H])C2(C([H])([H])[H])C41OC1([H])[H])C([H])=C(C([H])([H])[H])C([H])([H])C3([H])[H]",
+    ] {
+        let mol = parse(smiles).unwrap();
+        let coords = compute_layout(&mol).coords;
+        let at = |a: AtomIdx| coords[a.0 as usize];
+        let (facts, _) = chematic_core::ez_markers::read_ez_facts(&mol).unwrap();
+        assert!(!facts.is_empty());
+        for fact in facts {
+            let [left, right] = fact.ends;
+            let (p, q) = (at(left.atom), at(right.atom));
+            let side = |a: AtomIdx| {
+                let s = at(a);
+                (q.x - p.x) * (s.y - p.y) - (q.y - p.y) * (s.x - p.x)
+            };
+            let other = |end: chematic_core::ez_markers::EzFactEnd| {
+                mol.bond(end.reference).other(end.atom).unwrap()
+            };
+            let (a, b) = (side(other(left)), side(other(right)));
+            assert!(a.abs() > 1e-6 && b.abs() > 1e-6, "{smiles}");
+            assert_eq!((a > 0.0) == (b > 0.0), left.up == right.up, "{smiles}");
+            // The two substituents of each end lie on opposite sides.
+            for (end, far) in [(left.atom, right.atom), (right.atom, left.atom)] {
+                let subs: Vec<_> = mol
+                    .neighbors(end)
+                    .map(|(a, _)| a)
+                    .filter(|&a| a != far)
+                    .collect();
+                if let [x, y] = subs[..] {
+                    assert!(side(x) * side(y) < 0.0, "{smiles}: atom {}", end.0);
+                }
+            }
+        }
+    }
+}

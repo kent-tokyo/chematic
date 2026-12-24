@@ -45,8 +45,11 @@ println!("{numbered:?}");
 `parse_name` reads an English systematic name into a structure, offline.
 `chematic_chem::name_to_mol` also reads the leading R/S and E/Z descriptors.
 An unsupported name, or one that is used for more than one compound, is an
-error with its position; no structure is guessed. Fused ring systems and
-substituted heterocycles are not read, so most patent names are refused.
+error with its position; no structure is guessed. Common heteroaromatic,
+fused (naphthalene, indole, quinoline, purine and the like) and saturated
+heterocyclic rings are read with locants, indicated hydrogen, `hydro` prefixes
+and `yl` forms. Other ring systems are not read, so most patent names are still
+refused.
 
 ```rust
 let mol = chematic_iupac::parse_name("ethyl 4-aminobenzoate").unwrap();
@@ -55,10 +58,8 @@ assert_eq!(mol.atom_count(), 12);
 
 Measured on SureChEMBL patent names (CC0, <https://zenodo.org/records/16755947>,
 split by a hash of the name): of 2,289,412 names held out from development,
-85,962 (3.8%) were read, and 29 of those (0.034%) differed from the SureChEMBL
-SMILES. Most of the 29 are records whose name and SMILES disagree; two causes
-were parser ambiguities (`n-` read as a nitrogen locant, `ethylacetate`
-written together) and are now refused. Reproduce with
+317,078 (13.9%) were read, and 137 of those (0.043%) differed from the
+SureChEMBL SMILES. Reproduce with
 `cargo run --release -p chematic-chem --example name_to_mol_eval`.
 
 ## Coverage

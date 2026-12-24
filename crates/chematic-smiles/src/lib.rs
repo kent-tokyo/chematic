@@ -96,6 +96,7 @@ pub use rdkit::{
     rdkit_unique_subgraphs_of_length, register_rdkit_model_hook, with_rdkit_model_molecule,
     with_rdkit_model_scalar, with_rdkit_model_scalar_shortcut,
 };
+pub use rdkit::{ParseRdkitSmilesError, parse_rdkit_smiles};
 pub use rooted::{ROOTED_SMILES_MAX_ATOMS, RootedSmilesError, write_rooted_checked};
 pub use smi_file::{
     SmiFileParseLimits, SmiWriteError, parse_smi_file, parse_smi_file_with_limits, write_smi_file,
