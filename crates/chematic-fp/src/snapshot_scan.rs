@@ -1,6 +1,6 @@
 //! Bounded-memory sequential searches over versioned fingerprint snapshots.
 //!
-//! This is a scan of the `CHFPIDX1` and `CHFPIDX2` snapshot formats, not a memory map or a
+//! This is a scan of the `CHFPIDX1`, `CHFPIDX2` and `CHFPIDX3` snapshot formats, not a memory map or a
 //! persistent database. Fingerprints remain on the input stream and only the
 //! best `k` hits are retained. Every query rereads and hashes the full input;
 //! checksums detect accidental corruption but do not authenticate the source.

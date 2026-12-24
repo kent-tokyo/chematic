@@ -68,6 +68,9 @@ measure source builds; each record names its exact version, corpus and host.
   A later run on 2015 H2 ligands (8,978 checks) again had no flips and two
   false assignments, the same as 1.3.13.
   [Record](2026-12-24-stereo-pdb-holdout-2015h2/RESULTS.md)
+- **CIP Validation Suite VS254.** 12 of 6,378 rewrite conditions lose stereo on
+  one drawing with two bonds about 1 degree apart, which RDKit and InChI also
+  read as no stereo. [Record](2026-12-24-cipvs-vs254-limit.md)
 - **Narrow forks in 2D drawings.** 38 molecules in the depiction holdout, against
   2 for RDKit and 4 for Indigo. A later change lowered the count from 32 to 21 on
   the same, now exposed, molecules. [Record](2026-12-14-stereo-fork-regression.md)

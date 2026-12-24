@@ -158,7 +158,8 @@ def test_manifest_detects_different_valid_bytes_of_identical_length(tmp_path):
     def raw_core(smiles, name):
         path = tmp_path / name
         index = chematic.PreparedFingerprintIndex.from_smiles([smiles], fp="ecfp4")
-        index.save_snapshot(path, portable=True)
+        # Dense CHFPIDX1 rows: the length does not depend on the bits.
+        index.save_snapshot(path, portable=False)
         data = path.read_bytes()
         size_pos = 16 + int.from_bytes(data[8:16], "little")
         length = int.from_bytes(data[size_pos:size_pos + 8], "little")

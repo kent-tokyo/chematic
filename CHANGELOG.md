@@ -14,6 +14,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   (`minimize_mmff94_report`: converged, not converged, unavailable, invalid
   input) and `generate_3d_etkdg_report`, which says when ETKDG fell back to
   DREIDING. Rust: `minimize_mmff94_report` and `embed_or_dreiding`.
+- `CHFPIDX3`, a smaller fingerprint snapshot encoding
+  (`write_compact_snapshot` on both prepared indexes).
 - Offline 1H and 13C NMR shift estimates with an uncertainty per signal:
   `chematic_chem::predict_nmr_shifts`, also as WASM and Python
   `predict_nmr_shifts` (#2457). The model is additive, fitted to NMRexp
@@ -33,6 +35,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **Python `save_snapshot` writes a new format** (`CHPYIDX4` with `CHFPIDX3`
+  fingerprints) that chematic 1.3.13 and earlier cannot open. Files written by
+  earlier versions still load. `portable=False` still writes `CHPYIDX1`.
+- Population-sorted and Python prepared indexes use less memory per entry.
 - Canonical SMILES, canonical tautomers and `standardize` are much faster on inputs with many copies of a molecule: symmetry is proved within the two components involved. Outputs do not change (#2456).
 - Ring perception (`all_ring_list`, and with it spiro and bridgehead counts,
   `ring_bundle` and `sa_score`) is much faster on inputs with many

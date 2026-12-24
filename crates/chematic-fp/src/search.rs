@@ -348,35 +348,42 @@ impl PreparedFingerprintIndex {
             popcounts,
             popcount_buckets,
         } = self;
+        // The sorted index does not use the buckets; free them before
+        // allocating the permutation arrays.
+        drop(popcount_buckets);
         let n = fingerprints.len();
-        let buckets = popcount_buckets.unwrap_or_else(|| {
-            let mut buckets = vec![Vec::new(); 2049];
-            for (i, count) in popcounts.iter().copied().enumerate() {
-                buckets[count as usize].push(i);
-            }
-            buckets
-        });
+        // Sorted positions are stored as u32: 2^32 fingerprints would already
+        // need a terabyte of memory.
+        let n32 = u32::try_from(n).expect("index exceeds u32 positions");
         let mut offsets = vec![0usize; 2050];
-        let mut original_indices = Vec::with_capacity(n);
-        let mut destinations = vec![0usize; n];
-        for (population, bucket) in buckets.iter().enumerate() {
-            offsets[population] = original_indices.len();
-            for &original in bucket {
-                destinations[original] = original_indices.len();
-                original_indices.push(original);
-            }
+        for &count in &popcounts {
+            offsets[count as usize + 1] += 1;
         }
-        offsets[2049] = n;
+        for population in 1..offsets.len() {
+            offsets[population] += offsets[population - 1];
+        }
+        // A stable counting sort keeps insertion order inside each group.
+        let mut next = offsets.clone();
+        let mut original_indices = vec![0u32; n];
+        let mut destinations = vec![0u32; n];
+        for (original, &count) in (0..n32).zip(&popcounts) {
+            let position = &mut next[count as usize];
+            original_indices[*position] = original;
+            destinations[original as usize] = *position as u32;
+            *position += 1;
+        }
+        drop(popcounts);
         // destinations follows each fingerprint as it moves; each swap puts
         // at least one fingerprint in its final position without a second
         // copy of the 256-byte fingerprint array.
         for i in 0..n {
-            while destinations[i] != i {
-                let target = destinations[i];
+            while destinations[i] as usize != i {
+                let target = destinations[i] as usize;
                 fingerprints.swap(i, target);
                 destinations.swap(i, target);
             }
         }
+        drop(destinations);
         let parity_folds = if n >= 4096 {
             fingerprints
                 .iter()
@@ -515,7 +522,7 @@ pub struct PopulationSortedFingerprintIndex {
     // Separate from the full fingerprints so rejecting a candidate only
     // reads the compact array. Positions follow the same population order.
     parity_folds: Vec<[u64; 2]>,
-    original_indices: Vec<usize>,
+    original_indices: Vec<u32>,
     offsets: Vec<usize>,
 }
 
@@ -547,8 +554,8 @@ impl PopulationSortedFingerprintIndex {
             ..
         } = self;
         for i in 0..fingerprints.len() {
-            while original_indices[i] != i {
-                let target = original_indices[i];
+            while original_indices[i] as usize != i {
+                let target = original_indices[i] as usize;
                 fingerprints.swap(i, target);
                 original_indices.swap(i, target);
             }
@@ -649,7 +656,7 @@ impl PopulationSortedFingerprintIndex {
                 if intersection >= $minimum {
                     let score = popcount_tanimoto(intersection, query_count, $population);
                     if score >= threshold {
-                        let hit = (self.original_indices[$index], score);
+                        let hit = (self.original_indices[$index] as usize, score);
                         if use_heap {
                             retain_top_hit(&mut heap, k, HeapHit(hit));
                         } else {
@@ -764,7 +771,7 @@ impl PopulationSortedFingerprintIndex {
             .filter(|&i| query_fold.is_none_or(|fold| self.parity_folds[i] == fold))
             .filter(|&i| self.fingerprints[i] == *query_fp)
             .take(k)
-            .map(|i| (self.original_indices[i], 1.0))
+            .map(|i| (self.original_indices[i] as usize, 1.0))
             .collect()
     }
 }

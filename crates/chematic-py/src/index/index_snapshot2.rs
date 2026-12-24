@@ -3,8 +3,20 @@ use super::*;
 use std::fs::File;
 use std::sync::{Mutex, OnceLock};
 
-pub(super) const MAGIC: &[u8; 8] = b"CHPYIDX2";
-pub(super) const DEDUP_MAGIC: &[u8; 8] = b"CHPYIDX3";
+/// Written now: CHFPIDX3 fingerprints, and no row mapping when nothing was
+/// rejected. CHPYIDX2 and CHPYIDX3 (deduplicated SMILES) are still read.
+const MAGIC: &[u8; 8] = b"CHPYIDX4";
+const V2_MAGIC: &[u8; 8] = b"CHPYIDX2";
+const V3_MAGIC: &[u8; 8] = b"CHPYIDX3";
+
+pub(super) fn envelope_version(magic: &[u8; 8]) -> Option<u8> {
+    match magic {
+        V2_MAGIC => Some(2),
+        V3_MAGIC => Some(3),
+        MAGIC => Some(4),
+        _ => None,
+    }
+}
 
 fn write_smiles<W: Write>(
     out: &mut W,
@@ -66,15 +78,19 @@ struct Metadata2 {
     population_sorted: bool,
     smiles_bytes: usize,
     smiles_digest: [u8; 32],
+    /// CHPYIDX4 only; earlier envelopes say this in their magic.
+    #[serde(default)]
+    deduplicated_smiles: Option<bool>,
 }
 
 #[derive(Serialize)]
 struct MetadataRef2<'a> {
-    original_indices: &'a [usize],
+    original_indices: &'a [u32],
     failed_indices: &'a [usize],
     population_sorted: bool,
     smiles_bytes: usize,
     smiles_digest: [u8; 32],
+    deduplicated_smiles: bool,
 }
 
 pub(super) fn save(
@@ -102,11 +118,6 @@ pub(super) fn save(
         ),
         _ => None,
     };
-    let magic = if deduplicate_smiles {
-        DEDUP_MAGIC
-    } else {
-        MAGIC
-    };
     let (smiles_bytes, smiles_digest) = if let Some(metadata) = reusable {
         metadata
     } else {
@@ -130,6 +141,7 @@ pub(super) fn save(
         population_sorted: matches!(index.inner, PreparedIndexStorage::PopulationSorted(_)),
         smiles_bytes,
         smiles_digest,
+        deduplicated_smiles: deduplicate_smiles,
     };
     let metadata = serde_json::to_vec(&metadata).map_err(|e| invalid(&e.to_string()))?;
     if metadata
@@ -145,7 +157,7 @@ pub(super) fn save(
         .unwrap_or(Path::new("."));
     let mut tmp = tempfile::NamedTempFile::new_in(parent).map_err(ioerr)?;
     let file = tmp.as_file_mut();
-    write_snapshot_prefix(file, &index.inner, magic, &metadata)?;
+    write_snapshot_prefix(file, &index.inner, &metadata)?;
     {
         let out = io::BufWriter::new(&mut *file);
         let mut checked = LimitedHashWriter {
@@ -181,10 +193,9 @@ pub(super) fn save(
 fn write_snapshot_prefix(
     file: &mut File,
     index: &PreparedIndexStorage,
-    magic: &[u8; 8],
     metadata: &[u8],
 ) -> PyResult<()> {
-    file.write_all(magic).map_err(ioerr)?;
+    file.write_all(MAGIC).map_err(ioerr)?;
     file.write_all(&(metadata.len() as u64).to_le_bytes())
         .map_err(ioerr)?;
     file.write_all(metadata).map_err(ioerr)?;
@@ -194,10 +205,8 @@ fn write_snapshot_prefix(
     {
         let mut out = io::BufWriter::new(&mut *file);
         match index {
-            PreparedIndexStorage::Original(inner) => inner.write_portable_snapshot(&mut out),
-            PreparedIndexStorage::PopulationSorted(inner) => {
-                inner.write_portable_snapshot(&mut out)
-            }
+            PreparedIndexStorage::Original(inner) => inner.write_compact_snapshot(&mut out),
+            PreparedIndexStorage::PopulationSorted(inner) => inner.write_compact_snapshot(&mut out),
         }
         .map_err(ioerr)?;
         out.flush().map_err(ioerr)?;
@@ -212,6 +221,31 @@ fn write_snapshot_prefix(
     Ok(())
 }
 
+/// Parse the metadata and say whether the SMILES section is a dictionary.
+fn parse_metadata(meta: &[u8], magic: &[u8; 8]) -> PyResult<(Metadata2, bool)> {
+    let metadata: Metadata2 = serde_json::from_slice(meta).map_err(|e| invalid(&e.to_string()))?;
+    if (magic == MAGIC) != metadata.deduplicated_smiles.is_some() {
+        return Err(invalid("invalid snapshot metadata fields"));
+    }
+    let deduplicated = metadata.deduplicated_smiles.unwrap_or(magic == V3_MAGIC);
+    Ok((metadata, deduplicated))
+}
+
+/// Check the input-row mapping against the loaded fingerprints.
+fn row_ids(
+    original: Vec<usize>,
+    failed: &[usize],
+    magic: &[u8; 8],
+    count: usize,
+) -> PyResult<Vec<u32>> {
+    // CHPYIDX4 omits the mapping when no row was rejected.
+    let omitted = magic == MAGIC && original.is_empty() && failed.is_empty();
+    if !omitted && !valid_mapping_parts(&original, failed, count) {
+        return Err(invalid("invalid original-index mapping"));
+    }
+    super::super::compact_row_ids(original, failed)
+}
+
 // `file` is positioned just after the magic. A separate digest allows search
 // to begin without reading SMILES; the SMILES section is checked on first use.
 pub(super) fn load(
@@ -219,7 +253,7 @@ pub(super) fn load(
     file_len: u64,
     max_entries: usize,
     limit: usize,
-    deduplicated: bool,
+    magic: [u8; 8],
 ) -> PyResult<PyPreparedFingerprintIndex> {
     let meta_len = read_u64(&mut file).map_err(ioerr)?;
     if meta_len > limit as u64 {
@@ -237,7 +271,7 @@ pub(super) fn load(
     let mut meta =
         vec![0; usize::try_from(meta_len).map_err(|_| invalid("metadata length too large"))?];
     file.read_exact(&mut meta).map_err(ioerr)?;
-    let metadata: Metadata2 = serde_json::from_slice(&meta).map_err(|e| invalid(&e.to_string()))?;
+    let (mut metadata, deduplicated) = parse_metadata(&meta, &magic)?;
     if meta
         .len()
         .checked_add(metadata.smiles_bytes)
@@ -266,9 +300,10 @@ pub(super) fn load(
     // Hash the exact bytes used to construct the index. This binds the
     // already-parsed metadata to the fingerprint stream in a single pass.
     let mut hash = Sha256::new();
-    hash.update(if deduplicated { DEDUP_MAGIC } else { MAGIC });
+    hash.update(magic);
     hash.update(meta_len.to_le_bytes());
     hash.update(&meta);
+    drop(meta);
     hash.update(snapshot_len.to_le_bytes());
     let index = {
         // Bound the buffered reader to the embedded core so prefetch cannot
@@ -288,14 +323,13 @@ pub(super) fn load(
     if hash.finalize().as_slice() != expected {
         return Err(invalid("index snapshot checksum mismatch"));
     }
-    if !valid_mapping_parts(
-        &metadata.original_indices,
-        &metadata.failed_indices,
-        index.len(),
-    ) {
-        return Err(invalid("invalid original-index mapping"));
-    }
     let count = index.len();
+    let original_indices = row_ids(
+        std::mem::take(&mut metadata.original_indices),
+        &metadata.failed_indices,
+        &magic,
+        count,
+    )?;
     let inner = if metadata.population_sorted {
         PreparedIndexStorage::PopulationSorted(index.into_population_sorted())
     } else {
@@ -303,7 +337,7 @@ pub(super) fn load(
     };
     Ok(PyPreparedFingerprintIndex {
         inner,
-        original_indices: metadata.original_indices,
+        original_indices,
         failed_indices: metadata.failed_indices,
         smiles: SmilesStorage::Lazy {
             file: Mutex::new(file),
