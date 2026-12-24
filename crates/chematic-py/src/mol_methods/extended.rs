@@ -208,8 +208,9 @@ impl Mol {
     /// Complements :meth:`minimize_uff`. Returns minimized coords as
     /// ``[[x,y,z], ...]``. When MMFF94 can type every atom this is RDKit's
     /// ``MMFFOptimizeMolecule`` (RDKit-compatible MMFF94, BFGS, 200
-    /// iterations, inter-fragment interactions ignored); otherwise the older
-    /// generic MMFF94-like minimizer is used.
+    /// iterations, inter-fragment interactions ignored); otherwise the
+    /// coordinates are returned unchanged, without saying so. Use
+    /// :meth:`minimize_mmff94_report` to get the status.
     ///
     ///     coords = mol.generate_3d()
     ///     minimized = mol.minimize_mmff94(coords)

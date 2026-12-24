@@ -14,6 +14,7 @@
 pub mod align;
 pub mod aromatic_geometry;
 pub mod batch_v2;
+pub mod checked_status;
 pub(crate) mod clock;
 pub mod conformer;
 pub mod conformer_prune;
@@ -87,6 +88,9 @@ pub use determine_bonds::{
 };
 pub use eem::{EemError, MAX_EEM_ATOMS, eem_charges};
 // Note: ConformerConfig is defined in lib.rs and exported here
+pub use checked_status::{
+    EmbeddedCoords, Mmff94Report, Mmff94Status, embed_or_dreiding, minimize_mmff94_report,
+};
 pub use coords::{Coords3D, Point3};
 pub use descriptors_3d::{
     autocorr_3d, getaway_descriptors, rdf_descriptors, whim_descriptors, whim_getaway_combined,

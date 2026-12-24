@@ -157,6 +157,7 @@ pub use molden::*;
 mod annotated;
 mod annotated_fasta;
 mod annotated_io;
+mod checked_3d;
 mod fragmentation;
 mod hin;
 mod mol_3d;
