@@ -72,6 +72,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   hydrogens like an implicit one. Molecules with explicit hydrogens could
   return no isomers because carbons carrying two such methyls counted against
   the limit of six centers.
+- `chematic-names-en`, an offline table of English compound names, trivial
+  names included, from Wikidata (CC0), behind the `en-names` feature of
+  `chematic-resolver` (`Dictionary::english()`). The name parser does not use
+  it (#2463).
 
 ## [1.3.14] - 2026-12-24
 
