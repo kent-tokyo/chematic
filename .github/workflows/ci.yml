@@ -969,6 +969,10 @@ jobs:
             done
           }
 
+          # wasm-pack downloads wasm-opt into its cache but does not create the
+          # directory when wasm-bindgen comes from PATH.
+          mkdir -p "$RUNNER_TEMP/wasm-pack-web" "$RUNNER_TEMP/wasm-pack-lite"
+
           (
             cd crates/chematic-wasm
             wasm-pack build --target nodejs --out-dir pkg-node --release -- --features elements,nuclear-data,surface,trajectory,standard-inchi
