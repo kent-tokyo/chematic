@@ -6,7 +6,7 @@ tagged source, builds and publishes packages, and creates the GitHub Release.
 ## Before tagging
 
 1. Compare public Rust, Python, WASM declarations and shared JSON contracts
-   with the previous published tag. For v1.3.13, use `v1.3.12`. Review
+   with the previous published tag. For v1.3.14, use `v1.3.13`. Review
    the changes and affected format contracts in the [changelog](../../CHANGELOG.md).
 2. Synchronize workspace and package versions, dependency pins, lockfiles,
    citation metadata and release examples. Move the relevant Unreleased notes

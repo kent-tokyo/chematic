@@ -12,7 +12,7 @@ WebAssembly, without a chematic backend.</p>
   <a class="chm-btn chm-btn-secondary" href="getting_started/installation/">Install chematic</a>
 </div>
 
-<p class="chm-links-row">Current release: <strong>v1.3.13</strong> · <a href="reference/changelog/">release notes</a></p>
+<p class="chm-links-row">Current release: <strong>v1.3.14</strong> · <a href="reference/changelog/">release notes</a></p>
 
 </div>
 
@@ -21,11 +21,11 @@ WebAssembly, without a chematic backend.</p>
 [![crates.io](https://img.shields.io/crates/v/chematic)](https://crates.io/crates/chematic)
 [![npm](https://img.shields.io/npm/v/@kent-tokyo/chematic)](https://www.npmjs.com/package/@kent-tokyo/chematic)
 
-## One million molecules with chematic 1.3.13
+## One million molecules with chematic 1.3.12
 
-**chematic 1.3.13 screened one million ChEMBL molecules against 100 SMARTS patterns in 22.4 seconds. All 100 million decisions agreed with RDKit.**
+**chematic 1.3.12 screened one million ChEMBL molecules against 100 SMARTS patterns in 22.4 seconds. All 100 million decisions agreed with RDKit.**
 
-| One million ChEMBL 36 SMILES, including parsing | chematic 1.3.13 | RDKit 2026.9.3 | RDKit time / chematic time |
+| One million ChEMBL 36 SMILES, including parsing | chematic 1.3.12 | RDKit 2026.9.3 | RDKit time / chematic time |
 |---|---:|---:|---:|
 | 100 SMARTS patterns | 22.38 s | 727.10 s | 32.5× |
 | Morgan fingerprint (radius 2, 2,048 bits) | 13.12 s | 148.15 s | 11.3× |

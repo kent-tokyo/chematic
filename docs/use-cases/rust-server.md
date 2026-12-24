@@ -27,7 +27,7 @@ $ curl -s -X POST http://localhost:3000/descriptors \
 ```toml
 # Cargo.toml
 [dependencies]
-chematic = { version = "1.3.13", features = ["chem", "fp", "mol"] }
+chematic = { version = "1.3.14", features = ["chem", "fp", "mol"] }
 axum      = "0.7"
 serde     = { version = "1", features = ["derive"] }
 tokio     = { version = "1", features = ["full"] }
@@ -218,4 +218,4 @@ parsing, serialization, rejected rows, and peak memory.
 - `chematic_chem::{molecular_weight, logp_and_mr, tpsa, hbd_count, hba_count, lipinski_passes}` — descriptor functions
 - `chematic_fp::ecfp4(&mol)` / `fp1.tanimoto(&fp2)` — fingerprints + similarity
 - `chematic_mol::SdfFileReader` — streaming SDF parser
-- `chematic = { version = "1.3.13", features = ["chem", "fp", "mol"] }` — features for all three examples
+- `chematic = { version = "1.3.14", features = ["chem", "fp", "mol"] }` — features for all three examples
