@@ -3,8 +3,8 @@
 
 use std::time::Duration;
 
-/// A ChEMBL structure embedded by RDKit. Every CH2 and CH3 used to double the
-/// work of the stereo check, so this record took seconds to read.
+/// An NCI manganese complex embedded by RDKit. Every CH2 and CH3 used to double the
+/// work of the stereo check, so this record did not finish in 20 seconds.
 #[test]
 fn symmetric_groups_with_explicit_hydrogens_are_read_promptly() {
     let block = include_str!("fixtures/explicit-h-3d-symmetric-ch2.mol");
