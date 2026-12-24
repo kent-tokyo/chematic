@@ -20,6 +20,9 @@ policy, then verify the exact package on your own data.
 | An agent that must receive structured chemistry errors | The local MCP server returns named tools and machine-readable failures | [MCP guide](../use-cases/ai-drug-discovery.md) |
 | A measured migration of selected RDKit calls | Named compatibility profiles, validation records, and typed unsupported cases make the boundary reviewable | [RDKit migration](rdkit-migration.md) |
 
+What other projects have recorded about using or measuring chematic is listed in
+[use and evaluation by other projects](external-evaluations.md).
+
 ## When another toolkit is the better default
 
 - Choose **RDKit** when maximum chemistry breadth, its Python ecosystem, or an
