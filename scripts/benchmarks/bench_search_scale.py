@@ -519,28 +519,21 @@ def worker(a):
 
     # Warm single-thread latency at every threshold.
     rows = []
-    grader = GradeAccumulator(a.out, len(queries), n)
-    rec["grading_mode"] = "per-query"
     for thr in THRESHOLDS:
         for i, q in enumerate(queries):
             t = time.perf_counter()
             ids, _ = search(q["smiles"], thr)
             ms = (time.perf_counter() - t) * 1e3
             rows.append({"i": i, "set": q["set"], "threshold": thr, "ms": ms, "hits": len(ids)})
-            grader.add(i, thr, ids)
             del ids
     rec["queries"] = rows
 
     topk_rows = []
-    wrong = 0
     for i, q in enumerate(queries):
         t = time.perf_counter()
         ids = topk(q["smiles"], TOPK_THRESHOLD)
         ms = (time.perf_counter() - t) * 1e3
         topk_rows.append({"i": i, "set": q["set"], "ms": ms, "hits": len(ids)})
-        wrong += not grader.topk_is_exact(i, TOPK_THRESHOLD, TOPK, ids)
-    rec["topk"] = {"k": TOPK, "threshold": TOPK_THRESHOLD, "queries": topk_rows,
-                   "queries_differing": wrong}
 
     lanes = []
     if batch is not None and not getattr(a, "skip_batch", False):
@@ -552,7 +545,26 @@ def worker(a):
                 lanes.append({"threads": threads, "threshold": thr, "queries": len(smiles),
                               "total_s": time.perf_counter() - t, "hits": sum(counts)})
     rec["thread_lanes"] = lanes
+
+    # Peak memory of the search itself: read before the reference data used
+    # for grading is opened, the same way for every tool.
     rec["peak_rss_kib"] = peak_rss_kib()
+
+    # Grading repeats the queries so that the reference data is not resident
+    # while memory and latency are measured.
+    grader = GradeAccumulator(a.out, len(queries), n)
+    rec["grading_mode"] = "per-query"
+    for thr in THRESHOLDS:
+        for i, q in enumerate(queries):
+            ids, _ = search(q["smiles"], thr)
+            grader.add(i, thr, ids)
+            del ids
+    wrong = 0
+    for i, q in enumerate(queries):
+        ids = topk(q["smiles"], TOPK_THRESHOLD)
+        wrong += not grader.topk_is_exact(i, TOPK_THRESHOLD, TOPK, ids)
+    rec["topk"] = {"k": TOPK, "threshold": TOPK_THRESHOLD, "queries": topk_rows,
+                   "queries_differing": wrong}
     rec["exactness"] = grader.result
     grader.close()
     print(json.dumps(rec, allow_nan=False))

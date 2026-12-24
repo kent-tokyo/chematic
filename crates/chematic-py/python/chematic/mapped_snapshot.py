@@ -63,7 +63,7 @@ def _failed_rows_from_validated_metadata(raw):
 class MappedSnapshot:
     """Search a private, integrity-checked copy of a fingerprint snapshot.
 
-    Raw CHFPIDX1/2 and Python CHPYIDX1/2/3 snapshots are supported. The
+    Raw CHFPIDX1/2/3 and Python CHPYIDX1/2/3/4 snapshots are supported. The
     ``version`` must match the producer for legacy CHFPIDX1; portable files
     instead require the supported fingerprint algorithm epoch. Every query
     must use the given numeric profile. Python envelopes return original input
@@ -117,7 +117,8 @@ class MappedSnapshot:
             magic = data[:8]
             metadata = None
             input_rows = None
-            if magic in (b"CHPYIDX1", b"CHPYIDX2", b"CHPYIDX3"):
+            identity = False
+            if magic in (b"CHPYIDX1", b"CHPYIDX2", b"CHPYIDX3", b"CHPYIDX4"):
                 if copied < 56:
                     raise ValueError("truncated Python snapshot")
                 meta_len = int.from_bytes(data[8:16], "little")
@@ -140,7 +141,12 @@ class MappedSnapshot:
                     # allocating a second full-width ID array.
                     self._ids = _compact_ids(memoryview(packed_ids).cast("Q"))
                     del packed_ids
-                    if _verify_input_rows:
+                    # CHPYIDX4 omits the mapping when no row was rejected.
+                    identity = (magic == b"CHPYIDX4" and not self._ids and
+                                not _failed_rows_from_validated_metadata(raw_metadata))
+                    if identity:
+                        self._ids = None
+                    elif _verify_input_rows:
                         # Native validation already checked ordered, disjoint
                         # row mappings. Count rejects without expanding IDs.
                         input_rows = len(self._ids) + _failed_rows_from_validated_metadata(raw_metadata)
@@ -167,9 +173,9 @@ class MappedSnapshot:
                 raise ValueError("truncated core snapshot")
             self._verify_hash(start, end - 32, end - 32)
             core_magic = data[start:start + 8]
-            if core_magic not in (b"CHFPIDX1", b"CHFPIDX2"):
+            if core_magic not in (b"CHFPIDX1", b"CHFPIDX2", b"CHFPIDX3"):
                 raise ValueError("unknown core snapshot format")
-            portable = core_magic == b"CHFPIDX2"
+            portable = core_magic != b"CHFPIDX1"
             version_len = data[start + 8]
             pos = start + 9 + version_len
             fixed = 13 if portable else 9
@@ -201,7 +207,8 @@ class MappedSnapshot:
                     input_rows = len(metadata["original_indices"]) + len(metadata["failed_indices"])
             elif self._ids is not None and len(self._ids) != self.count:
                 raise ValueError("invalid original-index mapping")
-            self._input_rows = input_rows if magic.startswith(b"CHPYIDX") else self.count
+            self._input_rows = (input_rows if magic.startswith(b"CHPYIDX") and not identity
+                                else self.count)
             if portable:
                 # Offsets are absolute within the private mapping. Use 32-bit
                 # storage only when every record offset is representable.

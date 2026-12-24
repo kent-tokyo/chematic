@@ -50,8 +50,9 @@ pub(super) fn save(
     if portable {
         return split::save(index, path, limit, false, deduplicate_smiles);
     }
+    let original_indices = index.input_rows();
     let metadata = MetadataRef {
-        original_indices: &index.original_indices,
+        original_indices: &original_indices,
         failed_indices: &index.failed_indices,
         smiles: index.smiles.rows()?,
         population_sorted: matches!(index.inner, PreparedIndexStorage::PopulationSorted(_)),
@@ -204,14 +205,8 @@ pub(super) fn load(
     let file_len = file.metadata().map_err(ioerr)?.len();
     let mut magic = [0u8; 8];
     file.read_exact(&mut magic).map_err(ioerr)?;
-    if &magic == split::MAGIC || &magic == split::DEDUP_MAGIC {
-        return split::load(
-            file,
-            file_len,
-            max_entries,
-            max_metadata_bytes,
-            &magic == split::DEDUP_MAGIC,
-        );
+    if split::envelope_version(&magic).is_some() {
+        return split::load(file, file_len, max_entries, max_metadata_bytes, magic);
     }
     if &magic != MAGIC {
         return Err(invalid("invalid Python index snapshot magic"));
@@ -270,7 +265,10 @@ pub(super) fn load(
     };
     Ok(PyPreparedFingerprintIndex {
         inner,
-        original_indices: metadata.original_indices,
+        original_indices: super::compact_row_ids(
+            metadata.original_indices,
+            &metadata.failed_indices,
+        )?,
         smiles: SmilesStorage::Ready(metadata.smiles),
         failed_indices: metadata.failed_indices,
     })
@@ -363,7 +361,10 @@ pub(super) fn migrate_legacy(
     };
     let migrated = PyPreparedFingerprintIndex {
         inner,
-        original_indices: metadata.original_indices,
+        original_indices: super::compact_row_ids(
+            metadata.original_indices,
+            &metadata.failed_indices,
+        )?,
         failed_indices: metadata.failed_indices,
         smiles: SmilesStorage::Ready(metadata.smiles),
     };
@@ -383,10 +384,8 @@ pub(super) fn inspect(
     file.read_exact(&mut magic).map_err(ioerr)?;
     let envelope = if &magic == MAGIC {
         1
-    } else if &magic == split::MAGIC {
-        2
-    } else if &magic == split::DEDUP_MAGIC {
-        3
+    } else if let Some(version) = split::envelope_version(&magic) {
+        version
     } else {
         return Err(invalid("invalid Python index snapshot magic"));
     };

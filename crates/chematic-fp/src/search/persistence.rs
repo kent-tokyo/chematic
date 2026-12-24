@@ -7,6 +7,77 @@ use super::{BitVec2048, FpType, PopulationSortedFingerprintIndex, PreparedFinger
 
 const MAGIC: &[u8; 8] = b"CHFPIDX1";
 const PORTABLE_MAGIC: &[u8; 8] = b"CHFPIDX2";
+// Same header as CHFPIDX2; rows may also store bit positions as one-byte gaps.
+const COMPACT_MAGIC: &[u8; 8] = b"CHFPIDX3";
+/// Longest encoded CHFPIDX2 or CHFPIDX3 row, including its tag.
+const MAX_ROW_BYTES: usize = 257;
+
+fn is_portable_magic(magic: &[u8; 8]) -> bool {
+    magic == PORTABLE_MAGIC || magic == COMPACT_MAGIC
+}
+
+/// Append the tag-2 row for `fp` to `row`: a bit count, then for each set bit
+/// the number of clear bits since the previous one (255 means "add 255 and
+/// read on"). Returns `false` when the dense row is not longer.
+fn encode_gaps(fp: &BitVec2048, row: &mut [u8; MAX_ROW_BYTES], len: &mut usize) -> bool {
+    let Ok(bits) = u8::try_from(fp.popcount()) else {
+        return false;
+    };
+    row[0] = 2;
+    row[1] = bits;
+    let mut end = 2;
+    let mut next = 0usize;
+    for (byte_index, &byte) in fp.to_le_bytes().iter().enumerate() {
+        let mut remaining = byte;
+        while remaining != 0 {
+            let bit = byte_index * 8 + remaining.trailing_zeros() as usize;
+            let mut gap = bit - next;
+            loop {
+                if end == MAX_ROW_BYTES - 1 {
+                    return false;
+                }
+                row[end] = gap.min(255) as u8;
+                end += 1;
+                if gap < 255 {
+                    break;
+                }
+                gap -= 255;
+            }
+            next = bit + 1;
+            remaining &= remaining - 1;
+        }
+    }
+    *len = end;
+    true
+}
+
+fn read_gap_row<R: Read>(input: &mut R, hash: &mut Sha256) -> io::Result<BitVec2048> {
+    let invalid = || {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid gap fingerprint position",
+        )
+    };
+    let mut byte = [0u8; 1];
+    read_hashed(input, hash, &mut byte)?;
+    let mut fp = BitVec2048::new();
+    let mut next = 0usize;
+    for _ in 0..byte[0] {
+        loop {
+            read_hashed(input, hash, &mut byte)?;
+            next += usize::from(byte[0]);
+            if next >= 2048 {
+                return Err(invalid());
+            }
+            if byte[0] != 255 {
+                break;
+            }
+        }
+        fp.set(next);
+        next += 1;
+    }
+    Ok(fp)
+}
 // This identifies the 1.3.9 implementations of the seven profiles. A change
 // to generated bits, interpretation, or query semantics MUST receive a new
 // identifier, even if the snapshot encoding remains unchanged.
@@ -41,7 +112,7 @@ pub struct SnapshotHeader {
 pub fn inspect_snapshot_header<R: Read>(mut input: R) -> io::Result<SnapshotHeader> {
     let mut magic = [0; 8];
     input.read_exact(&mut magic)?;
-    if &magic != MAGIC && &magic != PORTABLE_MAGIC {
+    if &magic != MAGIC && !is_portable_magic(&magic) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             "invalid fingerprint snapshot magic",
@@ -60,7 +131,7 @@ pub fn inspect_snapshot_header<R: Read>(mut input: R) -> io::Result<SnapshotHead
     })?;
     input.read_exact(&mut byte)?;
     let profile = profile_from_id(byte[0])?;
-    let algorithm_epoch = if &magic == PORTABLE_MAGIC {
+    let algorithm_epoch = if is_portable_magic(&magic) {
         let mut epoch = [0; 4];
         input.read_exact(&mut epoch)?;
         Some(u32::from_le_bytes(epoch))
@@ -74,7 +145,11 @@ pub fn inspect_snapshot_header<R: Read>(mut input: R) -> io::Result<SnapshotHead
     let mut count = [0; 8];
     input.read_exact(&mut count)?;
     Ok(SnapshotHeader {
-        format_version: if algorithm_epoch.is_some() { 2 } else { 1 },
+        format_version: match &magic {
+            COMPACT_MAGIC => 3,
+            PORTABLE_MAGIC => 2,
+            _ => 1,
+        },
         producer_version,
         algorithm_epoch,
         profile,
@@ -308,18 +383,30 @@ fn write_portable_snapshot_parts<'a, W: Write>(
     profile: FpType,
     count: usize,
     fingerprints: impl Iterator<Item = &'a BitVec2048>,
+    compact: bool,
 ) -> io::Result<()> {
     let version = env!("CARGO_PKG_VERSION").as_bytes();
     let len = u8::try_from(version.len()).map_err(|_| io::Error::other("version too long"))?;
     let count = u64::try_from(count).map_err(|_| io::Error::other("index too large"))?;
     let mut hash = Sha256::new();
-    write_hashed(&mut out, &mut hash, PORTABLE_MAGIC)?;
+    let magic = if compact {
+        COMPACT_MAGIC
+    } else {
+        PORTABLE_MAGIC
+    };
+    write_hashed(&mut out, &mut hash, magic)?;
     write_hashed(&mut out, &mut hash, &[len])?;
     write_hashed(&mut out, &mut hash, version)?;
     write_hashed(&mut out, &mut hash, &[profile_id(profile)])?;
     write_hashed(&mut out, &mut hash, &ALGORITHM_EPOCH_1_3_9.to_le_bytes())?;
     write_hashed(&mut out, &mut hash, &count.to_le_bytes())?;
+    let mut row = [0u8; MAX_ROW_BYTES];
+    let mut row_len = 0;
     for fp in fingerprints {
+        if compact && encode_gaps(fp, &mut row, &mut row_len) {
+            write_hashed(&mut out, &mut hash, &row[..row_len])?;
+            continue;
+        }
         let bits = fp.popcount();
         if bits <= 127 {
             // Sparse encoding stores sorted little-endian u16 bit positions.
@@ -387,13 +474,13 @@ pub(crate) fn read_compatible_snapshot_header<R: Read>(
 ) -> io::Result<(FpType, usize, bool, bool)> {
     let mut magic = [0u8; 8];
     read_hashed(input, hash, &mut magic)?;
-    if &magic != MAGIC && &magic != PORTABLE_MAGIC {
+    if &magic != MAGIC && !is_portable_magic(&magic) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             "invalid fingerprint snapshot magic",
         ));
     }
-    let portable = &magic == PORTABLE_MAGIC;
+    let portable = is_portable_magic(&magic);
     let mut n = [0u8; 1];
     read_hashed(input, hash, &mut n)?;
     let mut version = vec![0u8; n[0] as usize];
@@ -430,7 +517,8 @@ pub(crate) fn read_compatible_snapshot_header<R: Read>(
             "legacy snapshot receipt mismatch",
         ));
     }
-    let canonical_header = portable && version == env!("CARGO_PKG_VERSION").as_bytes();
+    let canonical_header =
+        &magic == PORTABLE_MAGIC && version == env!("CARGO_PKG_VERSION").as_bytes();
     Ok((fp_type, count, portable, canonical_header))
 }
 
@@ -488,6 +576,7 @@ fn read_snapshot_fingerprint_with_encoding<R: Read>(
                 }
                 fp
             }
+            2 => read_gap_row(input, hash)?,
             _ => {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
@@ -535,39 +624,50 @@ pub(crate) fn verify_snapshot_end<R: Read>(input: &mut R, hash: Sha256) -> io::R
 
 impl PopulationSortedFingerprintIndex {
     /// Write an insertion-order snapshot without consuming this sorted index
-    /// or cloning fingerprint data. Uses one `usize` per entry for a temporary
+    /// or cloning fingerprint data. Uses one `u32` per entry for a temporary
     /// inverse permutation. The caller is responsible for atomic publication.
     pub fn write_snapshot<W: Write>(&self, out: W) -> io::Result<()> {
         let mut inverse = Vec::new();
         inverse
             .try_reserve_exact(self.len())
             .map_err(|_| io::Error::other("cannot allocate inverse permutation"))?;
-        inverse.resize(self.len(), 0usize);
-        for (position, &original) in self.original_indices.iter().enumerate() {
-            inverse[original] = position;
+        inverse.resize(self.len(), 0u32);
+        for (position, &original) in (0u32..).zip(&self.original_indices) {
+            inverse[original as usize] = position;
         }
         write_snapshot_parts(
             out,
             self.fp_type,
             self.len(),
-            inverse.into_iter().map(|i| &self.fingerprints[i]),
+            inverse.into_iter().map(|i| &self.fingerprints[i as usize]),
         )
     }
     /// Write CHFPIDX2 in original insertion order without cloning fingerprints.
     pub fn write_portable_snapshot<W: Write>(&self, out: W) -> io::Result<()> {
+        self.write_portable(out, false)
+    }
+
+    /// Write CHFPIDX3 in original insertion order. See
+    /// [`PreparedFingerprintIndex::write_compact_snapshot`].
+    pub fn write_compact_snapshot<W: Write>(&self, out: W) -> io::Result<()> {
+        self.write_portable(out, true)
+    }
+
+    fn write_portable<W: Write>(&self, out: W, compact: bool) -> io::Result<()> {
         let mut inverse = Vec::new();
         inverse
             .try_reserve_exact(self.len())
             .map_err(|_| io::Error::other("cannot allocate inverse permutation"))?;
-        inverse.resize(self.len(), 0usize);
-        for (position, &original) in self.original_indices.iter().enumerate() {
-            inverse[original] = position;
+        inverse.resize(self.len(), 0u32);
+        for (position, &original) in (0u32..).zip(&self.original_indices) {
+            inverse[original as usize] = position;
         }
         write_portable_snapshot_parts(
             out,
             self.fp_type,
             self.len(),
-            inverse.into_iter().map(|i| &self.fingerprints[i]),
+            inverse.into_iter().map(|i| &self.fingerprints[i as usize]),
+            compact,
         )
     }
 }
@@ -595,7 +695,29 @@ impl PreparedFingerprintIndex {
     /// version remains in the header for provenance. Streaming scans support
     /// the same compatibility and fingerprint decoding rules.
     pub fn write_portable_snapshot<W: Write>(&self, out: W) -> io::Result<()> {
-        write_portable_snapshot_parts(out, self.fp_type, self.len(), self.fingerprints.iter())
+        write_portable_snapshot_parts(
+            out,
+            self.fp_type,
+            self.len(),
+            self.fingerprints.iter(),
+            false,
+        )
+    }
+
+    /// Write the opt-in CHFPIDX3 encoding, which is smaller than CHFPIDX2.
+    ///
+    /// It has the same header, checksum and compatibility rules, and stores
+    /// the set bits of a sparse fingerprint as one-byte gaps instead of
+    /// two-byte positions. Versions of this crate that only know CHFPIDX2
+    /// reject it.
+    pub fn write_compact_snapshot<W: Write>(&self, out: W) -> io::Result<()> {
+        write_portable_snapshot_parts(
+            out,
+            self.fp_type,
+            self.len(),
+            self.fingerprints.iter(),
+            true,
+        )
     }
 
     /// Write a half-open range as an independent CHFPIDX2 segment without
@@ -613,7 +735,7 @@ impl PreparedFingerprintIndex {
                 "fingerprint range outside index",
             )
         })?;
-        write_portable_snapshot_parts(out, self.fp_type, slice.len(), slice.iter())
+        write_portable_snapshot_parts(out, self.fp_type, slice.len(), slice.iter(), false)
     }
 
     /// Write a snapshot to a temporary file in the destination directory and
@@ -652,7 +774,7 @@ impl PreparedFingerprintIndex {
             let mut magic = [0u8; 8];
             file.read_exact(&mut magic)?;
             file.seek(SeekFrom::Start(0))?;
-            let minimum_entry_bytes = if &magic == PORTABLE_MAGIC { 2 } else { 256 };
+            let minimum_entry_bytes = if is_portable_magic(&magic) { 2 } else { 256 };
             let possible = metadata.len().saturating_sub(MIN_OVERHEAD) / minimum_entry_bytes;
             max_entries.min(usize::try_from(possible).unwrap_or(usize::MAX))
         } else {
@@ -756,6 +878,102 @@ impl PreparedFingerprintIndex {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn bits_index(rows: &[Vec<usize>]) -> PreparedFingerprintIndex {
+        let mut index = PreparedFingerprintIndex::new(&[], FpType::Ecfp4);
+        for row in rows {
+            let mut fp = BitVec2048::new();
+            for &bit in row {
+                fp.set(bit);
+            }
+            index.push_fingerprint(fp);
+        }
+        index
+    }
+
+    fn compact_bytes(index: &PreparedFingerprintIndex) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        index.write_compact_snapshot(&mut bytes).unwrap();
+        bytes
+    }
+
+    #[test]
+    fn compact_snapshot_round_trips_every_row_shape() {
+        let rows = vec![
+            vec![],
+            vec![0],
+            vec![2047],
+            // Gaps of exactly 254, 255, 256 and 511 clear bits.
+            vec![0, 255, 511, 768, 1280],
+            (0..255).collect(),
+            (0..256).collect(),
+            (0..2048).collect(),
+            (0..200).map(|i| i * 10).collect(),
+        ];
+        let index = bits_index(&rows);
+        let bytes = compact_bytes(&index);
+        assert_eq!(&bytes[..8], b"CHFPIDX3");
+        let header = inspect_snapshot_header(bytes.as_slice()).unwrap();
+        assert_eq!(header.format_version, 3);
+        assert!(header.version_compatible);
+        let read = PreparedFingerprintIndex::read_snapshot(bytes.as_slice(), rows.len()).unwrap();
+        assert_eq!(read.fingerprints, index.fingerprints);
+        assert_eq!(read.popcounts, index.popcounts);
+
+        let mut portable = Vec::new();
+        index.write_portable_snapshot(&mut portable).unwrap();
+        assert!(bytes.len() < portable.len());
+
+        // The sorted index writes the same bytes, in insertion order.
+        let mut sorted = Vec::new();
+        index
+            .clone()
+            .into_population_sorted()
+            .write_compact_snapshot(&mut sorted)
+            .unwrap();
+        assert_eq!(sorted, bytes);
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn compact_snapshot_is_readable_by_scan_and_random_access() {
+        use crate::snapshot_scan::{SnapshotScanOptions, scan_snapshot};
+        use crate::verified_snapshot::VerifiedSnapshot;
+
+        let index = bits_index(&[vec![1, 900], vec![2047], vec![1, 900, 901]]);
+        let bytes = compact_bytes(&index);
+        let query = index.fingerprints[0].clone();
+        let options = SnapshotScanOptions {
+            threshold: 0.5,
+            k: 3,
+            max_entries: 3,
+            max_results: 3,
+        };
+        let expected = index.search_fp_threshold(&query, 0.5, 3);
+        let scanned = scan_snapshot(bytes.as_slice(), FpType::Ecfp4, &query, options).unwrap();
+        assert_eq!(scanned.hits, expected);
+        let mut random = VerifiedSnapshot::open(bytes.as_slice(), FpType::Ecfp4, 3).unwrap();
+        let (report, _) = random.search(&query, options).unwrap();
+        assert_eq!(report.hits, expected);
+    }
+
+    #[test]
+    fn compact_snapshot_rejects_damaged_input() {
+        let index = bits_index(&[vec![1, 900], vec![2047]]);
+        let bytes = compact_bytes(&index);
+        for len in 0..bytes.len() {
+            assert!(PreparedFingerprintIndex::read_snapshot(&bytes[..len], 2).is_err());
+        }
+        for position in 0..bytes.len() {
+            let mut damaged = bytes.clone();
+            damaged[position] ^= 0x40;
+            assert!(PreparedFingerprintIndex::read_snapshot(damaged.as_slice(), 2).is_err());
+        }
+        // A gap that runs past the last bit is refused before the checksum.
+        let mut row = &[9u8, 255, 255, 255, 255, 255, 255, 255, 255, 255][..];
+        let error = read_gap_row(&mut row, &mut Sha256::new()).unwrap_err();
+        assert!(error.to_string().contains("gap fingerprint"));
+    }
 
     #[test]
     fn legacy_certification_checks_input_and_receipt_metadata() {

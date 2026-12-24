@@ -208,10 +208,39 @@ fn prepare_block(
     }
 }
 
+fn input_row_id(row: usize) -> PyResult<u32> {
+    u32::try_from(row).map_err(|_| PyValueError::new_err("too many input rows for one index"))
+}
+
+/// Store a validated input-row mapping, dropping it when it is the identity.
+fn compact_row_ids(original: Vec<usize>, failed: &[usize]) -> PyResult<Vec<u32>> {
+    if failed.is_empty() {
+        return Ok(Vec::new());
+    }
+    original.into_iter().map(input_row_id).collect()
+}
+
+impl PyPreparedFingerprintIndex {
+    fn input_row(&self, entry: usize) -> usize {
+        self.original_indices
+            .get(entry)
+            .map_or(entry, |&row| row as usize)
+    }
+
+    /// The full mapping, as the legacy CHPYIDX1 metadata stores it.
+    fn input_rows(&self) -> Vec<usize> {
+        (0..self.inner.len())
+            .map(|entry| self.input_row(entry))
+            .collect()
+    }
+}
+
 #[pyclass(name = "PreparedFingerprintIndex")]
 pub struct PyPreparedFingerprintIndex {
     inner: PreparedIndexStorage,
-    original_indices: Vec<usize>,
+    /// Input row of each entry; empty when no row was rejected, because
+    /// entry `i` then came from input row `i`.
+    original_indices: Vec<u32>,
     smiles: SmilesStorage,
     failed_indices: Vec<usize>,
 }
@@ -270,7 +299,6 @@ impl PyPreparedFingerprintIndex {
             // Exact capacity: growing the 256-byte-per-entry storage by
             // doubling would briefly hold two copies of the index.
             inner.reserve(rows);
-            original_indices.reserve(rows);
         }
         let mut rows = smiles.try_iter()?;
         let mut block: Vec<String> = Vec::with_capacity(FROM_SMILES_BLOCK);
@@ -288,10 +316,20 @@ impl PyPreparedFingerprintIndex {
                 match fingerprint {
                     Some(fingerprint) => {
                         inner.push_prepared(fingerprint);
-                        original_indices.push(next_index);
+                        if !failed_indices.is_empty() {
+                            original_indices.push(input_row_id(next_index)?);
+                        }
                         valid_smiles.push(row);
                     }
-                    None => failed_indices.push(next_index),
+                    None => {
+                        if failed_indices.is_empty() {
+                            // First rejected row: entries so far are 0..len.
+                            for row in 0..inner.len() {
+                                original_indices.push(input_row_id(row)?);
+                            }
+                        }
+                        failed_indices.push(next_index);
+                    }
                 }
                 next_index += 1;
             }
@@ -318,7 +356,8 @@ impl PyPreparedFingerprintIndex {
     /// Set portable=False for the legacy version-bound CHPYIDX1 format.
     /// SMILES are verified and loaded on first access after restoration.
     /// With portable=True, deduplicate_smiles=True stores repeated SMILES in
-    /// a dictionary-based CHPYIDX3 envelope; older readers cannot open it.
+    /// a dictionary. Portable snapshots use the CHPYIDX4 envelope, which
+    /// chematic 1.3.13 and earlier cannot open.
     #[pyo3(signature = (path, *, max_metadata_bytes = 268_435_456, portable = true, deduplicate_smiles = false))]
     fn save_snapshot(
         &self,
@@ -424,7 +463,7 @@ impl PyPreparedFingerprintIndex {
             .map(|results| {
                 results
                     .into_iter()
-                    .map(|(index, score)| (self.original_indices[index], score))
+                    .map(|(index, score)| (self.input_row(index), score))
                     .collect()
             })
     }
@@ -451,7 +490,7 @@ impl PyPreparedFingerprintIndex {
             .map(|results| {
                 results
                     .into_iter()
-                    .map(|(index, score)| (self.original_indices[index], score))
+                    .map(|(index, score)| (self.input_row(index), score))
                     .collect()
             })
     }
@@ -503,7 +542,7 @@ impl PyPreparedFingerprintIndex {
                     .map_err(|e| PyValueError::new_err(format!("query {i}: {e}")))?;
                 let hits = self.inner.try_search_threshold(&molecule, *threshold, *k)
                     .map_err(|e| PyValueError::new_err(format!("query {i}: {e}")))?;
-                Ok(hits.into_iter().map(|(entry, score)| (self.original_indices[entry], score)).collect())
+                Ok(hits.into_iter().map(|(entry, score)| (self.input_row(entry), score)).collect())
             };
             if threads == 1 {
                 return queries.iter().enumerate().map(run).collect();

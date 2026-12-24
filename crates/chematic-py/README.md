@@ -313,6 +313,9 @@ index.save_snapshot("library.cidx")
 restored = chematic.PreparedFingerprintIndex.load_snapshot("library.cidx", max_entries=1_000_000)
 ```
 
+Files saved by this version cannot be opened by chematic 1.3.13 or earlier;
+older files still load.
+
 The snapshot retains valid SMILES, original input positions and rejected
 positions, along with the fingerprint profile. Search does not reparse or
 refingerprint the stored library after loading. Loading checks the enclosing

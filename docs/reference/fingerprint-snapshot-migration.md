@@ -72,15 +72,15 @@ writing a new one requires a version that can safely read the original; this
 does not infer compatibility from an unverified version string.
 
 Python callers can opt in to dictionary encoding of repeated SMILES with
-`index.save_snapshot(path, portable=True, deduplicate_smiles=True)`. This uses
-the distinct CHPYIDX3 envelope. The regular portable default uses CHPYIDX2;
+`index.save_snapshot(path, portable=True, deduplicate_smiles=True)`. Portable
+saves use the CHPYIDX4 envelope, with or without the dictionary;
 `portable=False` explicitly selects CHPYIDX1. Fingerprint
 search and input mappings are unchanged. SMILES integrity and dictionary IDs
 are checked on first access, and both encoded metadata and expanded SMILES text
 are bounded by `max_metadata_bytes`. Deduplication needs additional memory to
 build its dictionary and may not save space for mostly unique short strings.
-After loading CHPYIDX3, `get_smiles` caches the verified dictionary and its
-row IDs without expanding repeated strings. A same-format CHPYIDX3 resave
+After loading a deduplicated snapshot, `get_smiles` caches the verified dictionary and its
+row IDs without expanding repeated strings. A deduplicated resave
 reuses the encoded section when the dictionary is canonical, rechecking the
 copied bytes before publication. Valid noncanonical dictionaries and saves to
 other formats are re-encoded from expanded rows. The expanded-text limit still
@@ -104,9 +104,24 @@ the destination directory, syncs it, and publishes it only after conversion.
 It does not sync the destination directory for power-loss durability. Confirm
 search equivalence and preserve the old file before switching consumers.
 
+## Compact format (CHFPIDX3 and CHPYIDX4)
+
+Releases after 1.3.13 add `CHFPIDX3`. It has the CHFPIDX2 header, checksum and
+algorithm epoch, and stores the set bits of a sparse fingerprint as one-byte
+gaps instead of two-byte positions. Rust callers opt in with
+`write_compact_snapshot`; `write_portable_snapshot` still writes CHFPIDX2.
+Python portable saves write a CHPYIDX4 envelope with CHFPIDX3 fingerprints,
+and omit the input-row mapping when no row was rejected.
+
+The new readers load CHPYIDX1 to CHPYIDX4 and CHFPIDX1 to CHFPIDX3. **chematic
+1.3.13 and earlier cannot open CHFPIDX3 or CHPYIDX4.** To hand a file to an
+older reader, keep the old file or save with `portable=False` for a reader of
+the same version.
+
 ### Default format and older readers
 
-Python `save_snapshot` now defaults to the portable CHPYIDX2 envelope.
+The paragraphs below describe the change in 1.3.10, when Python
+`save_snapshot` began to default to the portable CHPYIDX2 envelope.
 The 1.3.10 reader supports CHPYIDX2; 1.3.9 and earlier Python readers do
 not. Set `portable=False` to select CHPYIDX1 explicitly. Its fingerprint
 section still requires the exact producer version, so this option alone does
@@ -124,7 +139,7 @@ both CHPYIDX1 and CHPYIDX2: the 1.3.9 reader rejected the former due to the
 version mismatch and the latter due to the envelope. These are compatibility
 smoke tests, not comprehensive performance or chemistry validation.
 
-`index.save_snapshot(path)` now writes a CHPYIDX2 envelope, separating the
+`index.save_snapshot(path)` writes a split envelope, separating the
 search data and input-ID mapping from the SMILES section. The search data and mapping are verified during load. The
 SMILES section is loaded and verified on the first `get_smiles` call or when
 saving the index again. Consequently corruption confined to the SMILES section
@@ -301,7 +316,7 @@ mapping remain the caller's responsibility.
 
 ## Experimental mapped reference scan
 
-Python can scan raw CHFPIDX1/2 and Python CHPYIDX1/2/3 snapshots through a
+Python can scan raw CHFPIDX1/2/3 and Python CHPYIDX1/2/3/4 snapshots through a
 read-only memory map. This experimental implementation copies the complete
 file to private temporary storage before mapping it, so the source can be
 replaced or truncated without invalidating the mapping. It verifies the

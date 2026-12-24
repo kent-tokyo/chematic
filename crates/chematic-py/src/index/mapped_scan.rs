@@ -91,6 +91,15 @@ fn scan(
                     pos = end;
                     (intersection, n as u64)
                 }
+                2 => {
+                    let n = usize::from(*records.get(pos).ok_or("truncated fingerprint")?);
+                    pos += 1;
+                    let mut intersection = 0u64;
+                    gap_positions(records, &mut pos, n, |bit| {
+                        intersection += u64::from((query[bit / 8] >> (bit % 8)) & 1);
+                    })?;
+                    (intersection, n as u64)
+                }
                 _ => return Err("unknown fingerprint encoding"),
             }
         } else {
@@ -136,6 +145,32 @@ fn dense(query: &[u8], records: &[u8], pos: &mut usize) -> Result<(u64, u64), &'
         population += u64::from(fp.count_ones());
     }
     Ok((both, population))
+}
+
+/// Visit the `count` bit positions of a CHFPIDX3 gap row (255 continues).
+fn gap_positions(
+    records: &[u8],
+    pos: &mut usize,
+    count: usize,
+    mut visit: impl FnMut(usize),
+) -> Result<(), &'static str> {
+    let mut next = 0usize;
+    for _ in 0..count {
+        loop {
+            let gap = *records.get(*pos).ok_or("truncated sparse fingerprint")?;
+            *pos += 1;
+            next += usize::from(gap);
+            if next >= 2048 {
+                return Err("invalid gap fingerprint position");
+            }
+            if gap != u8::MAX {
+                break;
+            }
+        }
+        visit(next);
+        next += 1;
+    }
+    Ok(())
 }
 
 /// Validate at most 4096 variable-length records and return native-endian
@@ -200,6 +235,11 @@ fn index_records(
                 }
                 pos = end;
             }
+            2 => {
+                let bits = usize::from(*records.get(pos).ok_or("truncated sparse fingerprint")?);
+                pos += 1;
+                gap_positions(records, &mut pos, bits, |_| {})?;
+            }
             _ => return Err("unknown fingerprint encoding"),
         }
     }
@@ -214,6 +254,9 @@ struct SplitMetadata {
     population_sorted: bool,
     smiles_bytes: u64,
     smiles_digest: [u8; 32],
+    #[serde(default)]
+    #[allow(dead_code)] // Expansion happens only in the native loader.
+    deduplicated_smiles: Option<bool>,
 }
 
 /// Validate split-envelope metadata without expanding each row ID into a

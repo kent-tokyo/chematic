@@ -1,4 +1,5 @@
 """Tests for SimilarityIndex (LSH-based approximate nearest neighbor search)."""
+import pathlib
 import sys
 
 import pytest
@@ -263,7 +264,7 @@ def test_portable_snapshot_preserves_mapping_and_search(tmp_path, population_sor
     path = tmp_path / "portable.cidx"
     index.save_snapshot(path, portable=True)
     raw = path.read_bytes()
-    assert b"CHFPIDX2" in raw
+    assert b"CHFPIDX3" in raw
     restored = chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=len(rows))
     assert restored.failed_indices() == index.failed_indices()
     assert [restored.get_smiles(i) for i in range(len(restored))] == [index.get_smiles(i) for i in range(len(index))]
@@ -414,8 +415,8 @@ def test_snapshot_header_inspection_is_explicitly_unverified(tmp_path, profile, 
     path = tmp_path / "index.cidx"
     index.save_snapshot(path, portable=portable)
     header = chematic.PreparedFingerprintIndex.inspect_snapshot(path)
-    assert header["envelope_version"] == (2 if portable else 1)
-    assert header["fingerprint_format_version"] == (2 if portable else 1)
+    assert header["envelope_version"] == (4 if portable else 1)
+    assert header["fingerprint_format_version"] == (3 if portable else 1)
     assert header["fingerprint_profile"] == profile
     assert header["entries"] == 2
     assert header["version_compatible"] is True
@@ -454,8 +455,8 @@ def test_deduplicated_snapshot_roundtrip_and_lazy_integrity(tmp_path, population
     old, new = tmp_path / "portable", tmp_path / "dedup"
     index.save_snapshot(old, portable=True)
     index.save_snapshot(new, deduplicate_smiles=True)
-    assert new.read_bytes()[:8] == b"CHPYIDX3"
-    assert chematic.PreparedFingerprintIndex.inspect_snapshot(new)["envelope_version"] == 3
+    assert new.read_bytes()[:8] == b"CHPYIDX4"
+    assert chematic.PreparedFingerprintIndex.inspect_snapshot(new)["envelope_version"] == 4
     assert new.stat().st_size < old.stat().st_size
     loaded = chematic.PreparedFingerprintIndex.load_snapshot(new, max_entries=len(rows))
     assert loaded.failed_indices() == index.failed_indices()
@@ -500,7 +501,7 @@ def test_deduplicated_snapshot_rejects_forged_dictionary_ids(tmp_path, mutation)
     meta["smiles_bytes"] = len(dictionary)
     meta["smiles_digest"] = list(hashlib.sha256(dictionary).digest())
     encoded = json.dumps(meta, separators=(",", ":")).encode()
-    prefix = b"CHPYIDX3" + len(encoded).to_bytes(8, "little") + encoded + len(snapshot).to_bytes(8, "little") + snapshot
+    prefix = b"CHPYIDX4" + len(encoded).to_bytes(8, "little") + encoded + len(snapshot).to_bytes(8, "little") + snapshot
     path.write_bytes(prefix + hashlib.sha256(prefix).digest() + dictionary)
     loaded = chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=3)
     with pytest.raises(ValueError):
@@ -650,7 +651,7 @@ def test_deduplicated_lazy_resave_normalizes_valid_noncanonical_dictionary(tmp_p
     meta["smiles_bytes"] = len(dictionary)
     meta["smiles_digest"] = list(hashlib.sha256(dictionary).digest())
     encoded_meta = json.dumps(meta, separators=(",", ":")).encode()
-    prefix = b"CHPYIDX3" + len(encoded_meta).to_bytes(8, "little") + encoded_meta + len(core).to_bytes(8, "little") + core
+    prefix = b"CHPYIDX4" + len(encoded_meta).to_bytes(8, "little") + encoded_meta + len(core).to_bytes(8, "little") + core
     source.write_bytes(prefix + hashlib.sha256(prefix).digest() + dictionary)
     loaded = chematic.PreparedFingerprintIndex.load_snapshot(source, max_entries=len(rows))
     destination = tmp_path / "normalized"
@@ -683,7 +684,7 @@ def test_snapshot_defaults_to_portable_with_explicit_legacy_option(tmp_path, pop
     index = chematic.PreparedFingerprintIndex.from_smiles(
         rows, fp="rdkit_ecfp4", population_sorted=population_sorted
     )
-    for portable, magic in [(None, b"CHPYIDX2"), (False, b"CHPYIDX1")]:
+    for portable, magic in [(None, b"CHPYIDX4"), (False, b"CHPYIDX1")]:
         path = tmp_path / str(portable)
         if portable is None:
             index.save_snapshot(path)
@@ -746,3 +747,50 @@ def test_eager_smiles_verification_accepts_legacy_snapshot(tmp_path):
     loaded = chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=3, verify_smiles=True)
     assert loaded.failed_indices() == [1]
     assert [loaded.get_smiles(i) for i in range(len(loaded))] == ["CCO", "C"]
+
+
+@pytest.mark.parametrize("name", ["chpyidx2-1.3.11.idx", "chpyidx3-1.3.11.idx"])
+def test_snapshots_written_by_1_3_11_still_load(name):
+    path = pathlib.Path(__file__).parent / "fixtures" / "snapshot-envelopes" / name
+    rows = ["CCO", "invalid[[", "C", "c1ccccc1", "CCO"]
+    loaded = chematic.PreparedFingerprintIndex.load_snapshot(
+        path, max_entries=len(rows), verify_smiles=True
+    )
+    fresh = chematic.PreparedFingerprintIndex.from_smiles(rows)
+    assert loaded.failed_indices() == [1]
+    assert loaded.search_threshold("CCO", 0.0, k=10) == fresh.search_threshold("CCO", 0.0, k=10)
+
+
+@pytest.mark.parametrize("deduplicate", [False, True])
+@pytest.mark.parametrize("rows", [[], ["CCO", "C", "CCO"], ["invalid[[", "CCO", "invalid[[", "C"]])
+def test_compact_snapshot_keeps_input_rows(tmp_path, deduplicate, rows):
+    import json
+    from chematic.mapped_snapshot import MappedSnapshot
+
+    index = chematic.PreparedFingerprintIndex.from_smiles(rows)
+    path = tmp_path / "index"
+    index.save_snapshot(path, deduplicate_smiles=deduplicate)
+    data = path.read_bytes()
+    meta = json.loads(data[16:16 + int.from_bytes(data[8:16], "little")])
+    accepted = [i for i, row in enumerate(rows) if row != "invalid[["]
+    assert meta["original_indices"] == ([] if len(accepted) == len(rows) else accepted)
+
+    loaded = chematic.PreparedFingerprintIndex.load_snapshot(path, max_entries=len(rows))
+    assert loaded.failed_indices() == index.failed_indices()
+    assert loaded.search_threshold("CCO", 0.0, k=10) == index.search_threshold("CCO", 0.0, k=10)
+    assert sorted(row for row, _ in loaded.search("CCO", k=10)) == accepted
+
+    legacy = tmp_path / "legacy"
+    loaded.save_snapshot(legacy, portable=False)
+    restored = chematic.PreparedFingerprintIndex.load_snapshot(legacy, max_entries=len(rows))
+    assert restored.search_threshold("CCO", 0.0, k=10) == index.search_threshold("CCO", 0.0, k=10)
+
+    if not rows:
+        return
+    header = chematic.PreparedFingerprintIndex.inspect_snapshot(path)
+    query = bytes(256)
+    with MappedSnapshot(path, version=header["producer_version"], profile=0,
+                        max_entries=len(rows), _verify_input_rows=True) as mapped:
+        hits = mapped.search(query, threshold=0.0, limit=10)
+        assert sorted(row for row, _ in hits) == accepted
+        assert mapped._input_rows == len(rows)

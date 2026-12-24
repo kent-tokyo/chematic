@@ -146,7 +146,7 @@ impl VerifiedSnapshot {
     /// The checksum detects accidental corruption; it does not authenticate
     /// the source. Copying consumes temporary disk space and may fail if the
     /// filesystem lacks capacity. Profiles and crate versions must match.
-    /// CHFPIDX2 stays compressed in the private temporary file.
+    /// CHFPIDX2 and CHFPIDX3 stay compressed in the private temporary file.
     pub fn open<R: Read>(
         mut source: R,
         expected_profile: FpType,
@@ -174,7 +174,7 @@ impl VerifiedSnapshot {
         file.seek(SeekFrom::Start(0))?;
         let mut magic = [0u8; 8];
         file.read_exact(&mut magic)?;
-        if &magic == b"CHFPIDX2" {
+        if &magic == b"CHFPIDX2" || &magic == b"CHFPIDX3" {
             file.seek(SeekFrom::Start(0))?;
             return Self::open_portable(file, expected_profile, max_entries);
         }
