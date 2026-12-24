@@ -50,6 +50,7 @@ jobs:
       - name: Install binaryen (wasm-opt)
         run: |
           wget -q https://github.com/WebAssembly/binaryen/releases/download/version_119/binaryen-version_119-x86_64-linux.tar.gz
+          echo "716bcf9f5f36a6f466239fbb09a925eeaf54c46411ccefac979ec649e7c06d2d  binaryen-version_119-x86_64-linux.tar.gz" | sha256sum -c -
           tar xzf binaryen-version_119-x86_64-linux.tar.gz
           echo "$PWD/binaryen-version_119/bin" >> "$GITHUB_PATH"
 
