@@ -228,78 +228,79 @@ fn amine(element: u8, stem: Piece<'_>) -> Result<Graph, NameError> {
     Ok(graph)
 }
 
+fn dicarboxylate(spacer: usize, span: &Range<usize>) -> Result<Graph, NameError> {
+    // `oxalate`, `malonate`, `succinate`: two carboxylates.
+    let mut graph = Graph::default();
+    let mut carbons = Vec::new();
+    for _ in 0..spacer + 2 {
+        carbons.push(graph.atom(C, 0, span)?);
+    }
+    for pair in carbons.windows(2) {
+        graph.bond(pair[0], pair[1], 1, span)?;
+    }
+    for &end in [carbons[0], carbons[spacer + 1]].iter() {
+        oxygen(&mut graph, end, 2, 0, span)?;
+        oxygen(&mut graph, end, 1, -1, span)?;
+    }
+    Ok(graph)
+}
+fn carbonate(other: Option<u8>, span: &Range<usize>) -> Result<Graph, NameError> {
+    let mut graph = Graph::default();
+    let carbon = graph.atom(C, 0, span)?;
+    oxygen(&mut graph, carbon, 2, 0, span)?;
+    match other {
+        None => {
+            oxygen(&mut graph, carbon, 1, -1, span)?;
+        }
+        Some(element) => {
+            let atom = graph.atom(element, 0, span)?;
+            graph.bond(carbon, atom, 1, span)?;
+        }
+    }
+    oxygen(&mut graph, carbon, 1, -1, span)?;
+    Ok(graph)
+}
+fn acrylate(methyl: bool, span: &Range<usize>) -> Result<Graph, NameError> {
+    let mut graph = Graph::default();
+    let carbon = graph.atom(C, 0, span)?;
+    oxygen(&mut graph, carbon, 2, 0, span)?;
+    oxygen(&mut graph, carbon, 1, -1, span)?;
+    let alpha = graph.atom(C, 0, span)?;
+    graph.bond(carbon, alpha, 1, span)?;
+    let beta = graph.atom(C, 0, span)?;
+    graph.bond(alpha, beta, 2, span)?;
+    if methyl {
+        let side = graph.atom(C, 0, span)?;
+        graph.bond(alpha, side, 1, span)?;
+    }
+    Ok(graph)
+}
+fn dicarbonate(span: &Range<usize>) -> Result<Graph, NameError> {
+    let mut graph = Graph::default();
+    let bridge = graph.atom(O, 0, span)?;
+    for _ in 0..2 {
+        let carbon = graph.atom(C, 0, span)?;
+        graph.bond(bridge, carbon, 1, span)?;
+        oxygen(&mut graph, carbon, 2, 0, span)?;
+        oxygen(&mut graph, carbon, 1, -1, span)?;
+    }
+    Ok(graph)
+}
+
 /// The carbon skeleton of a retained acid anion, with its anionic oxygens in
 /// the graph in order.
 fn anion(word: Piece<'_>) -> Option<Result<Graph, NameError>> {
     let span = word.span();
-    let build = |spacer: usize| -> Result<Graph, NameError> {
-        // `oxalate`, `malonate`, `succinate`: two carboxylates.
-        let mut graph = Graph::default();
-        let mut carbons = Vec::new();
-        for _ in 0..spacer + 2 {
-            carbons.push(graph.atom(C, 0, &span)?);
-        }
-        for pair in carbons.windows(2) {
-            graph.bond(pair[0], pair[1], 1, &span)?;
-        }
-        for &end in [carbons[0], carbons[spacer + 1]].iter() {
-            oxygen(&mut graph, end, 2, 0, &span)?;
-            oxygen(&mut graph, end, 1, -1, &span)?;
-        }
-        Ok(graph)
-    };
-    let carbonate = |other: Option<u8>| -> Result<Graph, NameError> {
-        let mut graph = Graph::default();
-        let carbon = graph.atom(C, 0, &span)?;
-        oxygen(&mut graph, carbon, 2, 0, &span)?;
-        match other {
-            None => {
-                oxygen(&mut graph, carbon, 1, -1, &span)?;
-            }
-            Some(element) => {
-                let atom = graph.atom(element, 0, &span)?;
-                graph.bond(carbon, atom, 1, &span)?;
-            }
-        }
-        oxygen(&mut graph, carbon, 1, -1, &span)?;
-        Ok(graph)
-    };
-    let acrylate = |methyl: bool| -> Result<Graph, NameError> {
-        let mut graph = Graph::default();
-        let carbon = graph.atom(C, 0, &span)?;
-        oxygen(&mut graph, carbon, 2, 0, &span)?;
-        oxygen(&mut graph, carbon, 1, -1, &span)?;
-        let alpha = graph.atom(C, 0, &span)?;
-        graph.bond(carbon, alpha, 1, &span)?;
-        let beta = graph.atom(C, 0, &span)?;
-        graph.bond(alpha, beta, 2, &span)?;
-        if methyl {
-            let side = graph.atom(C, 0, &span)?;
-            graph.bond(alpha, side, 1, &span)?;
-        }
-        Ok(graph)
-    };
-    let dicarbonate = || -> Result<Graph, NameError> {
-        let mut graph = Graph::default();
-        let bridge = graph.atom(O, 0, &span)?;
-        for _ in 0..2 {
-            let carbon = graph.atom(C, 0, &span)?;
-            graph.bond(bridge, carbon, 1, &span)?;
-            oxygen(&mut graph, carbon, 2, 0, &span)?;
-            oxygen(&mut graph, carbon, 1, -1, &span)?;
-        }
-        Ok(graph)
-    };
     Some(match word.text {
-        "carbonate" => carbonate(None),
-        "carbamate" => carbonate(Some(N)),
-        "chloroformate" => carbonate(Some(17)),
-        "dicarbonate" => dicarbonate(),
-        "oxalate" => build(0),
-        "malonate" => build(1),
-        "succinate" => build(2),
-        "acrylate" => acrylate(false),
-        "methacrylate" => acrylate(true),
+        "carbonate" => carbonate(None, &span),
+        "carbamate" => carbonate(Some(N), &span),
+        "chloroformate" => carbonate(Some(17), &span),
+        "dicarbonate" => dicarbonate(&span),
+        "oxalate" => dicarboxylate(0, &span),
+        "malonate" => dicarboxylate(1, &span),
+        "succinate" => dicarboxylate(2, &span),
+        "acrylate" => acrylate(false, &span),
+        "methacrylate" => acrylate(true, &span),
         _ => return None,
     })
 }
