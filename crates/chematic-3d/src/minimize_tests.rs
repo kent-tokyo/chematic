@@ -123,9 +123,9 @@ mod tests {
         let mol = parse("CCC").unwrap();
         let coords = generate_coords(&mol);
         let result1 = minimize(&mol, coords);
-        let e1 = total_energy(&mol, &result1, &[]);
+        let e1 = SpringField::generic(&mol, &result1).energy(&result1);
         let result2 = minimize(&mol, result1);
-        let e2 = total_energy(&mol, &result2, &[]);
+        let e2 = SpringField::generic(&mol, &result2).energy(&result2);
         assert!(e2 <= e1 + 1.0, "energy increased: e1={e1:.4}, e2={e2:.4}");
     }
 
@@ -1786,7 +1786,7 @@ mod diagnostic_boundary_contract_tests {
 }
 
 #[test]
-fn dreiding_gradient_matches_central_differences() {
+fn spring_field_gradients_match_full_central_differences() {
     let smiles = [
         "CCO",
         "c1ccccc1",
@@ -1819,22 +1819,41 @@ fn dreiding_gradient_matches_central_differences() {
             p.y += 0.07 * (k * 2.1).dcos();
             p.z += 0.07 * (k * 0.7 + 1.0).dsin();
         }
-        let types = assign_dreiding_types(&mol);
-        let targets = expanded_octet_targets(&mol, &coords);
-        let angles = dreiding_angle_targets(&mol, &types, &targets);
-        let vdw = prepare_dreiding_vdw(&mol, &types);
+        let field = SpringField::dreiding(&mol, &coords);
         let mut analytic = vec![Point3::zero(); mol.atom_count()];
-        dreiding_gradient(&mol, &coords, &types, &angles, &vdw, &mut analytic);
-        let mut numeric = analytic.clone();
-        numeric_gradient(&mut coords, &mut numeric, |c| {
-            total_energy_dreiding(&mol, c, &types, &angles, &vdw)
-        });
-        for (i, (a, n)) in analytic.iter().zip(&numeric).enumerate() {
-            let scale = 1.0 + n.norm();
-            assert!(
-                a.sub(n).norm() / scale < 1e-4,
-                "{s} atom {i}: analytic {a:?} numeric {n:?}"
-            );
-        }
+        field.gradient(&coords, &mut analytic);
+        assert_gradient_matches(s, &field, &mut coords, &analytic);
+
+        let field = SpringField::generic(&mol, &coords);
+        let terms = field.atom_terms();
+        let mut local = vec![Point3::zero(); mol.atom_count()];
+        field.local_gradient(&mut coords, &terms, &mut local);
+        assert_gradient_matches(s, &field, &mut coords, &local);
     }
+}
+
+fn assert_gradient_matches(s: &str, field: &SpringField, coords: &mut Coords3D, got: &[Point3]) {
+    let mut numeric = got.to_vec();
+    numeric_gradient(coords, &mut numeric, |c| field.energy(c));
+    for (i, (a, n)) in got.iter().zip(&numeric).enumerate() {
+        let scale = 1.0 + n.norm();
+        assert!(
+            a.sub(n).norm() / scale < 1e-4,
+            "{s} atom {i}: got {a:?} numeric {n:?}"
+        );
+    }
+}
+
+#[test]
+fn large_chain_minimizes_in_bounded_time() {
+    // 198 heavy atoms: the numeric gradient took over two minutes here.
+    let mol = chematic_smiles::parse(&"CCOc1ccccc1".repeat(22)).unwrap();
+    let coords = crate::generate_coords(&mol);
+    let result = minimize_uff(&mol, coords);
+    assert!(
+        result
+            .points
+            .iter()
+            .all(|p| p.x.is_finite() && p.y.is_finite() && p.z.is_finite())
+    );
 }

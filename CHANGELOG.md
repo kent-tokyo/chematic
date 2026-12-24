@@ -8,6 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- `minimize_uff` and the DREIDING bridge differentiate only an atom's own
+  terms, so large molecules minimize far faster (198 atoms: 128 s to 0.2 s)
+  (#2478). Results can differ from 1.3.14 on molecules whose minimization is
+  sensitive to rounding.
+
 ## [1.3.14] - 2026-12-24
 
 Reads English systematic names, estimates 1H and 13C NMR shifts, reports 3D

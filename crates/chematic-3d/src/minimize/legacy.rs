@@ -40,9 +40,12 @@ pub fn minimize(mol: &Molecule, coords: Coords3D) -> Coords3D {
     minimize_with_config(mol, coords, &MinimizeConfig::default())
 }
 
-/// Alias for [`minimize`] using UFF-derived energy terms.
+/// Alias for [`minimize`], identical to calling `minimize(mol, coords)`.
 ///
-/// Provided for discoverability; identical to calling `minimize(mol, coords)`.
+/// Despite the name this runs the generic element/hybridization spring terms,
+/// not the full UFF field (see [`minimize_with_policy`] for that). To bound the
+/// run time on large molecules, lower [`MinimizeConfig::max_steps`] with
+/// [`minimize_with_config`].
 pub fn minimize_uff(mol: &Molecule, coords: Coords3D) -> Coords3D {
     minimize(mol, coords)
 }
@@ -173,8 +176,9 @@ where
     }
 }
 
-/// Central-difference gradient of `energy_fn`, for fields without analytic
-/// derivatives.
+/// Central-difference gradient of `energy_fn`, the reference the analytic
+/// gradients are tested against.
+#[cfg(test)]
 fn numeric_gradient(c: &mut Coords3D, grad: &mut [Point3], energy_fn: impl Fn(&Coords3D) -> f64) {
     let delta = 1e-4;
     for (i, g) in grad.iter_mut().enumerate() {
@@ -229,200 +233,178 @@ pub fn minimize_dreiding_with_config(
         return coords;
     }
 
-    // Use the same topology-specific angle targets as the legacy geometry
-    // path for centers not represented by the DREIDING type table.
-    let dreiding_types = assign_dreiding_types(mol);
-    let targets = expanded_octet_targets(mol, &coords);
-    let angles = dreiding_angle_targets(mol, &dreiding_types, &targets);
-    let vdw = prepare_dreiding_vdw(mol, &dreiding_types);
-
-    minimize_gradient_descent(mol, coords, config, |c, grad| {
-        dreiding_gradient(mol, c, &dreiding_types, &angles, &vdw, grad)
-    })
+    let field = SpringField::dreiding(mol, &coords);
+    minimize_gradient_descent(mol, coords, config, |c, grad| field.gradient(c, grad))
 }
 
-fn total_energy_dreiding(
-    mol: &Molecule,
-    coords: &Coords3D,
-    dreiding_types: &[chematic_ff::DREIDINGType],
-    angles: &[(AtomIdx, AtomIdx, AtomIdx, f64)],
-    vdw: &DreidingVdw,
-) -> f64 {
-    bond_energy_dreiding(mol, coords, dreiding_types)
-        + angle_energy_dreiding(coords, angles)
-        + vdw_energy_dreiding(coords, vdw)
+/// Bond and angle springs plus a non-bonded pair term, with every
+/// topology-dependent quantity prepared once. Both the generic and the
+/// DREIDING minimizers use it; only the parameters differ.
+struct SpringField {
+    /// `(atom, atom, ideal length)`
+    bonds: Vec<(AtomIdx, AtomIdx, f64)>,
+    /// `(atom, centre, atom, ideal angle)`
+    angles: Vec<(AtomIdx, AtomIdx, AtomIdx, f64)>,
+    pairs: NonbondedPairs,
 }
 
-fn bond_energy_dreiding(
-    mol: &Molecule,
-    coords: &Coords3D,
-    dreiding_types: &[chematic_ff::DREIDINGType],
-) -> f64 {
-    let mut energy = 0.0;
-    let k = BOND_SPRING_CONSTANT;
-    for (_, bond) in mol.bonds() {
-        let a1 = bond.atom1;
-        let a2 = bond.atom2;
-        let r = coords.get(a1).distance(&coords.get(a2));
-        let t1 = dreiding_types[a1.0 as usize];
-        let t2 = dreiding_types[a2.0 as usize];
-        let r0 = dreiding_bond_len(t1, t2, bond.order);
-        let dr = r - r0;
-        energy += 0.5 * k * dr * dr;
-    }
-    energy
-}
-
-fn dreiding_angle_targets(
-    mol: &Molecule,
-    dreiding_types: &[chematic_ff::DREIDINGType],
-    targets: &[(AtomIdx, AtomIdx, AtomIdx, f64)],
-) -> Vec<(AtomIdx, AtomIdx, AtomIdx, f64)> {
-    let mut angles = Vec::new();
-    for b_idx in 0..mol.atom_count() {
-        let b = AtomIdx(b_idx as u32);
-        let neighbors: Vec<AtomIdx> = mol.neighbors(b).map(|(nb, _)| nb).collect();
-
-        if neighbors.len() < 2 {
-            continue;
+impl SpringField {
+    /// The element/hybridization terms behind [`minimize`].
+    fn generic(mol: &Molecule, coords: &Coords3D) -> Self {
+        let symbol = |a: AtomIdx| mol.atom(a).element.symbol();
+        let bonds = mol
+            .bonds()
+            .map(|(_, b)| {
+                let r0 = ideal_bond_len(symbol(b.atom1), symbol(b.atom2), b.order);
+                (b.atom1, b.atom2, r0)
+            })
+            .collect();
+        let angles = angle_terms(mol, &expanded_octet_targets(mol, coords), |b| {
+            ideal_angle_rad(symbol(b), atom_hybridization(mol, b))
+        });
+        // A pair's `r0` is the mean of the two parameters: the radius sum.
+        let parameters = mol
+            .atoms()
+            .map(|(a, _)| (2.0 * uff_vdw_radius(symbol(a)), 0.05))
+            .collect();
+        Self {
+            bonds,
+            angles,
+            pairs: NonbondedPairs::new(mol, parameters, 0.0),
         }
+    }
 
-        let theta0 = if crate::dg::is_trigonal_boron(mol, b) {
-            120_f64.to_radians()
-        } else {
-            dreiding_angle(dreiding_types[b_idx])
+    fn dreiding(mol: &Molecule, coords: &Coords3D) -> Self {
+        let types = assign_dreiding_types(mol);
+        let bonds = mol
+            .bonds()
+            .map(|(_, b)| {
+                let (t1, t2) = (types[b.atom1.0 as usize], types[b.atom2.0 as usize]);
+                (b.atom1, b.atom2, dreiding_bond_len(t1, t2, b.order))
+            })
+            .collect();
+        let angles = angle_terms(mol, &expanded_octet_targets(mol, coords), |b| {
+            if crate::dg::is_trigonal_boron(mol, b) {
+                120_f64.to_radians()
+            } else {
+                dreiding_angle(types[b.0 as usize])
+            }
+        });
+        let parameters = types.iter().copied().map(dreiding_vdw).collect();
+        Self {
+            bonds,
+            angles,
+            pairs: NonbondedPairs::new(mol, parameters, 2.0),
+        }
+    }
+
+    fn energy(&self, coords: &Coords3D) -> f64 {
+        let mut bond = 0.0;
+        for &term in &self.bonds {
+            bond += bond_term(coords, term);
+        }
+        let mut angle = 0.0;
+        for &term in &self.angles {
+            angle += angle_term(coords, term);
+        }
+        let mut pair = 0.0;
+        self.pairs.for_each(coords, |_, _, r, r0, well| {
+            pair += self.pairs.term(r, r0, well);
+        });
+        bond + angle + pair
+    }
+
+    /// Central-difference gradient of [`Self::energy`] that evaluates only the
+    /// terms containing the moved atom. The generic minimizer uses it because
+    /// its path depends on how the difference quotient behaves where an angle
+    /// is exactly straight, which an analytic derivative does not reproduce.
+    fn local_gradient(&self, coords: &mut Coords3D, terms: &[AtomTerms], grad: &mut [Point3]) {
+        let delta = 1e-4;
+        for (i, g) in grad.iter_mut().enumerate() {
+            let idx = AtomIdx(i as u32);
+            let orig = coords.get(idx);
+            let mut diff = |shift: Point3| {
+                coords.set(idx, orig.add(&shift));
+                let plus = self.atom_energy(coords, i, &terms[i]);
+                coords.set(idx, orig.sub(&shift));
+                let minus = self.atom_energy(coords, i, &terms[i]);
+                coords.set(idx, orig);
+                (plus - minus) / (2.0 * delta)
+            };
+            *g = Point3::new(
+                diff(Point3::new(delta, 0.0, 0.0)),
+                diff(Point3::new(0.0, delta, 0.0)),
+                diff(Point3::new(0.0, 0.0, delta)),
+            );
+        }
+    }
+
+    fn atom_terms(&self) -> Vec<AtomTerms> {
+        let n = self.pairs.parameters.len();
+        let mut terms: Vec<AtomTerms> = (0..n).map(|_| AtomTerms::default()).collect();
+        for (k, &(a, b, _)) in self.bonds.iter().enumerate() {
+            terms[a.0 as usize].bonds.push(k);
+            terms[b.0 as usize].bonds.push(k);
+        }
+        for (k, &(a, b, c, _)) in self.angles.iter().enumerate() {
+            for atom in [a, b, c] {
+                terms[atom.0 as usize].angles.push(k);
+            }
+        }
+        for (i, partners) in self.pairs.excluded.iter().enumerate() {
+            for &j in partners {
+                terms[i].excluded.push(j);
+                terms[j].excluded.push(i);
+            }
+        }
+        for t in &mut terms {
+            t.excluded.sort_unstable();
+        }
+        terms
+    }
+
+    /// Energy of every term that contains atom `i`.
+    fn atom_energy(&self, coords: &Coords3D, i: usize, terms: &AtomTerms) -> f64 {
+        let mut energy = 0.0;
+        for &k in &terms.bonds {
+            energy += bond_term(coords, self.bonds[k]);
+        }
+        for &k in &terms.angles {
+            energy += angle_term(coords, self.angles[k]);
+        }
+        let mut excluded = terms.excluded.iter().copied().peekable();
+        let here = coords.get(AtomIdx(i as u32));
+        for j in 0..self.pairs.parameters.len() {
+            if excluded.next_if_eq(&j).is_some() || j == i {
+                continue;
+            }
+            let r = here.distance(&coords.get(AtomIdx(j as u32)));
+            if let Some((r0, well)) = self.pairs.combine(i, j, r) {
+                energy += self.pairs.term(r, r0, well);
+            }
+        }
+        energy
+    }
+
+    /// Analytic gradient of [`Self::energy`], written into `grad`.
+    fn gradient(&self, coords: &Coords3D, grad: &mut [Point3]) {
+        grad.fill(Point3::zero());
+        let mut add = |i: usize, v: Point3, s: f64| {
+            grad[i] = Point3::new(grad[i].x + s * v.x, grad[i].y + s * v.y, grad[i].z + s * v.z);
         };
 
-        for (i, &a) in neighbors.iter().enumerate() {
-            for &c in &neighbors[i + 1..] {
-                let target = targets.iter().find(|&&(x, center, y, _)| {
-                    center == b && ((x == a && y == c) || (x == c && y == a))
-                }).map_or(theta0, |&(_, _, _, angle)| angle);
-                angles.push((a, b, c, target));
-            }
-        }
-    }
-    angles
-}
-
-fn angle_energy_dreiding(coords: &Coords3D, angles: &[(AtomIdx, AtomIdx, AtomIdx, f64)]) -> f64 {
-    let mut energy = 0.0;
-    for &(a, b, c, target) in angles {
-        let pb = coords.get(b);
-        let va = coords.get(a).sub(&pb);
-        let vc = coords.get(c).sub(&pb);
-        let na = va.norm();
-        let nc = vc.norm();
-        if na < 1e-10 || nc < 1e-10 {
-            continue;
-        }
-        let cos_theta = (va.dot(&vc) / (na * nc)).clamp(-1.0, 1.0);
-        let dtheta = cos_theta.dacos() - target;
-        energy += 0.5 * ANGLE_SPRING_CONSTANT * dtheta * dtheta;
-    }
-    energy
-}
-
-struct DreidingVdw {
-    /// For each atom, its 1-2 and 1-3 partners with a higher index, ascending.
-    excluded: Vec<Vec<usize>>,
-    parameters: Vec<(f64, f64)>,
-}
-
-fn prepare_dreiding_vdw(
-    mol: &Molecule,
-    dreiding_types: &[chematic_ff::DREIDINGType],
-) -> DreidingVdw {
-    let n = mol.atom_count();
-    let mut excluded: Vec<Vec<usize>> = vec![Vec::new(); n];
-    for (_, bond) in mol.bonds() {
-        let i = bond.atom1.0 as usize;
-        let j = bond.atom2.0 as usize;
-        excluded[i.min(j)].push(i.max(j));
-    }
-    for b_idx in 0..n {
-        let b = AtomIdx(b_idx as u32);
-        let neighbors: Vec<usize> = mol.neighbors(b).map(|(nb, _)| nb.0 as usize).collect();
-        for ii in 0..neighbors.len() {
-            for jj in (ii + 1)..neighbors.len() {
-                let (i, j) = (neighbors[ii], neighbors[jj]);
-                excluded[i.min(j)].push(i.max(j));
-            }
-        }
-    }
-    for partners in &mut excluded {
-        partners.sort_unstable();
-        partners.dedup();
-    }
-
-    DreidingVdw {
-        excluded,
-        parameters: dreiding_types.iter().copied().map(dreiding_vdw).collect(),
-    }
-}
-
-/// Call `f(i, j, r, r0, well)` for every non-bonded pair inside the cutoff.
-fn for_each_vdw_pair(
-    coords: &Coords3D,
-    vdw: &DreidingVdw,
-    mut f: impl FnMut(usize, usize, f64, f64, f64),
-) {
-    for i in 0..vdw.parameters.len() {
-        let mut excluded = vdw.excluded[i].iter().copied().peekable();
-        for j in (i + 1)..vdw.parameters.len() {
-            if excluded.next_if_eq(&j).is_some() {
+        for &(a, b, r0) in &self.bonds {
+            let d = coords.get(a).sub(&coords.get(b));
+            let r = d.norm();
+            if r < 1e-10 {
                 continue;
             }
-            let r = coords.get(AtomIdx(i as u32)).distance(&coords.get(AtomIdx(j as u32)));
-            if !(0.01..VDW_CUTOFF).contains(&r) {
-                continue;
-            }
-            let (r0_i, well_i) = vdw.parameters[i];
-            let (r0_j, well_j) = vdw.parameters[j];
-            f(i, j, r, (r0_i + r0_j) / 2.0, (well_i * well_j).sqrt());
+            let s = BOND_SPRING_CONSTANT * (r - r0) / r;
+            add(a.0 as usize, d, s);
+            add(b.0 as usize, d, -s);
         }
-    }
-}
 
-fn vdw_energy_dreiding(coords: &Coords3D, vdw: &DreidingVdw) -> f64 {
-    let mut energy = 0.0;
-    for_each_vdw_pair(coords, vdw, |_, _, r, r0, well| {
-        let ratio = r0 / r;
-        let ratio6 = ratio * ratio * ratio * ratio * ratio * ratio;
-        let ratio12 = ratio6 * ratio6;
-        energy += well * (ratio12 - 2.0 * ratio6);
-    });
-    energy
-}
-
-/// Analytic gradient of [`total_energy_dreiding`], written into `grad`.
-fn dreiding_gradient(
-    mol: &Molecule,
-    coords: &Coords3D,
-    dreiding_types: &[chematic_ff::DREIDINGType],
-    angles: &[(AtomIdx, AtomIdx, AtomIdx, f64)],
-    vdw: &DreidingVdw,
-    grad: &mut [Point3],
-) {
-    grad.fill(Point3::zero());
-    let mut add = |i: usize, v: Point3, s: f64| {
-        grad[i] = Point3::new(grad[i].x + s * v.x, grad[i].y + s * v.y, grad[i].z + s * v.z);
-    };
-
-    for (_, bond) in mol.bonds() {
-        let (i, j) = (bond.atom1.0 as usize, bond.atom2.0 as usize);
-        let d = coords.get(bond.atom1).sub(&coords.get(bond.atom2));
-        let r = d.norm();
-        if r < 1e-10 {
-            continue;
-        }
-        let r0 = dreiding_bond_len(dreiding_types[i], dreiding_types[j], bond.order);
-        let s = BOND_SPRING_CONSTANT * (r - r0) / r;
-        add(i, d, s);
-        add(j, d, -s);
-    }
-
-    for &(a, b, c, target) in angles {
+    for &(a, b, c, target) in &self.angles {
         let pb = coords.get(b);
         let va = coords.get(a).sub(&pb);
         let vc = coords.get(c).sub(&pb);
@@ -456,16 +438,146 @@ fn dreiding_gradient(
         add(ib, vc, k * cos_theta / (nc * nc));
     }
 
-    for_each_vdw_pair(coords, vdw, |i, j, r, r0, well| {
+    self.pairs.for_each(coords, |i, j, r, r0, well| {
+            let ratio = r0 / r;
+            let ratio2 = ratio * ratio;
+            let ratio6 = ratio2 * ratio2 * ratio2;
+            // (dE/dr) / r
+            let s = 6.0 * well * (self.pairs.attraction * ratio6 - 2.0 * ratio6 * ratio6) / (r * r);
+            let d = coords.get(AtomIdx(i as u32)).sub(&coords.get(AtomIdx(j as u32)));
+            add(i, d, s);
+            add(j, d, -s);
+        });
+    }
+}
+
+/// Every angle of `mol`, with its expanded-octet target where one applies.
+fn angle_terms(
+    mol: &Molecule,
+    targets: &[(AtomIdx, AtomIdx, AtomIdx, f64)],
+    ideal: impl Fn(AtomIdx) -> f64,
+) -> Vec<(AtomIdx, AtomIdx, AtomIdx, f64)> {
+    let mut angles = Vec::new();
+    for (b, _) in mol.atoms() {
+        let neighbors: Vec<AtomIdx> = mol.neighbors(b).map(|(nb, _)| nb).collect();
+        if neighbors.len() < 2 {
+            continue;
+        }
+        let theta0 = ideal(b);
+        for (i, &a) in neighbors.iter().enumerate() {
+            for &c in &neighbors[i + 1..] {
+                let target = targets
+                    .iter()
+                    .find(|&&(x, center, y, _)| {
+                        center == b && ((x == a && y == c) || (x == c && y == a))
+                    })
+                    .map_or(theta0, |&(_, _, _, angle)| angle);
+                angles.push((a, b, c, target));
+            }
+        }
+    }
+    angles
+}
+
+fn bond_term(coords: &Coords3D, (a, b, r0): (AtomIdx, AtomIdx, f64)) -> f64 {
+    let dr = coords.get(a).distance(&coords.get(b)) - r0;
+    0.5 * BOND_SPRING_CONSTANT * dr * dr
+}
+
+fn angle_term(coords: &Coords3D, (a, b, c, target): (AtomIdx, AtomIdx, AtomIdx, f64)) -> f64 {
+    let pb = coords.get(b);
+    let va = coords.get(a).sub(&pb);
+    let vc = coords.get(c).sub(&pb);
+    let na = va.norm();
+    let nc = vc.norm();
+    if na < 1e-10 || nc < 1e-10 {
+        return 0.0;
+    }
+    let cos_theta = (va.dot(&vc) / (na * nc)).clamp(-1.0, 1.0);
+    let dtheta = cos_theta.dacos() - target;
+    0.5 * ANGLE_SPRING_CONSTANT * dtheta * dtheta
+}
+
+/// The terms one atom takes part in.
+#[derive(Default)]
+struct AtomTerms {
+    bonds: Vec<usize>,
+    angles: Vec<usize>,
+    /// Atoms this one has no non-bonded term with, ascending.
+    excluded: Vec<usize>,
+}
+
+struct NonbondedPairs {
+    /// For each atom, its 1-2 and 1-3 partners with a higher index, ascending.
+    excluded: Vec<Vec<usize>>,
+    /// Per atom `(length, well depth)`, combined by mean and geometric mean.
+    parameters: Vec<(f64, f64)>,
+    /// Weight of the `(r0/r)^6` term: 2 for Lennard-Jones, 0 for pure repulsion.
+    attraction: f64,
+}
+
+impl NonbondedPairs {
+    fn new(mol: &Molecule, parameters: Vec<(f64, f64)>, attraction: f64) -> Self {
+        let n = mol.atom_count();
+        let mut excluded: Vec<Vec<usize>> = vec![Vec::new(); n];
+        for (_, bond) in mol.bonds() {
+            let i = bond.atom1.0 as usize;
+            let j = bond.atom2.0 as usize;
+            excluded[i.min(j)].push(i.max(j));
+        }
+        for (b, _) in mol.atoms() {
+            let neighbors: Vec<usize> = mol.neighbors(b).map(|(nb, _)| nb.0 as usize).collect();
+            for (ii, &i) in neighbors.iter().enumerate() {
+                for &j in &neighbors[ii + 1..] {
+                    excluded[i.min(j)].push(i.max(j));
+                }
+            }
+        }
+        for partners in &mut excluded {
+            partners.sort_unstable();
+            partners.dedup();
+        }
+        Self {
+            excluded,
+            parameters,
+            attraction,
+        }
+    }
+
+    /// `(r0, well)` of the pair `i`, `j` at distance `r`, if it interacts.
+    fn combine(&self, i: usize, j: usize, r: f64) -> Option<(f64, f64)> {
+        if !(0.01..VDW_CUTOFF).contains(&r) {
+            return None;
+        }
+        let (r0_i, well_i) = self.parameters[i];
+        let (r0_j, well_j) = self.parameters[j];
+        Some(((r0_i + r0_j) / 2.0, (well_i * well_j).sqrt()))
+    }
+
+    fn term(&self, r: f64, r0: f64, well: f64) -> f64 {
         let ratio = r0 / r;
-        let ratio2 = ratio * ratio;
-        let ratio6 = ratio2 * ratio2 * ratio2;
-        // (dE/dr) / r
-        let s = 12.0 * well * (ratio6 - ratio6 * ratio6) / (r * r);
-        let d = coords.get(AtomIdx(i as u32)).sub(&coords.get(AtomIdx(j as u32)));
-        add(i, d, s);
-        add(j, d, -s);
-    });
+        let ratio6 = ratio * ratio * ratio * ratio * ratio * ratio;
+        let ratio12 = ratio6 * ratio6;
+        well * (ratio12 - self.attraction * ratio6)
+    }
+
+    /// Call `f(i, j, r, r0, well)` for every non-bonded pair inside the cutoff.
+    fn for_each(&self, coords: &Coords3D, mut f: impl FnMut(usize, usize, f64, f64, f64)) {
+        for i in 0..self.parameters.len() {
+            let mut excluded = self.excluded[i].iter().copied().peekable();
+            for j in (i + 1)..self.parameters.len() {
+                if excluded.next_if_eq(&j).is_some() {
+                    continue;
+                }
+                let r = coords
+                    .get(AtomIdx(i as u32))
+                    .distance(&coords.get(AtomIdx(j as u32)));
+                if let Some((r0, well)) = self.combine(i, j, r) {
+                    f(i, j, r, r0, well);
+                }
+            }
+        }
+    }
 }
 
 /// Minimize molecular geometry using the provided configuration.
@@ -489,9 +601,10 @@ fn minimize_generic_with_config(
     coords: Coords3D,
     config: &MinimizeConfig,
 ) -> Coords3D {
-    let targets = expanded_octet_targets(mol, &coords);
+    let field = SpringField::generic(mol, &coords);
+    let terms = field.atom_terms();
     minimize_gradient_descent(mol, coords, config, |c, grad| {
-        numeric_gradient(c, grad, |c| total_energy(mol, c, &targets))
+        field.local_gradient(c, &terms, grad)
     })
 }
 
@@ -500,14 +613,6 @@ fn expanded_octet_targets(mol: &Molecule, coords: &Coords3D) -> Vec<(AtomIdx, At
         crate::dg::expanded_octet_angle_targets(mol, center, coords)
             .into_iter().map(move |(a, b, angle)| (a, center, b, angle))
     }).collect()
-}
-
-// ---------------------------------------------------------------------------
-// Total energy
-// ---------------------------------------------------------------------------
-
-fn total_energy(mol: &Molecule, coords: &Coords3D, targets: &[(AtomIdx, AtomIdx, AtomIdx, f64)]) -> f64 {
-    bond_energy(mol, coords) + angle_energy(mol, coords, targets) + vdw_energy(mol, coords)
 }
 
 // ---------------------------------------------------------------------------
@@ -662,132 +767,6 @@ fn uff_vdw_radius(sym: &str) -> f64 {
         "Te" => 2.06,
         _ => 1.70,
     }
-}
-
-// ---------------------------------------------------------------------------
-// Bond stretching energy
-// ---------------------------------------------------------------------------
-
-fn bond_energy(mol: &Molecule, coords: &Coords3D) -> f64 {
-    let mut energy = 0.0;
-    for (_, bond) in mol.bonds() {
-        let a1 = bond.atom1;
-        let a2 = bond.atom2;
-        let r = coords.get(a1).distance(&coords.get(a2));
-        let sym1 = mol.atom(a1).element.symbol();
-        let sym2 = mol.atom(a2).element.symbol();
-        let r0 = ideal_bond_len(sym1, sym2, bond.order);
-        let dr = r - r0;
-        energy += 0.5 * BOND_SPRING_CONSTANT * dr * dr;
-    }
-    energy
-}
-
-// ---------------------------------------------------------------------------
-// Angle bending energy
-// ---------------------------------------------------------------------------
-
-fn angle_energy(mol: &Molecule, coords: &Coords3D, targets: &[(AtomIdx, AtomIdx, AtomIdx, f64)]) -> f64 {
-    let mut energy = 0.0;
-
-    for b_idx in 0..mol.atom_count() {
-        let b = AtomIdx(b_idx as u32);
-        let neighbors: Vec<AtomIdx> = mol.neighbors(b).map(|(nb, _)| nb).collect();
-
-        if neighbors.len() < 2 {
-            continue;
-        }
-
-        let sym_b = mol.atom(b).element.symbol();
-        let hyb = atom_hybridization(mol, b);
-        let theta0 = ideal_angle_rad(sym_b, hyb);
-        let pb = coords.get(b);
-
-        for i in 0..neighbors.len() {
-            for j in (i + 1)..neighbors.len() {
-                let a = neighbors[i];
-                let c = neighbors[j];
-
-                let pa = coords.get(a);
-                let pc = coords.get(c);
-
-                let va = pa.sub(&pb);
-                let vc = pc.sub(&pb);
-
-                let na = va.norm();
-                let nc = vc.norm();
-
-                if na < 1e-10 || nc < 1e-10 {
-                    continue;
-                }
-
-                let cos_theta = (va.dot(&vc) / (na * nc)).clamp(-1.0, 1.0);
-                let theta = cos_theta.dacos();
-                let theta0 = targets.iter().find(|&&(x, center, y, _)| center == b && ((x == a && y == c) || (x == c && y == a)))
-                    .map_or(theta0, |&(_, _, _, target)| target);
-                let dtheta = theta - theta0;
-                energy += 0.5 * ANGLE_SPRING_CONSTANT * dtheta * dtheta;
-            }
-        }
-    }
-
-    energy
-}
-
-// ---------------------------------------------------------------------------
-// VDW repulsion energy
-// ---------------------------------------------------------------------------
-
-fn vdw_energy(mol: &Molecule, coords: &Coords3D) -> f64 {
-    let n = mol.atom_count();
-    let cutoff = VDW_CUTOFF;
-
-    let mut excluded: HashSet<(usize, usize)> = HashSet::new();
-
-    for (_, bond) in mol.bonds() {
-        let i = bond.atom1.0 as usize;
-        let j = bond.atom2.0 as usize;
-        excluded.insert((i.min(j), i.max(j)));
-    }
-
-    for b_idx in 0..n {
-        let b = AtomIdx(b_idx as u32);
-        let neighbors: Vec<usize> = mol.neighbors(b).map(|(nb, _)| nb.0 as usize).collect();
-        for ii in 0..neighbors.len() {
-            for jj in (ii + 1)..neighbors.len() {
-                let i = neighbors[ii];
-                let j = neighbors[jj];
-                excluded.insert((i.min(j), i.max(j)));
-            }
-        }
-    }
-
-    let mut energy = 0.0;
-    for i in 0..n {
-        for j in (i + 1)..n {
-            if excluded.contains(&(i, j)) {
-                continue;
-            }
-            let r = coords
-                .get(AtomIdx(i as u32))
-                .distance(&coords.get(AtomIdx(j as u32)));
-
-            if r < 0.01 || r >= cutoff {
-                continue;
-            }
-
-            let sym_i = mol.atom(AtomIdx(i as u32)).element.symbol();
-            let sym_j = mol.atom(AtomIdx(j as u32)).element.symbol();
-            let r0 = uff_vdw_radius(sym_i) + uff_vdw_radius(sym_j);
-
-            let ratio = r0 / r;
-            let ratio6 = ratio * ratio * ratio * ratio * ratio * ratio;
-            let ratio12 = ratio6 * ratio6;
-            energy += 0.05 * ratio12;
-        }
-    }
-
-    energy
 }
 
 // ---------------------------------------------------------------------------
