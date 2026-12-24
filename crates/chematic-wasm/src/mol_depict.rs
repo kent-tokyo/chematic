@@ -35,6 +35,46 @@ pub fn name_to_mol(name: &str) -> Result<MolHandle, JsValue> {
     })
 }
 
+/// Estimate the `"13C"` or `"1H"` NMR shifts of a molecule (JSON).
+///
+/// `predictions` holds one entry per set of equivalent atoms with `atoms`,
+/// `nuclei`, `shift` and `uncertainty` in ppm; `unsupported` lists atoms left
+/// without a value and why. Model terms were fitted to NMRexp (CC BY 4.0).
+#[wasm_bindgen]
+pub fn predict_nmr_shifts(mol: &MolHandle, nucleus: &str) -> Result<String, JsValue> {
+    let nucleus = match nucleus {
+        "13C" => chematic_chem::NmrNucleus::Carbon13,
+        "1H" => chematic_chem::NmrNucleus::Hydrogen1,
+        _ => return Err(JsValue::from_str("nucleus must be \"13C\" or \"1H\"")),
+    };
+    let report = chematic_chem::predict_nmr_shifts(&mol.inner, nucleus)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let predictions: Vec<_> = report
+        .predictions
+        .iter()
+        .map(|p| {
+            serde_json::json!({
+                "atoms": p.atoms.iter().map(|a| a.0).collect::<Vec<_>>(),
+                "nuclei": p.nuclei,
+                "shift": p.shift,
+                "uncertainty": p.uncertainty,
+            })
+        })
+        .collect();
+    let unsupported: Vec<_> = report
+        .unsupported
+        .iter()
+        .map(|u| serde_json::json!({ "atom": u.atom.0, "reason": u.reason.code() }))
+        .collect();
+    Ok(serde_json::json!({
+        "nucleus": report.nucleus.label(),
+        "method": report.method,
+        "predictions": predictions,
+        "unsupported": unsupported,
+    })
+    .to_string())
+}
+
 /// Render a grid SVG from newline-separated SMILES (one per line).
 ///
 /// Lines that fail to parse are silently skipped.

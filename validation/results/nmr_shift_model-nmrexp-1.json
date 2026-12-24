@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "method": "chematic-additive-nmrexp-1",
+  "training_data": {
+    "name": "NMRexp_10to24_1_1004.parquet",
+    "license": "CC BY 4.0",
+    "doi_record": "https://zenodo.org/records/17296666",
+    "sha256": "f438d0052f3b36594e35f7141257b1533be2ec5f1680019e62ee556964281b7d"
+  },
+  "evaluation_data": {
+    "name": "nmrshiftdb2withsignals.sd (downloaded 2026-12-24)",
+    "sha256": "0e86688360e23c88ccf0eb82a1251315fa57ec6f5b376dc8886f3311793a0afe",
+    "use": "error measurement only"
+  },
+  "results": {
+    "13C": {
+      "training_molecules": 124028,
+      "calibration_molecules": 14040,
+      "terms": 2026,
+      "uncertainty_scale": 1.549,
+      "evaluation_molecules": 14518,
+      "evaluation_shifts": 149602,
+      "evaluation_estimated": 148872,
+      "mae_ppm": 4.433,
+      "median_ppm": 2.81,
+      "p90_ppm": 9.752,
+      "fraction_within_uncertainty": 0.796,
+      "target_mae_ppm": 5.5
+    },
+    "1H": {
+      "training_molecules": 52990,
+      "calibration_molecules": 6092,
+      "terms": 860,
+      "uncertainty_scale": 1.364,
+      "evaluation_molecules": 7848,
+      "evaluation_shifts": 48653,
+      "evaluation_estimated": 48128,
+      "mae_ppm": 0.307,
+      "median_ppm": 0.182,
+      "p90_ppm": 0.736,
+      "fraction_within_uncertainty": 0.804,
+      "target_mae_ppm": 0.36
+    }
+  }
+}
