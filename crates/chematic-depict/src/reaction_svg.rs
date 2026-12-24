@@ -600,16 +600,14 @@ fn best_rotation(pairs: &[(Point, Point)], allow_mirror: bool) -> Option<Turn> {
         }
         let norm = h.dhypot(k);
         // `norm` is the summed overlap after the best turn: larger fits better.
-        (norm > 1e-9).then(|| {
-            (
-                norm,
-                Turn {
-                    mirror,
-                    cos: h / norm,
-                    sin: k / norm,
-                },
-            )
-        })
+        (norm > 1e-9).then_some((
+            norm,
+            Turn {
+                mirror,
+                cos: h / norm,
+                sin: k / norm,
+            },
+        ))
     };
     let plain = fit(false);
     let mirrored = if allow_mirror { fit(true) } else { None };
