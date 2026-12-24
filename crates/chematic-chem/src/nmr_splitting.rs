@@ -331,6 +331,89 @@ fn pattern(counts: &[usize]) -> String {
     .unwrap_or_else(|| "m".to_string())
 }
 
+/// Hydrogen counts, equivalence classes, rings and E/Z of `mol`.
+fn context_of(mol: &Molecule) -> Context<'_> {
+    let hydrogens = (0..mol.atom_count())
+        .map(|i| {
+            let idx = AtomIdx(i as u32);
+            let explicit = mol
+                .neighbors(idx)
+                .filter(|&(o, _)| mol.atom(o).element.atomic_number() == 1)
+                .count();
+            usize::from(mol.implicit_hydrogen_count(idx)) + explicit
+        })
+        .collect();
+    Context {
+        classes: topological_equivalence_classes(mol),
+        hydrogens,
+        rings: find_sssr(mol)
+            .rings()
+            .iter()
+            .map(|r| r.iter().map(|a| a.0 as usize).collect())
+            .collect(),
+        ez: assign_ez_bonds(mol)
+            .into_iter()
+            .map(|(bond, code)| {
+                let bond = mol.bond(bond);
+                (bond.atom1.0 as usize, bond.atom2.0 as usize, code)
+            })
+            .collect(),
+        mol,
+    }
+}
+
+/// Adds the `count` hydrogens on atom `b` to the coupling of the same kind and
+/// equivalence class, or starts a new one.
+fn add_coupling(
+    couplings: &mut Vec<H1Coupling>,
+    classes: &[usize],
+    b: usize,
+    kind: CouplingKind,
+    count: usize,
+) {
+    let (j_min, j_max) = kind.j_range();
+    match couplings
+        .iter_mut()
+        .find(|c| c.kind == kind && classes[c.atoms[0].0 as usize] == classes[b])
+    {
+        Some(coupling) => {
+            coupling.atoms.push(AtomIdx(b as u32));
+            coupling.hydrogens += count;
+        }
+        None => couplings.push(H1Coupling {
+            atoms: vec![AtomIdx(b as u32)],
+            hydrogens: count,
+            kind,
+            j_min,
+            j_max,
+        }),
+    }
+}
+
+/// The hydrogen counts that shape the pattern, largest coupling first.
+///
+/// Meta couplings are small and mostly unresolved in measured spectra, so they
+/// are listed but do not shape the pattern. In a five-membered ring two
+/// different partners differ enough in J to stay apart.
+fn splitting_counts(couplings: &[H1Coupling]) -> Vec<usize> {
+    let mut counts: Vec<(CouplingKind, usize)> = Vec::new();
+    for coupling in couplings.iter().filter(|c| c.kind != CouplingKind::Meta) {
+        // Chain couplings to sp3 and sp2 neighbours are alike in size.
+        let kind = match coupling.kind {
+            CouplingKind::VicinalSp2 => CouplingKind::Vicinal,
+            kind => kind,
+        };
+        match counts
+            .iter_mut()
+            .find(|c| kind != CouplingKind::AromaticFive && c.0 == kind)
+        {
+            Some(c) => c.1 += coupling.hydrogens,
+            None => counts.push((kind, coupling.hydrogens)),
+        }
+    }
+    counts.iter().map(|c| c.1).collect()
+}
+
 /// The first-order splitting of every 1H signal that
 /// [`predict_nmr_shifts`](crate::predict_nmr_shifts) reports.
 ///
@@ -345,33 +428,7 @@ fn pattern(counts: &[usize]) -> String {
 pub fn predict_h1_splitting(mol: &Molecule) -> Result<H1SplittingReport, NmrTooLarge> {
     let shifts = predict_nmr_shifts(mol, NmrNucleus::Hydrogen1)?;
     let mol = apply_aromaticity(mol);
-    let hydrogens = (0..mol.atom_count())
-        .map(|i| {
-            let idx = AtomIdx(i as u32);
-            let explicit = mol
-                .neighbors(idx)
-                .filter(|&(o, _)| mol.atom(o).element.atomic_number() == 1)
-                .count();
-            usize::from(mol.implicit_hydrogen_count(idx)) + explicit
-        })
-        .collect();
-    let context = Context {
-        classes: topological_equivalence_classes(&mol),
-        hydrogens,
-        rings: find_sssr(&mol)
-            .rings()
-            .iter()
-            .map(|r| r.iter().map(|a| a.0 as usize).collect())
-            .collect(),
-        ez: assign_ez_bonds(&mol)
-            .into_iter()
-            .map(|(bond, code)| {
-                let bond = mol.bond(bond);
-                (bond.atom1.0 as usize, bond.atom2.0 as usize, code)
-            })
-            .collect(),
-        mol: &mol,
-    };
+    let context = context_of(&mol);
     let shift_of = |atom: usize| {
         shifts
             .predictions
@@ -402,28 +459,16 @@ pub fn predict_h1_splitting(mol: &Molecule) -> Result<H1SplittingReport, NmrTooL
         let mut unresolved = own_diastereotopic;
         let mut couplings: Vec<H1Coupling> = Vec::new();
         let mut ring_partners = 0;
-        let mut add = |b: usize, kind: CouplingKind, count: usize| {
-            let (j_min, j_max) = kind.j_range();
-            match couplings.iter_mut().find(|c| {
-                c.kind == kind && context.classes[c.atoms[0].0 as usize] == context.classes[b]
-            }) {
-                Some(coupling) => {
-                    coupling.atoms.push(AtomIdx(b as u32));
-                    coupling.hydrogens += count;
-                }
-                None => couplings.push(H1Coupling {
-                    atoms: vec![AtomIdx(b as u32)],
-                    hydrogens: count,
-                    kind,
-                    j_min,
-                    j_max,
-                }),
-            }
-        };
         let terminal_alkene =
             context.hydrogens[a] == 2 && context.carbons(a).any(|(_, o)| o == BondOrder::Double);
         if terminal_alkene && own_diastereotopic {
-            add(a, CouplingKind::Geminal, 1);
+            add_coupling(
+                &mut couplings,
+                &context.classes,
+                a,
+                CouplingKind::Geminal,
+                1,
+            );
         }
         let mut partners: Vec<(usize, CouplingKind)> = context
             .carbons(a)
@@ -434,7 +479,13 @@ pub fn predict_h1_splitting(mol: &Molecule) -> Result<H1SplittingReport, NmrTooL
             if context.hydrogens[b] == 0 || context.classes[b] == own {
                 continue;
             }
-            add(b, kind, context.hydrogens[b]);
+            add_coupling(
+                &mut couplings,
+                &context.classes,
+                b,
+                kind,
+                context.hydrogens[b],
+            );
             ring_partners += usize::from(kind == CouplingKind::VicinalRing);
             unresolved |= is_diastereotopic(b)
                 || shift_of(b).is_some_and(|s| (s - prediction.shift).abs() < STRONG_COUPLING_PPM);
@@ -446,28 +497,10 @@ pub fn predict_h1_splitting(mol: &Molecule) -> Result<H1SplittingReport, NmrTooL
                 .total_cmp(&(x.j_min + x.j_max))
                 .then_with(|| x.kind.code().cmp(y.kind.code()))
         });
-        // Meta couplings are small and mostly unresolved in measured spectra,
-        // so they are listed but do not shape the pattern. In a five-membered
-        // ring two different partners differ enough in J to stay apart.
-        let mut counts: Vec<(CouplingKind, usize)> = Vec::new();
-        for coupling in couplings.iter().filter(|c| c.kind != CouplingKind::Meta) {
-            // Chain couplings to sp3 and sp2 neighbours are alike in size.
-            let kind = match coupling.kind {
-                CouplingKind::VicinalSp2 => CouplingKind::Vicinal,
-                kind => kind,
-            };
-            match counts
-                .iter_mut()
-                .find(|c| kind != CouplingKind::AromaticFive && c.0 == kind)
-            {
-                Some(c) => c.1 += coupling.hydrogens,
-                None => counts.push((kind, coupling.hydrogens)),
-            }
-        }
         let multiplicity = if unresolved {
             "m".to_string()
         } else {
-            pattern(&counts.iter().map(|c| c.1).collect::<Vec<_>>())
+            pattern(&splitting_counts(&couplings))
         };
         let exchangeable_neighbor = context
             .neighbours(a)
