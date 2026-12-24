@@ -572,15 +572,12 @@ fn run_dreiding_policy(
     coords: Coords3D,
     config: &MinimizeConfig,
 ) -> Result<PolicyMinimizeResult, ForceFieldBridgeError> {
-    let dreiding_types = assign_dreiding_types(mol);
-    let targets = expanded_octet_targets(mol, &coords);
-    let angles = dreiding_angle_targets(mol, &dreiding_types, &targets);
-    let vdw = prepare_dreiding_vdw(mol, &dreiding_types);
-    let e_before = total_energy_dreiding(mol, &coords, &dreiding_types, &angles, &vdw);
+    let field = SpringField::dreiding(mol, &coords);
+    let e_before = field.energy(&coords);
     let report = minimize_gradient_descent_reporting(mol, coords, config, |candidate, grad| {
-        dreiding_gradient(mol, candidate, &dreiding_types, &angles, &vdw, grad)
+        field.gradient(candidate, grad)
     });
-    let e_after = total_energy_dreiding(mol, &report.coords, &dreiding_types, &angles, &vdw);
+    let e_after = field.energy(&report.coords);
     check_minimization_soundness(
         mol,
         &coords_to_vec(&report.coords, mol.atom_count()),
