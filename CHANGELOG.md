@@ -17,6 +17,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   SMILES from them compare directly with RDKit's. The default readers are
   unchanged.
 
+### Changed
+
+- Reading a 3D MOL/SDF record with explicit hydrogens does less work, with
+  the same result.
+
 ## [1.3.14] - 2026-12-24
 
 Reads English systematic names, estimates 1H and 13C NMR shifts, reports 3D

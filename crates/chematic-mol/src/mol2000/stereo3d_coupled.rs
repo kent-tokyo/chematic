@@ -287,6 +287,17 @@ pub(super) fn candidate_centers(
     }
     let has_double = mol.bonds().any(|(_, bond)| bond.order == BondOrder::Double);
     let ring_flags = chematic_perception::ring_bond_flags(mol);
+    // Most rejected atoms of a file with explicit hydrogens are CH2 and CH3
+    // groups. Two identical ligands settle them without the checks below.
+    let mut refinement_trial = trial.clone();
+    remove_redundant_tags(&mut refinement_trial, &ring_flags);
+    rejected.retain(|&idx| {
+        trial.atom(idx).chirality == Chirality::None
+            || refinement_trial.atom(idx).chirality != Chirality::None
+    });
+    if rejected.is_empty() {
+        return Vec::new();
+    }
     let in_ring = |idx: AtomIdx| {
         mol.neighbors(idx)
             .filter(|(_, bond)| ring_flags[bond.0 as usize])
@@ -301,7 +312,6 @@ pub(super) fn candidate_centers(
     if !has_double && !rejected.iter().copied().any(in_ring) && !has_retained_stereo {
         return Vec::new();
     }
-    let mut refinement_trial = trial.clone();
     if has_double {
         let xyz: Vec<_> = conformer.points.iter().map(|p| (p.x, p.y, p.z)).collect();
         apply_ez_directions_from_3d(&mut refinement_trial, &xyz);
