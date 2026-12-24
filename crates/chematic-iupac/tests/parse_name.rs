@@ -246,7 +246,10 @@ fn unreadable_names_are_refused_with_a_reason() {
         ("methyl ethyl butanedioate", Ambiguous),
         ("methyl butanedioate", Unsupported),
         ("methyl ether", Unsupported),
-        ("2-methylpyridine", Unsupported),
+        ("methylpyridine", Ambiguous),
+        ("pyridin-2-one", Ambiguous),
+        ("purine", Ambiguous),
+        ("pyridin", Unsupported),
         ("spiro[2.3]octane", Unsupported),
         ("1,1,1,1,1-pentachloroethane", Valence),
     ];
@@ -437,5 +440,55 @@ fn names_with_two_readings_are_refused() {
         if let Ok(mol) = parse_name(name) {
             panic!("{name} read as {}", canonical_smiles(&mol));
         }
+    }
+}
+
+#[test]
+fn named_ring_systems_read_with_locants_and_indicated_hydrogen() {
+    for (name, smiles) in [
+        ("pyridin-2-amine", "Nc1ccccn1"),
+        ("3-bromopyridine", "Brc1cccnc1"),
+        ("N,N-dimethylpyridin-4-amine", "CN(C)c1ccncc1"),
+        ("1H-indole", "c1ccc2[nH]ccc2c1"),
+        ("indole", "c1ccc2[nH]ccc2c1"),
+        ("quinoline", "c1ccc2ncccc2c1"),
+        ("naphthalen-2-ol", "Oc1ccc2ccccc2c1"),
+        ("2-methylfuran", "Cc1ccco1"),
+        ("thiophene-2-carboxylic acid", "OC(=O)c1cccs1"),
+        (
+            "1,3,7-trimethylpurine-2,6-dione",
+            "Cn1c(=O)c2c(ncn2C)n(C)c1=O",
+        ),
+        ("tetrahydrofuran", "C1CCOC1"),
+        ("1-methylpiperidin-4-one", "CN1CCC(=O)CC1"),
+        (
+            "tert-butyl piperazine-1-carboxylate",
+            "CC(C)(C)OC(=O)N1CCNCC1",
+        ),
+        ("1H-1,2,4-triazole", "c1nc[nH]n1"),
+        ("pyridin-2(1H)-one", "O=c1cccc[nH]1"),
+        ("pyrimidine-2,4(1H,3H)-dione", "O=c1cc[nH]c(=O)[nH]1"),
+        ("2-pyridylmethanol", "OCc1ccccn1"),
+        ("2-(2-furyl)ethanol", "OCCc1ccco1"),
+        ("2-thienylacetic acid", "OC(=O)Cc1cccs1"),
+        ("4-morpholinobenzaldehyde", "O=Cc1ccc(N2CCOCC2)cc1"),
+        ("1,2,3,4-tetrahydroquinoline", "c1ccc2c(c1)CCCN2"),
+        ("2,3-dihydro-1H-indole", "c1ccc2c(c1)CCN2"),
+        ("decahydronaphthalene", "C1CCC2CCCCC2C1"),
+        (
+            "3-(1H-indol-3-yl)propanoic acid",
+            "OC(=O)CCc1c[nH]c2ccccc12",
+        ),
+        ("9H-purin-6-amine", "Nc1ncnc2[nH]cnc12"),
+        ("isoquinolin-1(2H)-one", "O=c1[nH]ccc2ccccc12"),
+    ] {
+        let mol = parse_name(name).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let expected = chematic_smiles::parse(smiles).unwrap();
+        let normalized = |m: &chematic_core::Molecule| {
+            let mut m = m.clone();
+            chematic_perception::aromatize(&mut m);
+            chematic_smiles::canonical_smiles(&m)
+        };
+        assert_eq!(normalized(&mol), normalized(&expected), "{name}");
     }
 }

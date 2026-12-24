@@ -1,63 +1,10 @@
-//! Ring systems known only as a whole, unsubstituted name: the parents the
-//! generator emits (heterocycles, naphthalene, spiro and bicyclo alkanes).
+//! Spiro and bicyclo alkanes, read only as a whole, unsubstituted name.
 
 use super::graph::Graph;
 use super::{NameError, NameErrorKind};
 use core::ops::Range;
 
 const C: u8 = 6;
-const N: u8 = 7;
-const O: u8 = 8;
-const S: u8 = 16;
-
-/// A ring written as its atoms in order.
-struct Ring {
-    name: &'static str,
-    atoms: &'static [u8],
-    aromatic: bool,
-    /// The nitrogen that carries the hydrogen of `pyrrole` or `imidazole`.
-    nh: Option<usize>,
-}
-
-macro_rules! aromatic {
-    ($name:literal, $atoms:expr, $nh:expr) => {
-        Ring {
-            name: $name,
-            atoms: $atoms,
-            aromatic: true,
-            nh: $nh,
-        }
-    };
-}
-
-macro_rules! saturated {
-    ($name:literal, $atoms:expr) => {
-        Ring {
-            name: $name,
-            atoms: $atoms,
-            aromatic: false,
-            nh: None,
-        }
-    };
-}
-
-const RINGS: &[Ring] = &[
-    aromatic!("pyridine", &[N, C, C, C, C, C], None),
-    aromatic!("pyrimidine", &[N, C, N, C, C, C], None),
-    aromatic!("pyrazine", &[N, C, C, N, C, C], None),
-    aromatic!("pyridazine", &[N, N, C, C, C, C], None),
-    aromatic!("furan", &[O, C, C, C, C], None),
-    aromatic!("thiophene", &[S, C, C, C, C], None),
-    aromatic!("pyrrole", &[N, C, C, C, C], Some(0)),
-    aromatic!("imidazole", &[N, C, N, C, C], Some(0)),
-    saturated!("azetidine", &[N, C, C, C]),
-    saturated!("pyrrolidine", &[N, C, C, C, C]),
-    saturated!("piperidine", &[N, C, C, C, C, C]),
-    saturated!("azepane", &[N, C, C, C, C, C, C]),
-    saturated!("piperazine", &[N, C, C, N, C, C]),
-    saturated!("morpholine", &[O, C, C, N, C, C]),
-    aromatic!("naphthalene", &[C; 10], None),
-];
 
 /// Carbons of an alkane name such as `octane`.
 fn alkane(word: &str) -> Option<usize> {
@@ -132,19 +79,8 @@ fn polycycle(name: &str, span: &Range<usize>) -> Option<Result<Graph, NameError>
     })())
 }
 
-/// The structure of a whole ring-system name, or `None` if it is not one.
+/// The structure of a spiro or bicyclo alkane name, or `None` if it is not
+/// one.
 pub(super) fn structure(name: &str) -> Option<Result<Graph, NameError>> {
-    let span = 0..name.len();
-    let Some(ring) = RINGS.iter().find(|r| r.name == name) else {
-        return polycycle(name, &span);
-    };
-    // Naphthalene is a ten-ring with one bond across it.
-    let across = (ring.name == "naphthalene").then_some((0, 5));
-    Some(Graph::ring(
-        ring.atoms,
-        ring.aromatic,
-        ring.nh,
-        across,
-        &span,
-    ))
+    polycycle(name, &(0..name.len()))
 }
