@@ -501,8 +501,14 @@ fn sulfur_lone_pair_3d_candidate(mol: &Molecule, idx: AtomIdx, neighbors: &[Atom
         || (atom.charge == 0
             && valence == 4
             && mol.neighbors(idx).any(|(neighbor, bond)| {
-                mol.atom(neighbor).element == Element::O
-                    && mol.bond(bond).order == BondOrder::Double
+                let element = mol.atom(neighbor).element;
+                // Sulfoxides, then sulfilimines and ylides. A C or N double
+                // bond inside a ring is part of a conjugated
+                // (thiopyrylium-like) system, which is planar.
+                mol.bond(bond).order == BondOrder::Double
+                    && (element == Element::O
+                        || matches!(element, Element::N | Element::C)
+                            && !chematic_perception::ring_bond_flags(mol)[bond.0 as usize])
             }))
 }
 
@@ -910,7 +916,12 @@ pub(crate) fn kekule_orders_for_writing(
             _ => true,
         }
     });
-    if inferable {
+    // An aromatic atom with a triple bond (benzyne) reads back as a radical
+    // from type 4 bonds.
+    let aromatic_triple = mol.bonds().any(|(_, b)| {
+        b.order == BondOrder::Triple && mol.atom(b.atom1).aromatic && mol.atom(b.atom2).aromatic
+    });
+    if inferable && !aromatic_triple {
         return None;
     }
     deterministic_kekule(mol)

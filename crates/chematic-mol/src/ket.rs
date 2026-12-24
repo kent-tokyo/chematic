@@ -207,9 +207,10 @@ fn parse_ket_atom(value: &serde_json::Value) -> Result<KetAtom, KetError> {
         .and_then(serde_json::Value::as_u64)
         .filter(|&isotope| isotope != 0 && isotope <= u16::MAX as u64)
         .map(|isotope| isotope as u16);
-    atom.hydrogen_count = value
-        .get("explicitHydrogens")
-        .and_then(serde_json::Value::as_i64)
+    // Ketcher states a non-default H count as `implicitHCount`.
+    atom.hydrogen_count = ["implicitHCount", "explicitHydrogens"]
+        .iter()
+        .find_map(|key| value.get(key).and_then(serde_json::Value::as_i64))
         .filter(|&count| count >= 0)
         .map(|count| count as u8);
     // `R`, `R1`, `R#` placeholders are dummy atoms too, not carbons.
@@ -242,6 +243,8 @@ fn ket_bond_order(value: &serde_json::Value) -> BondOrder {
         (2, _) => BondOrder::Double,
         (3, _) => BondOrder::Triple,
         (4, _) => BondOrder::Aromatic,
+        // Ketcher's coordination bond, from the donor to the acceptor.
+        (9, _) => BondOrder::Dative,
         _ => BondOrder::Single,
     }
 }
@@ -334,7 +337,8 @@ pub fn parse_ket_3d_with_limits(
     let mut mol = builder.build();
     for (index, value) in atoms.iter().enumerate() {
         let electrons = ket_radical_electrons(value);
-        if electrons > 0 {
+        // A stated H count wins over the one a radical implies.
+        if electrons > 0 && value.get("implicitHCount").is_none() {
             let idx = chematic_core::AtomIdx(index as u32);
             crate::mol3000::apply_radical_hydrogens(&mut mol, idx, electrons);
         }
@@ -389,6 +393,14 @@ pub fn write_ket_3d(mol: &Molecule, coords: &[(f64, f64, f64)]) -> String {
             if let Some(iso) = atom.isotope {
                 a["isotope"] = json!(iso);
             }
+            let idx = AtomIdx(i as u32);
+            if !atom.wildcard
+                && let Some(h) = atom.hydrogen_count
+                && h <= 9
+                && h != chematic_core::valence::valence_inferred_hcount(mol, idx)
+            {
+                a["implicitHCount"] = json!(h);
+            }
             a
         })
         .collect();
@@ -410,6 +422,7 @@ pub fn write_ket_3d(mol: &Molecule, coords: &[(f64, f64, f64)]) -> String {
                 BondOrder::Double => (2, 0),
                 BondOrder::Triple => (3, 0),
                 BondOrder::Aromatic => (4, 0),
+                BondOrder::Dative => (9, 0),
                 _ => (1, 0),
             };
             let mut b = json!({

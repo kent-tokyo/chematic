@@ -344,6 +344,34 @@ fn parse_bond_block(
     Ok(unspecified_ez)
 }
 
+/// A wiggly single bond next to a double bond leaves that alkene's E/Z
+/// unknown, as in the V3000 reader.
+fn mark_doubles_next_to_wavy_bonds(
+    mol: &mut Molecule,
+    unspecified_ez: &mut std::collections::HashSet<BondIdx>,
+) {
+    let ends: std::collections::HashSet<AtomIdx> = unspecified_ez
+        .iter()
+        .map(|&idx| mol.bond(idx))
+        .filter(|bond| bond.order == BondOrder::Single)
+        .flat_map(|bond| [bond.atom1, bond.atom2])
+        .collect();
+    if ends.is_empty() {
+        return;
+    }
+    let doubles: Vec<BondIdx> = mol
+        .bonds()
+        .filter(|(_, b)| {
+            b.order == BondOrder::Double && (ends.contains(&b.atom1) || ends.contains(&b.atom2))
+        })
+        .map(|(idx, _)| idx)
+        .collect();
+    for idx in doubles {
+        mol.set_bond_stereo_unspecified(idx);
+        unspecified_ez.insert(idx);
+    }
+}
+
 #[derive(Default)]
 struct PropertyUpdates {
     charges: Vec<(AtomIdx, i8)>,
@@ -902,11 +930,12 @@ fn read_mol_internal(
     let (metadata, coordinate_dimension) = parse_header(&mut lines)?;
     let (atom_count, bond_count) = parse_counts(&mut lines)?;
     let mut atoms = parse_atom_block(&mut lines, atom_count, bond_count, include_diagnostics)?;
-    let unspecified_ez = parse_bond_block(&mut lines, &mut atoms.builder, bond_count)?;
+    let mut unspecified_ez = parse_bond_block(&mut lines, &mut atoms.builder, bond_count)?;
     let properties = parse_property_block(&mut lines, atom_count)?;
 
     let mut mol = atoms.builder.build();
     apply_atom_updates(&mut mol, atoms.valences, atoms.default_valences, properties);
+    mark_doubles_next_to_wavy_bonds(&mut mol, &mut unspecified_ez);
     if !include_diagnostics {
         return Ok(graph_only_report(mol, metadata));
     }

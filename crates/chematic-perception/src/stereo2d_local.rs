@@ -257,8 +257,14 @@ fn is_stereogenic_chalcogen_lone_pair(mol: &Molecule, center: AtomIdx) -> bool {
         || (atom.charge == 0
             && valence == 4
             && mol.neighbors(center).any(|(neighbor, bond)| {
-                mol.atom(neighbor).element == Element::O
-                    && mol.bond(bond).order == BondOrder::Double
+                let element = mol.atom(neighbor).element;
+                // Sulfoxides, then sulfilimines and ylides. A C or N double
+                // bond inside a ring is part of a conjugated
+                // (thiopyrylium-like) system, which is planar.
+                mol.bond(bond).order == BondOrder::Double
+                    && (element == Element::O
+                        || matches!(element, Element::N | Element::C)
+                            && !crate::sssr::ring_bond_flags(mol)[bond.0 as usize])
             }))
 }
 

@@ -1,6 +1,7 @@
 use super::*;
 
 mod isotope_output;
+mod radical_output;
 
 // ---------------------------------------------------------------------------
 // Writer
@@ -690,6 +691,7 @@ fn write_v2000_reporting(
 
     write_v2000_rgroups(out, mol);
     isotope_output::write_isotopes(out, mol);
+    radical_output::write_aromatic_radicals(out, mol);
 
     // Terminator
     out.push_str("M  END\n");
@@ -801,6 +803,7 @@ pub fn write_mol_with_conformer(
 
     write_v2000_rgroups(&mut out, mol);
     isotope_output::write_isotopes(&mut out, mol);
+    radical_output::write_aromatic_radicals(&mut out, mol);
     out.push_str("M  END\n");
     out
 }
