@@ -12,6 +12,7 @@
     "sha256": "0e86688360e23c88ccf0eb82a1251315fa57ec6f5b376dc8886f3311793a0afe",
     "use": "error measurement only"
   },
+  "note": "The 2026-12-24 refit aimed at a mean error of 4.0 ppm for 13C (met: 3.993) and 0.28 ppm for 1H (not met: 0.296). The 1H table was updated anyway because it is closer than the previous one (0.307).",
   "results": {
     "13C": {
       "training_molecules": 124028,
