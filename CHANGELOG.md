@@ -22,7 +22,9 @@ earlier.
 - Python and WASM `embed_smiles_checked`, a MMFF94 optimization report
   (`minimize_mmff94_report`: converged, not converged, unavailable, invalid
   input) and `generate_3d_etkdg_report`, which says when ETKDG fell back to
-  DREIDING. Rust: `minimize_mmff94_report` and `embed_or_dreiding`.
+  DREIDING. Rust: `minimize_mmff94_report`, `embed_or_dreiding` and
+  `embed_smiles_checked_with_rejections`, which counts rejected conformers by
+  reason.
 - `CHFPIDX3`, a smaller fingerprint snapshot encoding
   (`write_compact_snapshot` on both prepared indexes).
 - Offline 1H and 13C NMR shift estimates with an uncertainty per signal:

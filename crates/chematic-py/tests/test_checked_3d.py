@@ -18,6 +18,10 @@ def test_embed_smiles_checked_names_success_and_failure():
         assert failed["ok"] is False
         assert failed["reason"] == reason, failed
 
+    rejected = chematic.embed_smiles_checked("CCCCCCO", max_iterations=1)
+    assert rejected["reason"] == "no_acceptable_conformer"
+    assert "5 not converged" in rejected["message"]
+
 
 def test_minimize_mmff94_report_names_the_status():
     mol = chematic.from_smiles("CCO").add_hydrogens()
