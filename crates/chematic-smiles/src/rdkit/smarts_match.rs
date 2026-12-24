@@ -16,6 +16,7 @@
 use super::mol::{Atom, Bond, BondType, Mol};
 use super::periodic;
 use super::substruct::substruct_matches;
+use std::cell::OnceCell;
 
 /// An integer atom property RDKit's simple atom queries read.
 #[derive(Clone, Copy, Debug)]
@@ -526,7 +527,7 @@ fn int_prop(prop: IntProp, mol: &Mol, a: usize) -> i32 {
     }
 }
 
-fn atom_matches(q: &AtomQuery, mol: &Mol, a: usize, rec: &[Vec<bool>]) -> bool {
+fn atom_matches(q: &AtomQuery, mol: &Mol, a: usize, rec: &dyn Fn(usize, usize) -> bool) -> bool {
     let atom = &mol.atoms[a];
     match q {
         AtomQuery::Any => true,
@@ -546,7 +547,7 @@ fn atom_matches(q: &AtomQuery, mol: &Mol, a: usize, rec: &[Vec<bool>]) -> bool {
         AtomQuery::HasRingBond => mol.atom_bonds[a]
             .iter()
             .any(|&b| mol.num_bond_rings(b) != 0),
-        AtomQuery::Recursive(i) => rec[*i][a],
+        AtomQuery::Recursive(i) => rec(*i, a),
         AtomQuery::And(v) => v.iter().all(|x| atom_matches(x, mol, a, rec)),
         AtomQuery::Or(v) => v.iter().any(|x| atom_matches(x, mol, a, rec)),
         AtomQuery::Not(x) => !atom_matches(x, mol, a, rec),
@@ -569,17 +570,18 @@ fn bond_matches(q: &BondQuery, mol: &Mol, b: usize) -> bool {
 /// Every match (query atom order) in RDKit's enumeration order, without
 /// uniquification.
 fn all_matches(q: &Query, mol: &Mol, max_matches: usize) -> Vec<Vec<usize>> {
-    let rec: Vec<Vec<bool>> = q
-        .recursive
-        .iter()
-        .map(|r| {
-            let mut hit = vec![false; mol.atoms.len()];
-            for m in all_matches(r, mol, 0) {
-                hit[m[0]] = true;
-            }
-            hit
-        })
-        .collect();
+    let hits: Vec<OnceCell<Vec<bool>>> = vec![OnceCell::new(); q.recursive.len()];
+    let rec = |i: usize, a: usize| hits[i].get_or_init(|| first_atoms(&q.recursive[i], mol))[a];
+    let vc = |qa: usize, ma: usize| atom_matches(&q.atoms[qa], mol, ma, &rec);
+    // Most queries fail on an end atom; see that before setting up the search.
+    let ends = [0, q.atoms.len().saturating_sub(1)];
+    if q.atoms.is_empty()
+        || !ends
+            .iter()
+            .all(|&end| (0..mol.atoms.len()).any(|a| vc(end, a)))
+    {
+        return Vec::new();
+    }
     let mut topo = Mol::default();
     for _ in &q.atoms {
         topo.add_atom(Atom::new(0));
@@ -587,7 +589,6 @@ fn all_matches(q: &Query, mol: &Mol, max_matches: usize) -> Vec<Vec<usize>> {
     for &(i, j, _) in &q.bonds {
         topo.add_bond(Bond::new(i, j, BondType::Single));
     }
-    let vc = |qa: usize, ma: usize| atom_matches(&q.atoms[qa], mol, ma, &rec);
     let ec = |qb: usize, mb: usize| bond_matches(&q.bonds[qb].2, mol, mb);
     substruct_matches(mol, &topo, &vc, &ec, max_matches)
         .into_iter()
