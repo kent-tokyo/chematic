@@ -81,3 +81,12 @@ fn a_mark_between_identical_ligands_is_dropped() {
         assert!(!first.contains("@AL"), "{template} wrote {first}");
     }
 }
+
+/// Known limitation: two axes joined through one ring have the same relative
+/// configuration when both marks are inverted, which canonicalization does not
+/// see yet, so this molecule of the CIP Validation Suite has two spellings.
+#[test]
+#[ignore = "two coupled allene axes are not canonicalized together"]
+fn two_coupled_axes_have_one_spelling() {
+    assert_stable("CC=[C@]=C1CCC(CC1)=[C@]=CC");
+}
