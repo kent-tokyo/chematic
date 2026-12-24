@@ -3,7 +3,7 @@
 use crate::Mol;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use pyo3::types::PyDict;
+use pyo3::types::{PyDict, PyList};
 use std::sync::Arc;
 
 mod helpers;
@@ -915,6 +915,52 @@ fn from_iupac_name(name: &str) -> PyResult<Mol> {
             props: Default::default(),
         })
         .map_err(|e| crate::errors::malformed("iupac_name", e.to_string()))
+}
+
+/// Estimate the ``"13C"`` or ``"1H"`` NMR shifts of a molecule.
+///
+/// Returns a dict with ``nucleus``, ``method``, ``predictions`` (one per set of
+/// equivalent atoms: ``atoms``, ``nuclei``, ``shift``, ``uncertainty``) and
+/// ``unsupported`` (``atom``, ``reason``). Model terms were fitted to NMRexp
+/// (CC BY 4.0).
+#[pyfunction]
+#[pyo3(signature = (mol, nucleus = "13C"))]
+fn predict_nmr_shifts<'py>(
+    py: Python<'py>,
+    mol: &Mol,
+    nucleus: &str,
+) -> PyResult<Bound<'py, PyDict>> {
+    let nucleus = match nucleus {
+        "13C" => chematic_chem::NmrNucleus::Carbon13,
+        "1H" => chematic_chem::NmrNucleus::Hydrogen1,
+        _ => {
+            return Err(PyValueError::new_err("nucleus must be \"13C\" or \"1H\""));
+        }
+    };
+    let report = chematic_chem::predict_nmr_shifts(&mol.inner, nucleus)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let predictions = PyList::empty(py);
+    for p in &report.predictions {
+        let item = PyDict::new(py);
+        item.set_item("atoms", p.atoms.iter().map(|a| a.0).collect::<Vec<_>>())?;
+        item.set_item("nuclei", p.nuclei)?;
+        item.set_item("shift", p.shift)?;
+        item.set_item("uncertainty", p.uncertainty)?;
+        predictions.append(item)?;
+    }
+    let unsupported = PyList::empty(py);
+    for u in &report.unsupported {
+        let item = PyDict::new(py);
+        item.set_item("atom", u.atom.0)?;
+        item.set_item("reason", u.reason.code())?;
+        unsupported.append(item)?;
+    }
+    let out = PyDict::new(py);
+    out.set_item("nucleus", report.nucleus.label())?;
+    out.set_item("method", report.method)?;
+    out.set_item("predictions", predictions)?;
+    out.set_item("unsupported", unsupported)?;
+    Ok(out)
 }
 
 /// Parse a PDB string and return ``(Mol, coords)`` where coords is a list of ``[x,y,z]``.

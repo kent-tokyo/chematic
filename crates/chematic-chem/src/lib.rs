@@ -54,6 +54,7 @@ pub mod mmp;
 pub mod named_groups;
 #[cfg(feature = "serde")]
 pub mod nmr;
+pub mod nmr_predict;
 pub mod parent;
 pub mod pka;
 pub mod qed;
@@ -118,6 +119,10 @@ pub use iupac_parse::name_to_mol;
 pub use iupac_stereo::iupac_name_stereo;
 #[cfg(feature = "serde")]
 pub use nmr::{NmrDiagnostic, NmrLimits, NmrPeak, NmrSpectrum, NmrValidation, validate_nmr_json};
+pub use nmr_predict::{
+    NMR_SHIFT_MAX_ATOMS, NMR_SHIFT_METHOD, NmrNucleus, NmrShiftReport, NmrTooLarge,
+    ShiftPrediction, ShiftRefusal, UnsupportedShift, predict_nmr_shifts,
+};
 pub use screening::{ScreeningError, enrichment_factors};
 
 pub use abbreviations::{abbreviations, expand_abbreviation};

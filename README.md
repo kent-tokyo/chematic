@@ -131,6 +131,21 @@ try {
 The optional `rdkit_compat` Python namespace covers a documented subset;
 unsupported options fail explicitly rather than silently approximating RDKit.
 
+## NMR shift estimates
+
+`predict_nmr_shifts` (Rust, Python, WASM) estimates 1H and 13C shifts offline
+and gives each signal an 80% uncertainty.
+
+| | 13C | 1H on carbon |
+|---|---:|---:|
+| Mean error | 4.4 ppm | 0.31 ppm |
+| Median error | 2.8 ppm | 0.18 ppm |
+
+Measured on nmrshiftdb2 spectra the model was not fitted to
+([record](validation/results/nmr_shift_model-nmrexp-1.json)). Stereochemistry
+and solvent are not modelled, and hydrogens on N, O or S get no value. The
+model was fitted to [NMRexp](https://zenodo.org/records/17296666) (CC BY 4.0).
+
 ## Scope
 
 Stable selected paths include SMILES/SMARTS, descriptors, fingerprints,

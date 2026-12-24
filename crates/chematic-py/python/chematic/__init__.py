@@ -45,6 +45,7 @@ from .chematic import (
     from_mol_block,
     from_inchi,
     from_iupac_name,
+    predict_nmr_shifts,
     is_valid_smiles,
     tanimoto,
     smarts_match,

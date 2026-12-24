@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Offline 1H and 13C NMR shift estimates with an uncertainty per signal:
+  `chematic_chem::predict_nmr_shifts`, also as WASM and Python
+  `predict_nmr_shifts` (#2457). The model is additive, fitted to NMRexp
+  (CC BY 4.0). On nmrshiftdb2 spectra it was not fitted to, the mean error is
+  4.4 ppm for 13C and 0.31 ppm for 1H (hydrogens on carbon only).
+  Surroundings it has not seen are reported as unsupported.
 - Offline reading of English systematic names into structures:
   `chematic_iupac::parse_name` (constitution) and `chematic_chem::name_to_mol`
   (with R/S and E/Z), also as WASM `name_to_mol`, Python

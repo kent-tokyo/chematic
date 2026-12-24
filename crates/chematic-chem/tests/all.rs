@@ -99,6 +99,8 @@ mod name_to_mol;
 mod native_descriptor_fallback_contract;
 #[path = "native_distance_matrix.rs"]
 mod native_distance_matrix;
+#[path = "nmr_predict.rs"]
+mod nmr_predict;
 #[path = "nontetrahedral_inversion.rs"]
 mod nontetrahedral_inversion;
 #[path = "normalize_groups_followup.rs"]

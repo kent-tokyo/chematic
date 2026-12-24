@@ -4996,6 +4996,15 @@ def from_inchi(inchi: str) -> Mol:
     """
     ...
 
+def predict_nmr_shifts(mol: Mol, nucleus: str = "13C") -> dict:
+    """Estimate the ``"13C"`` or ``"1H"`` NMR shifts of a molecule.
+
+    Returns ``nucleus``, ``method``, ``predictions`` (``atoms``, ``nuclei``,
+    ``shift``, ``uncertainty``) and ``unsupported`` (``atom``, ``reason``).
+    Model terms were fitted to NMRexp (CC BY 4.0).
+    """
+    ...
+
 def from_iupac_name(name: str) -> Mol:
     """Read an English systematic name into a :class:`Mol`, offline.
 
