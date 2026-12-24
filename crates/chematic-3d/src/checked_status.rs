@@ -119,7 +119,11 @@ pub fn minimize_mmff94_report(
         return unchanged(Mmff94Status::InvalidCoordinates, None);
     }
     let mut optimized = Coords3D::new_zeroed(mol.atom_count());
-    for (point, p) in optimized.points.iter_mut().zip(positions.chunks_exact(3)) {
+    for (point, p) in optimized
+        .points
+        .iter_mut()
+        .zip(positions.as_chunks::<3>().0)
+    {
         *point = Point3::new(p[0], p[1], p[2]);
     }
     Mmff94Report {
