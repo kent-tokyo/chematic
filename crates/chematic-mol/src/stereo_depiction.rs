@@ -15,6 +15,7 @@ use std::collections::HashMap;
 mod ez_marker;
 mod lone_pair;
 mod narrow_end;
+mod ring_ez;
 pub(crate) use ez_marker::marked_substituent;
 mod t_shape;
 mod unspecified;
@@ -492,11 +493,28 @@ fn depict_strictly(mol: &Molecule, coords: &[(f64, f64)]) -> StereoDepiction {
     // declared geometry. Lay the atoms out in reverse order as well and
     // keep whichever drawing loses less.
     let second = depict_on(mol, layout_angstrom(mol, true), false);
-    if lost(&second) < lost(&first) {
+    let best = if lost(&second) < lost(&first) {
         second
     } else {
         first
+    };
+    // Last resort for ring E/Z: relax all atoms together, and take the result
+    // only when it loses less and leaves the same bonds unspecified.
+    if best
+        .unexpressed_double_bonds
+        .iter()
+        .any(|&bond| side(mol, mol.bond(bond).atom1, mol.bond(bond).atom2).is_none())
+        && let Some(coords) =
+            ring_ez::layout(mol, &best.coords, &declared_bonds(mol, &ez_labels(mol)))
+    {
+        let relaxed = depict_on(mol, coords, true);
+        if lost(&relaxed) < lost(&best)
+            && relaxed.unspecified_double_bonds == best.unspecified_double_bonds
+        {
+            return relaxed;
+        }
     }
+    best
 }
 
 /// `compute_layout` in Å with y up (depiction layouts are in pixels with y
@@ -548,15 +566,14 @@ fn relieve_after_reflection(mol: &Molecule, coords: &mut [(f64, f64)]) {
     }
 }
 
-fn depict_double_bonds(
+/// The double bonds whose geometry a drawing has to show: those with a CIP
+/// label, and those declared by markers but without one (E/Z set only by a
+/// stereocentre across a ring).
+fn declared_bonds(
     mol: &Molecule,
-    out: &mut StereoDepiction,
-    given: bool,
-) -> (HashMap<BondIdx, chematic_core::atom::CipCode>, Vec<BondIdx>) {
-    let target = ez_labels(mol);
+    target: &HashMap<BondIdx, chematic_core::atom::CipCode>,
+) -> Vec<BondIdx> {
     let mut bonds: Vec<BondIdx> = target.keys().copied().collect();
-    // Declared by markers but without a CIP label (E/Z set only by a
-    // stereocentre across a ring): draw the declared geometry too.
     bonds.extend(mol.bonds().map(|(bi, _)| bi).filter(|&bi| {
         mol.bond(bi).order == BondOrder::Double
             && !target.contains_key(&bi)
@@ -564,6 +581,16 @@ fn depict_double_bonds(
             && unspecified::declared_by_markers(mol, bi)
     }));
     bonds.sort_by_key(|bond| bond.0);
+    bonds
+}
+
+fn depict_double_bonds(
+    mol: &Molecule,
+    out: &mut StereoDepiction,
+    given: bool,
+) -> (HashMap<BondIdx, chematic_core::atom::CipCode>, Vec<BondIdx>) {
+    let target = ez_labels(mol);
+    let bonds = declared_bonds(mol, &target);
     for &bond in &bonds {
         if given || ez_drawn_as_declared(mol, &out.coords, bond) != Some(false) {
             continue;
