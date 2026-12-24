@@ -987,7 +987,10 @@ fn predict_h1_splitting<'py>(py: Python<'py>, mol: &Mol) -> PyResult<Bound<'py, 
             couplings.append(item)?;
         }
         let item = PyDict::new(py);
-        item.set_item("atoms", signal.atoms.iter().map(|a| a.0).collect::<Vec<_>>())?;
+        item.set_item(
+            "atoms",
+            signal.atoms.iter().map(|a| a.0).collect::<Vec<_>>(),
+        )?;
         item.set_item("hydrogens", signal.hydrogens)?;
         item.set_item("shift", signal.shift)?;
         item.set_item("multiplicity", &signal.multiplicity)?;
