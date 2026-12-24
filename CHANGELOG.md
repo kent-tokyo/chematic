@@ -15,13 +15,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Rust has `ElementList`, `QueryLabel` and `Molecule::query_label`; WASM has
   `query_label_json`. MOL output still writes these atoms as `*` (#2462).
 
-### Changed
-
-- `minimize_uff` and the DREIDING bridge differentiate only an atom's own
-  terms, so large molecules minimize far faster (198 atoms: 128 s to 0.2 s)
-  (#2478). Results can differ from 1.3.14 on molecules whose minimization is
-  sensitive to rounding.
-
 ## [1.3.14] - 2026-12-24
 
 Reads English systematic names, estimates 1H and 13C NMR shifts, reports 3D
@@ -96,6 +89,10 @@ earlier.
   the canonical writer decides once per bond whether a wedge is printed, not
   once per written E/Z candidate (8 slowest of 150 long ChEMBL/NCI molecules:
   mean 967 ms to 521 ms on the development host). Outputs are unchanged.
+- `minimize_uff` and the DREIDING bridge differentiate only an atom's own
+  terms, so large molecules minimize far faster (198 atoms: 128 s to 0.2 s)
+  (#2478). Results can differ from 1.3.13 on molecules whose minimization is
+  sensitive to rounding.
 
 ### Fixed
 

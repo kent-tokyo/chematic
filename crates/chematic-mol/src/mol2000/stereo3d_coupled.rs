@@ -51,6 +51,7 @@ fn resolved_potential_centers(mol: &Molecule, wanted: &[AtomIdx]) -> Option<Vec<
             .filter(|(_, bond)| ring_flags[bond.0 as usize])
             .count()
     };
+    let inversion = InversionTest::new(mol, &ring_flags);
     let classes = std::cell::OnceCell::new();
     // Other unlisted carbons can only be r or s: two branched ligands of one
     // topological class that differ in stereo alone.
@@ -79,7 +80,7 @@ fn resolved_potential_centers(mol: &Molecule, wanted: &[AtomIdx]) -> Option<Vec<
             let listed = potential.contains(&(idx.0 as usize));
             (listed
                 || ring_bond_count(idx) >= 3
-                || (paired_stereo_branches(idx) && inversion_changes_molecule(mol, idx)))
+                || (paired_stereo_branches(idx) && inversion.changes_molecule(idx)))
             .then_some((idx.0 as usize, listed))
         })
         .collect();
@@ -96,16 +97,14 @@ fn resolved_potential_centers(mol: &Molecule, wanted: &[AtomIdx]) -> Option<Vec<
                 match labels.iter().find(|&&(a, _)| a == atom) {
                     Some(&(_, CipCode::R | CipCode::S)) => true,
                     Some(&(_, CipCode::LowerR | CipCode::LowerS)) => {
-                        listed || inversion_changes_molecule(mol, atom)
+                        listed || inversion.changes_molecule(atom)
                     }
                     Some(_) => false,
                     // Two ring centres joined by an alkene can each depend on
                     // the other, so neither gets a label. A bridgehead (three
                     // ring bonds, as in bicyclo[1.1.1]pentane) stays rejected.
                     None => {
-                        listed
-                            && ring_bond_count(atom) == 2
-                            && inversion_changes_molecule(mol, atom)
+                        listed && ring_bond_count(atom) == 2 && inversion.changes_molecule(atom)
                     }
                 }
             })
@@ -132,16 +131,124 @@ fn branch_has_stereo(mol: &Molecule, start: AtomIdx, without: AtomIdx) -> bool {
     false
 }
 
-// Canonical SMILES is costly, so this runs only for unlisted r/s candidates.
-fn inversion_changes_molecule(mol: &Molecule, idx: AtomIdx) -> bool {
-    let mut other = mol.clone();
-    let flipped = match mol.atom(idx).chirality {
-        Chirality::Clockwise => Chirality::CounterClockwise,
-        Chirality::CounterClockwise => Chirality::Clockwise,
-        _ => return false,
-    };
-    other.set_chirality(idx, flipped);
-    chematic_smiles::canonical_smiles(mol) != chematic_smiles::canonical_smiles(&other)
+/// Decides whether inverting one tagged atom gives a different molecule.
+///
+/// The trial molecule tags every sp3 atom that has a geometry, including the
+/// CH2 and CH3 groups of a file with explicit hydrogens. Those tags say
+/// nothing, but each one hides a symmetry from the canonical search, whose
+/// cost then doubles per group. They are removed first; the answer is the same.
+struct InversionTest<'a> {
+    mol: &'a Molecule,
+    ring_flags: &'a [bool],
+    // Without the redundant tags, and its canonical SMILES. Costly, so both
+    // are built only for the first atom that needs them.
+    plain: std::cell::OnceCell<(Molecule, String)>,
+}
+
+impl<'a> InversionTest<'a> {
+    fn new(mol: &'a Molecule, ring_flags: &'a [bool]) -> Self {
+        Self {
+            mol,
+            ring_flags,
+            plain: std::cell::OnceCell::new(),
+        }
+    }
+
+    fn changes_molecule(&self, idx: AtomIdx) -> bool {
+        if !self.mol.atom(idx).chirality.is_tetrahedral() {
+            return false;
+        }
+        let (plain, smiles) = self.plain.get_or_init(|| {
+            let mut plain = self.mol.clone();
+            remove_redundant_tags(&mut plain, self.ring_flags);
+            let smiles = chematic_smiles::canonical_smiles(&plain);
+            (plain, smiles)
+        });
+        let flipped = match plain.atom(idx).chirality {
+            Chirality::Clockwise => Chirality::CounterClockwise,
+            Chirality::CounterClockwise => Chirality::Clockwise,
+            _ => return false,
+        };
+        let mut other = plain.clone();
+        other.set_chirality(idx, flipped);
+        *smiles != chematic_smiles::canonical_smiles(&other)
+    }
+}
+
+/// Clear the tag of every atom that carries two identical ligands. Swapping
+/// them maps the molecule onto the one with that atom inverted, so the tag
+/// cannot tell two molecules apart. Clearing one tag can make the ligands of
+/// the next atom identical (methyl, then isopropyl), hence the loop.
+fn remove_redundant_tags(mol: &mut Molecule, ring_flags: &[bool]) {
+    loop {
+        let redundant: Vec<AtomIdx> = mol
+            .atoms()
+            .filter(|(_, atom)| atom.chirality.is_tetrahedral())
+            .map(|(idx, _)| idx)
+            .filter(|&center| {
+                let ligands: Vec<_> = mol
+                    .neighbors(center)
+                    .filter_map(|(n, bond)| {
+                        let mut budget = MAX_LIGAND_ATOMS;
+                        ligand_signature(mol, ring_flags, n, center, bond, &mut budget)
+                    })
+                    .collect();
+                (1..ligands.len()).any(|i| ligands[..i].contains(&ligands[i]))
+            })
+            .collect();
+        if redundant.is_empty() {
+            return;
+        }
+        for idx in redundant {
+            mol.set_chirality(idx, Chirality::None);
+            mol.clear_stereo_neighbor_order(idx);
+        }
+    }
+}
+
+const MAX_LIGAND_ATOMS: usize = 32;
+
+/// Order-independent description of a small acyclic ligand without stereo.
+/// Equal descriptions mean isomorphic ligands. `None` when the ligand has a
+/// ring, a tag or a bond direction, or is too large.
+fn ligand_signature(
+    mol: &Molecule,
+    ring_flags: &[bool],
+    atom_idx: AtomIdx,
+    parent: AtomIdx,
+    bond: chematic_core::BondIdx,
+    budget: &mut usize,
+) -> Option<String> {
+    let atom = mol.atom(atom_idx);
+    if *budget == 0
+        || ring_flags[bond.0 as usize]
+        || atom.chirality != Chirality::None
+        || atom.wildcard
+        || mol.bond_direction(bond).is_some()
+        || matches!(mol.bond(bond).order, BondOrder::Up | BondOrder::Down)
+    {
+        return None;
+    }
+    *budget -= 1;
+    let mut children = Vec::new();
+    for (next, next_bond) in mol.neighbors(atom_idx) {
+        if next != parent {
+            children.push(ligand_signature(
+                mol, ring_flags, next, atom_idx, next_bond, budget,
+            )?);
+        }
+    }
+    children.sort_unstable();
+    Some(format!(
+        "({:?} {:?} {:?} {} {} {:?}{})",
+        mol.bond(bond).order,
+        atom.element,
+        atom.isotope,
+        atom.charge,
+        chematic_core::implicit_hcount(mol, atom_idx),
+        (atom.aromatic, atom.atom_map, atom.hydrogen_count),
+        children.concat()
+    ))
 }
 
 /// Find legacy-rejected centres that geometry, stereo symmetry, and accurate
@@ -262,6 +369,46 @@ mod terminal_tests {
                 duplicate,
                 "{smiles}"
             );
+        }
+    }
+
+    fn inverted_differs(smiles: &str, center: u32) -> bool {
+        let mol = chematic_smiles::parse(smiles).unwrap();
+        let flags = chematic_perception::ring_bond_flags(&mol);
+        InversionTest::new(&mol, &flags).changes_molecule(AtomIdx(center))
+    }
+
+    // One doubling of the canonical search per tagged CH2 would never finish.
+    #[test]
+    fn tagged_methylenes_do_not_multiply_the_canonical_search() {
+        let tail = "[C@]([H])([H])".repeat(60);
+        assert!(inverted_differs(&format!("F[C@]([H])(Cl){tail}Br"), 1));
+        // Centre with two identical chains: inverting it changes nothing.
+        let arm = "[C@]([H])([H])[C@]([H])([H])[H]";
+        assert!(!inverted_differs(&format!("F[C@](Cl)({arm}){arm}"), 1));
+        assert!(!inverted_differs(&format!("FC(Cl)({arm}){arm}"), 1));
+    }
+
+    #[test]
+    fn only_tags_with_two_identical_plain_ligands_are_removed() {
+        for (smiles, left) in [
+            // CH3, then the isopropyl carbon that carries two of them.
+            ("F[C@]([H])([C@]([H])([H])[H])[C@]([H])([H])[H]", 0),
+            ("F[C@]([H])([2H])Cl", 1),
+            ("F[C@]([13CH3])(C)Cl", 1),
+            // Ligands that differ in stereo, or that form a ring, stay.
+            ("F[C@](Cl)([C@H](F)Cl)[C@@H](F)Cl", 3),
+            ("C1C[C@]1(F)Cl", 1),
+            ("F[C@](Cl)(/C=C/F)/C=C\\F", 1),
+        ] {
+            let mut mol = chematic_smiles::parse(smiles).unwrap();
+            let flags = chematic_perception::ring_bond_flags(&mol);
+            remove_redundant_tags(&mut mol, &flags);
+            let tagged = mol
+                .atoms()
+                .filter(|(_, a)| a.chirality.is_tetrahedral())
+                .count();
+            assert_eq!(tagged, left, "{smiles}");
         }
     }
 }

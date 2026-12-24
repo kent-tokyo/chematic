@@ -533,9 +533,7 @@ pub fn fit_von_mises_mixture(
                     resp[i][k] /= row_sum;
                 }
             } else {
-                for r in &mut resp[i] {
-                    *r = 1.0 / n_components as f64;
-                }
+                resp[i].fill(1.0 / n_components as f64);
             }
         }
 
