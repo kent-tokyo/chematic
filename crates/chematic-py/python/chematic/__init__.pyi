@@ -5042,6 +5042,16 @@ def predict_nmr_shifts(mol: Mol, nucleus: str = "13C") -> dict:
     """
     ...
 
+def predict_h1_splitting(mol: Mol) -> dict:
+    """First-order 1H splitting for each signal of the 1H shift prediction.
+
+    Returns ``method``, ``signals`` (``atoms``, ``hydrogens``, ``shift``,
+    ``multiplicity``, ``diastereotopic``, ``exchangeable_neighbor``,
+    ``couplings``) and ``unsupported`` (``atom``, ``reason``). J ranges are
+    typical rule-based values, not fitted ones.
+    """
+    ...
+
 def from_iupac_name(name: str) -> Mol:
     """Read an English systematic name into a :class:`Mol`, offline.
 
