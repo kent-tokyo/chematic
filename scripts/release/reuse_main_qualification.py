@@ -13,6 +13,11 @@ waits for it. It prints ``reused=true`` only when every workflow has a
 successful run for exactly that commit; otherwise (no run, a failed or
 cancelled run, or the wait timed out) it prints ``reused=false`` and the
 Release workflow runs the full qualification itself, as before.
+
+One exception: GitHub's macOS pool sometimes cancels a job that no runner ever
+picked up. A run whose only non-passing jobs are of that kind tested nothing
+that failed, so its failed jobs are re-run (up to ``MAX_RERUNS`` times) and
+waited for. The rule matches ``.github/workflows/ci-status.yml``.
 """
 
 from __future__ import annotations
@@ -27,24 +32,50 @@ from typing import Callable, Iterable
 
 ACTIVE = {"queued", "in_progress", "waiting", "requested", "pending"}
 DEFAULT_WORKFLOWS = ("ci.yml", "coverage.yml", "security.yml")
+PASSING = {"success", "skipped", "neutral"}
+MAX_RERUNS = 3
 
 Fetch = Callable[[str], dict]
+Rerun = Callable[[str], None]
+
+
+def _request(token: str, path: str, method: str = "GET") -> urllib.request.Request:
+    return urllib.request.Request(
+        f"https://api.github.com/{path}",
+        method=method,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {token}",
+            "X-GitHub-Api-Version": "2022-11-28",
+        },
+    )
 
 
 def github_fetch(token: str) -> Fetch:
     def fetch(path: str) -> dict:
-        request = urllib.request.Request(
-            f"https://api.github.com/{path}",
-            headers={
-                "Accept": "application/vnd.github+json",
-                "Authorization": f"Bearer {token}",
-                "X-GitHub-Api-Version": "2022-11-28",
-            },
-        )
-        with urllib.request.urlopen(request, timeout=30) as response:
+        with urllib.request.urlopen(_request(token, path), timeout=30) as response:
             return json.load(response)
 
     return fetch
+
+
+def github_rerun(token: str) -> Rerun:
+    def rerun(path: str) -> None:
+        with urllib.request.urlopen(_request(token, path, "POST"), timeout=30):
+            pass
+
+    return rerun
+
+
+def only_never_started(jobs: Iterable[dict]) -> bool:
+    """True when every non-passing job was cancelled before a runner took it."""
+    bad = [job for job in jobs if job.get("conclusion") not in PASSING]
+    return bool(bad) and all(
+        job.get("conclusion") == "cancelled"
+        and not job.get("runner_name")
+        and not job.get("steps")
+        for job in bad
+    )
 
 
 def classify(runs: Iterable[dict], sha: str, workflow: str) -> tuple[str, dict | None]:
@@ -75,10 +106,13 @@ def decide(
     poll_seconds: float,
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
+    rerun: Rerun | None = None,
 ) -> tuple[bool, list[str]]:
     deadline = clock() + wait_seconds
     pending = list(workflows)
     notes: list[str] = []
+    # workflow -> (number of re-runs requested, run_attempt last re-run)
+    reruns: dict[str, tuple[int, int]] = {}
     while True:
         still_active: list[str] = []
         for workflow in pending:
@@ -90,6 +124,21 @@ def decide(
             if state == "success":
                 notes.append(f"{workflow}: reused {run['html_url']}")
             elif state == "active":
+                still_active.append(workflow)
+            elif rerun is not None and run is not None and run.get("status") == "completed":
+                count, last = reruns.get(workflow, (0, 0))
+                attempt = run.get("run_attempt", 1)
+                if attempt <= last:
+                    # The API still shows the attempt that was just re-run.
+                    still_active.append(workflow)
+                    continue
+                jobs = fetch(f"repos/{repo}/actions/runs/{run['id']}/jobs?filter=latest&per_page=100")
+                if count >= MAX_RERUNS or not only_never_started(jobs.get("jobs", [])):
+                    notes.append(f"{workflow}: not reusable ({run.get('conclusion')} {run.get('html_url')})")
+                    return False, notes
+                rerun(f"repos/{repo}/actions/runs/{run['id']}/rerun-failed-jobs")
+                reruns[workflow] = (count + 1, attempt)
+                notes.append(f"{workflow}: re-ran jobs that never got a runner ({count + 1}/{MAX_RERUNS})")
                 still_active.append(workflow)
             else:
                 detail = (
@@ -128,6 +177,7 @@ def main() -> int:
             args.workflows or DEFAULT_WORKFLOWS,
             args.wait_minutes * 60,
             args.poll_seconds,
+            rerun=github_rerun(token),
         )
     except Exception as error:  # an API failure falls back to full qualification
         reused, notes = False, [f"lookup failed: {error}"]

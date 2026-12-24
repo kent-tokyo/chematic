@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.release.reuse_main_qualification import classify, decide
+from scripts.release.reuse_main_qualification import classify, decide, only_never_started
 
 SHA = "a" * 40
 
@@ -92,6 +92,65 @@ class DecideTest(unittest.TestCase):
         reused, notes = self.decide({"ci.yml": [[run("ci.yml", "queued", None)]]}, wait=180)
         self.assertFalse(reused)
         self.assertIn("timed out", notes[-1])
+
+
+def job(conclusion="success", runner="r1", steps=1):
+    return {"conclusion": conclusion, "runner_name": runner, "steps": [{}] * steps}
+
+
+NEVER_STARTED = job("cancelled", "", 0)
+
+
+class RerunTest(unittest.TestCase):
+    def decide(self, jobs, attempts):
+        """attempts: successive run states returned by the runs endpoint."""
+        clock = FakeClock()
+        calls = []
+        states = iter(attempts)
+        last = [None]
+
+        def fetch(path):
+            if "/jobs?" in path:
+                return {"jobs": jobs}
+            last[0] = next(states, last[0])
+            return {"workflow_runs": [last[0]]}
+
+        reused, notes = decide(
+            fetch, "o/r", SHA, ["ci.yml"], 6000, 60, clock.sleep, clock, rerun=calls.append
+        )
+        return reused, notes, calls
+
+    @staticmethod
+    def attempt(number, conclusion="cancelled"):
+        return {**run("ci.yml", conclusion=conclusion), "id": 7, "run_attempt": number}
+
+    def test_never_started_jobs_are_rerun_once_per_attempt(self):
+        # The second poll still shows attempt 1; it must not be re-run again.
+        reused, _, calls = self.decide(
+            [job(), NEVER_STARTED],
+            [self.attempt(1), self.attempt(1), self.attempt(2, "success")],
+        )
+        self.assertTrue(reused)
+        self.assertEqual(calls, ["repos/o/r/actions/runs/7/rerun-failed-jobs"])
+
+    def test_real_failure_is_not_rerun(self):
+        reused, _, calls = self.decide([job("failure")], [self.attempt(1, "failure")])
+        self.assertFalse(reused)
+        self.assertEqual(calls, [])
+
+    def test_mixed_failures_are_not_rerun(self):
+        reused, _, calls = self.decide([NEVER_STARTED, job("failure")], [self.attempt(1, "failure")])
+        self.assertFalse(reused)
+        self.assertEqual(calls, [])
+
+    def test_gives_up_after_three_reruns(self):
+        reused, _, calls = self.decide([NEVER_STARTED], [self.attempt(n) for n in range(1, 6)])
+        self.assertFalse(reused)
+        self.assertEqual(len(calls), 3)
+
+    def test_started_then_cancelled_job_counts_as_failure(self):
+        self.assertFalse(only_never_started([job("cancelled")]))
+        self.assertFalse(only_never_started([job()]))
 
 
 if __name__ == "__main__":

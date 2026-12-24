@@ -44,8 +44,9 @@ jobs:
           version="$(python3 scripts/release/check_release_tag.py --tag "$GITHUB_REF_NAME")"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           test -f "validation/published-wheel-chemistry-gates-expected-v${version}.json"
+          python3 scripts/release/release_stereo_record.py check --version "$version"
           python3 scripts/checks/check_publish_graph.py
-          python3 -m unittest scripts.tests.test_check_release_tag scripts.tests.test_reuse_main_qualification -v
+          python3 -m unittest scripts.tests.test_check_release_tag scripts.tests.test_reuse_main_qualification scripts.tests.test_release_stereo_record -v
 
   # The tag names a commit on main, and every push to main already runs CI,
   # Coverage and Security for it with the same push-event semantics. Reuse
@@ -58,7 +59,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     permissions:
-      actions: read
+      # write: re-run main jobs that were cancelled before getting a runner.
+      actions: write
       contents: read
     outputs:
       reused: ${{ steps.reuse.outputs.reused }}
@@ -122,15 +124,25 @@ jobs:
 
   publish-crates:
     name: Publish crates.io
-    if: ${{ !cancelled() && needs.qualified.result == 'success' && !contains(github.ref_name, '-') }}
-    needs: [preflight, qualified]
+    # Publish to no registry until every wheel and the sdist have been built,
+    # so a failed build cannot leave a release half published.
+    if: >-
+      ${{ !cancelled() && !contains(github.ref_name, '-')
+      && needs.linux.result == 'success' && needs.macos.result == 'success'
+      && needs.windows.result == 'success' && needs.sdist.result == 'success' }}
+    needs: [preflight, qualified, linux, macos, windows, sdist]
     uses: ./.github/workflows/publish-crates.yml
     secrets: inherit
 
   publish-npm:
     name: Publish npm
-    if: ${{ !cancelled() && needs.qualified.result == 'success' && !contains(github.ref_name, '-') }}
-    needs: [preflight, qualified]
+    # Publish to no registry until every wheel and the sdist have been built,
+    # so a failed build cannot leave a release half published.
+    if: >-
+      ${{ !cancelled() && !contains(github.ref_name, '-')
+      && needs.linux.result == 'success' && needs.macos.result == 'success'
+      && needs.windows.result == 'success' && needs.sdist.result == 'success' }}
+    needs: [preflight, qualified, linux, macos, windows, sdist]
     uses: ./.github/workflows/publish-npm.yml
     secrets: inherit
 
@@ -179,24 +191,33 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # One job per target builds every interpreter: macOS runners are
+        # scarce, and a job that never gets one blocks the whole release.
         target: [x86_64, aarch64]
-        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.ref }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: |
+            3.9
+            3.10
+            3.11
+            3.12
+            3.13
+            3.14
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
           target: ${{ matrix.target }}
-          args: --release --out dist --manifest-path crates/chematic-py/Cargo.toml
+          args: >-
+            --release --out dist --manifest-path crates/chematic-py/Cargo.toml
+            -i python3.9 python3.10 python3.11 python3.12 python3.13 python3.14
       - name: Validate packaged Python stubs before upload
         run: python scripts/checks/check_python_stubs.py --wheel "dist/chematic-*.whl"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: wheels-macos-${{ matrix.target }}-py${{ matrix.python-version }}
+          name: wheels-macos-${{ matrix.target }}
           path: dist
           if-no-files-found: error
 
