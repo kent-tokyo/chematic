@@ -9,6 +9,7 @@ impl<'a> CanonicalWriter<'a> {
             atom_ring_nums: vec![Vec::new(); n],
             ring_marker_on_close: HashSet::new(),
             small_ring_double: std::cell::RefCell::new(HashMap::new()),
+            standalone_wedge: std::cell::RefCell::new(HashMap::new()),
             next_ring: 1,
             out: String::with_capacity(n.saturating_mul(4) + mol.bond_count().saturating_mul(2)),
             order: Vec::with_capacity(n),
@@ -78,7 +79,12 @@ impl<'a> CanonicalWriter<'a> {
         if matches!(order, BondOrder::Up | BondOrder::Down) && self.marks_cumulene(bidx) {
             return order;
         }
-        let order = suppress_standalone_wedge(self.mol, bidx, order);
+        let standalone = *self
+            .standalone_wedge
+            .borrow_mut()
+            .entry(bidx)
+            .or_insert_with(|| crate::writer::is_standalone_wedge(self.mol, bidx));
+        let order = if standalone { BondOrder::Single } else { order };
         if !matches!(order, BondOrder::Up | BondOrder::Down) {
             return order;
         }

@@ -25,9 +25,7 @@ use chematic_core::{
 use smallvec::SmallVec;
 
 use crate::parser::parse;
-use crate::writer::{
-    bond_token_from, emit_bracket_hydrogens, square_planar_token, suppress_standalone_wedge,
-};
+use crate::writer::{bond_token_from, emit_bracket_hydrogens, square_planar_token};
 
 include!("canonical/core.rs");
 include!("canonical/template.rs");

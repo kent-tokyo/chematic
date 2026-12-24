@@ -38,6 +38,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   running the remaining templates and discarding their results (ChEMBL 4,999:
   mean 1.40 ms to 0.96 ms, worst 63 ms to 22 ms on the development host).
   Outputs are unchanged.
+- `enumerate_tautomers` is faster on large molecules with drawn stereo bonds:
+  the canonical writer decides once per bond whether a wedge is printed, not
+  once per written E/Z candidate (8 slowest of 150 long ChEMBL/NCI molecules:
+  mean 967 ms to 521 ms on the development host). Outputs are unchanged.
 
 ### Fixed
 
