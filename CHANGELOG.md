@@ -41,6 +41,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- 2D layout keeps declared E/Z where an explicit hydrogen lay on the double-bond
+  line or on the other substituent's side.
 - `enumerate_stereoisomers` treats a methyl group written with explicit
   hydrogens like an implicit one. Molecules with explicit hydrogens could
   return no isomers because carbons carrying two such methyls counted against
