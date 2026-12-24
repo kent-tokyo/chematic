@@ -192,22 +192,7 @@ pub(crate) fn tokenize_template(text: &str) -> Option<Vec<TemplateAtom>> {
     while i < b.len() {
         match b[i] {
             b'[' => {
-                let mut depth = 0usize;
-                let mut close = None;
-                for (j, &c) in b.iter().enumerate().skip(i) {
-                    match c {
-                        b'[' => depth += 1,
-                        b']' => {
-                            depth -= 1;
-                            if depth == 0 {
-                                close = Some(j);
-                                break;
-                            }
-                        }
-                        _ => {}
-                    }
-                }
-                let close = close?;
+                let close = closing_bracket(b, i)?;
                 let atom = bracket_atom(&text[i + 1..close])?;
                 add_atom(&mut atoms, &mut prev, &mut chain, atom);
                 i = close + 1;
@@ -228,17 +213,8 @@ pub(crate) fn tokenize_template(text: &str) -> Option<Vec<TemplateAtom>> {
                 prev = None;
                 i += 1;
             }
-            c @ (b'0'..=b'9' | b'%') => {
-                let (num, len) = if c == b'%' {
-                    if b.get(i + 1) == Some(&b'(') {
-                        let end = text[i + 2..].find(')')? + i + 2;
-                        (text[i + 2..end].parse::<u32>().ok()?, end + 1 - i)
-                    } else {
-                        (text.get(i + 1..i + 3)?.parse::<u32>().ok()?, 3)
-                    }
-                } else {
-                    (u32::from(c - b'0'), 1)
-                };
+            b'0'..=b'9' | b'%' => {
+                let (num, len) = ring_label(text, i)?;
                 let x = prev?;
                 if let Some((y, slot)) = open.remove(&num) {
                     let occurrence = occurrences.entry(num).or_insert(0);
@@ -273,6 +249,47 @@ pub(crate) fn tokenize_template(text: &str) -> Option<Vec<TemplateAtom>> {
     if !open.is_empty() {
         return None;
     }
+    assemble_template(atoms, chain, rings)
+}
+
+/// Index of the `]` closing the bracket atom that opens at `start`.
+fn closing_bracket(b: &[u8], start: usize) -> Option<usize> {
+    let mut depth = 0usize;
+    for (j, &c) in b.iter().enumerate().skip(start) {
+        match c {
+            b'[' => depth += 1,
+            b']' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(j);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Ring-closure number at `i` (`1`, `%12`, `%(123)`) and its length in bytes.
+fn ring_label(text: &str, i: usize) -> Option<(u32, usize)> {
+    let b = text.as_bytes();
+    if b[i] != b'%' {
+        return Some((u32::from(b[i] - b'0'), 1));
+    }
+    if b.get(i + 1) == Some(&b'(') {
+        let end = text[i + 2..].find(')')? + i + 2;
+        Some((text[i + 2..end].parse::<u32>().ok()?, end + 1 - i))
+    } else {
+        Some((text.get(i + 1..i + 3)?.parse::<u32>().ok()?, 3))
+    }
+}
+
+/// Order each atom's neighbours as RDKit's bonds and derive its chiral tag.
+fn assemble_template(
+    atoms: Vec<Building>,
+    chain: Vec<(usize, usize)>,
+    mut rings: Vec<((u32, u32), usize, usize)>,
+) -> Option<Vec<TemplateAtom>> {
     // RDKit bond indices: chain bonds as created, then ring closures by ring
     // number and occurrence (`SmilesParseOps::CloseMolRings`).
     rings.sort_by_key(|&(key, _, _)| key);
