@@ -242,17 +242,22 @@ jobs:
         if: steps.changes.outputs.run == 'true'
         with:
           toolchain: 1.93.0
-      # Version-pinned tool binary; the cache only skips rebuilding it.
-      - name: Cache cargo-semver-checks
-        id: semver-checks
+      # This job never runs on main, so a cache would not be shared across PRs.
+      - name: Install cargo-semver-checks (verified Linux x64 release)
         if: steps.changes.outputs.run == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.cargo/bin/cargo-semver-checks
-          key: ${{ runner.os }}-semver-checks-0.48.0-rust-1.93.0
-      - name: Install cargo-semver-checks
-        if: steps.changes.outputs.run == 'true' && steps.semver-checks.outputs.cache-hit != 'true'
-        run: cargo install cargo-semver-checks --version 0.48.0 --locked
+        env:
+          SEMVER_CHECKS_VERSION: '0.48.0'
+          SEMVER_CHECKS_SHA256: fc0144b6cfd8820bdb4180228212c26e6ee6b58363a20849c3386a5d22e90c3d
+        run: |
+          archive="$RUNNER_TEMP/cargo-semver-checks.tar.gz"
+          bin_dir="$RUNNER_TEMP/cargo-semver-checks-bin"
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            "https://github.com/obi1kenobi/cargo-semver-checks/releases/download/v$SEMVER_CHECKS_VERSION/cargo-semver-checks-x86_64-unknown-linux-gnu.tar.gz"
+          printf '%s  %s\n' "$SEMVER_CHECKS_SHA256" "$archive" | sha256sum --check
+          mkdir -p "$bin_dir"
+          tar -xzf "$archive" -C "$bin_dir"
+          test "$("$bin_dir/cargo-semver-checks" semver-checks --version)" = "cargo-semver-checks $SEMVER_CHECKS_VERSION"
+          printf '%s\n' "$bin_dir" >> "$GITHUB_PATH"
       - name: Check all changed public crates against v1.3.12
         if: steps.changes.outputs.run == 'true'
         run: |
@@ -929,6 +934,27 @@ jobs:
           tar -xOzf "$archive" "$release/wasm-pack" > "$bin_dir/wasm-pack"
           chmod 0755 "$bin_dir/wasm-pack"
           test "$("$bin_dir/wasm-pack" --version)" = "wasm-pack $WASM_PACK_VERSION"
+          printf '%s\n' "$bin_dir" >> "$GITHUB_PATH"
+      # wasm-pack uses a matching wasm-bindgen from PATH. Without it, the Web
+      # and Lite builds below each compile wasm-bindgen-cli from source.
+      - name: Install wasm-bindgen CLI (verified Linux x64 release)
+        env:
+          WASM_BINDGEN_VERSION: '0.2.130'
+          WASM_BINDGEN_SHA256: 9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f
+        run: |
+          locked="$(sed -n '/^name = "wasm-bindgen"$/{n;s/^version = "\(.*\)"$/\1/p;}' Cargo.lock)"
+          if [[ "$locked" != "$WASM_BINDGEN_VERSION" ]]; then
+            echo "::warning::Cargo.lock has wasm-bindgen $locked but this step installs $WASM_BINDGEN_VERSION; wasm-pack will build the CLI from source. Update the version and checksum."
+          fi
+          release="wasm-bindgen-$WASM_BINDGEN_VERSION-x86_64-unknown-linux-musl"
+          archive="$RUNNER_TEMP/$release.tar.gz"
+          bin_dir="$RUNNER_TEMP/wasm-bindgen-bin"
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$WASM_BINDGEN_VERSION/$release.tar.gz"
+          printf '%s  %s\n' "$WASM_BINDGEN_SHA256" "$archive" | sha256sum --check
+          mkdir -p "$bin_dir"
+          tar -xzf "$archive" -C "$bin_dir" --strip-components=1
+          test "$("$bin_dir/wasm-bindgen" --version)" = "wasm-bindgen $WASM_BINDGEN_VERSION"
           printf '%s\n' "$bin_dir" >> "$GITHUB_PATH"
       # chematic-wasm's Node integration tests (crates/chematic-wasm/tests/*.mjs)
       # previously had zero CI coverage: nothing built the wasm32 target or ran
