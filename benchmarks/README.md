@@ -65,8 +65,9 @@ measure source builds; each record names its exact version, corpus and host.
   ligands there were no flips, but one phosphorus centre was labelled where the
   protocol expects none (2 checks), so its first criterion was not met. RDKit
   assigns the same label. [Record](2026-12-22-stereo-pdb-holdout-2016h2/RESULTS.md)
-  A later run on 2015 H2 ligands is
-  [pre-registered](2026-12-24-stereo-pdb-holdout-2015h2/PROTOCOL.md).
+  A later run on 2015 H2 ligands (8,978 checks) again had no flips and two
+  false assignments, the same as 1.3.13.
+  [Record](2026-12-24-stereo-pdb-holdout-2015h2/RESULTS.md)
 - **Narrow forks in 2D drawings.** 38 molecules in the depiction holdout, against
   2 for RDKit and 4 for Indigo. A later change lowered the count from 32 to 21 on
   the same, now exposed, molecules. [Record](2026-12-14-stereo-fork-regression.md)

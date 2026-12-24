@@ -454,5 +454,5 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(conformer_ensemble_batch_v2, module)?)?;
     let smiles_batch = wrap_pyfunction!(conformer_ensemble_smiles_batch_v2, module)?;
     module.add_function(smiles_batch)?;
-    Ok(())
+    crate::checked_3d::register(module)
 }

@@ -3,18 +3,7 @@ use super::*;
 /// Embedded coordinates (RDKit-compatible ETKDG, seed 42) in `mol`'s atom
 /// order; DREIDING-minimised coordinates when embedding fails.
 pub(crate) fn embedded_coords(mol: &chematic_core::Molecule) -> chematic_3d::Coords3D {
-    let explicit = chematic_chem::add_hydrogens(mol);
-    match chematic_3d::rdkit_embed::rdkit_embed_molecule(&explicit, &Default::default()) {
-        // `add_hydrogens` appends the new hydrogens after `mol`'s atoms.
-        Ok(points) => {
-            let mut coords = chematic_3d::Coords3D::new_zeroed(mol.atom_count());
-            for (point, &[x, y, z]) in coords.points.iter_mut().zip(&points) {
-                *point = chematic_3d::Point3::new(x, y, z);
-            }
-            coords
-        }
-        Err(_) => chematic_3d::generate_and_minimize_dreiding(mol),
-    }
+    chematic_3d::embed_or_dreiding(mol).coords
 }
 
 fn append_extended_cip_entries<'py>(
@@ -706,7 +695,8 @@ impl Mol {
     ///
     /// Returns ``[[x,y,z], ...]`` (Å), one per atom of the molecule. Hydrogens
     /// are added for the embedding and left out of the result. If embedding
-    /// fails, DREIDING-minimised coordinates are returned.
+    /// fails, DREIDING-minimised coordinates are returned;
+    /// ``generate_3d_etkdg_report`` says which happened.
     fn generate_3d_etkdg(&self) -> Vec<Vec<f64>> {
         let c3d = embedded_coords(&self.inner);
         c3d.points.iter().map(|p| vec![p.x, p.y, p.z]).collect()

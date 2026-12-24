@@ -3629,7 +3629,16 @@ class Mol:
 
         One ``[x, y, z]`` per atom of the molecule. Hydrogens are added for the
         embedding and left out of the result. If embedding fails,
-        DREIDING-minimised coordinates are returned.
+        DREIDING-minimised coordinates are returned;
+        :meth:`generate_3d_etkdg_report` says which happened.
+        """
+        ...
+
+    def generate_3d_etkdg_report(self) -> dict[str, object]:
+        """:meth:`generate_3d_etkdg` with the method used.
+
+        Returns ``coords``, ``method`` (``"etkdg"`` or ``"dreiding"``) and
+        ``etkdg_error`` (None for ETKDG coordinates).
         """
         ...
 
@@ -3739,11 +3748,24 @@ class Mol:
         Complements :meth:`minimize_uff`. Returns minimized coords as ``[[x,y,z], ...]``.
         When MMFF94 types every atom this equals RDKit ``MMFFOptimizeMolecule``
         (200 iterations); otherwise the coordinates are returned unchanged.
+        :meth:`minimize_mmff94_report` says whether it worked.
 
         Example::
 
             coords = mol.generate_3d()
             minimized = mol.minimize_mmff94(coords)
+        """
+        ...
+
+    def minimize_mmff94_report(
+        self, coords: list[list[float]], *, max_iterations: int = 200
+    ) -> dict[str, object]:
+        """MMFF94 optimization that says whether it worked.
+
+        Returns ``status`` (``"converged"``, ``"not_converged"``,
+        ``"line_search_failed"``, ``"mmff_unavailable"`` or
+        ``"invalid_coordinates"``), ``coords`` (the input ones when nothing was
+        optimized), ``energy``, ``detail`` and ``implicit_hydrogens``.
         """
         ...
 
@@ -4546,6 +4568,21 @@ def write_reaction_cdxml_checked(reaction_smiles: str, coords: Iterable[Iterable
     per row or outer iterable to detect coordinate shape errors.
     """
     ...
+def embed_smiles_checked(
+    smiles: str,
+    *,
+    num_confs: int = 5,
+    max_iterations: int = 2000,
+    random_seed: int = 42,
+) -> dict[str, object]:
+    """Checked 3D coordinates from SMILES (ETKDG, MMFF94, geometry and stereo).
+
+    On success ``ok`` is True with ``mol`` (all hydrogens explicit),
+    ``coords``, ``parsed_atom_count`` and ``mmff_energy``. On failure ``ok``
+    is False with ``reason`` and ``message``.
+    """
+    ...
+
 def from_smiles(smiles: str | bytes) -> Mol:
     """Parse a SMILES string and return a :class:`Mol`.
 

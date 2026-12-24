@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Python and WASM `embed_smiles_checked`, a MMFF94 optimization report
+  (`minimize_mmff94_report`: converged, not converged, unavailable, invalid
+  input) and `generate_3d_etkdg_report`, which says when ETKDG fell back to
+  DREIDING. Rust: `minimize_mmff94_report` and `embed_or_dreiding`.
 - Offline 1H and 13C NMR shift estimates with an uncertainty per signal:
   `chematic_chem::predict_nmr_shifts`, also as WASM and Python
   `predict_nmr_shifts` (#2457). The model is additive, fitted to NMRexp

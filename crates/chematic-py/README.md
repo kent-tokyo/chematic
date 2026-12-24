@@ -142,6 +142,28 @@ explicitly unknown double-bond stereo (V2000 code 3 or V3000 `CFG=2`). The gener
 For a 3D SDF, chirality inferred by RDKit from coordinates can differ from
 the chirality retained in `record.mol` from the CTAB wedge representation.
 
+## 3D without silent failures
+
+`generate_3d_etkdg` and `minimize_mmff94` return coordinates even when ETKDG
+or MMFF94 could not be applied. When that matters, use the calls that say what
+happened:
+
+```python
+import chematic
+
+result = chematic.embed_smiles_checked("CC(=O)Oc1ccccc1C(=O)O")
+if not result["ok"]:
+    raise RuntimeError(f"{result['reason']}: {result['message']}")
+
+mol = chematic.from_smiles("Cl[Pt](Cl)(N)N").add_hydrogens()
+start = mol.generate_3d_etkdg_report()  # method: "etkdg" or "dreiding"
+report = mol.minimize_mmff94_report(start["coords"])
+assert report["status"] == "mmff_unavailable"  # coordinates are unchanged
+```
+
+A salt or mixture is refused as `"disconnected"`: embed each fragment and
+place them yourself.
+
 ## Features
 
 - Read and write common molecule formats, including indexed SDF. See the
