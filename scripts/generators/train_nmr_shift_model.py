@@ -335,9 +335,7 @@ def main() -> int:
         size = len(book.ids)
         model = Model(Peaks(train, nucleus, size), nucleus, size)
         unseen = Peaks(calibration, nucleus, size)
-        shifts = unseen.assign(
-            model.intercept + unseen.matrix @ model.weights
-        ).tolist()
+        shifts = unseen.assign(model.intercept + unseen.matrix @ model.weights).tolist()
         held = errors(model, zip(unseen.carbons, shifts))
         by_kind = collections.defaultdict(list)
         for carbon, error in held:
