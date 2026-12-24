@@ -501,17 +501,14 @@ fn sulfur_lone_pair_3d_candidate(mol: &Molecule, idx: AtomIdx, neighbors: &[Atom
         || (atom.charge == 0
             && valence == 4
             && mol.neighbors(idx).any(|(neighbor, bond)| {
+                let element = mol.atom(neighbor).element;
+                // Sulfoxides, then sulfilimines and ylides. A C or N double
+                // bond inside a ring is part of a conjugated
+                // (thiopyrylium-like) system, which is planar.
                 mol.bond(bond).order == BondOrder::Double
-                    && match mol.atom(neighbor).element {
-                        Element::O => true,
-                        // Sulfilimines and ylides. A double bond inside a
-                        // ring is part of a conjugated (thiopyrylium-like)
-                        // system, which is planar.
-                        Element::N | Element::C => {
-                            !chematic_perception::ring_bond_flags(mol)[bond.0 as usize]
-                        }
-                        _ => false,
-                    }
+                    && (element == Element::O
+                        || matches!(element, Element::N | Element::C)
+                            && !chematic_perception::ring_bond_flags(mol)[bond.0 as usize])
             }))
 }
 

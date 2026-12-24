@@ -124,3 +124,32 @@ M  END
                  {"type":1,"atoms":[2,3]}]}}"#;
     assert_eq!(canonical(ket, "ket"), canonical("CC=CF", "smi"));
 }
+
+/// Only O, N and C make a three-coordinate S=X sulfur a stereocentre.
+#[test]
+fn a_thiosulfinate_like_double_bond_reads_without_an_error() {
+    keeps("CS(=S)CC", &["mol", "ket", "cml"]);
+}
+
+#[test]
+fn mrv_total_valence_counts_the_bonds_that_take_valence() {
+    let read = |bonds: &str| {
+        let mrv = format!(
+            r#"<cml><MDocument><MChemicalStruct><molecule><atomArray>
+<atom id="a1" elementType="N" mrvValence="3"/><atom id="a2" elementType="Zn"/>
+</atomArray><bondArray>{bonds}</bondArray></molecule></MChemicalStruct></MDocument></cml>"#
+        );
+        canonical(&mrv, "mrv")
+    };
+    // A donated pair takes no valence, so the nitrogen keeps three H.
+    assert_eq!(
+        read(r#"<bond atomRefs2="a1 a2" convention="cxn:coord"/>"#),
+        canonical("[NH3]->[Zn]", "smi")
+    );
+    // With an aromatic bond the total does not say how many H there are.
+    let aromatic = r#"<cml><MDocument><MChemicalStruct><molecule><atomArray>
+<atom id="a1" elementType="C" mrvValence="4"/><atom id="a2" elementType="C"/>
+</atomArray><bondArray><bond atomRefs2="a1 a2" order="A"/></bondArray>
+</molecule></MChemicalStruct></MDocument></cml>"#;
+    assert!(hub_convert(aromatic, "mrv", "smi", &HubOptions::default()).is_ok());
+}

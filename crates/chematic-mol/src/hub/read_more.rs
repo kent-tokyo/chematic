@@ -384,9 +384,10 @@ fn ket_either_bonds(text: &str) -> Vec<chematic_core::BondIdx> {
         .and_then(|r| r.get("nodes")?.get(0)?.get("$ref")?.as_str())
         .and_then(|r| root.get(r))
         .unwrap_or(&root);
-    let Some(bonds) = node.get("bonds").and_then(serde_json::Value::as_array) else {
-        return Vec::new();
-    };
+    let bonds = node
+        .get("bonds")
+        .and_then(serde_json::Value::as_array)
+        .map_or(&[][..], Vec::as_slice);
     let field = |b: &serde_json::Value, key: &str| b.get(key).and_then(serde_json::Value::as_u64);
     let ends = |b: &serde_json::Value| -> Vec<u64> {
         b.get("atoms")

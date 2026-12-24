@@ -37,11 +37,10 @@ pub(super) fn write_aromatic_radicals(out: &mut String, mol: &Molecule) {
                 sum.saturating_add(order.order_int())
             });
             // `M  RAD` codes: 2 doublet, 3 triplet.
-            match normal.saturating_sub(drawn.saturating_add(h)) {
-                1 => Some((idx.0 + 1, 2)),
-                2 => Some((idx.0 + 1, 3)),
-                _ => None,
-            }
+            let electrons = normal.saturating_sub(drawn.saturating_add(h));
+            (1..=2)
+                .contains(&electrons)
+                .then_some((idx.0 + 1, electrons + 1))
         })
         .collect();
     for chunk in entries.chunks(8) {

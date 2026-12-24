@@ -10,6 +10,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- File round trips that lost or changed structure:
+  - MRV and KET no longer add stereo to ring sulfoxides, and CML no longer
+    inverts ring lone-pair centres (`C[P@]1...`, quinine's bridgehead N).
+  - A wavy bond in MOL V2000 or KET leaves the adjacent double bond
+    unspecified.
+  - Alkene ends whose substituents differ only in charge or hydrogen count
+    keep E/Z when read from coordinates.
+  - Sulfilimines and sulfur ylides keep their stereocentre in MOL, MRV, KET
+    and CDXML.
+  - MRV (`mrvValence`, `hydrogenCount`) and KET (`implicitHCount`) keep
+    non-default hydrogen counts, and MOL V2000 keeps aromatic radicals.
+  - Coordination bonds are written to KET (type 9) and CML (`cxn:coord`)
+    instead of becoming single bonds.
+  - CML reads its own quadruple bonds, and benzyne is written to CTAB, MRV
+    and KET with Kekulé bonds instead of reading back as a diradical.
 - `parse_inchi` (and `convert` from InChI) inverted sulfoxide, phosphine and
   other lone-pair centres, read only one `/m` mark for several components, and
   turned zwitterions such as betaine into radicals.
@@ -110,24 +125,6 @@ pharmacophore fingerprints and written files differ from 1.3.12.
 - A CXSMILES block on a SMILES record is read (coordinates, radicals, stereo
   groups, labels) instead of becoming the title, and written back to SMILES.
 - KET and MRV keep R-group numbers.
-
-### Fixed
-
-- File round trips that lost or changed structure:
-  - MRV and KET no longer add stereo to ring sulfoxides, and CML no longer
-    inverts ring lone-pair centres (`C[P@]1...`, quinine's bridgehead N).
-  - A wavy bond in MOL V2000 or KET leaves the adjacent double bond
-    unspecified.
-  - Alkene ends whose substituents differ only in charge or hydrogen count
-    keep E/Z when read from coordinates.
-  - Sulfilimines and sulfur ylides keep their stereocentre in MOL, MRV, KET
-    and CDXML.
-  - MRV (`mrvValence`, `hydrogenCount`) and KET (`implicitHCount`) keep
-    non-default hydrogen counts, and MOL V2000 keeps aromatic radicals.
-  - Coordination bonds are written to KET (type 9) and CML (`cxn:coord`)
-    instead of becoming single bonds.
-  - CML reads its own quadruple bonds, and benzyne is written to CTAB, MRV
-    and KET with Kekulé bonds instead of reading back as a diradical.
 
 ## [1.3.12] - 2026-12-22
 
