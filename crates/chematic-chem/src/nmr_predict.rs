@@ -282,11 +282,8 @@ impl Graph {
         let degree = self.neighbours[atom].len() as u32;
         let kind = key(0, &[self.full[atom], u32::from(hydrogens), degree]);
         let mut features = vec![kind];
-        for size in 0..3 {
-            features.push(key(
-                1,
-                &[shape, size as u32, u32::from(self.rings[atom][size])],
-            ));
+        for (size, &inside) in (0u32..).zip(&self.rings[atom]) {
+            features.push(key(1, &[shape, size, u32::from(inside)]));
         }
         let mut required = vec![kind];
         let mut environment = Vec::new();
