@@ -155,108 +155,101 @@ fn is_carbonyl_c(mol: &Molecule, idx: AtomIdx) -> bool {
 /// Direct translation of the 16 BRICS environments (Dien 2008, Table 2) using
 /// atom-property checks rather than SMARTS.
 fn is_brics_breakable(mol: &Molecule, a: AtomIdx, b: AtomIdx) -> bool {
-    let atom_a = mol.atom(a);
-    let atom_b = mol.atom(b);
-    let an_a = atom_a.element.atomic_number();
-    let an_b = atom_b.element.atomic_number();
-    let deg_a = mol.degree(a);
-    let deg_b = mol.degree(b);
-    let arom_a = atom_a.aromatic;
-    let arom_b = atom_b.aromatic;
-    let carb_a = is_carbonyl_c(mol, a);
-    let carb_b = is_carbonyl_c(mol, b);
-
-    // Roles used by several rules.
-    let is_amide_ester_c =
-        |an: u8, arom: bool, deg: usize, carb: bool| an == 6 && !arom && deg == 3 && carb;
-    let is_ali_c_internal =
-        |an: u8, arom: bool, deg: usize, carb: bool| an == 6 && !arom && deg > 1 && !carb;
-    let is_ali_n = |an: u8, arom: bool, deg: usize| an == 7 && !arom && deg > 1;
-    let is_thioether_s = |an: u8, arom: bool, deg: usize| an == 16 && !arom && deg == 2;
-    let is_aromatic_c = |an: u8, arom: bool| an == 6 && arom;
-    let is_aromatic_n = |an: u8, arom: bool| an == 7 && arom;
-
-    // L1 — amide/ester C — paired with aliphatic C, N, or thioether S.
-    let l1_partner = |an: u8, arom: bool, deg: usize| {
-        (!arom && deg > 1 && (an == 6 || an == 7)) // L1-L3, L1-L5
-            || is_thioether_s(an, arom, deg) // L1-L10
+    let role_a = Role::of(mol, a);
+    let role_b = Role::of(mol, b);
+    let matches_either = |&(left, right): &(RolePredicate, RolePredicate)| {
+        (left(role_a) && right(role_b)) || (left(role_b) && right(role_a))
     };
-    if is_amide_ester_c(an_a, arom_a, deg_a, carb_a) && l1_partner(an_b, arom_b, deg_b) {
-        return true;
-    }
-    if is_amide_ester_c(an_b, arom_b, deg_b, carb_b) && l1_partner(an_a, arom_a, deg_a) {
-        return true;
-    }
-
-    // L2-L14 / L7-L4: ether/ester O (D2) — aromatic C.
-    let is_ether_o = |an: u8, arom: bool, deg: usize| an == 8 && !arom && deg == 2;
-    if (is_ether_o(an_a, arom_a, deg_a) && is_aromatic_c(an_b, arom_b))
-        || (is_ether_o(an_b, arom_b, deg_b) && is_aromatic_c(an_a, arom_a))
-    {
-        return true;
-    }
-
-    // L3-L4 / L3-L13: aliphatic non-terminal C — aromatic C.
-    if (is_ali_c_internal(an_a, arom_a, deg_a, carb_a) && is_aromatic_c(an_b, arom_b))
-        || (is_ali_c_internal(an_b, arom_b, deg_b, carb_b) && is_aromatic_c(an_a, arom_a))
-    {
-        return true;
-    }
-
-    // L3-L5: aliphatic C — aliphatic N.
-    if (is_ali_c_internal(an_a, arom_a, deg_a, carb_a) && is_ali_n(an_b, arom_b, deg_b))
-        || (is_ali_c_internal(an_b, arom_b, deg_b, carb_b) && is_ali_n(an_a, arom_a, deg_a))
-    {
-        return true;
-    }
-
-    // L3-L15 / L3-L16: aliphatic C — aromatic n.
-    if (is_ali_c_internal(an_a, arom_a, deg_a, carb_a) && is_aromatic_n(an_b, arom_b))
-        || (is_ali_c_internal(an_b, arom_b, deg_b, carb_b) && is_aromatic_n(an_a, arom_a))
-    {
-        return true;
-    }
-
-    // L4-L5 / L13-L5: aromatic C — aliphatic N (Ar-N).
-    if (is_aromatic_c(an_a, arom_a) && is_ali_n(an_b, arom_b, deg_b))
-        || (is_aromatic_c(an_b, arom_b) && is_ali_n(an_a, arom_a, deg_a))
-    {
-        return true;
-    }
-
-    // L8-L8: aliphatic C — aliphatic C central chain.
-    if is_ali_c_internal(an_a, arom_a, deg_a, carb_a)
-        && is_ali_c_internal(an_b, arom_b, deg_b, carb_b)
-    {
-        return true;
-    }
-
-    // L10-L13 / L11-L13: thioether S — aromatic C.
-    if (is_thioether_s(an_a, arom_a, deg_a) && is_aromatic_c(an_b, arom_b))
-        || (is_thioether_s(an_b, arom_b, deg_b) && is_aromatic_c(an_a, arom_a))
-    {
-        return true;
-    }
-
-    // L12-L10 / L12-L11: aliphatic C — thioether S.
-    let is_ali_c_d_gt1 = |an: u8, arom: bool, deg: usize| an == 6 && !arom && deg > 1;
-    if (is_ali_c_d_gt1(an_a, arom_a, deg_a) && is_thioether_s(an_b, arom_b, deg_b))
-        || (is_ali_c_d_gt1(an_b, arom_b, deg_b) && is_thioether_s(an_a, arom_a, deg_a))
-    {
+    if BRICS_PAIRS.iter().any(matches_either) {
         return true;
     }
 
     // L13-L13: biaryl Ar-Ar bond only when atoms do NOT share a ring.
-    if is_aromatic_c(an_a, arom_a) && is_aromatic_c(an_b, arom_b) && !atoms_share_ring(mol, a, b) {
-        return true;
-    }
+    role_a.is_aromatic_c() && role_b.is_aromatic_c() && !atoms_share_ring(mol, a, b)
+}
 
+type RolePredicate = fn(Role) -> bool;
+
+/// Environment pairs that make a bond breakable, in either orientation.
+const BRICS_PAIRS: [(RolePredicate, RolePredicate); 10] = [
+    // L1 — amide/ester C — paired with aliphatic C, N, or thioether S.
+    (Role::is_amide_ester_c, Role::is_l1_partner),
+    // L2-L14 / L7-L4: ether/ester O (D2) — aromatic C.
+    (Role::is_ether_o, Role::is_aromatic_c),
+    // L3-L4 / L3-L13: aliphatic non-terminal C — aromatic C.
+    (Role::is_ali_c_internal, Role::is_aromatic_c),
+    // L3-L5: aliphatic C — aliphatic N.
+    (Role::is_ali_c_internal, Role::is_ali_n),
+    // L3-L15 / L3-L16: aliphatic C — aromatic n.
+    (Role::is_ali_c_internal, Role::is_aromatic_n),
+    // L4-L5 / L13-L5: aromatic C — aliphatic N (Ar-N).
+    (Role::is_aromatic_c, Role::is_ali_n),
+    // L8-L8: aliphatic C — aliphatic C central chain.
+    (Role::is_ali_c_internal, Role::is_ali_c_internal),
+    // L10-L13 / L11-L13: thioether S — aromatic C.
+    (Role::is_thioether_s, Role::is_aromatic_c),
+    // L12-L10 / L12-L11: aliphatic C — thioether S.
+    (Role::is_ali_c_d_gt1, Role::is_thioether_s),
     // L9-L16 / L15-L15 / L16-L16: aromatic n — aromatic n.
-    if is_aromatic_n(an_a, arom_a) && is_aromatic_n(an_b, arom_b) {
-        return true;
+    (Role::is_aromatic_n, Role::is_aromatic_n),
+];
+
+/// The atom properties the BRICS environment rules read.
+#[derive(Clone, Copy)]
+struct Role {
+    an: u8,
+    arom: bool,
+    deg: usize,
+    carbonyl: bool,
+}
+
+impl Role {
+    fn of(mol: &Molecule, idx: AtomIdx) -> Self {
+        let atom = mol.atom(idx);
+        Self {
+            an: atom.element.atomic_number(),
+            arom: atom.aromatic,
+            deg: mol.degree(idx),
+            carbonyl: is_carbonyl_c(mol, idx),
+        }
     }
 
-    false
+    fn is_amide_ester_c(self) -> bool {
+        self.an == 6 && !self.arom && self.deg == 3 && self.carbonyl
+    }
+
+    fn is_l1_partner(self) -> bool {
+        (!self.arom && self.deg > 1 && (self.an == 6 || self.an == 7)) // L1-L3, L1-L5
+            || self.is_thioether_s() // L1-L10
+    }
+
+    fn is_ether_o(self) -> bool {
+        self.an == 8 && !self.arom && self.deg == 2
+    }
+
+    fn is_ali_c_d_gt1(self) -> bool {
+        self.an == 6 && !self.arom && self.deg > 1
+    }
+
+    fn is_ali_c_internal(self) -> bool {
+        self.is_ali_c_d_gt1() && !self.carbonyl
+    }
+
+    fn is_ali_n(self) -> bool {
+        self.an == 7 && !self.arom && self.deg > 1
+    }
+
+    fn is_thioether_s(self) -> bool {
+        self.an == 16 && !self.arom && self.deg == 2
+    }
+
+    fn is_aromatic_c(self) -> bool {
+        self.an == 6 && self.arom
+    }
+
+    fn is_aromatic_n(self) -> bool {
+        self.an == 7 && self.arom
+    }
 }
 
 /// True if atoms `a` and `b` share at least one SSSR ring.

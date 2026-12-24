@@ -19,14 +19,6 @@
       "decisions": 38,
       "lines": 344
     },
-    "crates/chematic-chem/src/brics.rs::is_brics_breakable#1": {
-      "decisions": 59,
-      "lines": 104
-    },
-    "crates/chematic-chem/src/cip.rs::is_potential_stereocenter_rule5#1": {
-      "decisions": 32,
-      "lines": 127
-    },
     "crates/chematic-chem/src/hydrogen.rs::remove_hydrogens_keeping#1": {
       "decisions": 29,
       "lines": 183
@@ -74,10 +66,6 @@
     "crates/chematic-rxn/src/rdkit_stereo.rs::chirality_cleanup_with_perception#1": {
       "decisions": 41,
       "lines": 175
-    },
-    "crates/chematic-rxn/src/rdkit_stereo.rs::tokenize_template#1": {
-      "decisions": 28,
-      "lines": 147
     },
     "crates/chematic-smiles/src/parser.rs::parse_chain#1": {
       "decisions": 27,
