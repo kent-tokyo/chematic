@@ -61,6 +61,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   components or symmetric molecules told apart only by atom map numbers.
 - An aromatic nitrogen donating to a metal (`c1ccccn1->[Fe]`) no longer fails
   to kekulize.
+- Reading a 3D molfile keeps lower-case (r/s) stereocentres when inverting that
+  atom alone gives a different molecule, and ring centres joined by an alkene.
+- Molfile and CDXML writers draw ring double-bond E/Z that no previous layout
+  could show, by relaxing all atom positions together (up to 96 atoms).
+- A lone-pair centre no longer gets its wedge on the stem of a T, which other
+  toolkits read as the other configuration.
+- Canonical SMILES gives one spelling for an allene whose mark is meaningless
+  because one end has two interchangeable ligands (`FC(F)=[C@]=C(Br)C`); the
+  mark is no longer written.
 
 ### Changed
 

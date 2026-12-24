@@ -3,6 +3,8 @@
 
 #[path = "added_hydrogen_projection_contract.rs"]
 mod added_hydrogen_projection_contract;
+#[path = "allene_rewrite.rs"]
+mod allene_rewrite;
 #[path = "allene_ring_order.rs"]
 mod allene_ring_order;
 #[path = "annotated_edit_invariance.rs"]

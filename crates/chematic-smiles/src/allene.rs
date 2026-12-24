@@ -100,6 +100,58 @@ pub(crate) fn allene_arms(
     (lengths[0] == lengths[1]).then_some(arms)
 }
 
+/// Whether the allene tag on `center` distinguishes nothing: one end carries
+/// two ligands that a symmetry of the molecule exchanges, and no other stereo
+/// element sits on them or next to them.  `FC(F)=[C@]=C(Br)C` is one such
+/// molecule.  Two coupled axes through one ring (their relative configuration
+/// matters) are not: each sees the other's tag.
+pub(crate) fn mark_is_meaningless(mol: &Molecule, center: AtomIdx) -> bool {
+    let neighbors: Vec<u32> = mol.neighbors(center).map(|(n, _)| n.0).collect();
+    let Some(arms) = allene_arms(mol, center, &neighbors) else {
+        return false;
+    };
+    let symmetry = std::cell::OnceCell::new();
+    arms.iter().any(|arm| {
+        let ligands: Vec<AtomIdx> = mol
+            .neighbors(arm.terminal)
+            .map(|(n, _)| n)
+            .filter(|&n| n != arm.axis_neighbor)
+            .collect();
+        let &[a, b] = ligands.as_slice() else {
+            return false;
+        };
+        !stereo_beyond(mol, center, arm.terminal, &ligands)
+            && symmetry
+                .get_or_init(|| crate::canonical_automorphism::MoleculeSymmetry::new(mol))
+                .maps_atoms(&[(a, b), (b, a), (arm.terminal, arm.terminal)])
+    })
+}
+
+/// Any tag other than `center`'s, or a directional bond, on the atoms reachable
+/// from `starts` without passing through `terminal`, or next to one of them.
+fn stereo_beyond(mol: &Molecule, center: AtomIdx, terminal: AtomIdx, starts: &[AtomIdx]) -> bool {
+    let mut seen = vec![false; mol.atom_count()];
+    seen[terminal.0 as usize] = true;
+    let mut stack = starts.to_vec();
+    while let Some(atom) = stack.pop() {
+        if std::mem::replace(&mut seen[atom.0 as usize], true) {
+            continue;
+        }
+        if atom != center && mol.atom(atom).chirality != Chirality::None {
+            return true;
+        }
+        for (next, bond) in mol.neighbors(atom) {
+            if matches!(mol.bond(bond).order, BondOrder::Up | BondOrder::Down)
+                || (next != center && mol.atom(next).chirality != Chirality::None)
+            {
+                return true;
+            }
+            stack.push(next);
+        }
+    }
+    false
+}
+
 /// Normalize parsed central allene tags into their four virtual terminal
 /// ligands, in the order their terminals encountered them in the SMILES.
 pub(crate) fn normalize_allene_stereo(

@@ -1104,13 +1104,30 @@ fn wavy_carrier_begins_at_the_double_bond() {
     assert!(begin == 2 || begin == 3, "{}", wavy[0]);
 }
 
-/// A declared E/Z that chematic's own layout cannot draw unambiguously
-/// (both ring bonds of a fusion atom on one side) is written wavy, not as
-/// the geometry a reader would take for the other isomer.
+/// A declared E/Z that no planar layout of the two ring shapes shows (both
+/// ring bonds of a fusion atom on one side) is drawn by relaxing the atoms
+/// together, and read back.
 #[test]
-fn undrawable_declared_ez_is_written_wavy() {
+fn declared_ring_ez_is_drawn_by_the_relaxed_layout() {
     let mol = chematic_smiles::parse("C=12CCC=C3CC(C2)CC(=C\\CC3)/CCC1").unwrap();
     let written = write_cdxml(&mol, &[]);
-    // Two undeclared ring double bonds plus the declared one.
+    // Only the two undeclared ring double bonds.
+    assert_eq!(written.matches("Wavy").count(), 2, "{written}");
+    let (read, _) = parse_cdxml(&written).unwrap();
+    assert_eq!(
+        chematic_smiles::canonical_smiles(&read),
+        chematic_smiles::canonical_smiles(&mol)
+    );
+}
+
+/// A declared E/Z that no layout draws is written wavy, not as the geometry a
+/// reader would take for the other isomer. The relaxed layout is not tried on
+/// molecules this large.
+#[test]
+fn undrawable_declared_ez_is_written_wavy() {
+    let tail = "C".repeat(100);
+    let smiles = format!("C=12CCC=C3CC(C2)CC(=C\\CC3)/CC({tail})C1");
+    let mol = chematic_smiles::parse(&smiles).unwrap();
+    let written = write_cdxml(&mol, &[]);
     assert_eq!(written.matches("Wavy").count(), 3, "{written}");
 }

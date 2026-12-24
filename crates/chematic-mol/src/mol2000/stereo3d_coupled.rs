@@ -38,23 +38,49 @@ fn duplicate_terminal_ligands(mol: &Molecule, center: AtomIdx) -> bool {
 /// Keep only potential tetrahedral centres resolved by the accurate CIP engine.
 /// Failure or an unresolved comparison never authorizes a geometry assignment.
 ///
-/// RDKit does not list every spiro or ring-fusion centre as potential, so an
-/// atom with three or more ring bonds is also considered. Such an atom is kept
-/// only for a true R or S label: a lower-case r or s depends on other centres
-/// and is not enough on its own.
+/// RDKit does not list every stereocentre as potential, so spiro, ring-fusion
+/// and symmetric-ligand atoms are also considered. A lower-case r or s on an
+/// unlisted atom depends on other centres: it is kept only if inverting that
+/// atom alone gives a different molecule.
 fn resolved_potential_centers(mol: &Molecule, wanted: &[AtomIdx]) -> Option<Vec<usize>> {
     use chematic_core::CipCode;
     let potential = chematic_smiles::rdkit_potential_tetrahedral_indices(mol).ok()?;
     let ring_flags = chematic_perception::ring_bond_flags(mol);
+    let ring_bond_count = |idx: AtomIdx| {
+        mol.neighbors(idx)
+            .filter(|(_, bond)| ring_flags[bond.0 as usize])
+            .count()
+    };
+    let classes = std::cell::OnceCell::new();
+    // Other unlisted carbons can only be r or s: two branched ligands of one
+    // topological class that differ in stereo alone.
+    let paired_stereo_branches = |idx: AtomIdx| {
+        if mol.atom(idx).element != Element::C {
+            return false;
+        }
+        let branches: Vec<AtomIdx> = mol
+            .neighbors(idx)
+            .filter(|&(n, _)| mol.degree(n) > 1 && branch_has_stereo(mol, n, idx))
+            .map(|(n, _)| n)
+            .collect();
+        if branches.len() < 2 {
+            return false;
+        }
+        let classes = classes.get_or_init(|| chematic_smiles::topological_equivalence_classes(mol));
+        branches.iter().enumerate().any(|(i, a)| {
+            branches[..i]
+                .iter()
+                .any(|b| classes[a.0 as usize] == classes[b.0 as usize])
+        })
+    };
     let candidates: Vec<(usize, bool)> = wanted
         .iter()
         .filter_map(|&idx| {
             let listed = potential.contains(&(idx.0 as usize));
-            let ring_bonds = mol
-                .neighbors(idx)
-                .filter(|(_, bond)| ring_flags[bond.0 as usize])
-                .count();
-            (listed || ring_bonds >= 3).then_some((idx.0 as usize, listed))
+            (listed
+                || ring_bond_count(idx) >= 3
+                || (paired_stereo_branches(idx) && inversion_changes_molecule(mol, idx)))
+            .then_some((idx.0 as usize, listed))
         })
         .collect();
     if candidates.is_empty() {
@@ -66,18 +92,56 @@ fn resolved_potential_centers(mol: &Molecule, wanted: &[AtomIdx]) -> Option<Vec<
         candidates
             .into_iter()
             .filter(|&(index, listed)| {
-                labels.iter().any(|&(atom, code)| {
-                    atom.0 as usize == index
-                        && match code {
-                            CipCode::R | CipCode::S => true,
-                            CipCode::LowerR | CipCode::LowerS => listed,
-                            _ => false,
-                        }
-                })
+                let atom = AtomIdx(index as u32);
+                match labels.iter().find(|&&(a, _)| a == atom) {
+                    Some(&(_, CipCode::R | CipCode::S)) => true,
+                    Some(&(_, CipCode::LowerR | CipCode::LowerS)) => {
+                        listed || inversion_changes_molecule(mol, atom)
+                    }
+                    Some(_) => false,
+                    // Two ring centres joined by an alkene can each depend on
+                    // the other, so neither gets a label. A bridgehead (three
+                    // ring bonds, as in bicyclo[1.1.1]pentane) stays rejected.
+                    None => {
+                        listed
+                            && ring_bond_count(atom) == 2
+                            && inversion_changes_molecule(mol, atom)
+                    }
+                }
             })
             .map(|(index, _)| index)
             .collect(),
     )
+}
+
+fn branch_has_stereo(mol: &Molecule, start: AtomIdx, without: AtomIdx) -> bool {
+    let mut seen = vec![false; mol.atom_count()];
+    seen[without.0 as usize] = true;
+    seen[start.0 as usize] = true;
+    let mut stack = vec![start];
+    while let Some(atom) = stack.pop() {
+        if mol.atom(atom).chirality.is_tetrahedral() {
+            return true;
+        }
+        for (next, _) in mol.neighbors(atom) {
+            if !std::mem::replace(&mut seen[next.0 as usize], true) {
+                stack.push(next);
+            }
+        }
+    }
+    false
+}
+
+// Canonical SMILES is costly, so this runs only for unlisted r/s candidates.
+fn inversion_changes_molecule(mol: &Molecule, idx: AtomIdx) -> bool {
+    let mut other = mol.clone();
+    let flipped = match mol.atom(idx).chirality {
+        Chirality::Clockwise => Chirality::CounterClockwise,
+        Chirality::CounterClockwise => Chirality::Clockwise,
+        _ => return false,
+    };
+    other.set_chirality(idx, flipped);
+    chematic_smiles::canonical_smiles(mol) != chematic_smiles::canonical_smiles(&other)
 }
 
 /// Find legacy-rejected centres that geometry, stereo symmetry, and accurate
@@ -137,24 +201,26 @@ pub(super) fn candidate_centers(
     }
     // Without alkene directions or retained tetrahedral stereo, only a
     // ring-coupled centre can be resolved by the available evidence.
-    if !refinement_trial
-        .bonds()
-        .any(|(idx, _)| refinement_trial.bond_direction(idx).is_some())
-    {
-        if !has_retained_stereo {
-            rejected.retain(|idx| in_ring(*idx));
-        }
-        if rejected.is_empty() {
-            return Vec::new();
-        }
+    let ring_evidence_only = !has_retained_stereo
+        && !refinement_trial
+            .bonds()
+            .any(|(idx, _)| refinement_trial.bond_direction(idx).is_some());
+    if ring_evidence_only && !rejected.iter().copied().any(in_ring) {
+        return Vec::new();
     }
     let Some(resolved) = resolved_potential_centers(&refinement_trial, &rejected) else {
         return Vec::new();
     };
+    rejected.retain(|idx| resolved.contains(&(idx.0 as usize)));
+    if ring_evidence_only {
+        // An acyclic carbon can depend on a ring centre, so it is kept only
+        // next to a resolved one. Other acyclic elements stay rejected: RDKit
+        // does not mark, for example, a charged sulfur there.
+        let ring_resolved = rejected.iter().copied().any(in_ring);
+        rejected
+            .retain(|&idx| in_ring(idx) || (ring_resolved && mol.atom(idx).element == Element::C));
+    }
     rejected
-        .into_iter()
-        .filter(|idx| resolved.contains(&(idx.0 as usize)))
-        .collect()
 }
 
 /// Remove fallback centres if they depend on provisional tags not retained.

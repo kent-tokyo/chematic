@@ -931,6 +931,9 @@ impl<'a> CanonicalWriter<'a> {
         };
 
         if self.mol.is_allene_stereo(atom) {
+            if crate::allene::mark_is_meaningless(self.mol, atom) {
+                return Chirality::None;
+            }
             let Some(canonical) = self.canonical_allene_virtual_order(atom) else {
                 return Chirality::None;
             };
