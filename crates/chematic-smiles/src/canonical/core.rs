@@ -843,6 +843,9 @@ pub(crate) struct CanonicalWriter<'a> {
     /// Double bonds checked by [`Self::suppress_lone_marker`] for lying in
     /// a ring of fewer than eight atoms.
     small_ring_double: std::cell::RefCell<HashMap<BondIdx, bool>>,
+    /// Memo of whether a drawn wedge on a bond is printed as a plain bond
+    /// (a property of the molecule alone).
+    standalone_wedge: std::cell::RefCell<HashMap<BondIdx, bool>>,
     next_ring: u32,
     out: String,
     /// Atoms in the order `write_chain` emitted them.

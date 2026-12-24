@@ -3824,3 +3824,37 @@ mod legacy_boundary_contract_tests {
         }
     }
 }
+
+#[test]
+fn standalone_wedge_memo_matches_the_molecule_after_many_candidates() {
+    // A drawn wedge on a stereocentre next to an E/Z chain, and a conjugated
+    // chain whose markers are planned over several written candidates.
+    let mut b = chematic_core::MoleculeBuilder::new();
+    let atom = |b: &mut chematic_core::MoleculeBuilder, e| b.add_atom(chematic_core::Atom::new(e));
+    let c = atom(&mut b, chematic_core::Element::C);
+    let f = atom(&mut b, chematic_core::Element::F);
+    let cl = atom(&mut b, chematic_core::Element::CL);
+    let br = atom(&mut b, chematic_core::Element::BR);
+    b.add_bond(c, f, BondOrder::Single).unwrap();
+    b.add_bond(c, cl, BondOrder::Single).unwrap();
+    b.add_bond(c, br, BondOrder::Up).unwrap();
+    let wedged = b.build();
+    let polyene = parse("C/C=C/C(/C=C/C)=C/C=C\\C").unwrap();
+
+    for mol in [&wedged, &polyene] {
+        let ranks = morgan_ranks(mol);
+        let writer = CanonicalWriter::new(mol, &ranks);
+        // Ask twice per bond: the second answer comes from the memo.
+        let ask = || {
+            mol.bonds()
+                .map(|(bond, _)| writer.suppress_lone_marker(bond, BondOrder::Up))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(ask(), ask());
+        assert!(!writer.standalone_wedge.borrow().is_empty());
+        for (&bond, &standalone) in writer.standalone_wedge.borrow().iter() {
+            assert_eq!(standalone, crate::writer::is_standalone_wedge(mol, bond));
+        }
+    }
+    assert!(!canonical_smiles(&wedged).contains(['/', '\\']));
+}

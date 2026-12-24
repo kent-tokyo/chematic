@@ -151,13 +151,18 @@ pub(crate) fn suppress_standalone_wedge(
     bidx: BondIdx,
     order: BondOrder,
 ) -> BondOrder {
-    if matches!(mol.bond(bidx).order, BondOrder::Up | BondOrder::Down)
-        && (!flanks_marked_double_bond(mol, bidx) || wedge_beside_stored_carrier(mol, bidx))
-    {
+    if is_standalone_wedge(mol, bidx) {
         BondOrder::Single
     } else {
         order
     }
+}
+
+/// Whether [`suppress_standalone_wedge`] demotes `bidx`. Depends only on the
+/// molecule, so a writer that prints many candidates can memoize it.
+pub(crate) fn is_standalone_wedge(mol: &Molecule, bidx: BondIdx) -> bool {
+    matches!(mol.bond(bidx).order, BondOrder::Up | BondOrder::Down)
+        && (!flanks_marked_double_bond(mol, bidx) || wedge_beside_stored_carrier(mol, bidx))
 }
 
 /// True when `bidx` is a drawn wedge (literal `Up`/`Down` order, no stored
