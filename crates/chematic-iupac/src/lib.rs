@@ -31,6 +31,9 @@ mod acyclic;
 mod general;
 mod helpers;
 mod heteroatoms;
+/// Work in progress: the port of OPSIN. Not a public interface.
+#[doc(hidden)]
+pub mod opsin;
 mod oxygen;
 mod parse;
 mod rings;
