@@ -266,3 +266,28 @@ fn pov_scene_needs_no_include_file() {
     let flat = write("pov", &smiles("C#CC=C"));
     assert!(flat.contains("1.8*BondRadius") && flat.contains("1.4*BondRadius"));
 }
+
+#[test]
+fn pointcloud_buries_points_across_distant_grid_cells() {
+    // A zigzag carbon chain much longer than one neighbour-search cell,
+    // on both sides of the origin.
+    let centres: Vec<[f64; 3]> = (0..40)
+        .map(|i| {
+            [
+                1.25 * f64::from(i) - 25.0,
+                0.9 * f64::from(i % 2),
+                -0.3 * f64::from(i % 3),
+            ]
+        })
+        .collect();
+    let chain = HubStructure::from_atoms(&[Element::C; 40], centres.clone(), "chain");
+    let text = write("pointcloud", &[chain]);
+    assert!(text.lines().count() > 40);
+    for line in text.lines() {
+        let p: Vec<f64> = line.split('\t').map(|x| x.parse().unwrap()).collect();
+        for c in &centres {
+            let d = (0..3).map(|k| (p[k] - c[k]).powi(2)).sum::<f64>().sqrt();
+            assert!(d > 1.7 - 1e-3, "buried point {line}");
+        }
+    }
+}

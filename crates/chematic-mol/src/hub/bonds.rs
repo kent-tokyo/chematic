@@ -433,10 +433,11 @@ impl<'a> Perception<'a> {
     fn add_hypervalent_cations(&mut self, q: i32) {
         // The −1 beside an N+ in a diazo group is not there in a diazonium.
         for i in 0..self.elements.len() {
-            if self.charge_deficit(q) > 0
-                && self.charge[i] == -1
+            // The deficit is a pass over the molecule: test the atom first.
+            if self.charge[i] == -1
                 && self.elements[i] == Some(Element::N)
                 && self.degree[i] == 1
+                && self.charge_deficit(q) > 0
             {
                 self.charge[i] = 0;
                 self.target[i] += 1;
@@ -445,19 +446,23 @@ impl<'a> Perception<'a> {
         }
         for zs in [&[16u8, 34, 15, 17, 35, 53, 8][..], &[][..], &[6][..]] {
             for j in 0..self.elements.len() {
+                let Some(e) = self.elements[j] else { continue };
+                let z = e.atomic_number();
+                // An empty list stands for the multiply bonded oxonium.
+                let candidate = if zs.is_empty() {
+                    z == 8 && self.degree[j] <= 2
+                } else {
+                    zs.contains(&z)
+                };
+                if !candidate || self.template[j] || self.charge[j] != 0 {
+                    continue;
+                }
+                // The deficit is a pass over the molecule: test the atom first.
                 if self.charge_deficit(q) <= 0 {
                     return;
                 }
-                let Some(e) = self.elements[j] else { continue };
-                let z = e.atomic_number();
-                if self.template[j] || self.charge[j] != 0 {
-                    continue;
-                }
                 if zs.is_empty() {
                     self.try_multiply_bonded_oxonium(j);
-                    continue;
-                }
-                if !zs.contains(&z) {
                     continue;
                 }
                 let left = self.leftover()[j];
