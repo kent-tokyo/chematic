@@ -1138,6 +1138,36 @@ pub fn write_cdxml_with_source_wedges(mol: &Molecule, coords: &[(f64, f64)]) -> 
     write_cdxml_impl(mol, coords, true)
 }
 
+/// The `<n>` attributes saying what an atom is: an element, an element list or
+/// a nickname.
+fn push_node_kind(mol: &Molecule, idx: AtomIdx, atom: &Atom, parts: &mut Vec<String>) {
+    if let Some(QueryLabel::Elements(list)) = mol.query_label(idx) {
+        let mut value = String::from(if list.is_negated() { "NOT" } else { "" });
+        for z in list.atomic_numbers() {
+            if !value.is_empty() {
+                value.push(' ');
+            }
+            value.push_str(&z.to_string());
+        }
+        parts.push("NodeType=\"ElementList\"".to_string());
+        parts.push(format!("ElementList=\"{value}\""));
+    } else if atom.wildcard {
+        let label = match mol.wildcard_label(idx) {
+            Some(WildcardLabel::RGroup(label)) => match label.number() {
+                Some(number) => format!("R{number}"),
+                None => "R".to_string(),
+            },
+            Some(WildcardLabel::Generic(label)) => label.symbol().to_string(),
+            None if mol.query_label(idx) == Some(&QueryLabel::AnyGroup) => "G".to_string(),
+            None => "*".to_string(),
+        };
+        parts.push("NodeType=\"GenericNickname\"".to_string());
+        parts.push(format!("GenericNickname=\"{label}\""));
+    } else {
+        parts.push(format!("Element=\"{}\"", atom.element.atomic_number()));
+    }
+}
+
 fn write_cdxml_impl(mol: &Molecule, coords: &[(f64, f64)], preserve_wedges: bool) -> String {
     let laid_out;
     let drawn;
@@ -1166,31 +1196,7 @@ fn write_cdxml_impl(mol: &Molecule, coords: &[(f64, f64)], preserve_wedges: bool
         let id = idx.0 + 1;
         let (x, y) = coords.get(i).copied().unwrap_or((0.0, 0.0));
         let mut parts = vec![format!("id=\"{id}\""), format!("p=\"{x} {y}\"")];
-        if let Some(QueryLabel::Elements(list)) = mol.query_label(idx) {
-            let mut value = String::from(if list.is_negated() { "NOT" } else { "" });
-            for z in list.atomic_numbers() {
-                if !value.is_empty() {
-                    value.push(' ');
-                }
-                value.push_str(&z.to_string());
-            }
-            parts.push("NodeType=\"ElementList\"".to_string());
-            parts.push(format!("ElementList=\"{value}\""));
-        } else if atom.wildcard {
-            let label = match mol.wildcard_label(idx) {
-                Some(WildcardLabel::RGroup(label)) => match label.number() {
-                    Some(number) => format!("R{number}"),
-                    None => "R".to_string(),
-                },
-                Some(WildcardLabel::Generic(label)) => label.symbol().to_string(),
-                None if mol.query_label(idx) == Some(&QueryLabel::AnyGroup) => "G".to_string(),
-                None => "*".to_string(),
-            };
-            parts.push("NodeType=\"GenericNickname\"".to_string());
-            parts.push(format!("GenericNickname=\"{label}\""));
-        } else {
-            parts.push(format!("Element=\"{}\"", atom.element.atomic_number()));
-        }
+        push_node_kind(mol, idx, atom, &mut parts);
         if let Some(h) = atom.hydrogen_count {
             parts.push(format!("NumHydrogens=\"{h}\""));
         }
