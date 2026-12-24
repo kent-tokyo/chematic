@@ -29,6 +29,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Writing Z-matrix formats (`fh`, `gzmat`, `mopin`), `pointcloud` and
   charge-reading input decks is faster for large structures, with the same
   output.
+- `predict_nmr_shifts` gives different, on average closer, values: the model
+  (`chematic-additive-nmrexp-2`) was refitted with more assignment rounds and,
+  for 1H, on records with merged multiplets too. The mean error on nmrshiftdb2
+  goes from 4.43 to 3.99 ppm for 13C and from 0.307 to 0.296 ppm for 1H.
 
 ### Fixed
 
