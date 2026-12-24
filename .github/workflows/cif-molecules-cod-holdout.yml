@@ -10,6 +10,7 @@ on:
     paths:
       - '.github/workflows/cif-molecules-cod-holdout.yml'
       - 'crates/chematic-mol/src/cif_molecules.rs'
+      - 'crates/chematic-mol/src/cif_molecules/**'
       - 'scripts/validation/cif_molecules_compare.py'
       - 'scripts/validation/tests/test_cif_molecules_compare.py'
       - 'scripts/validation/fetch_cod_cifs.py'
