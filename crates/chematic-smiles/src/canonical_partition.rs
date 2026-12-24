@@ -365,9 +365,9 @@ pub(crate) struct CanonicalColoredGraph<'a> {
     search_coloring: bool,
     tetrahedral_slots: Vec<[u8; 2]>,
     /// The connected component of every atom, and the atoms of every
-    /// component in ascending order.
-    component_of: Vec<u32>,
-    components: Vec<Vec<u32>>,
+    /// component in ascending order. Built when an automorphism proof first
+    /// asks for it.
+    components: std::cell::OnceCell<(Vec<u32>, Vec<Vec<u32>>)>,
 }
 
 /// Connected components of `mol`: the component of every atom, and the
@@ -442,12 +442,18 @@ impl<'a> CanonicalColoredGraph<'a> {
     }
 
     pub(crate) fn is_connected(&self) -> bool {
-        self.components.len() == 1
+        self.components().1.len() == 1
     }
 
     /// The atoms connected to `atom`, itself included, in ascending order.
     pub(crate) fn component(&self, atom: AtomIdx) -> &[u32] {
-        &self.components[self.component_of[atom.0 as usize] as usize]
+        let (component_of, components) = self.components();
+        &components[component_of[atom.0 as usize] as usize]
+    }
+
+    fn components(&self) -> &(Vec<u32>, Vec<Vec<u32>>) {
+        self.components
+            .get_or_init(|| connected_components(self.mol))
     }
 
     fn build(mol: &'a Molecule, canonical_fidelity: bool) -> Self {
@@ -455,7 +461,6 @@ impl<'a> CanonicalColoredGraph<'a> {
     }
 
     fn build_with(mol: &'a Molecule, canonical_fidelity: bool, ranks: Option<&[u64]>) -> Self {
-        let (component_of, components) = connected_components(mol);
         let search_coloring = ranks.is_some();
         let sensitive = if canonical_fidelity {
             stereo_sensitive_atoms(mol, search_coloring)
@@ -522,8 +527,7 @@ impl<'a> CanonicalColoredGraph<'a> {
             canonical_fidelity,
             search_coloring,
             tetrahedral_slots,
-            component_of,
-            components,
+            components: std::cell::OnceCell::new(),
         }
     }
 
