@@ -103,3 +103,8 @@ pub(super) const PAULING: &[(&str, f64)] = &[
     ("No", 1.3),
     ("Lr", 1.3),
 ];
+
+/// The Pauling electronegativity of an element, if OPSIN lists one.
+pub(super) fn pauling(symbol: &str) -> Option<f64> {
+    PAULING.iter().find(|e| e.0 == symbol).map(|e| e.1)
+}

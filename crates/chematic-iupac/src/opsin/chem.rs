@@ -184,7 +184,7 @@ pub(crate) struct Molecule {
     pub managed: Vec<FragId>,
 }
 
-fn is_element_symbol_locant(locant: &str) -> bool {
+pub(crate) fn is_element_symbol_locant(locant: &str) -> bool {
     let bytes = locant.as_bytes();
     let Some((first, rest)) = bytes.split_first() else {
         return false;
