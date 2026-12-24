@@ -8,6 +8,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `parse_rdkit_smiles` (Rust), `from_smiles_rdkit` (Python) and
+  `parse_smiles_rdkit` (JavaScript) read a SMILES string the way
+  `Chem.MolFromSmiles` does: hydrogens written as atoms removed, aromaticity
+  perceived, meaningless stereo marks dropped. SMARTS matches and canonical
+  SMILES from them compare directly with RDKit's. The default readers are
+  unchanged.
+
 ### Changed
 
 - `minimize_uff` and the DREIDING bridge differentiate only an atom's own

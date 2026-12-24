@@ -20,6 +20,23 @@ pub fn parse_smiles(s: &str) -> Result<MolHandle, JsValue> {
     })
 }
 
+/// Parse a SMILES string the way RDKit's `Chem.MolFromSmiles` reads it into a
+/// `MolHandle`.
+///
+/// `parse_smiles` keeps the molecule as written; this removes hydrogens
+/// written as atoms, perceives aromaticity and drops stereo marks that encode
+/// nothing, so SMARTS matches and canonical SMILES compare with RDKit's.
+#[wasm_bindgen]
+pub fn parse_smiles_rdkit(s: &str) -> Result<MolHandle, JsValue> {
+    enforce_wasm_input_len("smiles", s)?;
+    let mol =
+        chematic_smiles::parse_rdkit_smiles(s).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    enforce_wasm_molecule_size(&mol)?;
+    Ok(MolHandle {
+        inner: std::rc::Rc::new(mol),
+    })
+}
+
 /// Read an English systematic name (`(2R)-butan-2-ol`, `ethyl
 /// 4-aminobenzoate`) into a `MolHandle`, offline.
 ///

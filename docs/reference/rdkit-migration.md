@@ -61,6 +61,15 @@ The same operations in the three bindings. JavaScript names are the
 `mol.approximate_inchi` and `mol.approximate_inchikey` are chematic's pure-Rust
 identifiers, not Standard InChI; see the boundaries below.
 
+## Reading molecules the way RDKit does
+
+`from_smiles`, `chematic_smiles::parse` and `parse_smiles` keep the molecule as
+written: hydrogens written as atoms stay atoms, and in Rust a Kekulé ring stays
+Kekulé. SMARTS matches and canonical SMILES answer for that graph. To compare
+with `Chem.MolFromSmiles`, read with `chematic.from_smiles_rdkit(s)`,
+`chematic_smiles::parse_rdkit_smiles(s)?` or `parse_smiles_rdkit(s)` instead.
+Atom indices then follow RDKit's order.
+
 ## API map
 
 | Task | RDKit | chematic | Boundary |

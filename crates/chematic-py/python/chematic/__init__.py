@@ -42,6 +42,7 @@ from .chematic import (
 from .chematic import (
     conformer_ensemble_batch_v2,
     from_smiles,
+    from_smiles_rdkit,
     from_mol_block,
     from_inchi,
     from_iupac_name,

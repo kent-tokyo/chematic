@@ -4595,6 +4595,19 @@ def from_smiles(smiles: str | bytes) -> Mol:
     """
     ...
 
+def from_smiles_rdkit(smiles: str | bytes) -> Mol:
+    """Parse a SMILES string the way RDKit's ``Chem.MolFromSmiles`` reads it.
+
+    Removes hydrogens written as atoms, perceives aromaticity and drops stereo
+    marks that encode nothing, so SMARTS matches and canonical SMILES compare
+    with RDKit's. Atoms are in RDKit's order.
+
+    Raises:
+        ChematicInputError: on invalid SMILES, or where RDKit's sanitization
+            rejects the molecule.
+    """
+    ...
+
 def stable_are_identical(mol1: Mol, mol2: Mol) -> Optional[bool]:
     """Compare molecules using the fail-closed canonical identity key.
 
