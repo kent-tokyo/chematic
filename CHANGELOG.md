@@ -14,6 +14,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   writes the same InChI: E/Z next to a hydrogen or a radical (the hydrogen is
   written out, as in `[H]/N=C/C`), `/q` with `/p` zwitterions such as
   `[NH3+]CC[O-]`, and noble-gas, triiodide and high-charge metal compounds.
+- Reading a 3D MOL/SDF record with explicit hydrogens does less work, with
+  the same result.
 
 ## [1.3.14] - 2026-12-24
 
