@@ -97,6 +97,17 @@ pub fn parse_name(name: &str) -> Result<Molecule, NameError> {
         e.span = e.span.start + start..e.span.end + start;
         e
     };
+    // Only `N` is read as a letter locant; `O-` would otherwise pass for `o-`.
+    let letters = text.as_bytes().windows(2);
+    if let Some(at) = letters
+        .enumerate()
+        .find(|(_, w)| matches!(w[0], b'O' | b'M' | b'P' | b'S') && matches!(w[1], b'-' | b','))
+    {
+        return Err(shift(NameError {
+            kind: NameErrorKind::Unsupported,
+            span: at.0..at.0 + 1,
+        }));
+    }
     let lower = text.to_ascii_lowercase();
     words::structure(&lower)
         .and_then(|graph| graph.molecule(&(0..lower.len())))

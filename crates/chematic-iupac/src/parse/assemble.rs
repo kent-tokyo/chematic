@@ -158,12 +158,19 @@ fn unsaturate(graph: &mut Graph, group: &Group, atoms: &[usize]) -> Result<(), N
     let ring = group.core == Core::Ring;
     for u in &group.unsaturations {
         let positions = if u.locants.is_empty() {
-            // `ethene`, `propyne`, and a ring's single `ene` at 1.
-            let only = u.count == 1 && group.unsaturations.len() == 1 && (n == 2 || n == 3 || ring);
-            if !only {
-                return Err(ambiguous(&u.span));
+            // `ethene`, `propene`, `propenal`, and a ring's single `ene`.
+            // On a ring with a suffix (`cyclohexenol`) it could be anywhere.
+            let single = u.count == 1 && group.unsaturations.len() == 1;
+            let terminal = group.suffix.as_ref().map(|s| {
+                use SuffixKind::{Al, Amide, Nitrile, OicAcid};
+                matches!(s.kind, Al | Amide | Nitrile | OicAcid)
+            });
+            match (n, ring, terminal) {
+                (2, _, _) | (3, false, None) if single => vec![0],
+                (3, false, Some(true)) if single => vec![1],
+                (_, true, None) if single => vec![0],
+                _ => return Err(ambiguous(&u.span)),
             }
-            vec![0]
         } else {
             explicit(&u.locants, u.count, n, &u.span)?
         };
@@ -406,6 +413,16 @@ fn add_prefixes(
     }
     for prefix in group.prefixes.iter().filter(|p| p.locants.is_empty()) {
         // Every copy goes on the one atom of a one-atom parent.
+        // `aminomethyl...`, `phenylmethoxy...` may be one substituent, and
+        // `dimethylacetamide` may mean the nitrogen.
+        let compound = matches!(prefix.kind, Kind::Group(_) | Kind::Simple(Simple::Amino));
+        if (prefix.glued && (compound || atoms.len() > 1))
+            || (matches!(prefix.kind, Kind::Group(_))
+                && group.suffix.is_some()
+                && !nitrogens.is_empty())
+        {
+            return Err(ambiguous(&prefix.span));
+        }
         let position = if atoms.len() == 1 {
             atoms[0]
         } else {

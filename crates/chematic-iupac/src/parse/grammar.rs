@@ -274,6 +274,8 @@ pub(super) struct Group {
     pub(super) carbons: usize,
     pub(super) core: Core,
     pub(super) links: Vec<Link>,
+    /// `isopropyl` and the like, whose carbons no locant outside can name.
+    pub(super) retained: bool,
     pub(super) unsaturations: Vec<Unsaturation>,
     pub(super) suffix: Option<Suffix>,
     pub(super) attach: usize,
@@ -292,6 +294,9 @@ pub(super) struct Prefix {
     pub(super) count: usize,
     pub(super) locants: Locants,
     pub(super) span: Range<usize>,
+    /// Written straight after another prefix (`aminomethyl`), so that
+    /// without a locant of its own it may belong to that prefix.
+    pub(super) glued: bool,
 }
 
 /// What one step inside a group read.
@@ -415,9 +420,19 @@ impl<'a> Parser<'a> {
             if !prefixes.is_empty() {
                 self.eat("-");
             }
+            // Without a locant or brackets of its own the next word may
+            // belong to the one before, hyphen or not.
+            let rest = self.rest();
+            let glued = !prefixes.is_empty()
+                && !rest.starts_with(|c: char| c.is_ascii_digit() || "([{".contains(c))
+                && !rest.starts_with("n-")
+                && !rest.starts_with("n,");
             // A substituent that is only a simple prefix, as in `bis(oxo)`,
             // is not a group and is refused by the parent step.
-            let part = self.part(depth, substituent)?;
+            let mut part = self.part(depth, substituent)?;
+            if let Part::Prefix(prefix) = &mut part {
+                prefix.glued = glued;
+            }
             let closes = self.rest().is_empty() || self.rest().starts_with([')', ']', '}']);
             match part {
                 // The last `yl` word of a substituent is its own chain; what
@@ -442,7 +457,7 @@ impl<'a> Parser<'a> {
 
     fn substituent(
         &self,
-        mut prefixes: Vec<Prefix>,
+        prefixes: Vec<Prefix>,
         last: Prefix,
         start: usize,
     ) -> Result<Group, NameError> {
@@ -469,13 +484,19 @@ impl<'a> Parser<'a> {
         // `2-propyl` is the older spelling of `propan-2-yl`.
         match last.locants.values.as_slice() {
             [] if last.locants.is_empty() => {}
-            [one] if group.attach == 1 && group.unsaturations.is_empty() => group.attach = *one,
+            [one]
+                if group.core == Core::Chain
+                    && group.attach == 1
+                    && group.links.is_empty()
+                    && group.unsaturations.is_empty() =>
+            {
+                group.attach = *one;
+            }
             _ => return Err(self.error(NameErrorKind::Locant, start)),
         }
         if !prefixes.is_empty() {
             // `2-chloroisopropyl` mixes two numberings.
-            if !group.prefixes.is_empty() {
-                prefixes.clear();
+            if group.retained || !group.prefixes.is_empty() {
                 return Err(refuse());
             }
             group.prefixes = prefixes;
@@ -510,6 +531,7 @@ impl<'a> Parser<'a> {
                 prefix.span = span.clone();
                 amino.prefixes.push(prefix);
                 prefix = Prefix {
+                    glued: false,
                     kind: Kind::Group(Box::new(amino)),
                     count: 1,
                     locants,
@@ -562,6 +584,7 @@ impl<'a> Parser<'a> {
         let start = self.pos;
         let prefix = |kind, span| {
             Part::Prefix(Box::new(Prefix {
+                glued: false,
                 kind,
                 count: 1,
                 locants: locants.clone(),
@@ -649,6 +672,7 @@ impl<'a> Parser<'a> {
             let mut inner = Group::plain(1, Core::Chain, 1, span.clone());
             inner.links = links;
             group.prefixes.push(Prefix {
+                glued: false,
                 kind: Kind::Group(Box::new(inner)),
                 count: 1,
                 locants: Locants {
@@ -706,6 +730,7 @@ impl<'a> Parser<'a> {
                 group.links.push(Link::Acyl);
                 if let Some(simple) = simple {
                     group.prefixes.push(Prefix {
+                        glued: false,
                         kind: Kind::Simple(simple),
                         count: 1,
                         locants: Locants::default(),
@@ -738,8 +763,10 @@ impl<'a> Parser<'a> {
         self.pos += word.len();
         let span = start..self.pos;
         let mut group = Group::plain(carbons, Core::Chain, attach, span.clone());
+        group.retained = true;
         if !methyls.is_empty() {
             group.prefixes.push(Prefix {
+                glued: false,
                 kind: Kind::Group(Box::new(Group::plain(1, Core::Chain, 1, span.clone()))),
                 count: methyls.len(),
                 locants: Locants {
@@ -766,6 +793,7 @@ impl<'a> Parser<'a> {
     ) -> Result<Option<Part>, NameError> {
         let yl = |group: Group, span: Range<usize>| {
             Part::Prefix(Box::new(Prefix {
+                glued: false,
                 kind: Kind::Group(Box::new(group)),
                 count: 1,
                 locants: locants.clone(),
@@ -939,17 +967,18 @@ fn assign_leading(group: &mut Group, locants: &Locants) -> Result<(), NameError>
     if locants.is_empty() {
         return Ok(());
     }
-    let bare_suffix = group
-        .suffix
-        .as_mut()
-        .filter(|s| s.locants.is_empty())
-        .map(|s| &mut s.locants);
-    let target = bare_suffix.or_else(|| {
+    // `2-cyclohexenol` and `2-propenol` number the double bond.
+    let bare_unsaturation = group
+        .unsaturations
+        .iter_mut()
+        .find(|u| u.locants.is_empty())
+        .map(|u| &mut u.locants);
+    let target = bare_unsaturation.or_else(|| {
         group
-            .unsaturations
-            .iter_mut()
-            .find(|u| u.locants.is_empty())
-            .map(|u| &mut u.locants)
+            .suffix
+            .as_mut()
+            .filter(|s| s.locants.is_empty())
+            .map(|s| &mut s.locants)
     });
     match target {
         Some(target) => {
@@ -976,6 +1005,7 @@ impl Group {
             carbons,
             core,
             links: Vec::new(),
+            retained: false,
             unsaturations: Vec::new(),
             suffix: None,
             attach,

@@ -151,6 +151,10 @@ fn names_read_to_the_expected_structure() {
             "CS(=O)(=O)c1ccc(C(O)=O)cc1",
         ),
         ("urea", "NC(N)=O"),
+        ("propenal", "C=CC=O"),
+        ("2-cyclohexenol", "OC1C=CCCC1"),
+        ("2-cyclohexen-1-ol", "OC1C=CCCC1"),
+        ("bromochlorofluoromethane", "FC(Cl)Br"),
         ("butane-1,2,3,4-tetrol", "OCC(O)C(O)CO"),
         ("benzene-1,2,4,5-tetraol", "Oc1cc(O)c(O)cc1O"),
         ("methylurea", "CNC(N)=O"),
@@ -404,5 +408,32 @@ fn rarer_refusals_and_limits() {
         let error = parse_name(&name).err().unwrap_or_else(|| panic!("{name}"));
         assert_eq!(error.kind, kind, "{name}: {error}");
         assert!(!error.to_string().is_empty());
+    }
+}
+
+/// Spellings that are used for more than one compound.
+#[test]
+fn names_with_two_readings_are_refused() {
+    for name in [
+        "2,2-dimethylaminopropanoic acid",
+        "3-amino-2-aminomethyl-2-methylpropanoic acid",
+        "aminomethylmethanol",
+        "O-phenylphenol",
+        "dimethylacetamide",
+        "(2-chloroethyl)formamide",
+        "ethyl-2,6-dibromoaniline",
+        "cyclohexenol",
+        "1-(fluoromethyl)cyclopropylmethanol",
+        "N-(1-cyanoisopropyl)benzamide",
+        "(hydroxymethyl)aminomethane",
+        "4-(phenylmethoxymethyl)benzoic acid",
+        "butenal",
+        "2-benzoyl-phenylacetic acid",
+        "1-hydroxy-cyclohexyl-phenylmethane",
+        "3-phenyl propionate",
+    ] {
+        if let Ok(mol) = parse_name(name) {
+            panic!("{name} read as {}", canonical_smiles(&mol));
+        }
     }
 }
