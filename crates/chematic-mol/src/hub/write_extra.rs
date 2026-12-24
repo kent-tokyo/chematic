@@ -101,8 +101,8 @@ fn dalton(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
 fn references(p: &[[f64; 3]], near: &[Vec<usize>], i: usize) -> Vec<usize> {
     let d = |a: usize, b: usize| (0..3).map(|k| (p[a][k] - p[b][k]).powi(2)).sum::<f64>();
     let sine = |a: usize, b: usize, c: usize| {
-        let u: Vec<f64> = (0..3).map(|k| p[a][k] - p[b][k]).collect();
-        let v: Vec<f64> = (0..3).map(|k| p[c][k] - p[b][k]).collect();
+        let u: [f64; 3] = std::array::from_fn(|k| p[a][k] - p[b][k]);
+        let v: [f64; 3] = std::array::from_fn(|k| p[c][k] - p[b][k]);
         let cross = [
             u[1] * v[2] - u[2] * v[1],
             u[2] * v[0] - u[0] * v[2],
@@ -114,19 +114,31 @@ fn references(p: &[[f64; 3]], near: &[Vec<usize>], i: usize) -> Vec<usize> {
     let mut refs: Vec<usize> = Vec::with_capacity(3);
     while refs.len() < i.min(3) {
         let anchor = refs.last().copied().unwrap_or(i);
-        let mut candidates: Vec<usize> = (0..i).filter(|c| !refs.contains(c)).collect();
-        candidates.sort_by(|&a, &b| {
-            let bonded = |c: usize| !near[anchor].contains(&c);
-            (bonded(a), d(anchor, a))
-                .partial_cmp(&(bonded(b), d(anchor, b)))
-                .unwrap_or(std::cmp::Ordering::Equal)
-        });
-        let pick = candidates.iter().copied().find(|&c| match refs.len() {
-            0 => true,
-            1 => sine(i, refs[0], c) > 0.05,
-            _ => sine(refs[0], refs[1], c) > 0.05,
-        });
-        refs.push(pick.unwrap_or(candidates[0]));
+        // One pass instead of a sort: the first candidate in (bonded,
+        // distance, index) order that keeps the frame well defined, or the
+        // first of all when none does.
+        let key = |c: usize| (!near[anchor].contains(&c), d(anchor, c));
+        let before =
+            |a: (bool, f64), b: (bool, f64)| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).is_lt();
+        let mut first: Option<(usize, (bool, f64))> = None;
+        let mut usable: Option<(usize, (bool, f64))> = None;
+        for c in (0..i).filter(|c| !refs.contains(c)) {
+            let k = key(c);
+            if first.is_none_or(|(_, best)| before(k, best)) {
+                first = Some((c, k));
+            }
+            if usable.is_none_or(|(_, best)| before(k, best))
+                && match refs.len() {
+                    0 => true,
+                    1 => sine(i, refs[0], c) > 0.05,
+                    _ => sine(refs[0], refs[1], c) > 0.05,
+                }
+            {
+                usable = Some((c, k));
+            }
+        }
+        // `first` is set: fewer than `i` atoms are referenced already.
+        refs.extend(usable.or(first).map(|(c, _)| c));
     }
     refs
 }
@@ -374,4 +386,60 @@ fn fasta(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
         return Err("the structure is not a peptide or nucleic-acid chain".into());
     }
     Ok(w.text)
+}
+
+#[cfg(test)]
+mod reference_tests {
+    use super::references;
+
+    /// The one-pass search picks what sorting all earlier atoms by
+    /// (not bonded, distance) and taking the first usable one picked,
+    /// including when every candidate is collinear.
+    #[test]
+    fn references_match_a_full_sort() {
+        // Grid points give many equal distances and collinear triples; the
+        // first six lie on one line.
+        let p: Vec<[f64; 3]> = (0..40)
+            .map(|i: usize| {
+                if i < 6 {
+                    [i as f64, 0.0, 0.0]
+                } else {
+                    [(i * 7 % 5) as f64, (i * 11 % 3) as f64, (i * 13 % 4) as f64]
+                }
+            })
+            .collect();
+        let near: Vec<Vec<usize>> = (0..p.len())
+            .map(|i| (0..p.len()).filter(|j| i.abs_diff(*j) % 9 == 1).collect())
+            .collect();
+        let sub = |a: usize, b: usize| [0, 1, 2].map(|k| p[a][k] - p[b][k]);
+        let norm = |v: [f64; 3]| v.iter().map(|x| x * x).sum::<f64>().sqrt();
+        let sine = |a: usize, b: usize, c: usize| {
+            let (u, v) = (sub(a, b), sub(c, b));
+            let cross = [
+                u[1] * v[2] - u[2] * v[1],
+                u[2] * v[0] - u[0] * v[2],
+                u[0] * v[1] - u[1] * v[0],
+            ];
+            norm(cross) / (norm(u) * norm(v)).max(1e-12)
+        };
+        for i in 0..p.len() {
+            let mut expected: Vec<usize> = Vec::new();
+            while expected.len() < i.min(3) {
+                let anchor = expected.last().copied().unwrap_or(i);
+                let mut sorted: Vec<usize> = (0..i).filter(|c| !expected.contains(c)).collect();
+                sorted.sort_by(|&a, &b| {
+                    (!near[anchor].contains(&a))
+                        .cmp(&!near[anchor].contains(&b))
+                        .then(norm(sub(anchor, a)).total_cmp(&norm(sub(anchor, b))))
+                });
+                let usable = sorted.iter().copied().find(|&c| match expected.len() {
+                    0 => true,
+                    1 => sine(i, expected[0], c) > 0.05,
+                    _ => sine(expected[0], expected[1], c) > 0.05,
+                });
+                expected.push(usable.unwrap_or(sorted[0]));
+            }
+            assert_eq!(references(&p, &near, i), expected, "atom {i}");
+        }
+    }
 }

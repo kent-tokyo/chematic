@@ -4,6 +4,7 @@
 //! ball-and-stick POV-Ray scene (`pov`). The binary formats are base64 in
 //! the text API.
 
+use std::collections::HashMap;
 use std::f64::consts::PI;
 use std::fmt::Write as _;
 
@@ -58,8 +59,38 @@ fn dist(a: [f64; 3], b: [f64; 3]) -> f64 {
 /// the output is reproducible), keeping the points no other atom buries.
 fn pointcloud(s: &HubStructure) -> Result<String, String> {
     let atoms = spheres(s)?;
+    // A point on atom `i` can only be buried by an atom whose sphere overlaps
+    // the sphere of `i`: find those once, through cells as wide as the widest
+    // overlap.
+    const MARGIN: f64 = 1e-6;
+    let cell = 2.0 * atoms.iter().map(|&(_, r)| r).fold(1.0, f64::max) + MARGIN;
+    let key = |p: [f64; 3]| p.map(|x| (x / cell).floor() as i64);
+    let mut grid: HashMap<[i64; 3], Vec<usize>> = HashMap::new();
+    for (i, &(c, _)) in atoms.iter().enumerate() {
+        grid.entry(key(c)).or_default().push(i);
+    }
+    let mut near: Vec<([f64; 3], f64)> = Vec::new();
     let mut out = String::new();
     for (i, &(c, r)) in atoms.iter().enumerate() {
+        let home = key(c);
+        near.clear();
+        for dx in -1..=1 {
+            for dy in -1..=1 {
+                for dz in -1..=1 {
+                    let at = [
+                        home[0].saturating_add(dx),
+                        home[1].saturating_add(dy),
+                        home[2].saturating_add(dz),
+                    ];
+                    for &j in grid.get(&at).into_iter().flatten() {
+                        let (cj, rj) = atoms[j];
+                        if j != i && dist(c, cj) < r + rj + MARGIN {
+                            near.push((cj, rj));
+                        }
+                    }
+                }
+            }
+        }
         let n = (4.0 * PI * r * r).round().max(1.0) as usize;
         let golden = PI * (3.0 - 5f64.sqrt());
         for k in 0..n {
@@ -71,10 +102,7 @@ fn pointcloud(s: &HubStructure) -> Result<String, String> {
                 c[1] + r * ring * phi.sin(),
                 c[2] + r * z,
             ];
-            let buried = atoms
-                .iter()
-                .enumerate()
-                .any(|(j, &(cj, rj))| j != i && dist(p, cj) < rj);
+            let buried = near.iter().any(|&(cj, rj)| dist(p, cj) < rj);
             if !buried {
                 let _ = writeln!(out, "{}\t{}\t{}", g6(p[0]), g6(p[1]), g6(p[2]));
             }

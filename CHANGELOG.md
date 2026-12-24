@@ -12,6 +12,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Reading a 3D MOL/SDF record with explicit hydrogens does less work, with
   the same result.
+- Writing Z-matrix formats (`fh`, `gzmat`, `mopin`), `pointcloud` and
+  charge-reading input decks is faster for large structures, with the same
+  output.
+
+### Fixed
+
+- `enumerate_stereoisomers` treats a methyl group written with explicit
+  hydrogens like an implicit one. Molecules with explicit hydrogens could
+  return no isomers because methyl carbons counted against the limit of six
+  centers.
 
 ## [1.3.14] - 2026-12-24
 

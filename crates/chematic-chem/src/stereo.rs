@@ -177,7 +177,20 @@ pub fn enumerate_stereoisomers(mol: &Molecule) -> Vec<Molecule> {
 // make two chemically identical terminal substituents stereogenic.
 fn terminal_ligand(mol: &Molecule, idx: AtomIdx) -> Option<(u8, Option<u16>, i8, bool, u8)> {
     let a = mol.atom(idx);
-    if a.wildcard || mol.degree(idx) != 1 || a.chirality != Chirality::None {
+    if a.wildcard || a.chirality != Chirality::None {
+        return None;
+    }
+    // Hydrogens written as atoms count like implicit ones, so that `C([H])([H])[H]`
+    // is the same ligand as a methyl group.
+    let plain_hydrogen = |n: AtomIdx| {
+        let h = mol.atom(n);
+        h.element.atomic_number() == 1 && h.isotope.is_none() && h.charge == 0 && mol.degree(n) == 1
+    };
+    let hydrogens = mol
+        .neighbors(idx)
+        .filter(|&(n, _)| plain_hydrogen(n))
+        .count();
+    if mol.degree(idx) - hydrogens != 1 {
         return None;
     }
     Some((
@@ -185,7 +198,7 @@ fn terminal_ligand(mol: &Molecule, idx: AtomIdx) -> Option<(u8, Option<u16>, i8,
         a.isotope,
         a.charge,
         a.aromatic,
-        chematic_core::implicit_hcount(mol, idx),
+        chematic_core::implicit_hcount(mol, idx) + hydrogens as u8,
     ))
 }
 

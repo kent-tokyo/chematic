@@ -182,3 +182,16 @@ fn new_assignments_invalidate_derived_cip_annotations_but_copies_keep_them() {
         Some(chematic_core::CipCode::S)
     );
 }
+
+/// `[H]` atoms written out must not turn methyl groups into stereocenter
+/// candidates: seven of them used to exceed the six-center limit.
+#[test]
+fn explicit_hydrogen_methyls_do_not_consume_the_budget() {
+    for s in ["CC(C)CC(O)CC(C)C", "CC(C)C(C(C)C)(N)C(F)(C(C)C)Cl"] {
+        let implicit = parse(s).unwrap();
+        let explicit = add_hydrogens(&implicit);
+        let n = enumerate_stereoisomers(&implicit).len();
+        assert!(n > 0, "{s}");
+        assert_eq!(enumerate_stereoisomers(&explicit).len(), n, "{s}");
+    }
+}
