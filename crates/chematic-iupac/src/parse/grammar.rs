@@ -64,6 +64,8 @@ pub(super) enum Simple {
     Oxo,
     Nitro,
     Cyano,
+    /// `silyl`: what precedes it is on a silicon.
+    Silyl,
 }
 
 const SIMPLE: &[(&str, Simple)] = &[
@@ -76,6 +78,7 @@ const SIMPLE: &[(&str, Simple)] = &[
     ("oxo", Simple::Oxo),
     ("nitro", Simple::Nitro),
     ("cyano", Simple::Cyano),
+    ("silyl", Simple::Silyl),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -265,6 +268,8 @@ pub(super) enum Core {
     Benzene,
     /// The nitrogen of a substituted `amino`.
     Nitrogen,
+    /// The silicon of a `silyl`.
+    Silicon,
     /// `N-C(=O)-N`; the nitrogens are locants 1 and 3.
     Urea,
     /// A ring system whose double bonds are placed last.
@@ -453,6 +458,24 @@ impl<'a> Parser<'a> {
             .map(|(_, close)| close)
     }
 
+    /// The substituent words that make up an amine or a phosphine.
+    pub(super) fn substituents(mut self) -> Result<Vec<Prefix>, NameError> {
+        let mut prefixes = Vec::new();
+        while self.pos < self.text.len() {
+            if !prefixes.is_empty() {
+                self.eat("-");
+            }
+            let Part::Prefix(prefix) = self.part(0, true)? else {
+                return Err(self.unsupported());
+            };
+            prefixes.push(*prefix);
+            if prefixes.len() > MAX_NUMBER {
+                return Err(self.error(NameErrorKind::TooLarge, 0));
+            }
+        }
+        Ok(prefixes)
+    }
+
     /// Prefixes followed by a parent. Inside parentheses or as a substituent
     /// (`substituent`), the parent ends in `yl`.
     fn group(&mut self, depth: usize, substituent: bool) -> Result<Group, NameError> {
@@ -515,6 +538,15 @@ impl<'a> Parser<'a> {
             .is_some_and(|t| t.starts_with(['(', '[', '{']) && t.ends_with([')', ']', '}']));
         let mut group = match last.kind {
             Kind::Group(group) if last.count == 1 && !enclosed => *group,
+            // `trimethylsilyl`
+            Kind::Simple(Simple::Silyl) if last.count == 1 && !prefixes.is_empty() => {
+                if !last.locants.is_empty() {
+                    return Err(refuse());
+                }
+                let mut group = Group::plain(0, Core::Silicon, 1, start..self.pos);
+                group.prefixes = prefixes;
+                return Ok(group);
+            }
             // `(dimethylamino)`: what precedes is on the nitrogen.
             Kind::Simple(Simple::Amino) if last.count == 1 && !prefixes.is_empty() => {
                 if !last.locants.is_empty() {

@@ -492,3 +492,42 @@ fn named_ring_systems_read_with_locants_and_indicated_hydrogen() {
         assert_eq!(normalized(&mol), normalized(&expected), "{name}");
     }
 }
+
+#[test]
+fn functional_class_names() {
+    for (name, smiles) in [
+        ("benzyl bromide", "BrCc1ccccc1"),
+        ("4-methylbenzenesulfonyl chloride", "Cc1ccc(S(=O)(=O)Cl)cc1"),
+        ("acetic anhydride", "CC(=O)OC(C)=O"),
+        ("dimethyl sulfoxide", "CS(C)=O"),
+        ("diphenyl sulfone", "O=S(=O)(c1ccccc1)c1ccccc1"),
+        ("methyl ethyl ketone", "CCC(C)=O"),
+        ("triethylamine", "CCN(CC)CC"),
+        ("N,N-diisopropylethylamine", "CCN(C(C)C)C(C)C"),
+        ("triphenylphosphine", "c1ccc(P(c2ccccc2)c2ccccc2)cc1"),
+        ("trimethylsilyl chloride", "C[Si](C)(C)Cl"),
+        ("phenylboronic acid", "OB(O)c1ccccc1"),
+        ("di-tert-butyl dicarbonate", "CC(C)(C)OC(=O)OC(=O)OC(C)(C)C"),
+        ("tert-butyl carbamate", "CC(C)(C)OC(N)=O"),
+        ("diethyl malonate", "CCOC(=O)CC(=O)OCC"),
+        ("methyl methacrylate", "C=C(C)C(=O)OC"),
+        ("ethyl chloroformate", "CCOC(=O)Cl"),
+        ("sodium hydroxide", "[Na+].[OH-]"),
+        ("benzyl alcohol", "OCc1ccccc1"),
+    ] {
+        let mol = parse_name(name).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let expected = chematic_smiles::parse(smiles).unwrap();
+        assert_eq!(
+            canonical_smiles(&mol),
+            canonical_smiles(&expected),
+            "{name}"
+        );
+    }
+    for name in [
+        "dimethylethylamine",
+        "ethylmethylamine",
+        "acetic propionic anhydride",
+    ] {
+        assert!(parse_name(name).is_err(), "{name}");
+    }
+}

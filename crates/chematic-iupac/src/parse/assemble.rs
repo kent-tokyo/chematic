@@ -60,6 +60,7 @@ fn skeleton(graph: &mut Graph, group: &Group) -> Result<Vec<usize>, NameError> {
     let span = &group.span;
     match group.core {
         Core::Nitrogen => Ok(vec![graph.atom(N, 0, span)?]),
+        Core::Silicon => Ok(vec![graph.atom(14, 0, span)?]),
         Core::Urea => {
             let n1 = graph.atom(N, 0, span)?;
             let c = graph.atom(C, 0, span)?;
@@ -517,7 +518,7 @@ fn add_prefixes(
         // `aminomethyl...`, `phenylmethoxy...` may be one substituent, and
         // `dimethylacetamide` may mean the nitrogen.
         let compound = matches!(prefix.kind, Kind::Group(_) | Kind::Simple(Simple::Amino));
-        if (prefix.glued && (compound || atoms.len() > 1))
+        if (prefix.glued && (compound || atoms.len() > 1) && group.core != Core::Silicon)
             || (matches!(prefix.kind, Kind::Group(_))
                 && group.suffix.is_some()
                 && !nitrogens.is_empty())
@@ -545,6 +546,10 @@ fn add_prefix(graph: &mut Graph, carbon: usize, prefix: &Prefix) -> Result<(), N
             graph.bond(carbon, root, 1, span)
         }
         Kind::Simple(simple) => match simple {
+            Simple::Silyl => Err(NameError {
+                kind: NameErrorKind::Unsupported,
+                span: span.clone(),
+            }),
             Simple::Fluoro => attach_atom(graph, carbon, 9, 1, span),
             Simple::Chloro => attach_atom(graph, carbon, 17, 1, span),
             Simple::Bromo => attach_atom(graph, carbon, 35, 1, span),
