@@ -7,7 +7,6 @@
 
 #[allow(unused_imports)]
 use crate::fmath::DetMath;
-use std::collections::HashSet;
 
 use chematic_core::{AtomIdx, BondOrder, Molecule};
 use chematic_ff::{
