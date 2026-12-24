@@ -132,32 +132,6 @@ impl BondEntry {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::molecule::AtomIdx;
-
-    #[test]
-    fn test_bond_order_values() {
-        assert_eq!(BondOrder::Single.order_value(), Some(1.0));
-        assert_eq!(BondOrder::Double.order_value(), Some(2.0));
-        assert_eq!(BondOrder::Triple.order_value(), Some(3.0));
-        assert_eq!(BondOrder::Aromatic.order_value(), None);
-    }
-
-    #[test]
-    fn test_bond_other() {
-        let b = BondEntry {
-            atom1: AtomIdx(0),
-            atom2: AtomIdx(1),
-            order: BondOrder::Single,
-        };
-        assert_eq!(b.other(AtomIdx(0)), Some(AtomIdx(1)));
-        assert_eq!(b.other(AtomIdx(1)), Some(AtomIdx(0)));
-        assert_eq!(b.other(AtomIdx(2)), None);
-    }
-}
-
 /// Axial (atropisomer) configuration of a single bond between two
 /// stereogenic sp2 ends, as RDKit's `STEREOATROPCW`/`STEREOATROPCCW`.
 ///
@@ -183,5 +157,31 @@ impl Atropisomer {
             references,
             clockwise: !self.clockwise,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::molecule::AtomIdx;
+
+    #[test]
+    fn test_bond_order_values() {
+        assert_eq!(BondOrder::Single.order_value(), Some(1.0));
+        assert_eq!(BondOrder::Double.order_value(), Some(2.0));
+        assert_eq!(BondOrder::Triple.order_value(), Some(3.0));
+        assert_eq!(BondOrder::Aromatic.order_value(), None);
+    }
+
+    #[test]
+    fn test_bond_other() {
+        let b = BondEntry {
+            atom1: AtomIdx(0),
+            atom2: AtomIdx(1),
+            order: BondOrder::Single,
+        };
+        assert_eq!(b.other(AtomIdx(0)), Some(AtomIdx(1)));
+        assert_eq!(b.other(AtomIdx(1)), Some(AtomIdx(0)));
+        assert_eq!(b.other(AtomIdx(2)), None);
     }
 }
