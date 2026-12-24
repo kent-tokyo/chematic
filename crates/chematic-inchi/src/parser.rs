@@ -110,6 +110,7 @@ pub fn parse_inchi_with_limits(
     let restored = restore_components(&mut skeletons, protons)?;
     let (mut mol, atom_idx_map, offsets) = build_molecule(&components, &skeletons, &restored)?;
     mol = apply_isotope_layer(mol, &layers, &atom_idx_map, &offsets)?;
+    mol = add_stereo_hydrogens(mol, &layers, &atom_idx_map, &offsets)?;
     apply_stereo_layers(&mut mol, &layers, &atom_idx_map, &offsets)?;
     Ok(mol)
 }
@@ -183,7 +184,20 @@ fn build_skeletons(
             bonds: parse_connectivity(&connections[k], count)?,
             mobile,
             charge: parse_component_charge(&charges[k])?,
+            stereo_doubles: Vec::new(),
+            fixed_onium: Vec::new(),
         });
+    }
+    let stereo = layers.pieces(layers.stereo_is_isotopic(), 'b')?;
+    for (sk, piece) in skeletons.iter_mut().zip(&stereo) {
+        for (a, b) in parse_ez_stereo_layer(piece)?.into_keys() {
+            // InChI numbers from 1; the layer lists the lower atom first.
+            let key = (a.wrapping_sub(1), b.wrapping_sub(1));
+            if let Some(bond) = sk.bonds.iter().position(|&bond| bond == key) {
+                sk.stereo_doubles.push(bond);
+            }
+        }
+        sk.stereo_doubles.sort_unstable();
     }
     Ok(skeletons)
 }
@@ -251,6 +265,62 @@ fn apply_isotope_layer(
         return Ok(mol);
     }
     apply_isotopes(mol, atom_idx_map, &isotopes, mobile_isotopic_h)
+}
+
+/// Write out the hydrogen that a double-bond parity refers to: an end of a
+/// `/b` bond with no other neighbour (`[H]/N=C/C`).
+fn add_stereo_hydrogens(
+    mol: Molecule,
+    layers: &Layers<'_>,
+    atom_idx_map: &HashMap<usize, AtomIdx>,
+    offsets: &[usize],
+) -> Result<Molecule, InchiParseError> {
+    let mut ends: Vec<AtomIdx> = Vec::new();
+    for (k, piece) in layers
+        .pieces(layers.stereo_is_isotopic(), 'b')?
+        .iter()
+        .enumerate()
+    {
+        for (a, b) in parse_ez_stereo_layer(piece)?.into_keys() {
+            let (Some(&a), Some(&b)) = (
+                atom_idx_map.get(&(offsets[k] + a)),
+                atom_idx_map.get(&(offsets[k] + b)),
+            ) else {
+                continue;
+            };
+            if !matches!(mol.bond_between(a, b), Some((_, x)) if x.order == BondOrder::Double) {
+                continue;
+            }
+            for end in [a, b] {
+                if mol.neighbors(end).count() == 1 && mol.atom(end).hydrogen_count.unwrap_or(0) > 0
+                {
+                    ends.push(end);
+                }
+            }
+        }
+    }
+    if ends.is_empty() {
+        return Ok(mol);
+    }
+    ends.sort_unstable_by_key(|a| a.0);
+    ends.dedup();
+    let mut atoms: Vec<Atom> = mol.atoms().map(|(_, atom)| atom.clone()).collect();
+    for &end in &ends {
+        let atom = &mut atoms[end.0 as usize];
+        atom.hydrogen_count = atom.hydrogen_count.map(|h| h - 1);
+    }
+    let mut builder = MoleculeBuilder::new();
+    for atom in atoms {
+        builder.add_atom(atom);
+    }
+    for (_, bond) in mol.bonds() {
+        builder.add_bond(bond.atom1, bond.atom2, bond.order).ok();
+    }
+    for end in ends {
+        let h = builder.add_atom(Atom::new(Element::H));
+        builder.add_bond(end, h, BondOrder::Single).ok();
+    }
+    Ok(builder.build())
 }
 
 /// Double-bond (/b) and tetrahedral (/t, /m) stereo layers.
@@ -690,6 +760,26 @@ fn add_proton(skeletons: &mut [Skeleton]) -> bool {
     // the two amino N, the charge on the ring N), not a new group over every
     // heteroatom. Of several such components, the least charged one takes
     // it (two phenazinium dyes under `/p+2` get one proton each).
+    // A proton for a component the `/q` layer makes an anion: the ammonium
+    // end of a zwitterion, whose other end keeps the negative charge.
+    for sk in skeletons.iter_mut().filter(|sk| sk.charge < 0) {
+        let mut degree = sk.hydrogens.clone();
+        for &(a, b) in &sk.bonds {
+            degree[a] += 1;
+            degree[b] += 1;
+        }
+        let site = (0..sk.atomic_numbers.len()).find(|&a| {
+            sk.atomic_numbers[a] == 7
+                && degree[a] == 3
+                && !sk.mobile.iter().any(|g| g.atoms.contains(&a))
+        });
+        if let Some(a) = site {
+            sk.hydrogens[a] += 1;
+            sk.fixed_onium.push(a);
+            sk.charge += 1;
+            return true;
+        }
+    }
     let joinable = |sk: &Skeleton| {
         crate::restore::has_ring_onium_site(sk).then(|| {
             sk.mobile
@@ -1238,6 +1328,8 @@ mod tests {
             bonds,
             mobile: Vec::new(),
             charge: 0,
+            stereo_doubles: Vec::new(),
+            fixed_onium: Vec::new(),
         };
         // Phenol-like O-H loses its proton before an N-H does.
         let mut comps = vec![sk(vec![6, 7, 8], vec![2, 2, 1], vec![(0, 1), (0, 2)])];

@@ -375,12 +375,6 @@
       "declared_order": "ionic"
     },
     {
-      "id": "unsupported_9",
-      "group": "refusal",
-      "input": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<CDXML>\n<page id=\"10\">\n<fragment id=\"20\">\n<n id=\"1\" Element=\"6\" Isotope=\"13\" Charge=\"0\" NumHydrogens=\"3\" p=\"0.0 0.0\"/>\n<n id=\"2\" Element=\"8\" Isotope=\"18\" Charge=\"0\" NumHydrogens=\"1\" p=\"1.5 0.25\"/>\n<b B=\"1\" E=\"2\" Order=\"hydrogen\"/>\n</fragment>\n</page>\n</CDXML>\n",
-      "declared_order": "hydrogen"
-    },
-    {
       "id": "unsupported_10",
       "group": "refusal",
       "input": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<CDXML>\n<page id=\"10\">\n<fragment id=\"20\">\n<n id=\"1\" Element=\"6\" Isotope=\"13\" Charge=\"0\" NumHydrogens=\"3\" p=\"0.0 0.0\"/>\n<n id=\"2\" Element=\"8\" Isotope=\"18\" Charge=\"0\" NumHydrogens=\"1\" p=\"1.5 0.25\"/>\n<b B=\"1\" E=\"2\" Order=\"threecenter\"/>\n</fragment>\n</page>\n</CDXML>\n",

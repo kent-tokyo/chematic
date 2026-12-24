@@ -182,3 +182,16 @@ fn new_assignments_invalidate_derived_cip_annotations_but_copies_keep_them() {
         Some(chematic_core::CipCode::S)
     );
 }
+
+/// An isopropyl CH whose methyls are written with `[H]` atoms is not a
+/// stereocenter candidate: seven of them used to exceed the six-center limit
+/// and no isomer came back.
+#[test]
+fn explicit_hydrogen_isopropyls_do_not_consume_the_budget() {
+    let s = "CC(C)CN(CC(C)C)CCN(CC(C)C)CCN(CC(C)C)CCN(CC(C)C)CCN(CC(C)C)CC(O)CN(CC(C)C)CC(C)C";
+    let implicit = parse(s).unwrap();
+    let explicit = add_hydrogens(&implicit);
+    let n = enumerate_stereoisomers(&implicit).len();
+    assert!(n > 0);
+    assert_eq!(enumerate_stereoisomers(&explicit).len(), n);
+}

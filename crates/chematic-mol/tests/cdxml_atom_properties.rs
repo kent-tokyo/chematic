@@ -51,7 +51,8 @@ fn node_types_without_atoms_are_refused() {
     for node in [
         "NodeType=\"Nickname\"",
         "NodeType=\"Fragment\"",
-        "NodeType=\"ElementList\" ElementList=\"7 8\"",
+        "NodeType=\"ElementList\"",
+        "NodeType=\"ElementList\" ElementList=\"7 Xx\"",
     ] {
         assert!(smiles(node, "cdxml").is_err(), "{node}");
     }
@@ -79,4 +80,42 @@ fn cdx_input_follows_the_same_rules() {
         smiles("Element=\"8\"", "cdx"),
         smiles("Element=\"8\"", "cdxml")
     );
+}
+
+#[test]
+fn element_lists_and_hydrogen_bonds_survive_binary_cdx() {
+    let o = HubOptions::default();
+    // Every value of the attributes that carry a query atom or a bond order.
+    let values = |text: &str| {
+        let mut found: Vec<String> = ["ElementList=\"", "GenericNickname=\"", "Order=\""]
+            .iter()
+            .flat_map(|key| {
+                text.split(key)
+                    .skip(1)
+                    .filter_map(move |rest| Some(format!("{key}{}", rest.split('"').next()?)))
+            })
+            .collect();
+        found.sort();
+        found
+    };
+    for name in [
+        "element-list.cdxml",
+        "queries/qatom_notlist.cdxml",
+        "queries/qbond_hydrogen.cdxml",
+    ] {
+        let path = format!(
+            "{}/../../validation/rdkit_cdxml/{name}",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let source = std::fs::read_to_string(path).unwrap();
+        let direct = hub_convert(&source, "cdxml", "cdxml", &o).unwrap();
+        let cdx = hub_convert(&source, "cdxml", "cdx", &o).unwrap();
+        let back = hub_convert(&cdx, "cdx", "cdxml", &o).unwrap();
+        assert_eq!(values(&back), values(&direct), "{name}");
+    }
+    // `G` in a single-structure document.
+    let source = document("NodeType=\"GenericNickname\" GenericNickname=\"G\"");
+    let cdx = hub_convert(&source, "cdxml", "cdx", &o).unwrap();
+    let back = hub_convert(&cdx, "cdx", "cdxml", &o).unwrap();
+    assert!(back.contains("GenericNickname=\"G\""), "{back}");
 }

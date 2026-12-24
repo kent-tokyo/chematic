@@ -121,3 +121,42 @@ fn charged_sulfoxides_read_as_rdkit_reads_them() {
         }
     }
 }
+
+#[test]
+fn double_bond_parities_next_to_hydrogens_and_radicals_are_kept() {
+    for smiles in [
+        "[H]/N=C/C",
+        "F/C=N/[H]",
+        "C/C(F)=N/[H]",
+        "[H]/N=N\\[H]",
+        "[H]/N=C1\\CCCO1",
+        "C/C=C(C)\\[CH2]",
+        "F/C=C/[CH]Cl",
+    ] {
+        round_trips(smiles);
+    }
+}
+
+#[test]
+fn charge_and_proton_layers_do_not_cancel_into_a_neutral_molecule() {
+    for smiles in ["[NH3+]CC[O-]", "[NH3+]CCCC[O-]"] {
+        let inchi = standard_inchi(&parse(smiles).unwrap()).unwrap();
+        let read = parse_inchi(&inchi).unwrap();
+        assert_eq!(standard_inchi(&read).unwrap(), inchi, "{smiles}");
+    }
+}
+
+#[test]
+fn noble_gas_halogen_and_high_charge_metal_compounds_are_read() {
+    for smiles in [
+        "F[Xe]F",
+        "I[I-]I",
+        "Cl[I-](Cl)(Cl)Cl",
+        "[Al+3].[Cl-].[Cl-].[Cl-].[Cl-]",
+        "CC(=O)[O-].CC(=O)[O-].CC(=O)[O-].CC(=O)[O-].[Pb+4]",
+    ] {
+        let inchi = standard_inchi(&parse(smiles).unwrap()).unwrap();
+        let read = parse_inchi(&inchi).unwrap_or_else(|e| panic!("{smiles}: {e}"));
+        assert_eq!(standard_inchi(&read).unwrap(), inchi, "{smiles}");
+    }
+}
