@@ -1,6 +1,6 @@
 # chematic roadmap
 
-> Release line: **v1.3.13**. Changes on `main` since then are listed under [Unreleased](CHANGELOG.md#unreleased) and go into the next patch release.
+> Release line: **v1.3.14**. Changes on `main` since then are listed under [Unreleased](CHANGELOG.md#unreleased) and go into the next patch release.
 
 chematic shares one Rust chemistry core across Rust, Python, Node and WASM. The priorities are correctness, explicit limits and reproducible evidence.
 

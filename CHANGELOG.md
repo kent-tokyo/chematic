@@ -8,12 +8,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.14] - 2026-12-24
+
+Reads English systematic names, estimates 1H and 13C NMR shifts, reports 3D
+and MMFF94 failures from Python and WASM, and keeps more stereochemistry,
+hydrogens and bond types through file round trips. Note the entries under
+Changed: some InChIKeys and canonical SMILES differ from 1.3.13, and
+fingerprint snapshots saved by Python 1.3.14 cannot be opened by 1.3.13 or
+earlier.
+
 ### Added
 
 - Python and WASM `embed_smiles_checked`, a MMFF94 optimization report
   (`minimize_mmff94_report`: converged, not converged, unavailable, invalid
   input) and `generate_3d_etkdg_report`, which says when ETKDG fell back to
-  DREIDING. Rust: `minimize_mmff94_report` and `embed_or_dreiding`.
+  DREIDING. Rust: `minimize_mmff94_report`, `embed_or_dreiding` and
+  `embed_smiles_checked_with_rejections`, which counts rejected conformers by
+  reason.
 - `CHFPIDX3`, a smaller fingerprint snapshot encoding
   (`write_compact_snapshot` on both prepared indexes).
 - Offline 1H and 13C NMR shift estimates with an uncertainty per signal:
@@ -35,6 +46,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **Changes InChIKeys and canonical SMILES** of charge-separated sulfoxides
+  (`[S+]([O-])`) written with an atom before the sulfur and one ring-closure
+  digit on it (`CC1COCC[S@+]1[O-]`), or with the sulfur first and no such
+  digit (`[S@+]([O-])(C)CC`). Both now read as RDKit reads them; Open Babel and
+  OpenSMILES give the other configuration for the first form.
+- SMARTS searches with a visit budget (`max_visit_budget`, used by the PAINS
+  and Brenk filters and by the feature fingerprints) try the same candidate
+  atoms as unbounded searches instead of every atom of the molecule. Large
+  molecules are much faster (999 atoms: `pains_passes` 1.2 s to 2 ms on the
+  development host). A search that used to stop with `BudgetExhausted` can now
+  end as `Found` or `NotFound`, and a truncated match list can contain more
+  matches; `Found` and `NotFound` results do not change (#2448).
+- Bond-count MCS searches (the Python, WASM and MCP default) skip ties that
+  cannot win and are faster. Results are unchanged when a search finishes; a
+  search that used to stop at its node or time limit can now finish, or return
+  a different (not smaller) partial match.
+- RDKit-compatible SMILES of molecules written with explicit hydrogens (3D
+  SDF files) takes about 15% fewer instructions; hydrogen removal no longer
+  rebuilds every bond list. Outputs are unchanged.
 - **Python `save_snapshot` writes a new format** (`CHPYIDX4` with `CHFPIDX3`
   fingerprints) that chematic 1.3.13 and earlier cannot open. Files written by
   earlier versions still load. `portable=False` still writes `CHPYIDX1`.
@@ -88,28 +118,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Canonical SMILES gives one spelling for an allene whose mark is meaningless
   because one end has two interchangeable ligands (`FC(F)=[C@]=C(Br)C`); the
   mark is no longer written.
-
-### Changed
-
-- **Changes InChIKeys and canonical SMILES** of charge-separated sulfoxides
-  (`[S+]([O-])`) written with an atom before the sulfur and one ring-closure
-  digit on it (`CC1COCC[S@+]1[O-]`), or with the sulfur first and no such
-  digit (`[S@+]([O-])(C)CC`). Both now read as RDKit reads them; Open Babel and
-  OpenSMILES give the other configuration for the first form.
-- SMARTS searches with a visit budget (`max_visit_budget`, used by the PAINS
-  and Brenk filters and by the feature fingerprints) try the same candidate
-  atoms as unbounded searches instead of every atom of the molecule. Large
-  molecules are much faster (999 atoms: `pains_passes` 1.2 s to 2 ms on the
-  development host). A search that used to stop with `BudgetExhausted` can now
-  end as `Found` or `NotFound`, and a truncated match list can contain more
-  matches; `Found` and `NotFound` results do not change (#2448).
-- Bond-count MCS searches (the Python, WASM and MCP default) skip ties that
-  cannot win and are faster. Results are unchanged when a search finishes; a
-  search that used to stop at its node or time limit can now finish, or return
-  a different (not smaller) partial match.
-- RDKit-compatible SMILES of molecules written with explicit hydrogens (3D
-  SDF files) takes about 15% fewer instructions; hydrogen removal no longer
-  rebuilds every bond list. Outputs are unchanged.
 
 ## [1.3.13] - 2026-12-24
 

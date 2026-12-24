@@ -10,4 +10,4 @@ homepage.workspace = true
 description = "NUBASE2020 ground-state half-life and mass data for chematic"
 
 [dependencies]
-chematic-core = { path = "../chematic-core", version = "1.3.13" }
+chematic-core = { path = "../chematic-core", version = "1.3.14" }
