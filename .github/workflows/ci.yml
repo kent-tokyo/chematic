@@ -812,8 +812,9 @@ jobs:
 
   test-a6-published-macos-cp39:
     name: A6 published wheel (macOS Python 3.9)
-    # Full platform qualification runs on main, manual runs, and release tags.
-    if: ${{ github.event_name != 'pull_request' }}
+    # Manual only: it re-measures a fixed, already published release, so it
+    # says nothing about the current source, and it needs a scarce macOS runner.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
@@ -874,6 +875,11 @@ jobs:
         run: |
           A=a6-artifacts
           compare() {
+            # A lane that did not run (manual-only, or no runner) has no rows.
+            if [ ! -f "$A/$1.jsonl" ] || [ ! -f "$A/$2.jsonl" ]; then
+              echo "Skipping $3: rows not produced in this run" | tee -a "$GITHUB_STEP_SUMMARY"
+              return 0
+            fi
             python scripts/validation/a6_platform_gate.py --report-only --rows "$A/$1.jsonl" --scored "$A/$1.scored.jsonl" \
               --reference-rows "$A/$2.jsonl" --scope "$3" --output "a6-cross/$3.json" | tee -a "$GITHUB_STEP_SUMMARY"
           }

@@ -24,7 +24,15 @@ tagged source, builds and publishes packages, and creates the GitHub Release.
    built from source; InChI, descriptor, search, bridgehead-nitrogen and
    multi-axis CIP probes against RDKit 2026.9.3). Do not tag while a gate
    fails or a known issue is unexplained; link the run in the release PR.
-5. Tag and push the version-matching commit on `main`. An RC tag qualifies
+5. Record the stereo result of the release. Run `isomer-truth-hard.yml` on the
+   release-preparation commit, download its `isomer-truth-hard-candidate`
+   artifact and write the record:
+   `python3 scripts/release/release_stereo_record.py record --version X.Y.Z
+   --items candidate/items.jsonl --sha <commit> --run-url <run>`. Commit
+   `validation/results/release-stereo-vX.Y.Z.json`; the tag's preflight job
+   fails without it, on any flipped or invented configuration, or when fewer
+   items are correct than in the previous record.
+6. Tag and push the version-matching commit on `main`. An RC tag qualifies
    source without publishing registry packages.
 
 ## After tagging
@@ -34,7 +42,9 @@ workflow reuses the successful `main` push runs of CI, Coverage and Security
 for the tagged commit ([`reuse_main_qualification.py`](reuse_main_qualification.py),
 waiting up to two hours for runs still in progress) and runs the full
 qualification itself only when one of them is missing, failed or cancelled; the
-run summary links the reused runs. Verify
+run summary links the reused runs. A main run whose only non-passing jobs never
+got a runner is re-run (up to three times) instead. No registry is published to
+before every wheel and the sdist have been built. Verify
 crates.io checksums and source commit, npm version and integrity, and the
 30 PyPI wheels plus sdist against the build hashes. Check the published wheel
 smoke and chemistry jobs, the GitHub Release and its metadata asset, and the
