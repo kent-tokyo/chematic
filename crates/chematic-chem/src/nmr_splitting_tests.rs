@@ -109,3 +109,63 @@ fn small_couplings_do_not_shape_the_pattern() {
         &[(0, 3, "s"), (2, 1, "d"), (3, 1, "d"), (5, 1, "s")],
     );
 }
+
+/// Kinds of coupling in `smiles`, sorted by name and without repeats.
+fn coupling_codes(smiles: &str) -> Vec<&'static str> {
+    let mol = chematic_smiles::parse(smiles).unwrap();
+    let report = predict_h1_splitting(&mol).unwrap();
+    let mut codes = Vec::new();
+    for coupling in report.signals.iter().flat_map(|s| &s.couplings) {
+        assert_eq!(coupling.kind.j_range(), (coupling.j_min, coupling.j_max));
+        assert!(coupling.j_min < coupling.j_max, "{smiles}: {coupling:?}");
+        codes.push(coupling.kind.code());
+    }
+    codes.sort_unstable();
+    codes.dedup();
+    codes
+}
+
+#[test]
+fn every_coupling_kind_is_found_and_named() {
+    for (smiles, expected) in [
+        ("CCO", &["vicinal"][..]),
+        ("OC1CCCCC1", &["vicinal_ring"]),
+        ("CC=O", &["aldehyde_sp3"]),
+        ("C=CCl", &["alkene_unspecified", "geminal"]),
+        ("C/C=C/Cl", &["alkene_trans", "vicinal_sp2"]),
+        ("C/C=C\\Cl", &["alkene_cis", "vicinal_sp2"]),
+        ("C=CC=O", &["aldehyde_sp2", "alkene_unspecified", "geminal"]),
+        ("C=CC=CCl", &["alkene_unspecified", "diene", "geminal"]),
+        ("Cc1ccccc1", &["meta", "ortho"]),
+        ("c1ccncc1", &["meta", "ortho", "ortho_hetero"]),
+        ("Cc1ccco1", &["aromatic_five"]),
+        // Nothing couples across the triple bond.
+        ("CC#C", &[]),
+    ] {
+        assert_eq!(coupling_codes(smiles), expected, "{smiles}");
+    }
+}
+
+#[test]
+fn terminal_alkene_hydrogens_differ_only_when_the_other_end_does() {
+    for (smiles, expected) in [("C=CCl", true), ("C=C(C)C", false), ("C=C", false)] {
+        let mol = chematic_smiles::parse(smiles).unwrap();
+        let report = predict_h1_splitting(&mol).unwrap();
+        let ch2 = report
+            .signals
+            .iter()
+            .find(|s| s.atoms.contains(&AtomIdx(0)))
+            .unwrap();
+        assert_eq!(ch2.diastereotopic, expected, "{smiles}");
+    }
+    // The hydrogens of formaldehyde are equivalent.
+    let mol = chematic_smiles::parse("C=O").unwrap();
+    assert!(!context_of(&mol).diastereotopic(0));
+}
+
+#[test]
+fn patterns_beyond_the_named_ones_are_multiplets() {
+    // Nine equivalent partners, and six together with an aldehyde hydrogen.
+    check("CC(C)C", &[(0, 9, "d"), (1, 1, "m")]);
+    check("CC(C)C=O", &[(0, 6, "d"), (1, 1, "m"), (3, 1, "d")]);
+}
