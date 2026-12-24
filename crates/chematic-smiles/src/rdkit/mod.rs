@@ -1456,19 +1456,6 @@ pub fn rdkit_model_correct_view(mol: &Molecule, view: &Molecule) -> Option<Molec
     Some(out)
 }
 
-fn rdkit_mol_from_smiles(mol: &Molecule) -> Result<(mol::Mol, Vec<u32>), RdkitSmilesError> {
-    let mut m = parse::from_chematic(mol)?;
-    let kept = if has_added_hydrogens(mol) {
-        sanitize::sanitize_keeping_hs(&mut m)?;
-        (0..m.atoms.len()).collect()
-    } else {
-        sanitize::remove_hs(&mut m, true)?
-    };
-    let cip = stereo::legacy_stereo_perception(&mut m, true, true);
-    atropisomer::tag_atropisomers(&mut m, mol, &kept);
-    Ok((m, cip))
-}
-
 #[cfg(test)]
 mod depict_tests;
 #[cfg(test)]
@@ -1490,6 +1477,9 @@ mod depict_contract_tests;
 mod pdb_contract_tests;
 
 mod model_view;
+mod read;
+use read::rdkit_mol_from_smiles;
+pub use read::{ParseRdkitSmilesError, parse_rdkit_smiles};
 #[cfg(test)]
 mod model_view_contract_tests;
 #[cfg(test)]
