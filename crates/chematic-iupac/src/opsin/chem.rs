@@ -182,6 +182,10 @@ pub(crate) struct Molecule {
     pub frags: Vec<Fragment>,
     /// The fragments the manager knows about, in the order they were added.
     pub managed: Vec<FragId>,
+    /// The fragment of each group element.
+    pub group_frags: HashMap<NodeId, FragId>,
+    /// The suffix fragments of each group element.
+    pub suffix_frags: HashMap<NodeId, Vec<FragId>>,
 }
 
 pub(crate) fn is_element_symbol_locant(locant: &str) -> bool {
@@ -204,6 +208,8 @@ impl Molecule {
             bonds: Vec::new(),
             frags: Vec::new(),
             managed: Vec::new(),
+            group_frags: HashMap::new(),
+            suffix_frags: HashMap::new(),
         }
     }
 
@@ -513,7 +519,7 @@ impl Molecule {
         Ok(bond)
     }
 
-    fn add_inter_bond(&mut self, bond: BondId) {
+    pub(crate) fn add_inter_bond(&mut self, bond: BondId) {
         let Bond { from, to, .. } = *self.bond(bond);
         for frag in [self.atom(from).frag, self.atom(to).frag] {
             if let Some(list) = self.frag_mut(frag).inter_bonds.as_mut()

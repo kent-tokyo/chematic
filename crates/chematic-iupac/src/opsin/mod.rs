@@ -11,6 +11,8 @@ pub mod component_generator;
 mod dump;
 mod electronegativity;
 #[allow(dead_code)]
+mod fragment_manager;
+#[allow(dead_code)]
 mod fragment_tools;
 pub mod lexicon;
 pub mod parser;

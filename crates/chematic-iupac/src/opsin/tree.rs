@@ -161,6 +161,20 @@ impl Tree {
         self.children(parent).get(at + 1).copied()
     }
 
+    /// A detached copy of `id` and everything below it.
+    pub fn deep_copy(&mut self, id: NodeId) -> NodeId {
+        let mut node = self.nodes[id.index()].clone();
+        node.parent = None;
+        node.children = Vec::new();
+        let copy = NodeId(self.nodes.len() as u32);
+        self.nodes.push(node);
+        for child in self.children(id).to_vec() {
+            let child = self.deep_copy(child);
+            self.add_child(copy, child);
+        }
+        copy
+    }
+
     pub fn insert_before(&mut self, sibling: NodeId, new: NodeId) {
         if let (Some(parent), Some(at)) = (self.parent(sibling), self.position(sibling)) {
             self.insert_child(parent, at, new);
