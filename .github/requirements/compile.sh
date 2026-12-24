@@ -12,6 +12,8 @@ for in_file in *.in; do
   case "$name" in
     maturin-fpsim2|toolkit-landscape|isomer-truth) python_floor=3.11 ;;   # FPSim2 0.7.5 needs >= 3.11
     docs) python_floor=3.10 ;;             # mkdocstrings 1.0.6 needs >= 3.10
+    # Only used on Python >= 3.11; a lower floor keeps old, vulnerable Pillow.
+    *rdkit*|maturin-cosmolkit|cffconvert) python_floor=3.11 ;;
     *) python_floor=3.9 ;;
   esac
   uv pip compile --quiet --universal --generate-hashes \

@@ -1,0 +1,26 @@
+cml
+<?xml version="1.0" encoding="UTF-8"?>
+<molecule xmlns="http://www.xml-cml.org/schema">
+  <atomArray>
+    <atom id="a1" elementType="C" hydrogenCount="3"/>
+    <atom id="a2" elementType="C" hydrogenCount="1"/>
+    <atom id="a3" elementType="C" hydrogenCount="1"/>
+    <atom id="a4" elementType="C" hydrogenCount="0"/>
+    <atom id="a5" elementType="O" hydrogenCount="0"/>
+    <atom id="a6" elementType="O" formalCharge="-1" hydrogenCount="0"/>
+    <atom id="a7" elementType="Na" formalCharge="1" hydrogenCount="0"/>
+  </atomArray>
+  <bondArray>
+    <bond atomRefs2="a1 a2" order="1">
+      <bondStereo>W</bondStereo>
+    </bond>
+    <bond atomRefs2="a2 a3" order="2">
+      <bondStereo atomRefs4="a1 a2 a3 a4">T</bondStereo>
+    </bond>
+    <bond atomRefs2="a3 a4" order="1">
+      <bondStereo>W</bondStereo>
+    </bond>
+    <bond atomRefs2="a4 a5" order="2"/>
+    <bond atomRefs2="a4 a6" order="1"/>
+  </bondArray>
+</molecule>

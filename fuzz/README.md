@@ -9,7 +9,12 @@ cargo +nightly fuzz run smiles
 cargo +nightly fuzz run xyz
 cargo +nightly fuzz run moljson
 cargo +nightly fuzz run formats
+cargo +nightly fuzz run hub
 ```
+
+The `hub` target reads an input format ID from the first line and passes the
+rest to the conversion hub. `.github/workflows/fuzz.yml` runs every target
+weekly.
 
 For a bounded campaign, use a fixed run count and minimize each corpus after
 the run:
