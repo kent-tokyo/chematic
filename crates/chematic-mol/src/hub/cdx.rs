@@ -139,8 +139,8 @@ fn element_list(data: &[u8]) -> Option<String> {
     let count = i16::from_le_bytes([*data.first()?, *data.get(1)?]);
     let numbers = data.get(2..2 + 2 * usize::from(count.unsigned_abs()))?;
     let mut out = String::from(if count < 0 { "NOT" } else { "" });
-    for pair in numbers.chunks_exact(2) {
-        let _ = write!(out, " {}", u16::from_le_bytes([pair[0], pair[1]]));
+    for &pair in numbers.as_chunks::<2>().0 {
+        let _ = write!(out, " {}", u16::from_le_bytes(pair));
     }
     Some(out.trim_start().to_string())
 }
