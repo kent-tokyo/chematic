@@ -10,10 +10,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- `minimize_uff` and the DREIDING bridge differentiate only an atom's own
-  terms, so large molecules minimize far faster (198 atoms: 128 s to 0.2 s)
-  (#2478). Results can differ from 1.3.14 on molecules whose minimization is
-  sensitive to rounding.
 - The pure-Rust `parse_inchi` reads more InChIs back into a structure that
   writes the same InChI: E/Z next to a hydrogen or a radical (the hydrogen is
   written out, as in `[H]/N=C/C`), `/q` with `/p` zwitterions such as
@@ -93,6 +89,10 @@ earlier.
   the canonical writer decides once per bond whether a wedge is printed, not
   once per written E/Z candidate (8 slowest of 150 long ChEMBL/NCI molecules:
   mean 967 ms to 521 ms on the development host). Outputs are unchanged.
+- `minimize_uff` and the DREIDING bridge differentiate only an atom's own
+  terms, so large molecules minimize far faster (198 atoms: 128 s to 0.2 s)
+  (#2478). Results can differ from 1.3.13 on molecules whose minimization is
+  sensitive to rounding.
 
 ### Fixed
 

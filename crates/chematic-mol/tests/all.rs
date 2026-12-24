@@ -143,6 +143,8 @@ mod editable_records_validate_contract;
 mod edited_record_validation_contract;
 #[path = "error_display_contract.rs"]
 mod error_display_contract;
+#[path = "explicit_hydrogen_3d_speed.rs"]
+mod explicit_hydrogen_3d_speed;
 #[path = "extxyz_output_integrity.rs"]
 mod extxyz_output_integrity;
 #[path = "extxyz_preflight_contract.rs"]
