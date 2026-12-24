@@ -11,4 +11,4 @@ Zenodo record on 2026-12-24). The tables are derived from that data: peaks were
 assigned to atoms by the fit, and only the fitted coefficients and error widths
 are kept.
 
-Measured errors: `validation/results/nmr_shift_model-nmrexp-1.json`.
+Measured errors: `validation/results/nmr_shift_model-nmrexp-2.json`.

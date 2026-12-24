@@ -65,6 +65,7 @@ extra_css:
 nav:
   - Home: index.md
   - When to choose chematic: reference/choosing-chematic.md
+  - Use by other projects: reference/external-evaluations.md
   - Local Compound Explorer: https://kent-tokyo.github.io/chematic/explorer/
   - Getting Started:
     - Installation: getting_started/installation.md

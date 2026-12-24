@@ -143,11 +143,11 @@ each 1H signal, from fixed rules
 
 | | 13C | 1H on carbon |
 |---|---:|---:|
-| Mean error | 4.4 ppm | 0.31 ppm |
-| Median error | 2.8 ppm | 0.18 ppm |
+| Mean error | 4.0 ppm | 0.30 ppm |
+| Median error | 2.6 ppm | 0.17 ppm |
 
 Measured on nmrshiftdb2 spectra the model was not fitted to
-([record](validation/results/nmr_shift_model-nmrexp-1.json)). Stereochemistry
+([record](validation/results/nmr_shift_model-nmrexp-2.json)). Stereochemistry
 and solvent are not modelled, and hydrogens on N, O or S get no value. The
 model was fitted to [NMRexp](https://zenodo.org/records/17296666) (CC BY 4.0).
 
