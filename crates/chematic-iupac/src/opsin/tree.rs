@@ -161,6 +161,120 @@ impl Tree {
         self.children(parent).get(at + 1).copied()
     }
 
+    pub fn insert_before(&mut self, sibling: NodeId, new: NodeId) {
+        if let (Some(parent), Some(at)) = (self.parent(sibling), self.position(sibling)) {
+            self.insert_child(parent, at, new);
+        }
+    }
+
+    /// The deepest first or last element of `id`.
+    fn childless_edge(&self, mut id: NodeId, last: bool) -> NodeId {
+        loop {
+            let children = self.children(id);
+            let next = if last {
+                children.last()
+            } else {
+                children.first()
+            };
+            match next {
+                Some(&c) => id = c,
+                None => return id,
+            }
+        }
+    }
+
+    /// The next token in document order (`OpsinTools.getNext`). With
+    /// `connected`, the search stops at the top of the molecule.
+    pub fn next_token(&self, mut id: NodeId, connected: bool) -> Option<NodeId> {
+        loop {
+            let parent = self.parent(id)?;
+            if connected && self.name(parent) == "molecule" {
+                return None;
+            }
+            match self.next_sibling(id) {
+                Some(next) => return Some(self.childless_edge(next, false)),
+                None => id = parent,
+            }
+        }
+    }
+
+    /// The previous token in document order (`OpsinTools.getPrevious`).
+    pub fn previous_token(&self, mut id: NodeId) -> Option<NodeId> {
+        loop {
+            let parent = self.parent(id)?;
+            if self.name(parent) == "molecule" {
+                return None;
+            }
+            match self.previous_sibling(id) {
+                Some(previous) => return Some(self.childless_edge(previous, true)),
+                None => id = parent,
+            }
+        }
+    }
+
+    /// The first later sibling called `name`.
+    pub fn next_sibling_named(&self, mut id: NodeId, name: &str) -> Option<NodeId> {
+        while let Some(next) = self.next_sibling(id) {
+            if self.name(next) == name {
+                return Some(next);
+            }
+            id = next;
+        }
+        None
+    }
+
+    /// The nearest earlier sibling called `name`.
+    pub fn previous_sibling_named(&self, mut id: NodeId, name: &str) -> Option<NodeId> {
+        while let Some(previous) = self.previous_sibling(id) {
+            if self.name(previous) == name {
+                return Some(previous);
+            }
+            id = previous;
+        }
+        None
+    }
+
+    pub fn next_sibling_ignoring(&self, mut id: NodeId, ignored: &[&str]) -> Option<NodeId> {
+        while let Some(next) = self.next_sibling(id) {
+            if !ignored.contains(&self.name(next)) {
+                return Some(next);
+            }
+            id = next;
+        }
+        None
+    }
+
+    pub fn previous_sibling_ignoring(&self, mut id: NodeId, ignored: &[&str]) -> Option<NodeId> {
+        while let Some(previous) = self.previous_sibling(id) {
+            if !ignored.contains(&self.name(previous)) {
+                return Some(previous);
+            }
+            id = previous;
+        }
+        None
+    }
+
+    /// Every element below `id` with one of `names`, in document order.
+    pub fn descendants_among(&self, id: NodeId, names: &[&str]) -> Vec<NodeId> {
+        let mut found = Vec::new();
+        let mut stack: Vec<NodeId> = self.children(id).iter().rev().copied().collect();
+        while let Some(next) = stack.pop() {
+            if names.contains(&self.name(next)) {
+                found.push(next);
+            }
+            stack.extend(self.children(next).iter().rev());
+        }
+        found
+    }
+
+    /// Add an attribute. OPSIN reads the first of two with one name, so an
+    /// existing one wins.
+    pub fn add_attr(&mut self, id: NodeId, name: &'static str, value: impl Into<String>) {
+        if self.attr(id, name).is_none() {
+            self.set_attr(id, name, value);
+        }
+    }
+
     /// Every element below `id` called `name`, in document order.
     pub fn descendants_named(&self, id: NodeId, name: &str) -> Vec<NodeId> {
         let mut found = Vec::new();

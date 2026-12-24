@@ -7,6 +7,7 @@ mod cas;
 // Parts of the model are used by the builder stages still being ported.
 #[allow(dead_code)]
 mod chem;
+pub mod component_generator;
 mod dump;
 mod electronegativity;
 pub mod lexicon;
