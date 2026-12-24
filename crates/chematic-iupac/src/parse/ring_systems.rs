@@ -322,6 +322,73 @@ impl RingSystem {
             .map(|&(a, b)| (usize::from(a), usize::from(b)))
     }
 
+    /// Whether nitrogens drawn with a double bond could carry the hydrogen
+    /// instead (`3-pyrazolone`), so that the name fits more than one tautomer.
+    fn other_tautomer(
+        &self,
+        paired: &[bool],
+        could_hold: &[bool],
+        bonds: &[(usize, usize)],
+    ) -> bool {
+        let bare: Vec<usize> = (0..paired.len())
+            .filter(|&i| paired[i] && self.elements[i] == N && could_hold[i])
+            .collect();
+        (1..(1usize << bare.len())).any(|subset| {
+            let mut rest = paired.to_vec();
+            for (bit, &i) in bare.iter().enumerate() {
+                rest[i] = subset & (1 << bit) == 0;
+            }
+            matching(&mut rest, bonds).is_some()
+        })
+    }
+
+    /// Aromatic only with every carbon in the ring paired and 4n+2 electrons,
+    /// the unpaired heteroatoms giving two each.
+    fn is_huckel(&self, paired: &[bool], hydrogen: &[usize]) -> bool {
+        let electrons: usize = paired
+            .iter()
+            .enumerate()
+            .map(|(i, &p)| match (p, self.elements[i]) {
+                (true, _) => 1,
+                (false, C) => 0,
+                (false, _) => 2,
+            })
+            .sum();
+        !self.saturated
+            && (0..paired.len()).all(|i| paired[i] || self.elements[i] != C)
+            && electrons % 4 == 2
+            && hydrogen.iter().all(|&i| self.elements[i] == N)
+    }
+
+    /// A fusion atom that took a substituent is not named by these rules.
+    fn fusion_atom_substituted(&self, graph: &Graph, atoms: &[usize]) -> bool {
+        (0..atoms.len()).any(|i| {
+            self.elements[i] == C
+                && self.bonds().filter(|&(a, b)| a == i || b == i).count() == 3
+                && graph.free(atoms[i]) == 0
+        })
+    }
+
+    /// The atoms that still need a double bond.
+    fn open_atoms(
+        &self,
+        graph: &Graph,
+        atoms: &[usize],
+        saturation: &Saturation<'_>,
+        exocyclic: &[bool],
+    ) -> Vec<bool> {
+        (0..atoms.len())
+            .map(|i| {
+                !self.saturated
+                    && !matches!(self.elements[i], O | S)
+                    && !exocyclic[i]
+                    && !saturation.indicated.contains(&i)
+                    && !saturation.hydro.contains(&i)
+                    && graph.free(atoms[i]) > u8::from(saturation.reserved == Some(atoms[i]))
+            })
+            .collect()
+    }
+
     /// Place the double bonds of the ring whose atoms are `atoms` in `graph`.
     /// The ring is written aromatic when the name asks for nothing else.
     pub(super) fn finish(
@@ -342,16 +409,7 @@ impl RingSystem {
             graph.free(atoms[i]).saturating_sub(used)
         };
         let exocyclic: Vec<bool> = atoms.iter().map(|&a| graph.has_double(a)).collect();
-        let mut open: Vec<bool> = (0..n)
-            .map(|i| {
-                !self.saturated
-                    && !matches!(self.elements[i], O | S)
-                    && !exocyclic[i]
-                    && !saturation.indicated.contains(&i)
-                    && !saturation.hydro.contains(&i)
-                    && room(i) > 0
-            })
-            .collect();
+        let mut open = self.open_atoms(graph, atoms, saturation, &exocyclic);
         if saturation.hydro_all > 0 {
             if open.iter().filter(|&&o| o).count() != saturation.hydro_all {
                 return Err(ambiguous());
@@ -377,51 +435,21 @@ impl RingSystem {
             paired[a] = true;
             paired[b] = true;
         }
-        // With an oxo group and no hydrogen placed by the name, refuse when
-        // nitrogens drawn with a double bond could carry hydrogen instead
-        // (`3-pyrazolone`): the name fits more than one tautomer.
+        let could_hold: Vec<bool> = (0..n).map(|i| room(i) > 0).collect();
         if exocyclic.contains(&true)
             && saturation.indicated.is_empty()
             && saturation.hydro.is_empty()
+            && self.other_tautomer(&paired, &could_hold, &bonds)
         {
-            let bare: Vec<usize> = (0..n)
-                .filter(|&i| paired[i] && self.elements[i] == N && room(i) > 0)
-                .collect();
-            for subset in 1..(1usize << bare.len()) {
-                let mut rest = paired.clone();
-                for (bit, &i) in bare.iter().enumerate() {
-                    rest[i] = subset & (1 << bit) == 0;
-                }
-                if matching(&mut rest, &bonds).is_some() {
-                    return Err(ambiguous());
-                }
-            }
-        }
-        // A fusion atom that took a substituent is not named by these rules.
-        let substituted_fusion = (0..n).any(|i| {
-            self.elements[i] == C
-                && self.bonds().filter(|&(a, b)| a == i || b == i).count() == 3
-                && graph.free(atoms[i]) == 0
-        });
-        if substituted_fusion {
             return Err(ambiguous());
         }
-        // Aromatic only with every carbon in the ring paired and 4n+2
-        // electrons, the unpaired heteroatoms giving two each.
-        let electrons: usize = (0..n)
-            .map(|i| match (paired[i], self.elements[i]) {
-                (true, _) => 1,
-                (false, C) => 0,
-                (false, _) => 2,
-            })
-            .sum();
-        let aromatic = !self.saturated
-            && saturation.hydro.is_empty()
+        if self.fusion_atom_substituted(graph, atoms) {
+            return Err(ambiguous());
+        }
+        let aromatic = saturation.hydro.is_empty()
             && saturation.hydro_all == 0
             && !exocyclic.contains(&true)
-            && (0..n).all(|i| paired[i] || self.elements[i] != C)
-            && electrons % 4 == 2
-            && hydrogen.iter().all(|&i| self.elements[i] == N);
+            && self.is_huckel(&paired, &hydrogen);
         if aromatic {
             let with_hydrogen: Vec<usize> = hydrogen
                 .iter()
