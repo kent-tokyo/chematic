@@ -34,6 +34,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `ring_bundle` and `sa_score`) is much faster on inputs with many
   disconnected ring systems (440 atoms: 627 ms to 0.2 ms on the development
   host). Outputs are unchanged (#2455).
+- `retro_disconnect` stops as soon as `max_results` is reached instead of
+  running the remaining templates and discarding their results (ChEMBL 4,999:
+  mean 1.40 ms to 0.96 ms, worst 63 ms to 22 ms on the development host).
+  Outputs are unchanged.
 
 ### Fixed
 

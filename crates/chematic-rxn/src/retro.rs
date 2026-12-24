@@ -494,7 +494,7 @@ pub fn retro_disconnect(
         templates
     };
 
-    for tmpl in templates {
+    'templates: for tmpl in templates {
         let sets = match crate::run_reactants(tmpl.smirks, &[mol]) {
             Ok(s) => s,
             Err(_) => continue, // template didn't match or SMIRKS parse failed
@@ -503,6 +503,13 @@ pub fn retro_disconnect(
         for precursor_set in sets {
             if precursor_set.is_empty() {
                 continue;
+            }
+
+            // Later sets cannot change the result once the cap is reached:
+            // stop before paying for their canonical SMILES or the
+            // remaining templates.
+            if max_results > 0 && results.len() >= max_results {
+                break 'templates;
             }
 
             // Compute canonical SMILES for each precursor.
@@ -515,13 +522,6 @@ pub fn retro_disconnect(
 
             if !seen.insert(key) {
                 continue; // already have this precursor set
-            }
-
-            // Enforce the caller's output cap before retaining the precursor
-            // molecules and their strings. This keeps a large template's
-            // result burst from temporarily growing `results` past the cap.
-            if max_results > 0 && results.len() >= max_results {
-                continue;
             }
 
             results.push(RetroResult {
@@ -671,6 +671,35 @@ mod tests {
         let m = mol("CC(=O)Nc1ccc(S(N)(=O)=O)cc1"); // sulfanilamide
         let results = retro_disconnect(&m, DEFAULT_TEMPLATES, 3);
         assert!(results.len() <= 3, "max_results=3 should be respected");
+    }
+
+    #[test]
+    fn capped_results_are_the_first_disconnections_found() {
+        fn summary(r: &[RetroResult]) -> Vec<(&str, String)> {
+            r.iter()
+                .map(|r| (r.template_name.as_str(), r.precursor_smiles.join(".")))
+                .collect()
+        }
+        let m = mol("CC(=O)Nc1ccc(S(N)(=O)=O)cc1");
+        let all = retro_disconnect(&m, DEFAULT_TEMPLATES, 0);
+        assert_eq!(all.len(), 9);
+        let first = ("amide_secondary", "CC(O)=O.S(=O)(=O)(N)c1ccc(N)cc1");
+        let second = ("amide_tertiary", "CC(O)=O.c1([NH])ccc(S(=O)(N)=O)cc1");
+        assert_eq!(
+            summary(&retro_disconnect(&m, DEFAULT_TEMPLATES, 1)),
+            [(first.0, first.1.to_string())]
+        );
+        assert_eq!(
+            summary(&retro_disconnect(&m, DEFAULT_TEMPLATES, 2)),
+            [
+                (first.0, first.1.to_string()),
+                (second.0, second.1.to_string())
+            ]
+        );
+        assert_eq!(
+            summary(&retro_disconnect(&m, DEFAULT_TEMPLATES, 20)),
+            summary(&all)
+        );
     }
 
     #[test]
