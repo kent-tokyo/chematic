@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- 2D layout keeps declared E/Z where an explicit hydrogen lay on the double-bond
+  line or on the other substituent's side.
+
 ### Added
 
 - `parse_rdkit_smiles` (Rust), `from_smiles_rdkit` (Python) and

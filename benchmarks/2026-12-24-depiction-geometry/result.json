@@ -1,0 +1,195 @@
+{
+ "chematic": "1.3.14",
+ "rdkit": "2026.09.3",
+ "sets": {
+  "corpus_10k": {
+   "chematic": {
+    "clean": 9741,
+    "defects": {
+     "atom_clash": 4,
+     "atom_on_bond": 114,
+     "bond_length": 7,
+     "crossing": 115,
+     "ring_angle": 211
+    },
+    "ez_molecules": 572,
+    "ez_wrong": 0,
+    "molecules": 10000
+   },
+   "coordgen": {
+    "clean": 9725,
+    "defects": {
+     "atom_clash": 108,
+     "atom_on_bond": 162,
+     "bond_length": 110,
+     "crossing": 163,
+     "ring_angle": 132
+    },
+    "ez_molecules": 572,
+    "ez_wrong": 0,
+    "molecules": 10000
+   },
+   "rdkit": {
+    "clean": 9703,
+    "defects": {
+     "atom_clash": 110,
+     "atom_on_bond": 223,
+     "bond_length": 84,
+     "crossing": 190,
+     "ring_angle": 135
+    },
+    "ez_molecules": 572,
+    "ez_wrong": 7,
+    "molecules": 10000
+   }
+  },
+  "corpus_bridged_spiro": {
+   "chematic": {
+    "clean": 183,
+    "defects": {
+     "atom_clash": 4,
+     "atom_on_bond": 85,
+     "bond_length": 7,
+     "crossing": 115,
+     "ring_angle": 211
+    },
+    "ez_molecules": 54,
+    "ez_wrong": 0,
+    "molecules": 413
+   },
+   "coordgen": {
+    "clean": 169,
+    "defects": {
+     "atom_clash": 107,
+     "atom_on_bond": 158,
+     "bond_length": 95,
+     "crossing": 142,
+     "ring_angle": 132
+    },
+    "ez_molecules": 54,
+    "ez_wrong": 0,
+    "molecules": 413
+   },
+   "rdkit": {
+    "clean": 175,
+    "defects": {
+     "atom_clash": 78,
+     "atom_on_bond": 177,
+     "bond_length": 83,
+     "crossing": 166,
+     "ring_angle": 135
+    },
+    "ez_molecules": 54,
+    "ez_wrong": 7,
+    "molecules": 413
+   }
+  },
+  "corpus_ez_explicit_hydrogens": {
+   "chematic": {
+    "clean": 376,
+    "defects": {
+     "atom_clash": 64,
+     "atom_on_bond": 194,
+     "crossing": 97,
+     "ring_angle": 37
+    },
+    "ez_molecules": 572,
+    "ez_wrong": 0,
+    "molecules": 572
+   },
+   "coordgen": {
+    "clean": 442,
+    "defects": {
+     "atom_clash": 77,
+     "atom_on_bond": 106,
+     "bond_length": 121,
+     "crossing": 48,
+     "ring_angle": 4
+    },
+    "ez_molecules": 572,
+    "ez_wrong": 0,
+    "molecules": 572
+   },
+   "rdkit": {
+    "clean": 338,
+    "defects": {
+     "atom_clash": 225,
+     "atom_on_bond": 229,
+     "bond_length": 12,
+     "crossing": 190,
+     "ring_angle": 11
+    },
+    "ez_molecules": 572,
+    "ez_wrong": 0,
+    "molecules": 572
+   }
+  },
+  "ez_synthetic": {
+   "chematic": {
+    "clean": 1250,
+    "defects": {
+     "ring_angle": 10
+    },
+    "ez_molecules": 1220,
+    "ez_wrong": 0,
+    "molecules": 1260
+   },
+   "coordgen": {
+    "clean": 1260,
+    "defects": {},
+    "ez_molecules": 1220,
+    "ez_wrong": 8,
+    "molecules": 1260
+   },
+   "rdkit": {
+    "clean": 1252,
+    "defects": {
+     "ring_angle": 8
+    },
+    "ez_molecules": 1220,
+    "ez_wrong": 0,
+    "molecules": 1260
+   }
+  },
+  "ring_systems_40": {
+   "chematic": {
+    "clean": 13,
+    "defects": {
+     "atom_on_bond": 6,
+     "bond_length": 6,
+     "crossing": 6,
+     "ring_angle": 26
+    },
+    "ez_molecules": 0,
+    "ez_wrong": 0,
+    "molecules": 40
+   },
+   "coordgen": {
+    "clean": 12,
+    "defects": {
+     "atom_clash": 3,
+     "atom_on_bond": 9,
+     "bond_length": 8,
+     "crossing": 9,
+     "ring_angle": 25
+    },
+    "ez_molecules": 0,
+    "ez_wrong": 0,
+    "molecules": 40
+   },
+   "rdkit": {
+    "clean": 13,
+    "defects": {
+     "atom_clash": 2,
+     "atom_on_bond": 12,
+     "bond_length": 15,
+     "crossing": 12,
+     "ring_angle": 25
+    },
+    "ez_molecules": 0,
+    "ez_wrong": 0,
+    "molecules": 40
+   }
+  }
+ }
+}
