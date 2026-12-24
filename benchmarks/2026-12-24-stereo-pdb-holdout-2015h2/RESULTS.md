@@ -14,4 +14,24 @@ under the [pre-registered protocol](PROTOCOL.md).
    introduced by the change.
 2. **Met.** No condition got worse (better 0, worse 0).
 
-The dataset is not rerun. The `4Y63_48O` case is open.
+The dataset is not rerun.
+
+## The `4Y63_48O` case
+
+Looked into afterwards from that one record (entry `4Y63`, component `48O`);
+the other records were not read again.
+
+The centre in question is the alanine C-alpha that carries the azide. In the
+deposited coordinates it is flat: its three bond angles add up to 359.9 degrees.
+The component's own SMILES gives it no configuration.
+
+| reader | centre |
+|---|---|
+| referee (unit-vector volume 0.036, below its 0.05 limit) | none |
+| official InChI, from the same molfile | undefined (`t5?`) |
+| RDKit 2026.09.3 (chiral volume 0.116 A^3, above its 0.1 limit) | assigned |
+| chematic | assigned, the same configuration as RDKit |
+
+chematic applies RDKit's 0.1 A^3 limit here, so nothing is changed. The referee
+and InChI are stricter than RDKit on a centre this close to the limit. The two
+false assignments stand in the table above.
