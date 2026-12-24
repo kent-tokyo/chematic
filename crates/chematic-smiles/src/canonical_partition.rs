@@ -367,7 +367,7 @@ pub(crate) struct CanonicalColoredGraph<'a> {
     /// The connected component of every atom, and the atoms of every
     /// component in ascending order. Built when an automorphism proof first
     /// asks for it.
-    components: std::cell::OnceCell<(Vec<u32>, Vec<Vec<u32>>)>,
+    components: std::sync::OnceLock<(Vec<u32>, Vec<Vec<u32>>)>,
 }
 
 /// Connected components of `mol`: the component of every atom, and the
@@ -527,7 +527,7 @@ impl<'a> CanonicalColoredGraph<'a> {
             canonical_fidelity,
             search_coloring,
             tetrahedral_slots,
-            components: std::cell::OnceCell::new(),
+            components: std::sync::OnceLock::new(),
         }
     }
 
