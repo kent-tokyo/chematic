@@ -92,6 +92,58 @@ pub fn predict_nmr_shifts(mol: &MolHandle, nucleus: &str) -> Result<String, JsVa
     .to_string())
 }
 
+/// First-order 1H splitting for each signal of the 1H shift prediction (JSON).
+///
+/// `signals` holds `atoms`, `hydrogens`, `shift`, `multiplicity`,
+/// `diastereotopic`, `exchangeable_neighbor` and `couplings` (`atoms`,
+/// `hydrogens`, `kind`, `j_min`, `j_max` in Hz); `unsupported` lists atoms
+/// without a shift. J ranges are typical rule-based values, not fitted ones.
+#[wasm_bindgen]
+pub fn predict_h1_splitting(mol: &MolHandle) -> Result<String, JsValue> {
+    let report = chematic_chem::predict_h1_splitting(&mol.inner)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let ids = |atoms: &[chematic_core::AtomIdx]| atoms.iter().map(|a| a.0).collect::<Vec<_>>();
+    let signals: Vec<_> = report
+        .signals
+        .iter()
+        .map(|s| {
+            let couplings: Vec<_> = s
+                .couplings
+                .iter()
+                .map(|c| {
+                    serde_json::json!({
+                        "atoms": ids(&c.atoms),
+                        "hydrogens": c.hydrogens,
+                        "kind": c.kind.code(),
+                        "j_min": c.j_min,
+                        "j_max": c.j_max,
+                    })
+                })
+                .collect();
+            serde_json::json!({
+                "atoms": ids(&s.atoms),
+                "hydrogens": s.hydrogens,
+                "shift": s.shift,
+                "multiplicity": s.multiplicity,
+                "diastereotopic": s.diastereotopic,
+                "exchangeable_neighbor": s.exchangeable_neighbor,
+                "couplings": couplings,
+            })
+        })
+        .collect();
+    let unsupported: Vec<_> = report
+        .unsupported
+        .iter()
+        .map(|u| serde_json::json!({ "atom": u.atom.0, "reason": u.reason.code() }))
+        .collect();
+    Ok(serde_json::json!({
+        "method": report.method,
+        "signals": signals,
+        "unsupported": unsupported,
+    })
+    .to_string())
+}
+
 /// Render a grid SVG from newline-separated SMILES (one per line).
 ///
 /// Lines that fail to parse are silently skipped.

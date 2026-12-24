@@ -55,6 +55,7 @@ pub mod named_groups;
 #[cfg(feature = "serde")]
 pub mod nmr;
 pub mod nmr_predict;
+mod nmr_splitting;
 pub mod parent;
 pub mod pka;
 pub mod qed;
@@ -122,6 +123,10 @@ pub use nmr::{NmrDiagnostic, NmrLimits, NmrPeak, NmrSpectrum, NmrValidation, val
 pub use nmr_predict::{
     NMR_SHIFT_MAX_ATOMS, NMR_SHIFT_METHOD, NmrNucleus, NmrShiftReport, NmrTooLarge,
     ShiftPrediction, ShiftRefusal, UnsupportedShift, predict_nmr_shifts,
+};
+pub use nmr_splitting::{
+    CouplingKind, H1Coupling, H1Signal, H1SplittingReport, NMR_SPLITTING_METHOD,
+    predict_h1_splitting,
 };
 pub use screening::{ScreeningError, enrichment_factors};
 

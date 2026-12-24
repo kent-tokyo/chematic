@@ -86,6 +86,7 @@ fn register_interchange_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         from_iupac_name,
         from_smiles_rdkit,
         predict_nmr_shifts,
+        predict_h1_splitting,
         from_pdb,
         from_pdb_conect,
         from_pdb_strict,

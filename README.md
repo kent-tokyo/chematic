@@ -137,6 +137,10 @@ unsupported options fail explicitly rather than silently approximating RDKit.
 `predict_nmr_shifts` (Rust, Python, WASM) estimates 1H and 13C shifts offline
 and gives each signal an 80% uncertainty.
 
+`predict_h1_splitting` adds a first-order multiplicity and typical J ranges to
+each 1H signal, from fixed rules
+([what it reports and how often it agrees](docs/reference/nmr-splitting.md)).
+
 | | 13C | 1H on carbon |
 |---|---:|---:|
 | Mean error | 4.4 ppm | 0.31 ppm |

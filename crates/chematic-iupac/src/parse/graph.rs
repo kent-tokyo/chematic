@@ -65,6 +65,28 @@ impl Graph {
         self.nodes[atom].valence = valence;
     }
 
+    pub(super) fn has_double(&self, atom: usize) -> bool {
+        self.bonds
+            .iter()
+            .any(|&(a, b, order)| order == 2 && (a == atom || b == atom))
+    }
+
+    /// Turn an existing ring bond into an aromatic one.
+    pub(super) fn make_aromatic(&mut self, a: usize, b: usize) {
+        self.nodes[a].aromatic = true;
+        self.nodes[b].aromatic = true;
+        for bond in &mut self.bonds {
+            if (bond.0, bond.1) == (a, b) || (bond.0, bond.1) == (b, a) {
+                bond.2 = AROMATIC;
+            }
+        }
+    }
+
+    /// Hydrogens written on an atom (`[nH]`).
+    pub(super) fn set_hydrogens(&mut self, atom: usize, hydrogens: u8) {
+        self.nodes[atom].hydrogens = Some(hydrogens);
+    }
+
     /// Make the six carbons a benzene ring.
     pub(super) fn benzene(&mut self, atoms: &[usize; 6]) {
         for (i, &a) in atoms.iter().enumerate() {
@@ -87,29 +109,6 @@ impl Graph {
         let node = &mut self.nodes[atom];
         node.charge = 0;
         node.valence = 2;
-    }
-
-    /// A ring of `elements` in order, with an optional bond across it.
-    pub(super) fn ring(
-        elements: &[u8],
-        aromatic: bool,
-        nh: Option<usize>,
-        across: Option<(usize, usize)>,
-        span: &Range<usize>,
-    ) -> Result<Graph, NameError> {
-        let mut graph = Graph::default();
-        for &element in elements {
-            let atom = graph.atom(element, 0, span)?;
-            graph.nodes[atom].aromatic = aromatic;
-        }
-        if let Some(n) = nh {
-            graph.nodes[n].hydrogens = Some(1);
-        }
-        let order = if aromatic { AROMATIC } else { 1 };
-        let n = elements.len();
-        graph.bonds.extend((0..n).map(|i| (i, (i + 1) % n, order)));
-        graph.bonds.extend(across.map(|(a, b)| (a, b, order)));
-        Ok(graph)
     }
 
     pub(super) fn bond_order(&self, a: usize, b: usize) -> u8 {

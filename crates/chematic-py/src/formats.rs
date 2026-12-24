@@ -22,6 +22,8 @@ use fps::*;
 mod serialized_input;
 use serialized_input::serialized_text;
 mod reaction_cx;
+mod smiles_rdkit;
+use smiles_rdkit::*;
 mod registration;
 use reaction_cx::normalize_reaction_cxsmiles;
 
@@ -221,35 +223,6 @@ fn from_smiles(#[pyo3(from_py_with = serialized_text)] smiles: &str) -> PyResult
                 crate::errors::input_error("malformed", "smiles_valence", "smiles", e.to_string())
             }
             e => crate::errors::malformed("smiles", e.to_string()),
-        })
-}
-
-/// Parse a SMILES string the way RDKit's ``Chem.MolFromSmiles`` reads it.
-///
-/// :func:`from_smiles` keeps the molecule as written, so hydrogens written as
-/// atoms (``[H]C``) stay atoms and SMARTS matching and canonical SMILES answer
-/// for that graph. This reader removes them, perceives aromaticity and drops
-/// stereo marks that encode nothing, so results compare directly with RDKit's.
-/// Atoms are in RDKit's order.
-///
-/// Raises :class:`ChematicInputError` with ``code`` ``"smiles_parse"`` on
-/// invalid SMILES, ``"smiles_sanitization"`` where RDKit's sanitization
-/// rejects the molecule and ``"smiles_rdkit_unsupported"`` where the RDKit
-/// model cannot represent it.
-#[pyfunction]
-fn from_smiles_rdkit(#[pyo3(from_py_with = serialized_text)] smiles: &str) -> PyResult<Mol> {
-    use chematic_smiles::{ParseRdkitSmilesError as E, RdkitSmilesError};
-    chematic_smiles::parse_rdkit_smiles(smiles)
-        .map(Mol::from_smiles_parsed)
-        .map_err(|e| {
-            let (category, code) = match &e {
-                E::Rdkit(RdkitSmilesError::Sanitization(_)) => ("malformed", "smiles_sanitization"),
-                E::Rdkit(RdkitSmilesError::Unsupported(_)) => {
-                    ("unsupported", "smiles_rdkit_unsupported")
-                }
-                _ => ("malformed", "smiles_parse"),
-            };
-            crate::errors::input_error(category, code, "smiles", e.to_string())
         })
 }
 
@@ -988,6 +961,56 @@ fn predict_nmr_shifts<'py>(
     out.set_item("nucleus", report.nucleus.label())?;
     out.set_item("method", report.method)?;
     out.set_item("predictions", predictions)?;
+    out.set_item("unsupported", unsupported)?;
+    Ok(out)
+}
+
+/// First-order 1H splitting for each signal of ``predict_nmr_shifts(mol, "1H")``.
+///
+/// Returns a dict with ``method``, ``signals`` (``atoms``, ``hydrogens``,
+/// ``shift``, ``multiplicity``, ``diastereotopic``, ``exchangeable_neighbor``
+/// and ``couplings`` with ``atoms``, ``hydrogens``, ``kind``, ``j_min``,
+/// ``j_max``) and ``unsupported`` (``atom``, ``reason``). J ranges are typical
+/// rule-based values, not fitted ones.
+#[pyfunction]
+fn predict_h1_splitting<'py>(py: Python<'py>, mol: &Mol) -> PyResult<Bound<'py, PyDict>> {
+    let report = chematic_chem::predict_h1_splitting(&mol.inner)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let signals = PyList::empty(py);
+    for signal in &report.signals {
+        let couplings = PyList::empty(py);
+        for c in &signal.couplings {
+            let item = PyDict::new(py);
+            item.set_item("atoms", c.atoms.iter().map(|a| a.0).collect::<Vec<_>>())?;
+            item.set_item("hydrogens", c.hydrogens)?;
+            item.set_item("kind", c.kind.code())?;
+            item.set_item("j_min", c.j_min)?;
+            item.set_item("j_max", c.j_max)?;
+            couplings.append(item)?;
+        }
+        let item = PyDict::new(py);
+        item.set_item(
+            "atoms",
+            signal.atoms.iter().map(|a| a.0).collect::<Vec<_>>(),
+        )?;
+        item.set_item("hydrogens", signal.hydrogens)?;
+        item.set_item("shift", signal.shift)?;
+        item.set_item("multiplicity", &signal.multiplicity)?;
+        item.set_item("diastereotopic", signal.diastereotopic)?;
+        item.set_item("exchangeable_neighbor", signal.exchangeable_neighbor)?;
+        item.set_item("couplings", couplings)?;
+        signals.append(item)?;
+    }
+    let unsupported = PyList::empty(py);
+    for u in &report.unsupported {
+        let item = PyDict::new(py);
+        item.set_item("atom", u.atom.0)?;
+        item.set_item("reason", u.reason.code())?;
+        unsupported.append(item)?;
+    }
+    let out = PyDict::new(py);
+    out.set_item("method", report.method)?;
+    out.set_item("signals", signals)?;
     out.set_item("unsupported", unsupported)?;
     Ok(out)
 }

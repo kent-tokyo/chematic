@@ -1,5 +1,6 @@
 //! Text to a tree of parts: locants, prefixes, one parent and its suffix.
 
+use super::ring_systems::{self, RingSystem};
 use super::{NameError, NameErrorKind};
 use core::ops::Range;
 
@@ -207,6 +208,8 @@ pub(super) struct Locants {
     pub(super) values: Vec<usize>,
     /// How many `N` locants were written.
     pub(super) nitrogen: usize,
+    /// Indicated hydrogens: the `1` of `1H-` or `(1H)`.
+    pub(super) indicated: Vec<usize>,
     /// `o-`, `m-` or `p-`: the ring distance from the other group.
     pub(super) relative: Option<usize>,
     pub(super) span: Range<usize>,
@@ -264,6 +267,8 @@ pub(super) enum Core {
     Nitrogen,
     /// `N-C(=O)-N`; the nitrogens are locants 1 and 3.
     Urea,
+    /// A ring system whose double bonds are placed last.
+    Named(&'static RingSystem),
 }
 
 /// A parent chain or ring with everything attached to it. A substituent is a
@@ -274,6 +279,8 @@ pub(super) struct Group {
     pub(super) carbons: usize,
     pub(super) core: Core,
     pub(super) links: Vec<Link>,
+    /// Positions of a named ring written with an indicated hydrogen.
+    pub(super) indicated: Vec<usize>,
     /// `isopropyl` and the like, whose carbons no locant outside can name.
     pub(super) retained: bool,
     pub(super) unsaturations: Vec<Unsaturation>,
@@ -286,6 +293,8 @@ pub(super) struct Group {
 pub(super) enum Kind {
     Simple(Simple),
     Group(Box<Group>),
+    /// `hydro`: one more saturated position of a named ring.
+    Hydro,
 }
 
 #[derive(Debug)]
@@ -302,7 +311,7 @@ pub(super) struct Prefix {
 /// What one step inside a group read.
 enum Part {
     Prefix(Box<Prefix>),
-    Parent(Group),
+    Parent(Box<Group>),
 }
 
 pub(super) struct Parser<'a> {
@@ -375,7 +384,16 @@ impl<'a> Parser<'a> {
                         return Err(self.error(NameErrorKind::Locant, start));
                     }
                 }
+                // `1H-` and `(1H)`
+                if self.eat("h") {
+                    locants.indicated.push(value);
+                    if !self.eat("-") {
+                        return Err(self.error(NameErrorKind::Locant, start));
+                    }
+                    continue;
+                }
                 locants.values.push(value);
+                locants.indicated.extend(self.enclosed_hydrogens());
             } else {
                 break;
             }
@@ -391,6 +409,33 @@ impl<'a> Parser<'a> {
         }
         locants.span = start..self.pos;
         Ok(locants)
+    }
+
+    /// `(1H)` or `(1H,3H)` after a locant; nothing if it is something else.
+    fn enclosed_hydrogens(&mut self) -> Vec<usize> {
+        let Some((inside, _)) = self
+            .rest()
+            .strip_prefix('(')
+            .and_then(|r| r.split_once(')'))
+        else {
+            return Vec::new();
+        };
+        let values: Option<Vec<usize>> = inside
+            .split(',')
+            .map(|part| {
+                part.strip_suffix('h')?
+                    .parse()
+                    .ok()
+                    .filter(|&n| n <= MAX_NUMBER)
+            })
+            .collect();
+        match values {
+            Some(values) if values.len() <= MAX_NUMBER => {
+                self.pos += inside.len() + 2;
+                values
+            }
+            _ => Vec::new(),
+        }
     }
 
     fn table<T: Copy>(&mut self, table: &[(&str, T)]) -> Option<T> {
@@ -446,7 +491,7 @@ impl<'a> Parser<'a> {
                     prefixes.append(&mut group.prefixes);
                     group.prefixes = prefixes;
                     group.span = start..self.pos;
-                    return Ok(group);
+                    return Ok(*group);
                 }
             }
             if prefixes.len() > MAX_NUMBER {
@@ -561,6 +606,16 @@ impl<'a> Parser<'a> {
         } else {
             return Err(self.unsupported());
         };
+        // `dihydroxy` is not two `hydro`.
+        if !enclosed && !self.rest().starts_with("hydrox") && self.eat("hydro") {
+            return Ok(Part::Prefix(Box::new(Prefix {
+                glued: false,
+                kind: Kind::Hydro,
+                count,
+                locants,
+                span: start..self.pos,
+            })));
+        }
         match self.word(depth, substituent, &locants)? {
             Some(Part::Prefix(mut prefix)) if prefix.count == 1 => {
                 // `di` takes a bare prefix, `bis` an enclosed one; both
@@ -602,7 +657,13 @@ impl<'a> Parser<'a> {
             && depth == 0
             && let Some(parent) = self.retained_parent(locants)?
         {
-            return Ok(Some(Part::Parent(parent)));
+            return Ok(Some(Part::Parent(Box::new(parent))));
+        }
+        if let Some(part) = self.named_ring(depth, substituent, locants)? {
+            return Ok(Some(part));
+        }
+        if !locants.indicated.is_empty() && !self.rest().starts_with(['(', '[']) {
+            return Err(self.error(NameErrorKind::Locant, start));
         }
         if let Some(simple) = self.table(SIMPLE) {
             return Ok(Some(prefix(Kind::Simple(simple), start..self.pos)));
@@ -635,6 +696,115 @@ impl<'a> Parser<'a> {
             return Ok(Some(prefix(Kind::Group(Box::new(group)), start..self.pos)));
         }
         self.after_stem(depth, substituent, locants, carbons, core, start)
+    }
+
+    /// `pyridine`, `1H-indol-3-yl`, `2-furyl`, `morpholino` and the like.
+    fn named_ring(
+        &mut self,
+        depth: usize,
+        substituent: bool,
+        locants: &Locants,
+    ) -> Result<Option<Part>, NameError> {
+        let start = self.pos;
+        // The locants before the word, without the indicated hydrogens.
+        let outer = Locants {
+            indicated: Vec::new(),
+            ..locants.clone()
+        };
+        let yl = |mut group: Group, attach: usize, locants: Locants, span: Range<usize>| {
+            group.attach = attach;
+            group.span = span.clone();
+            Part::Prefix(Box::new(Prefix {
+                glued: false,
+                kind: Kind::Group(Box::new(group)),
+                count: 1,
+                locants,
+                span,
+            }))
+        };
+        let ring = |system: &'static RingSystem, indicated: &[usize], span: Range<usize>| {
+            let mut group = Group::plain(system.numbered, Core::Named(system), 1, span);
+            group.indicated = indicated.to_vec();
+            group
+        };
+        for (word, stem, attach) in [
+            ("morpholino", "morpholin", 4),
+            ("piperidino", "piperidin", 1),
+        ] {
+            if self.eat(word)
+                && let Some(system) = ring_systems::by_stem(stem)
+            {
+                let group = ring(system, &locants.indicated, start..self.pos);
+                return Ok(Some(yl(group, attach, outer, start..self.pos)));
+            }
+        }
+        // `2-pyridyl`: the locant before the word is the free valence.
+        for &(short, stem) in ring_systems::SHORT {
+            if self.rest().starts_with(short)
+                && self.rest()[short.len()..].starts_with("yl")
+                && let ([attach], 0, Some(system)) = (
+                    outer.values.as_slice(),
+                    outer.nitrogen,
+                    ring_systems::by_stem(stem),
+                )
+            {
+                let attach = *attach;
+                self.pos += short.len() + 2;
+                let group = ring(system, &locants.indicated, start..self.pos);
+                return Ok(Some(yl(group, attach, Locants::default(), start..self.pos)));
+            }
+        }
+        let mut outer = outer;
+        let system = if self.rest().starts_with("triazol") {
+            // `1,2,4-triazole`: these locants choose the ring.
+            let found = ring_systems::TRIAZOLES
+                .iter()
+                .find(|(atoms, _)| *atoms == outer.values.as_slice());
+            let Some((_, system)) = found else {
+                return Err(self.unsupported());
+            };
+            outer = Locants::default();
+            system
+        } else {
+            let Some(system) = ring_systems::SYSTEMS
+                .iter()
+                .find(|s| self.rest().starts_with(s.stem))
+            else {
+                return Ok(None);
+            };
+            system
+        };
+        self.pos += system.stem.len();
+        let has_e = system.e && self.eat("e");
+        let mut group = ring(system, &locants.indicated, start..self.pos);
+        // `pyridin-2-yl`
+        let mark = self.pos;
+        if !has_e {
+            self.eat("-");
+            let free = self.locants()?;
+            if self.eat("yl") {
+                let ([attach], 0) = (free.values.as_slice(), free.nitrogen) else {
+                    return Err(self.error(NameErrorKind::Locant, mark));
+                };
+                group.indicated.extend_from_slice(&free.indicated);
+                return Ok(Some(yl(group, *attach, outer, start..self.pos)));
+            }
+            self.pos = mark;
+        }
+        if substituent || depth != 0 {
+            return Err(self.unsupported());
+        }
+        group.suffix = self.suffix(if system.e { Some(has_e) } else { None })?;
+        match &mut group.suffix {
+            Some(suffix) => {
+                group.indicated.append(&mut suffix.locants.indicated);
+            }
+            // `pyridin` and `indol` are not names.
+            None if system.e && !has_e => return Err(self.unsupported()),
+            None => {}
+        }
+        assign_leading(&mut group, &outer)?;
+        Ok(Some(Part::Parent(Box::new(group))))
     }
 
     /// `phenol`, `acetic acid` and the like.
@@ -849,12 +1019,12 @@ impl<'a> Parser<'a> {
         if depth != 0 {
             return Err(self.unsupported());
         }
-        group.suffix = self.suffix(has_e)?;
+        group.suffix = self.suffix(Some(has_e))?;
         if group.suffix.is_none() && !has_e {
             return Err(self.unsupported());
         }
         assign_leading(&mut group, locants)?;
-        Ok(Some(Part::Parent(group)))
+        Ok(Some(Part::Parent(Box::new(group))))
     }
 
     /// `an(e)`, `en(e)`, `-2-en(e)`, `a-1,3-dien(e)`, `-2-en-4-yn(e)`.
@@ -904,7 +1074,8 @@ impl<'a> Parser<'a> {
         Ok(Some((found, false)))
     }
 
-    fn suffix(&mut self, has_e: bool) -> Result<Option<Suffix>, NameError> {
+    /// `has_e` is `None` for a parent whose name has no `e` (`furan`).
+    fn suffix(&mut self, has_e: Option<bool>) -> Result<Option<Suffix>, NameError> {
         let mark = self.pos;
         if self.rest().is_empty() {
             return Ok(None);
@@ -935,7 +1106,7 @@ impl<'a> Parser<'a> {
         };
         // The `e` stays before a multiplier or a consonant (`ethane-1,2-diol`,
         // `propanenitrile`) and is dropped before a vowel (`ethanol`).
-        if has_e != (count > 1 || keeps_e) {
+        if has_e.is_some_and(|e| e != (count > 1 || keeps_e)) {
             return Err(self.error(NameErrorKind::Unsupported, start));
         }
         Ok(Some(Suffix {
@@ -994,7 +1165,10 @@ fn assign_leading(group: &mut Group, locants: &Locants) -> Result<(), NameError>
 
 impl Locants {
     pub(super) fn is_empty(&self) -> bool {
-        self.values.is_empty() && self.nitrogen == 0 && self.relative.is_none()
+        self.values.is_empty()
+            && self.nitrogen == 0
+            && self.relative.is_none()
+            && self.indicated.is_empty()
     }
 }
 
@@ -1006,6 +1180,7 @@ impl Group {
             core,
             links: Vec::new(),
             retained: false,
+            indicated: Vec::new(),
             unsaturations: Vec::new(),
             suffix: None,
             attach,
