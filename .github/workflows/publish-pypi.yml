@@ -14,6 +14,11 @@ on:
           published. Leave empty to do nothing.
         required: false
         default: ''
+      macos_wheel_dry_run:
+        description: Build the macOS wheels only; publish nothing.
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -185,7 +190,10 @@ jobs:
           if-no-files-found: error
 
   macos:
-    if: ${{ !cancelled() && needs.qualified.result == 'success' && !contains(github.ref_name, '-') }}
+    if: >-
+      ${{ !cancelled() && (
+        (needs.qualified.result == 'success' && !contains(github.ref_name, '-'))
+        || (github.event_name == 'workflow_dispatch' && inputs.macos_wheel_dry_run)) }}
     needs: [preflight, qualified]
     runs-on: macos-latest
     strategy:
@@ -486,7 +494,9 @@ jobs:
 
   recover-v122-pypi:
     name: Recover v1.2.2 PyPI publication
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.names_cjk_tag == ''
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+      && inputs.names_cjk_tag == '' && !inputs.macos_wheel_dry_run
     runs-on: ubuntu-24.04
     environment:
       name: pypi
