@@ -10,6 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `name_to_mol` reads functional class names (halides, ketones, sulfoxides,
+  anhydrides, amines, phosphines, silyl groups, boronic acids, hydroxides and
+  several esters). A name with two readings is refused (#2463).
 - `name_to_mol` reads heteroaromatic, fused and substituted heterocycle
   names, with indicated hydrogen and `hydro` prefixes. A name that fits more
   than one tautomer is refused (#2463).
