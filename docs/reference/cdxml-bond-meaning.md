@@ -13,7 +13,10 @@ reverse a single bond's stereo reference endpoint; they do not reverse an
 explicit dative edge. The native writer emits `Order="4"` and
 `Order="dative"` while keeping the stored dative endpoints.
 
-Fractional orders other than `1.5`, orders five/six and ionic, hydrogen or
+`hydrogen` is read as a zero-order bond (`BondOrder::Zero`), and the writer
+emits zero-order bonds as `Order="hydrogen"`.
+
+Fractional orders other than `1.5`, orders five/six and ionic or
 three-center declarations are outside this graph profile. They return
 the existing `CdxmlError::InvalidDocument` variant in Rust; callers can classify
 it and recover the authored token with `CdxmlError::unsupported_bond_order()`.
@@ -24,6 +27,9 @@ existing variant preserves source compatibility for exhaustive matches written
 against earlier 1.x releases.
 
 ## Bounded development comparison
+
+The counts below were measured when the packet had twelve refusals. The
+`hydrogen` refusal has since been removed, leaving eleven.
 
 The original MIT packet has four single/double/triple controls, three quadruple
 cases, five directed-dative cases and twelve required refusals. Every input is

@@ -2,7 +2,7 @@
 
 Original synthetic MIT fixtures authored on 2026-10-24 from the archived
 ChemDraw SDK: 4 graph controls, 3 quadruple cases, 5 directed-dative cases and
-12 explicit profile refusals. XML well-formedness is checked; no schema,
+11 explicit profile refusals. XML well-formedness is checked; no schema,
 ChemDraw-application or physical-validity claim is made.
 
 `cases.json` supplies the authored atom/bond/direction oracle. `baseline.json`

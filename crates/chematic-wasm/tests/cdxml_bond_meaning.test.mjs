@@ -24,4 +24,4 @@ for(const c of cases) {
   assert.equal(smiles(w.mol_from_cdxml(w.convert_common_format(c.input,'cdxml','cdxml'))),expected,c.id);
   assert.equal(smiles(w.mol_from_cdxml(w.convert_common_format(c.expected.smiles,'smiles','cdxml'))),expected,c.id);
 }
-console.log('CDXML bond meaning: 12 graph/class/direction cases and 12 refusals passed');
+console.log('CDXML bond meaning: 12 graph/class/direction cases and 11 refusals passed');

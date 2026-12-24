@@ -253,6 +253,24 @@ pub struct MolHandle {
     inner: std::rc::Rc<chematic_core::Molecule>,
 }
 
+/// The `atom_pseudo_labels_json` entry of a CDXML query atom.
+fn query_label_json(label: &chematic_core::QueryLabel) -> serde_json::Value {
+    let (kind, label) = match label {
+        chematic_core::QueryLabel::Elements(list) => {
+            let symbols: Vec<&str> = list
+                .atomic_numbers()
+                .iter()
+                .filter_map(|&z| chematic_core::Element::from_atomic_number(z))
+                .map(|element| element.symbol())
+                .collect();
+            let not = if list.is_negated() { "!" } else { "" };
+            ("element_list", format!("[{not}{}]", symbols.join(",")))
+        }
+        _ => ("any_group", "G".to_string()),
+    };
+    serde_json::json!({ "kind": kind, "label": label, "r_group_number": null })
+}
+
 #[wasm_bindgen]
 impl MolHandle {
     /// Number of heavy atoms (explicit atoms in the graph; does not count implicit H).
@@ -268,7 +286,9 @@ impl MolHandle {
     /// Index-aligned pseudoatom labels as stable JSON.
     ///
     /// Real atoms are `null`; wildcard entries are objects with `kind`,
-    /// `label`, and nullable `r_group_number` fields.
+    /// `label`, and nullable `r_group_number` fields. A drawn element list has
+    /// kind `element_list` and a label such as `[C,N]` or `[!C,N]`; the `G`
+    /// label has kind `any_group`.
     pub fn atom_pseudo_labels_json(&self) -> String {
         let labels = self
             .inner
@@ -276,6 +296,9 @@ impl MolHandle {
             .map(|(idx, atom)| {
                 if !atom.wildcard {
                     return serde_json::Value::Null;
+                }
+                if let Some(label) = self.inner.query_label(idx) {
+                    return query_label_json(label);
                 }
                 match self
                     .inner

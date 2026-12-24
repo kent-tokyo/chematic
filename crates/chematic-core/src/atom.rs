@@ -312,6 +312,58 @@ pub enum WildcardLabel {
     Generic(GenericLabel),
 }
 
+/// The alternative elements of a query atom (`[C,N,O]`), or with `negated`
+/// the elements it may not be (`[!C,N,O]`).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ElementList {
+    atomic_numbers: Vec<u8>,
+    negated: bool,
+}
+
+impl ElementList {
+    /// A list of atomic numbers, kept in the given order. `None` if it is
+    /// empty or names a number that is not an element.
+    pub fn new(atomic_numbers: Vec<u8>, negated: bool) -> Option<Self> {
+        let known = |&z: &u8| Element::from_atomic_number(z).is_some();
+        (!atomic_numbers.is_empty() && atomic_numbers.iter().all(known)).then_some(Self {
+            atomic_numbers,
+            negated,
+        })
+    }
+
+    /// The listed atomic numbers.
+    pub fn atomic_numbers(&self) -> &[u8] {
+        &self.atomic_numbers
+    }
+
+    /// Whether the list excludes its elements instead of allowing them.
+    pub fn is_negated(&self) -> bool {
+        self.negated
+    }
+
+    /// Whether an atom with atomic number `z` satisfies the list.
+    pub fn matches_atomic_number(&self, z: u8) -> bool {
+        self.atomic_numbers.contains(&z) != self.negated
+    }
+}
+
+/// A query label that is not one of [`GenericLabel`]'s element classes.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum QueryLabel {
+    /// An element list or NOT list.
+    Elements(ElementList),
+    /// `G`: any group. It matches any atom, like `*`.
+    AnyGroup,
+}
+
+/// What `Molecule` stores beside a labelled wildcard atom.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum AtomLabel {
+    Wildcard(WildcardLabel),
+    Query(QueryLabel),
+}
+
 /// A single atom in a molecular graph.
 ///
 /// Caller labels belong to [`crate::Molecule::atom_tag`], keeping this public

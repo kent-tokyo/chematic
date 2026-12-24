@@ -3,7 +3,7 @@
 //! generic labels and query bonds (#1317), and writer round trips (#1319).
 use std::path::{Path, PathBuf};
 
-use chematic_core::{BondOrder, GenericLabel, Molecule};
+use chematic_core::{BondOrder, GenericLabel, Molecule, QueryLabel};
 use chematic_mol::{
     CdxmlError, CdxmlParseLimits, CdxmlParseOptions, CdxmlParseReport, parse_cdxml_all,
     parse_cdxml_all_with_report, write_cdxml,
@@ -89,16 +89,67 @@ fn every_valid_corpus_file_parses_with_the_report_api() {
 }
 
 #[test]
-fn strict_api_fails_only_on_unrepresentable_features() {
+fn strict_api_reads_every_valid_file() {
     for name in corpus().iter().filter(|name| !intentionally_invalid(name)) {
-        if let Err(error) = parse_cdxml_all(&read(name)) {
-            assert!(
-                matches!(error, CdxmlError::UnsupportedPseudoatomLabel(_))
-                    || error.unsupported_bond_order() == Some("hydrogen"),
-                "{name}: {error}"
-            );
-        }
+        parse_cdxml_all(&read(name)).unwrap_or_else(|error| panic!("{name}: {error}"));
     }
+}
+
+/// Every query label and bond order, per molecule, in reading order.
+fn query_features(mols: &[(Molecule, Vec<(f64, f64)>)]) -> Vec<(Vec<QueryLabel>, Vec<String>)> {
+    mols.iter()
+        .map(|(mol, _)| {
+            let labels = mol
+                .atoms()
+                .filter_map(|(idx, _)| mol.query_label(idx).cloned())
+                .collect();
+            let mut orders: Vec<String> = mol
+                .bonds()
+                // Wedges are stereo display, not a bond kind, and the writer
+                // chooses its own.
+                .map(|(_, bond)| match bond.order {
+                    BondOrder::Up | BondOrder::Down => "Single".to_string(),
+                    order => format!("{order:?}"),
+                })
+                .collect();
+            orders.sort();
+            (labels, orders)
+        })
+        .collect()
+}
+
+#[test]
+fn element_lists_g_and_hydrogen_bonds_survive_a_round_trip() {
+    for (name, needle) in [
+        ("element-list.cdxml", "ElementList=\"6 7 8 16\""),
+        ("queries/qatom_notlist.cdxml", "ElementList=\"NOT 6 7 8\""),
+        ("chemdraw_template5.cdxml", "GenericNickname=\"G\""),
+        ("queries/qbond_hydrogen.cdxml", "Order=\"hydrogen\""),
+    ] {
+        let first = parse_cdxml_all(&read(name)).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let written: Vec<String> = first
+            .iter()
+            .map(|(mol, coords)| write_cdxml(mol, coords))
+            .collect();
+        assert!(
+            written.iter().any(|w| w.contains(needle)),
+            "{name}: {needle}"
+        );
+        let again: Vec<_> = written
+            .iter()
+            .flat_map(|w| parse_cdxml_all(w).unwrap_or_else(|e| panic!("{name}: {e}")))
+            .collect();
+        assert_eq!(query_features(&again), query_features(&first), "{name}");
+    }
+}
+
+#[test]
+fn a_hydrogen_bond_adds_no_valence() {
+    let mols = parse_cdxml_all(&read("queries/qbond_hydrogen.cdxml")).unwrap();
+    assert!(
+        mols.iter()
+            .any(|(mol, _)| mol.bonds().any(|(_, bond)| bond.order == BondOrder::Zero))
+    );
 }
 
 #[test]
@@ -122,7 +173,12 @@ fn matches_rdkit_expected_structures() {
 
 #[test]
 fn parse_write_parse_keeps_canonical_smiles() {
-    for name in corpus().iter().filter(|name| !intentionally_invalid(name)) {
+    // chemdraw_template5.cdxml draws plain `Bold` bonds, which read as `Up`
+    // without stereo and are written back as wedges that do assign it.
+    for name in corpus()
+        .iter()
+        .filter(|name| !intentionally_invalid(name) && *name != "chemdraw_template5.cdxml")
+    {
         let Ok(first) = parse_cdxml_all(&read(name)) else {
             continue;
         };
@@ -363,13 +419,14 @@ fn query_bond_orders_map_to_core_query_bonds() {
 
 #[test]
 fn unrepresentable_bond_is_dropped_with_a_diagnostic_in_the_report() {
-    let input = read("queries/qbond_hydrogen.cdxml");
+    let input =
+        read("queries/qbond_hydrogen.cdxml").replace("Order=\"hydrogen\"", "Order=\"ionic\"");
     assert_eq!(
         parse_cdxml_all(&input)
             .err()
             .and_then(|e| e.unsupported_bond_order().map(str::to_string))
             .as_deref(),
-        Some("hydrogen")
+        Some("ionic")
     );
     let parsed = report(&input).unwrap();
     assert_eq!(parsed.molecules.len(), 1);

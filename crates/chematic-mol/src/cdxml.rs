@@ -65,8 +65,8 @@
 use std::collections::HashMap;
 
 use chematic_core::{
-    Atom, AtomIdx, BondOrder, Element, GenericLabel, Molecule, MoleculeBuilder, RGroupLabel,
-    WildcardLabel,
+    Atom, AtomIdx, BondOrder, Element, ElementList, GenericLabel, Molecule, MoleculeBuilder,
+    QueryLabel, RGroupLabel, WildcardLabel,
 };
 use chematic_perception::{
     apply_ctab_local_parity_from_wedges_with_diagnostics, apply_ez_directions_from_2d_ex,
@@ -320,13 +320,23 @@ struct AtomRec {
     /// Unpaired electrons of the `Radical` attribute.
     radical: u8,
     wildcard: bool,
-    r_group: Option<WildcardLabel>,
+    label: Option<PseudoLabel>,
     x: f64,
     y: f64,
     /// `NodeType="Nickname"`/`"Fragment"`: an abbreviation placeholder that
     /// a nested `<fragment>` normally replaces (see `abbreviation.rs`).
     abbreviation: bool,
 }
+
+/// The label of a pseudoatom node.
+#[derive(Clone, Debug)]
+enum PseudoLabel {
+    Wildcard(WildcardLabel),
+    Query(QueryLabel),
+}
+
+/// Element, whether the atom is a wildcard, and its label.
+type AtomKind = (Element, bool, Option<PseudoLabel>);
 
 /// One parsed `<b>` bond.
 #[derive(Clone, Debug)]
@@ -454,8 +464,14 @@ impl FragAccum {
                 rec.hydrogens
             };
             let atom_index = builder.add_atom(atom);
-            if let Some(label) = rec.r_group {
-                builder.set_wildcard_label(atom_index, label);
+            match &rec.label {
+                Some(PseudoLabel::Wildcard(label)) => {
+                    builder.set_wildcard_label(atom_index, *label)
+                }
+                Some(PseudoLabel::Query(label)) => {
+                    builder.set_query_label(atom_index, label.clone())
+                }
+                None => {}
             }
             indices.insert(index, atom_index);
             coords.push((rec.x, rec.y));
@@ -691,16 +707,28 @@ fn cdxml_generic_label(label: &str) -> Option<GenericLabel> {
         .find(|generic| generic.symbol().eq_ignore_ascii_case(label))
 }
 
-fn cdxml_atom_kind(
-    attrs: &HashMap<String, String>,
-) -> Result<(Element, bool, Option<WildcardLabel>), CdxmlError> {
+/// `ElementList="6 7 8"`, or `"NOT 6 7 8"`.
+fn cdxml_element_list(value: &str) -> Option<ElementList> {
+    let mut tokens = value.split_whitespace().peekable();
+    let negated = tokens.next_if_eq(&"NOT").is_some();
+    let numbers = tokens
+        .map(|token| token.parse().ok())
+        .collect::<Option<Vec<u8>>>()?;
+    ElementList::new(numbers, negated)
+}
+
+fn wildcard(label: Option<PseudoLabel>) -> AtomKind {
+    (Element::C, true, label)
+}
+
+fn cdxml_atom_kind(attrs: &HashMap<String, String>) -> Result<AtomKind, CdxmlError> {
     // A list of alternative elements is a query, not the carbon that a
     // missing `Element` would otherwise default to.
     if attrs.get("NodeType").map(String::as_str) == Some("ElementList") {
         let list = attrs.get("ElementList").map_or("", String::as_str);
-        return Err(CdxmlError::UnsupportedPseudoatomLabel(format!(
-            "ElementList {list}"
-        )));
+        return cdxml_element_list(list)
+            .map(|list| wildcard(Some(PseudoLabel::Query(QueryLabel::Elements(list)))))
+            .ok_or_else(|| CdxmlError::UnsupportedPseudoatomLabel(format!("ElementList {list}")));
     }
     let pseudo = if attrs.get("NodeType").map(String::as_str) == Some("GenericNickname") {
         Some(attrs.get("GenericNickname").cloned().ok_or_else(|| {
@@ -709,26 +737,24 @@ fn cdxml_atom_kind(
     } else {
         None
     };
+    let r_group = |label| wildcard(Some(PseudoLabel::Wildcard(WildcardLabel::RGroup(label))));
     match pseudo.as_deref() {
-        Some("*") => Ok((Element::C, true, None)),
-        Some("R") => Ok((
-            Element::C,
-            true,
-            Some(WildcardLabel::RGroup(RGroupLabel::unnumbered())),
-        )),
+        Some("*") => Ok(wildcard(None)),
+        Some("R") => Ok(r_group(RGroupLabel::unnumbered())),
+        Some("G" | "g") => Ok(wildcard(Some(PseudoLabel::Query(QueryLabel::AnyGroup)))),
         // ChemDraw itself tags a lower-case `a` as a `GenericNickname` (seen in
         // RDKit's `query-any-labels.cdxml`), so labels match case-insensitively
         // here; the writer emits the canonical upper-case spelling.
-        Some(label) if cdxml_generic_label(label).is_some() => Ok((
-            Element::C,
-            true,
-            cdxml_generic_label(label).map(WildcardLabel::Generic),
-        )),
+        Some(label) if cdxml_generic_label(label).is_some() => {
+            Ok(wildcard(cdxml_generic_label(label).map(|generic| {
+                PseudoLabel::Wildcard(WildcardLabel::Generic(generic))
+            })))
+        }
         Some(label) if label.starts_with('R') => label[1..]
             .parse::<u16>()
             .ok()
             .and_then(RGroupLabel::numbered)
-            .map(|label| (Element::C, true, Some(WildcardLabel::RGroup(label))))
+            .map(r_group)
             .ok_or_else(|| CdxmlError::UnsupportedPseudoatomLabel(label.into())),
         Some(label) => Err(CdxmlError::UnsupportedPseudoatomLabel(label.into())),
         None => {
@@ -753,7 +779,7 @@ fn cdxml_atom_kind_in(
     id: &str,
     molecule_index: usize,
     ctx: &mut ParseCtx,
-) -> Result<(Element, bool, Option<WildcardLabel>), CdxmlError> {
+) -> Result<AtomKind, CdxmlError> {
     match cdxml_atom_kind(attrs) {
         Err(CdxmlError::UnsupportedPseudoatomLabel(label)) if ctx.tolerant => {
             ctx.diagnose(
@@ -762,7 +788,7 @@ fn cdxml_atom_kind_in(
                 Some(id),
                 format!("unrecognized generic label {label:?} read as a wildcard atom (*)"),
             );
-            Ok((Element::C, true, None))
+            Ok(wildcard(None))
         }
         other => other,
     }
@@ -839,7 +865,7 @@ fn push_cdxml_atom(
         let ordering = ordering.split_whitespace().map(str::to_string).collect();
         accumulator.bond_orderings.insert(id.clone(), ordering);
     }
-    let (element, wildcard, r_group) = cdxml_atom_kind_in(&attrs, &id, molecule_index, ctx)?;
+    let (element, wildcard, label) = cdxml_atom_kind_in(&attrs, &id, molecule_index, ctx)?;
     let (x, y) = cdxml_coords(&attrs)?;
     let number = |key: &str| attrs.get(key).map(|value| value.trim());
     accumulator.atoms.push(AtomRec {
@@ -852,7 +878,7 @@ fn push_cdxml_atom(
         hydrogens: cdxml_hydrogens(&attrs),
         radical: cdxml_radical_electrons(&attrs),
         wildcard,
-        r_group,
+        label,
         x,
         y,
         abbreviation,
@@ -881,6 +907,8 @@ fn cdxml_base_order(order: Option<&str>) -> Option<BondOrder> {
         ["1", "1.5"] => BondOrder::QuerySingleOrAromatic,
         ["1.5", "2"] => BondOrder::QueryDoubleOrAromatic,
         ["1", "2"] => BondOrder::QuerySingleOrDouble,
+        // Adds no valence to either atom, as in a V3000 type-10 bond.
+        ["hydrogen"] => BondOrder::Zero,
         _ => return None,
     })
 }
@@ -972,9 +1000,10 @@ pub fn parse_cdxml_all_with_options_and_limits(
 ///   become wildcard atoms (`*`), each with an `unrecognized_generic_label`
 ///   diagnostic naming the label. The generic query labels `A`, `AH`, `Q`,
 ///   `QH`, `X`, `XH`, `M`, `MH` are not diagnosed: they are kept as
-///   [`GenericLabel`]s in strict and tolerant parsing alike;
+///   [`GenericLabel`]s in strict and tolerant parsing alike, as are element
+///   lists and the `G` label (see [`chematic_core::QueryLabel`]);
 /// - bonds with an order that has no core bond type (for example
-///   `hydrogen`, `ionic`) are dropped (`unsupported_bond_order_dropped`).
+///   `ionic`) are dropped (`unsupported_bond_order_dropped`).
 ///
 /// The report also lists the expanded ChemDraw abbreviations
 /// ([`CdxmlParseReport::abbreviations`]), so an editor can show them
@@ -1137,13 +1166,24 @@ fn write_cdxml_impl(mol: &Molecule, coords: &[(f64, f64)], preserve_wedges: bool
         let id = idx.0 + 1;
         let (x, y) = coords.get(i).copied().unwrap_or((0.0, 0.0));
         let mut parts = vec![format!("id=\"{id}\""), format!("p=\"{x} {y}\"")];
-        if atom.wildcard {
+        if let Some(QueryLabel::Elements(list)) = mol.query_label(idx) {
+            let mut value = String::from(if list.is_negated() { "NOT" } else { "" });
+            for z in list.atomic_numbers() {
+                if !value.is_empty() {
+                    value.push(' ');
+                }
+                value.push_str(&z.to_string());
+            }
+            parts.push("NodeType=\"ElementList\"".to_string());
+            parts.push(format!("ElementList=\"{value}\""));
+        } else if atom.wildcard {
             let label = match mol.wildcard_label(idx) {
                 Some(WildcardLabel::RGroup(label)) => match label.number() {
                     Some(number) => format!("R{number}"),
                     None => "R".to_string(),
                 },
                 Some(WildcardLabel::Generic(label)) => label.symbol().to_string(),
+                None if mol.query_label(idx) == Some(&QueryLabel::AnyGroup) => "G".to_string(),
                 None => "*".to_string(),
             };
             parts.push("NodeType=\"GenericNickname\"".to_string());
@@ -1211,6 +1251,7 @@ fn write_cdxml_impl(mol: &Molecule, coords: &[(f64, f64)], preserve_wedges: bool
             BondOrder::QuerySingleOrAromatic => ("1 1.5", None),
             BondOrder::QueryDoubleOrAromatic => ("2 1.5", None),
             BondOrder::QuerySingleOrDouble => ("1 2", None),
+            BondOrder::Zero => ("hydrogen", None),
             BondOrder::Up => ("1", Some("WedgeBegin")),
             BondOrder::Down => ("1", Some("WedgedHashBegin")),
             _ => ("1", None),
