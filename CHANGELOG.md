@@ -8,8 +8,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- `parse_inchi` (and `convert` from InChI) inverted sulfoxide, phosphine and
+  other lone-pair centres, read only one `/m` mark for several components, and
+  turned zwitterions such as betaine into radicals.
+- Canonical SMILES had two spellings for some cross-conjugated E/Z systems
+  such as dibenzylideneacetone, and could give an unspecified double bond E/Z.
+- Canonical SMILES no longer takes seconds or longer on many look-alike
+  components or symmetric molecules told apart only by atom map numbers.
+- An aromatic nitrogen donating to a metal (`c1ccccn1->[Fe]`) no longer fails
+  to kekulize.
+
 ### Changed
 
+- **Changes InChIKeys and canonical SMILES** of charge-separated sulfoxides
+  (`[S+]([O-])`) written with an atom before the sulfur and one ring-closure
+  digit on it (`CC1COCC[S@+]1[O-]`), or with the sulfur first and no such
+  digit (`[S@+]([O-])(C)CC`). Both now read as RDKit reads them; Open Babel and
+  OpenSMILES give the other configuration for the first form.
 - Ring perception (`all_ring_list`, and with it spiro and bridgehead counts,
   `ring_bundle` and `sa_score`) is much faster on inputs with many
   disconnected ring systems (440 atoms: 627 ms to 0.2 ms on the development

@@ -35,6 +35,8 @@ mod inchi_key_layer_shape_contract;
 mod inchi_read_restore_contract;
 #[path = "inchi_read_roundtrip_contract.rs"]
 mod inchi_read_roundtrip_contract;
+#[path = "inchi_read_upstream_issues.rs"]
+mod inchi_read_upstream_issues;
 #[path = "indexed_graph_relation.rs"]
 mod indexed_graph_relation;
 #[path = "invert_stereocenter_p0_stereo_invariance.rs"]

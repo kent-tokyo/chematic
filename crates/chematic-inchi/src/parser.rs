@@ -285,22 +285,21 @@ fn apply_stereo_layers(
     Ok(())
 }
 
-/// Read the `/m` layer: one digit per component that has tetrahedral
-/// stereo (`/m1`, or `/m0.1` for two), `1` meaning its `/t` parities are
-/// inverted. Returns one flag per component.
+/// Read the `/m` layer: one character per component, `1` meaning its `/t`
+/// parities are inverted, `0` that they are not and `.` that the component has
+/// no inversion mark (`/m10`, `/m0.1`). Returns one flag per component.
 fn parse_inversion_layer(m: &str, tetrahedral: &[String]) -> Vec<bool> {
-    let mut flags = m.split('.').filter(|f| !f.is_empty());
+    let marks = m.as_bytes();
     let mut last = false;
-    tetrahedral
-        .iter()
-        .map(|piece| {
-            if piece.is_empty() {
-                return false;
+    (0..tetrahedral.len())
+        .map(|k| match marks.get(k) {
+            _ if tetrahedral[k].is_empty() => false,
+            Some(b'0') | Some(b'1') => {
+                last = marks[k] == b'1';
+                last
             }
-            if let Some(flag) = flags.next() {
-                last = flag == "1";
-            }
-            last
+            Some(_) => false,
+            None => last,
         })
         .collect()
 }
@@ -1037,7 +1036,11 @@ fn apply_tetrahedral_stereo(
             ligands.push(((0, 1), chematic_core::STEREO_H_SENTINEL));
         }
         ligands.sort_unstable();
-        let clockwise = (parity == '+') != inverted;
+        // Three ligands and no hydrogen: the lone pair ranks first for InChI,
+        // while the stored three-neighbour order reads it second (see
+        // `smiles_order_parity`), which is one transposition.
+        let lone_pair = ligands.len() == 3 && implicit_h == 0;
+        let clockwise = ((parity == '+') != inverted) != lone_pair;
         mol.set_chirality(
             center,
             if clockwise {
@@ -1207,7 +1210,20 @@ mod tests {
             parse_inversion_layer("0.1", &pieces(&["2-", "", "3+"])),
             vec![false, false, true]
         );
-        // A single flag carries over to later components.
+        // One mark per component.
+        assert_eq!(
+            parse_inversion_layer("10", &pieces(&["2-", "2-"])),
+            vec![true, false]
+        );
+        assert_eq!(
+            parse_inversion_layer("1..0", &pieces(&["2-", "", "", "3+"])),
+            vec![true, false, false, false]
+        );
+        assert_eq!(
+            parse_inversion_layer(".1", &pieces(&["2-", "2-"])),
+            vec![false, true]
+        );
+        // A single mark carries over to later components.
         assert_eq!(
             parse_inversion_layer("1", &pieces(&["2-", "3+"])),
             vec![true, true]

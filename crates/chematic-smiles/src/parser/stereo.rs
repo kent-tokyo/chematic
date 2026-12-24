@@ -49,7 +49,6 @@ pub(super) fn retain_vacant_sites(molecule: &mut Molecule, tagged_atoms: &[AtomI
 pub(super) fn retain_charged_sulfoxide_lone_pairs(
     molecule: &mut Molecule,
     tagged_atoms: &[AtomIdx],
-    fragment_starts: &[AtomIdx],
 ) {
     for &center in tagged_atoms {
         let sulfur = molecule.atom(center);
@@ -63,30 +62,42 @@ pub(super) fn retain_charged_sulfoxide_lone_pairs(
         if order.len() != 3 || molecule.degree(center) != 3 {
             continue;
         }
-        let mutually_single = |(_, bond)| {
-            matches!(
-                molecule.bond(bond).order,
-                BondOrder::Single | BondOrder::Up | BondOrder::Down
-            )
-        };
-        if !molecule.neighbors(center).all(mutually_single) {
-            continue;
-        }
-        let carbons = molecule
-            .neighbors(center)
-            .filter(|&(ligand, _)| molecule.atom(ligand).element == Element::C)
-            .count();
-        let terminal_oxide = molecule.neighbors(center).any(|(ligand, _)| {
-            let atom = molecule.atom(ligand);
-            atom.element == Element::O && atom.charge == -1 && molecule.degree(ligand) == 1
-        });
-        if carbons == 2 && terminal_oxide {
+        if is_charged_sulfoxide(molecule, center) {
             let mut order = order.to_vec();
-            let slot = usize::from(fragment_starts.binary_search(&center).is_err());
+            // The lone pair is the second ligand, also when the centre is
+            // written first (`[S@+]([O-])(C)CC`); with one ring-closure digit
+            // RDKit reads the opposite tag (`CC1COCC[S@+]1[O-]`), which taking
+            // the lone pair first instead is.
+            let slot = usize::from(molecule.smiles_ring_closure_count(center) != 1);
             order.insert(slot, STEREO_H_SENTINEL);
             molecule.set_stereo_neighbor_order(center, order);
         }
     }
+}
+
+/// `[S+]([O-])(C)C` with single bonds: its stored neighbour order has the
+/// lone pair as a fourth, hydrogen-like ligand.
+pub(crate) fn is_charged_sulfoxide(molecule: &Molecule, center: AtomIdx) -> bool {
+    let atom = molecule.atom(center);
+    let single = |(_, bond)| {
+        matches!(
+            molecule.bond(bond).order,
+            BondOrder::Single | BondOrder::Up | BondOrder::Down
+        )
+    };
+    atom.element == Element::S
+        && atom.charge == 1
+        && molecule.degree(center) == 3
+        && molecule.neighbors(center).all(single)
+        && molecule
+            .neighbors(center)
+            .filter(|&(ligand, _)| molecule.atom(ligand).element == Element::C)
+            .count()
+            == 2
+        && molecule.neighbors(center).any(|(ligand, _)| {
+            let oxygen = molecule.atom(ligand);
+            oxygen.element == Element::O && oxygen.charge == -1 && molecule.degree(ligand) == 1
+        })
 }
 
 impl Parser<'_> {

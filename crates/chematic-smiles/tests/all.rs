@@ -25,6 +25,8 @@ mod canonical_ez_residual;
 mod canonical_idempotency_corpus;
 #[path = "canonical_robustness.rs"]
 mod canonical_robustness;
+#[path = "canonical_upstream_issues.rs"]
+mod canonical_upstream_issues;
 #[path = "canonical_wildcard_charge_contract.rs"]
 mod canonical_wildcard_charge_contract;
 #[path = "canonicalization_invariant_display_contract.rs"]
