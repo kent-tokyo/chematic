@@ -249,7 +249,7 @@ fn test_nitriles() {
 fn test_thiols() {
     assert_eq!(name(&mol("CS")).unwrap(), "methanethiol");
     assert_eq!(name(&mol("CCS")).unwrap(), "ethanethiol");
-    assert_eq!(name(&mol("CCCS")).unwrap(), "propanethiol");
+    assert_eq!(name(&mol("CCCS")).unwrap(), "propane-1-thiol");
 }
 
 #[test]
@@ -811,13 +811,16 @@ fn n_substituted_amides_are_refused() {
 fn tertiary_amine_n_substituents_are_alphabetical() {
     assert_eq!(
         name(&mol("CCN(C)CCC")).unwrap(),
-        "N-ethyl-N-methylpropanamine"
+        "N-ethyl-N-methylpropan-1-amine"
     );
     assert_eq!(
         name(&mol("CCCN(CC)CCCC")).unwrap(),
-        "N-ethyl-N-propylbutanamine"
+        "N-ethyl-N-propylbutan-1-amine"
     );
-    assert_eq!(name(&mol("CCN(CC)CCC")).unwrap(), "N,N-diethylpropanamine");
+    assert_eq!(
+        name(&mol("CCN(CC)CCC")).unwrap(),
+        "N,N-diethylpropan-1-amine"
+    );
 }
 
 #[test]

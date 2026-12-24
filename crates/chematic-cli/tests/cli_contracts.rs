@@ -273,6 +273,11 @@ fn preserves_cumulated_ring_and_alkene_stereo_from_ctabs() {
 fn molecule_and_reaction_commands_emit_inspectable_json() {
     for (args, path, expected) in [
         (vec!["parse", "CCO"], "/atoms", json!(3)),
+        (
+            vec!["parse-name", "(2R)-butan-2-ol"],
+            "/canonical_smiles",
+            json!("C[C@H](CC)O"),
+        ),
         (vec!["descriptors", "CCO"], "/formula", json!("C2H6O")),
         (vec!["cxsmiles", "CCO"], "/atom_count", json!(3)),
         (

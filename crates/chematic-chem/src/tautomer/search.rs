@@ -543,8 +543,7 @@ pub fn enumerate_tautomers_with_config(mol: &Molecule, config: &TautomerConfig) 
         // Enumeration must retain both orientations of the dual-flank edge;
         // the canonical search helper intentionally returns only the rooted
         // preferred direction.
-        let skeleton_rank = tautomer_skeleton_rank(&current);
-        for (donor, _, acceptor) in find_dual_flank_matches(&current, &skeleton_rank) {
+        for (donor, _, acceptor) in find_dual_flank_matches(&current) {
             if result.len() >= config.max_tautomers {
                 break;
             }

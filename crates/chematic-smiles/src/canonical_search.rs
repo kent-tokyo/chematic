@@ -668,7 +668,7 @@ impl OrbitPairContext<'_, '_> {
     }
 
     fn quick_search(&self, left: AtomIdx, right: AtomIdx) -> Option<bool> {
-        (self.members.len() < SIGNATURE_FIRST_CELL_SIZE)
+        (self.members.len() < SIGNATURE_FIRST_CELL_SIZE || !self.graph.is_connected())
             .then(|| {
                 colored_automorphism_mapping_within(
                     self.graph,

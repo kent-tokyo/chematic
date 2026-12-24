@@ -103,7 +103,7 @@ curl -s http://127.0.0.1:3000/mcp \
 
 | Area | Tools |
 |---|---|
-| Name resolution | `name_to_smiles`, `resolve_compound` |
+| Name resolution | `name_to_smiles`, `resolve_compound`, `parse_iupac_name` (offline) |
 | Parsing | `parse_smiles`, `canonical_smiles` |
 | Properties | `calc_properties`, `lipinski_check`, `sa_score` |
 | Filters | `pains_check`, `brenk_check` |

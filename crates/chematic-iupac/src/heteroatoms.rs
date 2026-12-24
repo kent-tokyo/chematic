@@ -10,6 +10,17 @@ use crate::{IupacError, Namer};
 use chematic_core::{AtomIdx, BondOrder, implicit_hcount};
 use std::collections::HashSet;
 
+/// Parent of a substituted amine with its nitrogen at carbon 1; the locant
+/// is left out only where the chain has no other position.
+fn primary_amine_parent(n: usize) -> String {
+    let stem = alkane_stem(n);
+    if n <= 2 {
+        format!("{stem}anamine")
+    } else {
+        format!("{stem}an-1-amine")
+    }
+}
+
 impl<'a> Namer<'a> {
     // -----------------------------------------------------------------------
     // Amide: C(=O)–N
@@ -133,9 +144,9 @@ impl<'a> Namer<'a> {
                 let parent_len = chain_lens[0];
                 let sub_len = chain_lens[1];
                 Ok(format!(
-                    "N-{}yl{}anamine",
+                    "N-{}yl{}",
                     alkane_stem(sub_len),
-                    alkane_stem(parent_len)
+                    primary_amine_parent(parent_len)
                 ))
             }
             0 => {
@@ -147,9 +158,9 @@ impl<'a> Namer<'a> {
                 let sub2 = chain_lens[2];
                 if sub1 == sub2 {
                     Ok(format!(
-                        "N,N-di{}yl{}anamine",
+                        "N,N-di{}yl{}",
                         alkane_stem(sub1),
-                        alkane_stem(parent_len)
+                        primary_amine_parent(parent_len)
                     ))
                 } else {
                     // N-substituents are cited in alphabetical order
@@ -157,10 +168,10 @@ impl<'a> Namer<'a> {
                     let mut subs = [alkyl_prefix(sub1), alkyl_prefix(sub2)];
                     subs.sort();
                     Ok(format!(
-                        "N-{}-N-{}{}anamine",
+                        "N-{}-N-{}{}",
                         subs[0],
                         subs[1],
-                        alkane_stem(parent_len)
+                        primary_amine_parent(parent_len)
                     ))
                 }
             }
@@ -349,8 +360,8 @@ impl<'a> Namer<'a> {
             .map(|p| p + 1)
             .unwrap_or(1);
         let pos = pos_fwd.min(n + 1 - pos_fwd);
-        // Terminal SH (pos=1): no locant; internal: add locant.
-        if pos == 1 {
+        // Methane and ethane have one position for SH; longer chains cite it.
+        if n <= 2 {
             Ok(format!("{}anethiol", alkane_stem(n)))
         } else {
             Ok(format!("{}ane-{}-thiol", alkane_stem(n), pos))

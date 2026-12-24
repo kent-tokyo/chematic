@@ -350,6 +350,11 @@ enum Command {
         /// SMILES to parse.
         smiles: String,
     },
+    /// Read an English systematic name (offline) and print it as JSON.
+    ParseName {
+        /// Name such as "(2R)-butan-2-ol".
+        name: String,
+    },
     /// Parse and re-serialize supported CXSMILES metadata as an auditable JSON record.
     Cxsmiles {
         /// CXSMILES to parse.
@@ -704,6 +709,16 @@ fn descriptors_json(smiles: &str) -> Result<String, String> {
         "fsp3": chematic_chem::fsp3(&mol),
         "aromatic_ring_count": chematic_chem::aromatic_ring_count(&mol),
         "rotatable_bonds": chematic_chem::rotatable_bond_count(&mol),
+    })
+    .to_string())
+}
+
+fn parse_name_json(name: &str) -> Result<String, String> {
+    let mol = chematic_chem::name_to_mol(name).map_err(|e| e.to_string())?;
+    Ok(serde_json::json!({
+        "input_name": name,
+        "canonical_smiles": chematic_smiles::canonical_smiles(&mol),
+        "formula": mol.total_formula(),
     })
     .to_string())
 }

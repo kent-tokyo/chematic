@@ -113,6 +113,9 @@ pub(crate) fn colored_automorphism_mapping_within(
     {
         return Some(false);
     }
+    if !graph.is_connected() {
+        return component_mapping_within(graph, coloring, from, to, max_steps);
+    }
     let n = graph.n();
     let mut image: SmallVec<[u32; 64]> = smallvec![UNMAPPED; n];
     let mut preimage: SmallVec<[u32; 64]> = smallvec![UNMAPPED; n];
@@ -135,6 +138,56 @@ pub(crate) fn colored_automorphism_mapping_within(
     } else {
         Some(false)
     }
+}
+
+/// [`colored_automorphism_mapping_within`] for a disconnected graph, decided
+/// on the components of `from` and `to` alone.
+///
+/// An automorphism taking `from` to `to` maps the one component onto the
+/// other, and that isomorphism, its inverse the other way round and the
+/// identity elsewhere are an automorphism too. So one exists exactly when the
+/// components have such an isomorphism, whatever the other components are.
+fn component_mapping_within(
+    graph: &CanonicalColoredGraph,
+    coloring: &Partition,
+    from: AtomIdx,
+    to: AtomIdx,
+    max_steps: usize,
+) -> Option<bool> {
+    let (source, target) = (graph.component(from), graph.component(to));
+    if source.len() != target.len() {
+        return Some(false);
+    }
+    let n = graph.n();
+    let mut image: SmallVec<[u32; 64]> = smallvec![UNMAPPED; n];
+    let mut preimage: SmallVec<[u32; 64]> = smallvec![UNMAPPED; n];
+    image[from.0 as usize] = to.0;
+    preimage[to.0 as usize] = from.0;
+    let state = MappingState::new(graph, &image, source);
+    let mut steps = 0usize;
+    if !extend_mapping_from(
+        graph,
+        coloring,
+        &mut image,
+        &mut preimage,
+        &mut steps,
+        max_steps,
+        None,
+        state,
+    ) {
+        return if steps > max_steps { None } else { Some(false) };
+    }
+    if source != target {
+        for &atom in source {
+            let target_atom = image[atom as usize];
+            image[target_atom as usize] = atom;
+        }
+    }
+    let touched = || source.iter().chain(target).copied();
+    Some(
+        touched().all(|atom| image[atom as usize] != UNMAPPED)
+            && touched().all(|atom| preserves_atom(graph, &image, atom)),
+    )
 }
 
 /// Backtracking search extending the partial bijection `image` /
@@ -163,13 +216,31 @@ fn extend_mapping(
     max_steps: usize,
     keys: Option<(&[u64], &[u64])>,
 ) -> bool {
+    let all: SmallVec<[u32; 64]> = (0..image.len() as u32).collect();
+    let state = MappingState::new(graph, image, &all);
+    extend_mapping_from(
+        graph, coloring, image, preimage, steps, max_steps, keys, state,
+    )
+}
+
+/// [`extend_mapping`] over the atoms `state` was built for.
+#[allow(clippy::too_many_arguments)]
+fn extend_mapping_from(
+    graph: &CanonicalColoredGraph,
+    coloring: &Partition,
+    image: &mut [u32],
+    preimage: &mut [u32],
+    steps: &mut usize,
+    max_steps: usize,
+    keys: Option<(&[u64], &[u64])>,
+    mut state: MappingState,
+) -> bool {
     struct Frame {
         u: usize,
         candidates: SmallVec<[u32; 8]>,
         next: usize,
         assigned: Option<u32>,
     }
-    let mut state = MappingState::new(graph, image);
     let mut stack: SmallVec<[Frame; 16]> = SmallVec::new();
 
     'node: loop {
@@ -272,12 +343,14 @@ impl BitSet {
 }
 
 impl MappingState {
-    fn new(graph: &CanonicalColoredGraph, image: &[u32]) -> Self {
+    /// `atoms` are the vertices to map, in ascending order.
+    fn new(graph: &CanonicalColoredGraph, image: &[u32], atoms: &[u32]) -> Self {
         let n = image.len();
         let mut mapped_neighbors: SmallVec<[u32; 64]> = smallvec![0; n];
         let mut unmapped = BitSet::new(n);
-        for (i, &img) in image.iter().enumerate() {
-            if img == UNMAPPED {
+        for &atom in atoms {
+            let i = atom as usize;
+            if image[i] == UNMAPPED {
                 unmapped.insert(i);
             } else {
                 for (nb, _) in graph.neighbors(AtomIdx(i as u32)) {
@@ -286,8 +359,9 @@ impl MappingState {
             }
         }
         let mut frontier = BitSet::new(n);
-        for (i, &img) in image.iter().enumerate() {
-            if img == UNMAPPED && mapped_neighbors[i] > 0 {
+        for &atom in atoms {
+            let i = atom as usize;
+            if image[i] == UNMAPPED && mapped_neighbors[i] > 0 {
                 frontier.insert(i);
             }
         }
@@ -472,7 +546,7 @@ pub(crate) fn is_cell_preserving_automorphism(
 pub(crate) fn verify_full_bijection(graph: &CanonicalColoredGraph, image: &[u32]) -> bool {
     let n = image.len();
     let mut seen: SmallVec<[bool; 64]> = smallvec![false; n];
-    for (i, &v) in image.iter().enumerate() {
+    for &v in image {
         if v == UNMAPPED || v as usize >= n {
             return false;
         }
@@ -480,29 +554,27 @@ pub(crate) fn verify_full_bijection(graph: &CanonicalColoredGraph, image: &[u32]
             return false; // not injective
         }
         seen[v as usize] = true;
-        if graph.vertex_color(AtomIdx(i as u32)) != graph.vertex_color(AtomIdx(v)) {
-            return false;
-        }
     }
     if seen.iter().any(|&s| !s) {
         return false; // not surjective
     }
 
-    for i in 0..n {
-        let img_i = image[i];
-        if graph.mol().degree(AtomIdx(i as u32)) != graph.mol().degree(AtomIdx(img_i)) {
-            return false;
-        }
-        for (nb, bidx) in graph.neighbors(AtomIdx(i as u32)) {
-            let img_nb = image[nb.0 as usize];
-            let want = graph.edge_color(AtomIdx(i as u32), bidx);
-            match graph.mol().bond_between(AtomIdx(img_i), AtomIdx(img_nb)) {
-                Some((bidx2, _)) if graph.edge_color(AtomIdx(img_i), bidx2) == want => {}
-                _ => return false,
-            }
-        }
-    }
-    true
+    (0..n).all(|i| preserves_atom(graph, image, i as u32))
+}
+
+/// Whether `image` keeps the color, the degree and the bonds of `atom`.
+fn preserves_atom(graph: &CanonicalColoredGraph, image: &[u32], atom: u32) -> bool {
+    let (from, to) = (AtomIdx(atom), AtomIdx(image[atom as usize]));
+    graph.vertex_color(from) == graph.vertex_color(to)
+        && graph.mol().degree(from) == graph.mol().degree(to)
+        && graph.neighbors(from).all(|(neighbor, bond)| {
+            graph
+                .mol()
+                .bond_between(to, AtomIdx(image[neighbor.0 as usize]))
+                .is_some_and(|(other, _)| {
+                    graph.edge_color(to, other) == graph.edge_color(from, bond)
+                })
+        })
 }
 
 #[cfg(test)]
@@ -1109,6 +1181,52 @@ mod tests {
                 assert_eq!(got, expected, "a={a} b={b}");
             }
         }
+    }
+
+    // --- Disconnected graphs: proofs stay inside the two components ---------
+
+    /// The answer of `component_mapping_within` for two atoms of `smiles`
+    /// with at most `max_steps` search steps.
+    fn maps_within(smiles: &str, from: u32, to: u32, max_steps: usize) -> Option<bool> {
+        let mol = parse(smiles).unwrap();
+        let graph = CanonicalColoredGraph::new(&mol);
+        let part = trivial_partition(&graph);
+        component_mapping_within(&graph, &part, AtomIdx(from), AtomIdx(to), max_steps)
+    }
+
+    /// Proving two copies equivalent costs the atoms of one copy, not of the
+    /// whole input.
+    #[test]
+    fn a_copy_is_proved_in_the_steps_of_one_component() {
+        let atoms = 10; // naphthalene
+        let smiles = vec!["c1ccc2ccccc2c1"; 40].join(".");
+        for copy in [1, 17, 39] {
+            assert_eq!(
+                maps_within(&smiles, 0, copy * atoms, atoms as usize + 1),
+                Some(true),
+                "copy {copy}"
+            );
+        }
+    }
+
+    #[test]
+    fn components_of_other_sizes_or_shapes_do_not_map() {
+        // Different atom counts.
+        assert_eq!(maps_within("CCO.CCCO", 0, 3, 100), Some(false));
+        // Same atom count, not isomorphic (butane and isobutane).
+        assert_eq!(maps_within("CCCC.CC(C)C", 0, 4, 100), Some(false));
+    }
+
+    #[test]
+    fn atoms_of_one_component_map_within_it() {
+        // The two ends of one propane, next to a second molecule.
+        assert_eq!(maps_within("CCC.O", 0, 2, 100), Some(true));
+        assert_eq!(maps_within("CCC.O", 0, 1, 100), Some(false));
+    }
+
+    #[test]
+    fn too_few_steps_is_undecided() {
+        assert_eq!(maps_within("c1ccccc1.c1ccccc1", 0, 6, 1), None);
     }
 }
 

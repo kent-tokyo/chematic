@@ -3,7 +3,7 @@
 /// aromatic nitrogens; moving H between those nitrogens changes neither the
 /// graph nor any bond order, but is required to make the two keto spellings
 /// canonicalize identically.
-fn find_dual_flank_matches(mol: &Molecule, rank: &[u32]) -> Vec<(AtomIdx, AtomIdx, AtomIdx)> {
+fn find_dual_flank_matches(mol: &Molecule) -> Vec<(AtomIdx, AtomIdx, AtomIdx)> {
     let mut out = Vec::new();
     for (bridge, atom) in mol.atoms() {
         if !atom.aromatic || atom.element.atomic_number() != 6 || atom.charge != 0 {
@@ -48,6 +48,11 @@ fn find_dual_flank_matches(mol: &Molecule, rank: &[u32]) -> Vec<(AtomIdx, AtomId
             }
         }
     }
+    if out.len() < 2 {
+        return out;
+    }
+    // Only an order between several matches needs the (costly) ranks.
+    let rank = tautomer_skeleton_rank(mol);
     out.sort_by_key(|&(d, b, a)| (rank[d.0 as usize], rank[b.0 as usize], rank[a.0 as usize]));
     out.dedup();
     out
@@ -101,8 +106,7 @@ fn apply_dual_flank_tracked(
     // pyrimidinone ring, so keto and enol spellings can choose opposite
     // flanks.  Use a rooted structural key made from the same graph with
     // explicit H annotations removed; atom indices remain unchanged.
-    let rooted_rank = tautomer_skeleton_rank(mol);
-    find_dual_flank_matches(mol, &rooted_rank)
+    find_dual_flank_matches(mol)
         .into_iter()
         .find_map(|(donor, bridge, acceptor)| {
             let next = transfer_hydrogen_dual_flank(mol, donor, acceptor, &config.blocked_atoms)?;

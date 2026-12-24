@@ -8,6 +8,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Offline reading of English systematic names into structures:
+  `chematic_iupac::parse_name` (constitution) and `chematic_chem::name_to_mol`
+  (with R/S and E/Z), also as WASM `name_to_mol`, Python
+  `chematic.from_iupac_name`, CLI `chematic parse-name` and MCP
+  `parse_iupac_name`. Covers chains and rings, benzene derivatives, common
+  functional groups, esters, ethers and 1:1 salts; fused rings and substituted
+  heterocycles are not read. Unsupported or ambiguous names are errors, never
+  guesses (#2458).
+- The IUPAC name generator now writes the amine or thiol locant on chains of
+  three or more carbons (`propane-1-thiol`, `N-methylpropan-1-amine`).
+
+### Changed
+
+- Canonical SMILES, canonical tautomers and `standardize` are much faster on inputs with many copies of a molecule: symmetry is proved within the two components involved. Outputs do not change (#2456).
+- Ring perception (`all_ring_list`, and with it spiro and bridgehead counts,
+  `ring_bundle` and `sa_score`) is much faster on inputs with many
+  disconnected ring systems (440 atoms: 627 ms to 0.2 ms on the development
+  host). Outputs are unchanged (#2455).
+
 ### Fixed
 
 - `parse_inchi` (and `convert` from InChI) inverted sulfoxide, phosphine and

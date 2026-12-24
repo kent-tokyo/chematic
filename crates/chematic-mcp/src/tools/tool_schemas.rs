@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 /// Number of tools this server exposes. A single source of truth so
 /// registry-invariant tests (`exactly N unique names`, negative controls
 /// for "duplicate a tool name" / "remove a tool") never hardcode `20` twice.
-pub const TOOL_COUNT: usize = 28;
+pub const TOOL_COUNT: usize = 29;
 
 pub fn list_tools() -> Value {
     let tools = vec![
@@ -23,6 +23,7 @@ pub fn list_tools() -> Value {
         explain_smarts_schema(),
         compare_smarts_schema(),
         canonical_smiles_schema(),
+        parse_iupac_name_schema(),
         find_mcs_schema(),
         find_mcs_checked_schema(),
         generate_3d_schema(),
@@ -468,6 +469,27 @@ fn canonical_smiles_schema() -> Value {
                     }
                 }
     )
+}
+
+fn parse_iupac_name_schema() -> Value {
+    json!({
+        "name": "parse_iupac_name",
+        "description": "Read an English systematic (IUPAC) name into canonical SMILES, offline; nothing is sent anywhere. Covers chains, rings, benzene derivatives, common functional groups, esters, salts and R/S, E/Z. Fails with NAME_NOT_READ for anything unsupported or ambiguous instead of guessing; name_to_smiles looks up other names on PubChem.",
+        "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": { "type": "string", "minLength": 1, "maxLength": 1000 }
+            },
+            "required": ["name"]
+        },
+        "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": { "smiles": { "type": "string" } },
+            "required": ["smiles"]
+        }
+    })
 }
 
 fn find_mcs_schema() -> Value {

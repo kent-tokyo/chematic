@@ -899,6 +899,24 @@ fn from_inchi(inchi: &str) -> PyResult<Mol> {
         .map_err(|e| crate::errors::malformed("inchi", e.to_string()))
 }
 
+/// Read an English systematic name into a :class:`Mol`, offline.
+///
+/// Raises :class:`ChematicInputError` (a ``ValueError``; ``code``
+/// ``"iupac_name_parse"``) for a name that is unsupported or ambiguous; no
+/// structure is guessed.
+///
+///     mol = chematic.from_iupac_name("(2R)-butan-2-ol")
+#[pyfunction]
+fn from_iupac_name(name: &str) -> PyResult<Mol> {
+    chematic_chem::name_to_mol(name)
+        .map(|mol| Mol {
+            num_rings_cache: Default::default(),
+            inner: Arc::new(mol),
+            props: Default::default(),
+        })
+        .map_err(|e| crate::errors::malformed("iupac_name", e.to_string()))
+}
+
 /// Parse a PDB string and return ``(Mol, coords)`` where coords is a list of ``[x,y,z]``.
 ///
 /// Bond information is inferred from inter-atom distances; only ATOM/HETATM records

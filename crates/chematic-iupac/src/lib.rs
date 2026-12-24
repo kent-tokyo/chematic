@@ -18,6 +18,8 @@
 //! Fused and heterocyclic polycyclic systems, isotopes, radicals and other
 //! structures outside the above scope return [`IupacError::NotSupported`].
 //! Stereo descriptors are added by `chematic_chem::iupac_name_stereo`.
+//!
+//! [`parse_name`] reads the other way, from a name to a structure.
 
 #![forbid(unsafe_code)]
 
@@ -30,11 +32,13 @@ mod general;
 mod helpers;
 mod heteroatoms;
 mod oxygen;
+mod parse;
 mod rings;
 #[cfg(test)]
 mod tests;
 
 use helpers::atoms_of;
+pub use parse::{NameError, NameErrorKind, parse_name};
 
 // ---------------------------------------------------------------------------
 // Public error type

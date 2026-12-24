@@ -603,23 +603,52 @@ fn chordless_cycle(mol: &Molecule, cycle: &[AtomIdx]) -> bool {
 }
 
 /// Mark which rings in `aromatic` are GF(2) sums (bond-XOR) of 2–4 smaller rings.
+///
+/// Only rings of the target's bond-connected ring system are tried: rings of
+/// another system share no bond with it, so their part of a matching sum would
+/// have to cancel to nothing and leave a smaller sum that matches on its own.
 fn strip_envelope_rings(
     aromatic: &[Vec<AtomIdx>],
     bond_sets: &[Vec<BondIdx>],
     is_envelope: &mut [bool],
 ) {
+    let systems = ring_systems(bond_sets);
     for (index, ring) in aromatic.iter().enumerate() {
         let smaller: Vec<usize> = aromatic
             .iter()
             .enumerate()
             .filter_map(|(other, candidate)| {
-                (other != index && candidate.len() < ring.len()).then_some(other)
+                (other != index
+                    && systems[other] == systems[index]
+                    && candidate.len() < ring.len())
+                .then_some(other)
             })
             .collect();
         is_envelope[index] = (2..=4).any(|terms| {
             ring_xor_combination_matches(&bond_sets[index], bond_sets, &smaller, terms)
         });
     }
+}
+
+/// A label per ring, equal for rings linked through shared bonds.
+fn ring_systems(bond_sets: &[Vec<BondIdx>]) -> Vec<usize> {
+    fn root(parent: &mut [usize], mut i: usize) -> usize {
+        while parent[i] != i {
+            parent[i] = parent[parent[i]];
+            i = parent[i];
+        }
+        i
+    }
+    let mut parent: Vec<usize> = (0..bond_sets.len()).collect();
+    let mut first_ring: FxHashMap<BondIdx, usize> = FxHashMap::default();
+    for (ring, bonds) in bond_sets.iter().enumerate() {
+        for &bond in bonds {
+            let other = *first_ring.entry(bond).or_insert(ring);
+            let (a, b) = (root(&mut parent, ring), root(&mut parent, other));
+            parent[a] = b;
+        }
+    }
+    (0..parent.len()).map(|i| root(&mut parent, i)).collect()
 }
 
 fn ring_xor_combination_matches(

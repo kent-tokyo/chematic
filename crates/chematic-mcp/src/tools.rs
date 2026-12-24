@@ -405,6 +405,7 @@ pub fn call_tool(name: &str, args: &Value) -> Result<Value, ToolCallError> {
         "tanimoto" => tool_tanimoto(args),
         "smarts_match" => tool_smarts_match(args),
         "canonical_smiles" => tool_canonical_smiles(args),
+        "parse_iupac_name" => tool_parse_iupac_name(args),
         "find_mcs" => search_diagnostics::tool_find_mcs(args),
         "find_mcs_checked" => search_diagnostics::tool_find_mcs_checked(args),
         "explain_smarts" => smarts_explain::tool_explain_smarts(args),
@@ -553,6 +554,13 @@ fn tool_canonical_smiles(args: &Value) -> Result<Value, ToolCallError> {
     let mol = parse_mol_arg(smiles)?;
     check_atom_limit(&mol, MAX_CANONICAL_ATOMS)?;
     Ok(json!({ "canonical": chematic_smiles::canonical_smiles(&mol) }))
+}
+
+fn tool_parse_iupac_name(args: &Value) -> Result<Value, ToolCallError> {
+    let name = get_str(args, "name")?;
+    let mol = chematic_chem::name_to_mol(name)
+        .map_err(|e| ToolCallError::domain("NAME_NOT_READ", e.to_string()))?;
+    Ok(json!({ "smiles": chematic_smiles::canonical_smiles(&mol) }))
 }
 
 fn tool_generate_3d(args: &Value) -> Result<Value, ToolCallError> {

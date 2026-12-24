@@ -7,6 +7,8 @@ mod built_binary_search_tools;
 mod http_resources_read_name_header_contract;
 #[path = "mcs_args_and_context_pack_alerts_contract.rs"]
 mod mcs_args_and_context_pack_alerts_contract;
+#[path = "parse_iupac_name.rs"]
+mod parse_iupac_name;
 #[path = "schema_conformance.rs"]
 mod schema_conformance;
 #[path = "server_error_contract.rs"]
