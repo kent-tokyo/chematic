@@ -54,6 +54,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `tpsa` gives a nitro group written `N(=O)=O` the same value as
+  `[N+](=O)[O-]` (#2483).
+- `standard_inchi_with_positions` gives no parity to a double bond declared
+  unspecified (#2482).
+- `apply_local_parity_from_wedges` no longer assigns a configuration to the
+  atom at a wedge's wide end when the narrow end is itself a stereocentre; the
+  CDXML and MRV readers follow (#2481).
 - 2D layout keeps declared E/Z where an explicit hydrogen lay on the double-bond
   line or on the other substituent's side.
 - `enumerate_stereoisomers` treats a methyl group written with explicit
