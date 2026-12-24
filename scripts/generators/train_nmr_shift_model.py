@@ -16,6 +16,10 @@ Needs numpy, scipy and pyarrow, and two downloads that are not committed:
 
 NMRexp does not say which atom gives which peak. The fit starts from textbook
 guesses, assigns the sorted peaks to the sorted estimates, refits and repeats.
+
+A 13C record is used when it has one peak per set of equivalent carbons. A 1H
+record is used when its hydrogen count equals the number of hydrogens on carbon,
+so merged multiplets are kept; each hydrogen takes one of the sorted shifts.
 """
 
 from __future__ import annotations
@@ -35,17 +39,18 @@ from pathlib import Path
 import numpy as np
 import pyarrow.parquet as pq
 import scipy.sparse as sparse
-from scipy.sparse.linalg import lsqr
 
 ROOT = Path(__file__).resolve().parents[2]
 DUMPER = ROOT / "target/release/examples/nmr_features"
 DATA = ROOT / "crates/chematic-chem/src/nmr_data"
-RECORD = ROOT / "validation/results/nmr_shift_model-nmrexp-1.json"
+RECORD = ROOT / "validation/results/nmr_shift_model-nmrexp-2.json"
 
 NUCLEI = {"13C": "c13", "1H": "h1"}
 SAMPLE = {"13C": 200_000, "1H": 400_000}
 MIN_ROWS = 8
 OUTLIER = {"13C": 12.0, "1H": 1.2}
+ROUNDS = 10
+RIDGE = 1.5
 TARGET_MAE = {"13C": 5.5, "1H": 0.36}
 
 
@@ -119,7 +124,8 @@ def nmrexp_peaks(nucleus: str, text: str):
         if nucleus == "13C":
             values = sorted(float(p[0]) for p in peaks)
             return values if all(-20 < v < 240 for v in values) else None
-        return sorted(((p[3] + p[4]) / 2, int(p[2].rstrip("H"))) for p in peaks)
+        values = sorted(((p[3] + p[4]) / 2, int(p[2].rstrip("H"))) for p in peaks)
+        return values if all(-2 < s < 16 and 0 < n <= 40 for s, n in values) else None
     except (ValueError, TypeError, SyntaxError, IndexError, KeyError, AttributeError):
         return None
 
@@ -153,13 +159,13 @@ def load_nmrexp(
             if nucleus == "13C" or carbon.hydrogens:
                 classes.setdefault(carbon.cls, []).append(carbon)
         atoms = [
-            (c[0], len(c) * (c[0].hydrogens if nucleus == "1H" else 1))
+            (c[0], len(c) * c[0].hydrogens if nucleus == "1H" else 1)
             for c in classes.values()
         ]
-        if nucleus == "13C":
-            if len(peaks) != len(atoms):
-                continue
-        elif sorted(n for _, n in peaks) != sorted(n for _, n in atoms):
+        if nucleus == "1H":
+            # One value per hydrogen on both sides.
+            peaks = [shift for shift, count in peaks for _ in range(count)]
+        if not atoms or len(peaks) != sum(n for _, n in atoms):
             continue
         molecules.append((smiles, atoms, peaks))
     return molecules
@@ -191,34 +197,69 @@ def load_nmrshiftdb(path: Path, nucleus: str, book: Features, work: Path):
     return molecules
 
 
+def feature_matrix(lists, size: int):
+    """One row per list of feature numbers, repeated features counted."""
+    indices = array.array("i")
+    pointers = array.array("q", [0])
+    for features in lists:
+        indices.extend(features)
+        pointers.append(len(indices))
+    matrix = sparse.csr_matrix(
+        (
+            np.ones(len(indices)),
+            np.frombuffer(indices, np.int32),
+            np.frombuffer(pointers, np.int64),
+        ),
+        shape=(len(pointers) - 1, size),
+    )
+    matrix.sum_duplicates()
+    return matrix
+
+
+class Peaks:
+    """Molecules with unassigned peaks, one matrix row per set of atoms."""
+
+    def __init__(self, molecules, nucleus: str, size: int) -> None:
+        self.carbons = [c for _, atoms, _ in molecules for c, _ in atoms]
+        self.matrix = feature_matrix((c.features for c in self.carbons), size)
+        self.counts = np.array([n for _, atoms, _ in molecules for _, n in atoms])
+        molecule = np.repeat(
+            np.arange(len(molecules)), [len(atoms) for _, atoms, _ in molecules]
+        )
+        # One slot per peak: the row it belongs to and that row's molecule.
+        self.row_of = np.repeat(np.arange(len(self.carbons)), self.counts)
+        self.molecule_of = molecule[self.row_of]
+        self.peaks = np.array([p for _, _, peaks in molecules for p in peaks])
+        self.prior = np.array([c.prior[nucleus] for c in self.carbons])
+
+    def assign(self, estimate) -> np.ndarray:
+        """The mean peak of each row, giving each molecule's sorted peaks to
+        its atoms in the order of their estimates."""
+        assigned = np.empty(len(self.peaks))
+        assigned[np.lexsort((estimate[self.row_of], self.molecule_of))] = self.peaks
+        return np.bincount(self.row_of, assigned, len(self.carbons)) / self.counts
+
+
 class Model:
-    def __init__(self, rows, nucleus: str, size: int) -> None:
-        indices = array.array("i")
-        pointers = array.array("q", [0])
-        seen = np.zeros(size, dtype=np.int64)
-        for carbon, _ in rows:
-            indices.extend(carbon.features)
-            pointers.append(len(indices))
-            for feature in set(carbon.features):
-                seen[feature] += 1
+    """Weighted ridge regression, refitted without the worst rows."""
+
+    def __init__(self, data: Peaks, nucleus: str, size: int) -> None:
+        seen = (data.matrix > 0).T @ data.counts.astype(float)
         kept = np.flatnonzero(seen >= MIN_ROWS)
-        matrix = sparse.csr_matrix(
-            (
-                np.ones(len(indices), np.float32),
-                np.frombuffer(indices, np.int32),
-                np.frombuffer(pointers, np.int64),
-            ),
-            shape=(len(rows), size),
-        )[:, kept]
-        matrix.sum_duplicates()
-        target = np.array([shift for _, shift in rows])
-        self.intercept = float(np.median(target))
-        keep = np.ones(len(target), bool)
-        for _ in range(3):
-            weights = lsqr(
-                matrix[keep], target[keep] - self.intercept, damp=1.5, iter_lim=80
-            )[0]
-            keep = abs(target - self.intercept - matrix @ weights) < OUTLIER[nucleus]
+        matrix = data.matrix[:, kept]
+        estimate = data.prior
+        for _ in range(ROUNDS):
+            target = data.assign(estimate)
+            self.intercept = float(np.median(target))
+            residual = target - self.intercept
+            keep = np.ones(len(target), bool)
+            for _ in range(3):
+                weight = sparse.diags((data.counts * keep).astype(float))
+                normal = (matrix.T @ weight @ matrix).toarray()
+                normal[np.diag_indices_from(normal)] += RIDGE**2
+                weights = np.linalg.solve(normal, matrix.T @ (weight @ residual))
+                keep = abs(residual - matrix @ weights) < OUTLIER[nucleus]
+            estimate = self.intercept + matrix @ weights
         self.weights = np.zeros(size)
         self.weights[kept] = weights
         self.known = np.zeros(size, bool)
@@ -232,21 +273,6 @@ class Model:
         return carbon.usable and all(
             f < len(self.known) and self.known[f] for f in carbon.required
         )
-
-
-def assign(molecule, nucleus: str, model: Model | None):
-    _, atoms, peaks = molecule
-
-    def estimate(atom):
-        return model.predict(atom[0]) if model else atom[0].prior[nucleus]
-
-    if nucleus == "13C":
-        return [(a[0], s) for a, s in zip(sorted(atoms, key=estimate), peaks)]
-    out = []
-    for count in {n for _, n in atoms}:
-        ordered = sorted((a for a in atoms if a[1] == count), key=estimate)
-        out += [(a[0], s) for a, s in zip(ordered, [s for s, n in peaks if n == count])]
-    return out
 
 
 def errors(model: Model, rows):
@@ -281,7 +307,7 @@ def main() -> int:
     args = parser.parse_args()
     record = {
         "schema_version": 1,
-        "method": "chematic-additive-nmrexp-1",
+        "method": "chematic-additive-nmrexp-2",
         "training_data": {
             "name": args.nmrexp.name,
             "license": "CC BY 4.0",
@@ -307,15 +333,10 @@ def main() -> int:
         train = [m for m in molecules if not held_out(m[0])]
         calibration = [m for m in molecules if held_out(m[0])]
         size = len(book.ids)
-        model = None
-        for _ in range(4):
-            model = Model(
-                [row for m in train for row in assign(m, nucleus, model)], nucleus, size
-            )
-        assert model is not None
-        held = errors(
-            model, [row for m in calibration for row in assign(m, nucleus, model)]
-        )
+        model = Model(Peaks(train, nucleus, size), nucleus, size)
+        unseen = Peaks(calibration, nucleus, size)
+        shifts = unseen.assign(model.intercept + unseen.matrix @ model.weights).tolist()
+        held = errors(model, zip(unseen.carbons, shifts))
         by_kind = collections.defaultdict(list)
         for carbon, error in held:
             by_kind[carbon.kind].append(error)
