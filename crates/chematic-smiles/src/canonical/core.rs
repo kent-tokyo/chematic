@@ -140,13 +140,67 @@ fn alternate_ez_carrier_spellings(mol: &Molecule) -> Vec<Molecule> {
 }
 
 fn winning_individualized_ranks_single(mol: &Molecule) -> (Vec<u64>, String) {
-    match crate::canonical_search::winning_individualized_ranks_with_limits(
+    use crate::canonical_search::{CanonicalizationError, CanonicalizationLimits, search_from_ranks};
+    match search_from_ranks(
         mol,
-        &crate::canonical_search::CanonicalizationLimits::unbounded(),
+        morgan_ranks(mol),
+        &CanonicalizationLimits::unbounded(),
+        Some(SEARCH_NODES_BEFORE_SPLIT),
     ) {
         Ok(result) => result,
+        Err(CanonicalizationError::SearchBudgetExceeded { .. }) => {
+            winning_ranks_by_component(mol)
+        }
         Err(_) => legacy_winning_individualized_ranks(mol),
     }
+}
+
+/// Search nodes after which a molecule is canonicalized component by
+/// component with its map numbers told apart. Far above what drug-like
+/// molecules need, so their strings are those of the whole-molecule search.
+const SEARCH_NODES_BEFORE_SPLIT: usize = 5_000;
+
+/// The path for molecules whose whole-graph search grows factorially: many
+/// look-alike components (nine different rings), or equivalent atoms that
+/// only their map numbers tell apart. Components are canonicalized one by one
+/// and written in the order of their strings.
+fn winning_ranks_by_component(mol: &Molecule) -> (Vec<u64>, String) {
+    use crate::canonical_search::{CanonicalizationLimits, search_from_ranks};
+    let mut parts: Vec<(String, Vec<u64>, Vec<AtomIdx>)> = mol
+        .fragments_with_source_atoms()
+        .into_iter()
+        .map(|(fragment, source)| {
+            let initial = (0..fragment.atom_count())
+                .map(|i| {
+                    let idx = AtomIdx(i as u32);
+                    let map = fragment.atom(idx).atom_map.map_or(0, |m| u64::from(m) + 1);
+                    fnv_hash_sequence(initial_invariant(&fragment, idx), &[map])
+                })
+                .collect();
+            let ranks = refine_ranks(&fragment, initial);
+            let (ranks, string) = search_from_ranks(
+                &fragment,
+                ranks,
+                &CanonicalizationLimits::unbounded(),
+                None,
+            )
+            .unwrap_or_else(|_| legacy_winning_individualized_ranks(&fragment));
+            (string, ranks, source)
+        })
+        .collect();
+    parts.sort_by(|a, b| a.0.cmp(&b.0));
+    // The writer starts from the highest rank, so earlier components get the
+    // higher block.
+    let mut ranks = vec![0; mol.atom_count()];
+    let mut block = mol.atom_count() as u64;
+    for (_, local, source) in parts {
+        block -= source.len() as u64;
+        for (rank, atom) in local.into_iter().zip(source) {
+            ranks[atom.0 as usize] = block + rank;
+        }
+    }
+    let string = CanonicalWriter::new(mol, &ranks).write_all();
+    (ranks, string)
 }
 
 /// The original (pre-orbit-pruning) individualize-refine search: exhaustive,

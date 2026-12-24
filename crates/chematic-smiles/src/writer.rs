@@ -24,11 +24,38 @@ pub(crate) fn remap_lone_pair_ring_parity(
     {
         return chirality;
     }
+    flipped(chirality)
+}
+
+/// The other tetrahedral parity; anything else is returned as it is.
+fn flipped(chirality: Chirality) -> Chirality {
     match chirality {
         Chirality::Clockwise => Chirality::CounterClockwise,
         Chirality::CounterClockwise => Chirality::Clockwise,
         _ => chirality,
     }
+}
+
+/// Undo the parser's reading of a one-ring-closure charged sulfoxide (see
+/// `retain_charged_sulfoxide_lone_pairs`) when the output writes it that way.
+pub(crate) fn remap_sulfoxide_ring_parity(
+    mol: &Molecule,
+    idx: AtomIdx,
+    written_first: bool,
+    output_ring_closures: usize,
+    chirality: Chirality,
+) -> Chirality {
+    // The writer puts the lone pair first for a centre written first, second
+    // otherwise; the parser puts it first with one ring closure.
+    if written_first == (output_ring_closures == 1)
+        || !crate::parser::stereo::is_charged_sulfoxide(mol, idx)
+        || !mol
+            .stereo_neighbor_order(idx)
+            .is_some_and(|order| order.contains(&STEREO_H_SENTINEL))
+    {
+        return chirality;
+    }
+    flipped(chirality)
 }
 
 /// Write the `H`/`Hn` token for a bracket atom's hydrogen count.
@@ -867,7 +894,14 @@ impl<'a> SmilesWriter<'a> {
                     (true, _) => Chirality::CounterClockwise,
                 };
                 let ring_count = self.atom_ring_nums.get(&idx).map_or(0, Vec::len);
-                remap_lone_pair_ring_parity(self.mol, idx, ring_count, chirality)
+                let chirality = remap_lone_pair_ring_parity(self.mol, idx, ring_count, chirality);
+                remap_sulfoxide_ring_parity(
+                    self.mol,
+                    idx,
+                    from_atom.is_none(),
+                    ring_count,
+                    chirality,
+                )
             }
             Chirality::SquarePlanar(_) if has_two_vacant_sites(original) => {
                 remap_nontetrahedral(stored, original, &written)
