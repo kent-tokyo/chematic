@@ -33,7 +33,11 @@ fn embed_smiles_checked<'py>(
     options.max_iterations = max_iterations;
     options.random_seed = random_seed;
     let smiles = smiles.to_owned();
-    let outcome = py.detach(move || chematic_3d::embed_smiles_checked(&smiles, &options));
+    let outcome = py.detach(move || {
+        let mut rejections = chematic_3d::ConformerRejections::default();
+        chematic_3d::embed_smiles_checked_with_rejections(&smiles, &options, &mut rejections)
+            .map_err(|error| (error.code(), error.message_with(&rejections)))
+    });
     let result = PyDict::new(py);
     match outcome {
         Ok(conformer) => {
@@ -43,10 +47,10 @@ fn embed_smiles_checked<'py>(
             result.set_item("mmff_energy", conformer.mmff_energy)?;
             result.set_item("mol", Mol::bare(conformer.molecule))?;
         }
-        Err(error) => {
+        Err((reason, message)) => {
             result.set_item("ok", false)?;
-            result.set_item("reason", error.code())?;
-            result.set_item("message", error.to_string())?;
+            result.set_item("reason", reason)?;
+            result.set_item("message", message)?;
         }
     }
     Ok(result)

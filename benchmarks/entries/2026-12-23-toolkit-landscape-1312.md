@@ -1,1 +1,0 @@
-- [Published chematic 1.3.12 and six other toolkits](../2026-12-23-toolkit-landscape-1312.md): 17 operations on one million ChEMBL 36 molecules, one GitHub-hosted Linux runner

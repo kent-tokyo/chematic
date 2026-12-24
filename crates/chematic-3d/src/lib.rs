@@ -171,7 +171,10 @@ pub use shape_descriptors::{
     asphericity, eccentricity, npr1, npr2, plane_of_best_fit, pmi, pmi1, pmi2, pmi3,
     radius_of_gyration,
 };
-pub use smiles_3d::{CheckedConformer, EmbedSmilesError, EmbedSmilesOptions, embed_smiles_checked};
+pub use smiles_3d::{
+    CheckedConformer, ConformerRejections, EmbedSmilesError, EmbedSmilesOptions,
+    embed_smiles_checked, embed_smiles_checked_with_rejections,
+};
 pub use stereo3d::{
     StereoAssignment3D, StereoAssignment3DError, assign_stereo_from_3d, try_assign_stereo_from_3d,
 };

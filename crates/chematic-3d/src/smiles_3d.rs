@@ -71,13 +71,30 @@ pub enum EmbedSmilesError {
         /// Number of conformers that were embedded and rejected (0: none
         /// could be embedded).
         rejected: usize,
-        /// Of those, how many did not converge.
-        not_converged: usize,
-        /// Converged ones with a bad bond length or overlapping atoms.
-        bad_geometry: usize,
-        /// Converged ones that violate declared stereochemistry only.
-        stereo_violated: usize,
     },
+}
+
+/// Why conformers were rejected by [`embed_smiles_checked_with_rejections`].
+/// Each rejected conformer is counted once.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ConformerRejections {
+    /// Did not converge.
+    pub not_converged: usize,
+    /// Converged with a bad bond length or overlapping atoms.
+    pub bad_geometry: usize,
+    /// Converged and violate declared stereochemistry only.
+    pub stereo_violated: usize,
+}
+
+impl core::fmt::Display for ConformerRejections {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(
+            f,
+            "{} not converged, {} bad geometry, {} stereo violated",
+            self.not_converged, self.bad_geometry, self.stereo_violated
+        )
+    }
 }
 
 impl core::fmt::Display for EmbedSmilesError {
@@ -87,20 +104,12 @@ impl core::fmt::Display for EmbedSmilesError {
             Self::Embed(error) => error.fmt(f),
             Self::Disconnected => write!(f, "3D embedding needs a single connected molecule"),
             Self::Check(error) => error.fmt(f),
-            Self::NoAcceptableConformer { rejected: 0, .. } => {
+            Self::NoAcceptableConformer { rejected: 0 } => {
                 write!(f, "embedding produced no conformer")
             }
-            Self::NoAcceptableConformer {
-                rejected,
-                not_converged,
-                bad_geometry,
-                stereo_violated,
-            } => write!(
-                f,
-                "none of {rejected} conformers passed the 3D checks \
-                 ({not_converged} not converged, {bad_geometry} bad geometry, \
-                 {stereo_violated} stereo violated)"
-            ),
+            Self::NoAcceptableConformer { rejected } => {
+                write!(f, "none of {rejected} conformers passed the 3D checks")
+            }
         }
     }
 }
@@ -118,6 +127,17 @@ impl EmbedSmilesError {
             Self::Embed(RdkitEmbedMmffError::ForceField(_)) => "mmff_unavailable",
             Self::Check(_) => "invalid_molecule",
             Self::NoAcceptableConformer { .. } => "no_acceptable_conformer",
+        }
+    }
+
+    /// The error message, with the rejection counts when every embedded
+    /// conformer was rejected.
+    pub fn message_with(&self, rejections: &ConformerRejections) -> String {
+        match self {
+            Self::NoAcceptableConformer { rejected } if *rejected > 0 => {
+                format!("{self} ({rejections})")
+            }
+            _ => self.to_string(),
         }
     }
 }
@@ -145,6 +165,16 @@ pub fn embed_smiles_checked(
     smiles: &str,
     options: &EmbedSmilesOptions,
 ) -> Result<CheckedConformer, EmbedSmilesError> {
+    embed_smiles_checked_with_rejections(smiles, options, &mut ConformerRejections::default())
+}
+
+/// [`embed_smiles_checked`], which also adds the conformers it rejected to
+/// `rejections`, by reason.
+pub fn embed_smiles_checked_with_rejections(
+    smiles: &str,
+    options: &EmbedSmilesOptions,
+    rejections: &mut ConformerRejections,
+) -> Result<CheckedConformer, EmbedSmilesError> {
     let parsed = chematic_smiles::parse(smiles).map_err(EmbedSmilesError::Parse)?;
     if parsed.atom_count() == 0 {
         return Err(EmbedSmilesError::Check(GeometryCheckError::EmptyMolecule));
@@ -170,10 +200,9 @@ pub fn embed_smiles_checked(
         bond_relative_tolerance: 0.2,
         nonbonded_min_distance: 1.0,
     };
-    let (mut not_converged, mut bad_geometry, mut stereo_violated) = (0, 0, 0);
     for conformer in conformers {
         if conformer.status != 0 {
-            not_converged += 1;
+            rejections.not_converged += 1;
             continue;
         }
         let mut coords = Coords3D::new_zeroed(molecule.atom_count());
@@ -183,9 +212,9 @@ pub fn embed_smiles_checked(
         let report =
             check_geometry(&molecule, &coords, &config).map_err(EmbedSmilesError::Check)?;
         if !report.bond_violations.is_empty() || !report.nonbonded_clashes.is_empty() {
-            bad_geometry += 1;
+            rejections.bad_geometry += 1;
         } else if !report.stereo.is_fully_satisfied() {
-            stereo_violated += 1;
+            rejections.stereo_violated += 1;
         } else {
             return Ok(CheckedConformer {
                 parsed_atom_count: parsed.atom_count(),
@@ -195,12 +224,7 @@ pub fn embed_smiles_checked(
             });
         }
     }
-    Err(EmbedSmilesError::NoAcceptableConformer {
-        rejected,
-        not_converged,
-        bad_geometry,
-        stereo_violated,
-    })
+    Err(EmbedSmilesError::NoAcceptableConformer { rejected })
 }
 
 fn is_disconnected(mol: &Molecule) -> bool {
@@ -262,9 +286,19 @@ mod tests {
             max_iterations: 1,
             ..Default::default()
         };
-        let error = embed_smiles_checked("CCCCCCO", &short).unwrap_err();
+        let mut rejections = ConformerRejections::default();
+        let error =
+            embed_smiles_checked_with_rejections("CCCCCCO", &short, &mut rejections).unwrap_err();
         assert_eq!(error.code(), "no_acceptable_conformer");
-        assert!(error.to_string().contains("5 not converged"), "{error}");
+        assert_eq!(rejections.not_converged, 5);
+        assert_eq!(
+            error.message_with(&rejections),
+            "none of 5 conformers passed the 3D checks \
+             (5 not converged, 0 bad geometry, 0 stereo violated)"
+        );
+        // Other failures have nothing to count.
+        let parse = run("C1CC").unwrap_err();
+        assert_eq!(parse.message_with(&rejections), parse.to_string());
     }
 
     #[test]
@@ -283,7 +317,7 @@ mod tests {
         };
         assert!(matches!(
             embed_smiles_checked("CC", &none),
-            Err(EmbedSmilesError::NoAcceptableConformer { rejected: 0, .. })
+            Err(EmbedSmilesError::NoAcceptableConformer { rejected: 0 })
         ));
     }
 
@@ -291,21 +325,9 @@ mod tests {
     fn errors_and_conformers_are_readable() {
         let single = EmbedSmilesError::Disconnected.to_string();
         assert!(single.contains("single connected molecule"), "{single}");
-        let none = EmbedSmilesError::NoAcceptableConformer {
-            rejected: 0,
-            not_converged: 0,
-            bad_geometry: 0,
-            stereo_violated: 0,
-        }
-        .to_string();
+        let none = EmbedSmilesError::NoAcceptableConformer { rejected: 0 }.to_string();
         assert!(none.contains("produced no conformer"), "{none}");
-        let some = EmbedSmilesError::NoAcceptableConformer {
-            rejected: 3,
-            not_converged: 0,
-            bad_geometry: 0,
-            stereo_violated: 0,
-        }
-        .to_string();
+        let some = EmbedSmilesError::NoAcceptableConformer { rejected: 3 }.to_string();
         assert!(some.contains("none of 3 conformers"), "{some}");
         // Wrapped errors keep the message of the step that failed.
         assert_eq!(

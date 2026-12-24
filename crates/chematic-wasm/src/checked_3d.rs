@@ -43,7 +43,8 @@ pub fn embed_smiles_checked_json(
     options.num_confs = num_confs as usize;
     options.max_iterations = max_iterations;
     options.random_seed = random_seed;
-    match chematic_3d::embed_smiles_checked(smiles, &options) {
+    let mut rejections = chematic_3d::ConformerRejections::default();
+    match chematic_3d::embed_smiles_checked_with_rejections(smiles, &options, &mut rejections) {
         Ok(conformer) => {
             let elements: Vec<&str> = conformer
                 .molecule
@@ -59,7 +60,7 @@ pub fn embed_smiles_checked_json(
             })
             .to_string()
         }
-        Err(error) => refusal(error.code(), error),
+        Err(error) => refusal(error.code(), error.message_with(&rejections)),
     }
 }
 
