@@ -264,7 +264,7 @@ pub fn canonical_tautomer_with_config(mol: &Molecule, config: &TautomerConfig) -
     // Prefer the lactam (aromatic C=O) subset whenever it exists; this keeps
     // the established 2-pyridone preference while making keto inputs and
     // hydroxyl inputs share the same canonical result.
-    if config.max_tautomers > 0 {
+    if config.max_tautomers > 0 && may_have_aromatic_exocyclic_oxygen(mol) {
         let forms = enumerate_tautomers_with_config(mol, config);
         if forms.iter().any(has_aromatic_exocyclic_oxygen)
             && forms
@@ -477,12 +477,71 @@ pub fn enumerate_tautomers(mol: &Molecule) -> Vec<Molecule> {
     enumerate_tautomers_with_config(mol, &TautomerConfig::default())
 }
 
+/// The forms [`enumerate_tautomers_with_config`] has met. A form reached again
+/// along another path is recognized by comparing it atom by atom, which saves
+/// the canonical SMILES inside [`mol_fingerprint`].
+struct SeenForms {
+    fingerprints: HashSet<u64>,
+    /// Forms whose fingerprint was already known, so they are not results.
+    rejected: Vec<Molecule>,
+}
+
+impl SeenForms {
+    fn new(mol: &Molecule) -> Self {
+        Self {
+            fingerprints: HashSet::from([mol_fingerprint(mol)]),
+            rejected: Vec::new(),
+        }
+    }
+
+    /// Record `next`; `false` when it was met before. The fingerprint of every
+    /// entry of `accepted` must have been recorded.
+    fn insert(&mut self, next: &Molecule, accepted: &[Molecule]) -> bool {
+        if accepted
+            .iter()
+            .chain(&self.rejected)
+            .any(|known| same_form(known, next))
+        {
+            return false;
+        }
+        let new = self.fingerprints.insert(mol_fingerprint(next));
+        if !new {
+            self.rejected.push(next.clone());
+        }
+        new
+    }
+}
+
+/// Whether two forms of one molecule are identical atom by atom and bond by
+/// bond, including all stereo annotations.
+fn same_form(a: &Molecule, b: &Molecule) -> bool {
+    a.atom_count() == b.atom_count()
+        && a.bond_count() == b.bond_count()
+        && (0..a.bond_count()).all(|i| {
+            let i = BondIdx(i as u32);
+            let (x, y) = (a.bond(i), b.bond(i));
+            x.order == y.order && x.atom1 == y.atom1 && x.atom2 == y.atom2
+        })
+        && a.atoms().zip(b.atoms()).all(|((_, x), (_, y))| x == y)
+        && (0..a.atom_count()).all(|i| {
+            let i = AtomIdx(i as u32);
+            a.stereo_neighbor_order(i) == b.stereo_neighbor_order(i)
+        })
+        && (0..a.bond_count()).all(|i| {
+            let i = BondIdx(i as u32);
+            a.bond_direction(i) == b.bond_direction(i)
+                && a.bond_direction_anchor(i) == b.bond_direction_anchor(i)
+                && a.bond_stereo_is_unspecified(i) == b.bond_stereo_is_unspecified(i)
+                && a.atropisomer(i) == b.atropisomer(i)
+        })
+        && a.stereo_groups() == b.stereo_groups()
+}
+
 /// Like [`enumerate_tautomers`] but with explicit configuration.
 pub fn enumerate_tautomers_with_config(mol: &Molecule, config: &TautomerConfig) -> Vec<Molecule> {
     let rank = atom_rank(mol);
     let mut result = vec![mol.clone()];
-    let mut seen = HashSet::new();
-    seen.insert(mol_fingerprint(mol));
+    let mut seen = SeenForms::new(mol);
     // Separate seen-set for 1,2-shift (mol_fingerprint can't distinguish positional H isomers).
     let mut h_seen: HashSet<Vec<Option<u32>>> = HashSet::new();
     h_seen.insert(h_assignment(mol));
@@ -492,9 +551,7 @@ pub fn enumerate_tautomers_with_config(mol: &Molecule, config: &TautomerConfig) 
         let current = frontier.remove(0);
         for rule in active_rules(config).into_iter() {
             for next in apply_all_matches(&current, rule, config, &rank) {
-                let fp = mol_fingerprint(&next);
-                if !seen.contains(&fp) {
-                    seen.insert(fp);
+                if seen.insert(&next, &result) {
                     h_seen.insert(h_assignment(&next));
                     frontier.push(next.clone());
                     result.push(next);
@@ -518,23 +575,19 @@ pub fn enumerate_tautomers_with_config(mol: &Molecule, config: &TautomerConfig) 
             if result.len() >= config.max_tautomers {
                 break;
             }
-            if let Some(next) = next {
-                let fp = mol_fingerprint(&next);
-                if !seen.contains(&fp) {
-                    seen.insert(fp);
-                    h_seen.insert(h_assignment(&next));
-                    frontier.push(next.clone());
-                    result.push(next);
-                }
+            if let Some(next) = next
+                && seen.insert(&next, &result)
+            {
+                h_seen.insert(h_assignment(&next));
+                frontier.push(next.clone());
+                result.push(next);
             }
         }
         for next in exocyclic_lactam_candidates(&current, &rank, config) {
             if result.len() >= config.max_tautomers {
                 break;
             }
-            let fp = mol_fingerprint(&next);
-            if !seen.contains(&fp) {
-                seen.insert(fp);
+            if seen.insert(&next, &result) {
                 h_seen.insert(h_assignment(&next));
                 frontier.push(next.clone());
                 result.push(next);
@@ -549,23 +602,18 @@ pub fn enumerate_tautomers_with_config(mol: &Molecule, config: &TautomerConfig) 
             }
             if let Some(next) =
                 transfer_hydrogen_dual_flank(&current, donor, acceptor, &config.blocked_atoms)
+                && seen.insert(&next, &result)
             {
-                let fp = mol_fingerprint(&next);
-                if !seen.contains(&fp) {
-                    seen.insert(fp);
-                    h_seen.insert(h_assignment(&next));
-                    frontier.push(next.clone());
-                    result.push(next);
-                }
+                h_seen.insert(h_assignment(&next));
+                frontier.push(next.clone());
+                result.push(next);
             }
         }
         for next in reverse_exocyclic_lactim_candidates(&current, config) {
             if result.len() >= config.max_tautomers {
                 break;
             }
-            let fp = mol_fingerprint(&next);
-            if !seen.contains(&fp) {
-                seen.insert(fp);
+            if seen.insert(&next, &result) {
                 h_seen.insert(h_assignment(&next));
                 frontier.push(next.clone());
                 result.push(next);
@@ -580,7 +628,7 @@ pub fn enumerate_tautomers_with_config(mol: &Molecule, config: &TautomerConfig) 
                 let ha = h_assignment(&next);
                 if !h_seen.contains(&ha) {
                     h_seen.insert(ha);
-                    seen.insert(mol_fingerprint(&next));
+                    seen.fingerprints.insert(mol_fingerprint(&next));
                     frontier.push(next.clone());
                     result.push(next);
                 }
