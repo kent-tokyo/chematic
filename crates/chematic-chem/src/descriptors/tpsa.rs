@@ -187,7 +187,11 @@ fn use_perceived_nitrogen_environment(mol: &Molecule, mol_arom: &Molecule, idx: 
     // such as N-alkyl carbazoles and pyridinium typed as aliphatic N; the
     // perceived environment matches RDKit on both aromatic and Kekule
     // spellings (ChEMBL 5k unchanged at 5000/5000, NCI 5k 4697 -> 4990).
-    !mol.atom(idx).aromatic && mol_arom.atom(idx).aromatic
+    // The view also rewrites a pentavalent nitro group `N(=O)=O` to
+    // `[N+](=O)[O-]`, as sanitization does; type the nitrogen as rewritten,
+    // as its oxygens are.
+    (!mol.atom(idx).aromatic && mol_arom.atom(idx).aromatic)
+        || mol_arom.atom(idx).charge != mol.atom(idx).charge
 }
 
 /// Aromaticity representation used by RDKit-compatible descriptor typing.
@@ -401,6 +405,24 @@ mod descriptor_view_tests;
 #[cfg(test)]
 #[path = "tpsa_zero_tests.rs"]
 mod tpsa_zero_tests;
+
+#[cfg(test)]
+mod nitro_tests {
+    use super::*;
+
+    #[test]
+    fn both_spellings_of_a_nitro_group_have_the_same_tpsa() {
+        for (pentavalent, charged) in [
+            ("c1ccccc1N(=O)=O", "c1ccccc1[N+](=O)[O-]"),
+            ("CN(=O)=O", "C[N+](=O)[O-]"),
+        ] {
+            let a = chematic_smiles::parse(pentavalent).unwrap();
+            let b = chematic_smiles::parse(charged).unwrap();
+            assert!((tpsa(&a) - tpsa(&b)).abs() < 1e-9, "{pentavalent}");
+            assert!((rdkit_tpsa(&a) - rdkit_tpsa(&b)).abs() < 1e-9, "{pentavalent}");
+        }
+    }
+}
 
 #[cfg(test)]
 mod terminal_environment_tests {
