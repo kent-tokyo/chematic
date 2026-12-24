@@ -23,6 +23,8 @@ pub mod lexicon;
 pub mod parser;
 mod preprocess;
 #[allow(dead_code)]
+mod processor;
+#[allow(dead_code)]
 mod smiles;
 #[allow(dead_code)]
 mod suffix_applier;
