@@ -161,53 +161,22 @@ pub fn nuclides(element: Element) -> Vec<Nuclide> {
     let mut lives = lifetimes(element).peekable();
     let mut result = Vec::new();
     loop {
-        match (masses.peek(), lives.peek()) {
-            (Some(m), Some(l)) if m.mass_number == l.mass_number => {
-                let (Some(m), Some(l)) = (masses.next(), lives.next()) else {
-                    unreachable!()
-                };
-                result.push(Nuclide {
-                    mass_number: m.mass_number,
-                    mass_da: Some(m.mass_da),
-                    natural_abundance: m.natural_abundance,
-                    lifetime: Some(l),
-                });
-            }
-            (Some(m), Some(l)) if m.mass_number < l.mass_number => {
-                let Some(m) = masses.next() else {
-                    unreachable!()
-                };
-                result.push(Nuclide {
-                    mass_number: m.mass_number,
-                    mass_da: Some(m.mass_da),
-                    natural_abundance: m.natural_abundance,
-                    lifetime: None,
-                });
-            }
-            (Some(_), None) => {
-                let Some(m) = masses.next() else {
-                    unreachable!()
-                };
-                result.push(Nuclide {
-                    mass_number: m.mass_number,
-                    mass_da: Some(m.mass_da),
-                    natural_abundance: m.natural_abundance,
-                    lifetime: None,
-                });
-            }
-            (_, Some(_)) => {
-                let Some(l) = lives.next() else {
-                    unreachable!()
-                };
-                result.push(Nuclide {
-                    mass_number: l.mass_number,
-                    mass_da: None,
-                    natural_abundance: None,
-                    lifetime: Some(l),
-                });
-            }
-            (None, None) => break,
-        }
+        // Take the lower mass number, from both tables when they agree on it.
+        let next_life = lives.peek().map(|l| l.mass_number);
+        let mass = masses.next_if(|m| next_life.is_none_or(|n| m.mass_number <= n));
+        let lifetime = lives.next_if(|l| mass.is_none_or(|m| m.mass_number == l.mass_number));
+        let Some(mass_number) = mass
+            .map(|m| m.mass_number)
+            .or(lifetime.map(|l| l.mass_number))
+        else {
+            break;
+        };
+        result.push(Nuclide {
+            mass_number,
+            mass_da: mass.map(|m| m.mass_da),
+            natural_abundance: mass.and_then(|m| m.natural_abundance),
+            lifetime,
+        });
     }
     result
 }
