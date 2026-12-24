@@ -10,6 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `name_to_mol` reads heteroaromatic, fused and substituted heterocycle
+  names, with indicated hydrogen and `hydro` prefixes. A name that fits more
+  than one tautomer is refused (#2463).
 - `predict_h1_splitting` (Rust, Python, WASM): rule-based first-order 1H
   multiplicities and J ranges for each signal. Signals it cannot call are
   `m`; measured agreement is in `docs/reference/nmr-splitting.md` (#2464).
