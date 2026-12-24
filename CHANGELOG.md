@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `parse_rdkit_smiles` (Rust), `from_smiles_rdkit` (Python) and
+  `parse_smiles_rdkit` (JavaScript) read a SMILES string the way
+  `Chem.MolFromSmiles` does: hydrogens written as atoms removed, aromaticity
+  perceived, meaningless stereo marks dropped. SMARTS matches and canonical
+  SMILES from them compare directly with RDKit's. The default readers are
+  unchanged.
 - `name_to_mol` reads heteroaromatic, fused and substituted heterocycle
   names, with indicated hydrogen and `hydro` prefixes. A name that fits more
   than one tautomer is refused (#2463).

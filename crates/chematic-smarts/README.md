@@ -44,6 +44,26 @@ assert_eq!(set.matching_indices(&aspirin), vec![0, 1, 2]);
 
 [`SmartsSet`]: ../../docs/reference/smarts-set.md
 
+### Same answers as RDKit
+
+A molecule from `chematic_smiles::parse` is kept as written. Hydrogens written
+as atoms (`[H]C`) stay atoms and a Kekulé ring stays Kekulé, so `find_matches`
+can answer differently from RDKit, which removes those hydrogens and perceives
+aromaticity on reading. Read with `parse_rdkit_smiles` to match RDKit's graph:
+
+```rust
+use chematic_smarts::{has_match_with_config, parse_smarts, MatchConfig};
+use chematic_smiles::{parse, parse_rdkit_smiles};
+
+let query = parse_smarts("[OX2]c1ccccc1").expect("phenolic oxygen");
+let written = "[H]OC1=CC=CC=C1";
+let config = MatchConfig::default();
+assert!(!has_match_with_config(&query, &parse(written).unwrap(), &config));
+assert!(has_match_with_config(&query, &parse_rdkit_smiles(written).unwrap(), &config));
+```
+
+Atom indices then follow RDKit's order, not the order in the string.
+
 ## API Overview
 
 ### SMARTS Matching

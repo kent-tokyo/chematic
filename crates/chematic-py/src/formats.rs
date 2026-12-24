@@ -22,6 +22,8 @@ use fps::*;
 mod serialized_input;
 use serialized_input::serialized_text;
 mod reaction_cx;
+mod smiles_rdkit;
+use smiles_rdkit::*;
 mod registration;
 use reaction_cx::normalize_reaction_cxsmiles;
 
