@@ -505,23 +505,27 @@ impl Molecule {
 
     /// Mark an atom as an R-group wildcard while preserving its atom index.
     pub fn set_r_group(&mut self, idx: AtomIdx, label: crate::atom::RGroupLabel) {
-        self.invalidate_derived();
-        let atom = &mut self.atoms[idx.0 as usize];
-        atom.element = Element::C;
-        atom.wildcard = true;
-        atom.hydrogen_count = Some(0);
-        atom.aromatic = false;
-        atom.chirality = crate::atom::Chirality::None;
+        self.set_wildcard(idx);
+        let label = crate::atom::WildcardLabel::RGroup(label);
         self.r_groups
-            .insert(idx.0, crate::atom::WildcardLabel::RGroup(label));
+            .insert(idx.0, crate::atom::AtomLabel::Wildcard(label));
     }
 
     /// Mark an atom as a generic query wildcard (`A`, `Q`, `X`, `M`, …) while
     /// preserving its atom index.
     pub fn set_generic_label(&mut self, idx: AtomIdx, label: crate::atom::GenericLabel) {
         self.set_wildcard(idx);
+        let label = crate::atom::WildcardLabel::Generic(label);
         self.r_groups
-            .insert(idx.0, crate::atom::WildcardLabel::Generic(label));
+            .insert(idx.0, crate::atom::AtomLabel::Wildcard(label));
+    }
+
+    /// Mark an atom as an element-list or `G` query wildcard while preserving
+    /// its atom index.
+    pub fn set_query_label(&mut self, idx: AtomIdx, label: crate::atom::QueryLabel) {
+        self.set_wildcard(idx);
+        self.r_groups
+            .insert(idx.0, crate::atom::AtomLabel::Query(label));
     }
 
     /// Mark an atom as a generic `*` wildcard while preserving its atom index.
@@ -574,7 +578,12 @@ impl Molecule {
     pub fn clear_r_group_labels(&mut self) {
         self.invalidate_derived();
         self.r_groups
-            .retain(|_, label| !matches!(label, crate::atom::WildcardLabel::RGroup(_)));
+            .retain(|_, label| {
+                !matches!(
+                    label,
+                    crate::atom::AtomLabel::Wildcard(crate::atom::WildcardLabel::RGroup(_))
+                )
+            });
     }
 
     /// Whether every adjacency list is in bond-index order (atom1's entries

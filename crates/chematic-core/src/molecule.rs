@@ -1,6 +1,6 @@
 //! Molecule graph: atoms, bonds, and adjacency list.
 
-use crate::atom::{Atom, RGroupLabel, WildcardLabel};
+use crate::atom::{Atom, AtomLabel, RGroupLabel, WildcardLabel};
 use crate::bond::{BondEntry, BondOrder};
 use crate::element::Element;
 use crate::stereo_group::StereoGroup;
@@ -68,7 +68,7 @@ pub struct Molecule {
     /// (`A`, `Q`, …) wildcard atoms.
     /// Kept outside [`Atom`] so chemistry primitives and the public atom
     /// struct remain stable and element-focused.
-    r_groups: crate::lazy_map::LazyMap<u32, WildcardLabel>,
+    r_groups: crate::lazy_map::LazyMap<u32, AtomLabel>,
     /// Enhanced stereo groups (ChemDraw V3000 Absolute / Or / And).
     stereo_groups: Vec<StereoGroup>,
     /// Bond members aligned one-to-one with `stereo_groups`.

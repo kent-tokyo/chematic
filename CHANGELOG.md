@@ -8,6 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- CDXML and CDX read and write element lists (`ElementList`, `NOT` included),
+  the generic group `G` and hydrogen bonds, which were refused or lost before.
+  Rust has `ElementList`, `QueryLabel` and `Molecule::query_label`; WASM has
+  `query_label_json`. MOL output still writes these atoms as `*` (#2462).
+
 ### Changed
 
 - Reading a 3D MOL/SDF record with explicit hydrogens does less work, with

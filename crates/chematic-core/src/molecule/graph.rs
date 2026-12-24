@@ -241,7 +241,7 @@ impl Molecule {
         }
         for (old_atom, label) in &self.r_groups {
             if let Some(Some(new_atom)) = remap.get(*old_atom as usize) {
-                builder.set_wildcard_label(*new_atom, *label);
+                builder.set_atom_label(*new_atom, label.clone());
             }
         }
         for (group_index, group) in self.stereo_groups.iter().enumerate() {

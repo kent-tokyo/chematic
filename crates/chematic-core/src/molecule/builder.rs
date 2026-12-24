@@ -7,7 +7,7 @@ pub struct MoleculeBuilder {
     atom_tags: Vec<Option<core::num::NonZeroU16>>,
     bonds: Vec<BondEntry>,
     adjacency: Vec<AdjacencyList>,
-    r_groups: crate::lazy_map::LazyMap<u32, crate::atom::WildcardLabel>,
+    r_groups: crate::lazy_map::LazyMap<u32, crate::atom::AtomLabel>,
     stereo_groups: Vec<StereoGroup>,
     stereo_group_bonds: Vec<Vec<BondIdx>>,
     stereo_neighbor_order: crate::lazy_map::LazyMap<u32, Vec<u32>>,
@@ -83,13 +83,7 @@ impl MoleculeBuilder {
 
     /// Attach an R-group label to an already-added wildcard atom.
     pub fn set_r_group(&mut self, idx: AtomIdx, label: RGroupLabel) {
-        let atom = &mut self.atoms[idx.0 as usize];
-        atom.element = Element::C;
-        atom.wildcard = true;
-        atom.hydrogen_count = Some(0);
-        atom.aromatic = false;
-        self.r_groups
-            .insert(idx.0, crate::atom::WildcardLabel::RGroup(label));
+        self.set_wildcard_label(idx, crate::atom::WildcardLabel::RGroup(label));
     }
 
     /// Attach a generic query label (`A`, `Q`, …) to an already-added atom,
@@ -100,17 +94,22 @@ impl MoleculeBuilder {
 
     /// Attach either kind of wildcard label to an already-added atom.
     pub fn set_wildcard_label(&mut self, idx: AtomIdx, label: crate::atom::WildcardLabel) {
-        match label {
-            crate::atom::WildcardLabel::RGroup(label) => self.set_r_group(idx, label),
-            crate::atom::WildcardLabel::Generic(_) => {
-                let atom = &mut self.atoms[idx.0 as usize];
-                atom.element = Element::C;
-                atom.wildcard = true;
-                atom.hydrogen_count = Some(0);
-                atom.aromatic = false;
-                self.r_groups.insert(idx.0, label);
-            }
-        }
+        self.set_atom_label(idx, crate::atom::AtomLabel::Wildcard(label));
+    }
+
+    /// Attach an element list or `G` to an already-added atom, making it a
+    /// wildcard.
+    pub fn set_query_label(&mut self, idx: AtomIdx, label: crate::atom::QueryLabel) {
+        self.set_atom_label(idx, crate::atom::AtomLabel::Query(label));
+    }
+
+    pub(crate) fn set_atom_label(&mut self, idx: AtomIdx, label: crate::atom::AtomLabel) {
+        let atom = &mut self.atoms[idx.0 as usize];
+        atom.element = Element::C;
+        atom.wildcard = true;
+        atom.hydrogen_count = Some(0);
+        atom.aromatic = false;
+        self.r_groups.insert(idx.0, label);
     }
 
     /// Remove an R-group sidecar while leaving the atom itself in place.

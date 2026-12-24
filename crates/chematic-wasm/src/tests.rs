@@ -1458,6 +1458,35 @@ fn pseudoatom_labels_are_editable_and_index_aligned_json() {
     assert_eq!(labels[1]["r_group_number"], 2);
 }
 
+#[test]
+fn cdxml_element_lists_and_g_are_named_in_pseudoatom_labels() {
+    let cdxml = |atom: &str| {
+        format!(
+            "<?xml version=\"1.0\"?><CDXML><page id=\"1\"><fragment id=\"2\">\
+             <n id=\"3\" p=\"0 0\" {atom}/><n id=\"4\" p=\"20 0\"/>\
+             <b id=\"5\" B=\"3\" E=\"4\"/></fragment></page></CDXML>"
+        )
+    };
+    for (atom, kind, label) in [
+        (
+            "NodeType=\"ElementList\" ElementList=\"NOT 6 7\"",
+            "element_list",
+            "[!C,N]",
+        ),
+        (
+            "NodeType=\"GenericNickname\" GenericNickname=\"G\"",
+            "any_group",
+            "G",
+        ),
+    ] {
+        let mol = mol_from_cdxml(&cdxml(atom)).unwrap();
+        let labels: serde_json::Value =
+            serde_json::from_str(&mol.atom_pseudo_labels_json()).unwrap();
+        assert_eq!(labels[0]["kind"], kind);
+        assert_eq!(labels[0]["label"], label);
+    }
+}
+
 // SDF parse with coords
 #[test]
 fn mol_block_coords_json_ethanol() {

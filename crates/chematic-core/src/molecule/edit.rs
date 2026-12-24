@@ -129,7 +129,7 @@ impl Molecule {
         out.r_groups = self
             .r_groups
             .iter()
-            .filter_map(|(old, label)| Some((map_atom(*old)?.0, *label)))
+            .filter_map(|(old, label)| Some((map_atom(*old)?.0, label.clone())))
             .collect();
         self.remap_retained_metadata(&mut out, &atom_map, &bond_map);
         Ok((
@@ -285,7 +285,7 @@ impl Molecule {
                 .collect()
         }));
         out.r_groups
-            .extend(other.r_groups.iter().map(|(a, l)| (a + atom_offset, *l)));
+            .extend(other.r_groups.iter().map(|(a, l)| (a + atom_offset, l.clone())));
         for (group, bonds) in other.stereo_groups.iter().zip(&other.stereo_group_bonds) {
             out.stereo_groups.push(StereoGroup {
                 kind: group.kind.clone(),

@@ -133,6 +133,34 @@ fn string(data: &[u8]) -> String {
         .collect()
 }
 
+/// A CDXElementList: an INT16 count (negative for a "not" list), then that
+/// many UINT16 atomic numbers, as the CDXML `ElementList` text.
+fn element_list(data: &[u8]) -> Option<String> {
+    let count = i16::from_le_bytes([*data.first()?, *data.get(1)?]);
+    let numbers = data.get(2..2 + 2 * usize::from(count.unsigned_abs()))?;
+    let mut out = String::from(if count < 0 { "NOT" } else { "" });
+    for &pair in numbers.as_chunks::<2>().0 {
+        let _ = write!(out, " {}", u16::from_le_bytes(pair));
+    }
+    Some(out.trim_start().to_string())
+}
+
+/// The inverse of [`element_list`].
+fn cdx_element_list(text: &str) -> Option<Vec<u8>> {
+    let mut words = text.split_whitespace().peekable();
+    let negated = words.next_if_eq(&"NOT").is_some();
+    let numbers = words
+        .map(|w| w.parse::<u16>())
+        .collect::<Result<Vec<_>, _>>()
+        .ok()?;
+    let count = i16::try_from(numbers.len()).ok()?;
+    let mut out = (if negated { -count } else { count })
+        .to_le_bytes()
+        .to_vec();
+    out.extend(numbers.into_iter().flat_map(u16::to_le_bytes));
+    Some(out)
+}
+
 fn escape(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -153,7 +181,7 @@ fn attribute(object: u16, tag: u16, data: &[u8]) -> Option<(&'static str, String
         }
         (0x8004, NODE_TYPE) => ("NodeType", named(NODE_TYPES)?),
         (0x8004, ELEMENT) => ("Element", uint(data)?.to_string()),
-        (0x8004, ELEMENT_LIST) => ("ElementList", String::new()),
+        (0x8004, ELEMENT_LIST) => ("ElementList", element_list(data)?),
         (0x8004, RADICAL) => {
             const NAMES: &[&str] = &["None", "Singlet", "Doublet", "Triplet"];
             ("Radical", named(NAMES)?)
@@ -357,6 +385,9 @@ fn properties(
             }
             if let Some(e) = num("Element") {
                 v.push((ELEMENT, (e as u16).to_le_bytes().to_vec()));
+            }
+            if let Some(list) = attrs.get("ElementList").and_then(|l| cdx_element_list(l)) {
+                v.push((ELEMENT_LIST, list));
             }
             if let Some(n) = num("Isotope") {
                 v.push((ISOTOPE, (n as i16).to_le_bytes().to_vec()));
