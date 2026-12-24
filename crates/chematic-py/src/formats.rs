@@ -963,6 +963,56 @@ fn predict_nmr_shifts<'py>(
     Ok(out)
 }
 
+/// First-order 1H splitting for each signal of ``predict_nmr_shifts(mol, "1H")``.
+///
+/// Returns a dict with ``method``, ``signals`` (``atoms``, ``hydrogens``,
+/// ``shift``, ``multiplicity``, ``diastereotopic``, ``exchangeable_neighbor``
+/// and ``couplings`` with ``atoms``, ``hydrogens``, ``kind``, ``j_min``,
+/// ``j_max``) and ``unsupported`` (``atom``, ``reason``). J ranges are typical
+/// rule-based values, not fitted ones.
+#[pyfunction]
+fn predict_h1_splitting<'py>(py: Python<'py>, mol: &Mol) -> PyResult<Bound<'py, PyDict>> {
+    let report = chematic_chem::predict_h1_splitting(&mol.inner)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let signals = PyList::empty(py);
+    for signal in &report.signals {
+        let couplings = PyList::empty(py);
+        for c in &signal.couplings {
+            let item = PyDict::new(py);
+            item.set_item("atoms", c.atoms.iter().map(|a| a.0).collect::<Vec<_>>())?;
+            item.set_item("hydrogens", c.hydrogens)?;
+            item.set_item("kind", c.kind.code())?;
+            item.set_item("j_min", c.j_min)?;
+            item.set_item("j_max", c.j_max)?;
+            couplings.append(item)?;
+        }
+        let item = PyDict::new(py);
+        item.set_item(
+            "atoms",
+            signal.atoms.iter().map(|a| a.0).collect::<Vec<_>>(),
+        )?;
+        item.set_item("hydrogens", signal.hydrogens)?;
+        item.set_item("shift", signal.shift)?;
+        item.set_item("multiplicity", &signal.multiplicity)?;
+        item.set_item("diastereotopic", signal.diastereotopic)?;
+        item.set_item("exchangeable_neighbor", signal.exchangeable_neighbor)?;
+        item.set_item("couplings", couplings)?;
+        signals.append(item)?;
+    }
+    let unsupported = PyList::empty(py);
+    for u in &report.unsupported {
+        let item = PyDict::new(py);
+        item.set_item("atom", u.atom.0)?;
+        item.set_item("reason", u.reason.code())?;
+        unsupported.append(item)?;
+    }
+    let out = PyDict::new(py);
+    out.set_item("method", report.method)?;
+    out.set_item("signals", signals)?;
+    out.set_item("unsupported", unsupported)?;
+    Ok(out)
+}
+
 /// Parse a PDB string and return ``(Mol, coords)`` where coords is a list of ``[x,y,z]``.
 ///
 /// Bond information is inferred from inter-atom distances; only ATOM/HETATM records

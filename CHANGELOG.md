@@ -10,6 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `predict_h1_splitting` (Rust, Python, WASM): rule-based first-order 1H
+  multiplicities and J ranges for each signal. Signals it cannot call are
+  `m`; measured agreement is in `docs/reference/nmr-splitting.md` (#2464).
 - CDXML and CDX read and write element lists (`ElementList`, `NOT` included),
   the generic group `G` and hydrogen bonds, which were refused or lost before.
   Rust has `ElementList`, `QueryLabel` and `Molecule::query_label`; WASM has
