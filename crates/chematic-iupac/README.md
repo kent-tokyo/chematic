@@ -48,7 +48,9 @@ An unsupported name, or one that is used for more than one compound, is an
 error with its position; no structure is guessed. Common heteroaromatic,
 fused (naphthalene, indole, quinoline, purine and the like) and saturated
 heterocyclic rings are read with locants, indicated hydrogen, `hydro` prefixes
-and `yl` forms. Other ring systems are not read, so most patent names are still
+and `yl` forms, and so are functional class names (halides, ketones,
+sulfoxides, anhydrides, amines, phosphines, boronic acids and a few esters).
+Other ring systems are not read, so most patent names are still
 refused.
 
 ```rust
@@ -58,8 +60,9 @@ assert_eq!(mol.atom_count(), 12);
 
 Measured on SureChEMBL patent names (CC0, <https://zenodo.org/records/16755947>,
 split by a hash of the name): of 2,289,412 names held out from development,
-317,078 (13.9%) were read, and 137 of those (0.043%) differed from the
-SureChEMBL SMILES. Reproduce with
+329,003 (14.4%) were read, and 173 of those (0.053%) differed from the
+SureChEMBL SMILES, most of them silyl records whose SMILES does not match
+the name. Reproduce with
 `cargo run --release -p chematic-chem --example name_to_mol_eval`.
 
 ## Coverage
