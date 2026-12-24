@@ -40,6 +40,27 @@ let numbered = name_with_numbering(&mol).expect("supported structure");
 println!("{numbered:?}");
 ```
 
+## Reading names
+
+`parse_name` reads an English systematic name into a structure, offline.
+`chematic_chem::name_to_mol` also reads the leading R/S and E/Z descriptors.
+An unsupported name, or one that is used for more than one compound, is an
+error with its position; no structure is guessed. Fused ring systems and
+substituted heterocycles are not read, so most patent names are refused.
+
+```rust
+let mol = chematic_iupac::parse_name("ethyl 4-aminobenzoate").unwrap();
+assert_eq!(mol.atom_count(), 12);
+```
+
+Measured on SureChEMBL patent names (CC0, <https://zenodo.org/records/16755947>,
+split by a hash of the name): of 2,289,412 names held out from development,
+85,962 (3.8%) were read, and 29 of those (0.034%) differed from the SureChEMBL
+SMILES. Most of the 29 are records whose name and SMILES disagree; two causes
+were parser ambiguities (`n-` read as a nitrogen locant, `ethylacetate`
+written together) and are now refused. Reproduce with
+`cargo run --release -p chematic-chem --example name_to_mol_eval`.
+
 ## Coverage
 
 Supported functional groups:

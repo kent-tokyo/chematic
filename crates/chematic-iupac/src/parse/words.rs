@@ -1,7 +1,7 @@
 //! Names of more than one word: acids, esters, ethers and 1:1 salts.
 
 use super::assemble;
-use super::grammar::{Group, Parser, Suffix};
+use super::grammar::{Group, Kind, Parser, Suffix};
 use super::graph::Graph;
 use super::ring_names;
 use super::{NameError, NameErrorKind};
@@ -130,6 +130,15 @@ pub(super) fn structure(text: &str) -> Result<Graph, NameError> {
 /// A one-word or `... acid` name with `charge` anionic groups.
 fn single(word: Word, charge: usize) -> Result<Graph, NameError> {
     let group = word.parse(false)?;
+    // `sodium ethylacetate` is as likely ethyl acetate written together.
+    let joined = charge > 0
+        && group
+            .prefixes
+            .iter()
+            .any(|p| p.locants.is_empty() && matches!(p.kind, Kind::Group(_)));
+    if joined {
+        return Err(word.error(NameErrorKind::Ambiguous));
+    }
     if anions(&group) != charge {
         return Err(word.error(NameErrorKind::Unsupported));
     }

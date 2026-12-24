@@ -27,6 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `ring_bundle` and `sa_score`) is much faster on inputs with many
   disconnected ring systems (440 atoms: 627 ms to 0.2 ms on the development
   host). Outputs are unchanged (#2455).
+
 ### Fixed
 
 - `parse_inchi` (and `convert` from InChI) inverted sulfoxide, phosphine and

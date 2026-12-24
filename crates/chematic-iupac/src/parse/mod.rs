@@ -108,6 +108,18 @@ pub fn parse_name(name: &str) -> Result<Molecule, NameError> {
             span: at.0..at.0 + 1,
         }));
     }
+    // A lowercase `n-` means "normal" as often as it means a nitrogen locant.
+    let bytes = text.as_bytes();
+    if let Some(at) = (0..bytes.len().saturating_sub(1)).find(|&i| {
+        bytes[i] == b'n'
+            && matches!(bytes[i + 1], b'-' | b',')
+            && (i == 0 || matches!(bytes[i - 1], b'-' | b',' | b' ' | b'(' | b'['))
+    }) {
+        return Err(shift(NameError {
+            kind: NameErrorKind::Unsupported,
+            span: at..at + 1,
+        }));
+    }
     let lower = text.to_ascii_lowercase();
     words::structure(&lower)
         .and_then(|graph| graph.molecule(&(0..lower.len())))

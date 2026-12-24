@@ -73,3 +73,22 @@ fn impossible_descriptors_are_refused() {
         assert!(error.span.end <= name.len(), "{name}");
     }
 }
+
+/// A fixed excerpt of patent names (CC0); see the file for the source.
+#[test]
+fn patent_names_read_to_their_structures() {
+    let key = |mol: &chematic_core::Molecule| {
+        canonical_smiles(&chematic_perception::apply_aromaticity(mol))
+    };
+    let mut count = 0;
+    for line in include_str!("data/surechembl_names.tsv").lines() {
+        if line.starts_with('#') {
+            continue;
+        }
+        let (name, smiles) = line.split_once('\t').unwrap();
+        let mol = name_to_mol(name).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(key(&mol), key(&parse(smiles).unwrap()), "{name}");
+        count += 1;
+    }
+    assert!(count >= 100, "{count}");
+}

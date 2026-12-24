@@ -1,0 +1,152 @@
+# Names and SMILES from SureChEMBL (CC0 1.0), https://zenodo.org/records/16755947
+# Development split, read correctly when added.
+anisole	C1(=CC=CC=C1)OC
+icos-7-ene	CCCCCCC=CCCCCCCCCCCCC
+1-aminoethane	NCC
+6-benzenamine	C1=CC=CC=C1N
+p-cyanophenol	C1=CC(=CC=C1C#N)O
+1,5-decanediol	C(CCCC(CCCCC)O)O
+nonadecan-7-ol	CCCCCCC(CCCCCCCCCCCC)O
+(E)-6-undecenal	C(CCCC\C=C\CCCC)=O
+Eicosyl acetate	C(C)(=O)OCCCCCCCCCCCCCCCCCCCC
+sodium chloride	[Cl-].[Na+]
+5-propylundecane	C(CC)C(CCCC)CCCCCC
+oct-7-yn-1-amine	C(CCCCCC#C)N
+1-amino-6-hexanol	NCCCCCCO
+2-aminoethen-1-ol	NC=CO
+3-hydroxy-butanal	OC(CC=O)C
+4,5-diethyloctane	C(C)C(CCC)C(CCC)CC
+3-pentyloctan-1-ol	C(CCCC)C(CCO)CCCCC
+1,2-diamino-benzene	NC1=C(C=CC=C1)N
+2-methyl-butan-1-ol	CC(CO)CC
+hexadecane-2,5-diol	CC(CCC(CCCCCCCCCCC)O)O
+N,4-dimethylaniline	CC1=CC=C(C=C1)NC
+octadecane-5,9-diol	CCCCC(CCCC(CCCCCCCCC)O)O
+(Z)-1-bromonon-3-ene	BrCC\C=C/CCCCC
+1,6-diamino-1-hexene	NC=CCCCCN
+2-ethylhexanoic acid	C(C)C(C(=O)O)CCCC
+2-nitro-benzoic acid	[N+](=O)([O-])C1=C(C(=O)O)C=CC=C1
+3,5-dimethoxyheptane	COC(CC)CC(CC)OC
+heptadecane-1,4-diol	C(CCC(CCCCCCCCCCCCC)O)O
+nonadecane-6,10-diol	CCCCCC(CCCC(CCCCCCCCC)O)O
+butane-1,2,4-triamine	C(C(CCN)N)N
+N,N-diethyl-formamide	C(C)N(C=O)CC
+1-bromohept-6-en-2-one	BrCC(CCCC=C)=O
+2-methyl-2-buten-1-one	CC(C=O)=CC
+3,3-dibromo-2-nonanone	BrC(C(C)=O)(CCCCCC)Br
+3,7-dimethyl-6-octenal	CC(CC=O)CCC=C(C)C
+5-phenyl-1-pentanamine	C1(=CC=CC=C1)CCCCCN
+ethyl 4-bromo-benzoate	BrC1=CC=C(C(=O)OCC)C=C1
+methyl 2-bromobenzoate	BrC1=C(C(=O)OC)C=CC=C1
+1-methyl-3-butylbenzene	CC1=CC(=CC=C1)CCCC
+2,4-dimethyl-3-pentanol	CC(C)C(C(C)C)O
+3-methylundec-4-en-1-ol	CC(CCO)C=CCCCCCC
+6-methyl-5-phenylphenol	CC1=C(C=CC=C1O)C1=CC=CC=C1
+hept-5-en-1-yl benzoate	C(C1=CC=CC=C1)(=O)OCCCCC=CC
+N-ethyl-3-methylaniline	C(C)NC1=CC(=CC=C1)C
+11-amino-1-undecanethiol	NCCCCCCCCCCCS
+2-fluoro-1,3-propanediol	FC(CO)CO
+3-(aminomethyl)benzamide	NCC=1C=C(C(=O)N)C=CC1
+1,2,2,2-tetraphenylethane	C1(=CC=CC=C1)CC(C1=CC=CC=C1)(C1=CC=CC=C1)C1=CC=CC=C1
+1-ethynyl-4-fluorobenzene	C(#C)C1=CC=C(C=C1)F
+2,2-dimethylnonanoic acid	CC(C(=O)O)(CCCCCCC)C
+2,6-dibromo-4-aminophenol	BrC1=C(C(=CC(=C1)N)Br)O
+2-METHYL-3-PENTENOIC ACID	CC(C(=O)O)C=CC
+3,4-diacetoxybenzoic acid	C(C)(=O)OC=1C=C(C(=O)O)C=CC1OC(C)=O
+3,6-dimethyltridec-4-enal	CC(CC=O)C=CC(CCCCCCC)C
+2-(dimethoxymethyl)-phenol	COC(C1=C(C=CC=C1)O)OC
+2-amino-8-oxononanoic acid	NC(C(=O)O)CCCCCC(C)=O
+2-methylbutane-1,2-dithiol	CC(CS)(CC)S
+3-(cyclopropyl)propan-1-ol	C1(CC1)CCCO
+3-oxopropane-1-sulfonamide	O=CCCS(=O)(=O)N
+benzyl 11-bromoundecanoate	BrCCCCCCCCCCC(=O)OCC1=CC=CC=C1
+tert-butyl 2-aminobenzoate	NC1=C(C(=O)OC(C)(C)C)C=CC=C1
+(2E)-3-phenyl-2-propen-1-ol	C1(=CC=CC=C1)/C=C/CO
+2,4-dimethyleicosanoic acid	CC(C(=O)O)CC(CCCCCCCCCCCCCCCC)C
+2,5-dimethyl-4-ethoxyphenol	CC1=C(C=C(C(=C1)OCC)C)O
+2,6-diethyl-4-propoxyphenol	C(C)C1=C(C(=CC(=C1)OCCC)CC)O
+2-(3-bromophenoxy)benzamide	BrC=1C=C(OC2=C(C(=O)N)C=CC=C2)C=CC1
+2-bromo-1,1-diethoxypropane	BrC(C(OCC)OCC)C
+3-(N,N-diethylamino)aniline	C(C)N(CC)C=1C=C(N)C=CC1
+1,1,2,4-Tetrafluoro-2-butene	FC(C(=CCF)F)F
+1-(4-ethylphenyl)ethan-1-one	C(C)C1=CC=C(C=C1)C(C)=O
+2,6-bis(methoxymethyl)phenol	COCC1=C(C(=CC=C1)COC)O
+2-(3-chlorophenyl)ethanamine	ClC=1C=C(C=CC1)CCN
+2-amino-6-cyanocyclohexanone	NC1C(C(CCC1)C#N)=O
+2-bromo-5-fluorobenzonitrile	BrC1=C(C#N)C=C(C=C1)F
+2-methyl-1,3-cyclobutanediol	CC1C(CC1O)O
+3-(PROPYLAMINO)BUTANOIC ACID	C(CC)NC(CC(=O)O)C
+4,9-dimethyl-undecanoic acid	CC(CCC(=O)O)CCCCC(CC)C
+4-(methylsulfonyl)-benzamide	CS(=O)(=O)C1=CC=C(C(=O)N)C=C1
+N-(3-oxocyclohexyl)benzamide	O=C1CC(CCC1)NC(C1=CC=CC=C1)=O
+(1R,2R)-cyclopentane-1,2-diol	[C@@H]1([C@@H](CCC1)O)O
+1-(2-bromophenyl)propan-2-one	BrC1=C(C=CC=C1)CC(C)=O
+2-amino-1,7-heptanedioic acid	NC(C(=O)O)CCCCC(=O)O
+2-benzyl-1,3-dimethoxypropane	C(C1=CC=CC=C1)C(COC)COC
+2-methyl-1-methylaminopropane	CC(CNC)C
+3-(carboxymethyl)benzoic acid	C(=O)(O)CC=1C=C(C(=O)O)C=CC1
+3-ETHYL-4-METHOXYBENZALDEHYDE	C(C)C=1C=C(C=O)C=CC1OC
+(R)-2-cyclohexylpropionic acid	C1(CCCCC1)[C@H](C(=O)O)C
+1-phenylhex-2,4-diyne-1,6-diol	C1(=CC=CC=C1)C(C#CC#CCO)O
+2,2-bis(4-chlorophenyl)propane	ClC1=CC=C(C=C1)C(C)(C)C1=CC=C(C=C1)Cl
+2-(propylsulfanyl)acetonitrile	C(CC)SCC#N
+2-bromo-N-cycloheptylacetamide	BrCC(=O)NC1CCCCCC1
+2-isopropyl-N-methyl-benzamide	C(C)(C)C1=C(C(=O)NC)C=CC=C1
+3,3,3-trifluoro-propionic acid	FC(CC(=O)O)(F)F
+4-(4-butylphenoxy)benzoic acid	C(CCC)C1=CC=C(OC2=CC=C(C(=O)O)C=C2)C=C1
+bis(2-hydroxyethyl)acetic acid	OCCC(C(=O)O)CCO
+1,1,1-trifluorobut-3-yn-2-amine	FC(C(C#C)N)(F)F
+1,4-dioxoheptadecane-5,17-dione	O=CCCC(C(CCCCCCCCCCCC=O)=O)=O
+1-chloro-3,3-difluoro-1-propyne	ClC#CC(F)F
+2,3-diisopropyl-1,3-propanediol	C(C)(C)C(CO)C(O)C(C)C
+2,4-dimethoxy-N-phenylbenzamide	COC1=C(C(=O)NC2=CC=CC=C2)C=CC(=C1)OC
+2,6-di-tert-butyl-p-aminophenol	C(C)(C)(C)C1=C(C(=CC(=C1)N)C(C)(C)C)O
+2-chloro-3,4,5-trifluoro-phenol	ClC1=C(C=C(C(=C1F)F)F)O
+3,6-difluorobenzene-1,2-diamine	FC1=C(C(=C(C=C1)F)N)N
+3-(4-nitrophenyl)propan-1-amine	[N+](=O)([O-])C1=CC=C(C=C1)CCCN
+5-chloro-2-fluoro-4-iodoaniline	ClC=1C(=CC(=C(N)C1)F)I
+6,10-dimethylundec-1,5,9-triene	CC(=CCCC=C)CCC=C(C)C
+N,N-bis(4-methoxyphenyl)aniline	COC1=CC=C(C=C1)N(C1=CC=CC=C1)C1=CC=C(C=C1)OC
+(2R,3R)-2-(benzyloxy)pentan-3-ol	C(C1=CC=CC=C1)O[C@H](C)[C@@H](CC)O
+(3S)-3-amino-3-phenylpropan-1-ol	N[C@@H](CCO)C1=CC=CC=C1
+(bromo(cyclohexyl)methyl)benzene	BrC(C1CCCCC1)C1=CC=CC=C1
+1-(cyclohexylmethyl)cyclopropane	C1(CCCCC1)CC1CC1
+1-bromo-4,4-dimethylpentan-2-one	BrCC(CC(C)(C)C)=O
+14,17-Dihydroxynonadecanoic acid	OC(CCCCCCCCCCCCC(=O)O)CCC(CC)O
+2-cyclopropyl-2-hydroxyacetamide	C1(CC1)C(C(=O)N)O
+4-(trifluoro-methyl)benzoic acid	FC(C1=CC=C(C(=O)O)C=C1)(F)F
+6,10,13-Trimethyltetradecan-1-ol	CC(CCCCCO)CCCC(CCC(C)C)C
+1,3,5-tris(3-formylphenyl)benzene	C(=O)C=1C=C(C=CC1)C1=CC(=CC(=C1)C1=CC(=CC=C1)C=O)C1=CC(=CC=C1)C=O
+1-bromo-4-(but-1,3-dienyl)benzene	BrC1=CC=C(C=C1)C=CC=C
+2-(dibutylamino)-2-oxoacetic acid	C(CCC)N(C(C(=O)O)=O)CCCC
+3-(1,1-difluoroethyl)benzoic acid	FC(C)(F)C=1C=C(C(=O)O)C=CC1
+4-(3-methoxyphenyl)but-3-en-2-one	COC=1C=C(C=CC1)C=CC(C)=O
+4-ethyl-2,2-dimethylhexanoic acid	C(C)C(CC(C(=O)O)(C)C)CC
+ethyl 5-methyl-2,4-dioxohexanoate	CC(C(CC(C(=O)OCC)=O)=O)C
+(3E)-7,7-dihexyloxy-1,3-heptadiene	C(CCCCC)OC(CC/C=C/C=C)OCCCCCC
+1,2,4,5-tetrafluoropenta-1,3-diene	FC=C(C=C(CF)F)F
+2,6-difluoro-4-hydroxybenzonitrile	FC1=C(C#N)C(=CC(=C1)O)F
+2-chloro-3,4-difluoro-benzaldehyde	ClC1=C(C=O)C=CC(=C1F)F
+3,4,5-trichloro-2,6-dibromoaniline	ClC=1C(=C(N)C(=C(C1Cl)Cl)Br)Br
+3-((3-cyanobenzyl)oxy)benzoic acid	C(#N)C=1C=C(COC=2C=C(C(=O)O)C=CC2)C=CC1
+4-bromobutan-1-amine hydrochloride	Cl.BrCCCCN
+dimethyl heptane-1,4-dicarboxylate	C(CCC(CCC)C(=O)OC)C(=O)OC
+methyl 2-bromo-2,2-diphenylacetate	BrC(C(=O)OC)(C1=CC=CC=C1)C1=CC=CC=C1
+N-(4-chlorobenzyl)-4-methylaniline	ClC1=CC=C(CNC2=CC=C(C=C2)C)C=C1
+1,2,7,8-octane-tetracarboxylic acid	C(C(CCCCC(CC(=O)O)C(=O)O)C(=O)O)C(=O)O
+1-methyl-4-(1-methylpropyl)-benzene	CC1=CC=C(C=C1)C(CC)C
+2,6-dimethyl-4-dimethylaminoaniline	CC1=C(N)C(=CC(=C1)N(C)C)C
+2-(3,5-dimethoxyphenyl)benzonitrile	COC=1C=C(C=C(C1)OC)C1=C(C#N)C=CC=C1
+2-(4-chlorobut-2-enyl)cyclohexanone	ClCC=CCC1C(CCCC1)=O
+2-ethoxy-4-methylbenzenesulfonamide	C(C)OC1=C(C=CC(=C1)C)S(=O)(=O)N
+2-iodo-1,3-benzenedicarboxylic acid	IC1=C(C=CC=C1C(=O)O)C(=O)O
+ethyl 2-(1-heptylcyclobutyl)acetate	C(CCCCCC)C1(CCC1)CC(=O)OCC
+methyl 3-amino-2,6-difluorobenzoate	NC=1C(=C(C(=O)OC)C(=CC1)F)F
+1-(4-amino-3-bromophenyl)ethan-1-one	NC1=C(C=C(C=C1)C(C)=O)Br
+2-amino-4-bromobenzene-1-sulfonamide	NC1=C(C=CC(=C1)Br)S(=O)(=O)N
+4,4-bis(methoxycarbonyl)cyclopentane	COC(=O)C1(CCCC1)C(=O)OC
+4,6-difluoro-3-methyl-2-nitroaniline	FC1=C(C(=C(N)C(=C1)F)[N+](=O)[O-])C
+4-FORMYL-2-HYDROXY-N-METHYLBENZAMIDE	C(=O)C1=CC(=C(C(=O)NC)C=C1)O
+sodium 2-chloro-2,2-difluoro-acetate	ClC(C(=O)[O-])(F)F.[Na+]
+1,3,5-tribromo-2,4,6-trimethylbenzene	BrC1=C(C(=C(C(=C1C)Br)C)Br)C
+1,3-dichloro-2-(3-nitrophenyl)benzene	ClC1=C(C(=CC=C1)Cl)C1=CC(=CC=C1)[N+](=O)[O-]

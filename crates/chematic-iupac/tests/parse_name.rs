@@ -428,6 +428,8 @@ fn names_with_two_readings_are_refused() {
         "(hydroxymethyl)aminomethane",
         "4-(phenylmethoxymethyl)benzoic acid",
         "butenal",
+        "n-hexylcyclopropanecarboxamide",
+        "sodium ethylacetate",
         "2-benzoyl-phenylacetic acid",
         "1-hydroxy-cyclohexyl-phenylmethane",
         "3-phenyl propionate",
