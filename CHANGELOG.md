@@ -17,6 +17,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- The pure-Rust `parse_inchi` reads more InChIs back into a structure that
+  writes the same InChI: E/Z next to a hydrogen or a radical (the hydrogen is
+  written out, as in `[H]/N=C/C`), `/q` with `/p` zwitterions such as
+  `[NH3+]CC[O-]`, and noble-gas, triiodide and high-charge metal compounds.
 - Reading a 3D MOL/SDF record with explicit hydrogens does less work, with
   the same result.
 - Writing Z-matrix formats (`fh`, `gzmat`, `mopin`), `pointcloud` and
