@@ -15,6 +15,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Rust has `ElementList`, `QueryLabel` and `Molecule::query_label`; WASM has
   `query_label_json`. MOL output still writes these atoms as `*` (#2462).
 
+### Changed
+
+- Reading a 3D MOL/SDF record with explicit hydrogens does less work, with
+  the same result.
+
 ## [1.3.14] - 2026-12-24
 
 Reads English systematic names, estimates 1H and 13C NMR shifts, reports 3D
