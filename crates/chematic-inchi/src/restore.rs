@@ -37,6 +37,11 @@ pub(crate) struct Skeleton {
     pub mobile: Vec<MobileGroup>,
     /// Total formal charge.
     pub charge: i32,
+    /// Bonds the double-bond stereo layer names, so they are double.
+    pub stereo_doubles: Vec<usize>,
+    /// Atoms that carry a positive charge because a proton was added to an
+    /// anion of the `/q` layer (the ammonium end of a zwitterion).
+    pub fixed_onium: Vec<usize>,
 }
 
 /// A restored component.
@@ -56,6 +61,8 @@ const STEP_BUDGET: usize = 200_000;
 /// this bounds the time on very large components. Components of up to 250
 /// atoms get the full [`STEP_BUDGET`].
 const WORK_BUDGET: usize = 50_000_000;
+/// Largest component for which radicals are first placed on carbon only.
+const CARBON_FIRST_ATOMS: usize = 250;
 /// Untried moves the search may hold across all levels, bounding its memory.
 const MAX_PENDING_MOVES: usize = 4_000_000;
 /// Steps for the zwitterion passes, which also run on structures that no
@@ -95,7 +102,11 @@ fn allowed(z: u8, charge: i32) -> Option<&'static [u32]> {
         (5, false) => &[3, 5],
         (6, false) => &[2, 4, 6],
         (7, false) => &[1, 3, 5, 7],
-        (8, _) => &[0],
+        // Noble gases in compounds (XeF2), and heavy halogen anions that
+        // take more bonds (triiodide, tetrachloroiodate).
+        (8, _) if matches!(z, 36 | 54 | 86) && charge == 0 => &[0, 2, 4, 6, 8],
+        (8, _) if matches!(z, 35 | 53) => &[0, 2, 4],
+        (8, _) | (0, _) => &[0],
         _ => &[],
     })
 }
@@ -119,6 +130,7 @@ struct Search<'a> {
     /// Valence above lowest allowed valence in the current state.
     excess_now: u32,
     allow_radicals: bool,
+    radicals_on_carbon_only: bool,
     steps: usize,
     /// Whether this is a zwitterion pass.
     onium: bool,
@@ -226,7 +238,10 @@ impl Search<'_> {
                 out.push(Move::MobileNeg(g, a));
             }
         }
-        if self.allow_radicals && self.has_room(a) {
+        if self.allow_radicals
+            && self.has_room(a)
+            && (self.sk.atomic_numbers[a] == 6 || !self.radicals_on_carbon_only)
+        {
             out.push(Move::Radical(a));
         }
         out
@@ -419,7 +434,13 @@ impl Search<'_> {
                 None => (u8::MAX, true, h, a),
             }
         };
-        let mut order: Vec<usize> = (0..n).collect();
+        // Carbon, nitrogen and oxygen take one unit of charge at most
+        // (no `[N+2]`).
+        let mut order: Vec<usize> = (0..n)
+            .filter(|&a| {
+                sign < 0 || self.charges[a] < 1 || !matches!(self.sk.atomic_numbers[a], 6..=8)
+            })
+            .collect();
         order.sort_by_key(|&a| rank(a));
         order.into_iter().map(|a| Move::Charge(a, sign)).collect()
     }
@@ -452,9 +473,28 @@ enum Move {
 /// divalent at sulfur. The last pass allows unpaired electrons, which InChI
 /// leaves where it disconnected a metal.
 pub(crate) fn restore(sk: &Skeleton) -> Option<Restored> {
+    // No structure carries this much charge; searching would only burn the
+    // step budget.
+    if sk.charge.unsigned_abs() as u64 > 64 + 8 * sk.atomic_numbers.len() as u64 {
+        return None;
+    }
+    // The bonds named by the stereo layer are double. Should no structure
+    // fit that (a layer that does not belong to this skeleton), ignore it.
+    let hinted = (!sk.stereo_doubles.is_empty())
+        .then(|| restore_with(sk, &sk.stereo_doubles))
+        .flatten();
+    hinted.or_else(|| restore_with(sk, &[])).map(|mut r| {
+        separate_pentavalent_n(sk, &mut r);
+        r
+    })
+}
+
+fn restore_with(sk: &Skeleton, doubles: &[usize]) -> Option<Restored> {
+    let pass =
+        |budget, radicals, onium: &[usize]| restore_pass(sk, budget, radicals, onium, doubles);
     let closed = [0, 2, 4, 8, u32::MAX]
         .into_iter()
-        .find_map(|budget| restore_pass(sk, budget, false, &[]));
+        .find_map(|budget| pass(budget, Radicals::No, &[]));
     closed
         .or_else(|| {
             // A zwitterion: an onium atom whose counter-charge sits elsewhere
@@ -465,17 +505,30 @@ pub(crate) fn restore(sk: &Skeleton) -> Option<Restored> {
             }
             [0, u32::MAX]
                 .into_iter()
-                .find_map(|budget| restore_pass(sk, budget, false, &onium))
+                .find_map(|budget| pass(budget, Radicals::No, &onium))
         })
         .or_else(|| {
-            [0, u32::MAX]
-                .into_iter()
-                .find_map(|budget| restore_pass(sk, budget, true, &[]))
+            // Carbon is tried first; on very large components, where each
+            // failing pass costs its whole step budget, only once.
+            let choices: &[Radicals] = if sk.atomic_numbers.len() <= CARBON_FIRST_ATOMS {
+                &[Radicals::Carbon, Radicals::Any]
+            } else {
+                &[Radicals::Any]
+            };
+            [0, u32::MAX].into_iter().find_map(|budget| {
+                choices
+                    .iter()
+                    .find_map(|&radicals| pass(budget, radicals, &[]))
+            })
         })
-        .map(|mut r| {
-            separate_pentavalent_n(sk, &mut r);
-            r
-        })
+}
+
+/// Where unpaired electrons may be placed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Radicals {
+    No,
+    Carbon,
+    Any,
 }
 
 /// Atoms whose skeleton bonds and fixed hydrogens already exceed the neutral
@@ -604,8 +657,9 @@ pub(crate) fn has_ring_onium_site(sk: &Skeleton) -> bool {
 fn restore_pass(
     sk: &Skeleton,
     excess_budget: u32,
-    allow_radicals: bool,
+    radicals: Radicals,
     onium: &[usize],
+    doubles: &[usize],
 ) -> Option<Restored> {
     let n = sk.atomic_numbers.len();
     let mut adj = vec![Vec::new(); n];
@@ -618,23 +672,34 @@ fn restore_pass(
     }
     let group_neg: i32 = sk.mobile.iter().map(|g| g.negative as i32).sum();
     let mut charges = vec![0; n];
-    for &a in onium {
+    for &a in onium.iter().chain(&sk.fixed_onium) {
         charges[a] = 1;
+    }
+    let placed: i32 = charges.iter().sum();
+    let mut orders = vec![1; sk.bonds.len()];
+    for &bond in doubles {
+        if orders[bond] == 1 {
+            orders[bond] = 2;
+            let (a, b) = sk.bonds[bond];
+            valence[a] += 1;
+            valence[b] += 1;
+        }
     }
     let mut search = Search {
         sk,
         adj,
-        orders: vec![1; sk.bonds.len()],
+        orders,
         charges,
         mobile_h: vec![0; n],
         group_h_left: sk.mobile.iter().map(|g| g.hydrogens).collect(),
         group_neg_left: sk.mobile.iter().map(|g| g.negative).collect(),
-        free_charge: sk.charge + group_neg - onium.len() as i32,
+        free_charge: sk.charge + group_neg - placed,
         valence,
         radicals: vec![0; n],
         excess_budget,
         excess_now: 0,
-        allow_radicals,
+        allow_radicals: radicals != Radicals::No,
+        radicals_on_carbon_only: radicals == Radicals::Carbon,
         steps: 0,
         onium: !onium.is_empty(),
         in_ring: Vec::new(),
@@ -672,6 +737,8 @@ mod tests {
             bonds: bonds.to_vec(),
             mobile: Vec::new(),
             charge: 0,
+            stereo_doubles: Vec::new(),
+            fixed_onium: Vec::new(),
         }
     }
 
