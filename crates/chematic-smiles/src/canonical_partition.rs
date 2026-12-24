@@ -364,6 +364,39 @@ pub(crate) struct CanonicalColoredGraph<'a> {
     /// See [`Self::new_search`].
     search_coloring: bool,
     tetrahedral_slots: Vec<[u8; 2]>,
+    /// The connected component of every atom, and the atoms of every
+    /// component in ascending order.
+    component_of: Vec<u32>,
+    components: Vec<Vec<u32>>,
+}
+
+/// Connected components of `mol`: the component of every atom, and the
+/// atoms of every component in ascending order.
+fn connected_components(mol: &Molecule) -> (Vec<u32>, Vec<Vec<u32>>) {
+    let n = mol.atom_count();
+    let mut component_of = vec![u32::MAX; n];
+    let mut components = Vec::new();
+    for start in 0..n {
+        if component_of[start] != u32::MAX {
+            continue;
+        }
+        let id = components.len() as u32;
+        component_of[start] = id;
+        let mut atoms = vec![start as u32];
+        let mut next = 0;
+        while next < atoms.len() {
+            for (neighbor, _) in mol.neighbors(AtomIdx(atoms[next])) {
+                if component_of[neighbor.0 as usize] == u32::MAX {
+                    component_of[neighbor.0 as usize] = id;
+                    atoms.push(neighbor.0);
+                }
+            }
+            next += 1;
+        }
+        atoms.sort_unstable();
+        components.push(atoms);
+    }
+    (component_of, components)
 }
 
 impl<'a> CanonicalColoredGraph<'a> {
@@ -408,11 +441,21 @@ impl<'a> CanonicalColoredGraph<'a> {
         Self::build(mol, false)
     }
 
+    pub(crate) fn is_connected(&self) -> bool {
+        self.components.len() == 1
+    }
+
+    /// The atoms connected to `atom`, itself included, in ascending order.
+    pub(crate) fn component(&self, atom: AtomIdx) -> &[u32] {
+        &self.components[self.component_of[atom.0 as usize] as usize]
+    }
+
     fn build(mol: &'a Molecule, canonical_fidelity: bool) -> Self {
         Self::build_with(mol, canonical_fidelity, None)
     }
 
     fn build_with(mol: &'a Molecule, canonical_fidelity: bool, ranks: Option<&[u64]>) -> Self {
+        let (component_of, components) = connected_components(mol);
         let search_coloring = ranks.is_some();
         let sensitive = if canonical_fidelity {
             stereo_sensitive_atoms(mol, search_coloring)
@@ -479,6 +522,8 @@ impl<'a> CanonicalColoredGraph<'a> {
             canonical_fidelity,
             search_coloring,
             tetrahedral_slots,
+            component_of,
+            components,
         }
     }
 

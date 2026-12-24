@@ -23,6 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Canonical SMILES, canonical tautomers and `standardize` are much faster on inputs with many copies of a molecule: symmetry is proved within the two components involved. Outputs do not change (#2456).
 - Ring perception (`all_ring_list`, and with it spiro and bridgehead counts,
   `ring_bundle` and `sa_score`) is much faster on inputs with many
   disconnected ring systems (440 atoms: 627 ms to 0.2 ms on the development
