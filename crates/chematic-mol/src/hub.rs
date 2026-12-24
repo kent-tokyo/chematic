@@ -548,7 +548,7 @@ pub fn hub_smiles_to_mol2_3d_checked(
     }
     let structure = &mut structures[0];
     let graph = graph::graph(structure, &options)
-        .map_err(&fail)?
+        .map_err(fail)?
         .into_owned();
     if graph.has_atropisomers() {
         return Err(fail(
@@ -787,7 +787,7 @@ pub fn hub_smiles_to_mol2_or_mol_checked(
     if structures.len() != 1 {
         return Err(fail("expected exactly one SMILES record".into()));
     }
-    let input = graph::graph(&structures[0], &options).map_err(&fail)?;
+    let input = graph::graph(&structures[0], &options).map_err(fail)?;
     if input.has_atropisomers() {
         return Err(fail("conversion does not verify atropisomer stereo".into()));
     }
@@ -812,7 +812,7 @@ pub fn hub_smiles_to_mol2_or_mol_checked(
             "read-back did not return exactly one molecule".into(),
         ));
     }
-    let output_graph = graph::graph(&output[0], &options).map_err(&fail_fallback)?;
+    let output_graph = graph::graph(&output[0], &options).map_err(fail_fallback)?;
     let actual = chematic_smiles::rdkit_canonical_smiles(&output_graph)
         .map_err(|error| fail_fallback(format!("read-back identity: {error}")))?;
     if actual != expected {
