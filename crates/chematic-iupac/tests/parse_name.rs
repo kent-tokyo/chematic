@@ -492,3 +492,37 @@ fn named_ring_systems_read_with_locants_and_indicated_hydrogen() {
         assert_eq!(normalized(&mol), normalized(&expected), "{name}");
     }
 }
+
+/// Hydro prefixes, ring locants and named rings where they cannot stand.
+#[test]
+fn ring_names_with_misplaced_parts_are_refused() {
+    use NameErrorKind::{Ambiguous, Locant, Unsupported};
+    for (name, kind) in [
+        ("1,2-dihydrobenzene", Unsupported),
+        ("dihydrocyclohexane", Unsupported),
+        ("9,12-dihydropyridine", Locant),
+        ("12H-indole", Locant),
+        ("1,4-dihydro-1H-pyridine", Locant),
+        ("1,2,3-dihydropyridine", Locant),
+        ("N,2-dihydropyridine", Locant),
+        ("1H-ethanol", Locant),
+        ("1H-methylbenzene", Locant),
+        ("pyridin-2,3-ylmethanol", Locant),
+        ("1,2,5-triazole", Unsupported),
+        ("(pyridine)methane", Unsupported),
+        ("(cyclohexane)methane", Unsupported),
+        // The position decides the compound, so it has to be given.
+        ("pyridinol", Ambiguous),
+        ("dihydropyridine", Ambiguous),
+        ("pyridin-3-one", Ambiguous),
+        ("2-oxopyridine", Ambiguous),
+        ("1-methylpyridine", Ambiguous),
+        ("4a-methylnaphthalene", Locant),
+    ] {
+        let error = parse_name(name).err().unwrap_or_else(|| panic!("{name}"));
+        assert_eq!(error.kind, kind, "{name}: {error}");
+    }
+    // The last ring position is bonded back to the first.
+    let mol = parse_name("cyclohex-6-en-1-ol").unwrap();
+    assert_eq!(canonical_smiles(&mol), canonical("OC1=CCCCC1"));
+}
