@@ -3,6 +3,7 @@
 
 use super::grammar::{Core, Group, Kind, Link, Locants, Prefix, Simple, Suffix, SuffixKind};
 use super::graph::Graph;
+use super::ring_systems::Saturation;
 use super::{NameError, NameErrorKind};
 use core::ops::Range;
 
@@ -68,6 +69,16 @@ fn skeleton(graph: &mut Graph, group: &Group) -> Result<Vec<usize>, NameError> {
             attach_atom(graph, c, O, 2, span)?;
             Ok(vec![n1, c, n3])
         }
+        Core::Named(system) => {
+            let mut atoms = Vec::with_capacity(system.elements.len());
+            for &element in system.elements {
+                atoms.push(graph.atom(element, 0, span)?);
+            }
+            for (a, b) in system.bonds() {
+                graph.bond(atoms[a], atoms[b], 1, span)?;
+            }
+            Ok(atoms)
+        }
         Core::Chain | Core::Ring | Core::Benzene => {
             let n = group.carbons;
             let mut atoms = Vec::with_capacity(n);
@@ -106,7 +117,19 @@ pub(super) fn build(group: &Group, substituent: bool) -> Result<Fragment, NameEr
     }
     let mut attach = atoms[group.attach.saturating_sub(1).min(atoms.len() - 1)];
     let free_valence = (substituent && group.links.is_empty()).then_some(attach);
+    // Ring nitrogens are what `N` means when no suffix brought one.
+    if let Core::Named(system) = group.core
+        && nitrogens.is_empty()
+    {
+        nitrogens = atoms
+            .iter()
+            .zip(system.elements)
+            .filter(|&(_, &element)| element == N)
+            .map(|(&atom, _)| atom)
+            .collect();
+    }
     add_prefixes(&mut graph, group, &atoms, &nitrogens, free_valence)?;
+    finish_ring(&mut graph, group, &atoms, substituent.then_some(attach))?;
     for &link in &group.links {
         attach = add_link(&mut graph, attach, link, &group.span)?;
     }
@@ -117,6 +140,66 @@ pub(super) fn build(group: &Group, substituent: bool) -> Result<Fragment, NameEr
         });
     }
     Ok(Fragment { graph, attach })
+}
+
+/// Apply `hydro` and indicated hydrogens and place the ring's double bonds.
+fn finish_ring(
+    graph: &mut Graph,
+    group: &Group,
+    atoms: &[usize],
+    reserved: Option<usize>,
+) -> Result<(), NameError> {
+    let hydro_prefixes = group
+        .prefixes
+        .iter()
+        .filter(|p| matches!(p.kind, Kind::Hydro));
+    let Core::Named(system) = group.core else {
+        let mut hydro_prefixes = hydro_prefixes;
+        return match hydro_prefixes.next() {
+            Some(prefix) => Err(NameError {
+                kind: NameErrorKind::Unsupported,
+                span: prefix.span.clone(),
+            }),
+            None => Ok(()),
+        };
+    };
+    let index = |locant: usize, span: &Range<usize>| {
+        (1..=system.numbered)
+            .contains(&locant)
+            .then(|| locant - 1)
+            .ok_or_else(|| locant_error(span))
+    };
+    let indicated = group
+        .indicated
+        .iter()
+        .map(|&l| index(l, &group.span))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut hydro = Vec::new();
+    let mut hydro_all = 0;
+    for prefix in hydro_prefixes {
+        let values = &prefix.locants.values;
+        if prefix.locants.is_empty() {
+            hydro_all += prefix.count;
+        } else if values.len() == prefix.count && prefix.locants.nitrogen == 0 {
+            for &locant in values {
+                let at = index(locant, &prefix.span)?;
+                // A position cannot be both `1H` and hydrogenated.
+                if hydro.contains(&at) || indicated.contains(&at) {
+                    return Err(locant_error(&prefix.span));
+                }
+                hydro.push(at);
+            }
+        } else {
+            return Err(locant_error(&prefix.span));
+        }
+    }
+    let saturation = Saturation {
+        indicated: &indicated,
+        hydro: &hydro,
+        hydro_all,
+        reserved,
+    };
+    system.finish(graph, atoms, &saturation, &group.span)
 }
 
 /// Put `link` on `from` and return the atom that now holds the free valence.
@@ -232,6 +315,10 @@ fn suffix_positions(group: &Group, suffix: &Suffix) -> Result<Vec<usize>, NameEr
     // One ring suffix is at 1 by the numbering rules; on a chain the locant
     // may be left out only when one position remains.
     let plain_chain = group.unsaturations.is_empty();
+    // Positions of a named ring differ, so the locant is needed.
+    if matches!(group.core, Core::Named(_)) {
+        return Err(ambiguous(span));
+    }
     let only = ring || n == 1 || (n == 2 && plain_chain && suffix.kind != One);
     if only {
         Ok(vec![0])
@@ -341,6 +428,9 @@ fn implied_position(
         && group.links.is_empty();
     // Every position of an unsubstituted ring, both of ethane and both
     // nitrogens of urea are alike.
+    if matches!(group.core, Core::Named(_)) {
+        return Err(ambiguous(&prefix.span));
+    }
     let alike = group.core != Core::Chain || atoms.len() == 2;
     if alone && alike {
         return Ok(atoms[0]);
@@ -406,12 +496,23 @@ fn add_prefixes(
     nitrogens: &[usize],
     free_valence: Option<usize>,
 ) -> Result<(), NameError> {
-    for prefix in group.prefixes.iter().filter(|p| !p.locants.is_empty()) {
+    let placed = |p: &&Prefix| !matches!(p.kind, Kind::Hydro);
+    for prefix in group
+        .prefixes
+        .iter()
+        .filter(placed)
+        .filter(|p| !p.locants.is_empty())
+    {
         for position in located(group, atoms, nitrogens, prefix)? {
             add_prefix(graph, position, prefix)?;
         }
     }
-    for prefix in group.prefixes.iter().filter(|p| p.locants.is_empty()) {
+    for prefix in group
+        .prefixes
+        .iter()
+        .filter(placed)
+        .filter(|p| p.locants.is_empty())
+    {
         // Every copy goes on the one atom of a one-atom parent.
         // `aminomethyl...`, `phenylmethoxy...` may be one substituent, and
         // `dimethylacetamide` may mean the nitrogen.
@@ -464,5 +565,7 @@ fn add_prefix(graph: &mut Graph, carbon: usize, prefix: &Prefix) -> Result<(), N
                 attach_atom(graph, c, N, 3, span)
             }
         },
+        // Applied by `finish_ring`.
+        Kind::Hydro => Ok(()),
     }
 }
