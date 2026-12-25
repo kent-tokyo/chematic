@@ -858,6 +858,42 @@ fn record_cjson_smiles_losses(record: &crate::CjsonRecord, report: &mut Conversi
     );
 }
 
+/// Record the verified correspondence, then refuse or return the candidate.
+fn finish_projection(
+    report: &mut ConversionReport,
+    order: &[AtomIdx],
+    verified: Option<Vec<usize>>,
+    refused: bool,
+    candidate: String,
+) {
+    if let Some(bonds) = verified {
+        report.candidate_atom_mapping = order
+            .iter()
+            .enumerate()
+            .map(|(candidate_index, source)| ConversionAtomMapping {
+                source_id: source.0,
+                source_index: source.0 as usize,
+                candidate_index,
+            })
+            .collect();
+        report.candidate_bond_mapping = bonds
+            .iter()
+            .enumerate()
+            .map(|(source_index, &candidate_index)| ConversionBondMapping {
+                source_id: source_index as u32,
+                source_index,
+                candidate_index,
+            })
+            .collect();
+    }
+    if refused {
+        report.status = "refused";
+    } else {
+        report.status = "completed_with_loss";
+        report.output = Some(candidate);
+    }
+}
+
 fn finalize_cjson_smiles(
     record: &crate::CjsonRecord,
     mut report: ConversionReport,
@@ -895,32 +931,13 @@ fn finalize_cjson_smiles(
             "Candidate graph could not be verified against the source projection; no correspondence is claimed."
         },
     );
-    if let Some(bonds) = verified {
-        report.candidate_atom_mapping = order
-            .iter()
-            .enumerate()
-            .map(|(candidate_index, source)| ConversionAtomMapping {
-                source_id: source.0,
-                source_index: source.0 as usize,
-                candidate_index,
-            })
-            .collect();
-        report.candidate_bond_mapping = bonds
-            .iter()
-            .enumerate()
-            .map(|(source_index, &candidate_index)| ConversionBondMapping {
-                source_id: source_index as u32,
-                source_index,
-                candidate_index,
-            })
-            .collect();
-    }
-    if policy == ConversionPolicy::Strict || parsed.is_none() {
-        report.status = "refused";
-    } else {
-        report.status = "completed_with_loss";
-        report.output = Some(candidate);
-    }
+    finish_projection(
+        &mut report,
+        &order,
+        verified,
+        policy == ConversionPolicy::Strict || parsed.is_none(),
+        candidate,
+    );
     Ok(report)
 }
 

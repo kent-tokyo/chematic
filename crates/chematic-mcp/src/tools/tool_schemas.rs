@@ -658,37 +658,25 @@ fn generate_3d_batch_schema() -> Value {
 }
 
 fn pains_check_schema() -> Value {
-    json!(
-        {
-                    "name": "pains_check",
-                    "description": "Check whether a molecule contains Pan-Assay Interference Compounds (PAINS) structural alerts. PAINS compounds often produce false positives in high-throughput screening.",
-                    "inputSchema": {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "properties": {
-                            "smiles": { "type": "string", "description": "SMILES string", "minLength": 1, "maxLength": 100000 }
-                        },
-                        "required": ["smiles"]
-                    },
-                    "outputSchema": {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "properties": {
-                            "passes": { "type": "boolean" },
-                            "alert_count": { "type": "integer", "minimum": 0 },
-                            "alerts": { "type": "array", "items": { "type": "string" } }
-                        },
-                        "required": ["passes", "alert_count", "alerts"]
-                    }
-                }
+    structural_alert_schema(
+        "pains_check",
+        "Check whether a molecule contains Pan-Assay Interference Compounds (PAINS) structural alerts. PAINS compounds often produce false positives in high-throughput screening.",
     )
 }
 
 fn brenk_check_schema() -> Value {
+    structural_alert_schema(
+        "brenk_check",
+        "Check whether a molecule contains Brenk structural alerts (unwanted functional groups associated with toxicity, metabolic instability, or undesirable reactivity).",
+    )
+}
+
+/// Shared schema of the structural-alert tools.
+fn structural_alert_schema(name: &str, description: &str) -> Value {
     json!(
         {
-                    "name": "brenk_check",
-                    "description": "Check whether a molecule contains Brenk structural alerts (unwanted functional groups associated with toxicity, metabolic instability, or undesirable reactivity).",
+                    "name": name,
+                    "description": description,
                     "inputSchema": {
                         "type": "object",
                         "additionalProperties": false,

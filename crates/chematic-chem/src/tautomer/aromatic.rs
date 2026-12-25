@@ -91,6 +91,47 @@ fn find_direct_aromatic_matches(mol: &Molecule, rank: &[u32]) -> Vec<(AtomIdx, A
     pairs
 }
 
+/// Rebuild `mol` with one hydrogen moved from `donor` to `acceptor`, setting
+/// `made_double` (if any) to a double bond and keeping stereo information.
+fn move_hydrogen(
+    mol: &Molecule,
+    donor: AtomIdx,
+    donor_h: u8,
+    acceptor: AtomIdx,
+    acceptor_h: u8,
+    made_double: Option<BondIdx>,
+) -> Molecule {
+    let mut builder = MoleculeBuilder::new();
+    for i in 0..mol.atom_count() {
+        let idx = AtomIdx(i as u32);
+        let mut atom = mol.atom(idx).clone();
+        if idx == donor {
+            // Use None (implicit valence) rather than Some(0) when the donor
+            // reaches 0 H; this keeps the canonical SMILES clean (n, not [n]).
+            atom.hydrogen_count = donor_h.checked_sub(1).filter(|&h| h > 0);
+        } else if idx == acceptor {
+            atom.hydrogen_count = Some(acceptor_h.saturating_add(1));
+        }
+        builder.add_atom(atom);
+    }
+    for i in 0..mol.bond_count() {
+        let bidx = BondIdx(i as u32);
+        let b = mol.bond(bidx);
+        let order = if made_double == Some(bidx) {
+            BondOrder::Double
+        } else {
+            b.order
+        };
+        builder
+            .add_bond(b.atom1, b.atom2, order)
+            .expect("move_hydrogen: bond from a valid molecule must be re-addable");
+    }
+    builder.copy_stereo_groups_from(mol);
+    builder.copy_stereo_from(mol);
+    builder.copy_bond_directions_from(mol);
+    builder.build()
+}
+
 /// Transfer one H from an aromatic donor to an aromatic acceptor without changing bond orders.
 ///
 /// Only handles atoms with an explicit `hydrogen_count` on the donor.
@@ -117,30 +158,7 @@ fn transfer_hydrogen_aromatic(
     }
     let acceptor_h = mol.atom(acceptor).hydrogen_count.unwrap_or(0);
 
-    let mut builder = MoleculeBuilder::new();
-    for i in 0..mol.atom_count() {
-        let idx = AtomIdx(i as u32);
-        let mut atom = mol.atom(idx).clone();
-        if idx == donor {
-            // Use None (implicit valence) rather than Some(0) when the donor
-            // reaches 0 H; this keeps the canonical SMILES clean (n, not [n]).
-            atom.hydrogen_count = donor_h.checked_sub(1).filter(|&h| h > 0);
-        } else if idx == acceptor {
-            atom.hydrogen_count = Some(acceptor_h.saturating_add(1));
-        }
-        builder.add_atom(atom);
-    }
-    for i in 0..mol.bond_count() {
-        let bidx = BondIdx(i as u32);
-        let b = mol.bond(bidx);
-        builder
-            .add_bond(b.atom1, b.atom2, b.order)
-            .expect("transfer_hydrogen_aromatic: bond from a valid molecule must be re-addable");
-    }
-    builder.copy_stereo_groups_from(mol);
-    builder.copy_stereo_from(mol);
-    builder.copy_bond_directions_from(mol);
-    let next = builder.build();
+    let next = move_hydrogen(mol, donor, donor_h, acceptor, acceptor_h, None);
 
     // Issue #415: `acceptor` being individually valence-legal (has an
     // available H slot in isolation) isn't sufficient in a fused/bridged
@@ -311,33 +329,7 @@ fn transfer_hydrogen_exocyclic_lactam(
     }
     let acceptor_h = mol.atom(acceptor).hydrogen_count.unwrap_or(0);
 
-    let mut builder = MoleculeBuilder::new();
-    for i in 0..mol.atom_count() {
-        let idx = AtomIdx(i as u32);
-        let mut atom = mol.atom(idx).clone();
-        if idx == donor {
-            atom.hydrogen_count = donor_h.checked_sub(1).filter(|&h| h > 0);
-        } else if idx == acceptor {
-            atom.hydrogen_count = Some(acceptor_h.saturating_add(1));
-        }
-        builder.add_atom(atom);
-    }
-    for i in 0..mol.bond_count() {
-        let bidx = BondIdx(i as u32);
-        let b = mol.bond(bidx);
-        let order = if bidx == bond_idx {
-            BondOrder::Double
-        } else {
-            b.order
-        };
-        builder.add_bond(b.atom1, b.atom2, order).expect(
-            "transfer_hydrogen_exocyclic_lactam: bond from a valid molecule must be re-addable",
-        );
-    }
-    builder.copy_stereo_groups_from(mol);
-    builder.copy_stereo_from(mol);
-    builder.copy_bond_directions_from(mol);
-    let next = builder.build();
+    let next = move_hydrogen(mol, donor, donor_h, acceptor, acceptor_h, Some(bond_idx));
 
     if !exocyclic_lactam_shift_preserves_invariants(mol, &next, donor, acceptor, bond_idx) {
         // Defense in depth: the narrow preconditions above are meant to

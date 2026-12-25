@@ -1,3 +1,91 @@
+/// A single "sphere layer" in a CIP branch expansion: a sorted list of
+/// `(atomic_num, isotope, atomic_mass)` tuples (sorted descending for lexicographic comparison).
+type SphereLayer = Vec<(u8, Option<u16>, f64)>;
+
+/// Eager reference implementation of [`SphereGen`], kept as the
+/// differential-test oracle.
+fn cip_branch_spheres(mol: &Molecule, center: AtomIdx, start: AtomIdx) -> Vec<SphereLayer> {
+    let mut layers: HashMap<usize, Vec<(u8, Option<u16>, f64)>> = HashMap::new();
+    // Distinguish remote substituents on long ring/chain paths.  Eight
+    // layers silently classified some otherwise distinct branches as tied;
+    // keep the bound finite for pathological graphs while covering the
+    // longest structures in the descriptor corpus.
+    let max_depth = 16usize;
+
+    // The start atom itself is at depth 1.
+    let start_key = atom_key(mol, start);
+    layers.entry(1).or_default().push(start_key);
+
+    let mut expand_queue: VecDeque<ExpandState> = VecDeque::new();
+    {
+        let mut v = HashSet::new();
+        v.insert(center);
+        v.insert(start);
+        expand_queue.push_back(ExpandState {
+            node: start,
+            parent: center,
+            depth: 1,
+            visited: v,
+        });
+    }
+
+    while let Some(state) = expand_queue.pop_front() {
+        if state.depth >= max_depth {
+            continue;
+        }
+        let child_depth = state.depth + 1;
+
+        // Phantom of parent: add if the bond used to reach this node was double.
+        if let Some((_, bond_to_parent)) = mol.bond_between(state.node, state.parent)
+            && bond_to_parent.order == BondOrder::Double
+        {
+            let phantom_key = atom_key(mol, state.parent);
+            layers.entry(child_depth).or_default().push(phantom_key);
+        }
+
+        for (nb, _) in mol.neighbors(state.node) {
+            if nb == state.parent || nb == center {
+                continue;
+            }
+            let child_key = atom_key(mol, nb);
+            let layer = layers.entry(child_depth).or_default();
+
+            // Departure-side double-bond phantom (rule 2 above).
+            let is_double = mol
+                .bond_between(state.node, nb)
+                .is_some_and(|(_, b)| b.order == BondOrder::Double);
+            if is_double {
+                layer.push(child_key);
+            }
+
+            if state.visited.contains(&nb) {
+                // Ring revisit: phantom only, no expansion.
+                layer.push(child_key);
+            } else {
+                layer.push(child_key);
+                let mut child_visited = state.visited.clone();
+                child_visited.insert(nb);
+                expand_queue.push_back(ExpandState {
+                    node: nb,
+                    parent: state.node,
+                    depth: child_depth,
+                    visited: child_visited,
+                });
+            }
+        }
+    }
+
+    // Sort each layer descending and return as a Vec ordered by depth.
+    let max_layer = layers.keys().copied().max().unwrap_or(0);
+    let mut result = Vec::new();
+    for d in 1..=max_layer {
+        let mut layer = layers.remove(&d).unwrap_or_default();
+        layer.sort_by(|a, b| cmp_key(*b, *a)); // descending
+        result.push(layer);
+    }
+    result
+}
+
 #[test]
 fn lazy_sphere_generator_matches_eager_reference() {
     for smi in [

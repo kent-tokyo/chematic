@@ -260,19 +260,7 @@ fn parse_extxyz_atom_line(
 /// Parse one extxyz frame starting at `text`, returning the frame and the
 /// remaining unparsed input. Shared by [`parse_extxyz`] and [`ExtxyzReader`].
 pub(super) fn parse_one_frame_ext(text: &str) -> Result<(XyzFrame, &str), XyzError> {
-    let (count_line, rest) = next_line(text).ok_or(XyzError::InvalidCountLine {
-        line: 1,
-        raw: String::new(),
-    })?;
-    let declared: usize = count_line
-        .trim()
-        .parse()
-        .map_err(|_| XyzError::InvalidCountLine {
-            line: 1,
-            raw: count_line.to_string(),
-        })?;
-
-    let (comment_line, mut rest) = next_line(rest).ok_or(XyzError::MissingCommentLine)?;
+    let (declared, comment_line, mut rest) = parse_frame_head(text)?;
     let comment = comment_line.to_string();
 
     let (lattice, columns, info) = parse_extxyz_header(comment_line)?;
