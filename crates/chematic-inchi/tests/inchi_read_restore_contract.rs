@@ -92,3 +92,49 @@ fn malformed_or_impossible_inchis_are_rejected() {
         assert!(parse_inchi(bad).is_err(), "{bad}");
     }
 }
+
+/// Protons, charges and isotopic stereo go back where RDKit's `MolToInchi`
+/// gives the same InChI again.
+#[test]
+fn protons_charges_and_isotopic_stereo_are_restored() {
+    let cases = [
+        // The anion sits on the nitrogen of a sulfonimide.
+        (
+            "InChI=1S/C2F6NO4S2/c3-1(4,5)14(10,11)9-15(12,13)2(6,7)8/q-1",
+            "O=S(=O)([N-]S(=O)(=O)C(F)(F)F)C(F)(F)F",
+        ),
+        // `/p-2` deprotonates the sulfonic acids, not the amide or the acid.
+        (
+            "InChI=1S/C11H13NO9S2/c13-10(3-4-11(14)15)12-6-7-5-8(22(16,17)18)1-2-9(7)23(19,20)21/h1-2,5H,3-4,6H2,(H,12,13)(H,14,15)(H,16,17,18)(H,19,20,21)/p-2",
+            "O=C(O)CCC(=O)NCc1cc(S(=O)(=O)[O-])ccc1S(=O)(=O)[O-]",
+        ),
+        // Phosphorus acids before the thymine NH.
+        (
+            "InChI=1S/C17H24N3O12P3/c1-11-8-20(17(23)18-16(11)22)15-7-13(21)14(31-15)9-30-35(28,29)32-34(26,27)10-33(24,25)19-12-5-3-2-4-6-12/h2-6,8,13-15,21H,7,9-10H2,1H3,(H,26,27)(H,28,29)(H,18,22,23)(H2,19,24,25)/p-3/t13-,14+,15+/m0/s1",
+            "Cc1cn([C@H]2C[C@H](O)[C@@H](COP(=O)([O-])OP(=O)([O-])CP(=O)([O-])Nc3ccccc3)O2)c(=O)[nH]c1=O",
+        ),
+        // A centre that only deuterium makes stereogenic.
+        (
+            "InChI=1S/C12H13NO/c14-12-11-6-2-1-4-9(11)8-10-5-3-7-13(10)12/h1-2,4,6,10H,3,5,7-8H2/t10-/m1/s1/i8D/t8-,10-",
+            "[2H][C@@H]1c2ccccc2C(=O)N2CCC[C@H]12",
+        ),
+        // `/p+1` protonates the alkylamine.
+        (
+            "InChI=1S/C5H14NO6P/c6-1-2-11-13(9,10)12-4-5(8)3-7/h5,7-8H,1-4,6H2,(H,9,10)/p+1",
+            "[NH3+]CCOP(=O)(O)OCC(O)CO",
+        ),
+        // A second pyridinium charge: the proton goes to the hydrazone.
+        (
+            "InChI=1S/C25H23N4.F6P/c1-3-7-23(8-4-1)20-28-15-11-22(12-16-28)19-26-27-25-13-17-29(18-14-25)21-24-9-5-2-6-10-24;1-7(2,3,4,5)6/h1-19H,20-21H2;/q+1;-1/p+1",
+            "C(=[NH+]N=c1ccn(Cc2ccccc2)cc1)c1cc[n+](Cc2ccccc2)cc1.F[P-](F)(F)(F)(F)F",
+        ),
+    ];
+    for (inchi, expected) in cases {
+        let molecule = parse_inchi(inchi).expect(inchi);
+        assert_eq!(
+            rdkit_canonical_smiles(&molecule).unwrap(),
+            expected,
+            "{inchi}"
+        );
+    }
+}
