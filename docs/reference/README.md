@@ -13,6 +13,8 @@ Start with the site [home page](../index.md), the curated navigation in
 - [Benchmark method](benchmark.md)
 - [Approximate isotope distributions](isotope-approximation.md)
 - [Format capabilities](format-capabilities.md)
+- [ASE-style reading and writing](ase-io.md)
+- [1H splitting patterns](nmr-splitting.md)
 - [GRO trajectory reading and writing](gro-trajectory.md)
 - [TRR-specific frames in Python](trr-native.md)
 - [Trajectory atom selection](trajectory-atom-selection.md)

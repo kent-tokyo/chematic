@@ -63,7 +63,7 @@ Python wheelはC/C++コンパイラを必要とせず、ブラウザではWebAss
 - SMARTSで指定した部分構造を探す。構造が似た分子を探すには、MorganフィンガープリントとTanimoto係数を使う。
 - 複数の分子から最大共通部分構造（MCS）を求める。
 - RDKit互換のETKDGv3で3D配座を生成し、MMFF94またはUFFで最適化する。v1.3.5 から、ランダム座標からの開始（`useRandomCoords`）、失敗理由の集計（`trackFailures`）、タイムアウトなど、RDKitの埋め込みオプションも使える。結晶構造に近い配座が欲しいときは `pose_accuracy_conformers()` (= `compact_conformer_ensemble(10, dielectric="distance")`) を推奨する（[推奨手順](docs/reference/checked-conformer-ensembles.md#recommended-for-pose-accuracy)）。開発に使っていないPDBリガンド299件で、同じ手順のRDKitと同じ割合で結晶中の配座を再現した（[事前登録した検証](benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)）。
-- 分子にIUPAC形式の名前を付ける（実験的）。v1.3.5 から汎用の命名処理が加わり、より多くの医薬品様の構造に名前を付けられる（よく使われる30分子のうち22分子。アスピリン、イブプロフェンなど）。以前は誤った名前を付けていた構造（同位体やラジカルなど）は、名前を付けずに拒否する。
+- 分子にIUPAC形式の名前を付ける（実験的）。v1.3.5 から汎用の命名処理が加わり、より多くの医薬品様の構造に名前を付けられる（よく使われる30分子のうち22分子。アスピリン、イブプロフェンなど）。以前は誤った名前を付けていた構造（同位体やラジカルなど）は、名前を付けずに拒否する。`main`（次のリリース）では、類薬分子5,000件のうち名前が付く割合が4%から48%に増えた。ただし、推奨IUPAC名とは限らない。
 - 英語の体系名から構造を読み取る（1.3.14 から。未対応の名前やあいまいな名前は推測せずエラーにする）。1Hと13CのNMR化学シフトを、信号ごとの不確かさ付きでオフライン推定する（1.3.14 から）（[変更履歴](CHANGELOG.md)）。
 - 分子と反応をSVGで描画し、ブラウザやレポートに表示する。
 - IUPACライブラリで標準InChIとInChIKeyを計算する（Rust、Python、WASM）。データベース照合には標準版のAPIを選んでください。pure-Rust版の`approximate_inchi`と`approximate_inchi_key`（旧`inchi`・`inchi_key`）は標準ではない識別子を返します。[APIと移行ガイド](docs/reference/inchi-migration.md)を参照してください。
@@ -128,6 +128,26 @@ try {
 
 `rdkit_compat`の互換範囲は文書化されています。未対応オプションは近似せず、
 明示的に失敗します。
+
+## NMR化学シフトの推定
+
+この節は次のリリースに入る `main` の状態です。1.3.14 のモデルはこれより精度が低く（平均誤差は13Cで4.4 ppm、1Hで0.31 ppm）、`predict_h1_splitting` は含まれません。
+
+`predict_nmr_shifts`（Rust、Python、WASM）は1Hと13Cのシフトをオフラインで推定し、信号ごとに80%の不確かさを付けます。`predict_h1_splitting` は固定ルールにより、1Hの各信号に一次の多重度と典型的なJの範囲を加えます（[出力内容と一致率](docs/reference/nmr-splitting.md)）。
+
+| | 13C | 炭素上の1H |
+|---|---:|---:|
+| 平均誤差 | 4.0 ppm | 0.30 ppm |
+| 誤差の中央値 | 2.6 ppm | 0.17 ppm |
+
+モデルの当てはめに使っていない nmrshiftdb2 のスペクトルで測定しました（[記録](validation/results/nmr_shift_model-nmrexp-2.json)）。立体化学と溶媒は考慮せず、N・O・S上の水素には値を出しません。モデルは [NMRexp](https://zenodo.org/records/17296666)（CC BY 4.0）に当てはめています。
+
+| 条件 | 13Cの平均誤差 | 1Hの平均誤差 |
+|---|---:|---:|
+| 学習分子にない環骨格 | 4.2 ppm | 0.35 ppm |
+| 芳香族ヘテロ環内の炭素（またはその水素） | 6.1 ppm | 0.55 ppm |
+
+80%の不確かさは全体では成り立ちます（80%のシフトが範囲内）。芳香族ヘテロ環には広い不確かさを付け、13Cで80%、1Hで79%が範囲内です。
 
 ## 範囲
 

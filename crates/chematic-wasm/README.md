@@ -7,7 +7,7 @@ Published to npm as [`@kent-tokyo/chematic`](https://www.npmjs.com/package/@kent
 Use the [binding guide](../../docs/reference/language-bindings.md) for
 data and error conventions and the [format matrix](../../docs/reference/format-capabilities.md)
 for supported readers and writers. See [Cleanup migration](../../docs/reference/cleanup-migration.md)
-for refusal codes in the unreleased source.
+for refusal codes.
 
 ## Installation
 

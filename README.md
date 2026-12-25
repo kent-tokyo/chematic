@@ -62,7 +62,7 @@ The current release is **v1.3.14**. See [release notes](https://github.com/kent-
 - Search for a substructure with SMARTS, or find similar molecules using Morgan fingerprints and Tanimoto similarity.
 - Find the maximum common substructure (MCS) of a set of molecules.
 - Generate 3D conformers with RDKit-compatible ETKDGv3 and optimize them with MMFF94 or UFF. Since v1.3.5, RDKit's embedding options such as random-coordinate starts (`useRandomCoords`), failure tracking (`trackFailures`) and timeouts are also available. For poses close to crystal structures, use `pose_accuracy_conformers()` (= `compact_conformer_ensemble(10, dielectric="distance")`) ([recommended recipe](docs/reference/checked-conformer-ensembles.md#recommended-for-pose-accuracy)). On 299 PDB ligands not used in development, it recovers the crystal pose as often as RDKit with the same recipe ([pre-registered test](benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)).
-- Name molecules in IUPAC style (experimental). Since v1.3.5 a general namer covers many more drug-like structures (22 of 30 common molecules, e.g. aspirin and ibuprofen), and structures it used to misname (isotopes, radicals and others) are refused instead.
+- Name molecules in IUPAC style (experimental). Since v1.3.5 a general namer covers many more drug-like structures (22 of 30 common molecules, e.g. aspirin and ibuprofen), and structures it used to misname (isotopes, radicals and others) are refused instead. On `main` (next release), the share of 5,000 drug-like molecules that get a name rose from 4% to 48%; the names are not always the preferred IUPAC name.
 - Read English chemical names into structures (new in 1.3.14; unsupported or ambiguous names are errors, never guesses), and estimate 1H and 13C NMR shifts offline with an uncertainty per signal (new in 1.3.14) ([changelog](CHANGELOG.md)).
 - Draw molecules and reactions as SVG for web pages and reports.
 - Compute standard InChI and InChIKey with the IUPAC library (Rust, Python and WASM). For database lookup, select the standard APIs; the pure-Rust `approximate_inchi` and `approximate_inchi_key` APIs (formerly `inchi` and `inchi_key`) produce non-standard identifiers. See the [API and migration guide](docs/reference/inchi-migration.md).
@@ -134,6 +134,10 @@ unsupported options fail explicitly rather than silently approximating RDKit.
 
 ## NMR shift estimates
 
+This section describes `main`, which goes into the next release. The model in
+1.3.14 is less accurate (mean error 4.4 ppm for 13C, 0.31 ppm for 1H), and
+`predict_h1_splitting` is not in 1.3.14.
+
 `predict_nmr_shifts` (Rust, Python, WASM) estimates 1H and 13C shifts offline
 and gives each signal an 80% uncertainty.
 
@@ -159,8 +163,9 @@ How far these numbers carry to new molecules
 | Ring scaffold not among the training molecules | 4.2 ppm | 0.35 ppm |
 | Carbon (or its H) in a heteroaromatic ring | 6.1 ppm | 0.55 ppm |
 
-The stated 80% uncertainty holds on average (80% of shifts fall inside it) but
-is too narrow for heteroaromatic rings, where only 64% (13C) and 56% (1H) do.
+The stated 80% uncertainty holds on average (80% of shifts fall inside it).
+Heteroaromatic rings get a wider one, which holds 80% (13C) and 79% (1H) of
+their shifts.
 
 ## Scope
 

@@ -7,7 +7,7 @@ each published release and links the dated evidence.
 ## Release and compatibility
 
 - Compare the next release candidate's Rust, Python and WASM public APIs
-  against v1.3.8, including the [Cleanup contract](cleanup-migration.md) and
+  against the last release, including the [Cleanup contract](cleanup-migration.md) and
   the non-standard marker of the pure-Rust InChI
   ([InChI migration](inchi-migration.md)).
 - Recheck Standard InChI and InChIKey on the public wheel, npm package and

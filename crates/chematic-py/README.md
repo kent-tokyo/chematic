@@ -97,8 +97,7 @@ See the [Python notebook guide](https://kent-tokyo.github.io/chematic/use-cases/
 for descriptors and batch analysis and the
 [API reference](https://kent-tokyo.github.io/chematic/api/chematic/) for molecule
 methods, indexed SDF, pickle and optional workflows. See
-[Cleanup migration](../../docs/reference/cleanup-migration.md) for error behavior
-in the unreleased source.
+[Cleanup migration](../../docs/reference/cleanup-migration.md) for error behavior.
 
 ## Molecular GNN input
 
@@ -193,7 +192,7 @@ place them yourself.
   with the GIL released and no `Mol` per row: `chematic.bulk.rdkit_tpsa`
   and `chematic.bulk.rdkit_morgan` (same values as the per-molecule
   methods; `None` for a SMILES that does not parse).
-- Unreleased: more parallel bulk APIs with per-row-identical results:
+- New in 1.3.9: more parallel bulk APIs with per-row-identical results:
   `chematic.bulk.canonical_smiles`, `bulk.rdkit_smiles`, `bulk.standard_inchi`,
   `bulk.standard_inchikey` (list of SMILES, `n_threads`) and `bulk.read_sdf`
   (same tuples as `iter_sdf_checked`, records parsed in parallel).
