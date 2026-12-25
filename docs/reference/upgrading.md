@@ -49,6 +49,18 @@ compare strings written by different versions: canonicalize both again.
 For database lookup use standard InChI (feature `native-inchi`); the pure-Rust
 `approximate_inchi` identifiers are not standard.
 
+## How API compatibility is checked
+
+Each pull request is checked against the previous release:
+
+- Rust: `cargo-semver-checks` on every changed public crate, as a patch
+  release, so a removed or changed public item fails.
+- Python and WASM: `scripts/checks/check_binding_api_compat.py` fails when a
+  public name is removed or a Python argument becomes required. It does not
+  check types or behaviour.
+
+Neither check covers output values: see "Values that changed" above.
+
 ## Pinning a version
 
 `chematic = "=1.0.9"` pins only the facade crate: its internal dependencies use
