@@ -51,7 +51,7 @@ enum Target {
     Double(BondIdx, CipCode),
 }
 
-/// Read an English systematic name, with its stereodescriptors, into a
+/// Read an English chemical name, with its stereodescriptors, into a
 /// molecule.
 ///
 /// Everything [`chematic_iupac::parse_name`] reads. A leading block such as

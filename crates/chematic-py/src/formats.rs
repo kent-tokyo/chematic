@@ -901,7 +901,8 @@ fn from_inchi(inchi: &str) -> PyResult<Mol> {
         .map_err(|e| crate::errors::malformed("inchi", e.to_string()))
 }
 
-/// Read an English systematic name into a :class:`Mol`, offline.
+/// Read an English chemical name (IUPAC and many common names) into a
+/// :class:`Mol`, offline.
 ///
 /// Raises :class:`ChematicInputError` (a ``ValueError``; ``code``
 /// ``"iupac_name_parse"``) for a name that is unsupported or ambiguous; no
