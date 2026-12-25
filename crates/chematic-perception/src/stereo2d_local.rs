@@ -647,15 +647,46 @@ fn tetrahedral_3_implicit_h(
     Ok((chirality, order))
 }
 
+/// Whether `center` only sits at the wide end of wedges, one of which starts
+/// at another stereocentre. The wedge states that centre and says nothing
+/// about `center`. A wedge drawn backwards, from an atom that is no centre,
+/// still states `center`.
+fn only_wide_end_of_a_centre(mol: &Molecule, coords: &[(f64, f64)], center: AtomIdx) -> bool {
+    let mut narrow_ends: smallvec::SmallVec<[AtomIdx; 2]> = smallvec::SmallVec::new();
+    for (other, bidx) in mol.neighbors(center) {
+        let bond = mol.bond(bidx);
+        if matches!(bond.order, BondOrder::Up | BondOrder::Down) {
+            if bond.atom1 == center {
+                return false;
+            }
+            narrow_ends.push(other);
+        }
+    }
+    narrow_ends.into_iter().any(|other| {
+        let nbs: smallvec::SmallVec<[AtomIdx; 4]> =
+            mol.neighbors(other).map(|(nb, _)| nb).collect();
+        matches!(
+            classify_local_parity(mol, coords, other, false),
+            ParityOutcome::Assigned(..)
+        ) && crate::stereo_validation::substituent_signatures_distinct(mol, other, &nbs)
+    })
+}
+
 /// Apply [`local_parity_from_wedges`] to every eligible atom in `mol`,
 /// writing `Atom.chirality` and `stereo_neighbor_order` in-place.
 ///
 /// Does not touch `Atom.cip_code`. MRV and CDXML readers call this generic
 /// pathway after their format-specific graph and coordinate parsing; MOL
 /// V2000/V3000 use the CTAB-specific variant below.
+///
+/// An atom at the wide end of a wedge gets no parity when the narrow end is
+/// itself a stereocentre.
 pub fn apply_local_parity_from_wedges(mol: &mut Molecule, coords: &[(f64, f64)]) {
     let atom_indices: Vec<AtomIdx> = mol.atoms().map(|(idx, _)| idx).collect();
     for idx in atom_indices {
+        if only_wide_end_of_a_centre(mol, coords, idx) {
+            continue;
+        }
         if let Some((chirality, order)) = local_parity_from_wedges(mol, coords, idx) {
             mol.set_chirality(idx, chirality);
             mol.set_stereo_neighbor_order(idx, order);
@@ -679,6 +710,9 @@ pub fn apply_local_parity_from_wedges_with_diagnostics(
     let atom_indices: Vec<AtomIdx> = mol.atoms().map(|(idx, _)| idx).collect();
     let mut diagnostics = Vec::new();
     for idx in atom_indices {
+        if only_wide_end_of_a_centre(mol, coords, idx) {
+            continue;
+        }
         match classify_local_parity(mol, coords, idx, false) {
             ParityOutcome::Assigned(chirality, order) => {
                 mol.set_chirality(idx, chirality);

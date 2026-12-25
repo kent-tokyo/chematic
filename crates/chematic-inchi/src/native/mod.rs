@@ -349,6 +349,29 @@ fn inchi_input_atoms(
     }
 }
 
+/// With coordinates the library reads E/Z from the drawing, so a double bond
+/// declared unspecified has to say so (`INCHI_BOND_STEREO_DOUBLE_EITHER`).
+/// The first `mol.atom_count()` atoms are the graph atoms in index order.
+fn mark_open_double_bonds(mol: &Molecule, atoms: &mut [ffi::InchiAtom]) {
+    const DOUBLE_EITHER: i8 = 3;
+    for (idx, bond) in mol.bonds() {
+        if !mol.bond_stereo_is_unspecified(idx) {
+            continue;
+        }
+        let ends = [bond.atom1.0 as usize, bond.atom2.0 as usize];
+        for (from, to) in [(ends[0], ends[1]), (ends[1], ends[0])] {
+            let atom = &mut atoms[from];
+            let listed = atom.num_bonds.max(0) as usize;
+            if let Some(k) = atom.neighbor[..listed]
+                .iter()
+                .position(|&n| n as usize == to)
+            {
+                atom.bond_stereo[k] = DOUBLE_EITHER;
+            }
+        }
+    }
+}
+
 /// Shared worker behind [`standard_inchi`] and [`standard_inchi_no_stereo`].
 /// `options` is either null (default: full stereo) or a NUL-terminated
 /// options string understood by the InChI C library's option parser.
@@ -384,6 +407,7 @@ fn generate_standard_inchi(
         for (a, q) in atoms.iter_mut().zip(p) {
             [a.x, a.y, a.z] = *q;
         }
+        mark_open_double_bonds(mol, &mut atoms);
     }
 
     // Guard: InChI is not defined for molecules with no heavy atoms (e.g. [H][H]).
@@ -635,3 +659,29 @@ mod tests {
 
 #[cfg(test)]
 mod cell_index_tests;
+
+#[cfg(test)]
+mod open_double_bond_tests {
+    use super::*;
+
+    #[test]
+    fn positions_do_not_give_an_open_double_bond_a_parity() {
+        let mut mol = chematic_smiles::parse("CC=CC").unwrap();
+        let double = mol
+            .bonds()
+            .find(|(_, b)| b.order == chematic_core::BondOrder::Double)
+            .map(|(i, _)| i)
+            .unwrap();
+        let positions = [
+            [0.0, 0.0, 0.0],
+            [1.3, 0.75, 0.0],
+            [2.6, 0.0, 0.0],
+            [3.9, 0.75, 0.0],
+        ];
+        let drawn = standard_inchi_with_positions(&mol, &positions).unwrap();
+        assert!(drawn.contains("/b"), "{drawn}");
+        mol.set_bond_stereo_unspecified(double);
+        let open = standard_inchi_with_positions(&mol, &positions).unwrap();
+        assert!(!open.contains("/b") || open.ends_with('?'), "{open}");
+    }
+}
