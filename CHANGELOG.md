@@ -63,6 +63,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `write_mrv` (`to_mrv_block` in Python) lays the molecule out when it has no
+  coordinates, so its stereochemistry is no longer lost.
 - Converting a MOL file with a crowded stereocentre to MRV, CDXML or KET no
   longer drops that centre; the source file's wedge is kept when no other
   wedge expresses it.

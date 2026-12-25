@@ -920,6 +920,25 @@ pub fn write_mrv(record: &MoleculeRecord, options: &MrvWriteOptions) -> Result<S
         options.precision
     };
 
+    // Without coordinates the stereochemistry has nothing to be drawn on:
+    // lay the molecule out as the CDXML writer and RDKit do.
+    let laid_out;
+    let record = if options.include_stereo
+        && record.coordinates_2d.is_none()
+        && record.coordinates_3d.is_none()
+        && crate::stereo_depiction::needs_stereo_depiction(&record.mol)
+    {
+        let (mol, points) = crate::stereo_depiction::drawn(&record.mol, None);
+        laid_out = MoleculeRecord {
+            mol,
+            coordinates_2d: Some(points.into_iter().map(|(x, y)| [x, y]).collect()),
+            ..record.clone()
+        };
+        &laid_out
+    } else {
+        record
+    };
+
     let kekulized;
     let mol = if options.kekulize {
         let mut m = record.mol.clone();
