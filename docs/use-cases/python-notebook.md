@@ -18,6 +18,8 @@ computed properties, not experimental efficacy or safety conclusions.
 - `chematic.bulk.ecfp4(smiles_list)` — `(N, 2048)` uint8 for sklearn / PyTorch
 - `chematic.SimilarityIndex` — LSH approximate nearest-neighbour search
 - `mol.svg()` / `chematic.depict_grid(mols, cols=3)` — SVG rendering in Jupyter
+- [Name to NMR notebook](https://github.com/kent-tokyo/chematic/blob/main/notebooks/name_to_nmr.ipynb) — English name, drawing, properties, predicted NMR shifts and similar compounds
+- [Polars and Arrow example](https://github.com/kent-tokyo/chematic/blob/main/examples/polars_arrow.py) — descriptors as a data frame, ECFP4 as a fixed-size list column
 - [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/kent-tokyo/chematic/blob/main/notebooks/quickstart.ipynb)
 
 ## Environment
