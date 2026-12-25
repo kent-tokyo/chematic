@@ -474,7 +474,7 @@ fn canonical_smiles_schema() -> Value {
 fn parse_iupac_name_schema() -> Value {
     json!({
         "name": "parse_iupac_name",
-        "description": "Read an English systematic (IUPAC) name into canonical SMILES, offline; nothing is sent anywhere. Covers chains, rings, benzene derivatives, common functional groups, esters, salts and R/S, E/Z. Fails with NAME_NOT_READ for anything unsupported or ambiguous instead of guessing; name_to_smiles looks up other names on PubChem.",
+        "description": "Read an English chemical name (IUPAC and many common names) into canonical SMILES, offline; nothing is sent anywhere. Covers the built-in systematic grammar plus a port of OPSIN's rules (fused, bridged and spiro rings, stereochemistry, salts). Fails with NAME_NOT_READ for anything unsupported or ambiguous instead of guessing; name_to_smiles looks up other names on PubChem.",
         "inputSchema": {
             "type": "object",
             "additionalProperties": false,

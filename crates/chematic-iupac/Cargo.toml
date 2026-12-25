@@ -21,6 +21,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 chematic-core       = { path = "../chematic-core",       version = "1.3.14" }
 chematic-perception = { path = "../chematic-perception", version = "1.3.14" }
 chematic-smiles     = { path = "../chematic-smiles",     version = "1.3.14" }
+regex-lite          = "0.1"
 
 [[test]]
 name = "all"

@@ -79,8 +79,12 @@ impl std::error::Error for NameError {}
 /// the like) and saturated heterocyclic rings are read with locants, indicated
 /// hydrogen (`1H-`, `(1H)`), `hydro` prefixes and `yl` forms such as
 /// `2-pyridyl` or `morpholino`. A ring name whose hydrogens or positions are
-/// not fixed is refused, not guessed. Stereodescriptors and other fused rings
-/// are not read.
+/// not fixed is refused, not guessed.
+///
+/// Names outside this grammar are read by the rules of OPSIN (see
+/// [`crate::opsin`]), stereodescriptors and fused rings included, and are
+/// accepted only when they are read without a warning, such as one that the
+/// name appears to be ambiguous.
 ///
 /// ```
 /// let mol = chematic_iupac::parse_name("ethyl 4-aminobenzoate").unwrap();
@@ -88,6 +92,28 @@ impl std::error::Error for NameError {}
 /// assert!(chematic_iupac::parse_name("propanol").is_err());
 /// ```
 pub fn parse_name(name: &str) -> Result<Molecule, NameError> {
+    parse_name_systematic(name).or_else(|error| {
+        if matches!(
+            error.kind,
+            NameErrorKind::Empty | NameErrorKind::TooLarge | NameErrorKind::Ambiguous
+        ) {
+            return Err(error);
+        }
+        match crate::opsin::read(name.trim()) {
+            Ok(mut reading) if reading.warnings.is_empty() => {
+                // Aromatic, like the systematic reader's molecules.
+                chematic_perception::aromatize(&mut reading.molecule);
+                Ok(reading.molecule)
+            }
+            _ => Err(error),
+        }
+    })
+}
+
+/// The systematic reader alone, whose molecules list the parent's atoms first
+/// in locant order; `name_to_mol` places stereodescriptors by that order.
+#[doc(hidden)]
+pub fn parse_name_systematic(name: &str) -> Result<Molecule, NameError> {
     let start = name.len() - name.trim_start().len();
     let text = name.trim();
     let fail = |kind| NameError {

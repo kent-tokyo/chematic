@@ -42,23 +42,22 @@ println!("{numbered:?}");
 
 ## Reading names
 
-`parse_name` reads an English systematic name into a structure, offline.
+`parse_name` reads an English chemical name into a structure, offline.
 `chematic_chem::name_to_mol` also reads the leading R/S and E/Z descriptors.
 An unsupported name, or one that is used for more than one compound, is an
-error with its position; no structure is guessed. Common heteroaromatic,
-fused (naphthalene, indole, quinoline, purine and the like) and saturated
-heterocyclic rings are read with locants, indicated hydrogen, `hydro` prefixes
-and `yl` forms, and so are functional class names (halides, ketones,
-sulfoxides, anhydrides, amines, phosphines, boronic acids and a few esters).
-Other ring systems are not read, so most patent names are still
-refused.
+error with its position; no structure is guessed.
+
+The built-in systematic grammar is tried first. A name outside it is read
+with a Rust port of the rules and vocabulary of OPSIN 2.10.0 (MIT, see
+`THIRD_PARTY_NOTICES.md`), and accepted only when the reading has no warning.
+Phane nomenclature is not ported.
 
 ```rust
 let mol = chematic_iupac::parse_name("ethyl 4-aminobenzoate").unwrap();
 assert_eq!(mol.atom_count(), 12);
 ```
 
-Measured on SureChEMBL patent names (CC0, <https://zenodo.org/records/16755947>,
+The systematic grammar alone, measured on SureChEMBL patent names (CC0, <https://zenodo.org/records/16755947>,
 split by a hash of the name): of 2,289,412 names held out from development,
 329,003 (14.4%) were read, and 173 of those (0.053%) differed from the
 SureChEMBL SMILES, most of them silyl records whose SMILES does not match

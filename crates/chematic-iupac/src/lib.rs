@@ -31,6 +31,9 @@ mod acyclic;
 mod general;
 mod helpers;
 mod heteroatoms;
+/// Work in progress: the port of OPSIN. Not a public interface.
+#[doc(hidden)]
+pub mod opsin;
 mod oxygen;
 mod parse;
 mod rings;
@@ -39,7 +42,7 @@ mod systematic;
 mod tests;
 
 use helpers::atoms_of;
-pub use parse::{NameError, NameErrorKind, parse_name};
+pub use parse::{NameError, NameErrorKind, parse_name, parse_name_systematic};
 
 // ---------------------------------------------------------------------------
 // Public error type

@@ -165,12 +165,16 @@ jobs:
           # ~0.5pt higher than llvm-cov's own summary. Raised to 98.5 on
           # 2026-12-02 once the coverage batches reached 98.51%; new code
           # needs tests to keep the total from slipping below it.
+          # The OPSIN port (mostly error paths that real names do not reach)
+          # has its own floor of 90, chosen by the maintainer on 2026-12-25;
+          # everything else stays at 98.5.
           python3 scripts/checks/merge_lcov.py target/coverage/shards/shard-*.info \
             --output target/coverage/lcov.info \
             --summary target/coverage/summary.txt \
             --uncovered target/coverage/uncovered-lines.txt \
             --root "$GITHUB_WORKSPACE" \
             --fail-under-lines 98.5 \
+            --group-floor crates/chematic-iupac/src/opsin/=90 \
             || status=$?
           # Per-file table, for picking the next tests to write.
           cat target/coverage/summary.txt

@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `parse_name` and `name_to_mol` also read names by a Rust port of OPSIN
+  2.10.0 (MIT, notice included) when the systematic reader cannot, including
+  mixtures written with `;`. A name with a warning is refused, as is one the
+  systematic reader reports as ambiguous. Some spellings that were refused as
+  having two readings (`O-phenylphenol`) are now read as OPSIN reads them.
 - `iupac::name` names many more molecules: ring systems with prefixes and one
   kind of suffix, and chains with ring or branched substituents. Each name is
   read back with `name_to_mol` and returned only when it gives the input

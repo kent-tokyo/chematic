@@ -37,7 +37,7 @@ pub fn parse_smiles_rdkit(s: &str) -> Result<MolHandle, JsValue> {
     })
 }
 
-/// Read an English systematic name (`(2R)-butan-2-ol`, `ethyl
+/// Read an English chemical name (`(2R)-butan-2-ol`, `ethyl
 /// 4-aminobenzoate`) into a `MolHandle`, offline.
 ///
 /// Returns a JS error that says what could not be read and where; an

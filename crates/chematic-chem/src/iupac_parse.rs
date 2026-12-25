@@ -6,7 +6,7 @@
 use chematic_core::{
     AtomIdx, BondIdx, BondOrder, Chirality, CipCode, Molecule, MoleculeBuilder, STEREO_H_SENTINEL,
 };
-use chematic_iupac::{NameError, NameErrorKind, parse_name};
+use chematic_iupac::{NameError, NameErrorKind, parse_name, parse_name_systematic};
 
 use crate::CipMode;
 
@@ -51,22 +51,34 @@ enum Target {
     Double(BondIdx, CipCode),
 }
 
-/// Read an English systematic name, with its stereodescriptors, into a
+/// Read an English chemical name, with its stereodescriptors, into a
 /// molecule.
 ///
-/// Everything [`chematic_iupac::parse_name`] reads, plus a leading block such
-/// as `(2R)-`, `(E)-` or `(2E,4Z)-` whose locants number the parent chain.
-/// Descriptors inside substituents, `rac-`, `cis-` and `trans-` are refused,
-/// and so is a descriptor that the structure cannot carry.
+/// Everything [`chematic_iupac::parse_name`] reads. A leading block such as
+/// `(2R)-`, `(E)-` or `(2E,4Z)-` on a plain systematic name is placed by its
+/// parent-chain locants, and a descriptor the structure cannot carry is
+/// refused.
 ///
 /// ```
 /// let mol = chematic_chem::name_to_mol("(2R)-butan-2-ol").unwrap();
 /// assert_eq!(chematic_chem::iupac_name_stereo(&mol).unwrap(), "(R)-butan-2-ol");
 /// ```
 pub fn name_to_mol(name: &str) -> Result<Molecule, NameError> {
+    read_prefixed(name).or_else(|error| {
+        // A descriptor refused here as ambiguous or impossible stays refused.
+        let prefixed = stereo_prefix(name.trim_start()).is_some();
+        if prefixed && error.kind != NameErrorKind::Unsupported {
+            return Err(error);
+        }
+        // `parse_name` also reads descriptors anywhere in a name.
+        parse_name(name).map_err(|_| error)
+    })
+}
+
+fn read_prefixed(name: &str) -> Result<Molecule, NameError> {
     let trimmed = name.trim_start();
     let Some((descriptors, length)) = stereo_prefix(trimmed) else {
-        return parse_name(name);
+        return parse_name_systematic(name);
     };
     let skipped = name.len() - trimmed.len() + length;
     let prefix = name.len() - trimmed.len()..skipped;
@@ -74,7 +86,7 @@ pub fn name_to_mol(name: &str) -> Result<Molecule, NameError> {
         kind,
         span: prefix.clone(),
     };
-    let molecule = parse_name(&name[skipped..]).map_err(|mut error| {
+    let molecule = parse_name_systematic(&name[skipped..]).map_err(|mut error| {
         error.span = error.span.start + skipped..error.span.end + skipped;
         error
     })?;

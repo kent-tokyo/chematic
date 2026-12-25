@@ -1,7 +1,7 @@
 //! `parse_name`: names read to the expected structure, everything else is
 //! refused (#2458).
 
-use chematic_iupac::{NameErrorKind, name, parse_name};
+use chematic_iupac::{NameErrorKind, name, parse_name, parse_name_systematic};
 use chematic_smiles::{canonical_smiles, parse};
 
 fn canonical(smiles: &str) -> String {
@@ -254,7 +254,7 @@ fn unreadable_names_are_refused_with_a_reason() {
         ("1,1,1,1,1-pentachloroethane", Valence),
     ];
     for (input, kind) in cases {
-        let error = match parse_name(input) {
+        let error = match parse_name_systematic(input) {
             Ok(mol) => panic!("{input} read as {}", canonical_smiles(&mol)),
             Err(error) => error,
         };
@@ -263,11 +263,17 @@ fn unreadable_names_are_refused_with_a_reason() {
         assert_eq!(error.kind, kind, "{input}: {error}");
     }
     let long = "methyl".repeat(400);
-    assert_eq!(parse_name(&long).err().map(|e| e.kind), Some(TooLarge));
+    assert_eq!(
+        parse_name_systematic(&long).err().map(|e| e.kind),
+        Some(TooLarge)
+    );
     let deep = format!("{}methyl{}butane", "(".repeat(40), ")".repeat(40));
-    assert_eq!(parse_name(&deep).err().map(|e| e.kind), Some(TooLarge));
+    assert_eq!(
+        parse_name_systematic(&deep).err().map(|e| e.kind),
+        Some(TooLarge)
+    );
     let many = format!("{}icosane", "decaicosyl".repeat(20));
-    assert!(parse_name(&many).is_err());
+    assert!(parse_name_systematic(&many).is_err());
 }
 
 /// Every name the generator gives an acyclic or cycloalkane sweep is either
@@ -408,7 +414,9 @@ fn rarer_refusals_and_limits() {
         ),
     ];
     for (name, kind) in cases {
-        let error = parse_name(&name).err().unwrap_or_else(|| panic!("{name}"));
+        let error = parse_name_systematic(&name)
+            .err()
+            .unwrap_or_else(|| panic!("{name}"));
         assert_eq!(error.kind, kind, "{name}: {error}");
         assert!(!error.to_string().is_empty());
     }
@@ -437,7 +445,7 @@ fn names_with_two_readings_are_refused() {
         "1-hydroxy-cyclohexyl-phenylmethane",
         "3-phenyl propionate",
     ] {
-        if let Ok(mol) = parse_name(name) {
+        if let Ok(mol) = parse_name_systematic(name) {
             panic!("{name} read as {}", canonical_smiles(&mol));
         }
     }
@@ -515,7 +523,7 @@ fn functional_class_names() {
         ("sodium hydroxide", "[Na+].[OH-]"),
         ("benzyl alcohol", "OCc1ccccc1"),
     ] {
-        let mol = parse_name(name).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let mol = parse_name_systematic(name).unwrap_or_else(|e| panic!("{name}: {e}"));
         let expected = chematic_smiles::parse(smiles).unwrap();
         assert_eq!(
             canonical_smiles(&mol),
@@ -528,7 +536,7 @@ fn functional_class_names() {
         "ethylmethylamine",
         "acetic propionic anhydride",
     ] {
-        assert!(parse_name(name).is_err(), "{name}");
+        assert!(parse_name_systematic(name).is_err(), "{name}");
     }
 }
 
@@ -558,11 +566,13 @@ fn ring_names_with_misplaced_parts_are_refused() {
         ("1-methylpyridine", Ambiguous),
         ("4a-methylnaphthalene", Locant),
     ] {
-        let error = parse_name(name).err().unwrap_or_else(|| panic!("{name}"));
+        let error = parse_name_systematic(name)
+            .err()
+            .unwrap_or_else(|| panic!("{name}"));
         assert_eq!(error.kind, kind, "{name}: {error}");
     }
     // The last ring position is bonded back to the first.
-    let mol = parse_name("cyclohex-6-en-1-ol").unwrap();
+    let mol = parse_name_systematic("cyclohex-6-en-1-ol").unwrap();
     assert_eq!(canonical_smiles(&mol), canonical("OC1=CCCCC1"));
 }
 
@@ -591,6 +601,27 @@ fn functional_class_refusals_and_remaining_classes() {
         "ethyl methyl propyl sulfone",
         "methyl ethyl anhydride",
     ] {
-        assert!(parse_name(name).is_err(), "{name}");
+        assert!(parse_name_systematic(name).is_err(), "{name}");
+    }
+}
+
+/// What the systematic grammar refuses is read by OPSIN's rules when they give
+/// one reading without a warning. A name the grammar finds ambiguous stays
+/// refused.
+#[test]
+fn names_outside_the_grammar_fall_back_to_opsin_rules() {
+    for (name, smiles) in [
+        ("anthracene", "c1ccc2cc3ccccc3cc2c1"),
+        ("methyl ether", "COC"),
+        ("O-phenylphenol", "c1ccc(cc1)Oc1ccccc1"),
+        ("acetic propionic anhydride", "CC(=O)OC(=O)CC"),
+    ] {
+        assert!(parse_name_systematic(name).is_err(), "{name}");
+        let mol = parse_name(name).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(canonical_smiles(&mol), canonical(smiles), "{name}");
+    }
+    for name in ["propanol", "chloropropane", "methylpyridine"] {
+        let kind = parse_name(name).err().map(|e| e.kind);
+        assert_eq!(kind, Some(NameErrorKind::Ambiguous), "{name}");
     }
 }

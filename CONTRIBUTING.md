@@ -105,7 +105,8 @@ cargo test -p chematic-inchi --features native-inchi --lib --quiet
 
 The [Coverage workflow](https://github.com/kent-tokyo/chematic/actions/workflows/coverage.yml)
 measures Rust library, binary, and integration tests with `cargo-llvm-cov`.
-It enforces at least **98.5% line coverage**, uploads LCOV to
+It enforces at least **98.5% line coverage** (the OPSIN port in
+`crates/chematic-iupac/src/opsin/` has its own floor of 90%), uploads LCOV to
 [Codecov](https://app.codecov.io/github/kent-tokyo/chematic), and retains LCOV
 and HTML reports as an Actions artifact. Documentation-only pull requests skip
 the heavy measurement while still completing the required check.
@@ -118,7 +119,7 @@ follow the commands in `.github/workflows/coverage.yml` rather than copying a
 versioned command into this guide.
 
 Codecov project and patch statuses remain informational. The repository's
-98.5% threshold is enforced directly by `cargo-llvm-cov`, so an upload or badge
+thresholds are enforced directly by `scripts/checks/merge_lcov.py`, so an upload or badge
 does not replace the local pass/fail result.
 
 ## Code style
