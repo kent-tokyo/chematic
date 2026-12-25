@@ -76,6 +76,19 @@ mod tests {
     }
 
     #[test]
+    fn hydrogen_on_a_sulfoximine_nitrogen_is_type_28() {
+        // RDKit 2026.09.3: N type 48 (NSO), its hydrogen type 28.
+        let m = mol("CS(C)(=O)=N[H]");
+        let types = assign_mmff94_numeric_types(&m).unwrap();
+        let hydrogen = m
+            .atoms()
+            .find(|(_, atom)| atom.element == chematic_core::Element::H)
+            .unwrap()
+            .0;
+        assert_eq!(types[hydrogen.0 as usize], 28);
+    }
+
+    #[test]
     fn five_and_six_connected_p_and_s_are_untyped_like_rdkit() {
         // RDKit 2026.09.2 `MMFFGetMoleculeProperties` returns None for these
         // (issue #1375): MMFF94 has no five- or six-connected P or S type.

@@ -343,7 +343,10 @@ fn ring_stereo_group_can_be_normalized(
 /// relative orientation for stereocentres in independent rings (RDKit #9391).
 fn prepare_ring_stereo(mol: &mut Mol, isomeric: bool) -> Vec<bool> {
     if isomeric
+        // RDKit's SMARTS writer works without ring information and keeps the
+        // links as perceived.
         && let Some(rings) = &mol.rings
+        && !rings.atom_rings.is_empty()
         && mol
             .atoms
             .iter()
@@ -447,13 +450,21 @@ fn ring_stereo_includes_cubane_vertex(mol: &Mol, atom: usize, linked: &[i32]) ->
     std::iter::once(atom)
         .chain(linked.iter().map(|link| (link.unsigned_abs() - 1) as usize))
         .any(|index| {
-            rings
+            let faces: Vec<usize> = rings
                 .atom_members(index)
                 .iter()
-                .filter(|&&ring| rings.atom_rings[ring].len() == 4)
+                .copied()
+                .filter(|&ring| rings.atom_rings[ring].len() == 4)
                 .take(3)
-                .count()
-                == 3
+                .collect();
+            // Bicyclo[1.1.1]pentane also has three four-rings at a bridgehead,
+            // but they span only five atoms (a cube corner spans seven), and
+            // RDKit does orient its two bridgeheads together.
+            let atoms: std::collections::HashSet<usize> = faces
+                .iter()
+                .flat_map(|&ring| rings.atom_rings[ring].iter().copied())
+                .collect();
+            faces.len() == 3 && atoms.len() > 5
         })
 }
 
@@ -1201,6 +1212,23 @@ mod tests {
     fn canonical(text: &str) -> Result<String, RdkitSmilesError> {
         let molecule = crate::parse(text).expect("test SMILES parses");
         super::super::rdkit_canonical_smiles(&molecule)
+    }
+
+    #[test]
+    fn smarts_orients_linked_ring_centres() {
+        let molecule = crate::parse("C[C@@H]1CC[C@H](C)CC1").unwrap();
+        assert_eq!(
+            super::super::rdkit_smarts(&molecule, true, None).unwrap(),
+            "[#6]-[#6@H]1-[#6]-[#6]-[#6@@H](-[#6])-[#6]-[#6]-1"
+        );
+    }
+
+    #[test]
+    fn bicyclopentane_bridgeheads_are_oriented_together() {
+        // Three four-rings meet at a bridgehead, as at a cube corner, but
+        // RDKit 2026.09.3 still orients the pair.
+        let written = canonical("F[C@@]12C[C@@](Cl)(C1)C2").unwrap();
+        assert_eq!(written, "F[C@]12C[C@](Cl)(C1)C2");
     }
 
     #[test]

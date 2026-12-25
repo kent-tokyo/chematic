@@ -1026,7 +1026,7 @@ fn assign_h_type(mol: &Molecule, idx: AtomIdx, types: &[u8]) -> Result<u8, Numer
         Element::N => match parent_type {
             8 | 39 | 62 => 23,                 // HNR / HPYL / H on NR-
             9 => 27,                           // HN=C / HN=N
-            10 | 40 | 43 => 28,                // HNCO, HNCS, HNCC, HNCN, HNSO
+            10 | 40 | 43 | 48 => 28,           // HNCO, HNCS, HNCC, HNCN, HNSO, NSO
             34 | 54 | 55 | 56 | 58 | 81 => 36, // HNR+, HN=C+, HNCN+, HGD+, HPD+, HIM+
             _ => legacy_nitrogen_bound_h_type(mol, parent),
         },

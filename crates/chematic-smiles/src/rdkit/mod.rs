@@ -842,6 +842,7 @@ pub fn rdkit_mol_block_2d(mol: &Molecule) -> Result<String, RdkitSmilesError> {
             || bond.stereo != mol::BondStereo::None
             || m.num_bond_rings(b) != 0
             || !molblock2d::is_bond_potential_stereo_bond(&m, b)
+            || !molblock2d::has_distinct_stereo_ligands(&m, b, &cip)
         {
             continue;
         }

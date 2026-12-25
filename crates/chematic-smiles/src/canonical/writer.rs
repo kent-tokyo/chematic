@@ -968,7 +968,6 @@ impl<'a> CanonicalWriter<'a> {
         crate::writer::remap_sulfoxide_ring_parity(
             self.mol,
             atom,
-            from_atom.is_none(),
             ring_count,
             chirality,
         )
@@ -1044,7 +1043,11 @@ impl<'a> CanonicalWriter<'a> {
                     .copied(),
             );
         }
-        if has_h {
+        // A lone pair (no hydrogen) of a centre written first goes last: the
+        // three written neighbours then read as they do on their own, which is
+        // how a SMILES without the sentinel is read back.
+        let lone_pair_last = from_atom.is_none() && implicit_hcount(self.mol, atom) == 0;
+        if has_h && !lone_pair_last {
             canonical.push(STEREO_H_SENTINEL);
         }
         for &(_, _, partner, _) in &self.atom_ring_nums[atom.0 as usize] {
@@ -1062,6 +1065,9 @@ impl<'a> CanonicalWriter<'a> {
             .collect();
         children.sort_by(|&left, &right| self.canonical_cmp(left, right));
         canonical.extend(children.into_iter().map(|child| child.0));
+        if has_h && lone_pair_last {
+            canonical.push(STEREO_H_SENTINEL);
+        }
         canonical
     }
 

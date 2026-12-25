@@ -83,6 +83,8 @@ mod issue769_neutral_valence;
 mod kekule_s0_stereo_invariance;
 #[path = "lone_pair_parity_and_ring_closure_order.rs"]
 mod lone_pair_parity_and_ring_closure_order;
+#[path = "lone_pair_written_first.rs"]
+mod lone_pair_written_first;
 #[path = "macrocycle_exocyclic_ez.rs"]
 mod macrocycle_exocyclic_ez;
 #[path = "mol2_counts_triple_contract.rs"]

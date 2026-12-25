@@ -328,30 +328,10 @@ pub(crate) fn rdkit_legacy_ring_list(mol: &Molecule) -> Vec<Vec<AtomIdx>> {
     })
 }
 
-/// Most relevant cycles RDKit's ring information is listed for; larger
-/// families keep the legacy list (RDKit itself enumerates them all).
-const RDKIT_RING_LIST_MAX_CYCLES: usize = 10_000;
-
-/// RDKit 2026.09's ring information: `SanitizeMol` stores the relevant
-/// cycles of RingDecomposerLib (`symmetrizeSSSR`'s default RDL backend).
-/// They equal the legacy symmetrized SSSR unless a ring system has
-/// equally short alternative paths, which needs a ring of at least
-/// eleven atoms; those systems (bis-quinolinium macrocycles, for example)
-/// list every relevant cycle. Organometallic graphs whose sanitize-time
-/// dative rewrite is not represented in the input keep the legacy list,
-/// as [`rdkit_num_rings`] does.
+/// RDKit 2026.09's ring information
+/// ([`chematic_perception::rdkit_2026_09_ring_list`]).
 pub(crate) fn rdkit_ring_list(mol: &Molecule) -> Vec<Vec<AtomIdx>> {
-    const RELEVANT_FAMILY_MIN_SIZE: usize = 11;
-    let legacy = rdkit_legacy_ring_list(mol);
-    if legacy.iter().any(|ring| ring.len() >= RELEVANT_FAMILY_MIN_SIZE)
-        && !chematic_perception::rdkit_organometallic_dative_bonds(mol)
-            .iter()
-            .any(|&dative| dative)
-        && let Ok(rings) = chematic_perception::relevant_cycles(mol, RDKIT_RING_LIST_MAX_CYCLES)
-    {
-        return rings;
-    }
-    legacy
+    chematic_perception::rdkit_2026_09_ring_list(mol)
 }
 
 /// Total number of rings (SSSR count).
@@ -602,11 +582,10 @@ fn num_bridgehead_atoms_from(mol: &Molecule, rings: &[Vec<AtomIdx>]) -> usize {
 }
 
 /// RDKit 2026.09 `CalcNumBridgeheadAtoms` (version 2.0.0) over the ring set
-/// RDKit stores (symmetrized SSSR); in cages the choice of rings changes
+/// RDKit stores ([`rdkit_ring_list`]); in cages the choice of rings changes
 /// which atoms count.
 pub fn num_bridgehead_atoms(mol: &Molecule) -> usize {
-    let rings = chematic_perception::rdkit_sssr_ring_order(mol).unwrap_or_else(|| all_ring_list(mol));
-    num_bridgehead_atoms_from(mol, &rings)
+    num_bridgehead_atoms_from(mol, &rdkit_ring_list(mol))
 }
 
 // ---------------------------------------------------------------------------
