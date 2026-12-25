@@ -805,9 +805,14 @@ pub fn write_xyz(frame: &XyzFrame) -> String {
     String::from_utf8(buf).expect("XyzWriter only emits ASCII/UTF-8 text")
 }
 
+mod arrays;
 mod extxyz;
 mod extxyz_validation;
 mod frame_stream;
+pub use arrays::{
+    ExtxyzArrayReader, ExtxyzBlockReader, XyzArrayFrame, XyzColumn, XyzColumnValues,
+    parse_extxyz_arrays,
+};
 pub use extxyz::*;
 
 #[cfg(test)]

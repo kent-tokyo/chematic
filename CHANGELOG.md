@@ -20,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Reading 3D SD files with stereo perception is faster: branches of CH2 and CH3
   groups are no longer compared when looking for stereocenters. Results are
   unchanged.
+- Extended XYZ parsing does fewer allocations per atom.
 
 ### Documentation
 
@@ -29,6 +30,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `chematic.ase_io` reads and writes extxyz, ASE `.traj` and POSCAR files as
+  numpy arrays with `ase.io`-style `read`/`iread`/`write`; ASE is optional. See
+  [ASE-style reading and writing](docs/reference/ase-io.md).
+- Rust: `ExtxyzArrayReader`, `ExtxyzBlockReader` and `parse_extxyz_arrays` read
+  extxyz by column.
 - `name_to_mol_report` returns a structure with warnings for names that
   `name_to_mol` refuses (a position left open, a stereodescriptor left out, or
   an unstated ratio of components).
@@ -67,8 +73,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   the generic group `G` and hydrogen bonds, which were refused or lost before.
   Rust has `ElementList`, `QueryLabel` and `Molecule::query_label`; WASM has
   `query_label_json`. MOL output still writes these atoms as `*` (#2462).
-
-### Changed
 
 - Saving and scanning fingerprint indexes on disk is now an optional feature,
   on by default: `snapshot` in `chematic-fp` and `fp-snapshot` in `chematic`.

@@ -11,10 +11,12 @@ mod forward_sdf;
 mod sdf_validate;
 mod smiles_table;
 mod tdt;
+mod xyz_arrays;
 mod xyz_batch;
 use dataset::PySdfDataset;
 use smiles_table::{PySmilesMolSupplier, PySmilesWriter, parse_delimiter};
 use tdt::{PyTdtMolSupplier, PyTdtWriter};
+use xyz_arrays::{_iter_extxyz_arrays, ExtxyzArrayIter};
 use xyz_batch::{XyzBatchIter, iter_extxyz_batched, iter_xyz_batched};
 
 // ---------------------------------------------------------------------------
@@ -940,6 +942,7 @@ fn register_classes(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<SdfCheckedIter>()?;
     m.add_class::<SdfBatchIter>()?;
     m.add_class::<XyzBatchIter>()?;
+    m.add_class::<ExtxyzArrayIter>()?;
     m.add_class::<SdMolSupplier>()?;
     m.add_class::<forward_sdf::ForwardSdMolSupplier>()?;
     m.add_class::<SdWriter>()?;
@@ -959,5 +962,6 @@ fn register_functions(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(iter_sdf_batched, m)?)?;
     m.add_function(wrap_pyfunction!(iter_xyz_batched, m)?)?;
     m.add_function(wrap_pyfunction!(iter_extxyz_batched, m)?)?;
+    m.add_function(wrap_pyfunction!(_iter_extxyz_arrays, m)?)?;
     Ok(())
 }

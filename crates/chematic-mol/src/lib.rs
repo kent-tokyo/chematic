@@ -512,6 +512,10 @@ pub use smiles_table::{
 pub use tdt::{TdtError, TdtReaderOptions, TdtRecordReader, TdtRecordWriter, TdtWriterOptions};
 pub use volumetric::{GridAtom, GridError, GridUnits, VolumetricGrid};
 pub use xyz::{
+    ExtxyzArrayReader, ExtxyzBlockReader, XyzArrayFrame, XyzColumn, XyzColumnValues,
+    parse_extxyz_arrays,
+};
+pub use xyz::{
     ExtxyzBatch, ExtxyzBatchProgress, ExtxyzBatchReader, ExtxyzFileReader, ExtxyzReader,
     ExtxyzWriter, XyzAtom, XyzBatch, XyzBatchProgress, XyzBatchReader, XyzError, XyzFileReader,
     XyzFrame, XyzParseLimits, XyzProperty, XyzPropertyKind, XyzReader, XyzValue, XyzWriter,
