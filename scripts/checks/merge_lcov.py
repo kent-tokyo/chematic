@@ -66,6 +66,26 @@ def percent(hit: int, found: int) -> float:
     return 100.0 * hit / found if found else 100.0
 
 
+def split_group(
+    files: dict[str, dict[int, int]], root: str, prefix: str
+) -> tuple[dict[str, dict[int, int]], dict[str, dict[int, int]]]:
+    """Split `files` into those under `prefix` (relative to `root`) and the rest."""
+    start = f"{root.rstrip('/')}/{prefix}"
+    inside = {p: v for p, v in files.items() if p.startswith(start) or p.startswith(prefix)}
+    outside = {p: v for p, v in files.items() if p not in inside}
+    return inside, outside
+
+
+def check_floor(files: dict[str, dict[int, int]], floor: float, label: str) -> bool:
+    found, hit = totals(files)
+    cover = percent(hit, found)
+    print(f"{label}: {hit}/{found} lines covered ({cover:.2f}%, floor {floor}%)")
+    if cover < floor:
+        print(f"{label}: line coverage {cover:.2f}% is below {floor}%", file=sys.stderr)
+        return False
+    return True
+
+
 def render_summary(files: dict[str, dict[int, int]], root: str) -> str:
     prefix = root.rstrip("/") + "/"
     rows = []
@@ -102,6 +122,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--uncovered", type=Path, help="per-file uncovered line numbers path")
     parser.add_argument("--root", default=".", help="prefix stripped from paths in the summary")
     parser.add_argument("--fail-under-lines", type=float, help="minimum merged line coverage percent")
+    parser.add_argument(
+        "--group-floor",
+        action="append",
+        default=[],
+        metavar="PREFIX=PERCENT",
+        help="give files under PREFIX their own floor and leave them out of --fail-under-lines",
+    )
     args = parser.parse_args(argv)
 
     merged = merge([parse_lcov(path.read_text()) for path in args.reports])
@@ -115,10 +142,20 @@ def main(argv: list[str] | None = None) -> int:
     found, hit = totals(merged)
     cover = percent(hit, found)
     print(f"merged {len(args.reports)} reports: {hit}/{found} lines covered ({cover:.2f}%)")
-    if args.fail_under_lines is not None and cover < args.fail_under_lines:
-        print(f"line coverage {cover:.2f}% is below {args.fail_under_lines}%", file=sys.stderr)
-        return 1
-    return 0
+    passed = True
+    rest = merged
+    for spec in args.group_floor:
+        prefix, _, floor = spec.partition("=")
+        group, rest = split_group(rest, root, prefix)
+        if not group:
+            print(f"no coverage data under {prefix}", file=sys.stderr)
+            passed = False
+            continue
+        passed &= check_floor(group, float(floor), prefix)
+    if args.fail_under_lines is not None:
+        label = "everything else" if args.group_floor else "all files"
+        passed &= check_floor(rest, args.fail_under_lines, label)
+    return 0 if passed else 1
 
 
 if __name__ == "__main__":
