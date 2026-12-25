@@ -7,12 +7,8 @@ use super::super::fragment_tools::{is_chalcogen, is_numeric_locant};
 use super::super::tree::{NodeId, Tree};
 use super::{BuildResults, Result, missing};
 
-const HYDROGEN: u8 = 1;
-const BORON: u8 = 5;
-const CARBON: u8 = 6;
 const NITROGEN: u8 = 7;
 const OXYGEN: u8 = 8;
-const ALUMINIUM: u8 = 13;
 const PHOSPHORUS: u8 = 15;
 const SULFUR: u8 = 16;
 

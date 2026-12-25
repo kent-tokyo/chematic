@@ -3,8 +3,6 @@
 enum BondOrderMatch {
     Single,
     Double,
-    #[allow(dead_code)]
-    Any,
 }
 
 impl BondOrderMatch {
@@ -14,7 +12,6 @@ impl BondOrderMatch {
                 matches!(order, BondOrder::Single | BondOrder::Up | BondOrder::Down)
             }
             BondOrderMatch::Double => matches!(order, BondOrder::Double),
-            BondOrderMatch::Any => true,
         }
     }
 }
@@ -29,7 +26,7 @@ impl BondOrderMatch {
 ///   Pattern: donor -[donor_bridge_order]- b1 -[any]- b2 -[any]- b3 -[bridge_acceptor_order]- acceptor
 ///   After: donor =[new]= b1 -[any]- b2 -[any]- b3 -[new]- acceptor (with H shifted)
 struct TautomerRule {
-    #[allow(dead_code)]
+
     name: &'static str,
     /// Atomic number of the donor atom (loses H).
     donor_elem: u8,

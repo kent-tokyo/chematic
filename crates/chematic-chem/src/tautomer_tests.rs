@@ -1,6 +1,5 @@
 #[cfg(test)]
 mod tests {
-    #![allow(dead_code)]
 
     use super::*;
 
@@ -606,22 +605,6 @@ mod tests {
     }
 
     // ── Tautomer zone blocking tests ──────────────────────────────────────────
-
-    /// Helper: canonical SMILES of the canonical tautomer.
-    fn canonical_smi(smi: &str) -> String {
-        let mol = parse(smi).unwrap();
-        canonical_smiles(&canonical_tautomer(&mol))
-    }
-
-    /// Helper: canonical SMILES of the canonical tautomer with blocked atoms.
-    fn blocked_smi(smi: &str, blocked: &[u32]) -> String {
-        let mol = parse(smi).unwrap();
-        let config = TautomerConfig {
-            blocked_atoms: blocked.iter().map(|&i| AtomIdx(i)).collect(),
-            ..TautomerConfig::default()
-        };
-        canonical_smiles(&canonical_tautomer_with_config(&mol, &config))
-    }
 
     #[test]
     fn test_blocking_donor_suppresses_keto_enol() {

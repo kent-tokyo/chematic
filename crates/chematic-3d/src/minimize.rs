@@ -5,7 +5,6 @@
 //! the prepared analytic energy/gradient pair; reference and legacy paths
 //! retain finite-difference or gradient-descent implementations.
 
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
 
 use chematic_core::{AtomIdx, BondOrder, Molecule};

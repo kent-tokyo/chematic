@@ -7,7 +7,6 @@
 //! **Priority rule**: v0.1.93+ uses full multi-sphere BFS CIP priority rules,
 //! superseding the simplified 1-sphere approach from prior versions.
 
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
 use std::cmp::Ordering;
 

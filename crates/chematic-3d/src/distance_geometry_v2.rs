@@ -159,7 +159,6 @@
 //! molecule retry variance (4/5, same both before and after this fix) — expected, see
 //! `ez_bounds_cinnamic_acid_e_retry_loop_still_resolves_flexible_variance`.
 
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
 use std::collections::HashMap;
 

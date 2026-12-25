@@ -1,4 +1,3 @@
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
 /// Minimal xorshift64 PRNG — replaces the `fastrand` crate dependency.
 ///

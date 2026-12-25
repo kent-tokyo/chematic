@@ -12,7 +12,6 @@
 //! - **vdW**: buffered 14-7 potential with Slater-Kirkwood combining rule (Halgren MMFF.I eq. 2)
 //! - **Electrostatic**: Coulomb with δ buffer (Halgren MMFF.V eq. 14)
 
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
 use std::collections::{HashMap, VecDeque};
 

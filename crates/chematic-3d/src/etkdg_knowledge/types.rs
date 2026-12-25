@@ -11,7 +11,6 @@
 //! Coordinator integration is a later, separate PR (see this crate's
 //! `etkdg_knowledge.rs` module docs and `docs/rfcs/3d_breakthrough_master_plan.md`).
 
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
 use chematic_core::AtomIdx;
 

@@ -35,7 +35,6 @@
 //! `generate_coords` entry point now routes here, while the previous builder
 //! remains crate-private as an internal differential baseline.
 
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
 use core::f64::consts::PI;
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};

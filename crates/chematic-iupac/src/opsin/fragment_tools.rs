@@ -1,12 +1,10 @@
 //! `FragmentTools` and the locant lookups of `Fragment` and `Atom`: searching,
 //! labelling and unsaturating the fragments of a [`Molecule`].
 
-use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::Error;
 use super::chem::{AtomId, AtomParity, BondId, FragId, Molecule, is_element_symbol_locant};
-use super::electronegativity::pauling;
 use super::valency;
 
 type Result<T> = std::result::Result<T, Error>;
@@ -525,25 +523,6 @@ impl Molecule {
             self.assign_element_locant(first, counts);
         }
         Ok(())
-    }
-
-    /// `1`, `2`, `3a`, ... in atom order.
-    pub(crate) fn relabel_as_fused_ring(&mut self, atoms: &[AtomId]) {
-        for &atom in atoms {
-            self.clear_locants(atom);
-        }
-        let mut number = 0;
-        let mut letter = b'a';
-        for &atom in atoms {
-            if self.element(atom) != CARBON || self.atom(atom).bonds.len() < 3 {
-                number += 1;
-                letter = b'a';
-                self.add_locant(atom, number.to_string());
-            } else {
-                self.add_locant(atom, format!("{number}{}", letter as char));
-                letter = letter.saturating_add(1);
-            }
-        }
     }
 
     /// `Fragment.sortAtomListByLocant`: suffix atoms last, then by primes,
@@ -1242,44 +1221,5 @@ impl Molecule {
                     .maximum_valency(a)
                     .is_none_or(|max| self.incoming_valency(a) < max)
         })
-    }
-}
-
-/// Whether a bond between the two elements is likely covalent.
-pub(crate) fn is_covalent(a: u8, b: u8) -> bool {
-    let (Some(a), Some(b)) = (
-        pauling(valency::SYMBOLS[usize::from(a)]),
-        pauling(valency::SYMBOLS[usize::from(b)]),
-    ) else {
-        return false;
-    };
-    let half = (a + b) / 2.0;
-    // Below 1.6 it is probably metallic.
-    half >= 1.6 && (a - b).abs() < 1.76 * half - 3.03
-}
-
-/// `SortByLocants`: suffix atoms last, then primes, number and letter. Atoms
-/// whose first locant is of another form compare equal.
-pub(crate) fn compare_by_locant(mol: &Molecule, a: AtomId, b: AtomId) -> Ordering {
-    match (mol.is_suffix_atom(a), mol.is_suffix_atom(b)) {
-        (true, false) => return Ordering::Greater,
-        (false, true) => return Ordering::Less,
-        _ => {}
-    }
-    let split = |atom: AtomId| -> Option<(usize, u64, Option<char>)> {
-        let locant = mol.atom(atom).locants().first()?;
-        let base = locant.trim_end_matches('\'');
-        let primes = locant.len() - base.len();
-        let digits = base.bytes().take_while(u8::is_ascii_digit).count();
-        let letter = match &base.as_bytes()[digits..] {
-            [] => None,
-            [c] if c.is_ascii_lowercase() => Some(*c as char),
-            _ => return None,
-        };
-        Some((primes, base[..digits].parse().ok()?, letter))
-    };
-    match (split(a), split(b)) {
-        (Some(a), Some(b)) => a.cmp(&b),
-        _ => Ordering::Equal,
     }
 }

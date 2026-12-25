@@ -148,7 +148,7 @@
 //! `MoleculeBuilder` construction from raw coordinates.
 
 use crate::coords::Coords3D;
-#[allow(unused_imports)]
+#[cfg(test)]
 use crate::fmath::DetMath;
 use crate::shape_descriptors::jacobi3;
 use chematic_core::{AtomIdx, Molecule};
