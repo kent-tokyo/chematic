@@ -131,6 +131,21 @@ impl BuildState {
             }
             return Ok(());
         }
+        if self.should_split_off(first, substituents, root_group, root_multiplier)? {
+            self.split_into_ester(rule, &[first])?;
+        }
+        Ok(())
+    }
+    /// Whether the first of `substituents` is better read as an ester group.
+    fn should_split_off(
+        &mut self,
+        first: NodeId,
+        substituents: &[NodeId],
+        root_group: NodeId,
+        root_multiplier: usize,
+    ) -> Result<bool> {
+        let root_frag = self.mol.group_frag(root_group)?;
+        let count = substituents.len();
         let multiplier = self.multiplier_of(first)?;
         let split = self.ester_preferred(first, multiplier, root_group, count)?
             || (count > 1
@@ -140,10 +155,7 @@ impl BuildState {
                     || self.too_few_hydrogens(substituents, root_frag, root_multiplier)?))
             || ((count == 1 || root_multiplier > 1)
                 && self.ester_split_ambiguous(root_frag, multiplier)?);
-        if split {
-            self.split_into_ester(rule, &[first])?;
-        }
-        Ok(())
+        Ok(split)
     }
 
     fn can_form_ester(&self, element: NodeId, functional: usize) -> Result<bool> {

@@ -246,28 +246,9 @@ impl BuildState {
                     return Ok(false);
                 }
             }
-            if heteroatoms == 0
-                && let Some(out_ids) = tree.attr(group, "outIDs")
-            {
-                // As in 1,4-phenylene.
-                let mut ids: Vec<String> = out_ids.split(',').map(str::to_string).collect();
-                let frag = self.mol.group_frag(group)?;
-                if count == ids.len() && self.mol.frag(frag).atoms.len() > 1 {
-                    let first = self.mol.first_atom(frag)?;
-                    let found: Option<Vec<String>> = values
-                        .iter()
-                        .take(ids.len())
-                        .map(|v| {
-                            let atom = self.mol.atom_by_locant(frag, v)?;
-                            Some((i64::from(atom.0) - i64::from(first.0) + 1).to_string())
-                        })
-                        .collect();
-                    if let Some(found) = found {
-                        ids = found;
-                        self.mol.tree.set_attr(group, "outIDs", ids.join(","));
-                        self.mol.tree.detach(locant);
-                        return Ok(true);
-                    }
+            if heteroatoms == 0 && tree.attr(group, "outIDs").is_some() {
+                if self.locants_name_out_ids(group, locant, values)? {
+                    return Ok(true);
                 }
             } else if matches!(tree.value(group).as_str(), "benz" | "benzo")
                 && tree.next_sibling_named(group, "group").is_some()
@@ -304,17 +285,50 @@ impl BuildState {
         if self.detect_multiplicative(locant, values, final_in_word)? {
             return Ok(true);
         }
+        Ok(self.epoxy_locant_use(locant, count, current))
+    }
+    /// As in 1,4-phenylene: the locants say where the radicals are.
+    fn locants_name_out_ids(
+        &mut self,
+        group: NodeId,
+        locant: NodeId,
+        values: &[String],
+    ) -> Result<bool> {
+        let count = values.len();
+        let out_ids = self.mol.tree.attr(group, "outIDs").unwrap_or_default();
+        let mut ids: Vec<String> = out_ids.split(',').map(str::to_string).collect();
+        let frag = self.mol.group_frag(group)?;
+        if count == ids.len() && self.mol.frag(frag).atoms.len() > 1 {
+            let first = self.mol.first_atom(frag)?;
+            let found: Option<Vec<String>> = values
+                .iter()
+                .take(ids.len())
+                .map(|v| {
+                    let atom = self.mol.atom_by_locant(frag, v)?;
+                    Some((i64::from(atom.0) - i64::from(first.0) + 1).to_string())
+                })
+                .collect();
+            if let Some(found) = found {
+                ids = found;
+                self.mol.tree.set_attr(group, "outIDs", ids.join(","));
+                self.mol.tree.detach(locant);
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+    fn epoxy_locant_use(&mut self, locant: NodeId, count: usize, current: Option<NodeId>) -> bool {
         let tree = &mut self.mol.tree;
         if count == 2
             && let Some(element) = current
             && tree.name(element) == "group"
         {
             if tree.attr(element, "subType") == Some("epoxyLike") {
-                return Ok(true);
+                return true;
             }
             if tree.attr(element, "iminoLike") == Some("yes") {
                 tree.set_attr(element, "subType", "epoxyLike");
-                return Ok(true);
+                return true;
             }
         }
         // 3,4-(dichloromethylenedioxy) means (dichloro-3,4-methylenedioxy).
@@ -327,9 +341,9 @@ impl BuildState {
         {
             tree.detach(locant);
             tree.insert_before(group, locant);
-            return Ok(true);
+            return true;
         }
-        Ok(false)
+        false
     }
 
     /// `1,1'-ethylenebis...`: the locants belong to a multiplied root.

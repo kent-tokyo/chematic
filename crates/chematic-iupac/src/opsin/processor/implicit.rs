@@ -61,6 +61,14 @@ struct JoinedPrefix {
     per_halo: bool,
 }
 
+struct JoinerCandidate {
+    group: NodeId,
+    frag: FragId,
+    expected: i64,
+    before: NodeId,
+    last_group: NodeId,
+}
+
 struct MovedLocants {
     stereo: Vec<NodeId>,
     locant_related: Vec<NodeId>,
@@ -414,82 +422,29 @@ impl BuildState {
         substituent: NodeId,
         brackets: &mut Vec<NodeId>,
     ) -> Result<()> {
+        let Some((joined, before)) = self.joiner_and_predecessor(substituent)? else {
+            return Ok(());
+        };
+        self.wrap_in_bracket(&joined, before, brackets)
+    }
+    /// The joiner in `substituent` and the substituent or bracket it is to be
+    /// bracketed with; `None` if no implicit bracket applies.
+    fn joiner_and_predecessor(
+        &mut self,
+        substituent: NodeId,
+    ) -> Result<Option<(JoinedPrefix, NodeId)>> {
+        let Some(found) = self.joiner_candidate(substituent)? else {
+            return Ok(None);
+        };
+        let JoinerCandidate {
+            group,
+            frag,
+            expected,
+            mut before,
+            last_group,
+        } = found;
         let tree = &self.mol.tree;
-        let first_child = |n: NodeId| tree.children(n).first().copied().ok_or_else(missing);
-        let first = first_child(substituent)?;
-        if matches!(
-            tree.name(first),
-            "locant" | "multiplier" | "stereoChemistry"
-        ) {
-            return Ok(());
-        }
-        let group = tree
-            .first_child_named(substituent, "group")
-            .ok_or_else(missing)?;
-        if tree.attr(group, "usableAsAJoiner").is_none() {
-            return Ok(());
-        }
-        let Some(mut before) = tree
-            .previous_sibling(substituent)
-            .filter(|&p| matches!(tree.name(p), "substituent" | "bracket"))
-        else {
-            return Ok(());
-        };
-        let frag = self.mol.group_frag(group)?;
-        // sulfonyl expects 1, phosphoryl 2.
-        let expected = if tree.attr(group, "acceptsAdditiveBonds").is_some() {
-            self.mol.frag(frag).out_atoms.len() as i64 - 1
-        } else {
-            0
-        };
         let after = tree.next_sibling(substituent);
-        if let Some(after) = after
-            && expected == 0
-            && tree.name(before) == "bracket"
-            && tree.attr(before, "type") != Some("implicit")
-            && tree.name(after) == "bracket"
-        {
-            let inner = first_child(after)?;
-            if matches!(tree.name(inner), "substituent" | "bracket")
-                && tree
-                    .previous_token(inner)
-                    .is_none_or(|p| tree.name(p) != "hyphen")
-            {
-                return Ok(());
-            }
-        }
-        if !after.is_some_and(|a| super::nav::is_sub_bracket_or_root(tree, a))
-            && !(after.is_none() && self.locanted_ester_case(substituent, before))
-        {
-            return Ok(());
-        }
-        if expected == 0
-            && tree
-                .previous_token(first)
-                .is_some_and(|p| tree.name(p) == "hyphen")
-        {
-            return Ok(());
-        }
-        if self.prefix_belongs_to_mononuclear_parent(before, group, after)? {
-            return Ok(());
-        }
-        let last_group = *tree
-            .descendants_named(before, "group")
-            .last()
-            .ok_or_else(|| Error::new("No group where group was expected"))?;
-        if self.end_to_end_alkyls(group, last_group, before)? {
-            return Ok(());
-        }
-        if self.joins_without_bracket(group, last_group, frag, before, after)? {
-            return Ok(());
-        }
-        if tree.value(group) == "sulf" && self.mol.frag(frag).atoms.len() == 1 {
-            let suffix = tree.next_sibling_ignoring(group, &["unsaturator"]);
-            if suffix.is_some_and(|s| tree.attr(s, "value") == Some("ylidene")) {
-                self.mol.tree.remove_attr(group, "usableAsAJoiner");
-                return Ok(());
-            }
-        }
         let per_halo = tree.attr(last_group, "subType") == Some("perhalogeno");
         if per_halo {
             let unlocanted = tree
@@ -498,7 +453,7 @@ impl BuildState {
             let alkyl_alkane =
                 self.is_simple_alkyl(group) && after.is_some_and(|a| self.is_simple_alkane(a));
             if unlocanted && !alkyl_alkane {
-                return Ok(());
+                return Ok(None);
             }
         }
         let silicon = matches!(&self.mol.frag(frag).atoms[..],
@@ -520,7 +475,122 @@ impl BuildState {
             expected,
             per_halo,
         };
-        let Some(moved) = self.locants_to_move(&joined, before)? else {
+        Ok(Some((joined, before)))
+    }
+    /// The tests that depend only on the neighbourhood of the joiner.
+    fn joiner_candidate(&mut self, substituent: NodeId) -> Result<Option<JoinerCandidate>> {
+        let tree = &self.mol.tree;
+        let first_child = |n: NodeId| tree.children(n).first().copied().ok_or_else(missing);
+        let first = first_child(substituent)?;
+        if matches!(
+            tree.name(first),
+            "locant" | "multiplier" | "stereoChemistry"
+        ) {
+            return Ok(None);
+        }
+        let group = tree
+            .first_child_named(substituent, "group")
+            .ok_or_else(missing)?;
+        if tree.attr(group, "usableAsAJoiner").is_none() {
+            return Ok(None);
+        }
+        let Some(before) = tree
+            .previous_sibling(substituent)
+            .filter(|&p| matches!(tree.name(p), "substituent" | "bracket"))
+        else {
+            return Ok(None);
+        };
+        let frag = self.mol.group_frag(group)?;
+        // sulfonyl expects 1, phosphoryl 2.
+        let expected = if tree.attr(group, "acceptsAdditiveBonds").is_some() {
+            self.mol.frag(frag).out_atoms.len() as i64 - 1
+        } else {
+            0
+        };
+        let after = tree.next_sibling(substituent);
+        if self.joiner_position_excluded(substituent, before, after, expected)? {
+            return Ok(None);
+        }
+        if self.prefix_belongs_to_mononuclear_parent(before, group, after)? {
+            return Ok(None);
+        }
+        let last_group = *tree
+            .descendants_named(before, "group")
+            .last()
+            .ok_or_else(|| Error::new("No group where group was expected"))?;
+        if self.end_to_end_alkyls(group, last_group, before)? {
+            return Ok(None);
+        }
+        if self.joins_without_bracket(group, last_group, frag, before, after)? {
+            return Ok(None);
+        }
+        if tree.value(group) == "sulf" && self.mol.frag(frag).atoms.len() == 1 {
+            let suffix = tree.next_sibling_ignoring(group, &["unsaturator"]);
+            if suffix.is_some_and(|s| tree.attr(s, "value") == Some("ylidene")) {
+                self.mol.tree.remove_attr(group, "usableAsAJoiner");
+                return Ok(None);
+            }
+        }
+        Ok(Some(JoinerCandidate {
+            group,
+            frag,
+            expected,
+            before,
+            last_group,
+        }))
+    }
+    /// Whether what surrounds the joiner rules out an implicit bracket.
+    fn joiner_position_excluded(
+        &self,
+        substituent: NodeId,
+        before: NodeId,
+        after: Option<NodeId>,
+        expected: i64,
+    ) -> Result<bool> {
+        let tree = &self.mol.tree;
+        let first_child = |n: NodeId| tree.children(n).first().copied().ok_or_else(missing);
+        let first = first_child(substituent)?;
+        if let Some(after) = after
+            && expected == 0
+            && tree.name(before) == "bracket"
+            && tree.attr(before, "type") != Some("implicit")
+            && tree.name(after) == "bracket"
+        {
+            let inner = first_child(after)?;
+            if matches!(tree.name(inner), "substituent" | "bracket")
+                && tree
+                    .previous_token(inner)
+                    .is_none_or(|p| tree.name(p) != "hyphen")
+            {
+                return Ok(true);
+            }
+        }
+        if !after.is_some_and(|a| super::nav::is_sub_bracket_or_root(tree, a))
+            && !(after.is_none() && self.locanted_ester_case(substituent, before))
+        {
+            return Ok(true);
+        }
+        if expected == 0
+            && tree
+                .previous_token(first)
+                .is_some_and(|p| tree.name(p) == "hyphen")
+        {
+            return Ok(true);
+        }
+        Ok(false)
+    }
+    fn wrap_in_bracket(
+        &mut self,
+        joined: &JoinedPrefix,
+        before: NodeId,
+        brackets: &mut Vec<NodeId>,
+    ) -> Result<()> {
+        let &JoinedPrefix {
+            substituent,
+            expected,
+            ..
+        } = joined;
+        let Some(moved) = self.locants_to_move(joined, before)? else {
             return Ok(());
         };
         let MovedLocants {

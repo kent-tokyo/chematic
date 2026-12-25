@@ -186,78 +186,9 @@ impl BuildState {
         self.mol.tree.detach(group);
         self.mol.tree.insert_after(multiplier, group);
         if by_suffix {
-            let copy = self.mol.copy_fragment(frag, 1)?;
-            let parent_atom = self
-                .mol
-                .frag(frag)
-                .out_atoms
-                .first()
-                .ok_or_else(missing)?
-                .atom;
-            let copy_atom = self
-                .mol
-                .frag(copy)
-                .out_atoms
-                .first()
-                .ok_or_else(missing)?
-                .atom;
-            self.mol.remove_out_atom(frag, 0);
-            self.mol.remove_out_atom(copy, 0);
-            self.mol
-                .incorporate_bonded(copy, copy_atom, frag, parent_atom, order)?;
+            self.join_by_suffix(frag, order)?;
         } else {
-            let mut copies = Vec::with_capacity(rings - 1);
-            for i in 1..rings {
-                copies.push(self.mol.copy_fragment(frag, i)?);
-            }
-            let mut last = None;
-            for (i, copy) in copies.into_iter().enumerate() {
-                let (on_parent, on_copy) = match joins.get(i) {
-                    Some([first, second]) => {
-                        let on_parent = self.assembly_atom(frag, first)?;
-                        let on_copy = match self.assembly_atom(copy, second) {
-                            Ok(atom) => atom,
-                            Err(error) if rings == 2 && !second.ends_with('\'') => self
-                                .mol
-                                .atom_by_locant(copy, &format!("{second}'"))
-                                .ok_or(error)?,
-                            Err(error) => return Err(error),
-                        };
-                        (on_parent, on_copy)
-                    }
-                    None => {
-                        let parent = last.unwrap_or(frag);
-                        let on_parent = self.mol.substitutable_atoms(parent, order);
-                        let on_copy = self.mol.substitutable_atoms(copy, order);
-                        let (Some(&a), Some(&b)) = (on_parent.first(), on_copy.first()) else {
-                            return Err(Error::new(
-                                "Unable to find suitable atom for unlocanted ring assembly \
-                                 construction",
-                            ));
-                        };
-                        for atoms in [&on_parent, &on_copy] {
-                            if self.mol.is_substitution_ambiguous(atoms, 1) {
-                                let name = self.mol.tree.value(group);
-                                self.warn(
-                                    WarningKind::AppearsAmbiguous,
-                                    format!("Choice of atoms to form ring assembly: {name}"),
-                                );
-                            }
-                        }
-                        last = Some(copy);
-                        (a, b)
-                    }
-                };
-                // Unlocanted rings chain on from the previous copy, which is
-                // part of the assembly by now.
-                let host = if self.mol.atom(on_parent).frag == frag {
-                    frag
-                } else {
-                    return Err(Error::new("toAtom was not associated with parentFrag!"));
-                };
-                self.mol
-                    .incorporate_bonded(copy, on_copy, host, on_parent, order)?;
-            }
+            self.join_ring_copies(group, frag, &joins, rings, order)?;
         }
         for atom in self.mol.frag(frag).atoms.clone() {
             for locant in self.mol.atom(atom).locants().to_vec() {
@@ -280,6 +211,91 @@ impl BuildState {
             self.mol.tree.detach(open);
         }
         self.mol.tree.detach(multiplier);
+        Ok(())
+    }
+    /// Two rings joined at the one radical each of them has.
+    fn join_by_suffix(&mut self, frag: FragId, order: i32) -> Result<()> {
+        let copy = self.mol.copy_fragment(frag, 1)?;
+        let parent_atom = self
+            .mol
+            .frag(frag)
+            .out_atoms
+            .first()
+            .ok_or_else(missing)?
+            .atom;
+        let copy_atom = self
+            .mol
+            .frag(copy)
+            .out_atoms
+            .first()
+            .ok_or_else(missing)?
+            .atom;
+        self.mol.remove_out_atom(frag, 0);
+        self.mol.remove_out_atom(copy, 0);
+        self.mol
+            .incorporate_bonded(copy, copy_atom, frag, parent_atom, order)?;
+        Ok(())
+    }
+    fn join_ring_copies(
+        &mut self,
+        group: NodeId,
+        frag: FragId,
+        joins: &[[String; 2]],
+        rings: usize,
+        order: i32,
+    ) -> Result<()> {
+        let mut copies = Vec::with_capacity(rings - 1);
+        for i in 1..rings {
+            copies.push(self.mol.copy_fragment(frag, i)?);
+        }
+        let mut last = None;
+        for (i, copy) in copies.into_iter().enumerate() {
+            let (on_parent, on_copy) = match joins.get(i) {
+                Some([first, second]) => {
+                    let on_parent = self.assembly_atom(frag, first)?;
+                    let on_copy = match self.assembly_atom(copy, second) {
+                        Ok(atom) => atom,
+                        Err(error) if rings == 2 && !second.ends_with('\'') => self
+                            .mol
+                            .atom_by_locant(copy, &format!("{second}'"))
+                            .ok_or(error)?,
+                        Err(error) => return Err(error),
+                    };
+                    (on_parent, on_copy)
+                }
+                None => {
+                    let parent = last.unwrap_or(frag);
+                    let on_parent = self.mol.substitutable_atoms(parent, order);
+                    let on_copy = self.mol.substitutable_atoms(copy, order);
+                    let (Some(&a), Some(&b)) = (on_parent.first(), on_copy.first()) else {
+                        return Err(Error::new(
+                            "Unable to find suitable atom for unlocanted ring assembly \
+                             construction",
+                        ));
+                    };
+                    for atoms in [&on_parent, &on_copy] {
+                        if self.mol.is_substitution_ambiguous(atoms, 1) {
+                            let name = self.mol.tree.value(group);
+                            self.warn(
+                                WarningKind::AppearsAmbiguous,
+                                format!("Choice of atoms to form ring assembly: {name}"),
+                            );
+                        }
+                    }
+                    last = Some(copy);
+                    (a, b)
+                }
+            };
+            // Unlocanted rings chain on from the previous copy, which is
+            // part of the assembly by now.
+            let host = if self.mol.atom(on_parent).frag == frag {
+                frag
+            } else {
+                return Err(Error::new("toAtom was not associated with parentFrag!"));
+            };
+            self.mol
+                .incorporate_bonded(copy, on_copy, host, on_parent, order)?;
+        }
         Ok(())
     }
 }

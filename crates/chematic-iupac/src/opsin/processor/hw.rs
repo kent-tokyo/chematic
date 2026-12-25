@@ -120,20 +120,7 @@ impl BuildState {
         let no_locants = heteroatoms
             .iter()
             .all(|&h| self.mol.tree.attr(h, "locant").is_none());
-        if atoms.len() == 6 && self.mol.tree.value(group) == "an" {
-            let mut nitrogen = false;
-            let mut group_14 = false;
-            for &heteroatom in &heteroatoms {
-                let element = self.heteroatom_element(heteroatom)?;
-                nitrogen |= element == NITROGEN;
-                // Si, Ge, Sn, Pb
-                group_14 |= matches!(element, 14 | 32 | 50 | 82);
-            }
-            let saturated = atoms.iter().all(|&a| !self.mol.atom(a).spare_valency);
-            if saturated && !nitrogen && group_14 {
-                return Err(Error::new("Blocked Hantzsch-Widman system"));
-            }
-        }
+        self.check_blocked_hw(group, &atoms, &heteroatoms)?;
         let mut name = String::new();
         for &heteroatom in &heteroatoms {
             let value = self.mol.tree.value(heteroatom);
@@ -171,6 +158,38 @@ impl BuildState {
             }
             self.set_heteroatom(atom, heteroatom)?;
         }
+        self.apply_deltas(sub, group, ring)?;
+        if !unplaced.is_empty() {
+            self.place_heteroatoms(group, &name, &atoms, &unplaced)?;
+        }
+        if name == "thithiazol" {
+            self.charge_thiazole_sulfur(group, &atoms)?;
+        }
+        Ok(())
+    }
+    fn check_blocked_hw(
+        &mut self,
+        group: NodeId,
+        atoms: &[AtomId],
+        heteroatoms: &[NodeId],
+    ) -> Result<()> {
+        if atoms.len() == 6 && self.mol.tree.value(group) == "an" {
+            let mut nitrogen = false;
+            let mut group_14 = false;
+            for &heteroatom in heteroatoms {
+                let element = self.heteroatom_element(heteroatom)?;
+                nitrogen |= element == NITROGEN;
+                // Si, Ge, Sn, Pb
+                group_14 |= matches!(element, 14 | 32 | 50 | 82);
+            }
+            let saturated = atoms.iter().all(|&a| !self.mol.atom(a).spare_valency);
+            if saturated && !nitrogen && group_14 {
+                return Err(Error::new("Blocked Hantzsch-Widman system"));
+            }
+        }
+        Ok(())
+    }
+    fn apply_deltas(&mut self, sub: NodeId, group: NodeId, ring: FragId) -> Result<()> {
         for delta in self.mol.tree.children_named(sub, "delta") {
             let locant = self.mol.tree.value(delta);
             if locant.is_empty() {
@@ -183,11 +202,10 @@ impl BuildState {
             }
             self.mol.tree.detach(delta);
         }
-        if !unplaced.is_empty() {
-            self.place_heteroatoms(group, &name, &atoms, &unplaced)?;
-        }
-        if name == "thithiazol"
-            && let Some(suffix) = self.mol.tree.next_sibling(group)
+        Ok(())
+    }
+    fn charge_thiazole_sulfur(&mut self, group: NodeId, atoms: &[AtomId]) -> Result<()> {
+        if let Some(suffix) = self.mol.tree.next_sibling(group)
             && self.mol.tree.attr(suffix, "type") == Some("charge")
             && self.mol.tree.attr(suffix, "locant").is_none()
         {

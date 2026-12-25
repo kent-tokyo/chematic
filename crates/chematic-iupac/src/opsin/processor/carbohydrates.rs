@@ -33,6 +33,17 @@ fn bug(message: &str) -> Error {
     Error::new(message)
 }
 
+/// A carbohydrate stem while the elements after it are acted on.
+#[derive(Clone, Copy)]
+struct Stem {
+    group: NodeId,
+    frag: FragId,
+    /// The atom of the carbonyl group, which becomes the anomeric centre.
+    carbonyl: AtomId,
+    aldose: bool,
+    cyclised: bool,
+}
+
 impl BuildState {
     fn atoms_with_parity(&self, frag: FragId) -> Vec<AtomId> {
         self.mol
@@ -247,94 +258,118 @@ impl BuildState {
                 .tree
                 .attr(group, "suffixAppliesTo")
                 .map(str::to_string);
-            let mut aldose = match subtype.as_str() {
+            let aldose = match subtype.as_str() {
                 "carbohydrateStemKetose" => false,
                 "carbohydrateStemAldose" | "systematicCarbohydrateStemAldose" => true,
                 _ => {
-                    if let Some(offset) = applies_to {
-                        let anomeric = self.applies_to_atom(frag, &offset)?;
-                        if subtype == "apioFuranose" {
-                            if let Some(next) = self.mol.tree.next_sibling(group)
-                                && self.mol.tree.name(next) == "suffix"
-                            {
-                                self.mol
-                                    .tree
-                                    .add_attr(next, "locantID", anomeric.0.to_string());
-                            }
-                        } else {
-                            self.apply_alpha_beta(group, anomeric)?;
-                        }
-                        self.mol.tree.remove_attr(group, "suffixAppliesTo");
-                    }
+                    self.configure_non_stem(group, frag, &subtype, applies_to)?;
                     continue;
                 }
             };
             let offset = applies_to.ok_or_else(|| bug("Missing suffixAppliesTo"))?;
-            let mut carbonyl = self.applies_to_atom(frag, &offset)?;
+            let carbonyl = self.applies_to_atom(frag, &offset)?;
             self.mol.tree.remove_attr(group, "suffixAppliesTo");
-            let mut cyclised = false;
+            let mut state = Stem {
+                group,
+                frag,
+                carbonyl,
+                aldose,
+                cyclised: false,
+            };
             let mut next = self.mol.tree.next_sibling(group);
             while let Some(element) = next {
                 next = self.mol.tree.next_sibling(element);
                 match self.mol.tree.name(element) {
                     "suffix" => {
-                        let value = self.value_of(element);
-                        if matches!(value.as_str(), "dialdose" | "aric acid" | "arate") {
-                            if !aldose {
-                                return Err(Error::new(format!(
-                                    "{value} may only be used with aldoses"
-                                )));
-                            }
-                            if cyclised {
-                                return Err(Error::new(format!(
-                                    "{value} not expected after carbohydrate cycliser"
-                                )));
-                            }
-                            self.aldose_di_suffix(&value, group, carbonyl)?;
-                            self.mol.tree.detach(element);
-                        } else if value.starts_with("uron") {
-                            let length = self.mol.chain_length(frag).to_string();
-                            self.mol.tree.add_attr(element, "locant", length);
-                        } else if !cyclised && matches!(value.as_str(), "ulose" | "osulose") {
-                            if value == "ulose" {
-                                aldose = false;
-                                if subtype == "systematicCarbohydrateStemAldose" {
-                                    self.mol.tree.set_attr(
-                                        group,
-                                        "subType",
-                                        "systematicCarbohydrateStemKetose",
-                                    );
-                                }
-                            }
-                            carbonyl = self.ulose_suffix(group, element, carbonyl)?;
-                            self.mol.tree.detach(element);
-                        } else if matches!(value.as_str(), "itol" | "yl" | "glycoside") {
-                            let locant = self.first_locant(carbonyl)?;
-                            self.mol.tree.add_attr(element, "locant", locant);
-                            if value == "glycoside" && self.parent_word_rule(sub) == Some("simple")
-                            {
-                                return Err(Error::new(
-                                    "A glycoside requires a space-separated substituent",
-                                ));
-                            }
-                        }
+                        self.carbohydrate_suffix(sub, element, &subtype, &mut state)?;
                     }
                     "carbohydrateRingSize" => {
-                        if cyclised {
+                        if state.cyclised {
                             return Err(bug("Carbohydrate cyclised twice"));
                         }
-                        self.cyclise(group, element, carbonyl)?;
+                        self.cyclise(group, element, state.carbonyl)?;
                         self.mol.tree.detach(element);
-                        cyclised = true;
+                        state.cyclised = true;
                     }
                     "locant" | "multiplier" | "unsaturator" | "colonOrSemiColonDelimitedLocant" => {
                     }
                     _ => break,
                 }
             }
-            if !cyclised {
-                self.cyclise_if_implied(group, carbonyl)?;
+            if !state.cyclised {
+                self.cyclise_if_implied(group, state.carbonyl)?;
             }
+        }
+        Ok(())
+    }
+    /// Acts on one suffix of a carbohydrate stem.
+    fn carbohydrate_suffix(
+        &mut self,
+        sub: NodeId,
+        element: NodeId,
+        subtype: &str,
+        state: &mut Stem,
+    ) -> Result<()> {
+        let Stem { group, frag, .. } = *state;
+        let value = self.value_of(element);
+        if matches!(value.as_str(), "dialdose" | "aric acid" | "arate") {
+            if !state.aldose {
+                return Err(Error::new(format!("{value} may only be used with aldoses")));
+            }
+            if state.cyclised {
+                return Err(Error::new(format!(
+                    "{value} not expected after carbohydrate cycliser"
+                )));
+            }
+            self.aldose_di_suffix(&value, group, state.carbonyl)?;
+            self.mol.tree.detach(element);
+        } else if value.starts_with("uron") {
+            let length = self.mol.chain_length(frag).to_string();
+            self.mol.tree.add_attr(element, "locant", length);
+        } else if !state.cyclised && matches!(value.as_str(), "ulose" | "osulose") {
+            if value == "ulose" {
+                state.aldose = false;
+                if subtype == "systematicCarbohydrateStemAldose" {
+                    self.mol
+                        .tree
+                        .set_attr(group, "subType", "systematicCarbohydrateStemKetose");
+                }
+            }
+            state.carbonyl = self.ulose_suffix(group, element, state.carbonyl)?;
+            self.mol.tree.detach(element);
+        } else if matches!(value.as_str(), "itol" | "yl" | "glycoside") {
+            let locant = self.first_locant(state.carbonyl)?;
+            self.mol.tree.add_attr(element, "locant", locant);
+            if value == "glycoside" && self.parent_word_rule(sub) == Some("simple") {
+                return Err(Error::new(
+                    "A glycoside requires a space-separated substituent",
+                ));
+            }
+        }
+        Ok(())
+    }
+    /// A carbohydrate group that is complete but for its anomeric centre.
+    fn configure_non_stem(
+        &mut self,
+        group: NodeId,
+        frag: FragId,
+        subtype: &str,
+        applies_to: Option<String>,
+    ) -> Result<()> {
+        if let Some(offset) = applies_to {
+            let anomeric = self.applies_to_atom(frag, &offset)?;
+            if subtype == "apioFuranose" {
+                if let Some(next) = self.mol.tree.next_sibling(group)
+                    && self.mol.tree.name(next) == "suffix"
+                {
+                    self.mol
+                        .tree
+                        .add_attr(next, "locantID", anomeric.0.to_string());
+                }
+            } else {
+                self.apply_alpha_beta(group, anomeric)?;
+            }
+            self.mol.tree.remove_attr(group, "suffixAppliesTo");
         }
         Ok(())
     }

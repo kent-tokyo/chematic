@@ -17,6 +17,12 @@ fn is_chalcogen(element: u8) -> bool {
     matches!(element, 8 | 16 | 34 | 52 | 84)
 }
 
+struct AcidReplacingTerm {
+    group: NodeId,
+    count: usize,
+    locants: Option<Vec<String>>,
+}
+
 #[derive(Clone, Copy, PartialEq)]
 enum Replacement {
     /// Ambiguous: also a substituent.
@@ -907,6 +913,28 @@ impl BuildState {
             _ => return Err(Error::new("Unexpected valency on replacement fragment")),
         };
         let smiles = &smiles[1..];
+        let (oxygens, mut terminal) = self.oxygens_to_replace(group, locant, &mut count, order)?;
+        if count > 1 && oxygens.len() < count {
+            count = 1;
+        }
+        if oxygens.len() < count {
+            return Ok(0);
+        }
+        for &atom in &oxygens[..count] {
+            self.replace_acid_oxygen(atom, smiles, order, &mut terminal)?;
+        }
+        Ok(count)
+    }
+    /// The oxygens a replacement of bond order `order` may take, and which of
+    /// the candidates are terminal. Lowers `count` if the locant belongs to
+    /// something else.
+    fn oxygens_to_replace(
+        &mut self,
+        group: NodeId,
+        locant: Option<NodeId>,
+        count: &mut usize,
+        order: u8,
+    ) -> Result<(Vec<AtomId>, Oxygens)> {
         let mut oxygens = self.acid_oxygens(group)?;
         if let Some(locant) = locant {
             let mut named = self.oxygens_with_locants(locant, &oxygens);
@@ -916,14 +944,14 @@ impl BuildState {
             } else if order == 2 {
                 named.retain(|a| !terminal.single.contains(a));
             }
-            if named.len() < count {
-                count = 1;
+            if named.len() < *count {
+                *count = 1;
             } else {
                 self.mol.tree.detach(locant);
                 oxygens = named;
             }
         }
-        let mut terminal = self.terminal_oxygens(&oxygens)?;
+        let terminal = self.terminal_oxygens(&oxygens)?;
         match order {
             1 => oxygens.retain(|a| !terminal.double.contains(a)),
             2 => {
@@ -939,35 +967,36 @@ impl BuildState {
                 oxygens.retain(|a| !terminal.single.contains(a));
             }
         }
-        if count > 1 && oxygens.len() < count {
-            count = 1;
-        }
-        if oxygens.len() < count {
-            return Ok(0);
-        }
-        for &atom in &oxygens[..count] {
-            let host = self.mol.atom(atom).frag;
-            let token = self.mol.frag(host).token;
-            let new = self.replacement_fragment(smiles, Some(token))?;
-            let first = self.mol.first_atom(new)?;
-            if order == 3 {
-                let bond = *self.mol.atom(atom).bonds.first().ok_or_else(missing)?;
-                self.mol.bond_mut(bond).order = 3;
-                if terminal.single.is_empty() {
-                    return Err(missing());
-                }
-                let hydroxy = terminal.single.remove(0);
-                let _ = self.remove_functional_atom(hydroxy);
-                self.mol.remove_atom_and_bonds(hydroxy);
+        Ok((oxygens, terminal))
+    }
+    fn replace_acid_oxygen(
+        &mut self,
+        atom: AtomId,
+        smiles: &str,
+        order: u8,
+        terminal: &mut Oxygens,
+    ) -> Result<()> {
+        let host = self.mol.atom(atom).frag;
+        let token = self.mol.frag(host).token;
+        let new = self.replacement_fragment(smiles, Some(token))?;
+        let first = self.mol.first_atom(new)?;
+        if order == 3 {
+            let bond = *self.mol.atom(atom).bonds.first().ok_or_else(missing)?;
+            self.mol.bond_mut(bond).order = 3;
+            if terminal.single.is_empty() {
+                return Err(missing());
             }
-            if order == 1 {
-                self.move_functional_atoms(atom, new)?;
-            }
-            self.move_out_atoms(atom, new)?;
-            self.mol.incorporate(new, host)?;
-            self.mol.replace_with_existing_atom(atom, first)?;
+            let hydroxy = terminal.single.remove(0);
+            let _ = self.remove_functional_atom(hydroxy);
+            self.mol.remove_atom_and_bonds(hydroxy);
         }
-        Ok(count)
+        if order == 1 {
+            self.move_functional_atoms(atom, new)?;
+        }
+        self.move_out_atoms(atom, new)?;
+        self.mol.incorporate(new, host)?;
+        self.mol.replace_with_existing_atom(atom, first)?;
+        Ok(())
     }
 
     // ------------------------------------------------- acid replacing words
@@ -1082,6 +1111,88 @@ impl BuildState {
     }
 
     fn acid_replacing_term(&mut self, root: NodeId, word: NodeId) -> Result<()> {
+        let term = self.acid_replacing_qualifiers(word)?;
+        let AcidReplacingTerm {
+            group,
+            count,
+            locants,
+        } = term;
+        let name = self.mol.tree.value(group);
+        let acid = self
+            .mol
+            .tree
+            .first_child_named(root, "group")
+            .ok_or_else(missing)?;
+        let mut oxygens = self.replaceable_oxygens(acid)?;
+        if count > oxygens.len() {
+            return Err(Error::new("Insufficient oxygen to replace with nitrogen"));
+        }
+        let locant = |i: usize| -> Result<Option<&str>> {
+            match &locants {
+                Some(list) => list
+                    .get(i)
+                    .map(|l| Some(l.as_str()))
+                    .ok_or_else(|| Error::new("Too few locants for the multiplier")),
+                None => Ok(None),
+            }
+        };
+        if name == "amide" || name == "amid" {
+            for i in 0..count {
+                let oxygen = self.take_oxygen(&mut oxygens, locant(i)?)?;
+                self.remove_functional_atom(oxygen)?;
+                self.mol.atom_mut(oxygen).element = 7;
+            }
+            return Ok(());
+        }
+        self.replace_oxygens_with_group(group, acid, count, &mut oxygens, locant)
+    }
+    fn replace_oxygens_with_group<'a>(
+        &mut self,
+        group: NodeId,
+        acid: NodeId,
+        count: usize,
+        oxygens: &mut Vec<AtomId>,
+        locant: impl Fn(usize) -> Result<Option<&'a str>>,
+    ) -> Result<()> {
+        let smiles = self.mol.tree.attr(group, "value").unwrap_or("").to_string();
+        let labels = self
+            .mol
+            .tree
+            .attr(group, "labels")
+            .unwrap_or("none")
+            .to_string();
+        let token = self.mol.detached_token("suffix", "");
+        let replacing = self.mol.build_smiles(&smiles, token, &labels)?;
+        let acid_frag = self.mol.group_frag(acid)?;
+        if self.mol.atom_by_locant(acid_frag, "2").is_some() {
+            // The acid's numeric locants are preferred.
+            for atom in self.mol.frag(replacing).atoms.clone() {
+                self.mol.clear_locants(atom);
+            }
+        }
+        let first_oxygen = self.take_oxygen(oxygens, locant(0)?)?;
+        let host = self.mol.atom(first_oxygen).frag;
+        let first = self.mol.first_atom(replacing)?;
+        let mut copies = Vec::new();
+        for i in 1..count {
+            copies.push(self.mol.copy_fragment(replacing, i)?);
+        }
+        self.remove_functional_atom(first_oxygen)?;
+        self.mol.replace_with_existing_atom(first_oxygen, first)?;
+        for (i, copy) in copies.into_iter().enumerate() {
+            let oxygen = self.take_oxygen(oxygens, locant(i + 1)?)?;
+            let host = self.mol.atom(oxygen).frag;
+            let first = self.mol.first_atom(copy)?;
+            self.remove_functional_atom(oxygen)?;
+            self.mol.replace_with_existing_atom(oxygen, first)?;
+            self.mol.incorporate(copy, host)?;
+        }
+        self.mol.incorporate(replacing, host)?;
+        Ok(())
+    }
+    /// The functional group of an acid replacing term with its multiplier and
+    /// locants, which are removed from the tree.
+    fn acid_replacing_qualifiers(&mut self, word: NodeId) -> Result<AcidReplacingTerm> {
         let tree = &self.mol.tree;
         let term = tree
             .first_child_named(word, "functionalTerm")
@@ -1089,7 +1200,6 @@ impl BuildState {
         let group = tree
             .first_child_named(term, "functionalGroup")
             .ok_or_else(missing)?;
-        let name = tree.value(group);
         let mut before = tree.previous_sibling(group);
         let mut count = 1;
         let mut locants: Option<Vec<String>> = None;
@@ -1121,66 +1231,10 @@ impl BuildState {
                 "Unexpected qualifier to acidReplacingFunctionalGroup functionalTerm",
             ));
         }
-        let acid = self
-            .mol
-            .tree
-            .first_child_named(root, "group")
-            .ok_or_else(missing)?;
-        let mut oxygens = self.replaceable_oxygens(acid)?;
-        if count > oxygens.len() {
-            return Err(Error::new("Insufficient oxygen to replace with nitrogen"));
-        }
-        let locant = |i: usize| -> Result<Option<&str>> {
-            match &locants {
-                Some(list) => list
-                    .get(i)
-                    .map(|l| Some(l.as_str()))
-                    .ok_or_else(|| Error::new("Too few locants for the multiplier")),
-                None => Ok(None),
-            }
-        };
-        if name == "amide" || name == "amid" {
-            for i in 0..count {
-                let oxygen = self.take_oxygen(&mut oxygens, locant(i)?)?;
-                self.remove_functional_atom(oxygen)?;
-                self.mol.atom_mut(oxygen).element = 7;
-            }
-            return Ok(());
-        }
-        let smiles = self.mol.tree.attr(group, "value").unwrap_or("").to_string();
-        let labels = self
-            .mol
-            .tree
-            .attr(group, "labels")
-            .unwrap_or("none")
-            .to_string();
-        let token = self.mol.detached_token("suffix", "");
-        let replacing = self.mol.build_smiles(&smiles, token, &labels)?;
-        let acid_frag = self.mol.group_frag(acid)?;
-        if self.mol.atom_by_locant(acid_frag, "2").is_some() {
-            // The acid's numeric locants are preferred.
-            for atom in self.mol.frag(replacing).atoms.clone() {
-                self.mol.clear_locants(atom);
-            }
-        }
-        let first_oxygen = self.take_oxygen(&mut oxygens, locant(0)?)?;
-        let host = self.mol.atom(first_oxygen).frag;
-        let first = self.mol.first_atom(replacing)?;
-        let mut copies = Vec::new();
-        for i in 1..count {
-            copies.push(self.mol.copy_fragment(replacing, i)?);
-        }
-        self.remove_functional_atom(first_oxygen)?;
-        self.mol.replace_with_existing_atom(first_oxygen, first)?;
-        for (i, copy) in copies.into_iter().enumerate() {
-            let oxygen = self.take_oxygen(&mut oxygens, locant(i + 1)?)?;
-            let host = self.mol.atom(oxygen).frag;
-            let first = self.mol.first_atom(copy)?;
-            self.remove_functional_atom(oxygen)?;
-            self.mol.replace_with_existing_atom(oxygen, first)?;
-            self.mol.incorporate(copy, host)?;
-        }
-        self.mol.incorporate(replacing, host)?;
-        Ok(())
+        Ok(AcidReplacingTerm {
+            group,
+            count,
+            locants,
+        })
     }
 }

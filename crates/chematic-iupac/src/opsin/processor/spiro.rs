@@ -136,51 +136,73 @@ impl BuildState {
             let elements = between(&self.mol.tree, locant, end);
             self.resolve_onto_group(&elements)?;
             self.mol.tree.detach(locant);
-            let next_frag = self.mol.group_frag(next_group)?;
-            let atoms = self.mol.frag(next_frag).atoms.clone();
-            self.mol.relabel_numeric_locants(&atoms, &"'".repeat(i));
-            let on_next = if on_next.ends_with('\'') {
-                on_next
-            } else {
-                format!("{on_next}'")
-            };
-            let next_atom = self.mol.require_locant(next_frag, &on_next)?;
-            let mut replaced = None;
-            for &group in &groups[..i] {
-                let frag = self.mol.group_frag(group)?;
-                replaced = self.mol.atom_by_locant(frag, &on_previous);
-                if replaced.is_some() {
-                    break;
-                }
-            }
-            let replaced = replaced.ok_or_else(|| {
-                Error::new(format!(
-                    "Could not find the atom with locant {on_previous} for use in \
-                     polycyclic spiro system"
-                ))
-            })?;
+            let replaced = self.fuse_spiro_atom(groups.as_slice(), i, &on_previous, on_next)?;
             spiro_atoms.insert(replaced);
-            let (old, new) = (self.mol.element(replaced), self.mol.element(next_atom));
-            if old != new {
-                if old != CARBON && new == CARBON {
-                    self.mol.atom_mut(next_atom).element = old;
-                } else if old != CARBON {
-                    return Err(Error::new(
-                        "Disagreement between which element the spiro atom should be",
-                    ));
-                }
-            }
-            if self.mol.atom(replaced).spare_valency {
-                self.mol.atom_mut(next_atom).spare_valency = true;
-            }
-            self.mol.replace_with_existing_atom(replaced, next_atom)?;
         }
+        self.finish_spiro(descriptor, &groups, spiro_atoms.len(), [open, close])
+    }
+    /// Makes the spiro atom of ring `i` and one of the rings before it.
+    fn fuse_spiro_atom(
+        &mut self,
+        groups: &[NodeId],
+        i: usize,
+        on_previous: &str,
+        on_next: String,
+    ) -> Result<AtomId> {
+        let next_group = groups[i];
+        let next_frag = self.mol.group_frag(next_group)?;
+        let atoms = self.mol.frag(next_frag).atoms.clone();
+        self.mol.relabel_numeric_locants(&atoms, &"'".repeat(i));
+        let on_next = if on_next.ends_with('\'') {
+            on_next
+        } else {
+            format!("{on_next}'")
+        };
+        let next_atom = self.mol.require_locant(next_frag, &on_next)?;
+        let mut replaced = None;
+        for &group in &groups[..i] {
+            let frag = self.mol.group_frag(group)?;
+            replaced = self.mol.atom_by_locant(frag, on_previous);
+            if replaced.is_some() {
+                break;
+            }
+        }
+        let replaced = replaced.ok_or_else(|| {
+            Error::new(format!(
+                "Could not find the atom with locant {on_previous} for use in \
+                 polycyclic spiro system"
+            ))
+        })?;
+        let (old, new) = (self.mol.element(replaced), self.mol.element(next_atom));
+        if old != new {
+            if old != CARBON && new == CARBON {
+                self.mol.atom_mut(next_atom).element = old;
+            } else if old != CARBON {
+                return Err(Error::new(
+                    "Disagreement between which element the spiro atom should be",
+                ));
+            }
+        }
+        if self.mol.atom(replaced).spare_valency {
+            self.mol.atom_mut(next_atom).spare_valency = true;
+        }
+        self.mol.replace_with_existing_atom(replaced, next_atom)?;
+        Ok(replaced)
+    }
+    /// Merges the rings into the last one and tidies the tree.
+    fn finish_spiro(
+        &mut self,
+        descriptor: NodeId,
+        groups: &[NodeId],
+        spiro_atoms: usize,
+        [open, close]: [NodeId; 2],
+    ) -> Result<()> {
+        let count = groups.len();
         let tree = &self.mol.tree;
-        if spiro_atoms.len() > 1
+        if spiro_atoms > 1
             && let Some(multiplier) = tree.previous_sibling(descriptor)
             && tree.name(multiplier) == "multiplier"
-            && tree.attr(multiplier, "value").and_then(|v| v.parse().ok())
-                == Some(spiro_atoms.len())
+            && tree.attr(multiplier, "value").and_then(|v| v.parse().ok()) == Some(spiro_atoms)
         {
             self.mol.tree.detach(multiplier);
         }

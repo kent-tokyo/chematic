@@ -131,28 +131,7 @@ impl BuildState {
             return Ok(());
         }
 
-        let parent = tree.parent(sub).ok_or_else(missing)?;
-        let one_word = tree.name(parent) == "word" && tree.children(parent).len() == 1;
-        if self.word_rule == "multiEster" && !added_hydrogen {
-            // 1-benzyl 4-butyl terephthalate
-            if one_word
-                && tree.attr(parent, "type") == Some("substituent")
-                && values.len() == 1
-                && !ortho
-            {
-                return Ok(());
-            }
-        } else if self.word_rule == "ester"
-            && !added_hydrogen
-            && !ortho
-            && tree.name(sub) == "root"
-            && one_word
-            && tree.attr(parent, "type") == Some("full")
-            && locants.len() == 1
-            && tree
-                .parent(parent)
-                .is_some_and(|r| tree.children_named(r, "word").len() > 2)
-        {
+        if self.locant_left_to_word_rule(sub, &locants, &values, added_hydrogen, ortho)? {
             return Ok(());
         }
         let frag = self.mol.group_frag(group)?;
@@ -192,6 +171,45 @@ impl BuildState {
         if is_element_or_amino_acid_locant(value) {
             return Ok(());
         }
+        self.locant_onto_suffix(group, last, value)
+    }
+    /// In esters some locants describe the arrangement of the words.
+    fn locant_left_to_word_rule(
+        &self,
+        sub: NodeId,
+        locants: &[NodeId],
+        values: &[String],
+        added_hydrogen: bool,
+        ortho: bool,
+    ) -> Result<bool> {
+        let tree = &self.mol.tree;
+        let parent = tree.parent(sub).ok_or_else(missing)?;
+        let one_word = tree.name(parent) == "word" && tree.children(parent).len() == 1;
+        if self.word_rule == "multiEster" && !added_hydrogen {
+            // 1-benzyl 4-butyl terephthalate
+            if one_word
+                && tree.attr(parent, "type") == Some("substituent")
+                && values.len() == 1
+                && !ortho
+            {
+                return Ok(true);
+            }
+        } else if self.word_rule == "ester"
+            && !added_hydrogen
+            && !ortho
+            && tree.name(sub) == "root"
+            && one_word
+            && tree.attr(parent, "type") == Some("full")
+            && locants.len() == 1
+            && tree
+                .parent(parent)
+                .is_some_and(|r| tree.children_named(r, "word").len() > 2)
+        {
+            return Ok(true);
+        }
+        Ok(false)
+    }
+    fn locant_onto_suffix(&mut self, group: NodeId, last: NodeId, value: &str) -> Result<()> {
         let suffixes = self
             .mol
             .suffix_frags
