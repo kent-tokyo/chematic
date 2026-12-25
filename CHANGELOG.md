@@ -51,6 +51,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Faster 3D embedding and MMFF94 minimization with identical coordinates:
+  `compact_conformer_ensemble` and `generate_3d_etkdg` run about 26% fewer
+  instructions, ETKDG embedding about 21% fewer and the all-in-one v4 embed
+  about 11% fewer, on the measured drug-like set.
 - ETKDG embedding, the RDKit-compatible canonical tautomer and tautomer
   enumeration, `descriptors()` and `rdkit_descriptors` are faster. Outputs are
   unchanged.

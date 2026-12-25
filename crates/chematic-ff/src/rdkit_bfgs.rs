@@ -409,7 +409,8 @@ fn update_inverse_hessian_and_direction(
 }
 
 /// Rows per block in [`symmetric_upper_times_vector_with`].
-const MATVEC_BLOCK: usize = 8;
+#[doc(hidden)]
+pub const MATVEC_BLOCK: usize = 8;
 
 #[inline(always)]
 fn fma_order<const NEG: bool>(acc: f64, a: f64, x: f64) -> f64 {
@@ -418,6 +419,50 @@ fn fma_order<const NEG: bool>(acc: f64, a: f64, x: f64) -> f64 {
     } else {
         fmadd(a, x, acc)
     }
+}
+
+/// The columns after a block of [`symmetric_upper_times_vector_with`]: add the
+/// block's column terms (`rows[r][k] * xs[r]`, `r` ascending) to `tail_out[k]`,
+/// and extend each row sum in `acc` over `tail_v`.
+///
+/// The two results are independent, so each has its own loop over the columns,
+/// written so that it compiles to 128-bit vector arithmetic: the first handles
+/// neighbouring outputs together, the second neighbouring row sums.
+#[doc(hidden)]
+pub fn block_tail<const NEG: bool>(
+    rows: [&[f64]; MATVEC_BLOCK],
+    xs: &[f64; MATVEC_BLOCK],
+    tail_v: &[f64],
+    tail_out: &mut [f64],
+    acc: &mut [f64; MATVEC_BLOCK],
+) {
+    let n = tail_v.len();
+    let tail_out = &mut tail_out[..n];
+    let [r0, r1, r2, r3, r4, r5, r6, r7] = rows;
+    // Equal lengths let the compiler drop the bounds checks below.
+    let (r0, r1, r2, r3) = (&r0[..n], &r1[..n], &r2[..n], &r3[..n]);
+    let (r4, r5, r6, r7) = (&r4[..n], &r5[..n], &r6[..n], &r7[..n]);
+    for k in 0..n {
+        let mut o = tail_out[k];
+        o = fma_order::<NEG>(o, r0[k], xs[0]);
+        o = fma_order::<NEG>(o, r1[k], xs[1]);
+        o = fma_order::<NEG>(o, r2[k], xs[2]);
+        o = fma_order::<NEG>(o, r3[k], xs[3]);
+        o = fma_order::<NEG>(o, r4[k], xs[4]);
+        o = fma_order::<NEG>(o, r5[k], xs[5]);
+        o = fma_order::<NEG>(o, r6[k], xs[6]);
+        o = fma_order::<NEG>(o, r7[k], xs[7]);
+        tail_out[k] = o;
+    }
+    // A local copy: the sums stay in registers.
+    let mut sums = *acc;
+    for k in 0..n {
+        let column = [r0[k], r1[k], r2[k], r3[k], r4[k], r5[k], r6[k], r7[k]];
+        for (sum, h) in sums.iter_mut().zip(column) {
+            *sum = fma_order::<NEG>(*sum, h, tail_v[k]);
+        }
+    }
+    *acc = sums;
 }
 
 /// `out = M v` (or `out = -M v` with `NEG`, accumulated as
@@ -458,35 +503,23 @@ fn symmetric_upper_times_vector_with<const NEG: bool>(
         // its in-block terms, then adds its column terms to the block's later
         // rows before those rows start their own sums.
         let mut acc = [0.0f64; MATVEC_BLOCK];
-        for (r, row_sum) in acc.iter_mut().enumerate().take(b) {
-            let j = j0 + r;
-            let row = &m[j * dim..(j + 1) * dim];
-            let mut s = out[j];
-            for k in j..end {
-                s = fma_order::<NEG>(s, row[k], v[k]);
+        let (block_v, block_out) = (&v[j0..end], &mut out[j0..end]);
+        for r in 0..b {
+            let start = (j0 + r) * dim + j0;
+            let row = &m[start..start + b];
+            let mut s = block_out[r];
+            for (h, x) in row[r..].iter().zip(&block_v[r..]) {
+                s = fma_order::<NEG>(s, *h, *x);
             }
-            *row_sum = s;
-            let xj = v[j];
-            for k in j + 1..end {
-                out[k] = fma_order::<NEG>(out[k], row[k], xj);
+            acc[r] = s;
+            for (o, h) in block_out[r + 1..].iter_mut().zip(&row[r + 1..]) {
+                *o = fma_order::<NEG>(*o, *h, block_v[r]);
             }
         }
         if b == MATVEC_BLOCK {
-            let rows: [&[f64]; MATVEC_BLOCK] =
-                std::array::from_fn(|r| &m[(j0 + r) * dim + end..(j0 + r + 1) * dim]);
-            let xs: [f64; MATVEC_BLOCK] = std::array::from_fn(|r| v[j0 + r]);
-            let tail_v = &v[end..];
-            let tail_out = &mut out[end..];
-            for k in 0..tail_v.len() {
-                let x = tail_v[k];
-                let mut o = tail_out[k];
-                for r in 0..MATVEC_BLOCK {
-                    let h = rows[r][k];
-                    acc[r] = fma_order::<NEG>(acc[r], h, x);
-                    o = fma_order::<NEG>(o, h, xs[r]);
-                }
-                tail_out[k] = o;
-            }
+            let rows = std::array::from_fn(|r| &m[(j0 + r) * dim + end..(j0 + r + 1) * dim]);
+            let xs = std::array::from_fn(|r| v[j0 + r]);
+            block_tail::<NEG>(rows, &xs, &v[end..], &mut out[end..], &mut acc);
         }
         out[j0..end].copy_from_slice(&acc[..b]);
         j0 = end;
