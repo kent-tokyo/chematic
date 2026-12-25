@@ -71,7 +71,7 @@
       "decisions": 27,
       "lines": 177
     },
-    "crates/chematic-smiles/src/rdkit/canon.rs::canonicalize_double_bond#1": {
+    "crates/chematic-smiles/src/rdkit/canon/directions.rs::canonicalize_double_bond#1": {
       "decisions": 43,
       "lines": 205
     },
