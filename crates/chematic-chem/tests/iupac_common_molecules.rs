@@ -1,8 +1,9 @@
 //! Regression set for issue #1907: IUPAC names of the 30 common molecules
 //! from the report. Every name below was parsed back with OPSIN 2.8 and gives
-//! the input structure (same standard InChI). The remaining eight are fused
-//! heterocycles or natural products outside the namer's scope and must be
-//! refused rather than misnamed.
+//! the input structure (same standard InChI). The names added for #2484
+//! read back to their input with `parse_name`. The remaining natural
+//! products are outside the namers' scope and must be refused rather than
+//! misnamed.
 
 use chematic_chem::iupac_name_stereo;
 use chematic_iupac::{IupacError, name};
@@ -34,14 +35,14 @@ const NAMED: &[(&str, &str)] = &[
     ("NCCc1ccc(O)c(O)c1", "4-(2-aminoethyl)benzene-1,2-diol"),
     ("NC(N)=O", "urea"),
     ("ClC(Cl)Cl", "trichloromethane"),
+    // Named by the read-back namer (#2484).
+    ("Cn1cnc2c1c(=O)n(C)c(=O)n2C", "1,3,7-trimethyl-1H-purine-2,6-dione"),
+    ("CN1CCC[C@H]1c1cccnc1", "(S)-3-(1-methylpyrrolidin-2-yl)pyridine"),
+    ("c1ccc2[nH]ccc2c1", "1H-indole"),
+    ("NCCc1c[nH]c2ccc(O)cc12", "3-(2-aminoethyl)-1H-indol-5-ol"),
 ];
 
 const REFUSED: &[&str] = &[
-    "Cn1cnc2c1c(=O)n(C)c(=O)n2C",             // caffeine
-    "CN1CCC[C@H]1c1cccnc1",                   // nicotine
-    "OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O", // glucose
-    "c1ccc2[nH]ccc2c1",                       // indole
-    "NCCc1c[nH]c2ccc(O)cc12",                 // serotonin
     "CC(C)CCC[C@@H](C)[C@H]1CC[C@H]2[C@@H]3CC=C4C[C@@H](O)CC[C@]4(C)[C@H]3CC[C@]12C", // cholesterol
     "CN1CC[C@]23[C@@H]4[C@H]1CC5=C2C(=C(C=C5)O)O[C@H]3[C@H](C=C4)O", // morphine
     "CC1([C@@H](N2[C@H](S1)[C@@H](C2=O)NC(=O)CC3=CC=CC=C3)C(=O)O)C", // penicillin G

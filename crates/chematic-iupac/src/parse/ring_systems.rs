@@ -15,16 +15,16 @@ const O: u8 = 8;
 const S: u8 = 16;
 
 #[derive(Debug, PartialEq, Eq)]
-pub(super) struct RingSystem {
+pub(crate) struct RingSystem {
     /// The name without a final `e`.
-    pub(super) stem: &'static str,
+    pub(crate) stem: &'static str,
     /// Whether the full name ends in `e` (`pyridine`, but `furan`).
-    pub(super) e: bool,
-    pub(super) elements: &'static [u8],
+    pub(crate) e: bool,
+    pub(crate) elements: &'static [u8],
     /// How many leading atoms have a locant.
-    pub(super) numbered: usize,
+    pub(crate) numbered: usize,
     bonds: &'static [(u8, u8)],
-    pub(super) saturated: bool,
+    pub(crate) saturated: bool,
     /// Locant that takes the hydrogen when a name leaves it unsaid.
     default_h: Option<usize>,
 }
@@ -90,7 +90,7 @@ const PURINE: &[(u8, u8)] = &[
 ];
 
 /// Longer stems come before their own beginnings.
-pub(super) const SYSTEMS: &[RingSystem] = &[
+pub(crate) const SYSTEMS: &[RingSystem] = &[
     system!(
         "thiomorpholin",
         true,
@@ -253,7 +253,7 @@ pub(super) const SYSTEMS: &[RingSystem] = &[
 ];
 
 /// The two triazoles, chosen by the locants before `triazole`.
-pub(super) const TRIAZOLES: &[(&[usize], RingSystem)] = &[
+pub(crate) const TRIAZOLES: &[(&[usize], RingSystem)] = &[
     (
         &[1, 2, 3],
         system!("triazol", true, &[N, N, N, C, C], 5, R5, false, None),
@@ -316,7 +316,7 @@ fn matching(open: &mut [bool], bonds: &[(usize, usize)]) -> Option<Vec<(usize, u
 }
 
 impl RingSystem {
-    pub(super) fn bonds(&self) -> impl Iterator<Item = (usize, usize)> + '_ {
+    pub(crate) fn bonds(&self) -> impl Iterator<Item = (usize, usize)> + '_ {
         self.bonds
             .iter()
             .map(|&(a, b)| (usize::from(a), usize::from(b)))

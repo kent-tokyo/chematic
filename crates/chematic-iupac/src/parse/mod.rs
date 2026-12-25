@@ -9,7 +9,7 @@ mod functional;
 mod grammar;
 mod graph;
 mod ring_names;
-mod ring_systems;
+pub(crate) mod ring_systems;
 mod words;
 
 use chematic_core::Molecule;

@@ -11,3 +11,5 @@ mod generated_sweep;
 mod parse_name;
 #[path = "public_api_stress.rs"]
 mod public_api_stress;
+#[path = "systematic_names.rs"]
+mod systematic_names;
