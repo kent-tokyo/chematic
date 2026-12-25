@@ -4,7 +4,9 @@
 //! as distributed in the RDKit FilterCatalog (pains_a/b/c.in).
 
 use rustc_hash::FxHashMap;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
+
+use chematic_core::derived_cache::DerivedSlot;
 
 use chematic_core::{
     Atom, AtomIdx, BondOrder, Element, Molecule, MoleculeBuilder, implicit_hcount,
@@ -130,6 +132,21 @@ fn checked_matches(
         .collect()
 }
 
+/// [`pains_matches_checked`], searched once per molecule: the filters and
+/// scores built on the alerts ask for them again.
+fn pains_outcomes(mol: &Molecule) -> Arc<Vec<(&'static str, MatchOutcome)>> {
+    mol.derived(DerivedSlot::PainsOutcomes, || {
+        checked_matches(mol, compiled_pains_patterns(), pains_set())
+    })
+}
+
+/// [`brenk_matches_checked`], searched once per molecule.
+fn brenk_outcomes(mol: &Molecule) -> Arc<Vec<(&'static str, MatchOutcome)>> {
+    mol.derived(DerivedSlot::BrenkOutcomes, || {
+        checked_matches(mol, compiled_brenk_patterns(), brenk_set())
+    })
+}
+
 /// [`checked_matches`] with an injectable visit budget, so tests can force
 /// `MatchOutcome::BudgetExhausted` on demand instead of relying on a real
 /// pathological molecule exhausting the production budget.
@@ -150,11 +167,11 @@ fn checked_matches_with_budget(
 /// `BudgetExhausted` count as "alert present" (fail-safe — an unresolved
 /// pattern is reported as if it matched, never silently as clean). Only
 /// `NotFound` is excluded.
-fn fold_conservative(checked: Vec<(&'static str, MatchOutcome)>) -> Vec<&'static str> {
+fn fold_conservative(checked: &[(&'static str, MatchOutcome)]) -> Vec<&'static str> {
     checked
-        .into_iter()
+        .iter()
         .filter(|(_, outcome)| *outcome != MatchOutcome::NotFound)
-        .map(|(name, _)| name)
+        .map(|(name, _)| *name)
         .collect()
 }
 
@@ -166,13 +183,13 @@ fn fold_conservative(checked: Vec<(&'static str, MatchOutcome)>) -> Vec<&'static
 /// with "couldn't tell" — [`pains_matches`] necessarily folds the two
 /// together into its plain `Vec<&str>` shape (documented there).
 pub fn pains_matches_checked(mol: &Molecule) -> Vec<(&'static str, MatchOutcome)> {
-    checked_matches(mol, compiled_pains_patterns(), pains_set())
+    pains_outcomes(mol).to_vec()
 }
 
 /// Returns `(name, MatchOutcome)` for every Brenk pattern — see
 /// [`pains_matches_checked`].
 pub fn brenk_matches_checked(mol: &Molecule) -> Vec<(&'static str, MatchOutcome)> {
-    checked_matches(mol, compiled_brenk_patterns(), brenk_set())
+    brenk_outcomes(mol).to_vec()
 }
 
 /// Returns the names of all PAINS patterns that match `mol`, or whose result
@@ -186,14 +203,14 @@ pub fn brenk_matches_checked(mol: &Molecule) -> Vec<(&'static str, MatchOutcome)
 /// The molecule is expanded to explicit H form before matching because the
 /// PAINS SMARTS patterns reference explicit hydrogen atoms (`[#1]`).
 pub fn pains_matches(mol: &Molecule) -> Vec<&'static str> {
-    fold_conservative(pains_matches_checked(mol))
+    fold_conservative(&pains_outcomes(mol))
 }
 
 /// Returns `true` only when every PAINS pattern was confirmed *not* to match.
 /// A VF2 visit-budget cutoff on any pattern counts as "does not pass" (see
 /// [`pains_matches`]).
 pub fn pains_passes(mol: &Molecule) -> bool {
-    pains_matches_checked(mol)
+    pains_outcomes(mol)
         .iter()
         .all(|(_, outcome)| *outcome == MatchOutcome::NotFound)
 }
@@ -209,12 +226,12 @@ pub fn pains_passes(mol: &Molecule) -> bool {
 /// Brenk et al. 2008 structural alerts for drug design (J. Med. Chem. 51, 5149–5171).
 /// These patterns identify problematic functional groups and structural features.
 pub fn brenk_matches(mol: &Molecule) -> Vec<&'static str> {
-    fold_conservative(brenk_matches_checked(mol))
+    fold_conservative(&brenk_outcomes(mol))
 }
 
 /// Returns `true` only when every Brenk pattern was confirmed *not* to match.
 pub fn brenk_passes(mol: &Molecule) -> bool {
-    brenk_matches_checked(mol)
+    brenk_outcomes(mol)
         .iter()
         .all(|(_, outcome)| *outcome == MatchOutcome::NotFound)
 }
@@ -224,11 +241,11 @@ pub fn brenk_passes(mol: &Molecule) -> bool {
 /// Equivalent to calling `pains_passes(mol)` and `pains_matches(mol)` separately,
 /// but avoids duplicating the expensive explicit-H conversion and 480-pattern scan.
 pub fn pains_passes_and_matches(mol: &Molecule) -> (bool, Vec<&'static str>) {
-    let checked = pains_matches_checked(mol);
+    let checked = pains_outcomes(mol);
     let passes = checked
         .iter()
         .all(|(_, outcome)| *outcome == MatchOutcome::NotFound);
-    (passes, fold_conservative(checked))
+    (passes, fold_conservative(&checked))
 }
 
 /// Returns `(passes, alert_names)` in a single explicit-H + SSSR + pattern pass.
@@ -236,11 +253,11 @@ pub fn pains_passes_and_matches(mol: &Molecule) -> (bool, Vec<&'static str>) {
 /// Equivalent to calling `brenk_passes(mol)` and `brenk_matches(mol)` separately,
 /// but avoids duplicating the expensive explicit-H conversion and ~300-pattern scan.
 pub fn brenk_passes_and_matches(mol: &Molecule) -> (bool, Vec<&'static str>) {
-    let checked = brenk_matches_checked(mol);
+    let checked = brenk_outcomes(mol);
     let passes = checked
         .iter()
         .all(|(_, outcome)| *outcome == MatchOutcome::NotFound);
-    (passes, fold_conservative(checked))
+    (passes, fold_conservative(&checked))
 }
 
 // ---------------------------------------------------------------------------

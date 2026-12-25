@@ -143,7 +143,7 @@ fn test_pains_di_tert_butylphenol_resolves_negative_within_budget() {
 
     // A proven negative must not be surfaced as a conservative alert.
     assert!(
-        !fold_conservative(checked.clone()).contains(&"tert_butyl_B(1)"),
+        !fold_conservative(&checked).contains(&"tert_butyl_B(1)"),
         "a proven NotFound must not be surfaced as a PAINS alert"
     );
 
@@ -174,7 +174,7 @@ fn checked_matches_zero_budget_is_deterministic_budget_exhausted() {
         checked.iter().all(|(_, o)| *o != MatchOutcome::Found),
         "a zero budget can never prove a positive"
     );
-    let flagged = fold_conservative(checked.clone());
+    let flagged = fold_conservative(&checked);
     for name in expected {
         assert!(
             checked.contains(&(name, MatchOutcome::BudgetExhausted)),
@@ -254,4 +254,22 @@ fn pains_screen_resolves_a_pattern_the_search_could_not() {
     let diester = mol("COC(=O)C(C)(C)CCCOc1cc(OCCCC(C)(C)C(=O)OC)c(C(C)(C)C)cc1C(C)(C)C");
     let checked = pains_matches_checked(&diester);
     assert!(checked.contains(&("tert_butyl_A(2)", MatchOutcome::NotFound)));
+}
+
+#[test]
+fn edits_invalidate_the_memoized_alert_outcomes() {
+    let mut molecule = mol("O=C1C=CC(=O)C=C1");
+    let before = (pains_matches_checked(&molecule), brenk_matches(&molecule));
+    assert_eq!(pains_matches_checked(&molecule), before.0);
+    assert!(!before.1.is_empty());
+    for atom in [0, 4] {
+        molecule.set_element(chematic_core::AtomIdx(atom), chematic_core::Element::C);
+    }
+    let edited = molecule.clone();
+    assert_eq!(brenk_matches(&molecule), brenk_matches(&edited));
+    assert_eq!(
+        pains_matches_checked(&molecule),
+        pains_matches_checked(&edited)
+    );
+    assert_ne!(brenk_matches(&molecule), before.1);
 }

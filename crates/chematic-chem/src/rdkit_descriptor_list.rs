@@ -351,8 +351,9 @@ fn compute(input: &Molecule, model: &Molecule, mol: &Molecule) -> Values {
         view
     });
     let fragment_source = fragment_view.as_ref().unwrap_or(mol);
-    for (i, (name, _)) in fragments::FRAGMENTS.iter().enumerate() {
-        v.insert(name, count(fragments::fragment_count(fragment_source, i)));
+    let counts = fragments::fragment_counts(fragment_source);
+    for ((name, _), n) in fragments::FRAGMENTS.iter().zip(counts) {
+        v.insert(name, count(n));
     }
     v
 }

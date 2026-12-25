@@ -16,7 +16,7 @@ use super::kekulize::{CANT_KEKULIZE, kekulize_full};
 use super::mol::{Atom, Bond, BondStereo, BondType, ChiralTag, Mol};
 use super::rank::rank_mol_atoms;
 use super::sanitize::{adjust_hs, set_conjugation, set_hybridization};
-use super::smarts_match::{self, Query};
+use super::smarts_match::{self, Query, QuerySet, SignatureBits};
 use super::stereo::{is_atom_bridgehead, legacy_stereo_perception};
 use super::{RdkitSmilesError, RdkitSmilesParams, aromaticity, write};
 
@@ -189,18 +189,18 @@ const TRANSFORMS: [(&str, &str, &str, &str); 37] = [
 
 /// `TautomerTransform`.
 struct Transform {
-    query: Query,
     bond_types: Vec<BondType>,
     charges: Vec<i32>,
 }
 
-fn transforms() -> &'static [Transform] {
-    static T: OnceLock<Vec<Transform>> = OnceLock::new();
+/// The transforms and, at the same indices, their SMARTS.
+fn transforms() -> &'static (Vec<Transform>, QuerySet) {
+    static T: OnceLock<(Vec<Transform>, QuerySet)> = OnceLock::new();
     T.get_or_init(|| {
-        TRANSFORMS
+        let queries = QuerySet::new(TRANSFORMS.iter().map(|t| smarts_match::parse(t.1)));
+        let transforms = TRANSFORMS
             .iter()
-            .map(|&(_, smarts, bonds, charges)| Transform {
-                query: smarts_match::parse(smarts),
+            .map(|&(_, _, bonds, charges)| Transform {
                 // `stringToBondType`
                 bond_types: bonds
                     .chars()
@@ -223,7 +223,8 @@ fn transforms() -> &'static [Transform] {
                     })
                     .collect(),
             })
-            .collect()
+            .collect();
+        (transforms, queries)
     })
 }
 
@@ -243,14 +244,18 @@ const SCORE_TERMS: [(&str, i32); 12] = [
     ("[#6]=[N+]([O-])[OH]", -4),
 ];
 
-fn score_terms() -> &'static [(Query, i32)] {
-    static T: OnceLock<Vec<(Query, i32)>> = OnceLock::new();
-    T.get_or_init(|| {
-        SCORE_TERMS
-            .iter()
-            .map(|&(s, v)| (smarts_match::parse(s), v))
-            .collect()
-    })
+/// The SMARTS of [`SCORE_TERMS`].
+fn score_terms() -> &'static QuerySet {
+    static T: OnceLock<QuerySet> = OnceLock::new();
+    T.get_or_init(|| QuerySet::new(SCORE_TERMS.iter().map(|t| smarts_match::parse(t.0))))
+}
+
+/// The score of the given [`SCORE_TERMS`] in `mol`.
+fn score_terms_in(mol: &Mol, known: &mut SignatureBits, terms: impl Iterator<Item = usize>) -> i32 {
+    let matcher = score_terms().on(mol, known);
+    terms
+        .map(|i| matcher.substruct_match(i).len() as i32 * SCORE_TERMS[i].1)
+        .sum()
 }
 
 /// RDKit 2026.09 `SubstructTerm` pre-screen of each default term, in
@@ -303,12 +308,8 @@ fn relevant_score_terms(mol: &Mol) -> Vec<usize> {
 }
 
 /// `makeOptimizedScorer(input)` applied to `mol`.
-fn score_tautomer_filtered(mol: &Mol, terms: &[usize]) -> i32 {
-    let all = score_terms();
-    let substructs: i32 = terms
-        .iter()
-        .map(|&i| smarts_match::substruct_match(&all[i].0, mol).len() as i32 * all[i].1)
-        .sum();
+fn score_tautomer_filtered(mol: &Mol, known: &mut SignatureBits, terms: &[usize]) -> i32 {
+    let substructs = score_terms_in(mol, known, terms.iter().copied());
     score_rings(mol) + substructs + score_hetero_hs(mol)
 }
 
@@ -357,10 +358,7 @@ pub(crate) fn score_rings(mol: &Mol) -> i32 {
 
 /// `TautomerScoringFunctions::scoreSubstructs` with the default terms.
 pub(crate) fn score_substructs(mol: &Mol) -> i32 {
-    score_terms()
-        .iter()
-        .map(|(q, v)| smarts_match::substruct_match(q, mol).len() as i32 * v)
-        .sum()
+    score_terms_in(mol, &mut SignatureBits::new(), 0..SCORE_TERMS.len())
 }
 
 /// `TautomerScoringFunctions::scoreHeteroHs`.
@@ -599,7 +597,7 @@ struct Seen {
 fn apply_match(
     mol: &Mol,
     kmol: &Mol,
-    transform: &Transform,
+    (transform, query): (&Transform, &Query),
     m: &[usize],
     res: &mut EnumerateResult,
     seen: &mut Seen,
@@ -616,8 +614,8 @@ fn apply_match(
     product.atoms[last].num_explicit_hs = last_hs + 1;
     product.atoms[first].no_implicit = true;
     product.atoms[last].no_implicit = true;
-    for (bi, qb) in (0..transform.query.num_bonds()).enumerate() {
-        let (qa, qz) = transform.query.bond_atoms(qb);
+    for (bi, qb) in (0..query.num_bonds()).enumerate() {
+        let (qa, qz) = query.bond_atoms(qb);
         let b = product
             .bond_between(m[qa], m[qz])
             .expect("required bond not found");
@@ -740,7 +738,7 @@ pub(crate) fn enumerate_with_callback(
     settings: &Settings,
     mut callback: Option<&mut Callback<'_>>,
 ) -> Result<EnumerateResult, RdkitSmilesError> {
-    let transforms = transforms();
+    let (transforms, queries) = transforms();
     let smi = smiles(mol, false)?;
     let mut taut = mol.clone();
     if (0..taut.atoms.len()).any(|a| taut.needs_update_property_cache(a)) {
@@ -776,16 +774,18 @@ pub(crate) fn enumerate_with_callback(
     let mut completed = false;
     let mut bail_out = false;
     let mut n_transforms = 0usize;
+    let mut known = SignatureBits::new();
     while !completed && !bail_out {
         let mut cursor = res.tautomers.keys().next().cloned();
         while let Some(key) = cursor {
             if !res.tautomers[&key].done {
                 let kmol = res.tautomers[&key].kekulized.clone();
-                for transform in transforms {
+                let matcher = queries.on(&kmol, &mut known);
+                for (i, transform) in transforms.iter().enumerate() {
                     if bail_out {
                         break;
                     }
-                    let matches = smarts_match::substruct_match(&transform.query, &kmol);
+                    let matches = matcher.substruct_match(i);
                     if matches.is_empty() {
                         continue;
                     }
@@ -804,6 +804,7 @@ pub(crate) fn enumerate_with_callback(
                         if bail_out {
                             break;
                         }
+                        let transform = (transform, queries.query(i));
                         apply_match(mol, &kmol, transform, m, &mut res, &mut seen, settings)?;
                     }
                 }
@@ -864,10 +865,11 @@ pub(crate) fn canonicalize(mol: &Mol) -> Result<(Mol, i32), RdkitSmilesError> {
     // RDKit 2026.09: scored with the terms the input can match, ties broken
     // by retained stereo, then by SMILES (`pickCanonical`).
     let terms = relevant_score_terms(mol);
+    let mut known = SignatureBits::new();
     let mut best: Option<(&String, &Tautomer, i32, usize)> = None;
     if res.tautomers.len() == 1 {
         let (k, t) = res.tautomers.iter().next().expect("one tautomer");
-        best = Some((k, t, score_tautomer_filtered(&t.mol, &terms), 0));
+        best = Some((k, t, score_tautomer_filtered(&t.mol, &mut known, &terms), 0));
     } else {
         let bridgehead_bonds = small_bridgehead_bonds(mol, &res.modified_bonds);
         for (k, t) in &res.tautomers {
@@ -877,7 +879,7 @@ pub(crate) fn canonicalize(mol: &Mol) -> Result<(Mol, i32), RdkitSmilesError> {
             {
                 continue;
             }
-            let score = score_tautomer_filtered(&t.mol, &terms);
+            let score = score_tautomer_filtered(&t.mol, &mut known, &terms);
             let stereo = count_specified_stereo(&t.mol);
             let better = best.is_none_or(|(bk, _, bs, bst)| {
                 score > bs || (score == bs && (stereo > bst || (stereo == bst && k < bk)))
@@ -891,4 +893,48 @@ pub(crate) fn canonicalize(mol: &Mol) -> Result<(Mol, i32), RdkitSmilesError> {
     let mut out = t.mol.clone();
     legacy_stereo_perception(&mut out, true, false);
     Ok((out, score))
+}
+
+#[cfg(test)]
+mod shared_matcher_tests {
+    use super::*;
+
+    /// The shared matcher answers as a search of each query on its own,
+    /// with one `SignatureBits` kept across molecules.
+    #[test]
+    fn shared_matcher_equals_one_search_per_query() {
+        let (transforms, queries) = transforms();
+        let mut known = SignatureBits::new();
+        let mut known_terms = SignatureBits::new();
+        for smiles in [
+            "CC(=O)CC(C)=O",
+            "Oc1ccccn1",
+            "O=c1cc[nH]c(=O)[nH]1",
+            "CC(=N)Nc1ccccc1",
+            "C[N+](=O)[O-]",
+            "OP(O)C=C=O",
+            "N#CO.[C-]#[NH+]",
+            "O=C1C=CC(=C/C1=C/c1ccc(O)cc1)[2H]",
+        ] {
+            let mol = super::super::rdkit_mol_sanitized(&crate::parse(smiles).unwrap()).unwrap();
+            let matcher = queries.on(&mol, &mut known);
+            for i in 0..transforms.len() {
+                let alone = smarts_match::parse(TRANSFORMS[i].1);
+                assert_eq!(
+                    matcher.substruct_match(i),
+                    smarts_match::substruct_match(&alone, &mol),
+                    "{smiles} {}",
+                    TRANSFORMS[i].1
+                );
+            }
+            let terms = score_terms().on(&mol, &mut known_terms);
+            for (i, (smarts, _)) in SCORE_TERMS.iter().enumerate() {
+                assert_eq!(
+                    terms.substruct_match(i),
+                    smarts_match::substruct_match(&smarts_match::parse(smarts), &mol),
+                    "{smiles} {smarts}"
+                );
+            }
+        }
+    }
 }

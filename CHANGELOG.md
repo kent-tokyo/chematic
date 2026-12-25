@@ -42,6 +42,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- ETKDG embedding, the RDKit-compatible canonical tautomer and tautomer
+  enumeration, `descriptors()` and `rdkit_descriptors` are faster. Outputs are
+  unchanged.
+
 - `descriptors`, `bulk.descriptors`, `rdkit_descriptors`, `logd_profile`,
   `iupac_name`, `rdkit_mhfp`, `run_reactants` and `retro_disconnect` are
   faster. Outputs are unchanged.

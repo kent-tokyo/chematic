@@ -4,95 +4,23 @@
 //! planarity check (`construct3DImproperForceField`).
 
 mod k_checks;
+mod torsion_table;
 pub(super) use k_checks::basic_knowledge_accepted;
+use torsion_table::{AtomRows, params};
 
 pub(super) use crate::vector3::{cross_rdkit as cross, dot_rdkit as dot, sub};
 use chematic_ff::rdkit_fp::fmadd;
-use std::sync::OnceLock;
 
-use chematic_smarts::QueryMolecule;
 use chematic_smiles::RdkitMolView;
 
 use super::bounds::{BondsAndAngles, ForcedTorsion};
 use super::dg::BoundsMatrix;
-use super::substruct::{Target, substruct_match};
-use super::torsion_prefs::{
-    TORSION_PREFERENCES_MACROCYCLES, TORSION_PREFERENCES_SMALL_RINGS, TORSION_PREFERENCES_V1,
-    TORSION_PREFERENCES_V2,
-};
+use super::substruct::{Target, substruct_match_with};
 
 const MIN_MACROCYCLE_SIZE: usize = 9;
 const KNOWN_DIST_TOL: f64 = 0.01;
 const KNOWN_DIST_FORCE_CONSTANT: f64 = 100.0;
 const ERROR_TOL: f64 = 0.00001;
-
-/// One parsed line of a torsion table (`ExpTorsionAngle`).
-pub(crate) struct ExpTorsionAngle {
-    pub smarts: String,
-    pub pattern: QueryMolecule,
-    /// query atom indices of map numbers 1..4
-    pub idx: [usize; 4],
-    pub signs: [i32; 6],
-    pub v: [f64; 6],
-}
-
-fn parse_table(data: &str) -> Vec<ExpTorsionAngle> {
-    let mut out = Vec::new();
-    for line in data.split('\n') {
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        let mut tok = line.split(' ').filter(|t| !t.is_empty());
-        let smarts = tok.next().expect("smarts").to_string();
-        let mut signs = [0i32; 6];
-        let mut v = [0f64; 6];
-        for i in 0..6 {
-            signs[i] = tok.next().expect("sign").parse().expect("int");
-            v[i] = tok.next().expect("V").parse().expect("double");
-        }
-        let pattern = chematic_smarts::parse_smarts(&smarts)
-            .unwrap_or_else(|e| panic!("torsion SMARTS {smarts}: {e:?}"));
-        let mut idx = [0usize; 4];
-        for (i, a) in pattern.atoms.iter().enumerate() {
-            if let Some(n) = a.atom_map
-                && (1..5).contains(&n)
-            {
-                idx[usize::from(n) - 1] = i;
-            }
-        }
-        out.push(ExpTorsionAngle {
-            smarts,
-            pattern,
-            idx,
-            signs,
-            v,
-        });
-    }
-    out
-}
-
-/// `ExpTorsionAngleCollection::getParams(version, smallRings, macrocycles)`.
-fn params(version: u32, small_rings: bool, macrocycles: bool) -> &'static [ExpTorsionAngle] {
-    static CACHE: OnceLock<[OnceLock<Vec<ExpTorsionAngle>>; 8]> = OnceLock::new();
-    let cache = CACHE.get_or_init(Default::default);
-    let key = (if version == 1 { 0 } else { 4 })
-        + usize::from(small_rings) * 2
-        + usize::from(macrocycles);
-    cache[key].get_or_init(|| {
-        let mut s = String::from(if version == 1 {
-            TORSION_PREFERENCES_V1
-        } else {
-            TORSION_PREFERENCES_V2
-        });
-        if small_rings {
-            s.push_str(TORSION_PREFERENCES_SMALL_RINGS);
-        }
-        if macrocycles {
-            s.push_str(TORSION_PREFERENCES_MACROCYCLES);
-        }
-        parse_table(&s)
-    })
-}
 
 /// `CrystalFFDetails` (the parts used without coordMap / CPCI).
 #[derive(Clone, Debug, Default)]
@@ -200,8 +128,25 @@ fn add_experimental_torsions(
     constrained: &[bool],
 ) {
     let target = Target::new(view);
-    for parameter in params(version, use_small_ring_torsions, use_macrocycle_torsions) {
-        for matched in substruct_match(&target, &parameter.pattern) {
+    let table = params(version, use_small_ring_torsions, use_macrocycle_torsions);
+    let rows = AtomRows::new(&target, table);
+    // Bonds that can still get a term: a match on any other changes nothing.
+    let mut open: Vec<_> = (0..view.num_bonds())
+        .filter(|&b| !done_bonds[b] && !excluded[b] && ring_counts[b] <= 3)
+        .map(|b| (b, view.bonds[b].begin, view.bonds[b].end))
+        .filter(|&(_, a, b)| view.degree(a) > 1 && view.degree(b) > 1)
+        .collect();
+    for parameter in &table.angles {
+        if open.is_empty() {
+            break;
+        }
+        if !rows.may_match(parameter, &open) {
+            continue;
+        }
+        let matches = substruct_match_with(&target, &parameter.pattern, &parameter.adj, |q, a| {
+            rows.row(parameter.atom_ids[q])[a]
+        });
+        for matched in matches {
             let atoms = parameter.idx.map(|index| matched[index]);
             let central = view
                 .bond_between(atoms[1], atoms[2])
@@ -218,6 +163,7 @@ fn add_experimental_torsions(
                     .push((parameter.signs, parameter.v));
             }
         }
+        open.retain(|&(bond, _, _)| !done_bonds[bond]);
         let _ = &parameter.smarts;
     }
 }

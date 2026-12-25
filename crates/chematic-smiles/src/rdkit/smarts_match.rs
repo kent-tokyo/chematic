@@ -567,6 +567,33 @@ fn bond_matches(q: &BondQuery, mol: &Mol, b: usize) -> bool {
     }
 }
 
+/// The query's atoms and bonds as a graph for [`substruct_matches`].
+fn topology(q: &Query) -> Mol {
+    let mut topo = Mol::default();
+    for _ in &q.atoms {
+        topo.add_atom(Atom::new(0));
+    }
+    for &(i, j, _) in &q.bonds {
+        topo.add_bond(Bond::new(i, j, BondType::Single));
+    }
+    topo
+}
+
+/// The matches of `q`, whose [`topology`] is `topo`, given its atom test.
+fn search(
+    q: &Query,
+    topo: &Mol,
+    mol: &Mol,
+    vc: &impl Fn(usize, usize) -> bool,
+    max_matches: usize,
+) -> Vec<Vec<usize>> {
+    let ec = |qb: usize, mb: usize| bond_matches(&q.bonds[qb].2, mol, mb);
+    substruct_matches(mol, topo, vc, &ec, max_matches)
+        .into_iter()
+        .map(|m| m.into_iter().map(|(_, x)| x).collect())
+        .collect()
+}
+
 /// Every match (query atom order) in RDKit's enumeration order, without
 /// uniquification.
 fn all_matches(q: &Query, mol: &Mol, max_matches: usize) -> Vec<Vec<usize>> {
@@ -582,18 +609,184 @@ fn all_matches(q: &Query, mol: &Mol, max_matches: usize) -> Vec<Vec<usize>> {
     {
         return Vec::new();
     }
-    let mut topo = Mol::default();
-    for _ in &q.atoms {
-        topo.add_atom(Atom::new(0));
+    search(q, &topology(q), mol, &vc, max_matches)
+}
+
+/// What the atom queries without recursion read of an atom: atomic number,
+/// aromaticity and every [`IntProp`].
+type AtomSignature = [i32; 13];
+
+fn atom_signature(mol: &Mol, a: usize) -> AtomSignature {
+    let p = |prop| int_prop(prop, mol, a);
+    [
+        mol.atoms[a].anum as i32,
+        i32::from(mol.atoms[a].aromatic),
+        p(IntProp::HCount),
+        p(IntProp::Degree),
+        p(IntProp::TotalDegree),
+        p(IntProp::TotalValence),
+        p(IntProp::NumRings),
+        p(IntProp::MinRingSize),
+        p(IntProp::HeteroNbrs),
+        p(IntProp::AliphaticHeteroNbrs),
+        p(IntProp::RingBondCount),
+        p(IntProp::Charge),
+        p(IntProp::Isotope),
+    ]
+}
+
+/// The local atom queries (bits, see [`AtomTest::Local`]) that atoms with a
+/// signature match. Valid for every molecule matched with one [`QuerySet`].
+pub(crate) type SignatureBits = std::collections::HashMap<AtomSignature, u128>;
+
+/// Where a [`SetMatcher`] finds the answer to an atom query.
+#[derive(Clone, Copy)]
+enum AtomTest {
+    /// A bit of the atom's [`SignatureBits`].
+    Local(usize),
+    /// An index into [`QuerySet::recursive`].
+    Recursive(usize),
+}
+
+/// Queries matched together against each molecule. They share most of their
+/// atom queries, so each distinct one is tested once per kind of atom.
+pub(crate) struct QuerySet {
+    queries: Vec<SetQuery>,
+    /// The distinct atom queries without recursion, at most 128.
+    local: Vec<AtomQuery>,
+    /// The distinct atom queries with recursion, each as a one-atom query.
+    recursive: Vec<Query>,
+}
+
+struct SetQuery {
+    query: Query,
+    /// [`topology`] of `query`.
+    topo: Mol,
+    /// Per query atom.
+    tests: Vec<AtomTest>,
+    /// The bits of the local tests.
+    needed: u128,
+}
+
+fn has_recursion(q: &AtomQuery) -> bool {
+    match q {
+        AtomQuery::Recursive(_) => true,
+        AtomQuery::And(v) | AtomQuery::Or(v) => v.iter().any(has_recursion),
+        AtomQuery::Not(x) => has_recursion(x),
+        _ => false,
     }
-    for &(i, j, _) in &q.bonds {
-        topo.add_bond(Bond::new(i, j, BondType::Single));
+}
+
+impl QuerySet {
+    pub(crate) fn new(queries: impl IntoIterator<Item = Query>) -> Self {
+        let mut ids = std::collections::HashMap::new();
+        let mut local = Vec::new();
+        let mut recursive = Vec::new();
+        let queries = queries
+            .into_iter()
+            .map(|query| {
+                let test = |atom: &AtomQuery| {
+                    if has_recursion(atom) {
+                        recursive.push(Query {
+                            atoms: vec![atom.clone()],
+                            bonds: Vec::new(),
+                            recursive: query.recursive.clone(),
+                        });
+                        return AtomTest::Recursive(recursive.len() - 1);
+                    }
+                    *ids.entry(format!("{atom:?}")).or_insert_with(|| {
+                        local.push(atom.clone());
+                        AtomTest::Local(local.len() - 1)
+                    })
+                };
+                let tests: Vec<AtomTest> = query.atoms.iter().map(test).collect();
+                SetQuery {
+                    topo: topology(&query),
+                    needed: tests.iter().fold(0, |bits, test| match test {
+                        AtomTest::Local(bit) => bits | 1 << bit,
+                        AtomTest::Recursive(_) => bits,
+                    }),
+                    tests,
+                    query,
+                }
+            })
+            .collect();
+        assert!(local.len() <= 128, "atom queries fit the signature bits");
+        Self {
+            queries,
+            local,
+            recursive,
+        }
     }
-    let ec = |qb: usize, mb: usize| bond_matches(&q.bonds[qb].2, mol, mb);
-    substruct_matches(mol, &topo, &vc, &ec, max_matches)
-        .into_iter()
-        .map(|m| m.into_iter().map(|(_, x)| x).collect())
-        .collect()
+
+    pub(crate) fn query(&self, i: usize) -> &Query {
+        &self.queries[i].query
+    }
+
+    /// `known` must only ever be used with this set.
+    pub(crate) fn on<'a>(&'a self, mol: &'a Mol, known: &mut SignatureBits) -> SetMatcher<'a> {
+        let bits: Vec<u128> = (0..mol.atoms.len())
+            .map(|a| {
+                *known.entry(atom_signature(mol, a)).or_insert_with(|| {
+                    let no_recursion = |_, _| unreachable!("local atom query");
+                    self.local.iter().enumerate().fold(0, |bits, (i, q)| {
+                        bits | u128::from(atom_matches(q, mol, a, &no_recursion)) << i
+                    })
+                })
+            })
+            .collect();
+        SetMatcher {
+            set: self,
+            mol,
+            present: bits.iter().fold(0, |all, b| all | b),
+            bits,
+            recursive: vec![OnceCell::new(); self.recursive.len()],
+        }
+    }
+}
+
+/// A [`QuerySet`] on one molecule.
+pub(crate) struct SetMatcher<'a> {
+    set: &'a QuerySet,
+    mol: &'a Mol,
+    /// Per atom, the local atom queries it matches.
+    bits: Vec<u128>,
+    /// The local atom queries that some atom matches.
+    present: u128,
+    /// Per recursive atom query, the atoms it matches.
+    recursive: Vec<OnceCell<Vec<bool>>>,
+}
+
+impl SetMatcher<'_> {
+    fn atom_matches(&self, test: AtomTest, a: usize) -> bool {
+        let id = match test {
+            AtomTest::Local(bit) => return self.bits[a] >> bit & 1 != 0,
+            AtomTest::Recursive(id) => id,
+        };
+        self.recursive[id].get_or_init(|| first_atoms(&self.set.recursive[id], self.mol))[a]
+    }
+
+    /// [`substruct_match`] of query `i` of the set.
+    pub(crate) fn substruct_match(&self, i: usize) -> Vec<Vec<usize>> {
+        let q = &self.set.queries[i];
+        if q.needed & !self.present != 0 {
+            return Vec::new();
+        }
+        // Every query bond needs a bond of the molecule on its own.
+        let possible = q.query.bonds.iter().all(|&(a, b, ref bond)| {
+            let (a, b) = (q.tests[a], q.tests[b]);
+            self.mol.bonds.iter().enumerate().any(|(mb, m)| {
+                bond_matches(bond, self.mol, mb)
+                    && ((self.atom_matches(a, m.begin) && self.atom_matches(b, m.end))
+                        || (self.atom_matches(a, m.end) && self.atom_matches(b, m.begin)))
+            })
+        });
+        if !possible {
+            return Vec::new();
+        }
+        let vc = |qa: usize, ma: usize| self.atom_matches(q.tests[qa], ma);
+        unique_atom_sets(search(&q.query, &q.topo, self.mol, &vc, 0))
+    }
 }
 
 /// The atoms that are the first query atom of some match of `q` in `mol`
@@ -610,9 +803,17 @@ pub(crate) fn first_atoms(q: &Query, mol: &Mol) -> Vec<bool> {
 /// mol atom indices in query atom order, the first of each atom set only,
 /// at most 1000.
 pub(crate) fn substruct_match(q: &Query, mol: &Mol) -> Vec<Vec<usize>> {
+    unique_atom_sets(all_matches(q, mol, 0))
+}
+
+/// The first match of each atom set, at most 1000.
+fn unique_atom_sets(matches: Vec<Vec<usize>>) -> Vec<Vec<usize>> {
+    if matches.len() < 2 {
+        return matches;
+    }
     let mut seen = std::collections::HashSet::new();
     let mut res = Vec::new();
-    for m in all_matches(q, mol, 0) {
+    for m in matches {
         let mut key = m.clone();
         key.sort_unstable();
         if seen.insert(key) {
