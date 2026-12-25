@@ -1561,3 +1561,25 @@ fn issue407_atom_permutation_does_not_change_outcome() {
              canonical result must converge either way)"
     );
 }
+
+/// Expected values: RDKit 2026.09.3 `rdMolStandardize.Cleanup`.
+#[test]
+fn cleanup_keeps_charged_metals_and_recombines_separated_charges() {
+    let cases = [
+        ("CC(=O)O[K+]", "CC(=O)[O-].[K+]"),
+        ("CC(=O)O[Na+]", "CC(=O)[O-].[Na+]"),
+        ("[O-][K+]", "[K+].[O-2]"),
+        ("CC(=O)O[Ca+]", "CC(=O)[O-].[Ca+2]"),
+        ("C[N+](C)=C(F)[Se-]", "CN(C)C(F)=[Se]"),
+        ("C[N+](C)=C[S-]", "CN(C)C=S"),
+        ("C[N+](C)=C[O-]", "CN(C)C=O"),
+    ];
+    for (input, expected) in cases {
+        let cleaned = super::cleanup::cleanup_unchecked(&chematic_smiles::parse(input).unwrap());
+        assert_eq!(
+            chematic_smiles::canonical_smiles(&cleaned),
+            chematic_smiles::canonical_smiles(&chematic_smiles::parse(expected).unwrap()),
+            "{input}"
+        );
+    }
+}

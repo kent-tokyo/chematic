@@ -99,6 +99,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   neighbour gives the hydrogen back: the Murcko scaffold of `CC=C1CCCCC1` is
   `C=C1CCCCC1`, not `[CH]=C1CCCCC1`, and `rdkit_mol_block_2d` writes the same
   valence fields as for a molecule read by `from_smiles`.
+- `cleanup` no longer raises the charge of an already charged metal when it
+  cuts a bond (`CC(=O)O[K+]` gave `[K+2]`), and recombines 1,3-separated
+  charges such as `C[N+](C)=C[S-]` as RDKit does.
 - The MCP Streamable HTTP server closes a connection it cannot start a thread
   for, instead of stopping.
 - `parse_inchi` restores boron complexes with a charge-separated `B-`/`N+`
