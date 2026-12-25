@@ -18,4 +18,9 @@ theorem threshold_search_bounded_eq : Challenges.Fp.threshold_search_bounded_eq 
   @_root_.Fp.threshold_search_bounded_eq
 theorem exact_path_eq : Challenges.Fp.exact_path_eq := @_root_.Fp.exact_path_eq
 
+theorem apply_diff : Challenges.Fp.apply_diff := @_root_.Fp.Delta.apply_diff
+theorem apply_wf : Challenges.Fp.apply_wf := @_root_.Fp.Delta.apply_wf
+theorem apply_extends : Challenges.Fp.apply_extends := @_root_.Fp.Delta.apply_extends
+theorem diff_isSome_iff : Challenges.Fp.diff_isSome_iff := @_root_.Fp.Delta.diff_isSome_iff
+
 end Challenges.Fp.Check

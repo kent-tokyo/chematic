@@ -1,4 +1,5 @@
 import Fp.Exact
+import Fp.Delta
 
 /-!
 # Frozen statements of the main fingerprint-search theorems
@@ -50,5 +51,23 @@ def exact_path_eq : Prop :=
     (db.map Prod.fst).Pairwise (· < ·) →
     exactPath R w k useFold QA (db.filter fun e => pop e.2.flatten == pop QA.flatten) =
       topK k (fullHits R (R.key 1 1) QA db)
+
+def apply_diff : Prop :=
+  ∀ {α : Type} [DecidableEq α] {base target : Delta.Index α} {d : Delta.Delta α},
+    Delta.WF base → Delta.WF target → Delta.diff base target = some d →
+    Delta.apply base d = some target
+
+def apply_wf : Prop :=
+  ∀ {α : Type} {base t : Delta.Index α} {d : Delta.Delta α},
+    Delta.WF base → Delta.apply base d = some t → Delta.WF t
+
+def apply_extends : Prop :=
+  ∀ {α : Type} {base t : Delta.Index α} {d : Delta.Delta α},
+    Delta.apply base d = some t → Delta.Extends base t
+
+def diff_isSome_iff : Prop :=
+  ∀ {α : Type} [DecidableEq α] {base target : Delta.Index α},
+    Delta.WF base → Delta.WF target →
+    ((Delta.diff base target).isSome = true ↔ Delta.Extends base target)
 
 end Challenges.Fp

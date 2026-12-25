@@ -1,4 +1,4 @@
-# Lean 4 proofs and differential tests for fingerprint similarity search
+# Lean 4 proofs and differential tests for fingerprint similarity search and index deltas
 
 Status: **experimental**, third project after [kekule](../kekule/README.md)
 and [graph](../graph/README.md). Not part of the workspace, not a required CI
@@ -82,6 +82,35 @@ score bits).
   order, threshold-1.0 path trusting an equal fold without comparing bits)
   must each be reported.
 
+## Index deltas
+
+`DynamicFingerprintIndex::write_delta` writes the changes from one index to a
+later one (deleted IDs, pruned tombstones, appended slots) and `apply_delta`
+replays them (`search/dynamic_delta.rs`). `lean/Fp/Delta.lean` models both on
+the logical state: the slots in ID order (ID, live flag, fingerprint) and the
+next ID.
+
+| Theorem | Statement |
+| --- | --- |
+| `apply_diff` | A delta written from a base to a target applies to that base and gives exactly the target. |
+| `apply_wf` | Whatever delta is accepted (tampered ones included), IDs stay strictly increasing and below the next ID. |
+| `apply_extends` | An accepted delta never changes a fingerprint, never revives a deleted slot and never reuses an old ID. |
+| `diff_isSome_iff` | A delta can be written exactly when the target differs from the base only by deletions, compaction and appends. |
+
+The supporting `walk_good` says what the comparison loop returns.
+
+`harness delta SEED CASES` builds base/target pairs with random pushes,
+removals and compactions (targets also older than the base or on a diverged
+branch, some with over 4,096 slots so that population buckets exist), records
+what Rust wrote and applied, then tampers with each delta and fixes its
+checksum. `fp-check delta` compares every step with the model and also checks
+that a restored index has the target's snapshot bytes and search results.
+`mutate-delta.sh` plants six wrong steps in `dynamic_delta.rs`.
+
+The byte format, both checksums, the size limits and the derived popcounts and
+buckets are not modelled. A delta is applied only to the base named by its
+digest; that two different indexes have different digests is assumed.
+
 ## Not covered
 
 * The Rust code itself is not proved; it is compared with the model.
@@ -94,7 +123,7 @@ score bits).
 ## Running
 
 ```sh
-formal/fp/run.sh            # proofs, float facts, differential test, mutants (~3 min)
+formal/fp/run.sh            # proofs, float facts, differential tests, mutants (~3 min)
 FP_MUTANT=0 formal/fp/run.sh
 formal/audit.sh fp          # axioms and statement lock
 ```
@@ -108,7 +137,8 @@ formal/audit.sh fp          # axioms and statement lock
 | `lean/Fp/TopK.lean` | Ranking, top `k`, bounded selection |
 | `lean/Fp/Search.lean` | Per-candidate screens and the whole threshold search |
 | `lean/Fp/Exact.lean` | The threshold-1.0 path |
+| `lean/Fp/Delta.lean` | Delta write and replay |
 | `lean/Challenges/` | Frozen statements of the main theorems (see [formal/README.md](../README.md)) |
-| `lean/Main.lean` | `fp-check float-facts` and `fp-check search` |
+| `lean/Main.lean` | `fp-check float-facts`, `search` and `delta` |
 | `harness/` | Standalone Rust binary (own `[workspace]`) |
-| `run.sh`, `mutate-search.sh`, `mutants.py` | Driver and mutation check |
+| `run.sh`, `mutate-search.sh`, `mutate-delta.sh`, `mutants.py` | Driver and mutation checks |

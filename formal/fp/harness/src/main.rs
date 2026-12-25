@@ -7,12 +7,15 @@
 //! Modes:
 //!   search SEED DB QUERIES   random 2048-bit database with planted near
 //!                            duplicates; thresholds at exact score boundaries
+//!   delta SEED CASES         dynamic index delta write / replay (delta.rs)
 //!   small                    exhaustive: all 256 fingerprints on 8 bits spread
 //!                            over 4 fold blocks, each 16 times, against all 256
 //!
 //! Output: `D <hex>` per database fingerprint, then per query `Q <hex>` and
 //! per search `S <index> <threshold bits> <k> <hits>` followed by
 //! `H <index> <score bits>` lines.
+mod delta;
+
 use std::fmt::Write as _;
 use std::io::{self, BufWriter, Write};
 
@@ -260,8 +263,9 @@ fn main() -> io::Result<()> {
     match args.get(1).map(String::as_str) {
         Some("search") => search(arg(2, 1), arg(3, 5000) as usize, arg(4, 256) as usize),
         Some("small") => small(),
+        Some("delta") => delta::run(arg(2, 1), arg(3, 2000) as usize),
         _ => {
-            eprintln!("usage: fp-diff-harness search SEED DB QUERIES | small");
+            eprintln!("usage: fp-diff-harness search SEED DB QUERIES | small | delta SEED CASES");
             std::process::exit(2)
         }
     }

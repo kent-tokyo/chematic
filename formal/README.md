@@ -8,7 +8,7 @@ depend on it.
 | --- | --- |
 | [kekule](kekule/README.md) | Kekulé assignment (graph part): checker and reference search |
 | [graph](graph/README.md) | Graph edits and renumbering, MCS certificates and pruning bounds, SMARTS screens and matching, ring atoms |
-| [fp](fp/README.md) | Tanimoto threshold and top-k search: pruning never drops a hit, ranking equals a full scan |
+| [fp](fp/README.md) | Tanimoto threshold and top-k search (pruning never drops a hit, ranking equals a full scan) and index delta replay |
 | [geom](geom/README.md) | 3D geometry: RMSD pose invariance, DG bound smoothing, MMFF94 pair-term gradients, R/S and E/Z under rigid motions and mirror images |
 
 Models of multi-step procedures (publishing a release, the HTTP server's

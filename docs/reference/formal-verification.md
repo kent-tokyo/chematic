@@ -33,7 +33,7 @@ The README's "How correctness is established" table uses the same levels.
 
 ## What is covered
 
-The figures below are from the projects' `run.sh` runs, as of 2026-12-16.
+The figures below are from the projects' `run.sh` runs, as of 2026-12-16 (index deltas: 2026-12-25).
 
 | Area | Proved (in short) | Checked against the proof |
 | --- | --- | --- |
@@ -44,6 +44,7 @@ The figures below are from the projects' `run.sh` runs, as of 2026-12-16.
 | Ring atoms and ring sets | `[R]` holds exactly when a simple cycle passes through the atom. A ring set that passes the certificate check is a cycle basis. | 300,042 graphs and 3,256 molecules. 6,032 graphs and 5,105 molecules for SSSR. |
 | Canonical SMILES | If two canonical strings parse back to certified-isomorphic graphs, the molecules are isomorphic. This includes tetrahedral stereo; E/Z is not modelled. | 26,138 molecules in four atom orders (104,752 strings). |
 | Fingerprint similarity search | The population range, intersection cutoff and fold screen never drop a hit. The pruned top-k search returns the full-scan ranking. This assumes monotone IEEE division, which is checked for denominators up to 4,096. | 3.84 million query/fingerprint pairs. |
+| Fingerprint index deltas | A written delta replays to exactly the target index. Any accepted delta keeps IDs ordered, changes no fingerprint and revives no deleted entry. A delta can be written exactly for deletions, compaction and appends. Byte format and checksums are not modelled. | 60,000 base/target pairs and 260,000 tampered deltas. |
 | 3D geometry | The optimal RMSD does not depend on the input poses. DG bound smoothing never excludes a valid geometry. The MMFF94 bond, vdW and electrostatic `dE/dr` is the derivative of the energy. Rotations keep R/S, mirror images swap it, and both keep E/Z. All of this is over exact rationals. | 4,000 random clouds and 1,378 conformer pairs; 6,000 bound matrices; 1.31 million MMFF pair terms; 1,378 molecules for R/S and E/Z. |
 
 Every check found 0 failures on its latest run. Where a check found a real
@@ -304,5 +305,17 @@ frozen statement; `supporting` marks a step towards one.
 | [`vol_swap12`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Chiral.lean) | supporting | Exchanging the first two neighbours negates the signed volume. | [`stereo3d.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-3d/src/stereo3d.rs) |
 | [`vol_swap23`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Chiral.lean) | supporting | Exchanging the second and third neighbours negates the signed volume. | [`stereo3d.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-3d/src/stereo3d.rs) |
 | [`vol_swap34`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Chiral.lean) | supporting | Exchanging the third and fourth neighbours negates the signed volume. | [`stereo3d.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-3d/src/stereo3d.rs) |
+
+### Fingerprint index delta write and replay
+
+5 theorems, 4 main.
+
+| Theorem | Role | Statement (about the Lean model) | Rust code it describes |
+| --- | --- | --- | --- |
+| [`apply_diff`](https://github.com/kent-tokyo/chematic/blob/main/formal/fp/lean/Fp/Delta.lean) | main | A delta written from a base to a target applies to that base and gives exactly the target. | [`dynamic_delta.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-fp/src/search/dynamic_delta.rs) |
+| [`apply_extends`](https://github.com/kent-tokyo/chematic/blob/main/formal/fp/lean/Fp/Delta.lean) | main | An accepted delta never changes a fingerprint, revives a deleted slot or reuses an old ID. | [`dynamic_delta.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-fp/src/search/dynamic_delta.rs) |
+| [`apply_wf`](https://github.com/kent-tokyo/chematic/blob/main/formal/fp/lean/Fp/Delta.lean) | main | Whatever delta is accepted, the result keeps IDs strictly increasing and below the next ID. | [`dynamic_delta.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-fp/src/search/dynamic_delta.rs) |
+| [`diff_isSome_iff`](https://github.com/kent-tokyo/chematic/blob/main/formal/fp/lean/Fp/Delta.lean) | main | A delta can be written exactly when the target differs from the base only by deletions, compaction and appends. | [`dynamic_delta.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-fp/src/search/dynamic_delta.rs) |
+| [`walk_good`](https://github.com/kent-tokyo/chematic/blob/main/formal/fp/lean/Fp/Delta.lean) | supporting | The comparison loop's deleted, pruned and appended lists rebuild the target from the base. | [`dynamic_delta.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-fp/src/search/dynamic_delta.rs) |
 
 <!-- formal-catalog:end -->

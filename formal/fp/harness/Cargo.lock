@@ -31,7 +31,7 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "chematic-cip"
-version = "1.3.7"
+version = "1.3.14"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -41,11 +41,11 @@ dependencies = [
 
 [[package]]
 name = "chematic-core"
-version = "1.3.7"
+version = "1.3.14"
 
 [[package]]
 name = "chematic-fp"
-version = "1.3.7"
+version = "1.3.14"
 dependencies = [
  "chematic-cip",
  "chematic-core",
@@ -63,7 +63,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-perception"
-version = "1.3.7"
+version = "1.3.14"
 dependencies = [
  "chematic-core",
  "rustc-hash",
@@ -72,7 +72,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-rxn"
-version = "1.3.7"
+version = "1.3.14"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -85,7 +85,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-smarts"
-version = "1.3.7"
+version = "1.3.14"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -95,7 +95,7 @@ dependencies = [
 
 [[package]]
 name = "chematic-smiles"
-version = "1.3.7"
+version = "1.3.14"
 dependencies = [
  "chematic-core",
  "chematic-perception",
@@ -188,7 +188,9 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 name = "fp-diff-harness"
 version = "0.0.0"
 dependencies = [
+ "chematic-core",
  "chematic-fp",
+ "chematic-smiles",
  "sha2",
 ]
 
