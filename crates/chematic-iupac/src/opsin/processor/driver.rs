@@ -32,8 +32,6 @@ impl BuildState {
         let tree = &self.mol.tree;
         for (element, what) in [
             ("fusedRingBridge", "Fused ring bridges"),
-            ("polyCyclicSpiro", "Spiro nomenclature"),
-            ("spiro", "Spiro nomenclature"),
             ("phaneLocants", "Phane nomenclature"),
         ] {
             if tree.first_child_named(sub, element).is_some() {
@@ -125,6 +123,7 @@ impl BuildState {
             self.process_fused_rings(sub)?;
             self.assign_element_symbol_locants(sub)?;
             self.process_ring_assemblies(sub)?;
+            self.process_spiro(sub)?;
             self.check_ring_components_combined(sub)?;
         }
         for &sub in &parts_of_word {

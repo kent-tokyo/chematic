@@ -47,7 +47,7 @@ impl BuildState {
         found
     }
 
-    fn missing_indirect_locants(&self, sub: NodeId, locant: NodeId) -> Vec<NodeId> {
+    pub(crate) fn missing_indirect_locants(&self, sub: NodeId, locant: NodeId) -> Vec<NodeId> {
         let tree = &self.mol.tree;
         let children = tree.children(sub);
         let after = children.iter().position(|&c| c == locant);
