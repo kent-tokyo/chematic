@@ -1,10 +1,10 @@
-//! Coordinate fixtures measured with RDKit 2026.03.1, native RDDepictor,
+//! Coordinate fixtures measured with RDKit 2026.09.3, native RDDepictor,
 //! Compute2DCoords defaults and forceRDKit=True (no CoordGen or templates).
 use super::rdkit_2d_coords;
 #[test]
 fn ring_and_nontetrahedral_depictions_match_rdkit_reference() {
     let fixtures: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../validation/rdkit-2026.03.1-depict-contract.json"
+        "../../../../validation/rdkit-2026.09.3-depict-contract.json"
     ))
     .unwrap();
     for row in fixtures.as_array().unwrap() {

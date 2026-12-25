@@ -1,5 +1,5 @@
 //! RDKit's native 2D depiction (`RDDepict::compute2DCoords`, RDKit
-//! 2026.03.1 `Code/GraphMol/Depictor`: `RDDepictor.cpp`, `EmbeddedFrag.cpp`,
+//! 2026.09.3 `Code/GraphMol/Depictor`: `RDDepictor.cpp`, `EmbeddedFrag.cpp`,
 //! `DepictUtils.cpp`, and `Geometry/Transform2D.cpp`), as
 //! `rdDepictor.Compute2DCoords(mol)` runs it from Python with its defaults:
 //! `canonOrient=True`, an empty coordinate map, no random sampling (so
@@ -23,8 +23,12 @@ mod merge_helpers;
 
 const BOND_LEN: f64 = 1.5;
 const COLLISION_THRES: f64 = 0.70;
-const BOND_THRES: f64 = 0.50;
 const ANGLE_OPEN: f64 = 0.1222;
+/// Cage polymers have exponentially many relevant cycles.
+const MAX_RELEVANT_CYCLES: usize = 4096;
+const ANGLE_EXPANSION_INCREMENT: f64 = 0.0873;
+const MAX_ANGLE_EXPANSION: f64 = 3.0 * ANGLE_EXPANSION_INCREMENT;
+const MAX_ANGLE_EXPANSION_ITERS: u32 = 20;
 const MAX_COLL_ITERS: u32 = 15;
 const HETEROATOM_COLL_SCALE: f64 = 1.3;
 const NUM_BONDS_FLIPS: u32 = 3;
@@ -253,25 +257,45 @@ impl Ctx<'_> {
         res
     }
 
-    /// `_findClosestPair`.
-    fn closest_pair(&self, beg1: usize, end1: usize, beg2: usize, end2: usize) -> (usize, usize) {
+    /// `_findFarthestPair`.
+    fn farthest_pair(&self, beg1: usize, end1: usize, beg2: usize, end2: usize) -> (usize, usize) {
         let na = self.n;
-        let d1 = self.dmat[beg1 * na + beg2];
-        let d2 = self.dmat[beg1 * na + end2];
-        let d3 = self.dmat[end1 * na + beg2];
-        let d4 = self.dmat[end1 * na + end2];
-        // std::min(a, b, comp) keeps `a` unless comp(b, a).
-        let mut min = (d1, (beg1, beg2));
-        if d2 < min.0 {
-            min = (d2, (beg1, end2));
+        // std::max(a, b, comp) keeps `a` unless comp(a, b).
+        let mut max = (self.dmat[beg1 * na + beg2], (beg1, beg2));
+        for (a, b) in [(beg1, end2), (end1, beg2), (end1, end2)] {
+            let d = self.dmat[a * na + b];
+            if max.0 < d {
+                max = (d, (a, b));
+            }
         }
-        if d3 < min.0 {
-            min = (d3, (end1, beg2));
+        max.1
+    }
+
+    /// `isSpiroCenter`: four neighbours, in two rings that share only `a`,
+    /// two neighbours in each.
+    fn is_spiro_center(&self, a: usize) -> bool {
+        if self.degree(a) != 4 || self.mol.ring_info().num_atom_rings(a) != 2 {
+            return false;
         }
-        if d4 < min.0 {
-            min = (d4, (end1, end2));
+        let rings: Vec<&Vec<usize>> = self
+            .mol
+            .ring_info()
+            .atom_rings
+            .iter()
+            .filter(|r| r.contains(&a))
+            .collect();
+        if rings.len() != 2 || rings[0].iter().filter(|x| rings[1].contains(x)).count() != 1 {
+            return false;
         }
-        min.1
+        let mut counts = [0, 0];
+        for nb in self.mol.nbrs(a) {
+            match (rings[0].contains(&nb), rings[1].contains(&nb)) {
+                (true, false) => counts[0] += 1,
+                (false, true) => counts[1] += 1,
+                _ => return false,
+            }
+        }
+        counts == [2, 2]
     }
 
     /// `_recurseDegTwoRingAtoms`.
@@ -317,6 +341,7 @@ impl Ctx<'_> {
 }
 
 include!("depict/embedded_frag.rs");
+include!("depict/path_angles.rs");
 
 /// `EmbeddedAtom::operator=` (copies everything but `aid`, which the port
 /// does not keep).
@@ -468,43 +493,58 @@ fn mirror_trans_ring_atoms(
     Ok(())
 }
 
-/// `makeRingNeighborMap` + `pickFusedRings` + `embedFusedSystems`.
+/// `findFusedRingSystems` (rings sharing an atom; each system's rings in
+/// ascending order, systems by their lowest ring) + `embedFusedSystems`.
 fn embed_fused_systems(ctx: &Ctx, arings: &[Vec<usize>], efrags: &mut Vec<EFrag>) -> DResult<()> {
     let nr = arings.len();
-    let mut neigh: Vec<Vec<usize>> = vec![Vec::new(); nr];
-    for i in 0..nr {
-        for j in i + 1..nr {
-            if arings[i].iter().any(|a| arings[j].contains(a)) {
-                neigh[i].push(j);
-                neigh[j].push(i);
-            }
+    let mut done = vec![false; nr];
+    for first in 0..nr {
+        if done[first] {
+            continue;
         }
-    }
-    let mut fus_done = vec![false; nr];
-    let mut curr = 0usize;
-    while curr < nr {
-        let mut fused = Vec::new();
-        pick_fused_rings(curr, &neigh, &mut fused, &mut fus_done);
-        let frings: Vec<Vec<usize>> = fused.iter().map(|&r| arings[r].clone()).collect();
+        done[first] = true;
+        let mut system = vec![first];
+        let mut at = 0;
+        while at < system.len() {
+            let ring = &arings[system[at]];
+            for other in first + 1..nr {
+                if !done[other] && arings[other].iter().any(|a| ring.contains(a)) {
+                    done[other] = true;
+                    system.push(other);
+                }
+            }
+            at += 1;
+        }
+        system.sort_unstable();
+        let frings: Vec<Vec<usize>> = system.iter().map(|&r| arings[r].clone()).collect();
         let mut efrag = EFrag::from_fused_rings(ctx, &frings)?;
         efrag.setup_new_neighs(ctx)?;
         efrags.push(efrag);
-        match (0..nr).find(|&r| !fus_done[r]) {
-            Some(r) => curr = r,
-            None => break,
-        }
     }
     Ok(())
 }
 
-fn pick_fused_rings(curr: usize, neigh: &[Vec<usize>], res: &mut Vec<usize>, done: &mut [bool]) {
-    done[curr] = true;
-    res.push(curr);
-    for &n in &neigh[curr] {
-        if !done[n] {
-            pick_fused_rings(n, neigh, res, done);
-        }
+/// `_segmentsIntersect`: a crossing, or contact within the tolerance.
+fn segments_intersect(a: P, b: P, c: P, d: P) -> bool {
+    const EPS: f64 = 1e-6;
+    let apart =
+        |a: f64, b: f64, c: f64, d: f64| a.max(b) + EPS < c.min(d) || c.max(d) + EPS < a.min(b);
+    if apart(a.x, b.x, c.x, d.x) || apart(a.y, b.y, c.y, d.y) {
+        return false;
     }
+    let side = |a: P, b: P, c: P| cross_val(b.sub(a), c.sub(a));
+    let straddles = |x: f64, y: f64| (x > EPS && y < -EPS) || (x < -EPS && y > EPS);
+    if straddles(side(a, b, c), side(a, b, d)) && straddles(side(c, d, a), side(c, d, b)) {
+        return true;
+    }
+    let on = |a: P, b: P, p: P| {
+        side(a, b, p).abs() <= EPS
+            && p.x >= a.x.min(b.x) - EPS
+            && p.x <= a.x.max(b.x) + EPS
+            && p.y >= a.y.min(b.y) - EPS
+            && p.y <= a.y.max(b.y) + EPS
+    };
+    on(a, b, c) || on(a, b, d) || on(c, d, a) || on(c, d, b)
 }
 
 /// `_findLargestFrag`.
@@ -706,15 +746,36 @@ pub(crate) fn compute_2d_coords(mol: &Mol, cip: &[u32]) -> Result<Vec<[f64; 2]>,
         .map_err(|e| RdkitSmilesError::Unsupported(format!("depiction: {}", e.0)))
 }
 
+/// RDKit's collision clean-up, in its order: bond flips over every fragment
+/// first, then angle opening, bond shortening and path-angle expansion.
+fn resolve_collisions(ctx: &mut Ctx, efrags: &mut [EFrag]) -> DResult<()> {
+    ctx.ensure_dmat();
+    for f in efrags.iter_mut().filter(|f| !f.dead) {
+        f.remove_collisions_bond_flip(ctx)?;
+    }
+    for f in efrags.iter_mut().filter(|f| !f.dead) {
+        f.remove_collisions_open_angles(ctx)?;
+        f.remove_collisions_shorten_bonds(ctx)?;
+        f.remove_collisions_path_angle_expansion(ctx)?;
+    }
+    Ok(())
+}
+
 fn compute(mol_in: &Mol, cip: &[u32], canon_orient: bool) -> DResult<Vec<[f64; 2]>> {
     let n = mol_in.atoms.len();
-    // symmetrizeSSSR(mol, arings, includeDativeBonds=true) on the copy.
+    // symmetrizeSSSR(mol, arings, includeDativeBonds=true) on the copy, which
+    // lists the relevant cycles since RDKit 2026.09.
     let mut mol = mol_in.clone();
     let bonds: Vec<(usize, usize, bool)> =
         mol.bonds.iter().map(|b| (b.begin, b.end, true)).collect();
-    let Some(arings) = chematic_perception::rdkit_symmetrized_sssr(n, &bonds) else {
-        return derr("ring perception falls back to RDKit's approximate ring finder");
+    let Ok(arings) = chematic_perception::relevant_cycles::relevant_cycles_from_graph(
+        n,
+        &bonds,
+        MAX_RELEVANT_CYCLES,
+    ) else {
+        return derr("too many relevant cycles to lay out");
     };
+    let arings = super::mol::normalized_rings(arings);
     mol.set_rings(arings.clone());
     let mut ctx = Ctx {
         mol: &mol,
@@ -785,14 +846,7 @@ fn compute(mol_in: &Mol, cip: &[u32], canon_orient: bool) -> DResult<Vec<[f64; 2
         mri = find_largest_frag(&efrags);
     }
 
-    ctx.ensure_dmat();
-    for f in efrags.iter_mut().filter(|f| !f.dead) {
-        f.remove_collisions_bond_flip(&ctx)?;
-    }
-    for f in efrags.iter_mut().filter(|f| !f.dead) {
-        f.remove_collisions_open_angles(&ctx)?;
-        f.remove_collisions_shorten_bonds(&ctx)?;
-    }
+    resolve_collisions(&mut ctx, &mut efrags)?;
     if canon_orient {
         for f in efrags.iter_mut().filter(|f| !f.dead) {
             f.canonicalize_orientation()?;

@@ -905,7 +905,7 @@ impl Mol {
                 "ring perception falls back to RDKit's approximate ring finder".into(),
             )
         })?;
-        self.set_rings(rings);
+        self.set_rings(normalized_rings(rings));
         Ok(())
     }
 
@@ -921,7 +921,7 @@ impl Mol {
                     "ring perception falls back to RDKit's approximate ring finder".into(),
                 )
             })?;
-        self.set_rings(rings);
+        self.set_rings(normalized_rings(rings));
         Ok(())
     }
 
@@ -944,6 +944,21 @@ impl Mol {
             bond_rings,
         }));
     }
+}
+
+/// RDKit 2026.09's ring list order: each ring starts at its lowest atom and
+/// runs towards the lower of its two neighbours; rings are ordered by size,
+/// then by atoms.
+pub(super) fn normalized_rings(mut rings: Vec<Vec<usize>>) -> Vec<Vec<usize>> {
+    for ring in &mut rings {
+        let low = (0..ring.len()).min_by_key(|&i| ring[i]).unwrap_or(0);
+        ring.rotate_left(low);
+        if ring.len() > 2 && ring[ring.len() - 1] < ring[1] {
+            ring[1..].reverse();
+        }
+    }
+    rings.sort_by(|a, b| a.len().cmp(&b.len()).then_with(|| a.cmp(b)));
+    rings
 }
 
 // RDKit 2026.09.2 depiction uses these two axial pairs. The SMILES

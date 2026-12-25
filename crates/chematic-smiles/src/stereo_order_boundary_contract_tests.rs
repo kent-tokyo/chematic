@@ -84,10 +84,10 @@ fn query_logical_combinations_serialize_like_pinned_rdkit() {
 #[test]
 fn census_depictions_preserve_reference_bond_lengths_and_are_deterministic() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../validation/rdkit-2026.03.1-serialization-geometry-boundary.json"
+        "../../../validation/rdkit-2026.09.3-depict-geometry.json"
     ))
     .unwrap();
-    assert_eq!(fixture["rdkit_version"], "2026.03.1");
+    assert_eq!(fixture["rdkit_version"], "2026.09.3");
     for (case, row) in fixture["geometries"].as_array().unwrap().iter().enumerate() {
         let source = row["smiles"].as_str().unwrap();
         let mol = crate::parse(source).unwrap();
