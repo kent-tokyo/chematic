@@ -304,6 +304,25 @@ pub(crate) fn is_bond_potential_stereo_bond(mol: &Mol, b: usize) -> bool {
     }
 }
 
+/// Whether both ends of double bond `b` have ligands a reader could tell
+/// apart: an end without a single bond, or with two ligands of equal
+/// `_CIPRank`, has no E/Z to read from coordinates.
+pub(crate) fn has_distinct_stereo_ligands(mol: &Mol, b: usize, cip: &[u32]) -> bool {
+    let bond = &mol.bonds[b];
+    [bond.begin, bond.end].into_iter().all(|atom| {
+        let ligands: Vec<usize> = mol.atom_bonds[atom]
+            .iter()
+            .filter(|&&nb| nb != b && mol.bonds[nb].bt != BondType::Double)
+            .map(|&nb| mol.bonds[nb].other(atom))
+            .collect();
+        match ligands[..] {
+            [] => false,
+            [first, second] if cip.len() == mol.atoms.len() => cip[first] != cip[second],
+            _ => true,
+        }
+    })
+}
+
 /// `Chirality::canBeStereoBond` (legacy perception: `_CIPRank`).
 fn can_be_stereo_bond(mol: &Mol, b: usize, cip: &[u32]) -> bool {
     let bond = &mol.bonds[b];
