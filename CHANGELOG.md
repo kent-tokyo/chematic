@@ -17,6 +17,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Python `iter_sdf`, `iter_sdf_batched` and `SDMolSupplier` parse records ahead
+  on several threads and still return them in file order. `RAYON_NUM_THREADS=1`
+  keeps parsing on one thread.
+- Stereo perception from 3D SD files is faster on one thread. Results are
+  unchanged.
 - Reading 3D SD files with stereo perception is faster: branches of CH2 and CH3
   groups are no longer compared when looking for stereocenters. Results are
   unchanged.

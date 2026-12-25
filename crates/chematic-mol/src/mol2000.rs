@@ -586,6 +586,39 @@ pub(crate) fn perceive_tetrahedral_from_3d_mol2(mol: &mut Molecule, conformer: &
     perceive_tetrahedral_from_3d_with_mode(mol, conformer, true);
 }
 
+/// Atoms that one pass of [`perceive_tetrahedral_from_3d_with_mode`] may tag.
+/// The global perception is needed only for these, and the second pass, which
+/// gives the ring bonds, usually has none.
+fn atoms_eligible_for_3d_tag(
+    mol: &Molecule,
+    ring_bonds: Option<&[bool]>,
+    previous_pass_centers: &std::collections::HashSet<AtomIdx>,
+) -> Vec<AtomIdx> {
+    mol.atoms()
+        .filter(|(_, atom)| atom.chirality == Chirality::None && !atom.aromatic)
+        .map(|(idx, _)| idx)
+        .filter(|&idx| matches!(mol.degree(idx), 3 | 4))
+        .filter(|&idx| {
+            let Some(ring_bonds) = ring_bonds else {
+                return true;
+            };
+            let assigned_ring_neighbors = mol
+                .neighbors(idx)
+                .filter(|&(neighbor, bond)| {
+                    ring_bonds[bond.0 as usize]
+                        && previous_pass_centers.contains(&neighbor)
+                        && mol.atom(neighbor).hydrogen_count.is_none()
+                })
+                .take(2)
+                .count();
+            mol.degree(idx) == 3
+                && mol.atom(idx).hydrogen_count.is_none()
+                && chematic_core::implicit_hcount(mol, idx) == 1
+                && assigned_ring_neighbors == 2
+        })
+        .collect()
+}
+
 fn perceive_tetrahedral_from_3d_with_mode(
     mol: &mut Molecule,
     conformer: &Coords3D,
@@ -607,36 +640,26 @@ fn perceive_tetrahedral_from_3d_with_mode(
         // configurations can distinguish its otherwise equivalent ring arms.
         let ring_bonds =
             (pass == 1 && !mol2_extensions).then(|| chematic_perception::ring_bond_flags(mol));
+        let eligible =
+            atoms_eligible_for_3d_tag(mol, ring_bonds.as_deref(), &previous_pass_centers);
+        if eligible.is_empty() {
+            break;
+        }
+        let mut wanted = vec![false; mol.atom_count()];
+        for idx in &eligible {
+            wanted[idx.0 as usize] = true;
+        }
         let mut ordinary_centers: std::collections::HashSet<_> =
-            chematic_perception::stereo_centers(mol)
+            chematic_perception::stereo_centers_where(mol, |idx| wanted[idx.0 as usize])
                 .into_iter()
                 .map(|(idx, _)| idx)
                 .collect();
         // The CIP classifier keeps ring-path provenance and remote stereo.
         ordinary_centers.extend(chematic_chem::potential_stereocenter_indices(mol));
         ordinary_centers.extend(additional_3d_ring_centers(mol, mol2_extensions));
-        let candidates: Vec<_> = mol
-            .atoms()
-            .filter(|(_, atom)| atom.chirality == Chirality::None && !atom.aromatic)
-            .filter_map(|(idx, _)| {
-                if let Some(ring_bonds) = &ring_bonds {
-                    let assigned_ring_neighbors = mol
-                        .neighbors(idx)
-                        .filter(|&(neighbor, bond)| {
-                            ring_bonds[bond.0 as usize]
-                                && previous_pass_centers.contains(&neighbor)
-                                && mol.atom(neighbor).hydrogen_count.is_none()
-                        })
-                        .take(2)
-                        .count();
-                    if mol.degree(idx) != 3
-                        || mol.atom(idx).hydrogen_count.is_some()
-                        || chematic_core::implicit_hcount(mol, idx) != 1
-                        || assigned_ring_neighbors != 2
-                    {
-                        return None;
-                    }
-                }
+        let candidates: Vec<_> = eligible
+            .into_iter()
+            .filter_map(|idx| {
                 // Bond order, as RDKit walks the neighbours of a CTAB atom.
                 let mut order: Vec<u32> =
                     mol.neighbors(idx).map(|(neighbor, _)| neighbor.0).collect();

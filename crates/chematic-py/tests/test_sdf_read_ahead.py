@@ -1,0 +1,55 @@
+"""The SDF readers parse ahead on several threads; callers must not see it."""
+
+import multiprocessing
+import sys
+
+import pytest
+
+import chematic
+
+
+def block(name, bad=False):
+    counts = "not a counts line" if bad else "  2  1  0  0  0  0  0  0  0  0999 V2000"
+    atom = "    {x}.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0"
+    return "\n".join(
+        [name, "", "", counts, atom.format(x=0), atom.format(x=1), "  1  2  1  0", "M  END", "$$$$", ""]
+    )
+
+
+@pytest.fixture
+def library(tmp_path):
+    path = tmp_path / "library.sdf"
+    path.write_text("".join(block(f"m{i}", bad=i in (3, 700)) for i in range(1200)))
+    return path
+
+
+GOOD = [f"m{i}" for i in range(1200) if i not in (3, 700)]
+
+
+def test_records_keep_file_order(library):
+    assert [r.name for r in chematic.iter_sdf(library)] == GOOD
+    batches = chematic.iter_sdf_batched(library, batch_size=7)
+    assert [r.name for batch in batches for r in batch] == GOOD
+
+
+def test_supplier_reports_a_bad_record_in_its_place(library):
+    lenient = list(chematic.SDMolSupplier(library, strictParsing=False))
+    assert [i for i, mol in enumerate(lenient) if mol is None] == [3, 700]
+    assert len(lenient) == 1200
+
+    strict = chematic.SDMolSupplier(library)
+    assert [next(strict).GetProp("_Name") for _ in range(3)] == ["m0", "m1", "m2"]
+    with pytest.raises(ValueError):
+        next(strict)
+    assert next(strict).GetProp("_Name") == "m4"
+
+
+def _count(path):
+    return sum(1 for _ in chematic.iter_sdf(path))
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="fork is not available")
+def test_forked_child_can_read_after_the_parent(library):
+    assert _count(library) == len(GOOD)
+    with multiprocessing.get_context("fork").Pool(2) as pool:
+        assert pool.map_async(_count, [library, library]).get(60) == [len(GOOD)] * 2

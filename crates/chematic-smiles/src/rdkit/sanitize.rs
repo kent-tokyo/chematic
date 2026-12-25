@@ -48,11 +48,16 @@ fn remove_hs_inner(
     let to_remove: Vec<bool> = (0..mol.atoms.len())
         .map(|a| should_remove_h(mol, a))
         .collect();
+    // Each hydrogen is detached from its neighbour in turn; the molecule is
+    // renumbered once, after the last one.
+    let mut removed = Vec::new();
     for idx in (0..mol.atoms.len()).rev() {
         if to_remove[idx] {
             mol_remove_h(mol, idx, update_explicit_count);
+            removed.push(idx);
         }
     }
+    mol.remove_atoms(&removed);
     // `atomsToRemove` is never empty for a non-empty molecule.
     if !mol.atoms.is_empty() {
         if let Some(sanitize) = sanitize {
@@ -221,8 +226,8 @@ fn mol_remove_h(mol: &mut Mol, idx: usize, update_explicit_count: bool) {
                 mol.bonds[ob].dir = if flip { dir.flipped() } else { dir };
             }
         }
+        mol.atom_bonds[heavy].retain(|x| *x != b);
     }
-    mol.remove_atom(idx);
 }
 
 /// `MolOps::sanitizeMol` (all operations).
