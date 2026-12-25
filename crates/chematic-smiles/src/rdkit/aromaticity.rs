@@ -201,7 +201,7 @@ fn next_combination(comb: &mut [usize], tot: usize) -> Option<usize> {
 #[allow(clippy::too_many_arguments)]
 fn apply_huckel_to_fused(
     mol: &mut Mol,
-    srings: &[Vec<usize>],
+    srings: &[&Vec<usize>],
     brings: &[Vec<usize>],
     fused: &[usize],
     edon: &[Edon],
@@ -264,18 +264,18 @@ fn apply_huckel_to_fused(
 /// rule), into `unon`; `atom_hits` is all zero on entry and on return.
 fn collect_union_atoms(
     cur_rs: &[usize],
-    srings: &[Vec<usize>],
+    srings: &[&Vec<usize>],
     atom_hits: &mut [u32],
     unon: &mut Vec<usize>,
 ) {
     unon.clear();
     for &r in cur_rs {
-        for &a in &srings[r] {
+        for &a in srings[r] {
             atom_hits[a] += 1;
         }
     }
     for &r in cur_rs {
-        for &a in &srings[r] {
+        for &a in srings[r] {
             if matches!(atom_hits[a], 1 | 2) {
                 unon.push(a);
             }
@@ -283,7 +283,7 @@ fn collect_union_atoms(
         }
     }
     for &r in cur_rs {
-        for &a in &srings[r] {
+        for &a in srings[r] {
             atom_hits[a] = 0;
         }
     }
@@ -388,7 +388,7 @@ pub(crate) fn set_aromaticity_with_rings(mol: &mut Mol, srings: &[Vec<usize>]) {
     let mut acands = vec![false; n];
     let mut aseen = vec![false; n];
     let mut edon = vec![Edon::No; n];
-    let mut c_rings: Vec<Vec<usize>> = Vec::new();
+    let mut c_rings: Vec<&Vec<usize>> = Vec::new();
     for sring in srings {
         let mut all_aromatic = true;
         let mut all_dummy = true;
@@ -426,7 +426,7 @@ pub(crate) fn set_aromaticity_with_rings(mol: &mut Mol, srings: &[Vec<usize>]) {
             }
         }
         if all_aromatic && !all_dummy {
-            c_rings.push(sring.clone());
+            c_rings.push(sring);
         }
     }
     let brings: Vec<Vec<usize>> = c_rings

@@ -51,6 +51,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Isotope distributions are about 1.7 times faster and RDKit-compatible tautomer
+  canonicalization needs about 10% fewer instructions, with identical results.
 - Best and in-place RMSD over symmetric atom maps (`rdkit_best_rms`,
   `rdkit_calc_rms`, the all-conformer variants) and O3A correspondence search
   are faster, with bit-identical results.

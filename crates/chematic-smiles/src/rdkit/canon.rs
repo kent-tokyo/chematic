@@ -244,7 +244,8 @@ impl Traversal<'_> {
     /// `dfsBuildStack`, with an explicit stack instead of recursion.
     fn build_stack(&mut self, start: usize, colors: &mut [Color]) -> Result<(), RdkitSmilesError> {
         let first = self.enter_atom(start, None, colors)?;
-        let mut frames = vec![first];
+        let mut frames = Vec::with_capacity(self.mol.atoms.len());
+        frames.push(first);
         while let Some(frame) = frames.last_mut() {
             if frame.close_branch {
                 self.stack.push(StackElem::BranchClose);
