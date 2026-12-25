@@ -68,8 +68,9 @@ measure source builds; each record names its exact version, corpus and host.
   A later run on 2015 H2 ligands (8,978 checks) again had no flips and two
   false assignments, the same as 1.3.13.
   [Record](2026-12-24-stereo-pdb-holdout-2015h2/RESULTS.md)
-  The 2014 H2 run is pre-registered and pending.
-  [Protocol](2026-12-25-stereo-pdb-holdout-2014h2/PROTOCOL.md)
+  On 2014 H2 ligands (8,160 checks) there were no flips and no false assignments,
+  and three stereo losses, the same as 1.3.14.
+  [Record](2026-12-25-stereo-pdb-holdout-2014h2/RESULTS.md)
 - **CIP Validation Suite VS254.** 12 of 6,378 rewrite conditions lose stereo on
   one drawing with two bonds about 1 degree apart, which RDKit and InChI also
   read as no stereo. [Record](2026-12-24-cipvs-vs254-limit.md)
