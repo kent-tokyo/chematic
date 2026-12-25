@@ -3,6 +3,8 @@
 use super::rings::{self, Ring};
 use crate::helpers::{alkane_stem, halogen_prefix, multiplier};
 use chematic_core::{AtomIdx, BondOrder, Molecule, implicit_hcount};
+use std::cell::RefCell;
+use std::collections::HashMap;
 
 /// Deepest nesting of one group in another.
 const MAX_DEPTH: usize = 6;
@@ -16,7 +18,13 @@ pub(super) struct Graph<'a> {
     /// The ring system each atom belongs to.
     pub(super) ring_of: Vec<Option<usize>>,
     aromatic: Molecule,
+    /// Groups named so far, by atom, atom it hangs from, style and depth:
+    /// proposals for different parents share most of them.
+    named: RefCell<HashMap<GroupKey, Option<String>>>,
 }
+
+/// Atom, the atom it hangs from, hydrogen style and nesting depth.
+type GroupKey = (AtomIdx, AtomIdx, usize, usize);
 
 impl<'a> Graph<'a> {
     pub(super) fn new(mol: &'a Molecule) -> Option<Self> {
@@ -42,6 +50,7 @@ impl<'a> Graph<'a> {
             rings,
             ring_of,
             aromatic: chematic_perception::apply_aromaticity(mol),
+            named: RefCell::default(),
         })
     }
 
@@ -78,6 +87,22 @@ impl<'a> Graph<'a> {
         if depth > MAX_DEPTH {
             return None;
         }
+        let key = (atom, from, style, depth);
+        if let Some(known) = self.named.borrow().get(&key) {
+            return known.clone();
+        }
+        let name = self.name_group(atom, from, style, depth);
+        self.named.borrow_mut().insert(key, name.clone());
+        name
+    }
+
+    fn name_group(
+        &self,
+        atom: AtomIdx,
+        from: AtomIdx,
+        style: usize,
+        depth: usize,
+    ) -> Option<String> {
         let order = self.mol.bond_between(from, atom).map(|(_, b)| b.order)?;
         if order == BondOrder::Double {
             return (self.element(atom) == 8).then(|| "oxo".to_string());
@@ -404,7 +429,7 @@ impl<'a> Graph<'a> {
         let hydro = |places: &[usize]| {
             let list: Vec<String> = places.iter().map(ToString::to_string).collect();
             match multiplier(places.len()) {
-                Some(m) if places.len() % 2 == 0 && !places.is_empty() => {
+                Some(m) if places.len().is_multiple_of(2) && !places.is_empty() => {
                     format!("{}-{m}hydro", list.join(","))
                 }
                 _ => String::new(),
