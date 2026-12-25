@@ -3,6 +3,8 @@
 
 #[path = "adf_input_contract.rs"]
 mod adf_input_contract;
+#[path = "anion_valence_contract.rs"]
+mod anion_valence_contract;
 #[path = "annotated_io_edges.rs"]
 mod annotated_io_edges;
 #[path = "annotated_io_roundtrip.rs"]

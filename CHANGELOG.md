@@ -63,6 +63,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- MOL/SDF (V2000 and V3000) and MRV output state the valence of anions that
+  RDKit would otherwise read with an extra hydrogen (`[P-]F5`, `[Sb-]F5`,
+  `[Cs-]`).
 - A molecule read from a MOL or CDXML file whose wedge ends on a double-bond
   atom no longer comes out of canonical SMILES, `rdkit_smiles` or CDXML
   conversion with E and Z swapped, or with the double-bond stereo dropped. The

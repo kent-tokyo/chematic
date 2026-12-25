@@ -171,6 +171,13 @@ fn append_inferred_valence_properties(
         write!(line, " RAD={radical} VAL={drawn}").expect("writing to String cannot fail");
         return;
     }
+    // RDKit would give this anion another hydrogen count than the atom has.
+    if ordinary_bonds
+        && crate::mol2000::rdkit_anion_hcount(mol, idx, atom).is_some_and(|h| h != hydrogens)
+    {
+        write!(line, " VAL={drawn}").expect("writing to String cannot fail");
+        return;
+    }
     if atom.charge != 0 {
         return;
     }
