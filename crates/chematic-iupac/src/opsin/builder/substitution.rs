@@ -23,7 +23,7 @@ impl BuildState {
     fn combine_out_atoms(&mut self, frag: FragId, group: NodeId) -> Result<()> {
         let count = self.mol.frag(frag).out_atoms.len();
         if count <= 1
-            || self.sub_type(group) == Some("epoxylike")
+            || self.sub_type(group) == Some("epoxyLike")
             || matches!(
                 self.mol.tree.value(group).as_str(),
                 "oxy" | "thio" | "seleno" | "telluro" // always bivalent
@@ -402,7 +402,7 @@ impl BuildState {
 
     pub(crate) fn join_substitutively(&mut self, frag: FragId, to: AtomId) -> Result<()> {
         let token = self.mol.frag(frag).token;
-        if self.sub_type(token) == Some("epoxylike") {
+        if self.sub_type(token) == Some("epoxyLike") {
             self.form_epoxide(frag, to)?;
             return Ok(());
         }

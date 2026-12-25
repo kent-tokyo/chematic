@@ -329,7 +329,7 @@ impl BuildState {
 
     pub(super) fn join_additively(&mut self, frag: FragId, parent: FragId) -> Result<()> {
         let token = self.mol.frag(frag).token;
-        if self.mol.tree.attr(token, "subType") == Some("epoxylike")
+        if self.mol.tree.attr(token, "subType") == Some("epoxyLike")
             && self
                 .mol
                 .frag(frag)

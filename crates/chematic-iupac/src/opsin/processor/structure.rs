@@ -210,7 +210,7 @@ impl BuildState {
         }
         let tree = &self.mol.tree;
         if count == 2
-            && tree.attr(group, "subType") == Some("epoxylike")
+            && tree.attr(group, "subType") == Some("epoxyLike")
             && let Some(locant) = tree.previous_sibling(group)
         {
             let values: Vec<String> = tree.value(locant).split(',').map(str::to_string).collect();
