@@ -399,10 +399,23 @@ fn atom1_relative_stashes(mol: &Molecule) -> Option<Molecule> {
             (to_literal || anchor != bond.atom1).then_some((bidx, direction, to_literal))
         })
         .collect();
-    if todo.is_empty() {
+    // A drawn wedge at an alkene end whose E/Z another bond stores must not
+    // become a second E/Z marker once that stash is a literal order.
+    let wedges: Vec<BondIdx> = mol
+        .bonds()
+        .filter(|&(bidx, bond)| {
+            matches!(bond.order, BondOrder::Up | BondOrder::Down)
+                && crate::writer::wedge_beside_stored_carrier(mol, bidx)
+        })
+        .map(|(bidx, _)| bidx)
+        .collect();
+    if todo.is_empty() && wedges.is_empty() {
         return None;
     }
     let mut out = mol.clone();
+    for bidx in wedges {
+        out.set_bond_order(bidx, BondOrder::Single);
+    }
     for (bidx, direction, to_literal) in todo {
         let atom1 = out.bond(bidx).atom1;
         out.clear_bond_direction(bidx);

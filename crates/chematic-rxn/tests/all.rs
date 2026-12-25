@@ -15,6 +15,8 @@ mod document_edit_contract;
 mod enumeration_limit_contract;
 #[path = "error_display_contract.rs"]
 mod error_display_contract;
+#[path = "expanded_variant_cache_contract.rs"]
+mod expanded_variant_cache_contract;
 #[path = "issue769_template_valence.rs"]
 mod issue769_template_valence;
 #[path = "product_query_atom_normalization_edge_contract.rs"]

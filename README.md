@@ -151,6 +151,17 @@ Measured on nmrshiftdb2 spectra the model was not fitted to
 and solvent are not modelled, and hydrogens on N, O or S get no value. The
 model was fitted to [NMRexp](https://zenodo.org/records/17296666) (CC BY 4.0).
 
+How far these numbers carry to new molecules
+([record](validation/results/nmr_shift_overlap-nmrexp-2.json)):
+
+| Subset | 13C mean error | 1H mean error |
+|---|---:|---:|
+| Ring scaffold not among the training molecules | 4.2 ppm | 0.35 ppm |
+| Carbon (or its H) in a heteroaromatic ring | 6.1 ppm | 0.55 ppm |
+
+The stated 80% uncertainty holds on average (80% of shifts fall inside it) but
+is too narrow for heteroaromatic rings, where only 64% (13C) and 56% (1H) do.
+
 ## Scope
 
 Stable selected paths include SMILES/SMARTS, descriptors, fingerprints,

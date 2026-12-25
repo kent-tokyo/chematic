@@ -123,3 +123,50 @@ fn nested_model_calculations_bypass_an_outer_model_scalar() {
         1.0
     );
 }
+
+/// The per-molecule counts and Crippen totals, as bit patterns.
+fn counts(mol: &Molecule) -> Vec<u64> {
+    let (logp, mr) = chematic_chem::logp_and_mr(mol);
+    vec![
+        logp.to_bits(),
+        mr.to_bits(),
+        chematic_chem::hbd_count(mol) as u64,
+        chematic_chem::hba_count(mol) as u64,
+        chematic_chem::rotatable_bond_count(mol) as u64,
+        chematic_chem::num_stereocenters(mol) as u64,
+        chematic_chem::num_unspecified_stereocenters(mol) as u64,
+    ]
+}
+
+#[test]
+fn edits_invalidate_cached_counts_and_crippen_totals() {
+    let mut mol = chematic_smiles::parse("CCC(C)CCO").unwrap();
+    let start = counts(&mol);
+    assert_eq!(counts(&mol), start);
+    mol.set_element(AtomIdx(6), Element::N);
+    assert_eq!(counts(&mol), counts(&mol.clone()));
+    assert_ne!(counts(&mol), start);
+    mol.set_element(AtomIdx(3), Element::O);
+    assert_eq!(counts(&mol), counts(&mol.clone()));
+    let added = mol.add_atom(Atom::new(Element::C));
+    mol.add_bond(AtomIdx(0), added, BondOrder::Single).unwrap();
+    assert_eq!(counts(&mol), counts(&mol.clone()));
+    mol.remove_atom(added);
+    assert_eq!(counts(&mol), counts(&mol.clone()));
+}
+
+#[test]
+fn logd_profile_equals_the_value_at_each_ph() {
+    // Neutral, acid, base and both.
+    for smiles in ["c1ccccc1", "CC(=O)O", "CCN", "NCC(=O)O"] {
+        let mol = chematic_smiles::parse(smiles).unwrap();
+        for (ph, logd) in chematic_chem::logd_profile(&mol, 0.0, 14.0, 15) {
+            let fresh = mol.clone();
+            assert_eq!(
+                logd.to_bits(),
+                chematic_chem::logd_simple(&fresh, ph).to_bits(),
+                "{smiles} at pH {ph}"
+            );
+        }
+    }
+}

@@ -638,6 +638,11 @@ pub fn logp_and_mr(mol: &Molecule) -> (f64, f64) {
 /// atoms come first (an explicit hydrogen typed by its neighbour), then each
 /// heavy atom's implicit hydrogens in heavy-atom order.
 fn crippen_totals(mol: &Molecule) -> (f64, f64) {
+    let slot = chematic_core::derived_cache::DerivedSlot::CrippenTotals;
+    *mol.derived(slot, || crippen_totals_uncached(mol))
+}
+
+fn crippen_totals_uncached(mol: &Molecule) -> (f64, f64) {
     // Molecules chematic's perception may model differently from RDKit
     // (radicals, dummies, hydrogen graph atoms, unusual valences, ...):
     // type RDKit's own `AddHs(MolFromSmiles(s))` molecule with the same
