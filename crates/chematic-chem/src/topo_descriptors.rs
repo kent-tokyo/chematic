@@ -17,7 +17,7 @@ mod surface_and_chi;
 #[cfg(test)]
 pub(crate) use surface_and_chi::labute_h_pool_area;
 use surface_and_chi::*;
-pub(crate) use surface_and_chi::{RDKIT_N_OUTER_ELECS, rdkit_paths_of_length};
+pub(crate) use surface_and_chi::{RDKIT_N_OUTER_ELECS, rdkit_chi_paths};
 pub use surface_and_chi::{labute_asa_per_atom, rdkit_n_outer_elecs};
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -422,7 +422,7 @@ pub fn kappa2(mol: &Molecule) -> f64 {
         return kappa2(&h);
     }
     rdkit_kappa2(
-        rdkit_paths_of_length(mol, 2, true).len() as f64,
+        rdkit_path_count(mol, 3) as f64,
         rdkit_heavy_atom_count(mol) as f64,
         crate::descriptors::hall_kier_alpha(mol),
     )
@@ -435,7 +435,7 @@ pub fn kappa3(mol: &Molecule) -> f64 {
         return kappa3(&h);
     }
     rdkit_kappa3(
-        rdkit_paths_of_length(mol, 3, true).len() as f64,
+        rdkit_path_count(mol, 4) as f64,
         rdkit_heavy_atom_count(mol),
         crate::descriptors::hall_kier_alpha(mol),
     )
@@ -450,12 +450,8 @@ pub fn kappa_all(mol: &Molecule) -> (f64, f64, f64) {
     let a = rdkit_heavy_atom_count(mol);
     (
         rdkit_kappa1(mol.bond_count() as f64, a as f64, alpha),
-        rdkit_kappa2(
-            rdkit_paths_of_length(mol, 2, true).len() as f64,
-            a as f64,
-            alpha,
-        ),
-        rdkit_kappa3(rdkit_paths_of_length(mol, 3, true).len() as f64, a, alpha),
+        rdkit_kappa2(rdkit_path_count(mol, 3) as f64, a as f64, alpha),
+        rdkit_kappa3(rdkit_path_count(mol, 4) as f64, a, alpha),
     )
 }
 

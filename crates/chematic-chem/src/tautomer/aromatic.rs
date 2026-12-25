@@ -568,6 +568,25 @@ fn has_aromatic_exocyclic_oxygen(mol: &Molecule) -> bool {
     })
 }
 
+/// Whether any tautomer of `mol` can pass [`has_aromatic_exocyclic_oxygen`].
+/// H shifts keep every aromatic flag and every sigma bond, and an oxygen with
+/// two single bonds and no H neither gives nor takes one.
+fn may_have_aromatic_exocyclic_oxygen(mol: &Molecule) -> bool {
+    mol.atoms().any(|(oxygen, atom)| {
+        atom.element.atomic_number() == 8
+            && mol.neighbors(oxygen).any(|(carbon, _)| {
+                let carbon = mol.atom(carbon);
+                carbon.aromatic && carbon.element.atomic_number() == 6
+            })
+            && (mol.degree(oxygen) == 1
+                || implicit_hcount(mol, oxygen) > 0
+                || atom.hydrogen_count.is_some_and(|h| h > 0)
+                || mol
+                    .neighbors(oxygen)
+                    .any(|(_, bond)| mol.bond(bond).order != BondOrder::Single))
+    })
+}
+
 /// Non-aromatic iminol groups, `C(-[OH])=N`.
 fn iminol_count(mol: &Molecule) -> usize {
     mol.atoms()

@@ -362,6 +362,13 @@ fn subset_is_fused(
 }
 
 pub(crate) fn set_aromaticity(mol: &mut Mol) {
+    let rings = aromaticity_rings(mol);
+    set_aromaticity_with_rings(mol, &rings);
+}
+
+/// The rings [`set_aromaticity`] visits. They depend only on which atoms are
+/// bonded and which bonds are dative.
+pub(crate) fn aromaticity_rings(mol: &Mol) -> Vec<Vec<usize>> {
     // RDKit 2026.09 considers relevant cycles in its aromaticity pass.
     // The older symmetrized SSSR can visit a large ring before a small ring
     // containing the same donor, changing the donor's aromaticity verdict.
@@ -371,14 +378,18 @@ pub(crate) fn set_aromaticity(mol: &mut Mol) {
         .iter()
         .map(|bond| (bond.begin, bond.end, bond.bt != BondType::Dative))
         .collect();
-    let srings = chematic_perception::relevant_cycles_from_graph(mol.atoms.len(), &bonds, 10_000)
-        .unwrap_or_else(|_| mol.ring_info().atom_rings.clone());
+    chematic_perception::relevant_cycles_from_graph(mol.atoms.len(), &bonds, 10_000)
+        .unwrap_or_else(|_| mol.ring_info().atom_rings.clone())
+}
+
+/// [`set_aromaticity`] with [`aromaticity_rings`] already known.
+pub(crate) fn set_aromaticity_with_rings(mol: &mut Mol, srings: &[Vec<usize>]) {
     let n = mol.atoms.len();
     let mut acands = vec![false; n];
     let mut aseen = vec![false; n];
     let mut edon = vec![Edon::No; n];
     let mut c_rings: Vec<Vec<usize>> = Vec::new();
-    for sring in &srings {
+    for sring in srings {
         let mut all_aromatic = true;
         let mut all_dummy = true;
         for &a in sring {

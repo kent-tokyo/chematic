@@ -2276,4 +2276,40 @@ mod parent_budget_boundary_tests {
         assert!(shift("OC=C", &none_a, &blocked_b).is_none());
         assert!(shift("[O]C=C", &none_a, &none_b).is_none());
     }
+
+    #[test]
+    fn exocyclic_oxygen_gate_accepts_every_form_the_selection_can_use() {
+        for (smiles, expected) in [
+            ("Oc1ccccn1", true),
+            ("O=c1cccc[nH]1", true),
+            ("[O-]c1ccccc1", true),
+            ("COc1ccccc1", false),
+            ("CC(=O)C", false),
+        ] {
+            let mol = chematic_smiles::parse(smiles).unwrap();
+            assert_eq!(
+                may_have_aromatic_exocyclic_oxygen(&mol),
+                expected,
+                "{smiles}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_form_met_before_is_not_new_again() {
+        let parse = |s: &str| chematic_smiles::parse(s).unwrap();
+        let start = parse("CC(O)=C");
+        let mut seen = SeenForms::new(&start);
+        let accepted = vec![start.clone()];
+        assert!(!seen.insert(&start, &accepted));
+        // Same molecule, different atom order: rejected by its fingerprint,
+        // then recognized atom by atom.
+        let reordered = parse("C=C(O)C");
+        assert!(!same_form(&start, &reordered));
+        assert!(!seen.insert(&reordered, &accepted));
+        assert_eq!(seen.rejected.len(), 1);
+        assert!(!seen.insert(&reordered, &accepted));
+        assert_eq!(seen.rejected.len(), 1);
+        assert!(seen.insert(&parse("CC(C)=O"), &accepted));
+    }
 }
