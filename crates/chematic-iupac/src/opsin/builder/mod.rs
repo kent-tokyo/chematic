@@ -16,9 +16,9 @@ use super::build_state::BuildState;
 use super::chem::{AtomId, FragId};
 use super::tree::{NodeId, Tree};
 
-pub(super) type Result<T> = std::result::Result<T, Error>;
+pub(crate) type Result<T> = std::result::Result<T, Error>;
 
-pub(super) fn missing() -> Error {
+pub(crate) fn missing() -> Error {
     Error::new("Missing element while building the structure")
 }
 

@@ -59,7 +59,7 @@ impl BuildState {
         (likely, unlikely)
     }
 
-    pub(super) fn alternative_fragments(&self, start: NodeId) -> Result<Vec<FragId>> {
+    pub(crate) fn alternative_fragments(&self, start: NodeId) -> Result<Vec<FragId>> {
         let (likely, unlikely) = self.alternative_groups(start);
         likely
             .into_iter()

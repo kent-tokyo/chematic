@@ -30,6 +30,7 @@ mod preprocess;
 mod processor;
 #[allow(dead_code)]
 mod smiles;
+mod stereo;
 #[allow(dead_code)]
 mod suffix_applier;
 #[allow(dead_code)]

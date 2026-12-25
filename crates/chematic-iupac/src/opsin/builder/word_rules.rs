@@ -131,7 +131,7 @@ impl BuildState {
 
     /// The fragment of the whole name, and whether it names stereochemistry
     /// that has not been applied.
-    pub(crate) fn build_fragment(&mut self) -> Result<(FragId, bool)> {
+    pub(crate) fn build_fragment(&mut self) -> Result<FragId> {
         let rules = self.mol.tree.children_named(NodeId::ROOT, "wordRule");
         if rules.is_empty() {
             return Err(Error::new("Molecule contains no word rules"));
@@ -150,17 +150,13 @@ impl BuildState {
             self.mol.check_valencies(frag)?;
         }
         self.manipulate_stoichiometry()?;
+        self.mol.make_hydrogens_explicit()?;
         let unified = self.mol.unified_fragment();
-        let stereo = !self
-            .mol
-            .tree
-            .descendants_named(NodeId::ROOT, "stereoChemistry")
-            .is_empty()
-            || self.mol.atoms.iter().any(|a| a.parity.is_some());
+        self.process_stereochemistry(unified)?;
         if !self.mol.frag(unified).out_atoms.is_empty() {
             return Err(Error::new("Radicals are not converted to structures"));
         }
-        Ok((unified, stereo))
+        Ok(unified)
     }
 
     fn process_rule(&mut self, rule: NodeId, rule_count: &mut usize) -> Result<()> {

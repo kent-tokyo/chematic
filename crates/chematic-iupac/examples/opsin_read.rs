@@ -11,7 +11,7 @@ fn main() {
             Ok(Ok(r)) => format!(
                 "OK\t{}\t{}",
                 chematic_smiles::canonical_smiles(&r.molecule),
-                u8::from(r.stereo_ignored)
+                r.warnings.len()
             ),
             Ok(Err(e)) => format!("ERR\t{e}"),
             Err(_) => "PANIC".to_string(),

@@ -2,7 +2,7 @@
 //! (FR-5), with the smallest rings found as OPSIN's `SSSRFinder` finds them.
 
 use std::cmp::Ordering;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use super::super::Error;
 use super::super::chem::{AtomId, BondId, FragId, Molecule};
@@ -950,6 +950,21 @@ fn compare(mol: &Molecule, a: &[AtomId], b: &[AtomId]) -> Ordering {
 }
 
 impl Molecule {
+    /// The bonds of a ring system that belong to one ring only.
+    pub(crate) fn periphery_bonds(&self, frag: FragId) -> Result<HashSet<BondId>> {
+        let rings = smallest_rings(self, frag)?;
+        let mut uses: HashMap<BondId, usize> = HashMap::new();
+        for ring in &rings {
+            for &bond in &ring.bonds {
+                *uses.entry(bond).or_default() += 1;
+            }
+        }
+        Ok(uses
+            .into_iter()
+            .filter_map(|(bond, n)| (n == 1).then_some(bond))
+            .collect())
+    }
+
     fn clear_all_locants(&mut self, atoms: &[AtomId]) {
         for &atom in atoms {
             self.clear_locants(atom);

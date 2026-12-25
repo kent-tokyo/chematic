@@ -547,6 +547,12 @@ impl Molecule {
     /// `Fragment.sortAtomListByLocant`: suffix atoms last, then by primes,
     /// number and letter. Atoms without such a locant keep their place.
     pub(crate) fn sort_atoms_by_locant(&mut self, frag: FragId) {
+        let atoms = self.frag(frag).atoms.clone();
+        self.frag_mut(frag).atoms = self.sorted_by_locant(atoms);
+    }
+
+    /// The order `SortByLocants` gives.
+    pub(crate) fn sorted_by_locant(&self, atoms: Vec<AtomId>) -> Vec<AtomId> {
         let key = |mol: &Molecule, atom: AtomId| -> Option<(usize, u32, Option<char>)> {
             let locant = mol.atom(atom).locants().first()?;
             let digits = locant.len()
@@ -563,7 +569,6 @@ impl Molecule {
                 .then_some((primes.len(), number, letter))
         };
         let suffix = |mol: &Molecule, atom: AtomId| mol.atom(atom).kind == "suffix";
-        let atoms = self.frag(frag).atoms.clone();
         // Insertion sort: the comparison is not a total order.
         let mut sorted: Vec<AtomId> = Vec::with_capacity(atoms.len());
         for atom in atoms {
@@ -585,7 +590,7 @@ impl Molecule {
             }
             sorted.insert(at, atom);
         }
-        self.frag_mut(frag).atoms = sorted;
+        sorted
     }
 
     pub(crate) fn relabel_locants(&mut self, atoms: &[AtomId], suffix: &str) {

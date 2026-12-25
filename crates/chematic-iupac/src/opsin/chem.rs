@@ -10,7 +10,7 @@ use super::valency::{self, SYMBOLS};
 /// Most atoms one name may build.
 const MAX_ATOMS: usize = 100_000;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) struct AtomId(pub u32);
 
 impl AtomId {

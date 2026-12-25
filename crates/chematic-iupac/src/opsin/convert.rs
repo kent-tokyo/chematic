@@ -1,11 +1,16 @@
 //! A name to a molecule, trying the parses as `NameToStructure` does.
 
+use std::collections::{HashMap, HashSet};
+
 use chematic_core::implicit_hcount;
-use chematic_core::{Atom, AtomIdx, BondOrder, Element, Molecule, MoleculeBuilder};
+use chematic_core::{
+    Atom, AtomIdx, BondIdx, BondOrder, Chirality, Element, Molecule, MoleculeBuilder,
+    STEREO_H_SENTINEL,
+};
 
 use super::Error;
 use super::build_state::BuildState;
-use super::chem::FragId;
+use super::chem::{AtomId, AtomParity, BondStereoValue, FragId, StereoGroupType};
 use super::component_generator;
 use super::parser::parse;
 use super::tree::Tree;
@@ -16,11 +21,9 @@ pub struct Reading {
     pub molecule: Molecule,
     /// Reasons the name may not mean only this structure.
     pub warnings: Vec<String>,
-    /// The name states stereochemistry, which `molecule` does not carry yet.
-    pub stereo_ignored: bool,
 }
 
-/// Read `name` by OPSIN's rules. Stereochemistry is not yet applied.
+/// Read `name` by OPSIN's rules.
 pub fn read(name: &str) -> Result<Reading, Error> {
     let mut first_with_warnings = None;
     let mut failure = None;
@@ -42,22 +45,32 @@ fn read_parse(mut tree: Tree) -> Result<Reading, Error> {
     component_generator::process_parse(&mut tree).map_err(|e| Error::new(e.to_string()))?;
     let mut state = BuildState::new(tree);
     state.process_parse()?;
-    let (frag, stereo_ignored) = state.build_fragment()?;
-    Ok(Reading {
-        molecule: molecule(&state, frag)?,
-        warnings: state.warnings.iter().map(|w| w.message.clone()).collect(),
-        stereo_ignored,
-    })
+    let frag = state.build_fragment()?;
+    let (molecule, axial) = molecule(&state, frag)?;
+    let mut warnings: Vec<String> = state.warnings.iter().map(|w| w.message.clone()).collect();
+    if axial {
+        warnings.push("Axial configuration is not carried by the structure".into());
+    }
+    Ok(Reading { molecule, warnings })
 }
 
-fn molecule(state: &BuildState, frag: FragId) -> Result<Molecule, Error> {
+/// The molecule of `frag`, and whether it has an axial configuration that
+/// could not be written to it.
+fn molecule(state: &BuildState, frag: FragId) -> Result<(Molecule, bool), Error> {
     let source = &state.mol;
     let atoms = &source.frag(frag).atoms;
+    let folded = foldable_hydrogens(state, atoms);
     let mut builder = MoleculeBuilder::with_capacity(atoms.len(), atoms.len() + 4);
-    let mut index = std::collections::HashMap::with_capacity(atoms.len());
+    let kept = || atoms.iter().filter(|id| !folded.contains(id));
+    let index: HashMap<AtomId, AtomIdx> = kept()
+        .enumerate()
+        .map(|(i, &id)| (id, AtomIdx(i as u32)))
+        .collect();
+    let groups = group_sizes(state, atoms);
+    let mut orders = Vec::new();
     let mut hydrogens = Vec::with_capacity(atoms.len());
     let too_big = || Error::new("Value out of range in structure");
-    for &id in atoms {
+    for &id in kept() {
         let a = source.atom(id);
         let element = Element::from_atomic_number(a.element)
             .ok_or_else(|| Error::new("Unsupported element"))?;
@@ -68,17 +81,30 @@ fn molecule(state: &BuildState, frag: FragId) -> Result<Molecule, Error> {
             .map(u16::try_from)
             .transpose()
             .map_err(|_| too_big())?;
-        index.insert(id, builder.add_atom(atom));
-        hydrogens.push(if a.implicit_hydrogen_allowed {
-            (source.valency(id, true) - source.incoming_valency(id) - a.out_valency).max(0)
-        } else {
-            0
+        // A lone racemic or relative centre says nothing a plain structure can.
+        let parity = a.parity.filter(|p| {
+            p.group.kind == StereoGroupType::Absolute
+                || groups.get(&(p.group.kind as u8, p.group.number)) != Some(&1)
         });
+        if let Some((order, chirality)) = parity.and_then(|p| tetrahedron(id, p, &index, &folded)) {
+            atom.chirality = chirality;
+            orders.push((id, order));
+        }
+        builder.add_atom(atom);
+        let implicit = source.substitutable_hydrogens(id);
+        let explicit = source
+            .neighbours(id)
+            .iter()
+            .filter(|n| folded.contains(n))
+            .count();
+        hydrogens.push(implicit + explicit as i32);
     }
+    let mut bonds = HashMap::new();
+    let mut axial = false;
     for &id in atoms {
         for &b in &source.atom(id).bonds {
             let bond = source.bond(b);
-            if bond.from != id {
+            if bond.from != id || folded.contains(&bond.from) || folded.contains(&bond.to) {
                 continue;
             }
             let (Some(&one), Some(&two)) = (index.get(&bond.from), index.get(&bond.to)) else {
@@ -91,11 +117,19 @@ fn molecule(state: &BuildState, frag: FragId) -> Result<Molecule, Error> {
                 4 => BondOrder::Quadruple,
                 _ => return Err(Error::new("Unsupported bond order")),
             };
-            builder
+            let added = builder
                 .add_bond(one, two, order)
                 .map_err(|_| Error::new("Invalid bond"))?;
+            bonds.insert(b, added);
+            axial |= bond
+                .stereo
+                .is_some_and(|s| matches!(s.value, BondStereoValue::Right | BondStereoValue::Left));
         }
     }
+    for (id, order) in orders {
+        builder.set_stereo_neighbor_order(index[&id], order);
+    }
+    double_bonds(state, frag, &index, &bonds, &mut builder);
     // Write the hydrogen count only where the valence model would differ.
     let molecule = builder.build();
     let differing: Vec<(AtomIdx, u8)> = hydrogens
@@ -111,5 +145,145 @@ fn molecule(state: &BuildState, frag: FragId) -> Result<Molecule, Error> {
     for (idx, h) in differing {
         builder.set_atom_hydrogen_count(idx, Some(h));
     }
-    Ok(builder.build())
+    Ok((builder.build(), axial))
+}
+
+/// Plain hydrogen atoms that can be written as a count on their neighbour.
+fn foldable_hydrogens(state: &BuildState, atoms: &[AtomId]) -> HashSet<AtomId> {
+    let source = &state.mol;
+    // A double bond configuration stated against a hydrogen needs the atom.
+    let mut needed = HashSet::new();
+    for &id in atoms {
+        for &b in &source.atom(id).bonds {
+            if let Some(stereo) = source.bond(b).stereo {
+                needed.extend([stereo.refs[0], stereo.refs[3]]);
+            }
+        }
+    }
+    atoms
+        .iter()
+        .copied()
+        .filter(|&id| {
+            let a = source.atom(id);
+            a.element == 1
+                && a.charge == 0
+                && a.isotope.is_none()
+                && !needed.contains(&id)
+                && matches!(a.bonds.as_slice(), &[b] if source.bond(b).order == 1
+                    && source.atom(source.bond(b).other(id)).element != 1)
+        })
+        .collect()
+}
+
+fn group_sizes(state: &BuildState, atoms: &[AtomId]) -> HashMap<(u8, u32), usize> {
+    let mut sizes = HashMap::new();
+    for &id in atoms {
+        if let Some(parity) = state.mol.atom(id).parity {
+            *sizes
+                .entry((parity.group.kind as u8, parity.group.number))
+                .or_insert(0) += 1;
+        }
+    }
+    sizes
+}
+
+/// The neighbour order and handedness of a parity. A hydrogen written as a
+/// count, and a lone pair (named by the centre itself), take the H sentinel.
+fn tetrahedron(
+    centre: AtomId,
+    parity: AtomParity,
+    index: &HashMap<AtomId, AtomIdx>,
+    folded: &HashSet<AtomId>,
+) -> Option<(Vec<u32>, Chirality)> {
+    let mut order = Vec::with_capacity(4);
+    for r in parity.refs {
+        let r = r?;
+        if r == centre || folded.contains(&r) {
+            order.push(STEREO_H_SENTINEL);
+        } else {
+            order.push(index.get(&r)?.0);
+        }
+    }
+    // With the refs themselves as the order, parity 1 is `@@`.
+    let chirality = if parity.parity > 0 {
+        Chirality::Clockwise
+    } else {
+        Chirality::CounterClockwise
+    };
+    Some((order, chirality))
+}
+
+/// `/` and `\\` on the single bonds beside each configured double bond.
+fn double_bonds(
+    state: &BuildState,
+    frag: FragId,
+    index: &HashMap<AtomId, AtomIdx>,
+    bonds: &HashMap<super::chem::BondId, BondIdx>,
+    builder: &mut MoleculeBuilder,
+) {
+    let source = &state.mol;
+    // Whether the bond reads `/` from the atom it is keyed under first.
+    let mut marks: HashMap<super::chem::BondId, (AtomId, bool)> = HashMap::new();
+    for &b in &source.frag(frag).bonds {
+        let bond = source.bond(b);
+        let Some(stereo) = bond.stereo else {
+            continue;
+        };
+        let trans = match stereo.value {
+            BondStereoValue::Trans => true,
+            BondStereoValue::Cis => false,
+            _ => continue,
+        };
+        let [x, a1, a2, y] = stereo.refs;
+        // The carrier at one end: the bond, its far atom, whether it differs
+        // from the reference atom's side, and any direction already set.
+        let carrier = |end: AtomId, other: AtomId, reference: AtomId| {
+            let singles: Vec<_> = source
+                .atom(end)
+                .bonds
+                .iter()
+                .copied()
+                .filter(|c| source.bond(*c).order == 1 && source.bond(*c).other(end) != other)
+                .collect();
+            let chosen = singles
+                .iter()
+                .copied()
+                .find(|c| marks.contains_key(c))
+                .or_else(|| {
+                    singles
+                        .iter()
+                        .copied()
+                        .find(|&c| source.bond(c).other(end) == reference)
+                })
+                .or_else(|| singles.first().copied())?;
+            let opposite = source.bond(chosen).other(end) != reference;
+            let known = marks
+                .get(&chosen)
+                .map(|&(from, up)| (up == (from == end)) != opposite);
+            Some((chosen, opposite, known))
+        };
+        let (Some(one), Some(two)) = (carrier(a1, a2, x), carrier(a2, a1, y)) else {
+            continue;
+        };
+        // `up` values are those from each double bond atom to its reference.
+        let (up_one, up_two) = match (one.2, two.2) {
+            (Some(u), Some(v)) => (u, v),
+            (Some(u), None) => (u, u != trans),
+            (None, Some(v)) => (v != trans, v),
+            (None, None) => (false, trans),
+        };
+        for (end, (chosen, opposite, known), up) in [(a1, one, up_one), (a2, two, up_two)] {
+            if known.is_none() {
+                marks.insert(chosen, (end, up != opposite));
+            }
+        }
+    }
+    for (b, (from, up)) in marks {
+        let (Some(&bond), Some(&anchor)) = (bonds.get(&b), index.get(&from)) else {
+            continue;
+        };
+        let direction = if up { BondOrder::Up } else { BondOrder::Down };
+        builder.set_bond_direction(bond, direction);
+        builder.set_bond_direction_anchor(bond, anchor);
+    }
 }
