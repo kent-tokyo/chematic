@@ -51,6 +51,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Saving and scanning fingerprint indexes on disk is now an optional feature,
+  on by default: `snapshot` in `chematic-fp` and `fp-snapshot` in `chematic`.
+  With `default-features = false`, `sha2` is no longer a dependency, so it cannot
+  be duplicated next to another `sha2` version. A build that already uses
+  `default-features = false` and calls these functions has to add the feature.
 - Isotope distributions are about 1.7 times faster and RDKit-compatible tautomer
   canonicalization needs about 10% fewer instructions, with identical results.
 - Best and in-place RMSD over symmetric atom maps (`rdkit_best_rms`,

@@ -73,12 +73,16 @@ mod real_corpus_topk;
 mod redundant_atom_ids_contract;
 #[path = "search_batch.rs"]
 mod search_batch;
+#[cfg(feature = "snapshot")]
 #[path = "segmented_manifest.rs"]
 mod segmented_manifest;
+#[cfg(feature = "snapshot")]
 #[path = "segmented_scan.rs"]
 mod segmented_scan;
+#[cfg(feature = "snapshot")]
 #[path = "snapshot_epoch_139.rs"]
 mod snapshot_epoch_139;
+#[cfg(feature = "snapshot")]
 #[path = "snapshot_scan.rs"]
 mod snapshot_scan;
 #[path = "sparse_matrix.rs"]
@@ -89,5 +93,6 @@ mod torsion_diagnostic_boundary;
 mod torsion_query_bond_contract;
 #[path = "support/upstream_diagnostics.rs"]
 mod upstream_diagnostics;
+#[cfg(feature = "snapshot")]
 #[path = "verified_snapshot.rs"]
 mod verified_snapshot;

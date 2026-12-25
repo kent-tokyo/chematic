@@ -14,12 +14,16 @@ homepage.workspace = true
 documentation = "https://docs.rs/chematic"
 
 [features]
-default = []
+default = ["fp-snapshot"]
 smiles      = ["dep:chematic-core", "dep:chematic-smiles"]
 perception  = ["smiles", "dep:chematic-perception"]
 mol         = ["dep:chematic-core", "dep:chematic-mol"]
 depict      = ["perception", "dep:chematic-depict"]
 fp          = ["perception", "dep:chematic-smarts", "dep:chematic-fp"]
+# Fingerprint indexes on disk (`fp::snapshot_scan`, `fp::verified_snapshot`,
+# `write_snapshot`, ...). On by default, and does nothing unless `fp` is enabled.
+# `default-features = false` leaves it out, and with it the `sha2` dependency.
+fp-snapshot = ["chematic-fp?/snapshot"]
 chem        = ["perception", "dep:chematic-chem"]
 smarts      = ["perception", "dep:chematic-smarts"]
 rxn         = ["smiles", "dep:chematic-rxn"]
@@ -49,7 +53,7 @@ native-inchi = ["inchi", "chematic-inchi/native-inchi", "chematic-mol?/native-in
 # `chematic::crystal` and `chematic::mol` but never the adapter bridging
 # them -- exactly the "enabled full but one thing doesn't work" surprise
 # this facade's own `full` contract is meant to rule out.
-full        = ["smiles", "perception", "mol", "depict", "fp", "chem", "smarts", "rxn", "threed", "inchi", "iupac", "crystal"]
+full        = ["smiles", "perception", "mol", "depict", "fp", "fp-snapshot", "chem", "smarts", "rxn", "threed", "inchi", "iupac", "crystal"]
 
 [[test]]
 name = "standard_inchi"
@@ -71,7 +75,7 @@ chematic-perception = { path = "../chematic-perception", version = "1.3.14", opt
 chematic-mol        = { path = "../chematic-mol",        version = "1.3.14", optional = true }
 chematic-depict     = { path = "../chematic-depict",     version = "1.3.14", optional = true }
 chematic-chem       = { path = "../chematic-chem",       version = "1.3.14", optional = true }
-chematic-fp         = { path = "../chematic-fp",         version = "1.3.14", optional = true }
+chematic-fp         = { path = "../chematic-fp",         version = "1.3.14", default-features = false, optional = true }
 chematic-smarts     = { path = "../chematic-smarts",     version = "1.3.14", optional = true }
 chematic-rxn        = { path = "../chematic-rxn",        version = "1.3.14", optional = true }
 chematic-3d         = { path = "../chematic-3d",         version = "1.3.14", optional = true }

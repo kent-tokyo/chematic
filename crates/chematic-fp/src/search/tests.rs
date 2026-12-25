@@ -14,6 +14,7 @@ fn ethane() -> Molecule {
     parse("CC").unwrap()
 }
 
+#[cfg(feature = "snapshot")]
 #[test]
 fn restored_indexes_rebuild_population_screen_and_preserve_search() {
     for n in [4095usize, 4096, 5000] {

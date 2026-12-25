@@ -18,6 +18,11 @@ documentation = "https://docs.rs/chematic-fp"
 rustdoc-args = ["--cfg", "docsrs"]
 
 [features]
+default = ["snapshot"]
+# Saving, loading and scanning fingerprint indexes on disk: snapshots, dynamic
+# index deltas and segment manifests. Their checksums need `sha2`. Without this
+# feature the fingerprints and the in-memory indexes stay available.
+snapshot = ["dep:sha2", "dep:tempfile"]
 # Diagnostic/reference-only APIs not meant for production use, e.g. the
 # Morgan RDKit-environment-parity trace (see
 # scripts/validation/ecfp_rdkit_environment_parity.py).
@@ -25,7 +30,7 @@ diagnostics = []
 
 [dependencies]
 serde = { version = "1.0", features = ["derive"] }
-sha2 = "0.11"
+sha2 = { version = "0.11", optional = true }
 rayon = "1"
 chematic-core = { path = "../chematic-core", version = "1.3.14" }
 chematic-cip = { path = "../chematic-cip", version = "1.3.14" }
@@ -64,8 +69,24 @@ required-features = ["diagnostics"]
 name = "rdkit_ecfp4_bitexact_matrix_dump"
 required-features = ["diagnostics"]
 
+[[example]]
+name = "migrate_fingerprint_snapshot"
+required-features = ["snapshot"]
+
+[[example]]
+name = "migrate_fingerprint_snapshot_verified"
+required-features = ["snapshot"]
+
+[[example]]
+name = "legacy_snapshot_receipt"
+required-features = ["snapshot"]
+
+[[example]]
+name = "verified_snapshot_access_bench"
+required-features = ["snapshot"]
+
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-tempfile = "3"
+tempfile = { version = "3", optional = true }
 
 [[test]]
 name = "all"

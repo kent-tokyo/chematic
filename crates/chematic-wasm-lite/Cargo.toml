@@ -24,6 +24,6 @@ chematic-smiles     = { path = "../chematic-smiles",     version = "1.3.14" }
 chematic-smarts     = { path = "../chematic-smarts",     version = "1.3.14" }
 chematic-perception = { path = "../chematic-perception", version = "1.3.14" }
 chematic-chem       = { path = "../chematic-chem",       version = "1.3.14" }
-chematic-fp         = { path = "../chematic-fp",         version = "1.3.14" }
+chematic-fp         = { path = "../chematic-fp",         version = "1.3.14", default-features = false }
 chematic-mol         = { path = "../chematic-mol",         version = "1.3.14" }
 chematic-depict     = { path = "../chematic-depict",     version = "1.3.14", default-features = false }

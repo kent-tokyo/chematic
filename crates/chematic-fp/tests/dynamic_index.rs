@@ -191,6 +191,7 @@ fn selective_bucket_search_keeps_stable_ids_after_deletion_and_compaction() {
     assert_eq!(compacted, hits);
 }
 
+#[cfg(feature = "snapshot")]
 #[test]
 fn snapshots_preserve_tombstones_ids_and_search_across_restart() {
     let molecules: Vec<_> = ["CCO", "C", "CCN", "CCO"]
@@ -237,6 +238,7 @@ fn snapshots_preserve_tombstones_ids_and_search_across_restart() {
     );
 }
 
+#[cfg(feature = "snapshot")]
 #[test]
 fn snapshots_reject_truncation_corruption_invalid_mapping_and_limits() {
     use sha2::{Digest, Sha256};
@@ -272,6 +274,7 @@ fn snapshots_reject_truncation_corruption_invalid_mapping_and_limits() {
     }
 }
 
+#[cfg(feature = "snapshot")]
 #[test]
 fn delta_replays_appends_deletions_and_compaction_without_reusing_ids() {
     let molecules: Vec<_> = ["CCO", "C", "CCN", "c1ccccc1"]
@@ -313,6 +316,7 @@ fn delta_replays_appends_deletions_and_compaction_without_reusing_ids() {
     assert_eq!(replay.try_push(&molecules[0]).unwrap(), 8);
 }
 
+#[cfg(feature = "snapshot")]
 #[test]
 fn unpruned_delta_preserves_buckets_and_ids_at_population_boundary() {
     use chematic_fp::bitvec::BitVec2048;
@@ -346,6 +350,7 @@ fn unpruned_delta_preserves_buckets_and_ids_at_population_boundary() {
     }
 }
 
+#[cfg(feature = "snapshot")]
 #[test]
 fn unpruned_delta_with_late_invalid_addition_does_not_delete_or_append() {
     use sha2::{Digest, Sha256};
@@ -373,6 +378,7 @@ fn unpruned_delta_with_late_invalid_addition_does_not_delete_or_append() {
     assert_eq!(base.try_push(&molecule).unwrap(), 1);
 }
 
+#[cfg(feature = "snapshot")]
 #[test]
 fn pruned_delta_rebuilds_population_buckets_on_both_sides_of_threshold() {
     use chematic_fp::bitvec::BitVec2048;
@@ -421,6 +427,7 @@ fn pruned_delta_rebuilds_population_buckets_on_both_sides_of_threshold() {
     }
 }
 
+#[cfg(feature = "snapshot")]
 #[test]
 fn pruned_delta_rejects_pruning_live_row_without_state_changes() {
     use sha2::{Digest, Sha256};
@@ -447,6 +454,7 @@ fn pruned_delta_rejects_pruning_live_row_without_state_changes() {
     assert_eq!(before, after);
 }
 
+#[cfg(feature = "snapshot")]
 #[test]
 fn dynamic_delta_sequences_match_full_snapshots() {
     let molecules: Vec<_> = ["C", "CCO", "CCN", "c1ccccc1"]
@@ -491,6 +499,7 @@ fn dynamic_delta_sequences_match_full_snapshots() {
     }
 }
 
+#[cfg(feature = "snapshot")]
 #[test]
 fn delta_rejects_wrong_base_corruption_truncation_and_limits_without_mutation() {
     let m = chematic_smiles::parse("CCO").unwrap();
@@ -524,6 +533,7 @@ fn delta_rejects_wrong_base_corruption_truncation_and_limits_without_mutation() 
     assert!(index.apply_delta(extra.as_slice(), 3, 3).is_err());
 }
 
+#[cfg(feature = "snapshot")]
 #[test]
 fn delta_rejects_semantically_invalid_but_checksummed_operations() {
     use sha2::{Digest, Sha256};
@@ -552,6 +562,7 @@ fn delta_rejects_semantically_invalid_but_checksummed_operations() {
     }
 }
 
+#[cfg(feature = "snapshot")]
 #[test]
 fn delta_file_replays_after_restart_and_matches_target_snapshot() {
     let molecule = chematic_smiles::parse("CCO").unwrap();
@@ -586,6 +597,7 @@ fn delta_file_replays_after_restart_and_matches_target_snapshot() {
     assert_eq!(actual, expected);
 }
 
+#[cfg(feature = "snapshot")]
 #[test]
 fn atomic_delta_save_preserves_destination_on_error_and_replays() {
     let mol = chematic_smiles::parse("CCO").unwrap();

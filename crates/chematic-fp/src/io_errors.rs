@@ -15,6 +15,7 @@ pub(crate) fn input_error(message: &'static str) -> impl FnOnce() -> io::Error {
 }
 
 /// `InvalidData` error replacing any conversion error.
+#[cfg(feature = "snapshot")]
 pub(crate) fn data_error_from<E>(message: &'static str) -> impl FnOnce(E) -> io::Error {
     move |_| io::Error::new(io::ErrorKind::InvalidData, message)
 }

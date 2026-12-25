@@ -11,7 +11,9 @@ mod dynamic;
 pub use dynamic::{
     DynamicFingerprintIndex, DynamicIndexError, DynamicIndexMemoryStats, DynamicSearchStats,
 };
+#[cfg(feature = "snapshot")]
 pub(crate) mod persistence;
+#[cfg(feature = "snapshot")]
 pub use persistence::{
     LegacySnapshotReceipt, SnapshotHeader, certify_legacy_snapshot_against,
     inspect_snapshot_header, migrate_legacy_snapshot, migrate_legacy_snapshot_against,
