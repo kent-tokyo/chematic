@@ -1,4 +1,5 @@
 use super::*;
+use crate::fmath::DetMath;
 use chematic_core::ez_markers::EzFact;
 
 pub(super) fn direction_facts(mol: &Molecule) -> Vec<EzFact> {
@@ -40,6 +41,9 @@ pub(super) fn match_alkene_geometry(
     };
 
     for &fact in facts {
+        for [end, far] in [[0, 1], [1, 0]] {
+            unfold_terminal(mol, fact.ends[end].atom, fact.ends[far].atom, placed);
+        }
         if matches(fact, placed) {
             continue;
         }
@@ -97,6 +101,58 @@ pub(super) fn match_alkene_geometry(
         }
         if let Some((_, trial)) = best {
             *placed = trial;
+        }
+    }
+}
+
+/// The two substituents of a double-bond end must lie on opposite sides of
+/// the bond line, or the drawing shows no definite E/Z. Where a terminal one
+/// (an explicit hydrogen in a crowded ring) lies on that line or on the other
+/// substituent's side, draw it as the other's mirror image.
+fn unfold_terminal(mol: &Molecule, end: AtomIdx, far: AtomIdx, placed: &mut [Option<Point>]) {
+    let at = |placed: &[Option<Point>], a: AtomIdx| placed[a.0 as usize].unwrap();
+    let (p, q) = (at(placed, end), at(placed, far));
+    let (dx, dy) = (q.x - p.x, q.y - p.y);
+    let length_sq = dx * dx + dy * dy;
+    let subs: Vec<_> = mol
+        .neighbors(end)
+        .map(|(a, _)| a)
+        .filter(|&a| a != far)
+        .collect();
+    let [first, second] = subs[..] else {
+        return;
+    };
+    for (lone, other) in [(first, second), (second, first)] {
+        let (s, o) = (at(placed, lone), at(placed, other));
+        let side = |v: Point| dx * (v.y - p.y) - dy * (v.x - p.x);
+        let (lone_side, other_side) = (side(s), side(o));
+        if mol.degree(lone) != 1 || length_sq <= 1e-6 {
+            continue;
+        }
+        // The image of `v` in the bond line.
+        let mirror = |v: Point| {
+            let t = ((v.x - p.x) * dx + (v.y - p.y) * dy) / length_sq;
+            Point::new(2.0 * (p.x + t * dx) - v.x, 2.0 * (p.y + t * dy) - v.y)
+        };
+        let ambiguous = lone_side.abs() <= 1e-6 || lone_side * other_side > 0.0;
+        if ambiguous && other_side.abs() > 1e-6 {
+            placed[lone.0 as usize] = Some(mirror(o));
+        } else if other_side.abs() <= 1e-6 && lone_side.abs() > 1e-6 {
+            // The chain runs straight on through this end: turn it to the
+            // free 120° position opposite the terminal substituent.
+            let (group, reaches_far) = branch(mol, other, far, Some(end), false);
+            if reaches_far {
+                continue;
+            }
+            let target = mirror(s);
+            let turn = (target.y - p.y).datan2(target.x - p.x) - (o.y - p.y).datan2(o.x - p.x);
+            let (sin, cos) = turn.dsin_cos();
+            for a in group {
+                let v = at(placed, a);
+                let (x, y) = (v.x - p.x, v.y - p.y);
+                placed[a.0 as usize] =
+                    Some(Point::new(p.x + x * cos - y * sin, p.y + x * sin + y * cos));
+            }
         }
     }
 }

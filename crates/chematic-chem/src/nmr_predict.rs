@@ -19,7 +19,7 @@ use chematic_smiles::topological_equivalence_classes;
 use crate::descriptors::hybridization_per_atom;
 
 /// Name and version of the fitted model, carried in every report.
-pub const NMR_SHIFT_METHOD: &str = "chematic-additive-nmrexp-1";
+pub const NMR_SHIFT_METHOD: &str = "chematic-additive-nmrexp-2";
 
 /// Largest molecule [`predict_nmr_shifts`] accepts.
 pub const NMR_SHIFT_MAX_ATOMS: usize = 500;

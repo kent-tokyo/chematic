@@ -1,0 +1,1 @@
+- [2D drawing geometry and E/Z read-back](../2026-12-24-depiction-geometry/README.md): development sets, clean drawings and E/Z against RDKit 2026.09.3 and CoordGen
