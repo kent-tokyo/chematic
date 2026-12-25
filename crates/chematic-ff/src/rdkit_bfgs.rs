@@ -385,13 +385,10 @@ fn update_inverse_hessian_and_direction(
                     let hdgi = fad * hess_dgrad[i];
                     let dgi = fae * dgrad[i];
                     let row = &mut m[i * dim + i..(i + 1) * dim];
-                    for (((h, x), hd), dg) in row
-                        .iter_mut()
-                        .zip(&old_xi[i..])
-                        .zip(&hess_dgrad[i..])
-                        .zip(&dgrad[i..])
-                    {
-                        *h += fmadd(dgi, *dg, fmadd(pxi, *x, -(hdgi * hd)));
+                    let n = row.len();
+                    let (x, hd, dg) = (&old_xi[i..][..n], &hess_dgrad[i..][..n], &dgrad[i..][..n]);
+                    for k in 0..n {
+                        row[k] += fmadd(dgi, dg[k], fmadd(pxi, x[k], -(hdgi * hd[k])));
                     }
                 }
             },

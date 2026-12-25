@@ -19,21 +19,24 @@
 // negations, so rewriting them would not change any result.
 #![allow(clippy::neg_multiply, clippy::type_complexity)]
 
+use crate::pair_table::PairTable;
 use crate::rdkit_fp::fmadd;
 use crate::rdkit_restraints::ForceFieldRestraints;
 use chematic_core::{AtomIdx, BondOrder, Molecule};
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::RefCell;
 
+mod angles;
 mod consistent_optimization;
 mod dielectric;
 mod nonbonded;
 mod nonbonded_lanes;
 mod pair_terms;
 mod partial_charges;
+use angles::AngleAtoms;
 pub use dielectric::MmffDielectricError;
 use nonbonded::mmff_nonbonded_terms;
-use nonbonded_lanes::{NonbondedLanes, ele_de_dr, ele_energy, vdw_de_dr};
+use nonbonded_lanes::{NonbondedLanes, VdwConstants, ele_de_dr, ele_energy, vdw_de_dr, vdw_energy};
 pub use pair_terms::FormalNonbondedTerm;
 pub use partial_charges::MmffPartialChargeError;
 
@@ -139,30 +142,17 @@ pub(crate) fn distance(pos: &[f64], i: usize, j: usize) -> f64 {
 /// minimization. RDKit's `ForceField` shares this cache between an energy
 /// evaluation and the gradient evaluated immediately afterwards.
 struct DistanceCache {
-    pairs: PairDistances,
+    distances: PairTable,
     point: Vec<f64>,
     /// The nonbonded pairs with their distances, when they can be evaluated
     /// several at a time.
     lanes: Option<NonbondedLanes>,
 }
 
-/// The distances read pair by pair, computed at the first use.
-struct PairDistances {
-    n: usize,
-    values: Vec<f64>,
-    generations: Vec<u32>,
-    generation: u32,
-}
-
 impl DistanceCache {
-    fn new(n: usize, lanes: Option<NonbondedLanes>) -> Self {
+    fn new(lanes: Option<NonbondedLanes>) -> Self {
         Self {
-            pairs: PairDistances {
-                n,
-                values: vec![0.0; n * n],
-                generations: vec![0; n * n],
-                generation: 1,
-            },
+            distances: PairTable::default(),
             point: Vec::new(),
             lanes,
         }
@@ -178,34 +168,10 @@ impl DistanceCache {
         if !same_point {
             self.point.clear();
             self.point.extend_from_slice(pos);
-            self.pairs.next_generation();
+            self.distances.set_distances(pos);
             if let Some(lanes) = &mut self.lanes {
-                lanes.set_point(pos);
+                lanes.set_distances(&self.distances);
             }
-        }
-    }
-}
-
-impl PairDistances {
-    fn next_generation(&mut self) {
-        self.generation = self.generation.wrapping_add(1);
-        if self.generation == 0 {
-            self.generations.fill(0);
-            self.generation = 1;
-        }
-    }
-
-    #[inline]
-    fn get(&mut self, pos: &[f64], i: usize, j: usize) -> f64 {
-        let (i, j) = if j < i { (j, i) } else { (i, j) };
-        let index = i * self.n + j;
-        if self.generations[index] != self.generation {
-            let computed = distance(pos, i, j);
-            self.values[index] = computed;
-            self.generations[index] = self.generation;
-            computed
-        } else {
-            self.values[index]
         }
     }
 }
@@ -227,6 +193,9 @@ pub struct RdkitMmffField {
     bonds: Vec<(usize, usize, f64, f64)>,
     angles: Vec<(usize, usize, usize, f64, f64, bool)>,
     stretch_bends: Vec<(usize, usize, usize, f64, f64, f64, f64, f64)>,
+    /// The atoms of every angle a term needs, and the stretch-bends' places
+    /// in it (`angles` come first, in order).
+    angle_atoms: AngleAtoms,
     oops: Vec<(usize, usize, usize, usize, f64)>,
     torsions: Vec<(usize, usize, usize, usize, f64, f64, f64)>,
     nonbonded: Vec<NonbondedTerm>,
@@ -550,6 +519,7 @@ impl RdkitMmffField {
             crate::mmff94_minimizer::rdkit_angle_parts_typed(&types, &view, &nbrs);
         Ok(RdkitMmffField {
             n,
+            angle_atoms: AngleAtoms::new(&angles, &stretch_bends),
             bonds: mmff_bond_terms(mol, &order, &parts),
             angles,
             stretch_bends,
@@ -611,11 +581,15 @@ impl RdkitMmffField {
         if self.terms[0] && !self.bonds.is_empty() {
             res += self.bond_energy(&mut pair_distance);
         }
-        if self.terms[1] && !self.angles.is_empty() {
-            res += self.angle_energy(pos, &mut pair_distance);
-        }
-        if self.terms[2] && !self.stretch_bends.is_empty() {
-            res += self.stbn_energy(pos, &mut pair_distance);
+        let (bends, stretch_bends) = self.active_angle_terms();
+        if bends || stretch_bends {
+            let geometry = self.angle_atoms.for_energy(pos, &mut pair_distance);
+            if bends {
+                res += self.angle_energy(&geometry);
+            }
+            if stretch_bends {
+                res += self.stbn_energy(&geometry);
+            }
         }
         if self.terms[3] && !self.oops.is_empty() {
             res += self.oop_energy(pos);
@@ -667,11 +641,15 @@ impl RdkitMmffField {
         if self.terms[0] {
             self.bond_grad(pos, grad, &mut pair_distance);
         }
-        if self.terms[1] {
-            self.angle_grad(pos, grad, &mut pair_distance);
-        }
-        if self.terms[2] {
-            self.stbn_grad(pos, grad, &mut pair_distance);
+        let (bends, stretch_bends) = self.active_angle_terms();
+        if bends || stretch_bends {
+            let geometry = self.angle_atoms.for_gradient(pos, &mut pair_distance);
+            if bends {
+                self.angle_grad(&geometry, grad);
+            }
+            if stretch_bends {
+                self.stbn_grad(&geometry, grad);
+            }
         }
         if self.terms[3] {
             self.oop_grad(pos, grad, consistent_oop);
@@ -741,139 +719,6 @@ impl RdkitMmffField {
                 };
                 grad[3 * i + d] += dgrad;
                 grad[3 * j + d] -= dgrad;
-            }
-        }
-    }
-
-    // ─── Angle bend ──────────────────────────────────────────────────────────
-
-    fn angle_energy(
-        &self,
-        pos: &[f64],
-        pair_distance: &mut impl FnMut(usize, usize) -> f64,
-    ) -> f64 {
-        let mut res = 0.0;
-        for &(i, j, k, theta0, ka, linear) in &self.angles {
-            let dist1 = pair_distance(i, j);
-            let dist2 = pair_distance(j, k);
-            let (p1, p2, p3) = (P3::at(pos, i), P3::at(pos, j), P3::at(pos, k));
-            let cos_theta = clip_to_one(p1.sub(p2).dot(p3.sub(p2)) / (dist1 * dist2));
-            res += angle_bend_energy(theta0, ka, linear, cos_theta);
-        }
-        res
-    }
-
-    fn angle_grad(
-        &self,
-        pos: &[f64],
-        grad: &mut [f64],
-        pair_distance: &mut impl FnMut(usize, usize) -> f64,
-    ) {
-        for &(i, j, k, theta0, ka, linear) in &self.angles {
-            let dist = [pair_distance(i, j), pair_distance(j, k)];
-            let (p1, p2, p3) = (P3::at(pos, i), P3::at(pos, j), P3::at(pos, k));
-            let r = [p1.sub(p2).div(dist[0]), p3.sub(p2).div(dist[1])];
-            let cos_theta = clip_to_one(r[0].dot(r[1]));
-            let sin_theta_sq = fmadd(-cos_theta, cos_theta, 1.0);
-            let sin_theta = smax(
-                if sin_theta_sq > 0.0 {
-                    sin_theta_sq.sqrt()
-                } else {
-                    0.0
-                },
-                1.0e-8,
-            );
-            let angle_term = fmadd(RAD2DEG, cos_theta.acos(), -theta0);
-            let cb = -0.006981317;
-            let c2 = MDYNE_A_TO_KCAL_MOL * DEG2RAD * DEG2RAD;
-            let de_dtheta = if linear {
-                -MDYNE_A_TO_KCAL_MOL * ka * sin_theta
-            } else {
-                RAD2DEG * c2 * ka * angle_term * fmadd(1.5 * cb, angle_term, 1.0)
-            };
-            let dcos = [
-                1.0 / dist[0] * fmadd(-cos_theta, r[0].x, r[1].x),
-                1.0 / dist[0] * fmadd(-cos_theta, r[0].y, r[1].y),
-                1.0 / dist[0] * fmadd(-cos_theta, r[0].z, r[1].z),
-                1.0 / dist[1] * fmadd(-cos_theta, r[1].x, r[0].x),
-                1.0 / dist[1] * fmadd(-cos_theta, r[1].y, r[0].y),
-                1.0 / dist[1] * fmadd(-cos_theta, r[1].z, r[0].z),
-            ];
-            for d in 0..3 {
-                grad[3 * i + d] += de_dtheta * dcos[d] / (-sin_theta);
-            }
-            for d in 0..3 {
-                grad[3 * j + d] += de_dtheta * (-dcos[d] - dcos[d + 3]) / (-sin_theta);
-            }
-            for d in 0..3 {
-                grad[3 * k + d] += de_dtheta * dcos[d + 3] / (-sin_theta);
-            }
-        }
-    }
-
-    // ─── Stretch-bend ────────────────────────────────────────────────────────
-
-    fn stbn_energy(&self, pos: &[f64], pair_distance: &mut impl FnMut(usize, usize) -> f64) -> f64 {
-        let mut total = 0.0;
-        for &(i, j, k, r1, r2, theta0, k1, k2) in &self.stretch_bends {
-            let dist1 = pair_distance(i, j);
-            let dist2 = pair_distance(j, k);
-            let (p1, p2, p3) = (P3::at(pos, i), P3::at(pos, j), P3::at(pos, k));
-            let cos_theta = clip_to_one(p1.sub(p2).dot(p3.sub(p2)) / (dist1 * dist2));
-            let delta_theta = fmadd(RAD2DEG, cos_theta.acos(), -theta0);
-            let factor = MDYNE_A_TO_KCAL_MOL * DEG2RAD * delta_theta;
-            let e1 = factor * k1 * (dist1 - r1);
-            let e2 = factor * k2 * (dist2 - r2);
-            total += e1 + e2;
-        }
-        total
-    }
-
-    fn stbn_grad(
-        &self,
-        pos: &[f64],
-        grad: &mut [f64],
-        pair_distance: &mut impl FnMut(usize, usize) -> f64,
-    ) {
-        for &(i, j, k, rest1, rest2, theta0, fc1, fc2) in &self.stretch_bends {
-            let dist1 = pair_distance(i, j);
-            let dist2 = pair_distance(j, k);
-            let (p1, p2, p3) = (P3::at(pos, i), P3::at(pos, j), P3::at(pos, k));
-            let p12 = p1.sub(p2).div(dist1);
-            let p32 = p3.sub(p2).div(dist2);
-            let c5 = MDYNE_A_TO_KCAL_MOL * DEG2RAD;
-            let cos_theta = clip_to_one(p12.dot(p32));
-            let sin_theta_sq = fmadd(-cos_theta, cos_theta, 1.0);
-            let sin_theta = smax(sin_theta_sq.sqrt(), 1.0e-8);
-            let angle_term = fmadd(RAD2DEG, cos_theta.acos(), -theta0);
-            let dist_term = RAD2DEG * fmadd(fc1, dist1 - rest1, fc2 * (dist2 - rest2));
-            let p12 = [p12.x, p12.y, p12.z];
-            let p32 = [p32.x, p32.y, p32.z];
-            let dcos1: [f64; 3] =
-                std::array::from_fn(|c| 1.0 / dist1 * fmadd(-cos_theta, p12[c], p32[c]));
-            let dcos2: [f64; 3] =
-                std::array::from_fn(|c| 1.0 / dist2 * fmadd(-cos_theta, p32[c], p12[c]));
-            // As clang contracts RDKit's expressions on its arm64 wheels
-            // (`fmadd` is a plain multiply-add elsewhere).
-            for c in 0..3 {
-                let first = fmadd(
-                    p12[c] * fc1,
-                    angle_term,
-                    dcos1[c] / (-sin_theta) * dist_term,
-                );
-                grad[3 * i + c] = fmadd(c5, first, grad[3 * i + c]);
-                let middle = fmadd(
-                    fmadd(-p12[c], fc1, -(p32[c] * fc2)),
-                    angle_term,
-                    (-dcos1[c] - dcos2[c]) / (-sin_theta) * dist_term,
-                );
-                grad[3 * j + c] = fmadd(c5, middle, grad[3 * j + c]);
-                let last = fmadd(
-                    p32[c] * fc2,
-                    angle_term,
-                    dcos2[c] / (-sin_theta) * dist_term,
-                );
-                grad[3 * k + c] = fmadd(c5, last, grad[3 * k + c]);
             }
         }
     }
@@ -1100,7 +945,7 @@ impl RdkitMmffField {
         for t in &self.nonbonded {
             let dist = pair_distance(t.i, t.j);
             if let Some((r_star, well)) = t.vdw {
-                sum += vdw_energy(dist, r_star, well);
+                sum += vdw_energy(dist, r_star, well, &VdwConstants::new(r_star, well));
             }
             if let Some((_, charge_term, is14)) = t.ele {
                 sum += ele(dist, charge_term) * (if is14 { 0.75 } else { 1.0 });
@@ -1143,7 +988,7 @@ impl RdkitMmffField {
             let mut vdw_grad = 0.0;
             let mut ele_grad = 0.0;
             if let Some((r_star, well)) = t.vdw {
-                vdw_grad = vdw_de_dr(dist, r_star, well) / dist;
+                vdw_grad = vdw_de_dr(dist, r_star, well / r_star) / dist;
             }
             if let Some((_, charge_term, is14)) = t.ele {
                 ele_grad = ele(dist, charge_term) * (if is14 { 0.75 } else { 1.0 }) / dist;
@@ -1162,8 +1007,14 @@ impl RdkitMmffField {
     fn cached_energy(&self, pos: &[f64], cache: &RefCell<DistanceCache>) -> f64 {
         let mut cache = cache.borrow_mut();
         cache.prepare(pos);
-        let DistanceCache { pairs, lanes, .. } = &mut *cache;
-        self.energy_with_distance_fn(pos, |i, j| pairs.get(pos, i, j), lanes.as_ref())
+        let DistanceCache {
+            distances, lanes, ..
+        } = &*cache;
+        self.energy_with_distance_fn(
+            pos,
+            |i, j| distances.at(PairTable::index(i, j)),
+            lanes.as_ref(),
+        )
     }
 
     fn cached_scaled_gradient(
@@ -1176,13 +1027,15 @@ impl RdkitMmffField {
         grad.fill(0.0);
         let mut cache = cache.borrow_mut();
         cache.prepare(pos);
-        let DistanceCache { pairs, lanes, .. } = &mut *cache;
+        let DistanceCache {
+            distances, lanes, ..
+        } = &*cache;
         self.gradient_with_distance_fn(
             pos,
             grad,
             consistent,
             consistent,
-            |i, j| pairs.get(pos, i, j),
+            |i, j| distances.at(PairTable::index(i, j)),
             lanes.as_ref(),
         );
         crate::rdkit_bfgs::scale_gradient(grad)
@@ -1190,7 +1043,7 @@ impl RdkitMmffField {
 
     /// An empty cache for one minimization of this field.
     fn distance_cache(&self) -> RefCell<DistanceCache> {
-        RefCell::new(DistanceCache::new(self.n, self.nonbonded_lanes()))
+        RefCell::new(DistanceCache::new(self.nonbonded_lanes()))
     }
 
     /// `ForceField::minimize(maxIts, forceTol, energyTol)` from the flat
@@ -1318,34 +1171,6 @@ impl RdkitMmffField {
             final_gradient_test: cached.final_gradient_test,
         }
     }
-}
-
-fn angle_bend_energy(theta0: f64, ka: f64, linear: bool, cos_theta: f64) -> f64 {
-    let angle = fmadd(RAD2DEG, cos_theta.acos(), -theta0);
-    let cb = -0.006981317;
-    let c2 = MDYNE_A_TO_KCAL_MOL * DEG2RAD * DEG2RAD;
-    if linear {
-        MDYNE_A_TO_KCAL_MOL * ka * (1.0 + cos_theta)
-    } else {
-        0.5 * c2 * ka * angle * angle * fmadd(cb, angle, 1.0)
-    }
-}
-
-#[inline(always)]
-fn vdw_energy(dist: f64, r_star_ij: f64, well_depth: f64) -> f64 {
-    let vdw1 = 1.07;
-    let vdw1m1 = vdw1 - 1.0;
-    let vdw2 = 1.12;
-    let vdw2m1 = vdw2 - 1.0;
-    let dist2 = dist * dist;
-    let dist7 = dist2 * dist2 * dist2 * dist;
-    let a_term = vdw1 * r_star_ij / fmadd(vdw1m1, r_star_ij, dist);
-    let a_term2 = a_term * a_term;
-    let a_term7 = a_term2 * a_term2 * a_term2 * a_term;
-    let r2 = r_star_ij * r_star_ij;
-    let r7 = r2 * r2 * r2 * r_star_ij;
-    let b_term = vdw2 * r7 / fmadd(vdw2m1, r7, dist7) - 2.0;
-    well_depth * a_term7 * b_term
 }
 
 /// `MMFFMolProperties::getMMFFVdWParams`: (R_ij_star, epsilon), RDKit's

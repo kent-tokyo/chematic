@@ -161,6 +161,14 @@ fn circular_env_hash(mol: &Molecule, center: usize, radius: usize, dist: &[Vec<u
 // ─── MinHash ─────────────────────────────────────────────────────────────────
 
 fn minhash(shingles: &[u64], n_permutations: usize) -> Vec<u32> {
+    crate::simd::vectorize(
+        #[inline(always)]
+        || minhash_inlined(shingles, n_permutations),
+    )
+}
+
+#[inline(always)]
+fn minhash_inlined(shingles: &[u64], n_permutations: usize) -> Vec<u32> {
     let mut sig = vec![u32::MAX; n_permutations];
     let (blocks, remainder) = sig.as_chunks_mut::<16>();
     for (block, output) in blocks.iter_mut().enumerate() {

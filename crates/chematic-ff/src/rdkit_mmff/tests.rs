@@ -156,9 +156,11 @@ fn distance_cache_matches_public_energy_and_gradient() {
     crate::rdkit_bfgs::scale_gradient(&mut public_gradient);
     assert_eq!(cached_gradient, public_gradient);
 
-    let generation = cache.borrow().pairs.generation;
-    ff.cached_energy(pos, &cache);
-    assert_eq!(cache.borrow().pairs.generation, generation);
+    // The same point is not measured again: a table swapped in stays in use.
+    let mut other = crate::pair_table::PairTable::default();
+    other.set_distances(&pos.iter().map(|x| 1.1 * x).collect::<Vec<_>>());
+    cache.borrow_mut().distances = other;
+    assert_ne!(ff.cached_energy(pos, &cache), ff.energy(pos));
 }
 
 /// The restraint set used by the RDKit reference values below and by

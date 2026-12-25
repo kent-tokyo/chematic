@@ -58,6 +58,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `default-features = false` and calls these functions has to add the feature.
 - Isotope distributions are about 1.7 times faster and RDKit-compatible tautomer
   canonicalization needs about 10% fewer instructions, with identical results.
+- MAP4 fingerprints are about twice as fast, using AVX2 on x86-64 CPUs that have
+  it (through `fearless_simd`, without `unsafe`). Conformer ensembles and 3D
+  embedding need about 8-11% fewer instructions. Results are bit-identical.
 - Best and in-place RMSD over symmetric atom maps (`rdkit_best_rms`,
   `rdkit_calc_rms`, the all-conformer variants) and O3A correspondence search
   are faster, with bit-identical results.
