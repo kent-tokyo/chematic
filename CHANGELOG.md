@@ -102,6 +102,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `canonical_smiles` and `write` no longer mirror a sulfoxide or selenoxide
   centre that is read from a MOL file (lone pair recorded last) and written as
   the first atom of the SMILES.
+- `rdkit_mol_block_2d` writes molecules whose unspecified double bond cannot
+  have E/Z (terminal, cumulated or equal ligands) instead of refusing them.
+- MMFF94 gives the hydrogen on a sulfoximine nitrogen type 28, as RDKit does.
 - `rdkit_smiles` orients the two bridgeheads of bicyclo[1.1.1]pentane together,
   and `rdkit_smarts` keeps ring-stereo links, as RDKit 2026.09.3 does.
 - Ring counts that depend on the ring list (aliphatic, saturated, heterocycle
