@@ -84,7 +84,8 @@ impl std::error::Error for NameError {}
 /// Names outside this grammar are read by the rules of OPSIN (see
 /// [`crate::opsin`]), stereodescriptors and fused rings included, and are
 /// accepted only when they are read without a warning, such as one that the
-/// name appears to be ambiguous.
+/// name appears to be ambiguous. A name the grammar itself finds ambiguous is
+/// read this way only when it gives locants: `propanol` stays refused.
 ///
 /// ```
 /// let mol = chematic_iupac::parse_name("ethyl 4-aminobenzoate").unwrap();
@@ -93,10 +94,12 @@ impl std::error::Error for NameError {}
 /// ```
 pub fn parse_name(name: &str) -> Result<Molecule, NameError> {
     parse_name_systematic(name).or_else(|error| {
-        if matches!(
-            error.kind,
-            NameErrorKind::Empty | NameErrorKind::TooLarge | NameErrorKind::Ambiguous
-        ) {
+        // The grammar's ambiguity is cautious. A name that gives locants is
+        // left to OPSIN's rules, which warn when a position is still open.
+        let unlocanted = !name.bytes().any(|b| b.is_ascii_digit());
+        if matches!(error.kind, NameErrorKind::Empty | NameErrorKind::TooLarge)
+            || (error.kind == NameErrorKind::Ambiguous && unlocanted)
+        {
             return Err(error);
         }
         match crate::opsin::read(name.trim()) {

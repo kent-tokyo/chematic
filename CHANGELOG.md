@@ -16,6 +16,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - In a `;` mixture, neutral group 1 and 2 metals take the charge that balances
   the anions (`potassium;phenolate`), and a mixture left with a net charge is
   no longer read without a warning.
+- `name_to_mol` reads many more names with locants that it refused as
+  ambiguous or for a descriptor's locant, using OPSIN's rules. A descriptor
+  without a locant that the structure leaves open is still refused.
 - `parse_name` and `name_to_mol` also read names by a Rust port of OPSIN
   2.10.0 (MIT, notice included) when the systematic reader cannot, including
   mixtures written with `;`. A name with a warning is refused, as is one the

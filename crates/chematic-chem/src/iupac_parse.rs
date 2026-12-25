@@ -64,14 +64,22 @@ enum Target {
 /// assert_eq!(chematic_chem::iupac_name_stereo(&mol).unwrap(), "(R)-butan-2-ol");
 /// ```
 pub fn name_to_mol(name: &str) -> Result<Molecule, NameError> {
+    // `parse_name` also reads descriptors anywhere in a name, and refuses one
+    // that the structure cannot carry.
     read_prefixed(name).or_else(|error| {
-        // A descriptor refused here as ambiguous or impossible stays refused.
-        let prefixed = stereo_prefix(name.trim_start()).is_some();
-        if prefixed && error.kind != NameErrorKind::Unsupported {
+        if leaves_the_place_open(name.trim_start()) {
             return Err(error);
         }
-        // `parse_name` also reads descriptors anywhere in a name.
         parse_name(name).map_err(|_| error)
+    })
+}
+
+/// Whether a leading descriptor without a locant was not placed on a structure
+/// that was read: OPSIN's rules would pick one of the places silently.
+fn leaves_the_place_open(name: &str) -> bool {
+    stereo_prefix(name).is_some_and(|(descriptors, length)| {
+        descriptors.iter().any(|d| d.locant.is_none())
+            && parse_name_systematic(&name[length..]).is_ok()
     })
 }
 
