@@ -6,6 +6,7 @@ mod functional;
 mod groups;
 mod hw;
 mod implicit;
+mod indirect;
 mod locant_meaning;
 mod nav;
 mod prefixes;
