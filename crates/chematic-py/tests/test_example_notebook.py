@@ -7,7 +7,7 @@ NOTEBOOK = Path(__file__).resolve().parents[3] / "notebooks" / "name_to_nmr.ipyn
 
 
 def test_name_to_nmr_notebook_runs(capsys):
-    cells = json.loads(NOTEBOOK.read_text())["cells"]
+    cells = json.loads(NOTEBOOK.read_text(encoding="utf-8"))["cells"]
     namespace: dict = {}
     for cell in cells:
         source = "".join(cell["source"])
