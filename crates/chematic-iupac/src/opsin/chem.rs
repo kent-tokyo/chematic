@@ -170,7 +170,6 @@ pub(crate) struct Fragment {
     pub functional_atoms: Vec<AtomId>,
     pub default_in_atom: Option<AtomId>,
     pub indicated_hydrogen: Vec<AtomId>,
-    pub polymer_attachment_points: Option<Vec<AtomId>>,
     /// Bonds to other fragments, for fragments the manager knows about.
     pub inter_bonds: Option<Vec<BondId>>,
 }
@@ -275,7 +274,6 @@ impl Molecule {
             functional_atoms: Vec::new(),
             default_in_atom: None,
             indicated_hydrogen: Vec::new(),
-            polymer_attachment_points: None,
             inter_bonds: None,
         });
         id

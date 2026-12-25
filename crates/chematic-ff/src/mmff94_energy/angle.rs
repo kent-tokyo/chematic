@@ -1,7 +1,6 @@
 //! MMFF94 angle bending parameters (Halgren 1996 Table V).
 
 use super::{AngleEnergyParams, Mmff94Resolution};
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
 
 mod table;

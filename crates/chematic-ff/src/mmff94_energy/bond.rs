@@ -1,7 +1,6 @@
 //! MMFF94 bond stretching parameters (Halgren 1996 Table IV).
 
 use super::{BondEnergyParams, Mmff94Resolution};
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
 
 /// 493 bond stretching entries (Halgren 1996 Table IV). Sorted by (bond_type, type_i, type_j).

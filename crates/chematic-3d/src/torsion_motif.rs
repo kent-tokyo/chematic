@@ -30,7 +30,6 @@
 //! but that module is currently private to this crate). A biphenyl-like
 //! inter-ring bond is found in either SMILES spelling.
 
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
 use std::f64::consts::PI;
 

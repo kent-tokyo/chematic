@@ -45,7 +45,6 @@
 //!   a later independent review pass caught it, see that test's own comment
 //!   for the full account.
 
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
 use chematic_core::{AtomIdx, Molecule};
 use std::collections::{HashMap, HashSet};

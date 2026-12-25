@@ -151,7 +151,7 @@
 //!   standing convention that heuristic-projection residuals are visible, not assumed
 //!   away (`distance_geometry_v2::bounds_conformance`'s own doc comment).
 
-#[allow(unused_imports)]
+#[cfg(test)]
 use crate::fmath::DetMath;
 use chematic_core::{AtomIdx, Molecule};
 

@@ -9,9 +9,6 @@
 //! This provides more accurate geometry than rule-based placement, especially
 //! for complex molecules with many torsion degrees of freedom.
 
-#![allow(dead_code)]
-
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
 use std::f64::consts::PI;
 

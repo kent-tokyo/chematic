@@ -18,7 +18,7 @@
 //! (C-O + O-H) → remaining 0 → correctly stays Single.
 
 use crate::coords::Point3;
-#[allow(unused_imports)]
+#[cfg(test)]
 use crate::fmath::DetMath;
 use chematic_core::{Atom, AtomIdx, BondIdx, BondOrder, Element, Molecule, MoleculeBuilder};
 use chematic_perception::apply_aromaticity;

@@ -1,7 +1,6 @@
 //! MMFF94 van der Waals parameters (Halgren 1996 Table VII, Slater-Kirkwood).
 
 use super::VdwEnergyParams;
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
 
 /// 95 vdW entries (Halgren 1996 Table VII). One entry per MMFF94 numeric atom type.

@@ -3,7 +3,6 @@
 //! Provides NVE (microcanonical) and NVT (constant temperature) simulations
 //! with optional Berendsen thermostat control. Compatible with WASM.
 
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
 use std::f64;
 

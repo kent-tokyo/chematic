@@ -23,7 +23,6 @@
 
 use crate::coords::{Coords3D, Point3};
 use crate::dg::{ideal_bond_len, rotate_around_axis};
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
 use chematic_core::{AtomIdx, BondOrder, Molecule};
 use core::f64::consts::PI;

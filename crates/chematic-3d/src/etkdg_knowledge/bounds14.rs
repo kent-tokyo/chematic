@@ -55,7 +55,6 @@
 //! RDKit's own inline comment in the generic branch of
 //! `_setMacrocycleAllInSameRing14Bounds`).
 
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
 use chematic_core::{AtomIdx, Molecule};
 

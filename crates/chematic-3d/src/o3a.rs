@@ -22,7 +22,6 @@
 //!    score stops improving.
 //! 4. Return the correspondence from whichever seed reached the best score.
 
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
 use chematic_core::Molecule;
 use chematic_ff::MMFF94Type;

@@ -7,7 +7,6 @@
 //! - AutoCorr3D (8 dims): Moreau-Broto self-correlation at Euclidean distance lags
 
 use crate::coords::Coords3D;
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
 use crate::shape_descriptors::jacobi3;
 use chematic_core::Molecule;
