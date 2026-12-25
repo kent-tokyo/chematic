@@ -459,7 +459,8 @@ fn valence_field(mol: &Molecule, idx: AtomIdx, atom: &Atom) -> u8 {
             .filter(|v| (1..=14).contains(v))
             .unwrap_or(0);
     }
-    if reader_inferred_hcount(mol, idx, atom) == h
+    if (reader_inferred_hcount(mol, idx, atom) == h
+        && rdkit_anion_hcount(mol, idx, atom).is_none_or(|r| r == h))
         || mol
             .neighbors(idx)
             .any(|(_, b)| mol.bond(b).order == BondOrder::Aromatic)
@@ -471,6 +472,28 @@ fn valence_field(mol: &Molecule, idx: AtomIdx, atom: &Atom) -> u8 {
         v if v < 15 => v,
         _ => 0,
     }
+}
+
+/// The hydrogen count RDKit infers for an anion it types differently from
+/// the SMILES valence model (hypervalent P/As/Sb/Bi, S/Se/Te, alkali metals),
+/// so that writers state the valence: a bare `[P-]F5` would gain an H there.
+pub(crate) fn rdkit_anion_hcount(mol: &Molecule, idx: AtomIdx, atom: &Atom) -> Option<u8> {
+    if atom.charge != -1 {
+        return None;
+    }
+    let valences: &[u8] = match atom.element.atomic_number() {
+        15 | 33 | 51 | 83 => &[2, 4, 6],
+        16 | 34 | 52 => &[1, 3, 5],
+        11 | 19 | 37 | 55 => &[2],
+        _ => return None,
+    };
+    let bonds = chematic_core::valence::bond_order_sum(mol, idx);
+    Some(
+        valences
+            .iter()
+            .find(|&&v| v >= bonds)
+            .map_or(0, |v| v - bonds),
+    )
 }
 
 /// The hydrogen count a CTfile reader gives an atom whose valence field is

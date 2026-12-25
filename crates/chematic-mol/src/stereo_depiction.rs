@@ -472,7 +472,44 @@ pub fn stereo_depiction(mol: &Molecule, coords: &[(f64, f64)]) -> StereoDepictio
     // Last resort, after every layout retry: it must not change which layout
     // is chosen, nor any drawing that already expresses every centre.
     narrow_end::wedge_by_narrow_end(mol, &mut out);
+    let given =
+        coords.len() >= mol.atom_count() && coords.iter().any(|&(x, y)| x != 0.0 || y != 0.0);
+    if given {
+        keep_source_wedges(mol, &mut out);
+    }
     out
+}
+
+/// A crowded centre no checked wedge expresses keeps the wedge its file
+/// drew from it: on the same coordinates the file's reader got the declared
+/// configuration from it.
+fn keep_source_wedges(mol: &Molecule, out: &mut StereoDepiction) {
+    let StereoDepiction {
+        wedges,
+        unexpressed_centres,
+        ..
+    } = out;
+    unexpressed_centres.retain(|&centre| {
+        let source = mol.neighbors(centre).find(|&(_, bond)| {
+            let drawn = mol.bond(bond);
+            drawn.atom1 == centre
+                && matches!(drawn.order, BondOrder::Up | BondOrder::Down)
+                && mol.bond_direction(bond).is_none()
+                && !wedges.contains_key(&bond)
+        });
+        let Some((_, bond)) = source else {
+            return true;
+        };
+        let order = mol.bond(bond).order;
+        wedges.insert(
+            bond,
+            Wedge {
+                start: centre,
+                order,
+            },
+        );
+        false
+    });
 }
 
 /// [`stereo_depiction`] with every wedge readable at both of its ends.
