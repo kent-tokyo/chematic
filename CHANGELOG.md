@@ -68,6 +68,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `parse_inchi` restores boron complexes with a charge-separated `B-`/`N+`
+  pair (BF2 dyes, carbene boranes), which failed with "could not restore bond
+  orders".
 - `write_mrv` (`to_mrv_block` in Python) lays the molecule out when it has no
   coordinates, so its stereochemistry is no longer lost.
 - Converting a MOL file with a crowded stereocentre to MRV, CDXML or KET no
