@@ -163,13 +163,10 @@ pub fn rdkit_mhfp_from_shingles(shingles: &[String], n_permutations: usize, seed
     let mut mh = vec![u32::MAX; n_permutations];
     for s in shingles {
         let h = fnv1a32(s);
-        for (j, slot) in mh.iter_mut().enumerate() {
-            // C++ computes `perms_a_[j] * hashi + perms_b_[j]` in 32 bits;
-            // the modulo by the Mersenne prime 2^61 - 1 is then a no-op.
-            let v = perms.a[j].wrapping_mul(h).wrapping_add(perms.b[j]);
-            if v < *slot {
-                *slot = v;
-            }
+        // C++ computes `perms_a_[j] * hashi + perms_b_[j]` in 32 bits;
+        // the modulo by the Mersenne prime 2^61 - 1 is then a no-op.
+        for ((slot, &a), &b) in mh.iter_mut().zip(&perms.a).zip(&perms.b) {
+            *slot = (*slot).min(a.wrapping_mul(h).wrapping_add(b));
         }
     }
     mh
