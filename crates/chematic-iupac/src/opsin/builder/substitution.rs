@@ -11,15 +11,6 @@ use super::{Result, missing};
 const OXYGEN: u8 = 8;
 
 impl BuildState {
-    pub(crate) fn substitutable_hydrogen_count(&self, atom: AtomId) -> i32 {
-        let a = self.mol.atom(atom);
-        if !a.implicit_hydrogen_allowed {
-            return 0;
-        }
-        let used = self.mol.incoming_valency(atom) + a.out_valency;
-        (self.mol.valency(atom, true) - used).max(0)
-    }
-
     fn sub_type(&self, group: NodeId) -> Option<&str> {
         self.mol.tree.attr(group, "subType")
     }
@@ -242,7 +233,7 @@ impl BuildState {
         for frag in self.alternative_fragments(element)? {
             self.mol.convert_spare_valencies(frag)?;
             for &atom in &self.mol.frag(frag).atoms {
-                let free = self.substitutable_hydrogen_count(atom);
+                let free = self.mol.substitutable_hydrogens(atom);
                 if free > 0 && self.mol.is_characteristic_atom(atom) {
                     continue;
                 }

@@ -5,7 +5,7 @@ use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::Error;
-use super::chem::{AtomId, AtomParity, BondId, FragId, Molecule};
+use super::chem::{AtomId, AtomParity, BondId, FragId, Molecule, is_element_symbol_locant};
 use super::electronegativity::pauling;
 use super::valency;
 
@@ -161,6 +161,42 @@ impl Molecule {
                     continue;
                 }
                 // A tree is walked at most once per bond.
+                if stack.len() > self.bonds.len() {
+                    return None;
+                }
+                stack.push(neighbour);
+            }
+        }
+        None
+    }
+
+    /// The first atom outside the suffixes, reached through unnumbered atoms,
+    /// if it has `target` as a locant.
+    pub(crate) fn depth_first_non_suffix_locant(
+        &self,
+        start: AtomId,
+        target: &str,
+    ) -> Option<AtomId> {
+        let mut stack = vec![start];
+        let mut visited = HashSet::new();
+        while let Some(current) = stack.pop() {
+            visited.insert(current);
+            for neighbour in self.neighbours(current) {
+                if visited.contains(&neighbour) {
+                    continue;
+                }
+                let atom = self.atom(neighbour);
+                let mut numbered = atom
+                    .locants()
+                    .iter()
+                    .filter(|l| !is_element_symbol_locant(l))
+                    .peekable();
+                if atom.kind != "suffix" && numbered.peek().is_some() {
+                    if numbered.any(|l| l == target) {
+                        return Some(neighbour);
+                    }
+                    continue;
+                }
                 if stack.len() > self.bonds.len() {
                     return None;
                 }

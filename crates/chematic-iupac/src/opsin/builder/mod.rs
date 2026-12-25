@@ -5,7 +5,9 @@ mod features;
 mod multiplicative;
 mod results;
 mod scope;
+mod stoichiometry;
 mod substitution;
+mod word_rules;
 
 pub(super) use results::BuildResults;
 
@@ -50,7 +52,7 @@ impl BuildState {
     pub(super) fn right_most_group(&self, element: NodeId) -> Result<NodeId> {
         let tree = &self.mol.tree;
         let mut current = element;
-        while tree.name(current) == "bracket" {
+        while matches!(tree.name(current), "word" | "bracket") {
             current = *parts(tree, current).last().ok_or_else(missing)?;
         }
         tree.children_named(current, "group")

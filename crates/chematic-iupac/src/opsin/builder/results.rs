@@ -44,6 +44,14 @@ impl BuildResults {
         Ok(built)
     }
 
+    pub(crate) fn fragments(&self) -> &[FragId] {
+        &self.fragments
+    }
+
+    pub(crate) fn charge(&self, mol: &Molecule) -> i32 {
+        self.fragments.iter().map(|&f| mol.charge(f)).sum()
+    }
+
     pub(crate) fn fragment_count(&self) -> usize {
         self.fragments.len()
     }

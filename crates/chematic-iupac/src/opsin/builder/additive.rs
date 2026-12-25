@@ -31,7 +31,7 @@ impl BuildState {
 
     fn radical_atom_is_full(&self, frag: FragId) -> Result<bool> {
         let out = self.mol.frag(frag).out_atoms.first().ok_or_else(missing)?;
-        Ok(self.substitutable_hydrogen_count(out.atom) == 0)
+        Ok(self.mol.substitutable_hydrogens(out.atom) == 0)
     }
 
     pub(super) fn additive_operations(&mut self, element: NodeId) -> Result<()> {

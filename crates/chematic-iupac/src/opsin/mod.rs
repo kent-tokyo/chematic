@@ -14,6 +14,7 @@ mod build_state;
 #[allow(dead_code)]
 mod chem;
 pub mod component_generator;
+mod convert;
 mod dump;
 mod electronegativity;
 #[allow(dead_code)]
@@ -40,6 +41,7 @@ mod word_rule_table;
 mod word_rules;
 mod words;
 
+pub use convert::{Reading, read};
 pub use dump::dump_smiles;
 pub use preprocess::preprocess;
 
