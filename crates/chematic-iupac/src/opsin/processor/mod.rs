@@ -4,6 +4,7 @@
 mod carbohydrates;
 mod functional;
 mod groups;
+mod hw;
 mod locant_meaning;
 mod prefixes;
 mod suffix_prep;
