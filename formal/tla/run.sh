@@ -46,4 +46,9 @@ check Release Release ok
 check Release Release.npm-unchecked OneCommit
 check HttpSlots HttpSlots ok
 check HttpSlots HttpSlots.spawn-panics LoopUp
+check Snapshot Snapshot ok
+check Snapshot Snapshot.library-only ok
+check Snapshot Snapshot.no-dir-sync Durable
+check Snapshot Snapshot.delete-first Durable
+check Snapshot Snapshot.no-file-sync NoTornFile
 exit "$status"

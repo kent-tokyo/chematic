@@ -9,6 +9,7 @@ a small instance.
 | --- | --- | --- |
 | [`Release.tla`](Release.tla) | Publishing to crates.io, npm and PyPI, then the GitHub Release, with failed jobs, re-runs and a moved tag | A GitHub Release means every registry holds a build of the released commit |
 | [`HttpSlots.tla`](HttpSlots.tla) | The accept loop and connection slots of the MCP Streamable HTTP server | Concurrency stays within its limits, no slot leaks, the loop keeps accepting, every connection is closed |
+| [`Snapshot.tla`](Snapshot.tla) | A fingerprint index kept on disk as a base snapshot and deltas, with a crash at any point | No name holds partly written data, a base can always be loaded, and (with directory syncs) a saved version survives |
 
 Run with `formal/tla/run.sh` (Java; the TLC jar is downloaded and checksum
 verified). `.github/workflows/formal-tla.yml` runs it when a model or the code
@@ -32,3 +33,20 @@ Each has a second configuration that models the code before the fix, and
   `scripts/release/check_npm_published.py`.
 - `HttpSlots.spawn-panics.cfg`: a failed thread creation panicked in the accept
   loop and stopped the server. The loop now closes that one connection.
+
+## Saving fingerprint index files
+
+`Snapshot.tla` is a model of a caller's procedure as much as of the library,
+so its other configurations are warnings, not fixed bugs:
+
+- `Snapshot.library-only.cfg` (passes): with `save_snapshot_atomic` and
+  `save_delta_atomic` alone, a crash leaves complete files and a loadable base.
+- `Snapshot.no-dir-sync.cfg` (violated on purpose): a save that returned
+  successfully can still be lost, because the directory is not synced.
+- `Snapshot.delete-first.cfg` (violated on purpose): deleting old deltas
+  before the new base is saved loses saved versions.
+- `Snapshot.no-file-sync.cfg` (violated on purpose): without the file sync a
+  name could hold partly written data.
+
+The procedure that keeps every saved version is in
+[`fingerprint-snapshot-migration.md`](../../docs/reference/fingerprint-snapshot-migration.md#keeping-saved-versions-through-a-crash).

@@ -53,7 +53,7 @@ struct CanonAtom {
     is_ring_stereo: bool,
     // Inline for the usual degree <= 4 (no per-atom allocation).
     nbr_ids: SmallVec<[u32; 4]>,
-    bonds: Vec<BondHolder>,
+    bonds: SmallVec<[BondHolder; 4]>,
     neighbor_num: Vec<i32>,
     revisited: Vec<i32>,
 }
@@ -154,7 +154,6 @@ impl Ranker<'_> {
             if inp.in_play.as_ref().is_some_and(|(a, _)| !a[i]) {
                 continue;
             }
-            atom.bonds.reserve_exact(inp.nbrs[i].len());
             atom.is_ring_stereo = inp.ring_stereo[i];
             atom.has_ring_nbr = inp.nbrs[i].iter().any(|&nb| inp.ring_stereo[nb as usize]);
         }

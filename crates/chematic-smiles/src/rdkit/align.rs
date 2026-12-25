@@ -7,8 +7,12 @@
 
 use super::RdkitSmilesError;
 use super::mol::{BondType, Mol};
-use super::substruct::substruct_matches;
 use chematic_core::Molecule;
+
+mod matches;
+mod superpose;
+use matches::AtomMaps;
+use superpose::best_rms_internal;
 
 const TOLERANCE: f64 = 1.0e-6;
 
@@ -222,7 +226,6 @@ pub fn align_points(
             "Mismatch in number of points".into(),
         ));
     }
-    let mut trans = Transform3D::identity();
     let wts_sum = match weights {
         Some(w) => {
             let mut res = 0.0;
@@ -238,11 +241,6 @@ pub fn align_points(
         }
         None => npt as f64,
     };
-    let mut rpt_sum = weighted_sum_of_points(reference, weights);
-    let ppt_sum = weighted_sum_of_points(probe, weights);
-    let rpt_sum_len_sq = weighted_sum_of_len_sq(reference, weights);
-    let ppt_sum_len_sq = weighted_sum_of_len_sq(probe, weights);
-
     // _computeCovarianceMat
     let mut cov = [[0.0f64; 3]; 3];
     for i in 0..npt {
@@ -255,75 +253,104 @@ pub fn align_points(
             }
         }
     }
-    if reflect {
-        for v in &mut rpt_sum {
-            *v *= -1.0;
-        }
-        for row in &mut cov {
-            for v in row {
-                *v = -*v;
-            }
-        }
+    let sums = PointSums {
+        reference: weighted_sum_of_points(reference, weights),
+        probe: weighted_sum_of_points(probe, weights),
+        reference_len_sq: weighted_sum_of_len_sq(reference, weights),
+        probe_len_sq: weighted_sum_of_len_sq(probe, weights),
+        cov,
+        weight: wts_sum,
+    };
+    Ok(sums.best_fit(reflect, max_iterations))
+}
+
+/// The (weighted) sums over the paired points that determine their best fit.
+struct PointSums {
+    reference: Point,
+    probe: Point,
+    reference_len_sq: f64,
+    probe_len_sq: f64,
+    /// `_computeCovarianceMat`: probe coordinate by reference coordinate.
+    cov: [[f64; 3]; 3],
+    weight: f64,
+}
+
+impl PointSums {
+    /// `_covertCovMatToQuad`.
+    fn quad(&self) -> [[f64; 4]; 4] {
+        let (rpt_sum, ppt_sum, cov, wts_sum) = (self.reference, self.probe, self.cov, self.weight);
+        let temp = ppt_sum[0] / wts_sum;
+        let pxrx = cov[0][0] - temp * rpt_sum[0];
+        let pxry = cov[0][1] - temp * rpt_sum[1];
+        let pxrz = cov[0][2] - temp * rpt_sum[2];
+        let temp = ppt_sum[1] / wts_sum;
+        let pyrx = cov[1][0] - temp * rpt_sum[0];
+        let pyry = cov[1][1] - temp * rpt_sum[1];
+        let pyrz = cov[1][2] - temp * rpt_sum[2];
+        let temp = ppt_sum[2] / wts_sum;
+        let pzrx = cov[2][0] - temp * rpt_sum[0];
+        let pzry = cov[2][1] - temp * rpt_sum[1];
+        let pzrz = cov[2][2] - temp * rpt_sum[2];
+        let mut quad = [[0.0f64; 4]; 4];
+        quad[0][0] = -2.0 * (pxrx + pyry + pzrz);
+        quad[1][1] = -2.0 * (pxrx - pyry - pzrz);
+        quad[2][2] = -2.0 * (pyry - pzrz - pxrx);
+        quad[3][3] = -2.0 * (pzrz - pxrx - pyry);
+        quad[0][1] = 2.0 * (pyrz - pzry);
+        quad[1][0] = quad[0][1];
+        quad[0][2] = 2.0 * (pzrx - pxrz);
+        quad[2][0] = quad[0][2];
+        quad[0][3] = 2.0 * (pxry - pyrx);
+        quad[3][0] = quad[0][3];
+        quad[1][2] = -2.0 * (pxry + pyrx);
+        quad[2][1] = quad[1][2];
+        quad[1][3] = -2.0 * (pzrx + pxrz);
+        quad[3][1] = quad[1][3];
+        quad[2][3] = -2.0 * (pyrz + pzry);
+        quad[3][2] = quad[2][3];
+
+        quad
     }
 
-    // _covertCovMatToQuad
-    let temp = ppt_sum[0] / wts_sum;
-    let pxrx = cov[0][0] - temp * rpt_sum[0];
-    let pxry = cov[0][1] - temp * rpt_sum[1];
-    let pxrz = cov[0][2] - temp * rpt_sum[2];
-    let temp = ppt_sum[1] / wts_sum;
-    let pyrx = cov[1][0] - temp * rpt_sum[0];
-    let pyry = cov[1][1] - temp * rpt_sum[1];
-    let pyrz = cov[1][2] - temp * rpt_sum[2];
-    let temp = ppt_sum[2] / wts_sum;
-    let pzrx = cov[2][0] - temp * rpt_sum[0];
-    let pzry = cov[2][1] - temp * rpt_sum[1];
-    let pzrz = cov[2][2] - temp * rpt_sum[2];
-    let mut quad = [[0.0f64; 4]; 4];
-    quad[0][0] = -2.0 * (pxrx + pyry + pzrz);
-    quad[1][1] = -2.0 * (pxrx - pyry - pzrz);
-    quad[2][2] = -2.0 * (pyry - pzrz - pxrx);
-    quad[3][3] = -2.0 * (pzrz - pxrx - pyry);
-    quad[0][1] = 2.0 * (pyrz - pzry);
-    quad[1][0] = quad[0][1];
-    quad[0][2] = 2.0 * (pzrx - pxrz);
-    quad[2][0] = quad[0][2];
-    quad[0][3] = 2.0 * (pxry - pyrx);
-    quad[3][0] = quad[0][3];
-    quad[1][2] = -2.0 * (pxry + pyrx);
-    quad[2][1] = quad[1][2];
-    quad[1][3] = -2.0 * (pzrx + pxrz);
-    quad[3][1] = quad[1][3];
-    quad[2][3] = -2.0 * (pyrz + pzry);
-    quad[3][2] = quad[2][3];
+    /// The part of the squared residual that no rotation changes.
+    fn fixed_residual(&self, eigenvalue: f64) -> f64 {
+        eigenvalue - (length_sq(self.probe) + length_sq(self.reference)) / self.weight
+            + self.reference_len_sq
+            + self.probe_len_sq
+    }
 
-    let (vals, vecs) = jacobi(&mut quad, max_iterations);
-    let quater = [vecs[0][0], vecs[1][0], vecs[2][0], vecs[3][0]];
-    trans.set_rotation_from_quaternion(quater);
-    if reflect {
-        trans.reflect();
-    }
-    let mut ssr = vals[0] - (length_sq(ppt_sum) + length_sq(rpt_sum)) / wts_sum
-        + rpt_sum_len_sq
-        + ppt_sum_len_sq;
-    if ssr < 0.0 && ssr.abs() < TOLERANCE {
-        ssr = 0.0;
-    }
-    if reflect {
-        for v in &mut rpt_sum {
-            *v *= -1.0;
+    /// The sum of squared residuals of the best fit, and its transform.
+    fn best_fit(mut self, reflect: bool, max_iterations: u32) -> (f64, Transform3D) {
+        let mut trans = Transform3D::identity();
+        if reflect {
+            self.reference = self.reference.map(|v| -v);
+            self.cov = self.cov.map(|row| row.map(|v| -v));
         }
+        let mut quad = self.quad();
+        let (vals, vecs) = jacobi(&mut quad, max_iterations);
+        let quater = [vecs[0][0], vecs[1][0], vecs[2][0], vecs[3][0]];
+        trans.set_rotation_from_quaternion(quater);
+        if reflect {
+            trans.reflect();
+        }
+        let mut ssr = self.fixed_residual(vals[0]);
+        if ssr < 0.0 && ssr.abs() < TOLERANCE {
+            ssr = 0.0;
+        }
+        if reflect {
+            self.reference = self.reference.map(|v| -v);
+        }
+        let moved = trans.transform_point(self.probe);
+        let mut mv = self.reference;
+        for k in 0..3 {
+            mv[k] -= moved[k];
+        }
+        for v in &mut mv {
+            *v /= self.weight;
+        }
+        trans.set_translation(mv);
+        (ssr, trans)
     }
-    let moved = trans.transform_point(ppt_sum);
-    let mut mv = rpt_sum;
-    for k in 0..3 {
-        mv[k] -= moved[k];
-    }
-    for v in &mut mv {
-        *v /= wts_sum;
-    }
-    trans.set_translation(mv);
-    Ok((ssr, trans))
 }
 
 /// An atom map: `(probe atom, reference atom)` pairs.
@@ -362,22 +389,6 @@ fn align_confs_on_atom_map(
     }
     let (ssr, trans) = align_points(&refp, &prb, weights, reflect, max_iterations)?;
     Ok((ssr / prb.len() as f64, trans))
-}
-
-/// `calcMSDInternal`: mean squared deviation without moving the probe.
-fn calc_msd(
-    probe: &[Point],
-    reference: &[Point],
-    map: &[(usize, usize)],
-    weights: Option<&[f64]>,
-) -> f64 {
-    let mut ssr = 0.0;
-    for (i, &(p, r)) in map.iter().enumerate() {
-        let (pp, rr) = (probe[p], reference[r]);
-        let d = [pp[0] - rr[0], pp[1] - rr[1], pp[2] - rr[2]];
-        ssr += weights.map_or(1.0, |w| w[i]) * length_sq(d);
-    }
-    ssr / map.len() as f64
 }
 
 /// The probe molecule as `getAllMatchesPrbRef` matches it: per atom
@@ -435,7 +446,7 @@ fn all_matches_between(
     reference: &Mol,
     max_matches: usize,
     symmetrize: bool,
-) -> Result<Vec<AtomMap>, RdkitSmilesError> {
+) -> Result<AtomMaps, RdkitSmilesError> {
     let (neutral, either) = if symmetrize {
         symmetrized_terminal_groups(probe)
     } else {
@@ -460,7 +471,7 @@ fn all_matches_between(
         }
         true
     };
-    let matches = substruct_matches(reference, probe, &vc, &ec, max_matches);
+    let matches = AtomMaps::find(reference, probe, &vc, &ec, max_matches);
     if matches.is_empty() {
         return Err(RdkitSmilesError::Unsupported(
             "No sub-structure match found between the reference and probe mol".into(),
@@ -473,7 +484,7 @@ fn all_matches(
     mol: &Mol,
     max_matches: usize,
     symmetrize: bool,
-) -> Result<Vec<AtomMap>, RdkitSmilesError> {
+) -> Result<AtomMaps, RdkitSmilesError> {
     all_matches_between(mol, mol, max_matches, symmetrize)
 }
 
@@ -504,8 +515,12 @@ pub(crate) fn align_mol(
         Some(m) => m.to_vec(),
         None => {
             // `SubstructMatch(refMol, prbMol, match)`: the first match.
-            let mut first = all_matches_plain(mol, 1)?;
-            first.swap_remove(0)
+            let mut first = Vec::new();
+            all_matches_plain(mol, 1)?.for_each(|_, map| {
+                first = map.iter().copied().enumerate().collect();
+                Ok(())
+            })?;
+            first
         }
     };
     let (msd, transform) =
@@ -517,50 +532,11 @@ pub(crate) fn align_mol(
     })
 }
 
-fn all_matches_plain(mol: &Mol, max_matches: usize) -> Result<Vec<AtomMap>, RdkitSmilesError> {
+fn all_matches_plain(mol: &Mol, max_matches: usize) -> Result<AtomMaps, RdkitSmilesError> {
     all_matches(mol, max_matches, false).map_err(|_| {
         RdkitSmilesError::Unsupported(
             "No sub-structure match found between the probe and query mol".into(),
         )
-    })
-}
-
-/// `getBestRMSInternal` over `matches`: with `align`, the best fit per
-/// match (`GetBestRMS`), otherwise the deviation in place (`CalcRMS`).
-fn best_rms_internal(
-    probe: &[Point],
-    reference: &[Point],
-    matches: &[AtomMap],
-    weights: Option<&[f64]>,
-    align: bool,
-) -> Result<RdkitAlignment, RdkitSmilesError> {
-    let mut msd_best = f64::MAX;
-    let mut best = 0;
-    let mut best_trans = Transform3D::identity();
-    for (k, m) in matches.iter().enumerate() {
-        if weights.is_some_and(|w| w.len() != m.len()) {
-            return Err(RdkitSmilesError::Unsupported(
-                "Mismatch in number of weights".into(),
-            ));
-        }
-        let (msd, trans) = if align {
-            align_confs_on_atom_map(probe, reference, m, weights, false, 50)?
-        } else {
-            (
-                calc_msd(probe, reference, m, weights),
-                Transform3D::identity(),
-            )
-        };
-        if msd < msd_best {
-            msd_best = msd;
-            best = k;
-            best_trans = trans;
-        }
-    }
-    Ok(RdkitAlignment {
-        rmsd: msd_best.sqrt(),
-        transform: best_trans,
-        atom_map: matches[best].clone(),
     })
 }
 
