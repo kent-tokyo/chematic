@@ -204,7 +204,8 @@ impl BuildState {
                     valency += self.mol.frag(frag).out_atoms[i].valency;
                     self.mol.remove_out_atom(frag, i);
                 }
-                self.mol.frag_mut(frag).out_atoms[1].valency += valency;
+                let total = self.mol.frag(frag).out_atoms[1].valency + valency;
+                self.mol.set_out_valency(frag, 1, total);
             }
         }
         let tree = &self.mol.tree;

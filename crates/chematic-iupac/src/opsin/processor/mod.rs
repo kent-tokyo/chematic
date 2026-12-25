@@ -9,7 +9,7 @@ mod hw;
 mod implicit;
 mod indirect;
 mod locant_meaning;
-mod nav;
+pub(super) mod nav;
 mod prefixes;
 mod structure;
 mod suffix_prep;

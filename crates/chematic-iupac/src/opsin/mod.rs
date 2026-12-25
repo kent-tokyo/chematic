@@ -5,6 +5,8 @@
 
 #[allow(dead_code)]
 mod ambiguity;
+#[allow(dead_code)]
+mod builder;
 mod cas;
 // Parts of the model are used by the builder stages still being ported.
 #[allow(dead_code)]

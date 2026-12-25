@@ -2,12 +2,12 @@
 
 use super::super::tree::{NodeId, Tree};
 
-pub(super) fn is_sub_bracket_or_root(tree: &Tree, element: NodeId) -> bool {
+pub(in super::super) fn is_sub_bracket_or_root(tree: &Tree, element: NodeId) -> bool {
     matches!(tree.name(element), "substituent" | "bracket" | "root")
 }
 
 /// The group before `current`, which need not be a sibling.
-pub(super) fn previous_group(tree: &Tree, mut current: NodeId) -> Option<NodeId> {
+pub(in super::super) fn previous_group(tree: &Tree, mut current: NodeId) -> Option<NodeId> {
     if tree.name(current) == "group" {
         current = tree.parent(current)?;
     }
@@ -35,7 +35,7 @@ pub(super) fn previous_group(tree: &Tree, mut current: NodeId) -> Option<NodeId>
     }
 }
 
-pub(super) fn next_group(tree: &Tree, mut current: NodeId) -> Option<NodeId> {
+pub(in super::super) fn next_group(tree: &Tree, mut current: NodeId) -> Option<NodeId> {
     if tree.name(current) == "group" {
         current = tree.parent(current)?;
     }
@@ -64,7 +64,7 @@ pub(super) fn next_group(tree: &Tree, mut current: NodeId) -> Option<NodeId> {
 }
 
 /// A new bracket holding `children`, which leave their present places.
-pub(super) fn bracket_of(tree: &mut Tree, children: &[NodeId]) -> NodeId {
+pub(in super::super) fn bracket_of(tree: &mut Tree, children: &[NodeId]) -> NodeId {
     let bracket = tree.create("bracket", "");
     tree.set_attr(bracket, "type", "implicit");
     for &child in children {
@@ -75,7 +75,7 @@ pub(super) fn bracket_of(tree: &mut Tree, children: &[NodeId]) -> NodeId {
 }
 
 /// The substituents and brackets before `element`, earliest first.
-pub(super) fn preceding_substituents(tree: &Tree, element: NodeId) -> Vec<NodeId> {
+pub(in super::super) fn preceding_substituents(tree: &Tree, element: NodeId) -> Vec<NodeId> {
     let mut found = Vec::new();
     let mut previous = tree.previous_sibling(element);
     while let Some(p) = previous

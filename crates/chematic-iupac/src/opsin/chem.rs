@@ -150,6 +150,8 @@ impl Bond {
 /// An atom where the fragment bonds to another.
 #[derive(Debug, Clone)]
 pub(crate) struct OutAtom {
+    /// Stays the same while the fragment's list changes.
+    pub id: u32,
     pub atom: AtomId,
     pub valency: i32,
     /// Whether the valency counts towards the atom's out valency.
@@ -186,6 +188,7 @@ pub(crate) struct Molecule {
     pub group_frags: HashMap<NodeId, FragId>,
     /// The suffix fragments of each group element.
     pub suffix_frags: HashMap<NodeId, Vec<FragId>>,
+    next_out_atom: u32,
 }
 
 pub(crate) fn is_element_symbol_locant(locant: &str) -> bool {
@@ -210,6 +213,7 @@ impl Molecule {
             managed: Vec::new(),
             group_frags: HashMap::new(),
             suffix_frags: HashMap::new(),
+            next_out_atom: 0,
         }
     }
 
@@ -582,12 +586,24 @@ impl Molecule {
         if explicit {
             self.atom_mut(atom).out_valency += valency;
         }
+        let id = self.next_out_atom;
+        self.next_out_atom += 1;
         self.frag_mut(frag).out_atoms.push(OutAtom {
+            id,
             atom,
             valency,
             explicit,
             locant: None,
         });
+    }
+
+    pub(crate) fn set_out_valency(&mut self, frag: FragId, index: usize, valency: i32) {
+        let out = &mut self.frag_mut(frag).out_atoms[index];
+        let (atom, old, explicit) = (out.atom, out.valency, out.explicit);
+        out.valency = valency;
+        if explicit {
+            self.atom_mut(atom).out_valency += valency - old;
+        }
     }
 
     pub(crate) fn remove_out_atom(&mut self, frag: FragId, index: usize) {
