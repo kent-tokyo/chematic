@@ -23,15 +23,61 @@ pub struct Reading {
     pub warnings: Vec<String>,
 }
 
-/// Read `name` by OPSIN's rules.
+/// Most components of a `;` mixture.
+const MAX_COMPONENTS: usize = 64;
+
+/// Read `name` by OPSIN's rules. Beyond them, a mixture written as names
+/// joined by `;`, as PubChem does, is read component by component.
 pub fn read(name: &str) -> Result<Reading, Error> {
-    read_with(name, false)
+    read_mixture(name, false)
 }
 
 /// As [`read`], but a stereodescriptor that fits nothing is left out, with a
 /// warning, instead of the name being refused.
 pub fn read_lenient(name: &str) -> Result<Reading, Error> {
-    read(name).or_else(|_| read_with(name, true))
+    read(name).or_else(|_| read_mixture(name, true))
+}
+
+fn read_mixture(name: &str, lenient: bool) -> Result<Reading, Error> {
+    let refused = match read_with(name, lenient) {
+        Ok(reading) => return Ok(reading),
+        Err(error) => error,
+    };
+    let parts = components(name);
+    if parts.len() < 2 || parts.len() > MAX_COMPONENTS {
+        return Err(refused);
+    }
+    let mut mixture: Option<Reading> = None;
+    for part in parts {
+        let reading = read_with(part, lenient)?;
+        match &mut mixture {
+            None => mixture = Some(reading),
+            Some(all) => {
+                all.molecule = all.molecule.append_molecule(&reading.molecule).0;
+                all.warnings.extend(reading.warnings);
+            }
+        }
+    }
+    mixture.ok_or(refused)
+}
+
+/// `name` cut at the semicolons that are not inside brackets.
+fn components(name: &str) -> Vec<&str> {
+    let (mut depth, mut from) = (0_i32, 0);
+    let mut parts = Vec::new();
+    for (at, c) in name.char_indices() {
+        match c {
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => depth -= 1,
+            ';' if depth == 0 => {
+                parts.push(name[from..at].trim());
+                from = at + 1;
+            }
+            _ => {}
+        }
+    }
+    parts.push(name[from..].trim());
+    parts
 }
 
 fn read_with(name: &str, lenient: bool) -> Result<Reading, Error> {
