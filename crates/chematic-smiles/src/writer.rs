@@ -37,7 +37,8 @@ fn flipped(chirality: Chirality) -> Chirality {
 }
 
 /// Apply RDKit's one-ring-closure tag inversion to a centre with a recorded
-/// lone pair: a three-coordinate N, P, S, As or Se with single bonds only.
+/// lone pair: a three-coordinate P, S, As or Se with single bonds only
+/// (MOL readers give a bridgehead nitrogen its own convention).
 /// The writers order the lone pair with the parity of the last ligand, which
 /// is how the tag reads unless the centre has exactly one ring closure (also
 /// in the parser, see `retain_charged_sulfoxide_lone_pairs`).
@@ -48,7 +49,7 @@ pub(crate) fn remap_recorded_lone_pair_ring_parity(
     chirality: Chirality,
 ) -> Chirality {
     if output_ring_closures != 1
-        || !matches!(mol.atom(idx).element.atomic_number(), 7 | 15 | 16 | 33 | 34)
+        || !matches!(mol.atom(idx).element.atomic_number(), 15 | 16 | 33 | 34)
         || mol.degree(idx) != 3
         || chematic_core::implicit_hcount(mol, idx) != 0
         || !mol.neighbors(idx).all(|(_, bond)| {

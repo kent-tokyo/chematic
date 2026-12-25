@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- MOL files with three-coordinate S, Se, P or As in a ring (ring sulfinates,
+  sulfonium, selenoxide) write the same configuration as RDKit; some were
+  mirrored.
+- The InChI reader removes `/p` protons from the most acidic sites, protonates
+  alkylamines first, keeps a sulfonimide anion on nitrogen and reads isotopic
+  stereo.
 - Python `SDMolSupplier` no longer drops stereochemistry that an SD file states
   by wedge bonds or 3D coordinates. It now reads it as `iter_sdf`,
   `ForwardSDMolSupplier` and RDKit do. `perceiveStereo=False` keeps the earlier
