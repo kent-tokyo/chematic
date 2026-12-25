@@ -349,7 +349,7 @@ pub(super) type P3 = [f64; 3];
 
 #[inline]
 fn pt(pos: &[f64], i: usize) -> P3 {
-    [pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]]
+    pos.as_chunks::<3>().0[i]
 }
 #[inline]
 fn len_sq(a: P3) -> f64 {
@@ -825,10 +825,12 @@ fn distance_gradients(terms: &[DistC], pos: &[f64], grad: &mut [f64]) {
     }
 }
 
-/// `ForceField::distance2`: the pair in ascending index order, summed
-/// coordinate by coordinate (`res += d * d`, fused on RDKit's arm64 wheels).
+/// `ForceField::distance2`: summed coordinate by coordinate (`res += d * d`,
+/// fused on RDKit's arm64 wheels). RDKit takes the pair in ascending index
+/// order, which only changes the sign of the squared differences.
+#[inline]
 fn ff_distance2(pos: &[f64], i: usize, j: usize) -> f64 {
-    let d = sub(pt(pos, i.min(j)), pt(pos, i.max(j)));
+    let d = sub(pt(pos, i), pt(pos, j));
     fmadd(d[2], d[2], fmadd(d[1], d[1], d[0] * d[0]))
 }
 

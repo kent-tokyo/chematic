@@ -1,6 +1,6 @@
 //! MMFF optimization with energy-consistent plane derivatives.
 
-use super::{DistanceCache, RdkitMmffField, RdkitMmffOptimization, RefCell};
+use super::{RdkitMmffField, RdkitMmffOptimization};
 
 impl RdkitMmffField {
     /// Minimize using the torsion and out-of-plane derivatives used by
@@ -62,19 +62,13 @@ impl RdkitMmffField {
                 final_gradient_test: Some(0.0),
             };
         }
-        let cache = RefCell::new(DistanceCache::new(self.n));
+        let cache = self.distance_cache();
         let cached = crate::rdkit_bfgs::bfgs_minimize_detailed_with_cached_energy(
             pos,
             1e-4,
             max_iters,
             |p| self.cached_energy(p, &cache),
-            |p, g| {
-                g.fill(0.0);
-                let mut distances = cache.borrow_mut();
-                distances.prepare(p);
-                self.gradient_with_distance_fn(p, g, true, true, |i, j| distances.get(p, i, j));
-                crate::rdkit_bfgs::scale_gradient(g)
-            },
+            |p, g| self.cached_scaled_gradient(p, g, &cache, true),
         );
         let mut result = self.optimization_from_cached(pos, cached);
         if pos.iter().any(|x| !x.is_finite()) {

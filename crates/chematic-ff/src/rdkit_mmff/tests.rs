@@ -146,19 +146,19 @@ fn distance_cache_matches_public_energy_and_gradient() {
     let mol = paracetamol();
     let ff = RdkitMmffField::new(&mol, &COORDS, 100.0, true).unwrap();
     let pos = COORDS.as_flattened();
-    let cache = RefCell::new(DistanceCache::new(mol.atom_count()));
+    let cache = ff.distance_cache();
     assert_eq!(ff.cached_energy(pos, &cache), ff.energy(pos));
 
     let mut cached_gradient = vec![0.0; pos.len()];
     let mut public_gradient = vec![0.0; pos.len()];
-    ff.cached_scaled_gradient(pos, &mut cached_gradient, &cache);
+    ff.cached_scaled_gradient(pos, &mut cached_gradient, &cache, false);
     ff.gradient(pos, &mut public_gradient);
     crate::rdkit_bfgs::scale_gradient(&mut public_gradient);
     assert_eq!(cached_gradient, public_gradient);
 
-    let generation = cache.borrow().generation;
+    let generation = cache.borrow().pairs.generation;
     ff.cached_energy(pos, &cache);
-    assert_eq!(cache.borrow().generation, generation);
+    assert_eq!(cache.borrow().pairs.generation, generation);
 }
 
 /// The restraint set used by the RDKit reference values below and by

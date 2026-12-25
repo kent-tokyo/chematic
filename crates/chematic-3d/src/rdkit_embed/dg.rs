@@ -4,6 +4,7 @@
 
 use super::rng::MinstdRand;
 pub(crate) use crate::vector3::{cross_rdkit as cross, dot_rdkit as dot};
+use chematic_ff::rdkit_bfgs::{MATVEC_BLOCK, block_tail};
 use chematic_ff::rdkit_fp::{RDKIT_FMA, fmadd};
 
 /// `DistGeom::BoundsMatrix`: upper bounds in the upper triangle, lower
@@ -208,29 +209,48 @@ fn pick_random_dist_mat_with_rounding(
 /// `RDNumeric::multiply(SymmMatrix, Vector, Vector)`.
 ///
 /// RDKit sums `y[i]` over `j` ascending: the stored row `i` (`j <= i`),
-/// then column `i` (`j > i`, one element per later row). Here the column
-/// part runs row by row instead (for each `j`, every `i < j`), which keeps
-/// each `y[i]`'s additions in the same order, so the result is bit-identical,
-/// while reading the packed matrix contiguously.
+/// then column `i` (`j > i`, one element per later row). Here
+/// [`MATVEC_BLOCK`] rows go at a time: the columns before the block extend the
+/// block's row sums and add its column terms to the earlier outputs, whose
+/// own rows are complete. Each `y[i]`'s additions keep their order, so the
+/// result is bit-identical, while reading the packed matrix contiguously.
 fn symm_mul(a: &SymmMatrix, x: &[f64], y: &mut [f64]) {
     let n = a.n;
     let (x, y) = (&x[..n], &mut y[..n]);
-    for i in 0..n {
-        let start = i * (i + 1) / 2;
-        let row = &a.data[start..start + i + 1];
-        let mut sum = 0.0;
-        for (aij, xj) in row.iter().zip(&x[..=i]) {
-            sum = fmadd(*aij, *xj, sum);
+    let mut start = 0;
+    while start < n {
+        let len = MATVEC_BLOCK.min(n - start);
+        let row = |r: usize| {
+            let i = start + r;
+            &a.data[i * (i + 1) / 2..][..=i]
+        };
+        let (done, block) = y.split_at_mut(start);
+        let (done_x, block_x) = x.split_at(start);
+        let mut sums = [0.0; MATVEC_BLOCK];
+        if len == MATVEC_BLOCK {
+            let rows = std::array::from_fn(|r| &row(r)[..start]);
+            let xs = std::array::from_fn(|r| block_x[r]);
+            block_tail::<false>(rows, &xs, done_x, done, &mut sums);
+        } else {
+            for r in 0..len {
+                for (k, h) in row(r)[..start].iter().enumerate() {
+                    sums[r] = fmadd(*h, done_x[k], sums[r]);
+                    done[k] = fmadd(*h, block_x[r], done[k]);
+                }
+            }
         }
-        y[i] = sum;
-    }
-    for j in 1..n {
-        let start = j * (j + 1) / 2;
-        let row = &a.data[start..start + j];
-        let xj = x[j];
-        for (yi, aji) in y[..j].iter_mut().zip(row) {
-            *yi = fmadd(*aji, xj, *yi);
+        for r in 0..len {
+            let own = &row(r)[start..];
+            let mut sum = sums[r];
+            for (h, xk) in own.iter().zip(block_x) {
+                sum = fmadd(*h, *xk, sum);
+            }
+            block[r] = sum;
+            for (out, h) in block[..r].iter_mut().zip(own) {
+                *out = fmadd(*h, block_x[r], *out);
+            }
         }
+        start += len;
     }
 }
 
@@ -577,11 +597,11 @@ impl DgField {
         !(self.has_dist || self.has_chiral || self.has_fourth)
     }
 
-    fn dist_energy(&self, pos: &[f64]) -> f64 {
-        let dim = self.dim;
+    fn dist_energy<const DIM: usize>(&self, pos: &[f64]) -> f64 {
+        let points = pos.as_chunks::<DIM>().0;
         let mut accum = 0.0;
         for c in &self.dist {
-            let d2 = dist2(c.i, c.j, pos, dim);
+            let d2 = dist2(&points[c.i], &points[c.j]);
             let mut val = 0.0;
             if d2 > c.ub2 {
                 val = (d2 / c.ub2) - 1.0;
@@ -593,6 +613,39 @@ impl DgField {
             }
         }
         accum
+    }
+
+    fn add_dist_grad<const DIM: usize>(&self, pos: &[f64], grad: &mut [f64]) {
+        let points = pos.as_chunks::<DIM>().0;
+        let grad = grad.as_chunks_mut::<DIM>().0;
+        for c in &self.dist {
+            let (a, b) = (&points[c.i], &points[c.j]);
+            let d2 = dist2(a, b);
+            let (d, pre) = if d2 > c.ub2 {
+                let d = d2.sqrt();
+                (d, 4.0 * (((d * d) / c.ub2) - 1.0) * (d / c.ub2))
+            } else if d2 < c.lb2 {
+                let d = d2.sqrt();
+                let l2d2 = d2 + c.lb2;
+                (
+                    d,
+                    8.0 * c.lb2 * d * (1.0 - 2.0 * c.lb2 / l2d2) / (l2d2 * l2d2),
+                )
+            } else {
+                continue;
+            };
+            let factor = c.weight * pre;
+            let step: [f64; DIM] = std::array::from_fn(|k| {
+                let g = factor * (a[k] - b[k]);
+                if d > 0.0 { g / d } else { g }
+            });
+            for (g, s) in grad[c.i].iter_mut().zip(step) {
+                *g += s;
+            }
+            for (g, s) in grad[c.j].iter_mut().zip(step) {
+                *g -= s;
+            }
+        }
     }
 
     fn chiral_energy(&self, pos: &[f64]) -> f64 {
@@ -630,7 +683,11 @@ impl DgField {
     pub(crate) fn energy(&self, pos: &[f64]) -> f64 {
         let mut res = 0.0;
         if self.has_dist {
-            res += self.dist_energy(pos);
+            res += if self.dim == 4 {
+                self.dist_energy::<4>(pos)
+            } else {
+                self.dist_energy::<3>(pos)
+            };
         }
         if self.has_chiral {
             res += self.chiral_energy(pos);
@@ -655,32 +712,10 @@ impl DgField {
     fn grad_with_correction(&self, pos: &[f64], grad: &mut [f64], corrected: bool) {
         let dim = self.dim;
         if self.has_dist {
-            for c in &self.dist {
-                let d2 = dist2(c.i, c.j, pos, dim);
-                let (d, pre) = if d2 > c.ub2 {
-                    let d = d2.sqrt();
-                    (d, 4.0 * (((d * d) / c.ub2) - 1.0) * (d / c.ub2))
-                } else if d2 < c.lb2 {
-                    let d = d2.sqrt();
-                    let l2d2 = d2 + c.lb2;
-                    (
-                        d,
-                        8.0 * c.lb2 * d * (1.0 - 2.0 * c.lb2 / l2d2) / (l2d2 * l2d2),
-                    )
-                } else {
-                    continue;
-                };
-                for k in 0..dim {
-                    let p1 = dim * c.i + k;
-                    let p2 = dim * c.j + k;
-                    let g = if d > 0.0 {
-                        c.weight * pre * (pos[p1] - pos[p2]) / d
-                    } else {
-                        c.weight * pre * (pos[p1] - pos[p2])
-                    };
-                    grad[p1] += g;
-                    grad[p2] -= g;
-                }
+            if dim == 4 {
+                self.add_dist_grad::<4>(pos, grad);
+            } else {
+                self.add_dist_grad::<3>(pos, grad);
             }
         }
         if self.has_chiral {
@@ -777,10 +812,10 @@ impl DgField {
 }
 
 #[inline]
-fn dist2(i: usize, j: usize, pos: &[f64], dim: usize) -> f64 {
+fn dist2<const DIM: usize>(a: &[f64; DIM], b: &[f64; DIM]) -> f64 {
     let mut d2 = 0.0;
-    for k in 0..dim {
-        let d = pos[dim * i + k] - pos[dim * j + k];
+    for k in 0..DIM {
+        let d = a[k] - b[k];
         d2 = fmadd(d, d, d2);
     }
     d2

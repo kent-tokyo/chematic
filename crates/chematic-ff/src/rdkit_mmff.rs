@@ -28,10 +28,12 @@ use std::cell::RefCell;
 mod consistent_optimization;
 mod dielectric;
 mod nonbonded;
+mod nonbonded_lanes;
 mod pair_terms;
 mod partial_charges;
 pub use dielectric::MmffDielectricError;
 use nonbonded::mmff_nonbonded_terms;
+use nonbonded_lanes::{NonbondedLanes, ele_de_dr, ele_energy, vdw_de_dr};
 pub use pair_terms::FormalNonbondedTerm;
 pub use partial_charges::MmffPartialChargeError;
 
@@ -137,21 +139,32 @@ pub(crate) fn distance(pos: &[f64], i: usize, j: usize) -> f64 {
 /// minimization. RDKit's `ForceField` shares this cache between an energy
 /// evaluation and the gradient evaluated immediately afterwards.
 struct DistanceCache {
-    n: usize,
+    pairs: PairDistances,
     point: Vec<f64>,
+    /// The nonbonded pairs with their distances, when they can be evaluated
+    /// several at a time.
+    lanes: Option<NonbondedLanes>,
+}
+
+/// The distances read pair by pair, computed at the first use.
+struct PairDistances {
+    n: usize,
     values: Vec<f64>,
     generations: Vec<u32>,
     generation: u32,
 }
 
 impl DistanceCache {
-    fn new(n: usize) -> Self {
+    fn new(n: usize, lanes: Option<NonbondedLanes>) -> Self {
         Self {
-            n,
+            pairs: PairDistances {
+                n,
+                values: vec![0.0; n * n],
+                generations: vec![0; n * n],
+                generation: 1,
+            },
             point: Vec::new(),
-            values: vec![0.0; n * n],
-            generations: vec![0; n * n],
-            generation: 1,
+            lanes,
         }
     }
 
@@ -165,14 +178,24 @@ impl DistanceCache {
         if !same_point {
             self.point.clear();
             self.point.extend_from_slice(pos);
-            self.generation = self.generation.wrapping_add(1);
-            if self.generation == 0 {
-                self.generations.fill(0);
-                self.generation = 1;
+            self.pairs.next_generation();
+            if let Some(lanes) = &mut self.lanes {
+                lanes.set_point(pos);
             }
         }
     }
+}
 
+impl PairDistances {
+    fn next_generation(&mut self) {
+        self.generation = self.generation.wrapping_add(1);
+        if self.generation == 0 {
+            self.generations.fill(0);
+            self.generation = 1;
+        }
+    }
+
+    #[inline]
     fn get(&mut self, pos: &[f64], i: usize, j: usize) -> f64 {
         let (i, j) = if j < i { (j, i) } else { (i, j) };
         let index = i * self.n + j;
@@ -575,13 +598,14 @@ impl RdkitMmffField {
     /// its `ForceField::distance` cache taken at `dpos` instead (see
     /// [`crate::rdkit_bfgs::BfgsOutcome::stale_distance_point`]).
     pub fn energy_with_distances(&self, pos: &[f64], dpos: &[f64]) -> f64 {
-        self.energy_with_distance_fn(pos, |i, j| distance(dpos, i, j))
+        self.energy_with_distance_fn(pos, |i, j| distance(dpos, i, j), None)
     }
 
     fn energy_with_distance_fn(
         &self,
         pos: &[f64],
         mut pair_distance: impl FnMut(usize, usize) -> f64,
+        lanes: Option<&NonbondedLanes>,
     ) -> f64 {
         let mut res = 0.0;
         if self.terms[0] && !self.bonds.is_empty() {
@@ -600,7 +624,10 @@ impl RdkitMmffField {
             res += self.torsion_energy(pos);
         }
         if (self.terms[5] || self.terms[6]) && !self.nonbonded.is_empty() {
-            res += self.nonbonded_energy(&mut pair_distance);
+            res += match lanes {
+                Some(lanes) => lanes.energy(),
+                None => self.nonbonded_energy(&mut pair_distance),
+            };
         }
         if self.restraints.has_contributions() {
             res += self.restraints.energy(pos);
@@ -611,7 +638,7 @@ impl RdkitMmffField {
     /// `ForceField::calcGrad(pos, grad)`: adds every contribution's gradient
     /// to `grad` (unscaled).
     pub fn gradient(&self, pos: &[f64], grad: &mut [f64]) {
-        self.gradient_with_distance_fn(pos, grad, false, false, |i, j| distance(pos, i, j));
+        self.gradient_with_distance_fn(pos, grad, false, false, |i, j| distance(pos, i, j), None);
     }
 
     /// Evaluate MMFF gradients with a torsion derivative consistent with the
@@ -619,13 +646,13 @@ impl RdkitMmffField {
     /// their RDKit-compatible gradients. Inside that cutoff the torsion
     /// energy is constant and its gradient contribution is zero.
     pub fn gradient_with_consistent_torsions(&self, pos: &[f64], grad: &mut [f64]) {
-        self.gradient_with_distance_fn(pos, grad, true, false, |i, j| distance(pos, i, j));
+        self.gradient_with_distance_fn(pos, grad, true, false, |i, j| distance(pos, i, j), None);
     }
 
     /// Evaluate torsion and out-of-plane gradients without the compatibility
     /// floors on their plane normals. Other terms keep their existing behavior.
     pub fn gradient_with_consistent_planes(&self, pos: &[f64], grad: &mut [f64]) {
-        self.gradient_with_distance_fn(pos, grad, true, true, |i, j| distance(pos, i, j));
+        self.gradient_with_distance_fn(pos, grad, true, true, |i, j| distance(pos, i, j), None);
     }
 
     fn gradient_with_distance_fn(
@@ -635,6 +662,7 @@ impl RdkitMmffField {
         consistent_torsions: bool,
         consistent_oop: bool,
         mut pair_distance: impl FnMut(usize, usize) -> f64,
+        lanes: Option<&NonbondedLanes>,
     ) {
         if self.terms[0] {
             self.bond_grad(pos, grad, &mut pair_distance);
@@ -652,7 +680,13 @@ impl RdkitMmffField {
             self.torsion_grad(pos, grad, consistent_torsions);
         }
         if self.terms[5] || self.terms[6] {
-            self.nonbonded_grad(pos, grad, &mut pair_distance);
+            let done = match lanes {
+                Some(lanes) => lanes.add_gradient(pos, grad),
+                None => Err(0),
+            };
+            if let Err(first) = done {
+                self.nonbonded_grad(first, pos, grad, &mut pair_distance);
+            }
         }
         if !self.restraints.is_empty() {
             self.restraints.add_gradient(pos, grad, &mut pair_distance);
@@ -1057,6 +1091,11 @@ impl RdkitMmffField {
     // ─── Non-bonded (van der Waals + electrostatics) ─────────────────────────
 
     fn nonbonded_energy(&self, pair_distance: &mut impl FnMut(usize, usize) -> f64) -> f64 {
+        let ele = if self.distance_dielectric {
+            ele_energy::<true>
+        } else {
+            ele_energy::<false>
+        };
         let mut sum = 0.0;
         for t in &self.nonbonded {
             let dist = pair_distance(t.i, t.j);
@@ -1064,28 +1103,26 @@ impl RdkitMmffField {
                 sum += vdw_energy(dist, r_star, well);
             }
             if let Some((_, charge_term, is14)) = t.ele {
-                let mut corr_dist = dist + 0.05;
-                if self.distance_dielectric {
-                    corr_dist *= corr_dist;
-                }
-                sum += 332.0716 * charge_term / corr_dist * (if is14 { 0.75 } else { 1.0 });
+                sum += ele(dist, charge_term) * (if is14 { 0.75 } else { 1.0 });
             }
         }
         sum
     }
 
+    /// Adds the gradient of the pairs from index `first` on.
     fn nonbonded_grad(
         &self,
+        first: usize,
         pos: &[f64],
         grad: &mut [f64],
         pair_distance: &mut impl FnMut(usize, usize) -> f64,
     ) {
-        let vdw1 = 1.07;
-        let vdw1m1 = vdw1 - 1.0;
-        let vdw2 = 1.12;
-        let vdw2m1 = vdw2 - 1.0;
-        let vdw2t7 = vdw2 * 7.0;
-        for t in &self.nonbonded {
+        let ele = if self.distance_dielectric {
+            ele_de_dr::<true>
+        } else {
+            ele_de_dr::<false>
+        };
+        for t in &self.nonbonded[first..] {
             let dist = pair_distance(t.i, t.j);
             if dist <= 0.0 {
                 // RDKit returns from the whole gradient here.
@@ -1106,32 +1143,10 @@ impl RdkitMmffField {
             let mut vdw_grad = 0.0;
             let mut ele_grad = 0.0;
             if let Some((r_star, well)) = t.vdw {
-                let q = dist / r_star;
-                let q2 = q * q;
-                let q6 = q2 * q2 * q2;
-                let q7 = q6 * q;
-                let q7pvdw2m1 = q7 + vdw2m1;
-                let tt = vdw1 / (q + vdw1 - 1.0);
-                let t2 = tt * tt;
-                let t7 = t2 * t2 * t2 * tt;
-                let de_dr = well / r_star
-                    * t7
-                    * (-vdw2t7 * q6 / (q7pvdw2m1 * q7pvdw2m1)
-                        + ((-vdw2t7 / q7pvdw2m1 + 14.0) / (q + vdw1m1)));
-                vdw_grad = de_dr / dist;
+                vdw_grad = vdw_de_dr(dist, r_star, well) / dist;
             }
             if let Some((_, charge_term, is14)) = t.ele {
-                let mut corr_dist = dist + 0.05;
-                let model = if self.distance_dielectric {
-                    corr_dist = corr_dist * (corr_dist * corr_dist);
-                    2.0
-                } else {
-                    corr_dist *= corr_dist;
-                    1.0
-                };
-                let de_dr =
-                    -332.0716 * model * charge_term / corr_dist * (if is14 { 0.75 } else { 1.0 });
-                ele_grad = de_dr / dist;
+                ele_grad = ele(dist, charge_term) * (if is14 { 0.75 } else { 1.0 }) / dist;
             }
             let de_dr = vdw_grad + ele_grad;
             for d in 0..3 {
@@ -1147,7 +1162,8 @@ impl RdkitMmffField {
     fn cached_energy(&self, pos: &[f64], cache: &RefCell<DistanceCache>) -> f64 {
         let mut cache = cache.borrow_mut();
         cache.prepare(pos);
-        self.energy_with_distance_fn(pos, |i, j| cache.get(pos, i, j))
+        let DistanceCache { pairs, lanes, .. } = &mut *cache;
+        self.energy_with_distance_fn(pos, |i, j| pairs.get(pos, i, j), lanes.as_ref())
     }
 
     fn cached_scaled_gradient(
@@ -1155,14 +1171,26 @@ impl RdkitMmffField {
         pos: &[f64],
         grad: &mut [f64],
         cache: &RefCell<DistanceCache>,
+        consistent: bool,
     ) -> f64 {
-        for g in grad.iter_mut() {
-            *g = 0.0;
-        }
+        grad.fill(0.0);
         let mut cache = cache.borrow_mut();
         cache.prepare(pos);
-        self.gradient_with_distance_fn(pos, grad, false, false, |i, j| cache.get(pos, i, j));
+        let DistanceCache { pairs, lanes, .. } = &mut *cache;
+        self.gradient_with_distance_fn(
+            pos,
+            grad,
+            consistent,
+            consistent,
+            |i, j| pairs.get(pos, i, j),
+            lanes.as_ref(),
+        );
         crate::rdkit_bfgs::scale_gradient(grad)
+    }
+
+    /// An empty cache for one minimization of this field.
+    fn distance_cache(&self) -> RefCell<DistanceCache> {
+        RefCell::new(DistanceCache::new(self.n, self.nonbonded_lanes()))
     }
 
     /// `ForceField::minimize(maxIts, forceTol, energyTol)` from the flat
@@ -1172,13 +1200,13 @@ impl RdkitMmffField {
         if self.is_empty() {
             return 0;
         }
-        let cache = RefCell::new(DistanceCache::new(self.n));
+        let cache = self.distance_cache();
         crate::rdkit_bfgs::bfgs_minimize(
             pos,
             force_tol,
             max_its,
             |p| self.cached_energy(p, &cache),
-            |p, g| self.cached_scaled_gradient(p, g, &cache),
+            |p, g| self.cached_scaled_gradient(p, g, &cache, false),
         )
     }
 
@@ -1211,13 +1239,13 @@ impl RdkitMmffField {
                 final_gradient_test: Some(0.0),
             };
         }
-        let cache = RefCell::new(DistanceCache::new(self.n));
+        let cache = self.distance_cache();
         let cached = crate::rdkit_bfgs::bfgs_minimize_detailed_with_cached_energy(
             pos,
             1e-4,
             max_iters,
             |p| self.cached_energy(p, &cache),
-            |p, g| self.cached_scaled_gradient(p, g, &cache),
+            |p, g| self.cached_scaled_gradient(p, g, &cache, false),
         );
         self.optimization_from_cached(pos, cached)
     }
@@ -1248,13 +1276,13 @@ impl RdkitMmffField {
                 })
             };
         }
-        let cache = RefCell::new(DistanceCache::new(self.n));
+        let cache = self.distance_cache();
         match crate::rdkit_bfgs::bfgs_minimize_controlled(
             pos,
             1e-4,
             max_iters,
             |p| self.cached_energy(p, &cache),
-            |p, g| self.cached_scaled_gradient(p, g, &cache),
+            |p, g| self.cached_scaled_gradient(p, g, &cache, false),
             &mut should_cancel,
         ) {
             crate::rdkit_bfgs::BfgsExecution::Complete(cached) => {
@@ -1303,6 +1331,7 @@ fn angle_bend_energy(theta0: f64, ka: f64, linear: bool, cos_theta: f64) -> f64 
     }
 }
 
+#[inline(always)]
 fn vdw_energy(dist: f64, r_star_ij: f64, well_depth: f64) -> f64 {
     let vdw1 = 1.07;
     let vdw1m1 = vdw1 - 1.0;
