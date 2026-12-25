@@ -8,7 +8,7 @@
 use super::*;
 
 /// Parses one frame from the start of `text`, returning the unparsed rest.
-pub(super) type FrameParser = for<'t> fn(&'t str) -> Result<(XyzFrame, &'t str), XyzError>;
+pub(super) type FrameParser<T = XyzFrame> = for<'t> fn(&'t str) -> Result<(T, &'t str), XyzError>;
 
 /// In-memory multi-frame cursor.
 pub(super) struct TextFrames<'a> {
@@ -139,7 +139,7 @@ impl<R: std::io::BufRead> BufFrames<R> {
         Ok(true)
     }
 
-    pub(super) fn next_frame(&mut self, parse: FrameParser) -> Option<Result<XyzFrame, XyzError>> {
+    pub(super) fn next_frame<T>(&mut self, parse: FrameParser<T>) -> Option<Result<T, XyzError>> {
         if self.done {
             return None;
         }

@@ -102,7 +102,7 @@ fn parse_lattice(raw: &str, lineno: usize) -> Result<[f64; 9], XyzError> {
 }
 
 /// One column parsed from a `Properties=` value: `(name, kind, count)`.
-type PropertyColumn = (String, XyzPropertyKind, usize);
+pub(super) type PropertyColumn = (String, XyzPropertyKind, usize);
 
 /// Parse a `Properties=` value into its column list. Requires the first two
 /// columns to be exactly `species:S:1` and `pos:R:3` (universal in
@@ -158,9 +158,9 @@ fn parse_properties(raw: &str, lineno: usize) -> Result<Vec<PropertyColumn>, Xyz
     Ok(columns)
 }
 
-type ExtxyzHeader = (Option<[f64; 9]>, Vec<PropertyColumn>, Vec<(String, String)>);
+pub(super) type ExtxyzHeader = (Option<[f64; 9]>, Vec<PropertyColumn>, Vec<(String, String)>);
 
-fn parse_extxyz_header(comment_line: &str) -> Result<ExtxyzHeader, XyzError> {
+pub(super) fn parse_extxyz_header(comment_line: &str) -> Result<ExtxyzHeader, XyzError> {
     let default_columns = || {
         vec![
             ("species".to_string(), XyzPropertyKind::String, 1),
@@ -213,13 +213,18 @@ fn parse_property_value(
     }
 }
 
-fn parse_extxyz_atom_line(
-    raw_line: &str,
+/// Parse one atom line, appending each extra column's values to
+/// `extra_values`. `tokens` is scratch reused across lines.
+fn parse_extxyz_atom_line<'a>(
+    raw_line: &'a str,
     lineno: usize,
     columns: &[PropertyColumn],
-) -> Result<(XyzAtom, Vec<Vec<XyzValue>>), XyzError> {
-    let tokens: Vec<&str> = raw_line.split_whitespace().collect();
-    let expected: usize = columns.iter().map(|(_, _, count)| count).sum();
+    expected: usize,
+    tokens: &mut Vec<&'a str>,
+    extra_values: &mut [Vec<Vec<XyzValue>>],
+) -> Result<XyzAtom, XyzError> {
+    tokens.clear();
+    tokens.extend(raw_line.split_whitespace());
     if tokens.len() != expected {
         return Err(XyzError::PropertyColumnMismatch {
             line: lineno,
@@ -240,8 +245,7 @@ fn parse_extxyz_atom_line(
     };
 
     let mut token_index = 4;
-    let mut extra_values = Vec::with_capacity(columns.len().saturating_sub(2));
-    for (name, kind, count) in &columns[2..] {
+    for ((name, kind, count), column) in columns[2..].iter().zip(extra_values) {
         let mut values = Vec::with_capacity(*count);
         for _ in 0..*count {
             values.push(parse_property_value(
@@ -252,9 +256,9 @@ fn parse_extxyz_atom_line(
             )?);
             token_index += 1;
         }
-        extra_values.push(values);
+        column.push(values);
     }
-    Ok((atom, extra_values))
+    Ok(atom)
 }
 
 /// Parse one extxyz frame starting at `text`, returning the frame and the
@@ -266,8 +270,15 @@ pub(super) fn parse_one_frame_ext(text: &str) -> Result<(XyzFrame, &str), XyzErr
     let (lattice, columns, info) = parse_extxyz_header(comment_line)?;
     let extra_columns = &columns[2..];
 
-    let mut atoms = Vec::with_capacity(declared);
-    let mut extra_values: Vec<Vec<Vec<XyzValue>>> = vec![Vec::new(); extra_columns.len()];
+    // `declared` is untrusted: never reserve more rows than the text can hold.
+    let capacity = declared.min(rest.len() / 8 + 1);
+    let mut atoms = Vec::with_capacity(capacity);
+    let mut extra_values: Vec<Vec<Vec<XyzValue>>> = extra_columns
+        .iter()
+        .map(|_| Vec::with_capacity(capacity))
+        .collect();
+    let expected: usize = columns.iter().map(|(_, _, count)| count).sum();
+    let mut tokens = Vec::new();
 
     for lineno in (3usize..).take(declared) {
         let Some((raw_line, next_rest)) = next_line(rest) else {
@@ -275,11 +286,14 @@ pub(super) fn parse_one_frame_ext(text: &str) -> Result<(XyzFrame, &str), XyzErr
         };
         rest = next_rest;
 
-        let (atom, atom_properties) = parse_extxyz_atom_line(raw_line, lineno, &columns)?;
-        atoms.push(atom);
-        for (column_values, values) in extra_values.iter_mut().zip(atom_properties) {
-            column_values.push(values);
-        }
+        atoms.push(parse_extxyz_atom_line(
+            raw_line,
+            lineno,
+            &columns,
+            expected,
+            &mut tokens,
+            &mut extra_values,
+        )?);
     }
 
     if atoms.len() != declared {
