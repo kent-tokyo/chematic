@@ -213,7 +213,7 @@ Historical release notes moved from the main changelog. Relative links were upda
   Validation Suite VS015).
 - Drawings written with chematic's own layout (MOL V2000/V3000, CDXML,
   `convert_format`): a double bond made stereogenic only by a stereocentre
-  or another double bond across a ring (`C/C=C1\CC[C@H](../../C)CC1`), or by
+  or another double bond across a ring (`C/C=C1\CC[C@H](C)CC1`), or by
   two open-chain branches that differ only in E/Z (`CC=C(C/C=C\C)C/C=C/C`), is now
   drawn as its `/` `\` markers declare, and written "either" (wavy in
   CDXML) when it has none. Before, the fresh layout drew it in an arbitrary
@@ -1008,7 +1008,7 @@ is new.
   (three neighbours 120° apart), the added hydrogen now always goes into the
   first gap. Before, the last bits of the platform's `atan2` decided, so the
   Python wheel / CLI and WASM placed it differently and read it back with
-  different stereo (`[P@TB5]` vs `[P@TB2]` for `CNC(=N)NCCCC(N)[PH](../../=O)O`).
+  different stereo (`[P@TB5]` vs `[P@TB2]` for `CNC(=N)NCCCC(N)[PH](=O)O`).
 
 ### Validation
 
