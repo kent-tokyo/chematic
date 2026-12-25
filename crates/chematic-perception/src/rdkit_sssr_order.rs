@@ -851,6 +851,38 @@ pub fn rdkit_sssr_ring_order(mol: &Molecule) -> Option<Vec<Vec<AtomIdx>>> {
     )
 }
 
+/// Upper bound on the relevant cycles listed for one molecule.
+const RING_LIST_MAX_CYCLES: usize = 10_000;
+
+/// RDKit 2026.09's ring information: `SanitizeMol` stores the relevant
+/// cycles of RingDecomposerLib (`symmetrizeSSSR`'s default RDL backend).
+/// They equal the legacy symmetrized SSSR ([`rdkit_sssr_ring_order`]) unless
+/// a ring system has equally short alternative paths (bridged systems, or
+/// rings of at least eleven atoms such as bis-quinolinium macrocycles);
+/// those list every relevant cycle. Organometallic graphs whose
+/// sanitize-time dative rewrite is not represented in the input keep the
+/// legacy list. The order of the rings is not RDKit's for those systems.
+pub fn rdkit_2026_09_ring_list(mol: &Molecule) -> Vec<Vec<AtomIdx>> {
+    let legacy = rdkit_sssr_ring_order(mol)
+        .unwrap_or_else(|| crate::find_symmetrized_sssr(mol).rings().to_vec());
+    let bridged = || {
+        legacy.iter().enumerate().any(|(i, ring)| {
+            legacy[..i]
+                .iter()
+                .any(|other| ring.iter().filter(|a| other.contains(a)).count() > 2)
+        })
+    };
+    if (legacy.iter().any(|ring| ring.len() >= 11) || bridged())
+        && !organometallic_dative_bonds(mol)
+            .iter()
+            .any(|&dative| dative)
+        && let Ok(rings) = crate::relevant_cycles(mol, RING_LIST_MAX_CYCLES)
+    {
+        return rings;
+    }
+    legacy
+}
+
 /// RDKit's symmetrized SSSR (`MolOps::symmetrizeSSSR`, rings in RDKit's
 /// order, each starting where RDKit starts it) for a graph given directly in
 /// RDKit's terms: `n_atoms` atoms and `bonds` in bond-index order (every
@@ -1175,3 +1207,21 @@ mod sort_boundary_contract_tests {
 #[cfg(test)]
 #[path = "rdkit_sssr_path_tests.rs"]
 mod rdkit_sssr_path_tests;
+
+#[cfg(test)]
+mod ring_list_2026_09_tests {
+    use super::*;
+
+    #[test]
+    fn a_bridged_lactam_lists_every_relevant_cycle() {
+        // RDKit 2026.09.3 counts three rings here; the legacy list has two.
+        let mol = chematic_smiles::parse("O=C(N1C2CCCC1(C(=O)OC)C2)c1ccccn1").unwrap();
+        let rings = rdkit_2026_09_ring_list(&mol);
+        assert!(rings.len() > rdkit_sssr_ring_order(&mol).unwrap().len());
+        let fused = chematic_smiles::parse("c1ccc2ccccc2c1").unwrap();
+        assert_eq!(
+            rdkit_2026_09_ring_list(&fused),
+            rdkit_sssr_ring_order(&fused).unwrap()
+        );
+    }
+}

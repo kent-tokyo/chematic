@@ -102,8 +102,7 @@ fn reduced_graph(mol: &Molecule, mut types: Vec<Vec<usize>>) -> ReducedGraph {
     let n = mol.atom_count();
     let aliphatic = RDKIT_ERG_SMARTS.len() - 1;
     let aromatic = RDKIT_ERG_SMARTS.len();
-    let rings: Vec<Vec<AtomIdx>> = chematic_perception::rdkit_sssr_ring_order(mol)
-        .unwrap_or_else(|| chematic_perception::find_sssr(mol).rings().to_vec());
+    let rings: Vec<Vec<AtomIdx>> = chematic_perception::rdkit_2026_09_ring_list(mol);
     let mut in_ring = vec![false; n];
     for ring in &rings {
         for a in ring {
