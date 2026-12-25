@@ -493,6 +493,45 @@ fn named_ring_systems_read_with_locants_and_indicated_hydrogen() {
     }
 }
 
+#[test]
+fn functional_class_names() {
+    for (name, smiles) in [
+        ("benzyl bromide", "BrCc1ccccc1"),
+        ("4-methylbenzenesulfonyl chloride", "Cc1ccc(S(=O)(=O)Cl)cc1"),
+        ("acetic anhydride", "CC(=O)OC(C)=O"),
+        ("dimethyl sulfoxide", "CS(C)=O"),
+        ("diphenyl sulfone", "O=S(=O)(c1ccccc1)c1ccccc1"),
+        ("methyl ethyl ketone", "CCC(C)=O"),
+        ("triethylamine", "CCN(CC)CC"),
+        ("N,N-diisopropylethylamine", "CCN(C(C)C)C(C)C"),
+        ("triphenylphosphine", "c1ccc(P(c2ccccc2)c2ccccc2)cc1"),
+        ("trimethylsilyl chloride", "C[Si](C)(C)Cl"),
+        ("phenylboronic acid", "OB(O)c1ccccc1"),
+        ("di-tert-butyl dicarbonate", "CC(C)(C)OC(=O)OC(=O)OC(C)(C)C"),
+        ("tert-butyl carbamate", "CC(C)(C)OC(N)=O"),
+        ("diethyl malonate", "CCOC(=O)CC(=O)OCC"),
+        ("methyl methacrylate", "C=C(C)C(=O)OC"),
+        ("ethyl chloroformate", "CCOC(=O)Cl"),
+        ("sodium hydroxide", "[Na+].[OH-]"),
+        ("benzyl alcohol", "OCc1ccccc1"),
+    ] {
+        let mol = parse_name(name).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let expected = chematic_smiles::parse(smiles).unwrap();
+        assert_eq!(
+            canonical_smiles(&mol),
+            canonical_smiles(&expected),
+            "{name}"
+        );
+    }
+    for name in [
+        "dimethylethylamine",
+        "ethylmethylamine",
+        "acetic propionic anhydride",
+    ] {
+        assert!(parse_name(name).is_err(), "{name}");
+    }
+}
+
 /// Hydro prefixes, ring locants and named rings where they cannot stand.
 #[test]
 fn ring_names_with_misplaced_parts_are_refused() {
@@ -525,4 +564,33 @@ fn ring_names_with_misplaced_parts_are_refused() {
     // The last ring position is bonded back to the first.
     let mol = parse_name("cyclohex-6-en-1-ol").unwrap();
     assert_eq!(canonical_smiles(&mol), canonical("OC1=CCCCC1"));
+}
+
+#[test]
+fn functional_class_refusals_and_remaining_classes() {
+    for (name, smiles) in [
+        ("benzyl cyanide", "N#CCc1ccccc1"),
+        ("ethyl methyl malonate", "CCOC(=O)CC(=O)OC"),
+        ("dimethyl succinate", "COC(=O)CCC(=O)OC"),
+        ("methyl acrylate", "C=CC(=O)OC"),
+    ] {
+        let mol = parse_name(name).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let expected = chematic_smiles::parse(smiles).unwrap();
+        assert_eq!(
+            canonical_smiles(&mol),
+            canonical_smiles(&expected),
+            "{name}"
+        );
+    }
+    for name in [
+        "xyzzyl chloride",
+        "ethyl methyl chloride",
+        "ethyl oxalate",
+        "methyl ethyl propyl carbonate",
+        "methyl ketone",
+        "ethyl methyl propyl sulfone",
+        "methyl ethyl anhydride",
+    ] {
+        assert!(parse_name(name).is_err(), "{name}");
+    }
 }

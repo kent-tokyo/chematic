@@ -41,6 +41,8 @@ impl Graph {
             (6, 0) | (7, 1) => 4,
             (7, 0) => 3,
             (8, 0) | (16, 0) => 2,
+            (5, 0) | (15, 0) => 3,
+            (14, 0) => 4,
             _ => 1,
         };
         self.nodes.push(Node {
@@ -170,6 +172,10 @@ impl Graph {
             let mut atom = Atom::new(element);
             atom.aromatic = node.aromatic;
             atom.hydrogen_count = node.hydrogens;
+            // Silicon is written in brackets, so it says its hydrogens.
+            if node.element == 14 {
+                atom.hydrogen_count = Some(self.free(index));
+            }
             if node.charge != 0 {
                 atom.charge = node.charge;
                 // Ammonium keeps its hydrogens; other ions here have none.
@@ -178,7 +184,7 @@ impl Graph {
                 } else {
                     0
                 };
-                atom.hydrogen_count = Some(h);
+                atom.hydrogen_count = Some(node.hydrogens.unwrap_or(h));
             }
             builder.add_atom(atom);
         }

@@ -1,6 +1,7 @@
 //! Names of more than one word: acids, esters, ethers and 1:1 salts.
 
 use super::assemble;
+use super::functional::{self, Piece};
 use super::grammar::{Group, Kind, Parser, Suffix};
 use super::graph::Graph;
 use super::ring_names;
@@ -76,6 +77,17 @@ pub(super) fn structure(text: &str) -> Result<Graph, NameError> {
             word
         })
         .collect();
+    let salt = words.len() > 1 && lookup(CATIONS, words[0].text).is_some();
+    let pieces: Vec<Piece> = words
+        .iter()
+        .map(|w| Piece {
+            text: w.text,
+            start: w.start,
+        })
+        .collect();
+    if !salt && let Some(result) = functional::structure(&pieces) {
+        return result;
+    }
     let (first, last) = match words.as_slice() {
         [first, .., last] => (*first, *last),
         _ => return ring_names::structure(text).unwrap_or_else(|| single(whole, 0)),
@@ -104,10 +116,14 @@ pub(super) fn structure(text: &str) -> Result<Graph, NameError> {
         if words.len() != 2 {
             return Err(whole.error(NameErrorKind::Unsupported));
         }
-        let mut graph = match lookup(HALIDES, last.text) {
+        let halide = lookup(HALIDES, last.text).or((last.text == "hydroxide").then_some(8));
+        let mut graph = match halide {
             Some(x) => {
                 let mut graph = Graph::default();
-                graph.atom(x, -1, &last.span())?;
+                let anion = graph.atom(x, -1, &last.span())?;
+                if x == 8 {
+                    graph.set_hydrogens(anion, 1);
+                }
                 graph
             }
             None => single(last, 1)?,

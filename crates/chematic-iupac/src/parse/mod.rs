@@ -5,6 +5,7 @@
 //! is an error with the position in the input.
 
 mod assemble;
+mod functional;
 mod grammar;
 mod graph;
 mod ring_names;
