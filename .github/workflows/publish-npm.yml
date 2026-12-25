@@ -60,15 +60,8 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
-          package_name=$(node -p "require('./package.json').name")
-          package_version=$(node -p "require('./package.json').version")
           npm whoami >/dev/null
-          if npm view "${package_name}@${package_version}" version >/dev/null 2>&1; then
-            echo "already_published=true" >> "$GITHUB_OUTPUT"
-            echo "${package_name}@${package_version} is already published; skipping npm publish."
-          else
-            echo "already_published=false" >> "$GITHUB_OUTPUT"
-          fi
+          python3 "$GITHUB_WORKSPACE/scripts/release/check_npm_published.py" --package-json package.json --commit "$GITHUB_SHA"
 
       - name: Load the full package before publishing
         run: node scripts/release/smoke_npm_package.mjs crates/chematic-wasm/pkg
@@ -104,16 +97,7 @@ jobs:
         working-directory: crates/chematic-wasm-lite/pkg
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          set -euo pipefail
-          package_name=$(node -p "require('./package.json').name")
-          package_version=$(node -p "require('./package.json').version")
-          if npm view "${package_name}@${package_version}" version >/dev/null 2>&1; then
-            echo "already_published=true" >> "$GITHUB_OUTPUT"
-            echo "${package_name}@${package_version} is already published; skipping."
-          else
-            echo "already_published=false" >> "$GITHUB_OUTPUT"
-          fi
+        run: python3 "$GITHUB_WORKSPACE/scripts/release/check_npm_published.py" --package-json package.json --commit "$GITHUB_SHA"
 
       - name: Load the lite package before publishing
         run: node scripts/release/smoke_npm_lite_package.mjs crates/chematic-wasm-lite/pkg

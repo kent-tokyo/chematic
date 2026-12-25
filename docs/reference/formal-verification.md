@@ -14,6 +14,13 @@ covered. The Lean sources are in
     proved**. The `formal/` directory is not part of the Cargo workspace, not
     a required CI check, and not shipped in any package.
 
+## Models of multi-step procedures
+
+Release publishing and the MCP HTTP server's connection slots are modelled in
+TLA+ and model-checked on small instances; see
+[`formal/tla/`](https://github.com/kent-tokyo/chematic/tree/main/formal/tla).
+The models are written by hand and are not checked against the code.
+
 ## Three levels of assurance
 
 The README's "How correctness is established" table uses the same levels.
