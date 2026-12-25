@@ -34,7 +34,12 @@ fn input_bond_direction(mol: &Molecule, bidx: BondIdx, literal: BondOrder) -> Bo
             direction,
             mol.bond_direction_anchor(bidx).unwrap_or(bond.atom1),
         ),
-        None if matches!(literal, BondOrder::Up | BondOrder::Down) => (literal, bond.atom1),
+        // A drawn wedge beside a stored E/Z carrier is not a second marker.
+        None if matches!(literal, BondOrder::Up | BondOrder::Down)
+            && !crate::writer::wedge_beside_stored_carrier(mol, bidx) =>
+        {
+            (literal, bond.atom1)
+        }
         None => return BondDir::None,
     };
     let value = if direction == BondOrder::Up {
