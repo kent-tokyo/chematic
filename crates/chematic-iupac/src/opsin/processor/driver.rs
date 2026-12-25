@@ -30,10 +30,7 @@ impl BuildState {
     /// something else.
     fn refuse_unported(&self, sub: NodeId) -> Result<()> {
         let tree = &self.mol.tree;
-        for (element, what) in [
-            ("fusedRingBridge", "Fused ring bridges"),
-            ("phaneLocants", "Phane nomenclature"),
-        ] {
+        for (element, what) in [("phaneLocants", "Phane nomenclature")] {
             if tree.first_child_named(sub, element).is_some() {
                 return Err(Error::new(format!("{what} is not yet ported")));
             }
@@ -125,6 +122,7 @@ impl BuildState {
             self.process_hantzsch_widman(sub)?;
             self.refuse_unported(sub)?;
             self.process_fused_rings(sub)?;
+            self.process_ring_bridges(sub)?;
             self.assign_element_symbol_locants(sub)?;
             self.process_ring_assemblies(sub)?;
             self.process_spiro(sub)?;
