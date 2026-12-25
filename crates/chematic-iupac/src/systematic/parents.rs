@@ -4,6 +4,7 @@ use super::rings::Ring;
 use super::substituents::{Graph, HYDROGEN_STYLES, join, spell};
 use crate::helpers::{alkane_stem, multiplier};
 use chematic_core::{AtomIdx, BondOrder};
+use std::collections::HashSet;
 
 /// Suffix classes in increasing seniority (IUPAC P-41).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -444,7 +445,7 @@ fn chain_body(g: &Graph, c: &Candidate, has_prefixes: bool) -> Option<String> {
 }
 
 /// Names to try, the preferred parent and numbering first.
-pub(super) fn proposals(g: &Graph) -> impl Iterator<Item = String> {
+pub(super) fn proposals<'g>(g: &'g Graph) -> impl Iterator<Item = String> + 'g {
     let ring_parents = g.rings.iter().flat_map(|ring| {
         ring.numberings.iter().map(move |n| Parent {
             atoms: n.clone(),
@@ -459,15 +460,16 @@ pub(super) fn proposals(g: &Graph) -> impl Iterator<Item = String> {
         .map(|p| candidate(g, p))
         .collect();
     candidates.sort_by(|a, b| b.key.cmp(&a.key));
-    let mut proposals: Vec<String> = Vec::new();
-    for c in candidates.iter().take(120) {
-        for style in 0..HYDROGEN_STYLES {
-            if let Some(name) = write(g, c, style)
-                && !proposals.contains(&name)
-            {
-                proposals.push(name);
-            }
-        }
-    }
-    proposals.into_iter()
+    // Hydrogen positions are only spelled for unsaturated ring parents.
+    let styles = if g.rings.iter().any(|r| r.unsaturated_parent) {
+        HYDROGEN_STYLES
+    } else {
+        1
+    };
+    let mut seen = HashSet::new();
+    candidates
+        .into_iter()
+        .take(120)
+        .flat_map(move |c| (0..styles).filter_map(move |style| write(g, &c, style)))
+        .filter(move |name| seen.insert(name.clone()))
 }

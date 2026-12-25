@@ -86,9 +86,19 @@ pub enum DerivedSlot {
     RdkitGraphMatrixModel = 22,
     /// RDKit-compatible concrete-molecule query graph, owned by chematic-smarts.
     RdkitMoleculeQuery = 23,
+    /// Crippen (logP, MR) totals; `chematic-chem`.
+    CrippenTotals = 24,
+    /// Atom pairs of the strict rotatable bonds; `chematic-chem`.
+    RotatableBonds = 25,
+    /// (all, unspecified) atom stereocentre counts; `chematic-chem`.
+    StereocenterCounts = 26,
+    /// Hydrogen-bond donor count; `chematic-chem`.
+    HbondDonors = 27,
+    /// Hydrogen-bond acceptor count; `chematic-chem`.
+    HbondAcceptors = 28,
 }
 
-const SLOT_COUNT: usize = 24;
+const SLOT_COUNT: usize = 29;
 
 /// Scalar descriptor slots owned by `chematic-chem`. Keeping their f64
 /// values inline avoids allocation, reference counting and type erasure
