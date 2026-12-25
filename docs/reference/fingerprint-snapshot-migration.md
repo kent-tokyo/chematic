@@ -277,6 +277,21 @@ reallocation to append can still temporarily increase memory. Delta base identit
 depends on the current snapshot serialization and producer version. Cross-
 version delta replay and concurrent writers have not been established.
 
+### Keeping saved versions through a crash
+
+`save_snapshot_atomic` and `save_delta_atomic` leave each destination either
+as it was or holding the complete new file, but a save that returned `Ok` can
+still be undone by a power failure. If every saved version must survive:
+
+1. After each save, sync the destination's parent directory.
+2. To fold deltas into a new base, save the new base, sync the directory, and
+   only then delete the old deltas.
+
+This procedure is model-checked in
+[`formal/tla/Snapshot.tla`](https://github.com/kent-tokyo/chematic/blob/main/formal/tla/Snapshot.tla),
+under the assumption that the file system persists synced data and directory
+entries. Syncing a directory is platform-specific.
+
 `search_fp_threshold_with_stats` reports examined slots, live candidates
 passing the population bound, exact comparisons and matches before top-k
 truncation. Selective population buckets may avoid visiting most slots; the

@@ -8,6 +8,8 @@ on:
     paths:
       - formal/tla/**
       - crates/chematic-mcp/src/http.rs
+      - crates/chematic-fp/src/search/dynamic_delta.rs
+      - crates/chematic-fp/src/search/dynamic_persistence.rs
       - .github/workflows/publish-pypi.yml
       - .github/workflows/publish-npm.yml
       - .github/workflows/publish-crates.yml
