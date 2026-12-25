@@ -71,11 +71,15 @@ def nz(array):
 
 STANDARDIZATION = {
     "cleanup": (S.Cleanup, lambda c: c.cleanup()),
+    # ``rdkit_parsed()`` removes explicit hydrogens, as RDKit's reader does.
     "largest_fragment": (
         lambda r: S.LargestFragmentChooser().choose(r),
-        lambda c: c.rdkit_largest_fragment(),
+        lambda c: c.rdkit_parsed().rdkit_largest_fragment(),
     ),
-    "uncharger": (lambda r: S.Uncharger().uncharge(r), lambda c: c.rdkit_uncharge()),
+    "uncharger": (
+        lambda r: S.Uncharger().uncharge(r),
+        lambda c: c.rdkit_parsed().rdkit_uncharge(),
+    ),
     "fragment_parent": (S.FragmentParent, lambda c: c.rdkit_fragment_parent()),
     "charge_parent": (S.ChargeParent, lambda c: c.rdkit_charge_parent()),
     "isotope_parent": (S.IsotopeParent, lambda c: c.rdkit_isotope_parent()),
