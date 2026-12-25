@@ -40,6 +40,10 @@ def keys(smiles):
     return Chem.MolToSmiles(mol), Chem.MolToSmiles(scaffold)
 
 
+# As in crates/chematic-chem/src/nmr_predict.rs.
+HETEROAROMATIC_WIDENING = {"13C": 1.48, "1H": 2.0}
+
+
 def read_table(path):
     raw = path.read_bytes()
 
@@ -140,8 +144,11 @@ def evaluate(nucleus, stem, nmrexp, nsdb, pool):
                 weights.get(names[i], 0.0) for i in carbon.features
             )
             error = abs(predicted - shift)
-            row = (error, error <= uncertainty.get(carbon.kind, default))
             kind = carbon_class(mol, carbon.index)
+            width = uncertainty.get(carbon.kind, default)
+            if kind == "heteroaromatic":
+                width *= HETEROAROMATIC_WIDENING[nucleus]
+            row = (error, error <= width)
             for name in ("all", structure, scaffold, kind, f"{scaffold} / {kind}"):
                 groups[name].append(row)
     return {

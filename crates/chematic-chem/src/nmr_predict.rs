@@ -159,6 +159,8 @@ pub struct CarbonEnvironment {
     pub hydrogens: u8,
     /// Kind of atom, used to look up the uncertainty.
     pub kind: u64,
+    /// Aromatic carbon in an aromatic ring with a heteroatom.
+    pub heteroaromatic: bool,
     /// Features without which no estimate is made.
     pub required: Vec<u64>,
     /// Every feature, repeated as often as it occurs.
@@ -193,6 +195,7 @@ struct Graph {
     /// Neighbours other than hydrogen atoms, with the bond code.
     neighbours: Vec<Vec<(usize, u32)>>,
     rings: Vec<[bool; 3]>,
+    heteroaromatic: Vec<bool>,
 }
 
 impl Graph {
@@ -207,6 +210,7 @@ impl Graph {
             hydrogens: Vec::with_capacity(n),
             neighbours: vec![Vec::new(); n],
             rings: vec![[false; 3]; n],
+            heteroaromatic: vec![false; n],
         };
         for (idx, atom) in mol.atoms() {
             let i = idx.0 as usize;
@@ -237,6 +241,15 @@ impl Graph {
             graph.hydrogens.push(hydrogens);
         }
         for ring in find_sssr(mol).rings() {
+            if ring.iter().all(|a| mol.atom(*a).aromatic)
+                && ring
+                    .iter()
+                    .any(|a| mol.atom(*a).element.atomic_number() != 6)
+            {
+                for atom in ring {
+                    graph.heteroaromatic[atom.0 as usize] = true;
+                }
+            }
             if let size @ 3..=5 = ring.len() {
                 for atom in ring {
                     graph.rings[atom.0 as usize][size - 3] = true;
@@ -342,6 +355,7 @@ impl Graph {
             class,
             hydrogens,
             kind,
+            heteroaromatic: self.heteroaromatic[atom] && self.element[atom] == 6,
             required,
             features,
             refusal,
@@ -367,6 +381,7 @@ struct Table {
     terms: Vec<(u64, f32)>,
     default_uncertainty: f32,
     uncertainty: Vec<(u64, f32)>,
+    heteroaromatic_widening: f64,
 }
 
 impl Table {
@@ -393,6 +408,7 @@ impl Table {
             terms,
             default_uncertainty,
             uncertainty,
+            heteroaromatic_widening: 1.0,
         }
     }
 
@@ -416,20 +432,34 @@ impl Table {
             + f64::from(self.intercept);
         let uncertainty =
             Self::get(&self.uncertainty, environment.kind).unwrap_or(self.default_uncertainty);
-        Some((shift, f64::from(uncertainty)))
+        let widening = if environment.heteroaromatic {
+            self.heteroaromatic_widening
+        } else {
+            1.0
+        };
+        Some((shift, f64::from(uncertainty) * widening))
     }
 }
+
+/// Factors on the stated uncertainty of heteroaromatic carbons (and the
+/// hydrogens on them), whose errors the per-kind widths understate: the 80th
+/// percentile of error / width on the tuning half of nmrshiftdb2
+/// (`scripts/validation/nmr_shift_overlap.py` reports the other half).
+const HETEROAROMATIC_WIDENING_C13: f64 = 1.48;
+const HETEROAROMATIC_WIDENING_H1: f64 = 2.0;
 
 fn table(nucleus: NmrNucleus) -> &'static Table {
     static CARBON: OnceLock<Table> = OnceLock::new();
     static HYDROGEN: OnceLock<Table> = OnceLock::new();
     match nucleus {
-        NmrNucleus::Carbon13 => {
-            CARBON.get_or_init(|| Table::read(include_bytes!("nmr_data/c13.bin")))
-        }
-        NmrNucleus::Hydrogen1 => {
-            HYDROGEN.get_or_init(|| Table::read(include_bytes!("nmr_data/h1.bin")))
-        }
+        NmrNucleus::Carbon13 => CARBON.get_or_init(|| Table {
+            heteroaromatic_widening: HETEROAROMATIC_WIDENING_C13,
+            ..Table::read(include_bytes!("nmr_data/c13.bin"))
+        }),
+        NmrNucleus::Hydrogen1 => HYDROGEN.get_or_init(|| Table {
+            heteroaromatic_widening: HETEROAROMATIC_WIDENING_H1,
+            ..Table::read(include_bytes!("nmr_data/h1.bin"))
+        }),
     }
 }
 
