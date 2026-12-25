@@ -343,7 +343,10 @@ fn ring_stereo_group_can_be_normalized(
 /// relative orientation for stereocentres in independent rings (RDKit #9391).
 fn prepare_ring_stereo(mol: &mut Mol, isomeric: bool) -> Vec<bool> {
     if isomeric
+        // RDKit's SMARTS writer works without ring information and keeps the
+        // links as perceived.
         && let Some(rings) = &mol.rings
+        && !rings.atom_rings.is_empty()
         && mol
             .atoms
             .iter()
@@ -1209,6 +1212,15 @@ mod tests {
     fn canonical(text: &str) -> Result<String, RdkitSmilesError> {
         let molecule = crate::parse(text).expect("test SMILES parses");
         super::super::rdkit_canonical_smiles(&molecule)
+    }
+
+    #[test]
+    fn smarts_orients_linked_ring_centres() {
+        let molecule = crate::parse("C[C@@H]1CC[C@H](C)CC1").unwrap();
+        assert_eq!(
+            super::super::rdkit_smarts(&molecule, true, None).unwrap(),
+            "[#6]-[#6@H]1-[#6]-[#6]-[#6@@H](-[#6])-[#6]-[#6]-1"
+        );
     }
 
     #[test]
