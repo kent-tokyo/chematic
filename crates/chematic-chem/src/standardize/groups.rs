@@ -44,10 +44,11 @@ pub fn normalize_groups(mol: &Molecule) -> Molecule {
     normalize_charge_patterns(builder.build())
 }
 
-/// Apply two RDKit Normalize charge rules after the existing group rewrites.
+/// Apply three RDKit Normalize charge rules after the existing group rewrites.
 /// Each application removes a matching anion/cation pair or moves a cation
 /// from a terminal iminium N to an NH. Both patterns are deliberately limited
-/// to unlabelled atoms and a unique match in the molecule.
+/// to unlabelled atoms and a unique match in the molecule. The third,
+/// "Recombine 1,3-separated charges", applies to every aliphatic match.
 fn normalize_charge_patterns(mut mol: Molecule) -> Molecule {
     for _ in 0..mol.atom_count() {
         if let Some((anion, cation, bond)) = aromatic_sulfur_charge_pair(&mol) {
@@ -69,9 +70,51 @@ fn normalize_charge_patterns(mut mol: Molecule) -> Molecule {
             }
             continue;
         }
+        if let Some((anion, cation, to_double, to_single)) = separated_charge_triple(&mol) {
+            mol.set_charge(anion, 0);
+            mol.set_charge(cation, 0);
+            mol.set_bond_order(to_double, BondOrder::Double);
+            mol.set_bond_order(to_single, BondOrder::Single);
+            continue;
+        }
         break;
     }
     mol
+}
+
+/// `[N,P,As,Sb,O,S,Se,Te;-1]-[A+0]=[N,P,As,Sb,O,S,Se,Te;+1]` with no aromatic
+/// atom: the anion, the cation, the single bond and the double bond.
+fn separated_charge_triple(mol: &Molecule) -> Option<(AtomIdx, AtomIdx, BondIdx, BondIdx)> {
+    let hetero = |idx: AtomIdx, charge: i8| {
+        let atom = mol.atom(idx);
+        atom.charge == charge
+            && !atom.aromatic
+            && matches!(
+                atom.element.atomic_number(),
+                7 | 8 | 15 | 16 | 33 | 34 | 51 | 52
+            )
+    };
+    let mut perceived = None;
+    for (anion, _) in mol.atoms() {
+        if !hetero(anion, -1) {
+            continue;
+        }
+        for (middle, single) in mol.neighbors(anion) {
+            let atom = mol.atom(middle);
+            if mol.bond(single).order != BondOrder::Single || atom.charge != 0 || atom.aromatic {
+                continue;
+            }
+            for (cation, double) in mol.neighbors(middle) {
+                if mol.bond(double).order == BondOrder::Double
+                    && hetero(cation, 1)
+                    && !perceived_aromatic(mol, &mut perceived, &[anion, middle, cation])
+                {
+                    return Some((anion, cation, single, double));
+                }
+            }
+        }
+    }
+    None
 }
 
 fn unlabelled(atom: &Atom) -> bool {
@@ -137,7 +180,7 @@ fn aromatic_sulfur_charge_pair(mol: &Molecule) -> Option<(AtomIdx, AtomIdx, Bond
 fn perceived_aromatic(
     mol: &Molecule,
     perceived: &mut Option<chematic_perception::AromaticityModel>,
-    atoms: [AtomIdx; 5],
+    atoms: &[AtomIdx],
 ) -> bool {
     let perceived = perceived.get_or_insert_with(|| chematic_perception::assign_aromaticity(mol));
     atoms.iter().any(|&idx| perceived.is_atom_aromatic(idx))
@@ -202,7 +245,7 @@ fn conjugated_iminium_path(mol: &Molecule) -> Option<(AtomIdx, AtomIdx, [BondIdx
                             || perceived_aromatic(
                                 mol,
                                 &mut perceived,
-                                [neutral_n, c1, c2, c3, iminium_n],
+                                &[neutral_n, c1, c2, c3, iminium_n],
                             )
                         {
                             continue;

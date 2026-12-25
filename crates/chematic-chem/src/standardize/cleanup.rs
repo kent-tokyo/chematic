@@ -533,8 +533,52 @@ fn disconnect_metals_for_cleanup(mol: &Molecule) -> Molecule {
     if removed.is_empty() {
         return clone_molecule(mol);
     }
+    settle_cut_metal_charges(mol, &mut atoms, &removed);
     adjust_cut_metal_hydrogens(mol, &mut atoms, &removed);
     rebuild_cleanup_graph(mol, atoms, &removed)
+}
+
+/// RDKit's `MetalDisconnector` limits on the charge a cut metal can reach: a
+/// metal already charged to its largest valence keeps its charge (`K+` stays
+/// `K+`), and a fixed valence list caps it.
+fn settle_cut_metal_charges(
+    mol: &Molecule,
+    atoms: &mut [chematic_core::Atom],
+    removed: &HashSet<BondIdx>,
+) {
+    for &bond_idx in removed {
+        let bond = mol.bond(bond_idx);
+        for idx in [bond.atom1, bond.atom2] {
+            let element = mol.atom(idx).element;
+            if !is_metal(element) {
+                continue;
+            }
+            // (largest valence, whether it also caps the result)
+            let (largest, capped): (i8, bool) = match element.atomic_number() {
+                3 | 11 | 19 | 37 => (1, false),
+                55 | 87 => (1, true),
+                12 | 20 | 38 | 56 | 88 => (2, false),
+                4 => (2, true),
+                13 | 31 | 49 => (3, true),
+                32 => (4, true),
+                50 | 82 => (4, true),
+                83 => (5, true),
+                _ => continue,
+            };
+            let original = mol.atom(idx).charge;
+            let settled = &mut atoms[idx.0 as usize].charge;
+            let excess = settled.saturating_sub(original);
+            let mut charge = excess.saturating_add(original.max(0));
+            if capped {
+                charge = charge.min(largest);
+            }
+            *settled = if original >= largest {
+                original
+            } else {
+                charge.max(original)
+            };
+        }
+    }
 }
 
 fn disconnect_metal_ligand_bonds(

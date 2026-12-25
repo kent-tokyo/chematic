@@ -61,6 +61,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Best and in-place RMSD over symmetric atom maps (`rdkit_best_rms`,
   `rdkit_calc_rms`, the all-conformer variants) and O3A correspondence search
   are faster, with bit-identical results.
+- `rdkit_2d_coords` and the 2D MOL block writers now lay molecules out as
+  RDKit 2026.09.3 does (previously 2026.03.1), so coordinates of many ring
+  systems and branched chains change, and wedges in bridged ring systems
+  move to inner bonds.
 - Faster 3D embedding and MMFF94 minimization with identical coordinates:
   `compact_conformer_ensemble` and `generate_3d_etkdg` run about 26% fewer
   instructions, ETKDG embedding about 21% fewer and the all-in-one v4 embed
@@ -100,6 +104,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   neighbour gives the hydrogen back: the Murcko scaffold of `CC=C1CCCCC1` is
   `C=C1CCCCC1`, not `[CH]=C1CCCCC1`, and `rdkit_mol_block_2d` writes the same
   valence fields as for a molecule read by `from_smiles`.
+- `cleanup` no longer raises the charge of an already charged metal when it
+  cuts a bond (`CC(=O)O[K+]` gave `[K+2]`), and recombines 1,3-separated
+  charges such as `C[N+](C)=C[S-]` as RDKit does.
 - The MCP Streamable HTTP server closes a connection it cannot start a thread
   for, instead of stopping.
 - `parse_inchi` restores boron complexes with a charge-separated `B-`/`N+`

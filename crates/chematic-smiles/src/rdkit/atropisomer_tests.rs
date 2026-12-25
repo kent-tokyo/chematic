@@ -61,14 +61,14 @@ fn wedge_lines(input: &str) -> Vec<String> {
         .collect()
 }
 
-// Expected lines: RDKit 2026.03.1 `MolToMolBlock` after `Compute2DCoords`
+// Expected lines: RDKit 2026.09.3 `MolToMolBlock` after `Compute2DCoords`
 // for the same molecule with its parsed wedges cleared (whole blocks match).
 
 #[test]
 fn molblock_biaryl_wedge_follows_2d_coordinates() {
     assert_eq!(
         wedge_lines("Cc1ccccc1-c1ccccc1C |wU:6.6|"),
-        ["  7  2  1  6"]
+        ["  8 13  1  1"]
     );
     assert_eq!(
         wedge_lines("Cc1ccccc1-c1ccccc1C |wD:6.6|"),

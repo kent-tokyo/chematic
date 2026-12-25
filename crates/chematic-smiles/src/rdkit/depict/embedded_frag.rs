@@ -41,6 +41,14 @@ impl EAtom {
         t.apply(&mut temp);
         self.normal = temp.sub(self.loc);
     }
+
+    /// `EmbeddedAtom::Reflect(loc1, loc2)`.
+    fn reflect(&mut self, loc1: P, loc2: P) {
+        let temp = reflect_point(self.loc.add(self.normal), loc1, loc2);
+        self.loc = reflect_point(self.loc, loc1, loc2);
+        self.normal = temp.sub(self.loc);
+        self.ccw = !self.ccw;
+    }
 }
 
 fn key(i: i64) -> DResult<usize> {
@@ -150,56 +158,41 @@ impl EFrag {
         Ok(())
     }
 
-    /// `computeNbrsAndAng`.
+    /// `computeNbrsAndAng`: the widest gap between consecutive bond
+    /// directions, which may exceed pi around a bridgehead.
     fn compute_nbrs_and_ang(&mut self, ctx: &Ctx, aid: usize, done: &[usize]) -> DResult<()> {
         let center = self.loc(aid)?;
-        let mut pairs: Vec<(f64, (usize, usize))> = Vec::new();
-        // RDKit's inner loop starts at `nbi3++` (a post-increment), so it
-        // pairs every neighbour with itself too.
-        for i in 0..done.len() {
-            for j in i..done.len() {
-                let ang = compute_angle(center, self.loc(done[i])?, self.loc(done[j])?)?;
-                pairs.push((ang, (done[i], done[j])));
-            }
+        let mut directions: Vec<(f64, usize)> = Vec::with_capacity(done.len());
+        for &nbr in done {
+            let delta = self.loc(nbr)?.sub(center);
+            directions.push((delta.y.atan2(delta.x), nbr));
         }
-        // `std::list::sort` is stable.
-        pairs.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
-        let mut winner = *pairs.last().expect("three neighbours");
+        let by_first = |a: &f64, b: &f64| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal);
+        directions.sort_by(|a, b| by_first(&a.0, &b.0).then(a.1.cmp(&b.1)));
+        let mut gaps: Vec<(f64, (usize, usize))> = Vec::with_capacity(directions.len());
+        for (i, &(start, from)) in directions.iter().enumerate() {
+            let (end, to) = directions[(i + 1) % directions.len()];
+            let mut angle = end - start;
+            if i + 1 == directions.len() {
+                angle += 2.0 * PI;
+            }
+            gaps.push((angle, (from, to)));
+        }
+        gaps.sort_by(|a, b| by_first(&a.0, &b.0).then(a.1.cmp(&b.1)));
+        let mut winner = *gaps.last().expect("three neighbours");
         let ri = ctx.mol.ring_info();
-        for pr in pairs.iter().rev() {
-            if ri.num_atom_rings(pr.1.0) <= 1 && ri.num_atom_rings(pr.1.1) <= 1 {
-                winner = *pr;
+        for gap in gaps.iter().rev() {
+            if ri.num_atom_rings(gap.1.0) <= 1 && ri.num_atom_rings(gap.1.1) <= 1 {
+                winner = *gap;
                 break;
             }
         }
-        let (wnb1, wnb2) = winner.1;
-        let (mut nb1, mut nb2) = (-1i64, -1i64);
-        for &(_, (f, s)) in &pairs {
-            if wnb1 == f {
-                nb2 = wnb1 as i64;
-                nb1 = s as i64;
-                break;
-            } else if wnb1 == s {
-                nb2 = wnb1 as i64;
-                nb1 = f as i64;
-                break;
-            } else if wnb2 == f {
-                nb2 = wnb2 as i64;
-                nb1 = s as i64;
-                break;
-            } else if wnb2 == s {
-                nb2 = wnb2 as i64;
-                nb1 = f as i64;
-                break;
-            }
-        }
-        let w_ang = winner.0;
-        let rot = rotation_dir(center, self.loc(key(nb1)?)?, self.loc(key(nb2)?)?, w_ang);
+        // New neighbours rotate nbr2 towards nbr1 through the gap.
         let a = self.at(aid);
-        a.rot_dir = rot;
-        a.nbr1 = nb1;
-        a.nbr2 = nb2;
-        a.angle = 2.0 * PI - w_ang;
+        a.rot_dir = 1;
+        a.nbr1 = winner.1.1 as i64;
+        a.nbr2 = winner.1.0 as i64;
+        a.angle = 2.0 * PI - winner.0;
         Ok(())
     }
 
@@ -552,19 +545,21 @@ impl EFrag {
         self.at(to).angle += curr_angle;
         let nb1 = self.loc(key(r.nbr1)?)?;
         let nb2 = self.loc(key(r.nbr2)?)?;
-        if self.at(to).rot_dir == 0 {
+        let can_choose_direction = r.rot_dir == 0;
+        if can_choose_direction {
             self.at(to).rot_dir = rotation_dir(ref_loc, nb1, nb2, rem_angle);
         }
         curr_angle *= f64::from(self.at(to).rot_dir);
         let rtrans = T2::rotation_about(ref_loc, curr_angle);
         let mut curr_loc = nb2;
         rtrans.apply(&mut curr_loc);
-        if rem_angle.abs() - PI < 1e-3 {
+        if can_choose_direction && (rem_angle.abs() - PI).abs() < 1e-3 {
             let mut curr_loc2 = nb2;
             let rtrans2 = T2::rotation_about(ref_loc, -curr_angle);
             rtrans2.apply(&mut curr_loc2);
             if self.find_num_neigh(curr_loc, 0.5) > self.find_num_neigh(curr_loc2, 0.5) {
                 curr_loc = curr_loc2;
+                self.at(to).rot_dir *= -1;
             }
         }
         self.at(to).nbr2 = aid as i64;
@@ -890,36 +885,34 @@ impl EFrag {
             a.density = d;
         }
         if include_bonds {
-            let bond_thres2 = BOND_THRES * BOND_THRES;
-            let bonds = &ctx.mol.bonds;
-            for (bid1, b1) in bonds.iter().enumerate() {
-                let (beg1, end1) = (b1.begin, b1.end);
-                let (Some(l_beg1), Some(l_end1)) = (self.ea.get(&beg1), self.ea.get(&end1)) else {
+            self.push_bond_crossings(ctx, &mut res);
+        }
+        res
+    }
+
+    /// The bond part of `findCollisions`: bonds that cross or touch without
+    /// sharing an atom, recorded as their farthest pair of end atoms.
+    fn push_bond_crossings(&self, ctx: &Ctx, res: &mut Vec<(usize, usize)>) {
+        let bonds = &ctx.mol.bonds;
+        for (bid1, b1) in bonds.iter().enumerate() {
+            let (beg1, end1) = (b1.begin, b1.end);
+            let (Some(a), Some(b)) = (self.ea.get(&beg1), self.ea.get(&end1)) else {
+                continue;
+            };
+            let (a, b) = (a.loc, b.loc);
+            for b2 in &bonds[bid1 + 1..] {
+                let (beg2, end2) = (b2.begin, b2.end);
+                if beg1 == beg2 || beg1 == end2 || end1 == beg2 || end1 == end2 {
+                    continue;
+                }
+                let (Some(c), Some(d)) = (self.ea.get(&beg2), self.ea.get(&end2)) else {
                     continue;
                 };
-                let (l_beg1, l_end1) = (l_beg1.loc, l_end1.loc);
-                let v1 = l_end1.sub(l_beg1);
-                let avg1 = l_end1.add(l_beg1).scale(0.5);
-                for b2 in &bonds[bid1 + 1..] {
-                    let (beg2, end2) = (b2.begin, b2.end);
-                    let (Some(l_beg2), Some(l_end2)) = (self.ea.get(&beg2), self.ea.get(&end2))
-                    else {
-                        continue;
-                    };
-                    let (l_beg2, l_end2) = (l_beg2.loc, l_end2.loc);
-                    let avg2 = l_end2.add(l_beg2).scale(0.5).sub(avg1);
-                    if avg2.length_sq() < 0.5 && avg2.length_sq() < bond_thres2 {
-                        let v2 = l_beg2.sub(l_beg1);
-                        let v3 = l_end2.sub(l_beg1);
-                        let val_prod = cross_val(v1, v2) * cross_val(v1, v3);
-                        if val_prod < -1e-6 {
-                            res.push(ctx.closest_pair(beg1, end1, beg2, end2));
-                        }
-                    }
+                if segments_intersect(a, b, c.loc, d.loc) {
+                    res.push(ctx.farthest_pair(beg1, end1, beg2, end2));
                 }
             }
         }
-        res
     }
 
     /// `totalDensity`.
@@ -1004,55 +997,113 @@ impl EFrag {
         Ok(())
     }
 
-    /// `removeCollisionsBondFlip`.
+    /// `removeCollisionsBondAndSpiroFlip`.
     fn remove_collisions_bond_flip(&mut self, ctx: &Ctx) -> DResult<()> {
+        let spiro: Vec<bool> = (0..ctx.n).map(|a| ctx.is_spiro_center(a)).collect();
         let mut colls = self.find_collisions(ctx, true);
         let mut done_bonds: BTreeMap<usize, u32> = BTreeMap::new();
+        let mut done_spiros: BTreeMap<usize, u32> = BTreeMap::new();
         let mut iter = 0;
         while iter < MAX_COLL_ITERS && !colls.is_empty() {
             let ncols = colls.len();
             let c = colls[0];
-            let rot_bonds = ctx.rotatable_bonds(c.0, c.1);
-            let prev_density = self.total_density();
-            for ri in rot_bonds {
-                let cur = done_bonds.get(&ri).copied();
-                if cur.is_none() || cur.unwrap() < NUM_BONDS_FLIPS {
-                    match cur {
-                        None => {
-                            done_bonds.insert(ri, 1);
-                        }
-                        Some(v) => {
-                            done_bonds.insert(ri, v + 1);
-                        }
-                    }
-                    self.flip_about_bond(ctx, ri, true)?;
-                    colls = self.find_collisions(ctx, true);
-                    let mut new_density = self.total_density();
-                    if colls.len() < ncols {
-                        done_bonds.insert(ri, NUM_BONDS_FLIPS);
-                        break;
-                    } else if colls.len() == ncols && new_density < prev_density {
-                        break;
-                    } else {
-                        self.flip_about_bond(ctx, ri, true)?;
-                        // Recomputed for its density side effect, as RDKit does.
-                        self.find_collisions(ctx, true);
-                        self.flip_about_bond(ctx, ri, false)?;
-                        colls = self.find_collisions(ctx, true);
-                        new_density = self.total_density();
-                        if colls.len() < ncols {
-                            done_bonds.insert(ri, NUM_BONDS_FLIPS);
-                            break;
-                        } else if colls.len() == ncols && new_density < prev_density {
-                            break;
-                        } else {
-                            self.flip_about_bond(ctx, ri, false)?;
-                            colls = self.find_collisions(ctx, true);
-                        }
-                    }
-                }
+            let prev = (ncols, self.total_density());
+            if !self.try_bond_flips(ctx, c, prev, &mut done_bonds)? {
+                self.try_spiro_flips(ctx, c, prev, &spiro, &mut done_spiros)?;
             }
+            colls = self.find_collisions(ctx, true);
             iter += 1;
+        }
+        Ok(())
+    }
+
+    /// Whether the last flip is kept: fewer collisions, or as many at a lower
+    /// density than `prev`. `Some(true)` when there are fewer.
+    fn judge_flip(&mut self, ctx: &Ctx, prev: (usize, f64)) -> Option<bool> {
+        let colls = self.find_collisions(ctx, true).len();
+        if colls < prev.0 {
+            Some(true)
+        } else {
+            (colls == prev.0 && self.total_density() < prev.1).then_some(false)
+        }
+    }
+
+    /// `tryResolvingCollisionWithBondFlip`.
+    fn try_bond_flips(
+        &mut self,
+        ctx: &Ctx,
+        coll: (usize, usize),
+        prev: (usize, f64),
+        done: &mut BTreeMap<usize, u32>,
+    ) -> DResult<bool> {
+        for ri in ctx.rotatable_bonds(coll.0, coll.1) {
+            let count = done.get(&ri).copied().unwrap_or(0);
+            if count >= NUM_BONDS_FLIPS {
+                continue;
+            }
+            done.insert(ri, count + 1);
+            for flip_end in [true, false] {
+                self.flip_about_bond(ctx, ri, flip_end)?;
+                if let Some(fewer) = self.judge_flip(ctx, prev) {
+                    if fewer {
+                        done.insert(ri, NUM_BONDS_FLIPS);
+                    }
+                    return Ok(true);
+                }
+                // Move it back, then try the other end.
+                self.flip_about_bond(ctx, ri, flip_end)?;
+            }
+        }
+        Ok(false)
+    }
+
+    /// `tryResolvingCollisionWithSpiroFlip`.
+    fn try_spiro_flips(
+        &mut self,
+        ctx: &Ctx,
+        coll: (usize, usize),
+        prev: (usize, f64),
+        spiro: &[bool],
+        done: &mut BTreeMap<usize, u32>,
+    ) -> DResult<()> {
+        for aid in ctx.shortest_path(coll.0, coll.1) {
+            let count = done.get(&aid).copied().unwrap_or(0);
+            if !spiro[aid] || count >= NUM_BONDS_FLIPS {
+                continue;
+            }
+            self.flip_about_spiro_center(ctx, aid)?;
+            if let Some(fewer) = self.judge_flip(ctx, prev) {
+                let count = if fewer { NUM_BONDS_FLIPS } else { count + 1 };
+                done.insert(aid, count);
+                return Ok(());
+            }
+            self.flip_about_spiro_center(ctx, aid)?;
+        }
+        Ok(())
+    }
+
+    /// `flipAboutSpiroCenter`: reflects the side of the spiro atom's first
+    /// ring through the atom and the midpoint of its two neighbours there.
+    fn flip_about_spiro_center(&mut self, ctx: &Ctx, aid: usize) -> DResult<()> {
+        let ri = ctx.mol.ring_info();
+        let Some(ring) = ri.atom_rings.iter().find(|r| r.contains(&aid)) else {
+            return derr("flipAboutSpiroCenter: no ring");
+        };
+        let nbrs: Vec<usize> = ctx.mol.nbrs(aid).filter(|n| ring.contains(n)).collect();
+        if nbrs.len() != 2 {
+            return derr("flipAboutSpiroCenter: not two ring neighbours");
+        }
+        let mut side = Vec::new();
+        ctx.recurse_atom_one_side(nbrs[0], aid, &mut side);
+        for &a in &side {
+            if self.get(a)?.fixed {
+                return Ok(());
+            }
+        }
+        let loc = self.loc(aid)?;
+        let mid = self.loc(nbrs[0])?.add(self.loc(nbrs[1])?).scale(0.5);
+        for &a in &side {
+            self.at(a).reflect(loc, mid);
         }
         Ok(())
     }

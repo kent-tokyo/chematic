@@ -173,9 +173,10 @@ pub(super) fn atropisomer_wedges(
     orient: &mut [(usize, usize)],
     xy: Option<&[[f64; 2]]>,
 ) -> BTreeMap<usize, Wedge> {
-    let mut taken: std::collections::BTreeSet<usize> = super::molblock2d::pick_bonds_to_wedge(m)
-        .into_keys()
-        .collect();
+    let mut taken: std::collections::BTreeSet<usize> =
+        super::molblock2d::pick_bonds_to_wedge(m, xy)
+            .into_keys()
+            .collect();
     let mut wedges: BTreeMap<usize, Wedge> = BTreeMap::new();
     for &(axis, clockwise) in &m.atropisomers {
         let degree_ok = |a: usize| (2..=3).contains(&m.total_degree(a));
