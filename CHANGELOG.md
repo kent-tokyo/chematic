@@ -8,6 +8,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Python `SDMolSupplier` no longer drops stereochemistry that an SD file states
+  by wedge bonds or 3D coordinates. It now reads it as `iter_sdf`,
+  `ForwardSDMolSupplier` and RDKit do. `perceiveStereo=False` keeps the earlier
+  graph-only read, which is faster.
+
+### Changed
+
+- Reading 3D SD files with stereo perception is faster: branches of CH2 and CH3
+  groups are no longer compared when looking for stereocenters. Results are
+  unchanged.
+
 ### Added
 
 - `name_to_mol_report` returns a structure with warnings for names that

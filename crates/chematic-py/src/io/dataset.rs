@@ -90,7 +90,7 @@ impl PySdfDataset {
             .ok_or_else(|| pyo3::exceptions::PyIndexError::new_err("SDF record index out of range"))
     }
 
-    /// Parse a single record using the same fast path as SDMolSupplier.
+    /// Parse a single record the way SDMolSupplier does by default.
     fn _supplier_record(&self, py: Python<'_>, index: isize) -> PyResult<Py<PyAny>> {
         let index = dataset_index(index, self.inner.len())?;
         let text = self
@@ -100,7 +100,7 @@ impl PySdfDataset {
             .ok_or_else(|| {
                 pyo3::exceptions::PyIndexError::new_err("SDF record index out of range")
             })?;
-        let mut reader = chematic_mol::SdfFileReader::fast(std::io::Cursor::new(text.as_bytes()));
+        let mut reader = chematic_mol::SdfFileReader::new(std::io::Cursor::new(text.as_bytes()));
         match reader.next() {
             Some(Ok(record)) => {
                 let mut props = record.properties;
