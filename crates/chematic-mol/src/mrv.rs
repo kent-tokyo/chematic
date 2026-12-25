@@ -907,6 +907,27 @@ impl Default for MrvWriteOptions {
     }
 }
 
+/// Without coordinates the stereochemistry has nothing to be drawn on: lay
+/// the molecule out, as the CDXML writer and RDKit do.
+fn lay_out_for_stereo(
+    record: &MoleculeRecord,
+    options: &MrvWriteOptions,
+) -> Option<MoleculeRecord> {
+    if !options.include_stereo
+        || record.coordinates_2d.is_some()
+        || record.coordinates_3d.is_some()
+        || !crate::stereo_depiction::needs_stereo_depiction(&record.mol)
+    {
+        return None;
+    }
+    let (mol, points) = crate::stereo_depiction::drawn(&record.mol, None);
+    Some(MoleculeRecord {
+        mol,
+        coordinates_2d: Some(points.into_iter().map(|(x, y)| [x, y]).collect()),
+        ..record.clone()
+    })
+}
+
 /// Write a [`MoleculeRecord`] to an MRV document.
 ///
 /// Only single/double/triple/aromatic bonds are supported — any other
@@ -920,24 +941,8 @@ pub fn write_mrv(record: &MoleculeRecord, options: &MrvWriteOptions) -> Result<S
         options.precision
     };
 
-    // Without coordinates the stereochemistry has nothing to be drawn on:
-    // lay the molecule out as the CDXML writer and RDKit do.
-    let laid_out;
-    let record = if options.include_stereo
-        && record.coordinates_2d.is_none()
-        && record.coordinates_3d.is_none()
-        && crate::stereo_depiction::needs_stereo_depiction(&record.mol)
-    {
-        let (mol, points) = crate::stereo_depiction::drawn(&record.mol, None);
-        laid_out = MoleculeRecord {
-            mol,
-            coordinates_2d: Some(points.into_iter().map(|(x, y)| [x, y]).collect()),
-            ..record.clone()
-        };
-        &laid_out
-    } else {
-        record
-    };
+    let laid_out = lay_out_for_stereo(record, options);
+    let record = laid_out.as_ref().unwrap_or(record);
 
     let kekulized;
     let mol = if options.kekulize {

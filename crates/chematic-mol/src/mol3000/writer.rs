@@ -79,6 +79,24 @@ fn append_cationic_carbon_valence(
     true
 }
 
+/// VAL for an anion RDKit would give another hydrogen count than it has.
+fn append_anion_valence(
+    line: &mut String,
+    mol: &Molecule,
+    idx: AtomIdx,
+    atom: &Atom,
+    hydrogens: u8,
+    drawn: u8,
+    ordinary_bonds: bool,
+) -> bool {
+    let differs = ordinary_bonds
+        && crate::mol2000::rdkit_anion_hcount(mol, idx, atom).is_some_and(|h| h != hydrogens);
+    if differs {
+        write!(line, " VAL={drawn}").expect("writing to String cannot fail");
+    }
+    differs
+}
+
 /// Bracket SMILES atoms have no implicit hydrogens. For neutral atoms and
 /// cationic nitrogen below their ordinary valence, CTfile needs VAL and RAD to
 /// prevent readers from inventing hydrogens. Isolated atoms use VAL=-1 even
@@ -171,11 +189,7 @@ fn append_inferred_valence_properties(
         write!(line, " RAD={radical} VAL={drawn}").expect("writing to String cannot fail");
         return;
     }
-    // RDKit would give this anion another hydrogen count than the atom has.
-    if ordinary_bonds
-        && crate::mol2000::rdkit_anion_hcount(mol, idx, atom).is_some_and(|h| h != hydrogens)
-    {
-        write!(line, " VAL={drawn}").expect("writing to String cannot fail");
+    if append_anion_valence(line, mol, idx, atom, hydrogens, drawn, ordinary_bonds) {
         return;
     }
     if atom.charge != 0 {
