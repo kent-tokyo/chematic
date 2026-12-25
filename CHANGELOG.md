@@ -99,6 +99,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `canonical_smiles` and `write` no longer mirror a sulfoxide or selenoxide
+  centre that is read from a MOL file (lone pair recorded last) and written as
+  the first atom of the SMILES.
 - Molecules read by `from_smiles_rdkit` (`parse_rdkit_smiles`) or
   `rdkit_parsed` keep implicit hydrogens implicit, so an edit that removes a
   neighbour gives the hydrogen back: the Murcko scaffold of `CC=C1CCCCC1` is
