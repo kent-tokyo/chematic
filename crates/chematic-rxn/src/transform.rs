@@ -166,10 +166,9 @@ fn run_reactants_impl(
     carry_substituents: bool,
     limits: &ReactionTransformLimits,
 ) -> Result<Vec<Vec<Molecule>>, TransformError> {
-    let variants = crate::reaction::expand_atomic_number_primitives(smirks)?;
     let mut products = Vec::new();
-    for variant in variants {
-        products.extend(PreparedReaction::shared(&variant)?.run_reactants_impl(
+    for variant in expanded_variants(smirks)?.iter() {
+        products.extend(PreparedReaction::shared(variant)?.run_reactants_impl(
             reactants,
             carry_substituents,
             limits,
@@ -413,8 +412,8 @@ pub fn run_reactants_traced_rdkit_2026_03_6_detailed(
 /// templates rarely share a lock), each evicting its least recently used
 /// template when full. The cache never empties at once: it was cleared whole
 /// when full, so every template was prepared again after each 2,048 new ones.
-struct PreparedShard {
-    entries: rustc_hash::FxHashMap<String, (std::sync::Arc<PreparedReaction>, u64)>,
+struct Shard<V> {
+    entries: rustc_hash::FxHashMap<String, (std::sync::Arc<V>, u64)>,
     clock: u64,
 }
 
@@ -432,8 +431,15 @@ pub fn prepared_cache_misses() -> usize {
     PREPARED_CACHE_MISSES.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-impl PreparedShard {
-    fn get(&mut self, smirks: &str) -> Option<std::sync::Arc<PreparedReaction>> {
+impl<V> Shard<V> {
+    fn empty() -> std::sync::Mutex<Self> {
+        std::sync::Mutex::new(Self {
+            entries: Default::default(),
+            clock: 0,
+        })
+    }
+
+    fn get(&mut self, smirks: &str) -> Option<std::sync::Arc<V>> {
         self.clock += 1;
         let clock = self.clock;
         self.entries.get_mut(smirks).map(|(hit, used)| {
@@ -442,7 +448,7 @@ impl PreparedShard {
         })
     }
 
-    fn insert(&mut self, smirks: String, prepared: std::sync::Arc<PreparedReaction>) {
+    fn insert(&mut self, smirks: String, prepared: std::sync::Arc<V>) {
         if self.entries.len() >= PREPARED_SHARD_CAPACITY && !self.entries.contains_key(&smirks) {
             // A miss already costs a template preparation; a scan of the
             // shard's entries is small beside it.
@@ -470,22 +476,11 @@ impl PreparedReaction {
         smirks: &str,
         rdkit_reading: bool,
     ) -> Result<std::sync::Arc<Self>, TransformError> {
-        type Shards = [std::sync::Mutex<PreparedShard>; 2 * PREPARED_CACHE_SHARDS];
+        type Shards = [std::sync::Mutex<Shard<PreparedReaction>>; 2 * PREPARED_CACHE_SHARDS];
         static CACHE: std::sync::OnceLock<Shards> = std::sync::OnceLock::new();
-        let shards = CACHE.get_or_init(|| {
-            std::array::from_fn(|_| {
-                std::sync::Mutex::new(PreparedShard {
-                    entries: Default::default(),
-                    clock: 0,
-                })
-            })
-        });
-        let hash = {
-            use std::hash::BuildHasher;
-            rustc_hash::FxBuildHasher.hash_one(smirks)
-        };
+        let shards = CACHE.get_or_init(|| std::array::from_fn(|_| Shard::empty()));
         // One half of the shards per reading.
-        let shard = &shards[(hash as usize % PREPARED_CACHE_SHARDS)
+        let shard = &shards[(shard_hash(smirks) % PREPARED_CACHE_SHARDS)
             + usize::from(rdkit_reading) * PREPARED_CACHE_SHARDS];
         if let Some(hit) = shard.lock().ok().and_then(|mut s| s.get(smirks)) {
             return Ok(hit);
@@ -497,6 +492,31 @@ impl PreparedReaction {
         }
         Ok(prepared)
     }
+}
+
+/// [`crate::reaction::expand_atomic_number_primitives`], remembered for the
+/// SMIRKS used last: callers apply one template to many molecules.
+fn expanded_variants(smirks: &str) -> Result<std::sync::Arc<Vec<String>>, TransformError> {
+    type Shards = [std::sync::Mutex<Shard<Vec<String>>>; PREPARED_CACHE_SHARDS];
+    static CACHE: std::sync::OnceLock<Shards> = std::sync::OnceLock::new();
+    let shards = CACHE.get_or_init(|| std::array::from_fn(|_| Shard::empty()));
+    let shard = &shards[shard_hash(smirks) % PREPARED_CACHE_SHARDS];
+    if let Some(hit) = shard.lock().ok().and_then(|mut s| s.get(smirks)) {
+        return Ok(hit);
+    }
+    let variants = std::sync::Arc::new(crate::reaction::expand_atomic_number_primitives(smirks)?);
+    // Up to 256 long strings: only keep the usual few.
+    if variants.len() <= 16
+        && let Ok(mut s) = shard.lock()
+    {
+        s.insert(smirks.to_string(), std::sync::Arc::clone(&variants));
+    }
+    Ok(variants)
+}
+
+fn shard_hash(smirks: &str) -> usize {
+    use std::hash::BuildHasher;
+    rustc_hash::FxBuildHasher.hash_one(smirks) as usize
 }
 
 /// Outcome of applying a reaction under the pinned RDKit 2026.03.6 profile.
