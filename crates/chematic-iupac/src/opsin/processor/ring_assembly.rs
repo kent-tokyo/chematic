@@ -23,7 +23,7 @@ impl BuildState {
         let tree = &self.mol.tree;
         let Some(locant) = tree
             .previous_sibling(multiplier)
-            .filter(|&p| matches!(tree.name(p), "colonOrSemicolonDelimitedLocant" | "locant"))
+            .filter(|&p| matches!(tree.name(p), "colonOrSemiColonDelimitedLocant" | "locant"))
         else {
             return Ok(Vec::new());
         };
