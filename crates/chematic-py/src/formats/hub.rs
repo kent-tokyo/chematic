@@ -34,6 +34,21 @@ fn hub_options(
 /// `total_charge` sets the net charge of every structure read (overriding
 /// any charge the file records), so that bond perception from coordinates
 /// can place formal charges, e.g. `total_charge=1` for a pyridinium XYZ.
+/// `input_format`, or the format detected from the file name and text when it
+/// is `auto`.
+fn resolve_input_format<'a>(
+    text: &str,
+    file_name: Option<&str>,
+    input_format: &'a str,
+) -> PyResult<&'a str> {
+    Ok(if input_format.eq_ignore_ascii_case("auto") {
+        chematic_mol::hub_detect_format(file_name, text)
+            .ok_or_else(|| PyValueError::new_err("could not detect the input format"))?
+    } else {
+        input_format
+    })
+}
+
 #[pyfunction]
 #[pyo3(signature = (text, input_format, output_format, *, file_name=None, all_frames=false, perceive_bonds=true, bond_tolerance=None, pdb_explicit_connectivity=false, total_charge=None))]
 #[allow(clippy::too_many_arguments)]
@@ -65,12 +80,7 @@ pub(super) fn convert(
             .map_err(|e| PyValueError::new_err(e.to_string()));
     }
     let text = serialized_text(text)?;
-    let input = if input_format.eq_ignore_ascii_case("auto") {
-        chematic_mol::hub_detect_format(file_name, text)
-            .ok_or_else(|| PyValueError::new_err("could not detect the input format"))?
-    } else {
-        input_format
-    };
+    let input = resolve_input_format(text, file_name, input_format)?;
     let Some(q) = total_charge else {
         return chematic_mol::hub_convert(text, input, output_format, &options)
             .map_err(|e| PyValueError::new_err(e.to_string()));
@@ -114,12 +124,7 @@ pub(super) fn convert_to_mol2_with_report<'py>(
     bond_tolerance: Option<f64>,
     pdb_explicit_connectivity: bool,
 ) -> PyResult<Bound<'py, PyDict>> {
-    let input = if input_format.eq_ignore_ascii_case("auto") {
-        chematic_mol::hub_detect_format(file_name, text)
-            .ok_or_else(|| PyValueError::new_err("could not detect the input format"))?
-    } else {
-        input_format
-    };
+    let input = resolve_input_format(text, file_name, input_format)?;
     let options = hub_options(
         all_frames,
         perceive_bonds,
@@ -158,12 +163,7 @@ pub(super) fn convert_to_mol2_checked<'py>(
     bond_tolerance: Option<f64>,
     pdb_explicit_connectivity: bool,
 ) -> PyResult<Bound<'py, PyDict>> {
-    let input = if input_format.eq_ignore_ascii_case("auto") {
-        chematic_mol::hub_detect_format(file_name, text)
-            .ok_or_else(|| PyValueError::new_err("could not detect the input format"))?
-    } else {
-        input_format
-    };
+    let input = resolve_input_format(text, file_name, input_format)?;
     let options = hub_options(
         all_frames,
         perceive_bonds,
@@ -215,12 +215,7 @@ pub(super) fn read_structures<'py>(
     bond_tolerance: Option<f64>,
     pdb_explicit_connectivity: bool,
 ) -> PyResult<Bound<'py, PyList>> {
-    let input = if input_format.eq_ignore_ascii_case("auto") {
-        chematic_mol::hub_detect_format(file_name, text)
-            .ok_or_else(|| PyValueError::new_err("could not detect the input format"))?
-    } else {
-        input_format
-    };
+    let input = resolve_input_format(text, file_name, input_format)?;
     let options = hub_options(
         all_frames,
         perceive_bonds,
@@ -313,12 +308,7 @@ pub(super) fn convert_checked<'py>(
 ) -> PyResult<Bound<'py, PyDict>> {
     let policy = chematic_mol::HubCheckSpec::parse(policy)
         .ok_or_else(|| PyValueError::new_err("policy must be strict, allow_loss or report_only, optionally followed by +title, +properties, +coordinates, +cell, +formal_charges, +partial_charges, +charge, +multiplicity, +energy, +residues and/or +dimensionality"))?;
-    let input = if input_format.eq_ignore_ascii_case("auto") {
-        chematic_mol::hub_detect_format(file_name, text)
-            .ok_or_else(|| PyValueError::new_err("could not detect the input format"))?
-    } else {
-        input_format
-    };
+    let input = resolve_input_format(text, file_name, input_format)?;
     let options = hub_options(
         all_frames,
         perceive_bonds,

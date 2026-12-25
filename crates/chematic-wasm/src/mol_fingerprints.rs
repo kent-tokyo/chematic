@@ -672,6 +672,66 @@ impl RdkitSearchIndex {
     }
 }
 
+/// Parse and size-check the query and the database, in that order; the `Err`
+/// is the `"error:<msg>"` string to return.
+#[allow(clippy::type_complexity)]
+fn screen_inputs(
+    query_smi: &str,
+    db_smiles_json: &str,
+) -> Result<
+    (
+        chematic_core::Molecule,
+        Vec<String>,
+        Vec<chematic_fp::BitVec2048>,
+    ),
+    String,
+> {
+    if let Err(e) = enforce_wasm_input_len("query_smi", query_smi) {
+        return Err(format!(
+            "error:{}",
+            e.as_string()
+                .unwrap_or_else(|| "input too large".to_string())
+        ));
+    }
+    let query_mol = match chematic_smiles::parse(query_smi) {
+        Ok(m) => m,
+        Err(e) => return Err(format!("error:query parse failed: {e}")),
+    };
+    if let Err(e) = enforce_wasm_molecule_size(&query_mol) {
+        return Err(format!(
+            "error:{}",
+            e.as_string()
+                .unwrap_or_else(|| "molecule too large".to_string())
+        ));
+    }
+    let smiles_list = match parse_smiles_json_array(db_smiles_json) {
+        Ok(v) => v,
+        Err(e) => {
+            return Err(format!(
+                "error:{}",
+                e.as_string()
+                    .unwrap_or_else(|| "db parse failed".to_string())
+            ));
+        }
+    };
+    let mut db_fps = Vec::with_capacity(smiles_list.len());
+    for (idx, smi) in smiles_list.iter().enumerate() {
+        let mol = match chematic_smiles::parse(smi) {
+            Ok(m) => m,
+            Err(e) => return Err(format!("error:db parse failed at index {idx}: {e}")),
+        };
+        if let Err(e) = enforce_wasm_molecule_size(&mol) {
+            return Err(format!(
+                "error:db molecule at index {idx}: {}",
+                e.as_string()
+                    .unwrap_or_else(|| "molecule too large".to_string())
+            ));
+        }
+        db_fps.push(chematic_fp::ecfp4(&mol));
+    }
+    Ok((query_mol, smiles_list, db_fps))
+}
+
 /// Virtual screen a query SMILES against a database of SMILES using ECFP4 Tanimoto.
 ///
 /// `db_smiles_json`: JSON array of SMILES strings (max 1024 via WASM_MAX_BATCH_ITEMS).
@@ -681,49 +741,10 @@ impl RdkitSearchIndex {
 /// Returns `"error:<msg>"` on any parse failure or oversized input.
 #[wasm_bindgen]
 pub fn virtual_screen_ecfp4_json(query_smi: &str, db_smiles_json: &str, k: u32) -> String {
-    if let Err(e) = enforce_wasm_input_len("query_smi", query_smi) {
-        return format!(
-            "error:{}",
-            e.as_string()
-                .unwrap_or_else(|| "input too large".to_string())
-        );
-    }
-    let query_mol = match chematic_smiles::parse(query_smi) {
-        Ok(m) => m,
-        Err(e) => return format!("error:query parse failed: {e}"),
+    let (query_mol, smiles_list, db_fps) = match screen_inputs(query_smi, db_smiles_json) {
+        Ok(inputs) => inputs,
+        Err(message) => return message,
     };
-    if let Err(e) = enforce_wasm_molecule_size(&query_mol) {
-        return format!(
-            "error:{}",
-            e.as_string()
-                .unwrap_or_else(|| "molecule too large".to_string())
-        );
-    }
-    let smiles_list = match parse_smiles_json_array(db_smiles_json) {
-        Ok(v) => v,
-        Err(e) => {
-            return format!(
-                "error:{}",
-                e.as_string()
-                    .unwrap_or_else(|| "db parse failed".to_string())
-            );
-        }
-    };
-    let mut db_fps = Vec::with_capacity(smiles_list.len());
-    for (idx, smi) in smiles_list.iter().enumerate() {
-        let mol = match chematic_smiles::parse(smi) {
-            Ok(m) => m,
-            Err(e) => return format!("error:db parse failed at index {idx}: {e}"),
-        };
-        if let Err(e) = enforce_wasm_molecule_size(&mol) {
-            return format!(
-                "error:db molecule at index {idx}: {}",
-                e.as_string()
-                    .unwrap_or_else(|| "molecule too large".to_string())
-            );
-        }
-        db_fps.push(chematic_fp::ecfp4(&mol));
-    }
     let query_fp = chematic_fp::ecfp4(&query_mol);
     let k = (k as usize).min(smiles_list.len());
     let hits = chematic_fp::top_k_similar(&query_fp, &db_fps, k);
@@ -753,49 +774,10 @@ pub fn virtual_screen_ecfp4_json(query_smi: &str, db_smiles_json: &str, k: u32) 
 /// Returns `"error:<msg>"` on parse failure or oversized input.
 #[wasm_bindgen]
 pub fn tanimoto_row_json(query_smi: &str, db_smiles_json: &str) -> String {
-    if let Err(e) = enforce_wasm_input_len("query_smi", query_smi) {
-        return format!(
-            "error:{}",
-            e.as_string()
-                .unwrap_or_else(|| "input too large".to_string())
-        );
-    }
-    let query_mol = match chematic_smiles::parse(query_smi) {
-        Ok(m) => m,
-        Err(e) => return format!("error:query parse failed: {e}"),
+    let (query_mol, _, db_fps) = match screen_inputs(query_smi, db_smiles_json) {
+        Ok(inputs) => inputs,
+        Err(message) => return message,
     };
-    if let Err(e) = enforce_wasm_molecule_size(&query_mol) {
-        return format!(
-            "error:{}",
-            e.as_string()
-                .unwrap_or_else(|| "molecule too large".to_string())
-        );
-    }
-    let smiles_list = match parse_smiles_json_array(db_smiles_json) {
-        Ok(v) => v,
-        Err(e) => {
-            return format!(
-                "error:{}",
-                e.as_string()
-                    .unwrap_or_else(|| "db parse failed".to_string())
-            );
-        }
-    };
-    let mut db_fps = Vec::with_capacity(smiles_list.len());
-    for (idx, smi) in smiles_list.iter().enumerate() {
-        let mol = match chematic_smiles::parse(smi) {
-            Ok(m) => m,
-            Err(e) => return format!("error:db parse failed at index {idx}: {e}"),
-        };
-        if let Err(e) = enforce_wasm_molecule_size(&mol) {
-            return format!(
-                "error:db molecule at index {idx}: {}",
-                e.as_string()
-                    .unwrap_or_else(|| "molecule too large".to_string())
-            );
-        }
-        db_fps.push(chematic_fp::ecfp4(&mol));
-    }
     let query_fp = chematic_fp::ecfp4(&query_mol);
     let scores = chematic_fp::tanimoto_slice(&query_fp, &db_fps);
     let parts: Vec<String> = scores.iter().map(|s| format!("{s:.6}")).collect();

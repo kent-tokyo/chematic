@@ -96,6 +96,48 @@ impl<'a> SdfReader<'a> {
     }
 }
 
+/// Split `remaining` at the first `$$$$` line, scanning line by line: the byte
+/// length of the record and the text after the delimiter. Without a delimiter
+/// the whole text is one record. `delimiter_first` accepts an unterminated
+/// final `$$$$` before applying the line limit to it, as `SdfRecordReader`
+/// does.
+fn split_record(
+    remaining: &str,
+    max_line_bytes: usize,
+    delimiter_first: bool,
+) -> Result<(usize, &str), MolParseError> {
+    let too_long = |line: &str| MolParseError::ResourceLimit {
+        resource: "line bytes",
+        actual: line.len(),
+        limit: max_line_bytes,
+    };
+    let mut byte_offset = 0usize;
+    loop {
+        let rest = &remaining[byte_offset..];
+        let Some(nl) = rest.find('\n') else {
+            let line = rest.trim_end_matches('\r');
+            if delimiter_first && line == "$$$$" {
+                return Ok((byte_offset, ""));
+            }
+            if line.len() > max_line_bytes {
+                return Err(too_long(line));
+            }
+            if line == "$$$$" {
+                return Ok((byte_offset, ""));
+            }
+            return Ok((remaining.len(), ""));
+        };
+        let line = rest[..nl].trim_end_matches('\r');
+        if line.len() > max_line_bytes {
+            return Err(too_long(line));
+        }
+        if line == "$$$$" {
+            return Ok((byte_offset, &remaining[byte_offset + nl + 1..]));
+        }
+        byte_offset += nl + 1;
+    }
+}
+
 impl<'a> Iterator for SdfReader<'a> {
     type Item = Result<(Molecule, MolMetadata), MolParseError>;
 
@@ -122,42 +164,14 @@ impl<'a> Iterator for SdfReader<'a> {
             // mol block runs up to (but excluding) it, and the rest continues
             // after the delimiter line.  When EOF is reached without a delimiter,
             // the entire remainder is treated as a single mol block.
-            let mut byte_offset = 0usize;
-            let (end_byte, after_delim) = loop {
-                let rest = &self.remaining[byte_offset..];
-                match rest.find('\n') {
-                    Some(nl) => {
-                        let line = rest[..nl].trim_end_matches('\r');
-                        if line.len() > self.limits.max_line_bytes {
-                            self.remaining = "";
-                            return Some(Err(MolParseError::ResourceLimit {
-                                resource: "line bytes",
-                                actual: line.len(),
-                                limit: self.limits.max_line_bytes,
-                            }));
-                        }
-                        if line == "$$$$" {
-                            break (byte_offset, &self.remaining[byte_offset + nl + 1..]);
-                        }
-                        byte_offset += nl + 1;
+            let (end_byte, after_delim) =
+                match split_record(self.remaining, self.limits.max_line_bytes, false) {
+                    Ok(split) => split,
+                    Err(error) => {
+                        self.remaining = "";
+                        return Some(Err(error));
                     }
-                    None => {
-                        let line = rest.trim_end_matches('\r');
-                        if line.len() > self.limits.max_line_bytes {
-                            self.remaining = "";
-                            return Some(Err(MolParseError::ResourceLimit {
-                                resource: "line bytes",
-                                actual: line.len(),
-                                limit: self.limits.max_line_bytes,
-                            }));
-                        }
-                        if line == "$$$$" {
-                            break (byte_offset, "");
-                        }
-                        break (self.remaining.len(), "");
-                    }
-                }
-            };
+                };
 
             let mol_block = &self.remaining[..end_byte];
             self.remaining = after_delim;
@@ -306,41 +320,14 @@ impl<'a> Iterator for SdfRecordReader<'a> {
             }
 
             // Scan to find the $$$$ delimiter (line-by-line to avoid false matches).
-            let mut byte_offset = 0usize;
-            let (end_byte, after_delim) = loop {
-                let rest = &self.remaining[byte_offset..];
-                match rest.find('\n') {
-                    Some(nl) => {
-                        let line = rest[..nl].trim_end_matches('\r');
-                        if line.len() > self.limits.max_line_bytes {
-                            self.remaining = "";
-                            return Some(Err(MolParseError::ResourceLimit {
-                                resource: "line bytes",
-                                actual: line.len(),
-                                limit: self.limits.max_line_bytes,
-                            }));
-                        }
-                        if line == "$$$$" {
-                            break (byte_offset, &self.remaining[byte_offset + nl + 1..]);
-                        }
-                        byte_offset += nl + 1;
+            let (end_byte, after_delim) =
+                match split_record(self.remaining, self.limits.max_line_bytes, true) {
+                    Ok(split) => split,
+                    Err(error) => {
+                        self.remaining = "";
+                        return Some(Err(error));
                     }
-                    None => {
-                        if rest.trim_end_matches('\r') == "$$$$" {
-                            break (byte_offset, "");
-                        }
-                        if rest.trim_end_matches('\r').len() > self.limits.max_line_bytes {
-                            self.remaining = "";
-                            return Some(Err(MolParseError::ResourceLimit {
-                                resource: "line bytes",
-                                actual: rest.trim_end_matches('\r').len(),
-                                limit: self.limits.max_line_bytes,
-                            }));
-                        }
-                        break (self.remaining.len(), "");
-                    }
-                }
-            };
+                };
 
             let block = &self.remaining[..end_byte];
             self.remaining = after_delim;
