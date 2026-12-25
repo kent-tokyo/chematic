@@ -328,9 +328,6 @@ pub(crate) fn rdkit_legacy_ring_list(mol: &Molecule) -> Vec<Vec<AtomIdx>> {
     })
 }
 
-/// Most relevant cycles RDKit's ring information is listed for; larger
-/// families keep the legacy list (RDKit itself enumerates them all).
-
 /// RDKit 2026.09's ring information
 /// ([`chematic_perception::rdkit_2026_09_ring_list`]).
 pub(crate) fn rdkit_ring_list(mol: &Molecule) -> Vec<Vec<AtomIdx>> {
