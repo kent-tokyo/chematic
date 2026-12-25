@@ -79,11 +79,13 @@ impl<'a> CanonicalWriter<'a> {
         if matches!(order, BondOrder::Up | BondOrder::Down) && self.marks_cumulene(bidx) {
             return order;
         }
-        let standalone = *self
-            .standalone_wedge
-            .borrow_mut()
-            .entry(bidx)
-            .or_insert_with(|| crate::writer::is_standalone_wedge(self.mol, bidx));
+        // Almost every bond is not a drawn wedge: answer those without the memo.
+        let standalone = matches!(self.mol.bond(bidx).order, BondOrder::Up | BondOrder::Down)
+            && *self
+                .standalone_wedge
+                .borrow_mut()
+                .entry(bidx)
+                .or_insert_with(|| crate::writer::is_standalone_wedge(self.mol, bidx));
         let order = if standalone { BondOrder::Single } else { order };
         if !matches!(order, BondOrder::Up | BondOrder::Down) {
             return order;

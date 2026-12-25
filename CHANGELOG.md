@@ -39,6 +39,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `[NH3+]CC[O-]`, and noble-gas, triiodide and high-charge metal compounds.
 - Reading a 3D MOL/SDF record with explicit hydrogens does less work, with
   the same result.
+- Canonical SMILES is written as fast as in 1.3.13 again (1.3.14 was about
+  12% slower), with the same strings.
 - Writing Z-matrix formats (`fh`, `gzmat`, `mopin`), `pointcloud` and
   charge-reading input decks is faster for large structures, with the same
   output.

@@ -1360,3 +1360,13 @@ mod molecule_symmetry_tests {
         assert!(MoleculeSymmetry::new(&plain).maps_atoms(&[(a(1), a(3))]));
     }
 }
+
+#[cfg(test)]
+mod auto_trait_tests {
+    /// The public symmetry handle stays shareable between threads.
+    #[test]
+    fn molecule_symmetry_is_send_and_sync() {
+        fn assert_send_sync<T: Send + Sync>() {}
+        assert_send_sync::<super::MoleculeSymmetry<'static>>();
+    }
+}
