@@ -965,7 +965,7 @@ impl<'a> CanonicalWriter<'a> {
         let ring_count = self.atom_ring_nums[atom.0 as usize].len();
         let chirality =
             crate::writer::remap_lone_pair_ring_parity(self.mol, atom, ring_count, chirality);
-        crate::writer::remap_sulfoxide_ring_parity(
+        crate::writer::remap_recorded_lone_pair_ring_parity(
             self.mol,
             atom,
             ring_count,

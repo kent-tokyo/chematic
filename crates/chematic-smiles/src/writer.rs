@@ -36,18 +36,27 @@ fn flipped(chirality: Chirality) -> Chirality {
     }
 }
 
-/// Undo the parser's reading of a one-ring-closure charged sulfoxide (see
-/// `retain_charged_sulfoxide_lone_pairs`) when the output writes it that way.
-pub(crate) fn remap_sulfoxide_ring_parity(
+/// Apply RDKit's one-ring-closure tag inversion to a centre with a recorded
+/// lone pair: a three-coordinate N, P, S, As or Se with single bonds only.
+/// The writers order the lone pair with the parity of the last ligand, which
+/// is how the tag reads unless the centre has exactly one ring closure (also
+/// in the parser, see `retain_charged_sulfoxide_lone_pairs`).
+pub(crate) fn remap_recorded_lone_pair_ring_parity(
     mol: &Molecule,
     idx: AtomIdx,
     output_ring_closures: usize,
     chirality: Chirality,
 ) -> Chirality {
-    // The writers order the lone pair with the parity of the second ligand;
-    // the parser puts it first with one ring closure.
     if output_ring_closures != 1
-        || !crate::parser::stereo::is_charged_sulfoxide(mol, idx)
+        || !matches!(mol.atom(idx).element.atomic_number(), 7 | 15 | 16 | 33 | 34)
+        || mol.degree(idx) != 3
+        || chematic_core::implicit_hcount(mol, idx) != 0
+        || !mol.neighbors(idx).all(|(_, bond)| {
+            matches!(
+                mol.bond(bond).order,
+                BondOrder::Single | BondOrder::Up | BondOrder::Down
+            )
+        })
         || !mol
             .stereo_neighbor_order(idx)
             .is_some_and(|order| order.contains(&STEREO_H_SENTINEL))
@@ -904,7 +913,7 @@ impl<'a> SmilesWriter<'a> {
                 };
                 let ring_count = self.atom_ring_nums.get(&idx).map_or(0, Vec::len);
                 let chirality = remap_lone_pair_ring_parity(self.mol, idx, ring_count, chirality);
-                remap_sulfoxide_ring_parity(self.mol, idx, ring_count, chirality)
+                remap_recorded_lone_pair_ring_parity(self.mol, idx, ring_count, chirality)
             }
             Chirality::SquarePlanar(_) if has_two_vacant_sites(original) => {
                 remap_nontetrahedral(stored, original, &written)
