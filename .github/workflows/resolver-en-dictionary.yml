@@ -1,0 +1,49 @@
+name: Resolver English dictionary refresh
+
+# Regenerates crates/chematic-names-en/data/{names,compounds}.tsv.gz from
+# Wikidata (CC0) and commits them to the branch the workflow runs on.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-7heaii]
+    paths:
+      - scripts/generators/wikidata_cjk_compound_names.py
+      - .github/workflows/resolver-en-dictionary.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: resolver-en-dictionary-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Build dictionary from Wikidata
+        run: python -I scripts/generators/wikidata_cjk_compound_names.py "$RUNNER_TEMP/dict" --english
+      - name: Compress and report sizes
+        run: |
+          d="$RUNNER_TEMP/dict"; out=crates/chematic-names-en/data
+          mkdir -p "$out"
+          gzip -9 -n -c "$d/names.tsv" > "$out/names.tsv.gz"
+          gzip -9 -n -c "$d/compounds.tsv" > "$out/compounds.tsv.gz"
+          wc -lc "$d"/*.tsv; ls -l "$out"
+          echo "SIZE all gz=$(cat "$out"/*.gz | wc -c)"
+          grep -m9 -P '^(aspirin|caffeine|L-alanine)\t' "$d/names.tsv" || true
+      - name: Commit refreshed dictionary
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add crates/chematic-names-en/data
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Refresh chematic-resolver English dictionary from Wikidata"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

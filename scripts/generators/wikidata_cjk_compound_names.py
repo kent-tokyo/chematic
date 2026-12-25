@@ -15,7 +15,10 @@ Names are normalised exactly as chematic_resolver::normalize_name does
 (full-width ASCII -> ASCII, Unicode dashes -> '-', whitespace collapsed).
 Multiple values in a cell are joined with '|'. Stdlib only.
 
-Usage: python -I scripts/generators/wikidata_cjk_compound_names.py OUT_DIR [--endpoint URL]
+With --english it writes the English tables instead (chematic-names-en):
+labels and aliases of items that also have an English Wikipedia article.
+
+Usage: python -I scripts/generators/wikidata_cjk_compound_names.py OUT_DIR [--english] [--endpoint URL]
 """
 import json
 import sys
@@ -37,6 +40,13 @@ LANG_CODES = {
     "zh": ["zh", "zh-hans", "zh-hant", "zh-cn", "zh-tw", "zh-hk", "zh-sg"],
     "ko": ["ko"],
 }
+
+
+ENGLISH_CODES = {"en": ["en"]}
+ENWIKI = (
+    "?article <http://schema.org/about> ?item ; "
+    "<http://schema.org/isPartOf> <https://en.wikipedia.org/> . "
+)
 
 
 def _post(url, data):
@@ -112,18 +122,25 @@ def main():
         i = args.index("--endpoint")
         ENDPOINT = args[i + 1]
         del args[i:i + 2]
+    english = "--english" in args
+    if english:
+        args.remove("--english")
+    lang_codes = ENGLISH_CODES if english else LANG_CODES
+    # Fewer rows than this means the endpoint cut the result short.
+    min_items = 8000 if english else 10000
     out = Path(args[0])
     out.mkdir(parents=True, exist_ok=True)
     names = set()
     items = set()
-    code_lang = {c: lang for lang, codes in LANG_CODES.items() for c in codes}
+    code_lang = {c: lang for lang, codes in lang_codes.items() for c in codes}
     all_codes = ", ".join(f'"{c}"' for c in code_lang)
     props = {"ik": "ik", "smi": "smi", "iso": "iso", "cas": "cas", "cid": "cid"}
     vals = {k: {} for k in props}
     # One query for everything: public endpoints rate-limit many small ones.
     q = (
         "SELECT ?item ?n ?ik ?smi ?iso ?cas ?cid WHERE { ?item wdt:P235 ?ik . "
-        "?item rdfs:label|skos:altLabel ?n . "
+        + (ENWIKI if english else "") +
+                "?item rdfs:label|skos:altLabel ?n . "
         f"FILTER(LANG(?n) IN ({all_codes})) "
         "OPTIONAL { ?item wdt:P233 ?smi } OPTIONAL { ?item wdt:P2017 ?iso } "
         "OPTIONAL { ?item wdt:P231 ?cas } OPTIONAL { ?item wdt:P662 ?cid } }"
@@ -141,10 +158,10 @@ def main():
         for key in props:
             if key in r:
                 vals[key].setdefault(q_id, set()).add(clean(r[key]["value"]))
-    for lang in LANG_CODES:
+    for lang in lang_codes:
         print(lang, "names", sum(1 for x in names if x[1] == lang), flush=True)
     print("names", len(names), "items", len(items), flush=True)
-    if len(items) < 10000:
+    if len(items) < min_items:
         sys.exit(f"only {len(items)} items: endpoint result looks truncated")
     item_list = sorted(items)
     with open(out / "names.tsv", "w", encoding="utf-8", newline="\n") as f:
