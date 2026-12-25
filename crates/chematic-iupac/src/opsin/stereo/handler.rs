@@ -626,31 +626,7 @@ impl Handler<'_> {
         let mol = &self.state.mol;
         let atoms = mol.frag(frag).atoms.clone();
         let members: HashSet<AtomId> = atoms.iter().copied().collect();
-        let (mut chosen, mut doubly) = (Vec::new(), Vec::new());
-        for &atom in &atoms {
-            let neighbours = mol.neighbours(atom);
-            if !mol.atom(atom).in_cycle || neighbours.len() != 4 {
-                continue;
-            }
-            let hydrogens = neighbours
-                .iter()
-                .filter(|&&n| mol.atom(n).element == HYDROGEN)
-                .count();
-            let outside = neighbours
-                .iter()
-                .filter(|&&n| !mol.atom(n).in_cycle || !members.contains(&n))
-                .count();
-            if hydrogens == 1 || (hydrogens == 0 && outside == 1) {
-                chosen.push(atom);
-            } else if hydrogens == 0 && outside == 2 && self.free_centres.contains(&atom) {
-                doubly.push(atom);
-            }
-        }
-        let mut by_cip = false;
-        if chosen.len() < 2 && chosen.len() + doubly.len() == 2 {
-            chosen.append(&mut doubly);
-            by_cip = true;
-        }
+        let (chosen, by_cip) = self.ring_stereo_atoms(&atoms, &members);
         let &[one, two] = chosen.as_slice() else {
             return Ok(false);
         };
@@ -685,6 +661,62 @@ impl Handler<'_> {
             self.ring_pairs.insert(pair);
             return Ok(true);
         }
+        self.apply_ring_parities([one, two], [refs_one, refs_two], [first, second], cis);
+        self.ring_pairs.insert(pair);
+        self.free_centres.remove(&one);
+        self.free_centres.remove(&two);
+        if by_cip {
+            self.state.warn(
+                WarningKind::AppearsAmbiguous,
+                "Ring cis/trans applied to stereocenter where no hydrogen was present. \
+                 Cahn-Ingold-Prelog rules used to determine which substituents are cis/trans, \
+                 but other conventions may be in use",
+            );
+        }
+        Ok(true)
+    }
+    /// The ring atoms that a `cis` or `trans` may refer to, and whether the
+    /// Cahn-Ingold-Prelog rules are needed to tell their substituents apart.
+    fn ring_stereo_atoms(
+        &self,
+        atoms: &[AtomId],
+        members: &HashSet<AtomId>,
+    ) -> (Vec<AtomId>, bool) {
+        let mol = &self.state.mol;
+        let (mut chosen, mut doubly) = (Vec::new(), Vec::new());
+        for &atom in atoms {
+            let neighbours = mol.neighbours(atom);
+            if !mol.atom(atom).in_cycle || neighbours.len() != 4 {
+                continue;
+            }
+            let hydrogens = neighbours
+                .iter()
+                .filter(|&&n| mol.atom(n).element == HYDROGEN)
+                .count();
+            let outside = neighbours
+                .iter()
+                .filter(|&&n| !mol.atom(n).in_cycle || !members.contains(&n))
+                .count();
+            if hydrogens == 1 || (hydrogens == 0 && outside == 1) {
+                chosen.push(atom);
+            } else if hydrogens == 0 && outside == 2 && self.free_centres.contains(&atom) {
+                doubly.push(atom);
+            }
+        }
+        let mut by_cip = false;
+        if chosen.len() < 2 && chosen.len() + doubly.len() == 2 {
+            chosen.append(&mut doubly);
+            by_cip = true;
+        }
+        (chosen, by_cip)
+    }
+    fn apply_ring_parities(
+        &mut self,
+        [one, two]: [AtomId; 2],
+        [refs_one, refs_two]: [[AtomId; 4]; 2],
+        [first, second]: [Option<AtomParity>; 2],
+        cis: Option<bool>,
+    ) {
         let mirrored = match (first, second, cis) {
             (Some(p), _, _) => !equivalent(refs_one, 1, p.refs, p.parity),
             (None, Some(p), Some(cis)) => {
@@ -698,18 +730,6 @@ impl Handler<'_> {
             self.set_parity(one, refs_one, parity_one);
             self.set_parity(two, refs_two, parity_two);
         }
-        self.ring_pairs.insert(pair);
-        self.free_centres.remove(&one);
-        self.free_centres.remove(&two);
-        if by_cip {
-            self.state.warn(
-                WarningKind::AppearsAmbiguous,
-                "Ring cis/trans applied to stereocenter where no hydrogen was present. \
-                 Cahn-Ingold-Prelog rules used to determine which substituents are cis/trans, \
-                 but other conventions may be in use",
-            );
-        }
-        Ok(true)
     }
 
     fn ring_refs(

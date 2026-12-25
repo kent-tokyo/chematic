@@ -137,46 +137,16 @@ pub(super) fn handle_complex_anion(tree: &mut Tree, group: NodeId, value: &str) 
     };
     let children = tree.children(substituent).to_vec();
     let first = *some(children.first())?;
-    let protons = |anion: &str, count: usize| {
-        if acid {
-            format!("{anion}{}", ".[H+]".repeat(count))
-        } else {
-            anion.to_string()
-        }
-    };
     let mut smiles = None;
     let mut used_substituent = false;
     if children.len() == 1
         && tree.name(first) == "group"
         && matches!(tree.value(first).as_str(), "fluoro" | "fluor")
     {
-        smiles = if value == "bor" {
-            Some(protons("F[B-](F)(F)F", 1))
-        } else if value == "antimon" {
-            Some(protons("F[Sb-](F)(F)(F)(F)F", 1))
-        } else if value.starts_with("silicic") || value.starts_with("silicat") {
-            Some(protons("F[Si|6-2](F)(F)(F)(F)F", 2))
-        } else {
-            None
-        };
+        smiles = fluorine_anion(value, acid);
         used_substituent = smiles.is_some();
     } else if tree.name(first) == "multiplier" {
-        let count = value_attr(tree, first)?;
-        let six = count == "6";
-        smiles = if value == "bor" {
-            (count == "4" || (count == "3" && tree.previous_sibling(substituent).is_some()))
-                .then(|| protons("[B-]", 1))
-        } else if value == "antimon" && six {
-            Some(protons("[Sb-]", 1))
-        } else if value == "arsen" && six {
-            Some(protons("[As-]", 1))
-        } else if value.starts_with("phosph") && six {
-            Some(protons("[P-]", 1))
-        } else if value.starts_with("silic") && six {
-            Some(protons("[Si|6-2]", 2))
-        } else {
-            None
-        };
+        smiles = multiplied_anion(tree, [substituent, first], value, acid)?;
     }
     let Some(smiles) = smiles else { return Ok(()) };
     tree.set_attr(group, "value", smiles);
@@ -193,6 +163,51 @@ pub(super) fn handle_complex_anion(tree: &mut Tree, group: NodeId, value: &str) 
         }
     }
     Ok(())
+}
+/// The anion as an acid carries its protons.
+fn protons(acid: bool, anion: &str, count: usize) -> String {
+    if acid {
+        format!("{anion}{}", ".[H+]".repeat(count))
+    } else {
+        anion.to_string()
+    }
+}
+/// `fluoroboric acid` and the like.
+fn fluorine_anion(value: &str, acid: bool) -> Option<String> {
+    if value == "bor" {
+        Some(protons(acid, "F[B-](F)(F)F", 1))
+    } else if value == "antimon" {
+        Some(protons(acid, "F[Sb-](F)(F)(F)(F)F", 1))
+    } else if value.starts_with("silicic") || value.starts_with("silicat") {
+        Some(protons(acid, "F[Si|6-2](F)(F)(F)(F)F", 2))
+    } else {
+        None
+    }
+}
+/// `hexafluorophosphate`-like names, where the ligands are read elsewhere.
+fn multiplied_anion(
+    tree: &Tree,
+    [substituent, first]: [NodeId; 2],
+    value: &str,
+    acid: bool,
+) -> Result<Option<String>> {
+    let count = value_attr(tree, first)?;
+    let six = count == "6";
+    let smiles = if value == "bor" {
+        (count == "4" || (count == "3" && tree.previous_sibling(substituent).is_some()))
+            .then(|| protons(acid, "[B-]", 1))
+    } else if value == "antimon" && six {
+        Some(protons(acid, "[Sb-]", 1))
+    } else if value == "arsen" && six {
+        Some(protons(acid, "[As-]", 1))
+    } else if value.starts_with("phosph") && six {
+        Some(protons(acid, "[P-]", 1))
+    } else if value.starts_with("silic") && six {
+        Some(protons(acid, "[Si|6-2]", 2))
+    } else {
+        None
+    };
+    Ok(smiles)
 }
 /// Whether the anion is named as an acid or as a salt, if either, and the
 /// suffix that says so.
@@ -403,17 +418,9 @@ pub(super) fn element_molecule(smiles: &str) -> Option<&'static str> {
 
 pub(super) fn handle_group_irregularities(tree: &mut Tree, group: NodeId) -> Result {
     let value = tree.value(group);
-    if tree.attr(group, "functionalIDs").is_some()
-        && (value.ends_with("ic") || value.ends_with("ous"))
-        && tree.next_token(group, true).is_none()
-    {
-        return fail("\"acid\" not found after group");
-    }
     let kind = tree.attr(group, "type").unwrap_or("").to_string();
     let sub_type = tree.attr(group, "subType").unwrap_or("").to_string();
-    if sub_type == "ousIcAtom" && tree.next_token(group, false).is_none() {
-        return fail("counter anion not found");
-    }
+    check_group_context(tree, group, &value, &sub_type)?;
     match value.as_str() {
         "thiophen" | "selenophen" | "tellurophen" => check_thiophenol(tree, group)?,
         "chromen" => handle_chromen(tree, group)?,
@@ -430,15 +437,7 @@ pub(super) fn handle_group_irregularities(tree: &mut Tree, group: NodeId) -> Res
         | "telluroxanth" | "xanthen" => handle_anthrone_like(tree, group, &value)?,
         "phospho" => handle_phospho(tree, group)?,
         "hydrogen" => handle_hydrogen_word(tree, group)?,
-        "acryl" => {
-            if sub_type == "simpleSubstituent"
-                && tree
-                    .next_token(group, true)
-                    .is_some_and(|n| tree.value(n) == "amid")
-            {
-                return fail("amide in acrylamide is not [NH2-]");
-            }
-        }
+        "acryl" => check_acrylamide(tree, group, &sub_type)?,
         "azo" | "azoxy" | "nno-azoxy" | "non-azoxy" | "onn-azoxy" | "diazoamino" | "hydrazo" => {
             handle_azo_like(tree, group)?;
         }
@@ -460,12 +459,38 @@ pub(super) fn handle_group_irregularities(tree: &mut Tree, group: NodeId) -> Res
         "pyruv" => separate_pyruvoyl(tree, group)?,
         _ => handle_group_by_kind(tree, group, &value, [&kind, &sub_type])?,
     }
+    mark_amino_acid_salt(tree, group, &kind)
+}
+fn check_group_context(tree: &Tree, group: NodeId, value: &str, sub_type: &str) -> Result {
+    if tree.attr(group, "functionalIDs").is_some()
+        && (value.ends_with("ic") || value.ends_with("ous"))
+        && tree.next_token(group, true).is_none()
+    {
+        return fail("\"acid\" not found after group");
+    }
+    if sub_type == "ousIcAtom" && tree.next_token(group, false).is_none() {
+        return fail("counter anion not found");
+    }
+    Ok(())
+}
+/// An amino acid after an acid stem makes that a multivalent acid.
+fn mark_amino_acid_salt(tree: &mut Tree, group: NodeId, kind: &str) -> Result {
     if kind == "aminoAcid"
         && let Some(parent) = tree.parent(group)
         && let Some(acid) = last_group_before(tree, parent)
         && attr_is(tree, acid, "type", "acidStem")
     {
         mark_multi_acid(tree, acid)?;
+    }
+    Ok(())
+}
+fn check_acrylamide(tree: &Tree, group: NodeId, sub_type: &str) -> Result {
+    if sub_type == "simpleSubstituent"
+        && tree
+            .next_token(group, true)
+            .is_some_and(|n| tree.value(n) == "amid")
+    {
+        return fail("amide in acrylamide is not [NH2-]");
     }
     Ok(())
 }

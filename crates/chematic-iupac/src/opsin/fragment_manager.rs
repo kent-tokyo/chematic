@@ -229,45 +229,13 @@ impl Molecule {
         for &atom in &atoms {
             let mut locants = self.atom(atom).locants().to_vec();
             if primes != 0 {
-                for locant in &mut locants {
-                    let current = count_primes(locant);
-                    let base = locant[..locant.len() - current].to_string();
-                    let mut highest = current;
-                    while highest < 1000
-                        && self
-                            .atom_by_locant(original, &format!("{base}{}", "'".repeat(highest + 1)))
-                            .is_some()
-                    {
-                        highest += 1;
-                    }
-                    let total = (highest + 1).saturating_mul(primes) + current;
-                    if total > 10_000 {
-                        return Err(Error::new("Too many primes"));
-                    }
-                    *locant = format!("{base}{}", "'".repeat(total));
-                }
+                self.add_primes(original, &mut locants, primes)?;
             }
             let new = self.create_atom(self.atom(atom).element, copy)?;
             for locant in locants {
                 self.add_locant(new, locant);
             }
-            let source = self.atom(atom).clone();
-            let target = self.atom_mut(new);
-            target.charge = source.charge;
-            target.isotope = source.isotope;
-            target.spare_valency = source.spare_valency;
-            target.protons = source.protons;
-            target.lambda = source.lambda;
-            target.in_cycle = source.in_cycle;
-            target.kind = source.kind;
-            target.minimum_valency = source.minimum_valency;
-            target.implicit_hydrogen_allowed = source.implicit_hydrogen_allowed;
-            target.smiles_hydrogen_count = source.smiles_hydrogen_count;
-            target.oxidation_number = source.oxidation_number;
-            target.is_aldehyde = source.is_aldehyde;
-            target.is_anomeric = source.is_anomeric;
-            target.atom_class = source.atom_class;
-            target.homology_group = source.homology_group;
+            self.copy_atom_properties(atom, new);
             new_of.insert(atom, new);
         }
         let map = |id: AtomId| -> Result<AtomId> {
@@ -279,23 +247,7 @@ impl Molecule {
                 .copied()
                 .ok_or_else(|| Error::new("Reference to an atom outside the fragment"))
         };
-        for &atom in &atoms {
-            let new = map(atom)?;
-            if let Some(mut parity) = self.atom(atom).parity {
-                for r in &mut parity.refs {
-                    *r = r.map(&map).transpose()?;
-                }
-                self.atom_mut(new).parity = Some(parity);
-            }
-            if let Some(group) = self.atom(atom).ambiguous_elements.clone() {
-                let group = group.into_iter().map(&map).collect::<Result<_>>()?;
-                self.atom_mut(new).ambiguous_elements = Some(group);
-            }
-            if let Some(group) = self.atom(atom).position_variation.clone() {
-                let group = group.into_iter().map(&map).collect::<Result<_>>()?;
-                self.atom_mut(new).position_variation = Some(group);
-            }
-        }
+        self.copy_atom_references(&atoms, &map)?;
         for out in self.frag(original).out_atoms.clone() {
             let locant = out.locant.map(|l| format!("{l}{}", "'".repeat(primes)));
             self.add_out_atom(copy, map(out.atom)?, out.valency, out.explicit);
@@ -310,6 +262,83 @@ impl Molecule {
         if let Some(atom) = self.frag(original).default_in_atom {
             self.frag_mut(copy).default_in_atom = Some(map(atom)?);
         }
+        self.copy_bonds(original, &map)?;
+        for atom in self.frag(original).indicated_hydrogen.clone() {
+            let atom = map(atom)?;
+            self.frag_mut(copy).indicated_hydrogen.push(atom);
+        }
+        self.manage(copy);
+        Ok(copy)
+    }
+    /// Adds `primes` sets of primes to each locant.
+    fn add_primes(&self, original: FragId, locants: &mut [String], primes: usize) -> Result<()> {
+        for locant in locants {
+            let current = count_primes(locant);
+            let base = locant[..locant.len() - current].to_string();
+            let mut highest = current;
+            while highest < 1000
+                && self
+                    .atom_by_locant(original, &format!("{base}{}", "'".repeat(highest + 1)))
+                    .is_some()
+            {
+                highest += 1;
+            }
+            let total = (highest + 1).saturating_mul(primes) + current;
+            if total > 10_000 {
+                return Err(Error::new("Too many primes"));
+            }
+            *locant = format!("{base}{}", "'".repeat(total));
+        }
+        Ok(())
+    }
+    fn copy_atom_properties(&mut self, atom: AtomId, new: AtomId) {
+        let source = self.atom(atom).clone();
+        let target = self.atom_mut(new);
+        target.charge = source.charge;
+        target.isotope = source.isotope;
+        target.spare_valency = source.spare_valency;
+        target.protons = source.protons;
+        target.lambda = source.lambda;
+        target.in_cycle = source.in_cycle;
+        target.kind = source.kind;
+        target.minimum_valency = source.minimum_valency;
+        target.implicit_hydrogen_allowed = source.implicit_hydrogen_allowed;
+        target.smiles_hydrogen_count = source.smiles_hydrogen_count;
+        target.oxidation_number = source.oxidation_number;
+        target.is_aldehyde = source.is_aldehyde;
+        target.is_anomeric = source.is_anomeric;
+        target.atom_class = source.atom_class;
+        target.homology_group = source.homology_group;
+    }
+    fn copy_atom_references(
+        &mut self,
+        atoms: &[AtomId],
+        map: &impl Fn(AtomId) -> Result<AtomId>,
+    ) -> Result<()> {
+        for &atom in atoms {
+            let new = map(atom)?;
+            if let Some(mut parity) = self.atom(atom).parity {
+                for r in &mut parity.refs {
+                    *r = r.map(map).transpose()?;
+                }
+                self.atom_mut(new).parity = Some(parity);
+            }
+            if let Some(group) = self.atom(atom).ambiguous_elements.clone() {
+                let group = group.into_iter().map(map).collect::<Result<_>>()?;
+                self.atom_mut(new).ambiguous_elements = Some(group);
+            }
+            if let Some(group) = self.atom(atom).position_variation.clone() {
+                let group = group.into_iter().map(map).collect::<Result<_>>()?;
+                self.atom_mut(new).position_variation = Some(group);
+            }
+        }
+        Ok(())
+    }
+    fn copy_bonds(
+        &mut self,
+        original: FragId,
+        map: &impl Fn(AtomId) -> Result<AtomId>,
+    ) -> Result<()> {
         for bond in self.frag(original).bonds.clone() {
             let source = self.bond(bond).clone();
             let new: BondId = self.create_bond(map(source.from)?, map(source.to)?, source.order)?;
@@ -323,12 +352,7 @@ impl Molecule {
                 self.bond_mut(new).stereo = Some(stereo);
             }
         }
-        for atom in self.frag(original).indicated_hydrogen.clone() {
-            let atom = map(atom)?;
-            self.frag_mut(copy).indicated_hydrogen.push(atom);
-        }
-        self.manage(copy);
-        Ok(copy)
+        Ok(())
     }
 
     /// A deep copy of `element`, detached, with copies of the fragments of its

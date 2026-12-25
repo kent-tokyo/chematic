@@ -809,9 +809,31 @@ impl Molecule {
             .copied()
             .filter(|&a| self.atom(a).spare_valency && self.atom(a).charge == 0)
             .collect();
+        let reduce = self.settle_indicated_hydrogens(&indicated, &original);
+        let mut count = atoms
+            .iter()
+            .filter(|&&a| self.atom(a).spare_valency)
+            .count() as i64;
+        if count % 2 == 1 {
+            let atom = match reduce {
+                Some(atom) => atom,
+                None => self.atom_to_remove_spare_valency(frag, &atoms)?,
+            };
+            self.atom_mut(atom).spare_valency = false;
+            count -= 1;
+        }
+        self.assign_double_bonds(frag, &atoms, count)
+    }
+    /// With several indicated hydrogens their atoms take no double bond; a
+    /// single one is the candidate to lose it should the count be odd.
+    fn settle_indicated_hydrogens(
+        &mut self,
+        indicated: &[AtomId],
+        original: &[AtomId],
+    ) -> Option<AtomId> {
         let mut reduce = None;
         if indicated.len() > 1 {
-            for &atom in &indicated {
+            for &atom in indicated {
                 // Guanine like purine derivatives may be a nitrogen tautomer.
                 let tautomer = self.element(atom) == NITROGEN
                     && self.atom(atom).in_cycle
@@ -832,22 +854,18 @@ impl Molecule {
         } else {
             reduce = indicated.first().copied();
         }
-        let mut count = atoms
-            .iter()
-            .filter(|&&a| self.atom(a).spare_valency)
-            .count() as i64;
-        if count % 2 == 1 {
-            let atom = match reduce {
-                Some(atom) => atom,
-                None => self.atom_to_remove_spare_valency(frag, &atoms)?,
-            };
-            self.atom_mut(atom).spare_valency = false;
-            count -= 1;
-        }
+        reduce
+    }
+    fn assign_double_bonds(
+        &mut self,
+        frag: FragId,
+        atoms: &[AtomId],
+        mut count: i64,
+    ) -> Result<()> {
         while count > 0 {
             // First the atoms with only one possible double bond.
             let mut terminal = false;
-            for &a in &atoms {
+            for &a in atoms {
                 if !self.atom(a).spare_valency {
                     continue;
                 }

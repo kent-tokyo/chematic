@@ -74,6 +74,12 @@ struct Fusion {
     replaced: HashMap<AtomId, AtomId>,
 }
 
+/// How far the fusion of components has got, working backwards.
+struct Cursor {
+    level: usize,
+    remaining: usize,
+}
+
 impl BuildState {
     pub(crate) fn process_fused_rings(&mut self, sub: NodeId) -> Result<()> {
         let groups = self.mol.tree.children_named(sub, "group");
@@ -145,17 +151,7 @@ impl BuildState {
         };
         self.prepare_components(&fusion.groups)?;
         self.benzo_fusions(&mut fusion)?;
-        let tree = &self.mol.tree;
-        let mut names = Vec::new();
-        let mut current = fusion.groups.first().copied();
-        while let Some(element) = current
-            && element != last
-        {
-            if matches!(tree.name(element), "group" | "fusion") {
-                names.push(element);
-            }
-            current = tree.next_sibling(element);
-        }
+        let names = self.component_names(&fusion.groups, last);
         let mut components = Vec::new();
         let mut parents = vec![parent];
         if !names.is_empty()
@@ -169,129 +165,12 @@ impl BuildState {
             }
         }
         let after = self.multi_parent_system(&mut fusion, &parents, &names, &mut components)?;
-        let mut level = after / 2;
-        let mut remaining = after;
-        while remaining > 0 {
-            remaining -= 1;
-            let mut bracket = None;
-            if self.mol.tree.name(names[remaining]) == "fusion" {
-                bracket = Some(names[remaining]);
-                remaining = remaining.checked_sub(1).ok_or_else(malformed_bracket)?;
-            }
-            let element = names[remaining];
-            if self.mol.tree.name(element) != "group" {
-                return Err(Error::new("Group not found where group expected"));
-            }
-            let next = self.component(element)?;
-            let found = self.multiplier_before(element)?;
-            let mut multiplier = found.map_or(1, |m| m.1);
-            let mut descriptors: Vec<String> = Vec::new();
-            if let Some(bracket) = bracket {
-                let text = self.bracket_text(bracket)?;
-                if multiplier == 1 {
-                    descriptors.push(text);
-                } else if let Some(parts) = [';', ':', ',']
-                    .into_iter()
-                    .map(|c| split(&text, c))
-                    .find(|p| p.len() > 1)
-                {
-                    descriptors = parts.into_iter().map(str::to_string).collect();
-                } else {
-                    // The multiplier belongs to the whole ring system.
-                    if remaining != 0 {
-                        return Err(Error::new("Unexpected multiplier in fused ring name"));
-                    }
-                    multiplier = 1;
-                    descriptors.push(text);
-                }
-                if descriptors.len() < multiplier {
-                    return Err(malformed_bracket());
-                }
-            }
-            if multiplier > 1
-                && let Some((element, _)) = found
-            {
-                self.mol.tree.detach(element);
-            }
-            let mut copies = vec![next];
-            for j in 1..multiplier {
-                copies.push(self.mol.copy_fragment(next, j)?);
-            }
-            for (j, &component) in copies.iter().enumerate() {
-                components.push(component);
-                if bracket.is_none() {
-                    self.relabel_for_level(component, level);
-                    let parent = Self::level_parent(&fusion, level)?;
-                    self.simple_fusion(&mut fusion, None, component, parent)?;
-                    continue;
-                }
-                let descriptor = &descriptors[j];
-                if split(descriptor, ':').len() == 1 {
-                    let commas = split(descriptor, ',');
-                    if split(descriptor, '-').len() == 1
-                        && commas.len() > 1
-                        && self.mol.all_ring_atoms_identical(component)?
-                        && count_primes(commas[0]) != level
-                    {
-                        // The parent's locants are given and the child's omitted.
-                        let primes = count_primes(commas[0]);
-                        if primes + 1 != level {
-                            if primes + 2 == level {
-                                level -= 1;
-                            } else {
-                                return Err(Error::new("Incorrect number of primes"));
-                            }
-                        }
-                        self.relabel_for_level(component, level);
-                        let of_parent = comma_list(descriptor);
-                        let parent = Self::level_parent(&fusion, level)?;
-                        let atoms = self
-                            .atoms_to_fuse(parent, &of_parent, None)?
-                            .ok_or_else(malformed_bracket)?;
-                        let edge = atoms.len().checked_sub(1).ok_or_else(malformed_bracket)?;
-                        let of_child = self
-                            .possible_numerical_locants(component, edge)?
-                            .ok_or_else(malformed_bracket)?;
-                        self.higher_order(&mut fusion, component, parent, &of_child, &of_parent)?;
-                    } else {
-                        level = 0;
-                        let (numbers, letters) = numbers_and_letters(descriptor);
-                        let mut text = descriptor.clone();
-                        let mut primes = 0;
-                        if !letters.is_empty() {
-                            primes = count_primes(&letters);
-                            let bare = letters.replace('\'', "");
-                            text = if numbers.is_empty() {
-                                bare
-                            } else {
-                                format!("{numbers}-{bare}")
-                            };
-                        }
-                        let parent = *parents
-                            .get(primes)
-                            .ok_or_else(|| Error::new("Unexpected prime in fusion descriptor"))?;
-                        self.simple_fusion(&mut fusion, Some(&text), component, parent)?;
-                    }
-                } else {
-                    let first = split(descriptor, ',');
-                    let primes = count_primes(first[0]).checked_sub(j);
-                    if primes != Some(level) {
-                        if primes.and_then(|p| p.checked_add(1)) == Some(level) {
-                            level -= 1;
-                        } else {
-                            return Err(Error::new("Incorrect number of primes"));
-                        }
-                    }
-                    self.relabel_for_level(component, level);
-                    let parent = Self::level_parent(&fusion, level)?;
-                    self.higher_order_fusion(&mut fusion, descriptor, component, parent)?;
-                }
-            }
-            level += 1;
-            // Multiplied components may not be substituted onto.
-            if multiplier == 1 {
-                fusion.levels.insert(level, next);
-            }
+        let mut cursor = Cursor {
+            level: after / 2,
+            remaining: after,
+        };
+        while cursor.remaining > 0 {
+            self.fuse_next_component(&mut fusion, &mut cursor, &names, &parents, &mut components)?;
         }
         for component in components {
             self.mol.incorporate(component, parent)?;
@@ -307,6 +186,192 @@ impl BuildState {
         for element in names {
             self.mol.tree.detach(element);
         }
+        Ok(())
+    }
+    /// The groups and fusion brackets before the last group.
+    fn component_names(&self, groups: &[NodeId], last: NodeId) -> Vec<NodeId> {
+        let tree = &self.mol.tree;
+        let mut names = Vec::new();
+        let mut current = groups.first().copied();
+        while let Some(element) = current
+            && element != last
+        {
+            if matches!(tree.name(element), "group" | "fusion") {
+                names.push(element);
+            }
+            current = tree.next_sibling(element);
+        }
+        names
+    }
+    /// Fuses the component before the ones already fused, with its copies.
+    fn fuse_next_component(
+        &mut self,
+        fusion: &mut Fusion,
+        cursor: &mut Cursor,
+        names: &[NodeId],
+        parents: &[FragId],
+        components: &mut Vec<FragId>,
+    ) -> Result<()> {
+        cursor.remaining -= 1;
+        let mut bracket = None;
+        if self.mol.tree.name(names[cursor.remaining]) == "fusion" {
+            bracket = Some(names[cursor.remaining]);
+            cursor.remaining = cursor
+                .remaining
+                .checked_sub(1)
+                .ok_or_else(malformed_bracket)?;
+        }
+        let element = names[cursor.remaining];
+        if self.mol.tree.name(element) != "group" {
+            return Err(Error::new("Group not found where group expected"));
+        }
+        let next = self.component(element)?;
+        let found = self.multiplier_before(element)?;
+        let mut multiplier = found.map_or(1, |m| m.1);
+        let descriptors = match bracket {
+            Some(bracket) => {
+                self.component_descriptors(bracket, &mut multiplier, cursor.remaining)?
+            }
+            None => Vec::new(),
+        };
+        if multiplier > 1
+            && let Some((element, _)) = found
+        {
+            self.mol.tree.detach(element);
+        }
+        let mut copies = vec![next];
+        for j in 1..multiplier {
+            copies.push(self.mol.copy_fragment(next, j)?);
+        }
+        for (j, &component) in copies.iter().enumerate() {
+            components.push(component);
+            if bracket.is_none() {
+                self.relabel_for_level(component, cursor.level);
+                let parent = Self::level_parent(fusion, cursor.level)?;
+                self.simple_fusion(fusion, None, component, parent)?;
+            } else {
+                let at = (j, component);
+                self.fuse_by_descriptor(fusion, &descriptors[j], at, &mut cursor.level, parents)?;
+            }
+        }
+        cursor.level += 1;
+        // Multiplied components may not be substituted onto.
+        if multiplier == 1 {
+            fusion.levels.insert(cursor.level, next);
+        }
+        Ok(())
+    }
+    /// The fusion descriptors in `bracket`, one for each copy of the
+    /// component. Sets `multiplier` to 1 if it multiplies the whole system.
+    fn component_descriptors(
+        &mut self,
+        bracket: NodeId,
+        multiplier: &mut usize,
+        remaining: usize,
+    ) -> Result<Vec<String>> {
+        let mut descriptors: Vec<String> = Vec::new();
+        let text = self.bracket_text(bracket)?;
+        if *multiplier == 1 {
+            descriptors.push(text);
+        } else if let Some(parts) = [';', ':', ',']
+            .into_iter()
+            .map(|c| split(&text, c))
+            .find(|p| p.len() > 1)
+        {
+            descriptors = parts.into_iter().map(str::to_string).collect();
+        } else {
+            // The multiplier belongs to the whole ring system.
+            if remaining != 0 {
+                return Err(Error::new("Unexpected multiplier in fused ring name"));
+            }
+            *multiplier = 1;
+            descriptors.push(text);
+        }
+        if descriptors.len() < *multiplier {
+            return Err(malformed_bracket());
+        }
+        Ok(descriptors)
+    }
+    fn fuse_by_descriptor(
+        &mut self,
+        fusion: &mut Fusion,
+        descriptor: &str,
+        (j, component): (usize, FragId),
+        level: &mut usize,
+        parents: &[FragId],
+    ) -> Result<()> {
+        if split(descriptor, ':').len() != 1 {
+            let first = split(descriptor, ',');
+            let primes = count_primes(first[0]).checked_sub(j);
+            if primes != Some(*level) {
+                if primes.and_then(|p| p.checked_add(1)) == Some(*level) {
+                    *level -= 1;
+                } else {
+                    return Err(Error::new("Incorrect number of primes"));
+                }
+            }
+            self.relabel_for_level(component, *level);
+            let parent = Self::level_parent(fusion, *level)?;
+            self.higher_order_fusion(fusion, descriptor, component, parent)?;
+            return Ok(());
+        }
+        let commas = split(descriptor, ',');
+        if split(descriptor, '-').len() == 1
+            && commas.len() > 1
+            && self.mol.all_ring_atoms_identical(component)?
+            && count_primes(commas[0]) != *level
+        {
+            self.fuse_omitted_child(fusion, descriptor, component, level)
+        } else {
+            *level = 0;
+            let (numbers, letters) = numbers_and_letters(descriptor);
+            let mut text = descriptor.to_string();
+            let mut primes = 0;
+            if !letters.is_empty() {
+                primes = count_primes(&letters);
+                let bare = letters.replace('\'', "");
+                text = if numbers.is_empty() {
+                    bare
+                } else {
+                    format!("{numbers}-{bare}")
+                };
+            }
+            let parent = *parents
+                .get(primes)
+                .ok_or_else(|| Error::new("Unexpected prime in fusion descriptor"))?;
+            self.simple_fusion(fusion, Some(&text), component, parent)?;
+            Ok(())
+        }
+    }
+    /// Only the parent's locants are given.
+    fn fuse_omitted_child(
+        &mut self,
+        fusion: &mut Fusion,
+        descriptor: &str,
+        component: FragId,
+        level: &mut usize,
+    ) -> Result<()> {
+        let commas = split(descriptor, ',');
+        // The parent's locants are given and the child's omitted.
+        let primes = count_primes(commas[0]);
+        if primes + 1 != *level {
+            if primes + 2 == *level {
+                *level -= 1;
+            } else {
+                return Err(Error::new("Incorrect number of primes"));
+            }
+        }
+        self.relabel_for_level(component, *level);
+        let of_parent = comma_list(descriptor);
+        let parent = Self::level_parent(fusion, *level)?;
+        let atoms = self
+            .atoms_to_fuse(parent, &of_parent, None)?
+            .ok_or_else(malformed_bracket)?;
+        let edge = atoms.len().checked_sub(1).ok_or_else(malformed_bracket)?;
+        let of_child = self
+            .possible_numerical_locants(component, edge)?
+            .ok_or_else(malformed_bracket)?;
+        self.higher_order(fusion, component, parent, &of_child, &of_parent)?;
         Ok(())
     }
 
@@ -503,7 +568,7 @@ impl BuildState {
                 let parent = previous[j];
                 if split(descriptor, ':').len() <= 1 {
                     let (numbers, letters) = numbers_and_letters(descriptor);
-                    let mut text = descriptor.clone();
+                    let mut text = descriptor.to_string();
                     if !letters.is_empty() {
                         let primes = count_primes(&letters);
                         let bare = letters.replace('\'', "");

@@ -145,33 +145,7 @@ impl<'a> Builder<'a, '_> {
         if self.at >= end {
             return Err(error("No element found in square brackets"));
         }
-        let c = self.peek(0);
-        self.at += 1;
-        let next = self.peek(0);
-        let mut symbol = char::from(c).to_string();
-        let mut aromatic = false;
-        if c.is_ascii_uppercase() {
-            if next.is_ascii_lowercase() {
-                symbol.push(char::from(next));
-                self.at += 1;
-            }
-        } else if c.is_ascii_lowercase() {
-            let mut upper = char::from(c.to_ascii_uppercase()).to_string();
-            if next.is_ascii_lowercase() {
-                symbol.push(char::from(next));
-                upper.push(char::from(next));
-                self.at += 1;
-            }
-            if !AROMATIC.contains(&symbol.as_str()) {
-                return Err(Error::new(format!("{symbol} is not an aromatic element")));
-            }
-            symbol = upper;
-            aromatic = true;
-        } else if c == b'*' {
-            symbol = "R".to_string();
-        } else {
-            return Err(Error::new(format!("{symbol} is not a valid element type!")));
-        }
+        let (symbol, aromatic) = self.element_symbol()?;
         let atom = self.create(&symbol)?;
         self.molecule.atom_mut(atom).spare_valency = aromatic;
         if !isotope.is_empty() {
@@ -199,41 +173,14 @@ impl<'a> Builder<'a, '_> {
                     if hydrogens != Some(0) {
                         return Err(error("Hydrogen count specified twice"));
                     }
-                    if self.peek(1) == b'?' {
-                        self.at += 1;
-                        hydrogens = None;
-                    } else {
-                        let count = self.number()?.unwrap_or(1);
-                        hydrogens = Some(count);
-                        let carbon_like = matches!(symbol.as_str(), "C" | "Si");
-                        if aromatic && (!carbon_like || count >= 2) {
-                            self.molecule
-                                .frag_mut(self.frag)
-                                .indicated_hydrogen
-                                .push(atom);
-                        }
-                    }
+                    hydrogens = self.hydrogen_count(atom, &symbol, aromatic)?;
                 }
                 sign @ (b'+' | b'-') => {
                     if charge != 0 {
                         return Err(error("Charge specified twice"));
                     }
-                    charge = if sign == b'+' { 1 } else { -1 };
-                    let magnitude = match self.number()? {
-                        Some(n) => n,
-                        None => {
-                            let mut n = 1;
-                            while self.at + 1 < end && matches!(self.peek(1), b'+' | b'-') {
-                                if self.peek(1) != sign {
-                                    return Err(error("Both positive and negative charges"));
-                                }
-                                n += 1;
-                                self.at += 1;
-                            }
-                            n
-                        }
-                    };
-                    self.molecule.atom_mut(atom).charge = charge * magnitude;
+                    charge = self.formal_charge(sign, end)?;
+                    self.molecule.atom_mut(atom).charge = charge;
                 }
                 b'|' => {
                     let lambda = self.number()?.ok_or_else(|| error("Bad lambda"))?;
@@ -245,6 +192,76 @@ impl<'a> Builder<'a, '_> {
         }
         self.molecule.atom_mut(atom).smiles_hydrogen_count = hydrogens;
         Ok(())
+    }
+    /// The element symbol in square brackets and whether it is aromatic.
+    fn element_symbol(&mut self) -> Result<(String, bool), Error> {
+        let c = self.peek(0);
+        self.at += 1;
+        let next = self.peek(0);
+        let mut symbol = char::from(c).to_string();
+        let mut aromatic = false;
+        if c.is_ascii_uppercase() {
+            if next.is_ascii_lowercase() {
+                symbol.push(char::from(next));
+                self.at += 1;
+            }
+        } else if c.is_ascii_lowercase() {
+            let mut upper = char::from(c.to_ascii_uppercase()).to_string();
+            if next.is_ascii_lowercase() {
+                symbol.push(char::from(next));
+                upper.push(char::from(next));
+                self.at += 1;
+            }
+            if !AROMATIC.contains(&symbol.as_str()) {
+                return Err(Error::new(format!("{symbol} is not an aromatic element")));
+            }
+            symbol = upper;
+            aromatic = true;
+        } else if c == b'*' {
+            symbol = "R".to_string();
+        } else {
+            return Err(Error::new(format!("{symbol} is not a valid element type!")));
+        }
+        Ok((symbol, aromatic))
+    }
+    /// The count after an `H`; `None` for `H?`.
+    fn hydrogen_count(
+        &mut self,
+        atom: AtomId,
+        symbol: &str,
+        aromatic: bool,
+    ) -> Result<Option<i32>, Error> {
+        if self.peek(1) == b'?' {
+            self.at += 1;
+            return Ok(None);
+        }
+        let count = self.number()?.unwrap_or(1);
+        let carbon_like = matches!(symbol, "C" | "Si");
+        if aromatic && (!carbon_like || count >= 2) {
+            self.molecule
+                .frag_mut(self.frag)
+                .indicated_hydrogen
+                .push(atom);
+        }
+        Ok(Some(count))
+    }
+    fn formal_charge(&mut self, sign: u8, end: usize) -> Result<i32, Error> {
+        let unit = if sign == b'+' { 1 } else { -1 };
+        let magnitude = match self.number()? {
+            Some(n) => n,
+            None => {
+                let mut n = 1;
+                while self.at + 1 < end && matches!(self.peek(1), b'+' | b'-') {
+                    if self.peek(1) != sign {
+                        return Err(error("Both positive and negative charges"));
+                    }
+                    n += 1;
+                    self.at += 1;
+                }
+                n
+            }
+        };
+        Ok(unit * magnitude)
     }
 
     fn parity(&mut self, atom: AtomId, previous: Option<AtomId>) {

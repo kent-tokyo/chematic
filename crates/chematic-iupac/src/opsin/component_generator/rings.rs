@@ -284,14 +284,7 @@ pub(super) fn ring_opening_position(smiles: &str, locant: i64) -> Result<usize> 
 pub(super) fn process_spiro(tree: &mut Tree, chain: NodeId, spiro: NodeId) -> Result {
     let value = tree.value(spiro);
     let mut bridges = spiro_bridges(without_dash(&value))?;
-    let mut spiros = 1i64;
-    if let Some(m) = tree.previous_sibling(spiro)
-        && tree.name(m) == "multiplier"
-        && attr_is(tree, m, "type", "basic")
-    {
-        spiros = number(tree, m)?;
-        tree.detach(m);
-    }
+    let spiros = take_spiro_multiplier(tree, spiro)?;
     let superscripts = bridges.iter().any(|b| b.superscripted);
     let mut carbons: i64 = bridges.iter().map(|b| b.length).sum::<i64>() + spiros;
     let expected = some(tree.attr(chain, "value"))?.len() as i64;
@@ -346,6 +339,17 @@ pub(super) fn process_spiro(tree: &mut Tree, chain: NodeId, spiro: NodeId) -> Re
     make_ring(tree, chain, smiles);
     tree.detach(spiro);
     Ok(())
+}
+fn take_spiro_multiplier(tree: &mut Tree, spiro: NodeId) -> Result<i64> {
+    let mut spiros = 1i64;
+    if let Some(m) = tree.previous_sibling(spiro)
+        && tree.name(m) == "multiplier"
+        && attr_is(tree, m, "type", "basic")
+    {
+        spiros = number(tree, m)?;
+        tree.detach(m);
+    }
+    Ok(spiros)
 }
 /// Reads bridge lengths such as `26` as length 2 with superscript locant 6,
 /// returning the total length.

@@ -330,126 +330,173 @@ impl Grouping<'_> {
             let mut name = rule.name;
             match rule.name {
                 "functionGroupAsGroup" => {
-                    let functional = words[i + count - 1];
-                    if self.attr(functional, "type") != "functionalTerm" || count > 2 {
-                        return Err(bug("problem with functionGroupAsGroup"));
-                    }
-                    self.make_group(functional)?;
-                    if count == 2 {
-                        self.join(words, words[i], functional)?;
-                        count = 1;
-                    }
+                    count = self.function_group_as_group(words, i, count)?;
                     name = "simple";
                 }
                 "carbonylDerivative" | "acidReplacingFunctionalGroup" => {
-                    // A substituent locants onto the functional term, as in
-                    // `acetone 4,4-diphenylsemicarbazone`.
-                    let mut j = 1;
-                    while j + 1 < count {
-                        if self.is_type(words[i + j], WordType::Substituent) {
-                            self.join(words, words[i + j], words[i + j + 1])?;
-                            count -= 1;
-                            let word = words[i + j];
-                            let term = self.only(word, "functionalTerm")?;
-                            self.tree.set_name(term, "root");
-                            let group = self.only(term, "functionalGroup")?;
-                            self.tree.set_name(group, "group");
-                            self.tree.set_attr(word, "type", "full");
-                        }
-                        j += 1;
-                    }
+                    count = self.join_locanted_substituents(words, i, count)?;
                 }
                 "additionCompound" | "oxide" => {
-                    // Is the second word a counter ion rather than bonded?
-                    let first = words[i];
-                    let mut atoms = self.tree.descendants_named(first, "group");
-                    atoms.retain(|&g| self.tree.attr(g, "type") == Some("elementaryAtom"));
-                    if let [atom] = atoms[..] {
-                        let smiles = self.attr(atom, "value").to_string();
-                        let element = element_of_atom(&smiles);
-                        if rule.name == "oxide" {
-                            if count != 2 {
-                                return Err(bug("problem with oxide"));
-                            }
-                            let oxide = words[i + 1];
-                            let other = self.element_of_word(oxide)?;
-                            if !is_covalent(element, &other) || element == "Ag" || element == "Au" {
-                                let group = self.make_group(oxide)?;
-                                self.set_oxide_smiles(group, atom)?;
-                                self.wrap(words, i, 1, "simple", "full")?;
-                                continue 'rules;
-                            }
-                        } else {
-                            for j in 1..count {
-                                let other = self.element_of_word(words[i + j])?;
-                                if is_covalent(element, &other) {
-                                    continue;
-                                }
-                                let halogen =
-                                    matches!(other.as_str(), "F" | "Cl" | "Br" | "I" | "At" | "Ts");
-                                let mut bonded = false;
-                                if halogen && count == 2 {
-                                    let heavy = matches!(other.as_str(), "Cl" | "Br" | "I");
-                                    let word = words[i + j];
-                                    bonded = match element {
-                                        // Grignard reagents.
-                                        "Mg" => self.tree.children(first).len() > 1,
-                                        "Al" => heavy,
-                                        "Ti" => heavy && self.state_is(atom, word, 4)?,
-                                        "V" => other == "Cl" && self.state_is(atom, word, 4)?,
-                                        "Zr" | "Hf" => {
-                                            other == "Br" && self.state_is(atom, word, 4)?
-                                        }
-                                        "U" => {
-                                            matches!(other.as_str(), "F" | "Cl")
-                                                && self.state_is(atom, word, 6)?
-                                        }
-                                        "Np" | "Pu" => {
-                                            other == "F" && self.state_is(atom, word, 6)?
-                                        }
-                                        _ => false,
-                                    };
-                                } else if matches!(other.as_str(), "H" | "C") && count == 2 {
-                                    bonded = element == "Al";
-                                }
-                                if !bonded {
-                                    continue 'rules;
-                                }
-                            }
-                        }
+                    if !self.counter_ions_fit(words, i, count, rule.name)? {
+                        continue 'rules;
                     }
                 }
                 "potentialAlcoholEster" => {
-                    if self.expected_components == Some(self.tree.children(NodeId::ROOT).len()) {
-                        continue;
-                    }
-                    let last = i + count - 1;
-                    if self.tree.attr(words[last], "isSalt").is_some() {
-                        continue;
-                    }
-                    if let Some(&next) = words.get(last + 1)
-                        && self.is_type(next, WordType::FunctionalTerm)
-                        && self.attr(next, "value").eq_ignore_ascii_case("salt")
-                    {
+                    if !self.may_be_alcohol_ester(words, i + count - 1) {
                         continue;
                     }
                 }
-                "monovalentFunctionalGroup" => {
-                    let last = self.tree.value(self.last_element(words[0]));
-                    if last == "oxy" || last == "oxo" {
-                        return Err(Error::new(format!(
-                            "{}{} is unlikely to be intended to be a molecule",
-                            self.tree.value(words[0]),
-                            self.tree.value(words[1])
-                        )));
-                    }
-                }
+                "monovalentFunctionalGroup" => self.check_not_oxy(words)?,
                 _ => {}
             }
             self.wrap(words, i, count, name, rule.kind)?;
             return Ok(true);
         }
         self.no_rule(words, i)
+    }
+    fn function_group_as_group(
+        &mut self,
+        words: &mut Vec<NodeId>,
+        i: usize,
+        mut count: usize,
+    ) -> Result<usize, Error> {
+        let functional = words[i + count - 1];
+        if self.attr(functional, "type") != "functionalTerm" || count > 2 {
+            return Err(bug("problem with functionGroupAsGroup"));
+        }
+        self.make_group(functional)?;
+        if count == 2 {
+            self.join(words, words[i], functional)?;
+            count = 1;
+        }
+        Ok(count)
+    }
+    fn join_locanted_substituents(
+        &mut self,
+        words: &mut Vec<NodeId>,
+        i: usize,
+        mut count: usize,
+    ) -> Result<usize, Error> {
+        // A substituent locants onto the functional term, as in
+        // `acetone 4,4-diphenylsemicarbazone`.
+        let mut j = 1;
+        while j + 1 < count {
+            if self.is_type(words[i + j], WordType::Substituent) {
+                self.join(words, words[i + j], words[i + j + 1])?;
+                count -= 1;
+                let word = words[i + j];
+                let term = self.only(word, "functionalTerm")?;
+                self.tree.set_name(term, "root");
+                let group = self.only(term, "functionalGroup")?;
+                self.tree.set_name(group, "group");
+                self.tree.set_attr(word, "type", "full");
+            }
+            j += 1;
+        }
+        Ok(count)
+    }
+    /// For salts and oxides: false if the second word is better read as a
+    /// counter ion than as bonded to the element.
+    fn counter_ions_fit(
+        &mut self,
+        words: &mut Vec<NodeId>,
+        i: usize,
+        count: usize,
+        name: &str,
+    ) -> Result<bool, Error> {
+        // Is the second word a counter ion rather than bonded?
+        let first = words[i];
+        let mut atoms = self.tree.descendants_named(first, "group");
+        atoms.retain(|&g| self.tree.attr(g, "type") == Some("elementaryAtom"));
+        if let [atom] = atoms[..] {
+            let smiles = self.attr(atom, "value").to_string();
+            let element = element_of_atom(&smiles);
+            if name == "oxide" {
+                if count != 2 {
+                    return Err(bug("problem with oxide"));
+                }
+                let oxide = words[i + 1];
+                let other = self.element_of_word(oxide)?;
+                if !is_covalent(element, &other) || element == "Ag" || element == "Au" {
+                    let group = self.make_group(oxide)?;
+                    self.set_oxide_smiles(group, atom)?;
+                    self.wrap(words, i, 1, "simple", "full")?;
+                    return Ok(false);
+                }
+            } else {
+                for j in 1..count {
+                    let other = self.element_of_word(words[i + j])?;
+                    if is_covalent(element, &other) {
+                        continue;
+                    }
+                    if !self.counter_ion_is_bonded(
+                        words[i],
+                        [atom, words[i + j]],
+                        element,
+                        &other,
+                        count == 2,
+                    )? {
+                        return Ok(false);
+                    }
+                }
+            }
+        }
+        Ok(true)
+    }
+    /// Whether a second word of a salt is covalently bonded to the element.
+    fn counter_ion_is_bonded(
+        &mut self,
+        first: NodeId,
+        [atom, word]: [NodeId; 2],
+        element: &str,
+        other: &str,
+        pair: bool,
+    ) -> Result<bool, Error> {
+        let halogen = matches!(other, "F" | "Cl" | "Br" | "I" | "At" | "Ts");
+        let mut bonded = false;
+        if halogen && pair {
+            let heavy = matches!(other, "Cl" | "Br" | "I");
+            bonded = match element {
+                // Grignard reagents.
+                "Mg" => self.tree.children(first).len() > 1,
+                "Al" => heavy,
+                "Ti" => heavy && self.state_is(atom, word, 4)?,
+                "V" => other == "Cl" && self.state_is(atom, word, 4)?,
+                "Zr" | "Hf" => other == "Br" && self.state_is(atom, word, 4)?,
+                "U" => matches!(other, "F" | "Cl") && self.state_is(atom, word, 6)?,
+                "Np" | "Pu" => other == "F" && self.state_is(atom, word, 6)?,
+                _ => false,
+            };
+        } else if matches!(other, "H" | "C") && pair {
+            bonded = element == "Al";
+        }
+        Ok(bonded)
+    }
+    fn may_be_alcohol_ester(&self, words: &[NodeId], last: usize) -> bool {
+        if self.expected_components == Some(self.tree.children(NodeId::ROOT).len()) {
+            return false;
+        }
+        if self.tree.attr(words[last], "isSalt").is_some() {
+            return false;
+        }
+        if let Some(&next) = words.get(last + 1)
+            && self.is_type(next, WordType::FunctionalTerm)
+            && self.attr(next, "value").eq_ignore_ascii_case("salt")
+        {
+            return false;
+        }
+        true
+    }
+    fn check_not_oxy(&self, words: &[NodeId]) -> Result<(), Error> {
+        let last = self.tree.value(self.last_element(words[0]));
+        if last == "oxy" || last == "oxo" {
+            return Err(Error::new(format!(
+                "{}{} is unlikely to be intended to be a molecule",
+                self.tree.value(words[0]),
+                self.tree.value(words[1])
+            )));
+        }
+        Ok(())
     }
 
     fn no_rule(&mut self, words: &mut Vec<NodeId>, i: usize) -> Result<bool, Error> {

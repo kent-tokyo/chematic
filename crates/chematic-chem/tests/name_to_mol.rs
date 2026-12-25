@@ -77,9 +77,11 @@ fn descriptors_outside_the_leading_block_are_read() {
     // A racemate is a structure with the centre left open.
     assert_eq!(read("rac-butan-2-ol"), read("butan-2-ol"));
     assert_eq!(read("cis-but-2-ene"), read("(Z)-but-2-ene"));
+    // (R), checked against the SMILES of that enantiomer.
+    let r = chematic_smiles::parse("CC[C@@H](C)c1ccc(C(=O)O)cc1").unwrap();
     assert_eq!(
-        read("4-[(2R)-butan-2-yl]benzoic acid").matches('@').count(),
-        1
+        read("4-[(2R)-butan-2-yl]benzoic acid"),
+        canonical_smiles(&r)
     );
 }
 

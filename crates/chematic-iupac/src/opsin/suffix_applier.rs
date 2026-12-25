@@ -47,6 +47,28 @@ impl Molecule {
     }
 }
 
+/// One suffix of a group as its rules are carried out.
+#[derive(Clone, Copy)]
+struct SuffixSite<'a> {
+    group: NodeId,
+    frag: FragId,
+    atoms: &'a [AtomId],
+    rules_type: &'a str,
+    value: &'a str,
+    suffix: NodeId,
+    /// Which of the `count` suffixes of this value it is.
+    index: usize,
+    count: usize,
+}
+
+/// What placing suffixes has to remember from one to the next.
+#[derive(Default)]
+struct Placed {
+    candidates: Option<Vec<AtomId>>,
+    to_merge: Vec<FragId>,
+    detect_cycles: bool,
+}
+
 impl BuildState {
     fn suffix_value(&self, suffix: NodeId) -> String {
         self.mol
@@ -122,109 +144,158 @@ impl BuildState {
                 self.apply_suffix_isotopes(suffix, suffix_frag)?;
             }
         }
-        let mut detect_cycles = false;
-        let mut to_merge: Vec<FragId> = Vec::new();
+        let mut placed = Placed::default();
         for (value, list) in &by_value {
-            let mut candidates: Option<Vec<AtomId>> = None;
+            placed.candidates = None;
             let rules = suffix_rules(&rules_type, value, &subtype)?;
             for (index, &suffix) in list.iter().enumerate() {
                 let mut suffix_frag: Option<FragId> = None;
                 for rule in rules {
-                    match rule.0 {
-                        "addgroup" => {
-                            if suffix_frag.is_some() {
-                                return Err(Error::new("Suffix may only have one addgroup rule"));
-                            }
-                            let added = self.mol.group_frag(suffix)?;
-                            suffix_frag = Some(added);
-                            let dummy = self.mol.first_atom(added)?;
-                            if self.mol.atom(dummy).bonds.is_empty() {
-                                return Err(Error::new("Dummy atom in suffix should have a bond"));
-                            }
-                            if self.mol.tree.attr(suffix, "subType") == Some("cycleformer") {
-                                self.form_cycle(added, frag, suffix)?;
-                                detect_cycles = true;
-                                continue;
-                            }
-                            let order = self.mol.incoming_valency(dummy);
-                            let target = match self.suffix_target(frag, suffix, &rules_type)? {
-                                Some(atom) => atom,
-                                None => {
-                                    if candidates.is_none() {
-                                        candidates = Some(self.suffix_candidates(
-                                            group,
-                                            frag,
-                                            &atoms,
-                                            value,
-                                            rule,
-                                            list.len(),
-                                            order,
-                                        )?);
-                                    }
-                                    candidates
-                                        .as_ref()
-                                        .and_then(|c| c.get(index).copied())
-                                        .ok_or_else(|| Error::new("No atom for suffix"))?
-                                }
-                            };
-                            self.move_suffix_bonds(dummy, target, value)?;
-                        }
-                        "changecharge" => {
-                            let charge = int_attr(rule, "charge")?;
-                            let protons = int_attr(rule, "protons")?;
-                            if self.mol.tree.attr(suffix, "suffixPrefix").is_none() {
-                                match self.suffix_target(frag, suffix, &rules_type)? {
-                                    Some(atom) => self.charge_atom(atom, charge, protons),
-                                    None => self.charge_somewhere(&atoms, charge, protons)?,
-                                }
-                            } else {
-                                // A suffix-prefixed acylium.
-                                let atom = self.suffix_side(suffix_frag)?;
-                                self.charge_atom(atom, charge, protons);
-                            }
-                        }
-                        "setOutAtom" => {
-                            let valency = out_valency(rule)?;
-                            if self.mol.tree.attr(suffix, "suffixPrefix").is_none() {
-                                self.merge_suffix_frags(frag, &to_merge)?;
-                                to_merge.clear();
-                                match self.suffix_target(frag, suffix, &rules_type)? {
-                                    Some(atom) => self.mol.add_out_atom(frag, atom, valency, true),
-                                    None => {
-                                        let first = self.mol.first_atom(frag)?;
-                                        self.mol.add_out_atom(frag, first, valency, false);
-                                    }
-                                }
-                            } else if let Some(added) = suffix_frag {
-                                // As in oyl on a ring: the out atom is on the suffix.
-                                let atom = self.suffix_side(suffix_frag)?;
-                                self.mol.add_out_atom(added, atom, valency, true);
-                            } else {
-                                return Err(Error::new("setOutAtom found before addgroup"));
-                            }
-                        }
-                        "setAcidicElement" => {
-                            let mut acidic = HashSet::new();
-                            for element in acidic_elements(rule, &self.mol.tree.value(suffix))? {
-                                self.make_acidic(
-                                    suffix_frag.unwrap_or(frag),
-                                    element,
-                                    &mut acidic,
-                                )?;
-                            }
-                        }
-                        _ => {}
-                    }
+                    let site = SuffixSite {
+                        group,
+                        frag,
+                        atoms: &atoms,
+                        rules_type: &rules_type,
+                        value,
+                        suffix,
+                        index,
+                        count: list.len(),
+                    };
+                    self.apply_suffix_rule(&site, rule, &mut placed, &mut suffix_frag)?;
                 }
                 if let Some(added) = suffix_frag {
-                    to_merge.push(added);
+                    placed.to_merge.push(added);
                     self.mol.group_frags.remove(&suffix);
                 }
             }
         }
-        self.merge_suffix_frags(frag, &to_merge)?;
-        if detect_cycles {
+        self.merge_suffix_frags(frag, &placed.to_merge)?;
+        if placed.detect_cycles {
             self.mol.assign_cycles(frag)?;
+        }
+        Ok(())
+    }
+    fn apply_suffix_rule(
+        &mut self,
+        site: &SuffixSite,
+        rule: &Tag,
+        placed: &mut Placed,
+        suffix_frag: &mut Option<FragId>,
+    ) -> Result<()> {
+        let SuffixSite {
+            frag,
+            atoms,
+            rules_type,
+            suffix,
+            ..
+        } = *site;
+        match rule.0 {
+            "addgroup" => self.add_suffix_group(site, rule, placed, suffix_frag)?,
+            "changecharge" => {
+                let charge = int_attr(rule, "charge")?;
+                let protons = int_attr(rule, "protons")?;
+                if self.mol.tree.attr(suffix, "suffixPrefix").is_none() {
+                    match self.suffix_target(frag, suffix, rules_type)? {
+                        Some(atom) => self.charge_atom(atom, charge, protons),
+                        None => self.charge_somewhere(atoms, charge, protons)?,
+                    }
+                } else {
+                    // A suffix-prefixed acylium.
+                    let atom = self.suffix_side(*suffix_frag)?;
+                    self.charge_atom(atom, charge, protons);
+                }
+            }
+            "setOutAtom" => self.add_suffix_out_atom(site, rule, placed, *suffix_frag)?,
+            "setAcidicElement" => {
+                let mut acidic = HashSet::new();
+                for element in acidic_elements(rule, &self.mol.tree.value(suffix))? {
+                    self.make_acidic(suffix_frag.unwrap_or(frag), element, &mut acidic)?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+    fn add_suffix_group(
+        &mut self,
+        site: &SuffixSite,
+        rule: &Tag,
+        placed: &mut Placed,
+        suffix_frag: &mut Option<FragId>,
+    ) -> Result<()> {
+        let SuffixSite {
+            group,
+            frag,
+            atoms,
+            rules_type,
+            value,
+            suffix,
+            index,
+            count,
+        } = *site;
+        if suffix_frag.is_some() {
+            return Err(Error::new("Suffix may only have one addgroup rule"));
+        }
+        let added = self.mol.group_frag(suffix)?;
+        *suffix_frag = Some(added);
+        let dummy = self.mol.first_atom(added)?;
+        if self.mol.atom(dummy).bonds.is_empty() {
+            return Err(Error::new("Dummy atom in suffix should have a bond"));
+        }
+        if self.mol.tree.attr(suffix, "subType") == Some("cycleformer") {
+            self.form_cycle(added, frag, suffix)?;
+            placed.detect_cycles = true;
+            return Ok(());
+        }
+        let order = self.mol.incoming_valency(dummy);
+        let target = match self.suffix_target(frag, suffix, rules_type)? {
+            Some(atom) => atom,
+            None => {
+                if placed.candidates.is_none() {
+                    placed.candidates = Some(
+                        self.suffix_candidates(group, frag, atoms, value, rule, count, order)?,
+                    );
+                }
+                placed
+                    .candidates
+                    .as_ref()
+                    .and_then(|c| c.get(index).copied())
+                    .ok_or_else(|| Error::new("No atom for suffix"))?
+            }
+        };
+        self.move_suffix_bonds(dummy, target, value)?;
+        Ok(())
+    }
+    fn add_suffix_out_atom(
+        &mut self,
+        site: &SuffixSite,
+        rule: &Tag,
+        placed: &mut Placed,
+        suffix_frag: Option<FragId>,
+    ) -> Result<()> {
+        let SuffixSite {
+            frag,
+            rules_type,
+            suffix,
+            ..
+        } = *site;
+        let valency = out_valency(rule)?;
+        if self.mol.tree.attr(suffix, "suffixPrefix").is_none() {
+            self.merge_suffix_frags(frag, &placed.to_merge)?;
+            placed.to_merge.clear();
+            match self.suffix_target(frag, suffix, rules_type)? {
+                Some(atom) => self.mol.add_out_atom(frag, atom, valency, true),
+                None => {
+                    let first = self.mol.first_atom(frag)?;
+                    self.mol.add_out_atom(frag, first, valency, false);
+                }
+            }
+        } else if let Some(added) = suffix_frag {
+            // As in oyl on a ring: the out atom is on the suffix.
+            let atom = self.suffix_side(suffix_frag)?;
+            self.mol.add_out_atom(added, atom, valency, true);
+        } else {
+            return Err(Error::new("setOutAtom found before addgroup"));
         }
         Ok(())
     }

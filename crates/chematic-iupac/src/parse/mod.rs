@@ -100,7 +100,11 @@ pub fn parse_name(name: &str) -> Result<Molecule, NameError> {
             return Err(error);
         }
         match crate::opsin::read(name.trim()) {
-            Ok(reading) if reading.warnings.is_empty() => Ok(reading.molecule),
+            Ok(mut reading) if reading.warnings.is_empty() => {
+                // Aromatic, like the systematic reader's molecules.
+                chematic_perception::aromatize(&mut reading.molecule);
+                Ok(reading.molecule)
+            }
             _ => Err(error),
         }
     })

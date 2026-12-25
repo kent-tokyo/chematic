@@ -265,6 +265,12 @@ fn non_ascii(c: char) -> Option<&'static str> {
         '\u{f3}' => "o",
         '\u{d3}' => "O",
         '\u{f4}' => "o",
+        _ => return other_non_ascii(c),
+    })
+}
+
+fn other_non_ascii(c: char) -> Option<&'static str> {
+    Some(match c {
         '\u{d4}' => "O",
         '\u{f5}' => "o",
         '\u{d5}' => "O",

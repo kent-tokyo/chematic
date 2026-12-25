@@ -801,28 +801,7 @@ fn order_atoms(
         .rev()
         .find_map(|column| column.get(top).copied().flatten())
         .ok_or_else(|| unnumbered("upper right ring not found"))?;
-    let mut visited = vec![corner];
-    // e.g. cyclopropa[de]anthracene
-    while rings[corner]
-        .atoms
-        .iter()
-        .all(|&a| mol.atom(a).bonds.len() >= 3)
-    {
-        let mut best = (0, 0);
-        let mut next = None;
-        for &(_, ring) in &rings[corner].neighbours {
-            if visited.contains(&ring) {
-                continue;
-            }
-            let (x, y) = position(map, ring)?;
-            if x > best.0 || (x == best.0 && y > best.1) {
-                best = (x, y);
-                next = Some(ring);
-            }
-        }
-        corner = next.ok_or_else(|| unnumbered("no ring without fusion atoms"))?;
-        visited.push(corner);
-    }
+    corner = upper_right_corner(mol, rings, map, corner)?;
     let mut best = (usize::MAX, 0);
     let mut before = None;
     for &(_, ring) in &rings[corner].neighbours {
@@ -862,39 +841,84 @@ fn order_atoms(
             .ok_or_else(|| unnumbered("fused bond without neighbour"))?;
         let end = ring.bond_index(bond)?;
         let atoms = ring.cyclic_atoms()?;
-        if !inverse {
-            if (end + size - start) % size != 1 {
-                let first = (start + 1) % size;
-                let mut last = (end + size - 1) % size;
-                if first > last {
-                    last += size;
-                }
-                for j in first..=last {
-                    let atom = atoms[j % size];
-                    if path.contains(&atom) {
-                        break 'walk;
-                    }
-                    path.push(atom);
-                }
-            }
-        } else if (start + size - end) % size != 1 {
-            let mut first = (start + size - 2) % size;
-            let last = end % size;
-            if first < last {
-                first += size;
-            }
-            for j in (last..=first).rev() {
-                let atom = atoms[j % size];
-                if path.contains(&atom) {
-                    break 'walk;
-                }
-                path.push(atom);
-            }
+        if !add_ring_periphery(&mut path, atoms, [start, end], size, inverse) {
+            break 'walk;
         }
         previous_bond = bond;
         current = following;
     }
     Ok(path)
+}
+/// Moves from `corner` until the ring has an atom that is not a fusion atom.
+fn upper_right_corner(
+    mol: &Molecule,
+    rings: &[Ring],
+    map: &Map,
+    mut corner: usize,
+) -> Result<usize> {
+    let mut visited = vec![corner];
+    // e.g. cyclopropa[de]anthracene
+    while rings[corner]
+        .atoms
+        .iter()
+        .all(|&a| mol.atom(a).bonds.len() >= 3)
+    {
+        let mut best = (0, 0);
+        let mut next = None;
+        for &(_, ring) in &rings[corner].neighbours {
+            if visited.contains(&ring) {
+                continue;
+            }
+            let (x, y) = position(map, ring)?;
+            if x > best.0 || (x == best.0 && y > best.1) {
+                best = (x, y);
+                next = Some(ring);
+            }
+        }
+        corner = next.ok_or_else(|| unnumbered("no ring without fusion atoms"))?;
+        visited.push(corner);
+    }
+    Ok(corner)
+}
+/// Adds the atoms of one ring between its two fusion bonds; false once an
+/// atom comes round again.
+fn add_ring_periphery(
+    path: &mut Vec<AtomId>,
+    atoms: &[AtomId],
+    [start, end]: [usize; 2],
+    size: usize,
+    inverse: bool,
+) -> bool {
+    if !inverse {
+        if (end + size - start) % size != 1 {
+            let first = (start + 1) % size;
+            let mut last = (end + size - 1) % size;
+            if first > last {
+                last += size;
+            }
+            for j in first..=last {
+                let atom = atoms[j % size];
+                if path.contains(&atom) {
+                    return false;
+                }
+                path.push(atom);
+            }
+        }
+    } else if (start + size - end) % size != 1 {
+        let mut first = (start + size - 2) % size;
+        let last = end % size;
+        if first < last {
+            first += size;
+        }
+        for j in (last..=first).rev() {
+            let atom = atoms[j % size];
+            if path.contains(&atom) {
+                return false;
+            }
+            path.push(atom);
+        }
+    }
+    true
 }
 
 // ------------------------------------------------- choosing a numbering
