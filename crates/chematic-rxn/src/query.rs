@@ -946,15 +946,43 @@ pub fn query_reaction(
 ) -> Result<ReactionSmartsMatch, ReactionQueryError> {
     let pattern = parse_reaction_smarts(smarts)?;
     // Convert ReactionSmartsPattern to ReactionQuery for matching
-    let query = ReactionQuery {
+    let query = query_from_pattern(pattern);
+    Ok(get_reaction_smarts_matches(rxn, &query))
+}
+
+fn query_from_pattern(pattern: ReactionSmartsPattern) -> ReactionQuery {
+    ReactionQuery {
         reactant_patterns: pattern.reactant_patterns,
         reactant_components: pattern.reactant_components,
         agent_patterns: pattern.agent_patterns,
         agent_components: pattern.agent_components,
         product_patterns: pattern.product_patterns,
         product_components: pattern.product_components,
+    }
+}
+
+/// Match every reaction against `query` and tally the complete matches.
+fn batch_results(reactions: &[Reaction], query: &ReactionQuery) -> BatchQueryResults {
+    let mut matches = Vec::with_capacity(reactions.len());
+    let mut matching_count = 0;
+    for (idx, rxn) in reactions.iter().enumerate() {
+        let is_match = get_reaction_smarts_matches(rxn, query).is_complete_match;
+        if is_match {
+            matching_count += 1;
+        }
+        matches.push((idx, is_match));
+    }
+    let match_percentage = if reactions.is_empty() {
+        0.0
+    } else {
+        (matching_count as f64 / reactions.len() as f64) * 100.0
     };
-    Ok(get_reaction_smarts_matches(rxn, &query))
+    BatchQueryResults {
+        total_reactions: reactions.len(),
+        matching_reactions: matching_count,
+        match_percentage,
+        matches,
+    }
 }
 
 /// Batch query reactions against a single SMARTS pattern
@@ -979,39 +1007,9 @@ pub fn batch_query_reactions_with_limits(
         });
     }
     let pattern = parse_reaction_smarts(smarts)?;
-    let query = ReactionQuery {
-        reactant_patterns: pattern.reactant_patterns,
-        reactant_components: pattern.reactant_components,
-        agent_patterns: pattern.agent_patterns,
-        agent_components: pattern.agent_components,
-        product_patterns: pattern.product_patterns,
-        product_components: pattern.product_components,
-    };
+    let query = query_from_pattern(pattern);
 
-    let mut matches = Vec::new();
-    let mut matching_count = 0;
-
-    for (idx, rxn) in reactions.iter().enumerate() {
-        let result = get_reaction_smarts_matches(rxn, &query);
-        let is_match = result.is_complete_match;
-        if is_match {
-            matching_count += 1;
-        }
-        matches.push((idx, is_match));
-    }
-
-    let match_percentage = if reactions.is_empty() {
-        0.0
-    } else {
-        (matching_count as f64 / reactions.len() as f64) * 100.0
-    };
-
-    Ok(BatchQueryResults {
-        total_reactions: reactions.len(),
-        matching_reactions: matching_count,
-        match_percentage,
-        matches,
-    })
+    Ok(batch_results(reactions, &query))
 }
 
 /// Batch query reactions against a pattern library
@@ -1022,42 +1020,8 @@ pub fn batch_query_with_library(
     let mut results = std::collections::HashMap::new();
 
     for (pattern_name, pattern) in &library.patterns {
-        let query = ReactionQuery {
-            reactant_patterns: pattern.reactant_patterns.clone(),
-            reactant_components: pattern.reactant_components.clone(),
-            agent_patterns: pattern.agent_patterns.clone(),
-            agent_components: pattern.agent_components.clone(),
-            product_patterns: pattern.product_patterns.clone(),
-            product_components: pattern.product_components.clone(),
-        };
-
-        let mut matches = Vec::new();
-        let mut matching_count = 0;
-
-        for (idx, rxn) in reactions.iter().enumerate() {
-            let result = get_reaction_smarts_matches(rxn, &query);
-            let is_match = result.is_complete_match;
-            if is_match {
-                matching_count += 1;
-            }
-            matches.push((idx, is_match));
-        }
-
-        let match_percentage = if reactions.is_empty() {
-            0.0
-        } else {
-            (matching_count as f64 / reactions.len() as f64) * 100.0
-        };
-
-        results.insert(
-            pattern_name.clone(),
-            BatchQueryResults {
-                total_reactions: reactions.len(),
-                matching_reactions: matching_count,
-                match_percentage,
-                matches,
-            },
-        );
+        let query = query_from_pattern(pattern.clone());
+        results.insert(pattern_name.clone(), batch_results(reactions, &query));
     }
 
     results
@@ -1086,37 +1050,8 @@ pub fn batch_query_with_library_with_limits(
 
     let mut results = std::collections::HashMap::with_capacity(library.patterns.len());
     for (pattern_name, pattern) in &library.patterns {
-        let query = ReactionQuery {
-            reactant_patterns: pattern.reactant_patterns.clone(),
-            reactant_components: pattern.reactant_components.clone(),
-            agent_patterns: pattern.agent_patterns.clone(),
-            agent_components: pattern.agent_components.clone(),
-            product_patterns: pattern.product_patterns.clone(),
-            product_components: pattern.product_components.clone(),
-        };
-        let mut matches = Vec::with_capacity(reactions.len());
-        let mut matching_count = 0;
-        for (idx, rxn) in reactions.iter().enumerate() {
-            let is_match = get_reaction_smarts_matches(rxn, &query).is_complete_match;
-            if is_match {
-                matching_count += 1;
-            }
-            matches.push((idx, is_match));
-        }
-        let match_percentage = if reactions.is_empty() {
-            0.0
-        } else {
-            (matching_count as f64 / reactions.len() as f64) * 100.0
-        };
-        results.insert(
-            pattern_name.clone(),
-            BatchQueryResults {
-                total_reactions: reactions.len(),
-                matching_reactions: matching_count,
-                match_percentage,
-                matches,
-            },
-        );
+        let query = query_from_pattern(pattern.clone());
+        results.insert(pattern_name.clone(), batch_results(reactions, &query));
     }
     Ok(results)
 }

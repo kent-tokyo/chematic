@@ -29,6 +29,18 @@ fn parse_item(item: &Result<SdfRawRecord, MolParseError>) -> ParsedItem {
     }
 }
 
+/// A dedicated pool for an explicit `n_threads` above 1; `None` otherwise.
+fn thread_pool(n_threads: Option<usize>) -> PyResult<Option<rayon::ThreadPool>> {
+    match n_threads {
+        None | Some(0 | 1) => Ok(None),
+        Some(threads) => rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .map(Some)
+            .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string())),
+    }
+}
+
 /// Read and parse a whole SDF file on several threads.
 ///
 /// Returns ``(index, record, error)`` tuples exactly as
@@ -63,16 +75,7 @@ pub fn read_sdf(
         ],
     )?;
     let serial = matches!(n_threads, Some(0 | 1));
-    let pool = if serial || n_threads.is_none() {
-        None
-    } else {
-        Some(
-            rayon::ThreadPoolBuilder::new()
-                .num_threads(n_threads.unwrap_or(1))
-                .build()
-                .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string()))?,
-        )
-    };
+    let pool = thread_pool(n_threads)?;
     let mut out = Vec::new();
     loop {
         let parsed: Vec<ParsedItem> = py.detach(|| {
@@ -234,16 +237,7 @@ pub fn iter_sdf(
         ],
     )?;
     let serial = matches!(n_threads, Some(0 | 1));
-    let pool = if serial || n_threads.is_none() {
-        None
-    } else {
-        Some(
-            rayon::ThreadPoolBuilder::new()
-                .num_threads(n_threads.unwrap_or(1))
-                .build()
-                .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string()))?,
-        )
-    };
+    let pool = thread_pool(n_threads)?;
     Ok(ParallelSdfBatchIter {
         reader: Some(reader),
         batch_size,

@@ -275,37 +275,10 @@ fn gf2_reduce(cycle: &[BondIdx], basis: &FxHashMap<BondIdx, Vec<BondIdx>>) -> Ve
         match basis.get(&pivot) {
             None => return current, // independent
             // XOR: symmetric difference of the two sorted sets.
-            Some(basis_row) => current = sym_diff(&current, basis_row),
+            Some(basis_row) => current = crate::aromaticity::bond_sym_diff(&current, basis_row),
         }
     }
     current
-}
-
-/// Symmetric difference of two sorted slices (GF(2) addition / XOR for sets).
-fn sym_diff(a: &[BondIdx], b: &[BondIdx]) -> Vec<BondIdx> {
-    let mut result = Vec::new();
-    let mut i = 0;
-    let mut j = 0;
-    while i < a.len() && j < b.len() {
-        match a[i].cmp(&b[j]) {
-            std::cmp::Ordering::Less => {
-                result.push(a[i]);
-                i += 1;
-            }
-            std::cmp::Ordering::Greater => {
-                result.push(b[j]);
-                j += 1;
-            }
-            std::cmp::Ordering::Equal => {
-                // Both contain this element — XOR removes it.
-                i += 1;
-                j += 1;
-            }
-        }
-    }
-    result.extend_from_slice(&a[i..]);
-    result.extend_from_slice(&b[j..]);
-    result
 }
 
 // ---------------------------------------------------------------------------

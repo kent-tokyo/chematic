@@ -706,7 +706,7 @@ fn ideal_bond_len(sym1: &str, sym2: &str, order: BondOrder) -> f64 {
 
 /// Atom hybridization inferred from bond orders and aromaticity.
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Hybridization {
+pub(crate) enum Hybridization {
     SP,  // linear (triple bond present)
     SP2, // trigonal planar (double bond or aromatic)
     SP3, // tetrahedral
@@ -735,7 +735,7 @@ fn atom_hybridization(mol: &Molecule, idx: AtomIdx) -> Hybridization {
 }
 
 /// Ideal bond angle (radians) for a center atom given its hybridization.
-fn ideal_angle_rad(sym: &str, hyb: Hybridization) -> f64 {
+pub(crate) fn ideal_angle_rad(sym: &str, hyb: Hybridization) -> f64 {
     match hyb {
         Hybridization::SP => 180.0_f64.to_radians(),
         Hybridization::SP2 => 120.0_f64.to_radians(),

@@ -144,22 +144,8 @@ fn visit_embeddings(
         return false;
     }
     let ctx = EvalCtx {
-        mol,
-        rings_given: None,
-        rings_lazy: std::cell::OnceCell::new(),
-        ring_atoms_lazy: std::cell::OnceCell::new(),
-        hybridization_lazy: std::cell::OnceCell::new(),
-        ez_facts_lazy: std::sync::OnceLock::new(),
-        config,
         visit_budget: std::cell::Cell::new(config.max_visit_budget.unwrap_or(u64::MAX)),
-        budget_exhausted: std::cell::Cell::new(false),
-        min_ring_size_by_atom: std::cell::RefCell::new(None),
-        ring_counts: std::cell::OnceCell::new(),
-        cycle_atoms: std::cell::OnceCell::new(),
-        prune_warmup: std::cell::Cell::new(0),
-        plans: std::cell::RefCell::new(FxHashMap::default()),
-        scratch: std::cell::RefCell::new(Vec::new()),
-        props: std::cell::OnceCell::new(),
+        ..super::set::new_ctx(mol, config)
     };
     let mut st = match plan {
         Some(plan) => MapState::with_plan(query, mol.atom_count(), plan, &ctx),

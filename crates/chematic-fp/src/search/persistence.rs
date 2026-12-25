@@ -261,28 +261,7 @@ pub fn certify_legacy_snapshot_against<R: Read>(
             ));
         }
     }
-    let mut checksum = [0u8; 32];
-    input.read_exact(&mut checksum)?;
-    if checksum.as_slice() != hash.finalize().as_slice() {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "fingerprint snapshot checksum mismatch",
-        ));
-    }
-    let mut extra = [0u8; 1];
-    loop {
-        match input.read(&mut extra) {
-            Ok(0) => break,
-            Ok(_) => {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "trailing fingerprint snapshot data",
-                ));
-            }
-            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-            Err(e) => return Err(e),
-        }
-    }
+    let checksum = verify_snapshot_end(&mut input, hash)?;
     Ok(LegacySnapshotReceipt {
         format: 1,
         algorithm_epoch: ALGORITHM_EPOCH_1_3_9,
@@ -596,7 +575,8 @@ fn read_snapshot_fingerprint_with_encoding<R: Read>(
     Ok((fp, encoding))
 }
 
-pub(crate) fn verify_snapshot_end<R: Read>(input: &mut R, hash: Sha256) -> io::Result<()> {
+/// Check the trailing checksum, require end of input, and return the checksum.
+pub(crate) fn verify_snapshot_end<R: Read>(input: &mut R, hash: Sha256) -> io::Result<[u8; 32]> {
     let mut checksum = [0u8; 32];
     input.read_exact(&mut checksum)?;
     if checksum.as_slice() != hash.finalize().as_slice() {
@@ -619,7 +599,7 @@ pub(crate) fn verify_snapshot_end<R: Read>(input: &mut R, hash: Sha256) -> io::R
             Err(error) => return Err(error),
         }
     }
-    Ok(())
+    Ok(checksum)
 }
 
 impl PopulationSortedFingerprintIndex {

@@ -4,6 +4,7 @@
 //! with optional Berendsen thermostat control. Compatible with WASM.
 
 use crate::fmath::DetMath;
+use crate::minimize::{Hybridization, ideal_angle_rad};
 use std::f64;
 
 use chematic_chem::gasteiger_charges;
@@ -431,13 +432,6 @@ fn ideal_bond_len(sym1: &str, sym2: &str, order: chematic_core::BondOrder) -> f6
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum Hybridization {
-    SP,
-    SP2,
-    SP3,
-}
-
 fn atom_hybridization(mol: &Molecule, idx: chematic_core::AtomIdx) -> Hybridization {
     use chematic_core::BondOrder;
     if mol.atom(idx).aromatic {
@@ -458,20 +452,6 @@ fn atom_hybridization(mol: &Molecule, idx: chematic_core::AtomIdx) -> Hybridizat
         Hybridization::SP2
     } else {
         Hybridization::SP3
-    }
-}
-
-fn ideal_angle_rad(sym: &str, hyb: Hybridization) -> f64 {
-    match hyb {
-        Hybridization::SP => 180.0_f64.to_radians(),
-        Hybridization::SP2 => 120.0_f64.to_radians(),
-        Hybridization::SP3 => match sym {
-            "O" | "Se" => 104.5_f64.to_radians(),
-            "N" => 107.0_f64.to_radians(),
-            "S" => 99.0_f64.to_radians(),
-            "P" => 93.0_f64.to_radians(),
-            _ => 109.47_f64.to_radians(),
-        },
     }
 }
 
