@@ -35,7 +35,7 @@ fn merge_peaks(mut peaks: Vec<(f64, f64)>, resolution: f64) -> Vec<(f64, f64)> {
     if peaks.is_empty() {
         return peaks;
     }
-    peaks.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    crate::isotope_sort::sort_by_mass(&mut peaks);
 
     if resolution <= 0.0 {
         return peaks;

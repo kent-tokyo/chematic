@@ -4,6 +4,7 @@
 //! [`kekulize_ranked`] takes the atom ranks of a `canonical=true` call.
 
 use std::collections::{HashMap, VecDeque};
+use std::sync::Arc;
 
 use super::RdkitSmilesError;
 use super::mol::{BondType, Mol};
@@ -29,10 +30,11 @@ pub(crate) fn pick_fused_rings(
 
 /// `RingUtils::makeRingNeighborMap(brings, neighMap, maxSize, maxOverlapSize)`.
 pub(crate) fn make_ring_neighbor_map(
-    brings: &[Vec<usize>],
+    brings: &[impl AsRef<[usize]>],
     max_size: usize,
     max_overlap: usize,
 ) -> Vec<Vec<usize>> {
+    let brings: Vec<&[usize]> = brings.iter().map(AsRef::as_ref).collect();
     let n = brings.len();
     let mut neigh = vec![Vec::new(); n];
     for i in 0..n {
@@ -116,22 +118,13 @@ fn kekulize_impl(
         return Ok(());
     }
     if !mol.bonds.is_empty() {
-        let allrings: Vec<Vec<usize>> = mol.ring_info().atom_rings.clone();
-        let arings: Vec<Vec<usize>> = allrings
-            .into_iter()
-            .filter(|ring| ring.iter().any(|&a| !dummy[a]))
-            .collect();
-        let brings: Vec<Vec<usize>> = arings
+        let rings = Arc::clone(mol.rings.as_ref().expect("ring info is computed"));
+        let (arings, brings): (Vec<&Vec<usize>>, Vec<&Vec<usize>>) = rings
+            .atom_rings
             .iter()
-            .map(|ring| {
-                (0..ring.len())
-                    .map(|k| {
-                        mol.bond_between(ring[k], ring[(k + 1) % ring.len()])
-                            .expect("ring atoms are bonded")
-                    })
-                    .collect()
-            })
-            .collect();
+            .zip(&rings.bond_rings)
+            .filter(|(ring, _)| ring.iter().any(|&a| !dummy[a]))
+            .unzip();
         let neigh = make_ring_neighbor_map(&brings, 0, 0);
         let cnrs = arings.len();
         let mut fus_done = vec![false; cnrs];
@@ -139,7 +132,7 @@ fn kekulize_impl(
         while curr < cnrs {
             let mut fused = Vec::new();
             pick_fused_rings(curr, &neigh, &mut fused, &mut fus_done);
-            let frings: Vec<&Vec<usize>> = fused.iter().map(|&r| &arings[r]).collect();
+            let frings: Vec<&Vec<usize>> = fused.iter().map(|&r| arings[r]).collect();
             kekulize_fused(mol, &frings, ranks, wedges.as_deref_mut())?;
             match (0..cnrs).find(|&r| !fus_done[r]) {
                 Some(r) => curr = r,
@@ -194,7 +187,7 @@ fn kekulize_fused(
     ranks: Option<&[u32]>,
     mut wedges: Option<&mut [Option<usize>]>,
 ) -> Result<(), RdkitSmilesError> {
-    let mut all_atms: Vec<usize> = Vec::new();
+    let mut all_atms: Vec<usize> = Vec::with_capacity(mol.atoms.len());
     for ring in arings {
         for &a in ring.iter() {
             if !all_atms.contains(&a) {
@@ -205,7 +198,7 @@ fn kekulize_fused(
     let n = mol.atoms.len();
     let mut d_bnd_cands = vec![false; n];
     let mut questions = Vec::new();
-    let mut done = Vec::new();
+    let mut done = Vec::with_capacity(all_atms.len());
     mark_dbond_cands(mol, &all_atms, &mut d_bnd_cands, &mut questions, &mut done);
     let d_bnd_adds = vec![false; mol.bonds.len()];
     let mut kekulized = kekulize_worker(
@@ -257,7 +250,7 @@ fn mark_dbond_cands(
             }
         }
     }
-    let mut make_single: Vec<usize> = Vec::new();
+    let mut make_single: Vec<usize> = Vec::with_capacity(3 * all_atms.len());
     let mut in_all = vec![false; mol.atoms.len()];
     for &a in all_atms {
         in_all[a] = true;
@@ -428,7 +421,7 @@ fn kekulize_worker(
 ) -> bool {
     let n = mol.atoms.len();
     let mut done = Done::new(done, n);
-    let mut astack: VecDeque<usize> = VecDeque::new();
+    let mut astack: VecDeque<usize> = VecDeque::with_capacity(all_atms.len());
     let mut options: HashMap<usize, VecDeque<usize>> = HashMap::new();
     let mut last_opt: Option<usize> = None;
     let mut local_added = vec![false; mol.bonds.len()];

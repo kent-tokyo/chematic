@@ -7,6 +7,8 @@ use super::RdkitSmilesError;
 use super::periodic;
 use chematic_core::NonTetrahedralClass;
 use chematic_core::nontetrahedral;
+use smallvec::SmallVec;
+use std::sync::Arc;
 
 /// `Atom::ChiralType` (the tags this pipeline carries).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -381,13 +383,18 @@ pub(crate) struct StereoGroup {
     pub atoms: Vec<usize>,
 }
 
+/// The bond indices of one atom, stored inline up to four bonds: copying a
+/// molecule then does not allocate once per atom.
+pub(crate) type AtomBonds = SmallVec<[usize; 4]>;
+
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Mol {
     pub atoms: Vec<Atom>,
     pub bonds: Vec<Bond>,
     /// Per atom: its bond indices in bond-index order.
-    pub atom_bonds: Vec<Vec<usize>>,
-    pub rings: Option<RingInfo>,
+    pub atom_bonds: Vec<AtomBonds>,
+    /// Shared between copies of a molecule: editing replaces it as a whole.
+    pub rings: Option<Arc<RingInfo>>,
     /// `getStereoGroups()`.
     pub stereo_groups: Vec<StereoGroup>,
     /// Bonds tagged `STEREOATROPCW` (`true`) or `STEREOATROPCCW`.
@@ -471,7 +478,7 @@ fn aliphatic_implicit_valence(
 impl Mol {
     pub(crate) fn add_atom(&mut self, atom: Atom) -> usize {
         self.atoms.push(atom);
-        self.atom_bonds.push(Vec::new());
+        self.atom_bonds.push(AtomBonds::new());
         self.atoms.len() - 1
     }
 
@@ -758,7 +765,7 @@ impl Mol {
     /// `RWMol::removeAtom`: drops the atom and its bonds and renumbers the
     /// rest, keeping their order. Ring information is reset.
     pub(crate) fn remove_atom(&mut self, idx: usize) {
-        let removed: Vec<usize> = self.atom_bonds[idx].clone();
+        let removed = self.atom_bonds[idx].clone();
         let mut new_bond_idx = vec![usize::MAX; self.bonds.len()];
         let (mut old, mut kept) = (0, 0);
         self.bonds.retain(|_| {
@@ -782,7 +789,7 @@ impl Mol {
         self.atom_bonds.remove(idx);
         self.remap_stereo_groups(|x| (x != idx).then(|| fix_atom(x)));
         for list in &mut self.atom_bonds {
-            list.retain(|&b| new_bond_idx[b] != usize::MAX);
+            list.retain(|b| new_bond_idx[*b] != usize::MAX);
             for b in list.iter_mut() {
                 *b = new_bond_idx[*b];
             }
@@ -821,7 +828,7 @@ impl Mol {
     pub(crate) fn remove_bond(&mut self, b: usize) {
         self.bonds.remove(b);
         for list in &mut self.atom_bonds {
-            list.retain(|&x| x != b);
+            list.retain(|x| *x != b);
             for x in list.iter_mut() {
                 if *x > b {
                     *x -= 1;
@@ -876,7 +883,7 @@ impl Mol {
             !gone[i - 1]
         });
         for list in &mut self.atom_bonds {
-            list.retain(|&b| new_bond_idx[b] != usize::MAX);
+            list.retain(|b| new_bond_idx[*b] != usize::MAX);
             for b in list.iter_mut() {
                 *b = new_bond_idx[*b];
             }
@@ -930,12 +937,12 @@ impl Mol {
                     .collect()
             })
             .collect();
-        self.rings = Some(RingInfo {
+        self.rings = Some(Arc::new(RingInfo {
             atom_member_lists: Members::build(self.atoms.len(), atom_rings.iter()),
             bond_member_lists: Members::build(self.bonds.len(), bond_rings.iter()),
             atom_rings,
             bond_rings,
-        });
+        }));
     }
 }
 

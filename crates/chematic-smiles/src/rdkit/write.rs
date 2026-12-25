@@ -240,8 +240,8 @@ fn fragment_smiles_construct_with(
     let mut res = String::with_capacity(2 * canon.stack.len());
     let mut ring_closure_map: BTreeMap<u32, u32> = BTreeMap::new();
     let mut to_erase: Vec<u32> = Vec::new();
-    let mut atom_order = Vec::new();
-    let mut bond_order = Vec::new();
+    let mut atom_order = Vec::with_capacity(mol.atoms.len());
+    let mut bond_order = Vec::with_capacity(mol.bonds.len());
     for e in &canon.stack {
         match *e {
             StackElem::Atom(a) => {
@@ -301,7 +301,8 @@ pub(crate) fn mol_frags(mol: &Mol) -> Vec<Vec<usize>> {
         }
         let id = frags.len();
         frag_of[start] = id;
-        let mut members = vec![start];
+        let mut members = Vec::with_capacity(n);
+        members.push(start);
         let mut i = 0;
         while i < members.len() {
             let a = members[i];
