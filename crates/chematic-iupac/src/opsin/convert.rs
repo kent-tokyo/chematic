@@ -213,6 +213,35 @@ fn tetrahedron(
     Some((order, chirality))
 }
 
+/// Union-find over bond directions, each known relative to its root.
+#[derive(Default)]
+struct Directions {
+    parent: HashMap<super::chem::BondId, (super::chem::BondId, bool)>,
+}
+
+impl Directions {
+    /// The root of `bond` and whether `bond` points the other way.
+    fn find(&mut self, bond: super::chem::BondId) -> (super::chem::BondId, bool) {
+        let (mut at, mut flip) = (bond, false);
+        while let Some(&(up, f)) = self.parent.get(&at) {
+            flip ^= f;
+            at = up;
+        }
+        if at != bond {
+            self.parent.insert(bond, (at, flip));
+        }
+        (at, flip)
+    }
+
+    /// Require `a` and `b` to differ by `flip`; a contradiction is dropped.
+    fn relate(&mut self, a: super::chem::BondId, b: super::chem::BondId, flip: bool) {
+        let ((ra, fa), (rb, fb)) = (self.find(a), self.find(b));
+        if ra != rb {
+            self.parent.insert(ra, (rb, fa ^ fb ^ flip));
+        }
+    }
+}
+
 /// `/` and `\\` on the single bonds beside each configured double bond.
 fn double_bonds(
     state: &BuildState,
@@ -222,8 +251,11 @@ fn double_bonds(
     builder: &mut MoleculeBuilder,
 ) {
     let source = &state.mol;
-    // Whether the bond reads `/` from the atom it is keyed under first.
-    let mut marks: HashMap<super::chem::BondId, (AtomId, bool)> = HashMap::new();
+    // Directions are those from each bond's `from` atom.
+    let mut directions = Directions::default();
+    let mut carriers: Vec<super::chem::BondId> = Vec::new();
+    // The carriers beside each double bond atom.
+    let mut beside: Vec<(AtomId, super::chem::BondId)> = Vec::new();
     for &b in &source.frag(frag).bonds {
         let bond = source.bond(b);
         let Some(stereo) = bond.stereo else {
@@ -235,8 +267,8 @@ fn double_bonds(
             _ => continue,
         };
         let [x, a1, a2, y] = stereo.refs;
-        // The carrier at one end: the bond, its far atom, whether it differs
-        // from the reference atom's side, and any direction already set.
+        // The carrier at one end, and how its direction from `from` relates
+        // to the direction towards the reference atom's side.
         let carrier = |end: AtomId, other: AtomId, reference: AtomId| {
             let singles: Vec<_> = source
                 .atom(end)
@@ -248,7 +280,7 @@ fn double_bonds(
             let chosen = singles
                 .iter()
                 .copied()
-                .find(|c| marks.contains_key(c))
+                .find(|c| carriers.contains(c))
                 .or_else(|| {
                     singles
                         .iter()
@@ -257,28 +289,31 @@ fn double_bonds(
                 })
                 .or_else(|| singles.first().copied())?;
             let opposite = source.bond(chosen).other(end) != reference;
-            let known = marks
-                .get(&chosen)
-                .map(|&(from, up)| (up == (from == end)) != opposite);
-            Some((chosen, opposite, known))
+            Some((chosen, opposite ^ (source.bond(chosen).from != end)))
         };
         let (Some(one), Some(two)) = (carrier(a1, a2, x), carrier(a2, a1, y)) else {
             continue;
         };
-        // `up` values are those from each double bond atom to its reference.
-        let (up_one, up_two) = match (one.2, two.2) {
-            (Some(u), Some(v)) => (u, v),
-            (Some(u), None) => (u, u != trans),
-            (None, Some(v)) => (v != trans, v),
-            (None, None) => (false, trans),
-        };
-        for (end, (chosen, opposite, known), up) in [(a1, one, up_one), (a2, two, up_two)] {
-            if known.is_none() {
-                marks.insert(chosen, (end, up != opposite));
+        directions.relate(one.0, two.0, trans ^ one.1 ^ two.1);
+        for (end, (chosen, _)) in [(a1, one), (a2, two)] {
+            if !carriers.contains(&chosen) {
+                carriers.push(chosen);
+            }
+            beside.push((end, chosen));
+        }
+    }
+    // Two carriers on one atom point to opposite sides of the double bond.
+    for &(end, one) in &beside {
+        for &two in &source.atom(end).bonds {
+            if two != one && carriers.contains(&two) && source.bond(two).order == 1 {
+                let flip = (source.bond(one).from != end) ^ (source.bond(two).from != end);
+                directions.relate(one, two, !flip);
             }
         }
     }
-    for (b, (from, up)) in marks {
+    for b in carriers {
+        let (_, up) = directions.find(b);
+        let from = source.bond(b).from;
         let (Some(&bond), Some(&anchor)) = (bonds.get(&b), index.get(&from)) else {
             continue;
         };

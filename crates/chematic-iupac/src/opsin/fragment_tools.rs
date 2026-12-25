@@ -59,11 +59,15 @@ fn amino_acid_style_locant(locant: &str) -> Option<(&str, &str, &str)> {
     if !b.first()?.is_ascii_uppercase() {
         return None;
     }
-    let element_end = if b.get(1).is_some_and(u8::is_ascii_lowercase) {
-        2
-    } else {
-        1
-    };
+    // `Nalpha` is nitrogen at alpha, not sodium.
+    let two = b.get(1).is_some_and(u8::is_ascii_lowercase);
+    two.then(|| split_amino_acid_locant(locant, 2))
+        .flatten()
+        .or_else(|| split_amino_acid_locant(locant, 1))
+}
+
+fn split_amino_acid_locant(locant: &str, element_end: usize) -> Option<(&str, &str, &str)> {
+    let b = locant.as_bytes();
     let primes_end = element_end + b[element_end..].iter().take_while(|&&c| c == b'\'').count();
     let rest = &locant[primes_end..];
     let base = rest.trim_end_matches('\'');
@@ -71,15 +75,13 @@ fn amino_acid_style_locant(locant: &str) -> Option<(&str, &str, &str)> {
         base,
         "alpha" | "beta" | "gamma" | "delta" | "epsilon" | "zeta" | "eta" | "omega"
     );
-    if greek || (is_numeric_locant(base) && !base.contains('\'')) {
-        Some((
+    (greek || (is_numeric_locant(base) && !base.contains('\''))).then(|| {
+        (
             &locant[..element_end],
             &locant[element_end..primes_end],
             rest,
-        ))
-    } else {
-        None
-    }
+        )
+    })
 }
 
 impl Molecule {
