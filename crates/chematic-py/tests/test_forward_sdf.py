@@ -272,3 +272,32 @@ def test_resource_limit_is_not_lenient_parse_failure(api):
     assert caught.value.category == "resource_limit"
     assert caught.value.code == "sdf_resource_limit"
     assert list(supplier) == []
+
+
+def test_supplier_reads_stereo_like_iter_sdf(tmp_path):
+    # F/C=C/[C@H](Cl)Br drawn with 3D coordinates and no wedge or parity marks.
+    block = """stereo
+     RDKit          3D
+
+  6  5  0  0  0  0  0  0  0  0999 V2000
+   -2.3469   -0.2040   -0.0862 F   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.0564    0.2108   -0.0233 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.0565   -0.6593   -0.1545 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.3773   -0.2862   -0.0998 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.6129    1.3929   -0.6054 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+    2.0646   -0.5126    1.6968 Br  0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0
+  2  3  2  0
+  3  4  1  0
+  4  5  1  0
+  4  6  1  0
+M  END
+$$$$
+"""
+    path = tmp_path / "stereo3d.sdf"
+    path.write_text(block)
+    expected = next(chematic.iter_sdf(path)).smiles
+    assert "@" in expected and "/" in expected
+    assert next(chematic.SDMolSupplier(path)).smiles == expected
+    graph_only = next(chematic.SDMolSupplier(path, perceiveStereo=False)).smiles
+    assert "@" not in graph_only and "/" not in graph_only

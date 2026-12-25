@@ -65,6 +65,7 @@ mod rdkit_torsion_config;
 pub mod reaction_fp;
 pub mod search;
 pub mod search_batch;
+mod simd;
 #[cfg(feature = "snapshot")]
 pub mod snapshot_scan;
 pub mod sparse_matrix;

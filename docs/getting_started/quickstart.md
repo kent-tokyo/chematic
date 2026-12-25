@@ -65,6 +65,25 @@ print(aspirin.admet()["gi_absorbed"])                # True
 These are rule-based screening results. They cannot establish measured
 acidity, absorption or safety.
 
+## Deduplicate compounds
+
+`Mol.smiles` keeps the aromatic or Kekulé form that was read, so the same
+compound written in two ways gives two strings. Compare a structure key instead:
+
+```python
+benzene = chematic.from_smiles("c1ccccc1")
+kekule = chematic.from_smiles("C1=CC=CC=C1")
+
+assert benzene.smiles != kekule.smiles
+assert benzene.standard_inchikey == kekule.standard_inchikey
+assert benzene.rdkit_smiles == kekule.rdkit_smiles
+```
+
+`standard_inchikey` follows standard InChI, which treats mobile hydrogens as
+equivalent, so many tautomers share a key. `rdkit_smiles` keeps tautomers apart
+and raises `ValueError` for molecules RDKit's sanitization rejects.
+`mol_hash` and `are_identical` compare `Mol.smiles`.
+
 ## Calculate descriptors for a batch
 
 Install pandas with `python -m pip install pandas` for this example.

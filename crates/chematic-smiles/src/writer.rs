@@ -41,13 +41,12 @@ fn flipped(chirality: Chirality) -> Chirality {
 pub(crate) fn remap_sulfoxide_ring_parity(
     mol: &Molecule,
     idx: AtomIdx,
-    written_first: bool,
     output_ring_closures: usize,
     chirality: Chirality,
 ) -> Chirality {
-    // The writer puts the lone pair first for a centre written first, second
-    // otherwise; the parser puts it first with one ring closure.
-    if written_first == (output_ring_closures == 1)
+    // The writers order the lone pair with the parity of the second ligand;
+    // the parser puts it first with one ring closure.
+    if output_ring_closures != 1
         || !crate::parser::stereo::is_charged_sulfoxide(mol, idx)
         || !mol
             .stereo_neighbor_order(idx)
@@ -853,10 +852,12 @@ impl<'a> SmilesWriter<'a> {
                 .copied(),
         );
         // Three-coordinate sulfoxides use the H sentinel for the stereogenic
-        // lone pair, even though the atom has no implicit hydrogen.
-        if original.contains(&STEREO_H_SENTINEL)
-            || chematic_core::implicit_hcount(self.mol, idx) > 0
-        {
+        // lone pair, even though the atom has no implicit hydrogen. A lone pair
+        // of a centre written first goes last (see the canonical writer).
+        let no_h = chematic_core::implicit_hcount(self.mol, idx) == 0;
+        let has_h = !no_h || original.contains(&STEREO_H_SENTINEL);
+        let lone_pair_last = no_h && from_atom.is_none();
+        if has_h && !lone_pair_last {
             written.push(STEREO_H_SENTINEL);
         }
         if let Some(rings) = self.atom_ring_nums.get(&idx) {
@@ -877,6 +878,9 @@ impl<'a> SmilesWriter<'a> {
             {
                 written.push(nb.0);
             }
+        }
+        if has_h && lone_pair_last {
+            written.push(STEREO_H_SENTINEL);
         }
         if written.len() != original.len() {
             return if stored.is_tetrahedral() {
@@ -900,13 +904,7 @@ impl<'a> SmilesWriter<'a> {
                 };
                 let ring_count = self.atom_ring_nums.get(&idx).map_or(0, Vec::len);
                 let chirality = remap_lone_pair_ring_parity(self.mol, idx, ring_count, chirality);
-                remap_sulfoxide_ring_parity(
-                    self.mol,
-                    idx,
-                    from_atom.is_none(),
-                    ring_count,
-                    chirality,
-                )
+                remap_sulfoxide_ring_parity(self.mol, idx, ring_count, chirality)
             }
             Chirality::SquarePlanar(_) if has_two_vacant_sites(original) => {
                 remap_nontetrahedral(stored, original, &written)

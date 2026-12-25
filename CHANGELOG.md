@@ -8,8 +8,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Python `SDMolSupplier` no longer drops stereochemistry that an SD file states
+  by wedge bonds or 3D coordinates. It now reads it as `iter_sdf`,
+  `ForwardSDMolSupplier` and RDKit do. `perceiveStereo=False` keeps the earlier
+  graph-only read, which is faster.
+
+### Changed
+
+- Reading 3D SD files with stereo perception is faster: branches of CH2 and CH3
+  groups are no longer compared when looking for stereocenters. Results are
+  unchanged.
+- Extended XYZ parsing does fewer allocations per atom.
+
+### Documentation
+
+- `are_identical` and `mol_hash` compare `Mol.smiles`, which keeps the aromatic
+  or Kekulé form that was read. The `are_identical` example that said otherwise
+  is corrected, and the quickstart now says which keys deduplicate compounds.
+
 ### Added
 
+- `chematic.ase_io` reads and writes extxyz, ASE `.traj` and POSCAR files as
+  numpy arrays with `ase.io`-style `read`/`iread`/`write`; ASE is optional. See
+  [ASE-style reading and writing](docs/reference/ase-io.md).
+- Rust: `ExtxyzArrayReader`, `ExtxyzBlockReader` and `parse_extxyz_arrays` read
+  extxyz by column.
 - `name_to_mol_report` returns a structure with warnings for names that
   `name_to_mol` refuses (a position left open, a stereodescriptor left out, or
   an unstated ratio of components).
@@ -49,8 +74,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Rust has `ElementList`, `QueryLabel` and `Molecule::query_label`; WASM has
   `query_label_json`. MOL output still writes these atoms as `*` (#2462).
 
-### Changed
-
 - Saving and scanning fingerprint indexes on disk is now an optional feature,
   on by default: `snapshot` in `chematic-fp` and `fp-snapshot` in `chematic`.
   With `default-features = false`, `sha2` is no longer a dependency, so it cannot
@@ -58,6 +81,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `default-features = false` and calls these functions has to add the feature.
 - Isotope distributions are about 1.7 times faster and RDKit-compatible tautomer
   canonicalization needs about 10% fewer instructions, with identical results.
+- MAP4 fingerprints are about twice as fast, using AVX2 on x86-64 CPUs that have
+  it (through `fearless_simd`, without `unsafe`). Conformer ensembles and 3D
+  embedding need about 8-11% fewer instructions. Results are bit-identical.
 - Best and in-place RMSD over symmetric atom maps (`rdkit_best_rms`,
   `rdkit_calc_rms`, the all-conformer variants) and O3A correspondence search
   are faster, with bit-identical results.
@@ -99,6 +125,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `canonical_smiles` and `write` no longer mirror a sulfoxide or selenoxide
+  centre that is read from a MOL file (lone pair recorded last) and written as
+  the first atom of the SMILES.
+- `rdkit_mol_block_2d` writes molecules whose unspecified double bond cannot
+  have E/Z (terminal, cumulated or equal ligands) instead of refusing them.
+- MMFF94 gives the hydrogen on a sulfoximine nitrogen type 28, as RDKit does.
+- `rdkit_smiles` orients the two bridgeheads of bicyclo[1.1.1]pentane together,
+  and `rdkit_smarts` keeps ring-stereo links, as RDKit 2026.09.3 does.
+- Ring counts that depend on the ring list (aliphatic, saturated, heterocycle
+  and bridgehead counts, ErG) use the relevant cycles for bridged systems, as
+  RDKit 2026.09.3 does.
 - Molecules read by `from_smiles_rdkit` (`parse_rdkit_smiles`) or
   `rdkit_parsed` keep implicit hydrogens implicit, so an edit that removes a
   neighbour gives the hydrogen back: the Murcko scaffold of `CC=C1CCCCC1` is

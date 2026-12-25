@@ -210,22 +210,26 @@ pub(super) fn apply_inversion_gradient(
     }
 }
 
-pub(super) fn distance_gradients(terms: &[DistC], pos: &[f64], grad: &mut [f64]) {
-    for term in terms {
-        let squared_distance = ff_distance2(pos, term.i, term.j);
-        let (distance, target) = if squared_distance < term.min_len * term.min_len {
-            (squared_distance.sqrt(), term.min_len)
-        } else if squared_distance > term.max_len * term.max_len {
-            (squared_distance.sqrt(), term.max_len)
-        } else {
-            continue;
-        };
-        let prefactor = (distance - target) * term.fc / f64::max(1.0e-8, distance);
-        for k in 0..3 {
-            let value = prefactor * (pos[3 * term.i + k] - pos[3 * term.j + k]);
-            grad[3 * term.i + k] += value;
-            grad[3 * term.j + k] -= value;
-        }
+/// Adds the gradient of one distance term, zero within its range.
+#[inline]
+pub(super) fn distance_gradient(
+    term: &DistC,
+    squared_distance: f64,
+    pos: &[f64],
+    grad: &mut [f64],
+) {
+    let (distance, target) = if squared_distance < term.min_len * term.min_len {
+        (squared_distance.sqrt(), term.min_len)
+    } else if squared_distance > term.max_len * term.max_len {
+        (squared_distance.sqrt(), term.max_len)
+    } else {
+        return;
+    };
+    let prefactor = (distance - target) * term.fc / f64::max(1.0e-8, distance);
+    for k in 0..3 {
+        let value = prefactor * (pos[3 * term.i + k] - pos[3 * term.j + k]);
+        grad[3 * term.i + k] += value;
+        grad[3 * term.j + k] -= value;
     }
 }
 

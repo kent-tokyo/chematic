@@ -92,6 +92,7 @@ nav:
     - Any-to-any Conversion: reference/format-conversion.md
     - Checked Conversion: reference/checked-conversion.md
     - Validating SDF Files: reference/sdf-validate.md
+    - ASE-style Structure I/O: reference/ase-io.md
     - DL-POLY HISTORY: reference/dlpoly-history.md
     - NWChem Geometry: reference/nwchem-geometry.md
     - Tinker XYZ: reference/tinker-xyz.md

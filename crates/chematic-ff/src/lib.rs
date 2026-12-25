@@ -18,6 +18,8 @@ pub mod mmff94_minimizer;
 pub mod mmff94_numeric;
 pub mod mmff94_numeric_type_registry;
 pub mod mmff94_params;
+#[doc(hidden)]
+pub mod pair_table;
 pub mod params;
 pub mod rdkit_bfgs;
 pub mod rdkit_fp;

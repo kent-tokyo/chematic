@@ -11,10 +11,12 @@ mod forward_sdf;
 mod sdf_validate;
 mod smiles_table;
 mod tdt;
+mod xyz_arrays;
 mod xyz_batch;
 use dataset::PySdfDataset;
 use smiles_table::{PySmilesMolSupplier, PySmilesWriter, parse_delimiter};
 use tdt::{PyTdtMolSupplier, PyTdtWriter};
+use xyz_arrays::{_iter_extxyz_arrays, ExtxyzArrayIter};
 use xyz_batch::{XyzBatchIter, iter_extxyz_batched, iter_xyz_batched};
 
 // ---------------------------------------------------------------------------
@@ -620,9 +622,12 @@ impl SdfBatchIter {
 ///             continue          # malformed record (strict_parsing=False only)
 ///         print(mol.smiles, mol.GetProp("Activity"))
 ///
-/// ``sanitize`` and ``remove_hs`` are accepted for API compatibility but are no-ops:
-/// chematic's parser already applies default aromaticity perception and stores
-/// only heavy atoms.
+/// ``sanitize`` and ``remove_hs`` are accepted for API compatibility but are no-ops.
+///
+/// Stereochemistry is read from wedge bonds and 3D coordinates, as RDKit does.
+/// ``perceiveStereo=False`` skips that work and returns the molecular graph and
+/// SD properties only, which is much faster: V2000 wedge and coordinate
+/// stereochemistry is then absent from the molecules.
 #[pyclass(name = "SDMolSupplier")]
 pub struct SdMolSupplier {
     inner: chematic_mol::SdfFileReader<std::io::BufReader<std::fs::File>>,
@@ -633,22 +638,25 @@ pub struct SdMolSupplier {
 impl SdMolSupplier {
     #[new]
     #[allow(non_snake_case)]
-    #[pyo3(signature = (path, sanitize=true, removeHs=true, strictParsing=true))]
+    #[pyo3(signature = (path, sanitize=true, removeHs=true, strictParsing=true, *, perceiveStereo=true))]
     fn new(
         #[pyo3(from_py_with=crate::filesystem::path)] path: std::path::PathBuf,
         sanitize: bool,
         removeHs: bool,
         strictParsing: bool,
+        perceiveStereo: bool,
     ) -> PyResult<Self> {
         let _ = (sanitize, removeHs); // accepted, no-op
         let file = std::fs::File::open(&path).map_err(|e| {
             pyo3::exceptions::PyIOError::new_err(format!("{}: {e}", path.display()))
         })?;
+        let reader = std::io::BufReader::new(file);
         Ok(SdMolSupplier {
-            // SDMolSupplier exposes RDKit-style molecules, not chematic's
-            // optional stereo/3D diagnostics. Use the matching lightweight
-            // reader so diagnostics do not inflate ordinary supplier reads.
-            inner: chematic_mol::SdfFileReader::fast(std::io::BufReader::new(file)),
+            inner: if perceiveStereo {
+                chematic_mol::SdfFileReader::new(reader)
+            } else {
+                chematic_mol::SdfFileReader::fast(reader)
+            },
             strict_parsing: strictParsing,
         })
     }
@@ -934,6 +942,7 @@ fn register_classes(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<SdfCheckedIter>()?;
     m.add_class::<SdfBatchIter>()?;
     m.add_class::<XyzBatchIter>()?;
+    m.add_class::<ExtxyzArrayIter>()?;
     m.add_class::<SdMolSupplier>()?;
     m.add_class::<forward_sdf::ForwardSdMolSupplier>()?;
     m.add_class::<SdWriter>()?;
@@ -953,5 +962,6 @@ fn register_functions(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(iter_sdf_batched, m)?)?;
     m.add_function(wrap_pyfunction!(iter_xyz_batched, m)?)?;
     m.add_function(wrap_pyfunction!(iter_extxyz_batched, m)?)?;
+    m.add_function(wrap_pyfunction!(_iter_extxyz_arrays, m)?)?;
     Ok(())
 }

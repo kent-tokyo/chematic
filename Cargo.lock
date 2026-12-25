@@ -474,6 +474,7 @@ dependencies = [
  "chematic-smarts",
  "chematic-smiles",
  "criterion",
+ "fearless_simd",
  "rayon",
  "rustc-hash",
  "serde",
@@ -1073,6 +1074,12 @@ checksum = "1e6853b52649d4ac5c0bd02320cddc5ba956bdb407c4b75a2c6b75bf51500f8c"
 dependencies = [
  "simd-adler32",
 ]
+
+[[package]]
+name = "fearless_simd"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a847f35d37ef14f89ccd8028d7d98a43a59d3c9bfae690ca7a8a95a5937ff9b5"
 
 [[package]]
 name = "find-msvc-tools"
