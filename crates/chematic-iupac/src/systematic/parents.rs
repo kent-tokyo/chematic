@@ -174,7 +174,9 @@ fn chain_suffix(
                 .map(|(n, _)| n)
                 .filter(|n| !outside.iter().any(|o| o.0 == *n))
                 .collect();
-            acid_derivative(g, class, atom, &parent).into_iter().collect()
+            acid_derivative(g, class, atom, &parent)
+                .into_iter()
+                .collect()
         }
         // An aldehyde carbon keeps a hydrogen; a ketone carbon has two
         // other neighbours.
@@ -415,7 +417,11 @@ fn ring_body(g: &Graph, c: &Candidate, ring: &Ring, style: usize, only: bool) ->
 
 fn chain_body(g: &Graph, c: &Candidate, has_prefixes: bool) -> Option<String> {
     let length = c.parent.atoms.len();
-    let stem = format!("{}{}", alkane_stem(length), g.unsaturation(&c.parent.atoms)?);
+    let stem = format!(
+        "{}{}",
+        alkane_stem(length),
+        g.unsaturation(&c.parent.atoms)?
+    );
     if c.class == Class::None {
         return Some(format!("{stem}e"));
     }
@@ -425,8 +431,8 @@ fn chain_body(g: &Graph, c: &Candidate, has_prefixes: bool) -> Option<String> {
     );
     let locants = !at_ends && length > 1;
     // Ethenol and ethylamine have one position to be at.
-    let locants = locants
-        && !(length == 2 && c.suffixes.len() == 1 && !has_prefixes && stem.ends_with("an"));
+    let locants =
+        locants && !(length == 2 && c.suffixes.len() == 1 && !has_prefixes && stem.ends_with("an"));
     let name = with_suffix(&stem, true, c, locants)?;
     Some(match name.as_str() {
         "ethanoic acid" => "acetic acid".to_string(),
@@ -445,7 +451,9 @@ pub(super) fn proposals(g: &Graph) -> impl Iterator<Item = String> {
             ring: Some(ring),
         })
     });
-    let chain_parents = chains(g).into_iter().map(|atoms| Parent { atoms, ring: None });
+    let chain_parents = chains(g)
+        .into_iter()
+        .map(|atoms| Parent { atoms, ring: None });
     let mut candidates: Vec<Candidate> = ring_parents
         .chain(chain_parents)
         .map(|p| candidate(g, p))

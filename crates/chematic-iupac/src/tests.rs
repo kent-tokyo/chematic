@@ -699,11 +699,7 @@ fn benzene_substituents_outside_the_local_naming_scope_are_not_partially_named()
         name(&mol("CC(=O)Oc1ccccc1F")).unwrap(),
         "2-fluorophenyl acetate"
     );
-    for source in [
-        "[13CH3]c1ccccc1F",
-        "[NH3+]c1ccccc1F",
-        "[O-]c1ccccc1F",
-    ] {
+    for source in ["[13CH3]c1ccccc1F", "[NH3+]c1ccccc1F", "[O-]c1ccccc1F"] {
         assert_eq!(
             name(&mol(source)),
             Err(IupacError::NotSupported),
@@ -1057,10 +1053,7 @@ fn general_namer_esters_and_salts() {
         assert_eq!(name(&mol(smi)).unwrap(), expected, "{smi}");
     }
     // Not 1:1, or two organic parts.
-    for smi in [
-        "[Ca+2].[Cl-].[Cl-]",
-        "CC(=O)[O-].C[NH3+]",
-    ] {
+    for smi in ["[Ca+2].[Cl-].[Cl-]", "CC(=O)[O-].C[NH3+]"] {
         assert_eq!(name(&mol(smi)), Err(IupacError::NotSupported), "{smi}");
     }
     assert_eq!(

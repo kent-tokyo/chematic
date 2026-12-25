@@ -246,7 +246,12 @@ impl<'a> Graph<'a> {
 
     /// The carbons reachable from `atom` without rings, carbonyl carbons of
     /// acids and nitriles included.
-    fn chain_paths(&self, atom: AtomIdx, from: AtomIdx, path: &mut Vec<AtomIdx>) -> Vec<Vec<AtomIdx>> {
+    fn chain_paths(
+        &self,
+        atom: AtomIdx,
+        from: AtomIdx,
+        path: &mut Vec<AtomIdx>,
+    ) -> Vec<Vec<AtomIdx>> {
         path.push(atom);
         let mut paths = Vec::new();
         for (next, _) in self.outside(atom, &[from]) {
@@ -405,9 +410,8 @@ impl<'a> Graph<'a> {
                 _ => String::new(),
             }
         };
-        let marked = |place: Option<&usize>| {
-            format!("{}{parent}", place.map(indicated).unwrap_or_default())
-        };
+        let marked =
+            |place: Option<&usize>| format!("{}{parent}", place.map(indicated).unwrap_or_default());
         match style {
             0 => marked(pyrrole.first()),
             2 => marked(saturated.first()),
@@ -470,7 +474,11 @@ fn is_nitro_atom(mol: &Molecule, atom: AtomIdx) -> bool {
     let nitro_nitrogen = |n: AtomIdx| {
         element(n) == 7
             && mol.neighbors(n).count() == 3
-            && mol.neighbors(n).filter(|(o, _)| element(*o) == 8 && mol.neighbors(*o).count() == 1).count() == 2
+            && mol
+                .neighbors(n)
+                .filter(|(o, _)| element(*o) == 8 && mol.neighbors(*o).count() == 1)
+                .count()
+                == 2
     };
     nitro_nitrogen(atom)
         || (element(atom) == 8 && mol.neighbors(atom).any(|(n, _)| nitro_nitrogen(n)))
@@ -478,10 +486,36 @@ fn is_nitro_atom(mol: &Molecule, atom: AtomIdx) -> bool {
 
 /// Prefixes that are written without parentheses.
 const PLAIN: &[&str] = &[
-    "fluoro", "chloro", "bromo", "iodo", "hydroxy", "amino", "oxo", "nitro", "cyano", "methyl",
-    "ethyl", "propyl", "butyl", "methoxy", "ethoxy", "phenyl", "acetyl", "carboxy", "carbamoyl",
-    "sulfamoyl", "formyl", "benzyl", "ethenyl", "cyclopropyl", "cyclobutyl",
-    "cyclopentyl", "cyclohexyl", "benzoyl", "acetyl", "sulfanyl",
+    "fluoro",
+    "chloro",
+    "bromo",
+    "iodo",
+    "hydroxy",
+    "amino",
+    "oxo",
+    "nitro",
+    "cyano",
+    "methyl",
+    "ethyl",
+    "propyl",
+    "butyl",
+    "methoxy",
+    "ethoxy",
+    "phenyl",
+    "acetyl",
+    "carboxy",
+    "carbamoyl",
+    "sulfamoyl",
+    "formyl",
+    "benzyl",
+    "ethenyl",
+    "cyclopropyl",
+    "cyclobutyl",
+    "cyclopentyl",
+    "cyclohexyl",
+    "benzoyl",
+    "acetyl",
+    "sulfanyl",
 ];
 
 pub(super) fn enclose(name: &str) -> String {
