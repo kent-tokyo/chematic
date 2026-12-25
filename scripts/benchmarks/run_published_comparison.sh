@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run the published-wheel comparison lanes (descriptors, search, SMARTS sets,
-# 3D, MCS) for chematic 1.2.13, 1.3.11, 1.3.12 and RDKit 2026.9.3.
+# 3D, MCS) for chematic 1.2.13, 1.3.12, 1.3.14 and RDKit 2026.9.3.
 #
 #   run_published_comparison.sh WORKDIR OUTPUT_DIR LANE...
 #
@@ -12,7 +12,7 @@ set -euo pipefail
 
 work=$1 out=$2
 shift 2
-older=1.2.13 baseline=1.3.11 candidate=1.3.12 rdkit=2026.9.3
+older=1.2.13 baseline=1.3.12 candidate=1.3.14 rdkit=2026.9.3
 bench=scripts/benchmarks
 corpus10k=validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi
 envs=$work/envs wheels=$work/wheels
@@ -65,9 +65,9 @@ for lane in "$@"; do
         --corpus $corpus10k --sample $sample --arms "$arms,chematic-$candidate-fallback,rdkit" \
         "${arm_paths[@]}" --output "$out/3d.json" ;;
     mcs)
-      python $bench/bench_published_mcs.py --release-set v1312 --uniform-smarts --blocks 40 \
+      python $bench/bench_published_mcs.py --release-set v1314 --uniform-smarts --blocks 40 \
         --wheel-dir "$wheels" --v1213-path "$envs/chematic-$older" \
-        --v1311-path "$envs/chematic-$baseline" --v1312-path "$envs/chematic-$candidate" \
+        --v1312-path "$envs/chematic-$baseline" --v1314-path "$envs/chematic-$candidate" \
         --output "$out/mcs.json" ;;
     *) echo "unknown lane: $lane" >&2; exit 2 ;;
   esac

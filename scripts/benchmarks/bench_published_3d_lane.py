@@ -37,6 +37,7 @@ KNOWN_ARMS = ("chematic-1.2.4", "chematic-1.2.5", "chematic-1.2.6", "chematic-1.
               "chematic-1.2.9", "chematic-1.2.10", "chematic-1.2.10-fallback",
               "chematic-1.2.12", "chematic-1.2.13", "chematic-1.2.13-fallback",
               "chematic-1.3.11", "chematic-1.3.12", "chematic-1.3.12-fallback",
+              "chematic-1.3.14", "chematic-1.3.14-fallback",
               "rdkit", "cosmolkit")
 ARMS = DEFAULT_ARMS
 SEED = 42
