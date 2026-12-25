@@ -21,13 +21,6 @@ fn malformed_bracket() -> Error {
     Error::new("Malformed fusion bracket")
 }
 
-/// Primes at the end of a locant, not counting its first character.
-fn terminal_primes(text: &str) -> usize {
-    let mut chars = text.chars();
-    chars.next();
-    count_primes(chars.as_str())
-}
-
 /// `split` as Java does it: trailing empty parts are dropped.
 fn split(text: &str, separator: char) -> Vec<&str> {
     let mut parts: Vec<&str> = text.split(separator).collect();
@@ -238,10 +231,10 @@ impl BuildState {
                     if split(descriptor, '-').len() == 1
                         && commas.len() > 1
                         && self.mol.all_ring_atoms_identical(component)?
-                        && terminal_primes(commas[0]) != level
+                        && count_primes(commas[0]) != level
                     {
                         // The parent's locants are given and the child's omitted.
-                        let primes = terminal_primes(commas[0]);
+                        let primes = count_primes(commas[0]);
                         if primes + 1 != level {
                             if primes + 2 == level {
                                 level -= 1;
@@ -266,7 +259,7 @@ impl BuildState {
                         let mut text = descriptor.clone();
                         let mut primes = 0;
                         if !letters.is_empty() {
-                            primes = terminal_primes(&letters);
+                            primes = count_primes(&letters);
                             let bare = letters.replace('\'', "");
                             text = if numbers.is_empty() {
                                 bare
@@ -281,7 +274,7 @@ impl BuildState {
                     }
                 } else {
                     let first = split(descriptor, ',');
-                    let primes = terminal_primes(first[0]).checked_sub(j);
+                    let primes = count_primes(first[0]).checked_sub(j);
                     if primes != Some(level) {
                         if primes.and_then(|p| p.checked_add(1)) == Some(level) {
                             level -= 1;
@@ -512,7 +505,7 @@ impl BuildState {
                     let (numbers, letters) = numbers_and_letters(descriptor);
                     let mut text = descriptor.clone();
                     if !letters.is_empty() {
-                        let primes = terminal_primes(&letters);
+                        let primes = count_primes(&letters);
                         let bare = letters.replace('\'', "");
                         text = if numbers.is_empty() {
                             bare
