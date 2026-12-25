@@ -1,4 +1,4 @@
-# Formal verification (Lean 4)
+# Formal verification (Lean 4 and TLA+)
 
 Status: **experimental**. Nothing here is part of the Cargo workspace, a
 required CI check or a shipped package, and the normal Rust build does not
@@ -10,6 +10,11 @@ depend on it.
 | [graph](graph/README.md) | Graph edits and renumbering, MCS certificates and pruning bounds, SMARTS screens and matching, ring atoms |
 | [fp](fp/README.md) | Tanimoto threshold and top-k search: pruning never drops a hit, ranking equals a full scan |
 | [geom](geom/README.md) | 3D geometry: RMSD pose invariance, DG bound smoothing, MMFF94 pair-term gradients, R/S and E/Z under rigid motions and mirror images |
+
+Models of multi-step procedures (publishing a release, the HTTP server's
+connection slots) are written in TLA+ and model-checked; see
+[tla/README.md](tla/README.md). The rest of this page is about the Lean
+projects.
 
 The public summary, with the full theorem list generated from
 [`catalog.json`](catalog.json), is

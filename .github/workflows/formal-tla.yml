@@ -1,0 +1,27 @@
+name: Formal TLA+ models
+
+# Experimental, non-required check: TLC model-checks the TLA+ models in
+# formal/tla. See formal/tla/README.md.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - formal/tla/**
+      - crates/chematic-mcp/src/http.rs
+      - .github/workflows/publish-pypi.yml
+      - .github/workflows/publish-npm.yml
+      - .github/workflows/publish-crates.yml
+      - .github/workflows/formal-tla.yml
+
+permissions:
+  contents: read
+
+jobs:
+  tlc:
+    name: TLC model check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Model-check (pinned TLC, checksum verified)
+        run: formal/tla/run.sh

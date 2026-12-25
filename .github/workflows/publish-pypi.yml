@@ -52,7 +52,7 @@ jobs:
           test -f "validation/published-wheel-chemistry-gates-expected-v${version}.json"
           python3 scripts/release/release_stereo_record.py check --version "$version"
           python3 scripts/checks/check_publish_graph.py
-          python3 -m unittest scripts.tests.test_check_release_tag scripts.tests.test_reuse_main_qualification scripts.tests.test_release_stereo_record -v
+          python3 -m unittest scripts.tests.test_check_release_tag scripts.tests.test_reuse_main_qualification scripts.tests.test_release_stereo_record scripts.tests.test_check_npm_published -v
 
   # The tag names a commit on main, and every push to main already runs CI,
   # Coverage and Security for it with the same push-event semantics. Reuse

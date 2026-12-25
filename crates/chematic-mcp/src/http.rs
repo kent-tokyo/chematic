@@ -156,6 +156,21 @@ impl HttpServer {
     /// Accept connections until the listener fails. Each connection is
     /// served on its own thread, at most `max_concurrency` at once.
     pub fn serve(self) -> io::Result<()> {
+        self.serve_with(|job| {
+            std::thread::Builder::new()
+                .name("chematic-mcp-http".into())
+                .spawn(job)
+                .map(drop)
+        })
+    }
+
+    /// [`Self::serve`] with the thread creation passed in, so tests can make
+    /// it fail. The accept loop and its slots are modelled in
+    /// `formal/tla/HttpSlots.tla`.
+    fn serve_with(
+        self,
+        mut spawn: impl FnMut(Box<dyn FnOnce() + Send>) -> io::Result<()>,
+    ) -> io::Result<()> {
         let active = Arc::new(AtomicUsize::new(0));
         let rejecting = Arc::new(AtomicUsize::new(0));
         for stream in self.listener.incoming() {
@@ -166,29 +181,34 @@ impl HttpServer {
                     continue;
                 }
             };
-            if active.fetch_add(1, Ordering::SeqCst) >= self.config.max_concurrency {
-                active.fetch_sub(1, Ordering::SeqCst);
-                // A complete bounded read avoids a TCP reset discarding the
-                // 503 response. Do it outside the sole accept loop; even slow
-                // peers can occupy only a fixed number of rejection workers.
-                if rejecting.fetch_add(1, Ordering::SeqCst) >= MAX_REJECTION_WORKERS {
-                    rejecting.fetch_sub(1, Ordering::SeqCst);
-                    continue;
-                }
-                let rejecting = Arc::clone(&rejecting);
-                let config = Arc::clone(&self.config);
-                std::thread::spawn(move || {
-                    let _slot = WorkerSlot(rejecting);
-                    reject_busy_connection(stream, &config);
-                });
-                continue;
-            }
             let config = Arc::clone(&self.config);
-            let active = Arc::clone(&active);
-            std::thread::spawn(move || {
-                let _slot = WorkerSlot(active);
-                serve_connection(stream, &config);
-            });
+            let job: Box<dyn FnOnce() + Send> =
+                if active.fetch_add(1, Ordering::SeqCst) >= self.config.max_concurrency {
+                    active.fetch_sub(1, Ordering::SeqCst);
+                    // A complete bounded read avoids a TCP reset discarding the
+                    // 503 response. Do it outside the sole accept loop; even slow
+                    // peers can occupy only a fixed number of rejection workers.
+                    if rejecting.fetch_add(1, Ordering::SeqCst) >= MAX_REJECTION_WORKERS {
+                        rejecting.fetch_sub(1, Ordering::SeqCst);
+                        continue;
+                    }
+                    let slot = WorkerSlot(Arc::clone(&rejecting));
+                    Box::new(move || {
+                        let _slot = slot;
+                        reject_busy_connection(stream, &config);
+                    })
+                } else {
+                    let slot = WorkerSlot(Arc::clone(&active));
+                    Box::new(move || {
+                        let _slot = slot;
+                        serve_connection(stream, &config);
+                    })
+                };
+            // On failure the job is dropped: the connection closes and its
+            // slot is freed. `std::thread::spawn` would panic here instead.
+            if let Err(e) = spawn(job) {
+                eprintln!("chematic-mcp: cannot start a connection thread: {e}");
+            }
         }
         Ok(())
     }
@@ -881,6 +901,45 @@ fn validate_mirrored_headers(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A thread that cannot be created costs that one connection: the loop
+    /// keeps accepting and the slot is free for the next one.
+    #[test]
+    fn failed_thread_creation_frees_the_slot_and_keeps_accepting() {
+        for max_concurrency in [1, 2] {
+            let server = HttpServer::bind(HttpConfig {
+                port: 0,
+                max_concurrency,
+                ..HttpConfig::default()
+            })
+            .unwrap();
+            let addr = server.local_addr().unwrap();
+            std::thread::spawn(move || {
+                let mut failures = 2;
+                server.serve_with(move |job| {
+                    if failures > 0 {
+                        failures -= 1;
+                        return Err(io::Error::other("no threads"));
+                    }
+                    std::thread::spawn(job);
+                    Ok(())
+                })
+            });
+            let exchange = || {
+                let mut stream = TcpStream::connect(addr).unwrap();
+                stream
+                    .set_read_timeout(Some(Duration::from_secs(10)))
+                    .unwrap();
+                let _ = stream.write_all(b"GET /mcp HTTP/1.1\r\nHost: localhost\r\n\r\n");
+                let mut reply = String::new();
+                let _ = stream.read_to_string(&mut reply);
+                reply
+            };
+            assert_eq!(exchange(), "");
+            assert_eq!(exchange(), "");
+            assert!(exchange().starts_with("HTTP/1.1 405 "));
+        }
+    }
 
     fn modern_request(method: &str, params: Value) -> HttpRequest {
         let body = json!({

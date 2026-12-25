@@ -81,6 +81,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The MCP Streamable HTTP server closes a connection it cannot start a thread
+  for, instead of stopping.
 - `parse_inchi` restores boron complexes with a charge-separated `B-`/`N+`
   pair (BF2 dyes, carbene boranes), which failed with "could not restore bond
   orders".
