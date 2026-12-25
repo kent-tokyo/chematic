@@ -63,6 +63,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Converting a MOL file with a crowded stereocentre to MRV, CDXML or KET no
+  longer drops that centre; the source file's wedge is kept when no other
+  wedge expresses it.
 - MOL/SDF (V2000 and V3000) and MRV output state the valence of anions that
   RDKit would otherwise read with an extra hydrogen (`[P-]F5`, `[Sb-]F5`,
   `[Cs-]`).
