@@ -10,6 +10,7 @@ mod implicit;
 mod indirect;
 mod locant_meaning;
 pub(super) mod nav;
+mod omitted_space;
 mod prefixes;
 mod structure;
 mod suffix_prep;

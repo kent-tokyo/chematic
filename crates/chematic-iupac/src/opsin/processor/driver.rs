@@ -50,7 +50,7 @@ impl BuildState {
         for &word in words.iter().rev() {
             self.process_word(word, word_count)?;
         }
-        Ok(())
+        self.correct_omitted_spaces()
     }
 
     fn process_word(&mut self, word: NodeId, word_count: usize) -> Result<()> {

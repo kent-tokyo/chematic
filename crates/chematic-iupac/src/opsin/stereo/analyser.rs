@@ -84,14 +84,14 @@ fn is_achiral_by_resonance(mol: &Molecule, atom: AtomId) -> bool {
 }
 
 /// Atoms sharing a colour cannot be told apart by their surroundings.
-pub(super) struct Analyser<'a> {
+pub(in crate::opsin) struct Analyser<'a> {
     mol: &'a Molecule,
     frag: FragId,
     colour: HashMap<AtomId, usize>,
 }
 
 impl<'a> Analyser<'a> {
-    pub(super) fn new(mol: &'a Molecule, frag: FragId) -> Self {
+    pub(in crate::opsin) fn new(mol: &'a Molecule, frag: FragId) -> Self {
         let fragment = mol.frag(frag);
         let atoms = &fragment.atoms;
         let index: HashMap<AtomId, usize> =
@@ -132,7 +132,7 @@ impl<'a> Analyser<'a> {
         }
     }
 
-    fn colour(&self, atom: AtomId) -> usize {
+    pub(in crate::opsin) fn colour(&self, atom: AtomId) -> usize {
         self.colour.get(&atom).copied().unwrap_or(0)
     }
 

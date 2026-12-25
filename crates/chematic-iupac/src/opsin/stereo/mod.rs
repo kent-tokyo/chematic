@@ -7,7 +7,7 @@ mod cip;
 mod handler;
 mod hydrogens;
 
-pub(super) use analyser::is_possibly_stereogenic;
+pub(super) use analyser::{Analyser, is_possibly_stereogenic};
 pub(super) use cip::cip_neighbours;
 
 const HYDROGEN: u8 = 1;
