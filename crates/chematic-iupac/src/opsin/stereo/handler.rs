@@ -152,23 +152,37 @@ impl Handler<'_> {
             }
         }
         for descriptor in &located {
-            self.apply(descriptor).map_err(into_error)?;
+            self.apply_or_ignore(descriptor)?;
         }
         if !carbohydrate.is_empty() {
             self.carbohydrate_prefixes(&carbohydrate)?;
         }
         for descriptor in &unlocated {
-            self.apply(descriptor).map_err(into_error)?;
+            self.apply_or_ignore(descriptor)?;
         }
         if global.len() > 1 {
-            return Err(Error::new(
-                "More than one global indicator of rac- or rel- was specified",
-            ));
+            let message = "More than one global indicator of rac- or rel- was specified";
+            if !self.state.lenient_stereo {
+                return Err(Error::new(message));
+            }
+            self.state
+                .warn(WarningKind::StereochemistryIgnored, message);
         }
         for descriptor in &global {
-            self.apply(descriptor).map_err(into_error)?;
+            self.apply_or_ignore(descriptor)?;
         }
         Ok(())
+    }
+
+    fn apply_or_ignore(&mut self, d: &Descriptor) -> Result<()> {
+        match self.apply(d) {
+            Err(Failure::Unmatched(error)) if self.state.lenient_stereo => {
+                self.state
+                    .warn(WarningKind::StereochemistryIgnored, error.to_string());
+                Ok(())
+            }
+            other => other.map_err(into_error),
+        }
     }
 
     fn apply(&mut self, d: &Descriptor) -> Applied {

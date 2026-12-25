@@ -25,10 +25,20 @@ pub struct Reading {
 
 /// Read `name` by OPSIN's rules.
 pub fn read(name: &str) -> Result<Reading, Error> {
+    read_with(name, false)
+}
+
+/// As [`read`], but a stereodescriptor that fits nothing is left out, with a
+/// warning, instead of the name being refused.
+pub fn read_lenient(name: &str) -> Result<Reading, Error> {
+    read(name).or_else(|_| read_with(name, true))
+}
+
+fn read_with(name: &str, lenient: bool) -> Result<Reading, Error> {
     let mut first_with_warnings = None;
     let mut failure = None;
     for tree in parse(name)? {
-        match read_parse(tree) {
+        match read_parse(tree, lenient) {
             Ok(reading) if reading.warnings.is_empty() => return Ok(reading),
             Ok(reading) => {
                 first_with_warnings.get_or_insert(reading);
@@ -41,9 +51,10 @@ pub fn read(name: &str) -> Result<Reading, Error> {
     first_with_warnings.ok_or_else(|| failure.unwrap_or_else(|| Error::new("No parse")))
 }
 
-fn read_parse(mut tree: Tree) -> Result<Reading, Error> {
+fn read_parse(mut tree: Tree, lenient: bool) -> Result<Reading, Error> {
     component_generator::process_parse(&mut tree).map_err(|e| Error::new(e.to_string()))?;
     let mut state = BuildState::new(tree);
+    state.lenient_stereo = lenient;
     state.process_parse()?;
     let frag = state.build_fragment()?;
     let (molecule, axial) = molecule(&state, frag)?;

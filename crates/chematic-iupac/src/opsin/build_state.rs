@@ -21,6 +21,9 @@ pub(crate) struct BuildState {
     pub warnings: Vec<Warning>,
     /// The next number for a racemic or relative stereo group.
     pub racemic_groups: u32,
+    /// Warn about a stereodescriptor that fits nothing instead of refusing
+    /// the name (`warnRatherThanFailOnUninterpretableStereochemistry`).
+    pub lenient_stereo: bool,
     /// The word rule of the word being processed.
     pub word_rule: String,
 }
@@ -31,6 +34,7 @@ impl BuildState {
             mol: Molecule::new(tree),
             warnings: Vec::new(),
             racemic_groups: 1,
+            lenient_stereo: false,
             word_rule: String::new(),
         }
     }

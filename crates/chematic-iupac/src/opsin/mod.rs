@@ -43,7 +43,7 @@ mod word_rule_table;
 mod word_rules;
 mod words;
 
-pub use convert::{Reading, read};
+pub use convert::{Reading, read, read_lenient};
 pub use dump::dump_smiles;
 pub use preprocess::preprocess;
 
