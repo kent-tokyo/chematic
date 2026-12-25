@@ -75,6 +75,53 @@ pub fn name_to_mol(name: &str) -> Result<Molecule, NameError> {
     })
 }
 
+/// A structure read from a name, with what the reading leaves open.
+#[derive(Clone)]
+#[non_exhaustive]
+pub struct NameReading {
+    pub molecule: Molecule,
+    /// Empty when [`name_to_mol`] reads the name too. Otherwise, why the name
+    /// may not mean only this structure.
+    pub warnings: Vec<String>,
+}
+
+/// As [`name_to_mol`], but a name it refuses is still read where OPSIN's rules
+/// give a structure, and the doubts are returned as warnings: a position the
+/// name leaves open, a stereodescriptor left out, or an unstated ratio of
+/// components.
+///
+/// ```
+/// let reading = chematic_chem::name_to_mol_report("sodium;sulfate").unwrap();
+/// assert_eq!(reading.warnings.len(), 1);
+/// assert!(chematic_chem::name_to_mol("sodium;sulfate").is_err());
+/// ```
+pub fn name_to_mol_report(name: &str) -> Result<NameReading, NameError> {
+    let error = match name_to_mol(name) {
+        Ok(molecule) => {
+            return Ok(NameReading {
+                molecule,
+                warnings: Vec::new(),
+            });
+        }
+        Err(error) => error,
+    };
+    if matches!(error.kind, NameErrorKind::Empty | NameErrorKind::TooLarge) {
+        return Err(error);
+    }
+    let Ok(mut reading) = chematic_iupac::opsin::read_lenient(name.trim()) else {
+        return Err(error);
+    };
+    chematic_perception::aromatize(&mut reading.molecule);
+    let mut warnings = reading.warnings;
+    if warnings.is_empty() {
+        warnings.push(format!("The name was refused: {error}"));
+    }
+    Ok(NameReading {
+        molecule: reading.molecule,
+        warnings,
+    })
+}
+
 fn read_prefixed(name: &str) -> Result<Molecule, NameError> {
     let trimmed = name.trim_start();
     let Some((descriptors, length)) = stereo_prefix(trimmed) else {
