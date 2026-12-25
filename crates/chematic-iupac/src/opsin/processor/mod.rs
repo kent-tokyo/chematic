@@ -12,5 +12,6 @@ mod locant_meaning;
 pub(super) mod nav;
 mod omitted_space;
 mod prefixes;
+mod ring_assembly;
 mod structure;
 mod suffix_prep;

@@ -50,7 +50,7 @@ impl BuildState {
         self.mol.require_locant(frag, locant)
     }
 
-    pub(super) fn resolve_locanted_features(&mut self, element: NodeId) -> Result<()> {
+    pub(crate) fn resolve_locanted_features(&mut self, element: NodeId) -> Result<()> {
         let group = self.only_group(element)?;
         let frag = self.mol.group_frag(group)?;
         let tree = &self.mol.tree;
@@ -388,7 +388,7 @@ impl BuildState {
         Ok(())
     }
 
-    pub(super) fn resolve_unlocanted_features(&mut self, element: NodeId) -> Result<()> {
+    pub(crate) fn resolve_unlocanted_features(&mut self, element: NodeId) -> Result<()> {
         let group = self.only_group(element)?;
         let frag = self.mol.group_frag(group)?;
         let mut orders = Vec::new();
