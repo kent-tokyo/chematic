@@ -8,8 +8,9 @@
 //! [`RdkitMmffField::nonbonded_grad`], in the same order, so energies and
 //! gradients are bit-identical to theirs.
 
-use super::{NonbondedTerm, RdkitMmffField, vdw_energy};
-use crate::rdkit_fp::fmadd;
+use super::{NonbondedTerm, RdkitMmffField};
+use crate::pair_table::PairTable;
+use crate::rdkit_fp::{RDKIT_FMA, fmadd};
 
 /// Pairs per block.
 const LANES: usize = 4;
@@ -19,14 +20,35 @@ const LANES: usize = 4;
 struct Block {
     i: [usize; LANES],
     j: [usize; LANES],
+    /// The pairs' places in a [`PairTable`].
+    pair: [usize; LANES],
     r_star: [f64; LANES],
     well: [f64; LANES],
+    vdw: [VdwConstants; LANES],
     charge_term: [f64; LANES],
     /// 0.75 for a 1-4 pair, else 1.
     scale: [f64; LANES],
-    /// Distances at the point last passed to `set_point`.
+    /// Distances at the point last passed to `set_distances`.
     dist: [f64; LANES],
     len: usize,
+}
+
+/// The parts of [`vdw_energy`] and [`vdw_de_dr`] that do not depend on the
+/// distance.
+#[derive(Clone, Copy)]
+pub(super) struct VdwConstants {
+    /// `vdw1 * r_star`
+    a_numerator: f64,
+    /// `vdw1m1 * r_star`
+    a_shift: f64,
+    /// `r_star^7`
+    r7: f64,
+    /// `vdw2 * r_star^7`
+    b_numerator: f64,
+    /// `vdw2m1 * r_star^7`
+    b_shift: f64,
+    /// `well / r_star`
+    slope: f64,
 }
 
 /// The nonbonded pairs of one field, in evaluation order.
@@ -49,17 +71,10 @@ impl NonbondedLanes {
         })
     }
 
-    /// Compute every pair distance at `pos`.
-    pub(super) fn set_point(&mut self, pos: &[f64]) {
-        let points = pos.as_chunks::<3>().0;
+    /// Take every pair's distance from `distances`.
+    pub(super) fn set_distances(&mut self, distances: &PairTable) {
         for block in &mut self.blocks {
-            let mut squared = [0.0; LANES];
-            for k in 0..LANES {
-                let (a, b) = (&points[block.i[k]], &points[block.j[k]]);
-                let t = [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-                squared[k] = fmadd(t[2], t[2], fmadd(t[1], t[1], t[0] * t[0]));
-            }
-            block.dist = squared.map(f64::sqrt);
+            block.dist = block.pair.map(|index| distances.at(index));
         }
     }
 
@@ -76,7 +91,7 @@ impl NonbondedLanes {
         for block in &self.blocks {
             let (mut vdw, mut ele) = ([0.0; LANES], [0.0; LANES]);
             for (k, out) in vdw.iter_mut().enumerate() {
-                *out = vdw_energy(block.dist[k], block.r_star[k], block.well[k]);
+                *out = vdw_energy(block.dist[k], block.r_star[k], block.well[k], &block.vdw[k]);
             }
             for (k, out) in ele.iter_mut().enumerate() {
                 *out = ele_energy::<DISTANCE>(block.dist[k], block.charge_term[k]) * block.scale[k];
@@ -114,7 +129,7 @@ impl NonbondedLanes {
             let mut de_dr = [0.0; LANES];
             for (k, out) in de_dr.iter_mut().enumerate() {
                 let dist = block.dist[k];
-                *out = vdw_de_dr(dist, block.r_star[k], block.well[k]) / dist
+                *out = vdw_de_dr(dist, block.r_star[k], block.vdw[k].slope) / dist
                     + ele_de_dr::<DISTANCE>(dist, block.charge_term[k]) * block.scale[k] / dist;
             }
             for (k, &factor) in de_dr.iter().enumerate().take(block.len) {
@@ -138,8 +153,10 @@ impl Block {
         let mut block = Block {
             i: [0; LANES],
             j: [0; LANES],
+            pair: [0; LANES],
             r_star: [1.0; LANES],
             well: [0.0; LANES],
+            vdw: [VdwConstants::new(1.0, 0.0); LANES],
             charge_term: [0.0; LANES],
             scale: [1.0; LANES],
             dist: [0.0; LANES],
@@ -147,8 +164,10 @@ impl Block {
         };
         for (k, t) in terms.iter().enumerate() {
             (block.i[k], block.j[k]) = (t.i, t.j);
+            block.pair[k] = PairTable::index(t.i, t.j);
             if let Some((r_star, well)) = t.vdw {
                 (block.r_star[k], block.well[k]) = (r_star, well);
+                block.vdw[k] = VdwConstants::new(r_star, well);
             }
             if let Some((_, charge_term, is14)) = t.ele {
                 block.charge_term[k] = charge_term;
@@ -184,9 +203,48 @@ pub(super) fn ele_de_dr<const DISTANCE: bool>(dist: f64, charge_term: f64) -> f6
     -332.0716 * model * charge_term / corr_dist
 }
 
-/// Derivative of [`vdw_energy`], as `MMFF::VdWContrib::getGrad` computes it.
+const VDW1: f64 = 1.07;
+const VDW1M1: f64 = VDW1 - 1.0;
+const VDW2: f64 = 1.12;
+const VDW2M1: f64 = VDW2 - 1.0;
+
+impl VdwConstants {
+    #[inline(always)]
+    pub(super) fn new(r_star: f64, well: f64) -> Self {
+        let r2 = r_star * r_star;
+        let r7 = r2 * r2 * r2 * r_star;
+        Self {
+            a_numerator: VDW1 * r_star,
+            a_shift: VDW1M1 * r_star,
+            r7,
+            b_numerator: VDW2 * r7,
+            b_shift: VDW2M1 * r7,
+            slope: well / r_star,
+        }
+    }
+}
+
+/// `MMFF::Utils::calcVdWEnergy` (buffered 14-7).
 #[inline(always)]
-pub(super) fn vdw_de_dr(dist: f64, r_star: f64, well: f64) -> f64 {
+pub(super) fn vdw_energy(dist: f64, r_star: f64, well: f64, c: &VdwConstants) -> f64 {
+    let dist2 = dist * dist;
+    let dist7 = dist2 * dist2 * dist2 * dist;
+    // Fused, the products are not rounded, so they cannot be prepared.
+    let (a_denominator, b_denominator) = if RDKIT_FMA {
+        (fmadd(VDW1M1, r_star, dist), fmadd(VDW2M1, c.r7, dist7))
+    } else {
+        (c.a_shift + dist, c.b_shift + dist7)
+    };
+    let a_term = c.a_numerator / a_denominator;
+    let a_term2 = a_term * a_term;
+    let a_term7 = a_term2 * a_term2 * a_term2 * a_term;
+    let b_term = c.b_numerator / b_denominator - 2.0;
+    well * a_term7 * b_term
+}
+
+/// Derivative of [`vdw_energy`] (`slope`: the well depth over `r_star`), as `MMFF::VdWContrib::getGrad` computes it.
+#[inline(always)]
+pub(super) fn vdw_de_dr(dist: f64, r_star: f64, slope: f64) -> f64 {
     let vdw1 = 1.07;
     let vdw1m1 = vdw1 - 1.0;
     let vdw2 = 1.12;
@@ -200,7 +258,7 @@ pub(super) fn vdw_de_dr(dist: f64, r_star: f64, well: f64) -> f64 {
     let tt = vdw1 / (q + vdw1 - 1.0);
     let t2 = tt * tt;
     let t7 = t2 * t2 * t2 * tt;
-    well / r_star
+    slope
         * t7
         * (-vdw2t7 * q6 / (q7pvdw2m1 * q7pvdw2m1) + ((-vdw2t7 / q7pvdw2m1 + 14.0) / (q + vdw1m1)))
 }

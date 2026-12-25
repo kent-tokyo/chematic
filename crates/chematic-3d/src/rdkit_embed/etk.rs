@@ -3,8 +3,10 @@
 //! and angle constraints), `EmbeddingOps::minimizeWithExpTorsions` and the
 //! planarity check (`construct3DImproperForceField`).
 
+mod distance_scan;
 mod k_checks;
 mod torsion_table;
+use distance_scan::DistanceScan;
 pub(super) use k_checks::basic_knowledge_accepted;
 use torsion_table::{AtomRows, params};
 
@@ -483,8 +485,14 @@ const RAD2DEG: f64 = 180.0 / std::f64::consts::PI;
 
 impl Etk3dField {
     pub(crate) fn energy(&self, pos: &[f64]) -> f64 {
+        self.energy_with_scan(pos, None)
+    }
+
+    /// The energy at `pos`, taking the distance terms outside their range
+    /// from `scan` when it was set to `pos`.
+    fn energy_with_scan(&self, pos: &[f64], scan: Option<&DistanceScan>) -> f64 {
         let mut res = 0.0;
-        for c in &self.contribs {
+        for (index, c) in self.contribs.iter().enumerate() {
             res += match c {
                 Contrib::Torsions(v) => {
                     let mut acc = 0.0;
@@ -508,16 +516,27 @@ impl Etk3dField {
                 }
                 Contrib::Distances(v) => {
                     let mut acc = 0.0;
-                    for c in v {
-                        let d2 = ff_distance2(pos, c.i, c.j);
+                    let mut add = |c: &DistC, d2: f64| {
                         let diff = if d2 < c.min_len * c.min_len {
                             c.min_len - d2.sqrt()
                         } else if d2 > c.max_len * c.max_len {
                             d2.sqrt() - c.max_len
                         } else {
-                            continue;
+                            return;
                         };
                         acc = fmadd(0.5 * c.fc * diff, diff, acc);
+                    };
+                    match scan {
+                        Some(scan) => {
+                            for found in scan.outside(index) {
+                                add(&v[found.term], found.squared_distance);
+                            }
+                        }
+                        None => {
+                            for c in v {
+                                add(c, ff_distance2(pos, c.i, c.j));
+                            }
+                        }
                     }
                     acc
                 }
@@ -559,7 +578,17 @@ impl Etk3dField {
         grad: &mut [f64],
         torsion_mode: TorsionGradientMode,
     ) {
-        for contribution in &self.contribs {
+        self.grad_with_scan(pos, grad, torsion_mode, None);
+    }
+
+    fn grad_with_scan(
+        &self,
+        pos: &[f64],
+        grad: &mut [f64],
+        torsion_mode: TorsionGradientMode,
+        scan: Option<&DistanceScan>,
+    ) {
+        for (index, contribution) in self.contribs.iter().enumerate() {
             match contribution {
                 Contrib::Torsions(terms) => {
                     torsion_gradients_with_mode(terms, pos, grad, torsion_mode)
@@ -570,7 +599,20 @@ impl Etk3dField {
                     grad,
                     matches!(torsion_mode, TorsionGradientMode::Corrected),
                 ),
-                Contrib::Distances(terms) => distance_gradients(terms, pos, grad),
+                Contrib::Distances(terms) => match scan {
+                    Some(scan) => {
+                        for found in scan.outside(index) {
+                            let term = &terms[found.term];
+                            distance_gradient(term, found.squared_distance, pos, grad);
+                        }
+                    }
+                    None => {
+                        for term in terms {
+                            let squared_distance = ff_distance2(pos, term.i, term.j);
+                            distance_gradient(term, squared_distance, pos, grad);
+                        }
+                    }
+                },
                 Contrib::Angles(terms) => angle_gradients(terms, pos, grad),
                 Contrib::Electrostatics(terms) => electrostatic_gradients(terms, pos, grad),
             }
@@ -595,14 +637,21 @@ impl Etk3dField {
         if self.contribs.is_empty() {
             return 0;
         }
+        let scan = std::cell::RefCell::new(DistanceScan::new(self));
         chematic_ff::rdkit_bfgs::bfgs_minimize(
             pos,
             force_tol,
             max_its,
-            |p| self.energy(p),
+            |p| {
+                let mut scan = scan.borrow_mut();
+                scan.set_point(p);
+                self.energy_with_scan(p, Some(&scan))
+            },
             |p, g| {
                 g.fill(0.0);
-                self.grad_with_torsion_mode(p, g, torsion_mode);
+                let mut scan = scan.borrow_mut();
+                scan.set_point(p);
+                self.grad_with_scan(p, g, torsion_mode, Some(&scan));
                 chematic_ff::rdkit_bfgs::scale_gradient(g)
             },
         )
@@ -806,22 +855,21 @@ fn apply_inversion_gradient(
     }
 }
 
-fn distance_gradients(terms: &[DistC], pos: &[f64], grad: &mut [f64]) {
-    for term in terms {
-        let squared_distance = ff_distance2(pos, term.i, term.j);
-        let (distance, target) = if squared_distance < term.min_len * term.min_len {
-            (squared_distance.sqrt(), term.min_len)
-        } else if squared_distance > term.max_len * term.max_len {
-            (squared_distance.sqrt(), term.max_len)
-        } else {
-            continue;
-        };
-        let prefactor = (distance - target) * term.fc / f64::max(1.0e-8, distance);
-        for k in 0..3 {
-            let value = prefactor * (pos[3 * term.i + k] - pos[3 * term.j + k]);
-            grad[3 * term.i + k] += value;
-            grad[3 * term.j + k] -= value;
-        }
+/// Adds the gradient of one distance term, zero within its range.
+#[inline]
+fn distance_gradient(term: &DistC, squared_distance: f64, pos: &[f64], grad: &mut [f64]) {
+    let (distance, target) = if squared_distance < term.min_len * term.min_len {
+        (squared_distance.sqrt(), term.min_len)
+    } else if squared_distance > term.max_len * term.max_len {
+        (squared_distance.sqrt(), term.max_len)
+    } else {
+        return;
+    };
+    let prefactor = (distance - target) * term.fc / f64::max(1.0e-8, distance);
+    for k in 0..3 {
+        let value = prefactor * (pos[3 * term.i + k] - pos[3 * term.j + k]);
+        grad[3 * term.i + k] += value;
+        grad[3 * term.j + k] -= value;
     }
 }
 
