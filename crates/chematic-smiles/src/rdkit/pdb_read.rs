@@ -1218,7 +1218,31 @@ pub(crate) fn to_chematic(
     for (bi, dir) in aromatic_dirs {
         b.set_bond_direction(chematic_core::BondIdx(bi as u32), dir);
     }
-    Ok(b.build())
+    Ok(unwrite_implicit_hydrogens(m, sanitized, b.build()))
+}
+
+/// An atom RDKit gives implicit hydrogens (not a bracket atom) is left without
+/// a stored count wherever chematic derives the same one, so a later edit that
+/// takes a neighbour away gives the hydrogen back, as it does in RDKit.
+fn unwrite_implicit_hydrogens(
+    m: &Mol,
+    sanitized: bool,
+    mut out: chematic_core::Molecule,
+) -> chematic_core::Molecule {
+    for (i, a) in m.atoms.iter().enumerate() {
+        let idx = chematic_core::AtomIdx(i as u32);
+        let Some(h) = out.atom(idx).hydrogen_count else {
+            continue;
+        };
+        if !sanitized || a.no_implicit || a.anum == 0 {
+            continue;
+        }
+        out.set_hydrogen_count(idx, None);
+        if chematic_core::implicit_hcount(&out, idx) != h {
+            out.set_hydrogen_count(idx, Some(h));
+        }
+    }
+    out
 }
 
 #[cfg(test)]

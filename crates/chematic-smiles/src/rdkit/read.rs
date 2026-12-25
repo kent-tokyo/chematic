@@ -111,4 +111,16 @@ mod tests {
         assert!(rdkit_error.to_string().contains("RDKit"));
         assert!(std::error::Error::source(&parse_error).is_some());
     }
+
+    #[test]
+    fn implicit_hydrogens_come_back_after_an_edit() {
+        // The exocyclic carbon loses its methyl group in the scaffold.
+        for smiles in ["CC=C1CCCCC1", "CC(=O)C=C1CCCCC1"] {
+            let mol = parse_rdkit_smiles(smiles).unwrap();
+            assert_eq!(crate::rdkit_murcko_scaffold(&mol).unwrap(), "C=C1CCCCC1");
+        }
+        // A bracket atom keeps the count written on it.
+        let mol = parse_rdkit_smiles("c1cc[nH]c1").unwrap();
+        assert!(mol.atoms().any(|(_, a)| a.hydrogen_count == Some(1)));
+    }
 }
