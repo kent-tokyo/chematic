@@ -2,6 +2,7 @@
 //! multipliers settled (`ComponentProcessor`).
 
 mod carbohydrates;
+mod driver;
 mod functional;
 mod groups;
 mod hw;
@@ -10,4 +11,5 @@ mod indirect;
 mod locant_meaning;
 mod nav;
 mod prefixes;
+mod structure;
 mod suffix_prep;

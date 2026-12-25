@@ -19,7 +19,7 @@ const OXYGEN: u8 = 8;
 /// The dummy atom suffix fragments are drawn from.
 const R: u8 = 0;
 
-fn suffix_type(group_type: &str) -> &str {
+pub(super) fn suffix_type(group_type: &str) -> &str {
     if has_specific_rules(group_type) {
         group_type
     } else {
