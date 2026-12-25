@@ -725,20 +725,35 @@ pub fn ring_bundle(mol: &Molecule) -> RingBundle {
 /// for their four substituents are all distinct, regardless of whether @/@@ is
 /// specified in the input SMILES.
 pub fn num_stereocenters(mol: &Molecule) -> usize {
+    stereocenter_counts(mol).0
+}
+
+/// All atom stereocentres and those without a configuration, counted once per
+/// molecule.
+fn stereocenter_counts(mol: &Molecule) -> (usize, usize) {
+    let slot = chematic_core::derived_cache::DerivedSlot::StereocenterCounts;
+    *mol.derived(slot, || count_stereocenters(mol))
+}
+
+fn count_stereocenters(mol: &Molecule) -> (usize, usize) {
     // Building the RDKit model costs far more than the count itself, and
     // most small molecules have no atom that either counting path could
     // flag: skip both when no atom passes the cheap necessary test.
     if !mol.atoms().any(|(idx, _)| may_be_atom_stereocenter(mol, idx)) {
-        return 0;
+        return (0, 0);
     }
     // RDKit's count (`CalcNumAtomStereoCenters`) comes from its legacy
     // stereo perception, which e.g. leaves symmetric bridgehead amines
     // unflagged; use the port of it, falling back to the CIP-based
     // potential centers if the molecule is outside the port's scope.
-    match chematic_smiles::rdkit_atom_stereocenter_counts(mol) {
-        Ok((total, _)) => total,
-        Err(_) => potential_stereocenter_indices(mol).len(),
-    }
+    chematic_smiles::rdkit_atom_stereocenter_counts(mol).unwrap_or_else(|_| {
+        let potential = potential_stereocenter_indices(mol);
+        let unspecified = potential
+            .iter()
+            .filter(|&&idx| mol.atom(idx).chirality == chematic_core::Chirality::None)
+            .count();
+        (potential.len(), unspecified)
+    })
 }
 
 fn is_multiple_bond(order: chematic_core::BondOrder) -> bool {
@@ -832,15 +847,7 @@ pub fn potential_stereocenter_indices(mol: &Molecule) -> Vec<AtomIdx> {
 /// calculation as [`num_stereocenters`] so ordinary CH2/CH3 atoms with
 /// repeated substituents are not counted as stereocenters.
 pub fn num_unspecified_stereocenters(mol: &Molecule) -> usize {
-    use chematic_core::Chirality;
-    // As [`num_stereocenters`]: RDKit's legacy perception when possible.
-    if let Ok((_, unspecified)) = chematic_smiles::rdkit_atom_stereocenter_counts(mol) {
-        return unspecified;
-    }
-    potential_stereocenter_indices(mol)
-        .into_iter()
-        .filter(|idx| mol.atom(*idx).chirality == Chirality::None)
-        .count()
+    stereocenter_counts(mol).1
 }
 
 // ---------------------------------------------------------------------------

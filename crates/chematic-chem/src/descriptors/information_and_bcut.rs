@@ -197,24 +197,27 @@ pub fn bcut2d(mol: &Molecule) -> Bcut2D {
     ];
     // Connectivity (bonded) lookup.
     let mut bonded = vec![vec![0.0f64; n]; n];
-    for (pi, &ai) in heavy.iter().enumerate() {
-        for (pj, &aj) in heavy.iter().enumerate().skip(pi + 1) {
-            if let Some((bidx, _)) = mol.bond_between(ai, aj) {
-                let bo = match mol.bond(bidx).order {
-                    chematic_core::BondOrder::Single => 1.0,
-                    chematic_core::BondOrder::Double => 2.0,
-                    chematic_core::BondOrder::Triple => 3.0,
-                    chematic_core::BondOrder::Aromatic => 1.5,
-                    chematic_core::BondOrder::Up | chematic_core::BondOrder::Down => 1.0,
-                    _ => 1.0,
-                };
-                let zi = mol.atom(ai).element.atomic_number() as f64;
-                let zj = mol.atom(aj).element.atomic_number() as f64;
-                let w = (zi * zj).sqrt() * bo / 8.0;
-                bonded[pi][pj] = w;
-                bonded[pj][pi] = w;
-            }
+    let mut row = vec![usize::MAX; mol.atom_count()];
+    for (i, atom) in heavy.iter().enumerate() {
+        row[atom.0 as usize] = i;
+    }
+    for (_, bond) in mol.bonds() {
+        let (ai, aj) = (bond.atom1, bond.atom2);
+        let (pi, pj) = (row[ai.0 as usize], row[aj.0 as usize]);
+        if pi == usize::MAX || pj == usize::MAX {
+            continue;
         }
+        let bo = match bond.order {
+            chematic_core::BondOrder::Double => 2.0,
+            chematic_core::BondOrder::Triple => 3.0,
+            chematic_core::BondOrder::Aromatic => 1.5,
+            _ => 1.0,
+        };
+        let zi = mol.atom(ai).element.atomic_number() as f64;
+        let zj = mol.atom(aj).element.atomic_number() as f64;
+        let w = (zi * zj).sqrt() * bo / 8.0;
+        bonded[pi][pj] = w;
+        bonded[pj][pi] = w;
     }
     let compute = |prop: &[f64]| -> (f64, f64) {
         let mut mat = vec![vec![0.001f64; n]; n];
@@ -265,16 +268,24 @@ fn jacobi_eigenvalues(mat: &[Vec<f64>]) -> Vec<f64> {
         return Vec::new();
     }
     let mut a: Vec<Vec<f64>> = mat.to_vec();
+    // The largest-magnitude element right of the diagonal in each row (the
+    // first of equals), so that a rotation only rescans the rows it changes.
+    let largest_in_row = |row: &[f64], i: usize| {
+        let mut largest = (0.0f64, i);
+        for (j, v) in row.iter().enumerate().skip(i + 1) {
+            if v.abs() > largest.0 {
+                largest = (v.abs(), j);
+            }
+        }
+        largest
+    };
+    let mut largest: Vec<(f64, usize)> = (0..n).map(|i| largest_in_row(&a[i], i)).collect();
     for _ in 0..100 {
         // Find the largest-magnitude off-diagonal element.
         let (mut p, mut q, mut max_val) = (0, 1, 0.0f64);
-        for i in 0..n {
-            for j in (i + 1)..n {
-                if a[i][j].abs() > max_val {
-                    max_val = a[i][j].abs();
-                    p = i;
-                    q = j;
-                }
+        for (i, &(value, column)) in largest.iter().enumerate() {
+            if value > max_val {
+                (p, q, max_val) = (i, column, value);
             }
         }
         if max_val < 1e-12 {
@@ -300,8 +311,28 @@ fn jacobi_eigenvalues(mat: &[Vec<f64>]) -> Vec<f64> {
                 a[p][i] = a[i][p];
                 a[i][q] = s * aip + c * aiq;
                 a[q][i] = a[i][q];
+                // Columns p and q changed; both matter only right of i.
+                if i < q {
+                    largest[i] = if largest[i].1 == p || largest[i].1 == q {
+                        largest_in_row(&a[i], i)
+                    } else {
+                        [p, q]
+                            .into_iter()
+                            .filter(|&j| j > i)
+                            .fold(largest[i], |(value, column), j| {
+                                let v = a[i][j].abs();
+                                if v > value || (v == value && j < column) {
+                                    (v, j)
+                                } else {
+                                    (value, column)
+                                }
+                            })
+                    };
+                }
             }
         }
+        largest[p] = largest_in_row(&a[p], p);
+        largest[q] = largest_in_row(&a[q], q);
     }
     (0..n).map(|i| a[i][i]).collect()
 }

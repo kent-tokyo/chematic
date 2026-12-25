@@ -312,7 +312,10 @@ fn count_rdkit_pattern(
 /// N-H). The former hand-written rule counted O-H/S-H on charged or
 /// metal-bound atoms (7 exposed-10k rows).
 pub fn hbd_count(mol: &Molecule) -> usize {
-    chematic_smiles::with_rdkit_model_molecule(mol, hbd_count_impl)
+    let slot = chematic_core::derived_cache::DerivedSlot::HbondDonors;
+    *mol.derived(slot, || {
+        chematic_smiles::with_rdkit_model_molecule(mol, hbd_count_impl)
+    })
 }
 
 fn hbd_count_impl(mol: &Molecule) -> usize {
@@ -330,7 +333,8 @@ fn hbd_count_impl(mol: &Molecule) -> usize {
 /// centres).
 pub fn hba_count(mol: &Molecule) -> usize {
     static QUERY: std::sync::OnceLock<chematic_smarts::QueryMolecule> = std::sync::OnceLock::new();
-    count_rdkit_pattern(&QUERY, RDKIT_HBA_SMARTS, mol)
+    let slot = chematic_core::derived_cache::DerivedSlot::HbondAcceptors;
+    *mol.derived(slot, || count_rdkit_pattern(&QUERY, RDKIT_HBA_SMARTS, mol))
 }
 
 /// Count hydrogen-bond acceptors using the RDKit 2026.03 profile; the same
@@ -446,6 +450,16 @@ fn strict_rotatable_atom_pairs(mol: &Molecule) -> Vec<(usize, usize)> {
 /// `chematic-3d`'s torsion motif extraction so the two crates never define
 /// "rotatable" differently.
 pub fn rotatable_bond_atom_pairs(mol: &Molecule) -> Vec<(AtomIdx, AtomIdx)> {
+    rotatable_bonds(mol).to_vec()
+}
+
+/// [`rotatable_bond_atom_pairs`], found once per molecule.
+fn rotatable_bonds(mol: &Molecule) -> std::sync::Arc<Vec<(AtomIdx, AtomIdx)>> {
+    let slot = chematic_core::derived_cache::DerivedSlot::RotatableBonds;
+    mol.derived(slot, || find_rotatable_bonds(mol))
+}
+
+fn find_rotatable_bonds(mol: &Molecule) -> Vec<(AtomIdx, AtomIdx)> {
     let mut pairs: Vec<(AtomIdx, AtomIdx)> = strict_rotatable_atom_pairs(mol)
         .into_iter()
         .map(|(a, b)| (AtomIdx(a as u32), AtomIdx(b as u32)))
@@ -469,5 +483,5 @@ pub fn rotatable_bond_atom_pairs(mol: &Molecule) -> Vec<(AtomIdx, AtomIdx)> {
 /// Count rotatable bonds: RDKit's `CalcNumRotatableBonds` with the
 /// (default) strict definition.
 pub fn rotatable_bond_count(mol: &Molecule) -> usize {
-    rotatable_bond_atom_pairs(mol).len()
+    rotatable_bonds(mol).len()
 }

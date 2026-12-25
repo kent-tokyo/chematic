@@ -120,25 +120,34 @@ pub fn logd_simple(mol: &Molecule, ph: f64) -> f64 {
 /// let logd = logd_from_logp(logp, &mol, 7.4);
 /// ```
 pub fn logd_from_logp(logp: f64, mol: &Molecule, ph: f64) -> f64 {
-    let (is_acid_legacy, is_base_legacy) = ionisation_class(mol);
+    Ionisation::of(mol).logd(logp, ph)
+}
 
-    // Use pKa module values when available; fall back to legacy constants.
-    let pka_a = pka_acid(mol).unwrap_or(PKA_ACID);
-    let pka_b = pka_base(mol).unwrap_or(PKA_BASE);
-    let is_acid = is_acid_legacy || pka_acid(mol).is_some();
-    let is_base = is_base_legacy || pka_base(mol).is_some();
+/// The pH-independent part of the model: the pKa values that apply.
+struct Ionisation {
+    acid: Option<f64>,
+    base: Option<f64>,
+}
 
-    match (is_acid, is_base) {
-        (true, false) => hh_correction(logp, ph, pka_a, true),
-        (false, true) => hh_correction(logp, ph, pka_b, false),
-        // Zwitterion: apply both corrections (approximate).
-        (true, true) => {
-            let acid_corr = hh_correction(logp, ph, pka_a, true);
-            let base_corr = hh_correction(logp, ph, pka_b, false);
-            (acid_corr + base_corr) / 2.0
+impl Ionisation {
+    fn of(mol: &Molecule) -> Self {
+        let (is_acid, is_base) = ionisation_class(mol);
+        // Use pKa module values when available; fall back to legacy constants.
+        Self {
+            acid: pka_acid(mol).or(is_acid.then_some(PKA_ACID)),
+            base: pka_base(mol).or(is_base.then_some(PKA_BASE)),
         }
-        // Neutral: LogD ≈ LogP
-        (false, false) => logp,
+    }
+
+    fn logd(&self, logp: f64, ph: f64) -> f64 {
+        let acid = self.acid.map(|pka| hh_correction(logp, ph, pka, true));
+        let base = self.base.map(|pka| hh_correction(logp, ph, pka, false));
+        match (acid, base) {
+            // Zwitterion: apply both corrections (approximate).
+            (Some(acid), Some(base)) => (acid + base) / 2.0,
+            // Neutral: LogD ≈ LogP
+            (acid, base) => acid.or(base).unwrap_or(logp),
+        }
     }
 }
 
@@ -155,10 +164,11 @@ pub fn logd_profile(mol: &Molecule, ph_start: f64, ph_end: f64, steps: usize) ->
         return vec![(ph, logd_simple(mol, ph))];
     }
     let step_size = (ph_end - ph_start) / (steps - 1) as f64;
+    let (logp, ionisation) = (logp_crippen(mol), Ionisation::of(mol));
     (0..steps)
         .map(|i| {
             let ph = ph_start + i as f64 * step_size;
-            (ph, logd_simple(mol, ph))
+            (ph, ionisation.logd(logp, ph))
         })
         .collect()
 }
