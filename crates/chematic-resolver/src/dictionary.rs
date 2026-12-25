@@ -4,13 +4,14 @@
 //! `scripts/generators/wikidata_cjk_compound_names.py` from Wikidata (CC0):
 //!
 //! - names: `name<TAB>lang<TAB>id` (names already normalised with
-//!   [`crate::normalize_name`], `lang` is `ja`, `zh` or `ko`)
+//!   [`crate::normalize_name`], `lang` is `en`, `ja`, `zh` or `ko`)
 //! - compounds: `id<TAB>inchikeys<TAB>smiles<TAB>cas<TAB>cids`, where
 //!   several values in one cell are separated by `|`
 //!
 //! The tables are not part of this crate; the optional
 //! `chematic-names-cjk` crate (feature `cjk-names`) and the Python
-//! `chematic-names-cjk` package ship them.
+//! `chematic-names-cjk` package ship them. English names come from
+//! `chematic-names-en` (feature `en-names`).
 
 use std::collections::HashMap;
 
@@ -42,6 +43,15 @@ impl std::fmt::Display for DictError {
 }
 
 impl std::error::Error for DictError {}
+
+/// `Aspirin` -> `aspirin`. Only a capital followed by a small letter is
+/// lowered, so stereo and locant prefixes (`L-`, `N,N-`) are left alone.
+fn decapitalize(name: &str) -> Option<String> {
+    let mut chars = name.chars();
+    let first = chars.next()?;
+    let capitalized = first.is_ascii_uppercase() && chars.next()?.is_ascii_lowercase();
+    capitalized.then(|| format!("{}{}", first.to_ascii_lowercase(), &name[1..]))
+}
 
 /// An in-memory name → compound dictionary.
 #[derive(Debug, Clone, Default)]
@@ -123,6 +133,22 @@ impl Dictionary {
         Ok(d)
     }
 
+    /// The embedded English dictionary (trivial names included) from the
+    /// `chematic-names-en` crate, parsed once per process. The name parser
+    /// does not use it.
+    #[cfg(feature = "en-names")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "en-names")))]
+    pub fn english() -> &'static Dictionary {
+        static D: std::sync::OnceLock<Dictionary> = std::sync::OnceLock::new();
+        D.get_or_init(|| {
+            Dictionary::from_tsv(
+                &chematic_names_en::names_tsv(),
+                &chematic_names_en::compounds_tsv(),
+            )
+            .expect("embedded English dictionary parses")
+        })
+    }
+
     /// The embedded Japanese/Chinese/Korean dictionary from the
     /// `chematic-names-cjk` crate, parsed once per process.
     #[cfg(feature = "cjk-names")]
@@ -154,11 +180,13 @@ impl Dictionary {
     }
 
     /// Compounds whose name (in any language) equals `name` after
-    /// [`normalize_name`]. Several entries mean the name is ambiguous.
+    /// [`normalize_name`]. A sentence-case word such as `Aspirin` is also
+    /// found as `aspirin`; other capitals are significant. Several entries mean the name is ambiguous.
     pub fn lookup(&self, name: &str) -> Vec<&DictEntry> {
         let key = normalize_name(name);
         let mut seen = Vec::new();
-        if let Some(hits) = self.by_name.get(&key) {
+        let hits = self.by_name.get(&key);
+        if let Some(hits) = hits.or_else(|| self.by_name.get(&decapitalize(&key)?)) {
             for &(i, _) in hits {
                 if !seen.contains(&i) {
                     seen.push(i);
@@ -211,6 +239,32 @@ mod tests {
                 .iter()
                 .any(|k| k == "BSYNRYMUTXBXSQ-UHFFFAOYSA-N")
         }));
+    }
+
+    #[cfg(feature = "en-names")]
+    #[test]
+    fn embedded_english_dictionary() {
+        let d = Dictionary::english();
+        for (name, key) in [
+            ("Aspirin", "BSYNRYMUTXBXSQ-UHFFFAOYSA-N"),
+            ("caffeine", "RYYVLZVUVIJVGH-UHFFFAOYSA-N"),
+            ("L-alanine", "QNAYBMKLOCPYGJ-REOHCLBHSA-N"),
+        ] {
+            let hit = d.lookup(name);
+            assert!(
+                hit.iter().any(|e| e.inchikeys.iter().any(|k| k == key)),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn sentence_case_is_found_in_lower_case() {
+        let d = Dictionary::from_tsv("aspirin\ten\tQ18216\nl-x\ten\tQ18216\n", COMPOUNDS).unwrap();
+        assert_eq!(d.lookup("Aspirin").len(), 1);
+        assert!(d.lookup("ASPIRIN").is_empty());
+        assert!(d.lookup("L-x").is_empty());
+        assert!(d.lookup("").is_empty());
     }
 
     const NAMES: &str = "アスピリン\tja\tQ18216\nアセチルサリチル酸\tja\tQ18216\n阿司匹林\tzh\tQ18216\n아스피린\tko\tQ18216\n\

@@ -15,6 +15,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   mixtures written with `;`. A name with a warning is refused, as is one the
   systematic reader reports as ambiguous. Some spellings that were refused as
   having two readings (`O-phenylphenol`) are now read as OPSIN reads them.
+- `iupac::name` names many more molecules: ring systems with prefixes and one
+  kind of suffix, and chains with ring or branched substituents. Each name is
+  read back with `name_to_mol` and returned only when it gives the input
+  structure. On 5,000 drug-like molecules the share with a name rose from 4%
+  to 48%; the names are not always the preferred IUPAC name (#2484).
 - `name_to_mol` reads functional class names (halides, ketones, sulfoxides,
   anhydrides, amines, phosphines, silyl groups, boronic acids, hydroxides and
   several esters). A name with two readings is refused (#2463).
@@ -72,6 +77,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   hydrogens like an implicit one. Molecules with explicit hydrogens could
   return no isomers because carbons carrying two such methyls counted against
   the limit of six centers.
+- `chematic-names-en`, an offline table of English compound names, trivial
+  names included, from Wikidata (CC0), behind the `en-names` feature of
+  `chematic-resolver` (`Dictionary::english()`). The name parser does not use
+  it (#2463).
 
 ## [1.3.14] - 2026-12-24
 

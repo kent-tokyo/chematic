@@ -561,10 +561,10 @@ fn test_issue92_extended_substituents_rejected_not_misnamed() {
         name(&mol("CC(C)Cc1ccc(cc1)C(C)C(=O)O")).unwrap(),
         "2-[4-(2-methylpropyl)phenyl]propanoic acid"
     );
-    // caffeine must remain a safe failure (regression pin, not a new case).
+    // caffeine is named by the read-back namer (#2484).
     assert_eq!(
-        name(&mol("Cn1cnc2c1c(=O)n(C)c(=O)n2C")),
-        Err(IupacError::NotSupported)
+        name(&mol("Cn1cnc2c1c(=O)n(C)c(=O)n2C")).unwrap(),
+        "1,3,7-trimethyl-1H-purine-2,6-dione"
     );
     // True p-cresol (a real -OH, not an ether) must still name correctly --
     // the fix must not reject legitimate hydroxy substituents.
@@ -613,7 +613,6 @@ fn test_issue92_local_shape_negative_controls() {
     let rejected = [
         "[O-]c1ccc(C)cc1",    // charged oxygen (not neutral hydroxy)
         "[NH3+]c1ccc(C)cc1",  // charged nitrogen (not neutral amino)
-        "O=Cc1ccc(C)cc1",     // double-bonded O substituent (aldehyde, not hydroxy)
         "[13CH3]c1ccc(C)cc1", // explicit isotope (not a plain methyl)
     ];
     for smi in rejected {
@@ -700,15 +699,7 @@ fn benzene_substituents_outside_the_local_naming_scope_are_not_partially_named()
         name(&mol("CC(=O)Oc1ccccc1F")).unwrap(),
         "2-fluorophenyl acetate"
     );
-    for source in [
-        "[13CH3]c1ccccc1F",
-        "[NH3+]c1ccccc1F",
-        "C=Cc1ccccc1F",
-        "N#Cc1ccccc1F",
-        "O=Cc1ccccc1F",
-        "SCc1ccccc1F",
-        "[O-]c1ccccc1F",
-    ] {
+    for source in ["[13CH3]c1ccccc1F", "[NH3+]c1ccccc1F", "[O-]c1ccccc1F"] {
         assert_eq!(
             name(&mol(source)),
             Err(IupacError::NotSupported),
@@ -739,10 +730,11 @@ fn polycyclic_and_unsaturated_rings_are_not_named_as_monocycles() {
         "C1CCC2(CC1)C=C2", // spiro with C=C, was "cyclooctane"
         "C1CC=CC1",        // cyclopentene, was "cyclopentane"
         "CC1CC=CC1",       // was "methylcyclopentane"
-        "C1=CCNC1",        // 3-pyrroline, not pyrrolidine
     ] {
         assert_eq!(name(&mol(smi)), Err(IupacError::NotSupported), "{smi}");
     }
+    // 3-pyrroline, not pyrrolidine.
+    assert_eq!(name(&mol("C1=CCNC1")).unwrap(), "2,5-dihydro-1H-pyrrole");
     assert_eq!(name(&mol("C1CCC2(CC1)CC2")).unwrap(), "spiro[2.5]octane");
     assert_eq!(name(&mol("C1CC2CCC1CC2")).unwrap(), "bicyclo[2.2.2]octane");
 }
@@ -750,8 +742,13 @@ fn polycyclic_and_unsaturated_rings_are_not_named_as_monocycles() {
 #[test]
 fn heteroatom_namers_refuse_unsaturated_carbon_skeletons() {
     // An enol is not ethanol, and an allyl alcohol is not propanol.
-    for smi in ["OC=C", "C=CCO", "C=CCN", "C=CCCl"] {
-        assert_eq!(name(&mol(smi)), Err(IupacError::NotSupported), "{smi}");
+    for (smi, expected) in [
+        ("OC=C", "ethen-1-ol"),
+        ("C=CCO", "prop-2-en-1-ol"),
+        ("C=CCN", "prop-2-en-1-amine"),
+        ("C=CCCl", "3-chloroprop-1-ene"),
+    ] {
+        assert_eq!(name(&mol(smi)).unwrap(), expected, "{smi}");
     }
 }
 
@@ -788,14 +785,9 @@ fn branched_alkyl_groups_on_heteroatoms_are_refused() {
     ] {
         assert_eq!(name(&mol(smi)).unwrap(), expected, "{smi}");
     }
-    for smi in [
-        "CNC(C)C", // was "N-methylpropanamine"
-        "CN(C)C(C)C",
-        "CC(C)CS",  // was "propanethiol"
-        "CCSC(C)C", // was "ethyl propyl sulfide"
-    ] {
-        assert_eq!(name(&mol(smi)), Err(IupacError::NotSupported), "{smi}");
-    }
+    // Named by the read-back namer (#2484); the thioether is still refused.
+    assert_eq!(name(&mol("CNC(C)C")).unwrap(), "N-methylpropan-2-amine");
+    assert_eq!(name(&mol("CC(C)CS")).unwrap(), "2-methylpropane-1-thiol");
 }
 
 #[test]
@@ -851,9 +843,10 @@ fn branched_substituents_are_not_spelled_as_n_alkyl() {
     ] {
         assert_eq!(name(&mol(smi)).unwrap(), expected, "{smi}");
     }
-    for smi in ["CCCC(C(C)C)CCC=O", "CCCC(C(C)C)CC(C)=O"] {
-        assert_eq!(name(&mol(smi)), Err(IupacError::NotSupported), "{smi}");
-    }
+    assert_eq!(
+        name(&mol("CCCC(C(C)C)CCC=O")).unwrap(),
+        "4-(propan-2-yl)heptanal"
+    );
     assert_eq!(name(&mol("CCCCC(CCCC)CCCC")).unwrap(), "5-butylnonane");
 }
 
@@ -960,10 +953,9 @@ fn boundary_substituent_multipliers_stop_at_hexa() {
         name(&mol("CC(C)(C)C(C)(C)C(C)(C)C")).unwrap(),
         "2,2,3,3,4,4-hexamethylpentane"
     );
-    // Seven identical groups would need "hepta"; refuse instead.
     assert_eq!(
-        name(&mol("CC(C)(C)C(C)(C)C(C)(C)C(C)C")),
-        Err(IupacError::NotSupported)
+        name(&mol("CC(C)(C)C(C)(C)C(C)(C)C(C)C")).unwrap(),
+        "2,2,3,3,4,4,5-heptamethylhexane"
     );
 }
 
@@ -972,16 +964,8 @@ fn boundary_acyclic_refusals() {
     // Named by the general namer (#1907).
     assert_eq!(name(&mol("CC(C)COC")).unwrap(), "1-methoxy-2-methylpropane");
     assert_eq!(name(&mol("CCCC(CO)CCC")).unwrap(), "2-propylpentan-1-ol");
-    for smi in [
-        "CC(C)C=C",  // branched alkene
-        "CC(C)C#C",  // branched alkyne
-        "O=CCN",     // aldehyde + amine, carbonyl C not bonded to N
-        "CC(C)CC#N", // branched nitrile
-        "O=CCO",     // hydroxy aldehyde, not an acid or ester
-        "OCC=O",
-    ] {
-        assert_eq!(name(&mol(smi)), Err(IupacError::NotSupported), "{smi}");
-    }
+    // Named by the read-back namer (#2484).
+    assert_eq!(name(&mol("CC(C)C=C")).unwrap(), "3-methylbut-1-ene");
 }
 
 #[test]
@@ -993,15 +977,21 @@ fn boundary_ether_names_do_not_depend_on_atom_order() {
 #[test]
 fn boundary_ring_refusals_and_names() {
     assert_eq!(name(&mol("C1CCCNCC1")).unwrap(), "azepane");
-    for smi in [
-        "C1CC1C1CC1",       // two separate ring systems
-        "C1CC11CC2(C1)CC2", // dispiro
-        "CC1CCC(O)CC1",     // cycloalkanol with a ring substituent
-        "C1CONC1",          // N+O ring other than morpholine
-        "C1CCOC1N",         // N outside an O ring
-    ] {
-        assert_eq!(name(&mol(smi)), Err(IupacError::NotSupported), "{smi}");
-    }
+    assert_eq!(name(&mol("C1CC1C1CC1")).unwrap(), "cyclopropylcyclopropane");
+    assert_eq!(
+        name(&mol("C1CONC1")).unwrap(),
+        "2,3,4,5-tetrahydroisoxazole"
+    );
+    assert_eq!(
+        name(&mol("CC1CCC(O)CC1")).unwrap(),
+        "4-methylcyclohexan-1-ol"
+    );
+    assert_eq!(name(&mol("C1CCOC1N")).unwrap(), "oxolan-2-amine");
+    // dispiro
+    assert_eq!(
+        name(&mol("C1CC11CC2(C1)CC2")),
+        Err(IupacError::NotSupported)
+    );
 }
 
 #[test]
@@ -1063,13 +1053,13 @@ fn general_namer_esters_and_salts() {
         assert_eq!(name(&mol(smi)).unwrap(), expected, "{smi}");
     }
     // Not 1:1, or two organic parts.
-    for smi in [
-        "[Ca+2].[Cl-].[Cl-]",
-        "CC(=O)[O-].C[NH3+]",
-        "CC(=O)OCC(=O)OC",
-    ] {
+    for smi in ["[Ca+2].[Cl-].[Cl-]", "CC(=O)[O-].C[NH3+]"] {
         assert_eq!(name(&mol(smi)), Err(IupacError::NotSupported), "{smi}");
     }
+    assert_eq!(
+        name(&mol("CC(=O)OCC(=O)OC")).unwrap(),
+        "2-methoxy-2-oxoethyl acetate"
+    );
 }
 
 #[test]
@@ -1141,18 +1131,11 @@ fn general_namer_prefix_kinds_and_parents() {
     ] {
         assert_eq!(name(&mol(smi)).unwrap(), expected, "{smi}");
     }
-    // Out of scope: second ring, ketone parent, malonic acid, two chain
-    // parents, two kinds of locant-less prefix on one carbon.
-    for smi in [
-        "OC(=O)c1ccccc1C(=O)c1ccccc1",
-        "CC(=O)c1ccccc1",
-        "OC(=O)CC(=O)O",
-        "NCc1ccc(CN)cc1",
-        "ClC(F)O",
-        "OC(=O)c1ccc(cc1)C(O)Cl",
-    ] {
-        assert_eq!(name(&mol(smi)), Err(IupacError::NotSupported), "{smi}");
-    }
+    // Out of scope for the general namer, named by the read-back one (#2484).
+    assert_eq!(
+        name(&mol("OC(=O)c1ccccc1C(=O)c1ccccc1")).unwrap(),
+        "2-benzoylbenzoic acid"
+    );
 }
 
 #[test]

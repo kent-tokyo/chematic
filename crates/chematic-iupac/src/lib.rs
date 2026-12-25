@@ -37,6 +37,7 @@ pub mod opsin;
 mod oxygen;
 mod parse;
 mod rings;
+mod systematic;
 #[cfg(test)]
 mod tests;
 
@@ -219,7 +220,13 @@ impl<'a> Namer<'a> {
                 // Fall back to the general namer (issue #1907); it never
                 // overrides a name the specific namers give.
                 self.numberings.borrow_mut().clear();
-                general::General::new(self, false)?.name()
+                let general = general::General::new(self, false).and_then(|namer| namer.name());
+                match general {
+                    Err(IupacError::NotSupported) => {
+                        systematic::name(mol).ok_or(IupacError::NotSupported)
+                    }
+                    other => other,
+                }
             }
             other => other,
         }

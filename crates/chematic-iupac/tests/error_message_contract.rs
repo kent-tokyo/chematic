@@ -20,7 +20,7 @@ fn numbering_refuses_empty_and_long_alkyl_substituents() {
     // namer spells any alkyl prefix (#1907).
     let branched = chematic_smiles::parse("CCCCCC(CCCCC)CCCCC").unwrap();
     assert_eq!(name(&branched).unwrap(), "6-pentylundecane");
-    // A carbon-carbon double bond outside a ring stays out of scope.
-    let alkene = chematic_smiles::parse("CC(C)C=CC(C)C").unwrap();
-    assert_eq!(name(&alkene).unwrap_err(), IupacError::NotSupported);
+    // Silicon is out of scope.
+    let silane = chematic_smiles::parse("C[Si](C)(C)C").unwrap();
+    assert_eq!(name(&silane).unwrap_err(), IupacError::NotSupported);
 }
