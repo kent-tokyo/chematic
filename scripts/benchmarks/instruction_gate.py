@@ -6,7 +6,7 @@ Wall time on hosted runners varies by tens of percent; instruction counts
 canonical SMILES slowdown (+12.8% instructions, +12% time). The baseline is
 the last release tag, so that several small slowdowns cannot each pass.
 
-    python3 scripts/perf/instruction_gate.py --baseline /path/to/v1.3.14 --candidate .
+    python3 scripts/benchmarks/instruction_gate.py --baseline /path/to/v1.3.14 --candidate .
 """
 
 from __future__ import annotations
@@ -58,7 +58,9 @@ def inputs(work: Path) -> dict[str, tuple[str, Path]]:
 def build(checkout: Path, work: Path) -> Path:
     crate = work / "crate"
     (crate / "src").mkdir(parents=True)
-    shutil.copy(ROOT / "scripts/perf/probe.rs", crate / "src/main.rs")
+    shutil.copy(
+        ROOT / "scripts/benchmarks/instruction_gate_probe.rs", crate / "src/main.rs"
+    )
     shutil.copy(checkout / "Cargo.lock", crate / "Cargo.lock")
     dependencies = "".join(
         f'{name} = {{ path = "{checkout.as_posix()}/crates/{name}" }}\n'

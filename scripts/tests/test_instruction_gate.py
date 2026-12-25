@@ -1,6 +1,6 @@
 import unittest
 
-from instruction_gate import verdict
+from scripts.benchmarks.instruction_gate import verdict
 
 
 class Verdict(unittest.TestCase):

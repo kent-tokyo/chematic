@@ -1,7 +1,7 @@
 name: Instruction count gate
 
 # Fails a PR that makes a hot path run 5% or more instructions than the last
-# release (2% or more is a warning). scripts/perf/instruction_gate.py says why
+# release (2% or more is a warning). scripts/benchmarks/instruction_gate.py says why
 # instructions and not time, and why the release and not main.
 #
 # A deliberate slowdown: say why in the PR and add the label
@@ -18,7 +18,8 @@ on:
       - crates/chematic-mol/**
       - crates/chematic-fp/**
       - Cargo.lock
-      - scripts/perf/**
+      - scripts/benchmarks/instruction_gate*
+      - scripts/tests/test_instruction_gate.py
       - .github/workflows/perf-instructions.yml
   workflow_dispatch:
     inputs:
@@ -55,11 +56,11 @@ jobs:
           echo "Baseline: $tag"
           git worktree add --detach "$RUNNER_TEMP/baseline" "$tag"
       - name: Test the gate
-        run: python3 -m unittest discover -s scripts/perf
+        run: python3 -m unittest scripts.tests.test_instruction_gate
       - name: Compare
         env:
           ACCEPTED: ${{ contains(github.event.pull_request.labels.*.name, 'perf-regression-accepted') }}
         run: |
-          python3 scripts/perf/instruction_gate.py --baseline "$RUNNER_TEMP/baseline" || {
+          python3 scripts/benchmarks/instruction_gate.py --baseline "$RUNNER_TEMP/baseline" || {
             [ "$ACCEPTED" = "true" ] && echo "::warning::slowdown accepted by label" || exit 1
           }
