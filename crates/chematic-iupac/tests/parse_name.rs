@@ -565,3 +565,32 @@ fn ring_names_with_misplaced_parts_are_refused() {
     let mol = parse_name("cyclohex-6-en-1-ol").unwrap();
     assert_eq!(canonical_smiles(&mol), canonical("OC1=CCCCC1"));
 }
+
+#[test]
+fn functional_class_refusals_and_remaining_classes() {
+    for (name, smiles) in [
+        ("benzyl cyanide", "N#CCc1ccccc1"),
+        ("ethyl methyl malonate", "CCOC(=O)CC(=O)OC"),
+        ("dimethyl succinate", "COC(=O)CCC(=O)OC"),
+        ("methyl acrylate", "C=CC(=O)OC"),
+    ] {
+        let mol = parse_name(name).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let expected = chematic_smiles::parse(smiles).unwrap();
+        assert_eq!(
+            canonical_smiles(&mol),
+            canonical_smiles(&expected),
+            "{name}"
+        );
+    }
+    for name in [
+        "xyzzyl chloride",
+        "ethyl methyl chloride",
+        "ethyl oxalate",
+        "methyl ethyl propyl carbonate",
+        "methyl ketone",
+        "ethyl methyl propyl sulfone",
+        "methyl ethyl anhydride",
+    ] {
+        assert!(parse_name(name).is_err(), "{name}");
+    }
+}
