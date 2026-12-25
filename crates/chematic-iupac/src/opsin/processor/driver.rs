@@ -44,10 +44,8 @@ impl BuildState {
     /// something else.
     fn refuse_unported(&self, sub: NodeId) -> Result<()> {
         let tree = &self.mol.tree;
-        for (element, what) in [("phaneLocants", "Phane nomenclature")] {
-            if tree.first_child_named(sub, element).is_some() {
-                return Err(Error::new(format!("{what} is not yet ported")));
-            }
+        if tree.first_child_named(sub, "phaneLocants").is_some() {
+            return Err(Error::new("Phane nomenclature is not yet ported"));
         }
         Ok(())
     }
