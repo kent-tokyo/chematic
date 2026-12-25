@@ -13,9 +13,8 @@ mod cas;
 mod build_state;
 #[allow(dead_code)]
 mod chem;
-pub mod component_generator;
+mod component_generator;
 mod convert;
-mod dump;
 mod electronegativity;
 #[allow(dead_code)]
 mod fragment_manager;
@@ -23,8 +22,8 @@ mod fragment_manager;
 mod fragment_tools;
 mod fused;
 mod isotope;
-pub mod lexicon;
-pub mod parser;
+mod lexicon;
+mod parser;
 mod preprocess;
 #[allow(dead_code)]
 mod processor;
@@ -36,16 +35,15 @@ mod suffix_applier;
 #[allow(dead_code)]
 mod suffix_rules;
 mod suffix_table;
-pub mod tokenise;
-pub mod tree;
+mod tokenise;
+mod tree;
 mod valency;
 mod word_rule_table;
 mod word_rules;
 mod words;
 
 pub use convert::{Reading, read, read_lenient};
-pub use dump::dump_smiles;
-pub use preprocess::preprocess;
+use preprocess::preprocess;
 
 /// Why OPSIN's rules do not read a name.
 #[derive(Debug, Clone, PartialEq, Eq)]

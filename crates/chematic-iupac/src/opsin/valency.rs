@@ -219,3 +219,25 @@ fn cation_valencies(element: u8, charge: i32) -> Option<&'static [i32]> {
         _ => return None,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stable_valencies_are_ascending_and_known() {
+        let mut entries = 0;
+        for element in 0..=118 {
+            for charge in -5..=5 {
+                if let Some(valencies) = possible_valencies(element, charge) {
+                    assert!(valencies.windows(2).all(|w| w[0] < w[1]), "{element}");
+                    entries += 1;
+                }
+            }
+        }
+        assert_eq!(entries, 160);
+        assert_eq!(possible_valencies(6, 0), Some(&[4][..]));
+        assert_eq!(possible_valencies(16, 0), Some(&[2, 4, 6][..]));
+        assert_eq!(atomic_number("Og"), Some(118));
+    }
+}

@@ -352,3 +352,38 @@ fn other_non_ascii(c: char) -> Option<&'static str> {
         _ => return None,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn spellings_are_brought_to_ascii() {
+        for (name, expected) in [
+            ("$a-d-glucose", "alpha-d-glucose"),
+            ("$b$g$d$e$l$q", "betagammadeltaepsilonlambda$q"),
+            (".alpha.-.fwdarw..q.", "alpha-->.q."),
+            ("&beta;-&nope;", "beta-&nope;"),
+            ("1<sup>5</SUP><b>", "1^5<b>"),
+            ("Sulphur sulfur", "sulfur sulfur"),
+            ("2\u{b9}\u{b2} a\u{b2}", "2^12 a2"),
+            ("a \t\n b`\"", "a b'''"),
+            ("a\u{2014}b\u{2014}", "a - b-"),
+            ("a\u{1}b", "ab"),
+        ] {
+            assert_eq!(preprocess(name).unwrap(), expected, "{name:?}");
+        }
+        assert!(preprocess("  ").is_err());
+        assert!(preprocess("\u{4e00}").is_err());
+    }
+
+    #[test]
+    fn every_known_character_has_an_ascii_spelling() {
+        let known: Vec<&str> = (0x80..=0xffff_u32)
+            .filter_map(char::from_u32)
+            .filter_map(non_ascii)
+            .collect();
+        assert!(known.len() > 80, "{}", known.len());
+        assert!(known.iter().all(|text| text.is_ascii()));
+    }
+}

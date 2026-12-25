@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `parse_name` and `name_to_mol` also read names by a Rust port of OPSIN
+  2.10.0 (MIT, notice included) when the systematic reader cannot, including
+  mixtures written with `;`. A name with a warning is refused, as is one the
+  systematic reader reports as ambiguous. Some spellings that were refused as
+  having two readings (`O-phenylphenol`) are now read as OPSIN reads them.
 - `name_to_mol` reads functional class names (halides, ketones, sulfoxides,
   anhydrides, amines, phosphines, silyl groups, boronic acids, hydroxides and
   several esters). A name with two readings is refused (#2463).

@@ -318,27 +318,4 @@ impl Tree {
         }
         (elements, childless)
     }
-
-    /// One line per tree, for comparison with OPSIN.
-    pub fn dump(&self, id: NodeId, out: &mut String) {
-        out.push_str(self.name(id));
-        let mut attributes: Vec<_> = self.attributes(id).iter().collect();
-        attributes.sort();
-        out.push('[');
-        for (name, value) in attributes {
-            out.push_str(name);
-            out.push('=');
-            out.push_str(value);
-            out.push(';');
-        }
-        out.push(']');
-        out.push('{');
-        if self.children(id).is_empty() {
-            out.push_str(&self.value(id));
-        }
-        for &child in self.children(id) {
-            self.dump(child, out);
-        }
-        out.push('}');
-    }
 }

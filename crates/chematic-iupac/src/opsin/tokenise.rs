@@ -18,8 +18,6 @@ pub struct Parses<'a> {
     pub parses: Vec<ParseTokens<'a>>,
     /// Bytes of the word that the readings cover.
     pub parsed: usize,
-    /// Bytes of the longest partial reading, for error messages.
-    pub longest: usize,
 }
 
 /// The grammar has too many readings of the word.
@@ -54,7 +52,6 @@ pub fn parses<'a>(word: &'a str, lower: &'a str) -> Result<Parses<'a>, TooAmbigu
     let mut stack = vec![0u32];
     let mut found: Vec<u32> = Vec::new();
     let mut best = 0;
-    let mut longest = 0;
     while let Some(at) = stack.pop() {
         let (grammar, pos) = {
             let s = &arena[at as usize];
@@ -69,7 +66,6 @@ pub fn parses<'a>(word: &'a str, lower: &'a str) -> Result<Parses<'a>, TooAmbigu
             }
             found.push(at);
         }
-        longest = longest.max(pos);
         expand(
             lexicon, word, lower, at, grammar, pos, &mut arena, &mut stack,
         );
@@ -84,7 +80,6 @@ pub fn parses<'a>(word: &'a str, lower: &'a str) -> Result<Parses<'a>, TooAmbigu
     Ok(Parses {
         parses,
         parsed: best,
-        longest,
     })
 }
 
