@@ -11,6 +11,35 @@ use crate::svg::{RenderOptions, render_mol_body, render_mol_body_opts};
 /// Padding around each molecule within its grid cell (SVG pixels).
 const PADDING: f64 = 20.0;
 
+/// `layout` moved so its bounding box is centred in grid cell `i`.
+fn centred_in_cell(layout: &Layout, i: usize, cols: usize, cell_w: f64, cell_h: f64) -> Layout {
+    let col = (i % cols) as f64;
+    let row = (i / cols) as f64;
+
+    // Centre of this grid cell.
+    let cx = col * cell_w + cell_w / 2.0;
+    let cy = row * cell_h + cell_h / 2.0;
+
+    // Centre of molecule bounding box.
+    let (min_x, min_y, max_x, max_y) = layout.bounding_box();
+    let mol_cx = (min_x + max_x) / 2.0;
+    let mol_cy = (min_y + max_y) / 2.0;
+
+    // Translate layout so the molecule is centred in its cell.
+    let dx = cx - mol_cx;
+    let dy = cy - mol_cy;
+    Layout {
+        coords: layout
+            .coords
+            .iter()
+            .map(|p| Point {
+                x: p.x + dx,
+                y: p.y + dy,
+            })
+            .collect(),
+    }
+}
+
 /// Uniform cell size (from the largest molecule bounding box) and the opening
 /// `<svg>` tag of a `cols` x `rows` grid.
 fn grid_frame(layouts: &[Layout], cols: usize, rows: usize) -> (f64, f64, String) {
@@ -73,31 +102,7 @@ pub fn depict_svg_grid_with_layouts(mols: &[&Molecule], layouts: &[Layout], cols
     let (cell_w, cell_h, mut svg) = grid_frame(layouts, cols, rows);
 
     for (i, (mol, layout)) in mols.iter().zip(layouts.iter()).enumerate() {
-        let col = (i % cols) as f64;
-        let row = (i / cols) as f64;
-
-        // Centre of this grid cell.
-        let cx = col * cell_w + cell_w / 2.0;
-        let cy = row * cell_h + cell_h / 2.0;
-
-        // Centre of molecule bounding box.
-        let (min_x, min_y, max_x, max_y) = layout.bounding_box();
-        let mol_cx = (min_x + max_x) / 2.0;
-        let mol_cy = (min_y + max_y) / 2.0;
-
-        // Translate layout so the molecule is centred in its cell.
-        let dx = cx - mol_cx;
-        let dy = cy - mol_cy;
-        let translated = Layout {
-            coords: layout
-                .coords
-                .iter()
-                .map(|p| Point {
-                    x: p.x + dx,
-                    y: p.y + dy,
-                })
-                .collect(),
-        };
+        let translated = centred_in_cell(layout, i, cols, cell_w, cell_h);
 
         let body = render_mol_body(mol, &translated);
         svg.push_str(&format!("  <g id=\"mol-{i}\">\n{body}  </g>\n"));
@@ -143,25 +148,7 @@ pub fn depict_svg_grid_with_opts_and_layouts(
     let (cell_w, cell_h, mut svg) = grid_frame(layouts, cols, rows);
 
     for (i, ((mol, opts), layout)) in mols.iter().zip(layouts.iter()).enumerate() {
-        let col = (i % cols) as f64;
-        let row = (i / cols) as f64;
-        let cx = col * cell_w + cell_w / 2.0;
-        let cy = row * cell_h + cell_h / 2.0;
-        let (min_x, min_y, max_x, max_y) = layout.bounding_box();
-        let mol_cx = (min_x + max_x) / 2.0;
-        let mol_cy = (min_y + max_y) / 2.0;
-        let dx = cx - mol_cx;
-        let dy = cy - mol_cy;
-        let translated = Layout {
-            coords: layout
-                .coords
-                .iter()
-                .map(|p| Point {
-                    x: p.x + dx,
-                    y: p.y + dy,
-                })
-                .collect(),
-        };
+        let translated = centred_in_cell(layout, i, cols, cell_w, cell_h);
 
         let body = render_mol_body_opts(mol, &translated, opts.unwrap_or(&default_opts));
         svg.push_str(&format!("  <g id=\"mol-{i}\">\n{body}  </g>\n"));

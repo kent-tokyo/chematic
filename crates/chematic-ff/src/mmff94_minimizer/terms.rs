@@ -502,10 +502,11 @@ fn build_nonbonded_pairs(
 /// the 10 Å cutoff even at floating-point cell boundaries. Non-finite input
 /// deliberately falls back to the reference all-pair traversal so error
 /// behavior is not changed by integer bin conversion.
-fn prepared_vdw_neighbor_list<'a>(
+fn neighbor_list<'a, P>(
     coords: &[[f64; 3]],
-    pairs: &'a [PreparedVdwPair],
-) -> Vec<&'a PreparedVdwPair> {
+    pairs: &'a [P],
+    atoms: impl Fn(&P) -> (usize, usize),
+) -> Vec<&'a P> {
     const CUTOFF: f64 = 10.0;
     let valid = coords
         .iter()
@@ -523,9 +524,9 @@ fn prepared_vdw_neighbor_list<'a>(
         ];
         bins.entry(key).or_default().push(index);
     }
-    let mut pair_map: HashMap<(usize, usize), &PreparedVdwPair> = HashMap::new();
+    let mut pair_map: HashMap<(usize, usize), &P> = HashMap::new();
     for pair in pairs {
-        pair_map.insert((pair.i, pair.j), pair);
+        pair_map.insert(atoms(pair), pair);
     }
     let mut active = Vec::new();
     for (i, point) in coords.iter().enumerate() {
@@ -544,11 +545,10 @@ fn prepared_vdw_neighbor_list<'a>(
                         if j <= i {
                             continue;
                         }
-                        if let Some(pair) = pair_map.get(&(i, j)) {
-                            let r = dist(*point, coords[j]);
-                            if r <= CUTOFF {
-                                active.push(*pair);
-                            }
+                        if let Some(pair) = pair_map.get(&(i, j))
+                            && dist(*point, coords[j]) <= CUTOFF
+                        {
+                            active.push(*pair);
                         }
                     }
                 }
@@ -556,6 +556,13 @@ fn prepared_vdw_neighbor_list<'a>(
         }
     }
     active
+}
+
+fn prepared_vdw_neighbor_list<'a>(
+    coords: &[[f64; 3]],
+    pairs: &'a [PreparedVdwPair],
+) -> Vec<&'a PreparedVdwPair> {
+    neighbor_list(coords, pairs, |pair| (pair.i, pair.j))
 }
 
 /// vdW energy over every prepared pair within RDKit's `nonBondedThresh`
@@ -619,55 +626,7 @@ fn prepared_electrostatic_neighbor_list<'a>(
     coords: &[[f64; 3]],
     pairs: &'a [PreparedElectrostaticPair],
 ) -> Vec<&'a PreparedElectrostaticPair> {
-    const CUTOFF: f64 = 10.0;
-    let valid = coords
-        .iter()
-        .all(|point| point.iter().all(|value| value.is_finite()));
-    if !valid {
-        return pairs.iter().collect();
-    }
-    let cell_size = CUTOFF * (1.0 + 1e-12);
-    let mut bins: HashMap<[i64; 3], Vec<usize>> = HashMap::new();
-    for (index, point) in coords.iter().enumerate() {
-        let key = [
-            (point[0] / cell_size).floor() as i64,
-            (point[1] / cell_size).floor() as i64,
-            (point[2] / cell_size).floor() as i64,
-        ];
-        bins.entry(key).or_default().push(index);
-    }
-    let mut pair_map: HashMap<(usize, usize), &PreparedElectrostaticPair> = HashMap::new();
-    for pair in pairs {
-        pair_map.insert((pair.i, pair.j), pair);
-    }
-    let mut active = Vec::new();
-    for (i, point) in coords.iter().enumerate() {
-        let key = [
-            (point[0] / cell_size).floor() as i64,
-            (point[1] / cell_size).floor() as i64,
-            (point[2] / cell_size).floor() as i64,
-        ];
-        for dx in -2..=2 {
-            for dy in -2..=2 {
-                for dz in -2..=2 {
-                    let Some(indices) = bins.get(&[key[0] + dx, key[1] + dy, key[2] + dz]) else {
-                        continue;
-                    };
-                    for &j in indices {
-                        if j <= i {
-                            continue;
-                        }
-                        if let Some(pair) = pair_map.get(&(i, j))
-                            && dist(*point, coords[j]) <= CUTOFF
-                        {
-                            active.push(*pair);
-                        }
-                    }
-                }
-            }
-        }
-    }
-    active
+    neighbor_list(coords, pairs, |pair| (pair.i, pair.j))
 }
 
 fn electrostatic_energy_cutoff_pairs(

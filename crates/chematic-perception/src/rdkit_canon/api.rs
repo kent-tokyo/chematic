@@ -175,6 +175,37 @@ pub struct RdkitRankBond {
     pub stereo_atoms: Option<(u32, u32)>,
 }
 
+/// Ranker input for a whole molecule with tie breaking, special chirality and
+/// no stereo groups.
+fn whole_molecule_input(atoms: &[RdkitRankAtom], bonds: &[RdkitRankBond]) -> Input {
+    let mut nbrs: Vec<SmallVec<[u32; 4]>> = vec![SmallVec::new(); atoms.len()];
+    for b in bonds {
+        nbrs[b.begin as usize].push(b.end);
+        nbrs[b.end as usize].push(b.begin);
+    }
+    Input {
+        anum: atoms.iter().map(|a| a.atomic_num).collect(),
+        isotope: atoms.iter().map(|a| a.isotope).collect(),
+        charge: atoms.iter().map(|a| a.formal_charge).collect(),
+        map: atoms.iter().map(|a| a.atom_map).collect(),
+        chiral: atoms.iter().map(|a| a.chiral_tag).collect(),
+        nrings: atoms.iter().map(|a| a.num_rings).collect(),
+        ring_stereo: atoms.iter().map(|a| a.ring_stereo).collect(),
+        nbrs,
+        bonds: bonds
+            .iter()
+            .map(|b| (b.begin, b.end, b.bond_type, b.stereo, b.stereo_atoms))
+            .collect(),
+        atom_symbols: None,
+        bond_symbols: None,
+        break_ties: true,
+        special_chirality: true,
+        in_play: None,
+        stereo_group_of: Vec::new(),
+        stereo_groups: Vec::new(),
+    }
+}
+
 /// RDKit `Canon::rankMolAtoms(mol, ranks, breakTies=true, includeChirality=true,
 /// includeIsotopes=true, includeAtomMaps=true, includeChiralPresence=false,
 /// includeStereoGroups=true, useNonStereoRanks=false)` for a molecule without
@@ -216,31 +247,11 @@ pub fn rdkit_rank_mol_atoms_with_options(
             }
         }
     }
-    let mut nbrs: Vec<SmallVec<[u32; 4]>> = vec![SmallVec::new(); n];
-    for b in bonds {
-        nbrs[b.begin as usize].push(b.end);
-        nbrs[b.end as usize].push(b.begin);
-    }
     let inp = Input {
-        anum: atoms.iter().map(|a| a.atomic_num).collect(),
-        isotope: atoms.iter().map(|a| a.isotope).collect(),
-        charge: atoms.iter().map(|a| a.formal_charge).collect(),
-        map: atoms.iter().map(|a| a.atom_map).collect(),
-        chiral: atoms.iter().map(|a| a.chiral_tag).collect(),
-        nrings: atoms.iter().map(|a| a.num_rings).collect(),
-        ring_stereo: atoms.iter().map(|a| a.ring_stereo).collect(),
-        nbrs,
-        bonds: bonds
-            .iter()
-            .map(|b| (b.begin, b.end, b.bond_type, b.stereo, b.stereo_atoms))
-            .collect(),
-        atom_symbols: None,
-        bond_symbols: None,
         break_ties,
-        special_chirality: true,
-        in_play: None,
         stereo_group_of,
         stereo_groups: stereo_groups.to_vec(),
+        ..whole_molecule_input(atoms, bonds)
     };
     let mut ranker = Ranker::new(&inp);
     for (i, a) in atoms.iter().enumerate() {
@@ -265,32 +276,10 @@ pub fn rdkit_rank_fragment_atoms(
     bonds_in_play: &[bool],
     include_chirality: bool,
 ) -> Vec<u32> {
-    let n = atoms.len();
-    let mut nbrs: Vec<SmallVec<[u32; 4]>> = vec![SmallVec::new(); n];
-    for b in bonds {
-        nbrs[b.begin as usize].push(b.end);
-        nbrs[b.end as usize].push(b.begin);
-    }
     let inp = Input {
-        anum: atoms.iter().map(|a| a.atomic_num).collect(),
-        isotope: atoms.iter().map(|a| a.isotope).collect(),
-        charge: atoms.iter().map(|a| a.formal_charge).collect(),
-        map: atoms.iter().map(|a| a.atom_map).collect(),
-        chiral: atoms.iter().map(|a| a.chiral_tag).collect(),
-        nrings: atoms.iter().map(|a| a.num_rings).collect(),
-        ring_stereo: atoms.iter().map(|a| a.ring_stereo).collect(),
-        nbrs,
-        bonds: bonds
-            .iter()
-            .map(|b| (b.begin, b.end, b.bond_type, b.stereo, b.stereo_atoms))
-            .collect(),
-        atom_symbols: None,
-        bond_symbols: None,
-        break_ties: true,
         special_chirality: include_chirality,
         in_play: Some((atoms_in_play.to_vec(), bonds_in_play.to_vec())),
-        stereo_group_of: Vec::new(),
-        stereo_groups: Vec::new(),
+        ..whole_molecule_input(atoms, bonds)
     };
     let mut ranker = Ranker::new(&inp);
     for (i, a) in atoms.iter().enumerate() {

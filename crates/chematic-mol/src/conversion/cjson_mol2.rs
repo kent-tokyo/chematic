@@ -6,23 +6,8 @@ use std::fmt::Write;
 
 type PartialDataset<'a> = Option<(&'a String, &'a Vec<f64>)>;
 
-fn note(
-    report: &mut ConversionReport,
-    field: &'static str,
-    status: PreservationStatus,
-    stage: &'static str,
-    reason: &'static str,
-) {
-    report.observations.push(ConversionObservation {
-        field,
-        status,
-        stage,
-        reason,
-    });
-}
-
 fn checked(report: &mut ConversionReport, field: &'static str, equal: bool, reason: &'static str) {
-    note(
+    observe(
         report,
         field,
         if equal {
@@ -52,7 +37,7 @@ fn write_formal_charges(record: &CjsonRecord, candidate: &mut String) {
 
 fn record_projection_contract(record: &CjsonRecord, report: &mut ConversionReport) {
     report.verification_scope = "candidate_elements_aromaticity_formal_charges_isotopes_bond_orders_coordinates_emitted_metadata";
-    note(
+    observe(
         report,
         "source_text",
         PreservationStatus::Dropped,
@@ -60,7 +45,7 @@ fn record_projection_contract(record: &CjsonRecord, report: &mut ConversionRepor
         "CJSON layout, version declaration and array representation are not emitted in MOL2.",
     );
     if !record.opaque_fields().is_empty() {
-        note(
+        observe(
             report,
             "opaque_fields",
             PreservationStatus::Dropped,
@@ -68,14 +53,14 @@ fn record_projection_contract(record: &CjsonRecord, report: &mut ConversionRepor
             "Unknown CJSON fields are omitted from MOL2; opaque references and chemistry are not interpreted.",
         );
     }
-    note(
+    observe(
         report,
         "mol2_metadata",
         PreservationStatus::Inferred,
         "write",
         "MOL2 uses generated sequential IDs, element-based atom names/types and SMALL molecule type; charged columns use placeholder substructure 1 LIG. Hybridization and force-field typing are not perceived.",
     );
-    note(
+    observe(
         report,
         "stereochemistry",
         PreservationStatus::Unverified,
@@ -106,7 +91,7 @@ fn record_defaulted_fields(record: &CjsonRecord, report: &mut ConversionReport) 
     ];
     for (present, field, reason) in defaults {
         if present {
-            note(
+            observe(
                 report,
                 field,
                 PreservationStatus::Inferred,
@@ -120,7 +105,7 @@ fn record_defaulted_fields(record: &CjsonRecord, report: &mut ConversionReport) 
         .bonds()
         .any(|(_, bond)| bond.order == BondOrder::Aromatic)
     {
-        note(
+        observe(
             report,
             "aromaticity_interpretation",
             PreservationStatus::Unverified,
@@ -136,7 +121,7 @@ fn record_unrepresentable_fields(record: &CjsonRecord, report: &mut ConversionRe
         .atoms()
         .any(|(_, atom)| atom.isotope.is_some())
     {
-        note(
+        observe(
             report,
             "isotopes",
             PreservationStatus::Dropped,
@@ -169,7 +154,7 @@ fn projection_inputs<'a>(
                 || name.to_ascii_uppercase().contains("@<TRIPOS>")
         });
     if sets.len() > 1 || invalid_method {
-        note(
+        observe(
             report,
             "partial_charges",
             PreservationStatus::Unverified,
@@ -178,7 +163,7 @@ fn projection_inputs<'a>(
         );
     }
     if invalid_name {
-        note(
+        observe(
             report,
             "molecule_name",
             PreservationStatus::Unverified,
@@ -188,7 +173,7 @@ fn projection_inputs<'a>(
     }
     let invalid_geometry = !record.coordinates_present() || record.molecule().atom_count() == 0;
     if invalid_geometry {
-        note(
+        observe(
             report,
             "coordinates",
             PreservationStatus::Unverified,
@@ -201,7 +186,7 @@ fn projection_inputs<'a>(
         return None;
     }
     if record.name().is_none() {
-        note(
+        observe(
             report,
             "molecule_name",
             PreservationStatus::Inferred,
