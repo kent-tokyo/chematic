@@ -490,8 +490,9 @@ pub(crate) fn restore(sk: &Skeleton) -> Option<Restored> {
 }
 
 fn restore_with(sk: &Skeleton, doubles: &[usize]) -> Option<Restored> {
-    let pass =
-        |budget, radicals, onium: &[usize]| restore_pass(sk, budget, radicals, onium, doubles);
+    let pass = |budget, radicals, onium: &[(usize, i32)]| {
+        restore_pass(sk, budget, radicals, onium, doubles)
+    };
     let closed = [0, 2, 4, 8, u32::MAX]
         .into_iter()
         .find_map(|budget| pass(budget, Radicals::No, &[]));
@@ -532,20 +533,21 @@ enum Radicals {
 }
 
 /// Atoms whose skeleton bonds and fixed hydrogens already exceed the neutral
-/// valence by one in a way only a positive charge explains: four on N or P,
-/// three on O or S.
-fn onium_sites(sk: &Skeleton) -> Vec<usize> {
+/// valence by one in a way only a charge explains, with that charge: four on
+/// N or P, three on O or S (+1), four on B (-1; its counter-charge is placed
+/// by the search, as in BF2 dyes and NHC boranes).
+fn onium_sites(sk: &Skeleton) -> Vec<(usize, i32)> {
     let mut valence = sk.hydrogens.clone();
     for &(a, b) in &sk.bonds {
         valence[a] += 1;
         valence[b] += 1;
     }
     (0..sk.atomic_numbers.len())
-        .filter(|&a| {
-            matches!(
-                (sk.atomic_numbers[a], valence[a]),
-                (7 | 15, 4) | (8 | 16, 3)
-            ) && !sk.mobile.iter().any(|g| g.atoms.contains(&a))
+        .filter(|&a| !sk.mobile.iter().any(|g| g.atoms.contains(&a)))
+        .filter_map(|a| match (sk.atomic_numbers[a], valence[a]) {
+            (7 | 15, 4) | (8 | 16, 3) => Some((a, 1)),
+            (5, 4) => Some((a, -1)),
+            _ => None,
         })
         .collect()
 }
@@ -658,7 +660,7 @@ fn restore_pass(
     sk: &Skeleton,
     excess_budget: u32,
     radicals: Radicals,
-    onium: &[usize],
+    onium: &[(usize, i32)],
     doubles: &[usize],
 ) -> Option<Restored> {
     let n = sk.atomic_numbers.len();
@@ -672,8 +674,11 @@ fn restore_pass(
     }
     let group_neg: i32 = sk.mobile.iter().map(|g| g.negative as i32).sum();
     let mut charges = vec![0; n];
-    for &a in onium.iter().chain(&sk.fixed_onium) {
+    for &a in &sk.fixed_onium {
         charges[a] = 1;
+    }
+    for &(a, charge) in onium {
+        charges[a] = charge;
     }
     let placed: i32 = charges.iter().sum();
     let mut orders = vec![1; sk.bonds.len()];
@@ -740,6 +745,20 @@ mod tests {
             stereo_doubles: Vec::new(),
             fixed_onium: Vec::new(),
         }
+    }
+
+    #[test]
+    fn borate_and_pyridinium_charges_are_separated() {
+        // 4-methylpyridine-BF3: B- and N+ with no total charge.
+        let inchi = "InChI=1S/C6H7BF3N/c1-6-2-4-11(5-3-6)7(8,9)10/h2-5H,1H3";
+        let mol = crate::parse_inchi(inchi).expect("restorable");
+        let charge = |symbol: &str| -> i32 {
+            mol.atoms()
+                .filter(|(_, a)| a.element.symbol() == symbol)
+                .map(|(_, a)| i32::from(a.charge))
+                .sum()
+        };
+        assert_eq!((charge("B"), charge("N")), (-1, 1));
     }
 
     #[test]
