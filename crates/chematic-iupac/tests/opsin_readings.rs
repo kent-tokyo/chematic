@@ -33,3 +33,10 @@ fn fixed_names_read_as_recorded() {
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+#[test]
+fn names_over_the_length_limit_are_refused() {
+    let name = format!("{}methane", "oxy".repeat(20_000));
+    assert!(opsin::read(&name).is_err());
+    assert!(opsin::read_lenient(&name).is_err());
+}

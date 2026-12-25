@@ -10,6 +10,7 @@ cargo +nightly fuzz run xyz
 cargo +nightly fuzz run moljson
 cargo +nightly fuzz run formats
 cargo +nightly fuzz run hub
+cargo +nightly fuzz run names
 ```
 
 The `hub` target reads an input format ID from the first line and passes the

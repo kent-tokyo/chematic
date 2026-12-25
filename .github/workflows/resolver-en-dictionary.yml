@@ -4,11 +4,6 @@ name: Resolver English dictionary refresh
 # Wikidata (CC0) and commits them to the branch the workflow runs on.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-7heaii]
-    paths:
-      - scripts/generators/wikidata_cjk_compound_names.py
-      - .github/workflows/resolver-en-dictionary.yml
 
 permissions:
   contents: read
