@@ -62,7 +62,7 @@ impl<'a> Target<'a> {
         }
     }
 
-    fn atom_matches(&self, q: &AtomQuery, a: usize) -> bool {
+    pub(crate) fn atom_matches(&self, q: &AtomQuery, a: usize) -> bool {
         match q {
             AtomQuery::Primitive(p) => self.primitive(p, a),
             AtomQuery::And(x, y) => self.atom_matches(x, a) && self.atom_matches(y, a),
@@ -134,7 +134,7 @@ impl<'a> Target<'a> {
         (sum + 0.1) as u32 + self.v.atoms[a].total_num_hs
     }
 
-    fn bond_matches(&self, q: &BondQuery, b: usize) -> bool {
+    pub(crate) fn bond_matches(&self, q: &BondQuery, b: usize) -> bool {
         let bond = &self.v.bonds[b];
         match q {
             // implicit SMARTS bond: single or aromatic
@@ -173,7 +173,7 @@ impl<'a> Target<'a> {
 }
 
 /// Adjacency lists of the query in RDKit's order (bond creation order).
-fn query_adj(q: &QueryMolecule) -> Vec<Vec<(usize, usize)>> {
+pub(crate) fn query_adj(q: &QueryMolecule) -> Vec<Vec<(usize, usize)>> {
     let mut adj = vec![Vec::new(); q.atoms.len()];
     for (bi, b) in q.bonds.iter().enumerate() {
         adj[b.atom1].push((bi, b.atom2));
@@ -182,10 +182,12 @@ fn query_adj(q: &QueryMolecule) -> Vec<Vec<(usize, usize)>> {
     adj
 }
 
-struct State<'q, 't> {
+struct State<'q, 't, F> {
     q: &'q QueryMolecule,
-    qadj: Vec<Vec<(usize, usize)>>,
+    qadj: &'q [Vec<(usize, usize)>],
     t: &'t Target<'t>,
+    /// Whether query atom `.0` matches target atom `.1`.
+    atom_test: F,
     n1: usize,
     n2: usize,
     core_len: usize,
@@ -204,7 +206,7 @@ struct Pair {
     nbrs: Option<(Vec<usize>, usize)>,
 }
 
-impl State<'_, '_> {
+impl<F: Fn(usize, usize) -> bool> State<'_, '_, F> {
     fn next_pair(&self, p: &mut Pair) -> bool {
         if p.n1 == NULL {
             p.n1 = 0;
@@ -260,7 +262,7 @@ impl State<'_, '_> {
         if self.qadj[n1].len() > self.t.v.degree(n2) {
             return false;
         }
-        if !self.t.atom_matches(&self.q.atoms[n1].query, n2) {
+        if !(self.atom_test)(n1, n2) {
             return false;
         }
         for &(qb, other1) in &self.qadj[n1] {
@@ -360,6 +362,19 @@ impl State<'_, '_> {
 
 /// All matches (query atom index -> target atom index), RDKit's order.
 pub(crate) fn substruct_match(t: &Target, q: &QueryMolecule) -> Vec<Vec<usize>> {
+    substruct_match_with(t, q, &query_adj(q), |n1, n2| {
+        t.atom_matches(&q.atoms[n1].query, n2)
+    })
+}
+
+/// [`substruct_match`] with the query's [`query_adj`] and its atom test
+/// (`atom_test(query atom, target atom)`) supplied by the caller.
+pub(crate) fn substruct_match_with(
+    t: &Target,
+    q: &QueryMolecule,
+    qadj: &[Vec<(usize, usize)>],
+    atom_test: impl Fn(usize, usize) -> bool,
+) -> Vec<Vec<usize>> {
     let n1 = q.atoms.len();
     let n2 = t.v.num_atoms();
     if n2 == 0 || n1 == 0 || n1 > n2 {
@@ -367,8 +382,9 @@ pub(crate) fn substruct_match(t: &Target, q: &QueryMolecule) -> Vec<Vec<usize>> 
     }
     let mut s = State {
         q,
-        qadj: query_adj(q),
+        qadj,
         t,
+        atom_test,
         n1,
         n2,
         core_len: 0,
