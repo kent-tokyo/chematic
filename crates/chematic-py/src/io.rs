@@ -620,9 +620,12 @@ impl SdfBatchIter {
 ///             continue          # malformed record (strict_parsing=False only)
 ///         print(mol.smiles, mol.GetProp("Activity"))
 ///
-/// ``sanitize`` and ``remove_hs`` are accepted for API compatibility but are no-ops:
-/// chematic's parser already applies default aromaticity perception and stores
-/// only heavy atoms.
+/// ``sanitize`` and ``remove_hs`` are accepted for API compatibility but are no-ops.
+///
+/// Stereochemistry is read from wedge bonds and 3D coordinates, as RDKit does.
+/// ``perceiveStereo=False`` skips that work and returns the molecular graph and
+/// SD properties only, which is much faster: V2000 wedge and coordinate
+/// stereochemistry is then absent from the molecules.
 #[pyclass(name = "SDMolSupplier")]
 pub struct SdMolSupplier {
     inner: chematic_mol::SdfFileReader<std::io::BufReader<std::fs::File>>,
@@ -633,22 +636,25 @@ pub struct SdMolSupplier {
 impl SdMolSupplier {
     #[new]
     #[allow(non_snake_case)]
-    #[pyo3(signature = (path, sanitize=true, removeHs=true, strictParsing=true))]
+    #[pyo3(signature = (path, sanitize=true, removeHs=true, strictParsing=true, *, perceiveStereo=true))]
     fn new(
         #[pyo3(from_py_with=crate::filesystem::path)] path: std::path::PathBuf,
         sanitize: bool,
         removeHs: bool,
         strictParsing: bool,
+        perceiveStereo: bool,
     ) -> PyResult<Self> {
         let _ = (sanitize, removeHs); // accepted, no-op
         let file = std::fs::File::open(&path).map_err(|e| {
             pyo3::exceptions::PyIOError::new_err(format!("{}: {e}", path.display()))
         })?;
+        let reader = std::io::BufReader::new(file);
         Ok(SdMolSupplier {
-            // SDMolSupplier exposes RDKit-style molecules, not chematic's
-            // optional stereo/3D diagnostics. Use the matching lightweight
-            // reader so diagnostics do not inflate ordinary supplier reads.
-            inner: chematic_mol::SdfFileReader::fast(std::io::BufReader::new(file)),
+            inner: if perceiveStereo {
+                chematic_mol::SdfFileReader::new(reader)
+            } else {
+                chematic_mol::SdfFileReader::fast(reader)
+            },
             strict_parsing: strictParsing,
         })
     }
