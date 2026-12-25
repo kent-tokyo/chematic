@@ -86,6 +86,45 @@ impl BuildState {
             }
             self.mol.tree.detach(hydrogen);
         }
+        self.locanted_unsaturators(frag, &unsaturators)?;
+        self.locanted_heteroatoms(frag, &heteroatoms)?;
+        if !isotopes.is_empty() {
+            self.apply_isotopes(frag, &isotopes, true)?;
+        }
+        Ok(())
+    }
+
+    fn locanted_heteroatoms(&mut self, frag: FragId, heteroatoms: &[NodeId]) -> Result<()> {
+        for &heteroatom in heteroatoms.iter().rev() {
+            let Some(locant) = self.mol.tree.attr(heteroatom, "locant").map(str::to_string) else {
+                continue;
+            };
+            let smiles = self
+                .mol
+                .tree
+                .attr(heteroatom, "value")
+                .ok_or_else(missing)?
+                .to_string();
+            let new = self.mol.heteroatom(&smiles)?;
+            let old = self.require(frag, &locant)?;
+            let (a, b) = (self.mol.atom(new), self.mol.atom(old));
+            if a.element == b.element && a.charge == b.charge {
+                return Err(Error::new(format!(
+                    "The replacement term {} was used on an atom that already is that element",
+                    self.mol.tree.value(heteroatom)
+                )));
+            }
+            self.mol.replace_atom(old, new, true)?;
+            if let Some(lambda) = self.mol.tree.attr(heteroatom, "lambda") {
+                let lambda = lambda.parse().map_err(|_| Error::new("Invalid lambda"))?;
+                self.mol.atom_mut(old).lambda = Some(lambda);
+            }
+            self.mol.tree.detach(heteroatom);
+        }
+        Ok(())
+    }
+
+    fn locanted_unsaturators(&mut self, frag: FragId, unsaturators: &[NodeId]) -> Result<()> {
         for &unsaturator in unsaturators.iter().rev() {
             let order: i32 = self
                 .mol
@@ -113,35 +152,6 @@ impl BuildState {
                 self.mol.unsaturate(from, order, frag)?;
             }
             self.mol.tree.detach(unsaturator);
-        }
-        for &heteroatom in heteroatoms.iter().rev() {
-            let Some(locant) = self.mol.tree.attr(heteroatom, "locant").map(str::to_string) else {
-                continue;
-            };
-            let smiles = self
-                .mol
-                .tree
-                .attr(heteroatom, "value")
-                .ok_or_else(missing)?
-                .to_string();
-            let new = self.mol.heteroatom(&smiles)?;
-            let old = self.require(frag, &locant)?;
-            let (a, b) = (self.mol.atom(new), self.mol.atom(old));
-            if a.element == b.element && a.charge == b.charge {
-                return Err(Error::new(format!(
-                    "The replacement term {} was used on an atom that already is that element",
-                    self.mol.tree.value(heteroatom)
-                )));
-            }
-            self.mol.replace_atom(old, new, true)?;
-            if let Some(lambda) = self.mol.tree.attr(heteroatom, "lambda") {
-                let lambda = lambda.parse().map_err(|_| Error::new("Invalid lambda"))?;
-                self.mol.atom_mut(old).lambda = Some(lambda);
-            }
-            self.mol.tree.detach(heteroatom);
-        }
-        if !isotopes.is_empty() {
-            self.apply_isotopes(frag, &isotopes, true)?;
         }
         Ok(())
     }
@@ -679,26 +689,7 @@ impl BuildState {
         for ((smiles, lambda), count) in wanted {
             let new = self.mol.heteroatom(&smiles)?;
             let (element, charge) = (self.mol.atom(new).element, self.mol.atom(new).charge);
-            let max = valency::possible_valencies(element, charge).and_then(|v| v.last().copied());
-            let candidates: Vec<AtomId> = atoms
-                .iter()
-                .copied()
-                .filter(|&a| {
-                    let atom = self.mol.atom(a);
-                    atom.kind != "suffix"
-                        && !(element == atom.element && charge == atom.charge)
-                        && (atom.element == CARBON
-                            || element == CARBON
-                            || (atom.element == OXYGEN
-                                && matches!(element, SULFUR | SELENIUM | TELLURIUM)))
-                        && max.is_none_or(|max| {
-                            self.mol.incoming_valency(a)
-                                + i32::from(atom.spare_valency)
-                                + atom.out_valency
-                                <= max
-                        })
-                })
-                .collect();
+            let candidates = self.replaceable_by(&atoms, element, charge);
             if candidates.len() < count {
                 return Err(Error::new(
                     "Cannot find suitable atom for heteroatom replacement",
@@ -725,6 +716,31 @@ impl BuildState {
             }
         }
         Ok(())
+    }
+
+    /// Atoms that a replacement term for `element` could apply to.
+    fn replaceable_by(&self, atoms: &[AtomId], element: u8, charge: i32) -> Vec<AtomId> {
+        let max = valency::possible_valencies(element, charge).and_then(|v| v.last().copied());
+        let candidates: Vec<AtomId> = atoms
+            .iter()
+            .copied()
+            .filter(|&a| {
+                let atom = self.mol.atom(a);
+                atom.kind != "suffix"
+                    && !(element == atom.element && charge == atom.charge)
+                    && (atom.element == CARBON
+                        || element == CARBON
+                        || (atom.element == OXYGEN
+                            && matches!(element, SULFUR | SELENIUM | TELLURIUM)))
+                    && max.is_none_or(|max| {
+                        self.mol.incoming_valency(a)
+                            + i32::from(atom.spare_valency)
+                            + atom.out_valency
+                            <= max
+                    })
+            })
+            .collect();
+        candidates
     }
 
     fn add_isotopic_hydrogen(&mut self, frag: FragId, to: AtomId, mass: u32) -> Result<()> {

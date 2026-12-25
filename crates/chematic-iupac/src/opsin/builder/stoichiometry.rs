@@ -10,6 +10,15 @@ use super::{BuildResults, Result, missing};
 const OXYGEN: u8 = 8;
 const PHOSPHORUS: u8 = 15;
 
+/// The positive and the negative word rules, every rule's charge, and what
+/// each is built of.
+type RuleCharges = (
+    Vec<NodeId>,
+    Vec<NodeId>,
+    HashMap<NodeId, i32>,
+    HashMap<NodeId, BuildResults>,
+);
+
 impl BuildState {
     fn top_rules(&self) -> Vec<NodeId> {
         self.mol.tree.children_named(NodeId::ROOT, "wordRule")
@@ -48,9 +57,44 @@ impl BuildState {
     pub(super) fn manipulate_stoichiometry(&mut self) -> Result<()> {
         let rules = self.top_rules();
         let explicit = self.explicit_stoichiometry(&rules)?;
+        let (fractional, charged_fraction) = self.fractional_multipliers(&rules, explicit)?;
+        if !fractional.is_empty() {
+            if rules.len() == 1 {
+                return Err(Error::new("Unexpected fractional multiplier"));
+            }
+            if charged_fraction {
+                for &rule in &rules {
+                    if !fractional.contains(&rule) {
+                        self.duplicate(rule)?;
+                    }
+                }
+            }
+        }
+        if self.mol.tree.attr(NodeId::ROOT, "isSalt").is_some() {
+            self.deprotonate_for_metal()?;
+        }
+        let charge = self.overall_charge();
+        if charge != 0 {
+            self.balance_charge(charge, explicit)?;
+        }
+        if !fractional.is_empty() && !charged_fraction {
+            for rule in self.top_rules() {
+                if !fractional.contains(&rule) {
+                    self.duplicate(rule)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn fractional_multipliers(
+        &mut self,
+        rules: &[NodeId],
+        explicit: bool,
+    ) -> Result<(Vec<NodeId>, bool)> {
         let mut charged_fraction = false;
         let mut fractional = Vec::new();
-        for &rule in &rules {
+        for &rule in rules {
             let tree = &self.mol.tree;
             let mut head = *tree.children(rule).first().ok_or_else(missing)?;
             while let Some(&child) = tree.children(head).first() {
@@ -85,33 +129,7 @@ impl BuildState {
                 charged_fraction = true;
             }
         }
-        if !fractional.is_empty() {
-            if rules.len() == 1 {
-                return Err(Error::new("Unexpected fractional multiplier"));
-            }
-            if charged_fraction {
-                for &rule in &rules {
-                    if !fractional.contains(&rule) {
-                        self.duplicate(rule)?;
-                    }
-                }
-            }
-        }
-        if self.mol.tree.attr(NodeId::ROOT, "isSalt").is_some() {
-            self.deprotonate_for_metal()?;
-        }
-        let charge = self.overall_charge();
-        if charge != 0 {
-            self.balance_charge(charge, explicit)?;
-        }
-        if !fractional.is_empty() && !charged_fraction {
-            for rule in self.top_rules() {
-                if !fractional.contains(&rule) {
-                    self.duplicate(rule)?;
-                }
-            }
-        }
-        Ok(())
+        Ok((fractional, charged_fraction))
     }
 
     /// An acid beside a metal is its salt.
@@ -191,27 +209,65 @@ impl BuildState {
             return Ok(());
         }
         let cations = self.implicit_cations()?;
-        for &cation in &cations {
-            let atom = self.mol.first_atom(self.mol.group_frag(cation)?)?;
-            let incoming = self.mol.incoming_valency(atom);
-            if let Some(state) = self
-                .oxidation_states(cation)?
-                .0
-                .into_iter()
-                .find(|&s| s >= incoming)
-            {
-                charge += state - incoming;
-                self.mol.atom_mut(atom).charge = state - incoming;
-            }
-        }
+        charge += self.charge_implicit_cations(&cations)?;
         if charge == 0 || (charge == -2 && self.trihalide(&rules)?) {
             return Ok(());
         }
+        let (positive, negative, charges, mut built) = self.rule_charges(&rules)?;
+        if self.balance_by_counts(&cations, &positive, &negative, &charges, charge, explicit)? {
+            return Ok(());
+        }
+        if charge >= 0 || charge == -1 && self.acetylide(&rules)? {
+            return Ok(());
+        }
+        let on_functional = self.charge_on_functional_atoms(built.values())?;
+        if on_functional > charge {
+            return Ok(());
+        }
+        self.strip_functional_charges(&rules, &mut built, charge)
+    }
+
+    fn balance_by_counts(
+        &mut self,
+        cations: &[NodeId],
+        positive: &[NodeId],
+        negative: &[NodeId],
+        charges: &HashMap<NodeId, i32>,
+        charge: i32,
+        explicit: bool,
+    ) -> Result<bool> {
+        // e.g. manganese tetrachloride
+        if let &[cation] = cations
+            && charge < 0
+        {
+            let common = matches!(negative,
+                &[n] if self.mol.tree.children_named(n, "word").len() == 1);
+            if self.set_cation_charge(charge, cation, common)? {
+                return Ok(true);
+            }
+        }
+        if !explicit
+            && (positive.len() == 1 && cations.is_empty() && !negative.is_empty()
+                || !positive.is_empty() && negative.len() == 1)
+            && self.multiply_components(negative, positive, charges, charge)?
+        {
+            return Ok(true);
+        }
+        // e.g. magnesium monochloride
+        if let &[cation] = cations
+            && self.set_cation_charge(charge, cation, false)?
+        {
+            return Ok(true);
+        }
+        Ok(false)
+    }
+
+    fn rule_charges(&self, rules: &[NodeId]) -> Result<RuleCharges> {
         let mut positive = Vec::new();
         let mut negative = Vec::new();
         let mut charges = HashMap::new();
         let mut built = HashMap::new();
-        for &rule in &rules {
+        for &rule in rules {
             let results = BuildResults::new(&self.mol, rule)?;
             let c = results.charge(&self.mol);
             built.insert(rule, results);
@@ -222,43 +278,17 @@ impl BuildState {
             }
             charges.insert(rule, c);
         }
-        // e.g. manganese tetrachloride
-        if let &[cation] = &cations[..]
-            && charge < 0
-        {
-            let common = matches!(&negative[..],
-                &[n] if self.mol.tree.children_named(n, "word").len() == 1);
-            if self.set_cation_charge(charge, cation, common)? {
-                return Ok(());
-            }
-        }
-        if !explicit
-            && (positive.len() == 1 && cations.is_empty() && !negative.is_empty()
-                || !positive.is_empty() && negative.len() == 1)
-            && self.multiply_components(&negative, &positive, &charges, charge)?
-        {
-            return Ok(());
-        }
-        // e.g. magnesium monochloride
-        if let &[cation] = &cations[..]
-            && self.set_cation_charge(charge, cation, false)?
-        {
-            return Ok(());
-        }
-        if charge >= 0 || charge == -1 && self.acetylide(&rules)? {
-            return Ok(());
-        }
-        let mut on_functional = 0;
-        for results in built.values() {
-            for i in 0..results.functional_atom_count() {
-                on_functional += self.mol.atom(results.functional_atom(i)?).charge;
-            }
-        }
-        if on_functional > charge {
-            return Ok(());
-        }
+        Ok((positive, negative, charges, built))
+    }
+
+    fn strip_functional_charges(
+        &mut self,
+        rules: &[NodeId],
+        built: &mut HashMap<NodeId, BuildResults>,
+        mut charge: i32,
+    ) -> Result<()> {
         for rule in rules {
-            let results = built.get_mut(&rule).ok_or_else(missing)?;
+            let results = built.get_mut(rule).ok_or_else(missing)?;
             for i in (0..results.functional_atom_count()).rev() {
                 if charge == 0 {
                     return Ok(());
@@ -272,6 +302,37 @@ impl BuildState {
             }
         }
         Ok(())
+    }
+
+    fn charge_on_functional_atoms<'a>(
+        &self,
+        built: impl Iterator<Item = &'a BuildResults>,
+    ) -> Result<i32> {
+        let mut on_functional = 0;
+        for results in built {
+            for i in 0..results.functional_atom_count() {
+                on_functional += self.mol.atom(results.functional_atom(i)?).charge;
+            }
+        }
+        Ok(on_functional)
+    }
+
+    fn charge_implicit_cations(&mut self, cations: &[NodeId]) -> Result<i32> {
+        let mut charge = 0;
+        for &cation in cations {
+            let atom = self.mol.first_atom(self.mol.group_frag(cation)?)?;
+            let incoming = self.mol.incoming_valency(atom);
+            if let Some(state) = self
+                .oxidation_states(cation)?
+                .0
+                .into_iter()
+                .find(|&s| s >= incoming)
+            {
+                charge += state - incoming;
+                self.mol.atom_mut(atom).charge = state - incoming;
+            }
+        }
+        Ok(charge)
     }
 
     fn trihalide(&mut self, rules: &[NodeId]) -> Result<bool> {

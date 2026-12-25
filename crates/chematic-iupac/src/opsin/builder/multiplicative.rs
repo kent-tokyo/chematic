@@ -2,9 +2,34 @@
 
 use super::super::Error;
 use super::super::build_state::BuildState;
-use super::super::chem::{AtomId, FragId};
+use super::super::chem::{AtomId, FragId, OutAtom};
 use super::super::tree::NodeId;
 use super::{BuildResults, Result, missing, parts};
+
+/// The `inLocants` of a multiplied element, one per copy.
+fn in_locant_list(attr: Option<&str>, count: usize) -> Result<Option<Vec<String>>> {
+    Ok(match attr {
+        None => None,
+        Some("default") => Some(vec!["default".to_string(); count]),
+        Some(list) => {
+            let list: Vec<String> = list.split(',').map(str::to_string).collect();
+            if list.len() != count {
+                return Err(Error::new(
+                    "Mismatch between multiplier and number of inLocants",
+                ));
+            }
+            Some(list)
+        }
+    })
+}
+
+/// The copy of a multiplied element being joined to its parent.
+struct MultipliedEnd {
+    element: NodeId,
+    group: NodeId,
+    frag: FragId,
+    copy: usize,
+}
 
 impl BuildState {
     pub(super) fn multiplicative_operations(
@@ -121,19 +146,7 @@ impl BuildState {
             .tree
             .attr(multiplied, "inLocants")
             .map(str::to_string);
-        let mut in_locants: Option<Vec<String>> = match in_attr.as_deref() {
-            None => None,
-            Some("default") => Some(vec!["default".to_string(); count]),
-            Some(list) => {
-                let list: Vec<String> = list.split(',').map(str::to_string).collect();
-                if list.len() != count {
-                    return Err(Error::new(
-                        "Mismatch between multiplier and number of inLocants",
-                    ));
-                }
-                Some(list)
-            }
-        };
+        let mut in_locants = in_locant_list(in_attr.as_deref(), count)?;
         let mut clones = Vec::new();
         let mut terminals = BuildResults::default();
         for i in (0..count).rev() {
@@ -156,60 +169,19 @@ impl BuildState {
                 self.mark_resolved(token);
             }
             let out = radicals.out_atom(&self.mol, i)?;
-            let mut bonded = false;
-            if let Some(locants) = &mut in_locants {
-                let right_most = if self.mol.tree.name(element) == "bracket" {
-                    self.right_most_group(element)?
-                } else {
-                    self.mol
-                        .tree
-                        .first_child_named(element, "group")
-                        .ok_or_else(missing)?
-                };
-                // Not used again within this word.
-                self.mark_resolved(right_most);
-                if self.has_attr(group, "isAMultiRadical") {
-                    if in_attr.as_deref() != Some("default") {
-                        return Err(Error::new(
-                            "inLocants should not be specified for a multiradical parent",
-                        ));
-                    }
-                } else {
-                    let mut to = None;
-                    for j in (0..locants.len()).rev() {
-                        if locants[j] == "default" {
-                            let possible =
-                                self.atoms_for_root_connection(group, frag, out.valency, i)?;
-                            let &first = possible.first().ok_or_else(|| {
-                                Error::new("No suitable atom found for multiplicative operation")
-                            })?;
-                            if self.mol.is_substitution_ambiguous(&possible, 1) {
-                                let name = self.mol.tree.value(group);
-                                self.ambiguous(format!("Connection to multiplied group: {name}"));
-                            }
-                            to = Some(first);
-                            locants.remove(j);
-                            break;
-                        }
-                        if let Some(atom) = self.mol.atom_by_locant(frag, &locants[j]) {
-                            to = Some(atom);
-                            locants.remove(j);
-                            break;
-                        }
-                    }
-                    let to = to.ok_or_else(|| {
-                        Error::new("Locants for inAtoms on the root could not be assigned")
-                    })?;
-                    let mut from = out.atom;
-                    if !out.explicit {
-                        let holder = self.frag_of(from);
-                        from = self.atom_for_unlocanted_radical(holder, from, out.valency)?;
-                    }
-                    self.mol.remove_out_atom(radical_frag, at);
-                    self.mol.create_bond(from, to, out.valency)?;
-                    bonded = true;
+            let bonded = match &mut in_locants {
+                Some(locants) => {
+                    let given = in_attr.as_deref() != Some("default");
+                    let to = MultipliedEnd {
+                        element,
+                        group,
+                        frag,
+                        copy: i,
+                    };
+                    self.bond_to_in_locant(&to, (radical_frag, at), &out, locants, given)?
                 }
-            }
+                None => false,
+            };
             if !bonded {
                 self.join_additively(radical_frag, frag)?;
             }
@@ -234,6 +206,85 @@ impl BuildState {
             self.mol.tree.insert_after(multiplied, clone);
         }
         Ok(())
+    }
+
+    /// Bond a copy to one of the parent's `inLocants`; false if it is to be
+    /// joined additively instead.
+    fn bond_to_in_locant(
+        &mut self,
+        to_end: &MultipliedEnd,
+        radical: (FragId, usize),
+        out: &OutAtom,
+        locants: &mut Vec<String>,
+        locants_given: bool,
+    ) -> Result<bool> {
+        let &MultipliedEnd {
+            element,
+            group,
+            frag,
+            copy,
+        } = to_end;
+        let (radical_frag, at) = radical;
+        let right_most = if self.mol.tree.name(element) == "bracket" {
+            self.right_most_group(element)?
+        } else {
+            self.mol
+                .tree
+                .first_child_named(element, "group")
+                .ok_or_else(missing)?
+        };
+        // Not used again within this word.
+        self.mark_resolved(right_most);
+        if self.has_attr(group, "isAMultiRadical") {
+            if locants_given {
+                return Err(Error::new(
+                    "inLocants should not be specified for a multiradical parent",
+                ));
+            }
+            Ok(false)
+        } else {
+            let to = self.pick_in_atom(locants, group, frag, out.valency, copy)?;
+            let mut from = out.atom;
+            if !out.explicit {
+                let holder = self.frag_of(from);
+                from = self.atom_for_unlocanted_radical(holder, from, out.valency)?;
+            }
+            self.mol.remove_out_atom(radical_frag, at);
+            self.mol.create_bond(from, to, out.valency)?;
+            Ok(true)
+        }
+    }
+
+    fn pick_in_atom(
+        &mut self,
+        locants: &mut Vec<String>,
+        group: NodeId,
+        frag: FragId,
+        valency: i32,
+        copy: usize,
+    ) -> Result<AtomId> {
+        let mut to = None;
+        for j in (0..locants.len()).rev() {
+            if locants[j] == "default" {
+                let possible = self.atoms_for_root_connection(group, frag, valency, copy)?;
+                let &first = possible.first().ok_or_else(|| {
+                    Error::new("No suitable atom found for multiplicative operation")
+                })?;
+                if self.mol.is_substitution_ambiguous(&possible, 1) {
+                    let name = self.mol.tree.value(group);
+                    self.ambiguous(format!("Connection to multiplied group: {name}"));
+                }
+                to = Some(first);
+                locants.remove(j);
+                break;
+            }
+            if let Some(atom) = self.mol.atom_by_locant(frag, &locants[j]) {
+                to = Some(atom);
+                locants.remove(j);
+                break;
+            }
+        }
+        to.ok_or_else(|| Error::new("Locants for inAtoms on the root could not be assigned"))
     }
 
     fn next_parts(&self, element: NodeId) -> Vec<NodeId> {
