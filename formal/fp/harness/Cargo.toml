@@ -9,5 +9,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
+chematic-core = { path = "../../../crates/chematic-core" }
 chematic-fp = { path = "../../../crates/chematic-fp" }
+chematic-smiles = { path = "../../../crates/chematic-smiles" }
 sha2 = "0.11"

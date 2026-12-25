@@ -16,3 +16,8 @@ Fp.threshold_search_eq e2c29b30b461ba0c 34
 Fp.threshold_search_bounded_eq 6430793dc98a85af 35
 Fp.one_le_score_iff 06020e0bfeaa195e 7
 Fp.exact_path_eq e4747f772ccecd05 22
+Fp.Delta.apply_diff 9b5bb9132e9f9111 26
+Fp.Delta.apply_wf 75d0c81a495a573a 21
+Fp.Delta.apply_extends 8d1b30da04e3eada 21
+Fp.Delta.diff_isSome_iff de8db29e39413e78 19
+Fp.Delta.walk_good e4076e151bd9d359 13

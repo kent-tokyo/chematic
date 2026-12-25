@@ -1,8 +1,10 @@
-"""Wrong variants of crates/chematic-fp/src/search.rs for mutate-search.sh.
+"""Wrong variants of crates/chematic-fp/src/search.rs (mutate-search.sh) and,
+with MUTANT_SET=delta, of search/dynamic_delta.rs (mutate-delta.sh).
 
 Each mutant replaces one exact piece of text (which must occur once) and
 names the verdict `fp-check search` must report.
 """
+import os
 import sys
 
 MUTANTS = [
@@ -40,13 +42,53 @@ MUTANTS = [
     ),
 ]
 
+DELTA_MUTANTS = [
+    (
+        "write_delta lets a deleted slot come back",
+        "                    || (!self.live[i] && target.live[j])\n",
+        "",
+        "DIFF_RUST_ACCEPTED",
+    ),
+    (
+        "apply_delta deletes an already deleted ID",
+        "if last.is_some_and(|prev| id <= prev) || !self.live[pos] {",
+        "if last.is_some_and(|prev| id <= prev) {",
+        "APPLY_RUST_ACCEPTED",
+    ),
+    (
+        "apply_delta prunes a live slot",
+        "|| (self.live[pos] && removed.binary_search(&pos).is_err())",
+        "",
+        "APPLY_RUST_ACCEPTED",
+    ),
+    (
+        "apply_delta appends an old ID",
+        "if id < self.next_id || id >= next ||",
+        "if id >= next ||",
+        "APPLY_RUST_ACCEPTED",
+    ),
+    (
+        "pruning forgets the live flags",
+        "            retain_except(&mut self.live, &prune_positions);\n",
+        "            self.live.truncate(self.live.len() - prune_positions.len());\n",
+        "APPLY_MISMATCH",
+    ),
+    (
+        "the new next ID is not stored",
+        "        self.next_id = next;\n        Ok(())",
+        "        let _ = next;\n        Ok(())",
+        "APPLY_MISMATCH",
+    ),
+]
+
 
 def main() -> None:
+    mutants = DELTA_MUTANTS if os.environ.get("MUTANT_SET") == "delta" else MUTANTS
     cmd = sys.argv[1]
     if cmd == "count":
-        print(len(MUTANTS))
+        print(len(mutants))
         return
-    name, old, new, expect = MUTANTS[int(sys.argv[2])]
+    name, old, new, expect = mutants[int(sys.argv[2])]
     if cmd == "expect":
         print(expect)
     elif cmd == "apply":

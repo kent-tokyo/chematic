@@ -77,6 +77,7 @@
         "Fp.TopK",
         "Fp.Search",
         "Fp.Exact",
+        "Fp.Delta",
         "Challenges.Check"
       ]
     },
@@ -113,7 +114,8 @@
     "rmsd": "Rigid superposition (RMSD)",
     "dgbounds": "Distance-geometry bound smoothing",
     "forcefield": "MMFF94 energy and analytic gradient",
-    "stereo3d": "R/S and E/Z from 3D coordinates"
+    "stereo3d": "R/S and E/Z from 3D coordinates",
+    "delta": "Fingerprint index delta write and replay"
   },
   "theorems": [
     {
@@ -1958,6 +1960,95 @@
         "formal/geom/run.sh"
       ],
       "comparator": "Challenges.Geom.dihedral_dot_motion"
+    },
+    {
+      "id": "fp.delta.apply_diff",
+      "declaration": "Fp.Delta.apply_diff",
+      "project": "fp",
+      "file": "Fp/Delta.lean",
+      "role": "main",
+      "area": "delta",
+      "claim": "A delta written from a base to a target applies to that base and gives exactly the target.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search/dynamic_delta.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
+      ],
+      "comparator": "Challenges.Fp.apply_diff"
+    },
+    {
+      "id": "fp.delta.apply_wf",
+      "declaration": "Fp.Delta.apply_wf",
+      "project": "fp",
+      "file": "Fp/Delta.lean",
+      "role": "main",
+      "area": "delta",
+      "claim": "Whatever delta is accepted, the result keeps IDs strictly increasing and below the next ID.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search/dynamic_delta.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
+      ],
+      "comparator": "Challenges.Fp.apply_wf"
+    },
+    {
+      "id": "fp.delta.apply_extends",
+      "declaration": "Fp.Delta.apply_extends",
+      "project": "fp",
+      "file": "Fp/Delta.lean",
+      "role": "main",
+      "area": "delta",
+      "claim": "An accepted delta never changes a fingerprint, revives a deleted slot or reuses an old ID.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search/dynamic_delta.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
+      ],
+      "comparator": "Challenges.Fp.apply_extends"
+    },
+    {
+      "id": "fp.delta.diff_isSome_iff",
+      "declaration": "Fp.Delta.diff_isSome_iff",
+      "project": "fp",
+      "file": "Fp/Delta.lean",
+      "role": "main",
+      "area": "delta",
+      "claim": "A delta can be written exactly when the target differs from the base only by deletions, compaction and appends.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search/dynamic_delta.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
+      ],
+      "comparator": "Challenges.Fp.diff_isSome_iff"
+    },
+    {
+      "id": "fp.delta.walk_good",
+      "declaration": "Fp.Delta.walk_good",
+      "project": "fp",
+      "file": "Fp/Delta.lean",
+      "role": "supporting",
+      "area": "delta",
+      "claim": "The comparison loop's deleted, pruned and appended lists rebuild the target from the base.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-fp/src/search/dynamic_delta.rs"
+      ],
+      "evidence": [
+        "formal/fp/run.sh"
+      ]
     }
   ],
   "assumptions": {

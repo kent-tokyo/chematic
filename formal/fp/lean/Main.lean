@@ -1,4 +1,5 @@
 import Fp.Exact
+import Fp.Delta
 
 /-!
 `fp-check float-facts [N]`: checks the two properties `Fp.Rounding` assumes
@@ -13,6 +14,9 @@ search by scoring all database fingerprints with the same f64 formula, then
 ranking by score descending and index ascending. Any difference is reported
 as `FALSE_NEGATIVE` (a hit Rust dropped), `FALSE_POSITIVE` (a hit Rust
 should not return) or `MISMATCH` (same hits, different order or score bits).
+
+`fp-check delta`: reads `fp-diff-harness delta` output and compares every
+`write_delta` / `apply_delta` with the model in `Fp/Delta.lean`.
 -/
 
 def popcount64 (x : UInt64) : Nat :=
@@ -139,11 +143,100 @@ partial def search : IO UInt32 := do
   IO.println s!"search: {stats.searches} searches, {db.size} fingerprints, {stats.pairs} query/fingerprint pairs, {stats.hits} hits, {stats.bad} wrong"
   return if stats.bad == 0 && stats.searches > 0 then 0 else 1
 
+section Delta
+open Fp.Delta
+
+def parseList {β : Type} (f : String → β) (s : String) : List β :=
+  if s == "-" then [] else (s.splitOn ",").map f
+
+def parseSlot (s : String) : Slot Nat :=
+  match s.splitOn ":" with
+  | [i, l, f] => ⟨i.toNat!, l == "1", f.toNat!⟩
+  | _ => panic! s!"bad slot {s}"
+
+def parseIndex (next slots : String) : Index Nat := ⟨parseList parseSlot slots, next.toNat!⟩
+
+def parseDelta (next del pr add : String) : Delta Nat :=
+  ⟨next.toNat!, parseList String.toNat! del, parseList String.toNat! pr, parseList parseSlot add⟩
+
+def wfB (i : Index Nat) : Bool :=
+  decide (i.slots.Pairwise (fun x y => x.id < y.id)) && i.slots.all (fun s => s.id < i.next)
+
+structure DeltaStats where
+  cases : Nat := 0
+  written : Nat := 0
+  refused : Nat := 0
+  tampered : Nat := 0
+  accepted : Nat := 0
+  bad : Nat := 0
+
+/-- Judges the harness output of `fp-diff-harness delta` against the model. -/
+partial def delta : IO UInt32 := do
+  let stdin ← IO.getStdin
+  let mut base : Index Nat := ⟨[], 0⟩
+  let mut target : Index Nat := ⟨[], 0⟩
+  let mut current : Option (Delta Nat) := none
+  let mut tampered := false
+  let mut stats : DeltaStats := {}
+  let mut report := fun (s : DeltaStats) (kind : String) => do
+    if s.bad < 20 then IO.println s!"{kind} case={s.cases}"
+    return { s with bad := s.bad + 1 }
+  repeat
+    let line ← stdin.getLine
+    if line.isEmpty then break
+    match (line.replace "\n" "").splitOn " " with
+    | ["B", n, s] =>
+      base := parseIndex n s
+      stats := { stats with cases := stats.cases + 1 }
+      unless wfB base do stats ← report stats "BASE_NOT_WF"
+    | ["T", n, s] =>
+      target := parseIndex n s
+      unless wfB target do stats ← report stats "TARGET_NOT_WF"
+    | ["D", "err"] =>
+      stats := { stats with refused := stats.refused + 1 }
+      if (diff base target).isSome then stats ← report stats "DIFF_RUST_REFUSED"
+    | ["D", n, d, p, a] =>
+      let rust := parseDelta n d p a
+      current := some rust
+      tampered := false
+      stats := { stats with written := stats.written + 1 }
+      match diff base target with
+      | none => stats ← report stats "DIFF_RUST_ACCEPTED"
+      | some m => unless m = rust do stats ← report stats "DIFF_MISMATCH"
+    | ["M", n, d, p, a] =>
+      current := some (parseDelta n d p a)
+      tampered := true
+      stats := { stats with tampered := stats.tampered + 1 }
+    | "R" :: rest =>
+      let some d := current | throw (IO.userError "R without a delta")
+      let model := apply base d
+      match rest with
+      | ["err"] =>
+        if model.isSome then stats ← report stats "APPLY_RUST_REFUSED"
+      | [n, s] =>
+        let rust := parseIndex n s
+        if tampered then stats := { stats with accepted := stats.accepted + 1 }
+        unless wfB rust do stats ← report stats "RESULT_NOT_WF"
+        match model with
+        | none => stats ← report stats "APPLY_RUST_ACCEPTED"
+        | some m => unless m = rust do stats ← report stats "APPLY_MISMATCH"
+        unless tampered do
+          unless rust = target do stats ← report stats "REPLAY_NOT_TARGET"
+      | _ => throw (IO.userError s!"bad line: {line}")
+    | ["S", flag] =>
+      unless flag == "1" do stats ← report stats "RESTORED_DIFFERS"
+    | _ => throw (IO.userError s!"bad line: {line}")
+  IO.println s!"delta: {stats.cases} cases, {stats.written} written, {stats.refused} refused, {stats.tampered} tampered ({stats.accepted} accepted), {stats.bad} wrong"
+  return if stats.bad == 0 && stats.written > 0 && stats.refused > 0 && stats.accepted > 0 then 0 else 1
+
+end Delta
+
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["float-facts"] => floatFacts 4096
   | ["float-facts", n] => floatFacts n.toNat!
   | ["search"] => search
+  | ["delta"] => delta
   | _ =>
-    IO.println "usage: fp-check float-facts [N] | search"
+    IO.println "usage: fp-check float-facts [N] | search | delta"
     return 2
