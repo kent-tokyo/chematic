@@ -515,6 +515,8 @@ mod v3000_source_roundtrip;
 mod v3000_wildcard_valence_multiple_bonds_contract;
 #[path = "viewmol_contract.rs"]
 mod viewmol_contract;
+#[path = "wedge_beside_double_bond.rs"]
+mod wedge_beside_double_bond;
 #[path = "widen_stereo_regression.rs"]
 mod widen_stereo_regression;
 #[path = "wiggly_bond_round_trip.rs"]

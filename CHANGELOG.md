@@ -63,6 +63,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- A molecule read from a MOL or CDXML file whose wedge ends on a double-bond
+  atom no longer comes out of canonical SMILES, `rdkit_smiles` or CDXML
+  conversion with E and Z swapped, or with the double-bond stereo dropped. The
+  wedge was read as a second `/` or `\` marker.
 - `tpsa` gives a nitro group written `N(=O)=O` the same value as
   `[N+](=O)[O-]` (#2483).
 - `standard_inchi_with_positions` gives no parity to a double bond declared

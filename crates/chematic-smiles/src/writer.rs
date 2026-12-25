@@ -171,7 +171,7 @@ pub(crate) fn is_standalone_wedge(mol: &Molecule, bidx: BondIdx) -> bool {
 /// wedge then means tetrahedral stereo at its other atom; printing it as a
 /// `/`/`\\` token would add an unrelated E/Z marker that can contradict the
 /// stored carrier.
-fn wedge_beside_stored_carrier(mol: &Molecule, bidx: BondIdx) -> bool {
+pub(crate) fn wedge_beside_stored_carrier(mol: &Molecule, bidx: BondIdx) -> bool {
     if mol.bond_direction(bidx).is_some() {
         return false;
     }
