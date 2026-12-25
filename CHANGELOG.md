@@ -21,6 +21,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   groups are no longer compared when looking for stereocenters. Results are
   unchanged.
 
+### Documentation
+
+- `are_identical` and `mol_hash` compare `Mol.smiles`, which keeps the aromatic
+  or Kekulé form that was read. The `are_identical` example that said otherwise
+  is corrected, and the quickstart now says which keys deduplicate compounds.
+
 ### Added
 
 - `name_to_mol_report` returns a structure with warnings for names that

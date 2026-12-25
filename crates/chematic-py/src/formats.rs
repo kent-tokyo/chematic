@@ -1216,13 +1216,15 @@ fn from_pdb_strict(pdb_str: &str) -> PyResult<(Mol, Vec<Vec<f64>>)> {
 ///
 /// Molecules with the same chematic canonical SMILES get the same integer.
 /// It is a screening hash, not an identity key: collisions are possible,
-/// and so are canonicalization residuals (two depictions of one molecule
-/// with different canonical SMILES). It is not RDKit's
+/// and two spellings of one molecule (aromatic and Kekulé, for example) have
+/// different canonical SMILES and so different hashes. It only removes
+/// repeated representations; to deduplicate compounds, use
+/// ``Mol.standard_inchikey`` or ``Mol.rdkit_smiles``. It is not RDKit's
 /// ``rdMolHash.MolHash`` (which returns strings such as scaffolds or
 /// tautomer hashes); for that, use :meth:`Mol.rdkit_mol_hash`.
 ///
-///     seen = set()
-///     unique = [m for m in mols if (h := chematic.mol_hash(m)) not in seen and not seen.add(h)]
+///     by_key = {m.standard_inchikey: m for m in mols}
+///     unique = list(by_key.values())
 #[pyfunction]
 fn mol_hash(mol: &Mol) -> u64 {
     chematic_chem::mol_hash(&mol.inner)
@@ -1230,13 +1232,15 @@ fn mol_hash(mol: &Mol) -> u64 {
 
 /// Check whether two molecules have the same current canonical representation.
 ///
-/// This is not a fail-closed graph-isomorphism proof. Use the stable-key API
-/// when an indeterminate result must be distinguishable from ``False``.
+/// This compares :attr:`Mol.smiles`, which keeps the aromatic or Kekulé form
+/// that was read, so it is not a structure-identity test across spellings.
+/// To deduplicate compounds, compare ``Mol.standard_inchikey`` or
+/// ``Mol.rdkit_smiles``.
 ///
-///     assert chematic.are_identical(
-///         chematic.from_smiles("c1ccccc1"),
-///         chematic.from_smiles("C1=CC=CC=C1"),  # kekulé form
-///     )
+///     benzene = chematic.from_smiles("c1ccccc1")
+///     kekule = chematic.from_smiles("C1=CC=CC=C1")
+///     assert not chematic.are_identical(benzene, kekule)
+///     assert benzene.rdkit_smiles == kekule.rdkit_smiles
 #[pyfunction]
 fn are_identical(mol1: &Mol, mol2: &Mol) -> bool {
     chematic_chem::are_identical(&mol1.inner, &mol2.inner)
