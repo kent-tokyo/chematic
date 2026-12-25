@@ -11,6 +11,7 @@ cargo-fuzz = true
 libfuzzer-sys = "0.4"
 chematic-3d = { path = "../crates/chematic-3d" }
 chematic-chem = { path = "../crates/chematic-chem" }
+chematic-iupac = { path = "../crates/chematic-iupac" }
 chematic-mol = { path = "../crates/chematic-mol" }
 chematic-rxn = { path = "../crates/chematic-rxn" }
 chematic-smarts = { path = "../crates/chematic-smarts" }
@@ -52,3 +53,10 @@ doc = false
 bench = false
 
 [workspace]
+
+[[bin]]
+name = "names"
+path = "fuzz_targets/names.rs"
+test = false
+doc = false
+bench = false

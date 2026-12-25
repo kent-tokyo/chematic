@@ -29,6 +29,8 @@ const MAX_COMPONENTS: usize = 64;
 
 /// Read `name` by OPSIN's rules. Beyond them, a mixture written as names
 /// joined by `;`, as PubChem does, is read component by component.
+///
+/// A name longer than 1000 bytes is refused, as by [`crate::parse_name`].
 pub fn read(name: &str) -> Result<Reading, Error> {
     read_mixture(name, false)
 }
@@ -40,6 +42,9 @@ pub fn read_lenient(name: &str) -> Result<Reading, Error> {
 }
 
 fn read_mixture(name: &str, lenient: bool) -> Result<Reading, Error> {
+    if name.len() > crate::parse::MAX_NAME_LEN {
+        return Err(Error::new("name too long"));
+    }
     let refused = match read_with(name, lenient) {
         Ok(reading) => return Ok(reading),
         Err(error) => error,

@@ -17,7 +17,7 @@ use core::fmt;
 use core::ops::Range;
 
 /// Longest accepted name, in bytes.
-const MAX_NAME_LEN: usize = 1000;
+pub(crate) const MAX_NAME_LEN: usize = 1000;
 
 /// Why [`parse_name`] refused a name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
