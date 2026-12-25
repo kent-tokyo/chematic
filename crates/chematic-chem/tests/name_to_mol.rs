@@ -48,7 +48,7 @@ fn every_pair_of_centres_is_read() {
 
 #[test]
 fn impossible_descriptors_are_refused() {
-    use NameErrorKind::{Locant, TooLarge, Unsupported};
+    use NameErrorKind::{Locant, TooLarge};
     let many = format!("({}1R)-butane", "1R,".repeat(20));
     let cases = [
         ("(R)-butane", Locant),
@@ -58,9 +58,6 @@ fn impossible_descriptors_are_refused() {
         ("(E)-hexa-2,4-diene", Locant),
         ("(2R)-naphthalene", Locant),
         ("(0R)-butan-2-ol", Locant),
-        ("rac-butan-2-ol", Unsupported),
-        ("cis-but-2-ene", Unsupported),
-        ("(2R)-glucose", Unsupported),
         ("(2X)-butan-2-ol", Locant),
         (many.as_str(), TooLarge),
     ];
@@ -72,6 +69,18 @@ fn impossible_descriptors_are_refused() {
         assert_eq!(error.kind, kind, "{name}: {error}");
         assert!(error.span.end <= name.len(), "{name}");
     }
+}
+
+#[test]
+fn descriptors_outside_the_leading_block_are_read() {
+    let read = |name| canonical_smiles(&name_to_mol(name).unwrap());
+    // A racemate is a structure with the centre left open.
+    assert_eq!(read("rac-butan-2-ol"), read("butan-2-ol"));
+    assert_eq!(read("cis-but-2-ene"), read("(Z)-but-2-ene"));
+    assert_eq!(
+        read("4-[(2R)-butan-2-yl]benzoic acid").matches('@').count(),
+        1
+    );
 }
 
 /// A fixed excerpt of patent names (CC0); see the file for the source.

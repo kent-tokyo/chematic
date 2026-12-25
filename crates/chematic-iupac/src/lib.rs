@@ -41,7 +41,7 @@ mod rings;
 mod tests;
 
 use helpers::atoms_of;
-pub use parse::{NameError, NameErrorKind, parse_name};
+pub use parse::{NameError, NameErrorKind, parse_name, parse_name_systematic};
 
 // ---------------------------------------------------------------------------
 // Public error type
