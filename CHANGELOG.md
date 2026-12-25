@@ -57,8 +57,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `rdkit_calc_rms`, the all-conformer variants) and O3A correspondence search
   are faster, with bit-identical results.
 - `rdkit_2d_coords` and the 2D MOL block writers now lay molecules out as
-  RDKit 2026.09.3 does (previously 2026.03.1), so coordinates and wedge
-  positions of many ring systems and branched chains change.
+  RDKit 2026.09.3 does (previously 2026.03.1), so coordinates of many ring
+  systems and branched chains change, and wedges in bridged ring systems
+  move to inner bonds.
 - Faster 3D embedding and MMFF94 minimization with identical coordinates:
   `compact_conformer_ensemble` and `generate_3d_etkdg` run about 26% fewer
   instructions, ETKDG embedding about 21% fewer and the all-in-one v4 embed

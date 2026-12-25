@@ -104,6 +104,7 @@ fn pick_bond_to_wedge(
     atom: usize,
     n_chiral_nbrs: &[i32],
     wedge: &BTreeMap<usize, usize>,
+    xy: Option<&[[f64; 2]]>,
 ) -> Option<usize> {
     let ri = mol.ring_info();
     let mut scores: Vec<(i32, usize)> = Vec::new();
@@ -135,11 +136,83 @@ fn pick_bond_to_wedge(
         score += 23_000 * any;
         scores.push((score, bid));
     }
+    if let Some(xy) = xy
+        && let Some(center) = bridged_system_center(mol, &scores, xy)
+    {
+        // Bridged systems (RDKit 2026.09): the innermost bond first.
+        let inward = |b: usize| {
+            let (p, q) = (xy[mol.bonds[b].begin], xy[mol.bonds[b].end]);
+            let dx = (p[0] + q[0]) / 2.0 - center[0];
+            let dy = (p[1] + q[1]) / 2.0 - center[1];
+            dx * dx + dy * dy
+        };
+        return scores
+            .iter()
+            .min_by(|a, b| inward(a.1).total_cmp(&inward(b.1)).then(a.cmp(b)))
+            .map(|&(_, b)| b);
+    }
     scores.iter().min().map(|&(_, b)| b)
 }
 
+/// The atom centre of the fused ring system every candidate bond lies in,
+/// when that system has a bridge with an interior atom (two of its rings
+/// share consecutive bonds). `None` otherwise (`getRingSystemInfo`).
+fn bridged_system_center(
+    mol: &Mol,
+    candidates: &[(i32, usize)],
+    xy: &[[f64; 2]],
+) -> Option<[f64; 2]> {
+    let ri = mol.ring_info();
+    let first = candidates.first()?.1;
+    if candidates.iter().any(|&(_, b)| ri.num_bond_rings(b) == 0) {
+        return None;
+    }
+    let shares = |a: usize, b: usize| {
+        ri.bond_rings[a]
+            .iter()
+            .any(|x| ri.bond_rings[b].contains(x))
+    };
+    let mut system = vec![ri.bond_members(first)[0]];
+    let mut at = 0;
+    while at < system.len() {
+        for r in 0..ri.bond_rings.len() {
+            if !system.contains(&r) && shares(system[at], r) {
+                system.push(r);
+            }
+        }
+        at += 1;
+    }
+    let inside = |b: usize| ri.bond_members(b).iter().any(|r| system.contains(r));
+    if !candidates.iter().all(|&(_, b)| inside(b)) {
+        return None;
+    }
+    let interior_atom = |a: usize, b: usize| {
+        let mut ends: Vec<usize> = ri.bond_rings[a]
+            .iter()
+            .filter(|x| ri.bond_rings[b].contains(x))
+            .flat_map(|&x| [mol.bonds[x].begin, mol.bonds[x].end])
+            .collect();
+        ends.sort_unstable();
+        ends.windows(2).any(|w| w[0] == w[1])
+    };
+    if !system
+        .iter()
+        .any(|&a| system.iter().any(|&b| a < b && interior_atom(a, b)))
+    {
+        return None;
+    }
+    let atoms: std::collections::BTreeSet<usize> = system
+        .iter()
+        .flat_map(|&r| ri.atom_rings[r].iter().copied())
+        .collect();
+    let sum = atoms
+        .iter()
+        .fold([0.0, 0.0], |c, &a| [c[0] + xy[a][0], c[1] + xy[a][1]]);
+    Some([sum[0] / atoms.len() as f64, sum[1] / atoms.len() as f64])
+}
+
 /// `Chirality::pickBondsToWedge`: bond index -> the chiral atom it wedges.
-pub(super) fn pick_bonds_to_wedge(mol: &Mol) -> BTreeMap<usize, usize> {
+pub(super) fn pick_bonds_to_wedge(mol: &Mol, xy: Option<&[[f64; 2]]>) -> BTreeMap<usize, usize> {
     let mut indices: Vec<usize> = (0..mol.atoms.len()).collect();
     let (chi_nbrs, n_chiral) = count_chiral_nbrs(mol);
     if chi_nbrs {
@@ -152,7 +225,7 @@ pub(super) fn pick_bonds_to_wedge(mol: &Mol) -> BTreeMap<usize, usize> {
         if !is_tetrahedral(mol.atoms[idx].chiral) {
             break;
         }
-        if let Some(b) = pick_bond_to_wedge(mol, idx, &n_chiral, &wedge) {
+        if let Some(b) = pick_bond_to_wedge(mol, idx, &n_chiral, &wedge, xy) {
             wedge.insert(b, idx);
         }
     }
@@ -465,7 +538,7 @@ pub(crate) fn mol_block_2d(
             out.push_str("M  V30 BEGIN BOND\n");
         }
     }
-    let wedge = pick_bonds_to_wedge(&t);
+    let wedge = pick_bonds_to_wedge(&t, Some(xy));
     // Atropisomer wedges start at their axis end; RDKit reverses those
     // bonds (and an axis its parser reversed) in the written block.
     let mut orient = super::atropisomer::bond_orientation(&t);
@@ -690,19 +763,19 @@ mod boundary_contract_tests {
         assert!(has_chiral);
         assert!(counts[0] < 0);
         assert_eq!(
-            pick_bond_to_wedge(&mol, 0, &counts, &BTreeMap::new()),
+            pick_bond_to_wedge(&mol, 0, &counts, &BTreeMap::new(), None),
             Some(hydrogen_bond)
         );
         let used = BTreeMap::from([(hydrogen_bond, 0)]);
         assert_ne!(
-            pick_bond_to_wedge(&mol, 0, &counts, &used),
+            pick_bond_to_wedge(&mol, 0, &counts, &used, None),
             Some(hydrogen_bond)
         );
 
         let xy = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [-1.0, 0.0], [0.0, -1.0]];
         assert!(determine_bond_wedge_state(&mol, hydrogen_bond, 0, &xy).is_some());
         assert!(determine_bond_wedge_state(&mol, hydrogen_bond, 1, &xy).is_some());
-        assert_eq!(pick_bonds_to_wedge(&mol).len(), 2);
+        assert_eq!(pick_bonds_to_wedge(&mol, None).len(), 2);
 
         let mut v3000_xy = xy;
         v3000_xy[1][0] = 100_000.0;
@@ -727,7 +800,9 @@ mod boundary_contract_tests {
         trigonal.add_bond(Bond::new(0, 3, BondType::Double));
         trigonal.set_rings(Vec::new());
         let (_, trigonal_counts) = count_chiral_nbrs(&trigonal);
-        assert!(pick_bond_to_wedge(&trigonal, 0, &trigonal_counts, &BTreeMap::new(),).is_some());
+        assert!(
+            pick_bond_to_wedge(&trigonal, 0, &trigonal_counts, &BTreeMap::new(), None).is_some()
+        );
         assert!(
             determine_bond_wedge_state(
                 &trigonal,
