@@ -8,12 +8,12 @@
 //! of or behind the iterator, so the transforms run in the same order and
 //! the `maxTransforms`/`maxTautomers` limits cut at the same place.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::ops::Bound::{Excluded, Unbounded};
 use std::sync::OnceLock;
 
 use super::kekulize::{CANT_KEKULIZE, kekulize_full};
-use super::mol::{BondStereo, BondType, ChiralTag, Mol};
+use super::mol::{Atom, Bond, BondStereo, BondType, ChiralTag, Mol};
 use super::rank::rank_mol_atoms;
 use super::sanitize::{adjust_hs, set_conjugation, set_hybridization};
 use super::smarts_match::{self, Query};
@@ -533,7 +533,7 @@ fn next_key(map: &BTreeMap<String, Tautomer>, key: &str) -> Option<String> {
 /// `SANITIZE_KEKULIZE | SANITIZE_SETAROMATICITY | SANITIZE_SETCONJUGATION |
 /// SANITIZE_SETHYBRIDIZATION | SANITIZE_ADJUSTHS`. `Ok(false)`: a
 /// `KekulizeException` (the product is skipped).
-fn sanitize_product(product: &mut Mol) -> Result<bool, RdkitSmilesError> {
+fn sanitize_product(product: &mut Mol, rings: &[Vec<usize>]) -> Result<bool, RdkitSmilesError> {
     product.update_property_cache(false)?;
     match kekulize_full(product, None, true) {
         Ok(()) => {}
@@ -542,11 +542,58 @@ fn sanitize_product(product: &mut Mol) -> Result<bool, RdkitSmilesError> {
         }
         Err(e) => return Err(e),
     }
-    aromaticity::set_aromaticity(product);
+    aromaticity::set_aromaticity_with_rings(product, rings);
     set_conjugation(product);
     set_hybridization(product);
     adjust_hs(product)?;
     Ok(true)
+}
+
+/// Products already handled since the last [`normalize_result`]. Different
+/// paths often reach one product, and until entries are renamed there it can
+/// only give a SMILES that `tautomers` holds.
+#[derive(Default)]
+struct SeenProducts(HashMap<u64, Vec<KnownProduct>>);
+
+/// Atoms, bonds and context of one recorded product.
+type KnownProduct = (Vec<Atom>, Vec<Bond>, usize);
+
+impl SeenProducts {
+    /// Record a product; `false` when an identical one was recorded before.
+    /// `context` stands for whatever else its handling depends on. Rings are
+    /// not compared: every product has the input's skeleton.
+    fn insert(&mut self, mol: &Mol, context: usize) -> bool {
+        let mut hash = context as u64;
+        let mut add = |v: u64| hash = (hash ^ v).wrapping_mul(0x100_0000_01b3).rotate_left(23);
+        for a in &mol.atoms {
+            add(u64::from(a.num_explicit_hs) << 8 | (a.charge as u64 & 0xff));
+        }
+        for b in &mol.bonds {
+            add(b.bt as u64);
+        }
+        let known = self.0.entry(hash).or_default();
+        if known
+            .iter()
+            .any(|(atoms, bonds, c)| *c == context && *atoms == mol.atoms && *bonds == mol.bonds)
+        {
+            return false;
+        }
+        known.push((mol.atoms.clone(), mol.bonds.clone(), context));
+        true
+    }
+
+    fn clear(&mut self) {
+        self.0.clear();
+    }
+}
+
+struct Seen {
+    /// [`aromaticity::aromaticity_rings`], which no transform changes.
+    rings: Vec<Vec<usize>>,
+    /// Before sanitizing.
+    raw: SeenProducts,
+    /// After sanitizing and stereo cleanup.
+    finished: SeenProducts,
 }
 
 fn apply_match(
@@ -555,6 +602,7 @@ fn apply_match(
     transform: &Transform,
     m: &[usize],
     res: &mut EnumerateResult,
+    seen: &mut Seen,
     settings: &Settings,
 ) -> Result<(), RdkitSmilesError> {
     let mut product = kmol.clone();
@@ -589,7 +637,13 @@ fn apply_match(
             product.atoms[a].charge += transform.charges[ci];
         }
     }
-    if !sanitize_product(&mut product)? {
+    // The flags are only ever set, so their number identifies them.
+    let n_modified = res.modified_atoms.iter().filter(|&&x| x).count()
+        + res.modified_bonds.iter().filter(|&&x| x).count();
+    if !seen.raw.insert(&product, n_modified) {
+        return Ok(());
+    }
+    if !sanitize_product(&mut product, &seen.rings)? {
         return Ok(());
     }
     set_tautomer_stereo(
@@ -599,6 +653,9 @@ fn apply_match(
         &res.modified_bonds,
         settings.reassign_stereo,
     );
+    if !seen.finished.insert(&product, 0) {
+        return Ok(());
+    }
     let tsmiles = smiles(&product, !settings.reassign_stereo)?;
     if res.tautomers.contains_key(&tsmiles) {
         return Ok(());
@@ -694,6 +751,11 @@ pub(crate) fn enumerate_with_callback(
     }
     let mut kekulized = taut.clone();
     kekulize_canonical(&mut kekulized)?;
+    let mut seen = Seen {
+        rings: aromaticity::aromaticity_rings(&taut),
+        raw: SeenProducts::default(),
+        finished: SeenProducts::default(),
+    };
     let mut res = EnumerateResult {
         tautomers: BTreeMap::new(),
         status: RdkitTautomerStatus::Completed,
@@ -742,7 +804,7 @@ pub(crate) fn enumerate_with_callback(
                         if bail_out {
                             break;
                         }
-                        apply_match(mol, &kmol, transform, m, &mut res, settings)?;
+                        apply_match(mol, &kmol, transform, m, &mut res, &mut seen, settings)?;
                     }
                 }
                 res.tautomers.get_mut(&key).expect("current tautomer").done = true;
@@ -750,6 +812,8 @@ pub(crate) fn enumerate_with_callback(
             cursor = next_key(&res.tautomers, &key);
         }
         completed = normalize_result(mol, &mut res, settings)?;
+        seen.raw.clear();
+        seen.finished.clear();
         if bail_out
             && res.tautomers.len() < settings.max_tautomers
             && res.status == RdkitTautomerStatus::MaxTautomersReached

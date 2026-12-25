@@ -3,7 +3,7 @@
 
 use chematic_core::{AtomIdx, Molecule, implicit_hcount};
 
-use crate::topo_descriptors::{RDKIT_N_OUTER_ELECS, rdkit_paths_of_length};
+use crate::topo_descriptors::{RDKIT_N_OUTER_ELECS, rdkit_chi_paths};
 
 const ESTATE_BINS: [f64; 10] = [
     -0.390, 0.290, 0.717, 1.165, 1.540, 1.807, 2.05, 4.69, 9.17, 15.0,
@@ -153,19 +153,6 @@ pub(super) fn chi_n(mol: &Molecule) -> [f64; 5] {
         let bond = mol.bond(b);
         chi1 += nv[bond.atom1.0 as usize] * nv[bond.atom2.0 as usize];
     }
-    let chi = |n: usize| {
-        let mut res = 0.0;
-        for p in rdkit_paths_of_length(mol, n + 1, false) {
-            let mut accum = 1.0;
-            for &a in &p[..n] {
-                accum *= nv[a as usize];
-            }
-            if p[n] != p[0] {
-                accum *= nv[p[n] as usize];
-            }
-            res += accum;
-        }
-        res
-    };
+    let chi = |n: usize| rdkit_chi_paths(mol, &nv, n);
     [chi0, chi1, chi(2), chi(3), chi(4)]
 }

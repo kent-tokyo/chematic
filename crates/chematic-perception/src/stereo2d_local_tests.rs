@@ -710,3 +710,48 @@ fn valid_stereo_produces_no_rejection_diagnostic() {
     assert!(diagnostics.is_empty());
     assert_eq!(mol.atom(c).chirality, Chirality::CounterClockwise);
 }
+
+/// Two adjacent candidate atoms `C1` (F, Cl, C2) and `C2` (Br, I, C1) with one
+/// wedge from `C1` to `C2`.
+#[test]
+fn a_wedge_between_two_centres_states_only_its_narrow_end() {
+    let mut mol = chematic_smiles::parse("FC(Cl)C(Br)I").unwrap();
+    let (bond, _) = mol
+        .bond_between(AtomIdx(1), AtomIdx(3))
+        .map(|(i, b)| (i, b.clone()))
+        .unwrap();
+    mol.set_bond_order(bond, BondOrder::Up);
+    let coords = [
+        (-1.3, 0.8),
+        (0.0, 0.0),
+        (-1.3, -0.8),
+        (1.5, 0.0),
+        (2.8, 0.8),
+        (2.8, -0.8),
+    ];
+    apply_local_parity_from_wedges(&mut mol, &coords);
+    assert_ne!(mol.atom(AtomIdx(1)).chirality, Chirality::None);
+    assert_eq!(mol.atom(AtomIdx(3)).chirality, Chirality::None);
+}
+
+/// A wedge drawn backwards, from an isopropyl carbon to the centre, still
+/// states the centre.
+#[test]
+fn a_backwards_wedge_still_states_the_centre() {
+    let mut mol = chematic_smiles::parse("CC(C)C(F)Cl").unwrap();
+    let (bond, _) = mol
+        .bond_between(AtomIdx(1), AtomIdx(3))
+        .map(|(i, b)| (i, b.clone()))
+        .unwrap();
+    mol.set_bond_order(bond, BondOrder::Up);
+    let coords = [
+        (-1.3, 0.8),
+        (0.0, 0.0),
+        (-1.3, -0.8),
+        (1.5, 0.0),
+        (2.8, 0.8),
+        (2.8, -0.8),
+    ];
+    apply_local_parity_from_wedges(&mut mol, &coords);
+    assert_ne!(mol.atom(AtomIdx(3)).chirality, Chirality::None);
+}

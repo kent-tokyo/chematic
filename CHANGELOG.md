@@ -32,12 +32,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- `standardize`, `canonical_tautomer`, `enumerate_tautomers`, the
+  RDKit-compatible tautomer functions and `rdkit_descriptors` are faster.
+  Outputs are unchanged.
+
 - The pure-Rust `parse_inchi` reads more InChIs back into a structure that
   writes the same InChI: E/Z next to a hydrogen or a radical (the hydrogen is
   written out, as in `[H]/N=C/C`), `/q` with `/p` zwitterions such as
   `[NH3+]CC[O-]`, and noble-gas, triiodide and high-charge metal compounds.
 - Reading a 3D MOL/SDF record with explicit hydrogens does less work, with
   the same result.
+- Canonical SMILES is written as fast as in 1.3.13 again (1.3.14 was about
+  12% slower), with the same strings.
 - Writing Z-matrix formats (`fh`, `gzmat`, `mopin`), `pointcloud` and
   charge-reading input decks is faster for large structures, with the same
   output.
@@ -48,6 +54,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `tpsa` gives a nitro group written `N(=O)=O` the same value as
+  `[N+](=O)[O-]` (#2483).
+- `standard_inchi_with_positions` gives no parity to a double bond declared
+  unspecified (#2482).
+- `apply_local_parity_from_wedges` no longer assigns a configuration to the
+  atom at a wedge's wide end when the narrow end is itself a stereocentre; the
+  CDXML and MRV readers follow (#2481).
 - 2D layout keeps declared E/Z where an explicit hydrogen lay on the double-bond
   line or on the other substituent's side.
 - `enumerate_stereoisomers` treats a methyl group written with explicit

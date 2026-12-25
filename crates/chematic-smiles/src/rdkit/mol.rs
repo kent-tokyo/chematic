@@ -141,7 +141,7 @@ pub(crate) enum BondStereo {
     E = 3,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Atom {
     pub anum: u32,
     pub isotope: u32,
@@ -220,7 +220,7 @@ impl Atom {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Bond {
     pub begin: usize,
     pub end: usize,

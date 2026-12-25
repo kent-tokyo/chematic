@@ -706,3 +706,60 @@ mod sphere_overlap_boundary_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod rdkit_path_tests {
+    use super::for_each_rdkit_path;
+    use chematic_core::{AtomIdx, Molecule};
+    use std::collections::HashSet;
+
+    /// Level-by-level growth, then first occurrence of each bond set: the
+    /// definition that `for_each_rdkit_path` walks depth first.
+    fn by_levels(mol: &Molecule, atoms: usize) -> Vec<Vec<u32>> {
+        let n = mol.atom_count() as u32;
+        let bonded = |a: u32, b: u32| mol.bond_between(AtomIdx(a), AtomIdx(b)).is_some();
+        let mut paths: Vec<Vec<u32>> = (0..n).map(|i| vec![i]).collect();
+        for len in 1..atoms {
+            paths = paths
+                .iter()
+                .flat_map(|path| {
+                    (0..n)
+                        .filter(move |&next| bonded(path[len - 1], next))
+                        .filter(move |next| {
+                            !path.contains(next) || (len == atoms - 1 && path[len - 2] != *next)
+                        })
+                        .map(move |next| [path.as_slice(), &[next]].concat())
+                })
+                .collect();
+        }
+        let mut seen = HashSet::new();
+        paths.retain(|p| {
+            let mut bonds: Vec<_> = p
+                .windows(2)
+                .map(|w| (w[0].min(w[1]), w[0].max(w[1])))
+                .collect();
+            bonds.sort_unstable();
+            seen.insert(bonds)
+        });
+        paths
+    }
+
+    #[test]
+    fn paths_match_level_by_level_growth_on_small_rings() {
+        for smiles in [
+            "CC(C)CC(=O)O",
+            "C1CC1",
+            "C1CCC1C",
+            "C12C3C4C1C5C2C3C45",
+            "C1CC12CCC2",
+            "c1ccc2c(c1)CCN2",
+        ] {
+            let mol = chematic_smiles::parse(smiles).unwrap();
+            for atoms in 3..=5 {
+                let mut got = Vec::new();
+                for_each_rdkit_path(&mol, atoms, &mut |p| got.push(p.to_vec()));
+                assert_eq!(got, by_levels(&mol, atoms), "{smiles} {atoms}");
+            }
+        }
+    }
+}

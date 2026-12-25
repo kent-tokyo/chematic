@@ -173,33 +173,24 @@ pub fn rdkit_n_outer_elecs(atomic_number: u8) -> u8 {
     }
 }
 
-/// RDKit's `findAllPathsOfLengthN(mol, target_len, use_bonds, useHs=false)`
+/// Longest path of [`for_each_rdkit_path`], in atoms.
+const MAX_PATH_ATOMS: usize = 5;
+
+/// RDKit's `findAllPathsOfLengthN(mol, n, use_bonds, useHs=false)`
 /// (`Subgraphs.cpp`), in RDKit's order: atom paths grown one atom at a time
 /// from every start atom (neighbours in ascending index), a ring may close
 /// on the last step, and paths with the same bond set keep their first
-/// occurrence. With `use_bonds` a path of `target_len` bonds is returned as
-/// its bond indices, otherwise a path of `target_len` atoms as atoms.
+/// occurrence. `visit` receives each path of `atoms` atoms (3 to
+/// [`MAX_PATH_ATOMS`]), that is `atoms - 1` bonds.
 /// Sums over these paths add in RDKit's order, so they are bit-identical.
-pub(crate) fn rdkit_paths_of_length(
-    mol: &Molecule,
-    target_len: usize,
-    use_bonds: bool,
-) -> Vec<Vec<u32>> {
-    let dim = mol.atom_count();
-    let upper = if use_bonds {
-        target_len + 1
-    } else {
-        target_len
-    };
-    if dim == 0 || upper == 0 {
-        return Vec::new();
-    }
+pub(crate) fn for_each_rdkit_path(mol: &Molecule, atoms: usize, visit: &mut dyn FnMut(&[u32])) {
+    debug_assert!((3..=MAX_PATH_ATOMS).contains(&atoms));
     let is_h = |i: usize| {
         let a = mol.atom(AtomIdx(i as u32));
         !a.wildcard && a.element.atomic_number() == 1
     };
     // Sorted neighbour lists stand in for RDKit's adjacency-matrix scan.
-    let mut adj: Vec<Vec<u32>> = vec![Vec::new(); dim];
+    let mut adj: Vec<Vec<u32>> = vec![Vec::new(); mol.atom_count()];
     for (_, bond) in mol.bonds() {
         let (a, b) = (bond.atom1.0 as usize, bond.atom2.0 as usize);
         if a == b || is_h(a) || is_h(b) {
@@ -212,45 +203,87 @@ pub(crate) fn rdkit_paths_of_length(
         list.sort_unstable();
         list.dedup();
     }
-    let mut paths: Vec<Vec<u32>> = (0..dim as u32).map(|i| vec![i]).collect();
-    for _ in 1..upper {
-        let mut next = Vec::new();
-        for path in &paths {
-            let end = *path.last().expect("paths are never empty") as usize;
-            for &other in &adj[end] {
-                if !path.contains(&other)
-                    || (upper > 2 && path.len() == upper - 1 && path[path.len() - 2] != other)
-                {
-                    let mut p = path.clone();
-                    p.push(other);
-                    next.push(p);
-                }
+    let mut walk = PathWalk {
+        adj: &adj,
+        atoms,
+        path: [0; MAX_PATH_ATOMS],
+        closed: FxHashSet::default(),
+        visit,
+    };
+    for start in 0..adj.len() as u32 {
+        walk.path[0] = start;
+        walk.grow(1);
+    }
+}
+
+/// The number of paths of [`for_each_rdkit_path`].
+pub(super) fn rdkit_path_count(mol: &Molecule, atoms: usize) -> usize {
+    let mut count = 0;
+    for_each_rdkit_path(mol, atoms, &mut |_| count += 1);
+    count
+}
+
+struct PathWalk<'a> {
+    adj: &'a [Vec<u32>],
+    atoms: usize,
+    path: [u32; MAX_PATH_ATOMS],
+    /// Bond sets (sorted atom pairs) of the ring-closing paths seen so far.
+    closed: FxHashSet<[(u32, u32); MAX_PATH_ATOMS - 1]>,
+    visit: &'a mut dyn FnMut(&[u32]),
+}
+
+impl PathWalk<'_> {
+    /// Depth first, which visits complete paths in the same order as RDKit's
+    /// level-by-level growth.
+    fn grow(&mut self, len: usize) {
+        let adj = self.adj;
+        let end = self.path[len - 1];
+        for &other in &adj[end as usize] {
+            let closes = self.path[..len].contains(&other);
+            if closes && (len != self.atoms - 1 || self.path[len - 2] == other) {
+                continue;
+            }
+            self.path[len] = other;
+            if len + 1 < self.atoms {
+                self.grow(len + 1);
+            } else if self.is_first(closes) {
+                (self.visit)(&self.path[..self.atoms]);
             }
         }
-        paths = next;
     }
-    if !use_bonds && upper == 1 {
-        return paths;
-    }
-    let mut seen: FxHashSet<Vec<u32>> = FxHashSet::default();
-    let mut out = Vec::new();
-    for path in paths {
-        let mut bonds: Vec<u32> = path
-            .windows(2)
-            .map(|w| {
-                mol.bond_between(AtomIdx(w[0]), AtomIdx(w[1]))
-                    .expect("consecutive path atoms are bonded")
-                    .0
-                    .0
-            })
-            .collect();
-        let ordered = bonds.clone();
-        bonds.sort_unstable();
-        if seen.insert(bonds) {
-            out.push(if use_bonds { ordered } else { path });
+
+    /// Whether no earlier path had the same bonds. An open path only shares
+    /// them with its own reverse, which starts at the other end.
+    fn is_first(&mut self, closes: bool) -> bool {
+        let path = &self.path[..self.atoms];
+        if !closes {
+            return path[0] < path[path.len() - 1];
         }
+        let mut bonds = [(u32::MAX, u32::MAX); MAX_PATH_ATOMS - 1];
+        for (slot, w) in bonds.iter_mut().zip(path.windows(2)) {
+            *slot = (w[0].min(w[1]), w[0].max(w[1]));
+        }
+        bonds.sort_unstable();
+        self.closed.insert(bonds)
     }
-    out
+}
+
+/// RDKit's `calcChiNv` / `calcChiNn` for `n` >= 2: products of the atoms'
+/// `deltas` over the paths of `n` bonds.
+pub(crate) fn rdkit_chi_paths(mol: &Molecule, deltas: &[f64], n: usize) -> f64 {
+    let mut res = 0.0;
+    for_each_rdkit_path(mol, n + 1, &mut |p| {
+        let mut accum = 1.0;
+        for &a in &p[..n] {
+            accum *= deltas[a as usize];
+        }
+        // A closed ring path counts its first atom once (RDKit github #463).
+        if p[n] != p[0] {
+            accum *= deltas[p[n] as usize];
+        }
+        res += accum;
+    });
+    res
 }
 
 /// RDKit's Hall-Kier valence deltas (`hkDeltas`), already as `1/sqrt(δv)`
@@ -282,32 +315,15 @@ pub(super) fn rdkit_hk_deltas(mol: &Molecule) -> Vec<f64> {
         .collect()
 }
 
-/// RDKit's `calcChiNv` for n >= 2 over [`rdkit_paths_of_length`].
-pub(super) fn rdkit_chi_nv(mol: &Molecule, hk: &[f64], n: usize) -> f64 {
-    let mut res = 0.0;
-    for p in rdkit_paths_of_length(mol, n + 1, false) {
-        let mut accum = 1.0;
-        for &a in &p[..n] {
-            accum *= hk[a as usize];
-        }
-        // A closed ring path counts its first atom once (RDKit github #463).
-        if p[n] != p[0] {
-            accum *= hk[p[n] as usize];
-        }
-        res += accum;
-    }
-    res
-}
-
 /// RDKit `CalcChi0v` .. `CalcChi4v`, bit-identical.
 pub(super) fn rdkit_chi_v(mol: &Molecule) -> [f64; 5] {
     let hk = rdkit_hk_deltas(mol);
     [
         rdkit_chi0v_from(&hk),
         rdkit_chi1v_from(mol, &hk),
-        rdkit_chi_nv(mol, &hk, 2),
-        rdkit_chi_nv(mol, &hk, 3),
-        rdkit_chi_nv(mol, &hk, 4),
+        rdkit_chi_paths(mol, &hk, 2),
+        rdkit_chi_paths(mol, &hk, 3),
+        rdkit_chi_paths(mol, &hk, 4),
     ]
 }
 
@@ -317,7 +333,7 @@ pub(super) fn rdkit_chi_v_order(mol: &Molecule, n: usize) -> f64 {
     match n {
         0 => rdkit_chi0v_from(&hk),
         1 => rdkit_chi1v_from(mol, &hk),
-        _ => rdkit_chi_nv(mol, &hk, n),
+        _ => rdkit_chi_paths(mol, &hk, n),
     }
 }
 
