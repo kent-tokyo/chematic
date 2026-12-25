@@ -21,6 +21,7 @@ mod electronegativity;
 mod fragment_manager;
 #[allow(dead_code)]
 mod fragment_tools;
+mod fused;
 mod isotope;
 pub mod lexicon;
 pub mod parser;

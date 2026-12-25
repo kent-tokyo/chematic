@@ -523,6 +523,19 @@ impl Molecule {
         Ok(bond)
     }
 
+    /// A bond that only `on` knows about, for atoms about to be merged away.
+    pub(crate) fn create_one_sided_bond(&mut self, from: AtomId, to: AtomId, on: AtomId) {
+        let id = BondId(self.bonds.len() as u32);
+        self.bonds.push(Bond {
+            from,
+            to,
+            order: 1,
+            slash: None,
+            stereo: None,
+        });
+        self.atom_mut(on).bonds.push(id);
+    }
+
     pub(crate) fn add_inter_bond(&mut self, bond: BondId) {
         let Bond { from, to, .. } = *self.bond(bond);
         for frag in [self.atom(from).frag, self.atom(to).frag] {

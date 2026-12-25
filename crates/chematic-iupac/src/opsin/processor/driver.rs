@@ -31,7 +31,6 @@ impl BuildState {
     fn refuse_unported(&self, sub: NodeId) -> Result<()> {
         let tree = &self.mol.tree;
         for (element, what) in [
-            ("fusion", "Fused ring nomenclature"),
             ("fusedRingBridge", "Fused ring bridges"),
             ("ringAssemblyMultiplier", "Ring assemblies"),
             ("polyCyclicSpiro", "Spiro nomenclature"),
@@ -124,6 +123,7 @@ impl BuildState {
         for &sub in &parts_of_word {
             self.process_hantzsch_widman(sub)?;
             self.refuse_unported(sub)?;
+            self.process_fused_rings(sub)?;
             self.assign_element_symbol_locants(sub)?;
             self.check_ring_components_combined(sub)?;
         }

@@ -544,6 +544,50 @@ impl Molecule {
         }
     }
 
+    /// `Fragment.sortAtomListByLocant`: suffix atoms last, then by primes,
+    /// number and letter. Atoms without such a locant keep their place.
+    pub(crate) fn sort_atoms_by_locant(&mut self, frag: FragId) {
+        let key = |mol: &Molecule, atom: AtomId| -> Option<(usize, u32, Option<char>)> {
+            let locant = mol.atom(atom).locants().first()?;
+            let digits = locant.len()
+                - locant
+                    .trim_start_matches(|c: char| c.is_ascii_digit())
+                    .len();
+            let number = locant[..digits].parse().ok()?;
+            let rest = &locant[digits..];
+            let letter = rest.chars().next().filter(char::is_ascii_lowercase);
+            let primes = &rest[usize::from(letter.is_some())..];
+            primes
+                .bytes()
+                .all(|b| b == b'\'')
+                .then_some((primes.len(), number, letter))
+        };
+        let suffix = |mol: &Molecule, atom: AtomId| mol.atom(atom).kind == "suffix";
+        let atoms = self.frag(frag).atoms.clone();
+        // Insertion sort: the comparison is not a total order.
+        let mut sorted: Vec<AtomId> = Vec::with_capacity(atoms.len());
+        for atom in atoms {
+            let mut at = sorted.len();
+            while at > 0 {
+                let before = sorted[at - 1];
+                let greater = match (suffix(self, before), suffix(self, atom)) {
+                    (true, false) => true,
+                    (false, true) => false,
+                    _ => match (key(self, before), key(self, atom)) {
+                        (Some(a), Some(b)) => a > b,
+                        _ => false,
+                    },
+                };
+                if !greater {
+                    break;
+                }
+                at -= 1;
+            }
+            sorted.insert(at, atom);
+        }
+        self.frag_mut(frag).atoms = sorted;
+    }
+
     pub(crate) fn relabel_locants(&mut self, atoms: &[AtomId], suffix: &str) {
         for &atom in atoms {
             let locants = self.atom(atom).locants().to_vec();
