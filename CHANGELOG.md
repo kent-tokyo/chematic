@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `iupac::name` names many more molecules: ring systems with prefixes and one
+  kind of suffix, and chains with ring or branched substituents. Each name is
+  read back with `name_to_mol` and returned only when it gives the input
+  structure. On 5,000 drug-like molecules the share with a name rose from 4%
+  to 48%; the names are not always the preferred IUPAC name (#2484).
 - `name_to_mol` reads functional class names (halides, ketones, sulfoxides,
   anhydrides, amines, phosphines, silyl groups, boronic acids, hydroxides and
   several esters). A name with two readings is refused (#2463).
