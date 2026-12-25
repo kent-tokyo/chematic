@@ -320,7 +320,7 @@ impl BuildState {
             )));
         }
         self.default_suffix_locants(group, frag)?;
-        let suffix_frags = self.add_suffix_fragments(suffixes, frag)?;
+        let mut suffix_frags = self.add_suffix_fragments(suffixes, frag)?;
         self.mol.suffix_frags.insert(group, suffix_frags.clone());
         let mut resolved = false;
         // Sulfonoate and the like must be one fragment for infixes.
@@ -329,7 +329,12 @@ impl BuildState {
             resolved = true;
         }
         self.add_suffix_prefixes(suffixes)?;
-        self.replace_by_infixes(suffixes, &suffix_frags)?;
+        self.replace_by_infixes(suffixes, &mut suffix_frags)?;
+        if let Some(associated) = self.mol.suffix_frags.get_mut(&group)
+            && !resolved
+        {
+            *associated = suffix_frags;
+        }
         self.remove_hydroxy_groups(suffixes, frag)?;
         // Oxalic acid is replaced as a non carboxylic acid would be.
         if self.mol.tree.value(group) == "oxal" {

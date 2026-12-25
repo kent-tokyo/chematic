@@ -109,7 +109,17 @@ impl Molecule {
         let unified = self.new_fragment(token);
         for frag in self.managed.clone() {
             let inter = self.frag(frag).inter_bonds.clone().unwrap_or_default();
+            // The unified fragment does not take ownership of the atoms.
+            let owners: Vec<_> = self
+                .frag(frag)
+                .atoms
+                .iter()
+                .map(|&a| (a, self.atom(a).frag))
+                .collect();
             self.absorb(frag, unified);
+            for (atom, owner) in owners {
+                self.atom_mut(atom).frag = owner;
+            }
             let target = self.frag_mut(unified);
             for bond in inter {
                 if !target.bonds.contains(&bond) {

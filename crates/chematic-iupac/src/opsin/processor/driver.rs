@@ -116,6 +116,10 @@ impl BuildState {
             parts_of_word.retain(|&s| s != sub);
         }
         // Functional replacement nomenclature goes here once ported.
+        self.replace_acid_oxygens_by_words(final_part, word)?;
+        if self.replace_by_prefixes(&mut groups, &mut substituents)? {
+            parts_of_word = substituents.iter().chain(&roots).copied().collect();
+        }
         self.handle_processor_group_irregularities(&groups)?;
         for &sub in &parts_of_word {
             self.process_hantzsch_widman(sub)?;
