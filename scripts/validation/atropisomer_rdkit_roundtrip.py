@@ -102,8 +102,8 @@ for smi in pairs():
                 bad.append((src, cx, str(e)[:80]))
                 continue
             for dst, writer, back in (
-                ("cxsmiles", lambda: cm.rdkit_cx_smiles(), from_cx),
-                ("molblock2d", lambda: cm.rdkit_mol_block_2d(), Chem.MolFromMolBlock),
+                ("cxsmiles", cm.rdkit_cx_smiles, from_cx),
+                ("molblock2d", cm.rdkit_mol_block_2d, Chem.MolFromMolBlock),
             ):
                 try:
                     got = labels(back(writer()))
