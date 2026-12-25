@@ -427,9 +427,9 @@ fn parse_coordinate(raw: &str, axis: &'static str, line: usize) -> Result<f64, X
     })
 }
 
-/// Parse one frame starting at `text`, returning the frame and the
-/// remaining unparsed input. Shared by [`parse_xyz`] and [`XyzReader`].
-fn parse_one_frame(text: &str) -> Result<(XyzFrame, &str), XyzError> {
+/// Read a frame's atom-count line and comment line, returning both and the
+/// input after them.
+fn parse_frame_head(text: &str) -> Result<(usize, &str, &str), XyzError> {
     let (count_line, rest) = next_line(text).ok_or(XyzError::InvalidCountLine {
         line: 1,
         raw: String::new(),
@@ -442,7 +442,14 @@ fn parse_one_frame(text: &str) -> Result<(XyzFrame, &str), XyzError> {
             raw: count_line.to_string(),
         })?;
 
-    let (comment_line, mut rest) = next_line(rest).ok_or(XyzError::MissingCommentLine)?;
+    let (comment_line, rest) = next_line(rest).ok_or(XyzError::MissingCommentLine)?;
+    Ok((declared, comment_line, rest))
+}
+
+/// Parse one frame starting at `text`, returning the frame and the
+/// remaining unparsed input. Shared by [`parse_xyz`] and [`XyzReader`].
+fn parse_one_frame(text: &str) -> Result<(XyzFrame, &str), XyzError> {
+    let (declared, comment_line, mut rest) = parse_frame_head(text)?;
     let comment = comment_line.to_string();
 
     let mut atoms = Vec::with_capacity(declared);

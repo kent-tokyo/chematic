@@ -17,7 +17,7 @@ fn ring_bond_set(mol: &Molecule, ring: &[AtomIdx]) -> Vec<BondIdx> {
 }
 
 /// Sorted symmetric difference of two sorted slices.
-fn bond_sym_diff(a: &[BondIdx], b: &[BondIdx]) -> Vec<BondIdx> {
+pub(crate) fn bond_sym_diff(a: &[BondIdx], b: &[BondIdx]) -> Vec<BondIdx> {
     let mut result: Vec<BondIdx> = Vec::new();
     let mut i = 0;
     let mut j = 0;

@@ -41,7 +41,7 @@ fn stereo_token(code: Option<CipCode>) -> u8 {
     }
 }
 
-/// Like [`cip_branch_spheres`] but collects stereo-descriptor tokens instead of
+/// Like [`SphereGen`] but collects stereo-descriptor tokens instead of
 /// atom keys.  Follows identical BFS structure, phantom rules, and max depth so
 /// that per-layer multisets are comparable as tiebreakers to the graph spheres.
 fn cip_branch_stereo_spheres(

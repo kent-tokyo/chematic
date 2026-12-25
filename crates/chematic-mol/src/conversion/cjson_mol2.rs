@@ -351,32 +351,8 @@ fn verify_candidate(
         verified.is_some(),
         &mut report,
     );
-    if let Some(bonds) = verified {
-        report.candidate_atom_mapping = order
-            .iter()
-            .enumerate()
-            .map(|(candidate_index, source)| ConversionAtomMapping {
-                source_id: source.0,
-                source_index: source.0 as usize,
-                candidate_index,
-            })
-            .collect();
-        report.candidate_bond_mapping = bonds
-            .iter()
-            .enumerate()
-            .map(|(source_index, &candidate_index)| ConversionBondMapping {
-                source_id: source_index as u32,
-                source_index,
-                candidate_index,
-            })
-            .collect();
-    }
-    if report.policy == ConversionPolicy::Strict || parsed.is_none() {
-        report.status = "refused";
-    } else {
-        report.status = "completed_with_loss";
-        report.output = Some(candidate);
-    }
+    let refused = report.policy == ConversionPolicy::Strict || parsed.is_none();
+    finish_projection(&mut report, &order, verified, refused, candidate);
     report
 }
 

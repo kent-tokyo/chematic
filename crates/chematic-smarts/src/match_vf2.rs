@@ -471,22 +471,9 @@ fn exists_match(
     props: Option<std::sync::Arc<Vec<u64>>>,
 ) -> (bool, bool) {
     let ctx = EvalCtx {
-        mol,
         rings_given: rings,
-        rings_lazy: std::cell::OnceCell::new(),
-        ring_atoms_lazy: std::cell::OnceCell::new(),
-        hybridization_lazy: std::cell::OnceCell::new(),
-        ez_facts_lazy: std::sync::OnceLock::new(),
-        config,
         visit_budget: std::cell::Cell::new(config.max_visit_budget.unwrap_or(u64::MAX)),
-        budget_exhausted: std::cell::Cell::new(false),
-        min_ring_size_by_atom: std::cell::RefCell::new(None),
-        ring_counts: std::cell::OnceCell::new(),
-        cycle_atoms: std::cell::OnceCell::new(),
-        prune_warmup: std::cell::Cell::new(0),
-        plans: std::cell::RefCell::new(FxHashMap::default()),
-        scratch: std::cell::RefCell::new(Vec::new()),
-        props: std::cell::OnceCell::new(),
+        ..set::new_ctx(mol, config)
     };
     if let Some(props) = props {
         let _ = ctx.props.set(props);
@@ -571,22 +558,9 @@ fn run_match_recursive(
     max: Option<usize>,
 ) -> (Vec<FxHashMap<usize, AtomIdx>>, bool) {
     let ctx = EvalCtx {
-        mol,
         rings_given: rings,
-        rings_lazy: std::cell::OnceCell::new(),
-        ring_atoms_lazy: std::cell::OnceCell::new(),
-        hybridization_lazy: std::cell::OnceCell::new(),
-        ez_facts_lazy: std::sync::OnceLock::new(),
-        config,
         visit_budget: std::cell::Cell::new(config.max_visit_budget.unwrap_or(u64::MAX)),
-        budget_exhausted: std::cell::Cell::new(false),
-        min_ring_size_by_atom: std::cell::RefCell::new(None),
-        ring_counts: std::cell::OnceCell::new(),
-        cycle_atoms: std::cell::OnceCell::new(),
-        prune_warmup: std::cell::Cell::new(0),
-        plans: std::cell::RefCell::new(FxHashMap::default()),
-        scratch: std::cell::RefCell::new(Vec::new()),
-        props: std::cell::OnceCell::new(),
+        ..set::new_ctx(mol, config)
     };
     let mut mapping: FxHashMap<usize, AtomIdx> = FxHashMap::default();
     let mut results: Vec<FxHashMap<usize, AtomIdx>> = Vec::new();
