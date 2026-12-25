@@ -31,6 +31,8 @@ fn malformed() -> Error {
 }
 
 fn reference(kind: &str, value: &str) -> Result<(Reference, bool)> {
+    let kind = kind.to_ascii_lowercase();
+    let kind = kind.as_str();
     Ok(match kind {
         "id" => (Reference::Id(value.to_string()), false),
         "locant" => (Reference::Locant(value.to_string()), false),
