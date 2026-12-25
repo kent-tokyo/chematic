@@ -3,6 +3,8 @@
 
 #[path = "adf_input_contract.rs"]
 mod adf_input_contract;
+#[path = "anion_valence_contract.rs"]
+mod anion_valence_contract;
 #[path = "annotated_io_edges.rs"]
 mod annotated_io_edges;
 #[path = "annotated_io_roundtrip.rs"]
@@ -451,6 +453,8 @@ mod semantic_missing_alternative_contract;
 mod side_record_and_graph_refusal;
 #[path = "smiles_table_writer_contract.rs"]
 mod smiles_table_writer_contract;
+#[path = "source_wedge_contract.rs"]
+mod source_wedge_contract;
 #[path = "space_group_hall_symbols.rs"]
 mod space_group_hall_symbols;
 #[path = "square_planar_mol_io.rs"]

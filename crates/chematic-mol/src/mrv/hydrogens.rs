@@ -21,7 +21,9 @@ fn bond_sum(mol: &Molecule, idx: AtomIdx) -> Option<u8> {
 pub(super) fn attribute(mol: &Molecule, idx: AtomIdx) -> Option<String> {
     let atom = mol.atom(idx);
     let h = atom.hydrogen_count.filter(|_| !atom.wildcard)?;
-    if h == chematic_core::valence::valence_inferred_hcount(mol, idx) {
+    if h == chematic_core::valence::valence_inferred_hcount(mol, idx)
+        && crate::mol2000::rdkit_anion_hcount(mol, idx, atom).is_none_or(|r| r == h)
+    {
         return None;
     }
     let valence = bond_sum(mol, idx)?.saturating_add(h);

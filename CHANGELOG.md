@@ -68,6 +68,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `write_mrv` (`to_mrv_block` in Python) lays the molecule out when it has no
+  coordinates, so its stereochemistry is no longer lost.
+- Converting a MOL file with a crowded stereocentre to MRV, CDXML or KET no
+  longer drops that centre; the source file's wedge is kept when no other
+  wedge expresses it.
+- MOL/SDF (V2000 and V3000) and MRV output state the valence of anions that
+  RDKit would otherwise read with an extra hydrogen (`[P-]F5`, `[Sb-]F5`,
+  `[Cs-]`).
 - A molecule read from a MOL or CDXML file whose wedge ends on a double-bond
   atom no longer comes out of canonical SMILES, `rdkit_smiles` or CDXML
   conversion with E and Z swapped, or with the double-bond stereo dropped. The
