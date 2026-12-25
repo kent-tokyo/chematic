@@ -23,54 +23,59 @@ pub(super) fn symmetric_eigenvalues(mut a: Vec<f64>, n: usize) -> Vec<f64> {
 /// Householder reduction to tridiagonal form (eigenvalues only):
 /// diagonal in `d`, sub-diagonal in `e[1..]`.
 fn tridiagonalize(a: &mut [f64], n: usize, d: &mut [f64], e: &mut [f64]) {
-    let at = |i: usize, j: usize| i * n + j;
     for i in (1..n).rev() {
-        let l = i - 1;
-        let mut h = 0.0;
-        if l > 0 {
-            let scale: f64 = (0..=l).map(|k| a[at(i, k)].abs()).sum();
-            if scale == 0.0 {
-                e[i] = a[at(i, l)];
-            } else {
-                for k in 0..=l {
-                    a[at(i, k)] /= scale;
-                    h += a[at(i, k)] * a[at(i, k)];
-                }
-                let f = a[at(i, l)];
-                let g = if f >= 0.0 { -h.sqrt() } else { h.sqrt() };
-                e[i] = scale * g;
-                h -= f * g;
-                a[at(i, l)] = f - g;
-                let mut f = 0.0;
-                for j in 0..=l {
-                    let mut g = 0.0;
-                    for k in 0..=j {
-                        g += a[at(j, k)] * a[at(i, k)];
-                    }
-                    for k in (j + 1)..=l {
-                        g += a[at(k, j)] * a[at(i, k)];
-                    }
-                    e[j] = g / h;
-                    f += e[j] * a[at(i, j)];
-                }
-                let hh = f / (h + h);
-                for j in 0..=l {
-                    let f = a[at(i, j)];
-                    let g = e[j] - hh * f;
-                    e[j] = g;
-                    for k in 0..=j {
-                        a[at(j, k)] -= f * e[k] + g * a[at(i, k)];
-                    }
-                }
-            }
-        } else {
-            e[i] = a[at(i, l)];
+        // Row `i` left of the diagonal, and the rows above it.
+        let (above, row) = a.split_at_mut(i * n);
+        let v = &mut row[..i];
+        let last = v[i - 1];
+        if i == 1 {
+            e[i] = last;
+            continue;
         }
-        d[i] = h;
+        let scale: f64 = v.iter().map(|x| x.abs()).sum();
+        if scale == 0.0 {
+            e[i] = last;
+            continue;
+        }
+        let mut h = 0.0;
+        for x in v.iter_mut() {
+            *x /= scale;
+            h += *x * *x;
+        }
+        let f = v[i - 1];
+        let g = if f >= 0.0 { -h.sqrt() } else { h.sqrt() };
+        e[i] = scale * g;
+        h -= f * g;
+        v[i - 1] = f - g;
+        // e = (lower triangle as a symmetric matrix) * v, row by row. Each
+        // sum takes its terms in column order.
+        for (j, row) in above.chunks_exact(n).enumerate() {
+            let vj = v[j];
+            let mut g = 0.0;
+            for ((&x, &vk), ek) in row[..j].iter().zip(&v[..j]).zip(&mut e[..j]) {
+                g += x * vk;
+                *ek += x * vj;
+            }
+            e[j] = g + row[j] * vj;
+        }
+        let mut f = 0.0;
+        for (ej, &vj) in e.iter_mut().zip(v.iter()) {
+            *ej /= h;
+            f += *ej * vj;
+        }
+        let hh = f / (h + h);
+        for (j, row) in above.chunks_exact_mut(n).enumerate() {
+            let f = v[j];
+            let g = e[j] - hh * f;
+            e[j] = g;
+            for ((x, &ek), &vk) in row[..=j].iter_mut().zip(&e[..=j]).zip(&v[..=j]) {
+                *x -= f * ek + g * vk;
+            }
+        }
     }
     e[0] = 0.0;
     for (i, di) in d.iter_mut().enumerate() {
-        *di = a[at(i, i)];
+        *di = a[i * n + i];
     }
 }
 
@@ -236,4 +241,90 @@ pub(super) fn bcut2d(mol: &Molecule, charge_source: &Molecule, masses: &[f64]) -
         }
     }
     Some(out)
+}
+
+#[cfg(test)]
+mod reduction_tests {
+    use super::*;
+
+    /// The reduction written with index arithmetic, column by column.
+    fn column_wise(a: &mut [f64], n: usize, d: &mut [f64], e: &mut [f64]) {
+        let at = |i: usize, j: usize| i * n + j;
+        for i in (1..n).rev() {
+            let l = i - 1;
+            let mut h = 0.0;
+            if l > 0 {
+                let scale: f64 = (0..=l).map(|k| a[at(i, k)].abs()).sum();
+                if scale == 0.0 {
+                    e[i] = a[at(i, l)];
+                } else {
+                    for k in 0..=l {
+                        a[at(i, k)] /= scale;
+                        h += a[at(i, k)] * a[at(i, k)];
+                    }
+                    let f = a[at(i, l)];
+                    let g = if f >= 0.0 { -h.sqrt() } else { h.sqrt() };
+                    e[i] = scale * g;
+                    h -= f * g;
+                    a[at(i, l)] = f - g;
+                    let mut f = 0.0;
+                    for j in 0..=l {
+                        let mut g = 0.0;
+                        for k in 0..=j {
+                            g += a[at(j, k)] * a[at(i, k)];
+                        }
+                        for k in (j + 1)..=l {
+                            g += a[at(k, j)] * a[at(i, k)];
+                        }
+                        e[j] = g / h;
+                        f += e[j] * a[at(i, j)];
+                    }
+                    let hh = f / (h + h);
+                    for j in 0..=l {
+                        let f = a[at(i, j)];
+                        let g = e[j] - hh * f;
+                        e[j] = g;
+                        for k in 0..=j {
+                            a[at(j, k)] -= f * e[k] + g * a[at(i, k)];
+                        }
+                    }
+                }
+            } else {
+                e[i] = a[at(i, l)];
+            }
+            d[i] = h;
+        }
+        e[0] = 0.0;
+        for (i, di) in d.iter_mut().enumerate() {
+            *di = a[at(i, i)];
+        }
+    }
+
+    #[test]
+    fn row_wise_reduction_is_bit_identical() {
+        let mut state = 11u64;
+        for n in [1usize, 2, 3, 4, 7, 16, 41] {
+            for _ in 0..20 {
+                let mut a = vec![0.0f64; n * n];
+                for i in 0..n {
+                    for j in i..n {
+                        state = state
+                            .wrapping_mul(6_364_136_223_846_793_005)
+                            .wrapping_add(1);
+                        // Mostly zeros, as in adjacency and Burden matrices.
+                        let v =
+                            [0.0, 0.0, 0.0, 0.001, 1.0, -0.707, 12.011][(state >> 40) as usize % 7];
+                        a[i * n + j] = v;
+                        a[j * n + i] = v;
+                    }
+                }
+                let run = |f: fn(&mut [f64], usize, &mut [f64], &mut [f64])| {
+                    let (mut m, mut d, mut e) = (a.clone(), vec![0.0; n], vec![0.0; n]);
+                    f(&mut m, n, &mut d, &mut e);
+                    d.iter().chain(&e).map(|x| x.to_bits()).collect::<Vec<_>>()
+                };
+                assert_eq!(run(tridiagonalize), run(column_wise), "n = {n}");
+            }
+        }
+    }
 }

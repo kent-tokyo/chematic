@@ -96,9 +96,13 @@ pub enum DerivedSlot {
     HbondDonors = 27,
     /// Hydrogen-bond acceptor count; `chematic-chem`.
     HbondAcceptors = 28,
+    /// Outcome of every PAINS alert (`chematic-chem`).
+    PainsOutcomes = 29,
+    /// Outcome of every Brenk alert (`chematic-chem`).
+    BrenkOutcomes = 30,
 }
 
-const SLOT_COUNT: usize = 29;
+const SLOT_COUNT: usize = 31;
 
 /// Scalar descriptor slots owned by `chematic-chem`. Keeping their f64
 /// values inline avoids allocation, reference counting and type erasure

@@ -4,7 +4,7 @@
 use std::sync::OnceLock;
 
 use chematic_core::Molecule;
-use chematic_smarts::QueryMolecule;
+use chematic_smarts::{QueryMolecule, SmartsSet};
 
 /// `(name, SMARTS)` in RDKit's definition order.
 pub(super) const FRAGMENTS: [(&str, &str); 85] = [
@@ -170,10 +170,43 @@ fn queries() -> &'static [QueryMolecule] {
     })
 }
 
+/// Whether each pattern of [`FRAGMENTS`] can match `mol` at all.
+fn screen(mol: &Molecule) -> [bool; FRAGMENTS.len()] {
+    static SET: OnceLock<SmartsSet> = OnceLock::new();
+    let set = SET.get_or_init(|| {
+        // Ring counts depend on the ring model (see `fragment_count`): screen
+        // without them. No pattern negates one, so this only loosens it.
+        SmartsSet::from_smarts(FRAGMENTS.iter().map(|(_, smarts)| {
+            let loose = smarts.replace("&R1", "").replace("&R2", "");
+            loose.replace("[R2]", "[R]")
+        }))
+        .expect("RDKit fragment SMARTS is valid")
+    });
+    let mut possible = [false; FRAGMENTS.len()];
+    chematic_smarts::with_perceived_target(mol, |target| {
+        for i in set.candidates(target) {
+            possible[i] = true;
+        }
+    });
+    possible
+}
+
+/// Unique-match count of every fragment pattern of [`FRAGMENTS`].
+pub(super) fn fragment_counts(mol: &Molecule) -> [usize; FRAGMENTS.len()] {
+    let possible = screen(mol);
+    std::array::from_fn(|i| {
+        if possible[i] {
+            fragment_count(mol, i)
+        } else {
+            0
+        }
+    })
+}
+
 /// Unique-match count of fragment pattern `i` of [`FRAGMENTS`]. Patterns
 /// with ring-count primitives (`R1`, `R2`) count rings as RDKit 2026.09
 /// does, over the relevant cycles.
-pub(super) fn fragment_count(mol: &Molecule, i: usize) -> usize {
+fn fragment_count(mol: &Molecule, i: usize) -> usize {
     if FRAGMENTS[i].1.contains("R1") || FRAGMENTS[i].1.contains("R2") {
         let config = chematic_smarts::RdkitParityConfig {
             ring_count_model: chematic_smarts::RdkitRingCountModel::RelevantCycles,
@@ -191,4 +224,32 @@ pub(super) fn fragment_count(mol: &Molecule, i: usize) -> usize {
         &chematic_smarts::MatchConfig::default(),
     )
     .len()
+}
+
+#[cfg(test)]
+mod screen_tests {
+    use super::*;
+
+    /// Screening loses no fragment: same counts as searching every pattern.
+    #[test]
+    fn screened_counts_equal_unscreened_counts() {
+        for smiles in [
+            "c1ccccc1",
+            "O=C1CCCO1",
+            "C1CC2CCC1CC2",
+            "CN1CCCC1c1cccnc1",
+            "NC(=O)c1ccc([N+](=O)[O-])cc1O",
+            "CCOP(=O)(O)OCC",
+            "O=C1CN=C(c2ccccc2)c2cc(Cl)ccc2N1",
+            "OCCN(C)CCS(=O)(=O)N",
+            "C1=CC=C(N=[N+]=[N-])C=C1",
+            "[2H]C(F)(F)F",
+        ] {
+            let mol = chematic_smiles::parse(smiles).unwrap();
+            let counts = fragment_counts(&mol);
+            for (i, &n) in counts.iter().enumerate() {
+                assert_eq!(n, fragment_count(&mol, i), "{smiles} {}", FRAGMENTS[i].0);
+            }
+        }
+    }
 }
