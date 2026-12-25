@@ -82,6 +82,12 @@ let fp = ecfp(&mol, &config);
 
 ### Saving a prepared fingerprint index
 
+Saving, loading and scanning indexes on disk is the `snapshot` feature, which is
+on by default and brings in `sha2` for the checksums. With
+`default-features = false` the fingerprints and the in-memory indexes remain, and
+`sha2` is no longer a dependency. In the `chematic` crate the same switch is the
+default feature `fp-snapshot`.
+
 `PreparedFingerprintIndex::write_snapshot` writes a version-bound, checksummed
 stream of fingerprints in input order. `read_snapshot(reader, max_entries)`
 validates the version, profile, checksum and trailing bytes, checks the entry

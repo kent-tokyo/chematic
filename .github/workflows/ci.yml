@@ -1086,6 +1086,19 @@ jobs:
       # --all-targets also lints tests/benches/examples (previously a separate
       # Security Audit job ran the same build).
       - run: cargo clippy --workspace --all-targets -- -D warnings
+      # A workspace build always enables the default `snapshot` feature, so the
+      # build without it, and without `sha2`, needs its own lint and check.
+      - run: cargo clippy -p chematic-fp --no-default-features --all-targets -- -D warnings
+      - name: chematic without default features does not depend on sha2
+        env:
+          FEATURES: smiles,perception,mol,depict,fp,chem,smarts,rxn,threed,inchi,iupac,crystal
+        run: |
+          cargo check --locked -p chematic --no-default-features --features "$FEATURES"
+          tree="$(cargo tree --locked -p chematic --no-default-features --features "$FEATURES" -e normal --prefix none)"
+          if grep '^sha2 ' <<< "$tree"; then
+            echo "::error::chematic depends on sha2 without the fp-snapshot feature"
+            exit 1
+          fi
 
   msrv:
     name: MSRV Check

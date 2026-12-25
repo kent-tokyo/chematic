@@ -51,6 +51,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Saving and scanning fingerprint indexes on disk is now an optional feature,
+  on by default: `snapshot` in `chematic-fp` and `fp-snapshot` in `chematic`.
+  With `default-features = false`, `sha2` is no longer a dependency, so it cannot
+  be duplicated next to another `sha2` version. A build that already uses
+  `default-features = false` and calls these functions has to add the feature.
 - Faster 3D embedding and MMFF94 minimization with identical coordinates:
   `compact_conformer_ensemble` and `generate_3d_etkdg` run about 26% fewer
   instructions, ETKDG embedding about 21% fewer and the all-in-one v4 embed

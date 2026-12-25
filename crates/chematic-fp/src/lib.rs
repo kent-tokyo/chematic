@@ -23,6 +23,7 @@ pub mod atom_pair;
 pub mod avalon;
 pub mod bitvec;
 pub mod bulk;
+#[cfg(feature = "snapshot")]
 #[path = "segmented_scan.rs"]
 pub mod disk_segmented;
 pub mod ecfp;
@@ -64,10 +65,11 @@ mod rdkit_torsion_config;
 pub mod reaction_fp;
 pub mod search;
 pub mod search_batch;
+#[cfg(feature = "snapshot")]
 pub mod snapshot_scan;
 pub mod sparse_matrix;
 pub mod topo_path;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(feature = "snapshot", not(target_arch = "wasm32")))]
 pub mod verified_snapshot;
 
 pub use atom_pair::{atom_pair_fp, torsion_fp};
@@ -246,6 +248,6 @@ mod rdkit_aromatic_triple_contract_tests;
 pub use sparse_matrix::{SparseMatrixError, SparseTanimotoMetric, sparse_tanimoto_matrix_checked};
 
 /// Compiles the Rust examples in this crate's README as doctests.
-#[cfg(doctest)]
+#[cfg(all(doctest, feature = "snapshot"))]
 #[doc = include_str!("../README.md")]
 struct ReadmeDoctests;

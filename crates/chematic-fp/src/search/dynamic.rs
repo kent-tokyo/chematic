@@ -2,8 +2,10 @@
 //!
 //! Updates are made in memory; snapshots persist the current state but do not
 //! journal changes. Search uses population bounds and retains at most k hits.
+#[cfg(feature = "snapshot")]
 #[path = "dynamic_delta.rs"]
 mod delta;
+#[cfg(feature = "snapshot")]
 #[path = "dynamic_persistence.rs"]
 mod persistence;
 
@@ -36,6 +38,7 @@ pub struct DynamicFingerprintIndex {
     live: Vec<bool>,
     next_id: usize,
     active: usize,
+    #[cfg(feature = "snapshot")]
     snapshot_digest: std::sync::OnceLock<[u8; 32]>,
 }
 
@@ -83,6 +86,7 @@ impl DynamicFingerprintIndex {
             live: Vec::new(),
             next_id: 0,
             active: 0,
+            #[cfg(feature = "snapshot")]
             snapshot_digest: std::sync::OnceLock::new(),
         }
     }
@@ -115,13 +119,18 @@ impl DynamicFingerprintIndex {
             }),
         }
     }
+    /// Forget the cached digest after a change that alters the snapshot bytes.
+    fn invalidate_snapshot_digest(&mut self) {
+        #[cfg(feature = "snapshot")]
+        self.snapshot_digest.take();
+    }
     /// Add a molecule and return its never-reused stable ID.
     pub fn try_push(&mut self, mol: &Molecule) -> Result<usize, DynamicIndexError> {
         let next = self
             .next_id
             .checked_add(1)
             .ok_or(DynamicIndexError::IdExhausted)?;
-        self.snapshot_digest.take();
+        self.invalidate_snapshot_digest();
         self.index
             .try_push(mol)
             .map_err(DynamicIndexError::Fingerprint)?;
@@ -140,7 +149,7 @@ impl DynamicFingerprintIndex {
         if !self.live[i] {
             return false;
         }
-        self.snapshot_digest.take();
+        self.invalidate_snapshot_digest();
         self.live[i] = false;
         self.active -= 1;
         true
@@ -153,7 +162,7 @@ impl DynamicFingerprintIndex {
         if removed == 0 {
             return 0;
         }
-        self.snapshot_digest.take();
+        self.invalidate_snapshot_digest();
         let mut i = 0usize;
         self.index.fingerprints.retain(|_| {
             let keep = self.live[i];
