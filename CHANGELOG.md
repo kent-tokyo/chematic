@@ -92,6 +92,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - MOL/SDF (V2000 and V3000) and MRV output state the valence of anions that
   RDKit would otherwise read with an extra hydrogen (`[P-]F5`, `[Sb-]F5`,
   `[Cs-]`).
+- NMR shift predictions state a wider uncertainty for heteroaromatic carbons
+  and their hydrogens (13C x1.48, 1H x2.0). The share of measured shifts inside
+  it rose from 64% and 56% to 80% and 79%.
 - A molecule read from a MOL or CDXML file whose wedge ends on a double-bond
   atom no longer comes out of canonical SMILES, `rdkit_smiles` or CDXML
   conversion with E and Z swapped, or with the double-bond stereo dropped. The
