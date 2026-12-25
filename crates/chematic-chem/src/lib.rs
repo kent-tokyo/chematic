@@ -116,7 +116,7 @@ pub use descriptors::{
     ro3_passes, rotatable_bond_atom_pairs, rotatable_bond_count, tpsa, tpsa_per_atom,
     try_balaban_j, try_ipc, usrcat, veber_passes,
 };
-pub use iupac_parse::name_to_mol;
+pub use iupac_parse::{NameReading, name_to_mol, name_to_mol_report};
 pub use iupac_stereo::iupac_name_stereo;
 #[cfg(feature = "serde")]
 pub use nmr::{NmrDiagnostic, NmrLimits, NmrPeak, NmrSpectrum, NmrValidation, validate_nmr_json};

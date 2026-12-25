@@ -64,14 +64,69 @@ enum Target {
 /// assert_eq!(chematic_chem::iupac_name_stereo(&mol).unwrap(), "(R)-butan-2-ol");
 /// ```
 pub fn name_to_mol(name: &str) -> Result<Molecule, NameError> {
+    // `parse_name` also reads descriptors anywhere in a name, and refuses one
+    // that the structure cannot carry.
     read_prefixed(name).or_else(|error| {
-        // A descriptor refused here as ambiguous or impossible stays refused.
-        let prefixed = stereo_prefix(name.trim_start()).is_some();
-        if prefixed && error.kind != NameErrorKind::Unsupported {
+        if leaves_the_place_open(name.trim_start()) {
             return Err(error);
         }
-        // `parse_name` also reads descriptors anywhere in a name.
         parse_name(name).map_err(|_| error)
+    })
+}
+
+/// Whether a leading descriptor without a locant was not placed on a structure
+/// that was read: OPSIN's rules would pick one of the places silently.
+fn leaves_the_place_open(name: &str) -> bool {
+    stereo_prefix(name).is_some_and(|(descriptors, length)| {
+        descriptors.iter().any(|d| d.locant.is_none())
+            && parse_name_systematic(&name[length..]).is_ok()
+    })
+}
+
+/// A structure read from a name, with what the reading leaves open.
+#[derive(Clone)]
+#[non_exhaustive]
+pub struct NameReading {
+    pub molecule: Molecule,
+    /// Empty when [`name_to_mol`] reads the name too. Otherwise, why the name
+    /// may not mean only this structure.
+    pub warnings: Vec<String>,
+}
+
+/// As [`name_to_mol`], but a name it refuses is still read where OPSIN's rules
+/// give a structure, and the doubts are returned as warnings: a position the
+/// name leaves open, a stereodescriptor left out, or an unstated ratio of
+/// components.
+///
+/// ```
+/// let reading = chematic_chem::name_to_mol_report("sodium;sulfate").unwrap();
+/// assert_eq!(reading.warnings.len(), 1);
+/// assert!(chematic_chem::name_to_mol("sodium;sulfate").is_err());
+/// ```
+pub fn name_to_mol_report(name: &str) -> Result<NameReading, NameError> {
+    let error = match name_to_mol(name) {
+        Ok(molecule) => {
+            return Ok(NameReading {
+                molecule,
+                warnings: Vec::new(),
+            });
+        }
+        Err(error) => error,
+    };
+    if matches!(error.kind, NameErrorKind::Empty | NameErrorKind::TooLarge) {
+        return Err(error);
+    }
+    let Ok(mut reading) = chematic_iupac::opsin::read_lenient(name.trim()) else {
+        return Err(error);
+    };
+    chematic_perception::aromatize(&mut reading.molecule);
+    let mut warnings = reading.warnings;
+    if warnings.is_empty() {
+        warnings.push(format!("The name was refused: {error}"));
+    }
+    Ok(NameReading {
+        molecule: reading.molecule,
+        warnings,
     })
 }
 

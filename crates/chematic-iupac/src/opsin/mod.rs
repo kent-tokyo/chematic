@@ -23,6 +23,7 @@ mod fragment_tools;
 mod fused;
 mod isotope;
 mod lexicon;
+mod mixture;
 mod parser;
 mod preprocess;
 #[allow(dead_code)]

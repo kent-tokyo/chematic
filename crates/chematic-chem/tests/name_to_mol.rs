@@ -103,3 +103,16 @@ fn patent_names_read_to_their_structures() {
     }
     assert!(count >= 100, "{count}");
 }
+
+#[test]
+fn a_report_reads_with_warnings_what_name_to_mol_refuses() {
+    let plain = chematic_chem::name_to_mol_report("ethanol").unwrap();
+    assert!(plain.warnings.is_empty());
+    for name in ["propanol", "sodium;sulfate"] {
+        assert!(chematic_chem::name_to_mol(name).is_err(), "{name}");
+        let reading = chematic_chem::name_to_mol_report(name).unwrap();
+        assert!(!reading.warnings.is_empty(), "{name}");
+    }
+    assert!(chematic_chem::name_to_mol_report("").is_err());
+    assert!(chematic_chem::name_to_mol_report("xyzzyane").is_err());
+}

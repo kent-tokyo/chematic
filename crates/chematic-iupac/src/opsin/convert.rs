@@ -12,6 +12,7 @@ use super::Error;
 use super::build_state::BuildState;
 use super::chem::{AtomId, AtomParity, BondStereoValue, FragId, StereoGroupType};
 use super::component_generator;
+use super::mixture;
 use super::parser::parse;
 use super::tree::Tree;
 
@@ -58,7 +59,9 @@ fn read_mixture(name: &str, lenient: bool) -> Result<Reading, Error> {
             }
         }
     }
-    mixture.ok_or(refused)
+    let mut mixture = mixture.ok_or(refused)?;
+    mixture::balance(&mut mixture);
+    Ok(mixture)
 }
 
 /// `name` cut at the semicolons that are not inside brackets.

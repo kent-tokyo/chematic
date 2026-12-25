@@ -928,7 +928,7 @@ strict	3β-{N-[2-(Dimethylamino)ethyl]carbamoyl}Cholesterol	ERR
 strict	S-methyl benzo-(1,2,3)-thiadiazole-7-thiocarboxylate	OK 0 C2=C(C(SC)=O)C1=C(C=C2)N=NS1
 strict	4-fluorobenzoic acid-(docosahexenoylaminoethyl) ester	OK 1 C(C=CC=CCCCCCCCCC)=CC=CC=CC=CC(NCCOC(C1=CC=C(C=C1)F)=O)=O
 strict	5,10,15,20-tetraphenyl-21h,23h-porphin palladium (II)	OK 0 C9=C(C=CC=C9)C3=C8C=CC(=N8)C(C7=CC=CC=C7)=C6C=CC(N6)=C(C=5C=CC(N=5)=C(C4=CC=C3N4)C=2C=CC=CC=2)C=1C=CC=CC=1.[Pd+2]
-strict	beryllium;2-(aminomethyl)-1-benzene-4-idamine;hydride	OK 0 NCC1=C(N)C=C[C-]=C1.[Be].[H-]
+strict	beryllium;2-(aminomethyl)-1-benzene-4-idamine;hydride	OK 0 NCC1=C(N)C=C[C-]=C1.[Be+2].[H-]
 strict	l-O-octadecyl-2-O-methyl-rac-glycero-3-phosphocholine	ERR
 strict	N-(1-benzofuran-2-ylmethyl)-2-chloro-N-methylacetamide	OK 0 C1(CN(C(CCl)=O)C)=CC2=C(C=CC=C2)O1
 strict	piperazine-1,4-bisdithiocarboxylic acid potassium salt	OK 0 S=C(N1CCN(CC1)C(=S)[S-])[S-].[K+].[K+]
