@@ -588,7 +588,7 @@ impl BuildState {
         if one.functional_atom_count() != 1 && two.functional_atom_count() != 1 {
             return Err(Error::new("Invalid anhydride description"));
         }
-        return self.form_anhydride_between(smiles, &mut one, Some(&mut two));
+        self.form_anhydride_between(smiles, &mut one, Some(&mut two))
     }
 
     pub(super) fn acid_halide(&mut self, words: &[NodeId]) -> Result<()> {

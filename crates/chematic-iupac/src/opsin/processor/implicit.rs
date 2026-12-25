@@ -53,6 +53,21 @@ pub(crate) fn is_element_or_amino_acid_locant(locant: &str) -> bool {
     i == b.len()
 }
 
+/// The joiner being considered for an implicit bracket.
+struct JoinedPrefix {
+    substituent: NodeId,
+    frag: FragId,
+    expected: i64,
+    per_halo: bool,
+}
+
+struct MovedLocants {
+    stereo: Vec<NodeId>,
+    locant_related: Vec<NodeId>,
+    move_locants: bool,
+    new_locant_value: Option<String>,
+}
+
 impl BuildState {
     pub(crate) fn bracket_amino_acids(&mut self, groups: &[NodeId], brackets: &mut Vec<NodeId>) {
         for &group in groups.iter().rev() {
@@ -465,49 +480,7 @@ impl BuildState {
         if self.end_to_end_alkyls(group, last_group, before)? {
             return Ok(());
         }
-        let has = |g: NodeId, a: &str| tree.attr(g, a).is_some();
-        if has(last_group, "isAMultiRadical")
-            && !has(last_group, "acceptsAdditiveBonds")
-            && !has(last_group, "iminoLike")
-        {
-            return Ok(());
-        }
-        if has(group, "isAMultiRadical") {
-            if !has(group, "acceptsAdditiveBonds") && !has(group, "iminoLike") {
-                return Ok(());
-            }
-            let substitutable = self
-                .mol
-                .frag(frag)
-                .atoms
-                .iter()
-                .any(|&a| self.mol.substitutable_hydrogens(a) > 0);
-            if !substitutable && let Some(after) = after {
-                let head = first_child(after)?;
-                if tree.name(head) == "multiplier"
-                    && self.mol.frag(frag).out_atoms.len() == self.multiplier_value(head)?
-                {
-                    let additive = match tree.name(after) {
-                        "root" => true,
-                        "substituent" => tree
-                            .descendants_named(after, "group")
-                            .iter()
-                            .any(|&g| has(g, "isAMultiRadical")),
-                        "bracket" => !tree.descendants_named(after, "root").is_empty(),
-                        _ => false,
-                    };
-                    if additive {
-                        return Ok(());
-                    }
-                }
-            }
-        }
-        if has(last_group, "iminoLike") && has(group, "iminoLike") {
-            return Ok(());
-        }
-        if self.bracket_prevents_additive_bonding(before, after)
-            || self.bracket_prevents_amine_suffix(before, after)
-        {
+        if self.joins_without_bracket(group, last_group, frag, before, after)? {
             return Ok(());
         }
         if tree.value(group) == "sulf" && self.mol.frag(frag).atoms.len() == 1 {
@@ -541,6 +514,134 @@ impl BuildState {
             before = self.substituent_for_multiple(before, expected)?;
         }
 
+        let joined = JoinedPrefix {
+            substituent,
+            frag,
+            expected,
+            per_halo,
+        };
+        let Some(moved) = self.locants_to_move(&joined, before)? else {
+            return Ok(());
+        };
+        let MovedLocants {
+            stereo,
+            locant_related,
+            move_locants,
+            new_locant_value,
+        } = moved;
+        let tree = &self.mol.tree;
+        let children = tree.children(before).to_vec();
+        let multiplier = match children.first() {
+            Some(&m)
+                if locant_related.is_empty()
+                    && tree.name(m) == "multiplier"
+                    && (expected == 1 || tree.attr(m, "type") == Some("group"))
+                    && tree
+                        .next_sibling_ignoring(m, &["multiplier"])
+                        .is_some_and(|g| tree.name(g) == "group") =>
+            {
+                Some(m)
+            }
+            _ => None,
+        };
+        if let Some(value) = new_locant_value {
+            self.mol.tree.set_value(locant_related[0], value);
+        }
+        let tree = &mut self.mol.tree;
+        let mut head = stereo;
+        if move_locants {
+            head.extend(&locant_related);
+        }
+        head.extend(multiplier);
+        let bracket = bracket_of(tree, &head);
+        let parent = tree.parent(substituent).ok_or_else(missing)?;
+        let position = |n| tree.children(parent).iter().position(|&c| c == n);
+        let (Some(start), Some(end)) = (position(before), position(substituent)) else {
+            return Err(missing());
+        };
+        let enclosed = tree.children(parent)[start..=end].to_vec();
+        for element in enclosed {
+            tree.detach(element);
+            tree.add_child(bracket, element);
+        }
+        tree.insert_child(parent, start, bracket);
+        brackets.push(bracket);
+        Ok(())
+    }
+
+    /// Whether multiradicals or brackets rule an implicit bracket out.
+    fn joins_without_bracket(
+        &self,
+        group: NodeId,
+        last_group: NodeId,
+        frag: FragId,
+        before: NodeId,
+        after: Option<NodeId>,
+    ) -> Result<bool> {
+        let tree = &self.mol.tree;
+        let first_child = |n: NodeId| tree.children(n).first().copied().ok_or_else(missing);
+        let has = |g: NodeId, a: &str| tree.attr(g, a).is_some();
+        if has(last_group, "isAMultiRadical")
+            && !has(last_group, "acceptsAdditiveBonds")
+            && !has(last_group, "iminoLike")
+        {
+            return Ok(true);
+        }
+        if has(group, "isAMultiRadical") {
+            if !has(group, "acceptsAdditiveBonds") && !has(group, "iminoLike") {
+                return Ok(true);
+            }
+            let substitutable = self
+                .mol
+                .frag(frag)
+                .atoms
+                .iter()
+                .any(|&a| self.mol.substitutable_hydrogens(a) > 0);
+            if !substitutable && let Some(after) = after {
+                let head = first_child(after)?;
+                if tree.name(head) == "multiplier"
+                    && self.mol.frag(frag).out_atoms.len() == self.multiplier_value(head)?
+                {
+                    let additive = match tree.name(after) {
+                        "root" => true,
+                        "substituent" => tree
+                            .descendants_named(after, "group")
+                            .iter()
+                            .any(|&g| has(g, "isAMultiRadical")),
+                        "bracket" => !tree.descendants_named(after, "root").is_empty(),
+                        _ => false,
+                    };
+                    if additive {
+                        return Ok(true);
+                    }
+                }
+            }
+        }
+        if has(last_group, "iminoLike") && has(group, "iminoLike") {
+            return Ok(true);
+        }
+        if self.bracket_prevents_additive_bonding(before, after)
+            || self.bracket_prevents_amine_suffix(before, after)
+        {
+            return Ok(true);
+        }
+        Ok(false)
+    }
+
+    /// What of the leading stereochemistry and locants of `before` belongs
+    /// inside the implicit bracket; `None` if there is to be no bracket.
+    fn locants_to_move(
+        &self,
+        joined: &JoinedPrefix,
+        before: NodeId,
+    ) -> Result<Option<MovedLocants>> {
+        let &JoinedPrefix {
+            substituent,
+            frag,
+            expected,
+            per_halo,
+        } = joined;
+        let tree = &self.mol.tree;
         // Stereochemistry always moves in; locants sometimes.
         let mut locant_related = Vec::new();
         let mut locant_values: Option<Vec<String>> = None;
@@ -600,49 +701,19 @@ impl BuildState {
                             // 1,3,4-trimethylthio -> 1,3,4-tri(methylthio)
                             locant_related.push(multiplier);
                         } else {
-                            return Ok(());
+                            return Ok(None);
                         }
                     }
                     _ => move_locants = false,
                 }
             }
         }
-        let multiplier = match children.first() {
-            Some(&m)
-                if locant_related.is_empty()
-                    && tree.name(m) == "multiplier"
-                    && (expected == 1 || tree.attr(m, "type") == Some("group"))
-                    && tree
-                        .next_sibling_ignoring(m, &["multiplier"])
-                        .is_some_and(|g| tree.name(g) == "group") =>
-            {
-                Some(m)
-            }
-            _ => None,
-        };
-        if let Some(value) = new_locant_value {
-            self.mol.tree.set_value(locant_related[0], value);
-        }
-        let tree = &mut self.mol.tree;
-        let mut head = stereo;
-        if move_locants {
-            head.extend(&locant_related);
-        }
-        head.extend(multiplier);
-        let bracket = bracket_of(tree, &head);
-        let parent = tree.parent(substituent).ok_or_else(missing)?;
-        let position = |n| tree.children(parent).iter().position(|&c| c == n);
-        let (Some(start), Some(end)) = (position(before), position(substituent)) else {
-            return Err(missing());
-        };
-        let enclosed = tree.children(parent)[start..=end].to_vec();
-        for element in enclosed {
-            tree.detach(element);
-            tree.add_child(bracket, element);
-        }
-        tree.insert_child(parent, start, bracket);
-        brackets.push(bracket);
-        Ok(())
+        Ok(Some(MovedLocants {
+            stereo,
+            locant_related,
+            move_locants,
+            new_locant_value,
+        }))
     }
 
     /// An ester word made of a locanted substituent and a second one.

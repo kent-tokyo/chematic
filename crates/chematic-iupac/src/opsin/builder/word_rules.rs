@@ -901,7 +901,7 @@ impl BuildState {
             }
             let enough = hydroxy.len() == ates
                 || hydroxy.len() > ates
-                    && (self.mol.all_atoms_equivalent(&hydroxy)
+                    && (self.mol.all_atoms_equivalent(hydroxy)
                         || self.group_name(alcohol) == "glycerol");
             if !enough {
                 return Ok(false);

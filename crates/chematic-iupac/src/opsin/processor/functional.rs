@@ -43,6 +43,72 @@ struct Oxygens {
     double: Vec<AtomId>,
 }
 
+fn cannot_modify(smiles: &str) -> Error {
+    Error::new(format!(
+        "Cannot find an oxygen for infix with SMILES: {smiles} to modify!"
+    ))
+}
+
+/// The oxygen an infix with these `inputs` replaces, whether it brings a
+/// nitrido bond, and whether another oxygen would have done as well.
+fn infix_oxygen(
+    inputs: &str,
+    smiles: &str,
+    oxygens: &mut Oxygens,
+    available: usize,
+) -> Result<(AtomId, bool, bool)> {
+    let (mut double, mut single, mut nitrido) = (false, false, false);
+    for input in inputs.split(',') {
+        match input.as_bytes() {
+            [b'=', b'O', ..] => double = true,
+            [b'-', b'O', ..] => single = true,
+            [b'#', b'O', ..] => nitrido = true,
+            _ => return Err(Error::new("Only replacement of oxygen is supported")),
+        }
+    }
+    let cannot = || cannot_modify(smiles);
+    let mut ambiguous = false;
+    if (single || nitrido) && !double {
+        if oxygens.single.is_empty() {
+            return Err(cannot());
+        }
+        ambiguous |= oxygens.single.len() != 1;
+    }
+    if !single && (double || nitrido) {
+        if oxygens.double.is_empty() {
+            return Err(cannot());
+        }
+        ambiguous |= oxygens.double.len() != 1;
+    }
+    if single && double {
+        if available == 0 {
+            return Err(cannot());
+        }
+        ambiguous |= available != 1;
+    }
+    let used = if (double || nitrido) && !oxygens.double.is_empty() {
+        oxygens.double.remove(0)
+    } else if single && !oxygens.single.is_empty() {
+        oxygens.single.remove(0)
+    } else {
+        return Err(cannot());
+    };
+    Ok((used, nitrido, ambiguous))
+}
+
+/// Locant element, multiplier element and count.
+type PrefixLocant = (Option<NodeId>, Option<NodeId>, usize);
+
+/// A replacement prefix and the group it is in front of.
+struct Prefixed {
+    group: NodeId,
+    target: NodeId,
+    next: NodeId,
+    kind: Replacement,
+    locant: Option<NodeId>,
+    count: usize,
+}
+
 impl BuildState {
     fn terminal_oxygens(&self, atoms: &[AtomId]) -> Result<Oxygens> {
         let mut found = Oxygens::default();
@@ -281,46 +347,8 @@ impl BuildState {
         let Some((inputs, smiles)) = transformation.split_once(':') else {
             return Err(Error::new("Malformed infix transformation"));
         };
-        let (mut double, mut single, mut nitrido) = (false, false, false);
-        for input in inputs.split(',') {
-            match input.as_bytes() {
-                [b'=', b'O', ..] => double = true,
-                [b'-', b'O', ..] => single = true,
-                [b'#', b'O', ..] => nitrido = true,
-                _ => return Err(Error::new("Only replacement of oxygen is supported")),
-            }
-        }
-        let cannot = || {
-            Error::new(format!(
-                "Cannot find an oxygen for infix with SMILES: {smiles} to modify!"
-            ))
-        };
-        let mut ambiguous = false;
-        if (single || nitrido) && !double {
-            if oxygens.single.is_empty() {
-                return Err(cannot());
-            }
-            ambiguous |= oxygens.single.len() != 1;
-        }
-        if !single && (double || nitrido) {
-            if oxygens.double.is_empty() {
-                return Err(cannot());
-            }
-            ambiguous |= oxygens.double.len() != 1;
-        }
-        if single && double {
-            if available == 0 {
-                return Err(cannot());
-            }
-            ambiguous |= available != 1;
-        }
-        let used = if (double || nitrido) && !oxygens.double.is_empty() {
-            oxygens.double.remove(0)
-        } else if single && !oxygens.single.is_empty() {
-            oxygens.single.remove(0)
-        } else {
-            return Err(cannot());
-        };
+        let cannot = || cannot_modify(smiles);
+        let (used, nitrido, ambiguous) = infix_oxygen(inputs, smiles, oxygens, available)?;
         let replacement = self.replacement_fragment(smiles, None)?;
         // The SMILES may state the bond order as an out atom.
         if !self.mol.frag(replacement).out_atoms.is_empty() {
@@ -353,22 +381,26 @@ impl BuildState {
             self.share_ambiguity(&group);
         }
         if ambiguous {
-            let mut group = Vec::new();
-            let mut seen = HashSet::new();
-            let candidates = std::iter::once(incoming)
-                .chain(oxygens.double.iter().copied())
-                .chain(oxygens.single.iter().copied());
-            for atom in candidates {
-                let others = self.mol.atom(atom).ambiguous_elements.clone();
-                for a in std::iter::once(atom).chain(others.into_iter().flatten()) {
-                    if seen.insert(a) {
-                        group.push(a);
-                    }
-                }
-            }
-            self.share_ambiguity(&group);
+            self.share_infix_choice(incoming, oxygens);
         }
         Ok(())
+    }
+
+    fn share_infix_choice(&mut self, incoming: AtomId, oxygens: &Oxygens) {
+        let mut group = Vec::new();
+        let mut seen = HashSet::new();
+        let candidates = std::iter::once(incoming)
+            .chain(oxygens.double.iter().copied())
+            .chain(oxygens.single.iter().copied());
+        for atom in candidates {
+            let others = self.mol.atom(atom).ambiguous_elements.clone();
+            for a in std::iter::once(atom).chain(others.into_iter().flatten()) {
+                if seen.insert(a) {
+                    group.push(a);
+                }
+            }
+        }
+        self.share_ambiguity(&group);
     }
 
     // ------------------------------------------------------------ prefixes
@@ -450,122 +482,172 @@ impl BuildState {
             let Some(&group) = groups.get(i) else {
                 continue;
             };
-            let Some(kind) = self.replacement_kind(group)? else {
-                continue;
-            };
-            let prefix = self.mol.tree.value(group);
-            let tree = &self.mol.tree;
-            let substituent = tree.parent(group).ok_or_else(missing)?;
-            let Some(next) = tree
-                .next_sibling(substituent)
-                .filter(|&n| matches!(tree.name(n), "root" | "substituent"))
-            else {
-                if kind == Replacement::Dedicated {
-                    return Err(misplaced(&prefix));
-                }
-                continue;
-            };
-            let target = tree.first_child_named(next, "group").ok_or_else(missing)?;
-            if self.blocks_prefix_replacement(target) {
-                // Not as in 2,2'-thiodipyran.
-                if kind == Replacement::Dedicated {
-                    return Err(misplaced(&prefix));
-                }
-                continue;
-            }
-            let (mut locant, mut multiplier) = (None, None);
-            let mut count = 1;
-            if let Some(before_group) = tree.previous_sibling(group) {
-                let possible = if tree.name(before_group) == "multiplier" {
-                    count = tree
-                        .attr(before_group, "value")
-                        .and_then(|v| v.parse().ok())
-                        .ok_or_else(|| Error::new("Unreadable multiplier value"))?;
-                    multiplier = Some(before_group);
-                    tree.previous_sibling(before_group)
-                } else {
-                    Some(before_group)
-                };
-                if let Some(l) = possible
-                    && tree.name(l) == "locant"
-                    && tree.attr(l, "type").is_none()
-                {
-                    if tree.value(l).split(',').count() == count {
-                        locant = Some(l);
-                    } else if count > 1 {
-                        if kind == Replacement::Dedicated {
-                            return Err(misplaced(&prefix));
-                        }
-                        continue;
-                    }
-                }
-            }
-            let smiles = tree.attr(group, "value").unwrap_or("").to_string();
-            let acid = tree.attr(target, "type") == Some("nonCarboxylicAcid");
-            let replaced = match kind {
-                Replacement::Chalcogen => {
-                    self.chalcogen_replacement(target, locant, count, &smiles)?
-                }
-                Replacement::Peroxy => {
-                    if self.mol.tree.name(next) == "substituent" {
-                        continue;
-                    }
-                    self.peroxy_replacement(target, locant, count)?
-                }
-                Replacement::Dedicated => {
-                    if !acid && !(self.mol.tree.value(target) == "form" && prefix == "imido") {
-                        return Err(misplaced(&prefix));
-                    }
-                    let replaced = self.acid_replacement(target, locant, count, &smiles)?;
-                    if replaced == 0 {
-                        return Err(misplaced(&prefix));
-                    }
-                    replaced
-                }
-                Replacement::Hydrazono | Replacement::Halide => {
-                    let frag = self.mol.group_frag(target)?;
-                    let own = self.mol.group_frag(group)?;
-                    let needed = self
-                        .mol
-                        .frag(own)
-                        .out_atoms
-                        .first()
-                        .ok_or_else(missing)?
-                        .valency;
-                    if !acid || self.enough_hydrogen(frag, needed, locant)? {
-                        continue;
-                    }
-                    self.acid_replacement(target, locant, count, &smiles)?
-                }
-            };
-            if replaced == 0 {
-                continue;
-            }
-            let frag = self.mol.group_frag(group)?;
-            self.mol.remove_fragment(frag)?;
-            self.mol.tree.detach(group);
-            groups.retain(|&g| g != group);
-            // A locant may have to move on.
-            for child in self
-                .mol
-                .tree
-                .children(substituent)
-                .to_vec()
-                .into_iter()
-                .rev()
-            {
-                self.mol.tree.detach(child);
-                self.mol.tree.insert_child(next, 0, child);
-            }
-            substituents.retain(|&s| s != substituent);
-            self.mol.tree.detach(substituent);
-            if replaced > 1
-                && let Some(multiplier) = multiplier
-            {
-                self.mol.tree.detach(multiplier);
-            }
+            self.replace_by_prefix(group, groups, substituents)?;
         }
         Ok(groups.len() != before)
+    }
+
+    fn replace_by_prefix(
+        &mut self,
+        group: NodeId,
+        groups: &mut Vec<NodeId>,
+        substituents: &mut Vec<NodeId>,
+    ) -> Result<()> {
+        let Some(kind) = self.replacement_kind(group)? else {
+            return Ok(());
+        };
+        let prefix = self.mol.tree.value(group);
+        let tree = &self.mol.tree;
+        let substituent = tree.parent(group).ok_or_else(missing)?;
+        let Some(next) = tree
+            .next_sibling(substituent)
+            .filter(|&n| matches!(tree.name(n), "root" | "substituent"))
+        else {
+            if kind == Replacement::Dedicated {
+                return Err(misplaced(&prefix));
+            }
+            return Ok(());
+        };
+        let target = tree.first_child_named(next, "group").ok_or_else(missing)?;
+        if self.blocks_prefix_replacement(target) {
+            // Not as in 2,2'-thiodipyran.
+            if kind == Replacement::Dedicated {
+                return Err(misplaced(&prefix));
+            }
+            return Ok(());
+        }
+        let Some((locant, multiplier, count)) = self.prefix_locant(group, kind, &prefix)? else {
+            return Ok(());
+        };
+        let tree = &self.mol.tree;
+        let smiles = tree.attr(group, "value").unwrap_or("").to_string();
+        let acid = tree.attr(target, "type") == Some("nonCarboxylicAcid");
+        let prefixed = Prefixed {
+            group,
+            target,
+            next,
+            kind,
+            locant,
+            count,
+        };
+        let replaced = self.perform_prefix_replacement(&prefixed, &prefix, &smiles, acid)?;
+        if replaced == 0 {
+            return Ok(());
+        }
+        let frag = self.mol.group_frag(group)?;
+        self.mol.remove_fragment(frag)?;
+        self.mol.tree.detach(group);
+        groups.retain(|&g| g != group);
+        // A locant may have to move on.
+        for child in self
+            .mol
+            .tree
+            .children(substituent)
+            .to_vec()
+            .into_iter()
+            .rev()
+        {
+            self.mol.tree.detach(child);
+            self.mol.tree.insert_child(next, 0, child);
+        }
+        substituents.retain(|&s| s != substituent);
+        self.mol.tree.detach(substituent);
+        if replaced > 1
+            && let Some(multiplier) = multiplier
+        {
+            self.mol.tree.detach(multiplier);
+        }
+        Ok(())
+    }
+
+    fn perform_prefix_replacement(
+        &mut self,
+        prefixed: &Prefixed,
+        prefix: &str,
+        smiles: &str,
+        acid: bool,
+    ) -> Result<usize> {
+        let &Prefixed {
+            group,
+            target,
+            next,
+            kind,
+            locant,
+            count,
+        } = prefixed;
+        let replaced = match kind {
+            Replacement::Chalcogen => self.chalcogen_replacement(target, locant, count, smiles)?,
+            Replacement::Peroxy => {
+                if self.mol.tree.name(next) == "substituent" {
+                    return Ok(0);
+                }
+                self.peroxy_replacement(target, locant, count)?
+            }
+            Replacement::Dedicated => {
+                if !acid && !(self.mol.tree.value(target) == "form" && prefix == "imido") {
+                    return Err(misplaced(prefix));
+                }
+                let replaced = self.acid_replacement(target, locant, count, smiles)?;
+                if replaced == 0 {
+                    return Err(misplaced(prefix));
+                }
+                replaced
+            }
+            Replacement::Hydrazono | Replacement::Halide => {
+                let frag = self.mol.group_frag(target)?;
+                let own = self.mol.group_frag(group)?;
+                let needed = self
+                    .mol
+                    .frag(own)
+                    .out_atoms
+                    .first()
+                    .ok_or_else(missing)?
+                    .valency;
+                if !acid || self.enough_hydrogen(frag, needed, locant)? {
+                    return Ok(0);
+                }
+                self.acid_replacement(target, locant, count, smiles)?
+            }
+        };
+        Ok(replaced)
+    }
+
+    /// The locant, multiplier and count in front of a replacement prefix.
+    fn prefix_locant(
+        &self,
+        group: NodeId,
+        kind: Replacement,
+        prefix: &str,
+    ) -> Result<Option<PrefixLocant>> {
+        let tree = &self.mol.tree;
+        let (mut locant, mut multiplier) = (None, None);
+        let mut count = 1;
+        if let Some(before_group) = tree.previous_sibling(group) {
+            let possible = if tree.name(before_group) == "multiplier" {
+                count = tree
+                    .attr(before_group, "value")
+                    .and_then(|v| v.parse().ok())
+                    .ok_or_else(|| Error::new("Unreadable multiplier value"))?;
+                multiplier = Some(before_group);
+                tree.previous_sibling(before_group)
+            } else {
+                Some(before_group)
+            };
+            if let Some(l) = possible
+                && tree.name(l) == "locant"
+                && tree.attr(l, "type").is_none()
+            {
+                if tree.value(l).split(',').count() == count {
+                    locant = Some(l);
+                } else if count > 1 {
+                    if kind == Replacement::Dedicated {
+                        return Err(misplaced(prefix));
+                    }
+                    return Ok(None);
+                }
+            }
+        }
+        Ok(Some((locant, multiplier, count)))
     }
 
     /// Whether the acid could instead take the group as a substituent.
