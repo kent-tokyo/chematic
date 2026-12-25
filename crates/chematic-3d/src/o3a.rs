@@ -261,67 +261,109 @@ fn greedy_correspondence(
 fn assign_rows(costs: &[Vec<f64>]) -> Vec<usize> {
     let rows = costs.len();
     let columns = costs[0].len();
-    let mut row_potential = vec![0.0; rows + 1];
-    let mut col_potential = vec![0.0; columns + 1];
-    let mut matched_row = vec![0usize; columns + 1];
-    let mut predecessor = vec![0usize; columns + 1];
+    let mut row_potential = vec![0.0; rows];
+    let mut col_potential = vec![0.0; columns];
+    let mut matched_row: Vec<Option<usize>> = vec![None; columns];
+    // Buffers of one row's search. A visited column gets an open potential of
+    // minus infinity: its reduced cost is then infinite, so the scans below
+    // pass over it without a branch and stay vectorizable.
+    let mut open_potential = vec![0.0; columns];
+    let mut minimum = vec![f64::INFINITY; columns];
+    let mut predecessor = vec![0.0; columns];
+    let mut visited: Vec<usize> = Vec::with_capacity(rows);
 
-    for row in 1..=rows {
-        matched_row[0] = row;
-        let mut current_col = 0;
-        let mut minimum = vec![f64::INFINITY; columns + 1];
-        let mut visited = vec![false; columns + 1];
-        loop {
-            visited[current_col] = true;
-            let current_row = matched_row[current_col];
-            let mut delta = f64::INFINITY;
-            let mut next_col = 0;
-            for col in 1..=columns {
-                if visited[col] {
-                    continue;
+    for row in 0..rows {
+        open_potential.copy_from_slice(&col_potential);
+        minimum.fill(f64::INFINITY);
+        visited.clear();
+        let mut current_row = row;
+        // Position in `visited` plus one, or zero for the new row itself.
+        let mut from = 0.0;
+        let mut col = loop {
+            relax(
+                &costs[current_row],
+                row_potential[current_row],
+                &open_potential,
+                from,
+                &mut minimum,
+                &mut predecessor,
+            );
+            let next = first_smallest(&minimum);
+            let delta = minimum[next];
+            row_potential[row] += delta;
+            for &col in &visited {
+                if let Some(matched) = matched_row[col] {
+                    row_potential[matched] += delta;
                 }
-                let reduced = costs[current_row - 1][col - 1]
-                    - row_potential[current_row]
-                    - col_potential[col];
-                if reduced < minimum[col] {
-                    minimum[col] = reduced;
-                    predecessor[col] = current_col;
-                }
-                if minimum[col] < delta {
-                    delta = minimum[col];
-                    next_col = col;
-                }
+                col_potential[col] -= delta;
             }
-            for col in 0..=columns {
-                if visited[col] {
-                    row_potential[matched_row[col]] += delta;
-                    col_potential[col] -= delta;
-                } else {
-                    minimum[col] -= delta;
-                }
+            for value in &mut minimum {
+                *value -= delta;
             }
-            current_col = next_col;
-            if matched_row[current_col] == 0 {
-                break;
-            }
+            let Some(matched) = matched_row[next] else {
+                break next;
+            };
+            visited.push(next);
+            from = visited.len() as f64;
+            open_potential[next] = f64::NEG_INFINITY;
+            minimum[next] = f64::INFINITY;
+            current_row = matched;
+        };
+        // Shift the matches along the path that led to the free column.
+        while predecessor[col] != 0.0 {
+            let previous = visited[predecessor[col] as usize - 1];
+            matched_row[col] = matched_row[previous];
+            col = previous;
         }
-        loop {
-            let previous = predecessor[current_col];
-            matched_row[current_col] = matched_row[previous];
-            current_col = previous;
-            if current_col == 0 {
-                break;
-            }
-        }
+        matched_row[col] = Some(row);
     }
 
     let mut assignment = vec![usize::MAX; rows];
-    for col in 1..=columns {
-        if matched_row[col] != 0 {
-            assignment[matched_row[col] - 1] = col - 1;
+    for (col, row) in matched_row.into_iter().enumerate() {
+        if let Some(row) = row {
+            assignment[row] = col;
         }
     }
     assignment
+}
+
+/// Lower `minimum` to the reduced costs of one row where they are smaller,
+/// recording `from` as the predecessor there.
+fn relax(
+    costs: &[f64],
+    row_potential: f64,
+    col_potential: &[f64],
+    from: f64,
+    minimum: &mut [f64],
+    predecessor: &mut [f64],
+) {
+    for (((minimum, predecessor), cost), potential) in minimum
+        .iter_mut()
+        .zip(predecessor)
+        .zip(costs)
+        .zip(col_potential)
+    {
+        let reduced = cost - row_potential - potential;
+        let smaller = reduced < *minimum;
+        *minimum = if smaller { reduced } else { *minimum };
+        *predecessor = if smaller { from } else { *predecessor };
+    }
+}
+
+/// Index of the first of the smallest values; there is no NaN among them.
+fn first_smallest(values: &[f64]) -> usize {
+    let (blocks, rest) = values.as_chunks::<4>();
+    let mut lanes = [f64::INFINITY; 4];
+    for block in blocks {
+        for (lane, &value) in lanes.iter_mut().zip(block) {
+            *lane = if value < *lane { value } else { *lane };
+        }
+    }
+    let smallest = lanes
+        .iter()
+        .chain(rest)
+        .fold(f64::INFINITY, |least, &v| if v < least { v } else { least });
+    values.iter().position(|&v| v == smallest).unwrap_or(0)
 }
 
 fn global_correspondence(
@@ -1109,5 +1151,89 @@ mod tests {
                 .collect::<Vec<_>>();
         reversed.sort_unstable();
         assert_eq!(baseline, reversed);
+    }
+}
+
+#[cfg(test)]
+mod assignment_tests {
+    use super::assign_rows;
+
+    /// The Hungarian algorithm as written before the scans were made
+    /// branch-free: every tie has to resolve the same way.
+    fn plain(costs: &[Vec<f64>]) -> Vec<usize> {
+        let (rows, columns) = (costs.len(), costs[0].len());
+        let mut u = vec![0.0; rows + 1];
+        let mut v = vec![0.0; columns + 1];
+        let mut p = vec![0usize; columns + 1];
+        let mut way = vec![0usize; columns + 1];
+        for row in 1..=rows {
+            p[0] = row;
+            let mut j0 = 0;
+            let mut minimum = vec![f64::INFINITY; columns + 1];
+            let mut used = vec![false; columns + 1];
+            while p[j0] != 0 {
+                used[j0] = true;
+                let (mut delta, mut j1) = (f64::INFINITY, 0);
+                for j in 1..=columns {
+                    if used[j] {
+                        continue;
+                    }
+                    let reduced = costs[p[j0] - 1][j - 1] - u[p[j0]] - v[j];
+                    if reduced < minimum[j] {
+                        minimum[j] = reduced;
+                        way[j] = j0;
+                    }
+                    if minimum[j] < delta {
+                        (delta, j1) = (minimum[j], j);
+                    }
+                }
+                for j in 0..=columns {
+                    if used[j] {
+                        u[p[j]] += delta;
+                        v[j] -= delta;
+                    } else {
+                        minimum[j] -= delta;
+                    }
+                }
+                j0 = j1;
+            }
+            while j0 != 0 {
+                p[j0] = p[way[j0]];
+                j0 = way[j0];
+            }
+        }
+        let mut out = vec![usize::MAX; rows];
+        for j in 1..=columns {
+            if p[j] != 0 {
+                out[p[j] - 1] = j - 1;
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn assignments_match_the_plain_scan() {
+        let mut state = 0x2545_f491_4f6c_dd1d_u64;
+        let mut next = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state
+        };
+        for rows in 1..14 {
+            for extra in 0..11 {
+                let columns = rows + extra;
+                for spread in [2, 5, 1_000_003] {
+                    let costs: Vec<Vec<f64>> = (0..rows)
+                        .map(|_| {
+                            (0..columns)
+                                .map(|_| (next() % spread) as f64 / 7.0 - 0.5)
+                                .collect()
+                        })
+                        .collect();
+                    assert_eq!(assign_rows(&costs), plain(&costs), "{costs:?}");
+                }
+            }
+        }
     }
 }

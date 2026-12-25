@@ -51,6 +51,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Best and in-place RMSD over symmetric atom maps (`rdkit_best_rms`,
+  `rdkit_calc_rms`, the all-conformer variants) and O3A correspondence search
+  are faster, with bit-identical results.
 - Faster 3D embedding and MMFF94 minimization with identical coordinates:
   `compact_conformer_ensemble` and `generate_3d_etkdg` run about 26% fewer
   instructions, ETKDG embedding about 21% fewer and the all-in-one v4 embed
