@@ -5068,6 +5068,9 @@ def predict_h1_splitting(mol: Mol) -> dict:
 def from_iupac_name(name: str) -> Mol:
     """Read an English chemical name into a :class:`Mol`, offline.
 
+    Trivial names that are not systematic, such as ``aspirin``, are in
+    ``chematic.resolve(name, provider="local")``.
+
     Raises:
         ValueError: for an unsupported or ambiguous name; no structure is
             guessed.

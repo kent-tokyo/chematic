@@ -18,6 +18,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `bulk.ecfp4`, `bulk.maccs`, `bulk.descriptors` and `descriptors_df` take
   `keep_invalid=True` to return one row per input SMILES, so features stay
   aligned with a target column. By default invalid SMILES are still dropped.
+- Python: `chematic.resolve(name, provider="local")` reads English names,
+  trivial names such as `aspirin` and `acetaminophen` included, from a built-in
+  offline dictionary (Wikidata, CC0). Japanese, Chinese and Korean names still
+  need `chematic[names]`. `from_iupac_name` does not consult the dictionary;
+  its error points to it for names the dictionary knows.
 
 ### Fixed
 
