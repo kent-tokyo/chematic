@@ -1,0 +1,31 @@
+{"synthetic": false,
+ "schemaVersion": "2025-09-10",
+ "outputs":
+ {"o": ["b8b3e588e6a56fe7.olean"],
+  "i": "0235014f4ddda2b4.ilean",
+  "c": "9256e4d4408961fb.c"},
+ "log":
+ [{"message":
+   ".> LEAN_PATH=/home/user/chematic/formal/sdf/lean/.lake/build/lib/lean /tmp/leanpk/lean-4.29.1-linux/bin/lean /home/user/chematic/formal/sdf/lean/Sdf.lean -o /home/user/chematic/formal/sdf/lean/.lake/build/lib/lean/Sdf.olean -i /home/user/chematic/formal/sdf/lean/.lake/build/lib/lean/Sdf.ilean -c /home/user/chematic/formal/sdf/lean/.lake/build/ir/Sdf.c --setup /home/user/chematic/formal/sdf/lean/.lake/build/ir/Sdf.setup.json --json",
+   "level": "trace"}],
+ "inputs":
+ [["Sdf:deps",
+   [["deps",
+     [["sdf/Sdf:extraDep", [["@sdf:extraDep", "00000000000006bb"]]],
+      ["imports",
+       [["Sdf.Split transitive imports (legacy)", "00000000000006bb"],
+        ["Sdf.Split:importAllArts", "a0dcee8b929317e7"]]]]],
+    ["libs",
+     [["import dynlibs", "00000000000006bb"],
+      ["package external libraries", "00000000000006bb"],
+      ["module dynlibs", "00000000000006bb"],
+      ["module plugins", "00000000000006bb"]]]]],
+  ["Lean 4.29.1, commit f72c35b3f637c8c6571d353742168ab66cc22c00",
+   "fa77a35a41db35c0"],
+  ["/home/user/chematic/formal/sdf/lean/Sdf.lean", "22d6a01ffc773fda"],
+  ["options", "00000000000006bb"],
+  ["isModule: false", "feefd2a0d3a1847e"],
+  ["Module.name: Sdf", "49e92bd0b0500b25"],
+  ["Package.id?: (some sdf)", "5e80881b2cb29b88"],
+  ["Module.leanArgs: #[]", "00000000000006bb"]],
+ "depHash": "1b476af4658602d7"}

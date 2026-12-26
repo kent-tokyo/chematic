@@ -1,0 +1,9 @@
+{"plugins": [],
+ "package": "sdf",
+ "options": {},
+ "name": "Sdf",
+ "isModule": false,
+ "importArts":
+ {"Sdf.Split":
+  ["/home/user/chematic/formal/sdf/lean/.lake/build/lib/lean/Sdf/Split.olean"]},
+ "dynlibs": []}

@@ -9,6 +9,7 @@ a small instance.
 | --- | --- | --- |
 | [`Release.tla`](Release.tla) | Publishing to crates.io, npm and PyPI, then the GitHub Release, with failed jobs, re-runs and a moved tag | A GitHub Release means every registry holds a build of the released commit |
 | [`HttpSlots.tla`](HttpSlots.tla) | The accept loop and connection slots of the MCP Streamable HTTP server | Concurrency stays within its limits, no slot leaks, the loop keeps accepting, every connection is closed |
+| [`Resume.tla`](Resume.tla) | `validate` and `convert --checked` runs that are killed, lose power or meet an edited input, and are resumed | A finished output equals that of an uninterrupted run, and resuming is refused only when the input changed |
 | [`Snapshot.tla`](Snapshot.tla) | A fingerprint index kept on disk as a base snapshot and deltas, with a crash at any point | No name holds partly written data, a base can always be loaded, and (with directory syncs) a saved version survives |
 
 Run with `formal/tla/run.sh` (Java; the TLC jar is downloaded and checksum
@@ -33,6 +34,11 @@ Each has a second configuration that models the code before the fix, and
   `scripts/release/check_npm_published.py`.
 - `HttpSlots.spawn-panics.cfg`: a failed thread creation panicked in the accept
   loop and stopped the server. The loop now closes that one connection.
+- `Resume.no-input-check.cfg` and `Resume.no-length-check.cfg`:
+  `validate --resume` checked neither the input nor the output lengths, so a
+  resumed run could mix two inputs or keep zero bytes. It now checks both.
+- `Resume.no-sync.cfg`: without syncing the outputs before a checkpoint, a
+  power loss could leave a checkpoint ahead of its output.
 
 ## Saving fingerprint index files
 

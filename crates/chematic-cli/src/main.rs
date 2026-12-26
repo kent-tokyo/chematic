@@ -9,6 +9,7 @@ use std::path::PathBuf;
 
 mod batch_cli;
 mod checked_cli;
+mod checkpoint_cli;
 mod conformer_batch_cli;
 mod conversion_format;
 mod dispatch;

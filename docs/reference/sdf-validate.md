@@ -28,7 +28,7 @@ Rejected                          1,288
 | `--report PATH` | JSON summary (`chematic-sdf-validate-report/1`) with counts by cause and up to 20 rejected examples. |
 | `--no-chemistry` | Only check that records parse; skip the RDKit-style valence and kekulization checks. |
 | `--max-record-bytes N` | Reject records longer than `N` bytes (default 16 MiB). |
-| `--checkpoint PATH`, `--checkpoint-every N`, `--resume` | Save progress every `N` records; `--resume` continues from the checkpoint and cuts the output files back to their size at that point, so no record is written twice. |
+| `--checkpoint PATH`, `--checkpoint-every N`, `--resume` | Save progress every `N` records; `--resume` continues from the checkpoint and cuts the output files back to their size at that point, so no record is written twice. See [Resuming](#resuming). |
 | `--compression auto\|plain\|gzip` | Input compression (default: detect gzip). |
 | `--json` | Print the report instead of the text table. |
 
@@ -39,6 +39,16 @@ Each JSON Lines record has `index` (0-based), `first_line` (1-based line in
 the decompressed input), `byte_offset`, `byte_length`, `name`, `status` and
 `issues`. Each issue has `severity` (`error` or `warning`), `code`, `detail`,
 `message`, `line`, `atoms` and `bonds` (0-based).
+
+## Resuming
+
+A checkpoint records a SHA-256 digest of the input file, the options that
+change the outputs (gzip decoding, `--no-chemistry`, `--max-record-bytes`,
+`--all-records`) and the resolved output paths. `--resume` checks these and the
+output lengths before it touches an output, and refuses when anything differs.
+`--checkpoint` needs a regular input file, which it reads once more to hash it.
+Outputs are synced to disk before each checkpoint counts them. Checkpoints
+written by 1.3.15 and earlier cannot be resumed; start a new run.
 
 ## Issue codes
 

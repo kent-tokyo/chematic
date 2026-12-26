@@ -14,6 +14,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   three-coordinate nitrogen or phosphorus stereocentre as a hydrogen.
 - KET and CJSON files with 3D coordinates now keep the stereochemistry the
   coordinates show. A KET double bond marked "either" keeps no E/Z.
+- `chematic validate --resume` checks that the input, the options and the
+  output paths are those of the checkpoint, and that no output is shorter than
+  the checkpoint says. Before, it resumed anyway: it could cut a file named by
+  a different output path, or pad an output with zero bytes. Checkpoints
+  written by earlier versions are refused.
+- `validate` and `convert --checked` sync their outputs to disk before writing
+  a checkpoint.
 
 ## [1.3.15] - 2026-12-26
 

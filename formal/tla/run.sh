@@ -51,4 +51,8 @@ check Snapshot Snapshot.library-only ok
 check Snapshot Snapshot.no-dir-sync Durable
 check Snapshot Snapshot.delete-first Durable
 check Snapshot Snapshot.no-file-sync NoTornFile
+check Resume Resume ok
+check Resume Resume.no-input-check SameAsUninterrupted
+check Resume Resume.no-length-check SameAsUninterrupted
+check Resume Resume.no-sync RefusedOnlyForChangedInput
 exit "$status"

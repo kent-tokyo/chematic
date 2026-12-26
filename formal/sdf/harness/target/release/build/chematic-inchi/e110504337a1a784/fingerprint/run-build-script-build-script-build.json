@@ -1,0 +1,1 @@
+{"rustc":11801783704926852642,"features":"","declared_features":"","target":0,"profile":0,"path":0,"deps":[[7686887907099936561,"build_script_build",false,16375041600269123072]],"local":[{"Precalculated":"1798258381.586833209s (src/restore.rs)"}],"rustflags":["-C","target-cpu=x86-64-v2"],"config":0,"compile_kind":0}

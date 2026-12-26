@@ -1,0 +1,18 @@
+{"synthetic": false,
+ "schemaVersion": "2025-09-10",
+ "outputs": "a1b3f56a70b4f837.o",
+ "log":
+ [{"message":
+   ".> /tmp/leanpk/lean-4.29.1-linux/bin/clang -c -o /home/user/chematic/formal/sdf/lean/.lake/build/ir/Sdf/Split.c.o.export /home/user/chematic/formal/sdf/lean/.lake/build/ir/Sdf/Split.c -I /tmp/leanpk/lean-4.29.1-linux/include -fstack-clash-protection -fdata-sections -ffunction-sections -fPIC -fvisibility=hidden -Wno-unused-command-line-argument --sysroot /tmp/leanpk/lean-4.29.1-linux -nostdinc -isystem /tmp/leanpk/lean-4.29.1-linux/include/clang -O3 -DNDEBUG -DLEAN_EXPORTING",
+   "level": "trace"}],
+ "inputs":
+ [["Sdf.Split:c",
+   [["/home/user/chematic/formal/sdf/lean/.lake/build/ir/Sdf/Split.c",
+     "1b202f3b23e36fd9"],
+    ["Lean 4.29.1, commit f72c35b3f637c8c6571d353742168ab66cc22c00",
+     "fa77a35a41db35c0"]]],
+  ["Lean 4.29.1, commit f72c35b3f637c8c6571d353742168ab66cc22c00",
+   "fa77a35a41db35c0"],
+  ["traceArgs: #[-O3, -DNDEBUG, -DLEAN_EXPORTING]", "c1efb66122fb2b9a"],
+  ["x86_64-unknown-linux-gnu", "53a0e8937c307c28"]],
+ "depHash": "627aa519d9a982fd"}

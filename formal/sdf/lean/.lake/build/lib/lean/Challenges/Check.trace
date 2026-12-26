@@ -1,0 +1,33 @@
+{"synthetic": false,
+ "schemaVersion": "2025-09-10",
+ "outputs":
+ {"o": ["0c3f37f27e53e661.olean"],
+  "i": "ee96367c5bae3177.ilean",
+  "c": "763b3547377e8e2a.c"},
+ "log":
+ [{"message":
+   ".> LEAN_PATH=/home/user/chematic/formal/sdf/lean/.lake/build/lib/lean /tmp/leanpk/lean-4.29.1-linux/bin/lean /home/user/chematic/formal/sdf/lean/Challenges/Check.lean -o /home/user/chematic/formal/sdf/lean/.lake/build/lib/lean/Challenges/Check.olean -i /home/user/chematic/formal/sdf/lean/.lake/build/lib/lean/Challenges/Check.ilean -c /home/user/chematic/formal/sdf/lean/.lake/build/ir/Challenges/Check.c --setup /home/user/chematic/formal/sdf/lean/.lake/build/ir/Challenges/Check.setup.json --json",
+   "level": "trace"}],
+ "inputs":
+ [["Challenges.Check:deps",
+   [["deps",
+     [["sdf/Challenges:extraDep", [["@sdf:extraDep", "00000000000006bb"]]],
+      ["imports",
+       [["Challenges.Statements transitive imports (legacy)",
+         "5b76c79b4d2280fe"],
+        ["Challenges.Statements:importAllArts", "67ddd272ead8c302"]]]]],
+    ["libs",
+     [["import dynlibs", "00000000000006bb"],
+      ["package external libraries", "00000000000006bb"],
+      ["module dynlibs", "00000000000006bb"],
+      ["module plugins", "00000000000006bb"]]]]],
+  ["Lean 4.29.1, commit f72c35b3f637c8c6571d353742168ab66cc22c00",
+   "fa77a35a41db35c0"],
+  ["/home/user/chematic/formal/sdf/lean/Challenges/Check.lean",
+   "0b22a3b571927b61"],
+  ["options", "00000000000006bb"],
+  ["isModule: false", "feefd2a0d3a1847e"],
+  ["Module.name: Challenges.Check", "9b3c87c6f370c507"],
+  ["Package.id?: (some sdf)", "5e80881b2cb29b88"],
+  ["Module.leanArgs: #[]", "00000000000006bb"]],
+ "depHash": "2ac798536e88f828"}
