@@ -501,7 +501,7 @@ strict	benzoate ethyl ester	OK 0 C1=CC(C(OCC)=O)=CC=C1
 strict	calcium phenyl oxime	ERR
 strict	chloride ethyl ether	ERR
 strict	copper (I) telluride	OK 0 [Cu-]=[Te]
-strict	copper;2-pyrrolidone	OK 0 O=C1NCCC1.[Cu]
+strict	copper;2-pyrrolidone	OK 1 O=C1NCCC1.[Cu]
 strict	cyanide vinyl acetal	ERR
 strict	decoxyethyl acrylate	OK 0 C(C)CCCCCCCCOCCOC(C=C)=O
 strict	di-p-toluol tartrate	OK 0 OC=1C=CC(=CC=1)C.C=2(C=CC(O)=CC=2)C.O=C(C(C(C(=O)O)O)O)O

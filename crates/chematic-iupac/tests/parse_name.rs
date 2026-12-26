@@ -625,3 +625,11 @@ fn names_outside_the_grammar_fall_back_to_opsin_rules() {
         assert_eq!(kind, Some(NameErrorKind::Ambiguous), "{name}");
     }
 }
+
+/// `dibenzofuran` is one fused ring, not two `benzofuran` substituents.
+#[test]
+fn a_multiplier_inside_a_fused_ring_name_is_not_counted() {
+    let mol = parse_name("2-(dibenzofuran-3-ylsulfonylamino)benzoic acid").unwrap();
+    let expected = "O=C(O)c1ccccc1NS(=O)(=O)c1ccc2c(c1)oc1ccccc12";
+    assert_eq!(canonical_smiles(&mol), canonical(expected));
+}
