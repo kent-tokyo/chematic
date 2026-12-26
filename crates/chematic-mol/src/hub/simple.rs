@@ -110,10 +110,13 @@ fn read_ct(text: &str) -> Result<HubStructure, String> {
     }
     let mut m = b.build();
     ct_charges(&mut m);
+    anion_charges(&mut m, false);
     let flat = pos.iter().all(|p| p[2] == 0.0);
     if flat {
         let xy: Vec<(f64, f64)> = pos.iter().map(|p| (p[0], p[1])).collect();
         chematic_perception::apply_ez_directions_from_2d_ex(&mut m, &xy, &Default::default());
+    } else {
+        m = super::read_more::stereo_from_3d(m, &pos);
     }
     let mut s = HubStructure::from_molecule(m, Some(pos), title);
     s.two_dimensional = flat;
@@ -166,6 +169,29 @@ pub(super) fn ct_charges(m: &mut chematic_core::Molecule) {
         if let Some(n) = anion {
             m.set_charge(n, -1);
         }
+    }
+}
+
+/// Charges a table without them implies beyond [`ct_charges`]: lone alkali
+/// and halide ions, the carbon of an isocyanide, and, where every hydrogen is
+/// an atom of the file, a one-bonded oxygen without one (a carboxylate).
+pub(super) fn anion_charges(m: &mut chematic_core::Molecule, all_hydrogens: bool) {
+    for i in 0..m.atom_count() {
+        let a = chematic_core::AtomIdx(i as u32);
+        if m.atom(a).charge != 0 {
+            continue;
+        }
+        let (e, v, d) = (m.atom(a).element, valence(m, a), m.degree(a));
+        let charge = match (e, d) {
+            (Element::F | Element::CL | Element::BR | Element::I, 0) if all_hydrogens => -1,
+            (Element::LI | Element::NA | Element::K, 0) => 1,
+            (Element::C, 1) if v == 3 && m.neighbors(a).any(|(n, _)| m.atom(n).charge == 1) => -1,
+            (Element::O, 1) if v == 1 && all_hydrogens => -1,
+            (Element::N, 2) if v == 2 && all_hydrogens => -1,
+            (Element::S, 3) if v == 3 && all_hydrogens => 1,
+            _ => continue,
+        };
+        m.set_charge(a, charge);
     }
 }
 

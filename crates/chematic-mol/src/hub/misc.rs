@@ -139,7 +139,9 @@ fn macromodel_type(
 fn write_macromodel(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
     let p = positions(s)?;
     let e = elements(s)?;
-    let m = graph(s, o)?;
+    let mut m = graph(s, o)?.into_owned();
+    // MacroModel has bond orders 1-3 only.
+    let _ = chematic_perception::kekulize_inplace(&mut m);
     let n = neighbor_lists(&m, e.len());
     let charges = s.partial_charges.as_ref();
     let atoms = e
@@ -236,14 +238,23 @@ fn cdjson(text: &str) -> Result<Vec<HubStructure>, String> {
                 .map(|q| q.map(|x| x / CDJSON_SCALE))
                 .collect();
             let flat = pos.iter().all(|q| q[2] == 0.0);
-            // Stereo from 3D coordinates; drawings keep the graph's own.
-            let molecule = super::read_more::stereo_from_3d(m.molecule.clone(), &pos);
+            // Stereo from 3D coordinates; a drawing states E/Z by them.
+            let mut molecule = super::read_more::stereo_from_3d(m.molecule.clone(), &pos);
+            if flat {
+                ez_from_drawing(&mut molecule, &pos);
+            }
             let mut s =
                 HubStructure::from_molecule(molecule, Some(pos), m.id.clone().unwrap_or_default());
             s.two_dimensional = flat;
             s
         })
         .collect())
+}
+
+/// E/Z of a drawing that carries no stereo marks.
+pub(super) fn ez_from_drawing(m: &mut chematic_core::Molecule, pos: &[[f64; 3]]) {
+    let xy: Vec<(f64, f64)> = pos.iter().map(|p| (p[0], p[1])).collect();
+    chematic_perception::apply_ez_directions_from_2d_ex(m, &xy, &Default::default());
 }
 
 fn write_cdjson(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
@@ -261,6 +272,20 @@ fn write_cdjson(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
     let bonds: Vec<_> = m.bonds().map(|(b, _)| b).collect();
     for b in bonds {
         m.clear_bond_direction(b);
+    }
+    // CDJSON has bond orders 1-3 only.
+    if chematic_perception::kekulize_inplace(&mut m).is_ok() {
+        for i in 0..m.atom_count() {
+            m.set_atom_aromatic(chematic_core::AtomIdx(i as u32), false);
+        }
+    }
+    let marked: Vec<_> = m
+        .bonds()
+        .filter(|(_, b)| matches!(b.order, BondOrder::Up | BondOrder::Down))
+        .map(|(i, _)| i)
+        .collect();
+    for b in marked {
+        m.set_bond_order(b, BondOrder::Single);
     }
     let scaled: Vec<[f64; 3]> = p.iter().map(|q| q.map(|x| x * CDJSON_SCALE)).collect();
     crate::write_cdjson_graph(&m, &scaled).map_err(|e| e.to_string())

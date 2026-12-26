@@ -111,11 +111,16 @@ pub(super) fn read(id: &str, text: &str, o: &HubOptions) -> Result<Vec<HubStruct
 fn cjson(text: &str) -> Result<Vec<HubStructure>, String> {
     let (mut m, c) = crate::parse_cjson(text).map_err(|e| e.to_string())?;
     let pos = (!c.is_empty()).then(|| arrays(&c));
+    super::read_more::state_bracket_hydrogens(&mut m);
     let untagged = m
         .atoms()
         .all(|(_, a)| a.chirality == chematic_core::Chirality::None);
     if let Some(p) = pos.as_ref().filter(|_| untagged) {
-        m = super::read_more::stereo_from_unmarked_3d(m, p, &Default::default());
+        if p.iter().all(|q| q[2] == 0.0) {
+            super::misc::ez_from_drawing(&mut m, p);
+        } else {
+            m = super::read_more::stereo_from_unmarked_3d(m, p, &Default::default());
+        }
     }
     Ok(vec![HubStructure::from_molecule(m, pos, String::new())])
 }

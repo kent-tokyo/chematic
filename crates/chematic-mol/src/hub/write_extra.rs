@@ -173,7 +173,9 @@ fn gzmat(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
 
 fn pcmodel(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
     let p = positions(s)?;
-    let m = graph(s, o)?;
+    let mut m = graph(s, o)?.into_owned();
+    // PCModel has bond orders 1-3 only.
+    let _ = chematic_perception::kekulize_inplace(&mut m);
     let n = neighbor_lists(&m, s.atom_count());
     let aromatic = aromatic_atoms(&m);
     let charges = s.partial_charges.as_ref();

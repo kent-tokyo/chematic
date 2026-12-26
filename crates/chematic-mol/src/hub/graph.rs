@@ -209,6 +209,6 @@ pub(crate) fn perceive_bonded_3d(
 /// Tetrahedral and double-bond stereo of a perceived molecule from its 3D
 /// coordinates, as the hub assigns it.
 pub(crate) fn stereo_from_3d(m: &mut Molecule, positions: &[[f64; 3]]) {
-    crate::mol2_tripos::perceive_mol2_stereo_from_coordinates(m, &tuples3(positions));
+    crate::mol2000::perceive_unmarked_3d_stereo(m, positions, &Default::default());
     super::read_more::clear_invertible_nitrogens(m);
 }
