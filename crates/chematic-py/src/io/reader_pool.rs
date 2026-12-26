@@ -8,6 +8,10 @@
 //! The pool's lock is only ever tried: a process forked while another thread
 //! held it inherits it held, with no thread to release it, and reads on one
 //! thread instead. Modelled in `formal/tla/ReaderPool.tla`.
+//!
+//! A fork waits for batches being parsed in the background and keeps new ones
+//! off the pool until it is done; the child starts its counts afresh. Modelled
+//! in `formal/tla/ReaderAhead.tla`.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -61,6 +65,10 @@ pub(super) fn map_in_order<T: Send, U: Send>(
 /// Batches being parsed in the background.
 static IN_FLIGHT: AtomicUsize = AtomicUsize::new(0);
 
+/// Forks under way in this process. Readers do not hold the GIL, so without
+/// this one could start a batch between a fork's wait and the fork itself.
+static FORKS: AtomicUsize = AtomicUsize::new(0);
+
 struct InFlight;
 
 impl Drop for InFlight {
@@ -69,22 +77,53 @@ impl Drop for InFlight {
     }
 }
 
+/// Where a batch's result arrives, in the process that started it.
+struct Inbox<U> {
+    owner: u32,
+    receiver: Option<Mutex<Receiver<Vec<U>>>>,
+}
+
+impl<U> Inbox<U> {
+    /// The result; `None` if parsing panicked or happens in another process.
+    fn wait(mut self) -> Option<Vec<U>> {
+        if self.owner != std::process::id() {
+            return None;
+        }
+        let receiver = self.receiver.take()?.into_inner().ok()?;
+        receiver.recv().ok()
+    }
+}
+
+impl<U> Drop for Inbox<U> {
+    fn drop(&mut self) {
+        // A forked child has no thread that would send, and the channel may be
+        // mid-send, which dropping it would wait for: leak it.
+        if self.owner != std::process::id() {
+            std::mem::forget(self.receiver.take());
+        }
+    }
+}
+
 /// `items.map(parse)` under way while the caller does something else.
 pub(super) struct Ahead<T, U> {
     items: Arc<Vec<T>>,
     parse: fn(&T) -> U,
-    /// The process that started the work, and where its result arrives.
-    running: Option<(u32, Mutex<Receiver<Vec<U>>>)>,
+    running: Option<Inbox<U>>,
 }
 
 impl<T: Send + Sync + 'static, U: Send + 'static> Ahead<T, U> {
     pub(super) fn start(items: Vec<T>, parse: fn(&T) -> U) -> Self {
         let items = Arc::new(items);
-        let running = pool().map(|pool| {
-            let (sender, receiver) = channel();
-            let work = Arc::clone(&items);
+        let running = pool().and_then(|pool| {
+            // Counted before looking at `FORKS`, as a fork raises `FORKS`
+            // before looking at the count: one of the two sees the other.
             IN_FLIGHT.fetch_add(1, Ordering::SeqCst);
             let counted = InFlight;
+            if FORKS.load(Ordering::SeqCst) > 0 {
+                return None;
+            }
+            let (sender, receiver) = channel();
+            let work = Arc::clone(&items);
             pool.spawn(move || {
                 let _counted = counted;
                 // A panic drops the sender, and `take` repeats the work on the
@@ -94,7 +133,10 @@ impl<T: Send + Sync + 'static, U: Send + 'static> Ahead<T, U> {
                     let _ = sender.send(done);
                 }
             });
-            (std::process::id(), Mutex::new(receiver))
+            Some(Inbox {
+                owner: std::process::id(),
+                receiver: Some(Mutex::new(receiver)),
+            })
         });
         Self {
             items,
@@ -104,23 +146,16 @@ impl<T: Send + Sync + 'static, U: Send + 'static> Ahead<T, U> {
     }
 
     pub(super) fn take(self) -> Vec<U> {
-        match self.running {
-            Some((owner, receiver)) if owner == std::process::id() => {
-                if let Ok(Ok(done)) = receiver.into_inner().map(|receiver| receiver.recv()) {
-                    return done;
-                }
-            }
-            // A forked child has no thread that would send, and the channel
-            // may be mid-send: leave it alone.
-            Some((_, receiver)) => std::mem::forget(receiver),
-            None => {}
+        if let Some(done) = self.running.and_then(Inbox::wait) {
+            return done;
         }
         self.items.iter().map(self.parse).collect()
     }
 }
 
-/// Wait until no batch is being parsed.
-fn wait_for_readers(py: Python<'_>) {
+/// Keep new batches off the pool and wait until none is being parsed.
+fn before_fork(py: Python<'_>) {
+    FORKS.fetch_add(1, Ordering::SeqCst);
     py.detach(|| {
         while IN_FLIGHT.load(Ordering::SeqCst) > 0 {
             std::thread::sleep(std::time::Duration::from_micros(50));
@@ -128,16 +163,33 @@ fn wait_for_readers(py: Python<'_>) {
     });
 }
 
+fn after_fork_in_parent(_: Python<'_>) {
+    FORKS.fetch_sub(1, Ordering::SeqCst);
+}
+
+/// The child has neither the parent's workers nor its other forking threads,
+/// so nothing would ever lower the counts it inherited.
+fn after_fork_in_child(_: Python<'_>) {
+    IN_FLIGHT.store(0, Ordering::SeqCst);
+    FORKS.store(0, Ordering::SeqCst);
+}
+
 /// Let background parsing finish before `os.fork`, so that a child does not
 /// inherit a worker stopped halfway.
-pub(super) fn wait_before_fork(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    let os = m.py().import("os")?;
+pub(super) fn register_fork_hooks(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    let py = m.py();
+    let os = py.import("os")?;
     if let Ok(register) = os.getattr("register_at_fork") {
-        let hooks = PyDict::new(m.py());
-        // A closure, so that the hook adds no function to the module.
-        let wait =
-            PyCFunction::new_closure(m.py(), None, None, |args, _| wait_for_readers(args.py()))?;
-        hooks.set_item("before", wait)?;
+        let hooks = PyDict::new(py);
+        for (name, hook) in [
+            ("before", before_fork as fn(Python<'_>)),
+            ("after_in_parent", after_fork_in_parent),
+            ("after_in_child", after_fork_in_child),
+        ] {
+            // A closure, so that the hook adds no function to the module.
+            let hook = PyCFunction::new_closure(py, None, None, move |args, _| hook(args.py()))?;
+            hooks.set_item(name, hook)?;
+        }
         register.call((), Some(&hooks))?;
     }
     Ok(())
@@ -159,5 +211,26 @@ mod tests {
             parsed.expect("the read must not wait for the lock"),
             [2, 4, 6]
         );
+    }
+    /// Dropping what a forked child inherited must not wait for the parent's
+    /// worker, and the child parses the batch itself.
+    #[test]
+    fn another_process_leaves_the_inbox_alone() {
+        let (sender, receiver) = channel::<Vec<i32>>();
+        let foreign = || Inbox {
+            owner: std::process::id().wrapping_add(1),
+            receiver: None,
+        };
+        drop(Inbox {
+            receiver: Some(Mutex::new(receiver)),
+            ..foreign()
+        });
+        assert!(sender.send(vec![1]).is_ok(), "the channel was leaked");
+        let ahead = Ahead {
+            items: Arc::new(vec![1, 2, 3]),
+            parse: |n: &i32| n * 2,
+            running: Some(foreign()),
+        };
+        assert_eq!(ahead.take(), [2, 4, 6]);
     }
 }

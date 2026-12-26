@@ -1,6 +1,7 @@
 """The SDF readers parse ahead on several threads; callers must not see it."""
 
 import multiprocessing
+import subprocess
 import sys
 
 import pytest
@@ -67,6 +68,39 @@ def test_fork_in_the_middle_of_a_read(library):
     child.start()
     assert head + queue.get(timeout=60) == GOOD
     child.join(60)
+
+
+FORK_TWICE = """
+import os, sys, threading, warnings
+import chematic
+
+warnings.simplefilter("ignore", DeprecationWarning)  # fork with threads
+path = sys.argv[1]
+stop = False
+
+def read():
+    while not stop:
+        sum(1 for _ in chematic.iter_sdf(path))
+
+reader = threading.Thread(target=read)
+reader.start()
+for _ in range(200):
+    child = os.fork()
+    if child == 0:
+        grandchild = os.fork()
+        if grandchild == 0:
+            os._exit(0)
+        os.waitpid(grandchild, 0)
+        os._exit(0)
+    assert os.waitpid(child, 0)[1] == 0
+stop = True
+reader.join()
+"""
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="fork is not available")
+def test_a_child_can_fork_after_a_fork_during_reads(library):
+    subprocess.run([sys.executable, "-c", FORK_TWICE, str(library)], check=True, timeout=120)
 
 
 def test_checked_reader_keeps_positions_across_batches(library):

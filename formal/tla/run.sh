@@ -57,4 +57,9 @@ check Resume Resume.no-length-check SameAsUninterrupted
 check Resume Resume.no-sync RefusedOnlyForChangedInput
 check ReaderPool ReaderPool ok
 check ReaderPool ReaderPool.blocking-lock ChildNeverStuck
+check ReaderAhead ReaderAhead ok
+check ReaderAhead ReaderAhead.no-gate QuietFork
+check ReaderAhead ReaderAhead.no-reset ChildGateOpen
+check ReaderAhead ReaderAhead.inherited-count ChildNeverStuck
+check ReaderAhead ReaderAhead.drop-channel ChildNeverStuck
 exit "$status"

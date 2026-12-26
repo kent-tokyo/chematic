@@ -19,6 +19,7 @@ example unpublished patent compounds) through a public service.
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 import urllib.error
@@ -34,6 +35,16 @@ _MIN_INTERVAL = 0.25
 _MAX_BYTES = 4 << 20
 _lock = threading.Lock()
 _last = [0.0]
+
+
+def _new_lock() -> None:
+    """A forked child would wait forever for a lock another thread held."""
+    global _lock
+    _lock = threading.Lock()
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_new_lock)
 
 
 def _user_agent() -> str:
