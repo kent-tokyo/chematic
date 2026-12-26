@@ -138,6 +138,18 @@ pub(super) fn stereo_from_3d(mut m: Molecule, positions: &[[f64; 3]]) -> Molecul
     m
 }
 
+/// [`stereo_from_3d`] for formats that keep a molfile's graph (KET, CJSON):
+/// their coordinates read as the 3D molfile's would.
+pub(super) fn stereo_from_unmarked_3d(
+    mut m: Molecule,
+    positions: &[[f64; 3]],
+    either: &std::collections::HashSet<chematic_core::BondIdx>,
+) -> Molecule {
+    crate::mol2000::perceive_unmarked_3d_stereo(&mut m, positions, either);
+    clear_invertible_nitrogens(&mut m);
+    m
+}
+
 /// Three-coordinate nitrogens invert at room temperature, so their geometry
 /// is not a stereocentre (as RDKit treats them) unless a three-membered ring
 /// holds them.
@@ -356,19 +368,24 @@ fn dlpoly(text: &str) -> Result<Vec<HubStructure>, String> {
 fn ket(text: &str) -> Result<Vec<HubStructure>, String> {
     let (mut m, c) = crate::parse_ket_3d(text).map_err(err)?;
     let flat = c.iter().all(|p| p.2 == 0.0);
+    // Double bonds drawn "either" (stereo 3) keep no E/Z, whatever the geometry.
+    let either: std::collections::HashSet<chematic_core::BondIdx> = ket_either_bonds(text)
+        .into_iter()
+        .filter(|&b| (b.0 as usize) < m.bond_count())
+        .collect();
     if flat {
-        // A drawing: tetrahedral stereo from the wedges, E/Z from the
-        // geometry except on double bonds drawn "either" (stereo 3).
+        // A drawing: tetrahedral stereo from the wedges, E/Z from the geometry.
         let xy: Vec<(f64, f64)> = c.iter().map(|p| (p.0, p.1)).collect();
-        let either: std::collections::HashSet<chematic_core::BondIdx> = ket_either_bonds(text)
-            .into_iter()
-            .filter(|&b| (b.0 as usize) < m.bond_count())
-            .collect();
         chematic_perception::apply_ctab_local_parity_from_wedges_with_diagnostics(&mut m, &xy);
         chematic_perception::apply_ez_directions_from_2d_ex(&mut m, &xy, &either);
-        for &b in &either {
-            m.set_bond_stereo_unspecified(b);
-        }
+    } else if m
+        .atoms()
+        .all(|(_, a)| a.chirality == chematic_core::Chirality::None)
+    {
+        m = stereo_from_unmarked_3d(m, &arrays(&c), &either);
+    }
+    for &b in &either {
+        m.set_bond_stereo_unspecified(b);
     }
     let mut s = HubStructure::from_molecule(m, Some(arrays(&c)), "");
     s.two_dimensional = flat;

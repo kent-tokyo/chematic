@@ -719,6 +719,41 @@ pub(crate) fn correct_conflicting_wedges_from_3d(
     }
 }
 
+/// Stereo of a graph that states none but has 3D coordinates, perceived as
+/// for a 3D CTAB block. `unspecified_ez` are double bonds marked "either".
+pub(crate) fn perceive_unmarked_3d_stereo(
+    mol: &mut Molecule,
+    positions: &[[f64; 3]],
+    unspecified_ez: &std::collections::HashSet<BondIdx>,
+) {
+    let xy: Vec<_> = positions.iter().map(|p| (p[0], p[1])).collect();
+    let z: Vec<_> = positions.iter().map(|p| p[2]).collect();
+    let points: Vec<_> = positions
+        .iter()
+        .map(|p| Point3::new(p[0], p[1], p[2]))
+        .collect();
+    let rank = classify_geometry_rank(&points);
+    if rank != GeometryRank::ThreeD {
+        // A planar molecule still states E/Z; a drawing (all z zero) does not
+        // state tetrahedral stereo either way.
+        if z.iter().any(|&v| v != 0.0) {
+            if unspecified_ez.is_empty() {
+                let xyz: Vec<_> = positions.iter().map(|p| (p[0], p[1], p[2])).collect();
+                apply_ez_directions_from_3d(mol, &xyz);
+            } else {
+                apply_ez_directions_from_2d_ex(mol, &xy, unspecified_ez);
+            }
+        }
+        return;
+    }
+    let dimension = CoordinateDimension::ThreeD;
+    apply_ctab_ez_directions(mol, &xy, &z, dimension, unspecified_ez);
+    let conformer = Coords3D { points };
+    perceive_tetrahedral_from_3d(mol, &conformer);
+    correct_ring_alkene_directions_from_3d(mol, &conformer);
+    retry_ctab_ez_after_3d(mol, &xy, &z, dimension, rank, unspecified_ez);
+}
+
 /// Use the full conformer for unmarked 3D alkene stereo. A 2D projection can
 /// reverse an exocyclic double bond when the ring substituents pucker out of
 /// its plane. Explicit CTAB stereo and declared 2D drawings keep their

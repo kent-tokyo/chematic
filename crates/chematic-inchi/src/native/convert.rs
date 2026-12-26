@@ -129,12 +129,15 @@ fn smiles_order_parity(mol: &Molecule, aidx: AtomIdx) -> Option<(i8, [AtomIdx; 4
         n < chematic_core::STEREO_VACANT_SENTINEL
             && mol.atom(AtomIdx(n)).element == chematic_core::Element::H
     });
-    // A recorded sulfur lone pair is also represented by the center itself
-    // in InChI. Unlike a bracket hydrogen it must not create an extra atom.
-    let sulfur_lone_pair = mol.atom(aidx).element == chematic_core::Element::S
-        && mol.degree(aidx) == 3
+    // A recorded lone pair (N, P, S, As, Se) is also represented by the
+    // center itself in InChI. Unlike a bracket hydrogen it must not create
+    // an extra atom.
+    let lone_pair = matches!(
+        mol.atom(aidx).element.atomic_number(),
+        7 | 15 | 16 | 33 | 34
+    ) && mol.degree(aidx) == 3
         && mol.implicit_hydrogen_count(aidx) == 0;
-    if explicit_h || sulfur_lone_pair {
+    if explicit_h || lone_pair {
         for n in &mut order {
             if *n == chematic_core::STEREO_H_SENTINEL {
                 *n = aidx.0;
