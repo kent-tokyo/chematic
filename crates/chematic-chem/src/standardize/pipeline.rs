@@ -8,7 +8,10 @@ use chematic_core::{
 
 use crate::{hash::mol_hash, hydrogen::remove_hydrogens, tautomer::canonical_tautomer};
 
-use super::{clone_molecule, is_metal, largest_fragment, neutralize_charges, normalize_zwitterion};
+use super::{
+    clone_molecule, is_metal, largest_fragment, neutralize, neutralize_charges,
+    normalize_zwitterion,
+};
 
 /// One transformation stage in the standardization pipeline.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -231,7 +234,7 @@ impl StandardizationPipeline {
             current,
             StandardizationStep::NeutralizeCharges,
             self.options.neutralize_charges,
-            neutralize_charges,
+            self.neutralizer(),
             &mut steps,
             &mut warnings,
         );
@@ -310,7 +313,7 @@ impl StandardizationPipeline {
         let mut current = clone_molecule(mol);
         let has_metals = current.atoms().any(|(_, a)| is_metal(a.element));
         current = stage(current, has_metals, disconnect_metals);
-        current = stage(current, self.options.neutralize_charges, neutralize_charges);
+        current = stage(current, self.options.neutralize_charges, self.neutralizer());
         current = stage(
             current,
             self.options.largest_fragment_only,
@@ -320,6 +323,15 @@ impl StandardizationPipeline {
         current = stage(current, zwitterion_enabled, normalize_zwitterion);
         current = stage(current, self.options.remove_explicit_h, remove_hydrogens);
         stage(current, self.options.canonical_tautomer, canonical_tautomer)
+    }
+
+    /// Counter-ions that the largest-fragment stage removes need no balance.
+    fn neutralizer(&self) -> fn(&Molecule) -> Molecule {
+        if self.options.largest_fragment_only {
+            |mol| neutralize(mol, false)
+        } else {
+            neutralize_charges
+        }
     }
 
     fn apply_stage(

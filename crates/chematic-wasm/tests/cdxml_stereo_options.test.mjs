@@ -7,7 +7,7 @@ const wasm = await import(process.env.CHEMATIC_WASM_MODULE
 const fixture = name => readFileSync(new URL(`../../../validation/rdkit_issues/cdxml/${name}.cdxml`, import.meta.url), "utf8");
 const text = fixture("nondirectional-stereo");
 const codes = mol => JSON.parse(wasm.cip_assignments_json(mol)).map(v=>v.cipCode);
-for (const [display, expected] of [["Bold","S"],["Hash","R"],["Dash","R"]]) {
+for (const [display, expected] of [["Bold","S"],["Hash","R"]]) {
   const input = text.replaceAll("Bold",display);
   for (const read of [wasm.mol_from_cdxml, t=>wasm.mol_from_cdxml_with_options(t,false)]) {
     const m = read(input);

@@ -171,10 +171,20 @@ pub struct CarbonEnvironment {
 /// FNV-1a over a feature tag and its values: stable across builds and
 /// platforms, which the stored tables rely on.
 fn key(tag: u8, values: &[u32]) -> u64 {
-    let mut hash = 0xcbf2_9ce4_8422_2325u64;
-    let bytes = values.iter().flat_map(|value| value.to_le_bytes());
-    for byte in std::iter::once(tag).chain(bytes) {
-        hash = (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+    const PRIME: u64 = 0x0100_0000_01b3;
+    /// The multiplications of four bytes of which the last three are zero.
+    const FOUR: u64 = PRIME
+        .wrapping_mul(PRIME)
+        .wrapping_mul(PRIME.wrapping_mul(PRIME));
+    let mut hash = (0xcbf2_9ce4_8422_2325u64 ^ u64::from(tag)).wrapping_mul(PRIME);
+    for &value in values {
+        if value < 256 {
+            hash = (hash ^ u64::from(value)).wrapping_mul(FOUR);
+            continue;
+        }
+        for byte in value.to_le_bytes() {
+            hash = (hash ^ u64::from(byte)).wrapping_mul(PRIME);
+        }
     }
     hash
 }
@@ -323,24 +333,25 @@ impl Graph {
             && bonds + u32::from(self.hydrogens[atom]) < 4
     }
 
-    /// Atoms exactly three and four bonds from `start`.
-    fn far_shells(&self, start: usize) -> (Vec<usize>, Vec<usize>) {
-        let mut seen = vec![start];
-        let mut shells = [vec![start], vec![], vec![], vec![], vec![]];
+    /// Atoms exactly three and four bonds from `start`, as two
+    /// ranges of the returned atoms.
+    fn far_shells(&self, start: usize) -> (Vec<usize>, [std::ops::Range<usize>; 2]) {
+        let mut seen = Vec::with_capacity(48);
+        seen.push(start);
+        let mut shells = [0..1, 0..0, 0..0, 0..0, 0..0];
         for depth in 1..shells.len() {
-            let mut next = Vec::new();
-            for &atom in &shells[depth - 1] {
-                for &(other, _) in &self.neighbours[atom] {
+            let first = seen.len();
+            for i in shells[depth - 1].clone() {
+                for &(other, _) in &self.neighbours[seen[i]] {
                     if !seen.contains(&other) {
                         seen.push(other);
-                        next.push(other);
                     }
                 }
             }
-            shells[depth] = next;
+            shells[depth] = first..seen.len();
         }
         let [_, _, _, third, fourth] = shells;
-        (third, fourth)
+        (seen, [third, fourth])
     }
 
     /// `atom` with its hydrogens and everything bonded to it except `from`.
@@ -488,7 +499,8 @@ impl Graph {
             tag::KIND,
             &[self.full[atom], u32::from(hydrogens), degree],
         );
-        let mut features = vec![kind];
+        let mut features = Vec::with_capacity(48);
+        features.push(kind);
         for (size, &inside) in (0u32..).zip(&self.rings[atom]) {
             features.push(tagged(
                 Stage::Local,
@@ -496,9 +508,11 @@ impl Graph {
                 &[shape, size, u32::from(inside)],
             ));
         }
-        let mut required = vec![kind];
-        let mut environment = Vec::new();
-        let mut near = vec![atom];
+        let mut required = Vec::with_capacity(1 + self.neighbours[atom].len());
+        required.push(kind);
+        let mut environment = Vec::with_capacity(2 + self.neighbours[atom].len());
+        let mut near = Vec::with_capacity(24);
+        near.push(atom);
         for &(second, bond) in &self.neighbours[atom] {
             near.push(second);
             let first = tagged(
@@ -528,8 +542,8 @@ impl Graph {
         environment.sort_unstable();
         environment.extend([self.full[atom], u32::from(hydrogens)]);
         features.push(tagged(Stage::Local, tag::NEIGHBOURS, &environment));
-        let (third, fourth) = self.far_shells(atom);
-        for other in third {
+        let (atoms, [third, fourth]) = self.far_shells(atom);
+        for &other in &atoms[third] {
             let both = self.aromatic[atom] & self.aromatic[other];
             features.push(tagged(
                 Stage::Local,
@@ -537,7 +551,7 @@ impl Graph {
                 &[shape, self.full[other], both],
             ));
         }
-        for other in fourth {
+        for &other in &atoms[fourth] {
             features.push(tagged(
                 Stage::Local,
                 tag::FOUR_BONDS,
@@ -745,4 +759,24 @@ pub fn predict_nmr_shifts(
         predictions: predictions.into_iter().map(|p| p.1).collect(),
         unsupported,
     })
+}
+
+#[cfg(test)]
+mod key_tests {
+    use super::key;
+
+    #[test]
+    fn equals_byte_wise_fnv1a() {
+        let values = [0, 1, 255, 256, 257, 0x0100_0000, 0x00ff_00ff, u32::MAX];
+        for tag in [0, 6] {
+            for start in 0..values.len() {
+                let bytes = values[start..].iter().flat_map(|v| v.to_le_bytes());
+                let mut expected = 0xcbf2_9ce4_8422_2325u64;
+                for byte in std::iter::once(tag).chain(bytes) {
+                    expected = (expected ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+                }
+                assert_eq!(key(tag, &values[start..]), expected);
+            }
+        }
+    }
 }

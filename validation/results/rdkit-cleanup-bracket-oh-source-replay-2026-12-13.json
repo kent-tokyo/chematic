@@ -14,10 +14,10 @@
     }
   },
   "schema_version": 1,
-  "source_commit": "3df852cbd9987f8ff11b5fb71b24905dcf1dd79f",
+  "source_commit": "2fe68109502a17a9fdf8a17629855d2deff50ecd",
   "source_sha256": {
-    "crates/chematic-chem/src/standardize.rs": "f70a5f3bc744b36a4fb06a4986950d42fa5f1e2cb88caeb3d9764e10318eba4a",
-    "crates/chematic-chem/src/standardize/pipeline.rs": "91861d6334500c017a1f4ce8c6dcf99ce29b549b07141296dafdbcc49d91fd9f",
+    "crates/chematic-chem/src/standardize.rs": "e52564a66abd349a921651fb9ce8132f4684333008a8a6de75d6832af2887731",
+    "crates/chematic-chem/src/standardize/pipeline.rs": "30123d345ea483f3e67696bda992a57818189ab704ffb438971537239db5cc7c",
     "crates/chematic-chem/src/standardize/reionize.rs": "8206cf61448859b527cb40424ef2c4fb5edc114965f30dd5f7ddc20d7bb960cb",
     "crates/chematic-chem/src/standardize/cleanup.rs": "4e9ee8ccd1881ccc5dcd611d6e04f9f9e2437b413393aedd455a976c7f945046",
     "crates/chematic-chem/src/standardize/cleanup/acid_base.rs": "b3a560b04cd04f2c72db064e89b109b6966dd74ad60c52543f027c5c33daa0dd",
@@ -26,8 +26,8 @@
     "crates/chematic-core/src/molecule/builder.rs": "c32debaa4c3d0a467ad024ca40b07531a2c1e7793ab87ff30550cffe26b6f029",
     "crates/chematic-core/src/molecule/metadata.rs": "831d471610c38b8ed5ccfe607d2addbcacd2c716b735c24b6dd44221b299d8af",
     "crates/chematic-chem/examples/cleanup_rdkit_dump.rs": "8194ab3a575fa95e6ceaa53ff9ea52f9c91c8c3e0641bbb4d58662157e1d3032",
-    "crates/chematic-smiles/src/lib.rs": "d8933acdfcaef8e4ac0a062c09f5a81b22ef273357799acbd7025a93df3731b6",
-    "crates/chematic-smiles/src/rdkit/mod.rs": "e1bb3c1882597d74500315a2acca96cb0af6f67e207c4a31035e4ba6e7bde850",
+    "crates/chematic-smiles/src/lib.rs": "76c7d320f1549c136f52c57f9f3597303ad446b9cc479860e911e76aa4a786c8",
+    "crates/chematic-smiles/src/rdkit/mod.rs": "eafa350ffbe91bb4a0f06214d7a13ab2737a01cce54c76454fbf97bb7785a571",
     "crates/chematic-smiles/src/rdkit/cleanup_write.rs": "ba475b91bbfbd5e7a59b88a76f97e354833a619e37e0616e1df0eb7563249ca3",
     "scripts/rdkit_cleanup_source_gate.py": "feb13facdce55a4fcb753669d05e232ad37af0dedf21475949a7c6de30a01e96"
   }

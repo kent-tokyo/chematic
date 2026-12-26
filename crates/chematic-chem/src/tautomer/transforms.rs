@@ -443,8 +443,27 @@ fn find_matches(
     // whichever match a caller treats as "first" must depend on the
     // molecule's structure alone, not on how its atoms happened to be
     // labeled. See the "Atom-order canonicalization" section above.
+    // RDKit keeps the nitro form; its aci form is not a tautomer it makes.
+    matches.retain(|&(d, _, a)| {
+        !(mol.atom(d).element.atomic_number() == 6 && is_nitro_oxygen(mol, a))
+    });
     matches.sort_by_key(|&(d, b, a)| (rank[d.0 as usize], rank[b.0 as usize], rank[a.0 as usize]));
     matches
+}
+
+/// An oxygen of a nitro group on carbon, in either way of writing it.
+fn is_nitro_oxygen(mol: &Molecule, atom: AtomIdx) -> bool {
+    let element = |a: AtomIdx| mol.atom(a).element.atomic_number();
+    element(atom) == 8
+        && mol.neighbors(atom).any(|(n, _)| {
+            element(n) == 7
+                && mol.degree(n) == 3
+                && mol
+                    .neighbors(n)
+                    .filter(|&(o, _)| element(o) == 8 && mol.degree(o) == 1)
+                    .count()
+                    == 2
+        })
 }
 
 fn is_rule_donor(mol: &Molecule, atom: AtomIdx, rule: &TautomerRule) -> bool {
