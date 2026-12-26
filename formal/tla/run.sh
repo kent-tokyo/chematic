@@ -55,4 +55,6 @@ check Resume Resume ok
 check Resume Resume.no-input-check SameAsUninterrupted
 check Resume Resume.no-length-check SameAsUninterrupted
 check Resume Resume.no-sync RefusedOnlyForChangedInput
+check ReaderPool ReaderPool ok
+check ReaderPool ReaderPool.blocking-lock ChildNeverStuck
 exit "$status"

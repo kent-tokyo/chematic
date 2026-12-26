@@ -27,6 +27,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   written by earlier versions are refused.
 - `validate` and `convert --checked` sync their outputs to disk before writing
   a checkpoint.
+- Python: a process forked while another thread was setting up the SDF readers'
+  thread pool no longer hangs on its first read; it reads on one thread.
 
 ## [1.3.15] - 2026-12-26
 

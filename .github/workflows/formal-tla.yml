@@ -13,6 +13,7 @@ on:
       - crates/chematic-cli/src/sdf_validate_cli.rs
       - crates/chematic-cli/src/checked_cli.rs
       - crates/chematic-cli/src/checkpoint_cli.rs
+      - crates/chematic-py/src/io/reader_pool.rs
       - .github/workflows/publish-pypi.yml
       - .github/workflows/publish-npm.yml
       - .github/workflows/publish-crates.yml
