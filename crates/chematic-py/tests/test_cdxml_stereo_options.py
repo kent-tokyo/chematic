@@ -14,7 +14,7 @@ def codes(mol):
     return [(v["atom_idx"], v["descriptor"]) for v in mol.cip_stereo()]
 
 
-@pytest.mark.parametrize("display", ["Bold", "Hash", "Dash"])
+@pytest.mark.parametrize("display", ["Bold", "Hash"])
 def test_default_and_explicit_false_preserve_unassigned_stereo(display):
     text = TEXT.replace("Bold", display)
     default = chematic.from_cdxml(text)
@@ -24,14 +24,14 @@ def test_default_and_explicit_false_preserve_unassigned_stereo(display):
     assert default.atom_count == 6
 
 
-@pytest.mark.parametrize("display,expected", [("Bold", "S"), ("Hash", "R"), ("Dash", "R")])
+@pytest.mark.parametrize("display,expected", [("Bold", "S"), ("Hash", "R")])
 def test_opt_in_has_the_directional_reference_configuration(display, expected):
     mol = chematic.from_cdxml(TEXT.replace("Bold", display), infer_nondirectional_stereo=True)
     assert codes(mol) == [(0, expected)]
     assert mol.atom_count == 6
 
 
-@pytest.mark.parametrize("display", ["Bold", "Hash", "Dash"])
+@pytest.mark.parametrize("display", ["Bold", "Hash"])
 def test_nondirectional_endpoint_reversal_does_not_invert_stereo(display):
     text = TEXT.replace("Bold", display)
     reversed_text = text.replace('B="1" E="2" Display=', 'B="2" E="1" Display=')

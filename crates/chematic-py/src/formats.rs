@@ -566,7 +566,7 @@ fn from_moljson(json_str: &str) -> PyResult<Mol> {
 
 /// Parse a ChemDraw XML (CDXML) string into a ``Mol`` object.
 ///
-/// Set ``infer_nondirectional_stereo=True`` to infer Bold/Hash/Dash stereo.
+/// Set ``infer_nondirectional_stereo=True`` to infer Bold/Hash stereo.
 /// The default leaves these displays unassigned. Raises ``ValueError`` on failure.
 #[pyfunction]
 #[pyo3(signature = (cdxml_str, *, infer_nondirectional_stereo=false))]

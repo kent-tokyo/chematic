@@ -93,8 +93,8 @@ pub use rdkit::{
     rdkit_reaction_to_smarts, rdkit_sanitized_model, rdkit_sanitized_molecule, rdkit_shortest_path,
     rdkit_smarts, rdkit_smarts_to_smarts, rdkit_smiles, rdkit_stereoisomer_count,
     rdkit_stereoisomer_smiles, rdkit_subgraphs_of_length, rdkit_tautomer_score,
-    rdkit_unique_subgraphs_of_length, register_rdkit_model_hook, with_rdkit_model_molecule,
-    with_rdkit_model_scalar, with_rdkit_model_scalar_shortcut,
+    rdkit_unassigned_stereo, rdkit_unique_subgraphs_of_length, register_rdkit_model_hook,
+    with_rdkit_model_molecule, with_rdkit_model_scalar, with_rdkit_model_scalar_shortcut,
 };
 pub use rdkit::{ParseRdkitSmilesError, parse_rdkit_smiles};
 pub use rooted::{ROOTED_SMILES_MAX_ATOMS, RootedSmilesError, write_rooted_checked};

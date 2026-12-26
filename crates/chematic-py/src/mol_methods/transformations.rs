@@ -334,10 +334,11 @@ impl Mol {
         Ok(report)
     }
 
-    /// Return unique native carbon stereo assignments as Mol objects.
+    /// Return the unique stereoisomers of the unspecified centres (C, N, P, S)
+    /// and double bonds as Mol objects.
     ///
-    /// Returns an empty list when the molecule has more than 6 eligible unspecified
-    /// carbon candidates (combinatorial explosion guard).
+    /// Returns an empty list when the molecule has more than 6 eligible
+    /// unspecified candidates (combinatorial explosion guard).
     /// The limit applies after rejecting CH2 and identical terminal ligands.
     fn enumerate_stereoisomers(&self) -> Vec<Mol> {
         chematic_chem::enumerate_stereoisomers(&self.inner)
