@@ -11,21 +11,7 @@ pub(super) fn read(id: &str, text: &str, o: &HubOptions) -> Result<Vec<HubStruct
         "sdf" => sdf(text),
         "mol2" => mol2(text),
         "cml" => cml(text),
-        "cjson" => {
-            let (m, c) = crate::parse_cjson(text).map_err(|e| e.to_string())?;
-            let pos = (!c.is_empty()).then(|| arrays(&c));
-            // The format states no stereo of its own; 3D coordinates do.
-            let m = match &pos {
-                Some(p)
-                    if m.atoms()
-                        .all(|(_, a)| a.chirality == chematic_core::Chirality::None) =>
-                {
-                    super::read_more::stereo_from_3d(m, p)
-                }
-                _ => m,
-            };
-            Ok(vec![HubStructure::from_molecule(m, pos, String::new())])
-        }
+        "cjson" => cjson(text),
         "cdxml" => cdxml(text),
         "pdb" if o.pdb_explicit_connectivity => {
             let frame = crate::parse_pdb_conect(text).map_err(|e| e.to_string())?;
@@ -121,6 +107,19 @@ pub(super) fn read(id: &str, text: &str, o: &HubOptions) -> Result<Vec<HubStruct
 }
 
 /// A coordinate-only structure from a reader's bond-free molecule.
+/// The format states no stereo of its own; 3D coordinates do.
+fn cjson(text: &str) -> Result<Vec<HubStructure>, String> {
+    let (mut m, c) = crate::parse_cjson(text).map_err(|e| e.to_string())?;
+    let pos = (!c.is_empty()).then(|| arrays(&c));
+    let untagged = m
+        .atoms()
+        .all(|(_, a)| a.chirality == chematic_core::Chirality::None);
+    if let Some(p) = pos.as_ref().filter(|_| untagged) {
+        m = super::read_more::stereo_from_3d(m, p);
+    }
+    Ok(vec![HubStructure::from_molecule(m, pos, String::new())])
+}
+
 pub(super) fn coordinate_structure(
     m: &Molecule,
     positions: Vec<[f64; 3]>,
