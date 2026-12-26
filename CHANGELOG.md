@@ -12,7 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - `layered_fp`, `mhfp`, `ecfp4_chiral`, the BCUT values of `descriptors` and
   the ErG fingerprint no longer depend on the order the atoms are written in
-  (#2569).
+  (#2573).
 - `predict_pka` no longer reports nitro or sulfonamide nitrogens as basic
   amines; a primary sulfonamide is reported as a weak acid (#2553).
 - A dashed line (`Display="Dash"`) in CDXML is read as a plain bond, not as a
