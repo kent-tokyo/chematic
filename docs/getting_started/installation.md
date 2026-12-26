@@ -13,6 +13,13 @@ and avoid a source build, run this in a virtual environment:
 python -m pip install --only-binary=:all: chematic
 ```
 
+Alternatively, install from conda-forge (Linux x86-64, Intel macOS and
+Windows; there is no Apple silicon build yet):
+
+```bash
+conda install -c conda-forge chematic
+```
+
 ```python
 import chematic
 
