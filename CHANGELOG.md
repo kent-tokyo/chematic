@@ -16,6 +16,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Removing hydrogens no longer flips the E/Z of a double bond read from a
+  molfile whose marker sat on a hydrogen next to a wedge. This changed SMILES,
+  SDF, MRV, KET and CDXML output of some 3D molfiles with every hydrogen.
 - InChI from a molecule read from a file no longer counts the lone pair of a
   three-coordinate nitrogen or phosphorus stereocentre as a hydrogen.
 - KET and CJSON files with 3D coordinates now keep the stereochemistry the
