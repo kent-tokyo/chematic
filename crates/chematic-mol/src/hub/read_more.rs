@@ -369,6 +369,11 @@ fn ket(text: &str) -> Result<Vec<HubStructure>, String> {
         for &b in &either {
             m.set_bond_stereo_unspecified(b);
         }
+    } else if m
+        .atoms()
+        .all(|(_, a)| a.chirality == chematic_core::Chirality::None)
+    {
+        m = stereo_from_3d(m, &arrays(&c));
     }
     let mut s = HubStructure::from_molecule(m, Some(arrays(&c)), "");
     s.two_dimensional = flat;

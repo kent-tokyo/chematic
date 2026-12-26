@@ -14,6 +14,16 @@ pub(super) fn read(id: &str, text: &str, o: &HubOptions) -> Result<Vec<HubStruct
         "cjson" => {
             let (m, c) = crate::parse_cjson(text).map_err(|e| e.to_string())?;
             let pos = (!c.is_empty()).then(|| arrays(&c));
+            // The format states no stereo of its own; 3D coordinates do.
+            let m = match &pos {
+                Some(p)
+                    if m.atoms()
+                        .all(|(_, a)| a.chirality == chematic_core::Chirality::None) =>
+                {
+                    super::read_more::stereo_from_3d(m, p)
+                }
+                _ => m,
+            };
             Ok(vec![HubStructure::from_molecule(m, pos, String::new())])
         }
         "cdxml" => cdxml(text),
