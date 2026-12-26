@@ -885,20 +885,25 @@ fn diagnostic_report(
         coordinate_dimension,
         unspecified_ez,
     );
+    let chirality = |mol: &Molecule| mol.atoms().map(|(_, a)| a.chirality).collect::<Vec<_>>();
+    let before_3d = chirality(&mol);
     let (conformer, geometry_rank, stereo3d_diagnostics, square_planar_diagnostics) =
         geometry_diagnostics(&mut mol, &coords, &raw_z, coordinate_dimension);
     // 3D tetrahedral perception can distinguish the two ligands of an
     // alkene that looked identical to the initial topology-only pass. Retry
     // only when the first pass produced no directions at all, so no existing
     // carrier or explicit unspecified-geometry marker can be overwritten.
-    if let Some(retried) = super::retry_ctab_ez_after_3d(
-        &mut mol,
-        &coords,
-        &raw_z,
-        coordinate_dimension,
-        geometry_rank,
-        unspecified_ez,
-    ) {
+    // With every tag unchanged, a second pass would repeat the first.
+    if chirality(&mol) != before_3d
+        && let Some(retried) = super::retry_ctab_ez_after_3d(
+            &mut mol,
+            &coords,
+            &raw_z,
+            coordinate_dimension,
+            geometry_rank,
+            unspecified_ez,
+        )
+    {
         ez_diagnostics = retried;
     }
     if geometry_rank == GeometryRank::FlatZero

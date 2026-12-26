@@ -190,6 +190,23 @@ fn octahedral_perm(pair: &[usize; 6], vol: &dyn Fn(usize, usize, usize) -> bool)
     }
 }
 
+/// Which of `atom_count` atoms RDKit's stereo perception of `trial` leaves
+/// tagged; `None` when it cannot judge the molecule.
+fn rdkit_kept_tags(atom_count: usize, trial: &Molecule) -> Option<Vec<bool>> {
+    match chematic_smiles::rdkit_hydrogen_suppressed_with_map(trial) {
+        Some((suppressed, kept)) => {
+            let mut tagged = vec![false; atom_count];
+            for (j, &original) in kept.iter().enumerate() {
+                tagged[original] = suppressed.atom(AtomIdx(j as u32)).chirality != Chirality::None;
+            }
+            Some(tagged)
+        }
+        None => chematic_smiles::rdkit_legacy_stereo(trial)
+            .ok()
+            .map(|legacy| legacy.atom_tagged),
+    }
+}
+
 /// RDKit tags every centre of a 3D CTAB from its coordinates and then keeps
 /// the tetrahedral ones its stereo perception calls stereogenic, which
 /// includes ring and cage atoms that are stereocentres only together (the
@@ -198,11 +215,15 @@ fn octahedral_perm(pair: &[usize; 6], vol: &dyn Fn(usize, usize, usize) -> bool)
 /// tags stay as read. A tag the passes above set from the coordinates is
 /// checked the same way: it is dropped where RDKit would not tag the atom
 /// or would not keep the tag (an ordinary ring amine).
+///
+/// With `require_tags`, a molecule whose stereo RDKit's perception cannot
+/// judge is left untouched and `false` is returned.
 pub(super) fn perceive_rdkit_3d_centers(
     mol: &mut Molecule,
     conformer: &Coords3D,
     file_tagged: &std::collections::HashSet<AtomIdx>,
-) {
+    require_tags: bool,
+) -> bool {
     let mut assigned: Vec<(AtomIdx, Vec<u32>, Chirality)> = Vec::new();
     let mut dropped: Vec<AtomIdx> = Vec::new();
     let mut checked: Vec<AtomIdx> = Vec::new();
@@ -230,7 +251,7 @@ pub(super) fn perceive_rdkit_3d_centers(
         }
     }
     if assigned.is_empty() && dropped.is_empty() && checked.is_empty() {
-        return;
+        return true;
     }
     let mut trial = mol.clone();
     // CTAB hydrogens are atoms of the file, as `[H]` is in SMILES; RDKit
@@ -251,20 +272,10 @@ pub(super) fn perceive_rdkit_3d_centers(
         trial.set_stereo_neighbor_order(*idx, order.clone());
         trial.set_chirality(*idx, *chirality);
     }
-    let kept_tags: Option<Vec<bool>> =
-        match chematic_smiles::rdkit_hydrogen_suppressed_with_map(&trial) {
-            Some((suppressed, kept)) => {
-                let mut tagged = vec![false; mol.atom_count()];
-                for (j, &original) in kept.iter().enumerate() {
-                    tagged[original] =
-                        suppressed.atom(AtomIdx(j as u32)).chirality != Chirality::None;
-                }
-                Some(tagged)
-            }
-            None => chematic_smiles::rdkit_legacy_stereo(&trial)
-                .ok()
-                .map(|legacy| legacy.atom_tagged),
-        };
+    let kept_tags = rdkit_kept_tags(mol.atom_count(), &trial);
+    if require_tags && kept_tags.is_none() {
+        return false;
+    }
     let newly_retained = super::stereo3d_coupled::candidate_centers(
         mol,
         conformer,
@@ -297,6 +308,7 @@ pub(super) fn perceive_rdkit_3d_centers(
         }
     }
     super::stereo3d_coupled::verify_centers(mol, conformer, &newly_retained);
+    true
 }
 
 #[cfg(test)]
