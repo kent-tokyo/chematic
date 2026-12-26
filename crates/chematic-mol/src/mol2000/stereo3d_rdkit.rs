@@ -253,6 +253,21 @@ pub(super) fn perceive_rdkit_3d_centers(
     if assigned.is_empty() && dropped.is_empty() && checked.is_empty() {
         return true;
     }
+    if checked.is_empty()
+        && let Some(kept) = super::stereo3d_decided::decide_all(mol, &assigned)
+    {
+        for idx in dropped {
+            mol.set_chirality(idx, Chirality::None);
+            mol.clear_stereo_neighbor_order(idx);
+        }
+        for ((idx, order, chirality), keep) in assigned.into_iter().zip(kept) {
+            if keep {
+                mol.set_stereo_neighbor_order(idx, order);
+                mol.set_chirality(idx, chirality);
+            }
+        }
+        return true;
+    }
     let mut trial = mol.clone();
     // CTAB hydrogens are atoms of the file, as `[H]` is in SMILES; RDKit
     // removes them before perception either way.
