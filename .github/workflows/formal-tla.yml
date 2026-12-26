@@ -10,6 +10,9 @@ on:
       - crates/chematic-mcp/src/http.rs
       - crates/chematic-fp/src/search/dynamic_delta.rs
       - crates/chematic-fp/src/search/dynamic_persistence.rs
+      - crates/chematic-cli/src/sdf_validate_cli.rs
+      - crates/chematic-cli/src/checked_cli.rs
+      - crates/chematic-cli/src/checkpoint_cli.rs
       - .github/workflows/publish-pypi.yml
       - .github/workflows/publish-npm.yml
       - .github/workflows/publish-crates.yml

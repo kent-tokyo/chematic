@@ -318,3 +318,55 @@ fn truncated_gzip_is_a_read_error() {
     let error = run(&args(dir.path(), &gz, &[])).unwrap_err();
     assert!(error.contains("read error after record"), "{error}");
 }
+
+#[test]
+fn resume_refuses_what_it_cannot_continue_and_leaves_outputs_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = input(dir.path(), &[GOOD, BROKEN, GOOD]);
+    let checkpoint = dir.path().join("ck.json").display().to_string();
+    let extra = ["--checkpoint", checkpoint.as_str()];
+    run(&args(dir.path(), &path, &extra)).unwrap();
+    let saved = std::fs::read_to_string(&checkpoint).unwrap();
+    let ok = dir.path().join("ok.sdf");
+    let written = std::fs::read(&ok).unwrap();
+    let resume = |more: &[&str]| {
+        let mut all = extra.to_vec();
+        all.push("--resume");
+        all.extend_from_slice(more);
+        run(&args(dir.path(), &path, &all)).map(|_| ())
+    };
+    resume(&[]).unwrap();
+
+    // Other options.
+    let error = resume(&["--no-chemistry"]).unwrap_err();
+    assert!(error.contains("options differ"), "{error}");
+
+    // Another destination: the file there must not be cut.
+    let other = dir.path().join("keep.txt");
+    std::fs::write(&other, "x".repeat(10_000)).unwrap();
+    let error = resume(&["--accepted", &other.display().to_string()]).unwrap_err();
+    assert!(error.contains("output paths differ"), "{error}");
+    assert_eq!(std::fs::read(&other).unwrap().len(), 10_000);
+
+    // An output that lost bytes would be padded with zeros.
+    std::fs::write(&ok, &written[..written.len() / 2]).unwrap();
+    let error = resume(&[]).unwrap_err();
+    assert!(
+        error.contains("shorter than its checkpoint size"),
+        "{error}"
+    );
+    assert_eq!(std::fs::read(&ok).unwrap(), written[..written.len() / 2]);
+    std::fs::write(&ok, &written).unwrap();
+
+    // A checkpoint without the identity of its run.
+    std::fs::write(&checkpoint, saved.replace("checkpoint/2", "checkpoint/1")).unwrap();
+    let error = resume(&[]).unwrap_err();
+    assert!(error.contains("start a new run"), "{error}");
+    std::fs::write(&checkpoint, &saved).unwrap();
+
+    // Another input.
+    std::fs::write(&path, [GOOD, GOOD, GOOD].concat()).unwrap();
+    let error = resume(&[]).unwrap_err();
+    assert!(error.contains("input changed"), "{error}");
+    assert_eq!(std::fs::read(&ok).unwrap(), written);
+}

@@ -1,0 +1,11 @@
+{"plugins": [],
+ "package": "sdf",
+ "options": {},
+ "name": "Challenges.Check",
+ "isModule": false,
+ "importArts":
+ {"Sdf.Split":
+  ["/home/user/chematic/formal/sdf/lean/.lake/build/lib/lean/Sdf/Split.olean"],
+  "Challenges.Statements":
+  ["/home/user/chematic/formal/sdf/lean/.lake/build/lib/lean/Challenges/Statements.olean"]},
+ "dynlibs": []}

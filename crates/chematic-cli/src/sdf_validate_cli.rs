@@ -6,6 +6,7 @@ use std::io::{BufRead, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use crate::checkpoint_cli::{input_sha256, output_identity, write_checkpoint};
 use chematic_mol::sdf_validate::{
     SdfCheckpoint, SdfIssue, SdfRecordStatus, SdfValidateOptions, SdfValidationSummary,
     SdfValidator, ValidatedSdfRecord, skip_decoded_bytes,
@@ -47,7 +48,8 @@ pub(crate) struct ValidateArgs {
     #[arg(long, default_value_t = 10_000)]
     checkpoint_every: usize,
     /// Continue from --checkpoint: outputs are truncated to their sizes at
-    /// that checkpoint and appended to.
+    /// that checkpoint and appended to. The input, the options and the output
+    /// paths must be those of the interrupted run.
     #[arg(long)]
     resume: bool,
     /// Print progress to stderr.
@@ -213,6 +215,22 @@ impl Outputs {
         };
         Ok((a, r, rec))
     }
+
+    /// Make the flushed outputs durable, before a checkpoint counts them.
+    fn sync(&self) -> Result<(), String> {
+        let records = match &self.records {
+            Some(RecordSink::Jsonl(w)) => Some(w),
+            Some(RecordSink::Csv(w)) => Some(w.get_ref()),
+            None => None,
+        };
+        for w in [self.accepted.as_ref(), self.rejected.as_ref(), records]
+            .into_iter()
+            .flatten()
+        {
+            w.get_ref().sync_data().map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
 }
 
 fn issue_code(i: &SdfIssue) -> String {
@@ -281,46 +299,154 @@ fn summary_from_json(v: &serde_json::Value) -> SdfValidationSummary {
     }
 }
 
-fn write_checkpoint(
+const CHECKPOINT_SCHEMA: &str = "chematic-sdf-validate-checkpoint/2";
+
+/// What a resumed run must share with the run that wrote the checkpoint.
+struct RunIdentity {
+    input_sha256: String,
+    configuration: serde_json::Value,
+    destinations: serde_json::Value,
+}
+
+impl RunIdentity {
+    fn of(args: &ValidateArgs) -> Result<Self, String> {
+        // The hash reads the input once more, which a pipe cannot do.
+        if !std::fs::metadata(&args.input)
+            .map_err(|e| format!("{}: {e}", args.input.display()))?
+            .is_file()
+        {
+            return Err(format!(
+                "{}: --checkpoint needs a regular input file",
+                args.input.display()
+            ));
+        }
+        Ok(Self {
+            input_sha256: input_sha256(&args.input)?,
+            configuration: serde_json::json!({
+                "gzip": is_gzip(&args.compression, &head(&args.input)?)?,
+                "chemistry": !args.no_chemistry,
+                "max_record_bytes": args.max_record_bytes,
+                "all_records": args.all_records,
+            }),
+            destinations: serde_json::json!({
+                "accepted": output_identity(args.accepted.as_deref())?,
+                "rejected": output_identity(args.rejected.as_deref())?,
+                "records": output_identity(args.records.as_deref())?,
+            }),
+        })
+    }
+}
+
+fn head(path: &Path) -> Result<Vec<u8>, String> {
+    let mut head = Vec::new();
+    File::open(path)
+        .and_then(|f| f.take(2).read_to_end(&mut head))
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(head)
+}
+
+/// Flush and sync the outputs, then record how far they reach.
+fn save_checkpoint(
     path: &Path,
-    input: &Path,
+    args: &ValidateArgs,
+    identity: &RunIdentity,
     checkpoint: SdfCheckpoint,
     summary: &SdfValidationSummary,
-    sizes: (u64, u64, u64),
+    outputs: &mut Outputs,
 ) -> Result<(), String> {
+    let sizes = outputs.flush()?;
+    outputs.sync()?;
     let doc = serde_json::json!({
-        "schema": "chematic-sdf-validate-checkpoint/1",
-        "input": input.display().to_string(),
+        "schema": CHECKPOINT_SCHEMA,
+        "input": args.input.display().to_string(),
+        "input_sha256": identity.input_sha256,
+        "configuration": identity.configuration,
+        "destinations": identity.destinations,
         "next_index": checkpoint.next_index,
         "byte_offset": checkpoint.byte_offset,
         "line": checkpoint.line,
         "summary": summary_json(summary),
         "outputs": {"accepted": sizes.0, "rejected": sizes.1, "records": sizes.2},
     });
-    // Write then rename, so an interrupted write never leaves a torn checkpoint.
-    let tmp = path.with_extension("tmp");
-    std::fs::write(&tmp, doc.to_string()).map_err(|e| format!("{}: {e}", tmp.display()))?;
-    std::fs::rename(&tmp, path).map_err(|e| format!("{}: {e}", path.display()))
+    write_checkpoint(path, &doc)
 }
 
-fn read_checkpoint(path: &Path) -> Result<Saved, String> {
-    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
-    if v["schema"] != "chematic-sdf-validate-checkpoint/1" {
-        return Err(format!("{}: not a validate checkpoint", path.display()));
+/// Read the checkpoint and check, before any output is touched, that it
+/// belongs to this run.
+fn read_checkpoint(path: &Path, identity: &RunIdentity) -> Result<Saved, String> {
+    let fail = |what: &str| format!("{}: {what}", path.display());
+    let text = std::fs::read_to_string(path).map_err(|e| fail(&e.to_string()))?;
+    let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| fail(&e.to_string()))?;
+    if v["schema"] == "chematic-sdf-validate-checkpoint/1" {
+        return Err(fail(
+            "checkpoint from an earlier version cannot be checked; start a new run",
+        ));
     }
-    let u = |k: &str| v[k].as_u64().unwrap_or(0);
+    if v["schema"] != CHECKPOINT_SCHEMA {
+        return Err(fail("not a validate checkpoint"));
+    }
+    if v["input_sha256"].as_str() != Some(identity.input_sha256.as_str()) {
+        return Err(fail("the input changed since the checkpoint"));
+    }
+    if v["configuration"] != identity.configuration {
+        return Err(fail("the options differ from those of the checkpoint"));
+    }
+    if v["destinations"] != identity.destinations {
+        return Err(fail("the output paths differ from those of the checkpoint"));
+    }
+    let number = |value: &serde_json::Value| {
+        value
+            .as_u64()
+            .ok_or_else(|| fail("checkpoint is incomplete"))
+    };
+    let next_index = number(&v["next_index"])?;
+    if number(&v["summary"]["records"])? != next_index {
+        return Err(fail("checkpoint totals do not match progress"));
+    }
     Ok(Saved {
         checkpoint: SdfCheckpoint {
-            next_index: u("next_index") as usize,
-            byte_offset: u("byte_offset"),
-            line: u("line") as usize,
+            next_index: next_index as usize,
+            byte_offset: number(&v["byte_offset"])?,
+            line: number(&v["line"])? as usize,
         },
         summary: summary_from_json(&v["summary"]),
-        accepted_bytes: v["outputs"]["accepted"].as_u64().unwrap_or(0),
-        rejected_bytes: v["outputs"]["rejected"].as_u64().unwrap_or(0),
-        records_bytes: v["outputs"]["records"].as_u64().unwrap_or(0),
+        accepted_bytes: number(&v["outputs"]["accepted"])?,
+        rejected_bytes: number(&v["outputs"]["rejected"])?,
+        records_bytes: number(&v["outputs"]["records"])?,
     })
+}
+
+/// Cutting an output shorter than its checkpoint size would pad it with zeros.
+fn check_output_lengths(args: &ValidateArgs, saved: &Saved) -> Result<(), String> {
+    for (path, size) in [
+        (&args.accepted, saved.accepted_bytes),
+        (&args.rejected, saved.rejected_bytes),
+        (&args.records, saved.records_bytes),
+    ] {
+        let Some(path) = path else { continue };
+        let actual = std::fs::metadata(path)
+            .map_err(|e| format!("{}: {e}", path.display()))?
+            .len();
+        if actual < size {
+            return Err(format!(
+                "{}: shorter than its checkpoint size ({actual} < {size}); start a new run",
+                path.display()
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Whether `--compression` and the first bytes of the input select gzip.
+fn is_gzip(compression: &str, head: &[u8]) -> Result<bool, String> {
+    match compression {
+        "gzip" => Ok(true),
+        "plain" => Ok(false),
+        "auto" => Ok(head.starts_with(&[0x1f, 0x8b])),
+        other => Err(format!(
+            "--compression must be auto, plain or gzip, not {other}"
+        )),
+    }
 }
 
 /// Open the input positioned at decoded `offset`.
@@ -330,17 +456,7 @@ fn open_input(path: &Path, compression: &str, offset: u64) -> Result<Box<dyn Buf
     let mut magic = [0u8; 2];
     let got = file.read(&mut magic).map_err(err)?;
     file.seek(SeekFrom::Start(0)).map_err(err)?;
-    let gzip = match compression {
-        "gzip" => true,
-        "plain" => false,
-        "auto" => got == 2 && magic == [0x1f, 0x8b],
-        other => {
-            return Err(format!(
-                "--compression must be auto, plain or gzip, not {other}"
-            ));
-        }
-    };
-    if gzip {
+    if is_gzip(compression, &magic[..got])? {
         let input =
             chematic_mol::SdfInput::new(file, chematic_mol::SdfCompression::Gzip).map_err(err)?;
         let mut reader: Box<dyn BufRead> = Box::new(input);
@@ -436,12 +552,16 @@ pub(crate) fn run_command(args: &ValidateArgs) -> Result<(), String> {
 
 /// Validate the input; returns the text (or JSON) to print and the summary.
 pub(crate) fn run(args: &ValidateArgs) -> Result<(String, SdfValidationSummary), String> {
+    let identity = match &args.checkpoint {
+        Some(_) => Some(RunIdentity::of(args)?),
+        None => None,
+    };
+    let checkpoint_file = args.checkpoint.as_deref().zip(identity.as_ref());
     let saved = if args.resume {
-        let path = args
-            .checkpoint
-            .as_deref()
-            .ok_or("--resume needs --checkpoint")?;
-        Some(read_checkpoint(path)?)
+        let (path, identity) = checkpoint_file.ok_or("--resume needs --checkpoint")?;
+        let saved = read_checkpoint(path, identity)?;
+        check_output_lengths(args, &saved)?;
+        Some(saved)
     } else {
         None
     };
@@ -470,9 +590,9 @@ pub(crate) fn run(args: &ValidateArgs) -> Result<(String, SdfValidationSummary),
         since_checkpoint += 1;
         if since_checkpoint >= args.checkpoint_every.max(1) {
             since_checkpoint = 0;
-            if let Some(path) = &args.checkpoint {
-                let sizes = outputs.flush()?;
-                write_checkpoint(path, &args.input, validator.checkpoint(), &summary, sizes)?;
+            if let Some((path, identity)) = checkpoint_file {
+                let at = validator.checkpoint();
+                save_checkpoint(path, args, identity, at, &summary, &mut outputs)?;
             }
             if args.progress {
                 let secs = started.elapsed().as_secs_f64();
@@ -493,9 +613,10 @@ pub(crate) fn run(args: &ValidateArgs) -> Result<(String, SdfValidationSummary),
             summary.records
         ));
     }
-    let sizes = outputs.flush()?;
-    if let Some(path) = &args.checkpoint {
-        write_checkpoint(path, &args.input, validator.checkpoint(), &summary, sizes)?;
+    outputs.flush()?;
+    if let Some((path, identity)) = checkpoint_file {
+        let at = validator.checkpoint();
+        save_checkpoint(path, args, identity, at, &summary, &mut outputs)?;
     }
     let elapsed = started.elapsed().as_secs_f64();
     let report = serde_json::json!({

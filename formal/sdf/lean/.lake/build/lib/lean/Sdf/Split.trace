@@ -1,0 +1,29 @@
+{"synthetic": false,
+ "schemaVersion": "2025-09-10",
+ "outputs":
+ {"o": ["da160a5fd546987c.olean"],
+  "i": "033a202e644e1cda.ilean",
+  "c": "1b202f3b23e36fd9.c"},
+ "log":
+ [{"message":
+   ".> LEAN_PATH=/home/user/chematic/formal/sdf/lean/.lake/build/lib/lean /tmp/leanpk/lean-4.29.1-linux/bin/lean /home/user/chematic/formal/sdf/lean/Sdf/Split.lean -o /home/user/chematic/formal/sdf/lean/.lake/build/lib/lean/Sdf/Split.olean -i /home/user/chematic/formal/sdf/lean/.lake/build/lib/lean/Sdf/Split.ilean -c /home/user/chematic/formal/sdf/lean/.lake/build/ir/Sdf/Split.c --setup /home/user/chematic/formal/sdf/lean/.lake/build/ir/Sdf/Split.setup.json --json",
+   "level": "trace"}],
+ "inputs":
+ [["Sdf.Split:deps",
+   [["deps",
+     [["sdf/Sdf:extraDep", [["@sdf:extraDep", "00000000000006bb"]]],
+      ["imports", "00000000000006bb"]]],
+    ["libs",
+     [["import dynlibs", "00000000000006bb"],
+      ["package external libraries", "00000000000006bb"],
+      ["module dynlibs", "00000000000006bb"],
+      ["module plugins", "00000000000006bb"]]]]],
+  ["Lean 4.29.1, commit f72c35b3f637c8c6571d353742168ab66cc22c00",
+   "fa77a35a41db35c0"],
+  ["/home/user/chematic/formal/sdf/lean/Sdf/Split.lean", "20a9bcbb2af9cc47"],
+  ["options", "00000000000006bb"],
+  ["isModule: false", "feefd2a0d3a1847e"],
+  ["Module.name: Sdf.Split", "312a1399061404e0"],
+  ["Package.id?: (some sdf)", "5e80881b2cb29b88"],
+  ["Module.leanArgs: #[]", "00000000000006bb"]],
+ "depHash": "9dafbcd74670490f"}

@@ -1,0 +1,21 @@
+{"synthetic": false,
+ "schemaVersion": "2025-09-10",
+ "outputs": "1d8e8c5dfddabfe2",
+ "log":
+ [{"message":
+   ".> /tmp/leanpk/lean-4.29.1-linux/bin/clang -o /home/user/chematic/formal/sdf/lean/.lake/build/bin/sdf-check /home/user/chematic/formal/sdf/lean/.lake/build/ir/Main.c.o.export /home/user/chematic/formal/sdf/lean/.lake/build/ir/Sdf/Split.c.o.export /home/user/chematic/formal/sdf/lean/.lake/build/ir/Sdf.c.o.export -L /tmp/leanpk/lean-4.29.1-linux/lib/lean --sysroot /tmp/leanpk/lean-4.29.1-linux -L /tmp/leanpk/lean-4.29.1-linux/lib -L /tmp/leanpk/lean-4.29.1-linux/lib/glibc -lc -lc_nonshared -Wl,--as-needed -l:ld.so -Wl,--no-as-needed -lpthread_nonshared -Wl,--as-needed -Wl,-Bstatic -lgmp -lunwind -luv -Wl,-Bdynamic -Wl,--no-as-needed -fuse-ld=lld -Wl,--start-group -lleancpp -lLean -Wl,--end-group -lStd -Wl,--start-group -lInit -lleanrt -Wl,--end-group -Wl,-Bstatic -lc++ -lc++abi -Wl,-Bdynamic -lLake -Wl,--as-needed -lgmp -luv -lpthread -ldl -lrt -Wl,--no-as-needed -Wl,--gc-sections -lm -ldl -pthread",
+   "level": "trace"}],
+ "inputs":
+ [["linkObjs",
+   [["/home/user/chematic/formal/sdf/lean/.lake/build/ir/Main.c.o.export",
+     "24c0573c3c76cee4"],
+    ["/home/user/chematic/formal/sdf/lean/.lake/build/ir/Sdf/Split.c.o.export",
+     "a1b3f56a70b4f837"],
+    ["/home/user/chematic/formal/sdf/lean/.lake/build/ir/Sdf.c.o.export",
+     "dfed35a4ac6bf3ea"]]],
+  ["linkLibs", "00000000000006bb"],
+  ["Lean 4.29.1, commit f72c35b3f637c8c6571d353742168ab66cc22c00",
+   "fa77a35a41db35c0"],
+  ["traceArgs: #[]", "00000000000006bb"],
+  ["x86_64-unknown-linux-gnu", "53a0e8937c307c28"]],
+ "depHash": "9f8ec30bb885e2f9"}

@@ -149,7 +149,8 @@ input file (including compressed bytes), formats, conversion options and
 resolved output/report/rejected paths in their native platform encoding. Resume checks these before opening
 output files. Checkpointed runs read the input once for hashing before
 conversion; files must not change during a run. Older checkpoints without a
-policy or digest cannot be resumed; start a new conversion.
+policy or digest cannot be resumed; start a new conversion. Outputs are synced
+to disk before each checkpoint counts them.
 
 SDF and SMILES input (plain or gzip) is streamed; other formats are read
 whole (`--max-input-bytes`). Accepted records are written to `--output` (or

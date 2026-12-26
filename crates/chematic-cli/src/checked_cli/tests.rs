@@ -217,7 +217,10 @@ fn checkpoint_identity_preserves_non_utf8_path_bytes() {
     use std::os::unix::ffi::OsStrExt;
     let raw = b"out-\xff.sdf";
     let path = Path::new(std::ffi::OsStr::from_bytes(raw));
-    assert_eq!(path_identity_bytes(path).unwrap(), raw);
+    assert_eq!(
+        crate::checkpoint_cli::path_identity_bytes(path).unwrap(),
+        raw
+    );
 }
 
 #[test]

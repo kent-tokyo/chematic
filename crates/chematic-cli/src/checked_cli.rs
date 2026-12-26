@@ -9,6 +9,7 @@ use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
+use crate::checkpoint_cli::{input_sha256, output_identity, write_checkpoint};
 use chematic_mol::{
     HubCheckSpec, HubCheckedRecord, HubOptions, HubStructure, hub_check_structure_with_spec,
     hub_format,
@@ -452,6 +453,18 @@ impl Sinks {
             .map_or(0, |p| std::fs::metadata(p).map(|m| m.len()).unwrap_or(0));
         serde_json::json!({"output": output, "report": len(&mut self.report), "rejected": len(&mut self.rejected)})
     }
+
+    /// Make the flushed outputs durable, before a checkpoint counts them.
+    fn sync(&self) {
+        if let Some(path) = &self.output_file {
+            // Windows syncs only a handle that may write.
+            let file = io_ok(OpenOptions::new().write(true).open(path), &"output");
+            io_ok(file.sync_data(), &"output");
+        }
+        for sink in [&self.report, &self.rejected].into_iter().flatten() {
+            io_ok(sink.get_ref().sync_data(), &"output");
+        }
+    }
 }
 
 struct Plan {
@@ -576,78 +589,6 @@ fn emit(
         io_ok(rej.write_all(&raw.raw), &"rejected");
     }
     !plan.stop_on_error
-}
-
-// Resolve parent directories for destinations which do not yet exist.
-fn output_identity(path: Option<&Path>) -> Result<Option<Vec<u8>>, String> {
-    let Some(path) = path else { return Ok(None) };
-    let resolved = if path.exists() {
-        std::fs::canonicalize(path).map_err(|e| format!("{}: {e}", path.display()))?
-    } else {
-        if std::fs::symlink_metadata(path).is_ok() {
-            return Err(format!("{}: cannot resolve destination", path.display()));
-        }
-        let parent = path
-            .parent()
-            .filter(|p| !p.as_os_str().is_empty())
-            .unwrap_or(Path::new("."));
-        let filename = path
-            .file_name()
-            .ok_or_else(|| format!("{}: invalid destination", path.display()))?;
-        std::fs::canonicalize(parent)
-            .map_err(|e| format!("{}: {e}", parent.display()))?
-            .join(filename)
-    };
-    path_identity_bytes(&resolved).map(Some)
-}
-
-fn path_identity_bytes(path: &Path) -> Result<Vec<u8>, String> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::ffi::OsStrExt;
-        Ok(path.as_os_str().as_bytes().to_vec())
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::ffi::OsStrExt;
-        Ok(path
-            .as_os_str()
-            .encode_wide()
-            .flat_map(u16::to_le_bytes)
-            .collect())
-    }
-    #[cfg(not(any(unix, windows)))]
-    {
-        path.to_str()
-            .map(|s| s.as_bytes().to_vec())
-            .ok_or_else(|| format!("{}: destination path cannot be encoded", path.display()))
-    }
-}
-
-// Hash the original file bytes, including compression, in bounded memory.
-fn input_sha256(path: &Path) -> Result<String, String> {
-    use sha2::{Digest, Sha256};
-    let mut file = File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let mut hash = Sha256::new();
-    let mut buf = [0u8; 64 * 1024];
-    loop {
-        let n = file
-            .read(&mut buf)
-            .map_err(|e| format!("{}: {e}", path.display()))?;
-        if n == 0 {
-            break;
-        }
-        hash.update(&buf[..n]);
-    }
-    let digest = hash.finalize();
-    Ok(digest.iter().map(|byte| format!("{byte:02x}")).collect())
-}
-
-fn write_checkpoint(path: &Path, doc: &serde_json::Value) {
-    let tmp = path.with_extension("tmp");
-    std::fs::write(&tmp, doc.to_string())
-        .unwrap_or_else(|e| io_fail(format!("{}: {e}", tmp.display())));
-    std::fs::rename(&tmp, path).unwrap_or_else(|e| io_fail(format!("{}: {e}", path.display())));
 }
 
 fn finish(
@@ -883,19 +824,21 @@ fn run_stream(args: &crate::hub_cli::ConvertCli, plan: &Plan, path: &Path) -> Re
             }
         }
         if let Some(ck) = &args.batch.checkpoint {
+            let sizes = sinks.flush_sizes();
+            sinks.sync();
             let doc = serde_json::json!({
                 "schema": "chematic-convert-checked-checkpoint/1",
                 "next_index": stream.next_index,
                 "byte_offset": stream.offset,
                 "line": stream.line,
                 "totals": totals.json(),
-                "outputs": sinks.flush_sizes(),
+                "outputs": sizes,
                 "policy": plan.policy,
                 "input_sha256": input_digest.as_deref().expect("checkpoint input digest"),
                 "configuration": configuration,
                 "destinations": destinations,
             });
-            write_checkpoint(ck, &doc);
+            write_checkpoint(ck, &doc).unwrap_or_else(|e| io_fail(e));
         }
     }
 }
