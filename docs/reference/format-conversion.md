@@ -130,6 +130,19 @@ total charge, multiplicity, energy, residue labels and properties.
   formats do not provide this preservation guarantee; use the annotation-aware
   CTfile APIs when inspecting or editing S-groups and haptic annotations.
 
+## Structure inputs of periodic codes
+
+`extxyz`, `gen`, `cell`, `pwi`, `cp2k` and `fdf` carry the atoms, the cell
+and, where the format states them, the charge and multiplicity. Other input
+settings are not kept, and a written deck is a starting point, not a complete
+calculation input.
+
+- `extxyz` is ASE's `Lattice=`/`Properties=` form; `exyz` is the ORCA profile.
+  Energies are converted from eV.
+- `cell`, `pwi` and `cp2k` need a cell to be written.
+- `pwi` reads `ibrav` 0 to 4, 6 and 8. `cp2k` does not read coordinate or
+  cell files referenced by the input, and `fdf` refuses `%include`.
+
 ## Adjusting coordinate-based bond inference
 
 Python `convert` and `read_structures` accept `bond_tolerance` as a finite
