@@ -7621,30 +7621,37 @@ class bulk:
         ...
 
     @staticmethod
-    def ecfp4(smiles: list[str]) -> ndarray:
+    def ecfp4(smiles: list[str], keep_invalid: bool = False) -> ndarray:
         """Compute ECFP4 fingerprints in parallel.
 
         Returns:
             numpy array of shape ``(N, 2048)``, dtype ``uint8``.
-            Invalid SMILES produce all-zero rows.
+            Invalid SMILES are skipped; with ``keep_invalid=True`` there is one
+            row per input and an invalid SMILES gives zeros.
         """
         ...
 
     @staticmethod
-    def maccs(smiles: list[str]) -> ndarray:
+    def maccs(smiles: list[str], keep_invalid: bool = False) -> ndarray:
         """Compute MACCS 166-bit fingerprints in parallel.
 
         Returns:
             numpy array of shape ``(N, 166)``, dtype ``uint8``.
+            Invalid SMILES are skipped; with ``keep_invalid=True`` there is one
+            row per input and an invalid SMILES gives zeros.
         """
         ...
 
     @staticmethod
-    def descriptors(smiles: list[str]) -> list[dict[str, float | int | bool | None]]:
+    def descriptors(
+        smiles: list[str], keep_invalid: bool = False
+    ) -> list[Optional[dict[str, float | int | bool | None]]]:
         """Compute 55+ descriptors for each SMILES in parallel.
 
         Returns:
-            List of descriptor dicts (one per molecule). Failed parses produce empty dicts.
+            List of descriptor dicts, one per valid SMILES. With
+            ``keep_invalid=True`` there is one entry per input, ``None`` for an
+            invalid SMILES.
         """
         ...
 
@@ -7779,13 +7786,14 @@ def convert_format(
     """
     ...
 
-def descriptors_df(smiles: Iterable[str]) -> Any:
+def descriptors_df(smiles: Iterable[str], keep_invalid: bool = False) -> Any:
     """Compute 55+ descriptors for a list of SMILES and return a DataFrame.
 
     Requires pandas (``pip install pandas``). Runs in parallel via Rayon.
 
     Args:
         smiles: Iterable of SMILES strings. Invalid entries are skipped.
+        keep_invalid: Keep one row per input, NaN for an invalid SMILES.
 
     Returns:
         ``pd.DataFrame`` with one row per valid molecule and 55+ descriptor

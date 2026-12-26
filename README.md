@@ -71,6 +71,8 @@ The current release is **v1.3.15**. See [release notes](https://github.com/kent-
 - Check data before you trust it (new in 1.3.5): validate SDF files record by record (`chematic validate`), convert with a read-back check for every output format (`chematic convert --checked`), compare two files or molecules aspect by aspect (`chematic diff`), and explain why a SMARTS query does not match ([SMARTS explanation](docs/reference/smarts-explain.md), [SDF validation](docs/reference/sdf-validate.md), [checked conversion](docs/reference/checked-conversion.md)).
 - Read and write MD trajectories (XTC, TRR, DCD and others) and compute RMSD, RMSF and radial distribution functions; extract isosurfaces from volumetric grids (Cube, MRC, XSF, DelPhi PHI).
 
+To use it inside an existing workflow, see [chematic with RDKit, pandas, scikit-learn, DeepChem and KNIME](docs/use-cases/python-ecosystem.md).
+
 ## How correctness is established
 
 chematic separates three levels of assurance and names the level for each claim.

@@ -613,13 +613,15 @@ def context_pack(mol) -> "MolContextPack":
     return MolContextPack(mol)
 
 
-def descriptors_df(smiles):
+def descriptors_df(smiles, keep_invalid=False):
     """Compute 55+ descriptors for a list of SMILES and return a DataFrame.
 
     Requires pandas (``pip install pandas``). Runs in parallel via Rayon.
 
     Args:
         smiles: iterable of SMILES strings (invalid entries are skipped)
+        keep_invalid: keep one row per input, with an invalid SMILES as a row
+            of NaN, so rows stay aligned with a target column
 
     Returns:
         pd.DataFrame with one row per valid molecule and 55+ descriptor columns
@@ -634,7 +636,8 @@ def descriptors_df(smiles):
         import pandas as pd
     except ImportError:
         raise ImportError("pandas is required: pip install pandas") from None
-    return pd.DataFrame(bulk.descriptors(_materialize_smiles_batch(smiles)))
+    rows = bulk.descriptors(_materialize_smiles_batch(smiles), keep_invalid)
+    return pd.DataFrame([row or {} for row in rows])
 
 
 def fragment_text(mol, method: str = "brics", fmt: str = "markdown") -> str:

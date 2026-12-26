@@ -134,6 +134,12 @@ fps = [chematic.from_smiles(s).ecfp4() for s in smiles_list]
 sim = chematic.tanimoto_matrix(fps, fps)  # (N, N) list[list[float]]
 ```
 
+### `ecosystem_sklearn_pipeline.py` and `deepchem_featurizer.py`
+
+chematic features in a scikit-learn `Pipeline` and as a DeepChem `Featurizer`,
+with unreadable rows removed from features and targets together. See
+[with RDKit and Python tools](../docs/use-cases/python-ecosystem.md).
+
 ### `aizynthfinder_integration.py` — AiZynthFinder + chematic retrosynthesis pipeline
 
 End-to-end retrosynthetic planning tutorial showing how to use chematic as a backend

@@ -23,6 +23,9 @@ policy, then verify the exact package on your own data.
 What other projects have recorded about using or measuring chematic is listed in
 [use and evaluation by other projects](external-evaluations.md).
 
+To use chematic for one step of an RDKit, pandas, scikit-learn, DeepChem or
+KNIME workflow, see [using it with those tools](../use-cases/python-ecosystem.md).
+
 ## When another toolkit is the better default
 
 - Choose **RDKit** when maximum chemistry breadth, its Python ecosystem, or an

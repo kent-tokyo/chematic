@@ -72,6 +72,7 @@ nav:
     - Quick Start: getting_started/quickstart.md
   - Use Cases:
     - Python Notebook: use-cases/python-notebook.md
+    - RDKit and Python Tools: use-cases/python-ecosystem.md
     - Batch Analysis: use-cases/batch-analysis.md
     - Browser App: use-cases/browser-app.md
     - Rust Server: use-cases/rust-server.md

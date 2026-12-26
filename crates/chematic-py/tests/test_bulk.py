@@ -102,3 +102,31 @@ def test_bulk_rdkit_morgan_matches_per_molecule(n_threads):
 def test_bulk_rdkit_morgan_rejects_unsupported_options():
     with pytest.raises(ValueError):
         chematic.bulk.rdkit_morgan(SMILES_LIST, nbits=1000)
+
+
+def test_bulk_keep_invalid_keeps_rows_aligned():
+    import numpy as np
+
+    smiles = ["CCO", "not a smiles", "c1ccccc1"]
+    for function, width in ((chematic.bulk.ecfp4, 2048), (chematic.bulk.maccs, 166)):
+        dropped = function(smiles)
+        kept = function(smiles, keep_invalid=True)
+        assert dropped.shape == (2, width)
+        assert kept.shape == (3, width)
+        assert not kept[1].any()
+        assert np.array_equal(kept[[0, 2]], dropped)
+        assert function(["???"], keep_invalid=True).shape == (1, width)
+        assert function([], keep_invalid=True).shape == (0, width)
+
+    rows = chematic.bulk.descriptors(smiles, keep_invalid=True)
+    assert rows[1] is None
+    assert [r for r in rows if r is not None] == chematic.bulk.descriptors(smiles)
+
+
+def test_descriptors_df_keep_invalid():
+    pytest = __import__("pytest")
+    pytest.importorskip("pandas")
+    df = chematic.descriptors_df(["CCO", "???", "CCN"], keep_invalid=True)
+    assert len(df) == 3
+    assert df["mw"].isna().tolist() == [False, True, False]
+    assert len(chematic.descriptors_df(["CCO", "???", "CCN"])) == 2

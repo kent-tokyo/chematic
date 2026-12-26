@@ -166,6 +166,7 @@ Linux 和 Windows 的坐标与 RDKit 2026.09.3 相同（[记录](benchmarks/2026
 ## 指南
 
 - [选择指南](docs/reference/choosing-chematic.md)
+- [与 RDKit、pandas、scikit-learn、DeepChem、KNIME 搭配使用](docs/use-cases/python-ecosystem.md)（英文）
 - [入门与 Cookbook](https://kent-tokyo.github.io/chematic/)
 - [兼容性范围](docs/reference/compatibility-scope.md) 与 [RDKit 迁移](docs/reference/rdkit-migration.md)
 - [验证](docs/reference/validation.md) 与 [基准方法](docs/reference/benchmark.md)

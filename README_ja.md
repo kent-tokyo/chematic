@@ -171,6 +171,7 @@ LinuxとWindowsではRDKit 2026.09.3と同じ座標になりました（[記録]
 ## ガイド
 
 - [選定ガイド](docs/reference/choosing-chematic.md)
+- [RDKit・pandas・scikit-learn・DeepChem・KNIMEとの併用](docs/use-cases/python-ecosystem.md)（英語）
 - [導入とCookbook](https://kent-tokyo.github.io/chematic/)
 - [互換性範囲](docs/reference/compatibility-scope.md)・[RDKit移行](docs/reference/rdkit-migration.md)
 - [検証](docs/reference/validation.md)・[ベンチマーク方法](docs/reference/benchmark.md)
