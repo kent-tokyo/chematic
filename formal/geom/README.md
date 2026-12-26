@@ -96,7 +96,7 @@ Last local run, about 2.5 minutes without mutants:
 | `rmsd` (ChEMBL) | two conformers of each of 1,378 molecules (first 1,500 lines of `chembl_accuracy_corpus_4999.smi`) | 0 bugs |
 | `smooth` | 2 × 3,000 dyadic bounds matrices with integer-point witness metrics (L1, L∞), tolerances 0, 1/16, 1/4 | 0 bugs; Rust equals the Lean replay exactly |
 | `mmff` | 1,038 molecules with hydrogens, embedded and jittered by up to 0.25 Å, both dielectric models; 1,309,294 pair terms | 0 bugs |
-| `angle` | the first 100 lines of the same corpus: 46 molecules, 13,102 angle, stretch-bend, out-of-plane and torsion terms | 0 bugs |
+| `angle` | 841 molecules (same lines; nearly straight or degenerate ones skipped); 260,046 angle, stretch-bend, out-of-plane and torsion terms | 0 bugs |
 | `chiral` | 1,378 molecules, exact rotations (half of them composed with a mirror) and translations up to 50 Å; 1,439 robust R/S centres, 335 robust E/Z bonds | 0 bugs |
 
 Verdicts and tolerances are documented at the top of `lean/Main.lean`. In
