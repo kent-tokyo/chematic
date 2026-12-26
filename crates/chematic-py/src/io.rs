@@ -13,6 +13,7 @@ mod sdf_ahead;
 mod sdf_validate;
 mod smiles_table;
 mod tdt;
+mod traj_records;
 mod xyz_arrays;
 mod xyz_batch;
 use dataset::PySdfDataset;
@@ -952,6 +953,7 @@ fn register_classes(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<SdfBatchIter>()?;
     m.add_class::<XyzBatchIter>()?;
     m.add_class::<ExtxyzArrayIter>()?;
+    m.add_class::<traj_records::TrajRecords>()?;
     m.add_class::<SdMolSupplier>()?;
     m.add_class::<forward_sdf::ForwardSdMolSupplier>()?;
     m.add_class::<SdWriter>()?;

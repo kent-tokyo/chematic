@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- `chematic.ase_io` reads `.traj` and extxyz files faster.
 - Python `iter_sdf`, `iter_sdf_batched` and `SDMolSupplier` parse records ahead
   on several threads and still return them in file order. `RAYON_NUM_THREADS=1`
   keeps parsing on one thread.
