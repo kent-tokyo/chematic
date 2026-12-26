@@ -118,3 +118,29 @@ fn quadruple_bond_multiplicity_survives_split_conect_records() {
         ["CONECT    2    1    3    3    3", "CONECT    2    3"]
     );
 }
+
+#[test]
+fn coordinates_without_hydrogens_keep_five_membered_rings_unsaturated() {
+    for (expected, pdb, xyz) in [
+        (
+            "NC(=O)c1ccco1",
+            include_str!("../../tests/data/hub/furan_amide_noh.pdb"),
+            include_str!("../../tests/data/hub/furan_amide_noh.xyz"),
+        ),
+        (
+            "Nc2ccc(-c1ncc[nH]1)cc2",
+            include_str!("../../tests/data/hub/aniline_imidazole_noh.pdb"),
+            include_str!("../../tests/data/hub/aniline_imidazole_noh.xyz"),
+        ),
+        (
+            "O=C(NC1CC1)c2nccs2",
+            include_str!("../../tests/data/hub/cyclopropyl_thiazole_noh.pdb"),
+            include_str!("../../tests/data/hub/cyclopropyl_thiazole_noh.xyz"),
+        ),
+    ] {
+        for (from, text) in [("pdb", pdb), ("xyz", xyz)] {
+            let out = hub_convert(text, from, "smi", &HubOptions::default()).unwrap();
+            assert_eq!(out.split_whitespace().next(), Some(expected), "{from}");
+        }
+    }
+}
