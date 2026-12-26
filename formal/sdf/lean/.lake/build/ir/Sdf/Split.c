@@ -31,6 +31,24 @@ LEAN_EXPORT lean_object* lp_sdf___private_Sdf_Split_0__Sdf_step_match__1_splitte
 LEAN_EXPORT lean_object* lp_sdf___private_Sdf_Split_0__Sdf_step_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* lp_sdf___private_Sdf_Split_0__Sdf_glue_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* lp_sdf___private_Sdf_Split_0__Sdf_glue_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* lean_array_push(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* lp_sdf___private_Init_Data_List_Impl_0__List_takeWhileTR_go___at___00Sdf_body_spec__0___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* lean_array_to_list(lean_object*);
+LEAN_EXPORT lean_object* lp_sdf___private_Init_Data_List_Impl_0__List_takeWhileTR_go___at___00Sdf_body_spec__0___redArg___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* lean_mk_empty_array_with_capacity(lean_object*);
+static lean_once_cell_t lp_sdf_Sdf_body___redArg___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* lp_sdf_Sdf_body___redArg___closed__0;
+LEAN_EXPORT lean_object* lp_sdf_Sdf_body___redArg(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* lp_sdf_Sdf_body(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* lp_sdf___private_Init_Data_List_Impl_0__List_takeWhileTR_go___at___00Sdf_body_spec__0(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* lp_sdf___private_Init_Data_List_Impl_0__List_takeWhileTR_go___at___00Sdf_body_spec__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* l_List_reverse___redArg(lean_object*);
+LEAN_EXPORT lean_object* lp_sdf_List_filterTR_loop___at___00Sdf_reader_spec__1___redArg(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* lp_sdf_List_mapTR_loop___at___00Sdf_reader_spec__0___redArg(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* lp_sdf_Sdf_reader___redArg(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* lp_sdf_Sdf_reader(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* lp_sdf_List_mapTR_loop___at___00Sdf_reader_spec__0(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* lp_sdf_List_filterTR_loop___at___00Sdf_reader_spec__1(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* lp_sdf_Sdf_blocks___redArg(lean_object* x_1, lean_object* x_2) {
 _start:
 {
@@ -793,6 +811,261 @@ x_15 = lean_apply_3(x_6, x_12, x_13, x_14);
 return x_15;
 }
 }
+}
+}
+LEAN_EXPORT lean_object* lp_sdf___private_Init_Data_List_Impl_0__List_takeWhileTR_go___at___00Sdf_body_spec__0___redArg(lean_object* x_1, lean_object* x_2, lean_object* x_3, lean_object* x_4) {
+_start:
+{
+if (lean_obj_tag(x_3) == 0)
+{
+lean_dec_ref(x_4);
+lean_dec_ref(x_1);
+lean_inc(x_2);
+return x_2;
+}
+else
+{
+lean_object* x_5; lean_object* x_6; lean_object* x_7; uint8_t x_8; 
+x_5 = lean_ctor_get(x_3, 0);
+lean_inc(x_5);
+x_6 = lean_ctor_get(x_3, 1);
+lean_inc(x_6);
+lean_dec_ref(x_3);
+lean_inc_ref(x_1);
+lean_inc(x_5);
+x_7 = lean_apply_1(x_1, x_5);
+x_8 = lean_unbox(x_7);
+if (x_8 == 0)
+{
+lean_object* x_9; 
+x_9 = lean_array_push(x_4, x_5);
+x_3 = x_6;
+x_4 = x_9;
+goto _start;
+}
+else
+{
+lean_object* x_11; 
+lean_dec(x_6);
+lean_dec(x_5);
+lean_dec_ref(x_1);
+x_11 = lean_array_to_list(x_4);
+return x_11;
+}
+}
+}
+}
+LEAN_EXPORT lean_object* lp_sdf___private_Init_Data_List_Impl_0__List_takeWhileTR_go___at___00Sdf_body_spec__0___redArg___boxed(lean_object* x_1, lean_object* x_2, lean_object* x_3, lean_object* x_4) {
+_start:
+{
+lean_object* x_5; 
+x_5 = lp_sdf___private_Init_Data_List_Impl_0__List_takeWhileTR_go___at___00Sdf_body_spec__0___redArg(x_1, x_2, x_3, x_4);
+lean_dec(x_2);
+return x_5;
+}
+}
+static lean_object* _init_lp_sdf_Sdf_body___redArg___closed__0(void) {
+_start:
+{
+lean_object* x_1; lean_object* x_2; 
+x_1 = lean_unsigned_to_nat(0u);
+x_2 = lean_mk_empty_array_with_capacity(x_1);
+return x_2;
+}
+}
+LEAN_EXPORT lean_object* lp_sdf_Sdf_body___redArg(lean_object* x_1, lean_object* x_2) {
+_start:
+{
+lean_object* x_3; lean_object* x_4; 
+x_3 = lean_obj_once(&lp_sdf_Sdf_body___redArg___closed__0, &lp_sdf_Sdf_body___redArg___closed__0_once, _init_lp_sdf_Sdf_body___redArg___closed__0);
+lean_inc(x_2);
+x_4 = lp_sdf___private_Init_Data_List_Impl_0__List_takeWhileTR_go___at___00Sdf_body_spec__0___redArg(x_1, x_2, x_2, x_3);
+lean_dec(x_2);
+return x_4;
+}
+}
+LEAN_EXPORT lean_object* lp_sdf_Sdf_body(lean_object* x_1, lean_object* x_2, lean_object* x_3) {
+_start:
+{
+lean_object* x_4; 
+x_4 = lp_sdf_Sdf_body___redArg(x_2, x_3);
+return x_4;
+}
+}
+LEAN_EXPORT lean_object* lp_sdf___private_Init_Data_List_Impl_0__List_takeWhileTR_go___at___00Sdf_body_spec__0(lean_object* x_1, lean_object* x_2, lean_object* x_3, lean_object* x_4, lean_object* x_5) {
+_start:
+{
+lean_object* x_6; 
+x_6 = lp_sdf___private_Init_Data_List_Impl_0__List_takeWhileTR_go___at___00Sdf_body_spec__0___redArg(x_2, x_3, x_4, x_5);
+return x_6;
+}
+}
+LEAN_EXPORT lean_object* lp_sdf___private_Init_Data_List_Impl_0__List_takeWhileTR_go___at___00Sdf_body_spec__0___boxed(lean_object* x_1, lean_object* x_2, lean_object* x_3, lean_object* x_4, lean_object* x_5) {
+_start:
+{
+lean_object* x_6; 
+x_6 = lp_sdf___private_Init_Data_List_Impl_0__List_takeWhileTR_go___at___00Sdf_body_spec__0(x_1, x_2, x_3, x_4, x_5);
+lean_dec(x_3);
+return x_6;
+}
+}
+LEAN_EXPORT lean_object* lp_sdf_List_filterTR_loop___at___00Sdf_reader_spec__1___redArg(lean_object* x_1, lean_object* x_2, lean_object* x_3) {
+_start:
+{
+if (lean_obj_tag(x_2) == 0)
+{
+lean_object* x_4; 
+lean_dec_ref(x_1);
+x_4 = l_List_reverse___redArg(x_3);
+return x_4;
+}
+else
+{
+uint8_t x_5; 
+x_5 = !lean_is_exclusive(x_2);
+if (x_5 == 0)
+{
+lean_object* x_6; lean_object* x_7; uint8_t x_8; 
+x_6 = lean_ctor_get(x_2, 0);
+x_7 = lean_ctor_get(x_2, 1);
+lean_inc_ref(x_1);
+lean_inc(x_6);
+x_8 = l_List_all___redArg(x_6, x_1);
+if (x_8 == 0)
+{
+lean_ctor_set(x_2, 1, x_3);
+{
+lean_object* _tmp_1 = x_7;
+lean_object* _tmp_2 = x_2;
+x_2 = _tmp_1;
+x_3 = _tmp_2;
+}
+goto _start;
+}
+else
+{
+lean_free_object(x_2);
+lean_dec(x_6);
+x_2 = x_7;
+goto _start;
+}
+}
+else
+{
+lean_object* x_11; lean_object* x_12; uint8_t x_13; 
+x_11 = lean_ctor_get(x_2, 0);
+x_12 = lean_ctor_get(x_2, 1);
+lean_inc(x_12);
+lean_inc(x_11);
+lean_dec(x_2);
+lean_inc_ref(x_1);
+lean_inc(x_11);
+x_13 = l_List_all___redArg(x_11, x_1);
+if (x_13 == 0)
+{
+lean_object* x_14; 
+x_14 = lean_alloc_ctor(1, 2, 0);
+lean_ctor_set(x_14, 0, x_11);
+lean_ctor_set(x_14, 1, x_3);
+x_2 = x_12;
+x_3 = x_14;
+goto _start;
+}
+else
+{
+lean_dec(x_11);
+x_2 = x_12;
+goto _start;
+}
+}
+}
+}
+}
+LEAN_EXPORT lean_object* lp_sdf_List_mapTR_loop___at___00Sdf_reader_spec__0___redArg(lean_object* x_1, lean_object* x_2, lean_object* x_3) {
+_start:
+{
+if (lean_obj_tag(x_2) == 0)
+{
+lean_object* x_4; 
+lean_dec_ref(x_1);
+x_4 = l_List_reverse___redArg(x_3);
+return x_4;
+}
+else
+{
+uint8_t x_5; 
+x_5 = !lean_is_exclusive(x_2);
+if (x_5 == 0)
+{
+lean_object* x_6; lean_object* x_7; lean_object* x_8; 
+x_6 = lean_ctor_get(x_2, 0);
+x_7 = lean_ctor_get(x_2, 1);
+lean_inc_ref(x_1);
+x_8 = lp_sdf_Sdf_body___redArg(x_1, x_6);
+lean_ctor_set(x_2, 1, x_3);
+lean_ctor_set(x_2, 0, x_8);
+{
+lean_object* _tmp_1 = x_7;
+lean_object* _tmp_2 = x_2;
+x_2 = _tmp_1;
+x_3 = _tmp_2;
+}
+goto _start;
+}
+else
+{
+lean_object* x_10; lean_object* x_11; lean_object* x_12; lean_object* x_13; 
+x_10 = lean_ctor_get(x_2, 0);
+x_11 = lean_ctor_get(x_2, 1);
+lean_inc(x_11);
+lean_inc(x_10);
+lean_dec(x_2);
+lean_inc_ref(x_1);
+x_12 = lp_sdf_Sdf_body___redArg(x_1, x_10);
+x_13 = lean_alloc_ctor(1, 2, 0);
+lean_ctor_set(x_13, 0, x_12);
+lean_ctor_set(x_13, 1, x_3);
+x_2 = x_11;
+x_3 = x_13;
+goto _start;
+}
+}
+}
+}
+LEAN_EXPORT lean_object* lp_sdf_Sdf_reader___redArg(lean_object* x_1, lean_object* x_2, lean_object* x_3) {
+_start:
+{
+lean_object* x_4; lean_object* x_5; lean_object* x_6; lean_object* x_7; 
+lean_inc_ref(x_1);
+x_4 = lp_sdf_Sdf_blocks___redArg(x_1, x_3);
+x_5 = lean_box(0);
+x_6 = lp_sdf_List_mapTR_loop___at___00Sdf_reader_spec__0___redArg(x_1, x_4, x_5);
+x_7 = lp_sdf_List_filterTR_loop___at___00Sdf_reader_spec__1___redArg(x_2, x_6, x_5);
+return x_7;
+}
+}
+LEAN_EXPORT lean_object* lp_sdf_Sdf_reader(lean_object* x_1, lean_object* x_2, lean_object* x_3, lean_object* x_4) {
+_start:
+{
+lean_object* x_5; 
+x_5 = lp_sdf_Sdf_reader___redArg(x_2, x_3, x_4);
+return x_5;
+}
+}
+LEAN_EXPORT lean_object* lp_sdf_List_mapTR_loop___at___00Sdf_reader_spec__0(lean_object* x_1, lean_object* x_2, lean_object* x_3, lean_object* x_4) {
+_start:
+{
+lean_object* x_5; 
+x_5 = lp_sdf_List_mapTR_loop___at___00Sdf_reader_spec__0___redArg(x_2, x_3, x_4);
+return x_5;
+}
+}
+LEAN_EXPORT lean_object* lp_sdf_List_filterTR_loop___at___00Sdf_reader_spec__1(lean_object* x_1, lean_object* x_2, lean_object* x_3, lean_object* x_4) {
+_start:
+{
+lean_object* x_5; 
+x_5 = lp_sdf_List_filterTR_loop___at___00Sdf_reader_spec__1___redArg(x_2, x_3, x_4);
+return x_5;
 }
 }
 lean_object* initialize_Init(uint8_t builtin);

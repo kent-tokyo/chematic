@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Differential test: record bounds, checkpoints and resumed runs of the Rust
-# `SdfValidator` vs. the Lean model the proofs are about.
+# `SdfValidator` and the SDF molecule readers vs. the Lean model the proofs are about.
 # SDF_MUTANT=0 skips the final mutation check (it rebuilds chematic-mol).
 # Needs `lake` (Lean 4, version in lean/lean-toolchain) and cargo on PATH.
 set -euo pipefail
@@ -19,7 +19,7 @@ for seed in 1 2 3; do
   "$harness" "$seed" 50000 | "$check" || status=1
 done
 if [ "${SDF_MUTANT:-1}" != 0 ]; then
-  echo "== mutation check (five wrong splitting / checkpoint steps)"
+  echo "== mutation check (seven wrong splitting / checkpoint steps)"
   "$here/mutate.sh" || status=1
 fi
 exit "$status"

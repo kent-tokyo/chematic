@@ -14,7 +14,7 @@
      [["sdf/Sdf:extraDep", [["@sdf:extraDep", "00000000000006bb"]]],
       ["imports",
        [["Sdf.Split transitive imports (legacy)", "00000000000006bb"],
-        ["Sdf.Split:importAllArts", "a0dcee8b929317e7"]]]]],
+        ["Sdf.Split:importAllArts", "6db59a3d76753e03"]]]]],
     ["libs",
      [["import dynlibs", "00000000000006bb"],
       ["package external libraries", "00000000000006bb"],
@@ -28,4 +28,4 @@
   ["Module.name: Sdf", "49e92bd0b0500b25"],
   ["Package.id?: (some sdf)", "5e80881b2cb29b88"],
   ["Module.leanArgs: #[]", "00000000000006bb"]],
- "depHash": "1b476af4658602d7"}
+ "depHash": "17c089a101cd95dc"}

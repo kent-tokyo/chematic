@@ -276,6 +276,8 @@ pub struct SdfRecord {
 /// callers can access per-molecule properties (e.g. activity values, MW, etc.).
 pub struct SdfRecordReader<'a> {
     remaining: &'a str,
+    /// Text of the record read last.
+    pub(crate) block: &'a str,
     input_bytes: usize,
     records_read: usize,
     limits: SdfParseLimits,
@@ -292,6 +294,7 @@ impl<'a> SdfRecordReader<'a> {
     pub fn with_limits(input: &'a str, limits: SdfParseLimits) -> Self {
         Self {
             remaining: input,
+            block: "",
             input_bytes: input.len(),
             records_read: 0,
             limits,
@@ -331,6 +334,7 @@ impl<'a> Iterator for SdfRecordReader<'a> {
 
             let block = &self.remaining[..end_byte];
             self.remaining = after_delim;
+            self.block = block;
 
             if block.trim().is_empty() {
                 continue;

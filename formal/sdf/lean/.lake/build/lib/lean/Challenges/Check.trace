@@ -1,8 +1,8 @@
 {"synthetic": false,
  "schemaVersion": "2025-09-10",
  "outputs":
- {"o": ["0c3f37f27e53e661.olean"],
-  "i": "ee96367c5bae3177.ilean",
+ {"o": ["f8da1f139fcc7038.olean"],
+  "i": "34290ed1c88fea05.ilean",
   "c": "763b3547377e8e2a.c"},
  "log":
  [{"message":
@@ -14,8 +14,8 @@
      [["sdf/Challenges:extraDep", [["@sdf:extraDep", "00000000000006bb"]]],
       ["imports",
        [["Challenges.Statements transitive imports (legacy)",
-         "5b76c79b4d2280fe"],
-        ["Challenges.Statements:importAllArts", "67ddd272ead8c302"]]]]],
+         "0c689d87db62c041"],
+        ["Challenges.Statements:importAllArts", "4114d5b2798273d6"]]]]],
     ["libs",
      [["import dynlibs", "00000000000006bb"],
       ["package external libraries", "00000000000006bb"],
@@ -24,10 +24,10 @@
   ["Lean 4.29.1, commit f72c35b3f637c8c6571d353742168ab66cc22c00",
    "fa77a35a41db35c0"],
   ["/home/user/chematic/formal/sdf/lean/Challenges/Check.lean",
-   "0b22a3b571927b61"],
+   "76e9ef17a8a67bf5"],
   ["options", "00000000000006bb"],
   ["isModule: false", "feefd2a0d3a1847e"],
   ["Module.name: Challenges.Check", "9b3c87c6f370c507"],
   ["Package.id?: (some sdf)", "5e80881b2cb29b88"],
   ["Module.leanArgs: #[]", "00000000000006bb"]],
- "depHash": "2ac798536e88f828"}
+ "depHash": "a686ca04727351a1"}

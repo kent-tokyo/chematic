@@ -167,9 +167,11 @@ fn smiles(text: &str) -> Result<Vec<HubStructure>, String> {
 
 fn sdf(text: &str) -> Result<Vec<HubStructure>, String> {
     let mut out = Vec::new();
-    let mut blocks = text.split("\n$$$$");
-    for (k, record) in crate::SdfRecordReader::new(text).enumerate() {
-        let r = record.map_err(|e| format!("record {}: {e}", k + 1))?;
+    let mut records = crate::SdfRecordReader::new(text);
+    let mut k = 0;
+    while let Some(record) = records.next() {
+        k += 1;
+        let r = record.map_err(|e| format!("record {k}: {e}"))?;
         let three_d = r.coordinate_dimension == crate::CoordinateDimension::ThreeD;
         let positions: Vec<[f64; 3]> = match &r.conformer {
             Some(c) => c.points.iter().map(|p| [p.x, p.y, p.z]).collect(),
@@ -179,7 +181,7 @@ fn sdf(text: &str) -> Result<Vec<HubStructure>, String> {
         s.two_dimensional = !three_d && r.conformer.is_none();
         let mut props: Vec<(String, String)> = r.properties.into_iter().collect();
         props.sort();
-        if let Some(conditions) = blocks.next().and_then(super::cx_records::query_conditions) {
+        if let Some(conditions) = super::cx_records::query_conditions(records.block) {
             props.push((super::cx_records::QUERY_PROPERTY.into(), conditions));
         }
         s.properties = props;

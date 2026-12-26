@@ -1,9 +1,9 @@
 {"synthetic": false,
  "schemaVersion": "2025-09-10",
  "outputs":
- {"o": ["bd10ad68429e1c89.olean"],
-  "i": "8e3bfbda04cbe6cd.ilean",
-  "c": "a9268075a65df47b.c"},
+ {"o": ["12c1fc8f2cc34541.olean"],
+  "i": "97f6d41b96e5045b.ilean",
+  "c": "49ddcac0e72daca5.c"},
  "log":
  [{"message":
    ".> LEAN_PATH=/home/user/chematic/formal/sdf/lean/.lake/build/lib/lean /tmp/leanpk/lean-4.29.1-linux/bin/lean /home/user/chematic/formal/sdf/lean/Main.lean -o /home/user/chematic/formal/sdf/lean/.lake/build/lib/lean/Main.olean -i /home/user/chematic/formal/sdf/lean/.lake/build/lib/lean/Main.ilean -c /home/user/chematic/formal/sdf/lean/.lake/build/ir/Main.c --setup /home/user/chematic/formal/sdf/lean/.lake/build/ir/Main.setup.json --json",
@@ -13,7 +13,7 @@
    [["deps",
      [["sdf/«sdf-check»:extraDep", [["@sdf:extraDep", "00000000000006bb"]]],
       ["imports",
-       [["Sdf transitive imports (legacy)", "5b76c79b4d2280fe"],
+       [["Sdf transitive imports (legacy)", "0c689d87db62c041"],
         ["Sdf:importAllArts", "5fd3f9f6a7287f9d"]]]]],
     ["libs",
      [["import dynlibs", "00000000000006bb"],
@@ -22,10 +22,10 @@
       ["module plugins", "00000000000006bb"]]]]],
   ["Lean 4.29.1, commit f72c35b3f637c8c6571d353742168ab66cc22c00",
    "fa77a35a41db35c0"],
-  ["/home/user/chematic/formal/sdf/lean/Main.lean", "57ba823b62e692f0"],
+  ["/home/user/chematic/formal/sdf/lean/Main.lean", "f6f1a2622e81b25a"],
   ["options", "00000000000006bb"],
   ["isModule: false", "feefd2a0d3a1847e"],
   ["Module.name: Main", "f2a1fd945cf30c62"],
   ["Package.id?: (some sdf)", "5e80881b2cb29b88"],
   ["Module.leanArgs: #[]", "00000000000006bb"]],
- "depHash": "261fce2d2b694824"}
+ "depHash": "a5bf3819805d8827"}

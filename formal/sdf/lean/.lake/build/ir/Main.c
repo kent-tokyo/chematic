@@ -52,10 +52,19 @@ lean_object* lean_string_append(lean_object*, lean_object*);
 lean_object* l_List_lengthTR___redArg(lean_object*);
 LEAN_EXPORT lean_object* lp_sdf_report(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* lp_sdf_report___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
-static const lean_string_object lp_sdf_List_mapTR_loop___at___00verdict_spec__4___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 2, .m_capacity = 2, .m_length = 1, .m_data = ","};
-static const lean_object* lp_sdf_List_mapTR_loop___at___00verdict_spec__4___closed__0 = (const lean_object*)&lp_sdf_List_mapTR_loop___at___00verdict_spec__4___closed__0_value;
-lean_object* l_List_drop___redArg(lean_object*, lean_object*);
+lean_object* lp_sdf_Sdf_body___redArg(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* lp_sdf_modelReader(lean_object*, lean_object*);
+uint8_t l_List_all___redArg(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* lp_sdf_List_mapTR_loop___at___00readerReport_spec__0(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* lp_sdf_List_mapTR_loop___at___00readerReport_spec__1(lean_object*, lean_object*);
+static const lean_string_object lp_sdf_readerReport___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 2, .m_capacity = 2, .m_length = 1, .m_data = ","};
+static const lean_object* lp_sdf_readerReport___closed__0 = (const lean_object*)&lp_sdf_readerReport___closed__0_value;
+static const lean_string_object lp_sdf_readerReport___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 2, .m_capacity = 2, .m_length = 1, .m_data = "/"};
+static const lean_object* lp_sdf_readerReport___closed__1 = (const lean_object*)&lp_sdf_readerReport___closed__1_value;
+lean_object* lp_sdf_Sdf_blocks___redArg(lean_object*, lean_object*);
 lean_object* l_String_intercalate(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* lp_sdf_readerReport(lean_object*);
+lean_object* l_List_drop___redArg(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* lp_sdf_List_mapTR_loop___at___00verdict_spec__4(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* lp_sdf_List_mapTR_loop___at___00verdict_spec__4___boxed(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* lp_sdf_List_mapTR_loop___at___00verdict_spec__0(lean_object*, lean_object*);
@@ -84,18 +93,20 @@ LEAN_EXPORT lean_object* lp_sdf_List_toString___at___00verdict_spec__2(lean_obje
 LEAN_EXPORT lean_object* lp_sdf_List_toString___at___00verdict_spec__2___boxed(lean_object*);
 static const lean_string_object lp_sdf_verdict___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 2, .m_capacity = 2, .m_length = 1, .m_data = "|"};
 static const lean_object* lp_sdf_verdict___closed__0 = (const lean_object*)&lp_sdf_verdict___closed__0_value;
-static const lean_string_object lp_sdf_verdict___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 27, .m_capacity = 27, .m_length = 26, .m_data = "records-mismatch expected "};
+static const lean_string_object lp_sdf_verdict___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 26, .m_capacity = 26, .m_length = 25, .m_data = "reader-mismatch expected "};
 static const lean_object* lp_sdf_verdict___closed__1 = (const lean_object*)&lp_sdf_verdict___closed__1_value;
-static const lean_string_object lp_sdf_verdict___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 26, .m_capacity = 26, .m_length = 25, .m_data = "resume-mismatch expected "};
+static const lean_string_object lp_sdf_verdict___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 27, .m_capacity = 27, .m_length = 26, .m_data = "records-mismatch expected "};
 static const lean_object* lp_sdf_verdict___closed__2 = (const lean_object*)&lp_sdf_verdict___closed__2_value;
-static const lean_string_object lp_sdf_verdict___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 3, .m_capacity = 3, .m_length = 2, .m_data = "ok"};
+static const lean_string_object lp_sdf_verdict___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 26, .m_capacity = 26, .m_length = 25, .m_data = "resume-mismatch expected "};
 static const lean_object* lp_sdf_verdict___closed__3 = (const lean_object*)&lp_sdf_verdict___closed__3_value;
-static const lean_string_object lp_sdf_verdict___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 30, .m_capacity = 30, .m_length = 29, .m_data = "checkpoint-mismatch expected "};
+static const lean_string_object lp_sdf_verdict___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 3, .m_capacity = 3, .m_length = 2, .m_data = "ok"};
 static const lean_object* lp_sdf_verdict___closed__4 = (const lean_object*)&lp_sdf_verdict___closed__4_value;
-static const lean_string_object lp_sdf_verdict___closed__5_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 2, .m_capacity = 2, .m_length = 1, .m_data = ";"};
+static const lean_string_object lp_sdf_verdict___closed__5_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 30, .m_capacity = 30, .m_length = 29, .m_data = "checkpoint-mismatch expected "};
 static const lean_object* lp_sdf_verdict___closed__5 = (const lean_object*)&lp_sdf_verdict___closed__5_value;
-static const lean_string_object lp_sdf_verdict___closed__6_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 9, .m_capacity = 9, .m_length = 8, .m_data = "bad-line"};
+static const lean_string_object lp_sdf_verdict___closed__6_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 2, .m_capacity = 2, .m_length = 1, .m_data = ";"};
 static const lean_object* lp_sdf_verdict___closed__6 = (const lean_object*)&lp_sdf_verdict___closed__6_value;
+static const lean_string_object lp_sdf_verdict___closed__7_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 9, .m_capacity = 9, .m_length = 8, .m_data = "bad-line"};
+static const lean_object* lp_sdf_verdict___closed__7 = (const lean_object*)&lp_sdf_verdict___closed__7_value;
 uint8_t l_List_beq___at___00Lean_Syntax_instBEqPreresolved_beq_spec__0(lean_object*, lean_object*);
 lean_object* l_List_range(lean_object*);
 LEAN_EXPORT lean_object* lp_sdf_verdict(lean_object*);
@@ -515,6 +526,251 @@ lean_dec(x_3);
 return x_5;
 }
 }
+LEAN_EXPORT lean_object* lp_sdf_modelReader(lean_object* x_1, lean_object* x_2) {
+_start:
+{
+if (lean_obj_tag(x_2) == 0)
+{
+lean_object* x_3; 
+lean_dec(x_1);
+x_3 = lean_box(0);
+return x_3;
+}
+else
+{
+uint8_t x_4; 
+x_4 = !lean_is_exclusive(x_2);
+if (x_4 == 0)
+{
+lean_object* x_5; lean_object* x_6; lean_object* x_7; lean_object* x_8; lean_object* x_9; lean_object* x_10; lean_object* x_11; lean_object* x_12; uint8_t x_13; 
+x_5 = lean_ctor_get(x_2, 0);
+x_6 = lean_ctor_get(x_2, 1);
+x_7 = ((lean_object*)(lp_sdf_model___closed__0));
+x_8 = ((lean_object*)(lp_sdf_model___closed__1));
+lean_inc(x_5);
+x_9 = lp_sdf_Sdf_body___redArg(x_7, x_5);
+x_10 = lp_sdf_size(x_5);
+x_11 = lean_nat_add(x_1, x_10);
+lean_dec(x_10);
+x_12 = lp_sdf_modelReader(x_11, x_6);
+lean_inc(x_9);
+x_13 = l_List_all___redArg(x_9, x_8);
+if (x_13 == 0)
+{
+lean_object* x_14; lean_object* x_15; 
+x_14 = lp_sdf_size(x_9);
+x_15 = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(x_15, 0, x_1);
+lean_ctor_set(x_15, 1, x_14);
+lean_ctor_set(x_2, 1, x_12);
+lean_ctor_set(x_2, 0, x_15);
+return x_2;
+}
+else
+{
+lean_dec(x_9);
+lean_free_object(x_2);
+lean_dec(x_1);
+return x_12;
+}
+}
+else
+{
+lean_object* x_16; lean_object* x_17; lean_object* x_18; lean_object* x_19; lean_object* x_20; lean_object* x_21; lean_object* x_22; lean_object* x_23; uint8_t x_24; 
+x_16 = lean_ctor_get(x_2, 0);
+x_17 = lean_ctor_get(x_2, 1);
+lean_inc(x_17);
+lean_inc(x_16);
+lean_dec(x_2);
+x_18 = ((lean_object*)(lp_sdf_model___closed__0));
+x_19 = ((lean_object*)(lp_sdf_model___closed__1));
+lean_inc(x_16);
+x_20 = lp_sdf_Sdf_body___redArg(x_18, x_16);
+x_21 = lp_sdf_size(x_16);
+x_22 = lean_nat_add(x_1, x_21);
+lean_dec(x_21);
+x_23 = lp_sdf_modelReader(x_22, x_17);
+lean_inc(x_20);
+x_24 = l_List_all___redArg(x_20, x_19);
+if (x_24 == 0)
+{
+lean_object* x_25; lean_object* x_26; lean_object* x_27; 
+x_25 = lp_sdf_size(x_20);
+x_26 = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(x_26, 0, x_1);
+lean_ctor_set(x_26, 1, x_25);
+x_27 = lean_alloc_ctor(1, 2, 0);
+lean_ctor_set(x_27, 0, x_26);
+lean_ctor_set(x_27, 1, x_23);
+return x_27;
+}
+else
+{
+lean_dec(x_20);
+lean_dec(x_1);
+return x_23;
+}
+}
+}
+}
+}
+LEAN_EXPORT lean_object* lp_sdf_List_mapTR_loop___at___00readerReport_spec__0(lean_object* x_1, lean_object* x_2) {
+_start:
+{
+if (lean_obj_tag(x_1) == 0)
+{
+lean_object* x_3; 
+x_3 = l_List_reverse___redArg(x_2);
+return x_3;
+}
+else
+{
+uint8_t x_4; 
+x_4 = !lean_is_exclusive(x_1);
+if (x_4 == 0)
+{
+lean_object* x_5; lean_object* x_6; lean_object* x_7; lean_object* x_8; 
+x_5 = lean_ctor_get(x_1, 0);
+x_6 = lean_ctor_get(x_1, 1);
+x_7 = lean_ctor_get(x_5, 1);
+lean_inc(x_7);
+lean_dec(x_5);
+x_8 = l_Nat_reprFast(x_7);
+lean_ctor_set(x_1, 1, x_2);
+lean_ctor_set(x_1, 0, x_8);
+{
+lean_object* _tmp_0 = x_6;
+lean_object* _tmp_1 = x_1;
+x_1 = _tmp_0;
+x_2 = _tmp_1;
+}
+goto _start;
+}
+else
+{
+lean_object* x_10; lean_object* x_11; lean_object* x_12; lean_object* x_13; lean_object* x_14; 
+x_10 = lean_ctor_get(x_1, 0);
+x_11 = lean_ctor_get(x_1, 1);
+lean_inc(x_11);
+lean_inc(x_10);
+lean_dec(x_1);
+x_12 = lean_ctor_get(x_10, 1);
+lean_inc(x_12);
+lean_dec(x_10);
+x_13 = l_Nat_reprFast(x_12);
+x_14 = lean_alloc_ctor(1, 2, 0);
+lean_ctor_set(x_14, 0, x_13);
+lean_ctor_set(x_14, 1, x_2);
+x_1 = x_11;
+x_2 = x_14;
+goto _start;
+}
+}
+}
+}
+LEAN_EXPORT lean_object* lp_sdf_List_mapTR_loop___at___00readerReport_spec__1(lean_object* x_1, lean_object* x_2) {
+_start:
+{
+if (lean_obj_tag(x_1) == 0)
+{
+lean_object* x_3; 
+x_3 = l_List_reverse___redArg(x_2);
+return x_3;
+}
+else
+{
+uint8_t x_4; 
+x_4 = !lean_is_exclusive(x_1);
+if (x_4 == 0)
+{
+lean_object* x_5; lean_object* x_6; lean_object* x_7; lean_object* x_8; lean_object* x_9; lean_object* x_10; lean_object* x_11; lean_object* x_12; lean_object* x_13; 
+x_5 = lean_ctor_get(x_1, 0);
+x_6 = lean_ctor_get(x_1, 1);
+x_7 = lean_ctor_get(x_5, 0);
+lean_inc(x_7);
+x_8 = lean_ctor_get(x_5, 1);
+lean_inc(x_8);
+lean_dec(x_5);
+x_9 = l_Nat_reprFast(x_7);
+x_10 = ((lean_object*)(lp_sdf_report___closed__0));
+x_11 = lean_string_append(x_9, x_10);
+x_12 = l_Nat_reprFast(x_8);
+x_13 = lean_string_append(x_11, x_12);
+lean_dec_ref(x_12);
+lean_ctor_set(x_1, 1, x_2);
+lean_ctor_set(x_1, 0, x_13);
+{
+lean_object* _tmp_0 = x_6;
+lean_object* _tmp_1 = x_1;
+x_1 = _tmp_0;
+x_2 = _tmp_1;
+}
+goto _start;
+}
+else
+{
+lean_object* x_15; lean_object* x_16; lean_object* x_17; lean_object* x_18; lean_object* x_19; lean_object* x_20; lean_object* x_21; lean_object* x_22; lean_object* x_23; lean_object* x_24; 
+x_15 = lean_ctor_get(x_1, 0);
+x_16 = lean_ctor_get(x_1, 1);
+lean_inc(x_16);
+lean_inc(x_15);
+lean_dec(x_1);
+x_17 = lean_ctor_get(x_15, 0);
+lean_inc(x_17);
+x_18 = lean_ctor_get(x_15, 1);
+lean_inc(x_18);
+lean_dec(x_15);
+x_19 = l_Nat_reprFast(x_17);
+x_20 = ((lean_object*)(lp_sdf_report___closed__0));
+x_21 = lean_string_append(x_19, x_20);
+x_22 = l_Nat_reprFast(x_18);
+x_23 = lean_string_append(x_21, x_22);
+lean_dec_ref(x_22);
+x_24 = lean_alloc_ctor(1, 2, 0);
+lean_ctor_set(x_24, 0, x_23);
+lean_ctor_set(x_24, 1, x_2);
+x_1 = x_16;
+x_2 = x_24;
+goto _start;
+}
+}
+}
+}
+LEAN_EXPORT lean_object* lp_sdf_readerReport(lean_object* x_1) {
+_start:
+{
+lean_object* x_2; lean_object* x_3; lean_object* x_4; lean_object* x_5; lean_object* x_6; lean_object* x_7; lean_object* x_8; lean_object* x_9; lean_object* x_10; lean_object* x_11; lean_object* x_12; lean_object* x_13; lean_object* x_14; lean_object* x_15; lean_object* x_16; lean_object* x_17; lean_object* x_18; lean_object* x_19; lean_object* x_20; lean_object* x_21; lean_object* x_22; 
+x_2 = ((lean_object*)(lp_sdf_model___closed__0));
+x_3 = lean_unsigned_to_nat(0u);
+x_4 = lp_sdf_Sdf_blocks___redArg(x_2, x_1);
+x_5 = lp_sdf_modelReader(x_3, x_4);
+x_6 = ((lean_object*)(lp_sdf_readerReport___closed__0));
+x_7 = lean_box(0);
+lean_inc(x_5);
+x_8 = lp_sdf_List_mapTR_loop___at___00readerReport_spec__0(x_5, x_7);
+x_9 = l_String_intercalate(x_6, x_8);
+lean_inc(x_5);
+x_10 = lp_sdf_List_mapTR_loop___at___00readerReport_spec__1(x_5, x_7);
+x_11 = l_String_intercalate(x_6, x_10);
+x_12 = ((lean_object*)(lp_sdf_readerReport___closed__1));
+lean_inc_ref(x_9);
+x_13 = lean_string_append(x_9, x_12);
+x_14 = lean_string_append(x_13, x_9);
+lean_dec_ref(x_9);
+x_15 = lean_string_append(x_14, x_12);
+x_16 = lean_string_append(x_15, x_11);
+lean_dec_ref(x_11);
+x_17 = lean_string_append(x_16, x_12);
+x_18 = l_List_lengthTR___redArg(x_5);
+lean_dec(x_5);
+x_19 = l_Nat_reprFast(x_18);
+x_20 = lean_string_append(x_17, x_19);
+x_21 = lean_string_append(x_20, x_12);
+x_22 = lean_string_append(x_21, x_19);
+lean_dec_ref(x_19);
+return x_22;
+}
+}
 LEAN_EXPORT lean_object* lp_sdf_List_mapTR_loop___at___00verdict_spec__4(lean_object* x_1, lean_object* x_2, lean_object* x_3) {
 _start:
 {
@@ -533,7 +789,7 @@ if (x_5 == 0)
 lean_object* x_6; lean_object* x_7; lean_object* x_8; lean_object* x_9; lean_object* x_10; 
 x_6 = lean_ctor_get(x_2, 0);
 x_7 = lean_ctor_get(x_2, 1);
-x_8 = ((lean_object*)(lp_sdf_List_mapTR_loop___at___00verdict_spec__4___closed__0));
+x_8 = ((lean_object*)(lp_sdf_readerReport___closed__0));
 x_9 = l_List_drop___redArg(x_6, x_1);
 x_10 = l_String_intercalate(x_8, x_9);
 lean_ctor_set(x_2, 1, x_3);
@@ -554,7 +810,7 @@ x_13 = lean_ctor_get(x_2, 1);
 lean_inc(x_13);
 lean_inc(x_12);
 lean_dec(x_2);
-x_14 = ((lean_object*)(lp_sdf_List_mapTR_loop___at___00verdict_spec__4___closed__0));
+x_14 = ((lean_object*)(lp_sdf_readerReport___closed__0));
 x_15 = l_List_drop___redArg(x_12, x_1);
 x_16 = l_String_intercalate(x_14, x_15);
 x_17 = lean_alloc_ctor(1, 2, 0);
@@ -904,167 +1160,211 @@ if (lean_obj_tag(x_8) == 1)
 lean_object* x_9; 
 x_9 = lean_ctor_get(x_8, 1);
 lean_inc(x_9);
-if (lean_obj_tag(x_9) == 0)
+if (lean_obj_tag(x_9) == 1)
 {
-lean_object* x_10; lean_object* x_11; lean_object* x_12; lean_object* x_13; lean_object* x_14; lean_object* x_15; lean_object* x_16; lean_object* x_17; lean_object* x_18; lean_object* x_19; lean_object* x_20; uint8_t x_21; 
-x_10 = lean_ctor_get(x_5, 0);
+lean_object* x_10; 
+x_10 = lean_ctor_get(x_9, 1);
 lean_inc(x_10);
-lean_dec_ref(x_5);
-x_11 = lean_ctor_get(x_6, 0);
-lean_inc(x_11);
-lean_dec_ref(x_6);
-x_12 = lean_ctor_get(x_7, 0);
-lean_inc(x_12);
-lean_dec_ref(x_7);
-x_13 = lean_ctor_get(x_8, 0);
-lean_inc(x_13);
-lean_dec_ref(x_8);
-x_14 = ((lean_object*)(lp_sdf_List_mapTR_loop___at___00verdict_spec__4___closed__0));
-x_15 = lp_sdf_split(x_10, x_14);
-x_16 = lp_sdf_List_mapTR_loop___at___00verdict_spec__0(x_15, x_4);
-x_17 = lp_sdf_model(x_16);
-x_18 = l_List_lengthTR___redArg(x_17);
-lean_inc(x_17);
-x_19 = lp_sdf_report(x_3, x_3, x_3, x_17);
-x_20 = lp_sdf_split(x_11, x_14);
-x_21 = l_List_beq___at___00Lean_Syntax_instBEqPreresolved_beq_spec__0(x_20, x_19);
-lean_dec(x_20);
-if (x_21 == 0)
+if (lean_obj_tag(x_10) == 0)
 {
-lean_object* x_22; lean_object* x_23; lean_object* x_24; 
-lean_dec(x_18);
-lean_dec(x_17);
+lean_object* x_11; lean_object* x_12; lean_object* x_13; lean_object* x_14; lean_object* x_15; lean_object* x_16; lean_object* x_17; lean_object* x_18; lean_object* x_19; lean_object* x_20; lean_object* x_21; lean_object* x_22; uint8_t x_23; 
+x_11 = lean_ctor_get(x_5, 0);
+lean_inc(x_11);
+lean_dec_ref(x_5);
+x_12 = lean_ctor_get(x_6, 0);
+lean_inc(x_12);
+lean_dec_ref(x_6);
+x_13 = lean_ctor_get(x_7, 0);
+lean_inc(x_13);
+lean_dec_ref(x_7);
+x_14 = lean_ctor_get(x_8, 0);
+lean_inc(x_14);
+lean_dec_ref(x_8);
+x_15 = lean_ctor_get(x_9, 0);
+lean_inc(x_15);
+lean_dec_ref(x_9);
+x_16 = ((lean_object*)(lp_sdf_readerReport___closed__0));
+x_17 = lp_sdf_split(x_11, x_16);
+x_18 = lp_sdf_List_mapTR_loop___at___00verdict_spec__0(x_17, x_4);
+lean_inc(x_18);
+x_19 = lp_sdf_model(x_18);
+x_20 = l_List_lengthTR___redArg(x_19);
+lean_inc(x_19);
+x_21 = lp_sdf_report(x_3, x_3, x_3, x_19);
+x_22 = lp_sdf_readerReport(x_18);
+x_23 = lean_string_dec_eq(x_15, x_22);
+lean_dec(x_15);
+if (x_23 == 0)
+{
+lean_object* x_24; lean_object* x_25; 
+lean_dec(x_21);
+lean_dec(x_20);
+lean_dec(x_19);
+lean_dec(x_14);
 lean_dec(x_13);
 lean_dec(x_12);
-x_22 = ((lean_object*)(lp_sdf_verdict___closed__1));
-x_23 = lp_sdf_List_toString___at___00verdict_spec__2(x_19);
-lean_dec(x_19);
-x_24 = lean_string_append(x_22, x_23);
-lean_dec_ref(x_23);
-return x_24;
+x_24 = ((lean_object*)(lp_sdf_verdict___closed__1));
+x_25 = lean_string_append(x_24, x_22);
+lean_dec_ref(x_22);
+return x_25;
 }
 else
 {
-lean_object* x_25; lean_object* x_26; lean_object* x_27; lean_object* x_35; lean_object* x_36; uint8_t x_37; 
-lean_inc(x_18);
-x_25 = l_List_range(x_18);
-x_26 = lp_sdf_List_mapTR_loop___at___00verdict_spec__3(x_25, x_4);
-x_35 = lp_sdf_split(x_12, x_14);
-lean_inc(x_26);
-x_36 = lp_sdf_List_mapTR_loop___at___00verdict_spec__5(x_17, x_26, x_9);
-x_37 = l_List_beq___at___00Lean_Syntax_instBEqPreresolved_beq_spec__0(x_35, x_36);
-lean_dec(x_35);
-if (x_37 == 0)
-{
-lean_object* x_38; lean_object* x_39; lean_object* x_40; 
+lean_object* x_26; uint8_t x_27; 
+lean_dec_ref(x_22);
+x_26 = lp_sdf_split(x_12, x_16);
+x_27 = l_List_beq___at___00Lean_Syntax_instBEqPreresolved_beq_spec__0(x_26, x_21);
 lean_dec(x_26);
+if (x_27 == 0)
+{
+lean_object* x_28; lean_object* x_29; lean_object* x_30; 
+lean_dec(x_20);
 lean_dec(x_19);
-lean_dec(x_18);
+lean_dec(x_14);
 lean_dec(x_13);
-x_38 = ((lean_object*)(lp_sdf_verdict___closed__4));
-x_39 = lp_sdf_List_toString___at___00verdict_spec__2(x_36);
-lean_dec(x_36);
-x_40 = lean_string_append(x_38, x_39);
-lean_dec_ref(x_39);
-return x_40;
+x_28 = ((lean_object*)(lp_sdf_verdict___closed__2));
+x_29 = lp_sdf_List_toString___at___00verdict_spec__2(x_21);
+lean_dec(x_21);
+x_30 = lean_string_append(x_28, x_29);
+lean_dec_ref(x_29);
+return x_30;
 }
 else
 {
-uint8_t x_41; 
-lean_dec(x_36);
-x_41 = lean_nat_dec_eq(x_18, x_3);
-lean_dec(x_18);
-if (x_41 == 0)
+lean_object* x_31; lean_object* x_32; lean_object* x_33; lean_object* x_41; lean_object* x_42; uint8_t x_43; 
+lean_inc(x_20);
+x_31 = l_List_range(x_20);
+x_32 = lp_sdf_List_mapTR_loop___at___00verdict_spec__3(x_31, x_4);
+x_41 = lp_sdf_split(x_13, x_16);
+lean_inc(x_32);
+x_42 = lp_sdf_List_mapTR_loop___at___00verdict_spec__5(x_19, x_32, x_10);
+x_43 = l_List_beq___at___00Lean_Syntax_instBEqPreresolved_beq_spec__0(x_41, x_42);
+lean_dec(x_41);
+if (x_43 == 0)
 {
-lean_object* x_42; lean_object* x_43; 
-x_42 = ((lean_object*)(lp_sdf_verdict___closed__5));
-x_43 = l_String_splitOnAux(x_13, x_42, x_3, x_3, x_3, x_9);
-lean_dec(x_13);
-x_27 = x_43;
-goto block_34;
+lean_object* x_44; lean_object* x_45; lean_object* x_46; 
+lean_dec(x_32);
+lean_dec(x_21);
+lean_dec(x_20);
+lean_dec(x_14);
+x_44 = ((lean_object*)(lp_sdf_verdict___closed__5));
+x_45 = lp_sdf_List_toString___at___00verdict_spec__2(x_42);
+lean_dec(x_42);
+x_46 = lean_string_append(x_44, x_45);
+lean_dec_ref(x_45);
+return x_46;
 }
 else
 {
-lean_dec(x_13);
-x_27 = x_9;
-goto block_34;
-}
-}
-block_34:
+uint8_t x_47; 
+lean_dec(x_42);
+x_47 = lean_nat_dec_eq(x_20, x_3);
+lean_dec(x_20);
+if (x_47 == 0)
 {
-lean_object* x_28; uint8_t x_29; 
-x_28 = lp_sdf_List_mapTR_loop___at___00verdict_spec__4(x_19, x_26, x_9);
-lean_dec(x_19);
-x_29 = l_List_beq___at___00Lean_Syntax_instBEqPreresolved_beq_spec__0(x_27, x_28);
-lean_dec(x_27);
-if (x_29 == 0)
-{
-lean_object* x_30; lean_object* x_31; lean_object* x_32; 
-x_30 = ((lean_object*)(lp_sdf_verdict___closed__2));
-x_31 = lp_sdf_List_toString___at___00verdict_spec__2(x_28);
-lean_dec(x_28);
-x_32 = lean_string_append(x_30, x_31);
-lean_dec_ref(x_31);
-return x_32;
+lean_object* x_48; lean_object* x_49; 
+x_48 = ((lean_object*)(lp_sdf_verdict___closed__6));
+x_49 = l_String_splitOnAux(x_14, x_48, x_3, x_3, x_3, x_10);
+lean_dec(x_14);
+x_33 = x_49;
+goto block_40;
 }
 else
 {
-lean_object* x_33; 
-lean_dec(x_28);
-x_33 = ((lean_object*)(lp_sdf_verdict___closed__3));
-return x_33;
+lean_dec(x_14);
+x_33 = x_10;
+goto block_40;
+}
+}
+block_40:
+{
+lean_object* x_34; uint8_t x_35; 
+x_34 = lp_sdf_List_mapTR_loop___at___00verdict_spec__4(x_21, x_32, x_10);
+lean_dec(x_21);
+x_35 = l_List_beq___at___00Lean_Syntax_instBEqPreresolved_beq_spec__0(x_33, x_34);
+lean_dec(x_33);
+if (x_35 == 0)
+{
+lean_object* x_36; lean_object* x_37; lean_object* x_38; 
+x_36 = ((lean_object*)(lp_sdf_verdict___closed__3));
+x_37 = lp_sdf_List_toString___at___00verdict_spec__2(x_34);
+lean_dec(x_34);
+x_38 = lean_string_append(x_36, x_37);
+lean_dec_ref(x_37);
+return x_38;
+}
+else
+{
+lean_object* x_39; 
+lean_dec(x_34);
+x_39 = ((lean_object*)(lp_sdf_verdict___closed__4));
+return x_39;
+}
 }
 }
 }
 }
 else
 {
-lean_object* x_44; 
-lean_dec(x_9);
+lean_object* x_50; 
+lean_dec(x_10);
+lean_dec_ref(x_9);
 lean_dec_ref(x_8);
 lean_dec_ref(x_7);
 lean_dec_ref(x_6);
 lean_dec_ref(x_5);
-x_44 = ((lean_object*)(lp_sdf_verdict___closed__6));
-return x_44;
+x_50 = ((lean_object*)(lp_sdf_verdict___closed__7));
+return x_50;
 }
 }
 else
 {
-lean_object* x_45; 
+lean_object* x_51; 
+lean_dec_ref(x_8);
+lean_dec(x_9);
+lean_dec_ref(x_7);
+lean_dec_ref(x_6);
+lean_dec_ref(x_5);
+x_51 = ((lean_object*)(lp_sdf_verdict___closed__7));
+return x_51;
+}
+}
+else
+{
+lean_object* x_52; 
 lean_dec(x_8);
 lean_dec_ref(x_7);
 lean_dec_ref(x_6);
 lean_dec_ref(x_5);
-x_45 = ((lean_object*)(lp_sdf_verdict___closed__6));
-return x_45;
+x_52 = ((lean_object*)(lp_sdf_verdict___closed__7));
+return x_52;
 }
 }
 else
 {
-lean_object* x_46; 
-lean_dec_ref(x_6);
+lean_object* x_53; 
 lean_dec(x_7);
+lean_dec_ref(x_6);
 lean_dec_ref(x_5);
-x_46 = ((lean_object*)(lp_sdf_verdict___closed__6));
-return x_46;
+x_53 = ((lean_object*)(lp_sdf_verdict___closed__7));
+return x_53;
 }
 }
 else
 {
-lean_object* x_47; 
+lean_object* x_54; 
 lean_dec_ref(x_5);
 lean_dec(x_6);
-x_47 = ((lean_object*)(lp_sdf_verdict___closed__6));
-return x_47;
+x_54 = ((lean_object*)(lp_sdf_verdict___closed__7));
+return x_54;
 }
 }
 else
 {
-lean_object* x_48; 
+lean_object* x_55; 
 lean_dec(x_5);
-x_48 = ((lean_object*)(lp_sdf_verdict___closed__6));
-return x_48;
+x_55 = ((lean_object*)(lp_sdf_verdict___closed__7));
+return x_55;
 }
 }
 }
@@ -1163,7 +1463,7 @@ x_13 = l_String_Slice_toString(x_12);
 lean_dec_ref(x_12);
 x_14 = lp_sdf_verdict(x_13);
 lean_dec_ref(x_13);
-x_46 = ((lean_object*)(lp_sdf_verdict___closed__3));
+x_46 = ((lean_object*)(lp_sdf_verdict___closed__4));
 x_47 = lean_string_dec_eq(x_14, x_46);
 if (x_47 == 0)
 {
@@ -1188,7 +1488,7 @@ lean_object* x_16; lean_object* x_17; lean_object* x_18; uint8_t x_19;
 x_16 = lean_unsigned_to_nat(1u);
 x_17 = lean_nat_add(x_2, x_16);
 lean_dec(x_2);
-x_18 = ((lean_object*)(lp_sdf_verdict___closed__3));
+x_18 = ((lean_object*)(lp_sdf_verdict___closed__4));
 x_19 = lean_string_dec_eq(x_14, x_18);
 lean_dec_ref(x_14);
 if (x_19 == 0)

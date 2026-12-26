@@ -1,12 +1,17 @@
-//! Run random SDF-like inputs through `SdfValidator` and print what it did,
+//! Run random SDF-like inputs through `SdfValidator` and the molecule readers
+//! and print what they did,
 //! one line per case, for `sdf-check` (see ../lean/Main.lean).
 //! Usage: `sdf-diff-harness SEED CASES`.
 
-use std::io::Write;
+use std::io::{BufReader, Write};
+use std::path::Path;
 
 use chematic_mol::sdf_validate::{
     SdfCheckpoint, SdfValidateOptions, SdfValidator, ValidatedSdfRecord,
 };
+
+use chematic_mol::{SdfDataset, SdfFileReader, SdfReader, SdfRecordReader};
+use std::io::BufRead;
 
 /// Lines without their newline, with the kind the model gives them.
 const LINES: [(char, &str); 12] = [
@@ -56,7 +61,42 @@ fn describe(record: &ValidatedSdfRecord, input: &[u8]) -> String {
     format!("{}:{start}:{}:{bytes}", record.index, record.first_line)
 }
 
-fn case(rng: &mut Rng) -> String {
+/// What the molecule readers make of `input`: the text sizes `SdfFileReader`
+/// frames (from a slice, then line by line), the ranges `SdfDataset` indexes,
+/// and how many records `SdfRecordReader` and `SdfReader` read.
+fn readers(input: &[u8], path: &Path) -> String {
+    let join = |v: Vec<String>| v.join(",");
+    let sizes = |mut reader: SdfFileReader<Box<dyn BufRead + '_>>| {
+        let mut sizes = Vec::new();
+        while let Some(record) = reader.next_raw() {
+            sizes.push(record.expect("within limits").len_bytes().to_string());
+        }
+        sizes
+    };
+    let framed = sizes(SdfFileReader::new(Box::new(input)));
+    let by_line = sizes(SdfFileReader::new(Box::new(BufReader::with_capacity(
+        3, input,
+    ))));
+    std::fs::write(path, input).expect("write case");
+    let dataset = SdfDataset::open(path).expect("index");
+    let ranges = (0..dataset.len())
+        .map(|i| {
+            let m = dataset.metadata(i).expect("indexed");
+            format!("{}:{}", m.byte_offset, m.byte_len)
+        })
+        .collect();
+    let text = std::str::from_utf8(input).expect("ASCII input");
+    format!(
+        "{}/{}/{}/{}/{}",
+        join(framed),
+        join(by_line),
+        join(ranges),
+        SdfRecordReader::new(text).count(),
+        SdfReader::new(text).count()
+    )
+}
+
+fn case(rng: &mut Rng, path: &Path) -> String {
     let count = rng.below(14);
     // Some inputs are mostly blank, so that blank tails and files are common.
     let pool = if rng.below(4) == 0 { 5 } else { LINES.len() };
@@ -96,11 +136,12 @@ fn case(rng: &mut Rng) -> String {
         .map(|c| format!("{}:{}:{}", c.next_index, c.byte_offset, c.line))
         .collect();
     format!(
-        "{}|{}|{}|{}",
+        "{}|{}|{}|{}|{}",
         lines.join(","),
         records.join(","),
         checkpoints.join(","),
-        resumes.join(";")
+        resumes.join(";"),
+        readers(&input, path)
     )
 }
 
@@ -115,7 +156,9 @@ fn main() {
     let mut rng = Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1);
     let out = std::io::stdout();
     let mut out = std::io::BufWriter::new(out.lock());
+    let path = std::env::temp_dir().join(format!("sdf-diff-{}.sdf", std::process::id()));
     for _ in 0..cases {
-        writeln!(out, "{}", case(&mut rng)).expect("write stdout");
+        writeln!(out, "{}", case(&mut rng, &path)).expect("write stdout");
     }
+    let _ = std::fs::remove_file(path);
 }

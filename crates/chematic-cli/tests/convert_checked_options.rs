@@ -323,3 +323,35 @@ fn required_cell_rejects_vasp_to_xyz_loss() {
     assert_eq!(rejected.status.code(), Some(1), "{rejected:?}");
     assert!(rejected.stdout.is_empty());
 }
+
+#[test]
+fn an_indented_delimiter_in_a_data_value_does_not_split_a_record() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("in.sdf");
+    std::fs::write(
+        &input,
+        "one\n\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0\nM  END\n> <note>\nprice\n $$$$\n\n$$$$\r\n",
+    )
+    .unwrap();
+    let report = dir.path().join("report.jsonl");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_chematic"))
+        .args(["convert", "--checked", "--policy", "report_only"])
+        .args([
+            "--input-format",
+            "sdf",
+            "--output-format",
+            "smiles",
+            "--report",
+        ])
+        .arg(&report)
+        .arg("-i")
+        .arg(&input)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(std::fs::read_to_string(&report).unwrap().lines().count(), 1);
+}
