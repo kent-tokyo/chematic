@@ -42,30 +42,30 @@
       "support_status": "experimental",
       "profile": "rdkit_compatibility",
       "comparison": "atom- and bond-map semantic label comparison",
-      "oracle": {"engine": "RDKit", "version": "2025.09.3", "settings": "recorded per artifact"},
-      "evidence": ["validation/results/cip-label-parity-a2-v1.0.13.json"],
+      "oracle": {"engine": "RDKit", "version": "2026.09.3", "settings": "unseen PDB components, default lanes"},
+      "evidence": ["benchmarks/2026-12-07-stereo-holdout-v3/README.md", "validation/results/cip-label-parity-a2-v1.0.13.json"],
       "coverage": "partial"
     },
     {
       "id": "smarts_substructure",
       "api": "SMARTS parse / substructure target-atom sets",
       "bindings": ["rust", "python", "node", "wasm"],
-      "support_status": "experimental",
+      "support_status": "stable",
       "profile": "rdkit_compatibility",
       "comparison": "exact target-atom sets; mapped embeddings are separate",
-      "oracle": {"engine": "RDKit", "version": "2025.09.3", "settings": "pinned regression lane; uniquify=true; 31 fixed queries; 2026.03.6 is recorded separately"},
-      "evidence": ["validation/results/rdkit-smarts-direct-chembl-5000-footer-verified-v1.0.13.json", "validation/results/rdkit-smarts-baseline-candidate-v1.0.14.json", "validation/results/rdkit-smarts-oracle-lanes-v1.0.14.json"],
-      "coverage": "2025.09.3: 155651 cells, 145588 matches, 21 residuals, 10042 oracle parse errors; 2026.03.6 separate lane: 155651 cells, 155629 matches, 22 residuals"
+      "oracle": {"engine": "RDKit", "version": "2026.09.3", "settings": "default matching on an unseen ChEMBL set; older pinned lanes are kept below"},
+      "evidence": ["benchmarks/2026-12-16-smarts-mcs-holdout/README.md", "validation/results/rdkit-smarts-direct-chembl-5000-footer-verified-v1.0.13.json", "validation/results/rdkit-smarts-baseline-candidate-v1.0.14.json", "validation/results/rdkit-smarts-oracle-lanes-v1.0.14.json"],
+      "coverage": "2026.09.3 unseen set: 2458000 pairs, 0 differences (source build); older lanes are historical"
     },
     {
       "id": "morgan_ecfp",
       "api": "Morgan/ECFP fingerprint and similarity search",
       "bindings": ["rust", "python", "node", "wasm"],
-      "support_status": "experimental",
+      "support_status": "stable",
       "profile": "rdkit_compatibility",
       "comparison": "exact bits/identifiers and unrounded ordered search results are separate lanes",
-      "oracle": {"engine": "RDKit", "version": "2025.09.3", "settings": "recorded per artifact"},
-      "evidence": ["validation/results/ecfp-rdkit-raw-identifier-parity-aromaticity-variant-2025.09.3-5000.json", "validation/results/rdkit-search-cross-binding-parity-v1.0.13.json"],
+      "oracle": {"engine": "RDKit", "version": "2026.09.3", "settings": "published 1.3.14 wheel (radius 2, 2048 bits); 10000949 PubChem rows on a source build"},
+      "evidence": ["benchmarks/2026-12-26-wheel-1314/README.md", "benchmarks/2026-12-08-pubchem-residuals/README.md", "validation/results/ecfp-rdkit-raw-identifier-parity-aromaticity-variant-2025.09.3-5000.json", "validation/results/rdkit-search-cross-binding-parity-v1.0.13.json"],
       "coverage": "partial"
     },
     {

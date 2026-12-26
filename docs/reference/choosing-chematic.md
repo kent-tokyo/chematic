@@ -30,8 +30,8 @@ What other projects have recorded about using or measuring chematic is listed in
 - Choose **Open Babel** when broad command-line file conversion or one of its
   long-tail formats matters more than chematic's typed semantic-loss reports.
 - Use a specialized library when you need production pKa/ADMET prediction,
-  broad Markush/polymer chemistry, rich CDXML editing, or an established 3D
-  workflow that chematic still marks experimental.
+  broad Markush/polymer chemistry, rich CDXML editing, or a 3D method outside
+  the RDKit-compatible ETKDGv3 and MMFF94 paths.
 
 This is a selection guide, not a claim that one toolkit is universally
 better. A project can also use chematic for a local browser or Rust path while
@@ -55,8 +55,10 @@ experimental chemistry. Dated records are retained in the
 ## Minimal Python check
 
 ```bash
-pip install chematic==1.2.2
+pip install chematic
 ```
+
+Record the installed version (`pip show chematic`) with your results.
 
 ```python
 import chematic

@@ -152,7 +152,7 @@ println!("RMSD: {:.3} Å", rmsd_no_align(&a, &b));
 
 ## Performance and maturity
 
-3D generation and MMFF94 remain Experimental. Use typed pipeline outcomes and the documented soundness checks; do not infer conformational-quality parity from a successful result. Reproducible measurements are indexed in [`benchmarks/README.md`](../../benchmarks/README.md).
+`rdkit_embed_*` (ETKDGv3) and the RDKit-compatible MMFF94 optimization gave RDKit 2026.09.3's coordinates on 299 unseen PDB ligands on Linux and Windows ([record](../../benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)). The other paths here (ETKDGv4 all-in-one, the legacy generators, DREIDING and molecular dynamics) remain experimental. Use typed pipeline outcomes and the documented soundness checks; a successful result does not show conformer quality on a new molecule. Reproducible measurements are indexed in [`benchmarks/README.md`](../../benchmarks/README.md).
 
 ## WASM Compatibility
 

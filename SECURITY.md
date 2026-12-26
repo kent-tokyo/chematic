@@ -47,7 +47,7 @@ Usually handled as correctness issues rather than vulnerabilities:
 
 - chemistry accuracy or compatibility differences without a security impact;
 - unsupported RDKit/Open Babel behavior;
-- Experimental 3D/MMFF94 quality or convergence limitations;
+- 3D/MMFF94 quality or convergence limitations;
 - model, method, or dataset quality claims.
 
 If a correctness defect can cause unsafe downstream action, denial of service,
@@ -94,7 +94,7 @@ Reproduction commands and evidence boundaries are documented in
 - Treat all molecular and document input as untrusted; keep default limits or
   choose explicit lower limits for exposed services.
 - Validate chemistry output for the intended scientific or regulatory use.
-- Keep Experimental 3D/MMFF94 output behind the documented sanity and failure
+- Keep 3D/MMFF94 output behind the documented sanity and failure
   checks.
 - Restrict or disable the PubChem-backed MCP tool when network access or data
   disclosure is not acceptable.

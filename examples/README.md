@@ -180,11 +180,11 @@ admet = bb.admet()
 print(f"BBB: {admet['bbb_penetrant']}  hERG risk: {admet['herg_risk']:.2f}")
 ```
 
-### `accurate_cip_migration.py` — opting into the accurate CIP engine
+### `accurate_cip_migration.py` — moving from legacy CIP labels
 
-Shows how to opt into `chematic-cip`'s hierarchical-digraph CIP engine
-(~99.6% oracle-stable R/S agreement, up from legacy's ~96.3%) without changing
-any existing code — `mol.cip_stereo()`'s default behavior is untouched.
+`cip_stereo()` has used the accurate engine by default since 1.2.13. The script
+lists the atoms whose label differs from the deprecated `mode="legacy"`, so
+stored labels can be regenerated and reviewed.
 
 ```
 python examples/accurate_cip_migration.py
@@ -197,10 +197,8 @@ import chematic
 
 mol = chematic.from_smiles("C[C@H](N)C(=O)O")
 
-mol.cip_stereo()                    # unchanged: legacy engine, always answers
-mol.cip_stereo(mode="accurate")     # opt in: better R/S, merged with legacy E/Z
-mol.cip_stereo_unresolved()         # atoms accurate mode couldn't resolve --
-                                     # a genuine tie, never a silent guess
+mol.cip_stereo()             # accurate engine (default)
+mol.cip_stereo_unresolved()  # atoms it could not label, with a reason
 ```
 
 ---
