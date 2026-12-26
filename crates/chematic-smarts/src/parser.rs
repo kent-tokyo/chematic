@@ -991,10 +991,31 @@ impl<'a> Parser<'a> {
         if self.peek() == Some(b'!') {
             self.advance(); // consume '!'
             self.operator()?;
-            let inner = self.parse_unary()?;
+            let inner = if self.isotope_starts_a_unit() {
+                // As in RDKit, `!13C` negates the isotope and the atom
+                // together: every atom but carbon-13.
+                let isotope = self.parse_primitive()?;
+                AtomQuery::And(Box::new(isotope), Box::new(self.parse_primitive()?))
+            } else {
+                self.parse_unary()?
+            };
             return Ok(AtomQuery::Not(Box::new(inner)));
         }
         self.parse_primitive()
+    }
+
+    /// True when the input is isotope digits directly followed by another
+    /// primitive (not `*`, an operator or the end of the atom).
+    fn isotope_starts_a_unit(&self) -> bool {
+        let digits = self.src[self.pos..]
+            .iter()
+            .take_while(|b| b.is_ascii_digit())
+            .count();
+        digits > 0
+            && self
+                .src
+                .get(self.pos + digits)
+                .is_some_and(|&c| c == b'#' || c.is_ascii_alphabetic())
     }
 }
 

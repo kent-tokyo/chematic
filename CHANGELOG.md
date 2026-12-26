@@ -47,6 +47,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- SMILES reads a dot inside a branch (`C(C.O)C`). The RDKit-compatible reader
+  accepts a doubled backslash and `%(n)` ring labels, and rejects a bond symbol
+  before a branch (`CC=(O)C`).
+- SMARTS: `[Nh1]` is a nitrogen with one implicit hydrogen, and `[!13C]`
+  negates the isotope and the element as one unit, as in RDKit.
+- `delete_substructs` and `replace_substructs` no longer leave a stereocentre
+  that lost a neighbour as a radical such as `[CH]`.
+- RDKit-compatible reactions give a stereocentre that the product template
+  creates RDKit's configuration when the template atom has a bracket `H` and
+  fewer than three neighbours.
 - Coordinates without hydrogen atoms get their multiple bonds from ring
   planarity, atom planarity and bond lengths: five-membered aromatic rings,
   amides and anilines now read correctly from hydrogen-free PDB files.

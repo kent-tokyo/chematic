@@ -578,6 +578,16 @@ impl<'a> Parser<'a> {
         let bond = explicit_bond.or_else(|| self.try_parse_bond());
         let count_before = mol.atom_count();
         self.parse_chain(mol, Some(attach_to), bond, open_rings)?;
+        // `C(C.O)C`: a dot inside a branch starts a fragment of its own.
+        let mut atoms = mol.atom_count();
+        while atoms > count_before && self.peek() == Some(b'.') {
+            self.advance(); // consume '.'
+            self.parse_chain(mol, None, None, open_rings)?;
+            if mol.atom_count() == atoms {
+                return Err(SmilesError::UnexpectedCharacter { pos: self.pos });
+            }
+            atoms = mol.atom_count();
+        }
         self.depth -= 1;
         if self.peek() != Some(b')') {
             return Err(SmilesError::MismatchedParentheses { pos: self.pos });

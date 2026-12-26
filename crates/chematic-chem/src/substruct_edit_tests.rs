@@ -62,7 +62,7 @@ const CASES: &[Case] = &[
     ("del", "CCO.CC", "CC", false, "", false, &["O"]),
     ("del", "OCCOCCO", "O", false, "", false, &["CC.CC"]),
     ("del", "c1ccccc1Cl", "Cl", false, "", false, &["c1ccccc1"]),
-    ("del", "C[C@H](Cl)CC", "Cl", false, "", false, &["C[C@H]CC"]),
+    ("del", "C[C@H](Cl)CC", "Cl", false, "", false, &["CCCC"]),
     ("del", "CCN(C)C", "[NX3]", true, "", false, &["CC.C.C"]),
     ("del", "CCOC", "C=O", false, "", false, &["CCOC"]),
     ("rep", "CCOC", "O", false, "NC", false, &["CCN(C)C"]),
@@ -368,4 +368,22 @@ fn replaced_sidechains_keep_double_bond_stereo() {
         chematic_smiles::canonical_smiles(&out),
         chematic_smiles::canonical_smiles(&parse("[1*]/C=C/[2*]").unwrap())
     );
+}
+
+#[test]
+fn an_atom_that_loses_a_neighbour_takes_a_hydrogen_instead() {
+    let delete = |smiles: &str, smarts: &str| {
+        let mol = chematic_smiles::parse(smiles).unwrap();
+        let query = chematic_smarts::parse_smarts(smarts).unwrap();
+        let out = delete_substructs(&mol, SubstructQuery::Smarts(&query), false);
+        chematic_smiles::canonical_smiles(&out)
+    };
+    let canonical =
+        |s: &str| chematic_smiles::canonical_smiles(&chematic_smiles::parse(s).unwrap());
+    assert_eq!(delete("OC[C@H](N)C", "CO"), canonical("NCC"));
+    assert_eq!(delete("OC[C@@](F)(Cl)C", "CO"), canonical("CC(F)Cl"));
+    // A centre that keeps all its neighbours keeps its tag.
+    assert_eq!(delete("C[C@H](N)O.OO", "OO"), canonical("C[C@H](N)O"));
+    // Bracket atoms that must stay bracketed keep their hydrogens.
+    assert_eq!(delete("OC[13CH2]C", "CO"), canonical("C[13CH2]"));
 }

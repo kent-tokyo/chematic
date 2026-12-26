@@ -73,13 +73,67 @@ pub(super) fn rdkit_mol_from_smiles(
 /// assert_eq!(parse_rdkit_smiles(written).unwrap().atom_count(), 7);
 /// ```
 pub fn parse_rdkit_smiles(smiles: &str) -> Result<Molecule, ParseRdkitSmilesError> {
-    let written = parse(smiles).map_err(ParseRdkitSmilesError::Parse)?;
+    if let Some(pos) = bond_before_branch(smiles) {
+        let error = crate::SmilesError::UnexpectedCharacter { pos };
+        return Err(ParseRdkitSmilesError::Parse(error));
+    }
+    let written = parse(&as_rdkit_spells(smiles)).map_err(ParseRdkitSmilesError::Parse)?;
     let (model, _) = rdkit_mol_from_smiles(&written).map_err(ParseRdkitSmilesError::Rdkit)?;
     pdb_read::to_chematic(&model, true).map_err(ParseRdkitSmilesError::Rdkit)
 }
 
+/// A bond symbol written before a branch (`CC=(O)C`), which RDKit rejects and
+/// [`parse`] lets pass.
+fn bond_before_branch(smiles: &str) -> Option<usize> {
+    let token = smiles.split_whitespace().next()?;
+    token
+        .as_bytes()
+        .windows(2)
+        .position(|w| b"-=#$:/\\~".contains(&w[0]) && w[1] == b'(')
+}
+
+/// Two spellings RDKit reads and OpenSMILES does not: a doubled backslash (from
+/// an escaped string) is one, and `%(n)` may hold a ring label below 100.
+fn as_rdkit_spells(smiles: &str) -> std::borrow::Cow<'_, str> {
+    if !smiles.contains("\\\\") && !smiles.contains("%(") {
+        return smiles.into();
+    }
+    let single = smiles.replace("\\\\", "\\");
+    let mut parts = single.split("%(");
+    let mut out = parts.next().unwrap_or_default().to_string();
+    for part in parts {
+        let short = part
+            .split_once(')')
+            .filter(|(n, _)| matches!(n.len(), 1 | 2) && n.bytes().all(|b| b.is_ascii_digit()));
+        match short {
+            Some((n, rest)) => {
+                out.push_str(&format!("%{n:0>2}"));
+                out.push_str(rest);
+            }
+            None => {
+                out.push_str("%(");
+                out.push_str(part);
+            }
+        }
+    }
+    out.into()
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_bond_symbol_before_a_branch_is_rejected() {
+        assert!(super::parse_rdkit_smiles("CC=(O)C").is_err());
+        assert!(super::parse_rdkit_smiles("CC(=O)C").is_ok());
+    }
+
+    #[test]
+    fn doubled_backslashes_and_short_bracketed_ring_labels_read_as_in_rdkit() {
+        assert_eq!(key("C\\\\C=C/C"), key("C\\C=C/C"));
+        assert_eq!(key("C%(1)CCC%(1)"), key("C1CCC1"));
+        assert!(parse_rdkit_smiles("C\\\\\\C=C/C").is_err());
+    }
+
     use super::*;
     use crate::canonical_smiles;
 
@@ -98,6 +152,15 @@ mod tests {
     fn declared_stereochemistry_is_kept() {
         assert_ne!(key("C/C=C/C(=O)O"), key("C/C=C\\C(=O)O"));
         assert_ne!(key("C[C@H](N)C(=O)O"), key("C[C@@H](N)C(=O)O"));
+    }
+
+    #[test]
+    fn a_dot_inside_a_branch_starts_a_fragment() {
+        assert_eq!(key("C(C.O)C"), key("CCC.O"));
+        assert_eq!(key("[C@H](F)(C.O)Cl"), key("[C@H](F)(C)Cl.O"));
+        for bad in ["C(.O)C", "C(C.)C"] {
+            assert!(parse_rdkit_smiles(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

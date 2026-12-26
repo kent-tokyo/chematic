@@ -310,9 +310,13 @@ fn assemble_template(
                     Entry::Atom(n) => n as u32,
                     _ => STEREO_H_SENTINEL,
                 };
-                let text: Vec<u32> = atom.text.iter().map(code).collect();
+                let mut text: Vec<u32> = atom.text.iter().map(code).collect();
                 let mut rd: Vec<u32> = order.iter().map(|&n| n as u32).collect();
-                if atom.h_adjust {
+                // RDKit accounts for the bracket's `H` only on an atom with
+                // three neighbours; below that the tag is taken as written.
+                if order.len() < 3 {
+                    text.retain(|&n| n != STEREO_H_SENTINEL);
+                } else if atom.h_adjust {
                     rd.push(STEREO_H_SENTINEL);
                 }
                 let even = permutation_parity(&text, &rd)?;
