@@ -19,7 +19,7 @@ use chematic_smiles::topological_equivalence_classes;
 use crate::descriptors::hybridization_per_atom;
 
 /// Name and version of the fitted model, carried in every report.
-pub const NMR_SHIFT_METHOD: &str = "chematic-additive-nmrexp-2";
+pub const NMR_SHIFT_METHOD: &str = "chematic-additive-nmrexp-3";
 
 /// Largest molecule [`predict_nmr_shifts`] accepts.
 pub const NMR_SHIFT_MAX_ATOMS: usize = 500;
@@ -189,6 +189,47 @@ fn key(tag: u8, values: &[u32]) -> u64 {
     hash
 }
 
+/// The fitting stage a feature belongs to, stored in the top three bits of its
+/// key. The training script adds the stages from the coarsest on, because the
+/// peaks of the training spectra are assigned to atoms by the fit itself.
+#[derive(Clone, Copy)]
+enum Stage {
+    Local,
+    Branch,
+    Surroundings,
+    Ring,
+    Position,
+    PositionGroup,
+    Distance,
+    Crowding,
+}
+
+/// Feature tags, which keep the keys of different kinds of feature apart.
+mod tag {
+    pub(super) const KIND: u8 = 0;
+    pub(super) const RING_SIZE: u8 = 1;
+    pub(super) const BOND: u8 = 2;
+    pub(super) const TWO_BONDS: u8 = 3;
+    pub(super) const NEIGHBOURS: u8 = 4;
+    pub(super) const THREE_BONDS: u8 = 5;
+    pub(super) const FOUR_BONDS: u8 = 6;
+    pub(super) const NEAR_GROUP: u8 = 7;
+    pub(super) const FAR_GROUP: u8 = 8;
+    pub(super) const ALL_GROUPS: u8 = 9;
+    pub(super) const RING: u8 = 10;
+    pub(super) const POSITION: u8 = 11;
+    pub(super) const POSITION_GROUP: u8 = 12;
+    pub(super) const DISTANCE: u8 = 13;
+    pub(super) const CROWDING: u8 = 14;
+    pub(super) const FUSED: u8 = 15;
+    pub(super) const GROUP: u8 = 20;
+    pub(super) const SKELETON: u8 = 22;
+}
+
+fn tagged(stage: Stage, tag: u8, values: &[u32]) -> u64 {
+    key(tag, values) >> 3 | (stage as u64) << 61
+}
+
 /// Elements with training examples: H B C N O F Si P S Cl Se Br I.
 fn supported(element: u8) -> bool {
     matches!(element, 1 | 5..=9 | 14..=17 | 34 | 35 | 53)
@@ -206,6 +247,10 @@ struct Graph {
     neighbours: Vec<Vec<(usize, u32)>>,
     rings: Vec<[bool; 3]>,
     heteroaromatic: Vec<bool>,
+    /// Aromatic rings of five or six atoms, in ring order.
+    aromatic_rings: Vec<Vec<usize>>,
+    /// How many rings an atom belongs to.
+    ring_count: Vec<u32>,
 }
 
 impl Graph {
@@ -221,6 +266,8 @@ impl Graph {
             neighbours: vec![Vec::new(); n],
             rings: vec![[false; 3]; n],
             heteroaromatic: vec![false; n],
+            aromatic_rings: Vec::new(),
+            ring_count: vec![0; n],
         };
         for (idx, atom) in mol.atoms() {
             let i = idx.0 as usize;
@@ -251,6 +298,13 @@ impl Graph {
             graph.hydrogens.push(hydrogens);
         }
         for ring in find_sssr(mol).rings() {
+            for atom in ring {
+                graph.ring_count[atom.0 as usize] += 1;
+            }
+            if matches!(ring.len(), 5 | 6) && ring.iter().all(|a| mol.atom(*a).aromatic) {
+                let atoms = ring.iter().map(|a| a.0 as usize).collect();
+                graph.aromatic_rings.push(atoms);
+            }
             if ring.iter().all(|a| mol.atom(*a).aromatic)
                 && ring
                     .iter()
@@ -300,15 +354,159 @@ impl Graph {
         (seen, [third, fourth])
     }
 
+    /// `atom` with its hydrogens and everything bonded to it except `from`.
+    fn group(&self, atom: usize, from: usize) -> u32 {
+        let mut parts: Vec<u32> = self.neighbours[atom]
+            .iter()
+            .filter(|&&(other, _)| other != from)
+            .map(|&(other, bond)| bond << 28 | self.full[other])
+            .collect();
+        parts.sort_unstable();
+        parts.extend([self.full[atom], u32::from(self.hydrogens[atom])]);
+        key(tag::GROUP, &parts) as u32
+    }
+
+    /// Features naming each neighbouring group, and each group one bond
+    /// further, with everything it carries.
+    fn branch_features(&self, atom: usize, features: &mut Vec<u64>) {
+        let shape = self.shape[atom];
+        let hydrogens = u32::from(self.hydrogens[atom]);
+        let mut all = Vec::new();
+        for &(second, bond) in &self.neighbours[atom] {
+            let group = self.group(second, atom);
+            all.push(key(tag::GROUP, &[bond, group]) as u32);
+            let near = [shape, hydrogens, bond, group];
+            features.push(tagged(Stage::Branch, tag::NEAR_GROUP, &near));
+            for &(third, next) in &self.neighbours[second] {
+                if third != atom {
+                    let far = self.group(third, second);
+                    let values = [shape, bond, self.shape[second], next, far];
+                    features.push(tagged(Stage::Branch, tag::FAR_GROUP, &values));
+                }
+            }
+        }
+        all.sort_unstable();
+        all.push(self.full[atom]);
+        features.push(tagged(Stage::Surroundings, tag::ALL_GROUPS, &all));
+    }
+
+    /// One ring member, as the ring skeleton sees it.
+    fn member_code(&self, atom: usize) -> u32 {
+        let carbon = self.element[atom] == 6;
+        let hydrogens = if carbon {
+            0
+        } else {
+            u32::from(self.hydrogens[atom])
+        };
+        let substituted = !carbon && self.neighbours[atom].len() > 2;
+        self.full[atom] << 4
+            | hydrogens << 2
+            | u32::from(substituted) << 1
+            | u32::from(self.ring_count[atom] > 1)
+    }
+
+    /// Features of the aromatic rings through `atom`: which ring it is, where
+    /// in it the atom sits, and what the other positions carry.
+    fn ring_features(&self, atom: usize, features: &mut Vec<u64>) {
+        let mut skeletons = Vec::new();
+        for ring in &self.aromatic_rings {
+            let Some(at) = ring.iter().position(|&a| a == atom) else {
+                continue;
+            };
+            let n = ring.len();
+            // The ring read from `atom` in both directions.
+            let walks = [1, n - 1].map(|step| {
+                (0..n)
+                    .map(|i| ring[(at + i * step) % n])
+                    .collect::<Vec<_>>()
+            });
+            let codes = walks.each_ref().map(|walk| {
+                walk.iter()
+                    .map(|&a| self.member_code(a))
+                    .collect::<Vec<_>>()
+            });
+            let best = (&codes[0]).min(&codes[1]);
+            let skeleton = key(tag::SKELETON, best) as u32;
+            skeletons.push(skeleton);
+            features.push(tagged(Stage::Ring, tag::RING, &[skeleton]));
+            let with_hydrogens = [skeleton, u32::from(self.hydrogens[atom])];
+            features.push(tagged(Stage::Ring, tag::RING, &with_hydrogens));
+            // Every direction that reads the same skeleton.
+            let same = codes.iter().filter(|&c| c == best).count();
+            let read = walks.iter().zip(&codes).filter(|&(_, c)| c == best);
+            for (direction, (walk, _)) in read.enumerate() {
+                for (place, &member) in walk.iter().enumerate() {
+                    for &(outside, bond) in &self.neighbours[member] {
+                        if ring.contains(&outside) {
+                            continue;
+                        }
+                        let distance = place.min(n - place) as u32;
+                        let place = if same == 2 { distance } else { place as u32 };
+                        let group = self.group(outside, member);
+                        let atom_there = [skeleton, place, bond << 28 | self.full[outside]];
+                        features.push(tagged(Stage::Position, tag::POSITION, &atom_there));
+                        let group_there = [skeleton, place, bond, group];
+                        features.push(tagged(
+                            Stage::PositionGroup,
+                            tag::POSITION_GROUP,
+                            &group_there,
+                        ));
+                        if direction == 0 {
+                            let kind =
+                                u32::from(n == 6) << 1 | u32::from(self.heteroaromatic[atom]);
+                            let values = [kind, distance, bond, group];
+                            features.push(tagged(Stage::Distance, tag::DISTANCE, &values));
+                        }
+                    }
+                }
+            }
+            features.push(tagged(
+                Stage::Crowding,
+                tag::CROWDING,
+                &self.crowding(ring, at),
+            ));
+        }
+        if skeletons.len() > 1 {
+            skeletons.sort_unstable();
+            features.push(tagged(Stage::Ring, tag::FUSED, &skeletons));
+        }
+    }
+
+    /// The groups on the two ring atoms next to position `at`, and on the atom
+    /// itself: a twisted or crowded substituent shifts differently.
+    fn crowding(&self, ring: &[usize], at: usize) -> [u32; 4] {
+        let n = ring.len();
+        let outside = |atom: usize| {
+            self.neighbours[atom]
+                .iter()
+                .filter(|(o, _)| !ring.contains(o))
+                .map(|&(o, _)| self.shape[o])
+        };
+        let mut ortho = [1, n - 1].map(|step| {
+            let member = ring[(at + step) % n];
+            outside(member).map(|shape| shape | 1 << 30).sum::<u32>() + (self.element[member] << 20)
+        });
+        ortho.sort_unstable();
+        [ortho[0], ortho[1], outside(ring[at]).sum(), n as u32]
+    }
+
     fn environment(&self, mol: &Molecule, atom: usize, class: usize) -> CarbonEnvironment {
         let shape = self.shape[atom];
         let hydrogens = self.hydrogens[atom];
         let degree = self.neighbours[atom].len() as u32;
-        let kind = key(0, &[self.full[atom], u32::from(hydrogens), degree]);
+        let kind = tagged(
+            Stage::Local,
+            tag::KIND,
+            &[self.full[atom], u32::from(hydrogens), degree],
+        );
         let mut features = Vec::with_capacity(48);
         features.push(kind);
         for (size, &inside) in (0u32..).zip(&self.rings[atom]) {
-            features.push(key(1, &[shape, size, u32::from(inside)]));
+            features.push(tagged(
+                Stage::Local,
+                tag::RING_SIZE,
+                &[shape, size, u32::from(inside)],
+            ));
         }
         let mut required = Vec::with_capacity(1 + self.neighbours[atom].len());
         required.push(kind);
@@ -317,8 +515,9 @@ impl Graph {
         near.push(atom);
         for &(second, bond) in &self.neighbours[atom] {
             near.push(second);
-            let first = key(
-                2,
+            let first = tagged(
+                Stage::Local,
+                tag::BOND,
                 &[
                     shape,
                     bond,
@@ -332,8 +531,9 @@ impl Graph {
             for &(third, next_bond) in &self.neighbours[second] {
                 if third != atom {
                     near.push(third);
-                    features.push(key(
-                        3,
+                    features.push(tagged(
+                        Stage::Local,
+                        tag::TWO_BONDS,
                         &[shape, bond, self.shape[second], next_bond, self.full[third]],
                     ));
                 }
@@ -341,15 +541,20 @@ impl Graph {
         }
         environment.sort_unstable();
         environment.extend([self.full[atom], u32::from(hydrogens)]);
-        features.push(key(4, &environment));
+        features.push(tagged(Stage::Local, tag::NEIGHBOURS, &environment));
         let (atoms, [third, fourth]) = self.far_shells(atom);
         for &other in &atoms[third] {
             let both = self.aromatic[atom] & self.aromatic[other];
-            features.push(key(5, &[shape, self.full[other], both]));
+            features.push(tagged(
+                Stage::Local,
+                tag::THREE_BONDS,
+                &[shape, self.full[other], both],
+            ));
         }
         for &other in &atoms[fourth] {
-            features.push(key(
-                6,
+            features.push(tagged(
+                Stage::Local,
+                tag::FOUR_BONDS,
                 &[
                     self.aromatic[atom],
                     self.element[other],
@@ -357,6 +562,8 @@ impl Graph {
                 ],
             ));
         }
+        self.branch_features(atom, &mut features);
+        self.ring_features(atom, &mut features);
         let refusal = if near.iter().any(|&a| !supported(self.element[a] as u8)) {
             Some(ShiftRefusal::UnsupportedElement)
         } else if near.iter().any(|&a| self.open_carbon(mol, a)) {
@@ -460,7 +667,7 @@ impl Table {
 /// percentile of error / width on the tuning half of nmrshiftdb2
 /// (`scripts/validation/nmr_shift_overlap.py` reports the other half).
 const HETEROAROMATIC_WIDENING_C13: f64 = 1.48;
-const HETEROAROMATIC_WIDENING_H1: f64 = 2.0;
+const HETEROAROMATIC_WIDENING_H1: f64 = 2.14;
 
 fn table(nucleus: NmrNucleus) -> &'static Table {
     static CARBON: OnceLock<Table> = OnceLock::new();

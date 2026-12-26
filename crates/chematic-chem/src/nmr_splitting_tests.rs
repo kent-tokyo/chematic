@@ -103,6 +103,12 @@ fn small_couplings_do_not_shape_the_pattern() {
     let report = predict_h1_splitting(&mol).unwrap();
     let aromatic = report.signals.iter().find(|s| s.shift > 6.0).unwrap();
     assert_eq!(aromatic.multiplicity, "s");
+    // Two hydrogens that see only each other, meta, are doublets.
+    let mol = chematic_smiles::parse("Cc1cc(Cl)c(C)c(C)c1").unwrap();
+    let report = predict_h1_splitting(&mol).unwrap();
+    let aromatic: Vec<_> = report.signals.iter().filter(|s| s.shift > 6.0).collect();
+    assert_eq!(aromatic.len(), 2);
+    assert!(aromatic.iter().all(|s| s.multiplicity == "d"));
     // Two different partners in a five-membered ring stay apart.
     check(
         "Cc1ccc(C=O)o1",

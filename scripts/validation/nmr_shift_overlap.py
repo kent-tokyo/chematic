@@ -41,7 +41,7 @@ def keys(smiles):
 
 
 # As in crates/chematic-chem/src/nmr_predict.rs.
-HETEROAROMATIC_WIDENING = {"13C": 1.48, "1H": 2.0}
+HETEROAROMATIC_WIDENING = {"13C": 1.48, "1H": 2.14}
 
 
 def read_table(path):

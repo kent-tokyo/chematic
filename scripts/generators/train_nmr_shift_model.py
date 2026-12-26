@@ -16,6 +16,11 @@ Needs numpy, scipy and pyarrow, and two downloads that are not committed:
 
 NMRexp does not say which atom gives which peak. The fit starts from textbook
 guesses, assigns the sorted peaks to the sorted estimates, refits and repeats.
+The assignment is only as good as the model making it, so the fit starts with
+the local features alone and adds the finer ones (the `Stage` of each feature,
+in the top three bits of its key) once the coarser fit has assigned the peaks.
+The row thresholds were chosen on the half of nmrshiftdb2 that also sets the
+uncertainty widths, never on the reported half.
 
 A 13C record is used when it has one peak per set of equivalent carbons. A 1H
 record is used when its hydrogen count equals the number of hydrogens on carbon,
@@ -39,19 +44,25 @@ from pathlib import Path
 import numpy as np
 import pyarrow.parquet as pq
 import scipy.sparse as sparse
+from scipy.sparse import linalg
 
 ROOT = Path(__file__).resolve().parents[2]
 DUMPER = ROOT / "target/release/examples/nmr_features"
 DATA = ROOT / "crates/chematic-chem/src/nmr_data"
-RECORD = ROOT / "validation/results/nmr_shift_model-nmrexp-2.json"
+RECORD = ROOT / "validation/results/nmr_shift_model-nmrexp-3.json"
 
 NUCLEI = {"13C": "c13", "1H": "h1"}
 SAMPLE = {"13C": 200_000, "1H": 400_000}
+# A local feature needs this many rows to be fitted, so that rare atoms still get
+# an estimate; the finer features, which only refine one, need more.
 MIN_ROWS = 8
+MIN_ROWS_FINE = 100
 OUTLIER = {"13C": 12.0, "1H": 1.2}
-ROUNDS = 10
-RIDGE = 1.5
-TARGET_MAE = {"13C": 5.5, "1H": 0.36}
+# Stages fitted together, and the number of assignment rounds for each.
+SCHEDULE = (((0,), 8), ((0, 1, 3, 4), 8), (tuple(range(8)), 12))
+RIDGE_LOCAL = 1.5
+RIDGE_FINE = 2.0
+TARGET_MAE = {"13C": 3.0, "1H": 0.27}
 
 
 def sha256(path: Path) -> str:
@@ -240,28 +251,61 @@ class Peaks:
         return np.bincount(self.row_of, assigned, len(self.carbons)) / self.counts
 
 
-class Model:
-    """Weighted ridge regression, refitted without the worst rows."""
+def solve(matrix, weight, penalty, target, start):
+    """Weighted ridge regression by preconditioned conjugate gradients."""
+    squared = matrix.T.tocsr(copy=True)
+    squared.data **= 2
+    diagonal = squared @ weight + penalty
+    transposed = matrix.T.tocsr()
+    normal = linalg.LinearOperator(
+        (len(penalty),) * 2,
+        matvec=lambda v: transposed @ (weight * (matrix @ v)) + penalty * v,
+        dtype=float,
+    )
+    solution, _ = linalg.cg(
+        normal,
+        transposed @ (weight * target),
+        x0=start,
+        rtol=3e-4,
+        maxiter=60,
+        M=sparse.diags(1 / diagonal),
+    )
+    return solution
 
-    def __init__(self, data: Peaks, nucleus: str, size: int) -> None:
+
+class Model:
+    """Staged weighted ridge regression, refitted without the worst rows."""
+
+    def __init__(self, data: Peaks, nucleus: str, book: Features) -> None:
+        size = len(book.ids)
+        stage = np.array([key >> 61 for key in book.ids], np.int8)
         seen = (data.matrix > 0).T @ data.counts.astype(float)
-        kept = np.flatnonzero(seen >= MIN_ROWS)
-        matrix = data.matrix[:, kept]
+        enough = seen >= np.where(stage == 0, MIN_ROWS, MIN_ROWS_FINE)
+        limit = OUTLIER[nucleus]
+        weights = np.zeros(size)
         estimate = data.prior
-        for _ in range(ROUNDS):
-            target = data.assign(estimate)
-            self.intercept = float(np.median(target))
-            residual = target - self.intercept
-            keep = np.ones(len(target), bool)
-            for _ in range(3):
-                weight = sparse.diags((data.counts * keep).astype(float))
-                normal = (matrix.T @ weight @ matrix).toarray()
-                normal[np.diag_indices_from(normal)] += RIDGE**2
-                weights = np.linalg.solve(normal, matrix.T @ (weight @ residual))
-                keep = abs(residual - matrix @ weights) < OUTLIER[nucleus]
-            estimate = self.intercept + matrix @ weights
-        self.weights = np.zeros(size)
-        self.weights[kept] = weights
+        first = True
+        for stages, rounds in SCHEDULE:
+            kept = np.flatnonzero(enough & np.isin(stage, stages))
+            matrix = data.matrix[:, kept].tocsr()
+            penalty = np.where(stage[kept] == 0, RIDGE_LOCAL**2, RIDGE_FINE**2)
+            solution = weights[kept]
+            for round_ in range(rounds):
+                target = data.assign(estimate)
+                self.intercept = float(np.median(target))
+                residual = target - self.intercept
+                keep = np.ones(len(target), bool)
+                if round_ and not first:
+                    keep = abs(residual - matrix @ solution) < limit * 1.5
+                for _ in range(2):
+                    weight = (data.counts * keep).astype(float)
+                    solution = solve(matrix, weight, penalty, residual, solution)
+                    keep = abs(residual - matrix @ solution) < limit
+                estimate = self.intercept + matrix @ solution
+                first = False
+            weights[:] = 0
+            weights[kept] = solution
+        self.weights = weights
         self.known = np.zeros(size, bool)
         self.known[kept] = True
 
@@ -307,7 +351,7 @@ def main() -> int:
     args = parser.parse_args()
     record = {
         "schema_version": 1,
-        "method": "chematic-additive-nmrexp-2",
+        "method": "chematic-additive-nmrexp-3",
         "training_data": {
             "name": args.nmrexp.name,
             "license": "CC BY 4.0",
@@ -333,7 +377,7 @@ def main() -> int:
         train = [m for m in molecules if not held_out(m[0])]
         calibration = [m for m in molecules if held_out(m[0])]
         size = len(book.ids)
-        model = Model(Peaks(train, nucleus, size), nucleus, size)
+        model = Model(Peaks(train, nucleus, size), nucleus, book)
         unseen = Peaks(calibration, nucleus, size)
         shifts = unseen.assign(model.intercept + unseen.matrix @ model.weights).tolist()
         held = errors(model, zip(unseen.carbons, shifts))
