@@ -257,7 +257,7 @@ fn is_inert(mol: &Molecule, ring_flags: &[bool], start: AtomIdx, parent: AtomIdx
     let total = mol.degree(start) + usize::from(chematic_core::implicit_hcount(mol, start));
     let element = mol.atom(start).element;
     let lone_pair = matches!(element, Element::S | Element::SE) && total == 3;
-    let may_be_tagged = mol.degree(start) >= 3 && (total == 4 || total > 4 || lone_pair);
+    let may_be_tagged = mol.degree(start) >= 3 && (total >= 4 || lone_pair);
     if may_be_tagged && !has_identical_ligands(mol, ring_flags, start) {
         return false;
     }

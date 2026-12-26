@@ -283,6 +283,8 @@ pub fn iter_sdf(
 
 /// Stream SDF records with their source positions and parse errors.
 ///
+/// Records are parsed ahead on several threads, as by ``iter_sdf``.
+///
 /// Yields ``(index, record, error)`` for every non-empty record. Exactly one
 /// of ``record`` and ``error`` is non-None. A malformed record does not stop
 /// later records. Opening the file can raise ``IOError``; read errors are
@@ -301,17 +303,18 @@ pub fn iter_sdf_checked(
     max_line_bytes: Option<usize>,
     max_records: Option<usize>,
 ) -> PyResult<SdfCheckedIter> {
+    let reader = checked_sdf_reader(
+        &path,
+        compression,
+        [
+            max_input_bytes,
+            max_record_bytes,
+            max_line_bytes,
+            max_records,
+        ],
+    )?;
     Ok(SdfCheckedIter {
-        inner: checked_sdf_reader(
-            &path,
-            compression,
-            [
-                max_input_bytes,
-                max_record_bytes,
-                max_line_bytes,
-                max_records,
-            ],
-        )?,
+        inner: sdf_ahead::SdfReadAhead::new(reader),
         next_index: 0,
     })
 }
@@ -444,13 +447,13 @@ pub fn iter_sdf_str(content: &str) -> SdfIter {
 /// until the file is fully read.
 #[pyclass]
 pub struct SdfFileIter {
-    inner: sdf_ahead::SdfReadAhead,
+    inner: sdf_ahead::SdfReadAhead<std::io::BufReader<std::fs::File>>,
 }
 
 /// Streaming SDF iterator which preserves rejected record positions.
 #[pyclass]
 pub struct SdfCheckedIter {
-    inner: CheckedSdfReader,
+    inner: sdf_ahead::SdfReadAhead<chematic_mol::SdfInput<std::fs::File>>,
     next_index: usize,
 }
 
@@ -462,8 +465,8 @@ impl SdfCheckedIter {
         slf
     }
 
-    fn __next__(&mut self) -> PyResult<Option<CheckedSdfItem>> {
-        let Some(result) = self.inner.next() else {
+    fn __next__(&mut self, py: Python<'_>) -> PyResult<Option<CheckedSdfItem>> {
+        let Some(result) = self.inner.next(py) else {
             return Ok(None);
         };
         let index = self.next_index;
@@ -523,7 +526,7 @@ impl SdfFileIter {
 ///         descs = chematic.bulk.descriptors(smiles)
 #[pyclass]
 pub struct SdfBatchIter {
-    inner: sdf_ahead::SdfReadAhead,
+    inner: sdf_ahead::SdfReadAhead<std::io::BufReader<std::fs::File>>,
     batch_size: usize,
     cancelled: bool,
     exhausted: bool,
@@ -640,7 +643,7 @@ impl SdfBatchIter {
 /// stereochemistry is then absent from the molecules.
 #[pyclass(name = "SDMolSupplier")]
 pub struct SdMolSupplier {
-    inner: sdf_ahead::SdfReadAhead,
+    inner: sdf_ahead::SdfReadAhead<std::io::BufReader<std::fs::File>>,
     strict_parsing: bool,
 }
 
