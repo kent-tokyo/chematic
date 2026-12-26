@@ -289,7 +289,12 @@ impl<'a> Parser<'a> {
             && second.is_ascii_lowercase()
         {
             let candidate = format!("{upper_first}{}", second as char);
-            if !aromatic && chematic_core::Element::from_symbol(&candidate).is_some() {
+            // `Nh` is nitrogen with one implicit hydrogen, as RDKit reads it,
+            // not element 113.
+            if !aromatic
+                && candidate != "Nh"
+                && chematic_core::Element::from_symbol(&candidate).is_some()
+            {
                 self.advance();
                 return Ok(AtomQuery::Primitive(AtomPrimitive::Symbol(candidate)));
             }

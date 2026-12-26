@@ -1,4 +1,7 @@
 fn main() {
+    println!("cargo::rustc-check-cfg=cfg(chematic_system_inchi)");
+    println!("cargo:rerun-if-env-changed=CHEMATIC_INCHI_SYSTEM_LIB");
+    println!("cargo:rerun-if-env-changed=CHEMATIC_INCHI_LIB_DIR");
     #[cfg(feature = "native-inchi")]
     build_native_inchi();
 }
@@ -17,6 +20,20 @@ fn build_native_inchi() {
             "The `native-inchi` feature supports wasm32-unknown-unknown only \
              (it brings its own C library shim); use a native target otherwise."
         );
+    }
+
+    // Opt-in for distributors: link the system InChI library (1.07.5) and do
+    // not compile the vendored sources.
+    if std::env::var("CHEMATIC_INCHI_SYSTEM_LIB").is_ok_and(|v| v == "1") {
+        if wasm {
+            panic!("CHEMATIC_INCHI_SYSTEM_LIB is for native targets only.");
+        }
+        if let Ok(dir) = std::env::var("CHEMATIC_INCHI_LIB_DIR") {
+            println!("cargo:rustc-link-search=native={dir}");
+        }
+        println!("cargo:rustc-link-lib=dylib=inchi");
+        println!("cargo:rustc-cfg=chematic_system_inchi");
+        return;
     }
 
     let manifest = std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());

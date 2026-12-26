@@ -303,14 +303,14 @@ fn parse_cdxml_bold_bond_matches_wedge_begin() {
     );
 }
 
-/// Negative control: bare "Hash"/"Dash" (already-handled non-directional
-/// stereo) and a plain undecorated bond must be unaffected by adding
+/// Negative control: bare "Hash" (already-handled non-directional
+/// stereo), a dashed line "Dash" (no stereo) and a plain undecorated bond must be unaffected by adding
 /// the "Bold" arm -- confirms no accidental widening of the match.
 #[test]
 fn parse_cdxml_bold_addition_does_not_change_other_display_values() {
     for (display, expected) in [
         ("Hash", BondOrder::Down),
-        ("Dash", BondOrder::Down),
+        ("Dash", BondOrder::Single),
         ("WedgeEnd", BondOrder::Up),
         ("WedgedHashEnd", BondOrder::Down),
         ("WedgedHashBegin", BondOrder::Down),
@@ -540,7 +540,7 @@ fn rdkit_9359_bold_matches_wedge_begin_configuration() {
 
 /// B/E-reversed variant, non-directional (required by review, and the
 /// review's own required *expected value* corrected from an earlier,
-/// wrong assumption): `Bold`/`Hash`/`Dash` have NO Begin/End
+/// wrong assumption): `Bold`/`Hash` have NO Begin/End
 /// convention in the CDXML spec at all -- unlike `WedgeBegin`/
 /// `WedgeEnd`, whose Begin atom is a real, drawn narrow end. Which
 /// atom a `<b>` element happens to list first as `B` for a `Bold`

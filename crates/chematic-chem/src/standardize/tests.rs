@@ -1,6 +1,6 @@
 use super::*;
 use crate::hash::mol_hash;
-use chematic_smiles::parse;
+use chematic_smiles::{canonical_smiles, parse};
 
 fn cleanup(mol: &chematic_core::Molecule) -> chematic_core::Molecule {
     super::cleanup_checked(mol).unwrap()
@@ -1582,4 +1582,29 @@ fn cleanup_keeps_charged_metals_and_recombines_separated_charges() {
             "{input}"
         );
     }
+}
+
+#[test]
+fn standardize_keeps_salts_balanced_and_nitro_groups() {
+    let run = |smiles: &str| {
+        let mol = parse(smiles).unwrap();
+        canonical_smiles(&StandardizationPipeline::default().run(&mol).0)
+    };
+    for smiles in [
+        "[Na+].CC(=O)[O-]",
+        "[Ca+2].CC(=O)[O-].CC(=O)[O-]",
+        "C[N+](C)(C)CC(=O)[O-]",
+        "CCC[N+](=O)[O-]",
+        "CC=C[N+](=O)[O-]",
+    ] {
+        assert_eq!(
+            run(smiles),
+            canonical_smiles(&parse(smiles).unwrap()),
+            "{smiles}"
+        );
+    }
+    assert_eq!(
+        run("CC(=O)[O-]"),
+        canonical_smiles(&parse("CC(=O)O").unwrap())
+    );
 }

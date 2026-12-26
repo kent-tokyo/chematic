@@ -566,7 +566,7 @@ fn from_moljson(json_str: &str) -> PyResult<Mol> {
 
 /// Parse a ChemDraw XML (CDXML) string into a ``Mol`` object.
 ///
-/// Set ``infer_nondirectional_stereo=True`` to infer Bold/Hash/Dash stereo.
+/// Set ``infer_nondirectional_stereo=True`` to infer Bold/Hash stereo.
 /// The default leaves these displays unassigned. Raises ``ValueError`` on failure.
 #[pyfunction]
 #[pyo3(signature = (cdxml_str, *, infer_nondirectional_stereo=false))]
@@ -908,7 +908,8 @@ fn from_inchi(inchi: &str) -> PyResult<Mol> {
 ///
 /// Raises :class:`ChematicInputError` (a ``ValueError``; ``code``
 /// ``"iupac_name_parse"``) for a name that is unsupported or ambiguous; no
-/// structure is guessed.
+/// structure is guessed. Trivial names that are not systematic, such as
+/// ``aspirin``, are in ``chematic.resolve(name, provider="local")``.
 ///
 ///     mol = chematic.from_iupac_name("(2R)-butan-2-ol")
 #[pyfunction]
@@ -919,7 +920,16 @@ fn from_iupac_name(name: &str) -> PyResult<Mol> {
             inner: Arc::new(mol),
             props: Default::default(),
         })
-        .map_err(|e| crate::errors::malformed("iupac_name", e.to_string()))
+        .map_err(|e| {
+            let mut message = e.to_string();
+            if !chematic_resolver::Dictionary::english()
+                .lookup(name)
+                .is_empty()
+            {
+                message.push_str("; try chematic.resolve(name, provider=\"local\")");
+            }
+            crate::errors::malformed("iupac_name", message)
+        })
 }
 
 /// Estimate the ``"13C"`` or ``"1H"`` NMR shifts of a molecule.

@@ -2,9 +2,11 @@
 
 Two providers:
 
-- ``provider="local"``: offline lookup of Japanese/Chinese/Korean names in the
-  Wikidata-derived dictionary of the optional ``chematic-names-cjk`` package
-  (``pip install "chematic[names]"``). Nothing is sent anywhere.
+- ``provider="local"``: offline lookup in Wikidata-derived dictionaries.
+  English names, trivial names included (``aspirin``, ``acetaminophen``), are
+  built in. Japanese, Chinese and Korean names need the optional
+  ``chematic-names-cjk`` package (``pip install "chematic[names]"``). Nothing
+  is sent anywhere.
 - ``provider="pubchem"``: PubChem PUG REST. When the optional dictionary is
   installed and knows the name, only its InChIKey is sent, never the name.
 
@@ -81,13 +83,23 @@ def name_dictionary():
     return _dict_cache[0]
 
 
-def _require_dictionary(dictionary):
-    d = dictionary if dictionary is not None else name_dictionary()
-    if d is None:
-        raise ImportError(
-            'provider="local" needs the offline name dictionary: pip install "chematic[names]"'
-        )
-    return d
+_english_cache: list = []
+
+
+def _english_dictionary():
+    """The built-in English name dictionary. Loaded once, on first use."""
+    if not _english_cache:
+        _english_cache.append(_ext._NameDictionary.english())
+    return _english_cache[0]
+
+
+def _has_cjk(text: str) -> bool:
+    """Whether ``text`` has kana, Han or Hangul characters."""
+    return any(
+        "\u3040" <= c <= "\u30ff" or "\u3400" <= c <= "\u9fff" or "\uac00" <= c <= "\ud7a3"
+        or "\uff66" <= c <= "\uff9f"
+        for c in text
+    )
 
 
 @dataclass(frozen=True)
@@ -124,7 +136,7 @@ class Compound:
         ``ja`` and ``zh``.
         """
         out = []
-        if self._dictionary is not None and self.inchikey and lang in (None, "ja", "zh", "ko"):
+        if self._dictionary is not None and self.inchikey and lang in (None, "en", "ja", "zh", "ko"):
             out.extend(self._dictionary.names_for_inchikey(self.inchikey, lang))
         if not self._offline and self.cid is not None:
             names = _ext._pubchem_synonyms(self.cid, self._send or _urllib_send, self._base_url)
@@ -181,19 +193,28 @@ def _status(cands) -> str:
 def _resolve_local(query: str, kind: str, dictionary) -> Resolution:
     if kind not in ("auto", "name"):
         raise ValueError('provider="local" resolves names only')
+    if dictionary is not None:
+        dictionaries = [dictionary]
+    else:
+        dictionaries = [d for d in (name_dictionary(), _english_dictionary()) if d is not None]
     cands = []
-    for e in dictionary.lookup(query):
-        single = len(e["inchikeys"]) == 1
-        for key in e["inchikeys"]:
-            if any(c.inchikey == key for c in cands):
-                continue
-            cands.append(Compound(
-                cid=e["cids"][0] if single and len(e["cids"]) == 1 else None,
-                smiles=e["smiles"][0] if single and len(e["smiles"]) == 1 else None,
-                inchikey=key,
-                _dictionary=dictionary,
-                _offline=True,
-            ))
+    for d in dictionaries:
+        for e in d.lookup(query):
+            single = len(e["inchikeys"]) == 1
+            for key in e["inchikeys"]:
+                if any(c.inchikey == key for c in cands):
+                    continue
+                cands.append(Compound(
+                    cid=e["cids"][0] if single and len(e["cids"]) == 1 else None,
+                    smiles=e["smiles"][0] if single and len(e["smiles"]) == 1 else None,
+                    inchikey=key,
+                    _dictionary=d,
+                    _offline=True,
+                ))
+    if not cands and dictionary is None and name_dictionary() is None and _has_cjk(query):
+        raise ImportError(
+            'Japanese, Chinese and Korean names need the offline name dictionary: pip install "chematic[names]"'
+        )
     return Resolution(query=query.strip(), kind="name", status=_status(cands), candidates=tuple(cands),
                       total_candidates=len(cands), provider="local")
 
@@ -219,7 +240,7 @@ def resolve_all(
     the installed offline dictionary (see :func:`name_dictionary`).
     """
     if provider == "local":
-        return _resolve_local(query, kind, _require_dictionary(dictionary))
+        return _resolve_local(query, kind, dictionary)
     if provider != "pubchem":
         raise ValueError(f"unknown provider {provider!r}; use 'local' or 'pubchem'")
     sender = send or _urllib_send

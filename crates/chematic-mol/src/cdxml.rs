@@ -46,7 +46,7 @@
 //!   wedges, missing coordinates, or degenerate/coplanar geometry.
 //!   Directional wedges (`WedgeBegin`/`WedgeEnd`/`WedgedHashBegin`/
 //!   `WedgedHashEnd`) are always perceived. Non-directional ones
-//!   (`Bold`/`Hash`/`Dash` -- a plain thick or dashed line, no narrow/wide
+//!   (`Bold`/`Hash` -- a plain thick or hashed line, no narrow/wide
 //!   end) are perceived only when [`CdxmlParseOptions::infer_nondirectional_stereo`]
 //!   is explicitly opted in (`parse_cdxml_with_options`/
 //!   `parse_cdxml_all_with_options`), since `Bold` in particular is
@@ -198,7 +198,7 @@ impl CdxmlError {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct CdxmlParseOptions {
     /// When `true`, also perceive tetrahedral chirality from
-    /// **non-directional** wedge displays (`Bold`/`Hash`/`Dash` -- a plain
+    /// **non-directional** wedge displays (`Bold`/`Hash` -- a plain
     /// thick or dashed line, no narrow/wide end). Default **`false`**:
     /// `Bold` in particular is sometimes used by chemists as a plain thick
     /// line for visual emphasis, not stereo intent, so treating it as
@@ -216,7 +216,7 @@ pub struct CdxmlParseOptions {
 ///
 /// Convenience wrapper around [`parse_cdxml_all`], using
 /// [`CdxmlParseOptions::default`]. Use [`parse_cdxml_with_options`] to
-/// perceive chirality from non-directional (`Bold`/`Hash`/`Dash`) wedges
+/// perceive chirality from non-directional (`Bold`/`Hash`) wedges
 /// too.
 ///
 /// **Coordinate system:** The returned `coords` use **ChemDraw Y-down convention**
@@ -262,7 +262,7 @@ pub fn parse_cdxml_with_options_and_limits(
 
 /// Parse all molecular fragments from a CDXML document, using
 /// [`CdxmlParseOptions::default`]. Use [`parse_cdxml_all_with_options`] to
-/// perceive chirality from non-directional (`Bold`/`Hash`/`Dash`) wedges
+/// perceive chirality from non-directional (`Bold`/`Hash`) wedges
 /// too.
 ///
 /// Each `<fragment>` element in the document is parsed as a separate
@@ -273,12 +273,12 @@ pub fn parse_cdxml_with_options_and_limits(
 ///
 /// Wedge bonds are derived from the `Display` attribute of `<b>` elements:
 /// Solid wedges (`WedgeBegin`/`WedgeEnd`) and `Bold` use [`BondOrder::Up`];
-/// hashed wedges (`WedgedHashBegin`/`WedgedHashEnd`) and `Hash`/`Dash` use
-/// [`BondOrder::Down`]. End glyphs reverse the bond's reference endpoint.
+/// hashed wedges (`WedgedHashBegin`/`WedgedHashEnd`) and `Hash` use
+/// [`BondOrder::Down`]. A dashed line (`Dash`) carries no stereo. End glyphs reverse the bond's reference endpoint.
 /// `"Bold"` is ChemDraw's simplified, non-directional "coming toward viewer"
 /// convention (a plain thick line, used by some chemists in place of a real
 /// wedge), mapped to the same `BondOrder` bucket as `"WedgeBegin"` for
-/// round-trip/structural purposes. `"Bold"`/`"Hash"`/`"Dash"` have no
+/// round-trip/structural purposes. `"Bold"`/`"Hash"` have no
 /// Begin/End reference convention, unlike `"WedgeBegin"`/`"WedgeEnd"`.
 /// When non-directional stereo inference is enabled
 /// ([`CdxmlParseOptions::infer_nondirectional_stereo`]), the parser
@@ -349,7 +349,7 @@ struct BondRec {
     /// `order` because `BondOrder::Up`/`Down` alone can't distinguish a
     /// directional wedge (`WedgeBegin`/`WedgeEnd`, which has an inherent
     /// narrow-end convention) from a non-directional one
-    /// (`Bold`/`Hash`/`Dash`, which doesn't) -- see the ambiguity check in
+    /// (`Bold`/`Hash`, which doesn't) -- see the ambiguity check in
     /// `normalize_nondirectional_wedges()`.
     display: Option<String>,
 }
@@ -659,7 +659,7 @@ impl FragAccum {
 }
 
 fn is_nondirectional_display(display: Option<&str>) -> bool {
-    matches!(display, Some("Bold") | Some("Hash") | Some("Dash"))
+    matches!(display, Some("Bold") | Some("Hash"))
 }
 
 /// Maximum atoms allowed in a single CDXML fragment (DoS guard).
@@ -926,9 +926,8 @@ fn cdxml_bond_order(attrs: &HashMap<String, String>) -> Result<BondOrder, CdxmlE
     }
     Ok(match attrs.get("Display").map(String::as_str) {
         Some("WedgeBegin") | Some("WedgeEnd") | Some("Bold") => BondOrder::Up,
-        Some("Hash") | Some("Dash") | Some("WedgedHashBegin") | Some("WedgedHashEnd") => {
-            BondOrder::Down
-        }
+        Some("Hash") | Some("WedgedHashBegin") | Some("WedgedHashEnd") => BondOrder::Down,
+        // "Dash" is a dashed line (a partial or coordinate bond), not a hash.
         _ => BondOrder::Single,
     })
 }

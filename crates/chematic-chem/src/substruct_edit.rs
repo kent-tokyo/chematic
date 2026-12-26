@@ -20,7 +20,7 @@
 //! `MolFromSmiles` perception ([`rdkit_mol_stereo`]), and a SMARTS query
 //! enforces its `@`/`@@` and `/`/`\\` primitives.
 
-use chematic_core::{AtomIdx, BondOrder, Molecule};
+use chematic_core::{AtomIdx, BondOrder, Chirality, Molecule};
 use chematic_smarts::{MatchConfig, MolMatchOptions, MolStereo, QueryMolecule};
 
 /// The stereo declarations RDKit's `useChirality` compares for `mol`: the
@@ -159,6 +159,57 @@ fn without_atoms(mut out: Molecule, remove: &[bool]) -> Molecule {
     out
 }
 
+/// [`without_atoms`] for the deletion and replacement edits: an atom of
+/// `source` that is left with fewer neighbours takes hydrogens in their place
+/// where RDKit's products read that way. That is a stereocentre, which also
+/// loses its tetrahedral mark, and a bracket atom with a full valence and no
+/// hydrogen. A bracket atom that stated hydrogens keeps that count.
+fn without_matched_atoms(out: Molecule, remove: &[bool], source: &Molecule) -> Molecule {
+    let kept = remove.iter().enumerate().filter(|&(_, &r)| !r);
+    let lost: Vec<AtomIdx> = kept
+        .enumerate()
+        .filter(|&(_, (old, _))| {
+            old < source.atom_count() && {
+                let i = AtomIdx(old as u32);
+                let after = out.neighbors(i).filter(|(n, _)| !remove[n.0 as usize]);
+                after.count() < source.degree(i) && takes_implicit_hydrogens(source, i)
+            }
+        })
+        .map(|(new, _)| AtomIdx(new as u32))
+        .collect();
+    let mut out = without_atoms(out, remove);
+    for i in lost {
+        out.set_hydrogen_count(i, None);
+        out.set_chirality(i, Chirality::None);
+    }
+    out
+}
+
+/// Whether `i`, a neutral organic-subset atom, is written without brackets
+/// once a neighbour is gone.
+fn takes_implicit_hydrogens(mol: &Molecule, i: AtomIdx) -> bool {
+    let atom = mol.atom(i);
+    let valence = match atom.element.atomic_number() {
+        5 | 7 | 15 => 3,
+        6 => 4,
+        8 | 16 => 2,
+        9 | 17 | 35 | 53 => 1,
+        _ => return false,
+    };
+    if atom.aromatic || atom.charge != 0 || atom.isotope.is_some() {
+        return false;
+    }
+    if atom.chirality != Chirality::None {
+        return true;
+    }
+    let bonds = mol.neighbors(i).map(|(_, b)| match mol.bond(b).order {
+        BondOrder::Double => 2,
+        BondOrder::Triple => 3,
+        _ => 1,
+    });
+    atom.hydrogen_count == Some(0) && bonds.sum::<u32>() >= valence
+}
+
 /// `Chem.DeleteSubstructs`: remove every atom of every unique match.
 ///
 /// With `only_frags`, a match is removed only when it covers a whole
@@ -216,7 +267,7 @@ pub fn delete_substructs_changed(
     if !remove.iter().any(|&remove| remove) {
         return None;
     }
-    Some(without_atoms(mol.clone(), &remove))
+    Some(without_matched_atoms(mol.clone(), &remove, mol))
 }
 
 /// Error from [`replace_substructs`].
@@ -313,7 +364,7 @@ pub fn replace_substructs_changed(
         // Atoms matched by any match are gone, including neighbours a later
         // match removed after an earlier one bonded a replacement to them.
         remove.resize(out.atom_count(), false);
-        return Ok(Some(vec![without_atoms(out, &remove)]));
+        return Ok(Some(vec![without_matched_atoms(out, &remove, mol)]));
     }
     Ok(Some(
         matches
@@ -325,7 +376,7 @@ pub fn replace_substructs_changed(
                 for &a in m {
                     remove[a] = true;
                 }
-                without_atoms(out, &remove)
+                without_matched_atoms(out, &remove, mol)
             })
             .collect(),
     ))

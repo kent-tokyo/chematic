@@ -22,17 +22,19 @@
 //!    invented. Without a stated charge, an explicit ammonium can balance
 //!    deprotonated carboxylates in the same connected component.
 //!
-//! When the format may omit hydrogens (PDB) and the structure has no
-//! hydrogen atom, hydrogens are taken as implicit instead: an atom may only gain
-//! multiple bonds its geometry allows (mean bond angle above 115° for one,
-//! above 155° for two; a terminal atom by a bond shorter than 0.92 or 0.84 of
-//! the covalent radius sum), and valence left over becomes implicit
+//! When the structure has no hydrogen atom and either the format may omit
+//! them (PDB) or reading it as complete is implausible, hydrogens are taken as
+//! implicit instead: an atom or bond may only be multiple where the geometry
+//! allows it (see `geometry`), and valence left over becomes implicit
 //! hydrogens.
 
 use crate::vector3::distance;
 use std::collections::HashMap;
 
 use chematic_core::{Atom, AtomIdx, BondOrder, Element, Molecule, MoleculeBuilder};
+
+#[path = "bonds_geometry.rs"]
+mod geometry;
 
 const NONE: usize = usize::MAX;
 pub(crate) const MIN_BOND: f64 = 0.4;
@@ -120,10 +122,18 @@ fn perceive_with(
     total_charge: Option<i32>,
     residues: Option<&[super::HubResidueAtom]>,
 ) -> Molecule {
-    let implicit_h = may_omit_hydrogens
-        && !elements
-            .iter()
-            .any(|e| e.is_some_and(|e| e.atomic_number() == 1));
+    let no_hydrogen = !elements
+        .iter()
+        .any(|e| e.is_some_and(|e| e.atomic_number() == 1));
+    let mut implicit_h = may_omit_hydrogens && no_hydrogen;
+    // A file that should list its hydrogens but has none, and whose carbons
+    // would all be radicals as written, left them out.
+    if no_hydrogen && !may_omit_hydrogens && total_charge.is_none() {
+        let mut p = Perception::new(elements, positions, neighbors.clone(), residues);
+        p.assign();
+        p.repair(None);
+        implicit_h = p.lacks_hydrogens();
+    }
     let mut p = Perception::new(elements, positions, neighbors, residues);
     if implicit_h {
         p.cap_by_geometry();
@@ -219,16 +229,51 @@ impl<'a> Perception<'a> {
         }
     }
 
-    /// Without hydrogen atoms, bond angles and lengths cap each atom.
+    /// Without hydrogen atoms, the geometry caps each atom and bond.
     fn cap_by_geometry(&mut self) {
-        for i in 0..self.elements.len() {
-            let Some(e) = self.elements[i] else { continue };
-            if self.template[i] {
-                continue;
+        let cap = geometry::capacity(
+            self.elements,
+            self.positions,
+            &self.neighbors,
+            &self.edges,
+            &self.ratio,
+        );
+        for (i, &extra) in cap.extra.iter().enumerate() {
+            if self.elements[i].is_some() && !self.template[i] {
+                self.target[i] = self.target[i].min(self.degree[i] as i32 + extra);
             }
-            let extra = geometric_capacity(i, e, &self.neighbors, self.positions, self.elements);
-            self.target[i] = self.target[i].min(self.degree[i] as i32 + extra);
         }
+        for k in cap.fixed {
+            let (a, b) = self.edges[k];
+            if !self.template[a] && !self.template[b] {
+                self.base[k] = 2;
+                self.order[k] = 2;
+            }
+        }
+        self.ratio = cap.ratio;
+    }
+
+    /// Some carbon is left short, or is made linear (a triple bond or two
+    /// doubles) where the geometry is bent.
+    fn lacks_hydrogens(&self) -> bool {
+        let left = self.leftover();
+        (0..self.elements.len()).any(|i| {
+            if self.elements[i] != Some(Element::C) {
+                return false;
+            }
+            let [a, b] = self.neighbors[i][..] else {
+                return left[i] > 0;
+            };
+            let used: u8 = self
+                .edges
+                .iter()
+                .zip(&self.order)
+                .filter(|((x, y), _)| *x == i || *y == i)
+                .map(|(_, &o)| o)
+                .sum();
+            let p = self.positions;
+            left[i] > 0 || (used == 4 && angle(&p[a], &p[i], &p[b]) < 150.0)
+        })
     }
 
     fn assign(&mut self) {
@@ -744,51 +789,6 @@ fn initial_target(e: Element, degree: usize, charge: &mut i8) -> i32 {
         .unwrap_or(degree as i32)
 }
 
-/// Number of multiple-bond increments the geometry allows at atom `i`.
-fn geometric_capacity(
-    i: usize,
-    e: Element,
-    neighbors: &[Vec<usize>],
-    positions: &[[f64; 3]],
-    elements: &[Option<Element>],
-) -> i32 {
-    let list = &neighbors[i];
-    match list.len() {
-        0 => 0,
-        1 => {
-            let j = list[0];
-            let Some(f) = elements[j] else { return 0 };
-            let sum = e.covalent_radius() as f64 + f.covalent_radius() as f64;
-            let ratio = distance(&positions[i], &positions[j]) / sum;
-            if ratio < 0.84 {
-                2
-            } else if ratio < 0.92 {
-                1
-            } else {
-                0
-            }
-        }
-        _ => {
-            let mut total = 0.0;
-            let mut count = 0.0;
-            for (a, &j) in list.iter().enumerate() {
-                for &k in &list[a + 1..] {
-                    total += angle(&positions[j], &positions[i], &positions[k]);
-                    count += 1.0;
-                }
-            }
-            let mean = total / count;
-            if mean > 155.0 {
-                2
-            } else if mean > 115.0 {
-                1
-            } else {
-                0
-            }
-        }
-    }
-}
-
 fn angle(a: &[f64; 3], center: &[f64; 3], b: &[f64; 3]) -> f64 {
     let u = [a[0] - center[0], a[1] - center[1], a[2] - center[2]];
     let v = [b[0] - center[0], b[1] - center[1], b[2] - center[2]];
@@ -835,7 +835,7 @@ fn assign_orders(
         let candidates: Vec<usize> = (0..edges.len())
             .filter(|&k| {
                 let (a, b) = edges[k];
-                order[k] < 3 && left[a] > 0 && left[b] > 0
+                order[k] < 3 && left[a] > 0 && left[b] > 0 && ratio[k].is_finite()
             })
             .collect();
         if candidates.is_empty() {

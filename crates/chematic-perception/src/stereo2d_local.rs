@@ -110,6 +110,34 @@ fn has_wedge_or_hash(mol: &Molecule, center: AtomIdx, ctab_atom1_only: bool) -> 
     })
 }
 
+/// Whether two neighbours of `center` are end atoms that cannot be told
+/// apart: same element, isotope, charge, hydrogen count and bond.
+fn has_identical_end_atoms(mol: &Molecule, center: AtomIdx) -> bool {
+    let mut seen: smallvec::SmallVec<[_; 4]> = smallvec::SmallVec::new();
+    for (nb, bond) in mol.neighbors(center) {
+        let atom = mol.atom(nb);
+        if mol.degree(nb) != 1 || atom.wildcard || atom.atom_map.is_some() {
+            continue;
+        }
+        let order = match mol.bond(bond).order {
+            BondOrder::Up | BondOrder::Down => BondOrder::Single,
+            other => other,
+        };
+        let key = (
+            atom.element,
+            atom.isotope,
+            atom.charge,
+            chematic_core::implicit_hcount(mol, nb),
+            order,
+        );
+        if seen.contains(&key) {
+            return true;
+        }
+        seen.push(key);
+    }
+    false
+}
+
 /// Classify `center`'s local parity. See [`ParityOutcome`] for the three
 /// possible outcomes, and [`local_parity_from_wedges`]'s doc comment for the
 /// exact conditions each one covers.
@@ -177,6 +205,8 @@ fn classify_local_parity_with(
     };
 
     match result {
+        // Two identical end atoms (an isopropyl CH) leave nothing to configure.
+        Ok(_) if has_identical_end_atoms(mol, center) => ParityOutcome::NotRequested,
         Ok((chirality, mut order)) => {
             // RDKit treats the lone pair of pyramidal S/Se as the first
             // virtual neighbor. The shared three-bond geometry routine puts

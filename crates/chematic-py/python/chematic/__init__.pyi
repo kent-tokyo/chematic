@@ -2737,7 +2737,8 @@ class Mol:
         ...
 
     def enumerate_stereoisomers(self) -> list[Mol]:
-        """Return unique native carbon stereo assignments as Mol objects.
+        """Return the unique stereoisomers of unspecified centres and double
+        bonds (C, N, P, S) as Mol objects.
 
         The six-site budget excludes CH2 and identical terminal ligands;
         symmetric ring candidates remain eligible for pseudoasymmetry.
@@ -4712,7 +4713,7 @@ def from_chemdraw_block(data: bytes, *, format: str = "AUTO", allow_metadata_los
 def from_cdxml(cdxml_str: str, *, infer_nondirectional_stereo: bool = False) -> Mol:
     """Parse a ChemDraw XML (CDXML) string and return a :class:`Mol`.
 
-    Opt in to infer tetrahedral stereo from non-directional Bold/Hash/Dash
+    Opt in to infer tetrahedral stereo from non-directional Bold/Hash
     bonds. Defaults to False; ambiguous or degenerate drawings abstain.
     Only the first molecular fragment is returned.
     Retains quadruple and directed dative bonds. Unsupported declared bond
@@ -5067,6 +5068,9 @@ def predict_h1_splitting(mol: Mol) -> dict:
 
 def from_iupac_name(name: str) -> Mol:
     """Read an English chemical name into a :class:`Mol`, offline.
+
+    Trivial names that are not systematic, such as ``aspirin``, are in
+    ``chematic.resolve(name, provider="local")``.
 
     Raises:
         ValueError: for an unsupported or ambiguous name; no structure is

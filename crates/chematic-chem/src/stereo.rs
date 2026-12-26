@@ -7,7 +7,9 @@
 use std::collections::HashMap;
 
 use crate::atropisomer;
-use chematic_core::{AtomIdx, BondOrder, Chirality, Molecule, MoleculeBuilder, STEREO_H_SENTINEL};
+use chematic_core::{
+    AtomIdx, BondIdx, BondOrder, Chirality, Molecule, MoleculeBuilder, STEREO_H_SENTINEL,
+};
 
 /// Invert the stereochemistry of a tetrahedral stereocenter.
 ///
@@ -76,17 +78,20 @@ pub fn invert_stereocenter(mol: &Molecule, idx: AtomIdx) -> Molecule {
     builder.build()
 }
 
-/// Enumerate carbon stereo assignments with explicit relative parity frames.
+/// Enumerate the stereoisomers of a molecule's unspecified centres and
+/// double bonds, with explicit relative parity frames.
 ///
-/// Identifies saturated carbon candidates without explicit `@`/`@@` notation and
-/// generates all 2^n combinations where n is the number of unspecified centers.
-/// CH2 and identical terminal substituents do not consume the candidate budget.
-/// Graph-symmetric ring candidates remain eligible for pseudoasymmetry.
-/// At most 2^6 = 64 combinations are enumerated; returns empty vector if n > 6.
+/// Candidates are saturated carbons without `@`/`@@`, the phosphorus and
+/// sulfur stereocentres and the unspecified double bonds (C=C, C=N, ...)
+/// that RDKit's `EnumerateStereoisomers` would flip. All 2^n combinations are
+/// generated for n candidates. CH2 and identical terminal substituents do not
+/// consume the candidate budget. Graph-symmetric ring candidates remain
+/// eligible for pseudoasymmetry. At most 2^6 = 64 combinations are
+/// enumerated; returns empty vector if n > 6.
 ///
-/// Each candidate receives relative tetrahedral parity in an explicit neighbour
+/// Each centre receives relative tetrahedral parity in an explicit neighbour
 /// frame; `Clockwise`/`CounterClockwise` are not absolute R/S labels. Drops
-/// old outgoing wedges at newly assigned centers when they do not carry
+/// old outgoing wedges at newly assigned centres when they do not carry
 /// alkene direction. Deduplicates by canonical SMILES.
 pub fn enumerate_stereoisomers(mol: &Molecule) -> Vec<Molecule> {
     use chematic_smiles::canonical_smiles;
@@ -94,13 +99,20 @@ pub fn enumerate_stereoisomers(mol: &Molecule) -> Vec<Molecule> {
     // Retain graph-symmetric ring candidates: assigning the surrounding
     // centers can make them pseudoasymmetric. Reject only locally provable
     // duplicates (CH2 and identical terminal ligands).
-    let unspecified: Vec<AtomIdx> = mol
+    let mut unspecified: Vec<AtomIdx> = mol
         .atoms()
         .filter(|(idx, _)| enumeration_candidate(mol, *idx))
         .map(|(idx, _)| idx)
         .collect();
+    let (atoms, double_bonds) = chematic_smiles::rdkit_unassigned_stereo(mol).unwrap_or_default();
+    unspecified.extend(atoms.into_iter().filter(|&idx| {
+        let a = mol.atom(idx);
+        matches!(a.element.atomic_number(), 7 | 15 | 16) && a.chirality == Chirality::None
+    }));
+    let double_bonds = direction_slots(mol, &double_bonds);
 
-    let n = unspecified.len();
+    let centres = unspecified.len();
+    let n = centres + double_bonds.len();
     if n > 6 {
         return Vec::new(); // Limit to 2^6 = 64 combinations
     }
@@ -164,6 +176,10 @@ pub fn enumerate_stereoisomers(mol: &Molecule) -> Vec<Molecule> {
             isomer.set_stereo_neighbor_order(idx, frame);
         }
 
+        for (i, slot) in double_bonds.iter().enumerate() {
+            slot.set(&mut isomer, (bits >> (centres + i)) & 1 == 1);
+        }
+
         let smi = canonical_smiles(&isomer);
         if seen.insert(smi) {
             results.push(isomer);
@@ -171,6 +187,77 @@ pub fn enumerate_stereoisomers(mol: &Molecule) -> Vec<Molecule> {
     }
 
     results
+}
+
+/// A double bond with one single bond at each end to carry its direction.
+struct DirectionSlot {
+    ends: [(AtomIdx, BondIdx); 2],
+}
+
+impl DirectionSlot {
+    /// Write `cis` as `/`/`\\` markers, keeping a marker that a neighbouring
+    /// double bond already placed on a shared single bond.
+    fn set(&self, mol: &mut Molecule, cis: bool) {
+        // A marker read as pointing away from the double bond's own atom.
+        let outward = |mol: &Molecule, (atom, bond): (AtomIdx, BondIdx)| {
+            let bond = mol.bond(bond);
+            match bond.order {
+                BondOrder::Up => Some(bond.atom1 == atom),
+                BondOrder::Down => Some(bond.atom1 != atom),
+                _ => None,
+            }
+        };
+        let write = |mol: &mut Molecule, (atom, bond): (AtomIdx, BondIdx), up: bool| {
+            let up = up == (mol.bond(bond).atom1 == atom);
+            mol.set_bond_order(bond, if up { BondOrder::Up } else { BondOrder::Down });
+        };
+        let [first, second] = self.ends;
+        match (outward(mol, first), outward(mol, second)) {
+            (Some(_), Some(_)) => {}
+            (Some(a), None) => write(mol, second, a == cis),
+            (None, Some(b)) => write(mol, first, b == cis),
+            (None, None) => {
+                write(mol, first, true);
+                write(mol, second, cis);
+            }
+        }
+    }
+}
+
+/// The marker bonds of `double_bonds`, ordered so that bonds sharing a
+/// single bond are written one after the other.
+fn direction_slots(mol: &Molecule, double_bonds: &[BondIdx]) -> Vec<DirectionSlot> {
+    let mut slots: Vec<DirectionSlot> = double_bonds
+        .iter()
+        .filter_map(|&index| {
+            let double = mol.bond(index);
+            let marker = |atom: AtomIdx| {
+                mol.neighbors(atom).find_map(|(_, b)| {
+                    matches!(
+                        mol.bond(b).order,
+                        BondOrder::Single | BondOrder::Up | BondOrder::Down
+                    )
+                    .then_some((atom, b))
+                })
+            };
+            Some(DirectionSlot {
+                ends: [marker(double.atom1)?, marker(double.atom2)?],
+            })
+        })
+        .collect();
+    let mut ordered: Vec<DirectionSlot> = Vec::with_capacity(slots.len());
+    while !slots.is_empty() {
+        let shares = |slot: &DirectionSlot| {
+            slot.ends.iter().any(|&(_, bond)| {
+                ordered
+                    .iter()
+                    .any(|done| done.ends.iter().any(|&(_, other)| other == bond))
+            })
+        };
+        let next = slots.iter().position(shares).unwrap_or(0);
+        ordered.push(slots.remove(next));
+    }
+    ordered
 }
 
 // Local signatures intentionally omit atom maps/tags: those labels cannot
@@ -259,7 +346,6 @@ pub fn assign_complete_stereochemistry(mol: &Molecule) -> Molecule {
 mod tests {
     use super::*;
     use chematic_core::Atom;
-    use chematic_core::BondIdx;
     use chematic_perception::find_sssr;
     use chematic_smiles::parse;
 
@@ -1000,6 +1086,26 @@ mod tests {
         for smiles in &["C", "CC", "c1ccccc1", "C=C", "CC(=O)O"] {
             let m = mol(smiles);
             let _ = assign_complete_stereochemistry(&m);
+        }
+    }
+
+    #[test]
+    fn sulfur_phosphorus_and_double_bonds_are_enumerated() {
+        for (smiles, count) in [
+            ("CO[C@H]1CCOP(=O)(N1)N(CCCl)CCCl", 2),
+            ("Fc1ccc(cc1)[C@H]2OS(=O)O[C@]2(Cn3cncn3)c4ccc(Cl)cc4Cl", 2),
+            ("CC1=CC(=NC=C1)N=CC2=CC=CC=C2", 2),
+            ("CC=CC", 2),
+            ("CC=CC=CC", 3),
+            ("CC=CC=CC=CC", 6),
+            ("C1=CCCCC1", 1),
+            ("C/C=C/C", 1),
+        ] {
+            assert_eq!(
+                enumerate_stereoisomers(&mol(smiles)).len(),
+                count,
+                "{smiles}"
+            );
         }
     }
 }

@@ -3449,3 +3449,21 @@ fn three_neighbour_chiral_template_selects_one_enantiomer() {
         assert_eq!(counts.iter().sum::<usize>(), 1, "{alanine}: {counts:?}");
     }
 }
+
+/// RDKit 2026.09.3: on a template atom with fewer than three neighbours the
+/// bracket `H` does not take part in the chiral tag.
+#[test]
+fn a_created_stereocentre_reads_the_template_tag_as_rdkit_does() {
+    for (smirks, product) in [
+        ("[C:1]=[O:2]>>[C@H:1][OH:2]", "CC[C@@H](C)O"),
+        ("[C:1]=[O:2]>>[C@@H:1][O:2]", "CC[C@H](C)O"),
+        ("[CH3:3][C:1]=[O:2]>>[C:3][C@H:1][O:2]", "CC[C@H](C)O"),
+        ("[CH3:3][C:1]=[O:2]>>[O:2][C@H:1][C:3]", "CC[C@@H](C)O"),
+    ] {
+        assert_eq!(
+            rdkit_profile_sets(smirks, "CC(=O)CC"),
+            vec![vec![canon_of(product)]],
+            "{smirks}"
+        );
+    }
+}

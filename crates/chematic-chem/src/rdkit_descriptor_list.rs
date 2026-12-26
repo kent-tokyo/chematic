@@ -322,11 +322,11 @@ fn compute(input: &Molecule, model: &Molecule, mol: &Molecule) -> Values {
     // QED constructs its own RDKit parity view. Use the preserved bond order
     // only when needed; keep the existing fast path for other molecules.
     v.insert("qed", crate::qed::qed(hybrid_source));
-    v.insert(
-        "SPS",
-        chematic_smiles::rdkit::rdkit_spacial_score(input).unwrap_or(f64::NAN),
-    );
-    let masses = mass_values(&mut v, input, mol, &anum);
+    let (spacial_score, radicals) = chematic_smiles::rdkit::rdkit_spacial_score_and_radicals(input)
+        .map_or((f64::NAN, f64::NAN), |(score, r)| (score, f64::from(r)));
+    v.insert("SPS", spacial_score);
+    v.insert("NumRadicalElectrons", radicals);
+    let masses = mass_values(&mut v, mol, &anum);
     charge_values(&mut v, hybrid_source);
     use chematic_fp::RdkitMorganRadius as R;
     // Morgan prepares its own RDKit view. Starting from the input avoids
@@ -372,7 +372,7 @@ fn estate_values(v: &mut Values, mol: &Molecule) {
 }
 
 /// Mass and electron counts; returns each atom's RDKit mass.
-fn mass_values(v: &mut Values, input: &Molecule, mol: &Molecule, anum: &[u32]) -> Vec<f64> {
+fn mass_values(v: &mut Values, mol: &Molecule, anum: &[u32]) -> Vec<f64> {
     v.insert("MolWt", crate::descriptors::rdkit_molecular_weight(mol));
     let masses: Vec<f64> = mol.atoms().map(|(i, _)| atom_mass(mol, i)).collect();
     let heavy_mass = masses
@@ -392,11 +392,6 @@ fn mass_values(v: &mut Values, input: &Molecule, mol: &Molecule, anum: &[u32]) -
         })
         .sum();
     v.insert("NumValenceElectrons", valence as f64);
-    let radicals = chematic_smiles::rdkit::rdkit_valence_and_radical_electrons(input);
-    v.insert(
-        "NumRadicalElectrons",
-        radicals.map_or(f64::NAN, |(_, r)| f64::from(r)),
-    );
     masses
 }
 
@@ -463,11 +458,10 @@ fn surface_values(v: &mut Values, mol: &Molecule, hybrid_source: &Molecule) {
         ("SMR_VSA", crate::vsa::smr_vsa(mol)),
         ("SlogP_VSA", crate::vsa::slogp_vsa(mol)),
     ] {
-        for (i, x) in values.into_iter().enumerate() {
-            if let Some(name) = RDKIT_DESCRIPTOR_NAMES
-                .iter()
-                .find(|n| n.strip_prefix(prefix) == Some((i + 1).to_string().as_str()))
-            {
+        // Bins are numbered from 1.
+        for name in RDKIT_DESCRIPTOR_NAMES {
+            let bin = name.strip_prefix(prefix).and_then(|n| n.parse().ok());
+            if let Some(&x) = bin.and_then(|n: usize| values.get(n - 1)) {
                 v.insert(name, x);
             }
         }

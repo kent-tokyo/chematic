@@ -8,6 +8,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- `predict_pka` no longer reports nitro or sulfonamide nitrogens as basic
+  amines; a primary sulfonamide is reported as a weak acid (#2553).
+- A dashed line (`Display="Dash"`) in CDXML is read as a plain bond, not as a
+  hashed wedge (#2550).
+- `neutralize_charges` and `standardize` keep the anions that balance a cation
+  which stays charged, so salts and betaines no longer come out with a net
+  charge, and tautomer canonicalization no longer turns a nitro group into its
+  aci form (#2531).
+- `enumerate_stereoisomers` also covers unspecified phosphorus, sulfur and
+  nitrogen centres and double bonds, matching RDKit's isomers on 2,981
+  molecules (#2534).
+- IUPAC names with R/S or E/Z descriptors in substituents now read back to the
+  input; a lone descriptor without a locant is only written when no other
+  stereocentre is left open (#2518).
+- A wedge on an atom with two identical end atoms, such as an isopropyl CH, no
+  longer assigns chirality (#2518).
+
 ### Changed
 
 - Reading SDF files with 3D coordinates skips the full RDKit-compatible stereo
@@ -15,6 +34,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   does not change.
 - `iter_sdf_checked` parses records ahead on several threads, as `iter_sdf`
   does; both read larger batches.
+- `rdkit_descriptors`, RDKit-compatible 2D coordinates and NMR shift
+  prediction run faster, with unchanged outputs.
 - SDF files with 3D coordinates read faster: stereo passes that cannot change
   the result are skipped.
 - The Python package uses the mimalloc allocator, and its SDF readers parse the
@@ -25,12 +46,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `chematic-inchi`: building with `CHEMATIC_INCHI_SYSTEM_LIB=1` links the system
+  InChI library instead of compiling the vendored 1.07.5 sources (#2557).
 - `bulk.ecfp4`, `bulk.maccs`, `bulk.descriptors` and `descriptors_df` take
   `keep_invalid=True` to return one row per input SMILES, so features stay
   aligned with a target column. By default invalid SMILES are still dropped.
+- Python: `chematic.resolve(name, provider="local")` reads English names,
+  trivial names such as `aspirin` and `acetaminophen` included, from a built-in
+  offline dictionary (Wikidata, CC0). Japanese, Chinese and Korean names still
+  need `chematic[names]`. `from_iupac_name` does not consult the dictionary;
+  its error points to it for names the dictionary knows.
 
 ### Fixed
 
+- SMILES reads a dot inside a branch (`C(C.O)C`). The RDKit-compatible reader
+  accepts a doubled backslash and `%(n)` ring labels, and rejects a bond symbol
+  before a branch (`CC=(O)C`).
+- SMARTS: `[Nh1]` is a nitrogen with one implicit hydrogen, and `[!13C]`
+  negates the isotope and the element as one unit, as in RDKit.
+- `delete_substructs` and `replace_substructs` no longer leave a stereocentre
+  that lost a neighbour as a radical such as `[CH]`.
+- RDKit-compatible reactions give a stereocentre that the product template
+  creates RDKit's configuration when the template atom has a bracket `H` and
+  fewer than three neighbours.
+- Coordinates without hydrogen atoms get their multiple bonds from ring
+  planarity, atom planarity and bond lengths: five-membered aromatic rings,
+  amides and anilines now read correctly from hydrogen-free PDB files.
+  Hydrogen-free XYZ and similar files read with implicit hydrogens instead of
+  as radicals.
 - alc, bgf, hin, gpr, mmd, pcm and crk files: a file with no hydrogen atom
   no longer reads as radicals, and nitro, carboxylate, onium and ion charges
   come back. Their drawings keep E/Z.

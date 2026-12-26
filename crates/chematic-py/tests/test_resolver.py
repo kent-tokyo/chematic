@@ -132,10 +132,29 @@ def test_local_provider_is_offline_and_reports_ambiguity():
     with pytest.raises(ValueError):
         chem.resolve("50-78-2", provider="local", kind="cas", dictionary=d)
     with pytest.raises(ImportError):
-        chem.resolve("アスピリン", provider="local")  # no dictionary installed
+        chem.resolve("アスピリン", provider="local")  # no CJK dictionary installed
     with pytest.raises(ValueError):
         chem._resolver._ext._NameDictionary("x\tfr\tQ1\n", COMPOUNDS)
     assert chem.name_dictionary() is None
+
+
+def test_local_provider_has_built_in_english_names():
+    def no_network(url, form):
+        raise AssertionError("local provider must not send anything")
+
+    aspirin = chem.resolve("Aspirin", provider="local", send=no_network)
+    assert aspirin.inchikey == "BSYNRYMUTXBXSQ-UHFFFAOYSA-N"
+    assert aspirin.molecule().atom_count == 13
+    assert "aspirin" in aspirin.synonyms(lang="en")
+    paracetamol = chem.resolve("acetaminophen", provider="local")
+    assert paracetamol.inchikey == "RZVAJINKPMORJF-UHFFFAOYSA-N"
+    with pytest.raises(LookupError):
+        chem.resolve("no such compound at all", provider="local")
+
+
+def test_from_iupac_name_points_at_the_dictionary_for_trivial_names():
+    with pytest.raises(chem.ChematicInputError, match="provider=.local."):
+        chem.from_iupac_name("aspirin")
 
 
 def test_pubchem_with_dictionary_sends_only_the_inchikey():

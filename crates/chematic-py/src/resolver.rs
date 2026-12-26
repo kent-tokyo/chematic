@@ -4,6 +4,7 @@
 //! the HTTP request itself is made by a Python callable passed in by
 //! `chematic._resolver`, so the extension module links no network code.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 
 use chematic_resolver::{
@@ -79,7 +80,7 @@ fn candidate_dict<'py>(py: Python<'py>, c: &Candidate) -> PyResult<Bound<'py, Py
     skip_from_py_object
 )]
 pub struct PyNameDictionary {
-    inner: Dictionary,
+    inner: Cow<'static, Dictionary>,
 }
 
 fn entry_dict<'py>(py: Python<'py>, e: &DictEntry) -> PyResult<Bound<'py, PyDict>> {
@@ -97,8 +98,18 @@ impl PyNameDictionary {
     #[new]
     fn new(names: &str, compounds: &str) -> PyResult<Self> {
         Dictionary::from_tsv(names, compounds)
-            .map(|inner| PyNameDictionary { inner })
+            .map(|inner| PyNameDictionary {
+                inner: Cow::Owned(inner),
+            })
             .map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+
+    /// The English dictionary built into the extension (parsed on first use).
+    #[staticmethod]
+    fn english() -> Self {
+        PyNameDictionary {
+            inner: Cow::Borrowed(Dictionary::english()),
+        }
     }
 
     fn __len__(&self) -> usize {
