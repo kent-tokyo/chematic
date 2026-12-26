@@ -32,7 +32,12 @@ tagged source, builds and publishes packages, and creates the GitHub Release.
    `validation/results/release-stereo-vX.Y.Z.json`; the tag's preflight job
    fails without it, on any flipped or invented configuration, or when fewer
    items are correct than in the previous record.
-6. Tag and push the version-matching commit on `main`. An RC tag qualifies
+6. Run the Release workflow manually on the release-prep branch with
+   `riscv64_wheel_dry_run` set. It cross-compiles the Linux riscv64 wheels and
+   runs the Python tests on them under QEMU, without publishing. The same jobs
+   run on the tag and every registry waits for them; pull requests do not run
+   them.
+7. Tag and push the version-matching commit on `main`. An RC tag qualifies
    source without publishing registry packages.
 
 ## After tagging
@@ -46,7 +51,7 @@ run summary links the reused runs. A main run whose only non-passing jobs never
 got a runner is re-run (up to three times) instead. No registry is published to
 before every wheel and the sdist have been built. Verify
 crates.io checksums and source commit, npm version and integrity, and the
-30 PyPI wheels plus sdist against the build hashes. Check the published wheel
+33 PyPI wheels (30 before 1.3.16, without Linux riscv64) plus sdist against the build hashes. Check the published wheel
 smoke and chemistry jobs, the GitHub Release and its metadata asset, and the
 version shown on docs.rs and the project site.
 
