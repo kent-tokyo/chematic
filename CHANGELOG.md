@@ -8,6 +8,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.15] - 2026-12-26
+
+Reads and writes many more chemical names, reads SMILES the way RDKit does,
+opens trajectories in an ASE-like way, and fixes stereochemistry that was lost
+or mirrored in file round trips. Note these differences from 1.3.14:
+
+- Python `SDMolSupplier` reads stereochemistry from wedge bonds and 3D
+  coordinates by default. Pass `perceiveStereo=False` for the earlier read.
+- 2D coordinates and MOL blocks follow RDKit 2026.09.3, so many of them change.
+- Rust builds with `default-features = false` that save or scan fingerprint
+  indexes on disk have to add the `fp-snapshot` feature (`snapshot` in
+  `chematic-fp`).
+- Predicted NMR shifts and some ring counts, `tpsa` of nitro groups written
+  `N(=O)=O`, InChI reading and stereochemistry read from MOL and CDXML files
+  differ where the entries below say so.
+
 ### Added
 
 - `chematic.ase_io` reads and writes extxyz, ASE `.traj` and POSCAR files as
