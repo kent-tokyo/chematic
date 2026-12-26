@@ -73,6 +73,37 @@ struct EFrag {
     attach: Vec<usize>,
 }
 
+/// A bond with its end points and bounding box.
+struct PlacedBond {
+    begin: usize,
+    end: usize,
+    a: P,
+    b: P,
+    low: P,
+    high: P,
+}
+
+impl PlacedBond {
+    fn new(begin: usize, end: usize, a: P, b: P) -> Self {
+        Self {
+            begin,
+            end,
+            a,
+            b,
+            low: P::new(a.x.min(b.x), a.y.min(b.y)),
+            high: P::new(a.x.max(b.x), a.y.max(b.y)),
+        }
+    }
+
+    /// The box test of [`segments_intersect`].
+    fn apart(&self, other: &Self) -> bool {
+        (self.high.x + CROSSING_EPS < other.low.x)
+            | (other.high.x + CROSSING_EPS < self.low.x)
+            | (self.high.y + CROSSING_EPS < other.low.y)
+            | (other.high.y + CROSSING_EPS < self.low.y)
+    }
+}
+
 impl EFrag {
     /// `d_eatoms[aid]` (inserting a default atom when absent).
     fn at(&mut self, aid: usize) -> &mut EAtom {
@@ -854,29 +885,25 @@ impl EFrag {
         let col_thres2 = COLLISION_THRES * COLLISION_THRES;
         let keys: Vec<usize> = self.ea.keys().copied().collect();
         let locs: Vec<P> = self.ea.values().map(|a| a.loc).collect();
+        let scales: Vec<f64> = keys
+            .iter()
+            .map(|&key| match ctx.anum(key) {
+                6 => 1.0,
+                _ => HETEROATOM_COLL_SCALE,
+            })
+            .collect();
         let mut dens = vec![0.0f64; keys.len()];
         for i in 0..keys.len() {
-            let f1 = if ctx.anum(keys[i]) != 6 {
-                HETEROATOM_COLL_SCALE
-            } else {
-                1.0
-            };
-            for j in 0..i {
-                let f2 = if ctx.anum(keys[j]) != 6 {
-                    HETEROATOM_COLL_SCALE
-                } else {
-                    1.0
-                };
-                let mut d2 = locs[j].sub(locs[i]).length_sq();
-                if d2 > 1.0e-3 {
-                    dens[i] += 1.0 / d2;
-                    dens[j] += 1.0 / d2;
-                } else {
-                    dens[i] += 1000.0;
-                    dens[j] += 1000.0;
-                }
-                d2 /= f1 * f2;
-                if d2 < col_thres2 {
+            let (loc, f1) = (locs[i], scales[i]);
+            let (before, rest) = dens.split_at_mut(i);
+            let dens_i = &mut rest[0];
+            for (j, ((dens_j, other), f2)) in before.iter_mut().zip(&locs).zip(&scales).enumerate()
+            {
+                let d2 = other.sub(loc).length_sq();
+                let density = if d2 > 1.0e-3 { 1.0 / d2 } else { 1000.0 };
+                *dens_i += density;
+                *dens_j += density;
+                if d2 / (f1 * f2) < col_thres2 {
                     res.push((keys[i], keys[j]));
                 }
             }
@@ -893,23 +920,28 @@ impl EFrag {
     /// The bond part of `findCollisions`: bonds that cross or touch without
     /// sharing an atom, recorded as their farthest pair of end atoms.
     fn push_bond_crossings(&self, ctx: &Ctx, res: &mut Vec<(usize, usize)>) {
-        let bonds = &ctx.mol.bonds;
-        for (bid1, b1) in bonds.iter().enumerate() {
-            let (beg1, end1) = (b1.begin, b1.end);
-            let (Some(a), Some(b)) = (self.ea.get(&beg1), self.ea.get(&end1)) else {
-                continue;
-            };
-            let (a, b) = (a.loc, b.loc);
-            for b2 in &bonds[bid1 + 1..] {
-                let (beg2, end2) = (b2.begin, b2.end);
-                if beg1 == beg2 || beg1 == end2 || end1 == beg2 || end1 == end2 {
+        let placed: Vec<PlacedBond> = ctx
+            .mol
+            .bonds
+            .iter()
+            .filter_map(|bond| {
+                let (a, b) = (self.ea.get(&bond.begin)?, self.ea.get(&bond.end)?);
+                Some(PlacedBond::new(bond.begin, bond.end, a.loc, b.loc))
+            })
+            .collect();
+        for (i, b1) in placed.iter().enumerate() {
+            for b2 in &placed[i + 1..] {
+                // Most pairs are apart, which the boxes show at once.
+                if b1.apart(b2)
+                    || b1.begin == b2.begin
+                    || b1.begin == b2.end
+                    || b1.end == b2.begin
+                    || b1.end == b2.end
+                {
                     continue;
                 }
-                let (Some(c), Some(d)) = (self.ea.get(&beg2), self.ea.get(&end2)) else {
-                    continue;
-                };
-                if segments_intersect(a, b, c.loc, d.loc) {
-                    res.push(ctx.farthest_pair(beg1, end1, beg2, end2));
+                if segments_intersect(b1.a, b1.b, b2.a, b2.b) {
+                    res.push(ctx.farthest_pair(b1.begin, b1.end, b2.begin, b2.end));
                 }
             }
         }

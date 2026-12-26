@@ -574,3 +574,15 @@ fn explicit_h_and_cage_bridgeheads_match_rdkit() {
     let cage = "OC1(O)C2(Cl)[C@@]3(Cl)C4(Cl)C(Cl)(Cl)C5(Cl)[C@](Cl)(C1(Cl)[C@]53Cl)[C@]24Cl";
     assert_eq!(values(cage)["NumBridgeheadAtoms"], 4.0);
 }
+
+#[test]
+fn one_read_gives_the_spacial_score_and_radicals_of_the_separate_calls() {
+    use chematic_smiles::rdkit as rd;
+    for smiles in ["CCO", "[CH2]c1ccccc1", "C[C@H](N)C(=O)O", "[O]N(C)C"] {
+        let mol = chematic_smiles::parse(smiles).unwrap();
+        let (score, radicals) = rd::rdkit_spacial_score_and_radicals(&mol).unwrap();
+        assert_eq!(score, rd::rdkit_spacial_score(&mol).unwrap(), "{smiles}");
+        let (_, separate) = rd::rdkit_valence_and_radical_electrons(&mol).unwrap();
+        assert_eq!(radicals, separate, "{smiles}");
+    }
+}

@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- `rdkit_descriptors`, RDKit-compatible 2D coordinates and NMR shift
+  prediction run faster, with unchanged outputs.
 - `descriptors()` and RDKit-compatible tautomer canonicalization and
   enumeration run faster, with unchanged outputs.
 

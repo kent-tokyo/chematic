@@ -524,25 +524,30 @@ fn embed_fused_systems(ctx: &Ctx, arings: &[Vec<usize>], efrags: &mut Vec<EFrag>
     Ok(())
 }
 
+/// Coordinates this close count as touching in the bond crossing test.
+const CROSSING_EPS: f64 = 1e-6;
+
 /// `_segmentsIntersect`: a crossing, or contact within the tolerance.
 fn segments_intersect(a: P, b: P, c: P, d: P) -> bool {
-    const EPS: f64 = 1e-6;
-    let apart =
-        |a: f64, b: f64, c: f64, d: f64| a.max(b) + EPS < c.min(d) || c.max(d) + EPS < a.min(b);
+    let apart = |a: f64, b: f64, c: f64, d: f64| {
+        a.max(b) + CROSSING_EPS < c.min(d) || c.max(d) + CROSSING_EPS < a.min(b)
+    };
     if apart(a.x, b.x, c.x, d.x) || apart(a.y, b.y, c.y, d.y) {
         return false;
     }
     let side = |a: P, b: P, c: P| cross_val(b.sub(a), c.sub(a));
-    let straddles = |x: f64, y: f64| (x > EPS && y < -EPS) || (x < -EPS && y > EPS);
+    let straddles = |x: f64, y: f64| {
+        (x > CROSSING_EPS && y < -CROSSING_EPS) || (x < -CROSSING_EPS && y > CROSSING_EPS)
+    };
     if straddles(side(a, b, c), side(a, b, d)) && straddles(side(c, d, a), side(c, d, b)) {
         return true;
     }
     let on = |a: P, b: P, p: P| {
-        side(a, b, p).abs() <= EPS
-            && p.x >= a.x.min(b.x) - EPS
-            && p.x <= a.x.max(b.x) + EPS
-            && p.y >= a.y.min(b.y) - EPS
-            && p.y <= a.y.max(b.y) + EPS
+        side(a, b, p).abs() <= CROSSING_EPS
+            && p.x >= a.x.min(b.x) - CROSSING_EPS
+            && p.x <= a.x.max(b.x) + CROSSING_EPS
+            && p.y >= a.y.min(b.y) - CROSSING_EPS
+            && p.y <= a.y.max(b.y) + CROSSING_EPS
     };
     on(a, b, c) || on(a, b, d) || on(c, d, a) || on(c, d, b)
 }
