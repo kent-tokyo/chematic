@@ -175,8 +175,9 @@ embedding is not evidence that the lowest-energy or experimentally relevant
 conformer was found. Compare typing, energy, gradient, convergence, stereo,
 clash, quality, time, and memory separately.
 
-2D layout is rule-based rather than RDKit `Compute2DCoords`; coordinates will
-differ. Checked MOL and depiction paths report or refuse unexpressed stereo
+Two 2D layouts exist. `rdkit_2d_coords` and the 2D MOL block writers follow
+RDKit 2026.09.3 `Compute2DCoords`; the SVG drawing uses chematic's own
+rule-based layout, so its coordinates differ from RDKit's. Checked MOL and depiction paths report or refuse unexpressed stereo
 instead of treating successful serialization as full semantic preservation.
 
 ## Binding contract

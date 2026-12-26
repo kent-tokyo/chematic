@@ -125,8 +125,12 @@ Stable selected paths include SMILES/SMARTS, descriptors, fingerprints,
 similarity and substructure search, common MOL/SDF I/O, and the documented
 Rust/Python/Node/WASM bindings.
 
-3D, pKa/ADMET screening, IUPAC naming, Markush/polymer expansion, rich CDXML
-editing, and the RDKit-style API are experimental or intentionally bounded.
+RDKit-compatible ETKDGv3 embedding and MMFF94 optimization are validated: they
+gave RDKit 2026.09.3's coordinates on 299 unseen PDB ligands on Linux and
+Windows ([record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)). Other 3D
+paths, pKa/ADMET screening, IUPAC name generation, Markush/polymer expansion,
+rich CDXML editing and the RDKit-style API are experimental or cover a
+documented subset.
 `canonical_smiles()` is not always a safe identity key; use the fail-closed
 `canonical_smiles_stable_key()` where the documented domain is sufficient.
 

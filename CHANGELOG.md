@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `bulk.ecfp4`, `bulk.maccs`, `bulk.descriptors` and `descriptors_df` take
+  `keep_invalid=True` to return one row per input SMILES, so features stay
+  aligned with a target column. By default invalid SMILES are still dropped.
+
 ### Fixed
 
 - InChI from a molecule read from a file no longer counts the lone pair of a

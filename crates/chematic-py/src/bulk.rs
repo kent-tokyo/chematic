@@ -53,6 +53,29 @@ pub fn parse(smiles: Vec<String>) -> Vec<Option<Mol>> {
         .collect()
 }
 
+/// One row of `width` bytes per SMILES. An invalid SMILES is dropped, or
+/// written as zeros when `keep_invalid` is set.
+fn fingerprint_matrix<'py>(
+    py: Python<'py>,
+    smiles: &[String],
+    keep_invalid: bool,
+    width: usize,
+    bits: impl Fn(&chematic_core::Molecule) -> Vec<u8> + Sync,
+) -> Bound<'py, PyArray2<u8>> {
+    let rows: Vec<Vec<u8>> = smiles
+        .par_iter()
+        .filter_map(|s| match chematic_smiles::parse(s) {
+            Ok(mol) => Some(bits(&mol)),
+            Err(_) => keep_invalid.then(|| vec![0; width]),
+        })
+        .collect();
+    let n = rows.len();
+    let flat: Vec<u8> = rows.into_iter().flatten().collect();
+    Array2::from_shape_vec((n, width), flat)
+        .expect("shape mismatch")
+        .into_pyarray(py)
+}
+
 // ---------------------------------------------------------------------------
 // bulk.ecfp4 — batch ECFP4 fingerprints as numpy (N, 2048) uint8
 // ---------------------------------------------------------------------------
@@ -61,6 +84,9 @@ pub fn parse(smiles: Vec<String>) -> Vec<Option<Mol>> {
 ///
 /// Returns a numpy array of shape ``(N, 2048)`` with ``dtype=uint8`` (0/1).
 /// Invalid SMILES are silently skipped; ``N`` equals the number of valid molecules.
+/// With ``keep_invalid=True``, ``N`` equals ``len(smiles)`` and the row of an
+/// invalid SMILES is all zeros (find them with :meth:`parse`), so rows stay
+/// aligned with a target column.
 ///
 ///     fps = chematic.bulk.ecfp4(smiles_list)  # shape (N, 2048)
 ///
@@ -69,21 +95,15 @@ pub fn parse(smiles: Vec<String>) -> Vec<Option<Mol>> {
 ///     pca = PCA(n_components=50)
 ///     coords = pca.fit_transform(fps.astype(float))
 #[pyfunction]
-pub fn ecfp4<'py>(py: Python<'py>, smiles: Vec<String>) -> Bound<'py, PyArray2<u8>> {
-    let bits: Vec<Vec<u8>> = smiles
-        .par_iter()
-        .filter_map(|s| chematic_smiles::parse(s).ok())
-        .map(|mol| bitvec2048_to_bits(&chematic_fp::ecfp4(&mol)))
-        .collect();
-
-    let n = bits.len();
-    if n == 0 {
-        return Array2::<u8>::zeros((0, 2048)).into_pyarray(py);
-    }
-    let flat: Vec<u8> = bits.into_iter().flatten().collect();
-    Array2::from_shape_vec((n, 2048), flat)
-        .expect("shape mismatch")
-        .into_pyarray(py)
+#[pyo3(signature = (smiles, keep_invalid = false))]
+pub fn ecfp4<'py>(
+    py: Python<'py>,
+    smiles: Vec<String>,
+    keep_invalid: bool,
+) -> Bound<'py, PyArray2<u8>> {
+    fingerprint_matrix(py, &smiles, keep_invalid, 2048, |mol| {
+        bitvec2048_to_bits(&chematic_fp::ecfp4(mol))
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -93,25 +113,19 @@ pub fn ecfp4<'py>(py: Python<'py>, smiles: Vec<String>) -> Bound<'py, PyArray2<u
 /// Compute MACCS 166-bit fingerprints for a list of SMILES in parallel.
 ///
 /// Returns a numpy array of shape ``(N, 166)`` with ``dtype=uint8`` (0/1).
+/// Invalid SMILES are silently skipped unless ``keep_invalid=True``, which keeps
+/// one row per input (all zeros for an invalid SMILES).
 #[pyfunction]
-pub fn maccs<'py>(py: Python<'py>, smiles: Vec<String>) -> Bound<'py, PyArray2<u8>> {
-    let bits: Vec<Vec<u8>> = smiles
-        .par_iter()
-        .filter_map(|s| chematic_smiles::parse(s).ok())
-        .map(|mol| {
-            let fp = chematic_fp::maccs(&mol);
-            (0..166usize).map(|i| u8::from(fp.get(i))).collect()
-        })
-        .collect();
-
-    let n = bits.len();
-    if n == 0 {
-        return Array2::<u8>::zeros((0, 166)).into_pyarray(py);
-    }
-    let flat: Vec<u8> = bits.into_iter().flatten().collect();
-    Array2::from_shape_vec((n, 166), flat)
-        .expect("shape mismatch")
-        .into_pyarray(py)
+#[pyo3(signature = (smiles, keep_invalid = false))]
+pub fn maccs<'py>(
+    py: Python<'py>,
+    smiles: Vec<String>,
+    keep_invalid: bool,
+) -> Bound<'py, PyArray2<u8>> {
+    fingerprint_matrix(py, &smiles, keep_invalid, 166, |mol| {
+        let fp = chematic_fp::maccs(mol);
+        (0..166usize).map(|i| u8::from(fp.get(i))).collect()
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -121,7 +135,8 @@ pub fn maccs<'py>(py: Python<'py>, smiles: Vec<String>) -> Bound<'py, PyArray2<u
 /// Compute 55+ descriptors for a list of SMILES in parallel.
 ///
 /// Returns a list of dicts. Each dict matches the output of ``mol.descriptors()``.
-/// Invalid SMILES are silently skipped.
+/// Invalid SMILES are silently skipped unless ``keep_invalid=True``, which keeps
+/// one entry per input (``None`` for an invalid SMILES).
 ///
 ///     descs = chematic.bulk.descriptors(smiles_list)
 ///
@@ -129,17 +144,30 @@ pub fn maccs<'py>(py: Python<'py>, smiles: Vec<String>) -> Bound<'py, PyArray2<u
 ///     import pandas as pd
 ///     df = pd.DataFrame(chematic.bulk.descriptors(smiles_list))
 #[pyfunction]
-pub fn descriptors<'py>(py: Python<'py>, smiles: Vec<String>) -> PyResult<Vec<Bound<'py, PyDict>>> {
+#[pyo3(signature = (smiles, keep_invalid = false))]
+pub fn descriptors<'py>(
+    py: Python<'py>,
+    smiles: Vec<String>,
+    keep_invalid: bool,
+) -> PyResult<Vec<Option<Bound<'py, PyDict>>>> {
     let records = py.detach(|| {
         smiles
             .par_iter()
-            .filter_map(|smiles| chematic_smiles::parse(smiles).ok())
-            .map(|molecule| compute_descriptor_record(&molecule))
+            .map(|smiles| {
+                chematic_smiles::parse(smiles)
+                    .ok()
+                    .map(|molecule| compute_descriptor_record(&molecule))
+            })
             .collect::<Vec<_>>()
     });
     records
         .into_iter()
-        .map(|record| descriptor_record_to_pydict(py, record))
+        .filter(|record| keep_invalid || record.is_some())
+        .map(|record| {
+            record
+                .map(|r| descriptor_record_to_pydict(py, r))
+                .transpose()
+        })
         .collect()
 }
 

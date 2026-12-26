@@ -165,15 +165,14 @@ The reproducible CLI regression gate is
   accurate CIP mode is opt-in; unresolved centers remain unresolved. On a
   pinned exposed 10,000-row source comparison, 9,995 rows agree and five
   return typed abstentions. This is not complete CIP parity.
-- **Aromaticity and SMARTS:** the default per-SSSR model and opt-in
-  `AromaticityAlgorithm::RdkitLike` are distinct. The v1.0.30 published
-  audit retains 200 disagreements in 310,000 SMARTS query/target cells.
-  A locally built source wheel's opt-in Python profile matches 309,982 cells
-  and marks 18 as typed unsupported; it is not yet published-package evidence.
-  Check `result["status"]` before using `result["matches"]`: `[]` under `ok`
-  means no match, while `None` under a refusal is not a negative match.
-  Do not assume `R`/`r` ring-count semantics or a Kekulé/aromatic input
-  spelling is interchangeable across engines.
+- **Aromaticity and SMARTS:** `from_smiles` keeps the molecule as written; use
+  `from_smiles_rdkit` to compare with RDKit (see above). With default settings,
+  2,458,000 SMARTS pairs on 2,000 unseen ChEMBL molecules had no differences
+  from RDKit 2026.09.3
+  ([record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-16-smarts-mcs-holdout/README.md)).
+  That is a fixed query set, not full SMARTS compatibility. The opt-in
+  `find_matches_rdkit_parity` reports a typed refusal separately from no match:
+  check `result["status"]` before using `result["matches"]`.
 - **Fingerprints:** native `ecfp4()` uses its own hashing. Use the named
   RDKit-compatible Morgan API when comparing RDKit bits or rebuilding an
   existing search index; never mix the two profiles in one index. Exact top-k
@@ -184,12 +183,13 @@ The reproducible CLI regression gate is
   not Standard InChI; do not use it for database lookup. The PyPI wheels include
   `mol.standard_inchi`/`standard_inchikey`. Rust builds and source builds need
   the optional `native-inchi` feature and a C compiler.
-- **3D:** `generate_3d`, `embed_pipeline_v2`, MMFF94 and related force-field
-  paths remain Experimental. v1.0.40 adds a named fixed-seed RDKit-compatible
-  ETKDGv3 path: the recorded Linux x86-64 source comparison matches all
-  successful RDKit rows on the exposed ChEMBL 5k and RDKit.js 10k corpora.
-  This does not prove other seeds, topologies, platforms, ensemble quality,
-  universal parameter coverage, published-package parity or RDKit speed.
+- **3D:** `rdkit_embed_*` (ETKDGv3) with a fixed seed and the RDKit-compatible
+  MMFF94 optimization gave RDKit 2026.09.3's coordinates on 299 unseen PDB
+  ligands on Linux and Windows
+  ([record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)).
+  `generate_3d`, `embed_pipeline_v2` and ETKDGv4 are separate paths and remain
+  experimental. A match on tested molecules does not cover every seed,
+  topology or platform.
 - **Rich formats and reactions:** CDXML presentation editing and
   Markush/polymer expansion are bounded. V3000 coordination/haptic
   semantics are not generally interchangeable. The published v1.0.30

@@ -152,8 +152,15 @@ try {
 ## 範囲
 
 SMILES/SMARTS、記述子、フィンガープリント、類似度・部分構造検索、主要なMOL/SDF I/O、
-文書化済みのRust/Python/Node/WASMバインディングが安定対象です。3D、トラジェクトリ、体積表面、pKa/ADMET、
-IUPAC、Markush/polymer、CDXML編集、RDKit型APIは実験的または制限付きです。
+文書化済みのRust/Python/Node/WASMバインディングが安定対象です。
+
+3Dでは、RDKit互換のETKDGv3埋め込みとMMFF94最適化を検証済みです。開発に使っていないPDBリガンド299件で、
+LinuxとWindowsではRDKit 2026.09.3と同じ座標になりました（[記録](benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)）。
+対象は、これらの関数を固定シードで使った場合と、試験した分子の範囲です。そのほかの3D経路
+（ETKDGv4 all-in-one、旧来の`generate_3d`、DREIDING、分子動力学）は実験的です。
+
+トラジェクトリ、体積表面、pKa/ADMET、IUPAC名の生成、Markush/polymer、CDXML編集、RDKit型APIは、
+実験的または文書化された一部の範囲に対応します。
 
 既定の動作はRDKit（現在は2026.09）に合わせます。chematic独自の手法は追加のオプトインとして提供し、
 実装前に必要性と保守コストを検討します。[ロードマップ](ROADMAP.md#direction)を参照してください。
@@ -164,6 +171,7 @@ IUPAC、Markush/polymer、CDXML編集、RDKit型APIは実験的または制限�
 ## ガイド
 
 - [選定ガイド](docs/reference/choosing-chematic.md)
+- [RDKit・pandas・scikit-learn・DeepChem・KNIMEとの併用](docs/use-cases/python-ecosystem.md)（英語）
 - [導入とCookbook](https://kent-tokyo.github.io/chematic/)
 - [互換性範囲](docs/reference/compatibility-scope.md)・[RDKit移行](docs/reference/rdkit-migration.md)
 - [検証](docs/reference/validation.md)・[ベンチマーク方法](docs/reference/benchmark.md)

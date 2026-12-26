@@ -147,8 +147,15 @@ try {
 ## 范围
 
 SMILES/SMARTS、描述符、指纹、相似度和子结构搜索、常用 MOL/SDF I/O 以及已文档化的
-Rust/Python/Node/WASM 绑定属于稳定范围。3D、轨迹、体积表面、pKa/ADMET、IUPAC、Markush/polymer、
-复杂 CDXML 编辑和 RDKit 风格 API 仍为实验性或有边界的功能。
+Rust/Python/Node/WASM 绑定属于稳定范围。
+
+3D 方面，与 RDKit 兼容的 ETKDGv3 嵌入和 MMFF94 优化已经过验证：在开发中未使用的 299 个 PDB 配体上，
+Linux 和 Windows 的坐标与 RDKit 2026.09.3 相同（[记录](benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)）。
+该结论仅适用于这些函数在固定随机种子下、针对测试过的分子。其他 3D 路径
+（ETKDGv4 all-in-one、旧版 `generate_3d`、DREIDING 和分子动力学）仍为实验性功能。
+
+轨迹、体积表面、pKa/ADMET、IUPAC 名称生成、Markush/polymer、复杂 CDXML 编辑和 RDKit 风格 API
+为实验性功能，或只支持文档说明的子集。
 
 默认行为与 RDKit（目前为 2026.09）一致。chematic 自有的方法以附加的可选模式提供，
 实现前先评估需求和维护成本；见[路线图](ROADMAP.md#direction)。
@@ -159,6 +166,7 @@ Rust/Python/Node/WASM 绑定属于稳定范围。3D、轨迹、体积表面、pK
 ## 指南
 
 - [选择指南](docs/reference/choosing-chematic.md)
+- [与 RDKit、pandas、scikit-learn、DeepChem、KNIME 搭配使用](docs/use-cases/python-ecosystem.md)（英文）
 - [入门与 Cookbook](https://kent-tokyo.github.io/chematic/)
 - [兼容性范围](docs/reference/compatibility-scope.md) 与 [RDKit 迁移](docs/reference/rdkit-migration.md)
 - [验证](docs/reference/validation.md) 与 [基准方法](docs/reference/benchmark.md)

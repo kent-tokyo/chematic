@@ -62,7 +62,7 @@ The current release is **v1.3.15**. See [release notes](https://github.com/kent-
 - Search for a substructure with SMARTS, or find similar molecules using Morgan fingerprints and Tanimoto similarity.
 - Find the maximum common substructure (MCS) of a set of molecules.
 - Generate 3D conformers with RDKit-compatible ETKDGv3 and optimize them with MMFF94 or UFF. Since v1.3.5, RDKit's embedding options such as random-coordinate starts (`useRandomCoords`), failure tracking (`trackFailures`) and timeouts are also available. For poses close to crystal structures, use `pose_accuracy_conformers()` (= `compact_conformer_ensemble(10, dielectric="distance")`) ([recommended recipe](docs/reference/checked-conformer-ensembles.md#recommended-for-pose-accuracy)). On 299 PDB ligands not used in development, it recovers the crystal pose as often as RDKit with the same recipe ([pre-registered test](benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)).
-- Name molecules in IUPAC style (experimental). Since v1.3.5 a general namer covers many more drug-like structures (22 of 30 common molecules, e.g. aspirin and ibuprofen), and structures it used to misname (isotopes, radicals and others) are refused instead. Since v1.3.15, the share of 5,000 drug-like molecules that get a name is 48% (4% before); the names are not always the preferred IUPAC name.
+- Name molecules in IUPAC style (experimental; reading names into structures is the next item). Since v1.3.5 a general namer covers many more drug-like structures (22 of 30 common molecules, e.g. aspirin and ibuprofen), and structures it used to misname (isotopes, radicals and others) are refused instead. Since v1.3.15, the share of 5,000 drug-like molecules that get a name is 48% (4% before); the names are not always the preferred IUPAC name.
 - Read English chemical names into structures (new in 1.3.14; unsupported or ambiguous names are errors, never guesses), and estimate 1H and 13C NMR shifts offline with an uncertainty per signal (new in 1.3.14) ([changelog](CHANGELOG.md)).
 - Draw molecules and reactions as SVG for web pages and reports.
 - Compute standard InChI and InChIKey with the IUPAC library (Rust, Python and WASM). For database lookup, select the standard APIs; the pure-Rust `approximate_inchi` and `approximate_inchi_key` APIs (formerly `inchi` and `inchi_key`) produce non-standard identifiers. See the [API and migration guide](docs/reference/inchi-migration.md).
@@ -70,6 +70,8 @@ The current release is **v1.3.15**. See [release notes](https://github.com/kent-
 - Build complete, symmetry-distinct molecules from small-molecule crystal CIFs, also when a CIF gives only its space group (`cif_molecules` and a space-group table checked against gemmi and spglib, new in 1.3.5; [crystal scope](docs/reference/crystal_scope.md), [space groups](docs/reference/space-groups.md)). BigSMILES now also reads and writes random copolymers ([BigSMILES](docs/reference/bigsmiles.md)).
 - Check data before you trust it (new in 1.3.5): validate SDF files record by record (`chematic validate`), convert with a read-back check for every output format (`chematic convert --checked`), compare two files or molecules aspect by aspect (`chematic diff`), and explain why a SMARTS query does not match ([SMARTS explanation](docs/reference/smarts-explain.md), [SDF validation](docs/reference/sdf-validate.md), [checked conversion](docs/reference/checked-conversion.md)).
 - Read and write MD trajectories (XTC, TRR, DCD and others) and compute RMSD, RMSF and radial distribution functions; extract isosurfaces from volumetric grids (Cube, MRC, XSF, DelPhi PHI).
+
+To use it inside an existing workflow, see [chematic with RDKit, pandas, scikit-learn, DeepChem and KNIME](docs/use-cases/python-ecosystem.md).
 
 ## How correctness is established
 
@@ -170,8 +172,19 @@ their shifts.
 
 Stable selected paths include SMILES/SMARTS, descriptors, fingerprints,
 similarity and substructure search, common MOL/SDF I/O, and documented
-Rust/Python/Node/WASM bindings. 3D, trajectories, volumetric surfaces, pKa/ADMET, IUPAC, Markush/polymer,
-rich CDXML editing, and RDKit-style APIs remain experimental or bounded.
+Rust/Python/Node/WASM bindings.
+
+In 3D, the RDKit-compatible ETKDGv3 embedding and MMFF94 optimization are
+validated: on 299 PDB ligands not used in development, they gave RDKit
+2026.09.3's coordinates on Linux and Windows
+([record](benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)).
+This covers those functions with a fixed seed and the molecules tested. The
+other 3D paths (ETKDGv4 all-in-one, the legacy `generate_3d`, DREIDING and
+molecular dynamics) are experimental.
+
+Trajectories, volumetric surfaces, pKa/ADMET, IUPAC name generation,
+Markush/polymer, rich CDXML editing and the RDKit-style API are experimental or
+cover a documented subset.
 
 Defaults follow RDKit (currently 2026.09). Methods of chematic's own are
 additive and opt-in, and each is scoped before it is built; see the

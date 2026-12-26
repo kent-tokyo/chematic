@@ -56,9 +56,9 @@ Each row separates support status, API profile, comparator lane, and measurement
 | `smiles_parse_write` | `stable` | `native` | — | not_measured |
 | `canonical_identity` | `experimental` | `native` | RDKit `2025.09.3` | partial |
 | `aromaticity` | `experimental` | `rdkit_compatibility` | RDKit `2025.09.3` | partial |
-| `cip_labels` | `experimental` | `rdkit_compatibility` | RDKit `2025.09.3` | partial |
-| `smarts_substructure` | `experimental` | `rdkit_compatibility` | RDKit `2025.09.3` | 2025.09.3: 155651 cells, 145588 matches, 21 residuals, 10042 oracle parse errors; 2026.03.6 separate lane: 155651 cells, 155629 matches, 22 residuals |
-| `morgan_ecfp` | `experimental` | `rdkit_compatibility` | RDKit `2025.09.3` | partial |
+| `cip_labels` | `experimental` | `rdkit_compatibility` | RDKit `2026.09.3` | partial |
+| `smarts_substructure` | `stable` | `rdkit_compatibility` | RDKit `2026.09.3` | 2026.09.3 unseen set: 2458000 pairs, 0 differences (source build); older lanes are historical |
+| `morgan_ecfp` | `stable` | `rdkit_compatibility` | RDKit `2026.09.3` | partial |
 | `mol_sdf_v2000` | `stable` | `native` | — | not_measured |
 | `mol_sdf_v3000` | `experimental` | `native` | — | partial |
 

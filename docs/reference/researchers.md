@@ -17,7 +17,7 @@ still open.
 ```bash
 python -m venv .venv
 . .venv/bin/activate
-pip install chematic==1.2.2
+pip install chematic
 ```
 
 ```python
@@ -41,8 +41,10 @@ and failure policy.
 | Can I reproduce a release? | [release gate](v1.0-local-release-gate.md), [CHANGELOG](changelog.md) | Local evidence is not hosted or independent-review evidence |
 | Can I replace an RDKit call? | [RDKit migration guide](rdkit-migration.md) | chematic is not a full RDKit clone; unsupported options fail explicitly |
 
-3D generation, pKa/ADMET screening, IUPAC naming, rich reaction semantics,
-and some canonicalization cases remain bounded or experimental. Read the
+RDKit-compatible ETKDGv3 embedding and MMFF94 optimization match RDKit on the
+recorded ligand sets; other 3D paths are experimental. pKa/ADMET screening,
+IUPAC name generation, rich reaction semantics and some canonicalization cases
+remain experimental or bounded. Read the
 compatibility and validation documents before using those paths in a paper.
 
 ## Citation
