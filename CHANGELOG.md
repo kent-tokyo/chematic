@@ -130,6 +130,12 @@ or mirrored in file round trips. Note these differences from 1.3.14:
 
 ### Fixed
 
+- InChI and InChIKey of a 3D structure without hydrogen atoms (MOL, SDF, MRV,
+  CML and other files with 3D coordinates) could give a stereocentre the wrong
+  parity, also in 1.3.14. Affected: `convert` to `inchi`, `inchikey` or
+  `rinchi` (Rust, Python, JavaScript, CLI) and Rust
+  `standard_inchi_with_positions`. `standard_inchi` of a molecule, which takes
+  no coordinates, was not affected. Recompute identifiers made this way.
 - MOL files with three-coordinate S, Se, P or As in a ring (ring sulfinates,
   sulfonium, selenoxide) write the same configuration as RDKit; some were
   mirrored.
