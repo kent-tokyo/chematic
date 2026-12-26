@@ -2,7 +2,7 @@
 
 `predict_h1_splitting` (Rust, Python and WASM) adds a multiplicity and coupling
 information to each signal of `predict_nmr_shifts(mol, "1H")`. The method is
-`rule-based-first-order-1`: it applies the n+1 rule to the molecular graph and
+`rule-based-first-order-2`: it applies the n+1 rule to the molecular graph and
 gives typical J ranges. Nothing is fitted, and no J value is predicted.
 
 ## What a signal carries
@@ -41,28 +41,32 @@ Para and longer-range couplings are not reported.
 - more than three kinds of coupling, or more than six partners of one kind.
 
 `meta` couplings are listed but do not change the pattern, because measured
-spectra mostly do not resolve them. A symmetric para-disubstituted ring, which
-is an AA'BB' system, is reported as `d` by convention.
+spectra mostly do not resolve them; a hydrogen whose only partner is one `meta`
+hydrogen is the exception and is reported as `d`, as such signals mostly are. A
+symmetric para-disubstituted ring, which is an AA'BB' system, is reported as `d`
+by convention.
 
 ## Agreement with reported spectra
 
 `scripts/validation/check_h1_splitting.py` compares the patterns with NMRexp
-1H entries (CC BY 4.0). On 10,587 molecules where the signal count and the
-hydrogen counts match (66,492 signals), 10,930 signals were predicted `m`. Of
-the others, 6,830 were reported as `m`; of the remaining 48,732, the pattern
-agreed for 78.2%.
+1H entries (CC BY 4.0). On 12,079 molecules where the signal count and the
+hydrogen counts match (77,509 signals), 12,562 signals were predicted `m`. Of
+the others, 8,079 were reported as `m`; of the remaining 56,868, the pattern
+agreed for 80.9%.
 
 | Predicted | Signals | Agreement |
 |---|---:|---:|
-| `s` | 21,505 | 83% |
-| `d` | 17,737 | 73% |
-| `t` | 6,435 | 77% |
-| `q` | 1,622 | 92% |
-| `dd` | 697 | 54% |
+| `s` | 22,215 | 91% |
+| `d` | 23,619 | 73% |
+| `t` | 7,496 | 78% |
+| `q` | 1,868 | 93% |
+| `dd` | 815 | 56% |
 
 Most disagreements are aromatic hydrogens where a small coupling was resolved
-(`d` reported as `dd`) or not (`s` reported as `d`). The full record is in
-`validation/results/nmr_splitting-nmrexp-1.json`. Atom assignment is not part of
+(`d` reported as `dd`) or not. The full record is in
+`validation/results/nmr_splitting-nmrexp-2.json`. Atom assignment is not part of
 NMRexp, so signals are matched by shift order; this measures patterns on
 matching molecules, not a blind benchmark, and the rules were adjusted while
-looking at these numbers.
+looking at data from the same set. Better shifts also let more molecules match
+than under the earlier model (10,587 molecules, 78.2%), so the two figures are
+not on the same molecules.

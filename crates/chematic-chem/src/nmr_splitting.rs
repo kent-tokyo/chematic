@@ -14,7 +14,7 @@ use crate::cip::assign_ez_bonds;
 use crate::nmr_predict::{NmrNucleus, NmrTooLarge, UnsupportedShift, predict_nmr_shifts};
 
 /// Name and version of the splitting rules, carried in every report.
-pub const NMR_SPLITTING_METHOD: &str = "rule-based-first-order-1";
+pub const NMR_SPLITTING_METHOD: &str = "rule-based-first-order-2";
 
 /// Partners whose estimated shifts differ by less than this (ppm) make the
 /// first-order rule unreliable.
@@ -393,8 +393,9 @@ fn add_coupling(
 /// The hydrogen counts that shape the pattern, largest coupling first.
 ///
 /// Meta couplings are small and mostly unresolved in measured spectra, so they
-/// are listed but do not shape the pattern. In a five-membered ring two
-/// different partners differ enough in J to stay apart.
+/// are listed but do not shape the pattern, except that a hydrogen whose only
+/// partner is one meta hydrogen is mostly reported as a doublet. In a
+/// five-membered ring two different partners differ enough in J to stay apart.
 fn splitting_counts(couplings: &[H1Coupling]) -> Vec<usize> {
     let mut counts: Vec<(CouplingKind, usize)> = Vec::new();
     for coupling in couplings.iter().filter(|c| c.kind != CouplingKind::Meta) {
@@ -410,6 +411,9 @@ fn splitting_counts(couplings: &[H1Coupling]) -> Vec<usize> {
             Some(c) => c.1 += coupling.hydrogens,
             None => counts.push((kind, coupling.hydrogens)),
         }
+    }
+    if counts.is_empty() && couplings.iter().map(|c| c.hydrogens).sum::<usize>() == 1 {
+        return vec![1];
     }
     counts.iter().map(|c| c.1).collect()
 }

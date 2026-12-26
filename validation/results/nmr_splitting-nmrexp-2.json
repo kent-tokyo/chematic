@@ -1,0 +1,139 @@
+{
+  "data_sha256": "f438d0052f3b36594e35f7141257b1533be2ec5f1680019e62ee556964281b7d",
+  "seed": 2464,
+  "molecules": 12079,
+  "signals": {
+    "all": 77509,
+    "compared": 56868,
+    "predicted_m": 12562,
+    "reported_m": 8079
+  },
+  "agreement": 0.8085,
+  "by_pattern": {
+    "d": {
+      "signals": 23619,
+      "agreement": 0.7305
+    },
+    "s": {
+      "signals": 22215,
+      "agreement": 0.9074
+    },
+    "t": {
+      "signals": 7496,
+      "agreement": 0.7815
+    },
+    "q": {
+      "signals": 1868,
+      "agreement": 0.9304
+    },
+    "dd": {
+      "signals": 815,
+      "agreement": 0.5558
+    },
+    "quint": {
+      "signals": 226,
+      "agreement": 0.5973
+    },
+    "sept": {
+      "signals": 189,
+      "agreement": 0.7619
+    },
+    "dt": {
+      "signals": 177,
+      "agreement": 0.7853
+    },
+    "sext": {
+      "signals": 153,
+      "agreement": 0.366
+    },
+    "td": {
+      "signals": 70,
+      "agreement": 0.3143
+    },
+    "dq": {
+      "signals": 36,
+      "agreement": 0.5556
+    },
+    "qd": {
+      "signals": 4,
+      "agreement": 0.75
+    }
+  },
+  "most_common_disagreements": [
+    {
+      "predicted": "d",
+      "reported": "dd",
+      "signals": 3332
+    },
+    {
+      "predicted": "d",
+      "reported": "s",
+      "signals": 1719
+    },
+    {
+      "predicted": "s",
+      "reported": "d",
+      "signals": 1091
+    },
+    {
+      "predicted": "s",
+      "reported": "t",
+      "signals": 583
+    },
+    {
+      "predicted": "d",
+      "reported": "t",
+      "signals": 450
+    },
+    {
+      "predicted": "t",
+      "reported": "d",
+      "signals": 436
+    },
+    {
+      "predicted": "t",
+      "reported": "dd",
+      "signals": 368
+    },
+    {
+      "predicted": "d",
+      "reported": "dt",
+      "signals": 356
+    },
+    {
+      "predicted": "t",
+      "reported": "td",
+      "signals": 278
+    },
+    {
+      "predicted": "d",
+      "reported": "ddd",
+      "signals": 259
+    },
+    {
+      "predicted": "t",
+      "reported": "s",
+      "signals": 224
+    },
+    {
+      "predicted": "s",
+      "reported": "dd",
+      "signals": 179
+    },
+    {
+      "predicted": "t",
+      "reported": "ddd",
+      "signals": 133
+    },
+    {
+      "predicted": "d",
+      "reported": "td",
+      "signals": 131
+    },
+    {
+      "predicted": "dd",
+      "reported": "d",
+      "signals": 124
+    }
+  ]
+}

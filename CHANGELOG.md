@@ -15,6 +15,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The Python package uses the mimalloc allocator, and its SDF readers parse the
   next batch of records while the current one is handed out. `os.fork` waits for
   that parsing to finish.
+- NMR shifts come from a new model (`chematic-additive-nmrexp-3`), so predicted
+  values differ. On nmrshiftdb2 spectra not used for fitting the mean error fell
+  from 3.99 to 2.82 ppm for 13C and from 0.296 to 0.259 ppm for 1H; for carbons
+  in heteroaromatic rings from 6.11 to 3.57 ppm
+  ([record](validation/results/nmr_shift_overlap-nmrexp-3.json)). The model
+  tables grow from 42 KB to 283 KB.
+- `predict_h1_splitting` reports a doublet for a hydrogen whose only coupling
+  partner is one meta hydrogen (`rule-based-first-order-2`).
 - `descriptors()` and RDKit-compatible tautomer canonicalization and
   enumeration run faster, with unchanged outputs.
 

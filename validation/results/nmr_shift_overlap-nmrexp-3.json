@@ -1,0 +1,316 @@
+{
+  "nmrexp_sha256": "f438d0052f3b36594e35f7141257b1533be2ec5f1680019e62ee556964281b7d",
+  "nmrshiftdb_sha256": "0e86688360e23c88ccf0eb82a1251315fa57ec6f5b376dc8886f3311793a0afe",
+  "results": {
+    "13C": {
+      "training_molecules": 124028,
+      "training_scaffolds": 41365,
+      "evaluation_molecules": 14514,
+      "molecules_by_overlap": {
+        "new scaffold": 4140,
+        "new structure": 13831,
+        "no ring": 1995,
+        "scaffold in training": 8370,
+        "structure in training": 674,
+        "unreadable by RDKit": 18
+      },
+      "errors": {
+        "aliphatic": {
+          "shifts": 81902,
+          "mae_ppm": 2.853,
+          "median_ppm": 1.74,
+          "p90_ppm": 6.333,
+          "fraction_within_uncertainty": 0.831
+        },
+        "all": {
+          "shifts": 148822,
+          "mae_ppm": 2.82,
+          "median_ppm": 1.624,
+          "p90_ppm": 6.429,
+          "fraction_within_uncertainty": 0.812
+        },
+        "aromatic carbocycle": {
+          "shifts": 49907,
+          "mae_ppm": 2.51,
+          "median_ppm": 1.301,
+          "p90_ppm": 5.843,
+          "fraction_within_uncertainty": 0.786
+        },
+        "heteroaromatic": {
+          "shifts": 16998,
+          "mae_ppm": 3.566,
+          "median_ppm": 2.174,
+          "p90_ppm": 8.319,
+          "fraction_within_uncertainty": 0.792
+        },
+        "new scaffold": {
+          "shifts": 54222,
+          "mae_ppm": 3.195,
+          "median_ppm": 2.035,
+          "p90_ppm": 7.262,
+          "fraction_within_uncertainty": 0.777
+        },
+        "new scaffold / aliphatic": {
+          "shifts": 32971,
+          "mae_ppm": 3.296,
+          "median_ppm": 2.24,
+          "p90_ppm": 7.221,
+          "fraction_within_uncertainty": 0.785
+        },
+        "new scaffold / aromatic carbocycle": {
+          "shifts": 13730,
+          "mae_ppm": 2.433,
+          "median_ppm": 1.353,
+          "p90_ppm": 5.921,
+          "fraction_within_uncertainty": 0.773
+        },
+        "new scaffold / heteroaromatic": {
+          "shifts": 7515,
+          "mae_ppm": 4.143,
+          "median_ppm": 2.645,
+          "p90_ppm": 9.392,
+          "fraction_within_uncertainty": 0.75
+        },
+        "new scaffold / unknown": {
+          "shifts": 6,
+          "mae_ppm": 0.612,
+          "median_ppm": 0.474,
+          "p90_ppm": 1.181,
+          "fraction_within_uncertainty": 1.0
+        },
+        "new structure": {
+          "shifts": 142377,
+          "mae_ppm": 2.846,
+          "median_ppm": 1.654,
+          "p90_ppm": 6.466,
+          "fraction_within_uncertainty": 0.81
+        },
+        "no ring": {
+          "shifts": 12110,
+          "mae_ppm": 2.735,
+          "median_ppm": 1.306,
+          "p90_ppm": 5.621,
+          "fraction_within_uncertainty": 0.865
+        },
+        "no ring / aliphatic": {
+          "shifts": 12110,
+          "mae_ppm": 2.735,
+          "median_ppm": 1.306,
+          "p90_ppm": 5.621,
+          "fraction_within_uncertainty": 0.865
+        },
+        "scaffold in training": {
+          "shifts": 82482,
+          "mae_ppm": 2.585,
+          "median_ppm": 1.456,
+          "p90_ppm": 5.888,
+          "fraction_within_uncertainty": 0.826
+        },
+        "scaffold in training / aliphatic": {
+          "shifts": 36821,
+          "mae_ppm": 2.495,
+          "median_ppm": 1.548,
+          "p90_ppm": 5.607,
+          "fraction_within_uncertainty": 0.861
+        },
+        "scaffold in training / aromatic carbocycle": {
+          "shifts": 36177,
+          "mae_ppm": 2.54,
+          "median_ppm": 1.282,
+          "p90_ppm": 5.786,
+          "fraction_within_uncertainty": 0.791
+        },
+        "scaffold in training / heteroaromatic": {
+          "shifts": 9483,
+          "mae_ppm": 3.108,
+          "median_ppm": 1.846,
+          "p90_ppm": 7.327,
+          "fraction_within_uncertainty": 0.825
+        },
+        "scaffold in training / unknown": {
+          "shifts": 1,
+          "mae_ppm": 0.35,
+          "median_ppm": 0.35,
+          "p90_ppm": 0.35,
+          "fraction_within_uncertainty": 1.0
+        },
+        "structure in training": {
+          "shifts": 6437,
+          "mae_ppm": 2.233,
+          "median_ppm": 1.052,
+          "p90_ppm": 5.237,
+          "fraction_within_uncertainty": 0.851
+        },
+        "unknown": {
+          "shifts": 15,
+          "mae_ppm": 2.453,
+          "median_ppm": 2.929,
+          "p90_ppm": 5.295,
+          "fraction_within_uncertainty": 0.467
+        },
+        "unreadable by RDKit": {
+          "shifts": 16,
+          "mae_ppm": 4.097,
+          "median_ppm": 4.023,
+          "p90_ppm": 5.413,
+          "fraction_within_uncertainty": 0.0
+        },
+        "unreadable by RDKit / unknown": {
+          "shifts": 8,
+          "mae_ppm": 4.097,
+          "median_ppm": 4.023,
+          "p90_ppm": 5.413,
+          "fraction_within_uncertainty": 0.0
+        }
+      }
+    },
+    "1H": {
+      "training_molecules": 246515,
+      "training_scaffolds": 74763,
+      "evaluation_molecules": 7842,
+      "molecules_by_overlap": {
+        "new scaffold": 3399,
+        "new structure": 7505,
+        "no ring": 1087,
+        "scaffold in training": 3334,
+        "structure in training": 315,
+        "unreadable by RDKit": 44
+      },
+      "errors": {
+        "aliphatic": {
+          "shifts": 33102,
+          "mae_ppm": 0.255,
+          "median_ppm": 0.139,
+          "p90_ppm": 0.624,
+          "fraction_within_uncertainty": 0.823
+        },
+        "all": {
+          "shifts": 48182,
+          "mae_ppm": 0.259,
+          "median_ppm": 0.139,
+          "p90_ppm": 0.621,
+          "fraction_within_uncertainty": 0.816
+        },
+        "aromatic carbocycle": {
+          "shifts": 11811,
+          "mae_ppm": 0.209,
+          "median_ppm": 0.119,
+          "p90_ppm": 0.476,
+          "fraction_within_uncertainty": 0.805
+        },
+        "heteroaromatic": {
+          "shifts": 3185,
+          "mae_ppm": 0.463,
+          "median_ppm": 0.25,
+          "p90_ppm": 1.084,
+          "fraction_within_uncertainty": 0.814
+        },
+        "new scaffold": {
+          "shifts": 24121,
+          "mae_ppm": 0.323,
+          "median_ppm": 0.192,
+          "p90_ppm": 0.747,
+          "fraction_within_uncertainty": 0.76
+        },
+        "new scaffold / aliphatic": {
+          "shifts": 17780,
+          "mae_ppm": 0.312,
+          "median_ppm": 0.192,
+          "p90_ppm": 0.732,
+          "fraction_within_uncertainty": 0.769
+        },
+        "new scaffold / aromatic carbocycle": {
+          "shifts": 4446,
+          "mae_ppm": 0.269,
+          "median_ppm": 0.16,
+          "p90_ppm": 0.623,
+          "fraction_within_uncertainty": 0.717
+        },
+        "new scaffold / heteroaromatic": {
+          "shifts": 1895,
+          "mae_ppm": 0.553,
+          "median_ppm": 0.321,
+          "p90_ppm": 1.322,
+          "fraction_within_uncertainty": 0.775
+        },
+        "new structure": {
+          "shifts": 46312,
+          "mae_ppm": 0.263,
+          "median_ppm": 0.142,
+          "p90_ppm": 0.628,
+          "fraction_within_uncertainty": 0.813
+        },
+        "no ring": {
+          "shifts": 4198,
+          "mae_ppm": 0.157,
+          "median_ppm": 0.068,
+          "p90_ppm": 0.353,
+          "fraction_within_uncertainty": 0.911
+        },
+        "no ring / aliphatic": {
+          "shifts": 4198,
+          "mae_ppm": 0.157,
+          "median_ppm": 0.068,
+          "p90_ppm": 0.353,
+          "fraction_within_uncertainty": 0.911
+        },
+        "scaffold in training": {
+          "shifts": 19779,
+          "mae_ppm": 0.2,
+          "median_ppm": 0.109,
+          "p90_ppm": 0.468,
+          "fraction_within_uncertainty": 0.869
+        },
+        "scaffold in training / aliphatic": {
+          "shifts": 11124,
+          "mae_ppm": 0.203,
+          "median_ppm": 0.109,
+          "p90_ppm": 0.495,
+          "fraction_within_uncertainty": 0.875
+        },
+        "scaffold in training / aromatic carbocycle": {
+          "shifts": 7365,
+          "mae_ppm": 0.172,
+          "median_ppm": 0.101,
+          "p90_ppm": 0.39,
+          "fraction_within_uncertainty": 0.859
+        },
+        "scaffold in training / heteroaromatic": {
+          "shifts": 1290,
+          "mae_ppm": 0.331,
+          "median_ppm": 0.185,
+          "p90_ppm": 0.772,
+          "fraction_within_uncertainty": 0.87
+        },
+        "structure in training": {
+          "shifts": 1786,
+          "mae_ppm": 0.126,
+          "median_ppm": 0.081,
+          "p90_ppm": 0.269,
+          "fraction_within_uncertainty": 0.938
+        },
+        "unknown": {
+          "shifts": 84,
+          "mae_ppm": 0.955,
+          "median_ppm": 0.853,
+          "p90_ppm": 1.626,
+          "fraction_within_uncertainty": 0.083
+        },
+        "unreadable by RDKit": {
+          "shifts": 168,
+          "mae_ppm": 0.955,
+          "median_ppm": 0.853,
+          "p90_ppm": 1.638,
+          "fraction_within_uncertainty": 0.083
+        },
+        "unreadable by RDKit / unknown": {
+          "shifts": 84,
+          "mae_ppm": 0.955,
+          "median_ppm": 0.853,
+          "p90_ppm": 1.626,
+          "fraction_within_uncertainty": 0.083
+        }
+      }
+    }
+  }
+}

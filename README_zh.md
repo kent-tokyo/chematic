@@ -126,23 +126,23 @@ try {
 
 ## NMR 化学位移估算
 
-本节描述的是 1.3.15。1.3.14 中的模型精度较低（13C 平均误差 4.4 ppm，1H 为 0.31 ppm），`predict_h1_splitting` 是 1.3.15 新增的。
+本节描述的是 `main` 上尚未发布的模型。1.3.15 中的模型精度较低（13C 平均误差 4.0 ppm，1H 为 0.30 ppm）。
 
 `predict_nmr_shifts`（Rust、Python、WASM）离线估算 1H 和 13C 化学位移，并为每个信号给出 80% 不确定度。`predict_h1_splitting` 按固定规则为每个 1H 信号给出一级裂分多重度和典型的 J 范围（[输出内容与一致率](docs/reference/nmr-splitting.md)）。
 
 | | 13C | 碳上的 1H |
 |---|---:|---:|
-| 平均误差 | 4.0 ppm | 0.30 ppm |
-| 误差中位数 | 2.6 ppm | 0.17 ppm |
+| 平均误差 | 2.8 ppm | 0.26 ppm |
+| 误差中位数 | 1.6 ppm | 0.14 ppm |
 
-以上在模型未拟合过的 nmrshiftdb2 谱图上测得（[记录](validation/results/nmr_shift_model-nmrexp-2.json)）。未考虑立体化学和溶剂，N、O、S 上的氢不给出数值。模型拟合自 [NMRexp](https://zenodo.org/records/17296666)（CC BY 4.0）。
+以上在模型未拟合过的 nmrshiftdb2 谱图上测得（[记录](validation/results/nmr_shift_model-nmrexp-3.json)）。未考虑立体化学和溶剂，N、O、S 上的氢不给出数值。模型拟合自 [NMRexp](https://zenodo.org/records/17296666)（CC BY 4.0）。
 
 | 子集 | 13C 平均误差 | 1H 平均误差 |
 |---|---:|---:|
-| 训练分子中没有的环骨架 | 4.2 ppm | 0.35 ppm |
-| 芳杂环中的碳（或其上的氢） | 6.1 ppm | 0.55 ppm |
+| 训练分子中没有的环骨架 | 3.2 ppm | 0.32 ppm |
+| 芳杂环中的碳（或其上的氢） | 3.6 ppm | 0.46 ppm |
 
-80% 不确定度在总体上成立（80% 的位移落在范围内）。芳杂环给出更宽的不确定度，13C 有 80%、1H 有 79% 落在范围内。
+80% 不确定度在总体上成立（81% 的位移落在范围内）。芳杂环给出更宽的不确定度，13C 有 79%、1H 有 81% 落在范围内。
 
 ## 范围
 

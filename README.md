@@ -136,8 +136,8 @@ unsupported options fail explicitly rather than silently approximating RDKit.
 
 ## NMR shift estimates
 
-This section describes 1.3.15. The model in 1.3.14 is less accurate (mean error
-4.4 ppm for 13C, 0.31 ppm for 1H), and `predict_h1_splitting` is new in 1.3.15.
+This section describes the model on `main`, which is not yet released. The model
+in 1.3.15 is less accurate (mean error 4.0 ppm for 13C, 0.30 ppm for 1H).
 
 `predict_nmr_shifts` (Rust, Python, WASM) estimates 1H and 13C shifts offline
 and gives each signal an 80% uncertainty.
@@ -148,24 +148,24 @@ each 1H signal, from fixed rules
 
 | | 13C | 1H on carbon |
 |---|---:|---:|
-| Mean error | 4.0 ppm | 0.30 ppm |
-| Median error | 2.6 ppm | 0.17 ppm |
+| Mean error | 2.8 ppm | 0.26 ppm |
+| Median error | 1.6 ppm | 0.14 ppm |
 
 Measured on nmrshiftdb2 spectra the model was not fitted to
-([record](validation/results/nmr_shift_model-nmrexp-2.json)). Stereochemistry
+([record](validation/results/nmr_shift_model-nmrexp-3.json)). Stereochemistry
 and solvent are not modelled, and hydrogens on N, O or S get no value. The
 model was fitted to [NMRexp](https://zenodo.org/records/17296666) (CC BY 4.0).
 
 How far these numbers carry to new molecules
-([record](validation/results/nmr_shift_overlap-nmrexp-2.json)):
+([record](validation/results/nmr_shift_overlap-nmrexp-3.json)):
 
 | Subset | 13C mean error | 1H mean error |
 |---|---:|---:|
-| Ring scaffold not among the training molecules | 4.2 ppm | 0.35 ppm |
-| Carbon (or its H) in a heteroaromatic ring | 6.1 ppm | 0.55 ppm |
+| Ring scaffold not among the training molecules | 3.2 ppm | 0.32 ppm |
+| Carbon (or its H) in a heteroaromatic ring | 3.6 ppm | 0.46 ppm |
 
-The stated 80% uncertainty holds on average (80% of shifts fall inside it).
-Heteroaromatic rings get a wider one, which holds 80% (13C) and 79% (1H) of
+The stated 80% uncertainty holds on average (81% of shifts fall inside it).
+Heteroaromatic rings get a wider one, which holds 79% (13C) and 81% (1H) of
 their shifts.
 
 ## Scope
