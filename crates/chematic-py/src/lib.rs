@@ -288,6 +288,10 @@ pub(crate) fn warn_inchi_deprecated(
 ///
 ///     fp = mol.ecfp4()     # bytes (2048-bit fingerprint)
 ///     print(chematic.tanimoto(fp, chematic.from_smiles("c1ccccc1").ecfp4()))
+/// Reading molecules allocates many small blocks on several threads at once.
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 #[pymodule]
 fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Mol>()?;

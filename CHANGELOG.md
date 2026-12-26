@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- SDF files with 3D coordinates read faster: stereo passes that cannot change
+  the result are skipped.
+- The Python package uses the mimalloc allocator, and its SDF readers parse the
+  next batch of records while the current one is handed out. `os.fork` waits for
+  that parsing to finish.
+
 ### Added
 
 - `bulk.ecfp4`, `bulk.maccs`, `bulk.descriptors` and `descriptors_df` take

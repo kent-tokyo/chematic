@@ -947,6 +947,7 @@ fn register_classes(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PySdfDataset>()?;
     dataset_batch::register(m)?;
     sdf_validate::register(m)?;
+    reader_pool::wait_before_fork(m)?;
     m.add_class::<SdfIter>()?;
     m.add_class::<SdfFileIter>()?;
     m.add_class::<SdfCheckedIter>()?;

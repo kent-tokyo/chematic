@@ -225,7 +225,6 @@ fn has_identical_ligands(mol: &Molecule, ring_flags: &[bool], center: AtomIdx) -
     })
 }
 
-
 /// What a ligand's description says about its first atom and bond.
 fn ligand_head(mol: &Molecule, atom_idx: AtomIdx, bond: BondIdx) -> [u64; 2] {
     let atom = mol.atom(atom_idx);

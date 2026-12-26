@@ -896,13 +896,13 @@ fn diagnostic_report(
     // With every tag unchanged, a second pass would repeat the first.
     if chirality(&mol) != before_3d
         && let Some(retried) = super::retry_ctab_ez_after_3d(
-        &mut mol,
-        &coords,
-        &raw_z,
-        coordinate_dimension,
-        geometry_rank,
-        unspecified_ez,
-    )
+            &mut mol,
+            &coords,
+            &raw_z,
+            coordinate_dimension,
+            geometry_rank,
+            unspecified_ez,
+        )
     {
         ez_diagnostics = retried;
     }
