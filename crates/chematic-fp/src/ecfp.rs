@@ -326,36 +326,120 @@ pub(crate) fn initial_atom_id(
     mol: &Molecule,
     idx: AtomIdx,
     ring_set: &chematic_perception::RingSet,
-    use_chirality: bool,
+    chirality_bytes: Option<&[u8]>,
     mode: EcfpInvariantMode,
 ) -> u64 {
     let mut bytes = invariant_bytes(mol, idx, ring_set, mode);
-    if use_chirality {
-        use chematic_core::Chirality;
-        // Reads the raw stored tag, not any permutation-corrected form -- same
-        // reordering-sensitivity tetrahedral chirality already has here, not a new
-        // inconsistency introduced by adding SquarePlanar.
-        let chirality = mol.atom(idx).chirality;
-        let chirality_byte = if mol.is_allene_stereo(idx) {
-            match chirality {
-                Chirality::CounterClockwise => 7u8,
-                Chirality::Clockwise => 8u8,
-                _ => 0u8,
-            }
-        } else {
-            match chirality {
-                Chirality::None => 0u8,
-                Chirality::CounterClockwise => 1u8,
-                Chirality::Clockwise => 2u8,
-                Chirality::SquarePlanar(p) => 3 + p as u8,
-                Chirality::SquarePlanarUnnumbered => 6u8,
-                Chirality::TrigonalBipyramidal(p) => 10u8.wrapping_add(p),
-                Chirality::Octahedral(p) => 40u8.wrapping_add(p),
-            }
-        };
-        bytes.push(chirality_byte);
+    if let Some(codes) = chirality_bytes {
+        bytes.push(codes[idx.0 as usize]);
     }
     fnv1a(&bytes)
+}
+
+/// The chirality byte of every atom, independent of the atom order.
+///
+/// A raw `@`/`@@` tag is relative to the order the neighbours were written in,
+/// so a tetrahedral centre is coded by the tag *after* sorting its neighbours
+/// by their circular environments, using the smallest radius that tells them
+/// apart (the code is then a property of that neighbourhood only). Centres
+/// whose neighbours never differ are left uncoded. Allene, square-planar,
+/// trigonal-bipyramidal and octahedral centres keep their tag.
+pub(crate) fn chirality_bytes(mol: &Molecule, ring_set: &chematic_perception::RingSet) -> Vec<u8> {
+    use chematic_core::Chirality;
+    let mut codes = vec![0u8; mol.atom_count()];
+    let mut centres = Vec::new();
+    for (idx, atom) in mol.atoms() {
+        let allene = mol.is_allene_stereo(idx);
+        codes[idx.0 as usize] = match atom.chirality {
+            Chirality::None => 0,
+            Chirality::CounterClockwise if allene => 7,
+            Chirality::Clockwise if allene => 8,
+            Chirality::CounterClockwise | Chirality::Clockwise => {
+                centres.push(idx);
+                0
+            }
+            Chirality::SquarePlanar(p) => 3 + p as u8,
+            Chirality::SquarePlanarUnnumbered => 6,
+            Chirality::TrigonalBipyramidal(p) => 10u8.wrapping_add(p),
+            Chirality::Octahedral(p) => 40u8.wrapping_add(p),
+        };
+    }
+    if !centres.is_empty() {
+        code_tetrahedral_centres(mol, ring_set, centres, &mut codes);
+    }
+    codes
+}
+
+/// Set `codes` to 1 or 2 for the tetrahedral `centres` of `mol`.
+fn code_tetrahedral_centres(
+    mol: &Molecule,
+    ring_set: &chematic_perception::RingSet,
+    mut centres: Vec<AtomIdx>,
+    codes: &mut [u8],
+) {
+    /// Environments stop growing apart long before this in real molecules.
+    const MAX_RADIUS: u32 = 16;
+    let mut ids: Vec<u64> = (0..mol.atom_count())
+        .map(|i| {
+            let idx = AtomIdx(i as u32);
+            initial_atom_id(mol, idx, ring_set, None, EcfpInvariantMode::Chematic)
+        })
+        .collect();
+    for radius in 1..=MAX_RADIUS {
+        let mut found = Vec::new();
+        centres.retain(|&idx| match tetrahedral_code(mol, idx, &ids) {
+            Some(code) => {
+                found.push((idx.0 as usize, code));
+                false
+            }
+            None => true,
+        });
+        if centres.is_empty() && found.is_empty() {
+            return;
+        }
+        // Centres coded so far tell apart neighbours that differ only in
+        // configuration.
+        for (i, code) in found {
+            codes[i] = code;
+            ids[i] = fnv1a(&[&ids[i].to_le_bytes()[..], &[code]].concat());
+        }
+        if centres.is_empty() {
+            return;
+        }
+        ids = (0..ids.len())
+            .map(|i| expand_atom_id(mol, i, radius, &ids))
+            .collect();
+    }
+}
+
+/// The code of one tetrahedral centre, or `None` while two of its neighbours
+/// look the same in `ids`.
+fn tetrahedral_code(mol: &Molecule, idx: AtomIdx, ids: &[u64]) -> Option<u8> {
+    let order: Vec<u32> = match mol.stereo_neighbor_order(idx) {
+        Some(order) => order.to_vec(),
+        None => {
+            let mut order: Vec<u32> = mol.neighbors(idx).map(|(n, _)| n.0).collect();
+            if order.len() == 3 {
+                order.insert(1, chematic_core::STEREO_H_SENTINEL);
+            }
+            order
+        }
+    };
+    // A hydrogen or lone pair is not an atom of the graph and sorts first.
+    let keys: Vec<u64> = order
+        .iter()
+        .map(|&n| ids.get(n as usize).copied().unwrap_or(0))
+        .collect();
+    let mut odd = mol.atom(idx).chirality == chematic_core::Chirality::Clockwise;
+    for (i, a) in keys.iter().enumerate() {
+        for b in &keys[i + 1..] {
+            if a == b {
+                return None;
+            }
+            odd ^= a > b;
+        }
+    }
+    Some(if odd { 2 } else { 1 })
 }
 
 /// Configuration for ECFP computation.
@@ -452,12 +536,15 @@ pub fn ecfp_with_invariant_mode(
 
     let ring_set = find_sssr(mol);
     let descriptors = neighbor_descriptors(mol);
+    let chirality = config
+        .use_chirality
+        .then(|| chirality_bytes(mol, &ring_set));
 
     // Step 1: initial atom identifiers (iteration 0).
     let mut ids: Vec<u64> = Vec::with_capacity(n);
     for i in 0..n {
         let idx = AtomIdx(i as u32);
-        let id = initial_atom_id(mol, idx, &ring_set, config.use_chirality, mode);
+        let id = initial_atom_id(mol, idx, &ring_set, chirality.as_deref(), mode);
         fp.set((id % nbits as u64) as usize);
         if config.use_double_fold {
             fp.set(((id >> 11) % nbits as u64) as usize);
@@ -519,12 +606,15 @@ pub fn ecfp_with_bitinfo_and_mode(
     }
 
     let ring_set = find_sssr(mol);
+    let chirality = config
+        .use_chirality
+        .then(|| chirality_bytes(mol, &ring_set));
 
     // Iteration 0: initial atom identifiers.
     let mut ids: Vec<u64> = Vec::with_capacity(n);
     for i in 0..n {
         let idx = AtomIdx(i as u32);
-        let id = initial_atom_id(mol, idx, &ring_set, config.use_chirality, mode);
+        let id = initial_atom_id(mol, idx, &ring_set, chirality.as_deref(), mode);
         record_bit(
             &mut fp,
             &mut info,
@@ -611,7 +701,7 @@ pub fn morgan_fp_counts(mol: &Molecule, radius: u32) -> FxHashMap<u64, u32> {
                 mol,
                 AtomIdx(i as u32),
                 &ring_set,
-                false,
+                None,
                 EcfpInvariantMode::Chematic,
             )
         })
@@ -735,7 +825,7 @@ pub fn ecfp_with_bitinfo_rdkit_environment_experimental(
 pub fn atom_invariants(mol: &Molecule, mode: EcfpInvariantMode) -> Vec<u64> {
     let ring_set = find_sssr(mol);
     (0..mol.atom_count())
-        .map(|i| initial_atom_id(mol, AtomIdx(i as u32), &ring_set, false, mode))
+        .map(|i| initial_atom_id(mol, AtomIdx(i as u32), &ring_set, None, mode))
         .collect()
 }
 

@@ -1,9 +1,30 @@
 //! Layered fingerprint: RDKit-like structural layers encoding atom features.
 
 use chematic_core::{AtomIdx, Molecule, implicit_hcount};
-use chematic_perception::find_sssr;
+use chematic_perception::{RingSet, find_sssr};
 
 use crate::bitvec::BitVec2048;
+use crate::ecfp::{EcfpInvariantMode, expand_atom_id, initial_atom_id};
+
+/// One number per atom describing its surroundings up to two bonds away, the
+/// same for any order the atoms are written in.
+fn environment_keys(mol: &Molecule, ring_set: &RingSet) -> Vec<usize> {
+    let mut ids: Vec<u64> = (0..mol.atom_count())
+        .map(|i| {
+            let idx = AtomIdx(i as u32);
+            initial_atom_id(mol, idx, ring_set, None, EcfpInvariantMode::Chematic)
+        })
+        .collect();
+    for radius in 1..=2 {
+        ids = (0..ids.len())
+            .map(|i| expand_atom_id(mol, i, radius, &ids))
+            .collect();
+    }
+    // Small enough that the layer hashes below cannot overflow.
+    ids.into_iter()
+        .map(|id| (id % (1 << 32)) as usize)
+        .collect()
+}
 
 /// Layered fingerprint — 7 layers of atomic features packed into a 2048-bit vector.
 ///
@@ -16,7 +37,8 @@ use crate::bitvec::BitVec2048;
 /// - Layer 5 (884–1031): hydrogen count distribution
 /// - Layer 6 (1032–2047): custom features (connectivity, degree, fragment ID)
 ///
-/// The fingerprint is created by hashing (atom_index, layer_bits) pairs.
+/// The fingerprint is created by hashing (atom environment, layer_bits) pairs,
+/// so it does not depend on the order of the atoms.
 /// Collisions are expected and provide dimensionality reduction.
 pub fn layered_fp(mol: &Molecule) -> BitVec2048 {
     // Compute all 7 layers and merge via bitwise OR
@@ -42,18 +64,21 @@ pub fn layered_fp_by_layer(mol: &Molecule) -> [BitVec2048; 7] {
         BitVec2048::new(),
     ];
 
+    let ring_set = find_sssr(mol);
+    let keys = environment_keys(mol, &ring_set);
+
     // Layer 0: Raw atom type
-    for i in 0..mol.atom_count() {
+    for (i, &key) in keys.iter().enumerate() {
         let atom = mol.atom(AtomIdx(i as u32));
         let elem_code = atom.element.atomic_number() as usize;
         let h_count = implicit_hcount(mol, AtomIdx(i as u32)) as usize;
         let charge = ((atom.charge.clamp(-8, 7) + 8) & 0xF) as usize; // Clamp to [-8, 7] for safe encoding
-        let hash = (i * 7919 + elem_code * 199 + h_count * 73 + charge * 11) % 292;
+        let hash = (key * 7919 + elem_code * 199 + h_count * 73 + charge * 11) % 292;
         layers[0].set(hash);
     }
 
     // Layer 1: Heteroatom presence
-    for i in 0..mol.atom_count() {
+    for (i, &key) in keys.iter().enumerate() {
         let atom = mol.atom(AtomIdx(i as u32));
         let is_heteroatom = matches!(
             atom.element.atomic_number(),
@@ -61,59 +86,65 @@ pub fn layered_fp_by_layer(mol: &Molecule) -> [BitVec2048; 7] {
         );
         if is_heteroatom {
             let elem = atom.element.atomic_number() as usize;
-            let hash = (292 + i * 3571 + elem * 43) % 148;
+            let hash = (292 + key * 3571 + elem * 43) % 148;
             layers[1].set(292 + hash);
         }
     }
 
     // Layer 2: Aromaticity
-    for i in 0..mol.atom_count() {
+    for (i, &key) in keys.iter().enumerate() {
         let atom = mol.atom(AtomIdx(i as u32));
         if atom.aromatic {
             let degree = mol.neighbors(AtomIdx(i as u32)).count();
-            let hash = (440 + i * 1259 + degree * 29) % 148;
+            let hash = (440 + key * 1259 + degree * 29) % 148;
             layers[2].set(440 + hash);
         }
     }
 
-    // Layer 3: Ring membership
-    for ring in find_sssr(mol).rings() {
+    // Layer 3: Ring membership, by the smallest ring through each atom. Which
+    // larger rings make up the ring set can depend on the atom order.
+    let mut smallest_ring = vec![usize::MAX; keys.len()];
+    for ring in ring_set.rings() {
         for atom_idx in ring {
-            let i = atom_idx.0 as usize;
-            let ring_size = ring.len();
-            let hash = (588 + i * 997 + ring_size * 23) % 148;
+            let size = &mut smallest_ring[atom_idx.0 as usize];
+            *size = (*size).min(ring.len());
+        }
+    }
+    for (&key, &ring_size) in keys.iter().zip(&smallest_ring) {
+        if ring_size != usize::MAX {
+            let hash = (588 + key * 997 + ring_size * 23) % 148;
             layers[3].set(588 + hash);
         }
     }
 
     // Layer 4: Charge state
-    for i in 0..mol.atom_count() {
+    for (i, &key) in keys.iter().enumerate() {
         let atom = mol.atom(AtomIdx(i as u32));
         if atom.charge != 0 {
             let charge_val = ((atom.charge + 5) & 0xF) as usize;
             let is_positive = atom.charge > 0;
             let charge_type = if is_positive { 1 } else { 0 };
-            let hash = (736 + i * 1447 + charge_val * 19 + charge_type * 7) % 148;
+            let hash = (736 + key * 1447 + charge_val * 19 + charge_type * 7) % 148;
             layers[4].set(736 + hash);
         }
     }
 
     // Layer 5: Hydrogen count
-    for i in 0..mol.atom_count() {
+    for (i, &key) in keys.iter().enumerate() {
         let idx = AtomIdx(i as u32);
         let h_count = implicit_hcount(mol, idx) as usize;
         if h_count > 0 {
-            let hash = (884 + i * 1823 + h_count * 41) % 148;
+            let hash = (884 + key * 1823 + h_count * 41) % 148;
             layers[5].set(884 + hash);
         }
     }
 
     // Layer 6: Connectivity and degree
-    for i in 0..mol.atom_count() {
+    for (i, &key) in keys.iter().enumerate() {
         let idx = AtomIdx(i as u32);
         let degree = mol.neighbors(idx).count();
         let connectivity = degree + (implicit_hcount(mol, idx) as usize);
-        let hash = (1032 + i * 5279 + connectivity * 31) % 1016;
+        let hash = (1032 + key * 5279 + connectivity * 31) % 1016;
         layers[6].set(1032 + hash);
     }
 

@@ -10,6 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `layered_fp`, `mhfp`, `ecfp4_chiral`, the BCUT values of `descriptors` and
+  the ErG fingerprint no longer depend on the order the atoms are written in
+  (#2569).
 - `predict_pka` no longer reports nitro or sulfonamide nitrogens as basic
   amines; a primary sulfonamide is reported as a weak acid (#2553).
 - A dashed line (`Display="Dash"`) in CDXML is read as a plain bond, not as a
@@ -28,6 +31,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   longer assigns chirality (#2518).
 
 ### Changed
+
+- The values of `layered_fp`, `mhfp`, `ecfp4_chiral`, ErG and BCUT differ from
+  earlier releases, so stored fingerprints of these kinds must be rebuilt.
+  `mhfp` no longer encodes stereochemistry. Chiral ECFP4 index snapshots carry
+  a new algorithm epoch and old ones are refused; other profiles load as before.
 
 - Reading SDF files with 3D coordinates skips the full RDKit-compatible stereo
   perception where the substituents alone decide a stereocentre. The output

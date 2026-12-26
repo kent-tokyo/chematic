@@ -82,6 +82,17 @@ fn read_gap_row<R: Read>(input: &mut R, hash: &mut Sha256) -> io::Result<BitVec2
 // to generated bits, interpretation, or query semantics MUST receive a new
 // identifier, even if the snapshot encoding remains unchanged.
 const ALGORITHM_EPOCH_1_3_9: u32 = 0x0001_0309;
+/// Chiral ECFP4 changed in 1.3.16: its stereo code no longer depends on the
+/// atom order.
+const ALGORITHM_EPOCH_1_3_16: u32 = 0x0001_0310;
+
+/// The epoch of the bits a profile produces now.
+fn algorithm_epoch_of(profile: FpType) -> u32 {
+    match profile {
+        FpType::Ecfp4Chiral => ALGORITHM_EPOCH_1_3_16,
+        _ => ALGORITHM_EPOCH_1_3_9,
+    }
+}
 
 /// Unverified metadata declared in a CHFPIDX1 or CHFPIDX2 snapshot header.
 ///
@@ -139,7 +150,7 @@ pub fn inspect_snapshot_header<R: Read>(mut input: R) -> io::Result<SnapshotHead
         None
     };
     let version_compatible = match algorithm_epoch {
-        Some(epoch) => epoch == ALGORITHM_EPOCH_1_3_9,
+        Some(epoch) => epoch == algorithm_epoch_of(profile),
         None => legacy_compatible,
     };
     let mut count = [0; 8];
@@ -264,7 +275,7 @@ pub fn certify_legacy_snapshot_against<R: Read>(
     let checksum = verify_snapshot_end(&mut input, hash)?;
     Ok(LegacySnapshotReceipt {
         format: 1,
-        algorithm_epoch: ALGORITHM_EPOCH_1_3_9,
+        algorithm_epoch: algorithm_epoch_of(expected.fp_type),
         producer_version: version,
         profile_id: profile_id(expected.fp_type),
         entries: count as u64,
@@ -377,7 +388,11 @@ fn write_portable_snapshot_parts<'a, W: Write>(
     write_hashed(&mut out, &mut hash, &[len])?;
     write_hashed(&mut out, &mut hash, version)?;
     write_hashed(&mut out, &mut hash, &[profile_id(profile)])?;
-    write_hashed(&mut out, &mut hash, &ALGORITHM_EPOCH_1_3_9.to_le_bytes())?;
+    write_hashed(
+        &mut out,
+        &mut hash,
+        &algorithm_epoch_of(profile).to_le_bytes(),
+    )?;
     write_hashed(&mut out, &mut hash, &count.to_le_bytes())?;
     let mut row = [0u8; MAX_ROW_BYTES];
     let mut row_len = 0;
@@ -424,7 +439,7 @@ fn validate_snapshot_version(
     }
     if let Some(receipt) = receipt
         && (receipt.format != 1
-            || receipt.algorithm_epoch != ALGORITHM_EPOCH_1_3_9
+            || receipt.algorithm_epoch != algorithm_epoch_of(profile_from_id(receipt.profile_id)?)
             || version != receipt.producer_version.as_bytes())
     {
         return Err(io::Error::new(
@@ -470,7 +485,7 @@ pub(crate) fn read_compatible_snapshot_header<R: Read>(
     if portable {
         let mut epoch = [0u8; 4];
         read_hashed(input, hash, &mut epoch)?;
-        if u32::from_le_bytes(epoch) != ALGORITHM_EPOCH_1_3_9 {
+        if u32::from_le_bytes(epoch) != algorithm_epoch_of(fp_type) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "unsupported fingerprint algorithm epoch",

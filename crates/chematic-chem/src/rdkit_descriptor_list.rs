@@ -11,7 +11,7 @@
 
 mod estate;
 mod fragments;
-mod spectral;
+pub(crate) mod spectral;
 pub(crate) use spectral::ipc_and_avg;
 
 use chematic_core::{AtomIdx, Molecule};

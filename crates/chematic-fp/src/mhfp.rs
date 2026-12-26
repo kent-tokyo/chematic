@@ -11,7 +11,7 @@
 //! This replaces the v0.1.111 Morgan-invariant approach with proper circular
 //! SMILES, closing the ±5% accuracy gap vs RDKit's MHFP implementation.
 
-use chematic_core::{AtomIdx, Molecule, MoleculeBuilder};
+use chematic_core::{AtomIdx, BondOrder, Molecule, MoleculeBuilder};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::ecfp::fnv1a as fnv1a_hash;
@@ -69,8 +69,7 @@ impl MhfpFingerprint {
 
 /// The stored hydrogen count of atom `idx`, or `None` for a bracket atom
 /// that could have been written without brackets (`[CH3]`, `[OH]`, `[cH]`
-/// for `C`, `O`, `c`: neutral organic-subset atom, no isotope, chirality or
-/// atom map, hydrogen count equal to what valence inference gives).
+/// for `C`, `O`, `c`: neutral organic-subset atom, no isotope or atom map, hydrogen count equal to what valence inference gives).
 /// Fragments then recompute it the same way whichever spelling the input
 /// used; atoms that need their brackets keep the stored count.
 fn shingle_hydrogen_count(mol: &Molecule, idx: AtomIdx) -> Option<u8> {
@@ -81,7 +80,6 @@ fn shingle_hydrogen_count(mol: &Molecule, idx: AtomIdx) -> Option<u8> {
                 && atom.charge == 0
                 && atom.isotope.is_none()
                 && atom.atom_map.is_none()
-                && atom.chirality == chematic_core::Chirality::None
                 && atom.element.is_organic_subset()
                 && h == chematic_core::valence::valence_inferred_hcount(mol, idx) =>
         {
@@ -100,6 +98,10 @@ fn extract_subgraph(mol: &Molecule, atom_set: &[AtomIdx]) -> Molecule {
     for &idx in atom_set {
         let mut atom = mol.atom(idx).clone();
         atom.hydrogen_count = shingle_hydrogen_count(mol, idx);
+        // Shingles carry no stereo: `@`/`@@` and `/`/`\\` are relative to the
+        // atom order, and a fragment may have lost the neighbours they refer to.
+        atom.chirality = chematic_core::Chirality::None;
+        atom.cip_code = None;
         let new_idx = builder.add_atom(atom);
         old_to_new.insert(idx, new_idx);
     }
@@ -118,7 +120,11 @@ fn extract_subgraph(mol: &Molecule, atom_set: &[AtomIdx]) -> Molecule {
         let bond = mol.bond(bond_idx);
         let n1 = old_to_new[&bond.atom1];
         let n2 = old_to_new[&bond.atom2];
-        let _ = builder.add_bond(n1, n2, bond.order);
+        let order = match bond.order {
+            BondOrder::Up | BondOrder::Down => BondOrder::Single,
+            order => order,
+        };
+        let _ = builder.add_bond(n1, n2, order);
     }
 
     builder.build()
@@ -130,10 +136,8 @@ type FragmentAtomKey = (
     i8,
     Option<u8>,
     bool,
-    chematic_core::Chirality,
     bool,
     Option<u16>,
-    Option<chematic_core::CipCode>,
 );
 type FragmentKey = (
     Vec<FragmentAtomKey>,
@@ -177,10 +181,8 @@ fn extract_fragment_hashes(mol: &Molecule, radius: u32) -> Vec<u64> {
                             atom.charge,
                             shingle_hydrogen_count(mol, index),
                             atom.aromatic,
-                            atom.chirality,
                             atom.wildcard,
                             atom.atom_map,
-                            atom.cip_code,
                         )
                     })
                     .collect();
@@ -300,6 +302,18 @@ mod tests {
     use chematic_smiles::parse;
 
     #[test]
+    fn atom_order_does_not_change_mhfp() {
+        for (a, b) in [
+            ("C[C@@H](c1ccco1)N1CCCC1", "c1ccoc1[C@@H](N1CCCC1)C"),
+            ("C/C=C/CO", "OC/C=C/C"),
+        ] {
+            let x = mhfp(&parse(a).unwrap());
+            let y = mhfp(&parse(b).unwrap());
+            assert_eq!(x.hashes, y.hashes, "{a} vs {b}");
+        }
+    }
+
+    #[test]
     fn explicit_hydrogen_spelling_does_not_change_mhfp() {
         for (a, b) in [
             ("CC(=O)O", "[CH3]C(=O)[OH]"),
@@ -340,13 +354,19 @@ mod tests {
                         for &atom in &discovered {
                             let mut copy = mol.atom(atom).clone();
                             copy.hydrogen_count = shingle_hydrogen_count(&mol, atom);
+                            copy.chirality = chematic_core::Chirality::None;
+                            copy.cip_code = None;
                             old_to_new.insert(atom, builder.add_atom(copy));
                         }
                         for (_, bond) in mol.bonds() {
                             if let (Some(&a), Some(&b)) =
                                 (old_to_new.get(&bond.atom1), old_to_new.get(&bond.atom2))
                             {
-                                let _ = builder.add_bond(a, b, bond.order);
+                                let order = match bond.order {
+                                    BondOrder::Up | BondOrder::Down => BondOrder::Single,
+                                    order => order,
+                                };
+                                let _ = builder.add_bond(a, b, order);
                             }
                         }
                         let smiles = chematic_smiles::canonical_smiles(&builder.build());
