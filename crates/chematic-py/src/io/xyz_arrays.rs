@@ -14,7 +14,7 @@ use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList};
 
 /// Frames and bytes read ahead for one parallel parsing step.
-const BATCH_FRAMES: usize = 64;
+const BATCH_FRAMES: usize = 256;
 const BATCH_BYTES: usize = 8 << 20;
 
 fn column<'py, T: numpy::Element>(
