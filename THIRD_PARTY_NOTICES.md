@@ -229,6 +229,18 @@ The Rust default hashing implementation was refactored without changing its
 existing fixed-profile contract. Bounded computation, checked unsupported
 branches and immutable counter results are chematic API choices.
 
+## RDKit SA score fragment table
+
+`crates/chematic-chem/data/rdkit_sascore_fragments.bin` (built in with the
+`rdkit-sa-score-table` feature, on in the Python package) is converted from
+RDKit's `Contrib/SA_Score/fpscores.pkl.gz` by
+`scripts/generators/build_rdkit_sascore_table.py`.
+Copyright (c) 2013, Novartis Institutes for BioMedical Research Inc.
+All rights reserved. It is distributed under the BSD 3-Clause License, with the
+[conditions and disclaimer](#bsd-3-clause-license) reproduced below; the name of
+Novartis Institutes for BioMedical Research Inc. may not be used to endorse or
+promote derived products without specific prior written permission.
+
 ## Avalon Cheminformatics Toolkit (Avalon fingerprint)
 
 `crates/chematic-fp/src/rdkit_avalon/` (`mod.rs`, `rings.rs`,
