@@ -47,6 +47,12 @@ cargo add chematic --features "smiles,perception,chem,threed,fp"
 npm install @kent-tokyo/chematic
 ```
 
+Python パッケージは conda-forge でも配布しています（Linux x86-64、Intel Mac、Windows。Apple シリコン版はまだありません）。
+
+```bash
+conda install -c conda-forge chematic
+```
+
 [インストールと Node.js での初期化](docs/getting_started/installation.md)
 
 Python wheelはC/C++コンパイラを必要とせず、ブラウザではWebAssemblyを使って端末内で分子を処理できます。
