@@ -82,6 +82,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   amides and anilines now read correctly from hydrogen-free PDB files.
   Hydrogen-free XYZ and similar files read with implicit hydrogens instead of
   as radicals.
+- Names with a fused `dibenzo...` ring inside a substituent
+  (`dibenzofuran-3-ylsulfonylamino`) no longer read as two separate rings.
+- `name_to_mol` refuses a mixture with an uncharged metal beside other
+  components, whose charges the name may leave out. `name_to_mol_report` still
+  reads it, with a warning.
 - alc, bgf, hin, gpr, mmd, pcm and crk files: a file with no hydrogen atom
   no longer reads as radicals, and nitro, carboxylate, onium and ion charges
   come back. Their drawings keep E/Z.

@@ -648,6 +648,11 @@ impl<'a> Parser<'a> {
                 span: start..self.pos,
             })));
         }
+        // `dibenzofuran` is one fused ring, not two `benzofuran`s: without
+        // brackets the multiplier is part of the ring's name.
+        if !enclosed && self.rest().starts_with("benzo") && !self.rest().starts_with("benzoyl") {
+            return Err(self.unsupported());
+        }
         match self.word(depth, substituent, &locants)? {
             Some(Part::Prefix(mut prefix)) if prefix.count == 1 => {
                 // `di` takes a bare prefix, `bis` an enclosed one; both

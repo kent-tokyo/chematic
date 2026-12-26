@@ -34,7 +34,26 @@ pub(super) fn balance(mixture: &mut Reading) {
         mixture
             .warnings
             .push("The name does not give the ratio of its components".into());
+    } else if has_uncharged_metal(&mixture.molecule) {
+        // `yttrium;propyl acetate` may be an organometallic whose charges the
+        // name leaves out.
+        mixture
+            .warnings
+            .push("The name does not give the charge of a metal".into());
     }
+}
+
+/// Whether a metal atom stands alone and uncharged beside other components.
+fn has_uncharged_metal(molecule: &Molecule) -> bool {
+    molecule.atoms().count() > 1
+        && molecule.atoms().any(|(idx, atom)| {
+            atom.charge == 0
+                && molecule.neighbors(idx).next().is_none()
+                && !matches!(
+                    atom.element.atomic_number(),
+                    0..=2 | 5..=10 | 14..=18 | 32..=36 | 52..=54 | 85 | 86
+                )
+        })
 }
 
 fn net_charge(molecule: &Molecule) -> i32 {
@@ -69,5 +88,13 @@ mod tests {
             assert_eq!(smiles_and_warnings(name).1, 1, "{name}");
         }
         assert_eq!(smiles_and_warnings("piperazine;quinazoline").1, 0);
+    }
+
+    #[test]
+    fn an_uncharged_metal_beside_an_organic_component_is_warned_about() {
+        for name in ["yttrium;propyl acetate", "magnesium;benzene"] {
+            assert_eq!(smiles_and_warnings(name).1, 1, "{name}");
+        }
+        assert_eq!(smiles_and_warnings("iron").1, 0);
     }
 }
