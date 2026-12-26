@@ -8,6 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- InChI from a molecule read from a file no longer counts the lone pair of a
+  three-coordinate nitrogen or phosphorus stereocentre as a hydrogen.
+- KET and CJSON files with 3D coordinates now keep the stereochemistry the
+  coordinates show. A KET double bond marked "either" keeps no E/Z.
+
 ## [1.3.15] - 2026-12-26
 
 Reads and writes many more chemical names, reads SMILES the way RDKit does,
