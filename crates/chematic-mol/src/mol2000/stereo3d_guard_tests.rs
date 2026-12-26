@@ -70,7 +70,7 @@ fn frozen_perceive_tetrahedral_from_3d(mol: &mut Molecule, conformer: &Coords3D)
         }
     }
     // RDKit's ring and cage centres, added after the pinned passes.
-    perceive_rdkit_3d_centers(mol, conformer, &file_tagged);
+    perceive_rdkit_3d_centers(mol, conformer, &file_tagged, false);
 }
 
 fn snapshot(mol: &Molecule) -> serde_json::Value {

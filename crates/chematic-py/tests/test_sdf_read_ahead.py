@@ -53,3 +53,17 @@ def test_forked_child_can_read_after_the_parent(library):
     assert _count(library) == len(GOOD)
     with multiprocessing.get_context("fork").Pool(2) as pool:
         assert pool.map_async(_count, [library, library]).get(60) == [len(GOOD)] * 2
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="fork is not available")
+def test_fork_in_the_middle_of_a_read(library):
+    records = chematic.iter_sdf(library)
+    # Far enough in that the next batch is being parsed in the background.
+    head = [next(records).name for _ in range(30)]
+    queue = multiprocessing.get_context("fork").Queue()
+    child = multiprocessing.get_context("fork").Process(
+        target=lambda: queue.put([r.name for r in records])
+    )
+    child.start()
+    assert head + queue.get(timeout=60) == GOOD
+    child.join(60)

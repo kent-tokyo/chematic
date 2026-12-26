@@ -29,7 +29,7 @@ pub(crate) fn perceive_ctab_atropisomers(mol: &mut Molecule, coords: &[(f64, f64
             _ => None,
         })
         .collect();
-    if wedges.is_empty() || coords.len() != mol.atom_count() {
+    if wedges.is_empty() || coords.len() != mol.atom_count() || !has_axis_candidate(mol, &wedges) {
         return;
     }
     let points: Vec<Point3> = coords
@@ -49,6 +49,24 @@ pub(crate) fn perceive_ctab_atropisomers(mol: &mut Molecule, coords: &[(f64, f64
     for (bond, atropisomer) in detect_atropisomers(mol, &wedges, &sp2, frame) {
         mol.set_atropisomer(bond, atropisomer);
     }
+}
+
+/// Whether any bond next to a wedge's starting atom has the degrees of an
+/// atropisomer axis. A wedge at a tetrahedral centre has none, so the
+/// aromaticity and hybridization below are not needed for it.
+fn has_axis_candidate(
+    mol: &Molecule,
+    wedges: &std::collections::HashMap<BondIdx, (AtomIdx, Wedge)>,
+) -> bool {
+    let fits = |end: AtomIdx| {
+        (2..=3).contains(&(mol.degree(end) + chematic_core::implicit_hcount(mol, end) as usize))
+    };
+    wedges.iter().any(|(&wedged, &(start, _))| {
+        fits(start)
+            && mol
+                .neighbors(start)
+                .any(|(other, bond)| bond != wedged && fits(other))
+    })
 }
 
 #[cfg(test)]

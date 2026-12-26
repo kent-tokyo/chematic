@@ -185,16 +185,7 @@ fn remove_redundant_tags(mol: &mut Molecule, ring_flags: &[bool]) {
             .atoms()
             .filter(|(_, atom)| atom.chirality.is_tetrahedral())
             .map(|(idx, _)| idx)
-            .filter(|&center| {
-                let ligands: Vec<_> = mol
-                    .neighbors(center)
-                    .filter_map(|(n, bond)| {
-                        let mut budget = MAX_LIGAND_ATOMS;
-                        ligand_signature(mol, ring_flags, n, center, bond, &mut budget)
-                    })
-                    .collect();
-                (1..ligands.len()).any(|i| ligands[..i].contains(&ligands[i]))
-            })
+            .filter(|&center| has_identical_ligands(mol, ring_flags, center))
             .collect();
         if redundant.is_empty() {
             return;
@@ -208,6 +199,46 @@ fn remove_redundant_tags(mol: &mut Molecule, ring_flags: &[bool]) {
 
 const MAX_LIGAND_ATOMS: usize = 32;
 
+/// Whether two of `center`'s ligands have the same description. Ligands with
+/// different first atoms differ, so only matching ones are walked.
+fn has_identical_ligands(mol: &Molecule, ring_flags: &[bool], center: AtomIdx) -> bool {
+    let head = |(n, bond): (AtomIdx, BondIdx)| ligand_head(mol, n, bond);
+    let neighbors: Vec<(AtomIdx, BondIdx)> = mol.neighbors(center).collect();
+    let mut ligands: Vec<(usize, Option<Vec<u8>>)> = Vec::new();
+    let mut signature = |i: usize| {
+        if let Some((_, known)) = ligands.iter().find(|(j, _)| *j == i) {
+            return known.clone();
+        }
+        let (n, bond) = neighbors[i];
+        let mut budget = MAX_LIGAND_ATOMS;
+        let found = ligand_signature(mol, ring_flags, n, center, bond, &mut budget);
+        ligands.push((i, found.clone()));
+        found
+    };
+    (1..neighbors.len()).any(|i| {
+        (0..i).any(|j| {
+            head(neighbors[i]) == head(neighbors[j]) && {
+                let first = signature(i);
+                first.is_some() && first == signature(j)
+            }
+        })
+    })
+}
+
+/// What a ligand's description says about its first atom and bond.
+fn ligand_head(mol: &Molecule, atom_idx: AtomIdx, bond: BondIdx) -> [u64; 2] {
+    let atom = mol.atom(atom_idx);
+    let small = u64::from(mol.bond(bond).order as u8)
+        | u64::from(atom.element.atomic_number()) << 8
+        | u64::from(atom.charge as u8) << 16
+        | u64::from(chematic_core::implicit_hcount(mol, atom_idx)) << 24
+        | u64::from(atom.aromatic) << 32
+        | u64::from(atom.hydrogen_count.map_or(0, |h| 1 + u16::from(h))) << 40;
+    let wide = atom.isotope.map_or(0, |i| 1 + u64::from(i))
+        | atom.atom_map.map_or(0, |m| 1 + u64::from(m)) << 24;
+    [small, wide]
+}
+
 /// Order-independent description of a small acyclic ligand without stereo.
 /// Equal descriptions mean isomorphic ligands. `None` when the ligand has a
 /// ring, a tag or a bond direction, or is too large.
@@ -216,9 +247,9 @@ fn ligand_signature(
     ring_flags: &[bool],
     atom_idx: AtomIdx,
     parent: AtomIdx,
-    bond: chematic_core::BondIdx,
+    bond: BondIdx,
     budget: &mut usize,
-) -> Option<String> {
+) -> Option<Vec<u8>> {
     let atom = mol.atom(atom_idx);
     if *budget == 0
         || ring_flags[bond.0 as usize]
@@ -239,16 +270,16 @@ fn ligand_signature(
         }
     }
     children.sort_unstable();
-    Some(format!(
-        "({:?} {:?} {:?} {} {} {:?}{})",
-        mol.bond(bond).order,
-        atom.element,
-        atom.isotope,
-        atom.charge,
-        chematic_core::implicit_hcount(mol, atom_idx),
-        (atom.aromatic, atom.atom_map, atom.hydrogen_count),
-        children.concat()
-    ))
+    // A fixed-width head and a counted list of children read back uniquely.
+    let mut signature = Vec::new();
+    for word in ligand_head(mol, atom_idx, bond) {
+        signature.extend_from_slice(&word.to_le_bytes());
+    }
+    signature.push(children.len() as u8);
+    for child in children {
+        signature.extend_from_slice(&child);
+    }
+    Some(signature)
 }
 
 /// Find legacy-rejected centres that geometry, stereo symmetry, and accurate
