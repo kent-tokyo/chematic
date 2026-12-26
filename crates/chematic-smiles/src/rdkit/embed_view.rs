@@ -28,7 +28,7 @@ pub use mhfp_shingling::{RdkitMhfpShinglingParams, rdkit_mhfp_shingling};
 mod spacial_score;
 pub use spacial_score::{
     rdkit_potential_tetrahedral_count, rdkit_potential_tetrahedral_indices, rdkit_spacial_score,
-    rdkit_valence_and_radical_electrons,
+    rdkit_spacial_score_and_radicals, rdkit_valence_and_radical_electrons,
 };
 
 type RingList = Vec<Vec<usize>>;

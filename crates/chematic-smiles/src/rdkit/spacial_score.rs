@@ -111,6 +111,18 @@ pub fn rdkit_spacial_score(mol: &Molecule) -> Result<f64, RdkitSmilesError> {
     Ok(spacial_score(m, cip))
 }
 
+/// [`rdkit_spacial_score`] and the radical electrons of
+/// [`rdkit_valence_and_radical_electrons`] from one read of `mol`.
+#[doc(hidden)]
+pub fn rdkit_spacial_score_and_radicals(mol: &Molecule) -> Result<(f64, u32), RdkitSmilesError> {
+    if mol.atom_count() == 0 {
+        return Ok((0.0, 0));
+    }
+    let (m, cip) = crate::rdkit::rdkit_mol_from_smiles(mol)?;
+    let radicals = m.atoms.iter().map(|atom| atom.radicals).sum();
+    Ok((spacial_score(m, cip), radicals))
+}
+
 /// The number of potential tetrahedral stereocentres of
 /// `m = Chem.MolFromSmiles(s)` under RDKit's new stereo perception:
 /// `Chirality::findPotentialStereo(m, cleanIt=false, flagPossible=true)`

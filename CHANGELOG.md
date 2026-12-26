@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- `rdkit_descriptors`, RDKit-compatible 2D coordinates and NMR shift
+  prediction run faster, with unchanged outputs.
 - SDF files with 3D coordinates read faster: stereo passes that cannot change
   the result are skipped.
 - The Python package uses the mimalloc allocator, and its SDF readers parse the
