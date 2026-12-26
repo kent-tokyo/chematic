@@ -13,7 +13,7 @@
 //! * `InfoEntropy` is the C++ template in `InfoGainFuncs.h`.
 
 use chematic_core::{BondOrder, Molecule};
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 /// A graph descriptor cannot be computed within its documented resource
 /// bound.
@@ -213,7 +213,7 @@ pub fn bertz_ct(mol: &Molecule) -> f64 {
     let view: &Molecule = &view;
 
     // _CreateBondDictEtc
-    let mut bond_order: HashMap<(usize, usize), f64> = HashMap::new();
+    let mut bond_order: FxHashMap<(usize, usize), f64> = FxHashMap::default();
     let mut neighbors: Vec<Vec<usize>> = vec![Vec::new(); n];
     for (_, bond) in view.bonds() {
         let (mut a1, mut a2) = (bond.atom1.0 as usize, bond.atom2.0 as usize);
@@ -242,9 +242,9 @@ pub fn bertz_ct(mol: &Molecule) -> f64 {
 
     // _AssignSymmetryClasses on the "Balaban" (bond-order) distance matrix.
     let d = rdkit_distance_matrix(view, true);
-    let mut formatted_values: HashMap<u64, usize> = HashMap::new();
-    let mut formatted_ids: HashMap<String, usize> = HashMap::new();
-    let mut keys_seen: HashMap<Vec<usize>, usize> = HashMap::new();
+    let mut formatted_values: FxHashMap<u64, usize> = FxHashMap::default();
+    let mut formatted_ids: FxHashMap<String, usize> = FxHashMap::default();
+    let mut keys_seen: FxHashMap<Vec<usize>, usize> = FxHashMap::default();
     let mut sym = vec![0usize; n];
     for i in 0..n {
         let mut row: Vec<f64> = d[i * n..(i + 1) * n].to_vec();
@@ -266,7 +266,7 @@ pub fn bertz_ct(mol: &Molecule) -> f64 {
 
     // Insertion-ordered dictionaries, as Python's dict.
     let mut atom_types: Vec<(u8, f64)> = Vec::new();
-    let mut conn_index: HashMap<ConnectionKey, usize> = HashMap::new();
+    let mut conn_index: FxHashMap<ConnectionKey, usize> = FxHashMap::default();
     let mut connections: Vec<f64> = Vec::new();
     let mut add_conn = |key: ConnectionKey, v: f64| match conn_index.get(&key) {
         Some(&k) => connections[k] += v,

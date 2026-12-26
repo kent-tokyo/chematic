@@ -4,9 +4,7 @@
 //! electronic and topological environment.  Only heavy atoms receive
 //! meaningful values; hydrogen positions receive 0.0.
 
-use std::collections::HashSet;
-
-use crate::heavy_graph::{bfs_from, heavy_indices};
+use crate::heavy_graph::{HeavyDistances, heavy_indices};
 
 use chematic_core::{AtomIdx, Molecule, implicit_hcount};
 
@@ -61,7 +59,6 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
     }
 
     let heavy = heavy_indices(mol);
-    let heavy_set: HashSet<usize> = heavy.iter().copied().collect();
 
     // ── Intrinsic state I_i ──────────────────────────────────────────────────
     // I_i = ((2/N)² · δᵥ + 1) / δ   when δ > 0
@@ -91,17 +88,13 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
     // r_ij = topological distance + 1 (Kier & Hall, 1991) — the "+1" is not
     // an off-by-one, it's part of the definition (adjacent atoms get r_ij=2).
     let mut estate = intrinsic.clone();
-    for &i in &heavy {
-        let dists = bfs_from(mol, i, &heavy_set);
-        for &j in &heavy {
-            if i == j {
+    let mut distances = HeavyDistances::new(mol, &heavy);
+    for (p, &i) in heavy.iter().enumerate() {
+        for (&j, &r) in heavy.iter().zip(distances.from(p)) {
+            if i == j || r == u32::MAX {
                 continue;
             }
-            let r = dists[j];
-            if r == usize::MAX {
-                continue;
-            }
-            let rij = (r + 1) as f64;
+            let rij = f64::from(r) + 1.0;
             estate[i] += (intrinsic[i] - intrinsic[j]) / (rij * rij);
         }
     }

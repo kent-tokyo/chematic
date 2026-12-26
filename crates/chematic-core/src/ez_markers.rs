@@ -72,6 +72,60 @@ pub fn marker_side(mol: &Molecule, bidx: BondIdx, end: AtomIdx) -> Option<bool> 
     Some(direction_is_up(direction, anchor, end))
 }
 
+/// Keep the E/Z of double bonds whose stashed marker sits on a bond to an
+/// atom that is being removed (a molfile writes its markers on H atoms as
+/// often as on heavy ones): the end's surviving substituent takes the marker,
+/// on the other side. Order-only `Up`/`Down` bonds beside a stash are wedges
+/// and are not read as markers. `bond_map` gives a surviving bond's new index.
+pub fn hand_over_stashed_markers(
+    old: &Molecule,
+    removed: impl Fn(AtomIdx) -> bool,
+    atom_map: impl Fn(AtomIdx) -> Option<AtomIdx>,
+    bond_map: impl Fn(BondIdx) -> Option<BondIdx>,
+    out: &mut Molecule,
+) {
+    if !old.has_bond_directions() {
+        return;
+    }
+    for (double, bond) in old.bonds() {
+        if bond.order != BondOrder::Double {
+            continue;
+        }
+        for end in [bond.atom1, bond.atom2] {
+            let subs: Vec<(AtomIdx, BondIdx)> =
+                old.neighbors(end).filter(|&(_, b)| b != double).collect();
+            let stashed = |&&(_, b): &&(AtomIdx, BondIdx)| old.bond_direction(b).is_some();
+            if subs.iter().filter(stashed).any(|&(a, _)| !removed(a)) {
+                continue;
+            }
+            let Some(&(_, marked)) = subs.iter().find(stashed) else {
+                continue;
+            };
+            let Some(up) = marker_side(old, marked, end) else {
+                continue;
+            };
+            let Some(sibling) = subs
+                .iter()
+                .find(|&&(a, b)| !removed(a) && old.bond(b).order != BondOrder::Double)
+                .and_then(|&(_, b)| bond_map(b))
+            else {
+                continue;
+            };
+            let (Some(new_end), Some(new_bond)) = (atom_map(end), out.bond_opt(sibling)) else {
+                continue;
+            };
+            let end_is_first = new_bond.atom1 == new_end;
+            // The sibling lies on the other side of the double bond.
+            let direction = if end_is_first != up {
+                BondOrder::Up
+            } else {
+                BondOrder::Down
+            };
+            out.set_bond_direction(sibling, direction);
+        }
+    }
+}
+
 /// Substituent (non-double) bonds of `end`, other than `double`.
 fn substituents(mol: &Molecule, end: AtomIdx, double: BondIdx) -> Vec<BondIdx> {
     mol.neighbors(end)

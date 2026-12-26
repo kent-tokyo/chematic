@@ -218,3 +218,26 @@ fn cml_conjugated_cis_trans_in_any_order_and_odd_attributes() {
         assert!(!can_of("cml", &text).contains('@'), "{tag}");
     }
 }
+
+/// A 3D molfile with every hydrogen states E/Z on an H bond as often as on a
+/// heavy one; the marker has to survive hydrogen removal, also beside a wedge.
+#[test]
+fn removing_hydrogens_keeps_the_e_z_of_a_3d_molfile() {
+    for (molfile, smiles) in [
+        (
+            include_str!("../../tests/data/hub/explicit_h_alkene_3d.mol"),
+            "C/C=C/[C@](C)(O)[C@H](O)C",
+        ),
+        (
+            include_str!("../../tests/data/hub/spiro_explicit_h_alkene_3d.mol"),
+            "C/C=C/[C@]12NCN[C@@]1(C)CCN2C",
+        ),
+    ] {
+        let want = can_of("smi", smiles);
+        for to in ["mol", "cdxml"] {
+            let text = hub_convert(molfile, "mol", to, &o()).unwrap();
+            assert_eq!(can_of(to, &text), want, "{to}");
+        }
+        assert_eq!(can_of("mol", molfile), want);
+    }
+}

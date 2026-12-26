@@ -618,6 +618,13 @@ fn transfer_ez_off_removed_hydrogens(
             *out = trial;
         }
     }
+    chematic_core::ez_markers::hand_over_stashed_markers(
+        old,
+        removed,
+        |a| remap.get(&a).copied(),
+        |b| bond_remap.get(&b).copied(),
+        out,
+    );
 }
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
