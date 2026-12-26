@@ -685,7 +685,7 @@ pub fn mol_from_cdxml(cdxml: &str) -> Result<MolHandle, JsValue> {
     mol_from_cdxml_with_options(cdxml, false)
 }
 
-/// Read the first CDXML fragment, optionally inferring Bold/Hash/Dash stereo.
+/// Read the first CDXML fragment, optionally inferring Bold/Hash stereo.
 /// Non-directional displays are heuristic: ambiguous or degenerate drawings
 /// remain unassigned. `false` has the same behavior as `mol_from_cdxml`.
 #[wasm_bindgen]
@@ -726,7 +726,7 @@ pub fn cdxml_to_smiles_json(cdxml: &str) -> Result<String, JsValue> {
     cdxml_to_smiles_json_with_options(cdxml, false)
 }
 
-/// Read all CDXML fragments with optional Bold/Hash/Dash stereo inference.
+/// Read all CDXML fragments with optional Bold/Hash stereo inference.
 /// Retains the existing input/atom/fragment limits and JSON result shape.
 #[wasm_bindgen]
 pub fn cdxml_to_smiles_json_with_options(

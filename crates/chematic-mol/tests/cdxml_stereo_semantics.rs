@@ -13,7 +13,6 @@ fn screen_y_and_solid_hashed_sense_match_directional_reference_cip() {
     for (display, expected) in [
         ("Bold", CipCode::S),
         ("Hash", CipCode::R),
-        ("Dash", CipCode::R),
         ("WedgeBegin", CipCode::S),
         ("WedgedHashBegin", CipCode::R),
     ] {
@@ -79,4 +78,14 @@ fn bold_on_a_multiple_bond_does_not_become_a_stereo_marker() {
         assert_eq!(mol.bond(BondIdx(0)).order, BondOrder::Double);
         assert_eq!(mol.atom(AtomIdx(0)).chirality, Chirality::None);
     }
+}
+
+#[test]
+fn a_dashed_line_is_a_plain_bond() {
+    let options = CdxmlParseOptions {
+        infer_nondirectional_stereo: true,
+    };
+    let (mol, _) = parse_cdxml_with_options(&DRAWING.replace("Bold", "Dash"), &options).unwrap();
+    assert!(mol.bonds().all(|(_, b)| b.order == BondOrder::Single));
+    assert_eq!(mol.atom(AtomIdx(0)).chirality, Chirality::None);
 }

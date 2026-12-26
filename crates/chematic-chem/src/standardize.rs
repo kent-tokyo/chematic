@@ -976,7 +976,18 @@ fn bfs_distance(mol: &Molecule, start: AtomIdx, end: AtomIdx) -> Option<i32> {
 /// - `[O-]` with a carbon neighbor → charge 0, +1 H (carboxylate → carboxylic acid).
 /// - `[N+]` with at least one explicit H → charge 0, −1 H (ammonium → amine).
 /// - `[O+]` with at least one explicit H → charge 0, −1 H (protonated ether → ether).
+///
+/// An `[O-]` that balances a cation which keeps its charge (`[Na+]`, a
+/// quaternary ammonium) stays charged, so a salt or a betaine is not turned
+/// into a species with a net charge. Which of several equivalent anions stay
+/// charged follows canonical atom order.
 pub fn neutralize_charges(mol: &Molecule) -> Molecule {
+    neutralize(mol, true)
+}
+
+/// [`neutralize_charges`], with `keep_balance` off for callers that drop the
+/// counter-ions afterwards.
+pub(crate) fn neutralize(mol: &Molecule, keep_balance: bool) -> Molecule {
     let mut modifications: HashMap<AtomIdx, (i8, Option<u8>)> = HashMap::new();
 
     for i in 0..mol.atom_count() {
@@ -999,6 +1010,9 @@ pub fn neutralize_charges(mol: &Molecule) -> Molecule {
             _ => {}
         }
     }
+    if keep_balance {
+        keep_balancing_anions(mol, &mut modifications);
+    }
 
     let mut builder = MoleculeBuilder::new();
     let mut remap: HashMap<AtomIdx, AtomIdx> = HashMap::new();
@@ -1018,6 +1032,39 @@ pub fn neutralize_charges(mol: &Molecule) -> Molecule {
     builder.copy_bond_directions_from(mol);
     builder.copy_stereo_groups_from(mol);
     builder.build()
+}
+
+/// Drop as many anion protonations as the cations that keep their charge need.
+/// Charges on directly bonded `+`/`-` pairs (nitro, N-oxide) balance each
+/// other and are not counted.
+fn keep_balancing_anions(mol: &Molecule, modifications: &mut HashMap<AtomIdx, (i8, Option<u8>)>) {
+    let paired = |idx: AtomIdx, sign: i8| {
+        mol.neighbors(idx)
+            .any(|(nb, _)| i32::from(mol.atom(nb).charge) * i32::from(sign) < 0)
+    };
+    let mut kept = 0i32;
+    for (idx, atom) in mol.atoms() {
+        if atom.charge != 0 && !modifications.contains_key(&idx) && !paired(idx, atom.charge) {
+            kept += i32::from(atom.charge);
+        }
+    }
+    if kept <= 0 {
+        return;
+    }
+    let mut anions: Vec<AtomIdx> = modifications
+        .keys()
+        .copied()
+        .filter(|&idx| mol.atom(idx).charge < 0)
+        .collect();
+    if anions.is_empty() {
+        return;
+    }
+    let (_, order) = chematic_smiles::canonical_smiles_with_atom_order(mol);
+    let rank = |idx: &AtomIdx| order.iter().position(|a| a == idx);
+    anions.sort_by_key(rank);
+    for idx in anions.into_iter().take(kept as usize) {
+        modifications.remove(&idx);
+    }
 }
 
 /// Remove all isotope labels from atoms.

@@ -115,7 +115,14 @@ fn metal_disconnect_holdout_is_idempotent_and_charge_neutral() {
             .filter(|(_, a)| !is_test_metal(a.element.atomic_number()))
             .map(|(_, a)| a.charge as i32)
             .sum();
-        if dangling_nonmetal_charge != 0 {
+        // The one exception: anions that balance a bare metal cation stay
+        // charged, so that a salt is not turned into an acid plus a cation.
+        let metal_charge: i32 = reparsed
+            .atoms()
+            .filter(|(_, a)| is_test_metal(a.element.atomic_number()))
+            .map(|(_, a)| a.charge as i32)
+            .sum();
+        if dangling_nonmetal_charge != 0 && dangling_nonmetal_charge != -metal_charge {
             failures.push(format!(
                 "{label}: non-metal atom(s) left with a dangling formal charge after \
                  standardize: '{once}' (non-metal net charge={dangling_nonmetal_charge})"

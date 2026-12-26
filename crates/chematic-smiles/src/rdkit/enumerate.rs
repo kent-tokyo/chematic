@@ -103,6 +103,34 @@ pub(crate) fn flippers(base: &Mol) -> (Vec<usize>, Vec<(usize, usize, usize)>) {
     (atoms, bonds)
 }
 
+/// The unspecified tetrahedral atoms and double bonds that RDKit's
+/// `EnumerateStereoisomers` would flip for `mol`, indexed like `mol`.
+/// `None` where the port cannot model `mol` or RDKit's hydrogen removal
+/// would renumber its atoms.
+pub fn rdkit_unassigned_stereo(
+    mol: &chematic_core::Molecule,
+) -> Option<(Vec<chematic_core::AtomIdx>, Vec<chematic_core::BondIdx>)> {
+    let mut m = super::parse::from_chematic(mol).ok()?;
+    let n_atoms = m.atoms.len();
+    super::sanitize::remove_hs_and_sanitize(&mut m).ok()?;
+    if m.atoms.len() != n_atoms || m.bonds.len() != mol.bond_count() {
+        return None;
+    }
+    super::stereo::legacy_stereo_perception(&mut m, true, true);
+    for a in &mut m.atoms {
+        a.cip_code = None;
+    }
+    let (atoms, bonds) = flippers(&m);
+    let order = mol.rdkit_bond_order();
+    Some((
+        atoms
+            .into_iter()
+            .map(|a| chematic_core::AtomIdx(a as u32))
+            .collect(),
+        bonds.into_iter().map(|(b, _, _)| order[b]).collect(),
+    ))
+}
+
 /// `_getFlippers`' stereo-group flippers (`onlyUnassigned=True`): the
 /// atoms of each OR/AND group, in group order, after the flippers of
 /// [`flippers`].

@@ -8,6 +8,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- `predict_pka` no longer reports nitro or sulfonamide nitrogens as basic
+  amines; a primary sulfonamide is reported as a weak acid (#2553).
+- A dashed line (`Display="Dash"`) in CDXML is read as a plain bond, not as a
+  hashed wedge (#2550).
+- `neutralize_charges` and `standardize` keep the anions that balance a cation
+  which stays charged, so salts and betaines no longer come out with a net
+  charge, and tautomer canonicalization no longer turns a nitro group into its
+  aci form (#2531).
+- `enumerate_stereoisomers` also covers unspecified phosphorus, sulfur and
+  nitrogen centres and double bonds, matching RDKit's isomers on 2,981
+  molecules (#2534).
+
 ### Changed
 
 - `rdkit_descriptors`, RDKit-compatible 2D coordinates and NMR shift

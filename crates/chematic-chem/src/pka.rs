@@ -88,7 +88,7 @@ static PKA_RULES: &[(&str, &str, f64, PkaSiteType)] = &[
     // Sulfonamide -S(=O)(=O)-NH  (match the nitrogen)
     (
         "sulfonamide_nh",
-        "[NX3H1][SX4](=O)(=O)",
+        "[NX3;H1,H2][SX4](=O)(=O)",
         10.1,
         PkaSiteType::Acid,
     ),
@@ -105,7 +105,7 @@ static PKA_RULES: &[(&str, &str, f64, PkaSiteType)] = &[
     // Aliphatic cyclic N-H in 5-membered ring (pyrrolidine ~11.3)
     (
         "cyclic_amine_5",
-        "[NX3H1;r5;!$(N-c);!$(NC=O)]",
+        "[NX3H1;+0;r5;!$(N-c);!$(NC=O);!$(NS(=O)=O);!$(N(=O)~O)]",
         11.3,
         PkaSiteType::Base,
     ),
@@ -113,7 +113,7 @@ static PKA_RULES: &[(&str, &str, f64, PkaSiteType)] = &[
     // Must come before generic cyclic_amine_6 (11.0).
     (
         "piperazine_nh",
-        "[NX3H1;r6;$(N1CCNCC1);!$(N-c);!$(NC=O)]",
+        "[NX3H1;+0;r6;$(N1CCNCC1);!$(N-c);!$(NC=O);!$(NS(=O)=O);!$(N(=O)~O)]",
         9.8,
         PkaSiteType::Base,
     ),
@@ -121,77 +121,77 @@ static PKA_RULES: &[(&str, &str, f64, PkaSiteType)] = &[
     // Must come before generic cyclic_amine_6 (11.0).
     (
         "morpholine_nh",
-        "[NX3H1;r6;$(N1CCOCC1);!$(NC=O)]",
+        "[NX3H1;+0;r6;$(N1CCOCC1);!$(NC=O);!$(NS(=O)=O);!$(N(=O)~O)]",
         8.3,
         PkaSiteType::Base,
     ),
     // Thiomorpholine-type N-H: 6-ring containing S (pKa ~7.0)
     (
         "thiomorpholine_nh",
-        "[NX3H1;r6;$(N1CCSCC1);!$(NC=O)]",
+        "[NX3H1;+0;r6;$(N1CCSCC1);!$(NC=O);!$(NS(=O)=O);!$(N(=O)~O)]",
         7.0,
         PkaSiteType::Base,
     ),
     // Aliphatic cyclic N-H in 6-membered ring (piperidine ~11.2)
     (
         "cyclic_amine_6",
-        "[NX3H1;r6;!$(N-c);!$(NC=O)]",
+        "[NX3H1;+0;r6;!$(N-c);!$(NC=O);!$(NS(=O)=O);!$(N(=O)~O)]",
         11.0,
         PkaSiteType::Base,
     ),
     // Aliphatic 2° amine (non-ring)
     (
         "amine_secondary",
-        "[NX3H1;!R;!$(N-c);!$(NC=O);!$(NS(=O))]",
+        "[NX3H1;+0;!R;!$(N-c);!$(NC=O);!$(NS(=O)=O);!$(N(=O)~O)]",
         10.8,
         PkaSiteType::Base,
     ),
     // Aliphatic 1° amine
     (
         "amine_primary",
-        "[NX3H2;!R;!$(N-c);!$(NC=O)]",
+        "[NX3H2;+0;!R;!$(N-c);!$(NC=O);!$(NS(=O)=O);!$(N(=O)~O)]",
         10.6,
         PkaSiteType::Base,
     ),
     // N-substituted piperazine (H0): 6-ring with second N, ~8.7
     (
         "piperazine_tertiary",
-        "[NX3H0;r6;$(N1CCNCC1);!$(N-c);!$(NC=O)]",
+        "[NX3H0;+0;r6;$(N1CCNCC1);!$(N-c);!$(NC=O);!$(NS(=O)=O);!$(N(=O)~O)]",
         8.7,
         PkaSiteType::Base,
     ),
     // N-substituted morpholine (H0): 6-ring with O, ~7.4
     (
         "morpholine_tertiary",
-        "[NX3H0;r6;$(N1CCOCC1);!$(NC=O)]",
+        "[NX3H0;+0;r6;$(N1CCOCC1);!$(NC=O);!$(NS(=O)=O);!$(N(=O)~O)]",
         7.4,
         PkaSiteType::Base,
     ),
     // N-substituted thiomorpholine (H0): 6-ring with S, ~6.5
     (
         "thiomorpholine_tertiary",
-        "[NX3H0;r6;$(N1CCSCC1);!$(NC=O)]",
+        "[NX3H0;+0;r6;$(N1CCSCC1);!$(NC=O);!$(NS(=O)=O);!$(N(=O)~O)]",
         6.5,
         PkaSiteType::Base,
     ),
     // Cyclic 3° amine in 6-membered ring (N-substituted piperidine, ~9.5)
     (
         "cyclic_amine_tertiary_6",
-        "[NX3H0;r6;!$(N-c);!$(NC=O)]",
+        "[NX3H0;+0;r6;!$(N-c);!$(NC=O);!$(NS(=O)=O);!$(N(=O)~O)]",
         9.5,
         PkaSiteType::Base,
     ),
     // Cyclic 3° amine in 5-membered ring (N-substituted pyrrolidine, ~10.2)
     (
         "cyclic_amine_tertiary_5",
-        "[NX3H0;r5;!$(N-c);!$(NC=O)]",
+        "[NX3H0;+0;r5;!$(N-c);!$(NC=O);!$(NS(=O)=O);!$(N(=O)~O)]",
         10.2,
         PkaSiteType::Base,
     ),
     // Aliphatic 3° amine (non-ring, no H)
     (
         "amine_tertiary",
-        "[NX3H0;!R;!$(N-c);!$(NC=O)]",
+        "[NX3H0;+0;!R;!$(N-c);!$(NC=O);!$(NS(=O)=O);!$(N(=O)~O)]",
         9.8,
         PkaSiteType::Base,
     ),
@@ -205,7 +205,7 @@ static PKA_RULES: &[(&str, &str, f64, PkaSiteType)] = &[
     // Aromatic amine Ar-NH2 or Ar-NH- (match the nitrogen)
     (
         "aromatic_amine",
-        "[NX3;!$(NC=O);$(N-c)]",
+        "[NX3;+0;!$(NC=O);$(N-c);!$(NS(=O)=O);!$(N(=O)~O)]",
         4.6,
         PkaSiteType::Base,
     ),
@@ -504,5 +504,24 @@ mod tests {
         let pkas: Vec<f64> = acid_sites.iter().map(|s| s.pka).collect();
         assert!(pkas.iter().any(|&p| p < 5.0), "carboxylic acid pKa < 5");
         assert!(pkas.iter().any(|&p| p > 8.0), "phenol pKa > 8");
+    }
+
+    #[test]
+    fn nitro_and_sulfonamide_nitrogens_are_not_amines() {
+        for smi in [
+            "O=[N+]([O-])c1ccccc1",
+            "O=N(=O)c1ccccc1",
+            "CC[N+](=O)[O-]",
+            "CN(C)S(=O)(=O)c1ccccc1",
+            "O=S(=O)(c1ccccc1)N1CCCCC1",
+        ] {
+            assert_eq!(pka_base(&mol(smi)), None, "{smi}");
+        }
+        for smi in ["NS(=O)(=O)c1ccccc1", "CNS(=O)(=O)c1ccccc1"] {
+            assert_eq!(pka_base(&mol(smi)), None, "{smi}");
+            assert_eq!(pka_acid(&mol(smi)), Some(10.1), "{smi}");
+        }
+        assert!(pka_base(&mol("CCN")).is_some());
+        assert!(pka_base(&mol("Nc1ccc([N+](=O)[O-])cc1")).is_some());
     }
 }
