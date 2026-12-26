@@ -3,46 +3,51 @@
   "release": {
     "version": "1.3.15",
     "tag": "v1.3.15",
-    "commit": null
+    "commit": "a3b5543c425c33aab0ffcb901b974963e6e08b11"
   },
-  "checked_at": null,
+  "checked_at": "2026-12-26T08:16:54+00:00",
   "release_ready": false,
   "channels": [
     {
       "id": "github_release",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://github.com/kent-tokyo/chematic/releases/tag/v1.3.15",
-      "detail": "Pending publication verification."
+      "detail": "Release created by the Release workflow (https://github.com/kent-tokyo/chematic/actions/runs/51903746488, attempt 2), with the release metadata asset.",
+      "observed_version": "1.3.15"
     },
     {
       "id": "npm",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://www.npmjs.com/package/@kent-tokyo/chematic/v/1.3.15",
-      "detail": "Pending publication verification."
+      "detail": "Full and lite 1.3.15 packages passed verify_published_channels.py.",
+      "observed_version": "1.3.15"
     },
     {
       "id": "pypi",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://pypi.org/project/chematic/1.3.15/",
-      "detail": "Pending publication verification."
+      "detail": "30 wheels and one sdist passed verify_published_channels.py; published runtime and chemistry checks passed in the release run. chematic-names-cjk 1.3.15 is published (version checked).",
+      "observed_version": "1.3.15"
     },
     {
       "id": "crates_io",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://crates.io/crates/chematic/1.3.15",
-      "detail": "Pending publication verification."
+      "detail": "All 27 publishable crates are available and unyanked. Index checksums match the downloaded files, and each identifies the tag commit.",
+      "observed_version": "1.3.15"
     },
     {
       "id": "docs_rs",
       "status": "not_measured",
       "url": "https://docs.rs/chematic/1.3.15/chematic/",
-      "detail": "Pending publication verification."
+      "detail": "Not checked: docs.rs is not reachable from the verification environment."
     },
     {
       "id": "site",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://kent-tokyo.github.io/chematic/",
-      "detail": "Pending publication verification."
+      "detail": "The deployed GitHub Pages home shows v1.3.15.",
+      "observed_version": "1.3.15"
     }
   ]
 }
