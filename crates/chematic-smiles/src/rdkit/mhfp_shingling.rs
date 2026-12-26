@@ -307,7 +307,12 @@ fn submol_smiles(
         }
     }
     let ranks = rank_mol_atoms_fast_rings(&tmol, p.isomeric);
-    tmol.find_sssr()?;
+    if tmol.bonds.len() < tmol.atoms.len() {
+        // A connected copy with fewer bonds than atoms is a tree.
+        tmol.set_rings(Vec::new());
+    } else {
+        tmol.find_sssr()?;
+    }
     let start = match rooted {
         Some(r) => r,
         None => (0..tmol.atoms.len())

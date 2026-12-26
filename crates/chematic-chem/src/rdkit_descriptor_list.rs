@@ -276,17 +276,21 @@ fn atom_mass(mol: &Molecule, idx: AtomIdx) -> f64 {
     }
 }
 
-/// `CalcFpDensityMorgan(mol, radius)`: distinct unfolded Morgan
-/// identifiers per heavy atom.
-fn fp_density_morgan(mol: &Molecule, radius: chematic_fp::RdkitMorganRadius, heavy: usize) -> f64 {
+/// `CalcFpDensityMorgan(mol, radius)` for radii 1, 2 and 3: distinct
+/// unfolded Morgan identifiers per heavy atom.
+fn fp_density_morgan(mol: &Molecule, heavy: usize) -> [f64; 3] {
     let config = chematic_fp::RdkitMorganConfig {
-        radius,
+        radius: chematic_fp::RdkitMorganRadius::R3,
         ..Default::default()
     };
     match chematic_fp::rdkit_morgan_fingerprint(mol, &config) {
-        Ok(_) if heavy == 0 => 0.0,
-        Ok(fp) => fp.sparse_counts.len() as f64 / heavy as f64,
-        Err(_) => f64::NAN,
+        Ok(_) if heavy == 0 => [0.0; 3],
+        // A run at a smaller radius gives the environments up to it.
+        Ok(fp) => [1, 2, 3].map(|radius| {
+            let within = |found: &&Vec<(u32, u32)>| found.iter().any(|&(_, r)| r <= radius);
+            fp.raw_bit_info.values().filter(within).count() as f64 / heavy as f64
+        }),
+        Err(_) => [f64::NAN; 3],
     }
 }
 
@@ -328,12 +332,13 @@ fn compute(input: &Molecule, model: &Molecule, mol: &Molecule) -> Values {
     v.insert("NumRadicalElectrons", radicals);
     let masses = mass_values(&mut v, mol, &anum);
     charge_values(&mut v, hybrid_source);
-    use chematic_fp::RdkitMorganRadius as R;
     // Morgan prepares its own RDKit view. Starting from the input avoids
     // reapplying the coordination guard to an already-normalized model.
-    v.insert("FpDensityMorgan1", fp_density_morgan(input, R::R1, heavy));
-    v.insert("FpDensityMorgan2", fp_density_morgan(input, R::R2, heavy));
-    v.insert("FpDensityMorgan3", fp_density_morgan(input, R::R3, heavy));
+    v.extend(
+        ["FpDensityMorgan1", "FpDensityMorgan2", "FpDensityMorgan3"]
+            .into_iter()
+            .zip(fp_density_morgan(input, heavy)),
+    );
     if let Some(bcut) = spectral::bcut2d(mol, hybrid_source, &masses) {
         v.extend(BCUT_NAMES.into_iter().zip(bcut));
     }

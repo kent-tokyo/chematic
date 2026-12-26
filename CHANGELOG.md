@@ -29,6 +29,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- RDKit-compatible MHFP/SECFP fingerprints, `rdkit_descriptors` and BertzCT /
+  BalabanJ run faster, with unchanged outputs.
 - Reading SDF files with 3D coordinates skips the full RDKit-compatible stereo
   perception where the substituents alone decide a stereocentre. The output
   does not change.
