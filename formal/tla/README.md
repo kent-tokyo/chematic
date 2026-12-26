@@ -11,6 +11,7 @@ a small instance.
 | [`HttpSlots.tla`](HttpSlots.tla) | The accept loop and connection slots of the MCP Streamable HTTP server | Concurrency stays within its limits, no slot leaks, the loop keeps accepting, every connection is closed |
 | [`Resume.tla`](Resume.tla) | `validate` and `convert --checked` runs that are killed, lose power or meet an edited input, and are resumed | A finished output equals that of an uninterrupted run, and resuming is refused only when the input changed |
 | [`ReaderPool.tla`](ReaderPool.tla) | A fork while the Python readers' thread pool is being set up | The child's read does not wait forever |
+| [`ReaderAhead.tla`](ReaderAhead.tla) | Forks, also by a forked child, while the Python readers parse ahead in the background | No child waits forever, no worker is stopped halfway, and a child can still parse ahead |
 | [`Snapshot.tla`](Snapshot.tla) | A fingerprint index kept on disk as a base snapshot and deltas, with a crash at any point | No name holds partly written data, a base can always be loaded, and (with directory syncs) a saved version survives |
 
 Run with `formal/tla/run.sh` (Java; the TLC jar is downloaded and checksum
@@ -43,6 +44,14 @@ Each has a second configuration that models the code before the fix, and
 - `ReaderPool.blocking-lock.cfg`: a child forked while another thread held the
   pool's lock inherited it held, and its first read waited forever. The lock is
   now only tried.
+- `ReaderAhead.no-gate.cfg`: a reader could start a batch after a fork had
+  waited for the last one, so the child inherited a worker stopped halfway.
+  `ReaderAhead.inherited-count.cfg`: that child also inherited the count of
+  the batch, and its own fork waited forever. A fork now keeps new batches off
+  the pool, and the child resets its counts.
+  `ReaderAhead.no-reset.cfg` checks that the reset is needed, and
+  `ReaderAhead.drop-channel.cfg` that leaking an inherited channel covers a
+  fork the gate did not see.
 
 ## Saving fingerprint index files
 
