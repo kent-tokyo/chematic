@@ -693,7 +693,8 @@ mod tests {
     }
 }
 
-#[cfg(test)]
+// Tests a symbol and a fix of the vendored sources.
+#[cfg(all(test, not(chematic_system_inchi)))]
 mod cell_index_tests;
 
 #[cfg(test)]
