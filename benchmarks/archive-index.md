@@ -14,6 +14,7 @@ about later releases.
 - 2026-12-25: [Stereo conversion on unseen PDB ligands (2014 H2): result](2026-12-25-stereo-pdb-holdout-2014h2/RESULTS.md)
 - 2026-12-24: [CIP Validation Suite VS254: a known limit](2026-12-24-cipvs-vs254-limit.md)
 - 2026-12-24: [2D drawing geometry and E/Z read-back against RDKit and CoordGen](2026-12-24-depiction-geometry/README.md)
+- 2026-12-24: [Similarity search at 1M and 10M rows](2026-12-24-search-scale-10m/README.md)
 - 2026-12-24: [Stereo conversion on unseen PDB ligands (2015 H2): result](2026-12-24-stereo-pdb-holdout-2015h2/RESULTS.md)
 - 2026-12-22: [Low-threshold top-1 exact hits](2026-12-22-exact-top1/README.md)
 - 2026-12-22: [Portable 10M search, Top-10 and torsion atom-order invariance](2026-12-22-portable-search-and-torsions.md)

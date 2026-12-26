@@ -57,11 +57,17 @@ let mol = chematic_iupac::parse_name("ethyl 4-aminobenzoate").unwrap();
 assert_eq!(mol.atom_count(), 12);
 ```
 
-The systematic grammar alone, measured on SureChEMBL patent names (CC0, <https://zenodo.org/records/16755947>,
-split by a hash of the name): of 2,289,412 names held out from development,
-329,003 (14.4%) were read, and 173 of those (0.053%) differed from the
-SureChEMBL SMILES, most of them silyl records whose SMILES does not match
-the name. Reproduce with
+Accuracy of `name_to_mol` on 75,998 PubChem names not used in development:
+95.10% correct against OPSIN 2.10.0's 90.62%. Among the names read, 0.90% were
+wrong against OPSIN's 0.64%, which is a criterion this version did not meet
+([record](../../validation/name-to-structure-results-2026-12-25.md)).
+
+The 14.4% below is for the built-in systematic grammar **alone**, without the
+OPSIN port, and is not the coverage of `name_to_mol`. On SureChEMBL patent
+names (CC0, <https://zenodo.org/records/16755947>, split by a hash of the name),
+of 2,289,412 names held out from development that grammar read 329,003, and 173
+of those (0.053%) differed from the SureChEMBL SMILES, most of them silyl
+records whose SMILES does not match the name. Reproduce with
 `cargo run --release -p chematic-chem --example name_to_mol_eval`.
 
 ## Coverage
