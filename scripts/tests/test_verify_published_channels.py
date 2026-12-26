@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from scripts.release import verify_published_channels as verify
-from scripts.release.check_pypi_dist import PYTHONS, PLATFORMS
+from scripts.release.check_pypi_dist import expected_targets
 
 
 VERSION = "1.3.10"
@@ -20,7 +20,7 @@ def sample_distributions():
         "macos-arm64": "macosx_11_0_arm64",
         "windows-amd64": "win_amd64",
     }
-    names = [f"chematic-{VERSION}-cp{py}-cp{py}-{tags[p]}.whl" for py in PYTHONS for p in PLATFORMS]
+    names = [f"chematic-{VERSION}-cp{py}-cp{py}-{tags[p]}.whl" for py, p in sorted(expected_targets(VERSION))]
     names.append(f"chematic-{VERSION}.tar.gz")
     data = b"release artifact"
     digest = hashlib.sha256(data).hexdigest()
