@@ -37,11 +37,9 @@ pub struct Feature {
 /// Detect all pharmacophore features in a molecule.
 pub fn detect_features(mol: &Molecule) -> Vec<Feature> {
     let mut features = Vec::new();
+    let (system_of, systems) = aromatic_systems(mol);
 
-    for idx in 0..mol.atom_count() {
-        let atom_idx = AtomIdx(idx as u32);
-        let atom = mol.atom(atom_idx);
-
+    for (atom_idx, atom) in mol.atoms() {
         match atom.element {
             chematic_core::Element::N => {
                 // N is donor when it carries a hydrogen (N-H)
@@ -99,15 +97,12 @@ pub fn detect_features(mol: &Molecule) -> Vec<Feature> {
             }
             chematic_core::Element::C => {
                 // Aromatic carbon
-                if atom.aromatic {
-                    let ring_atoms = collect_aromatic_ring(mol, atom_idx);
-                    if !ring_atoms.is_empty() {
-                        features.push(Feature {
-                            ftype: FeatureType::Aromatic,
-                            atom: atom_idx,
-                            neighbors: ring_atoms,
-                        });
-                    }
+                if let Some(system) = system_of[atom_idx.0 as usize] {
+                    features.push(Feature {
+                        ftype: FeatureType::Aromatic,
+                        atom: atom_idx,
+                        neighbors: systems[system].clone(),
+                    });
                 }
 
                 // Hydrophobic aliphatic C
@@ -159,33 +154,34 @@ fn count_hydrogens(mol: &Molecule, atom: AtomIdx) -> usize {
     usize::from(chematic_core::implicit_hcount(mol, atom)) + explicit
 }
 
-/// Collect all atoms in the aromatic ring containing the given atom.
-fn collect_aromatic_ring(mol: &Molecule, start: AtomIdx) -> Vec<AtomIdx> {
-    if !mol.atom(start).aromatic {
-        return vec![];
-    }
-
-    let mut ring = vec![start];
-    let mut visited = std::collections::HashSet::from([start]);
-    let mut queue = std::collections::VecDeque::from([start]);
-
-    while let Some(current) = queue.pop_front() {
-        for neighbor_idx in 0..mol.atom_count() {
-            let neighbor = AtomIdx(neighbor_idx as u32);
-            if visited.contains(&neighbor) {
-                continue;
-            }
-
-            if mol.bond_between(current, neighbor).is_some() && mol.atom(neighbor).aromatic {
-                visited.insert(neighbor);
-                queue.push_back(neighbor);
-                ring.push(neighbor);
+/// For each atom, the connected set of aromatic atoms it belongs to, sorted
+/// by index (`None` for a non-aromatic atom). Atoms of one ring system share
+/// one entry of the returned list.
+fn aromatic_systems(mol: &Molecule) -> (Vec<Option<usize>>, Vec<Vec<AtomIdx>>) {
+    let mut system_of = vec![None; mol.atom_count()];
+    let mut systems = Vec::new();
+    for (start, atom) in mol.atoms() {
+        if !atom.aromatic || system_of[start.0 as usize].is_some() {
+            continue;
+        }
+        let id = Some(systems.len());
+        system_of[start.0 as usize] = id;
+        let mut members = vec![start];
+        let mut next = 0;
+        while let Some(&current) = members.get(next) {
+            next += 1;
+            for (neighbor, _) in mol.neighbors(current) {
+                let slot = &mut system_of[neighbor.0 as usize];
+                if slot.is_none() && mol.atom(neighbor).aromatic {
+                    *slot = id;
+                    members.push(neighbor);
+                }
             }
         }
+        members.sort_unstable();
+        systems.push(members);
     }
-
-    ring.sort_by_key(|a| a.0);
-    ring
+    (system_of, systems)
 }
 
 /// Generate a pharmacophore fingerprint from detected features.
@@ -227,6 +223,21 @@ mod tests {
             .filter(|f| f.ftype == FeatureType::Aromatic)
             .count();
         assert!(aromatic_count > 0, "benzene should have aromatic feature");
+    }
+
+    #[test]
+    fn aromatic_features_list_their_connected_aromatic_system() {
+        // Biphenyl is one connected system, the salt's benzene another.
+        let mol = parse("c1ccc(-c2ccccc2)cc1.c1ccccc1").unwrap();
+        let sizes: Vec<usize> = detect_features(&mol)
+            .iter()
+            .filter(|f| f.ftype == FeatureType::Aromatic)
+            .map(|f| {
+                assert!(f.neighbors.is_sorted() && f.neighbors.contains(&f.atom));
+                f.neighbors.len()
+            })
+            .collect();
+        assert_eq!(sizes, [vec![12; 12], vec![6; 6]].concat());
     }
 
     #[test]

@@ -266,8 +266,203 @@ fn find_segments_to_resort(
     (res, num_independent)
 }
 
+/// Atom count above which [`iterate_cip_ranks`] switches to
+/// [`refine_cip_classes`]. Smaller molecules finish in a few rounds, where
+/// re-sorting whole sections is cheaper than tracking changes.
+const INCREMENTAL_CIP_ATOMS: usize = 256;
+
+/// Atoms in rank order, each atom's position in it, its class, and per class
+/// its start and length.
+type CipClasses<'a> = (
+    &'a mut [usize],
+    &'a mut [usize],
+    &'a mut [usize],
+    &'a mut Vec<(usize, usize)>,
+);
+
+/// Split the class of one section of (class, key, atom) entries, sorted, into
+/// runs of equal keys. `clean` is the key of the class's unchanged atoms.
+fn split_cip_class(
+    section: &[(usize, Vec<usize>, usize)],
+    clean: Option<&[usize]>,
+    (sorted, position, class_of, classes): CipClasses<'_>,
+    moved: &mut Vec<usize>,
+) {
+    let class = section[0].0;
+    let groups: Vec<_> = section.chunk_by(|x, y| x.1 == y.1).collect();
+    // The group that keeps the class: the unchanged atoms', or else
+    // the largest.
+    let kept: &[usize] = match clean {
+        Some(clean) => clean,
+        None => {
+            let largest = groups.iter().max_by_key(|g| g.len());
+            &largest.expect("a section is not empty")[0].1
+        }
+    };
+    let (mut first, len) = classes[class];
+    let mut end = first + len;
+    let mut place = |atom: usize, at: usize| {
+        let other = sorted[at];
+        let from = position[atom];
+        sorted.swap(at, from);
+        position[other] = from;
+        position[atom] = at;
+    };
+    for group in groups.iter().take_while(|g| g[0].1.as_slice() < kept) {
+        classes.push((first, group.len()));
+        for &(_, _, atom) in *group {
+            place(atom, first);
+            first += 1;
+            class_of[atom] = classes.len() - 1;
+            moved.push(atom);
+        }
+    }
+    for group in groups.iter().rev().take_while(|g| g[0].1.as_slice() > kept) {
+        classes.push((end - group.len(), group.len()));
+        for &(_, _, atom) in *group {
+            end -= 1;
+            place(atom, end);
+            class_of[atom] = classes.len() - 1;
+            moved.push(atom);
+        }
+    }
+    classes[class] = (first, end - first);
+}
+
+/// The rounds of `iterateCIPRanks` for large molecules.
+///
+/// A round splits a section of tied atoms by the ranks of their neighbours.
+/// Two tied atoms whose neighbours all kept their section in the previous
+/// round still tie, so only atoms beside a changed one are compared, against
+/// one representative of the rest. A long chain, which loses one pair of atoms
+/// from its middle section per round, then costs a constant per round instead
+/// of its length. Ranks are only compared, so a section's start position
+/// stands for its dense rank.
+fn refine_cip_classes(
+    sorted: &mut [usize],
+    curr_rank: &mut [u32],
+    (feature_start, features): (&[usize], &[(u32, usize)]),
+    total_hs: &[usize],
+    max_its: usize,
+) {
+    let n = sorted.len();
+    let mut position = vec![0usize; n];
+    let mut class_of = vec![0usize; n];
+    // Per class: start in `sorted`, and length.
+    let mut classes: Vec<(usize, usize)> = Vec::new();
+    for (at, &atom) in sorted.iter().enumerate() {
+        position[atom] = at;
+        if at == 0 || curr_rank[atom] != curr_rank[sorted[at - 1]] {
+            classes.push((at, 0));
+        }
+        class_of[atom] = classes.len() - 1;
+        classes.last_mut().expect("just pushed").1 += 1;
+    }
+    let key = |atom: usize, class_of: &[usize], classes: &[(usize, usize)]| {
+        let mut vals: Vec<usize> = Vec::with_capacity(8);
+        for &(count, nbr) in &features[feature_start[atom]..feature_start[atom + 1]] {
+            vals.extend(std::iter::repeat_n(
+                classes[class_of[nbr]].0 + 1,
+                count as usize,
+            ));
+        }
+        vals.sort_unstable_by(|x, y| y.cmp(x));
+        vals.resize(vals.len() + total_hs[atom], 0);
+        vals
+    };
+    let mut is_dirty = vec![true; n];
+    let mut dirty: Vec<usize> = (0..n).collect();
+    for _ in 0..max_its {
+        dirty.retain(|&atom| {
+            let tied = classes[class_of[atom]].1 > 1;
+            is_dirty[atom] &= tied;
+            tied
+        });
+        // All keys use the ranks of the previous round.
+        let mut keyed: Vec<(usize, Vec<usize>, usize)> = dirty
+            .iter()
+            .map(|&atom| (class_of[atom], key(atom, &class_of, &classes), atom))
+            .collect();
+        keyed.sort_unstable();
+        let sections: Vec<_> = keyed.chunk_by(|x, y| x.0 == y.0).collect();
+        let clean_keys: Vec<Option<Vec<usize>>> = sections
+            .iter()
+            .map(|section| {
+                let (start, len) = classes[section[0].0];
+                sorted[start..start + len]
+                    .iter()
+                    .find(|&&atom| !is_dirty[atom])
+                    .map(|&atom| key(atom, &class_of, &classes))
+            })
+            .collect();
+        for &atom in &dirty {
+            is_dirty[atom] = false;
+        }
+        let mut moved: Vec<usize> = Vec::new();
+        for (section, clean) in sections.iter().zip(&clean_keys) {
+            split_cip_class(
+                section,
+                clean.as_deref(),
+                (sorted, &mut position, &mut class_of, &mut classes),
+                &mut moved,
+            );
+        }
+        if moved.is_empty() {
+            break;
+        }
+        dirty.clear();
+        for atom in moved {
+            for &(_, nbr) in &features[feature_start[atom]..feature_start[atom + 1]] {
+                if !std::mem::replace(&mut is_dirty[nbr], true) {
+                    dirty.push(nbr);
+                }
+            }
+        }
+    }
+    let mut rank = 0;
+    for (at, &atom) in sorted.iter().enumerate() {
+        if at > 0 && class_of[atom] != class_of[sorted[at - 1]] {
+            rank += 1;
+        }
+        curr_rank[atom] = rank;
+    }
+}
+
+/// Per atom, (count, neighbour) in bond order, stored back to back: atom
+/// `a`'s are `features[start[a]..start[a + 1]]`.
+fn cip_bond_features(mol: &Mol) -> (Vec<usize>, Vec<(u32, usize)>) {
+    let n = mol.atoms.len();
+    let mut feature_start: Vec<usize> = Vec::with_capacity(n + 1);
+    let mut features: Vec<(u32, usize)> = Vec::with_capacity(2 * mol.bonds.len());
+    feature_start.push(0);
+    for a in 0..n {
+        for &b in &mol.atom_bonds[a] {
+            let bond = &mol.bonds[b];
+            let nbr = bond.other(a);
+            let special = bond.bt == BondType::Double
+                && mol.atoms[nbr].anum == 15
+                && matches!(mol.degree(nbr), 3 | 4);
+            let count = if special { 1 } else { bond.bt.twice() };
+            features.push((count, nbr));
+        }
+        feature_start.push(features.len());
+    }
+    (feature_start, features)
+}
+
 /// `iterateCIPRanks`.
 fn iterate_cip_ranks(mol: &Mol, invars: &[i64], ranks: &mut Vec<u32>, seed_with_invars: bool) {
+    let incremental = mol.atoms.len() > INCREMENTAL_CIP_ATOMS;
+    iterate_cip_ranks_by(mol, invars, ranks, seed_with_invars, incremental);
+}
+
+fn iterate_cip_ranks_by(
+    mol: &Mol,
+    invars: &[i64],
+    ranks: &mut Vec<u32>,
+    seed_with_invars: bool,
+    incremental: bool,
+) {
     let n = mol.atoms.len();
     ranks.resize(n, 0);
     if n == 0 {
@@ -303,24 +498,20 @@ fn iterate_cip_ranks(mol: &Mol, invars: &[i64], ranks: &mut Vec<u32>, seed_with_
     let max_its = n / 2 + 1;
     let mut num_its = 0;
     let mut last_num_ranks: i64 = -1;
-    // Bond features: per atom, (count, neighbour) in bond order, stored
-    // back to back (atom `a`'s are `features[feature_start[a]..feature_start[a + 1]]`).
-    let mut feature_start: Vec<usize> = Vec::with_capacity(n + 1);
-    let mut features: Vec<(u32, usize)> = Vec::with_capacity(2 * mol.bonds.len());
-    feature_start.push(0);
-    for a in 0..n {
-        for &b in &mol.atom_bonds[a] {
-            let bond = &mol.bonds[b];
-            let nbr = bond.other(a);
-            let special = bond.bt == BondType::Double
-                && mol.atoms[nbr].anum == 15
-                && matches!(mol.degree(nbr), 3 | 4);
-            let count = if special { 1 } else { bond.bt.twice() };
-            features.push((count, nbr));
-        }
-        feature_start.push(features.len());
-    }
+    let (feature_start, features) = cip_bond_features(mol);
     let total_hs: Vec<usize> = (0..n).map(|a| mol.total_num_hs(a) as usize).collect();
+    if incremental {
+        CIP_ENTRY_POOL.with(|p| *p.borrow_mut() = pool);
+        refine_cip_classes(
+            &mut sorted,
+            &mut curr_rank,
+            (&feature_start, &features),
+            &total_hs,
+            max_its,
+        );
+        ranks.copy_from_slice(&curr_rank);
+        return;
+    }
     let mut vals: Vec<i32> = Vec::with_capacity(16);
     let mut tied = vec![false; n];
     while !needs_sorting.is_empty()
@@ -968,6 +1159,36 @@ fn legacy_stereo_perception_impl(
 #[cfg(test)]
 mod coverage_boundary_tests {
     use super::*;
+
+    /// The class refinement used for large molecules gives the ranks of the
+    /// round-by-round sort.
+    #[test]
+    fn incremental_cip_ranks_match_the_full_sort() {
+        let chain = "C".repeat(300);
+        let branched = format!("CC(C){}[C@H](O)C(C)C", "CC(C)".repeat(40));
+        let peg = format!("O{}", "CCO".repeat(100));
+        let cases = [
+            chain.as_str(),
+            branched.as_str(),
+            peg.as_str(),
+            "C",
+            "CC(=O)Oc1ccccc1C(=O)O",
+            "c1ccc(-c2ccccc2)cc1",
+            "C12C3C4C1C5C2C3C45",
+            "N[C@@H](C)C(=O)N[C@H](CC(C)C)C(=O)O",
+            "C/C=C/C(C)(C)/C=C\\C.[13CH3]O.[Na+].[Cl-]",
+        ];
+        for text in cases {
+            let mol = model(text);
+            let invars = build_cip_invariants(&mol);
+            for seed in [false, true] {
+                let (mut full, mut incremental) = (Vec::new(), Vec::new());
+                iterate_cip_ranks_by(&mol, &invars, &mut full, seed, false);
+                iterate_cip_ranks_by(&mol, &invars, &mut incremental, seed, true);
+                assert_eq!(incremental, full, "{text} seed {seed}");
+            }
+        }
+    }
 
     fn model(text: &str) -> Mol {
         let molecule = crate::parse(text).expect("test SMILES parses");
