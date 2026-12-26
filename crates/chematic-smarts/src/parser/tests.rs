@@ -898,3 +898,19 @@ fn rdkit_rejects_and_accepts_like_rdkit(/* issue #754 */) {
     let mol = chematic_smiles::parse("ClCCBr").unwrap();
     assert_eq!(crate::find_matches(&q, &mol).len(), 2);
 }
+
+#[test]
+fn nh_is_nitrogen_with_one_implicit_hydrogen() {
+    let atom = |s: &str| parse_smarts(s).unwrap().atoms[0].query.clone();
+    assert_eq!(atom("[Nh1]"), atom("[N&h1]"));
+}
+
+#[test]
+fn a_negated_isotope_takes_the_atom_symbol_with_it() {
+    let atom = |s: &str| parse_smarts(s).unwrap().atoms[0].query.clone();
+    let AtomQuery::Not(inner) = atom("[!13C]") else {
+        panic!("not a negation");
+    };
+    assert_eq!(*inner, atom("[13C]"));
+    assert_ne!(atom("[!13C]"), atom("[!13&C]"));
+}
