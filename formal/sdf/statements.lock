@@ -1,0 +1,5 @@
+# Statement hashes for formal/catalog.json (see formal/README.md).
+# <declaration> <hash of statement + project definitions it uses> <number of definitions>
+# Regenerate with: AUDIT_UPDATE=1 formal/audit.sh sdf
+Sdf.records_flatten 22cfe8acf56ed9ed 6
+Sdf.resume_eq e32748f0f2446b48 6

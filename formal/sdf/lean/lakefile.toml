@@ -1,0 +1,14 @@
+name = "sdf"
+version = "0.1.0"
+defaultTargets = ["sdf-check", "Challenges"]
+
+[[lean_lib]]
+name = "Sdf"
+
+[[lean_exe]]
+name = "sdf-check"
+root = "Main"
+
+[[lean_lib]]
+name = "Challenges"
+globs = ["Challenges.+"]

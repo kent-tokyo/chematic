@@ -99,6 +99,21 @@
         "Geom.Chiral",
         "Challenges.Check"
       ]
+    },
+    "sdf": {
+      "root": "formal/sdf/lean",
+      "workflow": ".github/workflows/formal-sdf.yml",
+      "readme": "formal/sdf/README.md",
+      "statements": "Challenges/Statements.lean",
+      "statement_check": "Challenges/Check.lean",
+      "modules": [
+        "Sdf",
+        "Challenges"
+      ],
+      "imports": [
+        "Sdf.Split",
+        "Challenges.Check"
+      ]
     }
   },
   "areas": {
@@ -115,7 +130,8 @@
     "dgbounds": "Distance-geometry bound smoothing",
     "forcefield": "MMFF94 energy and analytic gradient",
     "stereo3d": "R/S and E/Z from 3D coordinates",
-    "delta": "Fingerprint index delta write and replay"
+    "delta": "Fingerprint index delta write and replay",
+    "sdfresume": "SDF record splitting and resumed runs"
   },
   "theorems": [
     {
@@ -2049,6 +2065,42 @@
       "evidence": [
         "formal/fp/run.sh"
       ]
+    },
+    {
+      "id": "sdf.split.records_flatten",
+      "declaration": "Sdf.records_flatten",
+      "project": "sdf",
+      "file": "Sdf/Split.lean",
+      "role": "main",
+      "area": "sdfresume",
+      "claim": "The records of an SDF input, joined, are the input: no line is lost or repeated (an all-blank input yields none).",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-mol/src/sdf_validate.rs"
+      ],
+      "evidence": [
+        "formal/sdf/run.sh"
+      ],
+      "comparator": "Challenges.Sdf.records_flatten"
+    },
+    {
+      "id": "sdf.split.resume_eq",
+      "declaration": "Sdf.resume_eq",
+      "project": "sdf",
+      "file": "Sdf/Split.lean",
+      "role": "main",
+      "area": "sdfresume",
+      "claim": "Resuming at the checkpoint after any number of records yields exactly the remaining records.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-mol/src/sdf_validate.rs"
+      ],
+      "evidence": [
+        "formal/sdf/run.sh"
+      ],
+      "comparator": "Challenges.Sdf.resume_eq"
     }
   ],
   "assumptions": {
