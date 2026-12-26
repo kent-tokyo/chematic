@@ -46,6 +46,12 @@ cargo add chematic --features "smiles,perception,chem,threed,fp"
 npm install @kent-tokyo/chematic
 ```
 
+Python 包也可从 conda-forge 安装（Linux x86-64、Intel macOS 和 Windows；暂无 Apple 芯片版本）。
+
+```bash
+conda install -c conda-forge chematic
+```
+
 [安装与 Node.js 初始化](docs/getting_started/installation.md)
 
 安装 Python wheel 无需 C/C++ 编译器。在浏览器中，WebAssembly 可直接在用户设备上处理分子数据。

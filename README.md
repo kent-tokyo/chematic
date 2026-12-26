@@ -46,6 +46,12 @@ cargo add chematic --features "smiles,perception,chem,threed,fp"
 npm install @kent-tokyo/chematic
 ```
 
+The Python package is also on conda-forge (Linux x86-64, Intel macOS and Windows; no Apple silicon build yet):
+
+```bash
+conda install -c conda-forge chematic
+```
+
 [Installation and Node.js setup](docs/getting_started/installation.md)
 
 The Python wheels install without a C/C++ compiler. In the browser, WebAssembly processes molecules on the user's device.
