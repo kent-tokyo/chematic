@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- `descriptors()` and RDKit-compatible tautomer canonicalization and
+  enumeration run faster, with unchanged outputs.
+
 ### Added
 
 - `bulk.ecfp4`, `bulk.maccs`, `bulk.descriptors` and `descriptors_df` take

@@ -915,6 +915,9 @@ mod shared_matcher_tests {
             "OP(O)C=C=O",
             "N#CO.[C-]#[NH+]",
             "O=C1C=CC(=C/C1=C/c1ccc(O)cc1)[2H]",
+            "CC(=O)NC1=NC(=O)c2[nH]cnc2N1.CC(O)=CC(=O)C=CN",
+            // More atoms than an atom set of the candidate filter holds.
+            &format!("CC(=O)CC(C)=O.Oc1ccccn1.{}O", "C".repeat(130)),
         ] {
             let mol = super::super::rdkit_mol_sanitized(&crate::parse(smiles).unwrap()).unwrap();
             let matcher = queries.on(&mol, &mut known);
