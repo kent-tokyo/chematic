@@ -27,7 +27,7 @@ permissions:
 # place. Release validation PRs advance this value only after that exact PyPI
 # version exists; source-wheel jobs remain tied to the checked-out revision.
 env:
-  A6_PUBLISHED_VERSION: "1.1.3"
+  A6_PUBLISHED_VERSION: "1.3.15"
 
 jobs:
   changes:
