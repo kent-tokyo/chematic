@@ -26,6 +26,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Coordinates without hydrogen atoms get their multiple bonds from ring
+  planarity, atom planarity and bond lengths: five-membered aromatic rings,
+  amides and anilines now read correctly from hydrogen-free PDB files.
+  Hydrogen-free XYZ and similar files read with implicit hydrogens instead of
+  as radicals.
 - alc, bgf, hin, gpr, mmd, pcm and crk files: a file with no hydrogen atom
   no longer reads as radicals, and nitro, carboxylate, onium and ion charges
   come back. Their drawings keep E/Z.

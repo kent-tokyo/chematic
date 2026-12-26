@@ -100,9 +100,12 @@ total charge, multiplicity, energy, residue labels and properties.
   PDB `CONECT` records. The explicit-connectivity option described below uses
   only listed bonds. Standard amino-acid and nucleotide residues take their double bonds
   from residue templates (the RDKit `StandardPDBDoubleBond` rules). PDB files
-  without hydrogens are read with implicit hydrogens from bond angles and
-  lengths; other formats are not (an XYZ `C O` pair stays a radical, as in
-  Open Babel). Explicit atom formal charges in columns 79–80 are retained
+  without hydrogens are read with implicit hydrogens from ring planarity,
+  bond angles and lengths. Other coordinate formats are read the same way when
+  they hold no hydrogen atom and no stated charge, and reading them as complete
+  would leave a carbon short of valence or bent where it would have to be
+  linear (an XYZ `C O` pair reads as methanol; `O C O` stays carbon dioxide).
+  Explicit atom formal charges in columns 79–80 are retained
   and applied after inference. Blank charge fields remain unspecified, and
   inferred charges on those atoms can differ from the source intent. The
   hub JSON exposes the explicit values as `formal_charges`. This does not

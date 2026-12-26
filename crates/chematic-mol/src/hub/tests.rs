@@ -187,17 +187,17 @@ fn benzene_kekule_from_coordinates() {
 }
 
 #[test]
-fn heavy_atom_pdb_gets_implicit_hydrogens_but_xyz_does_not() {
+fn coordinates_without_hydrogens_get_implicit_hydrogens() {
     // Acetonitrile without hydrogens: C-C 1.46, C#N 1.16, linear.
     let xyz = "3\n\nC 0 0 0\nC 1.46 0 0\nN 2.62 0 0\n";
     let o = HubOptions::default();
+    assert_eq!(hub_convert(xyz, "xyz", "can", &o).unwrap().trim(), "CC#N");
+    // Carbon dioxide needs none: nothing is added.
+    let co2 = "3\n\nO -1.16 0 0\nC 0 0 0\nO 1.16 0 0\n";
     assert_eq!(
-        hub_convert(xyz, "xyz", "can", &o).unwrap().trim(),
-        "C([C])#N"
+        hub_convert(co2, "xyz", "can", &o).unwrap().trim(),
+        "C(=O)=O"
     );
-    let mut heavy = hub_read("xyz", xyz, &o).unwrap();
-    heavy[0].implicit_hydrogens = true;
-    assert_eq!(hub_write("can", &heavy, &o).unwrap().trim(), "CC#N");
 }
 
 #[test]
