@@ -7,7 +7,7 @@ each published release and links the dated evidence.
 ## Release and compatibility
 
 - Compare the next release candidate's Rust, Python and WASM public APIs
-  against v1.3.8, including the [Cleanup contract](cleanup-migration.md) and
+  against the last release, including the [Cleanup contract](cleanup-migration.md) and
   the non-standard marker of the pure-Rust InChI
   ([InChI migration](inchi-migration.md)).
 - Recheck Standard InChI and InChIKey on the public wheel, npm package and
@@ -126,9 +126,9 @@ The phases and their closing rules are in the
 
 ## Performance and memory
 
-- Repeat the [published 1.3.12 comparison](speed-comparison.md#one-million-molecules)
+- Repeat the [published 1.3.14 comparison](speed-comparison.md#one-million-molecules)
   on macOS and Windows. It covers one Linux x86-64 host with three runs per workload.
-- Repeat the [toolkit comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-23-toolkit-landscape-1312.md)
+- Repeat the [toolkit comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-26-toolkit-landscape-1314.md)
   on more hosts. It is one run on one Linux runner.
 - Long tail of canonical SMILES generation: the Linux 1.3.5 wheel took
   10.96 seconds on `CHEMBL558359`. On 2026-12-16 the published 1.3.7 wheel

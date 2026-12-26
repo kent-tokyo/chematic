@@ -20,7 +20,7 @@ molecules, options and failures.
 | Fingerprints, descriptors, standardization | [No unexplained mismatches](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-08-standardize-fingerprint-rdkit-parity/README.md) on 10,000 development molecules and unseen sets |
 | Reactions | [308,380 USPTO-50k template applications](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-08-uspto-template-rdkit-parity/README.md): no differences (development set) |
 | ETKDG and MMFF94 | [299 unseen PDB ligands](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md): same coordinates on Linux and Windows. macOS arm64 now matches on a [492-molecule sample](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-16-macos-arm64-3d-parity/README.md) |
-| Published wheels | [v1.3.12 on one million molecules and across all lanes](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-23-wheel-1312/README.md): same results as RDKit except 13 known edit comparisons |
+| Published wheels | [v1.3.14 on one million molecules and across all lanes](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-26-wheel-1314/README.md): same results as RDKit except 13 known edit comparisons |
 
 Known gaps and further records are in the
 [benchmark index](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/README.md). The [validation report](validation.md)

@@ -9,10 +9,12 @@ about later releases.
 
 ## 2026-12
 
+- 2026-12-26: [Published chematic 1.3.14 and six other toolkits, 2026-12-26](2026-12-26-toolkit-landscape-1314.md)
+- 2026-12-26: [Published chematic 1.3.14 and RDKit 2026.9.3, 2026-12-26](2026-12-26-wheel-1314/README.md)
+- 2026-12-25: [Stereo conversion on unseen PDB ligands (2014 H2): result](2026-12-25-stereo-pdb-holdout-2014h2/RESULTS.md)
 - 2026-12-24: [CIP Validation Suite VS254: a known limit](2026-12-24-cipvs-vs254-limit.md)
+- 2026-12-24: [2D drawing geometry and E/Z read-back against RDKit and CoordGen](2026-12-24-depiction-geometry/README.md)
 - 2026-12-24: [Stereo conversion on unseen PDB ligands (2015 H2): result](2026-12-24-stereo-pdb-holdout-2015h2/RESULTS.md)
-- 2026-12-23: [Published chematic 1.3.12 and six other toolkits, 2026-12-23](2026-12-23-toolkit-landscape-1312.md)
-- 2026-12-23: [Published chematic 1.3.12 and RDKit 2026.9.3, 2026-12-23](2026-12-23-wheel-1312/README.md)
 - 2026-12-22: [Low-threshold top-1 exact hits](2026-12-22-exact-top1/README.md)
 - 2026-12-22: [Portable 10M search, Top-10 and torsion atom-order invariance](2026-12-22-portable-search-and-torsions.md)
 - 2026-12-22: [3D SDF read speed: 1.3.10, before and after](2026-12-22-sdf-read-speed.md)
@@ -21,13 +23,7 @@ about later releases.
 - 2026-12-21: [Low-threshold top-k screening](2026-12-21-topk-low-threshold/README.md)
 - 2026-12-19: [Preliminary batch conformer scaling](2026-12-19-conformer-batch-scaling/README.md)
 - 2026-12-19: [Bounded optimized conformer batch scaling](2026-12-19-conformer-optimized-scaling/README.md)
-- 2026-12-19: [Exploratory three-way comparison on 200 difficult structures](2026-12-19-sci-form-macro-flex200/README.md)
 - 2026-12-18: [Exploratory trajectory reads with chemfiles 0.10.4](2026-12-18-chemfiles-trajectory/README.md)
-- 2026-12-18: [Exploratory comparison with sci-form 3.3.0](2026-12-18-sci-form-3d/README.md)
-- 2026-12-18: [Exploratory 5,000-molecule three-way comparison](2026-12-18-sci-form-exposed5000/README.md)
-- 2026-12-18: [Exploratory 1,000-molecule comparison](2026-12-18-sci-form-nci1000/README.md)
-- 2026-12-18: [Exploratory three-way comparison against 300 PDB ligand poses](2026-12-18-sci-form-pdb300/README.md)
-- 2026-12-18: [Exploratory 500-molecule stereo comparison](2026-12-18-sci-form-stereo500/README.md)
 - 2026-12-17: [Similarity search at 1M and 10M rows: chematic, FPSim2 and RDKit](2026-12-17-search-scale/README.md)
 - 2026-12-16: [3D holdout v7: RDKit parity on three platforms and pose recovery (PDB 2016H1): pass](2026-12-16-3d-pdb-holdout-v7/README.md)
 - 2026-12-16: [RDKit-compatible 3D on macOS arm64](2026-12-16-macos-arm64-3d-parity/README.md)

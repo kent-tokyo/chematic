@@ -15,7 +15,7 @@ Pure Rust 3D coordinate generation, geometry optimization, shape analysis — **
   - Handles rings, chains, fragments independently
 - **Named RDKit-compatible path**: fixed-seed ETKDGv3-style embedding and
   bounds-matrix APIs with versioned, corpus-scoped comparison evidence
-- **Unreleased source extension**: checked bond-length, bond-angle, and torsion
+- **Constraints**: checked bond-length, bond-angle, and torsion
   constraints can be applied before triangle smoothing through
   `rdkit_bounds_matrix_with_constraints` and
   `rdkit_embed_molecule_with_constraints`. Impossible, cross-fragment, and

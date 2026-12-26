@@ -1,6 +1,6 @@
 # RDKit-compatible distance matrix limits
 
-The unreleased source adds an allocation boundary to
+Since v1.2.1 there is an allocation boundary on
 `rdkit_distance_matrix` and `rdkit_distance_matrix_3d`, motivated by
 [RDKit #9647](https://github.com/rdkit/rdkit/issues/9647).
 The issue reports 32-bit dimension overflow and heap corruption in upstream

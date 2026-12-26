@@ -18,13 +18,8 @@ chematic shares one Rust chemistry core across Rust, Python, Node and WASM. The 
 - Data checks (new in 1.3.5): `chematic validate` for SDF files record by record (a CI workflow checks it on one million PubChem records against RDKit), `chematic convert --checked` for every format chematic reads back, `chematic diff` and `diff_molecules` for aspect-by-aspect comparison, and explanations of why a SMARTS query does not match. A pre-registered isomer identity and conversion study against tool-independent truth is under way ([protocol](benchmarks/2026-12-10-isomer-conversion-truth/PROTOCOL.md)).
 - Browser and hardware: `@kent-tokyo/chematic-lite` (new in 1.3.5) is a small WASM build for pages that only need SMILES, SMARTS, fingerprints, descriptors and SVG, with the same results as the full package; SMARTS isotopes are checked by default in both WASM packages, as in RDKit. x86-64 artifacts now target x86-64-v2 (hardware POPCNT).
 
-- In v1.3.6, RDKit-compatible MHFP and SECFP are available in Rust and Python, Python can compute 2D descriptors in bulk, and WASM supports coordinate-map embedding, RMS pruning and restrained force fields. Checked conversion and molecule diff improve wildcard hydrogen and dative bond handling.
-
-- v1.3.7 restores prepared fingerprint search acceleration and adds snapshot inspection and scanning with bounded memory. The release also adds checked coordinate comparison and ensemble screening, and streams SMILES imports in Explorer.
-
-- v1.3.8 makes MCS default to RDKit `FindMCS` settings in Python, WASM and MCP, adds batched and segmented fingerprint snapshot searches with automatic read selection, and stops drawings from silently inverting E/Z.
-
-- v1.3.9 adds multi-core Python bulk APIs (canonical SMILES, RDKit SMILES, InChI, SDF reading) with per-row-identical results, a pose-accuracy 3D preset for Rust, Python and JavaScript, and smaller molecules and faster fingerprint index builds. It also fixes ring-coupled exocyclic E/Z from drawings and Tröger's-base-type nitrogen stereo.
+- Names and NMR (new in 1.3.14): English chemical names read into structures (unsupported or ambiguous names are errors), and offline 1H and 13C shift estimates with an uncertainty per signal.
+- What each release added is in the [changelog](CHANGELOG.md), which links the older archives.
 
 See [validation](docs/reference/validation.md), the [benchmark index](benchmarks/README.md) and the [open-work ledger](docs/reference/roadmap-open-work.md).
 
@@ -76,7 +71,7 @@ Goal: read a protein, nucleic-acid and ligand complex once, select the part that
 
 Each phase closes only when results equal the existing APIs on the same input, an independent all-pairs distance check agrees, and written files read back (also by an independent parser) with the same coordinates and identifiers.
 
-Solvent-accessible surface area of a selection (Shrake-Rupley, ProtOr radii, per atom and residue, polar/apolar) is on `main` for the next release; per-atom areas equal FreeSASA 2.2.1 on the same atoms and radii ([reference](docs/reference/mmcif-sasa.md)).
+Solvent-accessible surface area of a selection (Shrake-Rupley, ProtOr radii, per atom and residue, polar/apolar) is released since 1.3.8; per-atom areas equal FreeSASA 2.2.1 on the same atoms and radii ([reference](docs/reference/mmcif-sasa.md)).
 
 Next candidates, to be scoped one by one: crystal symmetry operations for macromolecular entries, modified amino acids and nucleotides, glycans and other branched entities, NMR multi-model statistics, backbone φ/ψ, BinaryCIF, confidence annotations of predicted structures. Out of scope: structure prediction, production molecular dynamics, crystallographic refinement, cryo-EM image processing and a full molecular viewer.
 

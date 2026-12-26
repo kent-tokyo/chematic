@@ -1,14 +1,14 @@
 # Preliminary batch conformer scaling
 
 This record contains a debug-build diagnostic and a later release-build run.
-Neither is a speed comparison with sci-form or RDKit. Both use the same exposed
+Neither is a speed comparison with another toolkit. Both use the same exposed
 128-input workload and report ratios for this machine and configuration, not
 general performance guarantees.
 
 ## Workload and provenance
 
-The 128 inputs are the first 128 records from the previously exposed
-[NCI-1000 comparison input](https://github.com/kent-tokyo/chematic/blob/1fb0708309f666dd7caea8d0868f8112e7f510a5/benchmarks/2026-12-18-sci-form-nci1000/README.md), whose
+The 128 inputs are the first 128 records from a previously exposed NCI
+1,000-record input, whose
 SHA-256 is `b5e6987b7f0dd3e009116a109c52188290c96149c3e6accf53151b0bd3bfa59b`.
 The new `input.json` has SHA-256
 `16ee44cbc738b51753f1b92f7d62f8e5b4e8c85fe0a1d0efd0913367ce5dfcc5`.
@@ -101,7 +101,7 @@ python measure.py --rounds 3 --source-revision REVISION \
 The script records those supplied provenance strings; it does not verify the
 wheel hash or repository revision itself. Reproduction may yield different
 times and environment paths. Repeat with controlled machine load and known
-core scheduling before making a broader claim about the 4× target. A comparable
-sci-form/RDKit speed comparison additionally requires
+core scheduling before making a broader claim about the 4× target. A comparison with
+another toolkit additionally requires
 matched output, conformer counts, optimization and threading semantics, plus
 independent geometry and failure checks. None is claimed here.

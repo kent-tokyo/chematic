@@ -77,4 +77,4 @@ matched. The individual case statuses and unrounded measurements are in
 The 13 limit errors are an unresolved usability and coverage problem. The
 measurement does not meet a general success-rate target and does not measure
 force-field convergence, experimental accuracy, or performance under matched
-sci-form/RDKit workloads. No general speed or memory guarantee follows.
+workloads across toolkits. No general speed or memory guarantee follows.

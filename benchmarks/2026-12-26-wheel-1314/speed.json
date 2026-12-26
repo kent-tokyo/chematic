@@ -1,0 +1,5664 @@
+{
+  "schema": "python-speed-frontier/v1",
+  "base_revision": "v1.3.12",
+  "created_utc": "2026-12-25T23:21:15.813172+00:00",
+  "load_average_start": [
+    0.93212890625,
+    0.2490234375,
+    0.0849609375
+  ],
+  "host": {
+    "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+    "python": "3.13.18 (main, Oct 26 2026, 14:19:33) [GCC 15.2.0]",
+    "cpus": 4
+  },
+  "wheels": {
+    "older": {
+      "path": "/home/runner/work/_temp/work/wheels/chematic-1.2.13-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "sha256": "299c6ed65817ca7bc376550379bf97dfa2291420f3d9e15827365cde8a5b640e"
+    },
+    "baseline": {
+      "path": "/home/runner/work/_temp/work/wheels/chematic-1.3.12-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "sha256": "e402057801a0aa679dc88a883c981d7d6b631b3622258990089e82aaf9b84c3f"
+    },
+    "candidate": {
+      "path": "/home/runner/work/_temp/work/wheels/chematic-1.3.14-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "sha256": "3c4b9ab4a4df09265b64ce7f71648af09669827ca545b7008d97e67abd236869"
+    }
+  },
+  "comparator_paths": {
+    "rdkit": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3"
+  },
+  "corpus": {
+    "path": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+    "sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+    "offset": 0,
+    "limit": 1000
+  },
+  "protocol": {
+    "blocks": 20,
+    "order": "4 rotating fresh-process arms, sequential",
+    "timing": "native return objects retained; normalization outside timing",
+    "first_use": "fresh parsed molecules; eager/lazy perception differs",
+    "repeated_use": "one untimed operation on every fresh molecule",
+    "parse_inclusive": "actual parse and operation inside the same timed loop",
+    "memory": "whole-process peak, including imports and all operations"
+  },
+  "blocks": [
+    {
+      "order": [
+        "older",
+        "baseline",
+        "candidate",
+        "rdkit"
+      ],
+      "load_average_start": [
+        0.93212890625,
+        0.2490234375,
+        0.0849609375
+      ],
+      "older": {
+        "parse_ns": 6922080,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2789361,
+            "repeated_use": 110345,
+            "parse_inclusive": 7647624
+          },
+          "labute_asa": {
+            "first_use": 2858055,
+            "repeated_use": 105834,
+            "parse_inclusive": 7939414
+          },
+          "qed": {
+            "first_use": 173934577,
+            "repeated_use": 218179,
+            "parse_inclusive": 181451651
+          },
+          "num_rings": {
+            "first_use": 3851677,
+            "repeated_use": 74262,
+            "parse_inclusive": 8446918
+          },
+          "morgan2_2048": {
+            "first_use": 9141515,
+            "repeated_use": 6737960,
+            "parse_inclusive": 14990383
+          },
+          "morgan2_chiral": {
+            "first_use": 28825075,
+            "repeated_use": 7319697,
+            "parse_inclusive": 35853245
+          },
+          "morgan3_2048": {
+            "first_use": 12563609,
+            "repeated_use": 9710729,
+            "parse_inclusive": 18143884
+          },
+          "maccs": {
+            "first_use": 164078054,
+            "repeated_use": 146133521,
+            "parse_inclusive": 170236750
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      },
+      "baseline": {
+        "parse_ns": 4676835,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2912119,
+            "repeated_use": 102334,
+            "parse_inclusive": 7014066
+          },
+          "labute_asa": {
+            "first_use": 2861170,
+            "repeated_use": 96269,
+            "parse_inclusive": 6307871
+          },
+          "qed": {
+            "first_use": 163838862,
+            "repeated_use": 203120,
+            "parse_inclusive": 167746159
+          },
+          "num_rings": {
+            "first_use": 3785749,
+            "repeated_use": 70805,
+            "parse_inclusive": 6998106
+          },
+          "morgan2_2048": {
+            "first_use": 8812284,
+            "repeated_use": 6133752,
+            "parse_inclusive": 12603902
+          },
+          "morgan2_chiral": {
+            "first_use": 27473945,
+            "repeated_use": 6451653,
+            "parse_inclusive": 31617888
+          },
+          "morgan3_2048": {
+            "first_use": 11853449,
+            "repeated_use": 9216845,
+            "parse_inclusive": 15728537
+          },
+          "maccs": {
+            "first_use": 157581593,
+            "repeated_use": 140460246,
+            "parse_inclusive": 161187103
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "candidate": {
+        "parse_ns": 4804696,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2755143,
+            "repeated_use": 101815,
+            "parse_inclusive": 6033471
+          },
+          "labute_asa": {
+            "first_use": 2753096,
+            "repeated_use": 84343,
+            "parse_inclusive": 6210563
+          },
+          "qed": {
+            "first_use": 167520111,
+            "repeated_use": 204483,
+            "parse_inclusive": 170757895
+          },
+          "num_rings": {
+            "first_use": 3847921,
+            "repeated_use": 72492,
+            "parse_inclusive": 7011509
+          },
+          "morgan2_2048": {
+            "first_use": 8568077,
+            "repeated_use": 6114456,
+            "parse_inclusive": 12570230
+          },
+          "morgan2_chiral": {
+            "first_use": 27646206,
+            "repeated_use": 6497319,
+            "parse_inclusive": 31711804
+          },
+          "morgan3_2048": {
+            "first_use": 11902006,
+            "repeated_use": 9296323,
+            "parse_inclusive": 15775764
+          },
+          "maccs": {
+            "first_use": 158198538,
+            "repeated_use": 141808386,
+            "parse_inclusive": 162545383
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "rdkit": {
+        "parse_ns": 118011144,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 5528782,
+            "repeated_use": 801768,
+            "parse_inclusive": 130374722
+          },
+          "labute_asa": {
+            "first_use": 3880788,
+            "repeated_use": 424409,
+            "parse_inclusive": 127680258
+          },
+          "qed": {
+            "first_use": 925450333,
+            "repeated_use": 927125032,
+            "parse_inclusive": 1092085842
+          },
+          "num_rings": {
+            "first_use": 437011,
+            "repeated_use": 136623,
+            "parse_inclusive": 125153258
+          },
+          "morgan2_2048": {
+            "first_use": 35320224,
+            "repeated_use": 35064725,
+            "parse_inclusive": 160477397
+          },
+          "morgan2_chiral": {
+            "first_use": 35773441,
+            "repeated_use": 35701286,
+            "parse_inclusive": 161974712
+          },
+          "morgan3_2048": {
+            "first_use": 44591970,
+            "repeated_use": 44938251,
+            "parse_inclusive": 171518016
+          },
+          "maccs": {
+            "first_use": 728759016,
+            "repeated_use": 737151653,
+            "parse_inclusive": 929628895
+          }
+        },
+        "peak_process_rss_bytes": 130080768,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      }
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate",
+        "rdkit",
+        "older"
+      ],
+      "load_average_start": [
+        1.09423828125,
+        0.3310546875,
+        0.11572265625
+      ],
+      "baseline": {
+        "parse_ns": 4653764,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2789513,
+            "repeated_use": 104341,
+            "parse_inclusive": 6082986
+          },
+          "labute_asa": {
+            "first_use": 2728524,
+            "repeated_use": 94826,
+            "parse_inclusive": 6260380
+          },
+          "qed": {
+            "first_use": 162888215,
+            "repeated_use": 212466,
+            "parse_inclusive": 167587761
+          },
+          "num_rings": {
+            "first_use": 3857801,
+            "repeated_use": 71547,
+            "parse_inclusive": 6882777
+          },
+          "morgan2_2048": {
+            "first_use": 8775393,
+            "repeated_use": 6216316,
+            "parse_inclusive": 12623466
+          },
+          "morgan2_chiral": {
+            "first_use": 27813468,
+            "repeated_use": 6560809,
+            "parse_inclusive": 31732034
+          },
+          "morgan3_2048": {
+            "first_use": 12003953,
+            "repeated_use": 9245980,
+            "parse_inclusive": 15673889
+          },
+          "maccs": {
+            "first_use": 157131012,
+            "repeated_use": 140162299,
+            "parse_inclusive": 161308878
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "candidate": {
+        "parse_ns": 4743805,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2766354,
+            "repeated_use": 106873,
+            "parse_inclusive": 6136052
+          },
+          "labute_asa": {
+            "first_use": 2800057,
+            "repeated_use": 95950,
+            "parse_inclusive": 6221357
+          },
+          "qed": {
+            "first_use": 167245779,
+            "repeated_use": 223952,
+            "parse_inclusive": 171357853
+          },
+          "num_rings": {
+            "first_use": 3853800,
+            "repeated_use": 78810,
+            "parse_inclusive": 6945129
+          },
+          "morgan2_2048": {
+            "first_use": 8727056,
+            "repeated_use": 6175792,
+            "parse_inclusive": 12614578
+          },
+          "morgan2_chiral": {
+            "first_use": 28058283,
+            "repeated_use": 6595124,
+            "parse_inclusive": 31861928
+          },
+          "morgan3_2048": {
+            "first_use": 11945465,
+            "repeated_use": 9427135,
+            "parse_inclusive": 15782878
+          },
+          "maccs": {
+            "first_use": 158579335,
+            "repeated_use": 141678528,
+            "parse_inclusive": 163345781
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "rdkit": {
+        "parse_ns": 117597013,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 5623791,
+            "repeated_use": 804566,
+            "parse_inclusive": 131316056
+          },
+          "labute_asa": {
+            "first_use": 3859863,
+            "repeated_use": 418132,
+            "parse_inclusive": 128565313
+          },
+          "qed": {
+            "first_use": 928641702,
+            "repeated_use": 932883455,
+            "parse_inclusive": 1096936649
+          },
+          "num_rings": {
+            "first_use": 436685,
+            "repeated_use": 137510,
+            "parse_inclusive": 126254933
+          },
+          "morgan2_2048": {
+            "first_use": 35242321,
+            "repeated_use": 35120890,
+            "parse_inclusive": 162746534
+          },
+          "morgan2_chiral": {
+            "first_use": 35680498,
+            "repeated_use": 35450173,
+            "parse_inclusive": 165482568
+          },
+          "morgan3_2048": {
+            "first_use": 45429227,
+            "repeated_use": 45072334,
+            "parse_inclusive": 175789331
+          },
+          "maccs": {
+            "first_use": 733403745,
+            "repeated_use": 731387226,
+            "parse_inclusive": 890022028
+          }
+        },
+        "peak_process_rss_bytes": 130383872,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "older": {
+        "parse_ns": 7186760,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2836084,
+            "repeated_use": 105588,
+            "parse_inclusive": 7565920
+          },
+          "labute_asa": {
+            "first_use": 2902316,
+            "repeated_use": 104435,
+            "parse_inclusive": 7789447
+          },
+          "qed": {
+            "first_use": 171438616,
+            "repeated_use": 195344,
+            "parse_inclusive": 179246201
+          },
+          "num_rings": {
+            "first_use": 3839392,
+            "repeated_use": 69491,
+            "parse_inclusive": 8543405
+          },
+          "morgan2_2048": {
+            "first_use": 9147015,
+            "repeated_use": 6643213,
+            "parse_inclusive": 14639323
+          },
+          "morgan2_chiral": {
+            "first_use": 28674870,
+            "repeated_use": 7202312,
+            "parse_inclusive": 35007615
+          },
+          "morgan3_2048": {
+            "first_use": 12621989,
+            "repeated_use": 9876750,
+            "parse_inclusive": 17891234
+          },
+          "maccs": {
+            "first_use": 162213614,
+            "repeated_use": 144566701,
+            "parse_inclusive": 168168485
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      }
+    },
+    {
+      "order": [
+        "candidate",
+        "rdkit",
+        "older",
+        "baseline"
+      ],
+      "load_average_start": [
+        1.146484375,
+        0.380859375,
+        0.1357421875
+      ],
+      "candidate": {
+        "parse_ns": 4647479,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2765696,
+            "repeated_use": 103239,
+            "parse_inclusive": 6014508
+          },
+          "labute_asa": {
+            "first_use": 2751982,
+            "repeated_use": 92324,
+            "parse_inclusive": 6184497
+          },
+          "qed": {
+            "first_use": 168246684,
+            "repeated_use": 190798,
+            "parse_inclusive": 171850328
+          },
+          "num_rings": {
+            "first_use": 3783636,
+            "repeated_use": 70108,
+            "parse_inclusive": 6969170
+          },
+          "morgan2_2048": {
+            "first_use": 8677878,
+            "repeated_use": 6093940,
+            "parse_inclusive": 12584408
+          },
+          "morgan2_chiral": {
+            "first_use": 27703693,
+            "repeated_use": 6566468,
+            "parse_inclusive": 33999305
+          },
+          "morgan3_2048": {
+            "first_use": 12015313,
+            "repeated_use": 9273196,
+            "parse_inclusive": 15726702
+          },
+          "maccs": {
+            "first_use": 158454928,
+            "repeated_use": 141597071,
+            "parse_inclusive": 162807854
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "rdkit": {
+        "parse_ns": 117894025,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 5529039,
+            "repeated_use": 803122,
+            "parse_inclusive": 129294219
+          },
+          "labute_asa": {
+            "first_use": 3841748,
+            "repeated_use": 382877,
+            "parse_inclusive": 126714123
+          },
+          "qed": {
+            "first_use": 926312761,
+            "repeated_use": 923957160,
+            "parse_inclusive": 1085865732
+          },
+          "num_rings": {
+            "first_use": 442352,
+            "repeated_use": 134490,
+            "parse_inclusive": 126068714
+          },
+          "morgan2_2048": {
+            "first_use": 35335102,
+            "repeated_use": 35475995,
+            "parse_inclusive": 159235705
+          },
+          "morgan2_chiral": {
+            "first_use": 35381131,
+            "repeated_use": 35261715,
+            "parse_inclusive": 160323275
+          },
+          "morgan3_2048": {
+            "first_use": 44732174,
+            "repeated_use": 44365778,
+            "parse_inclusive": 171768365
+          },
+          "maccs": {
+            "first_use": 729196139,
+            "repeated_use": 727174591,
+            "parse_inclusive": 887408856
+          }
+        },
+        "peak_process_rss_bytes": 129380352,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "older": {
+        "parse_ns": 7326311,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 3282435,
+            "repeated_use": 103820,
+            "parse_inclusive": 7525314
+          },
+          "labute_asa": {
+            "first_use": 2811796,
+            "repeated_use": 98819,
+            "parse_inclusive": 7814250
+          },
+          "qed": {
+            "first_use": 170552081,
+            "repeated_use": 194247,
+            "parse_inclusive": 179485725
+          },
+          "num_rings": {
+            "first_use": 3908774,
+            "repeated_use": 70991,
+            "parse_inclusive": 8473869
+          },
+          "morgan2_2048": {
+            "first_use": 9154636,
+            "repeated_use": 6655724,
+            "parse_inclusive": 14715582
+          },
+          "morgan2_chiral": {
+            "first_use": 28481214,
+            "repeated_use": 6979911,
+            "parse_inclusive": 34911558
+          },
+          "morgan3_2048": {
+            "first_use": 12433546,
+            "repeated_use": 9805386,
+            "parse_inclusive": 18084934
+          },
+          "maccs": {
+            "first_use": 161614429,
+            "repeated_use": 145323907,
+            "parse_inclusive": 168249750
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      },
+      "baseline": {
+        "parse_ns": 4586025,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2766944,
+            "repeated_use": 101875,
+            "parse_inclusive": 6019812
+          },
+          "labute_asa": {
+            "first_use": 2790998,
+            "repeated_use": 95369,
+            "parse_inclusive": 6145279
+          },
+          "qed": {
+            "first_use": 162361893,
+            "repeated_use": 216515,
+            "parse_inclusive": 166321835
+          },
+          "num_rings": {
+            "first_use": 3768442,
+            "repeated_use": 74372,
+            "parse_inclusive": 6900864
+          },
+          "morgan2_2048": {
+            "first_use": 8621483,
+            "repeated_use": 6091125,
+            "parse_inclusive": 12642789
+          },
+          "morgan2_chiral": {
+            "first_use": 27265897,
+            "repeated_use": 6463353,
+            "parse_inclusive": 31494632
+          },
+          "morgan3_2048": {
+            "first_use": 11899744,
+            "repeated_use": 9232929,
+            "parse_inclusive": 15704086
+          },
+          "maccs": {
+            "first_use": 156953376,
+            "repeated_use": 139369625,
+            "parse_inclusive": 160913515
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      }
+    },
+    {
+      "order": [
+        "rdkit",
+        "older",
+        "baseline",
+        "candidate"
+      ],
+      "load_average_start": [
+        1.11279296875,
+        0.412109375,
+        0.150390625
+      ],
+      "rdkit": {
+        "parse_ns": 117579270,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 5587447,
+            "repeated_use": 801817,
+            "parse_inclusive": 129397711
+          },
+          "labute_asa": {
+            "first_use": 3892260,
+            "repeated_use": 406474,
+            "parse_inclusive": 127213773
+          },
+          "qed": {
+            "first_use": 949589669,
+            "repeated_use": 926257725,
+            "parse_inclusive": 1091366085
+          },
+          "num_rings": {
+            "first_use": 457636,
+            "repeated_use": 137282,
+            "parse_inclusive": 124712900
+          },
+          "morgan2_2048": {
+            "first_use": 35046009,
+            "repeated_use": 35252268,
+            "parse_inclusive": 159587353
+          },
+          "morgan2_chiral": {
+            "first_use": 35495399,
+            "repeated_use": 35142135,
+            "parse_inclusive": 161043023
+          },
+          "morgan3_2048": {
+            "first_use": 44758532,
+            "repeated_use": 44680964,
+            "parse_inclusive": 171676285
+          },
+          "maccs": {
+            "first_use": 732300950,
+            "repeated_use": 730274695,
+            "parse_inclusive": 890432202
+          }
+        },
+        "peak_process_rss_bytes": 129859584,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "older": {
+        "parse_ns": 7313475,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2705582,
+            "repeated_use": 104020,
+            "parse_inclusive": 7504462
+          },
+          "labute_asa": {
+            "first_use": 2798577,
+            "repeated_use": 116852,
+            "parse_inclusive": 7715764
+          },
+          "qed": {
+            "first_use": 170503034,
+            "repeated_use": 190503,
+            "parse_inclusive": 178736384
+          },
+          "num_rings": {
+            "first_use": 3855203,
+            "repeated_use": 71258,
+            "parse_inclusive": 8418737
+          },
+          "morgan2_2048": {
+            "first_use": 9153381,
+            "repeated_use": 6572719,
+            "parse_inclusive": 14461664
+          },
+          "morgan2_chiral": {
+            "first_use": 28856714,
+            "repeated_use": 6996822,
+            "parse_inclusive": 34671842
+          },
+          "morgan3_2048": {
+            "first_use": 12470748,
+            "repeated_use": 9577078,
+            "parse_inclusive": 17758167
+          },
+          "maccs": {
+            "first_use": 161605684,
+            "repeated_use": 144872605,
+            "parse_inclusive": 167582829
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      },
+      "baseline": {
+        "parse_ns": 4623624,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2977195,
+            "repeated_use": 106935,
+            "parse_inclusive": 6042939
+          },
+          "labute_asa": {
+            "first_use": 2755873,
+            "repeated_use": 97732,
+            "parse_inclusive": 6189376
+          },
+          "qed": {
+            "first_use": 163583040,
+            "repeated_use": 207390,
+            "parse_inclusive": 168118112
+          },
+          "num_rings": {
+            "first_use": 3938799,
+            "repeated_use": 71196,
+            "parse_inclusive": 6932512
+          },
+          "morgan2_2048": {
+            "first_use": 8720500,
+            "repeated_use": 6125050,
+            "parse_inclusive": 12652056
+          },
+          "morgan2_chiral": {
+            "first_use": 27591565,
+            "repeated_use": 6544903,
+            "parse_inclusive": 31434647
+          },
+          "morgan3_2048": {
+            "first_use": 12034427,
+            "repeated_use": 9355989,
+            "parse_inclusive": 15857344
+          },
+          "maccs": {
+            "first_use": 157161115,
+            "repeated_use": 140112666,
+            "parse_inclusive": 160883730
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "candidate": {
+        "parse_ns": 4839708,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2944416,
+            "repeated_use": 103957,
+            "parse_inclusive": 6062099
+          },
+          "labute_asa": {
+            "first_use": 2737471,
+            "repeated_use": 85336,
+            "parse_inclusive": 6222191
+          },
+          "qed": {
+            "first_use": 167259636,
+            "repeated_use": 193671,
+            "parse_inclusive": 171856824
+          },
+          "num_rings": {
+            "first_use": 4117869,
+            "repeated_use": 75115,
+            "parse_inclusive": 6928014
+          },
+          "morgan2_2048": {
+            "first_use": 8686081,
+            "repeated_use": 6139108,
+            "parse_inclusive": 12551175
+          },
+          "morgan2_chiral": {
+            "first_use": 27661038,
+            "repeated_use": 6562498,
+            "parse_inclusive": 32145683
+          },
+          "morgan3_2048": {
+            "first_use": 11901488,
+            "repeated_use": 9081384,
+            "parse_inclusive": 15810909
+          },
+          "maccs": {
+            "first_use": 158896581,
+            "repeated_use": 141408814,
+            "parse_inclusive": 162584560
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      }
+    },
+    {
+      "order": [
+        "older",
+        "baseline",
+        "candidate",
+        "rdkit"
+      ],
+      "load_average_start": [
+        1.1552734375,
+        0.45751953125,
+        0.17041015625
+      ],
+      "older": {
+        "parse_ns": 7015997,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2767763,
+            "repeated_use": 93089,
+            "parse_inclusive": 7598220
+          },
+          "labute_asa": {
+            "first_use": 2815861,
+            "repeated_use": 100037,
+            "parse_inclusive": 7730954
+          },
+          "qed": {
+            "first_use": 170919555,
+            "repeated_use": 201197,
+            "parse_inclusive": 178093374
+          },
+          "num_rings": {
+            "first_use": 3852897,
+            "repeated_use": 70178,
+            "parse_inclusive": 8352575
+          },
+          "morgan2_2048": {
+            "first_use": 9233162,
+            "repeated_use": 6612852,
+            "parse_inclusive": 14533311
+          },
+          "morgan2_chiral": {
+            "first_use": 28624707,
+            "repeated_use": 7043242,
+            "parse_inclusive": 34949983
+          },
+          "morgan3_2048": {
+            "first_use": 12501481,
+            "repeated_use": 9841759,
+            "parse_inclusive": 17971678
+          },
+          "maccs": {
+            "first_use": 161445491,
+            "repeated_use": 144544050,
+            "parse_inclusive": 167533998
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      },
+      "baseline": {
+        "parse_ns": 4651429,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2812831,
+            "repeated_use": 108975,
+            "parse_inclusive": 6067610
+          },
+          "labute_asa": {
+            "first_use": 2816679,
+            "repeated_use": 139563,
+            "parse_inclusive": 6205288
+          },
+          "qed": {
+            "first_use": 162613840,
+            "repeated_use": 207181,
+            "parse_inclusive": 167805677
+          },
+          "num_rings": {
+            "first_use": 3824257,
+            "repeated_use": 80228,
+            "parse_inclusive": 6970889
+          },
+          "morgan2_2048": {
+            "first_use": 8736833,
+            "repeated_use": 6134071,
+            "parse_inclusive": 12556016
+          },
+          "morgan2_chiral": {
+            "first_use": 27584286,
+            "repeated_use": 6591509,
+            "parse_inclusive": 31614595
+          },
+          "morgan3_2048": {
+            "first_use": 11942435,
+            "repeated_use": 9260992,
+            "parse_inclusive": 15725764
+          },
+          "maccs": {
+            "first_use": 156780389,
+            "repeated_use": 140072573,
+            "parse_inclusive": 163135065
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "candidate": {
+        "parse_ns": 4705524,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2772020,
+            "repeated_use": 110268,
+            "parse_inclusive": 6086599
+          },
+          "labute_asa": {
+            "first_use": 2721721,
+            "repeated_use": 84896,
+            "parse_inclusive": 6202434
+          },
+          "qed": {
+            "first_use": 168406106,
+            "repeated_use": 207428,
+            "parse_inclusive": 172810619
+          },
+          "num_rings": {
+            "first_use": 3901019,
+            "repeated_use": 71850,
+            "parse_inclusive": 6977503
+          },
+          "morgan2_2048": {
+            "first_use": 8663428,
+            "repeated_use": 6128157,
+            "parse_inclusive": 12624524
+          },
+          "morgan2_chiral": {
+            "first_use": 27661200,
+            "repeated_use": 6567769,
+            "parse_inclusive": 31788738
+          },
+          "morgan3_2048": {
+            "first_use": 11923060,
+            "repeated_use": 9284262,
+            "parse_inclusive": 15904792
+          },
+          "maccs": {
+            "first_use": 159723232,
+            "repeated_use": 141982775,
+            "parse_inclusive": 163611643
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "rdkit": {
+        "parse_ns": 117266448,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 5513724,
+            "repeated_use": 814771,
+            "parse_inclusive": 129040687
+          },
+          "labute_asa": {
+            "first_use": 3809244,
+            "repeated_use": 416359,
+            "parse_inclusive": 127115682
+          },
+          "qed": {
+            "first_use": 927860894,
+            "repeated_use": 931020594,
+            "parse_inclusive": 1089942172
+          },
+          "num_rings": {
+            "first_use": 454096,
+            "repeated_use": 134072,
+            "parse_inclusive": 124864582
+          },
+          "morgan2_2048": {
+            "first_use": 35135992,
+            "repeated_use": 35045856,
+            "parse_inclusive": 160645507
+          },
+          "morgan2_chiral": {
+            "first_use": 35687081,
+            "repeated_use": 35513941,
+            "parse_inclusive": 161097765
+          },
+          "morgan3_2048": {
+            "first_use": 44438130,
+            "repeated_use": 44734879,
+            "parse_inclusive": 170851717
+          },
+          "maccs": {
+            "first_use": 731313573,
+            "repeated_use": 728918508,
+            "parse_inclusive": 891159422
+          }
+        },
+        "peak_process_rss_bytes": 129908736,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      }
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate",
+        "rdkit",
+        "older"
+      ],
+      "load_average_start": [
+        1.1787109375,
+        0.509765625,
+        0.1943359375
+      ],
+      "baseline": {
+        "parse_ns": 4790778,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2897807,
+            "repeated_use": 104796,
+            "parse_inclusive": 6300674
+          },
+          "labute_asa": {
+            "first_use": 2826671,
+            "repeated_use": 109128,
+            "parse_inclusive": 6433165
+          },
+          "qed": {
+            "first_use": 163216576,
+            "repeated_use": 206543,
+            "parse_inclusive": 167983656
+          },
+          "num_rings": {
+            "first_use": 3822327,
+            "repeated_use": 69418,
+            "parse_inclusive": 7048682
+          },
+          "morgan2_2048": {
+            "first_use": 8813049,
+            "repeated_use": 6256102,
+            "parse_inclusive": 12591432
+          },
+          "morgan2_chiral": {
+            "first_use": 27649662,
+            "repeated_use": 6680030,
+            "parse_inclusive": 31891160
+          },
+          "morgan3_2048": {
+            "first_use": 11956156,
+            "repeated_use": 9346951,
+            "parse_inclusive": 15718520
+          },
+          "maccs": {
+            "first_use": 157052752,
+            "repeated_use": 139983650,
+            "parse_inclusive": 161457973
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "candidate": {
+        "parse_ns": 4662351,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2744224,
+            "repeated_use": 105598,
+            "parse_inclusive": 6054891
+          },
+          "labute_asa": {
+            "first_use": 2779294,
+            "repeated_use": 92476,
+            "parse_inclusive": 6209912
+          },
+          "qed": {
+            "first_use": 167500352,
+            "repeated_use": 203690,
+            "parse_inclusive": 171283242
+          },
+          "num_rings": {
+            "first_use": 3816175,
+            "repeated_use": 72543,
+            "parse_inclusive": 6940883
+          },
+          "morgan2_2048": {
+            "first_use": 8616872,
+            "repeated_use": 6119549,
+            "parse_inclusive": 12652088
+          },
+          "morgan2_chiral": {
+            "first_use": 27705058,
+            "repeated_use": 6636631,
+            "parse_inclusive": 31949842
+          },
+          "morgan3_2048": {
+            "first_use": 11918167,
+            "repeated_use": 9320546,
+            "parse_inclusive": 15829267
+          },
+          "maccs": {
+            "first_use": 158176253,
+            "repeated_use": 141667941,
+            "parse_inclusive": 162788366
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "rdkit": {
+        "parse_ns": 117658706,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 5667443,
+            "repeated_use": 796534,
+            "parse_inclusive": 129270912
+          },
+          "labute_asa": {
+            "first_use": 3847270,
+            "repeated_use": 426618,
+            "parse_inclusive": 126636301
+          },
+          "qed": {
+            "first_use": 921657377,
+            "repeated_use": 921454811,
+            "parse_inclusive": 1090568614
+          },
+          "num_rings": {
+            "first_use": 430261,
+            "repeated_use": 134824,
+            "parse_inclusive": 125488921
+          },
+          "morgan2_2048": {
+            "first_use": 35088464,
+            "repeated_use": 34952587,
+            "parse_inclusive": 160048637
+          },
+          "morgan2_chiral": {
+            "first_use": 35496389,
+            "repeated_use": 35157047,
+            "parse_inclusive": 160960807
+          },
+          "morgan3_2048": {
+            "first_use": 44474730,
+            "repeated_use": 44442919,
+            "parse_inclusive": 171868022
+          },
+          "maccs": {
+            "first_use": 732304145,
+            "repeated_use": 724966769,
+            "parse_inclusive": 886123694
+          }
+        },
+        "peak_process_rss_bytes": 129331200,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "older": {
+        "parse_ns": 7217244,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2891725,
+            "repeated_use": 100482,
+            "parse_inclusive": 7576595
+          },
+          "labute_asa": {
+            "first_use": 3251699,
+            "repeated_use": 98697,
+            "parse_inclusive": 7679702
+          },
+          "qed": {
+            "first_use": 170550933,
+            "repeated_use": 186234,
+            "parse_inclusive": 177227469
+          },
+          "num_rings": {
+            "first_use": 3845623,
+            "repeated_use": 70360,
+            "parse_inclusive": 8417088
+          },
+          "morgan2_2048": {
+            "first_use": 9222494,
+            "repeated_use": 6717625,
+            "parse_inclusive": 14467971
+          },
+          "morgan2_chiral": {
+            "first_use": 28157510,
+            "repeated_use": 6932595,
+            "parse_inclusive": 33858417
+          },
+          "morgan3_2048": {
+            "first_use": 12358030,
+            "repeated_use": 9659151,
+            "parse_inclusive": 17759992
+          },
+          "maccs": {
+            "first_use": 161405290,
+            "repeated_use": 144498796,
+            "parse_inclusive": 167205330
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      }
+    },
+    {
+      "order": [
+        "candidate",
+        "rdkit",
+        "older",
+        "baseline"
+      ],
+      "load_average_start": [
+        1.29345703125,
+        0.5673828125,
+        0.21826171875
+      ],
+      "candidate": {
+        "parse_ns": 4703407,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2728348,
+            "repeated_use": 110062,
+            "parse_inclusive": 6044466
+          },
+          "labute_asa": {
+            "first_use": 2700859,
+            "repeated_use": 92602,
+            "parse_inclusive": 6193211
+          },
+          "qed": {
+            "first_use": 171833768,
+            "repeated_use": 188101,
+            "parse_inclusive": 171043677
+          },
+          "num_rings": {
+            "first_use": 3769152,
+            "repeated_use": 72836,
+            "parse_inclusive": 6953849
+          },
+          "morgan2_2048": {
+            "first_use": 8730633,
+            "repeated_use": 6059114,
+            "parse_inclusive": 12532294
+          },
+          "morgan2_chiral": {
+            "first_use": 27542286,
+            "repeated_use": 6442843,
+            "parse_inclusive": 31275489
+          },
+          "morgan3_2048": {
+            "first_use": 11809438,
+            "repeated_use": 9219305,
+            "parse_inclusive": 15827503
+          },
+          "maccs": {
+            "first_use": 157726625,
+            "repeated_use": 141715017,
+            "parse_inclusive": 162480226
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "rdkit": {
+        "parse_ns": 118202313,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 5493871,
+            "repeated_use": 777396,
+            "parse_inclusive": 129756460
+          },
+          "labute_asa": {
+            "first_use": 3785185,
+            "repeated_use": 400838,
+            "parse_inclusive": 127452589
+          },
+          "qed": {
+            "first_use": 923074506,
+            "repeated_use": 924086692,
+            "parse_inclusive": 1082809523
+          },
+          "num_rings": {
+            "first_use": 439101,
+            "repeated_use": 136168,
+            "parse_inclusive": 125810227
+          },
+          "morgan2_2048": {
+            "first_use": 35087307,
+            "repeated_use": 34767691,
+            "parse_inclusive": 161306732
+          },
+          "morgan2_chiral": {
+            "first_use": 35781542,
+            "repeated_use": 35806755,
+            "parse_inclusive": 161147568
+          },
+          "morgan3_2048": {
+            "first_use": 44541412,
+            "repeated_use": 44847098,
+            "parse_inclusive": 171133218
+          },
+          "maccs": {
+            "first_use": 728889665,
+            "repeated_use": 727490373,
+            "parse_inclusive": 885714107
+          }
+        },
+        "peak_process_rss_bytes": 130179072,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "older": {
+        "parse_ns": 7542557,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2943780,
+            "repeated_use": 93997,
+            "parse_inclusive": 8072770
+          },
+          "labute_asa": {
+            "first_use": 3039151,
+            "repeated_use": 109036,
+            "parse_inclusive": 8292690
+          },
+          "qed": {
+            "first_use": 182486090,
+            "repeated_use": 182865,
+            "parse_inclusive": 179330833
+          },
+          "num_rings": {
+            "first_use": 3884046,
+            "repeated_use": 69321,
+            "parse_inclusive": 8558320
+          },
+          "morgan2_2048": {
+            "first_use": 9065799,
+            "repeated_use": 6702622,
+            "parse_inclusive": 14584591
+          },
+          "morgan2_chiral": {
+            "first_use": 28430678,
+            "repeated_use": 7221046,
+            "parse_inclusive": 34427420
+          },
+          "morgan3_2048": {
+            "first_use": 12504278,
+            "repeated_use": 9797534,
+            "parse_inclusive": 17836061
+          },
+          "maccs": {
+            "first_use": 163379464,
+            "repeated_use": 144148413,
+            "parse_inclusive": 168434767
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      },
+      "baseline": {
+        "parse_ns": 4622596,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2771028,
+            "repeated_use": 101599,
+            "parse_inclusive": 6076629
+          },
+          "labute_asa": {
+            "first_use": 2741958,
+            "repeated_use": 93626,
+            "parse_inclusive": 6191946
+          },
+          "qed": {
+            "first_use": 162765533,
+            "repeated_use": 197943,
+            "parse_inclusive": 167186969
+          },
+          "num_rings": {
+            "first_use": 3804926,
+            "repeated_use": 70801,
+            "parse_inclusive": 6960400
+          },
+          "morgan2_2048": {
+            "first_use": 8616978,
+            "repeated_use": 6051488,
+            "parse_inclusive": 12485427
+          },
+          "morgan2_chiral": {
+            "first_use": 27497123,
+            "repeated_use": 6578687,
+            "parse_inclusive": 31672288
+          },
+          "morgan3_2048": {
+            "first_use": 12037114,
+            "repeated_use": 9355948,
+            "parse_inclusive": 15651029
+          },
+          "maccs": {
+            "first_use": 156407425,
+            "repeated_use": 140060867,
+            "parse_inclusive": 160873486
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      }
+    },
+    {
+      "order": [
+        "rdkit",
+        "older",
+        "baseline",
+        "candidate"
+      ],
+      "load_average_start": [
+        1.2275390625,
+        0.58935546875,
+        0.2314453125
+      ],
+      "rdkit": {
+        "parse_ns": 117695061,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 5511355,
+            "repeated_use": 820658,
+            "parse_inclusive": 129395692
+          },
+          "labute_asa": {
+            "first_use": 3743006,
+            "repeated_use": 385466,
+            "parse_inclusive": 127468441
+          },
+          "qed": {
+            "first_use": 917621869,
+            "repeated_use": 918267121,
+            "parse_inclusive": 1078244091
+          },
+          "num_rings": {
+            "first_use": 422867,
+            "repeated_use": 136366,
+            "parse_inclusive": 124874236
+          },
+          "morgan2_2048": {
+            "first_use": 35042853,
+            "repeated_use": 34983655,
+            "parse_inclusive": 160267924
+          },
+          "morgan2_chiral": {
+            "first_use": 35215178,
+            "repeated_use": 35350746,
+            "parse_inclusive": 161216632
+          },
+          "morgan3_2048": {
+            "first_use": 44245136,
+            "repeated_use": 44459988,
+            "parse_inclusive": 171760324
+          },
+          "maccs": {
+            "first_use": 729457343,
+            "repeated_use": 727807242,
+            "parse_inclusive": 887310346
+          }
+        },
+        "peak_process_rss_bytes": 130080768,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "older": {
+        "parse_ns": 7094044,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2833122,
+            "repeated_use": 85954,
+            "parse_inclusive": 7496659
+          },
+          "labute_asa": {
+            "first_use": 2722727,
+            "repeated_use": 147748,
+            "parse_inclusive": 7898736
+          },
+          "qed": {
+            "first_use": 170945711,
+            "repeated_use": 197786,
+            "parse_inclusive": 178195269
+          },
+          "num_rings": {
+            "first_use": 3862004,
+            "repeated_use": 73090,
+            "parse_inclusive": 8526793
+          },
+          "morgan2_2048": {
+            "first_use": 9149906,
+            "repeated_use": 6633360,
+            "parse_inclusive": 14577831
+          },
+          "morgan2_chiral": {
+            "first_use": 28302956,
+            "repeated_use": 6876437,
+            "parse_inclusive": 34684076
+          },
+          "morgan3_2048": {
+            "first_use": 12343381,
+            "repeated_use": 9862097,
+            "parse_inclusive": 17891188
+          },
+          "maccs": {
+            "first_use": 161771529,
+            "repeated_use": 144475102,
+            "parse_inclusive": 168195632
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      },
+      "baseline": {
+        "parse_ns": 4610559,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2812782,
+            "repeated_use": 99685,
+            "parse_inclusive": 6075155
+          },
+          "labute_asa": {
+            "first_use": 2753973,
+            "repeated_use": 101352,
+            "parse_inclusive": 6238152
+          },
+          "qed": {
+            "first_use": 163155188,
+            "repeated_use": 210344,
+            "parse_inclusive": 166982872
+          },
+          "num_rings": {
+            "first_use": 3770866,
+            "repeated_use": 67622,
+            "parse_inclusive": 6906687
+          },
+          "morgan2_2048": {
+            "first_use": 8658860,
+            "repeated_use": 6117632,
+            "parse_inclusive": 12490722
+          },
+          "morgan2_chiral": {
+            "first_use": 27462742,
+            "repeated_use": 6555923,
+            "parse_inclusive": 31698226
+          },
+          "morgan3_2048": {
+            "first_use": 11963096,
+            "repeated_use": 9204786,
+            "parse_inclusive": 15490231
+          },
+          "maccs": {
+            "first_use": 156619425,
+            "repeated_use": 139911412,
+            "parse_inclusive": 159994381
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "candidate": {
+        "parse_ns": 4701364,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2762034,
+            "repeated_use": 107243,
+            "parse_inclusive": 5985205
+          },
+          "labute_asa": {
+            "first_use": 2715847,
+            "repeated_use": 102562,
+            "parse_inclusive": 6220220
+          },
+          "qed": {
+            "first_use": 167525718,
+            "repeated_use": 210175,
+            "parse_inclusive": 171638946
+          },
+          "num_rings": {
+            "first_use": 3982255,
+            "repeated_use": 70857,
+            "parse_inclusive": 6923079
+          },
+          "morgan2_2048": {
+            "first_use": 8623803,
+            "repeated_use": 6080590,
+            "parse_inclusive": 12578143
+          },
+          "morgan2_chiral": {
+            "first_use": 27365478,
+            "repeated_use": 6299953,
+            "parse_inclusive": 31884119
+          },
+          "morgan3_2048": {
+            "first_use": 11954526,
+            "repeated_use": 9445715,
+            "parse_inclusive": 15752331
+          },
+          "maccs": {
+            "first_use": 158148594,
+            "repeated_use": 141707828,
+            "parse_inclusive": 162304539
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      }
+    },
+    {
+      "order": [
+        "older",
+        "baseline",
+        "candidate",
+        "rdkit"
+      ],
+      "load_average_start": [
+        1.17626953125,
+        0.60986328125,
+        0.24462890625
+      ],
+      "older": {
+        "parse_ns": 7139316,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2749330,
+            "repeated_use": 130382,
+            "parse_inclusive": 7489882
+          },
+          "labute_asa": {
+            "first_use": 2814961,
+            "repeated_use": 100965,
+            "parse_inclusive": 7719245
+          },
+          "qed": {
+            "first_use": 170436272,
+            "repeated_use": 205309,
+            "parse_inclusive": 178943322
+          },
+          "num_rings": {
+            "first_use": 3772826,
+            "repeated_use": 71096,
+            "parse_inclusive": 8431715
+          },
+          "morgan2_2048": {
+            "first_use": 8907315,
+            "repeated_use": 6645911,
+            "parse_inclusive": 14481999
+          },
+          "morgan2_chiral": {
+            "first_use": 28478384,
+            "repeated_use": 7000462,
+            "parse_inclusive": 34402687
+          },
+          "morgan3_2048": {
+            "first_use": 12332895,
+            "repeated_use": 9720377,
+            "parse_inclusive": 17848807
+          },
+          "maccs": {
+            "first_use": 161269867,
+            "repeated_use": 144711499,
+            "parse_inclusive": 167854656
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      },
+      "baseline": {
+        "parse_ns": 4663757,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2867881,
+            "repeated_use": 102227,
+            "parse_inclusive": 6097631
+          },
+          "labute_asa": {
+            "first_use": 2774404,
+            "repeated_use": 94664,
+            "parse_inclusive": 6223793
+          },
+          "qed": {
+            "first_use": 163133547,
+            "repeated_use": 203281,
+            "parse_inclusive": 166787951
+          },
+          "num_rings": {
+            "first_use": 3770764,
+            "repeated_use": 73556,
+            "parse_inclusive": 6927125
+          },
+          "morgan2_2048": {
+            "first_use": 8685353,
+            "repeated_use": 6229655,
+            "parse_inclusive": 12535958
+          },
+          "morgan2_chiral": {
+            "first_use": 27528364,
+            "repeated_use": 6463083,
+            "parse_inclusive": 31622501
+          },
+          "morgan3_2048": {
+            "first_use": 11860200,
+            "repeated_use": 9233178,
+            "parse_inclusive": 15628874
+          },
+          "maccs": {
+            "first_use": 156415739,
+            "repeated_use": 139798744,
+            "parse_inclusive": 161225276
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "candidate": {
+        "parse_ns": 4793214,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2767345,
+            "repeated_use": 93802,
+            "parse_inclusive": 6055250
+          },
+          "labute_asa": {
+            "first_use": 2820678,
+            "repeated_use": 84950,
+            "parse_inclusive": 6195248
+          },
+          "qed": {
+            "first_use": 167862864,
+            "repeated_use": 186704,
+            "parse_inclusive": 172007450
+          },
+          "num_rings": {
+            "first_use": 4054560,
+            "repeated_use": 73361,
+            "parse_inclusive": 6973289
+          },
+          "morgan2_2048": {
+            "first_use": 8702967,
+            "repeated_use": 6123855,
+            "parse_inclusive": 12645561
+          },
+          "morgan2_chiral": {
+            "first_use": 28548727,
+            "repeated_use": 6451025,
+            "parse_inclusive": 32181868
+          },
+          "morgan3_2048": {
+            "first_use": 11878041,
+            "repeated_use": 9193988,
+            "parse_inclusive": 15715028
+          },
+          "maccs": {
+            "first_use": 158500609,
+            "repeated_use": 141874229,
+            "parse_inclusive": 162913464
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "rdkit": {
+        "parse_ns": 117772430,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 5511910,
+            "repeated_use": 792175,
+            "parse_inclusive": 129670062
+          },
+          "labute_asa": {
+            "first_use": 3820554,
+            "repeated_use": 394676,
+            "parse_inclusive": 127273947
+          },
+          "qed": {
+            "first_use": 922575984,
+            "repeated_use": 923779281,
+            "parse_inclusive": 1085089002
+          },
+          "num_rings": {
+            "first_use": 422181,
+            "repeated_use": 135632,
+            "parse_inclusive": 124768481
+          },
+          "morgan2_2048": {
+            "first_use": 35238480,
+            "repeated_use": 34945793,
+            "parse_inclusive": 160136196
+          },
+          "morgan2_chiral": {
+            "first_use": 35547673,
+            "repeated_use": 35387631,
+            "parse_inclusive": 161451034
+          },
+          "morgan3_2048": {
+            "first_use": 44367766,
+            "repeated_use": 44632738,
+            "parse_inclusive": 171951124
+          },
+          "maccs": {
+            "first_use": 736035881,
+            "repeated_use": 731356115,
+            "parse_inclusive": 898484172
+          }
+        },
+        "peak_process_rss_bytes": 130007040,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      }
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate",
+        "rdkit",
+        "older"
+      ],
+      "load_average_start": [
+        1.12548828125,
+        0.63623046875,
+        0.26220703125
+      ],
+      "baseline": {
+        "parse_ns": 4682584,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2931565,
+            "repeated_use": 111942,
+            "parse_inclusive": 6028205
+          },
+          "labute_asa": {
+            "first_use": 2839488,
+            "repeated_use": 96707,
+            "parse_inclusive": 6256064
+          },
+          "qed": {
+            "first_use": 163858348,
+            "repeated_use": 205358,
+            "parse_inclusive": 167375285
+          },
+          "num_rings": {
+            "first_use": 3829071,
+            "repeated_use": 75290,
+            "parse_inclusive": 6870180
+          },
+          "morgan2_2048": {
+            "first_use": 8682215,
+            "repeated_use": 6149698,
+            "parse_inclusive": 12663768
+          },
+          "morgan2_chiral": {
+            "first_use": 27998972,
+            "repeated_use": 6519475,
+            "parse_inclusive": 32308438
+          },
+          "morgan3_2048": {
+            "first_use": 11986880,
+            "repeated_use": 9239605,
+            "parse_inclusive": 15715867
+          },
+          "maccs": {
+            "first_use": 156710136,
+            "repeated_use": 140116204,
+            "parse_inclusive": 161104409
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "candidate": {
+        "parse_ns": 4641277,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2738509,
+            "repeated_use": 100904,
+            "parse_inclusive": 6071538
+          },
+          "labute_asa": {
+            "first_use": 2766021,
+            "repeated_use": 105002,
+            "parse_inclusive": 6235657
+          },
+          "qed": {
+            "first_use": 166536199,
+            "repeated_use": 206676,
+            "parse_inclusive": 170912519
+          },
+          "num_rings": {
+            "first_use": 3831862,
+            "repeated_use": 70366,
+            "parse_inclusive": 6947950
+          },
+          "morgan2_2048": {
+            "first_use": 8645580,
+            "repeated_use": 6126431,
+            "parse_inclusive": 12653981
+          },
+          "morgan2_chiral": {
+            "first_use": 27612238,
+            "repeated_use": 6576244,
+            "parse_inclusive": 31647828
+          },
+          "morgan3_2048": {
+            "first_use": 12030928,
+            "repeated_use": 9198964,
+            "parse_inclusive": 15744459
+          },
+          "maccs": {
+            "first_use": 158240479,
+            "repeated_use": 141857573,
+            "parse_inclusive": 162411935
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "rdkit": {
+        "parse_ns": 118203134,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 5394974,
+            "repeated_use": 807740,
+            "parse_inclusive": 130290889
+          },
+          "labute_asa": {
+            "first_use": 3812163,
+            "repeated_use": 384261,
+            "parse_inclusive": 126719421
+          },
+          "qed": {
+            "first_use": 922662067,
+            "repeated_use": 924198498,
+            "parse_inclusive": 1083432449
+          },
+          "num_rings": {
+            "first_use": 423350,
+            "repeated_use": 133888,
+            "parse_inclusive": 124555169
+          },
+          "morgan2_2048": {
+            "first_use": 35332921,
+            "repeated_use": 34996370,
+            "parse_inclusive": 159090416
+          },
+          "morgan2_chiral": {
+            "first_use": 35661514,
+            "repeated_use": 35129789,
+            "parse_inclusive": 160886566
+          },
+          "morgan3_2048": {
+            "first_use": 44455457,
+            "repeated_use": 44632016,
+            "parse_inclusive": 170881594
+          },
+          "maccs": {
+            "first_use": 730272967,
+            "repeated_use": 731513593,
+            "parse_inclusive": 893175328
+          }
+        },
+        "peak_process_rss_bytes": 130220032,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "older": {
+        "parse_ns": 7138711,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2738547,
+            "repeated_use": 100546,
+            "parse_inclusive": 7561747
+          },
+          "labute_asa": {
+            "first_use": 2738008,
+            "repeated_use": 98514,
+            "parse_inclusive": 7732206
+          },
+          "qed": {
+            "first_use": 170615198,
+            "repeated_use": 196773,
+            "parse_inclusive": 178540687
+          },
+          "num_rings": {
+            "first_use": 3873129,
+            "repeated_use": 70675,
+            "parse_inclusive": 8563252
+          },
+          "morgan2_2048": {
+            "first_use": 9161962,
+            "repeated_use": 6536430,
+            "parse_inclusive": 14561927
+          },
+          "morgan2_chiral": {
+            "first_use": 28380556,
+            "repeated_use": 6957134,
+            "parse_inclusive": 34779767
+          },
+          "morgan3_2048": {
+            "first_use": 12410991,
+            "repeated_use": 9810931,
+            "parse_inclusive": 17880406
+          },
+          "maccs": {
+            "first_use": 161035757,
+            "repeated_use": 144658602,
+            "parse_inclusive": 168122084
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      }
+    },
+    {
+      "order": [
+        "candidate",
+        "rdkit",
+        "older",
+        "baseline"
+      ],
+      "load_average_start": [
+        1.09716796875,
+        0.65478515625,
+        0.275390625
+      ],
+      "candidate": {
+        "parse_ns": 4668019,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2784796,
+            "repeated_use": 96577,
+            "parse_inclusive": 6090526
+          },
+          "labute_asa": {
+            "first_use": 2690658,
+            "repeated_use": 90477,
+            "parse_inclusive": 6218962
+          },
+          "qed": {
+            "first_use": 166271463,
+            "repeated_use": 199337,
+            "parse_inclusive": 170932690
+          },
+          "num_rings": {
+            "first_use": 3758921,
+            "repeated_use": 71730,
+            "parse_inclusive": 7044966
+          },
+          "morgan2_2048": {
+            "first_use": 8570812,
+            "repeated_use": 6059170,
+            "parse_inclusive": 12505488
+          },
+          "morgan2_chiral": {
+            "first_use": 27541962,
+            "repeated_use": 6384767,
+            "parse_inclusive": 31638095
+          },
+          "morgan3_2048": {
+            "first_use": 11835888,
+            "repeated_use": 9186394,
+            "parse_inclusive": 15742020
+          },
+          "maccs": {
+            "first_use": 158426747,
+            "repeated_use": 141626300,
+            "parse_inclusive": 163032264
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "rdkit": {
+        "parse_ns": 118256769,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 5433062,
+            "repeated_use": 796094,
+            "parse_inclusive": 129579082
+          },
+          "labute_asa": {
+            "first_use": 3770593,
+            "repeated_use": 415223,
+            "parse_inclusive": 127243321
+          },
+          "qed": {
+            "first_use": 919710504,
+            "repeated_use": 923890802,
+            "parse_inclusive": 1082718380
+          },
+          "num_rings": {
+            "first_use": 440718,
+            "repeated_use": 152619,
+            "parse_inclusive": 131428458
+          },
+          "morgan2_2048": {
+            "first_use": 34996456,
+            "repeated_use": 34761408,
+            "parse_inclusive": 159848280
+          },
+          "morgan2_chiral": {
+            "first_use": 35388540,
+            "repeated_use": 35216364,
+            "parse_inclusive": 160829030
+          },
+          "morgan3_2048": {
+            "first_use": 44811337,
+            "repeated_use": 44737193,
+            "parse_inclusive": 171619338
+          },
+          "maccs": {
+            "first_use": 728621247,
+            "repeated_use": 726231837,
+            "parse_inclusive": 886724260
+          }
+        },
+        "peak_process_rss_bytes": 130134016,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "older": {
+        "parse_ns": 7235085,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2733528,
+            "repeated_use": 113849,
+            "parse_inclusive": 7495159
+          },
+          "labute_asa": {
+            "first_use": 2752514,
+            "repeated_use": 99346,
+            "parse_inclusive": 7761124
+          },
+          "qed": {
+            "first_use": 170708571,
+            "repeated_use": 208403,
+            "parse_inclusive": 177920815
+          },
+          "num_rings": {
+            "first_use": 3837818,
+            "repeated_use": 70942,
+            "parse_inclusive": 8523804
+          },
+          "morgan2_2048": {
+            "first_use": 9195427,
+            "repeated_use": 6461524,
+            "parse_inclusive": 14522426
+          },
+          "morgan2_chiral": {
+            "first_use": 28432630,
+            "repeated_use": 6854378,
+            "parse_inclusive": 34541784
+          },
+          "morgan3_2048": {
+            "first_use": 12370701,
+            "repeated_use": 9658177,
+            "parse_inclusive": 17845170
+          },
+          "maccs": {
+            "first_use": 161652105,
+            "repeated_use": 144530687,
+            "parse_inclusive": 168473666
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      },
+      "baseline": {
+        "parse_ns": 4643271,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2745455,
+            "repeated_use": 104363,
+            "parse_inclusive": 6062265
+          },
+          "labute_asa": {
+            "first_use": 2772499,
+            "repeated_use": 92976,
+            "parse_inclusive": 6197559
+          },
+          "qed": {
+            "first_use": 163216232,
+            "repeated_use": 204884,
+            "parse_inclusive": 167106884
+          },
+          "num_rings": {
+            "first_use": 3806343,
+            "repeated_use": 70815,
+            "parse_inclusive": 6919616
+          },
+          "morgan2_2048": {
+            "first_use": 8634338,
+            "repeated_use": 6043763,
+            "parse_inclusive": 12408330
+          },
+          "morgan2_chiral": {
+            "first_use": 27375770,
+            "repeated_use": 6425782,
+            "parse_inclusive": 31490660
+          },
+          "morgan3_2048": {
+            "first_use": 12065942,
+            "repeated_use": 9206674,
+            "parse_inclusive": 15726074
+          },
+          "maccs": {
+            "first_use": 156564585,
+            "repeated_use": 140532340,
+            "parse_inclusive": 161187310
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      }
+    },
+    {
+      "order": [
+        "rdkit",
+        "older",
+        "baseline",
+        "candidate"
+      ],
+      "load_average_start": [
+        1.0751953125,
+        0.67236328125,
+        0.287109375
+      ],
+      "rdkit": {
+        "parse_ns": 117924999,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 5498322,
+            "repeated_use": 801332,
+            "parse_inclusive": 129120086
+          },
+          "labute_asa": {
+            "first_use": 3834560,
+            "repeated_use": 409162,
+            "parse_inclusive": 126855402
+          },
+          "qed": {
+            "first_use": 923369119,
+            "repeated_use": 925144074,
+            "parse_inclusive": 1088140007
+          },
+          "num_rings": {
+            "first_use": 449805,
+            "repeated_use": 151890,
+            "parse_inclusive": 124482715
+          },
+          "morgan2_2048": {
+            "first_use": 35094171,
+            "repeated_use": 34761200,
+            "parse_inclusive": 159460117
+          },
+          "morgan2_chiral": {
+            "first_use": 35534041,
+            "repeated_use": 35245565,
+            "parse_inclusive": 160618272
+          },
+          "morgan3_2048": {
+            "first_use": 44731007,
+            "repeated_use": 44701808,
+            "parse_inclusive": 170797087
+          },
+          "maccs": {
+            "first_use": 733236816,
+            "repeated_use": 730635685,
+            "parse_inclusive": 892111083
+          }
+        },
+        "peak_process_rss_bytes": 130097152,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "older": {
+        "parse_ns": 7170946,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2841944,
+            "repeated_use": 87654,
+            "parse_inclusive": 7517285
+          },
+          "labute_asa": {
+            "first_use": 2727598,
+            "repeated_use": 99897,
+            "parse_inclusive": 7805822
+          },
+          "qed": {
+            "first_use": 170244596,
+            "repeated_use": 187341,
+            "parse_inclusive": 177934161
+          },
+          "num_rings": {
+            "first_use": 3839062,
+            "repeated_use": 72992,
+            "parse_inclusive": 8527191
+          },
+          "morgan2_2048": {
+            "first_use": 8977419,
+            "repeated_use": 6583482,
+            "parse_inclusive": 14577826
+          },
+          "morgan2_chiral": {
+            "first_use": 28405956,
+            "repeated_use": 6814241,
+            "parse_inclusive": 34536872
+          },
+          "morgan3_2048": {
+            "first_use": 12525898,
+            "repeated_use": 9786183,
+            "parse_inclusive": 17848152
+          },
+          "maccs": {
+            "first_use": 160698781,
+            "repeated_use": 144596305,
+            "parse_inclusive": 167658488
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      },
+      "baseline": {
+        "parse_ns": 4738078,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2810195,
+            "repeated_use": 107545,
+            "parse_inclusive": 6070548
+          },
+          "labute_asa": {
+            "first_use": 2765712,
+            "repeated_use": 94091,
+            "parse_inclusive": 6305429
+          },
+          "qed": {
+            "first_use": 162117503,
+            "repeated_use": 189879,
+            "parse_inclusive": 167293669
+          },
+          "num_rings": {
+            "first_use": 3777211,
+            "repeated_use": 72487,
+            "parse_inclusive": 6957107
+          },
+          "morgan2_2048": {
+            "first_use": 8644469,
+            "repeated_use": 6093093,
+            "parse_inclusive": 12568171
+          },
+          "morgan2_chiral": {
+            "first_use": 27233551,
+            "repeated_use": 6385208,
+            "parse_inclusive": 31309306
+          },
+          "morgan3_2048": {
+            "first_use": 11785833,
+            "repeated_use": 9074875,
+            "parse_inclusive": 15885266
+          },
+          "maccs": {
+            "first_use": 156754772,
+            "repeated_use": 139471976,
+            "parse_inclusive": 161105568
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "candidate": {
+        "parse_ns": 4772808,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2732861,
+            "repeated_use": 94042,
+            "parse_inclusive": 6028696
+          },
+          "labute_asa": {
+            "first_use": 2728166,
+            "repeated_use": 95360,
+            "parse_inclusive": 6686980
+          },
+          "qed": {
+            "first_use": 169366714,
+            "repeated_use": 196424,
+            "parse_inclusive": 171386802
+          },
+          "num_rings": {
+            "first_use": 3786512,
+            "repeated_use": 70758,
+            "parse_inclusive": 6977757
+          },
+          "morgan2_2048": {
+            "first_use": 8698515,
+            "repeated_use": 6102380,
+            "parse_inclusive": 12808430
+          },
+          "morgan2_chiral": {
+            "first_use": 27806652,
+            "repeated_use": 6625875,
+            "parse_inclusive": 32693240
+          },
+          "morgan3_2048": {
+            "first_use": 11978425,
+            "repeated_use": 9175194,
+            "parse_inclusive": 15891987
+          },
+          "maccs": {
+            "first_use": 158346695,
+            "repeated_use": 141506503,
+            "parse_inclusive": 162877837
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      }
+    },
+    {
+      "order": [
+        "older",
+        "baseline",
+        "candidate",
+        "rdkit"
+      ],
+      "load_average_start": [
+        1.052734375,
+        0.6943359375,
+        0.302734375
+      ],
+      "older": {
+        "parse_ns": 7041228,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2760555,
+            "repeated_use": 100048,
+            "parse_inclusive": 7581434
+          },
+          "labute_asa": {
+            "first_use": 2747729,
+            "repeated_use": 100038,
+            "parse_inclusive": 7742152
+          },
+          "qed": {
+            "first_use": 170654678,
+            "repeated_use": 193258,
+            "parse_inclusive": 178751429
+          },
+          "num_rings": {
+            "first_use": 3871423,
+            "repeated_use": 68627,
+            "parse_inclusive": 8424961
+          },
+          "morgan2_2048": {
+            "first_use": 9158764,
+            "repeated_use": 6535604,
+            "parse_inclusive": 14649641
+          },
+          "morgan2_chiral": {
+            "first_use": 28502063,
+            "repeated_use": 6956294,
+            "parse_inclusive": 34541784
+          },
+          "morgan3_2048": {
+            "first_use": 12443390,
+            "repeated_use": 9761082,
+            "parse_inclusive": 17868765
+          },
+          "maccs": {
+            "first_use": 161246987,
+            "repeated_use": 144267438,
+            "parse_inclusive": 167823778
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      },
+      "baseline": {
+        "parse_ns": 4746894,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2857439,
+            "repeated_use": 114499,
+            "parse_inclusive": 6069524
+          },
+          "labute_asa": {
+            "first_use": 2766560,
+            "repeated_use": 94601,
+            "parse_inclusive": 6252911
+          },
+          "qed": {
+            "first_use": 162961817,
+            "repeated_use": 192229,
+            "parse_inclusive": 166693707
+          },
+          "num_rings": {
+            "first_use": 3813480,
+            "repeated_use": 69282,
+            "parse_inclusive": 6934521
+          },
+          "morgan2_2048": {
+            "first_use": 8714414,
+            "repeated_use": 6149206,
+            "parse_inclusive": 12609489
+          },
+          "morgan2_chiral": {
+            "first_use": 27584108,
+            "repeated_use": 6509050,
+            "parse_inclusive": 31640396
+          },
+          "morgan3_2048": {
+            "first_use": 11956993,
+            "repeated_use": 9225023,
+            "parse_inclusive": 15743141
+          },
+          "maccs": {
+            "first_use": 157048552,
+            "repeated_use": 140236075,
+            "parse_inclusive": 161207805
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "candidate": {
+        "parse_ns": 4855851,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2813645,
+            "repeated_use": 103900,
+            "parse_inclusive": 6137860
+          },
+          "labute_asa": {
+            "first_use": 2792631,
+            "repeated_use": 96326,
+            "parse_inclusive": 6227494
+          },
+          "qed": {
+            "first_use": 167377856,
+            "repeated_use": 210671,
+            "parse_inclusive": 171285588
+          },
+          "num_rings": {
+            "first_use": 3775345,
+            "repeated_use": 72095,
+            "parse_inclusive": 6952424
+          },
+          "morgan2_2048": {
+            "first_use": 8666723,
+            "repeated_use": 6110636,
+            "parse_inclusive": 12629383
+          },
+          "morgan2_chiral": {
+            "first_use": 27523702,
+            "repeated_use": 6679986,
+            "parse_inclusive": 32041119
+          },
+          "morgan3_2048": {
+            "first_use": 11948411,
+            "repeated_use": 9299484,
+            "parse_inclusive": 15845317
+          },
+          "maccs": {
+            "first_use": 158126923,
+            "repeated_use": 142031579,
+            "parse_inclusive": 162746036
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "rdkit": {
+        "parse_ns": 117409680,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 6133157,
+            "repeated_use": 810033,
+            "parse_inclusive": 130024959
+          },
+          "labute_asa": {
+            "first_use": 3860384,
+            "repeated_use": 396098,
+            "parse_inclusive": 127062520
+          },
+          "qed": {
+            "first_use": 943010653,
+            "repeated_use": 929104067,
+            "parse_inclusive": 1090976703
+          },
+          "num_rings": {
+            "first_use": 450188,
+            "repeated_use": 136008,
+            "parse_inclusive": 125051903
+          },
+          "morgan2_2048": {
+            "first_use": 35305840,
+            "repeated_use": 35129666,
+            "parse_inclusive": 159276017
+          },
+          "morgan2_chiral": {
+            "first_use": 35706620,
+            "repeated_use": 35302924,
+            "parse_inclusive": 161003045
+          },
+          "morgan3_2048": {
+            "first_use": 44708042,
+            "repeated_use": 44598592,
+            "parse_inclusive": 171207356
+          },
+          "maccs": {
+            "first_use": 730651352,
+            "repeated_use": 729603519,
+            "parse_inclusive": 887890695
+          }
+        },
+        "peak_process_rss_bytes": 129929216,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      }
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate",
+        "rdkit",
+        "older"
+      ],
+      "load_average_start": [
+        1.1953125,
+        0.7431640625,
+        0.3251953125
+      ],
+      "baseline": {
+        "parse_ns": 4766618,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2804026,
+            "repeated_use": 104797,
+            "parse_inclusive": 6018222
+          },
+          "labute_asa": {
+            "first_use": 2757280,
+            "repeated_use": 96283,
+            "parse_inclusive": 6167591
+          },
+          "qed": {
+            "first_use": 162620642,
+            "repeated_use": 199873,
+            "parse_inclusive": 166623381
+          },
+          "num_rings": {
+            "first_use": 3816455,
+            "repeated_use": 81106,
+            "parse_inclusive": 6983744
+          },
+          "morgan2_2048": {
+            "first_use": 8629656,
+            "repeated_use": 6280272,
+            "parse_inclusive": 12758071
+          },
+          "morgan2_chiral": {
+            "first_use": 27416799,
+            "repeated_use": 6448405,
+            "parse_inclusive": 31401862
+          },
+          "morgan3_2048": {
+            "first_use": 11841453,
+            "repeated_use": 9269654,
+            "parse_inclusive": 15598067
+          },
+          "maccs": {
+            "first_use": 156597212,
+            "repeated_use": 139919875,
+            "parse_inclusive": 162313350
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "candidate": {
+        "parse_ns": 4764456,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2763197,
+            "repeated_use": 102559,
+            "parse_inclusive": 6070411
+          },
+          "labute_asa": {
+            "first_use": 2717680,
+            "repeated_use": 83490,
+            "parse_inclusive": 6161026
+          },
+          "qed": {
+            "first_use": 166847676,
+            "repeated_use": 223511,
+            "parse_inclusive": 171061042
+          },
+          "num_rings": {
+            "first_use": 3889270,
+            "repeated_use": 69603,
+            "parse_inclusive": 6935041
+          },
+          "morgan2_2048": {
+            "first_use": 8607107,
+            "repeated_use": 6065292,
+            "parse_inclusive": 12513063
+          },
+          "morgan2_chiral": {
+            "first_use": 27344188,
+            "repeated_use": 6373947,
+            "parse_inclusive": 31738665
+          },
+          "morgan3_2048": {
+            "first_use": 11912416,
+            "repeated_use": 9291142,
+            "parse_inclusive": 15763549
+          },
+          "maccs": {
+            "first_use": 158068752,
+            "repeated_use": 141316046,
+            "parse_inclusive": 162244382
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "rdkit": {
+        "parse_ns": 117852053,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 5608118,
+            "repeated_use": 817692,
+            "parse_inclusive": 129181998
+          },
+          "labute_asa": {
+            "first_use": 3899992,
+            "repeated_use": 384278,
+            "parse_inclusive": 126836374
+          },
+          "qed": {
+            "first_use": 922358539,
+            "repeated_use": 924472678,
+            "parse_inclusive": 1085303626
+          },
+          "num_rings": {
+            "first_use": 426239,
+            "repeated_use": 137617,
+            "parse_inclusive": 124621627
+          },
+          "morgan2_2048": {
+            "first_use": 35095064,
+            "repeated_use": 34831172,
+            "parse_inclusive": 159740741
+          },
+          "morgan2_chiral": {
+            "first_use": 35502515,
+            "repeated_use": 35349468,
+            "parse_inclusive": 160517806
+          },
+          "morgan3_2048": {
+            "first_use": 44506286,
+            "repeated_use": 44625835,
+            "parse_inclusive": 171215967
+          },
+          "maccs": {
+            "first_use": 728554255,
+            "repeated_use": 727095236,
+            "parse_inclusive": 886925643
+          }
+        },
+        "peak_process_rss_bytes": 130113536,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "older": {
+        "parse_ns": 7241232,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2745024,
+            "repeated_use": 100162,
+            "parse_inclusive": 7541917
+          },
+          "labute_asa": {
+            "first_use": 2745714,
+            "repeated_use": 100067,
+            "parse_inclusive": 7701433
+          },
+          "qed": {
+            "first_use": 170755058,
+            "repeated_use": 190082,
+            "parse_inclusive": 178440750
+          },
+          "num_rings": {
+            "first_use": 3850747,
+            "repeated_use": 80479,
+            "parse_inclusive": 8450552
+          },
+          "morgan2_2048": {
+            "first_use": 9087442,
+            "repeated_use": 6562727,
+            "parse_inclusive": 14558645
+          },
+          "morgan2_chiral": {
+            "first_use": 28550117,
+            "repeated_use": 6857459,
+            "parse_inclusive": 34506716
+          },
+          "morgan3_2048": {
+            "first_use": 12425176,
+            "repeated_use": 9755072,
+            "parse_inclusive": 17791190
+          },
+          "maccs": {
+            "first_use": 161371032,
+            "repeated_use": 143992932,
+            "parse_inclusive": 167709891
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      }
+    },
+    {
+      "order": [
+        "candidate",
+        "rdkit",
+        "older",
+        "baseline"
+      ],
+      "load_average_start": [
+        1.29345703125,
+        0.7890625,
+        0.34765625
+      ],
+      "candidate": {
+        "parse_ns": 4724214,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2761393,
+            "repeated_use": 104228,
+            "parse_inclusive": 5945510
+          },
+          "labute_asa": {
+            "first_use": 2717767,
+            "repeated_use": 83705,
+            "parse_inclusive": 6246071
+          },
+          "qed": {
+            "first_use": 166336138,
+            "repeated_use": 180932,
+            "parse_inclusive": 171175545
+          },
+          "num_rings": {
+            "first_use": 3788028,
+            "repeated_use": 70739,
+            "parse_inclusive": 6924327
+          },
+          "morgan2_2048": {
+            "first_use": 8549159,
+            "repeated_use": 6031200,
+            "parse_inclusive": 12541743
+          },
+          "morgan2_chiral": {
+            "first_use": 27385619,
+            "repeated_use": 6388925,
+            "parse_inclusive": 31672691
+          },
+          "morgan3_2048": {
+            "first_use": 11769060,
+            "repeated_use": 9202463,
+            "parse_inclusive": 15733710
+          },
+          "maccs": {
+            "first_use": 157397323,
+            "repeated_use": 141463262,
+            "parse_inclusive": 162560034
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "rdkit": {
+        "parse_ns": 143197200,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 5497604,
+            "repeated_use": 780272,
+            "parse_inclusive": 128700980
+          },
+          "labute_asa": {
+            "first_use": 3764791,
+            "repeated_use": 397529,
+            "parse_inclusive": 126711830
+          },
+          "qed": {
+            "first_use": 929277278,
+            "repeated_use": 933367532,
+            "parse_inclusive": 1088710841
+          },
+          "num_rings": {
+            "first_use": 432094,
+            "repeated_use": 136607,
+            "parse_inclusive": 125762531
+          },
+          "morgan2_2048": {
+            "first_use": 34934565,
+            "repeated_use": 34760664,
+            "parse_inclusive": 160058478
+          },
+          "morgan2_chiral": {
+            "first_use": 35410183,
+            "repeated_use": 36456183,
+            "parse_inclusive": 161344527
+          },
+          "morgan3_2048": {
+            "first_use": 44420686,
+            "repeated_use": 44657516,
+            "parse_inclusive": 170843826
+          },
+          "maccs": {
+            "first_use": 734111937,
+            "repeated_use": 728348456,
+            "parse_inclusive": 891253818
+          }
+        },
+        "peak_process_rss_bytes": 129957888,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "older": {
+        "parse_ns": 7126641,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2736322,
+            "repeated_use": 97184,
+            "parse_inclusive": 7463039
+          },
+          "labute_asa": {
+            "first_use": 2723582,
+            "repeated_use": 106892,
+            "parse_inclusive": 7680786
+          },
+          "qed": {
+            "first_use": 170758475,
+            "repeated_use": 186196,
+            "parse_inclusive": 178512276
+          },
+          "num_rings": {
+            "first_use": 3819864,
+            "repeated_use": 71311,
+            "parse_inclusive": 8468990
+          },
+          "morgan2_2048": {
+            "first_use": 9201600,
+            "repeated_use": 6641320,
+            "parse_inclusive": 14827206
+          },
+          "morgan2_chiral": {
+            "first_use": 28416618,
+            "repeated_use": 6933515,
+            "parse_inclusive": 34735101
+          },
+          "morgan3_2048": {
+            "first_use": 12449576,
+            "repeated_use": 9733158,
+            "parse_inclusive": 17739681
+          },
+          "maccs": {
+            "first_use": 161128245,
+            "repeated_use": 144297570,
+            "parse_inclusive": 167812205
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      },
+      "baseline": {
+        "parse_ns": 4682485,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2846419,
+            "repeated_use": 113724,
+            "parse_inclusive": 5993244
+          },
+          "labute_asa": {
+            "first_use": 2721311,
+            "repeated_use": 93056,
+            "parse_inclusive": 6179245
+          },
+          "qed": {
+            "first_use": 162561072,
+            "repeated_use": 199442,
+            "parse_inclusive": 166610738
+          },
+          "num_rings": {
+            "first_use": 3772071,
+            "repeated_use": 73089,
+            "parse_inclusive": 6938989
+          },
+          "morgan2_2048": {
+            "first_use": 8681190,
+            "repeated_use": 6104901,
+            "parse_inclusive": 12753862
+          },
+          "morgan2_chiral": {
+            "first_use": 27592509,
+            "repeated_use": 6410075,
+            "parse_inclusive": 31488489
+          },
+          "morgan3_2048": {
+            "first_use": 11812141,
+            "repeated_use": 9208984,
+            "parse_inclusive": 15638276
+          },
+          "maccs": {
+            "first_use": 157104295,
+            "repeated_use": 140084837,
+            "parse_inclusive": 160591421
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      }
+    },
+    {
+      "order": [
+        "rdkit",
+        "older",
+        "baseline",
+        "candidate"
+      ],
+      "load_average_start": [
+        1.2275390625,
+        0.80029296875,
+        0.359375
+      ],
+      "rdkit": {
+        "parse_ns": 118660357,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 5467555,
+            "repeated_use": 798189,
+            "parse_inclusive": 128756921
+          },
+          "labute_asa": {
+            "first_use": 3789309,
+            "repeated_use": 360812,
+            "parse_inclusive": 126832952
+          },
+          "qed": {
+            "first_use": 922894537,
+            "repeated_use": 931416563,
+            "parse_inclusive": 1102220508
+          },
+          "num_rings": {
+            "first_use": 428548,
+            "repeated_use": 137084,
+            "parse_inclusive": 124564838
+          },
+          "morgan2_2048": {
+            "first_use": 35107505,
+            "repeated_use": 34661005,
+            "parse_inclusive": 159294754
+          },
+          "morgan2_chiral": {
+            "first_use": 35503545,
+            "repeated_use": 36376544,
+            "parse_inclusive": 169266056
+          },
+          "morgan3_2048": {
+            "first_use": 44731941,
+            "repeated_use": 44529321,
+            "parse_inclusive": 171551471
+          },
+          "maccs": {
+            "first_use": 728052995,
+            "repeated_use": 730156919,
+            "parse_inclusive": 895531769
+          }
+        },
+        "peak_process_rss_bytes": 129548288,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "older": {
+        "parse_ns": 7269304,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2766007,
+            "repeated_use": 107397,
+            "parse_inclusive": 7514525
+          },
+          "labute_asa": {
+            "first_use": 2793061,
+            "repeated_use": 114611,
+            "parse_inclusive": 7687211
+          },
+          "qed": {
+            "first_use": 171710330,
+            "repeated_use": 194428,
+            "parse_inclusive": 178184836
+          },
+          "num_rings": {
+            "first_use": 3870844,
+            "repeated_use": 71902,
+            "parse_inclusive": 8419259
+          },
+          "morgan2_2048": {
+            "first_use": 9155971,
+            "repeated_use": 6670396,
+            "parse_inclusive": 14785774
+          },
+          "morgan2_chiral": {
+            "first_use": 28387926,
+            "repeated_use": 7050979,
+            "parse_inclusive": 34222521
+          },
+          "morgan3_2048": {
+            "first_use": 12408088,
+            "repeated_use": 9786980,
+            "parse_inclusive": 17910227
+          },
+          "maccs": {
+            "first_use": 161699835,
+            "repeated_use": 144651613,
+            "parse_inclusive": 168428515
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      },
+      "baseline": {
+        "parse_ns": 5155821,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2767688,
+            "repeated_use": 105951,
+            "parse_inclusive": 5945848
+          },
+          "labute_asa": {
+            "first_use": 2773618,
+            "repeated_use": 92464,
+            "parse_inclusive": 6137248
+          },
+          "qed": {
+            "first_use": 163784985,
+            "repeated_use": 183642,
+            "parse_inclusive": 167823470
+          },
+          "num_rings": {
+            "first_use": 3793657,
+            "repeated_use": 69968,
+            "parse_inclusive": 7043644
+          },
+          "morgan2_2048": {
+            "first_use": 8723118,
+            "repeated_use": 6257107,
+            "parse_inclusive": 12629942
+          },
+          "morgan2_chiral": {
+            "first_use": 27848665,
+            "repeated_use": 6577097,
+            "parse_inclusive": 32052475
+          },
+          "morgan3_2048": {
+            "first_use": 12041969,
+            "repeated_use": 9408559,
+            "parse_inclusive": 15919461
+          },
+          "maccs": {
+            "first_use": 156901235,
+            "repeated_use": 140264333,
+            "parse_inclusive": 161642244
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "candidate": {
+        "parse_ns": 4714382,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2771333,
+            "repeated_use": 107010,
+            "parse_inclusive": 5998425
+          },
+          "labute_asa": {
+            "first_use": 2748862,
+            "repeated_use": 83442,
+            "parse_inclusive": 6162342
+          },
+          "qed": {
+            "first_use": 167109736,
+            "repeated_use": 217410,
+            "parse_inclusive": 171578159
+          },
+          "num_rings": {
+            "first_use": 4489402,
+            "repeated_use": 69830,
+            "parse_inclusive": 6995258
+          },
+          "morgan2_2048": {
+            "first_use": 8589270,
+            "repeated_use": 6232837,
+            "parse_inclusive": 12730186
+          },
+          "morgan2_chiral": {
+            "first_use": 27494634,
+            "repeated_use": 6523412,
+            "parse_inclusive": 31988955
+          },
+          "morgan3_2048": {
+            "first_use": 11950292,
+            "repeated_use": 9289205,
+            "parse_inclusive": 15792253
+          },
+          "maccs": {
+            "first_use": 158544009,
+            "repeated_use": 141854862,
+            "parse_inclusive": 162665708
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      }
+    },
+    {
+      "order": [
+        "older",
+        "baseline",
+        "candidate",
+        "rdkit"
+      ],
+      "load_average_start": [
+        1.23583984375,
+        0.830078125,
+        0.37939453125
+      ],
+      "older": {
+        "parse_ns": 7156538,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2775664,
+            "repeated_use": 88024,
+            "parse_inclusive": 7520043
+          },
+          "labute_asa": {
+            "first_use": 2839403,
+            "repeated_use": 102112,
+            "parse_inclusive": 7653163
+          },
+          "qed": {
+            "first_use": 170845432,
+            "repeated_use": 207462,
+            "parse_inclusive": 179252588
+          },
+          "num_rings": {
+            "first_use": 3957233,
+            "repeated_use": 73982,
+            "parse_inclusive": 8469680
+          },
+          "morgan2_2048": {
+            "first_use": 9139426,
+            "repeated_use": 6614072,
+            "parse_inclusive": 14517369
+          },
+          "morgan2_chiral": {
+            "first_use": 29053825,
+            "repeated_use": 7049231,
+            "parse_inclusive": 34523522
+          },
+          "morgan3_2048": {
+            "first_use": 12557283,
+            "repeated_use": 9790131,
+            "parse_inclusive": 17883120
+          },
+          "maccs": {
+            "first_use": 161484352,
+            "repeated_use": 144461201,
+            "parse_inclusive": 168568058
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      },
+      "baseline": {
+        "parse_ns": 4671711,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2945853,
+            "repeated_use": 107366,
+            "parse_inclusive": 6075784
+          },
+          "labute_asa": {
+            "first_use": 2828481,
+            "repeated_use": 99659,
+            "parse_inclusive": 6525275
+          },
+          "qed": {
+            "first_use": 163220040,
+            "repeated_use": 216101,
+            "parse_inclusive": 167470843
+          },
+          "num_rings": {
+            "first_use": 3839677,
+            "repeated_use": 71237,
+            "parse_inclusive": 6853788
+          },
+          "morgan2_2048": {
+            "first_use": 8666129,
+            "repeated_use": 6167707,
+            "parse_inclusive": 12502397
+          },
+          "morgan2_chiral": {
+            "first_use": 27383430,
+            "repeated_use": 6482182,
+            "parse_inclusive": 31727955
+          },
+          "morgan3_2048": {
+            "first_use": 12029610,
+            "repeated_use": 9269139,
+            "parse_inclusive": 15827698
+          },
+          "maccs": {
+            "first_use": 156678693,
+            "repeated_use": 139692729,
+            "parse_inclusive": 161399502
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "candidate": {
+        "parse_ns": 4767343,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2859204,
+            "repeated_use": 105749,
+            "parse_inclusive": 6039471
+          },
+          "labute_asa": {
+            "first_use": 2731065,
+            "repeated_use": 93658,
+            "parse_inclusive": 6224038
+          },
+          "qed": {
+            "first_use": 167304883,
+            "repeated_use": 196756,
+            "parse_inclusive": 171622846
+          },
+          "num_rings": {
+            "first_use": 3836873,
+            "repeated_use": 71956,
+            "parse_inclusive": 6933829
+          },
+          "morgan2_2048": {
+            "first_use": 8734085,
+            "repeated_use": 6084137,
+            "parse_inclusive": 12672390
+          },
+          "morgan2_chiral": {
+            "first_use": 27682692,
+            "repeated_use": 6526265,
+            "parse_inclusive": 31796274
+          },
+          "morgan3_2048": {
+            "first_use": 11895929,
+            "repeated_use": 9207192,
+            "parse_inclusive": 15766191
+          },
+          "maccs": {
+            "first_use": 158773399,
+            "repeated_use": 141812415,
+            "parse_inclusive": 162364079
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "rdkit": {
+        "parse_ns": 118590821,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 5503899,
+            "repeated_use": 785152,
+            "parse_inclusive": 129254436
+          },
+          "labute_asa": {
+            "first_use": 3842540,
+            "repeated_use": 399591,
+            "parse_inclusive": 127402713
+          },
+          "qed": {
+            "first_use": 928152650,
+            "repeated_use": 929667410,
+            "parse_inclusive": 1088630508
+          },
+          "num_rings": {
+            "first_use": 437743,
+            "repeated_use": 136966,
+            "parse_inclusive": 124654737
+          },
+          "morgan2_2048": {
+            "first_use": 35205018,
+            "repeated_use": 34771493,
+            "parse_inclusive": 159323672
+          },
+          "morgan2_chiral": {
+            "first_use": 35628509,
+            "repeated_use": 35181294,
+            "parse_inclusive": 160383112
+          },
+          "morgan3_2048": {
+            "first_use": 44268978,
+            "repeated_use": 44501460,
+            "parse_inclusive": 171555376
+          },
+          "maccs": {
+            "first_use": 730472980,
+            "repeated_use": 730266216,
+            "parse_inclusive": 890301679
+          }
+        },
+        "peak_process_rss_bytes": 130125824,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      }
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate",
+        "rdkit",
+        "older"
+      ],
+      "load_average_start": [
+        1.18310546875,
+        0.8388671875,
+        0.3896484375
+      ],
+      "baseline": {
+        "parse_ns": 4708983,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2741030,
+            "repeated_use": 99553,
+            "parse_inclusive": 6010120
+          },
+          "labute_asa": {
+            "first_use": 2694865,
+            "repeated_use": 91417,
+            "parse_inclusive": 6156441
+          },
+          "qed": {
+            "first_use": 163672558,
+            "repeated_use": 198476,
+            "parse_inclusive": 166709987
+          },
+          "num_rings": {
+            "first_use": 3771689,
+            "repeated_use": 70472,
+            "parse_inclusive": 7023189
+          },
+          "morgan2_2048": {
+            "first_use": 8633770,
+            "repeated_use": 6073107,
+            "parse_inclusive": 12456268
+          },
+          "morgan2_chiral": {
+            "first_use": 27257040,
+            "repeated_use": 6481848,
+            "parse_inclusive": 31478569
+          },
+          "morgan3_2048": {
+            "first_use": 11795405,
+            "repeated_use": 9159296,
+            "parse_inclusive": 15648053
+          },
+          "maccs": {
+            "first_use": 156343099,
+            "repeated_use": 139731573,
+            "parse_inclusive": 160596452
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "candidate": {
+        "parse_ns": 4755427,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2770702,
+            "repeated_use": 101325,
+            "parse_inclusive": 6025637
+          },
+          "labute_asa": {
+            "first_use": 2735547,
+            "repeated_use": 83918,
+            "parse_inclusive": 6215483
+          },
+          "qed": {
+            "first_use": 166272349,
+            "repeated_use": 204321,
+            "parse_inclusive": 171809961
+          },
+          "num_rings": {
+            "first_use": 3784157,
+            "repeated_use": 70778,
+            "parse_inclusive": 6917749
+          },
+          "morgan2_2048": {
+            "first_use": 8564556,
+            "repeated_use": 6085083,
+            "parse_inclusive": 12497773
+          },
+          "morgan2_chiral": {
+            "first_use": 27186343,
+            "repeated_use": 6387483,
+            "parse_inclusive": 31470800
+          },
+          "morgan3_2048": {
+            "first_use": 11806352,
+            "repeated_use": 9166168,
+            "parse_inclusive": 15624455
+          },
+          "maccs": {
+            "first_use": 158086295,
+            "repeated_use": 141589503,
+            "parse_inclusive": 162438991
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "rdkit": {
+        "parse_ns": 118141742,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 5523700,
+            "repeated_use": 798104,
+            "parse_inclusive": 129856536
+          },
+          "labute_asa": {
+            "first_use": 3845497,
+            "repeated_use": 384199,
+            "parse_inclusive": 126654624
+          },
+          "qed": {
+            "first_use": 935277240,
+            "repeated_use": 941393946,
+            "parse_inclusive": 1095031666
+          },
+          "num_rings": {
+            "first_use": 427090,
+            "repeated_use": 141771,
+            "parse_inclusive": 125407560
+          },
+          "morgan2_2048": {
+            "first_use": 34866065,
+            "repeated_use": 34750955,
+            "parse_inclusive": 159756970
+          },
+          "morgan2_chiral": {
+            "first_use": 35524709,
+            "repeated_use": 35206608,
+            "parse_inclusive": 161301943
+          },
+          "morgan3_2048": {
+            "first_use": 45118186,
+            "repeated_use": 44754830,
+            "parse_inclusive": 171741864
+          },
+          "maccs": {
+            "first_use": 745458388,
+            "repeated_use": 734940734,
+            "parse_inclusive": 885242233
+          }
+        },
+        "peak_process_rss_bytes": 129912832,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "older": {
+        "parse_ns": 7162224,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2878211,
+            "repeated_use": 99821,
+            "parse_inclusive": 7586384
+          },
+          "labute_asa": {
+            "first_use": 2748655,
+            "repeated_use": 106771,
+            "parse_inclusive": 7691756
+          },
+          "qed": {
+            "first_use": 170751980,
+            "repeated_use": 195779,
+            "parse_inclusive": 179194904
+          },
+          "num_rings": {
+            "first_use": 3832977,
+            "repeated_use": 69160,
+            "parse_inclusive": 8702080
+          },
+          "morgan2_2048": {
+            "first_use": 9091508,
+            "repeated_use": 6506665,
+            "parse_inclusive": 14570814
+          },
+          "morgan2_chiral": {
+            "first_use": 30469838,
+            "repeated_use": 6876637,
+            "parse_inclusive": 34016338
+          },
+          "morgan3_2048": {
+            "first_use": 12408804,
+            "repeated_use": 9652730,
+            "parse_inclusive": 17934694
+          },
+          "maccs": {
+            "first_use": 160799754,
+            "repeated_use": 151503022,
+            "parse_inclusive": 167733199
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      }
+    },
+    {
+      "order": [
+        "candidate",
+        "rdkit",
+        "older",
+        "baseline"
+      ],
+      "load_average_start": [
+        1.1416015625,
+        0.84765625,
+        0.39990234375
+      ],
+      "candidate": {
+        "parse_ns": 4661867,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2674990,
+            "repeated_use": 94897,
+            "parse_inclusive": 6079007
+          },
+          "labute_asa": {
+            "first_use": 2715290,
+            "repeated_use": 91125,
+            "parse_inclusive": 6271371
+          },
+          "qed": {
+            "first_use": 167304561,
+            "repeated_use": 198299,
+            "parse_inclusive": 171921479
+          },
+          "num_rings": {
+            "first_use": 3828225,
+            "repeated_use": 69849,
+            "parse_inclusive": 7008461
+          },
+          "morgan2_2048": {
+            "first_use": 8588092,
+            "repeated_use": 6056968,
+            "parse_inclusive": 12785168
+          },
+          "morgan2_chiral": {
+            "first_use": 28487554,
+            "repeated_use": 6419356,
+            "parse_inclusive": 31951431
+          },
+          "morgan3_2048": {
+            "first_use": 11879081,
+            "repeated_use": 9166733,
+            "parse_inclusive": 15841381
+          },
+          "maccs": {
+            "first_use": 158602218,
+            "repeated_use": 142224436,
+            "parse_inclusive": 162332460
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "rdkit": {
+        "parse_ns": 118770139,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 5447441,
+            "repeated_use": 785650,
+            "parse_inclusive": 129567101
+          },
+          "labute_asa": {
+            "first_use": 3748225,
+            "repeated_use": 377729,
+            "parse_inclusive": 127461023
+          },
+          "qed": {
+            "first_use": 927405237,
+            "repeated_use": 922685866,
+            "parse_inclusive": 1082150547
+          },
+          "num_rings": {
+            "first_use": 422796,
+            "repeated_use": 135946,
+            "parse_inclusive": 124423483
+          },
+          "morgan2_2048": {
+            "first_use": 34910068,
+            "repeated_use": 34785121,
+            "parse_inclusive": 159015729
+          },
+          "morgan2_chiral": {
+            "first_use": 35547340,
+            "repeated_use": 35070664,
+            "parse_inclusive": 160803915
+          },
+          "morgan3_2048": {
+            "first_use": 44383449,
+            "repeated_use": 44668258,
+            "parse_inclusive": 171016654
+          },
+          "maccs": {
+            "first_use": 728909900,
+            "repeated_use": 726007055,
+            "parse_inclusive": 887543177
+          }
+        },
+        "peak_process_rss_bytes": 129916928,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "older": {
+        "parse_ns": 7366515,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2762211,
+            "repeated_use": 106084,
+            "parse_inclusive": 7590235
+          },
+          "labute_asa": {
+            "first_use": 2682446,
+            "repeated_use": 100974,
+            "parse_inclusive": 7779623
+          },
+          "qed": {
+            "first_use": 170624580,
+            "repeated_use": 190034,
+            "parse_inclusive": 177880001
+          },
+          "num_rings": {
+            "first_use": 3838779,
+            "repeated_use": 74111,
+            "parse_inclusive": 8451511
+          },
+          "morgan2_2048": {
+            "first_use": 9115455,
+            "repeated_use": 6670833,
+            "parse_inclusive": 14593534
+          },
+          "morgan2_chiral": {
+            "first_use": 28554362,
+            "repeated_use": 6858983,
+            "parse_inclusive": 34399134
+          },
+          "morgan3_2048": {
+            "first_use": 12307139,
+            "repeated_use": 9677930,
+            "parse_inclusive": 17509900
+          },
+          "maccs": {
+            "first_use": 161062425,
+            "repeated_use": 144302861,
+            "parse_inclusive": 167398714
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      },
+      "baseline": {
+        "parse_ns": 4703457,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2744926,
+            "repeated_use": 113743,
+            "parse_inclusive": 5961272
+          },
+          "labute_asa": {
+            "first_use": 2646547,
+            "repeated_use": 93333,
+            "parse_inclusive": 6125769
+          },
+          "qed": {
+            "first_use": 163137052,
+            "repeated_use": 214051,
+            "parse_inclusive": 166707002
+          },
+          "num_rings": {
+            "first_use": 3795715,
+            "repeated_use": 71476,
+            "parse_inclusive": 6905663
+          },
+          "morgan2_2048": {
+            "first_use": 8727910,
+            "repeated_use": 6032320,
+            "parse_inclusive": 12403020
+          },
+          "morgan2_chiral": {
+            "first_use": 27373889,
+            "repeated_use": 6478775,
+            "parse_inclusive": 31550678
+          },
+          "morgan3_2048": {
+            "first_use": 11921055,
+            "repeated_use": 9209041,
+            "parse_inclusive": 15628327
+          },
+          "maccs": {
+            "first_use": 156633446,
+            "repeated_use": 139731468,
+            "parse_inclusive": 161521770
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      }
+    },
+    {
+      "order": [
+        "rdkit",
+        "older",
+        "baseline",
+        "candidate"
+      ],
+      "load_average_start": [
+        1.109375,
+        0.85595703125,
+        0.41015625
+      ],
+      "rdkit": {
+        "parse_ns": 118989996,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 5437659,
+            "repeated_use": 784373,
+            "parse_inclusive": 129331127
+          },
+          "labute_asa": {
+            "first_use": 3787688,
+            "repeated_use": 388455,
+            "parse_inclusive": 126366390
+          },
+          "qed": {
+            "first_use": 924691904,
+            "repeated_use": 929776503,
+            "parse_inclusive": 1095571834
+          },
+          "num_rings": {
+            "first_use": 440423,
+            "repeated_use": 137081,
+            "parse_inclusive": 124651858
+          },
+          "morgan2_2048": {
+            "first_use": 35148505,
+            "repeated_use": 34875016,
+            "parse_inclusive": 159485943
+          },
+          "morgan2_chiral": {
+            "first_use": 35464236,
+            "repeated_use": 35287520,
+            "parse_inclusive": 160945815
+          },
+          "morgan3_2048": {
+            "first_use": 44786452,
+            "repeated_use": 44649264,
+            "parse_inclusive": 171266653
+          },
+          "maccs": {
+            "first_use": 733132616,
+            "repeated_use": 732014558,
+            "parse_inclusive": 891582322
+          }
+        },
+        "peak_process_rss_bytes": 130052096,
+        "version": "2026.09.3",
+        "module_path": "/home/runner/work/_temp/work/envs/rdkit-2026.9.3/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "ea9ebcc2bc7a873e825c9108c02702f402aeba6ceb3d2a7af485645b68102189"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "older": {
+        "parse_ns": 7158252,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2915103,
+            "repeated_use": 117579,
+            "parse_inclusive": 7575932
+          },
+          "labute_asa": {
+            "first_use": 2777850,
+            "repeated_use": 120616,
+            "parse_inclusive": 7670272
+          },
+          "qed": {
+            "first_use": 171080264,
+            "repeated_use": 226706,
+            "parse_inclusive": 178809969
+          },
+          "num_rings": {
+            "first_use": 3941822,
+            "repeated_use": 74796,
+            "parse_inclusive": 8495798
+          },
+          "morgan2_2048": {
+            "first_use": 9125554,
+            "repeated_use": 6754620,
+            "parse_inclusive": 14689238
+          },
+          "morgan2_chiral": {
+            "first_use": 28596249,
+            "repeated_use": 7050960,
+            "parse_inclusive": 34521845
+          },
+          "morgan3_2048": {
+            "first_use": 12589672,
+            "repeated_use": 9835486,
+            "parse_inclusive": 17854956
+          },
+          "maccs": {
+            "first_use": 161930542,
+            "repeated_use": 144783163,
+            "parse_inclusive": 168794705
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.2.13",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.2.13/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "ca9b4096204df8b2790e904f35110443935a91a8d0084d8898a481641b2349b0"
+        },
+        "output_sha256": "8e8cc509b172054b82e24cd00231166bd18cce6fee97abc15b29e9d9bfe97cbf"
+      },
+      "baseline": {
+        "parse_ns": 4711043,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2811911,
+            "repeated_use": 98064,
+            "parse_inclusive": 6073964
+          },
+          "labute_asa": {
+            "first_use": 2749515,
+            "repeated_use": 92875,
+            "parse_inclusive": 6196630
+          },
+          "qed": {
+            "first_use": 163118951,
+            "repeated_use": 200919,
+            "parse_inclusive": 168180191
+          },
+          "num_rings": {
+            "first_use": 3846400,
+            "repeated_use": 69702,
+            "parse_inclusive": 7070474
+          },
+          "morgan2_2048": {
+            "first_use": 8679272,
+            "repeated_use": 6102867,
+            "parse_inclusive": 12791150
+          },
+          "morgan2_chiral": {
+            "first_use": 27606027,
+            "repeated_use": 7148909,
+            "parse_inclusive": 31786948
+          },
+          "morgan3_2048": {
+            "first_use": 12047039,
+            "repeated_use": 9265747,
+            "parse_inclusive": 15874485
+          },
+          "maccs": {
+            "first_use": 157052121,
+            "repeated_use": 140225934,
+            "parse_inclusive": 160960542
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.12",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.12/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "239dec0900c882c6069c68bcfa6c5525b3302be947323b625e9a7253cb4ff2a9"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      },
+      "candidate": {
+        "parse_ns": 4763417,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "tpsa": {
+            "first_use": 2769550,
+            "repeated_use": 115203,
+            "parse_inclusive": 6090418
+          },
+          "labute_asa": {
+            "first_use": 2739384,
+            "repeated_use": 84310,
+            "parse_inclusive": 6271816
+          },
+          "qed": {
+            "first_use": 167323352,
+            "repeated_use": 214072,
+            "parse_inclusive": 171448838
+          },
+          "num_rings": {
+            "first_use": 3818336,
+            "repeated_use": 70329,
+            "parse_inclusive": 7031662
+          },
+          "morgan2_2048": {
+            "first_use": 9388245,
+            "repeated_use": 6334714,
+            "parse_inclusive": 12795766
+          },
+          "morgan2_chiral": {
+            "first_use": 31761351,
+            "repeated_use": 6716702,
+            "parse_inclusive": 31874108
+          },
+          "morgan3_2048": {
+            "first_use": 12062987,
+            "repeated_use": 9267471,
+            "parse_inclusive": 16010884
+          },
+          "maccs": {
+            "first_use": 158649556,
+            "repeated_use": 141547178,
+            "parse_inclusive": 162829914
+          }
+        },
+        "peak_process_rss_bytes": 112975872,
+        "version": "1.3.14",
+        "module_path": "/home/runner/work/_temp/work/envs/chematic-1.3.14/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-x86_64-linux-gnu.so": "aaf7c103f48565829ca5f0de707356afcb9c5fc4a7d863464c8e39f981c6f3c8"
+        },
+        "output_sha256": "5adb848e60f567c90202dcccde267d03ebb8a300d42bfff284c4d15d093d5977"
+      }
+    }
+  ],
+  "agreement": {
+    "tpsa": {
+      "candidate_vs_baseline": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "candidate_vs_older": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "older_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "baseline_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "candidate_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      }
+    },
+    "labute_asa": {
+      "candidate_vs_baseline": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "candidate_vs_older": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "older_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "baseline_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "candidate_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      }
+    },
+    "qed": {
+      "candidate_vs_baseline": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "candidate_vs_older": {
+        "passed": false,
+        "rows": 1000,
+        "mismatches": 165
+      },
+      "older_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "baseline_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "candidate_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      }
+    },
+    "num_rings": {
+      "candidate_vs_baseline": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "candidate_vs_older": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "older_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "baseline_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "candidate_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      }
+    },
+    "morgan2_2048": {
+      "candidate_vs_baseline": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "candidate_vs_older": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "older_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "baseline_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "candidate_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      }
+    },
+    "morgan2_chiral": {
+      "candidate_vs_baseline": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "candidate_vs_older": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "older_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "baseline_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "candidate_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      }
+    },
+    "morgan3_2048": {
+      "candidate_vs_baseline": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "candidate_vs_older": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "older_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "baseline_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "candidate_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      }
+    },
+    "maccs": {
+      "candidate_vs_baseline": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "candidate_vs_older": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "older_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "baseline_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "candidate_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      }
+    }
+  },
+  "summary": {
+    "tpsa/first_use": {
+      "older": {
+        "speedup": {
+          "median": 1.006,
+          "ci95": [
+            0.993,
+            1.036
+          ],
+          "winning_blocks": 11,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "baseline": {
+        "speedup": {
+          "median": 1.016,
+          "ci95": [
+            1.013,
+            1.029
+          ],
+          "winning_blocks": 17,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 1.995,
+          "ci95": [
+            1.981,
+            2.013
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "tpsa/repeated_use": {
+      "older": {
+        "speedup": {
+          "median": 0.987,
+          "ci95": [
+            0.942,
+            1.005
+          ],
+          "winning_blocks": 8,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "baseline": {
+        "speedup": {
+          "median": 1.01,
+          "ci95": [
+            0.988,
+            1.085
+          ],
+          "winning_blocks": 11,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 7.746,
+          "ci95": [
+            7.507,
+            7.925
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "tpsa/parse_inclusive": {
+      "older": {
+        "speedup": {
+          "median": 1.248,
+          "ci95": [
+            1.243,
+            1.252
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      },
+      "baseline": {
+        "speedup": {
+          "median": 0.997,
+          "ci95": [
+            0.994,
+            1.006
+          ],
+          "winning_blocks": 9,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 21.408,
+          "ci95": [
+            21.33,
+            21.466
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "labute_asa/first_use": {
+      "older": {
+        "speedup": {
+          "median": 1.015,
+          "ci95": [
+            1.002,
+            1.029
+          ],
+          "winning_blocks": 15,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "baseline": {
+        "speedup": {
+          "median": 1.014,
+          "ci95": [
+            1.003,
+            1.016
+          ],
+          "winning_blocks": 15,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 1.391,
+          "ci95": [
+            1.381,
+            1.404
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "labute_asa/repeated_use": {
+      "older": {
+        "speedup": {
+          "median": 1.178,
+          "ci95": [
+            1.089,
+            1.264
+          ],
+          "winning_blocks": 19,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "baseline": {
+        "speedup": {
+          "median": 1.077,
+          "ci95": [
+            1.018,
+            1.113
+          ],
+          "winning_blocks": 15,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 4.468,
+          "ci95": [
+            4.279,
+            4.61
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "labute_asa/parse_inclusive": {
+      "older": {
+        "speedup": {
+          "median": 1.245,
+          "ci95": [
+            1.239,
+            1.249
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      },
+      "baseline": {
+        "speedup": {
+          "median": 1.0,
+          "ci95": [
+            0.994,
+            1.004
+          ],
+          "winning_blocks": 10,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 20.465,
+          "ci95": [
+            20.385,
+            20.519
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "qed/first_use": {
+      "older": {
+        "speedup": null,
+        "demonstrated_win": false
+      },
+      "baseline": {
+        "speedup": {
+          "median": 0.975,
+          "ci95": [
+            0.974,
+            0.978
+          ],
+          "winning_blocks": 0,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 5.527,
+          "ci95": [
+            5.508,
+            5.545
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "qed/repeated_use": {
+      "older": {
+        "speedup": null,
+        "demonstrated_win": false
+      },
+      "baseline": {
+        "speedup": {
+          "median": 1.0,
+          "ci95": [
+            0.969,
+            1.062
+          ],
+          "winning_blocks": 10,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 4570.711,
+          "ci95": [
+            4440.97,
+            4717.455
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "qed/parse_inclusive": {
+      "older": {
+        "speedup": null,
+        "demonstrated_win": false
+      },
+      "baseline": {
+        "speedup": {
+          "median": 0.976,
+          "ci95": [
+            0.973,
+            0.978
+          ],
+          "winning_blocks": 0,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 6.347,
+          "ci95": [
+            6.332,
+            6.368
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "num_rings/first_use": {
+      "older": {
+        "speedup": {
+          "median": 1.008,
+          "ci95": [
+            0.993,
+            1.017
+          ],
+          "winning_blocks": 13,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "baseline": {
+        "speedup": {
+          "median": 0.996,
+          "ci95": [
+            0.983,
+            1.001
+          ],
+          "winning_blocks": 7,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 0.113,
+          "ci95": [
+            0.111,
+            0.116
+          ],
+          "winning_blocks": 0,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      }
+    },
+    "num_rings/repeated_use": {
+      "older": {
+        "speedup": {
+          "median": 1.006,
+          "ci95": [
+            0.973,
+            1.029
+          ],
+          "winning_blocks": 11,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "baseline": {
+        "speedup": {
+          "median": 0.993,
+          "ci95": [
+            0.974,
+            1.024
+          ],
+          "winning_blocks": 9,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 1.911,
+          "ci95": [
+            1.877,
+            1.948
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "num_rings/parse_inclusive": {
+      "older": {
+        "speedup": {
+          "median": 1.216,
+          "ci95": [
+            1.21,
+            1.223
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      },
+      "baseline": {
+        "speedup": {
+          "median": 0.998,
+          "ci95": [
+            0.992,
+            1.002
+          ],
+          "winning_blocks": 8,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 17.982,
+          "ci95": [
+            17.894,
+            18.085
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "morgan2_2048/first_use": {
+      "older": {
+        "speedup": {
+          "median": 1.058,
+          "ci95": [
+            1.051,
+            1.064
+          ],
+          "winning_blocks": 19,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "baseline": {
+        "speedup": {
+          "median": 1.005,
+          "ci95": [
+            1.0,
+            1.008
+          ],
+          "winning_blocks": 14,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 4.068,
+          "ci95": [
+            4.044,
+            4.076
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "morgan2_2048/repeated_use": {
+      "older": {
+        "speedup": {
+          "median": 1.081,
+          "ci95": [
+            1.07,
+            1.092
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      },
+      "baseline": {
+        "speedup": {
+          "median": 1.003,
+          "ci95": [
+            0.999,
+            1.006
+          ],
+          "winning_blocks": 12,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 5.727,
+          "ci95": [
+            5.711,
+            5.742
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "morgan2_2048/parse_inclusive": {
+      "older": {
+        "speedup": {
+          "median": 1.159,
+          "ci95": [
+            1.149,
+            1.162
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      },
+      "baseline": {
+        "speedup": {
+          "median": 0.996,
+          "ci95": [
+            0.993,
+            1.001
+          ],
+          "winning_blocks": 7,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 12.689,
+          "ci95": [
+            12.592,
+            12.764
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "morgan2_chiral/first_use": {
+      "older": {
+        "speedup": {
+          "median": 1.032,
+          "ci95": [
+            1.025,
+            1.037
+          ],
+          "winning_blocks": 18,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "baseline": {
+        "speedup": {
+          "median": 0.997,
+          "ci95": [
+            0.99,
+            1.002
+          ],
+          "winning_blocks": 7,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 1.287,
+          "ci95": [
+            1.28,
+            1.292
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "morgan2_chiral/repeated_use": {
+      "older": {
+        "speedup": {
+          "median": 1.075,
+          "ci95": [
+            1.065,
+            1.083
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      },
+      "baseline": {
+        "speedup": {
+          "median": 1.003,
+          "ci95": [
+            0.994,
+            1.009
+          ],
+          "winning_blocks": 12,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 5.435,
+          "ci95": [
+            5.362,
+            5.514
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "morgan2_chiral/parse_inclusive": {
+      "older": {
+        "speedup": {
+          "median": 1.084,
+          "ci95": [
+            1.077,
+            1.094
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      },
+      "baseline": {
+        "speedup": {
+          "median": 0.995,
+          "ci95": [
+            0.988,
+            0.998
+          ],
+          "winning_blocks": 4,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 5.057,
+          "ci95": [
+            5.035,
+            5.089
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "morgan3_2048/first_use": {
+      "older": {
+        "speedup": {
+          "median": 1.044,
+          "ci95": [
+            1.038,
+            1.05
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      },
+      "baseline": {
+        "speedup": {
+          "median": 1.001,
+          "ci95": [
+            0.999,
+            1.004
+          ],
+          "winning_blocks": 12,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 3.736,
+          "ci95": [
+            3.729,
+            3.754
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "morgan3_2048/repeated_use": {
+      "older": {
+        "speedup": {
+          "median": 1.055,
+          "ci95": [
+            1.051,
+            1.059
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      },
+      "baseline": {
+        "speedup": {
+          "median": 1.0,
+          "ci95": [
+            0.997,
+            1.004
+          ],
+          "winning_blocks": 10,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 4.834,
+          "ci95": [
+            4.799,
+            4.86
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "morgan3_2048/parse_inclusive": {
+      "older": {
+        "speedup": {
+          "median": 1.132,
+          "ci95": [
+            1.127,
+            1.135
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      },
+      "baseline": {
+        "speedup": {
+          "median": 0.994,
+          "ci95": [
+            0.992,
+            0.999
+          ],
+          "winning_blocks": 4,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 10.86,
+          "ci95": [
+            10.833,
+            10.892
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "maccs/first_use": {
+      "older": {
+        "speedup": {
+          "median": 1.02,
+          "ci95": [
+            1.017,
+            1.021
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      },
+      "baseline": {
+        "speedup": {
+          "median": 0.99,
+          "ci95": [
+            0.989,
+            0.991
+          ],
+          "winning_blocks": 0,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 4.614,
+          "ci95": [
+            4.604,
+            4.623
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "maccs/repeated_use": {
+      "older": {
+        "speedup": {
+          "median": 1.02,
+          "ci95": [
+            1.019,
+            1.021
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      },
+      "baseline": {
+        "speedup": {
+          "median": 0.988,
+          "ci95": [
+            0.987,
+            0.99
+          ],
+          "winning_blocks": 0,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 5.148,
+          "ci95": [
+            5.136,
+            5.159
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "maccs/parse_inclusive": {
+      "older": {
+        "speedup": {
+          "median": 1.033,
+          "ci95": [
+            1.031,
+            1.035
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      },
+      "baseline": {
+        "speedup": {
+          "median": 0.99,
+          "ci95": [
+            0.989,
+            0.992
+          ],
+          "winning_blocks": 1,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 5.467,
+          "ci95": [
+            5.451,
+            5.48
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    }
+  },
+  "complete": true,
+  "source_manifest": null,
+  "load_average_end": [
+    1.29345703125,
+    0.91748046875,
+    0.443359375
+  ]
+}

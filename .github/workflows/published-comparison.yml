@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CHEMATIC_VERSION: 1.3.12
+  CHEMATIC_VERSION: 1.3.14
 
 jobs:
   lanes:
