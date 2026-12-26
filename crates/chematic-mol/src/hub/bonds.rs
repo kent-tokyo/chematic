@@ -1123,4 +1123,53 @@ mod tests {
         let mate = max_matching(&adj, vec![NONE; adj.len()]);
         assert!(mate.iter().all(|&m| m != NONE));
     }
+
+    #[test]
+    fn geometry_capacity_of_ring_bonds_and_crowded_atoms() {
+        // A flat five-membered carbon ring with an NH2 (5) and an unknown
+        // atom (6) outside it.
+        let mut positions: Vec<[f64; 3]> = (0..5)
+            .map(|i| {
+                let angle = f64::from(i) * std::f64::consts::TAU / 5.0;
+                [1.2 * angle.cos(), 1.2 * angle.sin(), 0.0]
+            })
+            .collect();
+        positions.push([2.6, 0.0, 0.0]);
+        positions.push([0.8, 2.5, 0.0]);
+        let mut elements = vec![Some(Element::C); 5];
+        elements.extend([Some(Element::N), None]);
+        let edges = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 0), (0, 5), (1, 6)];
+        let mut neighbors = vec![Vec::new(); 7];
+        for &(a, b) in &edges {
+            neighbors[a].push(b);
+            neighbors[b].push(a);
+        }
+        let ratio = [0.90, 0.95, 0.99, 0.95, 0.95, 0.90, 0.95];
+        let capacity = geometry::capacity(&elements, &positions, &neighbors, &edges, &ratio);
+        // In the flat ring: capped, and a bond too long to be multiple.
+        assert_eq!(capacity.ratio[..3], [0.90, 0.92, f64::INFINITY]);
+        // The NH2 donates into the ring, so its bond comes last.
+        assert_eq!(capacity.ratio[5], 0.99);
+        assert_eq!(capacity.ratio[6], f64::INFINITY);
+        // An atom without an element has no bond length to judge.
+        assert_eq!(capacity.extra[6], 0);
+
+        // Four neighbours: only elements with a higher valence take more.
+        let positions = [
+            [0.0; 3],
+            [1.0, 1.0, 1.0],
+            [-1.0, -1.0, 1.0],
+            [-1.0, 1.0, -1.0],
+            [1.0, -1.0, -1.0],
+        ];
+        let edges = [(0, 1), (0, 2), (0, 3), (0, 4)];
+        let neighbors = [vec![1, 2, 3, 4], vec![0], vec![0], vec![0], vec![0]];
+        for (centre, extra) in [(Element::S, 2), (Element::C, 0)] {
+            let mut elements = [Some(Element::C); 5];
+            elements[0] = Some(centre);
+            let capacity =
+                geometry::capacity(&elements, &positions, &neighbors, &edges, &[0.98; 4]);
+            assert_eq!(capacity.extra[0], extra);
+        }
+    }
 }

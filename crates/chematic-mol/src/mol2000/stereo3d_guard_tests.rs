@@ -247,3 +247,39 @@ fn candidate_boundaries_lone_pairs_rings_and_existing_stereo_are_preserved() {
         &Coords3D { points: Vec::new() },
     );
 }
+
+#[test]
+fn second_pass_takes_only_ring_ch_between_two_assigned_centres() {
+    let mol = chematic_smiles::parse("C1CC(C)CC1O").unwrap();
+    let ring_bonds = chematic_perception::ring_bond_flags(&mol);
+    let eligible = |assigned: &[u32]| {
+        let assigned = assigned.iter().copied().map(AtomIdx).collect();
+        atoms_eligible_for_3d_tag(&mol, Some(&ring_bonds), &assigned)
+    };
+    assert_eq!(eligible(&[1, 4]), [AtomIdx(2)]);
+    // One assigned ring neighbour, or one outside the ring, is not enough.
+    assert!(eligible(&[1]).is_empty());
+    assert!(eligible(&[1, 3]).is_empty());
+    // The first pass has no ring bonds and takes every untagged centre.
+    let first = atoms_eligible_for_3d_tag(&mol, None, &Default::default());
+    assert_eq!(first, [AtomIdx(2), AtomIdx(5)]);
+}
+
+#[test]
+fn sulfur_lone_pair_centres_need_an_exocyclic_double_bond() {
+    let candidate = |smiles: &str| {
+        let mol = chematic_smiles::parse(smiles).unwrap();
+        let (idx, _) = mol
+            .atoms()
+            .find(|(_, atom)| atom.element == Element::S)
+            .unwrap();
+        let neighbors: Vec<_> = mol.neighbors(idx).map(|(n, _)| n).collect();
+        sulfur_lone_pair_3d_candidate(&mol, idx, &neighbors)
+    };
+    for smiles in ["CS(=O)CC", "CS(=NC)CC", "CS(=CC)CC", "C[S+](CC)CCC"] {
+        assert!(candidate(smiles), "{smiles}");
+    }
+    for smiles in ["CS1=CC=CC=C1", "CS1=NCCC1", "CS(=O)C", "CS(=S)CC", "CSCC"] {
+        assert!(!candidate(smiles), "{smiles}");
+    }
+}
