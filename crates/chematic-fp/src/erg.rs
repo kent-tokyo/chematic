@@ -358,6 +358,8 @@ fn shortest_path_linker(
         queue.push_back(i);
     }
 
+    // 0-1 breadth-first search: atoms of other groups cost nothing, so they go
+    // to the front of the queue and atoms leave it in order of distance.
     while let Some(cur) = queue.pop_front() {
         for (nb, _) in mol.neighbors(AtomIdx(cur as u32)) {
             let nbi = nb.0 as usize;
@@ -368,11 +370,16 @@ fn shortest_path_linker(
                 return dist[cur] + 1;
             }
 
-            if dist[nbi] == u32::MAX {
-                // Only count non-fg atoms as linker
-                let new_dist = dist[cur] + if fg_set.contains(&nbi) { 0 } else { 1 };
+            // Only count non-fg atoms as linker
+            let free = fg_set.contains(&nbi);
+            let new_dist = dist[cur] + u32::from(!free);
+            if new_dist < dist[nbi] {
                 dist[nbi] = new_dist;
-                queue.push_back(nbi);
+                if free {
+                    queue.push_front(nbi);
+                } else {
+                    queue.push_back(nbi);
+                }
             }
         }
     }

@@ -24,7 +24,8 @@ use chematic_perception::find_sssr;
 use rustc_hash::FxHashSet;
 
 use crate::ecfp::{
-    EcfpConfig, EcfpInvariantMode, MAX_ECFP_RADIUS, expand_atom_id, initial_atom_id,
+    EcfpConfig, EcfpInvariantMode, MAX_ECFP_RADIUS, chirality_bytes, expand_atom_id,
+    initial_atom_id,
 };
 
 /// One `(atom, radius)` environment as chematic's real production code
@@ -68,12 +69,15 @@ pub fn morgan_trace(
     }
 
     let ring_set = find_sssr(mol);
+    let chirality = config
+        .use_chirality
+        .then(|| chirality_bytes(mol, &ring_set));
 
     // Iteration 0: initial atom identifiers (same call ecfp_with_bitinfo_and_mode makes).
     let mut ids: Vec<u64> = Vec::with_capacity(n);
     for i in 0..n {
         let idx = AtomIdx(i as u32);
-        let id = initial_atom_id(mol, idx, &ring_set, config.use_chirality, mode);
+        let id = initial_atom_id(mol, idx, &ring_set, chirality.as_deref(), mode);
         trace.push(MorganTraceEntry {
             atom_idx: i as u32,
             radius: 0,

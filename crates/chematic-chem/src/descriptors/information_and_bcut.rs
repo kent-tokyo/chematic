@@ -230,10 +230,10 @@ pub fn bcut2d(mol: &Molecule) -> Bcut2D {
                 }
             }
         }
-        let eigs = jacobi_eigenvalues(&mat);
-        let hi = eigs.iter().copied().fold(f64::MIN, f64::max);
-        let lo = eigs.iter().copied().fold(f64::MAX, f64::min);
-        (hi, lo)
+        // All eigenvalues, converged: a truncated iteration would make the
+        // result depend on the atom order. Ascending, and `n > 0`.
+        let eigs = symmetric_eigenvalues(mat.concat(), n);
+        (eigs[n - 1], eigs[0])
     };
     let (chghi, chglo) = compute(&props[0]);
     let (logphi, logplo) = compute(&props[1]);
@@ -250,90 +250,3 @@ pub fn bcut2d(mol: &Molecule) -> Bcut2D {
         mwlo,
     }
 }
-
-/// Jacobi eigenvalue algorithm: all eigenvalues of a real symmetric matrix.
-///
-/// Same classical rotation technique as `chematic_3d::shape_descriptors::jacobi3`
-/// (3×3-specific, and not importable here since `chematic-chem` is a dependency
-/// *of* `chematic-3d`, not the reverse), generalized to arbitrary N. Burden
-/// matrices here are small (heavy-atom count, typically well under 100), so a
-/// full eigendecomposition is simple and avoids power iteration's convergence
-/// pitfall: unshifted power iteration converges to the eigenvalue of largest
-/// *magnitude*, not the algebraic max — which made an earlier min/max split
-/// via `min_eig(A) = -max_eig(-A)` always return the same value for both.
-#[allow(clippy::needless_range_loop)] // direct (i, j) indexing matches the textbook algorithm
-fn jacobi_eigenvalues(mat: &[Vec<f64>]) -> Vec<f64> {
-    let n = mat.len();
-    if n == 0 {
-        return Vec::new();
-    }
-    let mut a: Vec<Vec<f64>> = mat.to_vec();
-    // The largest-magnitude element right of the diagonal in each row (the
-    // first of equals), so that a rotation only rescans the rows it changes.
-    let largest_in_row = |row: &[f64], i: usize| {
-        let mut largest = (0.0f64, i);
-        for (j, v) in row.iter().enumerate().skip(i + 1) {
-            if v.abs() > largest.0 {
-                largest = (v.abs(), j);
-            }
-        }
-        largest
-    };
-    let mut largest: Vec<(f64, usize)> = (0..n).map(|i| largest_in_row(&a[i], i)).collect();
-    for _ in 0..100 {
-        // Find the largest-magnitude off-diagonal element.
-        let (mut p, mut q, mut max_val) = (0, 1, 0.0f64);
-        for (i, &(value, column)) in largest.iter().enumerate() {
-            if value > max_val {
-                (p, q, max_val) = (i, column, value);
-            }
-        }
-        if max_val < 1e-12 {
-            break;
-        }
-        let (app, aqq, apq) = (a[p][p], a[q][q], a[p][q]);
-        let tau = (aqq - app) / (2.0 * apq);
-        let t = if tau >= 0.0 {
-            1.0 / (tau + (1.0 + tau * tau).sqrt())
-        } else {
-            -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-        };
-        let c = 1.0 / (1.0 + t * t).sqrt();
-        let s = t * c;
-        a[p][p] = app - t * apq;
-        a[q][q] = aqq + t * apq;
-        a[p][q] = 0.0;
-        a[q][p] = 0.0;
-        for i in 0..n {
-            if i != p && i != q {
-                let (aip, aiq) = (a[i][p], a[i][q]);
-                a[i][p] = c * aip - s * aiq;
-                a[p][i] = a[i][p];
-                a[i][q] = s * aip + c * aiq;
-                a[q][i] = a[i][q];
-                // Columns p and q changed; both matter only right of i.
-                if i < q {
-                    largest[i] = if largest[i].1 == p || largest[i].1 == q {
-                        largest_in_row(&a[i], i)
-                    } else {
-                        [p, q]
-                            .into_iter()
-                            .filter(|&j| j > i)
-                            .fold(largest[i], |(value, column), j| {
-                                let v = a[i][j].abs();
-                                if v > value || (v == value && j < column) {
-                                    (v, j)
-                                } else {
-                                    (value, column)
-                                }
-                            })
-                    };
-                }
-            }
-        }
-        largest[p] = largest_in_row(&a[p], p);
-        largest[q] = largest_in_row(&a[q], q);
-    }
-    (0..n).map(|i| a[i][i]).collect()
-}
-

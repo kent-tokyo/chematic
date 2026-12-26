@@ -54,7 +54,8 @@ use smallvec::SmallVec;
 
 use crate::bitvec::BitVec2048;
 use crate::ecfp::{
-    EcfpConfig, EcfpInvariantMode, MAX_ECFP_RADIUS, expand_atom_id, initial_atom_id, record_bit,
+    EcfpConfig, EcfpInvariantMode, MAX_ECFP_RADIUS, chirality_bytes, expand_atom_id,
+    initial_atom_id, record_bit,
 };
 
 /// Whether repeated (redundant) atom environments are suppressed. See the
@@ -124,12 +125,15 @@ fn ecfp_environments_emitted(
 
     let radius = config.radius.min(MAX_ECFP_RADIUS);
     let ring_set = chematic_perception::find_sssr(mol);
+    let chirality = config
+        .use_chirality
+        .then(|| chirality_bytes(mol, &ring_set));
     let bond_count = mol.bond_count();
 
     let mut current_invariants: Vec<u64> = Vec::with_capacity(n);
     for i in 0..n {
         let idx = AtomIdx(i as u32);
-        let id = initial_atom_id(mol, idx, &ring_set, config.use_chirality, invariant_mode);
+        let id = initial_atom_id(mol, idx, &ring_set, chirality.as_deref(), invariant_mode);
         emitted.push((i as u32, 0, id));
         current_invariants.push(id);
     }

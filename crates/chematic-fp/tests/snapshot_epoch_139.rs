@@ -26,7 +26,8 @@ fn snapshot_epoch_profiles_match_public_139_fingerprint_bits() {
         ),
         (
             FpType::Ecfp4Chiral,
-            "5b000422c46490e115078d92c25eb6fbb44c9c7bfc4989ab02c43b0d693c8a9d",
+            // Epoch 1.3.16: the stereo code no longer depends on the atom order.
+            "06110710c93a347adcab6ed0c7fb1ccce17d37393da8ad1cde34695d7e42fd22",
         ),
         (
             FpType::Fcfp4,
@@ -66,7 +67,11 @@ fn snapshot_epoch_profiles_match_public_139_fingerprint_bits() {
             inspect_snapshot_header(portable.as_slice())
                 .unwrap()
                 .algorithm_epoch,
-            Some(0x0001_0309)
+            Some(if profile == FpType::Ecfp4Chiral {
+                0x0001_0310
+            } else {
+                0x0001_0309
+            })
         );
     }
 }
