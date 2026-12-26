@@ -1,5 +1,6 @@
 //! InChI string parser — reconstruct Molecule from InChI representation.
 
+use crate::protons::{add_proton, remove_proton};
 use crate::restore::{MobileGroup, Restored, Skeleton, restore};
 use chematic_core::{Atom, AtomIdx, BondOrder, Chirality, Element, Molecule, MoleculeBuilder};
 use std::collections::HashMap;
@@ -323,6 +324,31 @@ fn add_stereo_hydrogens(
     Ok(builder.build())
 }
 
+/// The `/b` or `/t` piece of each component, with its `/m` flag: the
+/// isotopic one where the isotopes change a component's stereo, else the
+/// main one.
+fn stereo_pieces(layers: &Layers<'_>, key: char) -> Result<Vec<(String, bool)>, InchiParseError> {
+    let read = |isotopic: bool| -> Result<Vec<(String, bool)>, InchiParseError> {
+        let pieces = layers.pieces(isotopic, key)?;
+        let map = if isotopic {
+            &layers.isotopic
+        } else {
+            &layers.main
+        };
+        // The isotopic layer repeats `/m` only when it differs.
+        let inversion = map.get(&'m').or_else(|| layers.main.get(&'m'));
+        let inverted = parse_inversion_layer(inversion.copied().unwrap_or(""), &pieces);
+        Ok(pieces.into_iter().zip(inverted).collect())
+    };
+    let mut out = read(false)?;
+    for (main, isotopic) in out.iter_mut().zip(read(true)?) {
+        if !isotopic.0.is_empty() {
+            *main = isotopic;
+        }
+    }
+    Ok(out)
+}
+
 /// Double-bond (/b) and tetrahedral (/t, /m) stereo layers.
 fn apply_stereo_layers(
     mol: &mut Molecule,
@@ -330,24 +356,16 @@ fn apply_stereo_layers(
     atom_idx_map: &HashMap<usize, AtomIdx>,
     offsets: &[usize],
 ) -> Result<(), InchiParseError> {
-    let isotopic = layers.stereo_is_isotopic();
     let mut ez_stereo: HashMap<(usize, usize), char> = HashMap::new();
-    for (k, piece) in layers.pieces(isotopic, 'b')?.iter().enumerate() {
+    for (k, (piece, _)) in stereo_pieces(layers, 'b')?.iter().enumerate() {
         for ((a, b), parity) in parse_ez_stereo_layer(piece)? {
             ez_stereo.insert((offsets[k] + a, offsets[k] + b), parity);
         }
     }
-    let tetrahedral = layers.pieces(isotopic, 't')?;
-    let map = if isotopic {
-        &layers.isotopic
-    } else {
-        &layers.main
-    };
-    let inversions = parse_inversion_layer(map.get(&'m').copied().unwrap_or(""), &tetrahedral);
     let mut tet_stereo: HashMap<usize, (char, bool)> = HashMap::new();
-    for (k, piece) in tetrahedral.iter().enumerate() {
+    for (k, (piece, inverted)) in stereo_pieces(layers, 't')?.iter().enumerate() {
         for (a, parity) in parse_tetrahedral_stereo_layer(piece)? {
-            tet_stereo.insert(offsets[k] + a, (parity, inversions[k]));
+            tet_stereo.insert(offsets[k] + a, (parity, *inverted));
         }
     }
     apply_ez_stereo(mol, atom_idx_map, &ez_stereo);
@@ -701,116 +719,6 @@ fn restore_components(
         .iter()
         .map(|sk| restore(sk).ok_or_else(failed))
         .collect()
-}
-
-fn remove_proton(skeletons: &mut [Skeleton], acidity: &[u8]) -> bool {
-    for sk in skeletons.iter_mut() {
-        if let Some(g) = sk.mobile.iter_mut().find(|g| g.hydrogens > 0) {
-            g.hydrogens -= 1;
-            g.negative += 1;
-            sk.charge -= 1;
-            return true;
-        }
-    }
-    // An atom already deprotonated here gives a second proton only when no
-    // other site is left (two waters become two hydroxides, not H2O + O2-).
-    for fresh_only in [true, false] {
-        if remove_proton_from_site(skeletons, acidity, fresh_only) {
-            return true;
-        }
-    }
-    false
-}
-
-fn remove_proton_from_site(skeletons: &mut [Skeleton], acidity: &[u8], fresh_only: bool) -> bool {
-    for &z in acidity {
-        for sk in skeletons.iter_mut() {
-            let site = (0..sk.atomic_numbers.len()).find(|&a| {
-                sk.atomic_numbers[a] == z
-                    && sk.hydrogens[a] > 0
-                    && !(fresh_only && sk.mobile.iter().any(|g| g.negative > 0 && g.atoms == [a]))
-            });
-            if let Some(a) = site {
-                // The deprotonated atom keeps the negative charge.
-                sk.hydrogens[a] -= 1;
-                sk.charge -= 1;
-                sk.mobile.push(MobileGroup {
-                    hydrogens: 0,
-                    negative: 1,
-                    atoms: vec![a],
-                });
-                return true;
-            }
-        }
-    }
-    false
-}
-
-fn add_proton(skeletons: &mut [Skeleton]) -> bool {
-    for sk in skeletons.iter_mut() {
-        if let Some(g) = sk.mobile.iter_mut().find(|g| g.negative > 0) {
-            g.negative -= 1;
-            g.hydrogens += 1;
-            sk.charge += 1;
-            return true;
-        }
-    }
-    // A proton added to a molecule with an amine/imine mobile-H group and a
-    // ring site for the charge joins that group (acriflavine: four H over
-    // the two amino N, the charge on the ring N), not a new group over every
-    // heteroatom. Of several such components, the least charged one takes
-    // it (two phenazinium dyes under `/p+2` get one proton each).
-    // A proton for a component the `/q` layer makes an anion: the ammonium
-    // end of a zwitterion, whose other end keeps the negative charge.
-    for sk in skeletons.iter_mut().filter(|sk| sk.charge < 0) {
-        let mut degree = sk.hydrogens.clone();
-        for &(a, b) in &sk.bonds {
-            degree[a] += 1;
-            degree[b] += 1;
-        }
-        let site = (0..sk.atomic_numbers.len()).find(|&a| {
-            sk.atomic_numbers[a] == 7
-                && degree[a] == 3
-                && !sk.mobile.iter().any(|g| g.atoms.contains(&a))
-        });
-        if let Some(a) = site {
-            sk.hydrogens[a] += 1;
-            sk.fixed_onium.push(a);
-            sk.charge += 1;
-            return true;
-        }
-    }
-    let joinable = |sk: &Skeleton| {
-        crate::restore::has_ring_onium_site(sk).then(|| {
-            sk.mobile
-                .iter()
-                .position(|g| g.hydrogens > 0 && g.atoms.iter().any(|&a| sk.atomic_numbers[a] == 7))
-        })?
-    };
-    if let Some((sk, g)) = skeletons
-        .iter_mut()
-        .filter_map(|sk| joinable(sk).map(|g| (sk, g)))
-        .min_by_key(|(sk, _)| sk.charge)
-    {
-        sk.mobile[g].hydrogens += 1;
-        sk.charge += 1;
-        return true;
-    }
-    for sk in skeletons.iter_mut() {
-        let sites: Vec<usize> = (0..sk.atomic_numbers.len())
-            .filter(|&a| matches!(sk.atomic_numbers[a], 7 | 8 | 15 | 16 | 34))
-            .collect();
-        if !sites.is_empty() {
-            sk.mobile.push(MobileGroup {
-                hydrogens: 1,
-                negative: 0,
-                atoms: sites,
-            });
-            sk.charge += 1;
-            return true;
-        }
-    }
-    false
 }
 
 /// Isotopic labels InChI assigns to one atom in the `/i` layer.

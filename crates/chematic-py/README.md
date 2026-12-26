@@ -21,7 +21,7 @@ Each value is the median of three runs of the published Python wheels on one Git
 
 Both packages precompiled the patterns. For each molecule, chematic called `SmartsSet.get_matches` once and RDKit called `HasSubstructMatch` 100 times. The timings include that difference in Python calls. [Measurements and output checks](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-26-wheel-1314/README.md) · [More comparisons](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
-In a [comparison with six other toolkits](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-23-toolkit-landscape-1312.md), including Open Babel, CDK and FPSim2, chematic was the fastest in all 17 operations on one Linux machine.
+In a [comparison with six other toolkits](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-26-toolkit-landscape-1314.md), including Open Babel, CDK and FPSim2, chematic was the fastest in all 17 operations on one Linux machine.
 
 ## Installation
 

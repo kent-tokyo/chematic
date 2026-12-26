@@ -238,6 +238,11 @@ impl Search<'_> {
                 out.push(Move::MobileNeg(g, a));
             }
         }
+        // In a group that lost a proton, an oxygen or sulfur takes the charge
+        // and leaves the hydrogen to a nitrogen.
+        if matches!(self.sk.atomic_numbers[a], 8 | 16) {
+            out.sort_by_key(|m| matches!(m, Move::MobileH(..)));
+        }
         if self.allow_radicals
             && self.has_room(a)
             && (self.sk.atomic_numbers[a] == 6 || !self.radicals_on_carbon_only)
@@ -381,7 +386,10 @@ impl Search<'_> {
                 return Some(group.atoms.iter().map(|&a| Move::MobileH(g, a)).collect());
             }
             if self.group_neg_left[g] > 0 {
-                return Some(group.atoms.iter().map(|&a| Move::MobileNeg(g, a)).collect());
+                // The charge goes to an oxygen or sulfur before a nitrogen.
+                let mut atoms = group.atoms.clone();
+                atoms.sort_by_key(|&a| !matches!(self.sk.atomic_numbers[a], 8 | 16));
+                return Some(atoms.into_iter().map(|a| Move::MobileNeg(g, a)).collect());
             }
         }
         None
@@ -424,8 +432,17 @@ impl Search<'_> {
             } else {
                 &[8, 16, 7, 34, 9, 17, 35, 53]
             };
+            // The nitrogen of a sulfonimide anion, not one of its oxygens.
+            let sulfonimide = sign < 0
+                && z == 7
+                && h == 0
+                && self.adj[a].len() == 2
+                && self.adj[a]
+                    .iter()
+                    .all(|&(b, _)| self.sk.atomic_numbers[b] == 16 && self.adj[b].len() == 4);
             match preferred.iter().position(|&p| p == z) {
                 Some(_) if fixed_onium => (2, false, h, a),
+                Some(_) if sulfonimide => (2, false, h, a),
                 // An anion goes elsewhere before doubling up on a group that
                 // already carries a mobile negative charge (anthranilate
                 // N-anion, not a carboxylate dianion).

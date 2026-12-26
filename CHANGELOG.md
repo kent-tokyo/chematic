@@ -60,6 +60,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- `chematic.ase_io` reads `.traj` and extxyz files faster.
+- Python `iter_sdf`, `iter_sdf_batched` and `SDMolSupplier` parse records ahead
+  on several threads and still return them in file order. `RAYON_NUM_THREADS=1`
+  keeps parsing on one thread.
+- Stereo perception from 3D SD files is faster on one thread. Results are
+  unchanged.
 - Reading 3D SD files with stereo perception is faster: branches of CH2 and CH3
   groups are no longer compared when looking for stereocenters. Results are
   unchanged.
@@ -108,6 +114,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- MOL files with three-coordinate S, Se, P or As in a ring (ring sulfinates,
+  sulfonium, selenoxide) write the same configuration as RDKit; some were
+  mirrored.
+- The InChI reader removes `/p` protons from the most acidic sites, protonates
+  alkylamines first, keeps a sulfonimide anion on nitrogen and reads isotopic
+  stereo.
 - Python `SDMolSupplier` no longer drops stereochemistry that an SD file states
   by wedge bonds or 3D coordinates. It now reads it as `iter_sdf`,
   `ForwardSDMolSupplier` and RDKit do. `perceiveStereo=False` keeps the earlier

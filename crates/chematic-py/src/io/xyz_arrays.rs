@@ -12,10 +12,9 @@ use numpy::IntoPyArray;
 use pyo3::exceptions::{PyOSError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList};
-use rayon::prelude::*;
 
 /// Frames and bytes read ahead for one parallel parsing step.
-const BATCH_FRAMES: usize = 64;
+const BATCH_FRAMES: usize = 256;
 const BATCH_BYTES: usize = 8 << 20;
 
 fn column<'py, T: numpy::Element>(
@@ -102,11 +101,10 @@ impl ExtxyzArrayIter {
             bytes += block.as_ref().map_or(0, String::len);
             batch.push(block);
         }
-        self.ready = batch
-            .into_par_iter()
-            .map(|block| block.and_then(|text| parse_extxyz_arrays(&text)))
-            .collect::<Vec<_>>()
-            .into();
+        self.ready = super::reader_pool::map_in_order(batch, |block| {
+            block.and_then(|text| parse_extxyz_arrays(&text))
+        })
+        .into();
     }
 }
 

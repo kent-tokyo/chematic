@@ -8,9 +8,12 @@ mod dataset;
 mod dataset_batch;
 mod dataset_selector;
 mod forward_sdf;
+mod reader_pool;
+mod sdf_ahead;
 mod sdf_validate;
 mod smiles_table;
 mod tdt;
+mod traj_records;
 mod xyz_arrays;
 mod xyz_batch;
 use dataset::PySdfDataset;
@@ -262,6 +265,9 @@ impl From<&chematic_mol::SdfRecordMetadata> for PySdfRecordMetadata {
 ///     Unlike previous versions, this iterator does not support ``len()``
 ///     because the total record count is not known until the file is fully read.
 ///     Use ``iter_sdf_str`` if you need ``len()`` on an in-memory string.
+///
+/// Records are parsed ahead on several threads (``RAYON_NUM_THREADS`` sets how
+/// many) and returned in file order.
 #[pyfunction]
 pub fn iter_sdf(
     #[pyo3(from_py_with=crate::filesystem::path)] path: std::path::PathBuf,
@@ -269,7 +275,9 @@ pub fn iter_sdf(
     let file = std::fs::File::open(&path)
         .map_err(|e| pyo3::exceptions::PyIOError::new_err(format!("{}: {e}", path.display())))?;
     Ok(SdfFileIter {
-        inner: chematic_mol::SdfFileReader::new(std::io::BufReader::new(file)),
+        inner: sdf_ahead::SdfReadAhead::new(chematic_mol::SdfFileReader::new(
+            std::io::BufReader::new(file),
+        )),
     })
 }
 
@@ -398,7 +406,9 @@ pub fn iter_sdf_batched(
     let file = std::fs::File::open(&path)
         .map_err(|e| pyo3::exceptions::PyIOError::new_err(format!("{}: {e}", path.display())))?;
     Ok(SdfBatchIter {
-        inner: chematic_mol::SdfFileReader::new(std::io::BufReader::new(file)),
+        inner: sdf_ahead::SdfReadAhead::new(chematic_mol::SdfFileReader::new(
+            std::io::BufReader::new(file),
+        )),
         batch_size,
         cancelled: false,
         exhausted: false,
@@ -434,7 +444,7 @@ pub fn iter_sdf_str(content: &str) -> SdfIter {
 /// until the file is fully read.
 #[pyclass]
 pub struct SdfFileIter {
-    inner: chematic_mol::SdfFileReader<std::io::BufReader<std::fs::File>>,
+    inner: sdf_ahead::SdfReadAhead,
 }
 
 /// Streaming SDF iterator which preserves rejected record positions.
@@ -471,9 +481,9 @@ impl SdfFileIter {
         slf
     }
 
-    fn __next__(&mut self) -> PyResult<Option<PySdfRecord>> {
+    fn __next__(&mut self, py: Python<'_>) -> PyResult<Option<PySdfRecord>> {
         loop {
-            match self.inner.next() {
+            match self.inner.next(py) {
                 None => return Ok(None),
                 Some(Ok(rec)) => {
                     return Ok(Some(PySdfRecord {
@@ -513,7 +523,7 @@ impl SdfFileIter {
 ///         descs = chematic.bulk.descriptors(smiles)
 #[pyclass]
 pub struct SdfBatchIter {
-    inner: chematic_mol::SdfFileReader<std::io::BufReader<std::fs::File>>,
+    inner: sdf_ahead::SdfReadAhead,
     batch_size: usize,
     cancelled: bool,
     exhausted: bool,
@@ -559,7 +569,7 @@ impl SdfBatchIter {
         .to_string()
     }
 
-    fn __next__(&mut self) -> PyResult<Option<Vec<PySdfRecord>>> {
+    fn __next__(&mut self, py: Python<'_>) -> PyResult<Option<Vec<PySdfRecord>>> {
         if self.cancelled || self.exhausted {
             return Ok(None);
         }
@@ -568,7 +578,7 @@ impl SdfBatchIter {
             if batch.len() >= self.batch_size {
                 break;
             }
-            match self.inner.next() {
+            match self.inner.next(py) {
                 None => {
                     self.exhausted = true;
                     break;
@@ -630,7 +640,7 @@ impl SdfBatchIter {
 /// stereochemistry is then absent from the molecules.
 #[pyclass(name = "SDMolSupplier")]
 pub struct SdMolSupplier {
-    inner: chematic_mol::SdfFileReader<std::io::BufReader<std::fs::File>>,
+    inner: sdf_ahead::SdfReadAhead,
     strict_parsing: bool,
 }
 
@@ -652,11 +662,11 @@ impl SdMolSupplier {
         })?;
         let reader = std::io::BufReader::new(file);
         Ok(SdMolSupplier {
-            inner: if perceiveStereo {
+            inner: sdf_ahead::SdfReadAhead::new(if perceiveStereo {
                 chematic_mol::SdfFileReader::new(reader)
             } else {
                 chematic_mol::SdfFileReader::fast(reader)
-            },
+            }),
             strict_parsing: strictParsing,
         })
     }
@@ -666,7 +676,7 @@ impl SdMolSupplier {
     }
 
     fn __next__(&mut self, py: Python<'_>) -> PyResult<Option<pyo3::Py<pyo3::PyAny>>> {
-        match self.inner.next() {
+        match self.inner.next(py) {
             None => Ok(None),
             Some(Ok(rec)) => {
                 let mut props = rec.properties;
@@ -943,6 +953,7 @@ fn register_classes(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<SdfBatchIter>()?;
     m.add_class::<XyzBatchIter>()?;
     m.add_class::<ExtxyzArrayIter>()?;
+    m.add_class::<traj_records::TrajRecords>()?;
     m.add_class::<SdMolSupplier>()?;
     m.add_class::<forward_sdf::ForwardSdMolSupplier>()?;
     m.add_class::<SdWriter>()?;

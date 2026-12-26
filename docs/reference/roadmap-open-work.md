@@ -128,7 +128,7 @@ The phases and their closing rules are in the
 
 - Repeat the [published 1.3.14 comparison](speed-comparison.md#one-million-molecules)
   on macOS and Windows. It covers one Linux x86-64 host with three runs per workload.
-- Repeat the [toolkit comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-23-toolkit-landscape-1312.md)
+- Repeat the [toolkit comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-26-toolkit-landscape-1314.md)
   on more hosts. It is one run on one Linux runner.
 - Long tail of canonical SMILES generation: the Linux 1.3.5 wheel took
   10.96 seconds on `CHEMBL558359`. On 2026-12-16 the published 1.3.7 wheel

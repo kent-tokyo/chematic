@@ -143,3 +143,19 @@ def test_exchange_with_ase(tmp_path):
         ase_io_module.write(path, atoms)
         assert_same(ase_io.read(path), source)
     assert_same(ase_io.Frame.from_ase(source.to_ase()), source)
+
+
+def test_trajectory_values_the_fast_decoder_leaves_to_python(tmp_path):
+    path = tmp_path / "odd.traj"
+    source = frame()
+    source.info = {"missing": float("nan"), "grid": np.arange(4).reshape(2, 2), "nested": {"a": [1, 2]}}
+    source.results = {"energy": float("inf")}
+    source.arrays = {"tags": np.array([1, 2, 3], dtype=np.int32)}
+    ase_io.write(path, [source, frame()])
+    first, second = ase_io.read(path, ":")
+    assert np.isnan(first.info["missing"])
+    assert first.info["grid"].tolist() == [[0, 1], [2, 3]]
+    assert first.info["nested"] == {"a": [1, 2]}
+    assert first.results["energy"] == float("inf")
+    assert first.arrays["tags"].dtype == np.int32
+    assert_same(second, frame())

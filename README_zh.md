@@ -36,7 +36,7 @@ Python、Rust、Node.js 和浏览器应用共用同一个 Rust 内核。
 
 两个工具包都预先编译了 SMARTS 模式。对于每个分子，chematic 调用一次 `SmartsSet.get_matches`，RDKit 调用 100 次 `HasSubstructMatch`。表中的时间包含这些调用开销。[测量条件与结果核对](benchmarks/2026-12-26-wheel-1314/README.md) · [更多速度对比](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
-在[与六个工具包的对比](benchmarks/2026-12-23-toolkit-landscape-1312.md)（包括 Open Babel、CDK 和 FPSim2）中，chematic 在同一台 Linux 机器上测试的 17 项操作中均为最快。
+在[与六个工具包的对比](benchmarks/2026-12-26-toolkit-landscape-1314.md)（包括 Open Babel、CDK 和 FPSim2）中，chematic 在同一台 Linux 机器上测试的 17 项操作中均为最快。
 
 ## 安装
 

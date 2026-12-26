@@ -37,7 +37,7 @@ Python、Rust、Node.js、ブラウザから同じRustコアを利用できま�
 
 SMARTS は両者とも事前にコンパイルしました。1分子あたり、chematic は `SmartsSet.get_matches` を1回、RDKit は `HasSubstructMatch` を100回呼び出しています。表の時間にはこの呼び出し時間も含みます。[測定条件と出力の検証](benchmarks/2026-12-26-wheel-1314/README.md) · [速度比較の一覧](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
-Open Babel、CDK、FPSim2 などを含む[6ツールとの比較](benchmarks/2026-12-23-toolkit-landscape-1312.md)では、同じ Linux 機で測った17処理のすべてで chematic が最速でした。
+Open Babel、CDK、FPSim2 などを含む[6ツールとの比較](benchmarks/2026-12-26-toolkit-landscape-1314.md)では、同じ Linux 機で測った17処理のすべてで chematic が最速でした。
 
 ## インストール
 

@@ -762,41 +762,6 @@ impl Mol {
         Ok(())
     }
 
-    /// `RWMol::removeAtom`: drops the atom and its bonds and renumbers the
-    /// rest, keeping their order. Ring information is reset.
-    pub(crate) fn remove_atom(&mut self, idx: usize) {
-        let removed = self.atom_bonds[idx].clone();
-        let mut new_bond_idx = vec![usize::MAX; self.bonds.len()];
-        let (mut old, mut kept) = (0, 0);
-        self.bonds.retain(|_| {
-            let keep = !removed.contains(&old);
-            if keep {
-                new_bond_idx[old] = kept;
-                kept += 1;
-            }
-            old += 1;
-            keep
-        });
-        let fix_atom = |x: usize| if x > idx { x - 1 } else { x };
-        for bond in &mut self.bonds {
-            bond.begin = fix_atom(bond.begin);
-            bond.end = fix_atom(bond.end);
-            for x in &mut bond.stereo_atoms {
-                *x = fix_atom(*x);
-            }
-        }
-        self.atoms.remove(idx);
-        self.atom_bonds.remove(idx);
-        self.remap_stereo_groups(|x| (x != idx).then(|| fix_atom(x)));
-        for list in &mut self.atom_bonds {
-            list.retain(|b| new_bond_idx[*b] != usize::MAX);
-            for b in list.iter_mut() {
-                *b = new_bond_idx[*b];
-            }
-        }
-        self.rings = None;
-    }
-
     /// Renumbers stereo-group atoms (`None`: the atom is gone); empty groups
     /// are dropped, as `RWMol::removeAtom` does.
     pub(crate) fn remap_stereo_groups(&mut self, f: impl Fn(usize) -> Option<usize>) {

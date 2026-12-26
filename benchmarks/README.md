@@ -48,7 +48,7 @@ measure source builds; each record names its exact version, corpus and host.
 | Question | Result | Record |
 |---|---|---|
 | How fast is similarity search at 10 million rows? | One thread, threshold 0.7: median 10.8 ms vs FPSim2 161.8 ms and RDKit 2,552 ms, with identical hits. One hosted Linux runner, 20 queries | [Portable 10M search](2026-12-22-portable-search-and-torsions.md) · [1M and 10M scale](2026-12-17-search-scale/README.md) |
-| How does speed compare across toolkits? | Published 1.3.12 wheel against RDKit, Open Babel, Indigo, CDK, FPSim2 and chemfp on ChEMBL molecules: fastest in all 17 operations, by 1.17× to 45×. One run on one host | [Toolkit comparison](2026-12-23-toolkit-landscape-1312.md) |
+| How does speed compare across toolkits? | Published 1.3.14 wheel against RDKit, Open Babel, Indigo, CDK, FPSim2 and chemfp on ChEMBL molecules: fastest in all 17 operations, by 1.23× to 57.6×. One run on one host | [Toolkit comparison](2026-12-26-toolkit-landscape-1314.md) |
 | Do simulation trajectories read like MDAnalysis and mdtraj? | 20 real XTC, TRR and DCD files: 18 equal by default; 2 DCD files need their cell convention named, then agree | [Trajectory files](2026-12-10-trajectory-real-files/README.md) |
 | Does the space-group table match COD symmetry lists? | 1,132 crystals compared: 0 different cells | [Space-group check](2026-12-11-space-group-cod-check/RESULT.md) |
 | Is 3D SDF reading as fast as in 1.3.10? | Yes; MOL to SMILES conversion takes about 0.56× the time | [3D SDF read speed](2026-12-22-sdf-read-speed.md) |

@@ -30,34 +30,34 @@ The hosts differ, so the two sets of times do not show a change between releases
 
 ## Six other toolkits on Linux
 
-The published chematic 1.3.12 wheel against six other toolkits, all on one
+The published chematic 1.3.14 wheel against six other toolkits, all on one
 GitHub-hosted Linux x86-64 runner, in one run. The corpus is a fixed sample of
 ChEMBL 36. Sample sizes range from 100 similarity queries to one million SMILES.
 Times are microseconds per operation, single-threaded unless marked.
 
 | Operation | chematic | Next fastest | Speed vs next fastest |
 |---|---:|---:|---:|
-| Parse SMILES | **4.62** | 15.75 (CDK) | 3.4× |
-| Canonical SMILES | **32.70** | 251.32 (RDKit) | 7.7× |
-| InChI | **77.42** | 314.20 (CDK) | 4.1× |
-| ECFP4 | **20.78** | 94.16 (CDK) | 4.5× |
-| MW, logP, TPSA | **78.32** | 337.01 (CDK) | 4.3× |
-| 8 SMARTS, pre-parsed molecules | **2.39** | 4.93 (Open Babel) | 2.1× |
-| SDF read | **34.41** | 102.51 (CDK) | 3.0× |
-| SDF write | **15.99** | 90.78 (Indigo) | 5.7× |
-| Largest fragment + neutralize | **40.38** | 446.72 (RDKit) | 11.1× |
-| Tautomer standardization | **575.87** | 26,145.84 (RDKit) | 45× |
-| MCS, 10 s timeout | **1,207,580.21** | 1,490,606.11 (RDKit) | 1.23× |
-| Similarity, 1M database | **682.92** | 13,538.81 (FPSim2) | 19.8× |
-| Similarity, 50k database | **85.38** | 508.25 (chemfp) | 6.0× |
-| 3D: add H, embed, MMFF94 | **110,900.96** | 130,004.20 (RDKit) | 1.17× |
-| ECFP4, 4 threads | **8.96** | 167.26 (RDKit) | 18.7× |
-| 8 SMARTS, 4 threads | **1.56** | 46.80 (RDKit) | 30× |
+| Parse SMILES | **3.37** | 11.14 (CDK) | 3.31× |
+| Canonical SMILES | **24.87** | 178.82 (RDKit) | 7.19× |
+| InChI | **50.21** | 220.67 (CDK) | 4.4× |
+| ECFP4 | **16.01** | 77.66 (CDK) | 4.85× |
+| MW, logP, TPSA | **58.10** | 242.20 (CDK) | 4.17× |
+| 8 SMARTS, pre-parsed molecules | **1.87** | 4.06 (Open Babel) | 2.17× |
+| SDF read | **26.26** | 71.54 (CDK) | 2.72× |
+| SDF write | **10.64** | 59.75 (Indigo) | 5.62× |
+| Largest fragment + neutralize | **30.80** | 320.31 (RDKit) | 10.4× |
+| Tautomer standardization | **355.20** | 20,472.56 (RDKit) | 57.6× |
+| MCS, 10 s timeout | **1,114,289.33** | 1,470,180.20 (RDKit) | 1.32× |
+| Similarity, 1M database | **649.30** | 25,067.07 (FPSim2) | 38.6× |
+| Similarity, 50k database | **51.15** | 518.72 (chemfp) | 10.1× |
+| 3D: add H, embed, MMFF94 | **73,305.79** | 90,519.61 (RDKit) | 1.23× |
+| ECFP4, 4 threads | **6.66** | 128.72 (RDKit) | 19.3× |
+| 8 SMARTS, 4 threads | **1.11** | 33.95 (RDKit) | 30.7× |
 
 Compared toolkits: RDKit 2026.09.3, Open Babel 3.2.1, Indigo 1.49.0, CDK
 2.14.1, FPSim2 0.7.5 and chemfp 5.2 (50,000-row lane under its free licence).
 Several operations compare the same task with different output conventions.
-Both MCS searches use RDKit's settings. The [record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-23-toolkit-landscape-1312.md)
+Both MCS searches use RDKit's settings. The [record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-26-toolkit-landscape-1314.md)
 gives every toolkit's time, sample sizes and output checks. An
 [earlier comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-09-toolkit-landscape/README.md)
 used 1.3.4 source builds.
