@@ -70,6 +70,12 @@ pub fn hub_detect_format(file_name: Option<&str>, text: &str) -> Option<&'static
             return Some("vasp");
         }
         if let Some((_, ext)) = lower.rsplit_once('.') {
+            // `.inp` and `.in` are shared by many programs.
+            if matches!(ext, "inp" | "in")
+                && let Some(id) = input_deck(text)
+            {
+                return Some(id);
+            }
             if let Some(f) = hub_format(ext)
                 && f.id != "log"
             {
@@ -83,10 +89,25 @@ pub fn hub_detect_format(file_name: Option<&str>, text: &str) -> Option<&'static
     sniff(text)
 }
 
+/// CP2K and `pw.x` input decks, by their section names.
+fn input_deck(text: &str) -> Option<&'static str> {
+    let upper = text.to_ascii_uppercase();
+    if upper.contains("&FORCE_EVAL") {
+        return Some("cp2k");
+    }
+    if upper.contains("&SYSTEM") && upper.contains("ATOMIC_POSITIONS") {
+        return Some("pwi");
+    }
+    None
+}
+
 /// Content-only detection for the formats with a reliable marker.
 fn sniff(text: &str) -> Option<&'static str> {
     if let Some(p) = hub_detect_output_program(text) {
         return Some(p);
+    }
+    if let Some(id) = input_deck(text) {
+        return Some(id);
     }
     let head: String = text.chars().take(4096).collect();
     if head.contains("@<TRIPOS>MOLECULE") {

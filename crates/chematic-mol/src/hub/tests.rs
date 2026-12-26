@@ -265,14 +265,15 @@ fn round_trips_between_coordinate_formats() {
 fn every_writable_format_round_trips_water() {
     let o = HubOptions::default();
     let skip_read_back = ["smi", "can", "inchi"];
-    // FASTA holds only peptide and nucleic-acid chains; MDFF and VASP need a cell;
+    // FASTA holds only peptide and nucleic-acid chains; MDFF, VASP, CASTEP, pw.x and CP2K need a cell;
     // reaction formats need reaction components;
     // InChI output (and `k`, which compares InChIs) needs the native library.
     let native_inchi = cfg!(feature = "native-inchi");
     for f in HUB_FORMATS.iter().filter(|f| {
         f.write
             && ![
-                "fasta", "mdff", "vasp", "fract", "lpmd", "rsmi", "rxn", "cmlr", "rinchi",
+                "fasta", "mdff", "vasp", "cell", "pwi", "cp2k", "fract", "lpmd", "rsmi", "rxn",
+                "cmlr", "rinchi",
             ]
             .contains(&f.id)
             && (native_inchi || !(f.id.starts_with("inchi") || f.id == "k"))
