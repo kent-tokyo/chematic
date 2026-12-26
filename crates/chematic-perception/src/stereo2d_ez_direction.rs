@@ -64,7 +64,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::aromaticity::{AromaticityModel, assign_aromaticity};
+#[cfg(test)]
+use crate::aromaticity::AromaticityModel;
+use crate::aromaticity::assign_aromaticity;
 use crate::cip_priority::compare_branches;
 use chematic_core::{AtomIdx, BondIdx, BondOrder, Chirality, Element, Molecule, STEREO_H_SENTINEL};
 
@@ -434,7 +436,16 @@ fn classify_double_bonds(
     }
     // Any potentially requested bond retains the original complete query,
     // classification order, diagnostics and carrier-conflict resolution.
-    let aromaticity = assign_aromaticity(mol);
+    // Only a bond in a ring can be aromatic, so most molecules never need the
+    // aromaticity model.
+    let ring_flags = std::cell::OnceCell::new();
+    let aromaticity = std::cell::OnceCell::new();
+    let is_aromatic = |bond: BondIdx| {
+        ring_flags.get_or_init(|| crate::ring_bond_flags_shared(mol))[bond.0 as usize]
+            && aromaticity
+                .get_or_init(|| assign_aromaticity(mol))
+                .is_bond_aromatic(bond)
+    };
     let mut outcomes = HashMap::with_capacity(double_bonds.len());
     for &bidx in double_bonds {
         let outcome = classify_double_bond_geometry(
@@ -442,7 +453,7 @@ fn classify_double_bonds(
             geometry,
             bidx,
             explicitly_unspecified,
-            &aromaticity,
+            &is_aromatic,
         );
         outcomes.insert(bidx, outcome);
     }
@@ -497,7 +508,7 @@ fn classify_double_bond(
         EzGeometry::TwoD(coords),
         bond_idx,
         explicitly_unspecified,
-        aromaticity,
+        &|bond| aromaticity.is_bond_aromatic(bond),
     )
 }
 
@@ -506,7 +517,7 @@ fn classify_double_bond_geometry(
     geometry: EzGeometry<'_>,
     bond_idx: BondIdx,
     explicitly_unspecified: &HashSet<BondIdx>,
-    aromaticity: &AromaticityModel,
+    is_aromatic: &dyn Fn(BondIdx) -> bool,
 ) -> EzOutcome {
     let bond = mol.bond(bond_idx);
     debug_assert_eq!(bond.order, BondOrder::Double);
@@ -517,14 +528,11 @@ fn classify_double_bond_geometry(
     // module docs) -- checked first, ahead of every other classification,
     // since an aromatic bond is never a candidate regardless of what its
     // topology or geometry otherwise look like.
-    if aromaticity.is_bond_aromatic(bond_idx) {
-        return EzOutcome::NotRequested;
-    }
-
     // A double bond in a ring of fewer than eight atoms is held cis by the
     // ring, so its drawn geometry carries no stereo (RDKit's
-    // `shouldDetectDoubleBondStereo`, used when reading MOL blocks).
-    if in_ring_smaller_than(mol, bond_idx, 8) {
+    // `shouldDetectDoubleBondStereo`, used when reading MOL blocks). Both this
+    // and aromaticity answer alike, so the cheaper test goes first.
+    if in_ring_smaller_than(mol, bond_idx, 8) || is_aromatic(bond_idx) {
         return EzOutcome::NotRequested;
     }
 

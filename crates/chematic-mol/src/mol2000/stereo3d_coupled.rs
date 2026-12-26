@@ -225,6 +225,46 @@ fn has_identical_ligands(mol: &Molecule, ring_flags: &[bool], center: AtomIdx) -
     })
 }
 
+/// Whether two of `center`'s ligands are equal and can never carry a tag of
+/// their own: then [`remove_redundant_tags`] clears `center`'s tag, after
+/// clearing any tags inside those ligands.
+pub(super) fn has_identical_inert_ligands(
+    mol: &Molecule,
+    ring_flags: &[bool],
+    center: AtomIdx,
+) -> bool {
+    let neighbors: Vec<(AtomIdx, BondIdx)> = mol.neighbors(center).collect();
+    let mut seen: Vec<Vec<u8>> = Vec::with_capacity(neighbors.len());
+    for &(n, bond) in &neighbors {
+        let mut budget = MAX_LIGAND_ATOMS;
+        let Some(found) = ligand_signature(mol, ring_flags, n, center, bond, &mut budget) else {
+            continue;
+        };
+        if seen.contains(&found) {
+            if is_inert(mol, ring_flags, n, center) {
+                return true;
+            }
+        } else {
+            seen.push(found);
+        }
+    }
+    false
+}
+
+/// Whether no atom of the acyclic ligand at `start` can keep a tag: each is
+/// not a tetrahedral centre, or carries two equal ligands itself.
+fn is_inert(mol: &Molecule, ring_flags: &[bool], start: AtomIdx, parent: AtomIdx) -> bool {
+    let total = mol.degree(start) + usize::from(chematic_core::implicit_hcount(mol, start));
+    let element = mol.atom(start).element;
+    let lone_pair = matches!(element, Element::S | Element::SE) && total == 3;
+    let may_be_tagged = mol.degree(start) >= 3 && (total >= 4 || lone_pair);
+    if may_be_tagged && !has_identical_ligands(mol, ring_flags, start) {
+        return false;
+    }
+    mol.neighbors(start)
+        .all(|(next, _)| next == parent || is_inert(mol, ring_flags, next, start))
+}
+
 /// What a ligand's description says about its first atom and bond.
 fn ligand_head(mol: &Molecule, atom_idx: AtomIdx, bond: BondIdx) -> [u64; 2] {
     let atom = mol.atom(atom_idx);

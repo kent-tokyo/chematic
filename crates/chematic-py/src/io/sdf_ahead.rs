@@ -2,8 +2,7 @@
 //! in file order. Items are those of [`chematic_mol::SdfFileReader`].
 
 use std::collections::VecDeque;
-use std::fs::File;
-use std::io::BufReader;
+use std::io::BufRead;
 
 use chematic_mol::{MolParseError, SdfFileReader, SdfRawRecord, SdfRecord};
 use pyo3::Python;
@@ -12,7 +11,7 @@ use super::reader_pool::Ahead;
 
 /// The first batch is one record, so that reading a file's first molecule costs
 /// no more than before; later batches double up to these limits.
-const MAX_BATCH_RECORDS: usize = 256;
+const MAX_BATCH_RECORDS: usize = 1024;
 const MAX_BATCH_BYTES: usize = 4 << 20;
 
 type Raw = Result<SdfRawRecord, MolParseError>;
@@ -22,16 +21,16 @@ fn parse(record: &Raw) -> Parsed {
     record.as_ref().map_err(Clone::clone)?.parse()
 }
 
-pub(super) struct SdfReadAhead {
-    reader: SdfFileReader<BufReader<File>>,
+pub(super) struct SdfReadAhead<R: BufRead> {
+    reader: SdfFileReader<R>,
     batch: usize,
     ready: VecDeque<Parsed>,
     /// The batch being parsed while `ready` is handed out.
     ahead: Option<Ahead<Raw, Parsed>>,
 }
 
-impl SdfReadAhead {
-    pub(super) fn new(reader: SdfFileReader<BufReader<File>>) -> Self {
+impl<R: BufRead + Send> SdfReadAhead<R> {
+    pub(super) fn new(reader: SdfFileReader<R>) -> Self {
         Self {
             reader,
             batch: 1,

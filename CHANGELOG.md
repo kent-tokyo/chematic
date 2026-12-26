@@ -29,6 +29,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Reading SDF files with 3D coordinates skips the full RDKit-compatible stereo
+  perception where the substituents alone decide a stereocentre. The output
+  does not change.
+- `iter_sdf_checked` parses records ahead on several threads, as `iter_sdf`
+  does; both read larger batches.
 - `rdkit_descriptors`, RDKit-compatible 2D coordinates and NMR shift
   prediction run faster, with unchanged outputs.
 - SDF files with 3D coordinates read faster: stereo passes that cannot change

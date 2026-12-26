@@ -67,3 +67,17 @@ def test_fork_in_the_middle_of_a_read(library):
     child.start()
     assert head + queue.get(timeout=60) == GOOD
     child.join(60)
+
+
+def test_checked_reader_keeps_positions_across_batches(library):
+    items = list(chematic.iter_sdf_checked(library))
+    assert [index for index, _, _ in items] == list(range(1200))
+    assert [index for index, record, error in items if error] == [3, 700]
+    assert [record.name for _, record, _ in items if record] == GOOD
+
+
+def test_checked_reader_stops_where_a_limit_is_met(library):
+    items = list(chematic.iter_sdf_checked(library, max_records=900))
+    assert len(items) == 901
+    assert [record.name for _, record, _ in items if record] == [n for n in GOOD if int(n[1:]) < 900]
+    assert items[-1][1] is None and "exceeds limit 900" in items[-1][2]

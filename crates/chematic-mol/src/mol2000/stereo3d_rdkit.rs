@@ -207,6 +207,40 @@ fn rdkit_kept_tags(atom_count: usize, trial: &Molecule) -> Option<Vec<bool>> {
     }
 }
 
+/// Clear the tags read earlier that RDKit does not keep.
+fn clear_unkept(
+    mol: &mut Molecule,
+    checked: Vec<AtomIdx>,
+    tags: &[bool],
+    newly_retained: &[AtomIdx],
+) {
+    for idx in checked {
+        if tags.get(idx.0 as usize) == Some(&false) && !newly_retained.contains(&idx) {
+            mol.set_chirality(idx, Chirality::None);
+            mol.clear_stereo_neighbor_order(idx);
+        }
+    }
+}
+
+/// Store the tags [`stereo3d_decided`](super::stereo3d_decided) settled.
+fn apply_decided(
+    mol: &mut Molecule,
+    dropped: Vec<AtomIdx>,
+    assigned: Vec<(AtomIdx, Vec<u32>, Chirality)>,
+    kept: &[bool],
+) {
+    for idx in dropped {
+        mol.set_chirality(idx, Chirality::None);
+        mol.clear_stereo_neighbor_order(idx);
+    }
+    for ((idx, order, chirality), &keep) in assigned.into_iter().zip(kept) {
+        if keep {
+            mol.set_stereo_neighbor_order(idx, order);
+            mol.set_chirality(idx, chirality);
+        }
+    }
+}
+
 /// RDKit tags every centre of a 3D CTAB from its coordinates and then keeps
 /// the tetrahedral ones its stereo perception calls stereogenic, which
 /// includes ring and cage atoms that are stereocentres only together (the
@@ -251,6 +285,12 @@ pub(super) fn perceive_rdkit_3d_centers(
         }
     }
     if assigned.is_empty() && dropped.is_empty() && checked.is_empty() {
+        return true;
+    }
+    if checked.is_empty()
+        && let Some(kept) = super::stereo3d_decided::decide_all(mol, &assigned)
+    {
+        apply_decided(mol, dropped, assigned, &kept);
         return true;
     }
     let mut trial = mol.clone();
@@ -300,12 +340,7 @@ pub(super) fn perceive_rdkit_3d_centers(
         }
     }
     if let Some(tags) = kept_tags {
-        for idx in checked {
-            if tags.get(idx.0 as usize) == Some(&false) && !newly_retained.contains(&idx) {
-                mol.set_chirality(idx, Chirality::None);
-                mol.clear_stereo_neighbor_order(idx);
-            }
-        }
+        clear_unkept(mol, checked, &tags, &newly_retained);
     }
     super::stereo3d_coupled::verify_centers(mol, conformer, &newly_retained);
     true
