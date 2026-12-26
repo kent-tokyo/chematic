@@ -13,6 +13,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Conversion hub formats `extxyz` (ASE extended XYZ), `gen` (DFTB+), `cell`
   (CASTEP), `pwi` (Quantum ESPRESSO `pw.x` input), `cp2k` (CP2K input) and
   `fdf` (SIESTA), each read and written.
+- Conversion hub readers `xdatcar`, `outcar` and `vasprun` (VASP), `aimsout`
+  (FHI-aims output) and `cp2kout` (CP2K output), with every geometry
+  available through all frames.
 
 ### Fixed
 

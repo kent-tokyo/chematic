@@ -35,7 +35,7 @@ fn numbers(line: &str, n: usize, what: &str) -> Result<Vec<f64>, String> {
 }
 
 /// The element a species token names: `Fe`, `FE`, `Fe_pv`, `Fe/7a1b`.
-fn species(token: &str) -> Option<Element> {
+pub(super) fn species(token: &str) -> Option<Element> {
     let head: String = token
         .split(['_', '/', '.'])
         .next()?
