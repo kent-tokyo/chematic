@@ -387,3 +387,19 @@ fn an_atom_that_loses_a_neighbour_takes_a_hydrogen_instead() {
     // Bracket atoms that must stay bracketed keep their hydrogens.
     assert_eq!(delete("OC[13CH2]C", "CO"), canonical("C[13CH2]"));
 }
+
+/// Results of RDKit 2026.09.3 `Chem.DeleteSubstructs`.
+#[test]
+fn deletion_next_to_multiple_bonds_and_other_elements() {
+    for (smiles, query, expected) in [
+        ("[C](=C)(Cl)Br", "Cl", "C=CBr"),
+        ("C[C]#CBr", "Br", "C#CC"),
+        ("C[Si](C)(C)Cl", "Cl", "C[Si](C)C"),
+    ] {
+        let mol = parse(smiles).unwrap();
+        let query = parse(query).unwrap();
+        let out = delete_substructs(&mol, SubstructQuery::Molecule(&query), false);
+        let found = chematic_smiles::rdkit_canonical_smiles(&out).unwrap();
+        assert_eq!(found, expected, "{smiles}");
+    }
+}
