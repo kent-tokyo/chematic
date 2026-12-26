@@ -85,8 +85,8 @@ pub use sssr::{
     sssr_ring_count, trim_ring_bonds,
 };
 pub use stereo_validation::{
-    StereoCompleteness, StereoError, StereoErrorKind, stereo_centers, stereo_completeness,
-    substituent_signatures_distinct, validate_stereo,
+    StereoCompleteness, StereoError, StereoErrorKind, stereo_centers, stereo_centers_where,
+    stereo_completeness, substituent_signatures_distinct, validate_stereo,
 };
 pub use stereo2d::{
     StereoAssignment2D, apply_stereo_from_2d, assign_ez_from_2d, assign_stereo_from_2d,

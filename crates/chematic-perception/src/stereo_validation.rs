@@ -186,85 +186,131 @@ fn substituent_signatures_with_budget<const BOUNDED: bool, const KEEP_DEPTH: boo
     starts: &[AtomIdx],
     mut remaining: usize,
 ) -> Option<bool> {
-    let signatures: Vec<Vec<(u8, u64, u32, u8)>> = starts
-        .iter()
-        .map(|&start| {
-            let mut layers = Vec::new();
-            // Path tree: (atom, index of the parent entry). Membership walks at
-            // most 12 ancestors instead of cloning a set per path.
-            let mut queue: Vec<(AtomIdx, AtomIdx, usize, usize)> =
-                vec![(start, center, 1usize, usize::MAX)];
-            let mut head = 0;
-            while let Some(&(node, parent, depth, up)) = queue.get(head) {
-                let here = head;
-                head += 1;
-                if BOUNDED {
-                    remaining = remaining.checked_sub(1)?;
-                }
-                if depth > 12 {
-                    continue;
-                }
-                let incoming_order = mol
-                    .bond_between(node, parent)
-                    .map(|(_, bond)| bond_order_key(bond.order))
-                    .unwrap_or(0);
-                layers.push((
-                    if KEEP_DEPTH { depth as u8 } else { 0 },
-                    atom_key_for_rank(mol, node),
-                    if KEEP_DEPTH {
-                        signature_hydrogens(mol, node, &mut remaining)?
-                    } else {
-                        0
-                    },
-                    incoming_order,
-                ));
-                if depth == 12 {
-                    continue;
-                }
-                for (next, bond) in mol.neighbors(node) {
-                    if next == parent || next == center {
-                        continue;
-                    }
-                    if BOUNDED {
-                        remaining = remaining.checked_sub(1)?;
-                    }
-                    if KEEP_DEPTH && ordinary_terminal_hydrogen(mol, next, bond) {
-                        continue;
-                    }
-                    let mut at = up;
-                    let mut on_path = next == node;
-                    while !on_path && at != usize::MAX {
-                        on_path = queue[at].0 == next;
-                        at = queue[at].3;
-                    }
-                    if !on_path {
-                        queue.push((next, node, depth + 1, here));
-                    } else {
-                        layers.push((
-                            if KEEP_DEPTH { (depth + 1) as u8 } else { 0 },
-                            atom_key_for_rank(mol, next),
-                            if KEEP_DEPTH {
-                                signature_hydrogens(mol, next, &mut remaining)?
-                            } else {
-                                0
-                            },
-                            bond_order_key(mol.bond(bond).order),
-                        ));
-                    }
-                }
-            }
-            layers.sort_unstable();
-            Some(layers)
-        })
-        .collect::<Option<_>>()?;
+    // Every branch is walked even after two are known to be equal, so that the
+    // work budget does not depend on the order of the neighbours.
+    let mut queue = Vec::new();
+    let mut signatures = Vec::with_capacity(starts.len());
+    for &start in starts {
+        signatures.push(branch_signature::<BOUNDED, KEEP_DEPTH>(
+            mol,
+            center,
+            start,
+            &mut queue,
+            &mut remaining,
+        )?);
+    }
+    // Branches that differ in size or in the order-independent hash differ.
+    // Only the rest are sorted and compared in full.
     for i in 0..signatures.len() {
         for j in (i + 1)..signatures.len() {
-            if signatures[i] == signatures[j] {
-                return Some(false);
+            if signatures[i].0 == signatures[j].0 && signatures[i].1.len() == signatures[j].1.len()
+            {
+                signatures[i].1.sort_unstable();
+                signatures[j].1.sort_unstable();
+                if signatures[i].1 == signatures[j].1 {
+                    return Some(false);
+                }
             }
         }
     }
     Some(true)
+}
+
+/// One entry of a branch's path tree: depth, atom, hydrogens, incoming bond.
+type Layer = (u8, u64, u32, u8);
+
+/// Walk the branch that leaves `center` through `start` and return its entries
+/// with their order-independent hash. `queue` is scratch: (atom, index of the
+/// parent entry, depth, incoming bond order). Membership walks at most 12
+/// ancestors instead of cloning a set per path.
+fn branch_signature<const BOUNDED: bool, const KEEP_DEPTH: bool>(
+    mol: &Molecule,
+    center: AtomIdx,
+    start: AtomIdx,
+    queue: &mut Vec<(AtomIdx, usize, u8, u8)>,
+    remaining: &mut usize,
+) -> Option<(u64, Vec<Layer>)> {
+    let mut layers = Vec::new();
+    let mut hash = 0u64;
+    let first_order = mol
+        .bond_between(start, center)
+        .map(|(_, bond)| bond_order_key(bond.order))
+        .unwrap_or(0);
+    queue.clear();
+    queue.push((start, usize::MAX, 1, first_order));
+    let mut head = 0;
+    while let Some(&(node, up, depth, incoming_order)) = queue.get(head) {
+        let here = head;
+        head += 1;
+        if BOUNDED {
+            *remaining = remaining.checked_sub(1)?;
+        }
+        let parent = if up == usize::MAX {
+            center
+        } else {
+            queue[up].0
+        };
+        let layer = (
+            if KEEP_DEPTH { depth } else { 0 },
+            atom_key_for_rank(mol, node),
+            if KEEP_DEPTH {
+                signature_hydrogens(mol, node, remaining)?
+            } else {
+                0
+            },
+            incoming_order,
+        );
+        hash = hash.wrapping_add(layer_hash(layer));
+        layers.push(layer);
+        if depth == 12 {
+            continue;
+        }
+        for (next, bond) in mol.neighbors(node) {
+            if next == parent || next == center {
+                continue;
+            }
+            if BOUNDED {
+                *remaining = remaining.checked_sub(1)?;
+            }
+            if KEEP_DEPTH && ordinary_terminal_hydrogen(mol, next, bond) {
+                continue;
+            }
+            let mut at = up;
+            let mut on_path = next == node;
+            while !on_path && at != usize::MAX {
+                on_path = queue[at].0 == next;
+                at = queue[at].1;
+            }
+            let order = bond_order_key(mol.bond(bond).order);
+            if !on_path {
+                queue.push((next, here, depth + 1, order));
+            } else {
+                let layer = (
+                    if KEEP_DEPTH { depth + 1 } else { 0 },
+                    atom_key_for_rank(mol, next),
+                    if KEEP_DEPTH {
+                        signature_hydrogens(mol, next, remaining)?
+                    } else {
+                        0
+                    },
+                    order,
+                );
+                hash = hash.wrapping_add(layer_hash(layer));
+                layers.push(layer);
+            }
+        }
+    }
+    Some((hash, layers))
+}
+
+fn layer_hash((depth, atom, hydrogens, order): Layer) -> u64 {
+    let word =
+        atom ^ (u64::from(depth) << 40) ^ (u64::from(hydrogens) << 48) ^ (u64::from(order) << 56);
+    // splitmix64 finalizer
+    let mut z = word.wrapping_add(0x9e37_79b9_7f4a_7c15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    z ^ (z >> 31)
 }
 
 fn ordinary_terminal_hydrogen(mol: &Molecule, idx: AtomIdx, bond: BondIdx) -> bool {
@@ -397,12 +443,21 @@ pub fn validate_stereo(mol: &Molecule) -> Vec<StereoError> {
 /// This is the single source of truth for stereocenter classification;
 /// [`stereo_completeness`] is defined in terms of it.
 pub fn stereo_centers(mol: &Molecule) -> Vec<(AtomIdx, bool)> {
+    stereo_centers_where(mol, |_| true)
+}
+
+/// [`stereo_centers`] restricted to the atoms `wanted` accepts. Branch
+/// comparison, the costly step, runs only for those.
+pub fn stereo_centers_where(
+    mol: &Molecule,
+    wanted: impl Fn(AtomIdx) -> bool,
+) -> Vec<(AtomIdx, bool)> {
     let ring_set = find_sssr(mol);
     let mut centers = Vec::new();
 
     for (idx, atom) in mol.atoms() {
         // Skip aromatics and obvious non-centers.
-        if atom.aromatic {
+        if atom.aromatic || !wanted(idx) {
             continue;
         }
 
