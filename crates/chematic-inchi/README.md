@@ -28,6 +28,14 @@ takes allocation, math and `strtod` from Rust (`src/native/wasm_libc.rs`).
 On 19,999 molecules the wasm32 build gives the same InChI and InChIKey strings
 as the native build.
 
+Distributors can link a system InChI library instead of compiling the vendored
+sources: set `CHEMATIC_INCHI_SYSTEM_LIB=1` at build time, and
+`CHEMATIC_INCHI_LIB_DIR` if `libinchi` is not on the default search path. This
+also applies to builds that reach the feature through another crate. The
+library must be InChI 1.07.5; other versions can give different strings and
+are not tested. Native targets only, and the library also needs to be found at
+run time.
+
 ```toml
 [dependencies]
 chematic-inchi = { version = "1.3.15", features = ["native-inchi"] }

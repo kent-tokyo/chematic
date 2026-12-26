@@ -755,3 +755,31 @@ fn a_backwards_wedge_still_states_the_centre() {
     apply_local_parity_from_wedges(&mut mol, &coords);
     assert_ne!(mol.atom(AtomIdx(3)).chirality, Chirality::None);
 }
+
+#[test]
+fn a_wedge_on_an_atom_with_two_identical_end_atoms_states_nothing() {
+    // Isopropanol's CH with a wedge to one methyl.
+    let mut mol = chematic_smiles::parse("CC(C)O").unwrap();
+    let wedge = mol.bond_between(AtomIdx(1), AtomIdx(0)).unwrap().0;
+    let mut builder = chematic_core::MoleculeBuilder::new();
+    for (_, atom) in mol.atoms() {
+        builder.add_atom(atom.clone());
+    }
+    for (index, bond) in mol.bonds() {
+        let (a, b) = if index == wedge {
+            (AtomIdx(1), AtomIdx(0))
+        } else {
+            (bond.atom1, bond.atom2)
+        };
+        let order = if index == wedge {
+            BondOrder::Up
+        } else {
+            bond.order
+        };
+        builder.add_bond(a, b, order).unwrap();
+    }
+    mol = builder.build();
+    let coords = [(-1.0, -0.5), (0.0, 0.0), (1.0, -0.5), (0.0, 1.0)];
+    apply_local_parity_from_wedges(&mut mol, &coords);
+    assert_eq!(mol.atom(AtomIdx(1)).chirality, Chirality::None);
+}

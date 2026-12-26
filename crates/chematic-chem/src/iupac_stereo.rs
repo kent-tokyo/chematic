@@ -5,8 +5,10 @@
 //! or multi-centre descriptors like `(1R,2S)-` when the molecule contains
 //! CIP-assigned stereocentres or stereogenic double bonds.
 
-use chematic_core::{AtomIdx, BondOrder, CipCode, Molecule};
+use chematic_core::{AtomIdx, BondOrder, Chirality, CipCode, Molecule};
 use chematic_iupac::IupacError;
+
+mod read_back;
 
 /// Generate a local IUPAC name with CIP stereochemistry prefix.
 ///
@@ -19,12 +21,15 @@ use chematic_iupac::IupacError;
 /// gives `R` the lower locant at the first difference is used (IUPAC
 /// P-31.1.4.3.5).
 ///
+/// A centre outside the parent chain gets its descriptor inside the
+/// substituent's brackets, at a place found by reading candidate names back
+/// with [`chematic_iupac::parse_name`]: the name is returned only when it
+/// reads to the input, stereochemistry included.
+///
 /// Returns `Err` for structures outside the current IUPAC naming scope
 /// (same conditions as [`chematic_iupac::name`]), and
-/// `Err(IupacError::NotSupported)` when several stereocentres cannot all be
-/// given parent-chain locants (for example a stereocentre inside a
-/// substituent, or a namer that does not report its numbering) rather than
-/// guessing them. A stereocentre the accurate CIP engine cannot resolve also
+/// `Err(IupacError::NotSupported)` when no place for the descriptors reads
+/// back, rather than guessing one. A stereocentre the accurate CIP engine cannot resolve also
 /// returns `Err(IupacError::NotSupported)`.
 pub fn iupac_name_stereo(mol: &Molecule) -> Result<String, IupacError> {
     let numbered = chematic_iupac::name_with_numbering(mol)?;
@@ -61,9 +66,18 @@ pub fn iupac_name_stereo(mol: &Molecule) -> Result<String, IupacError> {
         })
         .collect();
 
+    // A lone descriptor without a locant is only unambiguous when no other
+    // centre is left open.
+    let open_centre = || {
+        crate::potential_stereocenter_indices(mol)
+            .iter()
+            .any(|&idx| mol.atom(idx).chirality == Chirality::None)
+    };
     match descriptors.as_slice() {
         [] => return Ok(base),
-        [(_, code)] => return Ok(format!("({code})-{base}")),
+        [(atoms, code)] if atoms.len() > 1 || !open_centre() => {
+            return Ok(format!("({code})-{base}"));
+        }
         _ => {}
     }
 
@@ -98,8 +112,12 @@ pub fn iupac_name_stereo(mol: &Molecule) -> Result<String, IupacError> {
             locants(a)
                 .cmp(&locants(b))
                 .then_with(|| codes(a).cmp(&codes(b)))
-        })
-        .ok_or(IupacError::NotSupported)?;
+        });
+    // Centres off the parent chain: find places for their descriptors by
+    // reading candidate names back.
+    let Some(best) = best else {
+        return read_back::place(mol, &base, &descriptors).ok_or(IupacError::NotSupported);
+    };
 
     let parts: Vec<String> = best
         .iter()
@@ -213,6 +231,27 @@ mod tests {
             iupac_name_stereo(&parse("OC[C@H](O)[C@H](O)[C@H](O)CO").unwrap()).unwrap(),
             "(2R,3s,4S)-pentane-1,2,3,4,5-pentaol"
         );
+    }
+
+    #[test]
+    fn centres_in_substituents_read_back() {
+        for smiles in [
+            "C[C@@H]1CCC[C@@](C1)(N2CCCCC2)c3ccccc3",
+            "C[C@H]1CCC[C@@](C1)(N2CCCCC2)c3ccccc3",
+            "C[C@@H](O)C(N)CC",
+        ] {
+            let mol = parse(smiles).unwrap();
+            let name = iupac_name_stereo(&mol).unwrap();
+            let read = chematic_iupac::parse_name(&name).unwrap();
+            assert_eq!(
+                chematic_smiles::canonical_smiles(&chematic_perception::apply_aromaticity(&read)),
+                chematic_smiles::canonical_smiles(&chematic_perception::apply_aromaticity(&mol)),
+                "{smiles}: {name}"
+            );
+        }
+        // One stated and one open centre: the locant is written.
+        let name = iupac_name_stereo(&parse("C[C@@H](O)C(N)CC").unwrap()).unwrap();
+        assert_eq!(name, "(2R)-3-aminopentan-2-ol");
     }
 
     #[test]
