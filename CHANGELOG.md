@@ -21,6 +21,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `enumerate_stereoisomers` also covers unspecified phosphorus, sulfur and
   nitrogen centres and double bonds, matching RDKit's isomers on 2,981
   molecules (#2534).
+- IUPAC names with R/S or E/Z descriptors in substituents now read back to the
+  input; a lone descriptor without a locant is only written when no other
+  stereocentre is left open (#2518).
+- A wedge on an atom with two identical end atoms, such as an isopropyl CH, no
+  longer assigns chirality (#2518).
 
 ### Changed
 
@@ -36,6 +41,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `chematic-inchi`: building with `CHEMATIC_INCHI_SYSTEM_LIB=1` links the system
+  InChI library instead of compiling the vendored 1.07.5 sources (#2557).
 - `bulk.ecfp4`, `bulk.maccs`, `bulk.descriptors` and `descriptors_df` take
   `keep_invalid=True` to return one row per input SMILES, so features stay
   aligned with a target column. By default invalid SMILES are still dropped.
