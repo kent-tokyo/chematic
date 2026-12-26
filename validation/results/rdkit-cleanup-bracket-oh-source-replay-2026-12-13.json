@@ -14,14 +14,14 @@
     }
   },
   "schema_version": 1,
-  "source_commit": "c76249841fe34c553e48c87ab0979fe8329e7a7a",
+  "source_commit": "3df852cbd9987f8ff11b5fb71b24905dcf1dd79f",
   "source_sha256": {
     "crates/chematic-chem/src/standardize.rs": "f70a5f3bc744b36a4fb06a4986950d42fa5f1e2cb88caeb3d9764e10318eba4a",
     "crates/chematic-chem/src/standardize/pipeline.rs": "91861d6334500c017a1f4ce8c6dcf99ce29b549b07141296dafdbcc49d91fd9f",
     "crates/chematic-chem/src/standardize/reionize.rs": "8206cf61448859b527cb40424ef2c4fb5edc114965f30dd5f7ddc20d7bb960cb",
     "crates/chematic-chem/src/standardize/cleanup.rs": "4e9ee8ccd1881ccc5dcd611d6e04f9f9e2437b413393aedd455a976c7f945046",
     "crates/chematic-chem/src/standardize/cleanup/acid_base.rs": "b3a560b04cd04f2c72db064e89b109b6966dd74ad60c52543f027c5c33daa0dd",
-    "crates/chematic-chem/src/hydrogen.rs": "eece20f4b21ee2956418db63582aec0ef6c0673507fc22545d57c21a79623e93",
+    "crates/chematic-chem/src/hydrogen.rs": "3e4fda0391d531ec3051aa770a200b35d64f8df244c948474e93f27d530e490e",
     "crates/chematic-chem/src/standardize/groups.rs": "4ff8aaada1344fa7d79dca6231049208a6a57ac0682b0f6954e29bb7afdcec3e",
     "crates/chematic-core/src/molecule/builder.rs": "c32debaa4c3d0a467ad024ca40b07531a2c1e7793ab87ff30550cffe26b6f029",
     "crates/chematic-core/src/molecule/metadata.rs": "831d471610c38b8ed5ccfe607d2addbcacd2c716b735c24b6dd44221b299d8af",
