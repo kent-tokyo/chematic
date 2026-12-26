@@ -2,18 +2,18 @@
 
 ## One million molecules
 
-**chematic 1.3.12 screened one million ChEMBL molecules against 100 SMARTS patterns in 22.4 seconds. All 100 million decisions agreed with RDKit.**
+**chematic 1.3.14 screened one million ChEMBL molecules against 100 SMARTS patterns in 17.2 seconds. All 100 million decisions agreed with RDKit.**
 
-| One million ChEMBL 36 SMILES, including parsing | chematic 1.3.12 | RDKit 2026.9.3 | RDKit time / chematic time |
+| One million ChEMBL 36 SMILES, including parsing | chematic 1.3.14 | RDKit 2026.9.3 | RDKit time / chematic time |
 |---|---:|---:|---:|
-| 100 SMARTS patterns | 22.38 s | 727.10 s | 32.5× |
-| Morgan fingerprint (radius 2, 2,048 bits) | 13.12 s | 148.15 s | 11.3× |
-| TPSA | 8.19 s | 119.35 s | 14.6× |
+| 100 SMARTS patterns | 17.20 s | 515.98 s | 30.0× |
+| Morgan fingerprint (radius 2, 2,048 bits) | 10.26 s | 102.21 s | 10.0× |
+| TPSA | 6.14 s | 78.98 s | 12.9× |
 
 Each cell is the median of three runs of a published Python wheel on one
-GitHub-hosted Linux machine (AMD EPYC 9V74) using one thread. Times include
+GitHub-hosted Linux machine (AMD EPYC 9V45) using one thread. Times include
 SMILES parsing and exclude process startup, file I/O and output comparison.
-The [measurement record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-23-wheel-1312/README.md) has every run.
+The [measurement record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-26-wheel-1314/README.md) has every run.
 
 - **SMARTS.** Both packages precompiled the same 29 general patterns and
   71 PAINS patterns. Python called `SmartsSet.get_matches` once per molecule
@@ -107,22 +107,22 @@ ranking.
 The table shows median milliseconds for 1,000 molecules, including SMILES
 parsing and one calculation per molecule. Lower is better.
 
-| Operation | chematic 1.3.12 | RDKit 2026.9.3 |
+| Operation | chematic 1.3.14 | RDKit 2026.9.3 |
 |---|---:|---:|
-| TPSA | **4.14** | 88.1 |
-| Labute ASA | **4.26** | 86.5 |
-| QED | **116** | 761 |
-| Ring count | **4.82** | 85.4 |
-| Morgan fingerprint, radius 2 | **8.75** | 109 |
-| Morgan fingerprint, radius 2, with chirality | **21.8** | 110 |
-| Morgan fingerprint, radius 3 | **10.9** | 117 |
-| MACCS fingerprint | **111** | 618 |
+| TPSA | **6.06** | 129 |
+| Labute ASA | **6.22** | 127 |
+| QED | **171** | 1089 |
+| Ring count | **6.95** | 125 |
+| Morgan fingerprint, radius 2 | **12.6** | 160 |
+| Morgan fingerprint, radius 2, with chirality | **31.9** | 161 |
+| Morgan fingerprint, radius 3 | **15.8** | 172 |
+| MACCS fingerprint | **163** | 890 |
 
 The record compares 1,000 rows of the pinned RDKit.js corpus on one Linux
 x86-64 host, using CPython 3.13 and one thread. It uses 20 blocks of fresh
 processes. All package arms in that record agree on all 1,000 outputs
 for all eight operations, exactly for fingerprints and within 1e-9 for
-floating-point values. See the [full comparison and raw measurements](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-23-wheel-1312/README.md)
+floating-point values. See the [full comparison and raw measurements](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-26-wheel-1314/README.md)
 for wheel hashes, timings, inputs and uncertainty.
 
 ## First call after parsing
@@ -131,21 +131,21 @@ Applications that reuse parsed molecules have a different cost profile.
 The following numbers use the same packages and inputs, with parsing excluded.
 Lower is better.
 
-| Operation | chematic 1.3.12 | RDKit 2026.9.3 |
+| Operation | chematic 1.3.14 | RDKit 2026.9.3 |
 |---|---:|---:|
-| TPSA | **2.07** | 5.28 |
-| Labute ASA | **1.98** | 3.94 |
-| Ring count | 2.91 | **0.43** |
-| Morgan fingerprint, radius 2, with chirality | **19.0** | 26.8 |
+| TPSA | **2.77** | 5.51 |
+| Labute ASA | **2.74** | 3.83 |
+| Ring count | 3.83 | **0.44** |
+| Morgan fingerprint, radius 2, with chirality | **27.7** | 35.5 |
 
 Times are milliseconds per 1,000 molecules. Libraries may perform different
 preparation at parse time, so this table and the parse-inclusive table answer
-different questions. The [source record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-23-wheel-1312/README.md)
+different questions. The [source record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-26-wheel-1314/README.md)
 also reports the other four operations and repeated-call results.
 
 ## More workloads
 
-- [Substructure search, SMARTS sets, 3D and MCS](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-23-wheel-1312/README.md)
+- [Substructure search, SMARTS sets, 3D and MCS](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-26-wheel-1314/README.md)
   compares selected workloads and includes differences, unsupported operations,
   errors and timing distributions.
 - [3D slow-tail comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-03-etkdg-parity.md)

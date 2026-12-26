@@ -21,15 +21,15 @@ WebAssembly, without a chematic backend.</p>
 [![crates.io](https://img.shields.io/crates/v/chematic)](https://crates.io/crates/chematic)
 [![npm](https://img.shields.io/npm/v/@kent-tokyo/chematic)](https://www.npmjs.com/package/@kent-tokyo/chematic)
 
-## One million molecules with chematic 1.3.12
+## One million molecules with chematic 1.3.14
 
-**chematic 1.3.12 screened one million ChEMBL molecules against 100 SMARTS patterns in 22.4 seconds. All 100 million decisions agreed with RDKit.**
+**chematic 1.3.14 screened one million ChEMBL molecules against 100 SMARTS patterns in 17.2 seconds. All 100 million decisions agreed with RDKit.**
 
-| One million ChEMBL 36 SMILES, including parsing | chematic 1.3.12 | RDKit 2026.9.3 | RDKit time / chematic time |
+| One million ChEMBL 36 SMILES, including parsing | chematic 1.3.14 | RDKit 2026.9.3 | RDKit time / chematic time |
 |---|---:|---:|---:|
-| 100 SMARTS patterns | 22.38 s | 727.10 s | 32.5× |
-| Morgan fingerprint (radius 2, 2,048 bits) | 13.12 s | 148.15 s | 11.3× |
-| TPSA | 8.19 s | 119.35 s | 14.6× |
+| 100 SMARTS patterns | 17.20 s | 515.98 s | 30.0× |
+| Morgan fingerprint (radius 2, 2,048 bits) | 10.26 s | 102.21 s | 10.0× |
+| TPSA | 6.14 s | 78.98 s | 12.9× |
 
 These are medians of three runs of the published Python wheels on one
 GitHub-hosted Linux machine, using one thread. The SMARTS timings include one batch call per molecule for

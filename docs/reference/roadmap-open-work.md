@@ -126,7 +126,7 @@ The phases and their closing rules are in the
 
 ## Performance and memory
 
-- Repeat the [published 1.3.12 comparison](speed-comparison.md#one-million-molecules)
+- Repeat the [published 1.3.14 comparison](speed-comparison.md#one-million-molecules)
   on macOS and Windows. It covers one Linux x86-64 host with three runs per workload.
 - Repeat the [toolkit comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-23-toolkit-landscape-1312.md)
   on more hosts. It is one run on one Linux runner.

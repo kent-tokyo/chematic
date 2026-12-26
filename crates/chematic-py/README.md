@@ -3,7 +3,7 @@
 Pure-Rust cheminformatics library for Python — SMILES parsing, descriptors,
 fingerprints, substructure search, formats, reactions, and bounded 3D tools.
 
-> **chematic 1.3.12 screened one million ChEMBL molecules against 100 SMARTS patterns in 22.4 seconds. All 100 million decisions agreed with RDKit.**
+> **chematic 1.3.14 screened one million ChEMBL molecules against 100 SMARTS patterns in 17.2 seconds. All 100 million decisions agreed with RDKit.**
 
 See [PyPI](https://pypi.org/project/chematic/) for available versions and
 the [validation report](https://kent-tokyo.github.io/chematic/reference/validation/)
@@ -13,13 +13,13 @@ for package results.
 
 Each value is the median of three runs of the published Python wheels on one GitHub-hosted Linux machine (AMD EPYC), using a single thread. Both processed every row. Morgan fingerprints matched on every row, and TPSA values agreed within 1e-9.
 
-| One million ChEMBL 36 SMILES, including parsing | chematic 1.3.12 | RDKit 2026.9.3 | RDKit time / chematic time |
+| One million ChEMBL 36 SMILES, including parsing | chematic 1.3.14 | RDKit 2026.9.3 | RDKit time / chematic time |
 |---|---:|---:|---:|
-| 100 SMARTS patterns | 22.38 s | 727.10 s | 32.5× |
-| Morgan fingerprint (radius 2, 2,048 bits) | 13.12 s | 148.15 s | 11.3× |
-| TPSA | 8.19 s | 119.35 s | 14.6× |
+| 100 SMARTS patterns | 17.20 s | 515.98 s | 30.0× |
+| Morgan fingerprint (radius 2, 2,048 bits) | 10.26 s | 102.21 s | 10.0× |
+| TPSA | 6.14 s | 78.98 s | 12.9× |
 
-Both packages precompiled the patterns. For each molecule, chematic called `SmartsSet.get_matches` once and RDKit called `HasSubstructMatch` 100 times. The timings include that difference in Python calls. [Measurements and output checks](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-23-wheel-1312/README.md) · [More comparisons](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
+Both packages precompiled the patterns. For each molecule, chematic called `SmartsSet.get_matches` once and RDKit called `HasSubstructMatch` 100 times. The timings include that difference in Python calls. [Measurements and output checks](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-26-wheel-1314/README.md) · [More comparisons](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
 In a [comparison with six other toolkits](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-23-toolkit-landscape-1312.md), including Open Babel, CDK and FPSim2, chematic was the fastest in all 17 operations on one Linux machine.
 

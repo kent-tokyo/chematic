@@ -11,13 +11,13 @@ Correctness that is proved in Lean rather than measured is listed on the
 
 ## Headline speed results
 
-| One million ChEMBL 36 SMILES, including parsing | chematic 1.3.12 | RDKit 2026.9.3 | RDKit time / chematic time |
+| One million ChEMBL 36 SMILES, including parsing | chematic 1.3.14 | RDKit 2026.9.3 | RDKit time / chematic time |
 |---|---:|---:|---:|
-| 100 SMARTS patterns | 22.38 s | 727.10 s | 32.5× |
-| Morgan fingerprint (radius 2, 2,048 bits) | 13.12 s | 148.15 s | 11.3× |
-| TPSA | 8.19 s | 119.35 s | 14.6× |
+| 100 SMARTS patterns | 17.20 s | 515.98 s | 30.0× |
+| Morgan fingerprint (radius 2, 2,048 bits) | 10.26 s | 102.21 s | 10.0× |
+| TPSA | 6.14 s | 78.98 s | 12.9× |
 
-[Measurement record](2026-12-23-wheel-1312/README.md) · [Speed comparison](../docs/reference/speed-comparison.md)
+[Measurement record](2026-12-26-wheel-1314/README.md) · [Speed comparison](../docs/reference/speed-comparison.md)
 
 Median of three runs of the published wheels on one GitHub-hosted Linux machine,
 one thread. All 100 million SMARTS decisions and all Morgan fingerprints matched.
@@ -55,9 +55,14 @@ measure source builds; each record names its exact version, corpus and host.
 
 ## Known gaps
 
-- **Repeated MCS search is slower than in 1.2.13** on three of five small cases:
-  2.2×, 1.3× and 1.2× the time. It is still 1.3–7.7× faster than RDKit on all five.
-  [Record](2026-12-23-wheel-1312/README.md)
+- **Repeated MCS search is slower than in 1.2.13** on benzene/toluene (1.6× the
+  time) and the three-input case (1.2×). It is still 2.4–7.5× faster than RDKit
+  on all five. [Record](2026-12-26-wheel-1314/README.md)
+- **Replacing substructures got slower.** On ChEMBL, 1.3.14 takes 9% longer than
+  1.3.12 and 20% longer than 1.2.13, and is still 5.8× faster than RDKit.
+  [Record](2026-12-26-wheel-1314/README.md)
+- **Canonical SMILES in 1.3.14** is about 12% slower than in 1.3.13. It is fixed
+  on `main` for the next release.
 - **Molecules from crystal CIFs.** The moiety formula agreed on 78.4 % of 264
   checkable COD files, below the 90 % target. Open Babel reached 53.2 % of the
   231 it could read. [Record](2026-12-12-cif-molecules-cod-holdout-v3/RESULT.md)
@@ -87,7 +92,7 @@ Focused and older records that still answer a question not covered above.
 
 | Topic | Records |
 |---|---|
-| Published wheels | [v1.3.12, all lanes](2026-12-23-wheel-1312/README.md) · [v1.3.5 on an Apple M4](2026-12-13-wheel-135/README.md) · [1.3.4 source builds against six toolkits](2026-12-09-toolkit-landscape/README.md) · [Python migration 1.2.11](2026-12-01-python-migration-v1211.md) · [browser Morgan 1.0.30](2026-10-03-v1030-published-linux-three-browser-paired20.md) |
+| Published wheels | [v1.3.14, all lanes](2026-12-26-wheel-1314/README.md) · [v1.3.5 on an Apple M4](2026-12-13-wheel-135/README.md) · [1.3.4 source builds against six toolkits](2026-12-09-toolkit-landscape/README.md) · [Python migration 1.2.11](2026-12-01-python-migration-v1211.md) · [browser Morgan 1.0.30](2026-10-03-v1030-published-linux-three-browser-paired20.md) |
 | Search and MCS | [SMARTS sets](2026-11-30-smarts-set.md) · [MCS ring constraints](2026-12-01-mcs-ring-constraints.md) · [MCS node budgets](2026-12-13-mcs-node-budget/README.md) · [MCS query alternatives](2026-10-25-rdkit-mcs-query-alternatives.md) |
 | Reactions | [Reaction template sets](2026-12-03-reaction-template-set.md) · [workflow fixtures](2026-10-18-rdkit-workflows-followup.md) · [R-group columns](2026-10-22-rdkit-rgroup-auto-columns.md) |
 | Descriptors and fingerprints | [RDKit's 217 descriptors](2026-12-03-rdkit-descriptor-list.md) · [Avalon and TFD by platform](2026-12-09-cross-platform-rdkit-parity/README.md) · [core and USR accuracy](2026-10-25-rdkit-core-usr-accuracy.md) |
