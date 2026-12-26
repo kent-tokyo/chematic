@@ -53,9 +53,9 @@ Python wheelはC/C++コンパイラを必要とせず、ブラウザではWebAss
 
 1.3.5 から、SMILES・SMARTS・フィンガープリント・主な記述子・2D SVG だけを使うWebページ向けに、小さな `@kent-tokyo/chematic-lite` パッケージを提供します（gzip 後 約0.75 MB。通常版は4.8 MB。結果は通常版と同じ。[README](crates/chematic-wasm-lite/README.md)）。
 
-### v1.3.14 の対応範囲
+### v1.3.15 の対応範囲
 
-現在のリリースは **v1.3.14** です。[変更履歴](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.14)と[検証結果](docs/reference/validation.md)を確認できます。次版の変更は[未公開の項目](CHANGELOG.md#unreleased)にまとめています。
+現在のリリースは **v1.3.15** です。[変更履歴](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.15)と[検証結果](docs/reference/validation.md)を確認できます。次版の変更は[未公開の項目](CHANGELOG.md#unreleased)にまとめています。
 
 ## 分子の検索と解析
 
@@ -63,7 +63,7 @@ Python wheelはC/C++コンパイラを必要とせず、ブラウザではWebAss
 - SMARTSで指定した部分構造を探す。構造が似た分子を探すには、MorganフィンガープリントとTanimoto係数を使う。
 - 複数の分子から最大共通部分構造（MCS）を求める。
 - RDKit互換のETKDGv3で3D配座を生成し、MMFF94またはUFFで最適化する。v1.3.5 から、ランダム座標からの開始（`useRandomCoords`）、失敗理由の集計（`trackFailures`）、タイムアウトなど、RDKitの埋め込みオプションも使える。結晶構造に近い配座が欲しいときは `pose_accuracy_conformers()` (= `compact_conformer_ensemble(10, dielectric="distance")`) を推奨する（[推奨手順](docs/reference/checked-conformer-ensembles.md#recommended-for-pose-accuracy)）。開発に使っていないPDBリガンド299件で、同じ手順のRDKitと同じ割合で結晶中の配座を再現した（[事前登録した検証](benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)）。
-- 分子にIUPAC形式の名前を付ける（実験的）。v1.3.5 から汎用の命名処理が加わり、より多くの医薬品様の構造に名前を付けられる（よく使われる30分子のうち22分子。アスピリン、イブプロフェンなど）。以前は誤った名前を付けていた構造（同位体やラジカルなど）は、名前を付けずに拒否する。`main`（次のリリース）では、類薬分子5,000件のうち名前が付く割合が4%から48%に増えた。ただし、推奨IUPAC名とは限らない。
+- 分子にIUPAC形式の名前を付ける（実験的）。v1.3.5 から汎用の命名処理が加わり、より多くの医薬品様の構造に名前を付けられる（よく使われる30分子のうち22分子。アスピリン、イブプロフェンなど）。以前は誤った名前を付けていた構造（同位体やラジカルなど）は、名前を付けずに拒否する。v1.3.15 では、類薬分子5,000件のうち名前が付く割合が4%から48%に増えた。ただし、推奨IUPAC名とは限らない。
 - 英語の体系名から構造を読み取る（1.3.14 から。未対応の名前やあいまいな名前は推測せずエラーにする）。1Hと13CのNMR化学シフトを、信号ごとの不確かさ付きでオフライン推定する（1.3.14 から）（[変更履歴](CHANGELOG.md)）。
 - 分子と反応をSVGで描画し、ブラウザやレポートに表示する。
 - IUPACライブラリで標準InChIとInChIKeyを計算する（Rust、Python、WASM）。データベース照合には標準版のAPIを選んでください。pure-Rust版の`approximate_inchi`と`approximate_inchi_key`（旧`inchi`・`inchi_key`）は標準ではない識別子を返します。[APIと移行ガイド](docs/reference/inchi-migration.md)を参照してください。
@@ -131,7 +131,7 @@ try {
 
 ## NMR化学シフトの推定
 
-この節は次のリリースに入る `main` の状態です。1.3.14 のモデルはこれより精度が低く（平均誤差は13Cで4.4 ppm、1Hで0.31 ppm）、`predict_h1_splitting` は含まれません。
+この節は 1.3.15 の内容です。1.3.14 のモデルはこれより精度が低く（平均誤差は13Cで4.4 ppm、1Hで0.31 ppm）、`predict_h1_splitting` は 1.3.15 で加わりました。
 
 `predict_nmr_shifts`（Rust、Python、WASM）は1Hと13Cのシフトをオフラインで推定し、信号ごとに80%の不確かさを付けます。`predict_h1_splitting` は固定ルールにより、1Hの各信号に一次の多重度と典型的なJの範囲を加えます（[出力内容と一致率](docs/reference/nmr-splitting.md)）。
 

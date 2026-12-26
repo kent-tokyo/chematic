@@ -52,9 +52,9 @@ The Python wheels install without a C/C++ compiler. In the browser, WebAssembly 
 
 From 1.3.5, web pages that only need SMILES, SMARTS, fingerprints, common descriptors and 2D SVG can use the smaller `@kent-tokyo/chematic-lite` package (about 0.75 MB gzipped instead of 4.8 MB, same results as the full package; [README](crates/chematic-wasm-lite/README.md)).
 
-### v1.3.14 release boundary
+### v1.3.15 release boundary
 
-The current release is **v1.3.14**. See [release notes](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.14) and [artifact verification](docs/reference/validation.md). Upcoming changes are listed under [Unreleased](CHANGELOG.md#unreleased).
+The current release is **v1.3.15**. See [release notes](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.15) and [artifact verification](docs/reference/validation.md). Upcoming changes are listed under [Unreleased](CHANGELOG.md#unreleased).
 
 ## Molecular search and analysis
 
@@ -62,7 +62,7 @@ The current release is **v1.3.14**. See [release notes](https://github.com/kent-
 - Search for a substructure with SMARTS, or find similar molecules using Morgan fingerprints and Tanimoto similarity.
 - Find the maximum common substructure (MCS) of a set of molecules.
 - Generate 3D conformers with RDKit-compatible ETKDGv3 and optimize them with MMFF94 or UFF. Since v1.3.5, RDKit's embedding options such as random-coordinate starts (`useRandomCoords`), failure tracking (`trackFailures`) and timeouts are also available. For poses close to crystal structures, use `pose_accuracy_conformers()` (= `compact_conformer_ensemble(10, dielectric="distance")`) ([recommended recipe](docs/reference/checked-conformer-ensembles.md#recommended-for-pose-accuracy)). On 299 PDB ligands not used in development, it recovers the crystal pose as often as RDKit with the same recipe ([pre-registered test](benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)).
-- Name molecules in IUPAC style (experimental). Since v1.3.5 a general namer covers many more drug-like structures (22 of 30 common molecules, e.g. aspirin and ibuprofen), and structures it used to misname (isotopes, radicals and others) are refused instead. On `main` (next release), the share of 5,000 drug-like molecules that get a name rose from 4% to 48%; the names are not always the preferred IUPAC name.
+- Name molecules in IUPAC style (experimental). Since v1.3.5 a general namer covers many more drug-like structures (22 of 30 common molecules, e.g. aspirin and ibuprofen), and structures it used to misname (isotopes, radicals and others) are refused instead. Since v1.3.15, the share of 5,000 drug-like molecules that get a name is 48% (4% before); the names are not always the preferred IUPAC name.
 - Read English chemical names into structures (new in 1.3.14; unsupported or ambiguous names are errors, never guesses), and estimate 1H and 13C NMR shifts offline with an uncertainty per signal (new in 1.3.14) ([changelog](CHANGELOG.md)).
 - Draw molecules and reactions as SVG for web pages and reports.
 - Compute standard InChI and InChIKey with the IUPAC library (Rust, Python and WASM). For database lookup, select the standard APIs; the pure-Rust `approximate_inchi` and `approximate_inchi_key` APIs (formerly `inchi` and `inchi_key`) produce non-standard identifiers. See the [API and migration guide](docs/reference/inchi-migration.md).
@@ -134,9 +134,8 @@ unsupported options fail explicitly rather than silently approximating RDKit.
 
 ## NMR shift estimates
 
-This section describes `main`, which goes into the next release. The model in
-1.3.14 is less accurate (mean error 4.4 ppm for 13C, 0.31 ppm for 1H), and
-`predict_h1_splitting` is not in 1.3.14.
+This section describes 1.3.15. The model in 1.3.14 is less accurate (mean error
+4.4 ppm for 13C, 0.31 ppm for 1H), and `predict_h1_splitting` is new in 1.3.15.
 
 `predict_nmr_shifts` (Rust, Python, WASM) estimates 1H and 13C shifts offline
 and gives each signal an 80% uncertainty.

@@ -251,8 +251,30 @@ def test_partial_timeout_keeps_completed_checkpoint(monkeypatch):
     assert result["attempt_diagnostics"][0]["conformer_status_counts"]["unfinished"] == 1
 
 
-def test_partial_timeout_before_first_attempt_is_empty():
-    result = chematic.generate_conformers_timed("C" * 80, 20, timeout_seconds=0.001, return_partial=True)
+def test_partial_timeout_before_first_attempt_is_empty(monkeypatch):
+    # A real worker can finish attempts before a busy machine lets the parent
+    # act on a short deadline, so this one stops before writing a checkpoint.
+    import subprocess
+    from chematic import _timed_conformers as timed
+
+    class FakeProcess:
+        killed = False
+
+        def communicate(self, request=None, timeout=None):
+            if request is None:
+                return "", ""
+            raise subprocess.TimeoutExpired("worker", timeout)
+
+        def kill(self):
+            self.killed = True
+
+        def poll(self):
+            return -9 if self.killed else None
+
+    worker = FakeProcess()
+    monkeypatch.setattr(timed.subprocess, "Popen", lambda *args, **kwargs: worker)
+    result = timed.generate_conformers_timed("C" * 80, 20, timeout_seconds=0.001, return_partial=True)
+    assert worker.killed
     assert result["status"] == "timeout"
     assert result["conformers"] == []
     assert result["attempts_completed"] == 0

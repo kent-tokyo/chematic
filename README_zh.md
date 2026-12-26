@@ -52,9 +52,9 @@ npm install @kent-tokyo/chematic
 
 自 1.3.5 起，只需要 SMILES、SMARTS、指纹、常用描述符和 2D SVG 的网页可以使用更小的 `@kent-tokyo/chematic-lite` 包（gzip 后约 0.75 MB，完整包为 4.8 MB，结果与完整包相同；[README](crates/chematic-wasm-lite/README.md)）。
 
-### v1.3.14 范围
+### v1.3.15 范围
 
-当前版本为 **v1.3.14**。参见[更新记录](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.14)和[发布验证](docs/reference/validation.md)。下一版本的变更见[未发布条目](CHANGELOG.md#unreleased)。
+当前版本为 **v1.3.15**。参见[更新记录](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.15)和[发布验证](docs/reference/validation.md)。下一版本的变更见[未发布条目](CHANGELOG.md#unreleased)。
 
 ## 分子搜索与分析
 
@@ -62,7 +62,7 @@ npm install @kent-tokyo/chematic
 - 用 SMARTS 搜索指定的子结构，或用 Morgan 指纹和 Tanimoto 系数查找结构相似的分子。
 - 求出多个分子的最大公共子结构（MCS）。
 - 用与 RDKit 兼容的 ETKDGv3 生成 3D 构象，并用 MMFF94 或 UFF 优化。自 v1.3.5 起，也可使用 RDKit 的嵌入选项，如随机坐标起始（`useRandomCoords`）、失败原因统计（`trackFailures`）和超时。需要接近晶体结构的构象时，推荐使用 `pose_accuracy_conformers()` (= `compact_conformer_ensemble(10, dielectric="distance")`)（[推荐方法](docs/reference/checked-conformer-ensembles.md#recommended-for-pose-accuracy)）。在 299 个未用于开发的 PDB 配体上，重现晶体构象的比例与采用相同方法的 RDKit 相同（[预注册测试](benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)）。
-- 为分子生成 IUPAC 风格的名称（实验性）。自 v1.3.5 起加入通用命名器，可命名更多类药结构（30 个常见分子中的 22 个，如阿司匹林和布洛芬）；以前会被误命名的结构（同位素、自由基等）现在会被拒绝。在 `main`（下一个版本）上，5,000 个类药分子中能得到名称的比例从 4% 提高到 48%；给出的名称不一定是 IUPAC 首选名称。
+- 为分子生成 IUPAC 风格的名称（实验性）。自 v1.3.5 起加入通用命名器，可命名更多类药结构（30 个常见分子中的 22 个，如阿司匹林和布洛芬）；以前会被误命名的结构（同位素、自由基等）现在会被拒绝。自 v1.3.15 起，5,000 个类药分子中能得到名称的比例从 4% 提高到 48%；给出的名称不一定是 IUPAC 首选名称。
 - 将英文系统命名解析为结构（自 1.3.14 起；不支持或有歧义的名称会报错，不作猜测），并离线估算 1H 和 13C NMR 化学位移，给出每个信号的不确定度（自 1.3.14 起）（[更新记录](CHANGELOG.md)）。
 - 将分子和反应绘制为 SVG，用于网页和报告。
 - 使用 IUPAC 库计算标准 InChI 和 InChIKey（Rust、Python 和 WASM）。数据库检索请使用标准 API；纯 Rust 的 `approximate_inchi` 和 `approximate_inchi_key`（原 `inchi`、`inchi_key`）生成的是非标准标识符。详见 [API 与迁移指南](docs/reference/inchi-migration.md)。
@@ -126,7 +126,7 @@ try {
 
 ## NMR 化学位移估算
 
-本节描述的是将进入下一个版本的 `main`。1.3.14 中的模型精度较低（13C 平均误差 4.4 ppm，1H 为 0.31 ppm），且不包含 `predict_h1_splitting`。
+本节描述的是 1.3.15。1.3.14 中的模型精度较低（13C 平均误差 4.4 ppm，1H 为 0.31 ppm），`predict_h1_splitting` 是 1.3.15 新增的。
 
 `predict_nmr_shifts`（Rust、Python、WASM）离线估算 1H 和 13C 化学位移，并为每个信号给出 80% 不确定度。`predict_h1_splitting` 按固定规则为每个 1H 信号给出一级裂分多重度和典型的 J 范围（[输出内容与一致率](docs/reference/nmr-splitting.md)）。
 
