@@ -773,7 +773,9 @@ fn car(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
 }
 
 fn bgf(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
-    let m = graph(s, o)?;
+    let mut m = graph(s, o)?.into_owned();
+    // BGF states integer bond orders.
+    let _ = chematic_perception::kekulize_inplace(&mut m);
     let p = positions(s)?;
     let nb = neighbor_lists(&m, s.atom_count());
     let labels = residue_labels(s)?;

@@ -126,13 +126,71 @@ pub(super) fn explicit_graph(
     Ok(builder.build())
 }
 
+/// SMILES writes a bracket atom with its stated hydrogen count only, so the
+/// count valence implies is stated for those atoms.
+pub(super) fn state_bracket_hydrogens(m: &mut Molecule) {
+    for i in 0..m.atom_count() {
+        let a = AtomIdx(i as u32);
+        let atom = m.atom(a);
+        let organic = matches!(atom.element.atomic_number(), 5..=9 | 15..=17 | 35 | 53);
+        if atom.hydrogen_count.is_none() && (!organic || atom.charge != 0) {
+            // Outside the organic subset core infers none: use the neutral
+            // atom's usual valence.
+            let usual: u8 = match atom.element.atomic_number() {
+                14 | 32 | 50 => 4,
+                33 => 3,
+                34 | 52 => 2,
+                _ => 0,
+            };
+            let bonded: u8 = m
+                .neighbors(a)
+                .map(|(_, b)| match m.bond(b).order {
+                    BondOrder::Double => 2,
+                    BondOrder::Triple => 3,
+                    _ => 1,
+                })
+                .sum();
+            let h = match usual {
+                u if u > 0 && atom.charge == 0 => u.saturating_sub(bonded),
+                _ => m.implicit_hydrogen_count(a),
+            };
+            m.set_hydrogen_count(a, Some(h));
+        }
+    }
+}
+
+/// A drawing states E/Z by its coordinates.
+fn ez_of_a_drawing(m: &mut Molecule, positions: &[[f64; 3]]) {
+    if positions.iter().all(|p| p[2] == 0.0) && positions.iter().any(|p| p[1] != 0.0) {
+        super::misc::ez_from_drawing(m, positions);
+    }
+}
+
+/// [`explicit_graph`] of a file that states bond orders but no charges. With
+/// no hydrogen atom at all the file left them implicit, so valence supplies
+/// them (as for MOL2). The charges an onium, an anion or a lone ion needs are
+/// filled in.
+pub(super) fn file_graph(
+    elements: &[Element],
+    bonds: &[(usize, usize, BondOrder)],
+) -> Result<Molecule, String> {
+    let mut m = explicit_graph(elements, bonds)?;
+    let has_hydrogen = elements.contains(&Element::H);
+    super::simple::ct_charges(&mut m);
+    super::simple::anion_charges(&mut m, has_hydrogen);
+    if !has_hydrogen {
+        for i in 0..m.atom_count() {
+            m.set_hydrogen_count(AtomIdx(i as u32), None);
+        }
+        state_bracket_hydrogens(&mut m);
+    }
+    Ok(m)
+}
+
 /// Tetrahedral and double-bond stereo from non-flat coordinates.
 pub(super) fn stereo_from_3d(mut m: Molecule, positions: &[[f64; 3]]) -> Molecule {
     if positions.iter().any(|p| p[2] != 0.0) {
-        crate::mol2_tripos::perceive_mol2_stereo_from_coordinates(
-            &mut m,
-            &super::graph::tuples3(positions),
-        );
+        crate::mol2000::perceive_unmarked_3d_stereo(&mut m, positions, &Default::default());
         clear_invertible_nitrogens(&mut m);
     }
     m
@@ -183,7 +241,8 @@ pub(super) fn with_graph(
 ) -> Result<HubStructure, String> {
     Ok(match bonds {
         Some(b) if !b.is_empty() => {
-            let m = stereo_from_3d(explicit_graph(elements, &b)?, &positions);
+            let mut m = stereo_from_3d(file_graph(elements, &b)?, &positions);
+            ez_of_a_drawing(&mut m, &positions);
             HubStructure::from_molecule(m, Some(positions), title)
         }
         _ => HubStructure::from_atoms(elements, positions, title),
@@ -589,7 +648,8 @@ fn hin(text: &str) -> Result<Vec<HubStructure>, String> {
         .map(|b| (b.atom1, b.atom2, b.order))
         .collect();
     let pos: Vec<[f64; 3]> = r.atoms().iter().map(|a| a.coordinates).collect();
-    let m = stereo_from_3d(explicit_graph(&elements, &bonds)?, &pos);
+    let mut m = stereo_from_3d(file_graph(&elements, &bonds)?, &pos);
+    ez_of_a_drawing(&mut m, &pos);
     let mut s = HubStructure::from_molecule(m, Some(pos), "");
     s.partial_charges = Some(r.atoms().iter().map(|a| a.partial_charge).collect());
     Ok(vec![s])

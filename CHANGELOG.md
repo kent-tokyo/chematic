@@ -21,6 +21,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- alc, bgf, hin, gpr, mmd, pcm and crk files: a file with no hydrogen atom
+  no longer reads as radicals, and nitro, carboxylate, onium and ion charges
+  come back. Their drawings keep E/Z.
+- ChemDoodle JSON now writes molecules with aromatic rings and reads E/Z from
+  a drawing.
+- CJSON states the hydrogens of silicon and similar atoms and reads E/Z from a
+  2D drawing.
+- XYZ, CIF, GJF and other coordinate formats keep the stereocentres of cages
+  and pseudoasymmetric centres, as the molfile reader does.
 - Removing hydrogens no longer flips the E/Z of a double bond read from a
   molfile whose marker sat on a hydrogen next to a wedge. This changed SMILES,
   SDF, MRV, KET and CDXML output of some 3D molfiles with every hydrogen.

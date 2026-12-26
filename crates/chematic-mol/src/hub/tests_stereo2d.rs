@@ -241,3 +241,41 @@ fn removing_hydrogens_keeps_the_e_z_of_a_3d_molfile() {
         assert_eq!(can_of("mol", molfile), want);
     }
 }
+
+/// Bond tables without charges and without hydrogen atoms: valence gives the
+/// hydrogens, the onium and anion charges come back.
+#[test]
+fn bond_tables_without_charges_or_hydrogens_read_the_molecule() {
+    for smiles in [
+        "Cc1ccc([N+](=O)[O-])cc1",
+        "CC(=O)Nc1ccccc1O",
+        "C[Si](C)(C)c1ccccc1",
+        "[C-]#[N+]c1ccccc1",
+        "C/C=C/c1ccccc1",
+    ] {
+        let want = can_of("smi", smiles);
+        let drawing = hub_convert(smiles, "smi", "mol", &o()).unwrap();
+        for to in ["alc", "hin", "gpr", "crk3d", "pcm", "mmd", "bgf", "cdjson"] {
+            let text = hub_convert(&drawing, "mol", to, &o()).unwrap();
+            assert_eq!(can_of(to, &text), want, "{to} {smiles}");
+        }
+    }
+    let amide = "CC([SiH](C)C)[N-][S+](c1ccccc1)c1ccccc1";
+    let want = can_of("smi", amide);
+    let drawing = hub_convert(amide, "smi", "mol", &o()).unwrap();
+    let text = hub_convert(&drawing, "mol", "cjson", &o()).unwrap();
+    assert_eq!(can_of("cjson", &text), want);
+}
+
+/// Coordinate-only formats keep the stereocentres of a cage, as the molfile
+/// reader does.
+#[test]
+fn coordinate_formats_keep_cage_stereocentres() {
+    let molfile = include_str!("../../tests/data/hub/cage_3d.mol");
+    let want = can_of("mol", molfile);
+    assert!(want.contains('@'), "{want}");
+    for to in ["xyz", "cif", "gjf"] {
+        let text = hub_convert(molfile, "mol", to, &o()).unwrap();
+        assert_eq!(can_of(to, &text), want, "{to}");
+    }
+}

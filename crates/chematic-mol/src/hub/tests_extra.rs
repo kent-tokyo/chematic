@@ -278,7 +278,8 @@ fn rarer_branches() {
     }];
     let text = hub_write("pcm", &nitrile, &o).unwrap();
     assert!(text.contains(" 3,3"), "{text}");
-    assert_eq!(can("pcm", &text), "C([C])#N");
+    // No hydrogen atom in the file: they were left implicit.
+    assert_eq!(can("pcm", &text), "CC#N");
     // MMX types of the common elements.
     for (t, e) in [
         (11, Element::F),
