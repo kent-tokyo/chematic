@@ -45,6 +45,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Pharmacophore features and fingerprints, stereo names (`iupac_name_stereo`)
   and RDKit-compatible atom ranking of large molecules (over 256 atoms) run
   faster, with unchanged outputs.
+- BRICS and RECAP decomposition of large molecules runs 2 to 4 times faster,
+  with unchanged outputs.
 - Reading SDF files with 3D coordinates skips the full RDKit-compatible stereo
   perception where the substituents alone decide a stereocentre. The output
   does not change.
