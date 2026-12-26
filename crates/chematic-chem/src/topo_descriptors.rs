@@ -7,7 +7,7 @@
 //! All descriptors except LabuteASA operate on the heavy-atom subgraph
 //! (hydrogen atoms excluded from path/distance calculations).
 
-use crate::heavy_graph::{bfs_from, heavy_indices};
+use crate::heavy_graph::{HeavyDistances, heavy_indices};
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::f64::consts::PI;
 
@@ -208,24 +208,6 @@ pub fn wiener_index(mol: &Molecule) -> f64 {
 
 #[path = "topo_descriptors_wiener.rs"]
 mod wiener;
-
-fn wiener_index_with_topology(
-    mol: &Molecule,
-    heavy: &[usize],
-    heavy_set: &FxHashSet<usize>,
-) -> f64 {
-    let mut sum = 0u64;
-    for i in 0..heavy.len() {
-        let row = bfs_from(mol, heavy[i], heavy_set);
-        for j in (i + 1)..heavy.len() {
-            let d = row[heavy[j]];
-            if d != usize::MAX {
-                sum += d as u64;
-            }
-        }
-    }
-    sum as f64
-}
 
 // ─── Padmakar-Ivan (PI) Index ────────────────────────────────────────────────
 
@@ -599,7 +581,7 @@ pub fn topology_bundle(mol: &Molecule) -> TopologyBundle {
     let heavy = heavy_indices(mol);
     let heavy_set: FxHashSet<usize> = heavy.iter().copied().collect();
     TopologyBundle {
-        wiener: wiener_index_with_topology(mol, &heavy, &heavy_set),
+        wiener: wiener_index(mol),
         kappa: kappa_all(mol),
         chi: chi_all_with_topology(mol, &heavy, &heavy_set),
     }
@@ -689,23 +671,11 @@ pub fn zagreb_index_m2(mol: &Molecule) -> u32 {
 /// of isolated atoms is 0.
 pub fn graph_eccentricities(mol: &Molecule) -> Vec<u32> {
     let heavy = heavy_indices(mol);
-    let heavy_set: FxHashSet<usize> = heavy.iter().copied().collect();
-    heavy
-        .iter()
-        .map(|&h| {
-            let row = bfs_from(mol, h, &heavy_set);
-            heavy
-                .iter()
-                .filter_map(|&h2| {
-                    let d = row[h2];
-                    if d == usize::MAX {
-                        None
-                    } else {
-                        Some(d as u32)
-                    }
-                })
-                .max()
-                .unwrap_or(0)
+    let mut distances = HeavyDistances::new(mol, &heavy);
+    (0..heavy.len())
+        .map(|p| {
+            let row = distances.from(p).iter().copied();
+            row.filter(|&d| d != u32::MAX).max().unwrap_or(0)
         })
         .collect()
 }
@@ -834,25 +804,10 @@ fn count_matchings_hosoya(adj: &[Vec<bool>], available: &mut Vec<bool>, n: usize
 /// (atoms sorted by their original `AtomIdx`).
 pub fn topological_distance_matrix(mol: &Molecule) -> Vec<Vec<u32>> {
     let heavy = heavy_indices(mol);
-    let heavy_set: FxHashSet<usize> = heavy.iter().copied().collect();
-    let n = heavy.len();
-    // Map original index → heavy-atom position.
-    let mut pos_of: FxHashMap<usize, usize> = FxHashMap::default();
-    for (p, &h) in heavy.iter().enumerate() {
-        pos_of.insert(h, p);
-    }
-    let mut matrix = vec![vec![u32::MAX; n]; n];
-    for p in 0..n {
-        matrix[p][p] = 0;
-        let row = bfs_from(mol, heavy[p], &heavy_set);
-        for q in 0..n {
-            let d = row[heavy[q]];
-            if d != usize::MAX {
-                matrix[p][q] = d as u32;
-            }
-        }
-    }
-    matrix
+    let mut distances = HeavyDistances::new(mol, &heavy);
+    (0..heavy.len())
+        .map(|p| distances.from(p).to_vec())
+        .collect()
 }
 
 pub fn labute_asa(mol: &Molecule) -> f64 {

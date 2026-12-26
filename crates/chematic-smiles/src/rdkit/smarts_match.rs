@@ -16,6 +16,7 @@
 use super::mol::{Atom, Bond, BondType, Mol};
 use super::periodic;
 use super::substruct::substruct_matches;
+use smallvec::SmallVec;
 use std::cell::OnceCell;
 
 /// An integer atom property RDKit's simple atom queries read.
@@ -656,6 +657,8 @@ pub(crate) struct QuerySet {
     local: Vec<AtomQuery>,
     /// The distinct atom queries with recursion, each as a one-atom query.
     recursive: Vec<Query>,
+    /// The distinct bond queries.
+    bonds: Vec<BondQuery>,
 }
 
 struct SetQuery {
@@ -666,6 +669,8 @@ struct SetQuery {
     tests: Vec<AtomTest>,
     /// The bits of the local tests.
     needed: u128,
+    /// Per query bond, its query's index in the set's `bonds`.
+    bonds: Vec<usize>,
 }
 
 fn has_recursion(q: &AtomQuery) -> bool {
@@ -682,6 +687,8 @@ impl QuerySet {
         let mut ids = std::collections::HashMap::new();
         let mut local = Vec::new();
         let mut recursive = Vec::new();
+        let mut bond_ids = std::collections::HashMap::new();
+        let mut bonds = Vec::new();
         let queries = queries
             .into_iter()
             .map(|query| {
@@ -700,6 +707,12 @@ impl QuerySet {
                     })
                 };
                 let tests: Vec<AtomTest> = query.atoms.iter().map(test).collect();
+                let bond_id = |(_, _, bond): &(usize, usize, BondQuery)| {
+                    *bond_ids.entry(format!("{bond:?}")).or_insert_with(|| {
+                        bonds.push(bond.clone());
+                        bonds.len() - 1
+                    })
+                };
                 SetQuery {
                     topo: topology(&query),
                     needed: tests.iter().fold(0, |bits, test| match test {
@@ -707,6 +720,7 @@ impl QuerySet {
                         AtomTest::Recursive(_) => bits,
                     }),
                     tests,
+                    bonds: query.bonds.iter().map(bond_id).collect(),
                     query,
                 }
             })
@@ -716,11 +730,29 @@ impl QuerySet {
             queries,
             local,
             recursive,
+            bonds,
         }
     }
 
     pub(crate) fn query(&self, i: usize) -> &Query {
         &self.queries[i].query
+    }
+
+    /// Transposed `bits`: per local atom query, the atoms that match it.
+    /// Empty if the atoms do not fit an [`AtomSet`].
+    fn atoms_by_query(&self, bits: &[u128]) -> Vec<AtomSet> {
+        if bits.len() > AtomSet::BITS as usize {
+            return Vec::new();
+        }
+        let mut atoms = vec![0; self.local.len()];
+        for (a, &queries) in bits.iter().enumerate() {
+            let mut rest = queries;
+            while rest != 0 {
+                atoms[rest.trailing_zeros() as usize] |= 1 << a;
+                rest &= rest - 1;
+            }
+        }
+        atoms
     }
 
     /// `known` must only ever be used with this set.
@@ -739,11 +771,16 @@ impl QuerySet {
             set: self,
             mol,
             present: bits.iter().fold(0, |all, b| all | b),
+            atoms: self.atoms_by_query(&bits),
             bits,
+            bonds: vec![OnceCell::new(); self.bonds.len()],
             recursive: vec![OnceCell::new(); self.recursive.len()],
         }
     }
 }
+
+/// A set of atoms of a molecule with at most 128 atoms.
+type AtomSet = u128;
 
 /// A [`QuerySet`] on one molecule.
 pub(crate) struct SetMatcher<'a> {
@@ -755,6 +792,11 @@ pub(crate) struct SetMatcher<'a> {
     present: u128,
     /// Per recursive atom query, the atoms it matches.
     recursive: Vec<OnceCell<Vec<bool>>>,
+    /// Per local atom query, the atoms that match it; empty for a molecule
+    /// with too many atoms for an [`AtomSet`].
+    atoms: Vec<AtomSet>,
+    /// Per bond query of the set, the end atoms of the bonds it matches.
+    bonds: Vec<OnceCell<Vec<(u8, u8)>>>,
 }
 
 impl SetMatcher<'_> {
@@ -766,25 +808,77 @@ impl SetMatcher<'_> {
         self.recursive[id].get_or_init(|| first_atoms(&self.set.recursive[id], self.mol))[a]
     }
 
+    /// Per query atom, the atoms that pass its test and that have, for each
+    /// query bond, a matching bond to a candidate for the other end. `None`
+    /// if a query atom has no candidate.
+    ///
+    /// Only atoms that are in no match are left out, so the search finds the
+    /// same matches in the same order.
+    fn candidates(&self, q: &SetQuery) -> Option<SmallVec<[AtomSet; 12]>> {
+        let mut candidates: SmallVec<[AtomSet; 12]> = q
+            .tests
+            .iter()
+            .map(|&test| match test {
+                AtomTest::Local(id) => self.atoms[id],
+                AtomTest::Recursive(_) => (0..self.mol.atoms.len()).fold(0, |atoms, a| {
+                    atoms | AtomSet::from(self.atom_matches(test, a)) << a
+                }),
+            })
+            .collect();
+        let mut restrict = |end: usize, other: usize, bond: usize| {
+            let (ends, others) = (candidates[end], candidates[other]);
+            let mut supported = 0;
+            for &(a, b) in self.matching_bonds(q.bonds[bond]) {
+                supported |= (others >> b & 1) << a | (others >> a & 1) << b;
+            }
+            candidates[end] = ends & supported;
+            candidates[end] != 0
+        };
+        // A query atom is written after the one it is bonded to: one pass
+        // towards the first atom and one back carry every restriction.
+        let mut bonds = q.query.bonds.iter().enumerate();
+        let possible = bonds.clone().rev().all(|(i, &(a, b, _))| restrict(a, b, i))
+            && bonds.all(|(i, &(a, b, _))| restrict(b, a, i));
+        (possible && candidates.iter().all(|&atoms| atoms != 0)).then_some(candidates)
+    }
+
+    /// The end atoms of the bonds that match bond query `id` of the set.
+    fn matching_bonds(&self, id: usize) -> &[(u8, u8)] {
+        self.bonds[id].get_or_init(|| {
+            let bonds = self.mol.bonds.iter().enumerate();
+            bonds
+                .filter(|&(b, _)| bond_matches(&self.set.bonds[id], self.mol, b))
+                .map(|(_, bond)| (bond.begin as u8, bond.end as u8))
+                .collect()
+        })
+    }
+
     /// [`substruct_match`] of query `i` of the set.
     pub(crate) fn substruct_match(&self, i: usize) -> Vec<Vec<usize>> {
         let q = &self.set.queries[i];
         if q.needed & !self.present != 0 {
             return Vec::new();
         }
-        // Every query bond needs a bond of the molecule on its own.
-        let possible = q.query.bonds.iter().all(|&(a, b, ref bond)| {
-            let (a, b) = (q.tests[a], q.tests[b]);
-            self.mol.bonds.iter().enumerate().any(|(mb, m)| {
-                bond_matches(bond, self.mol, mb)
-                    && ((self.atom_matches(a, m.begin) && self.atom_matches(b, m.end))
-                        || (self.atom_matches(a, m.end) && self.atom_matches(b, m.begin)))
-            })
-        });
-        if !possible {
-            return Vec::new();
+        if self.atoms.is_empty() {
+            // Every query bond needs a bond of the molecule on its own.
+            let possible = q.query.bonds.iter().all(|&(a, b, ref bond)| {
+                let (a, b) = (q.tests[a], q.tests[b]);
+                self.mol.bonds.iter().enumerate().any(|(mb, m)| {
+                    bond_matches(bond, self.mol, mb)
+                        && ((self.atom_matches(a, m.begin) && self.atom_matches(b, m.end))
+                            || (self.atom_matches(a, m.end) && self.atom_matches(b, m.begin)))
+                })
+            });
+            if !possible {
+                return Vec::new();
+            }
+            let vc = |qa: usize, ma: usize| self.atom_matches(q.tests[qa], ma);
+            return unique_atom_sets(search(&q.query, &q.topo, self.mol, &vc, 0));
         }
-        let vc = |qa: usize, ma: usize| self.atom_matches(q.tests[qa], ma);
+        let Some(candidates) = self.candidates(q) else {
+            return Vec::new();
+        };
+        let vc = |qa: usize, ma: usize| candidates[qa] >> ma & 1 != 0;
         unique_atom_sets(search(&q.query, &q.topo, self.mol, &vc, 0))
     }
 }
