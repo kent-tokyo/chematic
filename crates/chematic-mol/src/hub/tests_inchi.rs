@@ -180,3 +180,52 @@ fn ket_and_cjson_read_stereo_from_3d_coordinates() {
         );
     }
 }
+
+/// A 3D KET file is read as the 3D molfile it came from: pseudoasymmetric
+/// centres are kept, and a double bond drawn "either" gets no E/Z.
+#[test]
+fn ket_with_3d_coordinates_reads_like_the_molfile() {
+    let cis_dimethylcyclobutane = "
+     RDKit          3D
+
+  6  6  0  0  0  0  0  0  0  0999 V2000
+    2.3338   -0.1807   -0.0771 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.9873   -0.1710   -0.7164 C   0  0  1  0  0  0  0  0  0  0  0  0
+   -0.0882   -1.0013   -0.0181 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.0443    0.0173   -0.6306 C   0  0  1  0  0  0  0  0  0  0  0  0
+   -2.3134    0.2551    0.1113 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0861    1.0111   -0.3757 C   0  0  0  0  0  0  0  0  0  0  0  0
+  2  1  1  1
+  2  3  1  0
+  3  4  1  0
+  4  5  1  1
+  4  6  1  0
+  6  2  1  0
+M  END
+";
+    let either_pentenol = "
+     RDKit          3D
+
+  5  4  0  0  0  0  0  0  0  0999 V2000
+   -2.0160    0.0666    0.0423 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.7339   -0.0089   -0.7134 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.3665   -0.2367   -0.0007 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.7246   -0.3405   -0.6015 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.4934    0.6637   -0.0197 O   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0
+  2  3  2  3
+  3  4  1  0
+  4  5  1  0
+M  END
+";
+    for (molfile, smiles) in [
+        (cis_dimethylcyclobutane, "C[C@H]1C[C@@H](C)C1"),
+        (either_pentenol, "CC=CCO"),
+    ] {
+        let ket = hub_convert(molfile, "mol", "ket", &all()).unwrap();
+        assert_eq!(
+            hub_convert(&ket, "ket", "smi", &all()).unwrap().trim(),
+            smiles
+        );
+    }
+}

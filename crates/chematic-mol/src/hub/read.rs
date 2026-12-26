@@ -115,7 +115,7 @@ fn cjson(text: &str) -> Result<Vec<HubStructure>, String> {
         .atoms()
         .all(|(_, a)| a.chirality == chematic_core::Chirality::None);
     if let Some(p) = pos.as_ref().filter(|_| untagged) {
-        m = super::read_more::stereo_from_3d(m, p);
+        m = super::read_more::stereo_from_unmarked_3d(m, p, &Default::default());
     }
     Ok(vec![HubStructure::from_molecule(m, pos, String::new())])
 }
