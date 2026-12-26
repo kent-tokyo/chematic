@@ -34,7 +34,7 @@ The README's "How correctness is established" table uses the same levels.
 
 ## What is covered
 
-The figures below are from the projects' `run.sh` runs, as of 2026-12-16 (index deltas: 2026-12-25).
+The figures below are from the projects' `run.sh` runs, as of 2026-12-16 (index deltas: 2026-12-25; SDF records: 2026-12-26).
 
 | Area | Proved (in short) | Checked against the proof |
 | --- | --- | --- |
@@ -46,6 +46,7 @@ The figures below are from the projects' `run.sh` runs, as of 2026-12-16 (index 
 | Canonical SMILES | If two canonical strings parse back to certified-isomorphic graphs, the molecules are isomorphic. This includes tetrahedral stereo; E/Z is not modelled. | 26,138 molecules in four atom orders (104,752 strings). |
 | Fingerprint similarity search | The population range, intersection cutoff and fold screen never drop a hit. The pruned top-k search returns the full-scan ranking. This assumes monotone IEEE division, which is checked for denominators up to 4,096. | 3.84 million query/fingerprint pairs. |
 | Fingerprint index deltas | A written delta replays to exactly the target index. Any accepted delta keeps IDs ordered, changes no fingerprint and revives no deleted entry. A delta can be written exactly for deletions, compaction and appends. Byte format and checksums are not modelled. | 60,000 base/target pairs and 260,000 tampered deltas. |
+| SDF records and resume | The records of an input, joined, are the input. Resuming at any checkpoint yields exactly the remaining records. Record parsing and output files are not modelled. | 150,000 random inputs. |
 | 3D geometry | The optimal RMSD does not depend on the input poses. DG bound smoothing never excludes a valid geometry. The MMFF94 bond, vdW and electrostatic `dE/dr` is the derivative of the energy. Rotations keep R/S, mirror images swap it, and both keep E/Z. All of this is over exact rationals. | 4,000 random clouds and 1,378 conformer pairs; 6,000 bound matrices; 1.31 million MMFF pair terms; 1,378 molecules for R/S and E/Z. |
 
 Every check found 0 failures on its latest run. Where a check found a real
@@ -318,5 +319,14 @@ frozen statement; `supporting` marks a step towards one.
 | [`apply_wf`](https://github.com/kent-tokyo/chematic/blob/main/formal/fp/lean/Fp/Delta.lean) | main | Whatever delta is accepted, the result keeps IDs strictly increasing and below the next ID. | [`dynamic_delta.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-fp/src/search/dynamic_delta.rs) |
 | [`diff_isSome_iff`](https://github.com/kent-tokyo/chematic/blob/main/formal/fp/lean/Fp/Delta.lean) | main | A delta can be written exactly when the target differs from the base only by deletions, compaction and appends. | [`dynamic_delta.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-fp/src/search/dynamic_delta.rs) |
 | [`walk_good`](https://github.com/kent-tokyo/chematic/blob/main/formal/fp/lean/Fp/Delta.lean) | supporting | The comparison loop's deleted, pruned and appended lists rebuild the target from the base. | [`dynamic_delta.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-fp/src/search/dynamic_delta.rs) |
+
+### SDF record splitting and resumed runs
+
+2 theorems, 2 main.
+
+| Theorem | Role | Statement (about the Lean model) | Rust code it describes |
+| --- | --- | --- | --- |
+| [`records_flatten`](https://github.com/kent-tokyo/chematic/blob/main/formal/sdf/lean/Sdf/Split.lean) | main | The records of an SDF input, joined, are the input: no line is lost or repeated (an all-blank input yields none). | [`sdf_validate.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-mol/src/sdf_validate.rs) |
+| [`resume_eq`](https://github.com/kent-tokyo/chematic/blob/main/formal/sdf/lean/Sdf/Split.lean) | main | Resuming at the checkpoint after any number of records yields exactly the remaining records. | [`sdf_validate.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-mol/src/sdf_validate.rs) |
 
 <!-- formal-catalog:end -->
