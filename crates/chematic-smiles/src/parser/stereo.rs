@@ -77,7 +77,7 @@ pub(super) fn retain_charged_sulfoxide_lone_pairs(
 
 /// `[S+]([O-])(C)C` with single bonds: its stored neighbour order has the
 /// lone pair as a fourth, hydrogen-like ligand.
-pub(crate) fn is_charged_sulfoxide(molecule: &Molecule, center: AtomIdx) -> bool {
+fn is_charged_sulfoxide(molecule: &Molecule, center: AtomIdx) -> bool {
     let atom = molecule.atom(center);
     let single = |(_, bond)| {
         matches!(
