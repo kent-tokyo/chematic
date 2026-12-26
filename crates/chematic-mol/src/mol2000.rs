@@ -537,6 +537,28 @@ fn has_disallowed_3d_tetrahedral_bond(mol: &Molecule, idx: AtomIdx) -> bool {
     })
 }
 
+/// Untagged trivalent phosphines whose 3D geometry states a configuration.
+fn phosphine_3d_centers(
+    mol: &Molecule,
+    conformer: &Coords3D,
+) -> Vec<(AtomIdx, Vec<u32>, Chirality)> {
+    mol.atoms()
+        .filter(|(_, atom)| {
+            atom.element == Element::P && atom.chirality == Chirality::None && !atom.aromatic
+        })
+        .filter_map(|(idx, _)| {
+            let neighbors: Vec<_> = mol.neighbors(idx).map(|(neighbor, _)| neighbor).collect();
+            if !phosphine_lone_pair_3d_candidate(mol, idx, &neighbors) {
+                return None;
+            }
+            let mut order: Vec<u32> = neighbors.iter().map(|neighbor| neighbor.0).collect();
+            order.push(STEREO_H_SENTINEL);
+            let chirality = tetrahedral_chirality_from_3d(&order, idx, conformer)?;
+            Some((idx, order, chirality))
+        })
+        .collect()
+}
+
 /// Recover unspecified tetrahedral stereo from a genuine 3D CTAB. Conflicting
 /// wedge/CFG assignments are corrected from geometry before this runs.
 pub(crate) fn perceive_tetrahedral_from_3d(mol: &mut Molecule, conformer: &Coords3D) {
@@ -545,29 +567,18 @@ pub(crate) fn perceive_tetrahedral_from_3d(mol: &mut Molecule, conformer: &Coord
         .filter(|(_, atom)| atom.chirality != Chirality::None)
         .map(|(idx, _)| idx)
         .collect();
-    perceive_tetrahedral_from_3d_with_mode(mol, conformer, false);
-    // The RDKit-compatible pass does not classify trivalent phosphines as
-    // candidates. Retain only the independently guarded 3D assignments when
-    // that pass drops them; the geometric degeneracy checks have already run.
-    let phosphines: Vec<_> = mol
-        .atoms()
-        .filter(|(_, atom)| atom.element == Element::P && atom.chirality.is_tetrahedral())
-        .filter_map(|(idx, atom)| {
-            let neighbors: Vec<_> = mol.neighbors(idx).map(|(neighbor, _)| neighbor).collect();
-            phosphine_lone_pair_3d_candidate(mol, idx, &neighbors).then(|| {
-                (
-                    idx,
-                    atom.chirality,
-                    mol.stereo_neighbor_order(idx).map(|v| v.to_vec()),
-                )
-            })
-        })
-        .collect();
-    perceive_rdkit_3d_centers(mol, conformer, &file_tagged);
-    for (idx, chirality, order) in phosphines {
-        if mol.atom(idx).chirality == Chirality::None
-            && let Some(order) = order
-        {
+    // The RDKit-compatible pass tags every centre from the coordinates again
+    // and decides which tags stay, so the pass chematic runs on its own is
+    // needed only where that decision cannot be made. The one exception is
+    // trivalent phosphines, which the RDKit pass does not classify as
+    // candidates: retain those independently guarded 3D assignments.
+    let phosphines = phosphine_3d_centers(mol, conformer);
+    if !perceive_rdkit_3d_centers(mol, conformer, &file_tagged, true) {
+        perceive_tetrahedral_from_3d_with_mode(mol, conformer, false);
+        perceive_rdkit_3d_centers(mol, conformer, &file_tagged, false);
+    }
+    for (idx, order, chirality) in phosphines {
+        if mol.atom(idx).chirality == Chirality::None {
             mol.set_stereo_neighbor_order(idx, order);
             mol.set_chirality(idx, chirality);
         }

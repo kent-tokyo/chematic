@@ -198,11 +198,15 @@ fn octahedral_perm(pair: &[usize; 6], vol: &dyn Fn(usize, usize, usize) -> bool)
 /// tags stay as read. A tag the passes above set from the coordinates is
 /// checked the same way: it is dropped where RDKit would not tag the atom
 /// or would not keep the tag (an ordinary ring amine).
+///
+/// With `require_tags`, a molecule whose stereo RDKit's perception cannot
+/// judge is left untouched and `false` is returned.
 pub(super) fn perceive_rdkit_3d_centers(
     mol: &mut Molecule,
     conformer: &Coords3D,
     file_tagged: &std::collections::HashSet<AtomIdx>,
-) {
+    require_tags: bool,
+) -> bool {
     let mut assigned: Vec<(AtomIdx, Vec<u32>, Chirality)> = Vec::new();
     let mut dropped: Vec<AtomIdx> = Vec::new();
     let mut checked: Vec<AtomIdx> = Vec::new();
@@ -230,7 +234,7 @@ pub(super) fn perceive_rdkit_3d_centers(
         }
     }
     if assigned.is_empty() && dropped.is_empty() && checked.is_empty() {
-        return;
+        return true;
     }
     let mut trial = mol.clone();
     // CTAB hydrogens are atoms of the file, as `[H]` is in SMILES; RDKit
@@ -265,6 +269,9 @@ pub(super) fn perceive_rdkit_3d_centers(
                 .ok()
                 .map(|legacy| legacy.atom_tagged),
         };
+    if require_tags && kept_tags.is_none() {
+        return false;
+    }
     let newly_retained = super::stereo3d_coupled::candidate_centers(
         mol,
         conformer,
@@ -297,6 +304,7 @@ pub(super) fn perceive_rdkit_3d_centers(
         }
     }
     super::stereo3d_coupled::verify_centers(mol, conformer, &newly_retained);
+    true
 }
 
 #[cfg(test)]
