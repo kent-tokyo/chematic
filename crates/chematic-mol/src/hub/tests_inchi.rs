@@ -77,3 +77,45 @@ fn inchi_output_needs_the_native_library() {
     let e = hub_write("inchi", &s, &all()).unwrap_err().to_string();
     assert!(e.contains("native-inchi"), "{e}");
 }
+
+/// A stereocentre of a 3D molfile without hydrogens: the hydrogen the InChI
+/// library is given must not sit at the origin and decide the parity.
+#[cfg(feature = "native-inchi")]
+#[test]
+fn inchi_of_a_3d_molfile_without_hydrogens() {
+    // L-alanine, RDKit 2026.09.3 ETKDG coordinates, hydrogens removed.
+    let molfile = "
+     RDKit          3D
+
+  6  5  0  0  0  0  0  0  0  0999 V2000
+   -1.0370    1.2714   -0.5012 N   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.2872    0.2840    0.2235 C   0  0  1  0  0  0  0  0  0  0  0  0
+   -0.6819   -1.1322   -0.0836 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.1780    0.3752    0.0240 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.6118    1.2913   -0.7458 O   0  0  0  0  0  0  0  0  0  0  0  0
+    2.0659   -0.5119    0.6565 O   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0
+  2  3  1  6
+  2  4  1  0
+  4  5  2  0
+  4  6  1  0
+M  END
+";
+    for from in ["mol", "sdf"] {
+        let text = if from == "sdf" {
+            format!("{molfile}$$$$\n")
+        } else {
+            molfile.to_string()
+        };
+        assert_eq!(
+            hub_convert(&text, from, "inchi", &all()).unwrap().trim(),
+            ALANINE,
+            "{from}"
+        );
+        assert_eq!(
+            hub_convert(&text, from, "inchikey", &all()).unwrap().trim(),
+            "QNAYBMKLOCPYGJ-REOHCLBHSA-N",
+            "{from}"
+        );
+    }
+}

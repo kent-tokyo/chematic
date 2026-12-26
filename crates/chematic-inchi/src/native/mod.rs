@@ -372,6 +372,41 @@ fn mark_open_double_bonds(mol: &Molecule, atoms: &mut [ffi::InchiAtom]) {
     }
 }
 
+/// Give each hydrogen added for a stereocentre (the atoms past the graph's)
+/// a 3D position away from the centre's other neighbours. Left at the origin
+/// it would decide the parity in place of the geometry.
+fn place_added_hydrogens(atoms: &mut [ffi::InchiAtom], graph_atoms: usize) {
+    if atoms.iter().take(graph_atoms).all(|a| a.z == 0.0) {
+        return;
+    }
+    for h in graph_atoms..atoms.len() {
+        let centre = atoms[h].neighbor[0] as usize;
+        let origin = [atoms[centre].x, atoms[centre].y, atoms[centre].z];
+        let mut away = [0.0f64; 3];
+        for (i, a) in atoms.iter().take(graph_atoms).enumerate() {
+            let listed = |x: &ffi::InchiAtom, n: usize| {
+                x.neighbor[..x.num_bonds.max(0) as usize].contains(&(n as i16))
+            };
+            if i == centre || !(listed(a, centre) || listed(&atoms[centre], i)) {
+                continue;
+            }
+            let v = [a.x - origin[0], a.y - origin[1], a.z - origin[2]];
+            let length = v.iter().map(|c| c * c).sum::<f64>().sqrt();
+            if length > 0.0 {
+                for (sum, c) in away.iter_mut().zip(v) {
+                    *sum -= c / length;
+                }
+            }
+        }
+        let length = away.iter().map(|c| c * c).sum::<f64>().sqrt();
+        // A flat centre leaves no side to take; the parity stays undefined.
+        let scale = if length > 1e-6 { 1.0 / length } else { 0.0 };
+        atoms[h].x = origin[0] + away[0] * scale;
+        atoms[h].y = origin[1] + away[1] * scale;
+        atoms[h].z = origin[2] + away[2] * scale;
+    }
+}
+
 /// Shared worker behind [`standard_inchi`] and [`standard_inchi_no_stereo`].
 /// `options` is either null (default: full stereo) or a NUL-terminated
 /// options string understood by the InChI C library's option parser.
@@ -407,6 +442,7 @@ fn generate_standard_inchi(
         for (a, q) in atoms.iter_mut().zip(p) {
             [a.x, a.y, a.z] = *q;
         }
+        place_added_hydrogens(&mut atoms, p.len());
         mark_open_double_bonds(mol, &mut atoms);
     }
 
