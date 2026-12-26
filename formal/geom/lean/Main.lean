@@ -1,6 +1,7 @@
 import Geom.Rigid
 import Geom.Smooth
 import Geom.Mmff
+import Geom.Angular
 import Geom.Chiral
 
 /-!
@@ -74,6 +75,23 @@ summing (exact sums of unrelated rationals grow without bound). Verdicts:
   1e-9 of the sum of absolute term values (plus 1e-9);
 * `GRADIENT_MISMATCH`: a Rust gradient component differs from the exact one
   by more than 1e-9 of the sum of absolute contributions (plus 1e-9);
+* `BAD_INPUT`: unparsable block.
+
+## `angle`
+
+Blocks written by `geom-diff-harness angle-smiles` (angle, stretch-bend,
+out-of-plane and torsion terms with the lengths, angles and cosines Rust
+evaluates them at). The geometry values are checked against the coordinates,
+each term is evaluated exactly with `Angular.angleE`/`linearE`/`stbnE`/
+`torsionE`/`oopE`, and the gradient of the first three is built from the proved
+derivatives, `Angular.dcos` (`cos_deriv`) and `Angular.torsionGrad`
+(`torsion_chain`). Verdicts:
+
+* `BAD_GEOMETRY`: a length, angle or cosine does not match the coordinates;
+* `ENERGY_MISMATCH`, `OOP_MISMATCH`: Rust's energy differs from the exact sum
+  by more than 1e-9 of the sum of absolute term values (plus 1e-9);
+* `GRADIENT_MISMATCH`: a Rust gradient component differs from the exact one by
+  more than 1e-8 of the sum of absolute contributions (plus 1e-8);
 * `BAD_INPUT`: unparsable block.
 
 ## `chiral`
@@ -416,6 +434,174 @@ def runMmff (lines : Array String) : IO UInt32 := do
   IO.println s!"BUGS: {bugs}"
   return if cases == 0 || bugs > 0 then 1 else 0
 
+/-! ### `angle` -/
+
+open Geom.Angular
+
+/-- π to 30 places. -/
+def piQ : Rat := (3141592653589793238462643383279 : Rat) / (pow10 30 : Rat)
+def r2d : Rat := 180 / piQ
+def d2r : Rat := piQ / 180
+def mdyne : Rat := 1439325 / 10000
+def cbend : Rat := -6981317 / 1000000000
+
+structure AngleAcc where
+  e : Rat := 0
+  eAbs : Rat := 0
+  o : Rat := 0
+  oAbs : Rat := 0
+  g : Array Rat
+  gAbs : Array Rat
+  bad : List String := []
+
+def near (a b : Rat) : Bool := absQ (a - b) ≤ (1 + absQ b) / 1000000000
+
+def AngleAcc.energy (acc : AngleAcc) (x : Rat) : AngleAcc :=
+  let x := rnd x
+  { acc with e := acc.e + x, eAbs := acc.eAbs + absQ x }
+
+def AngleAcc.push (acc : AngleAcc) (i : Nat) (v : Angular.V) : AngleAcc := Id.run do
+  let mut acc := acc
+  for (k, x) in [(0, v.x), (1, v.y), (2, v.z)] do
+    let x := rnd x
+    acc := { acc with
+      g := acc.g.modify (3 * i + k) (· + x), gAbs := acc.gAbs.modify (3 * i + k) (· + absQ x) }
+  return acc
+
+def toV (p : V3) : Angular.V := ⟨p.x, p.y, p.z⟩
+def vr (v : Angular.V) : Angular.V := ⟨rnd v.x, rnd v.y, rnd v.z⟩
+
+/-- Lengths, angle and cosine of the angle at `j`, checked against `u`, `v`. -/
+def angleOk (u v : Angular.V) (t c s a b : Rat) : Bool :=
+  near (a * a) (V.dot u u) && near (b * b) (V.dot v v) && near (c * (a * b)) (V.dot u v) &&
+    near (s * s) (1 - c * c) && s > 0 &&
+    (Float.cos (Rat.toFloat t) - Rat.toFloat c).abs < 1e-9
+
+def judgeAngle (block : List (List String)) : List String := Id.run do
+  let some ("case" :: id :: nStr :: []) := block.head? | return ["BAD_INPUT header"]
+  let some n := nStr.toNat? | return [s!"BAD_INPUT {id}"]
+  let mut pts : Array Angular.V := Array.replicate n ⟨0, 0, 0⟩
+  for ws in block do
+    if let "x" :: a :: rest := ws then
+      match a.toNat?, rats rest with
+      | some a, some [x, y, z] => if a < n then pts := pts.set! a ⟨x, y, z⟩
+      | _, _ => return [s!"BAD_INPUT {id} x"]
+  let at_ := fun (i : Nat) => pts.getD i ⟨0, 0, 0⟩
+  let idx := fun (ws : List String) => ws.mapM String.toNat?
+  let mut acc : AngleAcc := { g := Array.replicate (3 * n) 0, gAbs := Array.replicate (3 * n) 0 }
+  let mut rustE : Option Rat := none
+  let mut rustO : Option Rat := none
+  let mut rustG : Array Rat := Array.replicate (3 * n) 0
+  for ws in block do
+    match ws with
+    | "a" :: i :: j :: k :: rest =>
+      match idx [i, j, k], rats rest with
+      | some [i, j, k], some [theta0, ka, linear, t, c, s, a, b] =>
+        let u := V.sub (at_ i) (at_ j)
+        let v := V.sub (at_ k) (at_ j)
+        if !angleOk u v t c s a b then acc := { acc with bad := "BAD_GEOMETRY a" :: acc.bad }
+        let isLinear := linear == 1
+        let c2 := mdyne * d2r * d2r
+        acc := acc.energy (if isLinear then linearE mdyne ka c
+          else angleE r2d c2 cbend ka theta0 t)
+        let dEdt := if isLinear then -(mdyne * ka) * s
+          else angleD r2d c2 cbend ka theta0 t
+        let w := dEdt / -s
+        let gi := vr (V.smul w (dcos u v a b c))
+        let gk := vr (V.smul w (dcos v u b a c))
+        acc := ((acc.push i gi).push k gk).push j (V.smul (-1) (V.add gi gk))
+      | _, _ => return [s!"BAD_INPUT {id} a"]
+    | "s" :: i :: j :: k :: rest =>
+      match idx [i, j, k], rats rest with
+      | some [i, j, k], some [r1, r2, theta0, k1, k2, t, c, s, a, b] =>
+        let u := V.sub (at_ i) (at_ j)
+        let v := V.sub (at_ k) (at_ j)
+        if !angleOk u v t c s a b then acc := { acc with bad := "BAD_GEOMETRY s" :: acc.bad }
+        let c5 := mdyne * d2r
+        acc := acc.energy (stbnE r2d c5 theta0 r1 r2 k1 k2 t a b)
+        let w := stbnDt r2d c5 r1 r2 k1 k2 a b / -s
+        let d1 := stbnD1 r2d c5 theta0 k1 t
+        let d2 := stbnD2 r2d c5 theta0 k2 t
+        let gi := vr (V.add (V.smul w (dcos u v a b c)) (V.smul (d1 / a) u))
+        let gk := vr (V.add (V.smul w (dcos v u b a c)) (V.smul (d2 / b) v))
+        acc := ((acc.push i gi).push k gk).push j (V.smul (-1) (V.add gi gk))
+      | _, _ => return [s!"BAD_INPUT {id} s"]
+    | "t" :: i :: j :: k :: l :: rest =>
+      match idx [i, j, k, l], rats rest with
+      | some [i, j, k, l], some [v1, v2, v3, c, d0, d1] =>
+        let r0 := V.sub (at_ i) (at_ j)
+        let r1 := V.sub (at_ k) (at_ j)
+        let r2 := V.smul (-1) r1
+        let r3 := V.sub (at_ l) (at_ k)
+        let t0 := V.cross r0 r1
+        let t1 := V.cross r2 r3
+        if !(near (d0 * d0) (V.dot t0 t0) && near (d1 * d1) (V.dot t1 t1) &&
+            near (c * (d0 * d1)) (V.dot t0 t1)) then
+          acc := { acc with bad := "BAD_GEOMETRY t" :: acc.bad }
+        acc := acc.energy (torsionE v1 v2 v3 c)
+        let w := torsionD v1 v2 v3 c
+        let g := torsionGrad (vr (dcos t0 t1 d0 d1 c)) (vr (dcos t1 t0 d1 d0 c)) r0 r1 r2 r3
+        acc := (((acc.push i (V.smul w g.1)).push j (V.smul w g.2.1)).push k
+          (V.smul w g.2.2.1)).push l (V.smul w g.2.2.2)
+      | _, _ => return [s!"BAD_INPUT {id} t"]
+    | "o" :: i :: j :: k :: l :: rest =>
+      match idx [i, j, k, l], rats rest with
+      | some [i, j, k, l], some [koop, chi, a, b, d, m] =>
+        let u := V.sub (at_ i) (at_ j)
+        let v := V.sub (at_ k) (at_ j)
+        let w := V.sub (at_ l) (at_ j)
+        let nv := V.cross u v
+        if !(near (a * a) (V.dot u u) && near (b * b) (V.dot v v) && near (d * d) (V.dot w w) &&
+            near (m * m) (V.dot nv nv) &&
+            (Float.sin (Rat.toFloat chi) - Rat.toFloat (V.dot nv w / (m * d))).abs < 1e-9) then
+          acc := { acc with bad := "BAD_GEOMETRY o" :: acc.bad }
+        let x := rnd (oopE r2d (mdyne * d2r * d2r) koop chi)
+        acc := { acc with o := acc.o + x, oAbs := acc.oAbs + absQ x }
+      | _, _ => return [s!"BAD_INPUT {id} o"]
+    | ["E", e] => rustE := parseRat e
+    | ["O", e] => rustO := parseRat e
+    | "g" :: a :: rest =>
+      match a.toNat?, rats rest with
+      | some a, some [x, y, z] =>
+        if a < n then
+          rustG := ((rustG.set! (3 * a) x).set! (3 * a + 1) y).set! (3 * a + 2) z
+      | _, _ => return [s!"BAD_INPUT {id} g"]
+    | _ => pure ()
+  let mut out := acc.bad.reverse.map (s!"{·} {id}")
+  let (some e, some o) := (rustE, rustO) | return out ++ [s!"BAD_INPUT {id} energy"]
+  if absQ (e - acc.e) > (1 + acc.eAbs) / 1000000000 then
+    out := out ++ [s!"ENERGY_MISMATCH {id} rust={Rat.toFloat e} exact={Rat.toFloat acc.e}"]
+  if absQ (o - acc.o) > (1 + acc.oAbs) / 1000000000 then
+    out := out ++ [s!"OOP_MISMATCH {id} rust={Rat.toFloat o} exact={Rat.toFloat acc.o}"]
+  for k in [0:3 * n] do
+    if absQ (rustG[k]! - acc.g[k]!) > (1 + acc.gAbs[k]!) / 100000000 then
+      out := out ++ [s!"GRADIENT_MISMATCH {id} atom={k / 3} axis={k % 3} " ++
+        s!"rust={Rat.toFloat rustG[k]!} exact={Rat.toFloat acc.g[k]!}"]
+      break
+  return out
+
+def runAngle (lines : Array String) : IO UInt32 := do
+  let mut bugs := 0
+  let mut cases := 0
+  let mut terms := 0
+  let mut block : List (List String) := []
+  for line in lines do
+    let ws := words line
+    if ws == ["end"] then
+      cases := cases + 1
+      let blk := block.reverse
+      terms := terms +
+        (blk.filter fun w => w.head? ∈ [some "a", some "s", some "t", some "o"]).length
+      for verdict in judgeAngle blk do
+        IO.println verdict
+        bugs := bugs + 1
+      block := []
+    else
+      block := ws :: block
+  IO.println s!"angle_cases: {cases} terms: {terms}"
+  IO.println s!"BUGS: {bugs}"
+  return if cases == 0 || bugs > 0 then 1 else 0
+
 def swapRS : String → String
   | "R" => "S"
   | "S" => "R"
@@ -527,5 +713,6 @@ def main (args : List String) : IO UInt32 := do
   | ["rmsd"] => runRmsd lines
   | ["smooth"] => runSmooth lines
   | ["mmff"] => runMmff lines
+  | ["angle"] => runAngle lines
   | ["chiral"] => runChiral lines
-  | _ => IO.eprintln "usage: geom-check rmsd|smooth|mmff|chiral < cases"; return 2
+  | _ => IO.eprintln "usage: geom-check rmsd|smooth|mmff|angle|chiral < cases"; return 2

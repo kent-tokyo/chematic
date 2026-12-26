@@ -13,6 +13,14 @@ Geom.Mmff.bond_deriv 88cb304287bd374f 17
 Geom.Mmff.vdw_deriv d3ebe6d325a63189 16
 Geom.Mmff.ele_const_deriv e359b8b8fa4e405c 17
 Geom.Mmff.ele_dist_deriv 485ba14f3e4258a5 17
+Geom.Angular.angle_deriv 2d1f09cf840ab4d1 16
+Geom.Angular.angle_linear_deriv 7f21e022eabd2982 15
+Geom.Angular.stbn_deriv 62d685eee71f7970 18
+Geom.Angular.oop_deriv 5e5e513c199f5457 16
+Geom.Angular.torsion_deriv 8fc95949da7be03a 16
+Geom.Angular.torsion_sin_form 247ea8cb42dc2b68 1
+Geom.Angular.cos_deriv 4f6a52cd43e384e4 25
+Geom.Angular.torsion_chain 6374f1d062a47b83 11
 Geom.vol_affine 94a56f5212db05bb 23
 Geom.vol_rot c7bce8a7837f0eb4 27
 Geom.vol_mirror 905174ef012373cf 23

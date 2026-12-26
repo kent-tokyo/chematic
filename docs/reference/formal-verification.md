@@ -80,8 +80,9 @@ cages (matches RDKit 2026.03; not changed).
     - CIP ranking itself.
     - E/Z in canonical SMILES.
     - Smallest-total-size SSSR.
-    - MMFF angle, stretch-bend, out-of-plane and torsion terms.
-    - The chain-rule factor from `dE/dr` to Cartesian gradients.
+    - The Cartesian gradient of the MMFF out-of-plane angle.
+    - The chain-rule factors from `dE/dr` and `dE/dθ` to Cartesian gradients
+      (`(p_i − p_j)/r` and `d arccos`).
 - Parsers and writers are covered only where a check round-trips through
   them, as canonical SMILES does.
 
@@ -284,13 +285,21 @@ frozen statement; `supporting` marks a step towards one.
 
 ### MMFF94 energy and analytic gradient
 
-4 theorems, 4 main.
+12 theorems, 12 main.
 
 | Theorem | Role | Statement (about the Lean model) | Rust code it describes |
 | --- | --- | --- | --- |
+| [`angle_deriv`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Angular.lean) | main | angle_grad's dE/dθ is the derivative of the cubic angle-bend energy. | [`angles.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-ff/src/rdkit_mmff/angles.rs) |
+| [`angle_linear_deriv`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Angular.lean) | main | For a linear angle the energy c1·ka·(1+cos θ) has slope c1·ka in the cosine. | [`angles.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-ff/src/rdkit_mmff/angles.rs) |
 | [`bond_deriv`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Mmff.lean) | main | bond_grad's closed-form dE/dr is the derivative of bond_energy's quartic stretch term at every distance. | [`rdkit_mmff.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-ff/src/rdkit_mmff.rs) |
+| [`cos_deriv`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Angular.lean) | main | The dcos vector of the angle and torsion gradients is the gradient of the cosine between two vectors. | [`angles.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-ff/src/rdkit_mmff/angles.rs) |
 | [`ele_const_deriv`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Mmff.lean) | main | The constant-dielectric electrostatic dE/dr is the derivative of 332.0716 q s/(r + 0.05) for r > 0. | [`rdkit_mmff.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-ff/src/rdkit_mmff.rs) |
 | [`ele_dist_deriv`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Mmff.lean) | main | The distance-dielectric electrostatic dE/dr is the derivative of 332.0716 q s/(r + 0.05)² for r > 0. | [`rdkit_mmff.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-ff/src/rdkit_mmff.rs) |
+| [`oop_deriv`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Angular.lean) | main | oop_grad's dE/dχ is the derivative of the out-of-plane energy. | [`rdkit_mmff.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-ff/src/rdkit_mmff.rs) |
+| [`stbn_deriv`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Angular.lean) | main | stbn_grad's coefficients are the three partial derivatives of the stretch-bend energy (angle and both bond lengths). | [`angles.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-ff/src/rdkit_mmff/angles.rs) |
+| [`torsion_chain`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Angular.lean) | main | calc_torsion_grad's twelve components are dE/dcos φ carried through both cross products to the four atoms. | [`rdkit_fp.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-ff/src/rdkit_fp.rs) |
+| [`torsion_deriv`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Angular.lean) | main | The consistent torsion sin_term is the derivative of torsion_energy by cos φ. | [`rdkit_mmff.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-ff/src/rdkit_mmff.rs) |
+| [`torsion_sin_form`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Angular.lean) | main | The default torsion sin_term, −dE/dφ / sin φ, equals dE/dcos φ wherever sin φ ≠ 0. | [`rdkit_mmff.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-ff/src/rdkit_mmff.rs) |
 | [`vdw_deriv`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Mmff.lean) | main | nonbonded_grad's buffered 14-7 dE/dr is the derivative of vdw_energy for r > 0, R* > 0. | [`rdkit_mmff.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-ff/src/rdkit_mmff.rs) |
 
 ### R/S and E/Z from 3D coordinates

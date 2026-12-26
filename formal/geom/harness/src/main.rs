@@ -5,11 +5,13 @@
 //! geom-diff-harness rmsd-smiles <limit> <file>... # two conformers per molecule
 //! geom-diff-harness smooth <seed> <count>        # triangle smoothing, dyadic bounds
 //! geom-diff-harness mmff-smiles <limit> <file>... # MMFF94 pair terms, energy, gradient
+//! geom-diff-harness angle-smiles <limit> <file>... # MMFF94 angle and torsion terms
 //! geom-diff-harness chiral-smiles <limit> <file>... # R/S, E/Z before and after a motion
 //! ```
 //!
 //! Output formats are documented in `../lean/Main.lean`.
 
+mod angles;
 mod chiral;
 mod mmff;
 mod rmsd;
@@ -75,13 +77,20 @@ fn main() -> std::io::Result<()> {
             let limit: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(40);
             chiral::run_smiles(&mut out, limit, &read_smiles(&args[3..]))?
         }
+        Some("angle-smiles") => {
+            let limit: usize = args
+                .get(2)
+                .and_then(|s| s.parse().ok())
+                .expect("angle-smiles <limit> <file>...");
+            angles::run_smiles(&mut out, limit, &read_smiles(&args[3..]))?
+        }
         Some("mmff-smiles") => {
             let limit: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(30);
             mmff::run_smiles(&mut out, limit, &read_smiles(&args[3..]))?
         }
         _ => {
             eprintln!(
-                "usage: geom-diff-harness rmsd|smooth <seed> <count> | rmsd-smiles|mmff-smiles|chiral-smiles <limit> <file>..."
+                "usage: geom-diff-harness rmsd|smooth <seed> <count> | rmsd-smiles|mmff-smiles|angle-smiles|chiral-smiles <limit> <file>..."
             );
             std::process::exit(2);
         }

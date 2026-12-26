@@ -49,6 +49,52 @@ def ele_dist_deriv : Prop :=
   ∀ (q s x : Rat), 0 < x →
     Nonempty (Deriv.Cert (Mmff.eleDistE q s) (Mmff.eleDistD q s x) x)
 
+def angle_deriv : Prop :=
+  ∀ (k c2 cb ka theta0 x : Rat),
+    Nonempty (Deriv.Cert (Angular.angleE k c2 cb ka theta0) (Angular.angleD k c2 cb ka theta0 x) x)
+
+def angle_linear_deriv : Prop :=
+  ∀ (c1 ka x : Rat), Nonempty (Deriv.Cert (Angular.linearE c1 ka) (c1 * ka) x)
+
+def stbn_deriv : Prop :=
+  ∀ (k c5 theta0 r1 r2 k1 k2 t d1 d2 : Rat),
+    Nonempty (Deriv.Cert (fun t => Angular.stbnE k c5 theta0 r1 r2 k1 k2 t d1 d2)
+        (Angular.stbnDt k c5 r1 r2 k1 k2 d1 d2) t) ∧
+      Nonempty (Deriv.Cert (fun d1 => Angular.stbnE k c5 theta0 r1 r2 k1 k2 t d1 d2)
+        (Angular.stbnD1 k c5 theta0 k1 t) d1) ∧
+      Nonempty (Deriv.Cert (fun d2 => Angular.stbnE k c5 theta0 r1 r2 k1 k2 t d1 d2)
+        (Angular.stbnD2 k c5 theta0 k2 t) d2)
+
+def oop_deriv : Prop :=
+  ∀ (k c2 koop x : Rat),
+    Nonempty (Deriv.Cert (Angular.oopE k c2 koop) (Angular.oopD k c2 koop x) x)
+
+def torsion_deriv : Prop :=
+  ∀ (v1 v2 v3 x : Rat),
+    Nonempty (Deriv.Cert (Angular.torsionE v1 v2 v3) (Angular.torsionD v1 v2 v3 x) x)
+
+def torsion_sin_form : Prop :=
+  ∀ (v1 v2 v3 c s : Rat), s ≠ 0 → s * s = 1 - c * c →
+    -(1 / 2 * (-v1 * s + 2 * v2 * (2 * s * c) - 3 * v3 * (3 * s - 4 * s * (s * s)))) * (1 / s) =
+      Angular.torsionD v1 v2 v3 c
+
+def cos_deriv : Prop :=
+  ∀ (u v w : Angular.V) (a b c : Rat), a ≠ 0 → b ≠ 0 → a * a = Angular.V.dot u u →
+    b * b = Angular.V.dot v v → c * (a * b) = Angular.V.dot u v →
+    Nonempty (Deriv.Cert (Angular.cosSq u v w)
+      (2 * c * Angular.V.dot (Angular.dcos u v a b c) w) 0)
+
+def torsion_chain : Prop :=
+  ∀ (g0 g1 r0 r1 r2 r3 w1 w2 w3 w4 : Angular.V), r2 = Angular.V.smul (-1) r1 →
+    Angular.V.dot (Angular.torsionGrad g0 g1 r0 r1 r2 r3).1 w1 +
+        Angular.V.dot (Angular.torsionGrad g0 g1 r0 r1 r2 r3).2.1 w2 +
+        Angular.V.dot (Angular.torsionGrad g0 g1 r0 r1 r2 r3).2.2.1 w3 +
+        Angular.V.dot (Angular.torsionGrad g0 g1 r0 r1 r2 r3).2.2.2 w4 =
+      Angular.V.dot g0 (Angular.V.add (Angular.V.cross (Angular.V.sub w1 w2) r1)
+          (Angular.V.cross r0 (Angular.V.sub w3 w2))) +
+        Angular.V.dot g1 (Angular.V.add (Angular.V.cross (Angular.V.sub w2 w3) r3)
+          (Angular.V.cross r2 (Angular.V.sub w4 w3)))
+
 def vol_affine : Prop :=
   ∀ (A : M3) (t p1 p2 p3 p4 : V3),
     vol (motion A t p1) (motion A t p2) (motion A t p3) (motion A t p4) =
