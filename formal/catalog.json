@@ -1840,6 +1840,150 @@
       "comparator": "Challenges.Geom.ele_dist_deriv"
     },
     {
+      "id": "geom.angle_deriv",
+      "declaration": "Geom.Angular.angle_deriv",
+      "project": "geom",
+      "file": "Geom/Angular.lean",
+      "role": "main",
+      "area": "forcefield",
+      "claim": "angle_grad's dE/dθ is the derivative of the cubic angle-bend energy.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-ff/src/rdkit_mmff/angles.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ],
+      "comparator": "Challenges.Geom.angle_deriv"
+    },
+    {
+      "id": "geom.angle_linear_deriv",
+      "declaration": "Geom.Angular.angle_linear_deriv",
+      "project": "geom",
+      "file": "Geom/Angular.lean",
+      "role": "main",
+      "area": "forcefield",
+      "claim": "For a linear angle the energy c1·ka·(1+cos θ) has slope c1·ka in the cosine.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-ff/src/rdkit_mmff/angles.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ],
+      "comparator": "Challenges.Geom.angle_linear_deriv"
+    },
+    {
+      "id": "geom.stbn_deriv",
+      "declaration": "Geom.Angular.stbn_deriv",
+      "project": "geom",
+      "file": "Geom/Angular.lean",
+      "role": "main",
+      "area": "forcefield",
+      "claim": "stbn_grad's coefficients are the three partial derivatives of the stretch-bend energy (angle and both bond lengths).",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-ff/src/rdkit_mmff/angles.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ],
+      "comparator": "Challenges.Geom.stbn_deriv"
+    },
+    {
+      "id": "geom.oop_deriv",
+      "declaration": "Geom.Angular.oop_deriv",
+      "project": "geom",
+      "file": "Geom/Angular.lean",
+      "role": "main",
+      "area": "forcefield",
+      "claim": "oop_grad's dE/dχ is the derivative of the out-of-plane energy.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-ff/src/rdkit_mmff.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ],
+      "comparator": "Challenges.Geom.oop_deriv"
+    },
+    {
+      "id": "geom.torsion_deriv",
+      "declaration": "Geom.Angular.torsion_deriv",
+      "project": "geom",
+      "file": "Geom/Angular.lean",
+      "role": "main",
+      "area": "forcefield",
+      "claim": "The consistent torsion sin_term is the derivative of torsion_energy by cos φ.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-ff/src/rdkit_mmff.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ],
+      "comparator": "Challenges.Geom.torsion_deriv"
+    },
+    {
+      "id": "geom.torsion_sin_form",
+      "declaration": "Geom.Angular.torsion_sin_form",
+      "project": "geom",
+      "file": "Geom/Angular.lean",
+      "role": "main",
+      "area": "forcefield",
+      "claim": "The default torsion sin_term, −dE/dφ / sin φ, equals dE/dcos φ wherever sin φ ≠ 0.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-ff/src/rdkit_mmff.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ],
+      "comparator": "Challenges.Geom.torsion_sin_form"
+    },
+    {
+      "id": "geom.cos_deriv",
+      "declaration": "Geom.Angular.cos_deriv",
+      "project": "geom",
+      "file": "Geom/Angular.lean",
+      "role": "main",
+      "area": "forcefield",
+      "claim": "The dcos vector of the angle and torsion gradients is the gradient of the cosine between two vectors.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-ff/src/rdkit_mmff/angles.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ],
+      "comparator": "Challenges.Geom.cos_deriv"
+    },
+    {
+      "id": "geom.torsion_chain",
+      "declaration": "Geom.Angular.torsion_chain",
+      "project": "geom",
+      "file": "Geom/Angular.lean",
+      "role": "main",
+      "area": "forcefield",
+      "claim": "calc_torsion_grad's twelve components are dE/dcos φ carried through both cross products to the four atoms.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-ff/src/rdkit_fp.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh"
+      ],
+      "comparator": "Challenges.Geom.torsion_chain"
+    },
+    {
       "id": "geom.vol_affine",
       "declaration": "Geom.vol_affine",
       "project": "geom",
@@ -2101,6 +2245,25 @@
         "formal/sdf/run.sh"
       ],
       "comparator": "Challenges.Sdf.resume_eq"
+    },
+    {
+      "id": "sdf.split.reader_eq_records",
+      "declaration": "Sdf.reader_eq_records",
+      "project": "sdf",
+      "file": "Sdf/Split.lean",
+      "role": "main",
+      "area": "sdfresume",
+      "claim": "The SDF molecule readers see the validator's records: each record's text before its $$$$ line, except those that are blank there.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-mol/src/sdf.rs",
+        "crates/chematic-mol/src/sdf/dataset.rs"
+      ],
+      "evidence": [
+        "formal/sdf/run.sh"
+      ],
+      "comparator": "Challenges.Sdf.reader_eq_records"
     }
   ],
   "assumptions": {

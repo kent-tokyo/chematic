@@ -19,6 +19,8 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use chematic_core::{Atom, AtomIdx, BondIdx, BondOrder, Molecule, MoleculeBuilder};
 use chematic_perception::find_sssr;
 
+use crate::descriptors::potential_stereocenter_indices;
+
 /// Returns a list of `(a, b)` atom index pairs for all BRICS-breakable bonds in `mol`.
 ///
 /// Only non-ring single bonds whose chemical environments satisfy at least one
@@ -121,6 +123,8 @@ pub fn brics_fragments(mol: &Molecule) -> Vec<Molecule> {
         old_to_new.insert(old_idx, new_idx);
     }
 
+    // Each cut atom's wildcard takes the place of its lost neighbour.
+    let mut stubs: HashMap<(AtomIdx, AtomIdx), AtomIdx> = HashMap::new();
     for bidx in 0..mol.bond_count() {
         let bond = mol.bond(BondIdx(bidx as u32));
         let (a, b) = (bond.atom1, bond.atom2);
@@ -130,14 +134,50 @@ pub fn brics_fragments(mol: &Molecule) -> Vec<Molecule> {
         if break_set.contains(&bond_key(a, b)) {
             let wa = builder.add_atom(Atom::wildcard());
             let wb = builder.add_atom(Atom::wildcard());
-            let _ = builder.add_bond(new_a, wa, BondOrder::Single);
-            let _ = builder.add_bond(new_b, wb, BondOrder::Single);
+            // Same direction as the cut bond, so that an `/` or `\` mark on
+            // it still describes the neighbouring double bond.
+            let _ = builder.add_bond(new_a, wa, bond.order);
+            let _ = builder.add_bond(wb, new_b, bond.order);
+            stubs.insert((a, b), wa);
+            stubs.insert((b, a), wb);
         } else {
             let _ = builder.add_bond(new_a, new_b, bond.order);
         }
     }
 
-    split_into_components(&builder.build())
+    for (idx, _) in mol.atoms() {
+        let Some(order) = mol.stereo_neighbor_order(idx) else {
+            continue;
+        };
+        let order = order
+            .iter()
+            .map(|&n| stubs.get(&(idx, AtomIdx(n))).map_or(n, |stub| stub.0))
+            .collect();
+        builder.set_stereo_neighbor_order(old_to_new[&idx], order);
+    }
+
+    let mut cut = builder.build();
+    drop_lost_stereocentres(mol, &mut cut);
+    split_into_components(&cut)
+}
+
+/// Remove the tag of a carbon that was a stereocentre of `mol` but, with its
+/// branches shortened to wildcards, no longer is one in `cut`. Atoms of `mol`
+/// keep their index in `cut`.
+fn drop_lost_stereocentres(mol: &Molecule, cut: &mut Molecule) {
+    let before = potential_stereocenter_indices(mol);
+    let parts = find_components(cut);
+    for part in parts {
+        let fragment = build_subgraph(cut, &part);
+        let after = potential_stereocenter_indices(&fragment);
+        let mut atoms: Vec<AtomIdx> = part.into_iter().collect();
+        atoms.sort_by_key(|a| a.0);
+        for (new, old) in atoms.into_iter().enumerate() {
+            if before.contains(&old) && !after.contains(&AtomIdx(new as u32)) {
+                cut.set_chirality(old, chematic_core::Chirality::None);
+            }
+        }
+    }
 }
 
 /// True if `idx` is a non-aromatic C double-bonded to any O (carbonyl C).
@@ -262,6 +302,14 @@ fn atoms_share_ring(mol: &Molecule, a: AtomIdx, b: AtomIdx) -> bool {
 
 /// Split `mol` into its connected components; return each as a separate `Molecule`.
 fn split_into_components(mol: &Molecule) -> Vec<Molecule> {
+    find_components(mol)
+        .iter()
+        .map(|part| build_subgraph(mol, part))
+        .collect()
+}
+
+/// The atoms of each connected component.
+fn find_components(mol: &Molecule) -> Vec<HashSet<AtomIdx>> {
     let n = mol.atom_count();
     let mut visited = vec![false; n];
     let mut components = Vec::new();
@@ -287,7 +335,7 @@ fn split_into_components(mol: &Molecule) -> Vec<Molecule> {
             }
         }
 
-        components.push(build_subgraph(mol, &component));
+        components.push(component);
     }
 
     components
@@ -316,6 +364,18 @@ fn build_subgraph(mol: &Molecule, atom_set: &HashSet<AtomIdx>) -> Molecule {
         }
     }
 
+    // The tetrahedral tags refer to this neighbour order.
+    for &old_idx in &sorted {
+        let Some(order) = mol.stereo_neighbor_order(old_idx) else {
+            continue;
+        };
+        let order = order
+            .iter()
+            .map(|&n| remap.get(&AtomIdx(n)).map_or(n, |new| new.0))
+            .collect();
+        builder.set_stereo_neighbor_order(remap[&old_idx], order);
+    }
+
     builder.build()
 }
 
@@ -334,6 +394,32 @@ mod tests {
 
     fn mol(s: &str) -> Molecule {
         parse(s).unwrap_or_else(|e| panic!("parse '{s}': {e}"))
+    }
+
+    #[test]
+    fn brics_fragments_keep_stereo_in_any_atom_order() {
+        let fragments = |smiles: &str| {
+            let mut out: Vec<String> = brics_fragments(&mol(smiles))
+                .iter()
+                .map(chematic_smiles::canonical_smiles)
+                .collect();
+            out.sort();
+            out
+        };
+        for (a, b) in [
+            (
+                "CO[C@@H](Cc1ccccc1)C(=O)N1CCOC[C@H]1Cc1ccccc1",
+                "C1OC[C@@H](Cc2ccccc2)N(C([C@H](Cc2ccccc2)OC)=O)C1",
+            ),
+            (
+                "COC(=O)c1ccc(/C=C/C(=O)Nc2ccccc2)cc1",
+                "c1ccccc1NC(=O)/C=C/c1ccc(C(=O)OC)cc1",
+            ),
+        ] {
+            let first = fragments(a);
+            assert_eq!(first, fragments(b), "{a}");
+            assert!(first.iter().any(|f| f.contains(['@', '/'])), "{first:?}");
+        }
     }
 
     // --- brics_bonds ---

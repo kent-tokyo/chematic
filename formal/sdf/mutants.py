@@ -1,10 +1,14 @@
-"""Wrong steps put into sdf_validate.rs; `sdf-check` must report each one.
+"""Wrong steps put into the SDF splitters; `sdf-check` must report each one.
 
-Usage: mutants.py count | apply INDEX FILE | expect INDEX
+Usage: mutants.py count | file INDEX | apply INDEX FILE | expect INDEX
 """
 
 import sys
 from pathlib import Path
+
+VALIDATE = "crates/chematic-mol/src/sdf_validate.rs"
+SDF = "crates/chematic-mol/src/sdf.rs"
+DATASET = "crates/chematic-mol/src/sdf/dataset.rs"
 
 MUTANTS = [
     (
@@ -37,6 +41,20 @@ MUTANTS = [
         "next_index: 0,",
         "resume-mismatch",
     ),
+    (
+        "the stream reader takes a padded terminator",
+        "            if trimmed == b\"$$$$\" {",
+        "            if trimmed.trim_ascii_end() == b\"$$$$\" {",
+        "reader-mismatch",
+        SDF,
+    ),
+    (
+        "the indexed dataset takes an indented terminator",
+        "        if content == b\"$$$$\" {",
+        "        if content.trim_ascii_start() == b\"$$$$\" {",
+        "reader-mismatch",
+        DATASET,
+    ),
 ]
 
 
@@ -45,7 +63,10 @@ def main() -> None:
     if command == "count":
         print(len(MUTANTS))
         return
-    name, old, new, expect = MUTANTS[int(sys.argv[2])]
+    name, old, new, expect, *file = MUTANTS[int(sys.argv[2])]
+    if command == "file":
+        print(file[0] if file else VALIDATE)
+        return
     if command == "expect":
         print(expect)
         return

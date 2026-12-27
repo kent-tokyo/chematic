@@ -686,3 +686,25 @@ fn unresolved_source_stereo_is_reported_when_the_output_cannot_be_written() {
     assert_eq!(stereo[0].status, "unverified");
     assert!(stereo[0].detail.contains("wedge/hash"));
 }
+
+#[test]
+fn sdf_query_conditions_stay_with_their_record() {
+    let record = |name: &str, extra: &str| {
+        format!(
+            "{name}\n\n\n  2  1  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0\n    1.5000    0.0000    0.0000 C   0  0\n  1  2  1  0\n{extra}M  END\n"
+        )
+    };
+    // An empty record and a data line that starts with `$$$$` are not records.
+    let sdf = format!(
+        "{}> <note>\n$$$$x\n\n$$$$\n$$$$\n{}$$$$\n{}$$$$\n",
+        record("a", ""),
+        record("b", "M  SUB  1   1   2\n"),
+        record("c", ""),
+    );
+    let read = crate::hub_read("sdf", &sdf, &HubOptions::default()).unwrap();
+    let conditions: Vec<bool> = read
+        .iter()
+        .map(|s| s.properties.iter().any(|(k, _)| k == "_query_conditions"))
+        .collect();
+    assert_eq!(conditions, [false, true, false]);
+}

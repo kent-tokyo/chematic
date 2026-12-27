@@ -2,13 +2,15 @@ import Sdf
 
 /-!
 `sdf-check`: judge the harness's lines against the model. Each input line is
-`lines|records|checkpoints|resumes`:
+`lines|records|checkpoints|resumes|readers`:
 
 * `lines`: the input, one `<kind><bytes>` per line (`T` terminator, `B` blank,
   `O` other), comma separated;
 * `records`: `index:byte_offset:first_line:bytes` of each yielded record;
 * `checkpoints`: `next_index:byte_offset:line` after each record;
-* `resumes`: the records of a run resumed at each checkpoint, `;` separated.
+* `resumes`: the records of a run resumed at each checkpoint, `;` separated;
+* `readers`: `framed/by_line/ranges/record_reader/reader` of the molecule
+  readers (see `readers` in the harness).
 -/
 
 structure Line where
@@ -33,14 +35,30 @@ def report (index offset count : Nat) : List (List Line) → List String
     s!"{index}:{offset}:{count + 1}:{size r}" ::
       report (index + 1) (offset + size r) (count + r.length) rs
 
+/-- The blocks the molecule readers keep, as `(offset, text size)`. -/
+def modelReader (offset : Nat) : List (List Line) → List (Nat × Nat)
+  | [] => []
+  | b :: bs =>
+    let text := Sdf.body (·.kind == 'T') b
+    let rest := modelReader (offset + size b) bs
+    if text.all (·.kind == 'B') then rest else (offset, size text) :: rest
+
+def readerReport (input : List Line) : String :=
+  let kept := modelReader 0 (Sdf.blocks (·.kind == 'T') input)
+  let sizes := ",".intercalate (kept.map fun p => s!"{p.2}")
+  let ranges := ",".intercalate (kept.map fun p => s!"{p.1}:{p.2}")
+  s!"{sizes}/{sizes}/{ranges}/{kept.length}/{kept.length}"
+
 def verdict (line : String) : String :=
   match line.splitOn "|" with
-  | [input, recs, cks, resumes] =>
+  | [input, recs, cks, resumes, readers] =>
     let input := (split input ",").map parseLine
     let expected := model input
     let n := expected.length
     let full := report 0 0 0 expected
-    if split recs "," != full then
+    if readers != readerReport input then
+      s!"reader-mismatch expected {readerReport input}"
+    else if split recs "," != full then
       s!"records-mismatch expected {full}"
     else
       let checkpoint (k : Nat) :=

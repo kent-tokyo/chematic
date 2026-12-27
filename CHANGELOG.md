@@ -13,9 +13,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Conversion hub formats `extxyz` (ASE extended XYZ), `gen` (DFTB+), `cell`
   (CASTEP), `pwi` (Quantum ESPRESSO `pw.x` input), `cp2k` (CP2K input) and
   `fdf` (SIESTA), each read and written.
+- Conversion hub readers `xdatcar`, `outcar` and `vasprun` (VASP), `aimsout`
+  (FHI-aims output) and `cp2kout` (CP2K output), with every geometry
+  available through all frames.
 
 ### Fixed
 
+- `brics_fragments` keeps R/S and E/Z, `scaffold_network` leaves no radicals,
+  keeps R/S and no longer depends on the atom order to choose a ring,
+  `functional_groups` uses the true ring set, and
+  `recap_breakable_bond_count` counts bonds that carry an `/` or `\` mark (#2578).
 - `layered_fp`, `mhfp`, `ecfp4_chiral`, the BCUT values of `descriptors` and
   the ErG fingerprint no longer depend on the order the atoms are written in
   (#2573).
@@ -24,6 +31,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   that child wait forever; dropping an inherited iterator no longer waits
   either. `resolve(provider="pubchem")` works in a child forked while another
   thread was waiting for its request slot.
+- `convert --checked` no longer splits an SDF record at a `$$$$` that is
+  indented or followed by spaces inside a data value.
+- Reading SDF through the format hub keeps a record's query conditions with
+  that record when the file has empty records.
 - `predict_pka` no longer reports nitro or sulfonamide nitrogens as basic
   amines; a primary sulfonamide is reported as a weak acid (#2553).
 - A dashed line (`Display="Dash"`) in CDXML is read as a plain bond, not as a
@@ -74,6 +85,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- PyPI wheels for Linux riscv64 (CPython 3.12 to 3.14, glibc 2.31 or later),
+  cross-compiled and tested under QEMU emulation at release time.
 - `chematic-inchi`: building with `CHEMATIC_INCHI_SYSTEM_LIB=1` links the system
   InChI library instead of compiling the vendored 1.07.5 sources (#2557).
 - `bulk.ecfp4`, `bulk.maccs`, `bulk.descriptors` and `descriptors_df` take

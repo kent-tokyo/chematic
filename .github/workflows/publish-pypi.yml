@@ -19,6 +19,11 @@ on:
         type: boolean
         required: false
         default: false
+      riscv64_wheel_dry_run:
+        description: Build and test the Linux riscv64 wheels only; publish nothing.
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -136,9 +141,10 @@ jobs:
     # so a failed build cannot leave a release half published.
     if: >-
       ${{ !cancelled() && !contains(github.ref_name, '-')
-      && needs.linux.result == 'success' && needs.macos.result == 'success'
+      && needs.linux.result == 'success' && needs.linux-riscv64-test.result == 'success'
+      && needs.macos.result == 'success'
       && needs.windows.result == 'success' && needs.sdist.result == 'success' }}
-    needs: [preflight, qualified, linux, macos, windows, sdist]
+    needs: [preflight, qualified, linux, linux-riscv64-test, macos, windows, sdist]
     uses: ./.github/workflows/publish-crates.yml
     secrets: inherit
 
@@ -148,9 +154,10 @@ jobs:
     # so a failed build cannot leave a release half published.
     if: >-
       ${{ !cancelled() && !contains(github.ref_name, '-')
-      && needs.linux.result == 'success' && needs.macos.result == 'success'
+      && needs.linux.result == 'success' && needs.linux-riscv64-test.result == 'success'
+      && needs.macos.result == 'success'
       && needs.windows.result == 'success' && needs.sdist.result == 'success' }}
-    needs: [preflight, qualified, linux, macos, windows, sdist]
+    needs: [preflight, qualified, linux, linux-riscv64-test, macos, windows, sdist]
     uses: ./.github/workflows/publish-npm.yml
     secrets: inherit
 
@@ -192,6 +199,70 @@ jobs:
           name: wheels-linux-${{ matrix.platform.target }}-py${{ matrix.python-version }}
           path: dist
           if-no-files-found: error
+
+  # Cross-compiled on x86-64: GitHub has no hosted riscv64 runner. Only
+  # releases and the manual dry run build these wheels, so pull requests do
+  # not wait for them. CPython 3.12 is the oldest interpreter that current
+  # riscv64 distributions ship.
+  linux-riscv64:
+    name: Build Linux riscv64 wheels
+    if: >-
+      ${{ !cancelled() && (
+        (needs.qualified.result == 'success' && !contains(github.ref_name, '-'))
+        || (github.event_name == 'workflow_dispatch' && inputs.riscv64_wheel_dry_run)) }}
+    needs: [preflight, qualified]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.ref }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
+        with:
+          target: riscv64gc-unknown-linux-gnu
+          args: >-
+            --release --out dist --manifest-path crates/chematic-py/Cargo.toml
+            -i python3.12 python3.13 python3.14
+          manylinux: auto
+      - name: Validate packaged Python stubs before upload
+        run: python scripts/checks/check_python_stubs.py --wheel "dist/chematic-*.whl"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: wheels-linux-riscv64
+          path: dist
+          if-no-files-found: error
+
+  linux-riscv64-test:
+    name: Test Linux riscv64 wheel (QEMU, ${{ matrix.python-version }})
+    if: ${{ !cancelled() && needs.linux-riscv64.result == 'success' }}
+    needs: linux-riscv64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.ref }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: wheels-linux-riscv64
+          path: dist
+      - name: Register the riscv64 emulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-user-static binfmt-support
+      - name: Install the wheel and run the Python tests under emulation
+        run: |
+          docker run --rm --platform linux/riscv64 -v "$PWD:/src" -w /src \
+            "python:${{ matrix.python-version }}-slim-trixie" \
+            bash scripts/release/test_riscv64_wheel.sh
 
   macos:
     if: >-
@@ -295,11 +366,12 @@ jobs:
     # job, so each post-qualification job states its own success condition.
     if: >-
       ${{ !cancelled() && !contains(github.ref_name, '-')
-      && needs.linux.result == 'success' && needs.macos.result == 'success'
+      && needs.linux.result == 'success' && needs.linux-riscv64-test.result == 'success'
+      && needs.macos.result == 'success'
       && needs.windows.result == 'success' && needs.sdist.result == 'success' }}
     name: Publish to PyPI
     runs-on: ubuntu-latest
-    needs: [linux, macos, windows, sdist]
+    needs: [linux, linux-riscv64-test, macos, windows, sdist]
     environment:
       name: pypi
       url: https://pypi.org/project/chematic/
@@ -509,6 +581,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
       && inputs.names_cjk_tag == '' && !inputs.macos_wheel_dry_run
+      && !inputs.riscv64_wheel_dry_run
     runs-on: ubuntu-24.04
     environment:
       name: pypi

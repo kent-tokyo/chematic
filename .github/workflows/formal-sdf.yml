@@ -7,6 +7,8 @@ on:
   pull_request:
     paths:
       - crates/chematic-mol/src/sdf_validate.rs
+      - crates/chematic-mol/src/sdf.rs
+      - crates/chematic-mol/src/sdf/dataset.rs
       - formal/sdf/**
       - .github/workflows/formal-sdf.yml
 

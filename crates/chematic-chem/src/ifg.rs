@@ -7,7 +7,8 @@
 //! all atoms in heteroatom-containing rings).
 
 use chematic_core::{AtomIdx, Molecule};
-use std::collections::{HashSet, VecDeque};
+use chematic_perception::find_symmetrized_sssr;
+use std::collections::VecDeque;
 
 /// A functional group: the atom indices and a sorted element-symbol label.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -120,66 +121,14 @@ pub fn identify_functional_groups(mol: &Molecule) -> Vec<FunctionalGroup> {
     groups
 }
 
-/// Returns SSSR rings as sets of atom indices.
+/// Returns the rings (symmetrized SSSR, the same for any atom order) as lists
+/// of atom indices.
 fn ring_atom_sets(mol: &Molecule) -> Vec<Vec<usize>> {
-    // Use DFS to find rings (simple cycle detection on each edge).
-    let n = mol.atom_count();
-    let mut rings: Vec<Vec<usize>> = Vec::new();
-    let mut visited = vec![false; n];
-    let mut parent = vec![usize::MAX; n];
-    let mut stack: Vec<(usize, usize)> = Vec::new(); // (node, parent)
-
-    // Adjacency.
-    let adj: Vec<Vec<usize>> = (0..n)
-        .map(|i| {
-            mol.neighbors(AtomIdx(i as u32))
-                .map(|(nb, _)| nb.0 as usize)
-                .collect()
-        })
-        .collect();
-
-    for root in 0..n {
-        if visited[root] {
-            continue;
-        }
-        stack.push((root, usize::MAX));
-        while let Some((cur, par)) = stack.pop() {
-            if visited[cur] {
-                // Back-edge: reconstruct cycle.
-                // Find the path from par back to cur in the DFS tree.
-                let mut cycle = vec![cur];
-                let mut node = par;
-                while node != cur && node != usize::MAX {
-                    cycle.push(node);
-                    node = parent[node];
-                }
-                if node == cur {
-                    cycle.dedup();
-                    rings.push(cycle);
-                }
-                continue;
-            }
-            visited[cur] = true;
-            parent[cur] = par;
-            for &nb in &adj[cur] {
-                if nb != par {
-                    stack.push((nb, cur));
-                }
-            }
-        }
-    }
-
-    // Deduplicate rings (sets).
-    let mut seen: Vec<HashSet<usize>> = Vec::new();
-    let mut result = Vec::new();
-    for ring in rings {
-        let s: HashSet<usize> = ring.iter().cloned().collect();
-        if s.len() >= 3 && !seen.contains(&s) {
-            seen.push(s);
-            result.push(ring);
-        }
-    }
-    result
+    find_symmetrized_sssr(mol)
+        .rings()
+        .iter()
+        .map(|ring| ring.iter().map(|a| a.0 as usize).collect())
+        .collect()
 }
 
 #[cfg(test)]
@@ -189,6 +138,22 @@ mod tests {
 
     fn mol(s: &str) -> Molecule {
         parse(s).unwrap()
+    }
+
+    #[test]
+    fn groups_do_not_depend_on_the_atom_order() {
+        let sizes = |smiles: &str| {
+            let mut types: Vec<String> = identify_functional_groups(&mol(smiles))
+                .into_iter()
+                .map(|g| g.atom_types)
+                .collect();
+            types.sort();
+            types
+        };
+        assert_eq!(
+            sizes("O=C(O)c1ccc2c(=O)c3c(Cl)cccc3oc2c1"),
+            sizes("c1(Cl)c2c(oc3cc(C(O)=O)ccc3c2=O)ccc1")
+        );
     }
 
     #[test]
