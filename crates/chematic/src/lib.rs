@@ -147,6 +147,8 @@
 
 #[cfg(feature = "threed")]
 pub use chematic_3d as threed;
+#[cfg(feature = "regulatory")]
+pub use chematic_regulatory as regulatory;
 #[cfg(feature = "chem")]
 pub use chematic_chem as chem;
 #[cfg(feature = "smiles")]

@@ -8,6 +8,18 @@ covered by ordinary Cargo license metadata.
 The project's copyright holder is Kentaro Tanabe (kent-tokyo). See `NOTICE` for the
 project attribution notice; the third-party notices below remain separate.
 
+## NITE-CHRIP Japanese regulatory list
+
+`crates/chematic-regulatory/data/` retains the NITE-CHRIP 化管法 Excel list
+retrieved 2026-12-27 and JSON edited by chematic. Source and Excel terms:
+https://www.nite.go.jp/chem/prtr/msds/msmate.html . Copying, commercial use
+and adaptation are permitted with attribution and disclosure of edits.
+The data are not created or endorsed by NITE, and are supplied without
+accuracy or liability guarantees. The source data terms are separate from
+the code license. Transformation details and source hash are in the
+[crate README](crates/chematic-regulatory/README.md) and each lookup result.
+CAS RN is a registered trademark of the American Chemical Society.
+
 ## scikit-image classic marching-cubes table
 
 `crates/chematic-surface/src/classic_table.rs` is decoded from the

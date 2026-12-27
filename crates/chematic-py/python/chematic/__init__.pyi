@@ -13,6 +13,7 @@ Quick start::
 """
 
 from __future__ import annotations
+from . import regulatory as regulatory
 from typing import Protocol, SupportsIndex, TypedDict
 
 class EvaluatedNuclideMass(TypedDict):

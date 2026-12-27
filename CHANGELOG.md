@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Offline Japanese 化管法 list screening with `chematic-regulatory`, the
+  optional Rust facade feature `regulatory`, Python `chematic.regulatory`
+  and `chematic regulatory`. The versioned NITE snapshot retains source
+  rows, all designation associations and conditions; matches need review,
+  and missing records never imply non-applicability. See the
+  [scope and update procedure](crates/chematic-regulatory/README.md).
+
 - Conversion hub formats `extxyz` (ASE extended XYZ), `gen` (DFTB+), `cell`
   (CASTEP), `pwi` (Quantum ESPRESSO `pw.x` input), `cp2k` (CP2K input) and
   `fdf` (SIESTA), each read and written.
