@@ -22,6 +22,71 @@ fn range(a: &str, b: &str) -> Option<Interval> {
 }
 
 #[test]
+fn rule_provenance_and_verified_scope_are_required_before_evaluation() {
+    let (rules, _) = fixture();
+    let original = serde_json::to_value(rules).unwrap();
+    for (pointer, value) in [
+        ("/schema_version", serde_json::json!(2)),
+        ("/verified_through", serde_json::json!("2026-12-28")),
+        ("/rules/0/id", serde_json::json!("")),
+        ("/rules/0/title", serde_json::json!("")),
+        ("/rules/0/forms", serde_json::json!(["unknown"])),
+        ("/rules/0/conversion_basis", serde_json::json!("")),
+        ("/sources/qa/sha256", serde_json::json!("z".repeat(64))),
+    ] {
+        let mut data = original.clone();
+        *data.pointer_mut(pointer).unwrap() = value;
+        assert!(
+            RuleSet::from_json(&data.to_string()).is_err(),
+            "accepted {pointer}"
+        );
+    }
+}
+
+#[test]
+fn incomplete_or_infeasible_mixture_inputs_are_errors_not_negative_assessments() {
+    let (_, mixture) = fixture();
+    let original = serde_json::to_value(mixture).unwrap();
+    for (pointer, value) in [
+        ("/id", serde_json::json!("")),
+        ("/components", serde_json::json!([])),
+        ("/components/0/id", serde_json::json!("")),
+        ("/components/0/name", serde_json::json!("")),
+        ("/components/0/cas", serde_json::json!("71-43-3")),
+        (
+            "/components/0/concentration",
+            serde_json::json!({"min":"100","max":"100"}),
+        ),
+        (
+            "/components/0/concentration",
+            serde_json::json!({"min":"1","max":"0"}),
+        ),
+        ("/sources/qa/url", serde_json::json!("")),
+    ] {
+        let mut data = original.clone();
+        *data.pointer_mut(pointer).unwrap() = value;
+        assert!(
+            Mixture::from_json(&data.to_string()).is_err(),
+            "accepted {pointer}"
+        );
+    }
+}
+
+#[test]
+fn json_evaluation_preserves_evidence_and_rejects_invalid_dates_and_documents() {
+    let rules = include_str!("fixtures/synthetic-rules.json");
+    let mixture = include_str!("fixtures/synthetic-mixture.json");
+    let report: serde_json::Value =
+        serde_json::from_str(&evaluate_json(rules, mixture, "2026-12-27").unwrap()).unwrap();
+    assert_eq!(report["assessments"][0]["status"], "applicable");
+    assert!(report["rule_sources"]["qa"].is_object());
+    assert!(report["input_sources"]["qa"].is_object());
+    assert!(evaluate_json(rules, mixture, "2026-02-29").is_err());
+    assert!(evaluate_json("not JSON", mixture, "2026-12-27").is_err());
+    assert!(evaluate_json(rules, "not JSON", "2026-12-27").is_err());
+}
+
+#[test]
 fn exact_decimal_boundary_and_inclusive_exclusive_thresholds() {
     let (mut r, mut m) = fixture();
     assert_eq!(status(&r, &m), Status::Applicable);
