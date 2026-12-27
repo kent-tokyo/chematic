@@ -5,7 +5,7 @@ from chematic import regulatory
 P = Path(__file__).resolve().parents[2] / "chematic-regulatory/tests/fixtures"
 
 def fixture():
-    return json.loads((P / "synthetic-rules.json").read_text()), json.loads((P / "synthetic-mixture.json").read_text())
+    return json.loads((P / "synthetic-rules.json").read_text(encoding="utf-8")), json.loads((P / "synthetic-mixture.json").read_text(encoding="utf-8"))
 
 def test_exact_threshold_conditions_and_every_source_survive_binding():
     r, m = fixture()
