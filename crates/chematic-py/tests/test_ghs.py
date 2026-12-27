@@ -43,7 +43,7 @@ def test_batch_preserves_input_errors_and_requires_identity():
 @pytest.mark.skipif("SCHEMATIC_GHS_NITE_DIR" not in os.environ, reason="requires explicitly acquired local source data")
 def test_real_nite_source_labels():
     p = Path(os.environ["SCHEMATIC_GHS_NITE_DIR"]) / "nite-integrated.json"
-    r = ghs.Catalog(p.read_text()).lookup(cas="71-43-2", as_of=DAY)
+    r = ghs.Catalog(p.read_text(encoding="utf-8")).lookup(cas="71-43-2", as_of=DAY)
     assert r.state == "found" and len(r.matches) == 2
     html = next(m for m in r.matches if m["record"]["classifications"][0]["label_elements_reported"])
     liquid = next(c for c in html["record"]["classifications"] if c["endpoint"] == "引火性液体")
