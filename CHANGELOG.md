@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Python: forking while another thread reads an SDF file no longer leaves the
+  child with a count of batches nothing will finish, which made a `fork` in
+  that child wait forever; dropping an inherited iterator no longer waits
+  either. `resolve(provider="pubchem")` works in a child forked while another
+  thread was waiting for its request slot.
 - `predict_pka` no longer reports nitro or sulfonamide nitrogens as basic
   amines; a primary sulfonamide is reported as a weak acid (#2553).
 - A dashed line (`Display="Dash"`) in CDXML is read as a plain bond, not as a
