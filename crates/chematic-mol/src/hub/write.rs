@@ -43,6 +43,9 @@ pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<St
                 .map(|l| format!("{}\n", l.split('\t').next().unwrap_or_default()))
                 .collect()
         }),
+        "mae" => super::mae::write(all, o),
+        "rdjson" => super::rdjson::write(all, o),
+        "selfies" => super::selfies::write(all, o),
         "rsmi" => super::reaction::write_rsmi(all, o),
         "rxn" => super::reaction::write_rxn(all, o),
         "cmlr" => super::cmlr::write(all, o),

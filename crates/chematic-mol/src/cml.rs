@@ -787,7 +787,7 @@ fn coordination_convention(order: BondOrder) -> &'static str {
 /// declared chirality order (the centre itself standing for an implicit
 /// hydrogen, as Open Babel writes it) and 1 when, looking from the first,
 /// the other three run clockwise (SMILES `@@`), else -1.
-fn atom_parity(mol: &Molecule, idx: chematic_core::AtomIdx) -> Option<([u32; 4], i8)> {
+pub(crate) fn atom_parity(mol: &Molecule, idx: chematic_core::AtomIdx) -> Option<([u32; 4], i8)> {
     use chematic_core::{Chirality, STEREO_H_SENTINEL};
     let atom = mol.atom(idx);
     let parity = match atom.chirality {

@@ -264,7 +264,7 @@ fn round_trips_between_coordinate_formats() {
 #[test]
 fn every_writable_format_round_trips_water() {
     let o = HubOptions::default();
-    let skip_read_back = ["smi", "can", "inchi"];
+    let skip_read_back = ["smi", "can", "inchi", "selfies"];
     // FASTA holds only peptide and nucleic-acid chains; MDFF, VASP, CASTEP, pw.x and CP2K need a cell;
     // reaction formats need reaction components;
     // InChI output (and `k`, which compares InChIs) needs the native library.

@@ -16,6 +16,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Conversion hub readers `xdatcar`, `outcar` and `vasprun` (VASP), `aimsout`
   (FHI-aims output) and `cp2kout` (CP2K output), with every geometry
   available through all frames.
+- Conversion hub formats `mae` (Schrödinger Maestro), `rdjson` (RDKit JSON /
+  CommonChem) and `selfies` (SELFIES 2.2), each read and written.
 
 ### Fixed
 
