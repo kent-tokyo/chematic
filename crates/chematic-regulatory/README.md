@@ -88,7 +88,8 @@ amendment history of an individual substance. Dates before 2023-04-01 or after
 2026-12-27 return `outside_snapshot_period`. There is no implicit clock or
 automatic refresh. Archive and explicitly load older snapshots when needed:
 `Catalog::from_json`, Python `Catalog(snapshot_json)`, CLI `--snapshot file`.
-Only the JP 化管法 schema is accepted in this first implementation.
+The v1 `Catalog` accepts only the JP 化管法 schema; the separate `Registry`
+below uses a version 2 schema for additional regimes.
 
 ## Source, terms and reproducibility
 
@@ -145,8 +146,78 @@ Official legal and scope references:
 
 ## Subsequent phases
 
-This PR implements the independent crate, provenance/version foundation and
-the Japanese 化管法 source-list screen (phases 1–2). Reviewed application rules
-and additional legal editions, 安衛法・毒劇法・化審法, GHS normalization,
-structured SDS I/O, mixture/scope rules and foreign jurisdictions are later
-phases. An SDS authoring/management application remains a separate project.
+The v1 catalog supplies the provenance foundation and Japanese 化管法 screen
+(phases 1–2). The version 2 registry adds the Japanese law sources below
+(phase 3). GHS, structured SDS I/O, mixture/scope rules and international
+source adapters follow in the [acceptance ledger](../../docs/reference/regulatory-followups.md).
+An SDS authoring/management application remains a separate project.
+
+## Additional Japanese regimes (version 2)
+
+`registry::Registry::japan()` / Python `regulatory.Registry()` indexes
+official source editions for 安衛法 (`jp_ishl`), 毒劇法 (`jp_pdscl`) and
+化審法 (`jp_cscl`). The v1 API and its source snapshot are unchanged.
+
+```python
+from chematic import regulatory
+
+r = regulatory.screen(law="jp_ishl", cas="108-10-1", as_of="2027-04-01")
+assert r.matches[0]["entry"]["codes"]["label_threshold_percent_raw"] == "0.1"
+assert r.editions[0]["basis"] == "enacted_projection"
+
+r = regulatory.screen(law="jp_pdscl", name="シアン化ナトリウム", as_of="2026-12-27")
+assert any(m["entry"]["designation"] == "poison" for m in r.matches)
+```
+
+```sh
+chematic regulatory --law jp_cscl --name トリクロロエチレン --as-of 2026-12-27
+chematic regulatory --law jp_ishl --input master.jsonl --as-of 2027-04-01
+```
+
+Python `screen_many` retains per-record errors. A caller-held JSON **array**
+of version 2 snapshots can be loaded with `Registry::from_json`, Python
+`Registry(snapshots_json)` or CLI `--registry file --law ...`. The law selects
+its jurisdiction; a conflicting explicit CLI jurisdiction is rejected.
+
+- MHLW's 2026-06-05 workbook supplies current and enacted 2027/2028 ISHL
+  label/SDS notification lists, representative CAS values, group child rows,
+  condition notes and separate label/SDS threshold strings. Thresholds are
+  source facts, not an automatic product determination. Changing one member
+  of a shared statutory group preserves unchanged siblings.
+- The poison act's schedules 1–3 and designation order's articles 1–3 retain
+  subitem exclusions, paragraph context and the act's definition context.
+  Statutory list membership is not a complete product-applicability decision.
+- CSCL covers the enforcement order's class I/II specified-substance lists;
+  it does **not** claim to be the existing-chemical inventory or all CSCL
+  assessment/designation lists. Two real official editions, effective
+  2026-06-17 and 2026-11-22, demonstrate amendment selection at the boundary.
+- e-Gov statutory lists contain no CAS mapping. Names and exact statutory
+  designation wording are searchable; guessed CAS aliases are never added.
+  For example CAS-only CSCL queries can return insufficient information even
+  when the corresponding statutory name is listed.
+
+Each source record has an inclusive start and exclusive end. `inactive_matches`
+retains matched future/expired editions. Overlapping sources and conflicts are
+reported, not silently resolved by insertion order. The source edition's
+effective start is not misrepresented as the original substance designation
+date. A snapshot ID binds the original file hash **and** transformed content,
+scope and coverage, so a changed transformation receives a different ID.
+
+Verified e-Gov source coverage stops at the retrieval date. The ISHL workbook
+explicitly announces 2027/2028 changes: its separately labelled
+`enacted_projection` covers the known timeline through 2028-04-01, not unknown
+later amendments or a guarantee of future currency. Querying outside the
+declared interval returns insufficient information. All list hits continue
+to need review; four product-applicability statuses are not inferred from a
+list hit or absence.
+
+Source archives and normalized snapshots are retained in `data/registry/`.
+`scripts/generators/import_regulatory_ishl.py` (openpyxl) and
+`scripts/generators/import_regulatory_egov.py` (standard library) work on local
+files only. The e-Gov importer accepts `--superseded-on` from the next official
+edition. `scripts/checks/check_regulatory_sources.py` independently verifies
+every archived source row/item and condition with ZIP/XML/JSON readers; CI
+includes negative controls for lost conditions, thresholds and child rows.
+MHLW and e-Gov permit attributed public-data reuse under their published terms:
+https://www.mhlw.go.jp/chosakuken/index.html and https://laws.e-gov.go.jp/terms .
+These data are edited by chematic, not endorsed by either publisher.

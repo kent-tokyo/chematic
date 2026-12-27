@@ -20,6 +20,20 @@ the code license. Transformation details and source hash are in the
 [crate README](crates/chematic-regulatory/README.md) and each lookup result.
 CAS RN is a registered trademark of the American Chemical Society.
 
+## MHLW and e-Gov regulatory sources
+
+`crates/chematic-regulatory/data/registry/` archives the MHLW ISHL workbook
+updated 2026-06-05 and e-Gov JSON legal-text editions of the CSCL Enforcement
+Order, Poisonous and Deleterious Substances Control Act and Designation Order.
+Retrieved 2026-12-27, processed by chematic, not endorsed by the publishers.
+Original file hashes, source/terms URLs and transformation disclosures are
+included in the derived snapshots. Sources are attributed to the Ministry of
+Health, Labour and Welfare and the Digital Agency/e-Gov. Their public content
+reuse terms are separate from this repository's code license:
+https://www.mhlw.go.jp/chosakuken/index.html and https://laws.e-gov.go.jp/terms .
+Legal definitions and conditions are retained; no CAS mappings are inferred
+from e-Gov statutory text. Details: `crates/chematic-regulatory/README.md`.
+
 ## scikit-image classic marching-cubes table
 
 `crates/chematic-surface/src/classic_table.rs` is decoded from the

@@ -61,3 +61,27 @@ def test_invalid_date_or_snapshot_cannot_be_loaded():
         regulatory.lookup(cas="71-43-2", as_of="2026-02-29")
     with pytest.raises(ValueError):
         regulatory.Catalog('{"schema_version":99}')
+
+
+def test_registry_ishl_future_changes_and_egov_source_names():
+    result = regulatory.screen(law="jp_ishl", cas="108-10-1", as_of="2027-03-31")
+    assert result.matches[0]["entry"]["codes"]["label_threshold_percent_raw"] == "1"
+    changed = regulatory.screen(law="jp_ishl", cas="108-10-1", as_of="2027-04-01")
+    assert changed.matches[0]["entry"]["codes"]["label_threshold_percent_raw"] == "0.1"
+    assert changed.editions[0]["basis"] == "enacted_projection"
+    assert changed.inactive_matches
+    poison = regulatory.screen(law="jp_pdscl", name="シアン化ナトリウム", as_of=DAY)
+    assert any(m["entry"]["designation"] == "poison" for m in poison.matches)
+    cscl = regulatory.screen(law="jp_cscl", name="トリクロロエチレン", as_of=DAY)
+    assert cscl.matches[0]["entry"]["designation"] == "class_ii_specified"
+    assert regulatory.screen(law="jp_cscl", cas="79-01-6", as_of=DAY).status == "insufficient_information"
+
+
+def test_registry_batch_keeps_errors_and_local_data_is_explicit():
+    results = regulatory.screen_many([{"cas": "71-43-2"}, {"cas": "bad"}], law="jp_ishl", as_of=DAY)
+    assert results[0].status == "needs_review"
+    assert isinstance(results[1], regulatory.LookupError)
+    with pytest.raises(ValueError):
+        regulatory.Registry('[{"schema_version":99}]')
+    with pytest.raises(ValueError):
+        regulatory.screen(name="ベンゼン", law="not-a-law", as_of=DAY)

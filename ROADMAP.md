@@ -39,8 +39,11 @@ chematic stays **RDKit-compatible by default**: default results follow a named R
 Regulatory support starts with the optional independent
 [`chematic-regulatory`](crates/chematic-regulatory/README.md): versioned,
 source-attributed offline JP 化管法 list screening is implemented (foundation
-and first-source phases 1–2). The remaining sequence is reviewed legal scope
-and additional editions; 安衛法・毒劇法・化審法; GHS acquisition/normalization;
+and first-source phases 1–2). The v2 registry adds official ISHL label/SDS,
+PDSCL statutory/designation-order and CSCL class I/II specified lists with
+effective intervals and edition history (phase 3; see the
+[acceptance ledger](docs/reference/regulatory-followups.md)). The remaining
+sequence is reviewed legal scope; GHS acquisition/normalization;
 structured SDS I/O and consistency checks; mixture concentrations, group
 designations and exemptions; then EU/US/CN/KR sources as their terms and
 maintenance allow. List hits are candidates for review, not compliance

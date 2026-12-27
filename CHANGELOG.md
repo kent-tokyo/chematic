@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Versioned regulatory registry screening for Japanese ISHL label/SDS lists,
+  PDSCL statutory/designation-order lists and CSCL class I/II specified lists.
+  Official archives retain effective intervals, enacted future threshold
+  changes, legal group child rows and exclusions. Python `regulatory.screen`
+  and CLI `regulatory --law` share the Rust index; the original 化管法 API is
+  preserved. See the [regulatory source scope](crates/chematic-regulatory/README.md#additional-japanese-regimes-version-2).
+
 - Offline Japanese 化管法 list screening with `chematic-regulatory`, the
   optional Rust facade feature `regulatory`, Python `chematic.regulatory`
   and `chematic regulatory`. The versioned NITE snapshot retains source

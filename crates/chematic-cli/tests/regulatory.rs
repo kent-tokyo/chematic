@@ -74,3 +74,44 @@ fn regulatory_jsonl_keeps_errors_and_physical_line_numbers() {
     assert!(lines[2]["error"].is_string());
     assert_eq!(lines[3]["result"]["status"], "insufficient_information");
 }
+
+#[test]
+fn regulatory_law_selects_source_and_date_without_overriding_jurisdiction() {
+    let bin = env!("CARGO_BIN_EXE_chematic");
+    let r = Command::new(bin)
+        .args([
+            "regulatory",
+            "--law",
+            "jp_ishl",
+            "--cas",
+            "108-10-1",
+            "--as-of",
+            "2027-04-01",
+        ])
+        .output()
+        .unwrap();
+    assert!(r.status.success(), "{}", String::from_utf8_lossy(&r.stderr));
+    let r: serde_json::Value = serde_json::from_slice(&r.stdout).unwrap();
+    assert_eq!(
+        r["matches"][0]["entry"]["codes"]["label_threshold_percent_raw"],
+        "0.1"
+    );
+    assert!(
+        !Command::new(bin)
+            .args([
+                "regulatory",
+                "--law",
+                "jp_ishl",
+                "--jurisdiction",
+                "EU",
+                "--cas",
+                "71-43-2",
+                "--as-of",
+                "2026-12-27"
+            ])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+}

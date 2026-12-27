@@ -13,7 +13,7 @@ from typing import Any, Iterable, Literal
 
 from . import chematic as _ext
 
-__all__ = ["Catalog", "LookupResult", "LookupError", "lookup", "lookup_many"]
+__all__ = ["Catalog", "LookupResult", "LookupError", "lookup", "lookup_many", "Registry", "Screening", "screen", "screen_many"]
 
 
 @dataclass(frozen=True)
@@ -87,3 +87,56 @@ def lookup(*, name: str | None = None, cas: str | None = None,
 def lookup_many(queries: Iterable[dict[str, str]], *, as_of: str,
                 jurisdiction: str = "JP") -> list[LookupResult | LookupError]:
     return _default_catalog().lookup_many(queries, jurisdiction=jurisdiction, as_of=as_of)
+
+
+@dataclass(frozen=True)
+class Screening:
+    law: str
+    jurisdiction: str
+    as_of: str
+    status: str
+    reasons: list[str]
+    matches: list[dict[str, Any]]
+    inactive_matches: list[dict[str, Any]]
+    snapshot_ids: list[str]
+    editions: list[dict[str, Any]]
+    sources: list[dict[str, Any]]
+
+
+class Registry:
+    """Dated Japanese/international source catalogs; no implicit remote requests.
+
+    Defaults to the bundled Japanese source editions. A custom JSON array of
+    v2 snapshots may include additional source regimes under caller-held rights.
+    """
+    def __init__(self, snapshots_json: str | None = None) -> None:
+        self._registry = _ext._RegulatoryRegistry(snapshots_json)
+
+    def screen(self, *, law: str, as_of: str, name: str | None = None,
+               cas: str | None = None) -> Screening:
+        if (name is None) == (cas is None):
+            raise ValueError("provide exactly one of name or cas")
+        query = {"name": name} if name is not None else {"cas": cas}
+        result = self._registry.screen(json.dumps(query, ensure_ascii=False), law, as_of)
+        return Screening(**json.loads(result))
+
+    def screen_many(self, queries: Iterable[dict[str, str]], *, law: str,
+                    as_of: str) -> list[Screening | LookupError]:
+        raw = self._registry.screen_many(json.dumps(list(queries), ensure_ascii=False), law, as_of)
+        return [LookupError(i, r["error"]) if "error" in r else Screening(**r["result"])
+                for i, r in enumerate(json.loads(raw))]
+
+
+@lru_cache(maxsize=1)
+def _default_registry() -> Registry:
+    return Registry()
+
+
+def screen(*, law: str, as_of: str, name: str | None = None,
+           cas: str | None = None) -> Screening:
+    return _default_registry().screen(law=law, as_of=as_of, name=name, cas=cas)
+
+
+def screen_many(queries: Iterable[dict[str, str]], *, law: str,
+                as_of: str) -> list[Screening | LookupError]:
+    return _default_registry().screen_many(queries, law=law, as_of=as_of)

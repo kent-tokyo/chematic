@@ -16,6 +16,7 @@
 
 mod date;
 mod model;
+pub mod registry;
 mod validate;
 use chematic_resolver::{is_valid_cas, normalize_name};
 pub use date::Date;
