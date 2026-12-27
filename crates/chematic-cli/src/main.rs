@@ -21,6 +21,7 @@ mod gpr;
 mod gromos96;
 mod hub_cli;
 mod lpmd;
+mod mixture_cli;
 mod normalize_table;
 mod regulatory_cli;
 mod sdf_validate_cli;
@@ -75,6 +76,8 @@ impl Default for BatchLimits {
 
 #[derive(Subcommand, Debug)]
 enum Command {
+    /// Evaluate sourced mixture concentrations and reviewed rule conditions offline.
+    Mixture(mixture_cli::Options),
     /// Validate or roundtrip structured sixteen-section SDS JSON offline.
     Sds(sds_cli::Options),
     /// Look up published GHS classification and label evidence offline.

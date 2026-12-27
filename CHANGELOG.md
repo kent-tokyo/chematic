@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Sourced mixture rule evaluation with exact concentration boundaries, explicit
+  derivative/group scope and equivalent-mass factors, four applicability states,
+  649 dated e-Gov PRTR/SDS product rules, and Python/CLI/opt-in WASM APIs.
+
 - `chematic-sds`: structured sixteen-section JSON, source/identity/composition/
   GHS consistency reports, measured/calculated/predicted/missing property states,
   Python/CLI and opt-in WASM bindings. No automatic safety advice or legal approval.

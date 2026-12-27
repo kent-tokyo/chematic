@@ -12,7 +12,7 @@ all five remaining library phases. An SDS authoring or management application
 | 3 | Source-attributed 安衛法, 毒劇法 and 化審法 screening; per-entry effective intervals and amendment history | Real official-source imports, preserved legal scope, date-boundary and missing-data tests, local lookup through bindings | Implemented; validation below |
 | 4 | Independent `chematic-ghs`; acquire and normalize published classifications, pictograms, H/P codes and reasons for no classification | Locally acquired source facts, conflict/unknown-class handling, distinction between published classification and prediction, offline lookup | Implemented; validation below |
 | 5 | Independent `chematic-sds`; structured 16-section document input/output and consistency validation | JSON roundtrip, section/identity/composition/GHS/provenance cross-checks, measured/predicted/missing value distinction | Implemented; validation below |
-| 6 | Mixture concentration intervals, explicit group membership, salt/hydrate/isomer scope, exclusions and four applicability statuses | Inclusive/exclusive threshold boundaries, aggregate group contributions, unknown scope/exclusion behavior, no definitive negative from absent data | Planned |
+| 6 | Mixture concentration intervals, explicit group membership, salt/hydrate/isomer scope, exclusions and four applicability statuses | Inclusive/exclusive threshold boundaries, aggregate group contributions, unknown scope/exclusion behavior, no definitive negative from absent data | Implemented; validation below |
 | 7 | EU REACH/CLP, US TSCA, CN IECSC and KR K-REACH source adapters and dated screening | Real official-source material or explicitly licensed local source import, source-specific identifiers/flags/conditions, effective-period and incomplete-inventory tests | Planned |
 
 ## Delivery and data rules
@@ -86,3 +86,19 @@ must declare the dependency while it is open and avoid redundant CI pushes.
   installed Python, CLI exit behavior and real feature-enabled WASM/Node exports.
 - This is a structural/consistency validator, not complete national SDS standard
   validation or an authoring/management application. It never fills missing text.
+
+## Phase 6 validation
+
+- Exact decimal percent intervals and inclusive/exclusive boundaries; explicit
+  group memberships, salt/hydrate/isomer relationships, equivalent-mass factors,
+  composition completeness, required/exempting facts and source references.
+- All four statuses are exercised, with conflicts/straddling ranges separated
+  from missing information. Per-rule negatives never mean universal clearance.
+- 649 real e-Gov PRTR/SDS product rules: 23 special 0.1% thresholds and 25
+  equivalent-mass bases, independently checked against archived Act/order text.
+  All four statutory product exclusions survive; group membership is reviewed
+  input, never inferred from a CAS hit. Source currency is bounded to the day.
+- Rust mixture and existing registry/catalog/SDS tests, installed Python,
+  CLI and actual WASM/Node bindings verify behavior at delivery surfaces.
+- SDS composition export leaves identity forms, memberships, relationships,
+  factors and product facts unresolved for subsequent explicit review.

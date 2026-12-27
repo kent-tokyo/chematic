@@ -15,6 +15,7 @@
 #![forbid(unsafe_code)]
 
 mod date;
+pub mod mixture;
 mod model;
 pub mod registry;
 mod validate;

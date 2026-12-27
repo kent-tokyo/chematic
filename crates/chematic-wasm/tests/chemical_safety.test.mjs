@@ -42,3 +42,18 @@ test('structured SDS roundtrip and consistency checks do not author missing safe
   assert.ok(report.issues.some(i => i.code === 'required'));
   assert.throws(() => w.sds_validate_json('{"schema_version":99}'));
 });
+
+test('mixture rules retain exact decimal boundaries and unknown exclusions', { skip: !w.mixture_evaluate_json }, () => {
+  const base = '../../chematic-regulatory/tests/fixtures/';
+  const rules = JSON.parse(readFileSync(new URL(base + 'synthetic-rules.json', import.meta.url), 'utf8'));
+  const mixture = JSON.parse(readFileSync(new URL(base + 'synthetic-mixture.json', import.meta.url), 'utf8'));
+  const assess = () => JSON.parse(w.mixture_evaluate_json(JSON.stringify(mixture), '2026-12-27', JSON.stringify(rules))).assessments[0];
+  assert.equal(assess().status, 'applicable');
+  assert.equal(assess().total.min, '0.3');
+  rules.rules[0].threshold.inclusive = false;
+  assert.equal(assess().status, 'not_applicable');
+  mixture.facts = [];
+  rules.rules[0].threshold.inclusive = true;
+  assert.equal(assess().status, 'insufficient_information');
+  assert.equal(JSON.parse(w.mixture_evaluate_json(JSON.stringify(mixture), '2026-12-27')).assessments.length, 649);
+});

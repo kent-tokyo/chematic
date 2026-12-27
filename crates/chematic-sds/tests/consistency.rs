@@ -132,3 +132,28 @@ fn definite_regulation_requires_reviewed_conditions() {
     assert!(d.validate().consistent);
     assert!(codes(&d).contains(&"regulatory_jurisdiction".into()));
 }
+
+#[test]
+fn composition_export_requires_review_without_inventing_membership_or_factors() {
+    let d = fixture();
+    let m = d.mixture_input().unwrap();
+    assert!(m.facts.is_empty());
+    assert_eq!(
+        m.components[0].form,
+        chematic_regulatory::mixture::Form::Unknown
+    );
+    assert!(m.components[0].memberships.is_empty());
+    assert!(m.components[0].conversions.is_empty());
+    assert_eq!(
+        m.components[0]
+            .concentration
+            .as_ref()
+            .unwrap()
+            .min
+            .to_string(),
+        "100"
+    );
+    let mut d = fixture();
+    d.composition.components[0].concentration.min = 0.1234567891;
+    assert!(d.mixture_input().is_err());
+}

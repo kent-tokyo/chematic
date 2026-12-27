@@ -56,6 +56,7 @@ mod ghs;
 mod graph_features;
 mod lammps;
 mod misc;
+mod mixture;
 mod mol_methods;
 mod nubase_mass;
 mod nucleic_acid;
@@ -343,7 +344,8 @@ fn register_lookup_modules(m: &Bound<'_, PyModule>) -> PyResult<()> {
     resolver::register(m)?;
     regulatory::register(m)?;
     ghs::register(m)?;
-    sds::register(m)
+    sds::register(m)?;
+    mixture::register(m)
 }
 
 fn register_formats_and_isotopes(m: &Bound<'_, PyModule>) -> PyResult<()> {
