@@ -1,0 +1,26 @@
+# Installed by test_riscv64_wheel.sh in CPython 3.12-3.14 riscv64 containers.
+# NumPy: RISE Python Wheels (https://pypi.riseproject.dev), hashes from
+# https://github.com/riseproject-dev/python-wheels/blob/main/docs/packages/numpy.yaml
+# The rest: the pins of .github/requirements/maturin-pytest.txt.
+numpy==2.5.5 \
+    --hash=sha256:bbf946a5ff7383d207d1ffc4508b35971a9715b2fa8fa9f0613bac25c13b541f \
+    --hash=sha256:26cc22df37d0a54db2f22c94754ce0296bbb9abbe8f10565b8e7df89e524a163 \
+    --hash=sha256:bd3e83e47ae62b6b069a1ca4c2c026cdc5cb0a6e366bce45d3ccd6d9264f0caa
+iniconfig==2.3.1 \
+    --hash=sha256:67f4b9c50da0dedf52af349e7749a80a9057a5031199791b906c3bb3ae878960 \
+    --hash=sha256:9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7
+packaging==26.4 \
+    --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2 \
+    --hash=sha256:c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a
+pluggy==1.7.0 \
+    --hash=sha256:7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec \
+    --hash=sha256:d1eaa46ebb595891b860ab086b4d09c8588af65ebd4361b8e8f4bb8920b90ba8
+pygments==2.21.0 \
+    --hash=sha256:2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9 \
+    --hash=sha256:610ca751c9bc2492b38eb9a38a7fbc93edbbb2d7182edaf34e66ae493dee5c8c
+pytest==8.4.2 \
+    --hash=sha256:86c0d0b93306b961d58d62a4db4879f27fe25513d4b969df351abdddb3c30e01 \
+    --hash=sha256:872f880de3fc3a5bdc88a11b39c9710c3497a547cfa9320bc3c5e62fbf272e79
+pytest-asyncio==0.26.0 \
+    --hash=sha256:7b51ed894f4fbea1340262bdae5135797ebbe21d8638978e35d31c6d19f72fb0 \
+    --hash=sha256:c4df2a697648241ff39e7f0e4a73050b03f123f760673956cf0d72a4990e312f

@@ -25,4 +25,10 @@ def resume_eq : Prop :=
         (lines.drop ((records isTerm isBlank lines).take k).flatten.length) =
       (records isTerm isBlank lines).drop k
 
+def reader_eq_records : Prop :=
+  ∀ {α : Type} (isTerm isBlank : α → Bool),
+    (∀ x, isTerm x = true → isBlank x = false) → ∀ (lines : List α),
+    reader isTerm isBlank lines =
+      ((records isTerm isBlank lines).map (body isTerm)).filter (fun b => !b.all isBlank)
+
 end Challenges.Sdf

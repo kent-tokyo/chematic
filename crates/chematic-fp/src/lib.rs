@@ -252,3 +252,6 @@ pub use sparse_matrix::{SparseMatrixError, SparseTanimotoMetric, sparse_tanimoto
 #[cfg(all(doctest, feature = "snapshot"))]
 #[doc = include_str!("../README.md")]
 struct ReadmeDoctests;
+
+#[cfg(test)]
+mod atom_order_tests;

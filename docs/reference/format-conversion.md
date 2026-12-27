@@ -143,6 +143,12 @@ calculation input.
 - `pwi` reads `ibrav` 0 to 4, 6 and 8. `cp2k` does not read coordinate or
   cell files referenced by the input, and `fdf` refuses `%include`.
 
+`xdatcar`, `outcar`, `vasprun`, `aimsout` and `cp2kout` read results. They
+keep geometry, cell and energy, not forces or stress. An `OUTCAR` with
+machine-learned force-field steps gives its ab initio steps, or the predicted
+ones when it has no other. `cp2kout` reads the coordinate tables printed in the
+log; a molecular-dynamics trajectory is in CP2K's separate XYZ file.
+
 ## Adjusting coordinate-based bond inference
 
 Python `convert` and `read_structures` accept `bond_tolerance` as a finite

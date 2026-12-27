@@ -63,7 +63,7 @@ pub fn avalon_fp_with_config(mol: &Molecule, config: &AvalonConfig) -> BitVec204
 
     // 1. Atom features.
     for (idx, _) in mol.atoms() {
-        let id = initial_atom_id(mol, idx, &ring_set, false, EcfpInvariantMode::Chematic);
+        let id = initial_atom_id(mol, idx, &ring_set, None, EcfpInvariantMode::Chematic);
         set_feature_bytes(TAG_ATOM, &id.to_le_bytes(), &mut fp, nbits);
     }
 

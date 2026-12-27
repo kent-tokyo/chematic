@@ -28,6 +28,8 @@ pub fn hub_detect_output_program(text: &str) -> Option<&'static str> {
         ("Dalton - An Electronic Structure Program", "dallog"),
         ("Psi4: An Open-Source Ab Initio", "psi4"),
         ("x T B", "xtbout"),
+        ("Invoking FHI-aims", "aimsout"),
+        ("CP2K| version string", "cp2kout"),
         ("CFOUR Coupled-Cluster", "acesout"),
         ("ACES2", "acesout"),
         ("TURBOMOLE", "aoforce"),
@@ -64,6 +66,12 @@ pub fn hub_detect_format(file_name: Option<&str>, text: &str) -> Option<&'static
             "geometry.in" => return Some("fhiaims"),
             "config" | "revcon" => return Some("config"),
             _ => {}
+        }
+        // VASP's fixed output names and their suffixed copies.
+        for id in ["xdatcar", "outcar", "vasprun"] {
+            if lower.starts_with(id) {
+                return Some(id);
+            }
         }
         // POSCAR, CONTCAR and their numbered or suffixed copies.
         if ["poscar", "contcar"].iter().any(|p| lower.starts_with(p)) {
@@ -110,6 +118,9 @@ fn sniff(text: &str) -> Option<&'static str> {
         return Some(id);
     }
     let head: String = text.chars().take(4096).collect();
+    if head.contains("<modeling>") {
+        return Some("vasprun");
+    }
     if head.contains("@<TRIPOS>MOLECULE") {
         return Some("mol2");
     }

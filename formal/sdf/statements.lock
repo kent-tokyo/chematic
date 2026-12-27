@@ -3,3 +3,4 @@
 # Regenerate with: AUDIT_UPDATE=1 formal/audit.sh sdf
 Sdf.records_flatten 22cfe8acf56ed9ed 6
 Sdf.resume_eq e32748f0f2446b48 6
+Sdf.reader_eq_records c5146f33a182560c 8

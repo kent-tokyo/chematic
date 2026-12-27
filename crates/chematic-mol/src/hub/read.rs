@@ -99,13 +99,19 @@ pub(super) fn read(id: &str, text: &str, o: &HubOptions) -> Result<Vec<HubStruct
             s.energy_hartree = r.total_energy().ok().flatten();
             Ok(vec![s])
         }
-        _ => super::read_more::read(id, text, o)
-            .or_else(|| super::read_extra::read(id, text, o))
-            .or_else(|| super::read_qc_more::read(id, text, o))
-            .or_else(|| super::extxyz::read(id, text, o))
-            .or_else(|| super::dftin::read(id, text))
-            .unwrap_or_else(|| read_qc::read(id, text, o)),
+        _ => read_elsewhere(id, text, o),
     }
+}
+
+/// The formats read by the other modules.
+fn read_elsewhere(id: &str, text: &str, o: &HubOptions) -> Result<Vec<HubStructure>, String> {
+    super::read_more::read(id, text, o)
+        .or_else(|| super::read_extra::read(id, text, o))
+        .or_else(|| super::read_qc_more::read(id, text, o))
+        .or_else(|| super::extxyz::read(id, text, o))
+        .or_else(|| super::dftin::read(id, text))
+        .or_else(|| super::dftout::read(id, text, o))
+        .unwrap_or_else(|| read_qc::read(id, text, o))
 }
 
 /// A coordinate-only structure from a reader's bond-free molecule.
@@ -169,9 +175,11 @@ fn smiles(text: &str) -> Result<Vec<HubStructure>, String> {
 
 fn sdf(text: &str) -> Result<Vec<HubStructure>, String> {
     let mut out = Vec::new();
-    let mut blocks = text.split("\n$$$$");
-    for (k, record) in crate::SdfRecordReader::new(text).enumerate() {
-        let r = record.map_err(|e| format!("record {}: {e}", k + 1))?;
+    let mut records = crate::SdfRecordReader::new(text);
+    let mut k = 0;
+    while let Some(record) = records.next() {
+        k += 1;
+        let r = record.map_err(|e| format!("record {k}: {e}"))?;
         let three_d = r.coordinate_dimension == crate::CoordinateDimension::ThreeD;
         let positions: Vec<[f64; 3]> = match &r.conformer {
             Some(c) => c.points.iter().map(|p| [p.x, p.y, p.z]).collect(),
@@ -181,7 +189,7 @@ fn sdf(text: &str) -> Result<Vec<HubStructure>, String> {
         s.two_dimensional = !three_d && r.conformer.is_none();
         let mut props: Vec<(String, String)> = r.properties.into_iter().collect();
         props.sort();
-        if let Some(conditions) = blocks.next().and_then(super::cx_records::query_conditions) {
+        if let Some(conditions) = super::cx_records::query_conditions(records.block) {
             props.push((super::cx_records::QUERY_PROPERTY.into(), conditions));
         }
         s.properties = props;

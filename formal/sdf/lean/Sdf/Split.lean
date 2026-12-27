@@ -239,4 +239,73 @@ theorem resume_eq (lines : List α) (k : Nat) :
     rw [cut]
     exact key
 
+/-! ## The molecule readers
+
+`SdfReader`, `SdfRecordReader`, `SdfFileReader` and `SdfDataset` take the text
+before each terminator and skip it when it is blank. -/
+
+/-- A block or record without its terminator and what follows it. -/
+def body (r : List α) : List α := r.takeWhile (fun x => !isTerm x)
+
+/-- What a molecule reader reads from each block it does not skip. -/
+def reader (lines : List α) : List (List α) :=
+  ((blocks isTerm lines).map (body isTerm)).filter (fun b => !b.all isBlank)
+
+omit hsep in
+theorem body_open {t : List α} (h : Open isTerm t) : body isTerm t = t := by
+  induction t with
+  | nil => rfl
+  | cons x xs ih =>
+    have hx : isTerm x = false := h x (by simp)
+    have := ih (fun y hy => h y (by simp [hy]))
+    unfold body at this ⊢
+    simp [List.takeWhile, hx, this]
+
+omit hsep in
+theorem body_closed_append {c : List α} (hc : Closed isTerm c) (t : List α) :
+    body isTerm (c ++ t) = body isTerm c := by
+  obtain ⟨init, l, rfl, hl, hinit⟩ := hc
+  induction init with
+  | nil => simp [body, hl]
+  | cons x xs ih =>
+    have hx : isTerm x = false := hinit x (by simp)
+    have := ih (fun y hy => hinit y (by simp [hy]))
+    unfold body at this ⊢
+    simp only [List.cons_append, List.takeWhile, hx, Bool.not_false]
+    rw [this]
+
+/-- The molecule readers see the validator's records: each record's text
+before its terminator, except those that are blank there. -/
+theorem reader_eq_records (lines : List α) :
+    reader isTerm isBlank lines =
+      ((records isTerm isBlank lines).map (body isTerm)).filter (fun b => !b.all isBlank) := by
+  obtain ⟨cs, t, hl, hcs, ht⟩ := decompose isTerm lines
+  rw [hl, records_eq_glue isTerm isBlank hsep hcs ht]
+  unfold reader
+  rw [blocks_flatten_append isTerm hcs ht]
+  clear hl
+  induction cs with
+  | nil =>
+    by_cases h : t = []
+    · subst h; simp [glue]
+    · cases hb : t.all isBlank <;>
+        simp [h, glue, hb, body_open isTerm ht]
+  | cons c cs ih =>
+    have hc := hcs c (by simp)
+    cases cs with
+    | nil =>
+      cases hb : t.all isBlank
+      · have h : t ≠ [] := fun e => by rw [e] at hb; simp at hb
+        simp [h, glue, hb]
+      · by_cases h : t = []
+        · subst h; simp [glue]
+        · simp only [glue, hb, if_true, h, if_false, List.map_cons, List.map_nil,
+            List.cons_append, List.nil_append, body_closed_append isTerm hc,
+            body_open isTerm ht]
+          simp [List.filter_cons, hb]
+    | cons d ds =>
+      have := ih (fun e he => hcs e (by simp [he]))
+      simp only [glue, List.cons_append, List.map_cons, List.filter_cons] at this ⊢
+      rw [this]
+
 end Sdf
