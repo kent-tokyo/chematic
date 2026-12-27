@@ -39,6 +39,8 @@ mod detect;
 mod dft;
 #[path = "hub/dftin.rs"]
 mod dftin;
+#[path = "hub/dftout.rs"]
+mod dftout;
 #[path = "hub/extxyz.rs"]
 mod extxyz;
 #[path = "hub/graph.rs"]
@@ -116,6 +118,8 @@ mod tests_mol2_out;
 #[cfg(test)]
 #[path = "hub/tests_ob_reports.rs"]
 mod tests_ob_reports;
+#[cfg(test)]
+mod tests_outputs;
 #[cfg(test)]
 mod tests_pdb_fields;
 #[cfg(test)]
