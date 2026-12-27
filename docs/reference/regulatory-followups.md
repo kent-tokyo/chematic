@@ -1,0 +1,59 @@
+# Regulatory follow-ups: phases 3–7
+
+This is the bounded continuation of the regulatory/SDS library plan, on top
+of PR #2584. The goal is working library APIs and reviewable English PRs for
+all five remaining library phases. An SDS authoring or management application
+(phase 8) and legal-compliance assurance remain outside this repository.
+
+## Acceptance ledger
+
+| Phase | Required deliverable | Acceptance evidence | State |
+|---|---|---|---|
+| 3 | Source-attributed 安衛法, 毒劇法 and 化審法 screening; per-entry effective intervals and amendment history | Real official-source imports, preserved legal scope, date-boundary and missing-data tests, local lookup through bindings | Implemented; validation below |
+| 4 | Independent `chematic-ghs`; acquire and normalize published classifications, pictograms, H/P codes and reasons for no classification | Archived source facts, conflict/unknown-class handling, distinction between published classification and prediction, offline lookup | Planned |
+| 5 | Independent `chematic-sds`; structured 16-section document input/output and consistency validation | JSON roundtrip, section/identity/composition/GHS/provenance cross-checks, measured/predicted/missing value distinction | Planned |
+| 6 | Mixture concentration intervals, explicit group membership, salt/hydrate/isomer scope, exclusions and four applicability statuses | Inclusive/exclusive threshold boundaries, aggregate group contributions, unknown scope/exclusion behavior, no definitive negative from absent data | Planned |
+| 7 | EU REACH/CLP, US TSCA, CN IECSC and KR K-REACH source adapters and dated screening | Real official-source material or explicitly licensed local source import, source-specific identifiers/flags/conditions, effective-period and incomplete-inventory tests | Planned |
+
+## Delivery and data rules
+
+- Preserve the existing v1 JP 化管法 API and snapshot. Add versioned models for
+  broader legal lists, instead of relabelling every regime as PRTR Class I/II.
+- Every association and application rule needs an attributable source and
+  effective interval. A retrieval date is not an invented historical date.
+- Store source terms and explicit redistribution permission separately from
+  code licensing. Do not bundle ECHA convenience databases or general CHRIP
+  CAS exports when their terms do not authorize redistribution. A local import
+  adapter must state which rights the caller needs and must never silently
+  fetch or publish their data.
+- Absence, confidential inventory entries, unknown group membership, unknown
+  exclusions and future amendments must stay visible in results.
+- Use official data for integration evidence and clearly labelled synthetic
+  fixtures for algorithm boundaries. No synthetic chemical facts may appear
+  in a bundled production catalog.
+- All routine lookup, SDS validation and mixture screening remain offline.
+  Any acquisition is an explicit maintainer/caller action.
+- Verify Rust, Python, CLI and WASM compilation/exports at the actual delivery
+  surface. Publish PRs at tested phase boundaries; retain the complete ledger
+  until every deliverable is implemented and its evidence is recorded.
+
+## Current dependency
+
+PR #2584 supplies the initial crate and 化管法 snapshot. Its facade-format
+failure was repaired separately without integrating main. Follow-up PRs
+must declare the dependency while it is open and avoid redundant CI pushes.
+
+## Phase 3 validation
+
+- Five archived official sources: ISHL 2,703 entries/revisions, CSCL 68 current
+  and 64 previous-edition entries, PDSCL designation order 456 entries and act
+  schedules 129 entries. All 3,420 entries pass independent source fidelity
+  checks; e-Gov sources retain legal wording and never infer CAS mappings.
+- Rust: 9 registry tests, 8 original catalog tests and a doctest pass.
+- CLI: 3 regulatory integration tests pass.
+- Installed macOS arm64 CPython 3.13 wheel: 11 regulatory and 9 resolver tests
+  pass. Third-party pytest plugin autoload is disabled for the local environment.
+- Source-verifier negative controls pass; formatting, clippy, stubs, refactor
+  budget, unsafe boundary and WASM facade compilation pass.
+- CSCL existing-chemical, monitoring and priority-assessment inventories are
+  not claimed by the class I/II specified-substance source adapter.

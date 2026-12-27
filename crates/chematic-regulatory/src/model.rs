@@ -70,10 +70,10 @@ pub struct Snapshot {
     pub substances: Vec<Substance>,
 }
 
-/// Product-level applicability. This first list-screening implementation only
+/// Product-level applicability. List-screening implementations only
 /// emits NeedsReview or InsufficientInformation. Positive/negative conclusions
 /// require reviewed scope, composition and exemption rules in a later phase.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Status {
     Applicable,
