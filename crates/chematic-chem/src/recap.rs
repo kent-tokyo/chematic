@@ -27,7 +27,10 @@ fn is_breakable_recap(mol: &Molecule, atom1: AtomIdx, atom2: AtomIdx) -> bool {
     let a2 = mol.atom(atom2);
 
     if let Some((_, bond)) = mol.bond_between(atom1, atom2)
-        && bond.order == BondOrder::Single
+        && matches!(
+            bond.order,
+            BondOrder::Single | BondOrder::Up | BondOrder::Down
+        )
     {
         // C-N bonds (amides, secondary amines): breakable
         if (a1.element == Element::C && a2.element == Element::N)
@@ -130,5 +133,14 @@ mod tests {
         let mol = parse("CCC").unwrap();
         let count = recap_breakable_bond_count(&mol);
         assert_eq!(count, 0, "alkane C-C should not be breakable by RECAP");
+    }
+
+    #[test]
+    fn test_recap_counts_bonds_that_carry_a_direction_mark() {
+        let count = |s: &str| recap_breakable_bond_count(&parse(s).unwrap());
+        assert_eq!(
+            count("CCC/C(C(=O)OCC)=C(\\SC(F)(F)F)C(=O)c1ccccc1"),
+            count("CCCC(C(=O)OCC)=C(SC(F)(F)F)C(=O)c1ccccc1"),
+        );
     }
 }

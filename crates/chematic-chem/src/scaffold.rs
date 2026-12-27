@@ -106,6 +106,13 @@ pub fn murcko_scaffold(mol: &Molecule) -> Molecule {
         }
     }
 
+    remove_atoms_as_scaffold(mol, &keep)
+}
+
+/// `mol` without the atoms where `keep` is false, their neighbours taking
+/// hydrogens in their place.
+fn remove_atoms_as_scaffold(mol: &Molecule, keep: &[bool]) -> Molecule {
+    let n = mol.atom_count();
     // Edit a clone in place (`remove_atom` keeps stereo bookkeeping aligned)
     // instead of rebuilding, which would reinterpret tetrahedral parity
     // against a different neighbour order.
@@ -168,27 +175,6 @@ pub fn generic_murcko_scaffold(mol: &Molecule) -> Molecule {
     builder.build()
 }
 
-/// Build a subgraph of `mol` containing only the atoms in `atom_set`,
-/// preserving bonds whose both endpoints are in the set.
-fn build_subgraph(mol: &Molecule, atom_set: &HashSet<AtomIdx>) -> Molecule {
-    let mut builder = MoleculeBuilder::new();
-    let mut remap: HashMap<AtomIdx, AtomIdx> = HashMap::new();
-    for i in 0..mol.atom_count() {
-        let old_idx = AtomIdx(i as u32);
-        if atom_set.contains(&old_idx) {
-            let new_idx = builder.add_atom(mol.atom(old_idx).clone());
-            remap.insert(old_idx, new_idx);
-        }
-    }
-    for i in 0..mol.bond_count() {
-        let bond = mol.bond(BondIdx(i as u32));
-        if let (Some(&new_a), Some(&new_b)) = (remap.get(&bond.atom1), remap.get(&bond.atom2)) {
-            let _ = builder.add_bond(new_a, new_b, bond.order);
-        }
-    }
-    builder.build()
-}
-
 // ---------------------------------------------------------------------------
 // Schuffenhauer scaffold network
 // ---------------------------------------------------------------------------
@@ -212,10 +198,7 @@ pub fn scaffold_network(mol: &Molecule) -> Vec<Molecule> {
 
     loop {
         // Store a copy of current before mutating.
-        let snapshot: HashSet<AtomIdx> = (0..current.atom_count())
-            .map(|i| AtomIdx(i as u32))
-            .collect();
-        network.push(build_subgraph(&current, &snapshot));
+        network.push(current.clone());
 
         let rings = find_sssr(&current);
         if rings.ring_count() <= 1 {
@@ -258,7 +241,7 @@ pub fn schuffenhauer_parents(mol: &Molecule) -> Vec<Molecule> {
 /// 5. Prefer rings with fewer heavy-atom substituents (attachments to other rings).
 /// 6. Prefer 5-membered rings over 6-membered and larger (5-ring priority).
 /// 7. Prefer rings with fewer linker bonds (fewest connections to other rings).
-/// 8. Break remaining ties by smallest atom index in the ring.
+/// 8. Break remaining ties by the smallest canonical SMILES of what is left.
 fn schuffenhauer_remove_ring(
     mol: &Molecule,
     rings: &chematic_perception::RingSet,
@@ -275,16 +258,15 @@ fn schuffenhauer_remove_ring(
     }
 
     // Build new scaffold: keep all atoms NOT in to_delete.
-    let keep: HashSet<AtomIdx> = (0..mol.atom_count())
-        .map(|i| AtomIdx(i as u32))
-        .filter(|a| !to_delete.contains(a))
+    let keep: Vec<bool> = (0..mol.atom_count())
+        .map(|i| !to_delete.contains(&AtomIdx(i as u32)))
         .collect();
 
-    if keep.is_empty() {
+    if !keep.contains(&true) {
         return None;
     }
 
-    Some(build_subgraph(mol, &keep))
+    Some(remove_atoms_as_scaffold(mol, &keep))
 }
 
 fn choose_schuffenhauer_ring(mol: &Molecule, rings: &[Vec<AtomIdx>]) -> usize {
@@ -333,7 +315,17 @@ fn choose_schuffenhauer_ring(mol: &Molecule, rings: &[Vec<AtomIdx>]) -> usize {
             })
             .count()
     });
-    candidates.sort_by_key(|&index| rings[index].iter().map(|atom| atom.0).min().unwrap_or(0));
+    // Break remaining ties by the scaffold that is left, not by atom index,
+    // so that the choice is the same for any atom order.
+    if candidates.len() > 1 {
+        candidates.sort_by_cached_key(|&index| {
+            let gone = exclusive_ring_atoms(rings, index);
+            let keep: Vec<bool> = (0..mol.atom_count())
+                .map(|i| !gone.contains(&AtomIdx(i as u32)))
+                .collect();
+            canonical_smiles(&remove_atoms_as_scaffold(mol, &keep))
+        });
+    }
     candidates[0]
 }
 
@@ -400,14 +392,8 @@ pub fn scaffold_network_with_counts(mols: &[Molecule]) -> ScaffoldNetwork {
             }
 
             // Store first occurrence by reconstructing the scaffold
-            if !seen_smiles.contains(&smiles) {
-                seen_smiles.insert(smiles.clone());
-                // Reconstruct the scaffold since we're borrowing from network
-                let atom_set: HashSet<AtomIdx> = (0..scaffold.atom_count())
-                    .map(|i| AtomIdx(i as u32))
-                    .collect();
-                let rebuilt = build_subgraph(scaffold, &atom_set);
-                scaffolds_list.push((smiles, rebuilt));
+            if seen_smiles.insert(smiles.clone()) {
+                scaffolds_list.push((smiles, scaffold.clone()));
             }
         }
     }
@@ -449,6 +435,17 @@ pub fn scaffold_network_with_counts(mols: &[Molecule]) -> ScaffoldNetwork {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn network_parents_keep_hydrogens_and_stereo() {
+        let mol =
+            chematic_smiles::parse("C[C@@H](c1ccco1)N1NC(=O)[C@@H]2[C@H]3CC[C@@H](C3)[C@@H]21")
+                .unwrap();
+        for part in super::scaffold_network(&mol) {
+            let smiles = chematic_smiles::canonical_smiles(&part);
+            assert!(!smiles.contains("[CH]"), "radical left in {smiles}");
+        }
+    }
+
     use super::*;
     use chematic_smiles::parse;
 
