@@ -11,7 +11,7 @@ version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 python -m pip install --disable-pip-version-check --root-user-action=ignore \
   --only-binary=:all: --require-hashes \
   --extra-index-url https://pypi.riseproject.dev/simple/ \
-  -r scripts/release/riscv64-test-requirements.txt
+  -r .github/requirements/riscv64-wheel-test.txt
 python -m pip install --disable-pip-version-check --root-user-action=ignore \
   --no-index --no-deps dist/chematic-"$version"-"$tag"-"$tag"-manylinux_*_riscv64.whl
 
