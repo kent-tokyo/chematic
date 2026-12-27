@@ -148,3 +148,8 @@ fn conflicts(evidence: &[Evidence]) -> Vec<String> {
     result.sort();
     result
 }
+
+/// Check a supplied published record without acquiring or embedding a dataset.
+pub fn validate_record(record: &Record) -> Result<(), Error> {
+    validate::record(record)
+}

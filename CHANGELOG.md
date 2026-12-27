@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `chematic-sds`: structured sixteen-section JSON, source/identity/composition/
+  GHS consistency reports, measured/calculated/predicted/missing property states,
+  Python/CLI and opt-in WASM bindings. No automatic safety advice or legal approval.
+
 - `chematic-ghs`, Python `chematic.ghs`, CLI `chematic ghs` and opt-in WASM
   GHS/regulatory JSON exports. Published NITE classifications retain raw
   qualifiers, non-classification reasons and source-attributed label evidence;

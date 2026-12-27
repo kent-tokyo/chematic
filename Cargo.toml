@@ -26,6 +26,7 @@ members = [
     "crates/chematic-resolver",
     "crates/chematic-regulatory",
     "crates/chematic-ghs",
+    "crates/chematic-sds",
     "crates/chematic-names-cjk",
     "crates/chematic-names-en",
     "crates/chematic-mcp",

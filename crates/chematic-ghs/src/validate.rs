@@ -37,7 +37,7 @@ pub(crate) fn dataset(d: &Dataset) -> Result<(), Error> {
     Ok(())
 }
 
-fn record(r: &Record) -> Result<(), Error> {
+pub(crate) fn record(r: &Record) -> Result<(), Error> {
     if r.id.trim().is_empty()
         || r.names.is_empty()
         || r.names.iter().any(|s| s.trim().is_empty())
