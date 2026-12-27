@@ -326,6 +326,7 @@ dependencies = [
  "chematic-perception",
  "chematic-regulatory",
  "chematic-rxn",
+ "chematic-sds",
  "chematic-smarts",
  "chematic-smiles",
 ]
@@ -397,6 +398,7 @@ dependencies = [
  "chematic-perception",
  "chematic-regulatory",
  "chematic-rxn",
+ "chematic-sds",
  "chematic-smarts",
  "chematic-smiles",
  "chematic-trajectory",
@@ -619,6 +621,7 @@ dependencies = [
  "chematic-regulatory",
  "chematic-resolver",
  "chematic-rxn",
+ "chematic-sds",
  "chematic-smarts",
  "chematic-smiles",
  "chematic-surface",
@@ -665,6 +668,17 @@ dependencies = [
  "chematic-smiles",
  "criterion",
  "rustc-hash",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "chematic-sds"
+version = "1.3.15"
+dependencies = [
+ "chematic-ghs",
+ "chematic-regulatory",
+ "chematic-resolver",
  "serde",
  "serde_json",
 ]
@@ -732,6 +746,7 @@ dependencies = [
  "chematic-perception",
  "chematic-regulatory",
  "chematic-rxn",
+ "chematic-sds",
  "chematic-smarts",
  "chematic-smiles",
  "chematic-surface",

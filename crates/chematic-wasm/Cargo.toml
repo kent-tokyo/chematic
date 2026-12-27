@@ -19,6 +19,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 targets = ["wasm32-unknown-unknown"]
 
 [features]
+sds = ["dep:chematic-sds"]
 regulatory = ["dep:chematic-regulatory"]
 ghs = ["dep:chematic-ghs"]
 elements = ["dep:chematic-elements"]
@@ -33,6 +34,7 @@ standard-inchi = ["chematic-inchi/native-inchi", "chematic-mol/native-inchi"]
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+chematic-sds = { path = "../chematic-sds", version = "1.3.15", optional = true }
 chematic-regulatory = { path = "../chematic-regulatory", version = "1.3.15", optional = true }
 chematic-ghs = { path = "../chematic-ghs", version = "1.3.15", optional = true }
 wasm-bindgen = "0.2"

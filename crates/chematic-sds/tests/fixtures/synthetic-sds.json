@@ -1,0 +1,304 @@
+{
+  "schema_version": 1,
+  "id": "synthetic-sds-qa",
+  "revision": "1",
+  "issued_on": "2026-12-27",
+  "supersedes": null,
+  "language": "en",
+  "jurisdiction": "TEST",
+  "product": {
+    "id": "QA-ONLY",
+    "name": "Synthetic QA material",
+    "cas": "9999999-99-5",
+    "recommended_uses": "Software testing only"
+  },
+  "supplier": {
+    "name": "Fictional QA supplier",
+    "address": "Fictional QA address",
+    "contact": "qa@example.invalid",
+    "emergency_contact": "QA placeholder; not an emergency service"
+  },
+  "composition": {
+    "complete": true,
+    "components": [
+      {
+        "id": "a",
+        "name": "Synthetic QA material",
+        "cas": "9999999-99-5",
+        "identity_note": "Fictional QA identity",
+        "concentration": {
+          "min": 100.0,
+          "max": 100.0,
+          "basis": "mass_percent"
+        },
+        "references": [
+          {
+            "source_id": "qa",
+            "locator": "authored QA fixture"
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "number": 1,
+      "state": "reported",
+      "text": "Synthetic QA placeholder for section 1; not safety advice.",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "authored QA fixture"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "state": "reported",
+      "text": "Synthetic QA placeholder for section 2; not safety advice.",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "authored QA fixture"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "state": "reported",
+      "text": "Synthetic QA placeholder for section 3; not safety advice.",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "authored QA fixture"
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "state": "reported",
+      "text": "Synthetic QA placeholder for section 4; not safety advice.",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "authored QA fixture"
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "state": "reported",
+      "text": "Synthetic QA placeholder for section 5; not safety advice.",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "authored QA fixture"
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "state": "reported",
+      "text": "Synthetic QA placeholder for section 6; not safety advice.",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "authored QA fixture"
+        }
+      ]
+    },
+    {
+      "number": 7,
+      "state": "reported",
+      "text": "Synthetic QA placeholder for section 7; not safety advice.",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "authored QA fixture"
+        }
+      ]
+    },
+    {
+      "number": 8,
+      "state": "reported",
+      "text": "Synthetic QA placeholder for section 8; not safety advice.",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "authored QA fixture"
+        }
+      ]
+    },
+    {
+      "number": 9,
+      "state": "reported",
+      "text": "Synthetic QA placeholder for section 9; not safety advice.",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "authored QA fixture"
+        }
+      ]
+    },
+    {
+      "number": 10,
+      "state": "reported",
+      "text": "Synthetic QA placeholder for section 10; not safety advice.",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "authored QA fixture"
+        }
+      ]
+    },
+    {
+      "number": 11,
+      "state": "reported",
+      "text": "Synthetic QA placeholder for section 11; not safety advice.",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "authored QA fixture"
+        }
+      ]
+    },
+    {
+      "number": 12,
+      "state": "reported",
+      "text": "Synthetic QA placeholder for section 12; not safety advice.",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "authored QA fixture"
+        }
+      ]
+    },
+    {
+      "number": 13,
+      "state": "reported",
+      "text": "Synthetic QA placeholder for section 13; not safety advice.",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "authored QA fixture"
+        }
+      ]
+    },
+    {
+      "number": 14,
+      "state": "reported",
+      "text": "Synthetic QA placeholder for section 14; not safety advice.",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "authored QA fixture"
+        }
+      ]
+    },
+    {
+      "number": 15,
+      "state": "reported",
+      "text": "Synthetic QA placeholder for section 15; not safety advice.",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "authored QA fixture"
+        }
+      ]
+    },
+    {
+      "number": 16,
+      "state": "reported",
+      "text": "Synthetic QA placeholder for section 16; not safety advice.",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "authored QA fixture"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "section": 9,
+      "name": "QA property",
+      "kind": "predicted",
+      "value": "1.0",
+      "unit": "dimensionless",
+      "conditions": "Synthetic QA only",
+      "method": "Fictional test model, version 1",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "authored QA fixture"
+        }
+      ]
+    }
+  ],
+  "ghs": [
+    {
+      "subject": {
+        "kind": "product"
+      },
+      "source_id": "qa",
+      "record": {
+        "id": "synthetic-A",
+        "names": [
+          "Synthetic QA material"
+        ],
+        "cas_numbers": [
+          "9999999-99-5"
+        ],
+        "source_cas_raw": "9999999-99-5",
+        "classifications": [
+          {
+            "endpoint": "Synthetic QA endpoint",
+            "raw": "区分1（条件A）、区分3（条件B）",
+            "state": "classified",
+            "categories": [
+              "1",
+              "3"
+            ],
+            "label_elements_reported": true,
+            "hazard_statements": [
+              {
+                "code": "H225",
+                "text": "Synthetic test statement; not chemical advice"
+              }
+            ],
+            "precautionary_statements": [
+              {
+                "code": "P303+P361+P353",
+                "text": "Synthetic test statement"
+              }
+            ],
+            "pictograms": [
+              "GHS02"
+            ],
+            "signal_words": [
+              "危険",
+              "警告"
+            ],
+            "classified_in": null,
+            "guidance": null,
+            "source_locator": "synthetic-only"
+          }
+        ]
+      }
+    }
+  ],
+  "regulations": [],
+  "sources": {
+    "qa": {
+      "publisher": "Synthetic test fixture; not chemical hazard information",
+      "title": "Synthetic QA only",
+      "url": "https://example.invalid/synthetic-fixture",
+      "download_url": "https://example.invalid/synthetic-fixture",
+      "terms_url": "https://example.invalid/synthetic-fixture",
+      "retrieved_on": "2026-12-27",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "attribution": "Original synthetic test data by chematic; no publisher claims",
+      "transformation": "Synthetic parser/API test only; never a production catalog"
+    }
+  }
+}

@@ -30,3 +30,15 @@ test('opt-in GHS bindings require explicit local data and retain qualifiers', { 
   const stale = JSON.parse(w.ghs_lookup_json('{"name":"Synthetic QA material"}', 'TEST', '2026-12-28', data));
   assert.equal(stale.state, 'outside_source_period');
 });
+
+test('structured SDS roundtrip and consistency checks do not author missing safety advice', { skip: !w.sds_validate_json }, () => {
+  const text = readFileSync(new URL('../../chematic-sds/tests/fixtures/synthetic-sds.json', import.meta.url), 'utf8');
+  assert.deepEqual(JSON.parse(w.sds_roundtrip_json(text)), JSON.parse(text));
+  assert.equal(JSON.parse(w.sds_validate_json(text)).consistent, true);
+  const draft = JSON.parse(text);
+  draft.sections[0].text = '';
+  const report = JSON.parse(w.sds_validate_json(JSON.stringify(draft)));
+  assert.equal(report.consistent, false);
+  assert.ok(report.issues.some(i => i.code === 'required'));
+  assert.throws(() => w.sds_validate_json('{"schema_version":99}'));
+});

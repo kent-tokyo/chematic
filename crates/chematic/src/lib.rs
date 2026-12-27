@@ -171,6 +171,8 @@ pub use chematic_perception as perception;
 pub use chematic_regulatory as regulatory;
 #[cfg(feature = "rxn")]
 pub use chematic_rxn as rxn;
+#[cfg(feature = "sds")]
+pub use chematic_sds as sds;
 #[cfg(feature = "smarts")]
 pub use chematic_smarts as smarts;
 #[cfg(feature = "smiles")]

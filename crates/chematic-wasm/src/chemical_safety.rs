@@ -109,3 +109,19 @@ impl WasmGhsCatalog {
             .map_err(error)
     }
 }
+
+/// Consistency report for caller-provided structured SDS JSON; not legal approval.
+#[cfg(feature = "sds")]
+#[wasm_bindgen]
+pub fn sds_validate_json(document_json: &str) -> Result<String, JsValue> {
+    chematic_sds::validate_json(document_json).map_err(error)
+}
+
+/// Roundtrip a schema-checked SDS draft without generating missing information.
+#[cfg(feature = "sds")]
+#[wasm_bindgen]
+pub fn sds_roundtrip_json(document_json: &str) -> Result<String, JsValue> {
+    chematic_sds::Document::from_json(document_json)
+        .and_then(|d| d.to_json())
+        .map_err(error)
+}

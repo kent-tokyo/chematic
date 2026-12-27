@@ -11,7 +11,7 @@ all five remaining library phases. An SDS authoring or management application
 |---|---|---|---|
 | 3 | Source-attributed 安衛法, 毒劇法 and 化審法 screening; per-entry effective intervals and amendment history | Real official-source imports, preserved legal scope, date-boundary and missing-data tests, local lookup through bindings | Implemented; validation below |
 | 4 | Independent `chematic-ghs`; acquire and normalize published classifications, pictograms, H/P codes and reasons for no classification | Locally acquired source facts, conflict/unknown-class handling, distinction between published classification and prediction, offline lookup | Implemented; validation below |
-| 5 | Independent `chematic-sds`; structured 16-section document input/output and consistency validation | JSON roundtrip, section/identity/composition/GHS/provenance cross-checks, measured/predicted/missing value distinction | Planned |
+| 5 | Independent `chematic-sds`; structured 16-section document input/output and consistency validation | JSON roundtrip, section/identity/composition/GHS/provenance cross-checks, measured/predicted/missing value distinction | Implemented; validation below |
 | 6 | Mixture concentration intervals, explicit group membership, salt/hydrate/isomer scope, exclusions and four applicability statuses | Inclusive/exclusive threshold boundaries, aggregate group contributions, unknown scope/exclusion behavior, no definitive negative from absent data | Planned |
 | 7 | EU REACH/CLP, US TSCA, CN IECSC and KR K-REACH source adapters and dated screening | Real official-source material or explicitly licensed local source import, source-specific identifiers/flags/conditions, effective-period and incomplete-inventory tests | Planned |
 
@@ -73,3 +73,16 @@ must declare the dependency while it is open and avoid redundant CI pushes.
 - Rust, installed Python wheel, CLI and actual feature-enabled WASM/Node
   artifacts are exercised locally. Source acquisition was also exercised on
   ethanol/sulfuric-acid records separate from the fidelity corpus.
+
+## Phase 5 validation
+
+- Independent `chematic-sds` interchange schema with sixteen numbered sections,
+  supplier/emergency contacts, attributable facts, explicit information states,
+  concentration basis/ranges, property methods and published GHS evidence.
+- Cross-checks retain all errors/warnings for identity, composition feasibility,
+  source references, conflicting qualified GHS evidence and supplied regulatory
+  assertions. Ingredient classifications never silently become product hazards.
+- Original synthetic QA fixtures exercise Rust roundtrip and negative controls,
+  installed Python, CLI exit behavior and real feature-enabled WASM/Node exports.
+- This is a structural/consistency validator, not complete national SDS standard
+  validation or an authoring/management application. It never fills missing text.

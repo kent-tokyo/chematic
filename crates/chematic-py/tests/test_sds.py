@@ -1,0 +1,31 @@
+import copy
+import json
+from pathlib import Path
+import pytest
+from chematic import sds
+
+FIXTURE = Path(__file__).resolve().parents[2] / "chematic-sds/tests/fixtures/synthetic-sds.json"
+
+def test_roundtrip_and_consistency_preserve_synthetic_original():
+    text = FIXTURE.read_text()
+    document = sds.loads(text)
+    assert json.loads(sds.dumps(document)) == json.loads(text)
+    assert sds.validate(document).consistent
+    assert not sds.validate(document).issues
+
+def test_draft_reports_multiple_failures_without_filling_missing_advice():
+    d = sds.loads(FIXTURE.read_text())
+    d["sections"][0]["text"] = ""
+    d["ghs"][0]["source_id"] = "absent"
+    report = sds.validate(d)
+    assert not report.consistent
+    assert {i.code for i in report.issues} >= {"required", "broken_reference"}
+    assert sds.loads(sds.dumps(d))["sections"][0]["text"] == ""
+
+def test_missing_value_and_unrecognized_fields_are_not_silently_accepted():
+    d = sds.loads(FIXTURE.read_text())
+    d["properties"][0]["kind"] = "not_available"
+    assert not sds.validate(d).consistent
+    d["invented_schema_field"] = True
+    with pytest.raises(ValueError):
+        sds.loads(json.dumps(d))

@@ -24,6 +24,7 @@ mod lpmd;
 mod normalize_table;
 mod regulatory_cli;
 mod sdf_validate_cli;
+mod sds_cli;
 mod smarts_explain_cli;
 mod smarts_rewrite_cli;
 mod smarts_stereo_cli;
@@ -74,6 +75,8 @@ impl Default for BatchLimits {
 
 #[derive(Subcommand, Debug)]
 enum Command {
+    /// Validate or roundtrip structured sixteen-section SDS JSON offline.
+    Sds(sds_cli::Options),
     /// Look up published GHS classification and label evidence offline.
     Ghs(ghs_cli::Options),
     /// Screen Japan's chemical regulatory list offline (not a compliance decision).

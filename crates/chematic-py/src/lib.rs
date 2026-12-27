@@ -77,6 +77,7 @@ mod resolver;
 mod rwmol;
 mod salt_remover;
 mod scaffold_split;
+mod sds;
 mod shape_similarity;
 mod similarity;
 mod smarts_explain;
@@ -341,7 +342,8 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
 fn register_lookup_modules(m: &Bound<'_, PyModule>) -> PyResult<()> {
     resolver::register(m)?;
     regulatory::register(m)?;
-    ghs::register(m)
+    ghs::register(m)?;
+    sds::register(m)
 }
 
 fn register_formats_and_isotopes(m: &Bound<'_, PyModule>) -> PyResult<()> {
