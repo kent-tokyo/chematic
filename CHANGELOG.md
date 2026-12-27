@@ -22,9 +22,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `layered_fp`, `mhfp`, `ecfp4_chiral`, the BCUT values of `descriptors` and
   the ErG fingerprint no longer depend on the order the atoms are written in
   (#2573).
-- Reading a 3D SDF with explicit hydrogens no longer hangs on long symmetric
-  molecules: wedges on bonds away from any double bond no longer keep the tag
-  of a CH2 group.
 - Python: forking while another thread reads an SDF file no longer leaves the
   child with a count of batches nothing will finish, which made a `fork` in
   that child wait forever; dropping an inherited iterator no longer waits
@@ -59,11 +56,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   a new algorithm epoch and old ones are refused; other profiles load as before.
 - RDKit-compatible MHFP/SECFP fingerprints, `rdkit_descriptors` and BertzCT /
   BalabanJ run faster, with unchanged outputs.
-- Pharmacophore features and fingerprints, stereo names (`iupac_name_stereo`)
-  and RDKit-compatible atom ranking of large molecules (over 256 atoms) run
-  faster, with unchanged outputs.
-- BRICS and RECAP decomposition of large molecules runs 2 to 4 times faster,
-  with unchanged outputs.
 - Reading SDF files with 3D coordinates skips the full RDKit-compatible stereo
   perception where the substituents alone decide a stereocentre. The output
   does not change.
