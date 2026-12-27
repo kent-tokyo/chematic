@@ -6,13 +6,16 @@
 //! reproduces the reference floating-point operation order so the results are
 //! bit-identical to RDKit 2026.03 (CPython 3.13, numpy 2.x):
 //!
-//! * `GetDistanceMatrix` is RDKit's double-buffered Floyd–Warshall
+//! * `GetDistanceMatrix` is RDKit's Floyd–Warshall
 //!   (`Matrices.cpp`), whose path-length sums depend on the composition order.
 //! * Python's builtin `sum` over numpy values is a naive left-to-right sum;
 //!   `numpy.trace` uses numpy's pairwise summation.
 //! * `InfoEntropy` is the C++ template in `InfoGainFuncs.h`.
 
 use chematic_core::{BondOrder, Molecule};
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use rustc_hash::FxHashMap;
 
 /// A graph descriptor cannot be computed within its documented resource
@@ -59,8 +62,10 @@ fn bond_type_as_double(order: BondOrder) -> f64 {
 /// `Chem.GetDistanceMatrix(mol, useBO, useAtomWts=0)`, row-major `n × n`.
 ///
 /// Port of `MolOps::getDistanceMat` + `FloydWarshall` (`Matrices.cpp`),
-/// including its double buffering and `v1 <= v2` tie rule, so every summed
-/// path length is composed exactly as RDKit composes it.
+/// including its `v1 <= v2` tie rule, so every summed path length is composed
+/// exactly as RDKit composes it. RDKit writes each round to a second matrix;
+/// round `k` leaves row and column `k` as they are (the diagonal is 0), so
+/// updating one matrix in place reads the same values.
 fn rdkit_distance_matrix(view: &Molecule, use_bo: bool) -> Vec<f64> {
     let n = view.atom_count();
     let mut last = vec![LOCAL_INF; n * n];
@@ -82,19 +87,26 @@ fn rdkit_distance_matrix(view: &Molecule, use_bo: bool) -> Vec<f64> {
         last[i * n + j] = contrib;
         last[j * n + i] = contrib;
     }
-    let mut curr = vec![0.0; n * n];
+    // Without infinite weights no entry exceeds LOCAL_INF, so a row that does
+    // not reach `k` yet cannot get shorter through it. Neither can any row
+    // when `k` has one neighbour.
+    let finite = last.iter().all(|d| d.is_finite());
+    let mut through = vec![0.0; n];
     for k in 0..n {
-        let ktab = k * n;
-        for i in 0..n {
-            let itab = i * n;
-            let dik = last[itab + k];
-            for j in 0..n {
-                let v1 = last[itab + j];
-                let v2 = dik + last[ktab + j];
-                curr[itab + j] = if v1 <= v2 { v1 } else { v2 };
+        if finite && view.degree(chematic_core::AtomIdx(k as u32)) < 2 {
+            continue;
+        }
+        through.copy_from_slice(&last[k * n..(k + 1) * n]);
+        for row in last.chunks_exact_mut(n) {
+            let dik = row[k];
+            if finite && dik >= LOCAL_INF {
+                continue;
+            }
+            for (v1, &dkj) in row.iter_mut().zip(&through) {
+                let v2 = dik + dkj;
+                *v1 = if *v1 <= v2 { *v1 } else { v2 };
             }
         }
-        std::mem::swap(&mut curr, &mut last);
     }
     last
 }
@@ -243,7 +255,7 @@ pub fn bertz_ct(mol: &Molecule) -> f64 {
     // _AssignSymmetryClasses on the "Balaban" (bond-order) distance matrix.
     let d = rdkit_distance_matrix(view, true);
     let mut formatted_values: FxHashMap<u64, usize> = FxHashMap::default();
-    let mut formatted_ids: FxHashMap<String, usize> = FxHashMap::default();
+    let mut formatted_ids: FxHashMap<Rc<str>, usize> = FxHashMap::default();
     let mut keys_seen: FxHashMap<Vec<usize>, usize> = FxHashMap::default();
     let mut sym = vec![0usize; n];
     for i in 0..n {
@@ -324,7 +336,22 @@ pub fn bertz_ct(mol: &Molecule) -> f64 {
 }
 
 /// Python's `'%.4f' % x`.
-fn python_percent_4f(x: f64) -> String {
+fn python_percent_4f(x: f64) -> Rc<str> {
+    /// Path lengths are sums of a few bond weights, so molecules share them.
+    const KEPT: usize = 4096;
+    thread_local! {
+        static FORMATTED: RefCell<FxHashMap<u64, Rc<str>>> = RefCell::default();
+    }
+    FORMATTED.with_borrow_mut(|formatted| {
+        if formatted.len() >= KEPT {
+            formatted.clear();
+        }
+        let entry = formatted.entry(x.to_bits());
+        Rc::clone(entry.or_insert_with(|| format_percent_4f(x).into()))
+    })
+}
+
+fn format_percent_4f(x: f64) -> String {
     if x.is_infinite() {
         return if x > 0.0 { "inf".into() } else { "-inf".into() };
     }
@@ -501,5 +528,58 @@ mod tests {
     #[test]
     fn bertz_ct_charged_amidine_matches_rdkit() {
         assert_eq!(bertz_ct(&mol("C[NH+]=C(N)c1ccccc1")), 226.27272407307768);
+    }
+
+    /// `FloydWarshall` as RDKit writes it, with a second matrix.
+    fn double_buffered(mut last: Vec<f64>, n: usize) -> Vec<f64> {
+        for k in 0..n {
+            let mut curr = vec![0.0; n * n];
+            for i in 0..n {
+                for j in 0..n {
+                    let v1 = last[i * n + j];
+                    let v2 = last[i * n + k] + last[k * n + j];
+                    curr[i * n + j] = if v1 <= v2 { v1 } else { v2 };
+                }
+            }
+            last = curr;
+        }
+        last
+    }
+
+    #[test]
+    fn distance_matrix_equals_the_double_buffered_rounds() {
+        let mut molecules: Vec<Molecule> = [
+            "C",
+            "CC(C)(C)C",
+            "C#CC=C1CC2CCC1C2",
+            "c1ccc2c(c1)[nH]c1ccccc12",
+            "CC(=O)O.[Na+].c1ccccc1",
+            "C1CC2(C1)CCOC2=O",
+        ]
+        .into_iter()
+        .map(mol)
+        .collect();
+        // Zero-order bonds have infinite weights.
+        let mut zero_order = mol("CCCC.CO");
+        zero_order.set_bond_order(chematic_core::BondIdx(1), BondOrder::Zero);
+        molecules.push(zero_order);
+        for m in &molecules {
+            let n = m.atom_count();
+            let mut start = vec![LOCAL_INF; n * n];
+            for i in 0..n {
+                start[i * n + i] = 0.0;
+            }
+            for (_, bond) in m.bonds() {
+                let (i, j) = (bond.atom1.0 as usize, bond.atom2.0 as usize);
+                let weight = if is_aromatic(bond.order) {
+                    2.0 / 3.0
+                } else {
+                    1.0 / bond_type_as_double(bond.order)
+                };
+                start[i * n + j] = weight;
+                start[j * n + i] = weight;
+            }
+            assert_eq!(rdkit_distance_matrix(m, true), double_buffered(start, n));
+        }
     }
 }

@@ -181,3 +181,21 @@ pub fn rdkit_potential_tetrahedral_indices(mol: &Molecule) -> Result<Vec<usize>,
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_molecule_without_atoms_scores_zero() {
+        let mol = chematic_core::MoleculeBuilder::new().build();
+        assert_eq!(super::rdkit_spacial_score(&mol).unwrap(), 0.0);
+        assert_eq!(
+            super::rdkit_spacial_score_and_radicals(&mol).unwrap(),
+            (0.0, 0)
+        );
+        assert_eq!(super::rdkit_potential_tetrahedral_count(&mol).unwrap(), 0);
+        assert_eq!(
+            super::rdkit_valence_and_radical_electrons(&mol).unwrap(),
+            (0, 0)
+        );
+    }
+}

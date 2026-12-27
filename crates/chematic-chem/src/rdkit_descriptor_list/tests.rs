@@ -586,3 +586,21 @@ fn one_read_gives_the_spacial_score_and_radicals_of_the_separate_calls() {
         assert_eq!(radicals, separate, "{smiles}");
     }
 }
+
+#[test]
+fn morgan_densities_equal_one_run_per_radius() {
+    use chematic_fp::RdkitMorganRadius as R;
+    for smiles in ["C", "[Na+].[Cl-]", "CC(=O)Oc1ccccc1C(=O)O", "C1CC2CCC1CC2"] {
+        let mol = chematic_smiles::parse(smiles).unwrap();
+        let heavy = mol.atom_count();
+        let separate = [R::R1, R::R2, R::R3].map(|radius| {
+            let config = chematic_fp::RdkitMorganConfig {
+                radius,
+                ..Default::default()
+            };
+            let fp = chematic_fp::rdkit_morgan_fingerprint(&mol, &config).unwrap();
+            fp.sparse_counts.len() as f64 / heavy as f64
+        });
+        assert_eq!(fp_density_morgan(&mol, heavy), separate, "{smiles}");
+    }
+}
