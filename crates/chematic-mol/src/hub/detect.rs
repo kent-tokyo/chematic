@@ -144,6 +144,12 @@ fn sniff(text: &str) -> Option<&'static str> {
     if head.trim_start().starts_with("InChI=") {
         return Some("inchi");
     }
+    if head.contains("s_m_m2io_version") || head.starts_with("f_m_ct") {
+        return Some("mae");
+    }
+    if head.contains("\"rdkitjson\"") || head.contains("\"commonchem\"") {
+        return Some("rdjson");
+    }
     if head.starts_with("$coord") {
         return Some("tmol");
     }

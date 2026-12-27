@@ -149,6 +149,20 @@ machine-learned force-field steps gives its ab initio steps, or the predicted
 ones when it has no other. `cp2kout` reads the coordinate tables printed in the
 log; a molecular-dynamics trajectory is in CP2K's separate XYZ file.
 
+## Exchange formats of other toolkits
+
+- `mae` reads and writes elements, charges, coordinates, bonds, tetrahedral
+  and E/Z labels, the title and structure properties. Atom properties other
+  than partial charge and isotope, and non-tetrahedral metal stereo, are not
+  kept. Without labels, stereo comes from the coordinates.
+- `rdjson` covers the graph, stereo (including enhanced stereo groups), the
+  first conformer and properties. Query and substance-group data are dropped.
+  Bonds are written Kekulé without RDKit's aromaticity extension, so sanitize
+  after reading it with RDKit.
+- `selfies` follows the `selfies` 2.2.0 encoder and decoder with its default
+  bonding constraints: one string per line, an optional name after it. It
+  holds no coordinates, and refuses dummy atoms and atoms over their capacity.
+
 ## Adjusting coordinate-based bond inference
 
 Python `convert` and `read_structures` accept `bond_tolerance` as a finite

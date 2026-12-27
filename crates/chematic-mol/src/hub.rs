@@ -55,6 +55,8 @@ mod inchi;
 mod legacy;
 #[path = "hub/legacy_out.rs"]
 mod legacy_out;
+#[path = "hub/mae.rs"]
+mod mae;
 #[path = "hub/misc.rs"]
 mod misc;
 #[path = "hub/mol2_charges.rs"]
@@ -65,6 +67,8 @@ mod mol2_checked;
 mod mol2_out;
 #[path = "hub/ob_types.rs"]
 mod ob_types;
+#[path = "hub/rdjson.rs"]
+mod rdjson;
 #[path = "hub/reaction.rs"]
 mod reaction;
 #[path = "hub/read.rs"]
@@ -83,6 +87,8 @@ mod registry;
 mod report;
 #[path = "hub/reports.rs"]
 mod reports;
+#[path = "hub/selfies.rs"]
+mod selfies;
 #[path = "hub/simple.rs"]
 mod simple;
 #[path = "hub/surface.rs"]
@@ -98,6 +104,8 @@ mod tests_checked;
 mod tests_decks;
 #[cfg(test)]
 mod tests_dft;
+#[cfg(test)]
+mod tests_exchange;
 #[cfg(test)]
 mod tests_extra;
 #[cfg(test)]

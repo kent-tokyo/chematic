@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use chematic_core::{Atom, AtomIdx, Element, Molecule, MoleculeBuilder};
+use chematic_core::{Atom, AtomIdx, BondOrder, Element, Molecule, MoleculeBuilder};
 
 use super::{HubOptions, HubStructure};
 
@@ -211,4 +211,20 @@ pub(crate) fn perceive_bonded_3d(
 pub(crate) fn stereo_from_3d(m: &mut Molecule, positions: &[[f64; 3]]) {
     crate::mol2000::perceive_unmarked_3d_stereo(m, positions, &Default::default());
     super::read_more::clear_invertible_nitrogens(m);
+}
+
+/// The double bonds that may carry E/Z: not in a ring of fewer than eight
+/// atoms, where the geometry is fixed.
+pub(super) fn stereo_double_bonds(m: &Molecule) -> Vec<(AtomIdx, AtomIdx)> {
+    let rings = chematic_perception::find_sssr_shared(m);
+    let fixed = |a: AtomIdx, b: AtomIdx| {
+        rings
+            .rings()
+            .iter()
+            .any(|r| r.len() < 8 && r.contains(&a) && r.contains(&b))
+    };
+    m.bonds()
+        .filter(|(_, b)| b.order == BondOrder::Double && !fixed(b.atom1, b.atom2))
+        .map(|(_, b)| (b.atom1, b.atom2))
+        .collect()
 }

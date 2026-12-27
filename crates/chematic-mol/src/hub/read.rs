@@ -111,6 +111,9 @@ fn read_elsewhere(id: &str, text: &str, o: &HubOptions) -> Result<Vec<HubStructu
         .or_else(|| super::extxyz::read(id, text, o))
         .or_else(|| super::dftin::read(id, text))
         .or_else(|| super::dftout::read(id, text, o))
+        .or_else(|| super::mae::read(id, text))
+        .or_else(|| super::rdjson::read(id, text))
+        .or_else(|| super::selfies::read(id, text))
         .unwrap_or_else(|| read_qc::read(id, text, o))
 }
 

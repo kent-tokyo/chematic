@@ -131,6 +131,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
         "Program output, detected from its content",
     ),
     rw!("lpmd", &[], "LPMD trajectory"),
+    rw!("mae", &[], "Schrodinger Maestro"),
     rw!("mdff", &["contff", "posff"], "MDFF structure"),
     rw!("mmcif", &["mcif"], "Macromolecular CIF"),
     rw!("mmd", &["mmod"], "MacroModel"),
@@ -181,6 +182,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     r!("pwscf", &[], "Quantum ESPRESSO pw.x output"),
     rw!("qcin", &[], "Q-Chem input"),
     r!("qcout", &[], "Q-Chem output"),
+    rw!("rdjson", &[], "RDKit JSON / CommonChem"),
     w!(
         "report",
         &[],
@@ -190,6 +192,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     rw!("rsmi", &[], "Reaction SMILES"),
     rw!("rxn", &[], "MDL RXN"),
     rw!("sdf", &["sd", "mol", "mdl"], "MDL MOL / SD file"),
+    rw!("selfies", &[], "SELFIES strings"),
     r!("siesta", &[], "SIESTA output"),
     rw!("smi", &["smiles"], "SMILES"),
     w!(

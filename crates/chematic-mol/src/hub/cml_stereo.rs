@@ -97,7 +97,7 @@ fn bond_between(m: &Molecule, a: AtomIdx, b: AtomIdx) -> Option<BondIdx> {
     m.neighbors(a).find(|(n, _)| *n == b).map(|(_, bi)| bi)
 }
 
-fn set_parity(m: &mut Molecule, centre: AtomIdx, refs: [AtomIdx; 4], parity: f64) {
+pub(super) fn set_parity(m: &mut Molecule, centre: AtomIdx, refs: [AtomIdx; 4], parity: f64) {
     if parity == 0.0 {
         return;
     }
@@ -159,7 +159,7 @@ fn mark(m: &mut Molecule, end: AtomIdx, sub: AtomIdx, above: bool) -> Option<()>
     Some(())
 }
 
-fn set_cis_trans(m: &mut Molecule, [a, b, c, d]: [AtomIdx; 4], cis: bool) -> Option<()> {
+pub(super) fn set_cis_trans(m: &mut Molecule, [a, b, c, d]: [AtomIdx; 4], cis: bool) -> Option<()> {
     let double = bond_between(m, b, c)?;
     if m.bond(double).order != BondOrder::Double
         || bond_between(m, a, b).is_none()
