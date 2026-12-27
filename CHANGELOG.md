@@ -16,6 +16,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Reading a 3D SDF with explicit hydrogens no longer hangs on long symmetric
+  molecules: wedges on bonds away from any double bond no longer keep the tag
+  of a CH2 group.
 - Python: forking while another thread reads an SDF file no longer leaves the
   child with a count of batches nothing will finish, which made a `fork` in
   that child wait forever; dropping an inherited iterator no longer waits

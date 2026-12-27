@@ -265,10 +265,25 @@ fn is_inert(mol: &Molecule, ring_flags: &[bool], start: AtomIdx, parent: AtomIdx
         .all(|(next, _)| next == parent || is_inert(mol, ring_flags, next, start))
 }
 
+/// Whether a direction or wedge on `bond` can describe a double bond. On any
+/// other bond it says nothing about the ligand: the wedges of a 3D file only
+/// repeat what the tags hold.
+fn borders_double_bond(mol: &Molecule, bond: BondIdx) -> bool {
+    let entry = mol.bond(bond);
+    [entry.atom1, entry.atom2].into_iter().any(|end| {
+        mol.neighbors(end)
+            .any(|(_, b)| mol.bond(b).order == BondOrder::Double)
+    })
+}
+
 /// What a ligand's description says about its first atom and bond.
 fn ligand_head(mol: &Molecule, atom_idx: AtomIdx, bond: BondIdx) -> [u64; 2] {
     let atom = mol.atom(atom_idx);
-    let small = u64::from(mol.bond(bond).order as u8)
+    let mut order = mol.bond(bond).order;
+    if matches!(order, BondOrder::Up | BondOrder::Down) && !borders_double_bond(mol, bond) {
+        order = BondOrder::Single;
+    }
+    let small = u64::from(order as u8)
         | u64::from(atom.element.atomic_number()) << 8
         | u64::from(atom.charge as u8) << 16
         | u64::from(chematic_core::implicit_hcount(mol, atom_idx)) << 24
@@ -295,8 +310,9 @@ fn ligand_signature(
         || ring_flags[bond.0 as usize]
         || atom.chirality != Chirality::None
         || atom.wildcard
-        || mol.bond_direction(bond).is_some()
-        || matches!(mol.bond(bond).order, BondOrder::Up | BondOrder::Down)
+        || ((mol.bond_direction(bond).is_some()
+            || matches!(mol.bond(bond).order, BondOrder::Up | BondOrder::Down))
+            && borders_double_bond(mol, bond))
     {
         return None;
     }
@@ -468,6 +484,20 @@ mod terminal_tests {
         let arm = "[C@]([H])([H])[C@]([H])([H])[H]";
         assert!(!inverted_differs(&format!("F[C@](Cl)({arm}){arm}"), 1));
         assert!(!inverted_differs(&format!("FC(Cl)({arm}){arm}"), 1));
+    }
+
+    // A 3D file puts wedges on hydrogens; they must not keep a CH2 tag alive.
+    #[test]
+    fn wedges_away_from_double_bonds_do_not_tell_ligands_apart() {
+        let has_two = |smiles: &str, center: u32| {
+            let mol = chematic_smiles::parse(smiles).unwrap();
+            let flags = chematic_perception::ring_bond_flags(&mol);
+            has_identical_ligands(&mol, &flags, AtomIdx(center))
+        };
+        assert!(has_two("CC(/[H])([H])O", 1));
+        assert!(!has_two("CC(/[2H])([H])O", 1));
+        // Next to a double bond the direction still counts.
+        assert!(!has_two("C=C(/C)C", 1));
     }
 
     #[test]
