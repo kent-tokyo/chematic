@@ -114,6 +114,49 @@ pub struct Molecule {
     derived: crate::derived_cache::DerivedCache,
 }
 
+impl Molecule {
+    /// Whether `other` holds the same graph and annotations in the same
+    /// order, so that every deterministic function of a molecule gives the
+    /// same result for both. Isomorphic molecules with another atom order are
+    /// not the same.
+    #[doc(hidden)]
+    pub fn is_same_record(&self, other: &Self) -> bool {
+        // Destructured so that a new field has to be considered here.
+        let Self {
+            atoms,
+            atom_tags,
+            bonds,
+            adjacency,
+            r_groups,
+            stereo_groups,
+            stereo_group_bonds,
+            stereo_neighbor_order,
+            bond_directions,
+            bond_direction_anchors,
+            unspecified_bond_stereo,
+            atropisomers,
+            smiles_ring_closure_keys,
+            derived: _,
+        } = self;
+        *atoms == other.atoms
+            && *atom_tags == other.atom_tags
+            && *bonds == other.bonds
+            && adjacency
+                .iter()
+                .map(|a| &**a)
+                .eq(other.adjacency.iter().map(|a| &**a))
+            && *r_groups == other.r_groups
+            && *stereo_groups == other.stereo_groups
+            && *stereo_group_bonds == other.stereo_group_bonds
+            && *stereo_neighbor_order == other.stereo_neighbor_order
+            && *bond_directions == other.bond_directions
+            && *bond_direction_anchors == other.bond_direction_anchors
+            && *unspecified_bond_stereo == other.unspecified_bond_stereo
+            && *atropisomers == other.atropisomers
+            && *smiles_ring_closure_keys == other.smiles_ring_closure_keys
+    }
+}
+
 include!("molecule/access.rs");
 include!("molecule/graph.rs");
 include!("molecule/metadata.rs");
@@ -132,3 +175,36 @@ mod atropisomer_tests;
 
 #[cfg(test)]
 include!("molecule_tests.rs");
+
+#[cfg(test)]
+mod same_record_tests {
+    use super::*;
+    use crate::Element;
+
+    fn ethanol(oxygen_first: bool) -> Molecule {
+        let mut mol = MoleculeBuilder::new();
+        let elements = if oxygen_first {
+            [Element::O, Element::C, Element::C]
+        } else {
+            [Element::C, Element::C, Element::O]
+        };
+        let atoms = elements.map(|e| mol.add_atom(Atom::new(e)));
+        mol.add_bond(atoms[0], atoms[1], BondOrder::Single).unwrap();
+        mol.add_bond(atoms[1], atoms[2], BondOrder::Single).unwrap();
+        mol.build()
+    }
+
+    #[test]
+    fn same_record_means_same_order_and_annotations() {
+        let mol = ethanol(false);
+        assert!(mol.is_same_record(&mol.clone()));
+        assert!(mol.is_same_record(&ethanol(false)));
+        // The same molecule with another atom order.
+        assert!(!mol.is_same_record(&ethanol(true)));
+        // Only a side table differs.
+        let mut tagged = mol.clone();
+        tagged.set_stereo_neighbor_order(AtomIdx(1), vec![2, 0]);
+        assert!(!mol.is_same_record(&tagged));
+        assert!(!tagged.is_same_record(&mol));
+    }
+}

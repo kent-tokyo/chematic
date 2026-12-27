@@ -5,6 +5,8 @@
 //! kept when the name reads to the input with exactly the stereo placed so
 //! far, so the result is never a guess.
 
+use std::collections::HashSet;
+
 use chematic_core::{AtomIdx, BondOrder, Chirality, Molecule};
 
 /// Most stated elements searched for.
@@ -30,6 +32,10 @@ pub(super) fn place(
     );
     let mut placed: Vec<(usize, usize, char)> = Vec::new();
     let mut matched = vec![false; descriptors.len()];
+    // Places where a name did not read: (point, locant, is a double bond).
+    // Whether a bracket has a centre or double bond with that locant does not
+    // depend on the letter or on the other descriptors.
+    let mut unreadable: HashSet<(usize, usize, bool)> = HashSet::new();
     let wanted = |matched: &[bool], extra: usize| {
         let kept: Vec<AtomIdx> = descriptors
             .iter()
@@ -50,12 +56,19 @@ pub(super) fn place(
                 codes.sort_unstable();
                 codes.dedup();
                 codes.into_iter().find_map(|code| {
+                    let place = (point, locant, matches!(code, 'E' | 'Z'));
+                    if unreadable.contains(&place) {
+                        return None;
+                    }
                     if placed.iter().any(|&(p, l, _)| p == point && l == locant) {
                         return None;
                     }
                     let mut trial = placed.clone();
                     trial.push((point, locant, code));
-                    let read = chematic_iupac::parse_name(&write(base, &trial)).ok()?;
+                    let Ok(read) = chematic_iupac::parse_name(&write(base, &trial)) else {
+                        unreadable.insert(place);
+                        return None;
+                    };
                     let read = identity(&read);
                     let (i, _) = targets
                         .iter()

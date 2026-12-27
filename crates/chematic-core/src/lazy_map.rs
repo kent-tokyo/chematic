@@ -20,6 +20,12 @@ impl<K, V> Default for LazyMap<K, V> {
     }
 }
 
+impl<K: Eq + Hash, V: PartialEq> PartialEq for LazyMap<K, V> {
+    fn eq(&self, other: &Self) -> bool {
+        self.len() == other.len() && (self.is_empty() || self.0 == other.0)
+    }
+}
+
 impl<K: Eq + Hash, V> LazyMap<K, V> {
     pub(crate) fn new() -> Self {
         Self(None)
@@ -142,6 +148,13 @@ pub(crate) struct LazySet<T>(Option<Box<HashSet<T>>>);
 impl<T> Default for LazySet<T> {
     fn default() -> Self {
         Self(None)
+    }
+}
+
+impl<T: Eq + Hash> PartialEq for LazySet<T> {
+    fn eq(&self, other: &Self) -> bool {
+        let len = |set: &Self| set.0.as_ref().map_or(0, |set| set.len());
+        len(self) == len(other) && (len(self) == 0 || self.0 == other.0)
     }
 }
 

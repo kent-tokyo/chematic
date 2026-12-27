@@ -15,6 +15,7 @@
 //! ```
 
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::OnceLock;
 
 use chematic_core::{Atom, AtomIdx, BondIdx, BondOrder, Molecule};
@@ -467,12 +468,39 @@ struct Product {
     explicit_atoms: usize,
 }
 
+/// SMILES of the products written so far in one decomposition. Different cuts
+/// of a chain give the same product record many times over, and writing its
+/// canonical SMILES is most of the work.
+#[derive(Default)]
+struct SmilesMemo(HashMap<u64, Vec<(Molecule, String)>>);
+
+impl SmilesMemo {
+    fn smiles(&mut self, mol: &Molecule) -> Result<String, FragmentationError> {
+        let mut hasher = DefaultHasher::new();
+        for (_, atom) in mol.atoms() {
+            (atom.element.atomic_number(), atom.isotope, atom.charge).hash(&mut hasher);
+        }
+        for (_, bond) in mol.bonds() {
+            (bond.atom1, bond.atom2).hash(&mut hasher);
+        }
+        let known = self.0.entry(hasher.finish()).or_default();
+        if let Some((_, smiles)) = known.iter().find(|(m, _)| m.is_same_record(mol)) {
+            return Ok(smiles.clone());
+        }
+        let smiles = chematic_smiles::rdkit_canonical_smiles(mol)
+            .map_err(|e| FragmentationError::Smiles(e.to_string()))?;
+        known.push((mol.clone(), smiles.clone()));
+        Ok(smiles)
+    }
+}
+
 /// Run one single-reactant fragmentation template the way the Python
 /// implementations do: every product set, each product sanitized and
 /// written as canonical SMILES, products ordered by `(atom count, index)`.
 fn run_fragment_template(
     smarts: &str,
     mol: &Molecule,
+    memo: &mut SmilesMemo,
 ) -> Result<Vec<Vec<Product>>, FragmentationError> {
     let limits = ReactionTransformLimits { max_matches: 1000 };
     let outcome = run_reactants_traced_rdkit_2026_03_6_detailed(smarts, &[mol], &limits)?;
@@ -489,8 +517,7 @@ fn run_fragment_template(
     for set in report.report.products {
         let mut prods = Vec::with_capacity(set.len());
         for traced in set {
-            let smiles = chematic_smiles::rdkit_canonical_smiles(&traced.molecule)
-                .map_err(|e| FragmentationError::Smiles(e.to_string()))?;
+            let smiles = memo.smiles(&traced.molecule)?;
             prods.push(Product {
                 smiles,
                 explicit_atoms: traced.molecule.atom_count(),
@@ -566,6 +593,7 @@ pub fn brics_decompose_molecules(
     found.insert(root.clone(), mol.clone());
     let mut active: VecDeque<(String, Molecule)> = VecDeque::from([(root, mol.clone())]);
     let only = options.only_use_reactions.as_ref();
+    let mut memo = SmilesMemo::default();
 
     for (gp_idx, group) in brics_reaction_smarts().iter().enumerate() {
         let mut new_pool: VecDeque<(String, Molecule)> = VecDeque::new();
@@ -578,7 +606,7 @@ pub fn brics_decompose_molecules(
                 {
                     continue;
                 }
-                for prods in run_fragment_template(smarts, &cur)? {
+                for prods in run_fragment_template(smarts, &cur, &mut memo)? {
                     let seq_ok = options.min_fragment_size == 0
                         || prods
                             .iter()
@@ -744,6 +772,7 @@ pub fn recap_decompose(
     }];
     let mut index: HashMap<String, usize> = HashMap::from([(root, 0)]);
     let mut active: VecDeque<usize> = VecDeque::from([0]);
+    let mut memo = SmilesMemo::default();
     while let Some(n) = active.pop_front() {
         for (rxn_idx, smarts) in RECAP_REACTION_SMARTS.iter().enumerate() {
             if let Some(only) = options.only_use_reactions.as_ref()
@@ -754,7 +783,7 @@ pub fn recap_decompose(
             }
             // Borrowed, not cloned: a clone drops the perception cached on
             // the molecule, and every template would redo it.
-            let sets = run_fragment_template(smarts, &nodes[n].molecule)?;
+            let sets = run_fragment_template(smarts, &nodes[n].molecule, &mut memo)?;
             for prods in sets {
                 let seq_ok = prods.iter().all(|p| {
                     if options.min_fragment_size > 0 {
