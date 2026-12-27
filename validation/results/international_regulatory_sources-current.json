@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "scope": "local_official_source_import_verification",
+  "verified_on": "2026-12-27",
+  "code_version": "1.3.15+unreleased",
+  "foreign_databases_redistributed": false,
+  "total_entries": 181993,
+  "environment": {
+    "rustc": "1.100.0 (0ef1bc386 2026-11-09)",
+    "python": "3.13.6",
+    "node": "24.5.0",
+    "python_wheel": "macOS arm64 CPython 3.13 local wheel",
+    "wasm_bindgen": "0.2.130 Node artifact; explicit regulatory/ghs/sds features"
+  },
+  "verification": {
+    "rust_real_source_integration": "passed all nine local source profiles; explicit opt-in ignored test",
+    "source_fidelity": "passed all profiles: every EPA/Korean CSV/XLSX field and row independently checked; PDF identifier/raw-column fidelity plus selected common conditions via separate Poppler extraction; not independent legal interpretation",
+    "python_installed_wheel_tests": 33,
+    "wasm_node_tests": 5,
+    "portable_importer_acquisition_tests": 5,
+    "explicit_acquisition_smoke": "EPA HTTPS ZIP and acquisition manifest; passed",
+    "limits": [
+      "Source editions and scope are bounded; no complete/current global legal coverage claim.",
+      "2013 IECSC baseline plus 2026-40 supplements do not include every intervening amendment.",
+      "REACH legal-annex editions are 2023-12-01 and 2026-05-11; CLP edition 2026-05-01; not asserted as latest law.",
+      "Confidential/deleted/inactive identities, absent source coverage and unknown conditions never establish legal clearance.",
+      "No synthetic chemical/legal facts are included in a production catalog."
+    ]
+  },
+  "sources": [
+    {
+      "profile": "us-tsca-zip",
+      "law": "us_tsca",
+      "source_title": "Non-CBI TSCA Inventory; both published tables",
+      "source_url": "https://www.epa.gov/tsca-inventory/how-access-tsca-inventory",
+      "terms_url": "https://www.epa.gov/web-policies-and-procedures/epa-disclaimers",
+      "retrieved_on": "2026-12-27",
+      "artifact_basename": "epa-tsca.zip",
+      "artifact_sha256": "627887e92d3c5c19c78e1959b8704d88027d50e924eeff83027464da172ff780",
+      "local_snapshot_sha256": "6c7f7f92d47954023417017f341e621411c4594fdc391b2f4c204d46260932a2",
+      "snapshot_id": "us_tsca-2026-12-27-627887e92d3c-5604d5f6a731",
+      "coverage": {
+        "from": "2026-12-27",
+        "until": "2026-12-28"
+      },
+      "entries": 86741,
+      "deleted_rows": 0,
+      "unindexed_source_cas_warnings": 0
+    },
+    {
+      "profile": "kr-kreach-annex1-xlsx",
+      "law": "kr_kreach",
+      "source_title": "Existing Chemicals, Notice 2026-103, annex 1",
+      "source_url": "https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000278190",
+      "terms_url": "https://www.mcst.go.kr/site/s_policy/copyright/question/question07.jsp",
+      "retrieved_on": "2026-12-27",
+      "artifact_basename": "kr-annex1.xlsx",
+      "artifact_sha256": "a880872d5cd4cec1c1a8f4b859d11a4bf5fa548e0b537096fbaf38bfa23c9f08",
+      "local_snapshot_sha256": "0c00930ec479f4f8c530f8db3064fbfcea81759f6faf25b67ec44dbb0106337e",
+      "snapshot_id": "kr_kreach-2026-12-27-a880872d5cd4-4ce3b7c02130",
+      "coverage": {
+        "from": "2026-12-27",
+        "until": "2026-12-28"
+      },
+      "entries": 37106,
+      "deleted_rows": 2,
+      "unindexed_source_cas_warnings": 0
+    },
+    {
+      "profile": "kr-kreach-annex2-xlsx",
+      "law": "kr_kreach",
+      "source_title": "Existing Chemicals, Notice 2026-103, annex 2",
+      "source_url": "https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000278190",
+      "terms_url": "https://www.mcst.go.kr/site/s_policy/copyright/question/question07.jsp",
+      "retrieved_on": "2026-12-27",
+      "artifact_basename": "kr-annex2.xlsx",
+      "artifact_sha256": "f0f41fc06075876891ad0c5531b4a76ea3d9c0e050014a42e22f5e771aaadcb4",
+      "local_snapshot_sha256": "e7bffe8e7528c946878fb86a45fcbe3a8adede6b850cc69111d6952f157bb5ac",
+      "snapshot_id": "kr_kreach-2026-12-27-f0f41fc06075-355d6af4a17f",
+      "coverage": {
+        "from": "2026-12-27",
+        "until": "2026-12-28"
+      },
+      "entries": 7492,
+      "deleted_rows": 113,
+      "unindexed_source_cas_warnings": 3
+    },
+    {
+      "profile": "cn-iecsc-2013-pdf",
+      "law": "cn_iecsc",
+      "source_title": "IECSC 2013 baseline, public and generic tables",
+      "source_url": "https://www.mee.gov.cn/gkml/hbb/bgg/201301/t20130131_245810.htm",
+      "terms_url": "https://www.mee.gov.cn/home/wzsm/",
+      "retrieved_on": "2026-12-27",
+      "artifact_basename": "china-2013.pdf",
+      "artifact_sha256": "d2eae2d263906f1442d9ebf7762da478a3f71609a5dd462466af08e568abba20",
+      "local_snapshot_sha256": "d824581e298ed457fd229fcb31fb34e5c1fdecf9c3f9f1ca0cfc104cc887ea4c",
+      "snapshot_id": "cn_iecsc-2026-12-27-d2eae2d26390-b2306b3e8cf2",
+      "coverage": {
+        "from": "2026-12-27",
+        "until": "2026-12-28"
+      },
+      "entries": 45612,
+      "deleted_rows": 0,
+      "unindexed_source_cas_warnings": 52
+    },
+    {
+      "profile": "cn-iecsc-2026-additions-pdf",
+      "law": "cn_iecsc",
+      "source_title": "IECSC Notice 2026-40; 4 existing additions",
+      "source_url": "https://www.mee.gov.cn/xxgk2018/xxgk/xxgk01/202608/W020260806586726112123.pdf",
+      "terms_url": "https://www.mee.gov.cn/home/wzsm/",
+      "retrieved_on": "2026-12-27",
+      "artifact_basename": "china-2026-additions.pdf",
+      "artifact_sha256": "57e9ad05163932cbad07de42ff2519ac8fc4b3cad97acb845bc31cc4aec51bef",
+      "local_snapshot_sha256": "f51c0099f0b4fb512cd60c15bf4d6b4c9b6a02fb0a92650af64aa858326f3788",
+      "snapshot_id": "cn_iecsc-2026-12-27-57e9ad051639-3324b1386b89",
+      "coverage": {
+        "from": "2026-12-27",
+        "until": "2026-12-28"
+      },
+      "entries": 4,
+      "deleted_rows": 0,
+      "unindexed_source_cas_warnings": 0
+    },
+    {
+      "profile": "cn-iecsc-2026-registered-pdf",
+      "law": "cn_iecsc",
+      "source_title": "IECSC Notice 2026-40; 482 registered additions",
+      "source_url": "https://www.mee.gov.cn/xxgk2018/xxgk/xxgk01/202608/W020260806586726403158.pdf",
+      "terms_url": "https://www.mee.gov.cn/home/wzsm/",
+      "retrieved_on": "2026-12-27",
+      "artifact_basename": "china-2026-registered.pdf",
+      "artifact_sha256": "8f5a32c3f9cac3e244c60d4193f615ed0d351c735ae55ce6ff8af5d8c7039c2b",
+      "local_snapshot_sha256": "77bb15a0e880dcd154693a6fdb373552219a60930df199be8e1d094da00d1178",
+      "snapshot_id": "cn_iecsc-2026-12-27-8f5a32c3f9ca-e151a9487f5d",
+      "coverage": {
+        "from": "2026-12-27",
+        "until": "2026-12-28"
+      },
+      "entries": 482,
+      "deleted_rows": 0,
+      "unindexed_source_cas_warnings": 0
+    },
+    {
+      "profile": "eu-reach-annex14-pdf",
+      "law": "eu_reach",
+      "source_title": "REACH Annex 14; consolidated edition 2023-12-01",
+      "source_url": "https://webgate.ec.europa.eu/reqs2/public/v2/requirement/auxi/eu/32006R1907_chemkt_reach_annex_14.pdf",
+      "terms_url": "https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+      "retrieved_on": "2026-12-27",
+      "artifact_basename": "reach-annex14.pdf",
+      "artifact_sha256": "87e49806c5abdf2a26e225c5d07221b2759a1a10ed7f1aa2fdaa21700540a929",
+      "local_snapshot_sha256": "590418be99b7897499036aea424d5337ebbcfaac917fd2ef3da019f9a6185bfe",
+      "snapshot_id": "eu_reach-2026-12-27-87e49806c5ab-f1f3863d2a5b",
+      "coverage": {
+        "from": "2026-12-27",
+        "until": "2026-12-28"
+      },
+      "entries": 59,
+      "deleted_rows": 0,
+      "unindexed_source_cas_warnings": 0
+    },
+    {
+      "profile": "eu-reach-annex17-pdf",
+      "law": "eu_reach",
+      "source_title": "REACH Annex 17; consolidated edition 2026-05-11",
+      "source_url": "https://webgate.ec.europa.eu/reqs2/public/v2/requirement/auxi/eu/32006R1907_chemkt_reach_annex_17.pdf",
+      "terms_url": "https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+      "retrieved_on": "2026-12-27",
+      "artifact_basename": "reach-annex17.pdf",
+      "artifact_sha256": "a42a2abf76f6fec8e7348ee214ae9f4e833173b2263c1b6023a687d5d6713fb1",
+      "local_snapshot_sha256": "b3fe04c8f1f9a5991094c8de5fca12131670db9a59cd62671a04a8bededbb879",
+      "snapshot_id": "eu_reach-2026-12-27-a42a2abf76f6-3f64ee68e157",
+      "coverage": {
+        "from": "2026-12-27",
+        "until": "2026-12-28"
+      },
+      "entries": 79,
+      "deleted_rows": 0,
+      "unindexed_source_cas_warnings": 0
+    },
+    {
+      "profile": "eu-clp-annex6-pdf",
+      "law": "eu_clp",
+      "source_title": "CLP Annex VI, Table 3; consolidated edition 2026-05-01",
+      "source_url": "https://webgate.ec.europa.eu/reqs2/public/v2/requirement/auxi/eu/32008R1272_chemkt_clp_annex_6.pdf",
+      "terms_url": "https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+      "retrieved_on": "2026-12-27",
+      "artifact_basename": "clp-annex6.pdf",
+      "artifact_sha256": "d1a5107e778b8da3485e08f8c194dfc9f6a25f6e9b29ac690e179de0a4db8187",
+      "local_snapshot_sha256": "1576f4d8b492e757cd7a4b4ddf24179acf12da5eba33fac01ac3ee52182afc45",
+      "snapshot_id": "eu_clp-2026-12-27-d1a5107e778b-4dbd5d3eaac9",
+      "coverage": {
+        "from": "2026-12-27",
+        "until": "2026-12-28"
+      },
+      "entries": 4418,
+      "deleted_rows": 0,
+      "unindexed_source_cas_warnings": 0
+    }
+  ]
+}

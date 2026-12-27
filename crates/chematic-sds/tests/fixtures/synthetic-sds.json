@@ -27,8 +27,8 @@
         "cas": "9999999-99-5",
         "identity_note": "Fictional QA identity",
         "concentration": {
-          "min": 100.0,
-          "max": 100.0,
+          "min": 100,
+          "max": 100,
           "basis": "mass_percent"
         },
         "references": [

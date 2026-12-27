@@ -35,7 +35,9 @@ reference identifiers may be used for internal reports: no source is fetched.
   section needs an explanation and produces a review warning. Reported or
   inapplicable assertions require attributable references.
 - Check source references, product/component CAS check digits, component IDs,
-  finite [0,100] percent intervals and feasible composition totals. Mixed bases
+  finite [0,100] percent intervals with at most nine significant fractional decimal
+  places (excess precision is rejected before float parsing; scientific notation
+  is accepted only when exactly representable at that decimal precision) and feasible composition totals. Mixed bases
   cannot be summed. An incomplete composition never implies safety of the rest.
 - `measured`, `calculated`, `predicted` and `not_available` property records
   stay distinct. Reported results require method, explicit units and sources;

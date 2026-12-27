@@ -127,6 +127,7 @@ jobs:
           python3 -m unittest scripts.tests.test_ghs_nite_import
           python3 scripts/checks/check_prtr_mixture_data.py
           python3 -m unittest scripts.tests.test_prtr_mixture_data
+          python3 -m unittest scripts.tests.test_international_imports
           python3 -m unittest scripts.tests.test_sdf_data_item_framing
           python3 -m unittest scripts.tests.test_cml_source_conversion
           python3 -m unittest scripts.tests.test_cml_coordinate_precision

@@ -35,6 +35,7 @@ test('structured SDS roundtrip and consistency checks do not author missing safe
   const text = readFileSync(new URL('../../chematic-sds/tests/fixtures/synthetic-sds.json', import.meta.url), 'utf8');
   assert.deepEqual(JSON.parse(w.sds_roundtrip_json(text)), JSON.parse(text));
   assert.equal(JSON.parse(w.sds_validate_json(text)).consistent, true);
+  assert.throws(() => w.sds_roundtrip_json(text.replace('"min": 100', '"min": 0.099999999999999999999')));
   const draft = JSON.parse(text);
   draft.sections[0].text = '';
   const report = JSON.parse(w.sds_validate_json(JSON.stringify(draft)));
@@ -56,4 +57,17 @@ test('mixture rules retain exact decimal boundaries and unknown exclusions', { s
   rules.rules[0].threshold.inclusive = true;
   assert.equal(assess().status, 'insufficient_information');
   assert.equal(JSON.parse(w.mixture_evaluate_json(JSON.stringify(mixture), '2026-12-27')).assessments.length, 649);
+});
+
+test('foreign source identifiers remain distinct from CAS in a local registry', { skip: !w.regulatory_code_lookup_json }, () => {
+  const data = readFileSync(new URL('../../chematic-regulatory/tests/fixtures/synthetic-international.json', import.meta.url), 'utf8');
+  const r = JSON.parse(w.regulatory_code_lookup_json('accession_number', 'QA-ACCESSION', 'us_tsca', '2026-12-27', data));
+  assert.equal(r.status, 'needs_review');
+  assert.deepEqual(r.matches[0].entry.cas_numbers, []);
+  assert.equal(r.matches[0].entry.codes.ACTIVITY, 'INACTIVE');
+  const reusable = new w.RegulatoryRegistry(data);
+  assert.equal(JSON.parse(reusable.screen_code('accession_number', 'QA-ACCESSION', 'us_tsca', '2026-12-27')).status, 'needs_review');
+  assert.equal(JSON.parse(reusable.screen('{"name":"Original synthetic QA only"}', 'us_tsca', '2026-12-27')).matches.length, 1);
+  reusable.free();
+  assert.throws(() => w.regulatory_code_lookup_json('CAS', 'QA-ACCESSION', 'us_tsca', '2026-12-27', data));
 });

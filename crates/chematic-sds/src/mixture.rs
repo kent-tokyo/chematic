@@ -12,8 +12,12 @@ impl Document {
         }
         let mut components = Vec::new();
         for c in &self.composition.components {
-            let min = c.concentration.min.to_string().parse()?;
-            let max = c.concentration.max.to_string().parse()?;
+            let min = crate::concentration::decimal(c.concentration.min)
+                .map_err(Error)?
+                .parse()?;
+            let max = crate::concentration::decimal(c.concentration.max)
+                .map_err(Error)?
+                .parse()?;
             let basis = match c.concentration.basis {
                 Basis::MassPercent => m::Basis::MassPercent,
                 Basis::VolumePercent => m::Basis::VolumePercent,

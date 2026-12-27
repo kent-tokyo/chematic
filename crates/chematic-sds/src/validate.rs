@@ -248,6 +248,7 @@ fn properties(d: &Document, r: &mut ValidationReport) {
             );
         }
         if v.kind == ValueKind::NotAvailable {
+            refs(d, r, &p, &v.references, false);
             if v.value.is_some() || v.unit.is_some() {
                 r.add(
                     Error,

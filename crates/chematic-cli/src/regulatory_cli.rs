@@ -10,10 +10,15 @@ use std::{
 };
 
 #[derive(Args, Debug)]
-#[command(group(ArgGroup::new("query").required(true).args(["cas", "name", "input"])))]
+#[command(group(ArgGroup::new("query").required(true).args(["cas", "name", "input", "code"])))]
 pub(super) struct Options {
     #[arg(long)]
     cas: Option<String>,
+    /// Exact source identifier (EC, CLP index, KE, accession, serial, etc.).
+    #[arg(long, requires_all = ["namespace", "law"])]
+    code: Option<String>,
+    #[arg(long, requires = "code")]
+    namespace: Option<String>,
     /// Japanese source substance or legal designation name; no fuzzy inference.
     #[arg(long)]
     name: Option<String>,
@@ -54,6 +59,20 @@ pub(super) fn run(o: Options) -> Result<(), String> {
         } else {
             Registry::japan().map_err(|e| e.to_string())?
         };
+        if let Some(code) = &o.code {
+            let r = registry
+                .lookup_code(
+                    o.namespace.as_deref().ok_or("missing --namespace")?,
+                    code,
+                    law,
+                    &o.as_of,
+                )
+                .map_err(|e| e.to_string())?;
+            return super::write_output(
+                None,
+                &serde_json::to_string_pretty(&r).map_err(|e| e.to_string())?,
+            );
+        }
         return execute(&o, |q| {
             let r = registry
                 .lookup(q, law, &o.as_of)

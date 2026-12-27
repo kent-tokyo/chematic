@@ -70,7 +70,7 @@ Batch record failures are explicit in the output, and do not stop other rows.
 |---|---|
 | `needs_review` | At least one source-list association; product applicability is unresolved. |
 | `insufficient_information` | No hit, unsupported jurisdiction, or date outside this snapshot's period. |
-| `applicable`, `not_applicable` | Reserved for future reviewed application rules; never emitted by list screening. |
+| `applicable`, `not_applicable` | Available through reviewed mixture rules; never emitted by list screening. |
 
 The NITE source explicitly warns that absence from the list does **not**
 establish non-applicability. CAS is an index, not a legal-scope guarantee.
@@ -318,3 +318,11 @@ Source reuse follows [e-Gov PDL1 terms](https://laws.e-gov.go.jp/terms), separat
 from the code license. Source hashes and edition/effective dates are retained.
 Changing special designations, conversion lists, list sizes or threshold text
 forces importer review instead of silently guessing new legal semantics.
+
+## International source editions
+
+Explicit local source adapters and exact source-identifier indexing cover EU
+REACH/CLP, US TSCA, CN IECSC and KR K-REACH. See the [source/terms/import guide](../../docs/reference/international-regulatory-sources.md)
+for supported official formats, real validation evidence, edition bounds and
+incomplete-inventory semantics. No foreign database is redistributed; all
+runtime lookups remain offline. Source absence never provides legal clearance.

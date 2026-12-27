@@ -112,6 +112,22 @@ impl PyRegulatoryRegistry {
         serde_json::to_string(&result).map_err(value_error)
     }
 
+    fn screen_code(
+        &self,
+        namespace: &str,
+        value: &str,
+        law: &str,
+        as_of: &str,
+    ) -> PyResult<String> {
+        let law: Law = serde_json::from_value(serde_json::json!(law)).map_err(value_error)?;
+        let day = as_of.parse().map_err(value_error)?;
+        let result = self
+            .registry()?
+            .lookup_code(namespace, value, law, &day)
+            .map_err(value_error)?;
+        serde_json::to_string(&result).map_err(value_error)
+    }
+
     fn screen_many(&self, queries_json: &str, law: &str, as_of: &str) -> PyResult<String> {
         let queries: Vec<serde_json::Value> =
             serde_json::from_str(queries_json).map_err(value_error)?;

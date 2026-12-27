@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Explicit local EPA TSCA, Korean K-REACH, Chinese IECSC and EU REACH/CLP
+  source adapters with exact EC/CLP-index/KE/accession/serial identifier lookup
+  through Rust, Python, CLI and opt-in WASM. Preserve confidential identities,
+  deletion/inactive flags, shared legal conditions, terms and edition bounds.
+
 - Sourced mixture rule evaluation with exact concentration boundaries, explicit
   derivative/group scope and equivalent-mass factors, four applicability states,
   649 dated e-Gov PRTR/SDS product rules, and Python/CLI/opt-in WASM APIs.
