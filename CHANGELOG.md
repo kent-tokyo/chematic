@@ -19,7 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `brics_fragments` keeps R/S and E/Z, `scaffold_network` leaves no radicals,
   keeps R/S and no longer depends on the atom order to choose a ring,
   `functional_groups` uses the true ring set, and
-  `recap_breakable_bond_count` counts bonds that carry an `/` or `\` mark.
+  `recap_breakable_bond_count` counts bonds that carry an `/` or `\` mark (#2578).
 - `layered_fp`, `mhfp`, `ecfp4_chiral`, the BCUT values of `descriptors` and
   the ErG fingerprint no longer depend on the order the atoms are written in
   (#2573).
