@@ -70,6 +70,7 @@ mod rdf;
 mod rdkit_fragmentation;
 mod reaction_template_set;
 mod reactions;
+mod regulatory;
 mod reports;
 mod resolver;
 mod rwmol;
@@ -328,12 +329,17 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     fold_density::register(m)?;
     reports::register(m)?;
     smarts_explain::register(m)?;
-    resolver::register(m)?;
+    register_lookup_modules(m)?;
     misc::register(m)?;
     nucleic_acid::register(m)?;
     register_structure_analysis(m)?;
 
     Ok(())
+}
+
+fn register_lookup_modules(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    resolver::register(m)?;
+    regulatory::register(m)
 }
 
 fn register_formats_and_isotopes(m: &Bound<'_, PyModule>) -> PyResult<()> {

@@ -165,6 +165,8 @@ pub use chematic_iupac as iupac;
 pub use chematic_mol as mol;
 #[cfg(feature = "perception")]
 pub use chematic_perception as perception;
+#[cfg(feature = "regulatory")]
+pub use chematic_regulatory as regulatory;
 #[cfg(feature = "rxn")]
 pub use chematic_rxn as rxn;
 #[cfg(feature = "smarts")]
