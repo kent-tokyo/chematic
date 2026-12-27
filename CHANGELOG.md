@@ -18,6 +18,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   available through all frames.
 - Conversion hub formats `mae` (Schrödinger Maestro), `rdjson` (RDKit JSON /
   CommonChem) and `selfies` (SELFIES 2.2), each read and written.
+- Conversion hub formats `bcif` (BinaryCIF, read), `crd` (CHARMM CARD
+  coordinates, read and written) and `lammpstrj` (LAMMPS dump, read).
 
 ### Fixed
 

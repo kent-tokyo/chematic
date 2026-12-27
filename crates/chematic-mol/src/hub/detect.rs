@@ -109,6 +109,19 @@ fn input_deck(text: &str) -> Option<&'static str> {
     None
 }
 
+/// Maestro, RDKit JSON and LAMMPS dump heads.
+fn sniff_exchange(head: &str) -> Option<&'static str> {
+    if head.contains("s_m_m2io_version") || head.starts_with("f_m_ct") {
+        Some("mae")
+    } else if head.contains("\"rdkitjson\"") || head.contains("\"commonchem\"") {
+        Some("rdjson")
+    } else if head.starts_with("ITEM: TIMESTEP") {
+        Some("lammpstrj")
+    } else {
+        None
+    }
+}
+
 /// Content-only detection for the formats with a reliable marker.
 fn sniff(text: &str) -> Option<&'static str> {
     if let Some(p) = hub_detect_output_program(text) {
@@ -144,11 +157,8 @@ fn sniff(text: &str) -> Option<&'static str> {
     if head.trim_start().starts_with("InChI=") {
         return Some("inchi");
     }
-    if head.contains("s_m_m2io_version") || head.starts_with("f_m_ct") {
-        return Some("mae");
-    }
-    if head.contains("\"rdkitjson\"") || head.contains("\"commonchem\"") {
-        return Some("rdjson");
+    if let Some(id) = sniff_exchange(&head) {
+        return Some(id);
     }
     if head.starts_with("$coord") {
         return Some("tmol");

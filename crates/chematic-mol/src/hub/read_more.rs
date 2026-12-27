@@ -533,7 +533,7 @@ pub(super) fn pdb_atom_name(name: &str, element: Element) -> String {
     }
 }
 
-fn mmcif(text: &str, o: &HubOptions) -> Result<Vec<HubStructure>, String> {
+pub(super) fn mmcif(text: &str, o: &HubOptions) -> Result<Vec<HubStructure>, String> {
     let r = crate::parse_mmcif(text).map_err(err)?;
     let mut models: Vec<i32> = r.atoms.iter().map(|a| a.model_num).collect();
     models.dedup();

@@ -21,6 +21,8 @@
 
 use chematic_core::{Element, Molecule};
 
+#[path = "hub/bcif.rs"]
+mod bcif;
 #[path = "hub/cdx.rs"]
 mod cdx;
 #[path = "hub/checked.rs"]
@@ -29,6 +31,8 @@ mod checked;
 mod cml_stereo;
 #[path = "hub/cmlr.rs"]
 mod cmlr;
+#[path = "hub/crd.rs"]
+mod crd;
 #[path = "hub/cx_records.rs"]
 mod cx_records;
 #[path = "hub/decks.rs"]
@@ -51,6 +55,8 @@ pub(crate) use graph::{MIN_BOND, max_bonds, perceive_bonded_3d, stereo_from_3d};
 mod checked_input_stereo;
 #[path = "hub/inchi.rs"]
 mod inchi;
+#[path = "hub/lammpstrj.rs"]
+mod lammpstrj;
 #[path = "hub/legacy.rs"]
 mod legacy;
 #[path = "hub/legacy_out.rs"]
@@ -119,6 +125,8 @@ mod tests_legacy;
 #[cfg(test)]
 #[path = "hub/tests_legacy_out.rs"]
 mod tests_legacy_out;
+#[cfg(test)]
+mod tests_md;
 #[cfg(test)]
 mod tests_misc;
 #[cfg(test)]
@@ -848,7 +856,7 @@ pub fn hub_smiles_to_mol2_or_mol_checked(
 /// Whether `format` names a binary format (read and written as base64 by
 /// the text API).
 fn is_binary(format: &str) -> bool {
-    hub_format(format).is_some_and(|f| matches!(f.id, "cdx" | "png" | "stl"))
+    hub_format(format).is_some_and(|f| matches!(f.id, "bcif" | "cdx" | "png" | "stl"))
 }
 
 /// [`hub_read`] for a file's bytes: binary formats (`cdx`) as they are,
@@ -858,8 +866,9 @@ pub fn hub_read_bytes(
     bytes: &[u8],
     options: &HubOptions,
 ) -> Result<Vec<HubStructure>, HubError> {
-    // CDX is the one binary format the hub reads.
-    if hub_format(format).is_none_or(|f| f.id != "cdx") {
+    // CDX and BinaryCIF are the binary formats the hub reads.
+    let id = hub_format(format).map_or("", |f| f.id);
+    if !matches!(id, "bcif" | "cdx") {
         let text = std::str::from_utf8(bytes).map_err(|e| HubError::Read {
             format: format.to_string(),
             message: format!("input is not UTF-8: {e}"),
@@ -873,15 +882,17 @@ pub fn hub_read_bytes(
         });
     }
     let failed = |message| HubError::Read {
-        format: "cdx".into(),
+        format: id.to_string(),
         message,
     };
-    let cdxml = cdx::to_cdxml(bytes).map_err(failed)?;
-    let structures = read::cdxml(&cdxml).map_err(failed)?;
+    let structures = if id == "bcif" {
+        bcif::read_bytes(bytes, options).map_err(failed)?
+    } else {
+        let cdxml = cdx::to_cdxml(bytes).map_err(failed)?;
+        read::cdxml(&cdxml).map_err(failed)?
+    };
     if structures.is_empty() {
-        return Err(HubError::Empty {
-            format: "cdx".into(),
-        });
+        return Err(HubError::Empty { format: id.into() });
     }
     Ok(structures)
 }
