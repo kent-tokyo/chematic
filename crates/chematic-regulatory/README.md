@@ -221,3 +221,100 @@ includes negative controls for lost conditions, thresholds and child rows.
 MHLW and e-Gov permit attributed public-data reuse under their published terms:
 https://www.mhlw.go.jp/chosakuken/index.html and https://laws.e-gov.go.jp/terms .
 These data are edited by chematic, not endorsed by either publisher.
+
+## Mixtures and reviewed applicability rules
+
+`mixture::RuleSet` evaluates dated **supplied rules** over sourced composition,
+identity relationships, group memberships, conversion factors and product facts.
+`Applicable` / `NotApplicable` conclusions apply only to the specified rule and
+reviewed inputs. They are not general legal clearance. List-screening APIs
+retain their previous conservative behavior.
+
+```rust
+use chematic_regulatory::mixture::{Mixture, RuleSet};
+let rules = RuleSet::japan_prtr()?;
+let input = Mixture::from_json(&std::fs::read_to_string("reviewed-mixture.json")?)?;
+let report = rules.evaluate(&input, &"2026-12-27".parse()?)?;
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+The bundled **649 JP PRTR/SDS product rules** are imported from archived e-Gov
+Act Article 14 and enforcement-order Articles 4–6/appendices I–II, verified on
+2026-12-27. There are 23 special class-I 0.1 mass-percent thresholds and 25
+explicit equivalent-mass bases (including cyanide, not just metals); other
+thresholds are 1 mass percent, inclusive. The rules cover SDS product screening,
+not annual PRTR business/tonnage reporting or every duty under these laws.
+
+All targets are explicit legal-group IDs `jp-prtr:appendix-1:<ordinance-number>`
+or `jp-prtr:appendix-2:<ordinance-number>`; these are **ordinance numbers, not
+NITE management numbers**. No CAS-to-group membership is inferred. A membership
+assertion must already account for the full legal wording, forms, solubility
+and exclusions in that designation. Components outside a group require explicit
+negative membership evidence; lack of evidence stays unknown.
+
+Required fact: `sds_business_transfer`, covering the reviewed applicability of
+the business-to-business SDS transfer context. Exempting facts (any yes excludes
+that rule): `solid_nonpowder_through_handling`, `designated_substance_sealed`,
+`general_consumer_product`, `recycled_resource`. These labels represent the
+full legal conditions preserved in rule notes, not simplistic product guesses.
+Each yes/no/unknown assertion requires a source and locator. Facts and composition
+are asserted for `Mixture.as_of` only; another query date stays insufficient.
+
+Concentrations are exact decimal **strings** in percent, with up to nine
+fractional digits. `"0.1"` means 0.1 percent, never fraction 0.1 or 0.1 ppm.
+Mass, volume and mole bases are explicit and never silently converted. Element
+or other equivalent-mass factors are supplied as exact numerator/denominator
+ratios <=1, with sources; division rounds bounds outward. They are never
+computed from guessed structures. All contributions and rule/input provenance
+survive in the report.
+
+- An interval wholly below the threshold or a reviewed excluding condition
+  produces `not_applicable` for that rule only.
+- A definitely sufficient concentration with reviewed scope/conditions produces
+  `applicable` when every required input is resolved.
+- Threshold-straddling intervals, conflicting evidence or unmodelled legal
+  conditions produce `needs_review`.
+- Missing identities, group memberships, relationships, factors, concentration,
+  compatible basis, exclusions, composition or source editions produce
+  `insufficient_information`. They never become a definitive negative by default.
+
+Custom rule sets can target exact CAS identities or reviewed groups. Salt,
+hydrate and isomer relationships require explicit sourced facts and an expressly
+included form. Neither equal parent names nor structural similarity establishes
+legal scope. Closed concentration intervals, incomplete mixtures, duplicate
+component IDs, invalid percentages, broken evidence and conflicting Boolean
+facts are all checked. Incomplete composition cannot establish a negative by
+ignoring unlisted material.
+
+```python
+from chematic import regulatory
+report = regulatory.evaluate_mixture(mixture_dict, as_of="2026-12-27")
+report = regulatory.evaluate_mixture(mixture_dict, as_of="2026-12-27", rules=reviewed_rules_dict)
+```
+
+```sh
+chematic mixture reviewed-mixture.json --as-of 2026-12-27
+chematic mixture reviewed-mixture.json --rules reviewed-rules.json --as-of 2026-12-27
+```
+
+Opt-in WASM `regulatory` exposes `mixture_evaluate_json(mixture_json, as_of,
+rules_json?)`. `chematic-sds::Document::mixture_input()` exports composition for
+subsequent review with unknown forms and empty group/relationship/factor/fact
+collections. It does not invent these inputs and rejects precision beyond the
+mixture representation. Portable fixtures are explicitly synthetic QA only;
+no synthetic production legal catalog is provided.
+
+Rebuild and independently verify all 649 real-source rules offline:
+
+```sh
+python3 scripts/generators/import_prtr_mixture_rules.py \
+  crates/chematic-regulatory/data/mixture/prtr-order.json \
+  --act crates/chematic-regulatory/data/mixture/prtr-act.json \
+  --retrieved-on 2026-12-27 --output local-rules.json
+python3 scripts/checks/check_prtr_mixture_data.py
+```
+
+Source reuse follows [e-Gov PDL1 terms](https://laws.e-gov.go.jp/terms), separately
+from the code license. Source hashes and edition/effective dates are retained.
+Changing special designations, conversion lists, list sizes or threshold text
+forces importer review instead of silently guessing new legal semantics.

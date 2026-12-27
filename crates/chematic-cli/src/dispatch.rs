@@ -4,6 +4,7 @@ use super::*;
 
 pub(super) fn run(cli: Cli) -> Result<(), String> {
     match cli.command {
+        Command::Mixture(options) => mixture_cli::run(options),
         Command::Sds(options) => sds_cli::run(options),
         Command::Ghs(options) => ghs_cli::run(options),
         Command::Regulatory(options) => regulatory_cli::run(options),

@@ -125,3 +125,28 @@ pub fn sds_roundtrip_json(document_json: &str) -> Result<String, JsValue> {
         .and_then(|d| d.to_json())
         .map_err(error)
 }
+
+/// Evaluate explicit mixture facts and rules; default rules cover JP PRTR/SDS
+/// products only. Missing groups, exclusions or factors are never guessed.
+#[cfg(feature = "regulatory")]
+#[wasm_bindgen]
+pub fn mixture_evaluate_json(
+    mixture_json: &str,
+    as_of: &str,
+    rules_json: Option<String>,
+) -> Result<String, JsValue> {
+    use chematic_regulatory::mixture::{Mixture, RuleSet};
+    let m = Mixture::from_json(mixture_json).map_err(error)?;
+    let rules = if let Some(s) = rules_json {
+        RuleSet::from_json(&s)
+    } else {
+        RuleSet::japan_prtr()
+    }
+    .map_err(error)?;
+    serde_json::to_string(
+        &rules
+            .evaluate(&m, &as_of.parse().map_err(error)?)
+            .map_err(error)?,
+    )
+    .map_err(error)
+}

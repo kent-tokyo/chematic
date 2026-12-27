@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Law {
+    JpPrtr,
     JpIshl,
     JpPdscl,
     JpCscl,
@@ -19,7 +20,7 @@ pub enum Law {
 impl Law {
     pub fn jurisdiction(self) -> &'static str {
         match self {
-            Self::JpIshl | Self::JpPdscl | Self::JpCscl => "JP",
+            Self::JpPrtr | Self::JpIshl | Self::JpPdscl | Self::JpCscl => "JP",
             Self::EuReach | Self::EuClp => "EU",
             Self::UsTsca => "US",
             Self::CnIecsc => "CN",

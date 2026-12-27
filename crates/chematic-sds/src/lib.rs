@@ -1,6 +1,7 @@
 //! Structured SDS interchange and offline consistency checks. This does not
 //! generate safety advice, assess legal sufficiency or certify an SDS.
 #![forbid(unsafe_code)]
+mod mixture;
 mod model;
 mod validate;
 pub use chematic_regulatory::Error;
