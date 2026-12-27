@@ -99,6 +99,10 @@ pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<St
 /// Writers of coordinate-only formats.
 fn write_coordinates(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
     match id {
+        "extxyz" => each(all, |s| match super::extxyz::writer(id) {
+            Some(f) => f(s, o),
+            None => Err(format!("no writer for '{id}'")),
+        }),
         "xyz" => each(all, |s| {
             let p = positions(s)?;
             let frame = crate::XyzFrame {
@@ -252,7 +256,10 @@ fn write_inputs(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<String
             };
             crate::write_fhiaims(&g).map_err(|e| e.to_string())
         }),
-        other => match super::write_more::writer(other) {
+        other => match super::extxyz::writer(other)
+            .or_else(|| super::dftin::writer(other))
+            .or_else(|| super::write_more::writer(other))
+        {
             Some(f) => single(all, other, |s| f(s, o)),
             None => super::reports::write(other, all, o)
                 .unwrap_or_else(|| Err(format!("no writer for '{other}'"))),

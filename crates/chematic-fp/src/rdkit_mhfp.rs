@@ -160,13 +160,25 @@ pub fn rdkit_mhfp_shingles(
 /// `MHFPEncoder(n_permutations, seed).FromStringArray(shingles)`.
 pub fn rdkit_mhfp_from_shingles(shingles: &[String], n_permutations: usize, seed: u32) -> Vec<u32> {
     let perms = permutations(n_permutations, seed);
+    // A repeated shingle does not change a minimum.
+    let mut hashes: Vec<u32> = shingles.iter().map(|s| fnv1a32(s)).collect();
+    hashes.sort_unstable();
+    hashes.dedup();
     let mut mh = vec![u32::MAX; n_permutations];
-    for s in shingles {
-        let h = fnv1a32(s);
-        // C++ computes `perms_a_[j] * hashi + perms_b_[j]` in 32 bits;
-        // the modulo by the Mersenne prime 2^61 - 1 is then a no-op.
+    // C++ computes `perms_a_[j] * hashi + perms_b_[j]` in 32 bits; the
+    // modulo by the Mersenne prime 2^61 - 1 is then a no-op.
+    let permuted = |h: u32, a: u32, b: u32| a.wrapping_mul(h).wrapping_add(b);
+    let (fours, rest) = hashes.as_chunks::<4>();
+    for &[h0, h1, h2, h3] in fours {
         for ((slot, &a), &b) in mh.iter_mut().zip(&perms.a).zip(&perms.b) {
-            *slot = (*slot).min(a.wrapping_mul(h).wrapping_add(b));
+            let low = permuted(h0, a, b).min(permuted(h1, a, b));
+            let high = permuted(h2, a, b).min(permuted(h3, a, b));
+            *slot = (*slot).min(low.min(high));
+        }
+    }
+    for &h in rest {
+        for ((slot, &a), &b) in mh.iter_mut().zip(&perms.a).zip(&perms.b) {
+            *slot = (*slot).min(permuted(h, a, b));
         }
     }
     mh
@@ -296,5 +308,28 @@ mod tests {
         );
         let empty = chematic_core::MoleculeBuilder::new().build();
         assert!(rdkit_mhfp_shingles(&empty, &opts).unwrap().is_empty());
+    }
+
+    #[test]
+    fn grouped_hashes_equal_one_minimum_per_shingle() {
+        let words = [
+            "C", "CC", "C(C)O", "c1ccccc1", "O", "N", "CC", "C", "S", "[nH]", "Cl",
+        ];
+        let perms = permutations(32, 42);
+        for len in 0..=words.len() {
+            let shingles: Vec<String> = words[..len].iter().map(|w| w.to_string()).collect();
+            let expected: Vec<u32> = (0..32)
+                .map(|j| {
+                    let permuted =
+                        |s: &String| perms.a[j].wrapping_mul(fnv1a32(s)).wrapping_add(perms.b[j]);
+                    shingles.iter().map(permuted).min().unwrap_or(u32::MAX)
+                })
+                .collect();
+            assert_eq!(
+                rdkit_mhfp_from_shingles(&shingles, 32, 42),
+                expected,
+                "{len}"
+            );
+        }
     }
 }

@@ -1,6 +1,7 @@
 """chematic.resolve: PubChem name resolution with an injected transport (no network)."""
 
 import json
+import os
 
 import pytest
 
@@ -166,3 +167,14 @@ def test_pubchem_with_dictionary_sends_only_the_inchikey():
     assert "/inchikey/BSYNRYMUTXBXSQ-UHFFFAOYSA-N/" in url and form is None
     # dictionary names first, then PubChem's (deduplicated)
     assert c.synonyms(lang="ko") == ["아스피린"]
+
+
+@pytest.mark.skipif(not hasattr(os, "register_at_fork"), reason="fork is not available")
+def test_a_forked_child_gets_its_own_request_lock():
+    from chematic import _resolver
+
+    with _resolver._lock:
+        child = os.fork()
+        if child == 0:
+            os._exit(0 if _resolver._lock.acquire(timeout=5) else 1)
+        assert os.waitpid(child, 0)[1] == 0

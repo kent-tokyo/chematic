@@ -37,6 +37,10 @@ mod decks;
 mod detect;
 #[path = "hub/dft.rs"]
 mod dft;
+#[path = "hub/dftin.rs"]
+mod dftin;
+#[path = "hub/extxyz.rs"]
+mod extxyz;
 #[path = "hub/graph.rs"]
 mod graph;
 #[cfg(feature = "crystal")]
@@ -98,6 +102,8 @@ mod tests_extra;
 mod tests_fixtures;
 #[cfg(test)]
 mod tests_inchi;
+#[cfg(test)]
+mod tests_inputs;
 #[cfg(test)]
 mod tests_legacy;
 #[cfg(test)]

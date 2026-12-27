@@ -1108,4 +1108,19 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn enumeration_directs_double_bonds_that_share_single_bonds() {
+        // The second double bond shares the single bond at its far end.
+        for smiles in ["CC=CC=CC", "CC=CC=1.CC=1", "CC=1.CC=CC=1", "C(C)=C1.CC=C1"] {
+            assert_eq!(enumerate_stereoisomers(&mol(smiles)).len(), 3, "{smiles}");
+        }
+        // The last double bond of the ring finds both its single bonds marked.
+        let isomers = enumerate_stereoisomers(&mol("C1=CC=CC=CC=CC=CC=C1"));
+        assert!(isomers.len() > 1);
+        for isomer in &isomers {
+            let (_, unassigned) = chematic_smiles::rdkit_unassigned_stereo(isomer).unwrap();
+            assert!(unassigned.is_empty());
+        }
+    }
 }
