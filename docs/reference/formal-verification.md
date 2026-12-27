@@ -322,10 +322,11 @@ frozen statement; `supporting` marks a step towards one.
 
 ### SDF record splitting and resumed runs
 
-2 theorems, 2 main.
+3 theorems, 3 main.
 
 | Theorem | Role | Statement (about the Lean model) | Rust code it describes |
 | --- | --- | --- | --- |
+| [`reader_eq_records`](https://github.com/kent-tokyo/chematic/blob/main/formal/sdf/lean/Sdf/Split.lean) | main | The SDF molecule readers see the validator's records: each record's text before its $$$$ line, except those that are blank there. | [`sdf.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-mol/src/sdf.rs), [`dataset.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-mol/src/sdf/dataset.rs) |
 | [`records_flatten`](https://github.com/kent-tokyo/chematic/blob/main/formal/sdf/lean/Sdf/Split.lean) | main | The records of an SDF input, joined, are the input: no line is lost or repeated (an all-blank input yields none). | [`sdf_validate.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-mol/src/sdf_validate.rs) |
 | [`resume_eq`](https://github.com/kent-tokyo/chematic/blob/main/formal/sdf/lean/Sdf/Split.lean) | main | Resuming at the checkpoint after any number of records yields exactly the remaining records. | [`sdf_validate.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-mol/src/sdf_validate.rs) |
 

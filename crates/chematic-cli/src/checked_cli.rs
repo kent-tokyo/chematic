@@ -276,14 +276,18 @@ impl<R: BufRead> Stream<R> {
             }
             self.line += 1;
             self.offset += n as u64;
-            let trimmed = raw[before..].trim_ascii();
+            let line = &raw[before..];
+            let trimmed = line.trim_ascii();
             if !self.sdf && (trimmed.is_empty() || trimmed.starts_with(b"#")) {
                 // Blank and comment lines between SMILES records are skipped.
                 raw.truncate(before);
                 continue;
             }
             first_line.get_or_insert(self.line);
-            if !self.sdf || trimmed == b"$$$$" {
+            // Only a `$$$$` line ends a record, not one inside an indented or
+            // padded data value: the rule of the SDF readers and `validate`.
+            let line = line.strip_suffix(b"\n").unwrap_or(line);
+            if !self.sdf || line.strip_suffix(b"\r").unwrap_or(line) == b"$$$$" {
                 break;
             }
         }
