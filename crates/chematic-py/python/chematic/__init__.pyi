@@ -14,6 +14,7 @@ Quick start::
 
 from __future__ import annotations
 from . import regulatory as regulatory
+from . import ghs as ghs
 from typing import Protocol, SupportsIndex, TypedDict
 
 class EvaluatedNuclideMass(TypedDict):

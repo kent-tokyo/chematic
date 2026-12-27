@@ -34,6 +34,16 @@ https://www.mhlw.go.jp/chosakuken/index.html and https://laws.e-gov.go.jp/terms 
 Legal definitions and conditions are retained; no CAS mappings are inferred
 from e-Gov statutory text. Details: `crates/chematic-regulatory/README.md`.
 
+## NITE GHS import tooling
+
+`chematic-ghs` includes independently written acquisition and local import
+code, without NITE GHS source files or a transformed database. Callers must
+review the [GHS terms](https://www.chem-info.nite.go.jp/chem/ghs/ghs_nite_download.html)
+and [general NITE policy](https://www.nite.go.jp/homepage/policy.html) for their
+use, including any permission needed for redistribution. The code license
+conveys no rights in acquired data. Local outputs preserve source attribution,
+terms, hashes and processing disclosure; NITE does not endorse the output.
+
 ## scikit-image classic marching-cubes table
 
 `crates/chematic-surface/src/classic_table.rs` is decoded from the

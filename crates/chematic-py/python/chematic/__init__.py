@@ -30,6 +30,7 @@ from ._pdb_merge import PdbMergeAtom, PdbMergeLoss, PdbMergeResult, merge_pdb_co
 from ._cube_datasets import CubeDatasetDocument, CubeDatasetSelection, read_cube_datasets
 from ._resolver import AmbiguousNameError, Compound, Resolution, name_dictionary, resolve, resolve_all
 from . import regulatory
+from . import ghs
 from .chematic import (
     __version__,
     Mol,

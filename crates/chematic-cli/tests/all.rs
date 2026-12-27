@@ -1,6 +1,9 @@
 //! All chematic-cli integration tests in one binary, so the crate and its
 //! dependencies are linked once instead of once per file.
 
+#[path = "ghs.rs"]
+mod ghs;
+
 #[path = "regulatory.rs"]
 mod regulatory;
 

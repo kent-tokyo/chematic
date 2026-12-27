@@ -16,6 +16,7 @@ mod dispatch;
 mod element_cli;
 mod format_record;
 mod fract;
+mod ghs_cli;
 mod gpr;
 mod gromos96;
 mod hub_cli;
@@ -73,6 +74,8 @@ impl Default for BatchLimits {
 
 #[derive(Subcommand, Debug)]
 enum Command {
+    /// Look up published GHS classification and label evidence offline.
+    Ghs(ghs_cli::Options),
     /// Screen Japan's chemical regulatory list offline (not a compliance decision).
     Regulatory(regulatory_cli::Options),
     /// Append molecular normalization results to a CSV or TSV table.

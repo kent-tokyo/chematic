@@ -1,0 +1,111 @@
+//! Opt-in offline regulatory/GHS JSON bindings. The embedded sources do not
+//! enter the default WASM build; enable the named Cargo feature explicitly.
+use wasm_bindgen::prelude::*;
+
+fn error(e: impl std::fmt::Display) -> JsValue {
+    JsValue::from_str(&e.to_string())
+}
+
+#[cfg(feature = "regulatory")]
+fn query(value: &str) -> Result<chematic_regulatory::Identifier, JsValue> {
+    if value.len() > 4096 {
+        return Err(error("query exceeds 4096 bytes"));
+    }
+    serde_json::from_str(value).map_err(error)
+}
+
+/// Original JP 化管法 source screen, with explicit date and jurisdiction.
+#[cfg(feature = "regulatory")]
+#[wasm_bindgen]
+pub fn regulatory_lookup_json(
+    query_json: &str,
+    jurisdiction: &str,
+    as_of: &str,
+) -> Result<String, JsValue> {
+    let q = query(query_json)?;
+    let date = as_of.parse().map_err(error)?;
+    let r = chematic_regulatory::Catalog::japan()
+        .map_err(error)?
+        .lookup(&q, jurisdiction, &date)
+        .map_err(error)?;
+    serde_json::to_string(&r).map_err(error)
+}
+
+/// Dated multi-law source screen. Optional JSON is an explicit local snapshot
+/// array; no network requests or jurisdiction/identity guesses occur.
+#[cfg(feature = "regulatory")]
+#[wasm_bindgen]
+pub fn regulatory_screen_json(
+    query_json: &str,
+    law: &str,
+    as_of: &str,
+    snapshots_json: Option<String>,
+) -> Result<String, JsValue> {
+    use chematic_regulatory::registry::{Law, Registry};
+    let q = query(query_json)?;
+    let law: Law = serde_json::from_value(serde_json::json!(law)).map_err(error)?;
+    let date = as_of.parse().map_err(error)?;
+    let local;
+    let registry = if let Some(s) = snapshots_json {
+        local = Registry::from_json(&s).map_err(error)?;
+        &local
+    } else {
+        Registry::japan().map_err(error)?
+    };
+    serde_json::to_string(&registry.lookup(&q, law, &date).map_err(error)?).map_err(error)
+}
+
+/// Published GHS evidence from an explicit local JSON dataset array. No
+/// third-party GHS database is redistributed or silently acquired.
+#[cfg(feature = "ghs")]
+#[wasm_bindgen]
+pub fn ghs_lookup_json(
+    query_json: &str,
+    jurisdiction: &str,
+    as_of: &str,
+    datasets_json: Option<String>,
+) -> Result<String, JsValue> {
+    if query_json.len() > 4096 {
+        return Err(error("query exceeds 4096 bytes"));
+    }
+    let q: chematic_ghs::Identifier = serde_json::from_str(query_json).map_err(error)?;
+    let date = as_of.parse().map_err(error)?;
+    let s =
+        datasets_json.ok_or_else(|| error("supply an explicit locally acquired GHS dataset"))?;
+    let catalog = chematic_ghs::Catalog::from_json(&s).map_err(error)?;
+    serde_json::to_string(&catalog.lookup(&q, jurisdiction, &date).map_err(error)?).map_err(error)
+}
+
+/// Reusable local GHS catalog for browser/Node batch processing. Constructor
+/// data come from the caller; no third-party database or network is embedded.
+#[cfg(feature = "ghs")]
+#[wasm_bindgen(js_name = GhsCatalog)]
+pub struct WasmGhsCatalog {
+    inner: chematic_ghs::Catalog,
+}
+
+#[cfg(feature = "ghs")]
+#[wasm_bindgen(js_class = GhsCatalog)]
+impl WasmGhsCatalog {
+    #[wasm_bindgen(constructor)]
+    pub fn new(datasets_json: &str) -> Result<WasmGhsCatalog, JsValue> {
+        Ok(Self {
+            inner: chematic_ghs::Catalog::from_json(datasets_json).map_err(error)?,
+        })
+    }
+
+    pub fn lookup(
+        &self,
+        query_json: &str,
+        jurisdiction: &str,
+        as_of: &str,
+    ) -> Result<String, JsValue> {
+        if query_json.len() > 4096 {
+            return Err(error("query exceeds 4096 bytes"));
+        }
+        let q = serde_json::from_str(query_json).map_err(error)?;
+        let day = as_of.parse().map_err(error)?;
+        serde_json::to_string(&self.inner.lookup(&q, jurisdiction, &day).map_err(error)?)
+            .map_err(error)
+    }
+}
