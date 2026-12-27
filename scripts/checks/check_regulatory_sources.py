@@ -94,7 +94,7 @@ def workbook_rows(raw):
     with zipfile.ZipFile(raw) as z:
         # Excel's rPh phonetic guides are not the displayed source value.
         strings = ["".join(t.text or "" for t in n.findall("s:t", NS) + n.findall("s:r/s:t", NS))
-                   for n in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("s:si", NS)]
+                   for n in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("s:si", NS)] if "xl/sharedStrings.xml" in z.namelist() else []
         names = [s.attrib["name"] for s in ET.fromstring(z.read("xl/workbook.xml")).findall("s:sheets/s:sheet", NS)]
         result = {}
         for i, name in enumerate(names, 1):
@@ -103,7 +103,10 @@ def workbook_rows(raw):
                 cells = {}
                 for c in row.findall("s:c", NS):
                     value = c.find("s:v", NS)
-                    if value is not None:
+                    if c.attrib.get("t") == "inlineStr":
+                        inline = c.find("s:is", NS)
+                        cells[c.attrib["r"].rstrip("0123456789")] = "".join(t.text or "" for t in inline.findall("s:t", NS) + inline.findall("s:r/s:t", NS))
+                    elif value is not None:
                         cells[c.attrib["r"].rstrip("0123456789")] = strings[int(value.text)] if c.attrib.get("t") == "s" else value.text
                 rows[int(row.attrib["r"])] = cells
             result[name] = rows

@@ -52,8 +52,7 @@ pub enum Basis {
 }
 
 /// Closed percent interval on an explicit basis; never silently convert bases.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone)]
 pub struct Concentration {
     pub min: f64,
     pub max: f64,

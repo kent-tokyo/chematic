@@ -120,6 +120,11 @@ class Registry:
         result = self._registry.screen(json.dumps(query, ensure_ascii=False), law, as_of)
         return Screening(**json.loads(result))
 
+    def screen_code(self, namespace: str, value: str, *, law: str, as_of: str) -> Screening:
+        """Exact caller-chosen source identifier namespace; no CAS/EC/KE guessing."""
+        raw = self._registry.screen_code(namespace, value, law, as_of)
+        return Screening(**json.loads(raw))
+
     def screen_many(self, queries: Iterable[dict[str, str]], *, law: str,
                     as_of: str) -> list[Screening | LookupError]:
         raw = self._registry.screen_many(json.dumps(list(queries), ensure_ascii=False), law, as_of)

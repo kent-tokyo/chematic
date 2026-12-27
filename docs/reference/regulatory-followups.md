@@ -13,7 +13,7 @@ all five remaining library phases. An SDS authoring or management application
 | 4 | Independent `chematic-ghs`; acquire and normalize published classifications, pictograms, H/P codes and reasons for no classification | Locally acquired source facts, conflict/unknown-class handling, distinction between published classification and prediction, offline lookup | Implemented; validation below |
 | 5 | Independent `chematic-sds`; structured 16-section document input/output and consistency validation | JSON roundtrip, section/identity/composition/GHS/provenance cross-checks, measured/predicted/missing value distinction | Implemented; validation below |
 | 6 | Mixture concentration intervals, explicit group membership, salt/hydrate/isomer scope, exclusions and four applicability statuses | Inclusive/exclusive threshold boundaries, aggregate group contributions, unknown scope/exclusion behavior, no definitive negative from absent data | Implemented; validation below |
-| 7 | EU REACH/CLP, US TSCA, CN IECSC and KR K-REACH source adapters and dated screening | Real official-source material or explicitly licensed local source import, source-specific identifiers/flags/conditions, effective-period and incomplete-inventory tests | Planned |
+| 7 | EU REACH/CLP, US TSCA, CN IECSC and KR K-REACH source adapters and dated screening | Real official-source material or explicitly licensed local source import, source-specific identifiers/flags/conditions, effective-period and incomplete-inventory tests | Implemented; validation below |
 
 ## Delivery and data rules
 
@@ -102,3 +102,32 @@ must declare the dependency while it is open and avoid redundant CI pushes.
   CLI and actual WASM/Node bindings verify behavior at delivery surfaces.
 - SDS composition export leaves identity forms, memberships, relationships,
   factors and product facts unresolved for subsequent explicit review.
+
+## Phase 7 validation
+
+- Explicit local adapters for EPA TSCA ZIP (both tables), Korean existing-chemical
+  annexes 1/2 XLSX, IECSC 2013 public/generic baseline and both 2026-40 PDF
+  supplements, CLP Annex VI Table 3 and REACH Annexes XIV/XVII main entries.
+  No foreign source database is redistributed. Edition/coverage limitations
+  and caller-reviewed source rights are recorded in the source guide/receipt.
+- Exact reusable indexes distinguish EC, CLP index, KE, accession, PMN, serial
+  and entry identifiers. Rust, Python, CLI and actual WASM/Node bindings retain
+  candidates, conflicts, inactive/deleted/confidential flags and raw conditions.
+- Real locally acquired sources cover 181,993 evidence rows. Independent
+  CSV/ZIP/XML checks cover every EPA/Korean field/row; separate Poppler PDF
+  extraction checks identifiers/raw columns and selected shared conditions.
+  This is bounded source fidelity, not independent legal interpretation.
+- Rust real-source integration, portable fixtures, five importer/acquisition
+  negative controls and installed-wheel/CLI/WASM tests pass. The final
+  cross-phase wheel suite covers 33 tests; actual opt-in WASM/Node has five.
+- Final SDS audit also rejects excess concentration precision before floating-
+  point parsing, preserves exact nine-decimal mixture export and validates
+  supplied references even for unavailable property records.
+
+## Completed library boundary
+
+Phases 1–7 have reviewable stacked PRs; no phase 8 application is created here.
+Future source maintenance and new editions remain ongoing work rather than a
+promise of current/full legal coverage. The source receipt and supported-format
+contracts define the exact delivered scope. None of these APIs guarantees law
+conformity or generates unsupported safety advice.

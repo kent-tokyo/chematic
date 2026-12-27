@@ -29,3 +29,12 @@ def test_missing_value_and_unrecognized_fields_are_not_silently_accepted():
     d["invented_schema_field"] = True
     with pytest.raises(ValueError):
         sds.loads(json.dumps(d))
+
+
+def test_concentration_precision_is_checked_before_rounding_and_small_values_roundtrip():
+    text=FIXTURE.read_text(encoding="utf-8")
+    with pytest.raises(ValueError):
+        sds.loads(text.replace('"min": 100','"min": 0.099999999999999999999'))
+    d=sds.loads(text)
+    d["composition"]["components"][0]["concentration"]["min"]=1e-9
+    assert sds.loads(sds.dumps(d))["composition"]["components"][0]["concentration"]["min"]==1e-9

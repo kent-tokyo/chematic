@@ -71,8 +71,9 @@ pub struct Snapshot {
 }
 
 /// Product-level applicability. List-screening implementations only
-/// emits NeedsReview or InsufficientInformation. Positive/negative conclusions
-/// require reviewed scope, composition and exemption rules in a later phase.
+/// emit NeedsReview or InsufficientInformation. Positive/negative conclusions
+/// are available separately through reviewed scope/composition/exemption rules
+/// in the mixture module; they apply only to each supplied rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Status {

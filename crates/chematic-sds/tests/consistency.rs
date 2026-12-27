@@ -157,3 +157,40 @@ fn composition_export_requires_review_without_inventing_membership_or_factors() 
     d.composition.components[0].concentration.min = 0.1234567891;
     assert!(d.mixture_input().is_err());
 }
+
+#[test]
+fn unavailable_property_still_rejects_broken_supplied_references() {
+    let mut d = fixture();
+    let p = &mut d.properties[0];
+    p.kind = ValueKind::NotAvailable;
+    p.value = None;
+    p.unit = None;
+    p.references[0].source_id = "absent".into();
+    assert!(codes(&d).contains(&"broken_reference".into()));
+}
+
+#[test]
+fn excess_concentration_precision_is_rejected_before_float_rounding() {
+    let source = include_str!("fixtures/synthetic-sds.json");
+    let changed = source.replace("\"min\": 100", "\"min\": 0.099999999999999999999");
+    assert!(Document::from_json(&changed).is_err());
+    let scientific = source.replace("\"min\": 100", "\"min\": 1e-9");
+    assert!(Document::from_json(&scientific).is_ok());
+    let mut d = fixture();
+    d.composition.components[0].concentration.min = 0.000000001;
+    let text = d.to_json().unwrap();
+    let parsed = Document::from_json(&text).unwrap();
+    assert_eq!(
+        parsed.composition.components[0].concentration.min,
+        0.000000001
+    );
+    assert_eq!(
+        parsed.mixture_input().unwrap().components[0]
+            .concentration
+            .as_ref()
+            .unwrap()
+            .min
+            .to_string(),
+        "0.000000001"
+    );
+}

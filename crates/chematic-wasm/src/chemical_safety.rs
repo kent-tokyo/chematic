@@ -150,3 +150,66 @@ pub fn mixture_evaluate_json(
     )
     .map_err(error)
 }
+
+/// Exact source identifier lookup in an explicit local registry. No source
+/// database is embedded for international regimes and no network is used.
+#[cfg(feature = "regulatory")]
+#[wasm_bindgen]
+pub fn regulatory_code_lookup_json(
+    namespace: &str,
+    value: &str,
+    law: &str,
+    as_of: &str,
+    snapshots_json: &str,
+) -> Result<String, JsValue> {
+    use chematic_regulatory::registry::{Law, Registry};
+    let registry = Registry::from_json(snapshots_json).map_err(error)?;
+    let law: Law = serde_json::from_value(serde_json::json!(law)).map_err(error)?;
+    let r = registry
+        .lookup_code(namespace, value, law, &as_of.parse().map_err(error)?)
+        .map_err(error)?;
+    serde_json::to_string(&r).map_err(error)
+}
+
+/// Reusable caller-local regulatory index for large master-data screens.
+#[cfg(feature = "regulatory")]
+#[wasm_bindgen(js_name = RegulatoryRegistry)]
+pub struct WasmRegulatoryRegistry {
+    inner: chematic_regulatory::registry::Registry,
+}
+
+#[cfg(feature = "regulatory")]
+#[wasm_bindgen(js_class = RegulatoryRegistry)]
+impl WasmRegulatoryRegistry {
+    #[wasm_bindgen(constructor)]
+    pub fn new(snapshots_json: &str) -> Result<WasmRegulatoryRegistry, JsValue> {
+        Ok(Self {
+            inner: chematic_regulatory::registry::Registry::from_json(snapshots_json)
+                .map_err(error)?,
+        })
+    }
+
+    pub fn screen(&self, query_json: &str, law: &str, as_of: &str) -> Result<String, JsValue> {
+        let law = serde_json::from_value(serde_json::json!(law)).map_err(error)?;
+        let r = self
+            .inner
+            .lookup(&query(query_json)?, law, &as_of.parse().map_err(error)?)
+            .map_err(error)?;
+        serde_json::to_string(&r).map_err(error)
+    }
+
+    pub fn screen_code(
+        &self,
+        namespace: &str,
+        value: &str,
+        law: &str,
+        as_of: &str,
+    ) -> Result<String, JsValue> {
+        let law = serde_json::from_value(serde_json::json!(law)).map_err(error)?;
+        let r = self
+            .inner
+            .lookup_code(namespace, value, law, &as_of.parse().map_err(error)?)
+            .map_err(error)?;
+        serde_json::to_string(&r).map_err(error)
+    }
+}

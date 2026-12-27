@@ -1,6 +1,7 @@
 //! Dated, source-specific catalogs for Japanese and international regimes.
 //! V1 化管法 stays available separately through [`crate::Catalog`].
 
+mod codes;
 mod model;
 mod validate;
 use crate::{Date, Error, Identifier, Status};
@@ -17,6 +18,7 @@ pub struct Registry {
     snapshots: Vec<RegistrySnapshot>,
     cas: HashMap<(Law, String), Positions>,
     names: HashMap<(Law, String), Positions>,
+    codes: codes::CodeIndex,
 }
 
 impl Registry {
@@ -51,12 +53,14 @@ impl Registry {
         let mut cas: HashMap<(Law, String), Positions> = HashMap::new();
         let mut names: HashMap<(Law, String), Positions> = HashMap::new();
         let mut ids = HashSet::new();
+        let mut codes = codes::CodeIndex::new();
         for (si, snapshot) in snapshots.iter().enumerate() {
             validate::snapshot(snapshot)?;
             if !ids.insert(&snapshot.id) {
                 return Err(Error("duplicate snapshot id".into()));
             }
             for (ei, entry) in snapshot.entries.iter().enumerate() {
+                codes::index(&entry.codes, snapshot.law, (si, ei), &mut codes);
                 for value in &entry.cas_numbers {
                     cas.entry((snapshot.law, value.clone()))
                         .or_default()
@@ -79,6 +83,7 @@ impl Registry {
             snapshots,
             cas,
             names,
+            codes,
         })
     }
 
@@ -88,6 +93,35 @@ impl Registry {
 
     pub fn lookup(&self, query: &Identifier, law: Law, date: &Date) -> Result<Screening, Error> {
         let positions = self.positions(query, law)?;
+        Ok(self.screen_positions(positions, law, date))
+    }
+
+    /// Exact source-specific identifier. Namespace is never inferred from the
+    /// identifier's shape; e.g. accession numbers are not CAS numbers.
+    pub fn lookup_code(
+        &self,
+        namespace: &str,
+        value: &str,
+        law: Law,
+        date: &Date,
+    ) -> Result<Screening, Error> {
+        if !codes::NAMESPACES.contains(&namespace)
+            || value.trim().is_empty()
+            || value.len() > 4096
+            || value.contains('|')
+        {
+            return Err(Error(
+                "unknown/invalid regulatory identifier namespace or value".into(),
+            ));
+        }
+        Ok(self.screen_positions(
+            self.codes.get(&(law, namespace.into(), value.into())),
+            law,
+            date,
+        ))
+    }
+
+    fn screen_positions(&self, positions: Option<&Positions>, law: Law, date: &Date) -> Screening {
         let eligible: HashSet<_> = self
             .snapshots
             .iter()
@@ -129,7 +163,7 @@ impl Registry {
                 } else {
                     Reason::NoSourceForLaw
                 });
-            return Ok(result);
+            return result;
         }
         for &(si, ei) in positions.into_iter().flatten() {
             if !eligible.contains(&si) {
@@ -148,7 +182,7 @@ impl Registry {
             }
         }
         summarize(&mut result);
-        Ok(result)
+        result
     }
 
     fn positions(&self, query: &Identifier, law: Law) -> Result<Option<&Positions>, Error> {

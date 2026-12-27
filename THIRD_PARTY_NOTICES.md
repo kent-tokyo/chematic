@@ -558,3 +558,13 @@ at https://laws.e-gov.go.jp/terms . Each rule retains statutory references,
 raw conditions, effective dates and source attribution/hashes. The transformed
 rules are edited by chematic, not created or endorsed by the Digital Agency;
 they do not provide legal-compliance assurance or infer chemical membership.
+
+## International chemical-source adapters
+
+`international_sources` under `scripts/generators/` contains original import
+code, without foreign source PDFs, workbooks, ZIPs or converted databases.
+Inputs remain caller-local. See `docs/reference/international-regulatory-sources.md`
+for official publisher URLs, source rights, edition scope and processing notes.
+The code license is not a data license. Source-dependent CAS/EC/KE/accession or
+serial identifiers are retained only from caller-provided official artifacts;
+no source databases or proprietary chemical identities are reconstructed.
