@@ -186,4 +186,16 @@ mod tests {
         let mol = parse_rdkit_smiles("c1cc[nH]c1").unwrap();
         assert!(mol.atoms().any(|(_, a)| a.hydrogen_count == Some(1)));
     }
+
+    #[test]
+    fn percent_ring_labels_of_any_length_are_read() {
+        for smiles in [
+            "C%(1)CCCC%(1)",
+            "C%(100)CCCC%(100)",
+            "C%(1)CCC%(100)C%(1)C%(100)",
+        ] {
+            let mol = parse_rdkit_smiles(smiles).unwrap();
+            assert!(mol.bond_count() >= mol.atom_count(), "{smiles}");
+        }
+    }
 }

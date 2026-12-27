@@ -114,3 +114,14 @@ fn a_report_becomes_a_spectrum_marked_as_predicted() {
     assert_eq!(spectrum.peaks[0].assignment.as_deref(), Some("0"));
     assert!(spectrum.validate(&Default::default()).valid);
 }
+
+#[test]
+fn fused_ring_carbons_are_close_to_measured_values() {
+    // Naphthalene, one prediction per set of equivalent atoms: C2, C1, C4a.
+    let found = shifts("c1ccc2ccccc2c1", NmrNucleus::Carbon13);
+    let expected = [125.8, 127.9, 133.5];
+    assert_eq!(found.len(), expected.len());
+    for (value, wanted) in found.iter().zip(expected) {
+        assert!((value - wanted).abs() < 5.0, "{found:?}");
+    }
+}
