@@ -12,6 +12,8 @@ separately with `--no-deps`.
   CI Python version from 3.9 (3.10 for `docs`, 3.11 for `maturin-fpsim2`).
 - `docs.in` reads the top-level pins from `requirements-docs.txt`, which stays
   the file for local documentation builds.
+- `riscv64-wheel-test.txt` is written by hand: PyPI has no riscv64 NumPy wheel,
+  so its NumPy hashes come from the RISE index named in the file.
 
 To change a pin: edit the `.in` file (or `requirements-docs.txt`), run
 `.github/requirements/compile.sh`, and commit both files.
