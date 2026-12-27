@@ -401,3 +401,14 @@ fn selfies_ring_merges_and_ring_stereo() {
         assert_eq!(canonical(&back), canonical(smiles), "{smiles} {out}");
     }
 }
+
+#[test]
+fn selfies_encoder_reads_smiles_it_did_not_write() {
+    let encode = super::selfies::encode;
+    assert_eq!(encode("C%10CC%10").unwrap(), encode("C1CC1").unwrap());
+    assert_eq!(encode("[CH3:7][O-]").unwrap(), "[CH3][O-1]");
+    assert_eq!(encode("[Fe+++]").unwrap(), "[Fe+3]");
+    for smiles in ["C(", "C1CC", "", "C$C", "(C)"] {
+        assert!(encode(smiles).is_err(), "{smiles:?}");
+    }
+}
