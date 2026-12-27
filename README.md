@@ -46,7 +46,7 @@ cargo add chematic --features "smiles,perception,chem,threed,fp"
 npm install @kent-tokyo/chematic
 ```
 
-The Python package is also on conda-forge (Linux x86-64, Intel macOS and Windows; no Apple silicon build yet):
+The Python package is also on conda-forge (Linux x86-64, macOS on Intel and Apple silicon, and Windows):
 
 ```bash
 conda install -c conda-forge chematic

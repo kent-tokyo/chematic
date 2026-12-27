@@ -47,7 +47,7 @@ cargo add chematic --features "smiles,perception,chem,threed,fp"
 npm install @kent-tokyo/chematic
 ```
 
-Python パッケージは conda-forge でも配布しています（Linux x86-64、Intel Mac、Windows。Apple シリコン版はまだありません）。
+Python パッケージは conda-forge でも配布しています（Linux x86-64、Intel/Apple シリコンの Mac、Windows）。
 
 ```bash
 conda install -c conda-forge chematic

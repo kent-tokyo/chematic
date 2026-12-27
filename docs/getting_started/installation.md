@@ -22,8 +22,8 @@ hardware. PyPI has no riscv64 wheel for NumPy, so add the
 python -m pip install --prefer-binary --extra-index-url https://pypi.riseproject.dev/simple/ chematic
 ```
 
-Alternatively, install from conda-forge (Linux x86-64, Intel macOS and
-Windows; there is no Apple silicon build yet):
+Alternatively, install from conda-forge (Linux x86-64, macOS on Intel
+and Apple silicon, and Windows):
 
 ```bash
 conda install -c conda-forge chematic
