@@ -38,7 +38,7 @@ run time.
 
 ```toml
 [dependencies]
-chematic-inchi = { version = "1.3.15", features = ["native-inchi"] }
+chematic-inchi = { version = "1.3.16", features = ["native-inchi"] }
 ```
 
 ```rust,ignore

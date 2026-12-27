@@ -8,7 +8,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.16] - 2026-12-27
+
+Offline regulatory list screening, source-attributed GHS data and structured SDS
+validation are now available alongside additional conversion formats and
+chemistry fixes. Stored fingerprints affected by the algorithm changes below
+must be rebuilt. Regulatory matches support review; they do not establish legal
+compliance or generate safety advice.
+
 ### Added
+
+- Dated EU REACH/CLP, US TSCA, China IECSC and Korea inventory screening
+  adapters for explicitly acquired local catalogs, with source editions,
+  effective intervals and usage terms retained. Missing inventory records
+  never establish non-applicability; foreign databases are not redistributed.
 
 - Explicit local EPA TSCA, Korean K-REACH, Chinese IECSC and EU REACH/CLP
   source adapters with exact EC/CLP-index/KE/accession/serial identifier lookup
