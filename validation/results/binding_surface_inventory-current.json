@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "target_version": "v1.2.2-release-candidate",
+  "target_version": "v1.3.15+unreleased",
   "status": "local-current-candidate",
   "gate": "static_binding_surface_inventory",
   "execution": "python3 scripts/checks/check_binding_surface.py",
   "scope": "Rust source declarations only; this is not semantic parity evidence",
   "results": {
-    "wasm_export_count": 499,
+    "wasm_export_count": 502,
     "python_pyfunction_count": 443,
     "python_registered_count": 444,
     "python_declared_without_registration": [],
-    "surface_sha256": "606146bfca772d402bd4269ad63e236632a5abc21f52b634be9ee2bc0978f0ca"
+    "surface_sha256": "fc6ad1268e263106e8d5511af1bd3175033f844e5025299f1156a3e047691151"
   }
 }

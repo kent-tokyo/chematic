@@ -3,6 +3,11 @@
 //! Exposes a small, ergonomic API for parsing SMILES and computing molecular
 //! descriptors from JavaScript/TypeScript via `wasm-bindgen`.
 
+#[cfg(any(feature = "regulatory", feature = "ghs"))]
+mod chemical_safety;
+#[cfg(any(feature = "regulatory", feature = "ghs"))]
+pub use chemical_safety::*;
+
 #[cfg(feature = "elements")]
 mod element_info;
 #[cfg(feature = "elements")]

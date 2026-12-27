@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+const require = createRequire(import.meta.url);
+const w = require(process.env.CHEMATIC_WASM_MODULE || '../pkg-node/chematic_wasm.js');
+
+test('opt-in regulatory bindings select real effective-date editions', { skip: !w.regulatory_screen_json }, () => {
+  const r = JSON.parse(w.regulatory_screen_json('{"cas":"108-10-1"}', 'jp_ishl', '2027-04-01'));
+  assert.equal(r.status, 'needs_review');
+  assert.equal(r.matches[0].entry.codes.label_threshold_percent_raw, '0.1');
+  const legacy = JSON.parse(w.regulatory_lookup_json('{"cas":"71-43-2"}', 'JP', '2026-12-27'));
+  assert.equal(legacy.matches[0].cas, '71-43-2');
+  assert.throws(() => w.regulatory_screen_json('{"cas":"bad"}', 'jp_ishl', '2026-12-27'));
+});
+
+test('opt-in GHS bindings require explicit local data and retain qualifiers', { skip: !w.ghs_lookup_json }, () => {
+  const data = readFileSync(new URL('../../chematic-ghs/tests/fixtures/synthetic-catalog.json', import.meta.url), 'utf8');
+  assert.throws(() => w.ghs_lookup_json('{"cas":"71-43-2"}', 'JP', '2026-12-27'));
+  const r = JSON.parse(w.ghs_lookup_json('{"name":"Synthetic QA material"}', 'TEST', '2026-12-27', data));
+  assert.equal(r.state, 'found');
+  const published = r.matches.find(m => m.record.classifications[0].label_elements_reported);
+  const liquid = published.record.classifications[0];
+  assert.ok(liquid.hazard_statements.some(s => s.code === 'H225'));
+  assert.ok(liquid.pictograms.includes('GHS02'));
+  assert.deepEqual(liquid.signal_words, ['危険', '警告']);
+  const reusable = new w.GhsCatalog(data);
+  assert.equal(JSON.parse(reusable.lookup('{"name":"Synthetic QA material"}', 'TEST', '2026-12-27')).state, 'found');
+  reusable.free();
+  const stale = JSON.parse(w.ghs_lookup_json('{"name":"Synthetic QA material"}', 'TEST', '2026-12-28', data));
+  assert.equal(stale.state, 'outside_source_period');
+});

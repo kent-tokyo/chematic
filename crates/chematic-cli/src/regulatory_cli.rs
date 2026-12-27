@@ -102,7 +102,7 @@ fn execute(
     out.flush().map_err(|e| e.to_string())
 }
 
-fn stream(
+pub(super) fn stream(
     mut input: impl BufRead,
     mut out: impl Write,
     lookup: impl Fn(&Identifier) -> Result<serde_json::Value, String>,

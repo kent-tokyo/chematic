@@ -157,6 +157,8 @@ pub use chematic_crystal as crystal;
 pub use chematic_depict as depict;
 #[cfg(feature = "fp")]
 pub use chematic_fp as fp;
+#[cfg(feature = "ghs")]
+pub use chematic_ghs as ghs;
 #[cfg(feature = "inchi")]
 pub use chematic_inchi as inchi;
 #[cfg(feature = "iupac")]

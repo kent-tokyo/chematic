@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `chematic-ghs`, Python `chematic.ghs`, CLI `chematic ghs` and opt-in WASM
+  GHS/regulatory JSON exports. Published NITE classifications retain raw
+  qualifiers, non-classification reasons and source-attributed label evidence;
+  no H/P codes or hazards are inferred from categories or structures. Explicit
+  acquisition and offline import tools can extend the dated source catalog.
+
 - Versioned regulatory registry screening for Japanese ISHL label/SDS lists,
   PDSCL statutory/designation-order lists and CSCL class I/II specified lists.
   Official archives retain effective intervals, enacted future threshold

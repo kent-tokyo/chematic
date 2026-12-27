@@ -19,6 +19,8 @@ rustdoc-args = ["--cfg", "docsrs"]
 targets = ["wasm32-unknown-unknown"]
 
 [features]
+regulatory = ["dep:chematic-regulatory"]
+ghs = ["dep:chematic-ghs"]
 elements = ["dep:chematic-elements"]
 nuclear-data = ["dep:chematic-nuclear-data"]
 surface = ["dep:chematic-surface"]
@@ -31,6 +33,8 @@ standard-inchi = ["chematic-inchi/native-inchi", "chematic-mol/native-inchi"]
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+chematic-regulatory = { path = "../chematic-regulatory", version = "1.3.15", optional = true }
+chematic-ghs = { path = "../chematic-ghs", version = "1.3.15", optional = true }
 wasm-bindgen = "0.2"
 web-sys = { version = "0.3", features = ["console"] }
 # Not a new dependency in practice: web-sys already pulls js-sys transitively

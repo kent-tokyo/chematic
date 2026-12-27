@@ -4,6 +4,7 @@ use super::*;
 
 pub(super) fn run(cli: Cli) -> Result<(), String> {
     match cli.command {
+        Command::Ghs(options) => ghs_cli::run(options),
         Command::Regulatory(options) => regulatory_cli::run(options),
         Command::Normalize {
             input,
