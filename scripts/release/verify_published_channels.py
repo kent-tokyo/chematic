@@ -36,7 +36,7 @@ from urllib.parse import quote
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from scripts.release.check_pypi_dist import PYTHONS, PYTHONS_BEFORE_1_3_4, check_layout
+from scripts.release.check_pypi_dist import check_layout, expected_targets
 
 USER_AGENT = "chematic-release-verification"
 
@@ -135,13 +135,10 @@ def check_pypi(version: str) -> dict:
     try:
         if len(set(names)) != len(names):
             raise ValueError("duplicate distribution filename")
-        parts = tuple(int(part) for part in version.split("."))
-        if len(parts) != 3:
-            raise ValueError("unsupported release version")
-        check_layout(set(names), version, PYTHONS if parts >= (1, 3, 4) else PYTHONS_BEFORE_1_3_4)
+        check_layout(set(names), version)
     except ValueError as exc:
         layout_error = str(exc)
-    expected_wheels = len(PYTHONS if parts >= (1, 3, 4) else PYTHONS_BEFORE_1_3_4) * 5 if layout_error is None else 0
+    expected_wheels = len(expected_targets(version)) if layout_error is None else 0
     ok = (meta.get("info", {}).get("version") == version and layout_error is None
           and wheels == expected_wheels and sdists == 1
           and all(f["digest_match"] and f["yanked"] is False

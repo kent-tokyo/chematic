@@ -15,12 +15,15 @@ from pathlib import Path
 PYTHONS = ("39", "310", "311", "312", "313", "314")
 PYTHONS_BEFORE_1_3_4 = PYTHONS[:-1]
 PLATFORMS = ("linux-x86_64", "linux-aarch64", "macos-x86_64", "macos-arm64", "windows-amd64")
+# Linux riscv64 wheels are published from 1.3.16, for CPython 3.12 and later.
+RISCV64_PYTHONS = ("312", "313", "314")
+RISCV64_PLATFORM = "linux-riscv64"
 ATTESTATION_SUFFIX = ".publish.attestation"
 
 
 def platform_for(tag: str) -> str:
     linux_tags = tag.split(".")
-    for arch in ("x86_64", "aarch64"):
+    for arch in ("x86_64", "aarch64", "riscv64"):
         if all(
             re.fullmatch(rf"manylinux(?:_[0-9]+_[0-9]+|2014)_{arch}", item)
             for item in linux_tags
@@ -35,7 +38,19 @@ def platform_for(tag: str) -> str:
     raise ValueError(f"unexpected wheel platform: {tag}")
 
 
-def check_layout(names: set[str], version: str, pythons: tuple[str, ...] = PYTHONS) -> None:
+def expected_targets(version: str) -> set[tuple[str, str]]:
+    """The (Python, platform) wheels that a release of this version publishes."""
+    parts = tuple(int(part) for part in version.split("."))
+    if len(parts) != 3:
+        raise ValueError(f"unsupported release version: {version}")
+    pythons = PYTHONS if parts >= (1, 3, 4) else PYTHONS_BEFORE_1_3_4
+    targets = {(python, platform) for python in pythons for platform in PLATFORMS}
+    if parts >= (1, 3, 16):
+        targets |= {(python, RISCV64_PLATFORM) for python in RISCV64_PYTHONS}
+    return targets
+
+
+def check_layout(names: set[str], version: str) -> None:
     sdist = f"chematic-{version}.tar.gz"
     if sdist not in names:
         raise ValueError(f"missing sdist: {sdist}")
@@ -49,7 +64,7 @@ def check_layout(names: set[str], version: str, pythons: tuple[str, ...] = PYTHO
         if key in found:
             raise ValueError(f"duplicate wheel target: {key}")
         found.add(key)
-    expected = {(python, platform) for python in pythons for platform in PLATFORMS}
+    expected = expected_targets(version)
     if found != expected:
         raise ValueError(f"wheel matrix missing={sorted(expected - found)} extra={sorted(found - expected)}")
 

@@ -54,6 +54,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- PyPI wheels for Linux riscv64 (CPython 3.12 to 3.14, glibc 2.31 or later),
+  cross-compiled and tested under QEMU emulation at release time.
 - `chematic-inchi`: building with `CHEMATIC_INCHI_SYSTEM_LIB=1` links the system
   InChI library instead of compiling the vendored 1.07.5 sources (#2557).
 - `bulk.ecfp4`, `bulk.maccs`, `bulk.descriptors` and `descriptors_df` take

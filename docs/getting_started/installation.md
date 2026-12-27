@@ -13,6 +13,15 @@ and avoid a source build, run this in a virtual environment:
 python -m pip install --only-binary=:all: chematic
 ```
 
+Releases after 1.3.15 also include Linux riscv64 wheels for Python 3.12 to
+3.14 (glibc 2.31 or later). They are tested under emulation, not on RISC-V
+hardware. PyPI has no riscv64 wheel for NumPy, so add the
+[RISE package index](https://pypi.riseproject.dev/) to avoid compiling NumPy:
+
+```bash
+python -m pip install --prefer-binary --extra-index-url https://pypi.riseproject.dev/simple/ chematic
+```
+
 Alternatively, install from conda-forge (Linux x86-64, Intel macOS and
 Windows; there is no Apple silicon build yet):
 
