@@ -188,11 +188,19 @@ fn missing_regime_and_expired_edition_cannot_produce_negative_legal_decisions() 
             .reasons,
         [Reason::NoSourceForLaw]
     );
+    let later = r
+        .lookup(&name("トリクロロエチレン"), Law::JpCscl, &day("2027-06-01"))
+        .unwrap();
+    assert_eq!(later.status, Status::NeedsReview);
+    assert_eq!(later.reasons[0], Reason::OutsideSnapshotPeriod);
+    assert_eq!(later.matches[0].entry.designation, "class_ii_specified");
+    // The replaced edition stays out.
+    assert_eq!(later.snapshot_ids.len(), 1);
     assert_eq!(
-        r.lookup(&name("トリクロロエチレン"), Law::JpCscl, &day("2026-12-28"))
+        r.lookup(&cas("79-01-6"), Law::JpCscl, &day("2027-06-01"))
             .unwrap()
-            .reasons,
-        [Reason::OutsideSnapshotPeriod]
+            .status,
+        Status::InsufficientInformation
     );
     assert!(
         r.lookup(&cas("71-43-3"), Law::JpIshl, &day("2026-12-27"))

@@ -2,6 +2,21 @@ use super::*;
 use crate::{Date, Status};
 
 pub(super) fn rule(rs: &RuleSet, r: &Rule, m: &Mixture, date: &Date) -> Assessment {
+    let mut a = assess(rs, r, m, date);
+    // After the last verification the calculation still runs, but it states no
+    // conclusion.
+    if date > &rs.verified_through && rs.coverage.contains(date) && r.effective.contains(date) {
+        a.status = match a.status {
+            Status::Applicable => Status::NeedsReview,
+            Status::NotApplicable => Status::InsufficientInformation,
+            other => other,
+        };
+        a.reasons.push("outside_verified_rule_period".into());
+    }
+    a
+}
+
+fn assess(rs: &RuleSet, r: &Rule, m: &Mixture, date: &Date) -> Assessment {
     let mut a = Assessment {
         rule_id: r.id.clone(),
         rule: r.clone(),
@@ -21,7 +36,7 @@ pub(super) fn rule(rs: &RuleSet, r: &Rule, m: &Mixture, date: &Date) -> Assessme
         a.reasons.push("input_facts_date_mismatch".into());
         return a;
     }
-    if !rs.coverage.contains(date) || date > &rs.verified_through || !r.effective.contains(date) {
+    if !rs.coverage.contains(date) || !r.effective.contains(date) {
         a.reasons.push("outside_verified_rule_period".into());
         return a;
     }

@@ -123,19 +123,26 @@ impl Catalog {
         };
         if jurisdiction != s.jurisdiction {
             result.reasons.push(Reason::UnsupportedJurisdiction);
-        } else if as_of < &s.effective_from || as_of > &s.covered_through {
+        } else if as_of < &s.effective_from {
             result.reasons.push(Reason::OutsideSnapshotPeriod);
-        } else if let Some(indices) = indices {
-            result.status = Status::NeedsReview;
-            result.matches = indices.iter().map(|&i| s.substances[i].clone()).collect();
-            result
-                .reasons
-                .extend([Reason::SourceListMatch, Reason::ConditionsNotEvaluated]);
-            if matches!(query, Identifier::Name(_)) && indices.len() > 1 {
-                result.reasons.push(Reason::AmbiguousName);
-            }
         } else {
-            result.reasons.push(Reason::NotInSourceList);
+            // A date after the last verification is still answered from this
+            // edition, and says so.
+            if as_of > &s.covered_through {
+                result.reasons.push(Reason::OutsideSnapshotPeriod);
+            }
+            if let Some(indices) = indices {
+                result.status = Status::NeedsReview;
+                result.matches = indices.iter().map(|&i| s.substances[i].clone()).collect();
+                result
+                    .reasons
+                    .extend([Reason::SourceListMatch, Reason::ConditionsNotEvaluated]);
+                if matches!(query, Identifier::Name(_)) && indices.len() > 1 {
+                    result.reasons.push(Reason::AmbiguousName);
+                }
+            } else {
+                result.reasons.push(Reason::NotInSourceList);
+            }
         }
         Ok(result)
     }

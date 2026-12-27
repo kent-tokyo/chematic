@@ -32,7 +32,9 @@ def test_name_keeps_labelled_candidates_and_no_unreviewed_english_aliases():
 
 def test_no_match_future_and_other_jurisdictions_are_not_negative_decisions():
     assert regulatory.lookup(cas="7732-18-5", as_of=DAY).status == "insufficient_information"
-    assert regulatory.lookup(cas="71-43-2", as_of="2027-01-01").reasons == ["outside_snapshot_period"]
+    later = regulatory.lookup(cas="71-43-2", as_of="2027-01-01")
+    assert later.status == "needs_review"
+    assert later.reasons[0] == "outside_snapshot_period"
     assert regulatory.lookup(cas="71-43-2", as_of=DAY, jurisdiction="EU").reasons == ["unsupported_jurisdiction"]
 
 
