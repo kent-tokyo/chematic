@@ -16,6 +16,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `layered_fp`, `mhfp`, `ecfp4_chiral`, the BCUT values of `descriptors` and
+  the ErG fingerprint no longer depend on the order the atoms are written in
+  (#2573).
 - Python: forking while another thread reads an SDF file no longer leaves the
   child with a count of batches nothing will finish, which made a `fork` in
   that child wait forever; dropping an inherited iterator no longer waits
@@ -40,6 +43,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- The values of `layered_fp`, `mhfp`, `ecfp4_chiral`, ErG and BCUT differ from
+  earlier releases, so stored fingerprints of these kinds must be rebuilt.
+  `mhfp` no longer encodes stereochemistry. Chiral ECFP4 index snapshots carry
+  a new algorithm epoch and old ones are refused; other profiles load as before.
 - RDKit-compatible MHFP/SECFP fingerprints, `rdkit_descriptors` and BertzCT /
   BalabanJ run faster, with unchanged outputs.
 - Reading SDF files with 3D coordinates skips the full RDKit-compatible stereo

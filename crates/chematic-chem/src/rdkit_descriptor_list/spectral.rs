@@ -8,7 +8,7 @@
 use chematic_core::{BondOrder, Molecule};
 
 /// Eigenvalues of the symmetric `n`×`n` row-major matrix `a`, ascending.
-pub(super) fn symmetric_eigenvalues(mut a: Vec<f64>, n: usize) -> Vec<f64> {
+pub(crate) fn symmetric_eigenvalues(mut a: Vec<f64>, n: usize) -> Vec<f64> {
     if n == 0 {
         return Vec::new();
     }

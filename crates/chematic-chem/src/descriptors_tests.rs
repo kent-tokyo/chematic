@@ -2573,71 +2573,18 @@ mod tests {
         assert_eq!(b.mwhi, 0.0);
     }
 
-    /// The eigenvalue search with a full scan for the pivot each time, which
-    /// `jacobi_eigenvalues` must follow rotation by rotation.
-    #[allow(clippy::needless_range_loop)]
-    fn full_scan_eigenvalues(mat: &[Vec<f64>]) -> Vec<f64> {
-        let n = mat.len();
-        let mut a = mat.to_vec();
-        for _ in 0..100 {
-            let (mut p, mut q, mut max) = (0, 1, 0.0f64);
-            for i in 0..n {
-                for j in (i + 1)..n {
-                    if a[i][j].abs() > max {
-                        (p, q, max) = (i, j, a[i][j].abs());
-                    }
-                }
-            }
-            if max < 1e-12 {
-                break;
-            }
-            let (app, aqq, apq) = (a[p][p], a[q][q], a[p][q]);
-            let tau = (aqq - app) / (2.0 * apq);
-            let t = if tau >= 0.0 {
-                1.0 / (tau + (1.0 + tau * tau).sqrt())
-            } else {
-                -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-            };
-            let c = 1.0 / (1.0 + t * t).sqrt();
-            let s = t * c;
-            a[p][p] = app - t * apq;
-            a[q][q] = aqq + t * apq;
-            a[p][q] = 0.0;
-            a[q][p] = 0.0;
-            for i in (0..n).filter(|&i| i != p && i != q) {
-                let (aip, aiq) = (a[i][p], a[i][q]);
-                a[i][p] = c * aip - s * aiq;
-                a[p][i] = a[i][p];
-                a[i][q] = s * aip + c * aiq;
-                a[q][i] = a[i][q];
-            }
-        }
-        (0..n).map(|i| a[i][i]).collect()
-    }
-
     #[test]
-    #[allow(clippy::needless_range_loop)]
-    fn jacobi_pivots_match_a_full_scan_with_ties() {
-        let mut state = 7u64;
-        for n in [1usize, 2, 3, 5, 9, 17] {
-            for _ in 0..20 {
-                let mut mat = vec![vec![0.001f64; n]; n];
-                for i in 0..n {
-                    for j in i..n {
-                        state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
-                        // Few distinct values, so that pivots often tie.
-                        let v = [0.001, 0.5, -0.5, 1.5, 2.0][(state >> 40) as usize % 5];
-                        mat[i][j] = v;
-                        mat[j][i] = v;
-                    }
-                }
-                let bits = |v: Vec<f64>| v.into_iter().map(f64::to_bits).collect::<Vec<_>>();
-                assert_eq!(
-                    bits(jacobi_eigenvalues(&mat)),
-                    bits(full_scan_eigenvalues(&mat)),
-                    "n = {n}"
-                );
-            }
+    fn bcut2d_does_not_depend_on_the_atom_order() {
+        let values = |smiles: &str| {
+            let b = bcut2d(&mol(smiles));
+            [
+                b.chghi, b.chglo, b.logphi, b.logplo, b.mrhi, b.mrlo, b.mwhi, b.mwlo,
+            ]
+        };
+        let a = values("COC(=O)c1ccc(/C=N/[C@@H](CP(c2ccccc2)c2ccccc2)C(C)C)cc1");
+        let b = values("c1(C(=O)OC)ccc(/C=N/[C@H](C(C)C)CP(c2ccccc2)c2ccccc2)cc1");
+        for (x, y) in a.iter().zip(b) {
+            assert!((x - y).abs() < 1e-8, "{a:?} vs {b:?}");
         }
     }
 

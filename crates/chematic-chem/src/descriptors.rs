@@ -11,6 +11,8 @@ use chematic_core::{AtomIdx, BondIdx, BondOrder, Element, Molecule, implicit_hco
 use chematic_perception::{all_ring_list, aromatic_ring_list, find_ring_families, find_sssr};
 use chematic_smarts::parse_smarts;
 
+use crate::rdkit_descriptor_list::spectral::symmetric_eigenvalues;
+
 include!("descriptors/mass_and_basic.rs");
 include!("descriptors/tpsa.rs");
 include!("descriptors/crippen.rs");
