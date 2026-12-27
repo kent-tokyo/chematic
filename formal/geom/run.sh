@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Differential test: Rust 3D geometry (Kabsch RMSD, distance-geometry bound
-# smoothing, MMFF94 pair-term gradients, R/S and E/Z from coordinates)
+# smoothing, MMFF94 term gradients, R/S and E/Z from coordinates)
 # against the proved Lean model. See README.md.
-# GEOM_MUTANT=0 skips the final mutation checks (they rebuild crates 14 times).
+# GEOM_MUTANT=0 skips the final mutation checks (they rebuild crates 19 times).
 # Needs `lake` (Lean 4, version in lean/lean-toolchain) and cargo on PATH.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -34,10 +34,12 @@ for seed in 1 2; do
 done
 echo "== mmff: bond, vdW and electrostatic energy and gradient (first $mols lines, <= 30 heavy atoms)"
 "$harness" mmff-smiles 30 "$corpus" | "$check" mmff || status=1
+echo "== angle: angle, stretch-bend, out-of-plane and torsion terms (first $mols lines, <= 30 heavy atoms)"
+"$harness" angle-smiles 30 "$corpus" | "$check" angle || status=1
 echo "== chiral: R/S and E/Z after exact rotations and mirror images (first $mols lines)"
 "$harness" chiral-smiles 40 "$corpus" | "$check" chiral || status=1
 if [ "${GEOM_MUTANT:-1}" != 0 ]; then
-  for m in rmsd smooth mmff chiral; do
+  for m in rmsd smooth mmff angles chiral; do
     echo "== $m: mutation check"
     "$here/mutate-$m.sh" || status=1
   done

@@ -51,9 +51,24 @@ closed-form `dE/dr` are written exactly as the Rust code writes them.
 | `ele_const_deriv` | The constant-dielectric electrostatic `de_dr` is the derivative of `332.0716·q·s/(r + 0.05)`. |
 | `ele_dist_deriv` | The distance-dielectric one is the derivative of `332.0716·q·s/(r + 0.05)²`. |
 
-Not covered: angle bending, stretch-bend, out-of-plane and torsion terms, and
-the chain-rule factor `(pᵢ − pⱼ)/r` from `dE/dr` to Cartesian components,
-which the checker applies but which is not proved here.
+Not covered here: the chain-rule factor `(pᵢ − pⱼ)/r` from `dE/dr` to
+Cartesian components, which the checker applies but which is not proved.
+
+### MMFF94 angle, stretch-bend, out-of-plane and torsion terms (`rdkit_mmff/angles.rs`, `rdkit_mmff.rs`, `rdkit_fp.rs`, `Geom/Angular.lean`)
+
+Degrees-per-radian factors are parameters of the theorems.
+
+| Theorem | Statement |
+| --- | --- |
+| `angle_deriv`, `angle_linear_deriv` | `angle_grad`'s `de_dtheta` is the derivative of the angle-bend energy, and a linear angle's energy has slope `c1·ka` in the cosine. |
+| `stbn_deriv` | `stbn_grad`'s coefficients are the partial derivatives by the angle and both bond lengths. |
+| `oop_deriv` | `oop_grad`'s `de_dchi` is the derivative of the out-of-plane energy. |
+| `torsion_deriv`, `torsion_sin_form` | The torsion `sin_term`, in both forms the code uses, is `dE/dcos φ` (the default form where `sin φ ≠ 0`). |
+| `cos_deriv` | The `dcos` vector is the gradient of the cosine between two vectors (stated for `cos²`, which is rational). |
+| `torsion_chain` | `calc_torsion_grad`'s twelve components are that derivative carried through `t0 = r0 × r1` and `t1 = r2 × r3` to the four atoms. |
+
+Not covered: `d(arccos c)/dc = −1/sin θ`, and the Cartesian gradient of the
+out-of-plane angle (only its energy and `dE/dχ` are checked).
 
 ### R/S and E/Z from coordinates (`crates/chematic-3d/src/stereo3d.rs`, `Geom/Chiral.lean`)
 
@@ -81,6 +96,7 @@ Last local run, about 2.5 minutes without mutants:
 | `rmsd` (ChEMBL) | two conformers of each of 1,378 molecules (first 1,500 lines of `chembl_accuracy_corpus_4999.smi`) | 0 bugs |
 | `smooth` | 2 × 3,000 dyadic bounds matrices with integer-point witness metrics (L1, L∞), tolerances 0, 1/16, 1/4 | 0 bugs; Rust equals the Lean replay exactly |
 | `mmff` | 1,038 molecules with hydrogens, embedded and jittered by up to 0.25 Å, both dielectric models; 1,309,294 pair terms | 0 bugs |
+| `angle` | 841 molecules (same lines; nearly straight or degenerate ones skipped); 260,046 angle, stretch-bend, out-of-plane and torsion terms | 0 bugs |
 | `chiral` | 1,378 molecules, exact rotations (half of them composed with a mirror) and translations up to 50 Å; 1,439 robust R/S centres, 335 robust E/Z bonds | 0 bugs |
 
 Verdicts and tolerances are documented at the top of `lean/Main.lean`. In
@@ -88,7 +104,9 @@ short: RMSD fits must be proper, achieved, no worse than known motions and
 equal before and after moving the inputs (relative 1e-8); smoothing must
 equal the Lean replay and keep every witness; MMFF energy and every gradient
 component must match the exact sum within 1e-9 of the sum of absolute term
-values; a robust R/S label (exact volume ≥ 1e-3 Å³) must be kept by a
+values; the angle, stretch-bend and torsion energies and gradient, and the
+out-of-plane energy, must match likewise (gradient within 1e-8, molecules with
+a nearly straight angle skipped); a robust R/S label (exact volume ≥ 1e-3 Å³) must be kept by a
 rotation and swapped by a mirror, and a robust E/Z label must be kept.
 
 ## Mutation checks
@@ -102,9 +120,10 @@ catch every one:
 | `mutate-rmsd.sh` | smallest eigenvalue instead of largest, inverted rotation, translation sign, one Jacobi sweep |
 | `mutate-smooth.sh` | wrong upper-bound update, wrong lower-bound update, inconsistency not reported |
 | `mutate-mmff.sh` | bond cubic coefficient, vdW `14 → 7`, distance-dielectric factor 2 dropped, 1-4 electrostatic scale in the energy |
+| `mutate-angles.sh` | angle-bend cubic coefficient, stretch-bend middle atom, `sin 2φ` factor, one torsion gradient component, out-of-plane energy factor |
 | `mutate-chiral.sh` | one cofactor sign in `signed_volume`, first edge measured from the origin, dihedral axis not a difference |
 
-All 14 are caught.
+All 19 are caught.
 
 ## Running
 

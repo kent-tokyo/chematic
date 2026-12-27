@@ -9,6 +9,7 @@ on:
       - crates/chematic-3d/src/align.rs
       - crates/chematic-3d/src/rdkit_embed/dg.rs
       - crates/chematic-3d/src/stereo3d.rs
+      - crates/chematic-ff/src/rdkit_fp.rs
       - crates/chematic-ff/src/rdkit_mmff.rs
       - crates/chematic-ff/src/rdkit_mmff/**
       - formal/geom/**
