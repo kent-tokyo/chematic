@@ -1,0 +1,10 @@
+{
+  "version": "1.3.16",
+  "source_sha": "f31b1ca8abadc711fc3d2d47642f3c410ac8d756",
+  "run_url": "https://github.com/kent-tokyo/chematic/actions/runs/52117252926",
+  "suite": "CIP Validation Suite v1.0",
+  "items": 6378,
+  "correct": 6366,
+  "stereo_flip": 0,
+  "false_assignment": 0
+}

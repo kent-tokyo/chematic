@@ -23,6 +23,14 @@ page](formal-verification.md) lists the theorems and the size of each check.
 These checks run as non-required `formal-*.yml` workflows on the pull
 requests that touch the covered code, not as part of a release run.
 
+## v1.3.16 release qualification
+
+Source and registry versions are prepared for 1.3.16. Publication has not yet
+been verified. The candidate-wheel, hard-case stereo and Linux riscv64 wheel
+checks are required before tagging; the exact main commit must also pass CI,
+Coverage and Security. Registry and package evidence will be recorded here
+after publication. Previous release evidence below remains tied to its tags.
+
 ## v1.3.15 published release
 
 The tag points to `a3b5543c425c33aab0ffcb901b974963e6e08b11`.

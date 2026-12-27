@@ -175,3 +175,46 @@ fn snapshot_roundtrip_and_rejection_of_corrupt_metadata() {
         assert!(Catalog::from_json(&bad).is_err());
     }
 }
+
+#[test]
+fn incomplete_source_provenance_or_designations_cannot_become_a_catalog() {
+    let mut original = Catalog::japan().unwrap().snapshot().clone();
+    original.substances.truncate(1);
+    let original = serde_json::to_value(original).unwrap();
+    assert!(Catalog::from_json(&original.to_string()).is_ok());
+    for (pointer, value) in [
+        ("/id", serde_json::json!("")),
+        ("/jurisdiction", serde_json::json!("EU")),
+        ("/amendment", serde_json::json!("")),
+        ("/source/sha256", serde_json::json!("z".repeat(64))),
+        (
+            "/source/download_url",
+            serde_json::json!("http://example.invalid/qa"),
+        ),
+        ("/source/attribution", serde_json::json!("")),
+        ("/substances", serde_json::json!([])),
+        ("/substances/0/chrip_id", serde_json::json!("")),
+        ("/substances/0/name", serde_json::json!("")),
+        ("/substances/0/source_row", serde_json::json!(1)),
+        ("/substances/0/designations", serde_json::json!([])),
+        (
+            "/substances/0/designations/0/management_number",
+            serde_json::json!("1a"),
+        ),
+        (
+            "/substances/0/designations/0/legal_name",
+            serde_json::json!(""),
+        ),
+    ] {
+        let mut data = original.clone();
+        *data.pointer_mut(pointer).unwrap() = value;
+        assert!(
+            Catalog::from_json(&data.to_string()).is_err(),
+            "accepted {pointer}"
+        );
+    }
+    let mut duplicate = original.clone();
+    let row = duplicate["substances"][0].clone();
+    duplicate["substances"].as_array_mut().unwrap().push(row);
+    assert!(Catalog::from_json(&duplicate.to_string()).is_err());
+}

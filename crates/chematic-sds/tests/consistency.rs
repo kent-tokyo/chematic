@@ -194,3 +194,178 @@ fn excess_concentration_precision_is_rejected_before_float_rounding() {
         "0.000000001"
     );
 }
+
+fn finding(d: &Document, code: &str, severity: Severity) {
+    let report = d.validate();
+    assert!(
+        report
+            .issues
+            .iter()
+            .any(|i| i.code == code && i.severity == severity),
+        "missing {code}: {report:?}"
+    );
+    if severity == Severity::Error {
+        assert!(!report.consistent);
+    }
+}
+
+#[test]
+fn invalid_metadata_is_reported_together_without_losing_source_findings() {
+    let mut d = fixture();
+    d.schema_version = 2;
+    d.supersedes = Some("2026-12-28".parse().unwrap());
+    d.product.cas = Some("71-43-3".into());
+    d.sources.get_mut("qa").unwrap().sha256 = "z".repeat(64);
+    for code in [
+        "schema_version",
+        "revision_date",
+        "invalid_cas",
+        "source_metadata",
+    ] {
+        finding(&d, code, Severity::Error);
+    }
+    assert!(d.mixture_input().is_err());
+}
+
+#[test]
+fn later_source_is_a_review_warning_and_does_not_rewrite_issue_date() {
+    let mut d = fixture();
+    d.sources.get_mut("qa").unwrap().retrieved_on = "2026-12-28".parse().unwrap();
+    finding(&d, "later_source", Severity::Warning);
+    assert!(d.validate().consistent);
+    assert_eq!(d.issued_on.to_string(), "2026-12-27");
+}
+
+#[test]
+fn reported_facts_require_references_and_nonempty_locators() {
+    let mut d = fixture();
+    d.sections[0].references.clear();
+    finding(&d, "missing_source", Severity::Error);
+    let mut d = fixture();
+    d.sections[0].references[0].locator.clear();
+    finding(&d, "broken_reference", Severity::Error);
+}
+
+#[test]
+fn ingredient_identifiers_are_unique_and_invalid_cas_is_not_withheld_identity() {
+    let mut d = fixture();
+    d.composition
+        .components
+        .push(d.composition.components[0].clone());
+    finding(&d, "component_id", Severity::Error);
+    let mut d = fixture();
+    d.composition.components[0].id.clear();
+    finding(&d, "component_id", Severity::Error);
+    let mut d = fixture();
+    d.composition.components[0].cas = Some("71-43-3".into());
+    finding(&d, "invalid_cas", Severity::Error);
+    d.composition.components[0].cas = None;
+    d.composition.components[0].identity_note.clear();
+    finding(&d, "unresolved_identity", Severity::Warning);
+    assert!(d.validate().consistent);
+}
+
+#[test]
+fn mixed_bases_cannot_be_summed_and_product_cas_does_not_identify_ingredients() {
+    let mut d = fixture();
+    d.composition.components[0].concentration.min = 50.0;
+    d.composition.components[0].concentration.max = 50.0;
+    let mut second = d.composition.components[0].clone();
+    second.id = "second".into();
+    d.composition.components.push(second);
+    finding(&d, "product_cas_mixture", Severity::Warning);
+    assert!(d.validate().consistent);
+    d.composition.components[1].concentration.basis = Basis::VolumePercent;
+    finding(&d, "composition_basis", Severity::Warning);
+    assert!(d.validate().consistent);
+}
+
+#[test]
+fn property_results_cannot_contradict_their_section_or_omit_units() {
+    let mut d = fixture();
+    d.properties[0].section = 7;
+    finding(&d, "property_section", Severity::Error);
+    let mut d = fixture();
+    d.properties[0].unit = None;
+    finding(&d, "property_value", Severity::Error);
+    d.properties[0].unit = Some("dimensionless".into());
+    d.properties[0].value = Some("  ".into());
+    finding(&d, "property_value", Severity::Error);
+    let mut d = fixture();
+    d.sections[8].state = InformationState::NotAvailable;
+    finding(&d, "property_section_state", Severity::Error);
+}
+
+#[test]
+fn ghs_name_fallback_and_group_evidence_keep_identity_limits_explicit() {
+    let mut d = fixture();
+    d.product.cas = None;
+    d.product.name = "  Synthetic QA material  ".into();
+    assert!(d.validate().consistent, "{:?}", d.validate());
+    d.product.name = "different synthetic material".into();
+    finding(&d, "ghs_identity", Severity::Error);
+    let mut d = fixture();
+    d.ghs[0].record.cas_numbers.push("71-43-2".into());
+    finding(&d, "ghs_group", Severity::Warning);
+    assert!(d.validate().consistent);
+    d.sections[1].state = InformationState::NotAvailable;
+    finding(&d, "ghs_section_state", Severity::Error);
+}
+
+#[test]
+fn regulatory_claim_dates_and_section_state_are_checked_even_after_review() {
+    let mut d = fixture();
+    d.regulations.push(RegulatoryClaim {
+        law: chematic_regulatory::registry::Law::JpIshl,
+        subject: Subject::Product,
+        as_of: "2026-12-26".parse().unwrap(),
+        status: chematic_regulatory::Status::NeedsReview,
+        conditions_verified: false,
+        rationale: "Synthetic QA claim; no legal conclusion".into(),
+        references: vec![Reference {
+            source_id: "qa".into(),
+            locator: "QA".into(),
+        }],
+    });
+    finding(&d, "regulatory_date", Severity::Warning);
+    assert!(d.validate().consistent);
+    d.sections[14].state = InformationState::NotAvailable;
+    finding(&d, "regulatory_section_state", Severity::Error);
+}
+
+#[test]
+fn mixture_export_preserves_each_basis_and_rejects_excess_upper_precision() {
+    for (basis, expected) in [
+        (
+            Basis::VolumePercent,
+            chematic_regulatory::mixture::Basis::VolumePercent,
+        ),
+        (
+            Basis::MolePercent,
+            chematic_regulatory::mixture::Basis::MolePercent,
+        ),
+    ] {
+        let mut d = fixture();
+        d.composition.components[0].concentration.basis = basis;
+        assert_eq!(d.mixture_input().unwrap().components[0].basis, expected);
+    }
+    let mut d = fixture();
+    d.composition.complete = false;
+    d.composition.components[0].concentration.min = 0.0;
+    d.composition.components[0].concentration.max = 0.1234567891;
+    assert!(d.validate().consistent);
+    assert!(d.mixture_input().is_err());
+}
+
+#[test]
+fn json_validation_reports_errors_and_nonfinite_composition_is_not_serializable() {
+    let mut d = fixture();
+    d.supplier.contact.clear();
+    let report: ValidationReport =
+        serde_json::from_str(&validate_json(&d.to_json().unwrap()).unwrap()).unwrap();
+    assert!(!report.consistent);
+    assert!(report.issues.iter().any(|i| i.path == "supplier.contact"));
+    assert!(validate_json("not JSON").is_err());
+    d.composition.components[0].concentration.min = f64::NAN;
+    assert!(d.to_json().is_err());
+}

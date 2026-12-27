@@ -14,6 +14,47 @@ fn name(value: &str) -> Identifier {
 }
 
 #[test]
+fn source_intervals_and_provenance_are_validated_before_indexing() {
+    use chematic_regulatory::registry::{CoverageBasis, Period};
+    let mut original = Registry::japan().unwrap().snapshots()[0].clone();
+    original.entries.truncate(1);
+    let reject = |change: fn(&mut chematic_regulatory::registry::RegistrySnapshot)| {
+        let mut snapshot = original.clone();
+        change(&mut snapshot);
+        assert!(Registry::new(vec![snapshot]).is_err());
+    };
+    reject(|s| s.schema_version = 1);
+    reject(|s| s.id.clear());
+    reject(|s| s.coverage.until = Some(s.coverage.from.clone()));
+    reject(|s| {
+        s.coverage_basis = CoverageBasis::EnactedProjection;
+        s.coverage.until = None;
+    });
+    reject(|s| s.entries.clear());
+    reject(|s| s.source.sha256 = "z".repeat(64));
+    reject(|s| s.source.terms_url = "http://example.invalid/qa".into());
+    reject(|s| s.source.attribution.clear());
+    reject(|s| s.entries.push(s.entries[0].clone()));
+    reject(|s| s.entries[0].source_locator.clear());
+    reject(|s| s.entries[0].names.push(" ".into()));
+    reject(|s| s.entries[0].cas_numbers.push("71-43-3".into()));
+    assert!(Registry::from_json("not JSON").is_err());
+    assert!(Registry::new(vec![original.clone(), original]).is_err());
+    let bounded = Period {
+        from: day("2026-12-27"),
+        until: Some(day("2026-12-28")),
+    };
+    assert!(bounded.contains(&day("2026-12-27")));
+    assert!(!bounded.contains(&day("2026-12-28")));
+    let open = Period {
+        from: day("2026-12-27"),
+        until: None,
+    };
+    assert!(!open.contains(&day("2026-12-26")));
+    assert!(open.contains(&day("2027-01-01")));
+}
+
+#[test]
 fn japanese_official_sources_load_without_prtr_category_coercion() {
     let r = Registry::japan().unwrap();
     assert_eq!(r.snapshots().len(), 5);
