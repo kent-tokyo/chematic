@@ -226,3 +226,19 @@ fn vasp_output_names_are_detected() {
     assert_eq!(hub_detect_format(Some("OUTCAR.1"), ""), Some("outcar"));
     assert_eq!(hub_detect_format(Some("vasprun.xml"), ""), Some("vasprun"));
 }
+
+#[test]
+fn partial_output_files_are_refused_or_kept_as_far_as_they_go() {
+    // A species line that does not match the counts.
+    fails("xdatcar", &XDATCAR.replace(" 1 1\n", " 1 1 1\n"), "header");
+    // An AIMS block with a lattice vector, an atom line of a bad element and
+    // a species line.
+    let aims = AIMS.replace("  Input geometry:\n", "  Input geometry:\n  | Unit cell:\n");
+    assert!(!all("aimsout", &aims).is_empty());
+    let updated = format!(
+        "{AIMS}  Updated atomic structure:\n  x\n            lattice_vector 9 0 0\n\
+         lattice_vector 0 9 0\n lattice_vector 0 0 9\n atom 0 0 0 Qq\n atom 0 0 0 Na\n\
+         atom 1 1 1 Cl\n\n  | Total energy corrected : -1.0 eV\n"
+    );
+    assert!(!all("aimsout", &updated).is_empty());
+}
