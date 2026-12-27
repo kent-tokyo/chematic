@@ -163,6 +163,16 @@ log; a molecular-dynamics trajectory is in CP2K's separate XYZ file.
   bonding constraints: one string per line, an optional name after it. It
   holds no coordinates, and refuses dummy atoms and atoms over their capacity.
 
+## Structural biology and molecular dynamics
+
+- `bcif` (read) takes the `atom_site`, `cell` and `symmetry` categories and
+  reads them as `mmcif` does. It is binary: the text API takes base64.
+- `crd` is the CHARMM CARD form, standard or `EXT`. Elements come from atom
+  names, so `CA` is carbon and calcium is `CAL`.
+- `lammpstrj` (read) needs an `element` or a `mass` column; a dump with only
+  atom types does not say what the atoms are. Scaled coordinates include the
+  box origin.
+
 ## Adjusting coordinate-based bond inference
 
 Python `convert` and `read_structures` accept `bond_tolerance` as a finite

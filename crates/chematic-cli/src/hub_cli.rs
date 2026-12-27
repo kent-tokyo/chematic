@@ -149,7 +149,7 @@ pub(crate) fn convert(a: ConvertArgs) -> Result<(), String> {
         return write_output(output.as_ref(), &format!("{json}\n"));
     }
     let binary = |f: &str| {
-        chematic_mol::hub_format(f).is_some_and(|f| matches!(f.id, "cdx" | "png" | "stl"))
+        chematic_mol::hub_format(f).is_some_and(|f| matches!(f.id, "bcif" | "cdx" | "png" | "stl"))
     };
     if binary(&input_format) || binary(&output_format) {
         let converted =

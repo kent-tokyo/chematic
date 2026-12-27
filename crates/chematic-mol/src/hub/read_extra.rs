@@ -53,7 +53,7 @@ fn cube(text: &str) -> Result<Vec<HubStructure>, String> {
 
 /// Element of a LAMMPS atom type: the `# C` comment of its `Masses` line
 /// when present, else the element whose standard mass is nearest.
-fn lammps_element(mass: f64, comment: Option<&str>) -> Option<Element> {
+pub(super) fn lammps_element(mass: f64, comment: Option<&str>) -> Option<Element> {
     if let Some(e) = comment.and_then(|c| element_from_label(c.trim())) {
         return Some(e);
     }

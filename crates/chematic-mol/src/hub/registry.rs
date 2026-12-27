@@ -49,6 +49,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     r!("aimsout", &[], "FHI-aims output"),
     rw!("alc", &[], "Alchemy"),
     r!("aoforce", &[], "Turbomole program output"),
+    r!("bcif", &[], "BinaryCIF (binary; base64 in the text API)"),
     rw!("bgf", &[], "BIOGRF / MSI BGF"),
     w!("box", &[], "Bounding box corners as PDB records"),
     rw!("bs", &[], "Ball and Stick"),
@@ -71,6 +72,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     rw!("config", &["revcon"], "DL_POLY CONFIG"),
     rw!("cp2k", &[], "CP2K input structure"),
     r!("cp2kout", &[], "CP2K output"),
+    rw!("crd", &["cor"], "CHARMM CARD coordinates"),
     rw!("crk2d", &[], "Chemical Resource Kit 2D"),
     rw!("crk3d", &[], "Chemical Resource Kit 3D"),
     rw!("cssr", &[], "CSD CSSR"),
@@ -124,6 +126,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     r!("jout", &[], "Jaguar output"),
     w!("k", &[], "InChI of each structure compared with the first"),
     rw!("ket", &[], "Ketcher KET"),
+    r!("lammpstrj", &["dump"], "LAMMPS dump"),
     rw!("lmpdat", &[], "LAMMPS data"),
     r!(
         "log",
