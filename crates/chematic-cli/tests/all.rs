@@ -86,6 +86,8 @@ mod viewmol_contract;
 #[path = "xtc_extxyz.rs"]
 mod xtc_extxyz;
 
+#[path = "sds.rs"]
 mod sds;
 
+#[path = "mixture.rs"]
 mod mixture;
