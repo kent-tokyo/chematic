@@ -241,10 +241,7 @@ fn source_contains_name(source: &str, name: &str) -> bool {
         .replace("(S)", "")
         .replace("(d)", "")
         .replace("(l)", "");
-    if stripped_stereo.len() >= 8 && src_norm.contains(stripped_stereo.as_str()) {
-        return true;
-    }
-    false
+    stripped_stereo.len() >= 8 && src_norm.contains(stripped_stereo.as_str())
 }
 
 /// Check if `value` appears as a substring of `source` (after whitespace normalization).

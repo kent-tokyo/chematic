@@ -38,16 +38,3 @@ tempfile = "3"
 [dev-dependencies]
 anyhow = "1.0"
 wiremock = "0.6"
-
-# Style lints the ported code does not satisfy; allowed so the port stays verbatim.
-[lints.clippy]
-unnecessary_map_or = "allow"
-doc_lazy_continuation = "allow"
-needless_borrow = "allow"
-manual_contains = "allow"
-needless_range_loop = "allow"
-manual_pattern_char_comparison = "allow"
-if_same_then_else = "allow"
-needless_bool = "allow"
-field_reassign_with_default = "allow"
-collapsible_if = "allow"

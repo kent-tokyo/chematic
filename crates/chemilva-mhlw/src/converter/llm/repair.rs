@@ -87,11 +87,7 @@ pub(super) fn fix_missing_commas(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 16);
     let mut in_string = false;
     let mut prev_backslash = false;
-    let chars: Vec<char> = s.chars().collect();
-    let n = chars.len();
-
-    for i in 0..n {
-        let c = chars[i];
+    for c in s.chars() {
         if prev_backslash {
             prev_backslash = false;
             out.push(c);

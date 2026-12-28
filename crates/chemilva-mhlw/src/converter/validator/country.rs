@@ -61,7 +61,7 @@ fn has_emergency_contact(sds: &SdsRoot) -> bool {
         if let Some(contacts) = &dmi.emergency_contact {
             if contacts
                 .iter()
-                .any(|c| c.phone.as_ref().map_or(false, |p| !p.is_empty()))
+                .any(|c| c.phone.as_ref().is_some_and(|p| !p.is_empty()))
             {
                 return true;
             }
@@ -72,7 +72,7 @@ fn has_emergency_contact(sds: &SdsRoot) -> bool {
         if let Some(contacts) = &si.emergency_contact {
             if contacts
                 .iter()
-                .any(|c| c.phone.as_ref().map_or(false, |p| !p.is_empty()))
+                .any(|c| c.phone.as_ref().is_some_and(|p| !p.is_empty()))
             {
                 return true;
             }

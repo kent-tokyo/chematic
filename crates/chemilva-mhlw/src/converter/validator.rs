@@ -80,9 +80,9 @@ pub fn validate_typed(sds: &SdsRoot) -> Vec<Finding> {
 fn looks_like_date(s: &str) -> bool {
     let s = s.trim();
     // Western year: 4-digit (YYYY) or 8-digit (YYYYMMDD) sequence starting with 1 or 2.
-    if s.split(|c: char| !c.is_ascii_digit()).any(|tok| {
-        (tok.len() == 4 || tok.len() == 8) && tok.starts_with(|c: char| c == '1' || c == '2')
-    }) {
+    if s.split(|c: char| !c.is_ascii_digit())
+        .any(|tok| (tok.len() == 4 || tok.len() == 8) && tok.starts_with(['1', '2']))
+    {
         return true;
     }
     // Japanese era date: contains "年" (year kanji) and at least one digit.

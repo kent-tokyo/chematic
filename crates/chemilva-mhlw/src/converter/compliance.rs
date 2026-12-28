@@ -237,18 +237,18 @@ fn has_emergency_contact(sds: &SdsRoot) -> bool {
     };
     // SupplierInformation
     if let Some(si) = &id.supplier_information {
-        if si.emergency_contact.as_ref().map_or(false, |cs| {
+        if si.emergency_contact.as_ref().is_some_and(|cs| {
             cs.iter()
-                .any(|c| c.phone.as_ref().map_or(false, |p| !p.is_empty()))
+                .any(|c| c.phone.as_ref().is_some_and(|p| !p.is_empty()))
         }) {
             return true;
         }
     }
     // DomesticManufacturerInformation
     if let Some(dmi) = &id.domestic_manufacturer_information {
-        if dmi.emergency_contact.as_ref().map_or(false, |cs| {
+        if dmi.emergency_contact.as_ref().is_some_and(|cs| {
             cs.iter()
-                .any(|c| c.phone.as_ref().map_or(false, |p| !p.is_empty()))
+                .any(|c| c.phone.as_ref().is_some_and(|p| !p.is_empty()))
         }) {
             return true;
         }
@@ -257,12 +257,12 @@ fn has_emergency_contact(sds: &SdsRoot) -> bool {
 }
 
 fn has_acute_toxicity_data(sds: &SdsRoot) -> bool {
-    sds.toxicological_information.as_ref().map_or(false, |vec| {
+    sds.toxicological_information.as_ref().is_some_and(|vec| {
         vec.iter().any(|ti| {
-            ti.acute_toxicity.as_ref().map_or(false, |at| {
+            ti.acute_toxicity.as_ref().is_some_and(|at| {
                 at.exposure_route
                     .as_ref()
-                    .map_or(false, |routes| !routes.is_empty())
+                    .is_some_and(|routes| !routes.is_empty())
             })
         })
     })
@@ -322,8 +322,10 @@ mod tests {
     #[test]
     fn japan_full_sds_no_regulatory_gap() {
         use crate::schema::*;
-        let mut sds = SdsRoot::default();
-        sds.regulatory_information = Some(RegulatoryInformation::default());
+        let sds = SdsRoot {
+            regulatory_information: Some(RegulatoryInformation::default()),
+            ..Default::default()
+        };
         let report = generate_compliance_diff(&sds, SourceCountry::Japan);
         assert_eq!(
             report.gap_count, 0,

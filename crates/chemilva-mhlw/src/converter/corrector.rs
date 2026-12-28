@@ -44,6 +44,15 @@ pub struct CorrectionConfig {
 // Public entry point
 // ---------------------------------------------------------------------------
 
+/// Return value of [`apply_correction_pass`].
+pub struct CorrectionResult {
+    pub sds: SdsRoot,
+    pub notes: Vec<String>,
+    /// CAS numbers that were deterministically corrected (new value after fix).
+    /// `verify_against_source` skips these to avoid false-positive SourceVerify warnings.
+    pub corrected_cas_values: Vec<String>,
+}
+
 /// Apply a validation-driven correction pass to `sds`.
 ///
 /// Returns `(corrected_sds, notes)` where `notes` is a list of human-readable
@@ -59,15 +68,6 @@ pub struct CorrectionConfig {
 ///   `UnknownHCode`, `UnknownPCode`, and `CasCheckDigit` variants are acted on.
 /// * `backend` — any [`LlmBackend`] implementation.
 /// * `_config` — reserved for future per-call options.
-/// Return value of [`apply_correction_pass`].
-pub struct CorrectionResult {
-    pub sds: SdsRoot,
-    pub notes: Vec<String>,
-    /// CAS numbers that were deterministically corrected (new value after fix).
-    /// `verify_against_source` skips these to avoid false-positive SourceVerify warnings.
-    pub corrected_cas_values: Vec<String>,
-}
-
 pub async fn apply_correction_pass<B: LlmBackend + Sync>(
     mut sds: SdsRoot,
     source_text: &str,

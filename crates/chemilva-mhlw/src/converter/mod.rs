@@ -433,7 +433,7 @@ fn normalize_cas_full_text(sds: &mut SdsRoot) {
         let expanded: Vec<String> = texts
             .drain(..)
             .flat_map(|s| {
-                s.split(|c: char| c == '\n' || c == '\r' || c == ',' || c == ';')
+                s.split(['\n', '\r', ',', ';'])
                     .map(str::trim)
                     .filter(|t| !t.is_empty())
                     .map(str::to_string)

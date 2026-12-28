@@ -270,7 +270,7 @@ fn render_object_fields(doc: Docx, val: &Value, indent: usize, lang: Language) -
         }
 
         // Transparent wrapper keys: render children directly without a label
-        if TRANSPARENT_KEYS.iter().any(|&k| k == key.as_str()) {
+        if TRANSPARENT_KEYS.contains(&key.as_str()) {
             d = render_value(d, child, indent, lang);
             continue;
         }
