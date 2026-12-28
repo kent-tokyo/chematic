@@ -1,6 +1,6 @@
 # chematic-sds
 
-Compatibility facade over [`chemilva-sds`](../chemilva-sds/README.md), where the
+Compatibility facade over [`chemilva-sds`](https://github.com/kent-tokyo/chemilva/blob/master/crates/chemilva-sds/README.md), where the
 implementation and documentation now live. Every item is re-exported and is the
 same type, so existing code keeps working unchanged:
 
@@ -8,4 +8,4 @@ same type, so existing code keeps working unchanged:
 use chematic_sds::Document;
 ```
 
-See [the migration guide](../../docs/chemilva/migration.md).
+See [the migration guide](https://github.com/kent-tokyo/chemilva/blob/master/docs/chemilva/migration.md).

@@ -150,11 +150,5 @@
    "stdin_sha256": "518d50f0808a99ad9ac8c3fd65003b48018dff1477abcbdf3c5322252b4c5d1d",
    "stdout": "{\"consistent\":true,\"issues\":[{\"code\":\"composition_basis\",\"message\":\"invalid or mixed-basis composition cannot be summed\",\"path\":\"composition\",\"severity\":\"warning\"}]}"
   }
- },
- "data_sha256": {
-  "jp-cscl.json": "6f38062256fc91409c3f4e04389b7b973367ba8761f6b8ce3b265d9f58b26fa5",
-  "jp-pdscl-act.json": "19599dca987f230030eae00138a4f06ece30deab06413420f3ca48e758798b39",
-  "jp-pdscl-order.json": "def57fc58998a59ef8494217eed424ffaeabd2c18773a1277b54ac37cd8b7894",
-  "jp-prtr-rules.json": "f856941ae228360d599b0b5ac2a6bbe484c7e1fa218cd62b9589cd6965bcbbc5"
  }
 }

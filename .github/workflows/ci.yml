@@ -120,15 +120,7 @@ jobs:
           python3 tools/format_audit/check_inventory.py
           python3 -m unittest scripts.tests.test_python_fixture_encodings scripts.tests.test_lpmd_observer scripts.tests.test_gromos96_observer
           python3 -m unittest scripts.tests.test_optional_binding_features
-          python3 -m unittest scripts.tests.test_import_jp_regulatory
-          python3 scripts/checks/check_jp_regulatory_data.py
-          python3 scripts/checks/check_regulatory_sources.py
-          python3 -m unittest scripts.tests.test_regulatory_sources
-          python3 -m unittest scripts.tests.test_ghs_nite_import
-          python3 scripts/checks/check_prtr_mixture_data.py
           python3 scripts/checks/check_wheel_licenses.py
-          python3 -m unittest scripts.tests.test_prtr_mixture_data
-          python3 -m unittest scripts.tests.test_international_imports
           python3 -m unittest scripts.tests.test_sdf_data_item_framing
           python3 -m unittest scripts.tests.test_cml_source_conversion
           python3 -m unittest scripts.tests.test_cml_coordinate_precision
@@ -155,21 +147,14 @@ jobs:
       - name: Unit tests
         # The Python extension uses PyO3's non-linking extension-module mode.
         # Its Rust unit tests run in the Python job with that feature disabled.
-        run: cargo --config .github/cargo-test-opt.toml test --workspace --exclude chematic-py --exclude chemilva-py --lib --quiet
+        run: cargo --config .github/cargo-test-opt.toml test --workspace --exclude chematic-py --lib --quiet
       - name: README and facade doctests
         # Each crate compiles its README examples (`ReadmeDoctests` in lib.rs).
-        run: cargo --config .github/cargo-test-opt.toml test --doc --workspace --exclude chematic-py --exclude chemilva-py --features chematic/full --quiet
-      - name: Chemilva CLI parity with the frozen v1.3.16 results
+        run: cargo --config .github/cargo-test-opt.toml test --doc --workspace --exclude chematic-py --features chematic/full --quiet
+      - name: sds, ghs, regulatory and mixture commands match the frozen v1.3.16 results
         run: |
-          for features in "" ghs regulatory sds full; do
-            cargo --config .github/cargo-test-opt.toml test --locked -p chemilva --no-default-features --features "$features"
-          done
-          cargo build --locked -p chematic-cli -p chemilva-cli
+          cargo build --locked -p chematic-cli
           python3 scripts/checks/check_chemilva_parity.py check target/debug/chematic
-          python3 scripts/checks/check_chemilva_parity.py check target/debug/chemilva
-          cargo --config .github/cargo-test-opt.toml test --locked -p chemilva-mhlw -p chemilva-cli --features chemilva-cli/mhlw
-          cargo build --locked -p chemilva-cli --features mhlw
-          python3 scripts/checks/check_chemilva_mhlw_parity.py check target/debug/chemilva
       - name: Check packaged CoordGen notice
         run: python3 -m unittest scripts.tests.test_depict_package_notice -v
       - name: PDF export contract
@@ -297,8 +282,8 @@ jobs:
         run: echo "No publishable Rust crate API source changed."
 
   rust-extras:
-    name: Rust extras (interoperability, native InChI, Chemilva Python, MSRV)
-    # Four lanes of two to four minutes each. One runner avoids three more
+    name: Rust extras (interoperability, native InChI, MSRV)
+    # Three lanes of two to four minutes each. One runner avoids two more
     # queue waits, which were longer than the lanes. Every step runs even when
     # an earlier one failed, so one run still reports each lane's result.
     needs: changes
@@ -367,19 +352,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: cargo test -p chematic-mcp --no-default-features --quiet
 
-      # A fresh environment without chematic: chemilva must stand alone.
-      - name: Build, install and test the chemilva wheel
-        if: ${{ !cancelled() }}
-        run: |
-          python -m venv .venv
-          .venv/bin/pip install --quiet --require-hashes -r .github/requirements/maturin-pytest.txt
-          .venv/bin/maturin build --locked -m crates/chemilva-py/Cargo.toml --interpreter .venv/bin/python --out dist/chemilva
-          .venv/bin/pip install --no-deps dist/chemilva/*.whl
-          .venv/bin/python -m pytest -q -p no:cacheprovider crates/chemilva-py/tests
-          .venv/bin/maturin build --locked -m crates/chemilva-py/Cargo.toml --features mhlw --interpreter .venv/bin/python --out dist/chemilva-mhlw
-          .venv/bin/pip install --no-deps --force-reinstall dist/chemilva-mhlw/*.whl
-          .venv/bin/python -m pytest -q -p no:cacheprovider crates/chemilva-py/tests
-
       # Pin the action's own code to @master (per dtolnay/rust-toolchain's
       # own documented pattern) and set the actual Rust version under test
       # via `toolchain:`, matching Cargo.toml's `rust-version`. Using the
@@ -391,16 +363,7 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           toolchain: "1.88"
-      # chemilva-mhlw needs 1.89, and so do the `mhlw` features that enable it.
-      - run: cargo check --workspace --all-features --exclude chemilva-mhlw --exclude chemilva-cli --exclude chemilva-py
-        if: ${{ !cancelled() }}
-      - run: cargo check -p chemilva-cli -p chemilva-py
-        if: ${{ !cancelled() }}
-      - uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772
-        if: ${{ !cancelled() }}
-        with:
-          toolchain: '1.89'
-      - run: cargo check -p chemilva-mhlw -p chemilva-cli -p chemilva-py --all-features
+      - run: cargo check --workspace --all-features
         if: ${{ !cancelled() }}
 
   test-integration:

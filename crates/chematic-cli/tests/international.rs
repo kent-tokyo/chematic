@@ -2,7 +2,7 @@ use std::process::Command;
 #[test]
 fn source_code_cli_uses_explicit_namespace_and_caller_registry() {
     let file = format!(
-        "{}/../chemilva-regulatory/tests/fixtures/synthetic-international.json",
+        "{}/../../tests/chemilva/inputs/synthetic-international.json",
         env!("CARGO_MANIFEST_DIR")
     );
     let out = Command::new(env!("CARGO_BIN_EXE_chematic"))

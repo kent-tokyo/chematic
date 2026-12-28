@@ -20,10 +20,6 @@ def public_crates() -> list[tuple[str, Path]]:
         # publishable binary such as chematic-cli still belongs in the release
         # graph, but has no Rust API surface for this particular check.
         has_library_target = "lib" in data or (manifest.parent / "src/lib.rs").is_file()
-        # Chemilva is versioned and released separately; these chematic-wide
-        # compatibility checks do not apply to it.
-        if package.get("name", "").startswith("chemilva"):
-            continue
         if package and package.get("publish", True) is not False and has_library_target:
             crates.append((package["name"], manifest.parent.relative_to(ROOT)))
     return crates

@@ -12,7 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Chemilva 0.1.0: the SDS, GHS, regulation and mixture code as
   independent `chemilva-*` crates, a `chemilva` command and Python package, and
-  per-area SDS diagnostics. See [docs/chemilva](docs/chemilva/README.md).
+  per-area SDS diagnostics. It is now developed in
+  [kent-tokyo/chemilva](https://github.com/kent-tokyo/chemilva).
 - Opt-in `chemilva-mhlw` crate and `chemilva mhlw` commands: MHLW-format SDS
   generation, conversion, validation and rendering ported from sdsforge.
 

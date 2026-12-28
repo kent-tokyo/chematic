@@ -14,7 +14,7 @@ categories = ["science"]
 include = ["src/**", "README.md"]
 
 [dependencies]
-chemilva-ghs = { path = "../chemilva-ghs", version = "0.1.0" }
+chemilva-ghs = "0.1.0"
 
 [dev-dependencies]
 serde_json = "1"

@@ -13,7 +13,7 @@ fn takes_new(_: &chemilva_sds::Document) -> chemilva_sds::ValidationReport {
 #[test]
 fn values_cross_between_legacy_and_chemilva_paths() {
     let old: chematic_sds::Document = chematic_sds::Document::from_json(include_str!(
-        "../../chemilva-sds/tests/fixtures/synthetic-sds.json"
+        "../../../tests/chemilva/inputs/synthetic-sds.json"
     ))
     .unwrap();
     let _: chemilva_sds::ValidationReport = takes_new(&old);

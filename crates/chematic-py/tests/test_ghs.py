@@ -6,7 +6,7 @@ import pytest
 from chematic import ghs
 
 DAY = "2026-12-27"
-FIXTURE = Path(__file__).resolve().parents[2] / "chemilva-ghs/tests/fixtures/synthetic-catalog.json"
+FIXTURE = Path(__file__).resolve().parents[3] / "tests/chemilva/inputs/synthetic-catalog.json"
 
 
 def catalog():

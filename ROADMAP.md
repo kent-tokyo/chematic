@@ -36,23 +36,9 @@ chematic stays **RDKit-compatible by default**: default results follow a named R
 
 ## Product phases
 
-Regulatory support starts with the optional independent
-[`chematic-regulatory`](crates/chematic-regulatory/README.md): versioned,
-source-attributed offline JP 化管法 list screening is implemented (foundation
-and first-source phases 1–2). The v2 registry adds official ISHL label/SDS,
-PDSCL statutory/designation-order and CSCL class I/II specified lists with
-effective intervals and edition history (phase 3). Independent
-[`chematic-ghs`](crates/chematic-ghs/README.md) and
-[`chematic-sds`](crates/chematic-sds/README.md) add explicit published-source
-acquisition/normalization and structured SDS consistency checks (phases 4–5).
-Exact mixture concentration/group/exemption rules include sourced JP PRTR/SDS
-product rules (phase 6). Explicit caller-local EU/US/CN/KR source adapters and
-source-identifier indexes complete phase 7 within the documented edition/scope
-limits. See the [acceptance ledger](docs/reference/regulatory-followups.md) and
-[international source guide](docs/reference/international-regulatory-sources.md).
-List hits remain candidates for review; mixture conclusions are conditional on
-reviewed rules/facts. SDS authoring/management applications (phase 8) remain
-separate projects.
+Regulatory, GHS and SDS support is developed in
+[Chemilva](https://github.com/kent-tokyo/chemilva). The `chematic-regulatory`, `-ghs` and `-sds` crates re-export
+its published crates.
 
 | Phase | Focus | State |
 |---|---|---|
