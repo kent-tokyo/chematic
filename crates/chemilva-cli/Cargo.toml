@@ -1,0 +1,29 @@
+[package]
+name = "chemilva-cli"
+# Chemilva is versioned independently of the chematic workspace.
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Command line for Chemilva: offline SDS, GHS, regulation and mixture checks"
+readme = "README.md"
+keywords = ["chemistry", "sds", "ghs", "regulatory", "cli"]
+categories = ["command-line-utilities", "science"]
+include = ["src/**", "README.md"]
+
+[lib]
+name = "chemilva_cli"
+
+[[bin]]
+name = "chemilva"
+path = "src/main.rs"
+
+[dependencies]
+chemilva-regulatory = { path = "../chemilva-regulatory", version = "0.1.0" }
+chemilva-ghs = { path = "../chemilva-ghs", version = "0.1.0" }
+chemilva-sds = { path = "../chemilva-sds", version = "0.1.0" }
+clap = { version = "4.5", features = ["derive"] }
+serde_json = "1.0"

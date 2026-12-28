@@ -32,6 +32,7 @@ members = [
     "crates/chemilva-ghs",
     "crates/chemilva-sds",
     "crates/chemilva",
+    "crates/chemilva-cli",
     "crates/chematic-names-cjk",
     "crates/chematic-names-en",
     "crates/chematic-mcp",

@@ -1,4 +1,4 @@
-use chematic_ghs::{Catalog, Date, Identifier};
+use chemilva_ghs::{Catalog, Date, Identifier};
 use clap::{ArgGroup, Args};
 use std::{
     fs::File,
@@ -8,7 +8,7 @@ use std::{
 
 #[derive(Args, Debug)]
 #[command(group(ArgGroup::new("ghs_query").required(true).args(["cas", "name", "input"])))]
-pub(super) struct Options {
+pub struct Options {
     #[arg(long)]
     cas: Option<String>,
     #[arg(long)]
@@ -25,7 +25,7 @@ pub(super) struct Options {
     catalog: PathBuf,
 }
 
-pub(super) fn run(o: Options) -> Result<(), String> {
+pub fn run(o: Options) -> Result<(), String> {
     let catalog =
         Catalog::from_json(&std::fs::read_to_string(&o.catalog).map_err(|e| e.to_string())?)
             .map_err(|e| e.to_string())?;
@@ -42,7 +42,7 @@ pub(super) fn run(o: Options) -> Result<(), String> {
         } else {
             Box::new(File::open(path).map_err(|e| e.to_string())?)
         };
-        super::regulatory_cli::stream(BufReader::new(input), &mut out, lookup)?;
+        crate::regulatory::stream(BufReader::new(input), &mut out, lookup)?;
     } else {
         let query = match o.cas {
             Some(s) => Identifier::Cas(s),

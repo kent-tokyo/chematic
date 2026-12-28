@@ -158,6 +158,8 @@ def snapshot(binary):
     for name, argv, stdin in cases():
         code, out, err = run(binary, argv, stdin)
         out = normal_output(out)
+        # The two binaries differ only in the program name they print.
+        err = err.replace("chemilva", "chematic")
         files = {a: sha((INPUTS / a).read_bytes()) for a in argv if a.endswith(".json")}
         entry = {"argv": argv, "exit": code, "stderr": err, "input_sha256": files}
         if stdin is not None:

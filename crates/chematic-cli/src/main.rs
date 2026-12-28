@@ -16,16 +16,12 @@ mod dispatch;
 mod element_cli;
 mod format_record;
 mod fract;
-mod ghs_cli;
 mod gpr;
 mod gromos96;
 mod hub_cli;
 mod lpmd;
-mod mixture_cli;
 mod normalize_table;
-mod regulatory_cli;
 mod sdf_validate_cli;
-mod sds_cli;
 mod smarts_explain_cli;
 mod smarts_rewrite_cli;
 mod smarts_stereo_cli;
@@ -34,6 +30,10 @@ mod trajectory_json;
 mod unixyz;
 mod viewmol;
 use batch_cli::*;
+
+use chemilva_cli::{
+    ghs as ghs_cli, mixture as mixture_cli, regulatory as regulatory_cli, sds as sds_cli,
+};
 
 #[derive(Parser, Debug)]
 #[command(

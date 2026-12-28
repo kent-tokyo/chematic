@@ -1,4 +1,4 @@
-use chematic_regulatory::{
+use chemilva_regulatory::{
     Catalog, Date, Identifier,
     registry::{Law, Registry},
 };
@@ -11,7 +11,7 @@ use std::{
 
 #[derive(Args, Debug)]
 #[command(group(ArgGroup::new("query").required(true).args(["cas", "name", "input", "code"])))]
-pub(super) struct Options {
+pub struct Options {
     #[arg(long)]
     cas: Option<String>,
     /// Exact source identifier (EC, CLP index, KE, accession, serial, etc.).
@@ -42,7 +42,7 @@ pub(super) struct Options {
     registry: Option<PathBuf>,
 }
 
-pub(super) fn run(o: Options) -> Result<(), String> {
+pub fn run(o: Options) -> Result<(), String> {
     if let Some(law) = &o.law {
         let law: Law = serde_json::from_value(serde_json::json!(law)).map_err(|e| e.to_string())?;
         if o.jurisdiction
@@ -68,7 +68,7 @@ pub(super) fn run(o: Options) -> Result<(), String> {
                     &o.as_of,
                 )
                 .map_err(|e| e.to_string())?;
-            return super::write_output(
+            return crate::write_output(
                 None,
                 &serde_json::to_string_pretty(&r).map_err(|e| e.to_string())?,
             );
@@ -121,7 +121,7 @@ fn execute(
     out.flush().map_err(|e| e.to_string())
 }
 
-pub(super) fn stream(
+pub fn stream(
     mut input: impl BufRead,
     mut out: impl Write,
     lookup: impl Fn(&Identifier) -> Result<serde_json::Value, String>,

@@ -393,15 +393,13 @@ dependencies = [
  "chematic-core",
  "chematic-elements",
  "chematic-fp",
- "chematic-ghs",
  "chematic-mol",
  "chematic-perception",
- "chematic-regulatory",
  "chematic-rxn",
- "chematic-sds",
  "chematic-smarts",
  "chematic-smiles",
  "chematic-trajectory",
+ "chemilva-cli",
  "clap",
  "csv",
  "flate2",
@@ -780,6 +778,17 @@ dependencies = [
  "chemilva-ghs",
  "chemilva-regulatory",
  "chemilva-sds",
+]
+
+[[package]]
+name = "chemilva-cli"
+version = "0.1.0"
+dependencies = [
+ "chemilva-ghs",
+ "chemilva-regulatory",
+ "chemilva-sds",
+ "clap",
+ "serde_json",
 ]
 
 [[package]]
