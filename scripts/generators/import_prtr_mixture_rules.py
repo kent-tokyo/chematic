@@ -9,7 +9,7 @@ import sys
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
 from scripts.generators.import_regulatory_egov import walk, text, children
-from scripts.generators.regulatory_source_common import source, period, tomorrow
+from scripts.generators.regulatory_source_common import source, period
 
 
 def kanji_number(s):
@@ -59,7 +59,7 @@ def transform(path, retrieved, act_path):
             article="5" if table==1 else "6"
             conversion=conversions.get(number) if table==1 else None
             rules.append(dict(id=identifier,law="jp_prtr",title=name,target={"kind":"group","id":identifier},forms=["parent","salt","hydrate","isomer"],threshold={"value":"0.1" if table==1 and number in specials else "1","inclusive":True},basis="mass_percent",conversion_basis=conversion,effective=period(max(revision["amendment_enforcement_date"],act_revision["amendment_enforcement_date"])),required_facts=["sds_business_transfer"],exemptions=["solid_nonpowder_through_handling","designated_substance_sealed","general_consumer_product","recycled_resource"],manual_review=False,notes=f"SDS product screening only. Reviewed membership must include the exact legal form and exclusions in: {name}\n{text(articles[article])}",references=[{"source_id":"egov-act","locator":"Article/14"},{"source_id":"egov","locator":f"AppdxTable/{table}/Item/{number}"},{"source_id":"egov","locator":f"Article/{article}"}]+([{"source_id":"egov","locator":"Article/4/Item/1"}] if table==1 else [])))
-    result=dict(schema_version=1,id="",coverage=period(retrieved,tomorrow(retrieved)),verified_through=retrieved,sources={"egov":provenance,"egov-act":act_source},rules=rules)
+    result=dict(schema_version=1,id="",coverage=period(retrieved),verified_through=retrieved,sources={"egov":provenance,"egov-act":act_source},rules=rules)
     result["id"]="jp-prtr-sds-"+hashlib.sha256(json.dumps(result,ensure_ascii=False,sort_keys=True).encode()).hexdigest()[:20]
     return result
 

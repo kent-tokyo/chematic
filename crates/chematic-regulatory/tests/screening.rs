@@ -94,14 +94,22 @@ fn no_match_is_never_a_negative_legal_determination() {
 #[test]
 fn dates_and_jurisdictions_cannot_fall_back_to_current_japan_data() {
     let c = Catalog::japan().unwrap();
-    for day in ["2023-03-31", "2026-12-28"] {
-        let r = c
-            .lookup(&cas("71-43-2"), "JP", &day.parse().unwrap())
-            .unwrap();
-        assert_eq!(r.status, Status::InsufficientInformation);
-        assert_eq!(r.reasons, [Reason::OutsideSnapshotPeriod]);
-        assert!(r.matches.is_empty());
-    }
+    let at = |id: &str, day: &str| c.lookup(&cas(id), "JP", &day.parse().unwrap()).unwrap();
+    let before = at("71-43-2", "2023-03-31");
+    assert_eq!(before.status, Status::InsufficientInformation);
+    assert_eq!(before.reasons, [Reason::OutsideSnapshotPeriod]);
+    assert!(before.matches.is_empty());
+    // After the last verification: still answered, and marked.
+    let after = at("71-43-2", "2027-06-01");
+    assert_eq!(after.status, Status::NeedsReview);
+    assert_eq!(after.reasons[0], Reason::OutsideSnapshotPeriod);
+    assert!(!after.matches.is_empty());
+    let absent = at("7732-18-5", "2027-06-01");
+    assert_eq!(absent.status, Status::InsufficientInformation);
+    assert_eq!(
+        absent.reasons,
+        [Reason::OutsideSnapshotPeriod, Reason::NotInSourceList]
+    );
     for day in ["2023-04-01", "2026-12-27"] {
         assert!(
             !c.lookup(&cas("71-43-2"), "JP", &day.parse().unwrap())

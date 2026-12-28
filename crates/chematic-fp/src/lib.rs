@@ -72,6 +72,7 @@ pub mod sparse_matrix;
 pub mod topo_path;
 #[cfg(all(feature = "snapshot", not(target_arch = "wasm32")))]
 pub mod verified_snapshot;
+pub mod versions;
 
 pub use atom_pair::{atom_pair_fp, torsion_fp};
 pub use avalon::{AvalonConfig, avalon_fp, avalon_fp_with_config, tanimoto_avalon};
@@ -177,6 +178,7 @@ pub use search::{
     PreparedFingerprintIndex, nearest_neighbors, nearest_neighbors_from_fp, try_nearest_neighbors,
 };
 pub use topo_path::{TopoPathConfig, tanimoto_topo_path, topo_path};
+pub use versions::{FINGERPRINT_VERSIONS, fingerprint_version};
 
 /// The RDKit-corrected view as RDKit's bond-typed fingerprints see it: a
 /// ring triple bond RDKit flags aromatic (`c1ccccc#1`, kept as a triple

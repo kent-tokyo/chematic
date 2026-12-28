@@ -69,7 +69,7 @@ Batch record failures are explicit in the output, and do not stop other rows.
 | Status | Meaning |
 |---|---|
 | `needs_review` | At least one source-list association; product applicability is unresolved. |
-| `insufficient_information` | No hit, unsupported jurisdiction, or date outside this snapshot's period. |
+| `insufficient_information` | No hit, unsupported jurisdiction, or date before this snapshot's period. |
 | `applicable`, `not_applicable` | Available through reviewed mixture rules; never emitted by list screening. |
 
 The NITE source explicitly warns that absence from the list does **not**
@@ -84,9 +84,11 @@ created by this API. Category I/II is a legal designation, not GHS severity.
 The bundled list edition is effective from **2023-04-01**, retrieved on
 **2026-12-27**. `as_of` selects only this list edition's declared period; it
 does not reconstruct what NITE knew on an earlier day or prove the complete
-amendment history of an individual substance. Dates before 2023-04-01 or after
-2026-12-27 return `outside_snapshot_period`. There is no implicit clock or
-automatic refresh. Archive and explicitly load older snapshots when needed:
+amendment history of an individual substance. Dates before 2023-04-01 return
+`outside_snapshot_period` and nothing else. Dates after 2026-12-27 are answered
+from this edition and also carry `outside_snapshot_period`: the list was not
+verified for that day, so check the source for later amendments. There is no
+implicit clock or automatic refresh. Archive and explicitly load older snapshots when needed:
 `Catalog::from_json`, Python `Catalog(snapshot_json)`, CLI `--snapshot file`.
 The v1 `Catalog` accepts only the JP 化管法 schema; the separate `Registry`
 below uses a version 2 schema for additional regimes.
@@ -203,11 +205,13 @@ effective start is not misrepresented as the original substance designation
 date. A snapshot ID binds the original file hash **and** transformed content,
 scope and coverage, so a changed transformation receives a different ID.
 
-Verified e-Gov source coverage stops at the retrieval date. The ISHL workbook
+e-Gov sources are verified up to the retrieval date. A later date is still
+answered from the newest archived edition, with `outside_snapshot_period` among
+the reasons; a replaced edition is never used. The ISHL workbook
 explicitly announces 2027/2028 changes: its separately labelled
 `enacted_projection` covers the known timeline through 2028-04-01, not unknown
-later amendments or a guarantee of future currency. Querying outside the
-declared interval returns insufficient information. All list hits continue
+later amendments or a guarantee of future currency. Querying outside that
+projection returns insufficient information. All list hits continue
 to need review; four product-applicability statuses are not inferred from a
 list hit or absence.
 
@@ -259,6 +263,15 @@ that rule): `solid_nonpowder_through_handling`, `designated_substance_sealed`,
 full legal conditions preserved in rule notes, not simplistic product guesses.
 Each yes/no/unknown assertion requires a source and locator. Facts and composition
 are asserted for `Mixture.as_of` only; another query date stays insufficient.
+
+For a date after the rules were last verified, the concentrations are still
+calculated and `outside_verified_rule_period` is reported, but no conclusion is
+stated: `applicable` becomes `needs_review`, and `not_applicable` becomes
+`insufficient_information`.
+
+A weekly workflow compares the bundled sources with what the publishers publish
+(`scripts/checks/check_regulatory_currency.py`). It fails when a source has
+changed, or 7 days before the last verification is 90 days old.
 
 Concentrations are exact decimal **strings** in percent, with up to nine
 fractional digits. `"0.1"` means 0.1 percent, never fraction 0.1 or 0.1 ppm.

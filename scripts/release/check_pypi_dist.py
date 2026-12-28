@@ -7,8 +7,10 @@ import argparse
 import hashlib
 import json
 import re
+import tarfile
 import time
 import urllib.request
+import zipfile
 from pathlib import Path
 
 # CPython 3.14 wheels are published from 1.3.4; earlier releases stop at 3.13.
@@ -19,6 +21,7 @@ PLATFORMS = ("linux-x86_64", "linux-aarch64", "macos-x86_64", "macos-arm64", "wi
 RISCV64_PYTHONS = ("312", "313", "314")
 RISCV64_PLATFORM = "linux-riscv64"
 ATTESTATION_SUFFIX = ".publish.attestation"
+LICENSES = Path(__file__).resolve().parents[2] / "crates/chematic-py/licenses"
 
 
 def platform_for(tag: str) -> str:
@@ -69,6 +72,25 @@ def check_layout(names: set[str], version: str) -> None:
         raise ValueError(f"wheel matrix missing={sorted(expected - found)} extra={sorted(found - expected)}")
 
 
+def check_licenses(directory: Path, version: str) -> None:
+    """Every distribution carries the license texts and third-party notices."""
+    if tuple(int(part) for part in version.split(".")) < (1, 3, 17):
+        return
+    expected = {path.name for path in LICENSES.iterdir()}
+    for path in sorted(directory.iterdir()):
+        if path.name.endswith(".whl"):
+            with zipfile.ZipFile(path) as archive:
+                names = archive.namelist()
+        elif path.name.endswith(".tar.gz"):
+            with tarfile.open(path) as archive:
+                names = archive.getnames()
+        else:
+            continue
+        found = {name.rsplit("/", 1)[1] for name in names if "licenses/" in name}
+        if missing := expected - found:
+            raise ValueError(f"{path.name} lacks license files: {sorted(missing)}")
+
+
 def local_hashes(directory: Path) -> dict[str, str]:
     files = {path.name: path for path in directory.iterdir() if path.is_file()}
     distributions = {
@@ -108,6 +130,7 @@ def main() -> None:
     args = parser.parse_args()
     local = local_hashes(args.dist)
     check_layout(set(local), args.version)
+    check_licenses(args.dist, args.version)
     print(f"Complete PyPI distribution matrix: {len(local)} files")
     if not args.verify_published:
         return
