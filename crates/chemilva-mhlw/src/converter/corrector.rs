@@ -300,7 +300,13 @@ fn extract_section2_excerpt(source_text: &str) -> String {
         .filter_map(|marker| lower[start_pos..].find(marker).map(|p| p + start_pos))
         .filter(|&p| p > start_pos + 10) // avoid matching the same heading
         .min()
-        .unwrap_or_else(|| (start_pos + 1000).min(source_text.len()));
+        .unwrap_or_else(|| {
+            let mut end = (start_pos + 1000).min(source_text.len());
+            while !source_text.is_char_boundary(end) {
+                end -= 1;
+            }
+            end
+        });
 
     let raw_excerpt = &source_text[start_pos..end_pos];
     // Limit to 500 bytes, but never split a multi-byte character.
@@ -554,5 +560,13 @@ Section 3. Composition\n...";
         let excerpt = extract_section2_excerpt(text);
         assert!(excerpt.contains("Hazard Identification") || excerpt.contains("H225"));
         assert!(excerpt.len() <= 500);
+    }
+
+    #[test]
+    fn a_long_excerpt_is_cut_between_characters() {
+        // No Section 3 heading, and byte 1000 falls inside a character.
+        let text = format!("危険有害性の要約ab{}", "引".repeat(400));
+        let excerpt = extract_section2_excerpt(&text);
+        assert!(excerpt.len() <= 500 && text.starts_with(&excerpt));
     }
 }
