@@ -74,7 +74,7 @@
  "render blocked docx en": {
   "exit": 0,
   "files": {
-   "r.docx": "574394ac344a2e8e1c9091dd3ccc3e96a42b86738fbc1ad1457ccb0ad8eaf69a"
+   "r.docx": "6dcf37186732c2c2230ae2c1efbd75821de6343a9770af8d9120b3d6695e7b37"
   },
   "stderr": "Saved DOCX to <OUT>/r.docx\n",
   "stdout": ""
@@ -82,7 +82,7 @@
  "render blocked docx ja": {
   "exit": 0,
   "files": {
-   "r.docx": "574394ac344a2e8e1c9091dd3ccc3e96a42b86738fbc1ad1457ccb0ad8eaf69a"
+   "r.docx": "6dcf37186732c2c2230ae2c1efbd75821de6343a9770af8d9120b3d6695e7b37"
   },
   "stderr": "Saved DOCX to <OUT>/r.docx\n",
   "stdout": ""
@@ -90,7 +90,7 @@
  "render blocked docx zh-cn": {
   "exit": 0,
   "files": {
-   "r.docx": "c5f2e8ed8ad00ce61d13a1cb8172c07954822dd2405e0bb2e415e1a283662f13"
+   "r.docx": "853bb255d7e195d22b26cb79318834e590b5a6ea63a9948bf8106b3a6624f861"
   },
   "stderr": "Saved DOCX to <OUT>/r.docx\n",
   "stdout": ""
@@ -98,7 +98,7 @@
  "render blocked docx zh-tw": {
   "exit": 0,
   "files": {
-   "r.docx": "7866a81ebf41a7edc726e2f2d87ec30a25681ece3595fe02f75a5a12c132c901"
+   "r.docx": "13a08c1e58225bc6aa5ee32d4b8a229a843c10887f64e4ee654ba9e557c0c051"
   },
   "stderr": "Saved DOCX to <OUT>/r.docx\n",
   "stdout": ""
@@ -170,7 +170,7 @@
  "render empty docx en": {
   "exit": 0,
   "files": {
-   "r.docx": "363276a89d9dc67bb92de930e7b019ec81f26d8073d83efad17ae147b27140d8"
+   "r.docx": "0568d23732610778d8e50f660edf5f2b46f7d5285344c03581b958b74ca4c998"
   },
   "stderr": "Saved DOCX to <OUT>/r.docx\n",
   "stdout": ""
@@ -178,7 +178,7 @@
  "render empty docx ja": {
   "exit": 0,
   "files": {
-   "r.docx": "9c4b1241925b99c674701323223519f48a9814c211da5a239ce0910f347aafc0"
+   "r.docx": "95e1d97318d64aba4407348480623f5db16d0a8ddb51d806845e53f44857e6ef"
   },
   "stderr": "Saved DOCX to <OUT>/r.docx\n",
   "stdout": ""
@@ -186,7 +186,7 @@
  "render empty docx zh-cn": {
   "exit": 0,
   "files": {
-   "r.docx": "d9d944d8370043d06cd0af3514cd3ad411492501b6214ead77960071a4ac025e"
+   "r.docx": "7c7719b2c9e21b59c9f2feb64e500c603013b893ca0a6d892816963f60f09982"
   },
   "stderr": "Saved DOCX to <OUT>/r.docx\n",
   "stdout": ""
@@ -194,7 +194,7 @@
  "render empty docx zh-tw": {
   "exit": 0,
   "files": {
-   "r.docx": "f98e44a8aafe4efbb1c0782c9aee5a6b66ab4e62b38b2de3eafd2a4e957d7039"
+   "r.docx": "4cf4d11fb1784a156a7cef15e39cf483a3ad94c9659a0fc9db2d7332de20b7fc"
   },
   "stderr": "Saved DOCX to <OUT>/r.docx\n",
   "stdout": ""
@@ -266,7 +266,7 @@
  "render ethanol docx en": {
   "exit": 0,
   "files": {
-   "r.docx": "9632464d0703ede121db57014ff6841518d8e7d1f45eef9192149d4100786b4b"
+   "r.docx": "2ea39daa13b6a82cfaf9cf0c707e95a7eabd22902b0349c7b985b6bff27b54c9"
   },
   "stderr": "Saved DOCX to <OUT>/r.docx\n",
   "stdout": ""
@@ -274,7 +274,7 @@
  "render ethanol docx ja": {
   "exit": 0,
   "files": {
-   "r.docx": "9632464d0703ede121db57014ff6841518d8e7d1f45eef9192149d4100786b4b"
+   "r.docx": "2ea39daa13b6a82cfaf9cf0c707e95a7eabd22902b0349c7b985b6bff27b54c9"
   },
   "stderr": "Saved DOCX to <OUT>/r.docx\n",
   "stdout": ""
@@ -282,7 +282,7 @@
  "render ethanol docx zh-cn": {
   "exit": 0,
   "files": {
-   "r.docx": "154b28b2a95b293843df01e3cba5f1b87d68f857b6fca43c8d1bafaa9930b997"
+   "r.docx": "fa0bf938205a7307df62aa544c8c1f2251c609377bc9f11276ec94ecfcef479a"
   },
   "stderr": "Saved DOCX to <OUT>/r.docx\n",
   "stdout": ""
@@ -290,7 +290,7 @@
  "render ethanol docx zh-tw": {
   "exit": 0,
   "files": {
-   "r.docx": "30a2f9499965ed37f84a7e3d920e95a70a25a5534fc895c6105a980fa9cca13e"
+   "r.docx": "080627bae6cf3f708b39b3d869e273eb733f6a02aafa270c6c4e8e976c7c3ba4"
   },
   "stderr": "Saved DOCX to <OUT>/r.docx\n",
   "stdout": ""
@@ -362,7 +362,7 @@
  "render mixture docx en": {
   "exit": 0,
   "files": {
-   "r.docx": "0d5449ffdcd3266b72d9f699010b7b45fd270b4b72e9d82638cab24341ecd9ea"
+   "r.docx": "3cb91a858aefe563fc8ed477cc3b6cd3636a12e6fe64edf71b45342b336a4231"
   },
   "stderr": "Saved DOCX to <OUT>/r.docx\n",
   "stdout": ""
@@ -370,7 +370,7 @@
  "render mixture docx ja": {
   "exit": 0,
   "files": {
-   "r.docx": "0d5449ffdcd3266b72d9f699010b7b45fd270b4b72e9d82638cab24341ecd9ea"
+   "r.docx": "3cb91a858aefe563fc8ed477cc3b6cd3636a12e6fe64edf71b45342b336a4231"
   },
   "stderr": "Saved DOCX to <OUT>/r.docx\n",
   "stdout": ""
@@ -378,7 +378,7 @@
  "render mixture docx zh-cn": {
   "exit": 0,
   "files": {
-   "r.docx": "c6882fd1d4f4d6e6daa1817e7864cc437d939b4dd9667314209998c628ac682c"
+   "r.docx": "02e63f755d303c650686fd8aae88231dde29e6dadaa8761b2da514ca390c62a6"
   },
   "stderr": "Saved DOCX to <OUT>/r.docx\n",
   "stdout": ""
@@ -386,7 +386,7 @@
  "render mixture docx zh-tw": {
   "exit": 0,
   "files": {
-   "r.docx": "214bfedfc113e259b065e29eedb195941a5c2295f0377dc4f7c87a199f7043f3"
+   "r.docx": "8c25a6ff2082700fd41a279a01435fde3585e486ad043bd39395a7976c1cb3b4"
   },
   "stderr": "Saved DOCX to <OUT>/r.docx\n",
   "stdout": ""

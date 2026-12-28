@@ -28,7 +28,7 @@ harumi = { version = "0.4", features = ["html"] }
 base64 = "0.22"
 pdf-extract = "0.12"
 docx-rust = "0.1"
-docx-rs = "0.4"
+docx-rs = "0.4.22"
 calamine = "0.41"
 zip = { version = "9", default-features = false, features = ["deflate", "deflate64", "bzip2", "lzma", "ppmd", "time", "zstd", "xz"] }
 scraper = "0.27"

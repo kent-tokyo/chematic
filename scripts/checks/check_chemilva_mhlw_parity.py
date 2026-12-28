@@ -4,7 +4,8 @@
 record: run the original `sdsforge` binary (commit 8c4d441) and store the results.
 check:  run `chemilva mhlw ...` and require identical exit code, output and files.
 
-PDF bytes depend on the installed CJK font, so PDF cases run only with --pdf on
+DOCX files are compared by their unzipped entries (the ZIP container bytes
+change with the ZIP library). PDF bytes depend on the installed CJK font, so PDF cases run only with --pdf on
 the machine that recorded them.
 
 Usage: check_chemilva_mhlw_parity.py record|check <binary> [--pdf]
@@ -18,6 +19,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,13 +46,23 @@ def cases(pdf: bool):
     yield "extract-text", ["extract-text", "-i", "sample.html"]
 
 
+def digest(path: Path) -> str:
+    if path.suffix != ".docx":
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    total = hashlib.sha256()
+    with zipfile.ZipFile(path) as archive:
+        for name in sorted(archive.namelist()):
+            total.update(name.encode() + b"\0" + archive.read(name) + b"\0")
+    return total.hexdigest()
+
+
 def run(binary: str, prefix: list[str], args: list[str]) -> dict:
     with tempfile.TemporaryDirectory() as out:
         argv = [binary, *prefix, *(a.replace("{out}", out) for a in args)]
         env = {k: v for k, v in os.environ.items() if not k.endswith("_API_KEY")}
         done = subprocess.run(argv, cwd=INPUTS, env=env, capture_output=True, text=True)
         files = {
-            str(p.relative_to(out)): hashlib.sha256(p.read_bytes()).hexdigest()
+            str(p.relative_to(out)): digest(p)
             for p in sorted(Path(out).rglob("*"))
             if p.is_file()
         }
