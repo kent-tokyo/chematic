@@ -25,17 +25,35 @@ Nothing was pushed or published.
 
 ## Rollback
 
-Revert the commits, newest first. Each group is independent of the ones listed
-above it.
+`git revert`, in this order. A group cannot be reverted before the groups above
+it: later commits edit files that earlier ones add. Steps 1 to 3 were rehearsed
+in a clone, with `cargo check --locked` on the CLI, umbrella and Python crates
+after step 3. After step 1, `cargo deny check` and the refactor budget pass.
 
-| Group | Commits (subject prefix) |
-|---|---|
-| sdsforge dependency updates | `build(chemilva): update docx-rs`, `build(chemilva): update calamine` |
-| sdsforge port | `feat(chemilva): port sdsforge`, `test(chemilva): freeze sdsforge` |
-| CI, docs, publish guards | `build(chemilva): CI` |
-| Detailed diagnostics | `feat(chemilva): per-area SDS diagnostics` |
-| Python package and CLI | `feat(chemilva): add the chemilva Python`, `feat(chemilva): add the chemilva CLI` |
-| Crate split | `refactor(chemilva): move`, `test(chemilva): freeze pre-migration` |
+1. sdsforge: `docs(chemilva): record rollback`, `docs(chemilva): sdsforge`,
+   `build(chemilva): update docx-rs`, `build(chemilva): update calamine`,
+   `feat(chemilva): port sdsforge`, `test(chemilva): freeze sdsforge`
+2. Distribution (CI, publish guards, documentation): `build(chemilva): CI`
+3. Detailed diagnostics: `feat(chemilva): per-area SDS diagnostics`
+4. Python package, CLI, crate split: `feat(chemilva): add the chemilva Python`,
+   `feat(chemilva): add the chemilva CLI`, `refactor(chemilva): move`,
+   `test(chemilva): freeze pre-migration` (not rehearsed)
+
+Reverting this document removes these steps; copy them first.
+
+## Not verified
+
+- Live LLM, PubChem and URL input.
+- Linux and Windows.
+- `chematic-py` Rust unit tests (they do not link locally; CI excludes them).
+- The WASM and `chematic --features full` tests ran before the sdsforge port.
+- MSRV: checked with 1.89.0; 1.88 is not installed.
+- Two workspace tests fail on this machine with or without these changes:
+  `tfd_matches_rdkit_2026_09_3` and
+  `ring_and_nontetrahedral_depictions_match_rdkit_reference` (last-digit floats).
+
+The lockfile also moves two crates chematic already used: `crc32fast`
+1.5.1 → 1.5.6 and `libc` 0.2.189 → 0.2.192.
 
 ## Later candidates (not done)
 
