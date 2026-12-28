@@ -14,7 +14,8 @@ use std::fmt;
 
 use crate::match_chirality::query_has_positive_h_count;
 use crate::mcs_smarts::{
-    McsSmartsError, chirality_swapped, forest_layout_with, render_layout, validate_graph,
+    McsSmartsError, chirality_swapped, forest_layout_with, has_chirality, render_layout,
+    validate_graph,
 };
 use crate::query::{AtomPrimitive, AtomQuery, BondPrimitive, BondQuery, QueryMolecule};
 
@@ -218,15 +219,6 @@ fn write_atom_body(
     let joiner = if needs_low { ";" } else { "&" };
     out.push_str(&parts.join(joiner));
     Ok(())
-}
-
-fn has_chirality(q: &AtomQuery) -> bool {
-    match q {
-        AtomQuery::Primitive(AtomPrimitive::Chirality(_)) => true,
-        AtomQuery::Primitive(_) => false,
-        AtomQuery::Not(a) => has_chirality(a),
-        AtomQuery::And(a, b) | AtomQuery::Or(a, b) => has_chirality(a) || has_chirality(b),
-    }
 }
 
 pub(crate) fn flatten_and<'q>(query: &'q AtomQuery, out: &mut Vec<&'q AtomQuery>) {

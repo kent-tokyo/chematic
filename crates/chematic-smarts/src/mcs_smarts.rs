@@ -193,6 +193,15 @@ pub(crate) fn validate_graph(query: &QueryMolecule) -> Result<(), McsSmartsError
     Ok(())
 }
 
+pub(crate) fn has_chirality(q: &AtomQuery) -> bool {
+    match q {
+        AtomQuery::Primitive(AtomPrimitive::Chirality(_)) => true,
+        AtomQuery::Primitive(_) => false,
+        AtomQuery::Not(a) => has_chirality(a),
+        AtomQuery::And(a, b) | AtomQuery::Or(a, b) => has_chirality(a) || has_chirality(b),
+    }
+}
+
 pub(crate) struct Layout {
     parent: Vec<Option<usize>>,
     children: Vec<Vec<(usize, usize)>>,
@@ -202,7 +211,8 @@ pub(crate) struct Layout {
 
 pub(crate) fn forest_layout(query: &QueryMolecule) -> Result<Layout, McsSmartsError> {
     forest_layout_with(query, &|i| {
-        query_has_positive_h_count(&query.atoms[i].query)
+        let atom = &query.atoms[i].query;
+        query_has_positive_h_count(atom) || (query.adj[i].len() == 3 && has_chirality(atom))
     })
 }
 
@@ -222,7 +232,7 @@ pub(crate) fn forest_layout_with(
     let mut roots = Vec::new();
     let mut next_ring = 1;
 
-    // With a preceding atom, a bracket H has the same parity convention
+    // With a preceding atom, an omitted ligand has the same parity convention
     // in the native and RDKit SMARTS readers.
     let root_candidates = (0..atom_count)
         .filter(|&i| !defer_root(i))
@@ -302,8 +312,10 @@ pub(crate) fn chirality_swapped(
         permutation_parity(&stored_order, &written_order).ok_or(McsSmartsError::InvalidGraph)?;
     let stored_has_predecessor = stored.first().is_some_and(|&(_, n)| n < atom);
     // A bracket H is first at a root and second after the preceding atom.
-    let hydrogen_swapped = bracket_h && stored_has_predecessor != layout.parent[atom].is_some();
-    Ok(!even ^ hydrogen_swapped)
+    // Any other omitted ligand of a three-neighbour centre is read there too.
+    let omitted_swapped =
+        stored.len() == 3 && stored_has_predecessor != layout.parent[atom].is_some();
+    Ok(!even ^ omitted_swapped)
 }
 
 /// Writes the atom at an index (brackets included) into the output.
