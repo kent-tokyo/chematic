@@ -238,6 +238,29 @@ impl Default for ConvertConfig {
     }
 }
 
+/// The configured country, else the one implied by the configured or detected
+/// language of `text`.
+fn effective_country(config: &ConvertConfig, text: &str) -> Option<SourceCountry> {
+    config.source_country.or_else(|| {
+        let language = config
+            .source_language
+            .unwrap_or_else(|| crate::language::detect_language(text));
+        SourceCountry::infer_from_language(language)
+    })
+}
+
+/// Structural checks, then the country's own when it is known.
+fn add_validation_warnings(
+    sds: &SdsRoot,
+    country: Option<SourceCountry>,
+    warnings: &mut Vec<String>,
+) {
+    warnings.extend(validator::validate(sds));
+    if let Some(c) = country {
+        warnings.extend(validator::validate_country(sds, c));
+    }
+}
+
 /// Extract text from a PDF or DOCX file and convert it to [`SdsRoot`] via LLM.
 ///
 /// Returns `(SdsRoot, [`ConversionReport`])` with full extraction metadata.
@@ -255,13 +278,7 @@ pub async fn convert_to_json_with_report<B: LlmBackend + Sync>(
     }
     let language_auto_detected = config.source_language.is_none();
 
-    // Resolve the effective source country: explicit override → inferred from language → None.
-    let effective_lang_for_country = config
-        .source_language
-        .unwrap_or_else(|| crate::language::detect_language(&text));
-    let country = config
-        .source_country
-        .or_else(|| SourceCountry::infer_from_language(effective_lang_for_country));
+    let country = effective_country(config, &text);
 
     let (mut sds, mut warnings) =
         llm::extract_sds_from_text(backend, &text, config.source_language, country).await?;
@@ -291,13 +308,7 @@ pub async fn convert_to_json_with_report<B: LlmBackend + Sync>(
         }
     }
 
-    let validation_warnings = validator::validate(&sds);
-    warnings.extend(validation_warnings);
-
-    // Country-specific validation (always-on when country is known).
-    if let Some(c) = country {
-        warnings.extend(validator::validate_country(&sds, c));
-    }
+    add_validation_warnings(&sds, country, &mut warnings);
 
     // Phase 2: deterministic source-text verification (zero extra API calls).
     let source_warnings = validator::verify_against_source(&sds, &text, &corrected_cas_values);
@@ -475,19 +486,10 @@ pub async fn convert_url_to_json<B: LlmBackend + Sync>(
             "No text extracted from URL — page may be empty or JavaScript-rendered".into(),
         ));
     }
-    let effective_lang_for_country = config
-        .source_language
-        .unwrap_or_else(|| crate::language::detect_language(&text));
-    let country = config
-        .source_country
-        .or_else(|| SourceCountry::infer_from_language(effective_lang_for_country));
+    let country = effective_country(config, &text);
     let (sds, mut warnings) =
         llm::extract_sds_from_text(backend, &text, config.source_language, country).await?;
-    let validation_warnings = validator::validate(&sds);
-    warnings.extend(validation_warnings);
-    if let Some(c) = country {
-        warnings.extend(validator::validate_country(&sds, c));
-    }
+    add_validation_warnings(&sds, country, &mut warnings);
     Ok((sds, warnings))
 }
 
@@ -510,12 +512,7 @@ pub async fn convert_pdf_to_json_vision(
         .await
         .map_err(|e| SdsError::Extract(format!("spawn_blocking panicked: {e}")))?
         .map_err(|e| SdsError::Extract(format!("reading PDF: {e}")))?;
-    let effective_lang_for_country = config
-        .source_language
-        .unwrap_or_else(|| crate::language::detect_language(&String::from_utf8_lossy(&bytes)));
-    let country = config
-        .source_country
-        .or_else(|| SourceCountry::infer_from_language(effective_lang_for_country));
+    let country = effective_country(config, &String::from_utf8_lossy(&bytes));
     let (sds, mut warnings) = llm::extract_sds_from_pdf_vision(
         api_key,
         llm_config,
@@ -524,11 +521,7 @@ pub async fn convert_pdf_to_json_vision(
         country,
     )
     .await?;
-    let validation_warnings = validator::validate(&sds);
-    warnings.extend(validation_warnings);
-    if let Some(c) = country {
-        warnings.extend(validator::validate_country(&sds, c));
-    }
+    add_validation_warnings(&sds, country, &mut warnings);
     Ok((sds, warnings))
 }
 
