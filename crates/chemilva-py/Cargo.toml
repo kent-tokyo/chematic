@@ -21,6 +21,7 @@ crate-type = ["cdylib"]
 # No Rust tests; a harness would need to link libpython.
 test = false
 doctest = false
+bench = false
 
 [dependencies]
 chemilva-mhlw = { path = "../chemilva-mhlw", optional = true }

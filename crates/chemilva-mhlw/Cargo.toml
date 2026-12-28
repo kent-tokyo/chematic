@@ -4,7 +4,8 @@ name = "chemilva-mhlw"
 version = "0.1.0"
 # Kept at 2021 so the code ported from sdsforge stays unchanged.
 edition = "2021"
-rust-version.workspace = true
+# calamine 0.41 (the first without RUSTSEC-2026-0628) and zip need 1.89.
+rust-version = "1.89"
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
