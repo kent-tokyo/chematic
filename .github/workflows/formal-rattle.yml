@@ -3,6 +3,14 @@ name: Formal AnTT proofs (Rattle)
 # Experimental AnTT proofs and differential check. See formal/rattle/README.md.
 on:
   workflow_dispatch:
+  # Runs on main too, so that the built proof checker is cached where every
+  # pull request can read it.
+  push:
+    branches: [main]
+    paths:
+      - formal/rattle/RATTLE_COMMIT
+      - formal/rattle/setup.sh
+      - .github/workflows/formal-rattle.yml
   pull_request:
     paths:
       - crates/chematic-core/src/molecule/adjacency.rs

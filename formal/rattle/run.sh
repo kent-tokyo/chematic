@@ -5,6 +5,8 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/target}"
+# CI toolchain actions turn this off; the mutation check needs it to stay quick.
+export CARGO_INCREMENTAL=1
 rattle="$(cd "${RATTLE_DIR:-$here/.rattle}" && pwd)"
 antt="$rattle/antt/target/release/antt"
 [ -x "$antt" ] || { echo "no AnTT at $antt: run $here/setup.sh" >&2; exit 2; }
