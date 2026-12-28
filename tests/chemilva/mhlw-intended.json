@@ -23,9 +23,9 @@
    "manifest.jsonl": "8d623eb44e787c62746365090e9862ba75d68efb0d1e26bae4e47aa0a3eb64d7",
    "summary.json": "2a5184846c31130fd5e29a975942e0fcf6c85a8766bd042ef4536971e85a54cd",
    "summary.md": "022c26888b0388f8d268570e43c7ac98a3f5e8ae19eefd3d4f6fbc488bdbc328",
-   "validation_reports/doc_qc.jsonl": "0c566725d92eb46e9ea7dfd104aa067ab9d10ae4ae33ca4bfd67d136b9441bc0",
-   "validation_reports/page_qc.jsonl": "c2bc1784877f6118223d91e5589303fac4e2c49fe0992f17362116b8e63eb967",
-   "validation_reports/sheet_qc.jsonl": "8d8d67201ac04b63ae37790472b867e396a128f7e787a344cd436d8c8f1f8897"
+   "validation_reports/doc_qc.jsonl": "7c12a4337797f7866cb1bd4caf2808bce00a179db11405a89c17fa587f20d707",
+   "validation_reports/page_qc.jsonl": "ca3ce1dd6b61d724b18d85ac87caee9174e348d5a076fc5254cebaa18dbe834e",
+   "validation_reports/sheet_qc.jsonl": "6e4a3f53cafc1b4d1705296d0bcb87c4d4d3d49a0702818eda4d0de64b4df691"
   }
  },
  "eval-corpus plain": {
@@ -49,9 +49,9 @@
    "manifest.jsonl": "8d623eb44e787c62746365090e9862ba75d68efb0d1e26bae4e47aa0a3eb64d7",
    "summary.json": "2a5184846c31130fd5e29a975942e0fcf6c85a8766bd042ef4536971e85a54cd",
    "summary.md": "022c26888b0388f8d268570e43c7ac98a3f5e8ae19eefd3d4f6fbc488bdbc328",
-   "validation_reports/doc_qc.jsonl": "6401e3aa159cdb83d942fc329fd5475d87de808a90697dfb7750b2f757374dfa",
-   "validation_reports/page_qc.jsonl": "aa68fa85cded0e78a37f40df5358bc242762590733eaa30684a04e2df7c5ef10",
-   "validation_reports/sheet_qc.jsonl": "dfa2bb09d9d7afb28698b693c93670b151c7b11b9fd2f93b8304d2d263b08c05"
+   "validation_reports/doc_qc.jsonl": "7c12a4337797f7866cb1bd4caf2808bce00a179db11405a89c17fa587f20d707",
+   "validation_reports/page_qc.jsonl": "ca3ce1dd6b61d724b18d85ac87caee9174e348d5a076fc5254cebaa18dbe834e",
+   "validation_reports/sheet_qc.jsonl": "6e4a3f53cafc1b4d1705296d0bcb87c4d4d3d49a0702818eda4d0de64b4df691"
   }
  },
  "extract-text japanese.pdf": {

@@ -126,6 +126,9 @@ def untimed(path: Path) -> bytes:
         text = re.sub(r"(?m)^((?:[^,\n]*,){4})\d+,", r"\1,", text)
     elif path.name == "failures_by_rule.csv":
         text = "\n".join(sorted(text.splitlines()))
+    elif path.name.endswith("_qc.jsonl"):
+        # The script echoes the temporary path of the file it read.
+        text = re.sub(r'"file": "[^"]*/generated_json/', '"file": "', text)
     return text.encode()
 
 
@@ -135,7 +138,7 @@ def digest(path: Path) -> str:
             "manifest.jsonl",
             "causasv_features.csv",
             "failures_by_rule.csv",
-        )
+        ) or path.name.endswith("_qc.jsonl")
         data = untimed(path) if timed else path.read_bytes()
         return hashlib.sha256(data).hexdigest()
     total = hashlib.sha256()
