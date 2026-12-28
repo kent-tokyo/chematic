@@ -998,8 +998,8 @@ jobs:
       # and Lite builds below each compile wasm-bindgen-cli from source.
       - name: Install wasm-bindgen CLI (verified Linux x64 release)
         env:
-          WASM_BINDGEN_VERSION: '0.2.130'
-          WASM_BINDGEN_SHA256: 9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f
+          WASM_BINDGEN_VERSION: '0.2.131'
+          WASM_BINDGEN_SHA256: 98086fb6ceb07d67906c476c7d1ea86fa1a0c6b8ccf5d1023acdaf7088fec862
         run: |
           locked="$(sed -n '/^name = "wasm-bindgen"$/{n;s/^version = "\(.*\)"$/\1/p;}' Cargo.lock)"
           if [[ "$locked" != "$WASM_BINDGEN_VERSION" ]]; then
