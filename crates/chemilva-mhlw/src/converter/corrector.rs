@@ -337,6 +337,20 @@ fn apply_code_corrections(
         lookup.insert(entry.original.as_str(), entry.corrected.as_deref());
     }
 
+    // Deleting shifts later entries, so apply from the highest index down.
+    let mut findings = findings.to_vec();
+    findings.sort_by_key(|finding| {
+        std::cmp::Reverse(match finding {
+            ValidationFinding::UnknownHCode {
+                statement_index, ..
+            }
+            | ValidationFinding::UnknownPCode {
+                statement_index, ..
+            } => *statement_index,
+            _ => 0,
+        })
+    });
+
     for finding in findings {
         match finding {
             ValidationFinding::UnknownHCode {
@@ -524,6 +538,45 @@ fn apply_p_code_replace(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn deleting_two_h_codes_keeps_the_valid_one() {
+        let mut sds: SdsRoot = serde_json::from_value(serde_json::json!({
+            "HazardIdentification": {"HazardLabelling": {"HazardStatement": [
+                {"HazardStatementCode": "H998"},
+                {"HazardStatementCode": "H999"},
+                {"HazardStatementCode": "H225"}
+            ]}}
+        }))
+        .unwrap();
+        let findings: Vec<_> = ["H998", "H999"]
+            .iter()
+            .enumerate()
+            .map(|(statement_index, code)| ValidationFinding::UnknownHCode {
+                code: code.to_string(),
+                statement_index,
+                full_text: None,
+            })
+            .collect();
+        let corrections = parse_correction_response(
+            r#"[{"original":"H998","corrected":null},{"original":"H999","corrected":null}]"#,
+        )
+        .unwrap();
+        apply_code_corrections(
+            &mut sds,
+            &findings.iter().collect::<Vec<_>>(),
+            &corrections,
+            &mut Vec::new(),
+        );
+        let left = sds.hazard_identification.unwrap().hazard_labelling.unwrap();
+        let left: Vec<_> = left
+            .hazard_statement
+            .unwrap()
+            .into_iter()
+            .filter_map(|s| s.hazard_statement_code)
+            .collect();
+        assert_eq!(left, ["H225"]);
+    }
 
     #[test]
     fn test_fix_cas_check_digit_replaces_last_digit() {

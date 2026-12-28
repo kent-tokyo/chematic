@@ -23,6 +23,7 @@ const OCR_FALLBACK_THRESHOLD: usize = 200;
 /// (likely because it failed or the PDF uses non-standard encoding).
 const PDFTOTEXT_MIN_FRACTION: usize = 75; // prefer pdftotext when pt ≥ 75 % of harumi
 
+#[non_exhaustive]
 pub enum InputFormat {
     Pdf,
     Docx,
@@ -88,6 +89,8 @@ pub async fn extract_text_from_url(url: &str) -> Result<String, SdsError> {
 /// Returns `true` for private, loopback, link-local, and metadata IP addresses/hostnames.
 fn is_private_host(host: &str) -> bool {
     use std::net::IpAddr;
+    // `Url::host_str` keeps the brackets of an IPv6 address.
+    let host = host.trim_start_matches('[').trim_end_matches(']');
     // Block numeric IPs that are private/loopback/metadata
     if let Ok(ip) = host.parse::<IpAddr>() {
         return match ip {
@@ -752,6 +755,19 @@ fn collect_node_text(el: &Handle, out: &mut String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn private_ipv6_url_hosts_are_blocked() {
+        for url in [
+            "http://[::1]/",
+            "http://[fd00::1]/",
+            "http://[::ffff:127.0.0.1]/",
+        ] {
+            let url = reqwest::Url::parse(url).unwrap();
+            assert!(is_private_host(url.host_str().unwrap()), "{url}");
+        }
+        assert!(!is_private_host("[2606:4700::1111]"));
+    }
 
     #[test]
     fn separator_lines_are_dropped() {

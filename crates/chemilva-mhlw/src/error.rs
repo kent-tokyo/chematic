@@ -1,6 +1,7 @@
 use thiserror::Error;
 
 #[derive(Debug, Error)]
+#[non_exhaustive]
 pub enum SdsError {
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),

@@ -44,6 +44,10 @@ the draft lacks most sections.
 - `eval-corpus` falls back to a bundled copy of the quality-check script (it
   needs `python3`); sdsforge graded every file A when the script was missing.
   Ties in `failures_by_rule.csv` are sorted by rule name.
+- Fixed while porting: an unparseable LLM response is no longer written to
+  `/tmp`; private IPv6 URL hosts are blocked; deleting two invalid H/P codes in
+  `--correct` no longer removes a valid one. `SdsError`, `InputFormat`,
+  `SourceCountry` and `Language` are `#[non_exhaustive]`.
 - Only the wording of the ZIP error for a damaged file differs otherwise.
 
 ## Not ported

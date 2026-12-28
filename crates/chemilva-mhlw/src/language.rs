@@ -1,5 +1,6 @@
 /// Document language for SDS extraction and output generation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[non_exhaustive]
 pub enum Language {
     /// Japanese (日本語) — default
     #[default]

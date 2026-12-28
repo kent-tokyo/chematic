@@ -603,11 +603,6 @@ fn parse_repaired(json_str: &str) -> Result<Value, SdsError> {
                 let window: String = json_str.chars().skip(start).take(240).collect();
                 tracing::warn!("JSON parse error near col {col}: ...{window}...");
             }
-            // Dump the full raw JSON to /tmp for offline inspection.
-            if let Ok(mut f) = std::fs::File::create("/tmp/sds_llm_raw_error.json") {
-                let _ = std::io::Write::write_all(&mut f, json_str.as_bytes());
-                tracing::warn!("Full raw JSON written to /tmp/sds_llm_raw_error.json");
-            }
             SdsError::LlmParse(format!(
                 "Invalid JSON: {e}\nRaw (first 500 chars): {preview}"
             ))

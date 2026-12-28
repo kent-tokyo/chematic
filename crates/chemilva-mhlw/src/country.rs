@@ -5,6 +5,7 @@ use crate::language::Language;
 /// Used to select country-specific extraction rules, validation checks,
 /// and compliance-gap reporting.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SourceCountry {
     Japan,
     China,
