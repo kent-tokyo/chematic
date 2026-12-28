@@ -1,0 +1,476 @@
+-- Model of `MoleculeBuilder::add_atom` / `add_bond`
+-- (crates/chematic-core/src/molecule/builder.rs): atom count, bond list and
+-- per-atom adjacency rows. Atom data and bond order are not modelled.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌
+from chematic.OpenRings use Done, dec-eq, done, no, yes
+from native.Bool use eqb, ltb, ltb-eq-true_iff
+from native.List use length
+from std.Bool use Bool, cond, false, true
+from std.List use List, [], ◌∷◌
+from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+pub record GState : Type 0 where
+  pub n : ℕ
+  pub bonds : List (ℕ × ℕ)
+  pub adj : List (List (ℕ × ℕ))
+
+abbrev pub app : List (ℕ × ℕ) → List (ℕ × ℕ) → List (ℕ × ℕ)
+app [] m = m
+app (x ∷ r) m = x ∷ app r m
+
+abbrev pub app-rows : List (List (ℕ × ℕ)) → List (List (ℕ × ℕ)) → List (List (ℕ × ℕ))
+app-rows [] m = m
+app-rows (x ∷ r) m = x ∷ app-rows r m
+
+-- the adjacency row of atom `x`: (neighbour, bond index) pairs
+abbrev pub row : List (List (ℕ × ℕ)) → ℕ → List (ℕ × ℕ)
+row [] x = []
+row (r ∷ rs) zero = r
+row (r ∷ rs) (suc x) = row rs x
+
+abbrev pub push_at : List (List (ℕ × ℕ)) → ℕ → (ℕ × ℕ) → List (List (ℕ × ℕ))
+push_at [] a p = []
+push_at (r ∷ rs) zero p = app r (p ∷ []) ∷ rs
+push_at (r ∷ rs) (suc a) p = r ∷ push_at rs a p
+
+abbrev pub total : List (List (ℕ × ℕ)) → ℕ
+total [] = 0
+total (r ∷ rs) = length r + total rs
+
+abbrev pub has : ℕ → List (ℕ × ℕ) → Bool
+has y [] = false
+has y ((z, i) ∷ r) = cond (eqb z y) true (has y r)
+
+-- what atom `x`'s row has to be, read off the bond list; `i` is the index of the first bond
+abbrev pub incident : ℕ → ℕ → List (ℕ × ℕ) → List (ℕ × ℕ)
+incident x i [] = []
+incident x i ((a, b) ∷ r) =
+  cond (eqb a x) ((b, i) ∷ incident x (suc i) r)
+    (cond (eqb b x) ((a, i) ∷ incident x (suc i) r) (incident x (suc i) r))
+
+abbrev pub empty_graph : GState
+empty_graph = record { n = 0; bonds = []; adj = [] }
+
+abbrev pub add_atom : GState → GState
+add_atom s = record s { n = suc s.n; adj = app-rows s.adj ([] ∷ []) }
+
+abbrev pub joined : GState → ℕ → ℕ → GState
+joined s a b = record s {
+  bonds = app s.bonds ((a, b) ∷ []);
+  adj = push_at (push_at s.adj a (b, length s.bonds)) b (a, length s.bonds) }
+
+-- 0: added; 1: first index invalid; 2: second index invalid; 3: self or duplicate
+abbrev pub code : GState → ℕ → ℕ → ℕ
+code s a b = cond (ltb a s.n)
+  (cond (ltb b s.n) (cond (eqb a b) 3 (cond (has b (row s.adj a)) 3 0)) 2)
+  1
+
+abbrev pub add_bond : GState → ℕ → ℕ → GState
+add_bond s a b = cond (ltb a s.n)
+  (cond (ltb b s.n) (cond (eqb a b) s (cond (has b (row s.adj a)) s (joined s a b))) s)
+  s
+
+abbrev pub Ends : ℕ → List (ℕ × ℕ) → Type 0
+Ends n [] = Done
+Ends n ((a, b) ∷ r) = (a < n) × (b < n) × (a ≢ b) × Ends n r
+
+-- no neighbour appears twice in a row
+abbrev pub Nodup : List (ℕ × ℕ) → Type 0
+Nodup [] = Done
+Nodup ((z, i) ∷ r) = (has z r ≡ false) × Nodup r
+
+abbrev pub Inv : GState → Type 0
+Inv s = (length s.adj ≡ s.n)
+  × ((x : ℕ) → row s.adj x ≡ incident x 0 s.bonds)
+  × Ends s.n s.bonds
+  × ((x : ℕ) → Nodup (row s.adj x))
+  × (total s.adj ≡ length s.bonds + length s.bonds)
+
+dec-bool : (b : Bool) → (b ≡ true) ⊎ (b ≡ false)
+dec-bool true = inl refl
+dec-bool false = inr refl
+
+abbrev pub flag : Bool → ℕ
+flag true = 1
+flag false = 0
+
+pick-true : (c : Bool) (x y : List (ℕ × ℕ)) → c ≡ true → cond c x y ≡ x
+pick-true c x y e = ap (λ t. cond t x y) e
+
+pick-false : (c : Bool) (x y : List (ℕ × ℕ)) → c ≡ false → cond c x y ≡ y
+pick-false c x y e = ap (λ t. cond t x y) e
+
+pub app-nil : (l : List (ℕ × ℕ)) → app l [] ≡ l
+app-nil [] = refl
+app-nil (x ∷ r) = ap (λ t. x ∷ t) (app-nil r)
+
+pub length-app : (l : List (ℕ × ℕ)) (p : ℕ × ℕ) → length (app l (p ∷ [])) ≡ suc (length l)
+length-app [] p = refl
+length-app (x ∷ r) p = ap suc (length-app r p)
+
+pub length-app-bonds : (l m : List (ℕ × ℕ)) → length (app l m) ≡ length l + length m
+length-app-bonds [] m = omega
+length-app-bonds (x ∷ r) m = ap suc (length-app-bonds r m) ∙ omega
+
+pub row-grow : (rs : List (List (ℕ × ℕ))) (x : ℕ) → row (app-rows rs ([] ∷ [])) x ≡ row rs x
+row-grow [] zero = refl
+row-grow [] (suc x) = refl
+row-grow (r ∷ rs) zero = refl
+row-grow (r ∷ rs) (suc x) = row-grow rs x
+
+pub length-grow : (rs : List (List (ℕ × ℕ))) → length (app-rows rs ([] ∷ [])) ≡ suc (length rs)
+length-grow [] = refl
+length-grow (r ∷ rs) = ap suc (length-grow rs)
+
+pub total-grow : (rs : List (List (ℕ × ℕ))) → total (app-rows rs ([] ∷ [])) ≡ total rs
+total-grow [] = refl
+total-grow (r ∷ rs) = ap (λ t. length r + t) (total-grow rs)
+
+pub length-push : (rs : List (List (ℕ × ℕ))) (a : ℕ) (p : ℕ × ℕ) → length (push_at rs a p) ≡ length rs
+length-push [] a p = refl
+length-push (r ∷ rs) zero p = refl
+length-push (r ∷ rs) (suc a) p = ap suc (length-push rs a p)
+
+pub total-push : (rs : List (List (ℕ × ℕ))) (a : ℕ) (p : ℕ × ℕ) → a < length rs → total (push_at rs a p) ≡ suc (total rs)
+total-push [] a p h = absurd (omega h)
+total-push (r ∷ rs) zero p h = ap (λ t. t + total rs) (length-app r p) ∙ omega
+total-push (r ∷ rs) (suc a) p h =
+    ap (λ t. length r + t) (total-push rs a p (omega h)) ∙ omega
+
+pub row-push-same : (rs : List (List (ℕ × ℕ))) (a : ℕ) (p : ℕ × ℕ) → a < length rs → row (push_at rs a p) a ≡ app (row rs a) (p ∷ [])
+row-push-same [] a p h = absurd (omega h)
+row-push-same (r ∷ rs) zero p h = refl
+row-push-same (r ∷ rs) (suc a) p h = row-push-same rs a p (omega h)
+
+pub row-push-other : (rs : List (List (ℕ × ℕ))) (a x : ℕ) (p : ℕ × ℕ) → x ≢ a → row (push_at rs a p) x ≡ row rs x
+row-push-other [] a x p d = refl
+row-push-other (r ∷ rs) zero zero p d = absurd (d refl)
+row-push-other (r ∷ rs) zero (suc x) p d = refl
+row-push-other (r ∷ rs) (suc a) zero p d = refl
+row-push-other (r ∷ rs) (suc a) (suc x) p d = row-push-other rs a x p (λ e. d (ap suc e))
+
+pub incident-app : (x : ℕ) (l m : List (ℕ × ℕ)) (i : ℕ) →
+    incident x i (app l m) ≡ app (incident x i l) (incident x (i + length l) m)
+incident-app x [] m i =
+    let at : i + 0 ≡ i = omega in
+    ap (λ j. incident x j m) (sym at)
+incident-app x ((a, b) ∷ r) m i =
+    let ih : incident x (suc i) (app r m) ≡ app (incident x (suc i) r) (incident x (suc i + length r) m) =
+      incident-app x r m (suc i) in
+    let at : suc i + length r ≡ i + suc (length r) = omega in
+    let ih2 : incident x (suc i) (app r m) ≡ app (incident x (suc i) r) (incident x (i + suc (length r)) m) =
+      ih ∙ ap (λ j. app (incident x (suc i) r) (incident x j m)) at in
+    let first : (eqb a x ≡ true) ⊎ (eqb a x ≡ false) = dec-bool (eqb a x) in
+    let second : (eqb b x ≡ true) ⊎ (eqb b x ≡ false) = dec-bool (eqb b x) in
+    let tail : List (ℕ × ℕ) = incident x (suc i) (app r m) in
+    let old : List (ℕ × ℕ) = incident x (suc i) r in
+    let new : List (ℕ × ℕ) = incident x (i + suc (length r)) m in
+    elim first [
+      | inl f ↦
+          pick-true (eqb a x) ((b, i) ∷ tail) (cond (eqb b x) ((a, i) ∷ tail) tail) f
+          ∙ ap (λ t. (b, i) ∷ t) ih2
+          ∙ sym (ap (λ t. app t new) (pick-true (eqb a x) ((b, i) ∷ old) (cond (eqb b x) ((a, i) ∷ old) old) f))
+      | inr f ↦
+          elim second [
+            | inl g ↦
+                pick-false (eqb a x) ((b, i) ∷ tail) (cond (eqb b x) ((a, i) ∷ tail) tail) f
+                ∙ pick-true (eqb b x) ((a, i) ∷ tail) tail g
+                ∙ ap (λ t. (a, i) ∷ t) ih2
+                ∙ sym (ap (λ t. app t new)
+                    (pick-false (eqb a x) ((b, i) ∷ old) (cond (eqb b x) ((a, i) ∷ old) old) f
+                     ∙ pick-true (eqb b x) ((a, i) ∷ old) old g))
+            | inr g ↦
+                pick-false (eqb a x) ((b, i) ∷ tail) (cond (eqb b x) ((a, i) ∷ tail) tail) f
+                ∙ pick-false (eqb b x) ((a, i) ∷ tail) tail g
+                ∙ ih2
+                ∙ sym (ap (λ t. app t new)
+                    (pick-false (eqb a x) ((b, i) ∷ old) (cond (eqb b x) ((a, i) ∷ old) old) f
+                     ∙ pick-false (eqb b x) ((a, i) ∷ old) old g))
+          ]
+    ]
+
+pub has-app : (y : ℕ) (l : List (ℕ × ℕ)) (z i : ℕ) → has y l ≡ false → z ≢ y → has y (app l ((z, i) ∷ [])) ≡ false
+has-app y [] z i h d = ap (λ t. cond t true false) (no z y d)
+has-app y ((w, j) ∷ r) z i h d =
+    let c : (eqb w y ≡ true) ⊎ (eqb w y ≡ false) = dec-bool (eqb w y) in
+    elim c [
+      | inl e ↦
+          let t : has y ((w, j) ∷ r) ≡ true = ap (λ v. cond v true (has y r)) e in
+          absurd (omega (ap flag (sym t ∙ h)))
+      | inr e ↦
+          let rest : has y r ≡ false = sym (ap (λ v. cond v true (has y r)) e) ∙ h in
+          ap (λ v. cond v true (has y (app r ((z, i) ∷ [])))) e ∙ has-app y r z i rest d
+    ]
+
+pub nodup-app : (l : List (ℕ × ℕ)) (y i : ℕ) → Nodup l → has y l ≡ false → Nodup (app l ((y, i) ∷ []))
+nodup-app [] y i d h = (refl, done)
+nodup-app ((z, j) ∷ r) y i d h =
+    let c : (eqb z y ≡ true) ⊎ (eqb z y ≡ false) = dec-bool (eqb z y) in
+    elim c [
+      | inl e ↦
+          let t : has y ((z, j) ∷ r) ≡ true = ap (λ v. cond v true (has y r)) e in
+          absurd (omega (ap flag (sym t ∙ h)))
+      | inr e ↦
+          let rest : has y r ≡ false = sym (ap (λ v. cond v true (has y r)) e) ∙ h in
+          let apart : y ≢ z = λ q. absurd (omega (ap flag (sym (yes z y (sym q)) ∙ e))) in
+          (has-app z r y i d.0 apart, nodup-app r y i d.1 rest)
+    ]
+
+-- a neighbour of `a` in the bond list has `a` as a neighbour
+pub has-sym : (a b : ℕ) (l : List (ℕ × ℕ)) (i : ℕ) → a ≢ b → has b (incident a i l) ≡ has a (incident b i l)
+has-sym a b [] i d = refl
+has-sym a b ((c, e) ∷ r) i d =
+    let ih : has b (incident a (suc i) r) ≡ has a (incident b (suc i) r) = has-sym a b r (suc i) d in
+    let ca : (c ≡ a) ⊎ (c ≢ a) = dec-eq c a in
+    let cb : (c ≡ b) ⊎ (c ≢ b) = dec-eq c b in
+    let ea : (e ≡ a) ⊎ (e ≢ a) = dec-eq e a in
+    let eb : (e ≡ b) ⊎ (e ≢ b) = dec-eq e b in
+    let ta : List (ℕ × ℕ) = incident a (suc i) r in
+    let tb : List (ℕ × ℕ) = incident b (suc i) r in
+    let row_a : List (ℕ × ℕ) = incident a i ((c, e) ∷ r) in
+    let row_b : List (ℕ × ℕ) = incident b i ((c, e) ∷ r) in
+    elim ca [
+      | inl f ↦
+          let cnb : c ≢ b = λ q. d (sym f ∙ q) in
+          let left : row_a ≡ ((e, i) ∷ ta) = pick-true (eqb c a) ((e, i) ∷ ta) (cond (eqb e a) ((c, i) ∷ ta) ta) (yes c a f) in
+          let skip : row_b ≡ cond (eqb e b) ((c, i) ∷ tb) tb =
+            pick-false (eqb c b) ((e, i) ∷ tb) (cond (eqb e b) ((c, i) ∷ tb) tb) (no c b cnb) in
+          elim eb [
+            | inl g ↦
+                ap (has b) left ∙ ap (λ t. cond t true (has b ta)) (yes e b g)
+                ∙ sym (ap (has a) (skip ∙ pick-true (eqb e b) ((c, i) ∷ tb) tb (yes e b g))
+                       ∙ ap (λ t. cond t true (has a tb)) (yes c a f))
+            | inr g ↦
+                ap (has b) left ∙ ap (λ t. cond t true (has b ta)) (no e b g) ∙ ih
+                ∙ sym (ap (has a) (skip ∙ pick-false (eqb e b) ((c, i) ∷ tb) tb (no e b g)))
+          ]
+      | inr f ↦
+          let skip : row_a ≡ cond (eqb e a) ((c, i) ∷ ta) ta =
+            pick-false (eqb c a) ((e, i) ∷ ta) (cond (eqb e a) ((c, i) ∷ ta) ta) (no c a f) in
+          elim ea [
+            | inl g ↦
+                let enb : e ≢ b = λ q. d (sym g ∙ q) in
+                let left : row_a ≡ ((c, i) ∷ ta) = skip ∙ pick-true (eqb e a) ((c, i) ∷ ta) ta (yes e a g) in
+                elim cb [
+                  | inl h ↦
+                      let right : row_b ≡ ((e, i) ∷ tb) = pick-true (eqb c b) ((e, i) ∷ tb) (cond (eqb e b) ((c, i) ∷ tb) tb) (yes c b h) in
+                      ap (has b) left ∙ ap (λ t. cond t true (has b ta)) (yes c b h)
+                      ∙ sym (ap (has a) right ∙ ap (λ t. cond t true (has a tb)) (yes e a g))
+                  | inr h ↦
+                      let right : row_b ≡ tb =
+                        pick-false (eqb c b) ((e, i) ∷ tb) (cond (eqb e b) ((c, i) ∷ tb) tb) (no c b h)
+                        ∙ pick-false (eqb e b) ((c, i) ∷ tb) tb (no e b enb) in
+                      ap (has b) left ∙ ap (λ t. cond t true (has b ta)) (no c b h) ∙ ih
+                      ∙ sym (ap (has a) right)
+                ]
+            | inr g ↦
+                let left : row_a ≡ ta = skip ∙ pick-false (eqb e a) ((c, i) ∷ ta) ta (no e a g) in
+                elim cb [
+                  | inl h ↦
+                      let right : row_b ≡ ((e, i) ∷ tb) = pick-true (eqb c b) ((e, i) ∷ tb) (cond (eqb e b) ((c, i) ∷ tb) tb) (yes c b h) in
+                      ap (has b) left ∙ ih
+                      ∙ sym (ap (has a) right ∙ ap (λ t. cond t true (has a tb)) (no e a g))
+                  | inr h ↦
+                      let right0 : row_b ≡ cond (eqb e b) ((c, i) ∷ tb) tb =
+                        pick-false (eqb c b) ((e, i) ∷ tb) (cond (eqb e b) ((c, i) ∷ tb) tb) (no c b h) in
+                      elim eb [
+                        | inl k ↦
+                            ap (has b) left ∙ ih
+                            ∙ sym (ap (has a) (right0 ∙ pick-true (eqb e b) ((c, i) ∷ tb) tb (yes e b k))
+                                   ∙ ap (λ t. cond t true (has a tb)) (no c a f))
+                        | inr k ↦
+                            ap (has b) left ∙ ih
+                            ∙ sym (ap (has a) (right0 ∙ pick-false (eqb e b) ((c, i) ∷ tb) tb (no e b k)))
+                      ]
+                ]
+          ]
+    ]
+
+pub ends-grow : (m : ℕ) (l : List (ℕ × ℕ)) → Ends m l → Ends (suc m) l
+ends-grow m [] d = done
+ends-grow m ((a, b) ∷ r) d = (omega (d.0), omega (d.1), d.2, ends-grow m r d.3)
+
+pub ends-app : (m : ℕ) (l : List (ℕ × ℕ)) (a b : ℕ) → Ends m l → a < m → b < m → a ≢ b → Ends m (app l ((a, b) ∷ []))
+ends-app m [] a b d p q r = (p, q, r, done)
+ends-app m ((c, e) ∷ t) a b d p q r = (d.0, d.1, d.2, ends-app m t a b d.3 p q r)
+
+pub inv-empty : Inv empty_graph
+inv-empty = (refl, λ x. refl, done, λ x. done, refl)
+
+pub inv-add-atom : (s : GState) → Inv s → Inv (add_atom s)
+inv-add-atom s inv =
+    let size : length (app-rows s.adj ([] ∷ [])) ≡ suc s.n = length-grow s.adj ∙ ap suc inv.0 in
+    let rows : (x : ℕ) → row (app-rows s.adj ([] ∷ [])) x ≡ incident x 0 s.bonds =
+      λ x. row-grow s.adj x ∙ inv.1 x in
+    let nodup : (x : ℕ) → Nodup (row (app-rows s.adj ([] ∷ [])) x) =
+      λ x. subst Nodup (sym (row-grow s.adj x)) (inv.3 x) in
+    let sum : total (app-rows s.adj ([] ∷ [])) ≡ length s.bonds + length s.bonds =
+      total-grow s.adj ∙ inv.4 in
+    (size, rows, ends-grow s.n s.bonds inv.2, nodup, sum)
+
+pub inv-joined : (s : GState) → Inv s → (a b : ℕ) → a < s.n → b < s.n → a ≢ b → has b (row s.adj a) ≡ false → Inv (joined s a b)
+inv-joined s inv a b an bn ab free =
+    let m : ℕ = length s.bonds in
+    let one_a : List (List (ℕ × ℕ)) = push_at s.adj a (b, m) in
+    let two : List (List (ℕ × ℕ)) = push_at one_a b (a, m) in
+    let ina : a < length s.adj = omega (an, inv.0) in
+    let inb : b < length one_a = omega (bn, inv.0, length-push s.adj a (b, m)) in
+    let ba : b ≢ a = λ q. ab (sym q) in
+    let free_b : has a (row s.adj b) ≡ false =
+      ap (has a) (inv.1 b) ∙ sym (has-sym a b s.bonds 0 ab) ∙ sym (ap (has b) (inv.1 a)) ∙ free in
+    let at_a : row two a ≡ app (row s.adj a) ((b, m) ∷ []) =
+      row-push-other one_a b a (a, m) ab ∙ row-push-same s.adj a (b, m) ina in
+    let at_b : row two b ≡ app (row s.adj b) ((a, m) ∷ []) =
+      row-push-same one_a b (a, m) inb ∙ ap (λ t. app t ((a, m) ∷ [])) (row-push-other s.adj a b (b, m) ba) in
+    let elsewhere : (x : ℕ) → x ≢ a → x ≢ b → row two x ≡ row s.adj x =
+      λ x xa xb. row-push-other one_a b x (a, m) xb ∙ row-push-other s.adj a x (b, m) xa in
+    let size : length two ≡ s.n =
+      length-push one_a b (a, m) ∙ length-push s.adj a (b, m) ∙ inv.0 in
+    let grown : (x : ℕ) → incident x 0 (app s.bonds ((a, b) ∷ [])) ≡ app (incident x 0 s.bonds) (incident x (0 + m) ((a, b) ∷ [])) =
+      λ x. incident-app x s.bonds ((a, b) ∷ []) 0 in
+    let rows : (x : ℕ) → row two x ≡ incident x 0 (app s.bonds ((a, b) ∷ [])) =
+      λ x.
+        let xa : (x ≡ a) ⊎ (x ≢ a) = dec-eq x a in
+        let xb : (x ≡ b) ⊎ (x ≢ b) = dec-eq x b in
+        let zero_m : 0 + m ≡ m = omega in
+        let add : List (ℕ × ℕ) = incident x (0 + m) ((a, b) ∷ []) in
+        elim xa [
+          | inl e ↦
+              let new : add ≡ ((b, m) ∷ []) =
+                pick-true (eqb a x) ((b, 0 + m) ∷ []) (cond (eqb b x) ((a, 0 + m) ∷ []) []) (yes a x (sym e))
+                ∙ ap (λ j. (b, j) ∷ []) zero_m in
+              ap (row two) e ∙ at_a
+              ∙ sym (grown x ∙ ap (λ t. app (incident x 0 s.bonds) t) new
+                     ∙ ap (λ t. app t ((b, m) ∷ [])) (ap (λ y. incident y 0 s.bonds) e ∙ sym (inv.1 a)))
+          | inr e ↦
+              let nax : a ≢ x = λ q. e (sym q) in
+              elim xb [
+                | inl f ↦
+                    let new : add ≡ ((a, m) ∷ []) =
+                      pick-false (eqb a x) ((b, 0 + m) ∷ []) (cond (eqb b x) ((a, 0 + m) ∷ []) []) (no a x nax)
+                      ∙ pick-true (eqb b x) ((a, 0 + m) ∷ []) [] (yes b x (sym f))
+                      ∙ ap (λ j. (a, j) ∷ []) zero_m in
+                    ap (row two) f ∙ at_b
+                    ∙ sym (grown x ∙ ap (λ t. app (incident x 0 s.bonds) t) new
+                           ∙ ap (λ t. app t ((a, m) ∷ [])) (ap (λ y. incident y 0 s.bonds) f ∙ sym (inv.1 b)))
+                | inr f ↦
+                    let nbx : b ≢ x = λ q. f (sym q) in
+                    let new : add ≡ [] =
+                      pick-false (eqb a x) ((b, 0 + m) ∷ []) (cond (eqb b x) ((a, 0 + m) ∷ []) []) (no a x nax)
+                      ∙ pick-false (eqb b x) ((a, 0 + m) ∷ []) [] (no b x nbx) in
+                    elsewhere x e f ∙ inv.1 x
+                    ∙ sym (grown x ∙ ap (λ t. app (incident x 0 s.bonds) t) new ∙ app-nil (incident x 0 s.bonds))
+              ]
+        ] in
+    let nodup : (x : ℕ) → Nodup (row two x) =
+      λ x.
+        let xa : (x ≡ a) ⊎ (x ≢ a) = dec-eq x a in
+        let xb : (x ≡ b) ⊎ (x ≢ b) = dec-eq x b in
+        elim xa [
+          | inl e ↦
+              subst Nodup (sym (ap (row two) e ∙ at_a)) (nodup-app (row s.adj a) b m (inv.3 a) free)
+          | inr e ↦
+              elim xb [
+                | inl f ↦
+                    subst Nodup (sym (ap (row two) f ∙ at_b)) (nodup-app (row s.adj b) a m (inv.3 b) free_b)
+                | inr f ↦ subst Nodup (sym (elsewhere x e f)) (inv.3 x)
+              ]
+        ] in
+    let count : length (app s.bonds ((a, b) ∷ [])) ≡ suc m = length-app s.bonds (a, b) in
+    let sum : total two ≡ length (app s.bonds ((a, b) ∷ [])) + length (app s.bonds ((a, b) ∷ [])) =
+      let first : total one_a ≡ suc (total s.adj) = total-push s.adj a (b, m) ina in
+      let second : total two ≡ suc (total one_a) = total-push one_a b (a, m) inb in
+      omega (first, second, count, inv.4) in
+    (size, rows, ends-app s.n s.bonds a b inv.2 an bn ab, nodup, sum)
+
+pub add-bond-rejects : (s : GState) (a b : ℕ) → code s a b ≢ 0 → add_bond s a b ≡ s
+add-bond-rejects s a b bad =
+    let p : (ltb a s.n ≡ true) ⊎ (ltb a s.n ≡ false) = dec-bool (ltb a s.n) in
+    let q : (ltb b s.n ≡ true) ⊎ (ltb b s.n ≡ false) = dec-bool (ltb b s.n) in
+    let r : (eqb a b ≡ true) ⊎ (eqb a b ≡ false) = dec-bool (eqb a b) in
+    let t : (has b (row s.adj a) ≡ true) ⊎ (has b (row s.adj a) ≡ false) = dec-bool (has b (row s.adj a)) in
+    let inner : GState = cond (has b (row s.adj a)) s (joined s a b) in
+    let mid : GState = cond (eqb a b) s inner in
+    let outer : GState = cond (ltb b s.n) mid s in
+    elim p [
+      | inr e ↦ ap (λ v. cond v outer s) e
+      | inl pa ↦
+          elim q [
+            | inr e ↦ ap (λ v. cond v outer s) pa ∙ ap (λ v. cond v mid s) e
+            | inl qb ↦
+                elim r [
+                  | inl e ↦ ap (λ v. cond v outer s) pa ∙ ap (λ v. cond v mid s) qb ∙ ap (λ v. cond v s inner) e
+                  | inr rn ↦
+                      elim t [
+                        | inl e ↦
+                            ap (λ v. cond v outer s) pa ∙ ap (λ v. cond v mid s) qb ∙ ap (λ v. cond v s inner) rn
+                            ∙ ap (λ v. cond v s (joined s a b)) e
+                        | inr tn ↦
+                            let ok : code s a b ≡ 0 =
+                              ap (λ v. cond v (cond (ltb b s.n) (cond (eqb a b) 3 (cond (has b (row s.adj a)) 3 0)) 2) 1) pa
+                              ∙ ap (λ v. cond v (cond (eqb a b) 3 (cond (has b (row s.adj a)) 3 0)) 2) qb
+                              ∙ ap (λ v. cond v 3 (cond (has b (row s.adj a)) 3 0)) rn
+                              ∙ ap (λ v. cond v 3 0) tn in
+                            absurd (bad ok)
+                      ]
+                ]
+          ]
+    ]
+
+pub inv-add-bond : (s : GState) → Inv s → (a b : ℕ) → Inv (add_bond s a b)
+inv-add-bond s inv a b =
+    let p : (ltb a s.n ≡ true) ⊎ (ltb a s.n ≡ false) = dec-bool (ltb a s.n) in
+    let q : (ltb b s.n ≡ true) ⊎ (ltb b s.n ≡ false) = dec-bool (ltb b s.n) in
+    let r : (eqb a b ≡ true) ⊎ (eqb a b ≡ false) = dec-bool (eqb a b) in
+    let t : (has b (row s.adj a) ≡ true) ⊎ (has b (row s.adj a) ≡ false) = dec-bool (has b (row s.adj a)) in
+    let inner : GState = cond (has b (row s.adj a)) s (joined s a b) in
+    let mid : GState = cond (eqb a b) s inner in
+    let outer : GState = cond (ltb b s.n) mid s in
+    let keep : add_bond s a b ≡ s → Inv (add_bond s a b) = λ e. subst Inv (sym e) inv in
+    elim p [
+      | inr e ↦ keep (ap (λ v. cond v outer s) e)
+      | inl pa ↦
+          elim q [
+            | inr e ↦ keep (ap (λ v. cond v outer s) pa ∙ ap (λ v. cond v mid s) e)
+            | inl qb ↦
+                elim r [
+                  | inl e ↦ keep (ap (λ v. cond v outer s) pa ∙ ap (λ v. cond v mid s) qb ∙ ap (λ v. cond v s inner) e)
+                  | inr rn ↦
+                      elim t [
+                        | inl e ↦
+                            keep (ap (λ v. cond v outer s) pa ∙ ap (λ v. cond v mid s) qb ∙ ap (λ v. cond v s inner) rn
+                                  ∙ ap (λ v. cond v s (joined s a b)) e)
+                        | inr tn ↦
+                            let to : add_bond s a b ≡ joined s a b =
+                              ap (λ v. cond v outer s) pa ∙ ap (λ v. cond v mid s) qb ∙ ap (λ v. cond v s inner) rn
+                              ∙ ap (λ v. cond v s (joined s a b)) tn in
+                            let an : a < s.n = (ltb-eq-true_iff a s.n).0 pa in
+                            let bn : b < s.n = (ltb-eq-true_iff b s.n).0 qb in
+                            let ab : a ≢ b = λ h. absurd (omega (ap flag (sym (yes a b h) ∙ rn))) in
+                            subst Inv (sym to) (inv-joined s inv a b an bn ab tn)
+                      ]
+                ]
+          ]
+    ]
+
+-- any sequence of the two calls, starting from the empty graph, keeps the invariant
+pub data Op : Type 0 where
+  atom : Op
+  bond : ℕ → ℕ → Op
+
+abbrev pub apply : GState → Op → GState
+apply s atom = add_atom s
+apply s (bond a b) = add_bond s a b
+
+abbrev pub run : GState → List Op → GState
+run s [] = s
+run s (o ∷ r) = run (apply s o) r
+
+pub inv-apply : (s : GState) → Inv s → (o : Op) → Inv (apply s o)
+inv-apply s inv atom = inv-add-atom s inv
+inv-apply s inv (bond a b) = inv-add-bond s inv a b
+
+pub inv-run : (l : List Op) (s : GState) → Inv s → Inv (run s l)
+inv-run [] s inv = inv
+inv-run (o ∷ r) s inv = inv-run r (apply s o) (inv-apply s inv o)

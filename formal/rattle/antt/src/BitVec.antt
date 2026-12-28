@@ -1,0 +1,219 @@
+-- Model of `BitVec2048` / `BitVecN` (crates/chematic-fp/src/bitvec.rs): a vector
+-- is its list of 64-bit words. `u64::count_ones` is assumed to count set bits.
+from Prim.Native.Nat use bit_and, bit_or, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌≤◌, ◌^◌
+from native.Bits use bit_or_assoc, bit_or_self, test_bit, test_bit-bit_and, test_bit-bit_or, test_bit-two-pow, zero-bit_and, zero-bit_or
+from native.Bool use eqb-eq-false_iff, eqb-eq-true_iff
+from native.List use get_or, get_or-set-ne, get_or-set_same, length, length-set, set, set-set, set_of_length-le
+from std.Bool use Bool, cond, or-false, or-true, true, ◌&&◌, ◌||◌
+from std.List use List, [], zip_with, ◌∷◌
+from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+abbrev pub word : List ℕ → ℕ → ℕ
+word v w = get_or v w 0
+
+abbrev pub get : List ℕ → ℕ → Bool
+get v i = test_bit (word v (i / 64)) (i % 64)
+
+abbrev pub set_bit : List ℕ → ℕ → List ℕ
+set_bit v i = set v (i / 64) (bit_or (word v (i / 64)) (2 ^ (i % 64)))
+
+abbrev pub vand : List ℕ → List ℕ → List ℕ
+vand a b = zip_with bit_and a b
+
+abbrev pub vor : List ℕ → List ℕ → List ℕ
+vor a b = zip_with bit_or a b
+
+-- the number of `i < k` that pass `p`
+abbrev pub count_below : ℕ → (ℕ → Bool) → ℕ
+count_below zero p = 0
+count_below (suc k) p = count_below k p + cond (p k) 1 0
+
+abbrev pub ones : ℕ → ℕ
+ones n = count_below 64 (test_bit n)
+
+abbrev pub popcount : List ℕ → ℕ
+popcount [] = 0
+popcount (x ∷ xs) = ones x + popcount xs
+
+pub length-set_bit : (v : List ℕ) (i : ℕ) → length (set_bit v i) ≡ length v
+length-set_bit v i = length-set v (i / 64) (bit_or (word v (i / 64)) (2 ^ (i % 64)))
+
+dec-eq : (a b : ℕ) → (a ≡ b) ⊎ (a ≢ b)
+dec-eq a b =
+    let cmp : (a < b) ⊎ ((a ≡ b) ⊎ (b < a)) = omega in
+    elim cmp [
+      | inl less ↦ inr (λ e. absurd (omega (less, e)))
+      | inr rest ↦ elim rest [
+          | inl equal ↦ inl equal
+          | inr more ↦ inr (λ e. absurd (omega (more, e)))
+        ]
+    ]
+
+-- FP01
+pub set-get_same : (v : List ℕ) (i : ℕ) → i / 64 < length v → get (set_bit v i) i ≡ true
+set-get_same v i h =
+    let new : ℕ = bit_or (word v (i / 64)) (2 ^ (i % 64)) in
+    ap (λ w. test_bit w (i % 64)) (get_or-set_same v (i / 64) new 0 h)
+    ∙ test_bit-bit_or (word v (i / 64)) (2 ^ (i % 64)) (i % 64)
+    ∙ ap (λ t. test_bit (word v (i / 64)) (i % 64) || t)
+        (test_bit-two-pow (i % 64) (i % 64) ∙ (eqb-eq-true_iff (i % 64) (i % 64)).1 refl)
+    ∙ or-true (test_bit (word v (i / 64)) (i % 64))
+
+-- FP02
+pub set-get_other : (v : List ℕ) (i j : ℕ) → i ≢ j → get (set_bit v i) j ≡ get v j
+set-get_other v i j ne =
+    let k : ℕ = i / 64 in
+    let m : ℕ = j / 64 in
+    let new : ℕ = bit_or (word v k) (2 ^ (i % 64)) in
+    let words : (k ≡ m) ⊎ (k ≢ m) = dec-eq k m in
+    elim words [
+      | inr apart ↦ ap (λ w. test_bit w (j % 64)) (get_or-set-ne v k m new 0 apart)
+      | inl same ↦
+          let bits : i % 64 ≢ j % 64 = λ e. ne (omega (same, e)) in
+          let range : (k < length v) ⊎ (length v ≤ k) = omega in
+          elim range [
+            | inr out ↦ ap (λ l. test_bit (word l m) (j % 64)) (set_of_length-le v k new out)
+            | inl inside ↦
+                ap (λ w. test_bit (get_or (set v k new) w 0) (j % 64)) (sym same)
+                ∙ ap (λ w. test_bit w (j % 64)) (get_or-set_same v k new 0 inside)
+                ∙ test_bit-bit_or (word v k) (2 ^ (i % 64)) (j % 64)
+                ∙ ap (λ t. test_bit (word v k) (j % 64) || t)
+                    (test_bit-two-pow (i % 64) (j % 64)
+                     ∙ (eqb-eq-false_iff (j % 64) (i % 64)).1 (λ e. bits (sym e)))
+                ∙ or-false (test_bit (word v k) (j % 64))
+                ∙ ap (λ w. test_bit (word v w) (j % 64)) same
+          ]
+    ]
+
+-- FP03
+pub set-set_bit : (v : List ℕ) (i : ℕ) → set_bit (set_bit v i) i ≡ set_bit v i
+set-set_bit v i =
+    let k : ℕ = i / 64 in
+    let mask : ℕ = 2 ^ (i % 64) in
+    let new : ℕ = bit_or (word v k) mask in
+    let range : (k < length v) ⊎ (length v ≤ k) = omega in
+    elim range [
+      | inr out ↦
+          let gone : set v k new ≡ v = set_of_length-le v k new out in
+          ap (λ l. set_bit l i) gone
+      | inl inside ↦
+          let read : word (set v k new) k ≡ new = get_or-set_same v k new 0 inside in
+          let again : bit_or (word (set v k new) k) mask ≡ new =
+            ap (λ w. bit_or w mask) read
+            ∙ bit_or_assoc (word v k) mask mask
+            ∙ ap (bit_or (word v k)) (bit_or_self mask) in
+          ap (set (set v k new) k) again ∙ set-set v k new new
+    ]
+
+-- counting
+
+pub count_below-ext : (n : ℕ) (p q : ℕ → Bool) → ((i : ℕ) → i < n → p i ≡ q i) → count_below n p ≡ count_below n q
+count_below-ext zero p q h = refl
+count_below-ext (suc n) p q h =
+    let rest : count_below n p ≡ count_below n q = count_below-ext n p q (λ i l. h i (omega l)) in
+    let last : p n ≡ q n = h n omega in
+    ap (λ c. c + cond (p n) 1 0) rest ∙ ap (λ t. count_below n q + cond t 1 0) last
+
+pub count_below-add : (a b : ℕ) (p : ℕ → Bool) → count_below (a + b) p ≡ count_below a p + count_below b (λ i. p (a + i))
+count_below-add a zero p =
+    let drop_zero : a + 0 ≡ a = omega in
+    let add_zero : count_below a p ≡ count_below a p + 0 = omega in
+    ap (λ k. count_below k p) drop_zero ∙ add_zero
+count_below-add a (suc b) p =
+    let ih : count_below (a + b) p ≡ count_below a p + count_below b (λ i. p (a + i)) = count_below-add a b p in
+    let index : a + suc b ≡ suc (a + b) = omega in
+    let regroup :
+      (count_below a p + count_below b (λ i. p (a + i))) + cond (p (a + b)) 1 0
+      ≡ count_below a p + (count_below b (λ i. p (a + i)) + cond (p (a + b)) 1 0) = omega in
+    ap (λ k. count_below k p) index ∙ ap (λ c. c + cond (p (a + b)) 1 0) ih ∙ regroup
+
+-- FP05 / FP06: word-wise AND and OR are intersection and union of the set bits.
+pub word-zip : (f : ℕ → ℕ → ℕ) → f 0 0 ≡ 0 → (a b : List ℕ) → length a ≡ length b → (n : ℕ)
+    → word (zip_with f a b) n ≡ f (word a n) (word b n)
+unfolding zip_with
+word-zip f z [] [] e n = sym z
+word-zip f z [] (y ∷ ys) e n = absurd (omega e)
+word-zip f z (x ∷ xs) [] e n = absurd (omega e)
+word-zip f z (x ∷ xs) (y ∷ ys) e zero = refl
+word-zip f z (x ∷ xs) (y ∷ ys) e (suc n) = word-zip f z xs ys (omega e) n
+
+pub get-vand : (a b : List ℕ) → length a ≡ length b → (i : ℕ) → get (vand a b) i ≡ (get a i && get b i)
+get-vand a b e i =
+    ap (λ w. test_bit w (i % 64)) (word-zip bit_and (zero-bit_and 0) a b e (i / 64))
+    ∙ test_bit-bit_and (word a (i / 64)) (word b (i / 64)) (i % 64)
+
+pub get-vor : (a b : List ℕ) → length a ≡ length b → (i : ℕ) → get (vor a b) i ≡ (get a i || get b i)
+get-vor a b e i =
+    ap (λ w. test_bit w (i % 64)) (word-zip bit_or (zero-bit_or 0) a b e (i / 64))
+    ∙ test_bit-bit_or (word a (i / 64)) (word b (i / 64)) (i % 64)
+
+-- FP04: the word-wise popcount counts exactly the set bit positions.
+get-head : (x : ℕ) (xs : List ℕ) (i : ℕ) → i < 64 → get (x ∷ xs) i ≡ test_bit x i
+get-head x xs i h =
+    let q : i / 64 ≡ 0 = omega in
+    let r : i % 64 ≡ i = omega in
+    ap (λ w. test_bit (word (x ∷ xs) w) (i % 64)) q ∙ ap (test_bit x) r
+
+get-tail : (x : ℕ) (xs : List ℕ) (j : ℕ) → get (x ∷ xs) (64 + j) ≡ get xs j
+get-tail x xs j =
+    let q : (64 + j) / 64 ≡ suc (j / 64) = omega in
+    let r : (64 + j) % 64 ≡ j % 64 = omega in
+    ap (λ w. test_bit (word (x ∷ xs) w) ((64 + j) % 64)) q ∙ ap (test_bit (word xs (j / 64))) r
+
+pub popcount-count : (v : List ℕ) → popcount v ≡ count_below (64 * length v) (get v)
+popcount-count [] = refl
+popcount-count (x ∷ xs) =
+    let size : 64 * length (x ∷ xs) ≡ 64 + 64 * length xs = omega in
+    let split : count_below (64 + 64 * length xs) (get (x ∷ xs))
+              ≡ count_below 64 (get (x ∷ xs)) + count_below (64 * length xs) (λ j. get (x ∷ xs) (64 + j)) =
+      count_below-add 64 (64 * length xs) (get (x ∷ xs)) in
+    let head : count_below 64 (get (x ∷ xs)) ≡ ones x =
+      count_below-ext 64 (get (x ∷ xs)) (test_bit x) (λ i h. get-head x xs i h) in
+    let tail : count_below (64 * length xs) (λ j. get (x ∷ xs) (64 + j)) ≡ count_below (64 * length xs) (get xs) =
+      count_below-ext (64 * length xs) (λ j. get (x ∷ xs) (64 + j)) (get xs) (λ j h. get-tail x xs j) in
+    let rest : popcount xs ≡ count_below (64 * length xs) (get xs) = popcount-count xs in
+    sym (ap (λ k. count_below k (get (x ∷ xs))) size ∙ split
+         ∙ ap (λ c. c + count_below (64 * length xs) (λ j. get (x ∷ xs) (64 + j))) head
+         ∙ ap (λ c. ones x + c) (tail ∙ sym rest))
+
+-- FP10: `intersection_popcount` keeps four accumulators.
+abbrev pub lanes : List ℕ → List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+lanes (a ∷ b ∷ c ∷ d ∷ xs) (a' ∷ b' ∷ c' ∷ d' ∷ ys) p q r s =
+    lanes xs ys (p + ones (bit_and a a')) (q + ones (bit_and b b'))
+      (r + ones (bit_and c c')) (s + ones (bit_and d d'))
+lanes _ _ p q r s = p + q + r + s
+
+pub lanes-spec : (n : ℕ) (a b : List ℕ) → length a ≡ 4 * n → length b ≡ 4 * n → (p q r s : ℕ)
+    → lanes a b p q r s ≡ p + q + r + s + popcount (vand a b)
+unfolding zip_with
+lanes-spec zero [] [] e f p q r s =
+    let z : p + q + r + s ≡ p + q + r + s + 0 = omega in z
+lanes-spec zero [] (x' ∷ ys) e f p q r s = absurd (omega f)
+lanes-spec zero (x ∷ xs) b e f p q r s = absurd (omega e)
+lanes-spec (suc n) [] b e f p q r s = absurd (omega e)
+lanes-spec (suc n) (x ∷ []) b e f p q r s = absurd (omega e)
+lanes-spec (suc n) (x ∷ y ∷ []) b e f p q r s = absurd (omega e)
+lanes-spec (suc n) (x ∷ y ∷ z ∷ []) b e f p q r s = absurd (omega e)
+lanes-spec (suc n) (x ∷ y ∷ z ∷ w ∷ xs) [] e f p q r s = absurd (omega f)
+lanes-spec (suc n) (x ∷ y ∷ z ∷ w ∷ xs) (x' ∷ []) e f p q r s = absurd (omega f)
+lanes-spec (suc n) (x ∷ y ∷ z ∷ w ∷ xs) (x' ∷ y' ∷ []) e f p q r s = absurd (omega f)
+lanes-spec (suc n) (x ∷ y ∷ z ∷ w ∷ xs) (x' ∷ y' ∷ z' ∷ []) e f p q r s = absurd (omega f)
+lanes-spec (suc n) (x ∷ y ∷ z ∷ w ∷ xs) (x' ∷ y' ∷ z' ∷ w' ∷ ys) e f p q r s =
+    let ih : lanes xs ys (p + ones (bit_and x x')) (q + ones (bit_and y y')) (r + ones (bit_and z z')) (s + ones (bit_and w w'))
+           ≡ (p + ones (bit_and x x')) + (q + ones (bit_and y y')) + (r + ones (bit_and z z')) + (s + ones (bit_and w w')) + popcount (vand xs ys) =
+      lanes-spec n xs ys (omega e) (omega f) (p + ones (bit_and x x')) (q + ones (bit_and y y')) (r + ones (bit_and z z')) (s + ones (bit_and w w')) in
+    let a0 : ℕ = ones (bit_and x x') in
+    let a1 : ℕ = ones (bit_and y y') in
+    let a2 : ℕ = ones (bit_and z z') in
+    let a3 : ℕ = ones (bit_and w w') in
+    let t : ℕ = popcount (vand xs ys) in
+    let regroup : (p + a0) + (q + a1) + (r + a2) + (s + a3) + t
+                ≡ p + q + r + s + (a0 + (a1 + (a2 + (a3 + t)))) = omega in
+    ih ∙ regroup
+
+pub lanes-popcount : (n : ℕ) (a b : List ℕ) → length a ≡ 4 * n → length b ≡ 4 * n
+    → lanes a b 0 0 0 0 ≡ popcount (vand a b)
+lanes-popcount n a b e f =
+    let zero_sum : 0 + 0 + 0 + 0 + popcount (vand a b) ≡ popcount (vand a b) = omega in
+    lanes-spec n a b e f 0 0 0 0 ∙ zero_sum

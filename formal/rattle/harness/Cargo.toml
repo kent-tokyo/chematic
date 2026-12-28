@@ -1,0 +1,20 @@
+# Standalone on purpose: not a member of the chematic workspace, so it never
+# affects workspace builds, tests, coverage or the release. See ../README.md.
+[workspace]
+
+[package]
+name = "rattle-diff-harness"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+chematic-core = { path = "../../../crates/chematic-core" }
+chematic-fp = { path = "../../../crates/chematic-fp" }
+chematic-smiles = { path = "../../../crates/chematic-smiles" }
+
+# Each mutant rebuilds the chematic crates; a light profile keeps CI short.
+[profile.release]
+opt-level = 1
+incremental = true
+debug-assertions = false

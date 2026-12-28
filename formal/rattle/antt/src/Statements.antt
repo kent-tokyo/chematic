@@ -1,0 +1,108 @@
+-- The main theorems, written out again. A proof file that weakens one of them
+-- no longer type-checks here, so a change of statement shows up in this file.
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌/◌, ◌<◌
+from chematic.BitVec use
+    count_below, get, get-vand, get-vor, lanes, lanes-popcount, popcount, popcount-count, set-get_other,
+    set-get_same, set-set_bit, set_bit, vand, vor
+from chematic.Similarity use
+    InUnit, dice, dice-in-unit, dice-self, dice-sym, tanimoto, tanimoto-in-unit, tanimoto-self, tanimoto-sym
+from chematic.OpenRings use
+    State, WF, abs, empty, get-insert, get-remove, insert, len, len-insert, len-remove, min-none, min-some, min_label,
+    one, remove, wf-empty, wf-insert, wf-remove
+from native.Bool use eqb
+from native.List use length
+from std.Bool use cond, true, ◌&&◌, ◌||◌
+from std.Option use none, some
+from std.List use List
+from std.Logic use ◌≢◌
+from std.Path use ◌≡◌
+from chematic.Graph use
+    Ends, GState, Nodup, Op, add-bond-rejects, add_bond, code, empty_graph, incident, inv-empty, inv-run,
+    row, run, total
+
+fp01 : (v : List ℕ) (i : ℕ) → i / 64 < length v → get (set_bit v i) i ≡ true
+fp01 = set-get_same
+
+fp02 : (v : List ℕ) (i j : ℕ) → i ≢ j → get (set_bit v i) j ≡ get v j
+fp02 = set-get_other
+
+fp03 : (v : List ℕ) (i : ℕ) → set_bit (set_bit v i) i ≡ set_bit v i
+fp03 = set-set_bit
+
+fp04 : (v : List ℕ) → popcount v ≡ count_below (64 * length v) (get v)
+fp04 = popcount-count
+
+fp05 : (a b : List ℕ) → length a ≡ length b → (i : ℕ) → get (vand a b) i ≡ (get a i && get b i)
+fp05 = get-vand
+
+fp06 : (a b : List ℕ) → length a ≡ length b → (i : ℕ) → get (vor a b) i ≡ (get a i || get b i)
+fp06 = get-vor
+
+fp07-tanimoto : (a b : List ℕ) → InUnit (tanimoto a b)
+fp07-tanimoto = tanimoto-in-unit
+
+fp07-dice : (a b : List ℕ) → InUnit (dice a b)
+fp07-dice = dice-in-unit
+
+fp08-tanimoto : (a b : List ℕ) → tanimoto a b ≡ tanimoto b a
+fp08-tanimoto = tanimoto-sym
+
+fp08-dice : (a b : List ℕ) → dice a b ≡ dice b a
+fp08-dice = dice-sym
+
+fp09-tanimoto : (a : List ℕ) → (tanimoto a a).num ≡ (tanimoto a a).den
+fp09-tanimoto = tanimoto-self
+
+fp09-dice : (a : List ℕ) → (dice a a).num ≡ (dice a a).den
+fp09-dice = dice-self
+
+fp10 : (n : ℕ) (a b : List ℕ) → length a ≡ 4 * n → length b ≡ 4 * n → lanes a b 0 0 0 0 ≡ popcount (vand a b)
+fp10 = lanes-popcount
+
+sm01-07-insert : (s : State) → WF s → (k v j : ℕ) → abs (insert s k v) j ≡ cond (eqb j k) (some v) (abs s j)
+sm01-07-insert = get-insert
+
+sm02-remove : (s : State) → WF s → (k j : ℕ) → abs (remove s k) j ≡ cond (eqb j k) none (abs s j)
+sm02-remove = get-remove
+
+sm-invariant-empty : WF empty
+sm-invariant-empty = wf-empty
+
+sm-invariant-insert : (s : State) → WF s → (k v : ℕ) → WF (insert s k v)
+sm-invariant-insert = wf-insert
+
+sm-invariant-remove : (s : State) → WF s → (k : ℕ) → WF (remove s k)
+sm-invariant-remove = wf-remove
+
+sm04-insert : (s : State) → WF s → (k v : ℕ) → len (insert s k v) + one (abs s k) ≡ len s + 1
+sm04-insert = len-insert
+
+sm04-remove : (s : State) → WF s → (k : ℕ) → len (remove s k) + one (abs s k) ≡ len s
+sm04-remove = len-remove
+
+sm05 : (s : State) → WF s → (m : ℕ) → min_label s ≡ some m
+    → (abs s m ≢ none) × ((k : ℕ) → k < m → abs s k ≡ none)
+sm05 = min-some
+
+sm08 : (s : State) → WF s → min_label s ≡ none → (k : ℕ) → abs s k ≡ none
+sm08 = min-none
+
+-- molecular graph: every graph built from the empty one by `add_atom` and `add_bond`
+-- adjacency is exactly the bond list, row by row, in bond order
+graph-rows : (l : List Op) (x : ℕ) → row (run empty_graph l).adj x ≡ incident x 0 (run empty_graph l).bonds
+graph-rows l x = (inv-run l empty_graph inv-empty).1 x
+
+-- bonds join two different existing atoms, and no atom lists a neighbour twice
+graph-ends : (l : List Op) → Ends (run empty_graph l).n (run empty_graph l).bonds
+graph-ends l = (inv-run l empty_graph inv-empty).2
+
+graph-simple : (l : List Op) (x : ℕ) → Nodup (row (run empty_graph l).adj x)
+graph-simple l x = (inv-run l empty_graph inv-empty).3 x
+
+-- the degrees add up to twice the number of bonds
+graph-handshake : (l : List Op) → total (run empty_graph l).adj ≡ length (run empty_graph l).bonds + length (run empty_graph l).bonds
+graph-handshake l = (inv-run l empty_graph inv-empty).4
+
+-- a refused `add_bond` changes nothing
+graph-rejects : (s : GState) (a b : ℕ) → code s a b ≢ 0 → add_bond s a b ≡ s
+graph-rejects = add-bond-rejects

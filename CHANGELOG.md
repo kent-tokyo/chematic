@@ -14,6 +14,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   independent `chemilva-*` crates, a `chemilva` command and Python package, and
   per-area SDS diagnostics. It is now developed in
   [kent-tokyo/chemilva](https://github.com/kent-tokyo/chemilva).
+- Experimental AnTT proofs (Rattle's proof checker) of the fingerprint bit
+  vectors, Tanimoto / Dice, SMILES ring-label and graph-building models, with
+  differential tests against `chematic-fp`, the parser's `OpenRings` and
+  `MoleculeBuilder`. See [formal/rattle](formal/rattle/README.md).
 - Opt-in `chemilva-mhlw` crate and `chemilva mhlw` commands: MHLW-format SDS
   generation, conversion, validation and rendering ported from sdsforge.
 
