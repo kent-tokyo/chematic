@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Python wheels for CPython 3.15 on Linux (x86-64, AArch64, RISC-V), macOS
+  (Intel and Apple silicon) and Windows.
 - Chemilva 0.1.0: the SDS, GHS, regulation and mixture code as
   independent `chemilva-*` crates, a `chemilva` command and Python package, and
   per-area SDS diagnostics. It is now developed in

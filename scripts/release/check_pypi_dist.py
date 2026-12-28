@@ -14,11 +14,12 @@ import zipfile
 from pathlib import Path
 
 # CPython 3.14 wheels are published from 1.3.4; earlier releases stop at 3.13.
-PYTHONS = ("39", "310", "311", "312", "313", "314")
-PYTHONS_BEFORE_1_3_4 = PYTHONS[:-1]
+# CPython 3.15 wheels are published from 1.3.18.
+PYTHONS = ("39", "310", "311", "312", "313", "314", "315")
+PYTHONS_BEFORE_1_3_4 = PYTHONS[:-2]
 PLATFORMS = ("linux-x86_64", "linux-aarch64", "macos-x86_64", "macos-arm64", "windows-amd64")
 # Linux riscv64 wheels are published from 1.3.16, for CPython 3.12 and later.
-RISCV64_PYTHONS = ("312", "313", "314")
+RISCV64_PYTHONS = ("312", "313", "314", "315")
 RISCV64_PLATFORM = "linux-riscv64"
 ATTESTATION_SUFFIX = ".publish.attestation"
 LICENSES = Path(__file__).resolve().parents[2] / "crates/chematic-py/licenses"
@@ -46,10 +47,13 @@ def expected_targets(version: str) -> set[tuple[str, str]]:
     parts = tuple(int(part) for part in version.split("."))
     if len(parts) != 3:
         raise ValueError(f"unsupported release version: {version}")
-    pythons = PYTHONS if parts >= (1, 3, 4) else PYTHONS_BEFORE_1_3_4
+    if parts >= (1, 3, 18):
+        pythons = PYTHONS
+    else:
+        pythons = PYTHONS[:-1] if parts >= (1, 3, 4) else PYTHONS_BEFORE_1_3_4
     targets = {(python, platform) for python in pythons for platform in PLATFORMS}
     if parts >= (1, 3, 16):
-        targets |= {(python, RISCV64_PLATFORM) for python in RISCV64_PYTHONS}
+        targets |= {(python, RISCV64_PLATFORM) for python in RISCV64_PYTHONS if python in pythons}
     return targets
 
 
@@ -57,7 +61,7 @@ def check_layout(names: set[str], version: str) -> None:
     sdist = f"chematic-{version}.tar.gz"
     if sdist not in names:
         raise ValueError(f"missing sdist: {sdist}")
-    pattern = re.compile(rf"chematic-{re.escape(version)}-cp(39|310|311|312|313|314)-cp\1-(.+)\.whl\Z")
+    pattern = re.compile(rf"chematic-{re.escape(version)}-cp(39|310|311|312|313|314|315)-cp\1-(.+)\.whl\Z")
     found = set()
     for name in names - {sdist}:
         match = pattern.fullmatch(name)
