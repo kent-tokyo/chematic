@@ -51,6 +51,7 @@ pub enum FpType {
     RdkitEcfp4,
 }
 
+#[cfg(feature = "snapshot")]
 impl FpType {
     /// The profile's name, as used by [`crate::versions`].
     pub(crate) fn name(self) -> &'static str {
