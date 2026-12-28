@@ -57,7 +57,7 @@ conda install -c conda-forge chematic
 
 Python wheelはC/C++コンパイラを必要とせず、ブラウザではWebAssemblyを使って端末内で分子を処理できます。
 
-1.3.5 から、SMILES・SMARTS・フィンガープリント・主な記述子・2D SVG だけを使うWebページ向けに、小さな `@kent-tokyo/chematic-lite` パッケージを提供します（gzip 後 約0.75 MB。通常版は4.8 MB。結果は通常版と同じ。[README](crates/chematic-wasm-lite/README.md)）。
+SMILES・SMARTS・フィンガープリント・主な記述子・2D SVG だけを使うWebページ向けに、小さな `@kent-tokyo/chematic-lite` パッケージを提供します（1.3.17 の WebAssembly は gzip 後 0.8 MB。通常版は 6.9 MB。結果は通常版と同じ。[README](crates/chematic-wasm-lite/README.md)）。
 
 ### v1.3.17 の対応範囲
 
@@ -68,14 +68,16 @@ Python wheelはC/C++コンパイラを必要とせず、ブラウザではWebAss
 - SMILESやSDFから分子を読み込み、分子量、LogP、トポロジカル極性表面積（TPSA）を計算する。
 - SMARTSで指定した部分構造を探す。構造が似た分子を探すには、MorganフィンガープリントとTanimoto係数を使う。
 - 複数の分子から最大共通部分構造（MCS）を求める。
-- RDKit互換のETKDGv3で3D配座を生成し、MMFF94またはUFFで最適化する。v1.3.5 から、ランダム座標からの開始（`useRandomCoords`）、失敗理由の集計（`trackFailures`）、タイムアウトなど、RDKitの埋め込みオプションも使える。結晶構造に近い配座が欲しいときは `pose_accuracy_conformers()` (= `compact_conformer_ensemble(10, dielectric="distance")`) を推奨する（[推奨手順](docs/reference/checked-conformer-ensembles.md#recommended-for-pose-accuracy)）。開発に使っていないPDBリガンド299件で、同じ手順のRDKitと同じ割合で結晶中の配座を再現した（[事前登録した検証](benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)）。
-- 分子にIUPAC形式の名前を付ける（実験的）。v1.3.5 から汎用の命名処理が加わり、より多くの医薬品様の構造に名前を付けられる（よく使われる30分子のうち22分子。アスピリン、イブプロフェンなど）。以前は誤った名前を付けていた構造（同位体やラジカルなど）は、名前を付けずに拒否する。v1.3.15 では、類薬分子5,000件のうち名前が付く割合が4%から48%に増えた。ただし、推奨IUPAC名とは限らない。
-- 英語の体系名から構造を読み取る（1.3.14 から。未対応の名前やあいまいな名前は推測せずエラーにする）。1Hと13CのNMR化学シフトを、信号ごとの不確かさ付きでオフライン推定する（1.3.14 から）（[変更履歴](CHANGELOG.md)）。
+- RDKit互換のETKDGv3で3D配座を生成し、MMFF94またはUFFで最適化する。ランダム座標からの開始（`useRandomCoords`）、失敗理由の集計（`trackFailures`）、タイムアウトなど、RDKitの埋め込みオプションも使える。結晶構造に近い配座が欲しいときは `pose_accuracy_conformers()` (= `compact_conformer_ensemble(10, dielectric="distance")`) を推奨する（[推奨手順](docs/reference/checked-conformer-ensembles.md#recommended-for-pose-accuracy)）。開発に使っていないPDBリガンド299件で、同じ手順のRDKitと同じ割合で結晶中の配座を再現した（[事前登録した検証](benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)）。
+- 分子にIUPAC形式の名前を付ける（実験的）。1.3.15 では、類薬分子5,000件の48%に名前が付いた。残りは名前を付けずに拒否する。付けた名前が推奨IUPAC名とは限らない。
+- 英語の体系名から構造をオフラインで読み取る。未対応の名前やあいまいな名前は推測せずエラーにする。Pythonの `chematic.resolve(name, provider="local")` は、`aspirin` などの慣用名も内蔵辞書で調べる。
+- 1Hと13CのNMR化学シフトを、信号ごとの不確かさ付きでオフライン推定する（[精度](#nmr化学シフトの推定)）。
 - 分子と反応をSVGで描画し、ブラウザやレポートに表示する。
+- ファイル形式を1つの関数または `chematic convert` で変換する。1.3.17 は116形式を読み、104形式を書き出せる（[形式の変換](docs/reference/format-conversion.md)）。
 - IUPACライブラリで標準InChIとInChIKeyを計算する（Rust、Python、WASM）。データベース照合には標準版のAPIを選んでください。pure-Rust版の`approximate_inchi`と`approximate_inchi_key`（旧`inchi`・`inchi_key`）は標準ではない識別子を返します。[APIと移行ガイド](docs/reference/inchi-migration.md)を参照してください。
-- タンパク質・核酸・リガンドの複合体をmmCIFから読み込む。CCDによるリガンド抽出、配列、生物学的集合体、接触、重ね合わせ、ジスルフィド結合、金属配位、二次構造に対応する。1.3.5 で新たに、1つのAPIによる原子の選択、選択部分の周辺環境の抽出（集合体のコピーをまたぐ場合を含む）、選択部分のmmCIF・PDB書き出し、リガンドのSDF・JSON書き出しに対応しました（[構造生物学の計画](ROADMAP.md#structural-biology-plan)）。
-- 低分子結晶のCIFから、対称操作で重複しない完全な分子を組み立てる。空間群だけを記したCIFにも対応する（`cif_molecules` と、gemmi・spglib と照合済みの空間群表。1.3.5 から。[結晶の対応範囲](docs/reference/crystal_scope.md)、[空間群](docs/reference/space-groups.md)）。BigSMILESはランダム共重合体の読み書きにも対応した（[BigSMILES](docs/reference/bigsmiles.md)）。
-- データを使う前に確かめる（1.3.5 から）。SDFファイルを1件ずつ検査する（`chematic validate`）、すべての出力形式で書き出し後に読み戻して確かめる（`chematic convert --checked`）、2つのファイルや分子を観点ごとに比べる（`chematic diff`）、SMARTSが一致しない理由を説明する（[SMARTS不一致の説明](docs/reference/smarts-explain.md)、[SDFの検査](docs/reference/sdf-validate.md)、[検証付き変換](docs/reference/checked-conversion.md)）。
+- タンパク質・核酸・リガンドの複合体をmmCIFから読み込む。CCDによるリガンド抽出、配列、生物学的集合体、接触、重ね合わせ、ジスルフィド結合、金属配位、二次構造に対応する。1つのAPIによる原子の選択、選択部分の周辺環境の抽出（集合体のコピーをまたぐ場合を含む）、選択部分のmmCIF・PDB書き出し、リガンドのSDF・JSON書き出しもできる（[構造生物学の計画](ROADMAP.md#structural-biology-plan)）。
+- 低分子結晶のCIFから、対称操作で重複しない完全な分子を組み立てる。空間群だけを記したCIFにも対応する（`cif_molecules` と、gemmi・spglib と照合済みの空間群表。[結晶の対応範囲](docs/reference/crystal_scope.md)、[空間群](docs/reference/space-groups.md)）。BigSMILESの読み書きは、ランダム共重合体にも対応する（[BigSMILES](docs/reference/bigsmiles.md)）。
+- データを使う前に確かめる。SDFファイルを1件ずつ検査する（`chematic validate`）、すべての出力形式で書き出し後に読み戻して確かめる（`chematic convert --checked`）、2つのファイルや分子を観点ごとに比べる（`chematic diff`）、SMARTSが一致しない理由を説明する（[SMARTS不一致の説明](docs/reference/smarts-explain.md)、[SDFの検査](docs/reference/sdf-validate.md)、[検証付き変換](docs/reference/checked-conversion.md)）。
 - MDトラジェクトリ（XTC、TRR、DCDなど）を読み書きし、RMSD、RMSF、動径分布関数を計算する。体積グリッド（Cube、MRC、XSF、DelPhi PHI）から等値面を抽出する。
 
 ## 正しさの確かめ方

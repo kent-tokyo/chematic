@@ -50,7 +50,7 @@ Morgan fingerprints and TPSA values within 1e-9.
 - **Reproducible claims:** compatibility and performance results identify the
   version, corpus, operation, options, and failure policy.
 
-- **Checked data:** from 1.3.5, `chematic validate` checks SDF
+- **Checked data:** `chematic validate` checks SDF
   files record by record, `chematic convert --checked` reads every written
   record back, `chematic diff` compares two files aspect by aspect, and a
   SMARTS query that does not match can explain why
@@ -104,8 +104,8 @@ failure handling, supported chemistry, and evidence before choosing a toolkit.
 
 | You are building | Start here |
 |---|---|
-| A local browser tool | [Browser integration](use-cases/browser-app.md) or the [Explorer](https://kent-tokyo.github.io/chematic/explorer/); the smaller `@kent-tokyo/chematic-lite` package (1.3.5 and later) |
-| A protein-ligand complex workflow | [mmCIF selections](reference/mmcif-selection.md), [local environments](reference/mmcif-environment.md) and [selection output](reference/mmcif-export.md) (1.3.5 and later) |
+| A local browser tool | [Browser integration](use-cases/browser-app.md) or the [Explorer](https://kent-tokyo.github.io/chematic/explorer/); the smaller `@kent-tokyo/chematic-lite` package |
+| A protein-ligand complex workflow | [mmCIF selections](reference/mmcif-selection.md), [local environments](reference/mmcif-environment.md) and [selection output](reference/mmcif-export.md) |
 | A Python notebook or report | [Python notebook guide](use-cases/python-notebook.md) |
 | A Rust service or CLI | [Rust server guide](use-cases/rust-server.md) |
 | An MCP-enabled agent | [AI-assisted analysis](use-cases/ai-drug-discovery.md) |

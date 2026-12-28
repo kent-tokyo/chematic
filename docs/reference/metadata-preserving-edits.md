@@ -178,7 +178,7 @@ Python and WASM have the same readers and writers. Writers return the text
 and the omissions as strings such as `"sgroup 2 field FIELDTYPE"`:
 
 ```python
-doc = AnnotatedMol.from_molblock(molblock)          # also from_sdf, from_cdxml
+doc = chematic.AnnotatedMol.from_molblock(molblock)          # also from_sdf, from_cdxml
 moved, outcome = doc.renumber_atoms(order)
 text, omitted = moved.to_molblock(v3000=True)       # AnnotatedMol.to_sdf(docs), to_cdxml()
 moved.sgroup_index_fields(0)                         # [(key, atoms, bonds, text)]

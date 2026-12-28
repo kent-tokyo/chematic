@@ -20,8 +20,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   vectors, Tanimoto / Dice, SMILES ring-label and graph-building models, with
   differential tests against `chematic-fp`, the parser's `OpenRings` and
   `MoleculeBuilder`. See [formal/rattle](formal/rattle/README.md).
-- Opt-in `chemilva-mhlw` crate and `chemilva mhlw` commands: MHLW-format SDS
-  generation, conversion, validation and rendering ported from sdsforge.
 
 ### Changed
 
@@ -70,12 +68,6 @@ and adds the missing license files to the packages.
 - `fingerprint_version` (Python and Rust) returns the version of the bits a
   fingerprint produces, to store next to saved fingerprints. See
   [the compatibility guide](docs/reference/fingerprint-compatibility.md).
-
-- Regulatory list screening no longer stops the day after the bundled data was
-  retrieved. A later date is answered from the newest edition and marked
-  `outside_snapshot_period`; mixture rules are calculated and marked
-  `outside_verified_rule_period`, without an `applicable` or `not_applicable`
-  conclusion.
 
 ## [1.3.16] - 2026-12-27
 
