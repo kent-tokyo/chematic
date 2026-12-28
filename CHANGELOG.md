@@ -32,6 +32,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   modules and WASM exports are unchanged. Publishing the next release requires
   the Chemilva crates on crates.io first.
 
+### Fixed
+
+- Chiral SMARTS atoms with three written neighbours now read the omitted fourth
+  ligand where the atom itself is written, whether or not the atom has an H
+  term. `[C@](C)(O)N`, `[C@h](C)(O)N` and `[C@,Si@H](C)(O)N` match
+  `[C@H](C)(O)N` instead of its mirror image. Only query atoms with no
+  preceding atom are affected. RDKit reads these three the other way;
+  `find_matches_rdkit_parity` keeps RDKit's reading.
+
 ## [1.3.17] - 2026-12-28
 
 A stabilization release. It fixes a crash in forked macOS processes that read

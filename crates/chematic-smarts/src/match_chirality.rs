@@ -9,6 +9,17 @@ use crate::query::{AtomPrimitive, AtomQuery, BondPrimitive, BondQuery, QueryMole
 
 const UNMAPPED: u32 = u32::MAX;
 
+/// Where the fourth ligand of a target stands when the query writes only three.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum OmittedLigand {
+    /// Where the centre itself is written: first when the centre starts the
+    /// query, second after a preceding atom, like the `H` of `[C@H]`.
+    AtCentre,
+    /// RDKit: as [`Self::AtCentre`] only when the query atom requires a
+    /// hydrogen, otherwise last.
+    Rdkit,
+}
+
 /// Evaluate every non-stereo term while leaving stereo as unknown until the
 /// complete atom mapping makes neighbour-order parity available.
 pub(crate) fn candidate_query_result(
@@ -180,6 +191,7 @@ fn eval_mapped_query(
                 mapping,
                 mol,
                 use_chirality,
+                OmittedLigand::AtCentre,
             )
         }
         AtomQuery::Primitive(other) => eval_primitive(other, target_atom),
@@ -238,6 +250,7 @@ fn eval_mapped_query(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn mapped_chirality_primitive_with_map(
     kind: u8,
     query_atom: usize,
@@ -246,6 +259,7 @@ pub(crate) fn mapped_chirality_primitive_with_map(
     mapping: &[u32],
     mol: &Molecule,
     use_chirality: bool,
+    omitted: OmittedLigand,
 ) -> bool {
     if !use_chirality {
         return true;
@@ -287,24 +301,24 @@ pub(crate) fn mapped_chirality_primitive_with_map(
         return raw_matches;
     }
 
-    if target_order.len() == mapped_order.len() + 1
-        && query_has_positive_h_count(&query.atoms[query_atom].query)
+    // A centre with a lone pair has a three-ligand order in SMILES too, so
+    // query and target already share one convention there.
+    if target_order.len() == 4
+        && mapped_order.len() == 3
+        && (omitted == OmittedLigand::AtCentre
+            || query_has_positive_h_count(&query.atoms[query_atom].query))
     {
         let missing: Vec<_> = target_order
             .iter()
             .copied()
             .filter(|value| !mapped_order.contains(value))
             .collect();
-        if let [hydrogen] = missing.as_slice()
-            && (*hydrogen == STEREO_H_SENTINEL
-                || mol.atom(AtomIdx(*hydrogen)).element == chematic_core::Element::H)
+        if let [ligand] = missing.as_slice()
+            && (omitted == OmittedLigand::AtCentre
+                || *ligand == STEREO_H_SENTINEL
+                || mol.atom(AtomIdx(*ligand)).element == chematic_core::Element::H)
         {
-            let from_position = usize::from(
-                query.adj[query_atom]
-                    .first()
-                    .is_some_and(|&(_, neighbor)| neighbor < query_atom),
-            );
-            mapped_order.insert(from_position, *hydrogen);
+            mapped_order.insert(centre_position(query, query_atom), *ligand);
         }
     }
 
@@ -322,6 +336,15 @@ pub(crate) fn mapped_chirality_primitive_with_map(
         Chirality::Clockwise
     };
     (query_chirality == target_chirality) == even
+}
+
+/// Position of the centre itself among its written neighbours.
+pub(crate) fn centre_position(query: &QueryMolecule, atom: usize) -> usize {
+    usize::from(
+        query.adj[atom]
+            .first()
+            .is_some_and(|&(_, neighbor)| neighbor < atom),
+    )
 }
 
 pub(crate) fn query_has_positive_h_count(query: &AtomQuery) -> bool {

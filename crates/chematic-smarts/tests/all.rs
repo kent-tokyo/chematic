@@ -11,6 +11,8 @@ mod chiral_disjunction;
 mod chiral_logic_filter_contract;
 #[path = "chiral_negation_contract.rs"]
 mod chiral_negation_contract;
+#[path = "chiral_omitted_ligand_contract.rs"]
+mod chiral_omitted_ligand_contract;
 #[path = "chirality_presence_contract.rs"]
 mod chirality_presence_contract;
 #[path = "cross_binding_contract.rs"]
