@@ -169,6 +169,17 @@ Linux 和 Windows 的坐标与 RDKit 2026.09.3 相同（[记录](benchmarks/2026
 `canonical_smiles()` 不是通用的身份键；需要时只应在文档化范围内使用 fail-closed 的
 `canonical_smiles_stable_key()`。
 
+## Chemilva：SDS、GHS 与法规
+
+[Chemilva](https://github.com/kent-tokyo/chemilva) 离线检查 SDS、GHS、化学品法规和混合物信息。它在独立的仓库中开发。
+
+```bash
+cargo add chemilva
+pip install chemilva
+```
+
+`chematic-regulatory`、`-ghs`、`-sds` 作为其兼容 crate 继续保留（[迁移指南](https://github.com/kent-tokyo/chemilva/blob/master/docs/chemilva/migration.md)）。Chemilva 不保证法规符合性。
+
 ## 指南
 
 - [选择指南](docs/reference/choosing-chematic.md)
