@@ -1,5 +1,6 @@
 pub mod BitVec
 pub mod Check
+pub mod Graph
 pub mod OpenRings
 pub mod Similarity
 pub mod Statements

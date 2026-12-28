@@ -25,11 +25,11 @@ echo "== proofs: every module, no cache, no holes, no added axioms"
 echo "pub mod Cases" >> "$work/src/Lib.antt"
 status=0
 for seed in 1 2 3 4 5; do
-  echo "== bit vectors, similarity and ring labels: seed $seed"
+  echo "== bit vectors, similarity, ring labels and graphs: seed $seed"
   "$here/judge.sh" "$seed" 200 || status=1
 done
 if [ "${RATTLE_MUTANT:-1}" != 0 ]; then
-  echo "== mutation check: wrong variants of bitvec.rs and open_rings.rs"
+  echo "== mutation check: wrong variants of the checked Rust files"
   python3 "$here/mutate.py" || status=1
 fi
 exit "$status"

@@ -3,6 +3,7 @@
 //!
 //! Also checks, in Rust, the one step the models leave out: the f64 division.
 
+use chematic_core::{Atom, AtomIdx, BondOrder, Element, MolError, MoleculeBuilder};
 use chematic_fp::{BitVec2048, BitVecN};
 use std::fmt::Write as _;
 
@@ -140,6 +141,67 @@ fn ring_case(rng: &mut Rng, case: usize) -> String {
     format!("ring{case} : Bool\nring{case} =\n    agree_rings (\n{steps}      [])\n\n")
 }
 
+fn pairs(items: impl Iterator<Item = (u32, u32)>) -> String {
+    let mut s = String::from("(");
+    for (a, b) in items {
+        let _ = write!(s, "({a}, {b}) ∷ ");
+    }
+    s.push_str("[])");
+    s
+}
+
+/// One molecule built by random `add_atom` / `add_bond` calls, with invalid
+/// indices, self bonds and duplicates, and few enough atoms that rows grow
+/// past the four neighbours stored inline.
+fn graph_case(rng: &mut Rng, case: usize) -> String {
+    let mut builder = MoleculeBuilder::new();
+    let mut steps = String::new();
+    let atoms_wanted = 1 + rng.below(9) as usize;
+    for _ in 0..1 + rng.below(50) {
+        let atom =
+            builder.atom_count() < atoms_wanted && (builder.atom_count() < 2 || rng.below(4) == 0);
+        let (a, b, answer) = if atom {
+            let got = builder.add_atom(Atom::new(Element::C));
+            assert_eq!(got.0 as usize + 1, builder.atom_count());
+            (0, 0, 0)
+        } else {
+            let n = builder.atom_count() as u64 + 2;
+            let (a, b) = (rng.below(n) as u32, rng.below(n) as u32);
+            let before = builder.bond_count();
+            let answer = match builder.add_bond(AtomIdx(a), AtomIdx(b), BondOrder::Single) {
+                Ok(idx) => {
+                    assert_eq!(idx.0 as usize, before);
+                    0
+                }
+                Err(MolError::InvalidAtomIdx(x)) if x.0 == a => 1,
+                Err(MolError::InvalidAtomIdx(x)) if x.0 == b => 2,
+                Err(MolError::DuplicateBond(_, _)) => 3,
+                Err(e) => panic!("unexpected error {e:?}"),
+            };
+            (a, b, answer)
+        };
+        let _ = writeln!(
+            steps,
+            "      (record {{ atom = {atom}; first = {a}; second = {b}; answer = {answer} }}) ∷"
+        );
+    }
+    let mol = builder.build();
+    let n = mol.atom_count();
+    let degrees: usize = (0..n).map(|i| mol.degree(AtomIdx(i as u32))).sum();
+    assert_eq!(degrees, 2 * mol.bond_count());
+    let bonds = pairs(mol.bonds().map(|(_, b)| (b.atom1.0, b.atom2.0)));
+    let mut rows = String::from("(");
+    for i in 0..n {
+        let row = mol.neighbor_slice(AtomIdx(i as u32));
+        rows.push_str(&pairs(row.iter().map(|&(nb, bond)| (nb.0, bond.0))));
+        rows.push_str(" ∷ ");
+    }
+    rows.push_str("[])");
+    format!(
+        "graph{case} : Bool\ngraph{case} =\n    agree_graph (\n{steps}      [])\n      {n} {bonds}\n      {rows}\n\n"
+    )
+}
+
 /// SM06, SM07 and SM08 at the parser: labels on both sides of 100, reuse of a
 /// closed label, and rejection of an unclosed one.
 fn check_parser() {
@@ -171,7 +233,7 @@ fn main() {
     let mut rng = Rng(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
     let mut out = String::from(
         "from Prim.Native.Nat use ℕ\n\
-         from chematic.Check use Step, agree, agree_rings\n\
+         from chematic.Check use GStep, Step, agree, agree_graph, agree_rings\n\
          from std.Bool use Bool, cond, false, true\n\
          from std.Option use none, some\n\
          from std.List use List, [], ◌++◌, ◌∷◌\n\n",
@@ -255,6 +317,10 @@ fn main() {
         ring_names.push(case);
     }
 
+    for case in 0..cases {
+        out.push_str(&graph_case(&mut rng, case));
+    }
+
     // The ids of the cases the models reject; the expected answer is [].
     let _ = writeln!(out, "pub result : List ℕ");
     out.push_str("result =\n");
@@ -263,6 +329,9 @@ fn main() {
     }
     for case in ring_names {
         let _ = writeln!(out, "    cond ring{case} [] ({} ∷ []) ++", 10_000 + case);
+    }
+    for case in 0..cases {
+        let _ = writeln!(out, "    cond graph{case} [] ({} ∷ []) ++", 20_000 + case);
     }
     out.push_str("    []\n");
     print!("{out}");

@@ -5,6 +5,8 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - crates/chematic-core/src/molecule/adjacency.rs
+      - crates/chematic-core/src/molecule/builder.rs
       - crates/chematic-fp/src/bitvec.rs
       - crates/chematic-smiles/src/parser.rs
       - crates/chematic-smiles/src/parser/open_rings.rs

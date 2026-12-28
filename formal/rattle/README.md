@@ -55,16 +55,34 @@ occupied slots, map keys distinct and at least 100).
 SM03 and SM06 of the plan are covered by these: closing a label is SM02, and
 the label staying reusable follows from SM01 after SM02.
 
+`antt/src/Graph.antt` models `MoleculeBuilder::add_atom` and `add_bond`
+(`crates/chematic-core/src/molecule/builder.rs`): the atom count, the bond list
+and one adjacency row per atom. `Inv` holds for the empty graph and is kept by
+both calls, so it holds after any sequence of them.
+
+| ID | Statement |
+| --- | --- |
+| G01 | Each adjacency row is exactly the bonds of that atom, in bond order. |
+| G02 | Every bond joins two different existing atoms. |
+| G03 | No atom lists a neighbour twice. |
+| G04 | The degrees add up to twice the number of bonds. |
+| G05 | A refused `add_bond` (invalid index, self bond, duplicate) changes nothing. |
+
+Removing atoms and bonds and renumbering are not modelled here; the Lean project
+in [`formal/graph`](../graph/README.md) covers their side tables. Atom data, bond
+order and the other side tables are not modelled.
+
 ## What is tested (Rust against the models)
 
-`harness/` writes random vectors, random `insert`/`remove` sequences, and what
-the Rust code returned for them as an AnTT module; `Check.agree` and
-`Check.agree_rings` recompute each case with the models. The harness compiles
+`harness/` writes random vectors, random `insert`/`remove` sequences, random
+molecules built by `add_atom`/`add_bond` (including refused calls), and what the
+Rust code returned for them as an AnTT module; `Check.agree`,
+`Check.agree_rings` and `Check.agree_graph` recompute each case with the models. The harness compiles
 `open_rings.rs` itself (it is private to the parser) and also checks that the
 parser accepts and rejects a few ring-closure strings. `run.sh` checks 5 seeds
 of 200 cases (`BitVec2048` and `BitVecN` up to 256 bits), then `mutate.py` puts
-twelve wrong steps into `bitvec.rs` and `open_rings.rs`, each of which must be
-caught.
+eighteen wrong steps into `bitvec.rs`, `open_rings.rs`, `builder.rs` and
+`adjacency.rs`, each of which must be caught.
 
 Not covered: the parser around `OpenRings` (matching bond symbols, ring-closure
 order, errors), and `u32` overflow (labels are natural numbers in the model).
@@ -75,5 +93,5 @@ x86-64 Linux. `setup.sh` builds AnTT once (about 15 minutes, 9 GiB of memory).
 
 ```sh
 formal/rattle/setup.sh   # or set RATTLE_DIR to a Rattle checkout with AnTT built
-formal/rattle/run.sh     # about 2 minutes; RATTLE_MUTANT=0 to skip the mutants
+formal/rattle/run.sh     # about 2 minutes once AnTT is built; RATTLE_MUTANT=0 to skip the mutants
 ```

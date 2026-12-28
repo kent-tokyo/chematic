@@ -9,5 +9,12 @@ edition = "2024"
 publish = false
 
 [dependencies]
+chematic-core = { path = "../../../crates/chematic-core" }
 chematic-fp = { path = "../../../crates/chematic-fp" }
 chematic-smiles = { path = "../../../crates/chematic-smiles" }
+
+# Each mutant rebuilds the chematic crates; a light profile keeps CI short.
+[profile.release]
+opt-level = 1
+incremental = true
+debug-assertions = false

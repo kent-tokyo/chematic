@@ -1,6 +1,7 @@
 -- Compares what Rust computed with the models. Used by the generated `Cases`.
-from Prim.Native.Nat use suc, zero, ℕ
+from Prim.Native.Nat use ℕ
 from chematic.BitVec use get, lanes, popcount, set_bit, vand, vor
+from chematic.Graph use GState, add_atom, add_bond, code, empty_graph
 from chematic.OpenRings use State, abs, empty, insert, len, min_label, remove
 from chematic.Similarity use Frac, dice, inter, tanimoto
 from native.Bool use eqb
@@ -69,3 +70,38 @@ replay s (t ∷ ts) =
 
 abbrev pub agree_rings : List Step → Bool
 agree_rings ts = replay empty ts
+
+abbrev pub same_pairs : List (ℕ × ℕ) → List (ℕ × ℕ) → Bool
+same_pairs [] [] = true
+same_pairs (x ∷ xs) (y ∷ ys) = eqb x.0 y.0 && eqb x.1 y.1 && same_pairs xs ys
+same_pairs _ _ = false
+
+abbrev pub same_rows : List (List (ℕ × ℕ)) → List (List (ℕ × ℕ)) → Bool
+same_rows [] [] = true
+same_rows (x ∷ xs) (y ∷ ys) = same_pairs x y && same_rows xs ys
+same_rows _ _ = false
+
+-- one call of `add_atom` (`atom` true) or `add_bond`, and the result Rust reported
+pub record GStep : Type 0 where
+  pub atom : Bool
+  pub first : ℕ
+  pub second : ℕ
+  pub answer : ℕ
+
+abbrev pub gnext : GState → Bool → ℕ → ℕ → GState
+gnext s true a b = add_atom s
+gnext s false a b = add_bond s a b
+
+abbrev pub ganswer : GState → Bool → ℕ → ℕ → ℕ
+ganswer s true a b = 0
+ganswer s false a b = code s a b
+
+-- replays the calls, then compares the atom count, bond list and adjacency rows
+abbrev pub greplay : GState → List GStep → ℕ → List (ℕ × ℕ) → List (List (ℕ × ℕ)) → Bool
+greplay s [] n bonds rows = eqb s.n n && same_pairs s.bonds bonds && same_rows s.adj rows
+greplay s (t ∷ ts) n bonds rows =
+    eqb t.answer (ganswer s t.atom t.first t.second)
+    && greplay (gnext s t.atom t.first t.second) ts n bonds rows
+
+abbrev pub agree_graph : List GStep → ℕ → List (ℕ × ℕ) → List (List (ℕ × ℕ)) → Bool
+agree_graph ts n bonds rows = greplay empty_graph ts n bonds rows

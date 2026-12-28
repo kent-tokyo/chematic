@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Each mutant puts one wrong step into bitvec.rs or open_rings.rs (restored
+"""Each mutant puts one wrong step into one of the checked Rust files (restored
 afterwards) and judge.sh must then fail. Refuses to run if a file has local
 edits."""
 
@@ -12,6 +12,8 @@ here = Path(__file__).resolve().parent
 root = here.parent.parent
 BITVEC = root / "crates/chematic-fp/src/bitvec.rs"
 RINGS = root / "crates/chematic-smiles/src/parser/open_rings.rs"
+BUILDER = root / "crates/chematic-core/src/molecule/builder.rs"
+ADJACENCY = root / "crates/chematic-core/src/molecule/adjacency.rs"
 
 MUTANTS = [
     ("set writes the neighbouring bit", "self.words[bit / 64] |= 1u64 << (bit % 64);\n    }\n\n    /// Return the value of bit `bit`.\n    ///\n    /// # Panics\n    /// Panics if `bit >= 2048`.",
@@ -33,6 +35,18 @@ RING_MUTANTS = [
     ("min_label takes the highest large label", "self.large.keys().min().copied()", "self.large.keys().max().copied()"),
 ]
 
+BUILDER_MUTANTS = [
+    ("add_bond forgets the second row", "self.adjacency[b.0 as usize].push((a, bidx));", ""),
+    ("add_bond accepts a duplicate", "if nb == b {", "if nb == b && nb != b {"),
+    ("add_bond accepts a self bond", "if a == b {", "if a != a {"),
+    ("add_bond checks the second index off by one", "if b.0 >= n {", "if b.0 > n {"),
+    ("add_bond stores the endpoints reversed", "atom1: a,\n            atom2: b,", "atom1: b,\n            atom2: a,"),
+]
+
+ADJACENCY_MUTANTS = [
+    ("a fifth neighbour drops the first", "values.extend_from_slice(entries);", "values.extend_from_slice(&entries[1..]);"),
+]
+
 
 def run(*args, **kwargs):
     return subprocess.run(args, capture_output=True, text=True, **kwargs)
@@ -45,9 +59,10 @@ def build():
 
 
 def main() -> int:
-    mutants = [(BITVEC, *m) for m in MUTANTS] + [(RINGS, *m) for m in RING_MUTANTS]
+    groups = [(BITVEC, MUTANTS), (RINGS, RING_MUTANTS), (BUILDER, BUILDER_MUTANTS), (ADJACENCY, ADJACENCY_MUTANTS)]
+    mutants = [(path, *m) for path, group in groups for m in group]
     originals = {}
-    for path in (BITVEC, RINGS):
+    for path, _ in groups:
         if run("git", "-C", str(root), "diff", "--quiet", "--", str(path)).returncode:
             sys.exit(f"refusing: {path} has local edits")
         originals[path] = path.read_text(encoding="utf-8")
