@@ -61,7 +61,7 @@ The modern dialect returns `structuredContent` validated against each tool's
 schema. Chemistry-domain failures are successful RPC results with
 `isError: true`; malformed arguments remain JSON-RPC `-32602` errors.
 
-The [full protocol reference](https://kent-tokyo.github.io/chematic/mcp-protocol-reference/)
+The [full protocol reference](https://kent-tokyo.github.io/chematic/reference/mcp-protocol-reference/)
 documents request shapes, headers, status codes, limits, legacy behavior, and
 conformance results.
 
