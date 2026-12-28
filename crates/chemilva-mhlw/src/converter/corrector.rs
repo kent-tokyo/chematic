@@ -101,30 +101,15 @@ pub async fn apply_correction_pass<B: LlmBackend + Sync>(
             expected_digit,
         } = finding
         {
-            if let Some(comp) = &mut sds.composition {
-                if let Some(items) = &mut comp.composition_and_concentration {
-                    if let Some(item) = items.get_mut(*composition_index) {
-                        if let Some(ids) = &mut item.substance_identifiers {
-                            if let Some(identity) = &mut ids.substance_identity {
-                                if let Some(cas_node) = &mut identity.ca_sno {
-                                    if let Some(texts) = &mut cas_node.full_text {
-                                        for text in texts.iter_mut() {
-                                            if text == cas {
-                                                let fixed =
-                                                    fix_cas_check_digit(cas, *expected_digit);
-                                                notes.push(format!(
-                                                    "CAS corrected: '{cas}' → '{fixed}' \
-                                                     (composition[{composition_index}])"
-                                                ));
-                                                corrected_cas_values.push(fixed.clone());
-                                                *text = fixed;
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+            let fixed = fix_cas_check_digit(cas, *expected_digit);
+            for text in cas_texts(&mut sds, *composition_index) {
+                if text == cas {
+                    notes.push(format!(
+                        "CAS corrected: '{cas}' → '{fixed}' \
+                         (composition[{composition_index}])"
+                    ));
+                    corrected_cas_values.push(fixed.clone());
+                    *text = fixed.clone();
                 }
             }
         }
@@ -155,6 +140,19 @@ pub async fn apply_correction_pass<B: LlmBackend + Sync>(
 // ---------------------------------------------------------------------------
 // CAS deterministic fix
 // ---------------------------------------------------------------------------
+
+/// The CAS strings of one composition row.
+fn cas_texts(sds: &mut SdsRoot, row: usize) -> &mut [String] {
+    sds.composition
+        .as_mut()
+        .and_then(|c| c.composition_and_concentration.as_mut())
+        .and_then(|items| items.get_mut(row))
+        .and_then(|item| item.substance_identifiers.as_mut())
+        .and_then(|ids| ids.substance_identity.as_mut())
+        .and_then(|identity| identity.ca_sno.as_mut())
+        .and_then(|cas| cas.full_text.as_deref_mut())
+        .unwrap_or_default()
+}
 
 /// Replace the check digit of a CAS number with `expected_digit`.
 ///
@@ -352,183 +350,125 @@ fn apply_code_corrections(
     });
 
     for finding in findings {
-        match finding {
+        let (target, code, index) = match finding {
             ValidationFinding::UnknownHCode {
                 code,
                 statement_index,
                 ..
-            } => {
-                let Some(corrected_opt) = lookup.get(code.as_str()) else {
-                    notes.push(format!(
-                        "H-code '{code}': not in LLM correction response; kept as-is."
-                    ));
-                    continue;
-                };
-
-                match corrected_opt {
-                    None => {
-                        // LLM says delete.
-                        if let Some(hz) = &mut sds.hazard_identification {
-                            if let Some(hl) = &mut hz.hazard_labelling {
-                                if let Some(stmts) = &mut hl.hazard_statement {
-                                    if *statement_index < stmts.len() {
-                                        notes.push(format!(
-                                            "H-code '{code}' deleted from HazardStatement[{statement_index}] \
-                                             (LLM: no valid replacement found)"
-                                        ));
-                                        stmts.remove(*statement_index);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    Some(new_code) => {
-                        let upper = new_code.to_uppercase();
-                        if !ghs_codes::is_valid_h_code(&upper) {
-                            notes.push(format!(
-                                "H-code '{code}': LLM suggested '{new_code}' which is also invalid; kept original."
-                            ));
-                            continue;
-                        }
-                        if let Some(hz) = &mut sds.hazard_identification {
-                            if let Some(hl) = &mut hz.hazard_labelling {
-                                if let Some(stmts) = &mut hl.hazard_statement {
-                                    if let Some(stmt) = stmts.get_mut(*statement_index) {
-                                        notes.push(format!(
-                                            "H-code corrected: '{code}' → '{upper}' at HazardStatement[{statement_index}]"
-                                        ));
-                                        stmt.hazard_statement_code = Some(upper);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
+            } => (CodeTarget::Hazard, code, *statement_index),
             ValidationFinding::UnknownPCode {
                 code,
                 category,
                 statement_index,
                 ..
-            } => {
-                let Some(corrected_opt) = lookup.get(code.as_str()) else {
-                    notes.push(format!(
-                        "P-code '{code}': not in LLM correction response; kept as-is."
-                    ));
-                    continue;
-                };
-
-                match corrected_opt {
-                    None => {
-                        // LLM says delete.
-                        apply_p_code_delete(sds, code, category, *statement_index, notes);
-                    }
-                    Some(new_code) => {
-                        let upper = new_code.to_uppercase();
-                        if !ghs_codes::is_valid_p_code(&upper) {
-                            notes.push(format!(
-                                "P-code '{code}': LLM suggested '{new_code}' which is also invalid; kept original."
-                            ));
-                            continue;
-                        }
-                        apply_p_code_replace(sds, code, category, *statement_index, &upper, notes);
-                    }
-                }
+            } => (CodeTarget::Precaution(category), code, *statement_index),
+            // Already handled deterministically above.
+            ValidationFinding::CasCheckDigit { .. } => continue,
+        };
+        let kind = target.kind();
+        let Some(corrected) = lookup.get(code.as_str()) else {
+            notes.push(format!(
+                "{kind} '{code}': not in LLM correction response; kept as-is."
+            ));
+            continue;
+        };
+        let replacement = corrected.map(str::to_uppercase);
+        if let (Some(upper), Some(suggested)) = (&replacement, corrected) {
+            if !target.accepts(upper) {
+                notes.push(format!(
+                    "{kind} '{code}': LLM suggested '{suggested}' which is also invalid; kept original."
+                ));
+                continue;
             }
+        }
+        if !edit_statement(sds, &target, index, replacement.clone()) {
+            continue;
+        }
+        let place = target.place(index);
+        notes.push(match replacement {
+            None => {
+                format!("{kind} '{code}' deleted from {place} (LLM: no valid replacement found)")
+            }
+            Some(upper) => format!("{kind} corrected: '{code}' → '{upper}' at {place}"),
+        });
+    }
+}
 
-            ValidationFinding::CasCheckDigit { .. } => {
-                // Already handled deterministically above.
+/// Which list an H- or P-code entry is in.
+enum CodeTarget<'a> {
+    Hazard,
+    Precaution(&'a PCodeCategory),
+}
+
+impl CodeTarget<'_> {
+    fn kind(&self) -> &'static str {
+        match self {
+            Self::Hazard => "H-code",
+            Self::Precaution(_) => "P-code",
+        }
+    }
+
+    fn accepts(&self, code: &str) -> bool {
+        match self {
+            Self::Hazard => ghs_codes::is_valid_h_code(code),
+            Self::Precaution(_) => ghs_codes::is_valid_p_code(code),
+        }
+    }
+
+    fn place(&self, index: usize) -> String {
+        match self {
+            Self::Hazard => format!("HazardStatement[{index}]"),
+            Self::Precaution(category) => {
+                format!("PrecautionaryStatements.{category}[{index}]")
             }
         }
     }
 }
 
-/// Delete a P-code entry from the appropriate sub-list.
-///
-/// Each sub-list has a distinct concrete element type, so we use a macro to
-/// avoid repeating the remove logic four times.
-fn apply_p_code_delete(
+/// Sets the code of one entry, or removes the entry when `code` is `None`.
+/// Returns `false` when there is no such entry.
+fn edit_statement(
     sds: &mut SdsRoot,
-    code: &str,
-    category: &PCodeCategory,
-    idx: usize,
-    notes: &mut Vec<String>,
-) {
-    let Some(hz) = &mut sds.hazard_identification else {
-        return;
+    target: &CodeTarget<'_>,
+    index: usize,
+    code: Option<String>,
+) -> bool {
+    let Some(labelling) = sds
+        .hazard_identification
+        .as_mut()
+        .and_then(|hz| hz.hazard_labelling.as_mut())
+    else {
+        return false;
     };
-    let Some(hl) = &mut hz.hazard_labelling else {
-        return;
-    };
-    let Some(ps) = &mut hl.precautionary_statements else {
-        return;
-    };
-
-    macro_rules! do_delete {
-        ($list_field:expr) => {
-            if let Some(list) = $list_field.as_mut() {
-                if idx < list.len() {
-                    notes.push(format!(
-                        "P-code '{code}' deleted from PrecautionaryStatements.{category}[{idx}] \
-                         (LLM: no valid replacement found)"
-                    ));
-                    list.remove(idx);
+    // Each list has its own element type.
+    macro_rules! edit {
+        ($list:expr, $field:ident) => {{
+            let Some(list) = $list.as_mut().filter(|list| index < list.len()) else {
+                return false;
+            };
+            match code {
+                Some(code) => list[index].$field = Some(code),
+                None => {
+                    list.remove(index);
                 }
             }
-        };
+        }};
     }
-
-    match category {
-        PCodeCategory::Prevention => do_delete!(ps.prevention),
-        PCodeCategory::Response => do_delete!(ps.response),
-        PCodeCategory::Storage => do_delete!(ps.storage),
-        PCodeCategory::Disposal => do_delete!(ps.disposal),
-    }
-}
-
-/// Replace a P-code value in the appropriate sub-list.
-///
-/// Each sub-list has a distinct concrete element type, so we use a macro to
-/// avoid repeating the field-update logic four times.
-fn apply_p_code_replace(
-    sds: &mut SdsRoot,
-    old_code: &str,
-    category: &PCodeCategory,
-    idx: usize,
-    new_code: &str,
-    notes: &mut Vec<String>,
-) {
-    let Some(hz) = &mut sds.hazard_identification else {
-        return;
-    };
-    let Some(hl) = &mut hz.hazard_labelling else {
-        return;
-    };
-    let Some(ps) = &mut hl.precautionary_statements else {
-        return;
-    };
-
-    macro_rules! do_replace {
-        ($list_field:expr) => {
-            if let Some(list) = $list_field.as_mut() {
-                if let Some(entry) = list.get_mut(idx) {
-                    notes.push(format!(
-                        "P-code corrected: '{old_code}' → '{new_code}' \
-                         at PrecautionaryStatements.{category}[{idx}]"
-                    ));
-                    entry.precautionary_statement_code = Some(new_code.to_string());
-                }
+    match target {
+        CodeTarget::Hazard => edit!(labelling.hazard_statement, hazard_statement_code),
+        CodeTarget::Precaution(category) => {
+            let Some(ps) = labelling.precautionary_statements.as_mut() else {
+                return false;
+            };
+            match category {
+                PCodeCategory::Prevention => edit!(ps.prevention, precautionary_statement_code),
+                PCodeCategory::Response => edit!(ps.response, precautionary_statement_code),
+                PCodeCategory::Storage => edit!(ps.storage, precautionary_statement_code),
+                PCodeCategory::Disposal => edit!(ps.disposal, precautionary_statement_code),
             }
-        };
+        }
     }
-
-    match category {
-        PCodeCategory::Prevention => do_replace!(ps.prevention),
-        PCodeCategory::Response => do_replace!(ps.response),
-        PCodeCategory::Storage => do_replace!(ps.storage),
-        PCodeCategory::Disposal => do_replace!(ps.disposal),
-    }
+    true
 }
 
 // ---------------------------------------------------------------------------
