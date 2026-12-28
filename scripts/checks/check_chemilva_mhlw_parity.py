@@ -8,7 +8,10 @@ DOCX files are compared by their unzipped entries (the ZIP container bytes
 change with the ZIP library). PDF bytes depend on the installed CJK font, so PDF cases run only with --pdf on
 the machine that recorded them.
 
-Usage: check_chemilva_mhlw_parity.py record|check <binary> [--pdf]
+Deliberate differences (PDF layout and PDF text extraction, both now harumi)
+are kept in mhlw-intended.json; `accept` rewrites it from the given binary.
+
+Usage: check_chemilva_mhlw_parity.py record|check|accept <binary> [--pdf]
 """
 
 from __future__ import annotations
@@ -28,6 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 INPUTS = ROOT / "tests/chemilva/mhlw"
 BASELINE = ROOT / "tests/chemilva/mhlw-baseline.json"
+INTENDED = BASELINE.with_name("mhlw-intended.json")
 
 
 def cases(pdf: bool):
@@ -147,15 +151,25 @@ def main() -> int:
         print(f"recorded {len(results)} cases")
         return 0
     expected = json.loads(BASELINE.read_text())
+    intended = json.loads(INTENDED.read_text()) if INTENDED.exists() else {}
+    if mode != "accept":
+        expected.update(intended)
     selected = list(cases(pdf))
     stub = start_stub()
     bad = []
+    accepted = {}
     for name, args in selected:
         actual = run(binary, ["mhlw"], args, stub)
         if actual != expected[name]:
             bad.append(name)
+            accepted[name] = actual
             diff = [k for k in actual if actual[k] != expected[name][k]]
             print(f"MISMATCH {name}: {diff}")
+    if mode == "accept":
+        # Deliberate differences from sdsforge: keep its results, record ours beside them.
+        INTENDED.write_text(json.dumps(accepted, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
+        print(f"accepted {len(accepted)} intended differences")
+        return 0
     print(f"{len(selected) - len(bad)}/{len(selected)} cases match")
     return 1 if bad else 0
 

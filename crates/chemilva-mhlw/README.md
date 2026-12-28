@@ -23,6 +23,7 @@ extraction from local files run offline.
 
 - The `chematic-normalization` feature and `ChematicNormalizer` are not ported.
   `ChemicalNormalizer` and `UnavailableNormalizer` remain.
-- PDF rendering needs a system CJK font, and uses `harumi` 0.4: `harumi` 1.x
-  could not subset the CFF
-  font tried (Hiragino). Other CFF fonts, such as Noto Sans CJK, were not tested.
+- PDF rendering needs a system CJK font with TrueType outlines (Arial Unicode
+  on macOS, Meiryo on Windows, IPA Gothic on Linux). `harumi` cannot embed CFF
+  fonts such as Hiragino or Noto Sans CJK. The PDF lists each field as a
+  `key: value` line; `sdsforge` drew them in tables.

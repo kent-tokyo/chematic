@@ -14,14 +14,14 @@ const MAX_TEXT_INPUT_BYTES: u64 = 100 * 1024 * 1024; // 100 MB for text formats
 /// Character count below which we assume a PDF is image-only and attempt OCR.
 const OCR_FALLBACK_THRESHOLD: usize = 200;
 
-/// Prefer pdftotext (Poppler) over pdf-extract when pdftotext gives at least
-/// this fraction of pdf-extract's character count.  pdftotext is a more mature
+/// Prefer pdftotext (Poppler) over harumi when pdftotext gives at least
+/// this fraction of harumi's character count.  pdftotext is a more mature
 /// extractor that preserves label-value adjacency in table-layout PDFs (e.g.
 /// it emits "推奨用途及び使用上の制限 シランカップリング剤" on one line, whereas
-/// pdf-extract lists column headers as a block and values separately later).
-/// Only fall back to pdf-extract when pdftotext gives substantially less text
+/// harumi lists column headers as a block and values separately later).
+/// Only fall back to harumi when pdftotext gives substantially less text
 /// (likely because it failed or the PDF uses non-standard encoding).
-const PDFTOTEXT_MIN_FRACTION: usize = 75; // prefer pdftotext when pt ≥ 75 % of pdf-extract
+const PDFTOTEXT_MIN_FRACTION: usize = 75; // prefer pdftotext when pt ≥ 75 % of harumi
 
 pub enum InputFormat {
     Pdf,
@@ -178,6 +178,17 @@ pub async fn extract_text_from_url_limited(
     Ok(clean_extracted_text(&raw, max_chars))
 }
 
+/// Text of every page, in reading order. Blank when the PDF has no text layer.
+fn pdf_text(path: &Path) -> harumi::Result<String> {
+    let document = harumi::Document::from_file(path)?;
+    let mut out = String::new();
+    for page in 1..=document.page_count() {
+        out.push_str(&document.extract_text_ordered(page)?);
+        out.push('\n');
+    }
+    Ok(out)
+}
+
 /// Like [`extract_text`] but truncates to `max_chars` after cleaning.
 pub async fn extract_text_limited(path: &Path, max_chars: usize) -> Result<String, SdsError> {
     let input_format = detect_format(path)?;
@@ -201,25 +212,23 @@ pub async fn extract_text_limited(path: &Path, max_chars: usize) -> Result<Strin
             let path_b = path.to_path_buf();
             let path_c = path.to_path_buf();
 
-            // ① Try text-based extraction with pdf-extract.
-            //   pdf-extract can panic on unsupported font encodings (e.g. 90ms-RKSJ-H,
+            // ① Try text-based extraction with harumi.
+            //   harumi can panic on unsupported font encodings (e.g. 90ms-RKSJ-H,
             //   FromUtf8Error for Shift-JIS PDFs).  We use catch_unwind so that:
             //   a) the panic does not propagate as a tokio task failure, and
             //   b) a debug log message is emitted instead of a noisy panic backtrace.
             //   (Rust's default panic hook still prints to stderr before catch_unwind runs;
             //   this is a known limitation — the fallback logic is correct regardless.)
             let raw = tokio::task::spawn_blocking(move || {
-                match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    pdf_extract::extract_text(&path_a)
-                })) {
+                match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| pdf_text(&path_a))) {
                     Ok(Ok(text)) => text,
                     Ok(Err(e)) => {
-                        tracing::debug!("pdf-extract error: {e}; will try pdftotext/OCR");
+                        tracing::debug!("harumi error: {e}; will try pdftotext/OCR");
                         String::new()
                     }
                     Err(_) => {
                         tracing::debug!(
-                            "pdf-extract panicked (unsupported font encoding?); \
+                            "harumi panicked (unsupported font encoding?); \
                              will try pdftotext/OCR"
                         );
                         String::new()
@@ -229,13 +238,13 @@ pub async fn extract_text_limited(path: &Path, max_chars: usize) -> Result<Strin
             .await
             .unwrap_or_default(); // JoinError on task cancellation → empty string
 
-            let pdf_extract_chars = raw.trim().chars().count();
+            let harumi_chars = raw.trim().chars().count();
 
-            // ② Always try pdftotext (poppler) regardless of pdf-extract result.
+            // ② Always try pdftotext (poppler) regardless of harumi result.
             //   pdftotext handles CID/Shift-JIS fonts and preserves table cell values
-            //   that pdf-extract sometimes drops (returning only column headers).
+            //   that harumi sometimes drops (returning only column headers).
             //   If pdftotext returns substantially more text (≥ PDFTOTEXT_PREFER_RATIO ×),
-            //   we prefer it — this catches table-layout PDFs where pdf-extract is garbled.
+            //   we prefer it — this catches table-layout PDFs where harumi is garbled.
             //   pdftotext is silently skipped if not installed.
             let pt_text = tokio::task::spawn_blocking(move || pdftotext_fallback(&path_b))
                 .await
@@ -244,27 +253,23 @@ pub async fn extract_text_limited(path: &Path, max_chars: usize) -> Result<Strin
             let raw = if let Some(pt) = pt_text {
                 let pt_chars = pt.trim().chars().count();
                 // Prefer pdftotext when:
-                //   a) pdf-extract returned sparse/empty text (< OCR_FALLBACK_THRESHOLD), OR
+                //   a) harumi returned sparse/empty text (< OCR_FALLBACK_THRESHOLD), OR
                 //   b) pdftotext gives at least PDFTOTEXT_MIN_FRACTION % as many chars.
                 // Rationale: pdftotext (Poppler) preserves label-value adjacency in table-layout
                 // PDFs, making it easier for the LLM to pair fields with their values.
-                // Only keep pdf-extract when pdftotext gives substantially less text (likely failed).
-                let prefer_pt = pdf_extract_chars < OCR_FALLBACK_THRESHOLD
+                // Only keep harumi when pdftotext gives substantially less text (likely failed).
+                let prefer_pt = harumi_chars < OCR_FALLBACK_THRESHOLD
                     || (pt_chars >= OCR_FALLBACK_THRESHOLD
                         && pt_chars.saturating_mul(100)
-                            >= pdf_extract_chars.saturating_mul(PDFTOTEXT_MIN_FRACTION));
+                            >= harumi_chars.saturating_mul(PDFTOTEXT_MIN_FRACTION));
                 if prefer_pt {
-                    tracing::debug!(
-                        pdf_extract_chars,
-                        pt_chars,
-                        "pdftotext preferred over pdf-extract"
-                    );
+                    tracing::debug!(harumi_chars, pt_chars, "pdftotext preferred over harumi");
                     pt
                 } else {
                     tracing::debug!(
-                        pdf_extract_chars,
+                        harumi_chars,
                         pt_chars,
-                        "pdf-extract preferred over pdftotext (insufficient pdftotext output)"
+                        "harumi preferred over pdftotext (insufficient pdftotext output)"
                     );
                     raw
                 }
@@ -335,10 +340,10 @@ pub async fn extract_text_limited(path: &Path, max_chars: usize) -> Result<Strin
 
 /// Extract text from a PDF using the `pdftotext` CLI (part of poppler-utils).
 ///
-/// This is used as a middle tier when `pdf-extract` fails or returns sparse text
+/// This is used as a middle tier when `harumi` fails or returns sparse text
 /// on PDFs that use CID fonts (e.g. Shift-JIS encoded Japanese PDFs).  The `-utf8`
 /// flag instructs pdftotext to always output UTF-8, handling the encoding conversion
-/// that `pdf-extract` cannot perform.
+/// that `harumi` cannot perform.
 ///
 /// Returns `None` if:
 /// - `pdftotext` is not installed (silently ignored; caller falls through to OCR)
