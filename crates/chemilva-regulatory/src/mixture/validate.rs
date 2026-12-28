@@ -1,14 +1,7 @@
 use super::*;
-use crate::{Error, Source, registry::Period};
+use crate::{Error, Source, check::require, registry::Period};
 use chematic_resolver::is_valid_cas;
 use std::collections::{BTreeMap, HashSet};
-fn require(ok: bool, message: &str) -> Result<(), Error> {
-    if ok {
-        Ok(())
-    } else {
-        Err(Error(message.into()))
-    }
-}
 fn period(p: &Period) -> bool {
     p.until.as_ref().is_none_or(|end| &p.from < end)
 }
@@ -120,16 +113,8 @@ pub(super) fn mixture(m: &Mixture) -> Result<(), Error> {
         .iter()
         .all(|c| c.basis == basis && c.concentration.is_some())
     {
-        let low: u128 = m
-            .components
-            .iter()
-            .map(|c| c.concentration.as_ref().unwrap().min.0 as u128)
-            .sum();
-        let high: u128 = m
-            .components
-            .iter()
-            .map(|c| c.concentration.as_ref().unwrap().max.0 as u128)
-            .sum();
+        let (low, high) =
+            Interval::totals(m.components.iter().filter_map(|c| c.concentration.as_ref()));
         require(
             low <= percent::FULL as u128
                 && (!m.composition_complete || high >= percent::FULL as u128),

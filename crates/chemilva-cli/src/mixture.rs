@@ -15,9 +15,7 @@ pub struct Options {
     rules: Option<PathBuf>,
 }
 pub fn run(o: Options) -> Result<(), String> {
-    let path = (o.input.as_os_str() != "-").then_some(&o.input);
-    let m = Mixture::from_json(&crate::read_limited_input(path, crate::MAX_INPUT_BYTES)?)
-        .map_err(|e| e.to_string())?;
+    let m = Mixture::from_json(&crate::read_argument(&o.input)?).map_err(|e| e.to_string())?;
     let rules = if let Some(p) = o.rules {
         RuleSet::from_json(&crate::read_limited_input(
             Some(&p),

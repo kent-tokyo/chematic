@@ -22,10 +22,7 @@ fn assess(rs: &RuleSet, r: &Rule, m: &Mixture, date: &Date) -> Assessment {
         rule: r.clone(),
         law: r.law,
         status: Status::InsufficientInformation,
-        total: Interval {
-            min: Percent::zero(),
-            max: Percent::zero(),
-        },
+        total: Interval::zero(),
         basis: r.basis,
         conversion_basis: r.conversion_basis.clone(),
         threshold: r.threshold.clone(),
@@ -57,25 +54,13 @@ fn assess(rs: &RuleSet, r: &Rule, m: &Mixture, date: &Date) -> Assessment {
         unknown = true;
         a.contributions.push(Contribution {
             component_id: "<unlisted material>".into(),
-            interval: Interval {
-                min: Percent::zero(),
-                max: Percent::full(),
-            },
+            interval: Interval::unknown(),
             uncertain: true,
             reasons: vec!["incomplete_composition".into()],
             references: Vec::new(),
         });
     }
-    let low: u128 = a
-        .contributions
-        .iter()
-        .map(|c| c.interval.min.0 as u128)
-        .sum();
-    let high: u128 = a
-        .contributions
-        .iter()
-        .map(|c| c.interval.max.0 as u128)
-        .sum();
+    let (low, high) = Interval::totals(a.contributions.iter().map(|c| &c.interval));
     a.total = Interval {
         min: Percent(low.min(percent::FULL as u128) as u64),
         max: Percent(high.min(percent::FULL as u128) as u64),
@@ -161,10 +146,7 @@ fn contribution(c: &Component, r: &Rule) -> (Contribution, bool) {
     let (included, conflict) = identity::included(c, r);
     let mut v = Contribution {
         component_id: c.id.clone(),
-        interval: Interval {
-            min: Percent::zero(),
-            max: Percent::zero(),
-        },
+        interval: Interval::zero(),
         uncertain: false,
         reasons: Vec::new(),
         references: c.references.clone(),
@@ -179,17 +161,11 @@ fn contribution(c: &Component, r: &Rule) -> (Contribution, bool) {
         v.reasons.push("outside_explicit_rule_scope".into());
         return (v, conflict);
     }
-    let i = c.concentration.clone().unwrap_or(Interval {
-        min: Percent::zero(),
-        max: Percent::full(),
-    });
+    let i = c.concentration.clone().unwrap_or_else(Interval::unknown);
     v.interval = i;
     if c.concentration.is_none() || c.basis != r.basis {
         v.uncertain = true;
-        v.interval = Interval {
-            min: Percent::zero(),
-            max: Percent::full(),
-        };
+        v.interval = Interval::unknown();
         v.reasons
             .push("missing_concentration_or_incompatible_basis".into());
     }

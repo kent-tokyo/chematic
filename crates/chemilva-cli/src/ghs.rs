@@ -1,10 +1,6 @@
 use chemilva_ghs::{Catalog, Date, Identifier};
 use clap::{ArgGroup, Args};
-use std::{
-    fs::File,
-    io::{self, BufReader, Read, Write},
-    path::PathBuf,
-};
+use std::path::PathBuf;
 
 #[derive(Args, Debug)]
 #[command(group(ArgGroup::new("ghs_query").required(true).args(["cas", "name", "input"])))]
@@ -35,21 +31,10 @@ pub fn run(o: Options) -> Result<(), String> {
             .map_err(|e| e.to_string())?;
         serde_json::to_value(r).map_err(|e| e.to_string())
     };
-    let mut out = io::BufWriter::new(io::stdout().lock());
-    if let Some(path) = o.input {
-        let input: Box<dyn Read> = if path.as_os_str() == "-" {
-            Box::new(io::stdin())
-        } else {
-            Box::new(File::open(path).map_err(|e| e.to_string())?)
-        };
-        crate::regulatory::stream(BufReader::new(input), &mut out, lookup)?;
-    } else {
-        let query = match o.cas {
-            Some(s) => Identifier::Cas(s),
-            None => Identifier::Name(o.name.ok_or("missing query")?),
-        };
-        serde_json::to_writer(&mut out, &lookup(&query)?).map_err(|e| e.to_string())?;
-        writeln!(out).map_err(|e| e.to_string())?;
-    }
-    out.flush().map_err(|e| e.to_string())
+    crate::answer(
+        o.cas.as_deref(),
+        o.name.as_deref(),
+        o.input.as_deref(),
+        lookup,
+    )
 }

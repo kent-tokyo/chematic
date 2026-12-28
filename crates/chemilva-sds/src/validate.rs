@@ -294,10 +294,7 @@ fn properties(d: &Document, r: &mut ValidationReport) {
             );
         }
         refs(d, r, &p, &v.references, true);
-        if d.sections
-            .iter()
-            .any(|s| s.number == v.section && s.state != InformationState::Reported)
-        {
+        if section_unreported(d, v.section) {
             r.add(
                 Error,
                 "property_section_state",
@@ -331,6 +328,45 @@ fn subject<'a>(
     }
 }
 
+/// Section `number` is present and marked unavailable or inapplicable.
+fn section_unreported(d: &Document, number: u8) -> bool {
+    d.sections
+        .iter()
+        .any(|s| s.number == number && s.state != InformationState::Reported)
+}
+
+/// The evidence must name the product or component it is attached to.
+fn hazard_identity(d: &Document, h: &HazardEvidence, r: &mut ValidationReport, p: &str) {
+    let Some((name, cas)) = subject(d, &h.subject, r, p) else {
+        return;
+    };
+    let matches = cas.map_or_else(
+        || {
+            h.record
+                .names
+                .iter()
+                .any(|n| normalize_name(n) == normalize_name(name))
+        },
+        |c| h.record.cas_numbers.iter().any(|v| v == c),
+    );
+    if !matches {
+        r.add(
+            Error,
+            "ghs_identity",
+            p,
+            "GHS evidence does not identify the declared subject",
+        );
+    }
+    if h.record.cas_numbers.len() > 1 {
+        r.add(
+            Warning,
+            "ghs_group",
+            p,
+            "group evidence does not establish individual or mixture classification",
+        );
+    }
+}
+
 fn hazards(d: &Document, r: &mut ValidationReport) {
     let mut endpoint_text: HashMap<(&Subject, &str), &str> = HashMap::new();
     for (i, h) in d.ghs.iter().enumerate() {
@@ -346,33 +382,7 @@ fn hazards(d: &Document, r: &mut ValidationReport) {
         if let Err(e) = chemilva_ghs::validate_record(&h.record) {
             r.add(Error, "invalid_ghs", &p, &e.to_string());
         }
-        if let Some((name, cas)) = subject(d, &h.subject, r, &p) {
-            let matches = cas.map_or_else(
-                || {
-                    h.record
-                        .names
-                        .iter()
-                        .any(|n| normalize_name(n) == normalize_name(name))
-                },
-                |c| h.record.cas_numbers.iter().any(|v| v == c),
-            );
-            if !matches {
-                r.add(
-                    Error,
-                    "ghs_identity",
-                    &p,
-                    "GHS evidence does not identify the declared subject",
-                );
-            }
-            if h.record.cas_numbers.len() > 1 {
-                r.add(
-                    Warning,
-                    "ghs_group",
-                    &p,
-                    "group evidence does not establish individual or mixture classification",
-                );
-            }
-        }
+        hazard_identity(d, h, r, &p);
         for c in &h.record.classifications {
             let key = (&h.subject, c.endpoint.as_str());
             if endpoint_text
@@ -388,11 +398,7 @@ fn hazards(d: &Document, r: &mut ValidationReport) {
             }
         }
     }
-    if !d.ghs.is_empty()
-        && d.sections
-            .iter()
-            .any(|s| s.number == 2 && s.state != InformationState::Reported)
-    {
+    if !d.ghs.is_empty() && section_unreported(d, 2) {
         r.add(
             Error,
             "ghs_section_state",
@@ -444,10 +450,7 @@ fn regulations(d: &Document, r: &mut ValidationReport) {
                 "definitive claim requires explicitly reviewed conditions",
             );
         }
-        if d.sections
-            .iter()
-            .any(|s| s.number == 15 && s.state != InformationState::Reported)
-        {
+        if section_unreported(d, 15) {
             r.add(
                 Error,
                 "regulatory_section_state",

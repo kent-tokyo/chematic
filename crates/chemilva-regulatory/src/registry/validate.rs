@@ -1,15 +1,8 @@
 use super::{CoverageBasis, Entry, Period, RegistrySnapshot};
 use crate::Error;
+use crate::check::{self, require};
 use chematic_resolver::is_valid_cas;
 use std::collections::HashSet;
-
-fn require(ok: bool, message: &str) -> Result<(), Error> {
-    if ok {
-        Ok(())
-    } else {
-        Err(Error(message.into()))
-    }
-}
 
 pub(super) fn period(p: &Period) -> Result<(), Error> {
     require(
@@ -27,26 +20,10 @@ pub(super) fn snapshot(s: &RegistrySnapshot) -> Result<(), Error> {
         "enacted projection needs a finite source-backed bound",
     )?;
     require(!s.entries.is_empty(), "empty source list")?;
-    let src = &s.source;
-    require(
-        src.sha256.len() == 64 && src.sha256.bytes().all(|b| b.is_ascii_hexdigit()),
+    check::source(
+        &s.source,
         "invalid source hash",
-    )?;
-    require(
-        [&src.url, &src.download_url, &src.terms_url]
-            .iter()
-            .all(|s| s.starts_with("https://")),
         "missing HTTPS source/terms URLs",
-    )?;
-    require(
-        [
-            &src.publisher,
-            &src.title,
-            &src.attribution,
-            &src.transformation,
-        ]
-        .iter()
-        .all(|s| !s.trim().is_empty()),
         "missing source attribution",
     )?;
     let mut ids = HashSet::new();

@@ -4,8 +4,8 @@
 mod codes;
 mod model;
 mod validate;
+use crate::check::{self, Key};
 use crate::{Date, Error, Identifier, Status};
-use chematic_resolver::{is_valid_cas, normalize_name};
 pub use model::*;
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
@@ -66,15 +66,8 @@ impl Registry {
                         .or_default()
                         .push((si, ei));
                 }
-                let mut keys: Vec<_> = entry
-                    .names
-                    .iter()
-                    .chain(std::iter::once(&entry.legal_name))
-                    .map(|s| normalize_name(s))
-                    .collect();
-                keys.sort();
-                keys.dedup();
-                for key in keys {
+                let names_and_legal = entry.names.iter().chain(std::iter::once(&entry.legal_name));
+                for key in check::name_keys(names_and_legal) {
                     names.entry((snapshot.law, key)).or_default().push((si, ei));
                 }
             }
@@ -122,13 +115,6 @@ impl Registry {
     }
 
     fn screen_positions(&self, positions: Option<&Positions>, law: Law, date: &Date) -> Screening {
-        let eligible: HashSet<_> = self
-            .snapshots
-            .iter()
-            .enumerate()
-            .filter(|(_, s)| s.law == law && s.coverage.contains(date))
-            .map(|(i, _)| i)
-            .collect();
         let mut result = Screening {
             law,
             jurisdiction: law.jurisdiction().into(),
@@ -141,25 +127,7 @@ impl Registry {
             editions: Vec::new(),
             sources: Vec::new(),
         };
-        for (_, s) in self
-            .snapshots
-            .iter()
-            .enumerate()
-            .filter(|(i, _)| eligible.contains(i))
-        {
-            // Still answered, from an edition that no later one has replaced,
-            // but the answer says it was not verified for this date.
-            if !s.covers(date) && !result.reasons.contains(&Reason::OutsideSnapshotPeriod) {
-                result.reasons.push(Reason::OutsideSnapshotPeriod);
-            }
-            result.snapshot_ids.push(s.id.clone());
-            result.editions.push(Edition {
-                snapshot_id: s.id.clone(),
-                coverage: s.coverage.clone(),
-                basis: s.coverage_basis,
-            });
-            result.sources.push(s.source.clone());
-        }
+        let eligible = self.add_editions(&mut result);
         if eligible.is_empty() {
             result
                 .reasons
@@ -190,19 +158,37 @@ impl Registry {
         result
     }
 
-    fn positions(&self, query: &Identifier, law: Law) -> Result<Option<&Positions>, Error> {
-        match query {
-            Identifier::Cas(s) if is_valid_cas(s) => Ok(self.cas.get(&(law, s.clone()))),
-            Identifier::Cas(_) => Err(Error("invalid CAS registry number".into())),
-            Identifier::Name(s) => {
-                let key = normalize_name(s);
-                if key.is_empty() {
-                    Err(Error("empty name".into()))
-                } else {
-                    Ok(self.names.get(&(law, key)))
-                }
+    /// Record every edition that applies on the queried date and return their
+    /// positions.
+    fn add_editions(&self, result: &mut Screening) -> HashSet<usize> {
+        let mut eligible = HashSet::new();
+        for (i, s) in self.snapshots.iter().enumerate() {
+            if s.law != result.law || !s.coverage.contains(&result.as_of) {
+                continue;
             }
+            eligible.insert(i);
+            // Still answered, from an edition that no later one has replaced,
+            // but the answer says it was not verified for this date.
+            if !s.covers(&result.as_of) && !result.reasons.contains(&Reason::OutsideSnapshotPeriod)
+            {
+                result.reasons.push(Reason::OutsideSnapshotPeriod);
+            }
+            result.snapshot_ids.push(s.id.clone());
+            result.editions.push(Edition {
+                snapshot_id: s.id.clone(),
+                coverage: s.coverage.clone(),
+                basis: s.coverage_basis,
+            });
+            result.sources.push(s.source.clone());
         }
+        eligible
+    }
+
+    fn positions(&self, query: &Identifier, law: Law) -> Result<Option<&Positions>, Error> {
+        Ok(match check::key(query, "empty name")? {
+            Key::Cas(cas) => self.cas.get(&(law, cas.to_string())),
+            Key::Name(name) => self.names.get(&(law, name)),
+        })
     }
 }
 

@@ -4,8 +4,7 @@ use chemilva_regulatory::{
 };
 use clap::{ArgGroup, Args};
 use std::{
-    fs::File,
-    io::{self, BufRead, BufReader, Read, Write},
+    io::{BufRead, Read, Write},
     path::PathBuf,
 };
 
@@ -100,25 +99,12 @@ fn execute(
     o: &Options,
     lookup: impl Fn(&Identifier) -> Result<serde_json::Value, String>,
 ) -> Result<(), String> {
-    let mut out = io::BufWriter::new(io::stdout().lock());
-    if let Some(path) = &o.input {
-        let reader: Box<dyn Read> = if path.as_os_str() == "-" {
-            Box::new(io::stdin())
-        } else {
-            Box::new(File::open(path).map_err(|e| e.to_string())?)
-        };
-        stream(BufReader::new(reader), &mut out, lookup)?;
-    } else {
-        let query = if let Some(cas) = &o.cas {
-            Identifier::Cas(cas.clone())
-        } else {
-            Identifier::Name(o.name.clone().ok_or("missing query")?)
-        };
-        let r = lookup(&query)?;
-        serde_json::to_writer(&mut out, &r).map_err(|e| e.to_string())?;
-        writeln!(out).map_err(|e| e.to_string())?;
-    }
-    out.flush().map_err(|e| e.to_string())
+    crate::answer(
+        o.cas.as_deref(),
+        o.name.as_deref(),
+        o.input.as_deref(),
+        lookup,
+    )
 }
 
 pub fn stream(

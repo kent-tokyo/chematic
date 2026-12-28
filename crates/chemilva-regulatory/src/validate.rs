@@ -1,14 +1,7 @@
+use crate::check::{self, require};
 use crate::{Error, Snapshot};
 use chematic_resolver::is_valid_cas;
 use std::collections::HashSet;
-
-fn require(ok: bool, message: &str) -> Result<(), Error> {
-    if ok {
-        Ok(())
-    } else {
-        Err(Error(message.into()))
-    }
-}
 
 pub(crate) fn validate(s: &Snapshot) -> Result<(), Error> {
     require(s.schema_version == 1, "unsupported snapshot schema")?;
@@ -22,7 +15,12 @@ pub(crate) fn validate(s: &Snapshot) -> Result<(), Error> {
         s.effective_from <= s.covered_through && s.covered_through <= s.source.retrieved_on,
         "invalid snapshot period",
     )?;
-    validate_source(s)?;
+    check::source(
+        &s.source,
+        "invalid source SHA-256",
+        "missing HTTPS source or terms URL",
+        "missing source attribution or transformation",
+    )?;
     require(!s.substances.is_empty(), "empty snapshot")?;
     let mut ids = HashSet::new();
     for r in &s.substances {
@@ -52,29 +50,4 @@ pub(crate) fn validate(s: &Snapshot) -> Result<(), Error> {
         }
     }
     Ok(())
-}
-
-fn validate_source(s: &Snapshot) -> Result<(), Error> {
-    let src = &s.source;
-    require(
-        src.sha256.len() == 64 && src.sha256.bytes().all(|b| b.is_ascii_hexdigit()),
-        "invalid source SHA-256",
-    )?;
-    require(
-        [&src.url, &src.download_url, &src.terms_url]
-            .iter()
-            .all(|s| s.starts_with("https://")),
-        "missing HTTPS source or terms URL",
-    )?;
-    require(
-        [
-            &src.publisher,
-            &src.title,
-            &src.attribution,
-            &src.transformation,
-        ]
-        .iter()
-        .all(|s| !s.trim().is_empty()),
-        "missing source attribution or transformation",
-    )
 }

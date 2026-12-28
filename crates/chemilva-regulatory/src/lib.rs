@@ -14,11 +14,12 @@
 //! ```
 #![forbid(unsafe_code)]
 
+mod check;
 pub mod mixture;
 mod model;
 pub mod registry;
 mod validate;
-use chematic_resolver::{is_valid_cas, normalize_name};
+use check::Key;
 pub use chemilva_core::{Date, Error, Identifier, Source};
 pub use model::*;
 use std::{collections::HashMap, sync::OnceLock};
@@ -41,15 +42,8 @@ impl Catalog {
             if let Some(c) = &row.cas {
                 cas.entry(c.clone()).or_default().push(i);
             }
-            let mut keys = vec![normalize_name(&row.name)];
-            keys.extend(
-                row.designations
-                    .iter()
-                    .map(|d| normalize_name(&d.legal_name)),
-            );
-            keys.sort();
-            keys.dedup();
-            for key in keys {
+            let legal_names = row.designations.iter().map(|d| &d.legal_name);
+            for key in check::name_keys(std::iter::once(&row.name).chain(legal_names)) {
                 names.entry(key).or_default().push(i);
             }
         }
@@ -82,20 +76,9 @@ impl Catalog {
         jurisdiction: &str,
         as_of: &Date,
     ) -> Result<LookupResult, Error> {
-        let indices = match query {
-            Identifier::Cas(s) => {
-                if !is_valid_cas(s) {
-                    return Err(Error("invalid CAS registry number".into()));
-                }
-                self.cas.get(s)
-            }
-            Identifier::Name(s) => {
-                let key = normalize_name(s);
-                if key.is_empty() {
-                    return Err(Error("empty substance name".into()));
-                }
-                self.names.get(&key)
-            }
+        let indices = match check::key(query, "empty substance name")? {
+            Key::Cas(cas) => self.cas.get(cas),
+            Key::Name(name) => self.names.get(&name),
         };
         let s = &self.snapshot;
         let mut result = LookupResult {
