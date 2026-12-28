@@ -36,15 +36,62 @@ fn recorded_lone_pair_does_not_change_the_written_configuration() {
         let plain = parse(smiles).unwrap();
         let recorded = with_lone_pair_recorded(&plain);
         let out = canonical_smiles(&recorded);
-        written_first += usize::from(out.starts_with("[S@") || out.starts_with("[Se@"));
         assert_eq!(out, canonical_smiles(&plain), "{smiles}");
+        let as_given = write(&recorded);
+        written_first += usize::from(as_given.starts_with("[S@"));
         assert_eq!(
-            canonical_smiles(&parse(&write(&recorded)).unwrap()),
+            canonical_smiles(&parse(&as_given).unwrap()),
             canonical_smiles(&plain),
             "{smiles}"
         );
     }
     assert!(written_first > 0, "no case writes the centre first");
+}
+
+/// Open Babel, CDK and Indigo read a leading `[S@](=O)(C)CC` as the mirror
+/// image of what RDKit and chematic read, so canonical SMILES avoids it.
+#[test]
+fn canonical_smiles_does_not_start_at_a_lone_pair_centre() {
+    let leads = |out: &str| {
+        out.split('.')
+            .any(|part| part.starts_with('[') && part.split(']').next().unwrap().contains('@'))
+    };
+    for (spellings, mirror) in [
+        (
+            [
+                "C[S@](=O)c1ccccc1",
+                "[S@@](C)(c1ccccc1)=O",
+                "O=[S@@](C)c1ccccc1",
+            ],
+            "C[S@@](=O)c1ccccc1",
+        ),
+        (
+            ["N#C[S@](=O)C", "[S@@](C#N)(C)=O", "C[S@@](=O)C#N"],
+            "N#C[S@@](=O)C",
+        ),
+        (
+            ["C[P@](CC)CCC", "[P@@](C)(CCC)CC", "CC[P@@](C)CCC"],
+            "C[P@@](CC)CCC",
+        ),
+        (
+            // Two fragments, each with its own start.
+            [
+                "C[S@](=O)c1ccccc1.N#C[S@](=O)C",
+                "[S@@](C#N)(C)=O.C[S@](=O)c1ccccc1",
+                "N#C[S@](=O)C.[S@@](C)(c1ccccc1)=O",
+            ],
+            "C[S@@](=O)c1ccccc1.N#C[S@](=O)C",
+        ),
+    ] {
+        let expected = canonical_smiles(&parse(spellings[0]).unwrap());
+        assert!(!leads(&expected), "{expected}");
+        for spelling in spellings {
+            let out = canonical_smiles(&parse(spelling).unwrap());
+            assert_eq!(out, expected, "{spelling}");
+        }
+        assert_eq!(canonical_smiles(&parse(&expected).unwrap()), expected);
+        assert_ne!(canonical_smiles(&parse(mirror).unwrap()), expected);
+    }
 }
 
 #[test]
