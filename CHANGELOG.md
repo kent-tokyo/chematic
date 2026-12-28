@@ -29,6 +29,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   modules and WASM exports are unchanged. Publishing the next release requires
   the Chemilva crates on crates.io first.
 
+## [1.3.17] - 2026-12-28
+
+A stabilization release. It fixes a crash in forked macOS processes that read
+SDF files, keeps the bundled regulatory data usable after its retrieval date,
+and adds the missing license files to the packages.
+
 ### Fixed
 
 - macOS: a process forked after `chematic` had read an SDF file in the parent,
@@ -37,6 +43,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `chematic-sds`: a composition declared complete with no components now fails
   validation (`empty_composition`) in Rust, Python, CLI and WASM. An empty
   partial composition stays a review warning.
+- Regulatory list screening no longer stops the day after the bundled data was
+  retrieved. A later date is answered from the newest edition and marked
+  `outside_snapshot_period`; mixture rules are calculated and marked
+  `outside_verified_rule_period`, without an `applicable` or `not_applicable`
+  conclusion.
+- The Python wheels, source distribution and npm packages include the license
+  texts and third-party notices.
+
+### Added
+
+- `fingerprint_version` (Python and Rust) returns the version of the bits a
+  fingerprint produces, to store next to saved fingerprints. See
+  [the compatibility guide](docs/reference/fingerprint-compatibility.md).
 
 - Regulatory list screening no longer stops the day after the bundled data was
   retrieved. A later date is answered from the newest edition and marked

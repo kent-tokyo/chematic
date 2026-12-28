@@ -66,10 +66,42 @@
   "stderr": "",
   "stdout": "Safety Data Sheet\nSection 4: First-aid measures\nIf inhaled: move to fresh air.\nCAS 64-17-5 100 %\nLine 1: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 2: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 3: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 4: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 5: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 6: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 7: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 8: keep the container tightly closed in a cool, dry and well ventilated place.\n"
  },
+ "render blocked html en": {
+  "exit": 0,
+  "files": {
+   "r.html": "005e6a550ae1d09bfc148684a0b14e4f1309a5145e1d8e4094d913c1417ce236"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render blocked html ja": {
+  "exit": 0,
+  "files": {
+   "r.html": "886b432b530972cfb02a3f8979d4e8b5f9e83587f02edb2cb58be3dc7ac48e6b"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render blocked html zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.html": "40e7b5a715efd27d7d50df8488c9fed1860c1c274feeee14bd6944f594b489b9"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render blocked html zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.html": "5b6f25ca5ab312ac1eb0814931fcc65f860febc64a12ad0dd488c3857f13b9f1"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
  "render blocked pdf en": {
   "exit": 0,
   "files": {
-   "r.pdf": "a1e2e845421bae81275b4e657a8d96f9fd2ad831e126a396a823f4ca4b1692a9"
+   "r.pdf": "fac5907c43027da7c5376636a4112fd6037929906141e880a5c00231794c3cbc"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -77,7 +109,7 @@
  "render blocked pdf ja": {
   "exit": 0,
   "files": {
-   "r.pdf": "e25c5b3892372846f4bd78b9a2900d3aa4e4dfaba54de71d622c0a56725b92c2"
+   "r.pdf": "2ba6cdbfe17060f52cd5fc85c03d878da7f754217e20ba14ae73bd82f96d9d0c"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -85,7 +117,7 @@
  "render blocked pdf zh-cn": {
   "exit": 0,
   "files": {
-   "r.pdf": "475f85d649013d762a81c4ecfa6091a59ba2945f201cf237ef2549ed7214f102"
+   "r.pdf": "251eb55d5691293dabfdd1daecf6152fe81caa0f9fa542de8345fb4f459149d5"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -93,7 +125,7 @@
  "render blocked pdf zh-tw": {
   "exit": 0,
   "files": {
-   "r.pdf": "2ee8325a8cd738c47190e10179c7030b2242266c259b7971d9654a5a60ba799d"
+   "r.pdf": "4859bc7ce8f65427a437add97b9d6c200785d5cc65459d873ff328a5da44277b"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -130,10 +162,42 @@
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
  },
+ "render ethanol html en": {
+  "exit": 0,
+  "files": {
+   "r.html": "ddd42ca2d794b52966a0908f18780770a6e370580d29051b27914446f1207481"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render ethanol html ja": {
+  "exit": 0,
+  "files": {
+   "r.html": "e034787dd4405e0d5fc9f872e85f73d723bd7ad451188262cdbed0fc70cadb59"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render ethanol html zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.html": "81e93e3d2e0caada67bf72db791ae32c6aba4e68ca26746d8f30d41468f736d6"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render ethanol html zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.html": "533e9e48994220ac93d7fa1b265865664596ce735b8661de3a3e23aa40591388"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
  "render ethanol pdf en": {
   "exit": 0,
   "files": {
-   "r.pdf": "c580da46493737992a93f5d2a6ba3239686aa6ea75c8fac374452b12a61b3a62"
+   "r.pdf": "bc78f1b37aafbdc3a652395bdea77cab371d312f5a8575e6c0c0781604b36897"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -141,7 +205,7 @@
  "render ethanol pdf ja": {
   "exit": 0,
   "files": {
-   "r.pdf": "472795c7a601fac3b928d3c4b19a53cd1c0c49dee9b9104c48e4ef687f5ac2be"
+   "r.pdf": "8969ea6e68d785dbf13f3bc4071ab4b724c9a6d36adf00a8776f5fba9e94a5c9"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -149,7 +213,7 @@
  "render ethanol pdf zh-cn": {
   "exit": 0,
   "files": {
-   "r.pdf": "72ef938b6bbc8cb7ea33aeaf42436afc8364a257c9f4d63a905446d754d4de8d"
+   "r.pdf": "5575f292936d07999a747e8ec325945db469232f5af0083cc19906c122a21aeb"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -157,15 +221,47 @@
  "render ethanol pdf zh-tw": {
   "exit": 0,
   "files": {
-   "r.pdf": "c697a782058f946977f108404f92f463401c7b52c0ec6bdf764d6b966ba1552f"
+   "r.pdf": "5166e2a08fe3113222797075da43f64ed7bc7e29340e4549752941279859c9de"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render mixture html en": {
+  "exit": 0,
+  "files": {
+   "r.html": "066b2e4e97c41ffbb65f0e4968d1b926c6874a5e8ef163f8af8ba2c6e34d4c10"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render mixture html ja": {
+  "exit": 0,
+  "files": {
+   "r.html": "9f9832f9682c8d003492f3bf0eee86ff5ccdfe3582d3c399b321da0cfcd3db78"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render mixture html zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.html": "64cc486eaab0c2cc5ad8c8c32752ea88b0ecaae018e6c7132cd5a6aa08ef64c3"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render mixture html zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.html": "ada8e0911b42b2e8c2344347a3d731dcb48157dfb64de7873ae042f7da26770e"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
   "stdout": ""
  },
  "render mixture pdf en": {
   "exit": 0,
   "files": {
-   "r.pdf": "c27b9ff1fee150ed0d53bb660cf530572c799d30a9088cd24b2bc7dec85ec74c"
+   "r.pdf": "6dd519ae54504feaebe0ebbe974a5672983b9d6ca3f5e6ef2f2cbadd7800c294"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -173,7 +269,7 @@
  "render mixture pdf ja": {
   "exit": 0,
   "files": {
-   "r.pdf": "79e5888cd8d6e00bfc7673506b1993619aea879064ab2a7023e86c9b155ace30"
+   "r.pdf": "5bff41dad4135d26c7e71ad0f235c3dc44e3f71da05b0f119a5034c7afdf2e34"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -181,7 +277,7 @@
  "render mixture pdf zh-cn": {
   "exit": 0,
   "files": {
-   "r.pdf": "2354b4471a25f0988db5ff5f08236318ba8203bd75295dceeeecaa5e7c5b8abf"
+   "r.pdf": "373fcfdfb1a01c0ff6e36fc9456dbda17328576ff559ac28fdc8c6b25798fe23"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -189,15 +285,47 @@
  "render mixture pdf zh-tw": {
   "exit": 0,
   "files": {
-   "r.pdf": "4e27477597870b921202e882dfc6b4b0297ab4a0efd75c48b981a128f5614f86"
+   "r.pdf": "42fd1e91880aef9eda6b534d26f94720764a16cb29b5325d4acb9c10f795cfce"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render populated html en": {
+  "exit": 0,
+  "files": {
+   "r.html": "80f04f24a5938efc13218f72c0f8d59afcf8e55897be271c74a38490b265f519"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render populated html ja": {
+  "exit": 0,
+  "files": {
+   "r.html": "d1a3bb75ec21b474eae089525288137032e853d101d1f3deac141e0c0d679e48"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render populated html zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.html": "9523c8e5cd0a698039b7c2db6e552c1d8ea9b5a3cf640ef1e522ad8c289ea4a2"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render populated html zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.html": "7762fbb785d31e463439c44633417ccef20c27157d8623b1b84197163a150f96"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
   "stdout": ""
  },
  "render populated pdf en": {
   "exit": 0,
   "files": {
-   "r.pdf": "193889e339fa4ee3f050c86595855ea7b21dfb9ebbda8c71454d99969bacf1a3"
+   "r.pdf": "0db1a1c9233dafedd7b76f3784030e057227efd7e3880f52d0761d904d5b4898"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -205,7 +333,7 @@
  "render populated pdf ja": {
   "exit": 0,
   "files": {
-   "r.pdf": "e10fcdd60097f63af7c9b3d76860c5401f892e5385f19cf09d704f49db470d2e"
+   "r.pdf": "44debf8bb71eb4da6158b861125c516be3ca7a21a0a6e865553fd1b8116b5ce7"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -213,7 +341,7 @@
  "render populated pdf zh-cn": {
   "exit": 0,
   "files": {
-   "r.pdf": "07c030943549f8c109f46f79b45bde8a4db8ebd23776af348b44e1ec2fa27cdb"
+   "r.pdf": "5dd404fae9d8aa234b07e6a08ff9a051adfc1369df2421be0c34ac8695536c19"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -221,7 +349,7 @@
  "render populated pdf zh-tw": {
   "exit": 0,
   "files": {
-   "r.pdf": "0fd27ce880df406687a9cdc530800b58db05446e6928348d02cbf32ea922ae15"
+   "r.pdf": "ecf01133ca96178a0d71a7954c4d6f6749a2de3b1dcfe4778b7fdcd57bc0c109"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""

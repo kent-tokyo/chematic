@@ -78,7 +78,10 @@ impl Run {
                 '>' => self.text.push_str("&gt;"),
                 '"' => self.text.push_str("&quot;"),
                 '\'' => self.text.push_str("&apos;"),
-                '\n' | '\r' => {}
+                '\n' => self
+                    .text
+                    .push_str(r#"</w:t><w:br /><w:t xml:space="preserve">"#),
+                '\r' => {}
                 _ => self.text.push(c),
             }
         }
@@ -156,7 +159,7 @@ impl Docx {
         self
     }
 
-    fn document_xml(&self) -> String {
+    pub(crate) fn document_xml(&self) -> String {
         let mut out = String::from(part!("document-head.xml"));
         let mut id = 0u32;
         for block in &self.body {

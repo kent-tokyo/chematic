@@ -20,7 +20,6 @@ apart by their commit subjects. Reverting a dependency replacement makes
 
 - A real LLM provider, PubChem and URL input.
 - `chematic-py` Rust unit tests (they do not link locally; CI excludes them).
-- MSRV: checked with 1.89.0; 1.88 is not installed.
 - Two workspace tests fail on the development Mac with or without these changes:
   `tfd_matches_rdkit_2026_09_3` and
   `ring_and_nontetrahedral_depictions_match_rdkit_reference` (last-digit floats).

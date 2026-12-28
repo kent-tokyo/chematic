@@ -22,7 +22,8 @@ also visible through the `chematic_sds` path, because it is the same type.
 Arguments, standard input, JSON output and exit statuses of the four commands
 are identical in both; only the program name in messages differs.
 
-Two results differ from chematic 1.3.16, through both the old and new names:
+Two results differ from chematic 1.3.16 (chematic 1.3.17 has the same two
+fixes), through both the old and new names:
 
 - A composition declared complete with no component fails
   (`empty_composition`); an empty partial one is a warning.

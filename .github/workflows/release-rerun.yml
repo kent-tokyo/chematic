@@ -1,0 +1,42 @@
+name: Release rerun
+
+# A release run fails when GitHub never assigns a runner to one of its jobs
+# (seen with macOS arm64). Run those again. Nothing is skipped or relaxed: a
+# check that really fails fails again, and after three attempts a person looks.
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  rerun:
+    if: >-
+      github.event.workflow_run.conclusion != 'success'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+    steps:
+      - name: Re-run when a job never got a runner
+        run: |
+          set -euo pipefail
+          never_started=$(gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN}/attempts/${ATTEMPT}/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion == "cancelled" and (.runner_name // "") == "") | .name')
+          if [ -z "$never_started" ]; then
+            echo "Every job got a runner; not re-running."
+            exit 0
+          fi
+          echo "Never started:"
+          echo "$never_started"
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN}/rerun-failed-jobs"
