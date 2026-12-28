@@ -596,6 +596,14 @@ jobs:
         run: |
           .venv/bin/pip install --quiet --require-hashes -r .github/requirements/rdkit-2026.9.1.txt
           .venv/bin/python scripts/validation/rdkit_rgroup_hydrogen_gate.py --output validation/results/rdkit-rgroup-hydrogen-source-wheel-linux.json
+      # The migration pages are generated from examples that run here against
+      # RDKit; a changed result or a stale page fails. Last, because it
+      # replaces the job's pinned RDKit.
+      - name: RDKit side-by-side examples and compatibility list
+        run: |
+          .venv/bin/pip install --quiet --require-hashes -r .github/requirements/migration-rdkit.txt
+          .venv/bin/python scripts/migration/run_rdkit_examples.py --check
+          .venv/bin/python scripts/migration/compat_api.py --check
       - name: Retain HBA source-wheel parity result
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

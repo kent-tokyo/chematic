@@ -214,7 +214,7 @@ The `chematic-regulatory`, `-ghs` and `-sds` crates remain as facades over it ([
 
 - [When to choose chematic](docs/reference/choosing-chematic.md)
 - [Getting started and cookbook](https://kent-tokyo.github.io/chematic/)
-- [Compatibility scope](docs/reference/compatibility-scope.md) and [RDKit migration](docs/reference/rdkit-migration.md)
+- [Compatibility scope](docs/reference/compatibility-scope.md) and [RDKit migration](docs/reference/rdkit-migration.md) ([side-by-side examples](docs/reference/rdkit-examples.md), [`rdkit_compat` coverage](docs/reference/rdkit-compat-api.md))
 - [Upgrading from an older release](docs/reference/upgrading.md)
 - [Validation](docs/reference/validation.md) and [benchmark methodology](docs/reference/benchmark.md)
 - [Formats and bindings](docs/reference/format-capabilities.md)

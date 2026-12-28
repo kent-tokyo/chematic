@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- [103 RDKit and chematic examples side by side](docs/reference/rdkit-examples.md),
+  run against RDKit 2026.9.3 in CI, and a generated list of what
+  `chematic.rdkit_compat` covers of the
+  [RDKit API](docs/reference/rdkit-compat-api.md).
 - Python wheels for CPython 3.15 on Linux (x86-64, AArch64, RISC-V), macOS
   (Intel and Apple silicon) and Windows.
 - Chemilva 0.1.0: the SDS, GHS, regulation and mixture code as
