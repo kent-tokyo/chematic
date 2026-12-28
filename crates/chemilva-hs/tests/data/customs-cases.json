@@ -1,0 +1,21 @@
+[
+{"url": "https://www.customs.go.jp/tetsuzuki/bunruijirei/bunruijirei2903001.pdf", "expected": "290343", "product": {"name": "1,1-ジフルオロエタン", "composition": {"kind": "substance"}, "smiles": "CC(F)F"}},
+{"url": "https://www.customs.go.jp/tetsuzuki/bunruijirei/bunruijirei2922001.pdf", "expected": "292249", "product": {"name": "ペンテト酸5ナトリウム塩", "composition": {"kind": "substance"}}},
+{"url": "https://www.customs.go.jp/tetsuzuki/bunruijirei/bunruijirei2922002.pdf", "expected": "292249", "product": {"name": "β-アラニン", "composition": {"kind": "substance"}, "smiles": "NCCC(O)=O"}},
+{"url": "https://www.customs.go.jp/tetsuzuki/bunruijirei/bunruijirei2930001.pdf", "expected": "293090", "product": {"name": "硫酸亜鉛メチオニン", "composition": {"kind": "substance"}}},
+{"url": "https://www.customs.go.jp/tetsuzuki/bunruijirei/bunruijirei2930002.pdf", "expected": "293040", "product": {"name": "DL-メチオニン", "composition": {"kind": "substance"}, "smiles": "CSCCC(N)C(O)=O"}},
+{"url": "https://www.customs.go.jp/tetsuzuki/bunruijirei/bunruijirei3808001.pdf", "expected": "380891", "product": {"name": "犬用ノミ取り首輪", "composition": {"kind": "preparation"}, "preparation_function": "pesticide_or_disinfectant"}},
+{"url": "https://www.customs.go.jp/tetsuzuki/bunruijirei/bunruijirei3808002.pdf", "expected": "380894", "product": {"name": "ウェットティッシュ（除菌用）", "composition": {"kind": "preparation"}, "preparation_function": "pesticide_or_disinfectant"}},
+{"url": "https://www.customs.go.jp/tetsuzuki/bunruijirei/bunruijirei3814001.pdf", "expected": "381400", "product": {"name": "ラベルはがしスプレー", "composition": {"kind": "preparation"}, "preparation_function": "solvent"}},
+{"url": "https://www.customs.go.jp/tetsuzuki/bunruijirei/bunruijirei3815001.pdf", "expected": "381590", "product": {"name": "分解促進剤", "composition": {"kind": "preparation"}, "preparation_function": "catalyst"}},
+{"url": "https://www.customs.go.jp/tetsuzuki/bunruijirei/bunruijirei3815002.pdf", "expected": "381512", "product": {"name": "担体付きイリジウム触媒", "composition": {"kind": "preparation"}, "preparation_function": "catalyst"}},
+{"url": "https://www.customs.go.jp/tetsuzuki/bunruijirei/bunruijirei3821001.pdf", "expected": "382100", "product": {"name": "微生物の調製培養剤", "composition": {"kind": "preparation"}, "preparation_function": "other"}},
+{"url": "https://www.customs.go.jp/tetsuzuki/bunruijirei/bunruijirei3822001.pdf", "expected": "382219", "product": {"name": "調合試薬キット", "composition": {"kind": "preparation"}, "preparation_function": "diagnostic_reagent"}},
+{"url": "https://www.customs.go.jp/tetsuzuki/bunruijirei/bunruijirei3824001.pdf", "expected": "382499", "product": {"name": "じゅうたん用の洗浄剤", "composition": {"kind": "preparation"}, "preparation_function": "other"}},
+{"url": "https://www.customs.go.jp/tetsuzuki/bunruijirei/bunruijirei3824002.pdf", "expected": "382499", "product": {"name": "海水成分を化学的に調製したもの", "composition": {"kind": "preparation"}, "preparation_function": "other"}},
+{"url": "https://www.customs.go.jp/tetsuzuki/bunruijirei/bunruijirei3824004.pdf", "expected": "382499", "product": {"name": "猫の排尿処理用の砂", "composition": {"kind": "preparation"}, "preparation_function": "other"}},
+{"url": "https://www.customs.go.jp/tetsuzuki/bunruijirei/bunruijirei3824005.pdf", "expected": "382499", "product": {"name": "硫酸苦土肥料", "composition": {"kind": "preparation"}, "intended_use": "fertiliser"}},
+{"url": "https://www.customs.go.jp/tetsuzuki/bunruijirei/bunruijirei3824006.pdf", "expected": "382499", "product": {"name": "鉄鋼用造滓材", "composition": {"kind": "preparation"}, "preparation_function": "other"}},
+{"url": "https://www.customs.go.jp/tetsuzuki/bunruijirei/bunruijirei3824007.pdf", "expected": "382499", "product": {"name": "焼結マグネシアと溶融マグネシアの混合物", "composition": {"kind": "preparation"}, "preparation_function": "other"}},
+{"url": "https://www.customs.go.jp/tetsuzuki/bunruijirei/bunruijirei3824008.pdf", "expected": "382499", "product": {"name": "アロエ液汁をもととした化粧品原料", "composition": {"kind": "preparation"}, "preparation_function": "other"}}
+]

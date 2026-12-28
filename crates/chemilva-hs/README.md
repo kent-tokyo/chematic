@@ -76,6 +76,24 @@ substance of at least 99 %, or one substance in water.
 | `out_of_scope` | A chapter note or the product form sends it elsewhere. |
 | `unknown` | Nothing here reads it. |
 
+## Measured accuracy
+
+`tests/evaluation.rs` runs the 19 chapter 29 and 38 cases that Japan Customs
+published as classification examples (輸入貨物の品目分類事例), as listed on
+2026-12-28. The inputs were typed by hand from each case's description, and the
+SMILES for three of them were written from the stated name. The rules were
+written before the cases were read.
+
+| Measure | Result |
+|---|---|
+| Cases answered with a candidate | 9 of 19 |
+| Chapter and heading correct, of those answered | 9 of 9 |
+| Subheading (6 digits) | 0 of 19: these candidates are headings only |
+| Held back (`unknown`) | 9 |
+| Wrongly `out_of_scope` | 1 (a magnesium sulphate fertiliser that is 38.24) |
+
+This is a small sample and does not show how the tool performs on other goods.
+
 ## What a lookup means
 
 | State | Meaning |
