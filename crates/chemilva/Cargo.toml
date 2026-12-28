@@ -15,19 +15,15 @@ categories = ["science"]
 include = ["src/**", "README.md"]
 
 [features]
-default = ["sds", "ghs", "regulatory"]
+default = ["sds"]
 regulatory = ["dep:chemilva-regulatory"]
 ghs = ["dep:chemilva-ghs"]
 # An SDS document embeds GHS records and regulatory claims.
 sds = ["dep:chemilva-sds", "ghs", "regulatory"]
-# MHLW-format SDS generation, conversion and rendering (ported from sdsforge).
-# Not a default: it brings network, LLM and document-parsing dependencies.
-mhlw = ["dep:chemilva-mhlw"]
-# Every area, including the opt-in ones.
-full = ["sds", "ghs", "regulatory", "mhlw"]
+# Every area. Nothing here starts network access by itself.
+full = ["sds", "ghs", "regulatory"]
 
 [dependencies]
-chemilva-mhlw = { path = "../chemilva-mhlw", version = "0.1.0", optional = true }
 chemilva-core = { path = "../chemilva-core", version = "0.1.0" }
 chemilva-regulatory = { path = "../chemilva-regulatory", version = "0.1.0", optional = true }
 chemilva-ghs = { path = "../chemilva-ghs", version = "0.1.0", optional = true }

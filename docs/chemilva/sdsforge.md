@@ -1,6 +1,6 @@
 # Moving from sdsforge
 
-The library is `chemilva-mhlw` (also `chemilva::mhlw` with the `mhlw` feature)
+The library is `chemilva-mhlw` (used directly; `chemilva` does not re-export it)
 and the commands are `chemilva mhlw …` with the `mhlw` feature of
 `chemilva-cli`. The feature is off by default. sdsforge itself is unchanged.
 

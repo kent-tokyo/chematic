@@ -879,7 +879,6 @@ version = "0.1.0"
 dependencies = [
  "chemilva-core",
  "chemilva-ghs",
- "chemilva-mhlw",
  "chemilva-regulatory",
  "chemilva-sds",
 ]
