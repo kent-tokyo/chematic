@@ -1,0 +1,12 @@
+# Passed to `cargo --config` by the CI test lanes only. Light optimization of
+# the numeric crates makes their tests several times faster. Debug assertions
+# and overflow checks stay on, as in every test build. Optimizing the whole
+# workspace costs more build time than the tests save.
+[profile.test.package]
+chematic-core.opt-level = 1
+chematic-perception.opt-level = 1
+chematic-smiles.opt-level = 1
+chematic-ff.opt-level = 1
+chematic-3d.opt-level = 1
+chematic-smarts.opt-level = 1
+chematic-fp.opt-level = 1

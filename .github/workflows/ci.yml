@@ -155,26 +155,26 @@ jobs:
       - name: Unit tests
         # The Python extension uses PyO3's non-linking extension-module mode.
         # Its Rust unit tests run in the Python job with that feature disabled.
-        run: cargo test --workspace --exclude chematic-py --exclude chemilva-py --lib --quiet
+        run: cargo --config .github/cargo-test-opt.toml test --workspace --exclude chematic-py --exclude chemilva-py --lib --quiet
       - name: README and facade doctests
         # Each crate compiles its README examples (`ReadmeDoctests` in lib.rs).
-        run: cargo test --doc --workspace --exclude chematic-py --exclude chemilva-py --features chematic/full --quiet
+        run: cargo --config .github/cargo-test-opt.toml test --doc --workspace --exclude chematic-py --exclude chemilva-py --features chematic/full --quiet
       - name: Chemilva CLI parity with the frozen v1.3.16 results
         run: |
           for features in "" ghs regulatory sds full; do
-            cargo test --locked -p chemilva --no-default-features --features "$features"
+            cargo --config .github/cargo-test-opt.toml test --locked -p chemilva --no-default-features --features "$features"
           done
           cargo build --locked -p chematic-cli -p chemilva-cli
           python3 scripts/checks/check_chemilva_parity.py check target/debug/chematic
           python3 scripts/checks/check_chemilva_parity.py check target/debug/chemilva
-          cargo test --locked -p chemilva-mhlw -p chemilva-cli --features chemilva-cli/mhlw
+          cargo --config .github/cargo-test-opt.toml test --locked -p chemilva-mhlw -p chemilva-cli --features chemilva-cli/mhlw
           cargo build --locked -p chemilva-cli --features mhlw
           python3 scripts/checks/check_chemilva_mhlw_parity.py check target/debug/chemilva
       - name: Check packaged CoordGen notice
         run: python3 -m unittest scripts.tests.test_depict_package_notice -v
       - name: PDF export contract
         run: |
-          cargo test -p chematic-depict --features pdf --test all --quiet pdf_contract::
+          cargo --config .github/cargo-test-opt.toml test -p chematic-depict --features pdf --test all --quiet pdf_contract::
       - name: Refactor debt ratchet
         run: |
           python3 scripts/checks/check_refactor_budget.py
