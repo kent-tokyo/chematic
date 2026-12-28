@@ -124,6 +124,24 @@ pub fn sds_compare_json(old_json: &str, new_json: &str) -> Result<String, JsValu
     chematic_sds::compare_json(old_json, new_json).map_err(error)
 }
 
+/// Identity check and Japanese list screening of one structured SDS.
+#[cfg(feature = "sds")]
+#[wasm_bindgen]
+pub fn sds_screen_json(document_json: &str, as_of: &str) -> Result<String, JsValue> {
+    chematic_sds::screen_json(document_json, as_of).map_err(error)
+}
+
+/// Documents affected between two registry snapshot arrays.
+#[cfg(feature = "sds")]
+#[wasm_bindgen]
+pub fn sds_assess_changes_json(
+    documents_json: &str,
+    previous_json: &str,
+    current_json: &str,
+) -> Result<String, JsValue> {
+    chematic_sds::assess_changes_json(documents_json, previous_json, current_json).map_err(error)
+}
+
 /// Roundtrip a schema-checked SDS draft without generating missing information.
 #[cfg(feature = "sds")]
 #[wasm_bindgen]

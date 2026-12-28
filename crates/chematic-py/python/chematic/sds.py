@@ -8,7 +8,7 @@ from . import chematic as _ext
 
 __all__ = [
     "Change", "Diff", "Issue", "ValidationReport",
-    "compare", "dumps", "load", "loads", "validate",
+    "assess_changes", "compare", "dumps", "load", "loads", "screen", "validate",
 ]
 
 @dataclass(frozen=True)
@@ -74,7 +74,7 @@ class Diff:
         return [c for c in self.changes if c.impact == "administrative"]
 
 
-def _text(document: str | dict[str, Any]) -> str:
+def _text(document: str | dict[str, Any] | list[Any]) -> str:
     return document if isinstance(document, str) else json.dumps(document, ensure_ascii=False, allow_nan=False)
 
 
@@ -93,6 +93,23 @@ def compare(old: str | dict[str, Any], new: str | dict[str, Any]) -> Diff:
     result = json.loads(_ext._sds_compare_json(_text(old), _text(new)))
     result["changes"] = [Change(**c) for c in result["changes"]]
     return Diff(**result)
+
+
+def screen(document: str | dict[str, Any], as_of: str) -> dict[str, Any]:
+    """Identity check and Japanese list screening; hits are candidates only."""
+    return json.loads(_ext._sds_screen_json(_text(document), as_of))
+
+
+def assess_changes(
+    documents: list[dict[str, Any]],
+    previous_rules: str,
+    current_rules: str,
+) -> dict[str, Any]:
+    """Documents that may be affected between two registry snapshot arrays
+    (JSON text)."""
+    return json.loads(
+        _ext._sds_assess_changes_json(_text(documents), previous_rules, current_rules)
+    )
 
 
 def load(path: str | os.PathLike[str]) -> dict[str, Any]:

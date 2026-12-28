@@ -91,6 +91,19 @@ between units (`1.20 g/cm³` equals `1200 kg/m3`). Wording or units that cannot
 be judged are reported for review. Section text is not compared between
 documents in different languages, and no translation is performed.
 
+## Matching and list revisions
+
+`check_identity` asks whether the CAS number, name and InChIKey of each
+component point to one substance, using the bundled Japanese lists and a
+caller's dictionary: `consistent`, `conflict`, `ambiguous` or `undetermined`.
+`screen` looks every CAS number up in the 化管法, 安衛法, 毒劇法 and 化審法
+lists, places the concentration range against a published threshold, and names
+differences from the section 15 statements. Group designations, salts and
+exemptions are not evaluated, and an absent hit is not a clearance.
+`RuleChanges::between` compares two list editions and names the documents that
+hold a changed substance; group changes without a CAS number are listed for
+manual review.
+
 ## Bindings
 
 ```python
@@ -108,6 +121,8 @@ chematic sds local-sds.json
 chematic sds local-sds.json --roundtrip
 chematic sds local-sds.json --strict
 chematic sds old.json --compare new.json
+chematic sds local-sds.json --screen --as-of 2026-12-27
+chematic sds documents.jsonl --impact previous.json current.json
 ```
 
 CLI validation emits all structured issues and exits unsuccessfully on errors;

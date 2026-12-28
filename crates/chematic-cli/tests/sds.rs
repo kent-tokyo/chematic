@@ -70,3 +70,45 @@ fn compare_and_strict_modes_report_status() {
     let review: serde_json::Value = serde_json::from_slice(&strict.stdout).unwrap();
     assert_eq!(review["status"], "needs_review");
 }
+
+#[test]
+fn screen_and_impact_modes_emit_json() {
+    let bin = env!("CARGO_BIN_EXE_chematic");
+    let out = Command::new(bin)
+        .args(["sds", &fixture(), "--screen", "--as-of", "2026-12-27"])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(v["identity"].is_array());
+    assert!(v["screening"]["hits"].is_array());
+    let rules = format!(
+        "{}/../chematic-regulatory/data/registry/jp-cscl.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let dir = std::env::temp_dir().join(format!("chematic-sds-impact-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let list = dir.join("rules.json");
+    let one = std::fs::read_to_string(rules).unwrap();
+    std::fs::write(&list, format!("[{one}]")).unwrap();
+    let lines = dir.join("documents.jsonl");
+    let document: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(fixture()).unwrap()).unwrap();
+    std::fs::write(&lines, format!("{document}\n\nnot json\n")).unwrap();
+    let list = list.to_str().unwrap();
+    let out = Command::new(bin)
+        .args(["sds", lines.to_str().unwrap(), "--impact", list, list])
+        .output()
+        .unwrap();
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert!(!out.status.success());
+    let text = String::from_utf8(out.stdout).unwrap();
+    let mut rows = text.lines();
+    assert!(rows.next().unwrap().contains("\"changes\":[]"));
+    assert!(rows.next().unwrap().contains("\"line\":3"));
+    assert!(rows.next().is_none());
+}

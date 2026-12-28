@@ -18,6 +18,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `chematic-sds`: schema version 2 with structured `details` for sections 1, 2,
   3, 14 and 15, checks across sections, and multilingual section 9 property
   names. Version 1 documents are read unchanged.
+- `chematic-sds`: identity cross-check, screening of all components against the
+  Japanese lists with thresholds and section 15 differences, and the effect of
+  a revised list on stored documents (CLI `--screen`, `--impact`; Python
+  `sds.screen`, `sds.assess_changes`; WASM).
 - `chematic-ghs`: language-independent endpoint keys and category comparison
   for Japanese, English, Chinese and Korean notation.
 

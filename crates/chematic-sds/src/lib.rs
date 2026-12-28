@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 mod compare;
 mod concentration;
+mod matching;
 mod mixture;
 mod model;
 mod properties;
@@ -12,6 +13,7 @@ mod structured;
 mod validate;
 pub use chematic_regulatory::Error;
 pub use compare::{Change, ChangeArea, Diff, Impact, compare};
+pub use matching::*;
 pub use model::*;
 pub use properties::property_key;
 pub use quantity::{QuantityComparison, compare_quantities};
@@ -81,4 +83,37 @@ pub fn compare_json(old_json: &str, new_json: &str) -> Result<String, Error> {
     let old = StructuredDocument::from_json(old_json)?;
     let new = StructuredDocument::from_json(new_json)?;
     serde_json::to_string(&compare_structured(&old, &new)).map_err(|e| Error(e.to_string()))
+}
+
+/// Identity check and list screening of one document, as JSON.
+pub fn screen_json(json: &str, as_of: &str) -> Result<String, Error> {
+    let document = StructuredDocument::from_json(json)?;
+    let as_of = as_of.parse()?;
+    let result = serde_json::json!({
+        "identity": check_identity(&document, &as_of, None)?,
+        "screening": screen(&document, &as_of)?,
+    });
+    Ok(result.to_string())
+}
+
+/// Effect of revised lists on a JSON array of documents. `previous` and
+/// `current` are registry snapshot arrays.
+pub fn assess_changes_json(
+    documents: &str,
+    previous: &str,
+    current: &str,
+) -> Result<String, Error> {
+    let changes = RuleChanges::from_json(previous, current)?;
+    let documents: Vec<Box<serde_json::value::RawValue>> =
+        serde_json::from_str(documents).map_err(|e| Error(e.to_string()))?;
+    let mut affected = Vec::new();
+    for document in documents {
+        affected.extend(changes.affects(&StructuredDocument::from_json(document.get())?));
+    }
+    let result = serde_json::json!({
+        "changes": changes.changes,
+        "manual": changes.manual,
+        "affected": affected,
+    });
+    Ok(result.to_string())
 }

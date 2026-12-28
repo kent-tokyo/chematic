@@ -59,3 +59,14 @@ def test_review_status_and_revision_comparison(tmp_path):
     assert not diff.property_changes
     assert [c.code for c in diff.administrative_changes] == ["revision_changed"]
     assert not sds.compare(d, d).changes
+
+
+def test_screen_and_assess_changes():
+    d = sds.load(FIXTURE)
+    result = sds.screen(d, "2026-12-27")
+    assert result["identity"][0]["component_id"] == "a"
+    assert result["screening"]["unscreened"] == []
+    rules = FIXTURE.parents[3] / "chematic-regulatory/data/registry/jp-cscl.json"
+    snapshots = "[" + rules.read_text(encoding="utf-8") + "]"
+    impact = sds.assess_changes([d], snapshots, snapshots)
+    assert impact == {"affected": [], "changes": [], "manual": []}
