@@ -163,6 +163,9 @@ jobs:
           cargo build --locked -p chematic-cli -p chemilva-cli
           python3 scripts/checks/check_chemilva_parity.py check target/debug/chematic
           python3 scripts/checks/check_chemilva_parity.py check target/debug/chemilva
+          cargo test --locked -p chemilva-mhlw -p chemilva-cli --features chemilva-cli/mhlw
+          cargo build --locked -p chemilva-cli --features mhlw
+          python3 scripts/checks/check_chemilva_mhlw_parity.py check target/debug/chemilva
       - name: Check packaged CoordGen notice
         run: python3 -m unittest scripts.tests.test_depict_package_notice -v
       - name: PDF export contract

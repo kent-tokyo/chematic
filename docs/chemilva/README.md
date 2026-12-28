@@ -4,7 +4,8 @@ Chemilva (ケミルヴァ) checks SDS, GHS, chemical regulation and mixture
 information: consistency, sources, basis dates, conditions and what is still
 unconfirmed. It does not guarantee legal compliance, write SDS text or decide a
 product classification from its ingredients. Missing evidence is reported as
-unconfirmed. All standard checks run offline.
+unconfirmed. All standard checks run offline; the opt-in `mhlw` commands that
+use an LLM or PubChem are listed in [Moving from sdsforge](sdsforge.md).
 
 It lives in the chematic repository and Cargo workspace with its own version
 (0.1.0). Nothing is published yet.
@@ -15,11 +16,12 @@ It lives in the chematic repository and Cargo workspace with its own version
 | `chemilva-regulatory` | lists, laws, screening, mixture evaluation, rule data |
 | `chemilva-ghs` | published classifications and label evidence (no regulatory engine) |
 | `chemilva-sds` | document model, validation, mixture export |
+| `chemilva-mhlw` | MHLW-format SDS generation, conversion and rendering (from sdsforge; opt-in) |
 | `chemilva` | re-exports of the above |
 | `chemilva-cli` | the `chemilva` command |
 | `chemilva-py` | the `chemilva` Python package (`chemilva-pybind`: shared bindings) |
 
-All of them depend on `chematic-resolver` for CAS and name normalization and on
+Except `chemilva-mhlw`, they depend on `chematic-resolver` for CAS and name normalization and on
 no molecular computation crate.
 
 ## Command line
@@ -68,6 +70,7 @@ assert evaluate_mixture(mixture, as_of="2026-12-27", rules=rules)["assessments"]
 ## More
 
 - [Migration from chematic](migration.md)
+- [Moving from sdsforge](sdsforge.md)
 - [Detailed SDS diagnostics](diagnostics.md)
 - [Data sources](data-sources.md)
 - [Release procedure](release.md)

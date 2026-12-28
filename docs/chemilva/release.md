@@ -10,20 +10,21 @@ required Chemilva version is missing from crates.io.
 
 Before the first publication, check again:
 
-1. The names `chemilva`, `chemilva-core`, `-regulatory`, `-ghs`, `-sds`, `-cli`
-   on crates.io and `chemilva` on PyPI. They looked free on 2026-12-28 for
+1. The names `chemilva`, `chemilva-core`, `-regulatory`, `-ghs`, `-sds`, `-mhlw`,
+   `-cli` on crates.io and `chemilva` on PyPI. They looked free on 2026-12-28 for
    `chemilva`, `chemilva-core` and `chemilva-sds`; nothing is reserved.
 2. Licences of the code, and the redistribution terms of every bundled file in
    [data sources](data-sources.md).
-3. `cargo package` of all six crates from a clean checkout:
+3. The open items in the [handoff notes](handoff.md).
+4. `cargo package` of all seven crates from a clean checkout:
 
 ```bash
-cargo package -p chemilva-core -p chemilva-regulatory -p chemilva-ghs -p chemilva-sds -p chemilva -p chemilva-cli
+cargo package -p chemilva-core -p chemilva-regulatory -p chemilva-ghs -p chemilva-sds -p chemilva-mhlw -p chemilva -p chemilva-cli
 ```
 
 Publish order (each needs the previous ones on the registry):
 `chematic-resolver` 1.3.16 (already published), `chemilva-core`,
-`chemilva-regulatory`, `chemilva-ghs`, `chemilva-sds`, `chemilva`,
+`chemilva-regulatory`, `chemilva-ghs`, `chemilva-sds`, `chemilva-mhlw`, `chemilva`,
 `chemilva-cli`, then the chematic release.
 
 Chemilva's versions are independent: `scripts/release/bump_version.py` does not

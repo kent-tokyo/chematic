@@ -91,6 +91,7 @@ nav:
   - Chemilva (SDS, GHS, regulation):
     - Overview: chemilva/README.md
     - Migration: chemilva/migration.md
+    - Moving from sdsforge: chemilva/sdsforge.md
     - SDS diagnostics: chemilva/diagnostics.md
     - Data sources: chemilva/data-sources.md
   - Formats & Bindings:
