@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 
 from scripts.release.check_release_recovery import (
-    REBUILT,
+    MACOS_JOBS,
     REQUIRED,
     WORKFLOW,
     RecoveryRefused,
@@ -30,15 +30,20 @@ def run(**changes):
 
 def jobs(**changes):
     results = {name: "success" for name in REQUIRED}
-    results[REBUILT] = "cancelled"
+    results[MACOS_JOBS["x86_64"]] = "cancelled"
+    results[MACOS_JOBS["aarch64"]] = "success"
     results["Publish crates.io"] = "skipped"
     results.update(changes)
     return [{"name": name, "conclusion": result} for name, result in results.items()]
 
 
 class CheckReleaseRecovery(unittest.TestCase):
-    def test_only_macos_x86_64_missing_is_accepted(self):
-        check_run(run(), jobs(), TAG, COMMIT)
+    def test_only_the_missing_macos_wheels_are_rebuilt(self):
+        self.assertEqual(check_run(run(), jobs(), TAG, COMMIT), ["x86_64"])
+        arm = jobs(**{"macos (x86_64)": "success", "macos (aarch64)": "cancelled"})
+        self.assertEqual(check_run(run(), arm, TAG, COMMIT), ["aarch64"])
+        both = jobs(**{"macos (aarch64)": "cancelled"})
+        self.assertEqual(check_run(run(), both, TAG, COMMIT), ["x86_64", "aarch64"])
 
     def test_wrong_or_unfinished_run_is_refused(self):
         for changes in [
@@ -60,8 +65,7 @@ class CheckReleaseRecovery(unittest.TestCase):
             {"Release source qualified": "skipped"},
             {"Publish npm": "failure"},
             {"Publish npm": None},
-            {"macos (aarch64)": "cancelled"},
-            {REBUILT: "success"},
+            {"macos (x86_64)": "success"},
         ]:
             with self.subTest(changes), self.assertRaises(RecoveryRefused):
                 check_run(run(), jobs(**changes), TAG, COMMIT)
