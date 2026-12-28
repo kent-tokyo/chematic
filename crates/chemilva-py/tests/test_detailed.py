@@ -15,7 +15,7 @@ def test_missing_evidence_is_not_success():
     assert {c["area"]: c["outcome"] for c in report["checks"]}["regulatory"] == "not_evaluated"
     draft = json.loads(FIXTURE.read_text(encoding="utf-8"))
     draft["composition"]["components"] = []
-    assert sds.validate(draft).consistent  # the legacy judgement is unchanged
+    assert not sds.validate(draft).consistent  # declared complete, nothing listed
     assert sds.validate_detailed(draft)["outcome"] == "failed"
 
 
