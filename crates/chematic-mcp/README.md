@@ -10,10 +10,12 @@ that call an external service (PubChem).
 The local `search_elements` tool combines periodic-table filters and numeric
 property ranges; see the [element search reference](../../docs/reference/element-search.md).
 
+- Registry name: mcp-name: io.github.kent-tokyo/chematic
+
 ## Install and configure
 
 ```bash
-cargo install chematic-mcp --version 1.1.3 --locked
+cargo install chematic-mcp --version 1.3.17 --locked
 ```
 
 Ensure Cargo's binary directory is on `PATH` (`$CARGO_HOME/bin`, normally
@@ -41,7 +43,7 @@ cargo run -p chematic-mcp --release
 
 ```toml
 [dependencies]
-chematic-mcp = { version = "1.3.16", path = "../chematic-mcp" }
+chematic-mcp = { version = "1.3.17", path = "../chematic-mcp" }
 ```
 
 ## Transports and protocol
@@ -59,7 +61,7 @@ The modern dialect returns `structuredContent` validated against each tool's
 schema. Chemistry-domain failures are successful RPC results with
 `isError: true`; malformed arguments remain JSON-RPC `-32602` errors.
 
-The [full protocol reference](https://kent-tokyo.github.io/chematic/mcp-protocol-reference/)
+The [full protocol reference](https://kent-tokyo.github.io/chematic/reference/mcp-protocol-reference/)
 documents request shapes, headers, status codes, limits, legacy behavior, and
 conformance results.
 
