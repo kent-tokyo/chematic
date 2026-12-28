@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.kent-tokyo/chematic",
+  "title": "chematic",
+  "description": "Local cheminformatics tools: SMILES, properties, ADMET, substructure search, 3D and retrosynthesis",
+  "repository": {
+    "url": "https://github.com/kent-tokyo/chematic",
+    "source": "github",
+    "subfolder": "crates/chematic-mcp"
+  },
+  "websiteUrl": "https://kent-tokyo.github.io/chematic/reference/mcp-protocol-reference/",
+  "version": "1.3.17",
+  "packages": [
+    {
+      "registryType": "cargo",
+      "identifier": "chematic-mcp",
+      "version": "1.3.17",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
