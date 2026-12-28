@@ -1,4 +1,4 @@
-use chematic_regulatory::{
+use chemilva_regulatory::{
     Identifier, Status,
     registry::{Law, Reason, Registry},
 };
@@ -52,7 +52,7 @@ fn exact_source_namespaces_are_indexed_per_law_without_identity_guesses() {
 }
 #[test]
 fn every_multi_identifier_candidate_and_conflict_is_retained() {
-    let mut snapshots: Vec<chematic_regulatory::registry::RegistrySnapshot> =
+    let mut snapshots: Vec<chemilva_regulatory::registry::RegistrySnapshot> =
         serde_json::from_str(FIXTURE).unwrap();
     snapshots[0].entries[0]
         .codes

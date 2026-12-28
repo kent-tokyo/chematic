@@ -1,5 +1,5 @@
-//! Explicit local-source integration, not redistributed third-party data.
-use chematic_ghs::{Catalog, Identifier, LookupState};
+// Explicit local-source integration, not redistributed third-party data.
+use chemilva_ghs::{Catalog, Identifier, LookupState};
 fn local() -> Catalog {
     let dir = std::env::var("SCHEMATIC_GHS_NITE_DIR")
         .expect("set SCHEMATIC_GHS_NITE_DIR to the explicitly acquired source/catalog directory");

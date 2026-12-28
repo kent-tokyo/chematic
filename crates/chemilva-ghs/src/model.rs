@@ -1,4 +1,4 @@
-use chematic_regulatory::{Date, Source};
+use chemilva_core::{Date, Source};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 

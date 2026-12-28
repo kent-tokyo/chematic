@@ -1,5 +1,5 @@
-use chematic_ghs::Record;
-use chematic_regulatory::{Date, Source, Status, registry::Law};
+use chemilva_ghs::Record;
+use chemilva_regulatory::{Date, Source, Status, registry::Law};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 

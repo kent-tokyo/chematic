@@ -327,7 +327,7 @@ fn hazards(d: &Document, r: &mut ValidationReport) {
                 "GHS evidence source is absent",
             );
         }
-        if let Err(e) = chematic_ghs::validate_record(&h.record) {
+        if let Err(e) = chemilva_ghs::validate_record(&h.record) {
             r.add(Error, "invalid_ghs", &p, &e.to_string());
         }
         if let Some((name, cas)) = subject(d, &h.subject, r, &p) {
@@ -418,7 +418,7 @@ fn regulations(d: &Document, r: &mut ValidationReport) {
         }
         if matches!(
             c.status,
-            chematic_regulatory::Status::Applicable | chematic_regulatory::Status::NotApplicable
+            chemilva_regulatory::Status::Applicable | chemilva_regulatory::Status::NotApplicable
         ) && !c.conditions_verified
         {
             r.add(

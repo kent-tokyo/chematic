@@ -1,5 +1,5 @@
 use crate::{Basis, Document, Error};
-use chematic_regulatory::mixture as m;
+use chemilva_regulatory::mixture as m;
 
 impl Document {
     /// Export composition for subsequent explicit scope/exemption review.

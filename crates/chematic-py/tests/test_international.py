@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 import pytest
 from chematic import regulatory
-P = Path(__file__).resolve().parents[2] / "chematic-regulatory/tests/fixtures/synthetic-international.json"
+P = Path(__file__).resolve().parents[2] / "chemilva-regulatory/tests/fixtures/synthetic-international.json"
 
 def test_source_namespace_is_explicit_and_local():
     registry = regulatory.Registry(P.read_text(encoding="utf-8"))

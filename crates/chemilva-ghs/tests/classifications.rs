@@ -1,4 +1,4 @@
-use chematic_ghs::{Catalog, ClassificationState as State, Identifier, LookupState, normalize};
+use chemilva_ghs::{Catalog, ClassificationState as State, Identifier, LookupState, normalize};
 
 fn fixture() -> Catalog {
     Catalog::from_json(include_str!("fixtures/synthetic-catalog.json")).unwrap()
@@ -88,7 +88,7 @@ fn conflicting_source_qualifiers_are_retained() {
     assert_eq!(r.conflicting_endpoints, ["Synthetic QA endpoint"]);
 }
 
-fn reject_dataset(change: impl FnOnce(&mut chematic_ghs::Dataset)) {
+fn reject_dataset(change: impl FnOnce(&mut chemilva_ghs::Dataset)) {
     let mut data = fixture().datasets()[0].clone();
     change(&mut data);
     assert!(Catalog::new(vec![data]).is_err());

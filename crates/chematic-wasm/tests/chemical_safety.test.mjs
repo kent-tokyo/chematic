@@ -15,7 +15,7 @@ test('opt-in regulatory bindings select real effective-date editions', { skip: !
 });
 
 test('opt-in GHS bindings require explicit local data and retain qualifiers', { skip: !w.ghs_lookup_json }, () => {
-  const data = readFileSync(new URL('../../chematic-ghs/tests/fixtures/synthetic-catalog.json', import.meta.url), 'utf8');
+  const data = readFileSync(new URL('../../chemilva-ghs/tests/fixtures/synthetic-catalog.json', import.meta.url), 'utf8');
   assert.throws(() => w.ghs_lookup_json('{"cas":"71-43-2"}', 'JP', '2026-12-27'));
   const r = JSON.parse(w.ghs_lookup_json('{"name":"Synthetic QA material"}', 'TEST', '2026-12-27', data));
   assert.equal(r.state, 'found');
@@ -32,7 +32,7 @@ test('opt-in GHS bindings require explicit local data and retain qualifiers', { 
 });
 
 test('structured SDS roundtrip and consistency checks do not author missing safety advice', { skip: !w.sds_validate_json }, () => {
-  const text = readFileSync(new URL('../../chematic-sds/tests/fixtures/synthetic-sds.json', import.meta.url), 'utf8');
+  const text = readFileSync(new URL('../../chemilva-sds/tests/fixtures/synthetic-sds.json', import.meta.url), 'utf8');
   assert.deepEqual(JSON.parse(w.sds_roundtrip_json(text)), JSON.parse(text));
   assert.equal(JSON.parse(w.sds_validate_json(text)).consistent, true);
   assert.throws(() => w.sds_roundtrip_json(text.replace('"min": 100', '"min": 0.099999999999999999999')));
@@ -45,7 +45,7 @@ test('structured SDS roundtrip and consistency checks do not author missing safe
 });
 
 test('mixture rules retain exact decimal boundaries and unknown exclusions', { skip: !w.mixture_evaluate_json }, () => {
-  const base = '../../chematic-regulatory/tests/fixtures/';
+  const base = '../../chemilva-regulatory/tests/fixtures/';
   const rules = JSON.parse(readFileSync(new URL(base + 'synthetic-rules.json', import.meta.url), 'utf8'));
   const mixture = JSON.parse(readFileSync(new URL(base + 'synthetic-mixture.json', import.meta.url), 'utf8'));
   const assess = () => JSON.parse(w.mixture_evaluate_json(JSON.stringify(mixture), '2026-12-27', JSON.stringify(rules))).assessments[0];
@@ -60,7 +60,7 @@ test('mixture rules retain exact decimal boundaries and unknown exclusions', { s
 });
 
 test('foreign source identifiers remain distinct from CAS in a local registry', { skip: !w.regulatory_code_lookup_json }, () => {
-  const data = readFileSync(new URL('../../chematic-regulatory/tests/fixtures/synthetic-international.json', import.meta.url), 'utf8');
+  const data = readFileSync(new URL('../../chemilva-regulatory/tests/fixtures/synthetic-international.json', import.meta.url), 'utf8');
   const r = JSON.parse(w.regulatory_code_lookup_json('accession_number', 'QA-ACCESSION', 'us_tsca', '2026-12-27', data));
   assert.equal(r.status, 'needs_review');
   assert.deepEqual(r.matches[0].entry.cas_numbers, []);

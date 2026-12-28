@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import pytest
 from chematic import regulatory
-P = Path(__file__).resolve().parents[2] / "chematic-regulatory/tests/fixtures"
+P = Path(__file__).resolve().parents[2] / "chemilva-regulatory/tests/fixtures"
 
 def fixture():
     return json.loads((P / "synthetic-rules.json").read_text(encoding="utf-8")), json.loads((P / "synthetic-mixture.json").read_text(encoding="utf-8"))

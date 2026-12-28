@@ -1,4 +1,4 @@
-use chematic_regulatory::{
+use chemilva_regulatory::{
     Date, Identifier, Status,
     registry::{Law, Reason, Registry},
 };
@@ -15,10 +15,10 @@ fn name(value: &str) -> Identifier {
 
 #[test]
 fn source_intervals_and_provenance_are_validated_before_indexing() {
-    use chematic_regulatory::registry::{CoverageBasis, Period};
+    use chemilva_regulatory::registry::{CoverageBasis, Period};
     let mut original = Registry::japan().unwrap().snapshots()[0].clone();
     original.entries.truncate(1);
-    let reject = |change: fn(&mut chematic_regulatory::registry::RegistrySnapshot)| {
+    let reject = |change: fn(&mut chemilva_regulatory::registry::RegistrySnapshot)| {
         let mut snapshot = original.clone();
         change(&mut snapshot);
         assert!(Registry::new(vec![snapshot]).is_err());

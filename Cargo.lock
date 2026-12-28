@@ -494,9 +494,7 @@ dependencies = [
 name = "chematic-ghs"
 version = "1.3.16"
 dependencies = [
- "chematic-regulatory",
- "chematic-resolver",
- "serde",
+ "chemilva-ghs",
  "serde_json",
 ]
 
@@ -642,8 +640,7 @@ dependencies = [
 name = "chematic-regulatory"
 version = "1.3.16"
 dependencies = [
- "chematic-resolver",
- "serde",
+ "chemilva-regulatory",
  "serde_json",
 ]
 
@@ -678,8 +675,9 @@ version = "1.3.16"
 dependencies = [
  "chematic-ghs",
  "chematic-regulatory",
- "chematic-resolver",
- "serde",
+ "chemilva-core",
+ "chemilva-regulatory",
+ "chemilva-sds",
  "serde_json",
 ]
 
@@ -772,6 +770,55 @@ dependencies = [
  "chematic-smiles",
  "js-sys",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "chemilva"
+version = "0.1.0"
+dependencies = [
+ "chemilva-core",
+ "chemilva-ghs",
+ "chemilva-regulatory",
+ "chemilva-sds",
+]
+
+[[package]]
+name = "chemilva-core"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "chemilva-ghs"
+version = "0.1.0"
+dependencies = [
+ "chematic-resolver",
+ "chemilva-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "chemilva-regulatory"
+version = "0.1.0"
+dependencies = [
+ "chematic-resolver",
+ "chemilva-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "chemilva-sds"
+version = "0.1.0"
+dependencies = [
+ "chematic-resolver",
+ "chemilva-core",
+ "chemilva-ghs",
+ "chemilva-regulatory",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

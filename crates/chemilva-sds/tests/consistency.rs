@@ -1,4 +1,4 @@
-use chematic_sds::*;
+use chemilva_sds::*;
 fn fixture() -> Document {
     Document::from_json(include_str!("fixtures/synthetic-sds.json")).unwrap()
 }
@@ -116,10 +116,10 @@ fn ingredient_hazards_are_not_silently_applied_to_product() {
 fn definite_regulation_requires_reviewed_conditions() {
     let mut d = fixture();
     d.regulations.push(RegulatoryClaim {
-        law: chematic_regulatory::registry::Law::JpIshl,
+        law: chemilva_regulatory::registry::Law::JpIshl,
         subject: Subject::Product,
         as_of: "2026-12-27".parse().unwrap(),
-        status: chematic_regulatory::Status::NotApplicable,
+        status: chemilva_regulatory::Status::NotApplicable,
         conditions_verified: false,
         rationale: "QA assertion only".into(),
         references: vec![Reference {
@@ -140,7 +140,7 @@ fn composition_export_requires_review_without_inventing_membership_or_factors() 
     assert!(m.facts.is_empty());
     assert_eq!(
         m.components[0].form,
-        chematic_regulatory::mixture::Form::Unknown
+        chemilva_regulatory::mixture::Form::Unknown
     );
     assert!(m.components[0].memberships.is_empty());
     assert!(m.components[0].conversions.is_empty());
@@ -316,10 +316,10 @@ fn ghs_name_fallback_and_group_evidence_keep_identity_limits_explicit() {
 fn regulatory_claim_dates_and_section_state_are_checked_even_after_review() {
     let mut d = fixture();
     d.regulations.push(RegulatoryClaim {
-        law: chematic_regulatory::registry::Law::JpIshl,
+        law: chemilva_regulatory::registry::Law::JpIshl,
         subject: Subject::Product,
         as_of: "2026-12-26".parse().unwrap(),
-        status: chematic_regulatory::Status::NeedsReview,
+        status: chemilva_regulatory::Status::NeedsReview,
         conditions_verified: false,
         rationale: "Synthetic QA claim; no legal conclusion".into(),
         references: vec![Reference {
@@ -338,11 +338,11 @@ fn mixture_export_preserves_each_basis_and_rejects_excess_upper_precision() {
     for (basis, expected) in [
         (
             Basis::VolumePercent,
-            chematic_regulatory::mixture::Basis::VolumePercent,
+            chemilva_regulatory::mixture::Basis::VolumePercent,
         ),
         (
             Basis::MolePercent,
-            chematic_regulatory::mixture::Basis::MolePercent,
+            chemilva_regulatory::mixture::Basis::MolePercent,
         ),
     ] {
         let mut d = fixture();

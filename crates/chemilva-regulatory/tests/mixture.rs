@@ -1,4 +1,4 @@
-use chematic_regulatory::{Status, mixture::*};
+use chemilva_regulatory::{Status, mixture::*};
 fn fixture() -> (RuleSet, Mixture) {
     (
         RuleSet::from_json(include_str!("fixtures/synthetic-rules.json")).unwrap(),

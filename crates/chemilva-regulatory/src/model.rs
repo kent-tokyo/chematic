@@ -1,21 +1,5 @@
-use crate::Date;
+use crate::{Date, Identifier, Source};
 use serde::{Deserialize, Serialize};
-
-/// Source and processing provenance, retained in every lookup result.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Source {
-    pub publisher: String,
-    pub title: String,
-    pub url: String,
-    pub download_url: String,
-    pub terms_url: String,
-    pub retrieved_on: Date,
-    /// SHA-256 of the original workbook, not of the transformed JSON.
-    pub sha256: String,
-    pub attribution: String,
-    pub transformation: String,
-}
 
 /// Designation category as reported by NITE, not a hazard classification.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -92,15 +76,6 @@ pub enum Reason {
     AmbiguousName,
     OutsideSnapshotPeriod,
     UnsupportedJurisdiction,
-}
-
-/// Exact CAS, substance-name or legal-designation-name query. Multiple fields
-/// are deliberately not combined: resolve identity before screening.
-#[derive(Debug, Clone, Deserialize, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Identifier {
-    Cas(String),
-    Name(String),
 }
 
 /// Source-list match and unresolved product applicability are separate facts.

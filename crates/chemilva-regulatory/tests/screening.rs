@@ -1,4 +1,4 @@
-use chematic_regulatory::{Catalog, Category, Date, Identifier, Reason, Status};
+use chemilva_regulatory::{Catalog, Category, Date, Identifier, Reason, Status};
 
 fn date() -> Date {
     "2026-12-27".parse().unwrap()
