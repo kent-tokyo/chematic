@@ -576,12 +576,7 @@ pub fn clean_extracted_text(text: &str, max_chars: usize) -> String {
 }
 
 pub fn extract_text_from_docx(path: &Path) -> Result<String, SdsError> {
-    let docx = docx_rust::DocxFile::from_file(path)
-        .map_err(|e| SdsError::Docx(format!("open failed: {e:?}")))?;
-    let docx = docx
-        .parse()
-        .map_err(|e| SdsError::Docx(format!("parse failed: {e:?}")))?;
-    Ok(docx.document.body.text())
+    super::docx_text::body_text(path)
 }
 
 pub fn extract_text_from_xlsx(path: &Path) -> Result<String, SdsError> {
@@ -627,8 +622,7 @@ fn shared_http_client() -> &'static reqwest::Client {
 pub fn extract_text_from_html_str(html: &str) -> String {
     use html5ever::tendril::TendrilSink;
 
-    let document =
-        html5ever::parse_document(RcDom::default(), Default::default()).one(html);
+    let document = html5ever::parse_document(RcDom::default(), Default::default()).one(html);
 
     let body = match elements(&document.document, &["body"]).into_iter().next() {
         Some(b) => b,
