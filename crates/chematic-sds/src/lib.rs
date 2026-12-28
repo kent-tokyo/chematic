@@ -4,6 +4,7 @@
 mod compare;
 mod concentration;
 mod matching;
+mod mhlw;
 mod mixture;
 mod model;
 mod properties;
@@ -14,6 +15,7 @@ mod validate;
 pub use chematic_regulatory::Error;
 pub use compare::{Change, ChangeArea, Diff, Impact, compare};
 pub use matching::*;
+pub use mhlw::*;
 pub use model::*;
 pub use properties::property_key;
 pub use quantity::{QuantityComparison, compare_quantities};

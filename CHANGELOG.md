@@ -22,6 +22,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Japanese lists with thresholds and section 15 differences, and the effect of
   a revised list on stored documents (CLI `--screen`, `--impact`; Python
   `sds.screen`, `sds.assess_changes`; WASM).
+- `chematic-sds`: read and write the MHLW SDS data exchange format (v1.0) with
+  `from_mhlw` / `to_mhlw` (CLI `--from-mhlw`, `--to-mhlw`; Python
+  `sds.from_mhlw`, `sds.to_mhlw`; WASM). Items without a structured counterpart
+  and items that cannot be written are listed.
 - `chematic-ghs`: language-independent endpoint keys and category comparison
   for Japanese, English, Chinese and Korean notation.
 

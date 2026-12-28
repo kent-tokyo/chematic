@@ -25,6 +25,17 @@ pub(super) struct Options {
     #[arg(long, num_args = 2, value_names = ["PREVIOUS", "CURRENT"],
           conflicts_with_all = ["roundtrip", "compare", "strict"])]
     impact: Option<Vec<PathBuf>>,
+    /// The input is MHLW SDS exchange-format JSON. Prints the document; what
+    /// was kept only as text, or assumed, goes to standard error.
+    #[arg(long, conflicts_with_all = ["roundtrip", "compare", "strict", "screen", "impact"])]
+    from_mhlw: bool,
+    /// Source record (JSON file) of the MHLW data, for --from-mhlw.
+    #[arg(long, requires = "from_mhlw")]
+    source: Option<PathBuf>,
+    /// Write the document as MHLW exchange-format JSON. What the format cannot
+    /// carry goes to standard error.
+    #[arg(long, conflicts_with_all = ["roundtrip", "compare", "strict", "screen", "impact", "from_mhlw"])]
+    to_mhlw: bool,
 }
 
 fn load(path: &Path) -> Result<chematic_sds::StructuredDocument, String> {
@@ -80,6 +91,24 @@ fn impact(input: &Path, previous: &Path, current: &Path) -> Result<(), String> {
     Ok(())
 }
 
+fn from_mhlw(input: &Path, source: Option<&Path>) -> Result<(), String> {
+    let source = source
+        .map(|p| serde_json::from_str(&read(p)?).map_err(|e| e.to_string()))
+        .transpose()?;
+    let found = chematic_sds::from_mhlw(&read(input)?, source).map_err(|e| e.to_string())?;
+    let report = serde_json::json!({"text_only": found.text_only, "assumed": found.assumed});
+    eprintln!("{report}");
+    let document = found.document.to_json().map_err(|e| e.to_string())?;
+    super::write_output(None, &document)
+}
+
+fn to_mhlw(input: &Path) -> Result<(), String> {
+    let written = chematic_sds::to_mhlw(&load(input)?).map_err(|e| e.to_string())?;
+    let report = serde_json::json!({"not_written": written.not_written});
+    eprintln!("{report}");
+    super::write_output(None, &written.json)
+}
+
 pub(super) fn run(o: Options) -> Result<(), String> {
     if let Some([previous, current]) = o.impact.as_deref() {
         return impact(&o.input, previous, current);
@@ -88,6 +117,12 @@ pub(super) fn run(o: Options) -> Result<(), String> {
         let as_of = o.as_of.as_deref().unwrap_or_default();
         let text = chematic_sds::screen_json(&read(&o.input)?, as_of).map_err(|e| e.to_string())?;
         return super::write_output(None, &text);
+    }
+    if o.from_mhlw {
+        return from_mhlw(&o.input, o.source.as_deref());
+    }
+    if o.to_mhlw {
+        return to_mhlw(&o.input);
     }
     let d = load(&o.input)?;
     if o.roundtrip {

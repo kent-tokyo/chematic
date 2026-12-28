@@ -142,6 +142,21 @@ pub fn sds_assess_changes_json(
     chematic_sds::assess_changes_json(documents_json, previous_json, current_json).map_err(error)
 }
 
+/// Read MHLW SDS exchange-format JSON into `document`, `text_only` and
+/// `assumed`.
+#[cfg(feature = "sds")]
+#[wasm_bindgen]
+pub fn sds_from_mhlw_json(mhlw_json: &str, source_json: Option<String>) -> Result<String, JsValue> {
+    chematic_sds::from_mhlw_json(mhlw_json, source_json.as_deref()).map_err(error)
+}
+
+/// Write a structured SDS as `mhlw` JSON with `not_written`.
+#[cfg(feature = "sds")]
+#[wasm_bindgen]
+pub fn sds_to_mhlw_json(document_json: &str) -> Result<String, JsValue> {
+    chematic_sds::to_mhlw_json(document_json).map_err(error)
+}
+
 /// Roundtrip a schema-checked SDS draft without generating missing information.
 #[cfg(feature = "sds")]
 #[wasm_bindgen]

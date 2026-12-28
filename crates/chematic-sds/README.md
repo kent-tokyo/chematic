@@ -1,8 +1,8 @@
 # chematic-sds
 
 Offline interchange and consistency validation for sixteen-section SDS data.
-This is a **chematic JSON schema**, not an official government submission
-format or a complete JIS/GHS conformity validator. It does not generate safety
+The document model is a **chematic JSON schema**, not an official government
+submission format or a complete JIS/GHS conformity validator. It does not generate safety
 advice, classify mixtures, certify compliance or author/publish an SDS.
 
 The document retains product/supplier/emergency-contact information,
@@ -104,6 +104,31 @@ exemptions are not evaluated, and an absent hit is not a clearance.
 hold a changed substance; group changes without a CAS number are listed for
 manual review.
 
+## MHLW data exchange format
+
+`from_mhlw` reads the SDS data exchange format published by the Japanese
+Ministry of Health, Labour and Welfare (schema version 1.0) and `to_mhlw` writes
+it. Field names follow the
+[item definition sheet](https://www.mhlw.go.jp/stf/newpage_56484.html)
+(出典：厚生労働省, Public Data License 1.0), spellings included. This crate is
+not produced or endorsed by MHLW.
+
+- Each imported section keeps the source JSON as its text, so an imported
+  document is written back with the same items and values.
+- Identification, classifications and label elements, composition, numeric
+  section 9 values, transport, and PRTR/ISHA/PDSCA statements naming a listed
+  CAS number are structured. Everything else is listed in `text_only`.
+- Nothing missing is filled in. A concentration that cannot be read is recorded
+  as 0 to 100, completeness of the composition is never claimed, and readings
+  the source does not state (such as `%` as mass percent, or a property value
+  as `measured`) are listed in `assumed`.
+- `IssueDate` is required. Pass a source record to attribute the facts;
+  otherwise validation reports them as unsourced.
+- Writing lists in `not_written` whatever the format has no place for, and
+  edits to an imported document that its source text does not carry.
+
+PDF, Word and spreadsheet SDS are not read.
+
 ## Bindings
 
 ```python
@@ -123,6 +148,8 @@ chematic sds local-sds.json --strict
 chematic sds old.json --compare new.json
 chematic sds local-sds.json --screen --as-of 2026-12-27
 chematic sds documents.jsonl --impact previous.json current.json
+chematic sds supplier.json --from-mhlw --source source.json
+chematic sds local-sds.json --to-mhlw
 ```
 
 CLI validation emits all structured issues and exits unsuccessfully on errors;
@@ -130,7 +157,9 @@ warnings alone do not fail. Roundtrip mode preserves drafts with consistency
 errors. Invalid schema/JSON still fails. Input is bounded to 64 MiB.
 
 `chematic-wasm --features sds` exposes `sds_validate_json` and
-`sds_roundtrip_json`, plus `sds_compare_json`. The `chematic` facade has an optional `sds` feature,
+`sds_roundtrip_json`, plus `sds_compare_json`,
+`sds_screen_json`, `sds_assess_changes_json`, `sds_from_mhlw_json` and
+`sds_to_mhlw_json`. The `chematic` facade has an optional `sds` feature,
 also included in `full`. All these operations are offline.
 
 ## Sources and tests

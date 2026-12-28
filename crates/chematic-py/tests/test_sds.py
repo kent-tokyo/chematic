@@ -70,3 +70,11 @@ def test_screen_and_assess_changes():
     snapshots = "[" + rules.read_text(encoding="utf-8") + "]"
     impact = sds.assess_changes([d], snapshots, snapshots)
     assert impact == {"affected": [], "changes": [], "manual": []}
+
+
+def test_mhlw_conversion_reports_what_is_lost():
+    written = sds.to_mhlw(sds.load(FIXTURE))
+    assert written["mhlw"]["Datasheet"]["IssueDate"] == "2026-12-27"
+    assert written["not_written"]
+    read = sds.from_mhlw(written["mhlw"])
+    assert sds.to_mhlw(read["document"])["mhlw"] == written["mhlw"]

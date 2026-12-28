@@ -8,7 +8,8 @@ from . import chematic as _ext
 
 __all__ = [
     "Change", "Diff", "Issue", "ValidationReport",
-    "assess_changes", "compare", "dumps", "load", "loads", "screen", "validate",
+    "assess_changes", "compare", "dumps", "from_mhlw", "load", "loads", "screen",
+    "to_mhlw", "validate",
 ]
 
 @dataclass(frozen=True)
@@ -110,6 +111,24 @@ def assess_changes(
     return json.loads(
         _ext._sds_assess_changes_json(_text(documents), previous_rules, current_rules)
     )
+
+
+def from_mhlw(
+    data: str | dict[str, Any], source: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Read MHLW SDS exchange-format JSON.
+
+    Returns ``document``, ``text_only`` (items kept only as section text) and
+    ``assumed``. ``source`` is the record of where the data came from.
+    """
+    described = None if source is None else _text(source)
+    return json.loads(_ext._sds_from_mhlw_json(_text(data), described))
+
+
+def to_mhlw(document: str | dict[str, Any]) -> dict[str, Any]:
+    """Write a document as ``mhlw``, with what it cannot carry in
+    ``not_written``."""
+    return json.loads(_ext._sds_to_mhlw_json(_text(document)))
 
 
 def load(path: str | os.PathLike[str]) -> dict[str, Any]:

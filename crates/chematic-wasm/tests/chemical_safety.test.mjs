@@ -37,6 +37,10 @@ test('structured SDS roundtrip and consistency checks do not author missing safe
   assert.equal(JSON.parse(w.sds_validate_json(text)).consistent, true);
   assert.equal(JSON.parse(w.sds_validate_json(text)).status, 'needs_review');
   assert.deepEqual(JSON.parse(w.sds_compare_json(text, text)).changes, []);
+  const written = JSON.parse(w.sds_to_mhlw_json(text));
+  assert.equal(written.mhlw.Datasheet.IssueDate, '2026-12-27');
+  const read = JSON.parse(w.sds_from_mhlw_json(JSON.stringify(written.mhlw)));
+  assert.equal(read.document.sections.length, 16);
   assert.throws(() => w.sds_roundtrip_json(text.replace('"min": 100', '"min": 0.099999999999999999999')));
   const draft = JSON.parse(text);
   draft.sections[0].text = '';

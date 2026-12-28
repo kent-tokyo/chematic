@@ -112,3 +112,27 @@ fn screen_and_impact_modes_emit_json() {
     assert!(rows.next().unwrap().contains("\"line\":3"));
     assert!(rows.next().is_none());
 }
+
+#[test]
+fn mhlw_conversion_runs_in_both_directions() {
+    let bin = env!("CARGO_BIN_EXE_chematic");
+    let out = Command::new(bin)
+        .args(["sds", &fixture(), "--to-mhlw"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("not_written"));
+    let dir = std::env::temp_dir().join(format!("chematic-sds-mhlw-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("mhlw.json");
+    std::fs::write(&path, &out.stdout).unwrap();
+    let back = Command::new(bin)
+        .args(["sds", path.to_str().unwrap(), "--from-mhlw"])
+        .output()
+        .unwrap();
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert!(back.status.success());
+    let d: serde_json::Value = serde_json::from_slice(&back.stdout).unwrap();
+    assert_eq!(d["sections"].as_array().unwrap().len(), 16);
+    assert!(String::from_utf8_lossy(&back.stderr).contains("text_only"));
+}
