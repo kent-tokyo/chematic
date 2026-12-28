@@ -17,6 +17,7 @@ fn sds_validation_and_roundtrip_report_without_generation() {
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
+    assert!(String::from_utf8_lossy(&out.stderr).contains("moved to `chemilva sds`"));
     let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(v["consistent"], true);
     let round = Command::new(bin)

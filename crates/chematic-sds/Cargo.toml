@@ -7,11 +7,14 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "Structured sixteen-section SDS JSON and offline consistency validation"
+description = "Deprecated, use chemilva-sds: structured sixteen-section SDS JSON and offline consistency validation"
 readme = "README.md"
 keywords = ["chemistry", "sds", "ghs", "validation"]
 categories = ["science"]
 include = ["src/**", "README.md"]
+
+[badges]
+maintenance = { status = "deprecated" }
 
 [dependencies]
 chemilva-sds = "0.1.0"

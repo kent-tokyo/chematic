@@ -158,6 +158,7 @@ pub use chematic_depict as depict;
 #[cfg(feature = "fp")]
 pub use chematic_fp as fp;
 #[cfg(feature = "ghs")]
+/// Deprecated: use the `chemilva` crate.
 pub use chematic_ghs as ghs;
 #[cfg(feature = "inchi")]
 pub use chematic_inchi as inchi;
@@ -168,10 +169,12 @@ pub use chematic_mol as mol;
 #[cfg(feature = "perception")]
 pub use chematic_perception as perception;
 #[cfg(feature = "regulatory")]
+/// Deprecated: use the `chemilva` crate.
 pub use chematic_regulatory as regulatory;
 #[cfg(feature = "rxn")]
 pub use chematic_rxn as rxn;
 #[cfg(feature = "sds")]
+/// Deprecated: use the `chemilva` crate.
 pub use chematic_sds as sds;
 #[cfg(feature = "smarts")]
 pub use chematic_smarts as smarts;

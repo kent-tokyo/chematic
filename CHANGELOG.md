@@ -32,6 +32,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   modules and WASM exports are unchanged. Publishing the next release requires
   the Chemilva crates on crates.io first.
 
+### Deprecated
+
+- The SDS, GHS, regulation and mixture entry points left in chematic: use
+  [Chemilva](docs/chemilva/README.md). They work as before and will be removed
+  in 1.4.0. Python functions and catalogs emit `DeprecationWarning`,
+  `chematic sds`, `ghs`, `regulatory` and `mixture` print a notice on stderr,
+  and the three facade crates are marked deprecated.
+
 ### Fixed
 
 - Chiral SMARTS atoms with three written neighbours now read the omitted fourth

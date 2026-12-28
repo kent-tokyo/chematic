@@ -164,6 +164,11 @@ def snapshot(binary):
         code, out, err = run(binary, argv, stdin)
         out = normal_output(out)
         # The two binaries differ only in the program name they print.
+        # chematic also says that the command moved.
+        err = "".join(
+            line for line in err.splitlines(keepends=True)
+            if not line.startswith(f"warning: `chematic {argv[0]}` moved to `chemilva ")
+        )
         err = err.replace("chemilva", "chematic")
         files = {a: sha((INPUTS / a).read_bytes()) for a in argv if a.endswith(".json")}
         entry = {"argv": argv, "exit": code, "stderr": err, "input_sha256": files}

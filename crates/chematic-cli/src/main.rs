@@ -76,13 +76,13 @@ impl Default for BatchLimits {
 
 #[derive(Subcommand, Debug)]
 enum Command {
-    /// Evaluate sourced mixture concentrations and reviewed rule conditions offline.
+    /// Deprecated, use the chemilva command: evaluate sourced mixture concentrations and reviewed rule conditions offline.
     Mixture(mixture_cli::Options),
-    /// Validate or roundtrip structured sixteen-section SDS JSON offline.
+    /// Deprecated, use the chemilva command: validate or roundtrip structured sixteen-section SDS JSON offline.
     Sds(sds_cli::Options),
-    /// Look up published GHS classification and label evidence offline.
+    /// Deprecated, use the chemilva command: look up published GHS classification and label evidence offline.
     Ghs(ghs_cli::Options),
-    /// Screen Japan's chemical regulatory list offline (not a compliance decision).
+    /// Deprecated, use the chemilva command: screen Japan's chemical regulatory list offline (not a compliance decision).
     Regulatory(regulatory_cli::Options),
     /// Append molecular normalization results to a CSV or TSV table.
     Normalize {

@@ -1,5 +1,7 @@
 //! Opt-in offline regulatory/GHS JSON bindings. The embedded sources do not
 //! enter the default WASM build; enable the named Cargo feature explicitly.
+//! Deprecated: this code moved to Chemilva (kent-tokyo/chemilva) and gets no
+//! new features here.
 use wasm_bindgen::prelude::*;
 
 fn error(e: impl std::fmt::Display) -> JsValue {

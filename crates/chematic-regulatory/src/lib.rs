@@ -1,4 +1,4 @@
-//! Compatibility facade: the implementation moved to [`chemilva_regulatory`].
+//! **Deprecated: use `chemilva-regulatory`.** Compatibility facade: the implementation moved to [`chemilva_regulatory`].
 //! Every type here is the same type as the Chemilva one, not a copy.
 //!
 //! ```

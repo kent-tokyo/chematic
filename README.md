@@ -210,7 +210,7 @@ cargo add chemilva
 pip install chemilva
 ```
 
-The `chematic-regulatory`, `-ghs` and `-sds` crates remain as facades over it ([migration](https://github.com/kent-tokyo/chemilva/blob/master/docs/chemilva/migration.md)). Chemilva does not certify legal compliance.
+The `chematic-regulatory`, `-ghs` and `-sds` crates, the matching Python modules and CLI commands remain as deprecated facades over it ([migration](https://github.com/kent-tokyo/chemilva/blob/master/docs/chemilva/migration.md)). Chemilva does not certify legal compliance.
 
 ## Find the right guide
 
