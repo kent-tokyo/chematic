@@ -369,3 +369,15 @@ fn json_validation_reports_errors_and_nonfinite_composition_is_not_serializable(
     d.composition.components[0].concentration.min = f64::NAN;
     assert!(d.to_json().is_err());
 }
+
+#[test]
+fn empty_composition_fails_when_complete_and_warns_when_partial() {
+    let mut d = fixture();
+    d.composition.components.clear();
+    finding(&d, "empty_composition", Severity::Error);
+    assert!(d.mixture_input().is_err());
+    d.composition.complete = false;
+    finding(&d, "empty_composition", Severity::Warning);
+    finding(&d, "incomplete_composition", Severity::Warning);
+    assert!(d.validate().consistent);
+}
